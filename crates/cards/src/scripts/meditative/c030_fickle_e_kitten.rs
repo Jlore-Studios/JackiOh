@@ -1,16 +1,10 @@
-//! M #30 Fickle E-Kitten (SPEC §8.8 row 30): (1) Unit, Felinor, Epic, 5/5 → 10/10 (3/4 → 6/8 until issue #3138).
-//!
-//! Base:    "End of turn: If your opponent has a pricier permanent, they gain control of this.
-//! Otherwise, shuffle a Love Bomb into your deck."
-//! Radiant: "End of turn: If your opponent has a pricier permanent and a bigger deck, they gain
-//! control of this. Otherwise, shuffle a Radiant Love Bomb into your deck."
-//! Engine: at the end of its controller's turn (§2.2, R62's queue).
-//! - **The condition** is `opponent_outbids`, this card counting for its controller.
-//! - **When it holds**, `give_control({ instanceId: self })` (R1423): R15's placement, R171's entry.
-//!   With no free unit zone the card stays, and the "Otherwise" clause does not run. Given at your
-//!   end of turn, it has been theirs since their turn began, so it may attack on it.
-//!
-//! Its new controller asks again from their side, so it settles with the cheaper board.
+//! M #30 Fickle E-Kitten (SPEC §8.8 row 30, §2.2; R62, R15, R171, R1423).
+//! Runs at the end of its controller's turn (§2.2, R62's queue).
+//! - The condition is `opponent_outbids`, this card counting for its controller.
+//! - When it holds, `give_control({ instanceId: self })` (R1423): R15's placement, R171's entry. With no
+//!   free unit zone the card stays and "Otherwise" does not run. Given at your end of turn, it has been
+//!   theirs since their turn began, so it may attack on it.
+//! - Its new controller asks again from their side, so it settles with the cheaper board.
 
 use jackioh_engine::prelude::*;
 
@@ -40,8 +34,7 @@ fn opponent_outbids(state: &GameState, controller: PlayerId, needs_larger_deck: 
     true
 }
 
-/// The card's question, asked at its controller's end of turn, or at their start of turn through
-/// v0.4.0f.
+/// The card's question, asked at the controller's end of turn (v0.4.0f: start of turn).
 fn kitten(radiant: bool, at_end: bool) -> Script {
     let ask = hook(move |ctx| {
             let Some(me) = ctx.live_self() else {
@@ -87,7 +80,6 @@ pub fn script_v0_4_0f() -> CardScripts {
     }
 }
 
-// M #30 Fickle E-Kitten — SPEC §8.8 row 30, BUILD M10 row M 30.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -107,8 +99,6 @@ mod tests {
     const CHALICE: &str = "classic-087"; // Plague Chalice: a Field Spell
     const FILLER: &str = "core-005";
 
-    /// p1 holds the Kitten (base unless `radiant_face`); `p1_field`, `p2_field` and `p2_backrow`
-    /// are the setup's other permanents. Both libraries hold four filler.
     fn kittened(seed: &str, radiant_face: bool, p1_field: Value, p2_field: Value) -> Scenario {
         kittened_with(seed, radiant_face, p1_field, p2_field, json!([]), 4, 4)
     }
@@ -140,7 +130,6 @@ mod tests {
         s
     }
 
-    /// The Love Bombs in `player`'s library.
     fn bombs_in(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
         s.state().players[player]
             .library
@@ -158,7 +147,6 @@ mod tests {
             .collect()
     }
 
-    /// Past p2's turn and back to p1's start of turn, where the kept Kitten asks its question.
     fn to_p1_start(s: &mut Scenario) {
         s.end_turn();
         s.end_turn();
@@ -178,7 +166,6 @@ mod tests {
 
                 s.end_turn();
 
-                // R15: the same lane on the receiver's side, which is free.
                 assert_eq!(s.unit(P2, 1).map(|unit| unit.id), Some(id.clone()));
                 assert!(s.unit(P1, 1).is_none());
                 assert_eq!(s.card(&id).controller, P2);
@@ -195,7 +182,6 @@ mod tests {
                     }
                 );
                 assert_eq!(control_changed(s.events()).len(), 1);
-                // The "Otherwise" clause did not run.
                 assert!(bombs_in(&s, P1).is_empty());
                 assert!(bombs_in(&s, P2).is_empty());
             }
@@ -331,7 +317,6 @@ mod tests {
 
             #[test]
             fn r901_it_moves_only_when_their_deck_is_also_larger() {
-                // Their permanent is higher but their deck is not larger: no move, a bomb.
                 let mut smaller = kittened_with(
                     "kitten-deck-small",
                     true,
@@ -345,7 +330,6 @@ mod tests {
                 assert_eq!(smaller.card(KITTEN).controller, P1);
                 assert_eq!(bombs_in(&smaller, P1).len(), 1);
 
-                // Their permanent is higher and their deck is larger: it moves.
                 let mut larger = kittened_with(
                     "kitten-deck-large",
                     true,
@@ -373,7 +357,6 @@ mod tests {
             }
         }
 
-        /// Issue #3138: it is a 5/5, Radiant 10/10, from 3/4 and 6/8, for the same (1).
         #[test]
         fn issue_3138_it_enters_as_a_5_5_radiant_a_10_10_for_1_mana() {
             for (radiant, attack, health) in [(false, 5, 5), (true, 10, 10)] {
@@ -388,8 +371,7 @@ mod tests {
             }
         }
 
-        /// R767000: the scripts kept for the replays of v0.4.0f and before, which asked at the start
-        /// of the turn.
+        /// R767000: kept for replays through v0.4.0f, which asked at the start of the turn.
         mod v0_4_0f {
             use super::*;
 

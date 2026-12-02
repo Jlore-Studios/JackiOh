@@ -1,12 +1,7 @@
-//! IA #194 Compute Shard (SPEC §8.13 row 194), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Start of turn: The most expensive card in your hand costs ({discount}) less."
-//!   Radiant: "Start of turn: The most expensive card in your hand costs ({discount}) less."
-//!
-//! Engine: a `start_of_turn` hook (its controller's, R68): the dearest hand card by `cost_now`
-//! takes a lasting `costMod` of the declared `discount` (R4593002). Tied dearest cards are drawn
-//! uniformly through the match rng, a single candidate drawing none; at (0) or with an empty
-//! hand, nothing happens. Built by C9 (#4593).
+//! IA #194 Compute Shard (SPEC §8.13 row 194, R4577000).
+//! A `start_of_turn` hook (its controller's, R68): the dearest hand card by `cost_now` takes a lasting
+//! `costMod` of `discount` (R4593002). Ties are drawn uniformly through the match rng, a single
+//! candidate drawing none; at (0) or with an empty hand, nothing happens.
 
 use jackioh_engine::effects::set_cost_mod;
 use jackioh_engine::prelude::*;
@@ -49,7 +44,7 @@ fn shard() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The same script: the Radiant face's (2) is its declared `discount`.
+    // Same script on both faces; `discount` is read off the running face.
     let radiant = shard();
     CardScripts {
         base: shard(),
@@ -57,7 +52,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #194 Compute Shard — SPEC §8.13 row 194 (R4593002).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

@@ -29,14 +29,16 @@ const SOUND_TABLES = ["card-audio.json5", "voice-text.json", "voice-manifest.jso
  * ends included. A part adds its own range as it lands.
  */
 const CENSUS_RANGES: readonly (readonly [string, string])[] = [
+  // #5191: Core's 100 cards and 11 tokens.
+  ["core-001", "core-t-ghoul"],
   // #5192: Classic 1 to 90 and its token.
   ["classic-001", "classic-t-glitch"],
   // #5200: Infinite Assault #1 to #120 and their tokens.
   ["infiniteassault-001", "infiniteassault-120"],
   // #5201: the Infinite Assault's #121 to #240 and their five tokens.
   ["infiniteassault-121", "infiniteassault-240"],
-  // #5191: Core's 100 cards and 11 tokens.
-  ["core-001", "core-t-ghoul"],
+  // #5196 (part 9 of #5187): Stinkyscape #1 to #100 and their 20 tokens.
+  ["stinkyscape-001", "stinkyscape-100"],
 ];
 
 /**
@@ -54,6 +56,7 @@ const CENSUS_CAST_ONLY: readonly string[] = [
   "infiniteassault-088", "infiniteassault-108", "infiniteassault-111",
   // #5201: Infinite Assault #121 to #240 lists none; counted effect by effect (R5192000), each of its casts, a
   // wind-up, a release and a tail, holds its floor.
+  // #5196: Stinkyscape #1 to #100 lists none; counted effect by effect (R5192000), each of its casts holds its floor.
 ];
 
 const BASELINE = baselineJson as Readonly<Record<string, readonly string[]>>;

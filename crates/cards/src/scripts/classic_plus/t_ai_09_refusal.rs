@@ -1,27 +1,18 @@
-//! T-AI-9 Refusal (SPEC §8.7 row T-AI-9, §7, B8). (1) Trap, AI, Token.
-//!   Base:    "Activates when your opponent plays a Spell that targets one of your Units: Counter it."
-//!   Radiant: "Activates when your opponent plays a Spell that targets you or one of your cards: Counter
-//!            it. Draw 1."
-//!   Engine:  "Counter (§6.3), in §10.5's announce window (`cardAnnounced`): a Spell whose declared
-//!            targets (R81) include a Unit you control (Radiant: your hero or any card you control or
-//!            hold). The countered Spell goes to its owner's graveyard, treated as never played: no
-//!            `cardPlayed`, no counts, no Echo repeats; its mana stays spent."
-//!
-//! E1, R448: the announce names the play's declared targets (a card by its id, a hero as `hero-<p>`), so
-//! the condition is a read of those ids against your side, in `when` (R99): your units on the field (a
-//! carried Unit included, R446), or on the Radiant face your hero, your field and your hand. A cast is
-//! announced like a play (R70).
+//! T-AI-9 Refusal (SPEC §8.7 row T-AI-9, §7, B8, §6.3, §10.5, R81, R448, R99, R446, R70, R33, E1).
+//! Counter (§6.3) in §10.5's announce window (`cardAnnounced`, E1, R448): the announce names the play's
+//! declared targets (R81; a card by its id, a hero as `hero-<p>`), so `when` (R99) reads those ids against
+//! your side: your units on the field (a carried Unit included, R446), or on Radiant your hero, field and
+//! hand. A cast is announced like a play (R70). The countered Spell goes to its owner's graveyard as never
+//! played: no `cardPlayed`, no counts, no Echo repeats; its mana stays spent.
 
 use jackioh_engine::effects::{counter_play, draw};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-t-ai-09";
 
-/// §8.7: the Radiant face's "Draw 1". An AI card declares no params (B8).
 const RADIANT_DRAW: i32 = 1;
 
-/// Which of the announced ids reach your side: a plain `fn`, so both the trigger's `when` and its
-/// `run` can carry it.
+/// Which of the announced ids reach your side: a plain `fn`, so both `when` and `run` can carry it.
 type Reaches = fn(&GameState, PlayerId, &str) -> bool;
 
 /// "One of your Units": a Unit of yours on the field, as the announce names it.
@@ -62,7 +53,6 @@ fn refused(event: &GameEvent, state: &GameState, you: PlayerId, reaches: Reaches
     }
 }
 
-/// The trap's `TriggerDef`: its `when` is the condition (R99).
 fn refusal(reaches: Reaches, drawn: i32) -> TriggerDef {
     TriggerDef::new("refusal", &[GameEventType::CardAnnounced], move |ctx, event| {
         let countered = refused(event, &*ctx.state, ctx.controller, reaches).unwrap_or_default();
@@ -90,7 +80,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// T-AI-9 Refusal — SPEC §8.7 row T-AI-9, BUILD M9 Classic+ row T-AI-9 (R33).
 #[cfg(test)]
 mod tests {
     use crate::merged;
@@ -100,17 +89,17 @@ mod tests {
 
     const REFUSAL: &str = "classicplus-t-ai-09";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy target Unit.
-    const TRUE_STRIKE: &str = "core-044"; // True Strike: Pierce. Deal 4 damage. Exile this.
-    const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed: Destroy target backrow card. Lock its zone.
-    const FLOOD: &str = "core-017"; // Flood: Bounce all Units.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const TWINSPELL: &str = "core-079"; // Twinspell: Activate: your next Spell this turn gains Echo +1.
-    const BEAR: &str = "core-060"; // Bear Honeypot: a Trap
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const TRUE_STRIKE: &str = "core-044"; // True Strike
+    const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed
+    const FLOOD: &str = "core-017"; // Flood
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const TWINSPELL: &str = "core-079"; // Twinspell
+    const BEAR: &str = "core-060"; // Bear Honeypot
     const COUNTERSPELL_TEST_FILLER: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const SCEPTER: &str = "classic-007"; // InfiniScepter: Cry: exile a cheap Spell from your hand. Activate: cast a copy of it.
-    const FLAME: &str = "classic-016"; // Book of Flame: a Spell, Book: Deal 4 damage
+    const SCEPTER: &str = "classic-007"; // InfiniScepter
+    const FLAME: &str = "classic-016"; // Book of Flame
 
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;

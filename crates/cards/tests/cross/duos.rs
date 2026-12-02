@@ -1,10 +1,7 @@
-//! Duos with the real cards (#1168). Every card sees a 1v1 game (§13.1), so a card in a duel plays as
-//! it does in a 1v1 game but for what §13 changes: the round, the shared life and passing. The
-//! wrapper's own rules are proven with fixture scripts in the engine's `tests/rules/duos.rs`; these
-//! are the catalog's cards inside it.
-//! Two setups: `duos_scenario`, the real wrapper, where the round, the pools or a pass matter; and a
-//! 1v1 `scenario()` with a side's `duos` life set, which is what `duos_create` puts on a duel's side
-//! (`duos_seat`), for a rule that lives inside one duel.
+//! Duos with the real cards (#1168). Every card sees a 1v1 game (§13.1), so a card plays as in 1v1 but for what §13
+//! changes: the round, the shared life and passing (the wrapper's rules are proven in the engine's `tests/rules/duos.rs`).
+//! Two setups: `duos_scenario`, the real wrapper, where the round, pools or a pass matter; and a 1v1 `scenario()`
+//! with a side's `duos` life set (as `duos_create` and `duos_seat` do), for a rule inside one duel.
 
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -219,9 +216,7 @@ mod expedition123 {
     const EXPEDITION: &str = "meditative-019";
     const RIFT: &str = "meditative-019-1";
 
-    /// The lost refreshes land on A1's extra turn and on its next own turn, in duel 0 alone; the third is
-    /// normal, as in the 1v1 game below. The extra turn keeps duel 0's round on A1 (§13.3), so the rounds run
-    /// [A1, B2], [B1, A2] from then on, and no seat acts out of its round.
+    /// Lost refreshes land on A1's extra turn and next own turn, in duel 0 alone (§13.3).
     #[test]
     fn r844_r846_expedition123_and_its_rift_lose_the_casters_own_turns_in_its_own_duel() {
         let mut s = begun("cross-duos-expedition");
@@ -283,7 +278,7 @@ mod expedition123 {
             "p1": { "hand": [EXPEDITION, COIN, COIN], "library": library, "mana": 1 },
             "p2": { "hand": [VANILLA], "library": library },
         }));
-        // A duel's players have R82's automatic turn end off (B9), so a lost turn is ended by hand.
+        // A duel's players have R82's automatic turn end off (B9): a lost turn is ended by hand.
         one.state_mut().players.p1.auto_end_turn = Some(false);
         one.state_mut().players.p2.auto_end_turn = Some(false);
         one.play(EXPEDITION, json!({}));
@@ -328,9 +323,7 @@ mod pass_links {
         }
     }
 
-    /// B1 and B2 each keep a Mind Games secret under the same id, as two duels numbering from the same
-    /// start do. A1 passes B1's Fortify Mind to A2, whose guess would beat B2's choice: it has no link
-    /// in duel 1 (R862), so it judges, reveals and cancels nothing there.
+    /// B1 and B2 each keep a Mind Games secret under the same id; A1 passes B1's Fortify Mind to A2: no link in duel 1 (R862).
     #[test]
     fn r1168000_a_passed_fortify_mind_judges_no_secret_of_the_other_duel() {
         let mut state = close_round(begun_with("cross-duos-fortify", free_passes()));
@@ -381,8 +374,7 @@ mod pass_links {
         );
     }
 
-    /// A1's Journey Complete remembers a card of A1's own sent on a journey in duel 0 (R1246). Duel 1
-    /// numbers its cards from the same start, so that id is one of A2's own cards, exiled there:
+    /// A1's Journey Complete remembers a card sent on a journey in duel 0 (R1246); duel 1 numbers cards alike, so that id is A2's own, exiled there:
     #[test]
     fn r1168000_a_passed_journey_complete_returns_nothing_of_the_other_duel() {
         let mut state = begun_with("cross-duos-journey", free_passes());
@@ -425,8 +417,7 @@ mod pass_links {
         );
     }
 
-    /// What a card is travels with it: KY's Math Equation's climbing price stays a price, and Heroic
-    /// Power keeps the power it holds (R43; through v0.5.11r it rolled one in the hand, R3134002).
+    /// A card's nature travels with it: Math Equation's price stays a price, Heroic Power keeps its power (R43; R3134002 for the kept script).
     #[test]
     fn r1168000_a_passed_card_keeps_its_return_price_and_its_rolled_power() {
         jackioh_cards::register_all();
@@ -440,8 +431,7 @@ mod pass_links {
         };
         let mut state = duos_scenario("cross-duos-power", decks, free_passes());
         let power = held(&state, A1, HEROIC_POWER).expect("Quickdraw deals Heroic Power");
-        // R3134002: a copy in a hand holds no power until its Cry Discovers one, so this one is given one,
-        // as the kept script's roll gave it through v0.5.11r.
+        // R3134002: a hand copy holds no power until its Cry Discovers one, so it is given one.
         side_mut(&mut state, A1)
             .hand
             .iter_mut()
@@ -484,8 +474,7 @@ mod pass_links {
         assert_eq!(price_card.memory.get("@returnPrice"), Some(&climb));
     }
 
-    /// A Radiant Do or Die watches every card of A1's hand (R1140). A pass ends each card's stay in
-    /// that hand as any other way out of it does, so once A1 has passed them all, nothing is watched.
+    /// A Radiant Do or Die watches every card of A1's hand (R1140); a pass ends a card's stay there.
     #[test]
     fn r1168000_a_pass_ends_the_cards_stay_under_a_hand_watch() {
         let mut state = close_round(begun_with("cross-duos-watch", free_passes()));
@@ -509,7 +498,7 @@ mod pass_links {
         assert!(!ids.is_empty(), "A1's hand is watched");
         let mut state = close_round(state);
         top_up(&mut state);
-        // Room for every watched card: A1's hand passed to A2's own could pass the hand cap (R4).
+        // Room for every watched card: passing A1's hand to A2's could pass the hand cap (R4).
         side_mut(&mut state, A2).hand.clear();
         for id in &ids {
             if side(&state, A1).hand.iter().any(|card| &card.id == id) {
@@ -525,9 +514,7 @@ mod pass_links {
 mod round_turns {
     use super::*;
 
-    /// Round 2 closes into A1's turn 3, which a Tommy Tempo drawn at its start ends at once, so the
-    /// close runs on into B1's turn 4. A1's turn was round 3's in duel 0, already over: round 3 is
-    /// team A's with A1 counted as ended, and round 4 team B's, both duels on turn 4.
+    /// Round 2 closes into A1's turn 3, which a drawn Tommy Tempo ends at once, so the close runs into B1's turn 4: round 3 is team A's with A1 ended, round 4 team B's.
     #[test]
     fn r1168001_a_turn_that_ends_as_the_close_starts_it_is_the_next_rounds_turn() {
         let mut state = close_round(quiet("cross-duos-tempo-close", &[VANILLA]));
@@ -547,9 +534,7 @@ mod round_turns {
         );
     }
 
-    /// In round 1, A1's Stockpile draws a Tommy Tempo (A1's turn ends) and B1's turn, begun at once,
-    /// draws another (B1's ends too): duel 0 is on turn 3 before round 1 closes. Each of those turns
-    /// takes a round of its own: round 2 is B1's, already over, beside B2's, and round 3 is team A's.
+    /// Round 1: A1's Stockpile and B1's turn each draw a Tommy Tempo and end: duel 0 is on turn 3 before round 1 closes, so round 2 is B1's beside B2's and round 3 is team A's.
     #[test]
     fn r1168001_two_turns_ended_in_one_round_each_take_a_round() {
         let mut state = quiet("cross-duos-tempo-twice", &[VANILLA]);
@@ -616,8 +601,7 @@ mod glitch {
         panic!("no seed draws {want:?}");
     }
 
-    /// A reset deals duel 0 again (R676), and its life totals start over: A1's own HP is whole and
-    /// unspent again, on its team's pool as it stands.
+    /// A reset deals duel 0 again (R676); A1's own HP is whole and unspent, on its team's pool as it stands.
     #[test]
     fn r1168002_a_reset_deals_a_spent_seat_its_own_hp_again_on_the_pool_as_it_stands() {
         let (_, reset) = glitched(GlitchOutcome::Reset);
@@ -661,7 +645,7 @@ mod glitch {
         assert_eq!(state.round, 3, "round 2 closed");
     }
 
-    /// A void ends duel 0 with no winner (R679), and with it the co-op game: a draw, `voided`.
+    /// A void ends duel 0 with no winner (R679) and the co-op game with it: a draw, `voided`.
     #[test]
     fn r1168002_a_void_ends_the_coop_game_drawn_as_voided() {
         let (_, void) = glitched(GlitchOutcome::Void);
@@ -671,8 +655,7 @@ mod glitch {
         assert_eq!(result.reason, DUOS_REASON_VOIDED);
     }
 
-    /// A swap counts on duel 0 (R677), but no seat changes hands in a co-op game: A1 still plays duel
-    /// 0's Player 1 for team A, its view and its actions as before.
+    /// A swap counts on duel 0 (R677), but no seat changes hands in co-op.
     #[test]
     fn r1168002_a_swap_moves_no_seat() {
         let (before, swap) = glitched(GlitchOutcome::Swap);
@@ -726,8 +709,7 @@ mod lethal {
         s
     }
 
-    /// §10.7's scorer (Zephyrs, Zephrys Zealotism) against 27 life: a 1v1 hero at 27 health, or a Duos
-    /// hero at own HP 7 with a pool of 20.
+    /// §10.7's scorer against 27 life: a 1v1 hero at 27 health, or a Duos hero at own HP 7 with a pool of 20.
     #[test]
     fn r1168003_the_scorer_judges_lethal_against_own_hp_and_the_pool() {
         let one = scorer_board(json!([]), false);
@@ -755,8 +737,7 @@ mod lethal {
         assert!(judge_play(scorer_board(hand, true).state(), P1, &best.0));
     }
 
-    /// The Radiant Mayor Medinamogger's Lucky (R1201) ranks a hero a 4-attack cannot destroy alike
-    /// whether its 23 life is health or own HP 3 and a pool of 20.
+    /// The Radiant Mayor's Lucky (R1201) ranks a hero a 4-attack cannot destroy alike whether its 23 life is health or own HP 3 plus a pool of 20.
     #[test]
     fn r1168003_the_radiant_mayors_lucky_ranks_a_hero_by_its_whole_life() {
         const MAYOR: &str = "meditative-086";

@@ -1,16 +1,13 @@
-//! S #5 Masochism Unmasked (SPEC §8.10 row 5; R1849004, R1875000): (1) Field Trap, Rare, of the
-//! Stinkyscape set.
-//!   Base:    "Reveals when you take damage on your turn: Redirect all damage you take on your turn to
-//!            your opponent, up to {cap} each turn."
-//!   Radiant: the same, "and double it."
-//! Revealed when hero takes damage on own turn (R1875000, R1849004); grants ownTurnRedirect static flag.
-//! Redirects damage at §4.4 step 0a up to declared cap (R386); Radiant deals twice over.
+//! S #5 Masochism Unmasked (SPEC §8.10 row 5; R1849004, R1875000).
+//! Revealed by a hit on its hero on its controller's own turn, it grants the `ownTurnRedirect` static
+//! flag, which moves damage at §4.4 step 0a up to the card's `cap` (R386); the Radiant face deals it
+//! twice over.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-005";
 
-/// R1849004: the Radiant face's "and double it": what moves is dealt twice over, on the same cap.
+/// R1849004: on the same cap.
 const RADIANT_MULTIPLIER: i32 = 2;
 
 /// The catalog's declared cap, read off the face that is up; the engine reads the card's own `cap`
@@ -27,8 +24,7 @@ fn declared_cap(radiant: bool) -> i32 {
     }
 }
 
-/// R1875000: "Reveals when you take damage on your turn": a hit on its controller's hero while they
-/// are the active player, an extra turn of theirs included, and only while it is still face-down.
+/// R1875000: while its controller is active, an extra turn of theirs included, and only face-down.
 fn takes_damage_on_own_turn(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::Damage { target_id, .. } = event else {
         return false;
@@ -38,10 +34,9 @@ fn takes_damage_on_own_turn(ctx: &EffectContext<'_>, event: &GameEvent) -> bool 
         && *target_id == format!("hero-{}", ctx.controller)
 }
 
-/// R2476000: after "up to 20 each turn" (its `cap` as it stands, R386), how much more it may move this
-/// turn: the cap less what it has moved (`own_turn_redirect_left`, the count its redirect reads). On
-/// the opponent's turn it moves nothing, and the count starts again on its controller's next. Its
-/// controller reads it face-down, both seats face-up: every moved hit was a public damage event.
+/// R2476000: the cap (R386) less what it moved this turn (`own_turn_redirect_left`, which its redirect
+/// reads); nothing on the opponent's turn. Its controller reads it face-down, both seats face-up: every
+/// moved hit was a public damage event.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -82,7 +77,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #5 Masochism Unmasked — SPEC §8.10 row 5, BUILD M12 row S 5 (R1849004).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -90,7 +84,7 @@ mod tests {
 
     use super::ID;
 
-    /// Core #68 Twisted Sorcerer, (2) 5/5: "Cry: Deal 4 damage" to any character, 8 on its Radiant face.
+    /// Core #68 Twisted Sorcerer, whose Cry hits any character.
     const SORCERER: &str = "core-068";
     const SORCERER_HIT: i32 = 4;
     const RADIANT_SORCERER_HIT: i32 = 8;
@@ -155,8 +149,7 @@ mod tests {
             assert_eq!(redirected(&s), 1);
         }
 
-        /// R2476000: after "up to 20 each turn", the cap left this turn, to both seats once face-up:
-        /// 20, then 16 after one 4-damage hit moves.
+        /// R2476000: to both seats once face-up, 20, then 16 after one 4-damage hit moves.
         #[test]
         fn r2476000_it_previews_the_cap_left_this_turn() {
             let mut s = board(false, true, sorcerers(false, 1));
@@ -170,8 +163,7 @@ mod tests {
             assert_eq!(crate::preview_seen(&s, P2, &trap), left);
         }
 
-        /// R1875000: set, it answers a hit on its controller's hero on its controller's turn alone: one
-        /// on the opponent's turn leaves it set, and that hit is taken.
+        /// R1875000: the hit is taken and it stays set.
         #[test]
         fn r1875000_set_it_answers_no_hit_on_the_opponents_turn() {
             let mut s = crate::scenario(json!({

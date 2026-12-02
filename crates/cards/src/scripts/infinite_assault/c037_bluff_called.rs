@@ -1,13 +1,7 @@
-//! IA #37 Bluff Called (SPEC §8.13 row 37), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Reveals when your opponent plays a Spell: Counter it."
-//!   Radiant: "Reveals when your opponent plays a Spell: Counter it, then set a Figment."
-//!
-//! The opponent's `cardAnnounced` of a Spell in §10.5's window, before the card moves (R70, R448);
-//! the Spell never resolves and goes to its graveyard. Every condition is in `when`, never `run`
-//! (R61, R99). The Radiant face then sets a plain Figment (`set_figments`).
-//!
-//! Engine: `counter_play`, a Figment `summon` (R4586000). Built by C2 (#4586).
+//! IA #37 Bluff Called (SPEC §8.13 row 37) (R4577000).
+//! The opponent's `cardAnnounced` of a Spell in §10.5's window, before the card moves (R70, R448): it
+//! never resolves and goes to its graveyard. Every condition is in `when`, never `run` (R61, R99). The
+//! Radiant face then sets a plain Figment (`set_figments`, R4586000).
 
 use jackioh_engine::prelude::*;
 
@@ -15,7 +9,6 @@ use crate::scripts::infinite_assault::c025_1_figment::set_figments;
 
 pub const ID: &str = "infiniteassault-037";
 
-/// The announce this card answers: the opponent's announced Spell.
 fn opponents_spell(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
     let GameEvent::CardAnnounced {
         player,
@@ -62,7 +55,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #37 Bluff Called — SPEC §8.13 row 37 (R4586000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -72,7 +64,7 @@ mod tests {
     use crate::scenario;
 
     const FIGMENT: &str = "infiniteassault-025-1";
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const STOCKPILE: &str = "core-005"; // Stockpile
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
     fn armed(radiant: bool, seed: &str) -> Scenario {

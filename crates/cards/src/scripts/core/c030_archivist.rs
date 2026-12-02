@@ -1,30 +1,23 @@
-//! #30 Archivist (SPEC §8.2): "Cry: choose one: draw the highest-cost card in your library, or the
-//! lowest", radiant "Cry: draw both". The radiant cell restates the whole Cry, so it replaces the
-//! base clause (§8 Conventions) — the radiant face asks nothing and takes both cards.
-//! The mode is a DECLARED play-time choice: it travels in the play action's `modes` and never pauses
-//! resolution (R81). An empty library draws nothing and the Cry fizzles; the unit still enters.
-//! The draw is §6.3's `drawFromLibrary` (#94 Genn's Greed too): the card itself leaves as a draw — a
-//! `drawn` event, R55's counter, the hand cap (R4), the cast-on-draw path (§2.4, R58).
+//! #30 Archivist (SPEC §8.2, §8).
+//! The mode is declared in the play action's `modes`, never a pause (R81, R90). An empty library fizzles.
+//! The draw is §6.3's `drawFromLibrary`: a `drawn` event, R55's counter, the hand cap (R4), cast-on-draw
+//! (§2.4, R58).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-030";
 
-/// §8.2's two modes, as the play action spells them (R81).
 const HIGHEST: &str = "highest";
 const LOWEST: &str = "lowest";
 
-/// R24: the library card with the extreme current cost, ties going to the card nearest the top.
-/// Costs are R65's out-of-play numbers: X counts 0, embiggen its base price, the instance's `costMod`
-/// persists (R78), and player discounts never price a library card. A DEFINITION's cost is blind to
-/// #7's `costMod` and #95's library discount. Writes nothing (CLAUDE.md rule 5, BUILD M3-T1).
+/// R24: ties go to the card nearest the top. Costs are R65's out-of-play numbers (X counts 0, embiggen its
+/// base, `costMod` persists, R78, no player discount): a definition's cost would miss #7's and #95's.
 fn extreme(ctx: &EffectContext<'_>, want: &str) -> Option<CardInstance> {
     let mut best: Option<CardInstance> = None;
     let mut best_cost = 0;
     for card in zone_cards(ctx.state, ctx.controller, OffFieldZone::Library) {
         let cost = effective_cost(ctx.state, &card, Default::default());
         let better = if want == HIGHEST { cost > best_cost } else { cost < best_cost };
-        // Strict, and top down, so a tie keeps the card already held — the one nearer the top (R24).
         if best.is_none() || better {
             best = Some(card.clone());
             best_cost = cost;
@@ -33,7 +26,6 @@ fn extreme(ctx: &EffectContext<'_>, want: &str) -> Option<CardInstance> {
     best
 }
 
-/// §6.3 Draw of one named library card (R24), or nothing for an empty library.
 fn draw_named(card: Option<CardInstance>) -> Vec<Effect> {
     match card {
         None => vec![],
@@ -48,8 +40,7 @@ pub fn script() -> CardScripts {
             options: vec![HIGHEST.to_string(), LOWEST.to_string()],
         }],
         cry: Some(hook(|ctx| {
-            // R81: the mode arrived with the play, so there is nothing to wait for. R90 validates the
-            // declaration, so anything else means no mode was carried at all — fizzle rather than guess.
+            // R81: the mode came with the play (R90 validates it); else fizzle.
             let mode = chosen_options(ctx).into_iter().next();
             match mode.as_deref() {
                 Some(want) if want == HIGHEST || want == LOWEST => draw_named(extreme(ctx, want)),
@@ -61,9 +52,8 @@ pub fn script() -> CardScripts {
 
     let radiant = Script {
         cry: Some(hook(|_ctx| {
-            // A one-card library is its own highest and lowest, so "draw both" draws it once.
-            // The two are read once, as the Cry begins: a highest card that is cast on draw and asks has left
-            // the library by the answer, and a rebuilt pair would name other cards (R113, `forEachCard`).
+            // A one-card library is its own highest and lowest: drawn once. Both are read as the Cry begins, as a
+            // rebuilt pair could name other cards (R113, `forEachCard`).
             vec![for_each_card(ForEachCardArgs {
                 cards: Arc::new(|at: &mut EffectContext<'_>| {
                     let high = extreme(at, HIGHEST);
@@ -83,7 +73,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #30 Archivist (SPEC §8.2, BUILD M4-T4 row 30) (R81, R24).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -126,18 +115,16 @@ mod tests {
 
             s.play("core-030", json!({ "modes": ["lowest"] }));
 
-            assert_eq!(def_ids(&s.hand(P1)), strings(&["core-010"])); // #10 Rapid Replenish at 0
+            assert_eq!(def_ids(&s.hand(P1)), strings(&["core-010"])); // #10 at 0
         }
 
         #[test]
         fn r24_ties_go_to_the_card_nearest_the_top() {
             crate::register_all();
-            // #13 and #19 both cost 3, and #13 is nearer the top, so #13 wins the highest.
             let mut highest = archivist(&["core-013", "core-019", "core-005"], false);
             highest.play("core-030", json!({ "modes": ["highest"] }));
             assert_eq!(def_ids(&highest.hand(P1)), strings(&["core-013"]));
 
-            // The same tie on the other side: #5 and #51 both cost 1, and #5 is nearer the top.
             let mut lowest = archivist(&["core-025", "core-005", "core-051"], false);
             lowest.play("core-030", json!({ "modes": ["lowest"] }));
             assert_eq!(def_ids(&lowest.hand(P1)), strings(&["core-005"]));
@@ -148,7 +135,7 @@ mod tests {
             crate::register_all();
             let mut lowest = archivist(&["core-005", "core-024", "core-025"], false);
             lowest.play("core-030", json!({ "modes": ["lowest"] }));
-            assert_eq!(def_ids(&lowest.hand(P1)), strings(&["core-024"])); // #24 Efficiency Dividend, X → 0
+            assert_eq!(def_ids(&lowest.hand(P1)), strings(&["core-024"])); // #24, X → 0
 
             let mut highest = archivist(&["core-024", "core-005"], false);
             highest.play("core-030", json!({ "modes": ["highest"] }));
@@ -158,8 +145,7 @@ mod tests {
         #[test]
         fn r65_an_embiggen_card_counts_its_base_price_out_of_play_not_its_embiggen_price() {
             crate::register_all();
-            // #46 Suppressive Aura is "2 embiggen 4". At its base price of 2 it loses to #13's 3; if the
-            // embiggen price counted it would be a 4 and would win.
+            // #46 is "2 embiggen 4": base 2 loses to #13's 3; at 4 it would win.
             let mut s = archivist(&["core-046", "core-013"], false);
 
             s.play("core-030", json!({ "modes": ["highest"] }));
@@ -234,7 +220,7 @@ mod tests {
         #[test]
         fn r24_applies_the_same_tie_rule_to_both_ends() {
             crate::register_all();
-            // #13 and #19 both cost 3 (the highest); #5 and #51 both cost 1 (the lowest). Top-down wins.
+            // Top down wins ties.
             let mut s = archivist(&["core-013", "core-019", "core-005", "core-051"], true);
 
             s.play("core-030", json!({ "modes": [] }));

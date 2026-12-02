@@ -1,37 +1,24 @@
 //! S #148 Alteran Reach (SPEC §8.10 row S 148; §6.1 Indestructible, §6.2 Quickdraw, §6.3, R46, R640,
-//! R1847000–R1847002, R4154203): (1) Field Spell, Wincon, Quickdraw, Mythic, a card of the Stinkyscape
-//! set.
-//!   Base:    "Indestructible\nAura: Your first travel each turn is free.\nActivate ♾️: Pay (1) to travel
-//!            one node along your starscape map and gain its reward.\nThe 20th node is the edge of the
-//!            universe: reaching it adds an Edge of the Universe to your hand."
-//!   Radiant: the same, with "Aura: Your first two travels each turn are free."
-//!
-//! Engine: Indestructible is a catalog keyword (R46), and Quickdraw the static flag `setup.rs` reads,
-//! dealing it in the opening hand (R640). The travel is `subsystems::starscape_abilities`: an Activate
-//! ♾️ for `STARSCAPE_TRAVEL_MANA` (R1847002) that moves its controller one node along their map, the
-//! player's and not the card's, charted from the match rng at their first travel (R1847000), and gives
-//! the node's reward (R1847001). Issue #4154 took its cost from (0) to (1), a number, and gave the base
-//! face the free first travel each turn the Radiant face had, the Radiant face two
-//! (`starscape_abilities_free`, R4154203); through v0.6.6h the base face had none and the Radiant face
-//! one, which `script_v0_6_6h` keeps (R767000). R5347010: since issue #5347 a map its travel charts
-//! holds no Mana node ("Remove the gain back mana award"), each node a heal, a draw or damage
-//! (`STARSCAPE_CHART`); `script_kept_5347` charts as it did before, Mana among them, for those replays.
+//! R1847000–R1847002, R4154203).
+//! Indestructible is a keyword (R46), Quickdraw the static flag `setup.rs` reads, dealing it in the opening
+//! hand (R640). The travel is `subsystems::starscape_abilities`: an Activate for `STARSCAPE_TRAVEL_MANA`
+//! (R1847002) that moves its controller one node along their map, the player's and not the card's, charted
+//! from the match rng at their first travel (R1847000), and gives the node's reward (R1847001). Free
+//! travels per turn are `starscape_abilities_free` (R4154203); `script_v0_6_6h` keeps the older counts
+//! (R767000). R5347010: a map holds no Mana node (each node a heal, a draw or damage, `STARSCAPE_CHART`);
+//! `script_kept_5347` charts as before, Mana among them.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-148";
 
-/// S #148.1 Edge of the Universe, the card the map's edge adds (R1847001).
 const EDGE_OF_THE_UNIVERSE: &str = "stinkyscape-148-1";
 
-/// R4154203: how many of its controller's travels each turn are free, on each face since issue #4154.
 const FREE_TRAVELS: i32 = 1;
 const RADIANT_FREE_TRAVELS: i32 = 2;
 
-/// `activations`: the travel abilities the face declares.
 fn alteran_reach(activations: Vec<ActivationDecl>) -> Script {
     Script {
-        // R640: dealt in the opening hand in place of a draw.
         static_flags: Some(StaticFlags {
             quickdraw: Some(true),
             ..StaticFlags::default()
@@ -49,8 +36,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R5347010: before issue #5347 a map its travel charted could hold Mana; `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000, R5347010: replays before #5347, whose map could hold Mana; `KEPT_SCRIPTS`.
 pub fn script_kept_5347() -> CardScripts {
     let charting = |free: i32| {
         alteran_reach(subsystems::starscape_abilities_charting(
@@ -65,8 +51,7 @@ pub fn script_kept_5347() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.6.6h, the base face's travels all paid and the Radiant face's first
-/// each turn free (issue #4154). `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.6h the base face's travels all paid, the Radiant face's first free; `KEPT_SCRIPTS`.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: alteran_reach(subsystems::starscape_abilities(false, EDGE_OF_THE_UNIVERSE)),
@@ -74,7 +59,6 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-// S #148 Alteran Reach — SPEC §8.10 row S 148, BUILD M12 row S 148.
 #[cfg(test)]
 mod tests {
     use super::{EDGE_OF_THE_UNIVERSE, ID, script, script_v0_6_6h};
@@ -88,8 +72,7 @@ mod tests {
     const JAMMED: &str = "core-036";
     const FILLER: &str = "core-005";
 
-    /// Neither
-    /// side's turn ends by itself (R82).
+    /// Neither side's turn ends by itself (R82).
     fn board_with(seed: &str, faces: &[bool]) -> Scenario {
         let reaches: Vec<Value> = faces
             .iter()
@@ -207,8 +190,7 @@ mod tests {
             #[test]
             fn r640_quickdraw_deals_it_in_the_opening_hand() {
                 crate::register_all();
-                // R640: `setup` deals every library card carrying `quickdraw` into the opening hand,
-                // the base face and the Radiant one alike.
+                // R640: `setup` deals every `quickdraw` library card into the opening hand, both faces.
                 let scripts = script();
                 assert_eq!(scripts.base.flags().quickdraw, Some(true));
                 assert_eq!(scripts.radiant.flags().quickdraw, Some(true));
@@ -235,8 +217,7 @@ mod tests {
                 a_destroy_leaves_it(false);
             }
 
-            /// R5347010: since issue #5347 a charted map holds no Mana node: every node before the edge is
-            /// a heal, a draw or damage, and over the seeds each of the three comes.
+            /// R5347010: a charted map holds no Mana node: each node before the edge is a heal, a draw or damage.
             #[test]
             fn r5347010_a_charted_map_holds_no_mana() {
                 let mut seen: Vec<StarscapeReward> = Vec::new();
@@ -258,7 +239,7 @@ mod tests {
                 }
             }
 
-            /// R767000, R5347010: the script kept for the replays before issue #5347 charts Mana nodes too.
+            /// R767000, R5347010: the kept script for pre-#5347 replays charts Mana nodes too.
             #[test]
             fn r767000_the_kept_script_charts_mana_too() {
                 crate::under_kept(ID, super::super::super::script_kept_5347(), || {
@@ -368,7 +349,6 @@ mod tests {
             fn r1847001_any_number_of_travels_a_turn_while_the_mana_lasts() {
                 let mut s = board("s148-many", false);
                 set_map(&mut s, heal_path(), 0);
-                // The first travel is free (R4154203), each after it paid.
                 let travels = mana(&s) / STARSCAPE_TRAVEL_MANA + 1;
                 for _ in 0..travels {
                     travel(&mut s);
@@ -450,7 +430,6 @@ mod tests {
                 assert_eq!(at(&s, P1), 3, "a new turn's first travel is free again");
             }
 
-            /// R767000: through v0.6.6h the base face's every travel cost (1) (issue #4154).
             #[test]
             fn r767000_the_script_kept_for_v0_6_6h_charges_every_base_travel() {
                 crate::under_kept(ID, script_v0_6_6h(), || {
@@ -509,7 +488,6 @@ mod tests {
                 assert_eq!(activations(&s), vec![(STARSCAPE_TRAVEL_ABILITY.to_string(), true)]);
             }
 
-            /// R767000: through v0.6.6h the Radiant face's first travel each turn alone was free.
             #[test]
             fn r767000_the_script_kept_for_v0_6_6h_frees_one_radiant_travel() {
                 crate::under_kept(ID, script_v0_6_6h(), || {
@@ -532,7 +510,6 @@ mod tests {
                 assert_eq!(legal_abilities(&s), vec![STARSCAPE_FREE_TRAVEL_ABILITY.to_string()]);
 
                 travel(&mut s);
-                // R4154203: the second travel this turn is free too.
                 assert_eq!(activations(&s), vec![(STARSCAPE_FREE_TRAVEL_ABILITY.to_string(), true)]);
                 assert_eq!(legal_abilities(&s), vec![STARSCAPE_FREE_TRAVEL_ABILITY.to_string()]);
 

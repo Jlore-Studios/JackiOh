@@ -30,7 +30,8 @@ import type { DeckCosmetics } from "../cards/cosmetics.ts";
 import type { SeatLoadouts } from "../cards/loadouts.ts";
 import { useTiltHold } from "../cards/tilt.ts";
 import { FullScreenArtHost } from "../cards/index.ts";
-import type { EmoteShow } from "../emotes/session.ts";
+import type { EmoteSession, EmoteShow } from "../emotes/session.ts";
+import { playEmote } from "../emotes/play.ts";
 import type { HeroEmotes } from "./Hero.tsx";
 import type { ChoiceHover } from "./choiceHover.ts";
 import Board from "./Board.tsx";
@@ -78,6 +79,7 @@ import FxLayer, { defaultVisibility } from "../fx/FxLayer.tsx";
 import type { FxVisibility } from "../fx/types.ts";
 import { getFxSettings, useFxSettings } from "../fx/settings.ts";
 import { getAudioEngine } from "../audio/engine.ts";
+import { BoardScopeContext } from "../audio/boardScope.ts";
 import AuraLayer from "../fx/aura/AuraLayer.tsx";
 import { hasSetPiece, setPieceShapeOf, signatureClaim, signatureRunOf, wipeClaim } from "../fx/setPieces.ts";
 import { questClaim } from "../fx/systemMoments.ts";
@@ -298,6 +300,8 @@ export type GameEmotes = {
   /** R1341, R1343: the seat's dealt emote hand, which its menu shows. */
   handOf: (player: PlayerId) => readonly EmoteId[];
   visible: (player: PlayerId) => EmoteShow | null;
+  /** R5633000: the route's live emote session; Game plays new shows through its board scope. */
+  session?: EmoteSession;
   send: (player: PlayerId, emote: EmoteId) => boolean;
   gate: (player: PlayerId) => EmoteGate;
   muted: (player: PlayerId) => boolean;
@@ -590,7 +594,34 @@ export default function Game({
   const fallbackVisibility = useMemo(() => defaultVisibility(), []);
   const source = visibility ?? fallbackVisibility;
   useGameStats(view, trackStats);
-  useGameAudio(runner, view, silent, musicKey); // before the layout effects below: it must see each view before the runner is fed (audio/useGameAudio.ts)
+  const boardScope = useGameAudio(runner, view, silent, musicKey); // before the layout effects below: it must see each view before the runner is fed (audio/useGameAudio.ts)
+  // R5633000: the board's emote lines speak through its audio scope, so they cut when it leaves.
+  // The session's sound already left with `engine: null` on the route's `useEmotes`; this plays
+  // each new show once, never a pre-existing one. No-op when the route passes no session.
+  useEffect(() => {
+    const session = emotes?.session;
+    if (session === undefined || boardScope === null) return undefined;
+    const seen = new Map<PlayerId, number>();
+    for (const player of ["p1", "p2"] as const) {
+      const show = session.visible(player);
+      if (show !== null) seen.set(player, show.key);
+    }
+    return session.subscribe(() => {
+      for (const player of ["p1", "p2"] as const) {
+        const show = session.visible(player);
+        if (show !== null && seen.get(player) !== show.key) {
+          seen.set(player, show.key);
+          try {
+            if (emotes !== undefined) playEmote(boardScope, emotes.portraitOf(player), show.emote);
+          } catch {
+            // Sound is never a rule: a failure drops the line and keeps the game.
+          }
+        } else if (show === null) {
+          seen.delete(player);
+        }
+      }
+    });
+  }, [emotes, boardScope]);
   // A voice line holding the channel marks the board `data-speaking`, the one attribute practice's
   // pacing reads to hold the AI's next step (SPEC §9.9).
   const speaking = useVoiceSpeaking();
@@ -1014,6 +1045,7 @@ export default function Game({
   });
 
   return (
+    <BoardScopeContext.Provider value={boardScope}>
     <div
       className="game"
       ref={attach}
@@ -1192,5 +1224,6 @@ export default function Game({
       {concedeOpen ? <ConfirmConcede body={concedeBody} onConfirm={confirmConcede} onCancel={cancelConcede} /> : null}
       <FullScreenArtHost />
     </div>
+    </BoardScopeContext.Provider>
   );
 }

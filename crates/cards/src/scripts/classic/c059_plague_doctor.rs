@@ -1,23 +1,6 @@
-//! C #59 Plague Doctor (SPEC §8.6 row 59). (1) Unit, Human, Common, 2/3 → 4/6.
-//!   Both faces: "Cry: Place {tokens|Plague Counter|Plague Counters} on this. Then deal damage equal to
-//!            the number of Plague Counters on the field." — 1 token (Radiant 2)
-//!   Engine:  "A declared target (R81); one hit of N, N = every Plague Counter on both sides, counted as it
-//!            resolves, after the Cry's own placement (N = 0 is no hit, R63). A `preview` (R280) shows N.
-//!            Tunes: tokens 1 ↑ (Radiant 2)." The base face places since patch v0.3.10 (#831), as the
-//!            Radiant face did alone before.
-//!
-//! The target is declared with the play (R81): a Unit (the top of a unit pile, either side) or a hero. N
-//! is every Plague Counter on the field, both sides, face-down cards included, as the Cry resolves; the
-//! Cry first places {tokens} on the Doctor itself (`placePlague`, times the Doctor's
-//! own multiplier), and N counts those too. One hit of N; N = 0 is no hit at all (R63).
-//!
-//! The Cry builds its list once, so N is read as it begins and the Radiant's own placement is added to
-//! it (`tokensItPlaces`); nothing else in the list moves a token between the placement and the hit, and
-//! a trigger the placement wakes waits for the whole Cry.
-//!
-//! R280: the preview is N, from `damageNow`, the same function the Cry deals with. Plague Counters are
-//! public on every permanent, a face-down one's included (§10.8), so the number reveals nothing. The
-//! number is the declared `tokens` (R386), read through `param` on both faces.
+//! C #59 Plague Doctor (SPEC §8.6 row 59; §10.8; R13, R63, R81, R280, R386).
+//! The target is declared with the play (R81). N counts every Plague Counter on both sides, face-down included, as the Cry resolves, after its own placement (`placePlague`, times the Doctor's multiplier, read through `tokensItPlaces`); nothing else in the Cry's list moves a token before the hit, and a trigger the placement wakes waits for the whole Cry. N = 0 is no hit (R63).
+//! R280: the preview is N, from `damageNow`, the same function the Cry deals with. Plague Counters are public (§10.8), so it reveals nothing. The number is the declared `tokens` (R386), read through `param`.
 
 use jackioh_engine::effects::{damage, place_plague};
 use jackioh_engine::prelude::*;
@@ -48,7 +31,7 @@ fn tokens_on_field(read: &Read) -> i32 {
 
 /// The Plague Counters the Cry's own placement puts on the Doctor: the declared number times its own
 /// multiplier (a Doctor fused onto a C #27 Pestilent Slime doubles it), in hand as it would once played.
-/// Both faces place since patch v0.3.10 (#831), the Radiant face alone before. A preview is asked only of a Doctor acting on the field or in a hand (R13), and its Cry runs
+/// A preview is asked only of a Doctor acting on the field or in a hand (R13), and its Cry runs
 /// as it arrives on top of its zone, so the Doctor always carries the placement.
 fn tokens_it_places(read: &Read) -> i32 {
     match read.self_ {
@@ -98,8 +81,7 @@ pub fn script() -> CardScripts {
     CardScripts { radiant: base.clone(), base }
 }
 
-// C #59 Plague Doctor, SPEC §8.6 row 59: N = 0 is no hit (R63); the preview is N (R280), which includes
-// its own placement; its tuned number (tokens) reads through `param()` (R386).
+// C #59: N = 0 is no hit (R63); the preview includes its own placement (R280); `tokens` reads through `param()` (R386).
 #[cfg(test)]
 mod tests {
     use super::{script, ID};
@@ -110,10 +92,10 @@ mod tests {
 
     const DOCTOR: &str = "classic-059";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const FIENDER: &str = "core-092"; // Felinor Fiender
     const PAWN: &str = "core-096"; // My Pawn: answers only an attack that would be lethal
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
+    const MANA_WELL: &str = "core-006"; // Mana Well
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5).
 
     use crate::js;

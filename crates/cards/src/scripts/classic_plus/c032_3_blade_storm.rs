@@ -1,26 +1,18 @@
-//! C+ #32.3 Blade Storm (SPEC §8.7 row 32.3; §4.5, R59, R283, R386, R652). (1) Spell token, printed Epic.
-//!   Base:    "Cast Whirlwind until a Unit dies." (the round cap stays a declared number, not shown
-//!            and never tuned there, R824000)
-//!   Radiant: "Deal 1 damage to all enemy Units. Repeat until a Unit dies, up to {rounds|time|times}."
-//!
-//! Each round is one effect list with its own state check (one of the two lists R59 lets check inside
-//! themselves, beside R283's), so killed Units die and Death hooks resolve before the next round. It
-//! stops after a round in which any Unit died (Reborn counts), after its round cap, or with no Unit
-//! left. The cap is the declared `rounds` (R386), `BLADE_STORM_ROUNDS` on both faces, tuned on the
-//! Radiant face only (R824000). The base face casts Whirlwind (C+ #21) as a real Spell cast (R70, §4.4),
-//! so Divine Shield, Armor (Pierce goes through it, R652) and Spell Damage apply round by round. The
-//! Radiant face hits enemy Units only; a death on either side still stops it (as Whirlwind, R279).
+//! C+ #32.3 Blade Storm (SPEC §8.7 row 32.3; §4.5, R59, R283, R386, R652).
+//! Each round is one effect list with its own state check (R59, R283), so deaths and Death hooks resolve
+//! before the next. It stops after a round in which any Unit died (Reborn counts; a death on either side,
+//! R279), at the cap, or with no Unit left. The cap is the declared `rounds` (R386), tuned on the Radiant
+//! face only (R824000). The base face casts Whirlwind (C+ #21) as a real Spell cast (R70, §4.4), so Divine
+//! Shield, Armor (Pierce goes through, R652) and Spell Damage apply per round; Radiant hits enemy Units only.
 
 use jackioh_engine::effects::{cast_rounds_until_death, damage_rounds_until_death};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-032-3";
 
-/// Whirlwind (C+ #21), which the base face casts round after round.
 const WHIRLWIND: &str = "classicplus-021";
 
-/// The Radiant face's hit of each round, "Deal 1 damage", is the declared number `damage` (R386);
-/// the base face's rounds cast Whirlwind, whose own 1 is Whirlwind's number.
+/// The Radiant hit is the declared `damage` (R386); the base rounds cast Whirlwind, whose 1 is its own.
 pub fn script() -> CardScripts {
     let base = Script {
         cry: Some(hook(|ctx| {
@@ -44,7 +36,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #32.3 Blade Storm — SPEC §8.7 row 32.3.
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -57,14 +48,14 @@ mod tests {
 
     const STORM: &str = "classicplus-032-3";
     const WHIRLWIND: &str = "classicplus-021";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
+    const MENACE: &str = "core-019"; // Midrange Menace
     const TIMMY: &str = "core-011"; // Tempo Timmy
-    const JILLIAX: &str = "core-056"; // Jilliax: Divine Shield
-    const DEFENDER: &str = "core-003"; // Right-house defender: Divine Shield, Reborn
+    const JILLIAX: &str = "core-056"; // Jilliax
+    const DEFENDER: &str = "core-003"; // Right-house defender
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const UNBREAKABLE: &str = "classic-041"; // State of the Game: Indestructible
-    const SOLARIUS: &str = "classicplus-038"; // Solarius: Spell Damage +2
-    const HOGAR: &str = "classicplus-028"; // Nuestro hogar, nuestras tumbas: Taunt, Reborn; Death: heal your hero 3
+    const UNBREAKABLE: &str = "classic-041"; // State of the Game
+    const SOLARIUS: &str = "classicplus-038"; // Solarius
+    const HOGAR: &str = "classicplus-028"; // Nuestro hogar, nuestras tumbas
     const FILLER: &str = "core-005";
 
     /// A 3/50 Tempo Timmy: it outlives any storm, so its hits count the rounds.
@@ -102,7 +93,6 @@ mod tests {
             .collect()
     }
 
-    /// How many Whirlwinds the storm cast: one real Spell cast per round (R70, R652).
     fn whirlwinds(s: &Scenario) -> usize {
         s.events()
             .iter()
@@ -130,7 +120,6 @@ mod tests {
             .collect()
     }
 
-    /// The unit's id, or the fallback reference.
     fn unit_or(s: &Scenario, seat: PlayerId, lane: i32, fallback: &str) -> String {
         s.unit(seat, lane).map(|card| card.id).unwrap_or_else(|| fallback.to_string())
     }

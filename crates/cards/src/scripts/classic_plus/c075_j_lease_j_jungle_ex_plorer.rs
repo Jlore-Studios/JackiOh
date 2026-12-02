@@ -1,19 +1,13 @@
-//! C+ #75 J-lease J-Jungle EX-plorer (SPEC §8.7 row 75). (3) Unit, Legendary, 5/5 → 10/10.
-//!   Base:    "Cry: Shuffle {packs|J-lease J-Jungle EX-plorer Pack|J-lease J-Jungle EX-plorer Packs} into
-//!            your deck."
-//!   Radiant: "Cry: Shuffle {packs|Radiant J-lease J-Jungle EX-plorer Pack|…} into your deck."
-//!   Engine:  "The Pack is C+ #75.1, shuffled in openly at a random position (§6.3), so its owner's list
-//!            shows it (R311); R80's cap turns it away. The Radiant Pack's five cards cost (0), so the
-//!            effect grows with the stats (R275). Tunes: packs 1 ↑."
-//!
-//! A copy of this Unit is summoned with no Cry (R1), so only a played one shuffles.
+//! C+ #75 J-lease J-Jungle EX-plorer (SPEC §8.7 row 75, R311, R80, R275, R1, R57, §6.3, §7).
+//! The Pack (C+ #75.1) is shuffled in openly at a random position (§6.3), so its owner's list shows it
+//! (R311); R80's cap turns it away. The Radiant Pack's five cards cost (0), so the effect grows with the
+//! stats (R275). A copy summoned with no Cry (R1) shuffles nothing, so only a played one does.
 
 use jackioh_engine::effects::shuffle_into;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-075";
 
-/// §7, §8.7: the token the Cry shuffles in, read off the catalog.
 fn pack_id() -> String {
     crate::card_def("classicplus-075-1").id
 }
@@ -39,9 +33,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #75 J-lease J-Jungle EX-plorer — SPEC §8.7 row 75, BUILD M9 Classic+ row C+ 75.
-// "No Cry from a copy" is driven through the engine's own Summon a copy (§6.3, R57), since no card in
-// the preview pool can copy a non-Human 3-Cost Unit.
+// "No Cry from a copy" is driven through the engine's Summon a copy (§6.3, R57): no card in the preview pool can copy a non-Human 3-Cost Unit.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::summon_copy;

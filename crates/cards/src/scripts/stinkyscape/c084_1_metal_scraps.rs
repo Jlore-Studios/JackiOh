@@ -1,19 +1,15 @@
-//! SPEC §8.10 Stinkyscape 84.1 Metal Scraps, a token of the Stinkyscape set.
-//!   Base:    "Cast on draw: Gain a random Stinkyscape Resource."
-//!   Radiant: "Cast on draw: Gain a random Radiant Stinkyscape Resource."
-//!
-//! Cast on draw (§6.2, `StaticFlags.cast_on_draw`, M #30.1 Love Bomb's shape): drawn, it is cast at no
-//! cost and counted as played (R70), its owner then drawing again under R58's chain cap. It is a token,
-//! in no deck at setup (§2.6), and only S #84 Power Cell shuffles it in. Its cast is `gain_resources`
-//! of one random Resource into its caster's hand (R2250000, R1840002's roll), a full hand burning it; a
-//! Spell token, it then goes to the graveyard.
+//! SPEC §8.10 Stinkyscape 84.1 Metal Scraps (§6.2, §2.6, R70, R58, R2250000, R1840002).
+//! Cast on draw (`StaticFlags.cast_on_draw`, M #30.1's shape): cast at no cost, counted as played
+//! (R70), its owner then drawing again under R58's chain cap. A token in no deck at setup; only S #84
+//! shuffles it in. `gain_resources` of one random Resource into its caster's hand, a full hand burning
+//! it; a Spell token, it then goes to the graveyard.
 
 use jackioh_engine::effects::gain_resources;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-084-1";
 
-/// "Gain a random Stinkyscape Resource": one, printed in the words.
+/// One Resource.
 const RESOURCES: i32 = 1;
 
 fn face(radiant: bool) -> Script {
@@ -38,7 +34,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S 84.1 Metal Scraps — SPEC §8.10 row 84.1, BUILD M12 row S 84.1 (§2.6).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

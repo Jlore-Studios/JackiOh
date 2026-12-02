@@ -1,9 +1,6 @@
-//! SPEC §8.13 IA #78 Batch Job ((3) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Summon four Workers."
-//!   Radiant: "Summon four Radiant Workers."
-//!
-//! IA #7 Bulk Order's summons of IA #78.1, one more of them: four into R64's leftmost free zones,
-//! fewer on a fuller board (§3.2); the Radiant face's are Radiant.
+//! SPEC §8.13 IA #78 Batch Job (R4577000).
+//! IA #7's summons of IA #78.1, four into R64's leftmost free zones, fewer on a fuller board (§3.2); the
+//! Radiant face's are Radiant.
 
 use jackioh_engine::prelude::*;
 
@@ -12,7 +9,6 @@ pub const ID: &str = "infiniteassault-078";
 /// IA #78.1 Worker.
 const WORKER: &str = "infiniteassault-078-1";
 
-/// "four Workers".
 const WORKERS: usize = 4;
 
 fn batch_job(radiant: bool) -> Script {
@@ -39,7 +35,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #78 Batch Job — SPEC §8.13 row 78.
 #[cfg(test)]
 mod tests {
     use super::{ID, WORKER};

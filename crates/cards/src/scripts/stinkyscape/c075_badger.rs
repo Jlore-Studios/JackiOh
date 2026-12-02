@@ -1,22 +1,16 @@
-//! SPEC §8.10 Stinkyscape 75 Badger, a card of the Stinkyscape set.
-//!   Base:    "When this attacks, gain a random Stinkyscape Resource." (2/3)
-//!   Radiant: "When this attacks, gain a random Radiant Stinkyscape Resource." (4/6)
-//!
-//! Since #2521 it is no Starship Piece: its death fuses nothing (R1852000 reads the keyword).
-//! "When this attacks" is the engine's `whenAttacks` hook, Classic #45 Nature Titan's (R2396000:
-//! "When", not "Whenever", which resolves after the attack): it runs for the player who controls this
-//! card before any damage of each attack it makes,
-//! declared or forced (R53, R2285000), so a Badger that dies in the combat has already gained; it never
-//! runs for a defending Badger, nor for an attack called off in its trap window (R44, Core #96 My
-//! Pawn). It is `gain_resources` of one random Resource into the hand (R1840000, R1840002), a ninth
-//! sold at once (R1840001). Radiant: a Radiant Resource.
+//! SPEC §8.10 Stinkyscape 75 Badger (R1852000, R2396000, R53, R2285000, R44, R1840000, R1840002, R1840001).
+//! "When this attacks" is the `whenAttacks` hook, Classic #45's (R2396000: "When", not "Whenever"): it
+//! runs for the controller before any damage of each attack, declared or forced, so a Badger that dies
+//! in the combat has already gained; never for a defending Badger, nor an attack called off in its trap
+//! window (Core #96 My Pawn). `gain_resources` of one random Resource into the hand, a ninth sold at
+//! once.
 
 use jackioh_engine::effects::gain_resources;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-075";
 
-/// "Gain a random Stinkyscape Resource": one, printed in the words.
+/// One Resource.
 const RESOURCES: i32 = 1;
 
 fn face(radiant: bool) -> Script {
@@ -37,7 +31,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S 75 Badger — SPEC §8.10 row 75, BUILD M12 row S 75 (#2521).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -50,9 +43,9 @@ mod tests {
     const FILLER: &str = "core-005";
     const VANILLA: &str = "core-008";
     const BODY: &str = "core-019"; // Midrange Menace
-    const MOTHS: &str = "core-009"; // Moths to the Flame: Start of turn: every enemy unit attacks this.
-    const PAWN: &str = "core-096"; // My Pawn: cancels an attack lethal to its controller's hero
-    const NETHER: &str = "core-088"; // Twisting Nether: destroy all permanents
+    const MOTHS: &str = "core-009"; // Moths to the Flame: every enemy unit attacks this.
+    const PAWN: &str = "core-096"; // My Pawn
+    const NETHER: &str = "core-088"; // Twisting Nether
 
     fn badger(radiant: bool, p2: Value) -> Scenario {
         scenario(json!({

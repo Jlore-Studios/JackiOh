@@ -1,24 +1,17 @@
-//! S #12.1 Shadow Word Death (SPEC §8.10 row S 12.1; §10.4, R703, R1867005): (1) Spell,
-//! Other-Origins, Token (printed Epic).
-//!   Base:    "Destroy a Unit with {attack} or more Attack." — 5.
-//!   Radiant: "Destroy a Unit with {attack} or more Attack, and the Units adjacent to it." — 5.
-//!
-//! Engine: a declared target, any Unit whose Attack, read through the layers (§10.4), is the
-//! declared number or more as it is chosen (R81), and not again as it resolves (R1868000) — a
-//! `target_checks` predicate off the running face's `attack` (C #7 InfiniScepter's shape), the pick needed (R703: with no
-//! Unit to choose the Spell cannot be played). `destroy` on the chosen Unit (Indestructible
-//! survives, R46). Radiant: `destroy_adjacent_to` as well (Core #16 Hit Job's Radiant), the Units
-//! beside it in its row on its side whatever their Attack, all marked before one state check (R59).
+//! S #12.1 Shadow Word Death (SPEC §8.10 row S 12.1; §10.4, R703, R1867005).
+//! A `target_checks` predicate off the running face's `attack`, read through the layers (§10.4) as the
+//! target is chosen (R81) and not again as it resolves (R1868000); the pick is needed (R703). `destroy`
+//! on it (Indestructible survives, R46); the Radiant face also `destroy_adjacent_to`, whatever their
+//! Attack, all before one state check (R59).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-012-1";
 
-/// The target Checks rule: a Unit with the declared Attack or more.
+/// The target Checks rule.
 const THRESHOLD: &str = "attackAtLeast";
 
-/// R81: any Unit on either side, picked with the play — needed (R703), so with no Unit to choose
-/// the play is refused and `legalActions` never offers it.
+/// Needed (R703): with no Unit to choose the play is refused and `legalActions` never offers it.
 fn targets() -> Vec<TargetDecl> {
     let mut decl =
         TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"], "check": THRESHOLD }));
@@ -26,7 +19,7 @@ fn targets() -> Vec<TargetDecl> {
     vec![decl]
 }
 
-/// The declared Attack or more, through the layers (C #7 InfiniScepter's shape).
+/// Through the layers (C #7's shape).
 fn meets_threshold(args: TargetCheckArgs<'_>) -> bool {
     let Some(candidate) = args.candidate else {
         return false;
@@ -57,7 +50,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #12.1 Shadow Word Death — SPEC §8.10 row S 12.1, BUILD M12 row S 12.1 (R1867005).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -77,8 +69,8 @@ mod tests {
         json!({ "attack": attack, "health": health })
     }
 
-    /// This thread's script for `def_id`, for one test: after each card its controller's opponent
-    /// plays, it gains `attack` Attack (a negative one lowers it), before that card resolves (§10.5).
+    /// For one test: it gains `attack` Attack after each card its controller's opponent plays, before that
+    /// card resolves (§10.5).
     fn moves_on_enemy_plays(def_id: &str, attack: i32) {
         let moves = TriggerDef::new("swd-moves", &[GameEventType::CardPlayed], move |ctx, event| match event {
             GameEvent::CardPlayed { player, .. } if *player != ctx.controller => vec![effects::buff(json_as(

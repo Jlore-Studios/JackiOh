@@ -1,13 +1,6 @@
-//! SPEC §8.12 S+ #84 Bogos Binted, (2) since issue #4440 ((3) before it, catalog data), a card of the
-//! Stinkyscape+ set (R1420, R3535000).
-//!   Base:    5/6; "Cry: Take a snapshot of all your other permanents. Death: Reset your board
-//!            to that state."
-//!   Radiant: 10/12; "Cry:" the same; "Death: Reset your board to that state but they're Radiant."
-//!
-//! Engine: E6's side snapshot and its restore (R3550007): the Cry keeps every other permanent
-//! of its controller's side on its own memory, and the Death rebuilds that side from it —
-//! Radiant on the Radiant face — with no Cry.
-//! Its catalog row, sound, flavour and Chinese entries are already written.
+//! SPEC §8.12 S+ #84 Bogos Binted (R1420, R3535000, R3550007).
+//! E6's side snapshot and restore (R3550007): the Cry keeps every other permanent of its controller's side on
+//! its own memory; the Death rebuilds that side from it, Radiant on the Radiant face, with no Cry.
 
 use jackioh_engine::prelude::*;
 
@@ -32,7 +25,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #84 Bogos Binted — SPEC §8.12 row 84 (R3550007).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -43,10 +35,9 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
 
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    /// Hit Job: Destroy target Unit.
     const HIT_JOB: &str = "core-016"; // Hit Job
 
-    /// Issue #4440: it costs (2) on both faces, from (3).
+    /// It costs (2) on both faces.
     #[test]
     fn issue_4440_it_costs_2_on_both_faces() {
         for radiant in [false, true] {
@@ -59,7 +50,6 @@ mod tests {
         }
     }
 
-    /// Kills `id` with a Hit Job, so its Death resolves.
     fn hit_job(s: &mut Scenario, id: &str) {
         s.play(
             HIT_JOB,

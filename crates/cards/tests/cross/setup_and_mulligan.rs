@@ -1,12 +1,12 @@
-//! Setup and the mulligan when a question is asked during it (SPEC §2.1, §2.4, §9.3, §10.1, §10.6, R9,
-//! R151, R158, R224, R635). Found by the polish-4 edge-case hunt (https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md).
+//! Setup and the mulligan when a question is asked during it (SPEC §2.1, §2.2, §2.4, §6.2, §9.1, §9.3, §10.1,
+//! §10.6, §10.8; R9, R70, R82, R97, R153, R156, R158, R168, R224, R244, R265, R266, R635). From the polish-4 hunt.
 //!  - R224: setup owes the rest of itself behind a question, and the answer finishes it (R113, R122).
 //!    What asks is a start-of-game clause run as its card arrives in a hand (R151, R635).
 //!  - §10.6: the mulligan's `promptAnswered` names the prompt, not the word "mulligan".
-//!  - R225: a Quickdraw card is the last opening draw it replaces, counted as a draw, so #100's price,
-//!    the deal's events and the counts while setup waits do not tell whether the opening hand holds one.
-//!  - Setup is turn 0, no player's turn (§2.1): a Spell a replacement draw casts keeps no return flag
-//!    (R155) and arms no end-of-turn clause (R241).
+//!  - R225: a Quickdraw card counts as the opening draw it replaces, so #100's price, the deal's events
+//!    and the counts while setup waits do not tell whether the opening hand holds one.
+//!  - Setup is turn 0 (§2.1): a Spell a replacement draw casts keeps no return flag (R155) and arms no
+//!    end-of-turn clause (R241).
 //!
 //! No Core card asks at start of game, so the asking card is a fixture; `scenario()` starts past the
 //! mulligan (SURFACE §4.1, §8).
@@ -47,9 +47,7 @@ fn state_fixture(state: &mut GameState, id: &str, type_: CardType, script: Scrip
     register_fixture_script(id, script);
 }
 
-/// R151: a start-of-game clause runs as its card arrives in a hand, so a card setup draws can ask a
-/// question. It asks once: §2.1 step 4 runs the clause of every card still in a hand or library again
-/// (R153).
+/// R151: a card setup draws can ask a question as its clause runs on arrival, once (§2.1 step 4, R153).
 fn asking_on_arrival(prompt: &str) -> Script {
     let prompt = prompt.to_string();
     Script {
@@ -107,7 +105,6 @@ fn act(state: &GameState, body: Value) -> ReduceResult {
     result
 }
 
-/// core-001 to core-026 but #21 Hinder, which casts on draw.
 fn p1_deck() -> Vec<String> {
     (1..=DECK_SIZE + 1)
         .map(|at| format!("core-{at:03}"))
@@ -168,8 +165,6 @@ mod r224_setup_waits_for_a_question {
         );
         state.players.p1.library.insert(0, asks);
 
-        // p1 returns one card: R9 draws the replacement first, and it is the asking card (§2.4).
-        // The answer is sealed until p2 answers too (R266); p2 returns one card as well.
         let hand = ids(&state.players.p1.hand);
         let returned = must(hand.first().cloned(), "a card to return");
         state = act(
@@ -185,8 +180,7 @@ mod r224_setup_waits_for_a_question {
             json!({ "type": "mulligan", "keep": &p2_hand[1..], "playerId": "p2" }),
         );
         state = result.state;
-        // Both are in, so both resolve in seat order (R265): p1's replacement arrived, and its clause
-        // asked p1 (R151).
+        // Both resolve in seat order (R265): p1's replacement's clause asked p1 (R151).
         assert!(result.events.iter().any(|event| matches!(
             event,
             GameEvent::PromptOpened {
@@ -195,8 +189,6 @@ mod r224_setup_waits_for_a_question {
             }
         )));
 
-        // §9.3, §10.1: one prompt at a time, and the question is state until p1 answers it. p2's
-        // resolution waits behind it: p2's hand is as it answered, and p1's returned card waits to go back.
         let pending = must(state.pending.clone(), "an open prompt");
         assert_eq!(
             pending.player_id,
@@ -210,8 +202,6 @@ mod r224_setup_waits_for_a_question {
         assert_eq!(ids(&state.players.p2.hand), p2_hand);
         assert_eq!(state.mulliganed, Vec::<PlayerId>::new());
 
-        // The answer finishes the rest of p1's mulligan (R122): the returned card is shuffled back, then
-        // p2's sealed answer resolves, and then the game begins.
         state = act(&state, mode_answer(&pending.id, "ok", PlayerId::P1)).state;
         assert!(state.players.p1.library.iter().any(|card| card.id == returned));
         assert!(!ids(&state.players.p2.hand).contains(&p2_returned));
@@ -230,7 +220,6 @@ mod r224_setup_waits_for_a_question {
             .take(DECK_SIZE as usize)
             .collect();
         let mut game = create_game(&game_args("edge-r7-setup", (deck.clone(), deck)));
-        // A card whose start-of-game clause asks, as it arrives in a hand (R151).
         let id = "edge-r7-asking";
         state_fixture(
             &mut game,
@@ -265,9 +254,7 @@ mod r224_setup_waits_for_a_question {
             "p1's opening draw reaches the card, whose clause asks"
         );
 
-        // R158: a draw a prompt interrupts stops there and owes the rest, and §2.1's mulligan follows
-        // the opening draw. A second prompt never overwrites an unanswered one (R156), so the question
-        // stays open until it is answered.
+        // R158: a draw a prompt interrupts stops there and owes the rest; §2.1's mulligan follows.
         let answered = started.events.iter().any(|event| match event {
             GameEvent::PromptAnswered {
                 choice_id: Some(choice_id),
@@ -353,7 +340,6 @@ const QD_P1_DECK: [&str; DECK_SIZE as usize] = [
     "core-018", "core-023", "core-031", "core-035", "core-036", "core-039", "core-041", "core-044",
     "core-048", "core-050", "core-060", "core-001", "core-002", "core-006", "core-009", "core-012", VOID,
 ];
-/// p2's deck less one card: the last is #98 Heroic Power (Quickdraw) or #99 Craft a Card.
 const QD_P2_SHARED: [&str; DECK_SIZE as usize - 1] = [
     "core-003", "core-004", "core-005", "core-007", "core-008", "core-011", "core-015", "core-023",
     "core-031", "core-035", "core-036", "core-044", "core-050", "core-062", "core-063", "core-081",
@@ -392,7 +378,6 @@ fn keep_both(state: &GameState) -> GameState {
 mod r225_a_quickdraw_card_is_counted_as_the_draw_it_replaces {
     use super::*;
 
-    /// "r8-l10-void-0" puts #100 in p1's opening hand (re-pinned for #1705's 25-card decks).
     fn void_game(p2_last: &str) -> GameState {
         let decks = (owned(&QD_P1_DECK), p2_qd_deck(p2_last));
         keep_both(&begin_game(&create_game(&game_args("r8-l10-void-0", decks))).state)
@@ -405,8 +390,6 @@ mod r225_a_quickdraw_card_is_counted_as_the_draw_it_replaces {
         let with_power = void_game(HEROIC_POWER);
         let without = void_game(CRAFT);
 
-        // Same public course: p1's turn 1 has begun, p2 holds its 4 opening cards and The Coin (R244),
-        // and p1 holds its Void.
         for state in [&with_power, &without] {
             assert_eq!(state.turn, 1);
             assert_eq!(state.active, PlayerId::P1);
@@ -417,7 +400,6 @@ mod r225_a_quickdraw_card_is_counted_as_the_draw_it_replaces {
             let hand = view_for(state, PlayerId::P1).you.hand;
             assert!(matches!(&hand, HandView::Cards(cards) if cards.iter().any(|card| card.def_id == VOID)));
         }
-        // The Heroic Power started in p2's hand "instead of a draw" (§6.2 Quickdraw).
         assert!(
             with_power
                 .players
@@ -427,10 +409,8 @@ mod r225_a_quickdraw_card_is_counted_as_the_draw_it_replaces {
                 .any(|card| card.def_id == HEROIC_POWER)
         );
 
-        // §2.1: p2's opening hand is 4 cards either way, and whether one of them is a Quickdraw card is
-        // p2's hand (§9.1). The Void's cost counts draws (R55). Were a Quickdraw card no draw, the cost p1
-        // reads off its own hand would tell p1 how many Quickdraw cards p2 started with; R225 counts it
-        // as the draw it replaces, so the cost is the same in both games.
+        // §2.1: p2's hand is 4 cards either way (§9.1). The Void's cost counts draws (R55): were Quickdraw no
+        // draw, p1's cost would reveal it; R225 counts it as the draw it replaces.
         same_view(
             &view_for(&with_power, PlayerId::P1),
             &view_for(&without, PlayerId::P1),
@@ -453,10 +433,8 @@ fn asking(state: &mut GameState) {
 mod r225_r224_a_quickdraw_card_is_dealt_as_the_last_opening_draw {
     use super::*;
 
-    /// p1's library holds one card whose start-of-game clause asks as it arrives in a hand (a fixture: no
-    /// Core card asks), and with this seed p1's opening draw reaches it, so setup waits for p1's answer
-    /// before it deals to p2 (R224, R151). The answer's action then carries p2's opening deal, which
-    /// p1's view shows.
+    /// p1's library holds one asking card (a fixture) that its opening draw reaches, so setup waits for p1's
+    /// answer before dealing to p2 (R224, R151); the answer's action carries p2's deal, which p1's view shows.
     fn paused_deal(seed: &str, p2_last: &str) -> GameState {
         let mut game = create_game(&game_args(seed, (owned(&QD_P1_DECK), p2_qd_deck(p2_last))));
         asking(&mut game);
@@ -534,9 +512,7 @@ mod r225_r224_a_quickdraw_card_is_dealt_as_the_last_opening_draw {
                 .any(|card| card.def_id == HEROIC_POWER)
         );
 
-        // The deal's events reach p1's view (R168), redacted (R97). Were a Quickdraw card dealt with an
-        // `addedToHand` alone, it would stand out among p2's `drawn` events and count p2's Quickdraw
-        // cards, which are p2's hand (§9.1); R225 reports it as a draw, `drawn` then `addedToHand`.
+        // The deal's events reach p1's view redacted: R225 reports a Quickdraw card as a draw, so it does not stand out.
         assert_eq!(types_of(&without), types_of(&with_power));
         same_view(
             &view_for(&with_power, PlayerId::P1),
@@ -598,8 +574,6 @@ mod r225_r224_a_quickdraw_card_is_dealt_as_the_last_opening_draw {
             );
             assert_eq!(state.players.p2.hand.len(), 0);
         }
-        // R225: the Heroic Power replaces the last of p1's opening draws, so it is still in the library
-        // while the first draw's clause asks.
         assert_eq!(
             with_power
                 .players
@@ -619,10 +593,7 @@ mod r225_r224_a_quickdraw_card_is_dealt_as_the_last_opening_draw {
                 .any(|card| card.def_id == HEROIC_POWER)
         );
 
-        // p2 may count p1's hand and library (§10.8), but whether p1's deck holds a Quickdraw card is
-        // p1's to keep (§9.1). Had the Heroic Power left the library for the hand before the other
-        // draws, "instead of" a draw that has not happened yet, the counts would say so; it waits for
-        // the last opening draw (R225), so both games count the same.
+        // p2 may count p1's hand and library (§10.8), but not p1's Quickdraw: it waits for the last opening draw (R225).
         same_view(
             &view_for(&with_power, PlayerId::P2),
             &view_for(&without, PlayerId::P2),
@@ -650,7 +621,6 @@ fn keep_all(state: &GameState, player: PlayerId) -> GameState {
     .state
 }
 
-/// Play the game on, ending each turn at once (R82 may end one first), until `turn` has ended.
 fn end_turns_through(state: &GameState, turn: i32) -> GameState {
     let mut next = state.clone();
     let mut guard = 0;
@@ -664,7 +634,6 @@ fn end_turns_through(state: &GameState, turn: i32) -> GameState {
     next
 }
 
-/// #23's return, verbatim in shape, on a Spell setup casts: the flag step 7 writes, or a play this turn.
 fn setup_boomerang() -> Script {
     Script {
         cry: Some(hook(|_ctx| vec![])),
@@ -687,8 +656,7 @@ fn setup_boomerang() -> Script {
 mod r155_r241_a_card_setup_casts_belongs_to_no_turn_of_its_caster_s_2_1_6_2 {
     use super::*;
 
-    // Setup does not draw a cast-on-draw card (R635), so the fixture casts itself as a replacement draw puts
-    // it in the hand (`cast_on_setup_arrival`).
+    // Setup does not draw a cast-on-draw card (R635), so the fixture casts itself as a replacement draw arrives.
     #[test]
     fn r155_a_return_spell_cast_by_a_mulligan_s_replacement_draw_stays_in_the_graveyard_at_its_caster_s_first_turn_end_a_turn_it_was_not_played_on()
      {
@@ -712,8 +680,6 @@ mod r155_r241_a_card_setup_casts_belongs_to_no_turn_of_its_caster_s_2_1_6_2 {
             if seat == PlayerId::P1 {
                 state = keep_all(&state, PlayerId::P2);
             }
-            // Both answers are in, so both resolved (R265): R9's replacement was cast during setup (§2.4,
-            // R70) and landed in its caster's graveyard.
             assert!(
                 state.players[seat]
                     .graveyard
@@ -725,10 +691,7 @@ mod r155_r241_a_card_setup_casts_belongs_to_no_turn_of_its_caster_s_2_1_6_2 {
             state = end_turns_through(&state, if seat == PlayerId::P1 { 1 } else { 2 });
             assert_eq!(state.result, None);
 
-            // R155: the return belongs to the turn the Spell was played on, and a Spell played outside its
-            // controller's turn "stays in the graveyard rather than coming back at the end of a later turn
-            // it was not played on". Setup is turn 0 and nobody's turn (§2.1, §2.2): a setup cast's
-            // turn-scoped riders are already dead on turn 1, and its return is over too.
+            // R155: a Spell played outside its controller's turn stays in the graveyard; setup is turn 0 (§2.1, §2.2).
             let in_hand = state.players[seat]
                 .hand
                 .iter()
@@ -779,7 +742,6 @@ mod r155_r241_a_card_setup_casts_belongs_to_no_turn_of_its_caster_s_2_1_6_2 {
         );
         state.players.p1.library.insert(0, cod.clone());
 
-        // p1's answer is sealed until p2's is in (R265); then both resolve, p1's first.
         state = mulligan_one(&state, PlayerId::P1);
         state = keep_all(&state, PlayerId::P2);
         assert!(state.players.p1.graveyard.iter().any(|card| card.id == cod.id));
@@ -792,9 +754,6 @@ mod r155_r241_a_card_setup_casts_belongs_to_no_turn_of_its_caster_s_2_1_6_2 {
         state = end_turns_through(&state, 1);
         assert_eq!(state.turn, 2);
 
-        // R241: an end-of-turn clause is "the end of the turn the card was played on", and one made
-        // outside its controller's turn "has no end of its controller's turn to wait for, so it is not
-        // armed at all".
         let exiled: Vec<String> = hand_on_turn_one
             .iter()
             .filter(|card_id| state.players.p1.exile.iter().any(|card| &card.id == *card_id))
@@ -820,8 +779,7 @@ mod r151_r113_a_start_of_game_clause_that_asks_at_2_1_step_4 {
             (p1_deck(), p2_deck()),
         )))
         .state;
-        // "Start of game: choose one; then deal 3 damage to the enemy hero", at the bottom of p1's
-        // library, where no opening draw reaches it: §2.1 step 4 runs it over the library too (R153).
+        // "Start of game: choose one; …", at the library's bottom, which no draw reaches: §2.1 step 4 runs it too.
         let id = "edge-r10-setup-start-asks";
         state_fixture(
             &mut state,
@@ -852,8 +810,6 @@ mod r151_r113_a_start_of_game_clause_that_asks_at_2_1_step_4 {
 
         state = keep_all(&state, PlayerId::P1);
         state = keep_all(&state, PlayerId::P2);
-        // §9.3: the question is state, and what comes after it — the rest of the clause and turn 1 —
-        // waits for its answer rather than running over it.
         let pending = must(state.pending.clone(), "the clause's question");
         assert_eq!(pending.kind, PromptKind::Mode);
         assert_eq!(pending.player_id, PlayerId::P1);
@@ -862,8 +818,6 @@ mod r151_r113_a_start_of_game_clause_that_asks_at_2_1_step_4 {
 
         let answered = act(&state, mode_answer(&pending.id, "a", PlayerId::P1));
         state = answered.state;
-        // R122: the answer finishes the clause, then the setup it held: turn 1 is p1's (§2.1 step 5),
-        // and it begins only after the clause's last effect.
         assert_eq!(state.players.p2.hero.health, 27);
         assert_eq!(state.turn, 1);
         assert_eq!(state.active, PlayerId::P1);
@@ -884,8 +838,8 @@ mod r151_r113_a_start_of_game_clause_that_asks_at_2_1_step_4 {
     }
 }
 
-/// #3678 (`docs/implicit-states.md`, state 2, E5): the two open mulligans (§2.1 step 3, R265) are the
-/// one sealed-bid step beside `pending`, never in it, and nothing is owed behind them.
+/// #3678 (`docs/implicit-states.md`, state 2, E5): the two open mulligans (§2.1 step 3, R265) are the one
+/// sealed-bid step beside `pending`, never in it.
 mod open_mulligans_3678 {
     use super::*;
 

@@ -1,16 +1,10 @@
-//! C #51 Back Breaker (SPEC §8.6 row 51). (1) Unit, Common, 3/2 → 6/4.
-//!   Base:    "Stack\nDeath: Destroy every backrow card."
-//!   Radiant: "Stack\nDeath: Destroy every enemy backrow card."
-//!   Engine:  "Both backrows (Radiant: the enemy's), face-down cards included: the top card of each
-//!            backrow zone (a dormant card under a backrow pile is not on the field, R13, §3.2).
-//!            Indestructible cards stay (#98 Heroic Power, C #84 Lockdown, C #90 In Too Deep). An
-//!            animated card (Animated, §6.1, R383) is in the unit row and is not backrow. Tunes: none."
-//!   A card set face-down by its Cloaked is a backrow card, whatever it prints (R3777000).
-//!
-//! Stack (§6.2) buries the card beneath it. The Death is §4.5 step 3's hook: any death fires it (a
-//! destroy, a Tribute, §6.3, a combat), a bounce or an exile never. The next state check collects the
-//! marked cards together (R59); indestructible ones keep their zones (R46); a carried Unit is no backrow
-//! card (R446). Radiant's `enemy` is the opponent of the controller it died under (R89).
+//! C #51 Back Breaker (SPEC §8.6 row 51; R3777000).
+//! Both backrows (Radiant: the enemy's), face-down included: each zone's top card (a dormant card under
+//! a pile is not on the field, R13, §3.2). Indestructible cards stay (R46). An animated card (§6.1,
+//! R383) is in the unit row, not backrow (R446); a card set face-down by its Cloaked is a backrow card
+//! (R3777000). Stack (§6.2) buries the card beneath. The Death is §4.5 step 3's hook: any death (destroy,
+//! Tribute §6.3, combat) fires it, a bounce or exile never. The next state check collects the marked
+//! cards together (R59). Radiant's `enemy` is the opponent of the controller it died under (R89).
 
 use jackioh_engine::effects::destroy_all;
 use jackioh_engine::prelude::*;
@@ -31,7 +25,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #51 Back Breaker (SPEC §8.6 row 51; BUILD M9 row C 51).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -44,19 +37,19 @@ mod tests {
 
     const BACK_BREAKER: &str = "classic-051";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy target Unit
-    const FLOOD: &str = "core-017"; // Flood: bounce all Units
-    const COLLATERAL: &str = "core-034"; // Collateral Damage: exile target permanent and a random card of the enemy deck
-    const THE_ROCK: &str = "core-066"; // The Rock: Tribute 1, Indestructible
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
-    const GOING_LONG: &str = "core-084"; // Going Long: a Field Spell
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot: a Trap
-    const HEROIC_POWER: &str = "core-098"; // Heroic Power: a Field Spell, Indestructible
-    const LOCKDOWN: &str = "classic-084"; // Lockdown: a Field Spell, Indestructible
-    const IN_TOO_DEEP: &str = "classic-090"; // In Too Deep: a Field Spell, Indestructible
-    const TESLA: &str = "classic-005"; // Tesla: a Field Trap, Animated
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const FLOOD: &str = "core-017"; // Flood
+    const COLLATERAL: &str = "core-034"; // Collateral Damage
+    const THE_ROCK: &str = "core-066"; // The Rock
+    const MANA_WELL: &str = "core-006"; // Mana Well
+    const GOING_LONG: &str = "core-084"; // Going Long
+    const SHEEPISH: &str = "core-041"; // Sheepish
+    const HONEYPOT: &str = "core-060"; // Bear Honeypot
+    const HEROIC_POWER: &str = "core-098"; // Heroic Power
+    const LOCKDOWN: &str = "classic-084"; // Lockdown
+    const IN_TOO_DEEP: &str = "classic-090"; // In Too Deep
+    const TESLA: &str = "classic-005"; // Tesla
     const STOCKPILE: &str = "core-005";
 
     use crate::js;
@@ -140,7 +133,7 @@ mod tests {
                 }
             }
 
-            /// R1081000: a Unit standing in a backrow zone is no backrow card (§6.1 Animated): it stays.
+            /// R1081000: a Unit in a backrow zone is no backrow card (§6.1 Animated): it stays.
             #[test]
             fn r1081000_a_unit_standing_in_the_backrow_is_no_backrow_card_and_stays() {
                 let mut s = scenario(json!({
@@ -154,7 +147,7 @@ mod tests {
                 assert_eq!(s.backrow(P2, 2).map(|card| card.id), Some(standing));
             }
 
-            /// R3777000: a card set face-down by its Cloaked (C #6) is a backrow card, no Unit: it goes too.
+            /// R3777000: a card set face-down by its Cloaked (C #6) is a backrow card: it goes too.
             #[test]
             fn r3777000_a_set_cloaked_unit_is_a_backrow_card_it_destroys() {
                 let mut s = scenario(json!({
@@ -208,7 +201,7 @@ mod tests {
             #[test]
             fn r13_only_the_top_of_a_backrow_pile_is_destroyed_and_the_card_beneath_resumes() {
                 crate::register_all();
-                // A backrow pile (B5 E21): a Mana Well stacked onto Going Long, as a Stack play would put it.
+                // A backrow pile (B5 E21): a Mana Well stacked onto Going Long.
                 let mut s = scenario(json!({
                     "p1": { "field": [BACK_BREAKER], "hand": [HIT_JOB, STOCKPILE], "library": spare_library() },
                     "p2": with_spare(json!({ "backrow": [GOING_LONG, { "def": MANA_WELL, "stack": true }] })),

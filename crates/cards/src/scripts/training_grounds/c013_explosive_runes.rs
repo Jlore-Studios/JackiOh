@@ -1,7 +1,6 @@
-//! TG #13 Explosive Runes (SPEC §8.11 row 13). (1) Trap, Common. "Reveals when an enemy Unit attacks
-//! your hero: Deal {damage} damage to all enemies." (Radiant: Pierce, 6 damage.)
-//! C+ #1 trigger: declared attack (forced opens no window, R121) on hero in §4.2 step 4 trap window after exertion (R44).
-//! S #13 damage_all before state check (R59); killing attacker resolves no combat (R220). Radiant states Pierce (§6.1, R2199001).
+//! SPEC §8.11 TG #13 Explosive Runes (§4.2, §6.1, R44, R59, R121, R220, R2199001).
+//! Trigger: declared attack (forced opens no window, R121) on the hero in the §4.2 step 4 trap window after
+//! exertion (R44). `damage_all` before the state check (R59); a killing attacker resolves no combat (R220).
 
 use jackioh_engine::prelude::*;
 
@@ -43,7 +42,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// TG #13 Explosive Runes — SPEC §8.11 row 13, BUILD M13 row TG 13.
 // lane 2; p2 is active and attacks.
 #[cfg(test)]
 mod tests {
@@ -81,8 +79,7 @@ mod tests {
         s.events().iter().any(|event| matches!(event, GameEvent::TrapFired { .. }))
     }
 
-    /// The trigger's `when`, asked with the context `traps::fire_trap` hands it (C #96 My Pawn's
-    /// `arms`): the trap as `self`, its controller as the controller. It only reads.
+    /// The trigger's `when`, asked as `traps::fire_trap` hands it the context (C #96 My Pawn's `arms`). It only reads.
     fn arms(s: &Scenario, event: &GameEvent) -> bool {
         let trap = s.card(RUNES).clone();
         let mut state = s.state().clone();
@@ -138,7 +135,6 @@ mod tests {
             s.attack(&attacker, "hero");
 
             s.expect_health(P2, 27);
-            // Both Timmys took their 3 in the one list, then died together at its check.
             let damage_before_death = s
                 .events()
                 .iter()
@@ -155,9 +151,8 @@ mod tests {
             let attacker = s.unit(P2, 1).unwrap();
             s.attack(&attacker, "hero");
 
-            // The attack was the player's declaration (§4.2 step 3, which spends the exertion, R44), and
-            // the trap fired after it. The dead attacker's own exertion cannot be read: R78 resets a card
-            // that leaves the field.
+            // The attack was the player's declaration (§4.2 step 3, spends the exertion, R44); the dead
+            // attacker's own exertion cannot be read (R78 resets it on leaving the field).
             let types: Vec<GameEventType> = s.events().iter().map(GameEvent::event_type).collect();
             let declared = s.events().iter().position(|event| {
                 matches!(
@@ -207,9 +202,8 @@ mod tests {
 
         #[test]
         fn r121_a_forced_attack_on_your_hero_leaves_it_set() {
-            // §6.3 Forced attack, run through the engine: p2's own effect makes its 4/4 attack p1's hero
-            // (C #9 Moths to the Flame's verb, aimed at the hero). The declaration is the effect's, not
-            // the opponent's, so the trap never arms, the hero takes the hit and the trap stays set.
+            // §6.3 Forced attack: p2's own effect makes its 4/4 attack p1's hero. The declaration is the
+            // effect's, so the trap never arms, the hero takes the hit and the trap stays set.
             let mut s = setup(json!({}), json!({ "field": [VANILLA] }), false);
             let attacker = s.unit(P2, 1).unwrap();
             let events = crate::run_as(
@@ -234,8 +228,7 @@ mod tests {
             assert_eq!(s.backrow(P1, 2).map(|card| card.def_id).as_deref(), Some(RUNES));
             assert_eq!(s.backrow(P1, 2).unwrap().face_up, Some(false));
 
-            // The `when` itself, which the engine's run above never reaches (a forced attack opens no
-            // trap window): the forced declaration does not arm it, the same one made by the player does.
+            // The `when` itself, which a forced attack never reaches: a forced declaration does not arm it, a player's does.
             let declared_as = |forced: bool| GameEvent::AttackDeclared {
                 attacker_id: attacker.id.clone(),
                 target_id: "hero-p1".to_string(),

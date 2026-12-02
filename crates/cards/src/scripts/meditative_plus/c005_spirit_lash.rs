@@ -1,17 +1,10 @@
-//! M+ #5 Spirit Lash (SPEC §8.9 row 5, BUILD M11 row M+ 5): (0, Embiggened 1) Spell, Rare.
-//!   Base:    "Flashback / Deal {damage} damage to all Units. Embiggened (+1): With Lifesteal and Pierce."
-//!   Radiant: "Echo 1, Flashback" plus the same: it resolves a second time.
-//!
-//! Flashback (issue #3138) is the catalog keyword (§6.1, R783012): the script is unchanged. The card lies
-//! in the graveyard after its play and is offered from there once, at both of its prices (R3138000), each at
-//! least (1) there since issue #4285 (R4285000): (1) and Embiggened (1), where a hand plays it at (0) and (1);
-//! either play spends the Flashback (R783013, upheld by R3039001).
-//!
-//! One `damage_all` over every Unit on both sides ("any", no hero), one hit each, all landing
-//! before the state check (R59, R1179000). Played Embiggened, each hit carries Lifesteal (R85)
-//! and Pierce (R346), stated on the effect, so the card prints neither keyword. The Radiant face
-//! prints Echo 1 (`StaticFlags.echo`, §6.2): the repeat is Embiggened if the play was (the
-//! instance keeps the flag, R81). The damage is declared and read through `param` (R386).
+//! M+ #5 Spirit Lash (SPEC §8.9 row 5, BUILD M11 row M+ 5).
+//! Flashback is the catalog keyword (§6.1, R783012), so the script is unchanged. From the graveyard it is
+//! offered once at both prices (R3138000), each at least (1) there (R4285000); either play spends the
+//! Flashback (R783013, R3039001).
+//! One `damage_all` over every Unit on both sides (no hero), all hits landing before the state check (R59,
+//! R1179000). Embiggened hits carry Lifesteal (R85) and Pierce (R346) on the effect. Radiant prints Echo 1
+//! (`StaticFlags.echo`, §6.2); its repeat is Embiggened if the play was (R81). Damage read via `param` (R386).
 
 use jackioh_engine::effects::damage_all;
 use jackioh_engine::prelude::*;
@@ -32,8 +25,7 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // The Radiant face adds Echo 1 and keeps the base script, so the repeat is Embiggened when
-    // the play was (C+ #36.1's shape).
+    // The Radiant face adds Echo 1 and keeps the base script (C+ #36.1's shape).
     let radiant = Script {
         static_flags: Some(StaticFlags {
             echo: Some(1),
@@ -45,7 +37,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// M+ #5 Spirit Lash — SPEC §8.9 row 5, BUILD M11 row M+ 5.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -55,15 +46,14 @@ mod tests {
 
     const LASH: &str = "meditativeplus-005";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const SHIELDED: &str = "core-056"; // Jilliax: Divine Shield
+    const SHIELDED: &str = "core-056"; // Jilliax
     const BODY: &str = "core-019"; // Midrange Menace
     const FILLER: &str = "core-005";
 
     use crate::scenario;
     use crate::unit_or_blank;
 
-    /// A play of the graveyard card `id` as `legal_actions` offers it, at its Embiggened price when
-    /// `embiggen` (`reduce`, since the harness's `play` takes a card from a hand: C #28 Second Wind's shape).
+    /// A graveyard play of `id` as `legal_actions` offers it, Embiggened when `embiggen`.
     fn graveyard_play(state: &GameState, id: &str, embiggen: bool, attempt: u32) -> (Option<String>, GameState) {
         let action = json_as::<Action>(json!({
             "type": "play",
@@ -76,8 +66,6 @@ mod tests {
         (result.error, result.state)
     }
 
-    /// The prices `legal_actions` offers p1 for the graveyard card `id`: `Some(false)` is the base price,
-    /// `Some(true)` the Embiggened one.
     fn graveyard_prices(state: &GameState, id: &str) -> Vec<Option<bool>> {
         plays_in(state, P1, id)
             .iter()
@@ -102,9 +90,8 @@ mod tests {
         s.stats(card).keywords.iter().any(|keyword| keyword.kind() == kind)
     }
 
-    /// Issue #3138: both faces print Flashback, so after a play the card lies in the graveyard and is played
-    /// from there once, at (1) since issue #4285 (R4285000), dealing its hit to every Unit again; that play
-    /// spends the Flashback, so it is never offered from there again (R783013, upheld by R3039001).
+    /// Both faces print Flashback: the card is played once more from the graveyard at (1) (R4285000),
+    /// spending the Flashback (R783013, R3039001).
     #[test]
     fn issue_3138_r3039001_r4285000_it_is_played_from_the_graveyard_once_at_1_on_both_faces() {
         for radiant in [false, true] {
@@ -123,12 +110,10 @@ mod tests {
             let (error, state) = graveyard_play(&state, &grave.id, false, 1);
             assert!(error.is_none(), "radiant {radiant}: {error:?}");
             assert_eq!(state.players.p1.mana.current, mana - 1, "radiant {radiant}: (1)");
-            // Every Unit took the first play's hits and the Flashback's.
             for id in [&own, &enemy] {
                 let unit = find_instance(&state, id).expect("the 9/9");
                 assert_eq!(unit.damage, per_play * 2, "radiant {radiant}");
             }
-            // Back in the graveyard with its Flashback spent: never offered from there again.
             let spent =
                 state.players.p1.graveyard.iter().find(|card| card.id == grave.id).expect("back in the graveyard");
             assert!(!has_flashback(&state, spent), "radiant {radiant}: spent");
@@ -136,9 +121,8 @@ mod tests {
         }
     }
 
-    /// R3138000: a Flashback play of an embiggen card is offered at both of its prices, (1) since issue
-    /// #4285 (R4285000) and Embiggened (1), as a play from the hand is; the Embiggened one carries Lifesteal and Pierce, and
-    /// spends the Flashback as the base one does (R783013).
+    /// R3138000: a Flashback play is offered at both prices, (1) (R4285000) and Embiggened (1); the
+    /// Embiggened one has Lifesteal and Pierce and spends the Flashback (R783013).
     #[test]
     fn r3138000_a_flashback_of_an_embiggen_card_offers_both_prices_and_either_spends_it() {
         for radiant in [false, true] {
@@ -159,7 +143,7 @@ mod tests {
             assert_eq!(embiggen_play_cost(&state, held), Some(1), "the Embiggened price, as a hand card's (the view's embiggenCost)");
             assert_eq!(find_instance(&state, &armored).expect("armored").damage, 0, "Armor 7 took the base hits");
 
-            // Embiggened from the graveyard: (1), each hit ignores Armor and heals the hero by the damage dealt.
+            // Embiggened from the graveyard: (1), hits ignore Armor and heal the hero by the damage dealt.
             let mana = state.players.p1.mana.current;
             let (error, next) = graveyard_play(&state, &grave.id, true, 1);
             assert!(error.is_none(), "radiant {radiant}: {error:?}");
@@ -169,13 +153,10 @@ mod tests {
             assert_eq!(state.players.p1.hero.health, 20 + 2 * hits_each, "radiant {radiant}: Lifesteal, one heal a hit");
             assert_eq!(find_instance(&state, &armored).expect("armored").damage, hits_each, "radiant {radiant}: Pierce");
 
-            // It lies there again, its Flashback spent: neither price is on offer.
             assert_eq!(graveyard_prices(&state, &grave.id), Vec::<Option<bool>>::new(), "radiant {radiant}: spent");
         }
     }
 
-    /// R4285000, R3138000: from the graveyard each of its two prices is at least (1), a discount taking
-    /// neither below it, where the same card in a hand costs (0) and Embiggened (1).
     #[test]
     fn r4285000_r3138000_both_prices_are_at_least_1_from_the_graveyard_and_0_from_hand() {
         for radiant in [false, true] {
@@ -191,7 +172,6 @@ mod tests {
             assert_eq!(play_cost(&state, grave), 1, "radiant {radiant}: (1) from the graveyard");
             assert_eq!(embiggen_play_cost(&state, grave), Some(1), "radiant {radiant}");
 
-            // A (1) discount takes neither graveyard price below (1).
             let id = grave.id.clone();
             s.card_mut(id.as_str()).cost_mod = -1;
             let state = s.state().clone();

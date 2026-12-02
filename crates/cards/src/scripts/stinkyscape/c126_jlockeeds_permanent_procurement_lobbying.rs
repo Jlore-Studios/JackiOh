@@ -1,12 +1,5 @@
-//! Stinkyscape #126 Jlockeed's Permanent Procurement Lobbying (SPEC §8.10 row 126). (2) Spell, Jlockeed,
-//! Epic.
-//!   Base:    "For the rest of the game. / Start of turn: Add {cards|random Starship Piece|…} to your
-//!            hand." — cards 1
-//!   Radiant: "… Add {cards|random Radiant Starship Piece|…} to your hand. Each costs ({discount}) less."
-//!            — cards 1, discount 1
-//!
-//! forRestOfGame leaves modifier running at start of turn (C+ #52, R458, R62, R127, R594).
-//! Adds cards from Starship Piece pool (S #124, R1878000; §2.4, R65, R767000).
+//! Stinkyscape #126 Jlockeed's Permanent Procurement Lobbying (SPEC §8.10 row 126; §2.4, R62, R65, R127, R458, R594, R767000, R824000, R1878000).
+//! forRestOfGame leaves a modifier running at start of turn (C+ #52); it adds cards from S #124's pool.
 
 use jackioh_engine::effects::for_rest_of_game;
 use jackioh_engine::prelude::*;
@@ -59,8 +52,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Stinkyscape #126 Jlockeed's Permanent Procurement Lobbying — SPEC §8.10 row 126, BUILD M12 row
-// S 126 (R458, R62, R824000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

@@ -1,30 +1,13 @@
-//! SPEC §8.11 Training Grounds #47 Legacy: Midrange Menace,
-//! the Legacy card of Core #19 Midrange Menace (`core-019`), a card of the held Training Grounds set (R1420,
-//! R2194000), built by #2195.
-//!
-//! The code is a copy of the Core card's at the foundation's commit, not a re-export, so a later Core
-//! patch does not move it (R2195003); it is named `Legacy: <the Core card's name>`, tagged Legacy
-//! (R2511000), and is its own card, which a deck holds beside the Core card (R2511001). The Core
-//! file's notes, as they stood:
-//!
-//! #19 Midrange Menace (SPEC §8.1): 9/9 → 18/18, "Taunt; End of turn: heal to full", radiant
-//! "Taunt, Immutable; same". Engine cell: "Heal removes all damage".
-//!
-//! The radiant cell lists keywords without "Plus", so `[Taunt, Immutable]` is the radiant form's
-//! complete keyword list, and "same" restates the end-of-turn clause (§8 Conventions): both faces carry
-//! the identical hook. Neither keyword is granted here: both are PRINTED in the catalog and applied by
-//! §10.4's layer system (combat enforces the Taunt; R23's Immutable scope is the effects library's), so
-//! a re-grant would double it.
-//!
-//! "End of turn" is the controller's own (§6.2), never the opponent's, as in #13. "Heal to full" is
-//! §6.3's Heal with `toFull`: it takes ALL damage off and raises nothing. §4 says damage stays between
-//! turns, which is why the card needs this at all.
+//! SPEC §8.11 Training Grounds #47 Legacy: Midrange Menace (R1420, R2194000, R2195003, R2511000, R2511001).
+//! A copy of Core #19's code (SPEC §8.1, §8 Conventions, §4), not a re-export. Taunt and Immutable are PRINTED
+//! in the catalog and applied by §10.4's layers, so a re-grant would double them. "End of turn" is the
+//! controller's own (§6.2); "heal to full" is §6.3's Heal with `toFull` (R78, §10.8).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-047";
 
-/// The one clause both faces share; a fresh Script per face so neither can be mutated into the other.
+/// A fresh Script per face so neither can be mutated into the other.
 fn menace() -> Script {
     Script {
         end_of_turn: Some(hook(|_ctx| {
@@ -41,8 +24,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #19 Midrange Menace — SPEC §8.1 row 19, BUILD M4-T4 row 19 (§4, §6.3, R78, R23, #41).
-// Taunt enforced; heals to full at end of turn; radiant Immutable refuses #41 Sheepish.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -52,7 +33,6 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// §10.8: the keywords the view publishes for a unit, which is what §10.4's layers computed.
     fn keywords_of(s: &Scenario, player: PlayerId, lane: usize) -> Vec<String> {
         let view = s.view(player);
         let side = if view.you.player == player { &view.you } else { &view.opponent };
@@ -85,8 +65,7 @@ mod tests {
             s.expect_refused_with(|s| s.attack("core-011", "hero"), "Taunt");
             s.expect_health(P2, 30);
 
-            // The refusal left the state untouched (§9.3), so the attacker still has its exertion and may
-            // take the Taunt unit — which is the only legal target.
+            // The refusal left the state untouched (§9.3): the attacker may still take the Taunt unit.
             s.attack("core-011", "traininggrounds-047");
             s.expect_stats("traininggrounds-047", json!({ "health": 6 }));
         }
@@ -148,9 +127,7 @@ mod tests {
             }
         }
 
-        /// BUILD M13 TG 47 "radiant Immutable refuses Sheepish": Core #41 Sheepish fires on the played
-        /// Radiant snapshot, is consumed, and transforms nothing (R17, R23), as core-041's own test shows
-        /// against core-019. The base face, with no Immutable, is turned into a Sheep by the same trap.
+        /// Core #41 Sheepish fires on the Radiant snapshot, is consumed, and transforms nothing (R17, R23); the base face is turned into a Sheep.
         #[test]
         fn r23_sheepish_fires_on_the_radiant_face_and_transforms_nothing() {
             crate::register_all();
@@ -214,9 +191,7 @@ mod tests {
         }
     }
 
-    // R4353001: the Radiant face prints Immutable, which bars no targeting: in play a Spell, its
-    // controller's own included, a Field Spell's Activate and a Unit's Cry may all target it, and an
-    // effect on every Unit or a random pick reaches it too.
+    // R4353001: the Radiant face's Immutable bars no targeting: Spells, Activates, Cries, all-Unit and random effects reach it.
     mod n19_midrange_menace_radiant_immutable {
         use super::*;
 
@@ -253,7 +228,6 @@ mod tests {
             assert_eq!(copies, 1, "the Postdoc's Cry named it and copied it");
             s.expect_in_zone(&menace, "field");
 
-            // Immutable stops no destroy: Hit Job, a Spell, destroys it as any Unit.
             s.play(HIT_JOB, json!({ "targets": pick::id(&menace) }));
             s.expect_in_zone(&menace, "graveyard");
         }
@@ -306,7 +280,7 @@ mod tests {
         }
     }
 
-    /// R2195003: the snapshot plays exactly as core-019, on both faces: Taunt and the end-of-turn heal.
+    /// R2195003: plays exactly as core-019 on both faces.
     #[test]
     fn r2195003_plays_exactly_as_core_019() {
         for radiant in [false, true] {

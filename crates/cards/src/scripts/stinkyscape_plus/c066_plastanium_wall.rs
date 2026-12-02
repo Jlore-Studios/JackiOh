@@ -1,20 +1,6 @@
-//! SPEC §8.12 S+ #66 Plastanium Wall, a card of the Stinkyscape+ set (R1420, R3535000). Built by S08 (#3555).
-//! 0/4 embiggen 0/16  
-//! **Can’t attack**  
-//! **Can’t defend**  
-//! **End of turn:** Gain **Divine Shield**  
-//! **Embiggen: GIGA**  
-//! \~\~\~  
-//! 0/8 embiggen 0/32  
-//! **Can’t attack**  
-//! **Can’t defend**  
-//! **End of turn:** Gain **Divine Shield**  
-//! **Armor 2**  
-//! **Embiggen: GIGA**
-//!
-//! The Walls' shared embiggened text (R3555001) plus S+ #13's end of turn (R62): `grant_keyword`
-//! Divine Shield on itself, which brings back a spent shield and does nothing to a standing one
-//! (§6.1). Armor 2 on the Radiant face is catalog data.
+//! SPEC §8.12 S+ #66 Plastanium Wall (R1420, R3535000, R3555001).
+//! The Walls' shared embiggened text plus S+ #13's end of turn (R62): `grant_keyword` Divine Shield on
+//! itself, which restores a spent shield and does nothing to a standing one (§6.1).
 
 use jackioh_engine::prelude::*;
 
@@ -33,15 +19,13 @@ fn plastanium_wall(text: Script) -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // Armor 2 on the Radiant face is catalog data.
     CardScripts {
         base: plastanium_wall(super::c065_thorium_wall::embiggened_wall()),
         radiant: plastanium_wall(super::c065_thorium_wall::embiggened_wall()),
     }
 }
 
-/// R767000: the scripts through v0.6.5c, whose Walls' bonus a set or a Buff multiplied (issue #3935).
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays through v0.6.5c, whose Walls' bonus a set or a Buff multiplied (#3935).
 pub fn script_v0_6_5c() -> CardScripts {
     CardScripts {
         base: plastanium_wall(super::c065_thorium_wall::embiggened_wall_v0_6_5c()),

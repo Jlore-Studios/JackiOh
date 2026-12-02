@@ -1,29 +1,20 @@
-//! SPEC §8.12 S+ #38 Arc (Unit 0/4 → 0/8, 0/5 → 0/10 through v0.6.7k (issue #4285), Mindustrial, Common, cost 2), a card of the Stinkyscape+ set (R1420).
-//!   Base:    "Can't Defend
-//!            Activate {damage}: Deal {damage2} damage to a Unit. This randomly chains to an adjacent Unit. It
-//!            repeats until no valid targets remain. It cannot chain to the same Unit twice in one Activate." —
-//!            damage 2, damage2 2
-//!   Radiant: the same text — damage 5, damage2 2
-//!
-//! Engine: the Activate is `damage` uses a turn (R384, R1857003: 2 on the base face, 5 on the Radiant face).
-//! R3559001: its target is a declared Unit on either side and in either row, never Arc itself, and it is not
-//! offered when there is no such Unit (R81, R430). The verb is chain lightning (R3554006): `damage2` to the
-//! chosen Unit, then a jump at random to an unhit Unit beside any Unit hit so far — the next lane or the
-//! backrow behind it — until none is left, so the whole connected row is hit once each, whatever the draws;
-//! every draw comes from the game's Rng, and the chain may still reach Arc. Both faces share the script;
-//! the numbers are the declared ones (R386), read through `param`.
+//! SPEC §8.12 S+ #38 Arc (R1420; R3554006, R3559001, R81, R384, R430, R386, R1857003).
+//! Activate `damage` uses a turn (R384, R1857003). Target: a Unit on either side and row, never Arc,
+//! not offered with none (R81, R430, R3559001). Chain lightning (R3554006): `damage2` to the chosen
+//! Unit, then random jumps to an unhit adjacent Unit (next lane or backrow behind) until none is left,
+//! so the connected row is hit once each whatever the draws; draws come from the game's Rng, and the
+//! chain may reach Arc. Numbers are the declared ones (R386), read through `param`.
 
 use jackioh_engine::effects::chain_lightning;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-038";
 
-/// "Activate 2": 2 uses a turn on the base face, a label and no param (R384, R482, R1857003).
+/// "Activate 2": 2 uses on the base face, a label and no param (R384, R482, R1857003).
 const USES: i32 = 2;
-/// "Activate 5": 5 uses a turn on the Radiant face.
+/// "Activate 5": 5 uses on the Radiant face.
 const RADIANT_USES: i32 = 5;
 
-/// R3559001: "Deal damage to a Unit, chaining", offered only when a Unit other than Arc stands.
 fn arc(uses: i32) -> Script {
     let activation = ActivationDecl {
         id: "arc".into(),
@@ -67,7 +58,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #38 Arc — SPEC §8.12 row 38 (R3554006, R3559001; R81, R384, R430, R1857003).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -78,12 +68,9 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// An enemy no Activate brings down.
     const TOUGH: &str = "stand-in (1) 0/40";
-    /// A Flying Unit, which stands in the backrow as well as in a unit row.
     const FLYING: &str = "stand-in (1) 0/40 Flying";
 
-    /// What each hit of the chain deals: the catalog's `damage2`.
     const DAMAGE: i32 = 2;
     const RADIANT_HEALTH: i32 = 8;
     const SEEDS: usize = 20;
@@ -92,7 +79,6 @@ mod tests {
         json!({ "ability": "arc", "targets": pick::id(target) })
     }
 
-    /// Arc in p1's lane `lane`, p1's other cards and p2's as given.
     fn board(radiant: bool, seed: &str, lane: i32, p1: Value, p2: Value) -> Scenario {
         let mut field = vec![json!({ "def": ID, "radiant": radiant, "lane": lane })];
         field.extend(p1.as_array().cloned().unwrap_or_default());

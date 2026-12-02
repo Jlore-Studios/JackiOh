@@ -1,12 +1,6 @@
-//! SPEC §8.13 IA #15 Drone Foundry ((2) Field Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Start of turn: Summon a Drone. Then, if you have {drones} or more Drones, give your Drones
-//!             +{buff}/+{buff}." (drones 4, buff 1)
-//!   Radiant: "Start of turn: Summon two Drones. Then, if you have {drones} or more Drones, give your Drones
-//!             +{buff}/+{buff}." (drones 4, buff 1)
-//!
-//! The summons of IA #4.1, then C+ #20 Mushroom Power's `forEachCard`, whose list is read once they
-//! have landed: the Drones its controller has on the field, IA #4.1 alone (R4577004), every one of
-//! them when they number `drones` or more, none otherwise.
+//! SPEC §8.13 IA #15 Drone Foundry (R4577000).
+//! The summons of IA #4.1, then C+ #20's `forEachCard`, its list read once they have landed: its
+//! controller's Drones on the field, IA #4.1 alone (R4577004), all of them at `drones` or more, else none.
 
 use jackioh_engine::effects::buff;
 use jackioh_engine::prelude::*;
@@ -16,11 +10,9 @@ pub const ID: &str = "infiniteassault-015";
 /// IA #4.1 Drone.
 const DRONE: &str = "infiniteassault-004-1";
 
-/// "a Drone", Radiant "two Drones".
 const SUMMONS: usize = 1;
 const RADIANT_SUMMONS: usize = 2;
 
-/// R4577004: its controller's Drones on the field.
 fn drones_of(ctx: &EffectContext<'_>) -> Vec<String> {
     active_units_of(ctx.state, ctx.controller)
         .into_iter()
@@ -65,7 +57,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #15 Drone Foundry — SPEC §8.13 row 15 (R4577004).
 #[cfg(test)]
 mod tests {
     use super::{DRONE, ID};
@@ -76,7 +67,6 @@ mod tests {
 
     const ESCORT: &str = "infiniteassault-010-1"; // Drone Escort
 
-    /// The Foundry face-up in p1's backrow over `field`, and p1's turn started.
     fn turn_starts(radiant: bool, field: Value) -> Scenario {
         let mut s = scenario(json!({
             "p1": {

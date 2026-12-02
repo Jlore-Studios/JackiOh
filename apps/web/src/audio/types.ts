@@ -357,6 +357,14 @@ export type MusicCardEntry = { station?: MusicStation; intro?: string };
  */
 export type PlaySfxOptions = { alarm?: boolean };
 
+/**
+ * R5633000: one board's voice/effects handle. A scope records which voice lines (speaking, waiting
+ * or delayed) and which effect cues it started; `close()` fades the speaking line, drops the rest
+ * as `dropped`, and ramps its booked cues to silence. `state()` delegates so `stepClockAlarm`
+ * needs no signature change.
+ */
+export type AudioScope = SoundSink & { state(): AudioState; close(): void };
+
 /** What the director and the UI need from an engine. */
 export type SoundSink = {
   /** true when accepted (and logged); false when refused. Never throws. */
@@ -395,6 +403,12 @@ export type AudioEngine = SoundSink & {
   speaking(): boolean;
   /** Called after every change of `speaking()`, never for a non-change. Returns the unsubscribe. */
   subscribeSpeaking(listener: () => void): () => void;
+  /**
+   * R5633000: one board's voice/effects handle. Lines and cues sent through it stop when the board
+   * leaves (`close()`); lines and cues sent straight to the engine are untouched (menu clicks,
+   * the Collection's voice preview, the settings' voice test).
+   */
+  scope(): AudioScope;
   /** R631: the context and the music bus the music plays into, once the first unlock made them; else null. */
   musicOutput(): { context: AudioContext; input: AudioNode } | null;
   /** R3332002: the context and the effects bus a card's sting plays into, once the first unlock made them; else null, and null too while the page is hidden. */

@@ -1,42 +1,27 @@
 //! S #137 Starfleet Commander (SPEC §8.10 row 137; R1, R70, R113, R1839002, R1852003, R1852005,
-//! R1852006, R1857002, R1859006, R3869001, R5106000): (4) Unit, Human, Legendary, 7/7 → 14/14 (9/9 → 18/18 until issue
-//! #4440), First Strike, a card of the Stinkyscape set. It was Firststrike Capability, a Common with no tag, until #2521 renamed it; its
-//! Cry is unchanged, and its file keeps the old name.
-//!
-//! Base:    "First Strike\nCry: If you have a Dormant Starship, launch it, then Discover a War Doctrine and
-//!          cast it."
-//! Radiant: "First Strike\nCry: If you have a Dormant Starship, launch it, then Discover a Radiant War
-//!          Doctrine and cast it."
-//! Engine: Cry (R1): with a Dormant Starship (`building_a_ship`, R1852005), `awaken` it, which launches
-//! it for nothing, spending no launch price (R1839002, R1852003, R1852006); then a Discover (§6.3) of
-//! all four War Doctrines since issue #5382 (R5382011; three of them through v0.7.0, `script_before_5382`),
-//! S #137.1 to S #137.4 (R1857002), the War Doctrine pool
-//! (`query::war_doctrines`, R3869001, which named them by id through v0.6.2b), and a `cast_new` of the pick, free and counted as played (R70), Radiant on
-//! the Radiant face. The Doctrine resolves inside the Cry, before the Starship's fused When launched
-//! answers the launch (R113), so its Starship line reads the Starship before those (R1859006). With no
-//! Dormant Starship, nothing: no launch and no Discover. Declares no numbers. R4189000: in hand the
-//! card glows while its controller has a Dormant Starship. The Discover's prompt names
-//! the card as the game's catalog version spells it (`def_of`, R767000), so a replay of a game before
-//! the rename asks as it asked then. S #176 Preemptive Strike casts the same effect as a Spell: both
-//! run `crate::war_doctrine`'s text.
+//! R1852006, R1857002, R1859006, R3869001, R5106000). File keeps its pre-#2521 name.
+//! Cry (R1): with a Dormant Starship (`building_a_ship`, R1852005), `awaken` launches it for nothing
+//! (R1839002, R1852003, R1852006); then a Discover (§6.3) of all four War Doctrines (R1857002, R5382011;
+//! `script_before_5382` offers three) from `query::war_doctrines` (R3869001), and a free `cast_new` of the
+//! pick counted as played (R70), Radiant on the Radiant face. The Doctrine resolves inside the Cry, before
+//! the Starship's fused When launched answers (R113), so its Starship line reads the Starship before those
+//! (R1859006). The Discover's prompt names the card as the catalog version spells it (`def_of`, R767000),
+//! so a pre-rename replay asks as it did. S #176 casts the same effect via `crate::war_doctrine`.
 //!
 //! R5106000: the Dormant Starship is read once, as the Cry begins, so a fused Cry that asks during the
-//! launch (S #40 Poison Capsule's placement) is answered and the Discover follows. Before issue #5106
-//! (`script_before_launch_read_once`, R767000) the rebuild after that answer found the Starship
-//! launched, and the Discover was lost.
-
+//! launch (S #40 Poison Capsule) is answered and the Discover follows (`script_before_launch_read_once`,
+//! R767000, rebuilt after the answer and lost the Discover).
 use jackioh_engine::prelude::*;
 
 use crate::war_doctrine::{PICKED, Read, cast_the_pick, doctrine_text, launch_then_discover};
 
 pub const ID: &str = "stinkyscape-137";
 
-/// One face: `read` when it reads its Starship (R5106000), `every` whether its Discover offers all four (R5382011).
+/// One face: `read` when it reads its Starship (R5106000), `every` whether its Discover offers all four.
 fn firststrike(radiant: bool, read: Read, every: bool) -> Script {
     let doctrine = doctrine_text(radiant);
     Script {
-        // R4189000: in hand the card glows while its controller has a Dormant Starship, the same
-        // fact the Cry branches on.
+        // R4189000: in hand the card glows while its controller has a Dormant Starship.
         condition_met: Some(condition_hook(|ctx: ConditionContext<'_>| {
             ctx.zone == ConditionZone::Hand
                 && dormant_starship_of(ctx.state, ctx.controller).is_some()
@@ -58,8 +43,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: what it ran through v0.7.0, its Discover offering three War Doctrines (issue #5382, R5382011).
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.7.0 and before, its Discover offering three War Doctrines (R5382011); `KEPT_SCRIPTS`.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: firststrike(false, Read::Once, false),
@@ -67,8 +51,7 @@ pub fn script_before_5382() -> CardScripts {
     }
 }
 
-/// R767000: what it ran before issue #5106, its Dormant Starship read again each time the Cry's
-/// list was built, so a fused Cry that asked during the launch lost the Discover (R5106000).
+/// R767000: before #5106, the Starship was read again as the list was built (R5106000).
 pub fn script_before_launch_read_once() -> CardScripts {
     CardScripts {
         base: firststrike(false, Read::EachBuild, false),
@@ -76,13 +59,11 @@ pub fn script_before_launch_read_once() -> CardScripts {
     }
 }
 
-// S #137 Starfleet Commander — SPEC §8.10 row 137, BUILD M12 row S 137 (R1859006, R1852006, R70).
 #[cfg(test)]
 mod tests {
     use super::ID;
 
-    /// R3869001: the War Doctrine pool today, S #137.1 to S #137.4, pinned so a change to it is
-    /// deliberate: the four this card named by id through v0.6.2b.
+    /// R3869001: the War Doctrine pool, pinned so a change to it is deliberate.
     const WAR_DOCTRINES: [&str; 4] = [
         "stinkyscape-137-1",
         "stinkyscape-137-2",
@@ -101,13 +82,11 @@ mod tests {
     use jackioh_engine::testkit::*;
 
     const P1: PlayerId = PlayerId::P1;
-    const CHASSIS: &str = "stinkyscape-048"; // Ultralight Chassis: Starship Piece, Rush: keywords only
-    const CAPACITOR: &str = "stinkyscape-133"; // Ultra Capacitor: When launched: +attack/+health per other piece.
+    const CHASSIS: &str = "stinkyscape-048"; // Ultralight Chassis
+    const CAPACITOR: &str = "stinkyscape-133"; // Ultra Capacitor
     const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const CAPSULE: &str = "stinkyscape-040"; // Poison Capsule: Starship Piece, Cry: place Plague Counters (asks where).
+    const CAPSULE: &str = "stinkyscape-040"; // Poison Capsule: asks where its counters go
 
-    /// p1's Starship (an Ultralight Chassis and an Ultra Capacitor) and Starfleet Commander (Radiant
-    /// if `radiant`) in hand, played into lane 4.
     fn played(seed: &str, radiant: bool) -> (Scenario, String) {
         let (mut s, ship) = built_starship(
             seed,
@@ -125,9 +104,8 @@ mod tests {
         (s, ship)
     }
 
-    /// p1's Starship fused from a Poison Capsule and an Ultralight Chassis, and Starfleet Commander
-    /// played into lane 4: the launch runs the Capsule's fused Cry, which asks where its counters go,
-    /// and the answer puts them on the Starship.
+    /// p1's Starship fused from a Poison Capsule and an Ultralight Chassis; the Capsule's fused Cry asks
+    /// where its counters go.
     fn played_with_a_capsule(seed: &str) -> (Scenario, String) {
         let (mut s, ship) = built_starship(
             seed,
@@ -143,8 +121,6 @@ mod tests {
         (s, ship)
     }
 
-    /// R5106000: the Dormant Starship is read once, as the Cry begins, so a fused Cry that asks
-    /// during the launch delays the Discover and loses nothing.
     #[test]
     fn r5106000_a_fused_cry_that_asks_during_the_launch_is_answered_then_the_discover_opens() {
         let (mut s, ship) = played_with_a_capsule("r5106000-s137");
@@ -161,8 +137,7 @@ mod tests {
         );
     }
 
-    /// R767000: the script kept for the replays from before issue #5106 rebuilt its list after the
-    /// Capsule's answer, found the Starship launched, and lost the Discover (R5106000).
+    /// R767000: the kept pre-#5106 script rebuilt its list after the answer and lost the Discover.
     #[test]
     fn r767000_r5106000_the_kept_script_loses_the_discover_after_a_fused_cry_asks() {
         crate::under_kept(ID, super::script_before_launch_read_once(), || {
@@ -190,7 +165,6 @@ mod tests {
         assert_eq!(options, every, "all four, each once");
     }
 
-    /// R767000, R5382011: the script kept for v0.7.0 and before offered three of the four.
     #[test]
     fn r767000_r5382011_the_kept_script_discovers_three() {
         crate::under_kept(ID, super::script_before_5382(), || {
@@ -286,7 +260,6 @@ mod tests {
         );
     }
 
-    /// p1's Starship built and the Commander (Radiant if `radiant`) in hand, unplayed.
     fn holding(seed: &str, radiant: bool) -> (Scenario, String) {
         built_starship(
             seed,
@@ -296,8 +269,7 @@ mod tests {
         )
     }
 
-    /// R4189000: with a Dormant Starship the Commander glows in hand, and the play it
-    /// promised launches the Starship and opens the Discover.
+    /// R4189000: with a Dormant Starship the Commander glows in hand; the play opens the Discover.
     #[test]
     fn r4189000_glows_with_a_dormant_starship_and_the_cry_then_launches_it() {
         for radiant in [false, true] {
@@ -314,7 +286,6 @@ mod tests {
         }
     }
 
-    /// R4189000: with no Dormant Starship it stays dark, and the play does nothing.
     #[test]
     fn r4189000_dark_without_a_dormant_starship_and_the_cry_then_does_nothing() {
         for radiant in [false, true] {

@@ -1,28 +1,20 @@
-//! C+ #65.2 Normal Grape (SPEC §8.7 row 65.2). (1) Spell, Fruit, Token (printed Common).
-//!   Base:    "Deal {amount} damage to an enemy or heal an ally {amount}. Draw {draw}. It costs (1)
-//!            less."
-//!   Radiant: the same text, amount 4 and draw 2: "… Draw {draw}. They cost (1) less."
-//!
-//! The target travels in the play (R81): any Unit or hero. Whether it is an enemy is read as the Spell
-//! resolves: an enemy takes one §4.4 hit from it (Spell Damage raises it), a friend is healed (§6.3, R19).
-//!
-//! "Draw N" is N separate draws (§2.4), one `drawPriced` each, so a cast-on-draw card that asks pauses
-//! the rest of the list and the answer makes the rest (R113, R117). Each draw prices only the card IT
-//! put in the hand: `costMod` −1, which R65 never lets reach an X-cost card; a card cast on draw (R58), a
-//! burned card, a fatigue draw and a limited draw get nothing.
+//! C+ #65.2 Normal Grape (SPEC §8.7 row 65.2, R81, R19, R113, R117, R65, R58, §4.4, §6.3, §2.4).
+//! The target travels in the play (R81); an enemy takes one §4.4 hit (Spell Damage raises it), a friend is
+//! healed (§6.3, R19). "Draw N" is N separate draws (§2.4), one `drawPriced` each, so a cast-on-draw card that
+//! asks pauses the list (R113, R117). Each draw prices only the card IT put in the hand: `costMod` −1, which
+//! R65 never lets reach an X-cost card; a card cast on draw (R58), a burned card, a fatigue draw and a limited
+//! draw get nothing.
 
 use jackioh_engine::effects::{damage_enemy_or_heal_friend, draw_priced};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-065-2";
 
-/// §8.7: "an enemy or an ally" — any Unit or hero, either side.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "hero"] }))]
 }
 
-/// §8.7: "It costs (1) less" — a discount that stacks with every other modifier (R65), the
-/// declared number `discount` (R386).
+/// §8.7: "It costs (1) less" stacks with every other modifier (R65); the declared `discount` (R386).
 pub fn script() -> CardScripts {
     let base = Script {
         targets: targets(),
@@ -35,13 +27,12 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // The same script: the Radiant face's 4 and 2 are its declared `amount` and `draw`, which `param` reads.
+    // Same script: the Radiant face's 4 and 2 are its declared `amount` and `draw`.
     let radiant = base.clone();
 
     CardScripts { base, radiant }
 }
 
-// C+ #65.2 Normal Grape — SPEC §8.7 row 65.2, BUILD M9 Classic+ row C+ 65.2.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -53,10 +44,10 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const GRAPE: &str = "classicplus-065-2";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const HINDER: &str = "core-021"; // Hinder: Cast on draw; base face makes its caster discard 1 at random (R682)
-    const SOLARIUS: &str = "classicplus-038"; // Solarius: Unit printing Spell Damage +2
+    const FILLER: &str = "core-005"; // Stockpile
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const HINDER: &str = "core-021"; // Hinder: Cast on draw; discards at random (R682)
+    const SOLARIUS: &str = "classicplus-038"; // Solarius
     const DECK_A: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const DECK_B: &str = "core-001"; // Big D-fender
     const DECK_C: &str = "core-002"; // Speciesist
@@ -291,15 +282,14 @@ mod tests {
                 "p2": { "hand": [FILLER] }
             }));
             s.play(GRAPE, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
-            // Base Hinder's discard is random (R682): no prompt opens mid-list.
             assert!(s.state().pending.is_none());
 
             let revived: GameState = serde_json::from_value(js(s.state())).expect("the state round-trips");
             assert_eq!(&revived, s.state());
             assert_eq!(hash_state(&revived), hash_state(s.state()));
 
-            // Hinder was cast (no discount) and discarded the one card held; its chain's repeat brought
-            // DECK_A (no discount, R596); the grape's own remaining draw brought DECK_B, discounted; DECK_C and DECK_D remain in the library.
+            // Hinder was cast (no discount) and discarded the one card held; its chain's repeat brought DECK_A
+            // (no discount, R596); the grape's own draw brought DECK_B, discounted; DECK_C and DECK_D remain.
             assert_eq!(zone_of(&s, HINDER), ZoneName::Graveyard);
             assert_eq!(s.card(HINDER).cost_mod, 0);
             assert_eq!(zone_of(&s, FILLER), ZoneName::Graveyard);

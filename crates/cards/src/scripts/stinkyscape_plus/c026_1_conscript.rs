@@ -1,9 +1,4 @@
-//! SPEC §8.12 S+ #26.1 Conscript, a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    1/1, Ranged.
-//!   Radiant: 2/2, Ranged, Rush, Pierce.
-//!
-//! Its catalog row, sound, flavour and Chinese entries are already written.
-//!
+//! SPEC §8.12 S+ #26.1 Conscript (R1420, R3535000).
 //! All keywords are catalog data, so there is nothing to run: S+ #26 summons it, base or Radiant.
 
 use jackioh_engine::prelude::*;
@@ -12,7 +7,6 @@ pub const ID: &str = "stinkyscapeplus-026-1";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // All faces are catalog data: base 1/1 Ranged, Radiant 2/2 Ranged, Rush, Pierce.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -28,7 +22,6 @@ mod tests {
         keywords.iter().map(|k| k.kind()).collect()
     }
 
-    /// A script with no hook, no declaration and no flag.
     fn is_empty_script(face: &Script) -> bool {
         face.cost.is_none()
             && face.cry.is_none()

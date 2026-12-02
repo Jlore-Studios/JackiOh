@@ -1,30 +1,13 @@
-//! SPEC §8.12 S+ #4 Profe Yates, a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    3/7; "Tribute 1\nCry: Summon a random Trap.\nDeath: Shuffle a Profe Yates Prime into your
-//!            deck."
-//!   Radiant: 6/14; "Tribute 1\nCry: Summon a random Radiant Trap.\nDeath: Shuffle a Radiant Profe Yates
-//!            Prime into your deck."
-//!
-//! Engine (since issue #4440, R4440003): Tribute 1 (§6.3), which `play_choices.rs` validates as it does
-//! Core #66 The Rock's. The Cry: one `summon_random` of a non-token Trap or Field Trap of the shipped
-//! sets, face down in the leftmost open backrow zone (R3567001), Radiant on the Radiant face. The Death:
-//! `shuffle_into` its controller's deck of one S+ #4.1 Profe Yates Prime, Radiant on the Radiant face (M #45
-//! Knowledge Breaker's shape; a full deck takes none, R80). The Prime carries the exile Yates lost, the
-//! text it printed through v0.6.9n (R4440004), built by `exile_then` and `exile_traps` here, which this
-//! card's kept script shares.
-//! Kept for replays (R767000): through v0.6.9n a (4) 6/6 (Radiant 12/12) whose Cry exiled one declared
-//! permanent of either side, a Unit or a backrow card (R81, TG #26 Path of Exile's pick, R3996000), that
-//! was face-up, carried no CN tag, and whose name and the text of the face it wore held each of M, O, U,
-//! S and E in either case (R4154100), a face-down card never offered (R33), with none such the play naming
-//! none and the traps coming all the same (R90), then summoned one random Trap, three on the Radiant
-//! face, none of them Radiant (`script_v0_6_9n`, issue #4285); through v0.6.7k a 7/7 (Radiant 14/14) whose
-//! Cry summoned two random Traps, three random Radiant Traps on the Radiant face (`script_v0_6_7k`);
-//! through v0.6.6h the Cry exiled any declared permanent and Yates had three Activates of its own, each
-//! offered while its target stood and spent on its own uses (R3996000, R1751000): Overwhelm froze every
-//! Unit of both sides in its lane and the lanes beside it, Yates included (R3567003); Wolf's Maw grounded
-//! a declared Flying Unit of either side, which lost Flying and took the declared damage (R3567004); Iron
-//! Mandate fused Yates into a declared friendly Unit, kept, with no Cry run (R3567002) (`script_v0_6_6h`).
-//! Through v0.6.5b the Cry exiled every card named with M, O, U, S or E (`exile_named`, R3567000) and
-//! remembered the one Activate chosen at play, the only one Yates then had (R3567002) (`script_v0_6_5b`).
+//! SPEC §8.12 S+ #4 Profe Yates (R1420, R3535000, R4440003).
+//! Tribute 1 (§6.3; `play_choices.rs` validates it). The Cry is one `summon_random` non-token Trap,
+//! face down in the leftmost open backrow zone (R3567001); the Death `shuffle_into`s the Prime (a full
+//! deck takes none, R80). The exile Yates lost is the Prime's text (R4440004), built here by
+//! `exile_then` and `exile_traps`, which the kept script shares.
+//! Kept for replays (R767000): `script_v0_6_9n` is the Prime's text as Yates's own (a (4) 6/6 Cry,
+//! R81, R3996000, R4154100, R33, R90); `script_v0_6_7k` a 7/7 whose Cry summoned two Traps;
+//! `script_v0_6_6h` an any-permanent exile plus three Activates (R3996000, R1751000, R3567003,
+//! R3567004, R3567002); `script_v0_6_5b` the named exile (`exile_named`, R3567000) and one remembered
+//! Activate (R3567002).
 //!
 //! *{Spawn voiceline: Every pack needs an alpha I don't see anyone else stepping up}*
 //! *{Attack voiceline: a mouse once bit my sister}*
@@ -37,42 +20,28 @@ use crate::query::TRAP_TYPES;
 
 pub const ID: &str = "stinkyscapeplus-004";
 
-/// S+ #4.1 Profe Yates Prime, which the Death shuffles in since issue #4440 (R4440003).
 const PRIME: &str = "stinkyscapeplus-004-1";
-/// §6.3 "Tribute 1", since issue #4440: one of its controller's Units, or a Sheep Token worth 2 (§3.2).
+/// §6.3 Tribute 1: a Unit, or a Sheep Token worth 2 (§3.2).
 const TRIBUTE_COST: i32 = 1;
-/// The Traps the Cry summons since issue #4440: one, Radiant on the Radiant face (R4440003).
 const TRAPS: i32 = 1;
-/// The Primes the Death shuffles in since issue #4440 (R4440003).
 const PRIMES: i32 = 1;
-/// The exile's letters: since issue #4154 a permanent whose name and text hold every one of them
-/// (R4154100), through v0.6.5b a card whose name holds any (R3567000), in either case.
 const MOUSE: &str = "MOUSE";
-/// R4154100: the exile's target check, a permanent `holds_mouse` admits.
 const MOUSE_CHECK: &str = "mouse";
-/// The three Activates, in the order the card prints them; through v0.6.5b the Cry's modes too (R81).
 const OVERWHELM: &str = "overwhelm";
 const WOLFS_MAW: &str = "wolfsMaw";
 const IRON_MANDATE: &str = "ironMandate";
-/// Through v0.6.5b, what the Cry remembered: the chosen Activate, kept while Yates stays (R78).
+/// Through v0.6.5b: the Cry's remembered Activate (R78).
 const CHOSEN_KEY: &str = "yatesActivate";
-/// Through v0.6.6h, §6.2 Activate N, the script's literal, as S+ #11's (`ActivationUses` has no param).
+/// Through v0.6.6h: §6.2 Activate N, the literal (`ActivationUses` has no param).
 const OVERWHELM_USES: i32 = 1;
 const WOLFS_MAW_USES: i32 = 3;
 const IRON_MANDATE_USES: i32 = 1;
-/// The Traps after the exile, through v0.6.9n Yates's and since issue #4440 its Prime's: one, three on the
-/// Radiant face, none of them Radiant (issue #4285).
 const EXILE_BASE_TRAPS: i32 = 1;
 const EXILE_RADIANT_TRAPS: i32 = 3;
-/// R767000: through v0.6.7k the base face summoned two Traps (the Radiant face three Radiant ones).
 const BASE_TRAPS_V0_6_7K: i32 = 2;
-/// Through v0.6.6h, Overwhelm's reach: Yates's lane and the lanes beside it.
 const LANE_REACH: i32 = 1;
-/// Through v0.6.6h, Wolf's Maw's target check: a Flying Unit.
 const FLYING: &str = "flying";
 
-/// R3567003: Overwhelm's Units — every Unit of both sides, controller first, in Yates's lane
-/// or the lanes beside it, Yates included (no "other").
 fn overwhelm_cards(ctx: &mut EffectContext<'_>) -> Vec<String> {
     let state: &GameState = &*ctx.state;
     let Some(lane) = ctx
@@ -91,7 +60,6 @@ fn overwhelm_cards(ctx: &mut EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-/// R3567002: through v0.6.5b, an Activate Yates had only when the Cry remembered `mode`.
 fn chosen(mode: &'static str, chosen_only: bool) -> Option<HasHook> {
     chosen_only.then(|| read_hook(move |args| args.self_.memory.get(CHOSEN_KEY).and_then(Value::as_str) == Some(mode)))
 }
@@ -181,7 +149,6 @@ fn iron_mandate_ability(chosen_only: bool) -> ActivationDecl {
     }
 }
 
-/// R3567001: `count` random Traps, each on its Radiant face when `radiant_traps`.
 fn summon_traps(count: i32, radiant_traps: bool) -> Vec<Effect> {
     (0..count)
         .map(|_| {
@@ -194,13 +161,11 @@ fn summon_traps(count: i32, radiant_traps: bool) -> Vec<Effect> {
         .collect()
 }
 
-/// R3567001, R4440004: the traps after the exile, a random Trap, three on the Radiant face, none of them
-/// Radiant: Yates's through v0.6.9n, and S+ #4.1 Profe Yates Prime's since issue #4440.
+/// R3567001, R4440004: the traps after the exile, none Radiant; Yates's through v0.6.9n, the Prime's now.
 pub(crate) fn exile_traps(radiant: bool) -> Vec<Effect> {
     summon_traps(if radiant { EXILE_RADIANT_TRAPS } else { EXILE_BASE_TRAPS }, false)
 }
 
-/// R767000: through v0.6.7k, two random Traps, three random Radiant ones on the Radiant face.
 fn traps_v0_6_7k(radiant: bool) -> Vec<Effect> {
     if radiant {
         summon_traps(EXILE_RADIANT_TRAPS, true)
@@ -219,9 +184,8 @@ fn flying_check() -> IndexMap<&'static str, TargetCheck> {
     )])
 }
 
-/// R4154100: whether `card` is a permanent the Cry may exile: face-up, so that its name and text are
-/// public (R33), not CN, and its name and the text of the face it wears, its declared numbers filled
-/// in, hold every letter of `MOUSE` in either case.
+/// R4154100: a permanent the Cry may exile: face-up (R33), not CN, its name and worn-face text
+/// (declared numbers filled in) holding every letter of `MOUSE` in either case.
 fn holds_mouse(state: &GameState, card: &CardInstance) -> bool {
     if is_face_down(state, card) || tags_of(state, card).contains(&Tag::Cn) {
         return false;
@@ -232,14 +196,11 @@ fn holds_mouse(state: &GameState, card: &CardInstance) -> bool {
     MOUSE.chars().all(|letter| words.contains(letter.to_ascii_lowercase()))
 }
 
-/// R4154100: "Cry: Exile a permanent with M, O, U, S and E in its name and text (CN cards are immune). Then
-/// summon a random Trap." (three on the Radiant face, `exile_traps`; through v0.6.7k `summon`'s two, three
-/// Radiant ones), and no Activate: Yates's through v0.6.9n, and since issue #4440 S+ #4.1 Profe Yates
-/// Prime's (R4440004), whose script builds its faces here.
+/// R4154100: the exile, then the traps (`exile_traps`; `summon` for v0.6.7k's), no Activate; the
+/// Prime's script builds its faces here (R4440004).
 pub(crate) fn exile_then(radiant: bool, summon: fn(bool) -> Vec<Effect>) -> Script {
     Script {
-        // A permanent of either side, as TG #26 Path of Exile's "Exile a permanent" (R81), that
-        // `holds_mouse` admits.
+        // Either side, as TG #26's "Exile a permanent" (R81), that `holds_mouse` admits.
         targets: vec![TargetDecl::target(
             1,
             1,
@@ -258,11 +219,8 @@ pub(crate) fn exile_then(radiant: bool, summon: fn(bool) -> Vec<Effect>) -> Scri
     }
 }
 
-/// R3996000: through v0.6.6h, "Exile a permanent. Then summon two random Traps.", and the three
-/// Activates, each its own.
 fn yates_v0_6_6h(radiant: bool) -> Script {
     Script {
-        // A permanent of either side, as TG #26 Path of Exile's "Exile a permanent" (R81).
         targets: vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "backrow"] }))],
         cry: Some(hook(move |_ctx| {
             let mut effects = vec![exile(json_as(json!({ "target": { "of": "chosen" } })))];
@@ -279,7 +237,6 @@ fn yates_v0_6_6h(radiant: bool) -> Script {
     }
 }
 
-/// R3567000, R3567002: through v0.6.5b, the named exile, the traps, and the one Activate chosen at play.
 fn yates_v0_6_5b(radiant: bool) -> Script {
     Script {
         modes: vec![ModeDecl {
@@ -314,8 +271,6 @@ fn yates_v0_6_5b(radiant: bool) -> Script {
     }
 }
 
-/// R4440003: "Tribute 1. Cry: Summon a random Trap. Death: Shuffle a Profe Yates Prime into your deck.",
-/// the Trap and the Prime Radiant on the Radiant face.
 fn yates(radiant: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -341,9 +296,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: after v0.6.7k through v0.6.9n, the exile of a permanent with M, O, U, S and E in its name and
-/// text, then a random Trap, three on the Radiant face (issue #4285), and no Tribute or Death; since issue
-/// #4440 the Prime's text. `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.6.7k to v0.6.9n replays; `KEPT_SCRIPTS` folds them.
 pub fn script_v0_6_9n() -> CardScripts {
     CardScripts {
         base: exile_then(false, exile_traps),
@@ -351,8 +304,7 @@ pub fn script_v0_6_9n() -> CardScripts {
     }
 }
 
-/// R767000: after v0.6.6h through v0.6.7k, two random Traps, three random Radiant ones on the Radiant face
-/// (issue #4285); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.6.6h to v0.6.7k replays; `KEPT_SCRIPTS` folds them.
 pub fn script_v0_6_7k() -> CardScripts {
     CardScripts {
         base: exile_then(false, traps_v0_6_7k),
@@ -360,8 +312,7 @@ pub fn script_v0_6_7k() -> CardScripts {
     }
 }
 
-/// R767000: after v0.6.5b through v0.6.6h, the exile of any declared permanent and the three
-/// Activates; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.6.5b to v0.6.6h replays; `KEPT_SCRIPTS` folds them.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: yates_v0_6_6h(false),
@@ -369,8 +320,7 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.5b, the named exile and one chosen Activate; `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: through v0.6.5b replays; `KEPT_SCRIPTS` folds them.
 pub fn script_v0_6_5b() -> CardScripts {
     CardScripts {
         base: yates_v0_6_5b(false),
@@ -391,28 +341,19 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A 6/4 Unit whose name holds no M, O, U, S or E.
     const TYLANNT: &str = "stinkyscape-006"; // Tylannt
-    /// A Spell whose name holds no M, O, U, S or E.
     const RAPID: &str = "classic-026"; // Rapid Draw
-    /// A Spell whose name holds M, O, U, S and E.
     const STOCKPILE: &str = "core-005"; // Stockpile
-    /// A CN-tagged Spell: spared whatever its name holds.
     const PEPTIDES: &str = "meditative-036"; // CN Peptides
-    /// A Field Spell: a backrow permanent for the Cry to exile.
     const MANA_WELL: &str = "core-006"; // Mana Well
-    /// A Trap, set face down; its name and text hold M, O, U, S and E.
     const SHEEPISH: &str = "core-041"; // Sheepish
-    /// A Unit whose name holds M, O, U, S and E.
     const MUSHROOM: &str = "classicplus-020"; // Mushroom Power
     /// R82: a Spell always affordable, so a turn with it in hand never ends by itself.
     const ANCHOR: &str = "core-010"; // Rapid Replenish
-    /// Destroys the Yates whose Death a test reads.
     const HIT_JOB: &str = "core-016"; // Hit Job: the removal
 
     const MODES: [&str; 3] = [OVERWHELM, WOLFS_MAW, IRON_MANDATE];
 
-    /// The Activates Yates is offered, each once, in the order it prints them.
     fn abilities(s: &Scenario, id: &str) -> Vec<String> {
         let mut out: Vec<String> = Vec::new();
         for ability in activate_actions_for(s.state(), P1, s.card(id))
@@ -434,8 +375,6 @@ mod tests {
         s.pile(player, "exile").len()
     }
 
-    /// Yates in hand, both sides holding named, unnamed and CN cards, a Tylannt on each field and
-    /// a Mana Well in p2's backrow for the Cry to exile.
     fn unplayed(seed: &str, radiant: bool) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -454,20 +393,17 @@ mod tests {
         }))
     }
 
-    /// Yates played into `zone`, exiling p2's backrow card in lane 1.
     fn play_exiling_their_backrow(s: &mut Scenario, zone: i32) {
         let well = s.backrow(P2, 1).expect("p2's backrow card").id;
         s.play(ID, json!({ "zone": zone, "targets": pick::id(&well) }));
     }
 
-    /// Yates played into zone 1, exiling p2's Mana Well.
     fn played(seed: &str, radiant: bool) -> Scenario {
         let mut s = unplayed(seed, radiant);
         play_exiling_their_backrow(&mut s, 1);
         s
     }
 
-    /// p1's backrow after a played Yates: `count` face-down Traps, each Radiant when `radiant_traps`.
     fn sets_traps(s: &Scenario, count: usize, radiant_traps: bool) {
         let traps: Vec<CardInstance> = s.state().players[P1].backrow.iter().flatten().cloned().collect();
         assert_eq!(traps.len(), count);
@@ -484,8 +420,6 @@ mod tests {
         }
     }
 
-    /// Yates (`radiant` its face) in p1's hand beside a Tylannt in lane 2 to Tribute and a Spell to keep
-    /// the turn open (R82), facing a Mushroom Power, whose name holds M, O, U, S and E.
     fn tributing(seed: &str, radiant: bool) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -502,7 +436,6 @@ mod tests {
         }))
     }
 
-    /// `tributing`'s Yates played into zone 1, Tributing the Tylannt.
     fn tributed(seed: &str, radiant: bool) -> Scenario {
         let mut s = tributing(seed, radiant);
         let tylannt = s.unit_at(P1, 2).id;
@@ -510,7 +443,6 @@ mod tests {
         s
     }
 
-    /// Yates (`radiant` its face) on p1's field in lane 2 over `library`, a Hit Job in hand to destroy it.
     fn standing(seed: &str, radiant: bool, library: Value) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -524,7 +456,6 @@ mod tests {
         }))
     }
 
-    /// The Profe Yates Primes in p1's library.
     fn primes_in_library(s: &Scenario) -> Vec<CardInstance> {
         s.pile(P1, "library")
             .into_iter()
@@ -532,8 +463,6 @@ mod tests {
             .collect()
     }
 
-    /// R4440003: since issue #4440, "Tribute 1. Cry: Summon a random Trap. Death: Shuffle a Profe Yates Prime
-    /// into your deck.", a Radiant Trap and a Radiant Prime on the Radiant face.
     mod since_issue_4440 {
         use super::*;
 
@@ -607,7 +536,6 @@ mod tests {
         }
     }
 
-    /// Yates's definition through v0.6.9n: a (4) 6/6, Radiant 12/12.
     fn v0_6_9n_def(def: &mut CardDef) {
         def.cost = CardCost::Fixed(4);
         def.base.attack = Some(6);
@@ -616,10 +544,7 @@ mod tests {
         def.radiant.health = Some(12);
     }
 
-    /// R767000: the script kept for the replays after v0.6.7k through v0.6.9n: a (4) 6/6 (Radiant 12/12)
-    /// whose Cry exiled a permanent with M, O, U, S and E in its name and text, then summoned a random Trap,
-    /// three on the Radiant face, none of them Radiant, with no Tribute and no Death: since issue #4440 the
-    /// Prime's text (R4440004), whose own tests prove the exile's reach.
+    /// R767000: kept for the replays v0.6.7k to v0.6.9n (R4440004; the Prime's tests prove the exile).
     mod v0_6_9n {
         use super::*;
 
@@ -664,8 +589,7 @@ mod tests {
         }
     }
 
-    /// R767000: the script kept for the replays after v0.6.6h through v0.6.7k (issue #4285): a 7/7 (Radiant
-    /// 14/14) whose Cry summoned two random Traps, three random Radiant ones on the Radiant face.
+    /// R767000: kept for the replays v0.6.6h to v0.6.7k.
     mod v0_6_7k {
         use super::*;
 
@@ -681,7 +605,6 @@ mod tests {
         }
     }
 
-    /// Yates's stats through v0.6.7k: 7/7, Radiant 14/14.
     fn old_stats(def: &mut CardDef) {
         def.base.attack = Some(7);
         def.base.health = Some(7);
@@ -689,13 +612,10 @@ mod tests {
         def.radiant.health = Some(14);
     }
 
-    /// R767000: the script kept for the replays after v0.6.5b through v0.6.6h: the exile of any declared
-    /// permanent and the three Activates.
+    /// R767000: kept for the replays v0.6.5b to v0.6.6h.
     mod v0_6_6h {
         use super::*;
 
-        /// `run` under the script kept for v0.6.6h, with the `damage` its Wolf's Maw read then (4, both
-        /// faces).
         fn kept<T>(run: impl FnOnce() -> T) -> T {
             crate::under_kept_as(
                 ID,
@@ -720,7 +640,6 @@ mod tests {
                 s.expect_in_zone(theirs.as_str(), "exile");
                 assert_eq!(exile_count(&s, P2), 1);
                 assert_eq!(exile_count(&s, P1), 0);
-                // No card is exiled for its name any more: Stockpile stays in both hands.
                 for player in [P1, P2] {
                     assert!(s.hand(player).iter().any(|card| card.def_id == STOCKPILE));
                 }
@@ -770,7 +689,6 @@ mod tests {
         #[test]
         fn r3996000_a_permanent_standing_must_be_picked_and_with_none_the_cry_still_summons_its_traps() {
             kept(|| {
-                // A board with a permanent: each Yates play the AI is offered names one, and no mode.
                 let s = unplayed("s004-offers", false);
                 let yates = s
                     .hand(P1)
@@ -790,7 +708,6 @@ mod tests {
                     assert_eq!(targets.as_ref().map(Vec::len), Some(1), "{action:?}");
                     assert!(modes.as_ref().is_none_or(Vec::is_empty), "{action:?}");
                 }
-                // An empty board: no pick, and the two Traps all the same.
                 let mut s = scenario(json!({
                     "seed": "s004-no-permanent",
                     "p1": { "mana": 10, "hand": [ID], "library": filler(4) },
@@ -834,14 +751,12 @@ mod tests {
         #[test]
         fn r3996000_each_activate_needs_its_own_target() {
             kept(|| {
-                // No Flying Unit: no Wolf's Maw; Iron Mandate fuses into the Tylannt.
                 let s = played("s004-no-flyer", false);
                 let yates = s.unit_at(P1, 1).id;
                 assert_eq!(
                     abilities(&s, &yates),
                     vec![OVERWHELM.to_string(), IRON_MANDATE.to_string()]
                 );
-                // No other friendly Unit either: Overwhelm alone.
                 let mut s = scenario(json!({
                     "seed": "s004-alone",
                     "p1": { "mana": 10, "hand": [ID], "library": filler(4) },
@@ -880,7 +795,6 @@ mod tests {
                 }
                 play_exiling_their_backrow(&mut s, 1);
                 let yates = s.unit_at(P1, 1).id;
-                // Wolf's Maw's three uses leave Overwhelm and Iron Mandate theirs.
                 for lane in 1..=3 {
                     let target = s.unit_at(P2, lane).id;
                     s.activate(&yates, json!({ "ability": WOLFS_MAW, "targets": pick::id(&target) }));
@@ -921,10 +835,8 @@ mod tests {
                 let backrow = backrow_count(&s, P1) + backrow_count(&s, P2);
                 let pick = pick::instance(s.card(&host));
                 s.activate(&yates, json!({ "ability": IRON_MANDATE, "targets": pick }));
-                // Yates fused into the Tylannt, kept: 6 + 7.
                 s.expect_stats(&host, json!({ "attack": 13 }));
                 s.expect_in_zone(&yates, "gone");
-                // No Cry ran again: no new exiles, no new traps.
                 assert_eq!(exile_count(&s, P1) + exile_count(&s, P2), exiled);
                 assert_eq!(backrow_count(&s, P1) + backrow_count(&s, P2), backrow);
             });
@@ -1049,7 +961,6 @@ mod tests {
                     let id = s.unit_at(P2, lane).id;
                     give_flying(&mut s, &id);
                 }
-                // Radiant hosts survive the 4 damage.
                 play_exiling_their_backrow(&mut s, 1);
                 let yates = s.unit_at(P1, 1).id;
                 for lane in 1..=3 {
@@ -1069,12 +980,10 @@ mod tests {
     }
 
 
-    /// R767000: the script kept for the replays of v0.6.5b and before: the named exile and the one
-    /// Activate chosen at play.
+    /// R767000: kept for the replays through v0.6.5b.
     mod v0_6_5b {
         use super::*;
 
-        /// Yates in hand under the kept script, both sides holding named, unnamed and CN cards.
         fn kept_unplayed(seed: &str, radiant: bool) -> Scenario {
             scenario(json!({
                 "seed": seed,
@@ -1097,11 +1006,9 @@ mod tests {
             crate::under_kept(ID, script_v0_6_5b(), || {
                 let mut s = kept_unplayed("s004-exile", false);
                 s.play(ID, json!({ "zone": 1, "modes": [OVERWHELM] }));
-                // The unnamed Rapid Draw stays in both hands, the CN-tagged Peptides in its...
                 assert!(s.hand(P1).iter().any(|card| card.def_id == RAPID));
                 assert!(s.hand(P2).iter().any(|card| card.def_id == RAPID));
                 assert!(s.hand(P2).iter().any(|card| card.def_id == PEPTIDES));
-                // ...while the named Stockpile is gone from both, hand and library alike.
                 for player in [P1, P2] {
                     assert!(s.hand(player).iter().all(|card| card.def_id != STOCKPILE));
                     assert!(
@@ -1119,7 +1026,6 @@ mod tests {
                         "{player} exiled its hand and library Stockpiles"
                     );
                 }
-                // The unnamed Tylannt stands on both fields, and Yates itself stands.
                 assert!(s.unit(P1, 2).is_some_and(|unit| unit.def_id == TYLANNT));
                 assert!(s.unit(P1, 1).is_some_and(|unit| unit.def_id == ID));
                 assert!(s.unit(P2, 4).is_some_and(|unit| unit.def_id == TYLANNT));
@@ -1130,7 +1036,6 @@ mod tests {
         fn r3567002_r767000_only_the_chosen_activate_is_listed() {
             crate::under_kept(ID, script_v0_6_5b(), || {
                 for radiant in [false, true] {
-                    // The AI is offered a play for each mode...
                     let s = kept_unplayed("s004-modes", radiant);
                     let yates = s
                         .hand(P1)
@@ -1155,7 +1060,6 @@ mod tests {
                             "{mode} is offered"
                         );
                     }
-                    // ...and each mode lists only its Activate once played.
                     for mode in [OVERWHELM, IRON_MANDATE] {
                         let mut s = kept_unplayed(&format!("s004-mode-{mode}"), radiant);
                         s.play(ID, json!({ "zone": 1, "modes": [mode] }));

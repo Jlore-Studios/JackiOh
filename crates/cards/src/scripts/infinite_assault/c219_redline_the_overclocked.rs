@@ -1,14 +1,6 @@
-//! IA #219 Redline, the Overclocked (SPEC §8.13 row 219), a card of the held Infinite Assault
-//! set (R4577000).
-//!   Base:    "Charge. Start of turn: Gain {mana} mana this turn. Deal {damage} damage to your
-//!            hero." (2, 2)
-//!   Radiant: "Charge, Windfury. Start of turn: Gain {mana} mana this turn. Deal {damage} damage
-//!            to your hero." (2, 2)
-//!
-//! Charge (and the Radiant face's Windfury) are catalog data. The Start of turn gains temporary
-//! mana, then hits its controller's own hero (R62: only its controller's turn fires it).
-//!
-//! Engine: `gain_mana`, `damage` (R62). Built by C10 (#4594).
+//! IA #219 Redline, the Overclocked (SPEC §8.13 row 219, R4577000, R62).
+//! Gains temporary mana, then hits its controller's own hero (R62: only its controller's turn
+//! fires it).
 
 use jackioh_engine::prelude::*;
 
@@ -36,7 +28,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #219 Redline, the Overclocked — SPEC §8.13 row 219.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

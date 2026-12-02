@@ -1,28 +1,18 @@
-//! SPEC §8.12 S+ #37 Scorch (Unit 1/5 → 2/10, Mindustrial, Common, cost 1), a card of the Stinkyscape+ set (R1420).
-//!   Base:    "Can't Defend, Ranged, Pierce
-//!            Can only attack the Unit directly across from this.
-//!            Damage also Burns {burns}." — burns 5
-//!   Radiant: the same, burns 10.
-//!
-//! Engine: the keywords are catalog data. "Can only attack the Unit directly across" is the static flag
-//! `attacksOnlyAcross` (R3550001): only the enemy Unit in its own lane, never a hero, whether the attack is
-//! declared or forced. "Damage also Burns N" is the rider `burnsOnDamage` (R3540002), N the declared
-//! `burns` per face (R386). Ranged takes it no damage back (R783000) and Pierce ignores Armor (R346).
-//! Issue #3951 made it 1/5 (Radiant 2/10), took away its ten attacks a turn (`attacksPerTurn`) and the
-//! Radiant face's Cloaked, and gave it the Burn; `script_v0_6_4c` keeps the ten attacks for the replays
+//! SPEC §8.12 S+ #37 Scorch (R1420; R3550001, R3540002, R386, R783000, R346, R767000).
+//! `attacksOnlyAcross` (R3550001): only the enemy Unit in its lane, never a hero, declared or forced.
+//! Burn is the rider `burnsOnDamage` (R3540002), N the declared `burns` (R386). Keywords are catalog
+//! data (Ranged R783000, Pierce R346). `script_v0_6_4c` keeps the old ten attacks a turn for replays
 //! of v0.6.4c and before (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-037";
 
-/// The printed Burns of each face, the catalog's `burns` (R386).
 const BASE_BURNS: i32 = 5;
 const RADIANT_BURNS: i32 = 10;
-/// Through v0.6.4c: "Can attack 10 times per turn", the catalog's `attacks` then, on both faces (R386).
+/// Through v0.6.4c: "Can attack 10 times per turn" on both faces (R386).
 const ATTACKS_V0_6_4C: i32 = 10;
 
-/// R3550001, R3540002: a face's two flags.
 fn scorch(burns: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -41,8 +31,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: both faces through v0.6.4c, ten attacks a turn and no Burn (issue #3951). `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: both faces through v0.6.4c, ten attacks a turn and no Burn. `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_6_4c() -> CardScripts {
     let face = Script {
         static_flags: Some(StaticFlags {
@@ -58,7 +47,6 @@ pub fn script_v0_6_4c() -> CardScripts {
     }
 }
 
-// S+ #37 Scorch — SPEC §8.12 row 37 (R3550001; R346, R386, R783000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -69,16 +57,13 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const TOUGH: &str = "stand-in (1) 0/40";
-    /// A Unit that would strike back hard, and whose Armor would take all of a base hit.
     const ARMORED: &str = "stand-in (1) 5/40 Armor 3";
 
-    /// What each face hits for, and its health.
     const ATTACK: i32 = 1;
     const HEALTH: i32 = 5;
     const RADIANT_ATTACK: i32 = 2;
     const RADIANT_HEALTH: i32 = 10;
 
-    /// Scorch in p1's lane 2, `p2` for the enemy field.
     fn board(radiant: bool, seed: &str, p2: Value) -> Scenario {
         weapon_board(
             seed,
@@ -87,7 +72,6 @@ mod tests {
         )
     }
 
-    /// The targets of every attack Scorch may declare now.
     fn targets(s: &Scenario) -> Vec<String> {
         legal_actions(s.state(), P1)
             .into_iter()
@@ -129,7 +113,7 @@ mod tests {
             assert!(targets(&s).is_empty(), "no hero, no neighbour");
         }
 
-        /// Issue #3951: one attack a turn, piercing, unharmed, and its hit Burns 5.
+        /// One attack a turn, piercing, unharmed, and its hit Burns 5.
         #[test]
         fn r3540002_it_attacks_once_piercing_unharmed_and_burns_5() {
             let mut s = board(false, "s037-once", json!([{ "def": ARMORED, "lane": 2 }]));
@@ -165,7 +149,7 @@ mod tests {
             assert_eq!(s.card(target.as_str()).damage, 2 * ATTACK + BASE_BURNS);
         }
 
-        /// R767000: through v0.6.4c it attacked ten times a turn and burned nothing (issue #3951).
+        /// R767000: through v0.6.4c it attacked ten times a turn and burned nothing.
         #[test]
         fn r767000_the_script_kept_for_v0_6_4c_attacks_ten_times_and_burns_nothing() {
             crate::under_kept(ID, script_v0_6_4c(), || {

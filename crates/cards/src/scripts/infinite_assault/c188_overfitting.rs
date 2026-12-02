@@ -1,8 +1,4 @@
-//! SPEC §8.13 IA #188 Overfitting ((3) Trap, Epic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reveals when your opponent plays a Unit: Summon a copy of it for yourself with +2/+2."
-//!   Radiant: "Reveals when your opponent plays a Unit: Summon a Radiant copy of it for yourself with +2/+2."
-//!
-//! Built by C8 (#4592). R4592000.
+//! SPEC §8.13 IA #188 Overfitting (R4577000, R4592000).
 
 use jackioh_engine::effects::{
     ForEachCardArgs, SummonCopyArgs, buff, for_each_card, set_radiant, summon_copy,
@@ -73,7 +69,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #188 Overfitting — SPEC §8.13 row 188.
 #[cfg(test)]
 mod tests {
     use super::ID;

@@ -1,25 +1,15 @@
-//! SPEC §8.12 S+ #133 Great Paperclip Theory III (§6.3 Fuse; R169, R275, R1420, R1863000, R3535000, R3565002):
-//! (4) Spell, Mindustrial, Paperclip, Mythic, a card of the Stinkyscape+ set.
-//!   Base:    "Add a Daglare to your hand. The first time you play each Automa-ζ cost card, add the
-//!            subsequent cost Automa-ζ to your hand."
-//!   Radiant: "Add a Radiant Daglare to your hand. The first time you play each Radiant Automa-ζ cost card,
-//!            add the subsequent cost Radiant Automa-ζ to your hand." (the designer's "a Radiant Dagger and
-//!            Flare" until #5355 named the card, R5355001)
-//!
-//! Engine: adds the first Automa-ζ card, Daglare (S+ #133.1, the fusion of Dagger and Flare), and sets one
-//! `watch_first_plays` on its caster over the rungs (0) to (3): Daglare, Macizon, Fortnith and Sceptumbra
-//! (S+ #133.1 to #133.5, one for each cost (0) to (4); R3565002). The first time they play each of them, the
-//! next one up is added to their hand (R1863000). The Radiant face adds a Radiant Daglare, the Radiant
-//! fusion of the two (R3565002), and every rung it adds is Radiant. The watch's
-//! badge is the face's text (R169). The "Radiant … cost card" does not narrow which plays count (R3565002,
-//! rejecting a watch only a Radiant play answers: R275).
+//! SPEC §8.12 S+ #133 Great Paperclip Theory III (§6.3; R169, R275, R1420, R1863000, R3535000, R3565002, R5355001).
+//! Adds Daglare (S+ #133.1, the fusion of Dagger and Flare) and sets one `watch_first_plays` on its caster over
+//! the rungs (0) to (3): Daglare, Macizon, Fortnith and Sceptumbra (S+ #133.1 to #133.5, R3565002). The first
+//! time they play each, the next one up is added (R1863000). Radiant adds a Radiant Daglare (R3565002, R5355001)
+//! and every rung is Radiant. The watch's badge is the face's text (R169). "Radiant … cost card" does not
+//! narrow which plays count (R3565002; a watch only a Radiant play answers is rejected, R275).
 
 use jackioh_engine::effects::{WatchFirstPlaysArgs, watch_first_plays};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-133";
 
-/// Daglare to Reignclipse (S+ #133.1 to #133.5), by cost (0) to (4).
 const ZETA: [&str; 5] = [
     "stinkyscapeplus-133-1",
     "stinkyscapeplus-133-2",
@@ -28,7 +18,6 @@ const ZETA: [&str; 5] = [
     "stinkyscapeplus-133-5",
 ];
 
-/// The step the watcher re-enters for each rung's first resolved play.
 const NEXT_RUNG: &str = "next-rung";
 
 /// R1863000: the rung after the one the watcher answered (`defId`), Radiant on `radiant`; none after (4).
@@ -75,7 +64,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #133 Great Paperclip Theory III — SPEC §8.12 row S+ 133 (R3565002; R169, R1863000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -104,7 +92,6 @@ mod tests {
             .collect()
     }
 
-    /// The Automa-ζ cards in p1's hand.
     fn zetas_held(s: &Scenario) -> usize {
         s.hand(P1).iter().filter(|card| ZETA.contains(&card.def_id.as_str())).count()
     }

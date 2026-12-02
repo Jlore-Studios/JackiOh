@@ -1,8 +1,4 @@
-//! SPEC §8.13 IA #176 Imitation Engine ((3) Unit, Common, 4/6 → 8/12), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Set this's Attack to the highest Attack among enemy Units."
-//!   Radiant: "Cry: Set this's Attack to the highest Attack and its Health to the highest Health among enemy Units."
-//!
-//! Built by C8 (#4592). R4592000.
+//! SPEC §8.13 IA #176 Imitation Engine (R4577000, R4592000).
 
 use jackioh_engine::damage::DamageTarget;
 use jackioh_engine::effects::{SetStatsArgs, set_stats};
@@ -56,7 +52,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #176 Imitation Engine — SPEC §8.13 row 176.
 #[cfg(test)]
 mod tests {
     use super::ID;

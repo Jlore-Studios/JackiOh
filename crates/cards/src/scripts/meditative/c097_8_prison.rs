@@ -1,17 +1,11 @@
-//! M #97.8 Prison (SPEC §8.8 row 97.8, R1284). (4) Unit, Token (printed Legendary), 0/16 → 0/32.
-//!   Base:    "Tribute 2\nAfter your opponent plays a Unit: {chance}% chance to stack it under this; you control it."
-//!   Radiant: "Tribute 2, Lucky 1\nAfter your opponent plays a Unit: {chance}% chance to stack it under this. You control it."
-//!   Engine:  "NEW: a capture (CAPTURE): a trigger on the resolution of a Unit its controller's opponent
-//!            played or cast (R70), in the window #41 Sheepish uses (after the Unit resolves, its Cry
-//!            included, §10.5 step 7, R427), while Prison acts: one `rng.chance`, the Radiant face's
-//!            Lucky 1 and its controller's Luck (R987) rolling it again. On a success the Unit, if still
-//!            on the field on that stay (R174), moves from the top of its zone to directly beneath Prison
-//!            in Prison's pile without leaving the field (no R78 reset, its damage kept), dormant (R13),
-//!            its controller becoming Prison's (control only, its owner unchanged, R12; an entry, R171),
-//!            with a public `controlChanged` (how: steal); a card it uncovered on the opponent's side
-//!            resumes there; several captures lie newest first beneath Prison, and when Prison leaves the
-//!            field the newest resumes under Prison's controller (MD-F16). Tunes: chance 50 ↑; Tribute 2 ↓
-//!            (never below 1); Lucky 1 ↑, on the Radiant face only."
+//! M #97.8 Prison (SPEC §8.8 row 97.8, §6.1, §10.5; R12, R13, R70, R78, R171, R174, R427, R987, R1284).
+//! CAPTURE: a trigger on the resolution of a Unit its controller's opponent played or cast (R70), in
+//! the window #41 Sheepish uses (after the Unit and its Cry, §10.5 step 7, R427), while Prison acts:
+//! one `rng.chance`, Lucky 1 and Luck (R987) rolling it again. On a success the Unit, if still on the
+//! field on that stay (R174), moves beneath Prison in its pile without leaving the field (no R78
+//! reset, damage kept), dormant (R13), its controller becoming Prison's (owner unchanged, R12; an
+//! entry, R171) with a public `controlChanged` (steal); a card it uncovered resumes there; several
+//! captures lie newest first, and when Prison leaves the newest resumes under Prison's controller.
 
 use jackioh_engine::catalog::def_of;
 use jackioh_engine::effects::steal::{CaptureArgs, capture};
@@ -19,27 +13,21 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-097-8";
 
-/// §8.8: "Tribute 2".
 const TRIBUTE_COST: i32 = 2;
 
-/// Declared `chance` is a percentage.
 const PERCENT: i32 = 100;
 
-/// Which Lucky the capture rolls with: `lucky_of` today, `printed_lucky_of` in the script v0.3.7b kept.
 type LuckyOf = fn(&EffectContext<'_>) -> i32;
 
-/// Which type the capture reads a play as: `played_type_of` today (R783005: a Unit set by its Cloaked
-/// is the Trap it was set as), `printed_type_of` in the script v0.3.7b kept.
+/// Which type the capture reads a play as: `played_type_of` (R783005: a Unit set by its Cloaked is the
+/// Trap it was set as), `printed_type_of` in `script_v0_3_7b`.
 type PlayedAs = fn(&GameState, &GameEvent) -> Option<CardType>;
 
-/// §6.1, R1438, R987: Prison's Lucky X, printed (as Nerf and Buff have moved it) plus given
-/// (`lucky_on`), and its controller's Luck.
 fn lucky_of(ctx: &EffectContext<'_>) -> i32 {
     ctx.self_.as_ref().map_or(0, |own| lucky_on(ctx.sink.state, own)) + luck_of(ctx.sink.state, ctx.controller)
 }
 
-/// R767000: the face's printed Lucky X keyword alone: what the capture rolled with through v0.3.7b
-/// (`script_v0_3_7b`).
+/// R767000: the face's printed Lucky X alone: what the capture rolled with through v0.3.7b.
 fn printed_lucky_of(ctx: &EffectContext<'_>) -> i32 {
     let Some(own) = ctx.self_.as_ref() else {
         return 0;
@@ -51,7 +39,7 @@ fn printed_lucky_of(ctx: &EffectContext<'_>) -> i32 {
         .unwrap_or(0)
 }
 
-/// R767000: the played card's printed type: what the capture read through v0.3.7b (`script_v0_3_7b`).
+/// R767000: the played card's printed type, as read through v0.3.7b.
 fn printed_type_of(state: &GameState, event: &GameEvent) -> Option<CardType> {
     let GameEvent::CardResolved { def_id, .. } = event else {
         return None;
@@ -102,8 +90,6 @@ fn prison_trigger(read_lucky: LuckyOf, played_as: PlayedAs) -> TriggerDef {
     })
 }
 
-/// One face: Tribute 2 and the capture, its roll's Lucky read by `read_lucky`, the play's type by
-/// `played_as`.
 fn face(read_lucky: LuckyOf, played_as: PlayedAs) -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -121,16 +107,14 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: the scripts v0.3.7b and every version before it ran, whose capture read the printed Lucky
-/// alone, without its controller's Luck (R987) or a given Lucky (R1438); `KEPT_SCRIPTS` folds those
-/// versions' replays under them.
+/// R767000: v0.3.7b and before, whose capture read the printed Lucky alone, without Luck (R987) or a
+/// given Lucky (R1438).
 pub fn script_v0_3_7b() -> CardScripts {
     let base = face(printed_lucky_of, printed_type_of);
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// M 97.8 Prison — SPEC §8.8 row 97.8, BUILD M10 row M 97.8.
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -215,7 +199,6 @@ mod tests {
             assert!(s.unit(P2, 2).is_none());
         }
 
-        /// A board with Prison at chance 100 in p1's lane 1 and `p1_hand` and `p2_hand` to play.
         fn prison_at_100(p1_hand: Value, p2_hand: Value) -> jackioh_engine::testkit::Scenario {
             let mut s = crate::scenario(json!({
                 "p1": { "field": [{ "def": ID, "lane": 1 }], "hand": p1_hand,
@@ -228,12 +211,10 @@ mod tests {
 
         #[test]
         fn r2271000_its_own_controllers_unit_is_not_captured() {
-            // §8.8: "After your opponent plays a Unit".
             let mut s = prison_at_100(json!([VANILLA]), json!([FILLER]));
             let cursor = s.state().rng_cursor;
             s.play(VANILLA, json!({ "zone": 2 }));
-            // Its condition declined, so its run never rolled: the play draws nothing from the rng, where
-            // a run would have rolled and only the capture's own check would have refused it.
+            // Declined by its condition: the play draws nothing from the rng.
             assert_eq!(s.state().rng_cursor, cursor);
             assert_eq!(s.unit_at(P1, 2).def_id, VANILLA);
             assert_eq!(
@@ -249,8 +230,6 @@ mod tests {
             s.end_turn();
             let cursor = s.state().rng_cursor;
             s.play(FIELD_SPELL, json!({ "zone": 1 }));
-            // Its condition declined, so its run never rolled: the play draws nothing from the rng, where
-            // a run would have rolled and only the capture's own check would have refused it.
             assert_eq!(s.state().rng_cursor, cursor);
             assert_eq!(
                 s.backrow(P2, 1).map(|card| card.def_id),
@@ -269,7 +248,6 @@ mod tests {
             s.end_turn();
             let cursor = s.state().rng_cursor;
             crate::set_cloaked(&mut s, P2, crate::CLOAKED_UNIT, 1);
-            // Its condition declined, so its run never rolled (a capture would refuse a backrow card too).
             assert_eq!(s.state().rng_cursor, cursor);
             assert_eq!(s.count("controlChanged"), 0);
             assert_eq!(s.backrow(P2, 1).map(|card| card.controller), Some(P2));
@@ -333,8 +311,6 @@ mod tests {
 
             s.play(FELINORS, json!({ "zone": 2 }));
 
-            // The played Felinors in lane 2 is captured.
-            // But the SUMMONED copy in lane 1 of P2 is NOT captured!
             let p2_summon = s.unit(P2, 1);
             assert!(p2_summon.is_some(), "summoned token is not captured");
             assert_eq!(p2_summon.unwrap().controller, P2);
@@ -393,7 +369,6 @@ mod tests {
             s.end_turn(); // P2 plays VANILLA into lane 2.
             s.play(VANILLA, json!({ "zone": 2 }));
 
-            // VANILLA is now captive under Prison in P1 lane 1.
             s.end_turn(); // Back to P1's turn.
 
             let prison_id = s.card(ID).id.clone();
@@ -419,8 +394,6 @@ mod tests {
             set_param(s.card_mut(ID), "chance", 100);
             let cursor = s.state().rng_cursor;
             s.play(VANILLA, json!({ "zone": 2 }));
-            // Its condition declined, so its run never rolled: the play draws nothing from the rng, where
-            // a run would have rolled and only the capture's own check would have refused it.
             assert_eq!(s.state().rng_cursor, cursor);
             assert_eq!(s.unit_at(P1, 2).def_id, VANILLA);
             assert_eq!(
@@ -452,20 +425,16 @@ mod tests {
         }
     }
 
-    // R987, R1438: the capture rolls once, once more for each Lucky on Prison, printed or given, and once
-    // more for each point of its controller's Luck; a capture draws nothing more, so at chance 100 the
-    // rolls are the whole difference Prison makes to the cursor. No card gives Luck since #3140
-    // (R3140000), so the Luck path is proved by a Lucky X given to Prison (R1438), the same best-of rolls,
-    // and by the engine's own Luck test on its fixture; Feng Shui's Luck 1 stands only in the kept script
-    // of v0.5.11r and before.
+    // R987, R1438: the capture rolls once, once more per Lucky on Prison (printed or given) and per
+    // point of its controller's Luck; at chance 100 the rolls are the whole difference it makes to the
+    // cursor. No card gives Luck (R3140000), so the Luck path is proved by a Lucky X given to Prison
+    // (R1438) and the engine's own Luck test; Feng Shui's Luck 1 stands only in the v0.5.11r kept script.
     mod luck {
         use super::*;
 
-        const FENG_SHUI: &str = "meditative-040"; // Feng Shui: a Field Spell, no longer "Aura: You have Luck 1" (R3140000).
+        const FENG_SHUI: &str = "meditative-040"; // Feng Shui: no longer gives Luck 1 (R3140000).
 
-        /// The draws Prison's capture takes as p2 plays VANILLA at chance 100: the play's move of the
-        /// rng cursor with Prison on p1's field, less the same play's without it (Gary's control,
-        /// R32). Feng Shui is in `feng_shui`'s backrow, and Prison has Lucky `given` given to it.
+        /// The draws Prison's capture takes as p2 plays VANILLA at chance 100 (Gary's control, R32).
         fn capture_rolls(radiant: bool, feng_shui: Option<PlayerId>, given: i32) -> i64 {
             let backrow = |player: PlayerId| {
                 if feng_shui == Some(player) {
@@ -558,8 +527,7 @@ mod tests {
         }
     }
 
-    /// R1081000: a Flying Unit the opponent plays into the backrow is captured as one played into a unit
-    /// zone is.
+    /// R1081000: a Flying Unit played into the backrow is captured as one into a unit zone is.
     #[test]
     fn r1081000_a_flying_unit_played_into_the_backrow_is_captured() {
         let mut s = crate::scenario(json!({
@@ -580,8 +548,7 @@ mod tests {
         assert!(s.backrow(P2, 2).is_none());
     }
 
-    /// R1081000: a Prison standing in the backrow captures beneath itself there, and the capture resumes
-    /// standing there when Prison leaves.
+    /// R1081000: a Prison in the backrow captures beneath itself; the capture resumes when it leaves.
     #[test]
     fn r1081000_a_prison_standing_in_the_backrow_captures_beneath_itself() {
         let mut s = crate::scenario(json!({

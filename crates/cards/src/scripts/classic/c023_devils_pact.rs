@@ -1,31 +1,18 @@
-//! C #23 Devil's Pact (SPEC §8.6 row 23; R1838000). Field Spell, cost 2, Rare.
-//!   Base:    "Indestructible, Spell Damage +1, Tradable
-//!             Cry: Discard {discards|random card|random cards}.
-//!             Activate: This turn, each card you play is replaced by a Book of Flame."
-//!   Radiant: Spell Damage +2, Tradable, and the same Book of Flame (a Radiant one through v0.5.2,
-//!            `script_v0_5_2`, R767000, issue #2179). Discards: 666 base (the whole hand, the joke),
-//!            6 Radiant.
-//!
-//! Indestructible and Spell Damage are catalog keywords (#1563): Indestructible keeps it on the field
-//! through a destroy, as it keeps any Field Spell (§6.1), and its Spell Damage is its controller's,
-//! summed with their Units' (R1563002), so each Book of Flame it makes is raised too. Tradable since
-//! issue #4440 (R1838000) is catalog data the engine reads in the hand (`trade.rs`), so nothing here runs
-//! for it, and the shipped catalogs keep it off through v0.6.11c (R767000).
-//!
-//! The Cry discards {discards} random cards (R682); a hand holding that many or fewer all goes, a
-//! discard all the same, so C #64 sees each card. Activate (R384), once per turn, installs a this-turn
-//! player modifier (`replacePlays`, R449): at §10.5 step 3 each card you play, a cast included (R70),
-//! is replaced by a new C #16 Book of Flame that resolves as that play, counts as one and asks its target
-//! then, since the old card's choices were the old card's. The old card ceases to exist (R35), unread by
-//! the opponent when it left a hand (R177); the price paid was the old card's; a Unit or trap replaced
-//! this way takes no zone. Activating is not a play.
+//! C #23 Devil's Pact (SPEC §8.6 row 23; R1838000).
+//! Its Spell Damage is its controller's, summed with their Units' (R1563002), so each Book of Flame it
+//! makes is raised too; Indestructible keeps it through a destroy (§6.1); the shipped catalogs keep
+//! Tradable off through v0.6.11c (R767000). The Cry discards a hand of that size or less whole (R682),
+//! a discard each. Activate (R384) installs a this-turn `replacePlays` modifier (R449): at §10.5 step 3
+//! each card played, a cast included (R70), is replaced by a new C #16 that counts as that play and asks
+//! its target then. The old card ceases to exist (R35), unread by the opponent (R177); the price paid
+//! was its; a replaced Unit or trap takes no zone.
 
 use jackioh_engine::effects::{add_player_modifier, discard_hand, discard_random};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-023";
 
-/// C #16, the Book of Flame this card names (its `refs`).
+/// C #16, the Book of Flame this card names.
 const BOOK_OF_FLAME: &str = "classic-016";
 
 fn discard_cards(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
@@ -72,16 +59,14 @@ fn pact(radiant_book: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // Issue #2179: both faces' Book of Flame is the base one; the Radiant face keeps its Spell Damage +2
-    // and its 6 discards.
+    // Both faces' Book of Flame is the base one; Radiant keeps its Spell Damage +2 and 6 discards.
     CardScripts {
         base: pact(false),
         radiant: pact(false),
     }
 }
 
-/// R767000: through v0.5.2 the Radiant face's Book of Flame was Radiant; `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: kept for replays through v0.5.2, whose Radiant Book of Flame was Radiant.
 pub fn script_v0_5_2() -> CardScripts {
     CardScripts {
         base: pact(false),
@@ -89,8 +74,7 @@ pub fn script_v0_5_2() -> CardScripts {
     }
 }
 
-// C #23 Devil's Pact — SPEC §8.6 row 23, BUILD M9 Classic row C 23: a play from the graveyard (R454)
-// (R177); its tuned number (discards) reads through `param()` (R386).
+// R454: a play from the graveyard; R177; tuned number via `param()` (R386).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -104,21 +88,21 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const PACT: &str = "classic-023";
-    const BOOK: &str = "classic-016"; // Book of Flame: Deal 4 damage (Radiant 8).
+    const BOOK: &str = "classic-016"; // Book of Flame
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal 2.
-    const BEAR: &str = "core-060"; // Bear Honeypot: a Trap
-    const PANTHER: &str = "core-032"; // Prem Panther: Rush: whenever this attacks, draw 2 per Unit it destroyed.
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const BEAR: &str = "core-060"; // Bear Honeypot
+    const PANTHER: &str = "core-032"; // Prem Panther
     const HINDER: &str = "core-021"; // Hinder: a Spell, cast on draw
-    const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
+    const FILLER: &str = "core-010"; // Rapid Replenish
     const MENACE: &str = "core-019"; // Midrange Menace
-    const WIND: &str = "classic-028"; // Second Wind: Radiant Aura lets you play cards from your graveyard.
+    const WIND: &str = "classic-028"; // Second Wind
 
     const EIGHT: [&str; 8] = [VANILLA, VANILLA, TIMMY, TIMMY, STOCKPILE, STOCKPILE, FILLER, BEAR];
 
-    /// R1838000: Devil's Pact is Tradable on both faces since issue #4440 — Traded from the hand into the
-    /// deck for a draw, at no mana — and a Trade is no play of it (R1838002): its Cry discards nothing.
+    /// R1838000: Tradable on both faces: Traded into the deck at no mana; a Trade is no play (R1838002),
+    /// so its Cry discards nothing.
     #[test]
     fn r1838000_both_faces_trade_into_the_deck_for_a_draw_at_no_mana_and_discard_nothing() {
         for radiant in [false, true] {
@@ -151,7 +135,7 @@ mod tests {
         }))
     }
 
-    // Differs from Scenario::count: it counts any event list, and one call passes a list no scenario holds.
+    // Unlike Scenario::count, it counts any event list.
     fn count(events: &[GameEvent], kind: GameEventType) -> usize {
         events.iter().filter(|event| event.event_type() == kind).count()
     }
@@ -421,8 +405,7 @@ mod tests {
                 let play = play_of(&s, &vanilla.id).expect("Second Wind offers no graveyard play");
 
                 let played = reduce(s.state(), &Action::new(play, P1, "pacts-graveyard-play"));
-                // Since #2179 both faces name a base Book of Flame, so the second Pact finds its card already
-                // played and does not replace it by itself (R449; through v0.5.2 the Radiant one did, 2).
+                // Both faces name a base Book of Flame, so the second Pact finds it already played (R449).
                 assert_eq!(count(&played.events, GameEventType::Transformed), 1);
                 let answered = reduce(&played.state, &answer_at_p2(&played.state, "pacts-graveyard-answer"));
 
@@ -593,8 +576,7 @@ mod tests {
                 assert!(!s.state().players[P1].graveyard.iter().any(|card| card.def_id == BOOK && card.radiant));
             }
 
-            /// R767000: the script kept for the replays of v0.5.2 and before, whose Radiant face's Book of
-            /// Flame was Radiant.
+            /// R767000: kept for replays through v0.5.2.
             #[test]
             fn r767000_a_game_on_v0_5_2_replaces_each_play_with_a_radiant_book_of_flame() {
                 crate::under_kept(PACT, script_v0_5_2(), || {

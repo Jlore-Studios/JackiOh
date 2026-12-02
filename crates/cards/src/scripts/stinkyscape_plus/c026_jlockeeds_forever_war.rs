@@ -1,24 +1,16 @@
-//! SPEC §8.12 S+ #26 Jlockeed's Forever War, a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    (1) Spell: "For the rest of the game, at the start of its owner's turn summon a Conscript."
-//!   Radiant: "… summon a Radiant conscript."
-//!
-//! Engine: S+ #166's player effect for the rest of the game (R458): a `never`-expiry modifier on the
-//! caster that acts at their start of turn among the start-of-turn triggers (R62), before the draw,
-//! and never on the opponent's turns (R3549004, "its owner's"). Each turn it summons S+ #26.1
-//! Conscript into the leftmost open unit zone (R64), failing silently on a full board, Radiant on the
-//! Radiant face. The Spell goes to the graveyard and the effect is the player's, so no board wipe
-//! ends it. `forRestOfGame` re-enters `delayed` with no `self` (R127). The badge is the face as the
-//! catalog the game runs under prints it (`def_of`), so a replay of an older version badges it in
-//! that version's words (R767000).
+//! SPEC §8.12 S+ #26 Jlockeed's Forever War (R1420, R3535000; R458, R62, R64, R127, R3549004).
+//! S+ #166's player effect (R458): a `never`-expiry modifier acting at the caster's start of turn,
+//! before the draw (R62), never the opponent's (R3549004). Summons into the leftmost open unit zone
+//! (R64), silently failing on a full board; no board wipe ends it. `forRestOfGame` re-enters
+//! `delayed` with no `self` (R127). The badge reads `def_of`, so an older replay badges in its words (R767000).
 
 use jackioh_engine::effects::{for_rest_of_game, summon};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-026";
 
-/// The rest-of-game effect's step (§10.6).
+/// The effect's step (§10.6).
 const STEP: &str = "conscripts";
-/// The token each of its owner's turn starts summons (S+ #26.1 Conscript).
 const CONSCRIPT: &str = "stinkyscapeplus-026-1";
 
 fn war(radiant: bool) -> Script {
@@ -42,7 +34,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #26 Jlockeed's Forever War — SPEC §8.12 row S+ 26 (R458, R62, R64, R127, R3549004).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -64,7 +55,6 @@ mod tests {
         }))
     }
 
-    /// Plays the Forever War in p1's hand.
     fn cast(s: &mut Scenario) {
         s.play(ID, json!({}));
     }
@@ -136,7 +126,6 @@ mod tests {
                     .expect("the turn draw");
                 assert!(summoned < drawn, "before the turn's draw");
             }
-            // Base Conscripts: 1/1 Ranged, not Radiant.
             for conscript in conscripts(&s) {
                 assert!(!conscript.radiant);
                 s.expect_stats(conscript.id.as_str(), json!({ "attack": 1, "health": 1, "maxHealth": 1 }));

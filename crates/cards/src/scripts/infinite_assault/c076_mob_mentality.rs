@@ -1,9 +1,5 @@
-//! SPEC §8.13 IA #76 Mob Mentality ((1) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Give your Units +{buff}/+{buff}." (buff 1)
-//!   Radiant: "Give your Units +{buff}/+{buff}." (buff 2)
-//!
-//! A permanent `buffAllUnits` over its controller's side: every Unit they control gets the declared
-//! buff as layer-4 stats (§10.4).
+//! SPEC §8.13 IA #76 Mob Mentality (R4577000).
+//! A permanent `buffAllUnits` over its controller's side, as layer-4 stats (§10.4).
 
 use jackioh_engine::prelude::*;
 
@@ -22,7 +18,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #76 Mob Mentality — SPEC §8.13 row 76.
 #[cfg(test)]
 mod tests {
     use super::ID;

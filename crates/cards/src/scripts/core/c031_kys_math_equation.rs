@@ -1,18 +1,16 @@
-//! #31 KY's Math Equation (SPEC §8.2 row 31, R429): "Deal Fib(times played + 1) damage to a target.
-//! End of turn: Return this to your hand. It costs (1) more, to a maximum of (4)." Radiant: + 3 (R275).
-//! R429 the Fib index is the plays this card has had, THIS one included, + 1: counted on the instance
-//!      at §10.5 step 4, casts too (R70), countered plays never, riding every zone (R78).
-//! R67  its cost never changes what it deals. R25 the index clamps at 11. R280 the preview is the
-//!      damage it would deal now, off the same `damage_for` as the Cry (§10.8).
-//! The return is an `end_of_turn` hook on a Spell in the graveyard (§5.1, R68), one-shot by the turn
-//! log, raising its own cost (R65) by 1 up to (4). R766 takes every price off a card reaching the
-//! graveyard, so the return gives back only the climb earlier returns gave (`return_price_of`).
+//! #31 KY's Math Equation (SPEC §8.2 row 31, R429).
+//! The Fib index is its plays, this one included, + 1, counted on the instance at §10.5 step 4; casts
+//! too (R70), countered plays never, riding every zone (R78). R67: its cost never changes the damage.
+//! R25 clamps the index at 11. R280: the preview is the Cry's `damage_for` (§10.8). The return is an
+//! `end_of_turn` hook on a graveyard Spell (§5.1, R68), one-shot by the turn log, raising its own cost
+//! (R65); R766 takes every price off at the graveyard, so it gives back only earlier returns' climb
+//! (`return_price_of`).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-031";
 
-/// §8 row 31: what each face adds to the times played before taking the Fibonacci number.
+/// §8 row 31: each face's offset to the plays.
 #[derive(Clone, Copy)]
 struct FibOffset {
     base: i32,
@@ -21,12 +19,10 @@ struct FibOffset {
 
 const FIB_OFFSET: FibOffset = FibOffset { base: 1, radiant: 3 };
 
-/// R429: "It costs (1) more, to a maximum of (4)."
 const RETURN_COST_STEP: i32 = 1;
 const RETURN_COST_CAP: i32 = 4;
 
-/// R280: the formula as each face prints it — "Fib(times played + 1)" — which the preview labels its
-/// number with. Read off the catalog text, so the label is always a substring of the face it names.
+/// R280: the preview's label, a substring of each face's catalog text.
 #[derive(Clone)]
 struct Formula {
     base: String,
@@ -41,7 +37,7 @@ fn formula() -> Formula {
     }
 }
 
-/// By hand, as a pure crate has no regex crate (SURFACE §3): the first "Fib(" that a ")" closes, through that ")".
+/// By hand (a pure crate has no regex, SURFACE §3): the first closed "Fib(…)".
 fn formula_in(text: &str) -> String {
     let mut from = 0;
     while let Some(at) = text[from..].find("Fib(") {
@@ -55,8 +51,7 @@ fn formula_in(text: &str) -> String {
     panic!("#31's text names no Fib(…) formula: {text}");
 }
 
-/// While the card is resolving its play has been counted already (§10.5 step 4); anywhere else (in
-/// hand, for the preview) "if it resolved now" is one more play than it has had.
+/// Resolving, its play is counted already (§10.5 step 4); in the preview it is one more.
 fn plays_if_resolved_now(self_: &CardInstance) -> i32 {
     let counted = times_played_of(self_);
     if self_.zone.z() == ZoneName::Resolving {
@@ -66,8 +61,7 @@ fn plays_if_resolved_now(self_: &CardInstance) -> i32 {
     }
 }
 
-/// The damage the card deals if it resolves now — the Cry's amount and the preview's value, one
-/// function so the two cannot disagree (R280). R25: `fib` clamps the index at 11, so it tops out at 89.
+/// One function for the Cry and the preview (R280); `fib` clamps the index at 11 (R25).
 fn damage_for(self_: &CardInstance, radiant: bool) -> i32 {
     fib(plays_if_resolved_now(self_) + if radiant { FIB_OFFSET.radiant } else { FIB_OFFSET.base })
 }
@@ -80,15 +74,12 @@ fn blast(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     vec![damage(json_as(json!({ "to": { "of": "chosen" }, "amount": amount })))]
 }
 
-/// R65 outside a hand: the card's own cost, `costOverride` or printed, plus `costMod`, floored at 0 —
-/// with `carried`, the climb its return gives back (R429, R766), added to `costMod`.
+/// R65 outside a hand, plus the `carried` climb (R429, R766).
 fn own_cost(state: &GameState, self_: &CardInstance, carried: i32) -> i32 {
     (self_.cost_override.unwrap_or_else(|| printed_cost(state, self_)) + self_.cost_mod + carried).max(0)
 }
 
-/// "End of turn: Return this to your hand. It costs (1) more, to a maximum of (4)." Only on the turn
-/// it was played: a card still in the graveyard on a later turn (a full hand burned it back, §2.4) is
-/// not returning, so the turn log, which `startTurn` clears, is the gate.
+/// Only on the turn it was played (a full hand burns it back, §2.4); the turn log gates it.
 fn return_to_hand(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let Some(self_) = ctx.live_self().cloned() else {
         return vec![];
@@ -99,15 +90,13 @@ fn return_to_hand(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     if !was_played_this_turn(ctx.state, self_.owner, &self_) {
         return vec![];
     }
-    // R429, R766: the climb its earlier returns gave it (noted as its play landed it, `return_price_of`),
-    // plus the return's +1, never above (4).
+    // Earlier climb plus the step, never above (4) (R429, R766).
     let carried = return_price_of(&self_);
     let raise = RETURN_COST_STEP
         .min(RETURN_COST_CAP - own_cost(ctx.state, &self_, carried))
         .max(0);
-    // R78: the price rides the instance in hand until a graveyard takes it off again (R766); a full hand
-    // burns the card back (§2.4, R4), which is no return. `returnPrice` notes it as the climb, so the
-    // next return gives back this and nothing else.
+    // R78: the price rides the instance until a graveyard takes it off (R766); a full hand burns it back
+    // (§2.4, R4). `returnPrice` is the climb the next return gives back.
     let price = carried + raise;
     let mut effects = vec![bounce(json_as(json!({ "target": { "of": "self" } })))];
     if price != 0 {
@@ -118,13 +107,12 @@ fn return_to_hand(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     effects
 }
 
-/// R81: the target travels in the `play` action; "target" is any unit or hero (§8 Conventions).
+/// R81: the target travels in the `play` action (§8 Conventions).
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "hero"] }))]
 }
 
-/// R280: "Fib(times played + 1) {n}" — the damage it deals if played now. Its count of plays is the
-/// card's (§9.1): `viewFor` shows it only where the card itself is shown, never on the opponent's hand.
+/// R280. `viewFor` shows its play count only where the card is shown (§9.1).
 fn preview(formula: Formula) -> PreviewHook {
     condition_hook(move |ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         vec![PreviewValue {
@@ -136,8 +124,7 @@ fn preview(formula: Formula) -> PreviewHook {
     })
 }
 
-/// R429: §10.5 step 4 counts this card's plays on its instance, and step 7 notes the price it was
-/// played at for its own return (R766).
+/// §10.5 step 4 counts its plays on the instance; step 7 notes its price for the return (R429, R766).
 fn static_flags() -> Option<StaticFlags> {
     Some(StaticFlags {
         counts_plays: Some(true),
@@ -158,7 +145,7 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // The radiant face changes only the Fibonacci offset (R275), so the return clause is kept.
+    // Same hooks: the Radiant face differs only in `FIB_OFFSET` (R275).
     let radiant = Script {
         static_flags: static_flags(),
         targets: targets(),
@@ -171,9 +158,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// BUILD M4-T4 must-pass row 31, as R429 rewrites it.
-// Every side gets a unit so §2.5's auto-end-turn does not run the turn on: an unspent exertion is a
-// meaningful action.
+// Each side gets a unit so §2.5's auto-end-turn does not fire.
 #[cfg(test)]
 mod tests {
     use super::script;
@@ -192,13 +177,12 @@ mod tests {
         health: Option<i32>,
     }
 
-    /// The plays a card has had before the fixture's own (R429): what the harness cannot seed.
+    /// R429: the harness cannot seed earlier plays.
     fn set_times_played(s: &mut Scenario, card: &str, times: i32) {
         let id = s.card(card).id.clone();
         find_instance_mut(s.state_mut(), &id).expect("the card is in the state").times_played = Some(times);
     }
 
-    /// A board where p1 can play the equation and neither side auto-ends its turn.
     fn board(options: BoardOptions) -> Scenario {
         let mut p2 = json!({ "field": ["15"], "library": ["15", "15", "15", "15"] });
         if let Some(health) = options.health {
@@ -228,8 +212,7 @@ mod tests {
         s
     }
 
-    /// R429, R766: one turn of the climb (the play, its return, p2's turn): the mana the play took, and
-    /// what the equation costs back in hand.
+    /// R429, R766: one turn of the climb (play, return, p2's turn): (mana the play took, cost back in hand).
     fn climb_once(s: &mut Scenario, equation: &CardInstance) -> (i32, i32) {
         s.state_mut().players.p1.mana.current = 10;
         s.play(equation, pick::targets(pick::hero("p2")));
@@ -372,8 +355,7 @@ mod tests {
         #[test]
         fn r429_r766_a_discount_or_a_surcharge_it_was_played_at_stays_behind_it_returns_at_printed_plus_its_climb() {
             crate::register_all();
-            // R766: a `costMod` it starts in hand with (a discount, a cost step, a surcharge) stays
-            // behind in the graveyard, so a first return is (1) + (1) whatever it cost.
+            // R766: a `costMod` it starts with in hand stays behind in the graveyard, so a first return is (1) + (1).
             for raised in [-1, 2, 4] {
                 let mut s = board(BoardOptions {
                     cost_mod: Some(raised),
@@ -388,8 +370,7 @@ mod tests {
                 assert_eq!(return_price_of(s.card("31")), 1);
             }
 
-            // A climbed equation, back at (2), changed in hand by (1) less or by (2) more: it is played at
-            // (1) or (4), and either way its return gives back its climb of (1) and adds (1): (3).
+            // A climbed (2) equation changed by -1 or +2 plays at (1) or (4); its return gives back (1) and adds (1): (3).
             for change in [-1, 2] {
                 let mut s = board(BoardOptions::default());
                 let equation = s.card("31").clone();
@@ -412,10 +393,9 @@ mod tests {
 
             let climb: Vec<(i32, i32)> = (0..4).map(|_| climb_once(&mut s, &equation)).collect();
 
-            // (mana the play took, its cost back in hand): (1) → (2) → (3) → (4) → (4).
             assert_eq!(climb, vec![(1, 2), (2, 3), (3, 4), (4, 4)]);
             assert_eq!(s.card(&equation).cost_mod, 3);
-            // Its damage climbs by its own count all the while, never by its cost (R67): 1 + 2 + 3 + 5.
+            // R67: the damage climbs by its plays, not its cost: 1 + 2 + 3 + 5.
             s.expect_health(P2, 30 - 11);
         }
 
@@ -444,7 +424,7 @@ mod tests {
         #[test]
         fn r766_r429_an_equation_discarded_at_a_price_reaches_its_graveyard_at_its_printed_1_and_stays_there() {
             crate::register_all();
-            // #76 Field of Dreams replaces the hand (R31): the (3) equation is discarded, never played.
+            // #76 replaces the hand (R31): discarded, never played.
             let mut s = scenario(json!({
                 "seed": "ky-math-discarded",
                 "p1": {
@@ -465,7 +445,7 @@ mod tests {
             assert_eq!(effective_cost(s.state(), s.card(&equation), Default::default()), 1);
             assert_eq!(return_price_of(s.card(&equation)), 0);
 
-            // Never played, so it has no return to make (R155), and no price to make it with.
+            // R155: never played, so no return.
             s.end_turn();
             s.expect_in_zone(&equation, "graveyard");
             assert_eq!(s.card(&equation).cost_mod, 0);
@@ -474,8 +454,7 @@ mod tests {
         #[test]
         fn r4_r429_r766_a_full_hand_burns_the_return_and_the_price_it_was_played_at_goes_with_it() {
             crate::register_all();
-            // A (3) equation whose return a full hand burns: there was no return, so it lies in the graveyard
-            // at its printed (1) (§2.4), and its price (no climb of its own) is gone with the rest (R766).
+            // A full hand burns the return (§2.4): printed (1), price gone (R766).
             let mut hand = vec![json!({ "def": "31", "costMod": 2 }), json!("5")];
             hand.extend(std::iter::repeat_n(json!("15"), 8));
             let mut s = scenario(json!({
@@ -485,7 +464,7 @@ mod tests {
             }));
             let equation = s.card("31").clone();
             s.play(&equation, pick::targets(pick::hero("p2")));
-            s.play("5", json!({})); // #5 Stockpile: 8 in hand, draws 2 → the hand is full as the turn ends
+            s.play("5", json!({})); // #5: 8 in hand, draws 2, so the hand is full
             assert_eq!(s.hand(P1).len(), 10);
 
             s.end_turn();
@@ -499,8 +478,7 @@ mod tests {
         #[test]
         fn r429_r766_r77_a_fused_equation_printed_at_3_comes_back_at_4_and_stays_at_4() {
             crate::register_all();
-            // Craft a Card's shape (R77): #31 and two #5 Stockpiles fused into one hand card, whose printed
-            // cost is min(1 + 1 + 1, 4) = (3). Its return is #31's, so it climbs the same way, from (3).
+            // R77: fused with two #5s it prints at min(1 + 1 + 1, 4) = (3); the return climbs from there.
             let library: Vec<&str> = vec!["15"; 12];
             let mut s = scenario(json!({
                 "seed": "ky-math-fused",
@@ -552,7 +530,7 @@ mod tests {
                 "p1": { "hand": ["31"], "field": ["15"], "backrow": ["79"], "library": ["15", "15"], "mana": 10 },
                 "p2": { "field": ["15"], "library": ["15", "15"] },
             }));
-            // R3044000: Twinspell's Activate gives the next Spell this turn its Echo +1.
+            // R3044000: Twinspell's Activate gives the next Spell Echo +1.
             s.activate("79", json!({}));
             s.play("31", pick::targets(pick::hero("p2")));
             // The repeat asks its target afresh (§10.6).
@@ -581,8 +559,7 @@ mod tests {
         #[test]
         fn the_return_belongs_to_the_turn_it_was_played_on_not_to_every_graveyard_copy() {
             crate::register_all();
-            // A copy that was already in the graveyard when the turn began was not played this turn, so
-            // ending the turn leaves it there — otherwise it would climb a cost every turn for the game.
+            // A copy in the graveyard since before the turn was not played this turn, so it stays.
             let mut s = scenario(json!({
                 "seed": "ky-math-stale",
                 "p1": { "hand": ["15"], "field": ["15"], "graveyard": ["31"], "library": ["15", "15"] },
@@ -659,7 +636,6 @@ mod tests {
 
             assert_eq!(climb, vec![(1, 2), (2, 3), (3, 4), (4, 4)]);
             assert!(s.card(&equation).radiant);
-            // Fib(4) + Fib(5) + Fib(6) + Fib(7) = 3 + 5 + 8 + 13.
             s.expect_health(P2, 30 - 29);
         }
 
@@ -688,7 +664,6 @@ mod tests {
             assert_eq!(effective_cost(s.state(), s.card(&equation), Default::default()), 2);
             s.expect_health(P2, 27);
 
-            // The 2nd play: Fib(2 + 3) = 5.
             s.play(&equation, pick::targets(pick::hero("p2")));
             s.expect_health(P2, 22);
         }

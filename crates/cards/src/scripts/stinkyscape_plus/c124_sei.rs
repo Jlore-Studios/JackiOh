@@ -1,20 +1,7 @@
-//! SPEC §8.12 S+ #124 Sei, a card of the Stinkyscape+ set (R1420, R3535000). Built by S13 (#3560).
-//! 5/12
-//! **Tribute 1**
-//! **Ranged**
-//! **Armor 5**
-//! **Activate 1:** Deal 2 **Pierce Cleave** damage
-//! \~\~\~
-//! 10/24
-//! **Tribute 1**
-//! **Ranged**
-//! **Armor 10**
-//! **Activate 2:** Deal 2 **Pierce Cleave** damage
-//!
-//! Tribute 1 (Tribute 2 through v0.7.0, issue #5382, `script_before_5382`, R767000) is the script's
-//! `tribute` (R101). R3560008: the Activate aims at one declared enemy
-//! Unit (R1862000); Pierce is `ignoreArmor`, Cleave the same hit on each Unit beside it (R346).
-//! Once a turn on the base face, twice on the Radiant face (R384).
+//! SPEC §8.12 S+ #124 Sei (R1420, R3535000, R101, R3560008, R1862000, R346, R384, R767000).
+//! Tribute 1 is the script's `tribute` (R101); `script_before_5382` replays Tribute 2 (R767000). R3560008: the
+//! Activate aims at one declared enemy Unit (R1862000); Pierce is `ignoreArmor`, Cleave the same hit on each
+//! Unit beside it (R346). Once a turn on the base face, twice on Radiant (R384).
 
 use jackioh_engine::effects::{
     BoardScope, DamageEffectArgs, DamageFlagArgs, TargetSpec, adjacent_to_aimed, damage,
@@ -23,18 +10,14 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-124";
 
-/// "Tribute 1" (R101).
 const TRIBUTE: i32 = 1;
-/// "Tribute 2", through v0.7.0 (issue #5382).
+/// "Tribute 2", through v0.7.0.
 const TRIBUTE_BEFORE_5382: i32 = 2;
 
-/// "Activate 1" on the base face.
 const USES: i32 = 1;
-/// "Activate 2" on the Radiant face.
 const RADIANT_USES: i32 = 2;
 
-/// R1862000: the chosen enemy Unit's hit, then the same hit on each Unit beside it; Pierce is
-/// `ignoreArmor` (R346).
+/// R1862000: the chosen enemy Unit's hit, then the same on each Unit beside it; Pierce is `ignoreArmor` (R346).
 fn shot(ctx: &EffectContext<'_>) -> Vec<Effect> {
     let amount = param(ctx, "damage");
     let hit = |to: TargetSpec| {
@@ -69,7 +52,7 @@ fn sei(uses: i32, tribute: i32) -> Script {
             label: "Deal damage to an enemy Unit, with Pierce and Cleave".into(),
             uses: ActivationUses::Count(uses),
             cost: None,
-            // R703: the Activate needs its Unit, so it is never offered with no enemy Unit to aim at.
+            // R703: needs its Unit, never offered with no enemy Unit to aim at.
             targets: vec![TargetDecl {
                 required: Some(true),
                 ..TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }))
@@ -90,7 +73,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0, Tribute 2 (issue #5382). `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 2); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: sei(USES, TRIBUTE_BEFORE_5382),
@@ -98,7 +81,6 @@ pub fn script_before_5382() -> CardScripts {
     }
 }
 
-// S+ #124 Sei — SPEC §8.12 row 124.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -149,7 +131,6 @@ mod tests {
         #[test]
         fn r3560008_it_hits_an_enemy_unit_and_its_neighbours_piercing_armor() {
             cleaves(false, DAMAGE);
-            // Pierce: Armor takes nothing.
             let mut s = sei_on(false, json!({ "field": [ARMORED] }));
             let wall = s.unit_at(P2, 1).id;
             s.activate(ID, at(&wall));

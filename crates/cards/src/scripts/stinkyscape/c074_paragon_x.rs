@@ -1,14 +1,8 @@
-//! S #74 Paragon-X (SPEC §8.10 row 74): (4) Unit, Mythic, 10/1 → 20/2, of the Stinkyscape set.
-//!   Base:    "Tribute 2, Charge, Flying, Ranged, Divine Shield, Immutable, Immune to Spells"
-//!   Radiant: "Tribute 2, Charge, Flying, Ranged, Divine Shield, Immutable, Immune to Spells, Pierce"
-//! Engine: its keywords are catalog data (§6.1): Charge, Flying, Ranged, Divine Shield, Immutable (R23,
-//! R4353001: no bar on aim) and Immune to Spells (E35, `restrictions::spell_cannot_reach`): no Spell may
-//! target it,
-//! and a Spell's sweep passes it by, its damage and its destroys alike, its Divine Shield kept; a Unit's
-//! or a Trap's lands. Tribute 2 is its play's cost (§6.3, `StaticFlags.tribute`, R101). Since #2521 it
-//! prints Immune to Spells in place of its Immune to Spell Damage flag (R1849000) and is no Starship
-//! Piece, so its death fuses nothing. Radiant: Pierce, the same keywords. Through v0.5.11 it carried
-//! the flag, which `script_v0_5_11` keeps (R767000).
+//! S #74 Paragon-X (SPEC §8.10 row 74, §6.1, §6.3, R23, R4353001, E35, R101, R1849000, R767000).
+//! Keywords are catalog data. Immune to Spells (`restrictions::spell_cannot_reach`): no Spell may
+//! target it, and a Spell's sweep passes it by, damage and destroys alike, its Divine Shield kept; a
+//! Unit's or a Trap's lands. Tribute 2 is its play's cost (`StaticFlags.tribute`). It prints Immune to
+//! Spells in place of the old Immune to Spell Damage flag, which `script_v0_5_11` keeps.
 
 use jackioh_engine::prelude::*;
 
@@ -32,9 +26,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.11 it printed no Immune to Spells and carried Immune to Spell Damage as a flag
-/// (R1849000: a Spell's hit on it was no damage instance; a Spell's destroy still reached it);
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.11 it carried Immune to Spell Damage as a flag (R1849000: a Spell's hit on it
+/// was no damage instance; its destroy still reached it); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_11() -> CardScripts {
     let base = Script {
         static_flags: Some(StaticFlags {
@@ -50,7 +43,6 @@ pub fn script_v0_5_11() -> CardScripts {
     }
 }
 
-// S #74 Paragon-X — SPEC §8.10 row 74, BUILD M12 row S 74.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -58,12 +50,12 @@ mod tests {
 
     use super::ID;
 
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
+    const FILLER: &str = "core-005"; // Stockpile
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const POWDER_SPRAY: &str = "classicplus-012-4"; // Powder Spray: Deal 3 damage to each enemy
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer: Cry: Deal 4 damage
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-    const ARMAGEDDON: &str = "core-088"; // Twisting Nether: Destroy all permanents.
+    const POWDER_SPRAY: &str = "classicplus-012-4"; // Powder Spray
+    const SORCERER: &str = "core-068"; // Twisted Sorcerer
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const ARMAGEDDON: &str = "core-088"; // Twisting Nether
 
     fn holding(radiant: bool, p2_hand: Value) -> Scenario {
         crate::scenario(json!({
@@ -131,7 +123,7 @@ mod tests {
             let paragon = s.unit_at(P1, 1);
             assert!(has(&s, &paragon, KeywordKind::DivineShield));
             s.play(POWDER_SPRAY, json!({}));
-            // The hero still takes the sweep's 3; the Paragon is passed by, no instance at all.
+            // The hero takes the sweep's 3; the Paragon is passed by.
             s.expect_health(P1, HERO_HEALTH - 3);
             s.expect_stats(&paragon, json!({ "attack": 10, "health": 1 }));
             assert!(has(&s, &paragon, KeywordKind::DivineShield), "no instance, so no shield spent");
@@ -170,7 +162,7 @@ mod tests {
 
         #[test]
         fn r767000_the_script_kept_for_v0_5_11_spares_it_a_spells_damage_by_its_flag() {
-            // As v0.5.11 printed it: no Immune to Spells, the flag alone (R1849000).
+            // As v0.5.11 printed it: the flag alone (R1849000).
             let old = |def: &mut CardDef| {
                 for face in [&mut def.base, &mut def.radiant] {
                     face.keywords.retain(|keyword| keyword.kind() != KeywordKind::ImmuneToSpells);
@@ -198,7 +190,7 @@ mod tests {
             s.expect_stats(&paragon, json!({ "attack": 20, "health": 2 }));
             assert!(has(&s, &paragon, KeywordKind::Pierce));
             assert!(has(&s, &paragon, KeywordKind::ImmuneToSpells));
-            // The same keyword: a Spell's sweep passes it by.
+            // A Spell's sweep passes it by.
             s.play(POWDER_SPRAY, json!({}));
             s.expect_stats(&paragon, json!({ "health": 2 }));
             assert!(has(&s, &paragon, KeywordKind::DivineShield));

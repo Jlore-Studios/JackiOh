@@ -1,15 +1,10 @@
-//! S #135.1 Sack (SPEC §7, §8.10 row 135.1; R1850003, R5347000): (1) Unit, Token (printed Common),
-//! 0/4 → 0/8, of the Stinkyscape set.
-//!   Base:    "Can't Defend / Death: Summon the Unit stuffed into this."
-//!   Radiant: "Can't Defend, Brittle 1 / Death: Summon the Unit stuffed into this."
-//! Engine: a holder (R1850003): the Unit S #135 Sacked stuffs into it waits in `state.held`, held `at_death`
-//! since issue #5347 (R5347000). Its Death (`summon_held_beneath`) summons that Unit for the Sack's
-//! controller, R64's zone, summoning sick, no Cry (R1), or exiles it with no zone open; a Sack that leaves
-//! the field any other way (Bounced, exiled, transformed or held itself) or dies with its Death off leaves
-//! the Unit exiled at the next state check. A Sack holding nothing summons nothing. Can't Defend (R2657000),
-//! catalog data on both faces since #3142: a Sack is never in Defense Position. Radiant: Brittle 1 (R638),
-//! catalog data: it crumbles, a destroy, at its controller's next start of turn, and its Death releases its
-//! Unit. Declares no numbers. Before issue #5347 its Unit came back however it left the field (R1875005)
+//! S #135.1 Sack (SPEC §7, §8.10 row 135.1; R1850003, R5347000).
+//! Holder (R1850003): the Unit S #135 Sacked stuffs into it waits in `state.held`, `at_death` (R5347000).
+//! Its Death (`summon_held_beneath`) summons that Unit for the Sack's controller into R64's zone, summoning
+//! sick, no Cry (R1), or exiles it with no zone open; a Sack leaving any other way, or dying with its
+//! Death off, leaves the Unit exiled at the next state check. Can't Defend (R2657000) is catalog data: a
+//! Sack is never in Defense Position. Radiant's Brittle 1 (R638) is catalog data too. `script_kept_5347`
+//! replays the older release however the Sack left (R1875005, R767000).
 //! and it had no text of its own to run, which `script_kept_5347` keeps for those replays (R767000).
 
 use jackioh_engine::effects::summon_held_beneath;
@@ -17,9 +12,8 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-135-1";
 
-/// R2476000: after "the Unit stuffed into it", the card held beneath it on its stay now (`held_beneath`), by name
-/// ("Radiant " before a Radiant one), or the dash when it holds none. On the field, to both seats: only
-/// a face-up permanent is held (R1850003), and the hold was public.
+/// R2476000: the held card (`held_beneath`) by name, "Radiant " before a Radiant one, or the dash; to both
+/// seats, since the hold was public.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -37,17 +31,15 @@ fn preview() -> PreviewHook {
 pub fn script() -> CardScripts {
     let base = Script {
         preview: Some(preview()),
-        // R5347000: "Death: Summon the Unit stuffed into this."
         death: Some(hook(|_ctx| vec![summon_held_beneath()])),
         ..Script::default()
     };
-    // The Radiant face's 0/8 and Brittle 1 are catalog data: the same script.
+    // Same script: the Radiant face's 0/8 and Brittle 1 are catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-/// R767000, R1875005: before issue #5347 the engine released its Unit however it left the field, so the
-/// Sack ran no text of its own; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000, R1875005: replays before #5347, where the Unit was released however the Sack left.
 pub fn script_kept_5347() -> CardScripts {
     let base = Script {
         preview: Some(preview()),
@@ -57,7 +49,6 @@ pub fn script_kept_5347() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S #135.1 Sack — SPEC §7, BUILD M12 row S 135.1 (R638).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -68,11 +59,11 @@ mod tests {
     const SACKED: &str = "stinkyscape-135";
     const FILLER: &str = "core-005"; // Stockpile: a Spell, a card in hand, so no turn ends by itself
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer: "Cry: Deal 4 damage."
-    const HIT_JOB: &str = "core-016"; // Hit Job: "Destroy a Unit."
-    const FLOOD: &str = "core-017"; // Flood: "Bounce all Units."
-    const COLLATERAL: &str = "core-034"; // Collateral Damage: "Exile a permanent and a random card …"
-    const POLYMORPH: &str = "meditative-024"; // Polymorph: "Transform a Unit into a Sheep Token."
+    const SORCERER: &str = "core-068"; // Twisted Sorcerer
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const FLOOD: &str = "core-017"; // Flood
+    const COLLATERAL: &str = "core-034"; // Collateral Damage
+    const POLYMORPH: &str = "meditative-024"; // Polymorph
 
     fn sacked(radiant: bool, p1_field: Value, hand: Value) -> (Scenario, String) {
         let mut s = crate::scenario(json!({
@@ -102,8 +93,7 @@ mod tests {
             .expect("a Sack")
     }
 
-    /// #3142, R2657000: a Sack is never in Defense Position on either face: no switch is offered or allowed,
-    /// and one put there is taken back out at the next state check.
+    /// #3142, R2657000: never in Defense Position: no switch offered or allowed; one put there is taken out.
     #[test]
     fn r2657000_a_sack_is_never_in_defense_position_on_either_face() {
         for radiant in [false, true] {
@@ -128,14 +118,13 @@ mod tests {
             assert!(!switches.contains(&sack), "radiant {radiant}: {switches:?}");
             assert!(switches.contains(&plain), "a Unit without it may: {switches:?}");
             s.expect_refused_with(|s| s.switch_position(sack.as_str()), "Defense Position");
-            // Put there as an effect that ignored the keyword would, then the next state check runs.
             s.card_mut(sack.as_str()).position = Some(Position::Def);
             s.end_turn();
             assert_eq!(s.card(sack.as_str()).position, Some(Position::Atk), "radiant {radiant}");
         }
     }
 
-    /// R2476000: after "the Unit stuffed into it", the Unit it holds by name, to both seats.
+    /// R2476000: the held Unit by name, to both seats.
     #[test]
     fn r2476000_it_names_the_unit_stuffed_into_it() {
         for radiant in [false, true] {
@@ -166,8 +155,7 @@ mod tests {
             assert!(s.state().held.iter().flatten().next().is_none(), "nothing held any longer");
         }
 
-        /// R5347000: a Sack that leaves the field other than by dying lets its Unit go nowhere: the next
-        /// state check exiles it.
+        /// R5347000: a Sack leaving other than by dying exiles its Unit at the next state check.
         #[test]
         fn r5347000_bounced_or_exiled_it_leaves_the_unit_exiled() {
             for spell in [FLOOD, COLLATERAL] {
@@ -183,8 +171,7 @@ mod tests {
             }
         }
 
-        /// R5347000: a Sack whose text is off as it dies (a Vanilla one) runs no Death, so its Unit is
-        /// exiled with the rest.
+        /// R5347000: a Sack with its text off as it dies runs no Death, so its Unit is exiled.
         #[test]
         fn r5347000_a_sack_dying_with_its_death_off_leaves_the_unit_exiled() {
             let (mut s, sorcerer) = sacked(false, json!([]), json!([HIT_JOB, FILLER]));
@@ -194,8 +181,7 @@ mod tests {
             s.expect_in_zone(sorcerer.as_str(), "exile");
         }
 
-        /// R767000, R1875005: the scripts kept for the replays before issue #5347 let the Unit go however
-        /// the Sack left the field: destroyed, Bounced or exiled, it comes back for the Sack's controller.
+        /// R767000, R1875005: the kept scripts for pre-#5347 replays return the Unit however the Sack left.
         #[test]
         fn r767000_r1875005_the_kept_scripts_release_the_unit_however_the_sack_leaves() {
             for spell in [HIT_JOB, FLOOD, COLLATERAL] {
@@ -216,8 +202,7 @@ mod tests {
             }
         }
 
-        /// R5347000: a transformed Sack has left the field without dying, so its Unit is exiled, with a
-        /// zone open for it or not.
+        /// R5347000: a transformed Sack left without dying, so its Unit is exiled, zone open or not.
         #[test]
         fn r5347000_transformed_it_leaves_the_unit_exiled() {
             let (mut s, sorcerer) = sacked(false, json!([]), json!([POLYMORPH, FILLER]));
@@ -277,12 +262,11 @@ mod tests {
             assert!(matches!(s.card(sorcerer.as_str()).zone, Zone::Field { player: P1, row: Row::Units, .. }));
         }
 
-        /// R4817000, §5.2: a base Sack made Radiant where it stands (C+ #65.4 Golden Grape) starts the
-        /// Brittle 1 its Radiant face newly prints, so it crumbles a turn cycle later, as one that
-        /// entered the field Radiant does.
+        /// R4817000, §5.2: a base Sack made Radiant in place (Golden Grape) starts the Brittle 1 its Radiant
+        /// face newly prints, as one that entered Radiant does.
         #[test]
         fn r4817000_a_base_sack_made_radiant_where_it_stands_starts_brittle_1_and_crumbles() {
-            const GRAPE: &str = "classicplus-065-4"; // Golden Grape: "Make a card … Radiant."
+            const GRAPE: &str = "classicplus-065-4"; // Golden Grape
             let board = |radiant: bool| {
                 crate::scenario(json!({
                     "seed": "sack",

@@ -1,17 +1,6 @@
-//! C #58 Common Resources (SPEC §8.6 row 58, BUILD M9 Classic row C 58). (2) Field Spell, Common.
-//!   Base:    "Start of turn: Draw {cards|card|cards} from the bottom of your opponent's deck." (1)
-//!   Radiant: "Start of turn and end of turn: Draw {cards|card|cards} from the bottom of your
-//!            opponent's deck." (1)
-//!
-//! Each draw is B5 E16's `drawFromOpponent`: one draw of the controller's out of the bottom of the other
-//! player's library (§6.3 Steal, §3.2). The drawer's draw limit (§2.4) stops it before any card moves
-//! (R457); otherwise the owner changes as it leaves (R12; a `stolen` event hidden per zone, R97), then
-//! §2.4's draw finishes it as the drawer's own: draw counters and `drawn`, cast on draw (R58), hand cap
-//! (a burn goes to the drawer's graveyard, R317), per-turn count (§10.1).
-//! An empty enemy deck gives nothing, and fatigue for no one. "Draw N" is N draws (§2.4), so the declared
-//! count (`param`, R386) is that many effects, and a cast on draw that asks pauses the list (R113). The
-//! hooks are §6.2's start- and end-of-turn triggers: their controller's turn only, while the card acts on
-//! the field (R153), the start one before the turn's own draw (§2.2, R62).
+//! C #58 Common Resources (SPEC §8.6 row 58; §6.3 Steal, §3.2, §2.4, §2.2, §6.2, §10.1; R12, R58, R62, R97, R113, R153, R317, R386, R457).
+//! Each draw is B5 E16's `drawFromOpponent`, the other library's bottom card. The drawer's draw limit stops it before any card moves (R457); then the owner changes as it leaves (R12; a `stolen` event hidden per zone, R97) and §2.4's draw finishes it as the drawer's own: cast on draw (R58), hand-cap burn (R317), per-turn count (§10.1).
+//! An empty enemy deck gives nothing, and no fatigue. "Draw N" is N effects (R386); a cast on draw that asks pauses the list (R113). The hooks run on their controller's turn only (R153), the start one before the turn's own draw (R62).
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::effects::draw_from_opponent;
@@ -38,10 +27,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #58 Common Resources, SPEC §8.6 row 58: the opponent's view never names the card (R97) and no
-// event carries a deck position. The draw limit is C #49 Anti-Greed Machine's (B5 E3); the start-of-turn
-// trigger runs before the turn's own draw (§2.2, R62), so it is the turn's first draw and the turn's own
-// draw is the one a limit of 1 stops.
+// The opponent's view never names the card (R97). The draw limit is C #49's; the start trigger is the turn's first draw, so a limit of 1 stops the turn's own.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -50,14 +36,14 @@ mod tests {
     use crate::def_ids;
 
     const RESOURCES: &str = "classic-058";
-    const MACHINE: &str = "classic-049"; // Anti-Greed Machine: Radiant: your opponent can't draw more than 1 card each turn
+    const MACHINE: &str = "classic-049"; // Anti-Greed Machine
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
-    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus: Cast on draw: take 1 damage
-    const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
-    const HINDER: &str = "core-021"; // Hinder: Cast on draw: your opponent has 1 less mana next turn. Discard 1 random card.
-    const INCOME_TAX: &str = "classic-009"; // Income Tax: when the cards your opponent has drawn in a turn reach 2 …
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
+    const FILLER: &str = "core-010"; // Rapid Replenish
+    const HINDER: &str = "core-021"; // Hinder
+    const INCOME_TAX: &str = "classic-009"; // Income Tax
 
     use crate::js;
 
@@ -170,7 +156,7 @@ mod tests {
                 crate::register_all();
                 let mut s = waiting(json!({ "p1Hand": [FILLER, VANILLA], "p2Library": [VANILLA, MENACE, HINDER] }));
                 s.end_turn();
-                // R682: the cast's discard is random, so no prompt opens and the turn just finishes.
+                // R682: the cast's discard is random: no prompt, the turn just finishes.
                 assert!(s.state().pending.is_none());
                 let round: GameState = serde_json::from_str(&serde_json::to_string(s.state()).expect("the state serializes"))
                     .expect("the state parses back");
@@ -194,8 +180,7 @@ mod tests {
                     p1.graveyard.iter().map(|card| json!([card.def_id, js(&card.owner)])).collect::<Vec<Value>>(),
                     vec![json!([victim, "p1"]), json!([HINDER, "p1"])],
                 );
-                // §2.4's repeat of the draw and the turn's own draw are p1's own draws, from p1's deck: only the
-                // one bottom card left p2's deck.
+                // §2.4's repeat and the turn's own draw are p1's own, from p1's deck: only one card left p2's.
                 assert_eq!(
                     s.state().players.p2.library.iter().map(|card| card.def_id.clone()).collect::<Vec<String>>(),
                     vec![VANILLA, MENACE],
@@ -336,8 +321,8 @@ mod tests {
                 s.end_turn();
                 assert_eq!(s.pile(PlayerId::P2, "library").len(), 0);
                 s.end_turn();
-                // Up to p2's own start of turn (whose own draw from its empty deck is fatigue of its own, §2.4),
-                // p1's end of turn drew nothing and hit nobody.
+                // Up to p2's start of turn (its own draw from an empty deck is its fatigue, §2.4), p1's end of
+                // turn drew nothing and hit nobody.
                 let events: Vec<Value> = s.last_events().iter().map(js).collect();
                 let p2_starts = events.iter().position(|event| event["type"] == "turnStarted");
                 let before = &events[..p2_starts.unwrap_or(events.len())];

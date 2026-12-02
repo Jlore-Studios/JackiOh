@@ -1,20 +1,14 @@
-//! S #10.1 Inner Fire (SPEC §8.10 row S 10.1; §10.4, R386, R1867002): (1) Spell, Other-Origins,
-//! Token (printed Epic).
-//!   Base:    "Set a Unit's Attack equal to its Health."
-//!   Radiant: "Set a Unit's Attack equal to its Health, plus {shift} if it's yours or minus {shift}
-//!            if it's an enemy." — shift 4, the Radiant face alone.
-//!
-//! Engine: Hearthstone's Inner Fire on existing primitives — a declared target, any Unit (R81); read
-//! its Health H and Attack A through the layers as the Cry resolves (§10.4) and `buff` the Attack by
-//! max(0, H + shift) − A, never below 0 (R1867002). The Attack is read before layer 5's floor
-//! (`unclamped_attack`, the reading KY's Constant sets a number with). Shift is 0 on the base face;
-//! on the Radiant face the declared `shift`, signed + for a Unit its caster controls and − for an enemy's.
+//! S #10.1 Inner Fire (SPEC §8.10 row S 10.1; §10.4, R386, R1867002).
+//! `buff` the target's Attack (R81) by max(0, H + shift) − A, never below 0 (R1867002), H and A read
+//! through the layers as the Cry resolves (§10.4), A before layer 5's floor (`unclamped_attack`, KY's
+//! Constant's reading). Shift is 0 on the base face, the declared `shift` on the Radiant one, + for a
+//! Unit its caster controls and − for an enemy's.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-010-1";
 
-/// R81: any Unit on either side, picked with the play.
+/// R81.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))]
 }
@@ -76,8 +70,7 @@ fn inner_fire_v0_6_13h(radiant: bool) -> Script {
     }
 }
 
-/// R767000: before this fragment shipped the buff was taken off the shown (floored) Attack
-/// (issue #4840); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the buff off the shown (floored) Attack, for the replays `KEPT_SCRIPTS` folds under it.
 pub fn script_v0_6_13h() -> CardScripts {
     CardScripts {
         base: inner_fire_v0_6_13h(false),
@@ -85,7 +78,6 @@ pub fn script_v0_6_13h() -> CardScripts {
     }
 }
 
-// S #10.1 Inner Fire — SPEC §8.10 row S 10.1, BUILD M12 row S 10.1 (R1867002).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -278,7 +270,6 @@ mod tests {
         use super::*;
         use crate::scripts::stinkyscape::c010_1_inner_fire::{ID, script_v0_6_13h};
 
-        /// R767000: a game on v0.6.13h, before the unfloored-Attack reading, lands short under an aura.
         #[test]
         fn r767000_a_game_on_v0_6_13h_lands_short_under_an_aura() {
             crate::under_kept(ID, script_v0_6_13h(), || {

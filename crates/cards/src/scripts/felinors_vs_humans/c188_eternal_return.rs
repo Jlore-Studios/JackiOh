@@ -1,27 +1,17 @@
-//! SPEC §8.14 FvH #188 Plagiarized: Eternal Return, a frozen copy of IA #120 Eternal Return (R2195003, FV4),
-//! a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Eternal Return`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #120: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #120 Eternal Return ((4) Spell, Mythic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Shuffle every card you've played this game into your deck. They cost ({discount}) less. Draw three cards." (discount 1)
-//!   Radiant: "Shuffle every card you've played this game into your deck. They cost ({discount}) less. Draw four cards." (discount 2)
-//!
-//! Every entry of the controller's `played_this_game` log (R4589000) but this card's own (R4589002:
-//! never itself) is shuffled into its deck with `shuffleInto`'s `costMod` of the declared `discount`
-//! — a fresh copy on the face it was played with (R4577002), up to the library cap (R80, R316) —
-//! then the draw (§2.4's pipeline). The discount is R65's floor: never below (0).
+//! SPEC §8.14 FvH #188 Plagiarized: Eternal Return, a frozen copy of IA #120 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! Every `played_this_game` entry (R4589000) but this card (R4589002) is shuffled into the deck with
+//! `shuffleInto`'s `costMod` of the declared `discount`, a fresh copy on the face it was played with
+//! (R4577002), up to the library cap (R80, R316); then the draw (§2.4). The discount is R65's floor: never
+//! below (0).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-188";
 
-/// "Draw three cards", the base face's.
+/// Base face's draw.
 const DRAW: i32 = 3;
-/// "Draw four cards", the Radiant face's.
+/// Radiant face's draw.
 const RADIANT_DRAW: i32 = 4;
 
 fn eternal_return(draws: i32) -> Script {
@@ -56,8 +46,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #188 Plagiarized: Eternal Return — SPEC §8.14 row 188; IA #120's tests (SPEC §8.13 row 120, R4589002),
-// on this card.
+// IA #120's tests (R4589002), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;

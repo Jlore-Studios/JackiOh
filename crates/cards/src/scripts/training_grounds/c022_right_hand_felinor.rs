@@ -1,12 +1,7 @@
-//! SPEC §8.11 Training Grounds 22 Right-Hand Felinor: (2) Unit, Felinor, Rare, 3/3 → 6/6, a card of the
-//! held Training Grounds set (R1420, R2194000).
-//!
-//! Base:    "Cry: If this is to the right of a Unit, give this and that Unit +3/+3."
-//! Radiant: "Cry: If this is to the right of a Unit, give this and that Unit +6/+6."
-//! Engine: §3's lanes run 1 to 5 left to right from the owner's seat, so the Unit to its left is the pile
-//! top one lane lower on its own side and row (R2196002), read as the Cry resolves; never a Dormant one
-//! (R1839000), and beside a Felinor standing in the backrow only a standing Unit (`is_adjacent_card`,
-//! R1081000). The Cry fires only on a play (R1).
+//! SPEC §8.11 TG #22 Right-Hand Felinor (R1420, R2194000).
+//! §3's lanes run 1 to 5 left to right from the owner's seat, so the Unit to its left is the pile top one
+//! lane lower on its own side and row (R2196002), read as the Cry resolves; never a Dormant one (R1839000),
+//! and beside a Felinor in the backrow only a standing Unit (`is_adjacent_card`, R1081000). Cry on a play only (R1).
 
 use jackioh_engine::prelude::*;
 
@@ -47,12 +42,11 @@ pub fn script() -> CardScripts {
         cry: Some(hook(cry)),
         ..Script::default()
     };
-    // The same script: the Radiant face's 6 is its declared `buff`, which `param` reads.
+    // Same script on both faces; `param` reads the declared `buff`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// TG #22 Right-Hand Felinor — SPEC §8.11 row 22, BUILD M13 row TG 22 (R1).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

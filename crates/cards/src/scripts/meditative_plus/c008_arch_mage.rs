@@ -1,10 +1,6 @@
-//! M+ #8 Arch Mage (SPEC §8.9 row 8, BUILD M11 row M+ 8): (2) Unit, Human, Common,
-//! 4/8 → 8/16.
-//!   Base:    "Spell Damage +3"
-//!   Radiant: "Spell Damage +6"
-//!
-//! The Spell Damage keyword (`Keyword::SpellDamage`, §6.1; C+ #38's shape): its controller's Spells
-//! deal 3 more per hit (§4.4 step 0). Keywords are catalog data, so both faces run nothing.
+//! M+ #8 Arch Mage (SPEC §8.9 row 8, BUILD M11 row M+ 8).
+//! `Keyword::SpellDamage` (§6.1; C+ #38's shape): its Spells deal 3 more per hit (§4.4 step 0). Keywords
+//! are catalog data, so both faces run nothing.
 
 use jackioh_engine::prelude::*;
 
@@ -12,12 +8,10 @@ pub const ID: &str = "meditativeplus-008";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face adds Spell Damage and doubles the stats: catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// M+ #8 Arch Mage — SPEC §8.9 row 8, BUILD M11 row M+ 8 (§6.1).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::damage::spell_damage_of;
@@ -27,11 +21,11 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const MAGE: &str = "meditativeplus-008";
-    const LUNAR_ECLIPSE: &str = "core-035"; // Lunar Eclipse: Deal 3 damage to a target
-    const TRUE_STRIKE: &str = "core-044"; // True Strike: a Spell, Pierce: 4 damage to a declared Unit or hero.
-    const ECHOES: &str = "core-040"; // Echoes of the Forgotten: start of turn, damage to the enemy hero = your exile count
+    const LUNAR_ECLIPSE: &str = "core-035"; // Lunar Eclipse
+    const TRUE_STRIKE: &str = "core-044"; // True Strike
+    const ECHOES: &str = "core-040"; // Echoes of the Forgotten
     const FILLER: &str = "core-005";
-    const TRAP: &str = "classic-052"; // Final Gambit: a lethal hit is canceled, then heal and draw
+    const TRAP: &str = "classic-052"; // Final Gambit
 
     use crate::scenario;
 

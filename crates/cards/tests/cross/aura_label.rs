@@ -1,24 +1,19 @@
-//! R5039000: "Aura:" labels standing text that works while its card acts face-up on the field and
-//! reaches beyond the card (other cards on either side, a player's rules or a hero), and nothing else
-//! (§6.2's Aura row). The measure goes by what each face's script sets, not by its words: a face whose
-//! script sets a standing hook prints a line that starts "Aura:", and a face that prints one sets one;
-//! the few that differ are listed below, each with its reason.
+//! R5039000: "Aura:" labels standing text that works while its card acts face-up on the field and reaches
+//! beyond the card, and nothing else (§6.2's Aura row). The measure goes by what each face's script sets: a
+//! standing hook prints a line starting "Aura:" and vice versa; the exceptions are listed with reasons.
 //!
-//! Not counted as standing hooks:
-//! - the card's own text, which prints bare as a keyword does: `conditional_keywords`, `set_stat`,
-//!   `stat_line_when`, `plague_multiplier`, `targeting_discards`, `combat_keywords_follow`;
-//! - text that is labeled or timed by its own words: the trigger lists, `tribute_when`, `evolves_when`,
-//!   `radiant_at_keywords`, `would_counter`, `activations`, `quests`, `stages`.
+//! Not counted as standing hooks: the card's own text, printed bare as a keyword (`conditional_keywords`,
+//! `set_stat`, `stat_line_when`, `plague_multiplier`, `targeting_discards`, `combat_keywords_follow`), and
+//! text labeled or timed by its own words (the trigger lists, `tribute_when`, `evolves_when`,
+//! `radiant_at_keywords`, `would_counter`, `activations`, `quests`, `stages`).
 //!
-//! A static flag is sorted by name into `AURA_FLAGS` or `NOT_AURA_FLAGS`, so a flag added later fails
-//! here until it is sorted.
+//! A new static flag fails until sorted into `AURA_FLAGS` or `NOT_AURA_FLAGS`.
 
 use jackioh_cards::{CATALOG, card_def, scripts_of};
 use jackioh_engine::{CardType, FaceKind, FlagOrCount, ReplacementWhere, Script, StaticFlags};
 
 use super::radiant_stats::{CATALOG_NOTE, TABLE_HEADER};
 
-/// The static flags that are standing text reaching beyond their card.
 const AURA_FLAGS: &[&str] = &[
     "antiOneshot",
     "heroArmor",
@@ -50,7 +45,7 @@ const AURA_FLAGS: &[&str] = &[
     "randomOpponentSpellTargets",
     "opponentAttackLimit",
     "revealsOpponentsHand",
-    // R5235000: FvH #92 KY's Patented Log 2 Utility's numbers counted in binary digits, every card's.
+    // R5235000: FvH #92's binary-digit counts, every card's.
     "log2Utility",
 ];
 
@@ -60,7 +55,6 @@ const TRAP: &str = "a Trap's firing (§5.2)";
 const TRIGGER: &str = "a trigger's: its line names its moment";
 const ELSEWHERE: &str = "works off the field: a Spell's, a hand's or a deck's";
 
-/// The static flags that are not an aura, each with its reason.
 const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("castOnDraw", KEYWORD),
     ("quickdraw", KEYWORD),
@@ -102,9 +96,8 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("sweepAdjacent", OWN),
     ("attacksOnlyAcross", OWN),
     ("immuneToToxic", OWN),
-    // R5235000: the Felinors vs Humans set's: #100.1 and #100.2's immunity to a tribe and #112.12 Debuff
-    // Module's Radiant Toxic, each its own card's (#88 Cattail's mistaken tag, `harmIgnoresTags`, is its
-    // script kept for v0.7.0 since issue #5382, R5382008).
+    // R5235000: FvH #100.1, #100.2's tribe immunity and #112.12's Radiant Toxic, each its own card's (#88
+    // Cattail's `harmIgnoresTags`: a script kept for v0.7.0, R5382008).
     ("immuneToTag", OWN),
     ("damageAlsoToxic", OWN),
     ("healToDamage", TRAP),
@@ -131,7 +124,7 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("xCanBeZero", KEYWORD),
 ];
 
-/// Cards whose script sets a standing hook while no line of the face starts "Aura:".
+/// Cards whose script sets a standing hook while no line starts "Aura:".
 const SCRIPTED_BARE: &[(&str, &str)] = &[
     (
         "classic-069",
@@ -192,7 +185,6 @@ const PRINTED_UNSCRIPTED: &[(&str, &str)] = &[
     ),
 ];
 
-/// The keys of the static flags a script sets, as `catalog.json` and the wire spell them.
 fn flag_keys(script: &Script) -> Vec<String> {
     match serde_json::to_value(script.flags()) {
         Ok(serde_json::Value::Object(map)) => map.keys().cloned().collect(),
@@ -200,8 +192,8 @@ fn flag_keys(script: &Script) -> Vec<String> {
     }
 }
 
-/// The standing hooks a face's script sets: what it reads while the card acts on the field and reaches
-/// beyond the card. A Trap's replacement is its firing, so it is not counted on a Trap's face.
+/// What a face's script reads while on the field and reaching beyond the card. A Trap's replacement is its
+/// firing, so it is not counted on a Trap's face.
 fn standing_hooks(script: &Script, trap: bool) -> Vec<String> {
     let fields = [
         ("aura", script.aura.is_some()),
@@ -241,12 +233,10 @@ fn standing_hooks(script: &Script, trap: bool) -> Vec<String> {
     hooks
 }
 
-/// Whether a line of the face text starts "Aura:".
 fn prints_aura(text: &str) -> bool {
     text.split('\n').any(|line| line.starts_with("Aura:"))
 }
 
-/// One face of one catalog entry, as the measure reads it.
 struct Face {
     id: String,
     face: FaceKind,
@@ -255,7 +245,6 @@ struct Face {
     flags: Vec<String>,
 }
 
-/// Both faces of every catalog entry, the held set's included.
 fn measured() -> Vec<Face> {
     let scripts = scripts_of();
     let mut faces = Vec::new();
@@ -419,10 +408,8 @@ fn r5039000_the_measure_flags_a_bare_aura_and_passes_own_text() {
     );
 }
 
-/// Every row of `note`'s §8 card tables whose Base effect cell says "Aura:" where its catalog entry's
-/// base face prints no "Aura:" line, or the reverse, as `<id>: …`; and every row that names no catalog
-/// entry by its index and name. A row's cell restates the face in prose, keywords and lines run
-/// together, so the label may stand anywhere in it (`Armor 4. Aura: Lethal damage …`).
+/// Rows of `note`'s §8 tables whose Base cell says "Aura:" where the base face prints none, or the reverse
+/// (`<id>: …`), and rows naming no catalog entry; the label may stand anywhere in the cell.
 fn section_eight_mismatches(note: &str) -> Vec<String> {
     let header: Vec<&str> = TABLE_HEADER
         .trim_matches('|')

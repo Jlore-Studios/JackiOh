@@ -1,24 +1,17 @@
-//! IA #35 Fata Morgana (SPEC §8.13 row 35), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Whenever a Figment of yours reveals, summon a Mirage."
-//!   Radiant: "Whenever a Figment of yours reveals, summon a Radiant Mirage."
-//!
-//! A Figment's own firing is an ordinary trigger that runs after the combat (§10.3): this answers
-//! its `trapFired` — one of mine (`controller`), the Figment's (`def_id`), and not a later firing
-//! (`again`, R2657001) — with a Mirage, Radiant on the Radiant face.
-//!
-//! Engine: `summon` (R4586007). Built by C2 (#4586).
+//! IA #35 Fata Morgana (SPEC §8.13 row 35) (R4577000).
+//! A Figment's firing is an ordinary trigger run after the combat (§10.3): this answers its `trapFired`,
+//! one of mine (`controller`), the Figment's (`def_id`) and not a later firing (`again`, R2657001), with
+//! a Mirage (R4586007).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-035";
 
-/// What each Figment's reveal summons (§7).
+/// IA #35.1 Mirage (§7).
 const MIRAGE: &str = "infiniteassault-035-1";
-/// The Figment whose reveal this answers.
+/// IA #25.1 Figment.
 const FIGMENT: &str = "infiniteassault-025-1";
 
-/// A reveal of one of mine Figments: its `trapFired` names no refire.
 fn figment_reveal(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::TrapFired {
         controller,
@@ -52,7 +45,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #35 Fata Morgana — SPEC §8.13 row 35 (R4586007).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -61,7 +53,7 @@ mod tests {
     use super::{FIGMENT, ID, MIRAGE};
     use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const STOCKPILE: &str = "core-005"; // Stockpile
     const ATTACKER: &str = "core-008"; // Mr. Vanilla
 
     fn standing(radiant: bool, seed: &str) -> Scenario {

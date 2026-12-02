@@ -1,8 +1,6 @@
-//! TG #10 Fan of Knives (SPEC §8.11 row TG 10; §4.4, §6.1 Pierce, §6.2 Echo, R51, R59, R346): (1)
-//! Spell, Common, a card of the held Training Grounds set (R1420, R2194000).
-//!   Base:    "Pierce / Deal {damage} damage to all enemies. Draw {draw|card|cards}." — 1, 1.
-//!   Radiant: "Echo 1, Pierce" and the same text — 2, 1: it resolves a second time.
-//! S #13 `damage_all` before one state check (R51, R59), then `draw`. Pierce stated by effect (C+ #21, R346); Spell Damage raises hit (§4.4 step 0). Radiant prints Echo 1 (`StaticFlags.echo`).
+//! SPEC §8.11 TG #10 Fan of Knives (R1420, R2194000; §4.4, §6.1, §6.2, R51, R59, R346).
+//! `damage_all` before one state check (R51, R59), then `draw`. Pierce stated by effect (R346); Spell Damage
+//! raises hit (§4.4 step 0). Radiant prints Echo 1 (`StaticFlags.echo`), so it resolves twice.
 
 use jackioh_engine::prelude::*;
 
@@ -35,7 +33,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// TG #10 Fan of Knives — SPEC §8.11 row TG 10, BUILD M13 row TG 10.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

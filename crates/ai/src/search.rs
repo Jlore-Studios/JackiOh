@@ -8,7 +8,7 @@ use std::cmp::Ordering;
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::{
-    ActionBody, GameState, OffFieldZone, Phase, PlayerId, find_instance, play_cost, printed_cost, zone_cards,
+    ActionBody, GameState, OffFieldZone, Phase, PlayerId, find_instance, play_cost, zone_cards,
 };
 
 use crate::candidates::{
@@ -19,8 +19,9 @@ use crate::config::{AI_EVAL, AI_SEARCH};
 use crate::evaluate::{NextSwing, Prices, evaluate_priced};
 use crate::reply::reply_score;
 use crate::simulate::{
-    AnswersTried, LineStatus, best_auto_answer, close_line, create_sub_counter, lane_free_signature,
-    line_status, own_prompt_answered, own_prompt_score, search_signature, simulate, static_score, unit_lanes,
+    AnswersTried, LineStatus, added_below_printed, best_auto_answer, close_line, create_sub_counter,
+    lane_free_signature, line_status, own_prompt_answered, own_prompt_score, search_signature, simulate,
+    static_score, unit_lanes,
 };
 use crate::types::{NodeCounter, SearchBudget};
 
@@ -40,6 +41,14 @@ struct OpenLine {
     score: f64,
     /// R4595002: a step of its line made one of the seat's other hand cards cheaper.
     discounted: bool,
+    /// R5419003: the steps of its line that answered the seat's own prompt after a discount, at most
+    /// `AI_SEARCH.discount_answer_depth`, which `max_depth` does not count.
+    free_steps: usize,
+}
+
+/// R5419001: whether `line` is a discount line whose last step answered the seat's own prompt.
+fn answers_discount(line: &OpenLine) -> bool {
+    line.discounted && matches!(line.actions.last(), Some(ActionBody::Answer { .. }))
 }
 
 /// R4595002: whether `action` played an `AI_SEARCH.discount_def_ids` card and `next` prices some card
@@ -62,12 +71,12 @@ fn discount_played(
         return false;
     }
     let held = zone_cards(before, seat, OffFieldZone::Hand);
-    zone_cards(next, seat, OffFieldZone::Hand).iter().any(|card| {
-        match held.iter().find(|old| old.id == card.id) {
-            Some(old) => play_cost(next, card) < play_cost(before, old),
-            None => play_cost(next, card) < printed_cost(next, card),
-        }
-    })
+    let held_cheaper = zone_cards(next, seat, OffFieldZone::Hand).iter().any(|card| {
+        held.iter()
+            .find(|old| old.id == card.id)
+            .is_some_and(|old| play_cost(next, card) < play_cost(before, old))
+    });
+    held_cheaper || added_below_printed(before, next, seat).is_some()
 }
 
 /// `b.score - a.score` as a comparator: best first; a NaN difference reads as a tie.
@@ -154,14 +163,27 @@ pub fn beam_search(
         actions: Vec::new(),
         score: evaluate_priced(det, seat, NextSwing::Enemy, &AI_EVAL, prices),
         discounted: false,
+        free_steps: 0,
     }];
     let mut left_open: Vec<OpenLine> = Vec::new();
     // #1797: the lane variants of the children the beam kept, closed after it (each a state and its line).
     let mut lane_variants: Vec<(GameState, Vec<ActionBody>)> = Vec::new();
     let mut stopped = false;
 
+    // R5419003: past `max_depth`, the passes a line's free answer steps add.
+    let free_depth = AI_SEARCH.discount_answer_depth.max(0) as usize;
     let mut depth = 0;
-    while depth < budget.max_depth && !frontier.is_empty() {
+    while depth < budget.max_depth.saturating_add(free_depth) && !frontier.is_empty() {
+        // R5419003: a line whose steps but its free ones fill `max_depth` stops here, to be closed with
+        // the others left open. With no free step, that is every line once `depth` reaches `max_depth`.
+        let (full, open): (Vec<OpenLine>, Vec<OpenLine>) = std::mem::take(&mut frontier)
+            .into_iter()
+            .partition(|line| line.actions.len().saturating_sub(line.free_steps) >= budget.max_depth);
+        left_open.extend(full);
+        frontier = open;
+        if frontier.is_empty() {
+            break;
+        }
         let mut children: Vec<OpenLine> = Vec::new();
         // #1797: each open child's position with its units' lanes; how many children each position
         // without where its cards stand (`lane_free_signature`, R4132000) has had; and its lane variants,
@@ -244,12 +266,17 @@ pub fn beam_search(
                 let reached = answered.as_ref().map_or(&next, |(state, _)| state);
                 let discounted =
                     line.discounted || discount_played(&line.state, actions.last(), reached, seat);
-                children.push(OpenLine {
+                let mut child = OpenLine {
                     state: next,
                     actions,
                     score,
                     discounted,
-                });
+                    free_steps: line.free_steps,
+                };
+                if answers_discount(&child) && child.free_steps < free_depth {
+                    child.free_steps += 1;
+                }
+                children.push(child);
             }
             // R5044000: a cut before End turn's place files the line End turn already closed.
             if let Some(Some(Ok(next))) = end_turn {
@@ -265,6 +292,7 @@ pub fn beam_search(
                         actions,
                         score,
                         discounted: line.discounted,
+                        free_steps: line.free_steps,
                     });
                 } else {
                     let score = static_score(&next, seat, root_turn, prices);
@@ -288,7 +316,7 @@ pub fn beam_search(
             // R4791000: a line the beam finished expanding is no longer open, its End turn filed, so only
             // the line the stop cut short and those after it are closed below, beside the children.
             let open_from = if AI_SEARCH.close_cut_lines { finished } else { 0 };
-            left_open = frontier.split_off(open_from);
+            left_open.extend(frontier.split_off(open_from));
             left_open.extend(children);
             lane_variants.extend(variants.into_iter().map(|(_, state, actions)| (state, actions)));
             break;
@@ -297,10 +325,23 @@ pub fn beam_search(
         let mut next_frontier = children;
         next_frontier.sort_by(|a, b| by_score_desc(a.score, b.score));
         let cut = next_frontier.split_off(budget.beam_width.max(1).min(next_frontier.len()));
-        // R4595002: a discount the beam cut is played on beside it.
+        // R4595002: a discount the beam cut is played on beside it. R5419001: first, the children of
+        // discount lines whose step answered the seat's own prompt, so each answer of a listed card's
+        // prompts reaches what it makes; with none, the cut keeps what it kept.
         let kept_discounts = next_frontier.iter().filter(|line| line.discounted).count();
         let room = (AI_SEARCH.discount_lines.max(0) as usize).saturating_sub(kept_discounts);
-        next_frontier.extend(cut.into_iter().filter(|line| line.discounted).take(room));
+        let kept_answers = next_frontier.iter().filter(|line| answers_discount(line)).count();
+        let mut answer_room = (AI_SEARCH.discount_answer_lines.max(0) as usize).saturating_sub(kept_answers);
+        let mut rest: Vec<OpenLine> = Vec::new();
+        for line in cut {
+            if answer_room > 0 && answers_discount(&line) {
+                answer_room -= 1;
+                next_frontier.push(line);
+            } else {
+                rest.push(line);
+            }
+        }
+        next_frontier.extend(rest.into_iter().filter(|line| line.discounted).take(room));
         let kept: IndexSet<String> = next_frontier
             .iter()
             .map(|line| lane_free_signature(&line.state, seat))
@@ -316,7 +357,7 @@ pub fn beam_search(
     }
 
     if !stopped {
-        left_open = frontier;
+        left_open.extend(frontier);
     }
 
     // Open lines at maxDepth, or where the counter refused, are closed where they stand; then the lane

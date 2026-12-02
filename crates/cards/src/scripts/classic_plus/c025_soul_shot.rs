@@ -1,6 +1,4 @@
-//! C+ #25 Soul Shot (SPEC §8.7 row 25): destroy a random enemy Unit a Spell may affect; Lucky X picks X
-//! more and keeps the best by R414's comparator.
-//!
+//! C+ #25 Soul Shot (SPEC §8.7 row 25, R414, R5236020, R5236021, R5414000, R767000, R46, R60, R129).
 //! Unlucky X (a Nerf's, R5236021) counts against Lucky (`lucky_on`, R5236020): a net below 0 picks again
 //! and keeps the worse (R5414000). `script_kept_5414` keeps the pick that read Lucky alone (R767000).
 
@@ -8,7 +6,6 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-025";
 
-/// R414: higher attack plus current health, then higher cost, then lower lane.
 fn better(state: &GameState) -> impl Fn(CardInstance, CardInstance) -> CardInstance + '_ {
     let worth = move |card: &CardInstance| -> i32 {
         let view = unit_view(state, card);
@@ -32,7 +29,6 @@ fn better(state: &GameState) -> impl Fn(CardInstance, CardInstance) -> CardInsta
 }
 
 /// One random enemy Unit a Spell may affect, Lucky X picks keeping the best; none on an empty board.
-/// `unlucky` off is the pick before issue #5414, which read the card's Lucky alone.
 fn pick(ctx: &mut EffectContext<'_>, unlucky: bool) -> Vec<String> {
     let pool = cards_in_scope(ctx, &json_as(json!({ "side": "enemy" })));
     if pool.is_empty() {
@@ -51,7 +47,6 @@ fn pick(ctx: &mut EffectContext<'_>, unlucky: bool) -> Vec<String> {
     let state: &GameState = &*sink.state;
     let rng: &mut Rng = &mut *sink.rng;
     let roll = |rng: &mut Rng| -> Option<CardInstance> { rng.pick(&pool).cloned() };
-    // R5236020: a net luck below 0 rolls again too, keeping the worst.
     let chosen = if lucky != 0 {
         rng.lucky(lucky, roll, |a, b| match (a, b) {
             (None, b) => b,
@@ -64,7 +59,6 @@ fn pick(ctx: &mut EffectContext<'_>, unlucky: bool) -> Vec<String> {
     chosen.map(|card| vec![card.id]).unwrap_or_default()
 }
 
-/// Both faces; `unlucky` is on since issue #5414 (R5414000).
 fn soul_shot(unlucky: bool) -> CardScripts {
     let base = Script {
         cry: Some(hook(move |_ctx| {
@@ -80,7 +74,7 @@ fn soul_shot(unlucky: bool) -> CardScripts {
         ..Script::default()
     };
 
-    // The same script: Lucky 1 is the Radiant face's catalog keyword, which `pick` reads.
+    // Same script on both faces.
     let radiant = base.clone();
 
     CardScripts { base, radiant }
@@ -90,13 +84,11 @@ pub fn script() -> CardScripts {
     soul_shot(true)
 }
 
-/// R767000: until issue #5414 the pick read the card's Lucky alone, so a Nerf's Unlucky did nothing;
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: kept for replays before issue #5414, whose pick read Lucky alone.
 pub fn script_kept_5414() -> CardScripts {
     soul_shot(false)
 }
 
-// C+ #25 Soul Shot — SPEC §8.7 row 25, BUILD M9 Classic+ row C+ 25 (R46, R60, R129).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -112,11 +104,11 @@ mod tests {
     const SHOT: &str = "classicplus-025";
     const SMALL: &str = "core-012"; // Duplicating Felinors
     const BIG: &str = "core-019"; // Midrange Menace
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
-    const TOP_LOSER: &str = "classicplus-019-1"; // Top Loser: Radiant: Immune to Spells
+    const ROCK: &str = "core-066"; // The Rock
+    const TOP_LOSER: &str = "classicplus-019-1"; // Top Loser
     const MOTHS: &str = "core-009"; // Moths to the Flame
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const LANE_EATER: &str = "classic-071"; // Lane Eater: Silly Silas (core-052) changed stats since issue #3136
+    const LANE_EATER: &str = "classic-071"; // Lane Eater
     const FILLER: &str = "core-005";
 
     fn shot(p2: Value, radiant_face: bool, seed: &str) -> Scenario {
@@ -247,8 +239,7 @@ mod tests {
             }
         }
 
-        /// R1438: given Lucky 1, the base face picks twice and keeps the better: two draws where the plain
-        /// base face makes one, and of a 9/9 and a 3/4 the 9/9 dies more often than one pick kills it.
+        /// R1438: given Lucky 1, the base face picks twice and keeps the better.
         #[test]
         fn r1438_given_lucky_1_the_base_face_rolls_twice_and_keeps_the_better() {
             let board = json!({ "field": [{ "def": SMALL, "lane": 1 }, { "def": BIG, "lane": 2 }] });
@@ -272,10 +263,9 @@ mod tests {
             assert!(lucky_big > plain_big);
         }
 
-        /// R5414000 by the rng itself: a base face a Nerf gave Unlucky 1 picks the next two draws of the
-        /// match rng over the enemy Units in lane order and keeps the worse by R414's comparator. Of two
-        /// different picks the `loser_lane` one must die, and some seed must be one where a plain pick (the
-        /// first draw) would take the other; of one Unit picked twice, that one.
+        /// R5414000 by the rng itself: Unlucky 1 picks the next two draws over the enemy Units in lane
+        /// order and keeps the worse by R414's comparator; some seed must make a plain pick (the first
+        /// draw) take the other Unit.
         fn expect_unlucky_keeps(p2: Value, lanes: &[i32], loser_lane: i32) {
             let (mut split, mut same, mut flipped) = (0, 0, 0);
             for seed in 1..=24 {
@@ -325,8 +315,7 @@ mod tests {
             );
         }
 
-        /// R5414000: the Radiant face's Lucky 1 and a Nerf's Unlucky 1 net 0, so it takes one plain pick:
-        /// the same Unit and the same draws as a base face with neither.
+        /// R5414000: Radiant's Lucky 1 and a Nerf's Unlucky 1 net 0: one plain pick.
         #[test]
         fn r5414000_a_radiant_soul_shot_with_unlucky_1_takes_one_plain_pick() {
             let board = json!({ "field": [{ "def": SMALL, "lane": 1 }, { "def": BIG, "lane": 2 }] });
@@ -345,8 +334,7 @@ mod tests {
             }
         }
 
-        /// R5414000, R767000: the script kept from before issue #5414 reads the card's Lucky alone, so a
-        /// Nerf's Unlucky 1 on the base face changes neither the pick nor the draws.
+        /// R5414000, R767000: the kept script reads Lucky alone, so Unlucky changes neither pick nor draws.
         #[test]
         fn r5414000_r767000_the_kept_script_reads_no_unlucky() {
             crate::under_kept(SHOT, script_kept_5414(), || {
@@ -410,9 +398,8 @@ mod tests {
                 assert_eq!(twice.state().rng_cursor - c2, 2 * (once.state().rng_cursor - c1));
             }
 
-            /// R414 by the rng itself: the two picks are the next two draws of the match rng over the enemy Units
-            /// in lane order, so a test can name them. Of two different picks `winner` must die; of one Unit
-            /// picked twice, that one. Both cases must come up across the seeds.
+            /// R414 by the rng itself: the two picks are the next two draws over the enemy Units in lane
+            /// order; of two different picks `winner` must die. Both cases must come up across the seeds.
             fn expect_lucky_keeps(p2: Value, lanes: &[i32], winner_lane: i32) {
                 let (mut split, mut same) = (0, 0);
                 for seed in 1..=24 {
