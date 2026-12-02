@@ -828,8 +828,8 @@ impl Tx<'_> {
     }
 
     /// R3212000: [`Tx::economy_cosmetics_grant`] owning several cosmetics for one account, in one
-    /// statement, each writing its ledger row in order. False when any is owned already. A clear (−1)
-    /// or a cosmetic listed twice on one card (or twice on the account) is refused.
+    /// statement, each writing its ledger row in order. False, writing nothing, when any is owned
+    /// already. A clear (−1) or a cosmetic listed twice on one card (or twice on the account) is refused.
     pub async fn economy_cosmetics_grant_all(&mut self, grants: &[CosmeticGrant]) -> StoreResult<bool> {
         for (index, grant) in grants.iter().enumerate() {
             check_cosmetic(grant)?;
@@ -970,7 +970,8 @@ impl Tx<'_> {
     }
 
     /// R4317001: deletes every profile's seeds issued before `issued_before` that are unclaimed or
-    /// settled (the per-account prune's rows, any account's) and answers how many.
+    /// settled (the per-account prune's rows, any account's) and answers how many. A claim not yet
+    /// settled stays until it settles (R2422000).
     pub async fn economy_practice_seeds_purge(&mut self, issued_before: i64) -> StoreResult<u64> {
         economy_dispatch!(self, practice_seeds_purge(issued_before))
     }

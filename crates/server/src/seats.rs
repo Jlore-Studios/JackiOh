@@ -19,9 +19,11 @@ use crate::db::store::{SeatedProfile, SeriesRow, SeriesStatus, StoreError};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Seat {
+    /// A live 1v1 match, by id: the queue's, a room's or a rematch.
     Match(String),
     /// A Conquest series not over (R264), held between games too; `game` is the one in play.
     Series { id: String, game: Option<String> },
+    /// A live co-op match, by id (R1065000).
     Duos(String),
 }
 

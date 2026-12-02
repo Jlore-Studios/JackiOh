@@ -244,7 +244,6 @@ async fn assert_forbidden(client: &WsClient) {
     assert!(client.of_type("view").is_empty(), "{:?}", client.frames());
 }
 
-
 mod b50_watching_a_friend {
     use super::*;
 
@@ -568,7 +567,6 @@ mod b50_watching_a_friend {
     }
 }
 
-
 mod b51_the_watcher_count {
     use super::*;
 
@@ -590,7 +588,6 @@ mod b51_the_watcher_count {
         }
     }
 }
-
 
 mod b50_b46_a_watch_ends_when_its_leave_does {
     use super::*;
@@ -737,7 +734,6 @@ mod b50_b46_a_watch_ends_when_its_leave_does {
     }
 }
 
-
 // R835002 — the gate before the hello
 mod r835002_the_hello_gate {
     use super::*;
@@ -763,7 +759,6 @@ mod r835002_the_hello_gate {
         assert_eq!(w.app.matches.watcher_count(&w.match_id), 0);
     }
 }
-
 
 // R1107000 — a watch ends with the match
 mod r1107000_a_watch_ends_with_the_match {
@@ -879,7 +874,6 @@ mod r1107000_a_watch_ends_with_the_match {
     }
 }
 
-
 // R1103000 — a later hello is answered, so a wake probe hears a live socket
 mod r1103000_a_watchers_later_hello {
     use super::*;
@@ -940,7 +934,6 @@ mod r1103000_a_watchers_later_hello {
         assert_eq!(watcher.received(), received, "{:?}", watcher.frames());
     }
 }
-
 
 // R2609000 — a watcher keeps a seat's limits
 mod r2609000_a_watcher_keeps_a_seats_limits {
@@ -1046,7 +1039,6 @@ mod r2609000_a_watcher_keeps_a_seats_limits {
     }
 }
 
-
 // R1351000 — a block mutes the players' emotes
 mod r1351000_a_block_mutes_the_players_emotes {
     use super::*;
@@ -1087,7 +1079,6 @@ mod r1351000_a_block_mutes_the_players_emotes {
         }
     }
 }
-
 
 // R1379000 — the credential on the handshake
 mod r1379000_the_credential_on_the_handshake {
@@ -1224,7 +1215,6 @@ mod r1834003_a_watcher_wears_the_seats_loadouts {
         }
     }
 }
-
 
 // R2990000-R2990003 — a watcher's emotes
 mod r2990000_a_watchers_emotes {
@@ -1563,7 +1553,6 @@ mod r2990000_a_watchers_emotes {
         assert_eq!(w.app.matches.watcher_count(&w.match_id), 2);
     }
 }
-
 
 mod the_record_reuses_the_seats_views {
     use super::*;

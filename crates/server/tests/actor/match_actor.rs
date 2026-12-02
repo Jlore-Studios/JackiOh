@@ -850,7 +850,6 @@ fn scan(sent: &[String], secrets: &[String]) -> (Vec<String>, Vec<String>) {
     (leaked, state_shaped)
 }
 
-
 mod m6_t4_the_match_actor {
     use super::*;
 
@@ -985,7 +984,6 @@ mod m6_t4_the_match_actor {
         assert_eq!(row.final_hash, Some(hash_state(&folded.state)));
     }
 
-
     #[tokio::test(start_paused = true)]
     async fn an_action_with_a_reused_nonce_returns_the_original_ack() {
         let h = harness(Options::default()).await;
@@ -1050,7 +1048,6 @@ mod m6_t4_the_match_actor {
         assert_eq!(h.rows().await.len(), 1);
     }
 
-
     #[tokio::test(start_paused = true)]
     async fn the_opponents_socket_never_receives_the_other_hands_def_ids() {
         let pool = deckable_pool();
@@ -1104,7 +1101,6 @@ mod m6_t4_the_match_actor {
         );
         assert!(last_view(&h.p2)["opponent"]["libraryCount"].as_i64().unwrap_or(0) > 0);
     }
-
 
     #[tokio::test(start_paused = true)]
     async fn a_client_cannot_submit_an_action_as_the_other_player() {
@@ -1215,7 +1211,6 @@ mod m6_t4_the_match_actor {
             Some(&json!({ "type": "ack", "nonce": "after-garbage", "seq": base + 1 }))
         );
     }
-
 
     fn filler() -> Value {
         json!({ "type": "setAutoEndTurn", "enabled": false })
@@ -1343,7 +1338,6 @@ mod m6_t4_the_match_actor {
         assert!(h.p2.is_open());
         assert_eq!(errors(&h.p2), Vec::<Value>::new());
     }
-
 
     #[tokio::test(start_paused = true)]
     async fn starts_the_grace_countdown_on_a_drop_and_clears_it_on_reconnect() {
@@ -1513,7 +1507,6 @@ mod m6_t4_the_match_actor {
         );
     }
 }
-
 
 /// SPEC §10.2: activate actions and Heroic Power activations (R384, R752, #491).
 mod r384_activate_over_the_socket {
@@ -1738,7 +1731,6 @@ mod r880_parses_a_craft_answer_and_refuses_a_malformed_recipe {
         }
     }
 }
-
 
 /// R454: Plague-paid graveyard play over the socket (#74, #620, #491); every listed action round-trips.
 mod r454_plague_paid_plays_and_every_listed_action_over_the_socket {
@@ -2449,7 +2441,6 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
     }
 }
 
-
 /// R1127: an emote passing the gate runs behind queued actions (MD-D29); with `hears_emotes` active the
 /// actor mints an `Emote` action (nonce `srv-emote-*`, R270). Otherwise it stays R643's cosmetic relay or
 /// refusal.
@@ -2577,7 +2568,6 @@ mod r1127_emotes_become_actions_while_heard {
         assert_eq!(emote_rows(&h).await, Vec::<Value>::new());
     }
 }
-
 
 // R1351000: a block mutes the seats' emotes (§9.4).
 mod r1351000_a_block_mutes_emotes_between_the_seats {
@@ -2895,7 +2885,6 @@ mod r642_the_portraits_frame_9_5 {
     }
 }
 
-
 /// Client legality array on the view frame (BUILD M5-T2, §10.2): each seat gets only its own array,
 /// never the opponent's hand instance ids (§9.1 Hidden).
 mod the_legal_action_array_on_the_view_frame_build_m5_t2_10_2 {
@@ -2996,7 +2985,6 @@ mod the_legal_action_array_on_the_view_frame_build_m5_t2_10_2 {
         assert_eq!(legal_of(&h.p2), Vec::<Value>::new());
     }
 }
-
 
 /// Protocol leak scan against the real §8 catalog (CLAUDE.md rule 7, R97, R265, R81): the opponent
 /// never receives hidden hand defIds in events or open prompts.
@@ -3677,7 +3665,6 @@ mod the_concurrent_mulligan_through_the_actor_r265_r266_r268 {
     }
 }
 
-
 mod draw_offers_and_concede_through_the_actor_r36_r269_9_5 {
     use super::*;
 
@@ -3914,7 +3901,6 @@ mod draw_offers_and_concede_through_the_actor_r36_r269_9_5 {
         );
     }
 }
-
 
 #[derive(Debug)]
 enum Frame {
@@ -4160,7 +4146,6 @@ async fn live_fixture_match(app: &Arc<App>, match_id: &str) -> (String, String) 
 fn code(value: impl Into<i64>) -> i64 {
     value.into()
 }
-
 
 mod the_automatic_turn_end_is_each_players_to_turn_off_r82_r345 {
     use super::*;
@@ -4508,7 +4493,6 @@ mod r1086_equip_over_the_socket {
     }
 }
 
-
 mod the_result_says_what_the_daily_cap_held_back {
     use super::*;
     use jackioh_server::config::JLORE_GAMES_DAILY_CAP;
@@ -4603,7 +4587,6 @@ mod the_result_says_what_the_daily_cap_held_back {
     }
 }
 
-
 mod a_fresh_results_caps_come_off_its_payout {
     use super::*;
     use std::sync::Mutex as StdMutex;
@@ -4641,7 +4624,6 @@ mod a_fresh_results_caps_come_off_its_payout {
         assert_eq!(count("series.withGame"), 0, "{calls:?}");
     }
 }
-
 
 mod the_result_s_views_carry_what_it_paid_each_seat {
     use super::*;
@@ -4781,7 +4763,6 @@ mod the_result_s_views_carry_what_it_paid_each_seat {
     }
 }
 
-
 /// `reap_finished` drops an actor `REMATCH_OFFER_TTL_MS` after game end when both sockets close (with
 /// them open, see `r3694000_a_finished_match_lets_its_sockets_go_with_its_window`).
 mod a_finished_actor_leaves_the_registry_after_its_rematch_window {
@@ -4847,7 +4828,6 @@ mod a_finished_actor_leaves_the_registry_after_its_rematch_window {
     }
 }
 
-
 /// Past its rematch window a finished match's open sockets are closed with `MATCH_OVER_CLOSE_CODE`
 /// and its actor leaves memory.
 mod r3694000_a_finished_match_lets_its_sockets_go_with_its_window {
@@ -4898,7 +4878,6 @@ mod r3694000_a_finished_match_lets_its_sockets_go_with_its_window {
         assert!(h.p1.is_open() && h.p2.is_open());
     }
 }
-
 
 /// R1834002, R1834003: the loadouts frames (§14.2, §10.8).
 mod r1834003_the_loadouts_frames {
@@ -5216,7 +5195,6 @@ mod r1834003_the_loadouts_frames {
         assert!(opponents_seen > 0, "no seat was sent a card of the other's deck");
     }
 }
-
 
 /// A finished match counts each seat's plays from hand (R3013000); its stamps travel by R1834003's
 /// rule (R3013002, §14.14).

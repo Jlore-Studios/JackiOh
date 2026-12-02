@@ -923,7 +923,6 @@ async fn r750000_below_threshold_lists_fall_back_to_the_shuffle() {
     assert_eq!(led.len(), 2, "both lists lead some seed");
 }
 
-
 const MS_PER_SECOND: i64 = 1000;
 
 fn rated_bot(id: &str, rating: f64, grinding: bool) -> BotRow {

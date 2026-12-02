@@ -33,7 +33,6 @@ const MATCH_ID: &str = "match-recovery";
 
 const SEED_SEARCH: usize = 5_000;
 
-
 /// The match row's start stamp plus the paused tokio time since (moved by `advance_and_yield`).
 #[derive(Clone, Copy)]
 struct Clock {
@@ -114,7 +113,6 @@ fn event_of(entry: &Value) -> Option<&str> {
     })
 }
 
-
 fn views(socket: &FakeSocket) -> Vec<Value> {
     socket
         .of_type("view")
@@ -192,7 +190,6 @@ fn in_hand(socket: &FakeSocket, def_id: &str) -> String {
 async fn view_of(actor: &MatchActor, player: PlayerId) -> Value {
     to_json(&actor.view_for(player))
 }
-
 
 struct Harness {
     app: Arc<App>,

@@ -268,6 +268,7 @@ pub struct UsernameClaim {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum UsernameClaimOutcome {
+    /// The name is the player's now, with this tag.
     Claimed { tag: Option<i64> },
     /// Nothing written: the name would now carry this tag, not the one shown.
     Changed { tag: Option<i64> },
@@ -1022,6 +1023,7 @@ pub struct StatsAnswerRow {
 // `series_update` writes each next row.
 
 pub use jackioh_shared::series::{SeriesEnd, SeriesGame, SeriesRow, SeriesSeat, SeriesSide, SeriesStatus};
+// A ladder bot's decks and a new bot are `jackioh-shared`'s: the pool's decisions draw them, pure.
 pub use jackioh_shared::bots::pool::{BotDeck, NewBot};
 
 // The ranked ladder (SPEC §9.12, R603–R612). Rules: `ranked/*`; `api/ranked.rs` uses this port.

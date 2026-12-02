@@ -384,7 +384,6 @@ impl DuosRegistry {
     }
 }
 
-
 impl DuosRegistry {
     /// B50, R2881000: hands a watcher's socket to the friend's seat, rebuilding the actor if needed. A
     /// seatless friend reads as a missing match, a full game as a conflict, as a 1v1 watch's.

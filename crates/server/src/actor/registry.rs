@@ -697,7 +697,6 @@ impl Registry {
     }
 }
 
-
 impl Registry {
     /// B50: hands a watcher's socket to a friend's seat, rebuilding if needed; `social::watch` has judged
     /// it may watch. A seatless friend reads as a missing match, a full match a conflict. `watcher_name` is

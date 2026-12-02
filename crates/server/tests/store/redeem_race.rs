@@ -31,7 +31,6 @@ macro_rules! once {
     };
 }
 
-
 /// Every table the migrations create, children first; `cards` is seeded once and kept. The loadout
 /// tables (R254) are emptied too, so a hand-written row leaves nothing behind.
 const TRUNCATE: &str = "truncate
@@ -137,7 +136,6 @@ impl Harness {
         }
     }
 }
-
 
 /// uuids, because the Postgres store types every id column as `uuid`.
 fn uuid() -> String {

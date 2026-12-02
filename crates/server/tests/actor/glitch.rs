@@ -34,7 +34,6 @@ const BOARD_AT: i64 = 1_700_000_000_000;
 const REPLY_WITHIN: Duration = Duration::from_secs(1);
 const REPLY_STEP: Duration = Duration::from_millis(10);
 
-
 /// Every `tracing` line the server writes on this thread while the guard lives, as JSON (the actor's
 /// tasks run on this thread on `#[tokio::test]`'s current-thread runtime).
 #[derive(Clone, Default)]
@@ -99,7 +98,6 @@ fn event_of(entry: &Value) -> Option<&str> {
             .and_then(Value::as_str)
     })
 }
-
 
 struct World {
     app: Arc<App>,

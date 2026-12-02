@@ -1066,7 +1066,6 @@ mod r167_r108_r143_how_a_player_leaves_the_queue {
     }
 }
 
-
 /// BUILD M6-T1, §9.4: pending accounts cannot call queue endpoints (403); R167 governs leaving.
 mod section_94s_gate_on_the_queue {
     use super::*;
@@ -1116,7 +1115,6 @@ mod section_94s_gate_on_the_queue {
         assert_eq!(body["status"], "open");
     }
 }
-
 
 /// §9.8, §9.4: a deck saved after enqueue does not reach the ticket. Each case has its control: the save
 /// moved before enqueue, so deck B plays.
@@ -2315,7 +2313,6 @@ mod a_failed_start_does_not_end_the_sweep {
     }
 }
 
-
 /// R642, the queue half: a Best-of-1 ticket freezes its deck's portrait (§9.4, §9.8), All Random deals
 /// each seat's from the match seed (R258), and the match row keeps them seat-ordered.
 mod r642_the_portrait_the_ticket_freezes_and_the_seed_deals {
@@ -2426,7 +2423,6 @@ mod r642_the_portrait_the_ticket_freezes_and_the_seed_deals {
         assert_eq!(row["portraits"], expected);
     }
 }
-
 
 /// R1834002, the queue half: a Best-of-1 ticket freezes its deck's slots with the deck (as R642 does its
 /// portrait), and the match row keeps each seat's loadout resolved as the match begins: the deck's pick,
@@ -2769,7 +2765,6 @@ mod r264_a_series_that_is_not_over_holds_its_players_out_of_the_queue {
         assert_eq!(ticket(&app, "t-right").await["status"], "open");
     }
 }
-
 
 /// The production wiring (real §8 catalog, validator, R111's launch grant, `POST /api/queue`): no re-test
 /// of L1–L6, only that what the shared module refuses is refused at enqueue with its issues and no ticket.

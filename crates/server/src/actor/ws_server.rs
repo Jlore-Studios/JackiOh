@@ -97,7 +97,6 @@ const PING_INTERVAL: Duration = Duration::from_secs(WS_PING_INTERVAL_SECONDS as 
 /// drops the connection.
 const IDLE_TIMEOUT: Duration = Duration::from_secs(WS_IDLE_TIMEOUT_SECONDS as u64);
 
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SocketFrame {
     Text(String),
@@ -335,7 +334,6 @@ async fn pump(mut ws: WebSocket, socket: Socket, mut frames: mpsc::Receiver<Sock
     }
     socket.transport_closed();
 }
-
 
 /// What refused a socket after its upgrade: a refusal with its close code and message, or a fault.
 /// `/ws/duos`, `/ws/watch` and `/ws/social` use it too (`duos::ws`, `social::watch`, `social::live`).

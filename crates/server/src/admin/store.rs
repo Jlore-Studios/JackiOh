@@ -153,7 +153,6 @@ pub struct AdminTables {
     pub posts: Vec<NewsPost>,
 }
 
-
 fn refused(why: String) -> StoreError {
     StoreError::Other(format!("admin: {why}"))
 }
@@ -200,7 +199,6 @@ fn check_post(post: &NewsPost) -> Result<(), StoreError> {
     }
     Ok(())
 }
-
 
 macro_rules! admin_dispatch {
     ($self:ident, $name:ident ( $($arg:expr),* $(,)? )) => {

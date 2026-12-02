@@ -91,6 +91,7 @@ pub enum DuosClientMessage {
     Hello { match_id: Option<String> },
     /// S6: one action for the authenticated seat.
     Action { nonce: String, body: DuosActionBody },
+    /// S6, B39: a ping for the teammate.
     Ping { ping: PingKind, target: PingTarget },
 }
 

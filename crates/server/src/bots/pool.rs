@@ -34,7 +34,6 @@ use crate::db::store::{
 use crate::ranked::ladder::Ladder;
 use crate::username::{matches_lists, normalize_username, username_key};
 
-
 impl From<QueueMode> for BotMode {
     fn from(mode: QueueMode) -> Self {
         match mode {

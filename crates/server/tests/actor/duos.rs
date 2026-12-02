@@ -54,7 +54,6 @@ const NO_STATUS: u16 = 1005;
 /// RFC 6455 policy violation: past the malformed budget (R835002).
 const CLOSE_POLICY_VIOLATED: u16 = 1008;
 
-
 pub(super) async fn settle() {
     for _ in 0..SETTLE_YIELDS {
         tokio::task::yield_now().await;
@@ -94,7 +93,6 @@ fn epoch_at(at: Instant) -> i64 {
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
-
 
 struct MemoryListener(mpsc::UnboundedReceiver<DuplexStream>);
 
@@ -198,7 +196,6 @@ impl Served {
         (stream, String::from_utf8_lossy(&head).into_owned())
     }
 }
-
 
 #[derive(Default)]
 struct Inbox {
@@ -395,12 +392,10 @@ impl WsClient {
     }
 }
 
-
 pub(super) async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
     let (status, _headers, body) = call(app, method, path, Some(token), body).await;
     (status, body)
 }
-
 
 fn hello(match_id: &str) -> Value {
     json!({ "type": "hello", "matchId": match_id })
@@ -739,7 +734,6 @@ impl Duos {
     }
 }
 
-
 mod b35_the_socket {
     use super::*;
 
@@ -1006,7 +1000,6 @@ mod b35_the_socket {
     }
 }
 
-
 // ---- B36: the AI seats act ----
 mod b36_the_ai_seats {
     use super::*;
@@ -1126,7 +1119,6 @@ mod b36_the_ai_seats {
     }
 }
 
-
 // ---- B37: a human gone past the grace ----
 mod b37_the_disconnect_takeover {
     use super::*;
@@ -1207,7 +1199,6 @@ mod b37_the_disconnect_takeover {
     }
 }
 
-
 // ---- B38: the round clock ----
 mod b38_the_round_clock {
     use super::*;
@@ -1270,7 +1261,6 @@ mod b38_the_round_clock {
         );
     }
 }
-
 
 // ---- B39: pings ----
 mod b39_pings {
@@ -1519,7 +1509,6 @@ mod b39_pings {
     }
 }
 
-
 // ---- B40, B41, B42, B11: the log and the replay, the end of a game and the live route ----
 mod b40_b42_the_log_the_replay_and_the_end {
     use super::*;
@@ -1666,7 +1655,6 @@ mod b40_b42_the_log_the_replay_and_the_end {
     }
 }
 
-
 mod r1483000_a_capped_coop_seat_is_told_on_its_own_view {
     use super::*;
 
@@ -1773,7 +1761,6 @@ mod r1483000_a_capped_coop_seat_is_told_on_its_own_view {
     }
 }
 
-
 mod a_fresh_coop_results_caps_come_off_its_payout {
     use super::*;
 
@@ -1833,7 +1820,6 @@ mod a_fresh_coop_results_caps_come_off_its_payout {
         assert!(guest.get("economy").is_some(), "{guest}");
     }
 }
-
 
 mod a_coop_seat_is_sent_its_own_pay {
     use super::*;
@@ -1941,7 +1927,6 @@ mod a_coop_seat_is_sent_its_own_pay {
     }
 }
 
-
 // §13.2, R268: the mulligan clock keeps a person's hand
 mod r268_the_mulligan_clock {
     use super::*;
@@ -1994,7 +1979,6 @@ mod r268_the_mulligan_clock {
         }
     }
 }
-
 
 // ---- B37, B38: a move the AI decided under one hold is not played under another ----
 mod b37_b38_the_ais_hold {
@@ -2061,7 +2045,6 @@ mod b37_b38_the_ais_hold {
     }
 }
 
-
 // §9.1 — repeated hellos coalesce (R835001)
 mod hello_coalescing {
     use super::*;
@@ -2101,7 +2084,6 @@ mod hello_coalescing {
         assert_eq!(views_in(&drain(&mut revived_frames)), 3);
     }
 }
-
 
 // R2686000: later hellos answered once per interval
 mod r2686000_player_hello_limit {
@@ -2176,7 +2158,6 @@ mod r2686000_player_hello_limit {
     }
 }
 
-
 // ---- B40, §9.1: a rebuild, and none for a socket that holds no seat ----
 mod b40_the_rebuild {
     use super::*;
@@ -2209,7 +2190,6 @@ mod b40_the_rebuild {
         assert_eq!(first_view(&back)["view"]["seat"], "a1");
     }
 }
-
 
 /// With no actor in memory, a seat's hello reopens a finished match only within
 /// `REMATCH_OFFER_TTL_MS` of its `ended_at` (R1285000's window): past it the seat is not found and
@@ -2320,7 +2300,6 @@ mod r1398000_the_end_screen_window {
     }
 }
 
-
 mod r3694000_a_finished_coop_match_lets_its_sockets_go_with_its_window {
     use super::*;
     use jackioh_server::config::MATCH_OVER_CLOSE_CODE;
@@ -2353,7 +2332,6 @@ mod r3694000_a_finished_coop_match_lets_its_sockets_go_with_its_window {
         assert!(!held.has(&h.match_id));
     }
 }
-
 
 // R1047000 — the hard ceiling (§9.5)
 mod r1047000_the_ceiling {
@@ -2408,7 +2386,6 @@ mod r1047000_the_ceiling {
         assert_eq!(h.live(&h.guest).await, Value::Null);
     }
 }
-
 
 /// R1253000: a live co-op action the engine panics on (R1047001).
 mod r1253000_a_live_coop_action_the_engine_panics_on {
@@ -2564,7 +2541,6 @@ mod r1253000_a_live_coop_action_the_engine_panics_on {
         }
     }
 }
-
 
 // R835000, R835002: the 1v1 socket's abuse guards, on the co-op socket
 mod r835000_r835002_the_abuse_guards {
@@ -2730,7 +2706,6 @@ mod r835000_r835002_the_abuse_guards {
     }
 }
 
-
 mod r1379000_the_credential_on_the_handshake {
     //! R1379000: co-op seat offers token as `jackioh.bearer.` subprotocol; answered `jackioh.v1`.
     //! Missing credential is R148 4401; renewed token seats (R1115000); `?token=` fallback kept.
@@ -2871,7 +2846,6 @@ mod an_account_that_is_not_active_is_refused_the_co_op_and_watch_sockets {
         }
     }
 }
-
 
 mod r2881000_watching_a_coop_game {
     //! `/ws/watch` for a co-op game (R2881000, §9.5): a friend of either person watches that
@@ -3603,7 +3577,6 @@ mod seat_states_3678 {
         assert!(actor.ai_playing(DuosSeat::A1));
     }
 }
-
 
 // R3731002, R3731003: a 2v2 between people from a private lobby (R3731000); team B is two more sockets.
 mod two_v_two {

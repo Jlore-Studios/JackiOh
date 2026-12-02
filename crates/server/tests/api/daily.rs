@@ -44,7 +44,6 @@ use crate::support::store::{
     Account, account, befriend, fail_on, fake, fake_lock, record_calls, stop_failing,
 };
 
-
 async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
     let (status, _headers, body) = call(app, method, path, Some(token), body).await;
     (status, body)
@@ -1047,6 +1046,7 @@ async fn r3727004_a_challenge_an_accept_or_a_seek_whose_rival_took_the_last_plac
             assert_eq!(status, 201, "{case}: {body}");
         }
 
+        // Ada's rival send, committed just before her request's write takes the lock.
         let rival = DailyInviteRow {
             id: "00000000-0000-4000-8000-000000003842".into(),
             kind: DailyInviteKind::Seek,
@@ -1535,7 +1535,6 @@ async fn r4621000_a_finished_daily_game_stays_for_the_other_player_when_one_dele
     }
 }
 
-
 /// §9.13: a sweep while another runs (the Worker's cron beside the server's own loop) does nothing, so
 /// no notice goes twice; the next sweep does the work.
 #[tokio::test]
@@ -1553,7 +1552,6 @@ async fn a_sweep_while_another_runs_does_nothing() {
     assert_eq!(swept["settled"], 1, "{swept}");
     assert_eq!(match_status(&app, &match_id).await, MatchStatus::Finished);
 }
-
 
 /// §9.13: an accept and its game are written in one transaction, so an accept whose game fails to start
 /// leaves the challenge open; a seek a failed start claimed goes back to the queue.
@@ -1604,7 +1602,6 @@ async fn a_daily_game_that_fails_to_start_leaves_its_challenge_or_seek_open() {
     assert!(body["matchId"].is_string(), "it pairs with Ada's seek: {body}");
 }
 
-
 async fn match_status(app: &Arc<App>, match_id: &str) -> MatchStatus {
     let mut tx = app.db.begin(None).await.expect("a transaction");
     let row = tx
@@ -1645,7 +1642,6 @@ async fn a_daily_result_whose_write_failed_is_written_by_the_next_sweep() {
     let (_, _, again) = call(&app, "POST", "/daily-sweep", None, Value::Null).await;
     assert_eq!(again["settled"], 0, "nothing is left to write: {again}");
 }
-
 
 /// R679: a daily game a Glitch voids is forgotten as a live one is: no result, match row, log or daily
 /// game left, out of both lists, and neither account held from deletion by it.
@@ -2651,6 +2647,8 @@ async fn the_after_move_task_and_the_sweep_send_one_profile_one_email_and_push()
     let swept = sweep.await.expect("the sweep").expect("a sweep");
     notifier_idle(&app).await;
 
+    // One email per recipient and one push per device, however the two collided: the sweep sent the
+    // challenger's notices, or waited on the queue's locks and sent none.
     assert_eq!(mail_seen.lock().expect("the requests").len(), 2);
     let mut to: Vec<String> = mail_seen
         .lock()
@@ -3900,6 +3898,7 @@ mod r5440000_a_pairing_seek_claims_with_its_game {
 
     const STUCK: Duration = Duration::from_secs(20);
 
+    /// Long enough for a task waiting on the fake's lock to be queued before the lock frees.
     const QUEUED: Duration = Duration::from_millis(300);
 
     fn seek_body() -> Value {

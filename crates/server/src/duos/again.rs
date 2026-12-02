@@ -154,7 +154,6 @@ pub fn sweep_duos_again_offers(app: &Arc<App>, now: i64) -> usize {
         .sweep(now, |match_id| registry(app).has(match_id))
 }
 
-
 // Small private copies (fullsend rule 5): the error shapes
 fn no_such_match() -> ApiError {
     ApiError::new(ApiErrorCode::NotFound, "no such co-op match")

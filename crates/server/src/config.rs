@@ -262,8 +262,8 @@ pub const IPV6_RATE_LIMIT_PREFIX_BITS: u32 = 56;
 pub const API_MAX_BODY_BYTES: usize = PLAYER_STATS_BYTES_MAX;
 
 /// The client's sign-up check: twelve characters, not Supabase Auth's six, which fall to guessing and
-/// credential stuffing. Set the provider's minimum to the same, or a client that skips this check gets a
-/// shorter one through.
+/// credential stuffing. Set the provider's minimum to the same (Supabase dashboard: Authentication >
+/// Providers > Email), or a client that skips this check gets a shorter one through.
 pub const AUTH_PASSWORD_MIN_LENGTH: usize = 12;
 /// The auth provider's bcrypt limit, in UTF-8 BYTES.
 pub const AUTH_PASSWORD_MAX_LENGTH: usize = 72;
@@ -292,7 +292,7 @@ pub const AUTH_PROVIDER_TIMEOUT_SECONDS: i64 = 30;
 /// an outage costs one wait per window. At most `AUTH_SESSION_LIVE_CACHE_SECONDS`. Server-only.
 pub const AUTH_SESSION_OUTAGE_CACHE_SECONDS: i64 = 15;
 /// R3209000: how long R194's in-request session check (and tier 3's lookup by token) waits before the
-/// provider counts as unreachable. Server-only.
+/// provider counts as unreachable. The sign-in grant keeps `AUTH_PROVIDER_TIMEOUT_SECONDS`. Server-only.
 pub const AUTH_SESSION_CHECK_TIMEOUT_SECONDS: i64 = 5;
 // ---- The sign-in key set (SPEC §9.2, R1144000) ----
 // Asymmetric tokens are verified against the project's JWKS, fetched on first use. A failed refetch keeps
@@ -505,8 +505,7 @@ pub const QUEUE_TICKET_STALE_MS: i64 = 12_000;
 /// waiting: two, so one slow read cannot end a live queue.
 pub const QUEUE_ENDED_AFTER_READS: usize = 2;
 /// R4446000: seconds a cancelled queue ticket is kept, from its enqueue, before the hourly purge may delete
-/// it: the enqueue's
-/// read-back and the pairing's re-read finish within one request.
+/// it: the enqueue's read-back and the pairing's re-read finish within one request.
 pub const QUEUE_TICKET_CANCELLED_KEEP_SECONDS: i64 = 3600;
 
 /// R640002: the window the queue readout counts over, in seconds: the waits of the tickets claimed in it and
@@ -651,8 +650,8 @@ pub const MATCH_REAPER_INTERVAL_SECONDS: i64 = 30;
 pub const OPEN_MATCH_REAP_GRACE_SECONDS: i64 = 5 * 60;
 /// §9.5's "every ending records a result", under two first writers at once (a live actor and the reaper
 /// on one match). Neither read sees the other's uncommitted write, so the loser learns only when its
-/// insert hits `results_pkey` and reruns the write, which returns
-/// the winner's row or, if the winner rolled back, lands this one. Three losses in a row is a storm (R263).
+/// insert hits `results_pkey` and reruns the write, which returns the winner's row or, if the winner
+/// rolled back, lands this one. Three losses in a row is a storm (R263).
 pub const RESULT_WRITE_ATTEMPTS: usize = 3;
 /// R1437: how many times the match actor tries to write a finished game's result
 /// (`api::results::record_result`) before it lets go of the match. A failed try leaves the match `live`;
@@ -1128,7 +1127,7 @@ pub const CHAT_POLL_MS: i64 = 4_000;
 pub const SOCIAL_POLL_MS: i64 = 10_000;
 /// R3214000: how often an open `/ws/social` rechecks its session as the upgrade did (token, profile, §9.4's
 /// gate), so a session the provider ended (R194) or an account banned while open is cut off within one
-/// window. Server-only.
+/// window. No longer than `AUTH_SESSION_LIVE_CACHE_SECONDS`. Server-only.
 pub const SOCIAL_SESSION_CHECK_SECONDS: i64 = AUTH_SESSION_LIVE_CACHE_SECONDS;
 const _: () = assert!(SOCIAL_SESSION_CHECK_SECONDS <= AUTH_SESSION_LIVE_CACHE_SECONDS);
 /// R3214000: the `/ws/social` sockets one account may hold, one per signed-in tab; the next is refused with
@@ -1231,7 +1230,8 @@ pub const PROFICIENCY_LEVELS: usize = PROFICIENCY_LEVEL_PLAYS.len();
 /// §14.8: how long a practice seed waits to be claimed, in seconds: outlasts any game without holding seeds.
 pub const PRACTICE_SEED_TTL_SECONDS: i64 = 3600;
 /// §14.11, R2124000: hours a spend's idempotency key and its answer are kept before the retention loop sweeps
-/// them: a day outlasts any retry after a slow answer (`API_REQUEST_TIMEOUT_SECONDS`).
+/// them: a day outlasts any retry after a slow answer (`API_REQUEST_TIMEOUT_SECONDS`) and keeps the table
+/// to a day of spends.
 pub const IDEMPOTENCY_KEY_TTL_HOURS: i64 = 24;
 /// §14.11, R2378000: how many of one account's economy requests run at once: its spends and the other
 /// routes that write under its economy lock (card picks, practice seeds, a quest replaced). One sent while

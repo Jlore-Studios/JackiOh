@@ -19,7 +19,6 @@ pub const API_RATE_WINDOW_MS: i64 = 60_000;
 /// R190: the tests' proxy depth (`json_request` writes one entry).
 const TEST_TRUSTED_PROXY_HOPS: &str = "1";
 
-
 /// End-to-end mode's placeholders (`app::load_server_env`), `NODE_ENV=test`, one trusted proxy hop,
 /// then `overrides`.
 pub fn test_env(overrides: &[(&str, &str)]) -> Env {

@@ -677,7 +677,7 @@ mod r3730000_lobbies {
 
     #[tokio::test(start_paused = true)]
     async fn r4072000_the_move_reaches_every_member() {
-    // R4072000: the move onto the running catalog tells every member.
+        // R4072000: the move onto the running catalog tells every member.
         let app = empty_test_app().await;
         let (ana, bob, cy) = three_friends(&app).await;
         let served = serve(&app);

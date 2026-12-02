@@ -142,7 +142,9 @@ pub enum ServerMessage {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         economy: Option<GameEconomy>,
     },
+    /// §9.3: the nonce accepted and the append-only log seq it was written at.
     Ack { nonce: String, seq: i64 },
+    /// `nonce` is present exactly when the failure belongs to an action the client sent.
     Error {
         code: SocketErrorCode,
         message: String,
@@ -160,6 +162,8 @@ pub enum ServerMessage {
         kind: Option<PromptKind>,
         deadline: Option<i64>,
     },
+    /// §9.5: the deadlines both clients render. `now` is the server's clock at send time, so the client
+    /// counts `deadline - now` on its own monotonic clock, never trusting its wall clock.
     Clock { now: i64, clocks: MatchClocks },
     /// R642: both seats' hero portraits, with the account's emote hand.
     Portraits {
@@ -167,6 +171,7 @@ pub enum ServerMessage {
         p2: PortraitId,
         emotes: Vec<EmoteId>,
     },
+    /// R643: an opponent's emote, relayed; the sender sees its own locally and gets nothing back.
     Emote { from: PlayerId, emote: EmoteId },
     /// R738: the opponent's aim, relayed — never to the sender, never part of `PlayerView`, and only
     /// once the actor has checked that every end names something the receiver may see.

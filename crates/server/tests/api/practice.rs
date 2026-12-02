@@ -995,6 +995,7 @@ async fn r4317001_the_retention_loop_purges_every_accounts_lapsed_seeds_and_keep
     ] {
         store!(app, |t| t.economy_practice_seed_insert(&held));
     }
+    // B's claim is not settled and is inside the grace, so the sweep before the purge leaves it too.
     let claimed = PracticeClaim {
         result: ClaimedResult::Loss,
         log: Vec::new(),
@@ -1171,6 +1172,7 @@ async fn a_claim_over_the_cap_waits_and_still_pays() {
     let (app, token) = authed().await;
     let (seed, _) = issue(&app, &token).await;
     let (log, _, _) = play(&seed, &kept_setup(&app, &seed).await, Human::Concede);
+    // How long this claim's check takes with a permit free, so the wait below outlasts it.
     let started = Instant::now();
     let free = practice::verify(
         pinned(),
@@ -1849,6 +1851,7 @@ async fn r2422000_a_shutdown_waits_for_the_pay_of_a_claim_whose_caller_has_gone(
     {
         tokio::task::yield_now().await;
     }
+    // The page gives up while the claim waits in the queue, as a closed connection drops its request.
     waiting.abort();
     assert!(waiting.await.is_err(), "the request was dropped");
 

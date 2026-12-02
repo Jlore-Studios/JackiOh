@@ -205,6 +205,7 @@ enum WatchFailure {
         message: String,
     },
     Threw(String),
+    /// The socket went first; there is no one to answer.
     Gone,
 }
 

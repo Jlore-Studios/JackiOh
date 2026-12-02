@@ -27,7 +27,6 @@ fn full_arts() -> Vec<Holding> {
         .collect()
 }
 
-
 const LEDGER_BOT: &str = "00000000-0000-4000-8000-000001834005";
 
 #[tokio::test(start_paused = true)]

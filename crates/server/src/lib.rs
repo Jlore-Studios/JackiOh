@@ -27,6 +27,7 @@ pub mod api;
 pub mod app;
 pub mod auth;
 pub mod bots;
+// Alerts told to people: a GitHub issue and an email.
 pub mod alerts;
 pub mod bug_reports;
 pub mod cli;

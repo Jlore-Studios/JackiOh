@@ -202,7 +202,9 @@ enum Issue {
 
 #[derive(Debug, PartialEq, Eq)]
 enum Taken {
+    /// A new signature within the window's allowance: open its issue.
     Open,
+    /// A new match of a signature whose issue is open and idle: edit its body.
     List { number: u64, listed: usize },
     /// Listed already, the group full, a task on its issue, an earlier process's issue, or the window spent.
     Nothing,

@@ -44,7 +44,6 @@ use jackioh_server::ranked::season::ResetChange;
 use jackioh_server::username::{normalize_username, username_key};
 use jackioh_shared::series::forfeit_series;
 
-
 macro_rules! call {
     ($h:expr, $t:ident => $body:expr) => {{
         let mut $t = $h
@@ -103,7 +102,6 @@ macro_rules! both_stores {
     };
 }
 
-
 /// SPEC §9.4 L2: `DECK_SIZE` is 25, and L1 says three decks, so 75 ids is the floor.
 pub const CATALOG_VERSION: &str = "core-1";
 
@@ -127,7 +125,6 @@ pub fn fixture_catalog() -> FakeCatalog {
         is_banned: Arc::new(|_card_id: &str| false),
     }
 }
-
 
 /// The Postgres runs of every suite in this binary share one database; they take this first.
 pub static PG_SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -162,7 +159,6 @@ impl StoreHarness {
             .cloned()
             .collect()
     }
-
 
     pub fn memory() -> StoreHarness {
         let unverified = Arc::new(std::sync::Mutex::new(IndexSet::<String>::new()));
@@ -200,7 +196,6 @@ impl StoreHarness {
             },
         }
     }
-
 
     pub async fn postgres() -> Option<StoreHarness> {
         let url = database_url()?;
@@ -542,7 +537,6 @@ fn now_ms() -> i64 {
     i64::try_from(since.as_millis()).expect("epoch milliseconds fit an i64")
 }
 
-
 fn must<T>(value: Option<T>, what: &str) -> T {
     value.unwrap_or_else(|| panic!("expected {what}"))
 }
@@ -708,7 +702,6 @@ fn saved_trio(harness: &StoreHarness, profile_id: &str, deck_ids: Value, over: V
         over,
     ))
 }
-
 
 mod profiles {
     use super::*;
@@ -927,7 +920,6 @@ mod profiles {
         r1705002_an_account_becoming_active_owns_the_added_starter_cards,
     );
 }
-
 
 mod r1434_usernames {
     use super::*;
@@ -1202,7 +1194,6 @@ mod r1434_usernames {
     );
 }
 
-
 mod codes {
     use super::*;
 
@@ -1408,7 +1399,6 @@ mod codes {
         lists_one_ip_hash_behind_six_accounts_and_not_six_hashes_behind_one_account_each,
     );
 }
-
 
 /// `Store.redeem` is §9.4's six steps whole: one `select app.redeem_invite_code(...)` against
 /// migration 0001's plpgsql, and the fake's `redeem` walking the same steps. Nothing else would
@@ -1714,7 +1704,6 @@ mod redeem {
     );
 }
 
-
 mod collection {
     use super::*;
 
@@ -1839,7 +1828,6 @@ mod collection {
         r1300000_a_dev_reason_is_written_only_with_the_dev_mark,
     );
 }
-
 
 // Saved decks and trios (R250, R252, R256)
 mod decks {
@@ -4084,7 +4072,6 @@ mod matches {
     );
 }
 
-
 mod rooms {
     use super::*;
 
@@ -4420,7 +4407,6 @@ mod rooms {
         r890000_counts_a_host_s_open_rooms_and_none_for_a_malformed_id,
     );
 }
-
 
 mod tickets {
     use super::*;
@@ -4852,7 +4838,6 @@ mod tickets {
         r4446000_purges_only_the_cancelled_tickets_enqueued_before_the_cutoff,
     );
 }
-
 
 // Game records for the card statistics (SPEC §9.11, R376–R378)
 mod game_records {
@@ -6726,7 +6711,6 @@ mod game_records {
     );
 }
 
-
 // Results (SPEC §2.5, §9.5)
 mod results {
     use super::*;
@@ -6888,7 +6872,6 @@ mod results {
         the_record_counts_each_result_once_from_either_seat,
     );
 }
-
 
 // The ranked ladder (SPEC §9.12, R603–R612)
 mod ranked {
@@ -7749,7 +7732,6 @@ mod profiles_remove {
     );
 }
 
-
 mod replays {
     use super::*;
 
@@ -8563,7 +8545,6 @@ mod r1442_play_telemetry {
         unfolded_lists_finished_matches_with_a_log_and_no_timings,
     );
 }
-
 
 // The ladder bots (R1453, R1454, R1452, migration 0032)
 mod bots {
@@ -9422,7 +9403,6 @@ mod bots {
         r641000_a_bot_in_a_series_not_over_is_claimed_by_nothing_else,
     );
 }
-
 
 /// SPEC S7 (migration 0038): friend requests, friendships, blocks, presence, challenges, rooms freed
 /// by a challenge, chat and replay shares, as `social/*` reads and writes them.
@@ -11311,7 +11291,6 @@ mod lobbies {
     );
 }
 
-
 mod economy {
     use super::*;
     use jackioh_server::config::{FLEET_TRACK_LEVELS, PROFICIENCY_LEVELS, SET_TRACK_FIRST_LEVEL};
@@ -12053,7 +12032,7 @@ mod economy {
 
     /// R3500001: a claimed, unsettled seed counts toward the open seeds, so a claim waiting for its
     /// check keeps its place (`PRACTICE_SEEDS_OPEN_MAX` refuse another seed); a settle frees it, and
-    /// a claim whose settle never came stops counting when its seed lapses.
+    /// a claim whose settle never came stops counting when its seed lapses. Another profile's never count.
     async fn r3500001_a_claimed_unsettled_practice_seed_counts_until_it_settles_or_lapses(
         harness: &StoreHarness,
     ) {
@@ -12392,6 +12371,7 @@ mod economy {
             t.economy_jlore_grant(&jlore(&profile.id, 100, "game", false, now))
                 .await
                 .map_err(|error| error.to_string())?;
+            // `t` is dropped here without a commit: the rollback, which releases the lock.
             Err::<(), String>("the opening failed".to_string())
         }
         .await;
@@ -13914,6 +13894,7 @@ mod r1523000_seat_epoch {
             harness.name
         );
 
+        // The control: the epoch the newest server booted on lets the same claim land.
         let landed = claim(harness, current, &profile.id, &match_id).await;
         assert!(matches!(landed, Ok(true)), "{}: {landed:?}", harness.name);
         assert_eq!(
@@ -14004,7 +13985,6 @@ mod ping {
 
     both_stores!(answers_while_the_store_is_up);
 }
-
 
 /// Migration 0080 (SPEC §14.10, §14.13): the audit of every dev and admin action (R3074000), the
 /// hand-set ratings and their ledger (R3074001), and the news posts (R3074003).

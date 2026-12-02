@@ -287,6 +287,8 @@ pub async fn seed_e2e_fixtures_with(app: &App, options: E2ESeedOptions) -> Resul
             "missingCodeIsAbsent": true,
         }),
     );
+    // A fixture code's plaintext is in `e2e/support/config.ts`, no secret, but still never logged, so
+    // nothing teaches an operator that logging one is normal.
 
     Ok(E2ESeedSummary {
         profiles,

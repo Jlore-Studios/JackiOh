@@ -19,7 +19,6 @@ use tracing_subscriber::layer::{Context, SubscriberExt};
 use jackioh_server::app::{self, App};
 use jackioh_server::auth::{Auth, E2eAuth};
 
-
 // The fixtures (`e2e/support/config.ts`, SURFACE §11.3)
 pub use super::test_app::{TEST_CATALOG_VERSION, TestAppOptions, test_app, test_app_with};
 
@@ -63,7 +62,6 @@ pub async fn empty_test_app() -> Arc<App> {
     .await
 }
 
-
 pub fn fake_auth(app: &App) -> &E2eAuth {
     match &app.auth {
         Auth::E2e(auth) => auth,
@@ -74,7 +72,6 @@ pub fn fake_auth(app: &App) -> &E2eAuth {
 pub fn add_user(app: &App, user_id: &str, email: &str, email_verified: bool) -> String {
     fake_auth(app).add_user(user_id, email, email_verified)
 }
-
 
 pub trait AppHandle {
     fn app(&self) -> Arc<App>;
@@ -166,7 +163,6 @@ pub async fn call_with_key(
     );
     send(app, request).await
 }
-
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct LogEntry {

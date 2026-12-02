@@ -35,7 +35,6 @@ fn give_up_ms() -> i64 {
     SERIES_START_GIVE_UP_SECONDS * 1000
 }
 
-
 /// The server's clock: the epoch-ms stamp on the series row at `begin` plus the paused tokio time
 /// (moved only by `advance_and_yield`) since.
 #[derive(Clone, Copy)]
@@ -104,7 +103,6 @@ fn event_of(entry: &Value) -> Option<&str> {
             .and_then(Value::as_str)
     })
 }
-
 
 fn trio_deck(owner: &str, slot: usize) -> Vec<String> {
     let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");

@@ -201,7 +201,6 @@ fn filter_cosmetics_group(
     Ok(refused)
 }
 
-
 pub async fn get_settings(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let mut tx = app.db.begin(Some(&profile.id)).await?;

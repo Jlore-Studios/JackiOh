@@ -25,7 +25,6 @@ use crate::db::store::{Db, InviteCode, Profile, ProfileStatus, RedeemInviteCodeI
 use crate::economy::idempotency::{RequestKey, Spent, keep, replayed};
 use crate::economy::rewards::pay_starting_rewards;
 
-
 // R161: single-use unless its mint says otherwise. Matches migration 0001's `max_uses ... default 1`.
 pub const DEFAULT_INVITE_CODE_MAX_USES: i32 = 1;
 
@@ -227,6 +226,8 @@ pub async fn redeem_code(app: &App, input: RedeemInput<'_>) -> Result<RedeemOutc
             BANNED_MESSAGE,
         )));
     }
+    // Not a code failure: redemption is only the pending → active step (§9.4), so an active account
+    // asking again is a conflict.
     if matches!(profile.status, ProfileStatus::Active) {
         return Ok(RedeemOutcome::Refused(ApiError::new(
             ApiErrorCode::Conflict,
@@ -349,6 +350,7 @@ async fn redeem_for_request(
     req: &Req,
     pause: &Mutex<PauseState>,
 ) -> Result<RedeemOutcome, ApiError> {
+    // `AuthLevel::User` guarantees the caller; `Req` only types it optional.
     let caller = match caller_of(req) {
         Ok(caller) => caller,
         Err(refused) => return Ok(RedeemOutcome::Refused(refused)),

@@ -100,7 +100,6 @@ impl Clock {
     }
 }
 
-
 pub(crate) enum AdminReply {
     Ok(Value),
     Missing,
@@ -587,7 +586,6 @@ impl Captured {
     }
 }
 
-
 /// R159 — how long a verified email stays verified (§9.2, §9.4).
 mod r159_how_long_a_verified_email_stays_verified {
     use super::*;
@@ -768,7 +766,6 @@ mod r159_how_long_a_verified_email_stays_verified {
     }
 }
 
-
 async fn with_sessions(user: impl Fn(&str) -> UserReply + Send + Sync + 'static) -> Harness {
     let h = Harness::new().await;
     h.gotrue.answer_user(user);
@@ -894,7 +891,6 @@ mod r194_an_ended_sessions_access_token_is_refused_here_too {
         assert_eq!(h.gotrue.total(), 1);
     }
 }
-
 
 /// R160: identical sign-up and sign-in error (§9.2, §9.4, §9.8, R145, SURFACE §11.3, R1443).
 mod r160_r145_the_identical_sign_up_and_sign_in_error {
@@ -1288,7 +1284,6 @@ mod r1443_username_sign_in {
     }
 }
 
-
 /// Match reachability via `currentMatchId` on `/api/auth/me` (§9.5).
 mod api_auth_me_reports_the_callers_own_current_match {
     use super::*;
@@ -1394,7 +1389,6 @@ mod api_auth_me_reports_the_callers_own_current_match {
     }
 }
 
-
 /// `/api/profile` reports identity and the ladder record. The caller is the active fixture `e2e-p1`.
 mod api_profile_reports_identity_and_the_ladder_record {
     use super::*;
@@ -1478,7 +1472,6 @@ mod api_profile_reports_identity_and_the_ladder_record {
         }
     }
 }
-
 
 /// R665 — two-step sign-in: an account with an authenticator app needs an aal2 token.
 mod r665_two_step_sign_in_an_account_with_an_authenticator_app_needs_an_aal2_token {

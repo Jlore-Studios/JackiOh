@@ -593,7 +593,6 @@ impl MatchActor {
         }
     }
 
-
     fn step_in(&self, core: &mut Core, event: DuelEvent) -> Vec<DuelOutput> {
         let now = now_ms();
         engine::run_pinned(self.shared.pinned, || core.host.step(event, now))
@@ -933,7 +932,6 @@ impl MatchActor {
         );
     }
 
-
     async fn persist_clocks(&self, clocks: MatchClocks) {
         // §9.5: "the grace countdown is stored on the match so both clients show it".
         let written = one_tx!(self.shared.deps.db, |t| t
@@ -943,7 +941,6 @@ impl MatchActor {
             tracing::warn!(event = "match.clocks.persistFailed", matchId = %self.match_id_str(), message = %error);
         }
     }
-
 
     /// R679: match voided with no result, ratings or records. Closes sockets with
     /// `MATCH_VOIDED_CLOSE_CODE`, drops the actor; `void_match` deletes it from the store.
@@ -1367,7 +1364,6 @@ impl MatchActor {
         // action. A bot's emote is minted like a person's (R1452).
         self.enqueue(Task::Emote { home, emote });
     }
-
 
     fn on_frame(&self, home: PlayerId, text: &str) {
         let message = parse_client_message(text);

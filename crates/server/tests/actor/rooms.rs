@@ -417,7 +417,6 @@ mod r149_the_bounded_room_code_mint {
     }
 }
 
-
 /// The host's deck freezes into the room at creation (§9.4, §9.5, §9.8).
 mod the_hosts_deck_is_frozen_into_the_room {
     use super::*;
@@ -544,7 +543,6 @@ mod the_hosts_deck_is_frozen_into_the_room {
         assert_eq!(deck_in_match_for(&h, HOST).await, Some(json!(c)));
     }
 }
-
 
 mod r264_rooms_carry_a_mode {
     //! R264 — rooms carry a mode (§9.5, R257).
@@ -1017,7 +1015,6 @@ mod r264_rooms_carry_a_mode {
     }
 }
 
-
 /// R642: the portraits on a room's match (SPEC §9.5, R258).
 mod r642_the_portraits_on_a_rooms_match {
     use super::*;
@@ -1115,7 +1112,6 @@ mod r642_the_portraits_on_a_rooms_match {
         );
     }
 }
-
 
 /// R1834002: a Best-of-1 room freezes both loadouts (R642) into the match row.
 mod r1834002_the_loadouts_on_a_rooms_match {
@@ -1243,7 +1239,6 @@ mod r1834002_the_loadouts_on_a_rooms_match {
         assert_eq!(row["loadouts"][1 - host_seat]["seat"], defaults());
     }
 }
-
 
 /// R890000, the room half: the join seats both compare-and-set before the start; a host holds at
 /// most three open rooms.
@@ -1534,7 +1529,6 @@ mod r1075000_a_host_cancels_and_finds_their_room {
         assert_eq!(h.rooms().await.len(), 1);
     }
 }
-
 
 /// R1989000: the room seed's coin seats both orders deterministically; a pin skips it.
 mod r1989000_the_seed_coin_seats_the_room {

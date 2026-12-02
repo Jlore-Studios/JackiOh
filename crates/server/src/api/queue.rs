@@ -144,7 +144,8 @@ fn forget_seat(ticket_id: &str) {
 }
 
 /// R1989000: one draw of the seed on `{seed}:seats` at cursor 0; true seats the precedence-first side
-/// (older ticket, host, the person a bot pairs with) as Player 1.
+/// (older ticket, host, the person a bot pairs with) as Player 1. Only the seed goes in, so a replay folds
+/// unchanged.
 pub fn seat_coin_p1_first(seed: &str) -> bool {
     jackioh_engine::Rng::new(&format!("{seed}:{SEAT_COIN_LABEL}"), 0).int(2) == 0
 }
@@ -649,7 +650,7 @@ async fn start_paired_match(
         .await;
     if let Err(error) = started {
         // The flags have committed: a failed start would lock both players out until the reaper's sweep
-        // (R1450), so undo it now.
+        // (R1450), so undo it now (the tickets stay claimed).
         cleanup_pair_start(app, &a.profile_id, &b.profile_id, match_id).await;
         return Err(error);
     }
@@ -780,6 +781,7 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
         .filter(|profile| profile.in_match_id.is_some())
         .map(|profile| profile.id)
         .collect();
+    // R641000: the sides of every series not over, a bot's included, which no bot claim may seat.
     let in_series: IndexSet<String> = tx
         .series_active()
         .await?
@@ -859,6 +861,8 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
                 continue;
             }
 
+            // R897000: both tickets left `open`, paired or claimed; their presence goes with them, whatever
+            // the start that follows.
             taken.insert(a.id.clone());
             taken.insert(b.id.clone());
             app.queue_presence.forget(&a.profile_id);

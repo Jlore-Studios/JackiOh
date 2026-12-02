@@ -3954,7 +3954,8 @@ pub async fn tickets_cancel(t: &mut PgTx<'_>, ticket_id: &str, _at: i64) -> Resu
 }
 
 /// R4446000: no index or migration: `tickets_pairing_scan_idx` leads with `status`, and after the first
-/// pass about an hour of cancelled rows remain. No foreign key references `tickets`.
+/// pass about an hour of cancelled rows remain. No foreign key references `tickets`. A claimed ticket stays:
+/// `matches_mode_of` and `replays_list_with_modes` read a queue match's mode from it.
 pub async fn tickets_purge(t: &mut PgTx<'_>, cutoff: i64) -> Result<i64, StoreError> {
     run_as(t, None).await?;
     let done = sqlx::query(concat!(
@@ -6489,7 +6490,7 @@ pub async fn play_telemetry_unfolded(t: &mut PgTx<'_>) -> Result<Vec<String>, St
 // Ranked ladder (SPEC §9.12): 0022's four tables plus `profiles`' Glicko triple. No `app.*` function: the
 // writes are upserts or one-statement idempotent writes.
 
-/// So two season opens run in turn and the second reads the first's row.
+/// One lock for every season open, so two opens run in turn and the second reads the first's row.
 pub async fn ranked_lock_seasons(t: &mut PgTx<'_>) -> Result<(), StoreError> {
     run_as(t, None).await?;
     sqlx::query("select pg_advisory_xact_lock($1::bigint)")
@@ -7306,7 +7307,7 @@ pub async fn bots_note_grind_win(
 }
 
 /// R1555000: both bots are locked in id order, so two claims sharing a bot cannot deadlock, before the
-/// skeleton is written.
+/// skeleton is written; a start that never comes leaves it to `bots_release_stale_starts`.
 pub async fn bots_claim_pair(
     t: &mut PgTx<'_>,
     players: &(String, String),
