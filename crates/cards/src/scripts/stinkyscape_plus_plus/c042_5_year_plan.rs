@@ -86,6 +86,7 @@ fn plan(radiant: bool) -> Script {
                         "pools": [{ "type": "Unit", "cost": low }, { "type": "Unit", "cost": high }],
                         "radiant": true,
                         "handPrice": "fused",
+                        "simplest": true,
                     })))]
                 }),
             ),

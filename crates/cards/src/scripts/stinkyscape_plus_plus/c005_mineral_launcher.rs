@@ -1,4 +1,4 @@
-//! SPEC §8.15 S++ #5 Mineral Launcher (R384, R380, R946, R656): casts a random Mineral at an ally Unit.
+//! SPEC §8.15 S++ #5 Mineral Launcher (R384, R380, R946, R1862004): casts a random Mineral at an ally Unit.
 
 use jackioh_engine::effects::cast_random_at;
 use jackioh_engine::prelude::*;
@@ -33,7 +33,6 @@ fn launch(radiant: bool) -> Script {
                 json_as(json!({
                     "query": { "tags": [Tag::Mineral] },
                     "radiant": radiant,
-                    "targetEnemies": true,
                 })),
                 aim,
             )]

@@ -20,7 +20,7 @@ mod tests {
 
     const FILLER: &str = "core-005";
     const HIT_JOB: &str = "core-016";
-    const SURGERY: &str = "core-063"; // Plastic Surgery: Give a Unit +3/+3 and a random combat keyword.
+    const SURGERY: &str = "core-063"; // Plastic Surgery
     const BODY: &str = "stand-in (1) 1/1";
     const ATTACKER: &str = "stand-in (1) 3/3";
 

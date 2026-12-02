@@ -14,14 +14,14 @@ const GAINED: i32 = 1;
 const PICKED: &str = "picked";
 
 fn miner(radiant: bool) -> Script {
-    let text = if radiant {
+    let prompt = if radiant {
         "Discover a Radiant Stinkyscape Resource"
     } else {
         "Discover a Stinkyscape Resource"
     };
     let discover = ActivationDecl {
         id: "discover".to_string(),
-        label: text.to_string(),
+        label: prompt.to_string(),
         uses: ActivationUses::Count(USES),
         cost: None,
         targets: Vec::new(),
@@ -31,7 +31,7 @@ fn miner(radiant: bool) -> Script {
         run: hook(move |_ctx| {
             vec![discover_resource(DiscoverResourceArgs {
                 step: PICKED.to_string(),
-                prompt: Some(text.to_string()),
+                prompt: Some(prompt.to_string()),
                 ..DiscoverResourceArgs::default()
             })]
         }),
