@@ -20007,24 +20007,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
         "built_by": "muse",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse",
-            "run": "46752651447",
-            "tier": "medium"
-          }
-        ],
-        "sha": "2080d715fda6cf046db7e99338329e6e802ea799",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "876a800496c6be9e5f746478f88ecf8e2dc493b4",
+        "tiers": {}
       }
     },
     "5643": {
