@@ -20765,9 +20765,12 @@
     "what": "build #5316 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-02T03:24:30Z",
+    "at": "2026-12-02T03:31:03Z",
     "notes": [
-      "#5316 is held for `claude-4` until 21:30 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+      "#5316: `claude-4` can start again, so its hold is lifted",
+      "started build #5316 on claude-4 (run 46803313978)",
+      "nothing more to start: nothing is queued",
+      "pruned 3 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21473,7 +21476,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-02T03:24:30Z",
+  "loop_tick": "2026-12-02T03:31:03Z",
   "machine_disk": {
     "issue": null,
     "reading": {
