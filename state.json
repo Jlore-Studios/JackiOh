@@ -11909,14 +11909,6 @@
         "reason": "`claude-4` stops mid-call: 5-hour usage is 50%, at or over its 50% cap outside its hours; it resets at 2026-12-02T04:30:00Z",
         "trail": "\"offset\": 16, \"limit\": 8}\n- Bash: {\"command\": \"git diff -U0 origin/main -- crates/server/src/api/health.rs crates/server/src/api/catalog.rs | grep -E '^[-+]'\", \"description\": \"Show health.rs and catalog.rs comment changes\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5316; f=crates/server/tests/actor/duos.rs; grep -n 'B19: a pass names\\\\|B11: both people concede\\\\|const CLOSE_NOT_FOUND\\\\|pub(super) fn offers_witho\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5316/crates/server/src/social/presence.rs\", \"old_string\": \"//! `watchable` (B50): the viewer may watch the friend's live 1v1 mat\u2026\n- Bash: {\"command\": \"git diff -U0 origin/main -- crates/server/src/api/practice.rs | grep -E '^[-+][^-+]'\", \"description\": \"Show practice.rs comment changes\"}\n- Bash: {\"command\": \"git diff -U1 origin/main -- crates/server/tests/api/tokens.rs | grep -vE '^ ' | sed -n '200,260p'; cd /home/runner/work/_temp/work/item-5316/crates/server/tests/api && git show origin/ma\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5316/crates/server/tests/actor/duos.rs\", \"offset\": 845, \"limit\": 25}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5316/crates/server/src/social/presence.rs\", \"old_string\": \"/// account is here now (B47); a pending or banned one never is. A fa\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5316/crates/server/tests/api && grep -n 'async fn redeem_cosmetic_token(\\\\|^async fn everything\\\\|let card_rows: Vec<_> = ledger\\\\|for card_id in \\\\[\u2026\n- Bash: {\"command\": \"for p in 'crates/server/src/config.rs' 'crates/server/src/social/**'; do echo -n \\\"$p \\\"; /tmp/jackioh comments report --paths \\\"$p\\\" --json | python3 -I -c 'import json,sys; print(json.\u2026\n- Bash: {\"command\": \"git diff -U0 origin/main -- crates/server/src/api/dev.rs | grep -E '^[-+][^-+]'\", \"description\": \"Show dev.rs comment changes\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5316/crates/server/tests/api && sed -n '38,43p;318,323p;444,448p;944,949p;1090,1095p' tokens.rs\", \"description\": \"View tokens.rs context lines\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5316/crates/server/tests/actor/duos.rs\", \"old_string\": \" // B19: a pass names a card in the passer's hand.\\n (\\\"early-end\\\", due\u2026\n- Read: {\"file_path\": \"/tmp/notif.txt\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5316/crates/server/tests/actor/duos.rs\", \"old_string\": \" /// B11: both people concede.\\n /// B11: both people concede.\", \"new_st\u2026\n- Bash: {\"command\": \"grep -n 'take, an account kind once. Answers the rows written.' crates/server/src/api/dev.rs\", \"description\": \"Locate dev.rs doc line\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5316/crates/server/tests/actor/duos.rs\", \"offset\": 404, \"limit\": 40}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5316/crates/server/tests/api/tokens.rs\", \"old_string\": \"const USER: &str = \\\"u1\\\";\\n\\nasync fn redeem_cosmetic_token(\", \"new_str\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5316/crates/server/tests/api/tokens.rs\", \"old_string\": \"async fn everything(app: &App) -> Value {\", \"new_string\": \"/// Everythin\u2026\n- Bash: {\"command\": \"grep -n 'an account kind once' crates/server/src/api/dev.rs\", \"description\": \"Locate dev.rs doc line\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5316/crates/server/tests/api/tokens.rs\", \"old_string\": \" let ledger = ledger(&app).await;\\n let card_rows: Vec<_> = ledger\", \"ne\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5316/crates/server/src/api/dev.rs\", \"old_string\": \"/// version or an augment on each card its offer takes, an account kind once.\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5316/crates/server/tests/api/tokens.rs\", \"old_string\": \" grant_item(&app, InventoryItem::CardToken, \\\"\\\", 2).await;\\n\\n for card\u2026\n- Bash: {\"command\": \"git diff -U0 origin/main -- crates/server/src/api/e2e.rs | grep -E '^[-+][^-+]'\", \"description\": \"Show e2e.rs comment changes\"}\n- Bash: {\"command\": \"grep -n \\\"use crate::db::pg::{PgTx, json, run_as\\\" crates/server/src/notifications/store.rs; grep -n \\\"Marks \\\\`profile_id\\\\`'s unread rows with an id up to\\\\|bell's dot follows only new\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5316/crates/server/tests/actor/duos.rs\", \"old_string\": \"pub(super) fn offers_without_a_credential() -> Vec<Vec<String>> {\", \"new\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5316/crates/server/tests/api/tokens.rs\", \"old_string\": \" assert_eq!(rows[0].reason, \\\"craft\\\");\\n\\n let before = everything(&app\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5316/crates/server/tests/actor/duos.rs\", \"old_string\": \"pub(super) async fn assert_refused_for_its_sign_in(client: &WsClient, to\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5316/crates/server/tests/api/tokens.rs\", \"old_string\": \" assert!(owned(Some(&full_art_card), VERSION_FULL_ART_ID));\\n let spent \u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5316/crates/server/src/notifications/store.rs\", \"old_string\": \" use crate::db::pg::{PgTx, json, run_as, uuid_text, uuid_text_or_\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5316/crates/server/tests/actor/duos.rs\", \"offset\": 1846, \"limit\": 15}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5316/crates/server/tests/api/tokens.rs\", \"old_string\": \" let after_first = everything(&app).await;\\n let (again_status, _, again\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5316/crates/server/src/notifications/store.rs\", \"old_string\": \" /// Marks `profile_id`'s unread rows with an id up to `up_to` (a\u2026\n- tool error: Exit code 137"
       },
-      "hold": {
-        "ends": "2026-12-02T03:58:30Z",
-        "lifted": "2026-12-02T03:31:28Z",
-        "owner": "claude-4",
-        "since": "2026-12-02T01:58:30Z",
-        "until": "2026-12-02T03:30:00Z",
-        "why": "5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -11939,7 +11931,7 @@
       "queued_at": "2026-11-28T16:33:24Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "strong",
-      "run_id": "46787562171",
+      "run_id": "pending:85f92663-1796182319",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -11958,7 +11950,7 @@
         "provider": "claude-4",
         "run": "46787562171"
       },
-      "started_at": "2026-12-02T01:28:58Z",
+      "started_at": "2026-12-02T03:32:28Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -20768,9 +20760,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T03:18:00Z",
+    "at": "2026-12-02T03:32:28Z",
     "url": "",
-    "what": "review #5655 on claude-8"
+    "what": "build #5316 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-02T03:24:30Z",
