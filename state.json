@@ -43610,14 +43610,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5653": {
-        "at": "2026-12-02T02:58:36Z",
-        "why": "Confirmed rules bug on shipped cards: `grant_ability` (crates/engine/src/effects/buff.rs:337-366) writes `live.grants` with no Immutable check, while every sibling verb calls `restrictions::immutable_keeps_off` (buff.rs:72, :192, :244, :266); so Scandalous Top Hat's Death and Post Human Aesthetist's End-of-turn steal land on The Rock (catalog core-066: a Human with Indestructible, so Immutable by "
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-01T01:34:43Z",
       "2026-12-01T03:41:28Z",
       "2026-12-01T08:12:13Z",
       "2026-12-01T10:39:26Z",
@@ -43630,7 +43624,8 @@
       "2026-12-01T18:13:43Z",
       "2026-12-01T20:30:12Z",
       "2026-12-01T23:22:22Z",
-      "2026-12-01T23:23:11Z"
+      "2026-12-01T23:23:11Z",
+      "2026-12-02T02:58:42Z"
     ],
     "decided": [
       {
