@@ -30,7 +30,8 @@
 // `extended`: a Segmented of the sections the card has, Choices (each choice's share, tier and Adjusted) and Radiant
 // vs normal (each face's figures and the gap). R4679000, R4679001: and between them Outputs, each card the card made
 // or offered with its share, tier and Adjusted against its siblings and a pick's offers and pick rate, a row opening
-// that card's drill-down; while the panel is open, "Tokens this card makes" gives way as the details do.
+// that card's drill-down; while the panel is open, "Tokens this card makes" gives way as the details do. R5692000: and
+// after Outputs, Outcomes, what the card rolled (Rolled effects, Coin flips, Dice), each outcome against its siblings.
 
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { KEYWORD_KINDS, SHIPPED_SETS, fillParams, type CardDef, type CardDefs, type KeywordKind } from "@jackioh/shared";
@@ -381,9 +382,9 @@ function gapPercent(share: number): string {
   });
 }
 
-/** R4676001, R4679001: the Extended stats panel's sections, in its Segmented's order. */
-type ExtendedSection = "choices" | "outputs" | "faces";
-const EXTENDED_SECTIONS: readonly ExtendedSection[] = ["choices", "outputs", "faces"];
+/** R4676001, R4679001, R5692000: the Extended stats panel's sections, in its Segmented's order. */
+type ExtendedSection = "choices" | "outputs" | "outcomes" | "faces";
+const EXTENDED_SECTIONS: readonly ExtendedSection[] = ["choices", "outputs", "outcomes", "faces"];
 
 /** R4676001, R4679001: a section's segment, its name and its test id. */
 function sectionOption(section: ExtendedSection): { label: string; testId: string } {
@@ -392,6 +393,8 @@ function sectionOption(section: ExtendedSection): { label: string; testId: strin
       return { label: t("Choices"), testId: statsTestid.extendedChoicesTab };
     case "outputs":
       return { label: t("Outputs"), testId: statsTestid.extendedOutputsTab };
+    case "outcomes":
+      return { label: t("Outcomes"), testId: statsTestid.extendedOutcomesTab };
     case "faces":
       return { label: t("Radiant vs normal"), testId: statsTestid.extendedFacesTab };
   }
@@ -596,7 +599,7 @@ function rolledShareText(share: number): string {
 }
 
 /**
- * R4707002: one kind of the card's rolled outcomes under its Outputs, in the server's order, best adjusted first: each
+ * R4707002, R5692000: one kind of the card's rolled outcomes on its Outcomes segment, in the server's order, best adjusted first: each
  * outcome in the server's words, its expected share beside the share it was rolled, its games, the deck table's tier
  * chip and Adjusted (its 95% range with the ranges shown). A row opens nothing.
  */
@@ -1451,8 +1454,8 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const drillDownFaces = drillDownLoading || drillDownError ? undefined : drillDownData?.faces;
   const drillDownTokens = drillDownDef ? tokensOf(drillDownDef) : [];
   // R4676001: the panel's sections the open card has, Choices only when it offers a choice, R4679001 Outputs only when
-  // it made or offered a card, R4707002 rolled an outcome, or its text names a token; the one shown is the one asked
-  // for, or the first the card has.
+  // it made or offered a card or its text names a token, R5692000 Outcomes only when it rolled an outcome; the one
+  // shown is the one asked for, or the first the card has.
   const drillDownVariants = drillDownLoading || drillDownError ? [] : (drillDownData?.variants ?? []);
   const drillDownOutputs = drillDownLoading || drillDownError ? [] : (drillDownData?.outputs ?? []);
   const drillDownRolled = drillDownLoading || drillDownError ? [] : (drillDownData?.rolled ?? []);
@@ -1460,8 +1463,11 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     switch (section) {
       case "choices":
         return drillDownVariants.length > 0;
+      // R5692000: Outputs for what the card made or offered, or a token its text names; Outcomes for what it rolled.
       case "outputs":
-        return drillDownOutputs.length > 0 || drillDownRolled.length > 0 || drillDownTokens.length > 0;
+        return drillDownOutputs.length > 0 || drillDownTokens.length > 0;
+      case "outcomes":
+        return drillDownRolled.length > 0;
       case "faces":
         return drillDownFaces !== undefined;
     }
@@ -2828,11 +2834,9 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                           showRanges={showRanges}
                         />
                       )}
-                      {/* R4707002: a card that rolled but made nothing shows its rolled tables alone. */}
-                      {extendedShown === "outputs" && (drillDownOutputs.length > 0 || drillDownRolled.length === 0) && (
-                        <OutputsTable outputs={drillDownOutputs} showRanges={showRanges} onOpen={openOutput} />
-                      )}
-                      {extendedShown === "outputs" &&
+                      {extendedShown === "outputs" && <OutputsTable outputs={drillDownOutputs} showRanges={showRanges} onOpen={openOutput} />}
+                      {/* R5692000: what the card rolled has a segment of its own, after Outputs. */}
+                      {extendedShown === "outcomes" &&
                         drillDownRolled.map((group) => <RolledTable key={group.kind} group={group} showRanges={showRanges} />)}
                       {extendedShown === "faces" && drillDownFaces && <FacesTable faces={drillDownFaces} showRanges={showRanges} />}
                       {extendedShown === undefined && <p className="stats-empty-sub">{t("Details unavailable.")}</p>}
