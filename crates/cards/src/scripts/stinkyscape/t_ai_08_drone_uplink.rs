@@ -1,20 +1,13 @@
-//! S T-AI-8 Drone Uplink (SPEC §7, §8.10 row T-AI-8; R62, R64, R78, R482, R1852000, R1881005): (2) Field
-//! Spell, AI, Token (no printed rarity), an AI generated token of the Stinkyscape set, built
-//! by S21.
-//!   Base:    "End of turn: Summon a Drone Interceptor. It gains Starship Piece."
-//!   Radiant: "End of turn: Summon a Radiant Drone Interceptor. It gains Starship Piece."
-//! Engine: End of turn (R62), its controller's: a summon of the Drone Interceptor into their leftmost open
-//!   unit zone (R64), its `keywords` rider granting it Starship Piece as it lands (kept until it leaves the
-//!   field, R78), with a full unit row their leftmost open backrow zone (R2248000); with no open zone
-//!   nothing. When it dies a copy fuses into its owner's Dormant Starship
-//!   as a printed piece's does (R1852000), a plain Drone Interceptor, the granted keyword not carried
-//!   (R1881005). Radiant: a Radiant Interceptor. Declares no numbers (R482).
+//! S T-AI-8 Drone Uplink (SPEC §7, §8.10 row T-AI-8; R62, R64, R78, R482, R1852000, R1881005, R2248000).
+//! End of turn (R62), its controller's: summon the Drone Interceptor into their leftmost open unit zone
+//! (R64), its `keywords` rider granting Starship Piece (kept until it leaves the field, R78), a full unit row
+//! the leftmost open backrow zone (R2248000). Its death fuses a plain Interceptor copy into the Dormant
+//! Starship, the granted keyword not carried (R1852000, R1881005). Declares no numbers (R482).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-t-ai-08";
 
-/// The Drone Interceptor token (§8.10 T-drone-interceptor).
 const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
 
 fn face(radiant: bool) -> Script {
@@ -37,7 +30,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S T-AI-8 Drone Uplink — SPEC §8.10 row T-AI-8, BUILD M12 row S T-AI-8 (R1881005, R2248000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

@@ -1,20 +1,13 @@
-//! SPEC §8.12 S+ #23 GIGA-ify, a card of the Stinkyscape+ set (R1420, R3535000). Built by S08 (#3555).
-//! Make a permanent in your hand **GIGA** and **Indestructible.**  
-//! \~\~  
-//! Make two permanents in your hand **GIGA** and **Indestructible**
-//!
+//! SPEC §8.12 S+ #23 GIGA-ify (R1420, R3535000).
 //! "A permanent in your hand" is a declared hand pick (R81, R3555000): a Unit, Field Spell, Trap or
-//! Field Trap — never a Spell. Each pick is given GIGA and Indestructible in the hand and keeps them
-//! onto the field (R1878003), where it enters GIGA (R3546002). The Radiant face picks two; fewer
-//! resolve on what there is (R90).
+//! Field Trap, never a Spell. Each pick is given GIGA and Indestructible in the hand and keeps them
+//! onto the field (R1878003), where it enters GIGA (R3546002); fewer picks resolve on what there is (R90).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-023";
 
-/// The base face marks one permanent; the Radiant face two.
 const BASE_PICKS: i32 = 1;
-/// The Radiant face marks two permanents.
 const RADIANT_PICKS: i32 = 2;
 
 fn giga_ify(picks: i32) -> Script {
@@ -69,14 +62,12 @@ mod tests {
     /// random discard (R5382016).
     const OVERFLOW_ERROR: &str = "felinorsvshumans-129";
 
-    /// p1 holds GIGA-ify (radiant or not) with the named other cards, mana to cast it.
     fn holding(radiant: bool, seed: &str, others: Value) -> Scenario {
         let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
         hand.extend(others.as_array().cloned().unwrap_or_default());
         weapon_board(seed, json!({ "hand": hand, "mana": 10 }), json!({}))
     }
 
-    /// The instance id of p1's held card with this def id.
     fn held_id(s: &Scenario, def: &str) -> String {
         s.hand(P1).iter().find(|card| card.def_id == def).unwrap().id.clone()
     }
@@ -109,7 +100,6 @@ mod tests {
             for keyword in ["GIGA", "Indestructible"] {
                 assert!(keyword_kinds(&s, &unit).contains(&keyword.to_string()), "hand has {keyword}");
             }
-            // Kept onto the field (R1878003), where it enters GIGA (R3546002).
             s.play(unit.as_str(), json!({ "zone": 1 }));
             assert_eq!(s.card(unit.as_str()).giga, Some(true));
             for (row, lane) in [(Row::Units, 1), (Row::Units, 2), (Row::Backrow, 1), (Row::Backrow, 2)] {

@@ -1,17 +1,9 @@
-//! S #121 System Schematic (SPEC §8.10 row S 121; §2.4, R81, R783012, R1838000, R3039001): (1) Spell, Epic,
-//! Tradable, Flashback.
-//!   Base:    "Tradable, Flashback / Add your choice of a Core System, a Secure System, an Unsecure System or
-//!            a Wild System to your hand."
-//!   Radiant: "Tradable, Flashback / Add your choice of a Radiant Core System, Radiant Secure System, Radiant
-//!            Unsecure System or Radiant Wild System to your hand." (R5355001: Radiant before each, #5355)
-//!
-//! Tradable (R1838000) and Flashback (R783012) are catalog keywords the engine plays, on both faces since
-//! #3142: one Trade a turn from the hand, and from its owner's graveyard it is offered once as a play at
-//! its price, once for each of its four modes, that play choosing its own and spending the Flashback
-//! (R783013, upheld by R3039001).
-//! Engine: four modes, one per System (S #117 to #120), chosen with the play (R81), its player's
-//! choice and not a random pick (ST-S14-10); the Cry is one `add_to_hand` of the chosen System, a
-//! full hand burning it (§2.4). Radiant: the one added is Radiant. Declares no numbers.
+//! S #121 System Schematic (SPEC §8.10 row S 121; §2.4, R81, R783012, R783013, R1838000, R3039001, R5355001).
+//! Tradable and Flashback are catalog keywords the engine plays, on both faces: one Trade a turn from
+//! the hand, and from the graveyard one play per mode at its price, choosing its own and spending the
+//! Flashback. Four modes, one per System (S #117 to #120), chosen with the play (R81), not at random
+//! (ST-S14-10); the Cry is one `add_to_hand` of the chosen System, a full hand burning it. Radiant:
+//! the one added is Radiant (R5355001).
 
 use jackioh_engine::prelude::*;
 
@@ -50,7 +42,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #121 System Schematic — SPEC §8.10 row S 121, BUILD M12 row S 121.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -112,7 +103,7 @@ mod tests {
         *s.state_mut() = result.state;
     }
 
-    /// #3142: both faces print Tradable and Flashback.
+    /// Both faces print Tradable and Flashback.
     #[test]
     fn it_prints_tradable_and_flashback_on_both_faces() {
         for radiant in [false, true] {
@@ -124,7 +115,7 @@ mod tests {
         }
     }
 
-    /// #3142, R1838000: it is traded from the hand, once a turn: it goes into the library for a draw.
+    /// R1838000: it is traded from the hand, once a turn: it goes into the library for a draw.
     #[test]
     fn r1838000_it_is_traded_from_the_hand_for_a_draw_once_a_turn() {
         for radiant in [false, true] {
@@ -142,7 +133,7 @@ mod tests {
         }
     }
 
-    /// #3142, R783012, R3039001: it is replayed from the graveyard once at its price, the play choosing its
+    /// R783012, R3039001: it is replayed from the graveyard once at its price, the play choosing its
     /// mode and adding that System, and that play spends its Flashback (R783013).
     #[test]
     fn r3039001_it_is_replayed_from_the_graveyard_once_choosing_its_mode() {

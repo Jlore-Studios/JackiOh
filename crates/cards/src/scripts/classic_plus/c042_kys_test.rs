@@ -1,13 +1,7 @@
-//! C+ #42 KY's Test (SPEC §8.7 row 42, R420, R465, R580, R2179003). (1) Spell, KY, Legendary.
-//!   Offer an Easy, a Medium and a Hard problem, each showing a random reward from its list; choose one
-//!   and answer it; if you're right, gain its reward. Radiant: the same, and the reward cards are Radiant.
-//!
-//! The whole card is the engine's question-bank subsystem (E31): the reward rolls, the two prompts,
-//! the Easy generator and the grade. This file hands it the bank of Medium and Hard problems, which is
-//! card data (`crate::ky_test_bank`).
-//!
-//! Issue #2179 (R2179003): the Easy problems are four-digit sums and differences, v0.5.2's whole bank
-//! is Medium, and the Hard bank is graduate mathematics.
+//! C+ #42 KY's Test (SPEC §8.7 row 42, R420, R465, R580, R2179003).
+//! The whole card is the engine's question-bank subsystem (E31): reward rolls, prompts, Easy generator and
+//! grade. This file hands it the Medium and Hard bank (`crate::ky_test_bank`). R2179003: Easy problems are
+//! four-digit sums and differences, Hard is graduate mathematics.
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::subsystems::ky_test::{KyTestEasy, KyTestProblem, ky_test_script_with};
@@ -32,16 +26,15 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.5.2 its Easy problems were two-digit sums and its bank v0.5.2's;
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.2 its Easy problems were two-digit sums and its bank v0.5.2's; `KEPT_SCRIPTS`
+/// folds those replays under it.
 pub fn script_v0_5_2() -> CardScripts {
     let base = ky_test(&KY_TEST_BANK_V0_5_2, KyTestEasy::Sums);
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// C+ #42 KY's Test — SPEC §8.7 row 42, R420, R465, R580, BUILD M9 row C+ 42. The engine proves the
-// machinery with a fixture bank; this file proves the real card, bank and reward pools again.
+// C+ #42 KY's Test (SPEC §8.7 row 42, R420, R465, R580): this file proves the real card, bank and reward pools.
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
@@ -76,7 +69,6 @@ mod tests {
         KY_TEST_REWARDS.of(difficulty_of(name))
     }
 
-    /// KY's Test cast from p1's hand, its first prompt open.
     fn cast(seed: &str, radiant_face: bool, hand: &[&str]) -> Scenario {
         let mut cards = vec![json!({ "def": TEST, "radiant": radiant_face })];
         cards.extend(hand.iter().map(|id| json!(id)));
@@ -115,7 +107,6 @@ mod tests {
         }
     }
 
-    /// Choose the difficulty, then answer rightly or wrongly.
     fn take<'a>(s: &'a mut Scenario, difficulty: &str, right: bool) -> &'a mut Scenario {
         s.answer(json!(difficulty));
         let correct = key(s);
@@ -127,7 +118,6 @@ mod tests {
         s.answer(json!(format!("mode:{letter}")))
     }
 
-    /// The cards the reward put in p1's hand (the filler excluded).
     fn gained(s: &Scenario) -> Vec<Value> {
         crate::hand_and_summoned_tatches(s, P1)
             .into_iter()
@@ -282,8 +272,7 @@ mod tests {
             assert_eq!(problem.map(|entry| entry.difficulty.to_string()), Some("Hard".to_string()));
         }
 
-        /// The Easy prompt's operands and whether it subtracts, parsed by hand (no regex crate in the
-        /// pure crates).
+        /// The Easy prompt's operands and whether it subtracts, parsed by hand (no regex crate in the pure crates).
         fn easy_operands(prompt: &str, written: &str) -> Option<(i64, i64)> {
             let digits = |text: &str| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
             prompt
@@ -411,9 +400,8 @@ mod tests {
             assert_eq!(gained(&s), vec![coin.clone(), coin.clone(), coin]);
         }
 
-        /// The 2-cost KY cards are Conjure KY, Core #82 KY's Trial (since #3136), C+ #62, M+ #20, M+ #25 KY's
-        /// Intuition (since #3138), Stinkyscape #25 (#1884) and Felinors vs Humans #92 (#5222): the seeds show
-        /// the whole pool rather than one pick.
+        /// The 2-cost KY cards (Conjure KY, Core #82, C+ #62, M+ #20, M+ #25, Stinkyscape #25, FvH #92): the
+        /// seeds show the whole pool rather than one pick.
         #[test]
         fn r420_easy_a_random_2_cost_ky_card_conjure_ky_among_them() {
             const TWO_COST_KY: [&str; 7] = [
@@ -426,8 +414,7 @@ mod tests {
                 "felinorsvshumans-092",
             ];
             let mut seen: BTreeSet<String> = BTreeSet::new();
-            // Seven cards since the Felinors vs Humans release (#5222): 40 seeds miss one about one time in
-            // 70.
+            // Seven cards: 40 seeds miss one about one time in 70.
             for n in 0..40 {
                 let mut s = rolled("Easy", "ky", false, &[FILLER], &format!("two{n}-"));
                 take(&mut s, "Easy", true);
@@ -526,7 +513,6 @@ mod tests {
 
         #[test]
         fn r420_hard_kys_gift_at_its_printed_4() {
-            // Patch v0.3.10 (#831): no longer at (0).
             let mut s = cast("kys-test-gift", false, &[FILLER]);
             take(&mut s, "Hard", true);
             assert_eq!(gained(&s), vec![json!({ "defId": GIFT, "radiant": false })]);
@@ -561,7 +547,6 @@ mod tests {
     mod pauses_and_replay_9_3 {
         use super::*;
 
-        /// One `answer` action on the open prompt, with a fresh nonce.
         fn answer_with(state: &GameState, option: &str, nonce: &mut u32) -> GameState {
             *nonce += 1;
             let action = Action::new(
@@ -588,7 +573,6 @@ mod tests {
             answer_key_of(&data)
         }
 
-        /// One action of the replayed game, logged as it is applied.
         fn act(state: &GameState, body: ActionBody, player: PlayerId, log: &mut Vec<Action>) -> GameState {
             let action = Action::new(body, player, format!("kys-replay-{}", log.len()));
             let result = reduce(state, &action);

@@ -1,12 +1,6 @@
-//! IA #202 Exponent (SPEC §8.13 row 202), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Start of turn: Double this's Attack."
-//!   Radiant: "Start of turn: Double this's Attack and Health."
-//!
-//! Engine: a `start_of_turn` hook (its controller's, R68): a permanent `buff` of its own Attack
-//! now — the Radiant face's, its Health now too — read through the layers as the hook resolves
-//! (§10.4), capped so no multiplied stat passes `MULTIPLIED_STAT_CAP` (R4079000). Built by C9
-//! (#4593).
+//! IA #202 Exponent (SPEC §8.13 row 202, R4577000).
+//! A `start_of_turn` hook (its controller's, R68): a permanent `buff` read through the layers as
+//! the hook resolves (§10.4), capped at `MULTIPLIED_STAT_CAP` (R4079000).
 
 use jackioh_engine::effects::buff;
 use jackioh_engine::prelude::*;
@@ -48,7 +42,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #202 Exponent — SPEC §8.13 row 202.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

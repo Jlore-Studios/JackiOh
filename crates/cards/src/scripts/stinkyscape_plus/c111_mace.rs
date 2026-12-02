@@ -1,33 +1,14 @@
-//! SPEC §8.12 S+ #111 Mace, a card of the Stinkyscape+ set (R1420, R3535000). Built by S12 (#3545).
-//! 2/2  
-//! **Immutable**  
-//! **Immune to spells**  
-//! **Ranged**  
-//! **Pierce**  
-//! Damage also **Burns 1**  
-//! **\~\~\~**  
-//! 4/4  
-//! **Immutable**  
-//! **Immune to spells**  
-//! **Ranged**  
-//! **Pierce**  
-//! Damage also **Burns 2**
-//!
-//! Damage also Burns N is the rider (R3540002): the script's `burnsOnDamage` flag, N declared as `burns` per face
-//! (R386). Issue #4292 took the Radiant face's Rush, catalog data (R767000).
-//! Since issue #5382 (R5382004) it prints Ranged and, on the Radiant face, Rush, with its Burns: no Immutable,
-//! Immune to Spells or Pierce, card data (R767000).
+//! SPEC §8.12 S+ #111 Mace (R1420, R3535000, R3540002, R386, R5382004, R767000).
+//! "Damage also Burns N" is the `burnsOnDamage` flag (R3540002), N declared as `burns` per face (R386).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-111";
 
-/// The printed Burns of each face, which the catalog declares as `burns` (R386); the engine reads the flag
-/// through `declared_or`, which moves it only by what a tune moved the declared number.
+/// The printed Burns of each face, the catalog's `burns` (R386); the engine reads the flag via `declared_or`.
 const BASE_BURNS: i32 = 1;
 const RADIANT_BURNS: i32 = 2;
 
-/// R3540002: "Damage also Burns N" as the `burnsOnDamage` flag.
 fn rides(burns: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -45,7 +26,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #111 Mace — SPEC §8.12 row 111.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -58,12 +38,11 @@ mod tests {
     const ATTACK: [i32; 2] = [2, 4];
     const HEALTH: [i32; 2] = [2, 4];
 
-    /// The card on p1's field, p1 to move.
     fn on_field(radiant: bool, enemies: Value) -> Scenario {
         crate::weapon_board("s111", json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!({ "field": enemies }))
     }
 
-    /// The card in hand with `fodder` units to pay its Tribute.
+    /// In hand, with `fodder` units to pay its Tribute.
     fn in_hand(radiant: bool, fodder: usize) -> Scenario {
         crate::weapon_board(
             "s111",
@@ -98,7 +77,7 @@ mod tests {
         }
     }
 
-    /// Issue #5382 took its Pierce: Armor takes its hit.
+    /// Armor takes its hit.
     #[test]
     fn r5382004_armor_takes_its_hit() {
         for radiant in [false, true] {
@@ -148,7 +127,7 @@ mod tests {
     mod radiant {
         use super::*;
 
-        /// Issue #5382 gave the Radiant face back the Rush issue #4292 took.
+        /// The Radiant face has Rush.
         #[test]
         fn r5382004_rush_attacks_a_unit_the_turn_it_is_played() {
             let mut s = in_hand(true, 0);

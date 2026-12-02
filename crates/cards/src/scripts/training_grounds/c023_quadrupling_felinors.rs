@@ -1,11 +1,6 @@
-//! SPEC §8.11 Training Grounds 23 Quadrupling Felinors: (3) Unit, Felinor, Rare, 3/4 → 6/8, a card of the
-//! held Training Grounds set (R1420, R2194000).
-//!
-//! Base:    "Cry: Summon 3 copies of this."
-//! Radiant: "Cry: Summon 3 copies of this."
-//! Engine: Core #12 Duplicating Felinors' `summon_copy` of itself, `copies` times: each copy is R57's
-//! (Radiant flag and buffs kept, damage reset), in the leftmost free zone (R64) or silently none (§3.2).
-//! Copies are summons and fire no Cry (R1), so the chain ends after one round.
+//! SPEC §8.11 TG #23 Quadrupling Felinors (R1420, R2194000).
+//! Core #12's `summon_copy` of itself, `copies` times: each copy is R57's (Radiant flag and buffs kept,
+//! damage reset), in the leftmost free zone (R64) or silently none (§3.2). Copies fire no Cry (R1).
 
 use jackioh_engine::prelude::*;
 
@@ -20,12 +15,11 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: the copies of a Radiant one are Radiant (R57).
+    // Same script: the copies of a Radiant one are Radiant (R57).
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// TG #23 Quadrupling Felinors — SPEC §8.11 row 23, BUILD M13 row TG 23 (R57).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

@@ -1,12 +1,7 @@
-//! SPEC §8.13 IA #117 Core Dump ((2) Field Trap, Epic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reveals when a friendly Unit dies: Shuffle a copy of it into your deck."
-//!   Radiant: "Reveals when a friendly Unit dies: Shuffle a Radiant copy of it into your deck."
-//!
-//! IA #111's trigger shape on a Field Trap: it answers its controller's Unit deaths (`is_unit_death`,
-//! R4423000) and shuffles a fresh copy of the card that died on the face it died with (R4577002)
-//! into its controller's deck, up to the library cap (R80, R316). A Field Trap stays after it fires
-//! and fires again, so every death shuffles another copy (R2657001); the Radiant face always
-//! shuffles a Radiant copy.
+//! SPEC §8.13 IA #117 Core Dump (R4577000).
+//! IA #111's trigger shape on a Field Trap: answers its controller's Unit deaths (`is_unit_death`,
+//! R4423000), shuffling a fresh copy on the face it died with (R4577002) up to the library cap (R80,
+//! R316). A Field Trap stays and fires again, so every death shuffles another copy (R2657001).
 
 use jackioh_engine::prelude::*;
 
@@ -47,7 +42,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #117 Core Dump — SPEC §8.13 row 117.
 #[cfg(test)]
 mod tests {
     use super::ID;

@@ -17,4 +17,5 @@ pub mod round_trips;
 pub mod season_start;
 pub mod seed_accounts;
 pub mod seed_catalog;
+pub mod stats_plans;
 pub mod timing_fit;

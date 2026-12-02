@@ -3737,11 +3737,12 @@ mod r4233000_read_on_open {
         assert_eq!(unread(&app, &bo).await, Vec::<Value>::new());
     }
 
-    /// #4291 (F12): the accept's `dailyAnswered` row links the board, but reading the board marks
-    /// only the game's move and ended rows, so the answer stays unread (unspecified: R4233000 names
-    /// no act that answers an answer).
+    /// #4291 (F12), R5638000: the accept's `dailyAnswered` row links the board, and reading the
+    /// board marks it read with the game's move and ended rows, so the challenger's bell drops its
+    /// dot for a game they are already in. The row's subject stays the challenge's id; a declined
+    /// answer has no board to open and is still marked only by the inbox.
     #[tokio::test]
-    async fn r4233000_opening_the_board_an_accept_links_leaves_its_answer_unread() {
+    async fn r5638000_opening_the_board_marks_the_accept_that_started_it() {
         let (app, ada, bo) = two_friends().await;
         read_all(&app, &ada).await;
         read_all(&app, &bo).await;
@@ -3770,11 +3771,40 @@ mod r4233000_read_on_open {
         assert_eq!(answered[0]["payload"]["matchId"], json!(match_id), "{answered:?}");
         assert_eq!(answered[0]["read"], json!(false), "{answered:?}");
 
+        // Reading the board marks the accept read: the subject stays the challenge's id and the
+        // social read drops to 0.
         let game = read(&app, &ada, &match_id).await;
         assert_eq!(game["matchId"], json!(match_id), "{game}");
         let answered = of_kind(&app, &ada, "dailyAnswered").await;
-        assert_eq!(answered[0]["read"], json!(false), "{answered:?}");
-        assert_eq!(social_unread(&app, &ada).await, json!(1));
+        assert_eq!(answered[0]["subject"], json!(challenge), "{answered:?}");
+        assert_eq!(answered[0]["read"], json!(true), "{answered:?}");
+        assert_eq!(social_unread(&app, &ada).await, json!(0));
+
+        // Acting on the board goes through the same mark: Ada concedes (legal without the move)
+        // and the answer stays read with nothing unread.
+        let (status, body) = send(
+            &app,
+            &ada,
+            &match_id,
+            game["seq"].as_i64().expect("a seq"),
+            "r5638000-concede",
+            json!({ "type": "concede" }),
+        )
+        .await;
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(body["over"], true, "{body}");
+        let answered = of_kind(&app, &ada, "dailyAnswered").await;
+        assert_eq!(answered[0]["read"], json!(true), "{answered:?}");
+        assert_eq!(social_unread(&app, &ada).await, json!(0));
+
+        // The purged-log read marks it too: once the purge takes the log, the board opens as its
+        // result with `expired` and the answer still read.
+        assert!(purge_its_log(&app, &match_id).await > 0, "the purge took the log");
+        let game = read(&app, &ada, &match_id).await;
+        assert_eq!(game["expired"], json!(true), "{game}");
+        let answered = of_kind(&app, &ada, "dailyAnswered").await;
+        assert_eq!(answered[0]["read"], json!(true), "{answered:?}");
+        assert_eq!(social_unread(&app, &ada).await, json!(0));
     }
 
     /// #4291 (F13), R5535000: a challenge its sender cancels, one an unfriending closes (R3727007)
@@ -3856,7 +3886,7 @@ mod r4233000_read_on_open {
         let match_id = begun(&app, &ada, &bo).await;
         let (on_move, _) = holder(&app, [&ada, &bo], &match_id).await;
         let before = read(&app, on_move, &match_id).await;
-        fail_on(&app, "notifications.markSubject", "the store cannot answer").await;
+        fail_on(&app, "notifications.markGame", "the store cannot answer").await;
         // Every mark fails, and the move is still answered: the failure is logged, never the
         // act's.
         let game = read(&app, on_move, &match_id).await;

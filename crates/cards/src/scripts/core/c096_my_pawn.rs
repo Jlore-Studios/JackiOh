@@ -1,21 +1,14 @@
-//! #96 My Pawn (SPEC §8.5, §4.2 step 4, §6.3 "Cancel an attack", §10.7's AI bullet, R44, R84,
-//! R276, R283). Trap, cost 1, Mythic.
-//!   Base:    "When the opponent declares an attack that would be lethal to your hero: cancel it,
-//!             and an AI plays the rest of their turn with random legal actions"
-//!   Radiant: "When the opponent declares an attack that would be lethal to your hero: cancel it,
-//!             destroy the attacker, and an AI plays the rest of their turn with random legal
-//!             actions" (§8's cell "Also destroy the attacker"; R276 gave the card its Radiant face).
-//! Trigger in §4.2 step 4 trap window on attackDeclared against hero (R100, §10.3; R61 arms until lethal).
-//! Subsystems calculate lethal damage (subsystems/lethal.rs, R44; forced attacks ignored, R121, R53).
-//! Effects in order (CLAUDE.md rule 5): cancel_attack, then (if radiant) destroy attacker (§6.3, R46, R283, R174, R102), then ai_plays_out_turn (R84, R152).
-//! Glow indicates lethal attacker on board (R662).
+//! #96 My Pawn (SPEC §8.5, §4.2 step 4, §6.3 "Cancel an attack", §10.7's AI bullet, R44, R84, R276, R283).
+//! Trigger in the §4.2 step 4 trap window on attackDeclared against the hero (R100, §10.3; R61 arms
+//! until lethal). `subsystems/lethal.rs` computes lethal damage (R44; forced attacks ignored, R121,
+//! R53). Effects in order: cancel_attack, then (radiant) destroy attacker (§6.3, R46, R283, R174,
+//! R102), then ai_plays_out_turn (R84, R152). The glow marks a lethal attacker on board (R662).
 
 use jackioh_engine::effects::{ai_plays_out_turn, cancel_attack};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-096";
 
-/// R61, R44: armed on opponent declaration lethal to controller's hero.
 fn would_be_lethal(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::AttackDeclared {
         attacker_id,
@@ -26,7 +19,7 @@ fn would_be_lethal(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     else {
         return false;
     };
-    // §4.2's forced attacks are declared by the compelling effect, not by the opponent (R53).
+    // §4.2: forced attacks are declared by the compelling effect, not the opponent (R53).
     if *forced {
         return false;
     }
@@ -34,7 +27,6 @@ fn would_be_lethal(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let Some(attacker) = find_instance(ctx.state, attacker_id) else {
         return false;
     };
-    // "the opponent declares": a trap never answers its own controller's attack.
     if attacker.controller != opponent_of(ctx.controller) {
         return false;
     }
@@ -42,7 +34,6 @@ fn would_be_lethal(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let Some(target) = attack_target_of(ctx.state, target_id) else {
         return false;
     };
-    // R44: counts Trample excess towards trap controller's hero.
     if subsystems::defending_hero(&target) != ctx.controller {
         return false;
     }
@@ -50,10 +41,8 @@ fn would_be_lethal(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     subsystems::is_lethal(ctx.state, attacker, &target)
 }
 
-/// R283: radiant text adds `destroys_attacker`; shared `when` predicate.
 fn my_pawn(destroys_attacker: bool, when: &TriggerWhen) -> TriggerDef {
-    // §8.5's clauses in its order. `player: "enemy"` is the attacker's side relative to the trap's
-    // controller, which the predicate above has already established.
+    // `player: "enemy"` is the attacker's side relative to the trap's controller (§8.5).
     let mut trigger = TriggerDef::new("my-pawn", &[GameEventType::AttackDeclared], move |_ctx, _event| {
         let mut cancel = json!({});
         if destroys_attacker {
@@ -69,7 +58,6 @@ fn my_pawn(destroys_attacker: bool, when: &TriggerWhen) -> TriggerDef {
     trigger
 }
 
-/// R662: armed while an enemy unit on the field could swing for lethal at its controller's hero.
 fn condition_met(ctx: ConditionContext<'_>) -> bool {
     ctx.zone == ConditionZone::Field && !lethal_attackers_of(ctx.state, ctx.controller).is_empty()
 }
@@ -90,8 +78,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #96 My Pawn — SPEC §8.5 row 96, BUILD M4-T4 row 96 (R44, R46, R84, R276, R283; §4.2 step 4, §6.3, §10.7).
-// Tests check `when` predicate directly for lethal boundary and R662 yellow glow (`conditionMet`).
+// #96 (SPEC §8.5 row 96, BUILD M4-T4 row 96; R44, R46, R84, R276, R283; §4.2 step 4, §6.3, §10.7).
+// Tests check `when` directly for the lethal boundary, and R662's glow (`conditionMet`).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -104,16 +92,12 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const MY_PAWN: &str = "core-096";
-    /// A 6-attack Unit with no keywords: a plain 6-damage swing.
     const ATTACKER: &str = "stand-in (3) 6/8 R12/16";
-    /// #73 Anti-oneshot Armor: `staticFlags.antiOneshot`, so §4.4 step 3 clamps to 5 (radiant 3).
     const ANTI_ONESHOT: &str = "core-073";
-    /// A 1/1 body to be attacked, so Trample excess has something to spill past (§4.4 step 9).
     const SMALL: &str = "core-t-felinor";
 
     use crate::js;
 
-    /// The only trigger the card registers; `when` is where every arming condition lives (R61).
     fn trigger(face: &str) -> TriggerDef {
         let scripts = script();
         let chosen = if face == "base" { scripts.base } else { scripts.radiant };
@@ -133,7 +117,6 @@ mod tests {
         }
     }
 
-    /// Builds `when` context as in `traps::fire_trap`.
     fn arms(s: &Scenario, event: &GameEvent) -> bool {
         let trap = s.card(MY_PAWN).clone();
         let mut state = s.state().clone();
@@ -160,7 +143,6 @@ mod tests {
         field: Option<Vec<Value>>,
     }
 
-    /// p1 holds the trap; p2 is active and swings at p1's hero for 6.
     fn swing(p1: Swing) -> Scenario {
         let mut side = json!({ "health": p1.health });
         if let Some(armor) = p1.armor {
@@ -184,7 +166,6 @@ mod tests {
         s.card(card).id.clone()
     }
 
-    /// Granting keyword on a fixture writes state directly (CLAUDE.md rule 5).
     fn grant_trample(s: &mut Scenario, instance_id: &str) {
         find_instance_mut(s.state_mut(), instance_id)
             .expect("the attacker is on the field")
@@ -197,8 +178,7 @@ mod tests {
         #[test]
         fn r61_the_arming_condition_is_a_when_predicate_not_an_empty_run() {
             crate::register_all();
-            // `traps.rs`: "`run` returning `[]` is a trap that fired for nothing — it can never mean
-            // 'this event was not mine'", so a non-lethal swing must be refused before `run`.
+            // `traps.rs`: a trap whose `run` returns `[]` fired for nothing, so a non-lethal swing is refused before `run`.
             assert!(trigger("base").when.is_some());
         }
 
@@ -241,7 +221,7 @@ mod tests {
             let armored = swing(Swing { health: 6, armor: Some(1), ..Swing::default() });
             assert!(!arms(&armored, &attack_declared(&id_of(&armored, ATTACKER), "hero-p1", false)));
 
-            // 6 − 1 Armor = 5, which is exactly lethal at 5 (§4.4 step 2, §4.5 step 2).
+            // 6 − 1 Armor = 5, exactly lethal (§4.4 step 2, §4.5 step 2).
             let exact = swing(Swing { health: 5, armor: Some(1), ..Swing::default() });
             assert!(arms(&exact, &attack_declared(&id_of(&exact, ATTACKER), "hero-p1", false)));
         }
@@ -272,7 +252,6 @@ mod tests {
                 "p1": { "health": 3, "backrow": [MY_PAWN, { "def": ANTI_ONESHOT, "radiant": true }] },
                 "p2": { "field": [ATTACKER] },
             }));
-            // ANTI_ONESHOT_CAP.radiant is 3, so 3 is exactly lethal and 4 is not.
             assert!(arms(&exact, &attack_declared(&id_of(&exact, ATTACKER), "hero-p1", false)));
         }
 
@@ -283,12 +262,11 @@ mod tests {
             let attacker = id_of(&s, ATTACKER);
             let victim = id_of(&s, SMALL);
 
-            // §4.4 step 9 sends only the excess on: 6 − the 1/1's 1 health = 5, exactly lethal at 5.
+            // §4.4 step 9 sends only the excess on: 6 − 1 = 5, exactly lethal.
             grant_trample(&mut s, &attacker);
             assert!(arms(&s, &attack_declared(&attacker, &victim, false)));
 
             let plain = swing(Swing { health: 5, field: Some(vec![json!(SMALL)]), ..Swing::default() });
-            // No Trample: the hit stops on the unit, so no hero damage is projected at all.
             assert!(!arms(&plain, &attack_declared(&id_of(&plain, ATTACKER), &id_of(&plain, SMALL), false)));
         }
     }
@@ -304,7 +282,6 @@ mod tests {
                 "p1": { "health": 6, "backrow": [MY_PAWN], "field": [ATTACKER] },
                 "p2": { "health": 6 },
             }));
-            // p1's own 6-damage swing would be lethal to p2, and p1's trap is not interested.
             assert!(!arms(&s, &attack_declared(&id_of(&s, ATTACKER), "hero-p2", false)));
         }
 
@@ -312,7 +289,7 @@ mod tests {
         fn r121_a_forced_attack_is_declared_by_the_effect_not_the_player_so_a_trigger_keyed_to_an_opponent_s_declaration_does_not_arm() {
             crate::register_all();
             let s = swing(Swing { health: 6, ..Swing::default() });
-            // §4.2, R53: forced attack skips steps 1-3, spends no exertion.
+            // §4.2, R53: a forced attack skips steps 1-3.
             assert!(!arms(&s, &attack_declared(&id_of(&s, ATTACKER), "hero-p1", true)));
         }
 
@@ -321,9 +298,8 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "my-pawn-other-hero",
                 "active": "p2",
-                // p1 holds the trap at 1 health, so anything reaching it would be lethal.
                 "p1": { "health": 1, "backrow": [MY_PAWN] },
-                // §4.4 step 9: Trample excess goes to target's controller's hero.
+                // §4.4 step 9: Trample excess goes to the target's controller's hero.
                 "p2": { "health": 30, "field": [ATTACKER, SMALL] },
             }));
             let attacker = s.unit(P2, 1);
@@ -340,29 +316,20 @@ mod tests {
         }
     }
 
-    // R44, R84, R152: base trap cancel, lockout, and AI play.
+    // §8; R44, R84, R152: base trap cancel, lockout, and AI play.
 
-    // Radiant: "cancel it, destroy the attacker, and an AI plays the rest of their turn" (R283)
 
-    /// #68, a 5/5 with nothing that fires in combat: the plain lethal swing at a 5-health hero.
     const SORCERER: &str = "core-068";
-    /// #56 Jilliax: its radiant face is a 6/4 with Rush, Taunt, Lifesteal, Divine Shield and Reborn.
     const JILLIAX: &str = "core-056";
-    /// #66 The Rock, 10/10 Indestructible: the one Indestructible unit in Core.
     const ROCK: &str = "core-066";
-    /// Cards for the AI's turn, as the other My Pawn tests give it (my_pawn.rs).
     const STOCKPILE: &str = "core-005";
     const TIMMY: &str = "core-011";
     const GIGA: &str = "core-029";
-    /// #3 Right-house defender, 1/1 Taunt, Divine Shield, Reborn: a lethal swing at a 1-health hero.
     const RIGHT_HOUSE: &str = "core-003";
-    /// #89 Corpse Eater: in hand, it gains the attack and max health of each unit that dies (R38).
     const CORPSE_EATER: &str = "core-089";
-    /// #20 Pointmaster: its radiant face is a 12/2 with Rush, First Strike and Divine Shield, and no Reborn.
     const POINTMASTER: &str = "core-020";
 
-    /// p1 swings `attacker` from lane 1 at p2's hero, which is at `health` behind a face-down My Pawn of
-    /// the given face. p1 holds cards for the AI turn the trap hands over.
+    /// p1 swings `attacker` from lane 1 at p2's hero (at `health`) behind a face-down My Pawn of `face`.
     fn pawn_game(attacker: Value, health: i32, face: &str) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "seed": "my-pawn-r283",
@@ -379,7 +346,6 @@ mod tests {
         (s, unit)
     }
 
-    /// The event types from the trap's cancel on, `count` of them: what the trap's list did first.
     fn from_cancel(s: &Scenario, count: usize) -> Vec<String> {
         let all = events_json(s);
         let at = all
@@ -405,7 +371,6 @@ mod tests {
     }
 
     fn turn_went_on(s: &Scenario, from: PlayerId) {
-        // The AI played the rest of the turn out and ended it (R44, R152).
         assert!(any_event(s, "turnEnded"));
         assert_ne!(s.state().active, from);
         assert!(!s.state().players[from].ai_turn);
@@ -419,13 +384,11 @@ mod tests {
             crate::register_all();
             let (mut s, attacker) = pawn_game(json!(SORCERER), 5, "radiant");
 
-            // Canceled: no combat, so the hero took nothing (R44).
             s.expect_health(P2, 5);
             assert_eq!(events_json(&s).iter().filter(|event| event["type"] == "attackCancelled").count(), 1);
             assert!(!any_event(&s, "damage"));
 
-            // The attacker is destroyed, after the cancel, and collected right then — before any event
-            // of the AI's turn.
+            // Destroyed after the cancel, collected before any event of the AI's turn.
             assert_eq!(from_cancel(&s, 3), vec!["attackCancelled", "destroyed", "enteredGraveyard"]);
             assert_eq!(events_on(&s, &attacker.id, "destroyed"), 1);
             s.expect_in_zone(&attacker, "graveyard");
@@ -436,12 +399,10 @@ mod tests {
         #[test]
         fn r283_the_destroy_is_ordinary_a_reborn_attacker_comes_back_before_the_ai_takes_the_turn() {
             crate::register_all();
-            // A radiant Jilliax's Divine Shield does not stop a destroy (§6.3), and its Reborn answers it.
             let (mut s, attacker) = pawn_game(json!({ "def": JILLIAX, "radiant": true }), 6, "radiant");
 
             s.expect_health(P2, 6);
-            // §4.5 step 4: Reborn returns it to the zone it reserved (R64), at 1 health, straight after
-            // the collection and ahead of the AI turn.
+            // §4.5 step 4: Reborn returns it to its reserved zone (R64) at 1 health, ahead of the AI turn.
             assert_eq!(from_cancel(&s, 3), vec!["attackCancelled", "destroyed", "summoned"]);
             assert_eq!(s.card(&attacker).reborn_spent, Some(true));
             s.expect_in_zone(&attacker, "field");
@@ -451,16 +412,15 @@ mod tests {
         #[test]
         fn r283_r46_an_indestructible_attacker_is_knocked_down_instead_and_the_attack_is_canceled_either_way() {
             crate::register_all();
-            // #66 The Rock: a 10/10 Indestructible, in Attack Position, with no Taunt (R347 takes any).
+            // #66 The Rock: 10/10 Indestructible, no Taunt (R347 takes any).
             let (mut s, attacker) = pawn_game(json!(ROCK), 10, "radiant");
 
-            // Canceled: the 10 never landed.
             s.expect_health(P2, 10);
             assert!(!events_json(&s)
                 .iter()
                 .any(|event| event["type"] == "damage" && event["sourceId"] == attacker.id.as_str()));
 
-            // R46, R91: destroy mark on Indestructible does not kill; reports nothing.
+            // R46, R91: a destroy mark on Indestructible does not kill.
             assert_eq!(from_cancel(&s, 1), vec!["attackCancelled"]);
             assert_eq!(events_on(&s, &attacker.id, "positionSwitched"), 0);
             assert_eq!(events_on(&s, &attacker.id, "keywordGranted"), 0);
@@ -472,7 +432,7 @@ mod tests {
         #[test]
         fn r283_destroy_is_not_damage_an_attacker_with_divine_shield_is_destroyed_all_the_same_its_shield_unspent() {
             crate::register_all();
-            // §6.1, §6.3: Divine Shield negates damage, not destroy. Radiant #20 has no Reborn.
+            // §6.1, §6.3: Divine Shield negates damage, not destroy.
             let printed: Vec<Value> = js(&crate::card_def(POINTMASTER))["radiant"]["keywords"]
                 .as_array()
                 .cloned()
@@ -484,11 +444,9 @@ mod tests {
             assert!(!printed.contains(&json!("Reborn")));
             let (mut s, attacker) = pawn_game(json!({ "def": POINTMASTER, "radiant": true }), 12, "radiant");
 
-            // Canceled: the 12 never landed.
             s.expect_health(P2, 12);
             assert!(!any_event(&s, "damage"));
 
-            // Destroyed after the cancel and collected before the AI's turn, the shield never spent.
             assert_eq!(from_cancel(&s, 3), vec!["attackCancelled", "destroyed", "enteredGraveyard"]);
             assert_eq!(events_on(&s, &attacker.id, "destroyed"), 1);
             assert_eq!(events_on(&s, &attacker.id, "divineShieldLost"), 0);
@@ -499,7 +457,7 @@ mod tests {
         #[test]
         fn r283_the_attacker_s_death_is_answered_before_the_ai_takes_the_turn_a_corpse_eater_in_the_ai_s_hand_eats_it_first() {
             crate::register_all();
-            // R212, #89: death dispatched and hand trigger run before AI acts.
+            // R212, #89: death dispatch and the hand trigger run before the AI acts.
             let mut s = scenario(json!({
                 "seed": "my-pawn-r283-eater",
                 "p1": {
@@ -519,7 +477,7 @@ mod tests {
             let attacker = s.unit(P1, 1).unwrap_or_else(|| panic!("p1 should have an attacker in lane 1"));
             s.attack(&attacker, "hero");
 
-            // The Sorcerer's 5 attack and 5 max health, gained while the Eater was still in hand (R38, R89).
+            // 5 attack/health gained while in hand (R38, R89).
             assert_eq!(js(&s.card(&eater).buffs), json!({ "attack": 5, "health": 5 }));
             let all = events_json(&s);
             let index_of = |kind: &str| -> isize {
@@ -547,7 +505,7 @@ mod tests {
         #[test]
         fn r283_r174_a_radiant_my_pawn_fused_onto_a_radiant_my_pawn_destroys_the_attacker_once_not_its_reborn_body_again() {
             crate::register_all();
-            // #85, R61, R77, R102: fused trap runs both texts in sequence.
+            // R77: a fused trap runs both texts in sequence.
             let mut s = scenario(json!({
                 "seed": "my-pawn-r283-fused",
                 "active": "p2",
@@ -555,7 +513,6 @@ mod tests {
                 "p1": {
                     "health": 1,
                     "field": ["core-008"],
-                    // A library, so p1's own draw after the AI turn takes no fatigue and the game goes on.
                     "library": [GIGA, GIGA],
                     "backrow": [
                         { "def": MY_PAWN, "faceUp": false, "radiant": true },
@@ -573,8 +530,7 @@ mod tests {
                 .unwrap_or_else(|| panic!("p2 should have its Right-house defender in lane 1"));
             s.attack(&attacker, "hero");
 
-            // The first half destroyed it and it came back through Reborn; the second half finds the
-            // attacker gone from the stay the declaration named, and leaves the new body alone (R174).
+            // The second half finds the attacker gone from the stay the declaration named (R174).
             assert_eq!(events_on(&s, &attacker.id, "destroyed"), 1);
             s.expect_in_zone(&attacker, "field");
             assert_eq!(s.card(&attacker).reborn_spent, Some(true));
@@ -612,7 +568,6 @@ mod tests {
             if radiant { "radiant" } else { "base" }
         }
 
-        /// R662: at 7 health it glows for its controller only, and the swing is canceled.
         fn glows_at_7(radiant: bool) {
             let face = face_of(radiant);
             let mut s = scenario(json!({
@@ -624,12 +579,10 @@ mod tests {
             assert!(backrow_glows(&s, 1, P1));
             assert!(!opponent_sees_glow(&s, 1, P1));
 
-            // The rest of the turn is played at random afterwards, so the cancel is what is read here.
             s.attack(SEVEN_SEVEN, "hero");
             assert!(any_event(&s, "trapFired"));
         }
 
-        /// R662: at 8 health it does not glow, and the swing lands.
         fn dark_at_8(radiant: bool) {
             let face = face_of(radiant);
             let mut s = scenario(json!({
@@ -645,7 +598,6 @@ mod tests {
             s.expect_health(P1, 1);
         }
 
-        /// R662: on its controller's own turn it glows for the blow on the board.
         fn glows_on_own_turn(radiant: bool) {
             let face = face_of(radiant);
             let s = scenario(json!({
@@ -696,11 +648,8 @@ mod tests {
     mod n96_my_pawn_behind_a_force_projector_r4032000 {
         use super::*;
 
-        /// S+ #42 Force Projector: "The first 5 damage allies would take per turn is nullified."
         const FORCE_PROJECTOR: &str = "stinkyscapeplus-042";
 
-        /// `pawn_game`'s board with a face-up Force Projector beside the trap, p1's 6-attack unit in
-        /// lane 1 not yet swung.
         fn behind_the_pool(health: i32, face: &str) -> (Scenario, CardInstance) {
             let s = scenario(json!({
                 "seed": format!("my-pawn-r4032000-{face}-{health}"),
@@ -723,7 +672,6 @@ mod tests {
         fn r4032000_a_force_projector_that_soaks_the_blow_leaves_my_pawn_face_down() {
             crate::register_all();
             for face in ["base", "radiant"] {
-                // 6 less the pool's 5 is 1, short of 4: no lethal blow on the board, and none declared.
                 let (mut s, unit) = behind_the_pool(4, face);
                 assert!(!backrow_glows(&s, 1, P2), "{face}");
                 s.attack(&unit, "hero");
@@ -740,7 +688,6 @@ mod tests {
         fn r4032000_a_blow_the_pool_leaves_lethal_still_fires_it() {
             crate::register_all();
             for face in ["base", "radiant"] {
-                // The 1 the pool leaves is lethal at 1, so the trap cancels the blow before it lands.
                 let (mut s, unit) = behind_the_pool(1, face);
                 assert!(backrow_glows(&s, 1, P2), "{face}");
                 s.attack(&unit, "hero");

@@ -1,19 +1,15 @@
-//! #12 Duplicating Felinors (SPEC §8.1): 3/4 → 6/8 Unit, Felinor, cost 2, Rare. Base "Cry: summon a
-//! copy of this unit"; the radiant cell says "Same", so the radiant face runs the same text (§8
-//! Conventions) on the 6/8 body, and its copy is a Radiant 6/8 too (R275). §8's Engine cell: "Copy
-//! per R57, placed per R64; the copy's Cry does not fire (§6.2)".
-//!
-//! R57: the copy keeps the radiant flag, buffs, granted keywords, Vanilla state and `statsOverride`,
-//! resets damage, exertion and counters, and takes the current turn as `summonedTurn` (§4.1). R64:
-//! with no free zone it fizzles silently. R1 / §6.2: copies fire no Cry, so the chain ends. A card
-//! may not rebuild an instance's state (CLAUDE.md rule 5), hence the engine's `summon_copy`.
+//! #12 Duplicating Felinors (SPEC §8.1, R78).
+//! The Radiant face runs the same text (§8), so its copy is Radiant too (R275). R57: the copy keeps the
+//! radiant flag, buffs, granted keywords, Vanilla state and `statsOverride`, resets damage, exertion and
+//! counters, and takes this turn as `summonedTurn` (§4.1); R64 places it or it fizzles silently. Copies
+//! fire no Cry (R1, §6.2), so the chain ends.
 
 use jackioh_engine::effects::summon_copy;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-012";
 
-/// The Cry's own instance is the source, so `{ of: "self" }` names it without touching state.
+/// `{ of: "self" }` names the source without touching state.
 fn cry() -> Hook {
     hook(|_ctx| vec![summon_copy(json_as(json!({ "of": { "of": "self" }, "player": "self" })))])
 }
@@ -30,15 +26,13 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #12 Duplicating Felinors (SPEC §8.1, BUILD M4-T4 row 12, R64, R57, R78).
-// Copy lands in leftmost free zone; buffs copied, damage not.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
 
     use crate::scenario;
 
-    /// The controller's unit row as def ids, lane 1 to 5, with `None` for an empty zone.
+    /// Lanes 1 to 5 as def ids, `None` for an empty zone.
     fn row(s: &Scenario, player: PlayerId) -> Vec<Option<String>> {
         (1..=5).map(|lane| s.unit(player, lane).map(|unit| unit.def_id)).collect()
     }
@@ -55,7 +49,7 @@ mod tests {
         row.iter().map(|id| id.map(str::to_string)).collect()
     }
 
-    /// HARNESS GAP (see the header): layer-4 buffs and damage, seeded on the hand instance.
+    /// HARNESS GAP: layer-4 buffs and damage, seeded on the hand instance.
     fn seed_history(s: &mut Scenario, id: &str, attack: i32, health: i32, damage: i32) {
         match find_instance_mut(s.state_mut(), id) {
             Some(felinors) => {
@@ -76,8 +70,7 @@ mod tests {
             #[test]
             fn r64_puts_the_copy_in_the_leftmost_free_unit_zone_not_the_lane_next_to_it() {
                 let mut s = scenario(json!({
-                    // Lanes 1 and 3 are taken: the Felinors takes 2 and its copy 4, "leftmost free",
-                    // never "adjacent" (§3.1 lanes).
+                    // Lanes 1 and 3 taken: the copy takes 4, "leftmost free", never "adjacent" (§3.1).
                     "p1": {
                         "field": [
                             { "def": "core-008", "lane": 1 },
@@ -102,7 +95,7 @@ mod tests {
 
                 s.play("core-012", json!({}));
 
-                // Two bodies, not a full board: the copy is a summon, and a summon fires no Cry (§6.2).
+                // Two bodies: the copy is a summon, which fires no Cry (§6.2).
                 assert_eq!(
                     row(&s, PlayerId::P1),
                     row_ids(&[Some("core-012"), Some("core-012"), None, None, None])
@@ -117,10 +110,10 @@ mod tests {
 
                 s.play("core-012", json!({}));
 
-                // The original: printed 3/4 plus the +2/+2 buff, three damage still on it.
+                // Printed 3/4 plus +2/+2, three damage still on it.
                 let original = lane(&s, PlayerId::P1, 1);
                 s.expect_stats(&original, json!({ "attack": 5, "health": 3, "maxHealth": 6 }));
-                // The copy: the same buff, no damage.
+                // The same buff, no damage.
                 let copy = lane(&s, PlayerId::P1, 2);
                 s.expect_stats(&copy, json!({ "attack": 5, "health": 6, "maxHealth": 6 }));
                 assert_eq!(copy.damage, 0);
@@ -140,7 +133,7 @@ mod tests {
 
                 s.play("core-012", json!({}));
 
-                // The Felinors took the last zone itself, so the copy found none and fizzled silently.
+                // The Felinors took the last zone, so the copy fizzled silently.
                 assert_eq!(
                     row(&s, PlayerId::P1),
                     row_ids(&[Some("core-008"), Some("core-008"), Some("core-008"), Some("core-008"), Some("core-012")])

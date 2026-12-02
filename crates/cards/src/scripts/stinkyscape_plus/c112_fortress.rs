@@ -1,12 +1,7 @@
-//! SPEC §8.12 S+ #112 Fortress, a card of the Stinkyscape+ set (R1420, R3535000). Built by S12 (#3545).
-//!   Base:    "Ranged, Armor 3. Damage also Burns {burns}. Cry: Overload ({mana})." (burns 2, mana 1)
-//!   Radiant: "Rush, Ranged, Armor 6. Damage also Burns {burns}. Cry: Overload ({mana})." (burns 4, mana 1)
-//!
-//! Since issue #5382 (R5382004): the Burns are the rider (R3540002), N declared as `burns` (R386), and the Cry
-//! is `crate::automa`'s Overload, which a card added with no Overload (S+ #129) does not pay; Ranged, Rush and
-//! the Armor are catalog data. Through v0.7.0 it printed Tribute 1, Immutable, Immune to Spells, Pierce and
-//! Armor 2 (Radiant 4), with no Burns and no Overload (`script_before_5382`, R767000); issue #4292 took the
-//! Radiant face's Rush, which issue #5382 gave back.
+//! SPEC §8.12 S+ #112 Fortress (R1420, R3535000, R5382004, R3540002, R386, R767000, R101).
+//! The Burns are the rider (R3540002), N declared as `burns` (R386); the Cry is `crate::automa`'s Overload,
+//! which a card with no Overload (S+ #129) does not pay. `script_before_5382` replays Tribute 1 (R101) with
+//! no Burns or Overload (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -14,10 +9,8 @@ use crate::automa::{automa, before_5382};
 
 pub const ID: &str = "stinkyscapeplus-112";
 
-/// The printed Burns of each face, which the catalog declares as `burns` (R386).
 const BASE_BURNS: i32 = 2;
 const RADIANT_BURNS: i32 = 4;
-/// "Tribute 1" (R101), through v0.7.0.
 const TRIBUTE_BEFORE_5382: i32 = 1;
 
 pub fn script() -> CardScripts {
@@ -27,13 +20,11 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0, Tribute 1 and no Burns or Overload (issue #5382). `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 1, no Burns or Overload); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5382() -> CardScripts {
     before_5382(Some(TRIBUTE_BEFORE_5382), None)
 }
 
-// S+ #112 Fortress — SPEC §8.12 row 112.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -49,7 +40,6 @@ mod tests {
     const ARMOR: [i32; 2] = [3, 6];
     const OVERLOAD: i32 = 1;
 
-    /// The card on p1's field, p1 to move.
     fn on_field(radiant: bool, enemies: Value) -> Scenario {
         crate::weapon_board("s112", json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!({ "field": enemies }))
     }
@@ -110,7 +100,7 @@ mod tests {
         assert_eq!(s.stats(ID).health, HEALTH[0] - (4 - ARMOR[0]).max(0));
     }
 
-    /// Issue #5382 took its Pierce: Armor takes its hit, and the Burns still ride it.
+    /// Armor takes its hit, and the Burns still ride it.
     #[test]
     fn r5382004_armor_takes_its_hit_and_it_burns() {
         for radiant in [false, true] {
@@ -132,7 +122,7 @@ mod tests {
         }
     }
 
-    /// R767000: the kept scripts ask Tribute 1 and give no Burns, as v0.7.0 did.
+    /// R767000: the kept scripts ask Tribute 1 and give no Burns.
     #[test]
     fn r767000_the_kept_script_asks_tribute_1_and_burns_nothing() {
         let kept = script_before_5382();

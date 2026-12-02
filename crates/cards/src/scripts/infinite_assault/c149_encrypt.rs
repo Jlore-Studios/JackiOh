@@ -1,9 +1,5 @@
-//! SPEC §8.13 IA #149 Encrypt ((1) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Give a friendly Unit Divine Shield and +{health} Health." (health 3)
-//!   Radiant: "Give a friendly Unit Divine Shield, +{health} Health and Immune to Spells." (health 6)
-//!
-//! Engine: the friendly Unit picked with the play (R656, aimed to help), granted Divine Shield and
-//! buffed +0/+{health} as it resolves; on the Radiant face, Immune to Spells last.
+//! SPEC §8.13 IA #149 Encrypt (R4577000).
+//! The friendly Unit picked with the play (R656, aimed to help); Immune to Spells is granted last.
 
 use jackioh_engine::effects::{buff, grant_keyword};
 use jackioh_engine::prelude::*;
@@ -46,7 +42,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #149 Encrypt — SPEC §8.13 row 149.
 #[cfg(test)]
 mod tests {
     use super::ID;

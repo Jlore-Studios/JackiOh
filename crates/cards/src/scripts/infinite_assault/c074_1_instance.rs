@@ -1,8 +1,5 @@
-//! SPEC §8.13 IA #74.1 Instance ((1) Unit token, 2/2 → 4/4), a token of the held Infinite Assault set (R4577000).
-//!   Base:    ""
-//!   Radiant: ""
-//!
-//! A vanilla token. IA #74 Parallel Instance, #81 Overprovision and #88 Scale Out summon it.
+//! SPEC §8.13 IA #74.1 Instance (R4577000).
+//! A vanilla token (§7).
 
 use jackioh_engine::prelude::*;
 
@@ -10,12 +7,10 @@ pub const ID: &str = "infiniteassault-074-1";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face doubles the stats: catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// IA #74.1 Instance — SPEC §7 (the Infinite Assault's tokens), §8.13 row 74.1.
 #[cfg(test)]
 mod tests {
     use super::ID;

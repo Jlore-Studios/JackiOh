@@ -1,27 +1,14 @@
 //! SPEC §8.10 Stinkyscape 150 Call to Chaos (Stinky Edition) (R28, R87, R423, R436, R1882001–R1882004).
-//! (4) Spell, Call to Chaos, Legendary.
-//!   Base:    "One random effect: Add a Radiant Faction: ETHICS and a Radiant Faction: Vanguard Coalition to
-//!            your hand; add A Very Dandy Lad and an Arctic Citadel to your hand, which cost (0); summon 3
-//!            random Quest or Wincon Field Spells into your backrow; add a random Acclaimed Stinkyscape
-//!            Unit to your hand and replenish as much mana as it costs; switch every enemy Unit to Attack
-//!            Position and Freeze them; fill your board with random Human Stinkyscape Units; Allure every
-//!            enemy Unit; for the rest of the game, whenever an Acclaimed card dies, its controller casts a
-//!            random Call to Chaos; summon a Stinkyscape Golem; cast a random Call to Chaos."
-//!   Radiant: "Three different random effects, resolved in the order listed: …" (the same ten).
-//!
 //! Core #95's subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_STINKY_EFFECTS`,
-//! `subsystems/call_to_chaos_stinky.rs`): the roll, the announcement both players read (R436), the
-//! chain cap counting casts of every edition (R28) and the order the Radiant's three resolve in (R423)
-//! are the one rule every edition shares. The face is passed explicitly, as C+ #73's file does. Its first
-//! entry's S #159 and S #95 are named Faction: ETHICS and Faction: Vanguard Coalition since #2521, the
-//! cards and the entry unchanged.
+//! `subsystems/call_to_chaos_stinky.rs`): the roll, the announcement both players read (R436), the chain
+//! cap counting casts of every edition (R28) and the Radiant's resolution order (R423) are shared by every
+//! edition. The face is passed explicitly, as C+ #73's file does.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-150";
 
 pub fn script() -> CardScripts {
-    // §8.10: "One random effect" of the ten.
     let base = Script {
         cry: Some(hook(|_ctx| {
             vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
@@ -32,7 +19,7 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // §8.10, R423: three different random effects of the ten, resolved in the order the list writes them.
+    // R423: three different random effects of the ten, resolved in the order the list writes them.
     let radiant = Script {
         cry: Some(hook(|_ctx| {
             vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
@@ -56,8 +43,7 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// The Call to Chaos pool of the sets that ship (R380, R1420). Re-pinned for the Training Grounds
-    /// release (#2204): its #39 joins it (R2200004).
+    /// The shipped Call to Chaos pool (R380, R1420); the Training Grounds #39 joins it (R2200004).
     const SHIPPED_EDITIONS: [&str; 6] = [
         "core-095",
         "classicplus-073",
@@ -66,7 +52,7 @@ mod tests {
         "stinkyscape-151",
         "traininggrounds-039",
     ];
-    /// S #159 Faction: ETHICS and S #95 Faction: Vanguard Coalition, the first entry's.
+    /// S #159 and S #95, the first entry's Factions.
     const ETHICS: &str = "stinkyscape-159";
     const VANGUARD: &str = "stinkyscape-095";
     const DANDY_LAD: &str = "stinkyscape-113";
@@ -78,12 +64,12 @@ mod tests {
         "stinkyscape-112",
         "stinkyscape-148",
     ];
-    /// S #87 Siva 1, a 2/2 Acclaimed Unit.
+    /// S #87 Siva 1, an Acclaimed Unit.
     const SIVA: &str = "stinkyscape-087";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace: a Unit, Taunt
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const BEAR: &str = "core-060"; // Bear Honeypot: a Trap
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const FILLER: &str = "core-005"; // Stockpile
+    const BEAR: &str = "core-060"; // Bear Honeypot
 
     const SEED: &str = "chaos-stinky";
     const SWEEP: u32 = 800;
@@ -109,7 +95,7 @@ mod tests {
             .unwrap_or_else(|| panic!("no entry {name}"))
     }
 
-    /// p1 holds this card, a spare Vanilla (which keeps §2.5's auto-end away) and `extra`, with 10 mana.
+    /// p1 holds this card, a spare Vanilla (keeps §2.5's auto-end away) and `extra`, with 10 mana.
     fn side(radiant: bool, extra: Value) -> Value {
         let mut hand = vec![json!({ "def": ID, "radiant": radiant }), json!(VANILLA)];
         if let Value::Array(more) = extra {
@@ -133,7 +119,7 @@ mod tests {
         chaos_in(SEED, cursor_in(SEED, entry), p1, p2)
     }
 
-    // Differs from Scenario::events_of: the events as JSON (`Vec<Value>`), not typed `GameEvent`s.
+    // Unlike Scenario::events_of: the events as JSON, not typed.
     fn events_of(s: &Scenario, kind: &str) -> Vec<Value> {
         s.events()
             .iter()
@@ -416,8 +402,8 @@ mod tests {
 
         #[test]
         fn entry_humans_fills_the_board_with_human_stinkyscape_units() {
-            // A Human may move or end a unit as it arrives, and which Humans arrive moves with every card joining
-            // the pool (#848): the seed is one whose Humans leave the board as they filled it.
+            // A Human may move or end a unit as it arrives, and which Humans arrive moves with the pool
+            // (#848): the seed is one whose Humans leave the board as they filled it.
             let humans = |seed: &str| {
                 let mut p1 = side(false, json!([]));
                 p1["field"] = json!([{ "def": VANILLA, "lane": 2 }]);
@@ -606,7 +592,7 @@ mod tests {
             let cast: Vec<Value> = events_of(&s, "cardPlayed").into_iter().skip(1).collect();
             assert!(!cast.is_empty());
             assert_eq!(cast[0]["costPaid"], json!(0));
-            // R1420: the pool is the shipped sets' editions, this set's own two among them since it shipped.
+            // R1420: the pool is the shipped sets' editions, this set's own two among them.
             assert!(SHIPPED_EDITIONS.contains(&cast[0]["defId"].as_str().unwrap_or("")));
         }
     }

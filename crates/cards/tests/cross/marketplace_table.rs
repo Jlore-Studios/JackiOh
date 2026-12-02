@@ -1,7 +1,6 @@
-//! Stinkyscape's Marketplace table, S21's data (`config::MARKETPLACE_TABLE`; R1853001, R1881006,
-//! R2250002, R3047000, docs/stinkyscape-set.md ST3): every lot's pool resolves to cards the catalog
-//! holds, each the kind ST3 names, each weighted by its ST3 count, and a player's offers rolled from it
-//! are four different cards of its lots, one copy each, and no Resource.
+//! Stinkyscape's Marketplace table (`config::MARKETPLACE_TABLE`; R1853001, R1881006, R2250002, R3047000,
+//! docs/stinkyscape-set.md ST3): every lot's pool resolves to catalog cards of the kind and weight ST3
+//! names, and a player's rolled offers are four different cards of its lots, one copy each, no Resource.
 
 use jackioh_cards::{card_def, register_all};
 use jackioh_engine::config::{
@@ -16,9 +15,8 @@ use jackioh_engine::{
 };
 use serde_json::json;
 
-/// The ids a lot's pool holds in the registered catalog, as `marketplace::pool_ids` reads it: a set
-/// lot's no token and no card only a rule makes (R1857001), and an open-ids lot's only those whose set
-/// is open (R3571001).
+/// The ids a lot's pool holds, as `marketplace::pool_ids` reads it: no token or rule-only card for a
+/// set lot (R1857001), only open sets' cards for an open-ids lot (R3571001).
 fn pool(pool: MarketPool) -> Vec<String> {
     match pool {
         MarketPool::Ids(ids) => ids.iter().map(|id| (*id).to_string()).collect(),
@@ -62,8 +60,7 @@ fn pool(pool: MarketPool) -> Vec<String> {
     }
 }
 
-/// R3869004: the lots that named their cards by id through v0.6.2b, pinned so a change to what they
-/// read is deliberate: each reads the same cards in the same order.
+/// R3869004: the lots that named their cards by id through v0.6.2b, pinned.
 const WEAPONS_V0_6_2B: [&str; 12] = [
     "stinkyscape-050",
     "stinkyscape-051",
@@ -222,8 +219,7 @@ fn r1881006_r2250002_r3047000_a_roll_from_it_offers_four_different_cards_of_its_
             assert_eq!(offer.stock, MARKETPLACE_OFFER_STOCK, "{offer:?}");
             assert_eq!(offer.owner, Some(PlayerId::P1));
             assert_eq!(offer.bought[PlayerId::P1], 0);
-            // R3047000, R3047002: its price is the designer's by its printed cost, Buffed or Nerfed, and
-            // it is never both.
+            // R3047000, R3047002: its price is the designer's by its printed cost, Buffed or Nerfed, never both.
             assert!(offer.buffs.is_none() || offer.nerfs.is_none(), "{offer:?}");
             let designer = market_card_price(&card_def(&offer.def_id), offer.radiant == Some(true));
             assert_eq!(
@@ -244,7 +240,6 @@ fn r1881006_r2250002_the_lots_weigh_st3s_counts() {
 #[test]
 fn r1857001_the_marketplace_never_offers_the_dormant_starship() {
     register_all();
-    // It is a Stinkyscape card and no token, so only R1857001's rule keeps it out of the set lots.
     let starship = card_def(DORMANT_STARSHIP_DEF_ID);
     assert_eq!(starship.set, SetName::Stinkyscape);
     assert!(!starship.token);
@@ -275,7 +270,6 @@ fn r3571001_the_ai_lot_offers_stinkyscape_plus_s_seven_only_once_the_set_ships()
         lot.pool, MARKETPLACE_AI_CARDS,
         "R3869004: the AI lot reads its cards' tag"
     );
-    // The ten Stinkyscape cards keep their place and order, then Stinkyscape+'s seven.
     let ids = pool(lot.pool);
     let (stinkyscape, stinkyscape_plus) = ids.split_at(10);
     let ten: Vec<String> = (1..=10).map(|n| format!("stinkyscape-t-ai-{n:02}")).collect();
@@ -284,7 +278,6 @@ fn r3571001_the_ai_lot_offers_stinkyscape_plus_s_seven_only_once_the_set_ships()
     assert_eq!(stinkyscape_plus, seven.as_slice());
 
     let s = scenario(json!({ "seed": "r3571001-ai-lot" }));
-    // Every roll takes the lot's four cards alone, so its offers show which cards it draws from.
     let offered = |tag: &str| -> Vec<String> {
         let mut seen: Vec<String> = Vec::new();
         for seed in 0..200 {
@@ -298,8 +291,7 @@ fn r3571001_the_ai_lot_offers_stinkyscape_plus_s_seven_only_once_the_set_ships()
         seen
     };
 
-    // Stinkyscape+ ships (#3573's release), so the lot is the seventeen with no preview. The held set's
-    // ten is the engine's fixture test (`rules/marketplace.rs`, `r3571001_an_open_ids_lot_…`).
+    // Stinkyscape+ ships, so the lot is the seventeen. The held set's ten is the engine's `rules/marketplace.rs` test.
     assert!(set_ships(SetName::StinkyscapePlus));
     assert_eq!(pool(lot.pool).len(), 17);
     let seen = offered("open");

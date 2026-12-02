@@ -1,11 +1,5 @@
-//! FvH #57.4 Wide Felinor (SPEC §8.14 row 57.4; §6.1 Taunt): (1) Unit, Felinor, Other-Origins, Token
-//! (printed Epic), 4/4 → 8/8, a token FvH #57.3 Felinor Companion and #58 Call of the Shaped Felinors
-//! summon.
-//!   Base:    "Taunt"
-//!   Radiant: "Taunt"
-//!
-//! Keywords only, the catalog's data, so there is nothing to run. Declares no numbers. Built by S05
-//! (#5255).
+//! FvH #57.4 Wide Felinor (SPEC §8.14 row 57.4; §6.1 Taunt).
+//! Keywords only, the catalog's data, so there is nothing to run.
 
 use jackioh_engine::prelude::*;
 
@@ -13,7 +7,7 @@ pub const ID: &str = "felinorsvshumans-057-4";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face doubles the stats and keeps Taunt: catalog data only.
+    // Same script on both faces: Radiant is catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -30,10 +24,8 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const ATTACKER: &str = "stand-in (1) 3/3";
-    /// A textless (0) Spell: something left to play, so no turn ends by itself.
     const FILLER: &str = "stand-in (0) Spell";
 
-    /// p2's Wide Felinor stands in lane 1; p1's 3/3 may attack.
     fn guarded(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": { "hand": [FILLER], "field": [ATTACKER] },
@@ -41,7 +33,6 @@ mod tests {
         }))
     }
 
-    /// Taunt reaches play: p1's attacker may not pass the Felinor to hit p2's hero, and may hit it.
     fn taunt_holds(s: &mut Scenario) {
         let attacker = s.unit_at(P1, 1);
         let felinor = s.unit_at(P2, 1);

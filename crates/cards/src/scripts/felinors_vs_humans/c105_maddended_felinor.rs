@@ -1,22 +1,16 @@
-//! SPEC §8.14 FvH #105 Maddened Felinor ((3) Unit, Felinor, Epic, 12/12 → 24/24), a card of the held Felinors
-//! vs Humans set (R5235000). The name keeps the designer's spelling.
-//!   Base:    "Cry: This attacks each other Unit, one at a time in a random order."
-//!   Radiant: "Cry: This attacks each enemy Unit, one at a time in a random order."
-//!
-//! Cry (R1), R5257000 (FV2 #105, the owner's call of 2026-11-28): the other Units on the field, both sides
-//! (Radiant: the enemy's), are read once as the Cry resolves and put in a random order by the match rng
-//! (R60), drawn inside the effect, never as the hook builds it. Each is a forced attack (`forced_attack`, R53),
-//! with `allies` on the base face so its own side's Units are attacked too (R5238012): each its own combat and
-//! state check, the target striking back. A Unit gone meanwhile is passed by (R174), and once this dies or
-//! leaves the field the rest are passed by too, so the run stops there. Declares no numbers. Built by S07
-//! (#5257).
+//! SPEC §8.14 FvH #105 Maddened Felinor (R5235000, R1, R5257000, R60, R53, R5238012, R174).
+//! The name keeps the designer's spelling. Cry (R1), R5257000 (FV2 #105): the other Units on the field,
+//! both sides (Radiant: the enemy's), are read once as the Cry resolves and put in a random order by the
+//! match rng (R60), drawn inside the effect. Each is a forced attack (`forced_attack`, R53), with `allies`
+//! on the base face so its own side is attacked too (R5238012): each its own combat and state check, the
+//! target striking back. A Unit gone meanwhile is passed by (R174), and once this dies or leaves the field
+//! the run stops.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-105";
 
-/// R5257000: the Units this attacks, in the random order it attacks them: every other Unit acting on the
-/// field, or only the enemy's on the Radiant face.
+/// R5257000: the Units this attacks, in random order: every other Unit on the field, or only the enemy's (Radiant).
 fn victims_in_random_order(ctx: &mut EffectContext<'_>, enemies_only: bool) -> Vec<String> {
     let me = ctx.self_.as_ref().map(|card| card.id.clone());
     let enemy = opponent_of(ctx.controller);
@@ -64,7 +58,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #105 Maddened Felinor — SPEC §8.14 row 105.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -75,7 +68,7 @@ mod tests {
 
     const SMALL: &str = "stand-in (1) 1/1";
     const DEADLY: &str = "stand-in (1) 1/1 Poisonous";
-    const FILLER: &str = "core-005"; // Stockpile: a card to hold
+    const FILLER: &str = "core-005"; // Stockpile
 
     fn board(radiant: bool, seed: &str, mine: &[&str], theirs: &[&str]) -> Scenario {
         scenario(json!({
@@ -85,12 +78,11 @@ mod tests {
         }))
     }
 
-    /// The one Maddened Felinor, wherever it is now (the field, or the graveyard once it died).
+    /// The one Maddened Felinor, wherever it is now.
     fn felinor(s: &Scenario) -> CardInstance {
         s.card(ID).clone()
     }
 
-    /// The targets of the forced attacks the Felinor declared, in order.
     fn attacked(s: &Scenario, attacker: &str) -> Vec<String> {
         s.events_of(GameEventType::AttackDeclared)
             .into_iter()

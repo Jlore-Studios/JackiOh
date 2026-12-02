@@ -1,20 +1,13 @@
-//! SPEC §8.14 FvH #60.1 Tools of Creation ((2) Field Spell, Token, printed Legendary), the token FvH #60
-//! Toolmaster Luna summons. Built by S10 (#5260).
-//!   Base:    "After you play the rightmost card in your hand, draw {draw}." (draw 1)
-//!   Radiant: "After you play the rightmost card in your hand, draw {draw}." (draw 3)
-//!
-//! A `cardPlayed` trigger on its controller's plays when `played_rightmost` holds (FV2 #60.1): the card's
-//! place as it left the hand, `cardPlayed.fromHand` (R5237005, R3558000), the one card of a one-card hand
-//! both ends, so a cast or a card played from no hand, which leaves no hand place, never counts (R70); then
-//! `draw` of the declared `draw` (R386), the hand cap burning the rest (R4). `fromHand` is kept in any game
-//! holding a Felinors vs Humans card (`fvh_kept`), so in every game holding this one. Tunes: draw 1 ↑
-//! (Radiant 3).
+//! SPEC §8.14 FvH #60.1 Tools of Creation (R5237005, R3558000, R70, R386, R4).
+//! A `cardPlayed` trigger when `played_rightmost` holds (FV2 #60.1): the card's place as it left the hand,
+//! `cardPlayed.fromHand`, the one card of a one-card hand both ends; a cast or a play from no hand never
+//! counts (R70). Then `draw` (R386), the hand cap burning the rest (R4). `fromHand` is kept in any game
+//! holding a Felinors vs Humans card (`fvh_kept`).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-060-1";
 
-/// "After you play the rightmost card in your hand" (R5237005).
 fn you_played_the_rightmost(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     matches!(event, GameEvent::CardPlayed { player, .. } if *player == ctx.controller)
         && played_rightmost(event)
@@ -33,7 +26,7 @@ fn creation() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The faces differ only in the declared number: catalog data.
+    // Same script on both faces: the number is catalog data.
     let base = creation();
     CardScripts {
         radiant: base.clone(),
@@ -51,11 +44,9 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    /// The draws the base face makes, and the Radiant face's.
     const DRAW: usize = 1;
     const RADIANT_DRAW: usize = 3;
 
-    /// A textless Spell to play from the hand.
     const SPELL: &str = "stand-in (0) Spell";
 
     /// p1's Tools in its backrow, `hand` Spells in its hand; `active` takes the turn.
@@ -82,7 +73,6 @@ mod tests {
             .count()
     }
 
-    /// p1 plays the card at `index` of its hand.
     fn play_at(s: &mut Scenario, index: usize) {
         let card = s.hand(P1)[index].clone();
         s.play(card, json!({}));
@@ -105,7 +95,6 @@ mod tests {
             play_at(&mut s, 1);
             assert_eq!(drawn_by(&s, P1), 0);
             play_at(&mut s, 0);
-            // Two cards left: the left one is not the rightmost.
             assert_eq!(drawn_by(&s, P1), 0);
             assert_eq!(s.hand(P1).len(), 1);
         }

@@ -1,18 +1,12 @@
-//! M #83 Medina Enforcer (SPEC §8.8 row 83): (3) Unit, Rare, 4/7 → 8/14 ((2) 4/4 → 8/8 until issue #4353).
-//!
-//! Base:    "Activate: Buff every card in your hand."
-//! Radiant: "Activate: Buff every card in your hand {times|time|times}."
-//! Engine: M #82's effect as an Activate, once a turn on its controller's own turn (R384, §6.2), with no
-//! cost, target or mode; summoning sickness does not stop it. The count is the declared `times` (R386),
-//! 1, and 3 on the Radiant face. The designer's Radiant face kept 4/4 until issue #4353; R275's stat half
-//! made it 8/8 (⚠ designer). Through v0.6.8d it Buffed the hand at its controller's end of turn (R62),
-//! which `script_v0_6_8b` keeps (R767000).
+//! M #83 Medina Enforcer (SPEC §8.8 row 83, §6.2, R384, R386, R440, R275, R62, R767000).
+//! M #82's effect as an Activate, once a turn on its controller's own turn, no cost, target or mode;
+//! summoning sickness does not stop it. The designer's Radiant face kept 4/4 until R275's stat half made
+//! it 8/8 (⚠ designer). `script_v0_6_8b` Buffs the hand at its controller's end of turn (R62).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-083";
 
-/// The Activate's ability id.
 const ABILITY: &str = "enforce";
 
 /// M #82's effect: Buff every card in its controller's hand `times` times.
@@ -23,7 +17,6 @@ fn buff_the_hand(ctx: &EffectContext<'_>) -> Vec<Effect> {
     })))]
 }
 
-/// "Activate: Buff every card in your hand", once a turn (R384), since issue #4353.
 fn enforce() -> ActivationDecl {
     ActivationDecl {
         id: ABILITY.into(),
@@ -39,7 +32,7 @@ fn enforce() -> ActivationDecl {
 }
 
 pub fn script() -> CardScripts {
-    // The Radiant face Buffs each card three times; the count reads through `param()`.
+    // Same script: the Radiant face's `times` (3) is declared.
     let base = Script {
         activations: vec![enforce()],
         ..Script::default()
@@ -48,8 +41,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.6.8d it Buffed the hand at its controller's end of turn (R62), with no Activate
-/// (issue #4353); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.8d it Buffed the hand at its controller's end of turn, with no Activate; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_8b() -> CardScripts {
     let base = Script {
         end_of_turn: Some(hook(|ctx| buff_the_hand(ctx))),
@@ -59,7 +51,6 @@ pub fn script_v0_6_8b() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// M #83 Medina Enforcer — SPEC §8.8 row 83, BUILD M10 row M 83 (R384, R386, R440).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -87,8 +78,7 @@ mod tests {
         events.iter().filter(|event| matches!(event, GameEvent::Upgraded { .. })).count()
     }
 
-    /// The Enforcer on p1's field, `radiant` or not, over a hand of a Vanilla and a Stockpile: the
-    /// scenario and the two hand cards' ids.
+    /// The Enforcer on p1's field over a Vanilla and a Stockpile: the scenario and the two card ids.
     fn enforcing(radiant: bool, seed: &str) -> (Scenario, String, String) {
         let s = scenario(json!({
             "seed": seed,
@@ -156,8 +146,7 @@ mod tests {
                 assert_eq!(upgraded_count(s.events()), 0);
             }
 
-            /// R767000: through v0.6.8d it Buffed the hand at its controller's end of turn, never the
-            /// opponent's, and had no Activate (issue #4353).
+            /// R767000: through v0.6.8d it Buffed the hand at its controller's end of turn only, with no Activate.
             #[test]
             fn r767000_the_script_kept_for_v0_6_8b_buffs_at_its_controllers_end_of_turn() {
                 crate::under_kept(ID, script_v0_6_8b(), || {

@@ -1,24 +1,18 @@
 //! SPEC §8.12 S+ #129 Multiplicative Reconstructor (§2.4, §5.1; R62, R65, R78, R215, R382, R1420, R3535000,
-//! R3563000, R3565000, R3565001, R5382004): (2) Field Spell, Mindustrial, Rare, a card of the Stinkyscape+ set.
-//!   Base:    "Start of turn: Add a random (2) Cost Automa card to your hand. It has no Overload."
-//!   Radiant: "Start of turn: Add a random Radiant (2) Cost Automa card to your hand. It has no Overload."
-//!
-//! Engine: at the start of its controller's turn (R62), before their draw, one `addRandomFromCatalog` from
-//! the Stinkyscape+ cards carrying any of the six Automa tags (R3565001), tokens out (§5.1, R382), the pool
-//! naming its set (R1420), whose cost, read out of play (R65), is (2): Fortress and Zenith. Since issue #5382
-//! "It has no Overload" is the add's `noOverload` rider (R5382004): the card's own "Cry: Overload (1)" pays
-//! nothing when it is played, and the field's reset (R78) or a graveyard (R215) takes the rider off. Through
-//! v0.7.0 the two printed Tribute 1 and the rider was "It has no Tribute cost", the add's `tribute` rider set
-//! to 0 (R3565000; `script_before_5382`, R767000). The Radiant face adds it Radiant. A full hand burns it
-//! (§2.4).
+//! R3563000, R3565000, R3565001, R5382004).
+//! At its controller's turn start (R62), before their draw, one `addRandomFromCatalog` from the Stinkyscape+
+//! cards with any of the six Automa tags (R3565001), tokens out (§5.1, R382), cost read out of play (R65): Fortress
+//! and Zenith. "It has no Overload" is the add's `noOverload` rider (R5382004): the card's Cry pays nothing
+//! when played, and the field's reset (R78) or a graveyard (R215) takes the rider off. `script_before_5382`
+//! replays the "no Tribute" rider, the add's `tribute` set to 0 (R3565000, R767000). Radiant adds it Radiant.
+//! A full hand burns it (§2.4).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-129";
 
-/// "(2) cost".
 const COST: i32 = 2;
-/// R3565000: "it has no Tribute condition", through v0.7.0 (issue #5382).
+/// R3565000: "it has no Tribute condition", through v0.7.0.
 const NO_TRIBUTE: i32 = 0;
 
 /// R3565001: "Automa" is any of the six Automa tags.
@@ -31,7 +25,6 @@ const AUTOMA: [Tag; 6] = [
     Tag::AutomaZeta,
 ];
 
-/// R3565001: "a random (2) cost Automa card", the held set's.
 fn automa_cards() -> CatalogQueryArgs {
     json_as(json!({ "set": SetName::StinkyscapePlus, "anyTags": AUTOMA, "cost": COST }))
 }
@@ -59,8 +52,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0, whose add asked no Tribute (issue #5382). `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: the scripts through v0.7.0, whose add asked no Tribute; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: reconstructor(false, true),
@@ -68,7 +60,6 @@ pub fn script_before_5382() -> CardScripts {
     }
 }
 
-// S+ #129 Multiplicative Reconstructor — SPEC §8.12 row S+ 129 (R3565000, R3565001; R62, R65, R1420, §2.4).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -79,12 +70,10 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
     const FILLER: &str = "core-005";
-    /// Fortress and Zenith: the Automa cards that cost (2).
     const POOL: [&str; 2] = ["stinkyscapeplus-112", "stinkyscapeplus-117"];
     /// "Cry: Overload (1)", what each costs its controller's next refresh when nothing waived it (R5382004).
     const PRINTED_OVERLOAD: i32 = 1;
 
-    /// The Field Spell already standing in p1's backrow.
     fn reconstructing(radiant: bool, seed: &str) -> Scenario {
         weapon_board(
             seed,
@@ -97,8 +86,7 @@ mod tests {
         )
     }
 
-    /// The Stinkyscape+ cards p1 gained in the last step (the turn's draw reaches the hand too, as a Core
-    /// filler).
+    /// The Stinkyscape+ cards p1 gained in the last step (the turn's draw adds a Core filler).
     fn gained(s: &Scenario) -> Vec<CardInstance> {
         s.last_events()
             .iter()
@@ -137,7 +125,6 @@ mod tests {
 
     #[test]
     fn r3565001_the_pool_is_fortress_and_zenith() {
-        // The scenario registers the catalog, which the pool reads.
         let _registered = reconstructing(false, "s129-pool");
         let mut found: Vec<String> =
             crate::query::pool(ID, &automa_cards()).iter().map(|def| def.id.clone()).collect();
@@ -196,7 +183,7 @@ mod tests {
             assert_eq!(s.state().players.p1.mana.next_turn_mod, -PRINTED_OVERLOAD);
         }
 
-        /// R3565000, R767000: the script kept for v0.7.0 and before adds the card with its Tribute set to none.
+        /// R3565000, R767000: the kept script adds the card with its Tribute set to none.
         #[test]
         fn r3565000_the_kept_script_adds_it_with_no_tribute_and_its_overload() {
             crate::under_kept(ID, script_before_5382(), || {

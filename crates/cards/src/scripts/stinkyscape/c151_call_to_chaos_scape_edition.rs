@@ -1,21 +1,9 @@
 //! SPEC §8.10 Stinkyscape 151 Call to Chaos (Scape Edition) (R28, R87, R423, R436, R1882005–R1882009,
-//! R3135001). (4) Spell, Call to Chaos, Legendary.
-//!   Base:    "One random effect: Replace your side of the field with a random Anomaly, any of the ten;
-//!            summon 2 Drone Corvettes; summon the Drone Battleship; cast 2 different cards of Core System,
-//!            Secure System, Unsecure System and Wild System, picked at random; add 3 random Starship
-//!            Pieces to your hand, which cost (0); summon a Drone Interceptor into each of your unit zones,
-//!            on top of any Unit there; fuse 3 random Starship Pieces into your Dormant Starship, then
-//!            launch it; add 2 random Radiant Weapons to your hand, which cost (0); for the rest of the
-//!            game, the Marketplace offers you a Call to Chaos for 20 Credits each turn; cast a random
-//!            Call to Chaos."
-//!   Radiant: "Three different random effects, resolved in the order listed: …" (the same ten).
-//!
-//! Through v0.5.11r it summoned 3 Corvettes, added 4 Pieces to the hand and fused 4 Pieces; those numbers are
-//! the engine's (`config.rs`) and the labels below are the only words of this file that moved, so it keeps no
-//! old script (R3135001, R767000).
-//!
-//! Subsystem call_to_chaos (Core #95) with CHAOS_SCAPE_EFFECTS: announcement (R436), chain cap across editions (R28) and resolution order (R423).
-//! First entry lays Anomaly board (ALL_BOARDS, S20), naming its code (R3337000); nine builders in subsystems/call_to_chaos_scape.rs (C+ #73).
+//! R3135001).
+//! Counts moved only in `config.rs` and labels here, so it keeps no old script (R3135001, R767000).
+//! Subsystem call_to_chaos (Core #95) with CHAOS_SCAPE_EFFECTS: announcement (R436), chain cap across
+//! editions (R28) and resolution order (R423). First entry lays an Anomaly board (ALL_BOARDS, S20), naming
+//! its code (R3337000); nine builders in subsystems/call_to_chaos_scape.rs (C+ #73).
 
 use jackioh_engine::prelude::*;
 
@@ -23,15 +11,15 @@ use super::t_anomaly_found::{ALL_BOARDS, replace_with_random};
 
 pub const ID: &str = "stinkyscape-151";
 
-/// 1. R1882005: "Trigger any Anomaly" — its caster's side replaced by one of all ten Anomaly boards,
-///    rich ones included, drawn from the match rng as the entry resolves, every laid Cry firing with
-///    its choices random, as Anomaly Found! does (R1855000, R1855001); no Anomaly Found! card is made.
+/// 1. R1882005: its caster's side replaced by one of all ten Anomaly boards, rich ones included, drawn from
+///    the match rng, every laid Cry firing with random choices, as Anomaly Found! does (R1855000, R1855001);
+///    no Anomaly Found! card is made.
 fn build_anomaly() -> Effect {
     subsystems::scape_entry("anomaly", |ctx| replace_with_random(&mut *ctx.rng, &ALL_BOARDS))
 }
 
-/// §8.10 row 151's ten entries, in the order the card prints them. Each `label` is the clause as the
-/// card prints it, which `chaosRolled` names to both players (R436).
+/// The ten entries in the order the card prints them; each `label` is the clause, which `chaosRolled`
+/// names to both players (R436).
 pub const CHAOS_SCAPE_EFFECTS: &[subsystems::ChaosEffectDef] = &[
     subsystems::ChaosEffectDef {
         name: "anomaly",
@@ -87,7 +75,6 @@ pub const CHAOS_SCAPE_EFFECTS: &[subsystems::ChaosEffectDef] = &[
 ];
 
 pub fn script() -> CardScripts {
-    // §8.10: "One random effect" of the ten.
     let base = Script {
         cry: Some(hook(|_ctx| {
             vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
@@ -98,7 +85,7 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // §8.10, R423: three different random effects of the ten, resolved in the order the list writes them.
+    // R423: three different random effects of the ten, resolved in the order the list writes them.
     let radiant = Script {
         cry: Some(hook(|_ctx| {
             vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
@@ -122,8 +109,7 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// The Call to Chaos pool of the sets that ship (R380, R1420). Re-pinned for the Training Grounds
-    /// release (#2204): its #39 joins it (R2200004).
+    /// The shipped Call to Chaos pool (R380, R1420); the Training Grounds #39 joins it (R2200004).
     const SHIPPED_EDITIONS: [&str; 6] = [
         "core-095",
         "classicplus-073",
@@ -142,7 +128,7 @@ mod tests {
     const SYSTEMS: [&str; 4] = ["stinkyscape-117", "stinkyscape-118", "stinkyscape-119", "stinkyscape-120"];
     const DORMANT_STARSHIP: &str = "stinkyscape-t-dormant-starship";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: a Unit, Taunt
+    const MENACE: &str = "core-019"; // Midrange Menace
 
     const SEED: &str = "chaos-scape";
     const SWEEP: u32 = 800;
@@ -168,7 +154,7 @@ mod tests {
             .unwrap_or_else(|| panic!("no entry {name}"))
     }
 
-    /// p1 holds this card, a spare Vanilla (which keeps §2.5's auto-end away) and `extra`, with 10 mana.
+    /// p1 holds this card, a spare Vanilla (keeps §2.5's auto-end away) and `extra`, with 10 mana.
     fn side(radiant: bool, extra: Value) -> Value {
         let mut hand = vec![json!({ "def": ID, "radiant": radiant }), json!(VANILLA)];
         if let Value::Array(more) = extra {
@@ -192,7 +178,7 @@ mod tests {
         chaos_in(SEED, cursor_in(SEED, entry), p1, p2)
     }
 
-    // Differs from Scenario::events_of: the events as JSON (`Vec<Value>`), not typed `GameEvent`s.
+    // Unlike Scenario::events_of: the events as JSON, not typed.
     fn events_of(s: &Scenario, kind: &str) -> Vec<Value> {
         s.events()
             .iter()

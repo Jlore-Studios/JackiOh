@@ -1,23 +1,16 @@
-//! SPEC §8.12 S+ #87 Frontier Flora (Field Spell, cost 1, Common), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Animated / Evolves when a Starship is launched. / Evolve: Place {counters} Plague Counters on this. /
-//!            Has 3X/3X stats for each Plague Counter." (2 counters)
-//!   Radiant: the same, 4 counters.
-//!
-//! R3542000: it prints no stats, so as a Field Spell it enters the field and stays one while it carries no
-//! Plague Counter: its own text gives it a stat line (`Script.stat_line_when`) only while it carries one.
-//! "Evolves when a Starship is launched" is its own trigger on `starshipLaunched`, either player's launch
-//! (R3536001); its Evolve text places the declared `counters` on it (`place_plague`, R471), and the first
-//! counter owes it its animation at the state check (R2280001): it steps into a unit zone as a Unit, an
-//! entry, with 3 Attack and 3 Health per counter (a self aura, §10.4 layer 5; the 3 is a term of a
-//! formula, `tests/cross/params.rs`). With no open unit zone it stays a Field Spell, owed nothing more.
-//! Once animated it stays a Unit, and losing every counter leaves a 0/0 that dies. It evolves once
-//! (R3536000).
+//! SPEC §8.12 S+ #87 Frontier Flora (R1420, R3535000, R383, R2280000).
+//! R3542000: it prints no stats, so as a Field Spell it stays one while it carries no Plague Counter: its
+//! text gives it a stat line (`Script.stat_line_when`) only while it carries one. Its own trigger on
+//! `starshipLaunched`, either player's launch (R3536001), places the declared `counters` (`place_plague`,
+//! R471); the first counter owes it its animation at the state check (R2280001): it steps into a unit zone
+//! as a Unit, with 3 Attack and 3 Health per counter (a self aura, §10.4 layer 5; the 3 is a formula term,
+//! `tests/cross/params.rs`). With no open unit zone it stays a Field Spell. Once animated it stays a Unit;
+//! losing every counter leaves a 0/0 that dies. It evolves once (R3536000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-087";
 
-/// "3X/3X stats for each Plague Counter": the 3 of that formula.
 const STATS_PER_COUNTER: i32 = 3;
 
 fn flora() -> Script {
@@ -51,7 +44,7 @@ fn flora() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // One script serves both faces: the Radiant face's 4 counters are the declared `counters` number.
+    // One script serves both faces: the Radiant face's 4 counters are the declared `counters`.
     let base = flora();
     CardScripts {
         radiant: base.clone(),
@@ -59,7 +52,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #87 Frontier Flora — SPEC §8.12 row 87 (R3542000; R383, R471, R2280000, R2280001, R3536000, R3536001).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -74,7 +66,6 @@ mod tests {
     const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, keywords only
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
-    /// p1's Starship and a Flora (Radiant if `radiant`) in the backrow lane 2 of `owner`; `p2_field` is p2's board.
     fn board(seed: &str, radiant: bool, owner: PlayerId, p2_field: Value) -> (Scenario, String) {
         let flora = json!([{ "def": ID, "lane": 2, "radiant": radiant }]);
         let (p1, p2) = if owner == P1 {

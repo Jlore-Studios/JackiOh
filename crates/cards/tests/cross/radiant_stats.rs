@@ -1,16 +1,13 @@
-//! SPEC §8's rows hold a card's Radiant stats in two cells: the Stats column's right side (`8/8 →
-//! 16/16`) and, when the Radiant effect cell opens with them, that cell (`16/16, plus Pierce`). A
-//! balance pass that moves one and not the other leaves the spec saying two things (#3125 left S #94
-//! Tmack Trav at "18/18, plus Pierce" against its 16/16, #3795, #3804), so this holds the two cells of
-//! each row to each other. It compares the spec with itself, never with the catalog: the catalog is
-//! transcribed from the spec, and `catalog.rs` holds that.
+//! SPEC §8's rows hold a card's Radiant stats in two cells: the Stats column's right side (`8/8 → 16/16`)
+//! and, when the Radiant effect cell opens with them, that cell (`16/16, plus Pierce`). This holds the two
+//! to each other, so a balance pass that moves one cannot leave the spec saying two things (#3125, #3795,
+//! #3804). It compares the spec with itself, never the catalog (`catalog.rs` holds that).
 //!
-//! A Radiant cell written in prose ("Same", "Rush; same", "+4 Armor") is not read; only one that opens
-//! with `A/B` is.
+//! A Radiant cell written in prose ("Same", "+4 Armor") is not read; only one opening with `A/B` is.
 
-/// SPEC §8, read at compile time (`include_str!`: CLAUDE.md rule 4): the notes of `spec/08-catalog/`,
-/// one a subsection, in section order. A new set's note joins the list, which the tools' acceptance
-/// test holds to the folder (`every_catalog_note_is_read_by_the_radiant_stats_test`).
+/// SPEC §8 read at compile time (`include_str!`: CLAUDE.md rule 4): the notes of `spec/08-catalog/` in
+/// section order. A new set's note joins the list (held to the folder by
+/// `every_catalog_note_is_read_by_the_radiant_stats_test`).
 pub(super) const CATALOG_NOTE: &str = concat!(
     include_str!("../../../../spec/08-catalog/8.1-core-1-20.md"),
     "\n",
@@ -45,8 +42,7 @@ pub(super) const CATALOG_NOTE: &str = concat!(
 pub(super) const TABLE_HEADER: &str =
     "| # | Name | Rarity | Cost | Type, tags | Stats | Base effect | Radiant effect | Engine |";
 
-/// The `A/B` a cell opens with, when it opens with one: `18/18` in "18/18, plus Pierce", none in
-/// "Same" or in "+4 Armor".
+/// The `A/B` a cell opens with, if any: `18/18` in "18/18, plus Pierce", none in "Same".
 fn leading_stats(cell: &str) -> Option<(u32, u32)> {
     let (attack, rest) = cell.split_once('/')?;
     let attack: u32 = attack.parse().ok()?;
@@ -58,8 +54,8 @@ fn leading_stats(cell: &str) -> Option<(u32, u32)> {
     Some((attack, digits.parse().ok()?))
 }
 
-/// Every row of `note`'s card tables whose Radiant cell opens with stats that are not its Stats
-/// column's right side, as `#<n> <name>: …`; and every row that is not cut into the header's cells.
+/// Every row whose Radiant cell opens with stats other than its Stats column's right side, as
+/// `#<n> <name>: …`, and every row not cut into the header's cells.
 fn mismatches(note: &str) -> Vec<String> {
     let header: Vec<&str> = TABLE_HEADER
         .trim_matches('|')
@@ -82,7 +78,7 @@ fn mismatches(note: &str) -> Vec<String> {
         if !in_table || line.starts_with("| ---") {
             continue;
         }
-        // An empty cell is written `|  |` and now and then `| |` (S+ #28's Stats): read both as empty.
+        // An empty cell is `|  |` or `| |`: read both as empty.
         let mut row = line.to_string();
         while row.contains("| |") {
             row = row.replace("| |", "|  |");
@@ -134,7 +130,7 @@ fn tmack_trav_s_radiant_cell_put_back_to_18_18_fails() {
         .lines()
         .find(|line| line.starts_with("| 94 | Tmack Trav |"))
         .expect("§8.10 row 94");
-    // #4154 made it 7/7 (Radiant 14/14), from 8/8 (Radiant 16/16).
+    // 7/7 (Radiant 14/14).
     assert!(row.contains("| 14/14, plus Pierce"), "{row}");
     let header = TABLE_HEADER;
     let stale = row.replace("| 14/14, plus Pierce", "| 18/18, plus Pierce");

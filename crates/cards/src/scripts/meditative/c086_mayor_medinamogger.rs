@@ -1,18 +1,14 @@
-//! M #86 Mayor Medinamogger (SPEC §8.8 row 86): (2) Unit, Legendary, 5/4 → 10/8.
-//!
-//! Base:    "Aura: All targets are chosen at random."
-//! Radiant: "Lucky 1\nAura: All targets are chosen at random."
-//! Engine: Hearthstone's Mayor Noggenfogger for both players, while a Mayor acts on the field:
-//! `random_targets` (ME-RANDOMTARGETS, R1200). The Radiant face's Lucky 1 rolls its controller's
-//! random targets again (R1201). A Nerf's Unlucky counts against it, and a net below 0 rolls them again
-//! keeping the worse (R5414000). Keywords and the aura are catalog data; there is nothing to run.
+//! M #86 Mayor Medinamogger (SPEC §8.8 row 86, §10.5, R703, R1200, R1201, R5414000).
+//! Hearthstone's Mayor Noggenfogger for both players, while a Mayor acts on the field: `random_targets`
+//! (ME-RANDOMTARGETS). Lucky 1 rolls its controller's random targets again (R1201); a Nerf's Unlucky
+//! counts against it, a net below 0 rolling again keeping the worse (R5414000). Nothing to run.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-086";
 
 pub fn script() -> CardScripts {
-    // Both faces carry the aura; the Radiant face's Lucky 1 is catalog data beside it.
+    // Same script: the Radiant face's Lucky 1 is catalog data.
     let base = Script {
         static_flags: Some(StaticFlags {
             random_targets: Some(true),
@@ -24,10 +20,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// M #86 Mayor Medinamogger — SPEC §8.8 row 86, BUILD M10 row M 86 (§10.5, R703).
-//
-// The system is proved in `crates/engine/tests/rules/mb22.rs` (R1200, R1201); these tests prove the
-// card's own faces carry it.
+// Proved in `crates/engine/tests/rules/mb22.rs` (R1200, R1201); these tests prove the faces carry it.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -76,7 +69,6 @@ mod tests {
                 }));
                 let burn = s.card(BURN).id.clone();
                 s.play(BURN, json!({}));
-                // One target drawn from the legal ones (either hero or the Mayor): the 2 land once.
                 let hits: Vec<(String, i32)> = s
                     .last_events()
                     .iter()
@@ -106,8 +98,7 @@ mod tests {
                     }));
                     let menace = s.card("core-019").id.clone();
                     let mayor = s.card(MAYOR).id.clone();
-                    // Hit Job's target is drawn from the legal ones (R1200), and a Spell may target the
-                    // Radiant Midrange Menace in play (R4353001): it is drawn from the two, and destroyed.
+                    // Hit Job's target is drawn from the legal ones (R1200); a Spell may target the Radiant Menace (R4353001).
                     s.play("core-016", json!({}));
                     let menace_gone = s.card(&menace).zone.z() == ZoneName::Graveyard;
                     let mayor_gone = s.card(&mayor).zone.z() == ZoneName::Graveyard;
@@ -124,7 +115,6 @@ mod tests {
                     "p2": { "hand": [FILLER], "field": [GRUNT] },
                 }));
                 assert_eq!(s.view(P1).random_targets, Some(true));
-                // The Mayor leaves the field: off its zone, into its owner's graveyard.
                 let mayor = s.card(MAYOR).clone();
                 assert!(jackioh_engine::zones::remove_from_field(s.state_mut(), &mayor, Default::default()));
                 let mut gone = mayor;
@@ -135,8 +125,7 @@ mod tests {
             }
         }
 
-        /// R5414000: an acting Mayor's luck is its Lucky less the Unlucky a Nerf gave it, with no floor at 0,
-        /// and the opponent's rolls take none of it (R1201).
+        /// R5414000: luck is Lucky less the Unlucky a Nerf gave it, no floor at 0; the opponent's rolls take none (R1201).
         #[test]
         fn r5414000_a_nerfed_mayor_nets_its_lucky_less_its_unlucky() {
             for (radiant, net) in [(false, -1), (true, 0)] {
@@ -154,8 +143,7 @@ mod tests {
             }
         }
 
-        /// R5414000: a base Mayor a Nerf gave Unlucky 1 draws its controller's declared target again, so
-        /// the Burn takes more draws than under a plain one.
+        /// R5414000: a base Mayor with Unlucky 1 draws the declared target again, so Burn takes more draws.
         #[test]
         fn r5414000_a_nerfed_base_mayor_draws_its_controllers_targets_again() {
             let draws = |unlucky: bool| -> u32 {

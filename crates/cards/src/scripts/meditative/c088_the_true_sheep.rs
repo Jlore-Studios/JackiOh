@@ -1,18 +1,6 @@
-//! M #88 The True Sheep (SPEC §8.8 row 88). (4) Unit, Epic, 1/1 → 2/2.
-//!
-//! Base:    "Worth {worth|Tribute|Tributes}. Cry: Discover a card with Tribute. It costs ({setCost})."
-//! Radiant: "Worth {worth|Tribute|Tributes}. Cry: Discover a Radiant card with Tribute. It costs
-//!          ({setCost})."
-//! Engine:  "Its Tribute worth (§6.3 Tribute, the Sheep Token's and C #82 Sheeople's static flag) is 5,
-//!          counted toward a Tribute X only (R101). The Cry Discovers over the non-token cards of
-//!          every set with a Tribute X play cost (R380; R1221's `tribute` catalog query, a script
-//!          flag, so the pool keeps up with every new Tribute card), three different options shown to
-//!          the chooser only (§6.3 Discover), Radiant on the Radiant face, the pick to your hand (MD-E12,
-//!          R1222: the Sheep stays on the field), costing (1) (Radiant (0)) since patch v0.3.10 (#831), a
-//!          `costOverride`. Tunes: worth 5 ↑ (Radiant 500; step 1); setCost 1 ↓ (Radiant 0)."
-//!
-//! The worth is the static flag `playChoices.tributeValueOf` reads through the declared `worth`
-//! (R386), toward a play's Tribute X only. The Discover names the pool by query, never by ids, so no
+//! M #88 The True Sheep (SPEC §8.8 row 88, §6.3, R101, R380, R386, R1221, R1222, R1420).
+//! The worth is the static flag `playChoices.tributeValueOf` reads through the declared `worth` (R386),
+//! toward a play's Tribute X only (R101). The Discover names the pool by query, never by ids, so no
 //! `defId` pool skips the R1420 gate or lets tokens in.
 
 use jackioh_engine::effects::{add_to_hand, discover_from_catalog};
@@ -23,7 +11,7 @@ pub const ID: &str = "meditative-088";
 /// The one resume step: the Discover's answer comes back here (§10.6).
 const PICKED: &str = "picked";
 
-/// R29: "Discover shows the top 3" — §6.3's Discover is 1 of 3 either way, said explicitly.
+/// R29: Discover is 1 of 3, said explicitly.
 const OFFERED: i32 = 3;
 
 /// The catalog's declared `worth`, read off the face that is up (R386).
@@ -46,8 +34,7 @@ fn sheep(radiant: bool) -> Script {
             ..StaticFlags::default()
         }),
         cry: Some(hook(move |_ctx| {
-            // R1221: the pool is every non-token card with a Tribute cost, by query — never a defId
-            // list, so the pool keeps up with every new Tribute card and the R1420 gate holds.
+            // R1221: the pool is every non-token Tribute-cost card, by query, never a defId list.
             let discover: DiscoverFromCatalogArgs = json_as(json!({
                 "step": PICKED,
                 "count": OFFERED,
@@ -62,8 +49,8 @@ fn sheep(radiant: bool) -> Script {
         })),
         resume: IndexMap::from([(
             PICKED,
-            // A Discover's pick arrives as a `mode` selection carrying a catalog id (§10.6). The
-            // pick goes to the hand and the Sheep stays (R1222).
+            // A Discover's pick arrives as a `mode` selection carrying a catalog id (§10.6); it goes to
+            // the hand and the Sheep stays (R1222).
             hook(move |ctx| {
                 let Some(picked) = chosen_options(ctx).into_iter().next() else {
                     return vec![];
@@ -86,7 +73,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #88 The True Sheep — SPEC §8.8 row 88, BUILD M10 row M 88.
 #[cfg(test)]
 mod tests {
     use super::{ID, OFFERED};
@@ -142,16 +128,10 @@ mod tests {
             #[test]
             fn r1221_the_tribute_query_holds_the_thirty_nine_shipped_tribute_cost_cards() {
                 crate::register_all();
-                // A pool that names no set draws from the sets that ship (R1420), as SPEC §8.8 row 88
-                // lists them, M #25 and #91, S #74, #80, #85, #86, #113 and #115 (#1884), S #96 (#3837),
-                // S #26 (#3996), M #7, S #18 and S #109 (#4154),
-                // TG #25 and #54 (Core #66's snapshot, #2204), S+ #21, #52, #72, #113, #114, #118, #119,
-                // #122 to #127, #159 and #160 (#3573; S+ #112, #117, #130 and #131 ask none since #5382), S+ #4
-                // (#4440), S+ #7 (#4665) and FvH #2 and #40 (#5222). Turtinator's Tribute is an
-                // Activate's cost, not a play cost, M #97's Tribute buildings are tokens, and S+ #129's,
-                // #138's and #139's "Tribute" is the one a card they add has or lacks, so none of them is
-                // one of them.
-                // Read as it is, not as the pool probe (#3117) rotates it: this tests its content and order.
+                // A pool naming no set draws from the sets that ship (R1420), as SPEC §8.8 row 88 lists
+                // them. Turtinator's Tribute is an Activate's cost, M #97's buildings are tokens, and
+                // S+ #129, #138 and #139 only add Tribute cards, so none is in it. Read unrotated, not
+                // as the pool probe (#3117) does: this tests content and order.
                 let pool: Vec<&str> = jackioh_engine::testkit::with_pool_shift(0, || {
                     jackioh_engine::catalog::query(&CatalogQueryArgs {
                         tribute: Some(true),

@@ -1,12 +1,7 @@
-//! Stinkyscape #124 Jlockeed's Shipbuilding Grant (SPEC §8.10 row 124). (2) Spell, Jlockeed, Common.
-//!   Base:    "Add {cards|random Starship Piece|random Starship Pieces} to your hand." — cards 3
-//!   Radiant: "Add {cards|random Radiant Starship Piece|random Radiant Starship Pieces} to your hand." — 3
-//!
-//! R1878000: the pool is `query::starship_pieces()`, every non-token card that prints Starship Piece on
-//! its base face, so never the Dormant Starship (R1857001), from the one set that prints the keyword,
-//! named so that it reaches the pieces whether or not the set ships (R1420). One draw of the match rng
-//! per card (R60), repeats allowed; a full hand burns the rest (§2.4). The count is the declared `cards`
-//! (R386).
+//! Stinkyscape #124 Jlockeed's Shipbuilding Grant (SPEC §8.10 row 124; §2.4, R60, R386, R1420, R1857001, R1878000).
+//! The pool is `query::starship_pieces()`: every non-token card printing Starship Piece on its base
+//! face, so never the Dormant Starship, from a set named so it reaches the pieces whether or not it
+//! ships. One match-rng draw per card, repeats allowed; a full hand burns the rest.
 
 use jackioh_engine::prelude::*;
 
@@ -33,7 +28,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Stinkyscape #124 Jlockeed's Shipbuilding Grant — SPEC §8.10 row 124, BUILD M12 row S 124.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -44,9 +38,9 @@ mod tests {
 
     const GRANT: &str = "stinkyscape-124";
     const FILLER: &str = "core-005";
-    /// S #177 Cloaking Module, a piece since it was added (#2521).
+    /// S #177 Cloaking Module, a piece.
     const CLOAKING_MODULE: &str = "stinkyscape-177";
-    /// The fifteen Units that #2521 took off the Starship Pieces: the pool offers none of them.
+    /// The fifteen Units that are no longer pieces: the pool offers none of them.
     const NO_LONGER_PIECES: [&str; 15] = [
         "stinkyscape-068",
         "stinkyscape-069",

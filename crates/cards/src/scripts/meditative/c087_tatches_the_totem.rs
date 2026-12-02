@@ -1,34 +1,22 @@
-//! M #87 Tatches the Totem (SPEC §8.8 row 87): (0) Unit ((1) until issue #3138), All Tribes (Human,
-//! Felinor, KY, CN, Jlockeed), Legendary, 0/4 → 0/8 (0/3 → 0/6 until issue #4154).
-//!
-//! Base:    "While this is in your deck: After you play a card with a tribal tag, summon this.
-//!          End of turn: Buff {cards|random card|random cards} in your hand."
-//! Radiant: "While this is in your deck: After you play a card with a tribal tag, summon this.
-//!          End of turn: Buff {cards|random card|random cards} in your hand and each adjacent Unit."
-//! Engine: a deck trigger (R464, C+ #37 Wardrum's) on `cardResolved` of a `tribal_play`: `summon_this`
-//! into the leftmost open unit zone (R64), no Cry (R1), the first either player sees of it (R97); with
-//! no open zone it stays where it is. R4285004: issue #4285 took the hand out again, so a Tatches in the hand
-//! stays there; after v0.6.4c through v0.6.7k it summoned itself from the hand too (issue #3951), which
-//! `script_v0_6_7k` keeps for those replays, and through v0.6.4c from the deck alone, as now
-//! (`script_v0_6_4c`, R767000). A face-down play is a Trap with no tags until revealed (R448), so
-//! it summons nothing. End of turn: one Buff on a uniform pick over the hand (R440); Radiant, then one
-//! Buff on each Unit `adjacent_to` this (§3.1). Issue #3837 took the deck out of the pick; through
-//! v0.6.2c it was over hand and deck, which `script_v0_6_2c` keeps for those replays (R767000). "All
-//! Tribes" is all five tribal tags in the catalog's `tags`, read off them by the client — no catalog
-//! field of its own.
+//! M #87 Tatches the Totem (SPEC §8.8 row 87, §3.1, R464, R64, R1, R97, R4285004, R448, R440, R767000).
+//! A deck trigger (C+ #37 Wardrum's) on `cardResolved` of a `tribal_play`: `summon_this` into the leftmost
+//! open unit zone (R64), no Cry (R1), the first either player sees of it (R97); no open zone, it stays. A
+//! Tatches in the hand stays there (R4285004): `script_v0_6_7k` keeps the hand summon of v0.6.4c to
+//! v0.6.7k and `script_v0_6_4c` the deck-alone one before (R767000). A face-down play is a Trap with no
+//! tags until revealed (R448), so it summons nothing. End of turn: one Buff on a uniform pick over the
+//! hand (R440); Radiant, one more on each Unit `adjacent_to` this (§3.1). `script_v0_6_2c` keeps the
+//! pick over hand and deck.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-087";
 
-/// Whether this resolution summons Tatches: its owner's play or cast (R70; not on draw, R2179002) of a card whose running
-/// face carries a tribal tag (R1424, MD-E11) and whose play counts as neither Trap nor Field Trap
-/// (`played_type_of`: a card set by its Cloaked is the Trap it was set as, R783005).
+/// Whether this resolution summons Tatches: its owner's play or cast (R70; not on draw, R2179002) of a card
+/// whose running face has a tribal tag (R1424, MD-E11) and counts as no Trap (`played_type_of`, R783005).
 fn tribal_play(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::CardResolved { player, def_id, .. } = event else {
         return false;
     };
-    // R2179002: a card cast on draw is no play.
     if *player != ctx.controller || cast_on_draw_event(event) {
         return false;
     }
@@ -46,9 +34,7 @@ fn summon_on_tribal() -> TriggerDef {
     })
 }
 
-/// The piles the end-of-turn Buff picks from: the hand since issue #3837.
 const ZONES: &[&str] = &["hand"];
-/// Through v0.6.2c: the hand or the deck.
 const ZONES_V0_6_2C: &[&str] = &["hand", "library"];
 
 fn end_of_turn(radiant: bool, zones: &'static [&'static str]) -> Hook {
@@ -58,7 +44,6 @@ fn end_of_turn(radiant: bool, zones: &'static [&'static str]) -> Hook {
             "random": param(&*ctx, "cards"),
         })))];
         if radiant {
-            // C+ #20 Mushroom Power's loop, with a Buff in place of the stat buff.
             effects.push(for_each_card(ForEachCardArgs {
                 cards: Arc::new(|each: &mut EffectContext<'_>| {
                     adjacent_to(each, &json_as(json!({ "of": "self" })), &BoardScope::default())
@@ -75,8 +60,7 @@ fn end_of_turn(radiant: bool, zones: &'static [&'static str]) -> Hook {
     })
 }
 
-/// `from_hand`: whether it summons itself from the hand too (after v0.6.4c through v0.6.7k, issues #3951 and
-/// #4285).
+/// `from_hand`: whether it summons itself from the hand too (v0.6.4c to v0.6.7k).
 fn tatches(zones: &'static [&'static str], from_hand: bool) -> CardScripts {
     let hand_triggers = || if from_hand { vec![summon_on_tribal()] } else { vec![] };
     CardScripts {
@@ -95,19 +79,16 @@ fn tatches(zones: &'static [&'static str], from_hand: bool) -> CardScripts {
     }
 }
 
-/// R4285004: "While this is in your deck": the deck alone.
 pub fn script() -> CardScripts {
     tatches(ZONES, false)
 }
 
-/// R767000, R4285004: the summon from the hand or the deck, after v0.6.4c through v0.6.7k (issue #4285);
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000, R4285004: the hand-or-deck summon of v0.6.4c to v0.6.7k; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_7k() -> CardScripts {
     tatches(ZONES, true)
 }
 
-/// R767000: the summon from the deck alone, through v0.6.4c (issue #3951); `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: the deck-alone summon, through v0.6.4c; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_4c() -> CardScripts {
     tatches(ZONES, false)
 }
@@ -118,7 +99,6 @@ pub fn script_v0_6_2c() -> CardScripts {
     tatches(ZONES_V0_6_2C, false)
 }
 
-// M #87 Tatches the Totem — SPEC §8.8 row 87, BUILD M10 row M 87.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -141,7 +121,6 @@ mod tests {
     const MENACE: &str = "core-019"; // Midrange Menace: Taunt Unit
     const FILLER: &str = "core-005";
 
-    /// p1's deck holds Tatches between fillers; both sides hold fillers and p1 has mana to play.
     fn decked(seed: &str, hand: Value) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -168,8 +147,6 @@ mod tests {
     mod m87_tatches_the_totem {
         use super::*;
 
-        /// Issue #3138: it costs (0), from (1), on both faces: played with no mana at all, and summoned
-        /// from the deck as ever (a summon pays nothing).
         #[test]
         fn issue_3138_it_costs_0_plays_for_no_mana_and_is_summoned_from_the_deck_on_both_faces() {
             for (radiant, health) in [(false, 4), (true, 8)] {
@@ -209,7 +186,6 @@ mod tests {
 
             #[test]
             fn r1162_a_tribal_unit_played_summons_it_into_the_leftmost_open_zone_with_no_cry() {
-                // Lane 1 is taken, so the Vanilla takes lane 2 and Tatches the leftmost open one.
                 let mut s = scenario(json!({
                     "seed": "tatches-summon",
                     "p1": {
@@ -224,7 +200,6 @@ mod tests {
                 assert_eq!(s.unit(P1, 2).map(|card| card.def_id), Some(VANILLA.to_string()));
                 assert_eq!(s.unit(P1, 3).map(|card| card.def_id), Some(TATCHES.to_string()));
                 assert!(!in_deck(&s));
-                // Summoned after the play resolved, with no Cry (no play of its own).
                 let events = events_json(&s);
                 let resolved =
                     events.iter().rposition(|event| event["type"] == "cardResolved").map_or(-1, |at| at as i64);
@@ -236,8 +211,7 @@ mod tests {
                 assert!(!events.iter().any(|event| event["type"] == "cardPlayed" && event["defId"] == TATCHES));
             }
 
-            /// R4285004: "While this is in your deck": a tribal play leaves a Tatches in the hand where it is,
-            /// and still summons one from the deck, on both faces.
+            /// R4285004: a tribal play leaves a Tatches in the hand and still summons one from the deck, on both faces.
             #[test]
             fn r4285004_a_tribal_play_never_summons_it_from_the_hand_and_still_from_the_deck() {
                 for radiant in [false, true] {
@@ -267,8 +241,7 @@ mod tests {
                 }
             }
 
-            /// R767000, R4285004: after v0.6.4c through v0.6.7k (issue #3951), "While in your hand or deck": a
-            /// Tatches in the hand was summoned as one in the deck is.
+            /// R767000, R4285004: v0.6.4c to v0.6.7k summoned a Tatches from the hand as from the deck.
             #[test]
             fn r464_r767000_the_kept_v0_6_7k_script_summons_it_from_the_hand_too() {
                 crate::under_kept(TATCHES, script_v0_6_7k(), || {
@@ -289,7 +262,7 @@ mod tests {
                 });
             }
 
-            /// R767000: through v0.6.4c only the deck summoned it (issue #3951).
+            /// R767000: through v0.6.4c only the deck summoned it.
             #[test]
             fn r767000_the_kept_v0_6_4c_script_leaves_it_in_the_hand() {
                 crate::under_kept(TATCHES, script_v0_6_4c(), || {
@@ -315,15 +288,13 @@ mod tests {
             fn r1162_a_face_down_tribal_trap_does_nothing() {
                 let mut s = decked("tatches-trap", json!([GROOM]));
                 s.play(GROOM, json!({ "zone": 1 }));
-                // Set face-down, and Tatches stays in the deck.
                 let trap = s.backrow(P1, 1).expect("the set trap");
                 assert_eq!(trap.def_id, GROOM);
                 assert!(trap.face_up != Some(true));
                 assert!(in_deck(&s));
             }
 
-            /// R783005: a Unit set face-down by its Cloaked is a Trap play, so the Human it is summons
-            /// nothing (R448).
+            /// R783005: a Unit set face-down by its Cloaked is a Trap play, so it summons nothing (R448).
             #[test]
             fn r783005_a_unit_set_face_down_by_its_cloaked_is_a_trap_play_and_summons_nothing() {
                 let mut s = decked("tatches-cloaked", json!([crate::CLOAKED_UNIT, FILLER]));
@@ -347,7 +318,6 @@ mod tests {
 
             #[test]
             fn with_no_open_zone_it_stays_in_the_deck() {
-                // Four lanes are taken, so the Human Vanilla, a tribal play, takes the last one.
                 crate::register_all();
                 let field: Vec<Value> = (1..=4).map(|lane| json!({ "def": MENACE, "lane": lane })).collect();
                 let mut s = scenario(json!({
@@ -367,8 +337,7 @@ mod tests {
 
             #[test]
             fn r1837000_felinor_feelings_and_a_jelly_bean_are_no_tribal_plays() {
-                // Felinor Feelings, a Felinor until #1837, with nothing to steal fizzles (R90); the
-                // Jelly Bean is a family tag. The board stays empty, so a summon would show in lane 1.
+                // Felinor Feelings, with nothing to steal, fizzles (R90); the Jelly Bean is a family tag. The board stays empty, so a summon would show in lane 1.
                 for (seed, card) in [("tatches-feelings", FEELINGS), ("tatches-bean", BEAN)] {
                     let mut s = decked(seed, json!([card, FILLER]));
                     s.play(card, json!({}));
@@ -386,14 +355,12 @@ mod tests {
                 s.play(VANILLA, json!({}));
                 let theirs = s.view(P2);
                 let theirs_json = js(&theirs);
-                // The Vanilla takes lane 1 and Tatches the leftmost open zone after it (R64).
                 assert_eq!(theirs_json["opponent"]["units"][0]["defId"], VANILLA);
                 assert_eq!(theirs_json["opponent"]["units"][1]["defId"], TATCHES);
                 let shown = theirs_json["events"].as_array().cloned().unwrap_or_default();
                 assert!(shown.iter().any(|event| event["type"] == "summoned" && event["defId"] == TATCHES));
             }
 
-            /// The last Buff's card.
             fn last_buffed(s: &Scenario) -> String {
                 s.events()
                     .iter()
@@ -405,7 +372,6 @@ mod tests {
                     .expect("the Buff")
             }
 
-            /// Tatches on the field with a two-card hand and a three-card deck, the seed numbered.
             fn standing(seed: usize, radiant: bool) -> Scenario {
                 scenario(json!({
                     "seed": format!("tatches-eot-{seed}"),

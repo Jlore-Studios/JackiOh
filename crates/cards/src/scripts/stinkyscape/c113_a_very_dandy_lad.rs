@@ -1,12 +1,7 @@
-//! S #113 A Very Dandy Lad (SPEC §8.10 row 113): (4) Unit, Human, Epic, 9/15 → 18/30, of the
-//! Stinkyscape set.
-//!   Base:    "Tribute 2 / Aura: All permanents that cost (2) or less are exiled."
-//!   Radiant: "Tribute 2 / Aura: All enemy permanents that cost (2) or less are exiled."
-//! Engine: Tribute 2 is its play's cost, §6.3's `staticFlags.tribute` (R101), on both faces. The aura is
-//! an exile aura (`Script.exile_auras`, R1850002): both rows, `maxCost` 2, the cost each card has now
-//! (R66). At every state check each face-up card on the field it reaches is exiled, never this card, a
-//! face-down or a Dormant one, and an arrival's Cry resolves first; it ends as the Lad leaves the field.
-//! The Radiant face reaches the enemy side only.
+//! S #113 A Very Dandy Lad (SPEC §8.10 row 113; §6.3, R66, R101, R1850002).
+//! The aura is an exile aura (`Script.exile_auras`): both rows, `maxCost` 2, each card's cost now. At
+//! every state check each face-up card it reaches is exiled, never this card, a face-down or a Dormant
+//! one; an arrival's Cry resolves first. Radiant reaches the enemy side only.
 
 use jackioh_engine::prelude::*;
 
@@ -39,7 +34,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #113 A Very Dandy Lad — SPEC §8.10 row 113, BUILD M12 row S 113 (R1850002).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};

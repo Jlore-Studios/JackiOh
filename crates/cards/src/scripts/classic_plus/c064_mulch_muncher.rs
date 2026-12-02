@@ -1,15 +1,9 @@
-//! C+ #64 Mulch Muncher (SPEC §8.7 row 64; BUILD M9 row C+ 64). (5) Unit, Rare, 9/9 → 18/18.
-//!   Base:    "Rush, Trample / Costs ({discount}) less for each Fruit you've played this game." — discount 1
-//!   Radiant: "Rush, Trample, Divine Shield / (the same)"
-//!
+//! C+ #64 Mulch Muncher (SPEC §8.7 row 64, R55, R70, R2179002, R584, R65, R767000, R63, E11, B5 E4).
 //! A `cost` hook (Core #100's pattern, R55) reading the per-game count of Fruit-tagged plays
-//! (`playedThisGameWithTag`, B5 E4: casts count, R70, a cast on draw not, R2179002; a Grape is a Fruit; never reset), floored at 0.
-//! R584: the discount is a price for a play, so it holds where a play takes the card from — its
-//! player's hand, or a graveyard a permission lets them play it from (E11) — and counts that player's
-//! Fruits; anywhere else (a deck, a graveyard, the field, a pool) it costs its printed (5) (R65). It
-//! printed (10) until patch v0.3.13 (#1194): the printed cost is read off the definition the game folds
-//! under (R767000), so an older replay prices it as it was.
-//! The keywords are the faces' printed ones, so both faces run this one script.
+//! (`playedThisGameWithTag`, B5 E4: casts count, R70; a cast on draw not, R2179002), floored at 0. R584: the
+//! discount holds where a play takes the card from (its player's hand, or a graveyard a permission lets them
+//! play it from, E11) and counts that player's Fruits; elsewhere it costs its printed cost (R65). That cost is
+//! read off the definition the game folds under (R767000), so an older replay prices it as it was.
 
 use jackioh_engine::prelude::*;
 
@@ -42,17 +36,16 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #64 Mulch Muncher — SPEC §8.7 row 64, BUILD M9 row C+ 64 (R63).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::cast_new;
     use jackioh_engine::testkit::*;
 
     const MULCH: &str = "classicplus-064";
-    const FIG: &str = "core-047"; // Fig of Life: a Spell, Fruit. "Heal a target 20."
-    const GRAPE: &str = "classicplus-065-1"; // Rotten Grape: a Spell, Fruit, Token
-    const TREE: &str = "classicplus-063"; // Fruit Tree: a Field Spell, no Fruit since #1837.
-    const PRODUCE: &str = "classicplus-068"; // Organic Produce: a Field Spell, no Fruit since #1837.
+    const FIG: &str = "core-047"; // Fig of Life: a Spell, Fruit
+    const GRAPE: &str = "classicplus-065-1"; // Rotten Grape: a Fruit token
+    const TREE: &str = "classicplus-063"; // Fruit Tree: no Fruit
+    const PRODUCE: &str = "classicplus-068"; // Organic Produce: no Fruit
     const FILLER: &str = "core-005";
 
     use crate::scenario;
@@ -93,8 +86,7 @@ mod tests {
         }))
     }
 
-    /// R1837000: Fruit Tree and Organic Produce, the two Field Spells that make Fruit, played before a
-    /// Fig of Life; only the Fig takes (1) off.
+    /// R1837000: Fruit Tree and Organic Produce played before a Fig of Life; only the Fig takes (1) off.
     fn after_the_field_spells_and_a_fig(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": { "hand": [{ "def": MULCH, "radiant": radiant }, TREE, PRODUCE, FIG, FILLER], "mana": 30 },
@@ -227,7 +219,7 @@ mod tests {
 
         #[test]
         fn r63_rush_lets_it_attack_a_unit_at_once_and_its_trample_excess_reaches_the_hero() {
-            // One mana left over for the Stockpile, so the turn does not end itself (§2.5) and fatigue p2.
+            // One mana left for the Stockpile, so the turn does not end itself (§2.5).
             let mut s = scenario(json!({
                 "p1": { "hand": [MULCH, FILLER], "mana": 6 },
                 "p2": { "hand": [FILLER], "field": ["core-008"] },

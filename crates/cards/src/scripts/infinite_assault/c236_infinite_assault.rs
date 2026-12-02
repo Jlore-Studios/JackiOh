@@ -1,21 +1,12 @@
-//! SPEC §8.13 IA #236 Infinite Assault ((4) Spell, Legendary), a card of the held Infinite Assault
-//! set (R4577000).
-//!   Base:    "Summon a random Infinite Assault Unit in each empty unit zone of yours. They have
-//!            Rush."
-//!   Radiant: "Summon a random Infinite Assault Unit in each empty unit zone of yours. They're
-//!            Radiant and have Rush."
-//!
-//! One `summonRandom` per open unit zone from the set-named pool (R1846001, R4577000), each with
-//! Rush — so they attack at once — Radiant ones on the Radiant face. Occupied zones are kept; with
-//! none open nothing is drawn (R129).
-//!
-//! Engine: `summonRandom` with `keywords` (R3570006). Built by C10 (#4594).
+//! SPEC §8.13 IA #236 Infinite Assault (R4577000, R1846001, R129, R3570006).
+//! One `summonRandom` per open unit zone from the set-named pool (R1846001), each with Rush (they
+//! attack at once), Radiant on the Radiant face. Occupied zones are kept; none open draws nothing
+//! (R129, R3570006).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-236";
 
-/// The set the pool names (R4577000).
 const SET: &str = "Infinite Assault";
 
 fn assault(radiant: bool) -> Script {
@@ -41,7 +32,6 @@ pub fn script() -> CardScripts {
     CardScripts { base: assault(false), radiant: assault(true) }
 }
 
-// IA #236 Infinite Assault — SPEC §8.13 row 236.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -85,7 +75,6 @@ mod tests {
             let view = unit_view(s.state(), &card);
             assert!(view.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Rush));
         }
-        // Lane 1 keeps its Unit.
         assert_eq!(s.unit_at(P1, 1).def_id, KEEP);
     }
 
@@ -96,8 +85,7 @@ mod tests {
         fn the_rush_units_attack_at_once_occupied_lanes_kept() {
             let s = cast(false, "assault-base");
             expect_rush_ia(&s, false, 4);
-            // A fresh summon with Rush lists attacks at once on the enemy Unit (one that can't
-            // attack, as some of the set's can't, lists none).
+            // A fresh Rush summon lists attacks at once on the enemy Unit (one that can't attack lists none).
             assert!(
                 summoned(&s).iter().any(|card| !s.attacks_of(card.id.as_str()).is_empty()),
                 "Rush attacks at once"

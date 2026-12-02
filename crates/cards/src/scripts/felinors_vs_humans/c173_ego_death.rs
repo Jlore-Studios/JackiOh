@@ -1,22 +1,8 @@
-//! SPEC §8.14 FvH #173 Plagiarized: Ego Death, a frozen copy of IA #48 Ego Death (R2195003, FV4), a card of
-//! the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Ego Death`, tagged Plagiarized only, and a token it makes stays the IA token. Its change
-//! from IA #48: none. The IA file's notes, as they stood:
-//!
-//! IA #48 Ego Death (SPEC §8.13 row 48), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Swap hands with your opponent. The cards you get cost ({discount}) less." (1)
-//!   Radiant: "Swap hands with your opponent. The cards you get cost ({discount}) less." (2)
-//!
-//! Both hands change holders at once: every card is owned and controlled by its new holder, and
-//! each card the caster takes carries `costMod` minus the declared `discount` on top of what it
-//! holds. No hand cap burns a card (§2.4's cap is a draw's) and no `entersHand` hook runs: the
-//! hands move, nothing is drawn (R4586008).
-//!
-//! Engine: `swapHands` (R4586008). Built by C2 (#4586).
+//! SPEC §8.14 FvH #173 Plagiarized: Ego Death, a frozen copy of IA #48 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! Both hands change holders at once: every card is owned and controlled by its new holder, and each card the
+//! caster takes carries `costMod` minus the declared `discount`. No hand cap burns a card (§2.4's cap is a
+//! draw's) and no `entersHand` hook runs (`swapHands`, R4586008).
 
 use jackioh_engine::prelude::*;
 
@@ -40,8 +26,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #173 Plagiarized: Ego Death — SPEC §8.14 row 173; IA #48's tests (SPEC §8.13 row 48, R4586008), on this
-// card.
+// IA #48's tests (R4586008), on this card.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};

@@ -1,38 +1,24 @@
-//! SPEC §8.12 S+ #126 Vela, a card of the Stinkyscape+ set (R1420, R3535000). Built by S13 (#3560).
-//! 0/10
-//! **Can’t attack, Can’t defend**
-//! **Tribute 1**
-//! **Activate 1: Choose** an enemy tile deal 8 **Pierce** deal damage to all Units between that row and this
-//! \~\~\~
-//! 0/20
-//! **Can’t attack, Can’t defend**
-//! **Tribute 1**
-//! **Activate 1: Choose** an enemy tile deal 8 **Cleave Pierce** deal damage to all Units between that row and this
-//!
-//! Tribute 1 (Tribute 2 through v0.7.0, issue #5382, `script_before_5382`, R767000) is the script's
-//! `tribute` (R101). R3554005: the Activate takes any enemy tile and the
-//! line between this and it hits every Unit on it — friend or foe — piercing Armor; the Radiant face
-//! Cleaves each neighbour not yet hit.
+//! SPEC §8.12 S+ #126 Vela (R1420, R3535000, R101, R3554005, R767000).
+//! Tribute 1 is the script's `tribute` (R101); `script_before_5382` replays Tribute 2 (R767000). R3554005: the
+//! Activate takes any enemy tile and the line between this and it hits every Unit on it, friend or foe,
+//! piercing Armor; Radiant Cleaves each neighbour not yet hit.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-126";
 
-/// "Tribute 1" (R101).
 const TRIBUTE: i32 = 1;
-/// "Tribute 2", through v0.7.0 (issue #5382).
+/// "Tribute 2", through v0.7.0.
 const TRIBUTE_BEFORE_5382: i32 = 2;
 
-/// "Activate 1": one use a turn (R384).
+/// One use a turn (R384).
 const USES: i32 = 1;
 
-/// Vela draws no laser.
 const LASER: bool = false;
 
 /// "Pierce": its hits ignore Armor (R3554005).
 const PIERCE: bool = true;
 
-/// R3554005: the line's rules now.
 fn rules(ctx: &EffectContext<'_>) -> LineRules {
     LineRules {
         amount: param(ctx, "damage"),
@@ -72,7 +58,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0, Tribute 2 (issue #5382). `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 2); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: face(TRIBUTE_BEFORE_5382),
@@ -80,7 +66,6 @@ pub fn script_before_5382() -> CardScripts {
     }
 }
 
-// S+ #126 Vela — SPEC §8.12 row 126.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -102,7 +87,6 @@ mod tests {
         )
     }
 
-    /// The open tile prompt's offers, one per enemy tile.
     fn tile_offers(s: &Scenario) -> usize {
         legal_actions(s.state(), P1)
             .iter()
@@ -110,7 +94,6 @@ mod tests {
             .count()
     }
 
-    /// Answer the open tile with the cell (x, y) from the caster's seat, forcing it into the offer.
     fn pick_tile(s: &mut Scenario, x: i32, y: i32) {
         let wanted = format!("{x},{y}");
         let state = s.state_mut();
@@ -134,13 +117,11 @@ mod tests {
         for radiant in [false, true] {
             let mut s = vela_on(radiant, 1, json!({ "field": [{ "def": ARMORED, "lane": 3 }] }));
             s.activate(ID, json!({ "ability": "line" }));
-            // Every enemy tile: 5 lanes times the Units and the backrow rows.
             assert_eq!(tile_offers(&s), 10, "radiant {radiant}");
             // Straight ahead at the enemy Units at lane 3: Pierce goes through Armor.
             pick_tile(&mut s, 2, 2);
             let hits = hits(s.last_events());
             assert!(!hits.is_empty(), "radiant {radiant}");
-            // An armored 60-health Unit took the whole 8.
             let armored = s.unit(P2, 3).map(|unit| unit.id).expect("the armored Unit");
             assert_eq!(s.stats(armored.as_str()).health, 60 - 8, "radiant {radiant}");
             assert!(
@@ -153,7 +134,7 @@ mod tests {
     #[test]
     fn r3554005_radiant_cleaves() {
         let mut s = vela_on(true, 1, json!({ "field": [VANILLA, VANILLA, VANILLA] }));
-        // The ids are read before the line: its hits kill the 4/4 Units, which then leave the field.
+        // Ids are read before the line: its hits kill the 4/4 Units.
         let first = s.unit_at(P2, 1).id;
         let second = s.unit_at(P2, 2).id;
         s.activate(ID, json!({ "ability": "line" }));

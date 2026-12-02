@@ -1,17 +1,8 @@
-//! C+ #51 Jlockeed's J15 Fighter (SPEC §8.7 row 51). (3) Unit, Jlockeed, Epic, 7/2 → 14/4.
-//!   Base:    "Ranged, Flying, Rush, Evasive"
-//!   Radiant: "Ranged, Flying, Rush, Divine Shield, Evasive"
-//!   Through v0.5.13g: "Ranged, Flying, Rush, Can't Defend. Can't be attacked" (Radiant: Divine Shield
-//!   among them), the flag `cant_be_attacked` (`script_v0_5_13g`, kept, R767000).
-//!   Through v0.5.11r: the same without Can't Defend, so it could switch to Defense Position (catalog data).
-//!   Through v0.5.9f: "First Strike, Rush (Radiant: and Divine Shield). Can't be in Defense Position. Can't
-//!   be attacked." (`script_v0_5_9f`, kept, R767000)
-//! Engine:  Evasive (§6.1, §4.2 step 2, R3551003): no attack may name it, a forced one included, and no
-//!            Spell or Field Spell may target it in play (R4353002); a Unit's, a Trap's or a Field Trap's
-//!            effect still may, and "all" effects still hit it. Evasive alone never defends, so no
-//!            Can't Defend is printed. A Taunt it gains binds nobody. Tunes: none.
-//!
-//! All keywords are the catalog's: the card carries no script.
+//! C+ #51 Jlockeed's J15 Fighter (SPEC §8.7 row 51, §6.1, §4.2, R3551003, R4353002).
+//! Evasive: no attack may name it, a forced one included, and no Spell or Field Spell may target it in play
+//! (R4353002); a Unit's, Trap's or Field Trap's effect still may, and "all" effects hit it. Evasive alone
+//! never defends, so no Can't Defend is printed; a Taunt it gains binds nobody. Keywords are catalog data:
+//! no script. `script_v0_5_13g` and `script_v0_5_9f` replay the flag-based versions (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -19,13 +10,11 @@ pub const ID: &str = "classicplus-051";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // No script at all: the faces differ only in stats and keywords, which are catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.5.13g "Can't be attacked" was the static flag `cant_be_attacked` beside the
-/// Can't Defend keyword; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.13g "Can't be attacked" was the static flag `cant_be_attacked`; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_13g() -> CardScripts {
     let base = Script {
         static_flags: Some(StaticFlags {
@@ -38,22 +27,22 @@ pub fn script_v0_5_13g() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.5.9f "Can't be in Defense Position" was the static flag `never_defense` on both
-/// faces, before R2657000 made it the keyword Can't Defend; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.9f "Can't be in Defense Position" was the flag `never_defense`, before R2657000;
+/// `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_9f() -> CardScripts {
     crate::never_defense_kept(script_v0_5_13g(), true, true)
 }
 
-// C+ #51 Jlockeed's J15 Fighter — SPEC §8.7 row 51, BUILD M9 Classic+ row C+ 51. Evasive, never defending.
+// C+ #51 Jlockeed's J15 Fighter (SPEC §8.7 row 51): Evasive, never defending.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
 
     const J15: &str = "classicplus-051";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy target Unit
-    const NETHER: &str = "core-088"; // Twisting Nether: destroy all permanents
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot: Radiant fires on any card the opponent plays; Rush Tokens attack a Unit
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const NETHER: &str = "core-088"; // Twisting Nether
+    const HONEYPOT: &str = "core-060"; // Bear Honeypot
     const FILLER: &str = "core-005";
 
     use crate::scenario;
@@ -66,7 +55,6 @@ mod tests {
             .collect()
     }
 
-    /// The unit's instance id, or "" (which no card answers to).
     fn unit_id(s: &Scenario, player: PlayerId, lane: i32) -> String {
         s.unit(player, lane).map(|card| card.id).unwrap_or_default()
     }
@@ -101,7 +89,6 @@ mod tests {
 
         #[test]
         fn r3551003_evasive_alone_unattackable_never_defends() {
-            // No script at all: every word is the catalog's.
             let scripts = super::super::script();
             assert!(scripts.base.activations.is_empty());
             assert!(scripts.base.static_flags.is_none());
@@ -129,7 +116,6 @@ mod tests {
                 );
             }
             crate::under_kept(J15, super::super::script_v0_5_13g(), || {
-                // The kept flag still bars attacks, as the catalog's old "Can't be attacked" did.
                 let mut s = defended(false, &[]);
                 s.expect_refused_with(|s| s.attack(VANILLA, J15), "cannot be attacked");
             });

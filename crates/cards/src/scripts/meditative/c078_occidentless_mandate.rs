@@ -1,33 +1,22 @@
-//! M #78 Occidentless Mandate (SPEC §8.8 row 78): (4) Spell, CN, Epic.
-//!
-//! Base:    "Destroy every non-CN permanent."
-//! Radiant: "Destroy every enemy non-CN permanent."
-//! Engine:
-//! - **The destroy** (issue #4154, R4154103): `destroy_all` over every non-CN permanent of both sides
-//!   (the Radiant face's: its opponent's alone), both rows, face-down ones included, all marked at once
-//!   and collected in one state check (R59), so every Death fires once the board has gone (§6.3); an
-//!   Indestructible one keeps its place (R46). A unit token ceases to exist (R11); a card dormant under
-//!   a Stack is not on the field (R13); a Unit immune to Spells is spared (B5 E35, MD-B1, R940).
-//! - **Tribal hate** (R1424): "non-CN" picks cards by lacking a tribal tag, and a card in Chinese has
-//!   it (R1176000).
-//! - **Kept for replays** (R767000): through v0.6.6h it read "Exile every non-CN permanent." (Radiant:
-//!   "every enemy non-CN permanent"), `exile_all`, which ignores Indestructible and runs no Death
-//!   (`script_v0_6_6h`, issue #4154); through v0.6.5b both faces exiled both sides and added a random CN
-//!   card to their caster's hand for each of the caster's permanents exiled, counted first with the
-//!   exile's own scope (R1142, Frozen Wastes' pattern, C+ #12.6), the Radiant face's Radiant and
-//!   costing (`discount`) less (issue #3996); `script_v0_6_5b` keeps that.
+//! M #78 Occidentless Mandate (SPEC §8.8 row 78, §6.3, R4154103, R59, R46, R11, R13, R940, R1424, R1176000, R1142, R767000).
+//! `destroy_all` over every non-CN permanent of both sides (the Radiant face's: its opponent's), both
+//! rows, face-down included, all marked at once and collected in one state check (R59), so every Death
+//! fires once the board has gone (§6.3); Indestructible keeps its place (R46). A unit token ceases to
+//! exist (R11); a card dormant under a Stack is not on the field (R13); a Unit immune to Spells is spared
+//! (B5 E35, MD-B1, R940). "non-CN" lacks a tribal tag, and a card in Chinese has it (R1424, R1176000).
+//! Kept for replays (R767000): `script_v0_6_6h` exiled (`exile_all`: ignores Indestructible, no Death);
+//! `script_v0_6_5b` also added a random CN card per caster's permanent exiled, counted with the exile's
+//! scope (R1142, C+ #12.6).
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-078";
 
-/// Every non-CN permanent of `side` ("any", or "enemy" on the Radiant face), both rows.
 fn non_cn_permanents(side: &str) -> BoardScope {
     json_as(json!({ "side": side, "rows": ["units", "backrow"], "notTags": ["CN"] }))
 }
 
-/// R4154103: the destroy and nothing more.
 fn mandate(side: &'static str) -> Script {
     Script {
         cry: Some(hook(move |_ctx| vec![destroy_all(non_cn_permanents(side))])),
@@ -35,7 +24,6 @@ fn mandate(side: &'static str) -> Script {
     }
 }
 
-/// Issue #3996, through v0.6.6h: the exile and nothing more.
 fn mandate_v0_6_6h(side: &'static str) -> Script {
     Script {
         cry: Some(hook(move |_ctx| vec![exile_all(non_cn_permanents(side))])),
@@ -50,8 +38,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: after v0.6.5b through v0.6.6h it exiled where it now destroys (issue #4154). `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: v0.6.5b through v0.6.6h exiled where it now destroys; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: mandate_v0_6_6h("any"),
@@ -59,8 +46,8 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.6.5b and every version before it ran: both sides exiled, and a random CN card
-/// for each of the caster's permanents exiled (issue #3996). `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.6.5b and before exiled both sides and added a random CN card per caster's permanent
+/// exiled; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_5b() -> CardScripts {
     CardScripts {
         base: mandate_v0_6_5b(false),
@@ -72,8 +59,7 @@ fn mandate_v0_6_5b(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let scope = non_cn_permanents("any");
-            // R1142: counted before the exile, by the controller as it stands now.
-            // MD-B1, R940: the exile is harmful — an immune card is in neither the count nor the exile.
+            // R1142: counted before the exile, by the controller as it stands now (MD-B1, R940: an immune card is in neither).
             let yours = cards_in_scope_aimed(&*ctx, &scope, TargetAim::Harm)
                 .iter()
                 .filter(|card| card.controller == ctx.controller)
@@ -93,7 +79,6 @@ fn mandate_v0_6_5b(radiant: bool) -> Script {
     }
 }
 
-// M #78 Occidentless Mandate — SPEC §8.8 row 78, BUILD M10 row M 78 (R4154103).
 #[cfg(test)]
 mod tests {
     use super::{ID, script_v0_6_5b, script_v0_6_6h};
@@ -121,7 +106,6 @@ mod tests {
         }))
     }
 
-    /// The cards the play added to p1's hand, behind the filler it kept.
     fn added(s: &Scenario) -> Vec<CardInstance> {
         crate::hand_and_summoned_tatches(s, P1).into_iter().skip(1).collect()
     }
@@ -129,8 +113,7 @@ mod tests {
     fn on_field(s: &Scenario, player: PlayerId) -> Vec<String> {
         let mut out = Vec::new();
         for lane in 1..=5 {
-            // Issue #3951: under the kept script, a Tatches the Cry added summons itself from the hand
-            // once the play resolves, after the exile; it is counted among the cards added.
+            // Under the kept script a Tatches the Cry added summons itself after the exile; counted among the cards added.
             if let Some(unit) = s.unit(player, lane).filter(|unit| unit.def_id != TATCHES) {
                 out.push(unit.def_id);
             }
@@ -141,8 +124,7 @@ mod tests {
         out
     }
 
-    /// R767000: `run` under the script kept for v0.6.5b, with the `discount` the card declared then (2, tuned
-    /// on its Radiant face).
+    /// R767000: `run` under the kept v0.6.5b script, with the `discount` declared then (2, tuned on the Radiant face).
     fn kept<T>(run: impl FnOnce() -> T) -> T {
         crate::under_kept_as(
             ID,
@@ -163,8 +145,7 @@ mod tests {
         mod base {
             use super::*;
 
-            /// R4154103: every non-CN permanent of both sides is destroyed, a face-down one too, and each
-            /// goes to its graveyard; an Indestructible one stands.
+            /// R4154103: every non-CN permanent of both sides is destroyed, face-down too; an Indestructible one stands.
             #[test]
             fn r4154103_destroys_every_non_cn_permanent_face_down_too_and_an_indestructible_one_stands() {
                 let mut s = decreed(
@@ -177,7 +158,6 @@ mod tests {
                 let trap = s.backrow(P2, 1).expect("the trap");
                 let vanilla = s.unit(P1, 1).expect("p1's Vanilla");
                 s.play(ID, json!({}));
-                // The CN Unit and the Indestructible wall stand.
                 assert_eq!(on_field(&s, P1), vec![BAT.to_string()]);
                 assert_eq!(on_field(&s, P2), vec![WALL.to_string()]);
                 s.expect_in_zone(&wall, "field");
@@ -187,7 +167,6 @@ mod tests {
                 assert!(s.pile(P1, "exile").is_empty() && s.pile(P2, "exile").is_empty(), "nothing exiled");
             }
 
-            /// Issue #3996: no card comes in return, and nothing is drawn from the match rng for one.
             #[test]
             fn it_adds_no_card_to_your_hand() {
                 let mut s = decreed("mandate-no-cards", false, json!([VANILLA, VANILLA, RUSH_TOKEN]), json!([VANILLA]));
@@ -203,8 +182,7 @@ mod tests {
 
             #[test]
             fn r1176000_spares_a_translated_permanent() {
-                // A Vanilla in Chinese is CN (R1176000): it is not "non-CN", so it is not destroyed, on
-                // either side; p1's English Vanilla is.
+                // A Chinese Vanilla is CN (R1176000), so spared on either side; p1's English one is destroyed.
                 let mut s = decreed("mandate-translated", false, json!([VANILLA, VANILLA]), json!([VANILLA]));
                 let translated = s.unit(P1, 1).expect("p1's Vanilla").id;
                 let enemy = s.unit(P2, 1).expect("p2's Vanilla").id;
@@ -235,7 +213,6 @@ mod tests {
         mod radiant {
             use super::*;
 
-            /// R4154103: "Destroy every enemy non-CN permanent." Yours stay, and no card comes.
             #[test]
             fn r4154103_radiant_destroys_every_enemy_non_cn_permanent_and_spares_yours() {
                 let mut s = decreed(
@@ -257,7 +234,6 @@ mod tests {
             }
         }
 
-        /// R767000: after v0.6.5b through v0.6.6h it exiled every (enemy) non-CN permanent (issue #4154).
         mod kept_for_v0_6_6h {
             use super::*;
 
@@ -273,17 +249,14 @@ mod tests {
                     let wall = s.unit(P2, 1).expect("the wall");
                     let trap = s.backrow(P2, 1).expect("the trap");
                     s.play(ID, json!({}));
-                    // Only the CN Unit stands.
                     assert_eq!(on_field(&s, P1), vec![BAT.to_string()]);
                     assert!(on_field(&s, P2).is_empty());
                     s.expect_in_zone(&wall, "exile");
                     s.expect_in_zone(&trap, "exile");
-                    // An exile runs no Death and destroys nothing.
                     assert!(!s.events().iter().any(|event| event.event_type() == GameEventType::Destroyed));
                 });
             }
 
-            /// Issue #3996: no card comes in return, and nothing is drawn from the match rng for one.
             #[test]
             fn r767000_v0_6_6h_it_adds_no_card_to_your_hand() {
                 crate::under_kept(ID, script_v0_6_6h(), || {
@@ -302,8 +275,7 @@ mod tests {
             #[test]
             fn r767000_v0_6_6h_spares_a_translated_permanent() {
                 crate::under_kept(ID, script_v0_6_6h(), || {
-                    // A Vanilla in Chinese is CN (R1176000): it is not "non-CN", so it is not exiled, on
-                    // either side; p1's English Vanilla is.
+                    // A Chinese Vanilla is CN (R1176000), so spared on either side; p1's English one is exiled.
                     let mut s = decreed("mandate-translated", false, json!([VANILLA, VANILLA]), json!([VANILLA]));
                     let translated = s.unit(P1, 1).expect("p1's Vanilla").id;
                     let enemy = s.unit(P2, 1).expect("p2's Vanilla").id;
@@ -351,7 +323,6 @@ mod tests {
                 });
             }
 
-            /// Issue #3996: "Exile every enemy non-CN permanent." Yours stay, and no card comes.
             #[test]
             fn r767000_v0_6_6h_radiant_exiles_every_enemy_non_cn_permanent_and_spares_yours() {
                 crate::under_kept(ID, script_v0_6_6h(), || {
@@ -375,8 +346,7 @@ mod tests {
             }
         }
 
-        /// R767000: through v0.6.5b both faces exiled both sides and added a random CN card for each of the
-        /// caster's permanents exiled, the Radiant face's Radiant and (2) cheaper (issue #3996).
+        /// R767000: through v0.6.5b both faces exiled both sides and added a random CN card per caster's permanent exiled.
         mod kept_for_v0_6_5b {
             use super::*;
 
@@ -391,7 +361,6 @@ mod tests {
                     );
                     s.play(ID, json!({}));
                     let added = added(&s);
-                    // Two of p1's were exiled; the CN Bat was not, and p2's three are not p1's.
                     assert_eq!(added.len(), 2);
                     for card in &added {
                         let def = crate::card_def(&card.def_id);
@@ -424,7 +393,6 @@ mod tests {
                     let mut s = decreed("mandate-token", false, json!([RUSH_TOKEN]), json!([]));
                     let token = s.unit(P1, 1).expect("the token");
                     s.play(ID, json!({}));
-                    // It ceased to exist instead of reaching exile (R11), and it was p1's permanent.
                     s.expect_in_zone(&token, "gone");
                     assert_eq!(added(&s).len(), 1);
                 });
@@ -440,7 +408,6 @@ mod tests {
                         json!([]),
                     );
                     s.play(ID, json!({}));
-                    // Only the top counted.
                     assert_eq!(added(&s).len(), 1);
                 });
             }

@@ -1,15 +1,8 @@
-//! SPEC §7 Stinkyscape T-red-narcor Red Narcor, a Resource token of the Stinkyscape set (§7's token
-//! table).
-//!   Base:    "Gain {mana} mana. Draw {draw|card|cards}." (2, 1)
-//!   Radiant: the same (4, 2).
-//!
-//! A Mythic Resource (R1840000), tagged Resource and Token (§5's tags, issue #2521), played from its
-//! owner's hand at (0) for its Credits (R2250000, R2250001); the Radiant S #39 The Narcor Project makes
-//! them. "Gain {mana} mana" is S #153 Stimmycheck's `gain_mana`, temporary mana which may take current
-//! above max (§2.3, §6.3 Mana); "Draw" is §6.3's draw, a full hand burning the overflow and an empty
-//! library dealing fatigue (§2.4, R4). Both numbers are declared on each face and read as it resolves
-//! (R386). `script_v0_5_11` keeps the random Legendary-or-Mythic add for the replays of v0.5.11 and
-//! before (R767000).
+//! S T-red-narcor Red Narcor (SPEC §7; §2.3, §2.4, §5, §6.3; R1840000, R2250000, R2250001, R4, R386, R767000, R1431, R824000).
+//! A Mythic Resource (R1840000) played from hand at (0) for its Credits (R2250000, R2250001). "Gain mana" is
+//! S #153's `gain_mana`, temporary mana that may take current above max (§2.3, §6.3); "Draw" burns overflow
+//! and fatigues on an empty library (§2.4, R4). Both numbers are declared per face, read on resolving
+//! (R386). `script_v0_5_11` keeps the random Legendary-or-Mythic add for v0.5.11 replays (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -60,7 +53,6 @@ pub fn script_v0_5_11() -> CardScripts {
     }
 }
 
-// S T-red-narcor — SPEC §7, BUILD M12 row S T-red-narcor (issue #2521).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -70,7 +62,6 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
     const FILLER: &str = "core-005";
-    /// The library's cards, top first: the draws take them in this order.
     const LIBRARY: [&str; 4] = ["core-008", "core-019", "core-025", "core-005"];
 
     /// p1 holds the Red Narcor and a filler (R82) at the harness's 4/4 mana, `LIBRARY` to draw from.
@@ -86,7 +77,6 @@ mod tests {
         s
     }
 
-    /// The cards the play drew: the hand past the filler that stayed.
     fn drawn(s: &Scenario) -> Vec<String> {
         let hand = s.hand(P1);
         assert_eq!(hand[0].def_id, FILLER, "the filler stays first");

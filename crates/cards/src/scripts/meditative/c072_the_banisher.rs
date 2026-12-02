@@ -1,9 +1,6 @@
-//! Meditative #72, The Banisher (docs/meditative-set.md M6): a 2/1 Unit (Radiant 4/2 with Cleave)
-//! whose damage exiles.
-//!
-//! Whenever this damages a Unit, that Unit is marked, and the next state check exiles it ahead of
-//! deaths — no Death, no Reborn, no `destroyed` (MD-D31, R1124). Both faces carry
-//! `StaticFlags.exiles_on_damage`; the Radiant face's Cleave is catalog data. A hit the pipeline
+//! Meditative #72, The Banisher (docs/meditative-set.md M6): damage exiles.
+//! A Unit it damages is marked and the next state check exiles it ahead of deaths: no Death, no Reborn,
+//! no `destroyed` (MD-D31, R1124). Both faces carry `StaticFlags.exiles_on_damage`. A hit the pipeline
 //! stopped (Divine Shield, Indestructible, the zero rule) dealt no damage, so it exiles nothing.
 
 use jackioh_engine::prelude::*;
@@ -45,7 +42,6 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// Banisher 2/1s facing tough enemies.
     const BIG: &str = "core-043";
     const MENACE: &str = "core-019";
 
@@ -73,7 +69,6 @@ mod tests {
     #[test]
     fn exiles_both_ways() {
         let mut s = banisher_game();
-        // Ours attacks the 9/9 Menace: its 2 marks it, and the check exiles it ahead of deaths.
         let banisher = s.unit(P1, 1).unwrap().id;
         let menace = s.unit(P2, 1).unwrap().id;
         s.attack(&banisher, &menace);
@@ -83,7 +78,6 @@ mod tests {
         );
         s.expect_in_zone(&menace, "exile");
         s.expect_in_zone(&banisher, "graveyard");
-        // Their big Felinor attacks our second Banisher: its strike back marks the attacker.
         s.end_turn();
         let big = s.unit(P2, 2).unwrap().id;
         let ours = s.unit(P1, 2).unwrap().id;
@@ -95,8 +89,7 @@ mod tests {
 
     #[test]
     fn shield_or_indestructible_not_exiled() {
-        // A hit Divine Shield stops, and one an Indestructible takes, deal no damage — so neither
-        // is marked, and both stay on the field.
+        // Hits Divine Shield stops, or an Indestructible takes, deal no damage: neither is marked.
         let mut s = scenario(json!({
             "p1": { "field": [ID, ID] },
             "p2": { "field": ["classic-089", "classic-041"] },
@@ -133,8 +126,7 @@ mod tests {
 
     #[test]
     fn r1124_an_exiled_reborn_unit_does_not_come_back() {
-        // Right-house defender (1/1 Divine Shield, Reborn): the first Banisher pops the Shield, the
-        // second exiles it, and Reborn never brings it back.
+        // Right-house defender: the first Banisher pops the Shield, the second exiles it, Reborn never returns it.
         let mut s = scenario(json!({
             "p1": { "field": [ID, ID], "hand": ["core-005"] },
             "p2": { "field": ["core-003"], "hand": ["core-005"] },
@@ -188,7 +180,6 @@ mod tests {
 
     #[test]
     fn r1124_a_unit_hit_for_lethal_is_exiled_not_destroyed() {
-        // Its 2 on a 1/1 Scarab is lethal: the exile comes ahead of the death.
         let mut s = scenario(json!({
             "p1": { "field": [ID], "hand": ["core-005"] },
             "p2": { "field": ["core-007"], "hand": ["core-005"] },

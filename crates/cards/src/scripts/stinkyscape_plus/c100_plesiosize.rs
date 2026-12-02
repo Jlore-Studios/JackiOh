@@ -1,11 +1,7 @@
-//! SPEC §8.12 S+ #100 Plesiosize, a card of the Stinkyscape+ set (R1420, R3535000). Built by S08 (#3555).
-//! Give a unit in your hand \+8/+8 and make it GIGA.  
-//! \~\~\~  
-//! Give a unit in your hand \+16/+16 and make it GIGA.
-//!
-//! "A Unit in your hand" is a declared hand pick (R81, R3555000). In the text's order it gains +N/+N
-//! (`buff`, carried onto the field) and GIGA (`grant_keyword`), kept onto the field (R1878003),
-//! where it enters GIGA (R3546002). The base face reads `buff`, the Radiant face `buff2`.
+//! SPEC §8.12 S+ #100 Plesiosize (R1420, R3535000, R81, R3546002, R3555000, R1878003).
+//! "A Unit in your hand" is a declared hand pick (R81, R3555000). In the text's order it gains +N/+N (`buff`,
+//! carried onto the field) and GIGA (`grant_keyword`), kept onto the field (R1878003), where it enters GIGA
+//! (R3546002). The base face reads `buff`, the Radiant face `buff2`.
 
 use jackioh_engine::prelude::*;
 
@@ -39,7 +35,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #100 Plesiosize — SPEC §8.12 row S+ 100 (R81, R1878003, R3546002, R3555000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -52,14 +47,12 @@ mod tests {
     const UNIT: &str = "stand-in (1) 4/4 R12/12";
     const SPELL: &str = "stand-in (0) Spell";
 
-    /// p1 holds Plesiosize (radiant or not) with the named other cards, mana to cast it.
     fn holding(radiant: bool, seed: &str, others: Value) -> Scenario {
         let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
         hand.extend(others.as_array().cloned().unwrap_or_default());
         weapon_board(seed, json!({ "hand": hand, "mana": 10 }), json!({}))
     }
 
-    /// The instance id of p1's held card with this def id.
     fn held_id(s: &Scenario, def: &str) -> String {
         s.hand(P1).iter().find(|card| card.def_id == def).unwrap().id.clone()
     }
@@ -86,9 +79,9 @@ mod tests {
             s.expect_stats(unit.as_str(), json!({ "attack": 12, "maxHealth": 12 }));
         }
 
-        /// R5382016 (fuzz seed 9864 of the handicapped wave, issue #5344): p2's IA #14 Overflow Error
-        /// answers Plesiosize, p1's third play, by discarding p1's last hand card, the Unit it chose. The
-        /// Cry finds its pick in the graveyard and gives it nothing (R78), as R3806001's own run would.
+        /// R5382016 (fuzz seed 9864, handicapped): p2's IA #14 Overflow Error answers p1's third play by
+        /// discarding p1's last hand card, the Unit it chose; the Cry finds its pick in the graveyard and gives
+        /// it nothing (R78), as R3806001's own run would.
         #[test]
         fn a_pick_a_trap_answering_the_play_discards_takes_nothing() {
             const OVERFLOW_ERROR: &str = "infiniteassault-014";

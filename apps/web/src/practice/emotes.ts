@@ -9,7 +9,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ActionBody, EmoteId, GameEvent, PlayerId, PlayerView, PortraitId } from "@jackioh/shared";
 import { opponentOf, pickPortrait, portraitOrDefault } from "@jackioh/shared";
 
-import { getAudioEngine } from "../audio/index.ts";
 import { newEventsSince } from "../game/animations.ts";
 import { dealEmoteHands } from "../emotes/deal.ts";
 import { useEmotes, type EmotesApi } from "../emotes/useEmotes.ts";
@@ -162,7 +161,8 @@ export function usePracticeEmotes(
       if (view?.emotesHeard === true) portRef.current?.act({ type: "emote", emote });
       const current = dealRef.current;
       if (current === null || current.config !== config) return;
-      const seat = opponentOf(config?.humanSeat ?? "p1");
+      // R677: the AI sits across from the seat the player plays now, which a Glitch swap moves off the dealt one.
+      const seat = opponentOf(view?.viewer ?? config?.humanSeat ?? "p1");
       for (const intent of current.persona.onPlayerEmote(emote, Date.now())) {
         schedule(intent, seat);
       }
@@ -174,7 +174,8 @@ export function usePracticeEmotes(
     portraits: deal?.portraits ?? null,
     hands: deal?.hands ?? null,
     emit: onPlayerEmote,
-    engine: getAudioEngine(),
+    // R5633000: sound comes from the board's audio scope (Game); null shows silently.
+    engine: null,
     globalMute: globalMuteEmotes,
     you: view?.viewer ?? config?.humanSeat ?? "p1",
     match: config,

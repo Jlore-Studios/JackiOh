@@ -1,8 +1,5 @@
-//! SPEC §8.13 IA #82.1 Fork ((1) Unit token, 1/1 → 2/2), a token of the held Infinite Assault set (R4577000).
-//!   Base:    ""
-//!   Radiant: ""
-//!
-//! A vanilla token. IA #82 Fork Bomb's Death summons it.
+//! SPEC §8.13 IA #82.1 Fork (R4577000).
+//! A vanilla token (§7).
 
 use jackioh_engine::prelude::*;
 
@@ -10,12 +7,10 @@ pub const ID: &str = "infiniteassault-082-1";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face doubles the stats: catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// IA #82.1 Fork — SPEC §7 (the Infinite Assault's tokens), §8.13 row 82.1.
 #[cfg(test)]
 mod tests {
     use super::ID;

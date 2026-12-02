@@ -1,7 +1,6 @@
-//! BUILD M4-T2 acceptance: the registry test. `REGISTRY` is keyed by catalog id, every def is the
-//! catalog's own, `register_all()` hands the engine the whole catalog and the scripts, and a card with
-//! no script file yet degrades to `empty_script()` instead of crashing. `crates/cards/build.rs`
-//! (SURFACE §7.4) generates the registry and refuses a bad file (no `ID`, an `ID` the catalog lacks,
+//! BUILD M4-T2 acceptance: `REGISTRY` is keyed by catalog id, every def is the catalog's own,
+//! `register_all()` hands the engine the catalog and the scripts, and a card with no script file degrades
+//! to `empty_script()`. `crates/cards/build.rs` (SURFACE §7.4) refuses a bad file, proved here as properties.
 //! two files for one card, a file outside its set's folder), so those are proved here as properties.
 
 use indexmap::{IndexMap, IndexSet};
@@ -9,16 +8,14 @@ use jackioh_cards::{CATALOG, CATALOG_IDS, CATALOG_VERSION, REGISTRY, card_def, r
 use jackioh_engine::{CardDefs, CardScripts, Script, empty_script};
 use serde_json::{Value, json};
 
-/// The whole catalog, however many entries it holds. `catalog.rs` proves the census (SPEC §8 + §7
-/// and B2.1's per-set sizes).
+/// The whole catalog (`catalog.rs` proves the census: SPEC §8 + §7 and B2.1's per-set sizes).
 fn catalog_size() -> usize {
     CATALOG_IDS.len()
 }
 
 const EXPECT_ALL_SCRIPTS: bool = false;
 
-/// Core's files have all landed (M4-T4), so a Core card without a script is a regression; the
-/// Classic and Classic+ scripts land in their own card waves (B10.2, M9-T6 … M9-T8).
+/// Core's files have all landed (M4-T4), so a Core card without a script is a regression (B10.2, M9-T6 … M9-T8).
 fn ids_allowed_without_script() -> Vec<String> {
     if EXPECT_ALL_SCRIPTS {
         Vec::new()
@@ -44,7 +41,7 @@ fn ids_without_script() -> Vec<String> {
         .collect()
 }
 
-/// Any real card, for the error-path tests. #1 Big D-fender is index 1 (SPEC §8).
+/// Any real card, for the error-path tests (SPEC §8).
 fn some_id() -> String {
     CATALOG_IDS
         .first()
@@ -118,9 +115,7 @@ mod registry_build_m4_t2 {
     fn keys_cards_by_catalog_id_and_takes_every_def_from_the_catalog() {
         for id in scripted_ids() {
             assert!(CATALOG_IDS.contains(&id), "\"{id}\" is not a catalog id");
-            // A script file names its card by `ID` alone and build.rs takes the def from catalog.json
-            // (SURFACE §7.4), so its def is the one the engine and the client see: a hand-written def
-            // cannot exist to drift from catalog.json.
+            // build.rs takes the def from catalog.json (SURFACE §7.4), so a hand-written def cannot drift.
             assert_eq!(card_def(&id).id, id, "{id}: def must come from the catalog");
         }
     }
@@ -134,8 +129,7 @@ mod registry_build_m4_t2 {
 
     #[test]
     fn two_scripts_never_claim_one_card_build_rs_refuses_it() {
-        // build.rs refuses a second script for one id (SURFACE §7.4): what reaches the registry has one file
-        // per id, sorted by id.
+        // build.rs refuses a second script for one id (SURFACE §7.4): one file per id, sorted by id.
         let ids = scripted_ids();
         let mut sorted = ids.clone();
         sorted.sort();
@@ -205,9 +199,8 @@ mod registry_build_m4_t2 {
     )]
     fn register_all_puts_the_real_registries_back_after_a_fixture_catalog() {
         register_all();
-        // An engine test registers its own fixtures (BUILD §0). In Rust a fixture registration is the
-        // testkit's thread-local override (SURFACE §8), so it is in force on its own thread and never
-        // anywhere else: the registries every other thread reads are the real ones.
+        // A fixture registration is the testkit's thread-local override (BUILD §0, SURFACE §8): in force on
+        // its own thread only.
         std::thread::scope(|scope| {
             scope.spawn(|| {
                 jackioh_engine::testkit::register_catalog(CardDefs::new());

@@ -1,21 +1,14 @@
-//! IA #213 The Long Game (SPEC §8.13 row 213), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Dormant for 2 turns.\nWhen this awakens, destroy every enemy Unit."
-//!   Radiant: "Dormant for 2 turns.\nWhen this awakens, destroy every enemy Unit and draw a card."
-//!
-//! Engine: Dormant (R1839000), `StaticFlags.slumber { turns: 2 }`, awake at the start of its
-//! controller's second turn after it arrived (R1839001). `when_this_awakens` (R1839002)
-//! `destroy_all`s the enemy Units; the Radiant face then `draw`s one card. Built by C9 (#4593).
+//! IA #213 The Long Game (SPEC §8.13 row 213, R4577000).
+//! Dormant (R1839000, `StaticFlags.slumber`, awake at its controller's second turn, R1839001);
+//! `when_this_awakens` (R1839002) `destroy_all`s the enemy Units, Radiant also `draw`s one.
 
 use jackioh_engine::effects::{destroy_all, draw};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-213";
 
-/// "Dormant for 2 turns": the status's printed count, no param.
 const DORMANT_TURNS: i32 = 2;
 
-/// The Radiant face's draw.
 const RADIANT_DRAWS: i32 = 1;
 
 fn long_game(radiant_face: bool) -> Script {
@@ -48,7 +41,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #213 The Long Game — SPEC §8.13 row 213.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -99,8 +91,7 @@ mod tests {
         fn destroys_every_enemy_unit_and_draws_one_more_card() {
             let s = awakened(true, "long-game-radiant");
             assert!(s.unit(P2, 1).is_none());
-            // Two turn draws plus the awakening's own: one more card in hand than the base
-            // face's three.
+            // Two turn draws plus the awakening's own: one more than the base's three.
             assert_eq!(s.hand(P1).len(), 4);
         }
     }

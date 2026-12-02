@@ -1,20 +1,13 @@
-//! SPEC §8.12 S+ #92 Crystalline Chiton (Unit, Swarm 2/4 → 4/8, cost 1, Common), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Evolves when this survives damage.
-//!            Evolve: Gain {jade} Jade." (jade 2)
-//!   Radiant: "Evolves when this survives damage.
-//!            Evolve: Gain {jade} Jade." (jade 4)
-//!
-//! "Survives damage" is the card's own `damage` trigger on itself evolving itself (R3536001): the hit
-//! landed on this Unit and left it standing, so a lethal or Poisonous hit, which sends it to the
-//! graveyard, evolves nothing. The Evolve text runs once (R3536000): `add_jade` of the face's declared
+//! SPEC §8.12 S+ #92 Crystalline Chiton (R1420, R3535000).
+//! Its own `damage` trigger on itself evolving itself (R3536001): the hit landed and left it standing, so a
+//! lethal or Poisonous hit evolves nothing. The Evolve text runs once (R3536000): `add_jade` of the declared
 //! `jade` onto its controller's Jade Counter (ME-JADE, MD-C2), whose crossings of 5 and 10 run inside the
-//! add, as every Jade does (MD-C3). The Radiant face is the same text with the Radiant number.
+//! add (MD-C3).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-092";
 
-/// R3536001: an event condition is the card's own trigger evolving itself.
 fn evolves_when_it_survives_damage() -> TriggerDef {
     TriggerDef::new("evolveOnSurviving", &[GameEventType::Damage], |ctx, event| {
         let GameEvent::Damage { target_id, .. } = event else {
@@ -45,12 +38,11 @@ pub fn script() -> CardScripts {
         triggers: vec![evolves_when_it_survives_damage()],
         ..Script::default()
     };
-    // One script: the face's Jade is its declared `jade` (2, Radiant 4).
+    // One script: the face's Jade is its declared `jade`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// S+ #92 Crystalline Chiton — SPEC §8.12 row 92.
 #[cfg(test)]
 mod tests {
     use super::ID;

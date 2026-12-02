@@ -1,19 +1,15 @@
-//! SPEC §8.12 S+ #75.1 J-lease S-Space EX-plorer Pack (Spell, Token printed Legendary, cost 2), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Cast on Draw: Add {draw} random Radiant Stinkyscape or Stinkyscape+ cards to your hand."
-//!   Radiant: "… They cost (0)."
-//!
-//! "Cast on draw" (§6.2, R58): the cards come from both sets' collectible cards (the text names them, R380:
-//! tokens never; no repeat until the pool runs out, R3563000), each made Radiant before it reaches the hand (R74); the hand cap burns
-//! what does not fit (§2.4). The Radiant face sets `costOverride` to (0), a price the text names
-//! (`tests/cross/params.rs`: no Buff or Nerf moves it), and it lands only on a card that reached the hand
-//! (R4). A spell token, so it goes to the graveyard after it resolves (§7).
+//! SPEC §8.12 S+ #75.1 J-lease S-Space EX-plorer Pack (R1420, R3535000).
+//! "Cast on draw" (§6.2, R58): cards from both sets' collectibles (the text names them, R380; no tokens,
+//! no repeat until the pool runs out, R3563000), each made Radiant before the hand (R74); the hand cap
+//! burns the rest (§2.4). The Radiant face sets `costOverride` 0, which no Buff or Nerf moves
+//! (`tests/cross/params.rs`) and which lands only on a card that reached the hand (R4). A spell token, it
+//! goes to the graveyard after resolving (§7).
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-075-1";
 
-/// "They cost (0)": the price the Radiant face's cards carry.
 const FREE: i32 = 0;
 
 fn pack(free: bool) -> Script {
@@ -45,7 +41,6 @@ pub fn script() -> CardScripts {
 }
 
 // S+ #75.1 J-lease S-Space EX-plorer Pack — SPEC §8.12 row 75.1 (R58, R70, R380, R1420).
-// The set ships (#3573), so the cards a Pack adds are drawn from it with no preview (R1420).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -59,7 +54,6 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    /// The `addedToHand` and `burned` events of the last step that name a generated card.
     fn generated(s: &Scenario) -> Vec<GameEvent> {
         s.last_events()
             .iter()

@@ -1,13 +1,12 @@
-//! C+ #19 League of Losers (SPEC §8.7 row 19): summons the five Losers into unit zones 1–5, each aimed at
-//! its own zone (Radiant: all Radiant); the Mid Loser it summons has its Cry triggered (R411).
-//! An occupied or Locked zone is skipped: occupancy fizzles in the engine, and the Lock is this
-//! card's own override of R688, so the script skips a Locked lane itself.
+//! C+ #19 League of Losers (SPEC §8.7 row 19, R411, R688, R1, R11).
+//! An occupied or Locked zone is skipped: occupancy fizzles in the engine; the Lock is this card's own
+//! override of R688, so the script skips a Locked lane itself.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-019";
 
-/// The five-stack, in the order they are summoned; each goes to the unit zone of its lane (index + 1).
+/// The five-stack in summon order; each goes to its lane's unit zone (index + 1).
 const FIVE_STACK: [&str; 5] = [
     "classicplus-019-1", // Top Loser
     "classicplus-019-2", // Jungle Loser
@@ -18,7 +17,7 @@ const FIVE_STACK: [&str; 5] = [
 
 const MID_LOSER: &str = "classicplus-019-3";
 
-/// R411: the Mid Loser this list summoned into `lane`, if it is there, has its Cry triggered.
+/// R411: the Mid Loser summoned into `lane`, if there, has its Cry triggered.
 fn mid_loser_cry(lane: i32) -> Effect {
     for_each_card(ForEachCardArgs {
         cards: Arc::new(move |ctx: &mut EffectContext<'_>| {
@@ -39,7 +38,6 @@ fn league(radiant: bool) -> Script {
                 .iter()
                 .zip(1..)
                 .flat_map(|(&def_id, lane): (&&str, i32)| {
-                    // R688's card-specific override: a Locked lane is skipped (§8.7 row 19).
                     if is_locked(&*ctx.state, ZoneRef { player: ctx.controller, row: Row::Units, lane }) {
                         return Vec::new();
                     }
@@ -63,7 +61,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #19 League of Losers — SPEC §8.7 row 19, BUILD M9 Classic+ row C+ 19 (R1).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -109,7 +106,6 @@ mod tests {
         row.iter().map(|id| id.map(str::to_string)).collect()
     }
 
-    /// The Mid Loser's Cry is the first draw the play makes: heads wanted or tails.
     fn seeded_for(heads: bool, p1: Value, radiant_face: bool) -> Scenario {
         for n in 1..=200 {
             let s = league(p1.clone(), radiant_face, Some(&format!("league-{n}")));
@@ -167,18 +163,15 @@ mod tests {
             fn r411_mid_loser_s_cry_fires_when_this_summons_it_heads() {
                 let mut s = seeded_for(true, json!({}), false);
                 s.play(LEAGUE, json!({}));
-                // The 3/3 Mid Loser's heads: +3/+3.
                 let third = unit_or_blank(&s, P1, 3);
                 s.expect_stats(&third, json!({ "attack": 6, "health": 6 }));
-                // Only the Mid Loser was buffed: the other four print no Cry.
                 for lane in [1, 2, 4, 5] {
                     assert_eq!(s.card(unit_or_blank(&s, P1, lane)).buffs, AttackHealth { attack: 0, health: 0 });
                 }
             }
 
             #[test]
-            /// Tails' −3/−3 leaves the 3/3 Mid Loser at 0/0: it ceases to exist at the state check (R11), the
-            /// other four stand, and the opponent's mana comes all the same.
+            /// Tails' -3/-3 leaves the 3/3 Mid Loser at 0/0: it ceases to exist (R11); the opponent's mana comes anyway.
             fn r411_mid_loser_s_cry_fires_when_this_summons_it_tails_destroying_the_3_3_and_the_opponent_s_next_refresh_is_1_higher() {
                 let mut s = seeded_for(false, json!({}), false);
                 s.play(LEAGUE, json!({}));
@@ -254,8 +247,7 @@ mod tests {
                 s.play(LEAGUE, json!({}));
                 let mid = s.unit(P1, 3).expect("setup");
                 let top = s.unit(P1, 1).expect("setup");
-                // Free lane 1 for the Cube, which eats the Mid Loser; then destroy the Cube, whose Death summons
-                // two copies of it.
+                // Free lane 1 for the Cube, which eats the Mid Loser; destroying the Cube summons two copies.
                 let hit = a_hit_job(&s);
                 s.play(hit, json!({ "targets": [{ "pick": "instance", "instanceId": top.id }] }));
                 s.play(CUBE, json!({ "zone": 1, "targets": [{ "pick": "instance", "instanceId": mid.id }] }));
@@ -267,7 +259,6 @@ mod tests {
                 let copies: Vec<CardInstance> =
                     (1..=5).filter_map(|lane| s.unit(P1, lane).filter(|unit| unit.def_id == MID)).collect();
                 assert_eq!(copies.len(), 2);
-                // No coin was flipped, nothing was buffed, and the opponent's refresh is as it was.
                 assert_eq!(s.state().rng_cursor, cursor);
                 for copy in &copies {
                     assert_eq!(s.card(copy).buffs, AttackHealth { attack: 0, health: 0 });

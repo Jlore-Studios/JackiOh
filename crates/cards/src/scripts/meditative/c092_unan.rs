@@ -1,12 +1,7 @@
-//! M #92 Unan (SPEC §8.8 row 92): (3) Unit, Rare, 3/13 with Armor 2 → 6/26 with Armor 4 (Armor 3 →
-//! Armor 6 until issue #3837).
-//!
-//! Base:    "Armor 2\nAura: Lethal damage your hero or your other Units would take is redirected to this."
-//! Radiant: "Armor 4\nAura: Lethal damage your hero or your other Units would take is redirected to this."
-//! Engine: `ReplacementDef { id: "92-lethal-guard", on: LethalHit, instead: redirect SelfCard }`
-//! (ME-LETHALGUARD, R1204): §4.4 step 4a opens for Units too, so a fatal hit on a friendly ally
-//! goes to Unan through Unan's own Armor, each Unan catching a given hit once. Armor is catalog
-//! data; there is nothing else to run.
+//! M #92 Unan (SPEC §8.8 row 92, §4.4, R1204).
+//! `ReplacementDef { id: "92-lethal-guard", on: LethalHit, instead: redirect SelfCard }` (R1204): §4.4
+//! step 4a opens for Units too, so a fatal hit on a friendly ally goes to Unan through its own Armor,
+//! each Unan catching a given hit once.
 
 use jackioh_engine::prelude::*;
 
@@ -32,8 +27,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// M #92 Unan — SPEC §8.8 row 92, BUILD M10 row M 92. The guard is proved in
-// `crates/engine/tests/rules/mb22.rs` (R1204); these tests prove the card's own faces carry it.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -122,7 +115,6 @@ mod tests {
             fn r1204_the_hero_is_guarded() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [FILLER], "field": [UNAN] },
-                    // The Radiant face, which leaves the turn going.
                     "p2": { "hand": [{ "def": VITAL_KILL, "radiant": true }, FILLER], "field": [HEAVY] },
                 }));
                 s.end_turn();

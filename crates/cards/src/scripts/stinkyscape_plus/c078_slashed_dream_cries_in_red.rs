@@ -1,32 +1,23 @@
-//! SPEC §8.12 S+ #78 Slashed Dream Cries in Red (§3.1, §3.2, §6.3 Slash the board; R1, R1420,
-//! R1748003, R3535000, R3554002, R3554003, R3554004, R3561001, R5482003, R5482004): (4) Spell, Mythic,
-//! Terminus.
-//!   Base:    "Slash the board into two."
-//!   Radiant: "Slash the board into two. You have control over the slash: lane 2, 3 or 4. Your cards are
-//!            duplicated across both sides."
-//!
-//! Its Cry (R1) asks its caster for the lane, a `mode` prompt over `SLASH_LANES` (`ask_slash_lane`), so
+//! SPEC §8.12 S+ #78 Slashed Dream Cries in Red (§3.1, §3.2, §6.3; R1, R1420, R1748003, R3535000, R3554002,
+//! R3554003, R3554004, R3561001, R5482003, R5482004).
+//! The Cry (R1) asks its caster the lane, a `mode` prompt over `SLASH_LANES` (`ask_slash_lane`), so
 //! `legal_actions`, the AI, the random policy and the timeout answer it too; the answer comes back to
-//! `slashLane` (§10.6), and a missing one slashes lane 3. Then `slash_board`, the engine's: the lane is
-//! exiled with every permanent in it and voided for the rest of the game, the board is two halves, and a
-//! second slash does nothing (R3554002, R3554003). Since issue #5482 (Felinors vs Humans Balance Changes
-//! II) the base face picks the lane too, its words unchanged (R5482003), and the Radiant face then marks
-//! its caster with `duplicate_across_halves` (R5482004): each Spell of theirs that a slashed board would
-//! cast on one half is cast on both, the Left first. The card declares no numbers: its lanes 2, 3 and 4
-//! are the engine's table, which `tests/cross/params.rs` names (R1748003). Cast on an already slashed board
-//! it asks its half first, which changes nothing for it (R3554004); its own slash asks none afterwards
-//! (R3561001). Before the issue the base face slashed lane 3 unasked and the Radiant face duplicated
-//! nothing (`script_before_5482`, kept, R767000).
+//! `slashLane` (§10.6), a missing one slashes lane 3. Then the engine's `slash_board`: the lane is exiled
+//! with its permanents and voided, the board is two halves, a second slash does nothing (R3554002,
+//! R3554003). The base face picks the lane too (R5482003); the Radiant face also marks its caster with
+//! `duplicate_across_halves` (R5482004): each Spell of theirs a slashed board would cast on one half is
+//! cast on both, the Left first. Lanes 2-4 are the engine's table, named in `tests/cross/params.rs`
+//! (R1748003). Cast on an already slashed board it asks its half first, changing nothing (R3554004); its
+//! own slash asks none afterwards (R3561001). Replays before #5482 use `script_before_5482` (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-078";
 
-/// The step the lane pick comes back to (§10.6).
 const SLASH_STEP: &str = "slashLane";
 
-/// R3554002, R5482003: the lane pick, then the slash it picked; with `duplicate` (R5482004), the mark that
-/// casts its caster's Spells on both halves.
+/// R3554002, R5482003: the lane pick, then its slash; `duplicate` (R5482004) adds the mark casting Spells
+/// on both halves.
 fn pick_and_slash(duplicate: bool) -> Script {
     Script {
         cry: Some(hook(|_ctx| vec![ask_slash_lane(SLASH_STEP)])),
@@ -51,8 +42,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through issue #5482 the base face slashed lane 3 unasked and the Radiant face picked the lane
-/// and duplicated nothing; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays through #5482, whose base face slashed lane 3 unasked and Radiant duplicated nothing.
 pub fn script_before_5482() -> CardScripts {
     CardScripts {
         base: Script {
@@ -63,7 +53,6 @@ pub fn script_before_5482() -> CardScripts {
     }
 }
 
-// S+ #78 Slashed Dream Cries in Red — SPEC §8.12 row 78 (R3554002, R3554003, R3554004, R5482003, R5482004).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::subsystems::ai_policy::choose_action;
@@ -172,8 +161,7 @@ mod tests {
         let kept = s.unit_at(P1, 3).id;
         s.state_mut().slashed_lane = Some(2);
         s.play(ID, json!({}));
-        // On a slashed board a Spell asks its half first (R3554004), which changes nothing here; then the
-        // lane pick (R5482003), whose slash does nothing.
+        // On a slashed board a Spell asks its half first (R3554004), changing nothing; then the lane pick.
         s.answer(json!("left"));
         s.answer(json!("3"));
         assert!(s.state().pending.is_none(), "{:?}", s.state().pending);
@@ -181,13 +169,11 @@ mod tests {
         assert_eq!(s.unit_at(P1, 3).id, kept, "lane 3 was not slashed");
     }
 
-    /// R5482004: Plague Nuke, an untargeted Spell whose scope stops at the slash (R3554003).
     const NUKE: &str = "classic-043"; // Plague Nuke: destroys all Units
-    /// R5482004: Stockpile, an untargeted Spell that draws.
     const STOCKPILE: &str = "core-005"; // Stockpile
 
-    /// R5482003, R5482004: p1 has slashed lane 3 on the face `radiant` and holds `spell`; p1's body stands in
-    /// lane 1 (the Left half), p2's in lanes 2 (Left) and 4 (Right), and p2 holds a Plague Nuke.
+    /// R5482003, R5482004: p1 slashed lane 3 on face `radiant` and holds `spell`; p1's body is in lane 1
+    /// (Left), p2's in lanes 2 (Left) and 4 (Right), p2 holds a Plague Nuke.
     fn slashed_holding(radiant: bool, seed: &str, spell: &str) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
@@ -259,7 +245,6 @@ mod tests {
                     s.answer(json!("left"));
                 }
                 assert!(s.state().pending.is_none(), "{:?}", s.state().pending);
-                // The Stockpile itself left the hand.
                 s.hand(P1).len() + 1 - before
             };
             assert!(drawn(false) > 0, "PREMISE: a Stockpile draws");

@@ -1,22 +1,13 @@
-//! IA #228 Firewall Rules (SPEC §8.13 row 228), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Reveals when an enemy Unit with {threshold} or more Attack attacks: Cancel the
-//!            attack."
-//!   Radiant: "Reveals when an enemy Unit with {threshold} or more Attack attacks: Cancel the
-//!            attack and Freeze the attacker."
-//!
-//! Any declared enemy attack springs it, but the cancel only lands when the attacker's current
-//! Attack — read through the layers at declaration — meets the declared `threshold` (R4594008):
-//! a buffed 4-Attack attacker counts as much as a printed 5. A forced attack declares nothing and
-//! never fires (R53); its own controller's attacks never do. It fires every time (R2657001).
-//!
-//! Engine: `cancel_attack` on `attackDeclared`, `freeze` (R4594008). Built by C10 (#4594).
+//! IA #228 Firewall Rules (SPEC §8.13 row 228, R4577000, R4594008, R53, R2657001).
+//! Any declared enemy attack springs it, but the cancel needs the attacker's current Attack,
+//! through the layers at declaration, to meet `threshold` (R4594008). A forced attack declares
+//! nothing and never fires (R53); its controller's own attacks never do; it fires every time
+//! (R2657001).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-228";
 
-/// A declared enemy attack's attacker, if this trap answers it.
 fn answered_attacker(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Option<String> {
     let GameEvent::AttackDeclared {
         attacker_id,
@@ -42,7 +33,6 @@ fn rules(radiant: bool) -> Script {
                 let Some(attacker) = answered_attacker(ctx, event) else {
                     return vec![];
                 };
-                // R4594008: the attacker's Attack through the layers at declaration.
                 let strong = find_instance(&*ctx.state, &attacker).is_some_and(|card| {
                     unit_view(&*ctx.state, card).attack >= param(&*ctx, "threshold")
                 });
@@ -69,7 +59,6 @@ pub fn script() -> CardScripts {
     CardScripts { base: rules(false), radiant: rules(true) }
 }
 
-// IA #228 Firewall Rules — SPEC §8.13 row 228 (R4594008).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -143,7 +132,6 @@ mod tests {
                 "firewall-again",
                 json!({ "field": [BIG, BIG], "hand": [STOCKPILE], "library": crate::filler(4) }),
             );
-            // One Unit cannot act twice a turn: two attackers, two answers.
             s.attack(BIG, "hero");
             let second = s.unit_at(P2, 2);
             s.attack(second, "hero");

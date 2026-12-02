@@ -1,34 +1,24 @@
-//! Stinkyscape #140 Rush Token Launcher (SPEC §8.10 row 140). Unit 0/2 → 0/4, Weapon, cost 2, Rare.
-//!   Base:    "Starship Piece
-//!            Activate: Summon a Rush Token that attacks an enemy Unit, Taunt Units first."
-//!   Radiant: "Starship Piece
-//!            Activate: Summon a Radiant Rush Token that attacks an enemy Unit, Taunt Units first."
-//!
-//! fuses into it (R1086), which then takes the Activate (R1751000) and is a piece only if it was one
+//! Stinkyscape #140 Rush Token Launcher (SPEC §8.10 row 140, R53).
+//! Fuses into a Unit (R1086) which takes the Activate (R1751000) and is a piece only if it was one
 //! (R1852001); played alone, its death fuses a copy into its owner's Dormant Starship (R1852000).
-//! R1862003: the Activate's target is a declared enemy Unit, never a hero (R81), once a turn (R384).
-//! While the enemy has a Taunt Unit, only those may be chosen (§4.2 step 3 read for the choice): its
-//! Taunt read through the layers, so an Indestructible one has none (R347), and one no attack may name
-//! (Can't be attacked, Evasive, a carrier's Unit) binds nobody (B5 E35, R3551003). Then §7's Rush Token
-//! is summoned into
-//! the leftmost open unit zone, else the leftmost empty Locked one (R64, R688), and makes a forced
-//! attack on that Unit (R53), which strikes back, as Core #60 Bear Honeypot's tokens attack; one the
-//! token may not attack (§4.2 step 2) takes none. The Activate is offered while the token has such a
-//! zone, a Locked one included (R1862003, since #3040); through v0.5.11r only an open one counted.
+//! R1862003: the Activate's target is a declared enemy Unit, never a hero (R81), once a turn (R384). With
+//! an enemy Taunt Unit only those may be chosen (§4.2 step 3 for the choice): Taunt read through the
+//! layers, so an Indestructible one has none (R347), and one no attack may name (Can't be attacked,
+//! Evasive, a carrier's Unit) binds nobody (B5 E35, R3551003). Then §7's Rush Token is summoned into the
+//! leftmost open unit zone, else the leftmost empty Locked one (R64, R688), and forced to attack that Unit
+//! (R53), which strikes back, as Core #60's tokens do; one the token may not attack (§4.2 step 2) takes
+//! none. The Activate is offered while such a zone exists, a Locked one included (R1862003).
 
 use jackioh_engine::effects::{forced_attacks, summon};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-140";
 
-/// §7's shared Rush Token, 3/3 with Rush (Radiant 6/6 with Rush and Cleave).
 const RUSH_TOKEN: &str = "core-t-rush";
 
-/// The target check that keeps "Taunt Units first".
 const TAUNT_FIRST: &str = "rushLauncherTauntFirst";
 
-/// Whether `unit`'s Taunt binds the choice: it has Taunt (R347), and an attack may name it at all
-/// (R3551003: an Evasive Taunt is no more nameable than a "Can't be attacked" one).
+/// Whether `unit`'s Taunt binds the choice: it has Taunt (R347) and an attack may name it (R3551003).
 fn taunts(state: &GameState, unit: &CardInstance) -> bool {
     unit_has(state, unit, KeywordKind::Taunt)
         && !cannot_be_attacked(state, unit)
@@ -36,7 +26,6 @@ fn taunts(state: &GameState, unit: &CardInstance) -> bool {
         && !is_carried(state, unit)
 }
 
-/// "Taunt Units first": `candidate` binds the choice, or nothing on its side does.
 fn taunt_first(state: &GameState, candidate: &CardInstance) -> bool {
     taunts(state, candidate)
         || !active_units_of(state, candidate.controller)
@@ -44,14 +33,11 @@ fn taunt_first(state: &GameState, candidate: &CardInstance) -> bool {
             .any(|unit| taunts(state, unit))
 }
 
-/// R430, R64, R688: the token has a zone to enter, the leftmost open one or else the leftmost empty
-/// Locked one, as a summon with no named zone finds it (`first_entry_zone`).
+/// R430, R64, R688: the token has a zone to enter (`first_entry_zone`).
 fn has_entry_zone(state: &GameState, player: PlayerId) -> bool {
     first_entry_zone(state, player, Row::Units).is_some()
 }
 
-/// R767000: through v0.5.11r the Activate wanted an open (unlocked) unit zone, so a Locked one left it
-/// not offered; `KEPT_SCRIPTS` folds those versions' replays under `script_v0_5_11o`.
 fn has_open_zone(state: &GameState, player: PlayerId) -> bool {
     !open_zones(state, player, Row::Units).is_empty()
 }
@@ -69,8 +55,7 @@ fn launch(radiant: bool, has_room: fn(&GameState, PlayerId) -> bool) -> Activati
         )],
         modes: vec![],
         can_activate: Some(condition_hook(move |c| {
-            // R430, R64, R688: room for the token, as #60 Bear Honeypot waits for it; and "attacks an
-            // enemy Unit": with none it is not activated, as C #78 Mutate Spell's ability needs a pick.
+            // R430, R64, R688: room for the token; and an enemy Unit to attack, else not activated.
             has_room(c.state, c.controller) && !active_units_of(c.state, opponent_of(c.controller)).is_empty()
         })),
         has: None,
@@ -81,7 +66,6 @@ fn launch(radiant: bool, has_room: fn(&GameState, PlayerId) -> bool) -> Activati
             }
             vec![
                 summon(json_as(json!({ "defId": RUSH_TOKEN, "radiant": radiant }))),
-                // R53: only the token this list summoned, at the chosen Unit.
                 forced_attacks(json_as(json!({
                     "attackers": { "side": "self", "defId": RUSH_TOKEN, "summonedThisScript": true },
                     "target": { "spec": { "of": "chosen" } },
@@ -112,8 +96,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.5.11r and every version before it ran, the Activate offered only while an
-/// open (unlocked) unit zone stood free; `KEPT_SCRIPTS` folds those versions' replays under them.
+/// R767000: v0.5.11r and before offered the Activate only with an open (unlocked) zone; `KEPT_SCRIPTS`.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: launcher(false, has_open_zone),
@@ -121,7 +104,6 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-// Stinkyscape #140 Rush Token Launcher — SPEC §8.10 row 140, BUILD M12 row S 140 (R53).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -132,7 +114,7 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
+    const MENACE: &str = "core-019"; // Midrange Menace
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
     const TOKEN_ATTACK: i32 = 3;
@@ -182,7 +164,6 @@ mod tests {
             let [(token, lane)] = tokens.as_slice() else {
                 panic!("one Rush Token: {tokens:?}");
             };
-            // The leftmost open zone (R64): the launcher stands in lane 1.
             assert_eq!(*lane, 2);
             assert_eq!(
                 hits(s.last_events()),
@@ -243,8 +224,8 @@ mod tests {
 
         #[test]
         fn r1862003_with_every_unit_zone_holding_a_unit_it_is_not_activated() {
-            // The launcher and four Units fill the row, the last one's zone Locked as well: a Locked
-            // zone with a Unit in it is no room (R688 lets a summon into an empty one only).
+            // The launcher and four Units fill the row, the last zone Locked too: a Locked zone with a
+            // Unit in it is no room (R688 allows a summon into an empty one only).
             let mut s = weapon_board(
                 "s140-full",
                 json!({ "field": [ID, VANILLA, VANILLA, VANILLA, VANILLA] }),
@@ -275,20 +256,18 @@ mod tests {
                 panic!("one Rush Token: {tokens:?}");
             };
             assert_eq!(*lane, UNIT_ZONES);
-            // R53: it made its forced attack there and took the strike back, as it does in an open zone.
+            // R53: it attacked there and took the strike back, as in an open zone.
             assert_eq!(
                 hits(s.last_events()),
                 vec![(target.clone(), TOKEN_ATTACK), (token.clone(), VANILLA_ATTACK)]
             );
             s.expect_stats(target.as_str(), json!({ "health": 4 - TOKEN_ATTACK }));
             s.expect_in_zone(token.as_str(), "gone");
-            // The use is spent (R384): it is not offered again this turn.
             assert_eq!(activations(&s), 0);
         }
 
         #[test]
         fn r1862003_r64_an_open_zone_comes_before_a_locked_one() {
-            // Lane 2 Locked and empty, lane 3 open: the summon takes the unlocked zone first.
             let mut s = launcher_on(false, json!({ "field": [VANILLA] }));
             s.state_mut().players.p1.locks.units[1] = true;
             let target = s.unit_at(P2, 1).id;

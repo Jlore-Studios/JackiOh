@@ -1,25 +1,16 @@
-//! Meditative #42 CN Flea Market (SPEC §8.8 row 42, ME-MARKET, R1000–R1002, R831002). (1) Spell, CN,
-//! Legendary ((0) before patch v0.3.10).
-//!
-//!   Base:    "Open a night market. You have {yuan} yuan to buy its cards."
-//!   Radiant: "Open a night market. You have {yuan} yuan to buy its cards, and you may barter cards
-//!             from your hand."
-//!
-//! The whole card is the engine's night market (`subsystems/night_market.rs`): stall, prices, prompt
-//! and the Radiant face's barter (it reads the face that cast it). This file hands it the shelves:
-//! three different random CN cards (never this one, R387), two Auspicious Rocks (M #39.1) and one
-//! random AI generated card (the fourteen C+ #78 names since #1563, read off their AI tag). Each lot
-//! is sold on its base face or, at its Radiant price, its Radiant face (R831002). The yuan is the
-//! declared `yuan` (50, Radiant 80), so a Nerf or Buff moves it (R386).
-//!
-//! Voice audio is owed: the `card-audio.json5` entry and its `card-text.yaml` lines are written, and
-//! a person with macOS renders it (`docs/ADDING_CARDS.md` §7).
+//! Meditative #42 CN Flea Market (SPEC §8.8 row 42, §7; ME-MARKET, R97, R113, R386, R387, R1000–R1002, R1001, R831002).
+//! The whole card is the engine's night market (`subsystems/night_market.rs`): stall, prices, prompt and the
+//! Radiant barter (it reads the face that cast it). This file hands it the shelves: three different random
+//! CN cards (never this one, R387), two Auspicious Rocks (M #39.1) and one random AI generated card (the
+//! fourteen C+ #78 names, read off their AI tag). Each lot is sold on its base face or, at its Radiant
+//! price, its Radiant face (R831002). The yuan is the declared `yuan`, so a Nerf or Buff moves it (R386).
+//! Voice audio is owed: the `card-audio.json5` entry and its `card-text.yaml` lines are written, and a
+//! person with macOS renders it (`docs/ADDING_CARDS.md` §7).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-042";
 
-/// The Auspicious Rock its stall always holds two of (M #39.1).
 const ROCK: &str = "meditative-039-1";
 
 fn market() -> Script {
@@ -51,8 +42,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Meditative #42 CN Flea Market — SPEC §8.8 row 42, ME-MARKET, R97, R113, R387, R1000–R1002 (the barter
-// R1001), BUILD M10 row M 42.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -76,7 +65,6 @@ mod tests {
         ids
     }
 
-    /// The market cast from p1's hand, its prompt open.
     fn opened(seed: &str, radiant: bool, hand: &[Value]) -> Scenario {
         crate::register_all();
         let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
@@ -264,7 +252,6 @@ mod tests {
 
         #[test]
         fn r1000_none_while_the_hand_is_full() {
-            // The Radiant face, so the market still opens on its barters: no lot is offered.
             let hand: Vec<Value> = vec![json!(FILLER); HAND_CAP as usize - 1];
             let mut s = opened("market-full", true, &hand);
             // The cast left HAND_CAP - 1 cards: a Rock fills the last slot.
@@ -300,7 +287,6 @@ mod tests {
                         assert_eq!(option.radiant, Some(true));
                     }
                 }
-                // The base faces carry no Radiant mark.
                 assert!(
                     open.options
                         .iter()
@@ -359,7 +345,6 @@ mod tests {
             let sold = expected.iter().position(|id| id == ROCK).expect("a Rock");
             expected.remove(sold);
             assert_eq!(after, expected);
-            // Every simulation of the same answer sees the same lots.
             let text = serde_json::to_string(s.state()).expect("the state serializes");
             let copy: GameState = serde_json::from_str(&text).expect("the state parses");
             assert_eq!(
@@ -390,7 +375,6 @@ mod tests {
             assert_eq!(pending(&s).budget, Some(40));
             s.answer(json!(["none"]));
             assert!(s.state().pending.is_none());
-            // The next market opens at its own 50, nothing carried over.
             s.play(&markets[1], json!({}));
             assert_eq!(pending(&s).budget, Some(50));
         }
@@ -491,7 +475,6 @@ mod tests {
             let price = subsystems::yuan_price(&crate::card_def(&traded.def_id), false);
             s.answer(json!([format!("instance:{}", traded.id)]));
             assert_eq!(pending(&s).budget, Some(80 + price), "a base card is not doubled");
-            // The bartered card is gone: no second barter for it.
             assert!(
                 !pending(&s)
                     .options

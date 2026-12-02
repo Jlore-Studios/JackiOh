@@ -1,37 +1,23 @@
-//! SPEC §8.14 FvH #126 Plagiarized: Generated Filler, a frozen copy of IA #5 Generated Filler (R2195003,
-//! FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Generated Filler`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #5: its pool is the Plagiarized Units printed at (1), not the Infinite Assault ones. The IA
-//! file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #5 Generated Filler ((1) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Add two random (1) Cost Infinite Assault Units to your hand. They're Temporary."
-//!   Radiant: "Add two random (1) Cost Infinite Assault Units to your hand. They cost ({setCost}) and are
-//!             Temporary." (setCost 0)
-//!
-//! C+ #54 Book of Books' adds over a set-named pool of (1) Cost Units (R1846001, R4577000; R387 and §5.1 leave
-//! this card and the tokens out), Temporary (R637); the Radiant face's price is its declared `setCost` (R386). The
-//! (1) is a price the pool's filter names (R1748003).
+//! SPEC §8.14 FvH #126 Plagiarized: Generated Filler (R2195003, R4577000, R1846001, R387, §5.1, R637, R386, R1748003).
+//! A copy of IA #5 as of the set's founding (FV4), not a re-export. Change: its pool is the Plagiarized Units
+//! printed at (1), not the Infinite Assault ones. C+ #54 Book of Books' adds over a set-named pool (R387 and
+//! §5.1 leave this card and the tokens out), Temporary (R637); the Radiant price is its declared `setCost`
+//! (R386). The (1) is a price the pool's filter names (R1748003).
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-126";
 
-/// FV4: the Plagiarized cards' set, which the pool names while it is held (a pool that names no set
-/// holds only the sets that ship, R380, R1420); every Plagiarized card is of it.
+/// FV4: the Plagiarized cards' set, which the pool names while it is held (a pool naming no set holds only
+/// the sets that ship, R380, R1420).
 const SET: &str = "Felinors vs Humans";
 
-/// FV4: "Plagiarized Units", the tag the pool keeps to (IA #5's pool is the Infinite Assault set's).
+/// FV4: the tag the pool keeps to.
 const TAG: &str = "Plagiarized";
 
-/// "two random … Units".
 const UNITS: i32 = 2;
 
-/// "(1) Cost": the printed price the pool keeps to.
 const PRICE: i32 = 1;
 
 fn filler(radiant: bool) -> Script {
@@ -58,8 +44,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #126 Plagiarized: Generated Filler — SPEC §8.14 row 126; IA #5's tests (SPEC §8.13 row 5), on this
-// card.
+// FvH #126 — SPEC §8.14 row 126; IA #5's tests (SPEC §8.13 row 5), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;

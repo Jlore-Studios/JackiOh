@@ -1,19 +1,13 @@
-//! SPEC §8.13 IA #105 Callback ((2) Unit, Common, 3/4 → 6/8), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Death: Add a copy of the last Spell you played to your hand."
-//!   Radiant: "Death: Add two copies of the last Spell you played to your hand."
-//!
-//! The Death takes the newest entry of the controller's `played_this_game` log (R4589000) whose
-//! type is Spell — a Field Spell is none (R4589002) — and adds it on the face it was played with,
-//! twice on the Radiant face. With no such entry it does nothing (R129).
+//! SPEC §8.13 IA #105 Callback (R4577000).
+//! The Death takes the newest Spell in the controller's `played_this_game` log (R4589000; a Field
+//! Spell is none, R4589002) and adds it on the face it was played with; no entry, nothing (R129).
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-105";
 
-/// "a copy", the base face's.
 const COPIES: i32 = 1;
-/// "two copies", the Radiant face's.
 const RADIANT_COPIES: i32 = 2;
 
 fn callback(copies: i32) -> Script {
@@ -46,7 +40,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #105 Callback — SPEC §8.13 row 105 (R4589002).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -59,8 +52,8 @@ mod tests {
     const SPELL: &str = "stand-in (0) Spell";
     const FILLER: &str = "stand-in (0) Spell";
 
-    /// p1 casts a Spell and plays Callback, then p2 kills it, with IA #97 in the library to keep
-    /// the log. p2 does the killing: a Hit Job of p1's own would be the last Spell (R4589002).
+    /// p1 casts a Spell and plays Callback, then p2 kills it (IA #97 in the library keeps the log). p2
+    /// kills: a Hit Job of p1's own would be the last Spell (R4589002).
     fn called_back(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": {

@@ -1,90 +1,46 @@
-//! SPEC §8.11 Training Grounds #49 Legacy: Reoccurring Dream,
-//! the Legacy card of Core #23 Reoccurring Dream (`core-023`), a card of the held Training Grounds set (R1420,
-//! R2194000), built by #2195.
-//!
-//! The code is a copy of the Core card's at the foundation's commit, not a re-export, so a later Core
-//! patch does not move it (R2195003); it is named `Legacy: <the Core card's name>`, tagged Legacy
-//! (R2511000), and is its own card, which a deck holds beside the Core card (R2511001). The Core
-//! file's notes, as they stood:
-//!
-//! #23 Reoccurring Dream (SPEC §8.2, R60, R68, §5.1).
-//!
-//! Base: "30% chance a random card in your hand becomes Radiant. End of turn: returns from the GY to
-//! your hand". Radiant restates the roll only — "Lucky 1 (two rolls, keep the success) at 30%", the
-//! base face's chance since issue #4292 (40% before) — so the return-from-the-graveyard clause is
-//! kept (§8 Conventions).
-//!
-//! The pick is `setRadiantRandom`, which is R60's random pick: it draws from the non-Radiant cards of
-//! the zone and does nothing when none are left. The spell itself is in `resolving` while its script
-//! runs (§10.5), so it can never pick itself.
-//!
-//! Both rolls go through the seeded `ctx.rng` (CLAUDE.md rule 4), the base one roll at the declared
-//! `chance` (30%) and the radiant `lucky(1, …)` — two rolls at its declared chance (30%; 40% until
-//! issue #4292), keeping a success, which is §6.1's Lucky X read on a yes/no roll. The X is the
-//! face's printed Lucky as it always was (0, or 1 on the Radiant face; a
-//! Buff never reaches it, D14) plus any Lucky given (`given_lucky_on`, R1438), less the card's Unlucky
-//! as a Nerf leaves it plus any given (R5236021, R5414000), so a base face given Lucky 1 rolls twice at
-//! 0.3, a Radiant face given Lucky 1 three times at 0.3, and a base face a Nerf gave Unlucky 1 twice at
-//! 0.3, keeping a miss. No
-//! effect verb gates on a probability, so the hook does the roll and returns either
-//! the effect or nothing; see the report for the `chanceOf` verb this wants. With an empty hand the
-//! effect has nothing to do, so it rolls nothing (R129, R60). A hand that is all Radiant is rolled
-//! like any other: whether the hand holds a base-face card is the hand's (§9.1), so neither the roll
-//! nor the cue may hang on it — a success over it cues the pick it could not make on a Radiant card
-//! (R177's `cueUnpicked`), and the hand's size, which decides the roll, is public (R177).
-//!
-//! §5.1: "Spells with 'End of turn: add this back to your hand' are flagged
-//! `returnToHandAtEndOfTurn` when played and return from the graveyard at the end of that turn, as
-//! graveyard triggers (R68)". No effect verb sets that flag yet (reported), so the hook gates on the
-//! flag OR this turn's play log, which is the same set of cards for a spell played normally: a copy
-//! that reached the graveyard by being discarded or milled is not in the log and stays there.
-//!
-//! Tunes: chance 30 ↑ (Radiant 30; 40 until issue #4292), a percentage stepping 10 up to 100
-//! (R1748003); the Radiant face's Lucky 1 stays fixed (D14). Through v0.4.4b the chances were
-//! printed, not declared; `script_v0_4_4b` keeps that (R767000).
-//!
-//! The snapshot has no shipped history, so it copies neither `script_v0_4_4b` nor the printed odds it
-//! read (R2195003): its script reads the declared `chance`, and `script_kept_5414` keeps the roll from
-//! before issue #5414, which read no Unlucky (R767000). The Unlucky is a rule of its own (R5414000), not
-//! a Core patch it follows.
+//! SPEC §8.11 Training Grounds #49 Legacy: Reoccurring Dream (R1420, R2194000, R2195003, R2511000, R2511001).
+//! A copy of Core #23's code (SPEC §8.2, §8, R60, R68, §5.1), not a re-export. The roll reads the declared
+//! `chance` (R1748003); `script_kept_5414` keeps the roll that read no Unlucky (R767000, R5414000). The
+//! snapshot has no shipped history, so it copies neither Core's `script_v0_4_4b` nor its printed odds.
+//! The pick is `setRadiantRandom` (R60); the spell is in `resolving` (§10.5), so it never picks itself.
+//! Rolls go through the seeded `ctx.rng` (CLAUDE.md rule 4): base one roll, Radiant `lucky(1, …)` (§6.1, D14).
+//! X is the printed Lucky plus any given (`given_lucky_on`, R1438) less the Unlucky (R5236021, R5414000).
+//! No effect verb gates on a probability, so the hook rolls and returns the effect or nothing. An empty hand
+//! rolls nothing (R129, R60); an all-Radiant hand is rolled like any other, since which cards are Radiant is
+//! hidden (§9.1): a success cues the pick it could not make (R177's `cueUnpicked`), the hand size is public.
+//! §5.1: no verb sets `returnToHandAtEndOfTurn` yet, so the hook gates on the flag OR this turn's play log;
+//! a discarded or milled copy is not in the log and stays in the graveyard (R68).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-049";
 
-/// The declared `chance` is a percentage.
 const PERCENT: i32 = 100;
 
-/// The odds one roll takes: the declared `chance` as it stands.
 fn odds(ctx: &EffectContext<'_>) -> f64 {
     f64::from(param(ctx, "chance")) / f64::from(PERCENT)
 }
 
-/// R60: one random non-Radiant card in the caster's hand becomes Radiant.
 fn make_one_radiant() -> Vec<Effect> {
     vec![set_radiant_random(json_as(
         json!({ "zones": "hand", "count": 1 }),
     ))]
 }
 
-/// R129: the roll is taken only when the pick has a hand to look in. The hand's size is public; which
-/// of its cards are Radiant is not (§9.1), so an all-Radiant hand is rolled too and its success is
-/// cued on a Radiant card (R177).
+/// R129: roll only when the hand has a card to pick; its size is public, which are Radiant is not (§9.1, R177).
 fn any_to_make_radiant(ctx: &EffectContext<'_>) -> bool {
     !zone_cards(ctx.state, ctx.controller, OffFieldZone::Hand).is_empty()
 }
 
-/// §6.1: the Lucky the Radiant face prints, fixed (D14: tuning never reached this roll).
+/// §6.1: the printed Lucky, fixed (D14).
 const RADIANT_LUCKY: i32 = 1;
 
-/// R5236021, R5414000: the card's Unlucky as tuning leaves it (a Nerf's) plus any given, read as
-/// `lucky_on` reads it.
+/// R5236021, R5414000: the Unlucky as tuning leaves it plus any given.
 fn card_unlucky(state: &GameState, card: &CardInstance) -> i32 {
     numbered_sum(&card_keywords(state, card), KeywordKind::Unlucky).unwrap_or(0)
 }
 
-/// §6.1, R1438: the Lucky the Dream rolls with: the face's printed number plus any Lucky given, less the
-/// card's Unlucky when `unlucky` is on (R5414000; off in the script kept from before it).
+/// §6.1, R1438: printed Lucky plus any given, less Unlucky when `unlucky` (R5414000).
 fn lucky(ctx: &EffectContext<'_>, printed: i32, unlucky: bool) -> i32 {
     let Some(me) = ctx.live_self() else {
         return printed;
@@ -93,8 +49,7 @@ fn lucky(ctx: &EffectContext<'_>, printed: i32, unlucky: bool) -> i32 {
     printed + given_lucky_on(me) - less
 }
 
-/// §5.1 and R68: at the end of the turn it was played on, the spell goes from the graveyard back to
-/// its owner's hand, and a full hand burns it (§2.4, R4) — both of which `bounce` does.
+/// §5.1, R68: back to the owner's hand at the end of the play turn; a full hand burns it (§2.4, R4), as `bounce` does.
 fn returns_to_hand(ctx: &EffectContext<'_>) -> bool {
     let Some(self_) = ctx.live_self() else {
         return false;
@@ -115,15 +70,13 @@ fn end_of_turn() -> Hook {
     })
 }
 
-/// Both faces, the card's Unlucky subtracted when `unlucky` is on (R5414000).
 fn dream(unlucky: bool) -> CardScripts {
     let base = Script {
         cry: Some(hook(move |ctx| {
             if !any_to_make_radiant(ctx) {
                 return vec![];
             }
-            // R987: the controller's Luck rolls extra times beside the card's own Lucky (R1438; with
-            // neither, `lucky(0)` draws once, as before).
+            // R987: the controller's Luck adds rolls (R1438).
             let lucky = lucky(ctx, 0, unlucky) + luck_of(&*ctx.state, ctx.controller);
             let odds = odds(ctx);
             let hit = ctx.rng.lucky(lucky, |rng| rng.chance(odds), |a, b| a || b);
@@ -134,13 +87,11 @@ fn dream(unlucky: bool) -> CardScripts {
     };
 
     let radiant = Script {
-        // Lucky 1: roll twice and keep the success (§6.1), each roll at its declared chance (30%; 40%
-        // until issue #4292).
+        // Lucky 1 (§6.1): two rolls, keep the success.
         cry: Some(hook(move |ctx| {
             if !any_to_make_radiant(ctx) {
                 return vec![];
             }
-            // R987: the controller's Luck rolls extra times beside the card's own Lucky (R1438).
             let lucky = lucky(ctx, RADIANT_LUCKY, unlucky) + luck_of(&*ctx.state, ctx.controller);
             let odds = odds(ctx);
             let hit = ctx.rng.lucky(lucky, |rng| rng.chance(odds), |a, b| a || b);
@@ -157,15 +108,12 @@ pub fn script() -> CardScripts {
     dream(true)
 }
 
-/// R767000: until issue #5414 the roll read no Unlucky; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the roll before R5414000 read no Unlucky; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_kept_5414() -> CardScripts {
     dream(false)
 }
 
 
-// #23 Reoccurring Dream — SPEC §8.2, BUILD M4-T4 row 23 (R60).
-// Tests verify seeded rolls, end-of-turn return, hand full burn, and Radiant Lucky 1 at its declared
-// chance (30%; 40% until issue #4292).
 #[cfg(test)]
 mod tests {
     use super::script;
@@ -176,7 +124,6 @@ mod tests {
     const DREAM: &str = "traininggrounds-049"; // Legacy: Reoccurring Dream
     const OTHERS: [&str; 4] = ["core-002", "core-003", "core-004", "core-011"];
 
-    /// Ten other cards: playing the Dream leaves the hand exactly at HAND_CAP.
     const FULL_HAND: [&str; 10] = [
         "core-002", "core-003", "core-004", "core-005", "core-008", "core-010", "core-011", "core-012",
         "core-013", "core-016",
@@ -197,7 +144,6 @@ mod tests {
         }))
     }
 
-    /// Plays the Dream and counts the Radiant cards left in the hand.
     fn radiants_after_playing(seed: &str, is_radiant: bool) -> usize {
         let mut s = dream_in(seed, is_radiant, &OTHERS);
         s.play(DREAM, json!({}));
@@ -207,8 +153,7 @@ mod tests {
     mod n23_reoccurring_dream {
         use super::*;
 
-        /// Plays the Dream with(out) a Lucky 1 given to it (R1438) and counts the Radiant cards left in
-        /// the hand.
+        /// Plays with(out) a given Lucky 1 (R1438).
         fn radiants_with(seed: &str, is_radiant: bool, lucky: bool) -> usize {
             let mut hand = vec![json!({ "def": DREAM, "radiant": is_radiant })];
             hand.extend(OTHERS.iter().map(|def| json!(def)));
@@ -236,15 +181,12 @@ mod tests {
                     .iter()
                     .map(|seed| radiants_with(seed, radiant, true))
                     .collect();
-                // One more roll per seed keeps the success: every bare hit is a lucky hit, and at
-                // least one bare miss becomes a hit.
+                // One more roll keeps the success: no hit becomes a miss.
                 assert!(bare.iter().zip(&lucky).all(|(hit, lucky)| lucky >= hit));
                 assert!(lucky.iter().sum::<usize>() > bare.iter().sum::<usize>());
             }
         }
 
-        /// Plays the Dream after `buffs` Buffs of its `chance` and counts the Radiant cards left in the
-        /// hand.
         fn radiants_buffed(seed: &str, buffs: usize) -> usize {
             let mut s = dream_in(seed, false, &OTHERS);
             for _ in 0..buffs {
@@ -261,13 +203,11 @@ mod tests {
             assert_eq!(crate::upgrade_number(&mut s, DREAM, "chance"), 40);
             let mut s = dream_in("dream-tuned", false, &OTHERS);
             assert_eq!(crate::degrade_number(&mut s, DREAM, "chance"), 20);
-            // Seven Buffs take it to its bound of 100: every roll hits.
+            // Seven Buffs reach the bound of 100.
             assert!(SEEDS.iter().all(|seed| radiants_buffed(seed, 7) == 1));
         }
 
-        /// R987, R767000: a game folded under v0.5.11r or before, where Feng Shui's kept script gave its
-        /// controller Luck 1 (R3140000), rolls the Dream once more for it, as a Lucky 1 given to the card
-        /// does: the same hand cards turn Radiant on the same draws, on either face.
+        /// R987, R767000: under v0.5.11r or before, Feng Shui's kept script gives Luck 1 (R3140000): one more roll, as a given Lucky 1.
         #[test]
         fn r987_r767000_its_controllers_luck_rolls_as_a_lucky_given_to_it_does() {
             const FENG_SHUI: &str = "meditative-040"; // Feng Shui: "You have Luck 1" through v0.5.11r
@@ -298,8 +238,7 @@ mod tests {
             });
         }
 
-        /// R129, R60: with no other card in the hand the pick has nothing to look in, so neither face
-        /// rolls: the seeded cursor stands where it stood.
+        /// R129, R60: no other card in hand, no roll: the cursor stands.
         #[test]
         fn r129_with_no_other_card_in_hand_neither_face_draws_a_random_number() {
             crate::register_all();
@@ -320,8 +259,7 @@ mod tests {
         mod base {
             use super::*;
 
-            /// R77, §5.1: fused onto a Unit, the Dream's end-of-turn text runs on the field, and it
-            /// returns the card only on the turn it was played: a Unit already on the field stays.
+            /// R77, §5.1: fused onto a Unit, it returns the card only on the turn it was played.
             #[test]
             fn r77_fused_onto_a_unit_already_on_the_field_it_returns_nothing_at_the_end_of_the_turn() {
                 const BODY: &str = "stand-in (1) 2/2";
@@ -374,8 +312,7 @@ mod tests {
             #[test]
             fn r60_a_hand_whose_other_cards_are_all_radiant_is_left_alone() {
                 crate::register_all();
-                // R60: "a random 'becomes Radiant' pick chooses among non-Radiant cards and does nothing if
-                // none are left" — so this must hold at every seed, hit or miss.
+                // R60: picks among non-Radiant cards, nothing if none are left, at every seed.
                 for seed in &SEEDS[..4] {
                     let mut hand = vec![json!({ "def": DREAM })];
                     hand.extend(OTHERS.iter().map(|def| json!({ "def": def, "radiant": true })));
@@ -412,7 +349,6 @@ mod tests {
                 hand.extend(FULL_HAND);
                 let mut s = scenario(json!({
                     "seed": "dream-burn",
-                    // Eleven cards: playing the Dream leaves the hand at HAND_CAP.
                     "p1": { "hand": hand },
                     "p2": { "hand": ["core-005"] },
                 }));
@@ -430,8 +366,7 @@ mod tests {
         mod radiant {
             use super::*;
 
-            /// Issue #4292: the Radiant face declares the base face's `chance`, 30 (40 before), and
-            /// keeps its printed Lucky 1.
+            /// The Radiant face declares the base face's `chance`, 30, and keeps its printed Lucky 1.
             #[test]
             fn declares_the_base_30_since_issue_4292() {
                 crate::register_all();
@@ -463,7 +398,6 @@ mod tests {
                 }
                 // Two rolls at 30% beat one: 51% against 30% over enough seeds.
                 assert!(radiant_hits.len() > base_hits.len());
-                // R60: still one card at a time.
                 assert!(SEEDS.iter().all(|seed| radiants_after_playing(seed, true) <= 1));
             }
 
@@ -487,9 +421,7 @@ mod tests {
             }
         }
 
-        /// R1438: given Lucky 1, the base face rolls twice at 30% and keeps a success, so it hits
-        /// wherever the plain base face hits and at more seeds besides, one card at a time. Where the
-        /// two come out the same, the lucky cast took exactly one more draw: its second roll.
+        /// R1438: given Lucky 1, the base face hits wherever the plain one does and at more seeds; where equal, the lucky cast took one more draw.
         #[test]
         fn r1438_given_lucky_1_the_base_face_rolls_twice_and_keeps_the_better() {
             crate::register_all();
@@ -532,8 +464,7 @@ mod tests {
             assert!(alike > 0);
         }
 
-        /// R5414000: the Dream's next two rolls at its declared `chance`, read off the match rng before
-        /// the play, as nothing draws before its Cry.
+        /// R5414000: the next two rolls at the declared `chance`, read off the match rng before the play.
         fn two_rolls(s: &Scenario) -> (bool, bool) {
             let chance = param_value(s.state(), Some(s.card(DREAM)), "chance", ParamValueOptions::default());
             let odds = f64::from(chance) / f64::from(super::super::PERCENT);
@@ -542,14 +473,11 @@ mod tests {
             (first, rng.chance(odds))
         }
 
-        /// The Radiant cards left in the hand.
         fn radiants_in_hand(s: &Scenario) -> usize {
             s.hand(P1).iter().filter(|card| card.radiant).count()
         }
 
-        /// R5414000: a Nerf's Unlucky 1 on the base face rolls twice at its chance and keeps a miss
-        /// (R5236020): a card turns Radiant only when both rolls hit, and some seed's first roll hits
-        /// where its second misses.
+        /// R5414000, R5236020: a Nerf's Unlucky 1 rolls twice, keeping a miss: Radiant only when both hit.
         #[test]
         fn r5414000_unlucky_1_on_the_base_face_rolls_twice_and_both_must_hit() {
             crate::register_all();
@@ -566,8 +494,7 @@ mod tests {
             assert!(kept_miss > 0, "no seed whose first roll hit and second missed");
         }
 
-        /// R5414000: the Radiant face's Lucky 1 and a Nerf's Unlucky 1 net 0, so it rolls once: the same
-        /// card count and draws as a plain base face, and at some seed fewer than the plain Radiant face.
+        /// R5414000: Radiant Lucky 1 and Unlucky 1 net 0: one roll, as a plain base face.
         #[test]
         fn r5414000_a_radiant_dream_with_unlucky_1_rolls_once() {
             crate::register_all();
@@ -590,8 +517,7 @@ mod tests {
             assert!(differs > 0, "Unlucky 1 never took the Radiant face's second roll away");
         }
 
-        /// R5414000, R767000: the script kept from before issue #5414 reads no Unlucky, so the Nerfed base
-        /// face rolls once: its first roll decides, and some seed's first roll hits where its second misses.
+        /// R5414000, R767000: the kept script reads no Unlucky: the Nerfed base face rolls once.
         #[test]
         fn r5414000_r767000_the_kept_script_reads_no_unlucky() {
             crate::under_kept(DREAM, super::super::script_kept_5414(), || {
@@ -621,7 +547,7 @@ mod tests {
         }
     }
 
-    /// R2195003: the snapshot plays exactly as core-023, on both faces: the seeded roll and the return to hand.
+    /// R2195003: plays exactly as core-023 on both faces.
     #[test]
     fn r2195003_plays_exactly_as_core_023() {
         for radiant in [false, true] {

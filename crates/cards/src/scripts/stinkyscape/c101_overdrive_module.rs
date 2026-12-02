@@ -1,11 +1,6 @@
-//! SPEC §8.10 Stinkyscape 101 Overdrive Module, a card of the Stinkyscape set.
-//! (2) Unit, Rare, 5/5 → 10/10: Starship Piece, Brittle 2, Reborn.
-//! Radiant: Starship Piece, Brittle 4, Reborn.
-//!
-//! Keywords only (§6.1): its script is empty. Equip (R1086): played onto one of your Units it
-//! fuses into it, the host keeping its zone and taking its stats, keywords and text (R77, R102),
-//! Starship Piece only into a piece (R1852001); played alone its death fuses a copy into its
-//! owner's Dormant Starship (R1852000).
+//! SPEC §8.10 Stinkyscape 101 Overdrive Module (§6.1, R77, R102, R1086, R1852000, R1852001).
+//! Keywords only, an empty script. Equip fuses it into a host, which keeps its zone and takes the stats,
+//! keywords and text; Starship Piece only into a piece. Played alone, its death fuses a copy into a Starship.
 
 use jackioh_engine::prelude::*;
 
@@ -13,12 +8,11 @@ pub const ID: &str = "stinkyscape-101";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face doubles the stats and lengthens the Brittle: catalog data only.
+    // Same script: the Radiant stats and Brittle are catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #101 Overdrive Module — SPEC §8.10 row 101, BUILD M12 row S 101 (R1852000, §6.1).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -46,12 +40,10 @@ mod tests {
             "p1": { "hand": [HIT_JOB, ANCHOR], "mana": 10, "field": [MODULE], "library": filler(4) },
             "p2": { "hand": [ANCHOR], "library": filler(4) },
         }));
-        // The printed Brittle starts when it enters the field (§6.1).
         assert_eq!(s.card(MODULE).brittle.as_ref().map(|brittle| brittle.count), Some(2));
         let me = s.card(MODULE).clone();
         s.play(HIT_JOB, json!({ "targets": pick::instance(&me) }));
 
-        // Reborn returns it at 1 health; its death still fused a copy (R1852000).
         let back = s.unit(PlayerId::P1, 1).expect("reborn at 1 health");
         assert_eq!(back.def_id, MODULE);
         s.expect_stats(back.id.as_str(), json!({ "attack": 5, "health": 1, "maxHealth": 5 }));
@@ -72,7 +64,6 @@ mod tests {
         s.expect_stats(host.id.as_str(), json!({ "attack": 9, "health": 9 }));
         let host_kinds = live_kinds(&s, host.id.as_str());
         assert!(host_kinds.contains(&"Reborn".to_string()), "{host_kinds:?}");
-        // A piece equipped onto a Unit that is no piece leaves it no piece (R1852001).
         assert!(!host_kinds.contains(&"Starship Piece".to_string()), "{host_kinds:?}");
     }
 

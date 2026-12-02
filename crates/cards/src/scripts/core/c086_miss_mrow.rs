@@ -1,19 +1,14 @@
-//! #86 "Miss" Mrow (SPEC §8.4, R12, R13, R15, R42, R78, R171, R361).
-//!
-//! Base: "Can't attack. Death: Steal the Unit that destroyed this." Radiant: "Rush. Death: Steal the
-//! Unit that destroyed this."
-//!
-//! Both faces run one Death hook; `Can't attack` and `Rush` are the catalog's printed faces (§8
-//! Conventions). "The Unit that destroyed this" is R42's killer (R361), read off Mrow's last-known state
-//! (R78) at §4.5 step 3: only a Unit acting on the field counts, so a destroy effect, a Spell's damage, a
-//! killer that died in the same combat or one dormant under a Stack (R13) gives nothing to take. The
-//! take is one `steal` (§6.3): R15 places it, it has entered its new side this turn (R171).
+//! #86 "Miss" Mrow (SPEC §8.4, §8, R12, R13, R15, R42, R78, R171, R361).
+//! One Death hook for both faces. "The Unit that destroyed this" is R42's killer (R361), read off Mrow's
+//! last-known state (R78) at §4.5 step 3: only a Unit acting on the field counts, so a destroy effect, a
+//! Spell's damage, a killer that died in the same combat or one dormant under a Stack (R13) gives nothing.
+//! The take is one `steal` (§6.3): R15 places it; it entered its side this turn (R171).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-086";
 
-/// "Death: Steal the Unit that destroyed this" — identical on both faces.
+/// Identical on both faces.
 fn death() -> Hook {
     hook(|ctx| {
         let killer = killer_of(ctx.state, ctx.self_.as_ref()).map(|killer| killer.id.clone());
@@ -37,7 +32,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #86 "Miss" Mrow (SPEC §8.4, BUILD M4-T4 row 86) (R42, R361, R15).
+// #86 (R42, R361, R15).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -50,7 +45,7 @@ mod tests {
 
     const MROW: &str = "core-086";
 
-    // Field fixtures whose only text is a Cry, which a unit placed by `field` never fires: inert boards.
+    // Inert fixtures: their only text is a Cry, which `field` never fires.
     const GARY: &str = "core-004"; // Gary the Gambler
     const FELINORS: &str = "core-012"; // Duplicating Felinors: kills a Mrow and survives the 1 back
     const POSTDOC: &str = "core-061"; // Prejudiced Postdoc
@@ -115,7 +110,6 @@ mod tests {
 
             s.expect_in_zone(MROW, "graveyard")
                 .expect_events(json!(["destroyed", "controlChanged"]));
-            // R15: p1's lane 1 was free, so the killer kept its lane.
             assert_eq!(s.unit(P1, 1).as_ref().map(|card| card.def_id.as_str()), Some(FELINORS));
             assert!(s.unit(P2, 1).is_none());
             // R12: control, never ownership; R78: it never left the field, so its damage came along.

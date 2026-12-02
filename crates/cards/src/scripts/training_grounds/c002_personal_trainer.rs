@@ -1,9 +1,6 @@
-//! SPEC §8.11 Training Grounds 2 Personal Trainer: (1) Unit, Human, Common, 3/2 → 6/4, a card of the held
-//! Training Grounds set (R1420, R2194000).
-//! Base:    "Cry: Give one of your other Humans +2/+2."
-//! Radiant: "Cry: Give one of your other Humans +4/+4."
-//! Friendly Human target (granted tag counts, R923; Help aim, R656; §10.4 layer 4 buff).
-//! Pick made in hand (R81, R90; R2196000 cannot pick itself); with no target Cry fizzles and unit enters (R90; C+ #57).
+//! SPEC §8.11 TG #2 Personal Trainer (R1420, R2194000).
+//! Friendly Human target (granted tag counts, R923; Help aim, R656; §10.4 layer 4 buff). Pick made in hand
+//! (R81, R90; R2196000 cannot pick itself); with no target the Cry fizzles and the unit enters (R90).
 
 use jackioh_engine::effects::buff;
 use jackioh_engine::prelude::*;
@@ -26,12 +23,11 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: the Radiant face's 4 is its declared `buff`, which `param` reads.
+    // Same script on both faces; `param` reads the declared `buff`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// TG #2 Personal Trainer — SPEC §8.11 row 2, BUILD M13 row TG 2 (TG-P3-1).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -54,9 +50,7 @@ mod tests {
         }))
     }
 
-    /// The instance ids `legalActions` offers the Trainer as targets.
     fn offered(s: &Scenario) -> Vec<String> {
-        // One play is offered per open zone: each pick once.
         pick::instance_ids(&s.play_targets(TRAINER))
             .into_iter()
             .collect::<IndexSet<String>>()

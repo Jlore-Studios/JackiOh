@@ -1,18 +1,13 @@
-//! SPEC §8.13 IA #20 Synthetic Data ((2) Spell, Epic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Fill your hand with random Infinite Assault cards. They're Temporary."
-//!   Radiant: "Fill your hand with random Infinite Assault cards. They're Temporary and cost ({discount})
-//!             less." (discount 1)
-//!
-//! M #77 Bulk Booster's fill (the room its hand has as it resolves, R4) from the set-named pool
-//! (R1846001, R4577000; this card and the tokens left out, R387, §5.1), each Temporary (R637); the Radiant face's adds carry
-//! `costMod` −`discount` (a price never below (0), R65).
+//! SPEC §8.13 IA #20 Synthetic Data (R4577000).
+//! M #77's fill (its hand's room as it resolves, R4) from the set-named pool (R1846001; this card and the
+//! tokens left out, R387, §5.1), each Temporary (R637); Radiant adds carry `costMod` −`discount` (never
+//! below (0), R65).
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-020";
 
-/// The set every "Infinite Assault card" names (R4577000).
 const SET: &str = "Infinite Assault";
 
 fn synthetic_data(radiant: bool) -> Script {
@@ -39,7 +34,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #20 Synthetic Data — SPEC §8.13 row 20.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -51,7 +45,6 @@ mod tests {
 
     const KEPT: &str = "stand-in (0) Spell";
 
-    /// Plays the Data beside two cards kept in hand, and returns the cards it added.
     fn filled(radiant: bool) -> (Scenario, Vec<CardInstance>) {
         let mut s = scenario(json!({
             "seed": "synthetic-data",
