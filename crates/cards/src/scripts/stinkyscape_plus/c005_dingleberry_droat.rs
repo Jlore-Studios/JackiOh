@@ -1,24 +1,27 @@
 //! SPEC §8.12 S+ #5 Dingleberry Droat (R1420; R3558004).
 //! E8's `fuseGenerated` with `untilCost` (R3558004): random Fruits of the shipped sets (R1420), never
-//! this card (R387), are drawn until their printed costs reach 5 (at least two, at most
+//! this card (R387), are drawn until their printed costs reach 4 (at least two, at most
 //! `FUSED_CARDS_CAP`) and fused into one card (R77) that goes to hand costing 2 (`costOverride`, as
 //! NA Tech's, R1183001); a full hand burns it (§2.4). The Radiant face fuses Radiant faces (R469).
 //! The Fruits come from the pool's simplest level, narrowed once (`simplest`, R5560000);
-//! `script_before_5560` drew every Fruit (R767000).
+//! `script_before_5560` drew every Fruit (R767000). R5691001: until issue #5691 the costs reached 5,
+//! which `script_before_5691` keeps (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-005";
 
-const UNTIL_COST: i32 = 5;
+const UNTIL_COST: i32 = 4;
+/// Before issue #5691 (R5691001).
+const UNTIL_COST_BEFORE_5691: i32 = 5;
 const HAND_COST: i32 = 2;
 
-fn droat(radiant: bool, simplest: bool) -> Script {
+fn droat(radiant: bool, simplest: bool, until_cost: i32) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
             vec![fuse_generated(json_as(json!({
                 "query": { "tags": ["Fruit"] },
-                "untilCost": UNTIL_COST,
+                "untilCost": until_cost,
                 "costOverride": HAND_COST,
                 "toHand": "self",
                 "radiant": radiant,
@@ -31,16 +34,24 @@ fn droat(radiant: bool, simplest: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: droat(false, true),
-        radiant: droat(true, true),
+        base: droat(false, true, UNTIL_COST),
+        radiant: droat(true, true, UNTIL_COST),
+    }
+}
+
+/// R767000: before issue #5691 the costs reached 5 (R5691001); `KEPT_SCRIPTS` keeps it.
+pub fn script_before_5691() -> CardScripts {
+    CardScripts {
+        base: droat(false, true, UNTIL_COST_BEFORE_5691),
+        radiant: droat(true, true, UNTIL_COST_BEFORE_5691),
     }
 }
 
 /// R767000: before issue #5560 the Fruits were any of the pool (R5560000); `KEPT_SCRIPTS` keeps it.
 pub fn script_before_5560() -> CardScripts {
     CardScripts {
-        base: droat(false, false),
-        radiant: droat(true, false),
+        base: droat(false, false, UNTIL_COST_BEFORE_5691),
+        radiant: droat(true, false, UNTIL_COST_BEFORE_5691),
     }
 }
 
@@ -49,7 +60,7 @@ mod tests {
     use jackioh_engine::subsystems::fuse::fused_ingredients;
     use jackioh_engine::testkit::*;
 
-    use super::{HAND_COST, ID, UNTIL_COST};
+    use super::{HAND_COST, ID, UNTIL_COST, UNTIL_COST_BEFORE_5691};
     use crate::{filler, scenario};
 
     const P1: PlayerId = PlayerId::P1;
@@ -127,23 +138,40 @@ mod tests {
         });
     }
 
+    /// Whether `fused`'s Fruits stop as their printed costs first reach `until` (at least two, at most
+    /// `FUSED_CARDS_CAP`).
+    fn stops_at(s: &Scenario, fused: &CardInstance, until: i32) -> bool {
+        let costs: Vec<i32> = fruits(s, fused)
+            .iter()
+            .map(|id| query_cost(def_of(Some(s.state()), id)))
+            .collect();
+        let sum: i32 = costs.iter().sum();
+        let before_last = sum - costs.last().copied().unwrap_or(0);
+        (sum >= until || costs.len() == FUSED_CARDS_CAP) && (costs.len() <= 2 || before_last < until)
+    }
+
+    /// R3558004, R5691001: since issue #5691 the Fruits are drawn until their printed costs reach 4.
     #[test]
-    fn r3558004_its_cry_fuses_fruits_until_they_cost_5_and_the_card_costs_2() {
+    fn r3558004_r5691001_its_cry_fuses_fruits_until_they_cost_4_and_the_card_costs_2() {
+        assert_eq!(UNTIL_COST, 4);
         for n in 0..6 {
             let (s, fused) = played(&format!("r3558004-droat-{n}"), false);
-            let ingredients = fruits(&s, &fused);
-            let sum: i32 = ingredients
-                .iter()
-                .map(|id| query_cost(def_of(Some(s.state()), id)))
-                .sum();
-            assert!(
-                sum >= UNTIL_COST || ingredients.len() == FUSED_CARDS_CAP,
-                "{n}: printed costs reach 5: {ingredients:?}"
-            );
+            assert!(stops_at(&s, &fused, UNTIL_COST), "{n}: printed costs reach 4: {:?}", fruits(&s, &fused));
             assert_eq!(fused.cost_override, Some(HAND_COST));
             assert_eq!(effective_cost(s.state(), &fused, Default::default()), HAND_COST);
             assert!(!fused.radiant);
         }
+    }
+
+    /// R767000, R5691001: the script kept before issue #5691 draws until the costs reach 5.
+    #[test]
+    fn r5691001_the_script_kept_before_issue_5691_fuses_until_they_cost_5() {
+        crate::under_kept(ID, super::script_before_5691(), || {
+            for n in 0..6 {
+                let (s, fused) = played(&format!("r5691001-droat-kept-{n}"), false);
+                assert!(stops_at(&s, &fused, UNTIL_COST_BEFORE_5691), "{n}: {:?}", fruits(&s, &fused));
+            }
+        });
     }
 
     #[test]

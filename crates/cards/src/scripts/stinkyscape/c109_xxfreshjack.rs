@@ -24,8 +24,10 @@ fn busted_anywhere_tier_only() -> CatalogQueryArgs {
     json_as(json!({ "tier": "S", "everySet": true, "past": "also" }))
 }
 
-/// "Tribute 2" (R101, R366: printed, declared nowhere).
-const TRIBUTE: i32 = 2;
+/// "Tribute 3" (R101, R366: printed, declared nowhere), since issue #5691 (R5691002).
+const TRIBUTE: i32 = 3;
+/// "Tribute 2", before issue #5691.
+const TRIBUTE_BEFORE_5691: i32 = 2;
 const TRIBUTE_V0_6_9G: i32 = 1;
 
 /// `base`'s faces played for `tribute` Units; `float`: whether the Float line is printed (R1841003).
@@ -44,6 +46,11 @@ fn tributed_on(mut scripts: CardScripts, tribute: i32, float: bool) -> CardScrip
 
 pub fn script() -> CardScripts {
     tributed_on(script_now(), TRIBUTE, true)
+}
+
+/// R767000: before issue #5691, Tribute 2 (R5691002); `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_before_5691() -> CardScripts {
+    tributed_on(script_now(), TRIBUTE_BEFORE_5691, true)
 }
 
 /// R767000: v0.6.6h-v0.6.9n had Tribute 1 and no Float line; `KEPT_SCRIPTS` folds those replays under it.
@@ -179,14 +186,16 @@ mod tests {
     const FILLER: &str = "core-005"; // Stockpile: a Spell
     const BODY: &str = "stand-in (1) 1/1";
     const SECOND: &str = "stand-in (1) 2/2";
-    const BODIES: [&str; 2] = [BODY, SECOND];
+    const THIRD: &str = "stand-in (1) 3/3";
+    /// R5691002: the Tribute 3.
+    const BODIES: [&str; 3] = [BODY, SECOND, THIRD];
 
     fn board(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": {
                 "hand": [{ "def": ID, "radiant": radiant }, FILLER],
-                "field": [{ "def": BODY, "lane": 2 }, { "def": SECOND, "lane": 3 }],
+                "field": [{ "def": BODY, "lane": 2 }, { "def": SECOND, "lane": 3 }, { "def": THIRD, "lane": 4 }],
                 "library": filler(8),
                 "mana": 4,
             },
@@ -292,11 +301,11 @@ mod tests {
         assert_eq!(cast.first(), Some(&(options[0].clone(), true, 0)), "{cast:?}");
     }
 
-    /// Tribute 2 on both faces (R101): no unit, or one, refuses the play, and paid units die paying.
-    /// The Cry may move both cards on, so the Tribute is read off the events: each paid unit's
-    /// `destroyed` precedes anything the Cry casts.
+    /// Tribute 3 on both faces since issue #5691 (R101, R5691002): no unit, or two, refuses the play, and
+    /// paid units die paying. The Cry may move the cards on, so the Tribute is read off the events: each
+    /// paid unit's `destroyed` precedes anything the Cry casts.
     #[test]
-    fn issue_4440_both_faces_need_tribute_2() {
+    fn r5691002_both_faces_need_tribute_3() {
         crate::register_all();
         for radiant in [false, true] {
             let mut s = scenario(json!({
@@ -306,8 +315,8 @@ mod tests {
             s.expect_refused_with(|s| s.play(ID, json!({ "zone": 1 })), "Tribute");
             let mut s = board(radiant, "xxfreshjack-tribute");
             assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE);
-            s.expect_refused(|s| s.play(ID, json!({ "zone": 1, "tributes": [BODY] })));
-            let bodies = [2, 3].map(|lane| s.unit(P1, lane).expect("a body").id);
+            s.expect_refused(|s| s.play(ID, json!({ "zone": 1, "tributes": [BODY, SECOND] })));
+            let bodies = [2, 3, 4].map(|lane| s.unit(P1, lane).expect("a body").id);
             let from = s.events().len();
             s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
             let events = &s.events()[from..];
@@ -325,7 +334,7 @@ mod tests {
     }
 
     /// R1841003, R2657002: each Float of its owner lowers its Tribute by 1 in hand, never in the deck,
-    /// on both faces; a lowered Tribute 1 is paid by one unit.
+    /// on both faces; a lowered Tribute 2 is paid by two units.
     #[test]
     fn r1841003_each_float_lowers_its_tribute_by_1_in_hand_never_in_the_deck() {
         crate::register_all();
@@ -333,7 +342,7 @@ mod tests {
             let mut s = scenario(json!({
                 "p1": {
                     "hand": [{ "def": ID, "radiant": radiant }, FILLER],
-                    "field": [{ "def": BODY, "lane": 2 }],
+                    "field": [{ "def": BODY, "lane": 2 }, { "def": SECOND, "lane": 3 }],
                     "library": [FILLER, FILLER, FILLER, FILLER, { "def": ID, "radiant": radiant }],
                     "mana": 2,
                 },
@@ -355,16 +364,27 @@ mod tests {
             );
             next_turn_of(&mut s, P1);
             assert_eq!(tribute(&s, &in_hand), TRIBUTE - 1, "radiant {radiant}");
-            let body = s.unit(P1, 2).expect("the body").id;
+            let bodies = [2, 3].map(|lane| s.unit(P1, lane).expect("a body").id);
             let from = s.events().len();
-            s.play(&in_hand, json!({ "zone": 1, "tributes": [body.as_str()] }));
-            assert!(
-                s.events()[from..]
-                    .iter()
-                    .any(|event| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == body)),
-                "radiant {radiant}: one unit paid the lowered Tribute"
-            );
+            s.play(&in_hand, json!({ "zone": 1, "tributes": bodies.clone() }));
+            for body in &bodies {
+                assert!(
+                    s.events()[from..]
+                        .iter()
+                        .any(|event| matches!(event, GameEvent::Destroyed { instance_id, .. } if instance_id == body)),
+                    "radiant {radiant}: two units paid the lowered Tribute"
+                );
+            }
         }
+    }
+
+    /// R767000, R5691002: the script kept before issue #5691 asks Tribute 2.
+    #[test]
+    fn r5691002_the_script_kept_before_issue_5691_needs_tribute_2() {
+        crate::under_kept(ID, script_before_5691(), || {
+            let s = board(false, "xxfreshjack-fold-5691");
+            assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE_BEFORE_5691);
+        });
     }
 
     /// R767000: v0.6.6h-v0.6.9n: one unit paid it and a Float lowered nothing.

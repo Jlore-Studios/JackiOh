@@ -3,7 +3,9 @@
 //! it fuses into it, which takes the Activate and is a piece only if it was one (R1852001).
 //! R3537000: the target is a declared enemy Unit, never a hero (R1862000). R3537001: the Interceptor
 //! is summoned by R64's zone order and makes one forced attack on that Unit, so it has no summoning
-//! sickness; the Activate is offered while it has a zone to enter and an enemy Unit stands.
+//! sickness; the Activate is offered while it has a zone to enter and an enemy Unit stands. R5691000:
+//! since issue #5691 a use is followed by one of its user's turns it sits out, an extra turn cooldown
+//! (R3996001); `script_before_5691` keeps the Activate without it (R767000).
 
 use jackioh_engine::effects::{forced_attacks, summon};
 use jackioh_engine::prelude::*;
@@ -21,17 +23,26 @@ fn has_entry_zone(state: &GameState, player: PlayerId) -> bool {
     first_entry_zone(state, player, Row::Units).is_some() || first_entry_zone(state, player, Row::Backrow).is_some()
 }
 
-fn assemble(radiant: bool) -> Script {
-    let label = if radiant {
+/// The Activate, with an extra turn cooldown (R1841000, R3996001) when `cooldown`.
+fn assemble(radiant: bool, cooldown: bool) -> Script {
+    let drone = if radiant {
         "Summon a Radiant Drone Interceptor to attack an enemy Unit"
     } else {
         "Summon a Drone Interceptor to attack an enemy Unit"
     };
+    let label = if cooldown {
+        format!("{drone} (extra turn cooldown)")
+    } else {
+        drone.to_string()
+    };
     let activation = ActivationDecl {
         id: "assemble".to_string(),
-        label: label.to_string(),
+        label,
         uses: ActivationUses::Count(USES),
-        cost: None,
+        cost: cooldown.then(|| ActivationCost {
+            extra_turn_cooldown: Some(true),
+            ..ActivationCost::default()
+        }),
         targets: vec![TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }))],
         modes: Vec::new(),
         can_activate: Some(condition_hook(|c| {
@@ -61,8 +72,16 @@ fn assemble(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: assemble(false),
-        radiant: assemble(true),
+        base: assemble(false, true),
+        radiant: assemble(true, true),
+    }
+}
+
+/// R767000: before issue #5691, the Activate with no cooldown; `KEPT_SCRIPTS` folds those replays.
+pub fn script_before_5691() -> CardScripts {
+    CardScripts {
+        base: assemble(false, false),
+        radiant: assemble(true, false),
     }
 }
 
@@ -192,20 +211,47 @@ mod tests {
             s.expect_stats(target.as_str(), json!({ "health": 30 }));
         }
 
+        fn drones_on_field(s: &Scenario) -> usize {
+            (1..=UNIT_ZONES).filter_map(|lane| s.unit(P1, lane)).filter(|c| c.def_id == INTERCEPTOR).count()
+        }
+
+        /// R5691000, R3996001: once a turn, then its user's next turn is the one it sits out, and the turn after
+        /// it is back.
         #[test]
-        fn r384_the_uses_are_spent_a_turn_and_come_back_the_next() {
-            let mut s = assembler(false, json!({ "field": [TOUGH] }));
-            let target = s.unit_at(P2, 1).id;
-            for _ in 0..USES {
+        fn r5691000_once_a_turn_then_it_sits_out_the_next_and_is_back_the_turn_after() {
+            for radiant in [false, true] {
+                let mut s = assembler(radiant, json!({ "field": [TOUGH] }));
+                let target = s.unit_at(P2, 1).id;
                 assert_eq!(activations(&s), 1);
                 s.activate(ID, at(&target));
+                assert_eq!(activations(&s), 0);
+                s.expect_refused_with(|s| s.activate(ID, at(&target)), "already been used");
+                assert_eq!(drones_on_field(&s), 1);
+                next_turn_of(&mut s, P1);
+                assert_eq!(activations(&s), 0, "radiant {radiant}: it sits out its cooldown");
+                s.expect_refused_with(|s| s.activate(ID, at(&target)), "cooling down");
+                next_turn_of(&mut s, P1);
+                assert_eq!(activations(&s), 1, "radiant {radiant}: back the turn after");
+                s.activate(ID, at(&target));
+                assert_eq!(drones_on_field(&s), 2);
             }
-            assert_eq!(activations(&s), 0);
-            s.expect_refused(|s| s.activate(ID, at(&target)));
-            let drones = (1..=UNIT_ZONES).filter_map(|lane| s.unit(P1, lane)).filter(|c| c.def_id == INTERCEPTOR).count();
-            assert_eq!(drones, USES as usize);
-            next_turn_of(&mut s, P1);
-            assert_eq!(activations(&s), 1);
+        }
+
+        #[test]
+        fn r384_r767000_the_kept_activate_is_spent_a_turn_and_comes_back_the_next() {
+            crate::under_kept(ID, script_before_5691(), || {
+                let mut s = assembler(false, json!({ "field": [TOUGH] }));
+                let target = s.unit_at(P2, 1).id;
+                for _ in 0..USES {
+                    assert_eq!(activations(&s), 1);
+                    s.activate(ID, at(&target));
+                }
+                assert_eq!(activations(&s), 0);
+                s.expect_refused(|s| s.activate(ID, at(&target)));
+                assert_eq!(drones_on_field(&s), USES as usize);
+                next_turn_of(&mut s, P1);
+                assert_eq!(activations(&s), 1);
+            });
         }
 
         #[test]

@@ -1,7 +1,8 @@
 //! Stinkyscape #86 Prototype-X2 (SPEC §8.10 row 86, §6.3, R101, R366, R2657002, R1841003, R1862002, R1841002, R1420, R1857000, R1751000, R77, R1852001, R1852000).
-//! Tribute 5 is the play validator's, read off `staticFlags.tribute` (R366), lowered 1 by each of its
+//! Tribute 6 is the play validator's, read off `staticFlags.tribute` (R366), lowered 1 by each of its
 //! owner's Floats while it waits in hand (in hand or deck through v0.5.9f, R2657002), never below 0
-//! (`float_lowers_tribute`, R1841003). `equip_picks`: 3 Discovers of three in turn from the
+//! (`float_lowers_tribute`, R1841003); Tribute 5 until issue #5691 (R5691002), whose replays fold under
+//! `history::prototype_x2_before_5691` (R767000). `equip_picks`: 5 Discovers of three in turn from the
 //! Weapon-tagged cards of the rarity, the pool naming its set so it reaches them whether or not the set
 //! ships. Each pick is a fresh copy, not made Radiant, fused into this with its Activate: no Cry, no
 //! hand, never a Weapon it holds. The fusion wears its kept host's face (R77), so a Radiant Prototype
@@ -13,18 +14,20 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-086";
 
-/// Tribute 5 (R101).
-const TRIBUTE: i32 = 5;
+/// Tribute 6 (R101, R5691002).
+const TRIBUTE: i32 = 6;
+/// Tribute 5, before issue #5691 (R5691002).
+pub(crate) const TRIBUTE_BEFORE_5691: i32 = 5;
 
 /// "Discover 3": the declared `weapons` (R2657006); `param_or` serves replays of older versions.
 const PICKS: i32 = 3;
 
-/// R1862002: discover `PICKS` `rarity` Weapons and equip them into this; `deck` adds the Float deck
-/// trigger it had through v0.5.9f (R2657002).
-fn arm(rarity: Rarity, deck: bool) -> Script {
+/// R1862002: discover `PICKS` `rarity` Weapons and equip them into this, played for `tribute` Units;
+/// `deck` adds the Float deck trigger it had through v0.5.9f (R2657002).
+pub(crate) fn arm(rarity: Rarity, deck: bool, tribute: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE),
+            tribute: Some(tribute),
             ..StaticFlags::default()
         }),
         // R1841003: Float lowers the Tribute, in hand alone since R2657002.
@@ -46,8 +49,8 @@ fn arm(rarity: Rarity, deck: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: arm(Rarity::Epic, false),
-        radiant: arm(Rarity::Legendary, false),
+        base: arm(Rarity::Epic, false, TRIBUTE),
+        radiant: arm(Rarity::Legendary, false, TRIBUTE),
     }
 }
 
@@ -55,8 +58,8 @@ pub fn script() -> CardScripts {
 /// replays under it.
 pub fn script_v0_5_9f() -> CardScripts {
     CardScripts {
-        base: arm(Rarity::Epic, true),
-        radiant: arm(Rarity::Legendary, true),
+        base: arm(Rarity::Epic, true, TRIBUTE_BEFORE_5691),
+        radiant: arm(Rarity::Legendary, true, TRIBUTE_BEFORE_5691),
     }
 }
 
@@ -74,8 +77,9 @@ mod tests {
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const FILLER: &str = "core-005"; // Stockpile
     const HIT_JOB: &str = "core-016"; // Hit Job
-    /// A full unit row of Vanillas, the Tribute 5.
-    const FIVE: [&str; 5] = [VANILLA; 5];
+    /// R5691002: a full unit row worth the Tribute 6, a Sheep Token counting 2 (§3.2) and four Vanillas.
+    const SHEEP: &str = "core-t-sheep";
+    const SIX: [&str; 5] = [SHEEP, VANILLA, VANILLA, VANILLA, VANILLA];
 
     const EPIC: [&str; 6] = [
         "stinkyscape-054",
@@ -95,14 +99,17 @@ mod tests {
     fn arms(radiant: bool, pool: &[&str]) -> (Scenario, String) {
         let mut s = weapon_board(
             "s086",
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "field": FIVE }),
+            json!({ "hand": [{ "def": ID, "radiant": radiant }], "field": SIX }),
             json!({ "field": [VANILLA] }),
         );
         let tributes = [1, 2, 3, 4, 5].map(|lane| s.unit_at(P1, lane).id);
         s.play(ID, json!({ "zone": 1, "tributes": tributes }));
         let host = s.unit_at(P1, 1).id;
         let mut held: Vec<String> = Vec::new();
-        for _ in 0..PICKS {
+        // R5691002: Discover 5, the declared `weapons`; a pool its picks empty first offers no more (R129).
+        let weapons = crate::card_def(ID).params.iter().flatten().find(|p| p.key == "weapons").expect("weapons").base;
+        assert_eq!(weapons, 5);
+        for _ in 0..(weapons as usize).min(pool.len()) {
             let pending = s.state().pending.clone().expect("a Discover is open");
             assert_eq!((pending.kind, pending.player_id), (PromptKind::Discover, P1));
             assert_eq!(pending.resume.step, EQUIP_PICK_STEP);
@@ -166,11 +173,24 @@ mod tests {
         }
 
         #[test]
-        fn r101_it_needs_tribute_5() {
-            let mut s = weapon_board("s086-tribute", json!({ "hand": [ID], "field": FIVE }), json!({}));
-            assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE);
-            let four = [1, 2, 3, 4].map(|lane| s.unit_at(P1, lane).id);
-            s.expect_refused(|s| s.play(ID, json!({ "zone": 1, "tributes": four })));
+        fn r101_r5691002_it_needs_tribute_6() {
+            let mut s = weapon_board("s086-tribute", json!({ "hand": [ID], "field": SIX }), json!({}));
+            assert_eq!(tribute_cost_of(s.state(), s.card(ID)), 6);
+            // The Sheep's 2 and three Vanillas: worth 5.
+            let five = [1, 2, 3, 4].map(|lane| s.unit_at(P1, lane).id);
+            s.expect_refused(|s| s.play(ID, json!({ "zone": 1, "tributes": five })));
+            let six = [1, 2, 3, 4, 5].map(|lane| s.unit_at(P1, lane).id);
+            s.play(ID, json!({ "zone": 1, "tributes": six }));
+            s.expect_in_zone(&s.card(ID).clone(), "field");
+        }
+
+        /// R767000, R5691002: the script kept before issue #5691 asks Tribute 5.
+        #[test]
+        fn r5691002_the_script_kept_before_issue_5691_needs_tribute_5() {
+            crate::under_kept(ID, crate::history::prototype_x2_before_5691(), || {
+                let s = weapon_board("s086-tribute-kept", json!({ "hand": [ID], "field": SIX }), json!({}));
+                assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE_BEFORE_5691);
+            });
         }
 
         #[test]

@@ -1959,7 +1959,99 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:random-fuses-draw-the-simplest-cards-of-their-pool",
         large_smoothie_before_5560,
     ),
+    // #5691 (R5691000 to R5691009): Felinors vs Humans Balance Changes III's changed scripts.
+    (
+        crate::scripts::stinkyscape_plus::c005_dingleberry_droat::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        crate::scripts::stinkyscape_plus::c005_dingleberry_droat::script_before_5691,
+    ),
+    (
+        c086_prototype_x2::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        prototype_x2_before_5691,
+    ),
+    (
+        c074_paragon_x::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        c074_paragon_x::script_before_5691,
+    ),
+    (
+        c109_xxfreshjack::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        c109_xxfreshjack::script_before_5691,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::script_before_5691,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c018_villa_d_moneybags::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        crate::scripts::felinors_vs_humans::c018_villa_d_moneybags::script_before_5691,
+    ),
+    (
+        c061_flak_v5::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        c061_flak_v5::script_before_5691,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c045_surge_alloy::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        crate::scripts::stinkyscape_plus::c045_surge_alloy::script_before_5691,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::script_before_5691,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c009_drone_assembler_v4::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        crate::scripts::stinkyscape_plus::c009_drone_assembler_v4::script_before_5691,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c165_shadiris::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        crate::scripts::stinkyscape_plus::c165_shadiris::script_before_5691,
+    ),
+    (
+        crate::scripts::core::c024_efficiency_dividend::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        efficiency_dividend_before_5691,
+    ),
 ];
+
+/// R767000, R5691002: Stinkyscape #86 Prototype-X2 before Tribute 6 (#5691), built here so its script's code
+/// lines (R1846000) stay on their level (R5558000).
+pub(crate) fn prototype_x2_before_5691() -> CardScripts {
+    use crate::scripts::stinkyscape::c086_prototype_x2::{TRIBUTE_BEFORE_5691, arm};
+    use jackioh_engine::prelude::Rarity;
+    CardScripts {
+        base: arm(Rarity::Epic, false, TRIBUTE_BEFORE_5691),
+        radiant: arm(Rarity::Legendary, false, TRIBUTE_BEFORE_5691),
+    }
+}
+
+/// R767000, R5691009: Core #24 Efficiency Dividend before its damage named a Unit alone (#5691): one target,
+/// a Unit or a hero, for the damage and heal modes. Built here, as Prototype-X2's above.
+pub(crate) fn efficiency_dividend_before_5691() -> CardScripts {
+    use crate::scripts::core::c024_efficiency_dividend::{
+        DIVIDEND_RADIANT_MANA, MODE_DAMAGE, MODE_HEAL, dividend,
+    };
+    use jackioh_engine::prelude::TargetDecl;
+    use serde_json::json;
+    let targets = || {
+        vec![TargetDecl {
+            for_modes: Some(vec![MODE_DAMAGE.to_string(), MODE_HEAL.to_string()]),
+            ..TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "hero"] }))
+        }]
+    };
+    CardScripts {
+        base: dividend(0, targets()),
+        radiant: dividend(DIVIDEND_RADIANT_MANA, targets()),
+    }
+}
 
 /// R767000, R5236006: Core #79 Twinspell before Durability 1 (#5222), built here so its script's code
 /// lines (R1846000) stay as they were.

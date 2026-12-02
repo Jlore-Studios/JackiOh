@@ -91,7 +91,7 @@
   "stinkyscapeplus-066": { trigger: { motif: "bless", palette: "Physical/steel" } }, // Plastanium Wall
   "stinkyscapeplus-067": "none: vanilla", // Phase Wall
   "stinkyscapeplus-068": { cast: { motif: "send" } }, // Shadiris Visions
-  "stinkyscapeplus-069": { cast: { motif: "send" } }, // Exotic Jellybean
+  "stinkyscapeplus-069": { cast: { motif: "send" } }, // Exotic Jelly Bean
   "stinkyscapeplus-069-1": "none: its own play does nothing; the Radiance its hand aura lends is the radiance row's", // Sweet Essence
   "stinkyscapeplus-070": { cast: { motif: "deal", palette: "Tech/starfield" } }, // Spaceberry
   "stinkyscapeplus-071": { cast: { motif: "send" } }, // Mindustrial Contract

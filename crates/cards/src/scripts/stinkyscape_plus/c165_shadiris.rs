@@ -3,7 +3,8 @@
 //! over the Spells of the caster's library and resolving before the next (R113); a deck with no Spell offers
 //! nothing (R129) and the Cry goes on. Then the six Resources `gainResources` rolls from (R1840002), each
 //! rolled as gained, a full hand burning it (§2.4). The cast and gain counts are printed in the words, so named
-//! constants, not declared numbers (R1748003).
+//! constants, not declared numbers (R1748003). Two Resources since issue #5691 (R5691008), three before it,
+//! which `script_before_5691` keeps (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -11,9 +12,11 @@ pub const ID: &str = "stinkyscapeplus-165";
 
 const VISIONS: &str = "stinkyscapeplus-068";
 const CASTS: i32 = 2;
-const RESOURCES: i32 = 3;
+const RESOURCES: i32 = 2;
+/// Before issue #5691 (R5691008).
+const RESOURCES_BEFORE_5691: i32 = 3;
 
-fn shadiris(radiant: bool) -> Script {
+fn shadiris(radiant: bool, resources: i32) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
             let visions = CastNewArgs {
@@ -27,7 +30,7 @@ fn shadiris(radiant: bool) -> Script {
             // R3558008: one `castNew` per cast, never one cast of doubled strength: each asks its own targets.
             let mut effects = cast_new_times(visions, CASTS);
             effects.push(gain_resources(GainResourcesArgs {
-                count: RESOURCES,
+                count: resources,
                 radiant: radiant.then_some(true),
                 ..GainResourcesArgs::default()
             }));
@@ -39,8 +42,16 @@ fn shadiris(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: shadiris(false),
-        radiant: shadiris(true),
+        base: shadiris(false, RESOURCES),
+        radiant: shadiris(true, RESOURCES),
+    }
+}
+
+/// R767000: before issue #5691, three Resources (R5691008); `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_before_5691() -> CardScripts {
+    CardScripts {
+        base: shadiris(false, RESOURCES_BEFORE_5691),
+        radiant: shadiris(true, RESOURCES_BEFORE_5691),
     }
 }
 
@@ -93,7 +104,7 @@ mod tests {
     }
 
     #[test]
-    fn casts_visions_twice_each_with_its_own_discover_and_gains_three_resources() {
+    fn r5691008_casts_visions_twice_each_with_its_own_discover_and_gains_two_resources() {
         crate::register_all();
         let mut s = board(false, json!([SPELL_A, SPELL_B, UNIT, UNIT]));
         s.play(ID, json!({}));
@@ -121,7 +132,7 @@ mod tests {
         assert_eq!(library.iter().filter(|card| card.def_id == SPELL_A).count(), 1);
         assert_eq!(library.iter().filter(|card| card.def_id == SPELL_B).count(), 1);
         let resources = resources_in_hand(&s, P1);
-        assert_eq!(resources.len(), 3);
+        assert_eq!(resources.len(), 2);
         assert!(resources.iter().all(|card| !card.radiant));
         assert!(copies(&s).iter().all(|card| !card.radiant && card.cost_mod == 0));
     }
@@ -155,7 +166,7 @@ mod tests {
         assert_eq!(made.len(), 2);
         assert!(made.iter().all(|card| card.radiant && card.cost_mod == -1));
         let resources = resources_in_hand(&s, P1);
-        assert_eq!(resources.len(), 3);
+        assert_eq!(resources.len(), 2);
         assert!(resources.iter().all(|card| card.radiant));
     }
 
@@ -167,7 +178,7 @@ mod tests {
         // R129: nothing to discover, so no prompt opens and the Cry goes on to the Resources.
         assert!(s.state().pending.is_none());
         assert!(copies(&s).is_empty());
-        assert_eq!(resources_in_hand(&s, P1).len(), 3);
+        assert_eq!(resources_in_hand(&s, P1).len(), 2);
     }
 
     #[test]
@@ -177,7 +188,18 @@ mod tests {
         s.play(ID, json!({}));
         assert!(s.state().pending.is_none());
         let resources = resources_in_hand(&s, P1);
-        assert_eq!(resources.len(), 3);
+        assert_eq!(resources.len(), 2);
         assert!(resources.iter().all(|card| card.radiant));
+    }
+
+    /// R767000, R5691008: the script kept before issue #5691 gains three Resources.
+    #[test]
+    fn r5691008_the_script_kept_before_issue_5691_gains_three_resources() {
+        crate::register_all();
+        crate::under_kept(ID, super::script_before_5691(), || {
+            let mut s = board(false, json!([UNIT, UNIT, UNIT]));
+            s.play(ID, json!({}));
+            assert_eq!(resources_in_hand(&s, P1).len(), 3);
+        });
     }
 }

@@ -1,6 +1,7 @@
 //! SPEC §8.12 S+ #45 Surge Alloy (§6.1, §6.3; R81, R83, R1420, R3535000, R3547000).
-//! A declared target, any Unit (R81, R3547000), then `grant_keyword` twice: Rush (base) or Charge
-//! (Radiant), and Windfury ("Rush attack" is the keyword Rush). The keywords carry their own rules.
+//! A declared target, any Unit (R81, R3547000), then `grant_keyword` of each of the face's keywords:
+//! Windfury, and on the Radiant face First Strike too, since issue #5691 (R5691007). The keywords carry their
+//! own rules. `script_before_5691` keeps the faces before it, Rush (Radiant: Charge) and Windfury (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -12,14 +13,15 @@ fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl { aim: Some(TargetAim::Help), ..TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] })) }]
 }
 
-fn surge_alloy(attack: &'static str) -> Script {
+/// The face: the chosen Unit gains each of `keywords`, in order.
+fn surge_alloy(keywords: &'static [&'static str]) -> Script {
     Script {
         targets: targets(),
         cry: Some(hook(move |_ctx| {
-            vec![
-                grant_keyword(json_as(json!({ "target": { "of": "chosen" }, "keyword": { "kind": attack } }))),
-                grant_keyword(json_as(json!({ "target": { "of": "chosen" }, "keyword": { "kind": "Windfury" } }))),
-            ]
+            keywords
+                .iter()
+                .map(|kind| grant_keyword(json_as(json!({ "target": { "of": "chosen" }, "keyword": { "kind": kind } }))))
+                .collect()
         })),
         ..Script::default()
     }
@@ -27,15 +29,23 @@ fn surge_alloy(attack: &'static str) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: surge_alloy("Rush"),
-        radiant: surge_alloy("Charge"),
+        base: surge_alloy(&["Windfury"]),
+        radiant: surge_alloy(&["Windfury", "First Strike"]),
+    }
+}
+
+/// R767000: before issue #5691, Rush (Radiant: Charge) and Windfury; `KEPT_SCRIPTS` folds those replays.
+pub fn script_before_5691() -> CardScripts {
+    CardScripts {
+        base: surge_alloy(&["Rush", "Windfury"]),
+        radiant: surge_alloy(&["Charge", "Windfury"]),
     }
 }
 
 /// R767000: before the help aim shipped the target declared no aim; `KEPT_SCRIPTS` folds those replays.
 pub fn script_before_help_aim() -> CardScripts {
     let old = vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))];
-    let now = script();
+    let now = script_before_5691();
     CardScripts {
         base: Script { targets: old.clone(), ..now.base },
         radiant: Script { targets: old, ..now.radiant },
@@ -70,6 +80,7 @@ mod tests {
         s.stats(card).keywords.iter().filter(|keyword| keyword.kind() == kind).count()
     }
 
+    /// R5691007: since issue #5691 the base face gives Windfury alone.
     mod base {
         use super::*;
 
@@ -87,40 +98,47 @@ mod tests {
         }
 
         #[test]
-        fn rush_and_windfury_and_no_charge() {
+        fn r5691007_windfury_and_no_rush_or_charge() {
             let mut s = board(false);
             s.play(VANILLA, json!({ "zone": 1 }));
             let unit = s.unit_at(P1, 1);
             s.play(ALLOY, pick::targets(pick::instance(&unit)));
-            assert_eq!(keyword_count(&s, &unit, KeywordKind::Rush), 1);
             assert_eq!(keyword_count(&s, &unit, KeywordKind::Windfury), 1);
+            assert_eq!(keyword_count(&s, &unit, KeywordKind::Rush), 0);
             assert_eq!(keyword_count(&s, &unit, KeywordKind::Charge), 0);
+            assert_eq!(keyword_count(&s, &unit, KeywordKind::FirstStrike), 0);
         }
 
         #[test]
-        fn a_unit_that_just_landed_may_then_attack_a_unit_twice_but_never_the_hero() {
+        fn r5691007_a_unit_that_just_landed_still_cannot_attack() {
             let mut s = board(false);
             s.play(VANILLA, json!({ "zone": 1 }));
             let unit = s.unit_at(P1, 1);
             let wall = s.unit_at(P2, 1);
-            s.expect_refused(|s| s.attack(&unit, &wall));
             s.play(ALLOY, pick::targets(pick::instance(&unit)));
-
-            s.expect_refused(|s| s.attack(&unit, "hero"));
-            s.attack(&unit, &wall);
-            s.attack(&unit, &wall);
-
-            assert_eq!(s.card(&wall).damage, 8, "two attacks of 4");
-            s.expect_health(P2, HERO_HEALTH);
             s.expect_refused(|s| s.attack(&unit, &wall));
+            s.expect_refused(|s| s.attack(&unit, "hero"));
         }
 
         #[test]
-        fn an_enemy_unit_takes_both_keywords_too() {
+        fn r5691007_a_ready_unit_attacks_twice() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [ALLOY, FILLER], "field": [VANILLA] },
+                "p2": { "hand": [FILLER] },
+            }));
+            let unit = s.unit_at(P1, 1);
+            s.play(ALLOY, pick::targets(pick::instance(&unit)));
+            s.attack(&unit, "hero");
+            s.attack(&unit, "hero");
+            s.expect_health(P2, HERO_HEALTH - 8);
+            s.expect_refused(|s| s.attack(&unit, "hero"));
+        }
+
+        #[test]
+        fn an_enemy_unit_takes_windfury_too() {
             let mut s = board(false);
             let wall = s.unit_at(P2, 1);
             s.play(ALLOY, pick::targets(pick::instance(&wall)));
-            assert_eq!(keyword_count(&s, &wall, KeywordKind::Rush), 1);
             assert_eq!(keyword_count(&s, &wall, KeywordKind::Windfury), 1);
         }
 
@@ -136,33 +154,105 @@ mod tests {
         }
     }
 
+    /// R5691007: since issue #5691 the Radiant face gives Windfury and First Strike.
     mod radiant {
         use super::*;
 
         #[test]
-        fn charge_and_windfury_and_no_rush() {
+        fn r5691007_windfury_and_first_strike_and_no_charge_or_rush() {
             let mut s = board(true);
             s.play(VANILLA, json!({ "zone": 1 }));
             let unit = s.unit_at(P1, 1);
             s.play(ALLOY, pick::targets(pick::instance(&unit)));
-            assert_eq!(keyword_count(&s, &unit, KeywordKind::Charge), 1);
             assert_eq!(keyword_count(&s, &unit, KeywordKind::Windfury), 1);
+            assert_eq!(keyword_count(&s, &unit, KeywordKind::FirstStrike), 1);
+            assert_eq!(keyword_count(&s, &unit, KeywordKind::Charge), 0);
             assert_eq!(keyword_count(&s, &unit, KeywordKind::Rush), 0);
+            s.expect_refused(|s| s.attack(&unit, "hero"));
+        }
+    }
+
+    /// R767000: the faces before issue #5691, under `script_before_5691`.
+    mod base_before_5691 {
+        use super::*;
+
+        #[test]
+        fn r767000_kept_rush_and_windfury_and_no_charge() {
+            crate::under_kept(ALLOY, crate::scripts::stinkyscape_plus::c045_surge_alloy::script_before_5691(), || {
+                let mut s = board(false);
+                s.play(VANILLA, json!({ "zone": 1 }));
+                let unit = s.unit_at(P1, 1);
+                s.play(ALLOY, pick::targets(pick::instance(&unit)));
+                assert_eq!(keyword_count(&s, &unit, KeywordKind::Rush), 1);
+                assert_eq!(keyword_count(&s, &unit, KeywordKind::Windfury), 1);
+                assert_eq!(keyword_count(&s, &unit, KeywordKind::Charge), 0);
+            });
         }
 
         #[test]
-        fn a_unit_that_just_landed_may_then_attack_the_hero_twice() {
-            let mut s = board(true);
-            s.play(VANILLA, json!({ "zone": 1 }));
-            let unit = s.unit_at(P1, 1);
-            s.expect_refused(|s| s.attack(&unit, "hero"));
-            s.play(ALLOY, pick::targets(pick::instance(&unit)));
+        fn r767000_kept_a_unit_that_just_landed_may_then_attack_a_unit_twice_but_never_the_hero() {
+            crate::under_kept(ALLOY, crate::scripts::stinkyscape_plus::c045_surge_alloy::script_before_5691(), || {
+                let mut s = board(false);
+                s.play(VANILLA, json!({ "zone": 1 }));
+                let unit = s.unit_at(P1, 1);
+                let wall = s.unit_at(P2, 1);
+                s.expect_refused(|s| s.attack(&unit, &wall));
+                s.play(ALLOY, pick::targets(pick::instance(&unit)));
 
-            s.attack(&unit, "hero");
-            s.attack(&unit, "hero");
+                s.expect_refused(|s| s.attack(&unit, "hero"));
+                s.attack(&unit, &wall);
+                s.attack(&unit, &wall);
 
-            s.expect_health(P2, HERO_HEALTH - 8);
-            s.expect_refused(|s| s.attack(&unit, "hero"));
+                assert_eq!(s.card(&wall).damage, 8, "two attacks of 4");
+                s.expect_health(P2, HERO_HEALTH);
+                s.expect_refused(|s| s.attack(&unit, &wall));
+            });
+        }
+
+        #[test]
+        fn r767000_kept_an_enemy_unit_takes_both_keywords_too() {
+            crate::under_kept(ALLOY, crate::scripts::stinkyscape_plus::c045_surge_alloy::script_before_5691(), || {
+                let mut s = board(false);
+                let wall = s.unit_at(P2, 1);
+                s.play(ALLOY, pick::targets(pick::instance(&wall)));
+                assert_eq!(keyword_count(&s, &wall, KeywordKind::Rush), 1);
+                assert_eq!(keyword_count(&s, &wall, KeywordKind::Windfury), 1);
+            });
+        }
+
+    }
+
+    mod radiant_before_5691 {
+        use super::*;
+
+        #[test]
+        fn r767000_kept_charge_and_windfury_and_no_rush() {
+            crate::under_kept(ALLOY, crate::scripts::stinkyscape_plus::c045_surge_alloy::script_before_5691(), || {
+                let mut s = board(true);
+                s.play(VANILLA, json!({ "zone": 1 }));
+                let unit = s.unit_at(P1, 1);
+                s.play(ALLOY, pick::targets(pick::instance(&unit)));
+                assert_eq!(keyword_count(&s, &unit, KeywordKind::Charge), 1);
+                assert_eq!(keyword_count(&s, &unit, KeywordKind::Windfury), 1);
+                assert_eq!(keyword_count(&s, &unit, KeywordKind::Rush), 0);
+            });
+        }
+
+        #[test]
+        fn r767000_kept_a_unit_that_just_landed_may_then_attack_the_hero_twice() {
+            crate::under_kept(ALLOY, crate::scripts::stinkyscape_plus::c045_surge_alloy::script_before_5691(), || {
+                let mut s = board(true);
+                s.play(VANILLA, json!({ "zone": 1 }));
+                let unit = s.unit_at(P1, 1);
+                s.expect_refused(|s| s.attack(&unit, "hero"));
+                s.play(ALLOY, pick::targets(pick::instance(&unit)));
+
+                s.attack(&unit, "hero");
+                s.attack(&unit, "hero");
+
+                s.expect_health(P2, HERO_HEALTH - 8);
+                s.expect_refused(|s| s.attack(&unit, "hero"));
+            });
         }
     }
 

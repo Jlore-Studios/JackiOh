@@ -26,21 +26,11 @@ fn stats(id: &str) -> [Option<i32>; 4] {
     ]
 }
 
+/// Villa-D Moneybags' (4) and Quad's 3/9 held until issue #5691 (R5691005).
 #[test]
-fn r5482008_villa_d_moneybags_and_ripple_cost_4() {
+fn r5482008_ripple_costs_4() {
     jackioh_cards::register_all();
-    for id in ["felinorsvshumans-018", "stinkyscapeplus-073"] {
-        assert_eq!(card_def(id).cost, CardCost::Fixed(4), "{id}");
-    }
-}
-
-#[test]
-fn r5482008_quad_is_3_9_and_its_radiant_face_6_18() {
-    jackioh_cards::register_all();
-    assert_eq!(
-        stats("stinkyscapeplus-122"),
-        [Some(3), Some(9), Some(6), Some(18)]
-    );
+    assert_eq!(card_def("stinkyscapeplus-073").cost, CardCost::Fixed(4));
 }
 
 #[test]
