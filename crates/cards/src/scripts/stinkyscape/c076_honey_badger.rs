@@ -1,20 +1,14 @@
-//! SPEC §8.10 Stinkyscape 76 Honey Badger, a card of the Stinkyscape set.
-//!   Base:    "Rush\nWhen this attacks, gain a random Stinkyscape Resource." (2/5; 4/6 until issue #4440)
-//!   Radiant: "Rush\nWhen this attacks, gain a random Radiant Stinkyscape Resource." (4/10; 8/12 until issue
-//!            #4440)
-//!
-//! S #75 Badger's line ("when this attacks" is the `whenAttacks` hook, R2396000, before any damage: declared
-//! or forced attacks, R53, R2285000, never a defense or an attack called off, R44) with Rush (§6.1), a
-//! printed keyword, so it may attack an enemy Unit, never the hero, the turn it lands and gain then.
-//! Since #2521 it is no Starship Piece: its death fuses nothing (R1852000 reads the keyword). Radiant:
-//! a Radiant Resource.
+//! SPEC §8.10 Stinkyscape 76 Honey Badger (R2396000, R53, R2285000, R44, R1852000).
+//! S #75 Badger's `whenAttacks` line (before any damage; declared or forced attacks, never a defense or
+//! a call-off) with Rush (§6.1), so it may attack an enemy Unit, never the hero, the turn it lands and
+//! gain then.
 
 use jackioh_engine::effects::gain_resources;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-076";
 
-/// "Gain a random Stinkyscape Resource": one, printed in the words.
+/// One Resource.
 const RESOURCES: i32 = 1;
 
 fn face(radiant: bool) -> Script {
@@ -35,7 +29,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S 76 Honey Badger — SPEC §8.10 row 76, BUILD M12 row S 76 (#2521).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -47,7 +40,7 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
     const FILLER: &str = "core-005";
     const VANILLA: &str = "core-008";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
+    const HIT_JOB: &str = "core-016"; // Hit Job
 
     fn landing(radiant: bool) -> Scenario {
         scenario(json!({

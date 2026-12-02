@@ -1,12 +1,11 @@
-//! C+ #9 Silence (SPEC §8.7 row 9, R407). (0) Spell, Common.
-//! Vanilla a target Unit on either side (§6.3; Immutable refuses it, R23). Radiant: any permanent, a
-//! backrow card face-down or not included (R407: an aura stops, a trap never fires, Animated is lost).
+//! C+ #9 Silence (SPEC §8.7 row 9, R407, §10.4, R781003, R97, R177).
+//! Immutable refuses it (§6.3, R23). The Radiant face's backrow target may be face-down (R407: an aura
+//! stops, a trap never fires, Animated is lost).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-009";
 
-/// `of` is the target filter's `of`, written as its literal.
 fn silence(of: Value) -> Script {
     Script {
         targets: vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": of }))],
@@ -22,7 +21,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #9 Silence — SPEC §8.7 row 9, BUILD M9 Classic+ row C+ 9 (§10.4, R4353001, R781003, R97, R177).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -31,13 +29,13 @@ mod tests {
     use crate::scenario;
 
     const SILENCE: &str = "classicplus-009";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt. End of turn: heal to full. Radiant: Immutable.
-    const SURGERY: &str = "core-063"; // Plastic Surgery: Give target Unit +attack/+health and 1 random keyword.
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const WEAPONS: &str = "core-014"; // Jlockeed's Weapons: your Units have +1 attack, Rush and First Strike.
-    const SHEEPISH: &str = "core-041"; // Sheepish: transforms the opponent's played Unit
-    const TESLA: &str = "classic-005"; // Tesla: Animated Field Trap: fires when the opponent summons a Unit
-    const FROSTSPATULA: &str = "classicplus-012-8"; // Frostspatula: Field Spell token: Animated on your turn, Rush.
+    const MENACE: &str = "core-019";
+    const SURGERY: &str = "core-063";
+    const VANILLA: &str = "core-008";
+    const WEAPONS: &str = "core-014";
+    const SHEEPISH: &str = "core-041";
+    const TESLA: &str = "classic-005";
+    const FROSTSPATULA: &str = "classicplus-012-8";
     const FILLER: &str = "core-010";
     const STOCKPILE: &str = "core-005";
 
@@ -81,7 +79,7 @@ mod tests {
             s.play(SILENCE, json!({ "targets": pick::id(&menace.id) }));
 
             assert!(s.card(&menace).vanilla);
-            // Back to the 9/9 it prints: Plastic Surgery's +3/+3 goes, its 3 damage stays.
+            // Back to its printed 9/9: the buff goes, the damage stays.
             s.expect_stats(&menace, json!({ "attack": 9, "maxHealth": 9, "health": 6 }));
             assert_eq!((s.card(&menace).buffs.attack, s.card(&menace).buffs.health), (0, 0));
             assert_eq!(s.card(&menace).damage, 3);
@@ -126,7 +124,7 @@ mod tests {
             s.play(SILENCE, json!({ "targets": pick::id(&vanilla.id) }));
 
             assert!(s.card(&vanilla).radiant);
-            // Mr. Vanilla's Radiant face prints 12/12, not its base 4/4.
+            // Its Radiant face's 12/12, not its base 4/4.
             s.expect_stats(&vanilla, json!({ "attack": 12, "maxHealth": 12, "health": 12 }));
         }
 

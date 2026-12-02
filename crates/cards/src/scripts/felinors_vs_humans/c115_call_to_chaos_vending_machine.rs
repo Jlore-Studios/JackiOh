@@ -1,26 +1,15 @@
-//! FvH #115 Call to Chaos Vending Machine (SPEC §8.14 row 115): (3) Field Spell, Legendary.
-//!   Base:    "Durability 3\nActivate: Pay (2) to cast a random Call to Chaos."
-//!   Radiant: "Durability 3\nActivate: Cast a random Call to Chaos."
-//!
-//! Engine: one Activate, once a turn (R384; the list's "Activate 1" prints as "Activate:"), its cost
-//! `cost.mana` 2 on the base face and none on the Radiant. Durability 3 is the engine's keyword: each use
-//! spends 1 (R5236000), a countered one too (R5236003); at 0 it is refused (R5236001) and, after the
-//! activation resolves, the settled state check moves it to its owner's graveyard by a plain move
-//! (R5236002); Refresh never gives it back (R5236003), and a card that leaves the field comes back full
-//! (R5236004). The run: `cast_random` of one card from `call_to_chaos_editions()` (R3869001), its base face
-//! on both of the machine's faces (the Radiant text says no Radiant), every choice random (R656), a link of
-//! the chain (R28). It prints no Call to Chaos tag, so no edition casts it. Its printed 2 and 3 are a
-//! price and a keyword count, fixed (R1748003). Declares no numbers.
+//! FvH #115 Call to Chaos Vending Machine (SPEC §8.14 row 115, §2.5, R384, R5236000, R5236001, R5236002, R5236003, R5236004, R3869001, R656, R28, R1748003).
+//! One Activate once a turn (R384), `cost.mana` 2 on the base face, none on the Radiant. Durability is the
+//! engine's keyword (R5236000-R5236004). The run: `cast_random` of one card from `call_to_chaos_editions()`,
+//! its base face on both faces, every choice random (R656), a link of the chain (R28). No edition casts it
+//! (no Call to Chaos tag). Its 2 and 3 are fixed (R1748003).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-115";
 
-/// "Activate" is once a turn (R384).
 const USES: i32 = 1;
-/// "Pay (2)": the base face's mana price.
 const PRICE: i32 = 2;
-/// "Cast a random Call to Chaos": one cast.
 const CASTS: i32 = 1;
 
 fn face(radiant: bool) -> Script {
@@ -64,8 +53,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #115 Call to Chaos Vending Machine — SPEC §8.14 row 115 (R384, R3869001, R656, R5236000). An
-// edition can wreck the board, so each test reads the step that cast it and nothing after.
+// FvH #115 — SPEC §8.14 row 115 (R384, R3869001, R656, R5236000). Each test reads the step that cast the edition.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -73,11 +61,9 @@ mod tests {
 
     use crate::{filler, scenario};
 
-    /// A textless Spell each seat can always play, so no turn ends by itself (§2.5).
+    /// A textless Spell each seat can always play (§2.5).
     const SPELL: &str = "stand-in (0) Spell";
-    /// Its printed Durability.
     const DURABILITY: i32 = 3;
-    /// How many seeds the random edition is drawn under.
     const SEEDS: usize = 5;
 
     fn machine(seed: &str, radiant: bool, mana: i32) -> Scenario {
@@ -93,7 +79,6 @@ mod tests {
         }))
     }
 
-    /// Every Call to Chaos of the shipped sets.
     fn editions() -> Vec<String> {
         crate::query::query(&crate::query::call_to_chaos_editions())
             .into_iter()
@@ -101,7 +86,6 @@ mod tests {
             .collect()
     }
 
-    /// The first card the last step cast: (instance id, def id).
     fn first_cast(s: &Scenario) -> Option<(String, String)> {
         s.last_events().iter().find_map(|event| match event {
             GameEvent::CardPlayed { instance_id, def_id, .. } => Some((instance_id.clone(), def_id.clone())),
@@ -109,7 +93,6 @@ mod tests {
         })
     }
 
-    /// The Durability the last step left on the machine, as its `counterChanged` reports it.
     fn durability_reported(s: &Scenario, machine: &str) -> Option<i32> {
         s.last_events().iter().find_map(|event| match event {
             GameEvent::CounterChanged { instance_id, counter: CounterKind::Durability, value, .. }

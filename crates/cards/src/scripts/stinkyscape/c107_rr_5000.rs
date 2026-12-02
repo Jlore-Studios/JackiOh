@@ -1,11 +1,6 @@
-//! SPEC §8.10 Stinkyscape 107 RR-5000, a card of the Stinkyscape set.
-//! (2) Unit, Rare, 4/4 → 8/8: Starship Piece, Ranged.
-//! "Start of turn: Gain +{attackGain} Attack." — attackGain 4, Radiant 8 (R1860005).
-//!
-//! Engine: Starship Piece: its death fuses a copy into its owner's Dormant Starship, summoned
-//! first if they have none (R1852000). Ranged (R783000). Start of turn (R62): `buff` +N Attack on
-//! itself, lasting, so it grows every one of its controller's turns. The Radiant face runs the
-//! same script: its gain is the declared `attackGain` (R386).
+//! SPEC §8.10 Stinkyscape 107 RR-5000 (R62, R386, R783000, R1852000, R1860005).
+//! Starship Piece: its death fuses a copy into its owner's Dormant Starship. Start of turn: `buff` +N
+//! Attack on itself, lasting. The declared `attackGain` is the Radiant face's.
 
 use jackioh_engine::prelude::*;
 
@@ -21,13 +16,11 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // One script: the Radiant +8 is the declared `attackGain`, which `param` reads off the running
-    // face; its stats are the catalog's.
+    // Same script: the Radiant +8 is the declared `attackGain`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #107 RR-5000 — SPEC §8.10 row 107, BUILD M12 row S 107 (R783000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -102,8 +95,7 @@ mod tests {
 
         const RADIANT_ATTACK_GAIN: i32 = 8;
 
-        /// R4334000: a launched Starship holding a Radiant copy gains the Radiant `attackGain` at
-        /// the start of its controller's turn, and shows it.
+        /// R4334000: a launched Starship holding a Radiant copy gains the Radiant `attackGain` each turn.
         #[test]
         fn r4334000_a_starship_holding_a_radiant_copy_uses_its_radiant_number() {
             let (mut s, ship) = fam::piece_ship(

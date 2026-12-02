@@ -1,13 +1,6 @@
-//! M #91.1 Windfurious Prime (SPEC §8.8 row 91.1, §7 row 1b): (3) Unit Token (printed Epic),
-//! Prime, 5/10 → 10/20, Rush and Windfury on both faces, First Strike added on the Radiant face.
-//!
-//! Base:    "Rush, Windfury\nWhen this attacks: Summon {joiners|random Unit|random Units} from
-//!            your hand or deck. They attack its target first."
-//! Radiant: "Rush, Windfury, First Strike\nWhen this attacks: Summon {joiners|random Unit|random
-//!            Units} from your hand or deck. They attack its target first."
-//! Engine: `attack_joiners` (ME-ATTACKSUMMON, R1203), before the damage, since the joiners attack its
-//! target first: "When", not "Whenever" (R2396000); the count is the catalog `joiners` param (2 and
-//! 2). Keywords are catalog data; there is nothing to run.
+//! M #91.1 Windfurious Prime (SPEC §8.8 row 91.1, §7 row 1b, R1203, R2396000).
+//! `attack_joiners` (R1203) before the damage, since the joiners attack its target first: "When", not
+//! "Whenever" (R2396000). Keywords are catalog data.
 
 use jackioh_engine::prelude::*;
 
@@ -25,8 +18,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// M #91.1 Windfurious Prime — SPEC §8.8 row 91.1, BUILD M10 row M 91-1. The rider is proved in
-// `crates/engine/tests/rules/mb22.rs` (R1203); these tests prove the card's own faces carry it.
 #[cfg(test)]
 mod tests {
     use super::*;

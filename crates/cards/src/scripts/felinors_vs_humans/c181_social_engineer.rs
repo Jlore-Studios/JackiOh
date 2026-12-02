@@ -1,18 +1,8 @@
-//! SPEC §8.14 FvH #181 Plagiarized: Social Engineer, a frozen copy of IA #138 Social Engineer (R2195003,
-//! FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Social Engineer`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #138: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #138 Social Engineer ((3) Unit, Epic, 4/6 → 8/12), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Swap control of this and a random enemy Unit."
-//!   Radiant: "Cry: Swap control of this and the enemy Unit with the highest Attack."
-//!
-//! The Cry picks the enemy half of `swapControl` (R4590003): a random enemy Unit on the base face
-//! (R60, `ctx.rng`), the one with the highest Attack on the Radiant face, ties broken at random.
-//! With no enemy Unit nothing happens. Both cards move at once by R15 and are summoning sick (R171).
+//! SPEC §8.14 FvH #181 Plagiarized: Social Engineer, a frozen copy of IA #138 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! The Cry picks the enemy half of `swapControl` (R4590003): a random enemy Unit on the base face (R60,
+//! `ctx.rng`), the highest Attack on the Radiant face, ties at random. No enemy Unit, nothing happens. Both
+//! move at once by R15 and are summoning sick (R171).
 
 use jackioh_engine::effects::swap_control;
 use jackioh_engine::prelude::*;
@@ -58,8 +48,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #181 Plagiarized: Social Engineer — SPEC §8.14 row 181; IA #138's tests (SPEC §8.13 row 138, R4590003),
-// on this card.
+// IA #138's tests (R4590003), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -89,10 +78,9 @@ mod tests {
 
     mod base {
         use super::*;
-        /// R4599016: played onto a C+ #33 Ivory Tower it stands on the Tower, carried, as its Cry runs; the
-        /// swap takes it to the enemy's unit row as their Unit, and the Tower it left fuses nothing (the
-        /// daily fuzz's plain seed 1576, where the swap sent it to a backrow zone that held nothing and it
-        /// fell out of every pile).
+        /// R4599016: played onto a C+ #33 Ivory Tower, it is carried as its Cry runs; the swap moves it to the
+        /// enemy's unit row and the Tower it left fuses nothing (daily fuzz plain seed 1576 lost it from
+        /// every pile).
         #[test]
         fn r4599016_carried_on_an_ivory_tower_it_crosses_to_the_enemy_s_unit_row() {
             let mut s = scenario(json!({

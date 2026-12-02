@@ -1,18 +1,12 @@
-//! M+ #9 Magic Amplifier (SPEC §8.9 row 9, BUILD M11 row M+ 9): (1, Embiggened 2) Field Spell, Common.
-//!   Base:    "Aura: Both players have Spell Damage +{spellDamage}.
-//!             Embiggened (+1): Also has "Cry: Add a random Spell or Field Spell that deals
-//!             damage to your hand."" (2)
-//!   Radiant: "… a random Radiant Spell or Field Spell that deals damage …" (4)
-//!
-//! Spell Damage aura for both players via spellDamageAura (R1180000, §4.4 step 0; M+ #11). Read via declared_or (R386).
-//! Embiggened version adds random damage Spell/Field Spell via dealsDamage (#2179, §6.3, R81, R1, R1748001, R380, R60, §2.4).
-//! Keeps script_v0_5_2 for replays (R767000).
+//! M+ #9 Magic Amplifier (SPEC §8.9 row 9, BUILD M11 row M+ 9).
+//! Spell Damage aura for both players via spellDamageAura (R1180000, §4.4 step 0; M+ #11), read via
+//! declared_or (R386). Embiggened adds a random damage Spell/Field Spell via dealsDamage (§6.3, R81, R1,
+//! R1748001, R380, R60, §2.4). Keeps script_v0_5_2 (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-009";
 
-/// The catalog's declared Spell Damage, read off the face that is up (R386).
 fn declared_spell_damage(radiant: bool) -> i32 {
     match crate::card_def(ID)
         .params
@@ -25,7 +19,7 @@ fn declared_spell_damage(radiant: bool) -> i32 {
     }
 }
 
-/// The Embiggened Cry's pool: "a random Spell or Field Spell that deals damage" (R1748001).
+/// The Embiggened Cry's pool: a random Spell or Field Spell that deals damage (R1748001).
 fn damage_dealers() -> Value {
     json!({ "type": ["Spell", "Field Spell"], "dealsDamage": true })
 }
@@ -65,7 +59,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.2 it had one price and no Cry; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.2 it had one price and no Cry; `KEPT_SCRIPTS`.
 pub fn script_v0_5_2() -> CardScripts {
     CardScripts {
         base: amplifier(false, false),
@@ -73,7 +67,6 @@ pub fn script_v0_5_2() -> CardScripts {
     }
 }
 
-// M+ #9 Magic Amplifier — SPEC §8.9 row 9, BUILD M11 row M+ 9.
 #[cfg(test)]
 mod tests {
     use super::ID;

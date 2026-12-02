@@ -1,22 +1,15 @@
-//! TG #31 Level Up! (SPEC §8.11 row 31). (3) Field Spell, Epic. "After one of your Units attacks, if it
-//! destroyed an enemy Unit, it becomes Radiant." (Radiant: "After one of your Units attacks, it becomes
-//! Radiant.")
+//! SPEC §8.11 TG #31 Level Up! (R22, R42, R44, R53, R74, R174, R767000, R2199000, R2199007, R2321000, R3951000).
 //! The engine's `allyAttack` hook (R2199000): run once the state check closing each combat of one of its
-//! controller's Units has run, declared or forced (R53); an attack called off before it fought never
-//! reaches it (R44). The hook is handed whether the attacker still stands (`survived`, R174) and whether
-//! that combat destroyed a Unit of its opponent with it the killer (`destroyed_enemy`, R42, R3951000): the
-//! base face makes a surviving attacker that destroyed one Radiant, the Radiant face every surviving
-//! attacker (`set_radiant`, R22, R74). Issue #3951 gave it this text; through v0.6.4c it counted each
-//! Unit's attacks since it arrived and made it Radiant at the third (Radiant: second), with the counts on
-//! the Units (R2199007, R2321000), which `script_v0_6_4c` keeps for those replays (R767000).
+//! controller's Units has run, declared or forced (R53); a called-off attack never reaches it (R44). It is
+//! handed `survived` (R174) and `destroyed_enemy` (R42, R3951000): the base face makes a surviving killer
+//! Radiant, the Radiant face every survivor (`set_radiant`, R22, R74). `script_v0_6_4c` counted each Unit's
+//! attacks (R2199007, R2321000) and is kept for those replays (R767000).
 
 use jackioh_engine::combat::ally_attack_of;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-031";
 
-/// R3951000: one of its controller's Units that survived its attack becomes Radiant, on the base face only
-/// when that combat destroyed an enemy Unit.
 fn level_up(needs_kill: bool) -> Hook {
     hook(move |ctx| {
         let Some(facts) = ally_attack_of(ctx) else {
@@ -113,8 +106,8 @@ fn tallies() -> TallyHook {
     })
 }
 
-/// R767000, R2199007: the scripts through v0.6.4c, which counted each Unit's attacks (issue #3951).
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000, R2199007: kept for replays through v0.6.4c, which counted each Unit's attacks; `KEPT_SCRIPTS`
+/// folds them under it.
 pub fn script_v0_6_4c() -> CardScripts {
     let base = Script {
         ally_attack: Some(hook(level_up_v0_6_4c)),
@@ -125,8 +118,7 @@ pub fn script_v0_6_4c() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// TG #31 Level Up! — SPEC §8.11 row 31, BUILD M13 row TG 31. p2's 0/30 Wall takes the attacks, so
-// nothing dies unless a test says so.
+// p2's 0/30 Wall takes the attacks, so nothing dies unless a test says so.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -138,7 +130,7 @@ mod tests {
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const FRAIL: &str = "stand-in (1) 4/1";
     const CLEAVER: &str = "stand-in (1) 4/4 Cleave";
-    /// S Trap: "Reveals when an enemy Unit attacks one of your Units: Cancel the attack and Freeze the attacker."
+    /// S Trap: cancels the attack and Freezes the attacker.
     const CANCELLER: &str = "stinkyscape-t-ai-04";
     const FILLER: &str = "core-010";
     const PHOENIX: &str = "stand-in (1) 4/1 Reborn";
@@ -147,7 +139,6 @@ mod tests {
         json!({ "def": VANILLA, "statsOverride": { "attack": 0, "health": 30 } })
     }
 
-    /// An enemy Unit a 4-Attack hit destroys, striking back for `attack`.
     fn prey(attack: i32) -> Value {
         json!({ "def": VANILLA, "statsOverride": { "attack": attack, "health": 3 } })
     }
@@ -183,7 +174,6 @@ mod tests {
         scenario(json!({ "seed": "level-up", "p1": p1, "p2": p2 }))
     }
 
-    /// p1's Unit in lane `lane` attacks p2's Unit in lane 1.
     fn swing(s: &mut Scenario, lane: i32) {
         let attacker = s.unit(P1, lane).unwrap();
         let target = s.unit(P2, 1).unwrap();
@@ -324,7 +314,6 @@ mod tests {
         }
     }
 
-    /// R767000: the script kept for v0.6.4c, which counted each Unit's attacks (R2199007, R2321000).
     mod kept_v0_6_4c {
         use super::*;
 

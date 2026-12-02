@@ -1,11 +1,6 @@
-//! SPEC §8.12 S+ #108 Swarmer (Unit 2/4 → 4/8, Mindustrial, Rare, cost 2), a card of the Stinkyscape+ set (R1420).
-//!   Base:    "Armor 1, Can't Defend, Ranged, Cleave, Flexible"
-//!   Radiant: "Armor 1, Can't Defend, Ranged, Cleave, Flexible, Pierce"
-//!
-//! Every word is a catalog keyword (§6.1), so there is no script to run. Flexible lets it stand in the
-//! backrow and attack from there as a Unit (R3543000); Cleave hits the Units beside its target for its
-//! attack, and Cleave's splash never strikes back (R783000); the Radiant face's Pierce ignores Armor on
-//! every one of those hits (R346).
+//! SPEC §8.12 S+ #108 Swarmer (R1420, R3543000, R346, R783000).
+//! Every word is a catalog keyword (§6.1), so there is no script. Flexible lets it attack from the backrow
+//! (R3543000); Cleave's splash never strikes back (R783000); Radiant's Pierce ignores Armor on every hit (R346).
 
 use jackioh_engine::prelude::*;
 
@@ -18,7 +13,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S+ #108 Swarmer — SPEC §8.12 row 108 (R3543000; R346, R783000).
 #[cfg(test)]
 mod tests {
     use super::*;

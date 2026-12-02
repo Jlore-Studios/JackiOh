@@ -1,8 +1,4 @@
-//! SPEC §8.13 IA #191 Ground Truth ((2) Unit, Legendary, 3/5 → 6/10), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Aura: Your opponent plays with their hand revealed to you."
-//!   Radiant: "Aura: Your opponent plays with their hand revealed to you, and their cards cost ({surcharge}) more."
-//!
-//! Built by C8 (#4592). R4592000, R4592003.
+//! SPEC §8.13 IA #191 Ground Truth (R4577000, R4592000, R4592003).
 
 use jackioh_engine::prelude::*;
 
@@ -40,7 +36,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #191 Ground Truth — SPEC §8.13 row 191.
 #[cfg(test)]
 mod tests {
     use super::ID;

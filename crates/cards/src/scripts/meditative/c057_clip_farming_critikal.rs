@@ -1,19 +1,14 @@
-//! M #57 Clip-Farming Critikal (SPEC §8.8 row 57, R1081): (1) Unit, Common, 4/1 → 8/2.
-//!
-//! Base:    "Combo: Return the card you played before this to hand."
-//! Radiant: "Combo: Return the card you played before this to hand. Make it Radiant."
-//! Engine: Combo 1 as its Cry. "The previous card" is `played_ids_this_turn` at the index just
-//! before this play (`played_earlier`), casts counted (R70) but not a cast on draw (R2179002), found wherever it is (R98): from your
-//! graveyard or exile it moves to your hand (R746); a permanent you control is Bounced (R692,
-//! R747), a unit token vanishing; anywhere else nothing happens. A full hand burns it. Radiant:
-//! then `set_radiant` on it, in hand — before the Bounce, so the Bounce carries it home.
+//! M #57 Clip-Farming Critikal (SPEC §8.8 row 57, R1081).
+//! Combo 1 as its Cry: `played_ids_this_turn` at the index before this play (`played_earlier`), casts
+//! counted (R70), a cast on draw not (R2179002), found wherever it is (R98): graveyard or exile moves it
+//! to hand (R746), a permanent you control is Bounced (R692, R747), else nothing; a full hand burns it.
+//! Radiant: `set_radiant` on it in hand, before the Bounce so the Bounce carries it home.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-057";
 
-/// Combo 1 (§6.2): the card played just before `me` this turn (a cast counting, R70), read at play
-/// time, if it still exists; `None` when `me` was played first.
+/// Combo 1 (§6.2): the card played just before `me`; `None` when `me` was first.
 fn previous_play(state: &GameState, controller: PlayerId, me: Option<&CardInstance>) -> Option<CardInstance> {
     let at = played_earlier(state, controller, me);
     if at < 1 {
@@ -23,17 +18,14 @@ fn previous_play(state: &GameState, controller: PlayerId, me: Option<&CardInstan
     find_instance(state, &prev).cloned()
 }
 
-/// Whether the Cry returns `card`: from its controller's graveyard or exile, or Bounced as a permanent
-/// it controls (R746, R692, R747). Anywhere else nothing happens.
+/// Whether the Cry returns `card` (R746, R692, R747).
 fn would_return(card: &CardInstance, controller: PlayerId) -> bool {
     matches!(card.zone, Zone::Graveyard { player } | Zone::Exile { player } if player == controller)
         || (matches!(card.zone, Zone::Field { .. }) && card.controller == controller)
 }
 
-/// R2476000: in its owner's hand, the card a play now would return, after "the card you played before
-/// this", by name, or the dash when none would come back (played first, or that card is beyond its
-/// reach). Hand only, so only its owner, who made that play, reads it: on the field the Combo is spent,
-/// and a public value could name a face-down card set before it.
+/// R2476000: in hand, the name of the card a play would return, or the dash when none; hand only,
+/// as on the field the Combo is spent and a public value could name a face-down card.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Hand {
@@ -94,7 +86,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #57 Clip-Farming Critikal — SPEC §8.8 row 57, BUILD M10 row M 57.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -105,18 +96,17 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
 
     const CRITIKAL: &str = "meditative-057";
-    /// (1) Spell: draws and heals, then waits in the graveyard.
+    /// Spell that waits in the graveyard.
     const STOCKPILE: &str = "core-005";
-    /// (1) 4/4 Unit with no hooks: the Bounce target.
+    /// Vanilla Unit: the Bounce target.
     const VANILLA: &str = "core-008";
-    /// (1) 1/1 Unit, Divine Shield, Reborn: the ceased-to-exist target.
+    /// Divine Shield, Reborn Unit: the ceased-to-exist target.
     const DEFENDER: &str = "core-003";
-    /// (1) Spell, deals 3 to a target.
+    /// Spell, deals 3.
     const ECLIPSE: &str = "core-035";
-    /// Cast on draw: heals 7, then waits in the graveyard.
+    /// Cast on draw.
     const BOMB: &str = "meditative-030-1";
-    /// (3) Field Spell, inert in hand and library. Never Stockpile: the returned Stockpile must be
-    /// the only one in hand, and Stockpile's own draws must not look like it.
+    /// Inert field spell. Never Stockpile: the returned one must be the only one in hand.
     const FILLER: &str = "core-006";
 
     fn filler(count: usize) -> Value {
@@ -202,16 +192,14 @@ mod tests {
                     },
                 }));
                 s.play(DEFENDER, json!({}));
-                // Two hits: the first pops the shield, the second destroys it, and Reborn puts a
-                // new body back under a new id — the played id has ceased to exist.
+                // Two hits: shield, then destroy; Reborn puts a new body under a new id.
                 s.end_turn();
                 let defender = s.card(DEFENDER).id.clone();
                 s.play(ECLIPSE, json!({ "targets": [{ "pick": "instance", "instanceId": defender }] }));
                 let defender = s.card(DEFENDER).id.clone();
                 s.play(ECLIPSE, json!({ "targets": [{ "pick": "instance", "instanceId": defender }] }));
                 s.end_turn();
-                // p1's hand is Critikal, the filler and the turn's draw: Critikal leaves it and
-                // nothing comes back.
+                // Critikal leaves p1's hand and nothing comes back.
                 let mut before = def_ids(&s.hand(P1));
                 before.retain(|id| id != CRITIKAL);
                 s.play(CRITIKAL, json!({}));
@@ -260,8 +248,7 @@ mod tests {
         }
     }
 
-    /// R2476000: in hand, after "the card you played before this", the card its play would return: the
-    /// dash before any play, then Stockpile once played, and the play returns it to hand.
+    /// R2476000: the dash before any play, then Stockpile once played.
     #[test]
     fn r2476000_in_hand_it_names_the_card_its_play_would_return() {
         crate::register_all();

@@ -1,30 +1,20 @@
-//! #87 Pocket Chaos (SPEC §8.4, §10.6, R4, R11, R12, R33, R73, R81, R88, R5380000).
-//!
-//! (4). Base: "Choose one: Swap hero health, boards or decks. Add a Pocket Chaos with (1) less base
-//! cost to your opponent's hand, unless that's (0). Exile this." Radiant: "… You may add a Pocket
-//! Chaos …" (§8's cell "You may skip adding it"; the gift is priced, R742). The radiant cell restates
-//! only the gift clause, so the Choose one and the exile are kept (§8 Conventions).
-//!
-//! BOTH choices are declared play choices, not prompts (R81 names #87; §10.6 reserves `PendingChoice`
-//! for choices made DURING resolution). The two option sets are disjoint, so this file never indexes
-//! `chosenOptions(ctx)`. A play with no swap mode fizzles that clause; the rest still resolves (§6.3).
-//! Each swap is R73's, owned by the engine's swap effect (R12, R18, R33, R88; §3.1): a board swap puts a
-//! card into its mirror zone though that zone is Locked, since a Lock refuses only plays (R5380000), and
-//! bounces it home only from a reserved or void one (R88).
-//!
-//! The gift is a fresh, non-Radiant card (a full hand burns it, §2.4, R4): R57's "carries the radiant
-//! flag" is about copies of an existing card. Its base cost is a `costOverride` (R742), kept in every
-//! zone (R78), so a gift cast in turn prices the next one down until (0) ends the chain.
+//! #87 Pocket Chaos (SPEC §8.4, §10.6, §8, R4, R11, R12, R33, R73, R81, R88, R5380000).
+//! BOTH choices are declared play choices, not prompts (R81 names #87; §10.6). The two option sets are
+//! disjoint, so this file never indexes `chosenOptions(ctx)`. A play with no swap mode fizzles that
+//! clause; the rest resolves (§6.3). Each swap is R73's, owned by the engine's swap effect (R12, R18, R33,
+//! R88; §3.1): a board swap puts a card into its mirror zone though it is Locked, since a Lock refuses
+//! only plays (R5380000), and bounces it home only from a reserved or void one (R88).
+//! The gift is a fresh, non-Radiant card (a full hand burns it, §2.4, R4): R57's radiant flag is about
+//! copies. Its base cost is a `costOverride` (R742), kept in every zone (R78), so a gift cast in turn
+//! prices the next down until (0) ends the chain.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-087";
 
-/// R742: the gift's base cost is this much less than the cast copy's.
 const GIFT_DISCOUNT: i32 = 1;
 
-/// The three things #87 swaps. The names are the engine's `SwapWhat` values, which lets `swap()` with
-/// no argument read the play's answer itself (§6.3 Choose one).
+/// The engine's `SwapWhat` values, so `swap()` with no argument reads the play's answer (§6.3).
 fn swap_mode() -> ModeDecl {
     ModeDecl {
         kind: PromptKind::Mode,
@@ -32,7 +22,6 @@ fn swap_mode() -> ModeDecl {
     }
 }
 
-/// The radiant face's second choice: hand the copy over, or keep it out of the opponent's hand.
 const GIFT: &str = "gift";
 const SKIP: &str = "skip";
 
@@ -43,8 +32,7 @@ fn gift_mode() -> ModeDecl {
     }
 }
 
-/// R742: the gift at GIFT_DISCOUNT less than the cast copy's base cost (R65's start: its
-/// `costOverride`, else its printed cost); a copy whose base cost would be (0) is never added.
+/// R742: the gift's base cost is GIFT_DISCOUNT less than the cast copy's (R65's start); never added at (0).
 fn gift(ctx: &EffectContext<'_>) -> Vec<Effect> {
     let Some(this) = ctx.self_.as_ref() else {
         return vec![];
@@ -56,7 +44,6 @@ fn gift(ctx: &EffectContext<'_>) -> Vec<Effect> {
     vec![add_to_hand(json_as(json!({ "defId": ID, "player": "enemy", "costOverride": cost })))]
 }
 
-/// `radiant_face` is the whole of the radiant text: an optional gift.
 fn chaos(radiant_face: bool) -> Script {
     Script {
         modes: if radiant_face {
@@ -65,8 +52,7 @@ fn chaos(radiant_face: bool) -> Script {
             vec![swap_mode()]
         },
         cry: Some(hook(move |ctx| {
-            // Only an explicit SKIP skips: the base clause is to add it, and the radiant cell makes that
-            // optional rather than reversing it, so an unanswered gift mode still hands the copy over.
+            // Only an explicit SKIP skips: the radiant cell makes the gift optional, not reversed.
             let skipped = radiant_face && chosen_options(ctx).iter().any(|option| option == SKIP);
             let mut effects = vec![swap(json_as(json!({})))];
             if !skipped {
@@ -85,8 +71,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #87 Pocket Chaos (SPEC §8.5, BUILD M4-T4 row 87; R73). Patch v0.1.1 removed the draw R275 had added to
-// the radiant face.
+// #87 (SPEC §8.5; R73, R275).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -100,8 +85,7 @@ mod tests {
 
     const CHAOS: &str = "core-087";
 
-    // Inert fixtures: each unit's only text is a Cry, which `field` never fires; Sheepish watches for a
-    // Unit the opponent plays, so a Spell never sets it off.
+    // Inert fixtures: their only text is a Cry, which `field` never fires; Sheepish ignores Spells.
     const GARY: &str = "core-004"; // Gary the Gambler
     const RENO: &str = "core-053"; // Reno
     const POSTDOC: &str = "core-061"; // Prejudiced Postdoc
@@ -176,7 +160,6 @@ mod tests {
             s.play(&this, json!({ "modes": ["health"] }));
 
             s.expect_health(P1, 25).expect_health(P2, 12);
-            // R73: "armor stays with its hero", and this is not damage or "lose health" (R18).
             assert_eq!(s.state().players.p1.hero.armor, 2);
             assert_eq!(s.state().players.p2.hero.armor, 0);
             s.expect_events(json!(["cardPlayed", "swapped"]));
@@ -201,7 +184,7 @@ mod tests {
             // R742: its base cost is (1) less than the (4) cast copy's.
             assert_eq!(gifts.first().and_then(|card| card.cost_override), Some(3));
 
-            // §8.5: "exile this". The play pipeline must not then send it on to the graveyard.
+            // §8.5: "exile this": the play pipeline must not then send it to the graveyard.
             s.expect_in_zone(&this, "exile")
                 .expect_events(json!(["swapped", "addedToHand", "exiled"]));
             assert_eq!(s.state().counters.exiled, 1);
@@ -244,7 +227,6 @@ mod tests {
 
             s.play(CHAOS, json!({ "modes": ["board"] }));
 
-            // Lane-preserving: the same row and lane on the other side of the center line.
             assert_eq!(s.unit(P2, 1).map(|card| card.id.clone()), Some(gary.id.clone()));
             assert!(s.unit(P1, 1).is_none());
             assert_eq!(s.unit(P1, 3).map(|card| card.id.clone()), Some(reno.id.clone()));
@@ -274,7 +256,6 @@ mod tests {
 
             s.play(CHAOS, json!({ "modes": ["board"] }));
 
-            // `faceUp` is untouched by a swap: the card is still hidden, just on the other side.
             assert_ne!(s.card(&trap).face_up, Some(true));
             assert_eq!(s.card(&trap).controller, P2);
 
@@ -301,7 +282,6 @@ mod tests {
             // R5380000: a Lock refuses only plays, so the swap puts Gary into it, under p2.
             assert_eq!(s.unit(P2, 1).map(|unit| unit.id), Some(gary.id.clone()));
             assert_eq!(s.card(&gary).controller, P2);
-            // The lock is a zone flag: it neither traveled nor was cleared.
             assert!(is_locked(s.state(), slot(P2, 1)));
             assert!(!is_locked(s.state(), slot(P1, 1)));
             assert_eq!(s.count("bounced"), 0);
@@ -318,7 +298,6 @@ mod tests {
 
             s.play(CHAOS, json!({ "modes": ["library"] }));
 
-            // The piles changed places whole, keeping their order: library[0] is still the next draw.
             assert_eq!(def_ids(&s.pile(P1, "library")), vec![RENO.to_string(), POSTDOC.to_string()]);
             assert_eq!(def_ids(&s.pile(P2, "library")), vec![GARY.to_string()]);
 
@@ -327,7 +306,6 @@ mod tests {
             assert!(s.pile(P1, "library").iter().all(|card| card.controller == P1));
             assert_eq!(s.pile(P2, "library").first().map(|card| card.owner), Some(P2));
 
-            // §2.4: fatigue belongs to the player, not the library.
             assert_eq!(s.state().players.p1.fatigue_count, 0);
             assert_eq!(s.state().players.p2.fatigue_count, 0);
         }
@@ -341,8 +319,7 @@ mod tests {
             }));
             let this = s.card(CHAOS).clone();
 
-            // `playChoices` refuses a play that answers a declared mode with nothing, which is the engine's
-            // own guard; the script's fizzle is the second line of defense §8's Conventions ask for.
+            // `playChoices` refuses an unanswered declared mode; the script's fizzle is the second line (§8).
             s.expect_refused_with(
                 |s| {
                     s.play(&this, json!({ "modes": [] }))
@@ -454,13 +431,12 @@ mod tests {
                 "p2": { "hand": [FILLER], "library": deck, "mana": 10 },
             }));
 
-            // (4) → (3).
             s.play(CHAOS, json!({ "modes": ["health"] }));
             let mut gifts = gifts_in(&s, P2);
             assert_eq!(gifts.len(), 1);
             assert_eq!(gifts.first().and_then(|card| card.cost_override), Some(3));
 
-            // (3) → (2). Every cast copy exiles itself, so each side's hand holds only the new gift.
+            // (3) → (2). Every cast copy exiles itself.
             s.end_turn();
             let gift = gifts.first().cloned().expect("the (3) gift");
             s.play(&gift, json!({ "modes": ["health"] }));

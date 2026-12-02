@@ -1,21 +1,14 @@
-//! #10 Rapid Replenish (SPEC §8.1): a 0-cost Spell, "Combo 3: draw 3; otherwise nothing", radiant
-//! "Combo 3: draw 6": the faces differ only in how many cards the Combo draws (§8 Conventions).
-//!
-//! Always playable needs nothing: cost 0, no target, so an unmet Combo draws nothing and the spell
-//! still counts as played (§8 Conventions, R40, R70).
-//!
-//! THE OFF-BY-ONE: §6.2's "Combo X" counts cards played EARLIER, at play time, but §10.5 step 4 counts
-//! this spell, and a card step 5's granted Combo draw casts (R70) before this script runs is counted
-//! too. So the script reads `played_earlier`, this play's own place in the turn log; R195's glow asks
-//! it from the hand too, so the glow and the draw cannot disagree.
+//! #10 Rapid Replenish (SPEC §8.1).
+//! An unmet Combo draws nothing, the spell still played (§8, R40, R70). §6.2's Combo counts cards played
+//! EARLIER, but §10.5 step 4 counts this spell, and a card step 5's Combo draw casts (R70) counts too, so
+//! it reads `played_earlier`, as R195's glow does from the hand.
 
 use jackioh_engine::effects::draw;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-010";
 
-/// The Combo threshold is the declared number `combo`, less being better (R386), and the draw is
-/// `draw`: 3, 6 on the Radiant face.
+/// Both faces: `combo` (less being better) and `draw` are declared (R386).
 fn rapid_replenish() -> Script {
     Script {
         cry: Some(hook(|ctx| {
@@ -44,11 +37,8 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #10 Rapid Replenish — SPEC §8.1 row 10, BUILD M4-T4 must-pass.
-//
-// "2 prior plays" and "3" are `turnLog.cardsPlayed` of 3 and 4, this spell counted. No library card is
-// cast-on-draw (#21, #27, #90.1 are) but the last case's Hinder (hunt round 8). R195's yellow glow
-// (`conditionMet`) is in condition_active.rs (README §5).
+// "2 prior plays" and "3" are `turnLog.cardsPlayed` 3 and 4, this spell counted; only the last case's
+// Hinder casts on draw. R195's glow is in condition_active.rs (README §5).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -59,7 +49,7 @@ mod tests {
         "core-020", "core-020", "core-020", "core-011", "core-011", "core-011", "core-016", "core-016",
     ];
 
-    /// The first copy of a def still in hand, as an instance (several copies share a def id).
+    /// Several copies share a def id.
     fn in_hand(s: &Scenario, def_id: &str) -> CardInstance {
         match s.hand(PlayerId::P1).into_iter().find(|card| card.def_id == def_id) {
             Some(card) => card,
@@ -114,7 +104,7 @@ mod tests {
             assert_eq!(s.hand(PlayerId::P1).len(), 3);
             assert_eq!(s.pile(PlayerId::P1, "library").len(), library - 3);
             s.expect_in_zone(&spell, "graveyard");
-            // Three separate draws (§2.4), each its own event.
+            // Three separate draws (§2.4).
             assert_eq!(
                 s.last_events()
                     .iter()
@@ -128,7 +118,7 @@ mod tests {
         fn radiant_draws_6_at_combo_3() {
             let mut s = scenario(json!({
                 "seed": "core-010-radiant",
-                // #26 Glowy Jelly Bean makes the spell Radiant in hand, and counts as one of the plays.
+                // #26 makes it Radiant in hand, and is one of the plays.
                 "p1": { "hand": ["core-026", "core-011", "core-011", "core-010"], "mana": 10, "library": LIBRARY },
                 "p2": { "field": ["core-020"] }
             }));
@@ -235,12 +225,11 @@ mod tests {
             };
             g.play(&in_hand_vanilla, json!({ "zone": 1 }));
             let before = g.pile(PlayerId::P1, "library").len();
-            // Two cards were played before Rapid Replenish: /fullsend and Mr. Vanilla. Its Combo 3
-            // needs three.
+            // Two cards were played before it; its Combo 3 needs three.
             g.play("core-010", json!({}));
             let drawn_by_self = before - g.pile(PlayerId::P1, "library").len();
-            // /fullsend's Combo draw casts the Hinder (R70) and draws again: at most 3 cards leave. The
-            // Hinder was cast after Rapid Replenish was played, not earlier, so its "draw 3" never fires.
+            // /fullsend's Combo draw casts the Hinder (R70) and draws again: at most 3 leave. The Hinder was cast
+            // after Rapid Replenish was played, so its "draw 3" never fires.
             assert!(drawn_by_self <= 3);
         }
     }

@@ -1,14 +1,8 @@
-//! SPEC §8.12 S+ #29 Grinder Veteran, a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    5/5, Deft; "Activate: Discard a Felinor to add {summons|Warhero Token|Warhero Tokens}
-//!            to your hand."
-//!   Radiant: 10/10, Deft; "… add {summons|Radiant Warhero Token|Radiant Warhero Tokens} …"
-//!
-//! Engine: Activate (§6.2, R384), once a turn: its controller picks a Felinor-tagged card of their
-//! own hand (R3553001) as the activation resolves — a `chooseFromHand` prompt the `resume` step
-//! answers (C #81's shape) — discards it, then adds the declared `summons` Warhero Tokens
-//! (Radiant ones on the Radiant face) as fresh cards (`add_to_hand` with the token's `defId`,
-//! C+ #60's shape), minting them, which starts the worth (R3548002). With no Felinor in hand the
-//! ability is not offered. Deft is catalog data.
+//! SPEC §8.12 S+ #29 Grinder Veteran (R1420, R3535000; R384, R3548002, §6.2).
+//! Activate once a turn: its controller picks a Felinor from their hand (R3553001) via a
+//! `chooseFromHand` prompt the `resume` step answers (C #81's shape), discards it, then `add_to_hand`s
+//! the declared `summons` Warhero Tokens as fresh cards (C+ #60's shape), which starts the worth
+//! (R3548002). Without a Felinor the ability is not offered.
 
 use std::sync::Arc;
 
@@ -17,12 +11,10 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-029";
 
-/// The tokens the Activate adds (S+ #T-warhero-token Warhero Token).
 const WARHERO: &str = "stinkyscapeplus-t-warhero-token";
-/// The resume step answering the Felinor pick.
 const DISCARD: &str = "discard";
 
-/// R3553001: "a Felinor" is a Felinor-tagged card.
+/// R3553001: a Felinor is a Felinor-tagged card.
 fn felinor(ctx: &EffectContext<'_>, card: &CardInstance) -> bool {
     tags_of(ctx.state, card).contains(&Tag::Felinor)
 }
@@ -79,8 +71,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #29 Grinder Veteran — SPEC §8.12 row S+ 29 (R3553001; R384, R3548002).
-// Activate discarding a chosen Felinor for two Warhero Tokens.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -107,7 +97,6 @@ mod tests {
         json!([FELINOR_A, FELINOR_B, FILLER])
     }
 
-    /// The instance ids the open hand prompt offers.
     fn offered(s: &Scenario) -> Vec<String> {
         let pending = s.state().pending.clone().expect("a hand prompt is open");
         assert_eq!((pending.kind, pending.player_id), (PromptKind::Hand, P1));
@@ -128,7 +117,6 @@ mod tests {
             .collect()
     }
 
-    /// How many Activate actions p1's veteran is offered.
     fn activates(s: &Scenario) -> usize {
         let id = s.card(ID).id.clone();
         legal_actions(s.state(), P1)

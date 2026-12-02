@@ -1,11 +1,8 @@
-//! S #41 Drone Sympathizer (SPEC §8.10 row 41): (1) Spell, Common, a card of the Stinkyscape set.
-//!   Base:    "Add {cards|random Drone Core card|random Drone Core cards} to your hand." — cards 2
-//!   Radiant: "Add {cards|random Radiant Drone Core card|random Radiant Drone Core cards} to your hand."
-//!            — cards 2
-//! Engine: `add_random_from_catalog` over the Drone Core tag (S #27–#36, non-token, R380), one draw of the
-//!   match rng per card, repeats allowed, every tier as likely (R60), each on its base face at its printed
-//!   cost; a full hand burns the overflow (§2.4). The count is the declared `cards` (R386). The pool names
-//!   no set, so it reaches the set's Drone Cores because the set ships (R1420). Radiant: added Radiant.
+//! S #41 Drone Sympathizer (SPEC §8.10 row 41, R1420).
+//! `add_random_from_catalog` over the Drone Core tag (S #27-#36, non-token, R380), one draw of the match
+//! rng per card, repeats allowed, every tier as likely (R60), each on its base face at its printed cost; a
+//! full hand burns the overflow (§2.4). The count is the declared `cards` (R386). The pool names no set,
+//! so it reaches the set's Drone Cores because the set ships (R1420).
 
 use jackioh_engine::prelude::*;
 
@@ -31,7 +28,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #41 Drone Sympathizer — SPEC §8.10 row 41, BUILD M12 row S 41 (R1420).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -89,8 +85,7 @@ mod tests {
         assert_eq!(seen, tiers());
     }
 
-    /// Held, its pool of the set's own Drone Cores was empty; since the release (#1884) the set ships,
-    /// so they arrive with no preview.
+    /// Held, its pool of the set's own Drone Cores was empty; shipping, they arrive with no preview.
     #[test]
     fn r1857000_since_the_release_the_drone_cores_arrive_without_a_preview() {
         let s = played("sympathizer-held", false, 1);

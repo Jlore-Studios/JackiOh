@@ -1,11 +1,7 @@
-//! SPEC §8.13 IA #167 Fortress Protocol ((4) Spell, Legendary), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Switch your Units to Defense Position. Give them +{health} Health and Divine Shield." (health 4)
-//!   Radiant: "Switch your Units to Defense Position. Give them +{health} Health and Divine Shield." (health 8)
-//!
-//! Engine: each of the controller's Units in turn (as Felinor Feeler's Cry reads them once, R113)
-//! switches to Defense Position — spending no exertion (R20) — then one `buffAllUnits` gives them
-//! +0/+{health} (R4453000: a Unit Immune to Spells is passed by), then each gains Divine Shield.
-//! One script: the Radiant face's 8 is its declared param.
+//! SPEC §8.13 IA #167 Fortress Protocol (R4577000).
+//! Each of the controller's Units, read once (as Felinor Feeler's Cry, R113), switches to Defense
+//! without exertion (R20); one `buffAllUnits` (R4453000: Immune to Spells is passed by); then each
+//! gains Divine Shield.
 
 use jackioh_engine::effects::{buff_all_units, for_each_card, grant_keyword, switch_position_of};
 use jackioh_engine::prelude::*;
@@ -49,7 +45,7 @@ fn fortress() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // One script: the Radiant face's 8 is its declared `health`, read off the running face.
+    // Same script on both faces; `health` is read off the running face.
     let base = fortress();
     CardScripts {
         base: base.clone(),
@@ -57,7 +53,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #167 Fortress Protocol — SPEC §8.13 row 167.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -99,7 +94,6 @@ mod tests {
                 s.expect_stats(&unit, json!({ "attack": 2, "health": 6 }));
                 assert!(defended(&s, s.card(unit.id.as_str())));
             }
-            // The enemy's Units stand as they stood.
             assert_eq!(s.unit_at(P2, 1).position, enemy_stood);
         }
     }

@@ -1,20 +1,8 @@
-//! C #41 State of the Game (SPEC §8.6 row 41). Unit 2/2 → 4/4 (3/3 → 6/6 until issue #3996), cost 1, Common.
-//!   Base:    "Indestructible, Immutable"
-//!   Radiant: "Indestructible, Immutable, Lifesteal" — the adopted Radiant face: a keyword-only Unit's
-//!            Radiant owes one more keyword or a stronger one (R275), and Taunt is out (R347).
-//!   Engine:  "Keywords only; under R347 it never has Taunt, and under R2179000 it is never in Defense."
-//!
-//! Nothing to script: both faces' keywords are printed on the catalog entry and §10.4 layer 1 reads
-//! them from there (Immutable since issue #2179, catalog data, so no script is kept). Where the
-//! behavior lives instead:
-//!   Indestructible — §4.4 step 4 (it takes no damage), §4.5 step 1 and R46 (a destroy mark is
-//!                    ignored), R69 (it still dies if its max health falls to 0), §6.1 (exile, bounce
-//!                    and a Tribute still remove it), R347 (§10.4 drops Taunt whenever it holds
-//!                    Indestructible) and R2179000 (it can't be in Defense Position).
-//!   Immutable      — R23, R386 and R4353001: no Transform, Vanilla, Fuse-onto, Nerf or Buff, and it
-//!                    bars no targeting, so a Spell may aim at it in play (its damage and destroy then
-//!                    meet Indestructible). Indestructible alone would make it Immutable (R4353000).
-//!   Lifesteal      — §4.4 step 8 heals its controller's hero the amount it actually deals.
+//! C #41 State of the Game (SPEC §8.6 row 41; R275, R347, R2179000).
+//! Nothing to script: both faces' keywords are catalog data and §10.4 layer 1 reads them. Where the behavior lives:
+//! Indestructible: §4.4 step 4, §4.5 step 1 and R46 (a destroy mark is ignored), R69 (it dies if max health falls to 0), §6.1 (exile, bounce, Tribute still remove it), R347 (§10.4 drops Taunt) and R2179000 (never in Defense).
+//! Immutable: R23, R386 and R4353001 (no Transform, Vanilla, Fuse-onto, Nerf or Buff; it bars no targeting); Indestructible alone would make it Immutable (R4353000).
+//! Lifesteal: §4.4 step 8.
 
 use jackioh_engine::prelude::*;
 
@@ -26,10 +14,9 @@ pub fn script() -> CardScripts {
     CardScripts { radiant: base.clone(), base }
 }
 
-// C #41 State of the Game — SPEC §8.6 row 41, BUILD M9 Classic row C 41 (R347, R2179000, R4353001). Both
-// scripts are empty: these fixtures prove the catalog keywords do the work (§4.1, §4.2, §4.4, §4.5). Removal
-// sources, none of them aimed at it: Whirlwind (classicplus-021), Twisting Nether (core-088), Lag in
-// the System (classic-025), Flood (core-017) and Carnivorous Cube (core-022, whose Cry Tributes, R428).
+// R347, R2179000, R4353001: both scripts are empty; these fixtures prove the catalog keywords do the
+// work (§4.1, §4.2, §4.4, §4.5) against removal not aimed at it: classicplus-021, core-088,
+// classic-025, core-017, core-022 (its Cry Tributes, R428).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -37,16 +24,16 @@ mod tests {
     use crate::scenario;
 
     const STATE: &str = "classic-041";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy target Unit.
-    const WHIRLWIND: &str = "classicplus-021"; // Whirlwind: Pierce. Deal 1 damage to all Units.
-    const NETHER: &str = "core-088"; // Twisting Nether: Destroy all permanents.
-    const LAG: &str = "classic-025"; // Lag in the System: Exile every low-cost card on the field.
-    const FLOOD: &str = "core-017"; // Flood: Bounce all Units.
-    const CUBE: &str = "core-022"; // Carnivorous Cube: Cry: Tribute one of your other Units and remember it.
-    const MENACE: &str = "core-019"; // Midrange Menace: Unit Taunt
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const WHIRLWIND: &str = "classicplus-021"; // Whirlwind
+    const NETHER: &str = "core-088"; // Twisting Nether
+    const LAG: &str = "classic-025"; // Lag in the System
+    const FLOOD: &str = "core-017"; // Flood
+    const CUBE: &str = "core-022"; // Carnivorous Cube
+    const MENACE: &str = "core-019"; // Midrange Menace
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, a card to keep a hand from auto-ending the turn (§2.5).
-    const FLAME: &str = "classic-016"; // Book of Flame: a Book Spell, Deal 4 damage
+    const FILLER: &str = "core-005"; // Stockpile: keeps a hand from auto-ending the turn (§2.5)
+    const FLAME: &str = "classic-016"; // Book of Flame
 
     use crate::js;
 
@@ -80,7 +67,7 @@ mod tests {
                 s.expect_in_zone(STATE, "field");
                 s.expect_stats(STATE, json!({ "health": 2, "maxHealth": 2 }));
                 s.expect_stats(&menace, json!({ "health": 7 }));
-                // R63: the strike back is reduced to nothing, so no damage event names it.
+                // R63: no damage event names the strike back.
                 let state = s.card(STATE).id.clone();
                 assert_eq!(
                     s.events().iter().map(js).filter(|event| event["type"] == "damage" && event["targetId"] == state).count(),
@@ -115,8 +102,7 @@ mod tests {
                     "active": "p2",
                 }));
                 let state = s.card(STATE).id.clone();
-                // Immutable bars no aim: both Spells are played at it, and Indestructible takes the 4 damage
-                // and the destroy as nothing (§4.4 step 4, R46).
+                // Immutable bars no aim: Indestructible takes the 4 damage and the destroy as nothing (§4.4 step 4, R46).
                 for spell in [FLAME, HIT_JOB] {
                     s.play(spell, json!({ "targets": [{ "pick": "instance", "instanceId": state }] }));
                 }
@@ -150,7 +136,6 @@ mod tests {
                 let state = s.card(STATE).id.clone();
 
                 assert_eq!(keyword_kinds(&s, PlayerId::P1, 1), vec!["Indestructible", "Immutable"]);
-                // R2179000: no switch to Defense is offered or accepted.
                 assert!(!switch_offered(&s, &state));
                 s.expect_refused_with(|s| s.switch_position(state.as_str()), "Defense Position");
                 assert_eq!(js(&s.stats(&state).position), "ATK");

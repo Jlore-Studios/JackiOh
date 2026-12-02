@@ -1,33 +1,21 @@
-//! S #138 Pocket Peptides (SPEC §8.10 row 138; R70, R460, R946, R1875006, R1881007): (1) Trap, Common,
-//! of the Stinkyscape set.
-//!   Base:    "Reveals when one of your Units would die in combat: Cast CN Peptides on it."
-//!   Radiant: "Reveals when one of your Units would die in combat: Cast a Radiant CN Peptides on each of
-//!            your Units."
-//! Engine: set face-down, it is a `wouldDie` replacement (§4.5 step 1, before any card moves; §6.3
-//! Replacement): it answers when one of the Units the check collected is its controller's and would die
-//! in combat — a hit killed it and the last hit it took was combat damage (`DyingUnit.combat`,
-//! R1875006), never a Spell's hit, a text's or a destroy. It fires and is spent, and its follow-up
-//! resolves at once (`resolveFirst`): a free cast of M #36 CN Peptides (R70) aimed at the first such
-//! Unit in R68's order (R946, an aim it cannot take casting nothing, R1180005), so 50% it is Buffed its
-//! times, which may lift its Health past its damage, and otherwise it is destroyed; the check after the
-//! cast's effect judges it on the board the cast left (R460): a Unit the Buffs lifted lives. Radiant: a
-//! Radiant CN Peptides (Lucky 1, so its coin rolls twice, R1440) cast once at each of its controller's
-//! Units, the dying one first and then the rest in lane order (R1875006). Fused into a permanent, it answers no
-//! death while a CN Peptides its controller cast is still resolving (R1881007). Declares no numbers: CN
-//! Peptides' 50% and its count are its own.
+//! S #138 Pocket Peptides (SPEC §8.10 row 138; R70, R460, R946, R1875006, R1881007).
+//! Set face-down, a `wouldDie` replacement (§4.5 step 1; §6.3 Replacement) answering a Unit of its
+//! controller's that a hit killed with the last damage being combat (`DyingUnit.combat`, R1875006). Its
+//! follow-up resolves at once (`resolveFirst`): a free cast of M #36 CN Peptides (R70) aimed at the first
+//! such Unit in R68's order (R946; an aim it cannot take casts nothing, R1180005); the check after the
+//! cast judges the board the cast left (R460). Radiant: a Radiant CN Peptides (Lucky 1, R1440) at each of
+//! its controller's Units, the dying one first, then lane order (R1875006). Fused into a permanent, it
+//! answers no death while a CN Peptides its controller cast is resolving (R1881007).
 
 use jackioh_engine::effects::{ForEachCardArgs, cast_new, for_each_card};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-138";
 
-/// M #36 CN Peptides, what it casts.
 const CN_PEPTIDES: &str = "meditative-036";
 
-/// The follow-up its firing resolves (`ReplacementDef.then`).
 const CAST_STEP: &str = "peptides";
 
-/// R1875006: the first of `controller`'s Units the event names that would die in combat.
 fn first_in_combat(event: &ReplacedEvent, controller: PlayerId) -> Option<String> {
     let ReplacedEvent::WouldDie { units } = event else {
         return None;
@@ -38,17 +26,15 @@ fn first_in_combat(event: &ReplacedEvent, controller: PlayerId) -> Option<String
         .map(|unit| unit.instance_id.clone())
 }
 
-/// R1881007: this card is not a set Trap (a Pocket Peptides M #47's Fuse took into a permanent, which is
-/// not spent as it fires) and a CN Peptides its controller cast is still resolving, so it answers no death
-/// until that cast has: the check inside the cast finds the same Unit still dying and would ask it again,
-/// forever. A set Trap is spent as it fires, so another set Pocket Peptides still answers.
+/// R1881007: a fused Pocket Peptides is not spent as it fires, and while its controller's CN Peptides
+/// resolves, the check inside it finds the same Unit dying and would ask forever, so it answers no death
+/// until that cast has. A set Trap is spent, so another still answers.
 fn answering(state: &GameState, card: &CardInstance, controller: PlayerId) -> bool {
     !jackioh_engine::preview::is_face_down(state, card) && is_resolving(state, controller, &[CN_PEPTIDES])
 }
 
-/// R1875006: the Units it casts at — the one dying in combat first, so its own Buffs decide it; on the
-/// Radiant face then each other Unit of its controller's, in lane order. Each cast is aimed only, so a
-/// Unit an earlier cast took off the field has nothing cast at it.
+/// R1875006: the Units it casts at: the dying one first, so its own Buffs decide it; Radiant then each
+/// other Unit in lane order. Each cast is aimed only, so a Unit already removed gets none.
 fn aims(ctx: &EffectContext<'_>, radiant: bool) -> Vec<String> {
     let Some(dying) = replacement_of(ctx).and_then(|record| first_in_combat(&record.event, ctx.controller)) else {
         return Vec::new();
@@ -84,8 +70,7 @@ fn pocket_peptides(radiant: bool) -> Script {
         resume: IndexMap::from([(
             CAST_STEP,
             hook(move |_ctx| {
-                // Read once as the list reaches it (R113), so a pause inside a cast resumes over the same
-                // Units: the casts' number hangs on the board.
+                // Read once as the list reaches it (R113), so a pause inside a cast resumes over the same Units.
                 vec![for_each_card(ForEachCardArgs {
                     cards: Arc::new(move |ctx: &mut EffectContext<'_>| aims(ctx, radiant)),
                     each: Arc::new(move |aim: &str| {
@@ -110,7 +95,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #138 Pocket Peptides — SPEC §8.10 row 138, BUILD M12 row S 138.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -118,12 +102,12 @@ mod tests {
 
     use super::{CN_PEPTIDES, ID};
 
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, a card in hand, so no turn ends by itself
+    const FILLER: &str = "core-005"; // Stockpile
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MOTHS: &str = "core-009"; // Moths to the Flame
     const GENN: &str = "stand-in (4) 14/14 R42/42";
-    const HIT_JOB: &str = "core-016"; // Hit Job: "Destroy a Unit."
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer: "Cry: Deal 4 damage."
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const SORCERER: &str = "core-068"; // Twisted Sorcerer
 
     fn trapped(seed: &str, radiant: bool, hand: Value, field: Value) -> Scenario {
         let mut cards = vec![json!(FILLER)];
@@ -149,7 +133,7 @@ mod tests {
         s
     }
 
-    // Differs from Scenario::last_count: whether any trap fired in the last step (a bool), not how many.
+    // Whether any trap fired in the last step (a bool), unlike Scenario::last_count.
     fn fired(s: &Scenario) -> bool {
         s.last_events().iter().any(|event| event.event_type() == GameEventType::TrapFired)
     }

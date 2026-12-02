@@ -1,17 +1,11 @@
-//! IA #216 The Singularity (SPEC §8.13 row 216), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Summon a Singularity."
-//!   Radiant: "Summon a Radiant Singularity."
-//!
-//! Engine: a Cry (R1): `summon` of IA #216.1 Singularity, Radiant on the Radiant face. Built by
-//! C9 (#4593).
+//! IA #216 The Singularity (SPEC §8.13 row 216, R4577000).
+//! A Cry (R1): `summon` of IA #216.1, Radiant on the Radiant face.
 
 use jackioh_engine::effects::summon;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-216";
 
-/// IA #216.1 Singularity, the token this summons.
 const SINGULARITY: &str = "infiniteassault-216-1";
 
 fn singularity(radiant_face: bool) -> Script {
@@ -30,7 +24,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #216 The Singularity — SPEC §8.13 row 216.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

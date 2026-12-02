@@ -1,20 +1,13 @@
-//! SPEC §7 Stinkyscape T-axnit Axnit, a Resource token of the Stinkyscape set (§7's token table).
-//!   Base:    "Deal {damage} damage to an enemy, with Lifesteal." (3)
-//!   Radiant: "Echo 1\nDeal {damage} damage to an enemy, with Lifesteal." (3)
-//!
-//! A Resource (R1840000), tagged Resource and Token (§5's tags, issue #2521), played from its owner's
-//! hand at (0) for its Credits (R2250000, R2250001). "An enemy" is a declared target, the enemy hero
-//! or an enemy Unit, picked with the play (R81). Lifesteal is the effect's (R85, Core #93.1
-//! Combo-Fodder's shape): its caster's hero heals by the damage dealt. The Radiant face prints Echo 1
-//! (`StaticFlags.echo`, §6.3): it resolves a second time, its target asked afresh. The number is the
-//! declared `damage` (R386).
+//! S T-axnit Axnit (SPEC §7; §5, §6.3; R1840000, R2250000, R2250001, R81, R85, R386).
+//! A Resource (R1840000) played from hand at (0) for its Credits (R2250000, R2250001). "An enemy" is a
+//! declared target picked with the play (R81). Lifesteal is the effect's (R85, Core #93.1's shape). The
+//! Radiant face prints Echo 1 (`StaticFlags.echo`, §6.3): a second resolution, its target asked afresh.
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-t-axnit";
 
-/// "Echo 1", the Radiant face's.
 const RADIANT_ECHO: i32 = 1;
 
 fn face(radiant: bool) -> Script {
@@ -46,7 +39,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S T-axnit — SPEC §7, BUILD M12 row S T-axnit. Tagged Resource and Token (issue #2521).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

@@ -1,17 +1,11 @@
-//! SPEC §8.10 Stinkyscape 38 Shield Amplifier, a card of the Stinkyscape set.
-//! (1) Unit, Common, 1/1 → 2/2: Starship Piece, Divine Shield.
-//! "Whenever this survives an attack, it gains +{buff}/+{buff}." — buff 2, Radiant 4 (R1860000; 3 and 6
-//! until issue #3996).
-//!
-//! Engine: Equip (R1086): played onto one of your Units it fuses into it, the host keeping its zone
-//! and taking its stats, keywords and text (R77, R102), Starship Piece only into a piece (R1852001);
-//! played alone its death fuses a copy into its owner's Dormant Starship (R1852000); an equipped
-//! host gains the text and the Divine Shield. The survival is read by two hooks: `after_attack`,
-//! after an attack it made, when its facts say `survived`, and `after_attacked` (R1026), after an
-//! attack made on it, declared or forced, when it still stands after that combat's state check —
-//! read as the absence of `SELF_KEY` in the hook's data (present means the defender died and runs
-//! on its snapshot, R78, R89); a Cleave splash is no attack on it. Then `buff` +N/+N on itself,
-//! lasting. The Radiant face runs the same script: its numbers are the declared `buff` (R386).
+//! SPEC §8.10 Stinkyscape 38 Shield Amplifier (R1860000, R1852001).
+//! Equip (R1086): played onto one of your Units it fuses into it, the host keeping its zone and taking its
+//! stats, keywords and text (R77, R102), Starship Piece only into a piece (R1852001); played alone its
+//! death fuses a copy into its owner's Dormant Starship (R1852000). Survival is read by `after_attack`
+//! (its facts say `survived`) and `after_attacked` (R1026): still standing after that combat's state check,
+//! read as the absence of `SELF_KEY` in the hook's data (present means the defender died and runs on its
+//! snapshot, R78, R89); a Cleave splash is no attack on it. Then `buff` +N/+N on itself, lasting; the
+//! numbers are the declared `buff` (R386).
 
 use jackioh_engine::prelude::*;
 
@@ -47,8 +41,7 @@ fn amplifier() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // One script: the Radiant face's +4/+4 is its declared `buff`, which `param` reads off the
-    // running face; its stats are the catalog's.
+    // One script: the Radiant face's +4/+4 is its declared `buff`.
     let base = amplifier();
     CardScripts {
         base: base.clone(),
@@ -56,7 +49,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Stinkyscape #38 Shield Amplifier — SPEC §8.10 row 38, BUILD M12 row S 38 (R1852001).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -67,10 +59,10 @@ mod tests {
     use crate::stinkyscape_family as fam;
 
     const AMPLIFIER: &str = "stinkyscape-038";
-    const MENACE: &str = "core-019"; // Midrange Menace: a Unit, Taunt
+    const MENACE: &str = "core-019"; // Midrange Menace
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const CLEAVER: &str = "classic-073"; // Nurse Cleaver: Rush, Cleave, Lifesteal
-    const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).
+    const CLEAVER: &str = "classic-073"; // Nurse Cleaver
+    const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5)
 
     fn buffed_on(s: &Scenario, id: &str) -> usize {
         s.events()
@@ -139,7 +131,6 @@ mod tests {
 
             s.expect_in_zone(AMPLIFIER, "graveyard");
             assert_eq!(buffed_on(&s, &id), 1);
-            // Its Death fused a copy into the Dormant Starship, which now stands (R1852000).
             let ship = dormant_starship_of(s.state(), PlayerId::P1).cloned();
             assert!(ship.is_some(), "a piece that died fuses a copy into a Dormant Starship");
             assert_eq!(
@@ -190,7 +181,7 @@ mod tests {
                 .map(|keyword| keyword.kind().as_str().to_string())
                 .collect();
             assert!(kinds.contains(&"Divine Shield".to_string()), "{kinds:?}");
-            // A piece equipped onto a Unit that is no piece leaves it no piece (R1852001).
+            // A piece equipped onto a non-piece leaves it no piece (R1852001).
             assert!(!kinds.contains(&"Starship Piece".to_string()), "{kinds:?}");
         }
 
@@ -253,8 +244,7 @@ mod tests {
 
         const RADIANT_BUFF: i32 = 4;
 
-        /// R4334000: a launched Starship holding a Radiant copy gains the Radiant `buff` when it
-        /// survives an attack it made, and shows it.
+        /// R4334000: a launched Starship holding a Radiant copy gains the Radiant `buff` on surviving an attack.
         #[test]
         fn r4334000_a_starship_holding_a_radiant_copy_uses_its_radiant_number() {
             let (mut s, ship) = fam::piece_ship(
@@ -265,7 +255,6 @@ mod tests {
                 json!({ "field": [{ "def": fam::DURABLE, "lane": 1 }] }),
             );
             assert_eq!(fam::shown_number(&s, &ship, "buff"), Some(RADIANT_BUFF));
-            // The Starship came in this turn: it attacks on p1's next.
             crate::next_turn_of(&mut s, PlayerId::P1);
             let target = s.unit_at(PlayerId::P2, 1);
             let before = s.stats(ship.as_str());

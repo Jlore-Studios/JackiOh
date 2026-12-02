@@ -1,8 +1,5 @@
-//! SPEC §8.13 IA #147 Hardened Node ((2) Unit, Common, 2/7 → 4/14), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Taunt, Armor 2"
-//!   Radiant: "Taunt, Armor 4"
-//!
-//! Keywords only, so the script is empty: they are the catalog's data (§6.1).
+//! SPEC §8.13 IA #147 Hardened Node (R4577000).
+//! Keywords only, so the script is empty (§6.1).
 
 use jackioh_engine::prelude::*;
 
@@ -10,12 +7,11 @@ pub const ID: &str = "infiniteassault-147";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face doubles the stats and the Armor: catalog data only.
+    // Radiant differs in catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// IA #147 Hardened Node — SPEC §8.13 row 147.
 #[cfg(test)]
 mod tests {
     use super::ID;

@@ -1,18 +1,12 @@
-//! S T-AI-7 Combat Subroutine (SPEC §7, §8.10 row T-AI-7; R1, R21, R78, R347, R482, R1839000, R1881004):
-//! (2) Unit, AI, Token (no printed rarity), 2/2 → 4/4, an AI generated token of the Stinkyscape
-//! set, built by S21.
-//!   Base:    "Cry: Give each of your other Units a random combat keyword."
-//!   Radiant: "Cry: Give each of your other Units 2 random combat keywords."
-//! Engine: Cry (R1): for each other Unit acting for its controller (`active_units_of`, so a Dormant card is
-//!   passed by, R1839000), in their order, a `grant_random_keywords` of its own (R1881004): R21's draws from
-//!   the combat keyword pool, never one it has, no Taunt beside Indestructible (R347), granted, so gone with
-//!   R78's reset. Radiant: two each. Declares no numbers (R482).
+//! S T-AI-7 Combat Subroutine (SPEC §7, §8.10 row T-AI-7; R1, R21, R78, R347, R482, R1839000, R1881004).
+//! Cry (R1): per other Unit acting for its controller (`active_units_of`, a Dormant card passed by, R1839000),
+//! a `grant_random_keywords` (R1881004): R21's draws from the combat pool, never one it has, no Taunt beside
+//! Indestructible (R347), granted so gone with R78's reset. Declares no numbers (R482).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-t-ai-07";
 
-/// "a random combat keyword", "2 random combat keywords".
 const KEYWORDS: i32 = 1;
 const RADIANT_KEYWORDS: i32 = 2;
 
@@ -42,7 +36,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S T-AI-7 Combat Subroutine — SPEC §8.10 row T-AI-7, BUILD M12 row S T-AI-7 (R1881004).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

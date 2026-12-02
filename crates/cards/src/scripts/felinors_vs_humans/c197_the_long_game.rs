@@ -1,29 +1,17 @@
-//! SPEC §8.14 FvH #197 Plagiarized: The Long Game, a frozen copy of IA #213 The Long Game (R2195003, FV4), a
-//! card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: The Long Game`, tagged Plagiarized only, and a token it makes stays the IA token. Its change
-//! from IA #213: none. The IA file's notes, as they stood:
-//!
-//! IA #213 The Long Game (SPEC §8.13 row 213), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Dormant for 2 turns.\nWhen this awakens, destroy every enemy Unit."
-//!   Radiant: "Dormant for 2 turns.\nWhen this awakens, destroy every enemy Unit and draw a card."
-//!
-//! Engine: Dormant (R1839000), `StaticFlags.slumber { turns: 2 }`, awake at the start of its
-//! controller's second turn after it arrived (R1839001). `when_this_awakens` (R1839002)
-//! `destroy_all`s the enemy Units; the Radiant face then `draw`s one card. Built by C9 (#4593).
+//! SPEC §8.14 FvH #197 Plagiarized: The Long Game, a frozen copy of IA #213 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! Dormant (R1839000), `StaticFlags.slumber { turns: 2 }`, awake at the start of its controller's second turn
+//! after it arrived (R1839001). `when_this_awakens` (R1839002) `destroy_all`s the enemy Units; the Radiant
+//! face then `draw`s one card.
 
 use jackioh_engine::effects::{destroy_all, draw};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-197";
 
-/// "Dormant for 2 turns": the status's printed count, no param.
+/// The printed Dormant count, no param.
 const DORMANT_TURNS: i32 = 2;
 
-/// The Radiant face's draw.
 const RADIANT_DRAWS: i32 = 1;
 
 fn long_game(radiant_face: bool) -> Script {
@@ -56,8 +44,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #197 Plagiarized: The Long Game — SPEC §8.14 row 197; IA #213's tests (SPEC §8.13 row 213), on this
-// card.
+// IA #213's tests, on this card.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};

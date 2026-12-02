@@ -1,8 +1,5 @@
-//! TG #11 Thwomp (SPEC §8.11 row TG 11; §4.4, R81, R90, R4353001): (2) Spell, Common, a card of the
-//! held Training Grounds set (R1420, R2194000).
-//!   Base:    "Deal {damage} damage to a Unit." — 10.
-//!   Radiant: the same text — 100.
-//! C #12 Book of Blood without Lifesteal: target unit (not hero, R90; an Immutable one too, R4353001). Spell Damage adds (§4.4 step 0).
+//! SPEC §8.11 TG #11 Thwomp (R1420, R2194000; §4.4, R81, R90, R4353001).
+//! Target unit, not hero (R90; an Immutable one too, R4353001). Spell Damage adds (§4.4 step 0).
 
 use jackioh_engine::prelude::*;
 
@@ -23,7 +20,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// TG #11 Thwomp — SPEC §8.11 row TG 11, BUILD M13 row TG 11.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

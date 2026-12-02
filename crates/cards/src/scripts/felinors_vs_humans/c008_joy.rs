@@ -1,11 +1,7 @@
-//! FvH #8 Joy! (SPEC §8.14 row 8): (1) Spell, Common, of the Felinors vs Humans set.
-//!   Base:    "Give a Unit Cleave, Lifesteal and Pierce for {turns|turn|turns}." (turns 1)
-//!   Radiant: the same, turns 2.
-//!
-//! One declared Unit of either side (R81) is given the three keywords by `grant_for_turns` for the
-//! declared `turns` (R5237001, FV2's "for a turn"): until the caster's next turn starts, or on the Radiant
-//! face their second turn from now, whoever's turn it was cast on. Both faces run one script: the Radiant
-//! face's 2 is its declared `turns`, read through `param` (R386).
+//! FvH #8 Joy! (SPEC §8.14 row 8).
+//! One declared Unit of either side (R81) gets the three keywords by `grant_for_turns` (R5237001) until the
+//! caster's `turns`-th turn from now starts, whoever's turn it was cast on. One script: `param` reads
+//! `turns` (R386).
 
 use jackioh_engine::prelude::*;
 
@@ -29,7 +25,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #8 Joy! — SPEC §8.14 row 8 (R5237001).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -38,9 +33,8 @@ mod tests {
 
     use crate::{filler, scenario};
 
-    /// A sturdy vanilla Unit for each side's lane 1.
     const WALL: &str = "stand-in (1) 1/5";
-    /// Stockpile: a Spell each hand keeps, so no turn ends by itself.
+    /// Stockpile: kept in hand, so no turn ends by itself.
     const FILLER: &str = "core-005";
 
     fn board(radiant: bool) -> Scenario {
@@ -51,7 +45,7 @@ mod tests {
         }))
     }
 
-    /// Whether the Unit holds all three granted keywords; they always go together.
+    /// All three granted keywords; they always go together.
     fn joyful(s: &Scenario, id: &str) -> bool {
         let held: Vec<bool> = [KeywordKind::Cleave, KeywordKind::Lifesteal, KeywordKind::Pierce]
             .into_iter()

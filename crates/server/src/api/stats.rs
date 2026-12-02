@@ -64,6 +64,13 @@
 //! anyone but a dev account, while the server holds none of its figures (`holds_figures`), answers the row kept
 //! under its catalog version at once, and starts one refresh beside it when the generation moved or the build
 //! changed since (`stored_response`). Fetch live drops every row.
+//!
+//! R5368000 (amends R4965000, R5174000): the retention loop rolls up the card totals of every shipped version
+//! before the run the snapshot keeps as filed (`roll_up_totals`): each card's row is added into one per play
+//! version, filed under its first version, which `Reach::Folded` and the play rates read in its place, and into
+//! a thin row of its breakdowns, which a dev account's older patch and a read of every total under its own
+//! patch read (`CardRows::reads_rollups`); then its rows are deleted. A version
+//! never re-enters the run once it leaves it, so no row is rolled up twice.
 
 use std::cmp::Ordering;
 use std::future::Future;
@@ -115,8 +122,11 @@ use crate::config::{
     HALL_OF_FAME_LIST_LEN, MS_PER_SECOND, PLAY_RATES_MIN_GAMES, PLAY_RATES_REFRESH_SECONDS,
     PLAYER_STATS_BYTES_MAX, PLAYER_STATS_CACHE_TTL_SECONDS, PLAYER_STATS_PAGE_LIMIT,
     PUBLIC_STATS_MIN_LIVE_GAMES, PUBLIC_STATS_PATCHES_LINE_BEFORE, PUBLIC_STATS_PATCHES_NEWEST,
+    STATS_ROLL_UP_VERSIONS_PER_PASS,
 };
-use crate::db::store::{CardFiling, CardRows, Db, PlayerStatsListOptions, StatsAnswerRow, StatsTotalsQuery};
+use crate::db::store::{
+    CardFiling, CardRows, Db, PlayerStatsListOptions, StatsAnswerRow, StatsTotalsQuery, StoreError,
+};
 use crate::env::js_number;
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -1868,6 +1878,47 @@ pub fn reach_of(windows: &[PatchWindow], versions: &IndexSet<String>, at: &str) 
     let oldest = windows.get(own + 1).unwrap_or(&windows[own]);
     let from = versions.get_index_of(oldest.versions.first()?)?;
     Some((from, to))
+}
+
+/// SPEC §11 R5368000: what one pass of `roll_up_totals` did: how many versions it rolled up, and how many card
+/// tallies rows it moved.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RolledUp {
+    pub versions: usize,
+    pub rows: u64,
+}
+
+/// SPEC §11 R5368000: one pass of the card totals' roll-up, the retention loop's. The records are read as the
+/// snapshot's load reads them, and the filing it keeps (`snapshot_filing`) with them, in one transaction that
+/// also lists the versions before its run still holding card rows. Then those versions are rolled up, oldest
+/// first and at most `STATS_ROLL_UP_VERSIONS_PER_PASS` a pass, each in a transaction of its own
+/// (`Tx::stats_totals_roll_up`). A pass that finds none rolls up nothing, so a second pass straight after the
+/// first moves no row.
+pub async fn roll_up_totals(app: &App) -> Result<RolledUp, StoreError> {
+    let history = patch_history();
+    let mut tx = app.db.begin(None).await?;
+    let records = tx
+        .stats_totals_load(&StatsTotalsQuery {
+            source: SourceFilter::All,
+            mode: None,
+            patch: None,
+            drills: false,
+            cards: CardRows::None,
+        })
+        .await?;
+    let filing = snapshot_filing(&history, &records, &deck_play_versions(), &app.catalog.version);
+    let before: Vec<String> = filing.versions.iter().take(filing.kept_from).cloned().collect();
+    let held = tx.stats_card_patches_held(&before).await?;
+    tx.commit().await?;
+    let mut rolled = RolledUp::default();
+    for version in held.iter().take(STATS_ROLL_UP_VERSIONS_PER_PASS) {
+        let mut tx = app.db.begin(None).await?;
+        let rows = tx.stats_totals_roll_up(version, &filing).await?;
+        tx.commit().await?;
+        rolled.versions += 1;
+        rolled.rows += rows;
+    }
+    Ok(rolled)
 }
 
 /// R1451, amended by R807000: the seats of a record the public figures count. Development games
@@ -4213,5 +4264,77 @@ mod tests {
         );
         let read = kept_value(keep.clone(), async { Ok::<_, ApiError>(HELD) }).await;
         assert_eq!(read.ok(), Some(FRESH));
+    }
+
+    /// SPEC §11 R5368000: where the run the snapshot keeps as filed begins, over `history` with one live game
+    /// at each version `played` holds.
+    fn kept_from_over(history: &[PatchStep], plays: &[PlayVersion], played: &IndexSet<String>) -> usize {
+        let mut records = StatsTotals::default();
+        for version in played {
+            records.records.insert(
+                jackioh_engine::wire::RecordsKey {
+                    patch: version.clone(),
+                    source: GameSource::Live,
+                    mode: GameMode::Bo1,
+                    pilots: (Pilot::Human, Pilot::Human),
+                },
+                1,
+            );
+        }
+        let current = history.last().map_or("", |step| step.version.as_str());
+        snapshot_filing(history, &records, plays, current).kept_from
+    }
+
+    /// SPEC §11 R5368000: a version before the run the snapshot keeps as filed never comes back into it, so a
+    /// version rolled up is never read per version again and nothing is rolled up twice. Over the shipped
+    /// history, a version at a time: each ships with no games, then has its games, and where the run begins
+    /// (a place in the history, which a version shipped keeps) never moves back. Once with games at every
+    /// version as it ships; once with every third version's games held back until all have shipped (a patch
+    /// played late, which `collapse_gameless` splits from the window it was read in), then given oldest first
+    /// and newest first.
+    #[test]
+    fn r5368000_a_version_before_the_kept_run_never_reenters_it() {
+        let history = patch_history();
+        let plays = deck_play_versions();
+        assert!(history.len() > 20, "a shipped history to walk");
+        let late = |at: usize| at % 3 == 1;
+        for held_back in [false, true] {
+            for newest_first in [false, true] {
+                let mut played: IndexSet<String> = IndexSet::new();
+                let mut kept_from = 0;
+                let mut moved = |history: &[PatchStep], played: &IndexSet<String>, what: &str| {
+                    let now = kept_from_over(history, &plays, played);
+                    assert!(
+                        now >= kept_from,
+                        "{what}: the kept run began at {} and then at {}",
+                        history[kept_from].version,
+                        history[now].version
+                    );
+                    kept_from = now;
+                };
+                for (at, step) in history.iter().enumerate() {
+                    let shipped = &history[..=at];
+                    moved(shipped, &played, &format!("{} shipped", step.version));
+                    if !(held_back && late(at)) {
+                        played.insert(step.version.clone());
+                        moved(shipped, &played, &format!("{} played", step.version));
+                    }
+                }
+                let mut later: Vec<&PatchStep> = history
+                    .iter()
+                    .enumerate()
+                    .filter(|(at, _)| held_back && late(*at))
+                    .map(|(_, step)| step)
+                    .collect();
+                if newest_first {
+                    later.reverse();
+                }
+                for step in later {
+                    played.insert(step.version.clone());
+                    moved(&history, &played, &format!("{} played late", step.version));
+                }
+                assert!(kept_from > 0, "the kept run moved on from the first version");
+            }
+        }
     }
 }

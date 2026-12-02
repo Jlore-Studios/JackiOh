@@ -1,15 +1,8 @@
-//! C #29 Book of Vital Kill (SPEC §8.6 row 29, §6.3 Set health; R18, R81, R317). Spell, Book, cost 1,
-//! Epic.
-//!   Base:    "Set health of a hero to 13.\nEnd the turn."
-//!   Radiant: "Set health of a hero to 13."
-//!   Engine:  "Set health (§6.3) on either hero, a declared target (R81): no pipeline, not damage and
-//!            not a heal, like R18's lose health." Patch v0.3.10 (#831): the base face then ends the
-//!            turn (§2.2, as C+ #26 Tommy Tempo's cast on draw does), and the Radiant face no longer
-//!            adds a Book of Flame: its edge is the turn it leaves you.
-//!
-//! The target is declared (R81): one hero, either side. `setHealth` emits `healthSet` and runs no §4.4
-//! step, so Armor, hit caps, Lifesteal and every "takes damage" or "is healed" trigger never see it.
-//! The entry declares no `params`: a Degrade has nothing to move, as 13 is good or bad depending on
+//! C #29 Book of Vital Kill (SPEC §8.6 row 29, §6.3 Set health; R18, R81, R317).
+//! Set health hits either hero, a declared target (R81): no pipeline, not damage or heal, like R18's
+//! lose health. `setHealth` emits `healthSet` and runs no §4.4 step, so Armor, hit caps, Lifesteal and
+//! every "takes damage" or "is healed" trigger never see it. The base face then ends the turn (§2.2).
+//! No `params`: a Degrade has nothing to move, as 13 is good or bad by whose hero.
 //! whose hero it is.
 
 use jackioh_engine::prelude::*;
@@ -40,10 +33,8 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #29 Book of Vital Kill — SPEC §8.6 row 29, BUILD M9 Classic row C 29: a declared hero target, either
-// side, set to 13 from above or below with Armor unchanged: not damage and not a heal, so hit caps, C #75,
-// Lifesteal, C #52's lethal window and Fed Fauci's tokens never see it; `healthSet` is public; the base
-// face then ends the turn, the Radiant face does not (patch v0.3.10).
+// Either hero set to 13 from above or below, Armor unchanged: not damage or heal, so hit caps, C #75,
+// Lifesteal, C #52's lethal window and Fed Fauci never see it; `healthSet` is public.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -57,11 +48,11 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const VITAL: &str = "classic-029";
-    const GAMBIT: &str = "classic-052"; // Final Gambit: a hit that would bring your hero to 0 or less
-    const FAUCI: &str = "core-091"; // Fed Fauci: "Whenever this takes damage, place a Plague Counter on this."
+    const GAMBIT: &str = "classic-052"; // Final Gambit
+    const FAUCI: &str = "core-091"; // Fed Fauci
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor: "Your hero can't take more than 5 damage at a time."
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, a spare card so a hand never runs out (§2.5).
+    const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor
+    const FILLER: &str = "core-005"; // Stockpile: a spare card so a hand never runs out (§2.5).
 
     fn play_at(s: &mut Scenario, player: PlayerId) -> &mut Scenario {
         s.play(VITAL, json!({ "targets": [{ "pick": "hero", "player": player }] }))

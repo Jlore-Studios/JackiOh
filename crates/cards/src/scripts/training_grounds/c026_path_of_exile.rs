@@ -1,13 +1,7 @@
-//! TG #26 Path of Exile (SPEC §8.11 row TG 26; §3.1, §6.3 Exile, R11, R55, R81, R2198003): (4) Spell,
-//! Rare, a card of the held Training Grounds set (R1420, R2194000).
-//!   Base:    "Exile a permanent. Draw {draw|card|cards}." — 1.
-//!   Radiant: "Cleave / Exile a permanent. Draw {draw|card|cards}." — 1, the base face's since issue
-//!            #4292 (2 before).
-//!
-//! Engine: Core #34 Collateral Damage's verbs: any permanent on either side's field (R81), exiled past
-//! Indestructible, a unit token ceasing to exist (R11, R55); then a `draw`. Radiant's Cleave on a Spell's
-//! pick (R2198003) is lanes N−1 and N+1 in its row and side, exiled FIRST while the pick still stands
-//! (`exile_adjacent_to`, Core #34 Radiant's); a neighbour Immune to Spells is passed by.
+//! SPEC §8.11 TG #26 Path of Exile (R1420, R2194000; §3.1, §6.3, R11, R55, R81, R2198003).
+//! Core #34's verbs: any permanent on either side's field (R81), exiled past Indestructible, a unit token
+//! ceasing to exist (R11, R55); then a `draw`. Radiant's Cleave on a Spell's pick (R2198003) exiles lanes
+//! N−1 and N+1 FIRST while the pick still stands (`exile_adjacent_to`); a neighbour Immune to Spells is passed by.
 
 use jackioh_engine::prelude::*;
 
@@ -44,7 +38,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// TG #26 Path of Exile — SPEC §8.11 row TG 26, BUILD M13 row TG 26.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -192,7 +185,7 @@ mod tests {
             s.expect_in_zone(&immune, "field");
         }
 
-        /// Issue #4292: the Radiant face draws the base face's one (two before).
+        /// The Radiant face draws one, as the base face does.
         #[test]
         fn draws_one_since_issue_4292() {
             let mut s = board(true, json!([]), json!([VANILLA]));

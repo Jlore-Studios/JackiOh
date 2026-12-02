@@ -1,20 +1,6 @@
-//! SPEC §8.12 S+ #73 Ripple, a card of the Stinkyscape+ set (R1420, R3535000). Built by S08 (#3555).
-//! **Can’t attack**  
-//! **Can’t defend**  
-//! **Flexible**  
-//! **Ranged**  
-//! 4/16  
-//! When an enemy unit is summoned attack it  
-//! \~\~\~  
-//! **Can’t defend**  
-//! **Flexible**  
-//! **Ranged**  
-//! 8/32  
-//! When an enemy unit is summoned attack it
-//!
-//! An enemy summon is answered at once (R3550000) with a forced attack on the arrival — no exertion,
-//! Can't attack ignored, no window (R53). No mana is lost: that rider is Foreshadow's alone. Both faces
-//! share the script; the Radiant face drops Can't attack in the catalog.
+//! SPEC §8.12 S+ #73 Ripple (R1420, R3535000).
+//! An enemy summon is answered at once (R3550000) with a forced attack on the arrival: no exertion, Can't
+//! attack ignored, no window (R53). No mana is lost; that rider is Foreshadow's alone.
 
 use jackioh_engine::prelude::*;
 
@@ -43,7 +29,6 @@ fn ripple() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The Radiant face may declare attacks; both faces answer summons the same way.
     CardScripts {
         base: ripple(),
         radiant: ripple(),
@@ -64,7 +49,6 @@ mod tests {
     const VICTIM: &str = "stand-in (0) 1/1";
     const WALL: &str = "stand-in (0) 1/30";
 
-    /// Ripple standing for p1, p2 holding units to summon.
     fn standing(radiant: bool, seed: &str, hand: Value) -> Scenario {
         weapon_board(
             seed,
@@ -73,7 +57,6 @@ mod tests {
         )
     }
 
-    /// The attackers of the forced attacks among the events, in order.
     fn forced_attackers(events: &[GameEvent]) -> Vec<String> {
         events
             .iter()
@@ -142,7 +125,7 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R5382015: since issue #5382 the base face may declare an attack too.
+        /// R5382015: the base face may declare an attack too.
         #[test]
         fn r5382015_it_may_declare_an_attack() {
             let mut s = weapon_board(
@@ -168,7 +151,6 @@ mod tests {
                 json!({ "field": [{ "def": ID, "radiant": true }] }),
                 json!({ "field": [WALL] }),
             );
-            // A setup unit attacks once its sickness wears off.
             s.end_turn();
             s.end_turn();
             let wall = s.unit_at(P2, 1).id;

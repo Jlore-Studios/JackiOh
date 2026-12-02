@@ -1,34 +1,24 @@
-//! M #54 Money Machine (SPEC §8.8 row 54): (1) Field Spell, Common.
-//!
-//! Base:    "Cry: Print either The Coin or Warhero Tokens.\nEnd of turn: Shuffle the printed card
-//!          into both decks. Flip a coin for yours: on heads, put it in your hand instead."
-//! Radiant: "Lucky 1\nCry: Print either Radiant The Coin or Radiant Warhero Tokens.\n" followed by
-//!          the base face's End of turn line.
-//! Engine (R3551001):
-//! - **Cry** (since #3140, `script_v0_5_13g` printed The Coin alone): the printed card is the Choose
-//!   one declared with the play (R81), so no prompt opens; a Machine that reaches the field without
-//!   its Cry prints The Coin. A full hand burns a Coin put there (§2.4).
-//! - **End of turn** (its controller's): one fresh shuffle of the printed card (§7) into the
-//!   opponent's deck — Radiant on the Radiant face — then a coin flip for yours (R1440: the card's
-//!   own Lucky and its controller's Luck flip more coins and keep heads): on heads into your hand,
-//!   on tails shuffled into your deck. R80's cap turns a full library away; the shuffles are open,
-//!   so each list names the card it was shown going in (R311).
+//! M #54 Money Machine (SPEC §8.8 row 54, §2.4, §7; R80, R81, R311, R1440, R3551001).
+//! - Cry: the printed card is the Choose one declared with the play (R81), so no prompt opens; a Machine that
+//!   reaches the field without its Cry prints The Coin. `script_v0_5_13g` printed The Coin alone. A full hand burns
+//!   a Coin put there (§2.4).
+//! - End of turn (its controller's): one fresh shuffle of the printed card (§7) into the opponent's deck, Radiant on
+//!   the Radiant face, then a coin flip for yours (R1440: the card's own Lucky and its controller's Luck flip more
+//!   coins and keep heads): heads into your hand, tails shuffled into your deck. R80's cap turns a full library
+//!   away; the shuffles are open, so each list names the card it was shown going in (R311).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-054";
 
-/// "The Coin" (§7), the card a Machine without its Cry prints.
 const THE_COIN: &str = "core-t-coin";
 
-/// The Warhero Token (§7), the Cry's other print.
 const WARHERO: &str = "stinkyscapeplus-t-warhero-token";
 
-/// The Cry's Choose one (R81): The Coin or Warhero Tokens, declared with the play.
 const COIN_MODE: &str = "coin";
 const WARHERO_MODE: &str = "warhero";
 
-/// What the Cry printed (`coin` or `warhero`), remembered for the ends of turn.
+/// What the Cry printed (`coin` or `warhero`), for the ends of turn.
 const PRINTS_KEY: &str = "prints";
 
 fn modes() -> Vec<ModeDecl> {
@@ -38,9 +28,8 @@ fn modes() -> Vec<ModeDecl> {
     }]
 }
 
-/// "Cry: Print either The Coin or Warhero Tokens": the declared mode, remembered for the ends of
-/// turn. With no Cry (a summon straight to the field) nothing is remembered, and the ends of turn
-/// print The Coin (R3551001).
+/// The declared mode, remembered for the ends of turn; with no Cry (a summon straight to the field) they print The
+/// Coin (R3551001).
 fn cry() -> Hook {
     hook(|ctx| {
         let Some(mode) = chosen_options(ctx).into_iter().next() else {
@@ -50,17 +39,14 @@ fn cry() -> Hook {
     })
 }
 
-/// "End of turn: Shuffle the printed card into both decks. Flip a coin for yours: on heads, put it
-/// in your hand instead." The opponent's copy goes in first, then the coin flips (R1440, R3551001).
-/// `radiant` prints Radiant cards into both decks.
+/// The opponent's copy first, then the coin flips (R1440, R3551001); `radiant` prints Radiant cards.
 fn end_of_turn(radiant: bool) -> Hook {
     hook(move |ctx| {
         let prints_warhero =
             recalled(ctx, PRINTS_KEY).and_then(|mode| mode.as_str().map(str::to_string)).as_deref()
                 == Some(WARHERO_MODE);
         let def = if prints_warhero { WARHERO } else { THE_COIN };
-        // R1440: the controller's Luck flips extra times beside the card's own Lucky (Lucky 1 on the
-        // Radiant face).
+        // R1440: the controller's Luck flips extra times beside the card's own Lucky.
         let lucky = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me))
             + luck_of(&*ctx.state, ctx.controller);
         let coin = flip_coin(ctx, lucky);
@@ -94,9 +80,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// "Print The Coin" on both faces, which the Machine did through v0.5.13g: one Coin cry, one Coin
-/// end of turn into the opponent's deck, and an Activate shuffling one Coin into its controller's
-/// deck (`money_machine`). `script_v0_5_11o` is the same with no Cry.
+/// The Coin-only Machine through v0.5.13g; `script_v0_5_11o` is the same with no Cry.
 fn money_machine(radiant: bool, cry: bool) -> Script {
     Script {
         cry: cry.then(|| {
@@ -126,8 +110,7 @@ fn money_machine(radiant: bool, cry: bool) -> Script {
     }
 }
 
-/// R767000: through v0.5.13g the Machine printed The Coin alone; `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: replays through v0.5.13g, the Machine printing The Coin alone; `KEPT_SCRIPTS` folds them.
 pub fn script_v0_5_13g() -> CardScripts {
     CardScripts {
         base: money_machine(false, true),
@@ -135,7 +118,7 @@ pub fn script_v0_5_13g() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.11r the Machine had no Cry; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays through v0.5.11r, when it had no Cry; `KEPT_SCRIPTS` folds them.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: money_machine(false, false),
@@ -143,8 +126,8 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-/// The card the v0.3.7b Machine shuffles into its controller's deck: rolled over `MONEY_MACHINE_ODDS`,
-/// or The Coin the full library turns away, rolled nothing (R1106).
+/// v0.3.7b's card for its controller's deck: rolled over `MONEY_MACHINE_ODDS`, or The Coin when the full library
+/// turns it away, rolled nothing (R1106).
 fn yours(ctx: &mut EffectContext<'_>) -> String {
     if room_in(&*ctx.state, ctx.controller, OffFieldZone::Library) == 0 {
         return THE_COIN.to_string();
@@ -152,9 +135,9 @@ fn yours(ctx: &mut EffectContext<'_>) -> String {
     roll_weighted(&mut *ctx.rng, MONEY_MACHINE_ODDS, 0)
 }
 
-/// R767000: the Machine v0.3.7b and every version before it ran: at its controller's end of turn two
-/// unseen shuffles, The Coin into the opponent's deck and the rolled card into its controller's
-/// (MD-D10, R1106), and an Activate either player pays {price} for to Tribute it (MD-D9, R1105).
+/// R767000: the Machine of v0.3.7b and before: two unseen shuffles at its controller's end of turn, The Coin into the
+/// opponent's deck and the rolled card into its controller's (MD-D10, R1106), and an Activate either player pays
+/// {price} for to Tribute it (MD-D9, R1105).
 fn money_machine_v0_3_7b(radiant: bool) -> Script {
     Script {
         end_of_turn: Some(hook(move |ctx| {
@@ -194,8 +177,7 @@ fn money_machine_v0_3_7b(radiant: bool) -> Script {
     }
 }
 
-/// R767000: the scripts v0.3.7b and every version before it ran (`money_machine_v0_3_7b`);
-/// `KEPT_SCRIPTS` folds those versions' replays under them.
+/// R767000: the scripts of v0.3.7b and before; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_3_7b() -> CardScripts {
     CardScripts {
         base: money_machine_v0_3_7b(false),
@@ -203,7 +185,6 @@ pub fn script_v0_3_7b() -> CardScripts {
     }
 }
 
-// M #54 Money Machine — SPEC §8.8 row 54, BUILD M10 row M 54.
 #[cfg(test)]
 mod tests {
     use super::{ID, THE_COIN, WARHERO, script, script_v0_5_11o, script_v0_5_13g};
@@ -217,8 +198,7 @@ mod tests {
     const JADE: &str = "meditative-039-2";
     const RED_JADE: &str = "meditative-039-4";
 
-    /// p1 has the Machine (Radiant on `radiant`) in the backrow; both sides hold a card and have a
-    /// two-card library, so a turn passes without auto-ending.
+    /// p1 has the Machine in the backrow; both sides hold a card and a two-card library so no turn auto-ends.
     fn machine(seed: &str, radiant: bool) -> Scenario {
         crate::scenario(json!({
             "seed": seed,
@@ -231,7 +211,6 @@ mod tests {
         }))
     }
 
-    /// The library cards of `player` that are not the fillers the scenario dealt.
     fn shuffled_in(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
         s.pile(player, "library")
             .into_iter()
@@ -239,7 +218,6 @@ mod tests {
             .collect()
     }
 
-    /// The Coins `player` has in their library and hand.
     fn coins_of(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
         s.pile(player, "library")
             .into_iter()
@@ -248,7 +226,6 @@ mod tests {
             .collect()
     }
 
-    /// Whether `legal_actions` offers `player` an activation of the Machine.
     fn listed_for(s: &Scenario, player: PlayerId) -> bool {
         let machine_id = s.card(ID).id.clone();
         legal_actions(s.state(), player)
@@ -256,7 +233,6 @@ mod tests {
             .any(|body| matches!(body, ActionBody::Activate { instance_id, .. } if instance_id == machine_id))
     }
 
-    /// The `def` cards `player` holds in library and hand.
     fn cards_of(s: &Scenario, player: PlayerId, def: &str) -> Vec<CardInstance> {
         s.pile(player, "library")
             .into_iter()
@@ -265,7 +241,6 @@ mod tests {
             .collect()
     }
 
-    /// p1 plays the Machine (Radiant on `radiant`) declaring it prints `mode`, and the turn ends.
     fn printed(seed: &str, radiant: bool, mode: &str) -> Scenario {
         let mut s = holding(seed, radiant, 2);
         s.play(ID, json!({ "modes": [mode] }));
@@ -273,7 +248,6 @@ mod tests {
         s
     }
 
-    /// p1 holds the Machine (Radiant on `radiant`) and `others` more cards in hand, to be played.
     fn holding(seed: &str, radiant: bool, others: usize) -> Scenario {
         let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
         hand.extend((0..others).map(|_| json!(FILLER)));
@@ -284,14 +258,12 @@ mod tests {
         }))
     }
 
-    /// The Coins in p1's hand.
     fn hand_coins(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1).into_iter().filter(|card| card.def_id == THE_COIN).collect()
     }
 
     #[test]
     fn r1106_the_odds_are_89_10_1_worst_to_best_and_add_to_100() {
-        // The v0.3.7b script's roll (`script_v0_3_7b`, R767000).
         let table: Vec<(&str, i32)> = MONEY_MACHINE_ODDS
             .iter()
             .map(|entry| (entry.def_id, entry.percent))
@@ -305,7 +277,6 @@ mod tests {
         assert!(crate::card_def(ID).params.is_none());
     }
 
-    /// R767000: through v0.5.11r the Machine had no Cry, so playing it added nothing to the hand.
     #[test]
     fn r767000_a_game_on_v0_5_11o_adds_no_coin_when_it_is_played() {
         for radiant in [false, true] {
@@ -314,14 +285,12 @@ mod tests {
                 s.play(ID, json!({}));
                 assert!(hand_coins(&s).is_empty(), "radiant {radiant}");
                 s.expect_in_zone(ID, "field");
-                // The rest of the card is the same: its End of turn still gives the opponent a Coin.
                 s.end_turn();
                 assert_eq!(coins_of(&s, P2).len(), 1);
             });
         }
     }
 
-    /// R3551001: the card the new Machine prints, by face and declared mode.
     mod current {
         use super::*;
 
@@ -330,15 +299,12 @@ mod tests {
             for (mode, def) in [("coin", THE_COIN), ("warhero", WARHERO)] {
                 for radiant in [false, true] {
                     let s = printed(&format!("money-machine-{mode}-{radiant}"), radiant, mode);
-                    // The opponent's copy goes in first (R3551001), Radiant on the Radiant face.
                     let theirs = cards_of(&s, P2, def);
                     assert_eq!(theirs.len(), 1, "{mode} radiant {radiant}");
                     assert_eq!(theirs[0].radiant, radiant);
-                    // Yours: in the hand on heads, in the deck on tails.
                     let mine = cards_of(&s, P1, def);
                     assert_eq!(mine.len(), 1, "{mode} radiant {radiant}");
                     assert_eq!(mine[0].radiant, radiant);
-                    // R311: the shuffles are open, so each list names the card it was shown going in.
                     assert_eq!(s.view(P2).you.own_library.map(|list| list.unknown), Some(0));
                     assert_eq!(s.view(P1).you.own_library.map(|list| list.unknown), Some(0));
                 }
@@ -347,7 +313,7 @@ mod tests {
 
         #[test]
         fn r3551001_heads_to_hand_tails_to_deck() {
-            // The first seeds whose coin lands each way, found by outcome (R1440).
+            // Seeds found by outcome (R1440).
             let heads = seed_where("money-machine-heads", |seed| {
                 printed(seed, false, "coin")
                     .hand(P1)
@@ -369,7 +335,6 @@ mod tests {
                 tails.pile(P1, "library").iter().filter(|card| card.def_id == THE_COIN).count(),
                 1
             );
-            // The coin is reported, heads kept (R1440).
             assert!(heads.events().iter().any(|event| matches!(
                 event,
                 GameEvent::Rolled { kind: RollKind::Coin, .. }
@@ -379,11 +344,10 @@ mod tests {
         #[test]
         fn r3551001_the_opponent_gets_one_in_deck() {
             let s = printed("money-machine-opponent", false, "coin");
-            // p2's start of turn drew one of p2's three cards, so look at what is left plus the hand.
+            // p2's start of turn drew one of its three cards: look at what is left plus the hand.
             let theirs = coins_of(&s, P2);
             assert_eq!(theirs.len(), 1);
             assert!(!theirs[0].radiant);
-            // R311: the shuffle is open, so p2's own list names the Coin it was shown going in.
             let list = s.view(P2).you.own_library.expect("p2 reads its own list");
             assert_eq!(list.unknown, 0);
             let in_hand = s.hand(P2).iter().any(|card| card.def_id == THE_COIN);
@@ -420,7 +384,7 @@ mod tests {
 
         #[test]
         fn r3551001_without_its_cry_it_prints_the_coin() {
-            // Set straight into the backrow (no play), it has no Cry to remember: it prints The Coin.
+            // Set straight into the backrow (no play), no Cry to remember: it prints The Coin.
             let mut s = machine("money-machine-no-cry", false);
             assert!(hand_coins(&s).is_empty());
             s.end_turn();
@@ -466,26 +430,22 @@ mod tests {
 
         #[test]
         fn r1_a_machine_that_is_not_played_adds_no_coin() {
-            // Set straight into the backrow (no play), it has no Cry to run: nothing reaches the hand.
+            // Set straight into the backrow (no play), no Cry to run: nothing reaches the hand.
             let s = machine("money-machine-no-cry-hand", false);
             assert!(hand_coins(&s).is_empty());
         }
     }
 
-    /// R767000: the Machine through v0.5.13g printed The Coin alone, and through v0.5.11r with no
-    /// Cry: its old Cry, end of turn and Activate, as the new script replaced them.
     mod kept {
         use super::*;
 
-        /// `body` on the kept script's Machine (Radiant on `radiant`) in the backrow; both sides hold a
-        /// card and have a two-card library, so a turn passes without auto-ending. The whole body runs
-        /// under the kept script: a scenario's steps run under whatever catalog is in force as they run.
+        /// `body` on the kept script's Machine in the backrow; the whole body runs under it (steps run under the
+        /// catalog in force as they run).
         fn kept_machine(seed: &str, radiant: bool, body: impl FnOnce(Scenario)) {
             crate::under_kept(ID, script_v0_5_13g(), || body(machine(seed, radiant)))
         }
 
-        /// `body` on the kept script's Machine (Radiant on `radiant`) in hand with `others` more cards,
-        /// played bare: the old script declares no modes.
+        /// As above with the Machine in hand, played bare: the old script declares no modes.
         fn kept_holding(seed: &str, radiant: bool, others: usize, body: impl FnOnce(Scenario)) {
             crate::under_kept(ID, script_v0_5_13g(), || body(holding(seed, radiant, others)))
         }
@@ -499,7 +459,6 @@ mod tests {
                 assert!(scripts.radiant.modes.is_empty());
                 let mut s = holding("money-machine-kept-text", false, 2);
                 s.play(ID, json!({}));
-                // The old Cry adds a Coin to the hand and shuffles none into the opponent's deck.
                 assert_eq!(hand_coins(&s).len(), 1);
                 assert!(coins_of(&s, P2).is_empty());
                 s.end_turn();
@@ -515,7 +474,6 @@ mod tests {
                     s.play(ID, json!({}));
                     assert!(hand_coins(&s).is_empty(), "radiant {radiant}");
                     s.expect_in_zone(ID, "field");
-                    // The rest of the card is the same: its End of turn still gives the opponent a Coin.
                     s.end_turn();
                     assert_eq!(coins_of(&s, P2).len(), 1);
                 });
@@ -526,12 +484,10 @@ mod tests {
         fn at_your_end_of_turn_one_coin_into_the_opponent_s_deck_and_none_into_yours() {
             kept_machine("money-machine", false, |mut s| {
                 s.end_turn();
-                // p2's start of turn drew one of p2's three cards, so look at what is left plus the hand.
                 let theirs = coins_of(&s, P2);
                 assert_eq!(theirs.len(), 1);
                 assert!(!theirs[0].radiant);
                 assert!(shuffled_in(&s, P1).is_empty());
-                // R311: the shuffle is open, so p2's own list names the Coin it was shown going in.
                 let list = s.view(P2).you.own_library.expect("p2 reads its own list");
                 assert_eq!(list.unknown, 0);
                 let in_hand = s.hand(P2).iter().any(|card| card.def_id == THE_COIN);
@@ -550,7 +506,6 @@ mod tests {
                 assert_eq!(mine.len(), 1);
                 assert_eq!(mine[0].def_id, THE_COIN);
                 assert!(!mine[0].radiant);
-                // R311: open, so p1's own list names it.
                 assert_eq!(s.view(P1).you.own_library.map(|list| list.unknown), Some(0));
                 assert_eq!(s.view(P1).you.mana.current, mana);
                 s.expect_in_zone(&machine_id, "field");
@@ -583,11 +538,9 @@ mod tests {
                 let coins = hand_coins(&s);
                 assert_eq!(coins.len(), 1);
                 assert!(!coins[0].radiant);
-                // The Machine, played, stands; its Coin is in the hand, not the deck.
                 s.expect_in_zone(ID, "field");
                 assert_eq!(s.hand(P1).len(), 3);
                 assert!(coins_of(&s, P1).len() == 1 && shuffled_in(&s, P1).is_empty());
-                // The Cry added a Coin to the hand and shuffled none into the opponent's deck.
                 assert!(coins_of(&s, P2).is_empty());
             });
         }
@@ -630,7 +583,6 @@ mod tests {
                 let theirs = coins_of(&s, P2);
                 assert_eq!(theirs.len(), 1);
                 assert!(!theirs[0].radiant);
-                // Only the one the Activate made is in p1's deck.
                 assert_eq!(shuffled_in(&s, P1).len(), 1);
             });
         }

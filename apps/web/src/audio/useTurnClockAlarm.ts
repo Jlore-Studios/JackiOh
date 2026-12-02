@@ -7,16 +7,21 @@
 import { useEffect, useRef } from "react";
 
 import { CLOCK_ALARM_IDLE, stepClockAlarm, type ClockAlarmMemory } from "./clockAlarm.ts";
+import { useBoardScope } from "./boardScope.ts";
 import { getAudioEngine } from "./engine.ts";
 import { readAudioSettings } from "./settings.ts";
 
 export function useTurnClockAlarm(remainingMs: number | null, own: boolean, hidden: boolean = false): void {
   const memory = useRef<ClockAlarmMemory>(CLOCK_ALARM_IDLE);
+  // R5633000: the board's scope, so a board that leaves cuts the beat it booked; outside a board
+  // (or a silent board's null) the engine, as before.
+  const scope = useBoardScope();
+  const sink = scope ?? getAudioEngine();
   useEffect(() => {
     try {
-      memory.current = stepClockAlarm(getAudioEngine(), readAudioSettings(), memory.current, remainingMs, own, hidden);
+      memory.current = stepClockAlarm(sink, readAudioSettings(), memory.current, remainingMs, own, hidden);
     } catch {
       // Sound is never a rule: a failure drops the beat and keeps the clock.
     }
-  }, [remainingMs, own, hidden]);
+  }, [sink, remainingMs, own, hidden]);
 }

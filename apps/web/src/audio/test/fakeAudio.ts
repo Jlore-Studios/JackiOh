@@ -8,7 +8,7 @@ import { vi, type Mock } from "vitest";
 import type { SpeechPort } from "../engine.ts";
 import { SOUND_TABLES } from "../soundTables.ts";
 import { setSoundTablesForTests, type SoundTables } from "../soundTablesLoader.ts";
-import type { AudioEngine } from "../types.ts";
+import type { AudioEngine, AudioScope } from "../types.ts";
 
 export function seedSoundTables(tables: SoundTables = SOUND_TABLES): void {
   setSoundTablesForTests(tables);
@@ -838,7 +838,24 @@ export function fakeAudioEngine(overrides: Partial<FakeAudioEngine> = {}): FakeA
     playSfx: vi.fn<AudioEngine["playSfx"]>(() => true),
     playVoice: vi.fn<AudioEngine["playVoice"]>(() => true),
     playEffect: vi.fn<AudioEngine["playEffect"]>(() => true),
+    scope: vi.fn<AudioEngine["scope"]>(() => fakeScope()),
     playPickup: vi.fn<AudioEngine["playPickup"]>(() => true),
     ...overrides,
+  };
+}
+
+/** R5633000: a stand-in board scope: a recording SoundSink with a `close` spy and a live `state`. */
+export function fakeScope(): AudioScope & {
+  playSfx: Mock<AudioScope["playSfx"]>;
+  playVoice: Mock<AudioScope["playVoice"]>;
+  playEffect: Mock<AudioScope["playEffect"]>;
+  close: Mock<AudioScope["close"]>;
+} {
+  return {
+    state: () => "running" as const,
+    playSfx: vi.fn<AudioScope["playSfx"]>(() => true),
+    playVoice: vi.fn<AudioScope["playVoice"]>(() => true),
+    playEffect: vi.fn<AudioScope["playEffect"]>(() => true),
+    close: vi.fn<AudioScope["close"]>(() => undefined),
   };
 }

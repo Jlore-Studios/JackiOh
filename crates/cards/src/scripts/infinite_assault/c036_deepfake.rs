@@ -1,19 +1,12 @@
-//! IA #36 Deepfake (SPEC §8.13 row 36), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Choose an enemy Unit. Summon a copy of it for yourself with Brittle 2."
-//!   Radiant: "Choose an enemy Unit. Summon a copy of it for yourself."
-//!
-//! The chosen Unit is a declared target; the copy lands for its controller (R57), then the base
-//! face gives it Brittle 2 once it stands. The Radiant face gives no Brittle (R4586009).
-//!
-//! Engine: `summon_copy`, `give_brittle` (R4586009). Built by C2 (#4586).
+//! IA #36 Deepfake (SPEC §8.13 row 36) (R4577000).
+//! The chosen Unit is a declared target; the copy lands for its controller (R57), then the base face gives
+//! it Brittle once it stands, the Radiant face none (R4586009).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-036";
 
-/// "Brittle N" on the base face's copy.
-/// A Spell declares no number it prints unless the cross test names why it is fixed
-/// (`tests/cross/params.rs`, R1748003): the base face's 2 is that file's `FIXED` Brittle row.
+/// Not declared: `tests/cross/params.rs` lists it as a `FIXED` Brittle row (R1748003).
 const BASE_BRITTLE: i32 = 2;
 
 fn targets() -> Vec<TargetDecl> {
@@ -52,7 +45,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #36 Deepfake — SPEC §8.13 row 36 (R4586009).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -61,7 +53,7 @@ mod tests {
     use super::ID;
     use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const STOCKPILE: &str = "core-005"; // Stockpile
     const VICTIM: &str = "core-008"; // Mr. Vanilla
 
     fn cast(radiant: bool, seed: &str) -> Scenario {

@@ -1,29 +1,23 @@
-//! C+ #78 Claude's Datacenter (SPEC §8.7 row 78, B7). (3) Field Spell, Legendary.
-//!   Base:    "Activate: Add a random AI generated card to your hand. It costs ({setCost})."
-//!   Radiant: "… random Radiant AI generated card …"
-//!   Engine:  "Activate (§6.2, R384): once per turn, its controller's, in their main phase, and no play.
-//!            The pool is the AI generated cards (T-AI-1 to T-AI-10, and M+ #1.1 to #1.4 since
-//!            Meditative+ shipped and #1563, §7), named by the text, so tokens reach it; `costOverride`
-//!            setCost; the hand cap burns it (§2.4). Tunes: setCost 0 ↓ (R1748003); the count is fixed
-//!            at one (balance patch 1)."
-//!
-//! Each card is its own pick (R60) through §6.3's Add to hand, so a full hand burns it, and the opponent
-//! sees the sentinel (R97).
+//! C+ #78 Claude's Datacenter (SPEC §8.7 row 78, B7, R384, R1748003, R60, R97, §6.2, §7, §2.4, §6.3).
+//! Activate (§6.2, R384): once per turn, its controller's, in their main phase, no play. The pool is the AI
+//! generated cards, named by the text so tokens reach it (§7); `costOverride` setCost (R1748003). Each card
+//! is its own pick (R60) through §6.3's Add to hand, so a full hand burns it (§2.4), and the opponent sees
+//! the sentinel (R97).
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-078";
 
-/// §8.7: "a random AI generated card" — the AI tag's tokens (fourteen since #1563, twenty-four since the Stinkyscape release, twenty-five since #2521 added M+ #1.5 Star Chart), which a pool names by asking for tokens.
+/// The AI tag's tokens, which a pool names by asking for tokens.
 fn ai_pool() -> Value {
     json!({ "tags": ["AI"], "token": true })
 }
 
-/// §8.7: "It costs (0)", as v0.4.4b printed it before it was the declared `setCost` (R1748003).
+/// "It costs (0)" as v0.4.4b printed it, before the declared `setCost` (R1748003).
 const FREE: i32 = 0;
 
-/// The printed "a random AI generated card": one card per Activate (per end of turn through v0.5.2).
+/// One card per Activate (per end of turn through v0.5.2).
 const CARDS: i32 = 1;
 
 /// The add; the card's price is the declared `setCost`, or the printed (0) when `declared` is off.
@@ -36,7 +30,6 @@ fn add_ai_card(ctx: &EffectContext<'_>, radiant: bool, declared: bool) -> Vec<Ef
     vec![add_random_from_catalog(json_as(args))]
 }
 
-/// One face since #2179: the add is its Activate, once per turn (R384).
 fn datacenter(radiant: bool) -> Script {
     Script {
         activations: vec![ActivationDecl {
@@ -58,7 +51,7 @@ fn datacenter(radiant: bool) -> Script {
     }
 }
 
-/// One face through v0.5.2: the add at its controller's end of turn (R62).
+/// Through v0.5.2: the add at its controller's end of turn (R62).
 fn datacenter_at_end_of_turn(radiant: bool, declared: bool) -> Script {
     Script {
         end_of_turn: Some(hook(move |ctx| add_ai_card(ctx, radiant, declared))),
@@ -73,8 +66,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.2 it added its card at the end of its controller's turn; `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: through v0.5.2 it added at the end of its controller's turn; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_5_2() -> CardScripts {
     CardScripts {
         base: datacenter_at_end_of_turn(false, true),
@@ -82,7 +74,7 @@ pub fn script_v0_5_2() -> CardScripts {
     }
 }
 
-/// R767000: through v0.4.4b its card's (0) was printed; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.4.4b its (0) was printed; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_4_4b() -> CardScripts {
     CardScripts {
         base: datacenter_at_end_of_turn(false, false),
@@ -90,7 +82,6 @@ pub fn script_v0_4_4b() -> CardScripts {
     }
 }
 
-// C+ #78 Claude's Datacenter — SPEC §8.7 row 78, BUILD M9 Classic+ row C+ 78.
 
 #[cfg(test)]
 mod tests {
@@ -105,11 +96,7 @@ mod tests {
 
     use crate::js;
 
-    /// The AI generated cards of the sets that ship, sorted (§7, R1421): T-AI-1 to T-AI-10 and M+ #1.1
-    /// Base Camp and #1.2 Spa Day. Re-pinned for v0.3.15 (Meditative+ ships, #1187): Bob's Plan's two
-    /// AI tokens join the pool, which is now twelve; #1563's #1.3 and #1.4 make it fourteen; and the
-    /// Stinkyscape release (#1884) its T-AI-1 to T-AI-10, twenty-four; #2521 M+ #1.5 Star Chart, twenty-five;
-    /// and the Stinkyscape+ release (#3573) its T-AI-1 to T-AI-7, thirty-two.
+    /// The AI generated cards of the sets that ship, sorted (§7, R1421); re-pinned when a set adds some.
     fn ai_ids() -> Vec<String> {
         let mut ids: Vec<String> = (1..=10).map(|at| format!("classicplus-t-ai-{at:02}")).collect();
         ids.extend(
@@ -163,7 +150,7 @@ mod tests {
 
         #[test]
         fn r1748003_declares_the_card_s_price_and_no_count() {
-            // Balance patch 1 fixed the count at one: the price is its one declared number.
+            // Balance patch 1 fixed the count at one.
             crate::register_all();
             let keys: Vec<String> = crate::card_def(DATACENTER)
                 .params
@@ -177,8 +164,7 @@ mod tests {
         #[test]
         fn r1748003_set_cost_moves_with_a_buff_or_a_nerf() {
             let mut s = setup(false, 1, None);
-            // On the field it is no Cry's number (R1748000): a Buff finds it at its floor of (0), a
-            // Nerf raises it.
+            // On the field it is no Cry's number (R1748000): a Buff finds it at its floor of (0), a Nerf raises it.
             assert!(!crate::can_upgrade_number(&s, DATACENTER, "setCost"));
             assert_eq!(crate::degrade_number(&mut s, DATACENTER, "setCost"), 1);
             activate(&mut s);
@@ -317,8 +303,7 @@ mod tests {
             }
         }
 
-        /// R767000: the script kept for the replays of v0.5.2 and before, which added at its controller's
-        /// end of turn.
+        /// R767000: the script kept for replays of v0.5.2 and before.
         mod v0_5_2 {
             use super::*;
 

@@ -1,10 +1,6 @@
-//! SPEC §8.14 FvH #28 Book of Design Principles. (1) Spell, Book, Epic. Built by S03 (#5253).
-//!   Base:    "Add {cards|Goetzmann Game Design|Goetzmann Game Designs} to your hand." — 2
-//!   Radiant: "Add {cards|Radiant Goetzmann Game Design|Radiant Goetzmann Game Designs} to your hand." — 2
-//!
-//! TG #40 Goetzmann Game Design, added the declared `cards` times (R386), Radiant on the Radiant face. Its
-//! Quickdraw does nothing once it is in the hand mid-game, and the card it adds costs (1) less as ever
-//! (R4154210); a full hand burns the rest (R317).
+//! SPEC §8.14 FvH #28 Book of Design Principles.
+//! TG #40, added `cards` times (R386). Its Quickdraw does nothing once in hand mid-game, and the card it adds
+//! costs (1) less as ever (R4154210); a full hand burns the rest (R317).
 
 use jackioh_engine::prelude::*;
 
@@ -37,7 +33,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #28 Book of Design Principles — SPEC §8.14 row 28 (R4154210, R317).
 #[cfg(test)]
 mod tests {
     use super::{DESIGN, ID};
@@ -59,7 +54,7 @@ mod tests {
         }))
     }
 
-    /// p1's Goetzmann Game Designs in hand: whether each is Radiant.
+    /// Whether each Goetzmann Game Design in p1's hand is Radiant.
     fn designs(s: &Scenario) -> Vec<bool> {
         s.hand(P1)
             .into_iter()

@@ -1,13 +1,7 @@
-//! S+ #95 JC Backed (SPEC §8.12 row 95). (3) Spell, Legendary.
-//!   Base:    "Fill your hand with random S tier cards (or A tier if none exist). Summon {jlarna}
-//!            Jlarna and lose {mana} mana for the rest of the game."
-//!   Radiant: "Fill your hand with random S tier cards (or A tier if none exist). Summon {radiant}
-//!            Radiant Jlarna for the rest of the game."
-//!
-//! Cry (R1): add S-tier cards (A-tier when no S card exists, R3538001) until the hand is full, then
-//! summon the declared Jlarna (M #89), Radiant on the Radiant face. The base face only ends by
-//! lowering max mana for the rest of the game (`change_max_mana`, R3538006).
-//! Its catalog row, sound, flavour and Chinese entries are already written.
+//! S+ #95 JC Backed (SPEC §8.12 row 95).
+//! Cry (R1): add S-tier cards (A-tier when no S card exists, R3538001) until the hand is full, then summon
+//! the declared Jlarna (M #89), Radiant on the Radiant face. Only the base face lowers max mana for the rest
+//! of the game (`change_max_mana`, R3538006).
 
 use jackioh_engine::prelude::*;
 
@@ -15,7 +9,6 @@ use crate::scripts::meditative::c089_jlarna;
 
 pub const ID: &str = "stinkyscapeplus-095";
 
-/// R3538001: `first` unless its pool is empty, then `then`.
 fn tier_or(first: CardTier, then: CardTier) -> CardTier {
     if query(&json_as::<CatalogQueryArgs>(json!({ "tier": first }))).is_empty() {
         then
@@ -63,7 +56,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #95 JC Backed — SPEC §8.12 row 95 (R3538001, R3538006).
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,29 +1,20 @@
-//! Meditative #22 Mind Games (SPEC §8.8 row 22, BUILD M10 row M 22): (2) Spell, Epic.
-//!   Base:    "Choose Greed, Attack or Defend in secret. Gain its reward at your next turn's start. Add
-//!            a Fortify Mind to your opponent's hand. Greed: Gain {mana} mana and draw {draw}. Attack:
-//!            Deal {damage} damage to each enemy. Defend: Heal your hero and each of your Units {heal}.
-//!            They gain +{armor} Armor."
-//!   Radiant: the same, with "Add a Fortify Mind to your opponent's hand. It costs ({fortifyCost})."
-//! The mode is declared with the play (R81) and kept secret (R860, R865): filed as a secret record
-//! on the caster by `keep_secret`, never carried on an event. The reward is the caster's `next`
-//! start-of-turn delayed effect (R861): after the refresh, before the triggers and the draw.
+//! Meditative #22 Mind Games (SPEC §8.8 row 22, R81, R860, R861, R865).
+//! The mode is declared with the play and kept secret: filed as a secret record on the caster by
+//! `keep_secret`, never carried on an event. The reward is the caster's `next` start-of-turn delayed
+//! effect: after the refresh, before the triggers and the draw.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-022";
 
-/// The token this hands the opponent (M #22.1).
 const FORTIFY_MIND: &str = "meditative-022-1";
 
-/// The `resume` step the reward re-enters.
 const REWARD: &str = "reward";
 
-/// `forEachCard`'s `cards`, typed: instance ids.
 fn cards_of(f: impl Fn(&mut EffectContext<'_>) -> Vec<String> + Send + Sync + 'static) -> ForEachCardCards {
     Arc::new(f)
 }
 
-/// `forEachCard`'s `each`, typed.
 fn each_of(f: impl Fn(&str) -> Effect + Send + Sync + 'static) -> ForEachCardEach {
     Arc::new(f)
 }
@@ -39,8 +30,7 @@ fn choice_of(mode: Option<String>) -> Option<SecretChoice> {
     mode?.parse::<SecretChoice>().ok()
 }
 
-/// The reward's Defend: heal the caster's hero and each of their Units, then grant the hero Armor
-/// and each Unit Armor `n` (R59: one hit each, closed by one state check).
+/// The reward's Defend: heal the caster's hero and Units, then Armor `n` on each (R59).
 fn defend_side(heal_n: i32, armor_n: i32) -> Vec<Effect> {
     let mut out = vec![heal(json_as(json!({ "target": { "of": "selfHero" }, "amount": heal_n })))];
     out.push(for_each_card(ForEachCardArgs {
@@ -132,7 +122,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// Meditative #22 Mind Games — SPEC §8.8 row 22, BUILD M10 row M 22.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -143,10 +132,9 @@ mod tests {
 
     const MIND: &str = "meditative-022";
     const FORTIFY: &str = "meditative-022-1";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
+    const FILLER: &str = "core-005"; // Stockpile
     const MENACE: &str = "core-019"; // Midrange Menace
 
-    /// p1 plays Mind Games with `mode` (or the Radiant face), over `p1field`/`p2field` units.
     fn mind(mode: &str, radiant: bool, p1field: Value, p2field: Value) -> Scenario {
         let mut s = scenario(json!({
             "p1": {
@@ -165,7 +153,6 @@ mod tests {
         s
     }
 
-    /// p2 answers with the same guess — a tie, so the reward still lands — and both turns end.
     fn tied(s: &mut Scenario, guess: &str) {
         s.end_turn();
         s.play(FORTIFY, json!({ "modes": [guess] }));
@@ -186,7 +173,6 @@ mod tests {
             let held = foe.opponent.secrets.clone().expect("the opponent sees a secret is held");
             assert_eq!(held.len(), 1);
             assert_eq!(held[0].choice, None);
-            // No event the opponent sees carries the choice — and `cardPlayed` carries no modes.
             let sent = js(&foe.events).to_string();
             assert!(!sent.contains("choice"));
             assert!(!sent.contains("modes"));
@@ -223,11 +209,9 @@ mod tests {
             let mut s = mind("greed", false, json!([]), json!([]));
             let hand_after_play = s.hand(P1).len();
             tied(&mut s, "greed");
-            // The reward's 2 draws plus the turn's own draw.
             assert_eq!(s.hand(P1).len(), hand_after_play + 3);
             let mana = &s.state().players[P1].mana;
             assert_eq!(mana.current, mana.max + 2);
-            // The reveal came before the turn's draw: the last `drawn` is the turn draw.
             let types: Vec<GameEventType> =
                 s.events().iter().map(|event| event.event_type()).collect();
             let revealed = types.iter().position(|type_| *type_ == GameEventType::SecretRevealed);

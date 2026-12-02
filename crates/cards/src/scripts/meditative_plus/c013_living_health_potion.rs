@@ -1,15 +1,8 @@
-//! M+ #13 Living Health Potion (SPEC §8.9 row 13, BUILD M11 row M+ 13): (1) Unit, Potion,
-//! Rare, 3/3 → 6/6.
-//!   Base:    "Activate: Tribute this. Heal your hero and each of your Units {heal}." (5)
-//!   Radiant: "Activate: Heal your hero and each of your Units {heal}." (5)
-//!
-//! An Activate (§6.2, R384): in its controller's main phase, the turn it lands included (no
-//! summoning sickness), once a turn. The base face's cost is the card's own Tribute
-//! (`tribute_self`, C #84), paid first, so it leaves before the heal and does not heal itself;
-//! the Radiant face's has none, so it stays and heals itself with the rest. The heal is `heal`
-//! on the controller's hero (no cap, §6.3) and a `for_each_card` over each of their Units (M
-//! #7's shape), each healed up to its max health; enemies are untouched (R1179002). The number
-//! is the declared `heal`, read as the ability runs (R386). Tunes: heal 5 ↑.
+//! M+ #13 Living Health Potion (SPEC §8.9 row 13, BUILD M11 row M+ 13, R384).
+//! Activate (§6.2, R384): main phase, the turn it lands included, once a turn. The base cost is its own
+//! Tribute (`tribute_self`, C #84), paid first, so it leaves before the heal; Radiant stays and heals
+//! itself too. `heal` on the hero (no cap, §6.3) and `for_each_card` over its Units (M #7's shape), up to
+//! max health; enemies untouched (R1179002). Number read via the declared `heal` (R386).
 
 use jackioh_engine::effects::{ForEachCardArgs, for_each_card, heal};
 use jackioh_engine::prelude::*;
@@ -66,7 +59,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M+ #13 Living Health Potion — SPEC §8.9 row 13, BUILD M11 row M+ 13.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -75,7 +67,7 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// (1) Spell. A spare that keeps the turn alive (§2.5).
+    /// (1) Spell: a spare that keeps the turn alive (§2.5).
     const FILLER: &str = "core-010";
     const BODY: &str = "core-019";
     const X: &str = "core-020";

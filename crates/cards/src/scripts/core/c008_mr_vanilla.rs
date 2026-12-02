@@ -1,7 +1,6 @@
-//! #8 Mr. Vanilla (SPEC §8.1): a 1-cost 4/4 → 12/12 Human Unit with no text on either face (patch
-//! v0.1.1): its Radiant face is its stats alone. A card with no text has no hooks, so both Scripts
-//! are empty — an empty Script is the answer, not a placeholder. Made Radiant on the field, it swaps
-//! its stat layer in place (§5.2), keeping its damage.
+//! #8 Mr. Vanilla (SPEC §8.1, §10.4, §10.5).
+//! No text, so both Scripts are empty. Made Radiant on the field, it swaps its stat layer in place (§5.2).
+//! Its announce is part of the play (R448).
 
 use jackioh_engine::prelude::*;
 
@@ -13,14 +12,12 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #8 Mr. Vanilla — SPEC §8.1 row 8, BUILD M4-T4 must-pass.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
 
     use crate::scenario;
 
-    /// The §10.4-computed keyword kinds of a card on the field.
     fn keyword_kinds(s: &Scenario, card: &CardInstance) -> Vec<String> {
         s.stats(card)
             .keywords
@@ -29,7 +26,7 @@ mod tests {
             .collect()
     }
 
-    const FILLER: &str = "core-016"; // Hit Job: an inert hand and library card, so no turn auto-ends
+    const FILLER: &str = "core-016"; // Hit Job: inert, so no turn auto-ends
     const MENACE: &str = "core-019"; // Midrange Menace: Taunt
     const GIGA: &str = "core-029"; // GIGA Glowy Jelly Bean
 
@@ -49,7 +46,6 @@ mod tests {
             s.expect_stats("core-008", json!({ "attack": 4, "health": 4, "maxHealth": 4 }));
             let vanilla = s.card("core-008").clone();
             assert_eq!(keyword_kinds(&s, &vanilla), Vec::<String>::new());
-            // No text, so no Cry and no trigger; its announce (§10.5 step 3a, R448) is part of the play.
             let types: Vec<&str> = s.last_events().iter().map(|event| event.event_type().as_str()).collect();
             assert_eq!(
                 types,
@@ -62,7 +58,6 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "core-008-sheepish",
                 "p1": { "hand": ["core-008"], "mana": 4 },
-                // #41 Sheepish: "When your opponent plays a Unit: Transform it into a Sheep Token" (§8.2).
                 "p2": { "backrow": ["core-041"], "field": ["core-020"] }
             }));
             let vanilla = s.card("core-008").clone();
@@ -85,7 +80,6 @@ mod tests {
         fn r275_the_radiant_face_is_a_12_12_with_no_keywords_its_stats_are_its_whole_upgrade() {
             let mut s = scenario(json!({
                 "seed": "core-008-radiant",
-                // #26 Glowy Jelly Bean makes a chosen hand card Radiant (§8.2 row 26).
                 "p1": { "hand": ["core-026", "core-008"], "mana": 8 },
                 "p2": { "field": ["core-020"] }
             }));
@@ -102,9 +96,7 @@ mod tests {
         fn s5_2_made_radiant_on_the_field_it_takes_the_12_12_face_at_once_and_keeps_its_damage() {
             let mut s = scenario(json!({
                 "seed": "core-008-radiant-flip",
-                // Radiant #29 GIGA Glowy Jelly Bean: "every card in your hand and every permanent you
-                // control becomes Radiant" (§8.2 row 29); cost 7, so the mana is seeded above the
-                // refresh (§2.3).
+                // Radiant #29 makes hand cards and permanents Radiant (§8.2 row 29); cost 7 needs mana above the refresh (§2.3).
                 "p1": {
                     "hand": [{ "def": GIGA, "radiant": true }, FILLER],
                     "field": [{ "def": "core-008", "damage": 3 }],
@@ -121,7 +113,7 @@ mod tests {
             assert!(s.card(&vanilla).radiant);
             s.expect_stats(&vanilla, json!({ "attack": 12, "health": 9, "maxHealth": 12 }));
 
-            // The damage came along (R22): at 9 health it trades with #19's 9 on p2's turn.
+            // The damage came along (R22): at 9 health it trades with #19's 9.
             s.end_turn();
             s.attack(MENACE, &vanilla);
             s.expect_in_zone(&vanilla, "graveyard");

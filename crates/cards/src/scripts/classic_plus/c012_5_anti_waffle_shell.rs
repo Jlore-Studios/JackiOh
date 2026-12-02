@@ -1,7 +1,6 @@
-//! C+ #12.5 Anti-Waffle Shell (SPEC §8.7 row 12.5): (1) Field Spell, Pancake, Token (printed Legendary).
-//!   Both faces: "Cry: Give your Units Divine Shield. Aura: Your Units have +{aura}/+{aura}." — 2, Radiant 4.
-//! The Cry grants Divine Shield (a granted keyword, §10.4) to each Unit you control then; the aura covers
-//! every Unit you control while this is on the field, later arrivals and a carried Unit included.
+//! C+ #12.5 Anti-Waffle Shell (SPEC §8.7 row 12.5, §10.4).
+//! The Cry grants Divine Shield (a granted keyword) to each Unit you control then; the aura covers every
+//! Unit you control while this is on the field, later arrivals and a carried Unit included.
 
 use indexmap::IndexSet;
 use jackioh_engine::prelude::*;
@@ -44,12 +43,11 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The Radiant face is the same text at +4/+4, a catalog value.
+    // Same script on both faces.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// C+ #12.5 Anti-Waffle Shell — SPEC §8.7 row 12.5, BUILD M9 Classic+ row C+ 12.5.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -60,7 +58,7 @@ mod tests {
     const SHELL: &str = "classicplus-012-5";
     const MENACE: &str = "core-019"; // Midrange Menace
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
-    const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed: destroy target backrow card
+    const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed
     const FILLER: &str = "core-005";
 
     fn shell(radiant: bool) -> Scenario {

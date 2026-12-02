@@ -1,27 +1,17 @@
-//! S #18.1 MELCHIOR (SPEC §8.10 row S 18.1, §7; §6.1, §6.3, R21, R62, R384, R781005, R1839000,
-//! R1843000, R1866001, R3142001): (1) Field Spell, Tech, Token (printed Legendary), summoned by S #18
-//! Imitated Instrumentality.
-//!   Base:    "Indestructible / Start of turn: Vote to remove you if your opponent has more Units than
-//!            you. / Activate: Give each of your Units {keywords} random combat keyword." (1)
-//!   Radiant: "Indestructible / Start of turn: Vote to remove you if your opponent has more Units than
-//!            you. / Activate: Give each of your Units {keywords} random combat keywords." (3)
-//!
-//! Engine: Indestructible is printed in `catalog.json` (§6.1). Start of turn (R62): `vote_out` when its
-//! controller's opponent has strictly more Units than they do, as `active_units_of` counts them, so a
-//! Dormant card is no Unit (R1839000) (R1843000). Activate (R384, once a turn): each of its controller's
-//! Units draws its own `keywords` random combat keywords from R21's pool (`grant_random_keywords`), 1 on
-//! the base face and 3 on the Radiant one, asking nothing (R3142001). Through v0.5.11r the base face
-//! Discovered one combat keyword, a `mode` prompt of three different ones drawn from the pool (R781005),
-//! and gave the pick to each Unit as the answer resolved (`script_v0_5_11o`, kept, R767000).
+//! S #18.1 MELCHIOR (SPEC §8.10 row S 18.1, §7; §6.1, §6.3, §10.6, R21, R62, R68, R384, R781005, R1839000,
+//! R1843000, R1866001, R3142001).
+//! Start of turn (R62): `vote_out` when the opponent has strictly more Units, as `active_units_of` counts
+//! them (a Dormant card is no Unit, R1839000; R1843000). Activate (R384, once a turn): each of its
+//! controller's Units draws its own `keywords` random combat keywords from R21's pool (R68's order,
+//! `grant_random_keywords`), asking nothing (R3142001). Through v0.5.11r the base face Discovered one (a
+//! `mode` prompt of three, R781005) and gave the pick to each Unit (`script_v0_5_11o`, kept, R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-018-1";
 
-/// The step the Discover's answer re-enters (§10.6); only the script kept for v0.5.11r and before has it.
 const PICKED: &str = "picked";
 
-/// R1866001: "votes to remove you if your opponent has more Units than you".
 fn vote_if_outnumbered(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let me = ctx.controller;
     if active_units_of(ctx.state, opponent_of(me)).len() > active_units_of(ctx.state, me).len() {
@@ -31,7 +21,6 @@ fn vote_if_outnumbered(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     }
 }
 
-/// The ids of this player's Units, in R68's order.
 fn your_units(ctx: &EffectContext<'_>) -> Vec<String> {
     active_units_of(ctx.state, ctx.controller).iter().map(|unit| unit.id.clone()).collect()
 }
@@ -40,7 +29,6 @@ fn instance(id: &str) -> Value {
     json!({ "of": "instance", "instanceId": id })
 }
 
-/// The base Activate through v0.5.11r: three different combat keywords on offer (§6.3 Discover).
 fn discover(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     if your_units(ctx).is_empty() {
         return vec![];
@@ -54,8 +42,6 @@ fn discover(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     })))]
 }
 
-/// The pick of the base Activate through v0.5.11r, given to each Unit its controller has as the answer
-/// resolves.
 fn give_picked(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let Some(picked) = chosen_options(ctx).into_iter().next() else {
         return vec![];
@@ -66,7 +52,6 @@ fn give_picked(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
         .collect()
 }
 
-/// The Activate: each Unit draws its own `keywords` (R21, R3142001).
 fn give_random(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let count = param(&*ctx, "keywords");
     your_units(ctx)
@@ -75,7 +60,6 @@ fn give_random(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
         .collect()
 }
 
-/// One face. `discovers` is the base face as it was through v0.5.11r (R3142001): it Discovers a keyword.
 fn melchior(radiant: bool, discovers: bool) -> Script {
     let activate = ActivationDecl {
         // One id on both faces, so a face changed mid-turn keeps the turn's use (R384).
@@ -113,8 +97,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.11r the base face Discovered a combat keyword and gave it to each Unit
-/// (R3142001); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.11r the base Discovered a keyword (R3142001).
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: melchior(false, true),
@@ -122,7 +105,6 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-// S #18.1 MELCHIOR — SPEC §8.10 row S 18.1, BUILD M12 row S 18.1 (R1843000, R1866001, R3142001).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -134,10 +116,10 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const MELCHIOR: &str = "stinkyscape-018-1";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12"; // no keyword.
-    const FILLER: &str = "core-016"; // Hit Job: inert in a hand.
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot: A Trap to set beside it.
-    const GUY_ATT: &str = "classicplus-005"; // Guy Att: Cry: Destroy every backrow card you control.
+    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
+    const FILLER: &str = "core-016"; // Hit Job
+    const HONEYPOT: &str = "core-060"; // Bear Honeypot
+    const GUY_ATT: &str = "classicplus-005"; // Guy Att
 
     fn table(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         scenario(json!({
@@ -181,15 +163,12 @@ mod tests {
         active_units_of(s.state(), player).iter().map(|unit| unit.id.clone()).collect()
     }
 
-    /// The open prompt is p1's Mode prompt.
     fn assert_mode_prompt(s: &Scenario) {
         let pending = s.state().pending.as_ref().expect("MELCHIOR's Discover");
         assert_eq!(pending.kind, PromptKind::Mode);
         assert_eq!(pending.player_id, P1);
     }
 
-    /// The keywords each of p1's two Units has after the Activate, the opponent's Unit checked bare and
-    /// nothing asked.
     fn gained(radiant: bool, seed: &str) -> Vec<Vec<String>> {
         let mut s = scenario(json!({
             "seed": seed,
@@ -223,8 +202,7 @@ mod tests {
             );
         }
 
-        /// R3142001: no Discover; each Unit draws its own one combat keyword from R21's pool, so the Units
-        /// differ across seeds.
+        /// R3142001: no Discover; each Unit draws its own keyword, so Units differ across seeds.
         #[test]
         fn r3142001_activate_gives_each_of_your_units_its_own_random_combat_keyword_and_asks_nothing() {
             let mut differ = false;
@@ -269,8 +247,7 @@ mod tests {
             assert_eq!(keywords(&s, &unit).len(), 2);
         }
 
-        /// R767000: through v0.5.11r the base Activate Discovered three different combat keywords from
-        /// R21's pool and gave the pick to each of its controller's Units.
+        /// R767000: through v0.5.11r the base Discovered three keywords.
         #[test]
         fn r767000_the_kept_script_discovers_a_combat_keyword_and_gives_the_pick_to_each_of_your_units() {
             under_kept(MELCHIOR, script_v0_5_11o(), || {

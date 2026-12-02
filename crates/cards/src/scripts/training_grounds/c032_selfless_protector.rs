@@ -1,17 +1,13 @@
-//! TG #32 Selfless Protector (SPEC §8.11 row 32): (1) Unit, Human, Epic, 2/1 → 4/2, a card of the held
-//! Training Grounds set (R1420, R2194000).
-//!   Base:    "Death: Give your Units Divine Shield."
-//!   Radiant: "Cry: Give your Units Divine Shield. / Death: Give your Units Divine Shield."
-//! Engine: C+ #12.5 Anti-Waffle Shell's Cry: Divine Shield (§10.4) to each Unit its controller has on the
-//!   field then (`active_units_of`: pile tops, R13; standing Units, R1081000). The Death runs after the
-//!   state check took this card off (R78, R89), so it reaches neither itself nor a Unit dying in that
-//!   check; the Radiant Cry shields itself too (Hearthstone's "your minions"). A spent shield is up again.
+//! SPEC §8.11 TG #32 Selfless Protector (R1420, R2194000; §10.4, R13, R78, R89, R1081000).
+//! C+ #12.5's Cry: Divine Shield (§10.4) to each Unit its controller has on the field then
+//! (`active_units_of`: pile tops, R13; standing Units, R1081000). The Death runs after the state check took
+//! this card off (R78, R89), so it reaches neither itself nor a Unit dying in that check; the Radiant Cry
+//! shields itself too. A spent shield is up again.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-032";
 
-/// "Give your Units Divine Shield."
 fn shield_your_units(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     active_units_of(ctx.state, ctx.controller)
         .iter()
@@ -37,7 +33,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// TG #32 Selfless Protector — SPEC §8.11 row 32, BUILD M13 row TG 32 (R13).
 #[cfg(test)]
 mod tests {
     use super::ID;

@@ -1,38 +1,27 @@
-//! #42 Selective Breeding (SPEC §8.2). Spell, cost 2, Common.
-//!   Base:    "Exile all cards in your deck that cost (2) or less. Each card left in your deck has a 50%
-//!             chance to become Radiant. Evolve all cards in your deck." (patch v0.3.10; it exiled 7
-//!            random cards before; 30% until issue #3136, which only moves the declared `chance`;
-//!            the Evolve is S01's)
-//!   Radiant: "Exile all cards in your deck that cost (2) or less. Each card left in your deck becomes
-//!             Radiant. Evolve all cards in your deck." (patch v0.3.10: 100%, and no Lucky, since
-//!            nothing is left to chance)
-//!   Engine:  `exile_matching` over the library with `maxCost` 2 (R831014): each card's cost read per R65.
-//! Exile moves straight to exile zone (§2.1, §4.5, §6.3; no death trigger, R61). Each card bumps exile counter (R55; R59, R135, R1431).
-//! Survivors made Radiant via seeded RNG (CLAUDE.md rule 4, R60, R1438); Radiant face marks 100% directly (§5.2, R74).
+//! #42 Selective Breeding (SPEC §8.2; R55, R59, R60, R61, R65, R74, R135, R831014, R1431, R1438).
+//! `exile_matching` over the library with `maxCost` 2, each card's cost read per R65 (R831014). Exile moves
+//! straight to the exile zone (§2.1, §4.5, §6.3; no death trigger, R61) and bumps the exile counter (R55).
+//! Survivors turn Radiant via seeded RNG (CLAUDE.md rule 4, R60, R1438); the Radiant face marks 100% directly
+//! (§5.2, R74). The Evolve is S01's.
 
 use jackioh_engine::effects::{evolve_deck, exile_matching, radiant_chance};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-042";
 
-/// Patch v0.3.10 (#831): "Exile all cards in your deck that cost (2) or less", on both faces, each card's
-/// cost read per R65 as the clause resolves (an X card out of play is 0, an embiggen card its base
-/// price, R831014). It exiled 7 random cards before.
+/// Both faces: each card's cost read per R65 as the clause resolves (X card out of play 0, embiggen its
+/// base price, R831014).
 const SELECTIVE_BREEDING_MAX_COST: i32 = 2;
 
-/// "a 30% chance" on the base face as v0.4.4b printed it, before it was the declared `chance`
-/// (R1748003); the Radiant face makes every card left Radiant, so nothing is left to chance there and
-/// it prints no Lucky (patch v0.3.10). The per-card probability `rng.chance` reads.
+/// The base face's printed "30% chance" (R1748003), before it was the declared `chance`.
 const BASE_CHANCE: f64 = 0.3;
 const RADIANT_CHANCE: f64 = 1.0;
 
-/// The declared `chance` is a percentage.
 const PERCENT: i32 = 100;
 
-/// The faces differ only in the chance (§6.1): the base face's the declared `chance`, 50% (or its printed
-/// 30% when `declared` is off), the Radiant face's certain. Any Lucky given (`given_lucky_on`, R1438)
-/// still rolls the base face's chance twice a card. The exile runs first, the chance rolls over
-/// what is left, and the Evolve marks the survivors that print an Evolve text (R3536002, S01).
+/// The faces differ only in the chance (§6.1): base the declared `chance` (or 30% when `declared` is
+/// off), Radiant certain. Lucky given (`given_lucky_on`, R1438) rolls it twice. The exile runs first, the
+/// chance rolls over what is left, and the Evolve marks survivors that print one (R3536002, S01).
 fn selective_breeding(radiant: bool, declared: bool, evolves: bool) -> Script {
     Script {
         // A Spell's script hangs off `cry`: that is its on-resolve hook (§10.9).
@@ -69,7 +58,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.13g the Breeding marked no deck; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: kept for replays through v0.5.13g, when the Breeding marked no deck.
 pub fn script_v0_5_13g() -> CardScripts {
     CardScripts {
         base: selective_breeding(false, true, false),
@@ -77,8 +66,7 @@ pub fn script_v0_5_13g() -> CardScripts {
     }
 }
 
-/// R767000: through v0.4.4b its base face's chance was printed; `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: kept for replays through v0.4.4b, when the base face's chance was printed.
 pub fn script_v0_4_4b() -> CardScripts {
     CardScripts {
         base: selective_breeding(false, false, false),
@@ -87,9 +75,6 @@ pub fn script_v0_4_4b() -> CardScripts {
 }
 
 // #42 Selective Breeding (SPEC §8.2, §5.2, §6.1 Lucky, §10.7; R60, R65, R80, R831014).
-//
-// The must-pass row (BUILD M4-T4 #42) (R65).
-
 #[cfg(test)]
 mod tests {
     use super::{ID, script, script_v0_4_4b, script_v0_5_13g};
@@ -98,17 +83,15 @@ mod tests {
 
     use crate::scenario;
 
-    const PLAIN: &str = "core-025"; // 4-mana 7/7: no script: it stays
-    const MENACE: &str = "core-019"; // Midrange Menace: it stays.
-    const VANILLA: &str = "core-008"; // Mr. Vanilla: exiled.
-    const STOCKPILE: &str = "core-005"; // Stockpile: exiled.
+    const PLAIN: &str = "core-025"; // 4-mana 7/7
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const STOCKPILE: &str = "core-005"; // Stockpile
 
-    /// `n` copies of one card. R80 caps a library at 60.
     fn copies(n: usize, card: &'static str) -> Vec<Value> {
         vec![json!(card); n]
     }
 
-    /// 50 cards that stay and 7 that cost (2) or less, shuffled together.
     fn mixed() -> Vec<Value> {
         let mut library = copies(50, PLAIN);
         library.extend(copies(4, VANILLA));
@@ -116,8 +99,7 @@ mod tests {
         library
     }
 
-    /// p1 casts Selective Breeding (Radiant on `radiant`) over `library`; #21 Hinder rides along so the turn does
-    /// not auto-end after it (R82).
+    /// p1 casts Selective Breeding (Radiant on `radiant`) over `library`; #21 Hinder keeps the turn alive (R82).
     fn cast_face(radiant: bool, library: Vec<Value>, seed: &str) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
@@ -131,9 +113,7 @@ mod tests {
         cast_face(false, library, seed)
     }
 
-    /// The effects a face returns, by `kind`. A hook reads no more of its context than its card's
-    /// declared `chance` (R1748003), so a context built at rest over a scenario's state will do, naming
-    /// the card's definition to read it off.
+    /// The effects a face returns, by `kind`; a hook reads only its card's declared `chance` (R1748003).
     fn effect_kinds(hook: Option<&Hook>) -> Vec<&'static str> {
         let Some(hook) = hook else {
             return vec![];
@@ -146,8 +126,7 @@ mod tests {
         hook(&mut ctx).iter().map(|effect| effect.kind).collect()
     }
 
-    /// p1 casts the base face over `library` after `buffs` Buffs, or one Nerf for `None`, of its
-    /// declared `chance`; the cards left Radiant.
+    /// p1 casts the base face over `library` after `buffs` Buffs (one Nerf for `None`) of its `chance`.
     fn converted_tuned(buffs: Option<usize>, seed: &str) -> usize {
         let mut s = scenario(json!({
             "seed": seed,
@@ -175,21 +154,18 @@ mod tests {
             .iter()
             .filter(|card| card.radiant)
             .count();
-        // A Nerf takes it to 40%: the same rolls keep no more cards (each roll below 0.4 is below 0.5).
         assert!(converted_tuned(None, "selective-breeding-tuned") <= plain);
-        // Five Buffs take it to its bound of 100%: every card left becomes Radiant.
         assert_eq!(converted_tuned(Some(5), "selective-breeding-tuned"), 50);
     }
 
     #[test]
     fn r1748003_r767000_the_v0_4_4b_kept_script_keeps_its_printed_chance() {
         crate::under_kept(ID, script_v0_4_4b(), || {
-            // The kept script never reads the declared number: five Buffs leave it at 30%.
             assert!(converted_tuned(Some(5), "selective-breeding-tuned") < 50);
         });
     }
 
-    /// Issue #3136: the base face's declared `chance` is 50, from 30; the Radiant face's stays 100.
+    /// R1748003: the base face's declared `chance` is 50, the Radiant face's 100.
     #[test]
     fn issue_3136_the_declared_chance_is_50_on_the_base_face_and_100_on_the_radiant() {
         crate::register_all();
@@ -212,7 +188,6 @@ mod tests {
         ids
     }
 
-    /// "#42 Selective Breeding — base"
     mod base {
         use super::*;
 
@@ -232,8 +207,8 @@ mod tests {
         fn r831014_r65_an_x_card_counts_as_0_an_embiggen_card_at_its_base_price_and_a_cost_change_counts() {
             let library = vec![
                 json!("core-024"),                           // Efficiency Dividend, X: 0 out of play.
-                json!("core-056"),                           // Jilliax: embiggen, its base price.
-                json!("core-046"),                           // Suppressive Aura: embiggen, its base price.
+                json!("core-056"),                           // Jilliax: embiggen, base price.
+                json!("core-046"),                           // Suppressive Aura: embiggen, base price.
                 json!({ "def": MENACE, "costMod": -1 }),     // (3) made (2): exiled.
                 json!({ "def": VANILLA, "costMod": 2 }),     // (1) made (3): kept.
                 json!(MENACE),                               // (3): kept.
@@ -260,7 +235,6 @@ mod tests {
 
             assert_eq!(remaining.len(), 50);
             let converted = remaining.iter().filter(|card| card.radiant).count();
-            // One roll for the whole zone would give 0 or 50; 50 independent 50% rolls give neither.
             assert!(converted > 0);
             assert!(converted < 50);
         }
@@ -290,8 +264,7 @@ mod tests {
         }
     }
 
-    /// R1438: given Lucky 1, the base face rolls each remaining card twice at 50% and keeps a success:
-    /// 50 more draws than the plain base face over the same exile, and more cards come up Radiant.
+    /// R1438: given Lucky 1, the base face rolls each card twice at 50%: more cards come up Radiant.
     #[test]
     fn r1438_given_lucky_1_the_base_face_rolls_twice_and_keeps_the_better() {
         let plain = cast(mixed(), "selective-breeding-lucky");
@@ -313,7 +286,6 @@ mod tests {
         assert!(converted(&lucky) < 50);
     }
 
-    /// "#42 Selective Breeding — radiant"
     mod radiant {
         use super::*;
 
@@ -350,7 +322,6 @@ mod tests {
                     "seed": "selective-breeding-evolves",
                     "p1": {
                         "hand": [{ "def": "core-042", "radiant": radiant }, "core-021"],
-                        // C+ #49 Jay Fungus, made (4) so the exile leaves it, beside a (3) Menace.
                         "library": [{ "def": "classicplus-049", "costMod": 2 }, "core-019"],
                     },
                 }));
@@ -392,7 +363,6 @@ mod tests {
         }
     }
 
-    /// "#42 Selective Breeding — R311 the owner's library list"
     mod r311_the_owners_library_list {
         use super::*;
 

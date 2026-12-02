@@ -1,11 +1,6 @@
-//! SPEC §8.13 IA #85 Merge Conflict ((2) Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Fuse two friendly Units."
-//!   Radiant: "Fuse two friendly Units. The result has Rush and Divine Shield."
-//!
-//! Two declared friendly Units (R703: the play needs both), aimed to help (R656). The first one
-//! chosen is kept and the second fused into it (R77, R4588003): the fused-in card ceases to exist
-//! with no Death, and its Cry never runs. The Radiant face then grants the result Rush and Divine
-//! Shield.
+//! SPEC §8.13 IA #85 Merge Conflict (R4577000).
+//! Two declared friendly Units (R703, aimed to help R656): the first chosen is kept, the second
+//! fused into it (R77, R4588003) with no Death and no Cry.
 
 use jackioh_engine::prelude::*;
 
@@ -54,7 +49,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #85 Merge Conflict — SPEC §8.13 row 85 (R4588003).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -73,7 +67,6 @@ mod tests {
         }))
     }
 
-    /// Fuse p1's lanes 1 and 2, in that order.
     fn fuse(s: &mut Scenario) {
         let (first, second) = (s.unit_at(P1, 1), s.unit_at(P1, 2));
         s.play(

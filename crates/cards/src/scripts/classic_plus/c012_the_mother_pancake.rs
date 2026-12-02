@@ -1,9 +1,6 @@
-//! C+ #12 The Mother Pancake (SPEC §8.7 row 12): (3) Unit, Pancake, Legendary, 5/5 → 10/10
-//! (8/8 → 16/16 until issue #3138).
-//!   Base:    "Taunt. End of turn: Add {tokens} random Pancake token(s) to your hand."
-//!   Radiant: the same at 10/10 with 2 tokens (the catalog's `tokens` param).
-//! The pool is the eight Pancake tokens, C+ #12.1–#12.8, which the text names (§5.1), on their base
-//! faces, repeats allowed (R60); a full hand burns what doesn't fit (§2.4).
+//! C+ #12 The Mother Pancake (SPEC §8.7 row 12, R4, R60, R97, §5.1, §2.4).
+//! The pool is the eight Pancake tokens, C+ #12.1–#12.8, on their base faces, repeats allowed (R60); a
+//! full hand burns what doesn't fit.
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
@@ -22,13 +19,11 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
     CardScripts {
-        // The Radiant face differs only in its stats and its `tokens` value, both catalog data.
+        // Same script on both faces.
         radiant: base.clone(),
         base,
     }
 }
-
-// C+ #12 The Mother Pancake — SPEC §8.7 row 12, R4, R60, R97.
 
 #[cfg(test)]
 mod tests {
@@ -45,7 +40,6 @@ mod tests {
 
     use crate::js;
 
-    /// C+ #12.1 to #12.8.
     fn pancake_tokens() -> Vec<String> {
         (1..=8).map(|k| format!("classicplus-012-{k}")).collect()
     }
@@ -76,7 +70,6 @@ mod tests {
         (s, added)
     }
 
-    /// Issue #3138: a 5/5, Radiant 10/10, from 8/8 and 16/16, for the same (3), with Taunt and its tokens.
     #[test]
     fn issue_3138_it_enters_as_a_5_5_radiant_a_10_10_for_3_mana() {
         for (radiant, attack, health) in [(false, 5, 5), (true, 10, 10)] {
@@ -101,7 +94,6 @@ mod tests {
             assert!(s.stats(MOTHER).keywords.contains(&Keyword::Taunt));
         }
 
-        /// at its controller's end of turn adds one Pancake token
         #[test]
         fn at_its_controllers_end_of_turn_adds_one_pancake_token() {
             let (_s, added) = at_end_of_turn(false, None, None);
@@ -124,7 +116,6 @@ mod tests {
             assert_eq!(seen, expected);
         }
 
-        /// not at the opponent's end of turn
         #[test]
         fn not_at_the_opponents_end_of_turn() {
             let mut s = scenario(json!({
@@ -185,7 +176,6 @@ mod tests {
     mod radiant {
         use super::*;
 
-        /// 10/10 Taunt, adding 2 Pancake tokens
         #[test]
         fn ten_10_taunt_adding_2_pancake_tokens() {
             let (mut s, added) = at_end_of_turn(true, None, None);

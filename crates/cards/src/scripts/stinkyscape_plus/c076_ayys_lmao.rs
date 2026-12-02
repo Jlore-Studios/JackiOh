@@ -1,31 +1,23 @@
-//! SPEC §8.12 S+ #76 Ayys LMAO, a card of the Stinkyscape+ set (R1420, R3535000). (2) Spell,
-//! Common.
-//!   Base:    "Summon a mix of {summons} Cloaked Ayy tokens or Cloaked Tiny Asteroids."
-//!   Radiant: "Summon a mix of {summons} Radiant Cloaked Ayy tokens or Cloaked Tiny Asteroids."
-//!
-//! `summons` summons (3), each its own fair pick between the Ayy (S+ #76.1) and Stinkyscape #169 Tiny
-//! Asteroid ("Small Asteroids", R3557003), repeats allowed with no limit from the pool's two (R60). The
-//! pick is drawn in the Cry, so a replay folds it (§9.3), and each summon is a fresh card of the pick's
-//! definition with no Cry (R1). Each summon is set face-down in the leftmost open backrow zone by its
-//! Cloaked, the Ayy's printed and the asteroid's granted by the summon, silently (`setCloaked`, R4327000,
-//! R4327002), hidden from the opponent until its Activate: Reveal; with no backrow zone open it is
-//! summoned face-up into the leftmost open unit zone (R64). Neither the set nor the reveal is a Unit
-//! summoned (R4327001). A full board summons fewer (R129). The Radiant face's Ayys are Radiant (4/4 and
-//! Poisonous), read as the card they are while set (R783005); the adjective is the Ayy's, so its
-//! asteroids stay base.
+//! SPEC §8.12 S+ #76 Ayys LMAO (R1420, R3535000).
+//! `summons` summons, each a fair pick between the Ayy (S+ #76.1) and Stinkyscape #169 Tiny Asteroid
+//! ("Small Asteroids", R3557003), repeats allowed (R60). The pick is drawn in the Cry, so a replay folds it
+//! (§9.3); each summon is a fresh card with no Cry (R1). Each is set face-down in the leftmost open backrow
+//! zone by its Cloaked (printed on the Ayy, granted to the asteroid by the summon), silently (`setCloaked`,
+//! R4327000, R4327002), hidden until its Activate: Reveal; with no backrow open it is summoned face-up
+//! into the leftmost open unit zone (R64). Neither set nor reveal is a Unit summoned (R4327001). A full
+//! board summons fewer (R129). The Radiant face's Ayys are Radiant, read as the card they are while set
+//! (R783005); its asteroids stay base.
 
 use jackioh_engine::effects::summon;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-076";
 
-/// S+ #76.1 Ayy, the token.
 const AYY: &str = "stinkyscapeplus-076-1";
-/// Stinkyscape #169 Tiny Asteroid, the card the text calls "Small Asteroids" (R3557003).
+/// The card the text calls "Small Asteroids" (R3557003).
 const ASTEROID: &str = "stinkyscape-169";
 
-/// The Cry: `summons` fair picks, each summoned set face-down by its Cloaked when `set` (R4327002), else
-/// as through v0.6.8b (R3557003).
+/// The Cry: `summons` fair picks, set face-down by Cloaked when `set` (R4327002), else as through v0.6.8b.
 fn ayys(radiant: bool, set: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -58,8 +50,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R4327002: the Ayys standing in the backrow and the asteroids in the unit row (R3557003),
-/// through v0.6.8b (issue #4327); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000, R4327002: replays through v0.6.8b (Ayys in the backrow, asteroids in the unit row, R3557003).
 pub fn script_v0_6_8b() -> CardScripts {
     CardScripts {
         base: ayys(false, false),
@@ -67,7 +58,6 @@ pub fn script_v0_6_8b() -> CardScripts {
     }
 }
 
-// S+ #76 Ayys LMAO — SPEC §8.12 row 76 (R3557003, R4327000–R4327002).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -78,7 +68,7 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
     const FILLER: &str = "core-005";
-    /// C #5 Tesla: "Reveals when your opponent summons a Unit".
+    /// C #5 Tesla: reveals on a Unit summoned.
     const TESLA: &str = "classic-005";
 
     fn board(radiant: bool, seed: &str, p1: Value) -> Scenario {
@@ -96,7 +86,6 @@ mod tests {
         scenario(json!({ "seed": seed, "p1": p1, "p2": p2 }))
     }
 
-    /// Every card the cast summoned, by definition.
     fn summoned(s: &Scenario) -> Vec<CardInstance> {
         let side = &s.state().players[P1];
         let mut cards: Vec<CardInstance> = side.units.iter().flatten().filter_map(|pile| pile.first().cloned()).collect();
@@ -105,7 +94,6 @@ mod tests {
         cards
     }
 
-    /// Whether this card is set face-down by its Cloaked.
     fn is_set(card: &CardInstance) -> bool {
         card.set_as.map(|stamp| stamp.reveal) == Some(RevealAt::Cloaked)
     }
@@ -228,7 +216,6 @@ mod tests {
             };
             s.activate(ayy.id.as_str(), json!({ "ability": "reveal" }));
             assert!(matches!(s.card(ayy.id.as_str()).zone, Zone::Field { row: Row::Units, .. }), "the Ayy came out");
-            // Its own Reveal fires it as a Trap; Tesla answers nothing.
             assert!(
                 s.events_of("trapFired").iter().all(|event| matches!(event,
                     GameEvent::TrapFired { instance_id, .. } if *instance_id == ayy.id)),
@@ -315,8 +302,7 @@ mod tests {
         assert!(checked);
     }
 
-    /// R767000, R3557003: through v0.6.8b the Ayys stood in the backrow as Units and the asteroids took
-    /// the unit row, face-up, and a replay of those games folds under that script.
+    /// R767000, R3557003: through v0.6.8b the Ayys stood in the backrow as Units; that replay folds under it.
     #[test]
     fn r3557003_r767000_the_kept_v0_6_8b_script_stands_the_ayys_in_the_backrow_and_the_asteroids_in_the_unit_row() {
         crate::under_kept(ID, script_v0_6_8b(), || {

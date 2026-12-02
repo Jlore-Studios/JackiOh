@@ -1,32 +1,23 @@
 //! #50 K-Pop Fanatic (SPEC §8.2; R13, R15, R46, R62, R68, R76, R81, R90, R126, R127, R174, R275, R282,
-//! R437, R767000, R1045000, R4205000).
-//!   (3) Unit, Human, Epic, 1/1 → 2/2 ((2) until issue #4154).
-//!   Base:    "Cry: Allure an enemy permanent."
-//!   Radiant: "Cry: Allure an enemy permanent. Make it Radiant when you steal it." (R275; the Divine
-//!            Shield it printed went in issue #4292, and the Can't Defend both faces printed from #2657,
-//!            R2657000, in issue #4154).
-//!
+//! R437, R767000, R1045000, R2657000, R4205000).
 //! Allure (§6.3, R963, R1045000) is a delayed steal; like every steal it destroys a target with no open
-//! zone in its row, past Indestructible (R4205000). The target is declared at PLAY time (R81) over both enemy rows (§6.3),
-//! validated by R90; a face-down trap may be named unseen (§9.1), a Stack pile offers its top (R13).
-//! The delay (§8.2 Engine cell) is keyed to the TARGET, so it fires even if K-Pop Fanatic died (R76,
-//! R127); R62 and R68 order it, `run_resume` re-enters it through `resume` alone (§10.6), hence
+//! zone, past Indestructible (R4205000). The target is declared at PLAY time (R81) over both enemy rows
+//! (§6.3), validated by R90; a face-down trap may be named unseen (§9.1), a Stack pile offers its top (R13).
+//! The delay (§8.2 Engine cell) is keyed to the TARGET, so it fires even if K-Pop Fanatic died (R76, R127);
+//! R62 and R68 order it, `run_resume` re-enters it through `resume` alone (§10.6), hence
 //! `hook: RESUME_HOOK` (R126). Its fizzles (R76, R174) and R15's placement are the engine's. The rider
 //! (R282) lands only on a card the steal took; the target carries Allure's pink mark until then (R437).
-//! `script_v0_3_7b` is the plain steal of v0.3.7b and before, kept for its replays (R767000).
+//! `script_v0_3_7b` is the plain steal, kept for its replays (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-050";
 
-/// The step `state.delayed` re-enters at the start of this player's next turn (§10.6, R62).
 const STEAL_STEP: &str = "steal";
 
-/// The one thing the continuation captures: which permanent was chosen (§8.2 Engine cell).
 const TARGET_KEY: &str = "targetId";
 
-/// The delayed steal as one version of the card makes it: the mark its target carries while it waits
-/// (R437).
+/// The delayed steal as one version makes it: the mark its target carries while it waits (R437).
 #[derive(Clone, Copy)]
 struct Pending {
     mark: &'static str,
@@ -34,7 +25,6 @@ struct Pending {
 }
 
 impl Pending {
-    /// The `CardMark` literal `delay` takes.
     fn mark_json(&self) -> Value {
         json!({ "mark": self.mark, "color": self.color })
     }
@@ -53,14 +43,13 @@ const ALLURE: Pending = Pending {
     color: ALLURE_MARK_COLOR,
 };
 
-/// R767000: the plain steal of v0.3.7b and before: a purple `steal` mark. Its target with no room was
-/// left with the opponent (R15) until R4205000, which destroys it under every version.
+/// R767000: the plain steal of v0.3.7b and before: a purple `steal` mark; no room left the target with the
+/// opponent (R15) until R4205000.
 const PLAIN_STEAL: Pending = Pending {
     mark: "steal",
     color: "purple",
 };
 
-/// The play-time pick (R81), read straight off the context — reading state is not mutating it.
 fn chosen_instance_id(ctx: &EffectContext<'_>) -> Option<String> {
     match ctx.targets.first() {
         Some(Selection::Instance { instance_id }) => Some(instance_id.clone()),
@@ -68,7 +57,6 @@ fn chosen_instance_id(ctx: &EffectContext<'_>) -> Option<String> {
     }
 }
 
-/// The captured id, narrowed rather than cast: `data` is JSON that crossed a turn boundary.
 fn captured_target_id(ctx: &EffectContext<'_>) -> Option<String> {
     ctx.data.get(TARGET_KEY).and_then(Value::as_str).map(str::to_string)
 }
@@ -83,7 +71,6 @@ fn on_top_of_its_pile(state: &GameState, card: &CardInstance) -> bool {
     }
 }
 
-/// R282, before the steal: the card stands on the field under the other player, so it can be taken.
 fn takeable(ctx: &EffectContext<'_>, id: &str) -> bool {
     let state: &GameState = &*ctx.state;
     match find_instance(state, id) {
@@ -92,7 +79,6 @@ fn takeable(ctx: &EffectContext<'_>, id: &str) -> bool {
     }
 }
 
-/// R282, after the steal: the card stands on the field under this player.
 fn held_now(ctx: &EffectContext<'_>, id: &str) -> bool {
     let state: &GameState = &*ctx.state;
     match find_instance(state, id) {
@@ -101,8 +87,7 @@ fn held_now(ctx: &EffectContext<'_>, id: &str) -> bool {
     }
 }
 
-/// R62's continuation, registered once in the `resume` table (R126). R76's fizzles are steal's own
-/// no-ops: a target gone from the field, or one already yours.
+/// R62's continuation, registered once in the `resume` table (R126). R76's fizzles are steal's own no-ops.
 fn steal_step(ctx: &mut EffectContext<'_>, pending: Pending) -> Vec<Effect> {
     let Some(target_id) = captured_target_id(ctx) else {
         return vec![];
@@ -137,7 +122,6 @@ fn radiant_steal_step(ctx: &mut EffectContext<'_>, pending: Pending) -> Vec<Effe
     effects
 }
 
-/// The Cry both faces share: choose the enemy permanent and arm the steal (§8.2 Engine cell).
 fn kpop_fanatic(pending: Pending, step: Hook) -> Script {
     Script {
         // §6.3: a permanent is a Unit, Field Spell, Trap or Field Trap, so both enemy rows are offered.
@@ -155,10 +139,9 @@ fn kpop_fanatic(pending: Pending, step: Hook) -> Script {
                 "step": STEAL_STEP,
                 "hook": RESUME_HOOK,
                 "data": { TARGET_KEY: target_id },
-                // R174: a target that leaves the field before the steal fires is gone for good, even if the
-                // same card is back by then (bounced and replayed, or a Reborn body) — R76's fizzle.
+                // R174: a target that leaves the field before the steal fires is gone for good, even if
+                // the same card is back by then — R76's fizzle.
                 "watch": target_id,
-                // R437: and it carries the steal's mark in both views while it waits.
                 "mark": pending.mark_json(),
             })))]
         })),
@@ -167,7 +150,6 @@ fn kpop_fanatic(pending: Pending, step: Hook) -> Script {
     }
 }
 
-/// Both faces as one version makes them: the same Cry, the radiant face's step adding R282's rider.
 fn scripts_with(pending: Pending) -> CardScripts {
     CardScripts {
         base: kpop_fanatic(pending, hook(move |ctx| steal_step(ctx, pending))),
@@ -179,17 +161,15 @@ pub fn script() -> CardScripts {
     scripts_with(ALLURE)
 }
 
-/// R767000: the scripts v0.3.7b and every version before it ran; `KEPT_SCRIPTS` folds those versions'
-/// replays under them.
+/// R767000: kept for replays through v0.3.7b.
 pub fn script_v0_3_7b() -> CardScripts {
     scripts_with(PLAIN_STEAL)
 }
 
-// #50 K-Pop Fanatic — SPEC §8.2, BUILD M4-T4 (R1045000, R76).
-//
-// Every case crosses a turn boundary, so both sides keep a card in hand, a unit and library cards: R82
-// auto-ends a turn with nothing left and an empty library adds fatigue. Two `end_turn()`s return to p1's
-// start of turn, where `turn::run_delayed` resolves the entry before any start-of-turn trigger (R62).
+// #50 K-Pop Fanatic (R1045000, R76).
+// Every case crosses a turn boundary, so both sides keep a card in hand, a unit and library cards (R82
+// auto-end, fatigue). Two `end_turn()`s reach p1's next start of turn, where `turn::run_delayed` resolves
+// the entry before any start-of-turn trigger (R62).
 #[cfg(test)]
 mod tests {
     use crate::js;
@@ -204,7 +184,6 @@ mod tests {
     const SEVEN_SEVEN: &str = "core-025";
     const DUELIST: &str = "core-045";
     const ROCK: &str = "core-066";
-    /// A (0) Spell its holder could still play, so a turn here never ends by itself (R82).
     const FILLER: &str = "core-010";
     const MENACE: &str = "core-019";
     const LIBRARY: [&str; 3] = [SEVEN_SEVEN, "core-008", "core-020"];
@@ -225,7 +204,6 @@ mod tests {
         g.events().iter().filter(|event| event.event_type() == kind).count()
     }
 
-    /// Hand the turn over until `player` is the active one (R82 can end a turn with nothing left in it).
     fn until_active(g: &mut Scenario, player: PlayerId) {
         if g.state().active != player {
             g.end_turn();
@@ -264,8 +242,6 @@ mod tests {
         json!({ "type": "marked", "instanceId": instance_id, "mark": "allure", "color": "pink", "added": added })
     }
 
-    /// The marks a card's view carries, wherever the viewer sees it on the field: the marks JSON, `Null`
-    /// for a card on the field with none, or `"not on the field"`.
     fn marks_in(view: &PlayerView, instance_id: &str) -> Value {
         let view = js(view);
         for side in ["you", "opponent"] {
@@ -304,7 +280,6 @@ mod tests {
 
             g.play(KPOP, pick::targets(pick::id(&prey.id)));
 
-            // The choice was made at play time, so resolution never paused (R81, §10.6).
             assert!(g.state().pending.is_none());
             assert_eq!(unit_id(&g, P2, 4), Some(prey.id.clone()));
             assert_eq!(g.card(&prey).controller, P2);
@@ -331,7 +306,6 @@ mod tests {
             g.play(KPOP, pick::targets(pick::id(&prey.id)));
 
             g.end_turn();
-            // The entry names p1's start of turn, so the opponent's start of turn does not fire it.
             assert_eq!(g.state().active, P2);
             assert_eq!(g.state().delayed.len(), 1);
             assert_eq!(unit_id(&g, P2, 2), Some(prey.id.clone()));
@@ -343,7 +317,6 @@ mod tests {
             assert!(g.unit(P2, 2).is_none());
             assert_eq!(g.card(&prey).controller, P1);
             assert_eq!(g.card(&prey).owner, P2);
-            // The base face has no rider: the stolen card keeps its face (R282 is the radiant face's).
             assert!(!g.card(&prey).radiant);
             assert_eq!(count_events(&g, GameEventType::RadiantSet), 0);
             assert!(g.state().delayed.is_empty());
@@ -364,7 +337,6 @@ mod tests {
             g.end_turn();
             g.end_turn();
 
-            // Lanes 1 and 2 are taken, so `first_free_zone` lands it in lane 3.
             assert_eq!(unit_id(&g, P1, 3), Some(prey.id.clone()));
         }
 
@@ -391,7 +363,6 @@ mod tests {
 
             g.end_turn();
 
-            // R76: the continuation lives in `state.delayed`, not on the unit.
             assert_eq!(unit_id(&g, P1, 2), Some(prey.id.clone()));
             assert_eq!(g.card(&prey).controller, P1);
             // A steal moves `controller` alone: the card never leaves the field, so R78's reset does not run.
@@ -408,7 +379,6 @@ mod tests {
             g.play(KPOP, pick::targets(pick::id(&prey.id)));
 
             g.end_turn();
-            // The 4/3 throws itself at a 10/10 Indestructible wall and dies.
             g.attack(&prey, "core-066");
             g.expect_in_zone(&prey, "graveyard");
 
@@ -424,7 +394,6 @@ mod tests {
         #[test]
         fn r76_base_it_fizzles_when_the_target_is_already_under_your_control() {
             let mut g = scenario(json!({
-                // K-Pop Fanatic costs 3 and Snom Bunny Mind Control 6 (issue #4154).
                 "p1": { "hand": [KPOP, "core-049"], "library": LIBRARY, "mana": 9 },
                 "p2": { "hand": [FILLER], "field": [{ "def": SEVEN_SEVEN, "lane": 2 }], "library": LIBRARY },
             }));
@@ -439,7 +408,6 @@ mod tests {
 
             assert_eq!(g.card(&prey).controller, P1);
             assert!(g.state().delayed.is_empty());
-            // One steal, not two: `take_control` refuses a card this player already controls.
             assert_eq!(count_events(&g, GameEventType::ControlChanged), 1);
         }
 
@@ -453,7 +421,6 @@ mod tests {
 
             g.play(KPOP, pick::targets(pick::id(&prey.id)));
             let fanatic = g.unit_at(P1, 1);
-            // The radiant 2/2 upgrades its stats and its rider alone: its Divine Shield went in issue #4292.
             g.expect_stats(&fanatic, json!({ "attack": 2, "maxHealth": 2, "health": 2 }));
             assert!(g.stats(&fanatic).keywords.is_empty());
 
@@ -470,8 +437,7 @@ mod tests {
         #[test]
         fn radiant_the_steal_still_fires_after_a_radiant_k_pop_fanatic_dies_r76() {
             crate::register_all();
-            // The radiant 2/2 has no Divine Shield since issue #4292, so the Duelist's one hit kills it in
-            // the turn before the steal (R76), and the 7/7 stays where it is to be taken.
+            // No Divine Shield on the radiant 2/2, so the Duelist's one hit kills it before the steal (R76).
             let mut g = scenario(json!({
                 "p1": { "hand": [{ "def": KPOP, "radiant": true }, FILLER], "library": LIBRARY },
                 "p2": {
@@ -496,7 +462,6 @@ mod tests {
 
             assert_eq!(unit_id(&g, P1, 4), Some(prey.id.clone()));
             assert_eq!(g.card(&prey).controller, P1);
-            // R282: and so is its rider — the face that ran the Cry is stored with the entry.
             assert!(g.card(&prey).radiant);
         }
 
@@ -520,8 +485,7 @@ mod tests {
             assert_eq!(def.cost, CardCost::Fixed(3));
             assert_eq!((def.base.attack, def.base.health), (Some(1), Some(1)));
             assert_eq!((def.radiant.attack, def.radiant.health), (Some(2), Some(2)));
-            // The radiant face prints no keyword: its Divine Shield went in issue #4292, and the Can't Defend
-            // both faces had from #2657 (R2657000) in issue #4154.
+            // The radiant face prints no keyword (R2657000).
             assert!(def.radiant.keywords.is_empty());
             assert!(def.base.keywords.is_empty());
 
@@ -532,7 +496,6 @@ mod tests {
             assert!(base.cry.is_some());
             assert!(radiant.cry.is_some());
             let base_step = base.resume.get("steal").expect("the base face's steal step");
-            // R282: the radiant face's step is its own — the steal plus "it becomes Radiant".
             let radiant_step = radiant.resume.get("steal").expect("the radiant face's steal step");
             assert!(!std::sync::Arc::ptr_eq(radiant_step, base_step));
         }
@@ -558,7 +521,6 @@ mod tests {
             assert_eq!(unit_id(&g, P1, 2), Some(prey.id.clone()));
             assert_eq!(g.card(&prey).controller, P1);
             assert!(g.card(&prey).radiant);
-            // #25's Radiant face: a 14/14 with Armor 7 and Reborn, the 2 damage still on it.
             g.expect_stats(&prey, json!({ "attack": 14, "maxHealth": 14, "health": 12 }));
             let kinds: Vec<KeywordKind> = g.stats(&prey).keywords.iter().map(|keyword| keyword.kind()).collect();
             assert_eq!(kinds, vec![KeywordKind::Armor, KeywordKind::Reborn]);
@@ -617,7 +579,6 @@ mod tests {
             g.play(KPOP, pick::targets(pick::id(&prey.id)));
             g.end_turn();
 
-            // #17 Flood bounces every unit on both sides, the prey into p2's hand.
             g.play(FLOOD, json!({}));
             g.expect_in_zone(&prey, "hand");
             until_active(&mut g, P1);
@@ -633,7 +594,6 @@ mod tests {
         fn r282_a_target_bounced_and_replayed_is_a_new_arrival_neither_stolen_nor_made_radiant_r174_r78() {
             let mut g = scenario(json!({
                 "p1": { "hand": [radiant_kpop(), FILLER], "field": [{ "def": VANILLA, "lane": 1 }], "library": LIBRARY },
-                // The Coin pays for the replay: Flood costs 4.
                 "p2": { "hand": [FLOOD, FILLER, "core-t-coin"], "field": [{ "def": VANILLA, "lane": 2 }], "library": LIBRARY },
             }));
             let prey = g.unit_at(P2, 2);
@@ -662,7 +622,6 @@ mod tests {
             g.play(KPOP, pick::targets(pick::id(&prey.id)));
             g.end_turn();
 
-            // p2 stacks Felinor Fiender onto the prey's zone: the prey is dormant (§3.2, R13).
             g.play(FIENDER, json!({ "zone": 2 }));
             let fiender = match g.unit(P2, 2) {
                 Some(unit) if unit.def_id == FIENDER => unit.clone(),
@@ -680,13 +639,11 @@ mod tests {
         #[test]
         fn r282_a_target_already_this_player_s_is_not_made_radiant_the_delayed_steal_took_nothing_r76() {
             let mut g = scenario(json!({
-                // K-Pop Fanatic costs 3 and Snom Bunny Mind Control 6 (issue #4154).
                 "p1": { "hand": [radiant_kpop(), MIND_CONTROL], "library": LIBRARY, "mana": 9 },
                 "p2": { "hand": [FILLER], "field": [{ "def": SEVEN_SEVEN, "lane": 2 }], "library": LIBRARY },
             }));
             let prey = g.unit_at(P2, 2);
             g.play(KPOP, pick::targets(pick::id(&prey.id)));
-            // Base #49 takes the same permanent this turn, with no rider of its own.
             g.play(MIND_CONTROL, pick::targets(pick::id(&prey.id)));
             assert_eq!(g.card(&prey).controller, P1);
 
@@ -739,7 +696,6 @@ mod tests {
             }));
             let prey = g.unit_at(P2, 2);
             g.play(KPOP, pick::targets(pick::id(&prey.id)));
-            // Radiant GIGA Glowy Jelly Bean makes every permanent p1 controls Radiant, the Fanatic included.
             g.play("core-029", json!({}));
             assert!(g.card(KPOP).radiant);
 
@@ -785,9 +741,7 @@ mod tests {
             assert_eq!(s.card(&kpop).damage, 0);
             assert!(!s.stats(&kpop).keywords.iter().any(|k| k.kind() == KeywordKind::DivineShield));
 
-            // #81 dies to #19 and its Death makes p1's other units Radiant. #50's radiant face prints no
-            // Divine Shield since issue #4292 (it did before), so the flip lends none (§5.2) and the spent
-            // granted shield stays spent.
+            // #81 dies and its Death makes p1's other units Radiant: the flip lends no Divine Shield (§5.2).
             s.attack(SAINTESS, &menace);
             assert!(s.card(&kpop).radiant);
             let kinds: Vec<KeywordKind> = s.stats(&kpop).keywords.iter().map(|k| k.kind()).collect();
@@ -854,7 +808,6 @@ mod tests {
         fn r437_r174_the_mark_goes_the_moment_the_target_leaves_the_field_with_the_steal() {
             let mut g = scenario(json!({
                 "p1": { "hand": [KPOP, FILLER], "library": LIBRARY },
-                // Flood (4) bounces every unit: p2 takes the prey back to hand on its own turn.
                 "p2": { "hand": [FLOOD, FILLER], "field": [{ "def": SEVEN_SEVEN, "lane": 2 }], "library": LIBRARY },
             }));
             let prey = g.unit_at(P2, 2);
@@ -866,7 +819,6 @@ mod tests {
             g.expect_in_zone(&prey, "hand");
             assert!(g.state().delayed.is_empty());
             assert_eq!(mark_events(g.last_events()), vec![marked(&prey.id, false)]);
-            // The removal comes after the bounce that ended it.
             let types: Vec<GameEventType> = g.last_events().iter().map(|event| event.event_type()).collect();
             let last_marked = types
                 .iter()
@@ -919,7 +871,6 @@ mod tests {
         #[test]
         fn r437_s9_3_in_a_real_game_the_mark_rides_the_log_folding_it_rebuilds_the_same_marked_state_and_views() {
             crate::register_all();
-            // p1's deck holds K-Pop Fanatic; p2's cheap Units give it a target on p1's second turn.
             let p1_deck: Vec<String> = [
                 KPOP, "core-002", "core-005", "core-006", "core-008", "core-011", "core-012", "core-013", "core-015",
                 "core-016", "core-019", "core-020", "core-025", "core-026", "core-032", "core-036", "core-043",
@@ -962,8 +913,6 @@ mod tests {
                 let keep: Vec<String> = state.players[player].hand.iter().map(|card| card.id.clone()).collect();
                 state = act(&mut log, &state, json!({ "type": "mulligan", "keep": keep, "playerId": player }));
             }
-            // With K-Pop Fanatic at (3) (issue #4154), p1's 1 mana of turn 1 may pay for nothing, and the turn
-            // has then ended by itself (R82).
             if state.active == P1 {
                 state = act(&mut log, &state, json!({ "type": "endTurn", "playerId": "p1" }));
             }
@@ -981,7 +930,6 @@ mod tests {
                 json!({ "type": "play", "instanceId": token.id, "zone": { "row": "units", "lane": 1 }, "playerId": "p2" }),
             );
             state = act(&mut log, &state, json!({ "type": "endTurn", "playerId": "p2" }));
-            // K-Pop Fanatic costs (3): the turns pass until p1's begins with 3 mana.
             while !(state.active == P1 && state.players.p1.mana.current >= 3) {
                 let active = state.active;
                 state = act(&mut log, &state, json!({ "type": "endTurn", "playerId": active }));
@@ -1024,13 +972,9 @@ mod tests {
     mod n50_k_pop_fanatic_r1045000_allure_reaches_every_permanent {
         use super::*;
 
-        /// Core #66 Rock Wall: Indestructible, so an ordinary destroy leaves it standing (R46), though a
-        /// steal with no room for it does not (R4205000).
         const WALL: &str = "core-066";
-        /// Core #75 Infinite Reserves: a Field Spell with nothing to do in these cases.
         const RESERVES: &str = "core-075";
 
-        /// p1's unit row is full but for the zone K-Pop Fanatic takes, and `prey` is p2's only card.
         fn full_row(prey: Value) -> Scenario {
             scenario(json!({
                 "p1": {
@@ -1050,7 +994,6 @@ mod tests {
             let old_radiant = "Divine Shield\nCry: Choose an enemy permanent. At the start of your next turn, steal it and make it Radiant.";
 
             assert_eq!(def.base.text, "Cry: Allure an enemy permanent.");
-            // Issue #4292 took the radiant face's Divine Shield line.
             assert_eq!(def.radiant.text, "Cry: Allure an enemy permanent. Make it Radiant when you steal it.");
             assert!(def.base.text.len() < old_base.len());
             assert!(def.radiant.text.len() < old_radiant.len());

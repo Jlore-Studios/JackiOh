@@ -1,38 +1,25 @@
-//! #49 Snom Bunny Mind Control (SPEC §8.2): (6) Spell, Rare ((5) until issue #4154). "Float reduces cost. / Steal an enemy card.",
-//! radiant "Steal an enemy card. Make it Radiant."
-//!
-//! The radiant face steals the same card and then sets its flag (§8 Conventions), `steal`'s `radiant`, on a
-//! card the steal took only (R282's reading): one it had no room for is destroyed where it stands instead
-//! (R4205000) and made nothing.
-//!
-//! "Card" is any enemy permanent, a Unit, Field Spell, Trap or Field Trap, since issue #3139 (R3139002): a
-//! DECLARED play-time target (R81), validated by R90, only the top card of a Stack pile on offer (R13) and a
-//! face-down Trap offered by its id alone (R177). No enemy permanent fizzles and the spell still counts as
-//! played. It is the steal of v0.3.7b again, which `script_v0_3_7b` keeps for replays (R767000); through
-//! v0.5.11r (`script_v0_5_11o`, kept) it stole an enemy Unit only, since patch v0.3.12 (#1149), and cost (4).
-//!
-//! "Float reduces cost" (§6.2, R1563000) is the engine's `float_reduces_cost`, a hand trigger (R464) as
-//! Drone Core VIII's: each Float of its owner's lowers its cost by that much while it is in their hand,
-//! never in the deck (R2657002). At (6) it is past `MAX_MANA` and is played only after a Float or with mana
-//! gained (§2.3).
-//!
-//! Placement is §6.3 Steal and R15 (`effects/steal.rs`), and a card with no room is destroyed, past
-//! Indestructible (R4205000). Control is field-only (R12): only `controller`
-//! moves; owner, damage, buffs, counters and position stay (R78 is about leaving). `set_radiant` is the
-//! flag alone (R74): the base layer swaps, damage and buffs stay, no Cry re-fires (R22). It resolves by
-//! instance id, so the steal's zone move cannot make it miss.
+//! #49 Snom Bunny Mind Control (SPEC §8.2; R3139002, R1563000, R2657002).
+//! The radiant face steals the same card, then sets its flag (§8 Conventions): `steal`'s `radiant`, on a
+//! card the steal took only (R282); one with no room is destroyed where it stands (R4205000), made nothing.
+//! "Card" is any enemy permanent (R3139002): a DECLARED play-time target (R81), validated by R90, only a
+//! Stack pile's top on offer (R13), a face-down Trap by its id alone (R177). No enemy permanent fizzles and
+//! the spell still counts as played. `script_v0_3_7b` (R767000) and `script_v0_5_11o` keep the older
+//! steals (an enemy Unit only) for replays.
+//! "Float reduces cost" (§6.2, R1563000) is the engine's `float_reduces_cost`, a hand trigger (R464), never
+//! in the deck (R2657002); at (6) it needs a Float or extra mana (§2.3).
+//! Placement is §6.3 Steal and R15; no room destroys the card, past Indestructible (R4205000). Control is
+//! field-only (R12): only `controller` moves; the rest stays (R78 is about leaving). `set_radiant` is the
+//! flag alone (R74): no Cry re-fires (R22); it resolves by instance id, so the zone move cannot make it miss.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-049";
 
-/// "An enemy Unit": the enemy's Units, never a card of the backrow's other types.
 fn enemy_unit() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }))]
 }
 
-/// "An enemy card" (R3139002): §6.3's permanent is a Unit, Field Spell, Trap or Field Trap, so both enemy
-/// rows are on offer; v0.3.7b's declaration.
+/// "An enemy card" (R3139002): both enemy rows are on offer (§6.3).
 fn enemy_permanent() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit", "backrow"] }))]
 }
@@ -41,19 +28,17 @@ pub fn script() -> CardScripts {
     scripts_with(enemy_permanent, true)
 }
 
-/// R767000: the scripts v0.3.7b and every version before it ran, a steal of any enemy permanent with no
-/// Float; `KEPT_SCRIPTS` folds those versions' replays under them.
+/// R767000: kept for replays through v0.3.7b: a steal of any enemy permanent, no Float.
 pub fn script_v0_3_7b() -> CardScripts {
     scripts_with(enemy_permanent, false)
 }
 
-/// R767000: the scripts v0.5.11r and the versions back to patch v0.3.12 (#1149) ran, a steal of an enemy Unit
-/// with no Float; `KEPT_SCRIPTS` folds those versions' replays under them.
+/// R767000: kept for replays through v0.5.11r: a steal of an enemy Unit, no Float.
 pub fn script_v0_5_11o() -> CardScripts {
     scripts_with(enemy_unit, false)
 }
 
-/// `float`: whether "Float reduces cost" is printed (since issue #3139), a hand trigger on both faces.
+/// `float`: whether "Float reduces cost" is printed, a hand trigger on both faces.
 fn scripts_with(targets: fn() -> Vec<TargetDecl>, float: bool) -> CardScripts {
     let hand_triggers = || if float { vec![float_reduces_cost("snom-bunny-float-hand")] } else { vec![] };
     CardScripts {
@@ -74,8 +59,7 @@ fn scripts_with(targets: fn() -> Vec<TargetDecl>, float: bool) -> CardScripts {
     }
 }
 
-// #49 Snom Bunny Mind Control — SPEC §8.2, BUILD M4-T4, R15, R3139002.
-// Props: #25, #45, #8, #15, #41, and #14 Jlockeed's Weapons.
+// #49 Snom Bunny Mind Control (R15, R3139002).
 #[cfg(test)]
 mod tests {
     use super::{script_v0_3_7b, script_v0_5_11o};
@@ -87,20 +71,17 @@ mod tests {
     const SEVEN_SEVEN: &str = "core-025";
     const DUELIST: &str = "core-045";
     const VANILLA: &str = "core-008";
-    /// #66 The Rock: Indestructible.
     const ROCK: &str = "core-066";
     const TOKEN_MAKER: &str = "core-015";
     const SHEEPISH: &str = "core-041";
     const WEAPONS: &str = "core-014";
-    const FILLER: &str = "core-005"; // Stockpile: a card kept in hand, so a Float has mana to leave.
+    const FILLER: &str = "core-005"; // Stockpile
 
     const P1: PlayerId = PlayerId::P1;
 
-    /// Mind Control costs (6) since issue #4154 ((5) from issue #3139), past the harness's 4 mana: a game gives
-    /// p1 the mana to play it.
+    /// Costs (6), past the harness's 4 mana: a game gives p1 the mana.
     const COST: i32 = 6;
 
-    /// The target lists of every `play` `legal_actions` offers p1 for this card (R81).
     fn offered(state: &GameState, card: &CardInstance) -> Vec<Vec<String>> {
         plays_in(state, P1, &card.id)
             .into_iter()
@@ -134,12 +115,10 @@ mod tests {
             assert_eq!(g.card(&prey).controller, PlayerId::P1);
             assert_eq!(g.card(&prey).owner, PlayerId::P2);
             g.expect_events(json!(["cardPlayed", "controlChanged", "enteredGraveyard"]));
-            // Cost 6 since issue #4154 (5 from issue #3139).
             g.expect_mana(PlayerId::P1, 0);
         }
 
-        /// Issue #3139, R3139002: "an enemy card" is any enemy permanent, on both faces: a Unit, a Field Spell, a
-        /// Trap (face-down by its id alone, R177), and none of the caster's own.
+        /// R3139002: "an enemy card" is any enemy permanent, on both faces, none of the caster's own.
         #[test]
         fn r3139002_every_enemy_permanent_is_on_offer_a_unit_a_field_spell_and_a_face_down_trap() {
             for radiant in [false, true] {
@@ -161,7 +140,6 @@ mod tests {
                 offers.sort();
                 assert_eq!(offers, want, "radiant {radiant}");
 
-                // The face-down Trap is offered by its id alone: the view of the play names no card for it.
                 let trap = g.card(SHEEPISH).clone();
                 g.play(MIND_CONTROL, json!({ "targets": [{ "pick": "instance", "instanceId": trap.id }] }));
                 assert_eq!(g.card(&trap).controller, PlayerId::P1, "radiant {radiant}");
@@ -176,7 +154,6 @@ mod tests {
                 "p2": { "backrow": [{ "def": WEAPONS, "lane": 1 }], "field": [{ "def": SEVEN_SEVEN, "lane": 2 }] },
             }));
             let weapons = g.backrow(PlayerId::P2, 1).expect("setup: p2's Weapons").clone();
-            // Core #14's aura: the enemy's 7/7 has the +attack while it stands; p1's Vanilla has none.
             let vanilla_before = g.stats(VANILLA).attack;
             let prey_before = g.stats(SEVEN_SEVEN).attack;
             assert!(prey_before > 7, "the enemy's Weapons arm the enemy's 7/7: {prey_before}");
@@ -251,7 +228,6 @@ mod tests {
             g.play(MIND_CONTROL, json!({ "targets": [{ "pick": "instance", "instanceId": prey.id }] }));
 
             assert!(g.card(&prey).radiant);
-            // Me and Mr Token's Cry summons a Rush Token; setting a flag is not an entry to the field.
             let mine: Vec<String> = [1, 2, 3, 4, 5]
                 .into_iter()
                 .filter_map(|lane| g.unit(PlayerId::P1, lane).map(|unit| unit.def_id.clone()))
@@ -259,7 +235,6 @@ mod tests {
             assert_eq!(mine, vec![prey.def_id.clone()]);
         }
 
-        /// p1's unit row full of Vanillas and the mana to cast it; `prey` is p2's only Unit.
         fn full_row(hand: Value, prey: Value) -> Scenario {
             scenario(json!({
                 "p1": { "hand": [hand], "mana": COST, "field": [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA] },
@@ -267,8 +242,7 @@ mod tests {
             }))
         }
 
-        /// R4205000: with no room on the caster's side the card is destroyed where it stands, into its
-        /// controller's graveyard, past Indestructible (#66 The Rock).
+        /// R4205000: with no room the card is destroyed where it stands, past Indestructible (#66).
         #[test]
         fn r4205000_with_no_room_the_card_is_destroyed() {
             let mut g = full_row(json!(MIND_CONTROL), json!({ "def": ROCK, "lane": 3 }));
@@ -283,7 +257,7 @@ mod tests {
             assert!(g.events().iter().any(|event| event.event_type().as_str() == "destroyed"));
         }
 
-        /// R282's reading, R4205000: the Radiant face makes Radiant only a card it took.
+        /// R282, R4205000: the Radiant face makes Radiant only a card it took.
         #[test]
         fn r4205000_radiant_with_no_room_the_card_is_destroyed_not_made_radiant() {
             let mut g = full_row(radiant_mind_control(), json!({ "def": SEVEN_SEVEN, "lane": 3 }));
@@ -323,7 +297,6 @@ mod tests {
             jackioh_engine::mana::effective_cost(s.state(), s.card(id), jackioh_engine::mana::CostOptions::default())
         }
 
-        /// p1 holds one Mind Control and has one in the deck, with `mana` left to Float.
         fn floating(mana: i32, radiant: bool) -> (Scenario, String, String) {
             let s = scenario(json!({
                 "p1": {
@@ -338,7 +311,7 @@ mod tests {
             (s, hand, deck)
         }
 
-        /// R1563000, R2657002, R3139002: "Float reduces cost" works in the hand and not in the deck.
+        /// R1563000, R2657002, R3139002: "Float reduces cost" works in the hand, not the deck.
         #[test]
         fn r3139002_r1563000_a_float_lowers_its_cost_in_hand_never_in_the_deck() {
             for radiant in [false, true] {
@@ -356,13 +329,11 @@ mod tests {
             let (mut s, hand, _) = floating(0, false);
             s.end_turn();
             assert_eq!(s.card(hand.as_str()).cost_mod, 0);
-            // p2 now ends a turn with mana left: their Float, not p1's.
             s.state_mut().players.p2.mana.current = 4;
             s.end_turn();
             assert_eq!(s.card(hand.as_str()).cost_mod, 0);
         }
 
-        /// At (6) it is past the 4 mana a turn gives: unplayable at 4, playable once a Float lowered it by 2.
         #[test]
         fn r3139002_at_6_it_cannot_be_played_on_4_mana_until_a_float_has_lowered_it() {
             let mut s = scenario(json!({
@@ -382,8 +353,7 @@ mod tests {
         }
     }
 
-    /// R767000: through v0.5.11r it cost (4), had no Float and stole an enemy Unit only, the Radiant face
-    /// making it Radiant.
+    /// R767000: through v0.5.11r it cost (4), no Float, an enemy Unit only.
     #[test]
     fn r767000_the_script_kept_for_v0_5_11o_steals_a_unit_only_with_no_float() {
         assert!(script_v0_5_11o().base.hand_triggers.is_empty());
@@ -404,7 +374,7 @@ mod tests {
         });
     }
 
-    /// R767000: v0.3.7b's steal of any permanent, with no Float, is the same declaration the card prints again.
+    /// R767000: v0.3.7b's steal of any permanent, no Float.
     #[test]
     fn r767000_the_script_kept_for_v0_3_7b_has_the_same_target_and_no_float() {
         let kept = script_v0_3_7b();

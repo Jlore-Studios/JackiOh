@@ -1,15 +1,9 @@
-//! C #87 Plague Chalice (SPEC §8.6 row 87). (X) Field Spell, Epic.
-//!   Base:    "This enters with X Plague Counters on it.
-//!             Aura: Counter every card played whose cost equals the number of Plague Counters on this."
-//!   Radiant: "… Counter every card your opponent plays whose cost equals the number of Plague Counters on this."
-//!
+//! C #87 Plague Chalice (SPEC §8.6 row 87; R56, R70, R348, R351, R396, R667, R97, R682, R689, §10.5, §2.5).
 //! X is at least 1 (R348), and on the field costs the X paid (R396). Counter (§6.3) in §10.5's announce
 //! window when cost paid equals the current Plague count (R56; Radiant: opponent only); free casts (R70)
-//! are countered only at count 0. It is not on the field during its own announce, so it never counters
-//! itself.
-//!
-//! R667: `wouldCounter` uses the same match ahead of a play to mark hand cards (`counteredOnPlay`). Both
-//! halves call `counters`, so the warning and the counter cannot disagree.
+//! are countered only at count 0. It is not on the field during its own announce, so never counters
+//! itself. R667: `wouldCounter` uses the same match ahead of a play to mark hand cards; both halves call
+//! `counters`, so the warning and the counter cannot disagree.
 
 use jackioh_engine::effects::{counter_play, place_plague};
 use jackioh_engine::prelude::*;
@@ -64,9 +58,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C #87 Plague Chalice (SPEC §8.6 row 87). Field Spell: enters with X Plague Counters (R348);
-// Aura counters plays in §10.5's announce window matching the token count; free casts countered
-// only at count 0 (R70); set trap cost is public (R351). Radiant: opponent's plays only.
 #[cfg(test)]
 mod tests {
     use super::script;
@@ -78,16 +69,16 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const CHALICE: &str = "classic-087";
-    const BRINGER: &str = "classic-076"; // Plague Bringer: Rush; Cry: place 2 Plague Counters (two placements). Draw 1.
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const MUTATE: &str = "classic-078"; // Mutate Spell: Activate ♾️: remove a Plague Counter from a permanent …
+    const BRINGER: &str = "classic-076"; // Plague Bringer
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const MUTATE: &str = "classic-078"; // Mutate Spell
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
-    const HINDER: &str = "core-021"; // Hinder: Cast on draw: your opponent has 1 less mana next turn. Discard 1 random card.
+    const HINDER: &str = "core-021"; // Hinder
     const PAWN: &str = "core-096"; // My Pawn: answers only an attack that would be lethal
-    const COLLATERAL: &str = "core-034"; // Collateral Damage: Exile target permanent and a random card from your opponent's deck.
-    const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5).
-    const FILLER: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const COLLATERAL: &str = "core-034"; // Collateral Damage
+    const ANCHOR: &str = "core-010"; // Rapid Replenish
+    const FILLER: &str = "core-005"; // Stockpile
     const X: &str = "core-019"; // Midrange Menace: library filler
 
     use crate::scenario;
@@ -141,7 +132,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R348 X is chosen with the play, at least 1 and at most your mana
         #[test]
         fn r348_x_is_chosen_with_the_play_at_least_1_and_at_most_your_mana() {
             let mut s = scenario(json!({ "p1": { "hand": [CHALICE, ANCHOR] }, "p2": { "hand": [ANCHOR] } }));
@@ -189,7 +179,6 @@ mod tests {
             s.expect_in_zone(CHALICE, "field");
         }
 
-        /// §10.5 your own play whose cost paid equals the count is countered, treated as never played
         #[test]
         fn s10_5_your_own_play_whose_cost_paid_equals_the_count_is_countered_treated_as_never_played() {
             let mut s = standing(1, false, P1);
@@ -253,7 +242,6 @@ mod tests {
             ));
         }
 
-        /// R70 at a count of 0 a free cast is countered: Hinder cast on draw does nothing
         #[test]
         fn r70_at_a_count_of_0_a_free_cast_is_countered_hinder_cast_on_draw_does_nothing() {
             let mut s = scenario(json!({
@@ -307,7 +295,7 @@ mod tests {
             assert_eq!(countered(s.events()), vec![menace.id.clone()]);
         }
 
-        /// the count moves: C #78 Mutate Spell removes a token, and a (1) Cost play then resolves while a (0) is countered
+        /// The count moves: C #78 removes a token; a (1) Cost play resolves, a (0) is countered.
         #[test]
         fn the_count_moves_c_n78_mutate_spell_removes_a_token_and_a_1_cost_play_then_resolves_while_a_0_is_countered() {
             let mut s = scenario(json!({
@@ -331,7 +319,7 @@ mod tests {
             assert_eq!(countered(s.events()), vec![anchor.id.clone()]);
         }
 
-        /// R351 a set trap's cost is public: one set at the count is countered into the graveyard, which then shows it
+        /// R351 a set trap's cost is public: one set at the count is countered, the graveyard shows it
         #[test]
         fn r351_a_set_trap_s_cost_is_public_one_set_at_the_count_is_countered_into_the_graveyard_which_then_shows_it() {
             let mut t = scenario(json!({
@@ -399,7 +387,6 @@ mod tests {
         }
     }
 
-    /// C #87 Plague Chalice: R667 the warning on the viewer's hand
     mod r667_the_warning_on_the_viewer_s_hand_patch_v0_2_7 {
         use super::*;
 
@@ -415,7 +402,7 @@ mod tests {
             }
         }
 
-        /// R667 base: each player's own hand card whose cost equals the count is marked, and only those
+        /// R667 base: each player's own hand card whose cost equals the count is marked
         #[test]
         fn r667_base_each_player_s_own_hand_card_whose_cost_equals_the_count_is_marked_and_only_those() {
             let s = standing(2, false, P1);
@@ -436,7 +423,6 @@ mod tests {
             }
         }
 
-        /// R667 radiant: only its controller's opponent is warned
         #[test]
         fn r667_radiant_only_its_controller_s_opponent_is_warned() {
             let s = standing(2, true, P1);
@@ -444,7 +430,6 @@ mod tests {
             assert_eq!(warned(&s, P2), [POINTMASTER]);
         }
 
-        /// R667 the warning and the counter agree: the marked card is countered, an unmarked one resolves
         #[test]
         fn r667_the_warning_and_the_counter_agree_the_marked_card_is_countered_an_unmarked_one_resolves() {
             let mut s = standing(1, false, P1);
@@ -470,7 +455,6 @@ mod tests {
             assert_eq!(warned(&s, P1), [VANILLA, FILLER]);
         }
 
-        /// R667 an X card is marked only when every X it could be played for is countered
         #[test]
         fn r667_an_x_card_is_marked_only_when_every_x_it_could_be_played_for_is_countered() {
             let mut s = scenario(json!({
@@ -482,7 +466,6 @@ mod tests {
             assert_eq!(warned(&s, P1), [CHALICE]);
         }
 
-        /// R667 leaving the field ends the warning: exiled, it marks nothing more
         #[test]
         fn r667_leaving_the_field_ends_the_warning_exiled_it_marks_nothing_more() {
             let mut s = scenario(json!({
@@ -498,7 +481,6 @@ mod tests {
             assert!(warned(&s, P2).is_empty());
         }
 
-        /// R667 wouldCounter is the trigger's own match, on both faces
         #[test]
         fn r667_wouldcounter_is_the_trigger_s_own_match_on_both_faces() {
             let s = standing(3, false, P1);

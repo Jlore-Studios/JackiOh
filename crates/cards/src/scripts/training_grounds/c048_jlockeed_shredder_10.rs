@@ -1,38 +1,18 @@
-//! SPEC §8.11 Training Grounds #48 Legacy: Jlockeed Shredder-10,
-//! the Legacy card of Core #13 Jlockeed Shredder-10 (`core-013`), a card of the held Training Grounds set (R1420,
-//! R2194000), built by #2195.
-//!
-//! The code is a copy of the Core card's at the foundation's commit, not a re-export, so a later Core
-//! patch does not move it (R2195003); it is named `Legacy: <the Core card's name>`, tagged Legacy
-//! (R2511000), and is its own card, which a deck holds beside the Core card (R2511001). It is a (4)
-//! 6/8 → 12/16 (6/10 → 12/20 until issue #5347; 8/10 → 16/20 until issue #3996; (3) 4/10 → 8/20 until issue
-//! #3837). The Core file's
-//! notes, as they stood:
-//!
-//! #13 Jlockeed Shredder-10 (SPEC §8.1): 6/10 → 12/20 Unit, cost 3. Base "End of turn: deal 2 damage
-//! to each enemy unit and the enemy hero", radiant "4 damage" — a radiant cell that changes only a
-//! number changes only that number (§8 Conventions). §8's Engine cell: "One damage instance per
-//! target, controller's end of turn".
-//!
-//! R51: every enemy unit plus the enemy hero, ONE damage instance each, so each hit goes through
-//! §4.4's pipeline alone and meets that target's Armor, Divine Shield and Anti-oneshot cap.
-//!
-//! R59: the state check never runs between the hits of one effect, so a unit the first hit kills is
-//! still on the field while the rest land. `damage_all` (engine/src/effects/damage.rs) is one effect
-//! and `end_turn` runs `state_check` after each end-of-turn hook. The scan for `endOfTurn` hooks is
-//! narrowed to the player whose turn is ending, so this card needs no check of its own.
+//! SPEC §8.11 Training Grounds #48 Legacy: Jlockeed Shredder-10 (R1420, R2194000, R2195003, R2511000, R2511001).
+//! A copy of Core #13's code (SPEC §8.1, §8 Conventions, §2.4, §2.5), not a re-export. R51: every enemy unit
+//! and the hero, one damage instance each, through §4.4's pipeline. R59: `damage_all` is one effect and
+//! `end_turn` runs `state_check` after each end-of-turn hook, so a unit the first hit kills stays while the rest land.
 
 use jackioh_engine::effects::damage_all;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-048";
 
-/// R51: every enemy unit and the enemy hero, one instance each, in one effect (R59).
 fn shred(amount: i32) -> Effect {
     damage_all(json_as(json!({ "side": "enemy", "amount": amount, "heroes": true })))
 }
 
-/// The amount is the declared number `damage` (R386): 2, 4 on the Radiant face.
+/// The amount is the declared `damage` (R386).
 pub fn script() -> CardScripts {
     let base = Script {
         end_of_turn: Some(hook(|ctx| vec![shred(param(&*ctx, "damage"))])),
@@ -42,15 +22,12 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #13 Jlockeed Shredder-10 (SPEC §8.1, BUILD M4-T4 row 13, R59, R51, §2.4, §2.5).
-// End of turn damage to enemy units and hero; deaths collected after all hits (R59).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
 
     use crate::scenario;
 
-    /// Every `damage` event of the most recent step, as `(targetId, amount)`.
     fn hits(s: &Scenario) -> Vec<(String, i32)> {
         s.last_events()
             .iter()
@@ -103,7 +80,7 @@ mod tests {
 
                 s.end_turn();
 
-                // Three instances, not one area effect: two units in lane order, then the hero.
+                // Three instances, not one area effect.
                 assert_eq!(hits(&s).iter().map(|hit| hit.1).collect::<Vec<_>>(), vec![2, 2, 2]);
                 assert_eq!(hits(&s).get(2).map(|hit| hit.0.as_str()), Some("hero-p2"));
             }
@@ -115,9 +92,7 @@ mod tests {
 
                 s.end_turn();
 
-                // Lane 1 was dead on the first hit, yet the lane-2 unit and the hero were still hit, and
-                // the `destroyed` event comes after the last `damage` — the state check never ran
-                // between them.
+                // Lane 1 died on the first hit, yet the rest still landed: no state check between them (R59).
                 s.expect_events(json!(["damage", "damage", "damage", "destroyed"]));
                 let types: Vec<GameEventType> = s.last_events().iter().map(|event| event.event_type()).collect();
                 let first_destroyed = types.iter().position(|kind| *kind == GameEventType::Destroyed);
@@ -131,7 +106,6 @@ mod tests {
             fn does_nothing_on_the_opponent_s_end_of_turn_s6_2_its_controller_s_turn_alone() {
                 let mut s = scenario(json!({
                     "p1": { "field": ["core-008"], "hand": ["core-005"], "library": ["core-005"] },
-                    // The Shredder belongs to the player who is NOT ending a turn here.
                     "p2": { "field": ["traininggrounds-048"], "hand": ["core-005"], "library": ["core-005"] }
                 }));
 
@@ -170,7 +144,6 @@ mod tests {
 
         #[test]
         fn issue_5347_costs_4_and_enters_as_a_6_8_and_radiant_a_12_16() {
-            // The Legacy card's stats are its own since issue #3136 (R2195003): 6/8 (12/16) since issue #5347.
             for (radiant, attack, health, amount) in [(false, 6, 8, 2), (true, 12, 16, 4)] {
                 let mut s = scenario(json!({
                     "p1": {
@@ -185,7 +158,6 @@ mod tests {
                 s.expect_mana(PlayerId::P1, 0);
                 s.expect_stats("traininggrounds-048", json!({ "attack": attack, "health": health, "maxHealth": health }));
 
-                // And it deals 2 [4] to the enemy hero at its controller's end of turn.
                 s.end_turn();
                 s.expect_health(PlayerId::P2, 30 - amount);
                 assert_eq!(hits(&s).iter().map(|hit| hit.1).collect::<Vec<_>>(), vec![amount]);
@@ -209,7 +181,7 @@ mod tests {
         }
     }
 
-    /// R2195003: the snapshot plays exactly as core-013, on both faces: the end-of-turn damage to each enemy.
+    /// R2195003: plays exactly as core-013 on both faces.
     #[test]
     fn r2195003_plays_exactly_as_core_013() {
         for radiant in [false, true] {

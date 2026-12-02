@@ -1,21 +1,15 @@
-//! Stinkyscape #127 Jlockeed's Siege Tank (SPEC §8.10 row 127). (3, Embiggened 4) Unit, Jlockeed, Rare;
-//! 8/5 → 16/10.
-//!   Both faces: "End of turn: This attacks a random enemy. / Embiggened (+1): Starship Piece."
-//!
-//! End of turn (R62): a forced attack (R53, `forced_attack_random`) on one enemy, the hero or a Unit,
-//! drawn from the match rng (R60) among those it may attack under §4.2 step 2, so Flying's restriction
-//! holds (R783002); position, summoning sickness and Taunt are not read, no exertion is spent, and the
-//! target strikes back. R1878001: the Embiggened version is a Starship Piece, a keyword its text lends
-//! the card stamped embiggened (`conditionalKeywords`, as Core #56 Jilliax's Equip comes with its price,
-//! R831013), so its death fuses a copy into its owner's Dormant Starship (R1852000). The Radiant face's
-//! 16/10 is catalog data.
+//! Stinkyscape #127 Jlockeed's Siege Tank (SPEC §8.10 row 127; §4.2, R53, R60, R62, R783002, R831013, R1852000, R1878001).
+//! End of turn: a forced attack (`forced_attack_random`) on one enemy, hero or Unit, drawn from the match
+//! rng among those it may attack under §4.2 step 2 (Flying holds); position, summoning sickness and Taunt
+//! are not read, no exertion is spent, the target strikes back. The Embiggened Starship Piece is a keyword
+//! its text lends the card stamped embiggened (`conditionalKeywords`, as Core #56's Equip).
 
 use jackioh_engine::effects::forced_attack_random;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-127";
 
-/// R1878001: "Embiggened (+1): Starship Piece.": the keyword holds only on a card stamped embiggened.
+/// R1878001: the keyword holds only on a card stamped embiggened.
 fn embiggened_piece(args: HookArgs<'_>) -> Vec<Keyword> {
     if args.self_.embiggened == Some(true) { vec![Keyword::StarshipPiece] } else { Vec::new() }
 }
@@ -28,15 +22,13 @@ pub fn script() -> CardScripts {
         conditional_keywords: Some(read_hook(embiggened_piece)),
         ..Script::default()
     };
-    // One script: the Radiant face's 16/10 is catalog data, and its attack hits with it.
+    // Same script: the Radiant 16/10 is catalog data.
     CardScripts {
         radiant: base.clone(),
         base,
     }
 }
 
-// Stinkyscape #127 Jlockeed's Siege Tank — SPEC §8.10 row 127, BUILD M12 row S 127 (R1852000,
-// R53).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

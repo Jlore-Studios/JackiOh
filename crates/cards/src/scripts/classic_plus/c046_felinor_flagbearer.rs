@@ -1,15 +1,8 @@
-//! C+ #46 Felinor Flagbearer (SPEC §8.7 row 46). (2) Unit, Felinor, Legendary, 4/4 → 8/8.
-//!   Base:    "Rush. Aura: Your other Felinors have +{aura}/+{aura}. Death: Shuffle a Felinor Flagbearer
-//!            Prime into your deck." — aura 1 (no Cry, no Cleave, balance patch 1)
-//!   Radiant: the same with "Aura: Your Felinors have +{aura}/+{aura}." — aura 2
-//!   Engine:  "The aura (§10.4 layer 5) reaches your Felinor-tagged Units, the Radiant's including
-//!            itself. The Death shuffles a base C+ #46.1 in at a random position (§6.3), turned away at
-//!            R80's cap. Tunes: aura 1 ↑."
-//!
-//! The aura is computed on read (§10.4 layer 5): `applies` reads instance data only — controller,
-//! zone, def tags — never `unitView`, or the layers would recurse; a card dormant under a Stack pile
-//! is no unit on the field for it (§3.2, R13). The shuffle goes through `shuffleIntoLibrary`, so its
-//! owner is shown the card going in (R311) and a full library turns it away (R80).
+//! C+ #46 Felinor Flagbearer (SPEC §8.7 row 46, §10.4).
+//! The aura (§10.4 layer 5) is computed on read: `applies` reads instance data only (controller, zone, def
+//! tags), never `unitView`, or the layers would recurse; a card dormant under a Stack pile is no unit on the
+//! field for it (§3.2, R13). The Radiant aura includes itself. The Death shuffles a base C+ #46.1 in
+//! (§6.3) through `shuffleIntoLibrary`: its owner sees the card go in (R311), R80's cap turns it away.
 
 use jackioh_engine::effects::shuffle_into;
 use jackioh_engine::prelude::*;
@@ -18,7 +11,6 @@ pub const ID: &str = "classicplus-046";
 
 const PRIME: &str = "classicplus-046-1";
 
-/// "Your (other) Felinors have +N/+N": Felinor-tagged Units its controller has on the field.
 fn felinor_aura(include_self: bool) -> AuraHook {
     aura_hook(move |ctx| {
         let amount = param(&ctx, "aura");
@@ -56,7 +48,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #46 Felinor Flagbearer — SPEC §8.7 row 46, BUILD M9 Classic+ row C+ 46.
+// C+ #46 Felinor Flagbearer (SPEC §8.7 row 46).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -69,10 +61,10 @@ mod tests {
 
     const FLAG: &str = "classicplus-046";
     const PRIME: &str = "classicplus-046-1";
-    const DUPE: &str = "core-012"; // Duplicating Felinors: a Felinor
+    const DUPE: &str = "core-012"; // Duplicating Felinors
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy target Unit
-    const TRUE_STRIKE: &str = "core-044"; // True Strike: Pierce, deal 4 damage
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const TRUE_STRIKE: &str = "core-044"; // True Strike
     const FILLER: &str = "core-005";
 
     fn kinds(s: &Scenario, card: &str) -> Vec<String> {

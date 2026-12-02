@@ -1,27 +1,22 @@
-//! S #2 Absolute Zero (SPEC §8.10 row S 2; §6.1, §10.4, R78, R81, R1848000): (2) Spell, Rare.
-//!   Base:    "Freeze a Unit forever."
-//!   Radiant: "Freeze a Unit forever. You may give it Indestructible."
-//!
-//! Engine: a declared target, any Unit on either side (R81); `freeze` with `forever` on it
-//! (R1848000): Frozen with its thaw stamped `FROZEN_FOREVER`, which no cleanup reaches, so only
-//! leaving the field (R78) or a Vanilla ends it, a change of control keeps it, a later ordinary
-//! Freeze changes nothing and a forced attack still moves it. The Radiant face's "You may" is a
-//! choice of two modes made with the play (R81), not a prompt after it: given, `grant_keyword`
+//! S #2 Absolute Zero (SPEC §8.10 row S 2; §6.1, §10.4, R78, R81, R1848000).
+//! `freeze` with `forever` stamps the thaw `FROZEN_FOREVER`, which no cleanup reaches: only leaving the
+//! field (R78) or a Vanilla ends it; a change of control keeps it, a later Freeze changes nothing and a
+//! forced attack still moves it. The Radiant "You may" is a mode chosen with the play (R81), not a prompt.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-002";
 
-/// The Radiant face's two modes: give the Unit Indestructible, or only Freeze it.
+/// The Radiant face's modes.
 const GIVE: &str = "give Indestructible";
 const FREEZE_ONLY: &str = "freeze only";
 
-/// R81: any Unit on either side, picked with the play.
+/// R81.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))]
 }
 
-/// R1848000: the chosen Unit Frozen with a thaw no cleanup reaches.
+/// R1848000.
 fn freeze_forever() -> Effect {
     freeze(json_as(json!({ "target": { "of": "chosen" }, "forever": true })))
 }
@@ -54,7 +49,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #2 Absolute Zero — SPEC §8.10 row S 2, BUILD M12 row S 2 (R1848000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -68,12 +62,12 @@ mod tests {
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const FILLER: &str = "core-005";
     const WILD_SYSTEM: &str = "stinkyscape-120"; // Wild System: the melee (R1848005)
-    const FLOOD: &str = "core-017"; // Flood: Bounce all Units.
-    const SILENCE: &str = "classicplus-009"; // Silence: Vanilla a Unit.
-    const STEAL: &str = "core-049"; // Snom Bunny Mind Control: Steal an enemy Unit.
-    const BOB: &str = "meditativeplus-024"; // Bob, Wisconsin's Strongest Soldier: Cry mode "freeze": Freeze all enemy Units.
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-    const METEOR: &str = "stinkyscape-003"; // Meteor: 15 damage to a Unit, trampling
+    const FLOOD: &str = "core-017"; // Flood
+    const SILENCE: &str = "classicplus-009"; // Silence
+    const STEAL: &str = "core-049"; // Snom Bunny Mind Control
+    const BOB: &str = "meditativeplus-024"; // Bob, Wisconsin's Strongest Soldier: freezes all enemy Units
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const METEOR: &str = "stinkyscape-003"; // Meteor
 
     const GIVE: &str = "give Indestructible";
     const FREEZE_ONLY: &str = "freeze only";

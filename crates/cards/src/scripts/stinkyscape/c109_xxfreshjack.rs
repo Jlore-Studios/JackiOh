@@ -1,26 +1,10 @@
-//! Stinkyscape #109 xxFreshJack (SPEC §8.10 row 109). (4) Unit, Human, Acclaimed, Mythic, 6/11 → 12/22.
-//!   Base:    "Tribute 2
-//!            Float reduces Tribute requirement by 1.
-//!            Cry: Cast a random BUSTED card from anywhere in the game's code."
-//!   Radiant: "Tribute 2
-//!            Float reduces Tribute requirement by 1.
-//!            Cry: Discover a Radiant BUSTED card from anywhere in the game's code and cast it."
-//!
-//! Tribute 2 since issue #4440 is the play validator's (§6.3, R101), read off `staticFlags.tribute`, the
-//! keyword line's printed Tribute (R366), lowered 1 by each of its owner's Floats while it waits in hand,
-//! never in the deck (R2657002), never below 0 (`float_lowers_tribute`, R1841003, as S+ #21 Jlockeed
-//! Shredder-12's). After v0.6.6h through v0.6.9n it was Tribute 1 with no Float line (issue #4154,
-//! `script_v0_6_9n`, kept, R767000), and through v0.6.6h it took none (`script_v0_6_6h`, kept).
-//!
-//! Cry (R1): the pool is `{ tier: "S", complexity: "Busted", everySet: true, past: "also" }`
-//! (R5559000): every card of the sets that ship and the single-player sets, current or past, that
-//! is both S tier of record (R3538001) and of the Busted complexity level (R5558000), never this
-//! card in any version (R387). A past version is judged by its own version on both counts: its tier
-//! off its version's record and its level off its version's kept lists (R5558000). Through issue
-//! #5559 the pool was S tier alone (R3538005), kept (`script_v0_6_6h`) for older folds.
-//! The base face casts one at random (`cast_random`, R452): free, a play for every rule (R70),
-//! every choice random. The Radiant face Discovers one of three (§6.3) and casts it Radiant with
-//! its caster's choices (`cast_new`, E12, R453).
+//! Stinkyscape #109 xxFreshJack (SPEC §8.10 row 109; §6.3, §10.6, E12, R1, R70, R101, R366, R387, R452, R453, R767000, R1841003, R2657002, R3538001, R3538005, R5558000, R5559000).
+//! Tribute is the play validator's, read off `staticFlags.tribute`, lowered 1 per Float of its owner
+//! while it waits in hand, never in the deck, never below 0 (`float_lowers_tribute`, as S+ #21's).
+//! Cry: the pool is every card of the shipped and single-player sets, current or past, that is S tier
+//! of record and Busted, each judged by its own version's record and kept lists. Base casts one at
+//! random (`cast_random`): free, a play for every rule, every choice random. Radiant Discovers one
+//! of three and casts it Radiant with its caster's choices (`cast_new`).
 
 use jackioh_engine::effects::{CastRandomArgs, CastRandomQuery, cast_random};
 use jackioh_engine::prelude::*;
@@ -30,24 +14,21 @@ pub const ID: &str = "stinkyscape-109";
 /// The resume step the Radiant Discover's answer comes back to (§10.6).
 const PICKED: &str = "picked";
 
-/// R5559000: "a BUSTED card that exists anywhere in the game's code": S tier of record and of
-/// the Busted complexity level, current or past, of every set.
+/// R5559000: a card of any set, current or past, that is S tier of record and Busted.
 fn busted_anywhere() -> CatalogQueryArgs {
     json_as(json!({ "tier": "S", "complexity": "Busted", "everySet": true, "past": "also" }))
 }
 
-/// R3538005: the pool as issue #5559 found it, S tier alone; the kept script's.
+/// R3538005: the pool as it stood with S tier alone; the kept script's.
 fn busted_anywhere_tier_only() -> CatalogQueryArgs {
     json_as(json!({ "tier": "S", "everySet": true, "past": "also" }))
 }
 
-/// "Tribute 2" (R101, R366: printed, declared nowhere), since issue #4440.
+/// "Tribute 2" (R101, R366: printed, declared nowhere).
 const TRIBUTE: i32 = 2;
-/// "Tribute 1", after v0.6.6h through v0.6.9n (issue #4154).
 const TRIBUTE_V0_6_9G: i32 = 1;
 
-/// `base`'s faces played for `tribute` Units; `float`: whether "Float reduces Tribute
-/// requirement by 1" is printed (since issue #4440), a hand trigger (R1841003).
+/// `base`'s faces played for `tribute` Units; `float`: whether the Float line is printed (R1841003).
 fn tributed_on(mut scripts: CardScripts, tribute: i32, float: bool) -> CardScripts {
     for face in [&mut scripts.base, &mut scripts.radiant] {
         face.static_flags = Some(StaticFlags {
@@ -65,13 +46,11 @@ pub fn script() -> CardScripts {
     tributed_on(script_now(), TRIBUTE, true)
 }
 
-/// R767000: after v0.6.6h through v0.6.9n it was Tribute 1 with no Float line (issue #4440); `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: v0.6.6h-v0.6.9n had Tribute 1 and no Float line; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_9n() -> CardScripts {
     tributed_on(script_v0_6_6h(), TRIBUTE_V0_6_9G, false)
 }
 
-/// The faces as they stand: the both-conditions pool, then Tribute 2 with Float.
 fn script_now() -> CardScripts {
     CardScripts {
         base: Script {
@@ -108,9 +87,8 @@ fn script_now() -> CardScripts {
     }
 }
 
-/// R767000: no Tribute through v0.6.6h (issue #4154); `KEPT_SCRIPTS` folds those replays under it.
-/// A frozen copy of the faces as issue #5559 found them, the tier-only pool, kept as it
-/// stood, never parameterized with `script_now`.
+/// R767000: through v0.6.6h, no Tribute and the tier-only pool, frozen, never parameterized with
+/// `script_now`; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: Script {
@@ -187,7 +165,6 @@ pub fn script_v0_5_13g() -> CardScripts {
     }
 }
 
-// Stinkyscape #109 xxFreshJack — SPEC §8.10 row 109, BUILD M12 row S 109 (R3538005, R70).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -200,11 +177,8 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
 
     const FILLER: &str = "core-005"; // Stockpile: a Spell
-    /// The units its Tribute 2 takes (issue #4440), in lanes 2 and 3; the first alone paid the Tribute 1 of
-    /// v0.6.9n and before.
     const BODY: &str = "stand-in (1) 1/1";
     const SECOND: &str = "stand-in (1) 2/2";
-    /// Both of them, as a play's `tributes`.
     const BODIES: [&str; 2] = [BODY, SECOND];
 
     fn board(radiant: bool, seed: &str) -> Scenario {
@@ -286,8 +260,8 @@ mod tests {
     #[test]
     fn r3538005_radiant_discovers_one_and_casts_the_past_version_picked() {
         crate::register_all();
-        // The first option is a past version under the found seed, so the cast proves a past
-        // version plays when picked. Searched, not pinned, so a pool rotation still finds one.
+        // The first option is a past version under the found seed, proving a past version plays when
+        // picked. Searched, so a pool rotation still finds one.
         let (mut s, options) = (0..100)
             .find_map(|n| {
                 let mut s = board(true, &format!("xxfreshjack-radiant-past-{n}"));
@@ -318,11 +292,9 @@ mod tests {
         assert_eq!(cast.first(), Some(&(options[0].clone(), true, 0)), "{cast:?}");
     }
 
-    /// Issue #4440: Tribute 2 on both faces (R101): with no unit, or one, to pay it the play is refused, and the
-    /// units paid die paying it. Its Cry casts a random BUSTED card from the build's own list, which a new
-    /// version's list changes and which may move both cards on (v0.6.7's exiles the board and the
-    /// graveyard), so the Tribute is read off the events: each paid unit's `destroyed` comes before
-    /// anything the Cry casts.
+    /// Tribute 2 on both faces (R101): no unit, or one, refuses the play, and paid units die paying.
+    /// The Cry may move both cards on, so the Tribute is read off the events: each paid unit's
+    /// `destroyed` precedes anything the Cry casts.
     #[test]
     fn issue_4440_both_faces_need_tribute_2() {
         crate::register_all();
@@ -352,8 +324,8 @@ mod tests {
         }
     }
 
-    /// R1841003, R2657002: since issue #4440 each of its owner's Floats lowers its Tribute by 1 while it waits
-    /// in hand, never in the deck, on both faces; a lowered Tribute 1 is paid by one unit.
+    /// R1841003, R2657002: each Float of its owner lowers its Tribute by 1 in hand, never in the deck,
+    /// on both faces; a lowered Tribute 1 is paid by one unit.
     #[test]
     fn r1841003_each_float_lowers_its_tribute_by_1_in_hand_never_in_the_deck() {
         crate::register_all();
@@ -383,7 +355,6 @@ mod tests {
             );
             next_turn_of(&mut s, P1);
             assert_eq!(tribute(&s, &in_hand), TRIBUTE - 1, "radiant {radiant}");
-            // The Cry may move the paid body on (a cast BUSTED card), so the payment is read off the events.
             let body = s.unit(P1, 2).expect("the body").id;
             let from = s.events().len();
             s.play(&in_hand, json!({ "zone": 1, "tributes": [body.as_str()] }));
@@ -396,7 +367,7 @@ mod tests {
         }
     }
 
-    /// R767000: after v0.6.6h through v0.6.9n one unit paid it and a Float lowered nothing (issue #4440).
+    /// R767000: v0.6.6h-v0.6.9n: one unit paid it and a Float lowered nothing.
     #[test]
     fn r767000_the_script_kept_for_v0_6_9n_needs_tribute_1_and_no_float_lowers_it() {
         let kept = script_v0_6_9n();
@@ -416,7 +387,7 @@ mod tests {
         });
     }
 
-    /// R767000: a game on v0.6.6h and before plays it with no Tribute, under the kept script.
+    /// R767000: v0.6.6h and before play it with no Tribute, under the kept script.
     #[test]
     fn issue_4154_the_kept_v0_6_6h_script_asks_no_tribute() {
         crate::under_kept(ID, script_v0_6_6h(), || {
@@ -508,7 +479,6 @@ mod tests {
         id
     }
 
-    /// Version "v9"'s kept lists, holding Mr Vanilla where `busted` says.
     fn shipped_v9(busted: bool) {
         let (busted_list, complicated_list) = if busted {
             (vec![VANILLA], vec![])
@@ -575,7 +545,6 @@ mod tests {
         clear_overrides();
     }
 
-    /// Profe Yates (S+ #4), whose three past versions the real catalog's pool holds.
     const YATES: &str = "stinkyscapeplus-004";
     const YATES_VERSIONS: [&str; 3] = [
         "stinkyscapeplus-004@v0.6.5b",
@@ -628,7 +597,7 @@ mod tests {
     #[test]
     fn r3538005_a_fold_of_v0_5_13f_runs_the_kept_script_on_its_code_line_list() {
         crate::register_all();
-        // R3631001: v0.5.13f is named v0.5.12af since the v0.5.13 retcon.
+        // R3631001: v0.5.13f is named v0.5.12af since the retcon.
         let v0_5_13f = crate::shipped_catalog("v0.5.12af").expect("v0.5.12af is carried");
         jackioh_engine::catalog::with_shipped(Some(v0_5_13f), || {
             let mut s = board(false, "xxfreshjack-fold");

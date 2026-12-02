@@ -1,20 +1,5 @@
-//! SPEC §8.12 S+ #116 Horizon, a card of the Stinkyscape+ set (R1420, R3535000). Built by S12 (#3545).
-//! 3/1  
-//! **Flying**  
-//! **Ranged**  
-//! **Rush**  
-//! **Can’t Defend**  
-//! \~\~\~  
-//! 6/2  
-//! **Flying**  
-//! **Ranged**  
-//! **Rush**  
-//! **Reborn**  
-//! **Can’t Defend**
-//!
-//! Its keywords are catalog data (Flying, Ranged, Rush, Can't Defend); the Radiant face adds Reborn.
-//! Since issue #5382 (R5382004) it prints Rush, Flying and Ranged and, on the Radiant face, Pierce in Reborn's
-//! place: no Can't Defend, card data (R767000).
+//! SPEC §8.12 S+ #116 Horizon (R1420, R3535000, R5382004, R767000).
+//! Keywords are catalog data; Radiant swaps Reborn for Pierce.
 
 use jackioh_engine::prelude::*;
 
@@ -22,12 +7,11 @@ pub const ID: &str = "stinkyscapeplus-116";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // Keywords are catalog data; the Radiant face only adds Rush / Reborn.
+    // Keywords are catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// S+ #116 Horizon — SPEC §8.12 row 116.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -39,12 +23,11 @@ mod tests {
     const ATTACK: [i32; 2] = [3, 6];
     const HEALTH: [i32; 2] = [1, 2];
 
-    /// The card on p1's field, p1 to move.
     fn on_field(radiant: bool, enemies: Value) -> Scenario {
         crate::weapon_board("s116", json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!({ "field": enemies }))
     }
 
-    /// The card in hand with `fodder` units to pay its Tribute.
+    /// In hand, with `fodder` units to pay its Tribute.
     fn in_hand(radiant: bool, fodder: usize) -> Scenario {
         crate::weapon_board(
             "s116",
@@ -117,7 +100,7 @@ mod tests {
     mod radiant {
         use super::*;
 
-        /// Issue #5382 took the Radiant face's Reborn for Pierce: it dies for good too.
+        /// Radiant has Pierce, not Reborn: it dies for good.
         #[test]
         fn r5382004_dies_for_good_and_pierces() {
             let mut s = on_field(true, json!(["stand-in (0) 9/9 Ranged"]));

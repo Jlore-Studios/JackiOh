@@ -1,22 +1,15 @@
-//! SPEC §8.12 S+ #T-AI-5 Lantern Distiller, a card of the Stinkyscape+ set (R1420, R3535000). Built by S25 (#3571).
-//!   Base:    "Evolves at the start of its owner's turn.
-//!            Evolve: Gain +2/+2."
-//!   Radiant: "Evolves at the start of its owner's turn.
-//!            Evolve: Gain +4/+4."
-//! Engine: a (1) Unit 1/2 → 2/4, CN, AI, Token (no printed rarity, R482). "Evolves when" is the card's own
-//!   trigger evolving itself (R3536001): a `start_of_turn` hook, which runs on its controller's turn alone
-//!   ("owner's" read as Burn reads it, R3540001), and the `evolve` hook behind it runs the first time only
-//!   (R3536000): `buff` +2/+2, Radiant +4/+4. Declares no numbers (R482: its numbers are the script's).
+//! SPEC §8.12 S+ #T-AI-5 Lantern Distiller (R482, R1420, R3535000, R3536000, R3536001).
+//! "Evolves when" is the card's own trigger evolving itself (R3536001): a `start_of_turn` hook running on its
+//! controller's turn alone ("owner's" as Burn reads it, R3540001); the `evolve` hook behind it runs the first
+//! time only (R3536000). Declares no numbers (R482).
 
 use jackioh_engine::effects::{buff, evolve};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-t-ai-05";
 
-/// "Gain +2/+2".
 const GAIN: i32 = 2;
 
-/// "Gain +4/+4".
 const RADIANT_GAIN: i32 = 4;
 
 fn face(gain: i32) -> Script {
@@ -42,7 +35,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #T-AI-5 Lantern Distiller — SPEC §8.12 row T-AI-5 (R3536000, R3536001).
 #[cfg(test)]
 mod tests {
     use super::{GAIN, ID, RADIANT_GAIN};
@@ -65,11 +57,9 @@ mod tests {
                 (1, 2, GAIN)
             };
             s.expect_stats(ID, json!({ "attack": attack, "health": health }));
-            // The opponent's turn start is not its owner's.
             s.end_turn();
             assert_ne!(s.card(ID).evolved, Some(true), "radiant {radiant}");
             s.expect_stats(ID, json!({ "attack": attack, "health": health }));
-            // Its owner's next turn start evolves it.
             s.end_turn();
             assert_eq!(s.state().active, P1);
             assert_eq!(s.card(ID).evolved, Some(true), "radiant {radiant}");

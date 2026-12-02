@@ -1,42 +1,33 @@
-//! Stinkyscape #86 Prototype-X2 (SPEC §8.10 row 86). Unit 8/8 → 16/16, cost 4, Mythic.
-//!   Base:    "Tribute 5
-//!            Float reduces Tribute requirement by 1.
-//!            Cry: Discover 3 Epic Weapons and Equip them into this."
-//!   Radiant: "Tribute 5
-//!            Float reduces Tribute requirement by 1.
-//!            Cry: Discover 3 Legendary Weapons and Equip them into this."
-//!
-//! Tribute 5 is the play validator's (§6.3, R101), read off `staticFlags.tribute`, the keyword line's printed
-//! Tribute (R366), lowered 1 by each of its owner's Floats while it waits in hand (in hand or deck
-//! through v0.5.9f, R2657002), never below 0 (`float_lowers_tribute`, R1841003). R1862002: the Cry is `equip_picks` (R1841002), 3 Discovers of three in
-//! turn from the Weapon-tagged cards of the rarity, the pool naming its set so that it reaches them
-//! whether or not the set ships (R1420, R1857000). Each pick is a fresh copy, not made Radiant, fused
-//! into this with its Activate (R1751000): no Cry, no hand, never a Weapon it holds. The fusion wears the
-//! face its kept host wears (R77), so a Radiant Prototype wields its Weapons' Radiant faces. Since #2521
-//! it is no Starship Piece, and the Weapons it takes, each a piece, leave it none (R1852001), so its
-//! death fuses nothing (R1852000 reads the keyword).
+//! Stinkyscape #86 Prototype-X2 (SPEC §8.10 row 86, §6.3, R101, R366, R2657002, R1841003, R1862002, R1841002, R1420, R1857000, R1751000, R77, R1852001, R1852000).
+//! Tribute 5 is the play validator's, read off `staticFlags.tribute` (R366), lowered 1 by each of its
+//! owner's Floats while it waits in hand (in hand or deck through v0.5.9f, R2657002), never below 0
+//! (`float_lowers_tribute`, R1841003). `equip_picks`: 3 Discovers of three in turn from the
+//! Weapon-tagged cards of the rarity, the pool naming its set so it reaches them whether or not the set
+//! ships. Each pick is a fresh copy, not made Radiant, fused into this with its Activate: no Cry, no
+//! hand, never a Weapon it holds. The fusion wears its kept host's face (R77), so a Radiant Prototype
+//! wields Radiant Weapons. No Starship Piece, and its Weapons, each a piece, leave it none, so its
+//! death fuses nothing.
 
 use jackioh_engine::effects::equip_picks;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-086";
 
-/// "Tribute 5" (R101).
+/// Tribute 5 (R101).
 const TRIBUTE: i32 = 5;
 
-/// "Discover 3": the declared `weapons` since #2657 (R2657006), printed before, as a replay of an
-/// older version reads it (`param_or`).
+/// "Discover 3": the declared `weapons` (R2657006); `param_or` serves replays of older versions.
 const PICKS: i32 = 3;
 
-/// R1862002: "Discover PICKS `rarity` Weapons and Equip them into this".
-/// One face; `deck` adds the Float deck trigger it had through v0.5.9f (R2657002).
+/// R1862002: discover `PICKS` `rarity` Weapons and equip them into this; `deck` adds the Float deck
+/// trigger it had through v0.5.9f (R2657002).
 fn arm(rarity: Rarity, deck: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             tribute: Some(TRIBUTE),
             ..StaticFlags::default()
         }),
-        // R1841003: "Float reduces Tribute requirement by 1", in hand alone since R2657002.
+        // R1841003: Float lowers the Tribute, in hand alone since R2657002.
         hand_triggers: vec![float_lowers_tribute("stinkyscape-086-float-hand")],
         deck_triggers: if deck {
             vec![float_lowers_tribute("stinkyscape-086-float-deck")]
@@ -60,8 +51,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.9f a Float lowered its Tribute in the deck too, before R2657002; `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: through v0.5.9f a Float lowered its Tribute in the deck too; `KEPT_SCRIPTS` folds those
+/// replays under it.
 pub fn script_v0_5_9f() -> CardScripts {
     CardScripts {
         base: arm(Rarity::Epic, true),
@@ -69,8 +60,6 @@ pub fn script_v0_5_9f() -> CardScripts {
     }
 }
 
-// Stinkyscape #86 Prototype-X2 — SPEC §8.10 row 86, BUILD M12 row S 86 (#2521; R2657002, R1841003,
-// R1841002, R1751000, R1852001).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -83,8 +72,8 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
 
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
+    const FILLER: &str = "core-005"; // Stockpile
+    const HIT_JOB: &str = "core-016"; // Hit Job
     /// A full unit row of Vanillas, the Tribute 5.
     const FIVE: [&str; 5] = [VANILLA; 5];
 
@@ -131,7 +120,7 @@ mod tests {
             );
             let before = s.stats(host.as_str()).health;
             s.answer(json!(offered[0]));
-            // R77: the fusion wears the face its kept host wears, so a Radiant host takes its picks'
+            // R77: the fusion wears its kept host's face: a Radiant host takes its picks' Radiant health.
             let def = crate::card_def(&offered[0]);
             let gained = if radiant {
                 def.radiant.health
@@ -146,8 +135,7 @@ mod tests {
         (s, host)
     }
 
-    /// The host takes its Weapons' Activates that turn, and is no Starship Piece: each Weapon is one,
-    /// the kept host none (R1852001).
+    /// The host takes its Weapons' Activates that turn and is no Starship Piece (R1852001).
     fn armed(s: &Scenario, host: &str) {
         let card = s.card(host).clone();
         assert!(!activate_actions_for(s.state(), P1, &card).is_empty());

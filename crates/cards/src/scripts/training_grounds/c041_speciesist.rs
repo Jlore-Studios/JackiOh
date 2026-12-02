@@ -1,28 +1,13 @@
-//! SPEC §8.11 Training Grounds #41 Legacy: Speciesist,
-//! the Legacy card of Core #2 Speciesist (`core-002`), a card of the held Training Grounds set (R1420,
-//! R2194000), built by #2195.
-//!
-//! The code is a copy of the Core card's at the foundation's commit, not a re-export, so a later Core
-//! patch does not move it (R2195003); it is named `Legacy: <the Core card's name>`, tagged Legacy
-//! (R2511000), and is its own card, which a deck holds beside the Core card (R2511001). Since issue
-//! #3837 its cost and stats are its own, set by the balance passes apart from Core #2's (R2195003): (3)
-//! 7/1 → 14/2 since issue #4353, (2) 2/1 → 4/2 from issue #3837, and (2) 4/1 → 8/2 until then. Core #2
-//! moved to (3) 7/1 → 14/2 in issue #3837 and back to (2) 4/1 → 8/2 in issue #4353, its Cry gaining "You
-//! have {mana} less mana next turn", which this card does not print. The Core file's notes, as they stood:
-//!
-//! SPEC §8.1 #2 Speciesist — 4/1 → 8/2 Unit, Human, cost 2.
-//! Base: "Cry: destroy target enemy non-Human unit". Radiant: "Cry: destroy all enemy non-Human
-//! units" — the radiant cell restates the clause, so it replaces the base one (§8 Conventions) and
-//! the radiant form declares no target at all.
-//!
-//! Engine cell: a targeted Cry with a tag filter. The pick is a play-time choice, not a prompt: it
-//! travels in the `play` action and never pauses resolution (R81), the engine checks it against this
-//! declaration and against the board (R90), and a board with no legal enemy non-Human still allows
-//! the play — the unit enters and the Cry fizzles (§8 Conventions, R90).
-//!
-//! The radiant sweep is `destroy_all` (engine/src/effects/destroy.rs) over the enemy's non-Human
-//! units. It marks every match exactly as `destroy` does, so they are all collected in one state
-//! check (R59) and nothing dies between the marks.
+//! SPEC §8.11 TG #41 Legacy: Speciesist, the Legacy card of Core #2 Speciesist (`core-002`) (§8, §8.1,
+//! R1420, R2194000).
+//! A copy of the Core card's code at the foundation's commit, not a re-export, so a later Core patch does not
+//! move it (R2195003); named `Legacy: <the Core card's name>`, tagged Legacy (R2511000), its own card beside
+//! the Core card in a deck (R2511001). Its cost and stats are its own, set apart from Core #2's (R2195003).
+//! Targeted Cry with a tag filter: the pick travels in the `play` action and never pauses resolution (R81);
+//! the engine checks it against this declaration and the board (R90), and a board with no legal enemy
+//! non-Human still allows the play, the Cry fizzling (§8 Conventions). The radiant face declares no target:
+//! its clause replaces the base one (§8 Conventions) as `destroy_all` over the enemy's non-Human units,
+//! marking every match as `destroy` does, collected in one state check (R59).
 
 use jackioh_engine::effects::{destroy, destroy_all};
 use jackioh_engine::prelude::*;
@@ -52,7 +37,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// BUILD M4-T4 row 2: destroys enemy non-Human (#25, #12); Humans (#8, #20) not targetable / survive.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -141,10 +125,9 @@ mod tests {
         }
     }
 
-    /// R2195003: the snapshot plays exactly as core-002 did, on both faces. Each costs (0) here: since
-    /// issue #3837 the two cards' own costs differ, and their play is what this compares. Since issue
-    /// #4353 Core #2's Cry also loses its controller mana next turn (R4353021), so the Core card plays
-    /// under its script through v0.6.8b, the one the snapshot copies.
+    /// R2195003: the snapshot plays exactly as core-002 did, on both faces. Each costs (0) here, as their own
+    /// costs differ; Core #2's Cry also loses mana next turn (R4353021), so the Core card plays under its
+    /// script through v0.6.8b, the one the snapshot copies.
     #[test]
     fn r2195003_plays_exactly_as_core_002() {
         use crate::scripts::core::c002_speciesist;

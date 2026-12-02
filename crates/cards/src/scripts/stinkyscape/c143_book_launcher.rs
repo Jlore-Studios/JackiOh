@@ -1,38 +1,26 @@
-//! Stinkyscape #143 Book Launcher (SPEC §8.10 row 143). Unit 0/3 → 0/6, Weapon, cost 3, Epic.
-//!   Base:    "Starship Piece
-//!            Activate: Choose a target. If it's an enemy, cast a random harmful Book, on it if it can
-//!            be. If it's an ally, cast a random helpful Book, on it if it can be."
-//!   Radiant: "… a random Radiant harmful Book … a random Radiant helpful Book …"
-//!
-//! Starship Piece is a catalog keyword the engine plays, and Equip was one through v0.6.7k (R4285001): Equipped onto one of your Units it
-//! fuses into it (R1086), which then takes the Activate (R1751000) and is a piece only if it was one
-//! (R1852001); played alone, its death fuses a copy into its owner's Dormant Starship (R1852000).
-//! One Activate, once a turn (R384), since #2657: a declared Unit or hero on either side (R81). The side
-//! of the target picks the list: an enemy (one the opponent controls, or their hero) a harmful Book, an
-//! ally (one of yours, or your hero) a helpful one. R1862006: the harmful Books are those whose target
-//! is the enemy's to suffer, Blood, Flame, Wildfire and Nerf; the helpful ones, Heal, Stats and Buff;
-//! Vital Kill, which sets a hero to 13 and ends its caster's turn, is in neither, nor is a Book with no
-//! target. R3869003: the lists are read off the Books, the Book tag split by the aim each one's first
-//! target declares (`aim`, harm or help), so a Book printed later joins by what it does; Vital Kill
-//! declares none. R1862004: `cast_random_at` casts one of the list, free and counted as played by its
-//! controller (R70, R452), aimed at the chosen target for its first target where it may take it
-//! (R946), and with `targetEnemies` (R656) a pick the Book makes itself goes to the enemy when it harms
-//! and to your side when it helps. Radiant: the Book is cast Radiant. Through v0.5.9f it had two
-//! Activates, one for each side, counted apart (`script_v0_5_9f`, kept, R767000).
+//! Stinkyscape #143 Book Launcher (SPEC §8.10 row 143, R70).
+//! Equip (R4285001) fuses it into a Unit (R1086), which takes the Activate (R1751000) and is a piece only
+//! if it was one (R1852001); played alone, its death fuses a copy into its owner's Dormant Starship
+//! (R1852000). One Activate, once a turn (R384): a declared Unit or hero on either side (R81). The target's
+//! side picks the list: an enemy a harmful Book, an ally a helpful one. R1862006: harmful are Blood, Flame,
+//! Wildfire and Nerf; helpful Heal, Stats and Buff; Vital Kill and a Book with no target are neither.
+//! R3869003: the lists are the Book tag split by the aim each Book's first target declares (`aim`), so a
+//! later Book joins by what it does. R1862004: `cast_random_at` casts one of the list, free and counted
+//! as played (R70, R452), aimed at the chosen target for its first target where it may take it (R946),
+//! with `targetEnemies` (R656): a pick the Book makes itself goes to the enemy when it harms, to your side
+//! when it helps. `script_v0_5_9f` keeps its two Activates, one per side (R767000).
 
 use jackioh_engine::effects::cast_random_at;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-143";
 
-/// R767000, R1862006: v0.5.9f's harmful Books, Blood, Flame and Wildfire (C #12, #16, #55) and Nerf
-/// (C+ #72), which its kept script names.
+/// R767000, R1862006: v0.5.9f's harmful Books, Blood, Flame, Wildfire (C #12, #16, #55) and Nerf (C+ #72).
 const HARMFUL_BOOKS: [&str; 4] = ["classic-012", "classic-016", "classic-055", "classicplus-072"];
 /// R767000, R1862006: v0.5.9f's helpful Books, Heal (C #3), Stats and Buff (C+ #57, #71).
 const HELPFUL_BOOKS: [&str; 3] = ["classic-003", "classicplus-057", "classicplus-071"];
 
-/// R3869003: "a random harmful Book" or "a random helpful Book": the Books whose first target declares
-/// that aim (`aim`), so a Book printed later joins by what it does.
+/// R3869003: the Books whose first target declares that aim (`aim`), so a later Book joins by what it does.
 fn books(aim: TargetAim) -> Value {
     json!({ "tags": ["Book"], "aim": aim })
 }
@@ -48,8 +36,7 @@ fn cast_at(ctx: &EffectContext<'_>, books: Value, radiant: bool) -> Vec<Effect> 
     )]
 }
 
-/// Whether the chosen target is an enemy of the activator: the opponent's hero, or a card they
-/// control now.
+/// Whether the chosen target is an enemy of the activator: the opponent's hero or a card they control.
 fn chose_an_enemy(ctx: &EffectContext<'_>) -> bool {
     match ctx.targets.first() {
         Some(Selection::Hero { player }) => *player != ctx.controller,
@@ -60,7 +47,6 @@ fn chose_an_enemy(ctx: &EffectContext<'_>) -> bool {
     }
 }
 
-/// "Choose a target. If it's an enemy, cast a random harmful Book …; if it's an ally, a helpful one."
 fn launch(radiant: bool) -> ActivationDecl {
     ActivationDecl {
         id: "launchBook".into(),
@@ -144,8 +130,7 @@ fn launcher_v0_5_9f(radiant: bool) -> Script {
     }
 }
 
-/// R767000: through v0.5.9f it had two Activates, a harmful Book at an enemy and a helpful one at an
-/// ally, each once a turn and counted apart; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.9f it had two Activates, one per side, counted apart; `KEPT_SCRIPTS` replays them.
 pub fn script_v0_5_9f() -> CardScripts {
     CardScripts {
         base: launcher_v0_5_9f(false),
@@ -153,7 +138,6 @@ pub fn script_v0_5_9f() -> CardScripts {
     }
 }
 
-// Stinkyscape #143 Book Launcher — SPEC §8.10 row 143, BUILD M12 row S 143 (R70).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -193,7 +177,7 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
+    const MENACE: &str = "core-019"; // Midrange Menace
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
     fn board(seed: &str, radiant: bool) -> Scenario {

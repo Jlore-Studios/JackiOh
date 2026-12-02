@@ -1,19 +1,13 @@
-//! T-AI-1 Helpful Assistant (SPEC §8.7 row T-AI-1, §10.8, R60, R177, R218). (1) Unit, AI, Token; 1/3
-//! Taunt → 2/6 Taunt (its Radiant Divine Shield went in issue #4292). Made by C+ #43 AI Slop and C+ #78
-//! Claude's Datacenter.
-//!   Cry: Discover a card from your deck. Radiant: it costs (1) less.
-//!
-//! A Discover whose pool is your own deck, as Core #51 reveals library cards: up to 3 different cards,
-//! shown to you only (§10.8); the chosen card moves from deck to hand, which is not a draw, and the hand
-//! cap burns it. The Radiant discount is a `costMod`, so it stacks with every other (R65). AI cards
-//! declare no params.
+//! T-AI-1 Helpful Assistant (SPEC §8.7 row T-AI-1, §10.8, R60, R177, R218, R97, R65).
+//! A Discover whose pool is your own deck, as Core #51: up to 3 different cards, shown to you only (§10.8);
+//! the chosen card moves from deck to hand, not a draw, and the hand cap burns it. The Radiant discount is a
+//! `costMod`, stacking with every other (R65). AI cards declare no params.
 
 use jackioh_engine::effects::{add_to_hand, discover_from_library};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-t-ai-01";
 
-/// Radiant: "It costs (1) less."
 const DISCOUNT: i32 = 1;
 
 fn assistant(cost_mod: i32) -> Script {
@@ -45,14 +39,13 @@ pub fn script() -> CardScripts {
     }
 }
 
-// T-AI-1 Helpful Assistant — SPEC §8.7 row T-AI-1, BUILD M9 row T-AI-1 (R97).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
 
     const ASSISTANT: &str = "classicplus-t-ai-01";
     const FILLER: &str = "core-005";
-    const HINDER: &str = "core-021"; // Hinder: Cast on draw
+    const HINDER: &str = "core-021"; // Hinder
     const MENACE: &str = "core-019";
     const TIMMY: &str = "core-011";
     const RENO: &str = "core-053";
@@ -131,7 +124,7 @@ mod tests {
             s.expect_stats(first.as_str(), json!({ "attack": 1, "health": 3 }));
             assert_eq!(kinds(&s.stats(first.as_str()).keywords), vec!["Taunt"]);
             s.expect_stats(second.as_str(), json!({ "attack": 2, "health": 6 }));
-            // Issue #4292 took the Radiant face's Divine Shield: it upgrades its stats and its discount.
+            // The Radiant face upgrades its stats and its discount, not a keyword.
             assert_eq!(kinds(&s.stats(second.as_str()).keywords), vec!["Taunt"]);
         }
 

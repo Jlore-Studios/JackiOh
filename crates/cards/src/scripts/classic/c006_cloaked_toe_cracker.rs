@@ -1,21 +1,10 @@
-//! C #6 Cloaked Toe Cracker (SPEC §8.6 row 6, §6.3 Cost, §6.3 Mana; R33, R65, R70, R455, R783005). Unit,
-//! Human, cost 2, Common, 3/6 → 6/12. Base "Cloaked\nAura: Your Traps cost ({discount}) less."; Radiant
-//! "Cloaked\nAura: Your Traps cost (0)."
-//!
-//! Issue #4440 (Stinkyscape+ Balance Changes VI) made it 3/6 (Radiant 6/12), from 3/4 (Radiant 6/8),
-//! its base Aura (2) less, from (0), and took the Radiant face's "After you play a Trap, gain {mana}
-//! mana." `script_v0_6_11c` keeps the script before it for the replays of v0.6.11c and before (R767000).
-//!
-//! CLOAKED is printed on both faces (since patch v0.3.7): it may be set face-down from hand at its own
-//! (2) and revealed by its Reveal (`alt_play`, R783004–R783006). Set, it is a Field Trap whose text is
-//! dormant, so its Aura does not act until it reveals.
-//!
-//! THE AURA is a price rule the card lays while it acts on the field (B5 E15, `Script.costAura`) on its
-//! controller's Traps and Field Traps ("Trap" names "Field Trap" too): on the base face an add of
-//! −`discount` (R455's order, a price never below (0)), on the Radiant face "costs (0)", which wins
-//! over every add. A price is a play's, so it reaches the cards a play takes (the hand, R65) and lasts
-//! only while the card stands. A card set by its Cloaked is priced as the card it is in hand (R783005),
-//! so the Aura never lowers one.
+//! C #6 Cloaked Toe Cracker (SPEC §8.6 row 6, §6.3 Cost, §6.3 Mana; R33, R65, R70, R177, R455, R783005).
+//! Cloaked on both faces: set face-down from hand at its own cost and revealed by its Reveal
+//! (`alt_play`, R783004–R783006); set, its text is dormant until it reveals. The Aura is a price rule
+//! laid while it acts (B5 E15, `Script.costAura`) on its controller's Traps and Field Traps: base an add
+//! of −`discount` (R455's order, never below (0)), Radiant a "costs (0)" that beats every add. It reaches
+//! the hand (R65), and a card set by its Cloaked is priced as the card it is in hand (R783005), so it is
+//! never lowered. `script_v0_6_11c` keeps the old faces for replays (R767000).
 
 use jackioh_engine::effects::gain_mana;
 use jackioh_engine::prelude::*;
@@ -24,7 +13,6 @@ pub const ID: &str = "classic-006";
 
 const TRAP_TYPES: &[CardType] = &[CardType::Trap, CardType::FieldTrap];
 
-/// The Aura's reach: its controller's Traps and Field Traps.
 fn your_traps(rule: CostRule) -> Vec<CostAura> {
     vec![CostAura {
         rule: CostRule {
@@ -36,7 +24,7 @@ fn your_traps(rule: CostRule) -> Vec<CostAura> {
     }]
 }
 
-/// The base face's "cost ({discount}) less", the declared number (R386).
+/// R386: the declared `discount`.
 fn discount_aura() -> CostAuraHook {
     read_hook(|args| {
         your_traps(CostRule {
@@ -46,7 +34,7 @@ fn discount_aura() -> CostAuraHook {
     })
 }
 
-/// "cost (0)": the Radiant face's since issue #4440, both faces' before it.
+/// The Radiant face's, and both faces' in `script_v0_6_11c`.
 fn free_aura() -> CostAuraHook {
     read_hook(|_args| {
         your_traps(CostRule {
@@ -69,11 +57,9 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// Through v0.6.11c: after you play a Trap or a Field Trap (a cast is a play, R70), the Radiant face
-/// gained the card's mana. A permanent's trigger reads its condition in `run` (a `when` predicate is a
-/// trap's, R99): any other play answers with nothing. The play is read as it counts (`played_type_of`),
-/// so a Cloaked card's face-down play, a Trap play (R783005), answered it; the `manaChanged` it made
-/// names no card, so a face-down trap stayed unnamed to the opponent (R33, R97).
+/// `script_v0_6_11c`'s Radiant mana after a Trap play (a cast is one, R70). A permanent's trigger reads
+/// its condition in `run` (`when` is a trap's, R99); a Cloaked face-down play is a Trap play (R783005);
+/// its `manaChanged` names no card, so a face-down trap stays hidden (R33, R97).
 fn after_you_play_a_trap() -> TriggerDef {
     TriggerDef::new("toe-cracker-mana", &[GameEventType::CardPlayed], |ctx, event| {
         let GameEvent::CardPlayed { player, .. } = event else {
@@ -82,7 +68,7 @@ fn after_you_play_a_trap() -> TriggerDef {
         if *player != ctx.controller {
             return vec![];
         }
-        // R783005: the play as it counts, so a card set by its Cloaked is the Trap it was played as.
+        // R783005: the play as it counts.
         if !played_type_of(&*ctx.state, event).is_some_and(|played| TRAP_TYPES.contains(&played)) {
             return vec![];
         }
@@ -90,8 +76,7 @@ fn after_you_play_a_trap() -> TriggerDef {
     })
 }
 
-/// R767000: through v0.6.11c both faces' Traps cost (0) and the Radiant face gained its mana after a
-/// Trap (issue #4440); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.6.11c's replays fold under this (`KEPT_SCRIPTS`).
 pub fn script_v0_6_11c() -> CardScripts {
     CardScripts {
         base: Script {
@@ -106,7 +91,6 @@ pub fn script_v0_6_11c() -> CardScripts {
     }
 }
 
-// C #6 Cloaked Toe Cracker — SPEC §8.6 row 6, BUILD M9 Classic row C 6 (R65, R177, R70, R33, R97, R386).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -118,13 +102,13 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const CRACKER: &str = "classic-006";
-    const TWO_TRAP: &str = "classic-052"; // Final Gambit: Trap that answers nothing these tests do (Unlicensed Experimentation, core-085 since issue #3136)
-    const THREE_TRAP: &str = "core-085"; // Unlicensed Experimentation: a Trap dearer than the discount, held in hand here
+    const TWO_TRAP: &str = "classic-052"; // Final Gambit: a Trap that answers nothing these tests do
+    const THREE_TRAP: &str = "core-085"; // Unlicensed Experimentation: dearer than the discount
     const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
     const TESLA: &str = "classic-005"; // Tesla: a Field Trap
     const FIELD_SPELL: &str = "stand-in (3) Field Spell";
     const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy target Unit
+    const HIT_JOB: &str = "core-016"; // Hit Job
 
     use crate::js;
 
@@ -254,7 +238,7 @@ mod tests {
                 .expect("a Toe Cracker in hand")
         }
 
-        /// R783004: set the Toe Cracker in hand face-down by its Cloaked into backrow lane 1; its fresh id.
+        /// R783004: into backrow lane 1; returns its fresh id.
         fn set_cracker(s: &mut Scenario) -> String {
             let id = cracker_in_hand(s);
             s.play(&id, json!({ "zone": 1, "row": "backrow", "faceDown": "cloaked" }));
@@ -358,7 +342,7 @@ mod tests {
             }
         }
 
-        /// R767000: the script kept for v0.6.11c, with the `mana` its Radiant face declared then.
+        /// R767000, with the `mana` its Radiant face declared then.
         mod kept_v0_6_11c {
             use super::*;
 

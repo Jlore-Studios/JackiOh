@@ -1,15 +1,8 @@
-//! Stinkyscape #130 Jlockeed's Starship Retrofitting Program (SPEC §8.10 row 130). (1) Spell, Jlockeed,
-//! Epic.
-//!   Base:    "Add a random Jlockeed card to your hand. It gains Starship Piece."
-//!   Radiant: "Add a random Radiant Jlockeed card to your hand. It gains Starship Piece and costs
-//!            ({discount}) less." — discount 1
-//!
-//! The pool is the non-token cards tagged Jlockeed (R278) but this one (R387), from the sets that ship
-//! (R380, R1420). R1878003: the card is given Starship Piece as it reaches the hand (the
-//! `addRandomFromCatalog` keywords rider), which stays the card's own until it leaves the field (R78), so
-//! played as a Unit its death fuses a copy into its owner's Dormant Starship (R1852000); a Spell that
-//! resolves never dies, so it fuses nothing. A full hand burns it (§2.4). Radiant: the card is Radiant and
-//! costs `discount` less, never below (0) (R65).
+//! Stinkyscape #130 Jlockeed's Starship Retrofitting Program (SPEC §8.10 row 130; §2.4, R65, R78, R278, R380, R387, R824000, R1420, R1852000, R1878003).
+//! The pool is the non-token Jlockeed cards but this one, from the shipped sets. The card is given
+//! Starship Piece as it reaches the hand (the `addRandomFromCatalog` keywords rider), kept until it leaves
+//! the field, so played as a Unit its death fuses a copy into a Dormant Starship; a Spell never dies, so
+//! fuses nothing. Radiant: Radiant and costs `discount` less, never below (0).
 
 use jackioh_engine::prelude::*;
 
@@ -40,8 +33,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Stinkyscape #130 Jlockeed's Starship Retrofitting Program — SPEC §8.10 row 130, BUILD M12 row S
-// 130 (R1852000, R387, R824000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -72,7 +63,7 @@ mod tests {
     }
 
     /// The Tribute a card prints as a play cost (R1221), 0 for none: a Unit with one cannot be played from
-    /// a field with nothing on it to pay it (S+ #21 Jlockeed Shredder-12 prints Tribute 4).
+    /// an empty field (S+ #21 prints Tribute 4).
     fn tribute_cost(def_id: &str) -> i32 {
         registered_entry(def_id)
             .and_then(|entry| entry.base.static_flags.as_ref())

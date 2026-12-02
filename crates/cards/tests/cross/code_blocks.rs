@@ -1,7 +1,6 @@
-//! R1183004 (Meditative+ #25 KY's Intuition): every card's code block, compiled in by
-//! `crates/cards/build.rs` from its own script and handed to the engine by `register_all`. A block is
-//! the script's lines of code as `cargo jackioh catalog loc` counts them, less its `ID` line, the first
-//! `CODE_BLOCK_MAX_LINES` of them, naming neither its own card's id nor its name.
+//! R1183004 (Meditative+ #25 KY's Intuition): every card's code block, compiled in by `crates/cards/build.rs`
+//! and handed to the engine by `register_all`: the script's lines of code as `cargo jackioh catalog loc`
+//! counts them, less its `ID` line, the first `CODE_BLOCK_MAX_LINES`, naming neither its card's id nor name.
 
 use jackioh_cards::{CATALOG, CODE_BLOCKS, register_all};
 use jackioh_engine::{CODE_BLOCK_MAX_LINES, code_block_of};

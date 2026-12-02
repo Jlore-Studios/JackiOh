@@ -18,6 +18,7 @@
 //!  - an expired private lobby, started or not, once its format's TTL past its last change has passed (SPEC §9.5, §13.9, R3730004). Reads already answer 404 for it; the sweep deletes the row, as lobby creation already does opportunistically.
 //!  - a replay share whose match holds no action-log row, in a step of its own right after the purge (`purge_shares`, R4390001).
 //!  - a cancelled queue ticket (left, unheard from for `QUEUE_TICKET_STALE_MS`, or cleared at a match end) once it was enqueued more than `QUEUE_TICKET_CANCELLED_KEEP_SECONDS` ago, in a step of its own (`purge_tickets`, R4446000). A queued ticket and a claimed one stay.
+//!  - a shipped version's card totals once it falls before the run the statistics' snapshot keeps as filed: rolled up into one row per play version and a thin row of its breakdowns, then deleted, at most `STATS_ROLL_UP_VERSIONS_PER_PASS` versions a pass, right after the records are folded and refiled (`api::stats::roll_up_totals`, R5368000). No figure changes but a dev account's older patch's swing figures and choices, which the ruling names.
 //!
 //! In Postgres it is one call to `app.purge_expired_rows` (migration 0013, with 0029's third cutoff
 //! and 0041's fourth). A practice seed is a step of its own, after the sweep of unsettled claims: every
@@ -31,6 +32,7 @@ use serde_json::json;
 use crate::api::game_records::{fold_pending, refile_live_game};
 use crate::api::http::{log_info, log_warn, now_ms};
 use crate::api::practice::Swept;
+use crate::api::stats::{RolledUp, roll_up_totals};
 use crate::app::App;
 use crate::config::{
     CODE_ATTEMPT_RETENTION_DAYS, GAME_RECORD_RAW_RETENTION_DAYS, GAME_RECORD_REFILE_GRACE_SECONDS,
@@ -124,6 +126,7 @@ pub async fn run_purge(app: Arc<App>) {
     // #3770: a step that fails on every pass for a while is an alert, not just a warning each time.
     let mut folding = FailingStreak::new("game_records.fold");
     let mut refiling = FailingStreak::new("game_records.refile");
+    let mut rolling = FailingStreak::new("stats.roll_up");
     let mut purging = FailingStreak::new("retention.purge");
     let mut sharing = FailingStreak::new("shares.purge");
     let mut ticketing = FailingStreak::new("tickets.purge");
@@ -152,6 +155,15 @@ pub async fn run_purge(app: Arc<App>) {
                 "game_records.refile_failed",
                 json!({ "message": error.to_string() }),
             ),
+        }
+        // R5368000: the versions the snapshot no longer keeps as filed, rolled up once their records are in.
+        match rolling.track(roll_up_totals(&app).await) {
+            Ok(rolled) if rolled == RolledUp::default() => {}
+            Ok(rolled) => log_info(
+                "stats.rolled_up",
+                json!({ "versions": rolled.versions, "rows": rolled.rows }),
+            ),
+            Err(error) => log_warn("stats.roll_up_failed", json!({ "message": error.to_string() })),
         }
         match purging.track(purge_expired(&app).await) {
             Ok(purged) => {

@@ -1,15 +1,9 @@
-//! T-AI-8 Rate Limit (SPEC §8.7 row T-AI-8, §7, B8). (1) Trap, AI, Token.
-//!   Base:    "Activates when your opponent plays their 3rd card in a turn: After it resolves, their
-//!            turn ends."
-//!   Radiant: "… their 2nd card …"
-//!   Engine:  "Counts the opponent's plays that turn (casts included, R70, but not a cast on draw,
-//!            R2179002; a countered card is never played) and fires as the 3rd (Radiant 2nd) is played (`cardPlayed`, §10.5 step 4), on that
-//!            play only, to the graveyard (§3.2). The play resolves first (§10.5 step 7); then End the turn
-//!            (§6.3): the turn ends as if they had pressed End turn, every end-of-turn step running."
-//!
-//! The condition is `when` (R99). §10.5 step 4 counts the play before it emits `cardPlayed`, so "that play
-//! only" is the count being exactly N, on their own turn (casts they make on yours leave it set). E10's
-//! `end_turn` puts R456's rider on their turn: it ends once everything their action set off has resolved.
+//! T-AI-8 Rate Limit (SPEC §8.7 row T-AI-8, §7, B8, R70, R2179002, R99, R456, R33, R97, §10.5, §3.2, §6.3).
+//! Counts the opponent's plays that turn (casts included, R70, not a cast on draw, R2179002); `when` (R99)
+//! fires as the Nth is played (`cardPlayed`, §10.5 step 4 counts the play first), so "that play only" is the
+//! count being exactly N, on their own turn. Graveyard after (§3.2). The play resolves first (§10.5 step 7);
+//! then E10's `end_turn` (§6.3) puts R456's rider on their turn: it ends as if they pressed End turn, once
+//! everything their action set off has resolved.
 
 use jackioh_engine::effects::end_turn;
 use jackioh_engine::prelude::*;
@@ -22,10 +16,8 @@ struct ByFacePlay {
     radiant: i32,
 }
 
-/// §8.7: "their 3rd card", Radiant "their 2nd". An AI card declares no params (B8).
 const NTH_PLAY: ByFacePlay = ByFacePlay { base: 3, radiant: 2 };
 
-/// The trap's `TriggerDef`: its `when` is the condition (R99).
 fn rate_limit(nth: i32) -> TriggerDef {
     TriggerDef::new("rate-limit", &[GameEventType::CardPlayed], |_ctx, _event| {
         vec![end_turn(json_as(json!({ "player": "enemy" })))]
@@ -40,9 +32,7 @@ fn rate_limit(nth: i32) -> TriggerDef {
     })
 }
 
-/// R2476000: the opponent's plays this turn, the count its `when` holds to the nth, after "card in a
-/// turn", which both faces print: on their turn, and 0 on its controller's, which their plays never
-/// reach. Face-down, so its controller alone reads it (R33); plays are public.
+/// R2476000: the opponent's plays this turn, 0 on its controller's. Face-down, so its controller alone reads it (R33); plays are public.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         let played = if ctx.your_turn { 0 } else { cards_played_this_turn(ctx.state, opponent_of(ctx.controller)) };
@@ -65,7 +55,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// T-AI-8 Rate Limit — SPEC §8.7 row T-AI-8, BUILD M9 Classic+ row T-AI-8 (R33, R97).
 #[cfg(test)]
 mod tests {
     use crate::merged;
@@ -76,12 +65,12 @@ mod tests {
     const RATE_LIMIT: &str = "classicplus-t-ai-08";
     const REFUSAL: &str = "classicplus-t-ai-09";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const REPLENISH: &str = "core-010"; // Rapid Replenish: a Spell
-    const SHREDDER: &str = "core-013"; // Jlockeed Shredder-10: End of turn: deal 2 damage to each enemy.
-    const HINDER: &str = "core-021"; // Hinder: a Spell, cast on draw
-    const SCARAB: &str = "core-007"; // Jewelosco Scarab: Cry: Discover a 2 Cost card
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a target Unit
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const REPLENISH: &str = "core-010"; // Rapid Replenish
+    const SHREDDER: &str = "core-013"; // Jlockeed Shredder-10
+    const HINDER: &str = "core-021"; // Hinder
+    const SCARAB: &str = "core-007"; // Jewelosco Scarab: Cry Discovers
+    const HIT_JOB: &str = "core-016"; // Hit Job
 
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
@@ -147,7 +136,6 @@ mod tests {
                 s.play(VANILLA, json!({ "zone": 1 })).play(REPLENISH, json!({})).play(STOCKPILE, json!({}));
 
                 s.expect_in_zone(RATE_LIMIT, "graveyard");
-                // Stockpile resolved in full (draw 2, heal 2) before the turn ended.
                 s.expect_health(P2, 32);
                 s.expect_events(json!(["cardPlayed", "trapFired", "cardResolved", "turnCutShort", "turnEnded", "turnStarted"]));
                 assert_eq!(s.state().active, P1);
@@ -158,7 +146,6 @@ mod tests {
                 let mut s = setup(json!({}), json!({ "field": [SHREDDER] }), false);
                 s.play(VANILLA, json!({ "zone": 2 })).play(REPLENISH, json!({})).play(STOCKPILE, json!({}));
                 assert_eq!(s.state().active, P1);
-                // Shredder's end-of-turn hit on p1's hero.
                 s.expect_health(P1, 28);
             }
 
@@ -207,8 +194,7 @@ mod tests {
                 let thawed: GameState =
                     serde_json::from_str(&serde_json::to_string(s.state()).expect("serializes")).expect("parses");
                 assert_eq!(hash_state(&thawed), hash_state(s.state()));
-                // The offered def ids come from the view (§10.8): the raw state options carry only the key
-                // and the selection to send back.
+                // The offered def ids come from the view (§10.8): the raw state options carry only the key and selection.
                 let seen = js(&s.view(P2))["pending"].clone();
                 if seen.is_null() || seen["forYou"] != true {
                     panic!("no Discover open for p2");
@@ -252,7 +238,6 @@ mod tests {
                     .play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": target }] }));
                 assert_eq!(s.count("countered"), 1);
                 s.play(REPLENISH, json!({}));
-                // Two plays made: the Hit Job never was one.
                 assert_eq!(s.state().active, P2);
                 assert_eq!(s.card(RATE_LIMIT).face_up, Some(false));
                 s.play(STOCKPILE, json!({}));
@@ -298,8 +283,7 @@ mod tests {
         }
     }
 
-    /// R2476000: face-down, its controller reads the opponent's plays this turn after "card in a turn":
-    /// 0, then 1 after their Replenish; the opponent reads nothing of it.
+    /// R2476000: face-down, its controller reads the opponent's plays this turn (0, then 1); the opponent nothing.
     #[test]
     fn r2476000_it_previews_the_opponents_plays_this_turn_to_its_controller_alone() {
         for radiant in [false, true] {

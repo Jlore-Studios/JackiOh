@@ -1,9 +1,6 @@
-//! SPEC §8.13 IA #77 Swarm Node ((1) Unit, Common, 2/3 → 4/6), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Death: Give a random friendly Unit +{buff}/+{buff}." (buff 2)
-//!   Radiant: "Death: Give a random friendly Unit +{buff}/+{buff}." (buff 4)
-//!
-//! A `buffRandomUnit` over its controller's side from its Death: one Unit still standing gets the
-//! declared buff as layer-4 stats (§10.4); with none standing nothing happens (R129).
+//! SPEC §8.13 IA #77 Swarm Node (R4577000).
+//! A `buffRandomUnit` over its controller's side from its Death, as layer-4 stats (§10.4); with no Unit
+//! standing nothing happens (R129).
 
 use jackioh_engine::prelude::*;
 
@@ -22,7 +19,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #77 Swarm Node — SPEC §8.13 row 77.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -32,7 +28,7 @@ mod tests {
     use crate::scenario;
 
     const UNIT: &str = "stand-in (1) 2/2";
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill
+    const HIT_JOB: &str = "core-016"; // Hit Job
 
     fn after_its_death(field: Value) -> Scenario {
         let mut s = scenario(json!({

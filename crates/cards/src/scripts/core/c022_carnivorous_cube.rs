@@ -1,28 +1,25 @@
 //! #22 Carnivorous Cube (SPEC §8.2, R41, R57, R64, R81, R428).
-//!
-//! Base: "Cry: Tribute one of your other Units and remember it. Death: Summon 2 copies of it."
-//! Radiant: the same Cry, "Death: Fill your board with copies of it" (§8 Conventions).
-//! Tribute chosen unit on play (R81, R428, §6.3 sacrifice; bypasses Indestructible). Remembers target under key.
-//! Death trigger summons copies of remembered unit (R57, R64, R41; Radiant fills board).
+//! The Radiant cell restates the Death clause only (§8). The Cry sacrifices the chosen unit (§6.3, past
+//! Indestructible) and remembers it under `EATEN`; Death summons copies of it.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-022";
 
-/// `memory.eaten`, plain JSON so the state survives a replay round-trip (§9.3, §10.1).
+/// Plain JSON, so it survives a replay round-trip (§9.3, §10.1).
 #[derive(Clone, Debug)]
 struct Eaten {
     def_id: String,
-    /// R41, R57: a copy of a Radiant meal is Radiant.
+    /// R41, R57.
     radiant: bool,
-    /// R41, R57: a token eaten with §7 stats copies with those stats.
+    /// R41, R57: a token's §7 stats.
     stats_override: Option<AttackHealth>,
-    /// §7: a Bread Token's "Armor X" is the other half of its X/X, so a copy keeps it beside them.
+    /// §7: a Bread Token's Armor X, half its X/X.
     armor_override: Option<i32>,
 }
 
 impl Eaten {
-    /// The meal as `memory.eaten` stores it: `{ defId, radiant, statsOverride?, armorOverride? }`.
+    /// `{ defId, radiant, statsOverride?, armorOverride? }`.
     fn to_json(&self) -> Value {
         let mut value = json!({ "defId": self.def_id, "radiant": self.radiant });
         if let Some(stats) = self.stats_override {
@@ -37,12 +34,9 @@ impl Eaten {
 
 const EATEN: &str = "eaten";
 
-/// R81: the meal travels in the `play` action, as a `tribute` pick the client shows as one. R428: one
-/// of your other Units — the unit row only. `min: 1` is R41's "must eat if able", and R90 supplies the "if
-/// able": a board that cannot satisfy it does not refuse the play, the effect fizzles.
-///
-/// Deliberately no `amount`: `playChoices.tributeCostOf` would read it as §6.3's Tribute *cost*, refusing a
-/// play the board cannot pay. This card's meal is a declared target its script sacrifices itself.
+/// R81: a `tribute` pick in the `play` action; R428: the unit row only. `min: 1` is R41's "must eat if
+/// able", R90 the "if able". No `amount`, which `playChoices.tributeCostOf` would read as §6.3's Tribute
+/// cost and refuse a play the board cannot pay.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::tribute(
         1,
@@ -51,10 +45,8 @@ fn targets() -> Vec<TargetDecl> {
     )]
 }
 
-/// Read the named permanent off the play's selection; null when there was nothing legal to eat. The
-/// pick is read as the engine aims every chosen target (`instanceOf`): on the stay the play chose it
-/// on (R174) and acting on the field (§3.2, R13). A crafted Cube + Cube naming one Reborn unit eats it
-/// once, and a meal a Stack play buried under the crafted card is no meal (R41).
+/// Read as the engine aims every chosen target (`instanceOf`): on the stay the play chose it on (R174),
+/// on the field (§3.2, R13). Cube + Cube naming one Reborn unit eats it once; a buried meal is none (R41).
 fn meal_of(ctx: &EffectContext<'_>) -> Option<Eaten> {
     let selection = ctx.targets.first()?;
     if !matches!(selection, Selection::Instance { .. }) {
@@ -62,12 +54,11 @@ fn meal_of(ctx: &EffectContext<'_>) -> Option<Eaten> {
     }
 
     let card = instance_of(ctx, &TargetSpec::Chosen { index: None })?;
-    // R428: a Unit, acting in a unit zone — never a backrow card, but a Unit standing in the backrow
-    // is a Unit (R1081000).
+    // R428: a Unit in a unit zone, or standing in the backrow (R1081000); never a backrow card.
     if !in_units_row_or_standing(&*ctx.state, &card) {
         return None;
     }
-    // "One of your other Units": ally only, and R41's "cannot eat itself".
+    // Ally only; R41's "cannot eat itself".
     if card.controller != ctx.controller {
         return None;
     }
@@ -84,11 +75,10 @@ fn meal_of(ctx: &EffectContext<'_>) -> Option<Eaten> {
 }
 
 fn eaten_of(ctx: &EffectContext<'_>) -> Option<Eaten> {
-    // `recalled` reads what this Cube remembered — on a fused card, this ingredient's own meal (R102).
+    // On a fused card, this ingredient's own meal (R102).
     eaten_in(&recalled(ctx, EATEN)?)
 }
 
-/// The meal as `memory.eaten` stores it, read back: what Death copies and the preview names.
 fn eaten_in(stored: &Value) -> Option<Eaten> {
     let value = stored.as_object()?;
     let def_id = value.get("defId").and_then(Value::as_str)?.to_string();
@@ -105,7 +95,7 @@ fn eaten_in(stored: &Value) -> Option<Eaten> {
     })
 }
 
-/// The `summon`/`fillBoard` arguments that copy the meal: R57's flags, its §7 stats and Armor.
+/// R57's flags, §7 stats and Armor.
 fn copy_args(eaten: &Eaten) -> Value {
     let mut args = json!({ "defId": eaten.def_id, "radiant": eaten.radiant });
     if let Some(stats) = eaten.stats_override {
@@ -117,13 +107,11 @@ fn copy_args(eaten: &Eaten) -> Value {
     args
 }
 
-/// R2476000: the words the meal's name follows on the face.
 const REMEMBER_IT: &str = "remember it";
 
-/// R2476000: "remember it" — the meal this Cube remembers, by name ("Radiant " before a Radiant one),
-/// or the dash before it has eaten (a Cry that fizzled, R41). On the field only: a Cube anywhere else
-/// has left the field and remembers nothing (R78). A fused Cube's ingredient reads its own meal, its
-/// memory read as that ingredient's text reads it (R102). The meal was a Unit eaten in public.
+/// R2476000: the meal's name ("Radiant " before a Radiant one), or the dash before it has eaten (R41);
+/// on the field only, as a Cube elsewhere remembers nothing (R78). A fused ingredient reads its own
+/// (R102). The meal was eaten in public.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -138,16 +126,16 @@ fn preview() -> PreviewHook {
     })
 }
 
-/// One copy of the meal: R57's flags, and R64 puts it in the leftmost free zone of its own row.
+/// R64 places it.
 fn copy_of(eaten: &Eaten) -> Effect {
     summon(json_as(copy_args(eaten)))
 }
 
-/// Remember the meal, then eat it — the effects apply in this order, so the read happens first.
+/// Remember, then eat: the effects apply in order, so the read happens first.
 fn cry() -> Hook {
     hook(|ctx| {
         let Some(meal) = meal_of(ctx) else {
-            return vec![]; // R41: nothing to tribute → the Cry fizzles.
+            return vec![]; // R41: the Cry fizzles
         };
         vec![
             remember(json_as(json!({ "key": EATEN, "value": meal.to_json() }))),
@@ -163,9 +151,9 @@ pub fn script() -> CardScripts {
         preview: Some(preview()),
         death: Some(hook(|ctx| {
             let Some(eaten) = eaten_of(ctx) else {
-                return vec![]; // R41: nothing eaten → Death does nothing.
+                return vec![]; // R41: nothing eaten
             };
-            // "Summon 2 copies of it": the declared number `copies` (R386).
+            // R386.
             (0..param(&*ctx, "copies")).map(|_| copy_of(&eaten)).collect()
         })),
         ..Script::default()
@@ -183,10 +171,9 @@ pub fn script() -> CardScripts {
             if def_of(Some(&*ctx.state), &eaten.def_id).type_ == CardType::Unit {
                 return vec![fill_board(json_as(copy_args(&eaten)))];
             }
-            // A meal that stood in a unit zone without being a Unit card — a Field Spell or Trap standing
-            // there animated (B3.1, R383) — is copied as its own card: `fillBoard` makes Units only, so the
-            // board is filled with one laneless `summon` per unit zone, each placed where its own type goes
-            // (R64), and the ones with no zone left fizzle.
+            // A meal that stood in a unit zone without being a Unit card (a Field Spell or Trap animated, B3.1,
+            // R383) is copied as its own card: `fillBoard` makes Units only, so one laneless `summon` per unit zone,
+            // each placed where its type goes (R64), the rest fizzling.
             (0..UNIT_ZONES).map(|_| copy_of(&eaten)).collect()
         })),
         ..Script::default()
@@ -195,8 +182,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #22 Carnivorous Cube — SPEC §8.2, BUILD M4-T4 row 22 as R428 rewrites it. The copies keep
-// `statsOverride`, and nothing eaten summons nothing (R41).
 // HARNESS GAP: `FieldSetup` has no `statsOverride`, so the one fixture that needs it sets it itself.
 #[cfg(test)]
 mod tests {
@@ -208,16 +193,15 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    const CUBE: &str = "core-022"; // Carnivorous Cube: as printed since issue #3136
-    const TIMMY: &str = "core-011"; // Tempo Timmy: a plain unit
+    const CUBE: &str = "core-022"; // Carnivorous Cube
+    const TIMMY: &str = "core-011"; // Tempo Timmy
     const MANA_WELL: &str = "core-006"; // Mana Well: a backrow permanent
     const HITTER: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const SPECIESIST: &str = "core-002"; // Speciesist: set by the fixture, not as printed: the second hit that finishes the radiant Cube.
-    const FILLER: &str = "core-005"; // Stockpile: A card in hand, so no turn auto-ends mid-fixture
+    const SPECIESIST: &str = "core-002"; // Speciesist: the fixture's second hit on the radiant Cube
+    const FILLER: &str = "core-005"; // Stockpile
     const TESLA: &str = "classic-005"; // Tesla: a Field Trap that animates once it fires (R383)
     const SUMMONED: &str = "stand-in (1) 1/1";
 
-    /// The controller's unit row as def ids, lane 1 to 5.
     fn row(s: &Scenario, player: PlayerId) -> Vec<Option<String>> {
         (1..=5)
             .map(|lane| s.unit(player, lane).map(|card| card.def_id.clone()))
@@ -230,14 +214,12 @@ mod tests {
             .collect()
     }
 
-    /// A row: a def id per lane, or null.
     fn lanes(ids: [Option<&str>; 5]) -> Vec<Option<String>> {
         ids.iter().map(|id| id.map(str::to_string)).collect()
     }
 
     use crate::matches_object;
 
-    /// Issue #3136: it costs (2) and is a 2/4, radiant 4/8, from (3) and 4/6, 8/12.
     #[test]
     fn issue_3136_costs_2_and_enters_as_a_2_4_radiant_a_4_8() {
         for (radiant, attack, health) in [(false, 2, 4), (true, 4, 8)] {
@@ -268,13 +250,11 @@ mod tests {
             assert_eq!(decl.max, 1);
             let filter = decl.filter.as_ref().expect("the meal's filter");
             assert_eq!(filter.side, Some(FilterSide::Ally));
-            // R41: "cannot eat itself"; R428: "one of your other Units", so the unit row only.
+            // R41, R428.
             assert_eq!(filter.exclude_self, Some(true));
             assert_eq!(filter.of, Some(vec![FilterOf::Unit]));
-            // §6.3: the tribute is a Sacrifice the script performs, not a Tribute *cost*: no `amount`
-            // (see `targets`).
+            // §6.3: a Sacrifice the script performs, not a Tribute cost (see `targets`).
             assert!(decl.amount.is_none());
-            // The radiant cell restates the Death clause only, so the Cry's choice is unchanged.
             assert_eq!(scripts.radiant.targets, base.targets);
         }
 
@@ -357,7 +337,6 @@ mod tests {
 
                 let well = s.card(MANA_WELL).id.clone();
                 s.expect_refused(|s| s.play(CUBE, json!({ "targets": [{ "pick": "instance", "instanceId": well }] })));
-                // Nothing moved: the Cube is still in hand and the Field Spell still in its zone.
                 s.expect_in_zone(CUBE, "hand");
                 assert_eq!(backrow(&s, P1), lanes([Some(MANA_WELL), None, None, None, None]));
             }
@@ -390,7 +369,7 @@ mod tests {
                     "p1": { "hand": [CUBE, FILLER], "field": [{ "def": TIMMY, "radiant": true }] },
                     "p2": { "hand": [FILLER], "field": [HITTER] },
                 }));
-                // HARNESS GAP (see the header): §7 stats, which R41 says the copies inherit.
+                // HARNESS GAP: §7 stats, which R41 says the copies inherit.
                 let timmy = s.card(TIMMY).id.clone();
                 find_instance_mut(s.state_mut(), &timmy)
                     .expect("Timmy on the field")
@@ -454,7 +433,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "cube-radiant-fill",
                     "p1": { "hand": [{ "def": CUBE, "radiant": true }, FILLER], "field": [TIMMY] },
-                    // 7 + 6 = 13 gets through the radiant Cube's 8 health in one turn (7 alone leaves it on 1).
+                    // 7 + 6 = 13 gets through the radiant Cube's 8 health in one turn.
                     "p2": { "hand": [FILLER], "field": [HITTER, { "def": SPECIESIST, "statsOverride": { "attack": 6, "health": 1 } }] },
                 }));
                 let timmy = s.card(TIMMY).id.clone();
@@ -475,9 +454,8 @@ mod tests {
                 );
             }
 
-            /// B3.1, R383, R64: a Field Trap standing animated in a unit zone is a Unit to eat, but no Unit
-            /// card, so "fill your board" copies it as its own card: one summon per unit zone, each placed
-            /// where a Field Trap goes, the backrow.
+            /// B3.1, R383, R64: an animated Field Trap is a Unit to eat but no Unit card, so its copies go where a
+            /// Field Trap goes, the backrow.
             #[test]
             fn r383_r64_an_animated_field_trap_it_ate_fills_the_backrow_with_copies_of_it() {
                 let mut s = scenario(json!({
@@ -567,8 +545,7 @@ mod tests {
         }
     }
 
-    /// R2476000: on either face the Cube names the meal it remembers after "remember it", on the field and
-    /// to both seats, a Radiant meal as Radiant; in hand it has eaten nothing and shows nothing.
+    /// R2476000: on the field and to both seats, a Radiant meal as Radiant; in hand it shows nothing.
     #[test]
     fn r2476000_the_cube_names_the_meal_it_remembers_on_the_field_to_both_seats() {
         crate::register_all();
@@ -588,7 +565,7 @@ mod tests {
         }
     }
 
-    /// R2476000, R41: a Cube whose Cry found nothing to eat shows the dash, and its Death copies nothing.
+    /// R41: and its Death copies nothing.
     #[test]
     fn r2476000_a_cube_that_ate_nothing_shows_the_dash() {
         let mut s = scenario(json!({
@@ -604,7 +581,6 @@ mod tests {
         );
     }
 
-    /// R1081000: a Unit standing in the backrow is one of your other Units, so the Cube eats it.
     #[test]
     fn r1081000_it_eats_a_unit_standing_in_the_backrow() {
         let mut s = scenario(json!({

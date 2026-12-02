@@ -1,16 +1,6 @@
-//! S #92 The Propagation's Hornet (SPEC §8.10 row 92): (2) Unit, Swarm, Rare, 1/3 → 2/6 (2/3 → 4/6 until issue #4154; 3/3 → 6/6 until
-//! issue #3996; 3/4 → 6/8 until #3041; 4/4 → 8/8 until #2657), of the Stinkyscape set.
-//!   Base:    "Rush / After this attacks, summon a copy of this, then evolve. / Evolve: Gain Flying."
-//!   Radiant: "Rush / After this attacks, summon a copy of this, then evolve. / Evolve: Gain Flying."
-//! Engine: S #91 The Propagation's Wasp's script; Rush is a catalog keyword. `after_attack`
-//! (R1849001): once the state check closing each of its combats has run, declared or forced,
-//! `summon_copy` of it (R57, into R64's zone, no Cry, R1), made from it before it evolves, then `evolve`
-//! on it, which runs its `Script.evolve` hook: Gain Flying (`grant_keyword`). The copy has no Flying and
-//! the original has it; one that died attacking does nothing, neither copy nor evolve (R2285001); a
-//! full unit row summons no copy. It evolves once: a later attack copies it again but evolves nothing
-//! (R3536000). The copy has Rush too, a copy of
-//! the card, so it may attack a Unit that turn and copy again. Radiant: the same text, the copy of a
-//! Radiant Hornet a Radiant 4/6.
+//! S #92 The Propagation's Hornet (SPEC §8.10 row 92; R1849001, R57, R64, R1, R2285001, R3536000).
+//! S #91's script: `after_attack` copies it, then `evolve` grants Flying; a copy made from the card has
+//! Rush too (a catalog keyword), so it may attack a Unit that turn and copy again.
 
 use jackioh_engine::prelude::*;
 

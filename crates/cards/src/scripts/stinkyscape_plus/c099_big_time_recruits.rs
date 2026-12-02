@@ -1,21 +1,16 @@
-//! SPEC §8.12 S+ #99 Big Time Recruits, a card of the Stinkyscape+ set (R1420, R3535000). Built by S08 (#3555).
-//! Draw the 3 most expensive permanents and make them GIGA.  
-//! \~\~\~  
-//! Draw the 3 most expensive permanents and make them GIGA and Radiant.
-//!
-//! The library's non-Spell cards by R24's costs (R3555002): every card above the cut, then the cut's
-//! group in order when it fits exactly, else a random tie-break off the match rng — which draws
-//! nothing when there is no choice (R129). Each is its own named draw, dearest first (R135), given
-//! GIGA in the hand by `drawFromLibrary`'s `keywords` rider; the Radiant face also makes it Radiant
-//! (R1061). Fewer permanents draw what there is.
+//! SPEC §8.12 S+ #99 Big Time Recruits (R1420, R3535000, R24, R129, R135, R1061, R1878003, R3555002).
+//! The library's non-Spell cards by R24's costs (R3555002): every card above the cut, then the cut's group in
+//! order when it fits exactly, else a random tie-break off the match rng, which draws nothing when there is
+//! no choice (R129). Each is its own named draw, dearest first (R135), given GIGA in hand by
+//! `drawFromLibrary`'s `keywords` rider; the Radiant face also makes it Radiant (R1061). Fewer permanents
+//! draw what there is.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-099";
 
-/// R3555002: the ids of the `draw` dearest permanents of the controller's library, dearest first.
-/// Reads nothing but the library (CLAUDE.md rule 5) and draws from the rng only when a tie straddles
-/// the cut (R129).
+/// R3555002: the ids of the `draw` dearest library permanents, dearest first; reads only the library
+/// (rule 5), draws from the rng only when a tie straddles the cut (R129).
 fn dearest_permanents(at: &mut EffectContext<'_>) -> Vec<String> {
     let mut permanents: Vec<(String, i32)> = zone_cards(at.state, at.controller, OffFieldZone::Library)
         .into_iter()
@@ -25,7 +20,6 @@ fn dearest_permanents(at: &mut EffectContext<'_>) -> Vec<String> {
             (card.id, cost)
         })
         .collect();
-    // Stable, dearest first.
     permanents.sort_by_key(|entry| std::cmp::Reverse(entry.1));
     let n = param(&*at, "draw").max(0) as usize;
     if n == 0 || permanents.is_empty() {
@@ -79,7 +73,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #99 Big Time Recruits — SPEC §8.12 row S+ 99 (R24, R129, R135, R1061, R1878003, R3555002).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -91,7 +84,6 @@ mod tests {
 
     const FILLER: &str = "core-005";
 
-    /// p1 holds the Recruits with this library, mana to cast it.
     fn casting(radiant: bool, seed: &str, library: Value) -> Scenario {
         weapon_board(
             seed,

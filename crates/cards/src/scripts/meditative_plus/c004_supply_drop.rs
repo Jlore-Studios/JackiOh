@@ -1,14 +1,8 @@
 //! Meditative+ #4 Jlockeed's Supply Drop (SPEC §8.9 row 4, BUILD M11 row M+ 4, R1181000, R1181001, R81,
-//! R1431): (2, Embiggened 4) Spell, Jlockeed, Epic. Named Supply Drop before issue #1828.
-//!   Base:    "Choose one: In {turns} turns, deal {damage} damage to each enemy, with Pierce and
-//!            Lifesteal; or in {turns} turns, add {cards} random Radiant Jlockeed cards to your hand,
-//!            and each costs ({suppliesCost}). / Embiggened (+2): In {embiggenedTurns} turns instead;
-//!            deal {embiggenedDamage} damage, or add {embiggenedCards}." (3; 4, 1 at (2); 5; 9, 5)
-//!   Radiant: the same, "… or fill your hand with them." (3; 9, 2 at (0); 5; 15, a full hand)
-//!
-//! Modes declared in play (R81): `combat` and `supplies`. Arms delayed effect "in N turns" (R1181000).
-//! Combat: hits each enemy Unit and hero with Pierce and Lifesteal in single state check (R1181001, R59).
-//! Supplies: adds random Radiant Jlockeed cards (R387, M #77); Radiant Embiggened fills hand.
+//! R1431).
+//! Modes `combat` and `supplies` are declared in play (R81); arms a delayed "in N turns" (R1181000).
+//! Combat hits each enemy Unit and hero with Pierce and Lifesteal in one state check (R1181001, R59).
+//! Supplies adds random Radiant Jlockeed cards (R387, M #77); Radiant Embiggened fills the hand.
 
 use jackioh_engine::prelude::*;
 
@@ -25,12 +19,11 @@ fn modes() -> Vec<ModeDecl> {
     }]
 }
 
-/// A declared number, the Embiggened version's where the card was played Embiggened (R81, R386).
+/// A declared number, the Embiggened one when played Embiggened (R81, R386).
 fn number(ctx: &EffectContext<'_>, normal: &str, embiggened: &str) -> i32 {
     param(ctx, if ctx.embiggened { embiggened } else { normal })
 }
 
-/// A number the Cry stored in the delayed entry's data.
 fn stored(ctx: &EffectContext<'_>, key: &str) -> Option<i32> {
     ctx.data
         .get(key)
@@ -132,8 +125,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Meditative+ #4 Jlockeed's Supply Drop — SPEC §8.9 row 4, BUILD M11 row M+ 4 (R1181000,
-// R1181001).
 #[cfg(test)]
 mod tests {
     use super::{COMBAT, ID, SUPPLIES};

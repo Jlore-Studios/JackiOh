@@ -1,49 +1,32 @@
-//! C #37 Last Hurrah (SPEC §8.6 row 37). Spell, cost 0, Epic.
-//!   Base:    "Tradable\nDraw your deck. Give {flashback} random cards in your hand Flashback." (flashback 4)
-//!   Radiant: "Tradable\nDraw your deck. Give all cards in your hand Flashback."
-//!   Until issue #5226 the same words, its picks falling on an Immutable card of the hand too
-//!   (`script_kept_5226`, kept, R767000; R5226000).
-//!   Through v0.6.9n: "Draw your deck." (Radiant: "Draw your deck. Give {flashback} random cards in your
-//!   hand Flashback."), not Tradable (`script_v0_6_9n`, kept, R767000; issue #4440).
-//!   Through v0.6.6h: "Draw your deck. At the end of this turn (Radiant: of your next turn), discard
-//!   {discard|card|cards}." (`script_v0_6_6h`, kept, R767000; discard 4, 6 until issue #3951).
-//!   Through v0.5.11r: "… discard your hand." (`script_v0_5_11o`, kept, R767000).
-//!
-//! "Draw your deck" is R58's "draw your whole library": as many draws as the library holds when the
-//! effect starts, each an ordinary §2.4 draw — a cast-on-draw card is cast (R58), a card past the hand
-//! cap of 10 burns (R4, R317), and a draw a draw limit stops does not happen (§2.4). An empty library
-//! means no draws, so no fatigue. Issue #4154 took the delayed discard and its `discard` off both faces
-//! (R4154201). Since issue #4440 the base face then gives `flashback` (R386, tuned on the base face alone
-//! since then, the Radiant face's before) different random cards of the hand, drawn as the clause is
-//! reached from the cards that lack Flashback (R60, R129), and the Radiant face every card of the hand
-//! that lacks it, with no draw, each Flashback for good (`gain_keyword_for_good`, R4154202): kept in their
-//! tuning, so a card played or discarded from the hand still has it in the graveyard (R215), where it is
-//! played once (R783012, R783013). Since issue #5226 an Immutable card of the hand is passed over on both
-//! faces, as it keeps the keyword off (R5226000). The other player learns that cards of that hand gained
-//! it, never which (R177). Tradable (R1838000) is catalog data the engine reads in the hand (`trade.rs`).
-//! Through v0.6.6h a delayed effect (§10.1, `discardHandAtTurnEnd`) discarded `discard` random cards of
-//! the hand (R682, R3134000) at the end of the turn it was played on (Radiant: its controller's next).
+//! C #37 Last Hurrah (SPEC §8.6 row 37).
+//! "Draw your deck" is R58's: as many §2.4 draws as the library holds as the effect starts (a
+//! cast-on-draw card is cast, one past the hand cap burns, R4, R317, a draw limit stops the rest; an
+//! empty library takes no fatigue). No discard (R4154201). The base face then gives `flashback` (R386)
+//! different random hand cards lacking Flashback, drawn as the clause is reached (R60, R129), the
+//! Radiant face every such card with no draw, each for good (`gain_keyword_for_good`, R4154202): kept
+//! in their tuning, so a card played or discarded from hand has it in the graveyard (R215), played
+//! from there once (R783012, R783013). An Immutable card is passed over, as it keeps the keyword off
+//! (R5226000). The other player learns that cards gained it, never which (R177). Tradable (R1838000)
+//! is catalog data the engine reads in hand (`trade.rs`). Kept for replays (R767000):
+//! `script_kept_5226`, `script_v0_6_9n`, `script_v0_6_6h` (a delayed discard, §10.1
+//! `discardHandAtTurnEnd`, of `discard` random cards, R682, R3134000) and `script_v0_5_11o`.
 
 use jackioh_engine::effects::{discard_hand_at_turn_end, draw};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-037";
 
-/// The declared number the faces through v0.6.6h printed: how many cards the delayed discard took
-/// (R3134000).
+/// The old faces' delayed discard count (R3134000).
 const DISCARD: &str = "discard";
-/// The declared number the Radiant face prints since issue #4154: how many hand cards gain Flashback.
 const FLASHBACK: &str = "flashback";
 
-/// R58: as many draws as the library holds as the effect starts.
+/// R58.
 fn draw_deck(ctx: &EffectContext<'_>) -> Effect {
     draw(json_as(json!({ "count": zone_count(ctx.state, ctx.controller, OffFieldZone::Library) })))
 }
 
-/// R4154202: `count` different cards of the controller's hand that lack Flashback and, when
-/// `skip_immutable`, are not Immutable (`is_immutable`, an Indestructible Unit's included: it would refuse
-/// the gift, R5226000), drawn as the clause is reached; all of them, with no draw, when they are no more
-/// than `count` (R129).
+/// R4154202: `is_immutable` counts an Indestructible Unit, which would refuse the gift (R5226000);
+/// candidates no more than `count` are all taken with no draw (R129).
 fn flashback_picks(c: &mut EffectContext<'_>, count: usize, skip_immutable: bool) -> Vec<String> {
     let candidates: Vec<CardInstance> = zone_cards(&*c.state, c.controller, OffFieldZone::Hand)
         .into_iter()
@@ -59,19 +42,15 @@ fn flashback_picks(c: &mut EffectContext<'_>, count: usize, skip_immutable: bool
     c.sink.rng.shuffle(&candidates).into_iter().take(count).map(|card| card.id).collect()
 }
 
-/// Which cards of the hand gain Flashback once the deck is drawn (R4154202).
+/// R4154202.
 #[derive(Clone, Copy)]
 enum Grant {
-    /// None: the base face after v0.6.6h through v0.6.9n.
     Nothing,
-    /// `flashback` random cards: the Radiant face through v0.6.9n, the base face since issue #4440.
     Random,
-    /// Every card: the Radiant face since issue #4440.
     All,
 }
 
-/// One face since issue #4154: draw the deck, then give the cards `grant` names Flashback for good
-/// (R4154201, R4154202), passing Immutable cards over when `skip_immutable` (R5226000).
+/// R4154201, R4154202, R5226000.
 fn last_hurrah(grant: Grant, skip_immutable: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -106,8 +85,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the script issue #5226 replaced, whose picks fell on an Immutable card of the hand too
-/// (R5226000); `KEPT_SCRIPTS` folds the replays that ran it under it.
+/// R767000: replays whose picks fell on Immutable cards too (R5226000).
 pub fn script_kept_5226() -> CardScripts {
     CardScripts {
         base: last_hurrah(Grant::Random, false),
@@ -115,9 +93,7 @@ pub fn script_kept_5226() -> CardScripts {
     }
 }
 
-/// R767000: after v0.6.6h through v0.6.9n the base face gave no Flashback and the Radiant face `flashback`
-/// random cards (issue #4440), drawn from the Immutable cards of the hand too (R5226000); `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: v0.6.9n's replays: no Flashback on the base face, `flashback` random cards on the Radiant.
 pub fn script_v0_6_9n() -> CardScripts {
     CardScripts {
         base: last_hurrah(Grant::Nothing, false),
@@ -125,8 +101,7 @@ pub fn script_v0_6_9n() -> CardScripts {
     }
 }
 
-/// One face through v0.6.6h: draw the deck, then the delayed discard at `turn`'s end (R458); `counted`
-/// is whether it takes `discard` cards (R3134000) rather than the whole hand, as v0.5.11r's did.
+/// The delayed discard at `turn`'s end (R458); `counted` takes `discard` cards (R3134000), else the hand.
 fn last_hurrah_discarding(turn: &'static str, counted: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -141,27 +116,16 @@ fn last_hurrah_discarding(turn: &'static str, counted: bool) -> Script {
     }
 }
 
-/// R767000: the scripts v0.6.6h and the versions from v0.5.12 ran, kept for their replays: `discard`
-/// random cards at the end of this turn, on the Radiant face of the controller's next (issue #4154).
+/// R767000: v0.5.12 through v0.6.6h's replays.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts { base: last_hurrah_discarding("this", true), radiant: last_hurrah_discarding("next", true) }
 }
 
-/// R767000: the scripts v0.5.11s and the versions before it ran, kept for their replays (under v0.5.11r
-/// and v0.5.11s, the two rows of `KEPT_SCRIPTS`): the delayed discard took the whole hand, both faces.
+/// R767000: v0.5.11s's and earlier replays (two `KEPT_SCRIPTS` rows), discarding the whole hand.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts { base: last_hurrah_discarding("this", false), radiant: last_hurrah_discarding("next", false) }
 }
 
-// C #37 Last Hurrah — SPEC §8.6 row 37, BUILD M9 Classic row C 37: draws the whole deck (R58), the
-// cards past 10 burning (§2.4, R317) and a draw limit stopping the rest; an empty deck takes no
-// fatigue; nothing is discarded since issue #4154 (R4154201); `flashback` random cards of the hand gain
-// Flashback for good, kept into the graveyard (R4154202), and on the Radiant face every card (issue #4440);
-// an Immutable card is passed over (R5226000); both faces are Tradable (R1838000). The script kept from
-// before issue #5226 picks an Immutable card too. The script kept for v0.6.9n gives the base face none and
-// the Radiant face `flashback` random ones. The script kept for v0.6.6h discards
-// `discard` random cards at the end of this turn (radiant: the controller's next, R62, R682, R3134000),
-// and the one kept for v0.5.11r the whole hand (R767000).
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
@@ -174,17 +138,17 @@ mod tests {
 
     const HURRAH: &str = "classic-037";
     const PALANTIR: &str = "classic-004";
-    const RECYCLER: &str = "classic-064"; // Malzahar's Recycler: whenever you discard cards, draw that many
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
+    const RECYCLER: &str = "classic-064"; // Malzahar's Recycler
+    const FILLER: &str = "core-005"; // Stockpile
     const VANILLA: &str = "core-008";
     const TIMMY: &str = "core-011";
     const MENACE: &str = "core-019";
     const POINTMASTER: &str = "core-020";
     const FELINORS: &str = "core-012";
-    const ROCK: &str = "core-066"; // The Rock: an Indestructible Unit, so Immutable in the hand (R4353000)
+    const ROCK: &str = "core-066"; // The Rock: an Indestructible Unit, so Immutable in hand (R4353000)
 
     const DECK: [&str; 5] = [VANILLA, TIMMY, MENACE, POINTMASTER, FELINORS];
-    /// The declared `flashback`, on the base face since issue #4440.
+    /// The base face's declared `flashback`.
     const FLASHBACK: usize = 4;
 
     use crate::js;
@@ -196,7 +160,7 @@ mod tests {
         }))
     }
 
-    /// Last Hurrah and Rapid Draw, then two more cards: with the five the deck draws, a hand of 8.
+    /// Last Hurrah and three cards; once it is played and the deck's five drawn, a hand of 8.
     fn eight_cards(radiant_face: bool) -> Scenario {
         setup(
             json!({ "hand": [{ "def": HURRAH, "radiant": radiant_face }, "core-010", FILLER, FILLER] }),
@@ -205,7 +169,7 @@ mod tests {
         )
     }
 
-    /// The instance ids p1 discarded, in order, over the events so far.
+    /// p1's discards, in order.
     fn discarded(s: &Scenario) -> Vec<String> {
         s.last_events()
             .iter()
@@ -235,8 +199,7 @@ mod tests {
         types.iter().rposition(|t| t == type_).map_or(-1, |at| at as i64)
     }
 
-    /// R767000: `run` under the scripts v0.6.6h ran and its declared `discard`, 4 on both faces (issue
-    /// #4154 took both off).
+    /// R767000: `run` under v0.6.6h's scripts and `discard` 4.
     fn discarding<T>(run: impl FnOnce() -> T) -> T {
         crate::under_kept_as(
             HURRAH,
@@ -250,7 +213,7 @@ mod tests {
         )
     }
 
-    /// p1's hand cards that have Flashback now, read through the layers.
+    /// Read through the layers.
     fn with_flashback(s: &Scenario) -> Vec<String> {
         s.hand(PlayerId::P1)
             .iter()
@@ -262,7 +225,6 @@ mod tests {
     mod c_37_last_hurrah {
         use super::*;
 
-        /// Issue #4440: `flashback` is tuned on the base face, which prints it; the Radiant face gives every card.
         #[test]
         fn r4154201_declares_flashback_4_tuned_on_the_base_face_and_no_discard() {
             crate::register_all();
@@ -273,7 +235,7 @@ mod tests {
             );
             assert_eq!(
                 def["base"]["text"],
-                json!("Tradable\nDraw your deck. Give {flashback} random cards in your hand Flashback."),
+                json!("Tradable\nDraw your deck. Give {flashback|random card|random cards} in your hand Flashback."),
             );
             assert_eq!(def["radiant"]["text"], json!("Tradable\nDraw your deck. Give all cards in your hand Flashback."));
             for face in ["base", "radiant"] {
@@ -281,8 +243,7 @@ mod tests {
             }
         }
 
-        /// R1838000: Last Hurrah is Tradable on both faces since issue #4440 — Traded from the hand into the
-        /// deck for a draw, at no mana — and a Trade is no play of it (R1838002): nothing is drawn.
+        /// R1838000; a Trade is no play of it, so nothing more is drawn (R1838002).
         #[test]
         fn r1838000_both_faces_trade_into_the_deck_for_a_draw_at_no_mana() {
             for radiant in [false, true] {
@@ -416,7 +377,7 @@ mod tests {
                 let given = with_flashback(&s);
                 assert_eq!(given.len(), FLASHBACK);
                 assert!(contains_all(&hand, &given));
-                // R177: the other player reads that cards of that hand gained it, never which.
+                // R177: p2 reads that cards gained it, never which.
                 let granted = |player: PlayerId| -> Vec<String> {
                     s.view(player)
                         .events
@@ -478,9 +439,7 @@ mod tests {
                 assert_eq!(with_flashback(&s).len(), 3);
             }
 
-            /// R5226000: The Rock keeps the keyword off, so it is no candidate: the other four are no more
-            /// than `flashback` and all gain it with no draw (R129), and the Rock, once in the graveyard,
-            /// has no Flashback to be played from there.
+            /// R5226000: the other four are no more than `flashback`, so all gain it with no draw (R129).
             #[test]
             fn r5226000_an_immutable_hand_card_is_passed_over_and_the_other_four_gain_it_with_no_draw() {
                 let mut s = setup(
@@ -508,7 +467,7 @@ mod tests {
                 assert!(playable_from_graveyard(s.state(), s.card(&other.id)), "its Flashback offers it (R783012)");
             }
 
-            /// R5226000: with more candidates than `flashback`, the picks never fall on the Immutable card.
+            /// R5226000.
             #[test]
             fn r5226000_with_a_larger_hand_no_seed_puts_a_pick_on_the_immutable_card() {
                 for n in 0..24 {
@@ -554,8 +513,7 @@ mod tests {
                 assert!(discarded(&s).is_empty());
             }
 
-            /// Issue #4440: every card of the hand gains it, with no draw; the other player reads that they did,
-            /// never which (R177).
+            /// R177: the other player reads that they did, never which.
             #[test]
             fn r4154202_every_card_of_the_hand_gains_flashback() {
                 let mut s = setup(json!({}), json!({}), true);
@@ -590,8 +548,7 @@ mod tests {
                 assert_eq!(with_flashback(&s).len(), 2);
             }
 
-            /// R5226000: every card of the hand but the Immutable ones (The Rock, and Radiant Midrange
-            /// Menace, which prints it) gains it.
+            /// R5226000: The Rock, and Radiant Midrange Menace, which prints Immutable.
             #[test]
             fn r5226000_every_hand_card_but_the_immutable_ones_gains_flashback() {
                 let mut s = setup(
@@ -614,13 +571,12 @@ mod tests {
             }
         }
 
-        /// R767000: the script kept from before issue #5226, whose picks fell on an Immutable card too.
+        /// R767000: picks on Immutable cards too.
         mod before_5226 {
             use super::*;
 
-            /// Its base face draws among all five cards that lack Flashback, The Rock included, so a game
-            /// in which the picks passed the Rock by folds as it was played; when one falls on it, the
-            /// engine keeps it off (R5226000) and the game no longer folds to its hash.
+            /// A game whose picks pass the Rock by folds as played; one on it is kept off by the engine
+            /// (R5226000), so that game no longer folds to its hash.
             #[test]
             fn r767000_the_kept_picks_draw_among_the_immutable_cards_too_and_the_engine_keeps_the_keyword_off() {
                 crate::under_kept(HURRAH, script_kept_5226(), || {
@@ -645,8 +601,7 @@ mod tests {
             }
         }
 
-        /// R767000: the scripts kept for v0.6.9n: the base face gave no Flashback, and the Radiant face
-        /// `flashback` random cards (issue #4440).
+        /// R767000: v0.6.9n's scripts.
         mod through_v0_6_9n {
             use super::*;
 
@@ -663,7 +618,7 @@ mod tests {
             }
         }
 
-        /// R767000: the scripts kept for v0.6.6h, which discarded `discard` cards (issue #4154).
+        /// R767000: v0.6.6h's scripts, discarding `discard` cards.
         mod through_v0_6_6h {
             use super::*;
 
@@ -685,8 +640,7 @@ mod tests {
                         assert_eq!(gone.len(), 4);
                         assert!(contains_all(&held, &gone));
                         assert!(contains_all(&grave_ids(&s), &gone));
-                        // R62: `turnEnded` closes the end-of-turn triggers; the trap window and then the end-of-turn
-                        // delayed effects follow it, all before the next turn starts.
+                        // R62: `turnEnded`, then the trap window, then the delayed effects, before the next turn.
                         let types: Vec<String> = s
                             .last_events()
                             .iter()
@@ -724,8 +678,7 @@ mod tests {
                             false,
                         );
                         s.play(HURRAH, json!({}));
-                        // The deck is drawn; Recycler (base) draws as many as the effect discarded, here from
-                        // the empty deck: one fatigue hit each.
+                        // Recycler (base) draws as many as discarded, from the empty deck: a fatigue hit each.
                         s.end_turn();
 
                         assert_eq!(discarded(&s).len(), 4);

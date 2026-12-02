@@ -1,17 +1,11 @@
-//! M #65 Keymaster Keenus (SPEC §8.8 row 65, R1086, R781004, R4991000): (4) Unit, Legendary, 1/1 → 2/2.
-//!
-//! Both faces: "Equip\nHas {keywords|random combat keyword|random combat keywords}." — 5 on the base
-//! face, 10 on the Radiant face (the declared number `keywords`, R386).
-//! Engine: Equip is printed (ME-EQUIP, R1086). §10.4's layers read with no rng, so the Aura's keywords
-//! are drawn at an event and kept on the card: as it arrives on the field (played, summoned, Flickered,
-//! back through Reborn, or made there by a Transform, R4991000) and as an Equip play fuses it into a
-//! Unit, which draws its own. They come from the combat keyword pool (R21's), none the card has and no
-//! Taunt beside Indestructible, into one ordered list the card keeps until it leaves the field (R78).
-//! The Aura gives the first `keywords` of that list (`aura_combat_keywords`): a Buff of the number, a
-//! number set higher or the Radiant face draws only the rest (`combat_keywords_follow`), a lower number
-//! takes the newest off, and the number back returns them (R3778000). The Aura reads them back
-//! (`conditionalKeywords`), so a Vanilla takes them with the rest of its text (R781004). It printed
-//! every keyword and, Radiant, a Death that gave them away until patch v0.3.7 (R1084, R1085).
+//! M #65 Keymaster Keenus (SPEC §8.8 row 65, R1086, R781004, R4991000, R386, R1084, R1085).
+//! Equip is printed (ME-EQUIP). §10.4's layers read with no rng, so the Aura's keywords are drawn at an
+//! event and kept on the card: on arrival (played, summoned, Flickered, Reborn, Transformed) and when an
+//! Equip play fuses it into a Unit, which draws its own. R21's combat keyword pool, none the card has, no
+//! Taunt beside Indestructible; the list is kept until the card leaves the field (R78). The Aura gives
+//! the first `keywords` of it (`aura_combat_keywords`): a higher number or the Radiant face draws only
+//! the rest (`combat_keywords_follow`), a lower one takes the newest off (R3778000); it reads them back
+//! as `conditionalKeywords` (R781004).
 
 use jackioh_engine::effects::{
     DrawCombatKeywordsArgs, aura_combat_keywords, draw_combat_keywords, drawn_combat_keywords,
@@ -21,8 +15,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-065";
 
-/// R781004, R4991000: what the Aura draws on as it arrives (`self_arrived_on_field`): a `summoned`, or
-/// the `transformed` of a Transform that made it on the field. The kept scripts draw on `summoned` alone.
+/// R781004, R4991000: the Aura draws on arrival: a `summoned` or the `transformed` that made it.
 const ARRIVALS: &[GameEventType] = &[GameEventType::Summoned, GameEventType::Transformed];
 
 fn draw_on_arrival(top_up: bool, on: &[GameEventType]) -> TriggerDef {
@@ -63,15 +56,14 @@ fn keenus(top_up: bool, on: &[GameEventType]) -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // One script: the Radiant face's 10 is its declared number, which `param` reads off the face.
     CardScripts {
         base: keenus(true, ARRIVALS),
         radiant: keenus(true, ARRIVALS),
     }
 }
 
-/// R4991000: in every version before this change's, a Keenus a Transform made drew nothing; `KEPT_SCRIPTS`
-/// folds those replays under it, keyed by the change's fragment (R767000, R4779000).
+/// R4991000: before this change a Keenus a Transform made drew nothing; `KEPT_SCRIPTS` folds those
+/// replays under it (R767000, R4779000).
 pub fn script_before_transform_draw() -> CardScripts {
     CardScripts {
         base: keenus(true, &[GameEventType::Summoned]),
@@ -79,8 +71,7 @@ pub fn script_before_transform_draw() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.0c the Aura drew once as it arrived and kept its keywords whatever its
-/// number did (R781004); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.0c the Aura drew once on arrival and kept its keywords whatever its number did (R781004).
 pub fn script_v0_6_0c() -> CardScripts {
     CardScripts {
         base: keenus(false, &[GameEventType::Summoned]),
@@ -88,7 +79,6 @@ pub fn script_v0_6_0c() -> CardScripts {
     }
 }
 
-// M #65 Keymaster Keenus — SPEC §8.8 row 65, BUILD M10 row M 65.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -101,16 +91,12 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
 
     const KEENUS: &str = "meditative-065";
-    /// (1) 4/4 Unit with no hooks: an Equip host.
     const VANILLA: &str = "core-008";
-    /// (0) Spell: Vanilla a Unit.
     const SILENCE: &str = "classicplus-009";
-    /// (4) Field Spell: Aura: your Units have +4 attack, Rush and First Strike.
     const WEAPONS: &str = "core-014";
-    /// (4) 10/10 Unit with Indestructible, and so Immutable innately (R4353000): no Equip host.
+    /// Indestructible, so Immutable innately (R4353000): no Equip host.
     const THE_ROCK: &str = "core-066";
     const FILLER: &str = "core-005";
-    /// (0) Spell: a Unit gains Reborn; Radiant, then it is made Radiant.
     const NEW_WRAPS: &str = "classicplus-010";
     use crate::BOOK_OF_BUFF;
 
@@ -133,7 +119,6 @@ mod tests {
         s
     }
 
-    /// The combat keywords the Aura holds now, as kinds in draw order.
     fn drawn(s: &Scenario, id: &str) -> Vec<KeywordKind> {
         drawn_combat_keywords(s.card(id), None)
             .iter()
@@ -149,29 +134,23 @@ mod tests {
         random_pool_keywords().iter().map(Keyword::kind).collect()
     }
 
-    /// R3778000: the drawn keywords the card acts with, in draw order: what its Aura gives.
     fn aura(s: &Scenario, id: &str) -> Vec<KeywordKind> {
         let acting = acting(s, id);
         drawn(s, id).into_iter().filter(|kind| acting.contains(kind)).collect()
     }
 
-    /// Keenus on the field, the Book of Buff in hand; its id.
     fn with_book(seed: &str) -> (Scenario, String) {
         let s = played(seed, false, json!({ "hand": [BOOK_OF_BUFF] }));
         let id = s.card(KEENUS).id.clone();
         (s, id)
     }
 
-    /// (1) Spell: Transform a permanent into one that costs (1) more (S+ #104 Tireless Cultivation).
     const CULTIVATION: &str = "stinkyscapeplus-104";
-    /// (3) 4/6 Unit with no keywords, which a Transform may touch: one costing (1) more costs (4), as
-    /// Keenus does.
+    /// Unit with no keywords which a Transform may touch: one costing (1) more costs (4), as Keenus does.
     const RENO: &str = "core-053";
-    /// (2) Spell: replace every card in your hand and deck with a random Legendary (Core #83).
     const TRANSMOGULATE: &str = "core-083";
 
-    /// Tireless Cultivation cast on p1's Reno (`radiant` its face, which the new card keeps) on `seed`;
-    /// the id of the Unit standing in its zone after.
+    /// Tireless Cultivation cast on p1's Reno (`radiant` its face, kept by the new card); the id of the Unit left in its zone.
     fn cultivated(seed: &str, radiant: bool) -> (Scenario, String) {
         let mut s = scenario(json!({
             "seed": seed,
@@ -189,7 +168,6 @@ mod tests {
         (s, id)
     }
 
-    /// The first seed whose Tireless Cultivation turns the Reno into Keenus.
     fn keenus_seed(radiant: bool) -> String {
         seed_where("keenus-4991", |seed| {
             let (s, id) = cultivated(seed, radiant);
@@ -197,7 +175,6 @@ mod tests {
         })
     }
 
-    /// Transmogulate cast from p1's hand on `seed`, which replaces the hand and the library.
     fn transmogulated(seed: &str) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
@@ -208,7 +185,6 @@ mod tests {
         s
     }
 
-    /// Every Keenus in p1's hand and library.
     fn keenus_off_field(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1)
             .into_iter()
@@ -262,7 +238,6 @@ mod tests {
                     // R347: an Indestructible card has no Taunt, and the draw never wastes one on it.
                     assert!(acting.contains(kind), "the Aura gives it {kind:?}");
                 }
-                // The view lists them, as every keyword it has.
                 let view = serde_json::to_string(&s.view(P1)).expect("the view serializes");
                 assert!(view.contains("Equip"));
             }
@@ -296,7 +271,6 @@ mod tests {
                         "p1": { "mana": 10, "hand": [THE_ROCK, KEENUS, FILLER], "field": ["core-008"], "library": filler(4) },
                         "p2": { "hand": [FILLER], "library": filler(4) },
                     }));
-                    // The Rock's Tribute 1 is a Mr. Vanilla.
                     let tribute = s.unit(P1, 1).expect("the Mr. Vanilla").id;
                     s.play(THE_ROCK, json!({ "zone": 1, "tributes": [tribute] }));
                     // Indestructible, the Rock is Immutable innately (R4353000): nothing is Equipped onto it.
@@ -332,8 +306,7 @@ mod tests {
                 s.play(VANILLA, json!({}));
                 s.play(KEENUS, json!({ "zone": 1, "equip": true }));
 
-                // The host is kept and united with Keenus: a 4/4 that is also a 1/1, with Equip and the
-                // Aura, whose keywords it drew for itself as it fused.
+                // The host is kept and united with Keenus, whose keywords it drew for itself as it fused.
                 let host = s.unit(P1, 1).expect("the fused host");
                 let stats = s.stats(host.id.as_str());
                 assert_eq!((stats.attack, stats.health), (5, 5));
@@ -429,7 +402,7 @@ mod tests {
         }
 
         /// R4991000: a Transform's new card on the field arrives (R4816000), so the Aura draws its 5 from
-        /// the match rng as a played Keenus does (R781004), the new instance holding none (R78).
+        /// the match rng as a played Keenus does (R781004); the new instance holds none (R78).
         #[test]
         fn r4991000_a_transform_that_makes_keenus_on_the_field_draws_5_from_the_match_rng() {
             let seed = keenus_seed(false);

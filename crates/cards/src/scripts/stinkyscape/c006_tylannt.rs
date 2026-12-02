@@ -1,18 +1,10 @@
-//! Stinkyscape #6 Tylannt (SPEC §8.10 row 6). Unit 6/4 → 12/8, cost 2, Acclaimed, Human, Mythic.
-//!   Base:    "Tradable
-//!            Cry: Complete the current stage on all your Quests."
-//!   Radiant: "Tradable
-//!            Cry: Summon The Greatest Heist. Complete the current stage on all your Quests."
-//!
-//! Tradable is a catalog keyword the engine plays (R1838000). Cry (R1): `complete_quests` (R1854001),
-//! every Quest-tagged card its controller has acting on the field, in lane order, has the quests open on
-//! it completed, a staged quest's current stage and C #90 In Too Deep's open quests alike, each reward
-//! given at the next state check; a line hearing back or done has nothing open, and the opponent's
-//! Quests and an untagged card are passed by. R1873000: the Radiant face first summons S #7 The
-//! Greatest Heist into its controller's leftmost open backrow zone (R64). The summon names it, so its
-//! Cry (its Discover) runs there, as League of Losers' Mid Loser's does (R411), a face-up Field Spell's
-//! Cry being triggered as a Unit's is (R1873003); its first stage, opened as it entered, is then
-//! completed with the rest.
+//! Stinkyscape #6 Tylannt (SPEC §8.10 row 6).
+//! Tradable is a catalog keyword the engine plays (R1838000). Cry (R1): `complete_quests` (R1854001)
+//! completes what is open on each Quest-tagged card its controller has acting on the field, in lane
+//! order, staged or not, each reward given at the next state check; the opponent's Quests and untagged
+//! cards are passed by. R1873000: the Radiant face first summons S #7 into the leftmost open backrow
+//! zone (R64), naming it, so its Cry runs there (R411; a face-up Field Spell's Cry triggers as a Unit's,
+//! R1873003), and its first stage is then completed with the rest.
 
 use jackioh_engine::prelude::*;
 
@@ -21,7 +13,7 @@ pub const ID: &str = "stinkyscape-006";
 /// S #7 The Greatest Heist.
 const HEIST: &str = "stinkyscape-007";
 
-/// R411, R1873000: the Heist this Cry summoned, if it is still there, has its Cry triggered.
+/// R411, R1873000: the summoned Heist's Cry, if it is still there.
 fn heist_cry() -> Effect {
     for_each_card(ForEachCardArgs {
         cards: Arc::new(|ctx: &mut EffectContext<'_>| {
@@ -49,8 +41,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Stinkyscape #6 Tylannt — SPEC §8.10 row 6, BUILD M12 row S 6 (R1838000, R1854001, R1873000,
-// R411).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -63,9 +53,9 @@ mod tests {
 
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
-    const CALL_TO_ARMS: &str = "core-069"; // Call to Arms: Recruit cheap Units; Radiant raises the cap.
-    const IN_TOO_DEEP: &str = "classic-090"; // In Too Deep: a Field Spell, a Quest: quest 1 "Draw 2 cards" opens as it enters
-    const JOB_APPLICATION: &str = "stinkyscape-112"; // Job Application: A staged Quest whose Stage 1 reward hears back.
+    const CALL_TO_ARMS: &str = "core-069"; // Call to Arms
+    const IN_TOO_DEEP: &str = "classic-090"; // In Too Deep: its quest 1 opens as it enters
+    const JOB_APPLICATION: &str = "stinkyscape-112"; // Job Application: a staged Quest
     const SEND: &str = "send-resume";
     const FIRST_QUEST: &str = "1";
 
@@ -91,7 +81,7 @@ mod tests {
         s
     }
 
-    /// Answers an open prompt with its first Mode; since issue #5382 a played Heist asks nothing (R5382012).
+    /// The first Mode of an open prompt; a played Heist opens none (R5382012).
     fn answer_first(s: &mut Scenario) {
         if s.state().pending.is_none() {
             return;
@@ -121,7 +111,7 @@ mod tests {
         );
     }
 
-    /// p1's main phase with `hand` (each turn ended by the test, R82), p2 holding a card to play.
+    /// Each turn ended by the test (R82); p2 holds a card to play.
     fn holding(seed: &str, hand: Value) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
@@ -255,8 +245,7 @@ mod tests {
         let mut s = heists(true, "tylannt-radiant");
         let hand = s.state().players.p1.hand.len();
         s.play(ID, json!({ "zone": 1 }));
-        // The summon names the Heist, so its Cry runs first (R411): since issue #5382 it asks nothing and adds a
-        // random Acclaimed Unit and a random Jelly Bean (R5382012), then the completion runs.
+        // The Heist's Cry runs first (R411), adding two cards and asking nothing (R5382012); then the completion.
         assert!(s.state().pending.is_none());
         assert!(s.state().players.p1.backrow[1].as_ref().is_some_and(|card| card.def_id == HEIST));
         assert_eq!(s.state().players.p1.hand.len(), hand - 1 + 2);

@@ -1,29 +1,20 @@
-//! S #11.2 Arcane Missiles (SPEC §8.10 row S 11.2; §6.2, R60): (0) Spell, Other-Origins,
-//! Token (printed Epic).
-//!   Base:    "Echo 2 / Deal {damage} damage to a random enemy." — 1.
-//!   Radiant: "Echo 5 / Deal {damage} damage to a random enemy." — 1.
-//!
-//! Engine: §6.2 Echo X — the Cry resolves once, then re-resolves twice (five times on the Radiant
-//! face), each resolution its own run. Each run draws one enemy from the match rng (R60) among the
-//! enemy hero and the enemy Units a Spell may affect (C+ #25 Soul Shot's pool, `cards_in_scope`):
-//! a Unit immune to Spells is never drawn, and a Dormant card never is (R4424000); a Unit the last
-//! hit killed is never drawn again, and each draw deals its hit of the declared damage (§4.4: Spell
-//! Damage raises each hit). With no enemy Unit the hero takes every hit.
+//! S #11.2 Arcane Missiles (SPEC §8.10 row S 11.2; §6.2, R60).
+//! §6.2 Echo: each resolution is its own run, drawing one enemy from the match rng (R60) among the hero
+//! and the enemy Units a Spell may affect (`cards_in_scope`, R4424000), so a Unit immune to Spells, a
+//! Dormant card or one the last hit killed is never drawn; Spell Damage raises each hit (§4.4).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-011-2";
 
-/// The enemy Units a missile may be drawn onto, which each shipped version of the card read differently.
+/// The missile's Unit pool, as each shipped version read it.
 #[derive(Clone, Copy)]
 enum Pool {
-    /// R4424000: the enemy Units a Spell may affect (C+ #25 Soul Shot's pool): `cards_in_scope`, which
-    /// leaves out a Unit immune to Spells, a Dormant card and, on a slashed board (R3554003), a card
-    /// across the slash.
+    /// R4424000: `cards_in_scope`: no Unit immune to Spells, no Dormant card, none across a slash (R3554003).
     InScope,
-    /// v0.6.9l: every acting enemy Unit on the half the cast chose (R3554003).
+    /// `script_v0_6_9l`'s: every acting enemy Unit on the cast's half.
     Reaching,
-    /// v0.6.9k and before: every acting enemy Unit, across a slash too.
+    /// `script_v0_6_9j`'s: every acting enemy Unit, across a slash too.
     Acting,
 }
 
@@ -75,9 +66,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: v0.6.9l drew each missile among the acting enemy Units on the half the cast chose
-/// (R3554003), a Unit immune to Spells among them (issue #4424); `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: the `Reaching` pool, for the replays `KEPT_SCRIPTS` folds under it.
 pub fn script_v0_6_9l() -> CardScripts {
     CardScripts {
         base: arcane_missiles(2, Pool::Reaching),
@@ -85,8 +74,7 @@ pub fn script_v0_6_9l() -> CardScripts {
     }
 }
 
-/// v0.6.9k and before: each missile drew among every enemy Unit, across a slash too (R3554003);
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// The `Acting` pool, for the replays `KEPT_SCRIPTS` folds under it.
 pub fn script_v0_6_9j() -> CardScripts {
     CardScripts {
         base: arcane_missiles(2, Pool::Acting),
@@ -94,7 +82,6 @@ pub fn script_v0_6_9j() -> CardScripts {
     }
 }
 
-// S #11.2 Arcane Missiles — SPEC §8.10 row S 11.2, BUILD M12 row S 11.2.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -264,8 +251,7 @@ mod tests {
         }
     }
 
-    /// R3554003, R3554004: a Spell cast on a slashed board resolves on the half its cast chose, so a
-    /// missile is only ever aimed at the enemy hero or a Unit on that half.
+    /// R3554003, R3554004: only the enemy hero or a Unit on the half the cast chose.
     mod slashed {
         use super::*;
 

@@ -1,10 +1,6 @@
-//! SPEC §8.13 IA #98 Echo Chamber ((1) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Echo 1\nDeal {damage} damage to an enemy Unit." (damage 2)
-//!   Radiant: "Echo 2\nDeal {damage} damage to an enemy Unit." (damage 2)
-//!
-//! S T-axnit's shape, aimed at enemy Units alone and with no Lifesteal: one hit of the declared
-//! `damage` per resolution (`damage`, R386), the Radiant face resolving three times instead of twice
-//! (`StaticFlags.echo`, §6.2; the repeat asks its target afresh). The Echo counts are the keyword's
+//! SPEC §8.13 IA #98 Echo Chamber (R4577000).
+//! S T-axnit's shape on enemy Units alone, no Lifesteal: one hit of `damage` (R386) per resolution
+//! (`StaticFlags.echo`, §6.2; the repeat asks its target afresh). Echo counts are the keyword's
 //! own, not params (R482's `KEYWORD` row).
 
 use jackioh_engine::effects::damage;
@@ -12,9 +8,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-098";
 
-/// "Echo 1", the base face's.
 const ECHO: i32 = 1;
-/// "Echo 2", the Radiant face's.
 const RADIANT_ECHO: i32 = 2;
 
 fn face(echo: i32) -> Script {
@@ -41,7 +35,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #98 Echo Chamber — SPEC §8.13 row 98.
 #[cfg(test)]
 mod tests {
     use super::ID;

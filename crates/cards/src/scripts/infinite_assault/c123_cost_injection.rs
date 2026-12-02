@@ -1,17 +1,13 @@
-//! SPEC §8.13 IA #123 Cost Injection ((1) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "The cards in your opponent's hand cost (1) more during their next turn."
-//!   Radiant: "The cards in your opponent's hand cost (2) more during their next turn."
-//!
-//! T-AI-7 Alignment Tax's price rule turned outward (R4590004): it holds only during the opponent's
-//! next turn, reaching every card they play then, including cards drawn during it (R48).
+//! SPEC §8.13 IA #123 Cost Injection (R4577000).
+//! T-AI-7 Alignment Tax's price rule turned outward (R4590004): holds only during the opponent's
+//! next turn, reaching every card they play then, cards drawn during it included (R48).
 
 use jackioh_engine::effects::add_cost_rule;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-123";
 
-/// "(1) more", Radiant "(2) more". IA #123 declares no params, so the hike lives here;
-/// `tests/cross/params.rs` lists it as a fixed price (R1748003).
+/// IA #123 declares no params, so the hike lives here; `tests/cross/params.rs` lists it (R1748003).
 const HIKE: i32 = 1;
 const RADIANT_HIKE: i32 = 2;
 
@@ -35,7 +31,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #123 Cost Injection — SPEC §8.13 row 123 (R48, R4590004).
 #[cfg(test)]
 mod tests {
     use super::ID;

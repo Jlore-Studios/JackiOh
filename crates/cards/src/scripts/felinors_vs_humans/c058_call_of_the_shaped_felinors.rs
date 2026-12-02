@@ -1,12 +1,7 @@
-//! FvH #58 Call of the Shaped Felinors (SPEC §8.14 row 58; §6.3 Summon, R1, R64): (3) Spell, Epic.
-//!   Base:    "Summon a Wide Felinor, a Narrow Felinor and a Square Felinor."
-//!   Radiant: "Summon a Radiant Wide Felinor, a Radiant Narrow Felinor and a Radiant Square Felinor."
-//!
-//! Engine: three `summon`s, FvH #57.4 Wide Felinor, #57.5 Narrow Felinor and #57.6 Square Felinor, in
-//! that order (S #18 Imitated Instrumentality's shape), each a fresh token into its caster's leftmost
+//! FvH #58 Call of the Shaped Felinors (SPEC §8.14 row 58; §6.3 Summon, R1, R64).
+//! Three `summon`s in order: FvH #57.4, #57.5, #57.6 (S #18's shape), each a fresh token into the leftmost
 //! open unit zone (R64); one with no zone left is not summoned. Summoned, so no Cry (R1). Radiant: each
-//! `radiant: true`, the designer's "Radiant {all}" reaching the whole list. Declares no numbers. Built by
-//! S05 (#5255).
+//! `radiant: true`.
 
 use jackioh_engine::prelude::*;
 
@@ -14,7 +9,6 @@ use crate::scripts::felinors_vs_humans::{c057_4_wide_felinor, c057_5_narrow_feli
 
 pub const ID: &str = "felinorsvshumans-058";
 
-/// FvH #57.4 Wide Felinor, #57.5 Narrow Felinor, #57.6 Square Felinor — the order they are summoned in.
 const SHAPES: [&str; 3] = [c057_4_wide_felinor::ID, c057_5_narrow_felinor::ID, c057_6_square_felinor::ID];
 
 fn call(radiant: bool) -> Script {
@@ -50,7 +44,6 @@ mod tests {
     const NARROW: &str = "felinorsvshumans-057-5";
     const SQUARE: &str = "felinorsvshumans-057-6";
     const BODY: &str = "stand-in (1) 1/1";
-    /// A textless (0) Spell: something left to play, so no turn ends by itself.
     const FILLER: &str = "stand-in (0) Spell";
 
     fn cast(radiant: bool, field: Value) -> Scenario {
@@ -62,7 +55,6 @@ mod tests {
         s
     }
 
-    /// p1's unit zones, lane 1 to 5: each card's def id and whether it is Radiant.
     fn lanes(s: &Scenario) -> Vec<Option<(String, bool)>> {
         (1..=5).map(|lane| s.unit(P1, lane).map(|card| (card.def_id, card.radiant))).collect()
     }
@@ -71,7 +63,6 @@ mod tests {
         Some((def_id.to_string(), radiant))
     }
 
-    /// The def ids the play summoned, in order.
     fn summoned(s: &Scenario) -> Vec<String> {
         s.events()
             .iter()
