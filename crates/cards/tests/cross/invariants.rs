@@ -1,8 +1,9 @@
-//! Invariants I2 (R44, R386, R636, #874), I6 hidden information (SPEC §10.8, issue #348, R177, R227,
-//! R312, R466), I8 (issues #1192, #1574) and I14 (#3062), and I21's Spell sweep (#4508). Test paths:
-//! SURFACE §4.1, §8.
+//! Invariants I2 (R44, R386, R636, #874), I6 hidden information (SPEC §10.8, R177, R227, R312, R466), I8 (#1192,
+//! #1574), I14 (#3062) and I21's Spell sweep (#4508). SURFACE §4.1, §8.
 
-use jackioh_engine::testkit::seams::{GameStep, RunSpan, RunStream, push_stream};
+use jackioh_engine::testkit::seams::{
+    AttackAllowance, GameStep, RunSpan, RunStream, push_stream, start_run_record,
+};
 use jackioh_engine::testkit::*;
 
 const VANILLA: &str = "core-008";
@@ -32,6 +33,36 @@ fn backrow_at(g: &Scenario, player: PlayerId, lane: usize, what: &str) -> CardIn
 
 fn no_violations() -> Vec<String> {
     Vec::new()
+}
+
+/// R5646000: the run record the engine keeps for `events`, its k-th unforced declaration (R53) judged with
+/// `allowed[k]`.
+fn record_allowances(state: &GameState, events: &[GameEvent], allowed: &[i32]) {
+    let declared: Vec<(usize, &str)> = events
+        .iter()
+        .enumerate()
+        .filter_map(|(at, event)| match event {
+            GameEvent::AttackDeclared {
+                attacker_id,
+                forced: false,
+                instead_of,
+                ..
+            } => Some((at, instead_of.as_deref().unwrap_or(attacker_id.as_str()))),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        declared.len(),
+        allowed.len(),
+        "setup: one allowance a declaration"
+    );
+    let allowances: Vec<AttackAllowance> = declared
+        .iter()
+        .zip(allowed)
+        .map(|(&(at, declarer), &n)| AttackAllowance::new(declarer, at, n))
+        .collect();
+    start_run_record();
+    push_stream(RunStream::new(&state.seed, events).with_allowances(&allowances));
 }
 
 mod i2_a_windfury_granted_inside_one_action_s_events {
@@ -87,8 +118,7 @@ mod i2_a_windfury_granted_inside_one_action_s_events {
         assert!(found[0].contains("I2 extra attack"), "{}", found[0]);
     }
 
-    /// p1's unit with `gained` in its Buff record (R386), the end state of a Buff that resolved
-    /// mid-action, and a fresh monitor; then one Buff event moving `change` and two declarations.
+    /// p1's unit with `gained` in its Buff record (R386), a fresh monitor, then one Buff event and two declarations.
     fn buffed_twice_declared(gained: &[&str], change: Value) -> Vec<String> {
         let mut g = scenario(json!({
             "p1": { "field": [{ "def": VANILLA, "lane": 1 }] },
@@ -114,17 +144,15 @@ mod i2_a_windfury_granted_inside_one_action_s_events {
         monitor.after(&events, g.state())
     }
 
-    /// #874: My Pawn canceled an attack (R44), the random rest of the turn cast CN Peptides on the
-    /// attacker, whose Buffs gave it Windfury, and it attacked again, all inside the one outer action. A
-    /// unit that gains Windfury after one attack may attack once more (R636), and a Buff's keyword row is
-    /// a gain like a grant.
+    /// #874: My Pawn canceled an attack (R44), CN Peptides then Buffed the attacker with Windfury and it attacked
+    /// again, all in one action: a Windfury gained after one attack allows one more (R636).
     #[test]
     fn r636_r386_two_declarations_after_a_mid_action_buff_into_windfury_are_one_legal_windfury_turn() {
         let change = json!({ "kind": "keyword", "keyword": { "kind": "Windfury" }, "added": true });
         assert_eq!(buffed_twice_declared(&["Windfury"], change), no_violations());
     }
 
-    /// R1160: a multiplied Buff reports the keywords it added beyond the first as `also`.
+    /// R1160: a multiplied Buff reports the keywords beyond the first as `also`.
     #[test]
     fn r636_r1160_a_multiplied_buff_that_adds_windfury_among_its_also_keywords_counts_too() {
         let change = json!({
@@ -148,15 +176,12 @@ mod i2_a_windfury_granted_inside_one_action_s_events {
     }
 }
 
-/// I2 and a unit gone by the action's end that attacked twice inside it under an aura's Windfury, which
-/// no event reports (R636, R3556008: S+ #63 Overdrive Dome awake inside the action; fuzz seeds 1596, 2217).
+/// I2: a unit gone by the action's end that attacked twice under an aura's Windfury, which no event reports (R636, R3556008; fuzz seeds 1596, 2217).
 mod i2_a_unit_gone_under_a_windfury_aura {
     use super::*;
 
     const DOME: &str = "stinkyscapeplus-063";
 
-    /// p1's Vanilla, the Dome in p1's backrow when `dome`, declares two attacks at the enemy hero and is
-    /// destroyed, all inside one action, and is gone from the state the action leaves.
     fn two_attacks_then_gone(dome: bool) -> Vec<String> {
         let mut p1 = json!({ "field": [{ "def": VANILLA, "lane": 1 }] });
         if dome {
@@ -175,7 +200,9 @@ mod i2_a_unit_gone_under_a_windfury_aura {
             "type": "destroyed", "instanceId": unit.id, "defId": VANILLA, "owner": "p1", "controller": "p1",
             "attack": 1, "maxHealth": 1,
         }));
-        monitor.after(&[declared(), declared(), destroyed], g.state())
+        let events = [declared(), declared(), destroyed];
+        record_allowances(g.state(), &events, if dome { &[2, 2] } else { &[1, 1] });
+        monitor.after(&events, g.state())
     }
 
     #[test]
@@ -191,18 +218,13 @@ mod i2_a_unit_gone_under_a_windfury_aura {
     }
 }
 
-/// I2 and a Unit stolen later in the action that attacked twice inside it under its side's Windfury aura,
-/// which the state the action leaves no longer shows on the other side (R5297001: S+ #63 Overdrive Dome
-/// awake inside an autopilot turn, then M #39.5 Jade Beauty's Allure at the next turn's start; handicapped
-/// fuzz seed 15402).
+/// I2: a Unit stolen later in the action that attacked twice under its side's Windfury aura (R5297001; handicapped fuzz seed 15402).
 mod i2_r5297001_a_unit_stolen_later_under_a_windfury_aura {
     use super::*;
 
     const DOME: &str = "stinkyscapeplus-063";
 
-    /// A Vanilla declares two attacks at p2's hero and is then stolen by p2, all inside one action, the Dome
-    /// in p1's backrow when `dome`: the state the action leaves holds the Vanilla on p2's side, where p1's
-    /// Dome gives it nothing (R4665002), entered on this turn by the steal.
+    /// Two attacks at p2's hero, then stolen by p2: it ends on p2's side, where p1's Dome gives it nothing (R4665002).
     fn two_attacks_then_stolen(dome: bool) -> Vec<String> {
         let mut setup = json!({ "p2": { "field": [{ "def": VANILLA, "lane": 1 }] } });
         if dome {
@@ -224,7 +246,9 @@ mod i2_r5297001_a_unit_stolen_later_under_a_windfury_aura {
             "type": "controlChanged", "instanceId": unit.id, "controller": "p2", "row": "units", "lane": 1,
             "how": "steal",
         }));
-        monitor.after(&[declared(), declared(), stolen], g.state())
+        let events = [declared(), declared(), stolen];
+        record_allowances(g.state(), &events, if dome { &[2, 2] } else { &[1, 1] });
+        monitor.after(&events, g.state())
     }
 
     #[test]
@@ -240,17 +264,13 @@ mod i2_r5297001_a_unit_stolen_later_under_a_windfury_aura {
     }
 }
 
-/// I2 and an animated card back in its backrow by the action's end that attacked twice inside it under an
-/// aura's Windfury: no Unit by then, it reads as a gone unit does (R636, R383: M #66 Fiery Waraxe under S+
-/// #63 Overdrive Dome; fuzz seed 1013, #4079).
+/// I2: an animated card back in its backrow that attacked twice under an aura's Windfury, read off the record (R636, R383, R5646000; fuzz seed 1013, #4079).
 mod i2_an_animated_card_back_in_its_backrow_under_a_windfury_aura {
     use super::*;
 
     const WARAXE: &str = "meditative-066";
     const DOME: &str = "stinkyscapeplus-063";
 
-    /// p1's Waraxe, the Dome in p1's backrow when `dome`, animates, declares two attacks at p2's Vanilla
-    /// and goes back to its backrow zone, all inside one action.
     fn animated_twice_then_home(dome: bool) -> Vec<String> {
         let mut backrow = vec![json!({ "def": WARAXE, "lane": 1 })];
         if dome {
@@ -264,7 +284,6 @@ mod i2_an_animated_card_back_in_its_backrow_under_a_windfury_aura {
         let waraxe = backrow_at(&g, PlayerId::P1, 1, "the Waraxe");
         let prey = g.unit_at(PlayerId::P2, 1);
         let mut monitor = create_invariant_monitor(g.state());
-        // The animation stamps its entry (`animated::step_into_units`), and the card keeps it back in its backrow.
         let turn = g.state().turn;
         find_instance_mut(g.state_mut(), &waraxe.id)
             .expect("the Waraxe")
@@ -280,10 +299,9 @@ mod i2_an_animated_card_back_in_its_backrow_under_a_windfury_aura {
                 json!({ "type": "attackDeclared", "attackerId": waraxe.id, "targetId": prey.id, "forced": false }),
             )
         };
-        monitor.after(
-            &[moved("animated"), declared(), declared(), moved("deanimated")],
-            g.state(),
-        )
+        let events = [moved("animated"), declared(), declared(), moved("deanimated")];
+        record_allowances(g.state(), &events, if dome { &[2, 2] } else { &[1, 1] });
+        monitor.after(&events, g.state())
     }
 
     #[test]
@@ -301,16 +319,12 @@ mod i2_an_animated_card_back_in_its_backrow_under_a_windfury_aura {
     }
 }
 
-/// I2 and a Drone Corvette summoned, killing twice and gone inside one action: it drew its keywords
-/// (`note_drawn_windfury`), Frenzy among them maybe, and no state is left to say otherwise, so each kill
-/// may ready it (R3543003, R781004; Duos fuzz seed 1778, #4079).
+/// I2: a Corvette summoned, killing twice and gone inside one action drew its keywords (`drawn_keywords`), so each kill may ready it (R3543003, R781004; fuzz seed 1778).
 mod i2_r3543003_a_drone_corvette_gone_by_the_end {
     use super::*;
 
     const CORVETTE: &str = "stinkyscape-t-drone-corvette";
 
-    /// p1's Corvette is summoned and declares three attacks at p2's Vanillas, the first two killing their
-    /// prey when `kills`, and is destroyed, all inside one action.
     fn three_attacks_then_gone(kills: bool) -> Vec<String> {
         let mut g = scenario(json!({
             "p2": { "field": [
@@ -343,6 +357,7 @@ mod i2_r3543003_a_drone_corvette_gone_by_the_end {
             "type": "destroyed", "instanceId": "corvette", "defId": CORVETTE, "owner": "p1", "controller": "p1",
             "attack": 1, "maxHealth": 1,
         })));
+        record_allowances(g.state(), &events, &[2, 2, 2]);
         monitor.after(&events, g.state())
     }
 
@@ -360,15 +375,12 @@ mod i2_r3543003_a_drone_corvette_gone_by_the_end {
     }
 }
 
-/// I2 and R3139004 inside one action: an attack on a Unit that killed nothing readies an attacker whose
-/// own `afterAttack` answers it (Core #89 Corpse Eater), so its next attack in the same action is no extra
-/// attack (daily fuzz seed 11162); one with no such text still declares one.
+/// I2 and R3139004: an attack that killed nothing readies an attacker whose own `afterAttack` answers it (Core #89), so its next is no extra one (fuzz seed 11162).
 mod i2_r3139004_a_second_attack_after_an_attack_on_a_unit_inside_one_action {
     use super::*;
 
     const CORPSE_EATER: &str = "core-089";
 
-    /// p1's `attacker` declares two attacks at p2's Vanilla inside one action, killing nothing.
     fn two_attacks_on_a_unit(attacker: &str) -> Vec<String> {
         let g = scenario(json!({
             "p1": { "field": [{ "def": attacker, "lane": 1 }] },
@@ -399,21 +411,15 @@ mod i2_r3139004_a_second_attack_after_an_attack_on_a_unit_inside_one_action {
     }
 }
 
-/// I2 and a Prime's kill behind its joiners (R1203): its joiner declares a forced attack on its target
-/// first, and the Prime's own combat follows with no declaration, so the kill is the Prime's and its
-/// Frenzy's fresh exertion answers it (R3543003; fuzz seed 867, #4221).
+/// I2: a Prime's joiner declares a forced attack first, the Prime's own combat follows with no declaration, so its Frenzy's fresh exertion answers the kill (R1203, R3543003; fuzz seed 867).
 mod i2_r1203_a_prime_s_kill_behind_its_joiners {
     use super::*;
 
-    /// M #91.1 Windfurious Prime (Rush, Windfury; its joiners attack its target first).
     const PRIME: &str = "meditative-091-1";
-    /// Core #1 Big D-fender, a 0/7: the one Unit in hand, so the joiner, which kills nothing.
     const FENDER: &str = "core-001";
     const STOCKPILE: &str = "core-005";
 
-    /// p1's Prime, with Frenzy when `frenzy`, attacks p2's Vanilla behind its joiner and kills it, then
-    /// attacks each of `then`; each step watched by one monitor. The scenario, the monitor, the Prime's
-    /// id and every violation found.
+    /// p1's Prime (Frenzy when `frenzy`) kills p2's Vanilla behind its joiner, then attacks each of `then`, each step under one monitor.
     fn kill_behind_a_joiner(
         frenzy: bool,
         then: &[&str],
@@ -436,8 +442,7 @@ mod i2_r1203_a_prime_s_kill_behind_its_joiners {
                 attacker_id: prime.clone(),
                 target_id: target.to_string(),
             };
-            // `before` reads the Frenzy the Prime begins each attack with (R3543003); its I3 names the
-            // scenario's cards, which were set out with no entry event.
+            // `before` reads the Frenzy the Prime begins each attack with (R3543003).
             found.extend(
                 monitor
                     .before(g.state(), PlayerId::P1, &attack)
@@ -470,8 +475,7 @@ mod i2_r1203_a_prime_s_kill_behind_its_joiners {
     }
 }
 
-/// I2 and a unit that enters inside one action already holding Windfury: the autopilot (R1183002)
-/// (Rampaging Rhino), #1216.
+/// I2: a unit entering inside one action already holding Windfury (autopilot, R1183002; #1216).
 mod i2_a_windfury_unit_that_enters_inside_one_action {
     use super::*;
 
@@ -492,7 +496,6 @@ mod i2_a_windfury_unit_that_enters_inside_one_action {
         ]
     }
 
-    /// p1's hand holds a Vanilla, Buffed into `gained` there when given (R386).
     fn hand_card(gained: Option<&str>) -> (Scenario, CardInstance) {
         let mut g = scenario(json!({ "p1": { "hand": [VANILLA] } }));
         let card = g.state().players.p1.hand[0].clone();
@@ -515,6 +518,7 @@ mod i2_a_windfury_unit_that_enters_inside_one_action {
         );
         g.state_mut().players.p1.hand.clear();
         let events = entered_and_declared_twice(&card);
+        record_allowances(g.state(), &events, &[2, 2]);
         assert_eq!(monitor.after(&events, g.state()), no_violations());
     }
 
@@ -539,7 +543,87 @@ mod i2_a_windfury_unit_that_enters_inside_one_action {
             monitor.before(g.state(), PlayerId::P1, &ActionBody::EndTurn),
             no_violations()
         );
-        let found = monitor.after(&entered_and_declared_twice(&card), g.state());
+        let events = entered_and_declared_twice(&card);
+        record_allowances(g.state(), &events, &[1, 1]);
+        let found = monitor.after(&events, g.state());
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("I2 extra attack"), "{}", found[0]);
+    }
+}
+
+mod r5646000_i2_reads_each_declaration_s_recorded_allowance {
+    use super::*;
+
+    const DOME: &str = "stinkyscapeplus-063";
+
+    fn has_windfury(g: &Scenario, unit: &CardInstance) -> bool {
+        keywords_of(g.state(), unit)
+            .iter()
+            .any(|keyword| keyword.kind() == KeywordKind::Windfury)
+    }
+
+    fn declared(unit: &CardInstance) -> GameEvent {
+        event(
+            json!({ "type": "attackDeclared", "attackerId": unit.id, "targetId": "hero-p2", "forced": false }),
+        )
+    }
+
+    fn destroyed(unit: &CardInstance) -> GameEvent {
+        event(json!({
+            "type": "destroyed", "instanceId": unit.id, "defId": VANILLA, "owner": "p1", "controller": "p1",
+            "attack": 1, "maxHealth": 1,
+        }))
+    }
+
+    /// R5297001's aura guess passed it: a Windfury aura stood, though not its side's (R4665002).
+    #[test]
+    fn r5646000_a_unit_with_no_windfury_gone_by_the_end_under_only_the_other_side_s_windfury_aura_made_an_extra_attack()
+     {
+        let mut g = scenario(json!({
+            "p1": { "field": [{ "def": VANILLA, "lane": 1 }] },
+            "p2": { "field": [{ "def": VANILLA, "lane": 1 }], "backrow": [{ "def": DOME, "lane": 1 }] },
+        }));
+        let mut unit = g.unit_at(PlayerId::P1, 1);
+        let theirs = g.unit_at(PlayerId::P2, 1);
+        assert!(
+            has_windfury(&g, &theirs),
+            "setup: p2's Dome gives p2's Vanilla Windfury"
+        );
+        assert!(
+            !has_windfury(&g, &unit),
+            "setup: p2's Dome gives p1's Vanilla nothing"
+        );
+        let mut monitor = create_invariant_monitor(g.state());
+        jackioh_engine::zones::cease_to_exist(g.state_mut(), &mut unit);
+        let events = [declared(&unit), declared(&unit), destroyed(&unit)];
+        record_allowances(g.state(), &events, &[1, 1]);
+        let found = monitor.after(&events, g.state());
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("I2 extra attack"), "{}", found[0]);
+    }
+
+    /// p1's Vanilla declares, gains `keyword`, declares again and is gone, judged with `allowed`.
+    fn granted_between(keyword: &str, allowed: &[i32]) -> Vec<String> {
+        let mut g = scenario(json!({ "p1": { "field": [{ "def": VANILLA, "lane": 1 }] } }));
+        let mut unit = g.unit_at(PlayerId::P1, 1);
+        let mut monitor = create_invariant_monitor(g.state());
+        jackioh_engine::zones::cease_to_exist(g.state_mut(), &mut unit);
+        let granted =
+            event(json!({ "type": "keywordGranted", "instanceId": unit.id, "keyword": { "kind": keyword } }));
+        let events = [declared(&unit), granted, declared(&unit), destroyed(&unit)];
+        record_allowances(g.state(), &events, allowed);
+        monitor.after(&events, g.state())
+    }
+
+    #[test]
+    fn r5646000_a_unit_granted_windfury_between_its_two_declarations_in_one_action_is_clean_read_off_the_record()
+     {
+        assert_eq!(granted_between("Windfury", &[1, 2]), no_violations());
+    }
+
+    #[test]
+    fn r5646000_a_unit_granted_another_keyword_between_its_two_declarations_made_an_extra_attack() {
+        let found = granted_between("Taunt", &[1, 1]);
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(found[0].contains("I2 extra attack"), "{}", found[0]);
     }
@@ -590,7 +674,6 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
 
     #[test]
     fn i6_is_clean_on_a_board_with_a_hidden_hand_library_and_face_down_trap_from_both_seats() {
-        // §10.8
         let Board { g, .. } = board();
         assert_eq!(violations(&g, PlayerId::P1, &[]), no_violations());
         assert_eq!(violations(&g, PlayerId::P2, &[]), no_violations());
@@ -716,7 +799,6 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
             no_violations()
         );
 
-        // A card its owner was never shown (Pocket Chaos #87, Transmogulate #83) is an unknown count.
         g.state_mut().players.p1.library[0].known_as = None;
         assert_eq!(violations(&g, PlayerId::P1, &[]), no_violations());
         let found = violations(&g, PlayerId::P1, &[shown]);
@@ -773,9 +855,7 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
         );
     }
 
-    /// R3777001: p1's view names p2's face-down trap in `hiddenTargets` while #36 Magic Jammed's play may
-    /// target it, by the bare id `legalActions` offers; the same view beside a listing that offers no such
-    /// play names a hidden card.
+    /// R3777001: p1's view names p2's face-down trap in `hiddenTargets` while #36's play may target it; beside a listing without that play it names a hidden card.
     #[test]
     fn r3777001_i6_lets_the_view_name_a_face_down_target_only_as_legal_actions_offers_it() {
         let g = scenario(json!({
@@ -801,7 +881,6 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
         );
     }
 
-    /// p1's own target prompt offering p2's face-down trap, as #49, #50 and an Echo repeat do (R177).
     fn offer_trap(g: &mut Scenario, trap_id: &str) -> PendingChoice {
         let prompt: PendingChoice = json_as(json!({
             "id": "i6-prompt",
@@ -868,8 +947,7 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
         );
     }
 
-    /// p1's own craft prompt offering one recipe (R880): the option key names the recipe's
-    /// definition, which p1 reads with the offered recipe (§10.8).
+    /// p1's own craft prompt offering one recipe (R880); the option key names its definition (§10.8).
     fn offer_craft(g: &mut Scenario, recipe: &CraftRecipe) {
         let prompt: PendingChoice = json_as(json!({
             "id": "i6-craft-prompt",
@@ -890,8 +968,7 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
 
     #[test]
     fn r880_i6_lets_p1_s_own_craft_prompt_name_the_definition_of_p2_s_hidden_hand_card() {
-        // Fuzz seed 1708 (#1216): p2's hand holds a card crafted from the same recipe p1's
-        // prompt offers, so the option key and the hidden card share one `craft:` definition.
+        // Fuzz seed 1708: p2's hand holds a card crafted from the recipe p1's prompt offers, so the option key and the hidden card share one `craft:` definition.
         let Board { mut g, secret, .. } = board();
         let recipe: CraftRecipe = json_as(json!({
             "cost": 1, "type": "Unit", "adjective": "Pure", "noun": "Closure",
@@ -911,7 +988,6 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
 
     #[test]
     fn r97_i6_fires_on_an_event_naming_a_face_down_trap_dormant_under_a_backrow_top() {
-        // B5 E21
         let g = scenario(json!({
             "p2": {
                 "backrow": [
@@ -962,8 +1038,7 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
         assert_eq!(violations(&g, PlayerId::P1, &[]), no_violations());
     }
 
-    /// p2 sets My Pawn face-down and holds a card, p1 ends the turn and plays Glitch, once per seed until
-    /// it draws `outcome` (R676): the cards it takes off the board or out of the match go unseen.
+    /// p2 sets My Pawn and holds a card; p1 plays Glitch, once per seed until it draws `outcome` (R676).
     fn glitched(outcome: GlitchOutcome) -> Scenario {
         for n in 0..300 {
             let mut g = scenario(json!({
@@ -1033,7 +1108,7 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
             ),
             "{found:?}"
         );
-        // The engine's own view is clean (R764), and so is the monitor over both seats.
+        // The engine's own view is clean (R764), as is the monitor.
         assert_eq!(
             hidden_information_violations(
                 g.state(),
@@ -1117,9 +1192,7 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
 
     #[test]
     fn r316_i6_lets_a_card_a_full_library_refused_before_it_existed_be_named_openly_when_it_copies_nothing() {
-        // Fuzz seed 5967, handicapped (#562): Classic+ #40 Appropriations' Education into a full deck.
-        // Its random Books are never created (R80) and copy no card, so both seats read them (R316):
-        // they were never in any pile. A Book is no token, so R11's rule above does not cover them.
+        // Fuzz seed 5967: Classic+ #40's random Books are never created (R80) and copy no card, so both seats read them (R316); a Book is no token, so R11 does not cover them.
         let library: Vec<&str> = (0..LIBRARY_CAP).map(|_| VANILLA).collect();
         let mut g = scenario(json!({ "p1": { "hand": [APPROPRIATIONS], "library": library } }));
         g.play(APPROPRIATIONS, json!({ "x": 3, "modes": ["Education"] }));
@@ -1136,7 +1209,7 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
                 _ => None,
             })
             .collect();
-        // 2X − 3 Books at X = 3 (#3996, R3996201; 2X − 2 through v0.6.5b, R3135002; 2X − 1 through v0.5.11r).
+        // 2X − 3 Books at X = 3 (R3996201; 2X − 2 through v0.6.5b, R3135002; 2X − 1 through v0.5.11r).
         assert_eq!(refused.len(), 3);
         for seat in [PlayerId::P1, PlayerId::P2] {
             let sent = serde_json::to_string(&view_for(g.state(), seat).events).expect("events serialize");
@@ -1151,7 +1224,6 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
     }
 }
 
-/// R1062: I1 and I4 stay clean as Fiery Waraxe animates again and attacks the hero.
 mod r1062_fiery_waraxe_reanimated {
     use super::*;
 
@@ -1178,8 +1250,7 @@ mod r1062_fiery_waraxe_reanimated {
         assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
     }
 
-    /// The animation entered nothing (R1062), so I4 reads the keyword as the animation had it, off the
-    /// change the later event names, and not off the state the action left.
+    /// The animation entered nothing (R1062), so I4 reads the keyword as the animation had it, off the later event.
     #[test]
     fn r1062_i4_reads_animated_on_your_turn_as_the_animation_had_it_though_a_nerf_later_in_the_action_takes_it()
      {
@@ -1218,9 +1289,7 @@ mod r1062_fiery_waraxe_reanimated {
         );
     }
 
-    /// #1216: a face-down Field Trap fused with Fiery Waraxe, set on an earlier turn, fires on its
-    /// controller's turn and animates as its firing's last step, face-up for the first time: an entry
-    /// (R383), as the engine's `summonedTurn` says, not the start-of-turn animation R1062 makes none.
+    /// #1216: a face-down Field Trap fused with Fiery Waraxe fires on its controller's turn and animates face-up for the first time: an entry (R383), unlike R1062's start-of-turn animation.
     #[test]
     fn r1062_r383_a_card_that_fires_as_a_trap_on_its_controllers_turn_enters_as_it_animates() {
         let mut g = scenario(json!({ "p1": { "backrow": [{ "def": "meditative-066", "lane": 1 }] } }));
@@ -1256,8 +1325,7 @@ mod r1062_fiery_waraxe_reanimated {
     }
 }
 
-/// R1126: Pareto Optimality's attack animates The Cane on the other player's turn, which is an entry
-/// (R383); only its controller's start-of-turn animation enters nothing (R1062).
+/// R1126: Pareto Optimality's attack animates The Cane on the other player's turn, an entry (R383), unlike a start-of-turn animation (R1062).
 mod r1126_the_canes_pareto_animation {
     use super::*;
 
@@ -1267,13 +1335,11 @@ mod r1126_the_canes_pareto_animation {
     #[test]
     fn r1126_r1062_the_cane_animating_on_the_other_players_turn_enters_and_i4_stays_clean() {
         let mut g = scenario(json!({
-            // p1's (0) Spell, never played, keeps its turn from ending by itself (R82) once the Cane, which
-            // may not switch to Defense (R2179000), is all it has on the field.
+            // p1's (0) Spell keeps its turn from auto-ending (R82) once the Cane, which may not switch to Defense (R2179000), is all it has.
             "p1": { "mana": 10, "hand": [PARETO, "core-010"], "library": [VANILLA, VANILLA, VANILLA] },
             "p2": { "mana": 10, "hand": [VANILLA, BAD], "field": ["core-007"], "library": [VANILLA, VANILLA] },
         }));
         let mut monitor = create_invariant_monitor(g.state());
-        // The Cry summons the Cane on p1's turn: it enters, animated (R383).
         g.play(PARETO, json!({}));
         assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
         let cane = g
@@ -1294,16 +1360,14 @@ mod r1126_the_canes_pareto_animation {
         );
         assert_eq!(g.card(&cane).summoned_turn, Some(g.state().turn));
         assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
-        // At p1's next start of turn it animates on its own side, no entry (R1062).
+        // At p1's next start of turn it animates on its own side: no entry (R1062).
         g.end_turn();
         assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
     }
 }
 
-/// R97, R419, R11: Core #85's trap fuses a played Unit onto p2's Rush Token, which keeps the token's
-/// id under a fused (non-token) definition; C+ #35 Rollback then puts the token back as it was, a
-/// token again; it dies attacking, a token ceasing to exist in the open. I6 judges a card in no pile
-/// by what it left as, so the events that name it after it went read to both seats, as R97 says.
+/// R97, R419, R11: Core #85's trap fuses a played Unit onto p2's Rush Token; Rollback puts it back a token, which
+/// dies attacking and ceases to exist in the open. I6 judges a card in no pile by what it left as, so the events naming it read to both seats (R97).
 mod r97_r419_a_fused_token_rolled_back_to_itself_dies_in_the_open {
     use super::*;
 
@@ -1325,8 +1389,7 @@ mod r97_r419_a_fused_token_rolled_back_to_itself_dies_in_the_open {
         }));
         let mut monitor = create_invariant_monitor(g.state());
         let token = g.unit(PlayerId::P2, 1).expect("p2's Rush Token").id;
-        // Turn 11 begins on p1's side, and its snapshot holds the token as a token (R419). The
-        // monitor reads both turn ends: I9 holds each `turnEnded` to the turn the shadow has under way.
+        // Turn 11 begins with the token as a token in the snapshot (R419); the monitor reads both turn ends (I9).
         g.end_turn();
         assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
         g.end_turn();
@@ -1342,7 +1405,6 @@ mod r97_r419_a_fused_token_rolled_back_to_itself_dies_in_the_open {
         g.play(ROLLBACK, json!({ "modes": ["1"] }));
         assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
         assert_eq!(g.card(&token).def_id, RUSH_TOKEN);
-        // It attacks the Taunt Menace and dies: a token, it ceases to exist (R11).
         g.attack(token.as_str(), MENACE);
         assert!(
             find_instance(g.state(), &token).is_none(),
@@ -1425,13 +1487,11 @@ mod i8_an_attack_or_a_switch_reduce_accepts_that_the_list_leaves_out {
     }
 }
 
-/// I8 (#2978): a `play` `reduce` accepts that the list leaves out, at the card level (a playable
-/// card no listed play names) and at the zone level (a real lane no listed play of an otherwise
-/// listed card names).
+/// I8 (#2978): a `play` `reduce` accepts that the list leaves out, at card level and zone level.
 mod i8_a_play_reduce_accepts_that_the_list_leaves_out {
     use super::*;
 
-    // Comet Crash: Field Spell with Crater, Locks its zone (Memory Leak until issue #4285 took its Crater).
+    // Comet Crash: Field Spell with Crater, Locks its zone.
     const CRATER: &str = "stinkyscape-155";
     const CARRIER: &str = "classicplus-033"; // Ivory Tower: a Unit may stack onto its zone
     const FLYING: &str = "classicplus-051"; // Jlockeed's J15 Fighter: Flying
@@ -1454,7 +1514,6 @@ mod i8_a_play_reduce_accepts_that_the_list_leaves_out {
             .expect("p1 should hold the Vanilla")
     }
 
-    /// The full p1 list minus every action `pred` holds, asserting something was left out.
     fn without_matching(g: &Scenario, pred: impl Fn(&ActionBody) -> bool) -> Vec<ActionBody> {
         let full = legal_actions(g.state(), PlayerId::P1);
         let kept: Vec<ActionBody> = full.iter().filter(|body| !pred(body)).cloned().collect();
@@ -1524,8 +1583,7 @@ mod i8_a_play_reduce_accepts_that_the_list_leaves_out {
             },
             "p2": {},
         }));
-        // Crater Locks the zone its card enters (R1850006), which the setup's placement does not
-        // run: play Comet Crash from the hand, answering any prompt with the first option.
+        // Crater Locks the zone its card enters (R1850006), which the setup's placement does not run: play it from the hand.
         let crater = g.card(CRATER).clone();
         let into_lane_2 = ZoneChoice {
             row: Row::Backrow,
@@ -1563,7 +1621,6 @@ mod i8_a_play_reduce_accepts_that_the_list_leaves_out {
             ),
             "Comet Crash Locks its zone as it enters"
         );
-        // A Vanilla with the Fiender stacked atop it.
         g.play(VANILLA, json!({ "zone": 1 }));
         g.play(FIENDER, json!({ "zone": 1 }));
         let legal = legal_actions(g.state(), PlayerId::P1);
@@ -1578,7 +1635,6 @@ mod i8_a_play_reduce_accepts_that_the_list_leaves_out {
     }
 }
 
-/// I8 (#1574): an activation `reduce` accepts that the list leaves out, and a malformed answer.
 mod i8_an_activation_reduce_accepts_that_the_list_leaves_out {
     use super::*;
 
@@ -1757,8 +1813,7 @@ mod i8_an_activation_reduce_accepts_that_the_list_leaves_out {
     }
 }
 
-/// I14 (#3062): every action `legal_actions` lists, `reduce` accepts. The real reducer refuses none, so a
-/// forged listing and a planted reducer stand in for the bug the check hunts.
+/// I14 (#3062): every action `legal_actions` lists, `reduce` accepts: a forged listing and a planted reducer stand in for the bug.
 mod i14_a_listed_action_reduce_refuses {
     use std::cell::Cell;
 
@@ -1970,10 +2025,8 @@ mod i14_a_listed_action_reduce_refuses {
     }
 }
 
-/// R127, R436: a Cry run out of a graveyard runs with no card (`self` null), so the `chaosRolled` a
-/// Call to Chaos in it sends names its definition beside an empty `instanceId`. The empty id is no
-/// card, so I6 reads nothing hidden in it (fuzz seed 7232 of the handicapped wave, #1645). Every edition
-/// announces its roll the same way (`announce_chaos`), so Core #95 fused into Mr Vanilla stands in.
+/// R127, R436: a Cry run out of a graveyard runs with no card (`self` null), so a Call to Chaos's `chaosRolled` names
+/// an empty `instanceId`: no card, so I6 reads nothing hidden (fuzz seed 7232). Core #95 fused into Mr Vanilla stands in for every edition.
 mod r127_r436_a_call_to_chaos_cry_run_out_of_a_graveyard {
     use super::*;
 
@@ -1986,7 +2039,6 @@ mod r127_r436_a_call_to_chaos_cry_run_out_of_a_graveyard {
             "p1": { "mana": 10, "hand": [REWIND], "library": [VANILLA, VANILLA, VANILLA] },
             "p2": { "hand": [SPECIESIST], "library": [VANILLA, VANILLA, VANILLA] },
         }));
-        // A Unit whose Cry is Call to Chaos (R77), in p1's graveyard.
         let fused = craft_fused(&mut g, PlayerId::P1, &[VANILLA, CALL_TO_CHAOS]);
         let state = g.state_mut();
         state.players.p1.hand.retain(|card| card.id != fused.id);
@@ -2013,10 +2065,8 @@ mod r127_r436_a_call_to_chaos_cry_run_out_of_a_graveyard {
     }
 }
 
-/// R1122, R2285002: Traitorous Blood re-aims a declared attack at a Unit beside the attacker, and the
-/// combat is fought there, so a Classic Golem's "when this attacks" transforms the Unit it was re-aimed
-/// at, and a Golem that kills the Unit that took its place killed its defender (R42) and may attack
-/// again: I4 reads it as readied through the redirect and the transform both (#1645, R424).
+/// R1122, R2285002: Traitorous Blood re-aims an attack at a Unit beside the attacker, so a Classic Golem transforms the re-aimed Unit; a Golem
+/// that kills what took its place killed its defender (R42) and may attack again: I4 reads it as readied (#1645, R424).
 mod r1122_r2285002_a_redirected_classic_golem_that_kills_its_new_defender {
     use super::*;
 
@@ -2097,7 +2147,7 @@ mod r1200_i8_an_activation_left_with_no_pick_while_a_mayor_acts {
     const FUSION_LAB: &str = "classicplus-031"; // Fusion Lab: Activate, choose a card in your hand
     const MAYOR: &str = "meditative-086"; // Mayor Medinamogger: all targets are chosen at random
 
-    /// Fuzz seed 2870's board (#1728): p1's Fusion Lab with nothing in p1's hand while p2's Mayor acts.
+    /// Fuzz seed 2870's board: p1's Fusion Lab with nothing in hand while p2's Mayor acts.
     fn board() -> (Scenario, CardInstance) {
         let g = scenario(json!({
             "p1": { "hand": [], "backrow": [FUSION_LAB], "library": [VANILLA, VANILLA] },
@@ -2147,11 +2197,9 @@ mod r1200_i8_an_activation_left_with_no_pick_while_a_mayor_acts {
     }
 }
 
-/// R1829000 (issue #1829): a card a Stack pile uncovers has entered the field on that turn, though no
-/// event says so (R212). The monitor reads the uncovering off the piles of the states it is shown and
-/// takes `summonedTurn`'s word only where an uncovering inside the one action was possible: a fusion's
-/// kept card keeps its turn (R77, R1086), and a card in the zone a play was announced into may have been
-/// covered and uncovered inside that action.
+/// R1829000: a card a Stack pile uncovers entered the field that turn though no event says so (R212). The monitor reads the
+/// uncovering off the piles and takes `summonedTurn`'s word only where an uncovering inside the one action was possible:
+/// a fusion's kept card keeps its turn (R77, R1086), and a card in a zone a play was announced into may have been covered and uncovered inside it.
 mod r1829000_a_card_uncovered_beneath_a_stack {
     use super::*;
 
@@ -2216,8 +2264,7 @@ mod r1829000_a_card_uncovered_beneath_a_stack {
         assert!(mismatches[0].contains(&vanilla.id), "{found:?}");
     }
 
-    /// R1086: an Equip card whose play paused on top of its host fuses into it in a later action, and
-    /// the host, which the fusion keeps, keeps the turn it arrived.
+    /// R1086: an Equip card whose play paused atop its host fuses into it later; the host keeps its arrival turn.
     #[test]
     fn r1829000_r1086_i4_stays_clean_as_the_card_a_fusion_keeps_acts_again_with_its_own_turn() {
         let (mut g, mut monitor, vanilla, fiender, played_on) = covered_on_an_earlier_turn();
@@ -2257,9 +2304,7 @@ mod r1829000_a_card_uncovered_beneath_a_stack {
         }
     }
 
-    /// R14: a play announced into the zone beside the unit's, and the rings then turned (Core #52
-    /// Silly Silas played onto a unit, the pile carried one step, Silas killed), may have covered and
-    /// uncovered it too.
+    /// R14: a play announced into the zone beside the unit's, the rings then turned, may have covered and uncovered it too.
     #[test]
     fn r14_r1829000_i4_follows_a_covering_play_s_zone_around_the_ring() {
         use jackioh_engine::wire::RotationDirection;
@@ -2303,10 +2348,8 @@ mod r1829000_a_card_uncovered_beneath_a_stack {
         assert_eq!(entry_mismatches(&found).len(), 1, "{found:?}");
     }
 
-    /// R3554001: the hole's pull at a turn's start moves a pile one lane and no event says so. A card the
-    /// action summoned (a Drone Battleship's layer, beneath its Shield), uncovered on a later turn of that
-    /// action and pulled on, takes the turn it was uncovered on, though it stands in no zone an event named
-    /// (fuzz handicap seed 6708, issue #3800). A card no event of the action named still does not.
+    /// R3554001: the hole's pull at a turn's start moves a pile one lane with no event. A card summoned in the action,
+    /// uncovered on a later turn of it and pulled on, takes that turn though in no zone an event named (fuzz seed 6708); a card no event named does not.
     #[test]
     fn r3554001_r1829000_i4_takes_the_turn_of_a_unit_the_action_summoned_though_a_pull_moved_its_pile() {
         let (mut g, monitor, _, fiender, _) = covered_on_an_earlier_turn();
@@ -2317,7 +2360,6 @@ mod r1829000_a_card_uncovered_beneath_a_stack {
         find_instance_mut(g.state_mut(), &fiender.id)
             .expect("the Fiender")
             .summoned_turn = Some(uncovered_on);
-        // Summoned into lane 2 on the earlier turn; it stands in lane 1 now.
         let summoned = event(json!({
             "type": "summoned", "player": "p1", "instanceId": fiender.id, "defId": FIENDER,
             "row": "units", "lane": 2,
@@ -2335,11 +2377,9 @@ mod r1829000_a_card_uncovered_beneath_a_stack {
     }
 }
 
-/// R1869002 (#1869), B5 E35: Stinkyscape #94 Tmack Trav attacks again after each Unit its attack destroys
-/// (`mayAttackAgain`, no transform), so I2 counts a kill credit beside its one attack, and I1 and I4 read
-/// the sickness the kill lifted as readied. Only an attacker whose text answers its attacks
-/// (`afterAttack`) earns one, and the state the action leaves takes it back when the attacker's attack
-/// is still spent.
+/// R1869002, B5 E35: Stinkyscape #94 attacks again after each Unit its attack destroys (`mayAttackAgain`), so I2
+/// counts a kill credit beside its one attack, and I1 and I4 read the sickness the kill lifted as readied. Only an
+/// attacker whose text answers its attacks (`afterAttack`) earns one.
 mod r1869002_i2_a_kill_credit {
     use super::*;
 
@@ -2362,8 +2402,7 @@ mod r1869002_i2_a_kill_credit {
         }));
         let prey = g.unit_at(PlayerId::P2, 1).id;
         let next = g.unit_at(PlayerId::P2, 2).id;
-        // The setup's cards enter as the shadow begins, their bookkeeping to match (p2's, so no sickness
-        // of theirs is read on p1's turn).
+        // The setup's cards enter as the shadow begins (p2's, so no sickness is read on p1's turn).
         let turn = g.state().turn;
         for id in [&prey, &next] {
             find_instance_mut(g.state_mut(), id)
@@ -2397,12 +2436,11 @@ mod r1869002_i2_a_kill_credit {
         assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
     }
 
-    /// R3139004: Core #89 Corpse Eater is readied by an attack on a Unit it survives, kill or no kill, so its
-    /// repeat attacks are no extra attack to I2. It has Rush and entered this turn as the setup's cards do.
+    /// R3139004: Core #89 is readied by an attack on a Unit it survives, so its repeats are no extra attack to I2.
     #[test]
     fn r3139004_a_corpse_eater_attacks_the_units_it_survives_again_with_no_violation() {
         const EATER: &str = "core-089";
-        const FENDER: &str = "core-001"; // Big D-fender: it hits back for nothing and does not die to the 2 attack
+        const FENDER: &str = "core-001"; // Big D-fender: hits back for nothing and survives the 2 attack
         let mut g = scenario(json!({
             "p1": { "field": [{ "def": EATER, "lane": 1 }], "hand": [VANILLA] },
             "p2": { "field": [{ "def": FENDER, "lane": 1 }, { "def": FENDER, "lane": 2 }], "hand": [VANILLA] },
@@ -2434,7 +2472,6 @@ mod r1869002_i2_a_kill_credit {
                 "attack on {target}"
             );
         }
-        // Three attacks on Units it survived, each readying the next; the monitor read no extra attack.
         assert!(!g.card(eater.as_str()).exertion.attacked);
     }
 
@@ -2451,8 +2488,7 @@ mod r1869002_i2_a_kill_credit {
             .expect("Tmack Trav")
             .granted_keywords = vec![json_as::<Keyword>(json!({ "kind": "Windfury" }))];
         let mut monitor = create_invariant_monitor(g.state());
-        // Read between actions, as the fuzz does, for Windfury (R636); its I3 on the setup's cards is not
-        // this test's.
+        // Read between actions, as the fuzz does, for Windfury (R636).
         monitor.before(g.state(), PlayerId::P1, &ActionBody::EndTurn);
         let declared = |target: &str| {
             event(
@@ -2485,10 +2521,8 @@ mod r1869002_i2_a_kill_credit {
         );
     }
 
-    /// R3543003, issue #3800 (fuzz seeds 8022 and 7429): a Frenzy kill inside one action is answered by
-    /// the Frenzy its attacker began the action with, though the state the action leaves shows none (the
-    /// autopilot's turn ends with a Drone Corvette exiled or dead, its drawn keywords reset, R78). One more
-    /// attack is no extra attack to I2; a third, with no second kill, still is.
+    /// R3543003, #3800 (fuzz seeds 8022, 7429): a Frenzy kill is answered by the Frenzy its attacker began the action with, though
+    /// the state left shows none (keywords reset, R78). One more attack is no extra one; a third, with no second kill, is.
     #[test]
     fn r3543003_a_frenzy_kill_inside_the_action_frees_the_attacker_though_it_leaves_without_frenzy() {
         let mut g = scenario(json!({
@@ -2501,9 +2535,7 @@ mod r1869002_i2_a_kill_credit {
             .expect("the Vanilla")
             .granted_keywords = vec![json_as::<Keyword>(json!({ "kind": "Frenzy" }))];
         let mut monitor = create_invariant_monitor(g.state());
-        // Read between actions, as the fuzz does; its I3 on the setup's cards is not this test's.
         monitor.before(g.state(), PlayerId::P1, &ActionBody::EndTurn);
-        // The state the action leaves: the attacker's Frenzy is gone with the keywords it drew.
         find_instance_mut(g.state_mut(), &attacker.id)
             .expect("the Vanilla")
             .granted_keywords
@@ -2528,9 +2560,6 @@ mod r1869002_i2_a_kill_credit {
         );
     }
 
-    /// R636: a Fuse brings its ingredients' text, and with it a Windfury an aura of theirs gives, which no
-    /// `keywordGranted` reports; the fused unit has it from the fuse on, inside the one action that fused
-    /// it and attacked twice (a handicapped seat's AI turn: M #65 Keymaster Keenus equipped onto S #113).
     #[test]
     fn r636_a_windfury_a_fuse_brings_allows_two_attacks_in_the_action_that_fused_it() {
         let mut g = scenario(json!({ "p1": { "field": [{ "def": VANILLA, "lane": 1 }] } }));
@@ -2553,9 +2582,7 @@ mod r1869002_i2_a_kill_credit {
         );
     }
 
-    /// R636: a fusion whose text draws its keywords as it fuses (M #65 Keymaster Keenus' Aura) and that
-    /// leaves the field later in the same action took them away with its memory; two attacks it
-    /// declared after the fuse are one legal Windfury turn (equipped onto C+ #26, two kills, then exiled).
+    /// R636: a fusion drawing its keywords as it fuses (M #65's Aura) and gone by the action's end took them with its memory.
     #[test]
     fn r636_a_keyword_drawing_fusion_gone_by_the_action_s_end_may_have_attacked_twice() {
         const KEYMASTER_KEENUS: &str = "meditative-065";
@@ -2570,15 +2597,12 @@ mod r1869002_i2_a_kill_credit {
         let fuse = event(json!({
             "type": "fused", "instanceIds": ["c-gone", fused.id], "resultInstanceId": fused.id, "defId": fused.def_id,
         }));
-        assert_eq!(
-            monitor.after(&[fuse, declared(), declared()], g.state()),
-            no_violations()
-        );
+        let events = [fuse, declared(), declared()];
+        record_allowances(g.state(), &events, &[2, 2]);
+        assert_eq!(monitor.after(&events, g.state()), no_violations());
     }
 
-    /// R636: a token whose text draws its keywords as it arrives (the Stinkyscape Drone Corvette) and
-    /// that ceased to exist later in the same action took them with it; two attacks it declared are one
-    /// legal Windfury turn (summoned, two kills, killed, all inside one autopilot action).
+    /// R636: a token drawing its keywords on arrival that ceased to exist later in the action took them with it.
     #[test]
     fn r636_a_keyword_drawing_token_gone_by_the_action_s_end_may_have_attacked_twice() {
         const DRONE_CORVETTE: &str = "stinkyscape-t-drone-corvette";
@@ -2593,17 +2617,13 @@ mod r1869002_i2_a_kill_credit {
         let summoned = event(json!({
             "type": "summoned", "player": "p2", "instanceId": gone, "defId": DRONE_CORVETTE, "row": "units", "lane": 4,
         }));
-        assert_eq!(
-            monitor.after(&[summoned, declared(), declared()], g.state()),
-            no_violations()
-        );
+        let events = [summoned, declared(), declared()];
+        record_allowances(g.state(), &events, &[2, 2]);
+        assert_eq!(monitor.after(&events, g.state()), no_violations());
     }
 
-    /// R636, R781004, R78: a token whose text draws its keywords as it arrives (the Stinkyscape Drone
-    /// Corvette) and that is summoned again later in the same action, back through Reborn, holds the
-    /// later arrival's draw in the state the action leaves; two attacks it declared before it died are
-    /// one legal Windfury turn, while its new stint, whose draw holds no Windfury, still declares one
-    /// (handicapped fuzz seed 7089: summoned at an end of turn, then the autopilot's whole turn).
+    /// R636, R781004, R78: a token drawing its keywords on arrival and summoned again in the action, through Reborn, holds the later draw; two
+    /// attacks before it died are legal, while its new stint, whose draw holds no Windfury, still declares one (fuzz seed 7089).
     #[test]
     fn r636_a_keyword_drawing_token_reborn_inside_the_action_may_have_attacked_twice_before_it_died() {
         const DRONE_CORVETTE: &str = "stinkyscape-t-drone-corvette";
@@ -2638,19 +2658,15 @@ mod r1869002_i2_a_kill_credit {
             "type": "destroyed", "instanceId": corvette, "defId": DRONE_CORVETTE, "owner": "p1", "controller": "p1",
             "attack": 8, "maxHealth": 8,
         }));
-        assert_eq!(
-            monitor.after(
-                &[
-                    summoned(None),
-                    declared(),
-                    declared(),
-                    destroyed,
-                    summoned(Some("Reborn"))
-                ],
-                g.state()
-            ),
-            no_violations()
-        );
+        let events = [
+            summoned(None),
+            declared(),
+            declared(),
+            destroyed,
+            summoned(Some("Reborn")),
+        ];
+        record_allowances(g.state(), &events, &[2, 2]);
+        assert_eq!(monitor.after(&events, g.state()), no_violations());
         let found = monitor.after(&[declared(), declared()], g.state());
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(
@@ -2660,10 +2676,8 @@ mod r1869002_i2_a_kill_credit {
         );
     }
 
-    /// R636: the Drone Corvette's two attacks, its death and Reborn's return inside one autopilot action
-    /// (Stinkyscape #47, handicapped fuzz seed 7089): `p1`'s field holds `def` in lane 1 as the
-    /// returned body, and the events are its summon, two attacks at the hero and its summon again.
-    fn reborn_after_two_attacks(def: &str) -> Vec<String> {
+    /// R636: the Corvette's two attacks, death and Reborn's return in one autopilot action (fuzz seed 7089): `p1` holds `def` in lane 1 as the returned body, judged with `allowed`.
+    fn reborn_after_two_attacks(def: &str, allowed: i32) -> Vec<String> {
         let mut g = scenario(json!({ "p1": { "field": [{ "def": def, "lane": 1 }] } }));
         let back = g.unit_at(PlayerId::P1, 1).id;
         let turn = g.state().turn;
@@ -2682,32 +2696,26 @@ mod r1869002_i2_a_kill_credit {
                 json!({ "type": "attackDeclared", "attackerId": back, "targetId": "hero-p2", "forced": false }),
             )
         };
-        monitor.after(
-            &[summoned(None), declared(), declared(), summoned(Some("Reborn"))],
-            g.state(),
-        )
+        let events = [summoned(None), declared(), declared(), summoned(Some("Reborn"))];
+        record_allowances(g.state(), &events, &[allowed, allowed]);
+        monitor.after(&events, g.state())
     }
 
-    /// R636: a token whose text draws its keywords as it arrives and that is back on the field by the
-    /// action's end (Reborn) holds a new draw, which says nothing of the stint that attacked twice.
     #[test]
     fn r636_a_keyword_drawing_token_back_by_reborn_inside_the_action_may_have_attacked_twice() {
         const DRONE_CORVETTE: &str = "stinkyscape-t-drone-corvette";
-        assert_eq!(reborn_after_two_attacks(DRONE_CORVETTE), no_violations());
+        assert_eq!(reborn_after_two_attacks(DRONE_CORVETTE, 2), no_violations());
     }
 
-    /// R636, R171: a unit that draws no keywords gains nothing from coming back: its first stint's
-    /// second attack is still an extra one.
+    /// R636, R171: a unit drawing no keywords gains nothing from coming back: its first stint's second attack is still extra.
     #[test]
     fn r636_a_unit_with_no_drawn_keywords_back_by_reborn_inside_the_action_still_attacked_twice_too_many() {
-        let found = reborn_after_two_attacks(VANILLA);
+        let found = reborn_after_two_attacks(VANILLA, 1);
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(found[0].contains("I2 extra attack"), "{}", found[0]);
     }
 
-    /// R12, R636: a steal keeps a card on the field with the keywords it drew, so a Drone Corvette
-    /// summoned, attacking twice, stolen and attacking twice more for its new controller, then
-    /// bounced, all inside one AI turn, attacked legally.
+    /// R12, R636: a steal keeps a card with its drawn keywords.
     #[test]
     fn r636_r12_a_keyword_drawing_token_stolen_inside_the_action_keeps_what_it_drew() {
         const DRONE_CORVETTE: &str = "stinkyscape-t-drone-corvette";
@@ -2725,20 +2733,16 @@ mod r1869002_i2_a_kill_credit {
         let stolen = event(json!({
             "type": "controlChanged", "instanceId": gone, "controller": "p2", "row": "units", "lane": 2, "how": "steal",
         }));
-        assert_eq!(
-            monitor.after(
-                &[
-                    summoned,
-                    declared("hero-p2"),
-                    declared("hero-p2"),
-                    stolen,
-                    declared("hero-p1"),
-                    declared("hero-p1")
-                ],
-                g.state()
-            ),
-            no_violations()
-        );
+        let events = [
+            summoned,
+            declared("hero-p2"),
+            declared("hero-p2"),
+            stolen,
+            declared("hero-p1"),
+            declared("hero-p1"),
+        ];
+        record_allowances(g.state(), &events, &[2, 2, 2, 2]);
+        assert_eq!(monitor.after(&events, g.state()), no_violations());
     }
 
     #[test]
@@ -2767,9 +2771,7 @@ mod r1869002_i2_a_kill_credit {
 
     #[test]
     fn r1869002_a_kill_an_ambush_s_prompt_delayed_still_credits_the_attack_it_paused() {
-        // The attack is declared, an ambush's Discover (S #22 Gatinsir's Phalanxes) pauses its combat,
-        // and the kill lands in the answer's action: the attack the action left open is still the one
-        // resolving, so the kill frees Tmack Trav.
+        // An ambush's Discover (S #22) pauses the combat and the kill lands in the answer's action: the attack still open is the one resolving, so the kill frees Tmack Trav.
         let g = scenario(json!({
             "p1": { "field": [{ "def": TMACK_TRAV, "lane": 1 }] },
             "p2": { "field": [{ "def": VANILLA, "lane": 1 }] },
@@ -2797,9 +2799,7 @@ mod r1869002_i2_a_kill_credit {
         assert_eq!(monitor.after(&[event(again)], g.state()), no_violations());
     }
 
-    /// A kill whose victim's Death steals the attacker (Core #86) gives it a new stint before its
-    /// `afterAttack` frees it, and the prompt the action leaves open holds the credit unsettled: the
-    /// lifted sickness is the credit's, not an entry mismatch.
+    /// A kill whose victim's Death steals the attacker (Core #86) gives it a new stint before `afterAttack` frees it: the lifted sickness is the credit's.
     #[test]
     fn r1869002_r12_a_kill_credit_unsettled_across_a_steal_reads_as_readied() {
         let mut g = scenario(json!({
@@ -2862,9 +2862,7 @@ mod r1869002_i2_a_kill_credit {
     }
 }
 
-/// R678: a Glitch's boards outcome deals both fields again and places their cards with no `summoned`,
-/// so the `glitched` event is the entry of every card the field holds after it (a Glitch played from
-/// the graveyard mid-game).
+/// R678: a Glitch's boards outcome places cards with no `summoned`, so the `glitched` event is every card's entry.
 mod r678_a_glitch_s_boards_are_entered {
     use super::*;
 
@@ -2917,9 +2915,7 @@ mod r678_a_glitch_s_boards_are_entered {
     }
 }
 
-/// R1279000, I10 (#2568): a prompt held for the opponent never opens while its holder is not the active
-/// player. The monitor reads one that does as a violation, and reads the three cards that defer theirs,
-/// and a prompt the asking card's own controller holds on the opponent's turn, as clean.
+/// R1279000, I10 (#2568): a prompt held for the opponent never opens while its holder is not active. The monitor reads one that does as a violation, and the three deferring cards and a controller's own off-turn prompt as clean.
 mod r1279000_opponent_held_prompt_off_turn {
     use super::*;
 
@@ -2936,22 +2932,18 @@ mod r1279000_opponent_held_prompt_off_turn {
     const MENACE: &str = "core-019";
     const SEVEN: &str = "core-025";
 
-    /// Spells that need no board and cost nothing a side could lack: §2.5 never ends a turn on its own.
+    /// Spells needing no board: §2.5 never ends a turn on its own.
     const SPARE_HAND: [&str; 3] = [CURSE, STOCKPILE, TIMMY];
     const SPARE_LIBRARY: [&str; 4] = [VANILLA, VANILLA, VANILLA, VANILLA];
-    /// Pickle's piles, as its own tests have them: the caster's deck, and the opponent's hand and deck.
     const CASTER_DECK: [&str; 4] = ["core-019", "core-025", "core-012", "core-020"];
     const HOLDER_HAND: [&str; 3] = ["core-008", "core-011", "core-015"];
     const HOLDER_DECK: [&str; 4] = ["core-006", "core-035", "core-048", "core-039"];
 
-    /// A scenario run under the monitor: every step goes through `act`, which hands the monitor that step's
-    /// events and keeps what it found.
     struct Watched {
         g: Scenario,
         monitor: InvariantMonitor,
         found: Vec<String>,
-        /// How many steps left a prompt open for the player who is not active: the asking card's own
-        /// controller's, since an opponent-held one would be a violation.
+        /// Steps leaving a prompt open for the inactive player: the asking card's controller's, since an opponent-held one is a violation.
         off_turn_prompts: usize,
     }
 
@@ -2980,7 +2972,6 @@ mod r1279000_opponent_held_prompt_off_turn {
             }
         }
 
-        /// Answers each prompt that is open with its first options, until none is.
         fn answer_all(&mut self) {
             while let Some(pending) = self.g.state().pending.clone() {
                 let picks: Vec<Selection> = pending
@@ -3004,7 +2995,6 @@ mod r1279000_opponent_held_prompt_off_turn {
         }
     }
 
-    /// `pickle` played by `caster` on their own turn, the opponent holding the chain.
     fn pickle_board(caster: PlayerId) -> Scenario {
         let holder = opponent_of(caster);
         let mut setup = json!({ "active": caster });
@@ -3013,15 +3003,13 @@ mod r1279000_opponent_held_prompt_off_turn {
         scenario(setup)
     }
 
-    /// p1's Palantir steals what p2 plays, a (2) Cost Spell, and casts it as p1 (R831001, R3139000): p2 is active, and p1 the card's
-    /// controller, so what its Cry asks p2 for, p2 holds on its own turn.
+    /// p1's Palantir steals what p2 plays, a (2) Spell, and casts it as p1 (R831001, R3139000): p2 is active and holds what its Cry asks.
     fn palantir_board(p1: Value, p2: Value) -> Scenario {
         let mut p1 = p1;
         p1["backrow"] = json!([{ "def": PALANTIR, "faceUp": true }]);
         scenario(json!({ "active": "p2", "p1": p1, "p2": p2 }))
     }
 
-    /// Income Tax on `watcher`'s side, face down; `drawer` plays Stockpile, a second draw of their turn.
     fn tax_board(drawer: PlayerId, radiant: bool) -> Scenario {
         let watcher = opponent_of(drawer);
         let mut setup = json!({ "active": drawer });
@@ -3034,7 +3022,6 @@ mod r1279000_opponent_held_prompt_off_turn {
         scenario(setup)
     }
 
-    /// p1's In Too Deep at its quest 5 (18 damage dealt to the enemy), `progress` of it done.
     fn deep_board(active: PlayerId, progress: i32) -> Scenario {
         let mut g = scenario(json!({
             "active": active,
@@ -3088,7 +3075,7 @@ mod r1279000_opponent_held_prompt_off_turn {
         let mut monitor = create_invariant_monitor(g.state());
         g.play(&card.id, json!({}));
 
-        // p1 is active, and the question is p2's: the state the three cards left open until v0.3.16.
+        // p1 is active and the question is p2's: the state the three cards left open until v0.3.16.
         let pending = must(g.state().pending.clone(), "the question");
         assert_eq!(g.state().active, PlayerId::P1);
         assert_eq!(pending.player_id, PlayerId::P2);
@@ -3117,7 +3104,6 @@ mod r1279000_opponent_held_prompt_off_turn {
         );
     }
 
-    /// The one violation `w` holds, of I10, naming `def_id`'s card.
     fn assert_one_i10(w: &Watched, def_id: &str) {
         assert_eq!(w.found.len(), 1, "{:?}", w.found);
         assert!(
@@ -3128,14 +3114,12 @@ mod r1279000_opponent_held_prompt_off_turn {
         assert!(w.found[0].contains(def_id), "{}", w.found[0]);
     }
 
-    /// The monitor finds what the three cards did through v0.3.16, which the fuzz played for all those
-    /// patches without a word: their kept scripts, in the v0.4.0 catalog, ask at once.
+    /// The monitor finds what the three cards did through v0.3.16: their kept scripts, in the v0.4.0 catalog, ask at once.
     #[test]
     fn r1279000_i10_finds_the_three_cards_as_they_asked_at_once_through_v0_3_16() {
         jackioh_cards::register_all();
         let shipped = jackioh_cards::shipped_catalog("v0.4.0").expect("v0.4.0 is carried");
         jackioh_engine::with_shipped(Some(shipped), || {
-            // Pickle's questions opened during p1's turn.
             let mut w = Watched::new(pickle_board(PlayerId::P1));
             w.act(|g| {
                 g.play(PICKLE, json!({}));
@@ -3143,7 +3127,6 @@ mod r1279000_opponent_held_prompt_off_turn {
             assert_eq!(w.holder(), Some(PlayerId::P2));
             assert_one_i10(&w, PICKLE);
 
-            // Income Tax's keep opened at once on p2's turn, p1 being the one who drew.
             let mut w = Watched::new(palantir_board(
                 json!({ "hand": [VANILLA, MENACE], "library": [FELINORS, SEVEN, TIMMY] }),
                 json!({
@@ -3158,7 +3141,6 @@ mod r1279000_opponent_held_prompt_off_turn {
             assert_eq!(w.holder(), Some(PlayerId::P1));
             assert_one_i10(&w, INCOME_TAX);
 
-            // In Too Deep's reward G asked p2 at once, in p1's turn.
             let mut w = Watched::new(deep_board(PlayerId::P1, 18));
             w.act(|g| {
                 g.play(CURSE, json!({}));
@@ -3174,8 +3156,7 @@ mod r1279000_opponent_held_prompt_off_turn {
 
     #[test]
     fn r1279000_i10_a_prompt_the_asking_card_s_controller_holds_passes_on_the_opponent_s_turn() {
-        // p2 attacks into p1's unit on their own turn, and the strike back is p1's cards dealing In Too
-        // Deep's last point of damage, so p1's reward choice opens while p2 is active.
+        // The strike back is p1's cards dealing In Too Deep's last point, so p1's reward choice opens while p2 is active.
         let mut w = Watched::new(deep_board(PlayerId::P2, 17));
         let timmy = w.g.unit_at(PlayerId::P2, 1);
         let vanilla = w.g.unit_at(PlayerId::P1, 1);
@@ -3190,7 +3171,6 @@ mod r1279000_opponent_held_prompt_off_turn {
         );
         assert_eq!(w.off_turn_prompts, 1);
         assert!(w.is_clean(), "{:?}", w.found);
-        // Reward G's discard is p2's own prompt, which p1 asked: it opens at once, p2 being active.
         w.act(|g| {
             g.answer(json!("G"));
         });
@@ -3202,7 +3182,6 @@ mod r1279000_opponent_held_prompt_off_turn {
     #[test]
     fn r1279000_i10_pickle_passes_cast_on_either_players_turn() {
         for caster in [PlayerId::P1, PlayerId::P2] {
-            // Cast on its own turn, Pickle waits for the start of the opponent's.
             let mut w = Watched::new(pickle_board(caster));
             w.act(|g| {
                 g.play(PICKLE, json!({}));
@@ -3220,8 +3199,7 @@ mod r1279000_opponent_held_prompt_off_turn {
             assert!(w.is_clean(), "{caster}: {:?}", w.found);
         }
 
-        // Stolen and cast by p1's Palantir on p2's turn, it asks p2 at once, who is active. A `costMod` of 1
-        // makes the (1) Cost Pickle the (2) Cost Spell Palantir answers (R3139000).
+        // Stolen and cast by p1's Palantir on p2's turn, it asks p2 at once. A `costMod` of 1 makes Pickle the (2) Spell Palantir answers (R3139000).
         let mut w = Watched::new(palantir_board(
             json!({ "hand": [STOCKPILE], "library": CASTER_DECK }),
             json!({ "hand": [{ "def": PICKLE, "costMod": 1 }, STOCKPILE], "library": HOLDER_DECK }),
@@ -3237,7 +3215,6 @@ mod r1279000_opponent_held_prompt_off_turn {
     #[test]
     fn r1279000_i10_income_tax_passes_fired_on_either_players_turn() {
         for drawer in [PlayerId::P1, PlayerId::P2] {
-            // The drawer is the one it asks, and active: the keep opens at once.
             let mut w = Watched::new(tax_board(drawer, false));
             w.act(|g| {
                 g.play(STOCKPILE, json!({}));
@@ -3247,8 +3224,7 @@ mod r1279000_opponent_held_prompt_off_turn {
             assert!(w.is_clean(), "{drawer}: {:?}", w.found);
         }
 
-        // p1's Palantir has p1 draw on p2's turn: the keep is p1's, so it waits for p1's turn. The Stockpile is
-        // a (2) Cost one by a `costMod` of 1 (R3139000).
+        // p1's Palantir has p1 draw on p2's turn: the keep waits for p1's turn. A `costMod` of 1 makes Stockpile a (2) Spell (R3139000).
         let mut w = Watched::new(palantir_board(
             json!({ "hand": [VANILLA, MENACE], "library": [FELINORS, SEVEN, TIMMY] }),
             json!({
@@ -3272,7 +3248,6 @@ mod r1279000_opponent_held_prompt_off_turn {
 
     #[test]
     fn r1279000_i10_in_too_deep_passes_with_its_quest_completed_on_either_players_turn() {
-        // On p1's own turn, reward G's discard is p2's choice and waits for p2's turn.
         let mut w = Watched::new(deep_board(PlayerId::P1, 18));
         w.act(|g| {
             g.play(CURSE, json!({}));
@@ -3306,9 +3281,7 @@ mod i16_every_card_s_record_agrees_with_the_pile_that_holds_it {
             .collect()
     }
 
-    /// A board of real cards holding what I16 must not flag: a stolen unit, a backrow pile, a carried unit,
-    /// a Ticketed stacked on an enemy Unit in the enemy's control (R4665000) and a buffed hand card. Also
-    /// the stolen unit.
+    /// What I16 must not flag: a stolen unit, a backrow pile, a carried unit, a Ticketed stacked on an enemy Unit (R4665000), a buffed hand card.
     fn board() -> (Scenario, CardInstance) {
         let mut g = scenario(json!({
             "p1": {
@@ -3369,7 +3342,6 @@ mod i16_every_card_s_record_agrees_with_the_pile_that_holds_it {
             PlaceOnFieldOptions::default()
         ));
         assert!(carried_at(g.state(), tower).is_some());
-        // B5 E38: a Buff lands on a hand card and rides it onto the field (`effects/buff.rs`).
         let in_hand = g.card(VANILLA).id.clone();
         let buffed = g.card_mut(&in_hand);
         buffed.buffs = AttackHealth { attack: 2, health: 1 };
@@ -3396,8 +3368,7 @@ mod i16_every_card_s_record_agrees_with_the_pile_that_holds_it {
     }
 }
 
-// I19 (§6.1 Dormant, R1839000; #4454): the real board sweeps exile Dormant cards lawfully (R3539002,
-// R3554002), so the monitor's `BOARD_SWEEPS` names each by the id its card runs as; a renamed id fails here.
+// I19 (§6.1 Dormant, R1839000; #4454): the real board sweeps exile Dormant cards lawfully (R3539002, R3554002); the monitor's `BOARD_SWEEPS` names each by running id.
 mod i19_the_board_sweeps_of_s_plus_78_to_81 {
     use super::*;
 
@@ -3416,8 +3387,7 @@ mod i19_the_board_sweeps_of_s_plus_78_to_81 {
         json!([VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA])
     }
 
-    /// The step `act` takes on `s`, through the monitor as the fuzz runs it: no I19, and the Dormant
-    /// stand-in on `side`'s lane `lane` ends in its exile pile.
+    /// The step `act` takes through the monitor: no I19, and the Dormant stand-in ends in its exile pile.
     fn swept(mut s: Scenario, side: PlayerId, lane: i32, act: impl FnOnce(&mut Scenario)) {
         for player in [PlayerId::P1, PlayerId::P2] {
             s.state_mut().players[player].auto_end_turn = Some(false);
@@ -3441,7 +3411,6 @@ mod i19_the_board_sweeps_of_s_plus_78_to_81 {
 
     #[test]
     fn i19_the_board_sweeps_of_s_plus_78_to_81_exile_dormant_cards_lawfully() {
-        // S+ #80 The Last Voyage, on its caster's own board.
         let voyage = scenario(json!({
             "p1": { "hand": [VOYAGE], "mana": 4, "field": [dormant(1)], "library": library() },
             "p2": { "library": library() },
@@ -3449,7 +3418,6 @@ mod i19_the_board_sweeps_of_s_plus_78_to_81 {
         swept(voyage, PlayerId::P1, 1, |s| {
             s.play(VOYAGE, json!({}));
         });
-        // S+ #79 A Glimpse into the Endless Sea, on the opponent's board.
         let glimpse = scenario(json!({
             "p1": { "hand": [GLIMPSE], "mana": 4, "library": library() },
             "p2": { "field": [dormant(1)], "library": library() },
@@ -3457,7 +3425,6 @@ mod i19_the_board_sweeps_of_s_plus_78_to_81 {
         swept(glimpse, PlayerId::P2, 1, |s| {
             s.play(GLIMPSE, json!({}));
         });
-        // S+ #78 Slashed Dream Cries in Red, the opponent's lane 3: the lane its caster picks (R5482003).
         let mut slash = scenario(json!({
             "p1": { "hand": [SLASH], "mana": 4, "library": library() },
             "p2": { "field": [dormant(3)], "library": library() },
@@ -3466,7 +3433,6 @@ mod i19_the_board_sweeps_of_s_plus_78_to_81 {
         swept(slash, PlayerId::P2, 3, |s| {
             s.answer(json!("3"));
         });
-        // S+ #81 Doomsayer, at the start of its controller's turn.
         let doomsayer = scenario(json!({
             "active": "p2",
             "p1": { "field": [{ "def": DOOMSAYER, "lane": 1 }, dormant(2)], "library": library() },
@@ -3475,7 +3441,7 @@ mod i19_the_board_sweeps_of_s_plus_78_to_81 {
         swept(doomsayer, PlayerId::P1, 2, |s| {
             s.end_turn();
         });
-        // C #57 Echo running The Last Voyage's text, the last Spell played (R399, R546).
+        // C #57 Echo running The Last Voyage (R399, R546).
         let mut echo = scenario(json!({
             "p1": { "hand": [ECHO], "mana": 4, "field": [dormant(1)], "library": library() },
             "p2": { "library": library() },
@@ -3490,9 +3456,7 @@ mod i19_the_board_sweeps_of_s_plus_78_to_81 {
     }
 }
 
-// I21 (#4508): every shipped Spell and Spell token, on each face that is a Spell, cast at a board with a
-// Unit Immune to Spells on each side, passes it by (§6.1, R4453000): no I21 from the monitor, and no
-// change to the immune stand-in's view in a step only Spells ran.
+// I21 (#4508): every shipped Spell and Spell token, on each Spell face, passes a Unit Immune to Spells by (§6.1, R4453000): no I21, and no change to the stand-in's view in a Spell-only step.
 mod i21_every_spell_passes_a_unit_immune_to_spells_by {
     use super::*;
     use jackioh_engine::faces::card_type_of_face;
@@ -3501,13 +3465,9 @@ mod i21_every_spell_passes_a_unit_immune_to_spells_by {
 
     const IMMUNE: &str = "stand-in (1) 4/4 Immune to Spells";
     const PLAIN: &str = "stand-in (1) 4/4";
-    /// The most prompts one play's run is answered through.
     const ANSWER_CAP: usize = 8;
-    /// Where each side's immune stand-in stands.
     const IMMUNE_LANE: i32 = 2;
 
-    /// Every shipped definition, with each face that is a Spell (base `false`, Radiant `true`), in id
-    /// order: a card or token that joins the catalog joins the sweep.
     fn spell_faces() -> Vec<(String, bool)> {
         let mut ids: Vec<&String> = jackioh_cards::CATALOG
             .iter()
@@ -3527,13 +3487,11 @@ mod i21_every_spell_passes_a_unit_immune_to_spells_by {
             .collect()
     }
 
-    /// The Spells played only at a lowered price, each with the price the sweep plays it at: FvH #16.1
-    /// Travertine Stack costs (9999) until a card lowers it, as FvH #3 sets it to (2) (§8.14, FV2 #16).
+    /// Spells played only at a lowered price: FvH #16.1 costs (9999) until FvH #3 sets it to (2) (§8.14, FV2 #16).
     const LOWERED_PRICES: &[(&str, i32)] = &[("felinorsvshumans-016-1", 2)];
 
-    /// p1's main phase with `spell` in hand on `radiant`'s face at full mana (at its `LOWERED_PRICES` price
-    /// if it has one); on each side a 1/4 in lane 1, the immune stand-in in lane 2 and a 9/4 in lane 3 (p2's
-    /// first two Radiant), and plain stand-ins to draw. No card on it has text but the Spell.
+    /// p1's main phase with `spell` in hand at full mana (at its `LOWERED_PRICES` price if any); each side has a 1/4 in
+    /// lane 1, the immune stand-in in lane 2, a 9/4 in lane 3 (p2's first two Radiant) and plain stand-ins to draw.
     fn board(spell: &str, radiant: bool) -> Scenario {
         let library = json!([PLAIN, PLAIN, PLAIN, PLAIN, PLAIN, PLAIN]);
         let mut held = json!({ "def": spell, "radiant": radiant });
@@ -3566,23 +3524,20 @@ mod i21_every_spell_passes_a_unit_immune_to_spells_by {
         s
     }
 
-    /// What the hold keeps of an immune stand-in: its controller, its zone and its layered view.
     fn held(state: &GameState, id: &str) -> Option<(PlayerId, Zone, UnitView)> {
         let card = find_instance(state, id)?;
         matches!(card.zone, Zone::Field { .. })
             .then(|| (card.controller, card.zone.clone(), unit_view(state, card)))
     }
 
-    /// Whether `def_id` on `source_id`'s face is a Spell, as the catalog prints it.
     fn is_spell(state: &GameState, def_id: &str, source_id: &str) -> bool {
         let radiant = find_instance(state, source_id).is_some_and(|card| card.radiant);
         jackioh_engine::catalog::find_def(Some(state), def_id).is_some()
             && card_type_of_face(state, def_id, radiant) == CardType::Spell
     }
 
-    /// Whether a step's view of an immune stand-in may lawfully change with no event naming it: a run
-    /// that is no Spell's (a card the Spell made, a trap), an attack (R4508002), a board move (R4508001),
-    /// the AI's turn, a turn edge, the Radiant world (R4508003), or a card with an aura on the field.
+    /// Whether an immune stand-in's view may change with no event naming it: a run that is no Spell's, an attack
+    /// (R4508002), a board move (R4508001), the AI's turn, a turn edge, the Radiant world (R4508003), or a field aura.
     fn hold_skipped(
         state: &GameState,
         events: &[GameEvent],
@@ -3715,8 +3670,7 @@ mod i21_every_spell_passes_a_unit_immune_to_spells_by {
     }
 }
 
-// R4508004 (#4508): a lane the board loses takes a Unit Immune to Spells with all it holds: S+ #78's slash
-// and S+ #77's Black Hole, on the real cards through the monitor as the fuzz runs it.
+// R4508004 (#4508): a lane the board loses takes a Unit Immune to Spells with all it holds: S+ #78's slash and #77's Black Hole.
 mod r4508004_a_lane_the_board_loses_takes_an_immune_unit_with_it {
     use super::*;
 
@@ -3725,7 +3679,6 @@ mod r4508004_a_lane_the_board_loses_takes_an_immune_unit_with_it {
     const GLIMPSE: &str = "stinkyscapeplus-079";
     const IMMUNE: &str = "stand-in (1) 4/4 Immune to Spells";
 
-    /// p1's main phase with `spell` in hand on `radiant`'s face; p2's immune stand-in in `lane`, and its id.
     fn board(spell: &str, radiant: bool, lane: i32) -> (Scenario, String) {
         let library = json!([VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA]);
         let mut s = scenario(json!({
@@ -3739,7 +3692,6 @@ mod r4508004_a_lane_the_board_loses_takes_an_immune_unit_with_it {
         (s, id)
     }
 
-    /// The I21 findings of the step `act` takes on `s`, through a fresh monitor.
     fn i21_of(s: &mut Scenario, act: impl FnOnce(&mut Scenario)) -> Vec<String> {
         let before = s.state().clone();
         let mut monitor = create_invariant_monitor(&before);
@@ -3761,7 +3713,7 @@ mod r4508004_a_lane_the_board_loses_takes_an_immune_unit_with_it {
 
     #[test]
     fn r4508004_the_slash_and_the_black_hole_take_an_immune_unit_with_their_lane_and_i21_allows_it() {
-        // The slash's base face: the lane its caster picks, 3 (R3554002, R5482003).
+        // The slash's base face: the caster's lane pick, 3 (R3554002, R5482003).
         let (mut s, id) = board(SLASH, false, 3);
         assert_eq!(
             i21_of(&mut s, |s| {
@@ -3776,7 +3728,6 @@ mod r4508004_a_lane_the_board_loses_takes_an_immune_unit_with_it {
             no_violations()
         );
         assert!(exiled(&s, &id), "the base face's slash takes lane 3");
-        // Its Radiant face: the lane its caster picks.
         let (mut s, id) = board(SLASH, true, 2);
         assert_eq!(
             i21_of(&mut s, |s| {
@@ -3800,7 +3751,6 @@ mod r4508004_a_lane_the_board_loses_takes_an_immune_unit_with_it {
             no_violations()
         );
         assert!(exiled(&s, &id), "the hole swallows lane 3");
-        // Another Spell's exile is a reach: only a lane the board loses is exempt.
         let (s, id) = board(SLASH, false, 3);
         let state = s.state().clone();
         let mut monitor = create_invariant_monitor(&state);
@@ -3815,7 +3765,7 @@ mod r4508004_a_lane_the_board_loses_takes_an_immune_unit_with_it {
             })),
             event(json!({ "type": "exiled", "instanceId": id, "defId": IMMUNE, "owner": "p2" })),
         ];
-        // The run record the engine would keep of the fabricated list, read off its marker (R5432000).
+        // The run record the engine would keep, read off its marker (R5432000).
         push_stream(RunStream::from_markers(&state.seed, &events));
         let found: Vec<String> = monitor
             .after(&events, &state)
@@ -3831,8 +3781,7 @@ mod r4508004_a_lane_the_board_loses_takes_an_immune_unit_with_it {
     }
 }
 
-// R4577008 (#4577): the Black Hole's pull at a turn's end takes an immune Unit as the hole's, not as the
-// run of the Spell whose trigger ran last (S #33 Drone Core VII's Float, fuzz seed 1 with Core #90 forced).
+// R4577008 (#4577): the Black Hole's pull at a turn's end takes an immune Unit as the hole's, not as the last Spell run's (S #33's Float, fuzz seed 1).
 mod r4577008_the_black_hole_s_turn_end_pull_is_no_spell_s_reach {
     use super::*;
 
@@ -3840,8 +3789,7 @@ mod r4577008_the_black_hole_s_turn_end_pull_is_no_spell_s_reach {
     const DRONE_CORE_VII: &str = "stinkyscape-033";
     const IMMUNE: &str = "stand-in (1) 4/4 Immune to Spells";
 
-    /// p1's main phase with the Black Hole played (its base face's hole in midlane, lane 3, pulling at each
-    /// turn's end, R4440050), Drone Core VII in hand, mana left to float, and p1's immune stand-in in `lane`.
+    /// p1's main phase with the Black Hole played (lane 3, pulling at each turn's end, R4440050), Drone Core VII in hand and p1's immune stand-in in `lane`.
     fn board(lane: i32) -> (Scenario, String) {
         let library = json!([VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA]);
         let mut s = scenario(json!({
@@ -3861,8 +3809,7 @@ mod r4577008_the_black_hole_s_turn_end_pull_is_no_spell_s_reach {
         (s, id)
     }
 
-    /// The I21 findings of `events` on `state`'s step, through a fresh monitor, with the run record the
-    /// engine would keep of them (R5432000): their marker's, and the `inner` spans of its game steps.
+    /// The I21 findings of `events` through a fresh monitor, with the run record the engine would keep (R5432000).
     fn i21_of(state: &GameState, events: &[GameEvent], inner: &[RunSpan]) -> Vec<String> {
         let mut monitor = create_invariant_monitor(state);
         monitor.before(state, state.active, &ActionBody::EndTurn);
@@ -3902,10 +3849,9 @@ mod r4577008_the_black_hole_s_turn_end_pull_is_no_spell_s_reach {
 
     #[test]
     fn r4577008_a_spell_s_exile_of_an_immune_unit_the_pull_cannot_reach_is_still_a_reach() {
-        // One lane from the hole on the side whose turn ended, the pull swallows it; two lanes away it only
-        // steps, and at the end of p1's turn p2's Unit is not pulled at all, so a Spell's exile of either is
-        // a reach. The Spell is cast at the turn's end: a standing trigger there (Drone Core VII's Float)
-        // opens no run I21 reads, R62's tail following it with no marker of its own (R4599007).
+        // One lane from the hole on the side whose turn ended the pull swallows it; two away it only steps, and at the end of
+        // p1's turn p2's Unit is not pulled, so a Spell's exile of either is a reach. A standing trigger at the turn's end
+        // (Float) opens no run I21 reads, R62's tail following with no marker (R4599007).
         for (lane, side, owner, reach) in [
             (2, "p1", PlayerId::P1, false),
             (1, "p1", PlayerId::P1, true),
@@ -3932,7 +3878,6 @@ mod r4577008_the_black_hole_s_turn_end_pull_is_no_spell_s_reach {
                 })),
                 event(json!({ "type": "exiled", "instanceId": id, "defId": IMMUNE, "owner": side })),
             ];
-            // The pull runs in the turn's end, which the record holds as the game's.
             let pull = [RunSpan::game(2..3, GameStep::Turn)];
             let found = i21_of(&state, &events, if reach { &[] } else { &pull });
             assert_eq!(found.len(), usize::from(reach), "lane {lane}, {side}: {found:?}");
@@ -3943,11 +3888,9 @@ mod r4577008_the_black_hole_s_turn_end_pull_is_no_spell_s_reach {
     }
 }
 
-// I23 (#4609, R4609000): every shipped card whose script calls a verb that rewrites a card's text
-// (`TEXT_REWRITERS`), on both faces, played at a board of Immutable stand-ins: a Unit with the keyword and
-// an Indestructible Unit on each side, and an Indestructible Unit card in each hand and each library
-// (R4353000). Each play aims at each stand-in it may, its prompts answered toward it, and each Activate
-// of the card runs once it has resolved. No I23 from the monitor, and each stand-in's text is as it was.
+// I23 (#4609, R4609000): every shipped card whose script calls a verb that rewrites a card's text (`TEXT_REWRITERS`),
+// on both faces, played at a board of Immutable stand-ins (R4353000), each play aimed at each stand-in it may and each
+// Activate run once resolved: no I23, and each stand-in's text is as it was.
 mod r4609000_every_text_rewriting_card_leaves_an_immutable_card_as_it_is {
     use super::*;
     use jackioh_engine::subsystems::unit_text::UNIT_TEXT_KEY;
@@ -3955,11 +3898,9 @@ mod r4609000_every_text_rewriting_card_leaves_an_immutable_card_as_it_is {
     const KEYWORD: &str = "stand-in (1) 4/4 Immutable";
     const INDESTRUCTIBLE: &str = "stand-in (1) 4/4 Indestructible";
     const PLAIN: &str = "stand-in (1) 4/4";
-    /// The most prompts one run is answered through.
     const ANSWER_CAP: usize = 8;
 
-    /// The faces of `TEXT_REWRITERS` the sweep's board lists no play of, each with why: a card that
-    /// joins the list is played, or says here why it cannot be.
+    /// Faces of `TEXT_REWRITERS` the sweep's board lists no play of, each with why.
     const UNPLAYED: &[(&str, bool, &str)] = &[
         (
             "stinkyscape-086",
@@ -3973,7 +3914,6 @@ mod r4609000_every_text_rewriting_card_leaves_an_immutable_card_as_it_is {
         ),
     ];
 
-    /// Every shipped text rewriter on both faces (base `false`, Radiant `true`), in id order.
     fn faces() -> Vec<(String, bool)> {
         jackioh_cards::TEXT_REWRITERS
             .iter()
@@ -3982,9 +3922,8 @@ mod r4609000_every_text_rewriting_card_leaves_an_immutable_card_as_it_is {
             .collect()
     }
 
-    /// p1's main phase with `card` on `radiant`'s face in hand at full mana. On each side the keyword's
-    /// stand-in in lane 1, the Indestructible one in lane 2 and a plain one in lane 3; an Indestructible
-    /// one in each hand (p1's beside the card) and at the bottom of each library of plain ones.
+    /// p1's main phase with `card` in hand at full mana. Each side has the keyword's stand-in in lane 1, the Indestructible
+    /// one in lane 2, a plain one in lane 3, an Indestructible one in hand and at the bottom of each library.
     fn board(card: &str, radiant: bool) -> Scenario {
         let library = json!([PLAIN, PLAIN, PLAIN, PLAIN, PLAIN, INDESTRUCTIBLE]);
         let field = json!([
@@ -4007,7 +3946,6 @@ mod r4609000_every_text_rewriting_card_leaves_an_immutable_card_as_it_is {
         s
     }
 
-    /// The Immutable stand-ins on `state`, by id: every card of the keyword's or the Indestructible one.
     fn stand_ins(state: &GameState) -> Vec<String> {
         [PlayerId::P1, PlayerId::P2]
             .into_iter()
@@ -4026,7 +3964,6 @@ mod r4609000_every_text_rewriting_card_leaves_an_immutable_card_as_it_is {
             .collect()
     }
 
-    /// What the hold keeps of a stand-in: the zone it is in and its text (I23's `TextRecord`'s fields).
     type Text = (
         ZoneName,
         String,
@@ -4050,7 +3987,6 @@ mod r4609000_every_text_rewriting_card_leaves_an_immutable_card_as_it_is {
         ))
     }
 
-    /// The first listed answer naming `aim`, else the first that is no concession.
     fn answer(state: &GameState, player: PlayerId, aim: Option<&str>) -> Option<ActionBody> {
         let answers: Vec<ActionBody> = legal_actions(state, player)
             .into_iter()
@@ -4066,9 +4002,7 @@ mod r4609000_every_text_rewriting_card_leaves_an_immutable_card_as_it_is {
         .or_else(|| answers.into_iter().next())
     }
 
-    /// One run from `state`: `body` sent as p1's and each prompt it opens answered (toward `aim`), each
-    /// step judged by the monitor's I23 and by the hold of every stand-in's text. The state it settles
-    /// on with no prompt open, if it does.
+    /// One run from `state`: `body` sent as p1's, each prompt answered (toward `aim`), each step judged by I23 and the hold of every stand-in's text.
     fn run(
         state: &GameState,
         body: ActionBody,
@@ -4161,8 +4095,7 @@ mod r4609000_every_text_rewriting_card_leaves_an_immutable_card_as_it_is {
                 unplayed.push((id.clone(), *radiant));
                 continue;
             }
-            // Per stand-in, the first play aimed at it (else the first play), its prompts answered toward
-            // it; then the listing spread as I14 spreads it, answered as the listing comes.
+            // Per stand-in, the first play aimed at it, then the listing spread as I14 spreads it.
             let mut runs: Vec<(ActionBody, Option<String>)> = Vec::new();
             for stand_in in stand_ins(&base) {
                 let quoted = format!("\"{stand_in}\"");
@@ -4183,7 +4116,6 @@ mod r4609000_every_text_rewriting_card_leaves_an_immutable_card_as_it_is {
                 if played.result.is_some() {
                     continue;
                 }
-                // Each Activate of the card, once its play has resolved.
                 for activate in legal_actions(&played, PlayerId::P1).into_iter().filter(
                     |action| matches!(action, ActionBody::Activate { instance_id, .. } if *instance_id == card),
                 ) {
@@ -4200,9 +4132,7 @@ mod r4609000_every_text_rewriting_card_leaves_an_immutable_card_as_it_is {
     }
 }
 
-// R4601000 (#4601): S #115 Scornboi's standing exile at the state check takes an immune Unit as the
-// board's, not as the run of the Spell that summoned it (fuzz `--duos` seed 3, IA #45 to #54 forced, where
-// S #150 Call to Chaos (Stinky Edition) filled the board with Humans and Scornboi among them).
+// R4601000 (#4601): S #115 Scornboi's standing exile at the state check takes an immune Unit as the board's, not as the Spell's run (fuzz `--duos` seed 3).
 mod r4601000_a_standing_exile_aura_s_exile_is_no_spell_s_reach {
     use super::*;
 
@@ -4210,9 +4140,7 @@ mod r4601000_a_standing_exile_aura_s_exile_is_no_spell_s_reach {
     const CALL_TO_CHAOS: &str = "stinkyscape-150";
     const IMMUNE: &str = "stand-in (1) 4/4 Immune to Spells";
 
-    /// The I21 findings of a Call to Chaos run exiling p1's immune stand-in, the step beginning on
-    /// `before` and ending on `after`; `by_the_board` when the record holds the exile as the state check's
-    /// (R5432000), as the engine keeps a standing exile aura's.
+    /// The I21 findings of a Call to Chaos run exiling p1's immune stand-in; `by_the_board` when the record holds the exile as the state check's (R5432000).
     fn i21_of(before: &GameState, after: &GameState, id: &str, by_the_board: bool) -> Vec<String> {
         let mut monitor = create_invariant_monitor(before);
         monitor.before(before, PlayerId::P2, &ActionBody::EndTurn);
@@ -4246,7 +4174,6 @@ mod r4601000_a_standing_exile_aura_s_exile_is_no_spell_s_reach {
             "p2": { "library": library },
         }));
         let id = before.unit_at(PlayerId::P1, 1).id;
-        // After the step Scornboi stands on p2's side and the stand-in is gone from the field.
         let with_scornboi = scenario(json!({
             "active": "p2",
             "p1": { "library": library },
@@ -4261,7 +4188,6 @@ mod r4601000_a_standing_exile_aura_s_exile_is_no_spell_s_reach {
             i21_of(before.state(), with_scornboi.state(), &id, true),
             no_violations()
         );
-        // With no exile aura standing, the Spell's exile of the immune Unit is a reach.
         let without = scenario(json!({
             "active": "p2",
             "p1": { "library": library },
@@ -4273,10 +4199,7 @@ mod r4601000_a_standing_exile_aura_s_exile_is_no_spell_s_reach {
     }
 }
 
-// R4599004 (#4599): an exile aura that arrives in a Spell's run exiles at its state check as the board's,
-// though the card laying it is gone again by the step's end (the daily fuzz's plain seed 1920: S #150 Call
-// to Chaos (Stinky Edition) filled the board with Humans, S #115 Scornboi among them, which exiled IA #235.1,
-// immune, and was itself gone by the step's end).
+// R4599004 (#4599): an exile aura arriving in a Spell's run exiles at its state check as the board's, though its card is gone by the step's end (daily fuzz seed 1920: S #150, S #115, IA #235.1).
 mod r4599004_an_exile_aura_arriving_in_the_step_is_the_board_s {
     use super::*;
 
@@ -4292,7 +4215,6 @@ mod r4599004_an_exile_aura_arriving_in_the_step_is_the_board_s {
             "p2": { "library": library },
         }));
         let id = before.unit_at(PlayerId::P1, 1).id;
-        // After the step neither the stand-in nor Scornboi is on the field.
         let after = scenario(json!({
             "active": "p2",
             "p1": { "library": library },
@@ -4320,7 +4242,6 @@ mod r4599004_an_exile_aura_arriving_in_the_step_is_the_board_s {
         events.push(event(
             json!({ "type": "exiled", "instanceId": id, "defId": IMMUNE, "owner": "p1" }),
         ));
-        // The record: the arrived aura's exile is the state check's (R5432000).
         let check = [RunSpan::game(2..3, GameStep::StateCheck)];
         push_stream(
             RunStream::from_markers(&after.state().seed, &events).with_spans(if arrives {
@@ -4339,24 +4260,16 @@ mod r4599004_an_exile_aura_arriving_in_the_step_is_the_board_s {
     #[test]
     fn r4599004_scornboi_arriving_and_gone_in_a_spell_s_run_exiles_as_the_board_and_i21_allows_it() {
         assert_eq!(i21_of(true), no_violations());
-        // With no exile aura standing or arriving, the Spell's exile of the immune Unit is a reach.
         let found = i21_of(false);
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(found[0].contains(CALL_TO_CHAOS), "{}", found[0]);
     }
 }
 
-// R5262000, R3546002 (I16): FvH #100's "make enemy Units and Field Spells in their hand, deck and graveyard
-// GIGA" grants GIGA to a graveyard card, the size it takes as it next enters the field. R78's reset takes
-// every grant a card held on the field as it leaves, so a GIGA a graveyard card holds was granted there, and
-// I16 keeps it (the fuzz's changed-card Radiant wave found it, `--from 4 --cards core-090 --radiant`, #5222);
-// any other keyword a graveyard card holds is still field state left behind. A graveyard card exiled keeps
-// it, R215 resetting only a card that reaches a pile from a hand or a library (S #4.1 Farewell's sweep of
-// both graveyards, the fuzz gate's seed 82).
+// R5262000, R3546002 (I16): FvH #100 grants GIGA to a graveyard card, the size it takes as it next enters the field. R78's reset takes every grant held on the field as it leaves, so a GIGA a graveyard card holds was granted there and I16 keeps it (#5222); any other keyword there is field state left behind. An exiled graveyard card keeps it, R215 resetting only a card reaching a pile from a hand or library (fuzz gate seed 82).
 mod r5262000_i16_a_giga_granted_in_a_graveyard {
     use super::*;
 
-    /// p2's `pile` Vanilla holding `granted`, and what the monitor finds of it.
     fn found_in(pile: &str, granted: &[&str]) -> Vec<String> {
         let mut p2 = json!({});
         p2[pile] = json!([VANILLA]);

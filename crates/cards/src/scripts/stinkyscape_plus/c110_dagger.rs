@@ -1,18 +1,5 @@
-//! SPEC §8.12 S+ #110 Dagger, a card of the Stinkyscape+ set (R1420, R3535000). Built by S12 (#3545).
-//! 2/1  
-//! **Immutable**  
-//! **Immune to spells**  
-//! **Ranged**  
-//! **\~\~\~**  
-//! 4/2  
-//! **Immutable**  
-//! **Immune to spells**  
-//! **Rush**  
-//! **Ranged**
-//!
-//! Its keywords, Immutable, Immune to Spells and Ranged, are catalog data; the Radiant face adds Rush.
-//! Since issue #5382 (R5382004) it prints Ranged and, on the Radiant face, Rush: no Immutable or Immune to Spells,
-//! card data (R767000).
+//! SPEC §8.12 S+ #110 Dagger (R1420, R3535000, R5382004, R767000).
+//! Keywords are catalog data (Ranged; Radiant adds Rush).
 
 use jackioh_engine::prelude::*;
 
@@ -20,13 +7,11 @@ pub const ID: &str = "stinkyscapeplus-110";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // Keywords are catalog data (Ranged; the Radiant face adds Rush), since issue #5382 no Immutable or Immune to
-    // Spells (R5382004).
+    // Keywords are catalog data (R5382004).
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// S+ #110 Dagger — SPEC §8.12 row 110.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -38,12 +23,11 @@ mod tests {
     const ATTACK: [i32; 2] = [2, 4];
     const HEALTH: [i32; 2] = [1, 2];
 
-    /// The card on p1's field, p1 to move.
     fn on_field(radiant: bool, enemies: Value) -> Scenario {
         crate::weapon_board("s110", json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!({ "field": enemies }))
     }
 
-    /// The card in hand with `fodder` units to pay its Tribute.
+    /// In hand, with `fodder` units to pay its Tribute.
     fn in_hand(radiant: bool, fodder: usize) -> Scenario {
         crate::weapon_board(
             "s110",

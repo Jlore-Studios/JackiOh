@@ -1,16 +1,7 @@
-//! SPEC §8.14 FvH #88 Cattail ((2) Unit, Felinor, Common, 5/3 → 10/6), a card of the Felinors vs Humans set
-//! (R5235000).
-//!   Base:    "Flexible, Ranged, Pierce\nImmune to tribal tag based hate."
-//!   Radiant: "Flexible, Ranged, Pierce, Cleave\nImmune to tribal tag based hate."
-//!
-//! Its keywords are catalog data, and it prints the Felinor tag, so every helpful read sees it (auras, counts,
-//! conditions, recursion, random Felinor pools). Since issue #5382 (R5382008) it holds M #25's ability, the
-//! static flag `immune_to_tribal_hate` (R940): while it acts on the field, a harmful effect whose card filter
-//! names a tribal tag in `tags` or `not_tags` can neither pick it nor reach it, so "a Felinor" harm and "a
-//! non-Human" harm alike pass it by, and harm that names no tribe still reaches it. Through v0.7.0 it was "a
-//! Felinor only when beneficial", `harm_ignores_tags` [Felinor] (R5237009), which passed by only a harmful
-//! filter whose `tags` named Felinor, in every zone (`script_before_5382`, R767000). Declares no numbers.
-//! Built by S07 (#5257).
+//! SPEC §8.14 FvH #88 Cattail (R5235000, R5382008, R940, R5237009, R767000).
+//! Holds M #25's static flag `immune_to_tribal_hate` (R940): while on the field, a harmful effect whose card
+//! filter names a tribal tag in `tags` or `not_tags` can neither pick nor reach it; harm naming no tribe
+//! still does. `script_before_5382` keeps the v0.7.0 `harm_ignores_tags` [Felinor] read (R5237009).
 
 use jackioh_engine::prelude::*;
 
@@ -24,13 +15,12 @@ pub fn script() -> CardScripts {
         }),
         ..Script::default()
     };
-    // The same script: the Radiant face's Cleave and stats are catalog data.
+    // Same script: Cleave and stats are catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-/// R767000, R5237009: the scripts through v0.7.0, "a Felinor only when beneficial" (issue #5382).
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the v0.7.0 script, folded under by `KEPT_SCRIPTS`.
 pub fn script_before_5382() -> CardScripts {
     let base = Script {
         static_flags: Some(StaticFlags {
@@ -43,7 +33,6 @@ pub fn script_before_5382() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #88 Cattail — SPEC §8.14 row 88.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -52,11 +41,11 @@ mod tests {
 
     use crate::scenario;
 
-    const FLAGBEARER: &str = "classicplus-046"; // Felinor Flagbearer: Aura: your other Felinors have +aura/+aura
-    const BIG_FELINOR: &str = "core-043"; // Big Felinor: Cry: destroy a random non-Felinor Unit
-    const VANILLA: &str = "core-008"; // Mr. Vanilla: a Human, no Felinor
-    const SPECIESIST: &str = "core-002"; // Speciesist: Cry: destroy an enemy non-Human Unit
-    const FILLER: &str = "core-005"; // Stockpile: a card to hold
+    const FLAGBEARER: &str = "classicplus-046"; // Felinor Flagbearer
+    const BIG_FELINOR: &str = "core-043"; // Big Felinor
+    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const SPECIESIST: &str = "core-002"; // Speciesist
+    const FILLER: &str = "core-005"; // Stockpile
 
     fn cattail(s: &Scenario, player: PlayerId) -> CardInstance {
         must(
@@ -72,8 +61,7 @@ mod tests {
         s.stats(card).keywords.iter().any(|keyword| keyword.kind() == kind)
     }
 
-    /// R5382008: on the field, harm whose filter names any tribal tag, Felinor or another, in `tags` or in
-    /// `not_tags`, passes it by; a true Felinor beside it is reached, and harm that names no tribe reaches it.
+    /// R5382008: harm whose filter names any tribal tag passes it by; harm naming no tribe reaches it.
     fn tribal_hate_passes_it_by(radiant: bool) {
         let s = scenario(json!({
             "p1": { "field": [{ "def": ID, "radiant": radiant }, "core-t-felinor"], "hand": [FILLER] },
@@ -95,8 +83,7 @@ mod tests {
         assert!(!tribal_hate_cannot_reach(s.state(), &me, None, None), "harm naming no tribe reaches it");
     }
 
-    /// R5382008: the ability protects it only while it acts on the field (R940), so in a hand a filter naming
-    /// Felinor reaches it.
+    /// R5382008: protected only while it acts on the field (R940); in a hand a Felinor filter reaches it.
     #[test]
     fn r5382008_in_a_hand_tribal_harm_reaches_it() {
         let s = scenario(json!({ "p1": { "hand": [ID, FILLER] }, "p2": { "hand": [FILLER] } }));
@@ -104,8 +91,7 @@ mod tests {
         assert!(!tribal_hate_cannot_reach(s.state(), &me, Some(&[Tag::Felinor][..]), None));
     }
 
-    /// R767000, R5237009: the script kept for v0.7.0 and before passed by only harm naming Felinor, in every
-    /// zone.
+    /// R767000, R5237009: the kept v0.7.0 script passed only harm naming Felinor, in every zone.
     #[test]
     fn r767000_the_kept_script_passes_by_only_harm_naming_felinor() {
         crate::under_kept(ID, super::script_before_5382(), || {
@@ -145,8 +131,7 @@ mod tests {
             s.expect_stats(&me, json!({ "attack": 5 + 1, "health": 3 + 1 }));
         }
 
-        /// R5382008: Speciesist's "an enemy non-Human Unit" names a tribe, so it may not pick it, though it is
-        /// no Human; the Human beside it is no target either, so the Cry finds none.
+        /// R5382008: Speciesist's "non-Human" names a tribe, so it may not pick it.
         #[test]
         fn r5382008_speciesist_may_not_pick_it() {
             let s = scenario(json!({

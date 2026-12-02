@@ -1,23 +1,16 @@
-//! SPEC §8.12 S+ #T-AI-7 KY's Line Search Bot, a card of the Stinkyscape+ set (R1420, R3535000). Built by S25 (#3571).
-//!   Base:    "Cry: Choose an enemy tile. Deal 2 damage to every Unit on the line between this and it."
-//!   Radiant: "Cry: Choose an enemy tile. Deal 4 damage to every Unit on the line between this and it."
-//! Engine: a (2) Unit 2/2 → 4/4, KY, AI, Token (no printed rarity, R482). The Cry is E7's line (R3554005): a
-//!   `mode` prompt over every enemy tile, which the AI, the random policy and the timeout answer, then the
-//!   line from this to the tile hits every Unit on it, friend or foe, for 2 (Radiant 4). R3571000: its text
-//!   prints no Pierce, no Cleave and no laser, so Armor reduces its hits. Declares no numbers (R482: its
-//!   numbers are the script's).
+//! SPEC §8.12 S+ #T-AI-7 KY's Line Search Bot (R482, R1420, R3535000, R3554005, R3571000).
+//! The Cry is E7's line (R3554005): a `mode` prompt over every enemy tile (the AI, random policy and timeout
+//! answer it), the line hitting every Unit on it, friend or foe. R3571000: no Pierce, Cleave or laser, so Armor
+//! reduces its hits. Declares no numbers (R482).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-t-ai-07";
 
-/// "Deal 2 damage".
 const LINE_DAMAGE: i32 = 2;
 
-/// "Deal 4 damage".
 const RADIANT_LINE_DAMAGE: i32 = 4;
 
-/// R3571000: any enemy tile, no Cleave, no laser and no Pierce (its text prints none).
 const fn rules(amount: i32) -> LineRules {
     LineRules {
         amount,
@@ -43,7 +36,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #T-AI-7 KY's Line Search Bot — SPEC §8.12 row T-AI-7 (R3554005, R3571000).
 #[cfg(test)]
 mod tests {
     use super::{ID, LINE_DAMAGE, RADIANT_LINE_DAMAGE};
@@ -54,7 +46,6 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A Unit Armor 1 takes one less from.
     const ARMORED: &str = "stand-in (1) 4/60 Armor 1";
     const PLAIN: &str = "stand-in (1) 9/9";
 
@@ -62,7 +53,6 @@ mod tests {
         if radiant { RADIANT_LINE_DAMAGE } else { LINE_DAMAGE }
     }
 
-    /// The bot played into lane 1 (its Cry opens the tile prompt), against `p2`'s board.
     fn bot_in(radiant: bool, p2: Value) -> Scenario {
         let mut s = weapon_board(
             "s-t-ai-07",
@@ -73,7 +63,6 @@ mod tests {
         s
     }
 
-    /// The open tile prompt's offers, one per enemy tile.
     fn tile_offers(s: &Scenario) -> usize {
         legal_actions(s.state(), P1)
             .iter()
@@ -81,7 +70,6 @@ mod tests {
             .count()
     }
 
-    /// Answer the open tile with the cell (x, y) from the caster's seat, forcing it into the offer.
     fn pick_tile(s: &mut Scenario, x: i32, y: i32) {
         let wanted = format!("{x},{y}");
         let state = s.state_mut();

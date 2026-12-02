@@ -1,49 +1,35 @@
-//! SPEC §8.14 FvH #81 Old-Timer Catboy ((2) Unit, Felinor, Common, 7/6 → 14/12), a card of the held Felinors
-//! vs Humans set (R5235000).
-//!   Base:    "Cry: Discover a combat keyword to gain. Add 1~3 to your Woozy counter."
-//!   Radiant: "Cry: Discover a pair of combat keywords to gain. Add 1~3 to your Woozy counter."
-//!
-//! Cry (R1), R5257001. Base: `discover_keyword` of three options from R21's combat pool that it lacks
-//! (R5239004), drawn as the effect resolves; the pick is granted to itself for good. Radiant: three options of
-//! two different combat keywords each, six different keywords it lacks drawn by the match rng as the effect
-//! resolves, the pair it picks granted together. The designer's "each keyword (each set of 2) comes with a
-//! Woozy 1-3" is its controller's Woozy counter (R3548000) raised by a uniform 1 to 3 rolled as the pick is
-//! gained (`gain_woozy`, R5238011), once per pick on both faces; with nothing to offer there is no pick and
-//! no Woozy. Declares no numbers: 1~3 is a roll's range.
-//!
-//! The engine has no verb that Discovers keyword pairs, so the Radiant offer is drawn inside a
-//! `for_each_card` (off-label: its one "card" is the whole offer, kept as the part's memo across the pause)
-//! and asked as a Choose one (`choose_mode`), each option naming its pair. Built by S07 (#5257).
+//! SPEC §8.14 FvH #81 Old-Timer Catboy (R1, R5257001, R21, R5239004, R3548000, R5238011, R5235000, §10.4).
+//! Cry (R1), R5257001. Base: `discover_keyword` of three options from R21's combat pool it lacks (R5239004),
+//! drawn as the effect resolves; the pick is granted for good. Radiant: three options of two keywords each,
+//! six different ones it lacks drawn by the match rng, the pair granted together. "Woozy 1-3" raises its
+//! controller's Woozy counter (R3548000) by a uniform 1 to 3 (`gain_woozy`, R5238011), once per pick; with
+//! nothing to offer there is no pick and no Woozy. No engine verb Discovers pairs, so the Radiant offer is
+//! drawn inside a `for_each_card` (off-label: its one "card" is the whole offer, kept as the part's memo
+//! across the pause) and asked as a `choose_mode`, each option naming its pair.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-081";
 
-/// The printed "Add 1~3 to your Woozy counter": the least and most one pick adds.
 const WOOZY_LEAST: i32 = 1;
 const WOOZY_MOST: i32 = 3;
 
-/// The Radiant face's options: two keywords each.
 const PAIR: usize = 2;
 
-/// How a pair's option names its two keywords ("Taunt + Rush"), and how the offer's options are carried
-/// through `for_each_card` as one string.
+/// Carries an offer's options through `for_each_card`.
 const PAIR_JOIN: &str = " + ";
 const OFFER_JOIN: &str = "|";
 
-/// The steps the picks resume at.
 const GAIN: &str = "gainKeyword";
 const GAIN_PAIR: &str = "gainKeywordPair";
 
-/// R5257001: the Woozy roll that comes with a pick, uniform over 1 to 3. No prompt follows it in its step,
-/// so the step is built once and the roll drawn once.
+/// R5257001: the Woozy roll with a pick, uniform 1 to 3; the step is built once, the roll drawn once.
 fn woozy_roll(ctx: &mut EffectContext<'_>) -> Effect {
     let amount = WOOZY_LEAST + ctx.sink.rng.int(WOOZY_MOST - WOOZY_LEAST + 1);
     gain_woozy(GainWoozyArgs { player: None, amount })
 }
 
-/// R21's combat keywords this lacks now (through the layers, §10.4), and no Taunt for an Indestructible
-/// one, as `discover_keyword` leaves them out (R5239004).
+/// R21's combat keywords this lacks now (§10.4), no Taunt for an Indestructible one (R5239004).
 fn lacking_keywords(ctx: &EffectContext<'_>) -> Vec<Keyword> {
     let held = ctx
         .live_self()
@@ -65,15 +51,13 @@ fn pair_label(pair: &[Keyword]) -> String {
         .join(PAIR_JOIN)
 }
 
-/// The combat keyword an option names by its name.
 fn keyword_named(name: &str) -> Option<Keyword> {
     random_pool_keywords()
         .into_iter()
         .find(|keyword| keyword.kind().as_str() == name)
 }
 
-/// R5257001: the Radiant offer, drawn as the effect resolves: six different keywords it lacks, two to an
-/// option; with fewer than two left, the one left alone.
+/// R5257001: the Radiant offer: six different keywords it lacks, two to an option; with fewer than two left, one.
 fn pair_offer(ctx: &mut EffectContext<'_>) -> Vec<String> {
     let lacking = lacking_keywords(ctx);
     let wanted = PAIR * usize::try_from(DISCOVER_OPTIONS).unwrap_or(0);
@@ -92,7 +76,6 @@ fn pair_offer(ctx: &mut EffectContext<'_>) -> Vec<String> {
     vec![options.join(OFFER_JOIN)]
 }
 
-/// The picks' continuations, on both faces.
 fn resumes() -> IndexMap<&'static str, Hook> {
     IndexMap::from([
         (
@@ -164,7 +147,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #81 Old-Timer Catboy — SPEC §8.14 row 81.
 #[cfg(test)]
 mod tests {
     use super::{ID, PAIR, PAIR_JOIN, WOOZY_LEAST, WOOZY_MOST};
@@ -174,8 +156,8 @@ mod tests {
 
     use crate::scenario;
 
-    const WEAPONS: &str = "core-014"; // Jlockeed's Weapons: Aura: your Units have Rush and First Strike
-    const FILLER: &str = "core-005"; // Stockpile: a card to hold
+    const WEAPONS: &str = "core-014"; // Jlockeed's Weapons: Rush and First Strike aura
+    const FILLER: &str = "core-005"; // Stockpile
 
     fn played(radiant: bool, seed: &str, backrow: Value) -> Scenario {
         let mut s = scenario(json!({

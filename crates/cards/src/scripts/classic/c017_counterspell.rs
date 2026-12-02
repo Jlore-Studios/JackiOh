@@ -1,25 +1,19 @@
-//! C #17 Counterspell (SPEC §8.6 row 17). Trap, cost 2, Common.
-//!   Base:    "Activates when your opponent plays a Spell: Counter it."
-//!   Radiant: "Activates when your opponent plays a Spell: Counter it. Add a copy of it to your hand.
-//!             The copy costs ({setCost})."
-//!
-//! Counter (§6.3, B5 E1, R448) answers the opponent's `cardAnnounced` of a Spell in §10.5's window,
-//! before the card moves (cast included, R70); the Spell never resolves and goes to graveyard.
-//! With two Counters set, the first cancels the play and the other stays set (R448, §5.1).
-//! Condition in `when`, never `run` (R99, R61). Radiant: copy of countered Spell to hand (R57, R1300),
-//! costing ({setCost}) (R78, R386); full hand burns it (R317); opponent's view names it no more (R97).
+//! C #17 Counterspell (SPEC §8.6 row 17; R33).
+//! Counter (§6.3, R448) answers the opponent's `cardAnnounced` of a Spell in §10.5's window, before the
+//! card moves (a cast included, R70): it never resolves and goes to the graveyard. Of two Counters set, the
+//! first cancels the play and the other stays set (R448, §5.1). The condition is in `when` (R99, R61).
+//! Radiant: a copy of the Spell to hand (R57, R1300) at `setCost` (R78, R386); a full hand burns it (R317);
+//! the opponent's view no longer names it (R97).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-017";
 
-/// The fields of the announce this card reads.
 struct Announced {
     instance_id: String,
     def_id: String,
 }
 
-/// "When your opponent plays a Spell": the announce of an opponent's Spell-type play or cast.
 fn opponents_spell(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<Announced> {
     let GameEvent::CardAnnounced { player, instance_id, def_id, card_type, .. } = event else {
         return None;
@@ -41,8 +35,7 @@ fn counter_it(ctx: &EffectContext<'_>, announced: &Announced, copy: bool) -> Vec
     if !copy {
         return vec![countered];
     }
-    // Read before the counter moves it: the copy keeps the countered card's face (R57) and, a copy of a
-    // Chinese card being Chinese, its language (R1300).
+    // Read before the counter moves it: the copy keeps its face (R57) and a Chinese card's language (R1300).
     let countered_card = find_instance(ctx.state, &announced.instance_id);
     let radiant = countered_card.is_some_and(|card| card.radiant);
     let mut args = json!({
@@ -73,8 +66,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #17 Counterspell — SPEC §8.6 row 17, BUILD M9 Classic row C 17: face-down (R33); cancels announced Spell (§10.5, R70);
-// radiant: copy costs (0) (R78, R386), burned at full hand (R317), hidden from opponent (R97).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -86,10 +77,10 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const COUNTER: &str = "classic-017";
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const REPLENISH: &str = "core-010"; // Rapid Replenish: a Spell, Combo 3
-    const HINDER: &str = "core-021"; // Hinder: a Spell, cast on draw
-    const TWINSPELL: &str = "core-079"; // Twinspell: Activate: your next Spell this turn gains Echo +1.
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const REPLENISH: &str = "core-010"; // Rapid Replenish
+    const HINDER: &str = "core-021"; // Hinder
+    const TWINSPELL: &str = "core-079"; // Twinspell
     const BEAR: &str = "core-060"; // Bear Honeypot: a Trap
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019";
@@ -108,7 +99,7 @@ mod tests {
         }))
     }
 
-    /// Every key of `expected` is equal in `actual`, objects compared key by key.
+    /// Every key of `expected` matches in `actual`, recursively.
     fn assert_subset(actual: &Value, expected: &Value) {
         match (actual, expected) {
             (Value::Object(actual_map), Value::Object(expected_map)) => {
@@ -216,8 +207,7 @@ mod tests {
 
         #[test]
         fn r70_a_spell_cast_by_an_effect_is_announced_and_countered_too_a_cast_on_draw_card() {
-            // p2's start-of-turn draw finds a Radiant Hinder, which casts itself on draw (R58): the cast is
-            // announced like a play, and the trap counters it before it resolves.
+            // p2's draw finds a Radiant Hinder, which casts itself on draw (R58), announced like a play.
             let mut s = scenario(json!({
                 "p1": { "hand": [VANILLA], "backrow": [armed(false, 2)], "library": [VANILLA, VANILLA] },
                 "p2": { "hand": [VANILLA], "library": [{ "def": HINDER, "radiant": true }, VANILLA, VANILLA] },

@@ -1,14 +1,7 @@
-//! IA #208 Emergence (SPEC §8.13 row 208), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Reveals when your opponent's turn starts, if you control {units} or more Units:
-//!            Give your Units +{buff}/+{buff}."
-//!   Radiant: "Reveals when your opponent's turn starts, if you control {units} or more Units:
-//!            Give your Units +{buff}/+{buff}."
-//!
-//! Engine: a Trap set face-down (R33) answering its opponent's `TurnStarted` (§5.1, R99): when at
-//! least the declared `units` of its controller's active Units stand as it resolves — Dormant
-//! ones not counted (R1839000) — it reveals and gives them a permanent `buff_all_units` of the
-//! declared `buff`; below that count it stays set (R4593006). Built by C9 (#4593).
+//! IA #208 Emergence (SPEC §8.13 row 208, R4577000, R4593006).
+//! A Trap set face-down (R33) answering its opponent's `TurnStarted` (§5.1, R99): reveals only
+//! if at least `units` active Units stand as it resolves, Dormant ones not counted (R1839000);
+//! below that it stays set.
 
 use jackioh_engine::effects::buff_all_units;
 use jackioh_engine::prelude::*;
@@ -32,7 +25,6 @@ fn emergence() -> TriggerDef {
 }
 
 pub fn script() -> CardScripts {
-    // The same trigger: the Radiant face's +6/+6 is its declared `buff`.
     let radiant = Script {
         triggers: vec![emergence()],
         ..Script::default()
@@ -46,7 +38,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #208 Emergence — SPEC §8.13 row 208 (R4593006).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

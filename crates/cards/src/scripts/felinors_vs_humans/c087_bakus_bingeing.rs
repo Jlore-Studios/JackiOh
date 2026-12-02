@@ -1,23 +1,14 @@
-//! SPEC §8.14 FvH #87 Baku's Bingeing ((3) Spell, Epic), a card of the held Felinors vs Humans set. Built
-//! by S10 (#5260).
-//!   Base:    "Draw every (1) Cost card from your deck. Exile every even Cost card in your deck, hand and
-//!            graveyard, except X Cost cards. Gain {mana} mana." (mana 1)
-//!   Radiant: the same text. (mana 5)
-//!
-//! Core #94 Genn's Greed's shape with (1), even and its own mana, in the text's order: every (1) Cost card
-//! of the deck drawn, top down, X Cost cards never (costs read now, R65, R66; the hand cap burns the rest,
-//! R4); then every even Cost card of the deck, hand and graveyard exiled, X Cost cards excepted (the
-//! designer's "X or adaptive" read as X Cost), a (0) being even, in R135's order, so a (1) just drawn is
-//! spared; then `gain_mana` of the declared `mana`, this turn's, which may pass the max (§2.3). Tunes:
-//! mana 1 ↑ (Radiant 5); the (1) and the parity are prices (R1748003).
+//! SPEC §8.14 FvH #87 Baku's Bingeing (R4, R65, R66, R135, R1748003, §2.3).
+//! Core #94 Genn's Greed's shape, in the text's order: every (1) Cost card of the deck drawn, top down, X Cost
+//! never (costs read now, R65, R66; the hand cap burns the rest, R4); then every even Cost card of deck, hand
+//! and graveyard exiled, X Cost excepted ("X or adaptive" read as X Cost), a (0) being even, in R135's order,
+//! so a (1) just drawn is spared; then `gain_mana`, this turn's, which may pass the max (§2.3).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-087";
 
-/// The one cost the draw clause names.
 const DRAWN_COST: i32 = 1;
-/// The parity the exile clause names, as `exile_matching` spells it.
 const EXILED_PARITY: &str = "even";
 
 /// R66: every card of the deck that costs (1) now, X Cost cards never, top down, by instance id.
@@ -77,18 +68,15 @@ mod tests {
     const ZERO: &str = "stand-in (0) Spell";
     const TWO: &str = "stand-in (2) 2/2";
     const FOUR: &str = "stand-in (4) Spell";
-    /// Odd and not (1): neither clause touches it.
     const THREE: &str = "stand-in (3) 3/3";
     /// X Cost, spared by both clauses (R66).
     const X_COST: &str = "core-074"; // Adaptive UI
 
-    /// The mana before the play, its cost and the gain, base and Radiant.
     const MANA: i32 = 10;
     const COST: i32 = 3;
     const GAIN: i32 = 1;
     const RADIANT_GAIN: i32 = 5;
 
-    /// p1's four off-field piles, by def id, each sorted.
     struct Piles {
         hand: Vec<String>,
         library: Vec<String>,
@@ -116,7 +104,6 @@ mod tests {
         ids
     }
 
-    /// An odd, an even, an X and (in the deck) two (1)s in each pile.
     fn binged(radiant: bool) -> Scenario {
         let mut s = weapon_board(
             "fvh087",

@@ -1,21 +1,15 @@
-//! #75 Infinite Reserves (SPEC §8.3): an empty-library draw gives a Rush Token card instead of
-//! fatigue; both faces add "Cry: draw {draw}" (1, Radiant 3, R386) on top of the replacement.
-//!
-//! The replacement is a draw hook: `static_flags.infinite_reserves` is the whole of it. `draw_one`
-//! reads it off the BACKROW before taking fatigue and `add_to_hand`s the §5 index "T-rush" token
-//! (§8.3's Engine cell: a hand card, never a summon), skipping R3's fatigue. The engine owns R4 (a
-//! full hand burns the token) and R11 (a unit-token card ceases to exist if it leaves other than
-//! drawn or played). §3.2 makes the Field Spell public and permanent.
-//!
-//! The Cry is an ordinary draw (R1), deliberately NOT special-cased against its own flag: played on
-//! an empty library it draws Rush Token cards, since §10.5 puts the card on the field before the Cry.
+//! #75 Infinite Reserves (SPEC §8.3).
+//! `static_flags.infinite_reserves`: `draw_one` reads it off the BACKROW before fatigue and `add_to_hand`s
+//! the §5 "T-rush" token (never a summon), skipping R3's fatigue. The engine owns R4 and R11. §3.2: the
+//! Field Spell is public and permanent. The Cry is an ordinary draw (R1), not special-cased against its
+//! own flag: on an empty library it draws Rush Tokens (§10.5 puts the card on the field first).
 
 use jackioh_engine::effects::draw;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-075";
 
-/// Both faces: the replacement, and the Cry drawing the declared number `draw` (R386).
+/// The replacement, and the Cry drawing the declared `draw` (R386).
 fn infinite_reserves() -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -33,8 +27,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.4.12c only the Radiant face had the Cry (base with no Cry, Radiant drawing 3);
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: `KEPT_SCRIPTS` folds replays through v0.4.12c (Cry only on Radiant, drawing 3) under it.
 pub fn script_v0_4_12c() -> CardScripts {
     CardScripts {
         base: Script {
@@ -57,9 +50,7 @@ pub fn script_v0_4_12c() -> CardScripts {
     }
 }
 
-// #75 Infinite Reserves — SPEC §8.3, BUILD M4-T4.
-// The empty-library draw is `library: []` plus `startTurn()` (§2.2); R3's fatigue without the card is
-// the engine's (`crates/engine/tests/rules/draw.rs`).
+// #75: the empty-library draw is `library: []` plus `startTurn()` (§2.2); R3's fatigue is the engine's.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -134,7 +125,6 @@ mod tests {
 
             assert_eq!(rush_tokens_in_hand(&s, P1).len(), 2);
             s.expect_health(P1, 30);
-            // p2 has its own empty library and no Infinite Reserves; nothing here reached across.
             assert!(rush_tokens_in_hand(&s, P2).is_empty());
             assert_eq!(s.state().players.p2.fatigue_count, 0);
         }
@@ -149,11 +139,9 @@ mod tests {
 
             s.play("core-075", json!({}));
 
-            // Two in hand, one played, one drawn.
             assert_eq!(s.hand(P1).len(), 2);
             assert_eq!(s.pile(P1, "library").len(), 1);
             s.expect_events(json!(["cardPlayed", "summoned", "drawn", "addedToHand"]));
-            // Cost 0, so the mana is untouched.
             s.expect_mana(P1, 4);
             assert_eq!(s.backrow(P1, 1).map(|card| card.def_id), Some("core-075".to_string()));
         }
@@ -176,7 +164,6 @@ mod tests {
 
             s.play("core-075", json!({}));
 
-            // Two in hand, one played, three drawn.
             assert_eq!(s.hand(P1).len(), 4);
             assert_eq!(s.pile(P1, "library").len(), 1);
             s.expect_events(json!(["cardPlayed", "summoned", "drawn", "drawn", "drawn"]))
@@ -207,8 +194,7 @@ mod tests {
                 "p2": { "hand": ["core-005"] },
             }));
 
-            // §10.5 puts the card on the field at step 4 and fires the Cry at step 5, so the flag is
-            // already live for the Cry's own three draws.
+            // §10.5: the card is on the field before the Cry, so the flag is live for its own draws.
             s.play("core-075", json!({}));
 
             assert_eq!(rush_tokens_in_hand(&s, P1).len(), 3);
@@ -219,7 +205,6 @@ mod tests {
 
         #[test]
         fn r386_base_draw_1_upgrades_to_2_and_radiant_3_upgrades_to_4_degrades_to_2() {
-            // (radiant face, upgrade?, moved value, draws on play)
             for (radiant, upgrade, moved_value, draws) in [
                 (false, true, 2, 2),
                 (true, true, 4, 4),
@@ -249,7 +234,6 @@ mod tests {
                 "p1": { "hand": ["core-075", "core-005"], "library": [] },
                 "p2": { "hand": ["core-005"] },
             }));
-            // An amount never drops below 1: no degrade step offers `draw`.
             assert!(!crate::can_degrade_number(&s, "core-075", "draw"));
             s.play("core-075", json!({}));
             assert_eq!(rush_tokens_in_hand(&s, P1).len(), 1);

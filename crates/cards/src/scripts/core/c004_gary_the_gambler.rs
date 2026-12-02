@@ -1,22 +1,16 @@
-//! SPEC §8.1 #4 Gary the Gambler — 1/1 → 2/2 Unit, Human, cost 1.
-//! Base: "Cry: Flip a coin 6 times. Gain +1 Attack per heads and +1 Health per tails."
-//! Radiant: "12 times; +1 per heads, +1 per tails" — the cell changes only the numbers (§8 Conventions).
-//! Issue #4783 took the rider, "Flip a coin. If heads, gain Divine Shield; if tails, gain Rush.", off
-//! both faces and gave the stat flips one more coin (base 5 → 6) and two more on the Radiant face
-//! (10 → 12); `script_v0_6_13h` keeps the rider for the replays of v0.6.13h and before (R767000).
-//!
-//! R1440 (revising R32/R130): a coin is a luck-based roll whose better side is heads, so a Lucky X
-//! given to Gary (R1438) flips each coin X more times and keeps heads; the verbs read that Lucky, so
-//! this file passes no `lucky` option. A card file may not call `ctx.rng` (CLAUDE.md rules 4 and 5):
-//! `flip_coins` draws the stats as ONE layer-4 buff (§10.4), so a replay at the same seed and cursor
-//! reproduces it (§10.7). Its text says "Flip a coin" (R1444), so it stays in the Luck-based pool.
+//! SPEC §8.1 #4 Gary the Gambler.
+//! The Radiant face changes only the numbers (§8). R1440 (revising R32/R130): a coin's better side is
+//! heads, so a Lucky X given to Gary (R1438) flips each coin X more times and keeps heads; the verbs read
+//! that Lucky, so this passes no `lucky`. `flip_coins` draws the stats as ONE layer-4 buff (§10.4),
+//! reproduced at the same seed and cursor (§10.7). "Flip a coin" keeps it Luck-based (R1444).
+//! `script_v0_6_13h` keeps the old keyword rider for replays (R767000).
 
 use jackioh_engine::effects::{flip_coin_keyword, flip_coins};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-004";
 
-/// The stat flips: `coins` coins, `perHeads` Attack per heads and `perTails` Health per tails.
+/// `coins` coins: `perHeads` Attack per heads, `perTails` Health per tails.
 fn stat_coins(ctx: &EffectContext<'_>) -> Effect {
     flip_coins(json_as(json!({
         "target": { "of": "self" },
@@ -26,8 +20,7 @@ fn stat_coins(ctx: &EffectContext<'_>) -> Effect {
     })))
 }
 
-/// Both faces; `rider`: whether a last coin grants Divine Shield on heads or Rush on tails, as through
-/// v0.6.13h.
+/// Both faces; `rider`: a last coin granting Divine Shield on heads or Rush on tails.
 fn scripts(rider: bool) -> CardScripts {
     let base = Script {
         cry: Some(hook(move |ctx| {
@@ -47,36 +40,31 @@ fn scripts(rider: bool) -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// The coins and the gain per side are the declared numbers `coins`, `perHeads` and `perTails`
-/// (R386): 6, 1 and 1, and 12, 1 and 1 on the Radiant face, read off the face that is up.
+/// `coins`, `perHeads` and `perTails` are declared (R386), read off the face that is up.
 pub fn script() -> CardScripts {
     scripts(false)
 }
 
-/// R767000: through v0.6.13h both faces flipped a last coin after the stat coins (5, Radiant 10, catalog
-/// data): Divine Shield on heads, Rush on tails. `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the rider coin after the stat coins, for the replays `KEPT_SCRIPTS` folds under it.
 pub fn script_v0_6_13h() -> CardScripts {
     scripts(true)
 }
 
-// SPEC §8.1 #4 Gary the Gambler. BUILD M4-T4 row 4 (R32, R130, R1440, R1438).
-//
-// The flips land as ONE layer-4 buff, so `buffs.attack` is the heads total and `buffs.health` the
-// tails total, accounting for every flip whatever the seed; a fixed seed's exact numbers are asserted
-// as determinism (the same seed twice gives the same stats).
+// The flips land as one buff: `buffs.attack` is the heads total, `buffs.health` the tails total, whatever
+// the seed; a fixed seed's numbers are asserted only as determinism.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
 
     use crate::scenario;
 
-    /// The Cry's buff as `(attack, health)`, read off the live instance (never off a captured one).
+    /// The Cry's buff as `(attack, health)`, off the live instance.
     fn gains(s: &Scenario, card: &str) -> (i32, i32) {
         let gary = s.card(card);
         (gary.buffs.attack, gary.buffs.health)
     }
 
-    /// The keyword a rider coin granted, read back off the live instance.
+    /// The keyword a rider coin granted.
     fn granted_kind(s: &Scenario, card: &str) -> Option<String> {
         s.card(card)
             .granted_keywords
@@ -147,7 +135,6 @@ mod tests {
             );
         }
 
-        /// Issue #4783: no face flips a coin for a keyword any more, so 200 seeds grant Gary none.
         #[test]
         fn neither_face_grants_a_keyword_since_issue_4783() {
             crate::register_all();
@@ -164,8 +151,7 @@ mod tests {
             }
         }
 
-        /// The draws a play of Gary takes beyond what a play costs by itself (a Mr. Vanilla's on the
-        /// same seed), with `lucky` given to it in the hand.
+        /// The draws a play of Gary takes beyond a Mr. Vanilla's on the same seed, with `lucky` given in hand.
         fn coin_draws(seed: &str, radiant: bool, lucky: i32) -> i64 {
             let mut control = scenario(json!({ "seed": seed, "p1": { "hand": ["core-008"] } }));
             let control_before = i64::from(control.state().rng_cursor);
@@ -187,8 +173,8 @@ mod tests {
         #[test]
         fn r32_r130_with_no_lucky_its_6_coins_take_exactly_6_seeded_rolls() {
             crate::register_all();
-            // A Lucky flip shows as extra draws on the cursor (`rng.lucky`, rng.rs); Gary prints no
-            // Lucky, so each flip is one draw (R1440).
+            // A Lucky flip shows as extra draws on the cursor (`rng.lucky`); Gary prints no Lucky, so each flip is
+            // one draw (R1440).
             assert_eq!(coin_draws("core-004-r32", false, 0), 6);
         }
 
@@ -208,8 +194,8 @@ mod tests {
         #[test]
         fn r1440_given_lucky_1_it_lands_more_heads_over_200_seeds() {
             crate::register_all();
-            // Heads is the better side (R1440): a coin lands heads 3 times in 4 with Lucky 1, so over
-            // 1,200 coins the attack it gains (+1 per heads) is well above the plain flip's.
+            // Heads is the better side (R1440): 3 in 4 with Lucky 1, so over 1,200 coins the attack gained is well
+            // above the plain flip's.
             let heads = |lucky: bool| -> i32 {
                 (0..200)
                     .map(|n| {
@@ -229,15 +215,13 @@ mod tests {
             assert!(heads(true) > heads(false));
         }
 
-        /// R1444: its text still says "Flip a coin", so it stays in the Luck-based pool.
         #[test]
         fn r1444_it_is_still_luck_based() {
             crate::register_all();
             assert!(jackioh_engine::catalog::is_luck_based(&crate::card_def("core-004")));
         }
 
-        /// The `rolled`, `buffed` and `keywordGranted` events of the last step, in order, as
-        /// `(type, coins in the batch)`.
+        /// The last step's `rolled`, `buffed` and `keywordGranted` events, as `(type, coins in the batch)`.
         fn reported(s: &Scenario) -> Vec<(GameEventType, usize)> {
             s.last_events()
                 .iter()
@@ -250,7 +234,7 @@ mod tests {
                 .collect()
         }
 
-        /// The coins of the last step's `rolled` batches, in order.
+        /// The coins of the last step's `rolled` batches.
         fn batches(s: &Scenario) -> Vec<Vec<RollResult>> {
             s.last_events()
                 .iter()
@@ -261,8 +245,7 @@ mod tests {
                 .collect()
         }
 
-        /// R2652001: the six stat coins are one batch shown before the buff; the heads it kept are the
-        /// attack gained.
+        /// R2652001: the heads it kept are the attack gained.
         #[test]
         fn r2652001_base_six_coins_are_one_batch_before_the_buff() {
             crate::register_all();
@@ -283,9 +266,8 @@ mod tests {
             }
         }
 
-        /// R2652001, R1361, R68: a report is answered by nothing and takes no number from
-        /// `next_seq`, so the play's numbers are the ones every other event of it took; nor does the
-        /// marker of its Cry (R2783000).
+        /// R2652001, R1361, R68: a report is answered by nothing and takes no number from `next_seq`, nor does
+        /// its Cry's marker (R2783000).
         #[test]
         fn r2652001_the_reports_take_no_number_from_the_trigger_loop() {
             let mut s = scenario(json!({ "seed": "gary-rolled-seq", "p1": { "hand": ["core-004"] } }));
@@ -302,8 +284,7 @@ mod tests {
             assert_eq!(s.state().next_seq - before, numbered);
         }
 
-        /// R2652001, §9.3: a state round-tripped through JSON flips the same coins and reports them the
-        /// same.
+        /// R2652001, §9.3.
         #[test]
         fn r2652001_a_round_tripped_state_rolls_the_same_coins() {
             crate::register_all();
@@ -356,9 +337,7 @@ mod tests {
             assert_eq!(attack + health, 11);
         }
 
-        /// R767000: the scripts kept for v0.6.13h and before, with the 5 coins (Radiant 10) they
-        /// declared then: the stat coins, then a rider coin granting Divine Shield on heads and Rush on
-        /// tails, identical on both faces.
+        /// R767000: the kept scripts, with the 5 coins (Radiant 10) declared then.
         mod kept_v0_6_13h {
             use super::*;
 

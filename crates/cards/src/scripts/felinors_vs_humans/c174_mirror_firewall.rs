@@ -1,27 +1,15 @@
-//! SPEC §8.14 FvH #174 Plagiarized: Mirror Firewall, a frozen copy of IA #156 Mirror Firewall (R2195003,
-//! FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Mirror Firewall`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #156: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #156 Mirror Firewall ((3) Unit, Rare, 2/8 → 4/16), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Taunt. After this is attacked: Deal damage to the attacker equal to the damage this took."
-//!   Radiant: "Taunt. After this is attacked: Deal damage to the attacker equal to twice the damage this took."
-//!
-//! Engine: `afterAttacked` (MD-C26, R1026) deals the damage this took in that combat (R4591003) to
-//! the attacker — once per combat it was attacked in, when the attacker still stands after that
-//! combat's closing check and something landed — multiplied (1, 2 on the Radiant face). It runs
-//! even when this Unit died, on the snapshot it fought with (R89).
+//! SPEC §8.14 FvH #174 Plagiarized: Mirror Firewall, a frozen copy of IA #156 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! `afterAttacked` (MD-C26, R1026) deals the damage this took in that combat (R4591003) to the attacker, once
+//! per combat, when the attacker still stands after the closing check and something landed; 1x, 2x Radiant.
+//! It runs even when this Unit died, on the snapshot it fought with (R89).
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-174";
 
-/// The Radiant face returns twice the damage this took (R275: doubled stats alone are no Radiant
-/// line for a Unit with text).
+/// Radiant returns twice the damage (R275: doubled stats are no Radiant line for a Unit with text).
 const BASE_MULTIPLE: i32 = 1;
 const RADIANT_MULTIPLE: i32 = 2;
 
@@ -50,8 +38,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #174 Plagiarized: Mirror Firewall — SPEC §8.14 row 174; IA #156's tests (SPEC §8.13 row 156, MD-C26,
-// R89, R1026, R4591003), on this card.
+// IA #156's tests (MD-C26, R89, R1026, R4591003), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;

@@ -1,32 +1,26 @@
-//! #68 Twisted Sorcerer (SPEC §8.3, §4.4, §10.9, R75, R81, R90).
-//!
-//! Base: "Cry: deal 4 damage to a target, 8 if your hero is below 10". Radiant: "8, or 16" (R275
-//! doubled it). A cell that changes only numbers changes only those (§8 Conventions): the target,
-//! the threshold and "your hero" are kept.
-//! R75 and §5.3: the source prints "Spell, Unit"; it is a Unit, so the script hangs off `cry`.
-//! §8 Conventions: "target" is any unit or hero on either side; a bare `target` is a unit only (R90),
-//! so the heroes are named and the target set is never empty. R81: the pick travels in the `play`
-//! action. §10.9: the hero's health is read when the Cry runs. §4.4: one pipeline instance.
-//! R195, the yellow glow: `hero_is_low` is the one predicate the Cry and `condition_met` both read.
+//! #68 Twisted Sorcerer (SPEC §8.3, §4.4, §10.9, §5.3, R75, R81, R90, R195, R275).
+//! R75, §5.3: the source prints "Spell, Unit"; it is a Unit, so the script hangs off `cry`. §8 Conventions:
+//! "target" is any unit or hero on either side; a bare `target` is units only (R90), so heroes are named.
+//! R81: the pick travels in the `play` action. §10.9: the hero's health is read when the Cry runs. §4.4: one
+//! pipeline instance. R195, the yellow glow: `hero_is_low` is read by both the Cry and `condition_met`.
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-068";
 
-/// §8 Conventions: every legal unit and hero on either side (R90: a bare `target` is units only).
+/// Every legal unit and hero on either side.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "hero"] }))]
 }
 
-/// "If your hero is below 10", strictly: at exactly the threshold the small number is dealt. The 10
-/// is the declared number `threshold` (R386), more being better (the high number comes sooner).
+/// Strictly below: at exactly the threshold the small number is dealt. The 10 is the declared `threshold` (R386).
 fn hero_is_low(state: &GameState, controller: PlayerId, threshold: i32) -> bool {
     hero_of(state, controller).health < threshold
 }
 
-/// `damage` normally, `lowDamage` when the hero is below the threshold at resolution (R386), read off
-/// the running face. `hero_of` keeps `PlayerState` out of the card file (BUILD M3-T1).
+/// `damage`, or `lowDamage` below the threshold at resolution (R386), off the running face. `hero_of` keeps
+/// `PlayerState` out of the card file (BUILD M3-T1).
 fn sorcerer() -> Script {
     Script {
         targets: targets(),
@@ -49,8 +43,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #68 Twisted Sorcerer — SPEC §8.3, BUILD M4-T4. R195's glow: both answers of the hook are in
-// `tests/cross/condition_active.rs` (README §5).
+// R195's glow: both answers of the hook are in `tests/cross/condition_active.rs` (README §5).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -61,14 +54,11 @@ mod tests {
     const SOURCERER: &str = "core-068"; // Twisted Sorcerer
     const SPONGE: &str = "core-019"; // Midrange Menace: no Armor: a target that survives
 
-    /// R82: a turn left with only end, concede and offer-draw auto-ends after every action, so each
-    /// scenario keeps this free Spell in p1's hand, never played, as one legal action on the turn.
+    /// R82: a free Spell kept unplayed so the turn never auto-ends.
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell, always an affordable play
 
-    /// The refusal's word, checked by hand (no regex crate): it is lower-case.
     const TARGET_TEXT: &str = "target";
 
-    /// `scenario(opts)` with ANCHOR appended to p1's hand.
     fn board(opts: Value) -> Scenario {
         crate::register_all();
         let mut opts = opts;
@@ -146,7 +136,7 @@ mod tests {
 
         #[test]
         fn s4_4_the_damage_is_one_pipeline_instance_so_armor_absorbs_it() {
-            // #25 4-mana 7/7 prints Armor 7: §4.4 step 2 subtracts it, and R63 makes a 0 hit a non-event.
+            // #25 prints Armor 7: §4.4 step 2 subtracts it; R63 makes a 0 hit a non-event.
             let mut s = board(json!({ "p1": { "hand": [SOURCERER] }, "p2": { "field": ["core-025"] } }));
             let targets = pick::unit_at(&s, P2, 1);
             s.play(SOURCERER, json!({ "targets": targets }));
@@ -155,12 +145,12 @@ mod tests {
 
         #[test]
         fn r90_refuses_a_play_that_names_no_target_because_a_hero_is_always_legal() {
-            // Both heroes are in the filter, so the legal set is never empty and R90's minimum stays 1.
+            // Both heroes are in the filter, so R90's minimum stays 1.
             let mut s = board(json!({ "p1": { "hand": [SOURCERER] } }));
             s.expect_refused_with(|s| s.play(SOURCERER, json!({})), TARGET_TEXT);
         }
 
-        // Radiant: "8, or 16" (§8 Conventions — only the numbers move; R275)
+        // Radiant: only the numbers move (R275)
 
         #[test]
         fn r275_the_radiant_face_is_10_10_and_deals_8_with_the_hero_at_full_health() {
@@ -251,8 +241,7 @@ mod tests {
 
     #[test]
     fn r386_an_upgrade_moves_the_threshold_to_12_and_a_degrade_to_8() {
-        // At 10 health the printed "below 10" deals 4; an upgraded "below 12" deals 8, and at 9 health a
-        // degraded "below 8" deals 4.
+        // At 10 health "below 10" deals 4; upgraded "below 12" deals 8; degraded "below 8" at 9 health deals 4.
         for (upgrade, threshold, health, dealt) in [(true, 12, 10, 8), (false, 8, 9, 4)] {
             let mut s = board(json!({ "p1": { "hand": [SOURCERER], "health": health } }));
             let moved = if upgrade {

@@ -1,17 +1,6 @@
-//! C #61 Plague Bringer Goliath (SPEC §8.6 row 61). (3) Unit, Rare, 7/7 → 14/14.
-//!   Base:    "Tribute 1, Rush, Trample
-//!             Cry: Place {tokens|Plague Counter|Plague Counters}. Draw {draw}." — 3 tokens, draw 1
-//!   Radiant: the same text — 3 tokens, draw 2
-//!
-//! Rush and Trample are printed on both catalog faces; §10.4 layer 1 reads them there. Tribute is the play's
-//! price (§6.3, R101), paid at §10.5 step 2, so with no Unit to tribute it can't be played; on a full unit
-//! row it may take the zone its own Tribute empties (R391, §3.2).
-//!
-//! "Place N Plague Counters" is N placements of 1 (`placePlagueTokens`), all on the one permanent a single
-//! `target` prompt names, either side, face-down cards included (offered by id alone, R177) (R689). Each
-//! placement is multiplied by the receiver (C #27) and is its own for "whenever Plague Counters are placed
-//! on this" (C #53). The prompt parks the rest of the Cry on `state.work` (R113), so the draw comes after.
-//! Both numbers are `tokens` and `draw` (R386).
+//! C #61 Plague Bringer Goliath (SPEC §8.6 row 61; §10.4, §6.3, §10.5, §3.2; R101, R113, R177, R386, R391, R689).
+//! Rush and Trample are catalog keywords (§10.4 layer 1). Tribute is the play's price (§6.3, R101) paid at §10.5 step 2, so with no Unit to tribute it can't be played; on a full unit row it may take the zone its own Tribute empties (R391, §3.2).
+//! "Place N Plague Counters" is N placements of 1 on the one permanent a single `target` prompt names, either side, face-down by id alone (R177, R689); each is multiplied by the receiver (C #27). The prompt parks the rest of the Cry on `state.work` (R113), so the draw comes after (R386).
 
 use jackioh_engine::effects::{draw, place_plague_tokens};
 use jackioh_engine::prelude::*;
@@ -41,10 +30,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #61 Plague Bringer Goliath — SPEC §8.6 row 61, BUILD M9 Classic row C 61. Tribute: can't be played without
-// a Unit to tribute, may take its zone on a full board (R391). Cry: three placements on the one permanent a
-// prompt names, face-down ones by id alone (R689, R177), then draw; Trample's excess hits the hero (R63);
-// radiant draws 2; tuned numbers read through `param()` (R386).
+// Tribute can't be played without a Unit, may take its zone on a full board (R391). Cry: three placements on the one permanent a prompt names (R689, R177), then draw; Trample's excess hits the hero (R63).
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -57,11 +43,11 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const GOLIATH: &str = "classic-061";
-    const CRAWLER: &str = "classic-053"; // Plague Crawler: whenever Plague Counters are placed on this, draw 1.
+    const CRAWLER: &str = "classic-053"; // Plague Crawler
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
+    const MENACE: &str = "core-019"; // Midrange Menace
     const PAWN: &str = "core-096"; // My Pawn: answers only an attack that would be lethal
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
+    const MANA_WELL: &str = "core-006"; // Mana Well
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5).
     const X: &str = "core-020"; // Pointmaster: library filler
 

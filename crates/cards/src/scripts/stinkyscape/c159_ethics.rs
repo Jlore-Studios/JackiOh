@@ -1,17 +1,8 @@
-//! S #159 Faction: ETHICS (SPEC §8.10 row S 159; §2.4, §5.2, §6.3): (1) Spell, Faction, Rare.
-//!   Base:    "Add an iKwzki, Shockwave447, xxFreshJack, Tnack Trav, Kwzka and Tylannt to your hand."
-//!   Radiant: "Add a Radiant iKwzki, a Radiant Shockwave447, a Radiant xxFreshJack, a Radiant Tnack Trav, a
-//!            Radiant Kwzka and a Radiant Tylannt to your hand." (R5355001: Radiant before each, #5355)
-//!
-//! Engine: one `add_to_hand` per card named, S #110 iKwzki, S #111 Shockwave447, S #109 xxFreshJack, S #20
-//! Tnack Trav, S #37 Kwzka, S #6 Tylannt, in the order printed (S #10 Otherworldly Endurance's pattern), each
-//! a new card on its own face at its own price, a full hand burning what does not fit, in that order (§2.4).
-//! Radiant: each `radiant: true` (§5.2, R1880000). The cards are named, so they reach the hand whether or
-//! not the set ships (R1420). Declares no numbers.
-//!
-//! #2521: renamed from ETHICS, tagged Faction and (2) where it was (3); #3142 made it (1). It and the six cards it adds are the
-//! ETHICS faction that S #163 Swear Loyalities keeps or exiles (R2521004). Tylannt is Vanguard Coalition's
-//! too.
+//! S #159 Faction: ETHICS (SPEC §8.10 row S 159; §2.4, §5.2, §6.3).
+//! One `add_to_hand` per card named, in the order printed (S #10's pattern), each a new card on its own
+//! face at its own price, a full hand burning what does not fit (§2.4). Radiant: each `radiant: true`
+//! (§5.2, R1880000, R5355001). The cards are named, so they reach the hand whether or not the set ships
+//! (R1420). It and its six cards are the ETHICS faction S #163 keeps or exiles (R2521004).
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
@@ -46,7 +37,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #159 Faction: ETHICS — SPEC §8.10 row S 159, BUILD M12 row S 159.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -77,7 +67,7 @@ mod tests {
         s.hand(P1).into_iter().filter(|card| card.def_id != FILLER).collect()
     }
 
-    /// #3142: it costs (1) on both faces, where it cost (2).
+    /// #3142: it costs (1) on both faces.
     #[test]
     fn it_costs_1_on_both_faces() {
         for radiant in [false, true] {

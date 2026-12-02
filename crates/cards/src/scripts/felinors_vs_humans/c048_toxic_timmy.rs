@@ -1,19 +1,12 @@
-//! SPEC §8.14 FvH #48 Toxic Timmy ((2) Unit, Human, Rare, 3/4 → 6/8), a card of the held Felinors vs
-//! Humans set (R5235000).
-//!   Base:    "Poisonous\nCry: Discover a Felinors vs Humans card."
-//!   Radiant: "Rush, Poisonous\nCry: Discover a Radiant Felinors vs Humans card."
-//!
-//! Engine: Poisonous (and the Radiant face's Rush) are catalog keywords. The Cry (R1) is one Discover of
-//! three (§6.3) from a pool naming the set, so it reaches the held set's non-token cards (R1420, R5235000),
-//! never this card (R387); the pick reaches its controller's hand (a full one burns it, R317), Radiant on
-//! the Radiant face, as S+ #39 Mindustrial Cross-over's does (R3549000). Declares no numbers. Built by S01
-//! (#5251).
+//! SPEC §8.14 FvH #48 Toxic Timmy (R5235000).
+//! Poisonous and Rush are catalog keywords. The Cry (R1) is one Discover of three (§6.3) from a pool naming
+//! the set, so it reaches the held set's non-token cards (R1420), never this card (R387); the pick goes to
+//! the hand (a full one burns it, R317), Radiant on the Radiant face, as S+ #39's (R3549000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-048";
 
-/// The resume step the Discover's answer comes back to (§10.6).
 const PICKED: &str = "picked";
 
 fn toxic_timmy(radiant: bool) -> Script {
@@ -50,7 +43,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #48 Toxic Timmy — SPEC §8.14 row 48 (R1420, R387, R3549000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -59,9 +51,8 @@ mod tests {
     use super::ID;
     use crate::{filler, scenario};
 
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
+    const FILLER: &str = "core-005"; // Stockpile: always playable, so no turn ends by itself.
 
-    /// p1 plays Toxic Timmy (`radiant` its face) into lane 1.
     fn played(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
@@ -72,14 +63,14 @@ mod tests {
         s
     }
 
-    /// The definitions the open Discover offers p1, in option order.
+    /// The open Discover's offers to p1, in option order.
     fn discover_options(s: &Scenario) -> Vec<String> {
         let pending = must(s.state().pending.as_ref(), "the Discover is open");
         assert_eq!((pending.kind, pending.player_id), (PromptKind::Discover, P1));
         s.prompt_modes()
     }
 
-    /// R1420, R387: every option is a non-token card of the held set, none of them this one.
+    /// Every option a non-token card of the held set, none of them this one.
     fn offers_the_set(radiant: bool) {
         let s = played(radiant, "fvh-48-offer");
         let options = nonempty(discover_options(&s), "the Discover's options");
@@ -92,7 +83,6 @@ mod tests {
         }
     }
 
-    /// The pick reaches p1's hand, Radiant on the Radiant face.
     fn pick_reaches_hand(radiant: bool) {
         let mut s = played(radiant, "fvh-48-pick");
         let options = discover_options(&s);

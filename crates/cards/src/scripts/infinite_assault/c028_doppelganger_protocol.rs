@@ -1,25 +1,16 @@
-//! IA #28 Doppelganger Protocol (SPEC §8.13 row 28), a card of the held Infinite Assault
-//! set (R4577000).
-//!   Base:    "Summon a copy of a random enemy Unit. It has Brittle 1."
-//!   Radiant: "Summon a copy of a random enemy Unit. It has Brittle 3."
-//!
-//! The pick is drawn among the enemy Units a Spell may reach (R4453000); a single candidate
-//! draws no rng, and with none nothing is summoned (R800, R129). The copy lands for its
-//! controller (R57) and is given Brittle once it stands (R4586009).
-//!
-//! Engine: `summon_copy`, `give_brittle` (R4586009). Built by C2 (#4586).
+//! IA #28 Doppelganger Protocol (SPEC §8.13 row 28) (R4577000).
+//! The pick is drawn among the enemy Units a Spell may reach (R4453000); a single candidate draws no rng,
+//! and with none nothing is summoned (R800, R129). The copy lands for its controller (R57) and is given
+//! Brittle once it stands (R4586009).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-028";
 
-/// "Brittle N" on the copy: the Radiant face's 3 fades slower than the base face's 1.
-/// A Spell declares no number it prints unless the cross test names why it is fixed
-/// (`tests/cross/params.rs`, R1748003): the two counts are that file's `FIXED` Brittle rows.
+/// Not declared: `tests/cross/params.rs` lists them as `FIXED` Brittle rows (R1748003).
 const BASE_BRITTLE: i32 = 1;
 const RADIANT_BRITTLE: i32 = 3;
 
-/// The enemy Units a Spell may reach, by id.
 fn reachable(c: &mut EffectContext<'_>) -> Vec<String> {
     let enemy = opponent_of(c.controller);
     let source = c.self_.clone();
@@ -30,7 +21,6 @@ fn reachable(c: &mut EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-/// One random candidate's id, or the candidate's when only one stands (R800), or none.
 fn pick(c: &mut EffectContext<'_>) -> Vec<String> {
     let pool = reachable(c);
     if pool.len() <= 1 {
@@ -71,7 +61,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #28 Doppelganger Protocol — SPEC §8.13 row 28 (R4586009).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -80,7 +69,7 @@ mod tests {
     use super::ID;
     use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const STOCKPILE: &str = "core-005"; // Stockpile
     const LEFT: &str = "core-001"; // Big D-fender
     const RIGHT: &str = "core-008"; // Mr. Vanilla
 

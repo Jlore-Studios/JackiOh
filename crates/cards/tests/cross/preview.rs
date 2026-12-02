@@ -1,6 +1,5 @@
-//! R280 (SPEC §10.8, §10.9, §10.10, R429): preview formula values for cards whose text computes numbers
-//! from public state (#18, #31, #38, #40, #70, #91, #19, #92, #100, #89, #24, #74; SPEC §3).
-//! Proved against resolution and fenced against hidden state access.
+//! R280 (SPEC §10.8, §10.9, §10.10, R429): preview formula values for cards whose text computes
+//! numbers from public state (SPEC §3), fenced against hidden state access.
 
 use jackioh_cards::{card_def, scripts_of};
 use jackioh_engine::subsystems::FuseArgs;
@@ -15,10 +14,9 @@ const SPITEFUL_STAB: &str = "core-070";
 const FED_FAUCI: &str = "core-091";
 const COMBO_INDEX: &str = "core-093";
 
-/// R583: C+ #44 Simplicity Audit and #45 Complexity Audit, whose Radiant face previews a set of cards.
+/// R583: C+ #44 and #45 Audits, whose Radiant face previews a set of cards.
 const AUDITS: [&str; 2] = ["classicplus-044", "classicplus-045"];
 
-/// R280's six, in index order.
 const PREVIEWED: [&str; 6] = [
     BREAD_AND_BUTTER,
     MATH_EQUATION,
@@ -28,7 +26,7 @@ const PREVIEWED: [&str; 6] = [
     FED_FAUCI,
 ];
 
-/// Patch v0.2.0's Classic cards that declare one (R280), each proved in its own block below.
+/// Classic cards that declare a preview (R280), proved in blocks below.
 const CURSE: &str = "classic-001"; // Curse of the Forgotten Classic
 const PLAGUE_NUKE: &str = "classic-043"; // Plague Nuke
 const LIZARDS_BREATH: &str = "classic-019"; // Lizard's Breath
@@ -43,32 +41,29 @@ const CLASSIC_PREVIEWED: [&str; 6] = [
     PLAGUE_DOCTOR,
     SIPHON_SQUAD,
 ];
-/// Patch v0.2.0's cards that declare preview, each proved in its own block below (R280).
+/// Cards that declare a preview (R280), proved in blocks below.
 const DATACENTER_FIRE: &str = "classicplus-t-ai-06";
 const TWICE_FORWARD: &str = "classicplus-074";
 const NEW_SET_PREVIEWED: [&str; 2] = [TWICE_FORWARD, DATACENTER_FIRE];
 
-/// Patch v0.2.0's Classic+ cards #1–#39 that declare one (R280), each proved in its own test file.
-const SNAKE: &str = "classicplus-003"; // Second Amendment Snake: C+ #3's hits: test/classic-plus/003-second-amendment-snake.test.ts
-const FROZEN_WASTES: &str = "classicplus-012-6"; // Frozen Wastes: C+ #12.6's exiles: test/classic-plus/012-6-frozen-wastes.test.ts
-const BOOK_WORM: &str = "classicplus-039"; // Book Worm: C+ #39 Book Worm's N: test/classic-plus/039-book-worm.test.ts
+/// Classic+ #1–#39 that declare one (R280), proved in their test files.
+const SNAKE: &str = "classicplus-003"; // Second Amendment Snake
+const FROZEN_WASTES: &str = "classicplus-012-6"; // Frozen Wastes
+const BOOK_WORM: &str = "classicplus-039"; // Book Worm
 const CLASSIC_PLUS_C_PREVIEWED: [&str; 3] = [SNAKE, FROZEN_WASTES, BOOK_WORM];
 
-const EDWIN: &str = "stinkyscapeplus-162"; // Edwin Van’Spacechief: Combo gain
-/// R280 formula cards from Stinkyscape+, each proved in its own script file.
+const EDWIN: &str = "stinkyscapeplus-162"; // Edwin Van’Spacechief
 const STINKYSCAPE_PLUS_R280: [&str; 1] = [EDWIN];
 
-const KYS_FFT: &str = "felinorsvshumans-091"; // KY's Log Exp of the FFT: X√(log₂X) at the mana held
-/// R280 formula cards of the held Felinors vs Humans set (R5235000), each proved in its own script file.
+const KYS_FFT: &str = "felinorsvshumans-091"; // KY's Log Exp of the FFT
+/// R280 formula cards of Felinors vs Humans (R5235000).
 const FELINORS_VS_HUMANS_R280: [&str; 1] = [KYS_FFT];
 
-/// Meditative cards that declare one, each proved in its own script file: #8, and #40 Feng Shui's
-/// last-element lines (R280, R982).
+/// Meditative previewing cards: #8 and #40 Feng Shui (R280, R982).
 const MEDITATIVE_PREVIEWED: [&str; 2] = ["meditative-008", "meditative-040"];
 
-/// R2476000: the cards that show what they remember, each proved in its own script file (issue #2476's
-/// pass over the catalog). Palantir's base face Tributes on its first steal, so only its Radiant face
-/// counts; Memory Leak's Radiant face chooses no mode, so only its base face marks one.
+/// R2476000: the cards that show what they remember. Palantir's base face Tributes on its first steal, so
+/// only its Radiant face counts; Memory Leak's Radiant face chooses no mode, so only its base face marks one.
 const REMEMBERED: [&str; 38] = [
     "core-022",
     "core-039",
@@ -101,26 +96,24 @@ const REMEMBERED: [&str; 38] = [
     "stinkyscape-171",
     "stinkyscape-172",
     "stinkyscapeplus-093",
-    // The Stinkyscape+ release (#3573): #42 Force Projector's and #123 Oct's damage pool left (R3550004),
-    // and the Warhero Token's worth.
+    // Stinkyscape+ (R3550004): #42 Force Projector's and #123 Oct's damage pool, the Warhero Token.
     "stinkyscapeplus-042",
     "stinkyscapeplus-123",
     "stinkyscapeplus-t-warhero-token",
     "traininggrounds-025",
     "traininggrounds-057",
-    // The held Infinite Assault (R4577000): IA #14 Overflow Error's count of the opponent's plays this
-    // turn, C+ T-AI-8 Rate Limit's.
+    // IA (R4577000): #14 Overflow Error's and C+ T-AI-8 Rate Limit's counts of the opponent's plays.
     "infiniteassault-014",
     "felinorsvshumans-129",
 ];
-/// R2476000: of `REMEMBERED`, the one whose base face alone previews, and the one whose Radiant face alone does.
+/// R2476000: of `REMEMBERED`, the card whose base face alone previews and the one whose Radiant alone does.
 const BASE_FACE_ONLY: &str = "classicplus-034";
 const RADIANT_FACE_ONLY: &str = "classic-004";
 
-const RAPID_REPLENISH: &str = "core-010"; // Rapid Replenish: Combo 3, so nothing at one play — a free anchor
+const RAPID_REPLENISH: &str = "core-010"; // Rapid Replenish: Combo 3, a free anchor
 const TEMPO_TIMMY: &str = "core-011"; // Tempo Timmy
 const BIG_D_FENDER: &str = "core-001"; // Big D-fender
-const MENACE: &str = "core-019"; // Midrange Menace: library filler, and a target that survives
+const MENACE: &str = "core-019"; // Midrange Menace: library filler
 const STOCKPILE: &str = "core-005";
 
 fn at_enemy_hero() -> Value {
@@ -141,7 +134,7 @@ fn face_of(radiant: bool) -> FaceKind {
     }
 }
 
-/// A face's text as it is printed: its declared numbers filled in at their printed values (R386, R482).
+/// A face's text as printed: its declared numbers filled in at their printed values (R386, R482).
 fn text_of(id: &str, face: FaceKind) -> String {
     fill_params(&card_def(id), face, None)
 }
@@ -243,8 +236,8 @@ fn seal(pile: &mut Vec<CardInstance>, fence: Fence, player: PlayerId, what: &str
     }
 }
 
-/// A copy of `state` for a preview hook to answer on, with every library and every hand fenced as
-/// given and, when `flip_active`, the other seat active (a hook reads `yourTurn` instead, README §1).
+/// A copy of `state` for a preview hook, libraries and hands fenced as given, the other seat active if
+/// `flip_active` (a hook reads `yourTurn`, README §1).
 fn fenced(
     state: &GameState,
     self_id: &str,
@@ -282,9 +275,7 @@ fn guarded(state: &GameState, self_id: &str) -> (GameState, CardInstance) {
 mod r280_the_core_cards_that_declare_preview {
     use super::*;
 
-    // R372 added #93 Combo-Index, whose grade is a counter on the card in play, so its hook answers
-    // on the field only; the hand-based tests below keep to the six, and 093-combo-index.test.ts
-    // proves its values.
+    // R372: #93 Combo-Index grades a counter on the card in play, so it previews on the field only.
     #[test]
     fn r280_r372_r583_r2476000_are_exactly_18_31_38_40_70_91_and_93_the_new_sets_listed_ones_and_the_remembering_ones_and_stinkyscapeplus_162_on_both_faces()
      {
@@ -313,8 +304,7 @@ mod r280_the_core_cards_that_declare_preview {
         assert_eq!(hooked, expected);
         for id in &hooked {
             let card = &cards[id.as_str()];
-            // R583: an Audit's base face marks nothing; its Radiant face "highlights targets". R2476000:
-            // Palantir's base face counts no steals.
+            // R583: an Audit's base face marks nothing; R2476000: nor does Palantir's.
             if AUDITS.contains(&id.as_str()) || id == RADIANT_FACE_ONLY {
                 assert!(card.base.preview.is_none(), "{id} base");
             } else {
@@ -366,7 +356,6 @@ mod r280_the_core_cards_that_declare_preview {
                 .map(|entry| entry.label)
                 .collect()
         };
-        // Issue #4440: and the bonus a Float adds.
         assert_eq!(
             labels(BREAD_AND_BUTTER, FaceKind::Base),
             vec!["X = the Float + 1"]
@@ -396,7 +385,6 @@ mod r280_the_core_cards_that_declare_preview {
             labels(ECHOES, FaceKind::Radiant),
             vec!["twice the cards in your exile"]
         );
-        // Its damage line, the last under its Pierce (issue #4154).
         let damage_line = |face: FaceKind| {
             text_of(SPITEFUL_STAB, face)
                 .rsplit('\n')
@@ -424,8 +412,7 @@ mod r280_the_core_cards_that_declare_preview {
         assert_eq!(labels(EDWIN, FaceKind::Radiant), vec!["+4X"]);
     }
 }
-
-// #18 Bread and Butter: the active player's current mana
+// #18 Bread and Butter
 
 mod c18_bread_and_butter_previews_the_bread_tokens_x_r280 {
     use super::*;
@@ -456,7 +443,6 @@ mod c18_bread_and_butter_previews_the_bread_tokens_x_r280 {
     fn r280_base_3_unspent_mana_on_its_controllers_turn_previews_4_and_the_turns_end_makes_a_4_4() {
         jackioh_cards::register_all();
         let mut s = trap(FaceKind::Base, PlayerId::P1, Some(3), None, false);
-        // Issue #4440: the Float and the bonus of 1.
         assert_eq!(value_of(&s.view(PlayerId::P1).you.backrow[0]), 4);
 
         s.end_turn();
@@ -470,7 +456,6 @@ mod c18_bread_and_butter_previews_the_bread_tokens_x_r280 {
     fn r280_radiant_2_unspent_mana_previews_3_2_3_9_and_the_turns_end_makes_a_9_9() {
         jackioh_cards::register_all();
         let mut s = trap(FaceKind::Radiant, PlayerId::P1, Some(2), None, false);
-        // Issue #4440: 3 × the Float and the bonus of 3.
         assert_eq!(value_of(&s.view(PlayerId::P1).you.backrow[0]), 9);
 
         s.end_turn();
@@ -490,7 +475,7 @@ mod c18_bread_and_butter_previews_the_bread_tokens_x_r280 {
 
         s.end_turn();
 
-        // R52: p2 ended with 4, and the 5/5 (issue #4440's + 1) is the trap's controller's.
+        // R52: p2 ended with 4; the 5/5 (4 + 1) is the controller's.
         let token = must(
             s.unit(PlayerId::P1, 2).map(|card| card.id.clone()),
             "the Bread Token",
@@ -517,13 +502,11 @@ mod c18_bread_and_butter_previews_the_bread_tokens_x_r280 {
         jackioh_cards::register_all();
         let s = trap(FaceKind::Radiant, PlayerId::P1, Some(1), None, true);
 
-        // Issue #4440: 3 × a Float of 1, and the bonus of 3.
         assert_eq!(value_of(&s.view(PlayerId::P1).you.backrow[0]), 6);
         assert_eq!(value_of(&s.view(PlayerId::P2).opponent.backrow[0]), 6);
     }
 }
-
-// #31 KY's Math Equation: its own count of plays (R429)
+// #31 KY's Math Equation
 
 mod c31_kys_math_equation_previews_its_damage_r280 {
     use super::*;
@@ -536,7 +519,7 @@ mod c31_kys_math_equation_previews_its_damage_r280 {
             },
             "p2": { "field": [MENACE], "hand": [MATH_EQUATION] },
         }));
-        // R429: the plays it has had before, which the harness cannot seed.
+        // R429: its prior plays, which the harness cannot seed.
         let card = must(held(&s, PlayerId::P1, MATH_EQUATION), "p1's Equation").id;
         must(find_instance_mut(s.state_mut(), &card), "p1's Equation").times_played = Some(times_played);
         s
@@ -555,17 +538,17 @@ mod c31_kys_math_equation_previews_its_damage_r280 {
 
     #[test]
     fn r280_r429_base_played_0_times_before_costmod_0_previews_1_and_deals_exactly_that() {
-        previews_and_deals(FaceKind::Base, 0, 0, 1); // its 1st play: Fib(1 + 1)
+        previews_and_deals(FaceKind::Base, 0, 0, 1); // 1st play: Fib(1 + 1)
     }
 
     #[test]
     fn r280_r429_base_played_2_times_before_costmod_0_previews_3_and_deals_exactly_that() {
-        previews_and_deals(FaceKind::Base, 2, 0, 3); // its 3rd play: Fib(3 + 1)
+        previews_and_deals(FaceKind::Base, 2, 0, 3); // 3rd play: Fib(3 + 1)
     }
 
     #[test]
     fn r280_r429_base_played_0_times_before_costmod_3_previews_1_and_deals_exactly_that() {
-        previews_and_deals(FaceKind::Base, 0, 3, 1); // R67: a (4) Equation's 1st play still deals Fib(1 + 1)
+        previews_and_deals(FaceKind::Base, 0, 3, 1); // R67: a (4) Equation's 1st play: Fib(1 + 1)
     }
 
     #[test]
@@ -614,8 +597,7 @@ mod c31_kys_math_equation_previews_its_damage_r280 {
         assert_eq!(value_of(&hand_card(&s.view(PlayerId::P2), &theirs)), 1);
     }
 }
-
-// #38 Quickstriker: its controller's plays this turn
+// #38 Quickstriker
 
 mod c38_quickstriker_previews_x_the_count_the_next_play_reads_r280 {
     use super::*;
@@ -642,7 +624,7 @@ mod c38_quickstriker_previews_x_the_count_the_next_play_reads_r280 {
         assert_eq!(x2, 2);
         s.play(BIG_D_FENDER, json!({}));
 
-        // The same X on both faces; the Radiant face deals it twice over, as one hit (R281).
+        // The same X on both faces; the Radiant deals it twice, as one hit (R281).
         assert_eq!(hits_on(&s, PlayerId::P2), vec![x1 * multiple, x2 * multiple]);
         assert_eq!(value_of(&s.view(PlayerId::P2).opponent.backrow[0]), 3);
     }
@@ -670,8 +652,7 @@ mod c38_quickstriker_previews_x_the_count_the_next_play_reads_r280 {
         assert_eq!(value_of(&hand_card(&s.view(PlayerId::P1), &card)), 2);
     }
 }
-
-// #40 Echoes of the Forgotten: its controller's exile count
+// #40 Echoes of the Forgotten
 
 mod c40_echoes_of_the_forgotten_previews_its_start_of_turn_damage_r280 {
     use super::*;
@@ -688,8 +669,7 @@ mod c40_echoes_of_the_forgotten_previews_its_start_of_turn_damage_r280 {
         }));
 
         assert_eq!(value_of(&s.view(PlayerId::P1).you.backrow[0]), expected);
-        // A public Field Spell: the other seat sees the same number, and the opponent's pile of 5 is
-        // not counted (R72).
+        // A public Field Spell: the other seat sees the same; the opponent's pile of 5 is not counted (R72).
         assert_eq!(value_of(&s.view(PlayerId::P2).opponent.backrow[0]), expected);
 
         s.start_turn();
@@ -707,8 +687,7 @@ mod c40_echoes_of_the_forgotten_previews_its_start_of_turn_damage_r280 {
         exile_count_deals(FaceKind::Radiant, 6);
     }
 }
-
-// #70 Spiteful Stab: its controller's hero health and exile count
+// #70 Spiteful Stab
 
 mod c70_spiteful_stab_previews_its_damage_r280 {
     use super::*;
@@ -765,8 +744,7 @@ mod c70_spiteful_stab_previews_its_damage_r280 {
         previews_and_deals(FaceKind::Radiant, 21, 1, 9); // 4 + 3 + 2
     }
 }
-
-// #91 Fed Fauci: its own Plague Counters
+// #91 Fed Fauci
 
 mod c91_fed_fauci_previews_the_mana_its_next_start_of_turn_gives_r280 {
     use super::*;
@@ -786,7 +764,7 @@ mod c91_fed_fauci_previews_the_mana_its_next_start_of_turn_gives_r280 {
         assert_eq!(value_of(&s.view(PlayerId::P1).you.units[0]), expected);
         assert_eq!(value_of(&s.view(PlayerId::P2).opponent.units[0]), expected);
 
-        s.end_turn(); // p2 ends; p1's turn starts: the refresh, then the hook (R62)
+        s.end_turn(); // p1's turn starts: the refresh, then the hook (R62)
 
         s.expect_mana(PlayerId::P1, 4 + expected);
     }
@@ -815,9 +793,9 @@ mod c91_fed_fauci_previews_the_mana_its_next_start_of_turn_gives_r280 {
 mod t_ai_6_datacenter_fire_previews_the_damage_each_hero_would_take_r280 {
     use super::*;
 
-    const TWINSPELL: &str = "core-079"; // Twinspell: a Field Spell
-    const FARM: &str = "core-058"; // Rush Token Farm: a Field Spell
-    const HEROIC_POWER: &str = "core-098"; // Heroic Power: a Field Spell, Indestructible
+    const TWINSPELL: &str = "core-079"; // Twinspell
+    const FARM: &str = "core-058"; // Rush Token Farm
+    const HEROIC_POWER: &str = "core-098"; // Heroic Power
 
     fn up(def_id: &str, lane: i32) -> Value {
         json!({ "def": def_id, "faceUp": true, "lane": lane })
@@ -918,7 +896,6 @@ mod t_ai_6_datacenter_fire_previews_the_damage_each_hero_would_take_r280 {
         }
     }
 }
-
 // A fused card's list (R102)
 
 mod r280_a_fused_core_card_lists_its_ingredients_previews_in_order {
@@ -948,9 +925,8 @@ mod r280_a_fused_core_card_lists_its_ingredients_previews_in_order {
             shown_of(&hand_card(&s.view(PlayerId::P1), &fused.id)),
             "the fused card's preview",
         );
-        // #31's half reads the fused card's own count of plays, none yet (R429): its 1st play, Fib(0 + 1 +
-        // 1) = 1. #70's half reads 20 health (missing 10: +2) and one exiled card: 2 + 2 + 1 = 5. #70's
-        // label is its damage line, the last under its Pierce (issue #4154).
+        // #31's half: no plays yet (R429), Fib(0 + 1 + 1) = 1. #70's half: 20 health (+2) and one exile:
+        // 2 + 2 + 1 = 5. Its label is its damage line, the last under its Pierce.
         let stab_line = text_of(SPITEFUL_STAB, FaceKind::Base)
             .rsplit('\n')
             .next()
@@ -963,8 +939,7 @@ mod r280_a_fused_core_card_lists_its_ingredients_previews_in_order {
                 { "label": stab_line, "value": 5 },
             ])
         );
-        // A fused definition declares no numbers of its own (R102); its text writes its ingredients'
-        // `{key}`s, which the view's numbers fill, as the client fills them (R386).
+        // The fused definition declares no numbers (R102); the view fills its ingredients' `{key}`s (R386).
         let values = params_view(s.state(), s.card(fused.id.as_str())).unwrap_or_default();
         let text = must(
             s.state().transient_defs.get(&fused.def_id).map(|def| {
@@ -1006,10 +981,7 @@ mod r280_a_fused_core_card_lists_its_ingredients_previews_in_order {
         );
     }
 }
-
-// =============================================================================================
-// R2476000: a fused card's ingredients each show what their own text remembered (R102)
-// =============================================================================================
+// R2476000: a fused card's ingredients (R102)
 
 mod r2476000_a_fused_card_previews_what_each_ingredient_remembers {
     use super::*;
@@ -1018,8 +990,7 @@ mod r2476000_a_fused_card_previews_what_each_ingredient_remembers {
     const POINTMASTER: &str = "core-020";
 
     /// Two Carnivorous Cubes crafted into one card each eat a Unit and remember it under their own key
-    /// (`eaten@0`, `eaten@1`, R102). Each ingredient's preview reads its own, as its text does: the
-    /// fused card names both meals, in ingredient order, each after its own "remember it".
+    /// (`eaten@0`, `eaten@1`, R102); each ingredient's preview reads its own, in order.
     #[test]
     fn r2476000_r102_a_crafted_cube_cube_names_both_meals_each_after_its_own_remember_it() {
         jackioh_cards::register_all();
@@ -1067,7 +1038,6 @@ mod r2476000_a_fused_card_previews_what_each_ingredient_remembers {
         );
     }
 
-    /// The fused unit's view as p1 reads it, by id.
     fn fused_view(s: &Scenario, id: &str) -> Value {
         let view = json_of(&s.view(PlayerId::P1));
         view["you"]["units"]
@@ -1079,8 +1049,7 @@ mod r2476000_a_fused_card_previews_what_each_ingredient_remembers {
             .unwrap_or(Value::Null)
     }
 }
-
-// Classic #19 Lizard's Breath: the pile or piles that count now (R280)
+// Classic #19 Lizard's Breath
 
 mod c_19_lizards_breath_previews_the_pile_or_piles_that_would_count_now_r280 {
     use super::*;
@@ -1583,8 +1552,7 @@ mod c_1_curse_of_the_forgotten_classic_previews_n_its_one_hit_r280 {
         }
     }
 }
-
-// C #43 Plague Nuke: the mana it would give, the Plague Counters on the Units on the field
+// C #43 Plague Nuke
 
 mod c_43_plague_nuke_previews_the_mana_it_would_give_now_r280 {
     use super::*;
@@ -1603,7 +1571,7 @@ mod c_43_plague_nuke_previews_the_mana_it_would_give_now_r280 {
     }
 
     fn gained(s: &Scenario) -> i32 {
-        // The Spell paid (4) of 4; read off p1's own view (§10.8).
+        // The Spell paid (4) of 4; read from p1's view (§10.8).
         s.view(PlayerId::P1).you.mana.current
     }
 
@@ -1791,8 +1759,7 @@ mod r280_r583_c_44_and_45_preview_the_permanents_they_would_exile {
         }
     }
 }
-
-// C+ #74 Twice Forward One Step Backwards: the opponent's plays since it was set, its controller's alone
+// C+ #74 Twice Forward One Step Backwards
 
 mod c_74_twice_forward_previews_the_plays_it_has_counted_to_its_controller_alone_r280_r33 {
     use super::*;
@@ -1878,8 +1845,7 @@ mod c_74_twice_forward_previews_the_plays_it_has_counted_to_its_controller_alone
         }
     }
 }
-
-// C #59 Plague Doctor: N, every Plague Counter on the field and its Cry's own placement
+// C #59 Plague Doctor
 
 mod c_59_plague_doctor_previews_n_the_hit_its_cry_deals_r280 {
     use super::*;
@@ -1937,7 +1903,7 @@ mod c_59_plague_doctor_previews_n_the_hit_its_cry_deals_r280 {
 
     #[test]
     fn r280_base_in_hand_it_previews_7_and_its_cry_then_deals_exactly_that() {
-        // 6 on the field and the 1 its Cry places (patch v0.3.10, #831).
+        // 6 on the field and the 1 its Cry places.
         in_hand_previews_the_hit(FaceKind::Base, 7);
     }
 
@@ -2036,8 +2002,7 @@ mod c_59_plague_doctor_previews_n_the_hit_its_cry_deals_r280 {
         assert!(!json_of(&theirs).to_string().contains(DOCTOR_LABEL));
     }
 }
-
-// C #88 Siphon Squad: X, twice the Units its controller's opponent controls (base face only)
+// C #88 Siphon Squad
 
 mod c_88_siphon_squad_previews_x_the_attack_its_aura_takes_off_each_enemy_unit_r280 {
     use super::*;
@@ -2058,7 +2023,7 @@ mod c_88_siphon_squad_previews_x_the_attack_its_aura_takes_off_each_enemy_unit_r
         }))
     }
 
-    /// R686: the set Siphon shows its face, as its own start of turn leaves it, and wakes (R1149000).
+    /// R686: the set Siphon shows its face as its own start of turn leaves it, and wakes (R1149000).
     fn reveal(s: &mut Scenario) {
         let siphon = must(
             s.backrow(PlayerId::P1, 1).map(|card| card.id.clone()),
@@ -2189,8 +2154,7 @@ mod c_88_siphon_squad_previews_x_the_attack_its_aura_takes_off_each_enemy_unit_r
 mod c_46_divine_favor_previews_how_many_cards_it_would_draw_now_r280 {
     use super::*;
 
-    // It reads both hands' sizes, which are public
-    // (§10.8), and nothing of what is in them.
+    // Both hands' sizes are public (§10.8); nothing of their contents is read.
     const LABEL: &str = "Draw";
 
     fn drawn_by_p1(events: &[GameEvent]) -> usize {

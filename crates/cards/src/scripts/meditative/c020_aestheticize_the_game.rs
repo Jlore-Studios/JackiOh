@@ -1,15 +1,8 @@
-//! Meditative #20 Aestheticize the Game (SPEC §8.8 row 20). (0) Spell, Quickdraw, Wincon, Mythic.
-//!   Base:    "Tradable / Choose one. You also win while it's true: your hero has {health}+ Health; your graveyard
-//!             has {graveyard}+ cards; or your Units total {board}+ Attack and {board}+ Health."
-//!   Radiant: the same with 90s, then: "Draw {draw}."
-//!
-//! Tradable on both faces (issue #3138) is catalog data (§6.1, R1838000): the engine Trades it from the
-//! hand, which is no play (R1838002), so no condition is installed. Quickdraw puts it in the opening hand.
-//!
-//! ME-WIN's chosen condition (R848–R850): the three modes are declared (R81), and the chosen one
+//! Meditative #20 Aestheticize the Game (SPEC §8.8 row 20, §6.1, R81, R275, R458, R848–R850, R1838000, R1838002).
+//! Tradable is catalog data: the engine Trades it from the hand, which is no play, so no condition is
+//! installed. Quickdraw puts it in the opening hand. The three modes are declared, and the chosen one
 //! installs a rest-of-game player effect on the caster, `altWin { condition, threshold }` (never
-//! expiring, R458), public on the view with its progress. The designer's Radiant face was only 10%
-//! easier; its draw is R275's Spell rider.
+//! expiring), public on the view with its progress. The Radiant face's draw is R275's Spell rider.
 
 use jackioh_engine::prelude::*;
 
@@ -56,7 +49,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// Meditative #20 Aestheticize the Game — SPEC §8.8 row 20, BUILD M10 row M 20.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -68,8 +60,8 @@ mod tests {
 
     const GAME: &str = "meditative-020";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Unit with Stack.
+    const FILLER: &str = "core-005"; // Stockpile
+    const FIENDER: &str = "core-092"; // Felinor Fiender
 
     fn board(hand: Value) -> Scenario {
         scenario(json!({
@@ -97,9 +89,8 @@ mod tests {
         }).collect()
     }
 
-    /// Issue #3138: Tradable on both faces. From the opening hand, a Trade puts it into the deck under the top
-    /// card and draws a card, at no mana, once a turn (R1838000), and it is no play (R1838002): no
-    /// condition is installed and the Radiant draw rider does not run.
+    /// Tradable on both faces: from the opening hand a Trade puts it under the top card and draws one,
+    /// free, once a turn (R1838000); it is no play (R1838002), so no condition and no Radiant draw.
     #[test]
     fn issue_3138_both_faces_are_tradable_from_the_opening_hand_once_a_turn() {
         for radiant in [false, true] {
@@ -195,11 +186,9 @@ mod tests {
             let mut s = board(json!([GAME]));
             s.state_mut().players.p1.hero.health = 0;
             s.state_mut().players.p1.mana.current = 10;
-            // Health 0 still meets nothing, so hold the win first, then fall to 0.
             s.state_mut().players.p1.hero.health = 100;
             play_mode(&mut s, HEALTH_MODE);
             assert!(s.state().result.is_some(), "100 health wins at once");
-            // A met graveyard win held while the hero falls to 0: the loss still wins.
             let mut s = board(json!([GAME, FILLER]));
             play_mode(&mut s, GRAVEYARD_MODE);
             assert!(s.state().result.is_none());
@@ -256,7 +245,6 @@ mod tests {
         #[test]
         fn r850_it_wins_only_once_its_effect_list_closes() {
             crate::register_all();
-            // The Radiant face: the win is met at once, and the draw after it still resolves.
             let mut s = board(json!([{ "def": GAME, "radiant": true }]));
             s.state_mut().players.p1.hero.health = 90;
             let library = s.state().players.p1.library.len();

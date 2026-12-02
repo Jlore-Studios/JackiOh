@@ -1,11 +1,8 @@
-//! SPEC §8.13 IA #109 Revenant Process ((2) Unit, Rare, 4/2 → 8/4), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reborn\nWhen this returns by Reborn, it gains +{buff}/+{buff}." (buff 3)
-//!   Radiant: "Reborn\nWhen this returns by Reborn, it gains +{buff}/+{buff}." (buff 6)
-//!
-//! S T-Drone Corvette's `arrived` shape on `Summoned`: the trigger fires only when the event names
-//! its own id and the live card came back by Reborn (`returned_by_reborn`, R4589004 — `Summoned.via`
-//! never reaches a trigger, R2783001). The return sets the body to 1 Health first, so a 4/2 comes
-//! back with 7 Attack and 4 of 5 Health: the buff lands after the return.
+//! SPEC §8.13 IA #109 Revenant Process (R4577000).
+//! S T-Drone Corvette's `arrived` shape on `Summoned`: fires only when the event names its own id
+//! and the live card came back by Reborn (`returned_by_reborn`, R4589004; `Summoned.via` never
+//! reaches a trigger, R2783001). The return sets 1 Health first, so a 4/2 comes back with 7 Attack
+//! and 4 of 5 Health.
 
 use jackioh_engine::effects::buff;
 use jackioh_engine::prelude::*;
@@ -55,7 +52,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #109 Revenant Process — SPEC §8.13 row 109 (R4589004).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -66,7 +62,6 @@ mod tests {
 
     const HIT_JOB: &str = "core-016"; // Hit Job: the kill
 
-    /// p1 plays the Revenant, then kills it.
     fn returned(radiant: bool) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "p1": {

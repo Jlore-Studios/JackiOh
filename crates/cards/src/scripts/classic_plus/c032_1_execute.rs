@@ -1,18 +1,13 @@
-//! C+ #32.1 Execute (SPEC §8.7 row 32.1; §4, §6.3 Destroy, R46, R59, R81). (1) Spell token, printed Epic.
-//!   Base:    "Destroy a damaged Unit."
-//!   Radiant: "Destroy every damaged enemy Unit."
-//!
-//! The base face's target is one damaged Unit on either side; with none the Spell fizzles and still
-//! counts as played (§8's Conventions). The Radiant face names no target: every damaged enemy Unit it
-//! may affect is marked at once (an Immune to Spells Unit is not among them), the one state check after
-//! the list collecting them together (R59).
+//! C+ #32.1 Execute (SPEC §8.7 row 32.1, §4, §6.3, §8, R46, R59, R81).
+//! With no damaged Unit the base face fizzles and still counts as played (§8's Conventions). The Radiant
+//! face names no target: every damaged enemy Unit it may affect is marked at once (an Immune to Spells
+//! Unit is not among them), one state check after the list collecting them (R59).
 
 use jackioh_engine::effects::{ForEachCardArgs, cards_in_scope, destroy, for_each_card};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-032-1";
 
-/// R81: one damaged Unit, either side.
 fn damaged_unit() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"], "damaged": true }))]
 }
@@ -46,7 +41,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #32.1 Execute — SPEC §8.7 row 32.1, BUILD M9 Classic+ row C+ 32.1.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -57,12 +51,10 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const EXECUTE: &str = "classicplus-032-1";
-    /// #19 Midrange Menace 9/9 and #11 Tempo Timmy 3/3.
     const MENACE: &str = "core-019";
     const TIMMY: &str = "core-011";
-    /// C #41 State of the Game, Indestructible.
     const UNBREAKABLE: &str = "classic-041";
-    /// C #80, Indestructible and no Immutable, so a Spell may target it (State of the Game may not since #2179).
+    /// C #80, Indestructible and no Immutable, so a Spell may target it.
     const BIG_MAX: &str = "classic-080";
     const FILLER: &str = "core-005";
 

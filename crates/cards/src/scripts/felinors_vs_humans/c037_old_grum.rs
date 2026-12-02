@@ -1,14 +1,9 @@
-//! SPEC §8.14 FvH #37 Old Grum ((2) Unit, Legendary, 20/20 → 40/40), a card of the held Felinors vs Humans
-//! set (R5235000).
-//!   Base:    "GIGA, Untributable, Reborn\nAura: This is summoning sick until it is Reborn."
-//!   Radiant: "GIGA, Reborn\nAura: This is summoning sick until it is Reborn."
-//!
-//! Engine: GIGA (four zones, two lanes wide, taken as it enters, R3546000, R3546002), Untributable (the base
-//! face alone) and Reborn are catalog data. The Aura is `Script.stays_sick` (R5237004) with the read "it has
-//! not come back by Reborn" (`returned_by_reborn`): OR-ed into `combat::is_sick`, it cannot declare an attack
-//! while the read holds, whatever turn it entered (FV2 #37); Rush or Charge would lift it as they lift any
-//! sickness. Its Reborn body (R83) is marked returned, so it is sick only on the turn it returns, a new
-//! arrival (R174), and attacks from the turn after. Declares no numbers. Built by S01 (#5251).
+//! SPEC §8.14 FvH #37 Old Grum (R5235000).
+//! GIGA (four zones, two lanes wide, taken as it enters, R3546000, R3546002), Untributable and Reborn are
+//! catalog data. The Aura is `Script.stays_sick` (R5237004) with the read `returned_by_reborn`: OR-ed into
+//! `combat::is_sick`, it cannot attack while the read holds, whatever turn it entered; Rush or Charge lift
+//! it as any sickness. Its Reborn body (R83) is marked returned, so it is sick only on the turn it returns,
+//! a new arrival (R174).
 
 use jackioh_engine::prelude::*;
 
@@ -22,14 +17,12 @@ fn old_grum() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The same Aura on both faces; the Radiant face's want of Untributable and its line are catalog data.
     CardScripts {
         base: old_grum(),
         radiant: old_grum(),
     }
 }
 
-// FvH #37 Old Grum — SPEC §8.14 row 37 (R5237004, R83, R3546000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -41,10 +34,9 @@ mod tests {
     const HIT_JOB: &str = "core-016"; // Hit Job: the kill that brings it back by Reborn
     const ROCK: &str = "core-066"; // The Rock: a Tribute 1 Unit
     const VANILLA: &str = "stand-in (1) 4/4";
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
+    const FILLER: &str = "core-005"; // Stockpile: always playable, so no turn ends by itself.
 
-    /// R5237004: standing since before this turn and never Reborn, it is sick now and on its
-    /// controller's later turns alike.
+    /// Standing since before this turn, never Reborn: sick now and on its controller's later turns.
     fn sick_until_reborn(radiant: bool) {
         let mut s = scenario(json!({
             "p1": { "hand": [FILLER], "field": [{ "def": ID, "lane": 1, "radiant": radiant }], "library": filler(6) },
@@ -61,8 +53,6 @@ mod tests {
         s.expect_health(P2, HERO_HEALTH);
     }
 
-    /// R5237004, R83: played and killed, its Reborn body is sick the turn it returns and attacks from
-    /// the turn after.
     fn reborn_body_attacks_a_turn_later(radiant: bool) {
         let mut s = scenario(json!({
             "p1": {
@@ -85,8 +75,7 @@ mod tests {
         assert!(!s.attacks_of(&back).is_empty(), "the Reborn body may attack");
     }
 
-    /// Old Grum (`radiant` its face) in lanes 1 and 2 and a Vanilla in lane 3 on p1's side; p1 holds a
-    /// The Rock, whose Tribute 1 may take a Unit of theirs.
+    /// Old Grum in lanes 1 and 2 and a Vanilla in lane 3 on p1's side; p1 holds The Rock (Tribute 1).
     fn beside_a_tribute(radiant: bool) -> (Scenario, CardInstance, CardInstance) {
         let s = scenario(json!({
             "p1": {
@@ -102,7 +91,6 @@ mod tests {
         (s, grum, other)
     }
 
-    /// The ids of the Units The Rock's Tribute may take.
     fn tributable(s: &Scenario) -> Vec<String> {
         legal_tribute_units(s.state(), P1, s.card(ROCK))
             .into_iter()

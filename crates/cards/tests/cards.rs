@@ -1,4 +1,4 @@
-//! The one integration-test binary for the cross-card tests (SURFACE §1): every
-//! `packages/cards/test/<x>.test.ts` that is not a per-card file is a module of `cross/`.
+//! The cross-card integration tests (SURFACE §1): each non-per-card `packages/cards/test/<x>.test.ts`
+//! is a module of `cross/`.
 
 mod cross;

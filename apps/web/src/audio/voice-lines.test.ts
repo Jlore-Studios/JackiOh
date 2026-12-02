@@ -158,11 +158,9 @@ function usedEffects(): Set<string> {
  * #5190, #5217: the spell verbs' bank effects that no card names yet (the card parts, #5187, will). Written
  * out here, never read off the verb table, so a card that names one fails "R655 takes an effect off
  * UNUSED_VERB_EFFECTS once a card names it" until the name is taken off, and the list only shrinks.
- * Classic #5 Tesla (#5192) names the lightning ones.
+ * Classic #5 Tesla (#5192) names the lightning ones, and Stinkyscape (#5196) the poison and holy ones.
  */
-const UNUSED_VERB_EFFECTS: readonly string[] = [
-  "poisonWind", "poisonTail",
-];
+const UNUSED_VERB_EFFECTS: readonly string[] = [];
 
 /** A voice and its words: one text, or (R5188000) a pool of lines. */
 function isLine(value: unknown): boolean {

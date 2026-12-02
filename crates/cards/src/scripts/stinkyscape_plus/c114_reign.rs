@@ -1,12 +1,6 @@
-//! SPEC §8.12 S+ #114 Reign, a card of the Stinkyscape+ set (R1420, R3535000). Built by S12 (#3545).
-//!   Base:    "Tribute 2, Windfury, Ranged, Cleave, Armor 5. Damage also Burns {burns}." (burns 4)
-//!   Radiant: "Tribute 2, Rush, Windfury, Ranged, Cleave, Armor 10. Damage also Burns {burns}." (burns 8)
-//!
-//! Since issue #5382 (R5382004): Tribute 2 is the script's `tribute` (R101, R366) and the Burns the rider
-//! (R3540002), N declared as `burns` (R386), both through `crate::automa`; the keywords and the Armor are
-//! catalog data. Through v0.7.0 it printed Tribute 3, Immutable, Immune to Spells, Pierce and Armor 4 on
-//! both faces and no Rush (`script_before_5382`, R767000); issue #4292 took the Radiant face's Rush, which
-//! issue #5382 gave back.
+//! SPEC §8.12 S+ #114 Reign (R1420, R3535000, R5382004, R101, R366, R3540002, R386, R767000).
+//! Tribute 2 is the script's `tribute` (R101, R366) and the Burns the rider (R3540002, `burns` per R386), both
+//! through `crate::automa`. `script_before_5382` replays Tribute 3 (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -14,11 +8,8 @@ use crate::automa::{automa, before_5382};
 
 pub const ID: &str = "stinkyscapeplus-114";
 
-/// "Tribute 2" (R101).
 const TRIBUTE: i32 = 2;
-/// "Tribute 3", through v0.7.0.
 const TRIBUTE_BEFORE_5382: i32 = 3;
-/// The printed Burns of each face, which the catalog declares as `burns` (R386).
 const BASE_BURNS: i32 = 4;
 const RADIANT_BURNS: i32 = 8;
 
@@ -29,12 +20,11 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0, Tribute 3 (issue #5382). `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 3); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5382() -> CardScripts {
     before_5382(Some(TRIBUTE_BEFORE_5382), Some([BASE_BURNS, RADIANT_BURNS]))
 }
 
-// S+ #114 Reign — SPEC §8.12 row 114.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -48,12 +38,11 @@ mod tests {
     const ATTACK: [i32; 2] = [12, 24];
     const HEALTH: [i32; 2] = [8, 16];
 
-    /// The card on p1's field, p1 to move.
     fn on_field(radiant: bool, enemies: Value) -> Scenario {
         crate::weapon_board("s114", json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!({ "field": enemies }))
     }
 
-    /// The card in hand with `fodder` units to pay its Tribute.
+    /// In hand, with `fodder` units to pay its Tribute.
     fn in_hand(radiant: bool, fodder: usize) -> Scenario {
         crate::weapon_board(
             "s114",
@@ -113,7 +102,7 @@ mod tests {
         assert_eq!(on_field(true, json!([])).stats(ID).armor, 10);
     }
 
-    /// Issue #5382 took its Pierce: Armor takes its hit, and its damage still Burns.
+    /// Armor takes its hit, and its damage still Burns.
     #[test]
     fn r5382004_armor_takes_its_hit_and_it_burns() {
         for radiant in [false, true] {
@@ -162,7 +151,7 @@ mod tests {
         crate::automa::checks::r5382004_a_spell_reaches_it(ID);
     }
 
-    /// R767000: the kept scripts ask Tribute 3, as v0.7.0 did.
+    /// R767000: the kept scripts ask Tribute 3.
     #[test]
     fn r767000_the_kept_script_asks_tribute_3() {
         let kept = script_before_5382();
@@ -186,7 +175,7 @@ mod tests {
     mod radiant {
         use super::*;
 
-        /// Issue #5382 gave the Radiant face back the Rush issue #4292 took.
+        /// The Radiant face has Rush.
         #[test]
         fn r5382004_rush_attacks_a_unit_the_turn_it_is_played() {
             let mut s = in_hand(true, TRIBUTE as usize);

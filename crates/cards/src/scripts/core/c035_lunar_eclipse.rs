@@ -1,11 +1,8 @@
-//! #35 Lunar Eclipse (SPEC §8.2 row 35): "Deal 3 damage to a target; the next Spell you play this
-//! turn costs 1 less", radiant "6 damage; 2 less".
-//! The radiant cell changes only the two numbers, so both clauses stay (§8 Conventions).
-//! R81: the target travels in the `play` action and resolution never pauses.
-//! The discount is a player-level `PlayerModifier`. `onlyType: "Spell"` keeps a unit play from using
-//! it; `{ until: "used" }` would leak past cleanup (R30 needs #79 Twinspell's rider to survive it),
-//! so the expiry stays `thisTurn` (§2.2 names this card) and `oncePerTurn` consumes it on the first
-//! Spell (§8.2 Engine cell), which `consume_used_discounts` reads as a second "consumed on use":
+//! #35 Lunar Eclipse (SPEC §8.2 row 35, §8).
+//! R81: the target comes with the `play` action. The discount is a `PlayerModifier`; `onlyType: "Spell"`
+//! keeps a unit play off it. `{ until: "used" }` would leak past cleanup (R30 needs #79's rider to survive
+//! it), so the expiry is `thisTurn` (§2.2) and `oncePerTurn` consumes it on the first Spell (§8.2 Engine
+//! cell), which `consume_used_discounts` reads as a second "consumed on use":
 //!
 //! ```text
 //! if (mod.kind !== "costDiscount") continue;
@@ -17,13 +14,11 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-035";
 
-/// R81: "target" is any unit or hero (§8 Conventions), chosen with the play.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "hero"] }))]
 }
 
-/// 3 damage and −1, or 6 and −2: the declared numbers `damage` and `discount` (R386), read off the
-/// face that is running, so one hook serves both faces.
+/// One hook for both faces: the declared `damage` and `discount` (R386).
 fn eclipse() -> Hook {
     hook(|ctx| {
         vec![
@@ -33,10 +28,8 @@ fn eclipse() -> Hook {
                 "mod": {
                     "kind": "costDiscount",
                     "amount": param(&*ctx, "discount"),
-                    // "the next Spell you play": Spells only, and only the next one.
                     "onlyType": "Spell",
                     "oncePerTurn": true,
-                    // §2.2: cleanup takes it if no Spell used it.
                     "expiry": { "until": "thisTurn", "turn": ctx.state.turn },
                 },
             }))),
@@ -54,16 +47,13 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #35 Lunar Eclipse — SPEC §8.2 row 35, BUILD M4-T4 must-pass row 35.
-// The second spell is #16 Hit Job, a (3) Cost Spell: at full price p1 would be left with 0 mana,
-// with the discount 1 (and 2 with the radiant −2).
+// #16 Hit Job costs (3): at full price p1 is left with 0 mana, with the discount 1 (2 Radiant).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
 
     use crate::scenario;
 
-    /// Registers the catalog first: the engine's testkit cannot name the cards crate.
     fn scn(opts: Value) -> Scenario {
         scenario(opts)
     }
@@ -73,7 +63,7 @@ mod tests {
         pick::targets(pick::instance(&unit))
     }
 
-    /// p1 holds the eclipse, a (3) Cost spell and a (1) Cost unit; both sides keep a unit on the board.
+    /// p1 holds the eclipse, a (3) Spell and a (1) Unit; both sides keep a unit on the board.
     fn board() -> Scenario {
         scn(json!({
             "seed": "lunar",
@@ -120,7 +110,6 @@ mod tests {
             s.play("35", json!({ "targets": pick::hero("p2") }));
             s.expect_mana("p1", 3);
 
-            // #15 is a Unit, so `onlyType: "Spell"` leaves it at its printed 1 and the discount stands.
             s.play("15", json!({}));
             s.expect_mana("p1", 2);
 

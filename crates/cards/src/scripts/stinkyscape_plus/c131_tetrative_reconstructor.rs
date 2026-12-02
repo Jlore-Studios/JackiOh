@@ -1,30 +1,23 @@
-//! SPEC §8.12 S+ #131 Tetrative Reconstructor (§2.4, §5.1, §6.3 Tribute; R62, R65, R78, R101, R215, R382, R1420, R3535000,
-//! R3563000, R3565000, R3565001, R5382005): (4) Field Spell, Mindustrial, Legendary, a card of the Stinkyscape+ set.
-//!   Base:    "Cry: Overload ({mana}).
-//!            Start of turn: Add a random Automa-Ω card to your hand. It has no Tribute cost." (mana 2)
-//!   Radiant: "Cry: Overload ({mana}).
-//!            Start of turn: Add a random Radiant Automa-Ω card to your hand. It has no Tribute cost."
-//!
-//! Since issue #5382 (R5382005) it asks no Tribute of its own, and its Cry costs its controller the declared
-//! `mana` at their next refresh (`next_turn_mana`, R4353021's shape). Through v0.7.0 it printed Tribute 3, the
-//! play validator's (§6.3, R101), read off `staticFlags.tribute`, with no Overload (`script_before_5382`), and
-//! through v0.6.11c Tribute 4 (`script_v0_6_11c`, issue #4440; R767000). At the start of its controller's turn
-//! (R62), before their draw, one `addRandomFromCatalog` from the Stinkyscape+ cards tagged Automa-Ω (R3565001),
-//! tokens out (§5.1, R382: no Reignclipse), the pool naming its set so that it reaches them while the set is
-//! held (R1420): Reign, Eclipse, Oct, Omura and Corvus. "It has no Tribute cost" is the add's `tribute` rider
-//! set to 0 (R3565000): the card asks no Tribute while it is in a hand or a deck, and the field's reset (R78)
-//! or a graveyard (R215) gives its printed one back. The Radiant face adds it Radiant. A full hand burns it
-//! (§2.4).
+//! SPEC §8.12 S+ #131 Tetrative Reconstructor (§2.4, §5.1, §6.3; R62, R65, R78, R101, R215, R382, R1420,
+//! R3535000, R3563000, R3565000, R3565001, R5382005).
+//! It asks no Tribute of its own, and its Cry costs its controller the declared `mana` at their next refresh
+//! (`next_turn_mana`, R4353021's shape). `script_before_5382` replays Tribute 3 off `staticFlags.tribute` (§6.3,
+//! R101) with no Overload, `script_v0_6_11c` Tribute 4 (R767000). At its controller's turn start (R62), before
+//! their draw, one `addRandomFromCatalog` from the Stinkyscape+ cards tagged Automa-Ω (R3565001), tokens out
+//! (§5.1, R382), the pool naming its set so it reaches them while the set is held (R1420): Reign, Eclipse, Oct,
+//! Omura and Corvus. "No Tribute" is the add's `tribute` rider set to 0 (R3565000): the card asks none in a hand
+//! or deck, and the field's reset (R78) or a graveyard (R215) gives its printed one back. Radiant adds it
+//! Radiant. A full hand burns it (§2.4).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-131";
 
-/// "Tribute 3" (R101), from issue #4440 through v0.7.0 (issue #5382).
+/// "Tribute 3" (R101), through v0.7.0.
 const TRIBUTE_BEFORE_5382: i32 = 3;
 /// "Tribute 4", through v0.6.11c.
 const TRIBUTE_V0_6_11C: i32 = 4;
-/// R3565000: "it has no Tribute condition".
+/// R3565000: "no Tribute condition".
 const NO_TRIBUTE: i32 = 0;
 
 /// R3565001: "a random Automa-Ω card", the held set's.
@@ -32,12 +25,12 @@ fn automa_cards() -> CatalogQueryArgs {
     json_as(json!({ "set": SetName::StinkyscapePlus, "tags": [Tag::AutomaOmega] }))
 }
 
-/// R5382005: "Cry: Overload ({mana})." since issue #5382, its controller's own next refresh.
+/// R5382005: "Cry: Overload ({mana})", its controller's own next refresh.
 fn overload() -> Hook {
     hook(|ctx| vec![next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "mana") })))])
 }
 
-/// One face: `tribute` its own Tribute (none since issue #5382) and `overloads` its Cry.
+/// One face: `tribute` its own Tribute (none now) and `overloads` its Cry.
 fn reconstructor(radiant: bool, tribute: Option<i32>, overloads: bool) -> Script {
     Script {
         static_flags: tribute.map(|tribute| StaticFlags {
@@ -63,8 +56,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.7.0 it was Tribute 3 with no Overload (issue #5382); `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: through v0.7.0 it was Tribute 3 with no Overload; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: reconstructor(false, Some(TRIBUTE_BEFORE_5382), false),
@@ -72,7 +64,7 @@ pub fn script_before_5382() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.11c it was Tribute 4 (issue #4440); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.11c it was Tribute 4; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_11c() -> CardScripts {
     CardScripts {
         base: reconstructor(false, Some(TRIBUTE_V0_6_11C), false),
@@ -80,7 +72,6 @@ pub fn script_v0_6_11c() -> CardScripts {
     }
 }
 
-// S+ #131 Tetrative Reconstructor — SPEC §8.12 row S+ 131 (R3565000, R3565001; R62, R101, R1420, §2.4).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -92,14 +83,11 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const FILLER: &str = "core-005";
     const VANILLA: &str = "stand-in (0) 1/1";
-    /// "Cry: Overload (2)", its declared `mana` (R5382005).
     const OVERLOAD: i32 = 2;
-    /// Reign, Eclipse, Oct, Omura and Corvus: the Automa-Ω cards that are no token.
     const POOL: [&str; 5] = ["stinkyscapeplus-114", "stinkyscapeplus-119", "stinkyscapeplus-123", "stinkyscapeplus-125", "stinkyscapeplus-127"];
-    /// What each asks for when nothing has set it (R101), two each since issue #5382.
+    /// What each asks for when nothing has set it (R101).
     const PRINTED_TRIBUTE: [i32; 5] = [2, 2, 2, 2, 2];
 
-    /// The Field Spell already standing in p1's backrow.
     fn reconstructing(radiant: bool, seed: &str) -> Scenario {
         weapon_board(
             seed,
@@ -112,7 +100,6 @@ mod tests {
         )
     }
 
-    /// The Field Spell in p1's hand, `fodder` Units on the field.
     fn to_play(radiant: bool, seed: &str, fodder: usize) -> Scenario {
         weapon_board(
             seed,
@@ -126,8 +113,7 @@ mod tests {
         )
     }
 
-    /// The Stinkyscape+ cards p1 gained in the last step (the turn's draw reaches the hand too, as a Core
-    /// filler).
+    /// The Stinkyscape+ cards p1 gained in the last step (the turn's draw adds a Core filler).
     fn gained(s: &Scenario) -> Vec<CardInstance> {
         s.last_events()
             .iter()
@@ -139,7 +125,6 @@ mod tests {
             .collect()
     }
 
-    /// p1's next turn start, from their main phase; the one card it adds.
     fn next_turn(s: &mut Scenario) -> CardInstance {
         s.end_turn().end_turn();
         let mut cards = gained(s);
@@ -155,7 +140,7 @@ mod tests {
         assert_eq!(card.radiant, radiant, "{}", card.def_id);
     }
 
-    /// The card asks no Tribute, and is played onto an empty field, which its printed one would refuse.
+    /// The card asks no Tribute: it is played onto an empty field, which its printed one would refuse.
     fn check_asks_no_tribute(s: &mut Scenario, card: &CardInstance) {
         let at = POOL.iter().position(|id| *id == card.def_id).expect("a pool card");
         assert!(PRINTED_TRIBUTE[at] > 0, "{} prints a Tribute", card.def_id);
@@ -166,7 +151,7 @@ mod tests {
         s.expect_in_zone(card.id.as_str(), "field");
     }
 
-    /// R5382005: since issue #5382 it asks no Tribute, and its Cry Overloads its controller 2.
+    /// R5382005: it asks no Tribute, and its Cry Overloads its controller 2.
     #[test]
     fn r5382005_it_asks_no_tribute_and_its_cry_overloads_2() {
         for radiant in [false, true] {
@@ -179,7 +164,7 @@ mod tests {
         }
     }
 
-    /// R767000: through v0.7.0 three Units paid it and it Overloaded nothing (issue #5382).
+    /// R767000: through v0.7.0 three Units paid it and it Overloaded nothing.
     #[test]
     fn r767000_the_script_kept_for_v0_7_0_needs_tribute_3_and_overloads_nothing() {
         crate::under_kept(ID, script_before_5382(), || {
@@ -192,7 +177,7 @@ mod tests {
         });
     }
 
-    /// R767000: through v0.6.11c four Units paid it (issue #4440), and three are refused.
+    /// R767000: through v0.6.11c four Units paid it, and three are refused.
     #[test]
     fn r767000_the_script_kept_for_v0_6_11c_needs_tribute_4() {
         crate::under_kept(ID, script_v0_6_11c(), || {
@@ -216,7 +201,6 @@ mod tests {
 
     #[test]
     fn r3565001_the_pool_is_the_five_automa_omega_cards() {
-        // The scenario registers the catalog, which the pool reads.
         let _registered = reconstructing(false, "s131-pool");
         let mut found: Vec<String> =
             crate::query::pool(ID, &automa_cards()).iter().map(|def| def.id.clone()).collect();

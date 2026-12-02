@@ -1,26 +1,18 @@
-//! SPEC §8.12 S+ #28 Zombie-Box (Spell, cost 0, Rare), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Nerf your hand. Summon a Dormant 1 Gargantuar."
-//!   Radiant: "Nerf your hand. Summon a Radiant Gargantuar."
-//!
-//! Cry, in the text's order: `degrade` over the hand (R386, R1320), one Nerf for each card in it (this
-//! Spell is already resolving, so it is not in the hand and is not Nerfed; a card none can change is left
-//! alone without a draw), then `summon` of S+ #27 Gargantuar into the leftmost open unit zone (R64, no
-//! Cry, R1); it fizzles with no zone. The base face's Gargantuar enters Dormant 1: asleep, filling its
-//! zone, until the start of its controller's next turn (R1839001), which `dormantTurns` asks of the
-//! summon (R3541002) because the Gargantuar's own text prints no Dormant. The Radiant face prints no
-//! Dormant, so its Radiant Gargantuar (24/24) is awake as it lands, summoning sick as any summon is.
+//! SPEC §8.12 S+ #28 Zombie-Box (R1420, R3535000; R386, R1320, R64, R1, R1839001, R3541002).
+//! `degrade` over the hand, one Nerf per card (this Spell is not in it; a card none can change draws
+//! nothing), then `summon` of S+ #27 into the leftmost open unit zone (R64, no Cry, R1). The base
+//! face's Gargantuar is Dormant 1, which `dormantTurns` asks of the summon (R3541002) as its text
+//! prints no Dormant; the Radiant one is awake, summoning sick.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-028";
 
-/// S+ #27 Gargantuar.
 const GARGANTUAR: &str = "stinkyscapeplus-027"; // Gargantuar
 
-/// "Dormant 1": it awakens at the start of its controller's first turn from now (R1839001).
+/// "Dormant 1": awakens at its controller's first turn from now (R1839001).
 const DORMANT_TURNS: i32 = 1;
 
-/// "Nerf your hand": one Nerf for each card in the hand.
 fn nerf_hand() -> Effect {
     degrade(json_as(json!({ "scope": { "side": "self", "zones": ["hand"] } })))
 }
@@ -50,7 +42,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #28 Zombie-Box — SPEC §8.12 row 28.
 #[cfg(test)]
 mod tests {
     use super::{GARGANTUAR, ID};
@@ -144,7 +135,6 @@ mod tests {
             assert_eq!(s.card(&gargantuar).awakened, Some(true));
             s.end_turn();
             s.end_turn();
-            // Awake, it strikes like any Unit that has stood a turn.
             s.attack(&gargantuar, "hero");
             s.expect_health(P2, HERO_HEALTH - 12);
         }

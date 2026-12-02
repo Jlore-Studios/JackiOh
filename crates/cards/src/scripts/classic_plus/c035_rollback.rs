@@ -1,14 +1,12 @@
-//! C+ #35 Rollback (SPEC §8.7 row 35; R419, R562, R563, R566): N — 1, 2 or 3, declared with the play
-//! (R81) — and the board goes back to how it was at the start of the player-turn N before this one; the
-//! Radiant face also declares the part: your side, your opponent's side or both. The history and the
-//! restore are E29's.
+//! C+ #35 Rollback (SPEC §8.7 row 35; R419, R562, R563, R566).
+//! N, declared with the play (R81). The Radiant face also declares the part (your side, the opponent's
+//! or both). The history and the restore are E29's.
 
 use jackioh_engine::effects::{chosen_number, roll_back};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-035";
 
-/// N, declared with the play, "1" to ROLLBACK_MAX_TURNS.
 fn turns() -> ModeDecl {
     ModeDecl {
         kind: PromptKind::Number,
@@ -16,7 +14,6 @@ fn turns() -> ModeDecl {
     }
 }
 
-/// The Radiant face's parts of the board, as its play names them.
 const SIDES: [(&str, &str); 3] = [("your side", "self"), ("your opponent's side", "enemy"), ("both sides", "both")];
 
 fn back(ctx: &EffectContext<'_>, sides: Option<&str>) -> Vec<Effect> {
@@ -55,7 +52,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #35 Rollback (SPEC §8.7).
 // The harness starts on turn 9 without a turn start, so tests begin history with `end_turn()`. Libraries
 // hold fillers and each side keeps a Unit so no turn auto-ends (R82).
 #[cfg(test)]
@@ -98,7 +94,6 @@ mod tests {
         Value::Array((0..8).map(|_| json!(VANILLA)).collect())
     }
 
-    /// The board at p1's turn 11, with the snapshots of turns 10 and 11 recorded.
     fn on_turn_11(opts: Value) -> Scenario {
         let mut options = opts.clone();
         for seat in ["p1", "p2"] {
@@ -115,7 +110,6 @@ mod tests {
         s
     }
 
-    /// Two more turns: p1's turn 13, the snapshots of turns 10 to 13 recorded.
     fn to_turn_13(s: &mut Scenario) {
         s.end_turn().end_turn();
         assert_eq!(s.state().turn, 13);
@@ -152,7 +146,6 @@ mod tests {
             .collect()
     }
 
-    /// The ids of a unit pile, top first.
     fn pile_ids(state: &GameState, seat: PlayerId, lane: usize) -> Option<Vec<String>> {
         state.players[seat].units.get(lane - 1).and_then(|pile| pile.as_ref()).map(|pile| ids(pile))
     }
@@ -223,7 +216,6 @@ mod tests {
             let history = |s: &Scenario| s.state().board_history.clone().unwrap_or_default();
             assert_eq!(history(&s).iter().map(|snapshot| snapshot.turn).collect::<Vec<_>>(), [10, 11]);
             let mine = history(&s)[1].sides.p1.clone();
-            // The pile top first, its dormant Big Felinor included, as whole instances.
             let first_pile = mine.units[0].clone().unwrap_or_default();
             assert_eq!(first_pile.iter().map(|card| card.def_id.clone()).collect::<Vec<_>>(), [FIENDER, BIG_FELINOR]);
             let live_dormant = s.state().players.p1.units[0].as_ref().and_then(|pile| pile.get(1)).cloned();
@@ -295,13 +287,13 @@ mod tests {
                 "p1": { "hand": [ROLLBACK, TIMMY], "field": [VANILLA], "library": filler() },
                 "p2": { "hand": [TIMMY, TOKEN_MAKER], "field": [VANILLA], "library": filler() },
             }));
-            s.end_turn(); // turn 10, p2's: snapshot, then p2 plays a Tempo Timmy
+            s.end_turn();
             s.play(TIMMY, json!({ "zone": 2 }));
-            s.end_turn(); // turn 11, p1's: snapshot, then p1 plays one
+            s.end_turn();
             s.play(TIMMY, json!({ "zone": 2 }));
-            s.end_turn(); // turn 12, p2's: snapshot, then Me and Mr Token
+            s.end_turn();
             s.play(TOKEN_MAKER, json!({ "zone": 3 }));
-            s.end_turn(); // turn 13
+            s.end_turn();
             play_rollback(&mut s, &[n]);
             s
         }
@@ -313,15 +305,12 @@ mod tests {
         #[test]
         fn r419_n_names_the_snapshot_of_the_start_of_the_player_turn_n_before_this_one() {
             crate::register_all();
-            // 1: the start of turn 12 — both Tempo Timmys, no Me and Mr Token yet.
             let one = run("1");
             assert_eq!(lanes(&one, P1), json!([VANILLA, TIMMY, null, null]));
             assert_eq!(lanes(&one, P2), json!([VANILLA, TIMMY, null, null]));
-            // 2: the start of turn 11 — p2's Timmy, not p1's.
             let two = run("2");
             assert_eq!(lanes(&two, P1), json!([VANILLA, null, null, null]));
             assert_eq!(lanes(&two, P2), json!([VANILLA, TIMMY, null, null]));
-            // 3: the start of turn 10 — neither.
             let three = run("3");
             assert_eq!(lanes(&three, P1), json!([VANILLA, null, null, null]));
             assert_eq!(lanes(&three, P2), json!([VANILLA, null, null, null]));
@@ -345,7 +334,7 @@ mod tests {
             let token = unit(&s, P1, 3);
             let defender = unit(&s, P1, 4);
             assert_eq!(token.def_id, RUSH_TOKEN);
-            s.end_turn(); // p2's Timmy hits the defender's Divine Shield away
+            s.end_turn();
             let attacker = unit(&s, P2, 1);
             s.attack(&attacker, &defender);
             s.end_turn();
@@ -355,7 +344,6 @@ mod tests {
             assert!(s.card(&defender).divine_shield_spent.is_none());
             assert!(s.card(&defender).position.is_none());
             s.expect_events(json!(["rolledBack", "bounced", "bounced", "bounced"]));
-            // A move to a hand is no death: the Radiant defender's Death summons nothing, and none dies.
             assert!(of_type(s.last_events(), GameEventType::Destroyed).is_empty());
             assert!(of_type(s.last_events(), GameEventType::Summoned).is_empty());
             assert_eq!(
@@ -370,9 +358,9 @@ mod tests {
                 "p1": { "hand": [ROLLBACK], "field": [VANILLA], "library": filler() },
                 "p2": { "hand": (0..10).map(|_| TIMMY).collect::<Vec<_>>(), "field": [VANILLA], "library": filler() },
             }));
-            s.end_turn(); // turn 10: p2's draw burns at 10; p2 plays two Timmys
+            s.end_turn(); // p2's draw burns at 10; p2 plays two Timmys
             s.play(TIMMY, json!({ "zone": 2 })).play(TIMMY, json!({ "zone": 3 }));
-            s.end_turn().end_turn(); // p2's draw on turn 12 brings it to 9
+            s.end_turn().end_turn();
             s.end_turn();
             assert_eq!(s.hand(P2).len(), 9);
             let (first, second) = (unit(&s, P2, 2), unit(&s, P2, 3));
@@ -400,7 +388,7 @@ mod tests {
             let fiender = unit(&s, P1, 1);
             let felinor = s.state().players.p1.units[0].as_ref().and_then(|pile| pile.get(1)).cloned();
             let vanilla = unit(&s, P1, 2);
-            s.play(HIT_JOB, json!({ "targets": pick::id(&fiender.id) })); // the pile's top dies; Big Felinor resumes
+            s.play(HIT_JOB, json!({ "targets": pick::id(&fiender.id) }));
             s.switch_position(&vanilla);
             assert_eq!(unit_id(&s, P1, 1), felinor.as_ref().map(|card| card.id.clone()));
             s.end_turn();
@@ -429,7 +417,7 @@ mod tests {
             assert_eq!(pile_ids(s.state(), P1, 1), Some(vec![fiender.id.clone(), felinor.id.clone()]));
             s.end_turn().end_turn();
 
-            play_rollback(&mut s, &["2"]); // the start of turn 11, before the Fiender
+            play_rollback(&mut s, &["2"]);
             s.expect_in_zone(&fiender, "hand");
             assert_eq!(pile_ids(s.state(), P1, 1), Some(vec![felinor.id.clone()]));
             assert_eq!(unit_id(&s, P1, 1), Some(felinor.id.clone()));
@@ -469,10 +457,10 @@ mod tests {
                 "p2": { "hand": [HIT_JOB], "field": [TIMMY] },
             }));
             let (early, late) = (unit(&s, P1, 1), unit(&s, P1, 2));
-            s.play(SURGERY, json!({ "targets": pick::id(&early.id) })); // turn 11: +3/+3 and a random keyword
+            s.play(SURGERY, json!({ "targets": pick::id(&early.id) })); // turn 11
             let keywords = s.card(&early).granted_keywords.clone();
             assert_eq!(keywords.len(), 1);
-            s.end_turn(); // turn 12's snapshot holds it buffed
+            s.end_turn();
             s.play(HIT_JOB, json!({ "targets": pick::id(&early.id) })); // it dies, and leaving the field strips both (R78)
             assert!(matches_object(
                 &js(s.card(&early)),
@@ -483,7 +471,7 @@ mod tests {
             assert_eq!(js(&s.card(&late).buffs), json!({ "attack": 3, "health": 3 }));
             s.end_turn().end_turn();
 
-            play_rollback(&mut s, &["3"]); // turn 15 → the start of turn 12
+            play_rollback(&mut s, &["3"]);
             assert_eq!(unit_id(&s, P1, 1), Some(early.id.clone()));
             assert!(matches_object(
                 &js(s.card(&early)),
@@ -510,7 +498,7 @@ mod tests {
             assert!(carried_at(s.state(), ZoneRef { player: P1, row: Row::Backrow, lane: 2 }).is_none());
             s.end_turn().end_turn();
 
-            play_rollback(&mut s, &["2"]); // turn 13 → the start of turn 11, before the fusion
+            play_rollback(&mut s, &["2"]);
             assert_eq!(s.backrow(P1, 2).map(|card| card.id), Some(tower.id.clone()));
             assert_eq!(s.backrow(P1, 2).map(|card| card.def_id).as_deref(), Some(TOWER));
             assert!(stacked_onto(s.card(&tower.id)).is_none());
@@ -529,18 +517,18 @@ mod tests {
             let vanilla = unit(&s, P1, 4);
             let timmy = unit(&s, P2, 1);
             let theirs = unit(&s, P2, 2);
-            s.play(HIT_JOB, json!({ "targets": pick::id(&timmy.id) })); // to p2's graveyard
+            s.play(HIT_JOB, json!({ "targets": pick::id(&timmy.id) }));
             s.end_turn();
-            s.play(COLLATERAL, json!({ "targets": pick::id(&vanilla.id) })); // to p1's exile, nothing beside it
+            s.play(COLLATERAL, json!({ "targets": pick::id(&vanilla.id) }));
             s.end_turn().end_turn();
-            s.play(FLOOD, json!({})); // p2's turn 14: every Unit to its owner's hand, and the turn has nothing left (R82)
+            s.play(FLOOD, json!({})); // p2's turn 14: the turn has nothing left (R82)
             assert_eq!(s.state().turn, 15);
             s.expect_in_zone(&maker, "hand")
                 .expect_in_zone(&timmy, "graveyard")
                 .expect_in_zone(&vanilla, "exile")
                 .expect_in_zone(&theirs, "hand");
 
-            play_rollback(&mut s, &["3"]); // turn 15 → the start of turn 12, before the exile and the Flood
+            play_rollback(&mut s, &["3"]);
             assert_eq!(unit_id(&s, P1, 1), Some(maker.id.clone()));
             assert_eq!(unit_id(&s, P1, 4), Some(vanilla.id.clone()));
             assert_eq!(unit_id(&s, P2, 2), Some(theirs.id.clone()));
@@ -593,8 +581,8 @@ mod tests {
             let vanilla = unit(&s, P1, 1);
             let timmy = unit(&s, P2, 1);
             s.play(MIND_CONTROL, json!({ "targets": pick::id(&timmy.id) }));
-            s.end_turn(); // turn 12's snapshot holds Timmy on p1's side
-            s.play(FLOOD, json!({})); // to its controller, p1 (R747); the turn has nothing left (R82)
+            s.end_turn();
+            s.play(FLOOD, json!({})); // to its controller, p1 (R747)
             s.expect_in_zone(&timmy, "hand");
             assert!(hand_ids(&s, P1).contains(&timmy.id));
             assert_eq!(s.state().turn, 13);
@@ -604,7 +592,6 @@ mod tests {
             assert_eq!(unit_id(&s, P1, 2), Some(timmy.id.clone()));
             assert!(!hand_ids(&s, P2).contains(&timmy.id));
             assert!(matches_object(&js(s.card(&timmy)), &json!({ "controller": "p1", "owner": "p2" })));
-            // It is public on the field again, so both views name it.
             assert!(event_ids(&of_type(&s.view(P2).events, GameEventType::ControlChanged)).contains(&timmy.id));
         }
 
@@ -656,7 +643,7 @@ mod tests {
             let mine = unit(&s, P1, 1);
             let trap = backrow(&s, P1, 3);
             s.end_turn();
-            s.play(VANILLA, json!({ "zone": 2 })); // the Trap fuses it onto p1's Timmy
+            s.play(VANILLA, json!({ "zone": 2 }));
             assert_ne!(s.card(&mine).def_id, TIMMY);
             s.expect_in_zone(&trap, "graveyard");
             s.end_turn();
@@ -692,7 +679,6 @@ mod tests {
                 js(&of_type(s.last_events(), GameEventType::Unlocked)),
                 json!([{ "type": "unlocked", "player": "p2", "row": "backrow", "lane": 1 }])
             );
-            // p1 sees a face-down card in that zone and nothing that names it.
             let theirs = s.view(P1);
             assert!(matches_object(&js(&theirs.opponent.backrow[0]), &json!({ "faceDown": true })));
             assert!(!serde_json::to_string(&theirs.opponent).unwrap().contains(SHEEPISH));
@@ -732,7 +718,7 @@ mod tests {
             let players = &s.state().players;
             assert_eq!([players.p1.hero.health, players.p2.hero.health], health);
             assert_eq!([players.p1.library.len(), players.p2.library.len()], libraries);
-            // Rollback costs (4) since #2657 ((3) from #1563), so none of the four is left.
+            // Rollback costs (4): none of the four is left.
             s.expect_mana(P1, 0);
             let mut mine = graveyards[0].clone();
             mine.push(s.card(ROLLBACK).id.clone());
@@ -831,7 +817,7 @@ mod tests {
                 "p1": { "hand": [ROLLBACK], "field": [VANILLA], "library": filler() },
                 "p2": { "hand": [TIMMY], "field": [VANILLA], "library": filler() },
             }));
-            s.end_turn(); // turn 10, p2's: the first snapshot, then p2 plays a Tempo Timmy
+            s.end_turn();
             let timmy = s.play(TIMMY, json!({ "zone": 2 })).unit(P2, 2).expect("the Timmy");
             s.end_turn();
             play_rollback(&mut s, &["3"]);
@@ -843,7 +829,6 @@ mod tests {
             s.expect_in_zone(&timmy, "hand");
         }
 
-        /// One action, its nonce numbered by the actions so far.
         fn act(state: &mut GameState, n: &mut i32, body: Value) {
             *n += 1;
             let mut with_nonce = body;
@@ -919,7 +904,6 @@ mod tests {
     mod c_n35_rollback_radiant_your_side_your_opponent_s_or_both {
         use super::*;
 
-        /// Answers `(s, mine, theirs)`: a Tempo Timmy each side played after the snapshot of turn 11.
         fn board() -> (Scenario, String, String) {
             let mut s = on_turn_11(json!({
                 "p1": { "hand": [radiant_rollback(), TIMMY], "field": [VANILLA] },
@@ -987,7 +971,6 @@ mod tests {
     mod c_n35_rollback_a_whole_game_s9_3 {
         use super::*;
 
-        /// One action of the log, its nonce numbered by the log so far.
         fn act(state: &mut GameState, log: &mut Vec<Action>, body: Value, nonce: String) {
             let mut with_nonce = body;
             with_nonce["nonce"] = json!(nonce);

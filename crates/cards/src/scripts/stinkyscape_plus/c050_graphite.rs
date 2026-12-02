@@ -1,27 +1,17 @@
-//! SPEC §8.12 S+ #50 Graphite (§4.2 step 5, §6.1 Pierce, Deft, Frenzy, First Strike; R81, R1420,
-//! R3535000, R3543003, R3547000): (1) Spell, Rare, Mindustrial, Mineral, a card of the held
-//! Stinkyscape+ set.
-//!   Base:    "Give a Unit Pierce, Deft, Frenzy (this may attack again)."
-//!   Radiant: "Give a Unit Pierce, Deft, Frenzy (this may attack again), and First Strike."
-//!
-//! Engine: a declared target, any Unit on either side (R81, R3547000), then `grant_keyword` Pierce,
-//! Deft and Frenzy, and on the Radiant face First Strike. The designer's "Piece" is Pierce (SP5)
-//! and "Frenzy this may attack again" is E3's Frenzy keyword (R3543003): after the Unit's attack
-//! destroys the Unit it attacked, it may attack again. The card adds no code of its own for any of
-//! them. Declares no numbers.
+//! SPEC §8.12 S+ #50 Graphite (§4.2, §6.1; R81, R1420, R3535000, R3543003, R3547000).
+//! A declared target, any Unit (R81, R3547000), then `grant_keyword` Pierce, Deft and Frenzy, Radiant
+//! also First Strike. "Frenzy this may attack again" is E3's Frenzy (R3543003). No code of its own.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-050";
 
-/// R81, R3547000: any Unit on either side, picked with the play.
-/// R656: Pierce, Deft, Frenzy and First Strike only ever benefit their holder, so a random cast
-/// that targets enemies aims this at friends.
+/// R81, R3547000: any Unit on either side. R656: these keywords only benefit their holder, so a
+/// random cast that targets enemies aims this at friends.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl { aim: Some(TargetAim::Help), ..TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] })) }]
 }
 
-/// The Radiant face adds First Strike to the three the base face gives.
 fn graphite(radiant: bool) -> Script {
     Script {
         targets: targets(),
@@ -46,8 +36,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: until its help aim shipped, the target declared no aim (issue #4844); `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000: before the help aim shipped the target declared no aim; `KEPT_SCRIPTS` folds those replays.
 pub fn script_before_help_aim() -> CardScripts {
     let old = vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))];
     let now = script();
@@ -57,7 +46,6 @@ pub fn script_before_help_aim() -> CardScripts {
     }
 }
 
-// S+ #50 Graphite — SPEC §8.12 row S+ 50 (R81, R3543003, R3547000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -178,9 +166,8 @@ mod tests {
         }
     }
 
-    /// A (1) Cost Spell made a (2) Cost one by a `costMod` of 1: Palantir steals and casts it (R831001).
-    /// P1 holds the Spell and a Unit, P2 a Unit and a face-up Palantir: P1 plays it on their own
-    /// Unit, Palantir steals it and casts it at enemies.
+    /// A (1) Cost Spell made (2) by a `costMod` of 1: P1 plays it on their own Unit, P2's face-up
+    /// Palantir steals it and casts it at enemies (R831001).
     fn stolen_rig() -> (Scenario, CardInstance, CardInstance) {
         let mut s = scenario(json!({
             "seed": "audit-aim",

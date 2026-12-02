@@ -1,8 +1,4 @@
-//! SPEC §8.13 IA #177 Predictive Text ((2) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Draw two cards. If your opponent has more cards in hand than you, draw one more."
-//!   Radiant: "Draw three cards. If your opponent has more cards in hand than you, draw one more."
-//!
-//! Built by C8 (#4592). R4592000.
+//! SPEC §8.13 IA #177 Predictive Text (R4577000, R4592000).
 
 use jackioh_engine::effects::{ForEachCardArgs, draw, for_each_card};
 use jackioh_engine::prelude::*;
@@ -41,7 +37,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #177 Predictive Text — SPEC §8.13 row 177.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -65,7 +60,7 @@ mod tests {
 
         #[test]
         fn draws_two_normally() {
-            // opponent has 2 cards, p1 plays predictive text -> hand becomes 0 -> draws 2 -> p1 has 2, opp has 2 (not strictly more) -> no extra draw
+            // Opponent holds 2; p1 draws 2 and has 2, not more: no extra draw.
             let mut s = board(false, 2);
             s.play(ID, json!({}));
             assert_eq!(s.hand(P1).len(), 2);
@@ -73,7 +68,7 @@ mod tests {
 
         #[test]
         fn draws_one_more_if_opponent_has_more_cards() {
-            // opponent has 4 cards, p1 plays predictive text -> hand becomes 0 -> draws 2 -> p1 has 2, opp has 4 (opp has more) -> draws 1 more -> total 3
+            // Opponent holds 4; p1 draws 2 and has 2, fewer: one more, 3 in all.
             let mut s = board(false, 4);
             s.play(ID, json!({}));
             assert_eq!(s.hand(P1).len(), 3);

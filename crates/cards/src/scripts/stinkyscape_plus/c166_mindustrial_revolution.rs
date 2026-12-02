@@ -1,41 +1,28 @@
-//! SPEC §8.12 S+ #166 Mindustrial Revolution (§10.1 player effects; R62, R65, R127, R458, R1420, R3535000,
-//! R3549004): (2) Spell, Mindustrial, Rare, a card of the Stinkyscape+ set.
-//!   Base:    "Add a random Mindustrial card to your hand now and at the start of each of your turns, for
-//!            the rest of the game."
-//!   Radiant: "Add a random Radiant Mindustrial card to your hand now and at the start of each of your
-//!            turns, for the rest of the game. Each costs (1) less."
-//!
-//! Engine: C+ #52's player effect for the rest of the game (R458): a `never`-expiry modifier on the caster
-//! that acts at their start of turn among the start-of-turn triggers (R62), before the draw, and never on
-//! the opponent's turns (R3549004, "its owner's"). Each turn it adds one card from the Stinkyscape+ cards
-//! tagged Mindustrial, tokens out (§5.1), the pool naming its set so that it reaches them while the set is
-//! held (R1420). The Spell goes to the graveyard and the effect is the player's, so no board wipe ends it.
-//! The Radiant face adds Radiant cards that cost `DISCOUNT` less, never below (0) (R65), and only on a
-//! card that reached the hand (§2.4). `forRestOfGame` re-enters `delayed` with no `self` (R127); the
-//! re-entry carries this card's def id, which the verb leaves out of the pool (R387), this card being
-//! Mindustrial itself. The badge is the face as the catalog the game runs under prints it (`def_of`), so a
-//! replay of an older version badges it in that version's words (R767000). Since issue #4353 the Cry also
-//! adds the card at once, the same add as a turn start's, before it sets the rest-of-game effect
-//! (R4353022); through v0.6.8d it added none until its owner's next turn, which `script_v0_6_8b` keeps.
+//! SPEC §8.12 S+ #166 Mindustrial Revolution (§2.4, §5.1, §10.1, §10.6; R62, R65, R127, R387, R458, R767000,
+//! R1420, R1748003, R3535000, R3549004, R4353022).
+//! C+ #52's player effect (R458): a `never`-expiry modifier on the caster acting at their start of turn among
+//! the start-of-turn triggers (R62), before the draw, never on the opponent's (R3549004). Each turn it adds one
+//! Stinkyscape+ Mindustrial card, tokens out (§5.1), the pool naming its set so held sets reach it (R1420).
+//! Radiant adds Radiant cards costing `DISCOUNT` less, never below (0) (R65), only on a card that reached the
+//! hand (§2.4). `forRestOfGame` re-enters `delayed` with no `self` (R127), at step `revolution` (§10.6); the
+//! re-entry carries this card's def id, which the verb leaves out of the pool (R387). The badge is the face as
+//! the running catalog prints it (`def_of`), so older replays badge in their words (R767000). The Cry adds a
+//! card at once, before setting the effect (R4353022); `script_v0_6_8b` does not. Counts and discount are
+//! printed, not declared (R1748003).
 
 use jackioh_engine::effects::for_rest_of_game;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-166";
 
-/// "add a random Mindustrial card" at each of its owner's turn starts (R1748003: printed, declared nowhere).
 const CARDS: i32 = 1;
-/// "it costs (1) less" on the Radiant face (R1748003: printed, declared nowhere).
 const DISCOUNT: i32 = 1;
-/// The rest-of-game effect's step (§10.6).
 const STEP: &str = "revolution";
 
-/// R3549004: "a random Mindustrial card", the held set's.
 fn mindustrial() -> CatalogQueryArgs {
     json_as(json!({ "set": SetName::StinkyscapePlus, "tags": [Tag::Mindustrial] }))
 }
 
-/// The face's add: `CARDS` random Mindustrial cards, Radiant and `DISCOUNT` cheaper on the Radiant face.
 fn add_one(radiant: bool) -> Effect {
     let mut args = json!({ "query": mindustrial(), "count": CARDS });
     if radiant {
@@ -45,8 +32,7 @@ fn add_one(radiant: bool) -> Effect {
     add_random_from_catalog(json_as(args))
 }
 
-/// `now`: whether the Cry adds the card at once too, before it sets the rest-of-game effect (R4353022,
-/// since issue #4353).
+/// `now`: whether the Cry adds the card at once too (R4353022).
 fn revolution(radiant: bool, now: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -71,8 +57,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.8d the Cry only set the rest-of-game effect, adding nothing until its owner's
-/// next turn (issue #4353); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays through v0.6.8d (the Cry added nothing at once); `KEPT_SCRIPTS` folds them under it.
 pub fn script_v0_6_8b() -> CardScripts {
     CardScripts {
         base: revolution(false, false),
@@ -80,7 +65,6 @@ pub fn script_v0_6_8b() -> CardScripts {
     }
 }
 
-// S+ #166 Mindustrial Revolution — SPEC §8.12 row S+ 166 (R3549004; R62, R458).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -107,7 +91,6 @@ mod tests {
         holding(radiant, seed, 1, fillers)
     }
 
-    /// Plays every Revolution in p1's hand.
     fn cast(s: &mut Scenario) {
         while let Some(card) = s.hand(P1).into_iter().find(|card| card.def_id == ID) {
             s.play(card.id.as_str(), json!({}));
@@ -118,13 +101,11 @@ mod tests {
         s.end_turn().end_turn();
     }
 
-    /// Whether `def_id` is a card of the pool: a non-token Stinkyscape+ card tagged Mindustrial.
     fn in_pool(def_id: &str) -> bool {
         let def = crate::card_def(def_id);
         def.set == SetName::StinkyscapePlus && def.tags.contains(&Tag::Mindustrial) && !def.is_token()
     }
 
-    /// The pool cards p1's turn start added or burned in the last step.
     fn delivered(s: &Scenario) -> Vec<GameEvent> {
         s.last_events()
             .iter()
@@ -211,8 +192,7 @@ mod tests {
             assert!(s.view(P2).opponent.modifiers.len() == 1, "the badge stays on its owner");
         }
 
-        /// R4353022: the cast adds one card at once, as a turn start does (Radiant: Radiant and (1) less),
-        /// and still sets the rest-of-game effect, whose turn starts add theirs.
+        /// R4353022: the cast adds one card at once (Radiant: Radiant, (1) less) and still sets the effect.
         #[test]
         fn r4353022_the_cast_adds_one_mindustrial_card_at_once_and_the_turn_starts_still_add_theirs() {
             for radiant in [false, true] {
@@ -230,8 +210,7 @@ mod tests {
             }
         }
 
-        /// R767000: through v0.6.8d the cast added nothing; the first card came at its owner's next turn
-        /// (issue #4353).
+        /// R767000: through v0.6.8d the first card came at the owner's next turn.
         #[test]
         fn r767000_the_script_kept_for_v0_6_8b_adds_nothing_at_the_cast() {
             crate::under_kept(ID, script_v0_6_8b(), || {

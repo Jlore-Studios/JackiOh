@@ -1,10 +1,6 @@
-//! M+ #7 Life Mage (SPEC §8.9 row 7, BUILD M11 row M+ 7): (1) Unit, Human, Common, 1/2 → 2/4.
-//!   Base:    "Divine Shield\nAura: Your Spells have Lifesteal."
-//!   Radiant: "Divine Shield\nAura: Your Spells have Lifesteal, and healing your hero and Units is twice
-//!            as effective."
-//!
-//! Spell-wide Lifesteal aura (R1180002, spells_have_aura; R85).
-//! Radiant adds doublesHealing multiplier (R1180003, HEAL_MULTIPLIER).
+//! M+ #7 Life Mage (SPEC §8.9 row 7, BUILD M11 row M+ 7).
+//! Spell-wide Lifesteal aura (R1180002, spells_have_aura; R85). Radiant adds doublesHealing multiplier
+//! (R1180003, HEAL_MULTIPLIER).
 
 use jackioh_engine::prelude::*;
 
@@ -28,7 +24,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M+ #7 Life Mage — SPEC §8.9 row 7, BUILD M11 row M+ 7 (R85).
 #[cfg(test)]
 mod tests {
     use super::ID;

@@ -1,24 +1,17 @@
-//! SPEC §8.12 S+ #72 Foreshadow, a card of the Stinkyscape+ set (R1420, R3535000). Built by S08 (#3555).
-//!   Base:    "Tribute 5, Flexible, Indestructible, Immutable, Immune to Spells, Can't attack, Ranged. Float
-//!            reduces Tribute requirement by 1. When an enemy Unit is summoned, attack it and Overload ({mana})."
-//!   Radiant: the same without Can't attack, 40/40.
-//!
-//! Tribute 5 is the script's `tribute` (R101), and since issue #5382 each of its owner's Floats lowers it 1
-//! while it waits in hand, never below 0 (`float_lowers_tribute`, R1841003, R5382006); every other keyword is
-//! catalog data, and issue #5382 took its Can't Defend. An enemy summon is answered at once (R3550000) with one
-//! trigger's two effects: a forced attack on the arrival, then 1 less mana next turn — each doing what it
-//! can, so a summon that can't be attacked still costs the mana (R3555003). Both faces share the script; the
-//! Radiant face drops Can't attack in the catalog. Through v0.7.0 no Float lowered its Tribute
-//! (`script_before_5382`, R767000).
+//! SPEC §8.12 S+ #72 Foreshadow (R1420, R3535000).
+//! Tribute 5 is `tribute` (R101); each of its owner's Floats lowers it 1 in hand, never below 0
+//! (`float_lowers_tribute`, R1841003, R5382006). An enemy summon is answered at once (R3550000) by one
+//! trigger's two effects: a forced attack on the arrival, then 1 less mana next turn, each doing what it
+//! can, so an unattackable summon still costs the mana (R3555003). Both faces share the script. Replays
+//! through v0.7.0 use `script_before_5382` (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-072";
 
-/// "Tribute 5" (R101).
 const TRIBUTE: i32 = 5;
 
-/// One face; `floats` adds "Float reduces Tribute requirement by 1" (R1841003), since issue #5382.
+/// One face; `floats` adds the Float trigger (R1841003).
 fn foreshadow(floats: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -55,15 +48,14 @@ fn foreshadow(floats: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The Radiant face may declare attacks; both faces answer summons the same way.
+    // The Radiant face may declare attacks; both faces answer summons alike.
     CardScripts {
         base: foreshadow(true),
         radiant: foreshadow(true),
     }
 }
 
-/// R767000: the scripts through v0.7.0, whose Tribute no Float lowered (issue #5382). `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000: replays through v0.7.0, whose Tribute no Float lowered.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: foreshadow(false),
@@ -110,7 +102,6 @@ mod tests {
         )
     }
 
-    /// The attackers of the forced attacks among the events, in order.
     fn forced_attackers(events: &[GameEvent]) -> Vec<String> {
         events
             .iter()
@@ -125,15 +116,13 @@ mod tests {
             .collect()
     }
 
-    /// Plays Foreshadow into lane 1, paying the units in lanes 1..=5.
     fn play(s: &mut Scenario) {
         let tributes: Vec<String> = (1..=5).map(|lane| s.unit_at(P1, lane).id).collect();
         let tributes: Vec<&str> = tributes.iter().map(String::as_str).collect();
         s.play(ID, json!({ "zone": 1, "tributes": tributes }));
     }
 
-    /// R5382006: since issue #5382 each of p1's Floats lowers its Tribute 1 while it waits in hand, as R1841003
-    /// reads "Float reduces Tribute requirement by 1".
+    /// R5382006: each of p1's Floats lowers its Tribute 1 in hand (R1841003).
     #[test]
     fn r5382006_each_float_lowers_its_tribute_in_hand() {
         let mut s = weapon_board("s072-float", json!({ "hand": [ID], "library": crate::filler(8) }), json!({}));
@@ -145,7 +134,6 @@ mod tests {
         assert_eq!(tribute(&s), TRIBUTE - 2);
     }
 
-    /// R767000: the script kept for v0.7.0 and before has no Float trigger.
     #[test]
     fn r767000_the_kept_script_lowers_no_tribute() {
         let kept = script_before_5382();
@@ -255,7 +243,6 @@ mod tests {
                 json!({ "field": [{ "def": ID, "radiant": true }] }),
                 json!({ "field": ["stand-in (0) 1/60"] }),
             );
-            // A setup unit attacks once its sickness wears off.
             s.end_turn();
             s.end_turn();
             let wall = s.unit_at(P2, 1).id;

@@ -1,40 +1,16 @@
-//! C #8 Pickle (SPEC §8.6 row 8, §6.3 Choose one, §10.6; R16, R79, R97, R113, R177, R1279000).
-//! Spell, cost 1, Rare.
-//!   Base:    "At the start of your opponent's next turn, they choose {choices|time|times}: they discard
-//!            {discard|random card|random cards}, they exile the bottom {exile|card|cards} of their deck,
-//!            or you draw {draw}." (3; 1, 1, 1)
-//!   Radiant: the same words with 3; 2, 2, 2.
-//!   Engine:  "Three mode prompts held by the opponent (§10.6), one after another, repeats allowed;
-//!            "discard" discards at random from their hand (R682). Only choices that would do something
-//!            are offered, and "you draw" always is. The first question waits for the start of the
-//!            opponent's next turn while they are not active (R1279000); cast on their turn it asks at
-//!            once. Each question runs on their turn clock and a timeout answers it with the AI policy
-//!            (R79). Tunes: choices 3 ↑; discard 1 ↑; exile 1 ↑; draw 1 ↑."
-//!
-//! THE CHOICES are mode prompts the opponent holds (B5 E18, `chooseMode({ by: "enemy" })`): they read
-//! the options and answer, and the answered step still runs as this card's controller, so "you draw"
-//! draws for you. Each answer asks the next question, so the chain is a named step (`chosen`) and a
-//! count carried in the prompt's data (§10.6): `n` is the question being asked, and the numbers the
-//! card declares (`param`) are read once as the Spell resolves and carried with it, so every question
-//! of one resolution reads the same numbers.
-//!
-//! THE WAIT (R1279000): no opponent-held prompt opens while its holder is not active, so while the opponent is not
-//! the active player the Cry schedules the first question with the engine's `delay` (at the start of
-//! the opponent's next turn) carrying the chain, and the `delayed` hook asks it when that turn starts.
-//! Each later question follows its answer on the opponent's turn as before.
-//!
-//! ONLY CHOICES THAT WOULD DO SOMETHING are offered, read as each question is asked: "discard" while
-//! their hand holds a card, "exile" while their deck does, and "you draw" always — a draw from an
-//! empty deck is fatigue (§2.4), which still does something. The options name no card. R800's guard
-//! stops a forced discard only while its holder is not active: every new question opens on their
-//! turn (R1279000), where the guard sleeps and "discard" stands as long as their hand holds a
-//! card, while the kept v0.3.16 questions answering off their turn still filter it.
-//!
-//! "DISCARD" is random from their hand (R682: no "of your choice"), so no prompt opens and the next
-//! question follows at once. You read only the discard events, never the cards (R177).
-//!
-//! THE CLOCK is the holder's: every question opens on the opponent's turn, so each runs on their turn
-//! clock, and a timeout answers it with the AI policy (R79).
+//! C #8 Pickle (SPEC §8.6 row 8, §6.3 Choose one, §10.6; R16, R79, R97, R113, R177, R386, R1279000).
+//! Mode prompts the opponent holds (B5 E18, `chooseMode({ by: "enemy" })`), one after another, repeats
+//! allowed; the answered step runs as this card's controller, so "you draw" draws for you. Each answer
+//! asks the next, so the chain is a named step (`chosen`) with a count in the prompt's data (§10.6): `n`
+//! is the question asked, and the `param` numbers are read once as the Spell resolves and carried.
+//! R1279000: no opponent-held prompt opens off its holder's turn, so off their turn the Cry `delay`s the
+//! first question to the start of their next turn and the `delayed` hook asks it. Only options that do
+//! something are offered, read per question: "discard" while their hand holds a card, "exile" while
+//! their deck does, "you draw" always (an empty deck's fatigue, §2.4, still does something); none names
+//! a card. R800's guard stops a forced discard only off its holder's turn, so it sleeps for every new
+//! question and filters only the kept v0.3.16 ones. "Discard" is random (R682), so no prompt opens; you
+//! read the discard events, never the cards (R177). Each question runs on their turn clock, a timeout
+//! answering with the AI policy (R79).
 
 use jackioh_engine::effects::{choose_mode, chosen_options, discard_random, draw, exile_bottom_of_library};
 use jackioh_engine::prelude::*;
@@ -45,7 +21,6 @@ const DISCARD: &str = "discard";
 const EXILE: &str = "exile";
 const DRAW: &str = "draw";
 
-/// The card's numbers, read once as it resolves and carried through every question (§10.6).
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Numbers {
     choices: i32,
@@ -135,9 +110,7 @@ fn ask(ctx: &EffectContext<'_>, chain: &ChainData, pending: Pending) -> Vec<Effe
     let enemy = opponent_of(ctx.controller);
     let state: &GameState = &*ctx.state;
     let mut options: Vec<&str> = Vec::new();
-    // R800's guard stops a forced discard only while its holder is not active, so the read stays:
-    // it filters "discard" for a guarded holder answering off their turn (the kept v0.3.16
-    // questions) and sleeps on the holder's own turn (R1279000), where every new question opens.
+    // R800: the read stays for the kept v0.3.16 questions answered off their turn.
     if zone_count(state, enemy, OffFieldZone::Hand) - pending.hand_loss.unwrap_or(0) > 0
         && !jackioh_engine::draw::discard_guarded(state, enemy)
     {
@@ -202,7 +175,7 @@ fn chosen(ctx: &EffectContext<'_>) -> Vec<Effect> {
     }
 }
 
-/// The deferred first question's step, re-entered by the `delayed` hook (R1279000).
+/// Re-entered by the `delayed` hook (R1279000).
 const DEFERRED_STEP: &str = "deferred";
 
 fn pickle() -> Script {
@@ -212,9 +185,8 @@ fn pickle() -> Script {
                 numbers: read_numbers(ctx),
                 n: 1,
             };
-            // R1279000: no opponent-held prompt opens while its holder is not active. While the opponent is not
-            // the active player the first question waits for the start of their next turn, carrying
-            // the chain in the delay's data; on their turn it asks at once, as before.
+            // R1279000: off their turn the first question waits for their next turn's start, the chain in the
+            // delay's data.
             if ctx.state.active == opponent_of(ctx.controller) {
                 return ask(ctx, &chain, Pending::default());
             }
@@ -226,8 +198,7 @@ fn pickle() -> Script {
         })),
         resume: IndexMap::from([("chosen", hook(|ctx| chosen(ctx)))]),
         delayed: Some(hook(|ctx| {
-            // R1279000: the wait is over; the chain rode the delay's data, so this asks exactly
-            // what the Cry would have asked.
+            // R1279000: the chain rode the delay's data, so this asks what the Cry would have.
             let Some(chain) = chain_of(ctx) else {
                 return vec![];
             };
@@ -245,8 +216,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: the scripts v0.3.16 and every version before it ran, kept for their replays: the first
-/// question opened during your turn, on the opponent's own clock (R79).
+/// R767000: v0.3.16's and earlier replays, the first question opening on your turn, on their clock (R79).
 pub fn script_v0_3_16() -> CardScripts {
     let base = Script {
         cry: Some(hook(|ctx| {
@@ -263,7 +233,6 @@ pub fn script_v0_3_16() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #8 Pickle — SPEC §8.6 row 8, BUILD M9 Classic row C 8 (R1279000, R682, R79, R386).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -274,8 +243,8 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const PICKLE: &str = "classic-008";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, p1's spare card (§2.5).
-    const PALANTIR: &str = "classic-004"; // Palantir: steals and casts a Spell the opponent plays
+    const FILLER: &str = "core-005"; // Stockpile: p1's spare card (§2.5).
+    const PALANTIR: &str = "classic-004"; // Palantir: steals and casts
     const MY_DECK: [&str; 4] = ["core-019", "core-025", "core-012", "core-020"];
     const THEIR_HAND: [&str; 3] = ["core-008", "core-011", "core-015"];
     const THEIR_DECK: [&str; 4] = ["core-006", "core-035", "core-048", "core-039"];
@@ -290,7 +259,6 @@ mod tests {
         must(s.state().pending.clone(), "open prompt")
     }
 
-    /// The open prompt offers exactly these Mode options in this order and nothing else.
     fn assert_modes(s: &Scenario, want: &[&str]) {
         assert_eq!(s.prompt_modes(), want);
         assert_eq!(open(s).options.len(), want.len(), "an option other than a Mode is offered");
@@ -382,9 +350,8 @@ mod tests {
             #[test]
             fn r1279000_a_pickle_cast_on_the_opponent_s_turn_asks_at_once() {
                 crate::register_all();
-                // p2 plays Pickle, made a (2) Cost one by a `costMod` of 1, into p1's Palantir, which steals and
-                // casts it (R831001, R3139000): the Cry runs as p1 with the holder active, so the first question
-                // opens at once.
+                // p2 plays Pickle, made (2) by a `costMod` of 1, into p1's Palantir, which casts it
+                // (R831001, R3139000): the Cry runs as p1 with the holder active, so it asks at once.
                 let mut s = scenario(json!({
                     "active": "p2",
                     "p1": {
@@ -444,8 +411,7 @@ mod tests {
                 crate::register_all();
                 let shipped = crate::shipped_catalog("v0.4.0").expect("v0.4.0 is carried");
                 jackioh_engine::with_shipped(Some(shipped), || {
-                    // The old script asked during your turn, where R800's guard is awake: a
-                    // guarded holder is not offered "discard".
+                    // The old script asked on your turn, where R800's guard is awake.
                     let mut s = scenario(json!({
                         "p1": { "hand": [PICKLE, FILLER], "library": MY_DECK.to_vec() },
                         "p2": {
@@ -693,9 +659,7 @@ mod tests {
                 assert!(picked.state.work.is_empty());
             }
 
-            /// §10.6: the chain's numbers ride the prompt's data as JSON and come back narrowed, never cast
-            /// (SURFACE §4.4 item 10): a question number that is not a whole number is no chain, so the
-            /// answer runs nothing and asks nothing more.
+            /// §10.6, SURFACE §4.4 item 10: the answer runs nothing and asks nothing more.
             #[test]
             fn s10_6_a_carried_question_number_that_is_not_whole_ends_the_chain_unanswered() {
                 crate::register_all();
@@ -797,9 +761,7 @@ mod tests {
             #[test]
             fn r800_the_guard_sleeps_on_the_holder_s_own_turn_so_the_deferred_discard_is_offered_and_lands() {
                 crate::register_all();
-                // p2's Disruptor guards p2's side, but the guard stops only discards off the
-                // holder's turn (R800): the deferred question opens on p2's turn, where the
-                // guard sleeps, so "discard" is offered and lands with no `discardPrevented`.
+                // p2's Disruptor guards only off the holder's turn (R800); the question opens on p2's.
                 let mut s = scenario(json!({
                     "p1": { "hand": [PICKLE, FILLER], "library": MY_DECK.to_vec() },
                     "p2": {

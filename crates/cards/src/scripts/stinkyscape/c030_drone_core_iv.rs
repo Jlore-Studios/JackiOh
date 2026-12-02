@@ -1,16 +1,13 @@
-//! S #30 Drone Core IV (SPEC §8.10 row 30): (3) Spell, Drone Core, Rare, a card of the Stinkyscape set.
-//!   Base:    "Summon {interceptors|Drone Interceptor|Drone Interceptors}." — interceptors 3
-//!   Radiant: "Summon {interceptors|Radiant Drone Interceptor|Radiant Drone Interceptors}." — interceptors 3
-//! Engine: as S #29, one summon per Interceptor, each into the caster's leftmost open unit zone in turn
-//!   (R64), no Cry (R1), then the backrow's once the unit row is full (R2248000), as many as fit; the count
-//!   is the declared `interceptors` (R386). Each Interceptor
-//!   draws its own combat keyword as it arrives (R781004). Radiant: summoned Radiant.
+//! S #30 Drone Core IV (SPEC §8.10 row 30, R2248000).
+//! As S #29: one summon per Interceptor into the leftmost open unit zone in turn (R64), no Cry (R1), then
+//! the backrow's once the unit row is full (R2248000), as many as fit; the count is the declared
+//! `interceptors` (R386). Each draws its own combat keyword as it arrives (R781004).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-030";
 
-/// The Drone Interceptor token (§8.10 T-drone-interceptor).
+/// The Drone Interceptor token.
 const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
 
 fn face(radiant: bool) -> Script {
@@ -31,7 +28,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #30 Drone Core IV — SPEC §8.10 row 30, BUILD M12 row S 30 (R2248000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

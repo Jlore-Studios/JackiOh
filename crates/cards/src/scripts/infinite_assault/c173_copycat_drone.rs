@@ -1,8 +1,4 @@
-//! SPEC §8.13 IA #173 Copycat Drone ((2) Unit, Common, 2/3 → 4/6), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Transform this into a copy of the last Unit your opponent played."
-//!   Radiant: "Cry: Transform this into a Radiant copy of the last Unit your opponent played."
-//!
-//! Built by C8 (#4592). R4592000, R4592007.
+//! SPEC §8.13 IA #173 Copycat Drone (R4577000, R4592000, R4592007).
 
 use jackioh_engine::effects::{TransformArgs, TransformTarget, transform};
 use jackioh_engine::recursion_log::last_unit_played;
@@ -43,7 +39,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #173 Copycat Drone — SPEC §8.13 row 173.
 #[cfg(test)]
 mod tests {
     use super::ID;

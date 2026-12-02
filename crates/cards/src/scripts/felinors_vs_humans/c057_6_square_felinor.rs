@@ -1,12 +1,6 @@
-//! FvH #57.6 Square Felinor (SPEC §8.14 row 57.6; §10.4 layer 5, R1081000): (1) Unit, Felinor,
-//! Other-Origins, Token (printed Epic), 2/4 → 4/8, a token FvH #57.3 Felinor Companion and #58 Call of
-//! the Shaped Felinors summon.
-//!   Base:    "Aura: Your other Units have +{attack} Attack." (attack 1)
-//!   Radiant: "Aura: Your other Units have +{attack} Attack." (attack 2)
-//!
-//! Engine: TG #3 Group Leader's aura, an Attack-only StatMod read on demand (§10.4 layer 5) for each
-//! other Unit its controller has on the field, a Unit standing in the backrow included (R1081000). The
-//! faces differ only in the declared `attack` and the catalog's stats. Built by S05 (#5255).
+//! FvH #57.6 Square Felinor (SPEC §8.14 row 57.6; §10.4 layer 5, R1081000).
+//! TG #3 Group Leader's aura: an Attack-only StatMod read on demand for each other Unit its controller
+//! has on the field, a backrow-standing Unit included (R1081000).
 
 use jackioh_engine::prelude::*;
 
@@ -35,7 +29,7 @@ fn square() -> Script {
 
 pub fn script() -> CardScripts {
     let base = square();
-    // The same script: the Radiant face's 2 is its declared `attack`, which `param` reads.
+    // Same script on both faces: Radiant's 2 is its declared `attack`, which `param` reads.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -52,10 +46,8 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const BODY: &str = "stand-in (1) 2/2";
-    /// A textless (0) Spell: something left to play, so no turn ends by itself.
     const FILLER: &str = "stand-in (0) Spell";
 
-    /// p1 holds the Square Felinor in lane 1 and a 2/2 in lane 2; p2 a 2/2 in lane 1.
     fn squared(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant }, BODY] },

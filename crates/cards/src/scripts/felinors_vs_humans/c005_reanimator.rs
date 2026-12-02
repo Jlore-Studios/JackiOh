@@ -1,33 +1,26 @@
-//! SPEC §8.14 FvH #5 Reanimator ((3) Unit, Human, Epic, 2/5 → 4/10), a card of the held Felinors vs Humans
-//! set (R5235000). Built by S09 (#5259).
-//!   Base:    "Cry: Summon a random Unit with a Death. Trigger its Death."
-//!   Radiant: "Cry: Discover a Radiant Unit with a Death. Summon it and trigger its Death."
-//!
-//! Engine: the Cry (R1) draws from the non-token Units whose base script has a Death (`CatalogQueryArgs.hooks:
-//! [Death]`, R5239002), never this card (R387). The base face's `summon_random` lands its pick per R64 with
-//! no Cry; then the Unit this Cry summoned runs its Death once where it stands, without dying (`trigger_death`,
-//! R4154205, FV2 #5). No open zone summons none, and no Death runs (R129). The Radiant face Discovers from
-//! the same pool (three options, M #88 The True Sheep's "Discover a Radiant …"), and its answer summons the
-//! pick Radiant and triggers its Radiant face's Death; with no open zone the Discover is still made and the
-//! pick summons nothing (R5259001). Declares no numbers.
+//! SPEC §8.14 FvH #5 Reanimator (R5235000).
+//! The Cry (R1) draws from the non-token Units whose base script has a Death (R5239002), never this card
+//! (R387). Base: `summon_random` lands it per R64; then that Unit runs its Death once where it stands,
+//! without dying (`trigger_death`, R4154205). No open zone: no summon, no Death (R129). Radiant: a Discover
+//! from the same pool, the pick summoned Radiant and its Radiant Death triggered; with no open zone the
+//! Discover is still made and the pick summons nothing (R5259001).
 
 use jackioh_engine::effects::{chosen_options, discover_from_catalog, summon_random, trigger_death};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-005";
 
-/// The resume step the Discover's answer comes back to (§10.6).
 const PICKED: &str = "picked";
 
-/// R5239002: the Units whose base face prints a Death.
+/// R5239002: Units whose base face prints a Death.
 fn death_units() -> CatalogQueryArgs {
     let mut query: CatalogQueryArgs = json_as(json!({ "type": "Unit" }));
     query.hooks = Some(vec![HookFilter::Death]);
     query
 }
 
-/// R4154205: the first Unit this run summoned (the Cry's own summon comes before anything it sets off) runs
-/// its Death once, read as the clause begins.
+/// R4154205: the first Unit this run summoned (the Cry's own, before anything it sets off), read as the
+/// clause begins.
 fn trigger_the_summoned_death() -> Effect {
     for_each_card(ForEachCardArgs {
         cards: Arc::new(|ctx: &mut EffectContext<'_>| summoned_so_far(ctx).into_iter().take(1).collect()),
@@ -84,7 +77,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #5 Reanimator — SPEC §8.14 row 5 (R5239002, R4154205, R129, R387, R5259001).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -93,9 +85,9 @@ mod tests {
 
     use crate::scenario;
 
-    const FILLER: &str = "core-005"; // Stockpile: a card kept in hand, so no turn ends by itself
+    const FILLER: &str = "core-005"; // Stockpile: kept in hand, so no turn ends by itself
     const BODY: &str = "stand-in (1) 1/1"; // a Unit with no Death, to fill a row
-    const LAR: &str = "classicplus-076"; // Brother Lar: "Death: Summon a Brother Ping."
+    const LAR: &str = "classicplus-076"; // Brother Lar: its Death summons PING
     const PING: &str = "classicplus-076-1"; // Brother Ping
 
     fn board(seed: &str, radiant: bool, field: Value) -> Scenario {

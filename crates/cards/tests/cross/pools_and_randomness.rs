@@ -1,12 +1,8 @@
-//! Random pools and the draws they take (SPEC §5.1, §10.7, R60, R129). Found by the polish-4
-//! edge-case hunt, round 4 (https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md, lens "card by card").
-//!  - §5.1: a random pool never offers the card that generated it, unless the card names the pool
-//!    itself. #95's "add 3 random cards" named no pool; and a card's own exclusion (§8 #54's "pool
-//!    excluding #54") holds when a fused card runs that text, whose own definition is a transient id.
-//!  - R129: an effect that finds nothing to do draws no random numbers — #23 with no non-Radiant hand
-//!    card, #83 over an Immutable board card, #67 into an occupied lane, #95's Units into a full row.
-//!  - §10.7: the Zephyrs scorer's "lethal available" needs a Charge unit that can reach the field and
-//!    then the hero.
+//! Random pools and the draws they take (SPEC §5.1, §10.7, R60, R129).
+//!  - §5.1: a random pool never offers its generating card unless the card names the pool (#95
+//!    names none); #54's own exclusion holds when a fused card runs that text (a transient id).
+//!  - R129: an effect that finds nothing to do draws no random numbers (#23, #83, #67, #95).
+//!  - §10.7: the Zephyrs scorer's "lethal available" needs a Charge unit that can reach the hero.
 
 use jackioh_cards::{card_def, register_all};
 use jackioh_engine::testkit::{Scenario, cursor_where, scenario};
@@ -25,7 +21,7 @@ const STRAAZA: &str = "core-054";
 const JILLIAX: &str = "core-056";
 const OOMEN: &str = "core-067";
 const TRANSMOGULATE: &str = "core-083";
-const TRAP: &str = "core-085"; // Unlicensed Experimentation: a Trap, set face down to fill a backrow
+const TRAP: &str = "core-085"; // Unlicensed Experimentation: a Trap
 const CALL_TO_CHAOS: &str = "core-095";
 const ZEPHYRS: &str = "core-097";
 const CRAFT: &str = "core-099";
@@ -66,7 +62,7 @@ mod s5_1_a_random_pool_never_offers_the_card_that_generated_it {
     #[test]
     fn s5_1_call_to_chaos_s_add_3_random_cards_never_adds_a_call_to_chaos_8_95_10_7() {
         register_all();
-        // The seed is arbitrary: the sweep plays #95 at every cursor whose roll is "add".
+        // Arbitrary seed: the sweep plays #95 at every cursor whose roll is "add".
         const SEED: &str = "chaos-pool-probe";
         let mut added: Vec<String> = Vec::new();
         let mut plays = 0;
@@ -92,8 +88,8 @@ mod s5_1_a_random_pool_never_offers_the_card_that_generated_it {
     fn s5_1_a_crafted_card_carrying_54_straaza_s_text_still_never_adds_a_straaza_8_54_pool_excluding_54_r102()
     {
         register_all();
-        // Craft a Card's result for #54 Straaza and #56 Jilliax (a keyword-only body), made directly (R77):
-        // (R380) make. The seed is arbitrary: the cursor is set before the play, whatever the fuse drew.
+        // Craft a Card's result for #54 Straaza and #56 Jilliax (a keyword-only body), made directly
+        // (R77), so no Discover pool (R380) matters. The seed is arbitrary: the cursor is set before the play.
         const SEED: &str = "craft-straaza";
         let mut added: Vec<String> = Vec::new();
         for cursor in 0..200 {
@@ -162,7 +158,7 @@ mod r129_an_effect_that_finds_nothing_to_do_draws_no_random_numbers {
             }));
             let before = s.state().rng_cursor;
             s.play(OOMEN, json!({ "zone": 2 }));
-            // §8 #67: "zone occupied or Locked → fizzles", so the Cry found nothing to do.
+            // §8 #67: zone occupied or Locked fizzles: the Cry found nothing to do.
             assert_eq!(
                 s.backrow(PlayerId::P1, 2).map(|card| card.def_id.clone()),
                 Some(MANA_WELL.to_string())
@@ -199,7 +195,6 @@ mod r129_an_effect_that_finds_nothing_to_do_draws_no_random_numbers {
         }));
         s.state_mut().rng_cursor = cursor;
         s.play(CALL_TO_CHAOS, json!({}));
-        // The roll is the one draw the card makes; every summon then fails on the full board (§3.2).
         assert_eq!(
             summoned(s.last_events())
                 .into_iter()
@@ -218,8 +213,8 @@ mod s10_7_the_zephyrs_scorer_s_lethal_available {
     fn s10_7_zephyrs_does_not_score_a_charge_unit_as_lethal_when_an_enemy_taunt_stands_in_its_way_or_when_it_has_no_zone_to_enter_4_2_step_3_3_2_r29()
      {
         register_all();
-        // p2's hero is at 3 behind #19 Midrange Menace (9/9 Taunt). #45 Deft Duelist (4/3 Charge, cost
-        // 2) would be lethal on an open board, but §4.2 step 3 makes it attack the Menace.
+        // p2's hero is at 3 behind #19 Midrange Menace (Taunt). #45 Deft Duelist (Charge) would be
+        // lethal on an open board, but §4.2 step 3 makes it attack the Menace.
         let s = scenario(json!({
             "p1": { "hand": [ZEPHYRS], "mana": 4 },
             "p2": { "field": [MENACE], "health": 3 },
@@ -236,8 +231,7 @@ mod s10_7_the_zephyrs_scorer_s_lethal_available {
             subsystems::ScorePriority::Lethal
         );
 
-        // The same card on an open board but with no free unit zone to play it into (§3.2) is no
-        // lethal either: it cannot reach the field this turn at all.
+        // The same card with no free unit zone to play into (§3.2) is no lethal either.
         let full = scenario(json!({
             "p1": { "hand": [ZEPHYRS], "field": [BIG_D, BIG_D, BIG_D, BIG_D, BIG_D], "mana": 4 },
             "p2": { "health": 3 },
@@ -270,9 +264,8 @@ mod s10_7_the_zephyrs_scorer_s_lethal_available {
 }
 
 mod seed_search_survives_a_pool_change {
-    //! Issue #848: a test that needs a pool's roll to land one way searches for the seed at run time
-    //! (`seed_where`) or builds the position directly, so a card joining a pool moves nothing it
-    //! depends on. This one changes a pool on purpose and runs the converted Reborn and Craft positions.
+    //! A test that needs a pool's roll to land one way searches for the seed at run time or builds the
+    //! position directly, so a card joining a pool moves nothing. This one changes a pool on purpose.
     use super::*;
     use jackioh_engine::testkit::{clear_overrides, register_catalog, seed_where};
 
@@ -327,7 +320,6 @@ mod seed_search_survives_a_pool_change {
             "{moved} of {SEEDS_COMPARED} seeds' offers moved"
         );
 
-        // The converted Craft position needs no Discover: Speciesist and Twisted Sorcerer are fused directly (R77).
         let mut s = scenario(json!({
             "p1": { "hand": [RENO], "mana": 4 },
             "p2": { "hand": [RENO], "field": [PREM_PANTHER] },
@@ -354,8 +346,7 @@ mod seed_search_survives_a_pool_change {
         assert_eq!(s.card(&panther.id).zone.z().as_str(), "graveyard");
         assert_eq!(s.state().players.p2.hero.health, 26);
 
-        // Plastic Surgery's pool is `RANDOM_KEYWORD_POOL` (R21), which no catalog change moves, so this part
-        // holds either way.
+        // Plastic Surgery's pool is `RANDOM_KEYWORD_POOL` (R21), which no catalog change moves.
         let setup = |seed: &str| {
             let s = scenario(json!({
                 "seed": seed,

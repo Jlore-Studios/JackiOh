@@ -1,17 +1,11 @@
-//! C #40 MC Tech (SPEC §8.6 row 40). (1) Unit, Rare, 3/3 → 6/6.
-//!   Base:    "Cry: If your opponent controls {threshold} or more permanents, steal a random one." — 5
-//!   Radiant: "Cry: If your opponent controls {threshold} or more permanents, steal one of your choice." — 5
-//!
-//! Permanents your opponent controls: the top card of each of their unit piles (a card dormant under
-//! a Stack is not on the field, R13) and every backrow card, face-down ones included; never a Dormant
-//! card, which neither counts nor is drawn (R4322000, `query::enemy_permanents`); the count is
-//! public. It is read as the Cry resolves. Base: a random pick (R60) from the match rng. Radiant: a
-//! target prompt opened then (§10.6): the condition is only known at resolution, so the pick cannot be
-//! declared with the play (R81); a face-down option names nothing but its id to its chooser (R177).
-//! §6.3 Steal: R15 places it in the same lane of the controller's row if free, else the first free zone;
-//! with none it is destroyed where it stands instead, past Indestructible (R4205000). The change of control is an entry (R171). R33: a stolen
-//! face-down trap stays face-down, read by its new controller. R195: in hand the card glows when the
-//! opponent controls enough permanents now. The threshold is the declared `threshold` (R386).
+//! C #40 MC Tech (SPEC §8.6 row 40; R13, R60, R15, R171, R177, R33, R386).
+//! Permanents the opponent controls: each unit pile's top (a card dormant under a Stack is not on the
+//! field, R13) and every backrow card, face-down included; never a Dormant card (R4322000,
+//! `query::enemy_permanents`). Base: a random pick (R60) from the match rng. Radiant: a target prompt
+//! (§10.6) opened at resolution (R81); a face-down option names only its id (R177). §6.3 Steal: R15
+//! places it in the same lane if free, else the first free zone; with none it is destroyed past
+//! Indestructible (R4205000); the change is an entry (R171). R33: a stolen trap stays face-down.
+//! R195: in hand the card glows when the opponent controls enough.
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::effects::{ForEachCardArgs, choose_target, for_each_card, steal};
@@ -24,12 +18,10 @@ fn enough_permanents(state: &GameState, controller: PlayerId, threshold: i32) ->
     enemy_permanents(state, controller).len() as i32 >= threshold
 }
 
-/// R195: in hand, whether playing it now would steal.
 fn condition_met(c: ConditionContext) -> bool {
     c.zone == ConditionZone::Hand && enough_permanents(c.state, c.controller, param(&c, "threshold"))
 }
 
-/// R60: one of them at random, drawn as the Cry reaches the clause.
 fn random_permanent(c: &mut EffectContext, slash_aware: bool) -> Vec<String> {
     // R3554003: the kept face draws across a slash, so it keeps the unchecked pool.
     let pool = slash_aware.then(|| enemy_permanent_pool(c));
@@ -83,14 +75,12 @@ pub fn script() -> CardScripts {
     scripts(true)
 }
 
-/// v0.6.9k and before: the base Cry drew among every enemy permanent, across a slash too
-/// (R3554003); `KEPT_SCRIPTS` folds those replays under it.
+/// Kept for replays through v0.6.9k: the base Cry drew across a slash too (R3554003).
 pub fn script_v0_6_9j() -> CardScripts {
     scripts(false)
 }
 
-// C #40 MC Tech — SPEC §8.6 row 40, BUILD M9 Classic row C 40 (R13, R60, R15, R171, R177, R33, R386).
-// The `conditionMet` proofs (R195) are in `tests/cross/condition_active.rs`, with the other cards'.
+// The `conditionMet` proofs (R195) are in `tests/cross/condition_active.rs`.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -101,15 +91,15 @@ mod tests {
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace
     const TEMPO: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack.
-    const FIELD_SPELL: &str = "core-073"; // Anti-oneshot Armor: a Field Spell
+    const FIENDER: &str = "core-092"; // Felinor Fiender
+    const FIELD_SPELL: &str = "core-073"; // Anti-oneshot Armor
     const PAWN: &str = "core-096";
     const BREAD: &str = "core-018";
     const STIMMY: &str = "core-071";
     const UNLICENSED: &str = "core-085";
     const HONEYPOT: &str = "core-060";
     const ANCHOR: &str = "core-010";
-    const DOME: &str = "stinkyscapeplus-063"; // Overdrive Dome: a Field Spell printing Dormant
+    const DOME: &str = "stinkyscapeplus-063"; // Overdrive Dome
 
     use crate::js;
 
@@ -171,7 +161,7 @@ mod tests {
                 let stolen = s.card(first_or_empty(&stolen_ids(&s))).id.clone();
                 let from = theirs.iter().find(|(_, id)| *id == stolen).map(|(l, _)| *l);
                 let lane = (1..=5).find(|&l| s.unit(PlayerId::P1, l).is_some_and(|unit| unit.id == stolen));
-                // MC Tech took lane 5 of your row, so a Unit stolen from their lane 5 takes your first free zone.
+                // MC Tech took your lane 5, so a Unit stolen from their lane 5 takes your first free zone.
                 assert_eq!(lane, from.map(|l| if l == 5 { 1 } else { l }));
                 assert!(s.unit(PlayerId::P2, from.unwrap_or(0)).is_none());
             }
@@ -247,8 +237,8 @@ mod tests {
                 }
             }
 
-            /// R3554003: on a slashed board the pick stops at the slash, as the Radiant face's scope does:
-            /// MC Tech on the right half steals one of the two permanents there, never one across it.
+            /// R3554003: on a slashed board the pick stops at the slash: the right half's MC Tech steals
+            /// one of the two there.
             #[test]
             fn r3554003_the_base_cry_steals_only_from_its_own_half_of_a_slashed_board() {
                 for cursor in 0..16u32 {
@@ -523,8 +513,7 @@ mod tests {
         }
     }
 
-    /// R1081000: a Unit standing in the enemy backrow is one permanent, counted once: four permanents
-    /// are not the five the Cry needs.
+    /// R1081000: a Unit in the enemy backrow is one permanent, counted once: four are not the five needed.
     #[test]
     fn r1081000_a_unit_standing_in_the_backrow_counts_once() {
         let mut s = scenario(json!({

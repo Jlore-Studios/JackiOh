@@ -1,19 +1,12 @@
-//! C #5 Tesla (SPEC §8.6 row 5). Field Trap, cost 2, Epic, 1/4 → 2/8 (its unit face). Both faces:
-//! "Animated, Lifesteal. Reveals when your opponent summons a Unit: Deal {damage} damage to it. Then
-//! summon this in Defense Position. Later Units are not hit." Damage 4 base, 8 Radiant. (Its last
-//! line is a reminder the face hides behind "…", #1017.)
-//!
-//! It answers each Unit summoned on the opponent's side (§6.3 Summon); a steal across (R171) or an
-//! animating card (R383) was not summoned and leaves it set. A played Unit is answered after it resolves
-//! (`cardResolved`, as #60 Bear Honeypot, R17), so its Cry happens first: the play's own `summoned`
-//! (§10.5 step 4, which carries `exitsFrom`, R174) is skipped.
-//!
-//! The hit's source is Tesla, whose Lifesteal heals the amount dealt (§4.4 step 8). It then animates in
-//! Defense Position (Animated, B3.1, R383): its own lane when open, else the leftmost open, unlocked,
-//! unreserved zone (R64); with none open it stays face-up in its backrow zone. A Field Trap is never
-//! consumed. Face-down it is hidden until it first fires (R33). The condition lives in `when` (R99).
-//! It zaps only the Unit that reveals it (R831007, patch v0.3.10, #831): the first firing remembers
-//! `revealed`, and the trigger answers nothing after that, wherever the card stands.
+//! C #5 Tesla (SPEC §8.6 row 5, R386).
+//! It answers each Unit summoned on the opponent's side (§6.3 Summon), not a steal across (R171) or an
+//! animating card (R383). A played Unit is answered once it resolves (`cardResolved`, as #60 Bear
+//! Honeypot, R17), after its Cry, so the play's own `summoned` (§10.5 step 4, with `exitsFrom`, R174) is
+//! skipped. Tesla is the hit's source, its Lifesteal healing the amount dealt (§4.4 step 8); it then
+//! animates in Defense Position (B3.1, R383), keeping its damage and counters (R78 does not apply), in
+//! its own lane, else R64's leftmost open zone, else stays face-up in the backrow; never consumed.
+//! Face-down it is hidden until it fires (R33); the condition is in `when` (R99). It zaps only the Unit
+//! that reveals it (R831007): the first firing remembers `revealed`, and the trigger then answers nothing.
 
 use jackioh_engine::effects::{animate, damage, remember};
 use jackioh_engine::prelude::*;
@@ -26,8 +19,8 @@ fn arrival(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
             if *player == ctx.controller {
                 return None;
             }
-            // R1081000: a Unit summoned standing in a backrow zone (a Reborn return, a Flicker) is a
-            // summoned Unit too; any other card a summon sets in the backrow is none.
+            // R1081000: a Unit summoned standing in a backrow zone (Reborn, Flicker) counts;
+            // no other card set there.
             if *row != Row::Units
                 && !find_instance(&*ctx.state, instance_id).is_some_and(|unit| stands_in_backrow(&*ctx.state, unit))
             {
@@ -55,7 +48,7 @@ fn arrival(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
     }
 }
 
-/// What Tesla keeps once it has revealed: it zaps only the Unit that revealed it (patch v0.3.10, #831).
+/// Set once it has revealed: it zaps only that Unit (R831007).
 const REVEALED: &str = "revealed";
 
 fn has_revealed(ctx: &EffectContext<'_>) -> bool {
@@ -70,8 +63,7 @@ fn zap() -> TriggerDef {
         if has_revealed(ctx) {
             return vec![];
         }
-        // R4353001: a Field Trap may target an Immutable Unit in play, so Tesla deals it the damage too
-        // (an Indestructible one takes none, as ever).
+        // R4353001: an Immutable Unit in play takes it too.
         vec![
             remember(json_as(json!({ "key": REVEALED, "value": true }))),
             damage(json_as(json!({
@@ -95,10 +87,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #5 Tesla — SPEC §8.6 row 5, BUILD M9 Classic row C 5: face-down, read by its controller only (R33);
-// fires on a Unit summoned on the opponent's side, not on a steal (R171) or an animating card (R383); a
-// played one only after it resolves (R17); Lifesteal heals the amount dealt; the move keeps its damage and
-// counters (R78 does not apply); radiant 2/8, 8 damage; its tuned number (damage) reads via `param()` (R386).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -112,12 +100,12 @@ mod tests {
     const TESLA: &str = "classic-005";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const TOKEN_MAN: &str = "core-015"; // Me and Mr Token: Cry: Summon a Rush Token.
-    const CALL: &str = "core-069"; // Call to Arms: Recruit 3 Units
-    const DEFENDER: &str = "core-003"; // Right-house defender: Taunt, Divine Shield, Reborn
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy target Unit.
-    const FEELINGS: &str = "classic-032"; // Felinor Feelings: Steal an enemy permanent in a lane where you control a Unit
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const TOKEN_MAN: &str = "core-015"; // Me and Mr Token: a Cry summon
+    const CALL: &str = "core-069"; // Call to Arms: recruits
+    const DEFENDER: &str = "core-003"; // Right-house defender: Reborn
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const FEELINGS: &str = "classic-032"; // Felinor Feelings: a steal
     const FILLER: &str = "core-010";
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
 
@@ -176,7 +164,7 @@ mod tests {
                 ));
             }
 
-            /// R783005: a Unit set face-down by its Cloaked is a Trap play, no Unit played.
+            /// R783005: a Trap play, no Unit played.
             #[test]
             fn r783005_a_unit_set_face_down_by_its_cloaked_leaves_tesla_set() {
                 crate::register_all();
@@ -194,8 +182,7 @@ mod tests {
 
                 s.play(&menace, json!({ "zone": 2 }));
 
-                // A Field Trap may target an Immutable Unit in play (R4353001): Tesla's hit lands on the
-                // Radiant Menace, its Lifesteal heals the 4 dealt, and Tesla animates.
+                // R4353001: the hit lands on the Immutable Radiant Menace; Lifesteal heals the 4 dealt.
                 let tesla = s.card(TESLA).clone();
                 assert!(matches_object(&js(&tesla.zone), &json!({ "z": "field", "row": "units", "lane": 3 })));
                 assert_eq!(s.count("trapFired"), 1);
@@ -272,7 +259,7 @@ mod tests {
                 s.expect_events(json!(["destroyed", "summoned", "trapFired", "divineShieldLost"]));
             }
 
-            /// R1081000: a Reborn body that stood in the backrow returns standing there, a Unit summoned.
+            /// R1081000.
             #[test]
             fn r1081000_a_reborn_body_returning_to_stand_in_the_backrow_is_summoned_and_answered() {
                 let mut s = scenario(json!({
@@ -314,8 +301,7 @@ mod tests {
                 assert_eq!(s.card(TESLA).face_up, Some(false));
             }
 
-            /// §8.6 row 5: "when your opponent summons a Unit". A Field Spell the opponent plays stays on
-            /// the field as a permanent too, and is no Unit: it leaves Tesla set.
+            /// §8.6 row 5: a Field Spell also stays on the field, but is no Unit.
             #[test]
             fn s8_6_an_opponents_field_spell_resolving_into_play_is_no_unit_and_leaves_it_set() {
                 crate::register_all();

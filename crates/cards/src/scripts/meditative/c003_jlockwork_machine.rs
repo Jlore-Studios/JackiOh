@@ -1,13 +1,8 @@
-//! M #3 Jlockwork Machine (SPEC §8.8 row 3, §10.5 step 4, R70, R117, R386): (3) Unit, Rare, 10/10 → 20/20.
-//!
-//! Base:    "Rush\nWhenever your opponent plays a card, exile the top {exiles|card|cards} of your deck."
-//! Radiant: "Rush\nWhenever your opponent plays a card, exile the top {exiles|card|cards} of your deck."
-//! A trigger on `cardPlayed` by the opponent (§10.5 step 4: a cast is a play, R70, a cast on draw
-//! none, R2179002; a Trap set face-down is a play too; a countered card was never played, §6.3 Counter),
-//! exiling the top cards of its controller's library by C+ #12.6 Frozen Wastes' pattern. A short deck
-//! exiles what it has; an empty one exiles nothing and causes no fatigue (Exile is no draw, §6.3). It
-//! answers at step 4, before the played card resolves. Rush is catalog data, so the Radiant face's
-//! script is the base's.
+//! M #3 Jlockwork Machine (SPEC §8.8 row 3, §10.5 step 4, §6.3, R70, R117, R386, R2179002).
+//! A trigger on `cardPlayed` by the opponent (a cast is a play, R70; a cast on draw none, R2179002; a
+//! countered card never played, §6.3), exiling the top cards of its controller's library as C+ #12.6
+//! Frozen Wastes does. A short or empty deck exiles what it has and causes no fatigue. It answers at
+//! step 4, before the played card resolves. Rush is catalog data: both faces share the script.
 
 use jackioh_engine::prelude::*;
 
@@ -52,10 +47,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #3 Jlockwork Machine — SPEC §8.8 row 3, BUILD M10 row M 3.
-// Fixtures: #5 Stockpile is a (1) Spell and #21 Hinder a (0) Spell cast on draw; #17 Counterspell (classic)
-// is a (2) Trap that counters a Spell; #8 Mr. Vanilla is a 4/4. Every game keeps a spare #10 Rapid Replenish
-// in the acting side's hand and cards in both libraries, so no turn ends by itself (R82).
+// Every game keeps a spare #10 Rapid Replenish in the acting side's hand and cards in both libraries,
+// so no turn ends by itself (R82).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -73,7 +66,6 @@ mod tests {
     /// Five different cards, so the top three can be told apart from the rest.
     const DECK: [&str; 5] = ["core-008", "core-061", "core-004", "core-013", "core-019"];
 
-    /// p2 is to act, against p1's Machine and a deck of `DECK`'s first `deck` cards.
     fn board(radiant: bool, deck: usize) -> Scenario {
         crate::scenario(json!({
             "active": "p2",
@@ -86,7 +78,6 @@ mod tests {
         }))
     }
 
-    /// The position of the first event `matches` accepts, in the events of the last step.
     fn position(s: &Scenario, matches: impl Fn(&GameEvent) -> bool) -> usize {
         match s.last_events().iter().position(matches) {
             Some(at) => at,
@@ -112,9 +103,7 @@ mod tests {
             assert_eq!(ids(&s.pile(P1, "exile")).len(), 3);
             assert_eq!(ids(&s.pile(P1, "exile")), deck[..3].to_vec());
             assert_eq!(ids(&s.pile(P1, "library")), deck[3..].to_vec());
-            // The opponent's own deck is not touched by it: only its Stockpile's draw.
             assert!(s.pile(P2, "exile").is_empty());
-            // The second play exiles the next two, the deck's last cards.
             s.play(STOCKPILE, json!({}));
             assert_eq!(ids(&s.pile(P1, "exile")).len(), 5);
             assert!(s.pile(P1, "library").is_empty());
@@ -242,7 +231,6 @@ mod tests {
                 .map(|unit| unit.keywords.iter().map(|keyword| keyword.kind().to_string()).collect())
                 .unwrap_or_default();
             assert_eq!(kinds, vec!["Rush".to_string()]);
-            // Rush attacks Units only: the hero is refused, the Vanilla is not.
             s.expect_refused(|s| s.attack(ID, "hero"));
             s.attack(ID, VANILLA);
             assert!(s.unit(P2, 1).is_none());

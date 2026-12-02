@@ -1,20 +1,12 @@
-//! SPEC §8.14 FvH #59 Voracious Reader ((1) Unit, Human, Rare, 1/3 → 2/6), a card of the held Felinors vs
-//! Humans set. Built by S10 (#5260).
-//!   Base:    "End of turn: Draw until you have {cards|card|cards} in hand." (cards 3)
-//!   Radiant: "Divine Shield / End of turn: Draw until you have {cards|card|cards} in hand." (cards 4)
-//!
-//! End of turn of its controller (R62): `draw_while` the hand holds fewer than the declared `cards`
-//! (R386), asked before each draw (Classic #46 Divine Favor's loop); a draw that adds nothing to the hand
-//! ends it, so an empty deck costs one fatigue draw at most and a full hand burns nothing. A hand already
-//! at the mark draws nothing. The Radiant face's Divine Shield is a catalog keyword. Its voice lines are
-//! the presentation part's. Tunes: cards 3 ↑ (Radiant 4).
+//! SPEC §8.14 FvH #59 Voracious Reader (R62, R386).
+//! End of turn of its controller (R62): `draw_while` the hand holds fewer than `cards` (R386), asked before
+//! each draw (Classic #46's loop); a draw that adds nothing ends it, so an empty deck costs one fatigue draw
+//! at most and a full hand burns nothing. Radiant's Divine Shield is a catalog keyword.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-059";
 
-/// "Draw until you have {cards} in hand": whether the hand is still short of the mark, asked before each
-/// draw.
 fn short_of_the_mark(now: &mut EffectContext<'_>) -> bool {
     zone_count(now.state, now.controller, OffFieldZone::Hand) < param(&*now, "cards")
 }
@@ -32,7 +24,7 @@ fn reader() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The faces differ in the declared number and the Radiant face's Divine Shield: catalog data.
+    // Same script on both faces: the number and Divine Shield are catalog data.
     let base = reader();
     CardScripts {
         radiant: base.clone(),
@@ -50,11 +42,9 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    /// The hand the base face fills to, and the Radiant face's.
     const CARDS: usize = 3;
     const RADIANT_CARDS: usize = 4;
 
-    /// A textless card to hold in a hand.
     const SPARE: &str = "stand-in (9) Spell";
 
     fn spares(count: usize) -> Vec<&'static str> {

@@ -1,22 +1,15 @@
-//! SPEC §8.10 Stinkyscape 40 Poison Capsule, a card of the Stinkyscape set.
-//! (3) Unit, Plague, Rare, 2/2 → 4/4: Starship Piece.
-//! "Cry: Place {counters|Plague Counter|Plague Counters}." (counters 2, Radiant 4) /
-//! "End of turn: Deal {damage} damage to all enemies for each Plague Counter on this."
-//! (damage 1; R1860001, R1860002).
-//!
-//! first if they have none (R1852000). Cry (R1): R689's placement, `place_plague_tokens`: the
-//! counters all on the one permanent a single prompt names, either side, face-down cards included,
-//! this one among them; on another permanent they do nothing for it. End of turn (R62): one hit of
-//! damage × the counters on it to the enemy hero and to every enemy Unit (`damage_all`, R59), none
-//! with no counter on it. Tagged Plague by §5's rule for a card that uses Plague Counters
-//! (R1857001). The Radiant face runs the same script: its numbers are the declared `counters` and
-//! `damage` (R386).
+//! SPEC §8.10 Stinkyscape 40 Poison Capsule (R1852000, R1860001, R1860002).
+//! Cry (R1): R689's placement, `place_plague_tokens`: the counters all on the one permanent a single prompt
+//! names, either side, face-down cards included, this one among them; on another they do nothing for it.
+//! End of turn (R62): one hit of damage x the counters on it to the enemy hero and every enemy Unit
+//! (`damage_all`, R59), none with no counter on it. Tagged Plague by §5's rule (R1857001). Both faces run
+//! this script; the numbers are the declared `counters` and `damage` (R386).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-040";
 
-/// The Plague Counters on the running card now (its last-known ones on a Death-like read, R78).
+/// The Plague Counters on the running card now (last-known ones on a Death-like read, R78).
 fn plague_on(ctx: &EffectContext) -> i32 {
     ctx.self_
         .as_ref()
@@ -44,13 +37,11 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // One script: the Radiant face's 4 counters are its declared `counters`, which `param` reads
-    // off the running face; its stats are the catalog's.
+    // One script: the Radiant face's 4 counters are its declared `counters`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #40 Poison Capsule — SPEC §8.10 row 40, BUILD M12 row S 40 (R689).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -61,9 +52,9 @@ mod tests {
     use crate::stinkyscape_family as fam;
 
     const CAPSULE: &str = "stinkyscape-040";
-    const MENACE: &str = "core-019"; // Midrange Menace: a Unit, Taunt
+    const MENACE: &str = "core-019"; // Midrange Menace
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).
+    const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5)
 
     fn hits_from(s: &Scenario, source: &str) -> Vec<i32> {
         s.events()
@@ -228,8 +219,8 @@ mod tests {
 
         const RADIANT_COUNTERS: i32 = 4;
 
-        /// R4334000: a launched Starship holding a Radiant copy places the Radiant `counters` with
-        /// its fused Cry, and shows them.
+        /// R4334000: a launched Starship holding a Radiant copy places the Radiant `counters` with its
+        /// fused Cry, and shows them.
         #[test]
         fn r4334000_a_starship_holding_a_radiant_copy_uses_its_radiant_number() {
             let (mut s, ship) = fam::piece_ship(

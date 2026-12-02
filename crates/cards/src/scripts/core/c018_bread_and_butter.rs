@@ -1,29 +1,25 @@
-//! #18 Bread and Butter (SPEC §8.1, §5.1, §7, R37, R52, R62, R1563000, R2657006): "Reveals when any
-//! player Floats: Summon an X/X Bread Token for you. X = the Float + {bonus}." (Radiant: "X =
-//! {multiplier} × the Float + {bonus}"; §6.2, §8 Conventions). The `bonus` since issue #4440 (1, Radiant
-//! 3), read with `param_or` so a replay of v0.6.11c or before, whose definition declares none, adds 0.
-//! End-of-turn trap window (§4.2 step 4, R68, R175; unspentMana Float, R195, #1563, §10.8).
-//! Summons token (R64; full board fails, §3.2); Radiant grants stats (R78).
+//! #18 Bread and Butter (SPEC §8.1, §5.1, §7, R37, R52, R62, R1563000, R2657006).
+//! `bonus` is read with `param_or`, so a definition that declares none adds 0 (§6.2, §8). It springs in
+//! the end-of-turn trap window (§4.2 step 4, R68, R175) on the `unspentMana` Float (R195, §10.8). The
+//! token takes R64's zone, none on a full board (§3.2); the Radiant face's Armor X is carried (R78).
 
 use jackioh_engine::effects::summon;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-018";
 
-/// §7: the Bread Token definition; its X/X comes from `statsOverride`, never from the def.
+/// §7: its X/X comes from `statsOverride`, never from the def.
 const BREAD_TOKEN: &str = "core-t-bread";
 
-/// The Float, straight off the event (`float_of`): any other event, and a turn that ends with
-/// nothing unspent, is no Float.
+/// Any other event, or a turn ended with nothing unspent, is no Float.
 fn unspent_on(event: &GameEvent) -> i32 {
     float_of(event).map_or(0, |(_, float)| float)
 }
 
-/// The same on both faces: `multiplier` is §8's X (base) or 3X (radiant), a declared number (R386)
-/// tuned on the Radiant face only (R749: the base face prints no multiplier, always 1), and `bonus`
-/// (1, Radiant 3) is added once a Float springs it. The condition is written twice: `traps.rs` filters
-/// on `when` (as `run_queued_trigger` does, R2271000), and `run` takes an empty effect list as "not
-/// met", so either way 0 unspent summons nothing and the trap stays armed.
+/// `multiplier` is a declared number (R386) tuned on the Radiant face only (R749: the base prints none,
+/// always 1). The condition is written twice: `traps.rs` filters on `when` (as `run_queued_trigger`
+/// does, R2271000) and `run` takes an empty list as "not met", so 0 unspent summons nothing and the
+/// trap stays armed.
 fn bread_trigger() -> TriggerDef {
     TriggerDef::new("bread-and-butter", &[GameEventType::TurnEnded], |ctx, event| {
         let x = bread_x(unspent_on(event), param(&*ctx, "multiplier"), bonus_of(&*ctx));
@@ -36,20 +32,19 @@ fn bread_trigger() -> TriggerDef {
             "player": "self",
             // §7, R37: X/X on a card printed 0/0.
             "statsOverride": { "attack": x, "health": x },
-            // §7: the radiant face prints "Armor X", the same X; carried now because nothing later knows X.
+            // §7: the Radiant face's "Armor X", carried now because nothing later knows X.
             "armorOverride": x
         })))]
     })
     .with_when(|_ctx, event| unspent_on(event) > 0)
 }
 
-/// Issue #4440: the `bonus` a Float adds, 0 under a definition that declares none (R2657006).
+/// 0 under a definition that declares none (R2657006).
 fn bonus_of<C: ParamContext + ?Sized>(ctx: &C) -> i32 {
     param_or(ctx, "bonus", 0)
 }
 
-/// X for a Float of `float`: `multiplier` × the Float + `bonus`, and nothing at all without a Float, so
-/// a turn ended with nothing unspent makes no token (issue #4440: "only when there is excess mana").
+/// No Float, no token.
 fn bread_x(float: i32, multiplier: i32, bonus: i32) -> i32 {
     if float <= 0 {
         return 0;
@@ -57,9 +52,8 @@ fn bread_x(float: i32, multiplier: i32, bonus: i32) -> i32 {
     float * multiplier + bonus
 }
 
-/// R280: the formula as the face prints it, which the preview labels its number with — the Float plus
-/// `bonus` on the base face, `multiplier` × the Float plus `bonus` on the Radiant one, each number as it
-/// stands; with no `bonus` declared (R2657006) the formula prints none.
+/// R280: the formula as the face prints it, which labels the preview's number; with no `bonus`
+/// declared (R2657006) it prints none.
 fn formula(radiant: bool, multiplier: i32, bonus: i32) -> String {
     let float = if radiant {
         format!("X = {multiplier} \u{00d7} the Float")
@@ -72,8 +66,8 @@ fn formula(radiant: bool, multiplier: i32, bonus: i32) -> String {
     format!("{float} + {bonus}")
 }
 
-/// R280: the Bread Token's X if the active player ended the turn now. `your_turn` names the active
-/// player without the card reading `state.active` (README §1).
+/// R280: the token's X if the active player ended the turn now; `your_turn` spares the card reading
+/// `state.active` (README §1).
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| {
         let active = if ctx.your_turn {
@@ -118,12 +112,9 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #18 Bread and Butter — SPEC §8.1 row 18, BUILD M4-T4 row 18.
-//
-// R62: the trap watches `turnEnded`, which `traps.rs` reserves for the end-of-turn trap window (R68
-// order). R52 is why the opponent's-turn test asserts an EMPTY board on the ending player's side. R37
-// (§7): the token is printed 0/0, so every assertion reads the def id AND the stats. The R280 preview
-// is proved in tests/cross/preview.rs; R662's glow (`conditionMet`) at the end of this file.
+// R62: the trap watches `turnEnded`, kept for the end-of-turn window (R68 order). R52: the ending side's
+// board stays EMPTY. R37: every assertion reads the def id AND the stats. R280's preview is in
+// tests/cross/preview.rs.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -139,7 +130,7 @@ mod tests {
         }
     }
 
-    /// §7, R37: a Bread Token of exactly X/X, not the printed 0/0.
+    /// §7, R37: exactly X/X, not the printed 0/0.
     fn expect_bread(s: &mut Scenario, token: &CardInstance, x: i32) {
         assert_eq!(token.def_id, BREAD_TOKEN);
         s.expect_stats(token, json!({ "attack": x, "health": x, "maxHealth": x }));
@@ -157,7 +148,7 @@ mod tests {
 
             s.end_turn();
 
-            // Issue #4440: a Float of 2 and the bonus of 1.
+            // A Float of 2 and the bonus of 1.
             let token = s.unit_at(PlayerId::P1, 1);
             expect_bread(&mut s, &token, 3);
             s.expect_events(json!(["turnEnded", "trapFired", "summoned"]));
@@ -173,10 +164,10 @@ mod tests {
 
             s.end_turn();
 
-            // R64: lane 1 is taken, so the token takes the leftmost free zone.
+            // R64: lane 1 is taken.
             let token = s.unit_at(PlayerId::P1, 2);
             expect_bread(&mut s, &token, 4);
-            // R52: p2 ended the turn with the unspent mana, and gets nothing for it.
+            // R52: p2 ended the turn with the unspent mana, and gets nothing.
             for lane in 1..=5 {
                 assert!(s.unit(PlayerId::P2, lane).is_none());
             }
@@ -195,7 +186,6 @@ mod tests {
             expect_bread(&mut s, &token, 5);
         }
 
-        /// Issue #4440's examples: a Float of 1 is a 2/2 and a Float of 2 a 3/3.
         #[test]
         fn issue_4440_a_float_of_1_is_a_2_2_and_a_float_of_2_a_3_3() {
             for (float, x) in [(1, 2), (2, 3)] {
@@ -209,7 +199,7 @@ mod tests {
             }
         }
 
-        /// R386: the bonus is a declared number, so an upgrade adds to it on the base face too.
+        /// R386: an upgrade adds to it on the base face too.
         #[test]
         fn r386_an_upgrade_of_the_bonus_makes_a_float_of_2_a_4_4() {
             let mut s = scenario(json!({
@@ -222,8 +212,7 @@ mod tests {
             expect_bread(&mut s, &token, 4);
         }
 
-        /// R2657006, R767000: a definition that declares no `bonus` (the shipped catalogs through
-        /// v0.6.11c) adds 0, so a replay of those versions makes the Float's X/X alone.
+        /// R767000: the shipped catalogs through v0.6.11c declare none.
         #[test]
         fn r2657006_a_definition_declaring_no_bonus_makes_the_float_alone() {
             crate::under_kept_as(
@@ -260,7 +249,7 @@ mod tests {
                 assert!(s.unit(PlayerId::P1, lane).is_none());
             }
             s.expect_in_zone(&trap, "field");
-            // Nothing fired, so §5.1's reveal never happened and the opponent still sees a bare marker.
+            // Nothing fired, so §5.1's reveal never happened: the opponent still sees a bare marker.
             assert_ne!(s.card(&trap).face_up, Some(true));
             let seen = serde_json::to_value(&s.view(PlayerId::P2).opponent.backrow[0]).unwrap_or(Value::Null);
             assert_eq!(seen, json!({ "faceDown": true, "cost": 1 }));
@@ -279,7 +268,7 @@ mod tests {
             let first = s.unit_at(PlayerId::P1, 1);
             expect_bread(&mut s, &first, 2);
             s.expect_in_zone(&trap, "field");
-            // R33: a Field Trap that has fired is face-up to both players from then on.
+            // R33: face-up to both players from then on.
             assert_eq!(s.card(&trap).face_up, Some(true));
 
             s.end_turn(); // p2 ends, its mana refreshed to MAX_MANA and unspent
@@ -303,7 +292,7 @@ mod tests {
 
             s.end_turn();
 
-            // Issue #4440: 3 × a Float of 2, and the bonus of 3.
+            // 3 × a Float of 2, and the bonus of 3.
             let token = s.unit_at(PlayerId::P1, 1);
             expect_bread(&mut s, &token, 9);
         }
@@ -388,7 +377,7 @@ mod tests {
             if radiant { "radiant" } else { "base" }
         }
 
-        /// R662 <face>: with mana left it glows for its controller only, and ending the turn pays out.
+        /// R662: with mana left it glows for its controller only, and ending the turn pays out.
         fn glows_with_mana_left(radiant: bool) {
             crate::register_all();
             let face = face_of(radiant);
@@ -407,7 +396,6 @@ mod tests {
             );
         }
 
-        /// R662 <face>: with no mana left it does not glow, and ending the turn pays nothing.
         fn no_glow_without_mana(radiant: bool) {
             crate::register_all();
             let face = face_of(radiant);
@@ -422,7 +410,6 @@ mod tests {
             assert!(s.unit(PlayerId::P1, 1).is_none());
         }
 
-        /// R662 <face>: on the opponent's turn it reads the opponent's mana.
         fn reads_the_opponent_s_mana(radiant: bool) {
             crate::register_all();
             let face = face_of(radiant);

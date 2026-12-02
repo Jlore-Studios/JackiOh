@@ -1,18 +1,9 @@
-//! SPEC §8.14 FvH #42 Big Billy ((1) Unit, Human, Rare, 6/6 → 12/12), a card of the held Felinors vs Humans
-//! set (R5235000). Built by S09 (#5259).
-//!   Base:    "Stack. Can be played on either side. Cry: If you played this on your side, it becomes a
-//!            {stats}/{stats}. Destroy the Units beneath this." (3)
-//!   Radiant: "Stack. Can be played on either side. Cry: If you played this on your opponent's side, it
-//!            becomes a {shrink}/{shrink}. Destroy the Units beneath this." (3)
-//!
-//! Engine: `StaticFlags.plays_on_either_side` with `ZoneChoice.player` (R5238002): played into an open zone
-//! or, by Stack (§3.2), onto a pile on either side, it lands in that side's control, its owner unchanged, as
-//! Silly Silas's summon for the opponent lands (R3837000); the play and its Cry stay its player's (R3837002).
-//! The Cry (R1), whichever side it stands on: first `set_stats` of itself to the declared number when its
-//! controller is its owner (base) or is not (Radiant), R5238002's reading of which side it went to; then
-//! `crush` with `beneath_only` of the zone it stands in (R5238003, R5048000), named from its player's seat,
-//! destroying only the Units beneath it in its pile. A Cry that does not run leaves it 6/6 (12/12). Tunes:
-//! stats 3 ↑ on the base face, shrink 3 ↓ on the Radiant, each read by its Cry (R1748000).
+//! SPEC §8.14 FvH #42 Big Billy (R5235000).
+//! `StaticFlags.plays_on_either_side` with `ZoneChoice.player` (R5238002): into an open zone or, by Stack
+//! (§3.2), onto a pile on either side, it lands in that side's control, its owner unchanged (R3837000); the
+//! play and its Cry stay its player's (R3837002). The Cry (R1): first `set_stats` of itself when its
+//! controller is its owner (base) or is not (Radiant); then `crush` with `beneath_only` of its zone
+//! (R5238003, R5048000), named from its player's seat. Both numbers are read by its Cry (R1748000).
 
 use jackioh_engine::effects::{crush, set_stats};
 use jackioh_engine::prelude::*;
@@ -61,7 +52,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #42 Big Billy — SPEC §8.14 row 42 (R5238002, R5238003, R5048000, R3837000, R1748000).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -71,7 +61,7 @@ mod tests {
     use crate::scenario;
 
     const BODY: &str = "stand-in (1) 4/4";
-    const FILLER: &str = "core-005"; // Stockpile: a card kept in hand, so no turn ends by itself
+    const FILLER: &str = "core-005"; // Stockpile: kept in hand, so no turn ends by itself
 
     fn board(radiant: bool, own: Value, theirs: Value) -> Scenario {
         scenario(json!({
@@ -86,7 +76,6 @@ mod tests {
         }))
     }
 
-    /// Plays Billy into `lane` of `side`'s unit row; returns its instance id.
     fn played(s: &mut Scenario, side: PlayerId, lane: i32) -> String {
         let billy = s.card(ID).id.clone();
         s.play(ID, json!({ "zone": lane, "player": side }));

@@ -1,16 +1,13 @@
-//! TG #9 Ravager (SPEC §8.11 row 9): (4) Unit, Human, Common, 7/7 → 14/17, a card of the held Training
-//! Grounds set (R1420, R2194000).
-//!   Base and Radiant: "Rush / After this destroys a Unit, it gains +{buff}/+{buff}." — buff 5, Radiant 10
-//! Engine: C+ #19.5 Bot Loser's kill trigger: a `destroyed` whose `killer_id` is this card, R42's killer
-//!   (the hit, or Poisonous hit, that first dooms the victim, on any turn, a defending kill included); a
-//!   destroy effect credits nobody. A field trigger, "After", so a Ravager that dies in the same combat
-//!   gains nothing (R1245, R2396000). The gain is a permanent buff to both stats; the damage it took stays. Tunes: buff 5 ↑.
+//! SPEC §8.11 TG #9 Ravager (R1420, R2194000).
+//! Kill trigger: a `destroyed` whose `killer_id` is this card, R42's killer (the hit that first dooms the
+//! victim, on any turn); a destroy effect credits nobody. A field trigger, so a Ravager that dies in the
+//! same combat gains nothing (R1245, R2396000). A permanent buff to both stats; the damage it took stays.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-009";
 
-/// "After this destroys a Unit, it gains +{buff}/+{buff}." (`when` is read for traps only, so the test is in `run`.)
+/// `when` is read for traps only, so the test is in `run`.
 fn on_kill() -> TriggerDef {
     TriggerDef::new("ravager-kill", &[GameEventType::Destroyed], |ctx, event| {
         let killed_by_me = match (event, ctx.self_.as_ref()) {
@@ -26,7 +23,7 @@ fn on_kill() -> TriggerDef {
 }
 
 pub fn script() -> CardScripts {
-    // The Radiant face is the same text at +10/+10, a catalog value.
+    // Same script on both faces.
     let base = Script {
         triggers: vec![on_kill()],
         ..Script::default()
@@ -35,7 +32,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// TG #9 Ravager — SPEC §8.11 row 9, BUILD M13 row TG 9 (R1245).
 #[cfg(test)]
 mod tests {
     use super::ID;

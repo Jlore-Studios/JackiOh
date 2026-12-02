@@ -1,25 +1,16 @@
-//! SPEC §8.12 S+ #5 Dingleberry Droat (2) Unit, Human, Acclaimed, Legendary, 2/1 → 4/2, a card of the
-//! Stinkyscape+ set (R1420; R3558004).
-//!   Base:    "Cry: Fuse Fruits together until you make one that costs at least (5). Add it to your hand.
-//!            It costs (2)."
-//!   Radiant: "Cry: Fuse Radiant Fruits together until you make one that costs at least (5). Add it to
-//!            your hand. It costs (2)."
-//!
-//! Engine: E8's `fuseGenerated` with `untilCost` (R3558004): random Fruits of the shipped sets (R1420),
-//! never this card (R387), are drawn one by one until their printed costs reach 5 — at least two picks,
-//! at most `FUSED_CARDS_CAP` — and fused into one new card (R77) that goes to its controller's hand
-//! costing 2 there (`costOverride`, as NA Tech's, R1183001); a full hand burns it (§2.4). The Radiant
-//! face fuses the Radiant faces (R469). The numbers are printed, so the script names them. Since issue
-//! #5560 the Fruits are drawn from the pool's simplest complexity level alone, narrowed once (`simplest`,
-//! R5560000); `script_before_5560`, drawing every Fruit, is kept (R767000).
+//! SPEC §8.12 S+ #5 Dingleberry Droat (R1420; R3558004).
+//! E8's `fuseGenerated` with `untilCost` (R3558004): random Fruits of the shipped sets (R1420), never
+//! this card (R387), are drawn until their printed costs reach 5 (at least two, at most
+//! `FUSED_CARDS_CAP`) and fused into one card (R77) that goes to hand costing 2 (`costOverride`, as
+//! NA Tech's, R1183001); a full hand burns it (§2.4). The Radiant face fuses Radiant faces (R469).
+//! The Fruits come from the pool's simplest level, narrowed once (`simplest`, R5560000);
+//! `script_before_5560` drew every Fruit (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-005";
 
-/// "until you make one that costs at least (5)".
 const UNTIL_COST: i32 = 5;
-/// "It costs (2)".
 const HAND_COST: i32 = 2;
 
 fn droat(radiant: bool, simplest: bool) -> Script {
@@ -53,7 +44,6 @@ pub fn script_before_5560() -> CardScripts {
     }
 }
 
-// S+ #5 Dingleberry Droat — SPEC §8.12 row 5 (R3558004).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::subsystems::fuse::fused_ingredients;
@@ -64,7 +54,6 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    /// p1 plays the Droat (`radiant` its face): the fused card it adds, and the game.
     fn played(seed: &str, radiant: bool) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "seed": seed,

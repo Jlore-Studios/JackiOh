@@ -1,26 +1,17 @@
-//! SPEC §8.12 S+ #27 Gargantuar (Unit, Swarm 12/12 → 24/24, cost 3, Rare), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "After this attacks, Freeze it.
-//!            Evolves when this falls below half health.
-//!            Evolve: Summon an Imp."
-//!   Radiant: "Evolves when this falls below half health.
-//!            Evolve: Summon a Radiant Imp."
-//!
-//! "After this attacks" is the `after_attack` hook (R1849001, R2285001): once the state check closing
-//! the combat has run, a Gargantuar still on the field freezes itself (`freeze`, R1174000); the Radiant
-//! face prints no such line. "Falls below half health" is a standing condition, read at the settled
-//! state check (`evolves_when`, R3536001): its current Health under half its maximum, so a hit that
-//! kills it leaves a dead card that evolves nothing. The Evolve text runs once (R3536000): a `summon`
-//! of S+ #27.1 Imp, Radiant on the Radiant face, into the leftmost open unit zone (R64), no Cry (R1);
-//! a full unit row summons nothing and it has evolved all the same.
+//! SPEC §8.12 S+ #27 Gargantuar (R1420, R3535000).
+//! `after_attack` hook (R1849001, R2285001): once the combat's state check has run, a Gargantuar still
+//! on the field freezes itself (`freeze`, R1174000); the Radiant face prints no such line. "Falls below
+//! half health" is a standing condition read at the settled state check (`evolves_when`, R3536001): a
+//! hit that kills it leaves a dead card that evolves nothing. The Evolve text runs once (R3536000): a
+//! `summon` of S+ #27.1 Imp, Radiant on the Radiant face, into the leftmost open unit zone (R64), no
+//! Cry (R1); a full unit row summons nothing and it has evolved all the same.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-027";
 
-/// S+ #27.1 Imp.
 const IMP: &str = "stinkyscapeplus-027-1"; // Imp
 
-/// R3536001: its current Health is under half its maximum (the Health the layers give it now).
 fn below_half() -> HasHook {
     read_hook(|a| {
         let view = unit_view(a.state, a.self_);
@@ -28,7 +19,6 @@ fn below_half() -> HasHook {
     })
 }
 
-/// "Evolve: Summon an Imp" (a Radiant Imp on the Radiant face).
 fn summon_imp(radiant: bool) -> Hook {
     hook(move |_ctx| {
         let args = if radiant {

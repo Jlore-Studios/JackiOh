@@ -1,29 +1,10 @@
-//! C #72 Grand Counterspell (SPEC §8.6 row 72, BUILD M9 Classic row C 72). (2) Trap, Rare.
-//!   Base:    "When your opponent plays a Spell, Field Spell, Trap or Field Trap: Counter it."
-//!   Radiant: "When your opponent plays a Spell, Field Spell, Trap or Field Trap: Steal it."
-//!   Engine:  "Counter (§6.3), in §10.5's announce window, on the opponent's announce of any non-Unit
-//!            card, so a Field Spell or a Trap is countered before it reaches the backrow: it never
-//!            resolves and goes to its owner's graveyard (a face-down set is announced to you by its zone
-//!            only, but the engine knows what it is). Radiant: Steal off the field (§6.3 Steal; the owner
-//!            changes, §3.2, R12): the card is countered and moves to your hand as yours, where your hand
-//!            cap applies (a burned card goes to your graveyard). The designer named it Counterspell, as
-//!            C #17; it is renamed so the two never collide (R381), and no card names either."
+//! C #72 Grand Counterspell (SPEC §8.6 row 72; §6.3, §10.5, §10.3, §5.1, §3.2; R12, R70, R97, R317, R381, B5 E1, B2.7, R33).
+//! Counter in §10.5's announce window on the opponent's announce of any non-Unit card (a face-down set is announced by its zone only, but the engine knows what it is), so a Field Spell or Trap is countered before it reaches the backrow: it never resolves, goes to its owner's graveyard. Renamed from the designer's "Counterspell" so it never collides with C #17 (R381).
 //!
-//! Readings:
-//!   - The trigger is B5 E1's announce (`cardAnnounced`), answered in the window between §10.5
-//!     steps 3 and 4 by the trap engine, which fires a face-down Trap the moment an event it watches is
-//!     dispatched (§10.3) and spends it afterwards (§5.1: a Trap goes to the graveyard once it fires).
-//!   - "Your opponent plays" is the announce's `player`; a cast is a play and is announced too (R70).
-//!   - "A Spell, Field Spell, Trap or Field Trap" is every type but Unit, read off the announce's
-//!     `cardType` — the type the card is played as (a face with its own type included, B2.7).
-//!   - The counter names the announced card (`counterPlay`'s target), so a second counter answering the
-//!     same announce finds no live play and stays set (B5 E1). A countered play is treated as never
-//!     played: no `cardPlayed`, nothing counted, mana and Tributes spent (§6.3 Counter).
-//!   - Radiant: `counterPlay({ to: "thief" })` is E2's steal off the field — the owner becomes this
-//!     trap's controller (R12), the hand cap applies (R317), and the card is hidden in the opponent's
-//!     view once in the thief's hand (R97).
-//!
-//! No tuned numbers.
+//! - The trigger is B5 E1's announce (`cardAnnounced`), answered between §10.5 steps 3 and 4 by the trap engine, which fires a face-down Trap when an event it watches is dispatched (§10.3) and spends it afterwards (§5.1).
+//! - "Your opponent plays" is the announce's `player`; a cast is a play and announced too (R70). "Not a Unit" is read off its `cardType`, the type the card is played as (B2.7).
+//! - `counterPlay` names the announced card, so a second counter answering the same announce finds no live play and stays set (B5 E1). A countered play is treated as never played: no `cardPlayed`, nothing counted, mana and Tributes spent.
+//! - Radiant: `counterPlay({ to: "thief" })` is E2's steal off the field: the owner becomes this trap's controller (R12, §3.2), the hand cap applies and a burn goes to your graveyard (R317), and the card is hidden in the opponent's view in the thief's hand (R97).
 
 use jackioh_engine::effects::counter_play;
 use jackioh_engine::prelude::*;
@@ -74,13 +55,13 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const GRAND: &str = "classic-072";
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
-    const ARMOR: &str = "core-073"; // Anti-oneshot Armor: a Field Spell
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot: a Trap
-    const BREAD: &str = "core-018"; // Bread and Butter: a Field Trap
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const ARMOR: &str = "core-073"; // Anti-oneshot Armor
+    const HONEYPOT: &str = "core-060"; // Bear Honeypot
+    const BREAD: &str = "core-018"; // Bread and Butter
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus: Cast on draw
-    const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
+    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
+    const FILLER: &str = "core-010"; // Rapid Replenish
 
     use crate::scenario;
 
@@ -135,7 +116,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R33 it is set face-down: its controller reads it, the opponent sees a back and its cost
         #[test]
         fn r33_it_is_set_face_down_its_controller_reads_it_the_opponent_sees_a_back_and_its_cost() {
             let mut s = scenario(json!({ "p1": { "hand": [GRAND, FILLER] } }));
@@ -147,7 +127,6 @@ mod tests {
             assert!(matches_object(&theirs, &json!({ "cost": 2 })));
         }
 
-        /// §6.3 counters the opponent's Spell: no resolution, no cardPlayed, to its owner's graveyard, mana spent
         #[test]
         fn s6_3_counters_the_opponents_spell_no_resolution_no_card_played_to_its_owners_graveyard_mana_spent() {
             let mut s = armed(false, &[STOCKPILE], None, &[VANILLA, VANILLA]);
@@ -162,7 +141,6 @@ mod tests {
             s.expect_in_zone(GRAND, "graveyard");
         }
 
-        /// §6.3 counters a Field Spell before it reaches the backrow: it is never placed, its Cry never fires
         #[test]
         fn s6_3_counters_a_field_spell_before_it_reaches_the_backrow_it_is_never_placed_its_cry_never_fires() {
             let mut s = armed(false, &[ARMOR], None, &[VANILLA]);
@@ -173,7 +151,6 @@ mod tests {
             assert!(!s.last_events().iter().any(|event| event.event_type() == GameEventType::Drawn));
         }
 
-        /// §6.3 R33 counters a Trap set face-down, announced by its zone only; once countered it is public in the graveyard
         #[test]
         fn s6_3_r33_counters_a_trap_set_face_down_announced_by_its_zone_only_once_countered_it_is_public_in_the_graveyard() {
             let mut s = armed(false, &[HONEYPOT], None, &[]);
@@ -200,7 +177,6 @@ mod tests {
             assert!(matches_object(&js(&shown), &json!({ "defId": HONEYPOT })));
         }
 
-        /// §6.3 counters a Field Trap too
         #[test]
         fn s6_3_counters_a_field_trap_too() {
             let mut s = armed(false, &[BREAD], None, &[]);
@@ -226,7 +202,6 @@ mod tests {
             assert_eq!(s.backrow(P1, 1).map(|card| card.def_id).as_deref(), Some(GRAND));
         }
 
-        /// R70 a cast is a play: the opponent's Spell cast on draw is countered
         #[test]
         fn r70_a_cast_is_a_play_the_opponents_spell_cast_on_draw_is_countered() {
             let mut s = scenario(json!({
@@ -247,7 +222,6 @@ mod tests {
             s.expect_in_zone(SUPER_VIRUS, "graveyard");
         }
 
-        /// B5 E1 beside C #17 Counterspell one counter cancels the Spell and the other stays set
         #[test]
         fn b5_e1_beside_c_n17_counterspell_one_counter_cancels_the_spell_and_the_other_stays_set() {
             let mut s = scenario(json!({
@@ -262,7 +236,6 @@ mod tests {
             assert_eq!(set, 1);
         }
 
-        /// B5 E1 the first counter cancels the play; a second Grand Counterspell finds no card and stays set
         #[test]
         fn b5_e1_the_first_counter_cancels_the_play_a_second_grand_counterspell_finds_no_card_and_stays_set() {
             let mut s = scenario(json!({
@@ -280,7 +253,6 @@ mod tests {
     mod radiant {
         use super::*;
 
-        /// E2 R12 steals the opponent's Spell: countered, and in your hand as yours
         #[test]
         fn e2_r12_steals_the_opponents_spell_countered_and_in_your_hand_as_yours() {
             let mut s = armed(true, &[STOCKPILE], None, &[]);
@@ -304,7 +276,6 @@ mod tests {
             s.expect_in_zone(ARMOR, "hand");
         }
 
-        /// R97 once in your hand the stolen card is hidden in the opponent's view: a count of p1's hand, nothing more
         #[test]
         fn r97_once_in_your_hand_the_stolen_card_is_hidden_in_the_opponents_view_a_count_of_p1s_hand_nothing_more() {
             let mut s = armed(true, &[STOCKPILE], None, &[]);
@@ -332,7 +303,6 @@ mod tests {
             ));
         }
 
-        /// R317 burned at your full hand: it goes to your graveyard, yours
         #[test]
         fn r317_burned_at_your_full_hand_it_goes_to_your_graveyard_yours() {
             let full_hand = vec![FILLER; 10];

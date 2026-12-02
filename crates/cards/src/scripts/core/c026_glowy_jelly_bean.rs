@@ -1,13 +1,11 @@
-//! #26 Glowy Jelly Bean (SPEC §8.2): "Choose a card in your hand; it becomes Radiant", radiant
-//! "Choose 2" — a Radiant cell that changes only a number changes only that number (§8 Conventions),
-//! so the radiant face is the same effect, taken twice.
-//! Declared hand choice in play action (R81, R90, §9.1; R177, #13, R97). Radiant flag swaps stats/text in hand (§5.2, R74; §6.3).
+//! #26 Glowy Jelly Bean (SPEC §8.2, §8).
+//! The hand pick is declared in the play action (R81, R90; hidden hand, §9.1, R177, R97); the flag swaps
+//! stats and text in hand (§5.2, R74, §6.3).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-026";
 
-/// The two faces differ only in how many cards the play picks.
 fn glowy_jelly_bean(picks: i32) -> Script {
     Script {
         targets: vec![TargetDecl::hand(picks, picks, json!({ "of": ["hand"] }))],
@@ -27,12 +25,10 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #26 Glowy Jelly Bean (SPEC §8.2, BUILD M4-T4 row 26) (R81).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
 
-    /// The ids of p1's Radiant hand cards, which is the whole of what this card does (R74).
     fn radiant_hand(state: &GameState) -> Vec<String> {
         state
             .players
@@ -51,7 +47,7 @@ mod tests {
         }
     }
 
-    /// #26 costs 3 on both faces: R74 leaves the cost alone when a card becomes Radiant (§5.2).
+    /// R74 leaves the cost alone when a card becomes Radiant (§5.2).
     fn glowy(hand: Value) -> Scenario {
         scenario(json!({ "p1": { "hand": hand, "mana": 3 } }))
     }
@@ -68,7 +64,6 @@ mod tests {
 
             s.play("core-026", json!({ "targets": [{ "pick": "instance", "instanceId": chosen }] }));
 
-            // R81: the pick traveled in the play action, so resolution never paused.
             assert!(s.state().pending.is_none());
             assert_eq!(radiant_hand(s.state()), vec![chosen.clone()]);
             assert!(!s.card(&other).radiant);
@@ -85,8 +80,7 @@ mod tests {
 
             assert!(s.state().pending.is_none());
             assert!(radiant_hand(s.state()).is_empty());
-            // "The spell still counts as played": the `cardPlayed` event and the game counter, not
-            // `turnLog`, which an empty hand's auto-end-of-turn has already cleared by now.
+            // "Still counts as played": the `cardPlayed` event and game counter, not `turnLog` (cleared by auto-end).
             assert_eq!(
                 s.events()
                     .iter()
@@ -135,9 +129,7 @@ mod tests {
             let mut s = glowy(json!([{ "def": "core-026", "radiant": true }, "core-005"]));
             let only = hand_id_of(s.state(), "core-005");
 
-            // R90: "a declaration the board cannot satisfy does not refuse the play: the play is legal with
-            // the answers that exist and the effect fizzles on resolution". So one selection reaches a
-            // declaration that asks for two, and the second `setRadiant` finds nothing.
+            // R90: one selection meets a declaration asking for two; the second `setRadiant` finds nothing.
             s.play("core-026", json!({ "targets": [{ "pick": "instance", "instanceId": only }] }));
 
             assert_eq!(radiant_hand(s.state()), vec![only.clone()]);

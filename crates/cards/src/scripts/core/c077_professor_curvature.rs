@@ -1,8 +1,6 @@
-//! #77 Professor Curvature (SPEC §8.3, R48, R65, R363, §2.2, §10.1). Unit 4/5 → 8/10 since issue #4440
-//! (3/3 → 6/6 before it, catalog data).
-//! Base: "Cry: (4)+ Cost cards cost (1) less on your next turn."; radiant "... cost (2) less ..." (§8).
-//! Delayed player modifier checked against cost at play (R48; expires at cleanup, §2.2, §10.1; R65, R363).
-//! Threshold checked after discounts and embiggen (§10.4, R169).
+//! #77 Professor Curvature (SPEC §8.3, R48, R65, R363, §2.2, §10.1, §8).
+//! Delayed player modifier checked against cost at play (R48; expires at cleanup, §2.2, §10.1). Threshold
+//! checked after discounts and embiggen (§10.4, R169).
 
 use jackioh_engine::effects::add_player_modifier;
 use jackioh_engine::prelude::*;
@@ -12,8 +10,7 @@ pub const ID: &str = "core-077";
 /// R363: the least current cost the discount reaches, checked after every other modifier (R65).
 const TARGET_COST: i32 = 4;
 
-/// The two faces differ only in how much the discount is worth: the declared number `discount`
-/// (R386), 1 and 2 on the Radiant face, read off the face that is running.
+/// The faces differ only in the declared `discount` (R386): 1 and 2 on the Radiant face.
 fn professor_curvature() -> Script {
     Script {
         cry: Some(hook(|ctx| {
@@ -23,7 +20,7 @@ fn professor_curvature() -> Script {
                     "kind": "costDiscount",
                     "amount": param(&*ctx, "discount"),
                     "minCurrentCost": TARGET_COST,
-                    // R48: it covers the controller's NEXT turn, so it survives the turn it was created on.
+                    // R48: covers the controller's NEXT turn, so it survives the turn it was created on.
                     "expiry": { "until": "nextTurnOf", "player": ctx.controller, "fromTurn": ctx.state.turn },
                 },
             })))]
@@ -38,9 +35,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #77 Professor Curvature — SPEC §8.3, R48, R65, R363; BUILD M4-T4.
-// The clauses are read off the hand's cost from `mana::effective_cost` (§10.8, R65), the number the
-// play validator charges, and confirmed by paying for the cost-4 card on the live turn.
+// #77: clauses read off `mana::effective_cost` (§10.8, R65), the number the play validator charges.
 #[cfg(test)]
 mod tests {
     use crate::js;
@@ -51,20 +46,18 @@ mod tests {
 
     const CURVATURE: &str = "core-077";
 
-    /// The probes, in hand and never played except where a test says so.
     const COST_3: &str = "stand-in (3) Spell";
     const COST_4: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn"; // a Unit, so it has a lane to enter
-    /// #17 Flood, a (4) Spell raised to (6) by a `costMod` of 2: no Core card prints (5) or (6) since
-    /// #1563 made GIGA Glowy Jelly Bean (7), whose Float discount would move under a cross-turn test.
+    /// #17 Flood, a (4) Spell raised to (6) by a `costMod` of 2: no Core card prints (5) or (6), and GIGA
+    /// Glowy Jelly Bean's Float discount would move under a cross-turn test.
     const COST_6: &str = "core-017";
 
-    /// There is no printed cost-5 card in Core, so "Cost (4)+" above 4 is read at 6 (§8.3, R363).
+    /// No printed cost-5 card in Core, so "Cost (4)+" above 4 is read at 6 (§8.3, R363).
     const PROBES: [&str; 3] = [COST_3, COST_4, COST_6];
 
-    /// Both sides keep a card and a unit, so no turn auto-ends underneath a cross-turn test (R82).
+    /// Both sides keep a card and a unit, so no turn auto-ends (R82).
     const LIBRARY: [&str; 4] = ["core-008", "core-008", "core-008", "core-008"];
 
-    /// The cost a card in the viewer's own hand shows now (§10.8, R65).
     fn hand_cost(s: &Scenario, def_id: &str) -> i32 {
         let view = s.view(P1);
         let HandView::Cards(hand) = &view.you.hand else {
@@ -76,8 +69,7 @@ mod tests {
         card.cost
     }
 
-    /// No `mods()` accessor exists, so the modifier is read off the state here (REVIEW B1.7's purity
-    /// grep covers `src` only).
+    /// No `mods()` accessor: read off the state.
     fn discounts(s: &Scenario) -> Vec<PlayerModifier> {
         s.state()
             .players
@@ -91,12 +83,10 @@ mod tests {
 
     use crate::matches_object;
 
-    /// p1's first player modifier, as JSON.
     fn first_mod(s: &Scenario) -> Value {
         js(&s.state().players.p1.mods.first())
     }
 
-    /// The scenario every test plays on, with the shipped cards registered first.
     fn board(radiant: bool) -> Scenario {
         crate::register_all();
         let hand: Vec<Value> = std::iter::once(json!({ "def": CURVATURE, "radiant": radiant }))
@@ -114,7 +104,7 @@ mod tests {
         }))
     }
 
-    /// Two `end_turn()`s: the opponent really takes a turn in between, so this is p1's NEXT turn.
+    /// Two `end_turn()`s: the opponent takes a turn between, so this is p1's NEXT turn.
     fn to_my_next_turn(s: &mut Scenario) -> &mut Scenario {
         s.end_turn().end_turn()
     }
@@ -152,7 +142,7 @@ mod tests {
             assert_eq!(hand_cost(&s, COST_4), 4);
             assert_eq!(hand_cost(&s, COST_3), 3);
             assert_eq!(hand_cost(&s, COST_6), 6);
-            // It is installed all the same: R48 is `modifier_is_live`'s "not on `from_turn`", not an absent mod.
+            // Installed all the same: R48 is `modifier_is_live`'s "not on `from_turn`".
             assert_eq!(discounts(&s).len(), 1);
             assert!(matches_object(
                 &first_mod(&s),
@@ -173,7 +163,6 @@ mod tests {
             to_my_next_turn(&mut s);
 
             assert_eq!(hand_cost(&s, COST_4), 3);
-            // R65, R363: Curvature applies when the cost is 4 or more after every other modifier.
             assert_eq!(hand_cost(&s, COST_3), 3);
             assert_eq!(hand_cost(&s, COST_6), 5);
         }
@@ -184,7 +173,7 @@ mod tests {
             s.play(CURVATURE, json!({}));
             to_my_next_turn(&mut s);
 
-            // Mana refreshed to MAX_MANA (4) at the start of this turn (§2.3).
+            // Mana refreshed to MAX_MANA at turn start (§2.3).
             s.expect_mana(P1, 4);
             s.play(COST_4, json!({}));
             s.expect_mana(P1, 1);
@@ -197,7 +186,6 @@ mod tests {
             to_my_next_turn(&mut s);
             assert_eq!(hand_cost(&s, COST_4), 3);
 
-            // Ending the turn it covered is the cleanup that drops it (§2.2).
             s.end_turn();
 
             assert!(discounts(&s).is_empty());
@@ -215,9 +203,8 @@ mod tests {
         }
     }
 
-    // R169, BUILD M5-T4 ("badge list equals the view's modifiers"): a player must be able to see the
-    // discount, even on the turn it was played, where R48 makes it change no cost. The proof is the
-    // view, not the state.
+    // R169, BUILD M5-T4: the player must see the discount, even on the turn it was played (R48 makes it
+    // change no cost). The proof is the view, not the state.
     mod professor_curvature_visible_to_the_player_while_active_r169_s10_8 {
         use super::*;
 
@@ -233,7 +220,7 @@ mod tests {
                 badges.first().map(|badge| badge.label.as_str()),
                 Some("(4)+ Cost cards cost (1) less (next turn)")
             );
-            // §10.3 names the badge by id, so the animation lands on the element the view carries.
+            // §10.3: the badge is named by id, so the animation lands on it.
             assert_eq!(
                 badges.first().map(|badge| badge.id.clone()),
                 s.state().players.p1.mods.first().map(|modifier| modifier.id.clone())
@@ -248,7 +235,7 @@ mod tests {
             to_my_next_turn(&mut s);
 
             assert_eq!(labels(&s.view(P1), true), ["(4)+ Cost cards cost (1) less"]);
-            // R48: the same cleanup that ends the discount ends the badge, so neither outlives the other.
+            // R48: the cleanup that ends the discount ends the badge.
             s.end_turn();
             assert!(s.view(P1).you.modifiers.is_empty());
         }

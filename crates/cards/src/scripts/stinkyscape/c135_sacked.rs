@@ -1,12 +1,7 @@
-//! S #135 Sacked (SPEC §8.10 row 135; R17, R427, R1850003, R1875004): (1) Trap, Common, of the
-//! Stinkyscape set.
-//!   Base:    "Reveals when your opponent plays a Unit: After it resolves, stuff it into a Sack they
-//!            control."
-//!   Radiant: the same, "a Sack you control".
-//! Answers §10.5 cardResolved of opponent's played Unit (R427, R1875004, Core #41; R61, R174).
-//! Summons Sack (S #135.1, R1850003, R64); holds unit beneath via hold_beneath (R78, R11), `at_death`
-//! since issue #5347, so only the Sack's Death brings it back (R5347000); `script_kept_5347` keeps the
-//! hold its Sack let go however it left the field (R1875005) for those replays (R767000).
+//! S #135 Sacked (SPEC §8.10 row 135; R17, R427, R1850003, R1875004).
+//! Answers §10.5 cardResolved of an opponent's played Unit (R427, R1875004, Core #41; R61, R174).
+//! Summons Sack (S #135.1, R1850003, R64); holds the Unit beneath via hold_beneath (R78, R11), `at_death`
+//! (R5347000). `script_kept_5347` keeps the older hold, let go however the Sack left (R1875005, R767000).
 
 use jackioh_engine::effects::hold_beneath;
 use jackioh_engine::prelude::*;
@@ -14,25 +9,21 @@ use jackioh_engine::query::left_field_since_resolved;
 
 pub const ID: &str = "stinkyscape-135";
 
-/// S #135.1, the Sack it summons.
 const SACK: &str = "stinkyscape-135-1";
 
-/// R427, R1875004: an opponent's Unit's play that has resolved, the Unit still on the field from it.
 fn answers(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::CardResolved { player, permanent, .. } = event else {
         return false;
     };
-    // R2179002: a card cast on draw is no play. R783005: the play as it counts, so a Unit set by its
-    // Cloaked is the Trap it was set as.
+    // R2179002: a card cast on draw is no play. R783005: a Unit set by its Cloaked is the Trap it was set as.
     *player != ctx.controller
         && !cast_on_draw_event(event)
         && played_type_of(&*ctx.state, event) == Some(CardType::Unit)
         && (*permanent || !left_field_since_resolved(&*ctx.state, event))
 }
 
-/// R1875004: "a Sack they control" is the Sack summoned for the opponent, the Unit's controller;
-/// "a Sack you control" for the Trap's controller. Either way the Unit comes back to the Sack's;
-/// `at_death`, at the Sack's Death alone (R5347000, since issue #5347).
+/// R1875004: "they control" is the Sack summoned for the opponent, "you control" for the Trap's. The Unit
+/// returns at the Sack's Death alone when `at_death` (R5347000).
 fn sacked(sack_for: &'static str, at_death: bool) -> Script {
     let stuff = TriggerDef::new("sacked", &[GameEventType::CardResolved], move |_ctx, event| {
         let GameEvent::CardResolved {
@@ -70,8 +61,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R1875005: before issue #5347 the hold let its Unit go however the Sack left the field;
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000, R1875005: replays before #5347, where the hold let go however the Sack left.
 pub fn script_kept_5347() -> CardScripts {
     CardScripts {
         base: sacked("enemy", false),
@@ -79,7 +69,6 @@ pub fn script_kept_5347() -> CardScripts {
     }
 }
 
-// S #135 Sacked — SPEC §8.10 row 135, BUILD M12 row S 135.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -87,11 +76,11 @@ mod tests {
 
     use super::{ID, SACK};
 
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, a card in hand, so no turn ends by itself
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer: "Cry: Deal 4 damage."
-    const LAR: &str = "classicplus-076"; // Brother Lar: "Death: Summon a Brother Ping."
-    const HIT_JOB: &str = "core-016"; // Hit Job: "Destroy a Unit."
-    const ZAP: &str = "core-036"; // Magic Jammed: a Spell, no Unit, it leaves the trap set
+    const FILLER: &str = "core-005"; // Stockpile: a Spell, so no turn ends by itself
+    const SORCERER: &str = "core-068"; // Twisted Sorcerer
+    const LAR: &str = "classicplus-076"; // Brother Lar
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const ZAP: &str = "core-036"; // Magic Jammed: a Spell, leaves the trap set
 
     fn trapped(radiant: bool, hand: Value) -> Scenario {
         let mut s = crate::scenario(json!({

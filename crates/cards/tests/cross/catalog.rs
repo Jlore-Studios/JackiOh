@@ -1,25 +1,20 @@
 //! BUILD M4-T1 and M9-T1 acceptance: catalog.json is the diff against SPEC §8 and the brief.
 //!
-//! Each fixture table is a literal transcribed from a document, so a card whose data drifts from its source
-//! fails here. No test reads a document at run time: a re-parse would pass while it and the catalog drifted
-//! together, and would put file I/O in a crate that must stay pure (CLAUDE.md rule 4).
+//! Each fixture table is a literal transcribed from a document, so a drifting card fails here. No test reads a
+//! document at run time: a re-parse would pass while it and the catalog drifted together, and would break
+//! the pure crate's no-I/O rule (CLAUDE.md rule 4).
 //!
 //!   CORE          — SPEC §8.1–§8.5 (`A/B → C/D` is base → radiant), §7's tokens (§2.1's setup coin R244,
-//!                   `T-ghoul` R353); the costs of #16, #17, #34, #43, #49, #88 and #65 are v0.2.0's (#40).
-//!   CLASSIC       — docs/classic-sets.md B6, B9: #55 Book of Wildfire, #72 (R381), #86 Genn's Radiant 42/42.
+//!                   `T-ghoul` R353).
+//!   CLASSIC       — docs/classic-sets.md B6, B9 (#72, R381).
 //!   CLASSIC_PLUS  — B7 (B2.3, B2.5) and B8's ten AI cards; #69 prints 0/0 (`xStats`).
 //!   MEDITATIVE    — docs/meditative-set.md's card headers (M6), with §8.8's later patches.
-//!   Later patches — the fixture holds what the cards are now: #1067, #831, #2278, #1149, #1219, #1194 (#76,
-//!                   C+ #64, M #19.1), #1151 (#57, #82, #83, #85), #2280 (C+ #74, S #16; R2280000).
-//!   issue #2521   — §8's rows: Core #84, M #80, C+ #34, S #11, #39, #68, #95, #137, #159 to #162, #163,
-//!                   #164, #176, #177 and M+ #1.5 (§8.9, §8.10, §7).
-//!   issue #3139   — Core #49 Snom Bunny Mind Control's cost (5) and Classic #62 Living Bomb's cost (2).
-//!   issue #3996   — M #40 Feng Shui's, M #56 House Party's and TG #52 Legacy: Snom Bunny Mind Control's
-//!                   cost (3).
+//!   Later patches — the fixture holds what the cards are now (R2280000).
+//!   issue #2521   — §8's rows (§8.9, §8.10, §7).
 //!   others        — radiant faces (§5.2, R276, R349), the census (#2581), tags (§5, §6, M4-T1, R278, B2.4).
 //!
-//! Not asserted: `keywords`, `text`, `params`, `refs` and `loc` (per-card tests and references.rs prove the
-//! first four; `loc` is frozen data, SURFACE §7.5) and id shape (`cargo jackioh catalog check`).
+//! Not asserted: `keywords`, `text`, `params`, `refs`, `loc` (frozen data, SURFACE §7.5; per-card tests and
+//! references.rs prove the first four) and id shape (`cargo jackioh catalog check`).
 
 use std::collections::BTreeMap;
 
@@ -37,7 +32,6 @@ use CardType as T;
 use Rarity as R;
 use Tag as G;
 
-/// `[attack, health]`, or `None` for a §8 Stats cell that is empty (a card with no stats).
 type StatPair = (Option<i32>, Option<i32>);
 
 struct SpecRow {
@@ -3139,9 +3133,7 @@ const CLASSIC_PLUS: &[SpecRow] = &[
     ),
 ];
 
-/// Each set's fixture, in catalog order (B2.2).
-/// R1420: the Meditative set's rows, transcribed from docs/meditative-set.md's card headers (M6), in
-/// number order with each token after its card.
+/// R1420: the Meditative set's rows, from docs/meditative-set.md's card headers (M6), each token after its card.
 const MEDITATIVE: &[SpecRow] = &[
     row(
         "1",
@@ -4447,9 +4439,9 @@ const MEDITATIVE: &[SpecRow] = &[
     ),
 ];
 
-/// R1420, R1178000: the Meditative+ set's rows, transcribed from docs/meditative-plus-set.md's card
-/// headers (MP6, issues #1178, #1187), in number order with each token after its card. #17 is Dogpile,
-/// Classic #60 holding the name Pile On (R381, R1178002); #20.1 Lil' Kenny prints 0/0 like Buff Billy.
+/// R1420, R1178000: the Meditative+ set's rows, from docs/meditative-plus-set.md's card headers (MP6), each
+/// token after its card. #17 is Dogpile, Classic #60 holding the name Pile On (R381, R1178002); #20.1 Lil'
+/// Kenny prints 0/0 like Buff Billy.
 const MEDITATIVE_PLUS: &[SpecRow] = &[
     row(
         "1",
@@ -4765,10 +4757,9 @@ const MEDITATIVE_PLUS: &[SpecRow] = &[
     ),
 ];
 
-/// R1420, R1857000, R1857001: the Stinkyscape set's rows, transcribed from docs/stinkyscape-set.md
-/// ST13's header lines (issue #1857), in catalog order: each card's tokens after it, then the Dormant
-/// Starship (a card at a `T-` index), the shared tokens and the ten AI generated cards. The designer's
-/// second #21 and #122 are #174 Aerelret and #175 Frost Module.
+/// R1420, R1857000, R1857001: the Stinkyscape set's rows (docs/stinkyscape-set.md ST13), in catalog order:
+/// tokens after their card, then the Dormant Starship, shared tokens and the ten AI cards. The designer's
+/// second #21 and #122 are #174 and #175.
 const STINKYSCAPE: &[SpecRow] = &[
     row(
         "1",
@@ -6919,10 +6910,8 @@ const STINKYSCAPE: &[SpecRow] = &[
     ),
 ];
 
-/// R1420, R2194000: the Training Grounds set's rows, transcribed from docs/training-grounds-set.md
-/// TG5's header lines (issue #2194), in catalog order: #1 to #40 with the token #39.1 after #39, then
-/// the Core snapshots #41 to #60 (part 2, #2195), each with its Core card's name, cost, type, tags,
-/// rarity and stats.
+/// R1420, R2194000: the Training Grounds set's rows (docs/training-grounds-set.md TG5): #1 to #40, then the
+/// Core snapshots #41 to #60.
 const TRAINING_GROUNDS: &[SpecRow] = &[
     row(
         "1",
@@ -7527,10 +7516,8 @@ const TRAINING_GROUNDS: &[SpecRow] = &[
     ),
 ];
 
-/// R1420, R3535000: the Stinkyscape+ set's rows, in catalog order: #1 to #166 with each token after the
-/// card that defines it (#6.1, #6.2, #26.1, …), then the shared tokens at their T- indices. Written from
-/// the entries as the parts built them from the designer's list (docs/stinkyscape-plus-set.md SP1) for the
-/// release (#3573), so a later change to a name, cost, type, tag, rarity or stat line fails here, named.
+/// R1420, R3535000: the Stinkyscape+ set's rows, in catalog order, tokens after their card, shared tokens at
+/// their T- indices.
 const STINKYSCAPE_PLUS: &[SpecRow] = &[
     row(
         "1",
@@ -7572,7 +7559,7 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
         st(3, 7),
         st(6, 14),
     ),
-    // R4440004: its Prime, which its Death shuffles in since issue #4440.
+    // R4440004: its Prime, which its Death shuffles in.
     row(
         "4.1",
         "Profe Yates Prime",
@@ -9513,9 +9500,8 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
     ),
 ];
 
-/// R4577000: the Infinite Assault's rows (SPEC §8.13, §7): C1 (issue #4577) built the Assault Core,
-/// #1 to #24, with the tokens #4.1 and #10.1, and CF (issue #4602) wrote every other entry, #25 to
-/// #240, and their 13 tokens, each card part then correcting its own rows. Every card carries `AI` (R4577001).
+/// R4577000: the Infinite Assault's rows (SPEC §8.13, §7), #1 to #240 and their tokens. Every card carries
+/// `AI` (R4577001).
 const INFINITE_ASSAULT: &[SpecRow] = &[
     row(
         "1",
@@ -12069,10 +12055,8 @@ const INFINITE_ASSAULT: &[SpecRow] = &[
     ),
 ];
 
-/// R5235000: the Felinors vs Humans set's rows (docs/felinors-vs-humans-set.md FV1), held while wave 1
-/// builds it (tracker #5220). The set's parts write each row from their catalog fragments as its entries
-/// land: #1 to #115, its 22 sub-numbered tokens and Jilliax Deluxe's 13 modules, and the 82 Plagiarized
-/// reprints, #116 to #197, each tagged Plagiarized alone (R5235001).
+/// R5235000: the Felinors vs Humans set's rows (docs/felinors-vs-humans-set.md FV1), held while it is built;
+/// the 82 Plagiarized reprints, #116 to #197, are tagged Plagiarized alone (R5235001).
 const FELINORS_VS_HUMANS: &[SpecRow] = &[
     row(
         "1",
@@ -14365,10 +14349,8 @@ const FIXTURES: &[(SetName, &[SpecRow])] = &[
     (SetName::FelinorsVsHumans, FELINORS_VS_HUMANS),
 ];
 
-/// The only tags any entry may carry: BUILD M4-T1's and B2.4's, and those added since (the mechanics
-/// patch's Plague, patch v0.2.Y's Catalyst, Prime and Acclaimed, #1837's tags R1837000, the Stinkyscape
-/// set's R1857000, #2521's, the Stinkyscape+ set's nine, R3535002, the Infinite Assault's nine,
-/// R4577001, and the Felinors vs Humans set's three, R5235002).
+/// The only tags an entry may carry: BUILD M4-T1's and B2.4's plus those added since (R1837000, R1857000,
+/// R3535002, R4577001, R5235002).
 const ALLOWED_TAGS: &[&str] = &[
     "Human",
     "Felinor",
@@ -14425,7 +14407,6 @@ const ALLOWED_TAGS: &[&str] = &[
     "Token",
 ];
 
-/// A set's census (`jackioh_cards::census`, where each set's counts are written once, #2581).
 fn census_of(set: &str) -> &'static SetCensus {
     CENSUS
         .iter()
@@ -14433,7 +14414,6 @@ fn census_of(set: &str) -> &'static SetCensus {
         .unwrap_or_else(|| panic!("the census has no {set}"))
 }
 
-/// A set's tokens in the census's order: those its cards define, then those they share.
 fn census_tokens(census: &SetCensus) -> Vec<&'static str> {
     census
         .card_defined_tokens
@@ -14443,8 +14423,8 @@ fn census_tokens(census: &SetCensus) -> Vec<&'static str> {
         .collect()
 }
 
-/// R1420: whether a set ships. A set that does not may hold fewer entries than its fixture and its
-/// counts, never more, and none of them counts toward the catalog's totals.
+/// R1420: whether a set ships. An unshipped set may hold fewer entries than its fixture and counts, never
+/// more, and counts toward no total.
 fn ships(set: &str) -> bool {
     SetName::ALL
         .iter()
@@ -14452,8 +14432,6 @@ fn ships(set: &str) -> bool {
         .is_some_and(|known| set_ships(*known))
 }
 
-/// B2.1's totals, as the census sums them over the sets that ship: the only count of the whole
-/// catalog this file keeps.
 fn total_cards() -> usize {
     CENSUS
         .iter()
@@ -14470,7 +14448,6 @@ fn total_tokens() -> usize {
         .sum()
 }
 
-/// The entries of the sets that ship (R1420).
 fn shipped_entries() -> Vec<&'static CardDef> {
     entries()
         .into_iter()
@@ -14478,7 +14455,6 @@ fn shipped_entries() -> Vec<&'static CardDef> {
         .collect()
 }
 
-/// A set's census as one number (cards, named cards and tokens), for the fixture-row counts below.
 fn set_size(set: &str) -> usize {
     CENSUS
         .iter()
@@ -14631,8 +14607,7 @@ fn fixture_report(set: SetName) -> String {
         .join("\n")
 }
 
-/// R1420, R1178000, R1857000: `ids` less those of a set that does not ship which the catalog does not hold
-/// yet (a card still being built); a shipped set's ids pass unchanged, so a missing one fails its list.
+/// R1420, R1178000, R1857000: `ids` less those of an unshipped set the catalog does not hold yet.
 fn landed(ids: &[&str]) -> Vec<String> {
     ids.iter()
         .filter(|id| CATALOG.contains_key(**id) || set_of_id(id).is_none_or(set_ships))
@@ -14640,8 +14615,7 @@ fn landed(ids: &[&str]) -> Vec<String> {
         .collect()
 }
 
-/// B2.2: the set an id's segment spells, its name lowered with "+" written "plus" and "-" and " "
-/// dropped (`traininggrounds-…` for Training Grounds, the first set name with a space, R2194000).
+/// B2.2: the set an id's segment spells: its name lowered, "+" written "plus", "-" and " " dropped (R2194000).
 fn set_of_id(id: &str) -> Option<SetName> {
     let segment = id.split('-').next()?;
     SetName::ALL.iter().copied().find(|set| {
@@ -14680,7 +14654,6 @@ mod catalog_membership_build_m4_t1_b2_1 {
                 in_set.iter().filter(|entry| !entry.token).count(),
                 in_set.iter().filter(|entry| entry.token).count(),
             );
-            // R1857001: a set's cards are its numbered ones and those outside its numbers.
             let most_cards = census.card_count();
             if ships(census.set) {
                 assert_eq!(cards, most_cards, "{} cards", census.set);
@@ -14702,8 +14675,8 @@ mod catalog_membership_build_m4_t1_b2_1 {
         }
     }
 
-    // R3114000: the census names each set the catalog orders once, by its name, and writes its id
-    // segment as the set's row of the set table does: a new set is its row and its census entry.
+    // R3114000: the census names each set once and writes its id segment as the set table does: a new set is
+    // its row and its census entry.
     #[test]
     fn r3114000_every_census_set_has_a_table_row_with_its_segment() {
         use jackioh_engine::{CATALOG_SETS, SetStage, set_row};
@@ -14742,8 +14715,8 @@ mod catalog_membership_build_m4_t1_b2_1 {
         );
     }
 
-    /// R4577001: every Infinite Assault entry is an AI generated card (R1421), a token keeping `Token`
-    /// beside it, and the Assault Core's (#1 to #24 and their tokens) carry no doctrine's tag.
+    /// R4577001: every Infinite Assault entry is AI generated (R1421), a token keeping `Token`, and the Assault
+    /// Core's (#1 to #24 and tokens) carry no doctrine tag.
     #[test]
     fn r4577001_every_infinite_assault_entry_carries_ai() {
         const CORE_LAST: u32 = 24;
@@ -14963,7 +14936,6 @@ mod r1178000_every_meditative_plus_entry_equals_its_fixture_row_while_the_set_is
                 "a shipped set holds every card it lists"
             );
         }
-        // Every entry of the set is `meditativeplus-NNN` or `meditativeplus-NNN-k` (B2.2's segment).
         for entry in entries()
             .into_iter()
             .filter(|entry| entry.set == SetName::MeditativePlus)
@@ -14979,8 +14951,7 @@ mod r1178000_every_meditative_plus_entry_equals_its_fixture_row_while_the_set_is
             .filter(|row| row.rarity == Rarity::Token)
             .map(|row| row.index)
             .collect();
-        // Bob's Plan's #1.3 Garage Sale and #1.4 Leg Day (#1563, R1563003), Alteran Reach's #1.5 Star Chart
-        // (#2521, R2521008).
+        // Bob's Plan's #1.3 Garage Sale and #1.4 Leg Day (R1563003), Alteran Reach's #1.5 Star Chart (R2521008).
         assert_eq!(tokens, census_tokens(census_of("Meditative+")));
         let mut rarities: BTreeMap<&str, usize> = BTreeMap::new();
         for row in MEDITATIVE_PLUS.iter().filter(|row| row.rarity != Rarity::Token) {
@@ -14989,7 +14960,6 @@ mod r1178000_every_meditative_plus_entry_equals_its_fixture_row_while_the_set_is
         let expected: BTreeMap<&str, usize> = census_of("Meditative+").rarities.iter().copied().collect();
         assert_eq!(rarities, expected);
         assert_eq!(MEDITATIVE_PLUS.len(), set_size("Meditative+"));
-        // The Potion tag is the set's, on #11, #12 and #13 (#16's crafted potions are transient).
         let potions: Vec<&str> = MEDITATIVE_PLUS
             .iter()
             .filter(|row| row.tags.contains(&Tag::Potion))
@@ -15050,7 +15020,6 @@ mod r1857000_every_stinkyscape_entry_equals_its_fixture_row_while_the_set_is_bui
                 "a shipped set holds every card it lists"
             );
         }
-        // Every entry of the set is `stinkyscape-…` (B2.2's segment) and, since #1884, the set ships.
         for entry in entries()
             .into_iter()
             .filter(|entry| entry.set == SetName::Stinkyscape)
@@ -15156,8 +15125,8 @@ mod r1857000_every_stinkyscape_entry_equals_its_fixture_row_while_the_set_is_bui
         for index in carrying(Tag::Swarm) {
             assert_eq!(row_at(index).type_, CardType::Unit, "a Swarm entry is a Unit");
         }
-        // And #2521's two: the six Resources (Resource) and the five Faction cards (Faction), and since
-        // issue #5524 #89 Spice, which pays Credits as a Resource does (R5524000).
+        // And #2521's two (six Resources, five Faction cards) and #89 Spice, which pays Credits as a Resource
+        // does (R5524000).
         assert_eq!(
             carrying(Tag::Resource),
             [
@@ -15185,7 +15154,7 @@ mod r1857000_every_stinkyscape_entry_equals_its_fixture_row_while_the_set_is_bui
         for index in carrying(Tag::Faction) {
             assert!(row_at(index).name.starts_with("Faction: "), "{index}");
         }
-        // And #3038's Starship (R3038000): the Dormant Starship alone, never a Drone Battleship.
+        // And the Starship (R3038000).
         assert_eq!(carrying(Tag::Starship), ["T-dormant-starship"]);
     }
 
@@ -15207,7 +15176,6 @@ mod r1857000_every_stinkyscape_entry_equals_its_fixture_row_while_the_set_is_bui
             assert!(!entry.token, "no token (R1852000)");
             assert_eq!(entry.radiant_fallback, Some(true), "R349's fallback");
             assert_eq!(entry.set, SetName::Stinkyscape);
-            // In no deck (R1857001), even with its set open.
             assert!(!jackioh_engine::deckable(entry));
             assert!(jackioh_engine::made_by_a_rule(entry));
         }
@@ -15233,7 +15201,6 @@ mod r2194000_every_training_grounds_entry_equals_its_fixture_row_while_the_set_i
                 "a shipped set holds every card it lists"
             );
         }
-        // Every entry of the set is `traininggrounds-…` (B2.2's segment) and, since #2204, the set ships.
         for entry in entries()
             .into_iter()
             .filter(|entry| entry.set == SetName::TrainingGrounds)
@@ -15269,8 +15236,6 @@ mod r2194000_every_training_grounds_entry_equals_its_fixture_row_while_the_set_i
             .map(|row| row.index)
             .collect();
         assert_eq!(tokens, census_tokens(census_of("Training Grounds")));
-        // #1-#15 Common, #16-#27 Rare, #28-#36 Epic, #37-#39 Legendary, #40 Mythic; the snapshots
-        // keep their Core rarities, none Legendary or Mythic.
         for row in TRAINING_GROUNDS.iter().filter(|row| is_plain_index(row.index)) {
             let n: usize = row.index.parse().expect("a plain index");
             let band = match n {
@@ -15330,7 +15295,6 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
             if ships(set) {
                 assert_eq!(counted, expected, "{set} rarity counts over its non-token cards");
             } else {
-                // R1420: a set being built holds no more of a rarity than its brief lists.
                 for (rarity, n) in &counted {
                     let most = expected.get(rarity).copied().unwrap_or(0);
                     assert!(*n <= most, "{set}: {n} {rarity} non-token cards, at most {most}");
@@ -15364,8 +15328,7 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
                 None => panic!("R739 family member {id} is not in the catalog"),
             }
         };
-        // [family, expected rarity, member ids]. The Jlockeed family is Core's two: the Classic+ cards differ
-        // in type and effect shape, so the template does not reach them (R739). The House is no
+        // [family, expected rarity, member ids]; the Jlockeed family is Core's two (R739), the House is no
         // Right-house/Wrong-House card.
         let families: &[(&str, Rarity, &[&str])] = &[
             (
@@ -15433,7 +15396,6 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
         assert!(position("classic-060") >= position("core-069"));
     }
 
-    /// R739: the names two non-token cards share, as "name (first, second)".
     fn shared_names(cards: &[&CardDef]) -> Vec<String> {
         let mut seen: IndexMap<&str, &CardDef> = IndexMap::new();
         let mut dupes: Vec<String> = Vec::new();
@@ -15456,10 +15418,9 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
         );
     }
 
-    /// R2195001, R2511000: a Legacy card (Training Grounds #41–#60) is named `Legacy: <its Core card's
-    /// name>` and carries the Legacy tag beside its Core card's tags, so it shares no name with its
-    /// Core card or any other; it keeps everything else but the numbers a balance pass gave it alone
-    /// (R2195003: TG #41's stats since issue #3837, its Core card's cost and stats having moved apart).
+    /// R2195001, R2511000: a Legacy card (TG #41–#60) is named `Legacy: <Core name>` and carries the Legacy tag
+    /// beside its Core card's tags, so it shares no name; everything else is kept but the numbers a balance
+    /// pass gave it (R2195003).
     #[test]
     fn r2195001_r2511000_a_legacy_card_is_its_core_card_s_name_after_legacy_and_tagged_legacy() {
         let legacy: Vec<&CardDef> = entries()
@@ -15481,8 +15442,7 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
         let speciesist = &CATALOG["traininggrounds-041"];
         assert_eq!(speciesist.name, format!("Legacy: {}", core.name));
         assert_eq!(speciesist.tags, [Tag::Human, Tag::Legacy]);
-        // R2195003: issue #4353 gave Core #2's Cry §6.3 Overload X ("Overload ({mana})."), which the
-        // Legacy card, frozen against later Core patches, does not print.
+        // R2195003: Core #2's Cry gained Overload X (§6.3), which the frozen Legacy card does not print.
         let frozen = |text: &str| text.replace(" Overload ({mana}).", "");
         assert_eq!(
             (
@@ -15501,7 +15461,6 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
             )
         );
         assert_eq!(CATALOG["traininggrounds-060"].name, "Legacy: Rush Token Farm");
-        // No name is shared, the Core card's and its Legacy card's included.
         let twin = CardDef {
             id: "traininggrounds-041".to_string(),
             set: SetName::TrainingGrounds,
@@ -15552,11 +15511,8 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
             expected.insert(index.to_string(), rarity.to_string());
         }
         assert_eq!(printed, expected);
-        // §7 prints a designer rarity on the Meditative tokens too (the next test, keyed apart: their indices
-        // repeat Classic+ ones), on the Stinkyscape set's (R1857000) and on Training Grounds' #39.1 Golem,
-        // the designer's Legendary (R2194000), on the Stinkyscape+ set's (R3535000) and on the held Felinors
-        // vs Humans set's, each the rarity its list gives the token (R5235000): every printed rarity is a
-        // token's, never a card's.
+        // §7 prints a designer rarity on tokens of Meditative (keyed apart: their indices repeat Classic+ ones),
+        // S (R1857000), TG #39.1 (R2194000), S+ (R3535000) and FvH (R5235000): every printed rarity is a token's.
         assert!(
             entries()
                 .into_iter()
@@ -15574,8 +15530,6 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
 
     #[test]
     fn r1178000_prints_the_designer_s_rarity_on_meditative_plus_16_1_and_20_1_and_none_on_its_ai_helpers() {
-        // §7: Jazakus Prime the designer's Epic, Lil' Kenny his Rare; the plan's AI generated helpers, #1.1
-        // Base Camp to #1.5 Star Chart (#2521), none, as the T-AI cards (B2.5).
         const MEDITATIVE_PLUS_PRINTED: &[(&str, Option<&str>)] = &[
             ("1.1", None),
             ("1.2", None),
@@ -15607,7 +15561,6 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
 
     #[test]
     fn b2_5_prints_the_designer_s_rarity_on_every_meditative_token_the_catalog_holds() {
-        // The rarity §7 and §8.8 print on each of the set's thirty tokens, by index.
         const MEDITATIVE_PRINTED: &[(&str, &str)] = &[
             ("19.1", "Epic"),
             ("22.1", "Epic"),
@@ -15640,7 +15593,6 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
             ("97.8", "Legendary"),
             ("97.9", "Mythic"),
         ];
-        // Every Meditative token the catalog holds, with what it prints.
         let present: BTreeMap<String, Option<String>> = entries()
             .into_iter()
             .filter(|entry| entry.set == SetName::Meditative && entry.token)
@@ -15679,14 +15631,12 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
     }
 }
 
-/// SPEC §7, read at compile time (`include_str!`: CLAUDE.md rule 4). Unlike the transcriptions above this
-/// is the note itself on purpose: every token the catalog holds, of any set, must have a row in §7's
-/// table, so a token added without one fails whichever set brings it.
+/// SPEC §7, read at compile time (`include_str!`: CLAUDE.md rule 4), on purpose: every token the catalog holds
+/// must have a row in §7's table.
 const TOKENS_NOTE: &str = include_str!("../../../../spec/07-tokens.md");
 
-/// The `(Token, Index, held)` cells of §7's token tables, row by row, up to the first line that is not a
-/// row. The first table holds the shipped sets' tokens; a later one (`held`) a set the catalog holds
-/// before it ships (R1420, R1178000), whose rows may wait for their cards as its census does.
+/// The `(Token, Index, held)` cells of §7's token tables up to the first non-row line; a later table (`held`)
+/// is a set held before it ships (R1420, R1178000), whose rows may wait for their cards.
 fn section_7_rows() -> Vec<(String, String, bool)> {
     let mut rows: Vec<(String, String, bool)> = Vec::new();
     let mut tables = 0;
@@ -15730,8 +15680,7 @@ mod r1177001_a_token_is_one_by_all_four_signals_spec_5_7 {
                         .any(|(name, index, _)| *name == entry.name && *index == entry.index),
                 ),
             ];
-            // `token` is the one the rules read (R11, R102); the label (R1177001) and every other
-            // signal must agree with it.
+            // `token` is the one the rules read (R11, R102); the label (R1177001) and every other signal must agree.
             for (signal, has) in signals {
                 if has != entry.token {
                     let verdict = if has { "has" } else { "lacks" };
@@ -15782,8 +15731,8 @@ mod faces_that_change_more_than_text_b2_7_e40 {
     #[test]
     fn prints_buff_billy_s_2x_2x_and_4x_4x_and_lil_kenny_s_x_x_and_2x_2x_as_x_multiples_and_no_other_face_has_them()
      {
-        // Buff Billy's X is the one it is played for (2X/3X and 4X/6X through v0.6.7k, issue #4285); Meditative+ #20.1 Lil' Kenny's the one M+ #20
-        // summons it with (R1184003).
+        // Buff Billy's X is the one it is played for; M+ #20.1 Lil' Kenny's the one M+ #20 summons it with
+        // (R1184003).
         let with_x: Vec<String> = entries()
             .into_iter()
             .filter(|entry| entry.base.x_stats.is_some() || entry.radiant.x_stats.is_some())
@@ -15881,9 +15830,7 @@ mod tag_vocabulary_build_m4_t1_b2_4 {
         assert_eq!(wrong, Vec::<String>::new(), "tags outside the allowed vocabulary");
     }
 
-    /// §5, §7, §8, B2.4, R1420: each tag's count in the census (`census::tag_count`, the number
-    /// `cargo jackioh catalog check` holds the file to) is how many entries of the sets that ship carry
-    /// it, tokens included; an entry of a set that does not ship counts toward no tag.
+    /// §5, §7, §8, B2.4, R1420: each tag's census count (`census::tag_count`) is how many shipped entries carry it.
     #[test]
     fn r1420_each_tag_s_census_count_is_the_shipped_entries_that_carry_it() {
         let wrong: Vec<String> = Tag::ALL
@@ -15905,9 +15852,8 @@ mod tag_vocabulary_build_m4_t1_b2_4 {
         assert_eq!(wrong, Vec::<String>::new(), "tag counts");
     }
 
-    /// R1420: a set's census ships exactly when its set does (`set_ships`), so the census of a set
-    /// that does not counts toward no total and no tag. Every set `CENSUS` holds ships, so a stand-in
-    /// census of each single-player set, which never ships (R1846001), is the one that does not.
+    /// R1420: a set's census ships exactly when its set does (`set_ships`); a stand-in census of a single-player
+    /// set, which never ships (R1846001), is the one that does not.
     #[test]
     fn r1420_a_census_ships_exactly_when_its_set_does() {
         for census in CENSUS {
@@ -15951,12 +15897,11 @@ mod the_jlockeed_tag_spec_5_8_r278_b2_4 {
                 "core-014",
             ])
             .into_iter()
-            // R5235000: the held Felinors vs Humans set's two, #17 Jlockeed Shredder-14 and #80 Support
-            // Chinook (ids sort after Core's and before the Meditative set's).
+            // FvH's #17, #80.
             .chain(landed(&["felinorsvshumans-017", "felinorsvshumans-080"]))
             .chain(strings(&["meditative-087", "meditative-097", "meditative-097-9"]))
             .chain(landed(&["meditativeplus-004"]))
-            // R1857000: the Stinkyscape set's seven, #124 to #130, each named for the faction.
+            // S's #124 to #130.
             .chain(landed(&[
                 "stinkyscape-124",
                 "stinkyscape-125",
@@ -15966,32 +15911,28 @@ mod the_jlockeed_tag_spec_5_8_r278_b2_4 {
                 "stinkyscape-129",
                 "stinkyscape-130",
             ]))
-            // R3535000: the Stinkyscape+ set's four, #21 and #26 and the AI cards T-AI-3 and T-AI-4
-            // (ids sort after the Stinkyscape set's and before Training Grounds').
+            // R3535000: S+'s #21, #26, T-AI-3, T-AI-4.
             .chain(landed(&[
                 "stinkyscapeplus-021",
                 "stinkyscapeplus-026",
                 "stinkyscapeplus-t-ai-03",
                 "stinkyscapeplus-t-ai-04",
             ]))
-            // R2195003: the held Training Grounds set's snapshots of Core #14 and #13 (TG #45, #48).
+            // TG's snapshots of Core #14, #13 (R2195003).
             .chain(landed(&["traininggrounds-045", "traininggrounds-048"]))
             .collect::<Vec<_>>(),
             "entries tagged Jlockeed"
         );
-        // The tag follows the name (one faction, one spelling: #1067, B2.4), plus Classic #4 Palantir, which
-        // the balance patch inducted without renaming it, and M #87 Tatches the Totem, which carries every
-        // tribal tag ("All Tribes", §8.8 row 87, R1424). M #97.9 Jlockeed's Headquarters is a Meditative
-        // token that fills the board with the faction's Units (§8.8).
+        // The tag follows the name (B2.4), plus Classic #4 Palantir, M #87 Tatches the Totem (every tribal tag,
+        // §8.8 row 87, R1424) and M #97.9 Jlockeed's Headquarters (§8.8).
         let mut named: Vec<String> = entries()
             .into_iter()
             .filter(|entry| entry.name.contains("Jlockeed"))
             .map(|entry| entry.id.clone())
             .collect();
         named.sort();
-        // Meditative+ #4, the designer's "Jlockheed" Spell, is Jlockeed's Supply Drop (#1828), so it names
-        // the faction. R5235000: FvH #80 Support Chinook is the designer's Jlockeed Unit under a name of its
-        // own, as Palantir is.
+        // Meditative+ #4, the designer's "Jlockheed" Spell, names the faction. R5235000: FvH #80 Support Chinook
+        // is a Jlockeed Unit under its own name, as Palantir is.
         let expected: Vec<String> = tagged
             .into_iter()
             .filter(|id| id != "classic-004" && id != "meditative-087" && id != "felinorsvshumans-080")
@@ -16054,8 +15995,7 @@ mod the_catalyst_prime_and_acclaimed_tags_spec_5_7_8_6_8_7_patch_v0_2_y {
             tagged(Tag::Catalyst),
             [
                 strings(&["classicplus-038", "classicplus-046"]),
-                // R5235000: the held Felinors vs Humans set's #74 Yile, Acceleration Supremist, #78 Human
-                // Harbinger and #98 Yarma, each with its Prime (ids sort after Classic+'s).
+                // FvH's #74, #78, #98.
                 landed(&[
                     "felinorsvshumans-074",
                     "felinorsvshumans-078",
@@ -16063,10 +16003,9 @@ mod the_catalyst_prime_and_acclaimed_tags_spec_5_7_8_6_8_7_patch_v0_2_y {
                 ]),
                 strings(&["meditative-045", "meditative-049", "meditative-091"]),
                 landed(&["meditativeplus-016"]),
-                // R1857000: Stinkyscape #147 IN33DH3.
+                // S #147.
                 landed(&["stinkyscape-147"]),
-                // R3535000: Stinkyscape+ #4 Profe Yates, whose Death shuffles in its #4.1 Prime since issue
-                // #4440 (R4440004).
+                // R3535000: S+ #4 Profe Yates, whose Death shuffles in its #4.1 Prime (R4440004).
                 landed(&["stinkyscapeplus-004"])
             ]
             .concat()
@@ -16079,7 +16018,7 @@ mod the_catalyst_prime_and_acclaimed_tags_spec_5_7_8_6_8_7_patch_v0_2_y {
             tagged(Tag::Prime),
             [
                 strings(&["classicplus-038-1", "classicplus-046-1"]),
-                // R5235000: the held Felinors vs Humans set's #74.1, #78.1 and #98.1.
+                // R5235000: FvH's #74.1, #78.1, #98.1.
                 landed(&[
                     "felinorsvshumans-074-1",
                     "felinorsvshumans-078-1",
@@ -16087,15 +16026,15 @@ mod the_catalyst_prime_and_acclaimed_tags_spec_5_7_8_6_8_7_patch_v0_2_y {
                 ]),
                 strings(&["meditative-045-1", "meditative-049-1", "meditative-091-1"]),
                 landed(&["meditativeplus-016-1"]),
-                // R1857000: Stinkyscape #147.1 IN33DH3 Prime.
+                // S #147.1.
                 landed(&["stinkyscape-147-1"]),
-                // R4440004: Stinkyscape+ #4.1 Profe Yates Prime.
+                // S+ #4.1.
                 landed(&["stinkyscapeplus-004-1"])
             ]
             .concat()
         );
-        // Every entry named "<card> Prime" carries the tag, and each Prime is the token its Catalyst defines:
-        // M #49.1, the token M #49's Death puts in the deck, is YileGPT Prime (#831, #1563).
+        // Every entry named "<card> Prime" carries the tag, each the token its Catalyst defines: M #49.1 is
+        // YileGPT Prime.
         let mut named: Vec<String> = entries()
             .into_iter()
             // IA #166 Aegis Prime names no card: a Unit of the Firewall doctrine, no Catalyst's token.
@@ -16149,21 +16088,20 @@ mod the_catalyst_prime_and_acclaimed_tags_spec_5_7_8_6_8_7_patch_v0_2_y {
     #[test]
     fn tags_classic_80_boom_big_max_classic_plus_37_wardrum_and_meditative_49_yilegpt_and_yilegpt_prime_acclaimed_and_no_other_entry()
      {
-        // §8.8 rows 49 and 49.1 print the tag on YileGPT and YileGPT Prime (the designer's "Acclaimed");
-        // Yile's Virus and AI Girlfriend do not (#831).
+        // §8.8 rows 49 and 49.1 print the tag on YileGPT and its Prime (the designer's "Acclaimed"), not on
+        // Yile's Virus or AI Girlfriend.
         assert_eq!(
             tagged(Tag::Acclaimed),
             [
                 strings(&["classic-080", "classicplus-037"]),
-                // R5235000: the held Felinors vs Humans set's #74 Yile, Acceleration Supremist, its #74.1
-                // Prime and #107 KY, Himself (ids sort after Classic+'s).
+                // FvH's #74, #74.1, #107.
                 landed(&[
                     "felinorsvshumans-074",
                     "felinorsvshumans-074-1",
                     "felinorsvshumans-107"
                 ]),
                 strings(&["meditative-049", "meditative-049-1"]),
-                // R1857000: the Stinkyscape set's nine.
+                // S's nine.
                 landed(&[
                     "stinkyscape-006",
                     "stinkyscape-026",
@@ -16175,8 +16113,7 @@ mod the_catalyst_prime_and_acclaimed_tags_spec_5_7_8_6_8_7_patch_v0_2_y {
                     "stinkyscape-111",
                     "stinkyscape-115",
                 ]),
-                // R3535000: the Stinkyscape+ set's three, #4 Profe Yates, #5 and #61, and since issue #4440
-                // #4.1 Profe Yates Prime (R4440004).
+                // S+'s #4, #5, #61, #4.1.
                 landed(&[
                     "stinkyscapeplus-004",
                     "stinkyscapeplus-004-1",
@@ -16202,9 +16139,7 @@ mod the_tags_issue_1837_moves_r1837000 {
         ids
     }
 
-    /// FvH #57.3 Felinor Companion, the Other-Origins Spell of #57 that summons the three below.
     const FELINOR_COMPANION: &str = "felinorsvshumans-057-3";
-    /// FvH #57.4 Wide, #57.5 Narrow and #57.6 Square Felinor, Other-Origins tokens Felinor Companion makes.
     const FELINOR_COMPANION_SUMMONS: [&str; 3] = [
         "felinorsvshumans-057-4",
         "felinorsvshumans-057-5",
@@ -16214,13 +16149,13 @@ mod the_tags_issue_1837_moves_r1837000 {
     #[test]
     fn r1837000_tags_core_100_terminus_classic_90_quest_classic_plus_32_otherworldly_its_three_tokens_other_origins_and_core_26_to_29_jelly_bean_and_no_other_entry()
      {
-        // R1857000: and the Stinkyscape set's: its #4's six Terminus tokens, #7 and #112 (Quest), #10 to #12
-        // (Otherworldly) and their nine Other-Origins tokens.
+        // R1857000: and S's #4 Terminus tokens, #7, #112 (Quest), #10 to #12 (Otherworldly) and their Other-Origins
+        // tokens.
         assert_eq!(
             tagged(Tag::Terminus),
             [
                 strings(&["core-100"]),
-                // R5235000: the held Felinors vs Humans set's #82 The Last Meow.
+                // FvH's #82.
                 landed(&["felinorsvshumans-082"]),
                 landed(&[
                     "stinkyscape-004-1",
@@ -16230,8 +16165,7 @@ mod the_tags_issue_1837_moves_r1837000 {
                     "stinkyscape-004-5",
                     "stinkyscape-004-6",
                 ]),
-                // R3535000: the Stinkyscape+ set's: #77 to #80 and #89, and its four `#Token`s (ids sort
-                // after the cards').
+                // S+'s #77–#80, #89 and four `#Token`s.
                 landed(&[
                     "stinkyscapeplus-077",
                     "stinkyscapeplus-078",
@@ -16258,8 +16192,7 @@ mod the_tags_issue_1837_moves_r1837000 {
             tagged(Tag::Otherworldly),
             [
                 strings(&["classicplus-032"]),
-                // R5235000: the held Felinors vs Humans set's #57 Otherworldly Hunting and #72 Otherworldly
-                // Naturalism.
+                // FvH's #57, #72.
                 landed(&["felinorsvshumans-057", "felinorsvshumans-072"]),
                 landed(&["stinkyscape-010", "stinkyscape-011", "stinkyscape-012"])
             ]
@@ -16269,8 +16202,7 @@ mod the_tags_issue_1837_moves_r1837000 {
             tagged(Tag::OtherOrigins),
             [
                 strings(&["classicplus-032-1", "classicplus-032-2", "classicplus-032-3"]),
-                // R5235000: #57's three and the three Felinors its #57.3 Felinor Companion summons, and #72's
-                // three.
+                // FvH: #57's three, #57.3's three, #72's three.
                 landed(&[
                     "felinorsvshumans-057-1",
                     "felinorsvshumans-057-2",
@@ -16296,23 +16228,19 @@ mod the_tags_issue_1837_moves_r1837000 {
             ]
             .concat()
         );
-        // The Training Grounds set's #27 Hopeful Jelly Bean and its snapshot #50 Glowy Jelly Bean (#2195,
-        // R2194000) join it.
         assert_eq!(
             tagged(Tag::JellyBean),
             [
                 strings(&["core-026", "core-027", "core-028", "core-029"]),
-                // R3535000: the Stinkyscape+ set's #69 Exotic Jellybean and its #69.1 Sweet Essence.
+                // S+'s #69, #69.1.
                 landed(&["stinkyscapeplus-069", "stinkyscapeplus-069-1"]),
                 landed(&["traininggrounds-027", "traininggrounds-050"]),
             ]
             .concat()
         );
         // A Jelly Bean is a card named one; each Other-Origins card is a token an Otherworldly card adds, its
-        // maker named: Otherworldly Removal's three and each of Stinkyscape #10 to #12's three (its maker the
-        // card whose number the token's carries).
-        // R3535000: the Stinkyscape+ set's two carry the tag under other names, #69 Exotic Jellybean and
-        // its #69.1 Sweet Essence.
+        // maker named: Otherworldly Removal's three and each of S #10 to #12's three (maker: the card whose
+        // number the token's carries). R3535000: S+'s #69 and #69.1 carry the tag under other names.
         let mut beans: Vec<String> = entries()
             .into_iter()
             .filter(|entry| {
@@ -16333,8 +16261,7 @@ mod the_tags_issue_1837_moves_r1837000 {
                 id.rsplit_once('-')
                     .map_or(id.to_string(), |(maker, _)| maker.to_string())
             };
-            // R5235000: FvH #57.4 to #57.6 are the Felinors #57.3 Felinor Companion summons, so it names them,
-            // and #57, the Otherworldly card, names it.
+            // R5235000: #57.4 to #57.6 come from #57.3 Felinor Companion, so it names them, and #57 names it.
             let maker_id = if FELINOR_COMPANION_SUMMONS.contains(&id.as_str()) {
                 FELINOR_COMPANION.to_string()
             } else {
@@ -16392,10 +16319,9 @@ mod every_entry_has_a_radiant_face_of_its_own_spec_5_2_r276 {
 
     #[test]
     fn gives_no_entry_a_radiant_face_identical_to_its_base_face_the_five_that_had_none_included() {
-        // R349: a card that prints no Radiant form has the fallback as its Radiant face, which doubles its
-        // stats (for an X/X token, the X it is summoned with: `layers::worn_stats_override`), so it is the
-        // one entry whose printed faces may read alike. It is marked as such, and only a Unit. A face's
-        // text is read with its own `params` filled in (B3.4 rule 5).
+        // R349: a card with no Radiant form has the fallback as its Radiant face, doubling its stats
+        // (`layers::worn_stats_override`), so it alone may read alike; marked, and only a Unit. Text is read
+        // with its `params` filled in (B3.4 rule 5).
         let printed = |entry: &CardDef, face: FaceKind| -> Value {
             let mut printed = json(entry.face(face));
             if let Some(object) = printed.as_object_mut() {
@@ -16403,7 +16329,7 @@ mod every_entry_has_a_radiant_face_of_its_own_spec_5_2_r276 {
             }
             printed
         };
-        // R674: Glitch is blank on both faces, the one entry exempt (its client face corrupts what it shows).
+        // R674: Glitch is blank on both faces, the one exempt entry.
         let same: Vec<String> = entries()
             .into_iter()
             .filter(|entry| {
@@ -16423,7 +16349,6 @@ mod every_entry_has_a_radiant_face_of_its_own_spec_5_2_r276 {
             .filter(|entry| entry.radiant_fallback == Some(true))
             .map(|entry| entry.id.clone())
             .collect();
-        // R1857001: and the Stinkyscape set's Dormant Starship, which prints no Radiant form.
         assert_eq!(
             fallbacks,
             [
@@ -16438,10 +16363,8 @@ mod every_entry_has_a_radiant_face_of_its_own_spec_5_2_r276 {
 mod no_face_prints_taunt_beside_indestructible_spec_6_1_r347 {
     use super::*;
 
-    // R347 keeps Taunt off an Indestructible unit whatever prints it, so a face printing both would print a
-    // Taunt it never has. Indestructible was dropped from the two faces that printed it (#55 and #56 radiant,
-    // issue #27), and Keymaster Keenus (M #65, R1084) prints Equip and an Aura (R781004): no face prints
-    // both.
+    // R347 keeps Taunt off an Indestructible unit, so no face prints both (Keymaster Keenus, M #65, R1084,
+    // prints Equip and an Aura, R781004).
     #[test]
     fn r347_r1084_no_unit_face_prints_both() {
         let both: Vec<String> = entries()
@@ -16472,9 +16395,8 @@ mod every_entry_printed_in_chinese_is_cn_r1176000 {
         )
     }
 
-    // R1176000: every card in Chinese is CN. A card printed in Chinese (a Han character in its name or on
-    // either face) gets the CN tag, so a pool of CN cards finds it; a card translated in a game is CN by
-    // its flag instead (`query::tags_of`).
+    // R1176000: a card printed in Chinese (a Han character in its name or a face) gets the CN tag; a card
+    // translated in a game is CN by its flag (`query::tags_of`).
     #[test]
     fn r1176000_every_entry_with_a_han_character_in_its_name_or_text_has_the_cn_tag() {
         let printed: Vec<&CardDef> = entries()
@@ -16498,8 +16420,7 @@ mod every_entry_printed_in_chinese_is_cn_r1176000 {
     }
 }
 
-/// R4285001 (issue #4285, Stinkyscape+ Balance Changes IV): the Starship Pieces lost Equip, so no entry prints
-/// both on either face, and the 53 that did keep Starship Piece.
+/// R4285001: the Starship Pieces lost Equip: no entry prints both, and the 53 that did keep Starship Piece.
 #[test]
 fn r4285001_no_entry_prints_both_starship_piece_and_equip() {
     let prints =
@@ -16523,9 +16444,8 @@ fn r4285001_no_entry_prints_both_starship_piece_and_equip() {
     assert!(pieces >= 53, "{pieces}");
 }
 
-/// R4751000 (issue #4751): Overload (X) is the printed name of the next-turn mana loss: both faces
-/// of each of the 12 cards print Overload, and none keeps the old "mana next turn" / "less mana"
-/// phrasing. Wording only: no script, number or rule changed.
+/// R4751000: Overload (X) is the printed name of the next-turn mana loss on both faces of the 12 cards, none
+/// the old "mana next turn" / "less mana".
 #[test]
 fn r4751000_overload_is_the_printed_name_of_the_next_turn_mana_loss() {
     for id in [

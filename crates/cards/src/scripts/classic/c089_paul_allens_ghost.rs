@@ -1,15 +1,9 @@
-//! C #89 Paul Allen's Ghost (SPEC §8.6 row 89, BUILD M9 Classic row C 89). (2) Unit 5/6 → 10/12, Rare.
-//!   Base:    "Divine Shield / To target this with anything but an attack, a player must also discard
-//!            {discard|card|cards}." (2)
-//!   Radiant: "Divine Shield, Reborn / (the same)."
-//!   Engine:  "A replacement at 'a friendly unit is targeted' (§6.2 Replacement) that adds a cost: a
-//!            declared target (a play or an activation) naming it costs 2 discards, random at pay time
-//!            (R682), and the action carries none; a prompt answer naming it pays them
-//!            before it goes on. With fewer than 2 other cards in hand it is not a legal target. It binds
-//!            both players, its controller included. 'Target' is as R394 reads it: a declared or
-//!            prompted pick, while random picks and 'all' effects target nothing. Tunes: discard 2 ↑."
-//!
-//! Targeting cost (B5): §10.5 step 2 pays random discards (R682, §6.3). Tuned via param() (R386).
+//! C #89 Paul Allen's Ghost (SPEC §8.6 row 89; §6.2, §6.3, §10.5, R394, R682, R386).
+//! A replacement at "a friendly unit is targeted" that adds a cost: a declared target (a play or an
+//! activation) naming it costs the discards, random at pay time (R682), and the action carries none; a
+//! prompt answer naming it pays them first. With too few other cards in hand it is no legal target. It
+//! binds both players. "Target" is as R394 reads it: random picks and "all" effects target nothing.
+//! Step 2 of §10.5 pays the discards (§6.3).
 
 use jackioh_engine::prelude::*;
 
@@ -26,8 +20,8 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// SPEC §8.6: targeting costs 2 random discards (R682); legalActions and prompts require enough cards;
-// attacks and random picks cost nothing. Tuned via param() (R386). Echo repeat tests fresh picks (R81).
+// R682: targeting costs random discards; legalActions and prompts require enough cards; attacks and
+// random picks cost nothing. R386 tuned via param(). Echo repeat tests fresh picks (R81).
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -48,9 +42,9 @@ mod tests {
     const SPARE: &str = "core-010";
     const MUTATE: &str = "classic-078";
     const MID_RUNNER: &str = "classic-022";
-    const REWIND: &str = "classic-054"; // Rewind: triggers a Unit's Cry (R467)
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer: "Cry: Deal 4 damage to a target."
-    const BOOK: &str = "classic-070"; // Book of Plague: "Choose one: Place 5 Plague Counters, or ..."
+    const REWIND: &str = "classic-054"; // Rewind
+    const SORCERER: &str = "core-068"; // Twisted Sorcerer
+    const BOOK: &str = "classic-070"; // Book of Plague
 
     fn at(card: &CardInstance) -> Selection {
         Selection::Instance {
@@ -58,7 +52,7 @@ mod tests {
         }
     }
 
-    /// Per-test counter (no mutable statics in a pure crate, SURFACE §3): nonces stay distinct for dedupe.
+    /// Per-test counter (no mutable statics, SURFACE §3): nonces stay distinct for dedupe.
     fn send(nonce: &mut u32, state: &GameState, player_id: PlayerId, body: Value) -> ReduceResult {
         *nonce += 1;
         let mut action = body;
@@ -426,8 +420,8 @@ mod tests {
 
             #[test]
             fn r450_a_triggered_crys_target_prompt_answer_naming_paul_allens_ghost_pays_its_discards() {
-                // C #54 Rewind triggers Twisted Sorcerer's "Cry: Deal 4 damage to a target", whose target a
-                // `@triggerCry` prompt asks (R467): an answer naming the Ghost pays like any other (#4815).
+                // C #54 triggers Twisted Sorcerer's Cry, whose target a `@triggerCry` prompt asks (R467): an
+                // answer naming the Ghost pays like any other (#4815).
                 let board = |spare_count: usize| {
                     let mut hand = vec![REWIND];
                     hand.extend(std::iter::repeat_n(SPARE, spare_count));
@@ -462,8 +456,8 @@ mod tests {
 
             #[test]
             fn r450_a_plague_placement_prompt_answer_naming_paul_allens_ghost_pays_its_discards() {
-                // C #70 Book of Plague's counters go on the one permanent a prompt names (R689): an answer
-                // naming the Ghost pays like any other (#4815). Mr. Vanilla keeps the poor board's prompt open.
+                // C #70's counters go on the one permanent a prompt names (R689): an answer naming the Ghost
+                // pays like any other (#4815). Mr. Vanilla keeps the poor board's prompt open.
                 let board = |spare_count: usize| {
                     let mut hand = vec![BOOK];
                     hand.extend(std::iter::repeat_n(SPARE, spare_count));

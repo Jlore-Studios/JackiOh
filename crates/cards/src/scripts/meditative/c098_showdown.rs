@@ -1,19 +1,14 @@
-//! M #98 Showdown (SPEC §8.8 row 98): (1) Spell, Rare — the designer's first #28.
-//!
-//! Base:    "Tradable / Choose an empty lane. Lock every other lane until the start of your next turn."
-//! Radiant: the same, plus " This turn, after you put a card into that lane, cast Book of Buff on
-//!           it."
-//! Engine:
-//! - **The lane** is one of five modes (`lane-1` … `lane-5`, R81), random under a random cast, offered
-//!   only while all four of its zones are empty (`mode_allowed`, `lane_is_empty`, R831008): with none
-//!   the play is refused and a cast resolves into nothing.
-//! - **The Cry** Locks every not-yet-Locked zone of the four other lanes, both sides and rows (Lock,
-//!   §6.3; R688: plays refused, summons still landing), and arms a delay to the caster's next turn
-//!   start (R62) unlocking exactly those, so a zone Locked before stays Locked (MD-B21, R945).
-//! - **The Radiant face** watches the lane this turn (MD-B22, R946): after a card of the caster's
-//!   enters it by a resolved play or their summon (not a move: animate, steal, rotation), the caster
-//!   casts a new base C+ #71 Book of Buff at it, a play (R70) that goes to their graveyard (R87).
-//! - **Tradable** (both faces, R1838000) is catalog data `trade.rs` reads; nothing here runs for it.
+//! M #98 Showdown (SPEC §8.8 row 98, §6.3; R62, R70, R81, R87, R688, R831008, R945, R946, R1838000).
+//! - The lane is one of five modes (`lane-1` ... `lane-5`, R81), random under a random cast, offered
+//!   only while all four of its zones are empty (R831008): with none the play is refused and a cast
+//!   resolves into nothing.
+//! - The Cry Locks every not-yet-Locked zone of the four other lanes (§6.3; R688), and arms a delay to
+//!   the caster's next turn start (R62) unlocking exactly those, so a zone Locked before stays so
+//!   (R945).
+//! - The Radiant face watches the lane this turn (R946): after a card of the caster's enters it by a
+//!   resolved play or their summon (not a move), they cast a new base C+ #71 Book of Buff at it, a
+//!   play (R70) that goes to their graveyard (R87).
+//! - Tradable (R1838000) is catalog data `trade.rs` reads.
 
 use jackioh_engine::effects::{
     LockArgs, UnlockArgs, WatchLaneArgs, ZoneSpec, cast_new, chosen_options, delay, lock, unlock,
@@ -23,23 +18,20 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-098";
 
-/// C+ #71 Book of Buff, cast on each card the watch answers.
 const BOOK: &str = "classicplus-071";
 
 const LANE_PREFIX: &str = "lane-";
 
-/// The step that unlocks the lanes at the start of the caster's next turn.
 const UNLOCK_STEP: &str = "unlock";
 
-/// The step the turn watcher re-enters for each card put into the lane.
 const BOOK_STEP: &str = "book";
 
 fn lane_of(option: &str) -> Option<i32> {
     option.strip_prefix(LANE_PREFIX)?.parse().ok()
 }
 
-/// R831008: a lane option may be chosen only while that lane is empty; an option that names no lane
-/// is not this card's to judge (a fusion asks every ingredient's check).
+/// R831008: a lane option may be chosen only while that lane is empty; an option naming no lane is not
+/// this card's to judge (a fusion asks every ingredient's check).
 fn empty_lane_only(state: &GameState, _player: PlayerId, option: &str) -> bool {
     lane_of(option).is_none_or(|lane| lane_is_empty(state, lane))
 }
@@ -52,7 +44,6 @@ fn zone_value(player: PlayerId, row: Row, lane: i32) -> Value {
     json!({ "player": player.as_str(), "row": row, "lane": lane })
 }
 
-/// The lane zone a stored entry names, relative to the controller running the unlock.
 fn zone_spec(entry: &Value, controller: PlayerId) -> Option<ZoneSpec> {
     let player = match entry.get("player").and_then(Value::as_str) {
         Some("p1") => PlayerId::P1,
@@ -80,8 +71,7 @@ fn zone_spec(entry: &Value, controller: PlayerId) -> Option<ZoneSpec> {
     })
 }
 
-/// MD-B21, R945: unlock exactly the zones this Showdown locked. `unlock` leaves a zone that is
-/// not Locked as it is, but a zone Locked before this resolved was never stored, so it stays.
+/// R945: unlock exactly the zones this Showdown locked; one Locked before it resolved was never stored.
 fn unlock_step(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     ctx.data
         .get("zones")
@@ -96,7 +86,6 @@ fn unlock_step(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
         .unwrap_or_default()
 }
 
-/// MD-B22, R946: cast Book of Buff aimed at the card the watch answered.
 fn book_step(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let Some(target) = ctx.data.get("instanceId").and_then(Value::as_str) else {
         return vec![];
@@ -112,7 +101,6 @@ fn showdown(radiant: bool) -> Script {
         }],
         mode_allowed: Some(mode_allowed_hook(empty_lane_only)),
         cry: Some(hook(move |ctx| {
-            // R831008: a cast made with no empty lane chose none, and does nothing.
             let Some(lane) = chosen_options(ctx).iter().find_map(|option| lane_of(option)) else {
                 return vec![];
             };
@@ -171,7 +159,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #98 Showdown — SPEC §8.8 row 98, BUILD M10 row M 98.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -193,7 +180,6 @@ mod tests {
         json!([FILLER, FILLER, FILLER, FILLER, FILLER, FILLER])
     }
 
-    /// p1 holds Showdown (Radiant on `radiant`) over `library`; p2 holds fillers.
     fn casting(seed: &str, radiant: bool, library: Value) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -210,7 +196,6 @@ mod tests {
         is_locked(s.state(), ZoneSlot { player, row, lane })
     }
 
-    /// The lanes `legalActions` offers p1's Showdown for, in order.
     fn offered_lanes(s: &Scenario) -> Vec<String> {
         s.plays_of(SHOWDOWN)
             .into_iter()
@@ -260,7 +245,6 @@ mod tests {
     #[test]
     fn r945_at_your_next_turn_exactly_those_zones_unlock_and_a_prelocked_zone_stays() {
         let mut s = casting("showdown-unlock", false, library());
-        // Lock p1's lane-3 unit zone before Showdown resolves: it is never stored.
         lock_zone(s.state_mut(), ZoneSlot { player: P1, row: Row::Units, lane: 3 });
         s.play(SHOWDOWN, json!({ "modes": ["lane-2"] }));
         assert!(locked(&s, P1, Row::Units, 3), "pre-Locked before");
@@ -300,10 +284,9 @@ mod tests {
                 _ => None,
             })
             .collect();
-        // Book of Buff Buffs 3 times since issue #4154.
         assert_eq!(changes.len(), 3, "the Book is cast on the played card");
-        // Each Buff draws its row (§6.1: cost, stats or a keyword for a vanilla Unit); every stats
-        // Buff adds its 4 across attack and health, and each lands on the played card.
+        // Each Buff draws its row (§6.1: cost, stats or a keyword); every stats Buff adds 4 across
+        // attack and health, each landing on the played card.
         let stat_totals: Vec<i32> = changes
             .iter()
             .filter_map(|change| match change {
@@ -335,7 +318,6 @@ mod tests {
         s.play(VANILLA, json!({ "zone": 2 }));
         let books = |s: &Scenario| s.pile(P1, "graveyard").into_iter().filter(|card| card.def_id == BOOK).count();
         assert_eq!(books(&s), 1, "one Book for the played card");
-        // With lane 2 taken, a summon lands Locked in lane 1 and answers nothing.
         s.play(RECRUIT, json!({}));
         let recruit = s.unit(P1, 1).expect("the recruit lands Locked in lane 1");
         assert_eq!(recruit.def_id, VANILLA);
@@ -358,8 +340,7 @@ mod tests {
         s.play(VANILLA, json!({ "zone": 2 }));
         assert_eq!(played_this_turn_of_type(s.state(), P1, &[CardType::Spell]), 2);
         assert_eq!(s.pile(P1, "graveyard").into_iter().filter(|card| card.def_id == BOOK).count(), 1);
-        // Next turn the lanes are open and the watch is gone: a play into the lane (Stacked onto
-        // the Vanilla) casts no more Books.
+        // Next turn the lanes are open and the watch gone: a play into the lane casts no more Books.
         s.end_turn();
         s.end_turn();
         s.play(FIENDER, json!({ "zone": 2 }));
@@ -373,8 +354,8 @@ mod tests {
         const PALANTIR: &str = "classic-004"; // Palantir: C #4: steals a Spell and casts it at random.
         const TRAP: &str = "core-096"; // My Pawn: a Trap, set face down
 
-        /// p1 (Showdown on the Radiant face on `radiant`) faces p2's Vanillas in lanes 2 and 3 and a
-        /// face-down Trap in p2's backrow lane 5, so lanes 1 and 4 are the empty ones.
+        /// p1 (Radiant Showdown on `radiant`) faces p2's Vanillas in lanes 2 and 3 and a face-down Trap in
+        /// p2's backrow lane 5: lanes 1 and 4 are empty.
         fn crowded(radiant: bool) -> Scenario {
             scenario(json!({
                 "seed": "showdown-empty",
@@ -442,9 +423,8 @@ mod tests {
         #[test]
         fn r831008_a_random_cast_picks_only_an_empty_lane() {
             crate::register_all();
-            // The Radiant Palantir (which stays on the field: it Tributes itself only at its third
-            // steal) sits in p1's backrow lane 1 and p2's Vanillas hold lanes 2, 3 and 5: lane 4 is
-            // the only empty one, so whatever the seed, the cast Palantir makes picks it.
+            // The Radiant Palantir (it Tributes itself only at its third steal) sits in p1's backrow
+            // lane 1 and p2's Vanillas hold lanes 2, 3 and 5: lane 4 is the only empty one.
             for seed in ["showdown-cast-a", "showdown-cast-b", "showdown-cast-c", "showdown-cast-d"] {
                 let mut s = scenario(json!({
                     "seed": seed,
@@ -485,11 +465,9 @@ mod tests {
         }
     }
 
-    /// R1838000: Tradable on both faces, one Trade a turn over all the player's Tradable cards.
     mod r1838000_tradable {
         use super::*;
 
-        /// p1 holds two Showdowns on one face and a Stockpile over the six-card library.
         fn holding_two(radiant: bool) -> Scenario {
             scenario(json!({
                 "seed": "showdown-trade",
@@ -532,7 +510,6 @@ mod tests {
                 assert_eq!(s.pile(P1, "library").len(), deck);
                 assert_eq!(s.state().players.p1.mana.current, mana, "at no mana");
                 assert_eq!(s.card(&first.id).radiant, radiant, "the card keeps its face");
-                // The turn's one Trade is made: the other Showdown is neither offered nor taken.
                 assert!(!legal_actions(s.state(), P1)
                     .iter()
                     .any(|action| matches!(action, ActionBody::Trade { .. })));
@@ -547,7 +524,6 @@ mod tests {
                 let second = s.hand(P1).into_iter().filter(|card| card.def_id == SHOWDOWN).nth(1);
                 let first = s.card(SHOWDOWN).id.clone();
                 s.trade(&first);
-                // The Showdown left in hand is played as it prints, the Trade being no play of it.
                 let second = second.expect("a second Showdown");
                 s.play(&second.id, json!({ "modes": ["lane-1"] }));
                 assert!(locked(&s, P2, Row::Units, 2), "radiant {radiant}: the other lanes are Locked");

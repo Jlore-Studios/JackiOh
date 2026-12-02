@@ -1,10 +1,5 @@
-//! SPEC §8.13 IA #163 Quarantine Wall ((4) Unit, Epic, 0/20 → 0/40), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Can't attack, Taunt. Start of turn: Your hero gains {armor} Armor." (armor 3)
-//!   Radiant: "Can't attack, Taunt. Start of turn: Your hero gains {armor} Armor." (armor 6)
-//!
-//! Engine: at the start of its controller's turn, the controller's hero gains the declared {armor}
-//! Armor (§4.4 step 2). One script: the Radiant face's 6 is its declared param; Taunt, Can't attack
-//! and the doubled stats are the catalog's data.
+//! SPEC §8.13 IA #163 Quarantine Wall (R4577000).
+//! At its controller's turn start the hero gains the declared {armor} Armor (§4.4 step 2).
 
 use jackioh_engine::effects::gain_hero_armor;
 use jackioh_engine::prelude::*;
@@ -23,7 +18,7 @@ fn wall() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // One script: the Radiant face's 6 is its declared `armor`, read off the running face.
+    // Same script on both faces; `armor` is read off the running face.
     let base = wall();
     CardScripts {
         base: base.clone(),
@@ -31,7 +26,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #163 Quarantine Wall — SPEC §8.13 row 163.
 #[cfg(test)]
 mod tests {
     use super::ID;

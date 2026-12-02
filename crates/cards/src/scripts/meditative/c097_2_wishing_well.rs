@@ -1,33 +1,25 @@
-//! M #97.2 Wishing Well (SPEC §8.8 row 97.2). (1) Unit, Token (printed Common), 0/6 → 0/12.
-//!   Base:    "Can't attack\nActivate: {chance}% chance to add a random Radiant card to your hand."
-//!   Radiant: "Can't attack, Lucky 1\nActivate: {chance}% chance to add a random Radiant card to your hand."
-//!   Engine:  "Activate (§6.2, R384): its controller, in their main phase, once a turn, the turn it arrives
-//!            included. One `rng.chance`, the Radiant face's Lucky 1 and its controller's Luck (R987)
-//!            rolling it again and keeping a success (§6.1 Lucky); a success adds a random non-token card
-//!            of every set (R380), Radiant, hidden in your hand (R97), burned by a full hand (§2.4).
-//!            Tunes: chance 10 ↑ (the same on both faces, step 2); Lucky 1 ↑, on the Radiant face only."
+//! M #97.2 Wishing Well (SPEC §8.8 row 97.2, §2.4, §6.1, §6.2; R97, R380, R384, R987).
+//! Activate (R384), once a turn, the turn it arrives included. One `rng.chance`, the Radiant face's
+//! Lucky 1 and its controller's Luck (R987) rolling it again and keeping a success (§6.1); a success
+//! adds a random non-token card of every set (R380), Radiant, hidden in hand (R97), burned by a full
+//! hand (§2.4).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-097-2";
 
-/// §8.8: "Activate" is once a turn.
 const USES: i32 = 1;
 
-/// The declared `chance` is a percentage.
 const PERCENT: i32 = 100;
 
-/// Which Lucky the wish rolls with: `lucky_of` today, `printed_lucky_of` in the script v0.3.7b kept.
 type LuckyOf = fn(&EffectContext<'_>) -> i32;
 
-/// §6.1, R1438, R987: the Well's Lucky X, printed (as Nerf and Buff have moved it) plus given
-/// (`lucky_on`), and its controller's Luck.
+/// §6.1, R1438, R987: printed Lucky X (as Nerf and Buff moved it) plus given (`lucky_on`) and Luck.
 fn lucky_of(ctx: &EffectContext<'_>) -> i32 {
     ctx.self_.as_ref().map_or(0, |own| lucky_on(ctx.sink.state, own)) + luck_of(ctx.sink.state, ctx.controller)
 }
 
-/// R767000: the face's printed Lucky X alone, as Nerf and Buff have moved it: what the wish rolled with
-/// through v0.3.7b (`script_v0_3_7b`).
+/// R767000: the face's printed Lucky X alone: what the wish rolled with through v0.3.7b.
 fn printed_lucky_of(ctx: &EffectContext<'_>) -> i32 {
     let Some(own) = ctx.self_.as_ref() else {
         return 0;
@@ -61,7 +53,6 @@ fn wish(read_lucky: LuckyOf) -> ActivationDecl {
     }
 }
 
-/// One face: the Activate, its roll's Lucky read by `read_lucky`.
 fn face(read_lucky: LuckyOf) -> Script {
     Script {
         activations: vec![wish(read_lucky)],
@@ -71,24 +62,21 @@ fn face(read_lucky: LuckyOf) -> Script {
 
 pub fn script() -> CardScripts {
     let base = face(lucky_of);
-    // The Radiant face's Lucky 1 and 0/12 are catalog data, and its 10% is the declared `chance`.
+    // Same script: the Radiant face's Lucky 1 and 10% are catalog data and the declared `chance`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-/// R767000: the scripts v0.3.7b and every version before it ran, whose roll read the printed Lucky
-/// alone, without its controller's Luck (R987) or a given Lucky (R1438); `KEPT_SCRIPTS` folds those
-/// versions' replays under them.
+/// R767000: v0.3.7b and before, whose roll read the printed Lucky alone, without Luck (R987) or a
+/// given Lucky (R1438).
 pub fn script_v0_3_7b() -> CardScripts {
     let base = face(printed_lucky_of);
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// M 97.2 Wishing Well — SPEC §8.8 row 97.2, BUILD M10 row M 97.2.
-//
-// The seed sweeps assert what holds for any seed, never what one seed drew. Every scenario keeps a 0-cost
-// Spell in each hand and spares in the libraries, so R82 does not end the turn after the Activate.
+// The seed sweeps assert what holds for any seed. Every scenario keeps a 0-cost Spell in each hand and
+// spares in the libraries, so R82 does not end the turn after the Activate.
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
@@ -101,10 +89,8 @@ mod tests {
     const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
     const SPARE: &str = "core-005"; // Stockpile: library spare
 
-    /// Seeds per sweep.
     const SEEDS: usize = 200;
 
-    /// The Well on p1's field, ready to activate.
     fn setup(seed: &str, radiant: bool) -> Scenario {
         crate::scenario(json!({
             "seed": seed,
@@ -113,7 +99,6 @@ mod tests {
         }))
     }
 
-    /// One Activate at `seed` with the declared chance: whether a card came, and how far the rng moved.
     fn wish(seed: &str, radiant: bool) -> (bool, u32) {
         let mut s = setup(seed, radiant);
         let hand = s.hand(P1).len();
@@ -122,7 +107,6 @@ mod tests {
         (s.hand(P1).len() > hand, s.state().rng_cursor - cursor)
     }
 
-    /// Activates at chance 100 and returns the card that came.
     fn sure_wish(radiant: bool) -> (Scenario, CardInstance) {
         let mut s = setup("well-sure", radiant);
         set_param(s.card_mut(ID), "chance", 100);
@@ -223,7 +207,6 @@ mod tests {
                     hits += 1;
                 } else {
                     misses += 1;
-                    // One `chance` roll, and nothing else drawn: the base face has no Lucky.
                     assert_eq!(drawn, 1);
                 }
             }
@@ -257,8 +240,8 @@ mod tests {
                 let seed = format!("well-{n}");
                 let (base, _) = wish(&seed, false);
                 let (radiant, drawn) = wish(&seed, true);
-                // Lucky 1 rolls twice and keeps a success, at the same 10%, so the first roll alone already hits
-                // wherever the base face's does.
+                // Lucky 1 rolls twice keeping a success, so the first roll alone already hits wherever
+                // the base face's does.
                 assert!(
                     radiant || !base,
                     "{seed}: the base face hit and the Radiant face missed"
@@ -291,18 +274,15 @@ mod tests {
         }
     }
 
-    // R987, R1438: the wish rolls once, once more for each Lucky on the Well, printed or given, and once
-    // more for each point of its controller's Luck. At chance 1 nearly every seed misses, and a miss
-    // draws one `chance` per roll and nothing else. No card gives Luck since #3140 (R3140000), so the
-    // Luck path is proved here by a Lucky X given to the Well (R1438), the same best-of rolls, and
-    // by the engine's own Luck test on its fixture; Feng Shui's Luck 1 stands only in the kept script
-    // of v0.5.11r and before.
+    // R987, R1438: the wish rolls once, once more per Lucky on the Well (printed or given) and per point
+    // of its controller's Luck. At chance 1 nearly every seed misses, drawing one `chance` per roll.
+    // No card gives Luck (R3140000), so the Luck path is proved by a Lucky X given to the Well (R1438)
+    // and the engine's own Luck test; Feng Shui's Luck 1 stands only in the v0.5.11r kept script.
     mod luck {
         use super::*;
 
-        const FENG_SHUI: &str = "meditative-040"; // Feng Shui: a Field Spell, no longer "Aura: You have Luck 1" (R3140000).
+        const FENG_SHUI: &str = "meditative-040"; // Feng Shui: no longer gives Luck 1 (R3140000).
 
-        /// Seeds per count: at chance 1 most of them miss.
         const LUCK_SEEDS: usize = 20;
 
         /// The draws one Activate at chance 1 takes wherever it misses (the same at every such seed),

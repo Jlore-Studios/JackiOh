@@ -1,16 +1,9 @@
-//! Stinkyscape #77 Yuma (SPEC §8.10 row 77). (1) Unit, Epic, 1/3 → 2/6, Flying ((2) and 1/8 → 2/16
-//! until issue #4783, catalog data).
-//!   Base:    "Flying\nCry: At the start of your opponent's next turn, make them a trade offer: you give
-//!            them a card from your hand, then they Discover one of theirs to give you."
-//!   Radiant: "Flying, Lucky 1\nCry: …" (the same Cry)
-//!
-//! Flying is a printed keyword the engine plays; since #2521 it is no Starship Piece, so its death fuses
-//! nothing (R1852000 reads the keyword). Cry (R1): `trade_offer`
-//! (R1845002): a delayed effect due at the start of the opponent's next turn, a countdown badge on its
-//! side, that comes whatever becomes of Yuma (R76); with a card in each hand its controller picks one of
-//! theirs, it goes to the opponent's hand as theirs (R12), then the opponent Discovers one of their other
-//! hand cards and it comes to its controller's; either hand empty, nothing is asked. R1877001: the offer
-//! carries the Lucky Yuma has as it is made (§6.1, R1438), so the Radiant face's Lucky 1 draws the
+//! Stinkyscape #77 Yuma (SPEC §8.10 row 77, §6.1, R1, R1845002, R76, R12, R1877001, R1438, R1852000).
+//! Cry: `trade_offer` (R1845002): a delayed effect due at the start of the opponent's next turn, a
+//! countdown badge on its side, that comes whatever becomes of Yuma (R76); with a card in each hand its
+//! controller picks one of theirs, it goes to the opponent's hand as theirs (R12), then the opponent
+//! Discovers one of their other hand cards and it comes to its controller's; either hand empty, nothing
+//! is asked. R1877001: the offer carries the Lucky Yuma has as it is made, so Radiant's Lucky 1 draws the
 //! Discover's options twice and keeps the set whose cheapest card costs most. Declares no numbers.
 
 use jackioh_engine::prelude::*;
@@ -22,14 +15,11 @@ pub fn script() -> CardScripts {
         cry: Some(hook(|_ctx| vec![trade_offer()])),
         ..Script::default()
     };
-    // The same script: the Radiant face's Lucky 1 is printed, and the offer reads it (R1877001).
+    // Same script: Radiant's Lucky 1 is printed, and the offer reads it (R1877001).
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #77 Yuma — SPEC §8.10 row 77, BUILD M12 row S 77 (R1845002). The prompts' answerers (legal
-// actions, the policy, the timeout, the AI) are the engine's (R1845002); the Lucky draw's comparator is
-// proven on the engine's fixture (R1877001).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -40,15 +30,14 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
+    const FILLER: &str = "core-005"; // Stockpile
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const FREEBIE: &str = "core-010"; // Rapid Replenish: a Spell
-    const HIT_JOB: &str = "core-016"; // Hit Job: a Spell
-    const FLOOD: &str = "core-017"; // Flood: a Spell
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const FREEBIE: &str = "core-010"; // Rapid Replenish
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const FLOOD: &str = "core-017"; // Flood
 
-    /// A board where p1 plays Yuma (Radiant if `radiant`) beside a vanilla Unit, holding `mine`, p2 holding
-    /// `theirs`, then ends the turn.
+    /// p1 plays Yuma beside a vanilla Unit, holding `mine`, p2 holding `theirs`, then ends the turn.
     fn offered(radiant: bool, seed: &str, mine: Value, theirs: Value) -> Scenario {
         let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
         hand.extend(mine.as_array().cloned().unwrap_or_default());
