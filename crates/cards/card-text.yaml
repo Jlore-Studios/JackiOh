@@ -1973,7 +1973,10 @@ classic-t-glitch: # Glitch
 classicplus-001: # Doom Shroom
   flavour: The mushroom hears footsteps near the hero, and the whole field goes quiet.
   voice:
-    cast: Spores of doom, released!
+    cast:
+      - Spores of doom, released!
+      - The field goes quiet.
+      - Nothing walks away.
   zh:
     name: 毁灭菇
     base: "陨坑\n当一个敌方单位攻击你的英雄时揭示：放逐所有单位。"
@@ -1981,7 +1984,9 @@ classicplus-001: # Doom Shroom
 classicplus-002: # Groom Shroom
   flavour: Step on this one and a dozen cats come to the wedding.
   voice:
-    cast: A little grooming. A lot of spores.
+    cast:
+      - A little grooming. A lot of spores.
+      - Here, kitty kitties!
   zh:
     name: 梳毛菇
     base: 当一个敌方单位攻击你的英雄时揭示：用随机猫族单位填满你的单位区。使其获得嘲讽。
@@ -1992,6 +1997,7 @@ classicplus-003: # Second Amendment Snake
     play: Don't tread on me, partner.
     attack: Locked and loaded.
     death: Hiss... outgunned.
+    endOfTurn: Another notch, partner.
   zh:
     name: 第二修正案之蛇
     base: "穿透\n回合结束时：在此单位上放置{tokens}个瘟疫指示物。\n亡语：此单位上每有一个瘟疫指示物，便对一个随机敌人造成{damage}点伤害。"
@@ -2032,6 +2038,7 @@ classicplus-007: # The House
   flavour: Knock on the door. Somebody always answers.
   voice:
     cast: Welcome home. Wipe your feet.
+    activate: Someone's at the door!
   zh:
     name: 庄家
     base: "战吼：在这张牌上放置{tokens}个瘟疫指示物。\n激活：从这张牌上花费一个瘟疫指示物，召唤一个对门守卫者或一个错门攻击者。"
@@ -2047,7 +2054,9 @@ classicplus-008: # Withering Storm
 classicplus-009: # Silence
   flavour: Shh.
   voice:
-    cast: Shhh. Not a word.
+    cast:
+      - Shhh. Not a word.
+      - Silence is golden.
   zh:
     name: 沉默
     base: "可交易\n白板化一个单位。"
@@ -2055,7 +2064,9 @@ classicplus-009: # Silence
 classicplus-010: # New Wraps
   flavour: Fresh wraps, same body, second chance.
   voice:
-    cast: Fresh wraps, brand new look!
+    cast:
+      - Fresh wraps, brand new look!
+      - All wrapped up!
   zh:
     name: 新绷带
     base: 使一个单位获得复生。
@@ -2066,6 +2077,7 @@ classicplus-011: # Anime Armor
     play: Power of friendship, full transformation!
     attack: Final form, go!
     death: Not like this, senpai!
+    hurt: Just a scratch, senpai!
   zh:
     name: 二次元护甲
     base: 光环：你的英雄和此单位每次受到的伤害不会超过{cap}点。
@@ -2073,9 +2085,14 @@ classicplus-011: # Anime Armor
 classicplus-012: # The Mother Pancake
   flavour: Stacked high, served hot, and nobody leaves hungry.
   voice:
-    play: Mama's pancakes are served, sugar!
+    play:
+      - Mama's pancakes are served, sugar!
+      - Breakfast is served!
     attack: Hot off the griddle!
-    death: Flip me gently, darling.
+    death:
+      - Flip me gently, darling.
+      - No more syrup...
+    endOfTurn: Seconds, sugar?
   zh:
     name: 煎饼之母
     base: "嘲讽\n回合结束时：将{tokens}张随机煎饼衍生物置入你的手牌。"
@@ -2151,9 +2168,14 @@ classicplus-012-8: # Frostspatula
 classicplus-013: # Mommy Barker
   flavour: Bark, bake, repeat.
   voice:
-    play: Come and get it, sweeties!
+    play:
+      - Come and get it, sweeties!
+      - Who's hungry, sweeties?
     attack: Eat your greens!
-    death: Kitchen's closed, hon.
+    death:
+      - Kitchen's closed, hon.
+      - Leftovers in the fridge.
+    hurt: Watch it, mister!
   zh:
     name: 巴克妈妈
     base: 亡语：将{tokens}张随机煎饼衍生物置入你的手牌。
@@ -2161,7 +2183,9 @@ classicplus-013: # Mommy Barker
 classicplus-014: # Forever&
   flavour: The spell comes home, every time, a little more stubborn.
   voice:
-    cast: Forever, and ever, and ever.
+    cast:
+      - Forever, and ever, and ever.
+      - Back again, always.
   zh:
     name: 永远&
     base: 你打出的下一张法术获得“在此牌结算后，将其移回手牌。此牌的法力值消耗不能低于({floor})。”
@@ -2169,7 +2193,9 @@ classicplus-014: # Forever&
 classicplus-015: # Conjure Rush Token
   flavour: Freshly sprinted, slightly buffed.
   voice:
-    cast: Conjure a quick little helper.
+    cast:
+      - Conjure a quick little helper.
+      - Off you go, quickly!
   zh:
     name: 变出突袭衍生物
     base: 召唤一个突袭衍生物。它获得{keywords}个随机战斗关键词。
@@ -2185,7 +2211,9 @@ classicplus-016: # Conjure Rush Token+
 classicplus-017: # Conjure Rush Token++
   flavour: Same sprinter, best shoes, extra attitude.
   voice:
-    cast: An army of helpers, right now!
+    cast:
+      - An army of helpers, right now!
+      - Fastest helper yet!
   zh:
     name: 变出突袭衍生物++
     base: 召唤一个突袭衍生物。它获得{keywords}个随机战斗关键词。
@@ -2203,7 +2231,11 @@ classicplus-018: # Gullible Treatler
 classicplus-019: # League of Losers
   flavour: Five players, one team, zero communication.
   voice:
-    cast: Five losers, one terrible team.
+    cast:
+      - Five losers, one terrible team.
+      - Lock in, losers!
+      - Zero communication, go!
+      - Worst team ever drafted.
   zh:
     name: 菜鸡联盟
     base: 召唤五黑阵容：上路菜鸡、打野菜鸡、中路菜鸡、辅助菜鸡和下路菜鸡，按此顺序依次进入你的1号至5号单位区，跳过任何已被占据或已被锁定的区域。触发中路菜鸡的战吼。
@@ -2272,6 +2304,7 @@ classicplus-021: # Whirlwind
   flavour: Spin to win. Everyone on the field spins too.
   voice:
     cast: Spin to win!
+    hit: Round and round!
   zh:
     name: 旋风斩
     base: "穿透\n对所有单位造成{damage}点伤害。"
@@ -2287,7 +2320,9 @@ classicplus-022: # Blood Moon
 classicplus-023: # Dropshipping
   flavour: Ships in three to five business days. Breaks in two.
   voice:
-    cast: Straight from the warehouse. Probably.
+    cast:
+      - Straight from the warehouse. Probably.
+      - Your order has shipped.
   zh:
     name: 一件代发
     base: 将{cards}张随机牌置入你的手牌。每张牌都可能是衍生物。使每张牌获得临时{temporary}。
@@ -2295,7 +2330,10 @@ classicplus-023: # Dropshipping
 classicplus-024: # Crushing Walls
   flavour: Mind the edges. The walls are closing in.
   voice:
-    cast: The walls are closing in!
+    cast:
+      - The walls are closing in!
+      - Mind the edges!
+      - Squeeze, squeeze, squeeze!
   zh:
     name: 碾压之墙
     base: 消灭1号和5号纵列中的每张牌。
@@ -2303,7 +2341,9 @@ classicplus-024: # Crushing Walls
 classicplus-025: # Soul Shot
   flavour: Somebody pulled the trigger. Somebody is gone.
   voice:
-    cast: Right through the soul.
+    cast:
+      - Right through the soul.
+      - One shot, one soul.
   zh:
     name: 灵魂射击
     base: 随机消灭一个敌方单位。
@@ -2321,7 +2361,12 @@ classicplus-026: # Tommy Tempo
 classicplus-027: # Zephrys Zealotism
   flavour: Ask for the perfect hand, and get a lecture about it too.
   voice:
-    cast: The perfect hand. Trust me.
+    cast:
+      - The perfect hand. Trust me.
+      - Exactly what you need.
+      - Wish granted, sort of.
+      - You'll thank me later.
+      - Perfection, as always.
   zh:
     name: 杰弗里斯狂热
     base: 将你的手牌替换为完美手牌。复原你的法力值。
@@ -2339,7 +2384,12 @@ classicplus-028: # Nuestro hogar, nuestras tumbas
 classicplus-029: # Portal to the Past
   flavour: The past remembers your last game better than you do.
   voice:
-    cast: Step through. Remember yesterday.
+    cast:
+      - Step through. Remember yesterday.
+      - The past remembers.
+      - Last game calls.
+      - Back, back, back.
+      - Once more, from before.
   zh:
     name: 往昔传送门
     base: 从你上一局对战结束时的场面上发现一张牌，若没有则发现一张法力值消耗为(3)或(4)的单位牌或场地法术牌。其法力值消耗为({setCost})。
@@ -2352,6 +2402,8 @@ classicplus-030: # Felinor Fuser
     play: Two cats, one purr.
     attack: Double swipe!
     death: Unfused. Meow.
+    hurt: Hiss! Rude!
+    hit: Two claws, one swipe!
   zh:
     name: 猫族融合者
     base: 战吼：发现一张法力值消耗为(2)或更低的猫族单位牌，然后再发现一张。将两者融合进此单位。
@@ -2360,6 +2412,7 @@ classicplus-031: # Fusion Lab
   flavour: A lab where every card is welded to something else.
   voice:
     cast: Combining samples. Stand back.
+    activate: Welding in progress.
   zh:
     name: 融合实验室
     base: 激活：选择你手牌中的一张牌。将一张随机牌融合进其中。其法力值消耗不变。
@@ -2367,7 +2420,9 @@ classicplus-031: # Fusion Lab
 classicplus-032: # Otherworldly Removal
   flavour: Three tools from somewhere far away, all of them sharp.
   voice:
-    cast: Removed, to another world.
+    cast:
+      - Removed, to another world.
+      - Tools from beyond.
   zh:
     name: 异界解场
     base: 将一张斩杀、一张绝命乱斗和一张剑刃风暴置入你的手牌。
@@ -2399,7 +2454,9 @@ classicplus-032-3: # Blade Storm
 classicplus-033: # Ivory Tower
   flavour: The ivory tower takes in one guest, forever.
   voice:
-    cast: Up here, the view is better.
+    cast:
+      - Up here, the view is better.
+      - Come up. Stay forever.
   zh:
     name: 象牙塔
     base: "可交易，不可摧毁\n你堆叠到此牌上的第一个单位会被融合进此牌。\n光环：你的单位拥有飞行和堆叠。"
@@ -2407,7 +2464,9 @@ classicplus-033: # Ivory Tower
 classicplus-034: # Memory Leak
   flavour: The board forgets where things go, one tile at a time.
   voice:
-    cast: Memory usage climbing. Climbing.
+    cast:
+      - Memory usage climbing. Climbing.
+      - Out of memory.
   zh:
     name: 内存泄漏
     base: "抉择。\n回合结束时：锁定你对手一侧的一个随机区域。\n在你的对手打出一个单位或场地法术后，锁定其所在的区域。"
@@ -2419,7 +2478,11 @@ classicplus-034: # Memory Leak
 classicplus-035: # Rollback
   flavour: Undo. Undo. Undo.
   voice:
-    cast: Reverting to last known good state.
+    cast:
+      - Reverting to last known good state.
+      - Rewinding the timeline.
+      - Control Z, engaged.
+      - As you were.
   zh:
     name: 回滚
     base: 选择1、2或3。将场面还原至所选回合数之前的状态。
@@ -2443,9 +2506,14 @@ classicplus-036-1: # Bone Storm
 classicplus-037: # Wardrum
   flavour: The more you cast, the louder the drums.
   voice:
-    play: Boom. Boom. War is coming.
+    play:
+      - Boom. Boom. War is coming.
+      - Hear the drums!
+      - Louder! Louder!
     attack: War! War! War!
-    death: The drum falls silent.
+    death:
+      - The drum falls silent.
+      - No more beats.
   zh:
     name: 战鼓
     base: "当此牌在你的手牌或牌库中时：在你一个回合内打出的法术、场地法术和陷阱达到{threshold}张后，召唤此牌。\n回合结束时：随机施放一张你在本回合打出的法术、场地法术或陷阱的复制。"
@@ -2459,6 +2527,8 @@ classicplus-038: # Solarius
     play: The sun rises with me.
     attack: Solar flare!
     death: Eclipse...
+    hurt: Clouds, just clouds.
+    hit: Feel the sunburn!
   zh:
     name: 索拉瑞斯
     base: "法术伤害+2\n亡语：将一张至尊索拉瑞斯洗入你的牌库。"
@@ -2479,6 +2549,7 @@ classicplus-039: # Book Worm
     play: Mmm, delicious paperbacks.
     attack: Chomp!
     death: Bookmarked, forever.
+    startOfTurn: Another chapter, please.
   zh:
     name: 书虫
     base: "回合开始时：在此单位上放置一个瘟疫指示物。\n亡语：此单位上每有一个瘟疫指示物，便将一张随机书牌置入你的手牌。"
@@ -2488,7 +2559,9 @@ classicplus-039: # Book Worm
 classicplus-040: # Appropriations
   flavour: The budget is final. The arguments are not.
   voice:
-    cast: Funds appropriated. No questions.
+    cast:
+      - Funds appropriated. No questions.
+      - Pick a line item.
   zh:
     name: 拨款法案
     base: 抉择：军事、教育、文化或医疗。
@@ -2504,7 +2577,11 @@ classicplus-041: # KY's Constant
 classicplus-042: # KY's Test
   flavour: Pick a problem. Show your work. Pray to the grader.
   voice:
-    cast: Pencils down. Pop quiz time.
+    cast:
+      - Pencils down. Pop quiz time.
+      - Partial credit, maybe.
+      - No calculators, please.
+      - Eyes on your paper.
   zh:
     name: KY的测验
     base: 给出一道简单题、一道中等题和一道难题，每道题各附带一个随机奖励。
@@ -2520,7 +2597,11 @@ classicplus-042-1: # KY's Gift
 classicplus-043: # AI Slop
   flavour: It looks like a card. It reads like a card. It is not quite a card.
   voice:
-    cast: Generating content. Quality not guaranteed.
+    cast:
+      - Generating content. Quality not guaranteed.
+      - Regenerating response.
+      - Here is a card!
+      - Looks right enough.
   zh:
     name: AI垃圾
     base: 融合{cards}张法力值消耗为(1)的随机AI生成的牌，并将融合结果置入你的手牌。其法力值消耗为(0)。
@@ -2550,9 +2631,14 @@ classicplus-045: # Complexity Audit
 classicplus-046: # Felinor Flagbearer
   flavour: He carries the flag, and every cat follows it.
   voice:
-    play: Raise the flag, kitties!
+    play:
+      - Raise the flag, kitties!
+      - Follow the flag!
     attack: Kitties, forward!
-    death: The flag... falls...
+    death:
+      - The flag... falls...
+      - Keep it flying...
+    hurt: Mrrow! Hold the line!
   zh:
     name: 猫族旗手
     base: "突袭\n光环：你的其他猫族拥有+{aura}/+{aura}。\n亡语：将一张至尊猫族旗手洗入你的牌库。"
@@ -2570,7 +2656,11 @@ classicplus-046-1: # Felinor Flagbearer Prime
 classicplus-047: # Jogg's Box
   flavour: Jogg's box is never empty and never the same twice.
   voice:
-    cast: What's in the box? Surprise!
+    cast:
+      - What's in the box? Surprise!
+      - Never the same twice!
+      - Peek inside, go on!
+      - Jogg packed it himself.
   zh:
     name: 约格的谜匣
     base: 施放{casts}个随机法术。结束回合。
@@ -2578,9 +2668,14 @@ classicplus-047: # Jogg's Box
 classicplus-048: # Jlockeed's Lobbyist
   flavour: He works for the contract, and the contract always pays.
   voice:
-    play: Defense spending is patriotic.
+    play:
+      - Defense spending is patriotic.
+      - Let's talk budgets.
     attack: Funding the offensive.
-    death: Contract, terminated.
+    death:
+      - Contract, terminated.
+      - My lawyers will call.
+    hurt: I'll bill you.
   zh:
     name: Jlockeed的说客
     base: "无法守备\n亡语：将一张随机Jlockeed牌置入你的手牌。其法力值消耗为({setCost})。"
@@ -2591,6 +2686,7 @@ classicplus-049: # Jay Fungus
     play: There's a fungus among us!
     attack: Spread the spores!
     death: Decomposing, happily.
+    endOfTurn: Spores on sale!
   zh:
     name: 杰伊真菌
     base: "嘲讽\n回合结束时：随机使你手牌中的一张牌的法力值消耗减少({discount})点。\n当你的手牌中有至少{zeroes}张法力值消耗为(0)的牌时进化。\n进化：获得剧毒。"
@@ -2598,7 +2694,9 @@ classicplus-049: # Jay Fungus
 classicplus-050: # Adaptive Growth
   flavour: It grows when you're ahead and shrinks you when you're not.
   voice:
-    cast: Grow, adapt, overcome.
+    cast:
+      - Grow, adapt, overcome.
+      - Change with the times.
   zh:
     name: 自适应生长
     base: 抽到时施放：如果你控制的单位少于你的对手，使所有单位获得−{debuff}/−{debuff}。否则，使所有单位获得+{buff}/+{buff}。
@@ -2609,6 +2707,8 @@ classicplus-051: # Jlockeed's J15 Fighter
     play: Fox two! Weapons hot!
     attack: Bombs away!
     death: Mayday, mayday!
+    hurt: Taking fire!
+    hit: Target down!
   zh:
     name: Jlockeed的歼15战斗机
     base: 闪避，突袭，飞行，远程
@@ -2617,6 +2717,7 @@ classicplus-052: # Jlockeed's Permanent Defense Contract
   flavour: A contract for life, with free shipping every morning.
   voice:
     cast: Sign here. Renews automatically, forever.
+    delayed: Your monthly delivery.
   zh:
     name: Jlockeed的永久国防合同
     base: "在本局对战的剩余时间内。\n回合开始时：将{cards}张随机Jlockeed牌置入你的手牌。"
@@ -2624,7 +2725,9 @@ classicplus-052: # Jlockeed's Permanent Defense Contract
 classicplus-053: # Book of Tokens
   flavour: The book is full of little sprinters.
   voice:
-    cast: A little something for everyone.
+    cast:
+      - A little something for everyone.
+      - Page one, sprinters!
   zh:
     name: 衍生物之书
     base: 召唤1-2个突袭衍生物。
@@ -2632,7 +2735,9 @@ classicplus-053: # Book of Tokens
 classicplus-054: # Book of Books
   flavour: A book about books, signed by a book.
   voice:
-    cast: A book about books. Riveting.
+    cast:
+      - A book about books. Riveting.
+      - Further reading required.
   zh:
     name: 众书之书
     base: 将1-2张随机书牌置入你的手牌。每张牌的法力值消耗为({setCost})，并具有临时。
@@ -2640,7 +2745,9 @@ classicplus-054: # Book of Books
 classicplus-055: # Book of Greed
   flavour: The rarest chapters, bound in gold.
   voice:
-    cast: More. I want more pages.
+    cast:
+      - More. I want more pages.
+      - Gilded pages, mine!
   zh:
     name: 贪婪之书
     base: 将{cards}张随机传说或神话牌置入你的手牌。
@@ -2648,7 +2755,9 @@ classicplus-055: # Book of Greed
 classicplus-056: # Book of Pain
   flavour: Every page is a paper cut.
   voice:
-    cast: Ouch. Paper cuts everywhere.
+    cast:
+      - Ouch. Paper cuts everywhere.
+      - Turn the page. Wince.
   zh:
     name: 痛苦之书
     base: 你的对手随机弃掉{discards}张牌。
@@ -2656,7 +2765,9 @@ classicplus-056: # Book of Pain
 classicplus-057: # Book of Stats
   flavour: "Chapter twelve: how to get swole."
   voice:
-    cast: The numbers never lie.
+    cast:
+      - The numbers never lie.
+      - Read it and lift.
   zh:
     name: 属性之书
     base: 使一个单位获得+{buff}/+{buff}。
@@ -2673,6 +2784,7 @@ classicplus-059: # All Purpose Apple
   flavour: An apple a day solves all sorts of problems.
   voice:
     cast: An apple a day, for anything.
+    hit: Apple to the face!
   zh:
     name: 万能苹果
     base: 召唤一个突袭衍生物。为你的英雄恢复{heal}点生命值。造成{damage}点伤害。
@@ -2681,6 +2793,7 @@ classicplus-060: # Doctors Orders
   flavour: Two apples, twice a day, and call me in the morning.
   voice:
     cast: Doctor's orders. Rest up.
+    activate: Take one daily.
   zh:
     name: 医嘱
     base: 激活：将{apples}张万能苹果置入你的手牌。
@@ -2688,7 +2801,9 @@ classicplus-060: # Doctors Orders
 classicplus-061: # Bauble Bubble
   flavour: Pop it and find a little stockpile inside.
   voice:
-    cast: Pop! A bubbly little bauble.
+    cast:
+      - Pop! A bubbly little bauble.
+      - Bubbles, bubbles everywhere!
   zh:
     name: 小饰泡泡
     base: "易碎1\n亡语：将{cards}张囤积置入你的手牌。每张牌的法力值消耗为({setCost})。"
@@ -2696,7 +2811,9 @@ classicplus-061: # Bauble Bubble
 classicplus-062: # KY's Papaya
   flavour: Plot the curve, and the board falls along it.
   voice:
-    cast: Papaya. The teacher's favorite.
+    cast:
+      - Papaya. The teacher's favorite.
+      - Plot the curve, class.
   zh:
     name: KY的木瓜
     base: 发现4个格子，每个都从不同纵列中的2个随机格子中选出；曲线y = ax³ + bx² + cx + d经过这些格子，其中x为纵列，从你的第1纵列起依次记为0到4；y为行，0为你的后场，1为你的单位，2为对手的单位，3为对手的后场。消灭该曲线上的所有牌。
@@ -2705,6 +2822,7 @@ classicplus-063: # Fruit Tree
   flavour: A tree that grows breakfast every morning.
   voice:
     cast: Grow, little tree, grow!
+    startOfTurn: Ripe and ready!
   zh:
     name: 果树
     base: 回合开始时：将一张随机水果牌置入你的手牌。其法力值消耗为({setCost})。
@@ -2715,6 +2833,7 @@ classicplus-064: # Mulch Muncher
     play: Mulch munch, mulch munch.
     attack: Munch time!
     death: Composted.
+    hurt: Ouch. Still hungry.
   zh:
     name: 堆肥大嚼怪
     base: "突袭，践踏\n在本局对战中，你每打出过一张水果牌，这张牌的法力值消耗便减少({discount})点。"
@@ -2786,7 +2905,9 @@ classicplus-067: # Pear
 classicplus-068: # Organic Produce
   flavour: No pesticides, no shortcuts, pure goodness.
   voice:
-    cast: Locally sourced, one hundred percent organic.
+    cast:
+      - Locally sourced, one hundred percent organic.
+      - Farm fresh, no shortcuts.
   zh:
     name: 有机农产品
     base: "战吼：将{fruits}张随机水果牌置入你的手牌。每张牌的法力值消耗为({setCost})。\n光环：你打出的水果牌均为光辉。"
@@ -2797,6 +2918,7 @@ classicplus-069: # Buff Billy
     play: Billy's been hitting the gym!
     attack: Feel the gains!
     death: Skipped leg day.
+    hurt: Felt nothing, bro.
   zh:
     name: 肌肉比利
     base: "此单位为2X/2X。\n战吼：强化此单位X次。"
@@ -2805,6 +2927,7 @@ classicplus-070: # Chaos Machine
   flavour: The machine hums, and everything near it gets bigger.
   voice:
     cast: Insert coin. Embrace chaos.
+    startOfTurn: Spin the wheel!
   zh:
     name: 混沌机器
     base: 回合开始时和回合结束时：随机强化你手牌中或你一方场上的{cards}张其他牌。随机削弱你对手手牌中或其一方场上的{cards}张牌。
@@ -2812,7 +2935,9 @@ classicplus-070: # Chaos Machine
 classicplus-071: # Book of Buff
   flavour: "Chapter thirteen: even more swole."
   voice:
-    cast: Self improvement, chapter by chapter.
+    cast:
+      - Self improvement, chapter by chapter.
+      - Stronger every chapter.
   zh:
     name: 强化之书
     base: 强化一个永久物{times}次。
@@ -2820,7 +2945,9 @@ classicplus-071: # Book of Buff
 classicplus-072: # Book of Nerf
   flavour: The opposite of the last book.
   voice:
-    cast: Balance changes, effective immediately.
+    cast:
+      - Balance changes, effective immediately.
+      - Patch notes say no.
   zh:
     name: 削弱之书
     base: 削弱一个永久物{times}次。
@@ -2828,7 +2955,11 @@ classicplus-072: # Book of Nerf
 classicplus-073: # Call to Chaos (Classic+ Edition)
   flavour: Pull the lever. The orchard and the library both answer.
   voice:
-    cast: Chaos, but make it classic!
+    cast:
+      - Chaos, but make it classic!
+      - Pull the lever!
+      - Orchard or library?
+      - Anything can happen!
   zh:
     name: 混沌召唤（经典+版）
     base: 随机一种效果：将5张随机水果牌置入你的手牌，它们的法力值消耗为(0)；将3张随机书牌置入你的手牌，它们的法力值消耗为(0)；消灭所有敌方永久物；将3张随机经典牌置入你的手牌，它们的法力值消耗为(0)；强化你手牌和牌库中的每张牌两次；向你牌库中的每张牌融合一张随机牌，每张牌保持其法力值消耗不变；削弱你对手场上和手牌中的每张牌三次；召唤一个经典魔像；将你的牌库替换为随机混沌召唤牌，它们的法力值消耗为(0)；随机施放一张混沌召唤或混沌召唤。
@@ -2846,7 +2977,12 @@ classicplus-073-1: # Classic Golem
 classicplus-074: # Twice Forward One Step Backwards
   flavour: Two steps forward, one step back, and a lot of glue.
   voice:
-    cast: Two steps forward. One step back.
+    cast:
+      - Two steps forward. One step back.
+      - Forward, forward, back!
+      - Glue it on!
+      - Progress, of sorts.
+    hit: Step on it!
   zh:
     name: 进两步退一步
     base: "易碎2，活化\n你的对手每打出{plays}张牌，将最后一张牌的一张复制融合进这张牌，并获得+{brittleGain}易碎。"
@@ -2856,9 +2992,14 @@ classicplus-074: # Twice Forward One Step Backwards
 classicplus-075: # J-lease J-Jungle EX-plorer
   flavour: It's dangerous to go alone. Take a pack.
   voice:
-    play: Into the jungle, explorers!
+    play:
+      - Into the jungle, explorers!
+      - Packs, packs, packs!
     attack: Onward, explorers!
-    death: Lost in the jungle.
+    death:
+      - Lost in the jungle.
+      - Map's upside down...
+    hurt: Just a vine!
   zh:
     name: J丛林EX探险家
     base: 战吼：将{packs}张J丛林EX探险家补充包洗入你的牌库。
@@ -2877,6 +3018,7 @@ classicplus-076: # Brother Lar
     play: Brother Lar, reporting in.
     attack: For Ping!
     death: Tell Ping... I tried.
+    hurt: Ping, help me!
   zh:
     name: 拉哥
     base: 亡语：召唤一个平哥。
@@ -2894,7 +3036,9 @@ classicplus-076-1: # Brother Ping
 classicplus-077: # Anti-Softlock
   flavour: When nothing works, everything is allowed.
   voice:
-    cast: Stuck detected. Unsticking now.
+    cast:
+      - Stuck detected. Unsticking now.
+      - Everything is allowed.
   zh:
     name: 防软锁
     base: 抽{draw}张牌。场上、双方手牌和双方牌库中的每张牌都获得堆叠和穿透。解锁所有区域。
@@ -2902,7 +3046,11 @@ classicplus-077: # Anti-Softlock
 classicplus-078: # Claude's Datacenter
   flavour: A warehouse of servers, warm enough to bake bread.
   voice:
-    cast: Spinning up the servers.
+    cast:
+      - Spinning up the servers.
+      - Warming up the racks.
+      - Compute, coming online.
+    activate: One card, freshly trained.
   zh:
     name: Claude的数据中心
     base: 激活：将一张随机AI生成的牌置入你的手牌。其法力值消耗为({setCost})。
