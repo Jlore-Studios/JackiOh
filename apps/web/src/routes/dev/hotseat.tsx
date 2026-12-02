@@ -11,7 +11,6 @@ import type { Action, ActionBody, CardDefs, PlayerId, PlayerView, SetName } from
 import type { Handicap } from "@jackioh/engine/config";
 
 import Game from "../../game/Game.tsx";
-import { getAudioEngine } from "../../audio/index.ts";
 import type { EmoteHands } from "../../emotes/hand.ts";
 import { useEmotes } from "../../emotes/useEmotes.ts";
 import { useSetting } from "../../settings/index.ts";
@@ -399,7 +398,8 @@ function Hotseat({
   const globalMuteEmotes = useSetting("muteOpponentEmotes");
   const emotes = useEmotes({
     hands,
-    engine: getAudioEngine(),
+    // R5633000: sound comes from the board's audio scope (Game); null shows silently.
+    engine: null,
     globalMute: globalMuteEmotes,
     you: view.viewer,
     // MD-D29, R1127: an `Emote` action through the engine, only while the view hears emotes.

@@ -1,13 +1,12 @@
-//! TG #35 Corpse Recycler (SPEC §8.11 row 35, R2199006, R3837005, R4423000). (3) Field Spell, Epic. "After a
-//! non-Token Unit dies, summon a Rush Token for you." (Radiant: a Radiant Rush Token.)
-//! A trigger on `destroyed`, as C+ #19.5 Bot Loser's: a Field Spell's, so both players' Units answer it
-//! (R2199006). Since issue #3837 the token goes to the Recycler's controller whoever's Unit died
-//! (R3837005); through v0.6.2c it went to the Unit's controller as it died (R172), which `script_v0_6_2c`
-//! keeps for those replays (R767000). It lands in R64's leftmost open zone (the event carries no lane,
-//! R89), none on a full row (§3.2); a Token's death gives nothing (§7). R4423000: a Unit's death is read by
-//! what the card was on the field as it died (`is_unit_death`), so a Unit set face-down by its Cloaked and
-//! destroyed before it reveals gives nothing and an Animated Field Spell or Trap killed in a unit zone gives
-//! a token; `script_v0_6_9i` keeps the definition's type for v0.6.9l and before (R767000).
+//! SPEC §8.11 TG #35 Corpse Recycler (R64, R89, R172, R767000, R2199006, R3837005, R4423000; §3.2, §7).
+//! A trigger on `destroyed`, as C+ #19.5's: a Field Spell's, so both players' Units answer it (R2199006). The
+//! token goes to the Recycler's controller whoever's Unit died (R3837005); `script_v0_6_2c` gave it to the
+//! Unit's controller as it died (R172), kept for those replays (R767000). It lands in R64's leftmost open
+//! zone (the event carries no lane, R89), none on a full row (§3.2); a Token's death gives nothing (§7).
+//! R4423000: a death is read by what the card was on the field as it died (`is_unit_death`), so a Unit set
+//! face-down by its Cloaked and destroyed before it reveals gives nothing and an Animated Field Spell or
+//! Trap killed in a unit zone gives a token; `script_v0_6_9i` keeps the definition's type for v0.6.9l and
+//! before (R767000).
 
 use jackioh_engine::catalog::def_of;
 use jackioh_engine::effects::summon;
@@ -15,7 +14,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-035";
 
-/// §7: the Rush Token, 3/3 Rush (Radiant 6/6 Rush, Cleave).
+/// §7: the Rush Token.
 const RUSH_TOKEN: &str = "core-t-rush";
 
 /// A non-Token Unit's death (R2199006): the player who controlled it as it died (R172), or nothing. A Unit
@@ -35,7 +34,6 @@ fn died_unit(ctx: &EffectContext<'_>, event: &GameEvent, by_print: bool) -> Opti
 
 /// The condition is written twice, as Core #18's: a queued trigger takes an empty list as "not met".
 /// `for_you`: the token is the Recycler's controller's (R3837005), not the dead Unit's (R172).
-/// `by_print`: as `died_unit`'s.
 fn recycler(radiant: bool, for_you: bool, by_print: bool) -> Script {
     let trigger = TriggerDef::new("corpse-recycler", &[GameEventType::Destroyed], move |ctx, event| {
         let Some(controller) = died_unit(ctx, event, by_print) else {
@@ -76,7 +74,6 @@ pub fn script_v0_6_2c() -> CardScripts {
     }
 }
 
-// TG #35 Corpse Recycler — SPEC §8.11 row 35, BUILD M13 row TG 35.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -119,7 +116,6 @@ mod tests {
             let vanilla = s.unit(P2, 1).unwrap();
             s.attack(&speciesist, &vanilla);
 
-            // R64: the leftmost open zone, not the zone it died in.
             assert_eq!(units(&s, P1)[0].as_deref(), Some(RUSH));
             assert!(s.unit(P1, 3).is_none());
             s.expect_stats(RUSH, json!({ "attack": 3, "health": 3 }));
@@ -127,13 +123,11 @@ mod tests {
 
         #[test]
         fn r3837005_an_enemy_unit_dies_and_you_get_the_token() {
-            // Timmy's First Strike kills the Speciesist before it strikes back.
             let mut s = board(false, json!({ "field": [TIMMY] }), json!({ "field": [SPECIESIST] }));
             let vanilla = s.unit(P1, 1).unwrap();
             let speciesist = s.unit(P2, 1).unwrap();
             s.attack(&vanilla, &speciesist);
 
-            // "For you": the Recycler's controller's, in their leftmost open zone (R64).
             assert_eq!(tokens(&s, P1), 1);
             assert_eq!(units(&s, P1)[1].as_deref(), Some(RUSH));
             assert_eq!(tokens(&s, P2), 0);
@@ -190,7 +184,6 @@ mod tests {
             );
             s.play(BIG_FELINOR, json!({ "zone": 1 }));
 
-            // Three non-Felinor Units died: three tokens, every one p1's (R3837005).
             assert_eq!(tokens(&s, P1), 3);
             assert_eq!(tokens(&s, P2), 0);
 
@@ -248,7 +241,6 @@ mod tests {
         }
     }
 
-    /// R4423000: a death gives a token by what the card was on the field as it died.
     mod r4423000_what_it_died_as {
         use super::*;
 

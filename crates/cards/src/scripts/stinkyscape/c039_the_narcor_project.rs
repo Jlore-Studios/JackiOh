@@ -1,14 +1,7 @@
-//! SPEC §8.10 Stinkyscape 39 The Narcor Project, a card of the Stinkyscape set.
-//!   (3) Field Spell, Legendary (#2521: was (4)).
-//!   Base:    "Brittle 4\nEnd of turn: Gain a Narcor.\nActivate: Discard a Narcor to lower this card's
-//!            Brittle by 1.\nDeath: If Brittle destroyed this, for the rest of the game, gain two Narcors
-//!            at the end of each of your turns."
-//!   Radiant: "… Gain a Red Narcor.\nActivate: Discard a Narcor or a Red Narcor to lower this card's
-//!            Brittle by 1.\nDeath: If Brittle destroyed this, …, gain two Red Narcors …"
-//!
+//! SPEC §8.10 Stinkyscape 39 The Narcor Project (R1861001, R1861002).
 //! Brittle 4 printed (§6.1, R385, R638). End of turn gain_resources (R62, S #T-narcor, R1840002, R2250000).
-//! Activate (§6.2, R384) discards Narcor and calls lower_brittle (R2250000, R2250001).
-//! Death if Brittle destroyed: forRestOfGame gains Narcors at end of each turn (C+ #52, R1861002, R127).
+//! Activate (§6.2, R384) discards Narcor and calls lower_brittle (R2250000, R2250001). Death if Brittle
+//! destroyed: forRestOfGame gains Narcors at end of each turn (C+ #52, R1861002, R127).
 
 use jackioh_engine::effects::{discard_resource, for_rest_of_game, gain_resources, lower_brittle};
 use jackioh_engine::prelude::*;
@@ -17,21 +10,15 @@ pub const ID: &str = "stinkyscape-039";
 
 const NARCOR: &str = "stinkyscape-t-narcor";
 const RED_NARCOR: &str = "stinkyscape-t-red-narcor";
-/// "Gain a Narcor" at each end of its controller's turn.
 const END_OF_TURN_NARCORS: i32 = 1;
-/// "Gain two Narcors at the end of each of your turns", for the rest of the game.
 const REST_OF_GAME_NARCORS: i32 = 2;
-/// "Lower this card's Brittle by 1."
 const LOWERED_BY: i32 = 1;
-/// The Activate's id.
 const DISCARD_NARCOR: &str = "discard-narcor";
-/// The rest-of-game effect's step.
 const NARCORS: &str = "narcors";
-/// What the Activate takes: a Narcor, or on the Radiant face a Narcor or a Red Narcor.
 const TAKES: &[&str] = &[NARCOR];
 const RADIANT_TAKES: &[&str] = &[NARCOR, RED_NARCOR];
 
-/// The Narcors it gains: Narcors, Red Narcors on the Radiant face.
+/// Narcors, Red Narcors on Radiant.
 fn gain(radiant: bool, count: i32) -> Effect {
     let kind = if radiant { RED_NARCOR } else { NARCOR };
     gain_resources(json_as(json!({ "count": count, "pool": [kind] })))
@@ -70,7 +57,7 @@ fn face(radiant: bool) -> Script {
             if !ctx.self_.as_ref().is_some_and(brittle_spent) {
                 return vec![];
             }
-            // The badge (R169) is the Death line, as the catalog the game runs under prints it (R767000).
+            // The badge (R169) is the Death line of the catalog the game runs under (R767000).
             let face = if radiant {
                 FaceKind::Radiant
             } else {
@@ -96,7 +83,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S 39 The Narcor Project — SPEC §8.10 row 39, BUILD M12 row S 39 (R1861001, R1861002).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -107,7 +93,7 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
     const FILLER: &str = "core-005";
-    const NETHER: &str = "core-088"; // Twisting Nether: destroy all permanents
+    const NETHER: &str = "core-088"; // Twisting Nether
     const REKNITE: &str = "stinkyscape-t-reknite";
 
     fn project(radiant: bool, held: Value) -> Scenario {

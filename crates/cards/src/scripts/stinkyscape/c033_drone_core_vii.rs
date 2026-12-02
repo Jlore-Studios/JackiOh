@@ -1,29 +1,22 @@
-//! S #33 Drone Core VII (SPEC §8.10 row 33): (6) Spell, Drone Core, Epic, a card of the Stinkyscape set;
-//! (5) from #3142 until issue #4665.
-//!   Base:    "Float reduces cost. / Summon a Drone Corvette and {interceptors|Drone Interceptor|Drone
-//!            Interceptors}." — interceptors 2
-//!   Radiant: "Float reduces cost. / Summon a Radiant Drone Corvette and {interceptors|Radiant Drone
-//!            Interceptor|Radiant Drone Interceptors}." — interceptors 2
-//! Engine: "Float reduces cost" (§6.2, R1563000) is the engine's `float_reduces_cost`, a hand trigger (R464) as
-//!   S #34 Drone Core VIII has it, and none in the deck (R2657002): each Float of its owner's lowers its cost
-//!   by that much, a `costMod` kept until a graveyard or exile (R766), so at (6), past `MAX_MANA`, it is played
-//!   only so or with mana gained. Through v0.5.11r it cost (4) and had no hand trigger (`script_v0_5_11o`,
-//!   kept, R767000). Two kinds of summon, the Corvette first, then one per Interceptor, each into the caster's
-//!   leftmost open unit zone in turn (R64), then the backrow's once the unit row is full, where each stands
-//!   (R2248000), no Cry (R1), as many as fit; the Interceptors' count is the
-//!   declared `interceptors` (R386). Each drone draws its own combat keywords as it arrives (R781004).
-//!   Radiant: all Radiant.
+//! S #33 Drone Core VII (SPEC §8.10 row 33; §6.2, R767000, R1563000, R2248000, R2657002).
+//! "Float reduces cost" (R1563000) is the engine's `float_reduces_cost`, a hand trigger (R464) as in S #34,
+//! none in the deck (R2657002): each Float lowers its cost by that much, a `costMod` kept until a graveyard
+//! or exile (R766), so at (6), past `MAX_MANA`, it is played only so or with mana gained. Through v0.5.11r
+//! it cost (4) with no hand trigger (`script_v0_5_11o`, kept). The Corvette first, then one summon per
+//! Interceptor into the leftmost open unit zone in turn (R64), then the backrow's once the unit row is
+//! full (R2248000), no Cry (R1), as many as fit; the Interceptors' count is the declared `interceptors`
+//! (R386). Each drone draws its own combat keywords as it arrives (R781004).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-033";
 
-/// The Drone Interceptor token (§8.10 T-drone-interceptor).
+/// The Drone Interceptor token.
 const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
-/// The Drone Corvette token (§8.10 T-drone-corvette).
+/// The Drone Corvette token.
 const CORVETTE: &str = "stinkyscape-t-drone-corvette";
 
-/// One face. `float` is the hand trigger the card has had since #3142.
+/// One face; `float` is the hand trigger.
 fn face(radiant: bool, float: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -50,7 +43,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.11r it cost (4) and had no Float trigger; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.11r it cost (4) with no Float trigger; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: face(false, false),
@@ -58,7 +51,6 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-// S #33 Drone Core VII — SPEC §8.10 row 33, BUILD M12 row S 33 (R1563000, R2248000, R2657002, R767000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -88,8 +80,8 @@ mod tests {
         fam::drone_cell(def_id, radiant)
     }
 
-    /// Issue #4665: it costs (6), past `MAX_MANA` (4), on both faces ((5) from #3142, (4) before): with no
-    /// Float it is not played, and with one it is, after the turn that floated.
+    /// It costs (6), past `MAX_MANA` (4), on both faces: with no Float it is not played, with one it is,
+    /// after the turn that floated.
     #[test]
     fn it_costs_6_and_is_played_only_after_a_float() {
         for radiant in [false, true] {
@@ -113,7 +105,7 @@ mod tests {
         }
     }
 
-    /// #3142, R1563000, R2657002: a Float lowers it by that much in its owner's hand, never in the deck.
+    /// R1563000, R2657002: a Float lowers it by that much in its owner's hand, never in the deck.
     #[test]
     fn r1563000_r2657002_a_float_of_2_makes_it_cost_two_less_in_hand_never_in_the_deck() {
         fam::drone_float_two_less(CORE, 6);

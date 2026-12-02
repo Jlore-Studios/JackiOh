@@ -1,24 +1,14 @@
-//! T-AI-5 Autocomplete (SPEC §8.7 row T-AI-5, §7, B8). (0) Spell, AI, Token.
-//!   Base:    "Add a copy of the last Unit, Spell or Field Spell your opponent played to your hand."
-//!   Radiant: "… It costs (0)."
-//!   Engine:  "Reads the last face-up card the opponent played (the per-game counts, §10.1: a record each
-//!            play overwrites and nothing clears) and adds a copy of its definition and face. Traps and
-//!            Field Traps are set face-down, so they never count and nothing hidden is copied; the record
-//!            never takes an AI generated card (the AI tag, a fused one included), so two Autocompletes
-//!            can't feed each other forever. Casts count (R70), a cast on draw not (R2179002); a
-//!            countered card was never played.
-//!            Nothing played yet: nothing. Tunes: none."
-//!
-//! The record is E4's (`last_face_up_played`, R451), which already passes over Traps and the AI tag
-//! (`LAST_FACE_UP_SKIPPED_TAGS`), so this card reads it and adds the copy through §6.3's Add to hand: a
-//! new card of yours, the hand cap burning it (§2.4), its face the one played (R57).
+//! T-AI-5 Autocomplete (SPEC §8.7 row T-AI-5, §7, B8, §10.1, §6.3, §2.4, R70, R2179002, R451, R57, R97).
+//! Reads E4's record (`last_face_up_played`, R451, §10.1), which skips Traps and Field Traps (face-down) and
+//! the AI tag (`LAST_FACE_UP_SKIPPED_TAGS`, a fused one included), so two Autocompletes can't feed each
+//! other. Casts count (R70), a cast on draw not (R2179002). Adds the copy through §6.3's Add to hand: a new
+//! card of yours with the face played (R57), the hand cap burning it (§2.4).
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-t-ai-05";
 
-/// §8.7 Radiant: "It costs (0)."
 const RADIANT_COST: i32 = 0;
 
 fn autocomplete(ctx: &EffectContext<'_>, cost_override: Option<i32>) -> Vec<Effect> {
@@ -36,12 +26,9 @@ fn autocomplete(ctx: &EffectContext<'_>, cost_override: Option<i32>) -> Vec<Effe
     vec![add_to_hand(json_as(args))]
 }
 
-/// R2476000: the words the copied card's name follows on both faces.
 const LAST_PLAYED: &str = "the last Unit, Spell or Field Spell your opponent played";
 
-/// R2476000: in its owner's hand, the card a play now would copy, by name ("Radiant " before a Radiant
-/// one), or the dash before the opponent has played one. The record keeps face-up plays alone, so it
-/// names nothing hidden (R451).
+/// R2476000: in its owner's hand, the card a play now would copy by name, or the dash. Face-up plays only (R451).
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Hand {
@@ -67,7 +54,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// T-AI-5 Autocomplete — SPEC §8.7 row T-AI-5, BUILD M9 Classic+ row T-AI-5 (R97).
 #[cfg(test)]
 mod tests {
     use crate::merged;
@@ -76,24 +62,22 @@ mod tests {
     use crate::scenario;
 
     const AUTOCOMPLETE: &str = "classicplus-t-ai-05";
-    const TAX: &str = "classicplus-t-ai-07"; // Alignment Tax: AI Spell
+    const TAX: &str = "classicplus-t-ai-07"; // Alignment Tax
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const TWINSPELL: &str = "core-079"; // Twinspell: a Field Spell
-    const BEAR: &str = "core-060"; // Bear Honeypot: a Trap
-    const HINDER: &str = "core-021"; // Hinder: a Spell, cast on draw
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy target Unit.
-    const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // p1's library, so its draw is never a card under test
-    const REFUSAL: &str = "classicplus-t-ai-09"; // Refusal: counters a Spell that targets one of your Units
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const TWINSPELL: &str = "core-079"; // Twinspell
+    const BEAR: &str = "core-060"; // Bear Honeypot
+    const HINDER: &str = "core-021"; // Hinder
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // p1's library: never a card under test
+    const REFUSAL: &str = "classicplus-t-ai-09"; // Refusal
 
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
     use crate::js;
 
-    /// p2 makes `plays` on its turn (each a hand card, played in order, with its zone when it takes one),
-    /// then p1's turn begins.
     fn after_their_turn(plays: &[(&str, Option<i32>)], p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         let mut s = scenario(json!({
             "active": "p2",
@@ -137,8 +121,7 @@ mod tests {
         mod base {
             use super::*;
 
-            /// R2476000: in hand, after its words, the card it would copy by name: Menace once p2 has
-            /// played it, and a play then copies exactly that.
+            /// R2476000: in hand, the card it would copy by name: Menace once p2 has played it, and a play then copies it.
             #[test]
             fn r2476000_in_hand_it_names_the_card_it_would_copy() {
                 for radiant in [false, true] {
@@ -212,7 +195,6 @@ mod tests {
                     .map(|card| card.id)
                     .unwrap_or_else(|| AUTOCOMPLETE.to_string());
                 twice.play(theirs.as_str(), json!({})).end_turn();
-                // p2's Autocomplete found nothing of p1's, and it is no record of p2's for p1's to find.
                 assert_eq!(twice.state().active, P1);
                 let hand_before = twice.hand(P1).len();
                 twice.play(AUTOCOMPLETE, json!({}));
@@ -228,13 +210,11 @@ mod tests {
                 const FUSED: &str = "t-1:classicplus-057+classicplus-t-ai-05";
                 let mut s = scenario(json!({
                     "p1": { "hand": [VANILLA, ECHO, AUTOCOMPLETE], "mana": 9 },
-                    // P2 holds the Book to fuse and an Autocomplete of its own to play after.
                     "p2": { "hand": [BOOK, AUTOCOMPLETE], "field": [VANILLA], "mana": 9 },
                 }));
                 let p1_vanilla = s.hand(P1).iter().find(|card| card.def_id == VANILLA).map(|card| card.id.clone()).expect("p1 holds a vanilla unit");
                 s.play(&p1_vanilla, json!({ "zone": 1 }));
                 s.end_turn();
-                // P2 fuses Book of Stats with Autocomplete and plays it on its own unit.
                 let fused = subsystems::rebuild_fused_def(s.state_mut(), FUSED, P2).expect("Book and Autocomplete fuse");
                 assert_eq!(fused.type_, CardType::Spell);
                 assert!(fused.tags.contains(&Tag::Ai));
@@ -242,18 +222,15 @@ mod tests {
                 s.card_mut(&book).def_id = FUSED.to_string();
                 let p2_unit = s.unit(P2, 1).map(|unit| unit.id.clone()).unwrap_or_default();
                 s.play(&book, json!({ "targets": [{ "pick": "instance", "instanceId": p2_unit }] }));
-                // The fused Book resolved: 4/4 + 5/5.
                 let grown = s.stats(&p2_unit);
                 assert_eq!((grown.attack, grown.health), (9, 9));
                 s.end_turn();
-                // P1's Echo copies the fused text onto its own unit.
                 let echo = s.hand(P1).iter().find(|card| card.def_id == ECHO).map(|card| card.id.clone()).expect("p1 holds Echo");
                 let p1_unit = s.unit(P1, 1).map(|unit| unit.id.clone()).unwrap_or_default();
                 s.play(&echo, json!({ "targets": [{ "pick": "instance", "instanceId": p1_unit }] }));
                 let echoed = s.stats(&p1_unit);
                 assert_eq!((echoed.attack, echoed.health), (9, 9));
                 s.end_turn();
-                // P2's Autocomplete copies the card before the fusion, never the fused card.
                 let autocomplete = s.hand(P2).iter().find(|card| card.def_id == AUTOCOMPLETE).map(|card| card.id.clone()).expect("p2 holds Autocomplete");
                 s.play(&autocomplete, json!({}));
                 assert!(s.hand(P2).iter().any(|card| card.def_id == VANILLA));

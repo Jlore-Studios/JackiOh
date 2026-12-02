@@ -1,25 +1,18 @@
-//! #53 Reno (SPEC §8.3, §6.3 Heal, §3). Unit 4/6 → 8/12, Human, cost 3, Common.
-//!   Base:    "Cry: if your hero is below 30, set it to 30"
-//!   Radiant: "60" — §8 Conventions: "a cell that changes only a number changes only that number",
-//!            so the radiant face is the same clause with 30 replaced by 60, not a second heal.
-//!
-//! The Engine cell `health = max(health, 30)` is §6.3's "Heal up to 30": `heal_hero_up_to`
-//! (engine/src/damage.rs) is a floor, never a ceiling, so a hero at 35 stays 35 and no `healed` event is
-//! emitted; §3 gives a hero no maximum health. R19 makes the hero a legal heal target; "your hero" is
-//! `{ of: "selfHero" }`, named not chosen (§8 Conventions): no prompt (R81). R195's yellow glow:
-//! `below_floor` is the one predicate the Cry and `condition_met` read, so they cannot disagree.
+//! #53 Reno (SPEC §8.3, §6.3 Heal, §3; R19, R81, R195).
+//! `health = max(health, 30)` is `heal_hero_up_to` (engine/src/damage.rs), a floor: a hero at 35 stays 35
+//! and no `healed` event is emitted; §3 gives a hero no maximum. "your hero" is `{ of: "selfHero" }`, no
+//! prompt. `below_floor` is the one predicate the Cry and `condition_met` read, so they cannot disagree.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-053";
 
-/// "If your hero is below `floor`": strictly below, read through the engine's `hero_of`.
 fn below_floor(state: &GameState, controller: PlayerId, floor: i32) -> bool {
     hero_of(state, controller).health < floor
 }
 
-/// The two faces differ only in the number, so one script serves both (§8 Conventions): the floor the
-/// hero is raised to is the declared number `health` (R386), 30 and 60 on the Radiant face.
+/// One script serves both faces (§8 Conventions): the floor is the declared number `health` (R386), 30 and
+/// 60 Radiant.
 fn reno() -> Script {
     Script {
         cry: Some(hook(|ctx| {
@@ -30,7 +23,7 @@ fn reno() -> Script {
                 vec![]
             }
         })),
-        // R195: hand only — the glow asks whether playing Reno now would set the hero to the floor.
+        // R195: hand only: would playing Reno now raise the hero?
         condition_met: Some(condition_hook(|c| {
             c.zone == ConditionZone::Hand && below_floor(c.state, c.controller, param(&c, "health"))
         })),
@@ -44,17 +37,13 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #53 Reno (SPEC §8.3, §6.3 Heal, §3, R19; BUILD M4-T4 row 53).
-//
-// R195's yellow glow (`condition_met`): both answers of this card's hook, checked against the branch
-// its resolution then takes, are in condition_active.rs with the other hooked cards (README §5).
+// R195's glow: both answers of the hook are checked in condition_active.rs (README §5).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
 
     use crate::scenario;
 
-    /// The number of `healed` events in the most recent step.
     fn heals_in_last_step(s: &Scenario) -> usize {
         s.last_events().iter().filter(|event| event.event_type().as_str() == "healed").count()
     }

@@ -1,9 +1,5 @@
-//! SPEC §8.13 IA #10 Assault Carrier ((4) Unit, Common, 7/8 → 14/16), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Death: Summon two Drone Escorts."
-//!   Radiant: "Death: Summon two Radiant Drone Escorts."
-//!
-//! Two summons of IA #10.1 from its Death, each into R64's leftmost free zone, the first where the
-//! Carrier stood.
+//! SPEC §8.13 IA #10 Assault Carrier (R4577000).
+//! Two summons of IA #10.1 into R64's leftmost free zone, the first where the Carrier stood.
 
 use jackioh_engine::prelude::*;
 
@@ -12,7 +8,6 @@ pub const ID: &str = "infiniteassault-010";
 /// IA #10.1 Drone Escort.
 const ESCORT: &str = "infiniteassault-010-1";
 
-/// "two Drone Escorts".
 const ESCORTS: usize = 2;
 
 fn carrier(radiant: bool) -> Script {
@@ -33,7 +28,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #10 Assault Carrier — SPEC §8.13 row 10.
 #[cfg(test)]
 mod tests {
     use super::{ESCORT, ID};
@@ -42,7 +36,7 @@ mod tests {
 
     use crate::scenario;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill
+    const HIT_JOB: &str = "core-016"; // Hit Job
 
     fn escorts_after_its_death(radiant: bool) -> Vec<CardInstance> {
         let mut s = scenario(json!({

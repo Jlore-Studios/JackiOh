@@ -1,23 +1,17 @@
-//! S #70 Z'Zoth (SPEC §8.10 row 70): (4) Unit, Legendary, 5/7 → 10/14, of the Stinkyscape set.
-//!   Base:    "Cry: Summon every Unit with a Death from your graveyard. Trigger each one's Death."
-//!   Radiant: "Cry: Summon every Unit with a Death from your graveyard. Give them Reborn. Trigger each
-//!            one's Death twice."
-//! Engine: Cry (R1), R1869001: C #44 Back from the GY's Radiant summon from the graveyard (`for_each_card`
-//! read once as the clause begins, R113), filtered to the Unit cards whose running face prints a Death
-//! (`Script.death`; a Death granted on the field is gone in the graveyard, R78), oldest first (§3), each
-//! summoned into R64's zone with no Cry; with no room the rest stay in the graveyard. Radiant: each Unit
-//! this Cry summoned (`summoned_so_far`, R136) is given Reborn (`grant_keyword`). Issue #4154 then has
-//! each Unit it summoned run its Death where it stands, in the order summoned, without dying
-//! (`trigger_death`, R4154205); the Radiant face runs that round twice, after the Reborn. "Them" are read
-//! once, before any Death runs, so a Unit a Death summons runs none, nor does one an earlier Death took
-//! off the field. Through v0.6.6h no Death ran, which `script_v0_6_6h` keeps
-//! (R767000).
+//! S #70 Z'Zoth (SPEC §8.10 row 70, R1, R1869001, R113, R78, R64, R136, R4154205, §3).
+//! Cry: C #44's Radiant summon from the graveyard (`for_each_card` read once as the clause begins),
+//! filtered to Unit cards whose running face prints a Death (`Script.death`; a Death granted on the
+//! field is gone in the graveyard), oldest first, each into R64's zone with no Cry; with no room the
+//! rest stay. Radiant: each summoned Unit (`summoned_so_far`) is given Reborn. Then each runs its Death
+//! where it stands, in summoning order, without dying (`trigger_death`); Radiant runs that round
+//! twice, after the Reborn. "Them" are read once, before any Death runs: a Unit a Death summons or an
+//! earlier Death took off the field runs none. `script_v0_6_6h` keeps the no-Death script (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-070";
 
-/// R4154205: how many rounds of the summoned Units' Deaths each face runs (since issue #4154).
+/// R4154205: rounds of the summoned Units' Deaths each face runs.
 const DEATH_ROUNDS: usize = 1;
 const RADIANT_DEATH_ROUNDS: usize = 2;
 
@@ -82,8 +76,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.6.6h, which triggered no Death (issue #4154). `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000: the scripts through v0.6.6h, which triggered no Death. `KEPT_SCRIPTS` folds those replays
+/// under it.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: zzoth(false, 0),
@@ -91,7 +85,6 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-// S #70 Z'Zoth — SPEC §8.10 row 70, BUILD M12 row S 70.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -102,9 +95,9 @@ mod tests {
 
     const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself; a non-Unit
     const VANILLA: &str = "stand-in (1) 4/4 R12/12"; // no Death.
-    const SAINTESS: &str = "core-081"; // Radiant Saintess: "Death: Make your other Units Radiant."
+    const SAINTESS: &str = "core-081"; // Radiant Saintess
     const CUBE: &str = "core-022"; // Carnivorous Cube: a Cry and a Death.
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token: "Cry: Summon a Rush Token.": a Cry and no Death.
+    const MR_TOKEN: &str = "core-015"; // Me and Mr Token: a Cry and no Death.
 
     fn holding(radiant: bool, graveyard: Value, field: Value) -> Scenario {
         crate::scenario(json!({
@@ -113,14 +106,14 @@ mod tests {
         }))
     }
 
-    const LAR: &str = "classicplus-076"; // Brother Lar: "Death: Summon a Brother Ping."
+    const LAR: &str = "classicplus-076"; // Brother Lar: a Death that summons a Ping.
     const PING: &str = "classicplus-076-1"; // Brother Ping
 
     fn pings(s: &Scenario) -> usize {
         (1..=5).filter_map(|lane| s.unit(P1, lane)).filter(|unit| unit.def_id == PING).count()
     }
 
-    /// R4154205: Z'Zoth with Brother Lar in the graveyard: Lar's lane, then how many Pings its Deaths made.
+    /// R4154205: Z'Zoth with Brother Lar in the graveyard: Lar's lane, then how many Pings.
     fn lar_back(radiant: bool) -> (Scenario, usize) {
         let mut s = holding(radiant, json!([LAR]), json!([]));
         s.play(ID, json!({ "zone": 1 }));
@@ -144,7 +137,7 @@ mod tests {
         assert!(has_keyword(&s.stats(&lar).keywords, KeywordKind::Reborn), "Lar has Reborn first");
     }
 
-    /// R767000: through v0.6.6h no Death ran (issue #4154).
+    /// R767000: through v0.6.6h no Death ran.
     #[test]
     fn r767000_the_script_kept_for_v0_6_6h_triggers_no_death() {
         crate::under_kept(ID, super::script_v0_6_6h(), || {

@@ -37,7 +37,8 @@
 #                       checked, then printed encrypted to `public_key` for a person to decrypt into the
 #                       repository secrets PRODUCTION_STATS_IMPORT_DATABASE_URL and the reader's.
 #   dev-stats           staging's development statistics into JackiOh-Production (R1933001): the
-#                       totals' development rows (card_tallies among them since R5366000; the server's
+#                       totals' development rows (card_tallies among them since R5366000, card_rollups
+#                       and card_thin_tallies since R5368000; the server's
 #                       tests/store/cutover_dev_stats.rs holds the list to the migrations) and
 #                       game_record_batches, replacing whatever production
 #                       holds of them, in one transaction whose counts must agree with staging's. Live
@@ -605,14 +606,14 @@ jobs:
           production=$(cat "$RUNNER_TEMP/production.url")
           q() { psql "$1" -XAtq -v ON_ERROR_STOP=1 "${@:2}"; }
           mkdir -p "$RUNNER_TEMP/dev" && cd "$RUNNER_TEMP/dev"
-          tables=(card_totals card_tallies game_totals record_totals game_record_batches)
+          tables=(card_totals card_tallies card_rollups card_thin_tallies game_totals record_totals game_record_batches)
           dev() { case "$1" in game_record_batches) echo "true" ;; *) echo "source = 'dev'" ;; esac; }
 
           # Both sides' columns in the same order, or the rows would land in the wrong ones.
           columns="select string_agg(table_name || '(' || cols || ')', ' ' order by table_name) from (
             select table_name, string_agg(column_name, ',' order by ordinal_position) as cols
             from information_schema.columns where table_schema = 'public'
-            and table_name in ('card_totals', 'card_tallies', 'game_totals', 'record_totals', 'game_record_batches') group by 1) t"
+            and table_name in ('card_totals', 'card_tallies', 'card_rollups', 'card_thin_tallies', 'game_totals', 'record_totals', 'game_record_batches') group by 1) t"
           # As service_role (stats_importer inherits nothing), inside a transaction, which keeps one
           # connection even through a transaction pooler.
           a=$(q "$STAGING_STATS" -c "begin read only" -c "set local role service_role" -c "$columns" -c "commit")

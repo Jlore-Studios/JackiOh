@@ -1,28 +1,19 @@
-//! M #60 Eschews (SPEC §8.8 row 60, R1082): (3) Field Spell, Epic.
-//!
-//! Base:    "End of turn: Cast {casts|random Human, Book, CN or AI generated card|random Human,
-//!          Book, CN or AI generated cards}.\nOnce {deaths} of your Units have died, Tribute this."
-//! Radiant: "End of turn: Cast {casts|random Radiant Human, Book, CN or AI generated card|random
-//!          Radiant Human, Book, CN or AI generated cards}.\nOnce {deaths} of your Units have died,
-//!          Tribute this."
-//! Engine: `cast_random` over `{ anyTags: [Human, Book, CN, AI] }` (R1422, R1421), each definition
-//! once, never Eschews (R387); a trigger on `destroyed` of your Units counts in `memory.deaths`
-//! since entry (R78 resets it); `tribute_when` Tributes it at the next state check once the count
-//! reaches `{deaths}` (C #88, R403). R4423000: a Unit's death is read by what the card was on the field as
-//! it died (`is_unit_death`), so a Unit set face-down by its Cloaked and destroyed before it reveals is not
-//! counted and an Animated Field Spell or Trap killed in a unit zone is; `script_v0_6_9i` keeps the face's
-//! printed type for v0.6.9l and before (R767000).
+//! M #60 Eschews (SPEC §8.8 row 60, R1082, R70).
+//! `cast_random` over `{ anyTags: [Human, Book, CN, AI] }` (R1422, R1421), each definition once, never
+//! Eschews (R387); a `destroyed` trigger counts your Units' deaths in `memory.deaths` since entry (R78);
+//! `tribute_when` Tributes it at the next state check (C #88, R403). R4423000: a death is read by what the
+//! card was on the field as it died (`is_unit_death`), so a Cloaked Unit destroyed face-down is not
+//! counted and an Animated Field Spell or Trap killed in a unit zone is; `script_v0_6_9i` keeps the
+//! printed type (R767000).
 
 use jackioh_engine::effects::{CastRandomArgs, CastRandomCount, CastRandomQuery, cast_random};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-060";
 
-/// The memory key the `destroyed` trigger counts under.
 const DEATHS: &str = "deaths";
 
-/// The deaths counted so far: the bare key, or any fused part's key for it (R102: each ingredient
-/// remembers apart, so a fused Eschews reads every `deaths@…` path too).
+/// The deaths counted so far: the bare key or any fused part's `deaths@…` key (R102).
 fn deaths_counted(memory: &IndexMap<String, Value>) -> i64 {
     memory
         .iter()
@@ -31,9 +22,8 @@ fn deaths_counted(memory: &IndexMap<String, Value>) -> i64 {
         .sum()
 }
 
-/// R2476000: "Once 5 of your Units have died" — the deaths it has counted since it arrived, after "of
-/// your Units have died", which both faces print; the count `tribute_when` holds to `deaths`. On the
-/// field only (R78 forgets it as it leaves), to both seats: each death was public.
+/// R2476000: the deaths counted since it arrived, which `tribute_when` holds to `deaths`; on the
+/// field only (R78), to both seats, each death being public.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -43,7 +33,6 @@ fn preview() -> PreviewHook {
     })
 }
 
-/// `by_print` reads a death by the dead card's printed face, as v0.6.9l and before did (R767000).
 fn eschews(radiant: bool, by_print: bool) -> Script {
     Script {
         end_of_turn: Some(hook(move |ctx| {
@@ -85,7 +74,6 @@ fn eschews(radiant: bool, by_print: bool) -> Script {
                 vec![remember(json_as(json!({ "key": DEATHS, "value": count })))]
             },
         )],
-        // R403: Tributed at the next state check once the counted deaths reach the number.
         tribute_when: Some(read_hook(|read| {
             deaths_counted(&read.self_.memory) >= i64::from(param(&read, "deaths"))
         })),
@@ -101,8 +89,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: a Unit's death read by the dead card's printed face (R4423000), through v0.6.9l;
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: deaths read by the dead card's printed face, through v0.6.9l; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_9i() -> CardScripts {
     CardScripts {
         base: eschews(false, true),
@@ -110,7 +97,6 @@ pub fn script_v0_6_9i() -> CardScripts {
     }
 }
 
-// M #60 Eschews — SPEC §8.8 row 60, BUILD M10 row M 60 (R70).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -123,13 +109,10 @@ mod tests {
 
     const ESCHEWS: &str = "meditative-060";
     const FILLER: &str = "core-005";
-    /// (1) 3/3 Unit, Rush, First Strike, no Death: the counted deaths, each a one-shot Eclipse kill.
     const TIMMY: &str = "core-011";
-    /// (1) Spell, deals 3 to a target; each cast makes the next Spell cost (1) less.
     const ECLIPSE: &str = "core-035";
 
-    /// p1 holds Eschews (`radiant_face`) with five Timmies on the field to die and five Eclipses to
-    /// kill them with on the same turn — before any end-of-turn cast could interfere.
+    /// p1 holds Eschews with five Timmies to die and five Eclipses to kill them the same turn.
     fn boarded(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -147,7 +130,6 @@ mod tests {
         }))
     }
 
-    /// Kill the Timmy in `lane` with an Eclipse.
     fn kill_timmy(s: &mut Scenario, lane: i32) {
         let id = s.unit(P1, lane).expect("a timmy").id.clone();
         s.play(ECLIPSE, pick::targets(pick::id(&id)));
@@ -157,8 +139,7 @@ mod tests {
         s.backrow(P1, 1).is_some_and(|card| card.def_id == ESCHEWS)
     }
 
-    /// R2476000: on the field, the deaths it has counted after "of your Units have died", to both seats:
-    /// 0 as it lands, 2 after two of your Timmies die.
+    /// R2476000: the deaths counted, to both seats: 0 as it lands, 2 after two Timmies die.
     #[test]
     fn r2476000_it_previews_the_deaths_it_has_counted() {
         for radiant in [false, true] {
@@ -233,7 +214,6 @@ mod tests {
             fn fifty_deaths_before_the_tribute() {
                 let mut s = boarded("eschews-radiant-count", true);
                 s.play(ESCHEWS, json!({}));
-                // Five deaths do nothing on the Radiant face: it waits for fifty.
                 for lane in 1..=5 {
                     kill_timmy(&mut s, lane);
                 }
@@ -267,7 +247,6 @@ mod tests {
         }
     }
 
-    /// R4423000: a death of yours is counted by what the card was on the field as it died.
     mod r4423000_what_it_died_as {
         use super::*;
 
@@ -278,8 +257,7 @@ mod tests {
             deaths_counted(&s.card(ESCHEWS).memory)
         }
 
-        /// p1 sets a Cloaked Toe Cracker face-down and destroys it with Magic Jammed before it reveals,
-        /// its Eschews face-up in backrow lane 1; the set card's id.
+        /// p1 sets a Cloaked Toe Cracker face-down and destroys it with Magic Jammed before it reveals; the set card's id.
         fn jammed() -> (Scenario, String) {
             let mut s = scenario(json!({
                 "seed": "eschews-cloaked",

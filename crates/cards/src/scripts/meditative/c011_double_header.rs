@@ -1,17 +1,10 @@
-//! Meditative #11 Double Header (SPEC §8.8 row 11; docs/meditative-set.md M6 #11; R826).
-//! (4) Field Spell, Legendary.
-//!   Base:    "Aura: The first card you play each turn adds a copy of it to your hand. The copy isn't
-//!            Radiant and costs ({setCost})." (setCost 0)
-//!   Radiant: "Aura: The first card you play each turn adds a Radiant copy of it to your hand. It
-//!            costs ({setCost})."
-//!
-//! A trigger on its controller's `cardResolved` (§10.5 step 7, as Core #33 Unstable Clone Machine's,
-//! R17) for the card at the head of their plays this turn (R213: "first" is the turn's log, not a
-//! flag), played that once: a card played again later in the turn is the turn's first card no more.
-//! The copy is a fresh card of the definition the event names (R71), so a fused card copies its
-//! transient definition (R77) and a card that has ceased to exist since (Core #41 Sheepish) still
-//! copies. A cast is a play (R70), a cast on draw none (R2179002); a countered card never reached the
-//! log (R448). Double Header does not answer its own play (R119), so the turn it lands copies nothing (R826).
+//! Meditative #11 Double Header (SPEC §8.8 row 11, §10.5, R17, R70, R71, R77, R119, R213, R448, R826, R2179002).
+//! A trigger on its controller's `cardResolved` (step 7, as Core #33 Unstable Clone Machine's) for the
+//! card at the head of their plays this turn ("first" is the turn's log, R213), played that once. The
+//! copy is a fresh card of the event's definition (R71), so a fused card copies its transient
+//! definition (R77) and a card since ceased to exist (Core #41 Sheepish) still copies. A cast is a
+//! play (R70), a cast on draw none (R2179002); a countered card never reached the log (R448). It does
+//! not answer its own play (R119, R826).
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
@@ -75,8 +68,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Meditative #11 Double Header — SPEC §8.8 row 11, BUILD M10 row M 11.
-// Fixtures: Core #27, Classic #17, Core #41 and Core #99, as their consts say.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -87,14 +78,14 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const STOCKPILE: &str = "core-005"; // Stockpile
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const SPARE: &str = "core-010"; // Rapid Replenish: a Spell, never played: it only keeps the turn open (R82)
-    const JELLY: &str = "core-027"; // Blood Ridden Glowy Jelly Bean: a Spell, cast on draw
-    const SHEEPISH: &str = "core-041"; // Sheepish: transform a played Unit into a Sheep Token.
+    const SPARE: &str = "core-010"; // Rapid Replenish: never played, it keeps the turn open (R82)
+    const JELLY: &str = "core-027"; // Blood Ridden Glowy Jelly Bean
+    const SHEEPISH: &str = "core-041"; // Sheepish
     const SHEEP: &str = "core-t-sheep"; // Sheep Token
-    const COUNTER: &str = "classic-017"; // Counterspell: counter an opponent's Spell
-    const CRAFT: &str = "core-099"; // Craft a Card: Discover 2 Units, fuse them, the result costs nothing
+    const COUNTER: &str = "classic-017"; // Counterspell
+    const CRAFT: &str = "core-099"; // Craft a Card
 
     /// A side with mana to play and a stocked library, so no turn auto-ends (§2.5) or fatigues.
     fn side(extra: Value) -> Value {
@@ -213,7 +204,6 @@ mod tests {
                 "p2": side(json!({ "backrow": [{ "def": SHEEPISH, "lane": 1 }] })),
             }));
             s.play(VANILLA, json!({ "zone": 1 }));
-            // Sheepish transforms the Unit after its resolution; the copy names the played card.
             assert_eq!(s.unit(P1, 1).map(|unit| unit.def_id), Some(SHEEP.to_string()));
             let copies = copies(&s, P1);
             assert_eq!(copies.len(), 1);
@@ -223,9 +213,8 @@ mod tests {
 
         #[test]
         fn r826_a_fused_card_copies_its_fused_definition() {
-            // Craft a Card's two Discovers fuse whatever their first options are, and a fused card whose
-            // play needs a pick the test does not give is refused, and one whose Cry opens a prompt has
-            // not resolved by the time it is read: search for a seed whose fused card plays out at once.
+            // Craft a Card's Discovers fuse whatever their first options are; search for a seed whose
+            // fused card plays out at once.
             let crafted = |seed: &str| {
                 let mut s = scenario(json!({
                     "seed": seed,
@@ -279,8 +268,6 @@ mod tests {
                 "p1": side(json!({ "backrow": [ID], "hand": hand, "library": [VANILLA, VANILLA, VANILLA] })),
                 "p2": side(json!({})),
             }));
-            // Nine cards in hand: the play leaves eight, the two draws fill it to ten, and the
-            // copy has nowhere to go.
             s.play(STOCKPILE, json!({}));
             let types: Vec<String> = s
                 .events()

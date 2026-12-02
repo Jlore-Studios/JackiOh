@@ -1,11 +1,8 @@
 //! Meditative #64, Traitorous Blood (docs/meditative-set.md M6): the attack half of §6.3 Redirect
 //! (MD-D19, R1122).
-//!
-//! Base: reveals when an enemy Unit with an adjacent Unit attacks, and re-aims the attack at that
-//! adjacent Unit, so §4.3 resolves a combat between allies. Radiant: then summon a copy of each Unit
-//! that combat destroyed (MD-D20, R1123). A declared attack only — a forced attack never opens the
-//! window (M10) — and a neighbour the attacker may attack then (Taunt is no wall, M10). Two
-//! neighbours are picked at random (M10); a later trap in the window skips the re-aimed attack (M10).
+//! Reveals on an enemy Unit's declared, unforced attack with an adjacent Unit (Taunt no wall, random of
+//! two, M10) and re-aims it at that neighbour, so §4.3 resolves a combat between allies. Radiant: then
+//! summon a copy of each Unit that combat destroyed (MD-D20, R1123).
 
 use jackioh_engine::prelude::*;
 use serde_json::json;
@@ -13,7 +10,6 @@ use std::sync::Arc;
 
 pub const ID: &str = "meditative-064";
 
-/// A declared, unforced attack by one of the controller's enemies that has somewhere to go.
 fn enemy_declared_with_neighbour(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::AttackDeclared {
         attacker_id, forced, ..
@@ -89,7 +85,6 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// Human 4/4, untagged Scarab 1/1, big Felinor 3/10.
     const SCARAB: &str = "core-007";
     const VANILLA: &str = "core-008";
     const BIG: &str = "core-043";
@@ -110,9 +105,8 @@ mod tests {
         }))
     }
 
-    /// Each combat `damage` event of the last step as `(sourceId, targetId, amount)`. A unit the hit
-    /// destroyed lies in the graveyard with its damage gone, so the events are the record. Fatigue
-    /// from the turns that end by themselves after the attack (R82) is not combat and is left out.
+    /// Each combat `damage` event of the last step as `(sourceId, targetId, amount)`; a destroyed unit's
+    /// damage is gone, so the events are the record. Fatigue (R82) is left out.
     fn hits(s: &Scenario) -> Vec<(Option<String>, String, i32)> {
         s.last_events()
             .iter()
@@ -136,7 +130,6 @@ mod tests {
         let neighbour = s.unit(P2, 2).unwrap().id;
         s.end_turn();
         s.attack(&foe, "hero");
-        // The attack fought the ally instead: the hero took nothing.
         assert_eq!(
             hits(&s),
             vec![
@@ -149,8 +142,7 @@ mod tests {
         s.expect_in_zone(ID, "graveyard");
     }
 
-    /// R1750000: the redirected attack is still the attacker's own, so its Trample goes on to "the
-    /// target's controller's hero", which is its own side's.
+    /// R1750000: the redirected attack is still the attacker's own, so its Trample goes on to its own side's hero.
     #[test]
     fn r1750000_a_redirected_trample_attack_tramples_into_its_own_hero() {
         let mut s = blood_game();
@@ -173,7 +165,6 @@ mod tests {
 
     #[test]
     fn lonely_stays_set() {
-        // No adjacent Unit: Blood stays set and the hero takes the hit.
         let mut s = scenario(json!({
             "p1": { "backrow": [{ "def": ID, "faceDown": true }] },
             "p2": { "field": [VANILLA] },
@@ -193,7 +184,6 @@ mod tests {
 
     #[test]
     fn two_neighbours_random() {
-        // Either neighbour may take it; both are legal re-aims of the same declaration.
         let mut s = scenario(json!({
             "p1": { "backrow": [{ "def": ID, "faceDown": true }] },
             "p2": { "field": [SCARAB, VANILLA, BIG] },
@@ -215,9 +205,7 @@ mod tests {
         s.expect_events(json!(["attackDeclared", "trapFired", "redirected"]));
     }
 
-    /// Moths to the Flame (Core #9): "Start of turn: Every enemy Unit attacks this." — forced attacks.
     const MOTHS: &str = "core-009";
-    /// Midrange Menace (Core #19): a 9/9 Taunt.
     const MENACE: &str = "core-019";
 
     fn kinds_of(events: &[GameEvent]) -> Vec<&'static str> {
@@ -246,7 +234,6 @@ mod tests {
             },
             "p2": { "field": [VANILLA, SCARAB], "library": ["core-005", "core-005"] },
         }));
-        // p1's start of turn: Moths makes every enemy Unit attack it, each attack forced.
         s.start_turn();
         let events = s.last_events().to_vec();
         assert!(
@@ -283,7 +270,6 @@ mod tests {
         let neighbour = s.unit(P2, 2).unwrap().id;
         let menace = s.unit(P1, 1).unwrap().id;
         s.end_turn();
-        // The Taunt forces the declaration onto the Menace; the redirect still goes to the ally.
         s.attack(&foe, &menace);
         assert_eq!(hits(&s)[0], (Some(foe.clone()), neighbour.clone(), 4));
         s.expect_in_zone(&neighbour, "graveyard");
@@ -328,7 +314,6 @@ mod tests {
         let foe = s.unit(P2, 1).unwrap().id;
         s.end_turn();
         s.attack(&foe, "hero");
-        // The two 1/1s destroyed each other: p1 gets a fresh copy of each.
         assert!(s.unit(P2, 1).is_none() && s.unit(P2, 2).is_none());
         let copies: Vec<CardInstance> = (1..=UNIT_ZONES).filter_map(|lane| s.unit(P1, lane)).collect();
         assert_eq!(copies.len(), 2);
@@ -367,7 +352,6 @@ mod tests {
         let foe = s.unit(P2, 1).unwrap().id;
         s.end_turn();
         s.attack(&foe, "hero");
-        // The Vanilla's 4 destroyed the 1/1 Scarab; the Blood's controller gets a fresh copy of it.
         s.expect_in_zone(&foe, "field");
         let copy = s
             .unit(P1, 1)

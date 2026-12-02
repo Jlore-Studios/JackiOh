@@ -1,25 +1,16 @@
-//! SPEC §8.12 S+ #T-the-enigmata The Enigmata (4) Spell, Terminus, Mythic, a Terminus token of the held
-//! Stinkyscape+ set (R1420, R3535000; R3569004).
-//!   Base:    "Players take turns casting Jogg's box until the game ends."
-//!   Radiant: "Your hero gains Armor {count}, then players take turns casting Jogg's box until the game
-//!            ends." (8 since #5183, R5183004; 5 before)
-//!
-//! Engine: a `forRestOfGame` for each player, at the start of each of their own turns (R458), casts
-//! a fresh Classic+ #47 Jogg's Box as that player: every choice of the cast is random (R452), so nothing
-//! pauses for a prompt. Its "End the turn" (R456) ends that turn at once, so the turns play themselves,
-//! the players alternating, until a hero dies or the turn cap draws the game (R2); it is not a loop of
-//! casts inside one turn, which could never end within the match's action cap (R3569004). The Box is
-//! the base card, and the Radiant face's Armor is given first.
+//! SPEC §8.12 S+ #T-the-enigmata The Enigmata (§10.6; R1420, R3535000, R3569004, R5183004).
+//! A `forRestOfGame` per player at the start of each of their turns (R458) casts a fresh Classic+ #47 Jogg's
+//! Box as that player, every choice random (R452), so nothing prompts. Its "End the turn" (R456) ends the turn
+//! at once, so the turns play themselves until a hero dies or the turn cap draws the game (R2); not a loop of
+//! casts in one turn, which could never end within the action cap (R3569004). The Box is the base card; the
+//! Radiant face's Armor is given first (R5183004).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-t-the-enigmata";
 
-/// Classic+ #47 Jogg's Box: "Cast 10 random Spells. End the turn."
 const JOGGS_BOX: &str = "classicplus-047";
-/// The rest-of-game effects' step (§10.6).
 const STEP: &str = "jogg";
-/// The badge each side carries for the rest of the game.
 const BADGE: &str = "The Enigmata: cast a Jogg's Box at the start of your turn.";
 
 fn enigmata(radiant: bool) -> Script {
@@ -51,7 +42,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #T-the-enigmata — SPEC §8.12 (R3569004; R452, R456, R458, R2).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -79,8 +69,7 @@ mod tests {
         s
     }
 
-    /// Plays the turns out: the random casts may reach a card that asks a question of its own
-    /// (Meditative+ #20's quiz), which any prompt's policy answers; here its first option.
+    /// Plays the turns out; a random cast may ask its own question (Meditative+ #20's quiz), answered first.
     fn play_out(s: &mut Scenario) {
         for _ in 0..200 {
             if s.state().result.is_some() {
@@ -94,7 +83,6 @@ mod tests {
         panic!("the game did not end");
     }
 
-    /// Who cast each Jogg's Box in `events`, in order.
     fn boxes(s: &Scenario) -> Vec<PlayerId> {
         s.events()
             .iter()

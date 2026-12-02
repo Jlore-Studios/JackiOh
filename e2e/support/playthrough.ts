@@ -4,6 +4,7 @@
 // the seat's `viewFor` and `legalActions` (R211); `reduce` still refuses anything illegal (SPEC §9.3).
 
 import type { ActionBody, JackiOhDevHandle, PlayerId } from "./types.ts";
+import { RULE_MADE_DEF_IDS } from "../../apps/web/src/wire/engineConfig.ts";
 
 /** What one step did. A hand-over only moves the device, so the next step reads a board drawn for that seat. */
 export type PlayStep =
@@ -148,9 +149,13 @@ export type CatalogRow = {
   base: { text: string };
 };
 
-/** R1420: the cards of `set` a deck may hold once the set is previewed: every entry but its tokens, in catalog order. */
+/** R1420: the cards of `set` a deck may hold once the set is previewed: every entry but its tokens and no card
+    only a rule makes (R5497000), in catalog order. It keeps its own set filter instead of calling `poolFrom`
+    because a play-through may deal a previewed set before it ships (R1420), which `poolFrom` would drop. */
 export function deckableOf(catalog: Readonly<Record<string, CatalogRow>>, set: string): CatalogRow[] {
-  return Object.values(catalog).filter((def) => def.set === set && def.token !== true && !def.tags.includes("Token"));
+  return Object.values(catalog).filter(
+    (def) => def.set === set && def.token !== true && !def.tags.includes("Token") && !RULE_MADE_DEF_IDS.includes(def.id),
+  );
 }
 
 /** A card cast as it is drawn (Meditative #37 CN in a Bottle, §2.4, R58), never played from a hand: its play-through turn is that cast. */

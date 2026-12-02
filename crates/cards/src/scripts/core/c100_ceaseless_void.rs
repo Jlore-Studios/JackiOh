@@ -1,51 +1,42 @@
-//! #100 Ceaseless Void (SPEC §8.5, §6.3 Cost and Exile, §10.4, R55, R65, R70, R275). Unit, cost 100,
-//! 10/10 → 20/20, Mythic.
-//!   Base:    "Cry: exile all other permanents on both sides. Costs 1 less per card drawn, played,
-//!             destroyed or exiled this game by either player"
-//!   Radiant: "Charge. Cry: …; same" — §8 Conventions: "Plus X" restates no clause. The Charge and
-//!            R275's doubled stats are catalog data on the radiant face.
-//!   Engine:  "Four game-level counters; cost recomputed on read; floor 0".
-//!
+//! #100 Ceaseless Void (SPEC §8.5, §8, §6.3 Cost and Exile, §10.4, R55, R65, R70, R275).
 //! THE COST (R55, R65, §10.9): the `cost` hook returns the printed 100 (`query_cost`) minus
-//! `state.counters`' four counts (§10.1), floored at 0, recomputed on every read;
-//! `costMod`, discounts and #77's clamp are `effectiveCost`'s. The engine counts plays, casts (R70, not a
-//! cast on draw, R2179002) and exiles (R11); playing it counts after the cost is paid (§10.5 steps 2 and 4).
+//! `state.counters`' four counts (§10.1), floored at 0, recomputed on every read; `costMod`, discounts
+//! and #77's clamp are `effectiveCost`'s. The engine counts plays, casts (R70, not a cast on draw,
+//! R2179002) and exiles (R11); playing it counts after the cost is paid (§10.5 steps 2 and 4).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-100";
 
-/// R65's reading of the printed cost — 100 — taken from the catalog, never restated: read once, when
-/// the script is built, and carried into the cost hook.
+/// R65's printed cost, read from the catalog once when the script is built.
 fn printed_cost_of_def() -> i32 {
     query_cost(&crate::card_def(ID))
 }
 
-/// R55, floored at 0 (§8.5's Engine cell). The four counters are game-level, so neither side's identity
-/// is read and nothing is stored on the instance. The 1 is the declared number `discount` (R386).
+/// R55, floored at 0 (§8.5). The counters are game-level, so no side is read and nothing is stored on
+/// the instance. The 1 is the declared number `discount` (R386).
 fn cost_now(state: &GameState, printed_cost: i32, discount: i32) -> i32 {
     let counters = &state.counters;
     let spent = counters.drawn + counters.played + counters.destroyed + counters.exiled;
     (printed_cost - discount * spent).max(0)
 }
 
-/// "Cry: exile all other permanents on both sides": §3.1's two rows of both sides (§5.1's
-/// permanents), this unit excluded. No Death trigger (§6.3), and Indestructible does not stop it
-/// (§6.1): one effect in R68's order, then the state check (R59). Only the field matches, so a card
-/// dormant under a Stack pile is not one (R13); a unit token ceases to exist uncounted (R11, §3.2).
+/// §3.1's two rows of both sides (§5.1's permanents), this unit excluded. No Death trigger (§6.3),
+/// and Indestructible does not stop it (§6.1): one effect in R68's order, then the state check (R59).
+/// Only the field matches, so a card dormant under a Stack pile is not one (R13); a unit token
+/// ceases to exist uncounted (R11, §3.2).
 fn exile_every_other_permanent() -> Vec<Effect> {
     vec![exile_all(json_as(json!({ "side": "any", "rows": ["units", "backrow"], "excludeSelf": true })))]
 }
 
-/// One script for both faces: "Plus Charge" and the 20/20 are printed on the radiant face, so §10.4
-/// layer 1 and not a line of script, and both of the row's clauses are kept.
+/// One script for both faces: Charge and the 20/20 are printed on the radiant face (§10.4 layer 1).
 pub fn script() -> CardScripts {
     let printed_cost = printed_cost_of_def();
     let void_ = Script {
         cost: Some(cost_hook(move |args| cost_now(args.state, printed_cost, param(&args, "discount")))),
         cry: Some(hook(|_ctx| exile_every_other_permanent())),
-        // R662: lit in hand once `play_cost` (R65, every discount) is within its controller's mana,
-        // whether or not a zone is free (the cost itself is on the face, R280).
+        // R662: lit in hand once `play_cost` (R65) is within its controller's mana, whether or not a
+        // zone is free (the cost itself is on the face, R280).
         condition_met: Some(condition_hook(|ctx| {
             ctx.zone == ConditionZone::Hand
                 && play_cost(ctx.state, ctx.self_) <= unspent_mana_of(ctx.state, ctx.controller)
@@ -58,9 +49,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #100 Ceaseless Void — SPEC §8.5, §6.3 (Cost, Exile), §10.4, §10.5, R11, R55, R65, R70; BUILD M4-T4
-// row 100. The cost is tested THROUGH the pipeline (`printedCost`, `effectiveCost`, the play
-// validator's refusal), never by reading the hook's return value or the catalog's 100 back.
+// #100 — SPEC §8.5, §6.3, §10.4, §10.5, R11, R55, R65, R70; BUILD M4-T4 row 100. The cost is tested
+// THROUGH the pipeline (`printedCost`, `effectiveCost`, the validator's refusal), never by reading the hook.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -78,22 +68,18 @@ mod tests {
     const VOID: &str = "core-100"; // Ceaseless Void: Mythic, plus Charge
     const PRINTED: i32 = 100;
 
-    /// #11 Tempo Timmy, a 1-cost 3/3 Unit. #58 Rush Token Farm, a 2-cost Field Spell with no triggers
-    /// on a play. A radiant #25 is an Indestructible 7/7, and #98 an Indestructible Field Spell.
     const TIMMY: &str = "core-011";
     const FARM: &str = "core-058";
     const ROCKY: &str = "core-066"; // The Rock: Indestructible on both faces
     const HEROIC: &str = "core-098";
     const RUSH_TOKEN: &str = "core-t-rush";
-    /// #53 Reno, a 3-cost Unit: the spare card that keeps §2.5's auto-end off the assertions.
+    /// #53 Reno: the spare card that keeps §2.5's auto-end off the assertions.
     const SPARE: &str = "core-053";
-    /// #36 Magic Jammed destroys a chosen backrow card; #72 Reminisce exiles itself on resolving.
     const JAMMED: &str = "core-036";
     const REMINISCE: &str = "core-072";
     /// #21 Hinder casts itself on the draw (R40, R70), which is no play (R2179002).
     const HINDER: &str = "core-021";
 
-    /// R55's four game counters.
     type Counters = GameCounters;
 
     fn units_of(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
@@ -108,8 +94,6 @@ mod tests {
         counters.drawn + counters.played + counters.destroyed + counters.exiled
     }
 
-    /// Writes R55's four game-level counters as the engine's own paths would, which is how a test
-    /// reaches a game that has seen 97 cards without playing one.
     fn set_counters(s: &mut Scenario, counters: Value) -> Counters {
         let mut merged = js(&s.state().counters);
         for (key, value) in counters.as_object().expect("a partial of the four counters") {
@@ -119,8 +103,6 @@ mod tests {
         s.state().counters
     }
 
-    /// p1 holds the Void (on the face asked for) and the spare, ahead of any hand `p1` names, with 4
-    /// mana unless `p1` says otherwise.
     fn void_scenario(opts: Value) -> Scenario {
         let radiant_face = opts["radiantFace"] == json!(true);
         let mut p1 = json!({ "mana": 4 });
@@ -145,13 +127,11 @@ mod tests {
         must(s.hand(P1).into_iter().find(|card| card.def_id == VOID), "the Void in hand")
     }
 
-    /// The live hand card, reached by id.
     fn held_mut(s: &mut Scenario) -> &mut CardInstance {
         let id = held(s).id;
         must(find_instance_mut(s.state_mut(), &id), "the Void in hand")
     }
 
-    /// The first `cardPlayed` event's `costPaid`.
     fn first_cost_paid(s: &Scenario) -> Option<i32> {
         s.events_of(GameEventType::CardPlayed).first().and_then(|event| match event {
             GameEvent::CardPlayed { cost_paid, .. } => Some(*cost_paid),
@@ -163,7 +143,6 @@ mod tests {
         keywords.iter().map(Keyword::kind).collect()
     }
 
-    /// The names of the fields a script sets.
     fn set_fields(script: &Script) -> Vec<&'static str> {
         let mut keys = Vec::new();
         let mut put = |set: bool, key: &'static str| {
@@ -210,7 +189,6 @@ mod tests {
         keys
     }
 
-    // The card.
 
     mod n100_ceaseless_void_the_card {
         use super::*;
@@ -245,7 +223,6 @@ mod tests {
         }
     }
 
-    // The cost (R55, R65). Tested through the pipeline and the play validator.
 
     mod n100_ceaseless_void_the_cost_r55_r65 {
         use super::*;
@@ -254,7 +231,6 @@ mod tests {
         fn s8_5_on_a_fresh_game_it_costs_its_printed_100_and_no_play_can_afford_it() {
             let mut s = void_scenario(json!({}));
             assert_eq!(s.state().counters, GameCounters { drawn: 0, played: 0, destroyed: 0, exiled: 0 });
-            // The hook is consulted ahead of the printed cost, and on a fresh game they agree.
             assert_eq!(printed_cost(s.state(), &held(&s)), PRINTED);
             assert_eq!(effective_cost(s.state(), &held(&s), Default::default()), PRINTED);
             s.expect_refused_with(|s| s.play(VOID, json!({})), "Ceaseless Void costs 100, more than your mana");
@@ -312,8 +288,7 @@ mod tests {
             let mut s = void_scenario(json!({}));
             set_counters(&mut s, json!({ "drawn": 96 }));
             assert_eq!(printed_cost(s.state(), &held(&s)), 4);
-            // `costMod` is what `setCostMod` writes, and R65 adds it to the printed cost — which for this
-            // card is the hook's number, not the catalog's 100.
+            // `costMod` is what `setCostMod` writes; R65 adds it to the hook's number, not the catalog's 100.
             held_mut(&mut s).cost_mod = -2;
             assert_eq!(effective_cost(s.state(), &held(&s), Default::default()), 2);
             held_mut(&mut s).cost_mod = 0;
@@ -334,19 +309,16 @@ mod tests {
             }));
             assert_eq!(effective_cost(s.state(), &held(&s), Default::default()), PRINTED);
 
-            // A draw.
             s.start_turn();
             let after_draw = effective_cost(s.state(), &held(&s), Default::default());
             assert!(s.state().counters.drawn >= 1);
             assert_eq!(after_draw, PRINTED - total_of(&s.state().counters));
 
-            // A play that destroys: #36 Magic Jammed on p2's Field Spell.
             let farm = must(s.backrow(P2, 1), "p2's #58");
             s.play(JAMMED, json!({ "targets": [{ "pick": "instance", "instanceId": farm.id }] }));
             assert!(s.state().counters.played >= 1);
             assert!(s.state().counters.destroyed >= 1);
 
-            // A play that exiles: #72 Reminisce exiles itself once its Discover is answered.
             s.play(REMINISCE, json!({}));
             let key = must(
                 s.state().pending.as_ref().and_then(|pending| pending.options.first()).map(|option| option.key.clone()),
@@ -392,7 +364,6 @@ mod tests {
             assert_eq!(effective_cost(s.state(), &held(&s), Default::default()), 3);
 
             s.play(VOID, json!({}));
-            // Step 2 pays, step 4 increments the play counter, so 3 was paid rather than 2.
             assert_eq!(first_cost_paid(&s), Some(3));
             s.expect_mana(P1, 1);
             assert_eq!(s.state().counters.played, 1);
@@ -412,12 +383,10 @@ mod tests {
         }
     }
 
-    // The Cry (§8.5, §6.3 Exile, R11).
 
     mod n100_ceaseless_void_the_cry_exiles_every_other_permanent {
         use super::*;
 
-        /// A board with a permanent of every interesting kind on both sides, and #100 in p1's hand.
         fn board_scenario(radiant_face: bool) -> Scenario {
             let mut s = void_scenario(json!({
                 "radiantFace": radiant_face,
@@ -442,7 +411,7 @@ mod tests {
 
             s.play(VOID, json!({}));
 
-            // "all OTHER permanents": the Void is the only card left standing, wherever it landed (R64).
+            // "all OTHER permanents": the Void is the only card left, wherever it landed (R64).
             assert_eq!(def_ids(&units_of(&s, P1)), vec![VOID.to_string()]);
             assert!(backrow_of(&s, P1).is_empty());
             assert!(units_of(&s, P2).is_empty());
@@ -521,13 +490,11 @@ mod tests {
         }
     }
 
-    // The radiant face: "Plus Charge" (§6.1).
 
     mod n100_ceaseless_void_radiant_plus_charge {
         use super::*;
 
-        /// The mana is 4 rather than 0 so the spare in hand stays affordable: a side with nothing it can
-        /// do auto-ends its turn (§2.5), and the fatigue that follows would land on the heroes measured.
+        /// Mana 4 keeps the spare affordable: a side with nothing to do auto-ends (§2.5), and the fatigue would land on the heroes measured.
         fn play_freely(radiant_face: bool) -> Scenario {
             let mut s = void_scenario(json!({ "radiantFace": radiant_face, "p1": { "mana": 4 } }));
             set_counters(&mut s, json!({ "drawn": 100 }));

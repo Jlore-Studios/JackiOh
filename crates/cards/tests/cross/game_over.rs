@@ -1,9 +1,5 @@
-//! Nothing happens after the game is over (SPEC §2.5, §4.5 step 2, R96, R216); the fuzz monitor's I5
-//! checks the same thing in every random game.
-//! The check that finds a hero at 0 or less ends the game at once. Whatever was still to resolve then
-//! does not: the rest of the effect list the check ran inside, owed work, queued triggers, or a trap's
-//! consumption after the AI turn it handed over has ended the game. A game conceded under an open
-//! Discover leaves no prompt behind. Paths and testkit: docs/v0.3.0/SURFACE.md §4.1, §8.
+//! Nothing happens after the game is over (SPEC §2.5, §4.5 step 2, R96, R216), as the fuzz monitor's
+//! I5 checks in every random game. Paths and testkit: docs/v0.3.0/SURFACE.md §4.1, §8.
 
 use jackioh_engine::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -49,11 +45,10 @@ mod r216_nothing_happens_after_the_game_is_over {
 
     #[test]
     fn r216_5_stockpiles_heal_does_not_follow_the_super_virus_cast_that_killed_its_hero_2_5_4_5_2_4() {
-        // p1 at 1 health draws a Super-Virus off Stockpile's "draw 2": the cast deals p1 1 damage, and
-        // §2.4's chain runs §4.5's check after that cast, which ends the game (§2.5). Stockpile's
-        // "heal your hero 2" is the rest of a script whose game is already decided.
+        // Super-Virus, drawn off Stockpile, deals p1 its last 1; §2.4's chain runs §4.5's check after the
+        // cast, which ends the game (§2.5) before Stockpile's heal.
         let mut s = scenario(json!({
-            // Arbitrary seed: no pool or random roll decides this test (audited under #848).
+            // Arbitrary seed: nothing random decides this test.
             "seed": "inv-r4-after-game-over",
             "p1": { "hand": [STOCKPILE], "health": 1, "library": [SUPER_VIRUS, RENO, MENACE] },
             "p2": { "hand": [RENO], "field": [MENACE] },
@@ -74,9 +69,8 @@ mod r216_nothing_happens_after_the_game_is_over {
 
     #[test]
     fn r216_r152_96_my_pawn_is_not_consumed_after_the_ai_turn_it_handed_over_ended_the_game_2_5() {
-        // p2's Jlockeed Shredder swings for lethal at p1 (2 health); My Pawn cancels it and hands the
-        // rest of p2's turn to the AI (R44), which has nothing left but to end it. Shredder's
-        // end-of-turn 2 damage kills p1 and the game is over (§2.5) — and nothing then consumes the trap.
+        // My Pawn cancels Shredder's lethal swing and hands p2's turn to the AI (R44), which ends it;
+        // Shredder's end-of-turn damage kills p1 (§2.5), and nothing then consumes the trap.
         let mut s = scenario(json!({
             "seed": "inv-r4-pawn-after-game-over",
             "active": "p2",
@@ -100,10 +94,8 @@ mod r216_nothing_happens_after_the_game_is_over {
     #[test]
     fn r216_fullsends_combo_draws_stop_once_a_cast_on_draw_draw_inside_them_has_ended_the_game_2_5_2_4_10_5_step_5()
      {
-        // Two Radiant /fullsends make two "Combo: draw 1" riders, so the Vanilla played after them owes
-        // two draws. The first draws Hinder, cast on its draw (R70), which owes two draws of its own from
-        // an empty library (fatigue 1, then 2); the check after that cast finds p1 at 0 or less and the
-        // game is over.
+        // Two Radiant /fullsends owe the Vanilla two Combo draws. The first draws Hinder, cast on draw (R70),
+        // whose own two draws from an empty library fatigue p1 to 0.
         let mut g = scenario(json!({
             "p1": {
                 "hand": [{ "def": FULLSEND, "radiant": true }, { "def": FULLSEND, "radiant": true }, VANILLA],
@@ -141,10 +133,9 @@ mod r216_nothing_happens_after_the_game_is_over {
 
     #[test]
     fn r216_r437_a_marked_unit_that_dies_with_its_hero_says_nothing_of_its_mark_after_game_over_2_5() {
-        // Fuzz seed 329, cut down: p1's The Power to Punish marks p2's Pointmaster for a destroy at
-        // the start of p1's next turn (R437's red mark). Shredder's end-of-turn 2 damage kills the
-        // Pointmaster and p2's hero in one state check, which ends the game (§2.5). The destroy went
-        // with its Unit, but the mark's `marked` (added: false) may not follow `gameOver`.
+        // Fuzz seed 329, cut down: The Power to Punish marks the Pointmaster (R437's red mark), and
+        // Shredder's end-of-turn damage kills it and p2's hero in one check (§2.5): its `marked` (added:
+        // false) may not follow `gameOver`.
         let mut s = scenario(json!({
             "seed": "r216-marked-after-game-over",
             "p1": { "field": [SHREDDER], "backrow": [PUNISH] },

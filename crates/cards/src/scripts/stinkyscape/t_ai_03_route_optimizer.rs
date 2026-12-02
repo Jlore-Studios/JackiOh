@@ -1,21 +1,14 @@
-//! S T-AI-3 Route Optimizer (SPEC §7, §8.10 row T-AI-3; R65, R482, R1878000, R1881001): (1) Spell, AI,
-//! Token (no printed rarity), an AI generated token of the Stinkyscape set, built by S21.
-//!   Base:    "Discover a Starship Piece. It costs (1) less."
-//!   Radiant: "Discover a Radiant Starship Piece. It costs (1) less."
-//! Engine: a Discover (§6.3), three different options from `query::starship_pieces()` (R1878000: every
-//!   non-token card printing Starship Piece, named by its set so R1420's gate would leave it whole), the pick
-//!   added to its caster's hand with a `costMod` of −1 (R65), which travels with it (R78); a full hand
-//!   burns it (§2.4). A token never is one (R1881001). Radiant: the pick is added Radiant. Declares no
-//!   numbers (R482).
+//! S T-AI-3 Route Optimizer (SPEC §7, §8.10 row T-AI-3; §2.4, §6.3; R65, R78, R482, R1878000, R1881001, R1420).
+//! A Discover of three options from `query::starship_pieces()` (R1878000: non-token Starship Piece
+//! printings, named by set so R1420's gate leaves it whole), the pick added with `costMod` −1 (R65), which
+//! travels with it (R78); a full hand burns it (§2.4). A token never is one (R1881001). Declares no numbers (R482).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-t-ai-03";
 
-/// The resume step that adds the pick.
 const PICKED: &str = "route-optimizer-picked";
 
-/// "It costs (1) less" (R65).
 const DISCOUNT: i32 = -1;
 
 fn face(radiant: bool) -> Script {
@@ -53,7 +46,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S T-AI-3 Route Optimizer — SPEC §8.10 row T-AI-3, BUILD M12 row S T-AI-3 (R1881001).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

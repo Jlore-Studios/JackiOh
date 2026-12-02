@@ -1,18 +1,9 @@
-//! S #137.4 Space Doctrine (SPEC §8.10 row 137.4; §2.4, R65, R824000, R1852005, R1859007, R1859011):
-//! (4) Spell, War Doctrine, Token (printed Legendary), a token of the Stinkyscape set,
-//! which #137 Starfleet Commander Discovers and casts.
-//!
-//! Base:    "For the rest of the game, your Units have Flying. Fill your hand with copies of the
-//!          Starship Pieces fused into your Starship."
-//! Radiant: "For the rest of the game, your Units have Flying. Fill your hand with copies of the
-//!          Starship Pieces fused into your Starship. They cost ({setCost})."
-//! Engine: `give_units_keyword { Flying }`, a `unitsHaveKeyword` player modifier for the rest of the
-//! game: every Unit its caster controls has Flying, those that arrive later too, but a Vanilla one
-//! (R1859007). Then, once, as it is cast: one copy of each piece its caster's launched Starship
-//! remembers (`starship_pieces_of`, R1852005), each on the face it fused on, oldest first, added until
-//! the hand is full (`hand_cap_of`), none burned and none repeated (§2.4, R1859011); no launched
-//! Starship, nothing. Radiant: each copy's `costOverride` setCost (R65). Tunes: setCost 1 ↓, the
-//! Radiant face only (R824000).
+//! S #137.4 Space Doctrine (SPEC §8.10 row 137.4; §2.4, R65, R824000, R1852005, R1859007, R1859011).
+//! `give_units_keyword { Flying }` is a player modifier for the rest of the game (R1859007). Then one copy
+//! of each piece the caster's launched Starship remembers (`starship_pieces_of`, R1852005), each on the
+//! face it fused on, oldest first, added until the hand is full (`hand_cap_of`), none burned or repeated
+//! (§2.4, R1859011). Radiant: each copy's `costOverride` setCost (R65); tuned on the Radiant face only
+//! (R824000).
 
 use jackioh_engine::prelude::*;
 
@@ -51,7 +42,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #137.4 Space Doctrine — SPEC §8.10 row 137.4, BUILD M12 row S 137.4 (R824000).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -60,14 +50,14 @@ mod tests {
     use jackioh_engine::testkit::*;
 
     const P1: PlayerId = PlayerId::P1;
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, Pierce: keywords only
-    const CHASSIS: &str = "stinkyscape-048"; // Ultralight Chassis: Starship Piece, Rush: keywords only
-    const BURNER: &str = "stinkyscape-090"; // After Burner: Starship Piece
+    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds
+    const CHASSIS: &str = "stinkyscape-048"; // Ultralight Chassis
+    const BURNER: &str = "stinkyscape-090"; // After Burner
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const FILLER: &str = "core-005";
 
     /// p1's launched Starship holding an AP Rounds, a Radiant After Burner and an Ultralight Chassis, in
-    /// that order; p1's hand the Doctrine (Radiant if `radiant`) and `fillers` fillers, not yet cast.
+    /// that order; p1's hand the Doctrine and `fillers` fillers, not yet cast.
     fn board(seed: &str, radiant: bool, fillers: usize, launch: bool) -> Scenario {
         let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
         hand.extend(vec![json!(FILLER); fillers]);

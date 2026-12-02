@@ -1,11 +1,7 @@
-//! SPEC §8.14 FvH #65 Felinor Forager ((1) Unit, Felinor, Common, 2/1 → 4/2), a card of the held Felinors vs
-//! Humans set (R5235000).
-//!   Base:    "Death: Add a random Fruit to your hand."
-//!   Radiant: "Reborn\nDeath: Add a random Fruit to your hand."
-//!
+//! SPEC §8.14 FvH #65 Felinor Forager (R5235000, R382, R4).
 //! The Death is `add_random_from_catalog` of one card of the Fruit pool (R382, the sets that ship), not
-//! Radiant on either face, as the text says; a full hand burns it (R4). The Radiant face's Reborn is catalog
-//! data, so the body it returns adds another as it dies. Declares no numbers. Built by S07 (#5257).
+//! Radiant on either face; a full hand burns it (R4). Radiant's Reborn is catalog data, so the returned
+//! body adds another as it dies.
 
 use jackioh_engine::prelude::*;
 
@@ -21,7 +17,7 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same Death: the Radiant face's Reborn is catalog data and its Fruit is not Radiant.
+    // Same script on both faces: Reborn is catalog data and the Fruit is not Radiant.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -36,7 +32,7 @@ mod tests {
     use crate::scenario;
 
     const HIT_JOB: &str = "core-016"; // Hit Job: the kill
-    const FILLER: &str = "core-005"; // Stockpile: a card to hold
+    const FILLER: &str = "core-005"; // Stockpile
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
@@ -61,7 +57,6 @@ mod tests {
         s.play(HIT_JOB, pick::targets(pick::instance(&me)));
     }
 
-    /// The cards p1's hand gained in the last step, by `addedToHand`.
     fn added(s: &Scenario) -> Vec<CardInstance> {
         s.last_events_of(GameEventType::AddedToHand)
             .into_iter()

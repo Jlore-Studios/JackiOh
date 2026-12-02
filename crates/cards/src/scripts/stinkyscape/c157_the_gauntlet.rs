@@ -1,14 +1,10 @@
-//! S #157 The Gauntlet (SPEC §8.10 row 157): (1) Field Spell, Epic, of the Stinkyscape set.
-//!   Base:    "Brittle 3 / Aura: The unit zones of the middle 3 lanes are trapped in a Gauntlet. Units there
-//!            can attack only each other, and no other Unit can attack them."
-//!   Radiant: the same, and "Activate: Choose one: give this +{brittleGain} Brittle, or Tribute this."
-//! Engine: Brittle 3 is a catalog keyword (§6.1), its count started as the card enters the field.
-//! `StaticFlags.gauntlet` (R1849005): while it acts on the field, the unit zones of lanes
-//! `GAUNTLET_LANES` on both sides are in it; at §4.2 step 2 a Unit in them may attack only an enemy Unit
-//! in them, never a hero, and a Unit outside attacks none of them, forced attacks included; one check
-//! for `legalActions` and the refusal. Attacks only: a Unit's text still targets across it. Radiant:
-//! Activate (R384), once a turn, two modes (R81): `gain_brittle` +{brittleGain} on itself, or Tribute
-//! this, a `sacrifice` of itself (R101).
+//! S #157 The Gauntlet (SPEC §8.10 row 157).
+//! Brittle 3 is a keyword (§6.1), counted from entering the field. `StaticFlags.gauntlet` (R1849005): while
+//! on the field, the unit zones of lanes `GAUNTLET_LANES` on both sides are in it; at §4.2 step 2 a Unit in
+//! them may attack only an enemy Unit in them, never a hero, and a Unit outside attacks none of them,
+//! forced attacks included; one check serves `legalActions` and the refusal. Attacks only: a Unit's text
+//! still targets across it. Radiant: Activate (R384), once a turn, two modes (R81): `gain_brittle`
+//! +{brittleGain} on itself, or Tribute this, a `sacrifice` of itself (R101).
 
 use jackioh_engine::prelude::*;
 
@@ -17,7 +13,6 @@ pub const ID: &str = "stinkyscape-157";
 const GAIN_BRITTLE_MODE: &str = "gain Brittle";
 const TRIBUTE_MODE: &str = "Tribute this";
 
-/// R384: "Activate", once a turn.
 const ACTIVATE_USES: i32 = 1;
 
 fn choose_one(ctx: &EffectContext<'_>) -> Vec<Effect> {
@@ -59,7 +54,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S #157 The Gauntlet — SPEC §8.10 row 157, BUILD M12 row S 157.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -69,7 +63,7 @@ mod tests {
 
     const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MOTHS: &str = "core-009"; // Moths to the Flame: at its controller's start of turn every enemy Unit attacks it.
+    const MOTHS: &str = "core-009"; // Moths to the Flame: every enemy Unit attacks it at start of turn
 
     const BARRED: &str = "the Gauntlet's Units fight only each other";
 

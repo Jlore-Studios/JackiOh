@@ -1,10 +1,6 @@
-//! SPEC §7 Stinkyscape T-gellium Gellium, a Resource token of the Stinkyscape set (§7's token table).
-//!   Base:    "Heal your hero {heal}." (4)
-//!   Radiant: the same (8).
-//!
-//! A Resource (R1840000), tagged Resource and Token (§5's tags, issue #2521), played from its owner's
-//! hand at (0) for its Credits (R2250000, R2250001). "Heal your hero" is §6.3 Heal on a hero, which
-//! has no cap (§3), so it heals past 30. The number is the declared `heal` (R386).
+//! S T-gellium Gellium (SPEC §7; §3, §5, §6.3; R1840000, R2250000, R2250001, R386).
+//! A Resource (R1840000) played from hand at (0) for its Credits (R2250000, R2250001). "Heal your hero" is
+//! §6.3 Heal on a hero, which has no cap (§3), so it heals past 30.
 
 use jackioh_engine::effects::heal;
 use jackioh_engine::prelude::*;
@@ -29,7 +25,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S T-gellium — SPEC §7, BUILD M12 row S T-gellium. Tagged Resource and Token (issue #2521).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

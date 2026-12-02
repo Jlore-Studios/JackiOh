@@ -1,22 +1,18 @@
-//! S #34 Drone Core VIII (SPEC §8.10 row 34): (6) Spell, Drone Core, Legendary, a card of the
-//! Stinkyscape set.
-//!   Base:    "Float reduces cost.\nFill your board with Drone Interceptors."
-//!   Radiant: "Float reduces cost.\nFill your board with Radiant Drone Interceptors."
-//! Engine: "Float reduces cost" (§6.2, R1563000) is the engine's `float_reduces_cost`, a hand trigger
-//!   (R464), a deck trigger too through v0.5.9f (R2657002): each Float of its owner's lowers its cost by that much, a `costMod` kept until a
-//!   graveyard or exile (R766), so at (6), past `MAX_MANA`, it is played only so or with mana gained. The
-//!   fill is §7's `fill_board` with the Drone Interceptor: one into each of the caster's empty unit zones
-//!   (R64), then, as it flies, one into each empty backrow zone, where it stands (R2248000); each
-//!   Interceptor draws its own combat keyword as it arrives (R781004). Radiant: Radiant Interceptors.
+//! S #34 Drone Core VIII (SPEC §8.10 row 34; §6.2, R1563000, R2248000, R2657002).
+//! "Float reduces cost" (R1563000) is the engine's `float_reduces_cost`, a hand trigger (R464), a deck
+//! trigger too through v0.5.9f (R2657002): each Float lowers its cost by that much, a `costMod` kept until
+//! a graveyard or exile (R766), so at (6), past `MAX_MANA`, it is played only so or with mana gained. The
+//! fill is §7's `fill_board`: one Interceptor into each empty unit zone (R64), then, as it flies, each
+//! empty backrow zone (R2248000); each draws its own combat keyword as it arrives (R781004).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-034";
 
-/// The Drone Interceptor token (§8.10 T-drone-interceptor).
+/// The Drone Interceptor token.
 const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
 
-/// One face. `deck` adds the Float deck trigger it had through v0.5.9f (R2657002).
+/// One face; `deck` adds the Float deck trigger it had through v0.5.9f (R2657002).
 fn face(radiant: bool, deck: bool) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
@@ -39,7 +35,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.9f a Float lowered its cost in the deck too, before R2657002; `KEPT_SCRIPTS`
+/// R767000: through v0.5.9f a Float lowered its cost in the deck too (before R2657002); `KEPT_SCRIPTS`
 /// folds those replays under it.
 pub fn script_v0_5_9f() -> CardScripts {
     CardScripts {
@@ -48,7 +44,6 @@ pub fn script_v0_5_9f() -> CardScripts {
     }
 }
 
-// S #34 Drone Core VIII — SPEC §8.10 row 34, BUILD M12 row S 34 (R2657002, R1563000, R2248000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

@@ -180,7 +180,8 @@ export const VOICE_NEW_LINE_MAX_WORDS = 4;
 export const SOUND_TABLES_GZIP_BUDGET_BYTES = 18 * 8192;
 /**
  * R5188001: the census (sound-space.test.ts): a card in a listed range has at least this many sounds
- * added since census-baseline.json (lines and effects, each line of a pool counted), by its rarity.
+ * added since census-baseline.json (lines and effects, each line of a pool and, R5192000, each effect of
+ * a list counted), by its rarity.
  */
 export const CENSUS_SOUND_FLOOR: Readonly<Record<Rarity, number>> = {
   Token: 1,
@@ -395,3 +396,8 @@ export const MUSIC_STING_GAIN = 0.6;
  * INTRO_LEGENDARY_MAX_S), so a Mythic's entrance always outlasts a Legendary's.
  */
 export const MUSIC_INTRO_LEGENDARY_MAX_S = 9;
+/**
+ * R5633000: how fast a leaving board's voice lines and booked cues fade out. Long enough to avoid a
+ * click, short enough to be inaudible; matches MUSIC_INTRO_CUT_FADE_S.
+ */
+export const SCOPE_CLOSE_FADE_S = 0.15;

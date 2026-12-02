@@ -1,19 +1,13 @@
-//! SPEC §8.13 IA #113 Rerun ((3) Spell, Epic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cast the last three Spells you played this game, at random targets."
-//!   Radiant: "Cast the last four Spells you played this game, at random targets."
-//!
-//! The last `COUNT` entries of the controller's `played_this_game` log (R4589000) whose type is
-//! Spell and whose id is not this card's (R4589002: never itself), oldest first, each cast new on
-//! the face it was played with (`cast_new`, R57's fresh copy) with every choice random (R452).
-//! A random cast inside a cast is capped by `RANDOM_CAST_CHAIN_CAP`.
+//! SPEC §8.13 IA #113 Rerun (R4577000).
+//! The last `COUNT` Spells of the controller's `played_this_game` log (R4589000), never this card
+//! (R4589002), oldest first, each cast new on the face it was played with (`cast_new`, R57) with
+//! every choice random (R452); a random cast inside a cast is capped by `RANDOM_CAST_CHAIN_CAP`.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-113";
 
-/// "the last three Spells", the base face's.
 const COUNT: usize = 3;
-/// "the last four Spells", the Radiant face's.
 const RADIANT_COUNT: usize = 4;
 
 fn rerun(count: usize) -> Script {
@@ -55,7 +49,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #113 Rerun — SPEC §8.13 row 113 (R4589002).
 #[cfg(test)]
 mod tests {
     use super::ID;

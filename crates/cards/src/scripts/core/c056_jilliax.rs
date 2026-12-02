@@ -1,15 +1,12 @@
-//! #56 Jilliax (SPEC §8.3): (2), Embiggened (3); 3/2 → 6/4, "Rush, Taunt, Lifesteal, Divine Shield /
-//! Embiggened (+1): Equip." / radiant "Rush, Taunt, Lifesteal, Divine Shield, Reborn / Embiggened (+1):
-//! Equip." (R1175000).
-//! Embiggen price (3) gives Equip (ME-EQUIP, R1086, #831; conditionalKeywords; R831013; §8).
-//! Printed keywords (§6.1, §10.4, §4.1; CLAUDE.md rule 5). Damage pipeline (§4.4, §4.5, R46, R69). Play-time Equip target chosen when embiggened (R81, R90).
+//! #56 Jilliax (SPEC §8.3, §6.1, §10.4, §4.1, §4.2, §4.4, §4.5, §8; R1175000, R1086, R831013, R81, R90, R46, R69).
+//! The Embiggen price (3) gives Equip through `conditionalKeywords` (ME-EQUIP, #831); the Equip target is
+//! chosen at play time when embiggened.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-056";
 
-/// "Embiggened (+1): Equip.": Equip holds only on a card stamped embiggened, so it is offered only at the (3)
-/// price (R831013).
+/// Equip holds only on a card stamped embiggened, so only at the (3) price (R831013).
 fn paid_equip(args: HookArgs<'_>) -> Vec<Keyword> {
     if args.self_.embiggened == Some(true) { vec![Keyword::Equip] } else { Vec::new() }
 }
@@ -19,28 +16,22 @@ pub fn script() -> CardScripts {
         conditional_keywords: Some(read_hook(paid_equip)),
         ..Script::default()
     };
-    // One script: the Radiant face adds Reborn to the printed list, and pays for Equip the same way.
+    // Same script: the Radiant face adds Reborn to the printed list.
     CardScripts {
         radiant: base.clone(),
         base,
     }
 }
 
-// #56 Jilliax (SPEC §8.3, BUILD M4-T4 row 56).
-// A keywords-only card, so every test asserts either the computed keyword set (§10.4's keyword
-// layer, read through `view_for`) or the rule each keyword names in §6.1.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
 
     use crate::scenario;
 
-    /// A turn anchor (§2.5, R82): #10 Rapid Replenish, a 0-cost Spell never played, keeps a legal action
-    /// besides ending the turn, so `reduce` never auto-ends it under an assertion. A Spell joins no board a
-    /// test counts, and a def-id reference to the attacker stays unambiguous.
+    /// A turn anchor (§2.5, R82): a 0-cost Spell never played, so `reduce` never auto-ends the turn.
     const ANCHOR: &str = "core-010";
 
-    /// The keyword kinds §10.4 computes for the unit in `lane`, sorted so the set is order-free.
     fn keyword_kinds(g: &Scenario, player: PlayerId, lane: usize) -> Vec<String> {
         let view = g.view(player);
         let unit = view.you.units.get(lane - 1).cloned().flatten();
@@ -64,14 +55,12 @@ mod tests {
 
             g.play("core-056", json!({ "zone": 1 }));
 
-            // §4.2 step 2: "Rush cannot hit the hero on its summon turn" — the sickness lift is for units.
+            // §4.2 step 2: Rush cannot hit the hero on its summon turn.
             g.expect_refused_with(|g| g.attack("core-056", "hero"), "Rush cannot hit the hero");
             g.expect_health(PlayerId::P2, 30);
 
-            // The same sick unit may attack a unit: 3 into a Mr. Vanilla at 3 health, which kills it.
-            // R78 resets an instance's damage as it leaves the field, so the kill cannot be read as
-            // `health: 0` on the card. R89: the `destroyed` event carries what the card was, its attack and
-            // max health as the layers computed them at the moment it died.
+            // 3 into a Mr. Vanilla at 3 health kills it. R78 resets damage as it leaves the field, so the kill is
+            // read from the `destroyed` event: the layers' attack and max health at death (R89).
             g.attack("core-056", "core-008");
             g.expect_in_zone("core-008", "graveyard");
 
@@ -112,7 +101,6 @@ mod tests {
                 "p2": { "field": [{ "def": "core-019", "lane": 1 }] },
             }));
 
-            // Midrange Menace is 9/9 with Taunt, so it is both a legal target and lethal on the strike-back.
             g.attack("core-056", "core-019");
 
             g.expect_events(json!(["divineShieldLost"]));
@@ -124,15 +112,15 @@ mod tests {
         #[test]
         fn s4_4_step_8_lifesteal_heals_its_controller_s_hero_by_the_amount_dealt_r63() {
             let mut g = scenario(json!({
-                // R82/§2.5 TURN ANCHOR: the attack spends Jilliax's only exertion and kills the only enemy unit,
-                // so without a card in hand `reduce` would auto-end the turn under the assertion.
+                // R82/§2.5 TURN ANCHOR: the attack spends the only exertion and kills the only enemy, so without a
+                // hand card `reduce` would auto-end.
                 "p1": { "field": [{ "def": "core-056", "lane": 1 }], "hand": [ANCHOR], "health": 20 },
                 "p2": { "field": [{ "def": "core-008", "lane": 1 }] },
             }));
 
             g.attack("core-056", "core-008");
 
-            // 3 dealt to Mr. Vanilla, so 3 back to the hero — the amount DEALT, not the printed attack.
+            // 3 dealt, so 3 back to the hero: the amount DEALT, not the printed attack.
             g.expect_health(PlayerId::P1, 23);
             g.expect_events(json!(["damage", "healed"]));
         }
@@ -161,15 +149,14 @@ mod tests {
                 "p2": { "field": [{ "def": "core-019", "lane": 1 }], "hand": [ANCHOR] },
             }));
 
-            // Midrange Menace's 9 back is negated whole by the shield; Jilliax's 6 still heals 6.
+            // The shield negates the 9 whole; Jilliax's 6 still heals 6.
             g.attack("core-056", "core-019");
             g.expect_events(json!(["divineShieldLost"]));
             g.expect_in_zone("core-056", "field");
             g.expect_stats("core-056", json!({ "health": 4, "maxHealth": 4 }));
             g.expect_health(PlayerId::P1, 26);
 
-            // p2's turn: the 9/9 kills the unshielded Jilliax, and Reborn brings it back at 1 health
-            // without Reborn — a reset instance (R78), so its printed Divine Shield is whole again.
+            // p2's turn: the 9/9 kills Jilliax; Reborn returns it at 1 health as a reset instance (R78), Divine Shield whole.
             g.end_turn();
             g.attack("core-019", "core-056");
             g.expect_in_zone("core-056", "field");
@@ -180,8 +167,7 @@ mod tests {
         #[test]
         fn s4_2_step_3_taunt_is_still_on_the_radiant_face() {
             crate::register_all();
-            // R347 (an Indestructible unit has no Taunt) leaves this face's printed Taunt standing: it is
-            // not Indestructible.
+            // R347 (Indestructible has no Taunt): this face is not Indestructible, so its Taunt stands.
             let mut g = scenario(json!({
                 "p1": { "field": [{ "def": "core-025", "lane": 1 }] },
                 "p2": {
@@ -200,9 +186,8 @@ mod tests {
         use super::*;
 
         const JILLIAX: &str = "core-056";
-        const VANILLA: &str = "core-008"; // Mr. Vanilla: a Unit with no hooks: an Equip host.
+        const VANILLA: &str = "core-008"; // Mr. Vanilla: an Equip host.
 
-        /// p1 holds Jilliax (Radiant on `radiant`) with a Vanilla of theirs on the field in lane 1.
         fn holding(radiant: bool) -> Scenario {
             scenario(json!({
                 "p1": {
@@ -213,7 +198,6 @@ mod tests {
             }))
         }
 
-        /// Every `play` of Jilliax `legalActions` lists, as (embiggen, equip).
         fn offered(s: &Scenario) -> Vec<(Option<bool>, Option<bool>)> {
             s.plays_of(JILLIAX)
                 .into_iter()
@@ -260,8 +244,7 @@ mod tests {
                 for kind in ["Divine Shield", "Lifesteal", "Rush", "Taunt"] {
                     assert!(kinds.contains(&kind.to_string()), "radiant {radiant}: the host has {kind}");
                 }
-                // R77: the fusion wears the face the kept host wears — a plain host takes Jilliax's
-                // base 3/2 whichever face was played.
+                // R77: the fusion wears the kept host's face: a plain host takes the base 3/2.
                 let stats = s.stats(host.id.as_str());
                 assert_eq!((stats.attack, stats.health), (4 + 3, 4 + 2), "radiant {radiant}");
             }

@@ -593,7 +593,7 @@ never `R<n>`; N is state 7's.
 | F9 | a shared replay's row, then the friend reads it | Reachable | Marked (R4233000) | `crates/server/tests/api/shares.rs::r4233000_read_on_open::r4233000_a_friends_read_of_a_shared_replay_marks_its_row` |
 | F10 | a shared replay's row of a seat of the match, the other seat its sharer, then it reads the replay | Was reachable: `share_replay` lets one seat share with the other, a friend | Marked: "a friend's read of a replay shared with them" (R4233000) | **#4291: was a mismatch, fixed**: `replays.rs` marked only a reader reading as someone else's seat, so a seated friend's read marked nothing. It now marks the caller's own `replayShared` rows on every read. `…::r4233000_a_seated_friends_read_of_a_replay_shared_with_them_marks_its_row` (new; failed before the fix: "left: Number(2) right: 1") |
 | F11 | two rows on one replay, from both seats | Reachable: both share with one friend | One read marks both (R4233000 marks by subject) | `…::r4233000_one_read_marks_every_sharers_row_for_the_match` (new) |
-| F12 | an accept's `dailyAnswered` row, then the board it links read | Reachable | **Unspecified**: R4233000 names no act that answers an answer; the board read marks only the move and ended rows, so the answer stays unread until the panel opens | `crates/server/tests/api/daily.rs::r4233000_read_on_open::r4233000_opening_the_board_an_accept_links_leaves_its_answer_unread` (new) |
+| F12 | an accept's `dailyAnswered` row, then the board it links read | Reachable | Marked with the game's move and ended rows (R5638000; was unspecified: the answer stayed unread until the panel opened); a declined answer has no board and is still marked only by the inbox | `crates/server/tests/api/daily.rs::r4233000_read_on_open::r5638000_opening_the_board_marks_the_accept_that_started_it` |
 | F13 | a daily challenge cancelled by its sender, lapsed or closed by an unfriending (R3727007), unanswered | Reachable: a cancel; the sweep past `DAILY_CHALLENGE_TTL_DAYS`; an unfriending | Counted nowhere, still listed unread; a cancel sends the friend `notificationGone`, then the count (R5535000; was unspecified: the row kept counting) | `crates/server/tests/api/daily.rs::r4233000_read_on_open::r5535000_a_challenge_cancelled_unfriended_or_lapsed_stops_counting_and_stays_listed`, `crates/server/tests/actor/social_live.rs::r5535000_gone::r5535000_a_daily_challenge_cancel_sends_notification_gone_then_the_new_count` |
 | F14 | a friend request cancelled, then sent again | Reachable | The cancelled one's row counts nowhere and stays listed unread; the resent request is a row of its own (another subject) that counts until it is answered, and answering marks only it (R5535000; was unspecified: the cancelled row kept counting) | `crates/server/tests/api/friends.rs::r4233000_read_on_open::r5535000_a_cancelled_request_stops_counting_beside_a_resent_one`, `crates/server/tests/actor/social_live.rs::r5535000_gone::r5535000_a_friend_request_cancel_sends_notification_gone_then_the_new_count` |
 | F15 | a lobby invite whose lobby is gone, started or expired | Reachable: the host leaves or starts; the lobby lapses | Counted nowhere, even before a page is read; the page deletes it (R4233000) | `crates/server/tests/api/lobbies.rs::r4233000_read_on_open::r4233000_a_dead_lobby_invite_is_not_counted`, `…::r4039000_the_invite_feed::r4039000_an_invite_lists_until_the_host_leaves_or_starts` |
@@ -1308,13 +1308,13 @@ Each reads an older record; nothing is removed.
   match's ending was uncommitted outlived the ending: §9.3's "a match that ends drops its checkpoint"). If any
   reads as a decision instead, it needs a ruling in a pull request of its own.
 - **#4291's unspecified:** C16 (a refused checkpoint at the log's head outlasts the drain's good one), C17 (a
-  periodic checkpoint keeps the live `clockLeftMs` readings), F12 (an accept's answer stays unread when its board
-  is read), F16 (an entered invite leaves Recent once its lobby closes), F17 (an invite into a full lobby still
+  periodic checkpoint keeps the live `clockLeftMs` readings), F16 (an entered invite leaves Recent once its
+  lobby closes), F17 (an invite into a full lobby still
   counts), F23 (a held toast shows once the board goes, read or not), V5 (a poll's answer after live is dropped),
   V6's 1011, V12 (a sixth tab's 4403 waits for a renewed token), V16 (a renewal's replacement reads once more),
   V19 (a socket the browser cannot construct is retried on the backoff), C10′ (a periodic checkpoint whose put is
   in flight when `stop` lands is written, though `checkpoint`'s doc says `stop` writes none). F13 and F14 are
-  decided by R5535000 (#5535), and F32 by R5604000 (#5604).
+  decided by R5535000 (#5535), F12 by R5638000 (#5638), and F32 by R5604000 (#5604).
 - **#4550's fix,** with a test that failed before it: T4 (a grace running out while the first mulligan timeout's
   row was in flight replaced the run, so the second seat's timeout was lost and the match waited in its mulligans:
   R268's "a `timeout` for each player who still owes a mulligan", R776000's retry). If it reads as a decision

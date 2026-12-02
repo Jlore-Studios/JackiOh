@@ -1,15 +1,10 @@
-//! SPEC §8.13 IA #75 Load Balancer ((2) Unit, Common, 2/4 → 4/8), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Aura: Your other Units have +{health} Health." (health 1)
-//!   Radiant: "Aura: Your other Units have +{health} Health." (health 2)
-//!
-//! IA #22 Assault Mainframe's aura, narrowed to its controller's other Units on the field: itself and
-//! the enemy's Units take nothing.
+//! SPEC §8.13 IA #75 Load Balancer (R4577000).
+//! IA #22's aura narrowed to its controller's other Units on the field.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-075";
 
-/// "Your other Units have +N Health".
 fn other_units_aura() -> AuraHook {
     aura_hook(move |ctx| {
         let amount = param(&ctx, "health");
@@ -38,7 +33,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #75 Load Balancer — SPEC §8.13 row 75.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -48,7 +42,7 @@ mod tests {
     use crate::scenario;
 
     const UNIT: &str = "stand-in (1) 2/2";
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill
+    const HIT_JOB: &str = "core-016"; // Hit Job
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({

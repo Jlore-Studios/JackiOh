@@ -1,11 +1,10 @@
-//! C+ #22 Blood Moon (SPEC §8.7 row 22): the "would be healed" replacement (B5 E5, E8, R413): an enemy heal
-//! becomes Pierce damage from it, for the rest of the turn; the Radiant face is a Field Trap that keeps it.
+//! C+ #22 Blood Moon (SPEC §8.7 row 22, R33, R97, R413, B5 E5, E8).
+//! One `healed` replacement shared by both faces; Radiant is a Field Trap that keeps it.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-022";
 
-/// `{ id: "blood-moon", on: "healed", instead }`: the one replacement both faces declare.
 fn blood_moon(instead: ReplacementInstead) -> ReplacementDef {
     ReplacementDef {
         id: "blood-moon".to_string(),
@@ -43,7 +42,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #22 Blood Moon — SPEC §8.7 row 22 (R33, R97).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -56,17 +54,16 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const MOON: &str = "classicplus-022";
-    const FIG: &str = "core-047"; // Fig of Life: Heal a target 20.
-    const RENO: &str = "core-053"; // Reno: Cry: heal your hero up to 30
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt; end of turn: heal this to full
-    const JILLIAX: &str = "core-056"; // Jilliax: Rush, Taunt, Lifesteal, Divine Shield
-    const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor: the hero takes at most 5 at once
-    const SOLARIUS: &str = "classicplus-038"; // Solarius: Spell Damage +2
-    const NETHER: &str = "core-088"; // Twisting Nether: destroy all permanents
+    const FIG: &str = "core-047"; // Fig of Life
+    const RENO: &str = "core-053"; // Reno
+    const MENACE: &str = "core-019"; // Midrange Menace
+    const JILLIAX: &str = "core-056"; // Jilliax
+    const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor
+    const SOLARIUS: &str = "classicplus-038"; // Solarius
+    const NETHER: &str = "core-088"; // Twisting Nether
     const FILLER: &str = "core-005";
     const DECK: [&str; 6] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
 
-    /// p1 holds Blood Moon face-down in backrow lane 1; p2 is the active enemy who heals.
     fn moon_up(radiant_face: bool, p2: Value, p1: Value) -> Scenario {
         crate::register_all();
         let mut side1 = merged(json!({ "hand": [FILLER], "library": DECK }), p1.clone());
@@ -77,14 +74,13 @@ mod tests {
         scenario(json!({ "active": "p2", "p1": side1, "p2": side2 }))
     }
 
-    // Differs from Scenario::count: whether a Blood Moon fired (a bool), filtered by def id.
+    // Whether a Blood Moon fired (a bool), unlike Scenario::count.
     fn fired(s: &Scenario) -> bool {
         s.events()
             .iter()
             .any(|event| matches!(event, GameEvent::TrapFired { def_id, .. } if def_id == MOON))
     }
 
-    /// The `damage` events whose source is a Blood Moon that fired: each one's amount.
     fn moon_hits(s: &Scenario) -> Vec<i32> {
         let moon_ids: IndexSet<String> = s
             .events()

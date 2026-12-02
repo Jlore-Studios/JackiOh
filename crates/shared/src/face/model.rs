@@ -608,6 +608,9 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         created,
         created_by: in_play.and_then(|play| play.created_by.clone()),
         loc: def.as_ref().and_then(|def| def.loc),
+        complexity: def
+            .as_ref()
+            .and_then(|def| jackioh_engine::complexity_of(&def.id)),
         credits_line: credits.map_or_else(String::new, |credits| {
             words.say_with(
                 "Credits: {min}–{max}",

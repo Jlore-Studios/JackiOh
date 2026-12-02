@@ -1,18 +1,9 @@
-//! C #24 Book of Knowledge (SPEC §8.6 row 24). (1) Spell, Book, Epic.
-//!   Base:    "Draw {least}-{most}." — draw 2 or 3, 50/50
-//!   Radiant: "Draw {least}-{most}." — draw 4, 5 or 6, 25/50/25
-//!   Engine:  "One roll of the count, then that many draws; the hand cap applies (R4). Tunes: least 2 ↑
-//!            (Radiant 4), most 3 ↑ (Radiant 6)."
-//!
-//! §2.4 and R58: "Draw N" is N separate draws, each with its own cast-on-draw chain, and each one
-//! fatigues on an empty deck, burns into a full hand (R4, R317) or stops at a draw limit (B5 E3,
-//! R457). `effects/draw` is that pipeline, so this file only names how many.
-//!
-//! Since #2657 the count is rolled as the Spell resolves: `least`, plus one coin flip of the match rng
-//! for each card between `least` and `most`, so 2 or 3 at 50/50 and 4, 5 or 6 at 25/50/25. Both ends
-//! are declared numbers (R386), read through `param`, and a Nerf that crossed them rolls between the
-//! two. Through v0.5.9f it drew its declared `draw`, 3 or 6, with no roll (`script_v0_5_9f`, kept,
-//! R767000). Both faces run one script.
+//! C #24 Book of Knowledge (SPEC §8.6 row 24; R58, R317, R386, R767000).
+//! "Draw N" is N separate draws (§2.4, R58) through `effects/draw` (hand burn R4, R317, draw limit
+//! B5 E3, R457); this file names the count only: `least` plus one match-rng coin flip per card up to
+//! `most`, rolled as the Spell resolves. Both are declared numbers (R386) read through `param`, and a
+//! Nerf that crossed them rolls between the two. Both faces run one script. `script_v0_5_9f` is kept
+//! for replays that drew a fixed `draw` (R767000).
 
 use jackioh_engine::effects::draw;
 use jackioh_engine::prelude::*;
@@ -34,14 +25,12 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: the Radiant face's 4 to 6 is its declared `least` and `most`, which `param` reads
-    // off the running face.
+    // Same script on both faces: `param` reads `least` and `most` off the running face.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.5.9f it drew its declared `draw`, 3 or 6, with no roll; `KEPT_SCRIPTS` folds
-/// those replays under it, the definitions they carry declaring `draw`.
+/// R767000: kept for replays through v0.5.9f, which drew its declared `draw` with no roll.
 pub fn script_v0_5_9f() -> CardScripts {
     let base = Script {
         cry: Some(hook(|ctx| vec![draw(json_as(json!({ "count": param(&*ctx, "draw") })))])),
@@ -51,11 +40,9 @@ pub fn script_v0_5_9f() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #24 Book of Knowledge — SPEC §8.6 row 24, BUILD M9 Classic row C 24 (R58, R317, §2.4, R386).
-// The pipeline cases set both ends to one count, so they draw it with no roll. The steal case puts C #4
-// Palantir in the opponent's backrow: its base face steals a (1) Cost Spell, no "you may", and casts it
-// itself (R831001), so the Book draws for the opponent and never for you while Palantir stands. The
-// draw-limit half (B5 E3) is proved in C #4's own test file.
+// R58, R317, §2.4, R386. Pipeline cases set both ends to one count (no roll). Steal case: C #4 Palantir's
+// base face steals a (1) Cost Spell and casts it itself (R831001), so the Book draws for the
+// opponent. The draw-limit half (B5 E3) is proved in C #4's test file.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -68,8 +55,8 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const BOOK: &str = "classic-024";
-    const PALANTIR: &str = "classic-004"; // Palantir: Aura: Your opponent can't draw more than 1 card each turn.
-    const VIRUS: &str = "core-090-1"; // Super-Virus: Cast on draw: take 1 damage.
+    const PALANTIR: &str = "classic-004"; // Palantir
+    const VIRUS: &str = "core-090-1"; // Super-Virus
     const FILLER: &str = "core-005";
     const A: &str = "core-019";
     const B: &str = "core-011";

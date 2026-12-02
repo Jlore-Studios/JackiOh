@@ -19,6 +19,7 @@ import {
   CLOCK_ALARM_LATE_MS,
   CLOCK_ALARM_LOOKAHEAD_MS,
   CLOCK_ALARM_SHARP_FROM_MS,
+  SCOPE_CLOSE_FADE_S,
 } from "./constants.ts";
 import { MULLIGAN_CLOCK_MS, PROMPT_CLOCK_MS } from "@jackioh/server-config";
 import { createAudioEngine, setAudioEngineForTests } from "./engine.ts";
@@ -251,6 +252,27 @@ describe("R506 the turn clock's alarm through the engine", () => {
     const log = sfxLog(engine);
     expect(log.filter((c) => c.id === "heartbeat")).toHaveLength(FROM_S - SHARP_S);
     expect(log.filter((c) => c.id === "clockTick").map((c) => c.params?.amount)).toEqual(Array.from({ length: SHARP_S }, (_, i) => i + 1));
+  });
+
+  it("R5633000 closing the board's scope silences the beat it booked", async () => {
+    const { engine: e, factory, clock } = rig();
+    e.unlock();
+    const audio = factory.last();
+    const before = audio.nodes.length;
+    const board = e.scope();
+
+    stepClockAlarm(board, DEFAULT_AUDIO_SETTINGS, CLOCK_ALARM_IDLE, 12_300, true);
+    expect(sfxLog(e).map((c) => [c.id, c.delayMs])).toEqual([["heartbeat", 300]]);
+    // The cue gain is built first, before the recipe's own nodes.
+    const cue = audio.nodes[before];
+    expect(cue?.kind, "the beat built its cue at once").toBe("gain");
+
+    board.close();
+    expect(cue?.param("gain").targets().at(-1)).toMatchObject({ value: 0, timeConstant: SCOPE_CLOSE_FADE_S / 3 });
+    clock.advance(1_000);
+    audio.advance(1);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(cue?.disconnects).toBeGreaterThan(0);
   });
 
   it("R506 the alarm's own beats keep sounding in a hidden tab while other clockTick cues stay silent", () => {

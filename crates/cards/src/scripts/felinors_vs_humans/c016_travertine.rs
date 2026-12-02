@@ -1,30 +1,22 @@
-//! SPEC §8.14 FvH #16 Travertine ((1, Embiggened 4) Spell, Legendary), a card of the Felinors vs Humans set
-//! (R5235000).
-//!   Base:    "Add a Travertine Stack with Temporary 2 to your hand.\nEmbiggened (+3): Add {stacks} instead,
-//!            with Temporary 1 to {stacks}." (6)
-//!   Radiant: the same with Radiant Travertine Stacks.
-//!
-//! Embiggen (the play's `embiggen`, read as `ctx.embiggened`; the label R1175000, the price R5109000).
-//! `add_to_hand` of FvH #16.1 with `temporary_count` (R5238000): one Stack with Temporary 2; Embiggened,
-//! the declared `stacks`, the k-th with Temporary k, so one is discarded, and pays out, at each of the
-//! caster's next ends of turn (R2179001) (FV2 #16, R5256002). Radiant: Radiant Stacks. A full hand burns the rest,
-//! and a burned Stack is no discard (R317). The Temporary counts and the (+3) are printed (R1748003).
+//! SPEC §8.14 FvH #16 Travertine (R5235000, R1748000).
+//! Embiggen is the play's `embiggen`, read as `ctx.embiggened` (the label R1175000, the price R5109000).
+//! `add_to_hand` of #16.1 with `temporary_count` (R5238000); Embiggened, the k-th of `stacks` with Temporary
+//! k, so one is discarded, and pays out, at each of the caster's next ends of turn (R2179001, R5256002). A
+//! full hand burns the rest, and a burned Stack is no discard (R317). The Temporary counts and the (+3) are
+//! printed (R1748003).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-016";
 
-/// FvH #16.1 Travertine Stack, the token it adds.
+/// FvH #16.1 Travertine Stack.
 const STACK: &str = "felinorsvshumans-016-1";
-/// "with Temporary 2": the normal play's one Stack, a printed number (R1748003).
 const NORMAL_TEMPORARY: i32 = 2;
 
-/// One Stack on `radiant`, Temporary `count`.
 fn add_stack(radiant: bool, count: i32) -> Effect {
     add_to_hand(json_as(json!({ "defId": STACK, "radiant": radiant, "temporaryCount": count })))
 }
 
-/// One face; `radiant` is the face its Stacks arrive on.
 fn travertine(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -46,7 +38,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #16 Travertine — SPEC §8.14 row 16 (R5238000, R2179001, R1748000).
 #[cfg(test)]
 mod tests {
     use super::{ID, STACK};
@@ -55,11 +46,10 @@ mod tests {
 
     use crate::{next_turn_of, weapon_board};
 
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, each side's spare card (§2.5).
-    /// FvH #16.2 Living Travertine, what a Stack summons as it pays out.
+    const FILLER: &str = "core-005"; // Stockpile: each side's spare card (§2.5).
+    /// FvH #16.2 Living Travertine.
     const GOLEM: &str = "felinorsvshumans-016-2";
 
-    /// p1 holds Travertine (`radiant` its face) and a FILLER.
     fn holding(seed: &str, radiant: bool) -> Scenario {
         weapon_board(
             seed,
@@ -68,12 +58,12 @@ mod tests {
         )
     }
 
-    /// The Stacks in p1's hand, in hand order.
+    /// p1's Stacks, in hand order.
     fn stacks(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1).into_iter().filter(|card| card.def_id == STACK).collect()
     }
 
-    /// The Stacks' Temporary counts, each on `radiant`.
+    /// Their Temporary counts, each on `radiant`.
     fn counts(s: &Scenario, radiant: bool) -> Vec<i32> {
         let held = stacks(s);
         for card in nonempty(held.clone(), "the Stacks added") {

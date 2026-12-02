@@ -1,13 +1,7 @@
-//! M #93.3 Growing Felinor Super Senior (SPEC §8.8 row 93.3, SPEC §7 token): (1) Unit, Felinor, Token
-//! (printed Common), 4/4 → 8/8.
-//!
-//! Base:    "Can't be in Defense Position."
-//! Radiant: "Divine Shield, Rush
-//!           Can't be in Defense Position."
-//! Engine: keywords and the flag only, the end of the Growing Felinor chain (R1180).
-//! - **Can't Defend** (R2657000, the static flag `never_defense` through v0.5.9f), as #65.1 Spikey Pillow: `reduce.rs` refuses the switch
-//!   and `legal_actions` leaves it out, and `combat.rs` checks a switch made as an effect (§6.1).
-//! - **No Death:** a unit token vanishes when it leaves the field (R11), and nothing follows it.
+//! M #93.3 Growing Felinor Super Senior (SPEC §8.8 row 93.3, SPEC §7, §6.1, R11, R1180, R2657000).
+//! Keywords and the flag only, the end of the chain (R1180). Can't Defend (R2657000), as #65.1 Spikey
+//! Pillow: `reduce.rs` refuses the switch, `legal_actions` omits it, `combat.rs` checks a switch made
+//! as an effect (§6.1). No Death: a unit token vanishes on leaving the field (R11).
 
 use jackioh_engine::prelude::*;
 
@@ -21,13 +15,11 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.5.9f "Can't be in Defense Position" was the static flag `never_defense` on both
-/// faces, before R2657000 made it the keyword Can't Defend; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays through v0.5.9f, where Can't Defend was the static flag `never_defense`.
 pub fn script_v0_5_9f() -> CardScripts {
     crate::never_defense_kept(script(), true, true)
 }
 
-// M #93.3 Growing Felinor Super Senior — SPEC §8.8 row 93.3, BUILD M10 row M 93.3.
 #[cfg(test)]
 mod tests {
     use super::{ID, script_v0_5_9f};
@@ -72,7 +64,7 @@ mod tests {
             assert_eq!([def.radiant.attack, def.radiant.health], [Some(8), Some(8)]);
             assert_eq!(def.base.keywords, vec![Keyword::CantDefend]);
             assert_eq!(def.radiant.keywords, vec![Keyword::DivineShield, Keyword::Rush, Keyword::CantDefend]);
-            // R767000: the script kept for v0.5.9f carries the flag the keyword took over from.
+            // R767000: the kept script carries the flag the keyword took over from.
             let scripts = script_v0_5_9f();
             assert_eq!(
                 scripts.base.static_flags.and_then(|flags| flags.never_defense),

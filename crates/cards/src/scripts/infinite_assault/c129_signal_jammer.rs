@@ -1,10 +1,6 @@
-//! SPEC §8.13 IA #129 Signal Jammer ((2) Unit, Common, 2/5 → 4/10), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Aura: Enemy Spells cost ({surcharge}) more."
-//!   Radiant: "Aura: Enemy Spells cost ({surcharge}) more."
-//!
-//! C #77 Anti-Magic Monkey's price rule laid on the opponent's Spells only (B5 E15, §6.3 Cost, R65):
-//! a Spell the opponent plays from anywhere a play takes it pays the declared `surcharge` more; your
-//! own Spells and enemy Units pay nothing. Radiant: the same rule, its declared 2.
+//! SPEC §8.13 IA #129 Signal Jammer (R4577000).
+//! C #77 Anti-Magic Monkey's price rule on the opponent's Spells only (B5 E15, §6.3 Cost, R65): a
+//! Spell the opponent plays from anywhere pays `surcharge` more; own Spells and enemy Units pay nothing.
 
 use jackioh_engine::prelude::*;
 
@@ -28,13 +24,12 @@ fn jammer() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The Radiant face's 2 is its declared `surcharge`.
+    // Radiant differs in its declared `surcharge`.
     let base = jammer();
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// IA #129 Signal Jammer — SPEC §8.13 row 129 (R65).
 #[cfg(test)]
 mod tests {
     use super::ID;

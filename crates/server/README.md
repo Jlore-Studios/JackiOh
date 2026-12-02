@@ -624,7 +624,10 @@ totals each record is folded into as it is written (migration 0041: `record_tota
 counting a record file is read with, so a report is what the records gave. A card's tallies are
 `card_tallies`' integer columns (migration 0106, R5366000), which a fold adds its counts to in one upsert and
 reads none of back; `card_totals` keeps the drill-down's turn and co-played counts, which a fold still reads,
-adds to and writes back. `Tx::stats_totals_load` reads `card_tallies` as one stream, each row's columns
+adds to and writes back. Once a version falls before the run the snapshot keeps as filed, the retention loop
+rolls its card rows up (`Tx::stats_totals_roll_up`, migration 0107, R5368000): each into one `card_rollups` row
+per play version, filed under its first version, and into a `card_thin_tallies` row of its breakdowns, and then
+deletes them. `Tx::stats_totals_load` reads `card_tallies` as one stream, each row's columns
 straight into its `CardStats` as it arrives (and, with `drills`, `card_totals`' counts of the same key beside
 them), and the parts most cards leave empty (their swing tallies, choices and faces' drills) are the engine's `Sparse`,
 one pointer while empty: every patch's totals, which the public routes keep (`kept_snapshot`), came to
@@ -639,7 +642,8 @@ rates keep one total per card and key. Only the play versions' table and the Hal
 older totals, so only they make the read that goes over every version's rows, and only when asked
 (R5174000). The snapshot every other figure reads, the win-rate snapshot each match starts with among them,
 names its patches (`CardRows::patches`) and reads their rows alone, through the primary key, since the
-gather lane files a version's worth of rows into both databases for every version main ships. `stats-import` writes and
+gather lane files a version's worth of rows into both databases for every version main ships. Each read of the
+totals builds its `where` from the filters it was given, a statement per shape (`StatsFilters`, R5369000). `stats-import` writes and
 folds `STATS_FOLD_BATCH_RECORDS` (500) records to a transaction. A record written before migration
 0041 is not folded until the retention loop folds it at boot or `stats-fold` does (R1044000). Once
 folded, a record's detail is emptied `GAME_RECORD_RAW_RETENTION_DAYS` (7) after it was written by the
@@ -869,7 +873,7 @@ has failed on at least `LOOP_FAILING_ALERT_PASSES` passes in a row over at least
 pass), with the failure's text in the line's `message` (the issue shows only the event name, the email every
 field); `ALERT_WINDOW_MS` then holds the event to one notice an hour. The steps are `matchmaker`,
 `matches.reaper`, `matches.open_reaper`, `seats.reconcile`, `series.sweeper`, `duos.sweeper`, `challenges.sweeper`, `daily.sweeper` and the retention
-purge's eleven, `game_records.fold`, `game_records.refile`, `retention.purge`, `shares.purge`, `tickets.purge`, `chat.purge`, `duos.logs.purge`,
+purge's twelve, `game_records.fold`, `game_records.refile`, `stats.roll_up`, `retention.purge`, `shares.purge`, `tickets.purge`, `chat.purge`, `duos.logs.purge`,
 `idempotency.sweep`, `lobbies.sweep`, `practice.sweep` and `practice.prune`. Each step's text in `alerts::meaning` names its job and what
 players notice while it fails (for the matchmaker, that nobody who queues gets a game), and says that the
 email's `message` field holds the error. A reaper pass in which any match would not reap counts as failed,
@@ -952,8 +956,9 @@ nobody), `friendRequest`, `friendAccepted` (an accept and a mutual request), `lo
 row replaces its recipient's unread row of the same kind, actor and subject (`Tx::notifications_add`), each
 account keeps its newest `NOTIFICATIONS_KEEP`, and the sweep deletes rows older than `NOTIFICATIONS_KEEP_DAYS`
 (`notifications_purge`). R4233000 (issue #4233): a row counts as seen once its owner opens or answers what it is
-about. Reading a daily board (or acting there) marks that game's `dailyMove`/`dailyEnded` rows read inside the
-read's own transaction (`daily::games::game_json`, `expired_json`); accepting or declining a daily challenge or a
+about. Reading a daily board (or acting there) marks that game's `dailyMove`/`dailyEnded` rows read, and the
+accepted `dailyAnswered` row whose payload `matchId` is the game (R5638000), inside the
+read's own transaction (`Tx::notifications_mark_game`, in `daily::games::game_json` and `expired_json`); accepting or declining a daily challenge or a
 friend request, entering a lobby and a friend's read of a shared replay each mark that subject's row read after
 their own commit (`notifications::mark_subject`, which pushes the owner's social frame when it changed a row and
 logs a failure as `notifications.mark_failed` without failing the act). The sender's own `dailyEnded` row is
@@ -1634,6 +1639,21 @@ replaced. The column's bytes stay in `card_totals`' files until a `vacuum full p
 call. RLS is on with no policy and no grant, as the totals; `tests/sql/60_card_tallies.sql` holds the upsert's
 additions, the slot check and a re-apply.
 
+Migration 0107 adds the rolled-up card totals (R5368000), and rolls nothing up itself. `card_rollups` is keyed as
+`card_tallies`, its `patch` a play version's first version, with `card_tallies`' 53 tally columns in their order
+and `card_totals`' `turns` and `co`; `card_thin_tallies` is keyed as `card_tallies` with the 42 breakdown columns
+alone. The retention loop's `stats.roll_up` step (`api::stats::roll_up_totals`) rolls up every shipped version
+before the run `snapshot_filing` keeps, oldest first and `STATS_ROLL_UP_VERSIONS_PER_PASS` a pass, each under
+the fold's advisory locks of that version in a transaction of its own: the tallies are added in SQL as a fold
+adds them, the drills read back and added by `CardTotal::add` (co-played cards cut to `CO_PLAYED_KEPT`), then
+the version's `card_tallies` and `card_totals` rows are deleted. A load reads beside `card_tallies`, in one
+statement, `card_rollups` when it reads every patch and files or merges the play versions
+(`CardRows::reads_rollups`), and `card_thin_tallies`, under each rolled version's own patch, for any other read:
+one that names its patches, or keeps every total under its own patch (the admin scripts'). A binary from before 0107 reads neither: while it serves, during a deploy, its versions table
+misses the versions already rolled up. A retcon after 0107 renames both tables' patches and every rolled row's
+co-played record ids (`crates/tools/src/retcon.rs`). `tests/sql/61_card_rollups.sql` holds the upserts'
+additions, the checks and a re-apply.
+
 ## Tests
 
 ```
@@ -1671,6 +1691,7 @@ transaction restores every table when it fails, claims are single-shot). `tests/
 runs every case against `Db::Fake` always and against `Db::Pg` when `DATABASE_URL` is set, which is
 what `tests/db/run.sh` sets, so a change to the store goes there. RLS and triggers are a property of
 real Postgres, so only the three Docker suites check them (CI's `db` job).
+`tests/store/stats_plans.rs` seeds the statistics' tables and holds each read's generic plan to its key (R5369000).
 
 `actor::perf` (#3429) plays random-policy matches at once through the actor on the in-memory store, on
 a runtime of `SERVER_PERF_WORKER_THREADS` workers. Daily, `perf_server_holds_its_budgets` holds the

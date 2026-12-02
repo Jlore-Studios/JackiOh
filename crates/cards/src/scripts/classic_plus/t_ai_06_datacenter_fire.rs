@@ -1,15 +1,10 @@
-//! T-AI-6 Datacenter Fire (SPEC §8.7 row T-AI-6, §7, B8). (2) Spell, AI, Token.
-//!   Base:    "Destroy all Field Spells. Deal 1 damage to each hero for each one destroyed."
-//!   Radiant: "Destroy all enemy Field Spells. Deal 2 damage to the enemy hero for each one destroyed."
-//!   Engine:  "The Field Spells on both sides (Traps and Field Traps are not), an Ivory Tower included
-//!            whatever it has fused (R418, R588); Indestructible ones (#98) survive and don't count. The
-//!            damage is one instance per hero, 1 (Radiant 2) times the count, through §4.4, so Spell
-//!            Damage raises it once (§4.4 step 0); none destroyed, no damage. The base face burns your
-//!            own Claude's Datacenter too while it stands in its backrow zone; animated, it is a Unit
-//!            (R383) and stays (R588). Its preview is the damage each hero would take now. Tunes: none."
-//!
-//! The sweep and the count are one engine verb (`destroy_field_spells_and_hit`, effects/datacenter.rs);
-//! the preview reads the same count (`field_spells_doomed`) times the face's number, before Spell Damage (R280).
+//! T-AI-6 Datacenter Fire (SPEC §8.7 row T-AI-6, §7, B8, §4.4, §4.5, R418, R588, R383, R280).
+//! One engine verb (`destroy_field_spells_and_hit`, effects/datacenter.rs) sweeps and counts: Field Spells on
+//! both sides (not Traps), an Ivory Tower included whatever it has fused (R418, R588); Indestructible ones
+//! survive and don't count. The damage is one instance per hero, N times the count, through §4.4 (Spell Damage
+//! raises it once, step 0); none destroyed, no damage. The base face burns your own Claude's Datacenter too
+//! while it stands in its backrow zone; animated, it is a Unit (R383) and stays (R588). The preview reads the
+//! same count (`field_spells_doomed`) times the face's number, before Spell Damage (R280).
 
 use jackioh_engine::effects::{FieldSpellSide, SweepReader, destroy_field_spells_and_hit, field_spells_doomed};
 use jackioh_engine::prelude::*;
@@ -22,12 +17,10 @@ struct ByFaceDamage {
     radiant: i32,
 }
 
-/// §8.7: 1 damage per Field Spell on the base face, 2 on the Radiant. An AI card declares no params (B8).
 const DAMAGE_PER: ByFaceDamage = ByFaceDamage { base: 1, radiant: 2 };
 
-/// R280: the formula as each face prints it, read off the catalog text so it is always a substring.
-/// Matches `/Deal \d+ damage to [^.]+ for each one destroyed/` by hand (no regex crate in a pure crate,
-/// SURFACE §8).
+/// R280: the formula as each face prints it, read off the catalog text so it is always a substring; matched by
+/// hand (no regex crate in a pure crate, SURFACE §8).
 fn formula_in(text: &str) -> String {
     const HEAD: &str = "Deal ";
     const MIDDLE: &str = " damage to ";
@@ -52,7 +45,6 @@ fn formula_in(text: &str) -> String {
     panic!("T-AI-6's text names no damage formula: {text}");
 }
 
-/// The face's sweep (`"any"` or `"enemy"`) and its preview.
 fn fire(side: &'static str, damage_per: i32, label: String) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
@@ -80,9 +72,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// T-AI-6 Datacenter Fire — SPEC §8.7 row T-AI-6, BUILD M9 Classic+ row T-AI-6 (§4.5). Each hero's hit
-// is one `damage` event of N, so a per-hit cap (C+ #11 Anime Armor) caps it once, and an Ivory Tower
-// holding a Unit (R418) is swept: both are proved with fixtures in the engine's tests.
+// §4.5. A per-hit cap (C+ #11 Anime Armor) caps each hero's one `damage` event once; an Ivory Tower holding a Unit (R418) is swept.
 #[cfg(test)]
 mod tests {
     use crate::merged;
@@ -91,14 +81,14 @@ mod tests {
     use crate::scenario;
 
     const FIRE: &str = "classicplus-t-ai-06";
-    const DATACENTER: &str = "classicplus-078"; // Claude's Datacenter: a Field Spell
-    const TWINSPELL: &str = "core-079"; // Twinspell: a Field Spell
-    const FARM: &str = "core-058"; // Rush Token Farm: a Field Spell
-    const HEROIC_POWER: &str = "core-098"; // Heroic Power: a Field Spell, Indestructible
-    const BEAR: &str = "core-060"; // Bear Honeypot: a Trap
-    const BREAD: &str = "core-018"; // Bread and Butter: a Field Trap
-    const SOLARIUS: &str = "classicplus-038"; // Solarius: Unit printing Spell Damage +2
-    const BAUBLE: &str = "classicplus-061"; // Bauble Bubble: "Death: Add 2 Stockpiles to your hand. Each costs 0."
+    const DATACENTER: &str = "classicplus-078"; // Claude's Datacenter
+    const TWINSPELL: &str = "core-079"; // Twinspell
+    const FARM: &str = "core-058"; // Rush Token Farm
+    const HEROIC_POWER: &str = "core-098"; // Heroic Power: Indestructible
+    const BEAR: &str = "core-060"; // Bear Honeypot
+    const BREAD: &str = "core-018"; // Bread and Butter
+    const SOLARIUS: &str = "classicplus-038"; // Solarius
+    const BAUBLE: &str = "classicplus-061"; // Bauble Bubble
     const STOCKPILE: &str = "core-005";
     const VANILLA: &str = "core-008";
 
@@ -219,7 +209,6 @@ mod tests {
 
             #[test]
             fn r588_r383_an_animated_field_spell_standing_in_a_unit_zone_is_a_unit_there_neither_destroyed_nor_counted() {
-                // C+ #12.8 Frostspatula, "Animated on your turn": p1's turn starts and it steps into a unit zone.
                 let mut s = scenario(json!({
                     "active": "p2",
                     "p1": { "hand": [FIRE, VANILLA], "backrow": [up("classicplus-012-8", 1)], "library": [VANILLA] },

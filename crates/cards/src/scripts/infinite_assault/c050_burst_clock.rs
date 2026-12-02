@@ -1,10 +1,6 @@
-//! SPEC §8.13 IA #50 Burst Clock ((1) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Gain {mana} mana this turn. Lose ({loss}) mana next turn." (mana 2, loss 1)
-//!   Radiant: "Gain {mana} mana this turn. Lose ({loss}) mana next turn." (mana 3, loss 1)
-//!
-//! The gain is this turn's mana (`gain_mana`, §2.3, §6.3), which may pass the max; the loss is a
-//! next-turn rider (`next_turn_mana`, as M #18 Expedition12's), read at the next refresh, never
-//! below 0.
+//! SPEC §8.13 IA #50 Burst Clock (R4577000).
+//! The gain is this turn's mana (`gain_mana`, §2.3, §6.3), which may pass the max; the loss is M #18's
+//! next-turn rider (`next_turn_mana`), read at the next refresh, never below 0.
 
 use jackioh_engine::prelude::*;
 
@@ -25,7 +21,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #50 Burst Clock — SPEC §8.13 row 50.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -41,7 +36,6 @@ mod tests {
         }))
     }
 
-    /// p1's next turn: the opponent's turn passes, and p1's refresh has run.
     fn next_turn(s: &mut Scenario) {
         s.end_turn();
         s.end_turn();

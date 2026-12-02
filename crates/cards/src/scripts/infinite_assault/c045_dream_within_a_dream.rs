@@ -1,21 +1,12 @@
-//! IA #45 Dream Within a Dream (SPEC §8.13 row 45), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Summon a copy of every enemy Unit for yourself. They have Brittle 1."
-//!   Radiant: "Summon a copy of every enemy Unit for yourself. They have Brittle 2."
-//!
-//! Every enemy Unit a Spell may reach is copied (R4453000); the copies land for their
-//! controller (R57) and are given Brittle once they stand, one count on the base face and two
-//! on the Radiant face. With no enemy Unit, nothing is summoned and nothing is given (R129).
-//!
-//! Engine: `summon_copy`, `give_brittle` (R4586009). Built by C2 (#4586).
+//! IA #45 Dream Within a Dream (SPEC §8.13 row 45) (R4577000).
+//! Every enemy Unit a Spell may reach is copied (R4453000); the copies land for their controller (R57)
+//! and are given Brittle once they stand (R4586009). With no enemy Unit, nothing happens (R129).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-045";
 
-/// "Brittle N" on the copies.
-/// A Spell declares no number it prints unless the cross test names why it is fixed
-/// (`tests/cross/params.rs`, R1748003): the two counts are that file's `FIXED` Brittle rows.
+/// Not declared: `tests/cross/params.rs` lists them as `FIXED` Brittle rows (R1748003).
 const BASE_BRITTLE: i32 = 1;
 const RADIANT_BRITTLE: i32 = 2;
 
@@ -61,7 +52,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #45 Dream Within a Dream — SPEC §8.13 row 45 (R4586009).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -70,7 +60,7 @@ mod tests {
     use super::ID;
     use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const STOCKPILE: &str = "core-005"; // Stockpile
     const LEFT: &str = "core-001";
     const RIGHT: &str = "core-008";
 

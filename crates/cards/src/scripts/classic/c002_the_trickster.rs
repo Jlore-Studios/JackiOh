@@ -1,13 +1,7 @@
-//! C #2 The Trickster (SPEC §8.6 row 2, §6.3 Cost; R65, R70). Unit, Human, cost 1, Common,
-//! 2/1 → 4/2.
-//!   Base:    "Cry: Your next Trap or Field Spell costs ({discount}) less."
-//!   Radiant: "Cry: Your next Trap or Field Spell costs (0)."
-//!
-//! The modifier is a price rule on its controller (B5 E15, `addCostRule`) that lasts "until used": it
-//! reaches Traps, Field Traps and Field Spells ("Trap" names "Field Trap" too), and the first play of
-//! one whose price it changed spends it, whatever turn that is. A Spell or a Unit never reaches it.
-//! R65 floors the price at (0); a cast pays nothing, so it never uses the rule (R70). The Radiant
-//! face's "costs (0)" is a `setTo`, which wins over every add (B5 E15).
+//! C #2 The Trickster (SPEC §8.6 row 2, §6.3 Cost; R65, R70, R177).
+//! A price rule on its controller (B5 E15, `addCostRule`) lasting until used: it reaches Traps, Field
+//! Traps and Field Spells, and the first play of one whose price it changed spends it, on any turn. R65
+//! floors at (0); a cast pays nothing, so never uses it (R70). The Radiant `setTo` beats every add (B5 E15).
 
 use jackioh_engine::effects::add_cost_rule;
 use jackioh_engine::prelude::*;
@@ -28,7 +22,7 @@ pub fn script() -> CardScripts {
     };
 
     let radiant = Script {
-        // "costs (0)": the declared number `setCost` (R386).
+        // R386: the declared `setCost`.
         cry: Some(hook(|ctx| {
             vec![add_cost_rule(json_as(json!({
                 "rule": { "types": REACHES, "setTo": param(&*ctx, "setCost") },
@@ -41,10 +35,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #2 — SPEC §8.6 row 2, BUILD M9 Classic row C 2: the next Trap, Field Trap or Field Spell costs (2)
-// less, waiting across turns (R65 floors at (0)); a cast never uses it (R70), shown by Classic+ #37
-// Wardrum's end-of-turn cast Trap; the opponent's view shows −1 (R177); radiant: (0); tuned number
-// read through `param()` (R386).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -56,13 +46,13 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const TRICKSTER: &str = "classic-002";
-    const TWO_TRAP: &str = "classic-052"; // Final Gambit: Trap that answers nothing these tests do (Unlicensed Experimentation, core-085 since issue #3136)
+    const TWO_TRAP: &str = "classic-052"; // Final Gambit: a Trap that answers nothing these tests do
     const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
     const TESLA: &str = "classic-005"; // Tesla: a Field Trap
     const FIELD_SPELL: &str = "stand-in (3) Field Spell";
     const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
     const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const WARDRUM: &str = "classicplus-037"; // Wardrum: Divine Shield, "End of turn: Cast a copy of a random Spell, Field Spell or Trap you played this turn."
+    const WARDRUM: &str = "classicplus-037"; // Wardrum: casts a copy of a Trap played this turn
 
     use crate::js;
 
@@ -217,7 +207,7 @@ mod tests {
                 s.play(SHEEPISH, json!({ "zone": 1 })); // before the Trickster: full price
                 s.play(TRICKSTER, json!({}));
                 s.end_turn(); // Wardrum casts a copy of the Sheepish
-                // The played Sheepish and the cast copy: two plays of it, the second paying nothing (R70).
+                // Two plays of it; the cast copy pays nothing (R70).
                 let plays = s
                     .events()
                     .iter()

@@ -1032,7 +1032,9 @@ core-t-ghoul: # Ghoul Token
 classic-001: # Curse of the Forgotten Classic
   flavour: The forgotten remember everything, especially who forgot them.
   voice:
-    cast: Remember me? Nobody remembers.
+    cast:
+      - Remember me? Nobody remembers.
+      - They all forgot me.
   zh:
     name: 遗忘经典之诅咒
     base: 你对手的放逐区中每有一张牌，便对敌方英雄造成{damage}点伤害。抽{draw}张牌。
@@ -1052,7 +1054,9 @@ classic-002: # The Trickster
 classic-003: # Book of Heal
   flavour: "Chapter one: put the bandage on the right way round."
   voice:
-    cast: Chapter one. Stop the bleeding.
+    cast:
+      - Chapter one. Stop the bleeding.
+      - Chapter two. Bandage up.
   zh:
     name: 治疗之书
     base: 为一个目标恢复{heal}点生命值。
@@ -1060,7 +1064,11 @@ classic-003: # Book of Heal
 classic-004: # Palantir
   flavour: It sees far. It sees too far. It mostly sees you reading.
   voice:
-    cast: The seeing stone shows me everything.
+    cast:
+      - The seeing stone shows me everything.
+      - The stone sees far.
+      - Nothing hides from me.
+    whenever: I saw that coming.
   zh:
     name: 帕兰提尔
     base: "光环：你的对手每回合最多只能抽{drawLimit}张牌。\n当你的对手打出一张法力值消耗为(2)的法术时，献祭这张牌以夺取它，并由你施放它。"
@@ -1070,7 +1078,9 @@ classic-004: # Palantir
 classic-005: # Tesla
   flavour: He sparks, he hums, and he does not care to share the lane.
   voice:
-    cast: Bzzt! Intruder detected.
+    cast:
+      - Bzzt! Intruder detected.
+      - Voltage at maximum.
   zh:
     name: 特斯拉
     base: "活化，吸血\n当你的对手召唤一个单位时揭示：对其造成{damage}点伤害。然后将这张牌作为一个守备表示的单位召唤。\n之后的单位不会受到伤害。"
@@ -1088,7 +1098,11 @@ classic-006: # Cloaked Toe Cracker
 classic-007: # InfiniScepter
   flavour: A sceptre that keeps a spell in its pocket for later.
   voice:
-    cast: Power without end, right in my hand.
+    cast:
+      - Power without end, right in my hand.
+      - Into my pocket, spell.
+      - Saved for later.
+    activate: Once more, forever.
   zh:
     name: 无限权杖
     base: "战吼：从你的手牌中放逐一张法力值消耗为({costLimit})或更低的法术。\n激活：施放一张该法术的复制。"
@@ -1099,6 +1113,7 @@ classic-008: # Pickle
   flavour: Sour, briny, and impossible to choose around.
   voice:
     cast: You're in a real pickle now!
+    delayed: Choose wisely, sourpuss!
   zh:
     name: 左右为难
     base: 在你的对手的下个回合开始时，他们选择{choices}次：随机弃掉{discard}张牌，放逐其牌库底部的{exile}张牌，或者由你抽{draw}张牌。
@@ -1106,7 +1121,11 @@ classic-008: # Pickle
 classic-009: # Income Tax
   flavour: The more you take, the more the tax collector takes.
   voice:
-    cast: Pay up. The taxman always collects.
+    cast:
+      - Pay up. The taxman always collects.
+      - File in triplicate.
+      - Audit time, citizen.
+      - Every coin is counted.
   zh:
     name: 所得税
     base: 当你的对手在一个回合内抽的牌达到{draws}张时揭示：对手选择保留一张牌，并将其余的手牌交给你。
@@ -1124,7 +1143,9 @@ classic-010: # Exile
 classic-011: # Mind Melt
   flavour: A quick look, a quiet hand, and fewer options than before.
   voice:
-    cast: Your thoughts are mine to read.
+    cast:
+      - Your thoughts are mine to read.
+      - Melting your thoughts now.
   zh:
     name: 心灵熔化
     base: "可交易\n查看你对手的手牌。从中放逐{cards}张牌。"
@@ -1143,6 +1164,7 @@ classic-013: # Boots on the Ground
     play: Boots on the ground, sir!
     attack: Move, move, move!
     death: Man down! Man down!
+    whenAttacks: Boots moving out!
   zh:
     name: 地面部队
     base: "冲锋\n当此单位攻击时，抽{draw}张牌。"
@@ -1161,6 +1183,7 @@ classic-015: # Nose Hunter
     play: I can smell a good card.
     attack: I smell weakness.
     death: Nose to the ground, forever.
+    activate: Sniff, sniff. Gotcha.
   zh:
     name: 打鼻猎人
     base: 激活♾️：随机弃掉一张牌。放逐你对手牌库底部的{exile}张牌。
@@ -1168,7 +1191,9 @@ classic-015: # Nose Hunter
 classic-016: # Book of Flame
   flavour: "Page one: fire. Page two: more fire."
   voice:
-    cast: Page one hundred. Everything burns.
+    cast:
+      - Page one hundred. Everything burns.
+      - Page two. More fire.
   zh:
     name: 烈焰之书
     base: "践踏\n造成{damage}点伤害。"
@@ -1184,7 +1209,9 @@ classic-017: # Counterspell
 classic-018: # Glitch in the System
   flavour: A typo in reality, and every matching card goes missing.
   voice:
-    cast: Error. Error. Reality not found.
+    cast:
+      - Error. Error. Reality not found.
+      - Segmentation fault, everywhere.
   zh:
     name: 系统故障
     base: 选择一个数字。放逐场上所有法力值消耗等于该数字的牌。
@@ -1192,7 +1219,9 @@ classic-018: # Glitch in the System
 classic-019: # Lizard's Breath
   flavour: One breath, and the lizard decides what you meant by it.
   voice:
-    cast: Hiss! Smell that lizard breath!
+    cast:
+      - Hiss! Smell that lizard breath!
+      - Morning breath, lizard style.
   zh:
     name: 蜥蜴吐息
     base: 造成{damage}点伤害。你最大的牌堆会追加其效果：牌库，抽{draw}张牌；墓地，获得{mana}点法力值；放逐区，额外造成{extraDamage}点伤害。数量相同时，以先列出的牌堆为准。
@@ -1204,6 +1233,7 @@ classic-020: # The Power to Punish
   flavour: Pick your punishment. All three are on the menu.
   voice:
     cast: Every sin shall be punished.
+    activate: Choose your punishment.
   zh:
     name: 惩戒之力
     base: 激活：抉择：造成{damage}点穿透伤害；你的对手随机弃掉{discards}张牌；或者选择一个单位，它会在你的下个回合开始时被消灭。
@@ -1214,6 +1244,7 @@ classic-021: # Turtinator
     play: Shell shocked and ready to roll.
     attack: Shell slam!
     death: Flipped on my back again.
+    activate: Load the turret!
   zh:
     name: 龟结者
     base: 激活：献祭另一个单位。造成等同于{multiplier}×其攻击力的伤害。
@@ -1232,6 +1263,7 @@ classic-023: # Devil's Pact
   flavour: Signed in ink, paid in cards, read in flames.
   voice:
     cast: Sign here. Your soul, please.
+    activate: Burn the fine print.
   zh:
     name: 恶魔契约
     base: "可交易，法术伤害+1，不可摧毁\n战吼：随机弃掉{discards}张牌。\n激活：在本回合中，你打出的每张牌都会被替换为一张烈焰之书。"
@@ -1239,7 +1271,9 @@ classic-023: # Devil's Pact
 classic-024: # Book of Knowledge
   flavour: Knowledge is power. Power is more cards.
   voice:
-    cast: Knowledge is power. Read on.
+    cast:
+      - Knowledge is power. Read on.
+      - Footnotes, endless footnotes.
   zh:
     name: 知识之书
     base: 抽{least}-{most}张牌。
@@ -1247,7 +1281,9 @@ classic-024: # Book of Knowledge
 classic-025: # Lag in the System
   flavour: Hold on, it's buffering. The cheap stuff is gone.
   voice:
-    cast: Please... wait... buffering...
+    cast:
+      - Please... wait... buffering...
+      - Loading... please hold...
   zh:
     name: 系统延迟
     base: 放逐场上所有法力值消耗为({threshold})或更低的牌。
@@ -1255,7 +1291,9 @@ classic-025: # Lag in the System
 classic-026: # Rapid Draw
   flavour: Draw fast, think fast, toss the worst.
   voice:
-    cast: Fastest hands in the west!
+    cast:
+      - Fastest hands in the west!
+      - Quick hands, quicker draw!
   zh:
     name: 急速抽牌
     base: 抽{draw}张牌。然后随机弃掉{discard}张牌。
@@ -1273,7 +1311,11 @@ classic-027: # Pestilent Slime
 classic-028: # Second Wind
   flavour: Once you've lost everything, the old stuff starts looking good.
   voice:
-    cast: Not done yet. Deep breath.
+    cast:
+      - Not done yet. Deep breath.
+      - Back on my feet.
+      - Breathe in, start over.
+      - The old stuff shines.
   zh:
     name: 重振旗鼓
     base: "不可摧毁\n战吼：弃掉你的手牌并放逐你的牌库。\n光环：你牌库和墓地中的每张牌都拥有闪回。你每回合拥有+{mana}点法力值。"
@@ -1281,7 +1323,9 @@ classic-028: # Second Wind
 classic-029: # Book of Vital Kill
   flavour: Thirteen is an unlucky number. Ask the hero who got it.
   voice:
-    cast: The final chapter. How tragic.
+    cast:
+      - The final chapter. How tragic.
+      - Thirteen. Unlucky you.
   zh:
     name: 致命之书
     base: "将一名英雄的生命值设为13。\n结束回合。"
@@ -1315,9 +1359,14 @@ classic-032: # Felinor Feelings
 classic-033: # Joro
   flavour: He drops in front of the hit and smiles about it.
   voice:
-    play: Come closer, little one. Into my web.
+    play:
+      - Come closer, little one. Into my web.
+      - The web is ready.
     attack: Caught you.
-    death: My web... unravels...
+    death:
+      - My web... unravels...
+      - Spun my last thread.
+    hurt: My silk holds.
   zh:
     name: 乔罗
     base: 当这张牌在你的手牌中时：你的对手用一张法术以你的一个单位为目标时，召唤这张牌，并使其成为新的目标。
@@ -1333,7 +1382,9 @@ classic-034: # Ancient Acquisition
 classic-035: # Prep
   flavour: Measure twice, cast once.
   voice:
-    cast: Stretch, plan, prepare. Go time.
+    cast:
+      - Stretch, plan, prepare. Go time.
+      - Ready, set, prepared.
   zh:
     name: 伺机
     base: "在本回合中，你的下一张法术的法力值消耗减少({discount})点。\n加码(+2)：并从你的牌库中随机抽取一张法术。"
@@ -1349,7 +1400,9 @@ classic-036: # Burn
 classic-037: # Last Hurrah
   flavour: One night of everything. One morning of nothing.
   voice:
-    cast: One last hurrah, together!
+    cast:
+      - One last hurrah, together!
+      - Everything, all tonight!
   zh:
     name: 最后的狂欢
     base: "可交易\n抽光你的牌库。使你手牌中的{flashback}张随机牌获得闪回。"
@@ -1357,7 +1410,9 @@ classic-037: # Last Hurrah
 classic-038: # Jackiestan Auctioneer
   flavour: Going once, going twice, sold to the player in lane three.
   voice:
-    cast: Going once, going twice, sold!
+    cast:
+      - Going once, going twice, sold!
+      - Do I hear more?
   zh:
     name: 杰基斯坦拍卖师
     base: "活化\n当你在一个回合内打出的牌达到{plays}张时揭示。\n这张牌揭示后：每当你打出一张牌，抽{draw}张牌并对敌方英雄造成{damage}点伤害。"
@@ -1367,7 +1422,9 @@ classic-038: # Jackiestan Auctioneer
 classic-039: # Outbreak
   flavour: It starts with one sniffle and ends with a crowd.
   voice:
-    cast: Cough. Cough. It's spreading.
+    cast:
+      - Cough. Cough. It's spreading.
+      - Everyone's catching it.
   zh:
     name: 疫情爆发
     base: 在一个永久物上放置{tokens}个瘟疫指示物。如果它是敌方永久物，且其带有的瘟疫指示物数量不少于其法力值消耗，夺取它。否则，它每带有一个瘟疫指示物，便抽{drawPer}张牌。
@@ -1378,6 +1435,7 @@ classic-040: # MC Tech
     play: Mic check, one two, tech in!
     attack: Drop the beat!
     death: Mic drop.
+    hurt: Feedback on the mic!
   zh:
     name: 精控技师
     base: 战吼：如果你的对手控制{threshold}个或更多永久物，随机夺取其中一个。
@@ -1396,6 +1454,7 @@ classic-042: # Transmutable Toxins
   flavour: Bad for them, good for you, terrible for the lab.
   voice:
     cast: Bubbling toxins, ever changing.
+    activate: A drop for you.
   zh:
     name: 嬗变毒素
     base: "光环：你的单位每带有一个瘟疫指示物，便获得+{stats}/+{stats}。敌方单位每带有一个瘟疫指示物，便获得−{stats}/−{stats}。\n激活：在{tokens}个随机单位上各放置一个瘟疫指示物。"
@@ -1403,7 +1462,10 @@ classic-042: # Transmutable Toxins
 classic-043: # Plague Nuke
   flavour: The cleanest board in the world, and the noisiest.
   voice:
-    cast: Duck and cover. Then cough.
+    cast:
+      - Duck and cover. Then cough.
+      - Fallout, with sniffles.
+      - Cough. Boom. Cough.
   zh:
     name: 瘟疫核弹
     base: 消灭所有单位。它们原本每带有一个瘟疫指示物，你便获得{mana}点法力值。
@@ -1413,7 +1475,11 @@ classic-043: # Plague Nuke
 classic-044: # Back from the GY
   flavour: Some cards just don't stay down.
   voice:
-    cast: They're back, and they're grumpy.
+    cast:
+      - They're back, and they're grumpy.
+      - Rise, sleepers, rise.
+      - No rest tonight.
+      - Up from the dirt.
   zh:
     name: 墓地归来
     base: 从你的墓地中召唤法力值消耗总计为({budget})或更低的单位。放逐这张牌。
@@ -1421,9 +1487,14 @@ classic-044: # Back from the GY
 classic-045: # Nature Titan
   flavour: A titan of moss and patience. Every step grows something.
   voice:
-    play: The forest walks with me.
+    play:
+      - The forest walks with me.
+      - Moss follows my steps.
     attack: The forest strikes!
-    death: Return me to the earth.
+    death:
+      - Return me to the earth.
+      - Back to the soil.
+    whenAttacks: Roots, take hold!
   zh:
     name: 自然泰坦
     base: "献祭1\n战吼及当此单位攻击时：抽{draw}张牌并为你的英雄恢复{heal}点生命值。"
@@ -1444,6 +1515,7 @@ classic-047: # Recurring Felinor
     play: Meow. I always come back.
     attack: Again and again!
     death: See you next life, meow.
+    hurt: Hiss! That stung!
   zh:
     name: 轮回猫族
     base: "战吼：施放远古征集。\n当这张牌在你的墓地中时：你的一张陷阱揭示时，将这张牌移回手牌。"
@@ -1474,6 +1546,7 @@ classic-050: # Voidwalker
     play: From the void, I walk.
     attack: Into the void.
     death: Back into the dark.
+    hurt: The void endures.
   zh:
     name: 虚空行者
     base: "战吼：放逐双方墓地中的所有牌。\n光环：即将进入墓地的牌会改为被放逐。"
@@ -1491,7 +1564,9 @@ classic-051: # Back Breaker
 classic-052: # Final Gambit
   flavour: The last move turns the whole game around.
   voice:
-    cast: All in. Winner takes everything.
+    cast:
+      - All in. Winner takes everything.
+      - Checkmate, in one.
   zh:
     name: 最后一搏
     base: 当一次命中将使你的英雄的生命值降至0或更低时揭示：取消这次命中。然后为你的英雄恢复{heal}点生命值并抽{draw}张牌。
@@ -1502,6 +1577,7 @@ classic-053: # Plague Crawler
     play: Crawling... closer... closer...
     attack: Crawling in...
     death: Squish.
+    whenever: Itchy... and wiser.
   zh:
     name: 瘟疫爬行者
     base: "战吼：在一个永久物上放置{tokens}个瘟疫指示物。\n每当有瘟疫指示物被放置在此单位上时，抽{draw}张牌。"
@@ -1509,7 +1585,9 @@ classic-053: # Plague Crawler
 classic-054: # Rewind
   flavour: Play it again. And again. Nobody gets bored.
   voice:
-    cast: Rewind. Let's try that again.
+    cast:
+      - Rewind. Let's try that again.
+      - Back to the start.
   zh:
     name: 倒带
     base: 触发你在场上或墓地中的一个单位的战吼。
@@ -1518,6 +1596,7 @@ classic-055: # Book of Wildfire
   flavour: The forest fire that spells itself.
   voice:
     cast: This chapter spreads like wildfire.
+    whenever: New cover, same fire.
   zh:
     name: 野火之书
     base: "造成{damage}点伤害。\n回合结束时：变为另一张随机书牌。"
@@ -1525,9 +1604,14 @@ classic-055: # Book of Wildfire
 classic-056: # Spell Tyrant
   flavour: Old spells, new orders, one last show.
   voice:
-    play: All magic bows to me.
+    play:
+      - All magic bows to me.
+      - Old spells, new orders.
     attack: Kneel!
-    death: My spells... betray me...
+    death:
+      - My spells... betray me...
+      - My reign... ends.
+    hurt: You dare strike me?
   zh:
     name: 法术暴君
     base: 战吼：选择你墓地中至多{spells}张法术。施放它们，然后将其放逐。
@@ -1535,7 +1619,9 @@ classic-056: # Spell Tyrant
 classic-057: # Echo
   flavour: It always says the last thing anyone said.
   voice:
-    cast: Again... again... again...
+    cast:
+      - Again... again... again...
+      - Once more... once more...
   zh:
     name: 回响
     base: 这张牌具有任意一名玩家打出的上一张法术的文本；如果还没有法术被打出，则具有幸运币的文本。
@@ -1544,6 +1630,7 @@ classic-058: # Common Resources
   flavour: What's yours is shared, from the bottom up.
   voice:
     cast: Share and share alike, comrades.
+    startOfTurn: Your share, comrade.
   zh:
     name: 公共资源
     base: 回合开始时：从你对手的牌库底部抽{cards}张牌。
@@ -1563,7 +1650,9 @@ classic-059: # Plague Doctor
 classic-060: # Pile On
   flavour: Everything in, all at once, and none of it leaves.
   voice:
-    cast: Everybody pile on!
+    cast:
+      - Everybody pile on!
+      - Everyone in the pile!
   zh:
     name: 一拥而上
     base: "招募你牌库中的所有永久物。\n如果这张牌即将进入你的墓地，改为将其置于你的牌库底部。"
@@ -1574,6 +1663,7 @@ classic-061: # Plague Bringer Goliath
     play: I bring the plague. Tremble.
     attack: Rot beneath me!
     death: Even giants rot.
+    hurt: Tickles. Achoo.
   zh:
     name: 瘟疫使者歌利亚
     base: "献祭1，突袭，践踏\n战吼：放置{tokens}个瘟疫指示物。抽{draw}张牌。"
@@ -1582,6 +1672,7 @@ classic-062: # Living Bomb
   flavour: A ticking fever that makes everyone nervous.
   voice:
     cast: Tick, tock. Tick, tock.
+    startOfTurn: Time's up. Boom.
   zh:
     name: 活动炸弹
     base: "战吼：放置一个瘟疫指示物。\n在每名玩家的回合开始时：消灭该玩家控制的所有带有瘟疫指示物的永久物。"
@@ -1598,6 +1689,7 @@ classic-064: # Malzahar's Recycler
   flavour: Throw two out, pull two in. The machine is always hungry.
   voice:
     cast: The void recycles all things.
+    activate: Feed the machine.
   zh:
     name: 玛尔扎哈的回收机
     base: "激活：随机弃掉2张牌。\n每当你弃掉牌时，抽同样数量的牌。"
@@ -1606,6 +1698,7 @@ classic-065: # Ace in the Hole
   flavour: Keep it close. Flip it when it counts.
   voice:
     cast: Always keep an ace hidden.
+    endOfTurn: Flip it. Watch.
   zh:
     name: 暗藏王牌
     base: 回合结束时：抛一枚硬币。如果是正面，这张牌揭示：招募{recruits}张牌。
@@ -1646,6 +1739,7 @@ classic-069: # Plague Charger
     play: Hooves of pestilence, riding in!
     attack: Gallop!
     death: The ride ends here.
+    hurt: Still galloping!
   zh:
     name: 瘟疫冲锋者
     base: "冲锋\n此单位带有瘟疫指示物时，具有先攻。\n此单位每带有一个瘟疫指示物，便获得+{attack}攻击力。"
@@ -1653,7 +1747,9 @@ classic-069: # Plague Charger
 classic-070: # Book of Plague
   flavour: The chapter you don't want to read aloud.
   voice:
-    cast: Do not lick the pages.
+    cast:
+      - Do not lick the pages.
+      - Chapter one, sniffles.
   zh:
     name: 瘟疫之书
     base: 抉择：放置{tokens}个瘟疫指示物，或者将{cards}张随机瘟疫牌置入你的手牌。
@@ -1671,7 +1767,9 @@ classic-071: # Lane Eater
 classic-072: # Grand Counterspell
   flavour: The longer form of no.
   voice:
-    cast: Your magic ends here, entirely.
+    cast:
+      - Your magic ends here, entirely.
+      - A very long no.
   zh:
     name: 高阶法术反制
     base: 当你的对手打出一张法术、场地法术、陷阱或场地陷阱时揭示：反制它。
@@ -1690,6 +1788,7 @@ classic-074: # Corpse Plantation
   flavour: A field of stalks that grows only where something fell.
   voice:
     cast: Plant them deep. Harvest later.
+    activate: Harvest time, rise up.
   zh:
     name: 尸体种植园
     base: "战吼：在这张牌上放置{tokens}个瘟疫指示物。\n激活：你可以从你的墓地中打出一个单位，用瘟疫指示物代替法力值支付。你必须至少消耗1个瘟疫指示物。"
@@ -1708,6 +1807,7 @@ classic-076: # Plague Bringer
     play: Special delivery. It's contagious.
     attack: Achoo!
     death: Pass it on...
+    hurt: Bless you. Achoo!
   zh:
     name: 瘟疫使者
     base: "突袭\n战吼：放置{tokens}个瘟疫指示物。抽{draw}张牌。"
@@ -1726,6 +1826,7 @@ classic-078: # Mutate Spell
   flavour: Shape the sickness, and the sickness shapes them.
   voice:
     cast: Twist it, change it, mutate it.
+    activate: Shift and twist.
   zh:
     name: 突变法术
     base: 激活：从一个永久物上移除一个瘟疫指示物。如果它是敌方永久物，将其放逐。如果它是你的后场牌，抽{draw}张牌。如果它是你的单位，它攻击一个随机敌人{attacks}次。
@@ -1733,7 +1834,9 @@ classic-078: # Mutate Spell
 classic-079: # Risky Die
   flavour: Roll the die, keep the cheap ones, lose the rest.
   voice:
-    cast: Come on, lucky number!
+    cast:
+      - Come on, lucky number!
+      - Snake eyes? Never!
   zh:
     name: 风险骰子
     base: 抽{draw}张牌。它们的法力值消耗减少({discount})点。然后放逐其中法力值消耗高于({threshold})的每一张牌。
@@ -1741,9 +1844,14 @@ classic-079: # Risky Die
 classic-080: # BOOM! Big Max
   flavour: BOOM! It doesn't do subtle.
   voice:
-    play: Big Max goes BOOM!
+    play:
+      - Big Max goes BOOM!
+      - Big Max is here!
     attack: Boom time!
-    death: Kaboom!
+    death:
+      - Kaboom!
+      - Max go boom.
+    hurt: Max no flinch!
   zh:
     name: 砰！大麦克斯
     base: 献祭3，不可摧毁，陨坑，突袭，践踏
@@ -1752,6 +1860,7 @@ classic-081: # The Power to Thrive
   flavour: Pick your blessing. All three feel good.
   voice:
     cast: We don't survive. We thrive.
+    activate: Bloom and grow!
   zh:
     name: 兴盛之力
     base: 激活：抉择：为你的英雄恢复{heal}点生命值；抽{draw}张牌；或者使你手牌中一张牌的法力值消耗减少({discount})点。
@@ -1769,7 +1878,9 @@ classic-082: # Sheeople
 classic-083: # Flame Lance
   flavour: A spear of fire that keeps going after it hits.
   voice:
-    cast: Skewered and roasted!
+    cast:
+      - Skewered and roasted!
+      - Lance through them!
   zh:
     name: 炎枪术
     base: "践踏\n对一个单位造成{damage}点伤害。"
@@ -1778,6 +1889,7 @@ classic-084: # Lockdown
   flavour: Nothing moves once the bolts drop.
   voice:
     cast: Nobody in, nobody out.
+    activate: Lockdown lifted.
   zh:
     name: 全面封锁
     base: "不可摧毁，陨坑\n在一个永久物被打出后，锁定其区域。\n激活：献祭这张牌。"
@@ -1785,9 +1897,14 @@ classic-084: # Lockdown
 classic-085: # King Wagtoggle
   flavour: He trades cards with a handshake and a grin.
   voice:
-    play: You no take candle! Bow to king!
+    play:
+      - You no take candle! Bow to king!
+      - Swap swap, king wins!
     attack: King says attack!
-    death: King... no more candle...
+    death:
+      - King... no more candle...
+      - Candle goes out...
+    hurt: Ow! King is hurt!
   zh:
     name: 瓦格托尔国王
     base: 战吼：与你的对手交换牌库。
@@ -1806,6 +1923,7 @@ classic-087: # Plague Chalice
   flavour: A cup with a number, and the number says no.
   voice:
     cast: Drink deep. Cheers.
+    whenever: Spit it out.
   zh:
     name: 瘟疫圣杯
     base: "这张牌进入场上时带有X个瘟疫指示物。\n光环：反制被打出的每一张法力值消耗等于这张牌上瘟疫指示物数量的牌。"
@@ -1826,6 +1944,7 @@ classic-089: # Paul Allen's Ghost
     play: I have some unfinished business.
     attack: Boo.
     death: Shutting down, for good.
+    hurt: Still haunting.
   zh:
     name: 保罗·艾伦的幽灵
     base: "圣盾\n若要以攻击以外的任何方式将此单位作为目标，玩家还必须随机弃掉{discard}张牌。"
@@ -1833,7 +1952,12 @@ classic-089: # Paul Allen's Ghost
 classic-090: # In Too Deep
   flavour: One more quest. Then one more. Then just one more.
   voice:
-    cast: Deeper and deeper we go.
+    cast:
+      - Deeper and deeper we go.
+      - Just one more quest.
+      - No turning back now.
+      - The bottom calls us.
+    whenever: Quest complete. Deeper.
   zh:
     name: 越陷越深
     base: "不可摧毁\n你完成的每个任务都会提供奖励；你选择的奖励决定你的下一个任务。"

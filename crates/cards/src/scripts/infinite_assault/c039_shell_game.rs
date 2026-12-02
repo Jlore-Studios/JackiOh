@@ -1,13 +1,7 @@
-//! IA #39 Shell Game (SPEC §8.13 row 39), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Set a Figment. Then draw a card for each face-down card you have, up to three."
-//!   Radiant: "Set a Figment. Then draw a card for each face-down card you have, up to five."
-//!
-//! Its own Figment lands first, so the count reads it too (R4586001): a face-down card of its
-//! controller's — one set by its Cloaked counts, a Revealed one does not. The draw is one card
-//! per face-down card, up to the face's cap. With none, no card is drawn (R61).
-//!
-//! Engine: a Figment `summon`, then `draw` per face-down card (R4586001). Built by C2 (#4586).
+//! IA #39 Shell Game (SPEC §8.13 row 39) (R4577000).
+//! Its own Figment lands first, so the count reads it too (R4586001): any face-down card of its
+//! controller's, one its Cloaked set included, a Revealed one not. One draw per face-down card, up to the
+//! face's cap; with none, none (R61).
 
 use jackioh_engine::prelude::*;
 
@@ -15,9 +9,7 @@ use crate::scripts::infinite_assault::c025_1_figment::set_figments;
 
 pub const ID: &str = "infiniteassault-039";
 
-/// The most cards the draw counts on the base face.
 const BASE_CAP: i32 = 3;
-/// The most cards the draw counts on the Radiant face.
 const RADIANT_CAP: i32 = 5;
 
 fn shell(cap: i32) -> Script {
@@ -47,7 +39,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #39 Shell Game — SPEC §8.13 row 39 (R4586001).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -57,7 +48,7 @@ mod tests {
     use crate::scenario;
 
     const FIGMENT: &str = "infiniteassault-025-1";
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const STOCKPILE: &str = "core-005"; // Stockpile
 
     fn cast(radiant: bool, seed: &str, backrow: Value) -> (Scenario, usize) {
         let mut s = scenario(json!({

@@ -1,26 +1,18 @@
-//! S #174 Aerelret (SPEC §8.10 row 174; R1849009, R1875002): (4) Trap, Epic, of the Stinkyscape set.
-//!   Base:    "{chance}% chance to reveal when an enemy Unit attacks: Summon a Warp Disruptor, then
-//!            {paragons|Paragon mk1|Paragon mk1s}. The attack goes on."
-//!   Radiant: the same, every summon Radiant.
-//! Engine: S #22 Gatinsir's chance to reveal (`revealChance`, R1849009) on an attack an enemy Unit
-//! declares, never a forced one (R121, R1875002): a hit fires it in §4.2 step 4's trap window, before
-//! the combat. It summons an S #23 Warp Disruptor into its controller's open backrow zone, then
-//! {paragons} S #72 Paragon mk1s (5/1 Units with Charge, Flying and Ranged) into open unit zones
-//! (R64), as many as fit, no Cry (R1); the attack then goes on as declared (ST9's AMBUSH, R1875002).
-//! Radiant: all six Radiant (Paragon mk1 10/2 with Pierce). Tunes: chance 30 ↑ (step 10, max 100),
-//! paragons 5 ↑.
+//! S #174 Aerelret (SPEC §8.10 row 174; §4.2; R1849009, R1875002, R121, R64, R1, R386).
+//! S #22 Gatinsir's chance to reveal (`revealChance`, R1849009) on an attack an enemy Unit declares, never a
+//! forced one (R121, R1875002): a hit fires in §4.2 step 4's trap window, before combat. It summons S #23
+//! Warp Disruptor into its open backrow zone, then `paragons` S #72 Paragon mk1s into open unit zones (R64),
+//! as many as fit, no Cry (R1); the attack then goes on as declared (ST9 AMBUSH). Radiant: all Radiant.
 
 use jackioh_engine::effects::summon;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-174";
 
-/// S #23 Warp Disruptor and S #72 Paragon mk1, what it summons.
 const WARP_DISRUPTOR: &str = "stinkyscape-023";
 const PARAGON_MK1: &str = "stinkyscape-072";
 
-/// The catalog's declared chance, read off the face that is up; the engine reads the card's own
-/// `chance` over it as it rolls (R386).
+/// The catalog's declared chance; the engine reads the card's own `chance` over it as it rolls (R386).
 fn declared_chance(radiant: bool) -> i32 {
     match crate::card_def(ID)
         .params
@@ -33,8 +25,7 @@ fn declared_chance(radiant: bool) -> i32 {
     }
 }
 
-/// R1875002: "when an enemy Unit attacks": an attack declared by a Unit its controller's opponent
-/// controls; a forced attack is declared by no one (R121).
+/// R1875002: an attack declared by a Unit the opponent controls; a forced attack has no declarer (R121).
 fn enemy_attacks(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     match event {
         GameEvent::AttackDeclared {
@@ -76,7 +67,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #174 Aerelret — SPEC §8.10 row 174, BUILD M12 row S 174.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -113,7 +103,7 @@ mod tests {
         s.state_mut().rng_cursor = cursor;
     }
 
-    // Differs from Scenario::last_count: whether any trap fired in the last step (a bool), not how many.
+    // Unlike Scenario::last_count: whether any trap fired in the last step, not how many.
     fn fired(s: &Scenario) -> bool {
         s.last_events().iter().any(|event| event.event_type() == GameEventType::TrapFired)
     }

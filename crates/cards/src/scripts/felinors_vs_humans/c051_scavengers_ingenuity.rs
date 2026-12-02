@@ -1,21 +1,15 @@
-//! FvH #51 Scavenger's Ingenuity (SPEC §8.14 row 51): (1) Spell, Common, of the Felinors vs Humans set.
-//!   Base:    "Draw a Felinor from your deck. Give it +{buff}/+{buff}." (buff 3)
-//!   Radiant: the same, buff 9.
-//!
-//! One random Felinor-tagged card of the caster's deck, any type (its tags now, granted ones counted,
-//! R923), picked with the match rng as the list reaches it (R60; a lone one is taken without a draw, and a
-//! deck with none gives nothing, R129), as Classic #35 Prep's deck pick. It is drawn by
-//! `draw_from_library`, a real draw: a full hand burns it (R4) and a cast on draw casts it (R58). Then each
-//! Felinor this run drew that is now in a hand or on the field is buffed where it landed by the declared
-//! `buff` (R386): the one picked, unless the hand cap burned it. The pick is the first part's memo and the
-//! buff reads the run's own draws, so a prompt the draw opens resumes over the same card (R113, R136).
-//! Both faces run one script: the Radiant face's 9 is its declared `buff`.
+//! FvH #51 Scavenger's Ingenuity (SPEC §8.14 row 51).
+//! One random Felinor-tagged card of the caster's deck, any type (tags now, granted ones counted, R923),
+//! picked with the match rng as the list reaches it (R60; a lone one taken without a draw; none, nothing,
+//! R129). A real draw (`draw_from_library`): a full hand burns it (R4), cast on draw casts it (R58). Then
+//! each Felinor this run drew, now in a hand or on the field, gets `buff` where it landed (R386). The pick
+//! is the first part's memo and the buff reads the run's own draws, so a prompt the draw opens resumes over
+//! the same card (R113, R136). One script: `param` reads `buff`.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-051";
 
-/// R60, R129: the Felinor of the caster's deck the draw takes, none from a deck with none.
 fn felinor_in_deck(ctx: &mut EffectContext<'_>) -> Vec<String> {
     let felinors: Vec<String> = zone_cards(&*ctx.state, ctx.controller, OffFieldZone::Library)
         .into_iter()
@@ -28,7 +22,7 @@ fn felinor_in_deck(ctx: &mut EffectContext<'_>) -> Vec<String> {
     ctx.rng.pick(&felinors).cloned().into_iter().collect()
 }
 
-/// R136: the Felinors this run drew for the caster that are in a hand or on the field now, each once.
+/// R136: each once.
 fn drawn_felinors(ctx: &mut EffectContext<'_>) -> Vec<String> {
     let mut ids: Vec<String> = Vec::new();
     for event in ctx.events.iter().skip(ctx.events_from) {
@@ -79,7 +73,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #51 Scavenger's Ingenuity — SPEC §8.14 row 51 (R60, R129).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -88,7 +81,7 @@ mod tests {
 
     use crate::scenario;
 
-    /// Stockpile: a Spell the hand keeps and the deck is filled with.
+    /// Stockpile: kept in hand and the deck's filler.
     const FILLER: &str = "core-005";
     /// Felinor Token: the deck's Felinor.
     const FELINOR: &str = "core-t-felinor";
@@ -101,13 +94,11 @@ mod tests {
         }))
     }
 
-    /// p1's one library Felinor.
     fn deck_felinor(s: &Scenario) -> String {
         let felinor = s.pile(P1, "library").into_iter().find(|card| card.def_id == FELINOR);
         must(felinor, "a Felinor in p1's deck").id
     }
 
-    /// The card's buffs, (attack, health).
     fn buffs_of(s: &Scenario, id: &str) -> (i32, i32) {
         let card = s.card(id);
         (card.buffs.attack, card.buffs.health)

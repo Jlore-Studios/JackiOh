@@ -1,35 +1,25 @@
-//! SPEC §8.14 FvH #45 Subject 9 ((3) Unit, Epic, 5/5 → 10/10), a card of the held Felinors vs Humans set
-//! (R5235000). Built by S09 (#5259).
-//!   Base:    "Cry: Draw {traps|Trap|Traps} from your deck. If your deck has fewer, add random Traps to your
-//!            hand to make up the rest." (5)
-//!   Radiant: "Cry: Recruit {traps|Trap|Traps}. If your deck has fewer, summon random Traps to make up the
-//!            rest." (5)
-//!
-//! Engine: the Cry (R1), FV2 #45's reading. "Trap" is a Trap or a Field Trap card. The base face draws up to
-//! the declared `traps` different Trap cards of its controller's deck, picked at random by the match rng (R60),
-//! each a real draw (`draw_from_library`: the hand cap, cast on draw, R55), then adds one random Trap of the
-//! shipped sets (R380) for each one the deck lacked (`add_random_from_catalog`). The Radiant face Recruits
-//! Traps top down, face-down into the backrow (R64), then summons a random Trap for each one the deck lacked;
-//! a full backrow stops both alike (R129). What the deck lacks is counted once, as the Cry reaches it, before
-//! any Trap leaves the deck, and the picks are drawn with it (`for_each_card`, R113), so a pause in between
-//! resumes over the same list. Tunes: traps 5 ↑, read by its Cry (R1748000).
+//! SPEC §8.14 FvH #45 Subject 9 (R5235000).
+//! The Cry (R1); "Trap" is a Trap or a Field Trap card. Base draws up to `traps` different deck Traps,
+//! picked by the match rng (R60), each a real draw (`draw_from_library`: hand cap, cast on draw, R55), then
+//! adds a random shipped Trap (R380) for each the deck lacked. Radiant Recruits Traps top down, face-down
+//! into the backrow (R64), then summons a random Trap for each lacked; a full backrow stops both (R129).
+//! The shortfall is counted once, as the Cry reaches it, before any Trap leaves the deck, and the picks
+//! drawn with it (`for_each_card`, R113), so a pause in between resumes over the same list. `traps` is read
+//! by its Cry (R1748000).
 
 use jackioh_engine::effects::{add_random_from_catalog, draw_from_library, recruit, summon_random};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-045";
 
-/// The key of one Trap the deck lacked, beside the drawn Traps' instance ids (which never read so).
+/// A Trap the deck lacked, beside the drawn Traps' instance ids (which never read so).
 const SHORTFALL: &str = "shortfall";
-/// The key of one Recruit of a Trap the deck holds.
 const RECRUIT: &str = "recruit";
 
-/// "Trap": a Trap or a Field Trap card.
 fn is_trap(kind: CardType) -> bool {
     matches!(kind, CardType::Trap | CardType::FieldTrap)
 }
 
-/// The Trap cards of the controller's deck, top first.
 fn deck_traps(ctx: &EffectContext<'_>) -> Vec<String> {
     let state: &GameState = ctx.state;
     zone_cards(state, ctx.controller, OffFieldZone::Library)
@@ -39,7 +29,7 @@ fn deck_traps(ctx: &EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-/// The catalog pool of the random Traps: every shipped Trap and Field Trap, no token (§5.1).
+/// Every shipped Trap and Field Trap, no token (§5.1).
 fn trap_pool() -> Value {
     json!({ "type": ["Trap", "Field Trap"] })
 }
@@ -98,7 +88,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #45 Subject 9 — SPEC §8.14 row 45 (R60, R64, R129, R380, R1748000).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -107,7 +96,7 @@ mod tests {
 
     use crate::scenario;
 
-    const FILLER: &str = "core-005"; // Stockpile: a Spell kept in hand and the deck's filler
+    const FILLER: &str = "core-005"; // Stockpile: kept in hand and the deck's filler
     const TRAP: &str = "stand-in (1) Trap";
     const FIELD_SPELL: &str = "core-006"; // Mana Well: a Field Spell, to fill a backrow zone
 

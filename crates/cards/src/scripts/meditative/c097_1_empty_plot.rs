@@ -1,20 +1,16 @@
-//! M #97.1 Empty Plot (SPEC §8.8 row 97.1, R1281). (0) Unit, Token (printed Common), 0/3 → 0/6.
-//!   Base:    "Can't attack. You may play a Unit on top of this, as if it had Stack."
-//!   Radiant: "Can't attack. You may play a Unit on top of this, as if it had Stack. When you do, Buff that Unit."
-//!   Engine:  "NEW: a pile base (STACK-BASE), a static flag: while the Plot acts (the top of its unit
-//!            zone), its controller's played Units may name its zone as if they had Stack, by the same
-//!            check in the legal zones and in the refusals, a Locked (R688) or reserved (R64) zone
-//!            excepted; the Unit tops the pile (§3.2), the Plot dormant beneath it (R13) until the cards
-//!            above it are gone; summons never stack on it, and the opponent cannot. On the Radiant face
-//!            the Unit gets one Buff (Upgrade, R386) as it is placed (§10.5 step 4), before its Cry, the
-//!            Plot's flag read at placement since the Plot is dormant by the time any trigger could
-//!            answer (MD-F12). Tunes: buffs 1 ↑, on the Radiant face only."
+//! M #97.1 Empty Plot (SPEC §8.8 row 97.1, §3.2, §10.5; R13, R64, R386, R688, R1281).
+//! A static flag (STACK-BASE): while the Plot acts (top of its unit zone), its controller's played
+//! Units may name its zone as if they had Stack, by the same check in the legal zones and the refusals,
+//! a Locked (R688) or reserved (R64) zone excepted; the Unit tops the pile (§3.2), the Plot dormant
+//! beneath it (R13). Summons never stack on it, nor does the opponent. The Radiant Buff (R386) lands
+//! as the Unit is placed (§10.5 step 4), before its Cry: the Plot is dormant by the time a trigger
+//! could answer, so its flag is read at placement.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-097-1";
 
-/// On the Radiant face, the Unit is Buffed (Upgraded) once as it lands.
+/// The Radiant face Buffs the Unit once as it lands.
 const BUFFS: i32 = 1;
 
 pub fn script() -> CardScripts {
@@ -36,7 +32,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// M 97.1 Empty Plot — SPEC §8.8 row 97.1, BUILD M10 row M 97.1.
 #[cfg(test)]
 mod tests {
     use super::{BUFFS, ID, script};
@@ -150,7 +145,7 @@ mod tests {
 
             s.play(FELINORS, json!({ "zone": 3 }));
 
-            // The summoned copy lands in the leftmost free zone (lane 2), never stacking in lane 1!
+            // The summoned copy lands in the leftmost free zone (lane 2), never stacking.
             let lane1_pile = jackioh_engine::zones::pile_at(s.state(), slot(P1, 1)).unwrap();
             assert_eq!(lane1_pile.len(), 1);
             assert_eq!(lane1_pile[0].def_id, ID);
@@ -196,7 +191,7 @@ mod tests {
 
             s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": top_id }] }));
 
-            // The top unit died, now Empty Plot resumes on top of lane 1!
+            // The top unit died: the Plot resumes on top of lane 1.
             let pile = jackioh_engine::zones::pile_at(s.state(), slot(P1, 1)).unwrap();
             assert_eq!(pile.len(), 1);
             assert_eq!(pile[0].def_id, ID);

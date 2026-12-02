@@ -1,25 +1,16 @@
-//! SPEC §8.12 S+ #156 Horizon Breaker (Unit 3/6 → 6/12, Starship Piece, cost 4, Epic), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Starship Piece
-//!            When launched, cast a random Terminus Card"
-//!   Radiant: "Starship Piece
-//!            When launched, cast a random Radiant Terminus Card"
-//!
-//! Starship Piece is a catalog keyword the engine plays: its death fuses a copy into its owner's Dormant
-//! Starship (R1852000), and "When launched" (`when_launched`, R1852003) runs only as part of that Starship,
-//! after its fused Cries; on the field it does nothing. R3552001: the launch casts one card drawn from every
-//! Terminus card of the shipped sets, tokens included (R380, R382, R1420), never this card (R387), through
-//! `castRandom`: the card is the Radiant face's Radiant and every choice of the cast is random, so nothing
-//! pauses for a prompt. A pick that is no Spell resolves as its own type: a Unit is summoned, a Trap set.
+//! SPEC §8.12 S+ #156 Horizon Breaker (R1420, R3535000, R3552001).
+//! Its death fuses a copy into the Dormant Starship (R1852000); `when_launched` (R1852003) runs only as part
+//! of that Starship, after its fused Cries. R3552001: casts one card from every shipped Terminus card, tokens
+//! included (R380, R382, R1420), never this card (R387), via `castRandom` (every choice random, nothing
+//! prompts); a pick that is no Spell resolves as its own type.
 
 use jackioh_engine::effects::{CastRandomArgs, CastRandomCount, cast_random};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-156";
 
-/// "Cast a random [Radiant] Terminus Card": one cast.
 const CASTS: i32 = 1;
 
-/// R3552001: "When launched, cast a random [Radiant] Terminus Card."
 fn breaker(radiant: bool) -> Script {
     Script {
         triggers: vec![when_launched("horizon-breaker", move |_ctx, _event| {
@@ -42,14 +33,12 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #156 Horizon Breaker — SPEC §8.12 row 156 (R3552001; R380, R382, R387, R1852000, R1852003).
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::{built_starship, launch_starship};
     use jackioh_engine::testkit::*;
 
-    /// The cards cast in `events`, in order, as (instance id, def id).
     fn casts(events: &[GameEvent]) -> Vec<(String, String)> {
         events
             .iter()
@@ -60,7 +49,6 @@ mod tests {
             .collect()
     }
 
-    /// Launches a Starship built of the Breaker on `seed`: the cards its launch cast.
     fn launched(seed: &str, radiant: bool) -> (Scenario, Vec<(String, String)>) {
         let (mut s, ship) = built_starship(
             seed,
@@ -74,7 +62,6 @@ mod tests {
         (s, made)
     }
 
-    /// The Terminus pool of the shipped sets, tokens included.
     fn pool() -> Vec<String> {
         crate::register_all();
         crate::query::query(&crate::query::terminus_cards())
@@ -89,7 +76,6 @@ mod tests {
         #[test]
         fn r3552001_launch_casts_a_random_terminus_card() {
             let pool = pool();
-            // The Core Terminus Unit and the Stinkyscape set's Terminus tokens are all in it.
             for id in ["core-100", "stinkyscape-004-1", "stinkyscape-004-4"] {
                 assert!(pool.iter().any(|def| def == id), "{id} is missing from {pool:?}");
             }

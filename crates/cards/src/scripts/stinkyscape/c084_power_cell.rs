@@ -1,11 +1,7 @@
-//! SPEC §8.10 Stinkyscape 84 Power Cell, a card of the Stinkyscape set.
-//!   Base:    "Shuffle {scraps} Metal Scraps into your deck." (4)
-//!   Radiant: the same (8).
-//!
+//! SPEC §8.10 Stinkyscape 84 Power Cell (R311, R80, R386).
 //! `shuffle_into` of fresh Metal Scraps (S #84.1) into its caster's deck, each at a random position,
 //! openly, so its owner's list shows them (R311); a full deck refuses the rest (R80). The Scraps are
-//! base Scraps on either face: the Radiant face prints only the larger number. Each one drawn later is
-//! cast on draw and gains a Resource (S #84.1). The number is the declared `scraps` (R386).
+//! base Scraps on either face: Radiant prints only the larger number (R386).
 
 use jackioh_engine::effects::shuffle_into;
 use jackioh_engine::prelude::*;
@@ -33,7 +29,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S 84 Power Cell — SPEC §8.10 row 84, BUILD M12 row S 84.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

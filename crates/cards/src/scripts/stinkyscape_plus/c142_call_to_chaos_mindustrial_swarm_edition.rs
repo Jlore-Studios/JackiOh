@@ -1,36 +1,19 @@
-//! SPEC §8.12 S+ #142 Call to Chaos (Mindustrial-Swarm Edition) (R28, R87, R423, R436, R3570000–R3570005),
-//! a card of the Stinkyscape+ set (R1420, R3535000). (4) Spell, Call to Chaos, Legendary.
-//!   Base:    "One of the following random effects: add 2 random Paperclip cards to your hand, they cost
-//!            (0), replenish 2 mana; add 2 random Evolved Swarm cards to your hand, they cost (0); summon
-//!            two random Radiant Units, make them GIGA; summon or cast 3 random Jlockeed cards; add 2
-//!            random Terminus cards to your hand, replenish 3 mana; add the Toxopid to your hand, it costs
-//!            (2); Toxic 3 and Burn 1 all enemies; for the rest of the game, when you launch a Starship,
-//!            cast a random Call to Chaos and summon a random (2) Cost Weapon; summon a Mindustrial Golem
-//!            and a Swarm Golem; cast a random Call to Chaos."
-//!   Radiant: "Three different random effects, resolved in the order listed: …" (the same ten).
-//!   Issue #3996 cut the two strongest entries' declared numbers (R3996200): `card3` 5 → 4 and `burn`
-//!   3 → 2, on both faces; the numbers are catalog data, so a replay of v0.6.5b reads its own. Issue #4154
-//!   cut every entry with a count of 3 or more and the Burn by one (R4154303): `card`, `card2` and `card4`
-//!   3 → 2, `card3` 4 → 3 and `burn` 2 → 1, so a replay of v0.6.6h reads its own as well. Issue #4783 cut
-//!   the two entries it judged out of line by about a fifth (R4783032): the Terminus entry's replenish 4
-//!   → 3 and the Toxopid's price (0) → (2), declared since then as `replenish` and `toxopidCost` on both
-//!   faces and read with `param_or`, so a replay of a definition that declares neither (v0.6.13h and
-//!   before) reads 4 and (0) and no script is kept (R2657006).
-//!
-//! Core #95's subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_MS_EFFECTS`,
-//! `subsystems/call_to_chaos_mindustrial_swarm.rs`): the roll, the announcement both players read (R436), the
-//! chain cap counting every edition's casts (R28) and the Radiant's order (R423) are shared by every edition.
-//! The face is passed explicitly, as C+ #73's file does. R3570000 reads the designer's text: "Refresh" is
-//! Replenish (§6.3, R364), the Toxopid is S+ #121, a Jlockeed pool takes Units (R3570003); the rest are
-//! R3570001 (Evolved), R3570002 (GIGA), R3570004 (the launch watch) and R3570005 (the recursion that never
-//! draws this card). Its Golems are S+ #142.1 and #142.2 (R3570006).
+//! SPEC §8.12 S+ #142 Call to Chaos (Mindustrial-Swarm Edition) (R28, R87, R423, R436, R3570000–R3570005,
+//! R1420, R3535000).
+//! Core #95's subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_MS_EFFECTS`): the roll,
+//! announcement (R436), chain cap (R28) and Radiant order (R423) are shared; the face is passed explicitly.
+//! R3570000: "Refresh" is Replenish (§6.3, R364), Toxopid is S+ #121, a Jlockeed pool takes Units (R3570003);
+//! R3570001 Evolved, R3570002 GIGA, R3570004 launch watch, R3570005 recursion never draws this card; Golems
+//! R3570006.
+//! Numbers are catalog data read with `param`/`param_or`, cut by R3996200, R4154303 and R4783032, so older
+//! replays read their own; a definition declaring neither `replenish` nor `toxopidCost` reads 4 and (0), no
+//! script kept (R2657006).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-142";
 
 pub fn script() -> CardScripts {
-    // §8.12: "One of the following random effects".
     let base = Script {
         cry: Some(hook(|_ctx| {
             vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
@@ -55,7 +38,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S+ #142 Call to Chaos (Mindustrial-Swarm Edition) — SPEC §8.12 row 142, R3570000–R3570005.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -73,7 +55,6 @@ mod tests {
     const SWARM_GOLEM: &str = "stinkyscapeplus-142-2";
     const CRYSTAL: &str = "stinkyscape-132"; // Defensive Crystal: a Starship Piece
 
-    /// What every Call to Chaos prints.
     const CALL_PRICE: i32 = 4;
     const SEED: &str = "chaos-mindustrial-swarm";
     /// How many cursors the sweeps of the table walk.
@@ -123,7 +104,6 @@ mod tests {
         s
     }
 
-    /// The base face, rolling `entry`.
     fn chaos(entry: &str, p1: Value, p2: Value) -> Scenario {
         chaos_in(SEED, cursor_in(SEED, entry), p1, p2)
     }
@@ -179,13 +159,10 @@ mod tests {
             }
         }
         assert_eq!(subsystems::CHAOS_MS_EFFECTS.len(), 10);
-        // The badge of entry 8 is its own clause.
         assert_eq!(label_of("launchWatch"), subsystems::CHAOS_MS_LAUNCH_WATCH_LABEL);
     }
 
-    /// R3996200, R4154303: issue #3996 cut the Jlockeed entry's count 5 → 4 and the afflict entry's Burn
-    /// 3 → 2; issue #4154 cut the three counts of 3 to 2, the Jlockeed count to 3 and the Burn to 1, on both
-    /// faces, and left the Toxic as it was.
+    /// R3996200, R4154303: the two cuts' counts, on both faces; the Toxic is unchanged.
     #[test]
     fn r3996200_r4154303_the_nerfs_cut_the_counts_and_the_burn_and_leave_the_toxic() {
         crate::register_all();
@@ -200,8 +177,7 @@ mod tests {
         }
     }
 
-    /// R4783032: issue #4783 cut the Terminus entry's replenish 4 → 3 and raised the Toxopid's price
-    /// (0) → (2), both declared on both faces.
+    /// R4783032: Terminus replenish 4 → 3 and Toxopid price (0) → (2), both faces.
     #[test]
     fn r4783032_the_terminus_replenish_is_3_and_the_toxopid_costs_2_on_both_faces() {
         crate::register_all();
@@ -218,8 +194,7 @@ mod tests {
         assert_eq!(label_of("toxopid"), "Add the Toxopid to your hand, it costs (2)");
     }
 
-    /// R4783032, R2657006: under a definition that declares neither number, as every one through
-    /// v0.6.13h, the Terminus entry replenishes 4 and the Toxopid costs (0), as they printed then.
+    /// R4783032, R2657006: a definition declaring neither number replenishes 4 and prices the Toxopid (0).
     #[test]
     fn r4783032_r2657006_a_definition_declaring_neither_number_replenishes_4_and_adds_the_toxopid_at_0() {
         crate::under_kept_as(
@@ -441,7 +416,7 @@ mod tests {
             assert!(summons > 0 && casts > 0, "{summons} summoned, {casts} cast");
         }
 
-        /// R4783032: the replenish is the declared `replenish`, 3 since issue #4783 (4 before).
+        /// R4783032: the replenish is the declared `replenish`.
         #[test]
         fn r3570000_r4154303_r4783032_entry_terminus_adds_two_terminus_cards_then_replenishes_three() {
             const REPLENISH: i32 = 3;
@@ -471,7 +446,7 @@ mod tests {
             assert!(tokens > 0, "R3570000: the Terminus pool takes tokens");
         }
 
-        /// R4783032: the Toxopid's price is the declared `toxopidCost`, (2) since issue #4783 ((0) before).
+        /// R4783032: the Toxopid's price is the declared `toxopidCost`.
         #[test]
         fn r3570000_r4154300_r4783032_entry_toxopid_adds_the_toxopid_at_2_and_nothing_else() {
             const PRICE: i32 = 2;
@@ -481,8 +456,7 @@ mod tests {
             assert_eq!(toxopids.len(), 1);
             assert_eq!(toxopids[0].cost_override, Some(PRICE));
             assert_eq!(cost_of(&s, toxopids[0]), PRICE);
-            // Since issue #4154 its first hand arrival adds no Crawler (R4154300; through v0.6.6h it did,
-            // R3560000).
+            // No Crawler on its first hand arrival (R4154300; R3560000 before v0.6.6h).
             let others: Vec<&CardInstance> = added.iter().filter(|card| card.def_id != TOXOPID).collect();
             assert!(others.is_empty(), "{others:?}");
         }
@@ -579,9 +553,7 @@ mod tests {
             assert!(!s.unit_at(P1, 1).radiant && !s.unit_at(P1, 2).radiant);
         }
 
-        /// R3570005: the tenth entry's own pick never draws this card, though the pool holds it since the
-        /// set ships; another edition's recursion may. The other editions run nothing here, so a pick
-        /// of this card could only be the tenth entry's.
+        /// R3570005: the tenth entry's own pick never draws this card; no other edition runs here.
         #[test]
         fn r3570005_entry_recast_never_casts_this_edition() {
             crate::register_all();

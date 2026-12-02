@@ -1,34 +1,27 @@
-//! #59 Unbiased Immigration (SPEC §8.3): Field Spell, cost 2 embiggen 4, Rare. "Activate: add a random card
-//! to your hand (Embiggened (+2): it costs (0))" / radiant "A random Radiant card (Embiggened (+2): it costs
-//! (0))". Engine cell: "Non-token pool excluding #59", every set's (R380; §8).
-//! Embiggen travels in play action (R81, §10.6). Pool query excludes def (#59, §5.1, R387).
-//! Drawn via RNG (R60; Radiant R74); embiggened discounts costMod (R766, R65; burns if full, R4, §2.4, R78).
-//!
-//! An Activate since issue #3139 (R384), once a turn on its controller's turn with no price: it no longer
-//! fires on its own at the start of a turn. The Embiggened price is read as the Activate runs
-//! (`ctx.embiggened`, built from the instance, R65), so it is remembered turns after the play. Through
-//! v0.5.11r (`script_v0_5_11o`, kept, R767000) it was a start-of-turn trigger.
+//! #59 Unbiased Immigration (SPEC §8.3; R380, §8, R81, §10.6, R387, §5.1, R60, R74, R766, R65, R4, §2.4, R78, R384).
+//! An Activate (R384): once a turn on its controller's turn, no price. Embiggen travels in the play action
+//! (R81, §10.6); the pool excludes #59 (§5.1, R387); drawn via RNG (R60; Radiant R74); embiggened discounts
+//! costMod (R766, R65; burns if full, R4, §2.4, R78). The Embiggened price is read as the Activate runs
+//! (`ctx.embiggened`, built from the instance, R65), so it is remembered turns after the play.
+//! `script_v0_5_11o` (kept, R767000) is the start-of-turn trigger of v0.5.11r and before.
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-059";
 
-/// §5.1's "a random card": the non-token catalog of every set (R380), minus this card (R387).
 fn card_pool() -> Value {
     json!({ "excludeDefId": ID })
 }
 
-/// One add. `ctx.embiggened` is the price this Field Spell was played for (R65), read at the moment
-/// the hook resolves rather than remembered by the script, so the two faces differ only in the
-/// radiant flag they put on the created card (§5.2, R74).
+/// One add. `ctx.embiggened` is the price it was played for (R65), read as the hook resolves; the faces
+/// differ only in the radiant flag on the created card (§5.2, R74).
 fn add_random_card(ctx: &EffectContext, as_radiant: bool) -> Effect {
     let mut args = json!({ "query": card_pool(), "count": 1 });
     if as_radiant {
         args["radiant"] = json!(true);
     }
-    // "(Embiggened (+2): it costs (0))" — the Embiggened version, not the mana actually spent after discounts. The
-    // (0) is the declared number `setCost` (R386).
+    // The Embiggened version, not the mana actually spent after discounts; the (0) is `setCost` (R386).
     if ctx.embiggened {
         args["costOverride"] = json!(param(ctx, "setCost"));
     }
@@ -43,7 +36,6 @@ fn start_of_turn_radiant() -> Hook {
     hook(|ctx| vec![add_random_card(ctx, true)])
 }
 
-/// "Activate: Add a random card to your hand." (R384): once a turn, no price.
 fn immigrate(as_radiant: bool) -> ActivationDecl {
     ActivationDecl {
         id: "immigrate".to_string(),
@@ -71,8 +63,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the script v0.5.11r and the versions before it ran, a start-of-turn trigger; `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: v0.5.11r and before, a start-of-turn trigger; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: Script {
@@ -86,11 +77,9 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-// #59 Unbiased Immigration (SPEC §8.3, BUILD M4-T4 row 59). Rulings proved here: R65 (the chosen
-// embiggen price is the cost, and `costOverride` starts the calculation), R81 (embiggen travels in
-// the `play` action and opens no prompt), R384 (an Activate: once a turn, on its controller's turn, and no
-// longer at the start of a turn), R60 and §5.1 (the pool: no tokens, never #59), R74 (the added card is Radiant
-// by flag).
+// Proved here: R65 (the embiggen price is the cost, `costOverride` starts the calculation), R81 (embiggen
+// opens no prompt), R384 (once a turn, on its controller's turn), R60 and §5.1 (no tokens, never #59), R74
+// (the added card is Radiant by flag).
 #[cfg(test)]
 mod tests {
     use super::script_v0_5_11o;
@@ -101,9 +90,8 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    /// The card the Field Spell ADDED, told apart from the card the same start of turn DREW: a draw also
-    /// goes through `add_to_hand` and so emits `addedToHand` too, but only after its own `drawn` event
-    /// (engine/src/draw.rs).
+    /// The card the Field Spell ADDED, told apart from the card the same start of turn DREW (a draw also
+    /// emits `addedToHand`, but after its own `drawn` event, engine/src/draw.rs).
     fn added_cards(g: &Scenario) -> Vec<CardInstance> {
         let drawn: IndexSet<String> = g
             .last_events()
@@ -138,7 +126,6 @@ mod tests {
         json!({ "field": [{ "def": "core-008", "lane": 1 }], "library": ["core-011", "core-016"] })
     }
 
-    /// R380: "a random card" names no set, so the pool is every set's non-token cards but #59 itself.
     fn card_pool() -> Vec<String> {
         crate::query::pool("core-059", &json_as(json!({})))
             .iter()
@@ -189,8 +176,7 @@ mod tests {
             "p1": merged(busy(), json!({ "hand": ["core-059", "core-005"] })),
             "p2": merged(busy(), json!({ "hand": ["core-005"] })),
         }));
-        // The setup builder takes `radiant` on the field and the backrow only, so a radiant card that has to
-        // be PLAYED is flagged on the hand instance (reported as a harness gap).
+        // The setup builder takes `radiant` on the field and backrow only: flag the hand instance.
         g.card_mut("core-059").radiant = radiant;
         g
     }
@@ -210,7 +196,6 @@ mod tests {
             assert_eq!(added.cost_override, None);
         }
 
-        /// Issue #3139: "Start of turn" is gone, the Field Spell adds a card only when it is activated.
         #[test]
         fn r384_it_adds_nothing_at_the_start_of_a_turn_on_its_own() {
             let mut g = standing(false);
@@ -252,7 +237,6 @@ mod tests {
             assert_eq!(g.hand(PlayerId::P2).len(), before + 1);
         }
 
-        /// It can be used the turn it lands (summoning sickness does not apply to an Activate).
         #[test]
         fn r384_it_serves_the_turn_it_is_played() {
             let mut g = in_hand(false);
@@ -274,7 +258,6 @@ mod tests {
             assert_eq!(added.cost_override, None);
         }
 
-        /// R65: `ctx.embiggened` reaches the Activate's run: the instance's embiggened flag, as the old hook.
         #[test]
         fn r65_paid_4_the_added_card_costs_0() {
             let mut g = in_hand(false);
@@ -328,7 +311,6 @@ mod tests {
                 assert_eq!(g.state().active, P1);
             }
 
-            // Every card this Field Spell has added is free, on this turn and on the ones after it.
             assert_eq!(added.len(), 3);
             for card in added {
                 assert_eq!(card.cost_override, Some(0));
@@ -367,7 +349,6 @@ mod tests {
             }
         }
 
-        /// R767000: through v0.5.11r it added a card at the start of its controller's turn, with no Activate.
         #[test]
         fn r767000_the_script_kept_for_v0_5_11o_adds_a_card_at_the_start_of_its_controllers_turn() {
             let kept = script_v0_5_11o();

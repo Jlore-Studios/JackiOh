@@ -1,15 +1,10 @@
-//! S #12.3 Psychic Scream (SPEC §8.10 row S 12.3; §3.2, §6.3, R12, R1867006): (4) Spell,
-//! Other-Origins, Token (printed Epic).
-//!   Base:    "Shuffle all permanents into your opponent's deck."
-//!   Radiant: "Shuffle all permanents into your opponent's deck. Each costs ({surcharge}) more (up
-//!            to (4))." — surcharge 2, the Radiant face alone.
-//!
-//! reset (R78), a unit token ceasing (R11); a Dormant card and anything beneath a Stack pile never
-//! match the scope (R13, R1839000). The card becomes the opponent's, owner and controller alike
-//! (R12), so it lands in their deck (R311), a full one refusing the rest to the opponent's
-//! graveyard (R80, R316). The Radiant surcharge is R1704003's take-back figured in the hook:
-//! `surcharge` less the overshoot past SURCHARGE_UP_TO, whole from an X-cost card (an X is no cost
-//! a number may move), so the raise lands before the move and every card still stands for it (R174).
+//! S #12.3 Psychic Scream (SPEC §8.10 row S 12.3; §3.2, §6.3, R12, R1867006).
+//! Each permanent is shuffled in reset (R78), a unit token ceasing (R11); a Dormant card and anything
+//! beneath a Stack pile never match the scope (R13, R1839000). The card becomes the opponent's, owner and
+//! controller (R12), so it lands in their deck (R311), a full one refusing the rest to their graveyard
+//! (R80, R316). The Radiant surcharge is R1704003's take-back figured in the hook: `surcharge` less the
+//! overshoot past `SURCHARGE_UP_TO`, whole from an X-cost card (an X is no cost a number may move), so
+//! the raise lands before the move and every card still stands for it (R174).
 
 use jackioh_engine::prelude::*;
 
@@ -21,7 +16,7 @@ const SURCHARGE_UP_TO: i32 = 4;
 fn psychic_scream(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            // Every permanent on the field of both sides, in R68 order.
+            // In R68 order.
             let scope: BoardScope =
                 json_as(json!({ "side": "any", "rows": ["units", "backrow"] }));
             let ids: Vec<String> =
@@ -30,8 +25,7 @@ fn psychic_scream(radiant: bool) -> Script {
             let mut effects = Vec::new();
             for id in ids {
                 if radiant {
-                    // R1704003's take-back off the card's own cost now: the raise stops at the cap,
-                    // and an X-cost card takes none of the raise.
+                    // R1704003: the raise stops at the cap, and an X-cost card takes none.
                     let raise = match find_instance(&*ctx.state, &id)
                         .and_then(|card| own_cost(&*ctx.state, card))
                     {
@@ -65,7 +59,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #12.3 Psychic Scream — SPEC §8.10 row S 12.3, BUILD M12 row S 12.3 (R11, R1867006, R80).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -78,10 +71,10 @@ mod tests {
     const SCREAM: &str = "stinkyscape-012-3";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace
-    const FOUR: &str = "stand-in (4) 7/7 R14/14"; // a (4) Unit (Silly Silas, until #4353 made him (6))
+    const FOUR: &str = "stand-in (4) 7/7 R14/14";
     const WELL: &str = "core-006"; // Mana Well: a Field Spell
     const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
-    const SHEEP: &str = "core-t-sheep"; // Sheep Token: Unit token.
+    const SHEEP: &str = "core-t-sheep"; // Sheep Token
     const FILLER: &str = "core-005";
 
     fn shuffled(s: &Scenario) -> Vec<String> {
@@ -94,7 +87,6 @@ mod tests {
             .collect()
     }
 
-    /// #3142: it costs (4) on both faces, where it cost (3).
     #[test]
     fn it_costs_4_on_both_faces() {
         for radiant in [false, true] {
@@ -203,8 +195,7 @@ mod tests {
             );
         }
 
-        /// R4821000: R11 ends the token on its way into a deck with room as well, reported `ceased`
-        /// as a full deck reports it, and no `shuffledIn` names it.
+        /// R4821000: R11 ends it as a full deck does.
         #[test]
         fn r4821000_a_unit_token_into_a_deck_with_room_is_gone_reported_ceased_never_shuffled_in() {
             let mut s = scenario(json!({

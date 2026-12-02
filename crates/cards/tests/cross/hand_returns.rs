@@ -1,15 +1,11 @@
-//! A card's return to its hand: the price it returns with, and §5.1's end-of-turn return (SPEC §2.4,
-//! §5.1, §10.5 step 7, R4, R78, R153, R155). Polish-4 edge-case hunt: https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md.
-//! Paths and testkit: docs/v0.3.0/SURFACE.md §4.1, §8.
-//!  - R4: a price a card is given as it returns to a hand (#31's "+1", #37r's "costs 1 less") is its
-//!    price in that hand. A full hand burns the card instead (§2.4), and the burned card keeps its cost.
-//!  - R155, R153: the end-of-turn return belongs to the Spell its own play landed in the graveyard. One
-//!    cast on the other player's turn (R70) is cleared at that turn's cleanup, §6.2's "End of turn".
-//!  - R215: a hand card reaching a graveyard, or a card landing from the resolving zone, is reset as one
-//!    leaving the field is (R78): it comes back printed, with no link of a chain (R28), "costs 0" only in hand.
-//!  - R215, §10.3: radiant #52's "costing 0" is announced with a `costChanged` once the card has landed.
-//!  - R766, R429: a return Spell played at a price comes back at its printed cost (#23), and so does
-//!    #31, except for the climb its own returns gave it, which comes back too.
+//! A card's return to its hand: the price it returns with, and §5.1's end-of-turn return (SPEC §2.4, §5.1, §10.5 step 7, R4,
+//! R78, R153, R155; SURFACE §4.1, §8).
+//!  - R4: a price given to a card as it returns to a hand (#31's "+1", #37r's "costs 1 less") is its price there; a full hand burns it (§2.4).
+//!  - R155, R153: the end-of-turn return belongs to the Spell its own play landed in the graveyard; one cast on the other
+//!    player's turn (R70) is cleared at that turn's cleanup (§6.2).
+//!  - R215: a hand card reaching a graveyard, or landing from the resolving zone, is reset as one leaving the field is (R78), no chain
+//!    link (R28); R215, §10.3: radiant #52's "costing 0" is announced with a `costChanged` once landed.
+//!  - R766, R429: a return Spell played at a price comes back at its printed cost (#23), and so does #31, plus its own climb.
 
 use jackioh_engine::PlayerId::{P1, P2};
 use jackioh_engine::effects::bounce;
@@ -34,16 +30,13 @@ const CHAOS: &str = "core-095";
 
 use super::{fixture, scenario};
 
-/// Whether a base #95's single roll at `cursor` is `effect`, the pick 095's own tests use (R28).
 fn rolls(seed: &str, cursor: u32, effect: &str) -> bool {
     subsystems::roll_chaos_effects(&mut Rng::new(seed, cursor), false, None)
         .first()
         .is_some_and(|rolled| rolled.name == effect)
 }
 
-/// Whether a #95 play's events show its roll casting #95 itself, the play's second `cardPlayed`. "Cast a
-/// random Call to Chaos" picks the edition from the pool of every set (R380) on the roll's own rng, so a
-/// cursor rolling the recast does not pin the edition (095's own `recast_of_core_cursor`).
+/// Whether a #95 play's events show its roll casting #95 itself; the recast's edition comes from the pool of every set (R380), so a cursor does not pin it.
 fn recasts_core(events: &[GameEvent]) -> bool {
     events
         .iter()
@@ -80,8 +73,7 @@ mod r4_a_card_a_full_hand_burns_keeps_its_cost_without_the_price_of_a_return_it_
 
         g.end_turn();
 
-        // "Return to hand with cost +1": the hand is full, so the card is burned back to the graveyard
-        // (§2.4) and never returns, and the +1 was the price of that return.
+        // The hand is full, so the card is burned (§2.4); the +1 was the price of that return.
         g.expect_in_zone(&equation.id, "graveyard");
         assert_eq!(g.card(&equation.id).cost_mod, 0);
     }
@@ -154,8 +146,7 @@ mod r215_a_hand_card_that_reaches_a_graveyard_is_the_printed_card_again {
      {
         let mut g = scenario(json!({
             "p1": {
-                // Zao Gao's discard is random (R354), so the hand it discards from is the Eater and one
-                // other card, and both go; Reminisce comes from the library afterwards.
+                // Zao Gao's discard is random (R354): the Eater and one other card both go.
                 "hand": [CORPSE_EATER, ZAO_GAO, STOCKPILE],
                 "field": [{ "def": POINTMASTER, "lane": 1 }],
                 "library": [REMINISCE, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA],
@@ -167,7 +158,6 @@ mod r215_a_hand_card_that_reaches_a_graveyard_is_the_printed_card_again {
             panic!("setup: p2's lane-1 unit");
         };
 
-        // A 4/4 dies while the Eater is in hand: it gains +4/+4 (§8 #89).
         g.attack(POINTMASTER, &prey.id);
         g.expect_in_zone(&prey.id, "graveyard");
         assert_eq!(g.stats(&eater.id).attack, 6);
@@ -197,7 +187,6 @@ mod r215_a_hand_card_that_reaches_a_graveyard_is_the_printed_card_again {
         g.end_turn();
         assert_eq!(g.state().active, P1);
         assert_eq!(g.hand(P1).len(), 10);
-        // Twinspell's Activate gives Craft a Card an Echo repeat, whose card the full hand burns.
         g.activate(TWINSPELL, json!({}));
         g.play(CRAFT, json!({}));
         let mut i = 0;
@@ -234,10 +223,7 @@ mod r215_a_card_that_lands_from_the_resolving_zone_is_the_printed_card_again {
     #[test]
     fn r215_r28_r87_a_call_to_chaos_cast_at_the_end_of_a_chain_taken_back_from_the_graveyard_and_played_starts_a_chain_of_its_own()
      {
-        // The played #95 stands in for the 19th link (R28's counter); its roll casts the 20th, which R87
-        // sends to the graveyard and #72 Reminisce takes back. Played from hand it starts a chain of its
-        // own, so its recast casts one where the link at the cap cast nothing. Any seed: the cursor is
-        // searched.
+        // The played #95 stands in for the 19th link (R28); its roll casts the 20th, which R87 sends to the graveyard and #72 takes back. Any seed: the cursor is searched.
         let seed = "inv-r5-chaos-chain";
         let at_cap = |cursor: u32| {
             let mut s = scenario(
@@ -316,9 +302,7 @@ mod r155_5_1_an_end_of_turn_return_belongs_to_the_turn_the_spell_was_played_on {
     #[test]
     fn r155_r70_a_return_spell_cast_on_the_opponents_turn_does_not_come_back_at_the_end_of_its_casters_next_turn_5_1_6_2()
      {
-        // p2's #9 Moths makes the Panther attack and kill it, so p1 draws 2 on p2's turn (R426): a
-        // cast-on-draw Spell with #23's end-of-turn return (R155's flag), cast on p2's turn (§2.4, R70). A
-        // cast on draw is no play (R2179002), so cleanup finds its flag in the graveyard, not a turn log.
+        // p2's Moths makes the Panther die, so p1 draws 2 on p2's turn (R426): a cast-on-draw Spell with #23's return (R155) (§2.4, R70). A cast on draw is no play (R2179002), so cleanup finds its flag in the graveyard.
         let mut s = scenario(json!({
             "p1": { "field": [PREM_PANTHER], "hand": [RENO], "library": [RENO, RENO, RENO, RENO] },
             "p2": { "field": [{ "def": MOTHS, "damage": 10 }], "hand": [RENO], "library": [RENO, RENO, RENO, RENO] },
@@ -355,14 +339,12 @@ mod r155_5_1_an_end_of_turn_return_belongs_to_the_turn_the_spell_was_played_on {
 
         s.end_turn();
         assert_eq!(s.state().active, P2);
-        // The cast happened on p2's turn, and the Spell landed in p1's graveyard (§10.5 step 7).
         assert!(s.events().iter().any(
             |event| matches!(event, GameEvent::CardPlayed { instance_id, .. } if *instance_id == cod.id)
         ));
         s.expect_in_zone(&cod.id, "graveyard");
 
-        // §5.1 and R155: whichever reading of "at the end of that turn", nothing of the return is left once
-        // the turn it was played on is over.
+        // §5.1, R155: whichever reading of "at the end of that turn", nothing of the return is left once it is over.
         s.end_turn();
         assert_eq!(s.state().active, P1);
         let after_its_turn = s.card(&cod.id).clone();
@@ -404,14 +386,11 @@ mod r215_10_3_a_price_given_as_a_card_reaches_a_hand_is_announced {
             panic!("expected p1's Reno in lane 5");
         };
 
-        // Rotating right would move Reno from p1's lane 5 to p2's, so radiant #52 bounces it to its
-        // owner's hand costing 0 instead (§8 #52, R14).
+        // Rotating right would move Reno to p2's lane 5, so radiant #52 bounces it to its owner's hand costing 0 (§8 #52, R14).
         s.play(&silas_id, json!({ "zone": 1, "modes": ["right"] }));
 
         s.expect_in_zone(&reno, "hand");
         assert_eq!(s.card(&reno).cost_override, Some(0));
-        // Reno's price in its owner's hand went from its printed 3 to 0, a visible change (§10.3), which
-        // is announced once the card has landed, as #31's +1 and #72r's 0 are.
         let bounced = s.last_events().iter().position(
             |event| matches!(event, GameEvent::Bounced { instance_id, .. } if *instance_id == reno),
         );
@@ -454,14 +433,12 @@ mod r766_r429_only_kys_math_equations_own_return_gives_back_a_price_its_climb {
 
     #[test]
     fn r766_a_reoccurring_dream_played_at_3_returns_at_its_printed_1_its_price_left_in_the_graveyard_23() {
-        // Another Spell with §5.1's end-of-turn return: R766's reset is all it gets.
         assert_eq!(returned_at_a_price_of_2(DREAM, json!({})), (0, 1));
     }
 
     #[test]
     fn r429_r766_a_kys_math_equation_played_at_3_by_a_price_not_its_own_returns_at_2_31() {
-        // The one exception is #31's climb, which its own returns give it: a price put on it any other
-        // way stays in the graveyard, so it comes back at its printed (1) plus (1).
+        // The exception is #31's climb from its own returns: a price put on it any other way stays in the graveyard.
         assert_eq!(
             returned_at_a_price_of_2(KY_MATH, json!({ "targets": pick::hero("p2") })),
             (1, 2)

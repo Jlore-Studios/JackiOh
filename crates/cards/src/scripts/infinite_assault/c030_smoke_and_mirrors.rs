@@ -1,12 +1,6 @@
-//! IA #30 Smoke and Mirrors (SPEC §8.13 row 30), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Set two Figments. Draw a card."
-//!   Radiant: "Set three Figments. Draw two cards."
-//!
-//! Face-down Figments first (`c025_1_figment::set_figments`), then the draw; with no open backrow
-//! zone a set fizzles and the draw still happens (R4586000, R61). Plain Figments on both faces (§7).
-//!
-//! Engine: `summon` of a Trap, `setCostOverrideRandom`, `draw` (R4586000). Built by C2 (#4586).
+//! IA #30 Smoke and Mirrors (SPEC §8.13 row 30) (R4577000).
+//! Plain face-down Figments on both faces (§7, `c025_1_figment::set_figments`), then the draw; with no
+//! open backrow zone a set fizzles and the draw still happens (R4586000, R61).
 
 use jackioh_engine::prelude::*;
 
@@ -32,7 +26,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #30 Smoke and Mirrors — SPEC §8.13 row 30 (R4586000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -42,7 +35,7 @@ mod tests {
     use crate::scenario;
 
     const FIGMENT: &str = "infiniteassault-025-1";
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const STOCKPILE: &str = "core-005"; // Stockpile
 
     fn cast(radiant: bool, seed: &str) -> (Scenario, usize) {
         let mut s = scenario(json!({

@@ -1,24 +1,18 @@
-//! S #36 Drone Core X (SPEC §8.10 row 36): (8) Spell, Drone Core, Mythic, a card of the Stinkyscape set.
-//!   Base:    "Float reduces cost.\nSummon the Drone Battleship."
-//!   Radiant: "Float reduces cost.\nSummon a Radiant Drone Battleship."
-//! Engine: "Float reduces cost" as S #34 (R1563000): a hand trigger on its owner's Float (a deck trigger too through v0.5.9f, R2657002), a
-//!   `costMod` kept until a graveyard or exile (R766). The Drone Battleship is its three layer tokens
-//!   summoned as one pile (`summon_pile`, R1842000) into one unit zone, bottom first: the Meltdown Layer,
-//!   then the Propagation Layer, then the Shield Layer on top, so the Shield Layer is fought first and acts
-//!   alone (§3.2, R13); each layer is its own summon, no Cry (R1); with no free zone none of it is
-//!   summoned. "The Drone Battleship" names the three layers by R279's parenthesis rule. Radiant: all three
-//!   layers Radiant.
+//! S #36 Drone Core X (SPEC §8.10 row 36; §3.2, R1, R13, R279, R766, R1563000, R1842000, R2657002).
+//! "Float reduces cost" as S #34 (R1563000): a hand trigger (a deck trigger too through v0.5.9f, R2657002),
+//! a `costMod` kept until a graveyard or exile (R766). The Drone Battleship is its three layer tokens
+//! summoned as one pile (`summon_pile`, R1842000) into one unit zone, Shield on top so it is fought first
+//! and acts alone (§3.2, R13); each is its own summon, no Cry (R1); with no free zone none is summoned. "The
+//! Drone Battleship" names the three layers by R279's parenthesis rule.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-036";
 
-/// The Drone Battleship's layers (§8.10 T-meltdown-layer, T-propagation-layer, T-shield-layer).
 const MELTDOWN: &str = "stinkyscape-t-meltdown-layer";
 const PROPAGATION: &str = "stinkyscape-t-propagation-layer";
 const SHIELD: &str = "stinkyscape-t-shield-layer";
 
-/// One face. `deck` adds the Float deck trigger it had through v0.5.9f (R2657002).
 fn face(radiant: bool, deck: bool) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
@@ -44,8 +38,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.9f a Float lowered its cost in the deck too, before R2657002; `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: through v0.5.9f a Float lowered its cost in the deck too (before R2657002).
 pub fn script_v0_5_9f() -> CardScripts {
     CardScripts {
         base: face(false, true),
@@ -53,7 +46,6 @@ pub fn script_v0_5_9f() -> CardScripts {
     }
 }
 
-// S #36 Drone Core X — SPEC §8.10 row 36, BUILD M12 row S 36 (R1842000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -66,7 +58,7 @@ mod tests {
     const MELTDOWN: &str = "stinkyscape-t-meltdown-layer";
     const PROPAGATION: &str = "stinkyscape-t-propagation-layer";
     const SHIELD: &str = "stinkyscape-t-shield-layer";
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
+    const HIT_JOB: &str = "core-016"; // Hit Job
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const FILLER: &str = "core-005";
 

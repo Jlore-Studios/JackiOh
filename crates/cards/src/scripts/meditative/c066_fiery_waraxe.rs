@@ -1,20 +1,16 @@
-//! M #66 Fiery Waraxe (SPEC §8.8 row 66): (2) Field Spell, Common, 3/2 → 6/4.
-//!   Base:    "Animated on your turn, Rush, First Strike"
-//!   Radiant: "Animated on your turn, Rush, Pierce, First Strike"
-//! Engine: "Animated on your turn" (R383, R1062) as C+ #12.8 Frostspatula; keywords only (Rush, #1704).
+//! M #66 Fiery Waraxe (SPEC §8.8 row 66, R383, R1062).
+//! Animated on your turn as C+ #12.8 Frostspatula; keywords only.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-066";
 
 pub fn script() -> CardScripts {
-    // Keywords only: the faces' printed stats and keywords are catalog data.
     let base = Script::default();
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// M #66 Fiery Waraxe — SPEC §8.8 row 66, BUILD M10 row M 66.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

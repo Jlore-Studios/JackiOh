@@ -1,14 +1,9 @@
-//! TG #27 Hopeful Jelly Bean (SPEC §8.11 row TG 27; §6.3 Make Radiant, R22, R74, R81, R97, R177,
-//! R2198003): (4) Spell, Jelly Bean, Rare, a card of the held Training Grounds set (R1420, R2194000).
-//!   Base:    "Make a permanent Radiant."
-//!   Radiant: "Cleave / Make a permanent Radiant."
-//!
-//! Engine: Core #34's target (any permanent on either side's field, R81) and Make Radiant (`set_radiant`,
-//! R74): the flag only, so damage and buffs are kept, no Cry fires again (R22), and a face-down card's
-//! change reaches its opponent as a change alone (R97, R177). A Radiant pick is allowed, so no pick check
-//! leaks a face-down card's face. Radiant's Cleave (R2198003): the permanents beside the pick in its row
-//! and side (`adjacent_permanents_to`, §3.1), a Ticketed lying there among them (R4665000), read as the
-//! clause begins; a neighbour Immune to Spells is passed by.
+//! SPEC §8.11 TG #27 Hopeful Jelly Bean (R1420, R2194000; §3.1, §6.3, R22, R74, R81, R97, R177, R2198003, R4665000).
+//! Core #34's target (any permanent on either side's field, R81) and `set_radiant` (R74): the flag only, so
+//! damage and buffs are kept, no Cry fires again (R22), and a face-down card's change reaches its opponent
+//! as a change alone (R97, R177). A Radiant pick is allowed, so no pick check leaks a face-down card's face.
+//! Cleave (R2198003): the permanents beside the pick (`adjacent_permanents_to`, §3.1), a Ticketed there among
+//! them (R4665000), read as the clause begins; a neighbour Immune to Spells is passed by.
 
 use jackioh_engine::prelude::*;
 
@@ -23,8 +18,8 @@ fn chosen() -> TargetSpec {
     json_as(json!({ "of": "chosen" }))
 }
 
-/// R767000: until its help aim shipped, the target declared no aim, so a stolen or random cast aimed it at
-/// enemies (issue #4844); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: kept for replays from before its help aim, when a stolen or random cast aimed at enemies;
+/// `KEPT_SCRIPTS` folds them under it.
 pub fn script_before_help_aim() -> CardScripts {
     let old = vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "backrow"] }))];
     let now = script();
@@ -57,7 +52,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// TG #27 Hopeful Jelly Bean — SPEC §8.11 row TG 27, BUILD M13 row TG 27.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

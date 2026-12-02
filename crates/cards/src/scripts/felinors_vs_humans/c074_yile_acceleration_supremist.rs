@@ -1,22 +1,14 @@
-//! FvH #74 Yile, Acceleration Supremacist (SPEC §8.14 row 74): (2) Unit, Human, Catalyst, Acclaimed, Mythic,
-//! 2/6 → 2/6 (the designer's data, FV2). Built by S08 (#5258).
-//!   Base:    "Cry: Add a Post Human Aesthetist to your hand.\nDeath: Shuffle a Yile, Acceleration
-//!            Supremist Prime into your deck."
-//!   Radiant: "Cry: Add a Radiant Post Human Aesthetist to your hand.\nDeath: Shuffle a Radiant Yile,
-//!            Acceleration Supremacist Prime into your deck."
-//!
-//! M #49 YileGPT's Catalyst shape. The Cry is an `add_to_hand` of FvH #79, Radiant on the Radiant face; a
-//! full hand burns it (R4). The Death is a `shuffle_into` of one FvH #74.1 at a uniformly random place in
-//! the deck of the player who controlled it as it died, Radiant on the Radiant face, turned away at the
-//! deck cap (R80); its owner's own-library list shows it (R311). Declares no numbers.
+//! FvH #74 Yile, Acceleration Supremacist (SPEC §8.14 row 74; R4, R80, R311).
+//! M #49's Catalyst shape. The Cry `add_to_hand`s FvH #79; a full hand burns it (R4). The Death
+//! `shuffle_into`s one FvH #74.1 at a uniformly random place in the deck of the player who controlled it as
+//! it died, turned away at the deck cap (R80); its owner's own-library list shows it (R311). Radiant faces
+//! pass Radiant.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-074";
 
-/// FvH #79 Post Human Aesthetist, the Cry's card.
 const AESTHETIST: &str = "felinorsvshumans-079";
-/// FvH #74.1 Yile, Acceleration Supremacist Prime, the Death's card.
 const PRIME: &str = "felinorsvshumans-074-1";
 
 fn yile(radiant: bool) -> Script {
@@ -55,8 +47,8 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    const KILL: &str = "core-016"; // Hit Job: the removal
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand
+    const KILL: &str = "core-016"; // Hit Job
+    const FILLER: &str = "core-005"; // Stockpile
 
     fn yile_game(radiant: bool, library: Value) -> Scenario {
         scenario(json!({

@@ -1,21 +1,15 @@
-//! #36 Magic Jammed (SPEC §8.2): "Destroy target backrow card; Lock its zone", radiant "Steal
-//! target backrow card; Lock its original zone". The radiant cell restates BOTH base clauses, so it
-//! replaces both and nothing base-only survives (§8 Conventions).
-//! The target is declared, so it travels in the `play` action and resolution never pauses (R81).
-//! Unnarrowed means either side: an ALLY backrow card is a legal pick (unlike #49), and stealing it
-//! does nothing (`steal` refuses your own card, R76) while the Lock still lands (§3.2).
-//! EFFECT ORDER is load-bearing: `lock` reads the zone where the chosen card sits now and `steal`
-//! MOVES it (R15), so the lock runs FIRST. `destroy` only marks the card (§4.5), so the base order
-//! is not load-bearing. R33's visibility needs no line here: `viewFor` keys it on `controller`.
-//! Any face-down backrow card is a target, a set Cloaked card included (R3777000); a client clicks its
-//! zone (R3777001).
+//! #36 Magic Jammed (SPEC §8.2), R3777000, R3777001; §8 Conventions: the radiant cell restates both clauses.
+//! The target is declared in the `play` action; resolution never pauses (R81).
+//! Unnarrowed: an ALLY backrow card is legal (unlike #49); `steal` refuses it (R76), the Lock lands (§3.2).
+//! The lock runs FIRST: `lock` reads the zone the card sits in now and `steal` MOVES it (R15). `destroy`
+//! only marks (§4.5), so the base order is not load-bearing. R33 needs no line: `viewFor` keys on `controller`.
 
 use jackioh_engine::effects::{destroy, lock, steal};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-036";
 
-/// R81: one backrow card, picked with the play. Unnarrowed, so either side (§8 Conventions).
+/// R81: one backrow card, picked with the play, either side (§8 Conventions).
 fn backrow_target() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["backrow"] }))]
 }
@@ -24,7 +18,7 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: Script {
             targets: backrow_target(),
-            // Lock before Destroy: §6.3 Destroy only marks, but the two faces stay in one order.
+            // Lock before Destroy: §6.3 Destroy only marks; both faces keep one order.
             cry: Some(hook(|_ctx| {
                 vec![
                     lock(json_as(json!({ "zone": { "of": "chosen" } }))),
@@ -35,7 +29,7 @@ pub fn script() -> CardScripts {
         },
         radiant: Script {
             targets: backrow_target(),
-            // Lock strictly before Steal, so "its original zone" is the zone the card is still sitting in.
+            // Lock strictly before Steal: "its original zone" is where the card still sits.
             cry: Some(hook(|_ctx| {
                 vec![
                     lock(json_as(json!({ "zone": { "of": "chosen" } }))),
@@ -47,7 +41,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #36 Magic Jammed (SPEC §8.2, BUILD M4-T4) (R33).
 #[cfg(test)]
 mod tests {
     use super::script;
@@ -57,20 +50,15 @@ mod tests {
     use crate::scenario;
 
     const MAGIC_JAMMED: &str = "core-036";
-    /// A Field Spell: a public backrow card (§3.2).
     const MANA_WELL: &str = "core-006";
-    /// A Trap: face-down in the backrow, so R33 has something to hide (§3.2).
     const SHEEPISH: &str = "core-041";
-    /// A spare hand card, so no side runs out of meaningful actions and auto-ends its turn.
     const SPARE: &str = "core-005";
-    /// (1) 4/4 Unit with no text.
     const VANILLA: &str = "core-008";
-    /// C #6 Cloaked Toe Cracker: a (2) Unit with Cloaked, so it may be set face-down as a Trap (§6.1).
+    /// C #6 Cloaked Toe Cracker: a Unit with Cloaked (§6.1).
     const CRACKER: &str = "classic-006";
-    /// M #99 Paranoia: a Field Spell whose Aura gives its controller's Spells Cloaked (R1044).
+    /// M #99 Paranoia: gives Spells Cloaked (R1044).
     const PARANOIA: &str = "meditative-099";
 
-    /// Registers the catalog first: the engine's testkit cannot name the cards crate.
     fn scn(opts: Value) -> Scenario {
         scenario(opts)
     }
@@ -79,7 +67,6 @@ mod tests {
         js(&s.view(seat))
     }
 
-    /// Every key of `expected` is in `actual` with that value.
     fn assert_matches_object(actual: &Value, expected: &Value) {
         let expected = expected.as_object().expect("toMatchObject takes an object");
         for (key, value) in expected {
@@ -87,8 +74,7 @@ mod tests {
         }
     }
 
-    /// R783004: on p2's turn, p2 sets `def` face-down by its Cloaked in backrow lane 2, beside
-    /// `p2_backrow`; then p1's turn begins with `jammed` in hand. The set card's fresh id (R227).
+    /// R783004: p2 sets `def` face-down by its Cloaked in backrow lane 2; the set card's fresh id (R227).
     fn set_by_p2(def: &str, p2_backrow: Value, jammed: Value) -> (Scenario, String) {
         let mut s = scn(json!({
             "active": "p2",
@@ -102,7 +88,6 @@ mod tests {
         (s, set.id)
     }
 
-    /// Whether `legalActions` lists p1's Magic Jammed aimed at `target` alone.
     fn listed(s: &Scenario, target: &str) -> bool {
         let jammed = s
             .hand("p1")
@@ -124,7 +109,6 @@ mod tests {
 
         #[test]
         fn r81_declares_its_backrow_target_as_a_play_time_choice_unnarrowed_by_side() {
-            // §8 Conventions: "target" is either side unless the cell narrows it, and neither cell does.
             let scripts = script();
             for face in [&scripts.base, &scripts.radiant] {
                 assert_eq!(
@@ -148,12 +132,11 @@ mod tests {
 
             s.expect_in_zone(&target, "graveyard");
             assert!(s.backrow("p2", 3).is_none());
-            // §3.2: the lock lives on the zone and outlives its occupant.
             assert!(s.state().players.p2.locks.backrow[2]);
             assert!(s.state().pending.is_none());
         }
 
-        /// R1081000: a Unit standing in a backrow zone is no backrow card (§6.1 Animated): no target.
+        /// R1081000: a Unit in a backrow zone is no backrow card (§6.1 Animated).
         #[test]
         fn r1081000_a_unit_standing_in_the_backrow_is_no_backrow_card_to_target() {
             let mut s = scn(json!({
@@ -168,7 +151,6 @@ mod tests {
             s.expect_in_zone(unit.as_str(), "field");
         }
 
-        /// R3777000: a face-down Trap is a backrow card to target, offered by its bare id (R177).
         #[test]
         fn r3777000_base_destroys_an_enemy_face_down_trap_listed_and_locks_its_zone() {
             let mut s = scn(json!({
@@ -188,8 +170,7 @@ mod tests {
             assert!(s.state().players.p2.locks.backrow[2]);
         }
 
-        /// R3777000, R783008: a set Cloaked Unit is a backrow card, no Unit; destroyed unrevealed, it is
-        /// its printed card again in its owner's graveyard.
+        /// R3777000, R783008: a destroyed set Cloaked Unit is its printed card in the graveyard.
         #[test]
         fn r3777000_base_destroys_a_set_cloaked_unit_which_reaches_the_graveyard_as_its_printed_card() {
             let (mut s, id) = set_by_p2(CRACKER, json!([]), json!(MAGIC_JAMMED));
@@ -208,7 +189,6 @@ mod tests {
             assert!(s.state().players.p2.locks.backrow[1]);
         }
 
-        /// R3777000: Radiant steals a set Cloaked card as the set card it is, and its owner stops reading it.
         #[test]
         fn r3777000_radiant_steals_a_set_cloaked_unit_still_set_and_locks_its_original_zone() {
             let (mut s, id) = set_by_p2(CRACKER, json!([]), json!({ "def": MAGIC_JAMMED, "radiant": true }));
@@ -227,7 +207,7 @@ mod tests {
             assert!(owners.get("defId").is_none(), "{owners}");
         }
 
-        /// R3777000: a Spell set by a lent Cloaked (M #99 Paranoia, R1044) is a backrow card too.
+        /// R1044: a Spell set by a lent Cloaked is a backrow card too.
         #[test]
         fn r3777000_a_set_cloaked_spell_is_a_backrow_card_too() {
             let (mut s, id) = set_by_p2(SPARE, json!([{ "def": PARANOIA, "lane": 5 }]), json!(MAGIC_JAMMED));
@@ -244,7 +224,7 @@ mod tests {
             assert!(s.state().players.p2.locks.backrow[1]);
         }
 
-        /// R3777000, R783006: revealed, a Cloaked Unit stands in a unit zone and is no backrow card.
+        /// R3777000, R783006: revealed, a Cloaked Unit is no backrow card.
         #[test]
         fn r3777000_a_cloaked_unit_revealed_into_a_unit_zone_is_no_backrow_target() {
             let mut s = scn(json!({
@@ -263,8 +243,7 @@ mod tests {
             assert_eq!(s.unit("p2", 2).map(|unit| unit.id), Some(id));
         }
 
-        /// R3777001: the targeter's view names the zone of the set card its play may target, by the id
-        /// `legalActions` offers, and nothing else of it (R33, R177); no other view names it.
+        /// R3777001: the targeter's view names the set card's zone by the `legalActions` id (R33, R177).
         #[test]
         fn r3777001_the_targeter_s_view_names_the_set_card_s_zone_and_nothing_of_it() {
             let (mut s, id) = set_by_p2(CRACKER, json!([]), json!(MAGIC_JAMMED));
@@ -339,7 +318,6 @@ mod tests {
 
             s.play(MAGIC_JAMMED, json!({ "targets": pick::id(&target.id) }));
 
-            // Lane 2 is occupied on p1's side, so R15 falls through to the leftmost free zone.
             assert_eq!(s.backrow("p1", 3).map(|card| card.id), Some(target.id.clone()));
             assert!(s.state().players.p2.locks.backrow[1]);
         }
@@ -352,7 +330,7 @@ mod tests {
             }));
             let target = s.backrow("p2", 2).expect("Sheepish in p2's backrow lane 2");
 
-            // Before: p2 controls it and reads it; p1 sees a face-down marker and nothing else (§10.8).
+            // Before: p2 reads it; p1 sees only a face-down marker (§10.8).
             assert_matches_object(
                 &view_json(&s, "p2")["you"]["backrow"][1],
                 &json!({ "faceDown": false, "defId": SHEEPISH }),
@@ -361,7 +339,6 @@ mod tests {
 
             s.play(MAGIC_JAMMED, json!({ "targets": pick::id(&target.id) }));
 
-            // After: R33 keys readability on the CONTROLLER, so the thief reads it even though p2 owns it.
             assert_matches_object(
                 &view_json(&s, "p1")["you"]["backrow"][1],
                 &json!({

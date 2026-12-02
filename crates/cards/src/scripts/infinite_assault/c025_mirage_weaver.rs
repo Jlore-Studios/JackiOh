@@ -1,12 +1,6 @@
-//! IA #25 Mirage Weaver (SPEC §8.13 row 25), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Set a Figment."
-//!   Radiant: "Cry: Set two Figments."
-//!
-//! The Cry sets face-down Figments (`c025_1_figment::set_figments`), fresh summons into the
-//! leftmost open backrow zones; with none open, nothing happens (R4586000). On its Radiant face
-//! the Figments are Radiant ones (§7).
-//!
-//! Engine: `summon` of a Trap, `setCostOverrideRandom` (R4586000). Built by C2 (#4586).
+//! IA #25 Mirage Weaver (SPEC §8.13 row 25) (R4577000).
+//! The Cry sets face-down Figments (`c025_1_figment::set_figments`) into the leftmost open backrow zones,
+//! or nothing with none open (R4586000); Radiant ones on the Radiant face (§7).
 
 use jackioh_engine::prelude::*;
 
@@ -28,7 +22,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #25 Mirage Weaver — SPEC §8.13 row 25 (R4586000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -38,7 +31,7 @@ mod tests {
     use crate::scenario;
 
     const FIGMENT: &str = "infiniteassault-025-1";
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const STOCKPILE: &str = "core-005"; // Stockpile
 
     fn played(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({

@@ -1,5 +1,4 @@
-//! SPEC §8.11 Training Grounds 1 Spikey Steven: (1) Unit, Human, Common, 5/2 → 15/6, a card of the
-//! held Training Grounds set (R1420, R2194000). Vanilla Unit (as Core #8 Mr. Vanilla, C #86 Genn; R275, `docs/radiant-audit.md`).
+//! SPEC §8.11 TG #1 Spikey Steven (R1420, R2194000). Vanilla Unit (R275, `docs/radiant-audit.md`).
 
 use jackioh_engine::prelude::*;
 
@@ -7,12 +6,11 @@ pub const ID: &str = "traininggrounds-001";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face is the base face on tripled stats: catalog data only.
+    // Same script on both faces.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// TG #1 Spikey Steven — SPEC §8.11 row 1, BUILD M13 row TG 1.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

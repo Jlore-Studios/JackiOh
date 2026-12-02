@@ -1,26 +1,13 @@
-//! SPEC §8.14 FvH #175 Plagiarized: Ouroboros Engine, a frozen copy of IA #114 Ouroboros Engine (R2195003,
-//! FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Ouroboros Engine`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #114: it costs (2), from (3). The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #114 Ouroboros Engine ((3) Unit, Epic, 5/5 → 10/10), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Death: Shuffle your graveyard into your deck."
-//!   Radiant: "Death: Shuffle your graveyard into your deck and draw two cards."
-//!
-//! C #30 Recycle's shape as a Death: every card of the controller's graveyard as the Death runs —
-//! this card included (R4589002: it is already there) — is shuffled into its deck at a random
-//! position, up to the library cap (R80, R316). The Radiant face then draws two cards (§2.4's
-//! pipeline).
+//! SPEC §8.14 FvH #175 Plagiarized: Ouroboros Engine, a frozen copy of IA #114 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! C #30 Recycle's shape as a Death: the whole graveyard as it runs, this card included (R4589002), shuffled
+//! into the deck at random positions up to the library cap (R80, R316). The Radiant face then draws two (§2.4).
 
 use jackioh_engine::effects::{draw, shuffle_card_into};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-175";
 
-/// "draw two cards", the Radiant face's.
 const RADIANT_DRAW: i32 = 2;
 
 fn ouroboros(radiant: bool) -> Script {
@@ -58,8 +45,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #175 Plagiarized: Ouroboros Engine — SPEC §8.14 row 175; IA #114's tests (SPEC §8.13 row 114,
-// R4589002), on this card.
+// IA #114's tests (R4589002), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;

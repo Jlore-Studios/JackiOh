@@ -1,14 +1,8 @@
-//! M #97.7 The Great Wall (SPEC §8.8 row 97.7, R1260). (2) Unit, Token (printed Epic), 0/50 → 0/100.
-//!   Base:    "Tribute 3, Immutable, Can't attack\nCry: Lock every unit zone on your side."
-//!   Radiant: "Tribute 3, Immutable, Armor 2, Can't attack\nCry: Lock every unit zone on your side."
-//!   Engine:  "The Cry, when it is played (R1), Locks each of your five unit zones (§6.3 Lock, a `locked`
-//!            each, one Locked already skipped), occupied ones included, since a Lock evicts nothing
-//!            (§3.2); until one is Unlocked no Unit, a Stack play included, may be played there (R688),
-//!            while summons, moves and, since patch v0.3.Y, 'fill your board' effects still enter, whoever's
-//!            effect it is (R688, R1136000). The Locks outlast the Wall (R1260)."
-//!
-//! One script serves both faces: Tribute 3 is its static flag, and Immutable (R23) and the Radiant face's
-//! Armor 2 and 0/100 are catalog data.
+//! M #97.7 The Great Wall (SPEC §8.8 row 97.7, §3.2, §6.3; R1, R23, R688, R1136000, R1260).
+//! The Cry, when played (R1), Locks each of your five unit zones (§6.3 Lock, occupied ones included,
+//! since a Lock evicts nothing, §3.2); no Unit, a Stack play included, may be played there until
+//! Unlocked (R688), while summons, moves and 'fill your board' effects still enter (R688, R1136000).
+//! The Locks outlast the Wall (R1260). One script serves both faces.
 
 use jackioh_engine::prelude::*;
 
@@ -42,9 +36,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// M 97.7 The Great Wall — SPEC §8.8 row 97.7, BUILD M10 row M 97.7 (MD-F15).
-//
-// Every scenario keeps spare cards in each hand and library, so R82 does not end the turn after a play.
+// Every scenario keeps spare cards in each hand and library, so R82 does not end the turn.
 #[cfg(test)]
 mod tests {
     use super::{ID, TRIBUTE_COST, script};
@@ -215,12 +207,12 @@ mod tests {
                 ]),
             );
             play_wall(&mut s);
-            // The School's summon: every empty zone is Locked, so it lands in the leftmost one (R688) …
+            // The School's summon lands in the leftmost zone, all being Locked (R688) ...
             s.activate(SCHOOL, json!({}));
             let units = summoned(&s);
             assert_eq!(units.len(), 1);
             assert_eq!(s.unit(P1, 2).map(|unit| unit.id), Some(units[0].id.clone()));
-            // … and the Headquarters' fill takes the other one, Locked too (R1136000).
+            // ... and the Headquarters' fill takes the other, Locked too (R1136000).
             s.activate(HEADQUARTERS, json!({}));
             let filled = summoned(&s);
             assert_eq!(filled.len(), 1);
@@ -236,8 +228,7 @@ mod tests {
             play_wall(&mut s);
             s.end_turn().end_turn();
             let wall = s.card(ID).id.clone();
-            // Immutable bars no aim (R4353001): Hit Job, a Spell, may target the Wall in play, and it is
-            // destroyed.
+            // Immutable bars no aim (R4353001): Hit Job may target the Wall and destroys it.
             s.play(
                 HIT_JOB,
                 json!({ "targets": [{ "pick": "instance", "instanceId": wall }] }),

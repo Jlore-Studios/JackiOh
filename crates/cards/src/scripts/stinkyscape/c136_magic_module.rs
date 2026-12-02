@@ -1,13 +1,8 @@
 //! S #136 Magic Module (SPEC §8.10 row 136; R380, R1086, R1748001, R1852000, R1852003, R1859001,
-//! R1859005, R4334000): (2) Unit, Common, 4/3 → 8/6, Starship Piece, Spell Damage +2 (Radiant +4), a card
-//! of the Stinkyscape set.
-//!
-//! Base and Radiant: "Starship Piece, Spell Damage +N\nWhen launched, add {spells|random Spell
-//! that deals damage|random Spells that deal damage} to your hand." Spells 1, Radiant 2.
-//! Engine: its keywords are catalog data — Equip fuses it into a Unit of yours (R1086), its Spell
-//! Damage going with it into a host and into the Starship — and its death fuses a copy into its
-//! owner's Dormant Starship (R1852000). Its `spells` is read through `param` on the face the piece
-//! fused on (R4334000).
+//! R1859005, R4334000).
+//! Keywords are catalog data: Equip fuses it into a Unit (R1086), its Spell Damage going with it, and its
+//! death fuses a copy into its owner's Dormant Starship (R1852000). `spells` is read through `param` on the
+//! face the piece fused on (R4334000).
 
 use jackioh_engine::prelude::*;
 
@@ -33,15 +28,14 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #136 Magic Module — SPEC §8.10 row 136, BUILD M12 row S 136 (R1859001).
 #[cfg(test)]
 mod tests {
     use super::ID;
     use crate::{built_starship, card_def, launch_starship};
     use jackioh_engine::testkit::*;
 
-    const LUNAR: &str = "core-035"; // Lunar Eclipse: deal 3 damage
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, Pierce: keywords only
+    const LUNAR: &str = "core-035"; // Lunar Eclipse
+    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds
 
     fn added_on_launch(seed: &str, radiant: bool) -> Vec<CardDef> {
         let (mut s, ship) = built_starship(

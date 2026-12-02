@@ -1,26 +1,17 @@
-//! SPEC §8.14 FvH #4 KY's Unification Mandate ((4) Spell, KY, Legendary; (3) and 5/5 through v0.7.0, issue
-//! #5382, card data), a card of the Felinors vs Humans set (R5235000).
-//!   Base and Radiant: "Set the Attack and Health of your Units to {stats}/{stats}. For the rest of the
-//!   game, whenever you summon a Unit, set its Attack and Health to {stats}/{stats}." (4; Radiant 8)
-//!
-//! `set_stats_all` over its controller's field Units, Hearthstone's set (R1185002): an overwrite of the
-//! stat line, damage healed, an Immutable Unit passed by (R23) and, the Spell's effect, one Immune to
-//! Spells too (R4453000) (FV2 #4). Then `watch_summons` (R5237000, `unitsOnly`): for the rest of the game
-//! its `summoned` step sets each Unit its controller summons later, played or summoned, read from the
-//! watch's `instanceId`. The step runs with no `self` (R127), so the Cry reads the declared `stats` once,
-//! its tuning included, and hands it on in the watch's data. Several Mandates each set, in the order
-//! they were cast, so the last one made has the last word.
+//! SPEC §8.14 FvH #4 KY's Unification Mandate (R5235000, R1748000).
+//! `set_stats_all` over its controller's Units, Hearthstone's set (R1185002): damage healed, an Immutable
+//! Unit passed by (R23), one Immune to Spells set too (R4453000). Then `watch_summons` (R5237000,
+//! `unitsOnly`) sets each Unit its controller summons later. The step runs with no `self` (R127), so the
+//! Cry reads `stats` once, tuning included, into the watch's data. Several Mandates set in cast order, so
+//! the last one made has the last word.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-004";
 
-/// The step the summon watch re-enters.
 const SUMMONED_STEP: &str = "summoned";
-/// The watch's data key for the stats the Cry read.
 const STATS_KEY: &str = "stats";
 
-/// The Spell; the faces differ only in their declared `stats`.
 fn mandate() -> Script {
     Script {
         cry: Some(hook(|ctx| {
@@ -58,12 +49,12 @@ fn mandate() -> Script {
 
 pub fn script() -> CardScripts {
     let base = mandate();
+    // The faces differ only in their declared `stats`.
     // The same script: the Radiant face's 8 is its declared `stats`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// FvH #4 KY's Unification Mandate — SPEC §8.14 row 4 (R5237000, R1185002, R1748000).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -72,12 +63,12 @@ mod tests {
 
     use crate::{next_turn_of, weapon_board};
 
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, each side's spare card (§2.5).
+    const FILLER: &str = "core-005"; // Stockpile: each side's spare card (§2.5).
     const VANILLA: &str = "stand-in (1) 4/4";
     const SMALL: &str = "stand-in (0) 1/1";
 
-    /// p1 holds the Mandate (`radiant` its face) and two SMALLs, two VANILLAs on the field (one
-    /// damaged); p2 a VANILLA on the field and a SMALL in hand.
+    /// p1: the Mandate and two SMALLs in hand, two VANILLAs out (one damaged); p2: a VANILLA out, a SMALL in
+    /// hand.
     fn mandate_board(seed: &str, radiant: bool) -> Scenario {
         weapon_board(
             seed,
@@ -89,7 +80,6 @@ mod tests {
         )
     }
 
-    /// The Unit `player` has in `lane`, by id.
     fn at(s: &Scenario, player: PlayerId, lane: i32) -> String {
         s.unit_at(player, lane).id
     }
@@ -98,7 +88,7 @@ mod tests {
         s.expect_stats(id, json!({ "attack": stats, "health": stats, "maxHealth": stats }));
     }
 
-    /// The Cry sets p1's Units, never p2's, and each SMALL p1 plays later, this turn and the next.
+    /// p1's Units set, never p2's, and each SMALL p1 plays later, this turn and the next.
     fn expect_mandate(seed: &str, radiant: bool, stats: i32) {
         let mut s = mandate_board(seed, radiant);
         let (first, damaged, theirs) = (at(&s, P1, 1), at(&s, P1, 2), at(&s, P2, 1));
@@ -114,7 +104,7 @@ mod tests {
         s.play(SMALL, json!({}));
         let their_small = at(&s, P2, 2);
         s.expect_stats(their_small.as_str(), json!({ "attack": 1, "health": 1 }));
-        // For the rest of the game: a turn later it still sets.
+        // A turn later it still sets.
         next_turn_of(&mut s, P1);
         s.play(SMALL, json!({}));
         let next = at(&s, P1, 4);

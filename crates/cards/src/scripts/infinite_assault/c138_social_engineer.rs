@@ -1,10 +1,7 @@
-//! SPEC §8.13 IA #138 Social Engineer ((3) Unit, Epic, 4/6 → 8/12), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Swap control of this and a random enemy Unit."
-//!   Radiant: "Cry: Swap control of this and the enemy Unit with the highest Attack."
-//!
-//! The Cry picks the enemy half of `swapControl` (R4590003): a random enemy Unit on the base face
-//! (R60, `ctx.rng`), the one with the highest Attack on the Radiant face, ties broken at random.
-//! With no enemy Unit nothing happens. Both cards move at once by R15 and are summoning sick (R171).
+//! SPEC §8.13 IA #138 Social Engineer (R4577000).
+//! The Cry picks the enemy half of `swapControl` (R4590003): random on the base face (R60,
+//! `ctx.rng`), the highest Attack on Radiant, ties at random. No enemy Unit, nothing. Both cards
+//! move at once by R15 and are summoning sick (R171).
 
 use jackioh_engine::effects::swap_control;
 use jackioh_engine::prelude::*;
@@ -50,7 +47,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #138 Social Engineer — SPEC §8.13 row 138 (R4590003).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -70,7 +66,6 @@ mod tests {
         }))
     }
 
-    /// Every Unit of `player`'s side, in lane order.
     fn field(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
         jackioh_engine::zones::units_on_field_of(s.state(), player)
             .into_iter()
@@ -80,10 +75,8 @@ mod tests {
 
     mod base {
         use super::*;
-        /// R4599016: played onto a C+ #33 Ivory Tower it stands on the Tower, carried, as its Cry runs; the
-        /// swap takes it to the enemy's unit row as their Unit, and the Tower it left fuses nothing (the
-        /// daily fuzz's plain seed 1576, where the swap sent it to a backrow zone that held nothing and it
-        /// fell out of every pile).
+        /// R4599016: played onto a C+ #33 Tower it is carried to the enemy's unit row by the swap, and the
+        /// Tower fuses nothing (daily fuzz seed 1576: it fell out of every pile).
         #[test]
         fn r4599016_carried_on_an_ivory_tower_it_crosses_to_the_enemy_s_unit_row() {
             let mut s = scenario(json!({
@@ -145,7 +138,6 @@ mod tests {
             s.play(ID, json!({ "zone": 1 }));
             let mine = field(&s, P1);
             let theirs = field(&s, P2);
-            // The Radiant face always takes the 6-Attack Unit, leaving the weak one.
             assert_eq!(theirs.len(), 2);
             assert_eq!(theirs[0].def_id, WEAK, "the weak Unit stays");
             assert_eq!(theirs[1].def_id, ID, "this arrived");

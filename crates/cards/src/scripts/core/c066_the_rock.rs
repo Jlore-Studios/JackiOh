@@ -1,20 +1,15 @@
-//! #66 The Rock (SPEC §8.3, §6.3 Tribute, §3.2, R23, R46, R69, R81, R90).
-//!
-//! Base "Tribute 1, Indestructible"; radiant "Plus Immutable" (§8 Conventions: the base list plus X).
-//! Both lists are on the catalog faces and §10.4 layer 1 reads them off the def, so this file grants
-//! no keyword. It carries only the Tribute cost (§6.3), which `play_choices.rs` validates (a Sheep
-//! Token pays 2, §3.2; only #55 Lava Golem sets `tribute_enemies`). Chosen units travel in the `play`
-//! action's `tributes` (R81, R90), so there is no hook.
-//!
-//! Engine-side: Indestructible takes no damage (§4.4 step 4); R46 and §4.5 step 1 ignore a destroy
-//! mark; R69: it dies anyway once max health is 0 or less; §6.1: Sacrifice and Exile still remove it.
-//! Immutable (R23) blocks Vanilla, Transform and Fuse-onto; #41 Sheepish still fires, for nothing (R17).
+//! #66 The Rock (SPEC §8.3, §6.3 Tribute, §3.2, R23, R46, R69, R81, R90; §8 Conventions).
+//! Both keyword lists are on the catalog faces (§10.4 layer 1), so this file grants none; it carries only
+//! the Tribute cost (§6.3), which `play_choices.rs` validates (a Sheep Token pays 2, §3.2; only #55 sets
+//! `tribute_enemies`). Chosen units travel in the `play` action's `tributes` (R81, R90): no hook.
+//! Engine-side: Indestructible takes no damage (§4.4 step 4); R46 and §4.5 step 1 ignore a destroy mark;
+//! R69: it dies anyway at max health 0; §6.1: Sacrifice and Exile still remove it. Immutable (R23) blocks
+//! Vanilla, Transform and Fuse-onto; #41 still fires, for nothing (R17).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-066";
 
-/// §6.3 "Tribute 1": one of your units, or one Sheep Token, which is worth 2 of it (§3.2).
 const TRIBUTE_COST: i32 = 1;
 
 pub fn script() -> CardScripts {
@@ -25,14 +20,13 @@ pub fn script() -> CardScripts {
         }),
         ..Script::default()
     };
-    // §8 Conventions keep every base clause the radiant cell does not restate: the same script.
+    // Same script: the radiant cell restates no base clause (§8 Conventions).
     CardScripts {
         radiant: base.clone(),
         base,
     }
 }
 
-// #66 The Rock — SPEC §8.3, BUILD M4-T4.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -40,14 +34,12 @@ mod tests {
     const ROCK: &str = "core-066"; // The Rock: Human. Tribute 1, Indestructible.
     const TIMMY: &str = "core-011"; // Tempo Timmy: a plain unit: a body to tribute or to attack with
 
-    /// R82: a turn left with only end, concede and offer-draw auto-ends after every action, so each
-    /// scenario keeps this free Spell in p1's hand, never played, as one legal action on the turn.
+    /// R82: a turn with only end, concede and offer-draw auto-ends, so each scenario keeps this free Spell
+    /// unplayed in p1's hand.
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell, always an affordable play
 
-    /// The refusal names the Tribute, capitalised or not, so the word's common tail is matched.
     const TRIBUTE_TEXT: &str = "ribute";
 
-    /// `scenario(opts)` with ANCHOR appended to p1's hand.
     fn board(opts: Value) -> Scenario {
         crate::register_all();
         let mut opts = opts;
@@ -59,7 +51,6 @@ mod tests {
         scenario(opts)
     }
 
-    /// The keyword set §10.4 computes for a unit, as the engine's own view reports it.
     fn keywords_of(s: &Scenario, player: PlayerId, lane: usize) -> Vec<String> {
         let view = s.view(PlayerId::P1);
         let side = if player == PlayerId::P1 { &view.you } else { &view.opponent };
@@ -74,12 +65,10 @@ mod tests {
     mod the_rock {
         use super::*;
 
-        // The script itself
 
         #[test]
         fn s8_3_the_script_carries_only_the_tribute_cost_both_keywords_are_catalog_data_s10_4_layer_1() {
             crate::register_all();
-            // Granting Indestructible or Immutable here would be a second source of truth (see #25).
             let scripts = super::super::script();
             let def = crate::card_def(super::super::ID);
             assert_eq!(serde_json::to_value(&scripts.base.static_flags).unwrap(), json!({ "tribute": 1 }));
@@ -140,7 +129,7 @@ mod tests {
                 .expect_in_zone(TIMMY, "graveyard");
         }
 
-        // Radiant: "Plus Immutable" (§8 Conventions, R23)
+        // Radiant: Immutable (§8 Conventions, R23)
 
         #[test]
         fn r23_the_radiant_face_computes_as_indestructible_plus_immutable_s8_conventions_plus() {
@@ -150,8 +139,7 @@ mod tests {
                 ["Indestructible", "Immutable"].iter().all(|wanted| kinds.iter().any(|kind| kind == wanted)),
                 "keywords {kinds:?}"
             );
-            // R23's blocking is in `effects/transform.rs` and `traps.rs`; no reachable verb applies it to
-            // a chosen unit yet, so the cross-card cases live in #41, #61, #83 and #85.
+            // R23's blocking is in `effects/transform.rs` and `traps.rs`; cross-card cases live in #41, #61, #83, #85.
         }
 
         #[test]

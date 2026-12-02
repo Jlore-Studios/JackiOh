@@ -1,16 +1,12 @@
-//! SPEC §8.1 #1 Big D-fender — 0/8 → 0/16 Unit, Human, cost 2.
-//! Base: "Aura: your units in Defense Position have +2 Armor". The radiant cell is "+4 Armor", and
-//! per §8's Conventions a cell that changes only a number changes only that number.
-//!
-//! An aura keyed on `position == DEF` (§10.4 layer 5). 0 attack, so R7 stops it attacking: nothing to
-//! script. Armor sums across sources (§10.4): the aura's 2 on top of Defense Position's own +1 (§4.1).
+//! SPEC §8.1 #1 Big D-fender.
+//! An aura on `position == DEF` (§10.4 layer 5); armor sums with Defense Position's (§4.1). 0 attack, so
+//! R7 stops it attacking (§8).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-001";
 
-/// Armor +n on the controller's own units in Defense Position (§4.1, §10.4), read off the instance on
-/// every read rather than stored. n is the declared number `armor` (R386): 2, 4 on the Radiant face.
+/// Read off the instance on every read, never stored (R386).
 fn defense_armor_aura() -> AuraHook {
     aura_hook(|args: HookArgs<'_>| {
         let n = param(&args, "armor");
@@ -36,13 +32,12 @@ pub fn script() -> CardScripts {
         aura: Some(defense_armor_aura()),
         ..Script::default()
     };
-    // The same aura: the Radiant face's 4 is its declared `armor`, read off the face that is up.
+    // Same script: the Radiant face declares its own `armor`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// BUILD M4-T4 row 1. Armor shows only in damage (§4.4 step 2): #25 (7/7, Armor 7) attacks #19 (9/9, Taunt,
-// §4.2 step 3).
+// Armor shows only in damage (§4.4 step 2): #25 attacks #19 (Taunt, §4.2 step 3).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -123,7 +118,6 @@ mod tests {
                     crate::degrade_number(&mut s, "core-001", "armor")
                 };
                 assert_eq!(moved, armor);
-                // 7 attack − (1 Defense Position + `armor`).
                 s.attack("core-025", "core-019").expect_stats("core-019", json!({ "health": health }));
             }
         }

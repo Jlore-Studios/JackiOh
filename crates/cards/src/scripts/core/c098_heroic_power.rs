@@ -1,53 +1,32 @@
 //! #98 Heroic Power (SPEC §8.5, §6.2 "Start of Game", Quickdraw, Activate; R43, R103, R352, R752–R761,
-//! R3134002, R3551002, R4828000). Field Spell, tags Quickdraw, cost (1) ((0) until issue #3996),
-//! Mythic. Base: "Indestructible. Cry: Discover one of 14 powers, each 'Activate: Spend (X)'" (each
-//! power's words are its catalog line).
-//! Radiant: every power's Radiant words, Armor Up named Tank Up (R757).
-//! Before #5183: Armor Up's 2 until your next turn and Tank Up's kept 4 that refreshed the power, which
-//! every kept script below runs (`with_armor_kept_5183`, R5183001); since, both faces give Armor the
-//! hero keeps, 1 and 2, and Tank Up refreshes no more.
-//! Through v0.6.14: End Times banked its cuts in the card's memory (`script_v0_6_14`, kept, R4828000).
-//! Through v0.5.13g: thirteen powers at (1) more each (`script_v0_5_13g`, kept, R767000); through
-//! v0.5.11r: "Start of game: Gain one of 13 random powers" (`script_v0_5_11o`, kept, R767000).
+//! R3134002, R3551002, R4828000).
 //! The fourteen powers live in `subsystems/hero_power.rs` (R43); `power_abilities` declares each as an
-//! Activate ability (R384, R752) present only while the card has that power, its X the edition's price.
-//! State is on the instance (`memory.power`), never a module variable (R43, §10.1), so two Heroic Powers
-//! stay apart. Discovers resume at `hero_power` (`POWER_RESUME`, §10.6). Indestructible is a §10.4
-//! layer (R46), Quickdraw the flag `setup.rs` step 2 reads (§6.2); Ping's target comes with the
-//! activation (R81). End Times (10) Discovers a Terminus card; each end of its controller's turn takes
-//! its face's cut off the next use's price, until it is used; the cuts and their record are the card's
-//! tuning (R4828000).
-//!   - The Cry is `discover_power` (R3134002): 3 different powers of the edition's as a Choose one, the
-//!     answer the card's power for the game, named by its title on the face (Tank Up on the Radiant one).
-//!   - The arrival roll is `roll_power_on_field` (R151, R3134002): a copy that reaches the field with no
-//!     Cry (Summoned, Recruited, fused onto a card on the field, Reborn, Flickered) rolls one so it is never
-//!     dead; a copy in a hand or library rolls nothing.
+//! Activate ability (R384, R752) present only while the card has that power. State is on the instance
+//! (`memory.power`), never a module variable (R43, §10.1). Discovers resume at `hero_power`
+//! (`POWER_RESUME`, §10.6). Indestructible is a §10.4 layer (R46), Quickdraw the flag `setup.rs` step 2
+//! reads (§6.2); Ping's target comes with the activation (R81). The Cry is `discover_power`
+//! (R3134002); `roll_power_on_field` (R151) rolls for a copy that reaches the field with no Cry.
+//! End Times' cuts and their record are the card's tuning (R4828000). Kept scripts replay shipped
+//! games: `with_armor_kept_5183` (R5183001), `script_v0_6_14`, `script_v0_5_13g`, `script_v0_5_11o` (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-098";
 
-/// Both faces are the same wiring: `power_abilities(radiant, edition)` builds each power on the face
-/// that is running (§5.2), and `has` keeps only the one the instance has. `discovers` is whether the
-/// Cry asks (R3134002), where v0.5.11r's rolled at the start of the game in every zone (R43).
-/// `edition` is which Heroic Power it plays (R3551002): the new face offers fourteen powers, its End
-/// Times ticking each end of its controller's turn; the kept v0.5.13g script's thirteen.
+/// Both faces are the same wiring: `power_abilities(radiant, edition)` builds each power on the running
+/// face (§5.2), and `has` keeps only the instance's. `discovers` is whether the Cry asks (R3134002);
+/// `edition` is which Heroic Power it plays (R3551002).
 fn heroic_power(radiant: bool, discovers: bool, edition: subsystems::PowerEdition) -> Script {
     Script {
-        // §6.2: starts in the opening hand instead of a draw (setup step 2).
         static_flags: Some(StaticFlags {
             quickdraw: Some(true),
             ..StaticFlags::default()
         }),
-        // R3134002: "Cry: Discover one of 13 powers." R3551002: fourteen on the new face.
         cry: discovers.then(|| hook(|_ctx| vec![subsystems::discover_power()])),
-        // R151, R3134002: the roll of a copy that reaches the field with no Cry to choose; R43, through
-        // v0.5.11r: every copy in either hand or library rolls its power after the mulligan (§6.2).
-        // R3551002: the roll is the card's edition's.
+        // R151, R3134002: the roll of a copy that reaches the field with no Cry (R43, R3551002).
         start_of_game: Some(hook(move |_ctx| {
             vec![if discovers { subsystems::roll_power_on_field() } else { subsystems::roll_power() }]
         })),
-        // R3551002: End Times' End of Turn on the new face alone.
         end_of_turn: (edition == subsystems::PowerEdition::EndTimes)
             .then(|| hook(|_| vec![subsystems::end_times_tick()])),
         activations: subsystems::power_abilities(radiant, edition),
@@ -63,8 +42,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R5183001: the scripts before #5183, kept for their replays: Armor Up's 2 until your next turn, and
-/// Tank Up's kept 4 that refreshed the power.
+/// R5183001: the scripts before #5183, kept for their replays.
 pub fn script_kept_5183() -> CardScripts {
     CardScripts {
         base: with_armor_kept_5183(heroic_power(false, true, subsystems::PowerEdition::EndTimes), false),
@@ -72,8 +50,7 @@ pub fn script_kept_5183() -> CardScripts {
     }
 }
 
-/// R5183001: `script`'s Armor power as it ran before #5183 (`armor_up_kept_5183`), its words then, for
-/// every kept script: each folds games played before Armor Up changed.
+/// R5183001: `script`'s Armor power as it ran before #5183, for every kept script.
 fn with_armor_kept_5183(mut script: Script, radiant: bool) -> Script {
     let armor = subsystems::HeroPowerName::Armor.as_str();
     let title = subsystems::power_by_name(armor).map_or("", |power| subsystems::power_title_of(power, radiant));
@@ -89,8 +66,7 @@ fn with_armor_kept_5183(mut script: Script, radiant: bool) -> Script {
     script
 }
 
-/// R767000: through v0.5.13g the card offered thirteen powers at the thirteen's old prices;
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.13g the card offered thirteen powers; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_5_13g() -> CardScripts {
     CardScripts {
         base: with_armor_kept_5183(heroic_power(false, true, subsystems::PowerEdition::Thirteen), false),
@@ -98,8 +74,7 @@ pub fn script_v0_5_13g() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.5.11r and the versions before it ran, kept for their replays: no Cry, and every
-/// copy in either hand or library rolled its power at the start of the game (R43).
+/// R767000: v0.5.11r and before ran no Cry, and every copy rolled its power at the start of the game (R43).
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: with_armor_kept_5183(heroic_power(false, false, subsystems::PowerEdition::Thirteen), false),
@@ -107,8 +82,7 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-/// R4828000: through v0.6.14 End Times banked its cuts in the card's memory, which leaving the field
-/// cleared while the cut stayed in its tuning; `KEPT_SCRIPTS` folds those replays under it.
+/// R4828000: through v0.6.14 End Times banked its cuts in the card's memory; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_6_14() -> CardScripts {
     CardScripts {
         base: with_armor_kept_5183(heroic_power_v0_6_14(false), false),
@@ -116,8 +90,6 @@ pub fn script_v0_6_14() -> CardScripts {
     }
 }
 
-/// The new face with End Times' End of Turn and use as v0.6.14 ran them. The Discover's answer comes
-/// back through `hero_power`, whose answer is the same under both.
 fn heroic_power_v0_6_14(radiant: bool) -> Script {
     let mut script = heroic_power(radiant, true, subsystems::PowerEdition::EndTimes);
     script.end_of_turn = Some(hook(|_| vec![subsystems::end_times_tick_v0_6_14()]));
@@ -130,7 +102,7 @@ fn heroic_power_v0_6_14(radiant: bool) -> Script {
 
 // BUILD M4-T4 row 98 (SPEC §8.5, §6.2, §10.2, §10.6, §10.8; R43, R46, R81, R103, R352, R752–R761,
 // R3134002). `scenario()` skips §2.1, so `startOfGame` never runs; `crates/engine/tests/rules/hero_power.rs`
-// covers the roll. The Cry's Discover and the arrival roll have their own module below.
+// covers the roll.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -147,24 +119,17 @@ mod tests {
     const FELINOR_TOKEN: &str = "core-t-felinor";
     const GHOUL_TOKEN: &str = "core-t-ghoul";
 
-    /// #53 Reno, a 3-cost Unit: the spare card that keeps §2.5's auto-end away from the assertions.
     const SPARE: &str = "core-053";
-    /// #36 Magic Jammed, a 1-cost Spell that destroys a chosen backrow card (R46's test).
     const JAMMED: &str = "core-036";
-    /// #19 Midrange Menace, a 3-cost 9/9 Unit — the permanent Expedition Map finds in a library.
     const MENACE: &str = "core-019";
-    /// #93.1 Combo-Fodder, a 0-cost Spell token: a card p2 can always play, so its turn never auto-ends.
     const FREE: &str = "core-093-1";
-    /// #5 Stockpile, a 1-cost Spell: draw 2, so a Heroic Power in the library reaches the hand.
     const FILLER_DRAW: &str = "core-005";
-    /// Classic #60 Pile On, a 5-cost Spell: Recruit every permanent in your deck.
     const PILE_ON: &str = "classic-060";
 
     use crate::js;
 
     use crate::matches_object;
 
-    /// Every member the face sets, by name.
     fn members(script: &Script) -> Vec<&'static str> {
         let mut keys = Vec::new();
         let mut note = |present: bool, key: &'static str| {
@@ -216,7 +181,6 @@ mod tests {
         keys
     }
 
-    // Differs from Scenario::last_events_of: the last step's events as JSON (`Vec<Value>`).
     fn events_of(s: &Scenario, kind: &str) -> Vec<Value> {
         s.last_events()
             .iter()
@@ -229,8 +193,6 @@ mod tests {
         (1..=5).filter_map(|lane| s.unit(player, lane)).collect()
     }
 
-    /// Writes the power's name into `memory.power` (R103), as `subsystems::ensure_power` would, so the
-    /// state is one the engine produces.
     fn set_power(s: &mut Scenario, card: &CardInstance, name: &str) -> CardInstance {
         let live = find_instance_mut(s.state_mut(), &card.id).expect("the Heroic Power is in the state");
         live.memory.insert(subsystems::POWER_KEY.to_string(), json!(name));
@@ -245,7 +207,6 @@ mod tests {
         seed: Option<String>,
     }
 
-    /// Both sides' turns pass with cards to draw and, for p2, a card to play (§2.5's auto-end aside).
     fn turns() -> OnField {
         OnField {
             p1: Some(json!({ "hand": [SPARE], "mana": 8, "library": [JAMMED, JAMMED, JAMMED] })),
@@ -254,7 +215,6 @@ mod tests {
         }
     }
 
-    /// A #98 on p1's backrow with a named power, mana to spend and a spare card in hand.
     fn on_field(name: &str, opts: OnField) -> (Scenario, CardInstance) {
         let mut p1 = json!({ "hand": [SPARE], "mana": 8 });
         let extra = opts.p1.unwrap_or_else(|| json!({}));
@@ -279,7 +239,6 @@ mod tests {
         (s, power)
     }
 
-    /// A Heroic Power summoned onto p1's field by an effect (no Cry), the card as it stands.
     fn summon_heroic(s: &mut Scenario, radiant_face: bool) -> CardInstance {
         crate::run_as(
             s,
@@ -289,7 +248,6 @@ mod tests {
         must(s.backrow(P1, 1), "the summoned Heroic Power")
     }
 
-    /// The labels a Discover prompt shows, in the order offered.
     fn offered_labels(s: &Scenario) -> Vec<String> {
         let pending = js(must(s.state().pending.as_ref(), "a prompt"));
         pending["options"]
@@ -301,7 +259,6 @@ mod tests {
             .collect()
     }
 
-    /// p1 plays a Heroic Power from the hand under `seed`, and its Cry's prompt is open.
     fn played(seed: &str, radiant_face: bool) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "seed": seed,
@@ -313,7 +270,6 @@ mod tests {
         (s, card)
     }
 
-    /// The first seed `prefix-0`, … under which the Cry of a played Heroic Power offers the power `name`.
     fn offering_seed_with(prefix: &str, name: &str, radiant_face: bool) -> String {
         seed_where(prefix, |seed| played(seed, radiant_face).0.prompt_modes().iter().any(|offered| offered == name))
     }
@@ -322,7 +278,6 @@ mod tests {
         offering_seed_with("hp-cry", name, radiant_face)
     }
 
-    /// The power's activations `legal_actions` lists for p1 now.
     fn listed(s: &Scenario, card: &CardInstance) -> Vec<Value> {
         legal_actions(s.state(), P1)
             .iter()
@@ -347,7 +302,6 @@ mod tests {
         js(&s.view(seat))
     }
 
-    // The card: its data, its wiring and its keyword.
 
     mod n98_heroic_power_the_card_r752 {
         use super::*;
@@ -378,7 +332,6 @@ mod tests {
                 def["params"][0],
                 json!({ "key": "shot", "base": 2, "radiant": 4, "better": "up", "step": 2, "min": 1, "power": "burn" }),
             );
-            // The other powers' numbers, each one a power's (`n98_heroic_power_the_numbers_r386`).
             let keys: Vec<Value> = def["params"]
                 .as_array()
                 .cloned()
@@ -411,7 +364,6 @@ mod tests {
                 assert!(base.contains(&format!("({x}) {}: {}", entry.title, entry.label)));
                 assert!(radiant.contains(&format!("({x}) {}: {}", entry.radiant_title, entry.radiant_label)));
             }
-            // The printed words, the card's numbers filled in (B3.4 rule 5).
             let printed = fill_params(&crate::card_def(HEROIC), FaceKind::Radiant, None);
             assert!(printed.contains("(0) Tank Up: Your hero gains 2 Armor."));
         }
@@ -457,7 +409,6 @@ mod tests {
         }
     }
 
-    // The Cry: Discover one of 13 powers (R3134002).
 
     mod n98_heroic_power_cry_discovers_its_power_r3134002 {
         use super::*;
@@ -516,7 +467,6 @@ mod tests {
             let seed = offering_seed("rush", false);
             let (mut s, card) = played(&seed, false);
             assert!(s.backrow(P1, 1).is_some_and(|found| found.id == card.id));
-            // No power until it is chosen; nothing to activate meanwhile.
             assert!(subsystems::power_of(&must(s.backrow(P1, 1), "the card")).is_none());
             assert!(listed(&s, &card).is_empty());
 
@@ -584,7 +534,6 @@ mod tests {
             for name in &offered {
                 assert!(!events.contains(&format!("\"{name}\"")), "{name} leaked into p2's events");
             }
-            // The chooser reads the options.
             let own = view_json(&s, P1);
             assert_eq!(own["pending"]["forYou"], true);
             assert_eq!(own["pending"]["options"].as_array().map(Vec::len), Some(3));
@@ -592,7 +541,6 @@ mod tests {
 
         #[test]
         fn r3134002_a_heroic_power_in_the_hand_has_no_power_to_show_until_it_is_played() {
-            // Through v0.5.11r a copy rolled in the hand as it arrived (R151); now playing it asks.
             let mut s = scenario(json!({
                 "seed": "hp-hand",
                 "p1": { "hand": [FILLER_DRAW], "library": [HEROIC, SPARE], "mana": 8 },
@@ -608,7 +556,6 @@ mod tests {
 
         #[test]
         fn r151_r3134002_a_copy_that_arrives_on_the_field_with_no_cry_still_rolls_a_power() {
-            // Recruited out of the library by Pile On: no Cry, so the arrival roll gives it a power.
             let mut s = scenario(json!({
                 "seed": "hp-recruit",
                 "p1": { "hand": [PILE_ON], "library": [{ "def": HEROIC }], "mana": 8 },
@@ -655,7 +602,6 @@ mod tests {
         }
     }
 
-    // Playing it, and using a power (R752).
 
     mod n98_heroic_power_costs_1_each_power_an_activate_r752 {
         use super::*;
@@ -720,7 +666,6 @@ mod tests {
         }
     }
 
-    // The thirteen powers, base face.
 
     mod n98_heroic_power_the_powers_r752_r761 {
         use super::*;
@@ -797,7 +742,6 @@ mod tests {
             s.activate(&card, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
             s.expect_health(P2, 29);
             assert!(s.state().pending.is_none());
-            // R81: the target travels with the activation; a Ping that names none is refused.
             let (mut bare, bare_power) = on_field("ping", OnField { seed: Some("hp-ping-bare".into()), ..OnField::default() });
             bare.expect_refused(|s| s.activate(&bare_power, json!({})));
         }
@@ -831,7 +775,6 @@ mod tests {
                 let offered = s.prompt_modes();
                 assert_eq!(offered.len(), 3, "Discover {step}");
                 for id in &offered {
-                    // An embiggen card prints `{ base, embiggen }`: its play costs `base`.
                     let cost = def_json(id)["cost"].clone();
                     let price = cost.as_i64().or_else(|| cost["base"].as_i64());
                     assert!(price.is_some_and(|price| price <= i64::from(subsystems::STITCHING_MAX_COST)), "{id}: {cost}");
@@ -843,8 +786,6 @@ mod tests {
             s.expect_refused_with(|s| s.activate(&card, json!({})), "already been used this turn");
         }
 
-        /// R5183001: Armor Up's 1 is the hero's to keep, past its next start of turn, and the power
-        /// is the card's for the next turn's use.
         #[test]
         fn r757_r5183001_armor_up_gives_your_hero_1_armor_it_keeps() {
             crate::register_all();
@@ -904,8 +845,7 @@ mod tests {
                 s.activate(&card, json!({}));
                 s
             };
-            // The added card's own discount needs it to be a Spell, and the KY pool holds some that are
-            // not (M+ #20 and #25, #1187): the seed is the first that adds a Spell.
+            // The added card's discount needs a Spell, and the KY pool holds some that are not (#1187): the first seed that adds one.
             let seed = seed_where("hp-brainstorm", |seed| {
                 brainstorm(seed)
                     .hand(P1)
@@ -930,7 +870,7 @@ mod tests {
             let (mut s, card) = on_field("pluck", OnField::default());
             s.activate(&card, json!({}));
             let fruit = must(s.hand(P1).last().cloned(), "the Fruit");
-            // Read through the game: a Smoothie (S+ #17, #18) arrives fused (R3558003), an id the catalog lacks.
+            // A Smoothie arrives fused (R3558003), an id the catalog lacks.
             assert!(def_of(Some(s.state()), &fruit.def_id).tags.contains(&Tag::Fruit));
             assert_eq!(effective(&s, &fruit), 0);
             assert!(!fruit.radiant);
@@ -960,7 +900,6 @@ mod tests {
         }
     }
 
-    // The thirteen powers, Radiant face.
 
     mod n98_heroic_power_the_powers_radiant_r752_r761 {
         use super::*;
@@ -1075,7 +1014,6 @@ mod tests {
             assert!(must(s.hand(P1).last().cloned(), "the fused card").radiant);
         }
 
-        /// R5183001: Tank Up keeps 2 and refreshes no more: the power stays Armor, used this turn.
         #[test]
         fn r757_r5183001_tank_up_keeps_2_armor_and_stays_the_cards_power() {
             crate::register_all();
@@ -1153,13 +1091,12 @@ mod tests {
         }
     }
 
-    // Each power's number is one the card declares (B3.4 rule 5, R386), so a Degrade, an Upgrade or KY's
-    // Constant moves it (`subsystems::hero_power::power_number`).
+// Each power's number is one the card declares (B3.4 rule 5, R386), so a Degrade, an Upgrade or KY's
+// Constant moves it (`subsystems::hero_power::power_number`).
 
     mod n98_heroic_power_the_numbers_r386 {
         use super::*;
 
-        /// #57 Conjure KY, a (2) Spell: a discount of 2 takes it to (0) where 1 leaves it at (1).
         const CONJURE_KY: &str = "core-057";
 
         fn tuned(s: &mut Scenario, key: &str, upgrade: bool) -> i32 {
@@ -1279,7 +1216,7 @@ mod tests {
                     let offered = s.prompt_modes();
                     assert_eq!(offered.len(), 3, "Discover {step}");
                     for id in &offered {
-                        // R65: the cost a pool reads out of play, so an X card (C+ #69 Buff Billy) is 0.
+                        // R65: pools read the cost out of play, so an X card is 0.
                         assert!(query_cost(&crate::card_def(id)) <= max_cost, "{id}");
                     }
                     s.answer(json!(must(offered.first().cloned(), "an offered Unit")));
@@ -1338,26 +1275,21 @@ mod tests {
             assert_eq!(tuned(&mut s, "fruitCost", false), 1);
             s.activate(&card, json!({}));
             let fruit = must(s.hand(P1).last().cloned(), "the Fruit");
-            // Read through the game: a Smoothie (S+ #17, #18) arrives fused (R3558003), an id the catalog lacks.
             assert!(def_of(Some(s.state()), &fruit.def_id).tags.contains(&Tag::Fruit));
             assert_eq!(effective(&s, &fruit), 1);
         }
     }
 
-    // R1430: each number is its power's (`Param.power`), so tuning reaches only the numbers of the power
-    // the card has now, and another power's number keeps its tuning for a reroll. R1431: Life Tap's
-    // damage is printed on the base face alone, so it is tuned there alone.
+    // R1430: each number is its power's (`Param.power`); tuning reaches only the current power's numbers.
+    // R1431: Life Tap's damage is printed on the base face alone, so tuned there alone.
 
     mod n98_heroic_power_each_number_is_its_power_s_r1430_r1431 {
         use super::*;
 
-        /// C+ #71 Book of Buff: "Upgrade a card 4 times." C+ #72 Book of Nerf: "Degrade a permanent 5
-        /// times." C+ #41 KY's Constant: "Change a random number on a card in your hand to 3."
         const BOOK_OF_BUFF: &str = "classicplus-071";
         const BOOK_OF_NERF: &str = "classicplus-072";
         const KYS_CONSTANT: &str = "classicplus-041";
 
-        /// The keys of the numbers the catalog gives the power `name` (`Param.power`).
         fn power_keys(name: &str) -> Vec<String> {
             crate::card_def(HEROIC)
                 .params
@@ -1368,7 +1300,6 @@ mod tests {
                 .collect()
         }
 
-        /// The `{key}`s a text writes.
         fn written(text: &str) -> Vec<String> {
             param_placeholders(text).into_iter().map(|placeholder| placeholder.key).collect()
         }
@@ -1388,7 +1319,6 @@ mod tests {
                 .collect()
         }
 
-        /// The declared numbers the last action's Upgrades and Degrades drew (B3.4 rule 3's Number row).
         fn drawn_numbers(s: &Scenario) -> Vec<String> {
             s.last_events()
                 .iter()
@@ -1400,7 +1330,6 @@ mod tests {
                 .collect()
         }
 
-        /// The declared numbers the card's tuning has stepped or set.
         fn tuned_keys(s: &Scenario, card: &CardInstance) -> Vec<String> {
             let Some(tuning) = s.card(card.id.as_str()).tuning.clone() else {
                 return Vec::new();
@@ -1419,8 +1348,7 @@ mod tests {
                 let power = must(param.power.as_deref(), "each number names its power");
                 let owner = must(subsystems::power_by_name(power), "the power the number names");
                 let words = [owner.label, owner.radiant_label].map(written).concat();
-                // R3551002: `endTimes` is written by its card line, "({endTimes}) End Times: …",
-                // not by the power's label.
+                // R3551002: `endTimes` is written by its card line, not the power's label.
                 let lined = def["base"]["text"]
                     .as_str()
                     .unwrap_or_default()
@@ -1434,7 +1362,6 @@ mod tests {
                 words.dedup();
                 let mut declared = power_keys(power.name.as_str());
                 declared.sort();
-                // R3551002: `endTimes` is its card line's, "({endTimes}) End Times: …".
                 if power.name == subsystems::HeroPowerName::EndTimes {
                     words.push(subsystems::END_TIMES_PRICE_PARAM.to_string());
                     words.sort();
@@ -1459,8 +1386,6 @@ mod tests {
                             assert!(own.contains(&key), "{name} radiant {radiant_face}: {key}");
                         }
                     }
-                    // Played for real: four Upgrades, or five Degrades. Its cost, keyword and Activate
-                    // count are rows of their own; every number they draw or it holds is the power's.
                     for book in [BOOK_OF_BUFF, BOOK_OF_NERF] {
                         let (mut s, card) = on_field(
                             name,
@@ -1487,7 +1412,6 @@ mod tests {
         #[test]
         fn r1430_kys_constant_lists_only_the_numbers_of_the_power_the_card_has() {
             crate::register_all();
-            // The cost, the power's Activate count (B3.2 rule 9) and the power's own numbers.
             for (power, radiant_face, listed) in [
                 ("insect", false, vec!["cost", "keyword:Activate", "param:insect"]),
                 ("burn", true, vec!["cost", "keyword:Activate", "param:shot"]),
@@ -1498,8 +1422,6 @@ mod tests {
                 let (s, card) = on_field(power, OnField { radiant_face, ..OnField::default() });
                 assert_eq!(listed_numbers(&s, &card), listed, "{power} radiant {radiant_face}");
             }
-            // In a hand, a Heroic Power with Expedition Map has no declared number to change: KY's
-            // Constant sets its cost or its Activate count to 3.
             let mut s = scenario(json!({
                 "seed": "hp-r1430-constant",
                 "p1": { "hand": [KYS_CONSTANT, HEROIC, SPARE], "mana": 8 },
@@ -1516,8 +1438,7 @@ mod tests {
 
         #[test]
         fn r1430_a_number_tuned_under_tank_up_keeps_its_tuning_through_the_reroll_and_counts_again_when_tank_up_is_back() {
-            // R5183001: only the kept script's Tank Up refreshes (rerolls) its power, so the reroll is
-            // its: its own 4 (`TANK_UP_ARMOR_KEPT_5183`) and the step's 1, 5.
+            // R5183001: only the kept Tank Up refreshes (rerolls) its power.
             crate::under_kept(HEROIC, script_kept_5183(), || {
                 let (mut s, card) = on_field("armor", OnField { radiant_face: true, ..turns() });
                 assert_eq!(crate::upgrade_number(&mut s, HEROIC, "armor"), 3);
@@ -1556,8 +1477,8 @@ mod tests {
             s.play(BOOK_OF_BUFF, json!({ "targets": pick::instance(&insect) }));
             let drawn = drawn_numbers(&s);
             let live = s.card(card.id.as_str()).clone();
-            // Of the four Upgrades, those the Number row drew are each a step of Die Insect's 8 (step 2);
-            // the others raised its Activate count (B3.2 rule 9). Ping's 2 is untouched.
+            // Upgrades the Number row drew are each a step of Die Insect's 8 (step 2); the others raised its
+            // Activate count (B3.2 rule 9). Ping's 2 is untouched.
             assert!(!drawn.is_empty() && drawn.iter().all(|key| key == "insect"), "{drawn:?}");
             let insect_now = 8 + 2 * drawn.len() as i32;
             assert_eq!(param_value(s.state(), Some(&live), "insect", Default::default()), insect_now);
@@ -1584,12 +1505,10 @@ mod tests {
         }
     }
 
-    // End Times, the fourteenth power (R3551002).
 
     mod n98_heroic_power_end_times_r3551002 {
         use super::*;
 
-        /// The mana prices the script declares, by power name, on the face `radiant` names.
         fn prices(scripts: &CardScripts, radiant: bool) -> Vec<(String, Option<i32>)> {
             let face = if radiant { &scripts.radiant } else { &scripts.base };
             face.activations
@@ -1598,8 +1517,7 @@ mod tests {
                 .collect()
         }
 
-        /// End Times on the field with mana to use it, both sides able to pass turns. p1 holds a
-        /// (0) card too, so spending the (10) never auto-ends its turn (§2.5).
+        /// End Times on the field with mana to use it; p1 holds a (0) card so spending the (10) never auto-ends (§2.5).
         fn end_times_field(radiant_face: bool, seed: &str) -> (Scenario, CardInstance) {
             on_field(
                 "endTimes",
@@ -1612,12 +1530,10 @@ mod tests {
             )
         }
 
-        /// The live price the hero panel shows.
         fn panel_price(s: &Scenario) -> i64 {
             view_json(s, P1)["you"]["hero"]["power"]["x"].as_i64().unwrap_or(-1)
         }
 
-        /// End Times activated, its Discover open.
         fn discovering(seed: &str, radiant_face: bool) -> (Scenario, CardInstance) {
             let (mut s, card) = end_times_field(radiant_face, seed);
             s.activate(&card, json!({}));
@@ -1674,7 +1590,6 @@ mod tests {
                 "the Terminus card in hand",
             );
             assert!(!added.radiant);
-            // The use took the cuts back (none yet): the price is (10) again.
             assert_eq!(panel_price(&s), 10);
         }
 
@@ -1700,7 +1615,6 @@ mod tests {
             assert_eq!(panel_price(&s), 9);
             s.end_turn();
             assert_eq!(panel_price(&s), 8);
-            // Back to p1: p2's end of turn takes nothing.
             s.end_turn();
             assert_eq!(panel_price(&s), 8);
             // MAX_MANA is 4 (§2.3): top p1 up so the (8) is payable.
@@ -1708,7 +1622,6 @@ mod tests {
             s.activate(&card, json!({}));
             s.expect_mana(P1, 2);
             s.answer(json!(must(s.prompt_modes().into_iter().next(), "an offered Terminus card")));
-            // Used: the taken 2 are back, so it costs (10) again, then ticks down again.
             assert_eq!(panel_price(&s), 10);
             s.end_turn();
             s.end_turn();
@@ -1731,7 +1644,6 @@ mod tests {
         #[test]
         fn r3551002_never_below_0() {
             crate::register_all();
-            // Libraries long enough that twelve rounds of draws never fatigue a hero to death.
             let library = [JAMMED; 14];
             let (mut s, _) = on_field(
                 "endTimes",
@@ -1747,7 +1659,6 @@ mod tests {
                 s.end_turn();
             }
             assert_eq!(panel_price(&s), 0);
-            // At 0 it is free, and the use takes the cuts back (R3551002): the next costs (10) again.
             let card = must(s.backrow(P1, 1), "the Heroic Power");
             s.activate(&card, json!({}));
             s.answer(json!(must(s.prompt_modes().into_iter().next(), "an offered Terminus card")));
@@ -1760,7 +1671,6 @@ mod tests {
             let (mut s, _) = end_times_field(false, "hp-endtimes-theirs");
             s.end_turn();
             assert_eq!(panel_price(&s), 9);
-            // p2's end of turn: no End Times of p2's, so nothing moves.
             s.end_turn();
             assert_eq!(panel_price(&s), 9);
         }
@@ -1768,7 +1678,6 @@ mod tests {
         #[test]
         fn r3551002_the_arrival_roll_can_land_on_end_times() {
             crate::register_all();
-            // R752: a power is listed only when its controller can pay for it, so the (10) needs 10.
             let seed = seed_where("hp-endtimes-roll", |seed| {
                 let mut s = scenario(json!({ "seed": seed, "p1": { "hand": [SPARE], "mana": 10 } }));
                 let summoned = summon_heroic(&mut s, false);
@@ -1821,13 +1730,10 @@ mod tests {
             });
         }
 
-        /// End Times' bank in the card's tuning (R4828000), 0 when nothing.
         fn taken(card: &CardInstance) -> i32 {
             jackioh_engine::tuning::taken_of(card, subsystems::END_TIMES_PRICE_PARAM)
         }
 
-        /// End Times cut to (7) over three of p1's ends of turn, then bounced and played again from the
-        /// hand at 10 mana, its Cry's Discover open.
         fn cut_bounced_and_replayed(seed: &str) -> Scenario {
             let (mut s, card) = end_times_field(false, seed);
             for _ in 0..3 {
@@ -1867,14 +1773,11 @@ mod tests {
             });
             let mut s = cut_bounced_and_replayed(&seed);
             s.answer(json!("endTimes"));
-            // The card remembers: End Times is its power again at the price it was cut to.
             assert_eq!(panel_price(&s), 7);
             let card = must(s.backrow(P1, 1), "the replayed Heroic Power");
             s.activate(&card, json!({}));
-            // 10, less the (1) the play cost, less the (7).
             s.expect_mana(P1, 2);
             s.answer(json!(must(s.prompt_modes().into_iter().next(), "an offered Terminus card")));
-            // The use gave back all three cuts, though they were taken before the bounce.
             assert_eq!(panel_price(&s), 10);
             assert_eq!(taken(s.card(card.id.as_str())), 0);
         }
@@ -1904,7 +1807,6 @@ mod tests {
             s.expect_mana(P1, 3);
             s.answer(json!(must(s.prompt_modes().into_iter().next(), "an offered Terminus card")));
             assert_eq!(subsystems::power_price(s.state(), s.card(copy.id.as_str())), Some(10));
-            // Each card's bank is its own: the source is still cut.
             assert_eq!(subsystems::power_price(s.state(), s.card(card.id.as_str())), Some(7));
             assert_eq!(taken(s.card(card.id.as_str())), 3);
         }
@@ -1916,7 +1818,6 @@ mod tests {
             s.card_mut(card.id.as_str()).granted_keywords.push(Keyword::Immutable);
             s.end_turn();
             s.end_turn();
-            // B3.4 rule 2: nothing changes an Immutable card's number, so the cut and its record stay off.
             assert_eq!(panel_price(&s), 10);
             assert_eq!(s.card(card.id.as_str()).tuning, None);
             s.card_mut(card.id.as_str()).granted_keywords.clear();
@@ -1927,7 +1828,6 @@ mod tests {
             s.state_mut().players.p1.mana.current = 10;
             s.activate(&card, json!({}));
             s.answer(json!(must(s.prompt_modes().into_iter().next(), "an offered Terminus card")));
-            // Only the one cut that moved the price is given back.
             assert_eq!(panel_price(&s), 10);
         }
 

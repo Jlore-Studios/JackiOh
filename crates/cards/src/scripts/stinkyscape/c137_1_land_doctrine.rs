@@ -1,17 +1,10 @@
-//! S #137.1 Land Doctrine (SPEC §8.10 row 137.1; R53, R60, R1852005, R1859007, R1859008): (4) Spell,
-//! War Doctrine, Token (printed Legendary), a token of the Stinkyscape set, which #137
-//! Starfleet Commander Discovers and casts.
-//!
-//! Base:    "For the rest of the game, your Units have Trample. Your Starship attacks a random enemy Unit."
-//! Radiant: "For the rest of the game, your Units have Trample. Your Starship attacks each enemy Unit."
-//! Engine: `give_units_keyword { Trample }`, a `unitsHaveKeyword` player modifier for the rest of the
-//! game: every Unit its caster controls has Trample, those that arrive later too, but a Vanilla one,
-//! and it stays once the Doctrine is in the graveyard (R1859007). Then, once, as it is cast: a forced
-//! attack (R53) by its caster's launched Starship (`launched_starship_of`, R1852005) on an enemy Unit
-//! drawn from the match rng among those it may attack (§4.2 step 2, R60), the target striking back
-//! (`forced_attack_random`); the Radiant face's attacks each enemy Unit in lane order, each its own
-//! combat and state check, stopping once the Starship leaves the field (`forced_attacks`, R1859008).
-//! With no launched Starship or no enemy Unit, only the keyword. Declares no numbers.
+//! S #137.1 Land Doctrine (SPEC §8.10 row 137.1; R53, R60, R1852005, R1859007, R1859008).
+//! `give_units_keyword { Trample }` is a player modifier for the rest of the game, kept after the Doctrine
+//! is in the graveyard (R1859007). Then a forced attack (R53) by the caster's launched Starship
+//! (`launched_starship_of`, R1852005) on an enemy Unit drawn from the match rng among those it may attack
+//! (§4.2 step 2, R60), the target striking back (`forced_attack_random`); Radiant attacks each enemy Unit
+//! in lane order, each its own combat and state check, stopping if the Starship leaves
+//! (`forced_attacks`, R1859008). No launched Starship or enemy Unit: only the keyword.
 
 use std::sync::Arc;
 
@@ -64,7 +57,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #137.1 Land Doctrine — SPEC §8.10 row 137.1, BUILD M12 row S 137.1 (R53).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -73,8 +65,7 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
-    // Issue #2521: Stratos (S #68) is no Starship Piece any more, so a piece of 6 Health stands in.
-    const CRYSTAL: &str = "stinkyscape-132"; // Defensive Crystal: Starship Piece, "Death: Your hero gains 1 Armor."
+    const CRYSTAL: &str = "stinkyscape-132"; // Defensive Crystal
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
 
@@ -100,8 +91,8 @@ mod tests {
             .collect()
     }
 
-    /// p1's launched Starship (one Defensive Crystal, 3/6), a Mr. Vanilla of p1's in lane 3, the Doctrine
-    /// (Radiant if `radiant`) and a Mr. Vanilla in hand; p2's `enemies` in their unit zones.
+    /// p1's launched Starship (one Defensive Crystal, 3/6), a Mr. Vanilla in lane 3, the Doctrine and a
+    /// Mr. Vanilla in hand; p2's `enemies`.
     fn launched(seed: &str, radiant: bool, enemies: Value) -> (Scenario, String) {
         let (mut s, ship) = built_starship(
             seed,
@@ -187,8 +178,7 @@ mod tests {
         s.expect_in_zone(ship.as_str(), "graveyard");
     }
 
-    /// R4508000: the Doctrine's lend passes a Unit Immune to Spells by, on either face, and still reaches
-    /// a Unit of its caster's that arrives later.
+    /// R4508000: the lend passes a Unit Immune to Spells by, on either face, and reaches a later arrival.
     #[test]
     fn r4508000_land_doctrine_gives_no_trample_to_a_unit_immune_to_spells_but_does_to_a_later_unit() {
         for radiant in [false, true] {

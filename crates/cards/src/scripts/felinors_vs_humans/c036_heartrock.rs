@@ -1,36 +1,26 @@
-//! FvH #36 Heartrock (SPEC §8.14 row 36): (2) Field Spell, Rare.
-//!   Base:    "End of turn: If you spent all your mana this turn, summon a random incrementally better
-//!            Asteroid."
-//!   Radiant: "End of turn: If you spent all your mana this turn, summon a random incrementally better Radiant
-//!            Asteroid."
-//!
-//! Engine: End of turn of its controller (R62): while `unspent_mana_of` is 0 as the step runs (the turn
-//! will not Float, R1563000; a turn with no mana to spend counts), `summon_random` from the Asteroid Units,
-//! named by id (never the Spell S #97 Asteroid Field), into its controller's leftmost open unit zone (R64),
-//! summoned so no Cry; with no open zone nothing (R129). Radiant: a Radiant one. Declares no numbers. Since
-//! issue #5382 (R5382014) the pool grows by one Asteroid after each trigger, in size order: the first draws
-//! only S #169 Tiny Asteroid, the second Tiny or S #170 Medium, the third adds S #171 Large and the fourth and
-//! every later one S #172 Huge too; the count of its triggers is its own memory, which leaving the field
-//! resets (R78), and a trigger that finds no open zone still counts. Through v0.7.0 every trigger drew from all
-//! four (`script_before_5382`, R767000).
+//! FvH #36 Heartrock (SPEC §8.14 row 36).
+//! End of its controller's turn (R62): while `unspent_mana_of` is 0 as the step runs (no Float, R1563000; a
+//! turn with no mana to spend counts), `summon_random` from the Asteroid Units by id (never the Spell S #97)
+//! into the leftmost open unit zone (R64), so no Cry; no open zone, nothing (R129). R5382014: the pool grows
+//! by one Asteroid per trigger, in size order; the trigger count is its own memory, which leaving the field
+//! resets (R78), and a trigger with no open zone still counts. `script_before_5382` keeps all four from the
+//! first trigger for replays (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-036";
 
-/// "A random Asteroid": the four Asteroid Units of the Stinkyscape set, in size order (R5382014).
+/// In size order (R5382014).
 const ASTEROIDS: [&str; 4] = [
     "stinkyscape-169",
     "stinkyscape-170",
     "stinkyscape-171",
     "stinkyscape-172",
 ];
-/// "Spent all your mana": no mana left unspent.
 const NONE_LEFT: i32 = 0;
-/// R5382014: the memory key its triggers are counted under.
 const TRIGGERS: &str = "heartrockTriggers";
 
-/// R5382014: the Asteroids the next trigger draws from, the first one more than its triggers so far.
+/// The next trigger's pool: the first one more than the triggers so far.
 fn pool(ctx: &EffectContext<'_>) -> (usize, &'static [&'static str]) {
     let done = recalled(ctx, TRIGGERS)
         .and_then(|value| value.as_u64())
@@ -39,7 +29,7 @@ fn pool(ctx: &EffectContext<'_>) -> (usize, &'static [&'static str]) {
     (done, &ASTEROIDS[..(done + 1).min(ASTEROIDS.len())])
 }
 
-/// One face; `grows` draws from the pool its triggers have grown (R5382014), else from all four.
+/// `grows`: the grown pool, else all four.
 fn face(radiant: bool, grows: bool) -> Script {
     Script {
         end_of_turn: Some(hook(move |ctx| {
@@ -69,8 +59,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0, every trigger drawing from all four Asteroids (issue #5382).
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: every trigger drawing from all four, for the replays `KEPT_SCRIPTS` folds under it.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: face(false, false),
@@ -78,7 +67,6 @@ pub fn script_before_5382() -> CardScripts {
     }
 }
 
-// FvH #36 Heartrock — SPEC §8.14 row 36 (R62, R1563000, R64, R129).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -89,10 +77,10 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A textless Spell each seat can always play while it has mana, so no turn ends by itself (§2.5).
+    /// Playable while it has mana, so no turn ends by itself (§2.5).
     const SPELL: &str = "stand-in (1) Spell";
     const BODY: &str = "stand-in (1) 1/1";
-    /// How many seeds the random Asteroid is drawn under.
+    /// Seeds the random Asteroid is drawn under.
     const SEEDS: usize = 6;
 
     fn heartrock(seed: &str, radiant: bool, mana: i32, field: Value) -> Scenario {
@@ -109,7 +97,7 @@ mod tests {
         }))
     }
 
-    /// The Asteroids the last step summoned, by def id and face, with whose side they landed on.
+    /// The Asteroids the last step summoned: side, def id and face.
     fn asteroids(s: &Scenario) -> Vec<(PlayerId, String, bool)> {
         s.last_events()
             .iter()
@@ -122,8 +110,7 @@ mod tests {
             .collect()
     }
 
-    /// R5382014: the k-th trigger draws from the first k Asteroids by size: the first is always a Tiny
-    /// Asteroid, and none is ever bigger than the triggers so far allow.
+    /// The first is always a Tiny, and none is bigger than the triggers so far allow.
     #[test]
     fn r5382014_each_trigger_draws_from_one_more_asteroid() {
         let mut biggest_seen = 0;
@@ -144,7 +131,6 @@ mod tests {
         assert!(biggest_seen > 0, "the pool grows past the Tiny Asteroid");
     }
 
-    /// R767000: the script kept for v0.7.0 and before draws its first trigger from all four Asteroids.
     #[test]
     fn r767000_the_kept_script_draws_from_all_four() {
         crate::under_kept(ID, script_before_5382(), || {

@@ -1,24 +1,13 @@
-//! S #162 Faction: Star-Jumper Core (SPEC §8.10 row S 162; §2.4, §5.2, §6.3): (2) Spell, Faction, Rare.
-//!   Base:    "Add a Badger, Honey Badger, Ozark, Orca and Galaxy to your hand."
-//!   Radiant: "Add a Radiant Badger, a Radiant Honey Badger, a Radiant Ozark, a Radiant Orca and a Radiant
-//!            Galaxy to your hand." (R5355001: Radiant before each, #5355)
-//!
-//! Engine: one `add_to_hand` per card named, S #75 Badger, S #76 Honey Badger, S #78 Ozark, S #79 Orca, S #80
-//! Galaxy, in the order printed (S #10 Otherworldly Endurance's pattern), each a new card on its own face at
-//! its own price, a full hand burning what does not fit, in that order (§2.4). Radiant: each `radiant: true`
-//! (§5.2, R1880000). ST8: the Radiant face adds the five Radiant, where the designer's line repeated the
-//! base. The cards are named, so they reach the hand whether or not the set ships (R1420). Declares no
-//! numbers.
-//!
-//! #2521: renamed from Star-jumper Core, tagged Faction and (2) where it was (3). It and the five cards it
-//! adds are the Star-Jumper Core faction that S #163 Swear Loyalities keeps or exiles (R2521004).
+//! S #162 Faction: Star-Jumper Core (SPEC §8.10 row S 162; §2.4, §5.2, §6.3; R5355001, R1880000, R1420, R2521004).
+//! One `add_to_hand` per named card in printed order (S #10's pattern), a full hand burning the rest (§2.4);
+//! Radiant: each `radiant: true` (ST8: all five, not a repeat of the base). Named cards reach the hand
+//! whether or not the set ships (R1420). It and its five cards are the faction S #163 keeps or exiles (R2521004).
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-162";
 
-/// The five cards it adds, in the order printed.
 const ADDS: [&str; 5] = [
     "stinkyscape-075", // Badger (S #75)
     "stinkyscape-076", // Honey Badger (S #76)
@@ -45,7 +34,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #162 Faction: Star-Jumper Core — SPEC §8.10 row S 162, BUILD M12 row S 162.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

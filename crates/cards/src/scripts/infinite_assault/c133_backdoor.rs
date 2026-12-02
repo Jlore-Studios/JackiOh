@@ -1,17 +1,12 @@
-//! SPEC §8.13 IA #133 Backdoor ((1) Trap, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reveals when your opponent plays a Spell: Steal a random card from their hand."
-//!   Radiant: "Reveals when your opponent plays a Spell: Steal two random cards from their hand."
-//!
+//! SPEC §8.13 IA #133 Backdoor (R4577000).
 //! S T-AI-9 Honeypot's shape on an opponent's Spell play (R61, R99): from the hand the Spell just
-//! left, `count` random cards change hands (§6.3 Steal, R60). A Unit play, and the controller's own
-//! plays, leave it armed.
+//! left, `count` random cards change hands (§6.3 Steal, R60). A Unit play or own plays leave it armed.
 
 use jackioh_engine::effects::give_from_hand;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-133";
 
-/// "Steal a random card" (base) or "two random cards" (Radiant).
 const STEALS: i32 = 1;
 const RADIANT_STEALS: i32 = 2;
 
@@ -46,7 +41,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #133 Backdoor — SPEC §8.13 row 133.
 #[cfg(test)]
 mod tests {
     use super::ID;
