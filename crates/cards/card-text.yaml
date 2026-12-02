@@ -365,8 +365,9 @@ core-032: # Prem Panther
 core-033: # Unstable Clone Machine
   flavour: Warranty void if copied. Copies also void.
   voice:
-    cast: Copy that. Copy that. Copy that.
-    whenever: Duplicate filed.
+    cast:
+      - Copy that. Copy that. Copy that.
+      - Duplicate filed.
   zh:
     name: 不稳定克隆机
     base: "在你打出一张牌后，将{copies}张该牌的复制洗入你的牌库。\n激活：抽{draw}张牌。"

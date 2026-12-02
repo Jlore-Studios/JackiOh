@@ -175,8 +175,10 @@
       "afterAttack": "The hunt pays."
     },
     "core-033": {
-      "cast": "Copy that. Copy that. Copy that.",
-      "whenever": "Duplicate filed."
+      "cast": [
+        "Copy that. Copy that. Copy that.",
+        "Duplicate filed."
+      ]
     },
     "core-034": {
       "cast": [

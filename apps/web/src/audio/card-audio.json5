@@ -468,8 +468,7 @@
       afterAttack: { voice: "hero", effect: "drawRelease" },
     },
     "core-033": { // Unstable Clone Machine
-      cast: { voice: "robot", effect: "servoWhirr" },
-      whenever: { voice: "robot", effect: "shuffleRelease" },
+      cast: { voice: "robot", effect: ["servoWhirr", "shuffleRelease"] },
       // R5188000: its Activate, an effect alone.
       activate: { effect: "dataBlips" },
     },
@@ -731,7 +730,6 @@
       play: { voice: "alien" },
       attack: { voice: "alien", effect: "squelch" },
       death: { voice: "alien" },
-      whenever: { effect: "buffRelease" },
       hurt: { effect: "wetDrain" },
       hit: { effect: "shadowRelease" },
       afterAttack: { voice: "alien", effect: "bladeSwish" },
