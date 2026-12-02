@@ -2873,8 +2873,7 @@
         "Masks on. We hit the vault at dawn.",
         "Crack the vault.",
         "Nobody leaves empty-handed."
-      ],
-      "whenever": "Score's in. Keep moving."
+      ]
     },
     "stinkyscape-008": {
       "cast": [

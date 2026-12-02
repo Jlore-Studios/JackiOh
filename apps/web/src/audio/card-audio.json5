@@ -2691,7 +2691,6 @@
     },
     "stinkyscape-007": { // The Greatest Heist
       cast: { voice: "hustler", effect: ["dreadWind", "stealRelease", "hushTail"] },
-      whenever: { voice: "hustler", effect: "coinClink" },
     },
     "stinkyscape-008": { // Conjure Rosemary Triscuit
       cast: { voice: "sapi-cook", effect: ["drawRelease", "sparkleTail"] },
