@@ -45762,15 +45762,6 @@
     "requested": false,
     "run_id": null,
     "running": {
-      "1": {
-        "area": "ai",
-        "count": 2,
-        "last_run": "2026-12-02T03:47:34Z",
-        "provider": "claude-8",
-        "rejudge": [],
-        "run_id": "46805169870",
-        "taken_asks": []
-      },
       "2": {
         "area": "server",
         "count": 2,
