@@ -104,15 +104,15 @@ type Layers = Readonly<Record<SceneLayer, readonly ScenePlacement[]>>;
 type Drawn = Pick<SceneRecipe, "sky" | "light"> & { readonly layers: Layers };
 
 const TEMPLATES: Readonly<Record<SppTemplate, (v: Vary, detail: SppDetail) => Drawn>> = {
-  // A gun deck over a planet's limb.
+  // A gun deck over a planet.
   launcher: (v, d) => ({
     sky: ["black", "blue-900"],
     light: { x: 50, y: 52, r: 36, paint: "cyan-400", opacity: 0.32 },
     layers: {
       sky: [stars(v), { part: "nebula", x: v.move(70), y: v.move(26), scale: 1.2, paint: "violet-700" }],
       far: [
-        { part: "planet-limb", x: 50, y: v.move(84), paint: "blue-800" },
-        { part: "warp-gate", x: v.move(78), y: v.move(36), scale: 0.8, fade: 0.7 },
+        { part: "planet", x: v.move(72), y: v.move(40), scale: 1.6, paint: "blue-800" },
+        { part: "satellite", x: v.move(24), y: v.move(30), scale: 0.6, fade: 0.8 },
       ],
       mid: [
         { part: "gantry", x: v.move(14), y: v.move(80), scale: 1.2 },
@@ -150,20 +150,17 @@ const TEMPLATES: Readonly<Record<SppTemplate, (v: Vary, detail: SppDetail) => Dr
       particles: [{ part: "dust", x: v.move(50), y: 92, scale: 1.3 }, sparks(v, "orange-400"), motes(v, "white")],
     },
   }),
-  // A piece on the shipyard's deck.
+  // A piece in the shipyard, under its lights and before a viewport on the stars.
   hangar: (v, d) => ({
     sky: ["slate-900", "blue-900"],
     light: { x: 50, y: 56, r: 36, paint: "sky-300", opacity: 0.3 },
     layers: {
-      sky: [{ part: "ceiling-lights", x: 50, y: v.move(10), scale: 1.2 }, stars(v)],
+      sky: [{ part: "ceiling-lights", x: 50, y: v.move(10), scale: 1.2 }],
       far: [
-        { part: "bulkhead", x: 50, y: v.move(52), scale: 1.2 },
+        { part: "viewport", x: v.move(44), y: v.move(38), scale: 1.1 },
         { part: "shipyard-crane", x: v.move(82), y: v.move(74), scale: 1.1, flip: -1 },
       ],
-      mid: [
-        { part: "deck-floor", x: 50, y: v.move(76) },
-        { part: "catwalk", x: 50, y: v.move(40), scale: 0.9, fade: 0.8 },
-      ],
+      mid: [{ part: "gantry", x: v.move(14), y: v.move(80), scale: 1.1 }],
       subject: [placed(v, d, "ship-module", 52, 72, 1.4), { part: "robot-arm", x: v.move(22), y: v.move(80), scale: 0.9 }],
       near: [
         { part: "cable", x: v.move(70), y: 96, scale: 1.1 },
@@ -204,7 +201,7 @@ const TEMPLATES: Readonly<Record<SppTemplate, (v: Vary, detail: SppDetail) => Dr
       sky: [stars(v), { part: "galaxy", x: v.move(24), y: v.move(26), scale: 0.9 }],
       far: [
         { part: "planet", x: v.move(80), y: v.move(70), scale: 1.2, paint: "blue-700" },
-        { part: "space-station", x: v.move(22), y: v.move(62), scale: 0.5, fade: 0.8 },
+        { part: "satellite", x: v.move(22), y: v.move(62), scale: 0.6, fade: 0.8 },
       ],
       mid: [
         { part: "space-rift", x: v.move(50), y: v.move(44), scale: 0.8, fade: 0.7 },
@@ -227,7 +224,7 @@ const TEMPLATES: Readonly<Record<SppTemplate, (v: Vary, detail: SppDetail) => Dr
       sky: [stars(v), { part: "planet", x: v.move(76), y: v.move(22), scale: 1, paint: "violet-500" }],
       far: [
         { part: "colony-dome", x: v.move(24), y: v.move(70), scale: 1.1, fade: 0.85 },
-        { part: "space-station", x: v.move(80), y: v.move(30), scale: 0.45 },
+        { part: "satellite", x: v.move(80), y: v.move(30), scale: 0.6 },
       ],
       mid: [
         { part: "regolith", x: 50, y: v.move(80), paint: "slate-400" },
@@ -244,7 +241,7 @@ const TEMPLATES: Readonly<Record<SppTemplate, (v: Vary, detail: SppDetail) => Dr
   }),
 };
 
-/** Over its template, a Legendary adds 20 counted shapes at the least and the Mythic 59, to clear their floors (90, 140). */
+/** Over its template, a Legendary adds 20 counted shapes at the least and the Mythic 37, to clear their floors (90, 140). */
 function setPiece(layers: Layers, rank: SppRank, accent: PaletteName): Layers {
   if (rank === "plain") return layers;
   if (rank === "legendary") {
@@ -256,11 +253,11 @@ function setPiece(layers: Layers, rank: SppRank, accent: PaletteName): Layers {
   }
   return {
     ...layers,
-    sky: [...layers.sky, { part: "stars", x: 50, y: 28, scale: 2, count: 4, spread: [26, 12] }],
+    sky: [...layers.sky, { part: "stars", x: 50, y: 28, scale: 2, count: 2, spread: [26, 12] }],
     light: [...layers.light, { part: "halo", x: 50, y: 50, scale: 2.6, paint: accent }],
     particles: [
       ...layers.particles,
-      { part: "motes", x: 50, y: 50, scale: 1, count: 6, spread: [32, 34], paint: accent },
+      { part: "motes", x: 50, y: 50, scale: 1, count: 4, spread: [32, 34], paint: accent },
       { part: "sparks", x: 50, y: 46, scale: 1.2, count: 2, spread: [22, 18], paint: "white" },
     ],
   };

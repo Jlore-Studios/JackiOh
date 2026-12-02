@@ -973,9 +973,11 @@ the far moons and its spells and Field Spells) draws placeholder scenes until a 
 as the Infinite Assault and Felinors vs Humans sets do (R4577009, R5264000). Every entry, its two tokens Water and Heavy
 Water included (45 in all), has a recipe in `stinkyscapePlusPlusRecipes.ts`, merged into `SCENE_RECIPES`, so the
 procedural painter draws it as any recipe card and no dispatch site, painter or kit is new. A scene is one of six
-templates in every layer, family `stinkyscape`: a launcher's gun deck on a hull over a planet's limb, a Miner's drill in
-an asteroid field, a Starship Piece on the shipyard's deck, a creature on an icy moon, a spell's wormhole in deep space
-and a Field Spell's colony on a moon. Its table row names the card's own subject part, paint, count and size;
+templates in every layer, family `stinkyscape`: a launcher's gun deck over a planet, a Miner's drill in an asteroid
+field, a Starship Piece in the shipyard before a viewport on the stars, a creature on an icy moon, a spell's wormhole in
+deep space and a Field Spell's colony on a moon. The templates leave out the kit's heaviest parts (the deck floor, the
+catwalk, the bulkhead, the planet's limb and the space station draw 6 to 10 KB each), so every picture, the five
+Padding Units' stack of modules included, stays a few KB under the 48 KiB ceiling below. Its table row names the card's own subject part, paint, count and size;
 `hashId(id)` varies the rest. A Legendary and the Mythic draw a set piece of counted parts over the template (stars,
 motes, sparks, a halo), so each clears its rarity's floor. Every part is one a shipped scene already places and none is a
 Mythic's own; no part turns and no paint is gold. The ten Legendaries and the Mythic move by `RARE_CARDS` recipes of their
