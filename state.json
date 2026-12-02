@@ -20226,11 +20226,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-01T23:33:08Z",
+        "at": "2026-12-02T00:01:20Z",
         "difficulty": "hard",
-        "provider": "muse",
-        "tier": "medium",
-        "why": "Engine rules: it edits the resolution loop (`crates/engine/src/combat.rs`, `crates/engine/src/testkit/invariants.rs`)."
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "rule 1: it changes crates/engine/src (combat::declare_attack, the testkit run record and I2), and the cards crate's tests must agree with it"
       },
       "failures": 0,
       "forced": false,
