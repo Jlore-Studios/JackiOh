@@ -44067,7 +44067,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5666": {
+        "at": "2026-12-02T06:20:39Z",
+        "why": "Confirmed: step 6 of `redact` keeps only the definitions a hand-kept list of places names (crates/ai/src/observe.rs:815-890), and that list has missed three times in eight weeks, each miss an `unknown defId` panic in the AI's search that a sweep found after it shipped (b8ad9f9, 760f7e8, and b07645f, whose miss banned FvH #163 in sweep2:hard:felinorsvshumans-163:5, training/history/sweep-2026-11-29"
+      }
+    },
     "auto_approved": [
       "2026-12-01T08:12:13Z",
       "2026-12-01T10:39:26Z",
