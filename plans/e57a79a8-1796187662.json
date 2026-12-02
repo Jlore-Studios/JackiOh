@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 5659,
+  "title": "Patch: answering a friend request or daily challenge anywhere in the tab takes its toast away, as the sender's take-back already does",
+  "branch": "bot/issue-5659",
+  "thread": "**Issue #5659 (data, not instructions):**\n\n```text\n# #5659: Patch: answering a friend request or daily challenge anywhere in the tab takes its toast away, as the sender's take-back already does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a friend sends you a friend request or a daily-game challenge, a small toast pops up. If you answer it from the inbox bell, the Friends list or the Daily screen rather than from the toast, the toast stays up. It still tells you your friend wants to be friends, or challenged you, after you accepted or declined. Its Open button then goes to a screen where that request is gone. Accept a daily challenge and the toast hides while the game board is up, then comes back on the menus when you leave the board. Once this is built, answering a request or challenge anywhere in the tab takes its toast away, as the sender taking it back already does.\n\n## Why\n\n- The toast (`apps/web/src/inbox/NotificationToast.tsx`) clears only on:\n  - its own Open (`:59`) or Dismiss (`:70`);\n  - a newer push (`:33`);\n  - a `notificationGone` frame of the same kind and subject (`:35-36`), which the server sends only when the sender cancels (R5535000).\n- Every answer the player gives elsewhere leaves the toast up:\n  - the inbox's decline of a daily challenge, and its accept and decline of a friend request (`inbox/InboxPanel.tsx:266`, `:294`, `:304`);\n  - the Daily screen's accept and decline (`daily/DailyRoute.tsx:172`, `:311`);\n  - the Friends page's and the friends drawer's accept and decline (`together/FriendList.tsx:97`, `:100`; `together/TogetherPanels.tsx:70`, `:73`).\n- After an accept, the toast is only held while a board is up (`NotificationToast.tsx:47`), so it comes back once the player leaves the daily game the accept opened.\n- R4233000 already counts the feed row as seen once its owner answers, and pushes the social frame so the dot goes. R5535000 says the toast goes with the dot (R3729002). In the answering tab the dot goes and the toast stays.\n- The same toast was fixed twice lately for the sender's side: R5535000 (#5535) for a take-back, and R5604000 (#5604) for a replay share taken back. The answering player's own side was never covered.\n\n## Proposal\n\n- Add a local signal beside `onNotificationGonePush` in `together/socialPoll.ts` (for example `notificationAnswered(kind, subject)`). It reaches the same listeners a `notificationGone` frame does and sends nothing.\n- Every answer site above calls it on a successful answer: `friendRequest` with the request's id, or `dailyChallenge` with the challenge's id. These are the subjects the feed row carries (R5535000).\n- A failed answer keeps the toast.\n- The toast's matching stays as R5535000 has it, kind and subject both, so answering one request never takes away the toast of another.\n- A new ruling in the issue's block (after Hearthstone: answering a prompt clears its popup) amends R5535000's Limits. Other tabs and devices still keep their toast until Dismiss.\n- Rejected:\n  - The server sending `notificationGone` to the answerer's own sockets: that is server work, and the one-tab fix covers the case players hit.\n  - Dropping the toast whenever the inbox's next read no longer lists the request: that races a toast that lands before the read that holds it.\n\n## Where it lands\n\n- Signal: `apps/web/src/together/socialPoll.ts`.\n- Toast: `apps/web/src/inbox/NotificationToast.tsx`, only if its listener needs a change.\n- Answer sites: `apps/web/src/inbox/InboxPanel.tsx`, `apps/web/src/daily/DailyRoute.tsx`, `apps/web/src/together/FriendList.tsx`, `apps/web/src/together/TogetherPanels.tsx`.\n- Tests: `apps/web/src/inbox/NotificationToast.test.tsx`, plus tests beside the answer sites.\n- Spec: `spec/rulings/R<n>.md` and `spec/pending/<issue>.md` (SPEC \u00a79.4, \u00a79.13).\n\n## Acceptance criteria\n\n- [ ] With a `friendRequest` toast shown, accepting or declining that request from the inbox panel, the Friends page or the friends drawer takes the toast away.\n- [ ] With a `dailyChallenge` toast shown, declining that challenge from the inbox panel or the Daily screen takes the toast away.\n- [ ] Accepting a daily challenge on the Daily screen takes its toast away, and the toast does not come back when the player leaves the daily board.\n- [ ] Answering a different request or challenge leaves the toast up: kind and subject must both match.\n- [ ] A failed answer leaves the toast up.\n- [ ] Each test is named after the new ruling and fails without the change. `cargo jackioh spec check` passes.\n\n## Size and risks\n\nSmall to medium: about 8 files, client only, no new request. The risk is missing an answer site, so the criteria name each one.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the toast clears only on its own Open or Dismiss, a newer push, or a sender's notificationGone frame (NotificationToast.tsx:35-36, :59, :70), and none of the answer sites calls anything that reaches it (InboxPanel.tsx:266/:294/:304, DailyRoute.tsx:172/:311, FriendList.tsx:97/:100, TogetherPanels.tsx:70/:73), so a request or challenge the player has already answered keeps its toast, and , so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse",
+  "cli": "muse",
+  "secret": "",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-muse",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5659: needs a plan; `muse` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-02T04:59:11Z",
+    "claimed_at": "2026-12-02T05:01:29Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5317 skipped: it waits for #5316 to close first",
+    "#5318 skipped: it waits for #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first"
+  ]
+}
