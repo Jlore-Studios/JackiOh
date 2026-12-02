@@ -25,7 +25,9 @@
     "5674": {
       "action": "build",
       "asks": [],
+      "failures": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "claude-squishy",
       "owner_since": "2026-12-02T18:37:27Z",
@@ -35,12 +37,16 @@
       "planned_by": "`claude-squishy` (claude, `opus`, strong)",
       "planned_by_id": "claude-squishy",
       "planned_tier": "strong",
+      "pr": 5702,
       "provider": "claude-squishy",
+      "question": "",
+      "round_tier": "strong",
       "run_id": "46942070174",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-02T18:37:27Z",
       "stop_requested": false,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 1
     },
     "5702": {
       "cleared": {
