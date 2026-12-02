@@ -21196,15 +21196,8 @@
       "taken_asks": []
     },
     "5671": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46832956240",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-12-02T08:03:15Z",
-        "until": "2026-12-02T08:33:15Z"
-      },
       "handoff": {
         "at": "2026-12-02T07:55:14Z",
         "family": "muse",
@@ -21214,31 +21207,30 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- None \u2014 no tracked file needs changing, so there is no builder branch and no pull request from the bot. Do not touch `spec/pending/`, `spec/history/`, `spec/INDEX.md`, or `spec/CARDS.md` (the daily fold owns all four; `spec/README.md`, \"Adding a ruling\"), and never `.github/`, `.harness/`, `.squishy\u2026\n- ## Steps\n- 1. Open [the run](https://github.com/Jlore-Studios/JackiOh/actions/runs/46830945448) and read the red step's log. The issue body's \"(rule 6 refuses a pending file the fold cannot place)\" is boilerplate from `spec-fold.yml`, disproven below \u2014 do not chase it.\n- 2. Match the failure:\n- - Runner, checkout/setup, network, build timeout, `git push` rejected, or a `gh pr create` / `gh api` / `gh pr merge` error, or a flaky gate on the fold pull request: go to step 3.\n- - `401` or other auth failure on `BOT_GITHUB_TOKEN` (checkout, push, or `gh` calls): rotate the secret first, then go to step 3. Re-running without this fails identically.\n- - A red required check on the fold pull request (rust, web, e2e smoke, db, bot selftest): do not fix it here. The folded tree equals `main` outside `spec/`, and every spec gate passes (evidence in Tests), so a red gate fails on `main` too \u2014 file it as its own issue naming the gate, then still do st\u2026\n- 3. Re-run the workflow: Actions \u2192 spec fold \u2192 Run workflow (or wait for the 09:37 UTC daily run). Confirm the new run is green and its `patches/spec-fold-<sha>` pull request merges itself (`--auto --squash`).\n- 4. Confirm on `main`: `spec/pending/` is empty, the 26 paragraphs are filed under `spec/history/` (`#5189` \u2026 `#5646`), and `spec/INDEX.md` / `spec/CARDS.md` are rewritten.\n- Evidence already established by the planner on `789e4e89` (no need to redo): `spec check` prints `spec check: 2996 rulings, 7125 proofs, 85277 citations in 5407 files, 35367 links: ok`; `catalog check` and `patches check` exit 0, the latter printing `patches check: every catalog change is claimed b\u2026\n- ## Tests\n- No new tests: there is no code change, and no test can pin an unreproduced operational failure. If the log ever suggests a tree cause instead, verify with exactly these commands from the repository root (release build takes ~18 minutes from scratch on the shared machine; CI builds faster with `opt-\u2026\n- ```sh\n- target/release/jackioh catalog check\n- target/release/jackioh patches check\n- target/release/jackioh spec check\n- ```\n- and for fold, only ever in a scratch copy, never in the worktree:\n- ```sh\n- mkdir -p /tmp/foldtest && git archive HEAD | tar -x -C /tmp/foldtest\n- target/release/jackioh spec --root /tmp/foldtest fold\n- target/release/jackioh spec --root /tmp/foldtest check\n- rm -rf /tmp/foldtest\n- ```\n- ## Done when\n- - [ ] The failed step of run `46830945448` is identified from its log, not from this issue's boilerplate.\n- - [ ] Operational failure: the workflow is re-run green and its fold pull request has merged.\n- - [ ] Credential failure: `BOT_GITHUB_TOKEN` is rotated and step 3 is done.\n- - [ ] Red-gate failure: a separate issue names the gate; this issue is closed by the successful fold.\n- - [ ] On `main`: `spec/pending/` empty, 26 paragraphs filed under `spec/history/`, `spec/INDEX.md` and `spec/CARDS.md` rewritten.\n- ## Risks\n- - Re-running blind is the main risk: an expired token fails every re-run identically, so read the log first. The rejected alternative was a code \"fix\" for a failure nothing reproduces \u2014 all gates pass, so any edit only risks breaking them.\n- - Do not run `cargo jackioh spec fold` in a real checkout: it deletes `spec/pending/` and rewrites three daily-owned files. Scratch copies only.\n- - A re-run on the same head reuses branch name `patches/spec-fold-789e4e89`; if a stale branch from the failed attempt blocks `git push`, delete that branch first.\n- ## Open questions\n- None.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-2/_work/_temp/work/item-5671 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-2/_work/_temp/work/item-5671/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "kind": "build",
-      "live": "planning",
-      "owner": "muse",
-      "owner_since": "2026-12-02T07:28:36Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-7",
+      "owner_since": "2026-12-02T08:22:06Z",
+      "owner_why": "handed off from `muse`: `muse` its last run could not work (the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5659:r); it is left alone until 2026-12-02T09:01:47Z",
       "pending_request": false,
       "planned_at": "2026-12-02T08:03:08Z",
       "planned_by": "`muse` (muse, `muse-spark-1.3-contributor`, medium)",
       "planned_by_id": "muse",
       "planned_model": "muse-spark-1.3-contributor",
       "planned_tier": "medium",
-      "provider": "muse",
-      "run_id": "46832956240",
-      "runs_on": "night-vm-muse",
-      "started_at": "2026-12-02T07:28:36Z",
+      "provider": "claude-7",
+      "run_id": "pending:eec52cb3-1796199688",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-02T08:22:06Z",
       "stop_requested": false,
       "taken_asks": []
     }
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T08:14:31Z",
+    "at": "2026-12-02T08:22:06Z",
     "url": "",
-    "what": "revise #5658 on claude-4"
+    "what": "build #5671 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-02T08:10:48Z",
