@@ -20413,9 +20413,13 @@
     "what": "build #5316 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-02T00:25:34Z",
+    "at": "2026-12-02T00:32:17Z",
     "notes": [
-      "#5316 is held for `claude-6` until 18:30 (5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+      "#5648: `rust (classify)`, `rust` red in CI run 46777601865; its other early jobs have until 2026-12-02T00:32:57Z to report",
+      "#5316: `claude-6` can start again, so its hold is lifted",
+      "started build #5316 on claude-6 (run 46779964747)",
+      "nothing more to start: nothing is queued",
+      "pruned 6 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21121,7 +21125,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-02T00:25:34Z",
+  "loop_tick": "2026-12-02T00:32:17Z",
   "machine_disk": {
     "issue": null,
     "reading": {
