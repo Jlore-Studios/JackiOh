@@ -18113,6 +18113,7 @@
         "by": "`claude` (strong)",
         "sha": "0c57c0db0e0385f4b75b77dd351e10d3fbe3d806"
       },
+      "closed_at": "2026-12-02T06:37:49Z",
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
@@ -18128,6 +18129,7 @@
         "provider": "claude-7",
         "sha": "0c57c0db0e0385f4b75b77dd351e10d3fbe3d806"
       },
+      "merged": true,
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
