@@ -20552,6 +20552,8 @@
       "taken_asks": []
     },
     "5658": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-02T03:32:28Z",
@@ -20565,8 +20567,11 @@
         "trail": "ash: {\"command\": \"cd /home/runner/work/_temp/work/item-5316; python3 - <<'EOF'\\nimport subprocess,re\\ndef variants(src, enum):\\n lines=src.split('\\\\n'); i=[k for k,l in enumerate(lines) if re.match(r'\\\\s*\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5316; grep -n \\\"^ Ack {\\\\|^ Error {\\\\|^ Clock {\\\\|^ Emote {\\\" crates/server/src/actor/protocol.rs; grep -n \\\"^ Ping {\\\" crates/server/src/duos/protoc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5316; python3 - <<'EOF'\\ndef sub(f,a,b):\\n s=open(f).read(); assert s.count(a)==1,(f,a); open(f,'w').write(s.replace(a,b))\\np='crates/server/src/acto\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5316; git status --porcelain | grep -v '^ M crates/server/.*\\\\.rs$'; /tmp/jackioh comments report --paths 'crates/server/**'; /tmp/jackioh comments r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5316; sed -i 's/^ \\\"crates\\\\/server\\\": 187998,$/ \\\"crates\\\\/server\\\": 126495,/' crates/tools/comment-density.json; git diff crates/tools/comment-dens\u2026\n- said: Running clippy and the server's test suite:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5316; python3 -I /tmp/refs_kept.py crates/server; (cargo clippy -p jackioh-server --all-targets -- -D warnings > /tmp/clippy.log 2>&1; echo \\\"clippy \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5316; /tmp/jackioh spec check 2>&1 | tail -5; echo \\\"spec exit=${PIPESTATUS[0]}\\\"; grep -rn \\\"comment-density\\\" crates/tools/src | head -3\", \"descrip\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5316; /tmp/jackioh catalog check 2>&1 | tail -2; echo \\\"catalog exit=${PIPESTATUS[0]}\\\"; /tmp/jackioh patches check 2>&1 | tail -2; echo \\\"patches ex\u2026\n- said: Spec, catalog and patches checks pass. While the tests run, I'm computing the per-row bytes for the report:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5316; python3 - <<'EOF'\\nimport sys, subprocess, glob, os\\nsys.path.insert(0,'/tmp/cbtool')\\nfrom cb import rust_comment_bytes\\nrows=['src/*.rs','bui\u2026\n- tool error: Exit code 1 Traceback (most recent call last): File \"<stdin>\", line 3, in <module> ModuleNotFoundError: No module named 'cb'\n- said: The Python port of the counter was lost with the old machine. Recreating it and checking it against the tool:\n- Bash: {\"command\": \"cat > /tmp/cbtool/cb.py <<'EOF'\\nimport subprocess, sys\\ndef is_ident(b): return chr(b).isalnum() and b < 0x80 or b in (ord('_'), ord('$')) or b >= 0x80\\ndef rust_comment_bytes(src):\\n s\u2026\n- Bash: {\"command\": \"until grep -q \\\"clippy exit\\\" /tmp/clippy.log 2>/dev/null; do sleep 15; done; tail -5 /tmp/clippy.log\", \"description\": \"Wait for clippy to finish\", \"timeout\": 1800000}\n- Bash: {\"command\": \"grep -c \\\"jackioh-server\\\" /tmp/clippy.log; grep -n \\\"warning\\\\|error\\\" /tmp/clippy.log | head\", \"description\": \"Confirm clippy checked the server crate\"}\n- Bash: {\"command\": \"grep -n \\\"jackioh-server\\\\|jackioh-shared\\\\|jackioh-engine\\\" /tmp/clippy.log\", \"description\": \"Show which jackioh crates clippy checked\"}\n- said: Clippy passes with `-D warnings` (exit 0). Waiting on `cargo test -p jackioh-server`:\n- Bash: {\"command\": \"until grep -q \\\"test exit\\\" /tmp/servertest.log 2>/dev/null; do sleep 20; done; grep -E \\\"^test result|test exit|FAILED|panicked|failures:\\\" /tmp/servertest.log | sort | uniq -c | head -\u2026\n- Bash: {\"command\": \"tail -c 600 /tmp/servertest.log; echo; grep -c \\\"^test result\\\" /tmp/servertest.log\", \"description\": \"Peek at server test progress\"}\n- Bash: {\"command\": \"command -v docker && docker info --format '{{.ServerVersion}}' 2>&1 | head -2; sed -n 1,30p /home/runner/work/_temp/work/item-5316/crates/server/tests/db/run.sh | grep -v '^$' | head -30\u2026\n- Bash: {\"command\": \"until grep -q \\\"test exit\\\" /tmp/servertest.log 2>/dev/null; do sleep 20; done; grep -E \\\"^test result|test exit|FAILED|panicked\\\" /tmp/servertest.log | sort | uniq -c | head -30\", \"desc\u2026\n- said: `cargo test -p jackioh-server` passes (exit 0, no failures; the biggest binary ran 2,074 tests). Next, the ratchet test and the Postgres suite:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5316; echo \\\"- run 5: clippy -p jackioh-server green; cargo test -p jackioh-server green (exit 0); spec/catalog/patches check ok. Next: tools accepta\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5316; /tmp/jackioh classify --help 2>&1 | head -20\", \"description\": \"Read classify's help\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5316; timeout 300 /tmp/jackioh classify --base origin/main --claims 2>&1 | tail -8; echo \\\"classify exit=${PIPESTATUS[0]}\\\"\", \"description\": \"Run cla\u2026\n- said: `classify` says `Internal` (no card plays differently). Waiting on the ratchet test and the Postgres suite:\n- Bash: {\"command\": \"until grep -q \\\"accept exit\\\" /tmp/accept.log 2>/dev/null; do sleep 15; done; grep -E \\\"^test |test result|accept exit\\\" /tmp/accept.log\", \"description\": \"Wait for the acceptance ratchet\u2026\n- Bash: {\"command\": \"until grep -q \\\"db exit\\\" /tmp/db.log 2>/dev/null; do sleep 20; done; grep -E \\\"test result|db exit|FAILED|panicked|error\\\" /tmp/db.log | sort | uniq -c | head -20\", \"description\": \"Wait\u2026\n- said: The Postgres suite passes: 838 store tests over 3 shards, exit 0. Final checks on the finished tree:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5316; cargo fmt --check; echo \\\"fmt=$?\\\"; /tmp/jackioh comments diff --base origin/main --paths 'crates/server/**' > /tmp/cd.txt; echo \\\"scoped diff \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5316; python3 - <<'EOF'\\ns=open('.bot-notes.md').read()\\ni=s.index('## Log')\\nstate='''## State\\n\\nDONE (run 5, 12-02). Total 1,017,651 comment bytes\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch (part 5 of 14): shorter comments in crates/server\"} --> ## What changed Every `.rs` file under `crates/server/` has shorter comments. Nothing but comment text changed, and the 217 changed files all show as `comments-only`. Server comments went from 1,615\u2026"
       },
       "issue": 5316,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-02T04:51:43Z",
         "from_run": "46803313978",
         "gates": [
           {
@@ -20658,7 +20663,11 @@
         "source": "build",
         "until": "2026-12-02T05:20:40Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-02T04:50:40Z",
+      "run_id": "pending:4311fd95-1796187075",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -20677,6 +20686,9 @@
         "provider": "claude-4",
         "run": "46803313978"
       },
+      "started_at": "2026-12-02T04:51:43Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -20690,9 +20702,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T04:43:04Z",
+    "at": "2026-12-02T04:51:43Z",
     "url": "",
-    "what": "suggestions (client) on claude-1"
+    "what": "review #5658 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-02T04:41:03Z",
