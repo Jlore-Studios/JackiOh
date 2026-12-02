@@ -20798,8 +20798,9 @@
     "5663": {
       "action": "build",
       "asks": [],
-      "died": 1,
+      "died": 0,
       "failures": 1,
+      "forced": false,
       "handoff": {
         "at": "2026-12-02T07:22:29Z",
         "family": "claude",
@@ -20809,6 +20810,7 @@
         "reason": "planned on opus",
         "trail": "- Bash: {\"command\": \"git log --oneline -1; git status --porcelain | head; cat /tmp/e2elogs/progress 2>/dev/null; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/e2elogs/e2e-s5b.log 2>/dev/null | grep -E '\\u2502 +[\\u2716\\u2\u2026\n- Bash: {\"command\": \"git log --oneline c21e70608a..HEAD | head -30; git diff --stat c21e70608a HEAD -- apps/web/src/audio apps/web/src/packs e2e | tail -15\", \"description\": \"See what moved on main since the \u2026\n- Bash: {\"command\": \"git diff c21e70608a HEAD -- apps/web/src/audio/voice-assets.test.ts; git show --stat 7791b07479 | tail -8; git show --stat 1fd17e41bb | tail -12\", \"description\": \"Inspect voice-assets te\u2026\n- Bash: {\"command\": \"node apps/web/scripts/gen-voice.mjs --check > /tmp/genvoice.log 2>&1; echo \\\"exit $?\\\"; tail -n 2 /tmp/genvoice.log; grep 'missing file' /tmp/genvoice.log | sed -E 's/^([a-z0-9]+)-.*/\\\\1\u2026\n- Bash: {\"command\": \"ls node_modules 2>/dev/null | head -3; ls apps/web/node_modules 2>/dev/null | head -3; ls apps/web/src/wasm/pkg 2>/dev/null | head -2; echo \\\"CARGO_TARGET_DIR=$CARGO_TARGET_DIR\\\"; ls $CA\u2026\n- tool error: Exit code 2 CARGO_TARGET_DIR=/home/runner/work/JackiOh/JackiOh/target ls: cannot access '/home/runner/work/JackiOh/JackiOh/target/release/jackioh': No such file or directory\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport json\\nvt=json.load(open('apps/web/src/audio/voice-text.json'))\\nman=json.load(open('apps/web/src/audio/voice-manifest.json'))\\nfiles=set(man.get('files',{}).\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport json, collections\\nvt=json.load(open('apps/web/src/audio/voice-text.json'))\\nman=json.load(open('apps/web/src/audio/voice-manifest.json'))\\nfiles=set(man.get\u2026\n- Bash: {\"command\": \"git diff --stat c21e70608a HEAD -- apps/web/src/audio/sfx.ts apps/web/src/audio/__snapshots__ apps/web/src/audio/sfxSize.test.ts apps/web/src/audio/engine.ts apps/web/src/audio/engine.te\u2026\n- Bash: {\"command\": \"cat >> .bot-plan.md <<'EOF'\\n\\n## Resume (2026-12-02, run 2)\\n- Fresh machine: /tmp logs, deps, wasm, release binaries gone; shard-5 rerun result lost.\\n- main moved to 789e4e8984: #5596\u2026\n- Bash: {\"command\": \"sed -n 1255,1262p apps/web/src/audio/engine.ts; sed -n 2455,2457p apps/web/src/audio/engine.test.ts; grep -n '^});' apps/web/src/audio/engine.test.ts | awk -F: '$1>2456' | head -1\", \"des\u2026\n- Bash: {\"command\": \"cat >> .bot-plan.md <<'EOF'\\n- Anchors confirmed: engine.ts playVoice at ~1136, scope().playVoice at ~1253-1266; engine.test.ts R5633000 describe closes at line 2483.\\n- FINAL PLAN = the\u2026\n- said: **Goal.** Super's red gating jobs on `_staging` turn green again, all in one pull request on `main` that closes #5663. The planner reproduced each job on a GitHub runner with the job's own command, using Chrome for Testing 154 as CI does. Each requirement below names its job: - **web (audio, fx, as\u2026"
       },
+      "interruptions": 0,
       "kind": "build",
       "live": "building",
       "owner": "claude-7",
