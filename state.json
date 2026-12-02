@@ -43790,6 +43790,10 @@
       "5659": {
         "at": "2026-12-02T04:59:02Z",
         "why": "Confirmed: the toast clears only on its own Open or Dismiss, a newer push, or a sender's notificationGone frame (NotificationToast.tsx:35-36, :59, :70), and none of the answer sites calls anything that reaches it (InboxPanel.tsx:266/:294/:304, DailyRoute.tsx:172/:311, FriendList.tsx:97/:100, TogetherPanels.tsx:70/:73), so a request or challenge the player has already answered keeps its toast, and "
+      },
+      "5660": {
+        "at": "2026-12-02T04:59:05Z",
+        "why": "Confirmed: R5633000 promises that a board which leaves cuts the voice lines and effects it started, but usePickupSound.ts:19 calls the engine's playPickup, which books its effect and line with no scope (engine.ts:743, :745), so closeScope (engine.ts:1201) never cuts them; and the crowd director's dispose (crowd.ts:219-225) only clears timers, though useGameAudio.ts:158 says crowd audio is released"
       }
     },
     "auto_approved": [
