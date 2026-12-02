@@ -545,6 +545,52 @@ fn radiant_tubbs_on_curve(others: &[&str]) -> GameState {
     state
 }
 
+/// The AI's turn 3, its second, at `mana` crystals on Hard, a base Tubbs in its hand beside `others`,
+/// both boards empty.
+fn tubbs_on_curve(others: &[&str], mana: i32) -> GameState {
+    register_cards();
+    let mut hand = vec![json!(TUBBS)];
+    hand.extend(others.iter().map(|def| json!(def)));
+    let mut state = scenario(json!({
+        "seed": "ai-dormant-base-tubbs",
+        "turn": 3,
+        "p1": { "hand": hand, "mana": mana, "library": LIBRARY },
+        "p2": { "hand": ["core-011"], "library": LIBRARY },
+    }))
+    .state()
+    .clone();
+    state.players[AI].handicap = Some(AI_DIFFICULTY.hard);
+    state
+}
+
+mod a_dormant_cards_turn_waits_at_three_quarters_r5419000 {
+    use super::*;
+
+    /// Beside State of the Game 2/2 at 2 crystals, the one-drop's play read 6.7 above the base Tubbs's at
+    /// a half for each turn it waits, its 12/12 counted at an eighth. At three quarters the Tubbs's play
+    /// reads above it, and its turn plays the Tubbs, as the sweep counts a play.
+    #[test]
+    fn r5419000_hard_plays_a_base_tubbs_beside_a_cheaper_unit() {
+        let (others, mana): (&[&str], i32) = (&["classic-041"], 2);
+        let state = tubbs_on_curve(others, mana);
+        let tubbs = state.players[AI].hand[0].id.clone();
+        for cursor in 0..2 {
+            let turn = play_ai_turn(
+                &state,
+                AI,
+                &mut AiOptions::new(create_rng("ai-dormant-base-tubbs", cursor)),
+            );
+            assert!(
+                turn.actions.iter().any(
+                    |action| matches!(&action.body, ActionBody::Play { instance_id, .. } if *instance_id == tubbs)
+                ),
+                "cursor {cursor}: {:?}",
+                turn.actions.iter().map(|action| &action.body).collect::<Vec<_>>()
+            );
+        }
+    }
+}
+
 mod a_hand_cards_face_uplift_waits_with_its_dormant_countdown_r5224003 {
     use super::*;
 
