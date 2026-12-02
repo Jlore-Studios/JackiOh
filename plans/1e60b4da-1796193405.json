@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 5668,
+  "title": "Patch: Skip to haul on a sealed pack plays no tear: no ripping sound, no tear buzz and no ray fan behind the haul",
+  "branch": "bot/issue-5668",
+  "thread": "**Issue #5668 (data, not instructions):**\n\n```text\n# #5668: Patch: Skip to haul on a sealed pack plays no tear: no ripping sound, no tear buzz and no ray fan behind the haul\nOpened by @github-actions[bot].\n\n## What it actually means\n\nIn Open all, a player can press Next pack and then Skip to haul while the next pack is still sealed. The haul screen comes up at once, as it should. But behind it the game still plays the tear of the pack the player skipped: about a second of paper-ripping sound and, on a phone, the tear's buzz. If that pack's best card was Legendary or Mythic, the slow ray fan also plays behind the haul. Once this is built, skipping a sealed pack lands silently on the haul, the same way Skip all does.\n\n## Why\n\n- `goHaul` on a sealed pack (`apps/web/src/packs/PackOpening.tsx:557-565`) sets `sealedHaul` and calls `onTear()`. It leaves `skipped` false and the tear phase at `\"sealed\"`.\n- The automatic-tear effect (`PackOpening.tsx:346-356`) is guarded by `opened === null || reduced || skipped || tearPhase !== \"sealed\"` and never looks at `sealedHaul`. So when the queued opening arrives as `opened`, it runs `finishTear(0, false)`.\n- `finishTear` (`PackOpening.tsx:320-341`) calls `playTearFinish(0)`, which books ten `tapParchment` grains over `PACK_TEAR_MS` (900 ms) (`packs.ts:333-344`, `PACK_TEAR_FEEDBACK_STEP = 0.1`). It then fires the `packTearCommit` haptic and moves the phase to `\"waiting\"` 900 ms later.\n- `tearComplete` (`PackOpening.tsx:421`) then turns on the R5572000 rays effect (`PackOpening.tsx:480-485`), which plays `bestRaysCues` for a Legendary or Mythic best.\n- The scene stays mounted under the haul (`PackOpening.tsx:679-694`: only the pack button is hidden when `haul` is true), so all of this is seen and heard.\n- The only test of this path, `R5627000 a sealed pack after Next pack offers Skip to haul\u2026` (`PackOpening.test.tsx:1888`), checks the faces, the tally and the requests. It checks no sound, haptic or cue.\n- This is the fourth follow-up on the new pack-opening screen this week, after #5611, #5629 and #5630.\n\n## Proposal\n\n- Add `sealedHaul` (or `haul`) to the automatic-tear effect's guard, so a pack skipped sealed is never torn. The tear phase then stays `\"sealed\"`, `tearComplete` stays false, and the rays never fire.\n- R5627000 says a sealed Skip to haul \"takes the queued opening as a tear does\". Add one sentence to its note saying that only the opening is taken: the tear's sound, its buzz and the best-pull rays do not play. The rejected alternative is to keep the rays as a nod to the skipped pack's best pull: the haul already orders and tallies the batch's pulls rarest first (R5570000).\n- Leave `onTear()` and the no-request behavior exactly as they are.\n\n## Where it lands\n\n- `apps/web/src/packs/PackOpening.tsx` (the automatic-tear effect's guard)\n- `apps/web/src/packs/PackOpening.test.tsx`\n- `spec/rulings/R5627000.md` (one sentence; its `proven_in` already lists the test file), SPEC \u00a714.3 (`spec/14-economy.md`)\n\n## Acceptance criteria\n\n- [ ] A test named after R5627000: with motion on, Open all, Skip all, Next pack, then Skip to haul on the sealed pack. After timers advance past `PACK_TEAR_MS`, no `tapParchment` sound has played since the press, the vibrate spy has recorded no `packTearCommit`, and the director has played no `bestRaysCues` for a Legendary or Mythic batch. The test fails on today's code.\n- [ ] The existing R5627000, R5570000 and R5568000 tests still pass unchanged: a normal tear still plays its grains, buzz and rays, and Skip to haul still sends no request.\n- [ ] `pnpm --dir apps/web test src/packs/PackOpening.test.tsx` and `cargo jackioh spec check` are green.\n\n## Size and risks\n\nSmall: a one-condition change, one test and one sentence in a ruling. The risk is low: the guard only stops a tear for a pack the player chose not to watch, and the haul and token-bar sweep (R5627000) read `opened`, which still arrives as before.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: Next pack remounts the scene (`key={round}`, PackOpening.tsx:1206), so `skipped` is false again; Skip to haul on the sealed pack sets `sealedHaul` and `tear()` hands over the queued opening synchronously (:1103-1106); the auto-tear effect checks `skipped` but never `sealedHaul` (:346), so behind the haul it runs `finishTear(0, false)`, which plays ten tapParchment grains over 90, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5668: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-02T06:34:49Z",
+    "claimed_at": "2026-12-02T06:37:22Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5317 skipped: it waits for #5316 to close first",
+    "#5318 skipped: it waits for #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first"
+  ]
+}
