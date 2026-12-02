@@ -21088,7 +21088,7 @@
       "provider": "claude-3",
       "queued_at": "2026-12-02T06:46:01Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:1282499e-1796194097",
+      "run_id": "46827603847",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 5600,
       "started_at": "2026-12-02T06:48:56Z",
