@@ -61,7 +61,8 @@ const GRAPES: [&str; 5] = [
     "classicplus-065-5",
 ];
 
-const METEOR_DAMAGE: i32 = 15;
+/// 12 on both faces since issue #5691 (R5691005), 15 from #2521.
+const METEOR_DAMAGE: i32 = 12;
 const STAR_CHART_NODES: i32 = 2;
 const RADIANT_STAR_CHART_NODES: i32 = 4;
 /// B36: the two new tags' census: the six Resources, the Warhero Token and S #89 Spice (R5524000).
@@ -116,7 +117,8 @@ fn answer_first(s: &mut Scenario, player: PlayerId) {
     s.answer(json!(key));
 }
 
-// B21 Meteor deals 15 on both faces, its Radiant face trampling on to the hero (§6.3, R1848001)
+// B21 Meteor deals the same on both faces (15, 12 since issue #5691), its Radiant face trampling on to the hero
+// (§6.3, R1848001)
 
 fn meteor_board(seed: &str, radiant: bool, p2_field: Value) -> Scenario {
     board(
@@ -127,7 +129,7 @@ fn meteor_board(seed: &str, radiant: bool, p2_field: Value) -> Scenario {
 }
 
 #[test]
-fn b21_meteor_deals_15_to_its_target_on_both_faces() {
+fn b21_r5691005_meteor_deals_12_to_its_target_on_both_faces() {
     for radiant in [false, true] {
         // A lone Radiant Genn (42 Health) takes the whole hit and survives it: nothing is left over.
         let mut s = meteor_board(

@@ -118,21 +118,13 @@ fn r5148000_r1223_an_x_stops_at_15_though_a_credit_line_lends_past_it() {
         legal_x_values(s.state(), P1, &dividend),
         (1..=MANA_CEILING).collect::<Vec<_>>()
     );
-    let health = s.state().players[P2].hero.health;
+    // The mana mode names no target (R5691009 keeps the damage off heroes): its X shows as next turn's mana.
     s.expect_refused_with(
-        |s| {
-            s.play(
-                DIVIDEND,
-                json!({ "x": MANA_CEILING + 1, "modes": ["damage"], "targets": pick::hero(P2) }),
-            )
-        },
+        |s| s.play(DIVIDEND, json!({ "x": MANA_CEILING + 1, "modes": ["mana"] })),
         "X is at most 15",
     );
-    s.play(
-        DIVIDEND,
-        json!({ "x": MANA_CEILING, "modes": ["damage"], "targets": pick::hero(P2) }),
-    );
-    assert_eq!(s.state().players[P2].hero.health, health - MANA_CEILING);
+    s.play(DIVIDEND, json!({ "x": MANA_CEILING, "modes": ["mana"] }));
+    assert_eq!(s.state().players[P1].mana.next_turn_mod, MANA_CEILING);
 }
 
 #[test]

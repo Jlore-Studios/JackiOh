@@ -143,7 +143,11 @@ const AIMED_WEAPONS: [(&str, &str, i32, i32); 9] = [
     ("stinkyscape-059", "Repeater mk5", 2, 4),
 ];
 const FLAK_V5: &str = "stinkyscape-061";
-const FLAKS: [(&str, usize); 3] = [(FLAK_V3, 1), ("stinkyscape-057", 2), (FLAK_V5, 3)];
+/// B20's plain roller since issue #5691 gave Flak mk5 Lucky 2 (R5691006): Flak mk4, no Lucky on its base face
+/// and Lucky 1 on its Radiant one, two rounds, over the same 1 to 3.
+const FLAK_V4: &str = "stinkyscape-057";
+const FLAK_V4_ROUNDS: usize = 2;
+const FLAKS: [(&str, usize); 3] = [(FLAK_V3, 1), (FLAK_V4, FLAK_V4_ROUNDS), (FLAK_V5, 2)];
 /// B20: the enemies a Flak volley hits each round: p2's two Radiant Big Felinors (6/20, none dies), never
 /// p2's hero (#2657).
 const ENEMIES_A_ROUND: usize = 2;
@@ -1606,7 +1610,7 @@ fn b19_repeater_v3_activates_3_times_a_turn_and_the_4th_is_refused() {
 }
 
 #[test]
-fn b20_each_flak_round_hits_the_enemy_units_and_no_hero_v3_once_v4_twice_v5_three_times() {
+fn b20_r5691006_each_flak_round_hits_the_enemy_units_and_no_hero_v3_once_v4_and_v5_twice() {
     for (def, rounds) in FLAKS {
         for radiant in [false, true] {
             for i in 0..10 {
@@ -1660,8 +1664,8 @@ fn b20_flak_never_deals_outside_least_to_most_nor_hits_its_own_side_over_many_se
 
 #[test]
 fn b20_r4665004_base_flak_weights_its_amounts_60_33_7_lowest_first() {
-    let rolled = amounts(FLAK_V5, false, "b20-weights", 150, &untuned);
-    assert_eq!(rolled.len(), 150 * ENEMIES_A_ROUND * 3);
+    let rolled = amounts(FLAK_V4, false, "b20-weights", 150, &untuned);
+    assert_eq!(rolled.len(), 150 * ENEMIES_A_ROUND * FLAK_V4_ROUNDS);
     let (ones, twos, threes) = (tally(&rolled, 1), tally(&rolled, 2), tally(&rolled, 3));
     assert_eq!(ones + twos + threes, rolled.len(), "base Flak rolls 1 to 3 only");
     assert!(
@@ -1676,8 +1680,8 @@ fn b20_r4665004_base_flak_weights_its_amounts_60_33_7_lowest_first() {
 fn b20_radiant_flak_s_lucky_1_rolls_twice_per_target_and_keeps_the_higher() {
     // Over 1–3 at 60/33/7 (R4665004) the higher of two rolls is 1 at 36%, 2 at about 50%, 3 at about 13.5%;
     // one roll alone would make 1 commonest and 3 a fourteenth.
-    let rolled = amounts(FLAK_V5, true, "b20-lucky", 200, &untuned);
-    assert_eq!(rolled.len(), 200 * ENEMIES_A_ROUND * 3);
+    let rolled = amounts(FLAK_V4, true, "b20-lucky", 200, &untuned);
+    assert_eq!(rolled.len(), 200 * ENEMIES_A_ROUND * FLAK_V4_ROUNDS);
     let (ones, twos, threes) = (tally(&rolled, 1), tally(&rolled, 2), tally(&rolled, 3));
     assert_eq!(
         ones + twos + threes,
@@ -1701,8 +1705,8 @@ fn b20_each_target_and_each_round_of_a_flak_rolls_its_own_amount() {
     let mut targets_differ = false;
     let mut rounds_differ = false;
     for i in 0..40 {
-        let shot = volley(FLAK_V5, false, &format!("b20-own-{i}"), &untuned);
-        assert_eq!(shot.hits.len(), ENEMIES_A_ROUND * 3, "seed {i}");
+        let shot = volley(FLAK_V4, false, &format!("b20-own-{i}"), &untuned);
+        assert_eq!(shot.hits.len(), ENEMIES_A_ROUND * FLAK_V4_ROUNDS, "seed {i}");
         for round in shot.hits.chunks(ENEMIES_A_ROUND) {
             if round.iter().any(|(_, amount)| *amount != round[0].1) {
                 targets_differ = true;
@@ -1753,7 +1757,7 @@ fn b20_a_flak_whose_least_equals_its_most_always_deals_that_amount() {
 #[test]
 fn b20_a_flak_tuned_past_three_values_weights_each_past_the_third_as_the_third_and_never_passes_most() {
     // 1 to 5 over 60/30/10/10/10: 1 is half, 2 a quarter, 3, 4 and 5 a twelfth each.
-    let rolled = amounts(FLAK_V5, false, "b20-wide", 100, &|card: &mut CardInstance| {
+    let rolled = amounts(FLAK_V4, false, "b20-wide", 100, &|card: &mut CardInstance| {
         set_param(card, "most", 5)
     });
     assert!(
@@ -1774,7 +1778,7 @@ fn b20_a_flak_whose_least_and_most_a_nerf_crossed_rolls_between_them_lowest_firs
         set_param(card, "least", 3);
         set_param(card, "most", 1);
     };
-    let rolled = amounts(FLAK_V5, false, "b20-crossed", 100, &crossed);
+    let rolled = amounts(FLAK_V4, false, "b20-crossed", 100, &crossed);
     assert!(!rolled.is_empty());
     assert!(
         rolled.iter().all(|amount| (1..=3).contains(amount)),
