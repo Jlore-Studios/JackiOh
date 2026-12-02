@@ -20496,7 +20496,7 @@
     "what": "suggestions (rules) on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-02T02:36:36Z",
+    "at": "2026-12-02T02:43:03Z",
     "notes": [
       "#5316 is held for `claude-4` until 21:30 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
     ],
@@ -21204,7 +21204,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-02T02:36:36Z",
+  "loop_tick": "2026-12-02T02:43:03Z",
   "machine_disk": {
     "issue": null,
     "reading": {
