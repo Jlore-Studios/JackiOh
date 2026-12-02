@@ -20805,19 +20805,19 @@
       "interruptions": 0,
       "kind": "build",
       "live": "building",
-      "owner": "claude-7",
-      "owner_since": "2026-12-02T05:24:48Z",
-      "owner_why": "it plans it",
+      "owner": "claude-4",
+      "owner_since": "2026-12-02T10:14:01Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` its last run could not work (the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5663:r); it is left alone until 2026-12-02T11:01:48Z",
       "pending_request": false,
       "planned_at": "2026-12-02T07:23:14Z",
       "planned_by": "`claude-7` (claude, `opus`, strong)",
       "planned_by_id": "claude-7",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-7",
+      "provider": "claude-4",
       "queued_at": "2026-12-02T10:11:48Z",
       "round_tier": "",
-      "run_id": "46832614302",
+      "run_id": "pending:73ea99d8-1796206406",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -20836,7 +20836,7 @@
         "provider": "claude-7",
         "run": "46832614302"
       },
-      "started_at": "2026-12-02T07:26:03Z",
+      "started_at": "2026-12-02T10:14:01Z",
       "stop_requested": false,
       "strike_log": [
         "the run failed: RuntimeError: the planner on opus wrote no plan: claude exited 1",
@@ -21177,9 +21177,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T10:13:08Z",
+    "at": "2026-12-02T10:14:01Z",
     "url": "",
-    "what": "build #5660 on claude-8"
+    "what": "build #5663 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-02T10:02:00Z",
