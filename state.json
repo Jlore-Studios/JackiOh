@@ -20604,15 +20604,8 @@
       }
     },
     "5657": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46809042972",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-12-02T04:27:11Z",
-        "until": "2026-12-02T04:57:11Z"
-      },
       "difficulty_by": {
         "at": "2026-12-02T04:27:03Z",
         "difficulty": "medium",
@@ -20631,10 +20624,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- #[tokio::test(start_paused = true)]\n- async fn r2881000_a_person_who_comes_back_after_the_last_watcher_left_is_told_the_count_is_zero() {\n- let h = duos(\"easy\").await;\n- let a1 = h.seat(&h.host).await;\n- let _a2 = h.seat(&h.guest).await;\n- let fan = account(&h.app, 4, \"Fay\").await;\n- befriend(&h.app, &fan, &h.host).await;\n- let watcher = watch(&h, &fan, &h.host).await;\n- assert_admitted(&watcher);\n- assert_eq!(counts(&a1).last(), Some(&json!(1)), \"{:?}\", a1.frames());\n- a1.hang_up().await;\n- watcher.hang_up().await;\n- settle().await;\n- assert_eq!(registry(&h.app).watcher_count(&h.match_id), 0);\n- let back = h.seat(&h.host).await;\n- assert_eq!(counts(&back), vec![json!(0)], \"{:?}\", back.frames());\n- }\n- ```\n- On today's code the fresh seat gets no `watchers` frame, so this fails; after step 2 `on_attached`'s greeting carries `{count: 0}`.\n- 6. In the same duos module, update `r2881000_a_friend_watches_the_friends_coop_seat_spectate_delay_ms_late_with_no_legal_actions` (~line 3115): both seats now hear `{count: 0}` in their own attach greeting before the watcher arrives, so change `assert_eq!(counts(seat), vec![json!(1)], ...)` to `vec\u2026\n- ## Tests\n- - `crates/server/tests/actor/watch.rs`: the two new `b51_\u2026` tests \u2014 first fails on today's code (no `watchers` frame on the new socket), both pass after.\n- - `crates/server/tests/actor/duos.rs`: the new `r2881000_\u2026_told_the_count_is_zero` test \u2014 fails on today's code, passes after; plus the updated `[0, 1]` expectation.\n- - Commands, in order: `cargo test -p jackioh-server --test server actor::`, then `cargo clippy -p jackioh-server --all-targets -- -D warnings`, `cargo fmt --check`, `cargo jackioh spec check` (must pass unchanged: no R-ids added or removed).\n- ## Done when\n- - [ ] 1v1 reconnect after the last watcher left yields `watchers {count: 0}` on the new socket (new test).\n- - [ ] 1v1 reconnect while still watched yields `watchers {count: 1}` (new test, behavior unchanged).\n- - [ ] Co-op reconnect after the last watcher left yields `watchers {count: 0}` on the new socket (new test).\n- - [ ] Existing watch tests pass, with the one duos `[0, 1]` expectation updated to the new behavior, none loosened.\n- - [ ] `cargo test -p jackioh-server --test server actor::`, clippy, `cargo fmt --check`, and `cargo jackioh spec check` are green.\n- ## Risks\n- - Extra ~30-byte `watchers {count: 0}` frame on every seat greeting: both clients already handle 0 by hiding the line, and only these two send sites change, so no replay, hidden-information, or determinism impact (the frame carries only the count, like the existing change-push).\n- - The 1v1 `Hello` event on an already-attached socket re-sends only Before/After, not Watchers (`crates/shared/src/host/duel.rs:427-430`); the count rides the re-attach greeting, which is why the tests reattach a fresh socket rather than reusing the old one. Do not \"fix\" this by adding Watchers to \u2026\n- - Left out per the issue: a match that ends while a seat is away keeps its last count on the finished board \u2014 client work, not this plan.\n- ## Open questions\n- None. Every choice is settled by the issue and the code cited above; no person-only step exists.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner/_work/_temp/work/item-5657 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner/_work/_temp/work/item-5657/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-12-02T04:19:32Z",
       "owner_why": "it plans it",
@@ -20647,9 +20639,9 @@
       "provider": "muse",
       "queued_at": "2026-12-02T04:18:41Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46809042972",
+      "run_id": "pending:7781115d-1796185660",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-12-02T04:19:32Z",
+      "started_at": "2026-12-02T04:28:06Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -20657,9 +20649,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T04:19:32Z",
+    "at": "2026-12-02T04:28:06Z",
     "url": "",
-    "what": "plan #5657 on muse"
+    "what": "build #5657 on muse"
   },
   "last_sweep": {
     "at": "2026-12-02T04:17:40Z",
