@@ -168,15 +168,20 @@ fn put_in_hand_with(ctx: &mut EffectContext<'_>, mut card: CardInstance, riders:
         && let (Some(cap), Some(raise)) = (riders.cost_mod_up_to, riders.cost_mod)
         && let Some(live) = find_instance(&*ctx.state, &card.id)
     {
-        let back = match crate::numbers::own_cost(&*ctx.state, live) {
-            None => raise,
-            Some(after) => (after - cap).clamp(0, raise.max(0)),
-        };
+        let back = raise_past_cap(crate::numbers::own_cost(&*ctx.state, live), raise, cap);
         if let Some(live) = find_instance_mut(&mut *ctx.state, &card.id) {
             live.cost_mod -= back;
         }
     }
     reaches_hand
+}
+
+/// R1704003, R5681002: what a cap cuts off a `raise`, given the card's own price with it (R65; `None` for X).
+pub(crate) fn raise_past_cap(own_after: Option<i32>, raise: i32, cap: i32) -> i32 {
+    match own_after {
+        None => raise,
+        Some(after) => (after - cap).clamp(0, raise.max(0)),
+    }
 }
 
 /// The one creation path: a fresh `defId` card with riders through §2.4's pipeline; its id if it reached the
