@@ -20912,15 +20912,8 @@
       "verdict_rounds": 0
     },
     "5666": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46825321227",
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-12-02T07:37:19Z",
-        "until": "2026-12-02T08:07:19Z"
-      },
       "difficulty_by": {
         "at": "2026-12-02T07:37:09Z",
         "difficulty": "hard",
@@ -20939,10 +20932,9 @@
         "reason": "planned on opus",
         "trail": "get/release/jackioh spec check 2>&1 | tail -15\", \"description\": \"Run spec check on the prototype\", \"timeout\": 600000}\n- said: `spec check` passes on the prototype with the new ruling note. Now the AI gate at smoke size, in the background, since it times decisions.\n- Bash: {\"command\": \"cd /tmp/proto5666 && time /tmp/proto5666-target/release/jackioh gate 2>&1 | tail -40\", \"description\": \"Run the AI's quality and perf gates on the prototype\", \"timeout\": 3600000, \"run_in_\u2026\n- Bash: {\"command\": \"git show HEAD:crates/ai/src/observe.rs > /tmp/observe.orig.rs && diff -u /tmp/observe.orig.rs /tmp/proto5666/crates/ai/src/observe.rs | head -200\", \"description\": \"Diff the prototype obs\u2026\n- Bash: {\"command\": \"grep -n \\\"^| \\\\`classify\\\" crates/tools/README.md | cut -c1-3500\", \"description\": \"Read the classify command's description\"}\n- Bash: {\"command\": \"grep -n \\\"Patch:\\\" docs/issues-and-patches.md | head -10; grep -n -i \\\"kind:AI\\\\|AI change\\\\|an AI \\\" docs/issues-and-patches.md | head -15\", \"description\": \"Check whether an AI change n\u2026\n- Bash: {\"command\": \"sed -n 36,60p docs/issues-and-patches.md; sed -n 118,130p docs/issues-and-patches.md; grep -n \\\"fragment\\\" docs/issues-and-patches.md | head -20\", \"description\": \"Read the kinds table an\u2026\n- Bash: {\"command\": \"grep -rn -i \\\"transient\\\" spec/09-architecture/ docs/v0.3.0/SURFACE.md crates/ai/README.md docs/architecture.md 2>/dev/null | cut -c1-300 | head -20\", \"description\": \"Find docs describin\u2026\n- Bash: {\"command\": \"tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-5666/36cca3a3-bac5-4020-9d4d-7311c924ef7e/tasks/b20o60meu.output\", \"description\": \"Check the gate run's progress\"}\n- Bash: {\"command\": \"timeout 3000 bash -c 'until grep -q \\\"real\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5666/36cca3a3-bac5-4020-9d4d-7311c924ef7e/tasks/b20o60meu.output 2>/dev/null; do sleep 20;\u2026\n- Bash: {\"command\": \"cp /tmp/proto5666/crates/ai/src/observe.rs /tmp/observe.proto.rs && cp /tmp/observe.orig.rs /tmp/proto5666/crates/ai/src/observe.rs && cd /tmp/proto5666 && CARGO_TARGET_DIR=/tmp/proto566\u2026\n- Bash: {\"command\": \"grep -rln \\\"redact\\\" crates/tools/tests crates/shared crates/server/src crates/server/tests crates/wasm 2>/dev/null | head; grep -rln \\\"transientDefs\\\\|transient_defs\\\" crates/tools/test\u2026\n- Bash: {\"command\": \"cat /tmp/proto5666/crates/ai/tests/ai/redact_named_defs.rs | head -5; cat /tmp/proto5666/spec/rulings/R5666000.md | wc -w\", \"description\": \"Confirm the scratch prototype files are intact\u2026\n- Bash: {\"command\": \"timeout 1500 bash -c 'until grep -q \\\"real\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5666/36cca3a3-bac5-4020-9d4d-7311c924ef7e/tasks/b7v1t3bys.output 2>/dev/null; do sleep 20;\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-5666/36cca3a3-bac5-4020-9d4d-7311c924ef7e/tasks/b7v1t3bys.output | cut -c1-200\", \"description\": \"Show main's gate summary\"}\n- Bash: {\"command\": \"cp /tmp/observe.proto.rs /tmp/proto5666/crates/ai/src/observe.rs && cd /tmp/proto5666 && CARGO_TARGET_DIR=/tmp/proto5666-target cargo test -p jackioh-shared 2>&1 | grep -E \\\"FAILED|test \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5666/.bot-plan.md\", \"content\": \"# Draft plan #5666 (opus planner) \\u2014 near final\\n\\n## Verified in a scratch copy (/tmp/proto5666 = git archive of \u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -qE \\\"test result: (ok|FAILED)\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5666/36cca3a3-bac5-4020-9d4d-7311c924ef7e/tasks/bjfkjlym1.output 2>/de\u2026\n- Bash: {\"command\": \"cd /tmp/proto5666 && CARGO_TARGET_DIR=/tmp/proto5666-target cargo test -p jackioh-shared --color never 2>&1 | tail -15\", \"description\": \"Rerun the shared crate's tests and show the tail\"\u2026\n- Bash: {\"command\": \"cd /tmp/proto5666 && CARGO_TARGET_DIR=/tmp/proto5666-target cargo test -p jackioh-shared --features jackioh-engine/testkit --color never 2>&1 | grep -E \\\"test result|FAILED|panicked|^err\u2026\n- Bash: {\"command\": \"sed -n 1,30p /tmp/proto5666/crates/ai/tests/ai/redact_named_defs.rs >/dev/null; diff <(git show HEAD:spec/09-architecture/9.9-practice-ai.md) /tmp/proto5666/spec/09-architecture/9.9-prac\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5666/.bot-plan.md\", \"content\": \"<!-- bot: {\\\"difficulty\\\": \\\"hard\\\", \\\"why\\\": \\\"rule 2, the AI: it changes `redact` in crates/ai/src/observe.rs, which\u2026\n- Bash: {\"command\": \"wc -w .bot-plan.md; cd /tmp/proto5666 && python3 - <<'EOF'\\nimport re\\nplan=open('/home/runner/work/_temp/work/item-5666/.bot-plan.md').read()\\n# ruling block\\nm=re.search(r\\\"```markdown\u2026\n- Bash: {\"command\": \"cat rustfmt.toml; cd /tmp/proto5666 && python3 - <<'EOF'\\nimport re\\nplan=open('/home/runner/work/_temp/work/item-5666/.bot-plan.md').read()\\nblocks=re.findall(r\\\"```rust\\\\n(.*?)```\\\", p\u2026\n- Bash: {\"command\": \"cd /tmp/proto5666 && CARGO_TARGET_DIR=/tmp/proto5666-target cargo test -p jackioh-ai --test ai redact_named_defs --color never 2>&1 | grep -E \\\"^test |test result\\\"; cat /tmp/claude-1001\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5666/.bot-plan.md\", \"old_string\": \" - With the change, `cargo test -p jackioh-ai` is all green (1286 + 112 + 94), and fmt, clipp\u2026\n- Bash: {\"command\": \"rm -rf /tmp/proto5666 /tmp/proto5666-target /tmp/observe.orig.rs /tmp/observe.proto.rs && git status --porcelain | head\", \"description\": \"Remove the scratch copy and confirm the worktree\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5666/.bot-plan.md\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5666/.bot-plan.md\", \"old_string\": \" - In `crates/ai/README.md`, line 57, replace `hidden card. Every simulation runs on` with `h\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"rule 2, the AI: it changes `redact` in crates/ai/src/observe.rs, which every AI decision reads\"} --> ## Goal Step 6 of `redact` (`crates/ai/src/observe.rs`) should keep a match-made definition (`transient_defs`: fused, crafted or past-version) whenever any s\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-02T06:31:28Z",
       "owner_why": "handed off from `muse`: its owner `muse` has no strong seat, which it needs",
@@ -20955,9 +20947,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-02T06:20:45Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46825321227",
+      "run_id": "pending:5d20e2ac-1796198022",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-02T06:31:28Z",
+      "started_at": "2026-12-02T07:54:19Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -21156,9 +21148,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T07:46:36Z",
+    "at": "2026-12-02T07:54:19Z",
     "url": "",
-    "what": "revise #5658 on claude-4"
+    "what": "build #5666 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-02T07:44:53Z",
