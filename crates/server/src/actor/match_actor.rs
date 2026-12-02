@@ -2395,13 +2395,11 @@ impl MatchActor {
         }
     }
 
-    /// B51: the count, to the account that began in `home`, when anyone watches: what its socket
-    /// missed while it was away.
+    /// B51: the count, to the account that began in `home`, whatever it is, 0 included: what its
+    /// socket missed while it was away.
     fn push_watchers_to(&self, core: &Core, home: PlayerId) {
         let count = core.spectate.watchers.len();
-        if count > 0 {
-            self.send_text_to_home(core, home, &watchers_frame(count));
-        }
+        self.send_text_to_home(core, home, &watchers_frame(count));
     }
 
     fn send_text_to_home(&self, core: &Core, home: PlayerId, text: &str) {

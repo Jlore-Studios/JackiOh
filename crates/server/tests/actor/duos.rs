@@ -3111,10 +3111,28 @@ mod r2881000_watching_a_coop_game {
             assert_eq!(view["legal"], json!([]), "{view}");
             assert_eq!(view["view"]["seat"], "a1", "{view}");
         }
-        // Both people hear the one watcher.
+        // Both people hear the one watcher, after the greeting's zero.
         for seat in [&a1, &a2] {
-            assert_eq!(counts(seat), vec![json!(1)], "{:?}", seat.frames());
+            assert_eq!(counts(seat), vec![json!(0), json!(1)], "{:?}", seat.frames());
         }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r2881000_a_person_who_comes_back_after_the_last_watcher_left_is_told_the_count_is_zero() {
+        let h = duos("easy").await;
+        let a1 = h.seat(&h.host).await;
+        let _a2 = h.seat(&h.guest).await;
+        let fan = account(&h.app, 4, "Fay").await;
+        befriend(&h.app, &fan, &h.host).await;
+        let watcher = watch(&h, &fan, &h.host).await;
+        assert_admitted(&watcher);
+        assert_eq!(counts(&a1).last(), Some(&json!(1)), "{:?}", a1.frames());
+        a1.hang_up().await;
+        watcher.hang_up().await;
+        settle().await;
+        assert_eq!(registry(&h.app).watcher_count(&h.match_id), 0);
+        let back = h.seat(&h.host).await;
+        assert_eq!(counts(&back), vec![json!(0)], "{:?}", back.frames());
     }
 
     #[tokio::test(start_paused = true)]
@@ -3266,7 +3284,7 @@ mod r2881000_watching_a_coop_game {
         }
 
         assert_eq!(registry(&h.app).watcher_count(&h.match_id), 0);
-        assert!(counts(&a1).is_empty(), "{:?}", a1.frames());
+        assert_eq!(counts(&a1), vec![json!(0)], "{:?}", a1.frames());
     }
 
     /// A watcher of one seat is shown its teammate's duel (§13.6), so a block between the watcher and

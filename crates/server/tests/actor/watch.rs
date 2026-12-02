@@ -607,6 +607,46 @@ mod b51_the_watcher_count {
             assert_eq!(watcher_counts(socket), vec![json!(1), json!(2), json!(1)]);
         }
     }
+
+    #[tokio::test(start_paused = true)]
+    async fn b51_a_seat_that_reconnects_after_the_last_watcher_left_is_greeted_with_zero() {
+        let w = world(false).await;
+        let watcher = w.watch(&w.watcher).await;
+        settle().await;
+        assert_eq!(watcher_counts(&w.p1).last(), Some(&json!(1)));
+        w.p1.drop();
+        settle().await;
+        watcher.hang_up().await;
+        settle().await;
+        assert_eq!(w.app.matches.watcher_count(&w.match_id), 0);
+        let back = create_fake_socket();
+        w.app
+            .matches
+            .attach(&w.app, &w.match_id, &w.friend.id, back.socket())
+            .await
+            .expect("the seat reattaches");
+        back.receive_json(json!({ "type": "hello" }));
+        settle().await;
+        assert_eq!(watcher_counts(&back), vec![json!(0)], "{:?}", back.messages());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn b51_a_seat_that_reconnects_while_watched_is_greeted_with_one() {
+        let w = world(false).await;
+        let _watcher = w.watch(&w.watcher).await;
+        settle().await;
+        w.p1.drop();
+        settle().await;
+        let back = create_fake_socket();
+        w.app
+            .matches
+            .attach(&w.app, &w.match_id, &w.friend.id, back.socket())
+            .await
+            .expect("the seat reattaches");
+        back.receive_json(json!({ "type": "hello" }));
+        settle().await;
+        assert_eq!(watcher_counts(&back), vec![json!(1)], "{:?}", back.messages());
+    }
 }
 
 // B50, B46 — a watch the friend withdraws, or that an unfriend or a block ends, ends at once
