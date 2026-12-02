@@ -45216,6 +45216,14 @@
         "title": "Patch: leaving a board also cuts a Unit's attack pick-up line and the crowd's roar it started, so neither plays over the menus or holds the next practice game's AI",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-02T06:04:37Z",
+        "number": 5665,
+        "reason": "The bug is real for three of the five: Joy!, Scandalous Top Hat and Adorable Infestation only grant keywords or +N/+N with a minimum of 1, yet declare no aim (felinors_vs_humans/c008_joy.rs:12, c021_scandalous_top_hat.rs:29, c055_adorable_infestation.rs:17), so target_aim reads them as harm (crates/engine/src/targeting.rs:186-188) and a Solarius Prime or Palantir cast lands them on the enemy; but",
+        "title": "Patch: Whimsy!, Joy!, Scandalous Top Hat, Adorable Infestation and Phase Fabric are declared as helping their target, so Solarius Prime and a stolen cast land them on the caster's side",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -46139,6 +46147,13 @@
         "number": 5654,
         "reason": "The sweep picks its cards by a hand-kept verb list, the same kind of list it faults in crates/engine/tests/rules/immutable.rs:340, so a verb added or missed without the guard (both bugs it cites) gets past it unless someone remembers to list that verb; once suggestion 1 lands, every verb on its list already has the guard (buff.rs:72/192/244/266/558, turn_buff.rs:37/113, tune.rs:1355, secret_grant",
         "title": "Patch: every card that buffs, debuffs or grants keywords or abilities is played at Immutable cards on both faces, as every text-rewriting card already is",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-02T06:04:37Z",
+        "number": 5665,
+        "reason": "The bug is real for three of the five: Joy!, Scandalous Top Hat and Adorable Infestation only grant keywords or +N/+N with a minimum of 1, yet declare no aim (felinors_vs_humans/c008_joy.rs:12, c021_scandalous_top_hat.rs:29, c055_adorable_infestation.rs:17), so target_aim reads them as harm (crates/engine/src/targeting.rs:186-188) and a Solarius Prime or Palantir cast lands them on the enemy; but",
+        "title": "Patch: Whimsy!, Joy!, Scandalous Top Hat, Adorable Infestation and Phase Fabric are declared as helping their target, so Solarius Prime and a stolen cast land them on the caster's side",
         "why": "rejected by the judge"
       }
     ],
