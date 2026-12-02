@@ -1,14 +1,11 @@
-//! C+ #11 Anime Armor (SPEC §8.7 row 11). (2) Unit, Rare, 3/3 → 6/6 (Radiant: Reborn).
-//! Aura: while it acts on the field its controller's hero and this Unit itself each take at most {cap}
-//! from each damage instance (§4.4 step 3, E6's per-hit cap: the lowest cap wins beside Anti-oneshot
-//! Armor's; on this Unit the cap is its guard's `guardsSelf`, R2179005). Lose health (R18) and Set
-//! health are not damage and are not capped.
+//! C+ #11 Anime Armor (SPEC §8.7 row 11, R2179005).
+//! Caps per hit through the guard (§4.4 step 3, E6: lowest cap wins beside Anti-oneshot Armor's; its own
+//! `guardsSelf`). Lose health (R18) and Set health are not damage, so uncapped.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-011";
 
-/// One script for both faces; `guards_self` is #2179's "and this".
 fn anime_armor(guards_self: bool) -> Script {
     Script {
         hero_guard: Some(read_hook(move |args| {
@@ -29,15 +26,13 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.5.2 the cap guarded its controller's hero alone; `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: kept for replays through v0.5.2, whose cap guarded the hero alone.
 pub fn script_v0_5_2() -> CardScripts {
     let base = anime_armor(false);
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// C+ #11 Anime Armor — SPEC §8.7 row 11, BUILD M9 Classic+ row C+ 11.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -46,18 +41,18 @@ mod tests {
     use crate::scenario;
 
     const ANIME: &str = "classicplus-011";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
+    const MENACE: &str = "core-019"; // Midrange Menace
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const LUNAR: &str = "core-035"; // Lunar Eclipse: Deal 3 damage to a target
-    const TRUE_STRIKE: &str = "core-044"; // True Strike: Pierce. Deal 4 damage.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const JELLY_BEAN: &str = "core-027"; // Blood Ridden Glowy Jelly Bean: Cast on draw: make a random hand card Radiant. Lose 7 health.
-    const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor: hits on your hero are capped at 5 (Radiant 3)
-    const BIG_MAX: &str = "classic-080"; // BOOM! Big Max: Rush, Trample, Indestructible
-    const SNAKE: &str = "classicplus-003"; // Second Amendment Snake: Death: a hit of {damage} on a random enemy per Plague Counter
-    const VITAL_KILL: &str = "classic-029"; // Book of Vital Kill: Set a hero's health to 13.
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy target Unit.
-    const SILENCE: &str = "classicplus-009"; // Silence: Vanilla a Unit.
+    const LUNAR: &str = "core-035"; // Lunar Eclipse
+    const TRUE_STRIKE: &str = "core-044"; // True Strike
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const JELLY_BEAN: &str = "core-027"; // Blood Ridden Glowy Jelly Bean
+    const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor
+    const BIG_MAX: &str = "classic-080"; // BOOM! Big Max
+    const SNAKE: &str = "classicplus-003"; // Second Amendment Snake
+    const VITAL_KILL: &str = "classic-029"; // Book of Vital Kill
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const SILENCE: &str = "classicplus-009"; // Silence
     const FILLER: &str = "core-010";
 
     fn hero_hits(s: &Scenario, player: PlayerId) -> Vec<i32> {
@@ -311,7 +306,7 @@ mod tests {
             assert_eq!(unit_hits(&s, &vanilla), vec![3]);
         }
 
-        /// R767000: the script kept for the replays of v0.5.2 and before, whose cap guarded the hero alone.
+        /// R767000: the script kept for v0.5.2 replays.
         #[test]
         fn r767000_a_game_on_v0_5_2_caps_the_hero_and_not_the_unit() {
             crate::under_kept(ANIME, crate::scripts::classic_plus::c011_anime_armor::script_v0_5_2(), || {

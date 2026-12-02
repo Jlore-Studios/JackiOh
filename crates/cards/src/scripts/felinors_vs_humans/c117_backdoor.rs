@@ -1,25 +1,13 @@
-//! SPEC §8.14 FvH #117 Plagiarized: Backdoor, a frozen copy of IA #133 Backdoor (R2195003, FV4), a card of
-//! the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Backdoor`, tagged Plagiarized only, and a token it makes stays the IA token. Its change from
-//! IA #133: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #133 Backdoor ((1) Trap, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reveals when your opponent plays a Spell: Steal a random card from their hand."
-//!   Radiant: "Reveals when your opponent plays a Spell: Steal two random cards from their hand."
-//!
-//! S T-AI-9 Honeypot's shape on an opponent's Spell play (R61, R99): from the hand the Spell just
-//! left, `count` random cards change hands (§6.3 Steal, R60). A Unit play, and the controller's own
-//! plays, leave it armed.
+//! SPEC §8.14 FvH #117 Plagiarized: Backdoor (R2195003, R4577000, R61, R99, §6.3, R60).
+//! A copy of IA #133 Backdoor as of the set's founding (FV4), not a re-export (R2195003); no change. Shape of
+//! S T-AI-9 Honeypot on an opponent's Spell play (R61, R99): from the hand the Spell just left, `count` random
+//! cards change hands (§6.3 Steal, R60). A Unit play and the controller's own plays leave it armed.
 
 use jackioh_engine::effects::give_from_hand;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-117";
 
-/// "Steal a random card" (base) or "two random cards" (Radiant).
 const STEALS: i32 = 1;
 const RADIANT_STEALS: i32 = 2;
 
@@ -37,8 +25,7 @@ fn backdoor(steals: i32) -> Script {
                 let GameEvent::CardPlayed { player, .. } = event else {
                     return false;
                 };
-                // R783005: the play as it counts, so a Unit set by its Cloaked is the Trap it was
-                // set as, never a Spell.
+                // R783005: the play as counted: a Unit set by Cloaked is the Trap it was set as.
                 *player != ctx.controller
                     && played_type_of(&*ctx.state, event) == Some(CardType::Spell)
             }),
@@ -54,7 +41,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #117 Plagiarized: Backdoor — SPEC §8.14 row 117; IA #133's tests (SPEC §8.13 row 133), on this card.
+// FvH #117 — SPEC §8.14 row 117; IA #133's tests (§8.13 row 133), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -65,7 +52,7 @@ mod tests {
 
     const SPELL: &str = "stand-in (0) Spell";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const FILLER: &str = "core-005"; // Stockpile
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
@@ -75,7 +62,7 @@ mod tests {
                 "backrow": [{ "def": ID, "radiant": radiant, "faceUp": false, "lane": 2 }],
                 "library": crate::filler(3),
             },
-            // p2's Unit keeps its turn from ending by itself once its hand is taken.
+            // p2's Unit keeps its turn from ending once its hand is taken.
             "p2": { "hand": [SPELL, VANILLA, VANILLA], "field": [{ "def": "stand-in (1) 1/1", "lane": 5 }], "library": crate::filler(3), "mana": 10 },
         }))
     }

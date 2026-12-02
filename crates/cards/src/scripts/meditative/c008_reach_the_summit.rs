@@ -1,25 +1,18 @@
-//! Meditative #8 Reach the Summit (SPEC §8.8 row 8). (0) Spell, Quickdraw, Wincon, Mythic.
-//!   Base:    "Costs (Ascent level). Gain that level's effect, then it goes up by 1. … Ascent 0: Heal
-//!             your hero {heal}. … Ascent 10: Win the game."
-//!   Radiant: the same with "Costs (Ascent level - 1), never less than (0)." and 3 of each.
-//!
+//! Meditative #8 Reach the Summit (SPEC §8.8 row 8, §10.5, §10.6, R55, R57, R65, R81, R429, R840, R841, R842, R843, R2179002).
 //! The Ascent level is R429's play count on the instance: `counts_plays` counts each play at §10.5
-//! step 4 (casts included but not a cast on draw, R2179002; countered plays never), and the count
-//! rides the card through every zone. A copy starts at 0 (R57 resets the count), and making the card
-//! Radiant keeps the level (R840). Each play gains only its own level's line (R841). The cost is a
-//! computed `cost` hook (R55) with R65's modifiers on top (R842). Ascent 1's target is a resolution
-//! prompt over any Unit or hero (§10.6, R81), picked at random under a random cast (R843).
+//! step 4 (casts included, a cast on draw not, R2179002; countered plays never), and the count rides
+//! the card through every zone. A copy starts at 0 (R57), making it Radiant keeps the level (R840).
+//! Each play gains only its own level's line (R841). The cost is a computed `cost` hook (R55) with
+//! R65's modifiers on top (R842). Ascent 1's target is a resolution prompt over any Unit or hero
+//! (§10.6, R81), random under a random cast (R843).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-008";
 
-/// Ascent 1's resolution prompt, answered by the damage below.
 const ASCENT_DAMAGE_STEP: &str = "ascent-damage";
 
-/// R840: the Ascent level while this play resolves — the counted plays less the current one.
-/// A counted play precedes every cry, and an Echo repeat is not counted, so repeats resolve the
-/// same level.
+/// R840: the counted plays less the current one; an Echo repeat is not counted, so repeats resolve the same level.
 fn resolving_level(self_: &CardInstance) -> i32 {
     (times_played_of(self_) - 1).max(0)
 }
@@ -80,15 +73,13 @@ fn ascent_cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     }
 }
 
-/// Ascent 1's answer: the chosen Unit or hero takes the damage.
 fn ascent_damage(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     vec![damage(json_as(
         json!({ "to": { "of": "chosen" }, "amount": param(&*ctx, "damage") }),
     ))]
 }
 
-/// Core #31's return without the cost raise: from the graveyard, only on the turn it was played
-/// (R153, R155). A full hand burns the bounce back (§2.4).
+/// Core #31's return without the cost raise, only on the turn it was played (R153, R155); a full hand burns it (§2.4).
 fn return_to_hand(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let Some(self_) = ctx.live_self().cloned() else {
         return vec![];
@@ -102,7 +93,6 @@ fn return_to_hand(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     vec![bounce(json_as(json!({ "target": { "of": "self" } })))]
 }
 
-/// R842: the computed cost — the level (base) or max(0, level − 1) (Radiant).
 fn cost_of(radiant: bool) -> CostHook {
     cost_hook(move |CostArgs { instance, .. }| {
         let level = times_played_of(instance);
@@ -110,7 +100,7 @@ fn cost_of(radiant: bool) -> CostHook {
     })
 }
 
-/// R280: the Ascent level as the card stands, labeled with the catalog text's own words.
+/// R280: the Ascent level, labeled with the catalog text's own words.
 fn preview() -> PreviewHook {
     condition_hook(move |ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         vec![PreviewValue {
@@ -145,7 +135,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Meditative #8 Reach the Summit — SPEC §8.8 row 8, BUILD M10 row M 8.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -158,9 +147,9 @@ mod tests {
 
     const SUMMIT: &str = "meditative-008";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const TWINSPELL: &str = "core-079"; // Twinspell: Activate: the next Spell this turn gains Echo +1.
-    const TAX: &str = "classic-009"; // Income Tax: a Trap
+    const FILLER: &str = "core-005"; // Stockpile
+    const TWINSPELL: &str = "core-079"; // Twinspell
+    const TAX: &str = "classic-009"; // Income Tax
 
     #[derive(Clone, Copy, Default)]
     struct BoardOptions {
@@ -170,14 +159,12 @@ mod tests {
         twinspell: bool,
     }
 
-    /// The plays the card has had before the fixture's own (R429): what the harness cannot seed.
     fn set_times_played(s: &mut Scenario, card: &str, times: i32) {
         let id = s.card(card).id.clone();
         find_instance_mut(s.state_mut(), &id).expect("the card is in the state").times_played =
             Some(times);
     }
 
-    /// A board where p1 can play the summit and neither side auto-ends its turn.
     fn board(options: BoardOptions) -> Scenario {
         let mut p1 = json!({
             "hand": [{ "def": SUMMIT, "radiant": options.radiant }, FILLER],
@@ -247,7 +234,6 @@ mod tests {
             }));
             s.play(SUMMIT, json!({}));
             s.expect_health(P1, 22);
-            // The copy still in hand never climbed: no plays, level 0.
             assert_eq!(preview_of(&s, SUMMIT), Some(0));
             let levels: Vec<i32> = s
                 .hand(P1)
@@ -263,7 +249,6 @@ mod tests {
             crate::register_all();
             let mut s = board(BoardOptions { health: Some(20), twinspell: true, ..Default::default() });
             s.play(SUMMIT, json!({}));
-            // Level 0 twice: the repeat is no play, so the count stays 1.
             s.expect_health(P1, 24);
             assert_eq!(times_played_of(s.card(SUMMIT)), 1);
         }
@@ -273,7 +258,6 @@ mod tests {
             crate::register_all();
             let mut s = board(BoardOptions { health: Some(20), ..Default::default() });
             set_times_played(&mut s, SUMMIT, 2);
-            // Made Radiant mid-climb: the count rides the instance, so level 2 still draws.
             let id = s.card(SUMMIT).id.clone();
             find_instance_mut(s.state_mut(), &id).expect("the summit").radiant = true;
             let hand = s.hand(P1).len();
@@ -310,7 +294,7 @@ mod tests {
         #[test]
         fn r800_r841_level_3_against_a_guarded_hand_discards_nothing() {
             crate::register_all();
-            // p2's M #1 Disruptive Disruptor guards p2's hand on p1's turn: the discard is stopped.
+            // p2's M #1 guards p2's hand on p1's turn: the discard is stopped.
             let mut s = scenario(json!({
                 "seed": "summit-discard",
                 "p1": {
@@ -398,7 +382,6 @@ mod tests {
                 s.play(SUMMIT, json!({}));
                 assert_eq!(s.state().players.p1.hero.health, health);
                 assert_eq!(s.hand(P1).len(), hand - 1);
-                // Only Ascent 10 wins the game.
                 assert_eq!(s.state().result, None, "Ascent {level}");
             }
         }
@@ -410,7 +393,6 @@ mod tests {
             assert_eq!(play_cost(s.state(), s.card(SUMMIT)), 3);
             let mut s = board(BoardOptions { ..Default::default() });
             assert_eq!(play_cost(s.state(), s.card(SUMMIT)), 0);
-            // R65's modifiers apply on top of the computed cost.
             s.state_mut().players.p1.mods.push(PlayerModifier {
                 id: "test-discount".to_string(),
                 expiry: ModifierExpiry::Never,
@@ -472,7 +454,6 @@ mod tests {
                 settle(&mut sink, SettleOptions::default());
             }
             s.state_mut().rng_cursor = rng.cursor();
-            // No prompt stays open: the random cast picked the target itself.
             assert!(s.state().pending.is_none());
             assert_eq!(times_played_of(s.card(SUMMIT)), 2);
         }
@@ -487,7 +468,6 @@ mod tests {
             assert_eq!(result.winner, Winner::P1);
             assert_eq!(result.reason, GameOverReason::WonByEffect);
 
-            // A hero at 0 loses even holding the win.
             let mut s = board(BoardOptions { times_played: Some(10), ..Default::default() });
             s.state_mut().players.p1.mana.current = 10;
             s.state_mut().players.p1.hero.health = 0;
@@ -505,7 +485,6 @@ mod tests {
             s.expect_in_zone(&summit, "graveyard");
             s.end_turn();
             s.expect_in_zone(&summit, "hand");
-            // A later turn's end leaves it where it is.
             s.end_turn();
             s.expect_in_zone(&summit, "hand");
         }
@@ -513,8 +492,7 @@ mod tests {
         #[test]
         fn a_full_hand_burns_the_return() {
             crate::register_all();
-            // Ten other cards beside it, so after its play the hand is full (§2.4). They are cards of
-            // their own: clones of the Summit pushed into the hand would share its instance id.
+            // Ten other cards beside it fill the hand (§2.4); clones of the Summit would share its id.
             let mut hand = vec![json!(SUMMIT)];
             hand.extend([FILLER; 10].iter().map(|def| json!(def)));
             let mut s = scenario(json!({
@@ -585,7 +563,6 @@ mod tests {
         #[test]
         fn level_1_answers_a_declared_enemy_hero_pick_with_a_prompt() {
             crate::register_all();
-            // No declared target: the play carries none, the prompt opens at resolution.
             let mut s = board(BoardOptions { times_played: Some(1), ..Default::default() });
             s.play(SUMMIT, json!({}));
             assert!(s.state().pending.is_some());

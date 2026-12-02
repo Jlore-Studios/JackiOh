@@ -1,15 +1,12 @@
-//! #27 Blood Ridden Glowy Jelly Bean (SPEC §8.2): "Cast on draw: a random card in your hand becomes
-//! Radiant; you lose 7 health", radiant "2 random cards".
-//! staticFlags.castOnDraw casts on draw up to CAST_ON_DRAW_CHAIN_CAP (R58; R40, R2179002, R70; §8 Conventions, #73).
-//! Makes random hand card Radiant (R60; R74, §5.2); deals 7 damage to self hero (§4.4).
+//! #27 Blood Ridden Glowy Jelly Bean (SPEC §8.2, §2.4, §9.3).
+//! `castOnDraw` casts it up to CAST_ON_DRAW_CHAIN_CAP (R58, R40, R2179002, R70, §8). R60's random hand
+//! pick sets the flag (R74, §5.2).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-027";
 
-/// §8.2: the blood price is the same on both faces; only the number of cards changes. Both are
-/// declared numbers (R386): `loss`, 7, less being better, and `cards`, 2 on the Radiant face and tuned
-/// there alone (R749: the base face's "a random card" prints no number and is always 1).
+/// `loss` and `cards` are declared (R386), `cards` tuned on the Radiant face alone (R749).
 fn blood_ridden() -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -32,7 +29,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #27 Blood Ridden Glowy Jelly Bean (SPEC §8.2, BUILD M4-T4 row 27) (R60, R18).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -41,7 +37,6 @@ mod tests {
 
     const SEED: &str = "core-027";
 
-    /// The hand cards the random pick reached. R60 narrows the pool to the non-Radiant ones.
     fn radiant_hand(state: &GameState) -> Vec<String> {
         state
             .players
@@ -53,9 +48,7 @@ mod tests {
             .collect()
     }
 
-    /// A game whose next draw is the Blood Ridden Glowy Jelly Bean. `library[0]` is the top, so one
-    /// `startTurn()` draws exactly this card, which casts itself (§2.4). #5 Stockpile sits under it as
-    /// the card R58's repeated draw brings up.
+    /// `library[0]` is the top: one `startTurn()` draws this card, #5 sits under it for R58's repeated draw.
     fn drawing(hand: Value, radiant: bool, armor: Option<i32>) -> Scenario {
         let mut p1 = json!({
             "hand": hand,
@@ -82,7 +75,7 @@ mod tests {
 
             s.expect_in_zone("core-027", "graveyard");
             assert!(!s.state().players.p1.hand.iter().any(|card| card.def_id == "core-027"));
-            // R2179002: a cast on draw is free and no play, so it feeds no Combo (R40).
+            // R2179002: a free cast on draw is no play, so no Combo (R40).
             let played: Vec<&GameEvent> = s
                 .last_events()
                 .iter()
@@ -94,7 +87,6 @@ mod tests {
                 &json!({ "defId": "core-027", "costPaid": 0, "onDraw": true })
             ));
             assert_eq!(s.state().players.p1.turn_log.cards_played, 0);
-            // R58: the draw repeats after the cast, so the card under it reaches the hand.
             assert_eq!(
                 s.state().players.p1.hand.iter().filter(|card| card.def_id == "core-005").count(),
                 2
@@ -109,7 +101,6 @@ mod tests {
             let flagged = radiant_hand(first.state());
             assert_eq!(flagged.len(), 1);
 
-            // §9.3: (seed, cursor) reproduces the draw, so the same setup flags the same card.
             let mut second = drawing(json!(["core-005", "core-016", "core-010"]), false, None);
             second.start_turn();
             assert_eq!(radiant_hand(second.state()), flagged);
@@ -127,9 +118,7 @@ mod tests {
 
             s.start_turn();
 
-            // The pool was empty at resolution, so nothing was flagged; the card R58's repeated draw brings
-            // up arrives afterwards and is untouched. R177: the hidden hand is still cued once, on a card that
-            // was Radiant already, so p2 cannot tell this hand from one the pick changed.
+            // Pool empty, nothing flagged. R177: the hidden hand is still cued once, so p2 cannot tell.
             for id in &already {
                 assert!(s.card(id).radiant);
             }
@@ -165,7 +154,7 @@ mod tests {
                 .map(|event| serde_json::to_value(event).unwrap())
                 .collect();
             assert!(matches_object(&Value::Array(lost), &json!([{ "player": "p1", "amount": 7 }])));
-            // R18: "lose health" never goes through §4.4, so there is no damage instance to cap or absorb.
+            // R18: "lose health" skips §4.4, so no damage instance.
             assert_eq!(
                 s.last_events()
                     .iter()

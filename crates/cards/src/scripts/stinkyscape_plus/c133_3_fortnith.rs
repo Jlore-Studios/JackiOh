@@ -1,14 +1,8 @@
-//! SPEC §8.12 S+ #133.3 Fortnith (R386, R1420, R3535000, R3540002, R3565003, R5382004): (2) Unit, Mindustrial,
-//! Token, Automa-ζ, a card of the Stinkyscape+ set.
-//!   Base:    "Rush, Flying, Ranged, Armor 3. Damage also Burns {burns}. Cry: Overload ({mana})." (burns 3)
-//!   Radiant: "Rush, Flying, Ranged, Pierce, Armor 6. Damage also Burns {burns}. Cry: Overload ({mana})."
-//!
-//! The fusion of Fortress and Zenith (S+ #112, #117), with art and a name of its own (R3565003): since issue
-//! #5382 it carries their keywords and Armor, catalog data, and their shared Cry, `crate::automa`'s Overload 1,
-//! which a card added with no Overload does not pay (R5382004); "Damage also Burns N" is the rider (R3540002),
-//! N declared as `burns` per face (R386). Through v0.7.0 it printed Tribute 1, Immutable, Immune to Spells,
-//! Can't Defend, Pierce on both faces and Armor 2 (Radiant 4), with no Rush and no Overload
-//! (`script_before_5382`, R767000).
+//! SPEC §8.12 S+ #133.3 Fortnith (R386, R1420, R3535000, R3540002, R3565003, R5382004, R101, R767000).
+//! The fusion of Fortress and Zenith (S+ #112, #117), with art and a name of its own (R3565003): their keywords
+//! and Armor are catalog data, and their shared Cry is `crate::automa`'s Overload 1, which a card added with no
+//! Overload does not pay (R5382004); the Burns are the rider (R3540002), `burns` per face (R386).
+//! `script_before_5382` replays Tribute 1 (R101) and no Overload (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -16,10 +10,9 @@ use crate::automa::{automa, before_5382};
 
 pub const ID: &str = "stinkyscapeplus-133-3";
 
-/// "Tribute 1" (R101; R3565003: the one Tribute the two fused cards shared), through v0.7.0.
+/// "Tribute 1" (R101; R3565003: the one the two fused cards shared), through v0.7.0.
 const TRIBUTE_BEFORE_5382: i32 = 1;
 
-/// The printed Burns of each face, which the catalog declares as `burns` (R386).
 const BASE_BURNS: i32 = 3;
 const RADIANT_BURNS: i32 = 6;
 
@@ -30,27 +23,23 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0, Tribute 1 and no Overload (issue #5382). `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 1, no Overload); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5382() -> CardScripts {
     before_5382(Some(TRIBUTE_BEFORE_5382), Some([BASE_BURNS, RADIANT_BURNS]))
 }
 
-// S+ #133.3 Fortnith — SPEC §8.12 row 133.3.
 #[cfg(test)]
 mod tests {
     use super::*;
     use jackioh_engine::testkit::PlayerId::{P1, P2};
     use jackioh_engine::testkit::*;
 
-    /// The two cards it is the fusion of (S+ #112 and #117).
     const INGREDIENTS: [&str; 2] = ["stinkyscapeplus-112", "stinkyscapeplus-117"];
     const WALL: &str = "stand-in (0) 40/60"; // strikes back for 40: only Ranged saves an attacker
     const ARMORED: &str = "stand-in (0) 40/60 Armor 5";
     const ATTACK: [i32; 2] = [11, 22];
     const HEALTH: [i32; 2] = [6, 12];
 
-    /// The card on p1's field, p1 to move.
     fn on_field(radiant: bool, enemies: Value) -> Scenario {
         crate::weapon_board("s133-3", json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!({ "field": enemies }))
     }
@@ -100,7 +89,7 @@ mod tests {
         assert_eq!(on_field(true, json!([])).stats(ID).armor, 6);
     }
 
-    /// Issue #5382 left Pierce on the Radiant face alone: the base face's hit meets the Armor; both burn.
+    /// The base face's hit meets the Armor (Pierce is Radiant's alone); both burn.
     #[test]
     fn r5382004_only_the_radiant_face_pierces_and_both_burn() {
         for radiant in [false, true] {
@@ -182,7 +171,7 @@ mod tests {
         crate::automa::checks::r5382004_it_may_defend(ID);
     }
 
-    /// Issue #5382 gave both faces Rush: it attacks a Unit, never the hero, the turn it is played.
+    /// Both faces have Rush: it attacks a Unit, never the hero, the turn it is played.
     #[test]
     fn r5382004_both_faces_rush_a_unit_the_turn_it_is_played() {
         for radiant in [false, true] {
@@ -195,7 +184,7 @@ mod tests {
         }
     }
 
-    /// R767000: the kept scripts ask Tribute 1 and pay no Overload, as v0.7.0 did.
+    /// R767000: the kept scripts ask Tribute 1 and pay no Overload.
     #[test]
     fn r767000_the_kept_script_asks_tribute_1_and_no_overload() {
         let kept = script_before_5382();

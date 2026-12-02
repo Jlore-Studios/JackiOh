@@ -1,20 +1,14 @@
-//! Stinkyscape #128 Jlockeed's Yamato Cannon (SPEC §8.10 row 128). (1, Embiggened 2) Unit, Jlockeed, Rare;
-//! 3/1 → 6/2 (4/1 → 8/2, (2) embiggen (3), until issue #3951).
-//!   Base:    "Ranged, Cleave / Embiggened (+1): Starship Piece."
-//!   Radiant: "Ranged, Cleave, Rush / Embiggened (+1): Starship Piece."
-//!
-//! Ranged (R783000) and Cleave (§6.1, R63) are printed keywords the engine plays: it takes no strike back
-//! from a defender without Ranged, and its attack splashes the Units beside its target, which never
-//! strike back. R1878001: the Embiggened version is a Starship Piece, lent by its text to the card stamped
-//! embiggened, as S #127's, so its death fuses it into its owner's Dormant Starship (R1852000). The
-//! Radiant face's 6/2 and, since #2521, its Rush (§6.1: it may attack a Unit, never the hero, the turn it
-//! lands) are catalog data.
+//! Stinkyscape #128 Jlockeed's Yamato Cannon (SPEC §8.10 row 128; §6.1, R63, R783000, R1852000, R1878001).
+//! Ranged and Cleave are printed keywords the engine plays: no strike back from a defender without
+//! Ranged, and the attack splashes the Units beside its target, which never strike back. The Embiggened
+//! Starship Piece is lent by its text to the card stamped embiggened, as S #127's. The Radiant Rush is
+//! catalog data.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-128";
 
-/// R1878001: "Embiggened (+1): Starship Piece.": the keyword holds only on a card stamped embiggened.
+/// R1878001: the keyword holds only on a card stamped embiggened.
 fn embiggened_piece(args: HookArgs<'_>) -> Vec<Keyword> {
     if args.self_.embiggened == Some(true) { vec![Keyword::StarshipPiece] } else { Vec::new() }
 }
@@ -24,14 +18,13 @@ pub fn script() -> CardScripts {
         conditional_keywords: Some(read_hook(embiggened_piece)),
         ..Script::default()
     };
-    // One script: the Radiant face's 6/2 and Rush are catalog data.
+    // Same script: the Radiant stats and Rush are catalog data.
     CardScripts {
         radiant: base.clone(),
         base,
     }
 }
 
-// Stinkyscape #128 Jlockeed's Yamato Cannon — SPEC §8.10 row 128, BUILD M12 row S 128 (R783000). (#2521).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -82,7 +75,7 @@ mod tests {
                     "hand": [FILLER],
                     "field": [
                         { "def": VANILLA, "lane": 2, "damage": 2 },
-                        // 3 health left: the base face's 3 (4 until issue #3951) takes it.
+                        // 3 health left: the base face's 3 takes it.
                         { "def": VANILLA, "lane": 3, "damage": 1 },
                         { "def": VANILLA, "lane": 4, "damage": 2 },
                     ],
@@ -92,7 +85,7 @@ mod tests {
             let cannon = s.unit(P1, 3).expect("the Cannon").id;
             let [left, middle, right] = [2, 3, 4].map(|lane| s.unit(P2, lane).expect("a Vanilla").id);
             s.attack(cannon.as_str(), middle.as_str());
-            // The target takes the hit, its neighbors the splash, and the 4 back never lands.
+            // The target takes the hit, its neighbors the splash; the 4 back never lands.
             s.expect_in_zone(middle.as_str(), "graveyard");
             s.expect_in_zone(left.as_str(), "graveyard");
             s.expect_in_zone(right.as_str(), "graveyard");

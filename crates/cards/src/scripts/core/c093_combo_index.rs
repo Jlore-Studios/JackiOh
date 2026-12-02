@@ -1,17 +1,13 @@
 //! #93 Combo-Index (SPEC §8.4, R27, R60, R62, R85, R86, BUILD M4-T4 row 93).
-//! Base: Field Spell with grade counter; at end of turn rises if cards played >= grade, running steps E to new grade.
-//! Radiant adds "Start of turn: add a Combo-Fodder to your hand; same" (§8 Conventions).
-//! Grade counter tracks played count (§6.2, R62, R27, §10.5). Step rewards trigger sequentially (R85, R86, R60).
+//! The grade counter tracks the played count (§6.2, R62, R27, §10.5); step rewards run in order (R85, R86, R60).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-093";
 
-/// §7, §8: the token the radiant face hands you each turn. `build.rs` proves the id is a catalog
-/// entry (SURFACE §7.4).
+/// §7, §8: the radiant face's token; `build.rs` proves the id is a catalog entry (SURFACE §7.4).
 const COMBO_FODDER: &str = "core-093-1";
 
-/// "Grade counter, starts at E" (§8, §10.1).
 fn cry() -> Hook {
     hook(|_ctx| {
         vec![subsystems::combo_index::start_grade(
@@ -20,9 +16,8 @@ fn cry() -> Hook {
     })
 }
 
-/// "End of turn: if cards played this turn ≥ grade, grade +1 and run every step from E up to the new
-/// grade" (§8, R27). The subsystem returns the whole cascade as one effect list, so the resolution
-/// loop sees one trigger and R59's state check falls between whole steps, not inside them.
+/// §8, R27: the subsystem returns the whole cascade as one effect list, so R59's state check falls
+/// between whole steps, not inside them.
 fn end_of_turn() -> Hook {
     hook(|ctx| match ctx.self_.clone() {
         None => vec![],
@@ -30,8 +25,8 @@ fn end_of_turn() -> Hook {
     })
 }
 
-/// R195: field only, on its controller's turn, when `endOfTurn` would raise the grade now. It reads
-/// the subsystem's `grade_rises`, the predicate `endOfTurn` checks, so the glow and the rise agree.
+/// R195: field only, on its controller's turn, when `endOfTurn` would raise the grade now; it reads
+/// the same `grade_rises` predicate, so the glow and the rise agree.
 fn condition_met() -> ConditionHook {
     condition_hook(|ctx| {
         matches!(ctx.zone, ConditionZone::Field)
@@ -40,12 +35,11 @@ fn condition_met() -> ConditionHook {
     })
 }
 
-/// R372: the words of the printed text the two values follow, on both faces.
 const GRADE_LABEL: &str = "Grade";
 const THRESHOLD_LABEL: &str = "N = the grades from E to the current one";
 
-/// R372: "Grade {C}" and "N = … {3}" on the field; nothing in hand, where the card has no grade yet.
-/// The counter is public on the Field Spell (§10.8). At S nothing rises (R27), so only the letter.
+/// R372: "Grade {C}" and "N = … {3}" on the field; nothing in hand. The counter is public on the
+/// Field Spell (§10.8). At S nothing rises (R27), so only the letter.
 fn preview() -> PreviewHook {
     condition_hook(|ctx| {
         if !matches!(ctx.zone, ConditionZone::Field) {
@@ -84,8 +78,7 @@ pub fn script() -> CardScripts {
     };
 
     let radiant = Script {
-        // "Start of turn: add a Combo-Fodder to your hand". A full hand burns it (§2.4, R4), which
-        // `addToHand` already does.
+        // A full hand burns it (§2.4, R4), which `addToHand` already does.
         start_of_turn: Some(hook(|_ctx| vec![add_to_hand(json_as(json!({ "defId": COMBO_FODDER })))])),
         ..base.clone()
     };
@@ -93,12 +86,12 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #93 Combo-Index and #93.1 Combo-Fodder (SPEC §8 rows 93 / 93.1, §7, §2.2, §10.1, §10.4;
-// R4, R11, R27, R50, R60, R62, R63, R81, R85, R86; BUILD M4-T4 rows 93 and 93.1).
-// #93.1's Radiant face, 4 damage (R276, R275), exists only through radiant #93: one file.
+// #93 and #93.1 (SPEC §8 rows 93 / 93.1, §7, §2.2, §10.1, §10.4; R4, R11, R27, R50, R60, R62, R63,
+// R81, R85, R86; BUILD M4-T4 rows 93 and 93.1). #93.1's Radiant face (R276, R275) exists only
+// through radiant #93: one file.
 //
 // The grade is STATE, `counters.grade` as 1..6 for E..S (§10.1); the S step is "run E–A again".
-// R195's glow answers are checked in condition-active.test.ts with the other hooked cards (README §5).
+// R195's glow answers are checked in condition-active.test.ts (README §5).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -113,7 +106,6 @@ mod tests {
     const COMBO_INDEX: &str = "core-093";
     const COMBO_FODDER: &str = "core-093-1";
 
-    /// E..S as 1..6 (§8).
     const E: i32 = 1;
     const D: i32 = 2;
     const C: i32 = 3;
@@ -121,18 +113,13 @@ mod tests {
     const A: i32 = 5;
     const S: i32 = 6;
 
-    /// §8 grade A.
     const GRADE_A_DAMAGE: i32 = 8;
-    /// R4.
     const HAND_CAP: usize = 10;
 
-    /// Keyword-only units: no Cry, no trigger, nothing but a body — so a play is only a play.
     const FODDER: [&str; 5] = ["core-003", "core-008", "core-011", "core-020", "core-045"];
-    /// Cards that only ever sit in a hand, as material for steps B, C and D.
     const HELD: [&str; 3] = ["core-005", "core-010", "core-056"];
 
-    /// HARNESS GAP (reported): no `SideSetup` key seeds `counters.grade`, and §10.1 makes the counter
-    /// the whole model, so a test that starts above E has to write it.
+    /// HARNESS GAP: no `SideSetup` key seeds `counters.grade`, so a test above E writes it.
     fn set_grade(s: &mut Scenario, grade: i32) -> &mut Scenario {
         let id = s.card(COMBO_INDEX).id.clone();
         find_instance_mut(s.state_mut(), &id)
@@ -174,8 +161,8 @@ mod tests {
             .collect()
     }
 
-    /// The defIds one player gained by an "add to hand" — never a draw, which emits `drawn` first and
-    /// then `addedToHand`, so an assertion has to name the player AND ignore the turn's own draw.
+    /// The defIds one player gained by "add to hand", never a draw (which emits `drawn` first), so an
+    /// assertion names the player AND ignores the turn's own draw.
     fn adds_for(s: &Scenario, player: PlayerId) -> Vec<String> {
         let drawn: IndexSet<String> = of_type(s, "drawn")
             .iter()
@@ -200,7 +187,6 @@ mod tests {
 
     use crate::js;
 
-    /// An event's `instanceId`, read off its JSON.
     fn instance_id_of(event: &GameEvent) -> Option<String> {
         js(event).get("instanceId").and_then(Value::as_str).map(str::to_string)
     }
@@ -209,7 +195,6 @@ mod tests {
         parts.concat()
     }
 
-    // #93 — the grade counter (§8, §10.1)
 
     mod n93_combo_index_the_grade_counter {
         use super::*;
@@ -261,7 +246,6 @@ mod tests {
             let theirs = s.view(Some(P2)).opponent.backrow.first().cloned().flatten();
             for zone in [mine, theirs] {
                 assert!(zone.is_some());
-                // §10.8: a Field Spell is public, so both sides read the same grade.
                 let grade = match &zone {
                     Some(BackrowView::Public(public)) if !public.face_down => public.counters.grade,
                     _ => None,
@@ -286,7 +270,6 @@ mod tests {
         }
     }
 
-    // #93 — R372 the grade in play: its letter, and the N it asks for now
 
     mod n93_combo_index_r372_the_grade_in_play {
         use super::*;
@@ -295,7 +278,6 @@ mod tests {
         const GRADE_LABEL: &str = "Grade";
         const THRESHOLD_LABEL: &str = "N = the grades from E to the current one";
 
-        /// Lane 1 of p1's backrow as `viewer` sees it, failing unless it is the public Combo-Index.
         fn combo_in(s: &Scenario, viewer: PlayerId) -> PublicBackrowView {
             let view = s.view(viewer);
             let side = if viewer == P1 { view.you } else { view.opponent };
@@ -447,7 +429,7 @@ mod tests {
             let mut expected = vec![base[0], "Start of turn: Add a Combo-Fodder to your hand."];
             expected.extend_from_slice(&base[1..]);
             assert_eq!(radiant, expected);
-            // As printed: Combo-Fodder's declared `damage` filled in (R386, R482).
+            // Combo-Fodder's declared `damage` filled in (R386, R482).
             let fodder = crate::card_def(COMBO_FODDER);
             assert_eq!(fill_params(&fodder, FaceKind::Base, None), "Lifesteal\nDeal 2 damage.");
             assert_eq!(fill_params(&fodder, FaceKind::Radiant, None), "Lifesteal\nDeal 4 damage.");
@@ -488,12 +470,10 @@ mod tests {
             s.play(FODDER[1], json!({})).end_turn();
 
             assert_eq!(grade_of(&s), Some(D));
-            // Step E: a copy of the one card played this turn.
             let hand = s.hand(P1);
             assert_eq!(def_ids(&hand).iter().filter(|id| *id == FODDER[1]).count(), 1);
             let copy = hand.iter().find(|card| card.def_id == FODDER[1]);
             assert_ne!(copy.map(|card| card.id.clone()), played.map(|card| card.id));
-            // Step D: the two cards in hand now each cost 1 less.
             assert_eq!(hand.iter().map(|card| card.cost_mod).collect::<Vec<i32>>(), vec![-1, -1]);
             s.expect_events(json!(["cardPlayed", "counterChanged", "addedToHand", "costChanged", "costChanged"]));
         }
@@ -532,21 +512,17 @@ mod tests {
             s.play(FODDER[1], json!({})).play(FODDER[2], json!({})).end_turn();
 
             assert_eq!(grade_of(&s), Some(C));
-            // E added one card to the three that were held.
             let hand = s.hand(P1);
             assert_eq!(hand.len(), 4);
             // R27: D picks 2 DIFFERENT cards, so exactly two carry −1 and nobody carries −2.
             assert_eq!(hand.iter().filter(|card| card.cost_mod == -1).count(), 2);
             assert!(hand.iter().all(|card| card.cost_mod == 0 || card.cost_mod == -1));
-            // C: the opponent exiled one card out of their own hand.
             assert_eq!(s.pile(P2, "exile").len(), 1);
             s.expect_events(json!(["counterChanged", "addedToHand", "costChanged", "costChanged", "exiled"]));
         }
     }
 
-    // #93 — R27's cascade, in order, and grade S
 
-    /// A board that is one play short of rising from `grade`, with material for every step.
     fn cascade(seed: &str, grade: i32, plays: usize) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
@@ -624,7 +600,6 @@ mod tests {
             assert_eq!(healed_on(&s, "hero-p1"), vec![GRADE_A_DAMAGE, GRADE_A_DAMAGE]);
             s.expect_health(P2, 30 - 2 * GRADE_A_DAMAGE);
             s.expect_health(P1, 20 + 2 * GRADE_A_DAMAGE);
-            // Two C steps, so the opponent lost two cards out of hand.
             assert_eq!(s.pile(P2, "exile").len(), 2);
         }
 
@@ -648,13 +623,11 @@ mod tests {
         #[test]
         fn the_grade_rises_at_most_one_step_per_turn_end_however_far_past_the_threshold_the_turn_went() {
             crate::register_all();
-            // 5 plays at grade E is five times the threshold and still rises by exactly one.
             let mut s = cascade("core-093-one-step", E, 5);
 
             s.end_turn();
 
             assert_eq!(grade_of(&s), Some(D));
-            // E and D only: no C, so nothing was exiled from the opponent's hand.
             assert_eq!(s.pile(P2, "exile").len(), 0);
             assert!(damage_to(&s, "hero-p2").is_empty());
         }
@@ -677,7 +650,6 @@ mod tests {
         }
     }
 
-    // #93 — the individual steps
 
     mod n93_combo_index_step_e_r27_r86 {
         use super::*;
@@ -701,7 +673,6 @@ mod tests {
             assert!(copy.is_some());
             assert_ne!(copy.as_ref().map(|card| card.id.clone()), played.as_ref().map(|card| card.id.clone()));
             assert_eq!(copy.map(|card| card.radiant), Some(true));
-            // Fresh: the original is still on the field, untouched.
             assert_eq!(s.unit(P1, 1).map(|card| card.id), played.map(|card| card.id));
         }
 
@@ -710,7 +681,6 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "core-093-r86",
                 "p1": { "backrow": [COMBO_INDEX], "hand": ["core-t-rush", FODDER[1]] },
-                // A 9/9 Taunt, so the 3/3 Rush Token has one legal target and dies on it.
                 "p2": { "field": ["core-019"], "hand": ["core-005"], "library": ["core-016"] },
             }));
 
@@ -772,7 +742,7 @@ mod tests {
                     "library": ["core-016"],
                     "mana": 20,
                 },
-                // A unit on the board keeps p2's own turn meaningful (§2.5) with no card in hand.
+                // A unit keeps p2's turn meaningful (§2.5).
                 "p2": { "field": ["core-019"], "hand": [], "library": [] },
             }));
             set_grade(&mut s, D);
@@ -875,7 +845,6 @@ mod tests {
 
             s.end_turn();
 
-            // 8 − 3 armor = 5 dealt, so 5 healed.
             assert_eq!(damage_to(&s, "hero-p2"), vec![5]);
             assert_eq!(healed_on(&s, "hero-p1"), vec![5]);
             s.expect_health(P2, 25);
@@ -902,12 +871,11 @@ mod tests {
 
             s.end_turn();
 
-            // R63: no damage event, so no §4.4 step 8 and no heal.
+            // R63: no damage event, so no §4.4 step 8 heal.
             assert!(damage_to(&s, "hero-p2").is_empty());
             assert!(healed_on(&s, "hero-p1").is_empty());
             s.expect_health(P2, 30);
             s.expect_health(P1, 20);
-            // The four steps before A still happened.
             assert_eq!(grade_of(&s), Some(A));
             assert_eq!(of_type(&s, "radiantSet").len(), 1);
         }
@@ -933,7 +901,6 @@ mod tests {
 
             s.end_turn();
 
-            // The cap is 4 since #2657.
             assert_eq!(damage_to(&s, "hero-p2"), vec![4]);
             assert_eq!(healed_on(&s, "hero-p1"), vec![4]);
             s.expect_health(P2, 26);
@@ -941,7 +908,6 @@ mod tests {
         }
     }
 
-    // #93 — radiant
 
     mod n93_combo_index_radiant {
         use super::*;
@@ -1057,7 +1023,6 @@ mod tests {
         }
     }
 
-    // #93.1 Combo-Fodder
 
     mod n93_1_combo_fodder_base {
         use super::*;
@@ -1106,7 +1071,6 @@ mod tests {
             s.play(COMBO_FODDER, json!({ "targets": [{ "pick": "instance", "instanceId": mine_id }] }));
 
             assert_eq!(damage_to(&s, &mine_id), vec![2]);
-            // Lifesteal heals the controller whatever it hit.
             s.expect_health(P1, 22);
         }
 
@@ -1190,7 +1154,6 @@ mod tests {
             assert_eq!(healed_on(&s, "hero-p1"), vec![4]);
             s.expect_health(P2, 26);
             s.expect_health(P1, 24);
-            // Still a 0-cost token.
             s.expect_mana(P1, 4);
         }
 
@@ -1231,7 +1194,7 @@ mod tests {
         }
     }
 
-    /// The ids `catalog.query` answers (§5.1).
+/// The ids `catalog.query` answers (§5.1).
     fn query_ids(args: Value) -> Vec<String> {
         crate::query::query(&json_as::<CatalogQueryArgs>(args))
             .iter()

@@ -1,30 +1,20 @@
 //! Meditative+ #1.5 Star Chart (SPEC §8.9 row 1.5, §7, R2521008, R1847000, R1847001, R1847002, R386).
-//! (0) Spell, AI, Token: an AI generated card M+ #1 Bob's Plan adds after S #148 Alteran Reach (#2521).
-//!   Base:    "Travel {nodes|node|nodes} along your starscape map, gaining each node's reward." — 2
-//!   Radiant: the same words — 4
-//!
-//! Each node is one `travel_starscape`, Alteran Reach's own travel (R1847001): its caster's map, the
-//! player's and no card's, charted from the match rng at their first travel when they have none yet
-//! (R1847000); the node's heal, draw, mana or damage; and at the 20th node, the edge, S #148.1 Edge of
-//! the Universe to the hand, a full hand burning it (§2.4). Nothing travels past the edge, so the
-//! travels left when it is reached do nothing (R2521008). The travels are free: none of Alteran
-//! Reach's (1) is paid and no Alteran Reach need be on the field; each is a travel, so it spends a
-//! Radiant Alteran Reach's free first travel of the turn as any travel does (R1847002). `nodes` is
-//! declared (R386) and read through `param`; both faces run this script. R5347010: since issue #5347 a map
-//! its travel charts holds no Mana node, as Alteran Reach's travel charts; `script_kept_5347` charts as
-//! before, Mana among them, for those replays (R767000).
+//! Each node is one `travel_starscape`, Alteran Reach's own travel (R1847001): the caster's map, charted
+//! from the match rng on first travel (R1847000), the node's reward, and at the 20th node the edge, S #148.1
+//! to the hand (a full hand burns it, §2.4). Nothing travels past the edge (R2521008). Travels are free
+//! (no Alteran Reach needed) and spend a Radiant Alteran Reach's free first travel as any travel does
+//! (R1847002). `nodes` is declared (R386). R5347010: a charted map holds no Mana node; `script_kept_5347`
+//! keeps Mana for those replays (R767000).
 
 use jackioh_engine::effects::{travel_starscape, travel_starscape_charting};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-001-5";
 
-/// S #148.1 Edge of the Universe, the card the map's edge adds (R1847001), as Alteran Reach's travel
-/// gives it.
+/// S #148.1 Edge of the Universe, the map's edge (R1847001).
 const EDGE_OF_THE_UNIVERSE: &str = "stinkyscape-148-1";
 
-/// R2521008: `nodes` travels, one after another, each stopping at the edge; `before_5347`: a map they
-/// chart may hold Mana, as before issue #5347 (R5347010).
+/// R2521008: `nodes` travels, each stopping at the edge; `before_5347`: a map may hold Mana (R5347010).
 fn star_chart(before_5347: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -45,8 +35,7 @@ fn star_chart(before_5347: bool) -> Script {
     }
 }
 
-/// R767000, R5347010: before issue #5347 a map its travel charted could hold Mana; `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000, R5347010: before #5347 a charted map could hold Mana; `KEPT_SCRIPTS` folds those replays.
 pub fn script_kept_5347() -> CardScripts {
     let base = star_chart(true);
     let radiant = base.clone();
@@ -55,12 +44,11 @@ pub fn script_kept_5347() -> CardScripts {
 
 pub fn script() -> CardScripts {
     let base = star_chart(false);
-    // The same script: the Radiant face's 4 is its declared `nodes`, which `param` reads off the face.
+    // Same script: the Radiant 4 is its declared `nodes`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// Meditative+ #1.5 Star Chart — SPEC §8.9 row 1.5, BUILD M11 row M+ 1.5 (R1847001, R1847000, R2521008).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -69,19 +57,17 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
     const FILLER: &str = "core-005";
-    /// The hero's health the heals are measured from.
     const HEALTH: i32 = 10;
 
-    /// 19 Heals and the edge: a map whose every node but the last gives the same thing.
+    /// 19 Heals and the edge.
     fn heal_path() -> Vec<StarscapeReward> {
         let mut nodes = vec![StarscapeReward::Heal; (STARSCAPE_EDGE_TRAVELS - 1) as usize];
         nodes.push(StarscapeReward::Edge);
         nodes
     }
 
-    /// p1 holds the Star Chart (Radiant when `radiant`), p1's hero at `HEALTH`; p1's map is
-    /// `heal_path` standing on `at`, or none charted yet with no `at`. p2's hero at 100, so no reward
-    /// ends the game.
+    /// p1 holds the Star Chart, hero at `HEALTH`; p1's map is `heal_path` standing on `at`, or none charted
+    /// with no `at`. p2's hero at 100, so no reward ends the game.
     fn charting(seed: &str, radiant: bool, at: Option<i32>) -> Scenario {
         let mut s = crate::scenario(json!({
             "seed": seed,
@@ -106,7 +92,6 @@ mod tests {
         s.state().players.p1.starscape.as_ref().map_or(0, |map| map.at)
     }
 
-    /// The nodes the play traveled to, in order.
     fn traveled(s: &Scenario) -> Vec<i32> {
         s.last_events()
             .iter()

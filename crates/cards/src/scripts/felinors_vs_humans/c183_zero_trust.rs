@@ -1,27 +1,14 @@
-//! SPEC §8.14 FvH #183 Plagiarized: Zero Trust, a frozen copy of IA #160 Zero Trust (R2195003, FV4), a card
-//! of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Zero Trust`, tagged Plagiarized only, and a token it makes stays the IA token. Its change
-//! from IA #160: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #160 Zero Trust ((3) Field Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Aura: Your Units in Defense Position have +{health} Health and are Immune to Spells." (health 3)
-//!   Radiant: "Aura: Your Units in Defense Position have +{health} Health and are Immune to Spells." (health 6)
-//!
-//! Engine: an aura keyed on `position == DEF` (§10.4 layer 5), read off the instance on every read:
-//! the controller's Units standing in Defense Position (R1081000: a Unit standing in the backrow is
-//! one of "your Units") have +0/+{health} and are Immune to Spells. The Radiant face's 6 is its
-//! declared `health`.
+//! SPEC §8.14 FvH #183 Plagiarized: Zero Trust, a frozen copy of IA #160 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! An aura keyed on `position == DEF` (§10.4 layer 5): the controller's Units in Defense Position (R1081000:
+//! a Unit in the backrow is one of "your Units") have +0/+`health` and are Immune to Spells.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-183";
 
-/// +0/+{health} and Immune to Spells on the controller's own Units in Defense Position (§4.1,
-/// §10.4), read off the instance on every read rather than stored. The number is the declared
-/// `health` (3, 6 on the Radiant face).
+/// +0/+`health` and Immune to Spells on its controller's Defense Position Units (§4.1, §10.4), read on every
+/// read, not stored.
 fn defense_aura() -> AuraHook {
     aura_hook(|args: HookArgs<'_>| {
         let n = param(&args, "health");
@@ -55,7 +42,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #183 Plagiarized: Zero Trust — SPEC §8.14 row 183; IA #160's tests (SPEC §8.13 row 160), on this card.
+// IA #160's tests, on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;

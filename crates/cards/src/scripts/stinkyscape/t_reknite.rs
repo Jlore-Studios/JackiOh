@@ -1,13 +1,8 @@
-//! SPEC §7 Stinkyscape T-reknite Reknite, a Resource token of the Stinkyscape set (§7's token table).
-//!   Base:    "Your hero gains {armor} Armor." (1)
-//!   Radiant: the same (2).
-//!
-//! A Resource (R1840000), tagged Resource and Token (§5's tags, issue #2521): gained into its owner's
-//! hand, played from there at (0) for its Credits (R2250000, R2250001). Its resolution is Armor the
-//! hero keeps (`gain_hero_armor`, R3857000), which each hit it meets wears (R5183000), since #5183
-//! (R5183002). Before it, M+ #12 Living Armor Potion's Armor: Core #98 Armor Up's `heroArmor` player
-//! modifier (R757), gone at the start of its caster's next turn (`script_kept_5183`, kept, R767000).
-//! The number is the declared `armor`, read as it resolves (R386).
+//! S T-reknite Reknite (SPEC §7; §5; R1840000, R2250000, R2250001, R3857000, R5183000, R5183002, R757, R767000, R386).
+//! A Resource (R1840000) played from hand at (0) for its Credits (R2250000, R2250001). It resolves as Armor
+//! the hero keeps (`gain_hero_armor`, R3857000), which each hit wears (R5183000, R5183002). Before, M+ #12's
+//! Armor was Core #98's `heroArmor` player modifier (R757), gone at its caster's next turn start: kept as
+//! `script_kept_5183` (R767000).
 
 use jackioh_engine::effects::add_player_modifier;
 use jackioh_engine::prelude::*;
@@ -30,8 +25,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R5183002: the face before #5183, kept for its replays: Core #98 Armor Up's `heroArmor`
-/// modifier (R757), gone when its caster's next turn begins.
+/// R767000, R5183002: the face before #5183, kept for its replays: `heroArmor` modifier (R757), gone at its caster's next turn.
 fn face_kept_5183() -> Script {
     Script {
         cry: Some(hook(|ctx| {
@@ -56,7 +50,6 @@ pub fn script_kept_5183() -> CardScripts {
     }
 }
 
-// S T-reknite — SPEC §7, BUILD M12 row S T-reknite. Tagged Resource and Token (issue #2521).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::damage::hero_armor_of;
@@ -85,8 +78,7 @@ mod tests {
         hero_armor_of(s.state(), P1)
     }
 
-    /// R5183002: Reknite's Armor is the hero's to keep (which a hit wears, R5183000): it stays through
-    /// the opponent's turn and past its caster's next start of turn.
+    /// R5183002: the Armor is the hero's to keep (a hit wears it, R5183000): it stays past its caster's next turn start.
     #[test]
     fn r5183002_its_armor_is_the_heros_to_keep() {
         let mut s = played(false);
@@ -117,8 +109,7 @@ mod tests {
         assert_eq!(armor(&s), 2);
     }
 
-    /// R767000, R5183002: the kept face's Armor lasts through the opponent's turn and is gone at its
-    /// caster's next.
+    /// R767000, R5183002: the kept face's Armor is gone at its caster's next turn.
     #[test]
     fn r5183002_the_kept_face_is_gone_at_the_casters_next_turn() {
         crate::under_kept(ID, super::script_kept_5183(), || {

@@ -1,21 +1,15 @@
 //! S #148.1 Edge of the Universe (SPEC §7 row 148.1, §8.10 row S 148.1; §6.3 Escape the Universe, R850,
-//! R1843002–R1843004): (0) Spell, Wincon, a token (printed Mythic) of the Stinkyscape set,
-//! S #148 Alteran Reach's at the edge of its starscape map (R1847001).
-//!   Base:    "Escape the Universe: you win the game, and it is a draw for your opponent."
-//!   Radiant: "Escape the Universe: you win the game, and you choose whether it is a draw or a loss for
-//!            your opponent."
-//!
-//! Engine: Escape the Universe is `flee` (R1843002): its caster's `fled`, taking hold at the state check
-//! that closes its list, a hero at 0 losing first (R850). The game ends `fled`, a win for the caster and
-//! a draw for the other player on the ladder, the record and every seat's result (R1843004). Radiant: a
-//! `mode` prompt as it resolves, a draw or a loss for the opponent, the loss ending it `fled-decisive`
+//! R1843002–R1843004; added by S #148 at the edge of its map, R1847001).
+//! `flee` (R1843002): the caster's `fled`, taking hold at the state check closing its list, a hero at 0
+//! losing first (R850). The game ends `fled`, a win for the caster and a draw for the other player on the
+//! ladder, the record and every seat's result (R1843004). Radiant: a `mode` prompt as it resolves, a draw
+//! or a loss for the opponent, the loss ending it `fled-decisive`
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-148-1";
 
-/// R1843003: the Radiant face's two answers, what the flight leaves the other player. The client
-/// already translates both words (zh-CN.json), and the prompt keeps its default "Choose one".
+/// R1843003: the Radiant face's two answers, what the flight leaves the other player.
 const DRAW: &str = "Draw";
 const LOSS: &str = "Loss";
 /// The step the answer resumes at (§10.6).
@@ -50,7 +44,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S #148.1 Edge of the Universe — SPEC §7 row 148.1, BUILD M12 row S 148.1.
 #[cfg(test)]
 mod tests {
     use super::{DRAW, ID, LOSS, script};
@@ -62,8 +55,7 @@ mod tests {
     const VANILLA: &str = "core-008";
     const FILLER: &str = "core-005";
 
-    /// The health loss that kills a hero outright, whatever it stands at (losing health is not damage,
-    /// R18).
+    /// The health loss that kills a hero outright (losing health is not damage, R18).
     const LETHAL: i32 = 100 * HERO_HEALTH;
 
     fn cast(seed: &str, radiant: bool) -> Scenario {

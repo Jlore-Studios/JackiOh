@@ -1,17 +1,8 @@
-//! C+ #46.1 Felinor Flagbearer Prime (SPEC §8.7 row 46.1). (2) Unit, Felinor, Token (printed
-//! Legendary), 5/5 → 10/10; the card C+ #46's Death shuffles in.
-//!   Base:    "Rush. Cry: Fill your board with copies of this. Aura: Your other Felinors have
-//!            +{aura}/+{aura}." — aura 1
-//!   Radiant: the same text, aura 2.
-//!   Engine:  "A unit-token card that lives in the deck and hand until it is played (R11). Its Cry fills
-//!            every empty, unreserved unit zone, a Locked one included (R64, R688, R1136000), with copies
-//!            per R57 (Radiant flag, buffs and granted keywords kept), which do not fire their Cry (R1), so
-//!            nothing loops; copies are not generation (R387). Every copy's aura lifts the others. Tunes:
-//!            aura 1 ↑."
-//!
-//! "Fill your board" is one `summonCopy` per unit zone: each takes the leftmost empty, unlocked,
-//! unreserved zone (R64), else the leftmost empty Locked one (R688), and fizzles once none is left
-//! (§3.2), so a full board makes none.
+//! C+ #46.1 Felinor Flagbearer Prime (SPEC §8.7 row 46.1).
+//! A unit-token card that lives in deck and hand until played (R11). "Fill your board" is one `summonCopy`
+//! per unit zone, each taking the leftmost empty, unlocked, unreserved zone (R64), else the leftmost empty
+//! Locked one (R688, R1136000), fizzling once none is left (§3.2). Copies keep the Radiant flag, buffs and
+//! keywords (R57), fire no Cry (R1) and are not generation (R387); each copy's aura lifts the others.
 
 use jackioh_engine::effects::summon_copy;
 use jackioh_engine::prelude::*;
@@ -46,13 +37,13 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // The same script: the Radiant face's 10/10 is catalog data and its +2/+2 its declared `aura`.
+    // Same script: the Radiant face's +2/+2 is its declared `aura`.
     let radiant = base.clone();
 
     CardScripts { base, radiant }
 }
 
-// C+ #46.1 Felinor Flagbearer Prime — SPEC §8.7 row 46.1, BUILD M9 Classic+ row C+ 46.1.
+// C+ #46.1 Felinor Flagbearer Prime (SPEC §8.7 row 46.1).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -65,8 +56,8 @@ mod tests {
 
     const PRIME: &str = "classicplus-046-1";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const DUPE: &str = "core-012"; // Duplicating Felinors: a Felinor
-    const FLOOD: &str = "core-017"; // Flood: bounce all Units
+    const DUPE: &str = "core-012"; // Duplicating Felinors
+    const FLOOD: &str = "core-017"; // Flood
     const FILLER: &str = "core-005";
 
     fn primes(s: &Scenario) -> Vec<String> {

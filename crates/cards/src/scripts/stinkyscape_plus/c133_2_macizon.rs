@@ -1,42 +1,16 @@
-//! SPEC §8.12 S+ #133.2 Macizon (R386, R1420, R3535000, R3540002, R3565003): (1) Unit, Mindustrial, Token, Automa-ζ, a card of the held
-//! Stinkyscape+ set.
-//! 5/3  
-//! **Immutable**  
-//! **Immune to spells**  
-//! **Ranged**  
-//! **Pierce**  
-//! **Flying**  
-//! **Rush**  
-//! **Can’t Defend**  
-//! Damage also **Burns 1**  
-//! \~\~\~  
-//! 10/6  
-//! **Immutable**  
-//! **Immune to spells**  
-//! **Ranged**  
-//! **Rush**  
-//! **Pierce**  
-//! **Flying**  
-//! **Can’t Defend**  
-//! Damage also **Burns 2**
-//!
-//! The fusion of Mace and Horizon (S+ #111, #116), with art and a name of its own (R3565003). Its
-//! keywords are catalog data; "Damage also Burns N" is the rider (R3540002), N declared as `burns` per face
-//! (R386), as Mace's is. Issue #4292 took the Radiant face's Reborn, catalog data (R767000): it was
-//! Horizon's, which keeps it, so this face is the two cards' union less Reborn (R4292000).
-//! Since issue #5382 (R5382004) it prints Rush, Flying and Ranged and, on the Radiant face, Pierce, the two cards'
-//! union again (R4292000's cut gone): no Immutable, Immune to Spells or Can't Defend, card data (R767000).
+//! SPEC §8.12 S+ #133.2 Macizon (R386, R1420, R3535000, R3540002, R3565003, R4292000, R5382004, R767000).
+//! The fusion of Mace and Horizon (S+ #111, #116), with art and a name of its own (R3565003). Keywords are
+//! catalog data; "Damage also Burns N" is the rider (R3540002), N declared as `burns` per face (R386), as
+//! Mace's is.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-133-2";
 
-/// The printed Burns of each face, which the catalog declares as `burns` (R386); the engine reads the flag
-/// through `declared_or`, which moves it only by what a tune moved the declared number.
+/// The printed Burns of each face, the catalog's `burns` (R386); the engine reads the flag via `declared_or`.
 const BASE_BURNS: i32 = 1;
 const RADIANT_BURNS: i32 = 2;
 
-/// R3540002: "Damage also Burns N" as the `burnsOnDamage` flag.
 fn rides(burns: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -54,14 +28,12 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #133.2 Macizon — SPEC §8.12 row 133.2.
 #[cfg(test)]
 mod tests {
     use super::*;
     use jackioh_engine::testkit::PlayerId::{P1, P2};
     use jackioh_engine::testkit::*;
 
-    /// The two cards it is the fusion of (S+ #111 and #116).
     const INGREDIENTS: [&str; 2] = ["stinkyscapeplus-111", "stinkyscapeplus-116"];
     const FODDER: &str = "stand-in (0) 1/1";
     const WALL: &str = "stand-in (0) 40/60"; // strikes back for 40: only Ranged saves an attacker
@@ -69,12 +41,11 @@ mod tests {
     const ATTACK: [i32; 2] = [5, 10];
     const HEALTH: [i32; 2] = [3, 6];
 
-    /// The card on p1's field, p1 to move.
     fn on_field(radiant: bool, enemies: Value) -> Scenario {
         crate::weapon_board("s133-2", json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!({ "field": enemies }))
     }
 
-    /// The card in hand with `fodder` units to pay its Tribute.
+    /// In hand, with `fodder` units to pay its Tribute.
     fn in_hand(radiant: bool, fodder: usize) -> Scenario {
         crate::weapon_board(
             "s133-2",
@@ -109,7 +80,7 @@ mod tests {
         }
     }
 
-    /// Issue #5382 left Pierce on the Radiant face alone: the base face's hit meets the Armor; both burn.
+    /// The base face's hit meets the Armor (Pierce is Radiant's alone); both burn.
     #[test]
     fn r3565003_r5382004_only_the_radiant_face_pierces_and_both_burn_1_per_hit() {
         for radiant in [false, true] {
@@ -172,8 +143,8 @@ mod tests {
         }
     }
 
-    /// R4292000 took Horizon's Reborn off this Radiant face; since issue #5382 (R5382004) Horizon prints none
-    /// either, and both Radiant faces print Pierce: the face is the two cards' union again.
+    /// R4292000 took Horizon's Reborn off this Radiant face; Horizon prints none either now, and both Radiant
+    /// faces print Pierce: the face is the two cards' union again.
     #[test]
     fn r4292000_r5382004_the_radiant_face_is_the_union_again() {
         crate::register_all();

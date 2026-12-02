@@ -1,19 +1,14 @@
-//! SPEC §8.14 FvH #83 Maomao ((1) Unit, Human, Felinor, CN, Rare, 2/1 → 4/2), a card of the held Felinors
-//! vs Humans set. Built by S10 (#5260).
-//!   Base:    "Damage dealt is Toxic. / Cry: Add a random Potion to your hand."
-//!   Radiant: "Damage dealt is Toxic. / Cry: Add a random Radiant Potion to your hand."
-//!
-//! `damage_is_toxic` (Stinkyscape+ #153 Noxious Rounds's shape, R3540003): each hit it deals becomes that
-//! much Toxic on its target after Armor and deals nothing, so it never kills in combat by itself. Cry
-//! (R1): `add_random_from_catalog` of one card of the Potion pool (R1179003: the non-token Potions of the
-//! sets that ship, so FvH #85 and #86 join only once the set ships, R5235000), Radiant on the Radiant
-//! face; a full hand burns it (R4). Declares no numbers.
+//! SPEC §8.14 FvH #83 Maomao (R1, R4, R1179003, R3540003, R5235000).
+//! `damage_is_toxic` (Stinkyscape+ #153's shape, R3540003): each hit becomes that much Toxic on its
+//! target after Armor and deals nothing, so it never kills in combat by itself. Cry (R1):
+//! `add_random_from_catalog` of one card of the Potion pool (R1179003: non-token Potions of the sets that
+//! ship, so FvH #85 and #86 join only once the set ships, R5235000), Radiant on Radiant; a full hand burns
+//! it (R4).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-083";
 
-/// The one Potion its Cry adds.
 const POTIONS_ADDED: i32 = 1;
 
 fn maomao(radiant: bool) -> Script {
@@ -52,14 +47,11 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// An enemy that takes the hit and lives, striking nothing back.
     const TARGET: &str = "stand-in (1) 0/30";
 
-    /// The printed attack, base and Radiant.
     const ATTACK: i32 = 2;
     const RADIANT_ATTACK: i32 = 4;
 
-    /// p1 plays Maomao from its hand: the cards its Cry added.
     fn added(radiant: bool) -> Vec<CardInstance> {
         let mut s = weapon_board(
             "fvh083-cry",
@@ -70,7 +62,6 @@ mod tests {
         s.hand(P1)
     }
 
-    /// R1179003: each card added is a Potion of the pool, Radiant as the face says.
     fn adds_a_potion(radiant: bool) {
         let added = added(radiant);
         assert_eq!(added.len(), 1);
@@ -82,7 +73,6 @@ mod tests {
         }
     }
 
-    /// R3540003: its attack deals nothing and puts its attack's worth of Toxic on the target.
     fn its_damage_is_toxic(radiant: bool, attack: i32) {
         let mut s = weapon_board(
             "fvh083-toxic",

@@ -1,7 +1,5 @@
-//! IA #200.1 Ascendant (SPEC §8.13 row 200.1), the token IA #200 Superintelligence Seed
-//! becomes when it awakens, a card of the held Infinite Assault set (R4577000).
-//!
-//! A vanilla 12/12, 24/24 Radiant: no script. Built by C9 (#4593).
+//! IA #200.1 Ascendant (SPEC §8.13 row 200.1, R4577000).
+//! A vanilla token, the Seed's awakening: no script.
 
 use jackioh_engine::prelude::*;
 
@@ -13,7 +11,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #200.1 Ascendant — SPEC §8.13 row 200.1.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

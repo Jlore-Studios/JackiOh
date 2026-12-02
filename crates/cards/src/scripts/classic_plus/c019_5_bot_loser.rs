@@ -1,16 +1,13 @@
-//! C+ #19.5 Bot Loser (SPEC §8.7 row 19.5): while Berserk it attacks its own hero at your start and
-//! end of turn; the Radiant face can't go Berserk (R412). Issue #4665 took its "After this destroys a
-//! Unit, it gains +{attackGain} Attack" away from both faces, and `attackGain` with it (R4665003):
-//! through v0.6.12c it gained that much each time it was R42's killer and still stood on the field as
-//! the kill was dispatched, so dying in that combat it gained nothing (R1245, R2396000), which
-//! `script_v0_6_12c` keeps (R767000); `attackGain` was 2, Radiant 4 (3, Radiant 6 until issue #3837).
+//! C+ #19.5 Bot Loser (SPEC §8.7 row 19.5, R412, R4665003, R42, R1245, R2396000, R767000, R195, R78, R53).
+//! While Berserk (lost on leave, R78) it forced-attacks its own hero (R53); conditionMet reflects it (R195).
+//! Through v0.6.12c a kill granted Attack only to R42's killer still standing at dispatch (R1245, R2396000);
+//! `script_v0_6_12c` replays that (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-019-5";
 
-/// Through v0.6.12c (R4665003): "After this destroys a Unit, it gains +{attackGain} Attack." (`when` is
-/// read for traps only, so the test is in `run`.)
+/// Through v0.6.12c (R4665003): the kill's +`attackGain`; `when` is read for traps only, so the test is in `run`.
 fn on_kill() -> TriggerDef {
     TriggerDef::new("bot-loser-kill", &[GameEventType::Destroyed], |ctx, event| {
         let killed_by_me = match (event, ctx.self_.as_ref()) {
@@ -25,7 +22,6 @@ fn on_kill() -> TriggerDef {
     })
 }
 
-/// "While Berserk: At the start and end of your turn, this attacks your hero."
 fn berserk_attack(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     match ctx.live_self() {
         Some(me) if is_berserk(me) => {
@@ -35,8 +31,7 @@ fn berserk_attack(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     }
 }
 
-/// Both faces; `kills`: whether each gains its declared `attackGain` after it destroys a Unit, as
-/// through v0.6.12c (R4665003).
+/// Both faces; `kills`: whether each gains `attackGain` after a kill (R4665003, through v0.6.12c).
 fn scripts(kills: bool) -> CardScripts {
     let kill: Vec<TriggerDef> = if kills { vec![on_kill()] } else { Vec::new() };
 
@@ -48,14 +43,13 @@ fn scripts(kills: bool) -> CardScripts {
         ..Script::default()
     };
 
-    // "This can't go Berserk": no flag, and no Berserk attacks printed (R412).
     let radiant = Script {
         triggers: kill,
         static_flags: Some(StaticFlags {
             never_berserk: Some(true),
             ..StaticFlags::default()
         }),
-        // R195: this face prints no condition, so it never glows; R195's list pins the hook on both faces.
+        // R195: no printed condition, so it never glows; the hook is pinned on both faces.
         condition_met: Some(condition_hook(|_c| false)),
         ..Script::default()
     };
@@ -67,16 +61,11 @@ pub fn script() -> CardScripts {
     scripts(false)
 }
 
-/// R767000, R4665003: through v0.6.12c both faces gained their `attackGain` after each kill;
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000, R4665003: replays through v0.6.12c, whose faces gained `attackGain` per kill.
 pub fn script_v0_6_12c() -> CardScripts {
     scripts(true)
 }
 
-// SPEC §8.7 row 19.5: since issue #4665 a kill grants nothing (R4665003), and through v0.6.12c it
-// granted permanent Attack (R42), not one it died making (R1245, R2396000); while Berserk (lost on leave, R78)
-// it forced-attacks its hero at start/end of turn (R53); conditionMet reflects Berserk (R195);
-// radiant can't go Berserk (R412).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -95,10 +84,10 @@ mod tests {
     const PREY: &str = "stand-in (1) 4/3";
     /// The base Jungle Loser's 3 destroys it; it strikes back for 2.
     const SOFT: &str = "stand-in (1) 2/3";
-    const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor: hits on the hero capped at 5
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a target Unit
+    const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor
+    const HIT_JOB: &str = "core-016"; // Hit Job
     const FILLER: &str = "core-005";
-    const TIMMY: &str = "core-011"; // Tempo Timmy: Rush, First Strike
+    const TIMMY: &str = "core-011"; // Tempo Timmy
     const DECK: [&str; 6] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
 
     fn bot(s: &Scenario, player: PlayerId) -> CardInstance {
@@ -164,7 +153,6 @@ mod tests {
         mod base {
             use super::*;
 
-            /// R4665003: since issue #4665 its First Strike 3 destroys the 4/3 and it gains nothing.
             #[test]
             fn r4665003_a_unit_it_destroys_gives_it_no_attack() {
                 let mut s = with_bot(json!({}), false, json!({ "field": [{ "def": PREY, "lane": 3 }] }));
@@ -196,7 +184,6 @@ mod tests {
                 let mut s = with_bot(json!({}), false, json!({}));
                 let me = bot(&s, P1);
                 send_berserk(&mut s, &me);
-                // Its 3 at the end of p1's turn, and again at the start of p1's next.
                 s.end_turn();
                 s.expect_health(P1, 27);
                 let me = bot(&s, P1);
@@ -229,7 +216,7 @@ mod tests {
                 let me = bot(&s, P1);
                 send_berserk(&mut s, &me);
                 s.end_turn();
-                // 9 attack, 2 Armor, then the cap of 4 (5 until #2657).
+                // 9 attack, 2 Armor, then the cap of 4.
                 s.expect_health(P1, 26);
             }
 
@@ -277,7 +264,6 @@ mod tests {
         mod radiant {
             use super::*;
 
-            /// R4665003: its First Strike 6 destroys the 4/4 and it gains nothing either.
             #[test]
             fn r4665003_the_radiant_face_gains_no_attack_from_a_kill_either() {
                 let mut s = with_bot(json!({}), true, json!({ "field": [{ "def": VANILLA, "lane": 3 }] }));
@@ -314,7 +300,6 @@ mod tests {
             }
         }
 
-        /// R767000, R4665003: the scripts kept for v0.6.12c, with the `attackGain` they declared then.
         mod kept_v0_6_12c {
             use super::*;
 
@@ -335,7 +320,6 @@ mod tests {
             #[test]
             fn r767000_r42_whenever_it_destroys_a_unit_it_gets_2_attack_permanently() {
                 kept(|| {
-                    // Its First Strike 3 destroys the 4/3 before it strikes back: 3 + 2 attack, health untouched.
                     let mut s = with_bot(json!({}), false, json!({ "field": [{ "def": PREY, "lane": 3 }] }));
                     let me = bot(&s, P1);
                     let target = unit_or_blank(&s, P2, 3);
@@ -351,8 +335,7 @@ mod tests {
             #[test]
             fn r767000_r2396000_after_a_kill_it_dies_in_it_gains_nothing() {
                 kept(|| {
-                    // Tempo Timmy's First Strike meets its own: 3 kills the 3/3 as its 3 kills the 3/3 Bot
-                    // Loser, 1 damage down already, and "After this destroys a Unit" asks that it still stands.
+                    // Tempo Timmy's First Strike meets its own: both 3/3s die, "After this destroys a Unit" still holds.
                     let mut s = with_bot(
                         json!({}),
                         false,

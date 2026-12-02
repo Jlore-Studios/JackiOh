@@ -1,17 +1,12 @@
-//! #33 Unstable Clone Machine (SPEC §8.2 row 33): Field Spell, "After you play a card, shuffle 3
-//! copies of it into your library"; radiant "3 Radiant copies" (R275), which restates only which copies
-//! are Radiant, so the rest is kept (§8 Conventions).
-//! R34 token cards are copied too; R11 lets a unit-token card sit in a library. R57 a copy is a fresh
-//! instance carrying only the radiant flag. R80 a library never takes a copy past `LIBRARY_CAP` (60),
-//! so no cap check here; R316 reports the refusal as `libraryOverflow`, `copyOf` naming the played card.
-//! R70 a cast is a play too, but not a cast on draw (R2179002) or from the deck (R3920001). R17 it
-//! answers `cardResolved` (§10.5 step 7), never `cardPlayed`, or a Stockpile could draw its own copies;
-//! the event carries the resolved face, since #41 Sheepish transforms a played Unit at step 4. R119: a
-//! permanent is on the field before its own `cardResolved` (step 4), so it starts counting from the next
-//! play.
-//! Issue #3951 gave both faces "Activate: Draw {draw}." (R384: once a turn, its controller's, no cost), the
-//! declared `draw` (R386); through v0.6.4c it had no Activate, which `script_v0_6_4c` keeps for those
-//! replays (R767000).
+//! #33 Unstable Clone Machine (SPEC §8.2 row 33, §8, §10.5).
+//! R34 copies token cards too; R11 lets a unit-token card sit in a library. R57: a copy is a fresh
+//! instance with only the radiant flag. R80: a library never takes a copy past `LIBRARY_CAP`, so no cap
+//! check here; R316 reports the refusal as `libraryOverflow`. R70: a cast is a play, but not one on draw
+//! (R2179002) or from the deck (R3920001). R17: it answers `cardResolved` (§10.5 step 7), never
+//! `cardPlayed`, or a Stockpile could draw its own copies; the event carries the resolved face (#41
+//! transforms at step 4). R119: a permanent is on the field before its own `cardResolved`, so it counts
+//! from the next play. R384's Activate draws the declared `draw` (R386); `script_v0_6_4c` keeps the face
+//! without it (R767000). R275's Radiant cell restates only which copies are Radiant.
 //! ENGINE GAP: `shuffleInto` has no `statsOverride`, so a Fused or Crafted body copies at printed stats,
 //! which R57 says it should keep.
 
@@ -46,8 +41,7 @@ fn resolved_of(event: &GameEvent) -> Option<ResolvedEvent<'_>> {
     }
 }
 
-/// The face the played card resolved with. The event says so (R34, R57); a card still somewhere the
-/// instance table can reach is read as a fallback for an event that does not.
+/// The event says (R34, R57); the instance table is the fallback.
 fn played_radiant_flag(ctx: &EffectContext<'_>, event: &ResolvedEvent<'_>) -> bool {
     event
         .radiant
@@ -55,9 +49,7 @@ fn played_radiant_flag(ctx: &EffectContext<'_>, event: &ResolvedEvent<'_>) -> bo
         .unwrap_or(false)
 }
 
-/// Whether this play is one of the copier's: "you play a card" is the controller's own plays, and
-/// R33 lets a stolen Field Spell read "you" as its new controller, which is `ctx.controller`.
-/// Proposed R82 excludes the play that put this Clone Machine onto the field.
+/// "You" is the controller (R33); proposed R82 excludes the play that put this one onto the field.
 fn answers(ctx: &EffectContext<'_>, event: &ResolvedEvent<'_>) -> bool {
     let Some(self_) = ctx.self_.as_ref() else {
         return false;
@@ -68,8 +60,7 @@ fn answers(ctx: &EffectContext<'_>, event: &ResolvedEvent<'_>) -> bool {
     event.instance_id != self_.id
 }
 
-/// `all_radiant` is the radiant face: every copy is Radiant; the base face keeps the played flag.
-/// Three copies per play, on both faces (§8.2 row 33): the declared number `copies` (R386).
+/// The Radiant face makes every copy Radiant; `copies` is declared (R386).
 fn after_play(all_radiant: bool) -> TriggerDef {
     TriggerDef::new(
         if all_radiant {
@@ -79,7 +70,6 @@ fn after_play(all_radiant: bool) -> TriggerDef {
         },
         &[GameEventType::CardResolved],
         move |ctx, event| {
-            // R2179002: a card cast on draw is no play.
             if cast_on_draw_event(event) {
                 return vec![];
             }
@@ -90,8 +80,7 @@ fn after_play(all_radiant: bool) -> TriggerDef {
                 return vec![];
             }
             let flag = all_radiant || played_radiant_flag(ctx, &event);
-            // R316: the copies copy the played card, so one a full library refuses is judged by it — a
-            // Trap set face-down stays unnamed to the other player.
+            // R316: a refused copy is judged by the played card: a face-down Trap stays unnamed to the other player.
             vec![shuffle_into(json_as(json!({
                 "defId": event.def_id,
                 "count": param(&*ctx, "copies"),
@@ -102,7 +91,7 @@ fn after_play(all_radiant: bool) -> TriggerDef {
     )
 }
 
-/// Issue #3951's "Activate: Draw {draw}." (R384): once a turn, no cost, nothing to choose.
+/// R384: once a turn, no cost, nothing to choose.
 fn draw_activation() -> ActivationDecl {
     ActivationDecl {
         id: DRAW_ACTIVATE.to_string(),
@@ -117,10 +106,8 @@ fn draw_activation() -> ActivationDecl {
     }
 }
 
-/// The Activate's id.
 const DRAW_ACTIVATE: &str = "draw";
 
-/// `activates`: whether the faces carry the Activate (since issue #3951).
 fn machine(activates: bool) -> CardScripts {
     let activations = || if activates { vec![draw_activation()] } else { vec![] };
     CardScripts {
@@ -141,15 +128,11 @@ pub fn script() -> CardScripts {
     machine(true)
 }
 
-/// R767000: the scripts through v0.6.4c, with no Activate (issue #3951). `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: the face with no Activate; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_4c() -> CardScripts {
     machine(false)
 }
 
-// #33 Unstable Clone Machine — SPEC §8.2 row 33, BUILD M4-T4 must-pass row 33 (R34, R80).
-// R119: a Clone Machine a play's own resolution put onto the field (#98's Recruit) starts counting
-// from the next play, as the played Clone Machine itself does.
 #[cfg(test)]
 mod tests {
     use crate::js;
@@ -157,7 +140,6 @@ mod tests {
 
     use crate::scenario;
 
-    /// `register_all` first: the engine's testkit cannot name the cards crate.
     fn scn(opts: Value) -> Scenario {
         scenario(opts)
     }
@@ -248,7 +230,7 @@ mod tests {
             }));
             let token_def_id = s.card("93.1").def_id.clone();
 
-            // Combo-Fodder declares a target (R81), so the play carries one.
+            // #93.1 declares a target (R81).
             s.play("93.1", json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
 
             assert_eq!(copies_in(&s.pile("p1", "library"), &token_def_id).len(), 3);
@@ -313,7 +295,7 @@ mod tests {
         }
     }
 
-    /// Issue #3951: "Activate: Draw {draw}." on both faces, once a turn (R384).
+    /// R384: on both faces, once a turn.
     mod activate {
         use super::*;
 
@@ -332,7 +314,7 @@ mod tests {
             }
         }
 
-        /// R767000: through v0.6.4c it had no Activate.
+        /// R767000.
         #[test]
         fn r767000_the_script_kept_for_v0_6_4c_has_no_activate() {
             let kept = super::super::script_v0_6_4c();
@@ -472,7 +454,6 @@ mod tests {
                     json!(["p1", "core-031", "notCreated"]),
                 ]
             );
-            // The spell was played face-up, so its copies read openly on both seats.
             for viewer in ["p1", "p2"] {
                 let seen: Vec<Value> = view_events_of_type(&view_json(&s, viewer), "libraryOverflow")
                     .iter()
@@ -519,7 +500,7 @@ mod tests {
 
         #[test]
         fn r119_a_clone_machine_a_played_cards_recruit_put_on_the_field_does_not_answer_that_play() {
-            // Classic #60 Pile On's Radiant face: "Recruit every permanent in your deck", as it resolves.
+            // Classic #60's Radiant face recruits every permanent in the deck as it resolves.
             let mut s = scn(json!({
                 "seed": "edge-r8-hp-clone",
                 "p1": {
@@ -561,7 +542,7 @@ mod tests {
             let list = &mine["you"]["ownLibrary"];
             assert_eq!(list["unknown"], json!(0));
             let cards = list["cards"].as_array().expect("the owner's library list has cards");
-            // The copies are effect-made, so R943 marks them Created; the dealt card carries no mark.
+            // Effect-made, so R943 marks the copies Created; the dealt card has no mark.
             assert!(cards.contains(&json!({ "defId": "core-015", "radiant": true, "count": 3, "created": true })));
             assert!(cards.contains(&json!({ "defId": "core-025", "radiant": false, "count": 1 })));
             let theirs = view_json(&s, "p2");

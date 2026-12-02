@@ -1,23 +1,15 @@
-//! SPEC §8.12 S+ #T-tears-of-the-kwzki-tree Tears of the Kwzki Tree (4) Spell, Terminus, Mythic, a
-//! Terminus token of the Stinkyscape+ set (R1420, R3535000; R3569000, R3569001).
-//!   Base:    "All cards for the rest of the game are Radiant, at the end of any turn buff all cards."
-//!   Radiant: "… Gain {mana} mana."
-//!
-//! Engine: `make_all_radiant` sets the game's Radiant flag, which the settled state check keeps true
-//! of every card of both players in every zone, a card made later at the next check (R3569000); a
-//! played Radiant card is therefore never base again, and a Radiant card never turns back but for
-//! De-Radiant. The Buff is `forRestOfGame` for each player at the end of their turn (R458, R1861002), so
-//! it runs at the end of every turn of the game, both players': `upgrade` over every card of both sides
-//! in the field, hands, libraries, graveyards and exile piles, once each, the hidden piles cued whole
-//! (R440; R3569001). The Radiant face adds `mana` temporary mana. The badge says so on both sides (R169).
+//! SPEC §8.12 S+ #T-tears-of-the-kwzki-tree Tears of the Kwzki Tree (§10.6; R1420, R3535000, R3569000, R3569001).
+//! `make_all_radiant` sets the game's Radiant flag, which the settled state check keeps true of every card in
+//! every zone, a card made later at the next check (R3569000); a Radiant card turns back only by De-Radiant.
+//! The Buff is `forRestOfGame` per player at the end of their turn (R458, R1861002), so it runs at every turn's
+//! end: `upgrade` over every card of both sides, once each, hidden piles cued whole (R440, R3569001). The
+//! Radiant face adds `mana` temporary mana. The badge says so on both sides (R169).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-t-tears-of-the-kwzki-tree";
 
-/// The rest-of-game effects' step (§10.6).
 const STEP: &str = "buff";
-/// The badge each side carries for the rest of the game.
 const BADGE: &str = "Tears of the Kwzki Tree: all cards are Radiant; end of turn: Buff all cards.";
 
 fn tears(radiant: bool) -> Script {
@@ -55,7 +47,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #T-tears-of-the-kwzki-tree — SPEC §8.12 (R3569000, R3569001; R458, R1861002, R440).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -94,7 +85,6 @@ mod tests {
         s
     }
 
-    /// Every card of `player`, in every pile and lane.
     fn every_card(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
         let mut cards: Vec<CardInstance> = Vec::new();
         for pile in ["hand", "library", "graveyard", "exile"] {
@@ -107,7 +97,6 @@ mod tests {
         cards
     }
 
-    /// The cards the Buff reached since `from`, by instance id.
     fn buffed(s: &Scenario, from: usize) -> Vec<String> {
         s.events()[from..]
             .iter()
@@ -200,10 +189,9 @@ mod tests {
             let from = s.events().len();
             s.end_turn();
             let at_p1_end = buffed(&s, from);
-            // Both sides, every zone: p1's library and p2's library are hidden piles (cued whole),
-            // the Units on the field and in the graveyards and exile piles are public ones. R3888000: a
-            // graveyard Unit no play may take from there is Buffed only with Flashback, and an exiled
-            // one has no live change, so it is left alone with no draw (R129).
+            // Both sides, every zone: libraries are hidden piles (cued whole), the rest public. R3888000: a
+            // graveyard Unit no play may take from there is Buffed only with Flashback; an exiled one is left
+            // alone, no draw (R129).
             let p1_library: Vec<String> = s.pile(P1, "library").iter().map(|card| card.id.clone()).collect();
             let p2_library: Vec<String> = s.pile(P2, "library").iter().map(|card| card.id.clone()).collect();
             assert!(p1_library.iter().any(|id| at_p1_end.contains(id)), "p1's library");

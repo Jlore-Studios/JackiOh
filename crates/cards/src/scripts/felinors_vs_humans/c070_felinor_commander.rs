@@ -1,22 +1,14 @@
-//! SPEC §8.14 FvH #70 Felinor Commander ((4) Unit, Felinor, Legendary, 7/7 → 14/14), a card of the held
-//! Felinors vs Humans set (R5235000).
-//!   Base:    "Cry: Fill your board with random Felinor Units. Overload ({mana}).\nAura: Your Felinors have
-//!            +{aura}/+{aura}." (mana 4, aura 2)
-//!   Radiant: "Cry: Fill your board with random Radiant Felinor Units. Overload ({mana}).\nAura: Your
-//!            Felinors have +{aura}/+{aura}." (mana 4, aura 4)
-//!
+//! SPEC §8.14 FvH #70 Felinor Commander (R5235000, R1, R1080, R1136000, R3563000, R4353021, R4751000, R923).
 //! Cry (R1): `fill_board_random` of non-token Felinor Units of the sets that ship, one pick per open unit
-//! zone, a Locked one included (R1080, R1136000), no repeat while the pool lasts (R3563000), Radiant on the
-//! Radiant face, none running its Cry. The list's standalone "Overload 4" is folded into the Cry (FV2,
-//! R4353021, R4751000): its controller's next refresh gives the declared `mana` less, whatever the fill
-//! finds; a summon runs no Cry and pays nothing. Aura (§10.4 layer 5): +aura/+aura on its controller's
-//! Felinor-tagged Units, itself included (C+ #46's Radiant wording, R923's tags). Built by S07 (#5257).
+//! zone, a Locked one included (R1080, R1136000), no repeat while the pool lasts (R3563000), Radiant on
+//! Radiant, none running its Cry. The list's "Overload 4" is folded into the Cry (FV2, R4353021, R4751000):
+//! the next refresh gives `mana` less, whatever the fill finds; a summon pays nothing. Aura (§10.4
+//! layer 5): +aura/+aura on its controller's Felinor-tagged Units, itself included (C+ #46, R923).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-070";
 
-/// "Your Felinors have +{aura}/+{aura}", itself among them.
 fn your_felinors() -> AuraHook {
     aura_hook(|ctx| {
         let amount = param(&ctx, "aura");
@@ -43,7 +35,7 @@ fn commander(radiant: bool) -> Script {
                     "query": { "type": "Unit", "tags": ["Felinor"] },
                     "radiant": radiant,
                 }))),
-                // FV2: the standalone "Overload ({mana})." is the Cry's (Core #2's shape).
+                // FV2: the Cry's Overload (Core #2's shape).
                 next_turn_mana(json_as(json!({ "amount": -param(ctx, "mana") }))),
             ]
         })),
@@ -68,9 +60,9 @@ mod tests {
 
     use crate::scenario;
 
-    const FELINOR: &str = "core-t-felinor"; // Felinor Token: a Felinor with no text
-    const HUMAN: &str = "core-008"; // Mr. Vanilla: a Human, no Felinor
-    const FILLER: &str = "core-005"; // Stockpile: a card to hold
+    const FELINOR: &str = "core-t-felinor"; // Felinor Token: no text
+    const HUMAN: &str = "core-008"; // Mr. Vanilla: no Felinor
+    const FILLER: &str = "core-005"; // Stockpile
 
     fn played(radiant: bool, field: Value) -> Scenario {
         let mut s = scenario(json!({
@@ -81,8 +73,7 @@ mod tests {
         s
     }
 
-    /// The Units p1 summoned in the last step, by `summoned`: the Commander's own arrival as it is played
-    /// is a `Summoned` too, left out.
+    /// The Units p1 summoned in the last step: the Commander's own arrival is a `Summoned` too, left out.
     fn summoned(s: &Scenario) -> Vec<CardInstance> {
         let commander = commander_of(s).id;
         s.last_events_of(GameEventType::Summoned)

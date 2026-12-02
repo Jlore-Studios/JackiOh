@@ -1,9 +1,7 @@
-//! M #74 Montaña Giant (SPEC §8.8 row 74): (8) Unit, Epic, 8/8 → 16/16.
-//!   Base:    "Costs ({discount}) less for each card in your hand.\nEnd of turn: If your hand is full, make this Radiant."
-//!   Radiant: "Costs ({discount}) less for each card in your hand.\nEnd of turn: If your hand is full, this gains +{buff}/+{buff}."
-//! Engine: a cost hook as C+ #64 Mulch Muncher's (R65, floor 0), counting the hand itself included
-//!   (MD-D33, R1065); at its controller's end of turn with a full hand, its player's hand cap
-//!   (`hand_cap_of`, R1143), the base face makes itself Radiant (§5.2) and the Radiant face buffs +8/+8.
+//! M #74 Montaña Giant (SPEC §8.8 row 74).
+//! A cost hook as C+ #64 Mulch Muncher's (R65, floor 0), the hand itself counted (MD-D33, R1065); at its
+//! controller's end of turn with a full hand (`hand_cap_of`, R1143) the base face makes itself Radiant
+//! (§5.2) and the Radiant face buffs +8/+8.
 
 use jackioh_engine::prelude::*;
 
@@ -26,11 +24,10 @@ fn giant_cost() -> CostHook {
     })
 }
 
-/// Which hand cap "full" reads: `hand_cap_of` today, `default_hand_cap` in the script v0.3.7b kept.
+/// Which hand cap "full" reads: `hand_cap_of`, or `default_hand_cap` in `script_v0_3_7b`.
 type CapOf = fn(&GameState, PlayerId) -> i32;
 
-/// R767000: `HAND_CAP` whatever hand size the player has set: what the end of turn read as full
-/// through v0.3.7b (`script_v0_3_7b`).
+/// R767000: `HAND_CAP` whatever hand size is set, as through v0.3.7b.
 fn default_hand_cap(_: &GameState, _: PlayerId) -> i32 {
     HAND_CAP
 }
@@ -49,7 +46,6 @@ fn giant_end(radiant_face: bool, cap_of: CapOf) -> Hook {
     })
 }
 
-/// Both faces, "full" read by `cap_of`.
 fn scripts(cap_of: CapOf) -> CardScripts {
     CardScripts {
         base: Script {
@@ -69,14 +65,12 @@ pub fn script() -> CardScripts {
     scripts(hand_cap_of)
 }
 
-/// R767000: the scripts v0.3.7b and every version before it ran, whose end of turn read a full hand
-/// as `HAND_CAP` cards, not its player's hand cap (R1143); `KEPT_SCRIPTS` folds those versions'
-/// replays under them.
+/// R767000: v0.3.7b and before read a full hand as `HAND_CAP` cards, not the player's hand cap (R1143);
+/// `KEPT_SCRIPTS` folds those replays under them.
 pub fn script_v0_3_7b() -> CardScripts {
     scripts(default_hand_cap)
 }
 
-// M #74 Montaña Giant — SPEC §8.8 row 74, BUILD M10 row M 74.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -168,8 +162,7 @@ mod tests {
         s.expect_stats(GIANT, json!({ "attack": 26, "maxHealth": 26 }));
     }
 
-    /// The Giant on p1's field (Radiant on `radiant`), `held` cards in p1's hand and p1's hand cap set
-    /// to 12, as Touched by KY's Cry sets it (R1143); then p1 ends the turn.
+    /// The Giant on p1's field, `held` cards in hand, hand cap 12 (as Touched by KY's Cry sets it, R1143); p1 ends the turn.
     fn end_turn_at_cap_12(radiant: bool, held: usize) -> Scenario {
         let mut s = scenario(json!({
             "p1": { "hand": vec![json!(FILLER); held], "field": [{ "def": GIANT, "lane": 1, "radiant": radiant }] },

@@ -1,10 +1,6 @@
-//! SPEC §8.13 IA #4 Wave Spawner ((2) Unit, Common, 3/4 → 6/8), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "End of turn: If you played a Created card this turn, summon a Drone."
-//!   Radiant: "End of turn: If you played a Created card this turn, summon two Drones."
-//!
-//! S T-AI-8 Drone Uplink's end-of-turn summon of IA #4.1, behind a read of this turn's plays
-//! (`played_ids_this_turn`): one the game still holds that is Created (R943) meets the condition,
-//! this Wave Spawner among them; a token that has ceased to exist (R11) is no longer read (R4577005).
+//! SPEC §8.13 IA #4 Wave Spawner (R4577000).
+//! S T-AI-8's end-of-turn summon of IA #4.1, behind `played_ids_this_turn`: a play the game still holds that
+//! is Created (R943) counts, this one among them; a token gone (R11) is not read (R4577005).
 
 use jackioh_engine::prelude::*;
 
@@ -13,11 +9,9 @@ pub const ID: &str = "infiniteassault-004";
 /// IA #4.1 Drone.
 const DRONE: &str = "infiniteassault-004-1";
 
-/// "a Drone", Radiant "two Drones".
 const DRONES: usize = 1;
 const RADIANT_DRONES: usize = 2;
 
-/// R4577005: whether any card its controller played this turn is Created.
 fn played_a_created_card(ctx: &EffectContext<'_>) -> bool {
     played_ids_this_turn(ctx.state, ctx.controller)
         .iter()
@@ -46,7 +40,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #4 Wave Spawner — SPEC §8.13 row 4 (R4577005).
 #[cfg(test)]
 mod tests {
     use super::{DRONE, ID};

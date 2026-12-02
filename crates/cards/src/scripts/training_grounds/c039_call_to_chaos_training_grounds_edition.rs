@@ -1,38 +1,18 @@
-//! SPEC §8.11 Training Grounds 39 Call to Chaos (Training-Grounds Edition) (R28, R87, R423, R436,
-//! R2200000–R2200004, R3135000), a card of the Training Grounds set (R1420, R2194000), which ships since
-//! its release (#2204). (4) Spell, Call to Chaos, Legendary.
-//!   Base:    "One random effect: Summon 2 Rush Tokens, then give your Units on the field, in your hand
-//!            and in your deck Taunt and Divine Shield; fill your hand with Goetzmann Game Designs and
-//!            replenish 2 mana; add 3 random Training Grounds cards to your hand, which cost (1), and gain
-//!            2 mana; gain 4 mana and draw 2 cards; summon 3 random Training Grounds permanents; add 2
-//!            random Radiant Training Grounds cards to your hand, which cost (1), and gain 1 mana; summon
-//!            2 Rush Tokens, and for the rest of the game your Units have Rush, Trample and Pierce; summon
-//!            a Training-Grounds Golem; at the start of every turn of yours for the rest of the game, add
-//!            a random Call to Chaos to your hand; cast a random Call to Chaos."
-//!   Radiant: "Three different random effects, resolved in the order listed: …" (the same ten).
-//!
-//! Through v0.5.11r the replenish was 4, the cards cost (0) with no mana, the mana 8, the permanents 6, the
-//! army 5 tokens, and entry 9 added a Call at (0) at once and at the start of every second turn; the
-//! numbers are the engine's (`config.rs`), so this file keeps no old script (R3135000, R767000). Issue #4154
-//! cut entries 1, 2, 3, 4, 5 and 7 a step each (R4154304); through v0.6.6h the fortify and the army summoned 3
-//! Rush Tokens, the designs replenished 3, the cards were 4, the mana 6 and the permanents 5, which
-//! `script_v0_6_6h` keeps by rolling the engine's v0.6.6h table (`CHAOS_TG_EFFECTS_V0_6_6H`, R767000).
-//! Issue #5347 cut the entries that stood out about a fifth (R5347013): entry 4's mana 5 → 4 and entry 5's
-//! permanents 4 → 3, and entry 8's Training-Grounds Golem, a catalog token, from 10/10 with Armor 10 to 8/8
-//! with Armor 8 (Radiant 16/16, Armor 16); `script_kept_5347` rolls the table before it
-//! (`CHAOS_TG_EFFECTS_BEFORE_5347`, R767000).
-//!
+//! SPEC §8.11 TG #39 Call to Chaos (Training-Grounds Edition) (R28, R87, R423, R436, R767000, R1420, R2194000,
+//! R2200000–R2200004, R3135000, R4154304, R5347013).
 //! Core #95's subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_TG_EFFECTS`,
-//! `subsystems/call_to_chaos_training_grounds.rs`): the roll, the announcement both players read (R436),
-//! the chain cap counting every edition's casts (R28) and the Radiant's order (R423) are shared by every
-//! edition. The face is passed explicitly, as C+ #73's file does.
+//! `subsystems/call_to_chaos_training_grounds.rs`): the roll, the announcement (R436), the chain cap (R28) and
+//! the Radiant's order (R423) are shared by every edition. The face is passed explicitly, as C+ #73's file
+//! does. The numbers are the engine's (`config.rs`), so no old script for before v0.5.11r (R3135000, R767000).
+//! `script_v0_6_6h` (R4154304) and `script_kept_5347` (R5347013) roll the engine's older tables
+//! (`CHAOS_TG_EFFECTS_V0_6_6H`, `CHAOS_TG_EFFECTS_BEFORE_5347`) for those replays.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-039";
 
-/// The card rolling `table`: §8.11's "One random effect" of the ten on the base face; on the Radiant face
-/// (R423) three different random effects of the ten, resolved in the order the list writes them.
+/// The card rolling `table`: one random effect of the ten on the base face; on the Radiant face (R423) three
+/// different ones, resolved in the order the list writes them.
 fn rolling(table: &'static [subsystems::ChaosEffectDef]) -> CardScripts {
     let face = |radiant: bool| Script {
         cry: Some(hook(move |_ctx| {
@@ -53,18 +33,16 @@ pub fn script() -> CardScripts {
     rolling(subsystems::CHAOS_TG_EFFECTS)
 }
 
-/// R767000, R5347013: what it rolled before issue #5347 cut entries 4 and 5; `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000, R5347013: what it rolled before entries 4 and 5 were cut; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_kept_5347() -> CardScripts {
     rolling(subsystems::CHAOS_TG_EFFECTS_BEFORE_5347)
 }
 
-/// R767000, R4154304: what it rolled through v0.6.6h, before issue #4154 cut six of its entries.
+/// R767000, R4154304: what it rolled through v0.6.6h, before six entries were cut.
 pub fn script_v0_6_6h() -> CardScripts {
     rolling(subsystems::CHAOS_TG_EFFECTS_V0_6_6H)
 }
 
-// TG #39 Call to Chaos (Training-Grounds Edition) — SPEC §8.11 row 39, BUILD M13 row TG 39.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -75,8 +53,7 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// The Call to Chaos pool of the sets that ship (R380, R1420, R2200004), this edition among them,
-    /// Stinkyscape+'s #142 since its release (#3573) and Felinors vs Humans' #100 last since its own (#5222).
+    /// The Call to Chaos pool of the sets that ship (R380, R1420, R2200004), this edition among them.
     const SHIPPED_EDITIONS: [&str; 8] = [
         "core-095",
         "classicplus-073",
@@ -99,9 +76,7 @@ mod tests {
     const CARD_PRICE: i32 = 1;
 
     const SEED: &str = "chaos-training-grounds";
-    /// How many cursors the sweeps of the table walk.
     const SWEEP: u32 = 800;
-    /// How many games the pool sweeps play.
     const GAMES: u32 = 6;
 
     fn rolled_names(seed: &str, cursor: u32, radiant: bool) -> Vec<&'static str> {
@@ -144,7 +119,6 @@ mod tests {
         s
     }
 
-    /// The base face, rolling `entry`.
     fn chaos(entry: &str, p1: Value, p2: Value) -> Scenario {
         chaos_in(SEED, cursor_in(SEED, entry), p1, p2)
     }
@@ -234,7 +208,6 @@ mod tests {
             (CHAOS_TG_RUSH_TOKENS, CHAOS_TG_REFRESH, CHAOS_TG_CARDS, CHAOS_TG_MANA, CHAOS_TG_PERMANENTS, CHAOS_TG_ARMY_TOKENS),
             (2, 2, 3, 4, 3, 2)
         );
-        // The printed text carries the same words, base and Radiant.
         crate::register_all();
         let def = crate::card_def(ID);
         for text in [&def.base.text, &def.radiant.text] {
@@ -242,8 +215,7 @@ mod tests {
         }
     }
 
-    /// R767000, R5347013: the script kept for the replays before issue #5347 rolls the table it had then:
-    /// entry 4's 5 mana and entry 5's 4 permanents, every other entry as now.
+    /// R767000, R5347013: the script kept for replays before #5347 rolls the old table: entry 4's 5 mana, entry 5's 4 permanents.
     #[test]
     fn r767000_r5347013_the_kept_script_rolls_the_table_before_issue_5347() {
         let labels = |table: &[subsystems::ChaosEffectDef]| -> Vec<&str> { table.iter().map(|entry| entry.label).collect() };
@@ -261,8 +233,7 @@ mod tests {
         });
     }
 
-    /// R767000, R4154304: the script kept for v0.6.6h rolls the table it had then, the six entries issue #4154
-    /// cut at their old numbers and the other four as today, under the same names in the same order.
+    /// R767000, R4154304: the script kept for v0.6.6h rolls its old table: six entries at their old numbers.
     #[test]
     fn r767000_r4154304_the_script_kept_for_v0_6_6h_rolls_the_v0_6_6h_table() {
         let labels: Vec<&str> = subsystems::CHAOS_TG_EFFECTS_V0_6_6H.iter().map(|entry| entry.label).collect();
@@ -365,7 +336,6 @@ mod tests {
             units.extend(s.state().players.p1.library.iter().cloned());
             let units: Vec<CardInstance> =
                 units.into_iter().filter(|card| crate::card_def(&card.def_id).type_ == CardType::Unit).collect();
-            // 2 tokens and the Vanilla on the field, the spare in hand, two in the deck.
             assert_eq!(units.len(), 6);
             for card in &units {
                 assert!(has(&s, card, KeywordKind::Taunt), "{} Taunt", card.def_id);
@@ -434,7 +404,7 @@ mod tests {
             }
         }
 
-        /// R5347013: entry 4 gains 4 mana (5 before issue #5347, 6 through v0.6.6h, R4154304) and draws 2.
+        /// R5347013: entry 4 gains 4 mana and draws 2.
         #[test]
         fn r5347013_r4154304_entry_mana_gains_four_and_draws_two() {
             let s = chaos("mana", side(false, json!([])), json!({ "hand": [VANILLA] }));
@@ -444,7 +414,7 @@ mod tests {
             assert_eq!(s.state().players.p1.library.len(), 6 - 2);
         }
 
-        /// R5347013: entry 5 summons 3 random Training Grounds permanents (4 before issue #5347).
+        /// R5347013: entry 5 summons 3 random Training Grounds permanents.
         #[test]
         fn r2200000_r5347013_entry_permanents_summons_three_training_grounds_permanents_by_type() {
             assert_eq!(CHAOS_TG_PERMANENTS, 3);
@@ -513,7 +483,6 @@ mod tests {
                 .collect();
             let kinds: Vec<KeywordKind> = lent.iter().map(Keyword::kind).collect();
             assert_eq!(kinds, vec![KeywordKind::Rush, KeywordKind::Trample, KeywordKind::Pierce]);
-            // A Unit that arrives later has them too, the turn after, with this card long gone.
             s.state_mut().players.p1.auto_end_turn = Some(false);
             s.state_mut().players.p2.auto_end_turn = Some(false);
             s.end_turn();
@@ -541,7 +510,6 @@ mod tests {
         fn r3135000_entry_alternate_adds_none_now_and_one_at_the_start_of_each_of_its_caster_s_turns() {
             assert_eq!(CHAOS_TG_EVERY, 1);
             let mut s = chaos("alternate", side(false, json!([])), json!({ "hand": [VANILLA] }));
-            // Nothing when the card resolves.
             assert!(added_calls(&s).is_empty());
             assert_eq!(subsystems::alternate_effects_held(s.state(), P1), 1);
             assert_eq!(subsystems::alternate_effects_held(s.state(), P2), 0);
@@ -624,7 +592,6 @@ mod tests {
             assert_eq!(s.state().players.p1.turns_started, begun + 1);
             assert_eq!(s.state().active, P1);
             assert_eq!(added_calls(&s).len(), 1);
-            // The next turn of theirs, after the opponent's, is another.
             s.end_turn();
             s.end_turn();
             assert_eq!(s.state().players.p1.turns_started, begun + 2);
@@ -785,9 +752,7 @@ mod tests {
             assert_eq!(s.state().players.p1.library.len(), 6 - 2);
         }
 
-        /// The most actions one play's prompts may take before the test gives up on it.
         const ANSWER_BOUND: usize = 200;
-        /// How many seeded Radiant plays the loop sweep makes.
         const LOOP_GAMES: u32 = 40;
 
         #[test]

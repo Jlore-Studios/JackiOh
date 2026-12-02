@@ -1,12 +1,8 @@
 //! R275 and R276: the Radiant power standard (SPEC §5.2), catalog-wide.
-//! R275's standard has two halves. The stat half is mechanical, and this file holds every Unit face
-//! to it: a Radiant Unit's attack and health are each at least twice its base face's, a 0 staying 0
-//! (#1 Big D-fender, #65.1 Spikey Pillow), and a token summoned X/X (the Bread Token's printed 0/0)
-//! passing on its printed face because the card that summons it scales X itself. A "[3X/3X]" face
-//! (Classic+ #69 Buff Billy, B2.7) is held to the same factor on its X multiples. The effect half —
-//! 100–150% stronger, a broader scope, or an added rider — is a judgement, recorded card by card in
-//! docs/radiant-audit.md, one row per entry or, for a card added since, one id-keyed row with a verdict
-//! and its reasoning (#3111), and this file proves that document covers every entry.
+//! R275's stat half is mechanical: a Radiant Unit's attack and health are each at least twice its base
+//! face's, a 0 staying 0, and a token summoned X/X passes on its printed face because its summoner scales
+//! X; a "[3X/3X]" face (B2.7) is held to the factor on its X multiples. The effect half is a judgement
+//! recorded in docs/radiant-audit.md (#3111), and this file proves that document covers every entry.
 //! R276: every entry's Radiant face changes it, so no Make Radiant is spent on a card it leaves as it was.
 //! The audit is read at compile time (`include_str!`, SURFACE §3: a pure crate's tests read no files).
 
@@ -52,7 +48,7 @@ const STAT_EXCEPTIONS: &[(&str, &str)] = &[
     ),
 ];
 
-/// R5263000: the Felinors vs Humans Units R275's stat half names as exceptions.
+/// R5263000: the Felinors vs Humans Units that are exceptions to R275's stat half.
 const FELINORS_VS_HUMANS_EXCEPTIONS: [&str; 6] = [
     "felinorsvshumans-010",
     "felinorsvshumans-016-2",
@@ -62,15 +58,14 @@ const FELINORS_VS_HUMANS_EXCEPTIONS: [&str; 6] = [
     "felinorsvshumans-112",
 ];
 
-/// `docs/radiant-audit.md`, the card-by-card record of R275's effect half.
+/// `docs/radiant-audit.md`, the record of R275's effect half.
 const AUDIT: &str = include_str!("../../../../docs/radiant-audit.md");
 
-/// The header of the audit's last table, the one a card added since #3111 gets its row in:
+/// The header of the audit's last table, where a card added since #3111 gets its row:
 /// `| <id> | <name> | <verdict> | <reasoning> |`. `cargo jackioh names` writes the name cell.
 const LATER_HEADER: &str = "| Id | Card | Verdict | Reasoning |";
 
-/// The id-keyed rows under `LATER_HEADER`, each as its four trimmed cells, the last holding any `|` the
-/// reasoning has; a row of fewer than four cells has the missing ones empty.
+/// The id-keyed rows under `LATER_HEADER` as four trimmed cells, the last holding any `|`; missing cells are empty.
 fn later_rows(audit: &str) -> Vec<Vec<&str>> {
     let lines: Vec<&str> = audit.lines().collect();
     let Some(head) = lines.iter().position(|line| *line == LATER_HEADER) else {
@@ -91,9 +86,8 @@ fn later_rows(audit: &str) -> Vec<Vec<&str>> {
         .collect()
 }
 
-/// R275: what keeps `audit` from covering the catalog, one line per gap. A card is covered by its row in
-/// the sections above (`| <index> | <name> |`) or by an id-keyed row in the last table, and a row there
-/// holds the judgment: a verdict and its reasoning, which no tool writes.
+/// R275: what keeps `audit` from covering the catalog, one line per gap: a card needs its row above
+/// (`| <index> | <name> |`) or an id-keyed row in the last table holding a verdict and reasoning.
 fn audit_gaps(audit: &str) -> Vec<String> {
     let later = later_rows(audit);
     let mut gaps: Vec<String> = Vec::new();
@@ -194,9 +188,8 @@ mod r275_the_radiant_power_standard_spec_5_2 {
         );
     }
 
-    /// R5263000: the six Felinors vs Humans Units below the stat half keep their printed stats: five are
-    /// the designer's numbers, whose Radiant face's text carries the rest, and #112 Jilliax Deluxe's 0/1
-    /// body (R5262001) takes its Radiant face's power from its Radiant Modules.
+    /// R5263000: the six Felinors vs Humans Units below the stat half keep their printed stats: five are the
+    /// designer's numbers, and #112 Jilliax Deluxe's 0/1 body (R5262001) takes its power from its Radiant Modules.
     #[test]
     fn r5263000_the_six_felinors_vs_humans_exceptions_keep_their_printed_stats_and_their_radiant_text_differs()
      {
@@ -233,7 +226,7 @@ mod r275_the_radiant_power_standard_spec_5_2 {
         );
     }
 
-    /// R4440005: Noxious Rounds doubles both stats, 3/1 → 6/2, so it is no exception (v0.6.11d's 6/1 was).
+    /// R4440005: Noxious Rounds doubles both stats, 3/1 → 6/2, so it is no exception.
     #[test]
     fn r4440005_noxious_rounds_is_no_exception_its_radiant_6_2_doubles_its_3_1() {
         let card = CATALOG.get("stinkyscapeplus-153").expect("Noxious Rounds");
@@ -249,8 +242,7 @@ mod r275_the_radiant_power_standard_spec_5_2 {
         assert!(!is_exception(&card.id));
     }
 
-    /// R4285006: Halo doubles its attack and keeps its health, 3/1 → 6/1, the one exception of the sets
-    /// that ship (the held Felinors vs Humans set's are R5263000's).
+    /// R4285006: Halo doubles its attack and keeps its health, 3/1 → 6/1, the one exception of the shipped sets.
     #[test]
     fn r4285006_halo_is_the_named_exception_a_6_1_on_a_3_1() {
         let card = CATALOG.get("stinkyscape-083").expect("Halo");
@@ -269,9 +261,6 @@ mod r275_the_radiant_power_standard_spec_5_2 {
     #[test]
     fn r1149002_jlockeed_shredder_10_is_no_exception_since_issue_1219_its_radiant_8_12_doubles_its_4_6() {
         let card = CATALOG.get("core-013").expect("Jlockeed Shredder-10");
-        // Issue #1219 raised the Radiant Attack from 8 to 12, so both halves double again; issue #3136
-        // lowered the Health from 10 (Radiant 20) to 8 (Radiant 16), issue #3837 made it 5/7 (Radiant
-        // 10/14) and issue #3996 4/6 (Radiant 8/12), doubled still.
         assert_eq!((card.base.attack, card.radiant.attack), (Some(4), Some(8)));
         assert_eq!((card.base.health, card.radiant.health), (Some(6), Some(12)));
         assert!(!is_exception(&card.id));
@@ -356,15 +345,14 @@ mod r276_every_card_has_a_radiant_face_spec_5_2 {
 
     #[test]
     fn r276_changes_every_card_by_making_it_radiant_text_stats_or_keywords_differ() {
-        // R349: a card that prints no Radiant form (`radiantFallback`, the Ghoul Token) changes by
-        // doubling its stats, the X/X it is summoned with included, so its printed 0/0 reads alike on
-        // both faces; `t_ghoul.rs`'s tests prove the doubling in play. Every other card differs in
-        // print. A face's text is read with its own `params` values filled in (B3.4 rule 5).
+        // R349: a card with no Radiant form (`radiantFallback`, the Ghoul Token) changes by doubling its
+        // stats, its summoned X/X included, so its 0/0 reads alike on both faces (`t_ghoul.rs` proves it).
+        // A face's text is read with its own `params` filled in (B3.4 rule 5).
         let unchanged: Vec<String> = entries()
             .into_iter()
             .filter(|card| {
                 card.radiant_fallback != Some(true)
-                    // R674: Glitch is blank on both faces, the one card a Make Radiant leaves as it was.
+                    // R674: Glitch is blank on both faces, left as it was by a Make Radiant.
                     && card.id != GLITCH_DEF_ID
                     && fill_params(card, FaceKind::Radiant, None) == fill_params(card, FaceKind::Base, None)
                     && card.radiant.x_stats == card.base.x_stats
@@ -377,9 +365,8 @@ mod r276_every_card_has_a_radiant_face_spec_5_2 {
         assert_eq!(unchanged, Vec::<String>::new());
     }
 
-    /// R5263001: the designer gave FvH #47 Blazing Battlemage a blank Radiant face and #66 Fuzzyfruit two
-    /// alike, so the Battlemage's Radiant face prints its base Cry, which finds it Radiant already and does
-    /// nothing, and Fuzzyfruit's Radiant face gives +2/+2 for the base face's +1/+1.
+    /// R5263001: FvH #47 Blazing Battlemage has a blank Radiant face and #66 Fuzzyfruit two alike: the
+    /// Battlemage's prints its base Cry, which finds it Radiant already, and Fuzzyfruit's gives +2/+2 for +1/+1.
     #[test]
     fn r5263001_battlemage_s_radiant_face_prints_its_cry_and_fuzzyfruit_s_radiant_face_gives_2_2() {
         let battlemage = CATALOG.get("felinorsvshumans-047").expect("Blazing Battlemage");
@@ -416,11 +403,10 @@ mod r5355001_a_radiant_face_names_every_card_of_a_list_radiant {
 
     /// What may stand between two names of a list a face prints.
     const LIST_SEPARATORS: &[&str] = &[", and ", ", or ", ", ", " and ", " or "];
-    /// An article a name of the list may take after its separator.
     const ARTICLES: &[&str] = &["a ", "an ", "the "];
     const RADIANT: &str = "Radiant ";
 
-    /// The names of the cards `card` names (`refs`), longest first, so no name reads as the start of a longer one.
+    /// The names `card` names (`refs`), longest first, so none reads as the start of a longer one.
     fn named(card: &CardDef) -> Vec<&'static str> {
         let mut names: Vec<&'static str> = card
             .refs
@@ -434,7 +420,7 @@ mod r5355001_a_radiant_face_names_every_card_of_a_list_radiant {
         names
     }
 
-    /// Each "Radiant <name>" of `text` that a list goes on from to another of `names` with no "Radiant".
+    /// Each "Radiant <name>" of `text` that a list continues to another of `names` with no "Radiant".
     fn bare_lists(text: &str, names: &[&str]) -> Vec<String> {
         let name_at = |rest: &str| names.iter().copied().find(|name| rest.starts_with(name));
         let mut found = Vec::new();
@@ -457,8 +443,8 @@ mod r5355001_a_radiant_face_names_every_card_of_a_list_radiant {
         found
     }
 
-    /// R5355001: "a Radiant X, Y and Z" read as only X Radiant, so a Radiant face that makes a list of named cards
-    /// Radiant writes "Radiant" before each, as C+ #32 and S #10 to #12 always did.
+    /// R5355001: "a Radiant X, Y and Z" read as only X Radiant, so a face making a list of named cards
+    /// Radiant writes "Radiant" before each.
     #[test]
     fn r5355001_a_radiant_face_writes_radiant_before_every_named_card_of_a_list() {
         let bare: Vec<String> = entries()

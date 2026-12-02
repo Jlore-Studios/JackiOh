@@ -1,11 +1,6 @@
-//! IA #196 Emergent Behavior (SPEC §8.13 row 196), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Give a friendly Unit +{buff}/+{buff} for each turn you've started this game."
-//!   Radiant: "Give a friendly Unit +{buff}/+{buff} for each turn you've started this game."
-//!
-//! Engine: one declared friendly Unit, aimed to help (R656); a Cry (R1): a permanent `buff` of the
-//! declared `buff` times the caster's `turns_started_of`, the current turn included (R4593001).
-//! Built by C9 (#4593).
+//! IA #196 Emergent Behavior (SPEC §8.13 row 196, R4577000).
+//! One declared friendly Unit, aimed to help (R656); a Cry (R1): a permanent `buff` times the caster's
+//! `turns_started_of`, the current turn included (R4593001).
 
 use jackioh_engine::effects::buff;
 use jackioh_engine::prelude::*;
@@ -36,7 +31,7 @@ fn emergent() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The same script: the Radiant face's +2/+2 is its declared `buff`.
+    // Same script on both faces; `buff` is read off the running face.
     let radiant = emergent();
     CardScripts {
         base: emergent(),
@@ -44,7 +39,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #196 Emergent Behavior — SPEC §8.13 row 196 (R4593001).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;

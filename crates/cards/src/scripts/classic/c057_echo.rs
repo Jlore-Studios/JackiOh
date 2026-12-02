@@ -1,25 +1,9 @@
-//! C #57 Echo (SPEC §8.6 row 57, BUILD M9 Classic row C 57). (1) Spell, Epic.
-//!   Base:    "This has the text of the last Spell either player played, or of The Coin if none has been."
-//!   Radiant: "Echo 1 / This has the text of the last Spell either player played, or of The Coin if none
-//!            has been."
-//!   Through v0.5.11r: with no Spell played yet it had no text and did nothing (`script_v0_5_11o`, kept,
-//!   R767000).
-//!
-//! The card is a flag and a record; the text it has is B5 E14's subsystem, with its own engine tests
-//! through fixture cards. `lastSpell` (§10.1) is overwritten by every Spell play and cast (R70), never
-//! by a cast on draw, which is no play (R2179002), and never cleared; a countered Spell was never played.
-//! In hand the view carries that face under Echo's name, as R243 does for a fused card.
-//!   - `copiesLastSpell` makes the running text the last Spell's face (R399): targets, modes, X (R545:
-//!     up to the mana left once Echo's own (1) is paid), resolution with Echo as "this", prompts, `preview`
-//!     and `conditionMet` (R546, R547), and the owner's hand view (`CardView.copies`). The copy is fixed
-//!     as the play begins (R546); in hand and in a deck it follows the record live.
-//!   - `copyFallback` is The Coin (R3048000): with no Spell played yet (`lastSpell` null) Echo has The
-//!     Coin's base-face text, resolves it and records it as the Spell it copied.
-//!   - `recordsPlayAs` (B5 E4) records the Spell Echo copied, The Coin when none had been played, so two
-//!     Echoes never loop (R399, R3048000).
-//!   - The Radiant "Echo 1" is §6.2's numbered keyword (`staticFlags.echo`) that Degrade and Upgrade move
-//!     (R386), added to any Echo the copied face prints (R546); it is no `params` entry, so nothing reads `param`.
-//!   - "Echo" is a rules word: "Echo 1" on other cards is no reference to this card (R381).
+//! C #57 Echo (SPEC §8.6 row 57; §6.2, §10.1; R70, R243, R381, R386, R399, R545, R546, R547, R767000, R2179002, R3048000).
+//! The card is a flag and a record; the text it has is B5 E14's subsystem. `lastSpell` is overwritten by every Spell play and cast, never by a cast on draw (R2179002), never cleared; a countered Spell was never played. In hand the view carries that face under Echo's name (R243).
+//! - `copiesLastSpell`: the running text is the last Spell's face (R399); X is up to the mana left once Echo's (1) is paid (R545); the copy is fixed as the play begins, in hand and in a deck it follows the record live (R546, R547).
+//! - `copyFallback`: with none played, The Coin's base-face text, recorded as the Spell copied (R3048000).
+//! - `recordsPlayAs` (B5 E4) records the Spell Echo copied, so two Echoes never loop.
+//! - The Radiant "Echo 1" is §6.2's numbered keyword (`staticFlags.echo`), no `params` entry; "Echo 1" on other cards is no reference to this card (R381, R386).
 
 use jackioh_engine::prelude::*;
 
@@ -56,10 +40,7 @@ pub fn script_v0_5_11o() -> CardScripts {
     CardScripts { base: echo(false, false), radiant: echo(true, false) }
 }
 
-// C #57 Echo, SPEC §8.6 row 57, R399: the Radiant Echo is a numbered keyword Degrade and Upgrade move
-// as an X (R386), so its R386 proof steps that X. Rulings R545 (an X-cost text), R546 (the copy fixed
-// as the play begins; "this" is Echo), R547 (static text: Cast on draw yes, end-of-turn return no) and
-// R3048000 (with no Spell played yet, The Coin's text).
+// C #57: the Radiant Echo is a numbered keyword Degrade and Upgrade move as an X (R386); R545, R546, R547 and R3048000 each have a test.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -68,19 +49,19 @@ mod tests {
     use crate::scenario;
 
     const ECHO: &str = "classic-057";
-    const COIN: &str = "core-t-coin"; // The Coin: Gain {mana} mana this turn (1, Radiant 2)
-    const WILDFIRE: &str = "classic-055"; // Book of Wildfire: Deal {damage} damage (4, Radiant 8), a declared target
-    const GRAND: &str = "classic-072"; // Grand Counterspell: counters the opponent's non-Unit plays.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const RAPID: &str = "core-010"; // Rapid Replenish: Combo 3: Draw 3
-    const ARMOR: &str = "core-073"; // Anti-oneshot Armor: a Field Spell
-    const ADAPTIVE: &str = "core-074"; // Adaptive UI: Deal X to a target; heal X; draw X; a Ghoul with X attack and health
-    const REMINISCE: &str = "core-072"; // Reminisce: Discover a card from your GY. It costs less. Exile this.
+    const COIN: &str = "core-t-coin"; // The Coin
+    const WILDFIRE: &str = "classic-055"; // Book of Wildfire
+    const GRAND: &str = "classic-072"; // Grand Counterspell
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const RAPID: &str = "core-010"; // Rapid Replenish
+    const ARMOR: &str = "core-073"; // Anti-oneshot Armor
+    const ADAPTIVE: &str = "core-074"; // Adaptive UI
+    const REMINISCE: &str = "core-072"; // Reminisce
     const DREAM: &str = "core-023"; // Reoccurring Dream: … End of turn: Return this to your hand.
-    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus: Cast on draw: take 1 damage.
+    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
     const MENACE: &str = "core-019"; // Midrange Menace
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const PILE_ON: &str = "classic-060"; // Pile On: Recruit every permanent in your deck; to the bottom of the deck, not the GY.
+    const PILE_ON: &str = "classic-060"; // Pile On
     /// Pile On with C+ #39 Book Worm fused in, as R179 names it: a Spell, its first ingredient's type.
     const FUSED_PILE_ON: &str = "t-1:classic-060+classicplus-039";
 
@@ -139,7 +120,6 @@ mod tests {
                 let card = own_view(&s, PlayerId::P1).expect("Echo in p1's hand view");
                 assert_eq!(card["copies"]["defId"], COIN);
                 assert_eq!(card["copies"]["radiant"], false);
-                // The Coin declares nothing, so Echo's play declares nothing.
                 assert_eq!(
                     echo_plays(&s, PlayerId::P1).iter().map(|play| play["targets"].clone()).collect::<Vec<Value>>(),
                     vec![Value::Null],
@@ -147,7 +127,6 @@ mod tests {
                 s.play(ECHO, json!({}));
                 assert!(s.state().pending.is_none());
                 s.expect_in_zone(ECHO, "graveyard");
-                // 4 mana, Echo's (1) paid, then The Coin's "Gain 1 mana" once.
                 s.expect_mana(PlayerId::P1, 4);
                 // What it copied is the last Spell, so a second Echo copies The Coin too, never Echo.
                 assert_eq!(js(&last_spell_played(s.state())), json!({ "defId": COIN, "radiant": false }));

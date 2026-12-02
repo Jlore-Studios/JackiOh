@@ -1,18 +1,14 @@
-//! #17 Flood (SPEC §8.1): "Bounce all units on both sides", radiant "Choose one: bounce all units,
-//! bounce all enemy units, destroy all enemy units; then draw 1". Engine cell: "Tokens vanish on
-//! bounce; hand cap burns extras".
-//! Radiant "choose one" declared modes (§8 Conventions, R81; chosen_options).
-//! Bounce handles token vanishing (R11) and hand cap burning (R4, §2.4, §6.3).
-//! destroy_all marks matches (R59; R46 Indestructible survives); draw draws.
+//! #17 Flood (SPEC §8.1, R386).
+//! The Radiant "choose one" is declared modes (R81, §8), read with `chosen_options`. `bounce_all` vanishes
+//! tokens (R11) and burns past the hand cap (R4, §2.4, §6.3); `destroy_all` marks matches, Indestructible
+//! surviving (R59, R46).
 
 use jackioh_engine::effects::{bounce_all, chosen_options, destroy_all, draw};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-017";
 
-/// The three options, word for word from §8. They are the card's public interface: `legal_actions`
-/// offers these strings, the client shows them and the hook below matches on them, so the
-/// declaration and the hook must never drift apart — hence one constant for both.
+/// `legal_actions` offers these and the hook matches on them, so one constant serves both.
 const BOUNCE_ALL: &str = "bounce all units";
 const BOUNCE_ENEMY: &str = "bounce all enemy units";
 const DESTROY_ENEMY: &str = "destroy all enemy units";
@@ -24,14 +20,12 @@ fn modes() -> Vec<ModeDecl> {
     }]
 }
 
-/// "Bounce all units on both sides" — the base text, and radiant's first option.
 fn bounce_both_sides() -> Effect {
     bounce_all(json_as(json!({ "side": "any" })))
 }
 
-/// The option the play carried. `why_choices_refused` (play_choices.rs) already refuses a play that
-/// names no mode for a declared one, so the fallback is unreachable in a legal game; it is the first
-/// option rather than "do nothing" because "choose one" is a mandatory choice, not an optional rider.
+/// `why_choices_refused` refuses a play naming no mode, so the fallback is unreachable; it is the first
+/// option, since "choose one" is mandatory.
 fn picked_mode(ctx: &mut EffectContext<'_>) -> String {
     chosen_options(ctx)
         .into_iter()
@@ -57,8 +51,6 @@ pub fn script() -> CardScripts {
     };
     let radiant = Script {
         modes: modes(),
-        // "; then draw 1": the draw follows whichever mode resolved, on all three of them. Its count is
-        // the declared number `draw` (R386).
         cry: Some(hook(|ctx| {
             let count = param(&*ctx, "draw");
             vec![chosen_effect(ctx), draw(json_as(json!({ "count": count })))]
@@ -68,9 +60,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #17 Flood — SPEC §8.1 row 17, BUILD M4-T4 row 17. R81 is why no test calls `answer()`: the radiant
-// "choose one" is a DECLARED mode that travels in the play action and never opens a `PendingChoice`. The strings are the script's own constants; a drift would fail `refuse_modes`
-// (play_choices.rs) rather than silently pick the first option.
+// R81: a declared mode, never a `PendingChoice`; a drifted string fails `refuse_modes`.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -81,7 +71,7 @@ mod tests {
     const BOUNCE_ENEMY: &str = "bounce all enemy units";
     const DESTROY_ENEMY: &str = "destroy all enemy units";
 
-    /// HARNESS GAP: `SideSetup.hand` takes no `radiant` flag; see c016_hit_job.rs for the note.
+    /// HARNESS GAP: `SideSetup.hand` takes no `radiant` flag.
     fn make_radiant<'a>(s: &'a mut Scenario, card: &str) -> &'a mut Scenario {
         let id = s.card(card).id.clone();
         match find_instance_mut(s.state_mut(), &id) {
@@ -91,7 +81,6 @@ mod tests {
         s
     }
 
-    /// Ten distinct cards, to sit a hand exactly on HAND_CAP once Flood has left it (R4).
     const TEN_CARDS: [&str; 10] = [
         "core-001", "core-002", "core-005", "core-006", "core-008", "core-010", "core-011", "core-012", "core-015",
         "core-020",
@@ -115,7 +104,6 @@ mod tests {
             s.expect_in_zone(&mine, "hand");
             s.expect_in_zone(&theirs1, "hand");
             s.expect_in_zone(&theirs2, "hand");
-            // Both unit rows are empty afterwards.
             for lane in 1..=5 {
                 assert!(s.unit(PlayerId::P1, lane).is_none());
                 assert!(s.unit(PlayerId::P2, lane).is_none());
@@ -145,7 +133,6 @@ mod tests {
             s.expect_in_zone(&token, "gone");
             assert!(!s.pile(PlayerId::P1, "hand").iter().any(|card| card.id == token.id));
             assert!(!s.pile(PlayerId::P1, "graveyard").iter().any(|card| card.id == token.id));
-            // The real card beside it still bounces normally.
             s.expect_in_zone(&real, "hand");
         }
 
@@ -155,8 +142,6 @@ mod tests {
             let mut hand = vec![json!("core-017")];
             hand.extend(TEN_CARDS.iter().map(|id| json!(id)));
             let mut s = scenario(json!({
-                // Eleven cards: playing Flood leaves exactly HAND_CAP (10) behind, so the bounce has no
-                // room.
                 "p1": { "hand": hand, "field": ["core-012"], "mana": 4 },
                 "p2": { "field": ["core-019"] }
             }));
@@ -168,7 +153,7 @@ mod tests {
             assert_eq!(s.pile(PlayerId::P1, "hand").len(), 10);
             s.expect_in_zone(&mine, "graveyard");
             s.expect_events(json!(["burned", "enteredGraveyard"]));
-            // The opponent's hand is empty, so their unit is not burned: the cap is the entering hand's.
+            // The opponent's hand is empty, so their unit is not burned.
             s.expect_in_zone(&theirs, "hand");
         }
 
@@ -179,7 +164,6 @@ mod tests {
             s.play("core-017", json!({}));
 
             s.expect_in_zone("core-019", "hand");
-            // No prompt was ever opened: R81's declared choices never pause resolution.
             assert!(s.state().pending.is_none());
         }
     }
@@ -244,7 +228,7 @@ mod tests {
             s.expect_in_zone(&theirs2, "graveyard");
             s.expect_in_zone(&mine, "field");
             s.expect_in_zone("core-010", "hand");
-            // R59: one effect marks both, so both deaths land in the same state check.
+            // R59: one effect marks both, so both die in one state check.
             s.expect_events(json!(["destroyed", "destroyed"]));
         }
 

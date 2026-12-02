@@ -1,17 +1,15 @@
-//! #28 Knockoff Temu Glowy Jelly Bean (SPEC §8.2): "2 random cards among your library, hand and
-//! field become Radiant", radiant "4" — a Radiant cell that changes only a number changes only that
-//! number (§8 Conventions).
-//! Pooled uniform random draw across library, hand, and field (R60, §3.2, R13 top of Stack only; §5.2, R74).
+//! #28 Knockoff Temu Glowy Jelly Bean (SPEC §8.2, §8, §5.2).
+//! One pooled uniform draw across library, hand and field (R60), the Stack's top card only (§3.2, R13);
+//! the flag swaps in place (R74).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-028";
 
-/// The union the pick is uniform over, in the pool's canonical order (hand, then library top down,
-/// then lane order) so the draw depends only on (seed, cursor) and replays exactly (§9.3).
+/// Canonical order, so the draw rests on (seed, cursor) alone (§9.3).
 const ZONES: [&str; 3] = ["hand", "library", "field"];
 
-/// The count is the declared number `cards` (R386): 2, 4 on the Radiant face.
+/// The count is the declared `cards` (R386).
 fn knockoff_temu() -> Script {
     Script {
         cry: Some(hook(|ctx| {
@@ -27,7 +25,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #28 Knockoff Temu Glowy Jelly Bean (SPEC §8.2, BUILD M4-T4 row 28) (R60, R22).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -38,7 +35,6 @@ mod tests {
 
     const SHREDDER: &str = "stand-in (3) 6/8 R12/16";
 
-    /// Exactly the union #28 draws from: hand, library and field — never the graveyard.
     fn pool_cards(state: &GameState) -> Vec<CardInstance> {
         let side = &state.players.p1;
         let mut cards: Vec<CardInstance> = Vec::new();
@@ -57,7 +53,6 @@ mod tests {
             .collect()
     }
 
-    /// `side` is `{ hand, library?, field? }` as JSON; p1 gets 2 mana.
     fn knockoff(mut side: Value) -> Scenario {
         side["mana"] = json!(2);
         scenario(json!({ "seed": SEED, "p1": side }))
@@ -88,16 +83,14 @@ mod tests {
         #[test]
         fn r22_a_field_unit_swaps_its_base_stats_in_place_and_keeps_the_damage_it_has_taken() {
             crate::register_all();
-            // The pool holds exactly one card — the unit on the field: #28 itself is in the `resolving`
-            // zone while its script runs and the library is empty, so the pick is not a coin flip.
+            // The pool is the field unit alone (#28 is `resolving`, library empty): no coin flip.
             let mut s = knockoff(json!({ "hand": ["core-028"], "library": [], "field": [{ "def": SHREDDER, "damage": 2 }] }));
             let unit_id = s.unit(P1, 1).map(|card| card.id.clone()).unwrap_or_default();
             s.expect_stats(&unit_id, json!({ "attack": 6, "maxHealth": 8, "health": 6 }));
 
             s.play("core-028", json!({}));
 
-            // The stand-in is 6/8 → 12/16. R22: the base layer swaps, the 2 damage stays (so
-            // health is 14, not a fresh 16), and setting a flag is no entry to the field, so no Cry re-fires.
+            // 6/8 → 12/16. R22: the base layer swaps, the 2 damage stays; no Cry re-fires.
             assert!(s.card(&unit_id).radiant);
             s.expect_stats(&unit_id, json!({ "attack": 12, "maxHealth": 16, "health": 14 }));
             assert_eq!(s.card(&unit_id).damage, 2);
@@ -130,9 +123,7 @@ mod tests {
             let mut flagged = radiant_in_pool(s.state());
             flagged.sort();
             assert_eq!(flagged, stays);
-            // Nothing changed. R177: the picks R60 could not make are cued on the hidden cards of the union
-            // (the hand's, then the library's), never on the public 7/7, so the other seat's stream does not
-            // count how many hidden cards were Radiant already.
+            // R177: the picks R60 could not make are cued on the union's hidden cards, never the public 7/7.
             let cued: Vec<String> = s
                 .last_events()
                 .iter()
@@ -150,12 +141,10 @@ mod tests {
         }
     }
 
-    /// R4453000: the Spell's pick passes a field Unit Immune to Spells by (§6.1), as R4322000's passes a
-    /// Dormant card by, so the draw lands where it changes something.
+    /// R4453000: the pick skips a field Unit Immune to Spells (§6.1), as R4322000's skips a Dormant card.
     mod r4453000_an_immune_field_unit_is_out_of_the_pool {
         use super::*;
 
-        /// `knockoff`'s board on its own seed, with the field's lane-1 Unit made Immune to Spells.
         fn warded(seed: &str, mut side: Value) -> (Scenario, String) {
             side["mana"] = json!(2);
             let mut s = scenario(json!({ "seed": seed, "p1": side }));

@@ -1,31 +1,23 @@
-//! Stinkyscape #79 Orca (SPEC §8.10 row 79). Unit 3/1 → 6/2 (3/3 → 6/6 through v0.6.7k, issue #4285), cost
-//! 4, Embiggened (5), Epic.
-//!   Base:    "Flying
-//!            Cry: Choose one of 2 Miners and Equip it into this.
-//!            Embiggened (+1): The Miners offered are Radiant."
-//!   Radiant: "… Cry: Choose one of 2 Miners and Equip it into this, twice. …"
-//!
-//! Miner mk1 to S #66 Miner mk5, named by id so that the pool reaches them whether or not the set ships (R1420):
-//! the pick is a fresh copy fused straight into this (R1086, R77), its Activate with it (R1751000). The
-//! Radiant face asks twice, the second offer once the first pick is in and without it. Embiggened
-//! (R1175000), the offer is Radiant (R469), the Cry reading the play's stamp (R81); its (5) is past
-//! `MAX_MANA`, so it is played so only with mana an effect gave (R1857001). Flying is a catalog keyword
-//! the engine plays. Issue #4154 took off its Starship Piece, so a Miner equipped into it leaves it no
-//! piece (R1852001) and its death fuses nothing. Since issue #4285 the Miners print no Equip, which the pick
-//! never read: they fuse in as before (R4285001).
+//! Stinkyscape #79 Orca (SPEC §8.10 row 79, R1420, R1086, R77, R1751000, R1175000, R469, R81, R1857001, R1852001, R4285001, R1841002).
+//! Miners named by id so the pool reaches them whether or not the set ships (R1420): the pick is a
+//! fresh copy fused straight into this, its Activate with it. Radiant asks twice, the second offer once
+//! the first pick is in and without it. Embiggened, the offer is Radiant (R469), the Cry reading the
+//! play's stamp (R81); its (5) is past `MAX_MANA`, so it is played so only with mana an effect gave
+//! (R1857001). No Starship Piece, so a Miner equipped into it leaves it none and its death fuses
+//! nothing. The Miners print no Equip, which the pick never read.
 
 use jackioh_engine::effects::equip_picks;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-079";
 
-/// "Choose one of 2 Miners".
+/// One of 2 Miners.
 const OFFER: i32 = 2;
 
-/// "twice", on the Radiant face.
+/// Radiant asks twice.
 const RADIANT_PICKS: i32 = 2;
 
-/// R1872002: "Choose one of 2 Miners and Equip it into this[, twice]", Radiant ones Embiggened.
+/// R1872002: choose one of 2 Miners and equip it into this[, twice], Radiant ones Embiggened.
 fn trawl(picks: i32) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -46,7 +38,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Stinkyscape #79 Orca — SPEC §8.10 row 79, BUILD M12 row S 79 (R1841002).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -54,8 +45,7 @@ mod tests {
     use jackioh_engine::effects::EQUIP_PICK_STEP;
     use jackioh_engine::testkit::*;
 
-    /// R3869002: the Miner pool today, S #62 Miner mk1 to S #66 Miner mk5, pinned so a change to it is
-    /// deliberate: the five this card named by id through v0.6.2b, in its order.
+    /// R3869002: the Miner pool, S #62 to S #66, pinned so a change to it is deliberate.
     const MINERS: [&str; 5] = [
         "stinkyscape-062",
         "stinkyscape-063",
@@ -97,8 +87,7 @@ mod tests {
         held
     }
 
-    /// Issue #4285: 3/1 on its base face and 6/2 on its Radiant one (3/3 and 6/6 through v0.6.7k), until a
-    /// Miner is equipped.
+    /// 3/1 base and 6/2 Radiant until a Miner is equipped.
     #[test]
     fn it_is_3_1_and_radiant_6_2_before_its_miner() {
         for (radiant, stats) in [(false, (3, 1)), (true, (6, 2))] {
@@ -109,7 +98,7 @@ mod tests {
         }
     }
 
-    /// R4285001: the Miners print no Equip since issue #4285, and the pick fuses one in all the same.
+    /// R4285001: the pick fuses in a Miner that prints no Equip.
     #[test]
     fn r4285001_its_pick_still_fuses_and_prints_no_equip() {
         crate::register_all();
@@ -134,7 +123,7 @@ mod tests {
     fn r1872002_its_cry_offers_two_miners_and_equips_the_one_chosen() {
         let (mut s, host) = played(false, false);
         answers(&mut s, &host, 1, false);
-        // Issue #4154: no Starship Piece, and a Miner equipped into it makes it none (R1852001).
+        // No Starship Piece, and a Miner equipped into it makes it none (R1852001).
         assert!(!unit_has(s.state(), s.card(host.as_str()), KeywordKind::StarshipPiece));
         s.activate(host.as_str(), json!({ "ability": "mine" }));
         assert_eq!(resources_in_hand_of(s.state(), P1).len(), 1);
@@ -152,7 +141,7 @@ mod tests {
         let (mut s, host) = played(true, false);
         // The Radiant host wears its Miners' Radiant faces (R77).
         answers(&mut s, &host, 2, true);
-        // Issue #4154: no Starship Piece, and a Miner equipped into it makes it none (R1852001).
+        // No Starship Piece, and a Miner equipped into it makes it none (R1852001).
         assert!(!unit_has(s.state(), s.card(host.as_str()), KeywordKind::StarshipPiece));
     }
 }

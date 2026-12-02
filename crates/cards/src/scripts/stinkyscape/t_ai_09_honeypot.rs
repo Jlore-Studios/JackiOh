@@ -1,19 +1,13 @@
-//! S T-AI-9 Honeypot (SPEC §7, §8.10 row T-AI-9; §10.5 step 4, R61, R64, R482, R1881005): (1) Trap, AI,
-//! Token (no printed rarity), an AI generated token of the Stinkyscape set, built by S21.
-//!   Base:    "Reveals when your opponent plays a Unit: Summon a Drone Interceptor. Give it Taunt."
-//!   Radiant: "Reveals when your opponent plays a Unit: Summon 2 Drone Interceptors. Give them Taunt."
-//! Engine: a face-down Trap on the opponent's Unit play (`cardPlayed`, §10.5 step 4); a Spell, a backrow
-//!   card or its controller's own play leaves it set (R61). It summons the Drone Interceptor into its
-//!   controller's leftmost open unit zone (R64), the `keywords` rider giving it Taunt as it lands (R1881005); one that
-//!   rolled Taunt keeps it. With no open zone nothing. Radiant: two of them. Declares no numbers (R482).
+//! S T-AI-9 Honeypot (SPEC §7, §8.10 row T-AI-9; §10.5 step 4, R61, R64, R482, R1881005, R783005, R82).
+//! Face-down Trap on the opponent's Unit play (`cardPlayed`, §10.5 step 4); a Spell, backrow card or its
+//! controller's own play leaves it set (R61). Summons the Interceptor into the leftmost open unit zone (R64),
+//! the `keywords` rider giving Taunt on arrival. Declares no numbers (R482).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-t-ai-09";
 
-/// The Drone Interceptor token (§8.10 T-drone-interceptor).
 const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
-/// "a Drone Interceptor", "2 Drone Interceptors".
 const DECOYS: usize = 1;
 const RADIANT_DECOYS: usize = 2;
 
@@ -22,7 +16,7 @@ fn opponent_played_a_unit(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::CardPlayed { player, .. } = event else {
         return false;
     };
-    // R783005: the play as it counts, so a Unit set by its Cloaked is the Trap it was set as.
+    // R783005: the play as counted, so a Unit set by its Cloaked is the Trap it was set as.
     *player != ctx.controller && played_type_of(&*ctx.state, event) == Some(CardType::Unit)
 }
 
@@ -51,7 +45,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S T-AI-9 Honeypot — SPEC §8.10 row T-AI-9, BUILD M12 row S T-AI-9.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -67,7 +60,7 @@ mod tests {
     const SPELL: &str = "core-044";
     const HIT_JOB: &str = "core-016";
 
-    /// p1 holds the trap; p2 is active with `card` to play and a Hit Job so the turn stays open (R82).
+    /// p1 holds the trap; p2 is active with `card` and a Hit Job so the turn stays open (R82).
     fn set(radiant: bool, card: &str) -> Scenario {
         scenario(json!({
             "seed": "honeypot",
@@ -84,7 +77,7 @@ mod tests {
             .collect()
     }
 
-    // Differs from Scenario::count: whether any trap fired (a bool), not how many.
+    // Unlike Scenario::count: whether any trap fired, not how many.
     fn fired(s: &Scenario) -> bool {
         s.events().iter().any(|event| matches!(event, GameEvent::TrapFired { .. }))
     }

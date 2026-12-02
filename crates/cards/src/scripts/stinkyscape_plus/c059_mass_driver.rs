@@ -1,17 +1,8 @@
-//! SPEC §8.12 S+ #59 Mass Driver (R3556007; R62, R1181000, R1420, R1840002, R3549001, R3828000,
-//! R4992000):
-//! (2) Field Spell, Mindustrial, Epic, a card of the Stinkyscape+ set.
-//!   Base:    "Activate: In {count|turn|turns} add two Minerals that cost (0) and a Resource to your hand."
-//!   Radiant: "Activate: In {count|turn|turns} add two Radiant Minerals that cost (0) and a Radiant
-//!            Resource to your hand."
-//!
-//! It printed Flexible and 0/6 (0/12 Radiant) until issue #3828, which made Flexible a Unit's keyword
-//! alone (R3828000): it keeps to its backrow and has no stats. The Activate queues an unwatched
-//! `delay` (R1181000): at the start of
-//! its controller's Nth own turn it delivers two random S+ Minerals at (0)
-//! (`add_random_from_catalog`, as S+ #53 Laser Drill's) and a Resource (`gain_resources`,
-//! R1840002) — Radiant ones on the Radiant face (R3549001). It lands if the Driver is gone
-//! (R3556007); a full hand burns what does not fit (§2.4). Its badge names the effect and leaves the
+//! SPEC §8.12 S+ #59 Mass Driver (R3556007; R62, R1181000, R1420, R1840002, R3549001, R3828000, R4992000).
+//! No Flexible, no stats (R3828000). The Activate queues an unwatched `delay` (R1181000): at its
+//! controller's Nth own turn start it delivers two random S+ Minerals at (0) (`add_random_from_catalog`,
+//! as S+ #53's) and a Resource (`gain_resources`, R1840002), Radiant on the Radiant face (R3549001).
+//! It lands if the Driver is gone (R3556007); a full hand burns the rest (§2.4). Its badge leaves the
 //! count to the view, which adds " in N turns" (R4992000).
 
 use jackioh_engine::prelude::*;
@@ -19,18 +10,13 @@ use jackioh_engine::prompts::RESUME_HOOK;
 
 pub const ID: &str = "stinkyscapeplus-059";
 
-/// "two Minerals".
 const MINERALS: i32 = 2;
-/// "a Resource".
 const RESOURCES: i32 = 1;
-/// "Minerals that cost (0)".
 const MINERAL_COST: i32 = 0;
-/// The delivery's resume step.
 const DELIVER: &str = "deliver";
-/// The Activate's id.
 const DRIVE: &str = "drive";
 
-/// R3549001: "a random Mineral": the held set's, tagged Mineral (as S+ #53's).
+/// R3549001: a random Mineral of the held set (as S+ #53's).
 fn minerals() -> CatalogQueryArgs {
     json_as(json!({ "set": SetName::StinkyscapePlus, "tags": [Tag::Mineral] }))
 }
@@ -55,8 +41,7 @@ fn mass_driver(radiant: bool, count_in_label: bool) -> Script {
                 let name = def_of(Some(&*ctx.state), ID).name.clone();
                 let turns = param(&*ctx, "count");
                 let label = if count_in_label {
-                    // The form kept for the versions before issue #4992 (R4992000, R767000): the view
-                    // adds " in N turns" too (R1181000), so that badge said it twice.
+                    // Kept for versions before #4992 (R4992000, R767000): the view adds " in N turns" too.
                     format!("{name}: two Minerals and a Resource in {turns} turns")
                 } else {
                     format!("{name}: two Minerals and a Resource")
@@ -95,8 +80,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before the patch of issue #4992 the badge held the count the view adds ("… in 2 turns in
-/// 2 turns"); `KEPT_SCRIPTS` folds those replays under it, since the label is hashed state.
+/// R767000: before #4992 the badge held the count the view adds; `KEPT_SCRIPTS` folds those replays (the label is hashed state).
 pub fn script_v0_6_14i() -> CardScripts {
     CardScripts {
         base: mass_driver(false, true),
@@ -104,8 +88,6 @@ pub fn script_v0_6_14i() -> CardScripts {
     }
 }
 
-// S+ #59 Mass Driver — SPEC §8.12 row S+ 59 (R3556007; R62, R1181000, R1840002, R3549001, R3828000,
-// R4992000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -117,7 +99,6 @@ mod tests {
 
     const FILLER: &str = "core-005";
 
-    /// p1 holds the Driver; `"mana": 10` plays and activates it from hand.
     fn driver(radiant: bool, seed: &str) -> Scenario {
         let mut s = weapon_board(
             seed,
@@ -136,7 +117,6 @@ mod tests {
         s
     }
 
-    /// What the delivery added: Minerals and Resources gained since.
     fn delivered(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1)
             .into_iter()
@@ -151,7 +131,6 @@ mod tests {
         crate::card_def(&card.def_id).tags.contains(&Tag::Mineral)
     }
 
-    /// The Driver's badges on `viewer`'s view of the board (both seats see the same ones).
     fn badges(s: &Scenario, viewer: PlayerId) -> Vec<String> {
         let view = s.view(viewer);
         let seat = if viewer == P1 { view.you } else { view.opponent };
@@ -162,7 +141,6 @@ mod tests {
             .collect()
     }
 
-    /// R4992000: the badge states its countdown once, on both seats, then counts it down.
     fn assert_badge_counts_down_once(s: &mut Scenario) {
         for viewer in [P1, PlayerId::P2] {
             assert_eq!(
@@ -189,7 +167,6 @@ mod tests {
         #[test]
         fn r3556007_the_activate_delivers_two_free_minerals_and_a_resource_in_two_turns() {
             let mut s = driver(false, "s59-deliver");
-            // Not at the first own start: "in 2 turns" (R1181000).
             next_turn_of(&mut s, P1);
             assert!(delivered(&s).is_empty(), "nothing at the first own start");
             next_turn_of(&mut s, P1);
@@ -221,7 +198,6 @@ mod tests {
                 }))),
                 P1,
             );
-            // The mark collects at the turn's state checks; the unwatched delay stands regardless.
             next_turn_of(&mut s, P1);
             assert!(s.card(ID).zone.z() != ZoneName::Field, "the Driver is gone");
             assert!(delivered(&s).is_empty(), "nothing at the first own start");
@@ -243,7 +219,6 @@ mod tests {
                     "library": filler(6),
                 }),
             );
-            // No Flexible, no stats: a unit zone is refused it (R3828000).
             s.expect_refused_with(
                 |s| s.play(ID, json!({ "zone": 1, "row": "units" })),
                 "goes in the backrow row",

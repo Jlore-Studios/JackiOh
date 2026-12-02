@@ -1,22 +1,14 @@
-//! SPEC §8.14 FvH #98.1 Yarma Prime ((3) Unit, Felinor, Prime, Token, printed Legendary, 4/12 → 8/24),
-//! the token FvH #98 Yarma shuffles. Built by S10 (#5260).
-//!   Base:    "Cry: Shuffle {portals|Dream Portal|Dream Portals} into your deck. / Death: Draw
-//!            {draw|card|cards}." (portals 7, draw 2)
-//!   Radiant: "Cry: Shuffle {portals|Radiant Dream Portal|Radiant Dream Portals} into your deck. / Death:
-//!            Draw {draw|Dream Portal|Dream Portals} from your deck." (portals 7, draw 2)
-//!
+//! SPEC §8.14 FvH #98.1 Yarma Prime (R1, R58, R80, R316, R386, §2.4).
 //! As Meditative #45.1 is Meditative #45's. Cry (R1): `shuffle_into` of the declared `portals` FvH #98.2
-//! Dream Portals (R386), Radiant on the Radiant face, a full deck taking what fits (R80, R316). Death,
-//! base: `draw` of the declared `draw`. Death, Radiant: `draw_from_library` of a Dream Portal `draw` times,
-//! the nearest the top first; with fewer in the deck it draws what there is and takes no fatigue; each is
-//! a real draw, so it casts on draw (R58) and that draw repeats from the top (§2.4). Tunes: portals 7 ↑,
-//! draw 2 ↑.
+//! Dream Portals (R386), Radiant on the Radiant face, a full deck taking what fits (R80, R316). Death, base:
+//! `draw`. Death, Radiant: `draw_from_library` of a Dream Portal `draw` times, nearest the top first; with
+//! fewer in the deck it draws what there is, no fatigue; each is a real draw, so it casts on draw (R58) and
+//! that draw repeats from the top (§2.4).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-098-1";
 
-/// FvH #98.2 Dream Portal.
 const DREAM_PORTAL: &str = "felinorsvshumans-098-2";
 
 fn shuffle_portals(radiant: bool) -> Hook {
@@ -49,7 +41,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #98.1 Yarma Prime — SPEC §8.14 row 98.1 (R1, R58, R80, R316, R386).
 #[cfg(test)]
 mod tests {
     use super::{DREAM_PORTAL, ID};
@@ -59,15 +50,14 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: the removal
+    const HIT_JOB: &str = "core-016"; // Hit Job
     /// A textless card to fill a deck with.
     const FILLER: &str = "stand-in (9) Spell";
 
-    /// The Dream Portals its Cry shuffles, and the cards its Death draws.
+    /// The Portals its Cry shuffles, and the cards its Death draws.
     const PORTALS: usize = 7;
     const DRAW: usize = 2;
 
-    /// p1's library cards of `def_id`, each one's Radiant flag.
     fn in_library(s: &Scenario, def_id: &str) -> Vec<bool> {
         s.pile(P1, "library")
             .into_iter()
@@ -100,7 +90,6 @@ mod tests {
         s
     }
 
-    /// p1's Prime on the field over `library`, destroyed by p1's own Hit Job.
     fn killed(radiant: bool, library: Value) -> Scenario {
         let mut s = weapon_board(
             "fvh098-1-death",
@@ -114,7 +103,6 @@ mod tests {
         );
         let prime = s.unit_at(P1, 1);
         s.play(HIT_JOB, pick::targets(pick::instance(&prime)));
-        // The Prime is a token: it dies out of the game.
         s.expect_in_zone(&prime, "gone");
         s
     }

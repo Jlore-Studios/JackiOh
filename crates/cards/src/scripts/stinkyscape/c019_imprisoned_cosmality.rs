@@ -1,20 +1,15 @@
-//! S #19 Imprisoned Cosmality (SPEC §8.10 row 19): (2) Unit, Common, 10/6 → 20/12, of the
-//! Stinkyscape set.
-//!   Base:    "Pierce / Dormant for 2 turns. When this awakens, deal {damage} damage randomly split
-//!            among all enemies." ({damage} 10)
-//!   Radiant: the same text, {damage} 20.
-//! Engine: Pierce (R346) is catalog data. Dormant (R1839000), `StaticFlags.slumber { turns: 2 }`,
-//! awake at the start of its controller's second turn after it arrived, summoning sick that turn
-//! (R1839001, R2259000). `when_this_awakens` (R1839002): C+ #3's `damage_split`, {damage} hits of 1, each on an
-//! enemy drawn from the match rng among the enemy hero and the enemy Units still standing (R60), with
-//! no state check between the hits (R59); each hit's source is this Unit, so each pierces Armor
-//! (R346). Both faces run this script; the number is the face's declared `damage` (R386).
+//! S #19 Imprisoned Cosmality (SPEC §8.10 row 19).
+//! Pierce (R346) is catalog data. Dormant (R1839000), `StaticFlags.slumber { turns: 2 }`, awake at the
+//! start of its controller's second turn after arriving, sick that turn (R1839001, R2259000).
+//! `when_this_awakens` (R1839002): C+ #3's `damage_split`, {damage} hits of 1, each on an enemy drawn from
+//! the match rng among the enemy hero and Units still standing (R60), no state check between hits (R59);
+//! each hit's source is this Unit, so each pierces Armor (R346). Both faces run this script; the number
+//! is the face's `damage` (R386).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-019";
 
-/// "Dormant for 2 turns": the status's printed count, no param (docs/stinkyscape-set.md, #19).
 const DORMANT_TURNS: i32 = 2;
 
 pub fn script() -> CardScripts {
@@ -32,12 +27,10 @@ pub fn script() -> CardScripts {
         })],
         ..Script::default()
     };
-    // The Radiant face differs only in its stats and its `damage` value (20), both catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// S #19 Imprisoned Cosmality — SPEC §8.10 row 19, BUILD M12 row S 19.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -46,11 +39,11 @@ mod tests {
     use super::{DORMANT_TURNS, ID};
     use crate::merged;
 
-    const FILLER: &str = "core-010"; // Rapid Replenish: a play always open, so no turn ends by itself
+    const FILLER: &str = "core-010"; // Rapid Replenish: a play always open
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MR_TOKEN: &str = "core-015"; // Me and Mr Token
     const ENEMY_HERO: &str = "hero-p2";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
+    const HIT_JOB: &str = "core-016"; // Hit Job
 
     fn played(radiant: bool, p2: Value, seed: &str) -> Scenario {
         let mut s = crate::scenario(json!({
@@ -116,8 +109,7 @@ mod tests {
 
         #[test]
         fn r2271000_another_cards_awakening_deals_nothing() {
-            // "When THIS awakens": the awake Cosmality answered every awakening with its 10 hits too,
-            // until its condition was read (R2271000).
+            // "When THIS awakens": the awake Cosmality answered every awakening with its hits too (R2271000).
             assert_eq!(hits_of_the_awake_one(false), 0);
         }
 
@@ -196,7 +188,7 @@ mod tests {
             s.expect_health(P2, HERO_HEALTH - 10 - 10);
         }
 
-        /// R3039000: awake, then destroyed by p2's Hit Job, Reborn given it first if `reborn`.
+        /// R3039000: awake, then destroyed by p2's Hit Job, Reborn first if `reborn`.
         fn killed_after_its_awakening(reborn: bool) -> (Scenario, String) {
             let mut s = played(false, json!({ "hand": [HIT_JOB, FILLER] }), "cosmality-again");
             let cosmality = s.card(ID).id.clone();
@@ -228,7 +220,7 @@ mod tests {
         fn r3039000_awakened_killed_and_played_again_from_the_graveyard_it_enters_awake() {
             let (mut s, cosmality) = killed_after_its_awakening(false);
             s.expect_in_zone(&cosmality, "graveyard");
-            // A Flashback given it lets it be played from there (R783012).
+            // Flashback given it: playable from there (R783012).
             s.card_mut(&cosmality).granted_keywords.push(Keyword::Flashback);
             s.end_turn();
             s.act(

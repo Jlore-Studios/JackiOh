@@ -1,16 +1,5 @@
-//! SPEC §8.14 FvH #164 Plagiarized: Shadow Library, a frozen copy of IA #183 Shadow Library (R2195003, FV4),
-//! a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Shadow Library`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #183: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #183 Shadow Library ((2) Field Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Start of turn: Add a copy of a random card your opponent played last turn to your hand."
-//!   Radiant: "Start of turn: Add two copies of a random card your opponent played last turn to your hand."
-//!
-//! Built by C8 (#4592). R4592000, R4592002.
+//! SPEC §8.14 FvH #164 Plagiarized: Shadow Library, a frozen copy of IA #183 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it. Rulings R4592000, R4592002.
 
 use jackioh_engine::effects::{AddPlayCopiesArgs, add_play_copies};
 use jackioh_engine::prelude::*;
@@ -39,8 +28,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #164 Plagiarized: Shadow Library — SPEC §8.14 row 164; IA #183's tests (SPEC §8.13 row 183), on this
-// card.
+// IA #183's tests, on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;

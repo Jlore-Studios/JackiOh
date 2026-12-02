@@ -1,22 +1,16 @@
-//! #7 Jewelosco Scarab (SPEC §8.1): a 1-cost 1/1 → 2/2 Unit, "Cry: Discover a 2-cost card", radiant
-//! "Cry: Discover a 3-cost card; it costs 1 less". The radiant cell changes the number and ADDS a
-//! clause (§8 Conventions), so the faces differ in the cost bracket and in the permanent discount.
-//!
-//! §8.1's Engine cell is `catalog.query({cost, notTags:["Token"], excludeIndex:7})`. R65's bracket is
-//! read by `catalog::query_cost`, so this file passes a plain number; `notTags` is stated because §8
-//! states it, though §5.1 keeps tokens out; `discover_from_catalog` adds #7's own exclusion (R387,
-//! §5.1). The pool reaches every set (R380). The Cry opens a `discover` prompt (§10.6, R81), answered
-//! in `resume.chosen`; an empty pool opens none and the effect fizzles (§8 Conventions).
+//! #7 Jewelosco Scarab (SPEC §8.1, §8, §10.4).
+//! R65's bracket is read by `catalog::query_cost`, so this passes a plain number; `discover_from_catalog`
+//! adds #7's own exclusion (R387). The pool reaches every set (R380). The `discover` prompt (§10.6, R81)
+//! is answered in `resume.chosen`; an empty pool opens none and the effect fizzles.
 
 use jackioh_engine::effects::{add_to_hand, chosen_options, discover_from_catalog};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-007";
 
-/// The cost bracket each face Discovers from (§8.1).
 const BASE_COST: i32 = 2;
 const RADIANT_COST: i32 = 3;
-// "It costs (1) less": a permanent `costMod` on the found card (§8.1, R65) by the declared `discount` (R386).
+// The discount: a permanent `costMod` by the declared `discount` (R65, R386).
 
 fn discover(cost: i32) -> Vec<Effect> {
     vec![discover_from_catalog(json_as(json!({
@@ -26,7 +20,7 @@ fn discover(cost: i32) -> Vec<Effect> {
     })))]
 }
 
-/// §10.6: a Discover's answer is the def id it picked, or nothing when the prompt never opened.
+/// §10.6.
 fn picked(ctx: &mut EffectContext<'_>) -> Option<String> {
     chosen_options(ctx).into_iter().next()
 }
@@ -51,8 +45,7 @@ pub fn script() -> CardScripts {
                 let Some(def_id) = picked(ctx) else {
                     return vec![];
                 };
-                // A permanent `costMod`, not a `costOverride` (§8.1): R65 starts from the override in
-                // place of the printed cost, which would erase any other discount the card carries.
+                // `costMod`, not `costOverride` (§8.1): R65 starts from the override, erasing other discounts.
                 vec![add_to_hand(json_as(json!({ "defId": def_id, "costMod": -param(&*ctx, "discount") })))]
             }),
         )]),
@@ -61,16 +54,13 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #7 Jewelosco Scarab — SPEC §8.1 row 7, BUILD M4-T4 must-pass.
-//
-// Options are read out of `view_for`, not `state.pending`, because only the chooser sees them (§10.8).
+// Options are read from `view_for`, not `state.pending`: only the chooser sees them (§10.8).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
 
     use crate::scenario;
 
-    /// The open Discover prompt as its owner sees it (§10.8).
     fn discover(s: &Scenario) -> PendingPromptView {
         match s.view(PlayerId::P1).pending {
             None => panic!("no prompt is open for p1"),
@@ -81,7 +71,6 @@ mod tests {
         }
     }
 
-    /// §10.8: a viewer's own hand is full cards, the opponent's a count — narrow to the cards.
     fn hand_view(s: &Scenario) -> Vec<CardView> {
         match s.view(PlayerId::P1).you.hand {
             HandView::Cards(cards) => cards,
@@ -89,7 +78,6 @@ mod tests {
         }
     }
 
-    /// The def ids a Discover put on offer, in the order they were offered.
     fn offered(s: &Scenario) -> Vec<String> {
         discover(s)
             .options
@@ -124,15 +112,14 @@ mod tests {
             assert_eq!(ids.iter().collect::<IndexSet<_>>().len(), 3);
             for id in &ids {
                 let def = crate::card_def(id);
-                // R65: an embiggen card's cost outside play is its base price.
                 assert_eq!(crate::query::query_cost(&def), 2);
                 assert!(!def.token);
                 assert!(!def.tags.contains(&Tag::Token));
-                // §5.1: a random pool never offers the card that generated it; the engine adds that.
+                // §5.1: never the card that generated it.
                 assert_ne!(def.id, "core-007");
             }
 
-            // The unit is on the field while its Cry is still resolving (§10.5 step 4 before step 5).
+            // Cry still resolves on the field (§10.5 step 4 before 5).
             s.expect_stats("core-007", json!({ "attack": 1, "health": 1, "maxHealth": 1 }));
         }
 
@@ -155,7 +142,6 @@ mod tests {
             s.expect_in_zone(&added[0], "hand");
             s.expect_events(json!(["cardPlayed", "promptOpened", "promptAnswered", "addedToHand"]));
 
-            // Base takes no discount: the card is in hand at its printed 2 (R65).
             let picked = &added[0];
             assert_eq!(
                 hand_view(&s).iter().find(|card| card.instance_id == picked.id).map(|card| card.cost),
@@ -185,8 +171,7 @@ mod tests {
         fn radiant_cry_discovers_a_3_cost_card_and_it_costs_2_s8_1_r65() {
             let mut s = scenario(json!({
                 "seed": "core-007-radiant",
-                // #26 Glowy Jelly Bean makes a chosen hand card Radiant, the only way to hold one in hand:
-                // `SideSetup.hand` takes def ids only.
+                // #26 makes a hand card Radiant: `SideSetup.hand` takes def ids only.
                 "p1": { "hand": ["core-026", "core-007"], "mana": 8, "library": ["core-020"] },
                 "p2": { "field": ["core-020"] }
             }));
@@ -195,7 +180,6 @@ mod tests {
             s.play("core-026", json!({ "targets": [{ "pick": "instance", "instanceId": scarab.id }] }));
             s.play(&scarab, json!({}));
 
-            // The radiant face is a 2/2 (printed, §10.4 layer 1).
             s.expect_stats(&scarab, json!({ "attack": 2, "health": 2, "maxHealth": 2 }));
 
             let ids = offered(&s);
@@ -216,7 +200,7 @@ mod tests {
             let in_hand = hand_view(&s)
                 .into_iter()
                 .find(|card| Some(&card.instance_id) == added_id.as_ref());
-            // "It costs 1 less": a permanent −1 costMod on the chosen card, so 3 reads as 2 (R65, R78).
+            // A permanent −1 costMod (R65, R78).
             assert_eq!(in_hand.map(|card| card.cost), Some(2));
         }
 

@@ -1,23 +1,17 @@
-//! S #1 Freeze Ray (SPEC §8.10 row S 1; §3.1, §6.1, R81, R1174000, R1867000): (0) Spell, Common.
-//!   Base:    "Freeze a Unit and the Units adjacent to it."
-//!   Radiant: "Freeze all enemy Units."
-//!
-//! Engine: a declared target, any Unit on either side (R81); `freeze` on it and, through
-//! `for_each_card` over `adjacent_to` (Core #16 Hit Job's neighbour walk, Meditative #24
-//! Polymorph's), on each Unit beside it in its row on its side (§3.1). Each Freeze is R1174000's;
-//! a neighbour Immune to Spells is passed by, an Immutable one Frozen anyway (R1867000). The
-//! Radiant face declares no target and Freezes every enemy Unit (`freeze_all`, M+ #24 Bob's).
+//! S #1 Freeze Ray (SPEC §8.10 row S 1; §3.1, §6.1, R81, R1174000, R1867000).
+//! `freeze` on the target and, via `adjacent_to`, on each Unit beside it in its row on its side (§3.1);
+//! a neighbour Immune to Spells is passed by, an Immutable one Frozen anyway (R1867000). The Radiant
+//! face declares no target and calls `freeze_all`.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-001";
 
-/// R81: any Unit on either side, picked with the play.
+/// R81.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))]
 }
 
-/// The Units beside the chosen one, in its row on its side (§3.1).
 fn neighbours(ctx: &mut EffectContext<'_>) -> Vec<String> {
     adjacent_to(ctx, &json_as(json!({ "of": "chosen" })), &BoardScope::default())
         .into_iter()
@@ -51,7 +45,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #1 Freeze Ray — SPEC §8.10 row S 1, BUILD M12 row S 1 (R1174000, R1867000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -91,7 +84,7 @@ mod tests {
             assert!(frozen(&s, &target));
             assert!(frozen(&s, &left));
             assert!(frozen(&s, &right));
-            // Lane 4 is two lanes away: §3.1's adjacency is N-1 and N+1 and nothing wider.
+            // Lane 4 is two lanes away: §3.1's adjacency is N±1 only.
             assert!(!frozen(&s, &far));
             assert!(!frozen(&s, &mine));
         }
@@ -99,8 +92,7 @@ mod tests {
         #[test]
         fn freezes_a_friendly_target_and_its_neighbours_as_readily() {
             let mut s = scenario(json!({
-                // A filler in hand: with nothing meaningful left the harness would end the turn,
-                // and an own-side freeze thaws at its caster's cleanup (R1174000).
+                // The filler keeps the turn open: an own-side freeze thaws at its caster's cleanup (R1174000).
                 "p1": { "hand": [RAY, FILLER], "field": [VANILLA, VANILLA] },
                 "p2": { "hand": [FILLER], "field": [VANILLA] },
             }));
@@ -118,8 +110,7 @@ mod tests {
         #[test]
         fn freezes_a_lone_unit_alone() {
             let mut s = scenario(json!({
-                // A filler in hand: with nothing meaningful left the harness would end the turn,
-                // and the freeze would thaw before the assert reads it (R1174000).
+                // The filler keeps the turn open, so the freeze has not thawed yet (R1174000).
                 "p1": { "hand": [RAY, FILLER] },
                 "p2": { "hand": [FILLER], "field": [{ "def": VANILLA, "lane": 3 }] },
             }));

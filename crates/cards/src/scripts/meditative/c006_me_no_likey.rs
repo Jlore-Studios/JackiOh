@@ -1,34 +1,23 @@
-//! M #6 Me no Likey (SPEC §8.8 row 6, BUILD M10 row M 6). (0) Spell, Epic.
-//!   Base:    "Tradable / Give one of your Units to your opponent. If you do, gain mana equal to its cost
-//!            + {bonus}." (1)
-//!   Radiant: "Tradable / Give one of your Units to your opponent. If you do, gain mana equal to {multiple}
-//!            times its cost." (2)
-//!
-//! R1423's `give_control`: the declared target — a Unit its controller controls, the top of its pile
-//! (R13, R81) — moves to the opponent's side, placed per R15, as an entry (R171: summoning sick, fresh
-//! exertion), emitting `controlChanged`. Its cost is read before the move: `cost_now` (R65, as it stands
-//! on the field; an X Unit costs its X, R396; a token its printed cost). The mana is `gain_mana`,
-//! temporary mana that may exceed 4.
-//!
-//! "If you do": with no free zone on the opponent's side the Unit stays and nothing is gained (R803).
-//! The owner doesn't change on the field (§3.2), but a given Unit that dies goes to the opponent's
-//! graveyard, the side it died on, as theirs (R2618000). The numbers are declared and read through
-//! `param` (R386): `multiple`, which the base face prints none of (R749), and since issue #5347 the base
-//! face's `bonus` (R5347005), added once to the cost it gains, which the Radiant face prints none of. Both
-//! faces print Tradable since then, a catalog keyword. Before it the base face gained the cost alone, which
-//! `script_kept_5347` keeps for those replays (R767000).
+//! M #6 Me no Likey (SPEC §8.8 row 6, §3.2, §4.2, R13, R15, R65, R81, R171, R386, R396, R749, R803, R1423, R2618000, R5347005).
+//! R1423's `give_control`: the target (a Unit its controller controls, top of its pile) moves to the
+//! opponent's side, placed per R15, as an entry (R171), emitting `controlChanged`. Its cost is read
+//! before the move with `cost_now` (R65; an X Unit its X, R396). The mana is `gain_mana`, temporary,
+//! may exceed 4. "If you do": with no free zone on their side the Unit stays and nothing is gained
+//! (R803). A given Unit that dies goes to the opponent's graveyard, as theirs (R2618000). Numbers are
+//! declared and read through `param` (R386): `multiple` (the base face prints none, R749) and the base
+//! face's `bonus` (R5347005).
+//! `script_kept_5347` (R767000): before issue #5347 the base face gained the cost alone.
 
 use jackioh_engine::effects::{ForEachCardArgs, for_each_card, gain_mana, give_control, instance_of};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-006";
 
-/// "Give one of your Units to your opponent."
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "ally", "of": ["unit"] }))]
 }
 
-/// R5347005: the base face's `bonus`, read when `bonus` (since issue #5347).
+/// R5347005: the base face's `bonus`, read when `bonus`.
 fn me_no_likey(bonus: bool) -> CardScripts {
     let base = Script {
         targets: targets(),
@@ -36,8 +25,7 @@ fn me_no_likey(bonus: bool) -> CardScripts {
             let Some(unit) = instance_of(ctx, &TargetSpec::Chosen { index: None }) else {
                 return vec![];
             };
-            // The gift's price, read before it moves (R803, R65, R396), and the base face's bonus
-            // (R5347005), which the Radiant face prints none of.
+            // The gift's price, read before it moves (R803, R65, R396), plus the base face's bonus.
             let extra = if bonus && !ctx.radiant { param(&*ctx, "bonus") } else { 0 };
             let gain = cost_now(&*ctx.state, &unit) * param(&*ctx, "multiple") + extra;
             let id = unit.id.clone();
@@ -66,7 +54,7 @@ fn me_no_likey(bonus: bool) -> CardScripts {
         ..Script::default()
     };
 
-    // The same script: the Radiant face differs in its declared `multiple` (2) and prints no `bonus`.
+    // The same script; the faces differ in declared numbers.
     let radiant = base.clone();
 
     CardScripts { base, radiant }
@@ -76,14 +64,11 @@ pub fn script() -> CardScripts {
     me_no_likey(true)
 }
 
-/// R767000: before issue #5347 the base face gained the Unit's cost alone; `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: before issue #5347 the base face gained the cost alone; kept for those replays.
 pub fn script_kept_5347() -> CardScripts {
     me_no_likey(false)
 }
 
-// M #6 Me no Likey — SPEC §8.8 row 6, BUILD M10 row M 6: it gives one of your Units to their lane and
-// gains its cost on the field; an enemy Unit is no legal target; radiant gains twice the cost.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -95,10 +80,10 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const LIKELY: &str = "meditative-006";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
+    const MENACE: &str = "core-019"; // Midrange Menace
     const FODDER: &str = "core-015"; // Me and Mr Token
     const BILLY: &str = "classicplus-069"; // Buff Billy
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
+    const FILLER: &str = "core-005"; // Stockpile
 
     use crate::js;
 
@@ -121,7 +106,6 @@ mod tests {
             assert_eq!(moved.controller, P2);
             assert_eq!(moved.owner, P1);
             assert!(matches_object(&js(&moved.zone), &json!({ "row": "units" })));
-            // (0) played from 9, plus the Menace's 3 and the bonus 1 (R5347005).
             s.expect_mana(P1, 13);
         }
 
@@ -134,7 +118,6 @@ mod tests {
             }));
             step_param(s.card_mut(LIKELY), "bonus", 2);
             s.play(LIKELY, json!({ "targets": pick::card(&s, MENACE) }));
-            // 5, plus the Menace's 3 and the bonus 3.
             s.expect_mana(P1, 11);
         }
 
@@ -184,7 +167,6 @@ mod tests {
             s.play(LIKELY, json!({ "targets": pick::card(&s, BILLY) }));
 
             assert_eq!(s.card(&billy).controller, P2);
-            // 9 − 3 for Billy, nothing for the (0), plus its X of 3 and the bonus 1 (R5347005).
             s.expect_mana(P1, 10);
         }
 
@@ -192,7 +174,6 @@ mod tests {
         fn r803_r2618000_dying_it_goes_to_their_graveyard_as_theirs() {
             let mut s = scenario(json!({
                 "p1": { "hand": [LIKELY, FILLER], "mana": 9, "field": [MENACE, FODDER] },
-                // No Taunt on their side: the gift is the Menace's to attack (§4.2 step 3).
                 "p2": { "hand": [FILLER] },
             }));
             let gift = s.card(FODDER).id.clone();
@@ -200,7 +181,6 @@ mod tests {
             s.play(LIKELY, json!({ "targets": targets }));
             assert_eq!(s.card(&gift).controller, P2);
 
-            // The 9-attack Menace trades into the gift: it dies on their side.
             let menace = s.card(MENACE).id.clone();
             s.attack(&menace, &gift);
 
@@ -236,7 +216,6 @@ mod tests {
             s.play(LIKELY, json!({ "targets": pick::card(&s, MENACE) }));
 
             assert_eq!(s.card(&menace).controller, P2);
-            // Twice the Menace's 3.
             s.expect_mana(P1, 15);
         }
 
@@ -250,7 +229,6 @@ mod tests {
 
             s.play(LIKELY, json!({ "targets": pick::card(&s, MENACE) }));
 
-            // Three times the Menace's 3, under the mana ceiling.
             s.expect_mana(P1, 14);
         }
 
@@ -269,7 +247,6 @@ mod tests {
             s.expect_refused(|s| {
                 s.play(LIKELY, json!({ "targets": [{ "pick": "instance", "instanceId": dormant }] }))
             });
-            // The top of the pile is the gift.
             s.play(LIKELY, json!({ "targets": pick::card(&s, MENACE) }));
             assert_eq!(s.card(MENACE).controller, P2);
         }

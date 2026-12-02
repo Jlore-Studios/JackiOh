@@ -1,18 +1,15 @@
-//! R102, B3.4 rule 5: a fusion several levels deep names the ingredient whose text is running by a path
-//! of indices from the outermost card in (`work.PART_KEY`), and `param` walks that path down the fused
-//! ids. The path is built by the hooks of each level, so every level has to add its index.
-//! Found by the fuzz gate (seed 598 of fuzz-handicap): a Final Gambit set under a card with no table
-//! of steps (`Script.resume`) of its own read its numbers off the outer card's first ingredient. Fusion
-//! ids stay short enough to spell out here, so the digest ids of the seed (R468) are not needed.
-//! Test paths: SURFACE §4.1, §8.
+//! R102, B3.4 rule 5: a nested fusion names its running ingredient by a path of indices from the
+//! outermost card (`work.PART_KEY`), which `param` walks down, each level's hooks adding theirs. From
+//! fuzz-handicap seed 598, with the fusion ids spelled out, not its digest ids (R468). Test paths:
+//! SURFACE §4.1, §8.
 
 use jackioh_engine::PlayerId::{P1, P2};
 use jackioh_engine::subsystems::fuse::FuseArgs;
 use jackioh_engine::testkit::*;
 
-const GAMBIT: &str = "classic-052"; // Final Gambit: a lethal hit is canceled; then heal {heal} 10 and draw {draw} 3 (resume step)
-const INCOME_TAX: &str = "classic-009"; // Income Tax: Trap with a table of steps of its own, and no "heal".
-const COUNTERSPELL: &str = "classic-017"; // Counterspell: Trap with no table of steps: the outer ingredient of the fusion.
+const GAMBIT: &str = "classic-052"; // Final Gambit: its heal and draw run in a resume step
+const INCOME_TAX: &str = "classic-009"; // Income Tax: steps of its own, no "heal"
+const COUNTERSPELL: &str = "classic-017"; // Counterspell: no steps; the outer ingredient
 const FILLER: &str = "core-005";
 const ATTACKER: &str = "stand-in (1) 4/4 R12/12";
 
@@ -38,7 +35,7 @@ fn craft(s: &mut Scenario, ingredients: [CardInstance; 2]) -> CardInstance {
 
 fn lethal_against_nested() -> Scenario {
     let mut s = scenario(json!({
-        // Arbitrary seed: no pool or random roll decides this test (audited under #848).
+        // Arbitrary seed: nothing random decides this test.
         "seed": "fused-nested-resume",
         "p1": { "hand": [GAMBIT, INCOME_TAX, COUNTERSPELL, FILLER], "library": [FILLER, FILLER, FILLER, FILLER, FILLER], "health": 4, "mana": 10 },
         "p2": { "hand": [FILLER], "field": [ATTACKER], "library": [FILLER, FILLER, FILLER, FILLER, FILLER] },

@@ -1,9 +1,6 @@
-//! C+ #55 Book of Greed (SPEC §8.7 row 55). (1) Spell, Book, Epic.
-//!   Base:    "Add {cards|random Legendary or Mythic card|…} to your hand." — cards 3
-//!   Radiant: "Add {cards|random Radiant Legendary or Mythic card|…} to your hand."
-//!   Engine:  "Non-token cards whose rarity is Legendary or Mythic, every set (R380); a token's rarity is
-//!            "Token" and its `printedRarity` never feeds a pool (§5), so none is found; repeats allowed
-//!            (R60); the hand cap burns extras. Tunes: cards 3 ↑."
+//! C+ #55 Book of Greed (SPEC §8.7 row 55, R380, R60, R97, §5).
+//! Non-token Legendary or Mythic cards of every set (R380); a token's rarity is "Token" and never feeds a
+//! pool (§5); repeats allowed (R60); the hand cap burns extras.
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
@@ -30,7 +27,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #55 Book of Greed — SPEC §8.7 row 55, BUILD M9 Classic+ row C+ 55 (R97).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -50,7 +46,7 @@ mod tests {
         }))
     }
 
-    /// The `addedToHand` events of p1 in the last step, as `(instanceId, defId)`, the Book's picks.
+    /// p1's `addedToHand` events in the last step, as `(instanceId, defId)`.
     fn added(s: &Scenario) -> Vec<(String, String)> {
         s.last_events()
             .iter()
@@ -110,7 +106,7 @@ mod tests {
         #[test]
         fn r380_s5_over_many_seeds_every_set_never_a_token_whatever_rarity_it_prints() {
             let mut seen: IndexSet<String> = IndexSet::new();
-            // Three picks a seed over 151 cards, three of them Meditative+'s: this many seeds bring every set up.
+            // Three picks a seed over 151 cards: this many seeds bring every set up.
             for i in 0..300 {
                 let mut s = book(false, Some(&format!("greed-{i}")), None);
                 s.play(BOOK, json!({}));
@@ -218,8 +214,8 @@ mod tests {
             );
         }
 
-        /// R3563000: the cards of one play are different while the pool lasts (R60's repeats no longer stand
-        /// for a card an effect generates): three picks from 151 are three cards; one seed adds the same ones.
+        /// R3563000: one play's cards are different while the pool lasts (R60's repeats no longer stand):
+        /// three picks from 151 are three cards; one seed adds the same ones.
         #[test]
         fn r3563000_the_picks_are_distinct_until_the_pool_runs_out_and_the_same_seed_adds_the_same_cards() {
             let mut a = book(true, Some("same"), None);

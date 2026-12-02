@@ -1,12 +1,12 @@
-//! #19 Midrange Menace (SPEC §8.1): 9/9 → 18/18, "Taunt; End of turn: heal to full", radiant
-//! "Taunt, Immutable; same". Engine cell: "Heal removes all damage".
-//! Printed keywords (§10.4, R23, R4353001; #41, #13, §8). End of turn (§6.2) heals to full (§6.3, §4; R17, R78, §10.8, §9.3).
+//! #19 Midrange Menace (SPEC §8.1).
+//! Its keywords are printed, the Radiant's Immutable among them (§10.4, R23, R4353001, §8). The end of
+//! turn (§6.2) heal removes all damage (§6.3, §4, R17, R78).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-019";
 
-/// The one clause both faces share; a fresh Script per face so neither can be mutated into the other.
+/// A fresh Script per face, so neither can be mutated into the other.
 fn menace() -> Script {
     Script {
         end_of_turn: Some(hook(|_ctx| {
@@ -23,8 +23,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// #19 Midrange Menace — SPEC §8.1 row 19, BUILD M4-T4 row 19 (§4, §6.3, R78, R23, #41).
-// Taunt enforced; heals to full at end of turn; radiant Immutable refuses #41 Sheepish.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -34,7 +32,7 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// §10.8: the keywords the view publishes for a unit, which is what §10.4's layers computed.
+    /// §10.8: the view's keywords, which §10.4's layers computed.
     fn keywords_of(s: &Scenario, player: PlayerId, lane: usize) -> Vec<String> {
         let view = s.view(player);
         let side = if view.you.player == player { &view.you } else { &view.opponent };
@@ -67,8 +65,7 @@ mod tests {
             s.expect_refused_with(|s| s.attack("core-011", "hero"), "Taunt");
             s.expect_health(P2, 30);
 
-            // The refusal left the state untouched (§9.3), so the attacker still has its exertion and may
-            // take the Taunt unit — which is the only legal target.
+            // The refusal left the state untouched (§9.3), so the attacker may still take the Taunt unit.
             s.attack("core-011", "core-019");
             s.expect_stats("core-019", json!({ "health": 6 }));
         }
@@ -95,7 +92,7 @@ mod tests {
                 "p2": { "field": ["core-012"], "library": ["core-010"] },
             }));
 
-            s.end_turn(); // p2's end of turn: an end-of-turn hook fires for its own controller only
+            s.end_turn(); // p2's: an end-of-turn hook fires for its own controller only
 
             s.expect_stats("core-019", json!({ "health": 4 }));
         }
@@ -156,17 +153,16 @@ mod tests {
         }
     }
 
-    // R4353001: the Radiant face prints Immutable, which bars no targeting: in play a Spell, its
-    // controller's own included, a Field Spell's Activate and a Unit's Cry may all target it, and an
-    // effect on every Unit or a random pick reaches it too.
+    // R4353001: Immutable bars no targeting: a Spell (its controller's own included), an Activate and a Cry
+    // may all target it, and an every-Unit effect or a random pick reaches it.
     mod n19_midrange_menace_radiant_immutable {
         use super::*;
 
-        const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-        const POSTDOC: &str = "core-061"; // Prejudiced Postdoc: Radiant Cry: summon a Vanilla copy of any unit.
-        const WHIRLWIND: &str = "classicplus-021"; // Whirlwind: Pierce, deal 1 damage to all Units
-        const SOUL_SHOT: &str = "classicplus-025"; // Soul Shot: Destroy a random enemy Unit.
-        const PUNISH: &str = "classic-020"; // The Power to Punish: Activate, choose one, one mode destroys a Unit
+        const HIT_JOB: &str = "core-016"; // Hit Job
+        const POSTDOC: &str = "core-061"; // Prejudiced Postdoc: its Radiant Cry copies any unit
+        const WHIRLWIND: &str = "classicplus-021"; // Whirlwind: 1 to all Units
+        const SOUL_SHOT: &str = "classicplus-025"; // Soul Shot: a random enemy Unit
+        const PUNISH: &str = "classic-020"; // The Power to Punish: one mode destroys a Unit
         const DOOM: &str = "destroy a Unit at the start of your next turn";
         const FILLER: &str = "core-010";
 
@@ -195,7 +191,7 @@ mod tests {
             assert_eq!(copies, 1, "the Postdoc's Cry named it and copied it");
             s.expect_in_zone(&menace, "field");
 
-            // Immutable stops no destroy: Hit Job, a Spell, destroys it as any Unit.
+            // Immutable stops no destroy: Hit Job destroys it as any Unit.
             s.play(HIT_JOB, json!({ "targets": pick::id(&menace) }));
             s.expect_in_zone(&menace, "graveyard");
         }

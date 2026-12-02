@@ -1,33 +1,22 @@
-//! SPEC §8.1 #2 Speciesist — 4/1 → 8/2 Unit, Human, cost 2 (7/1 → 14/2, cost 3 from issue #3837 until
-//! issue #4353; 4/1 → 8/2, cost 2 until issue #3837).
-//! Base: "Cry: destroy target enemy non-Human unit. Overload ({mana})." Radiant: "Cry:
-//! destroy all enemy non-Human units. Overload ({mana})." — the radiant cell restates
-//! the clause, so it replaces the base one (§8 Conventions) and the radiant form declares no target at
-//! all.
-//!
-//! The pick travels in the `play` action, never a prompt (R81), checked against this declaration and
-//! the board (R90); with no legal target the unit still enters and the destroy fizzles. The radiant
-//! `destroy_all` marks every match as `destroy` does, so all die in one state check (R59).
-//!
-//! Issue #4353 gave both faces' Cry "Overload ({mana})." (R4353021): the self side of #21
-//! Hinder's next-refresh modifier (§6.3 Mana, `next_turn_mana`, as M #18 Expedition12's), the declared
-//! `mana` (R386, 1 on both faces, read by the Cry alone), its controller's next refresh giving that much
-//! less, never below 0 (§2.3). It is the Cry's, so it comes with every Cry that runs, whatever the destroy
-//! finds, and never with a summon, which runs none; through v0.6.8d the Cry lost nothing, which
-//! `script_v0_6_8b` keeps (R767000).
+//! SPEC §8.1 #2 Speciesist.
+//! The Radiant cell restates the clause, so it replaces the base one (§8) and declares no target. The pick
+//! travels in the `play` action, never a prompt (R81), checked against the board (R90); with no legal
+//! target the unit still enters and the destroy fizzles. `destroy_all` marks every match, so all die in one
+//! state check (R59). The Overload (R4353021) is #21 Hinder's next-refresh modifier on its own side (§6.3),
+//! the declared `mana` (R386), never below 0 (§2.3): it comes with every Cry, whatever the destroy finds,
+//! and never with a summon. `script_v0_6_8b` keeps the Cry without it for replays (R767000).
 
 use jackioh_engine::effects::{destroy, destroy_all};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-002";
 
-/// R4353021: the Cry's "Overload ({mana}).", its controller's own next refresh.
+/// R4353021: its controller's own next refresh.
 fn less_mana_next_turn(ctx: &EffectContext<'_>) -> Effect {
     next_turn_mana(json_as(json!({ "amount": -param(ctx, "mana") })))
 }
 
-/// Both faces; `loses`: whether the Cry also costs its controller the declared `mana` next turn
-/// (R4353021, since issue #4353).
+/// Both faces; `loses`: whether the Cry carries the Overload (R4353021).
 fn speciesist(loses: bool) -> CardScripts {
     let base = Script {
         targets: vec![TargetDecl::target(
@@ -65,13 +54,11 @@ pub fn script() -> CardScripts {
     speciesist(true)
 }
 
-/// R767000: through v0.6.8d its Cry lost no mana (issue #4353); `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: the Cry without the Overload, for the replays `KEPT_SCRIPTS` folds under it.
 pub fn script_v0_6_8b() -> CardScripts {
     speciesist(false)
 }
 
-// BUILD M4-T4 row 2.
 // Non-Human: #25 and #12 (its Cry never fires on a placed board). Human: #8 and #20.
 #[cfg(test)]
 mod tests {
@@ -163,13 +150,13 @@ mod tests {
         }
     }
 
-    /// R4353021: issue #4353's "Overload ({mana}).", on both faces.
+    /// R4353021, on both faces.
     mod n2_speciesist_less_mana_next_turn_r4353021 {
         use super::*;
 
-        /// The declared `mana`, 1 on both faces.
+        /// The declared `mana`.
         const LOSS: i32 = 1;
-        const FILLER: &str = "core-005"; // Stockpile: a card kept in hand.
+        const FILLER: &str = "core-005"; // Stockpile: kept in hand.
 
         fn board(radiant: bool, enemies: Value) -> Scenario {
             scenario(json!({
@@ -182,7 +169,7 @@ mod tests {
             }))
         }
 
-        /// The play that destroys the enemy `target`: the base face names it, the Radiant face names none.
+        /// The base face names `target`; the Radiant face names none.
         fn destroying(radiant: bool, target: &str) -> Value {
             if radiant {
                 json!({})
@@ -211,7 +198,7 @@ mod tests {
             }
         }
 
-        /// R4353021: the loss is the Cry's, so it comes when the destroy finds nothing (R90).
+        /// R90: no target.
         #[test]
         fn r4353021_the_cry_loses_the_mana_when_its_destroy_finds_no_target() {
             for radiant in [false, true] {
@@ -222,7 +209,6 @@ mod tests {
             }
         }
 
-        /// R4353021: a summon runs no Cry, so it loses nothing.
         #[test]
         fn r4353021_a_summoned_speciesist_loses_nothing() {
             let mut s = board(false, json!(["core-025"]));
@@ -235,7 +221,7 @@ mod tests {
             s.expect_in_zone("core-025", "field");
         }
 
-        /// R386: the loss is the declared `mana`, read through `param`: a Nerf in hand makes it 2.
+        /// R386: a Nerf in hand makes it 2.
         #[test]
         fn r386_the_loss_reads_through_param() {
             let mut s = board(true, json!(["core-025"]));
@@ -245,7 +231,6 @@ mod tests {
             assert_eq!(s.state().players.p1.mana.next_turn_mod, -loss);
         }
 
-        /// R767000: through v0.6.8d the Cry lost no mana (issue #4353).
         #[test]
         fn r767000_the_script_kept_for_v0_6_8b_loses_no_mana() {
             crate::under_kept(super::super::ID, super::super::script_v0_6_8b(), || {

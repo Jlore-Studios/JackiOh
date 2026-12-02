@@ -1,28 +1,7 @@
-//! SPEC §8.12 S+ #133.1 Daglare (R101, R1420, R3535000, R3565003): (0) Unit, Mindustrial, Token, Automa-ζ, a card of the held
-//! Stinkyscape+ set.
-//! 3/2  
-//! **Immutable**  
-//! **Immune to spells**  
-//! **Ranged**  
-//! **Flying**  
-//! **Rush**  
-//! **Can’t Defend**  
-//! \~\~\~  
-//! 6/4  
-//! **Immutable**  
-//! **Immune to spells**  
-//! **Rush**  
-//! **Ranged**  
-//! **Flying**  
-//! **Reborn**  
-//! **Can’t Defend**
-//!
-//! The fusion of Dagger and Flare (S+ #110, #115), with art and a name of its own (R3565003): both cards'
-//! keywords, at the stats the foundation gives it. Every keyword is catalog data the engine reads, so the
-//! script is empty on both faces; the Radiant face adds Reborn and doubles the stats. It is a token: no
-//! random pool offers it (§5.1), and Great Paperclip Theory III adds it by name (R3565002).
-//! Since issue #5382 (R5382004) it prints Rush, Flying and Ranged and, on the Radiant face, Pierce, the two cards'
-//! union: no Immutable, Immune to Spells, Can't Defend or Reborn, card data (R767000).
+//! SPEC §8.12 S+ #133.1 Daglare (R101, R1420, R3535000, R3565003, R5382004, R767000).
+//! The fusion of Dagger and Flare (S+ #110, #115), with art and a name of its own (R3565003). Every keyword
+//! is catalog data, so the script is empty on both faces. A token: no random pool offers it (§5.1), and Great
+//! Paperclip Theory III adds it by name (R3565002).
 
 use jackioh_engine::prelude::*;
 
@@ -30,31 +9,27 @@ pub const ID: &str = "stinkyscapeplus-133-1";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // Keywords are catalog data; the Radiant face only adds Reborn and doubles the stats.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// S+ #133.1 Daglare — SPEC §8.12 row 133.1.
 #[cfg(test)]
 mod tests {
     use super::*;
     use jackioh_engine::testkit::PlayerId::{P1, P2};
     use jackioh_engine::testkit::*;
 
-    /// The two cards it is the fusion of (S+ #110 and #115).
     const INGREDIENTS: [&str; 2] = ["stinkyscapeplus-110", "stinkyscapeplus-115"];
     const FODDER: &str = "stand-in (0) 1/1";
     const WALL: &str = "stand-in (0) 40/60"; // strikes back for 40: only Ranged saves an attacker
     const ATTACK: [i32; 2] = [3, 6];
     const HEALTH: [i32; 2] = [2, 4];
 
-    /// The card on p1's field, p1 to move.
     fn on_field(radiant: bool, enemies: Value) -> Scenario {
         crate::weapon_board("s133-1", json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!({ "field": enemies }))
     }
 
-    /// The card in hand with `fodder` units to pay its Tribute.
+    /// In hand, with `fodder` units to pay its Tribute.
     fn in_hand(radiant: bool, fodder: usize) -> Scenario {
         crate::weapon_board(
             "s133-1",

@@ -1,8 +1,4 @@
-//! SPEC §8.13 IA #192 Become the Data ((4) Spell, Mythic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Swap decks with your opponent. Draw two cards."
-//!   Radiant: "Swap decks with your opponent. Draw three cards."
-//!
-//! Built by C8 (#4592). R4592000, R4592002.
+//! SPEC §8.13 IA #192 Become the Data (R4577000, R4592000, R4592002).
 
 use jackioh_engine::effects::{draw, swap_library};
 use jackioh_engine::prelude::*;
@@ -29,7 +25,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #192 Become the Data — SPEC §8.13 row 192.
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -61,16 +56,13 @@ mod tests {
         fn r4592002_swaps_decks_and_draws_two_from_new_deck() {
             let mut s = board(false);
             s.play(ID, json!({}));
-            // P1 drew 2 cards from what was P2's deck
             let hand = s.hand(P1);
             assert_eq!(hand.len(), 2);
             assert_eq!(hand[0].def_id, CARD_P2);
             assert_eq!(hand[1].def_id, CARD_P2);
 
-            // Cards drawn started in P2's deck
             assert!(jackioh_engine::origin::started_in_opponents_deck(&hand[0]));
 
-            // P2's library now has P1's original cards
             assert_eq!(s.state().players[P2].library[0].def_id, CARD_P1);
         }
     }

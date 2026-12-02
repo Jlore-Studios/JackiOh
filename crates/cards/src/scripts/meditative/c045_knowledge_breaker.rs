@@ -1,21 +1,11 @@
-//! M #45 Knowledge Breaker (SPEC §8.8 row 45): (1) Unit, CN, KY, Catalyst, Legendary, 1/3 → 2/6.
-//!
-//! Base:    "Cloaked
-//!           Cry: Nerf all other CN and KY cards on the field and in hands.
-//!           Death: Shuffle a Knowledge Breaker Prime into your deck."
-//! Radiant: "Cloaked
-//!           Cry: Nerf all other CN and KY cards on the field and in hands {times|time|times}.
-//!           Death: Shuffle a Radiant Knowledge Breaker Prime into your deck."
-//!          (Divine Shield too until issue #4292.)
-//! Engine:
-//! - Cloaked (§6.1, R783004): catalog data, so it may be set face-down from its controller's hand.
-//! - Cry: `degrade` over every other CN or KY card on fields and in hands, `times`; a card in
-//!   Chinese is CN (R1176000).
+//! M #45 Knowledge Breaker (SPEC §8.8 row 45, §6.1; R783004, R1176000, R1040, R767000).
+//! - Cloaked is catalog data (R783004): it may be set face-down from its controller's hand.
+//! - Cry: `degrade` over every other CN or KY card on fields and in hands, `times`; a card in Chinese is CN
+//!   (R1176000).
 //! - Death: `shuffle_into` the Prime, Radiant on the Radiant face (C+ #38's shape).
 //!
-//! Issue #4783 took "Aura: Your Units are Cloaked." off both faces and gave the card Cloaked itself;
-//! `script_v0_6_13h` keeps the Aura, Cloaked for the Units in its controller's hand while it acts
-//! (`cloak_hand_aura`, R1040), for the replays after v0.5.2 through v0.6.13h (R767000).
+//! `script_v0_6_13h` keeps the old Aura, Cloaked for the Units in its controller's hand while it acts
+//! (`cloak_hand_aura`, R1040), for replays through v0.6.13h (R767000).
 
 use jackioh_engine::alt_play::cloak_hand_aura;
 use jackioh_engine::prelude::*;
@@ -24,13 +14,11 @@ pub const ID: &str = "meditative-045";
 
 const PRIME: &str = "meditative-045-1";
 
-/// The zones the Cry Nerfs in: the fields and the hands (#2179).
 const NERFED_ZONES: &[&str] = &["field", "hand"];
 /// Through v0.5.2: the decks too.
 const NERFED_ZONES_V0_5_2: &[&str] = &["field", "hand", "library"];
 
-/// One face: `zones` are where the Cry Nerfs, and `aura` whether it lends its controller's hand Units
-/// Cloaked, as through v0.6.13h.
+/// `zones`: where the Cry Nerfs; `aura`: whether it lends its controller's hand Units Cloaked (through v0.6.13h).
 fn breaker(radiant: bool, zones: &'static [&'static str], aura: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -64,8 +52,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: after v0.5.2 through v0.6.13h its Aura lent its controller's hand Units Cloaked (issue
-/// #4783); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays through v0.6.13h, whose Aura Cloaked its controller's hand Units; `KEPT_SCRIPTS` folds them.
 pub fn script_v0_6_13h() -> CardScripts {
     CardScripts {
         base: breaker(false, NERFED_ZONES, true),
@@ -73,7 +60,7 @@ pub fn script_v0_6_13h() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.2 the Cry Nerfed the decks too; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays through v0.5.2, when the Cry Nerfed the decks too; `KEPT_SCRIPTS` folds them.
 pub fn script_v0_5_2() -> CardScripts {
     CardScripts {
         base: breaker(false, NERFED_ZONES_V0_5_2, true),
@@ -81,7 +68,6 @@ pub fn script_v0_5_2() -> CardScripts {
     }
 }
 
-// M #45 Knowledge Breaker — SPEC §8.8 row 45, BUILD M10 row M 45.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::alt_play::CLOAKED_REVEAL;
@@ -99,8 +85,7 @@ mod tests {
     const VANILLA: &str = "core-008";
     const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
 
-    /// The cards a Nerf changed. A card of a hidden pile the scope's filters left out is cued with
-    /// no change (R440), so a cue is not a Nerf.
+    /// The cards a Nerf changed (a cue is not a Nerf, R440).
     fn degraded_ids(s: &Scenario) -> Vec<String> {
         s.events()
             .iter()
@@ -113,7 +98,7 @@ mod tests {
             .collect()
     }
 
-    /// The cards of a hidden pile the Nerf cued without changing them (R440).
+    /// Hidden-pile cards the Nerf cued without changing them (R440).
     fn cued_ids(s: &Scenario) -> Vec<String> {
         s.events()
             .iter()
@@ -129,9 +114,8 @@ mod tests {
             .collect()
     }
 
-    /// Breaker in p1's hand; CN/KY cards spread over both fields, hands and decks; a vanilla
-    /// control on each side. On the field a Nerf moves no cost (R1748000), so each Printer there is
-    /// Radiant, whose declared `setCost` a Nerf can move.
+    /// Breaker in p1's hand; CN/KY cards over both fields, hands and decks, a vanilla control per side. Printers are
+    /// Radiant: a Nerf moves no cost on the field (R1748000) but can move their declared `setCost`.
     fn spread_board(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -153,7 +137,6 @@ mod tests {
         }))
     }
 
-    /// Every H1B Printer of a side: a Field Spell, so the one on the field stands in the backrow.
     fn cnky_ids(s: &Scenario, player: PlayerId) -> Vec<String> {
         let state = s.state();
         let side = &state.players[player];
@@ -209,9 +192,8 @@ mod tests {
             .collect()
     }
 
-    /// R767000: `run` under the scripts kept for v0.6.13h, whose Aura lent its controller's hand Units
-    /// Cloaked while it acted (R1040); issue #4783 took the Aura away. The face-down plays and reveals
-    /// the tests below make through it are every Cloaked card's (R783004, R1041, R1046, R4237000).
+    /// R767000: `run` under the scripts kept for v0.6.13h (Aura, R1040). The face-down plays and reveals below are
+    /// every Cloaked card's (R783004, R1041, R1046, R4237000).
     fn under_aura<T>(run: impl FnOnce() -> T) -> T {
         crate::under_kept(
             BREAKER,
@@ -257,14 +239,13 @@ mod tests {
             for id in before_p1.iter().chain(before_p2.iter()) {
                 assert_eq!(degraded.iter().filter(|hit| *hit == id).count(), 1, "{id}");
             }
-            // #2179: a deck is out of its scope, so no card in one is Nerfed or cued.
+            // A deck is out of scope: no card in one is Nerfed or cued.
             for id in &decks {
                 assert!(!s.events().iter().any(|event| {
                     matches!(event, GameEvent::Degraded { instance_id, .. } if instance_id == id)
                 }), "{id} in a deck was touched");
             }
-            // Itself is excluded, and the vanilla controls are untouched: the one in p1's hidden
-            // hand is only cued (R440), the one on p2's field gets no event at all.
+            // Itself and the vanilla controls are untouched (p1's hidden-hand one only cued, R440).
             assert!(!degraded.contains(&breaker.id));
             let state = s.state();
             let hidden_vanillas: Vec<String> = state.players[P1]
@@ -326,15 +307,14 @@ mod tests {
                 assert_eq!(unit.def_id, VANILLA);
                 assert_eq!(unit.face_up, Some(true));
                 assert_eq!(unit.set_as, None);
-                // R4237000: it entered that zone now, so it is summoning sick until its controller's next turn.
+                // R4237000: summoning sick until its controller's next turn.
                 assert!(s.attacks_of(&unit).is_empty());
                 s.end_turn().end_turn();
                 assert!(!s.attacks_of(&unit).is_empty());
             });
         }
 
-        /// Issue #4783: both faces print Cloaked, so it may be set face-down from its controller's hand
-        /// at its own price (R783004).
+        /// Both faces print Cloaked: settable face-down from hand at its own price (R783004).
         #[test]
         fn r783004_it_prints_cloaked_on_both_faces_and_may_be_set_face_down() {
             let def = crate::card_def(BREAKER);
@@ -378,8 +358,7 @@ mod tests {
             assert!(degraded_ids(&s).contains(&printer), "the Cry Nerfed p2's Printer");
         }
 
-        /// Issue #4783: it has no Aura, so the Units in its controller's hand are not Cloaked while it
-        /// acts (R1040 holds only for the replays of v0.6.13h and before).
+        /// No Aura: hand Units are not Cloaked (R1040 holds for replays through v0.6.13h).
         #[test]
         fn it_lends_its_hand_units_no_cloaked_since_issue_4783() {
             for radiant_face in [false, true] {
@@ -413,7 +392,6 @@ mod tests {
                     "p2": { "hand": [VANILLA], "field": [{ "def": VANILLA, "lane": 1 }] },
                 }));
                 let breaker = s.unit(P1, 2).expect("the Breaker");
-                // Hit Job destroys it: its Death shuffles exactly one Prime.
                 s.play(
                     HIT_JOB,
                     json!({ "targets": [{ "pick": "instance", "instanceId": breaker.id }] }),
@@ -428,9 +406,8 @@ mod tests {
 
         #[test]
         fn m25_is_skipped() {
-            // M 25 carries a granted CN tag: the Nerf's tag-filtered scope cannot reach it while it
-            // acts on the field (ME-TRIBAL). The Printer beside it is Radiant, so a Nerf has its
-            // declared `setCost` to move where its cost is out of reach (R1748000).
+            // M 25 carries a granted CN tag: the Nerf's tag-filtered scope cannot reach it on the field
+            // (ME-TRIBAL). The Printer beside it is Radiant, so a Nerf has its declared `setCost` to move (R1748000).
             const FELINOR: &str = "meditative-025";
             let mut s = scenario(json!({
                 "seed": "breaker-felinor",
@@ -481,8 +458,7 @@ mod tests {
         #[test]
         fn r1040_r1046_a_set_unit_pays_its_own_price_takes_no_targets_and_shows_as_a_trap() {
             under_aura(|| {
-                // Speciesist (2): its Cry targets an enemy non-Human, but set face-down it names none and its
-                // text is dormant.
+                // Speciesist (2): set face-down it names no target, its text dormant.
                 let mut s = scenario(json!({
                     "seed": "breaker-set-price",
                     "p1": { "mana": 5, "hand": [SPECIESIST, VANILLA], "field": [{ "def": BREAKER, "lane": 1 }], "library": [VANILLA] },
@@ -631,7 +607,6 @@ mod tests {
         #[test]
         fn r1040_the_opponents_units_are_not_cloaked() {
             under_aura(|| {
-                // p2's own turn, so its plays are listed at all; the Breaker acts on p1's side.
                 let s = scenario(json!({
                     "seed": "breaker-foe",
                     "active": "p2",
@@ -657,8 +632,6 @@ mod tests {
         #[test]
         fn r1042_radiant_nerfs_twice_on_fields_and_in_hands_with_no_divine_shield_since_issue_4292() {
             let def = crate::card_def(BREAKER);
-            // Its Radiant face printed Divine Shield until issue #4292; since issue #4783 it prints
-            // Cloaked alone, as the base.
             assert_eq!(def.radiant.keywords, vec![Keyword::Cloaked]);
             assert_eq!(def.base.keywords, vec![Keyword::Cloaked]);
             let mut s = spread_board("breaker-cry-radiant", true);
@@ -678,8 +651,7 @@ mod tests {
                 .filter(|id| !decks.contains(id))
                 .collect();
             assert_eq!(reached.len(), 4);
-            // Each Printer down from (3) to (2): a Nerf that lifts the cost has two steps left under
-            // the cap of (4), so both Nerfs change something.
+            // Each Printer from (3) to (2): a Nerf that lifts the cost has two steps left under the cap of (4).
             for id in &reached {
                 s.card_mut(id.as_str()).cost_mod = -1;
             }

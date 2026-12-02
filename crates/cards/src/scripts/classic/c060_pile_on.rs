@@ -1,12 +1,5 @@
-//! C #60 Pile On (SPEC §8.6 row 60; §6.2 Replacement, §6.3 Recruit, §2.3; R1, R11, R33, R80, R275). Spell,
-//! cost 5, Epic.
-//!   Base:    "Recruit every permanent in your deck.\nIf this would go to your graveyard, put it on the
-//!            bottom of your deck instead."
-//!   Radiant: "Recruit every permanent in your deck." (the clause dropped on purpose, R275)
-//!   Engine:  `recruitAll`: the deck top down, each permanent into its row while that row has an open
-//!            zone, Traps face-down (R33), no Cry (R1); Spells and unit-token cards stay (R11). The base
-//!            clause is a replacement on this card's own move to its graveyard — resolving, discarded,
-//!            burned — to the bottom of the deck; a full deck turns it away (R80).
+//! C #60 Pile On (SPEC §8.6 row 60; §6.2 Replacement, §6.3 Recruit, §2.3; R1, R11, R33, R80, R275).
+//! `recruitAll`: the deck top down, each permanent into its row while it has an open zone, Traps face-down (R33), no Cry (R1); Spells and unit-token cards stay (R11). The base clause replaces this card's own move to its graveyard; a full deck turns it away (R80). Radiant drops it on purpose (R275).
 
 use jackioh_engine::effects::recruit_all;
 use jackioh_engine::prelude::*;
@@ -31,8 +24,7 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // The Radiant face drops the return (SPEC §8.6 row 60): the same Recruit, and this Spell goes to the
-    // graveyard as any Spell does.
+    // Radiant drops the return: this Spell goes to the graveyard as any Spell does.
     let radiant = Script {
         cry: base.cry.clone(),
         ..Script::default()
@@ -41,8 +33,8 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// The deck holds Core cards with their own tests; Speciesist's Cry would destroy an enemy Unit, which a
-// Recruit never fires (R1); a Rush Token card stands for a unit-token card a deck may hold (R11).
+// Speciesist's Cry would destroy an enemy Unit, which a Recruit never fires (R1); a Rush Token card
+// stands for a unit-token card a deck may hold (R11).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -52,14 +44,14 @@ mod tests {
 
     const PILE_ON: &str = "classic-060";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const GARY: &str = "core-004"; // Gary the Gambler: Cry: flip a coin 6 times
-    const SPECIESIST: &str = "core-002"; // Speciesist: Cry: destroy target enemy non-Human Unit
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
-    const BREAD: &str = "core-018"; // Bread and Butter: a Field Trap
+    const GARY: &str = "core-004"; // Gary the Gambler
+    const SPECIESIST: &str = "core-002"; // Speciesist
+    const MANA_WELL: &str = "core-006"; // Mana Well
+    const SHEEPISH: &str = "core-041"; // Sheepish
+    const BREAD: &str = "core-018"; // Bread and Butter
     const STOCKPILE: &str = "core-005"; // Stockpile: draw 2, heal 2
-    const LUNAR: &str = "core-035"; // Lunar Eclipse: a Spell
-    const ZAO_GAO: &str = "core-080"; // Zao Gao: discard 2 random cards; summon 2 Rush Tokens
+    const LUNAR: &str = "core-035"; // Lunar Eclipse
+    const ZAO_GAO: &str = "core-080"; // Zao Gao
     const RUSH_TOKEN: &str = "core-t-rush";
     const FILLER: &str = "core-005";
 

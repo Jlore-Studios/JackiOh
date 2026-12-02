@@ -1,18 +1,12 @@
-//! SPEC §8.14 FvH #43 Dragon's Bane ((2) Unit, Epic, 3/5 → 6/10), a card of the held Felinors vs Humans set
-//! (R5235000).
-//!   Base:    "End of turn: Deal {damage} damage to a random enemy." (damage 5)
-//!   Radiant: "Pierce\nEnd of turn: Deal {damage} damage to a random enemy, twice." (damage 5)
-//!
-//! Engine: at the end of its controller's turn (R62), `damage_random_enemies` of count 1 and the declared
-//! `damage`: the enemy hero or a standing enemy Unit (R60, R1860004). The Radiant face runs it twice, each
-//! hit its own pick, so one enemy may take both and a destroyed one is not picked again. The Radiant face's
-//! Pierce is catalog data, read off the source for every hit it deals (R346). Built by S01 (#5251).
+//! SPEC §8.14 FvH #43 Dragon's Bane (R5235000).
+//! End of its controller's turn (R62): `damage_random_enemies` of count 1, the enemy hero or a standing enemy
+//! Unit (R60, R1860004). Radiant: twice, each hit its own pick, so one enemy may take both and a destroyed
+//! one is not picked again; its Pierce is read off the source for every hit (R346).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-043";
 
-/// "Deal {damage} damage to a random enemy", `hits` times, each its own pick.
 fn dragons_bain(hits: usize) -> Script {
     Script {
         end_of_turn: Some(hook(move |ctx| {
@@ -32,7 +26,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #43 Dragon's Bane — SPEC §8.14 row 43 (R62, R60, R346).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P2;
@@ -41,10 +34,9 @@ mod tests {
     use super::ID;
     use crate::{filler, scenario};
 
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
+    const FILLER: &str = "core-005"; // Stockpile: always playable, so no turn ends by itself.
 
-    /// Dragon's Bane (`radiant` its face) stands on p1's side, the enemy side empty, the enemy hero with
-    /// `armor`.
+    /// Dragon's Bane on p1's side, the enemy side empty, the enemy hero with `armor`.
     fn standing(radiant: bool, armor: i32) -> Scenario {
         scenario(json!({
             "p1": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant }], "library": filler(4) },

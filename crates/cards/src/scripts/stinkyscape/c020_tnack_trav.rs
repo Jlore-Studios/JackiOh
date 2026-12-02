@@ -1,20 +1,14 @@
-//! S #20 Tnack Trav (SPEC §8.10 row 20): (2) Unit, Epic, 6/6 → 12/12, of the Stinkyscape
-//! set. Not Tmack Trav, S #94 (ST9).
-//!   Base:    "Cry: Copy the text of a Legendary or Mythic Unit on the field."
-//!   Radiant: "Cry: Copy the Radiant text of a Legendary or Mythic Unit on the field."
-//! Engine: Cry (R1): a declared target (R81), a Unit on the field, either side, not itself, whose rarity
-//! is Legendary or Mythic (a token's is Token, whatever it printed; ST-S17-1, R1876003);
-//! `copy_unit_text` (R1850000): its keywords, aura, triggers, hooks, Death, Activates and numbers on this
-//! body until it leaves the field (R78), its own name, cost, type, tags, rarity and stats kept; the
-//! copied Cry does not run. A copied Aura that draws keywords (Keymaster Keenus's, Shockwave447's)
+//! S #20 Tnack Trav (SPEC §8.10 row 20). Not Tmack Trav, S #94.
+//! Cry (R1): a declared target (R81), a Unit on the field, either side, not itself, of Legendary or Mythic
+//! rarity (a token's is Token, whatever it printed; R1876003); `copy_unit_text` (R1850000): keywords, aura,
+//! triggers, hooks, Death, Activates and numbers onto this body until it leaves the field (R78); name,
+//! cost, type, tags, rarity and stats kept; the copied Cry does not run. A copied Aura that draws keywords
 //! draws this card's own as the copy lands (R4839000). An Immutable Tnack Trav copies nothing.
-//! Radiant: `radiant: true`, the target's Radiant text. No target, nothing.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-020";
 
-/// The target check's name (`TargetFilter.check`).
 const LEGEND: &str = "legendOrMythic";
 
 fn trav(radiant: bool) -> Script {
@@ -52,7 +46,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #20 Tnack Trav — SPEC §8.10 row 20, BUILD M12 row S 20 (R1850000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::{drawn_combat_keywords, random_pool_keywords};
@@ -62,7 +55,7 @@ mod tests {
     use super::ID;
     use crate::{filler, scenario};
 
-    /// C #80 BOOM! Big Max, Legendary: Rush, Trample, Indestructible, Crater; Radiant: Charge for Rush.
+    /// C #80 BOOM! Big Max, Legendary.
     const BIG_MAX: &str = "classic-080";
     /// S #114 Arctic Citadel, Epic.
     const CITADEL: &str = "stinkyscape-114";
@@ -70,10 +63,10 @@ mod tests {
     const FILLER: &str = "core-005";
     /// C+ #73.1 Classic Golem, a unit token printed Legendary: its rarity is Token.
     const GOLEM: &str = "classicplus-073-1";
-    const CORE_SYSTEM: &str = "stinkyscape-117"; // Core System: "Bounce all permanents. …"
-    /// M #65 Keymaster Keenus, Legendary: "Equip. Has {keywords} random combat keywords."
+    const CORE_SYSTEM: &str = "stinkyscape-117"; // Core System
+    /// M #65 Keymaster Keenus, Legendary.
     const KEENUS: &str = "meditative-065";
-    /// S #111 Shockwave447, Mythic: "Has {keywords} random combat keywords. Cry: …"
+    /// S #111 Shockwave447, Mythic.
     const SHOCKWAVE: &str = "stinkyscape-111";
     /// Keenus's `keywords`, base and Radiant, and Shockwave447's base one.
     const KEENUS_KEYWORDS: usize = 5;
@@ -96,7 +89,6 @@ mod tests {
         json!({ "targets": [{ "pick": "instance", "instanceId": card.id }], "zone": 1 })
     }
 
-    /// The targets of each play p1 is offered of the Tnack Trav in their hand, one list per play.
     fn offered(s: &Scenario) -> Vec<Vec<Selection>> {
         let trav = s.hand(P1).into_iter().find(|card| card.def_id == ID).expect("Tnack Trav in hand");
         s.plays_of(&trav)
@@ -108,7 +100,7 @@ mod tests {
             .collect()
     }
 
-    /// The card's list of drawn combat keywords, as kinds in draw order (R3778000).
+    /// The card's drawn combat keywords as kinds in draw order (R3778000).
     fn drawn(s: &Scenario, card: &CardInstance) -> Vec<KeywordKind> {
         drawn_combat_keywords(s.card(&card.id), None)
             .iter()
@@ -116,7 +108,7 @@ mod tests {
             .collect()
     }
 
-    /// `count` different keywords of R21's combat keyword pool.
+    /// `count` different keywords of R21's pool.
     fn assert_pool_draw(kinds: &[KeywordKind], count: usize) {
         assert_eq!(kinds.len(), count, "{kinds:?}");
         let pool: Vec<KeywordKind> = random_pool_keywords().iter().map(Keyword::kind).collect();
@@ -127,7 +119,6 @@ mod tests {
         assert_eq!(unique.len(), count, "no repeats: {kinds:?}");
     }
 
-    /// Keenus played to lane 1, then a Tnack Trav (Radiant when `radiant`) copying it in lane 3.
     fn copies_keenus(seed: &str, radiant: bool) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "seed": seed,

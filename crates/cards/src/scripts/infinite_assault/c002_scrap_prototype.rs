@@ -1,17 +1,12 @@
-//! SPEC §8.13 IA #2 Scrap Prototype ((0) Unit, Common, 1/2 → 2/4), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Death: Shuffle a copy of this with +{buff}/+{buff} into your deck." (buff 1)
-//!   Radiant: "Death: Shuffle two copies of this with +{buff}/+{buff} into your deck." (buff 2)
-//!
-//! Core #90.1 Super-Virus's copies (R57: fresh copies of the face that died, with its riders), each
-//! with `shuffleInto`'s `buff` (R4577002): a fresh copy carries no buff of the card that died, so a
-//! copy of a copy is no bigger than the first. A full library refuses a copy (R80, R316).
+//! SPEC §8.13 IA #2 Scrap Prototype (R4577000).
+//! Core #90.1's fresh copies of the face that died, riders included (R57), each with `shuffleInto`'s `buff`
+//! (R4577002): a copy of a copy is no bigger than the first. A full library refuses a copy (R80, R316).
 
 use jackioh_engine::effects::shuffle_into;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-002";
 
-/// "a copy", Radiant "two copies".
 const COPIES: i32 = 1;
 const RADIANT_COPIES: i32 = 2;
 
@@ -42,7 +37,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #2 Scrap Prototype — SPEC §8.13 row 2 (R4577002).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -51,7 +45,7 @@ mod tests {
 
     use crate::scenario;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill
+    const HIT_JOB: &str = "core-016"; // Hit Job
     const FILLER: &str = "stand-in (0) Spell";
 
     fn board(radiant: bool) -> Scenario {

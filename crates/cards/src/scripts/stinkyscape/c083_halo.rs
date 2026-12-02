@@ -1,30 +1,24 @@
-//! Stinkyscape #83 Halo (SPEC §8.10 row 83). Unit 3/1 → 6/1, cost 4, Epic.
-//!   Base:    "Cry: Discover a Rare Weapon and Equip it into this, {weapons|time|times}." — weapons 2
-//!   Radiant: "Cry: Discover an Epic Weapon and Equip it into this, {weapons|time|times}." — weapons 2
-//!
-//! R4285003: the Cry is one `equip_picks` (R1841002), a standard Discover of three (§6) of the Weapon-tagged
-//! cards of the rarity, the pool naming its set so that it reaches them whether or not the set ships (R1420,
-//! R1857000), and the one card picked is fused into this `weapons` times (`copies`), each its own fusion
-//! (R102) of a fresh copy, not made Radiant, with its Activate (R1751000): no Cry, no hand. The fusion wears
-//! the face its kept host wears (R77), so a Radiant Halo wields its Weapons' Radiant faces. Its Radiant 6/1
-//! on a 3/1 base is R275's named exception (R4285006). Since #2521 it is no Starship Piece, and the Weapons
-//! it takes, each a piece, leave it none (R1852001), so its death fuses nothing (R1852000 reads the
-//! keyword). Kept for replays (R767000): through v0.6.7k it was a 2/2 (Radiant 4/4) making `weapons` (3)
-//! picks in turn, each a choice of two, "Choose one of 2 Rare Weapons and Equip it into this, 3 times"
-//! (`script_v0_6_7k`, issue #4285); through v0.6.6h each pick was a Discover of three, "Discover 3 Rare
-//! Weapons" (`script_v0_6_6h`, issue #4154).
+//! Stinkyscape #83 Halo (SPEC §8.10 row 83, §6, R4285003, R1841002, R1420, R1857000, R102, R1751000, R77, R275, R4285006, R1852001, R1852000, R767000).
+//! One `equip_picks`: a Discover of three of the Weapon-tagged cards of the rarity, the pool naming its
+//! set so it reaches them whether or not the set ships; the one card picked is fused into this
+//! `weapons` times (`copies`), each its own fusion (R102) of a fresh copy, not made Radiant: no Cry, no
+//! hand. The fusion wears its kept host's face (R77), so a Radiant Halo wields Radiant Weapons. Its
+//! Radiant 6/1 on a 3/1 base is R275's named exception (R4285006). No Starship Piece, and its Weapons,
+//! each a piece, leave it none, so its death fuses nothing. Kept for replays: `script_v0_6_7k` (through
+//! v0.6.7k: `weapons` picks in turn, each a choice of two) and `script_v0_6_6h` (through v0.6.6h: each
+//! pick a Discover of three).
 
 use jackioh_engine::effects::equip_picks;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-083";
 
-/// R4285003: "Equip it into this, twice": the declared `weapons`, how many times the one pick is fused in.
+/// R4285003: the declared `weapons`, how many times the one pick is fused in.
 const COPIES: i32 = 2;
-/// "Discover 3": the picks through v0.6.7k, the declared `weapons` since #2657 (R2657006), printed before,
-/// as a replay of an older version reads it (`param_or`).
+/// "Discover 3": the picks through v0.6.7k, the declared `weapons` (R2657006); `param_or` serves
+/// replays of older versions.
 const PICKS: i32 = 3;
-/// R4154104: "choose one of 2": each pick's offer, from issue #4154 through v0.6.7k.
+/// R4154104: each pick's offer of 2, from #4154 through v0.6.7k.
 const OPTIONS: i32 = 2;
 
 /// R4285003: one Discover of `rarity` Weapons, its pick Equipped into this `weapons` times.
@@ -41,8 +35,7 @@ fn arm_twice(rarity: Rarity) -> Script {
 }
 
 /// R1862002, R4154104: through v0.6.7k, `weapons` times (the printed PICKS when `declared` is false, as
-/// through v0.5.9f), a choice of `options` `rarity` Weapons (a Discover's three when `None`, through
-/// v0.6.6h), Equipped into this.
+/// through v0.5.9f), a choice of `options` `rarity` Weapons (a Discover's three when `None`).
 fn arm(rarity: Rarity, options: Option<i32>, declared: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -71,8 +64,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R4285003: after v0.6.6h through v0.6.7k the Cry made `weapons` picks in turn, each a choice of
-/// two (issue #4285); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000, R4285003: after v0.6.6h through v0.6.7k the Cry made `weapons` picks in turn, each a choice
+/// of two; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_7k() -> CardScripts {
     CardScripts {
         base: arm(Rarity::Rare, Some(OPTIONS), true),
@@ -80,8 +73,8 @@ pub fn script_v0_6_7k() -> CardScripts {
     }
 }
 
-/// R767000: after v0.5.9f through v0.6.6h each pick was a Discover of three (issue #4154); `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: after v0.5.9f through v0.6.6h each pick was a Discover of three; `KEPT_SCRIPTS` folds
+/// those replays under it.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: arm(Rarity::Rare, None, true),
@@ -90,9 +83,9 @@ pub fn script_v0_6_6h() -> CardScripts {
 }
 
 /// R767000, R2657006: the same Discover of three through v0.5.9f, kept apart because those versions
-/// declared no `weapons`: it printed "Discover 3", so it makes PICKS picks and reads no `weapons`, which
-/// a past version of then (R3538002) would read off the catalog's card now (R3574001), 2 and copies
-/// since #4285; `KEPT_SCRIPTS` folds those replays under it.
+/// declared no `weapons`: it makes PICKS picks and reads no `weapons`, which a past version of then
+/// (R3538002) would read off the catalog's card now (R3574001); `KEPT_SCRIPTS` folds those replays
+/// under it.
 pub fn script_v0_5_9f() -> CardScripts {
     CardScripts {
         base: arm(Rarity::Rare, None, false),
@@ -100,8 +93,6 @@ pub fn script_v0_5_9f() -> CardScripts {
     }
 }
 
-// Stinkyscape #83 Halo — SPEC §8.10 row 83, BUILD M12 row S 83 (#2521; R4154104, R1841002, R1751000,
-// R1852001).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -113,10 +104,10 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
 
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
+    const FILLER: &str = "core-005"; // Stockpile
+    const HIT_JOB: &str = "core-016"; // Hit Job
 
-    /// The Rare and the Epic Weapons (§8.10 row 83).
+    /// The Rare and the Epic Weapons.
     const RARE: [&str; 6] = [
         "stinkyscape-050",
         "stinkyscape-051",
@@ -134,7 +125,7 @@ mod tests {
         "stinkyscape-143",
     ];
 
-    /// The catalog row through v0.6.7k: 2/2 (Radiant 4/4), `weapons` 3 (issue #4285).
+    /// The catalog row through v0.6.7k: 2/2 (Radiant 4/4), `weapons` 3.
     fn old_row(def: &mut CardDef) {
         def.params = serde_json::from_value(json!([
             { "key": "weapons", "base": PICKS, "radiant": PICKS, "better": "up", "step": 1, "min": 1, "read": "cry" }
@@ -146,14 +137,13 @@ mod tests {
         def.radiant.health = Some(4);
     }
 
-    /// Halo played on the face `radiant`: `picks` Discovers in turn, each offering `options` of `pool`
-    /// (fewer once the pool runs short), the first taken and fused in `copies` times.
+    /// Halo on the face `radiant`: `picks` Discovers in turn, each offering `options` of `pool`, the
+    /// first taken and fused in `copies` times.
     fn arms(radiant: bool, pool: &[&str], options: usize, picks: i32, copies: i32) -> (Scenario, String) {
         arms_of(ID, radiant, pool, options, picks, copies)
     }
 
-    /// `arms` of the definition `def`, a past version's id among them, the card in hand turned into it as
-    /// a Transform does (R3538002).
+    /// `arms` of the definition `def`, the card in hand turned into it as a Transform does (R3538002).
     fn arms_of(
         def: &str,
         radiant: bool,
@@ -192,7 +182,7 @@ mod tests {
             let before = s.stats(host.as_str()).health;
             let fusions = fused_count(&s);
             s.answer(json!(offered[0]));
-            // R77: the fusion wears the face its kept host wears, so a Radiant host takes its picks'
+            // R77: the fusion wears its kept host's face: a Radiant host takes its picks' Radiant health.
             let def = crate::card_def(&offered[0]);
             let gained = if radiant {
                 def.radiant.health
@@ -221,8 +211,7 @@ mod tests {
             .count()
     }
 
-    /// The host takes its Weapons' Activates that turn, and is no Starship Piece: each Weapon is one,
-    /// the kept host none (R1852001).
+    /// The host takes its Weapons' Activates that turn and is no Starship Piece (R1852001).
     fn armed(s: &Scenario, host: &str) {
         let card = s.card(host).clone();
         assert!(!activate_actions_for(s.state(), P1, &card).is_empty());
@@ -247,8 +236,8 @@ mod tests {
             s.expect_stats(ID, json!({ "attack": 3, "health": 1 }));
         }
 
-        /// R767000, R4285003: through v0.6.7k a 2/2 whose Cry offered two Weapons of its rarity, three
-        /// times in turn, and equipped each once (issue #4285).
+        /// R767000, R4285003: through v0.6.7k a 2/2 whose Cry offered two Weapons, three times in turn,
+        /// equipping each once.
         #[test]
         fn r767000_r4154104_the_script_kept_for_v0_6_7k_offers_two_weapons_three_times() {
             crate::under_kept_as(ID, script_v0_6_7k(), old_row, || {
@@ -257,7 +246,7 @@ mod tests {
             });
         }
 
-        /// R767000: through v0.6.6h each pick was a Discover of three (issue #4154).
+        /// R767000: through v0.6.6h each pick was a Discover of three.
         #[test]
         fn r767000_r1862002_the_script_kept_for_v0_6_6h_discovers_from_three() {
             crate::under_kept_as(ID, script_v0_6_6h(), old_row, || {
@@ -266,8 +255,8 @@ mod tests {
             });
         }
 
-        /// R767000, R3574001: a past version of v0.5.9f or before (R3538002), which declared no `weapons`
-        /// and printed "Discover 3 Rare Weapons", makes three Discovers, not the catalog's `weapons` now.
+        /// R767000, R3574001: a past version of v0.5.9f or before (R3538002), which declared no `weapons`,
+        /// makes three Discovers, not the catalog's `weapons` now.
         #[test]
         fn r3574001_a_past_version_through_v0_5_9f_still_discovers_three_times() {
             crate::register_all();

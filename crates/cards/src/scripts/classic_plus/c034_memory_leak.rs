@@ -1,14 +1,9 @@
-//! C+ #34 Memory Leak (SPEC §8.7 row 34): (1) Field Spell, Epic (issue #4154: was (2); #2521: was (3), and gained Crater;
-//! issue #4285: lost Crater).
-//!   Base:    Choose one: "End of turn: Lock a random enemy zone"; or
-//!            "After your opponent plays a Unit or Field Spell, Lock its zone."
-//!   Radiant: both, no choice.
-//! From #2521 through v0.6.7k Crater was the catalog keyword on both faces, the engine's (§6.1), which Locked
-//! the backrow zone it entered as it entered (R1850006); since issue #4285 it prints none, catalog data a
-//! replay folds under (R767000), so no card-side code changed. The mode is declared with the play (R81) and
-//! remembered on the instance (`memory.mode`). "A random zone" is one of the opponent's ten not Locked
-//! yet (`lockRandomZone`, nothing when all are); "its zone" is where the played card landed, Locked
-//! once it resolves (a cast counts, R70).
+//! C+ #34 Memory Leak (SPEC §8.7 row 34).
+//! It prints no Crater since #4285; before, from #2521 through v0.6.7k, Crater (§6.1) Locked the backrow
+//! zone it entered (R1850006), catalog data a replay folds under (R767000). The mode is declared with
+//! the play (R81) and remembered on the instance (`memory.mode`). "A random zone" is one of the
+//! opponent's ten not Locked yet (`lockRandomZone`, nothing when all are); "its zone" is where the played
+//! card landed, Locked once it resolves (a cast counts, R70).
 
 use jackioh_engine::effects::{chosen_options, lock_played_zone, lock_random_zone, remember};
 use jackioh_engine::prelude::*;
@@ -45,7 +40,7 @@ where
             }
         })),
         triggers: vec![TriggerDef::new("memory-leak", &[GameEventType::CardResolved], move |ctx, event| {
-            // The condition is read in `run`, as a `when` would be for a trigger that is no trap (R2271000).
+            // R2271000: the condition is read in `run`, not a `when`.
             if has(&*ctx, AFTER_PLAY) && opponent_played_unit_or_field_spell(&*ctx, event) {
                 vec![lock_played_zone(json_as(json!({ "event": event })))]
             } else {
@@ -56,15 +51,14 @@ where
     }
 }
 
-/// R2476000: the line each remembered mode is, as the base face prints it.
 const MODE_LINES: [(&str, &str); 2] = [
     (END_OF_TURN, "End of turn: Lock a random enemy zone"),
     (AFTER_PLAY, "After your opponent plays a Unit or Field Spell, Lock its zone"),
 ];
 
-/// R2476000: the base face marks the line its play chose ("✓" after it), or, with none remembered (a
-/// Memory Leak that reached the field with no Cry), the dash after "Choose one", for it does nothing.
-/// On the field only, to both seats: the mode was chosen in a public play. R78 forgets it as it leaves.
+/// R2476000: the base face marks the line its play chose ("✓"), or, with none remembered (it reached the
+/// field with no Cry), the dash after "Choose one". On the field only, to both seats: the mode was
+/// chosen in a public play. R78 forgets it as it leaves.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -106,10 +100,8 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #34 Memory Leak — SPEC §8.7 row 34, BUILD M9 Classic+ row C+ 34 (the must-pass row): no Crater since
-// issue #4285 (from #2521 through v0.6.7k it Locked the backrow zone it entered, R1850006); the mode is chosen with the
-// play (R81) and kept in `memory.mode`; all ten zones Locked, nothing and no random draw (R129); a cast
-// counts (R70); a Locked unit zone takes a Reborn return there (R175, R688).
+// R1850006, R81, R129, R70, R175, R688: no Crater since #4285; all ten zones Locked do nothing and
+// draw nothing random; a Locked unit zone takes a Reborn return there.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -142,7 +134,6 @@ mod tests {
         units.chain(backrow).collect()
     }
 
-    /// p1 plays Memory Leak (base with `mode`, or the Radiant face with none).
     fn leak(mode: Option<&str>, p2: Value) -> Scenario {
         let mut s = scenario(json!({
             "p1": {
@@ -188,7 +179,6 @@ mod tests {
                 assert_eq!(leak(Some("afterPlay"), json!({})).card(LEAK).memory.get("mode"), Some(&json!("afterPlay")));
             }
 
-            /// Issue #4285: it prints no Crater, so the backrow zone it enters stays open.
             #[test]
             fn issue_4285_it_has_no_crater_and_its_own_zone_stays_open() {
                 crate::register_all();
@@ -218,16 +208,15 @@ mod tests {
                 crate::register_all();
                 let mut s = leak(Some("endOfTurn"), json!({}));
                 assert_eq!(locked_of(&s, P2).len(), 0);
-                // None of p1's zones: it has no Crater since issue #4285.
                 let own = locked_of(&s, P1);
                 assert_eq!(own.len(), 0);
                 let from = s.events().len();
-                s.end_turn(); // p1's end of turn: one Lock.
+                s.end_turn();
                 assert_eq!(locked_of(&s, P2).len(), 1);
                 assert_eq!(locked_of(&s, P1), own);
-                s.end_turn(); // p2's end of turn: none.
+                s.end_turn();
                 assert_eq!(locked_of(&s, P2).len(), 1);
-                s.end_turn(); // p1's again.
+                s.end_turn();
                 assert_eq!(locked_of(&s, P2).len(), 2);
                 assert!(
                     locked_events(&s.events()[from..])
@@ -283,7 +272,7 @@ mod tests {
                 let from = full.events().len();
                 full.end_turn();
                 assert!(locked_events(&full.events()[from..]).is_empty());
-                // p2's turn draws nothing random here either, so the cursor is untouched by the Leak.
+                // The cursor is untouched by the Leak.
                 assert_eq!(full.state().rng_cursor, cursor);
             }
 
@@ -328,7 +317,6 @@ mod tests {
                     .map(|at| at as i64)
                     .unwrap_or(-1);
                 assert!(locked > resolved);
-                // No end-of-turn Lock in this mode.
                 s.end_turn();
                 assert_eq!(locked_of(&s, P2).len(), 1);
             }
@@ -362,7 +350,6 @@ mod tests {
                 }));
                 s.play(LEAK, json!({ "modes": ["afterPlay"], "zone": 1 }));
                 s.play(MENACE, json!({}));
-                // Neither the Leak's zone (no Crater since issue #4285) nor the Menace's.
                 assert_eq!(locked_of(&s, P1).len(), 0);
                 assert_eq!(locked_of(&s, P2).len(), 0);
             }
@@ -377,7 +364,7 @@ mod tests {
                 s.end_turn();
                 s.play(MANA_WELL, json!({ "zone": 1 }));
                 assert_eq!(locked_of(&s, P2), vec![lane("backrow", 1)]);
-                s.end_turn(); // p2's end of turn: Wardrum casts a copy of Mana Well into an open zone.
+                s.end_turn(); // p2's end of turn: Wardrum casts a copy of Mana Well
                 let wells: Vec<i64> = (1..=5)
                     .filter(|lane| s.backrow(P2, *lane).map(|card| card.def_id).as_deref() == Some(MANA_WELL))
                     .map(i64::from)
@@ -415,7 +402,6 @@ mod tests {
         mod radiant {
             use super::*;
 
-            /// Issue #4285: no Crater on the Radiant face either.
             #[test]
             fn issue_4285_the_radiant_face_has_no_crater_either() {
                 let mut s = scenario(json!({
@@ -434,7 +420,7 @@ mod tests {
                 crate::register_all();
                 let mut s = leak(None, json!({ "hand": [MENACE, FILLER] }));
                 assert!(s.card(LEAK).memory.get("mode").is_none());
-                s.end_turn(); // p1's end of turn: one random Lock.
+                s.end_turn();
                 let after = locked_of(&s, P2);
                 assert_eq!(after.len(), 1);
                 let free = (1..=5).find(|at| !after.iter().any(|lock| *lock == lane("units", *at)));
@@ -446,7 +432,6 @@ mod tests {
         }
     }
 
-    /// R2476000: the base face marks the line its play chose, to both seats; each mode marks its own.
     #[test]
     fn r2476000_the_base_face_marks_the_mode_it_remembers() {
         for (mode, line) in [

@@ -1,13 +1,9 @@
-//! TG #37 Seance (SPEC §8.11 row TG 37; §2.4, §6.3 Add to hand, R12, R57, R78, R81, R97, R1242,
-//! R2198001): (2) Spell, Legendary, a card of the held Training Grounds set (R1420, R2194000).
-//!   Base:    "Add an exact copy of a permanent to your hand, keeping its cost changes."
-//!   Radiant: "Add an exact copy of a permanent to your hand. It costs ({setCost})." — 0.
-//!
-//! Engine: any permanent on either side's field (Core #34's, R81), then `add_to_hand { copyOf, exact }`
-//! (R1242, R2198001): a fresh card in its caster's hand, theirs to own and control (R12), the source
-//! staying, with R57's whole copy (face, buffs, keywords, Vanilla, `statsOverride`, `tuning`) and its
-//! price (`costMod`, `costOverride`); damage, exertion, counters, memory, Brittle and times-played start
-//! afresh. A full hand burns it (§2.4). The Radiant `costOverride: setCost` replaces the copied price.
+//! SPEC §8.11 TG #37 Seance (R1420, R2194000; §2.4, §6.3, R12, R57, R78, R81, R97, R1242, R2198001).
+//! Any permanent on either side's field (Core #34's, R81), then `add_to_hand { copyOf, exact }` (R1242,
+//! R2198001): a fresh card in its caster's hand (R12), the source staying, with R57's whole copy (face, buffs,
+//! keywords, Vanilla, `statsOverride`, `tuning`) and its price (`costMod`, `costOverride`); damage, exertion,
+//! counters, memory, Brittle and times-played start afresh. A full hand burns it (§2.4). The Radiant
+//! `costOverride: setCost` replaces the copied price.
 
 use jackioh_engine::prelude::*;
 
@@ -37,7 +33,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// TG #37 Seance — SPEC §8.11 row TG 37, BUILD M13 row TG 37.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;

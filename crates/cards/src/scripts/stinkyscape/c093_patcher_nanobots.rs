@@ -1,11 +1,6 @@
-//! SPEC §8.10 Stinkyscape 93 Patcher Nanobots, a card of the Stinkyscape set.
-//! (2) Unit, Common, 3/4 → 6/8: Starship Piece, Taunt.
-//! "Death: Heal your hero {heal}." — heal 6, Radiant 12.
-//!
-//! Engine: Starship Piece: its death fuses a copy into its owner's Dormant Starship, summoned
-//! first if they have none (R1852000). Death (§6.2): `heal` on its controller's hero as it died
-//! (R89), no cap on a hero (§6.3 Heal). The Radiant face runs the same script: its heal is the
-//! declared `heal` (R386).
+//! SPEC §8.10 Stinkyscape 93 Patcher Nanobots (§6.2, §6.3, R89, R386, R1852000).
+//! Starship Piece: its death fuses a copy into its owner's Dormant Starship, summoned first if they have
+//! none. Death heals the hero as it died, with no cap on a hero.
 
 use jackioh_engine::prelude::*;
 
@@ -21,13 +16,11 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // One script: the Radiant heal 12 is the declared `heal`, which `param` reads off the running
-    // face; its stats are the catalog's.
+    // Same script: the Radiant heal 12 is the declared `heal`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #93 Patcher Nanobots — SPEC §8.10 row 93, BUILD M12 row S 93 (R1852000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -104,8 +97,7 @@ mod tests {
 
         const RADIANT_HEAL: i32 = 12;
 
-        /// R4334000: a launched Starship holding a Radiant copy heals its hero the Radiant `heal`
-        /// when it dies, and shows it.
+        /// R4334000: a launched Starship holding a Radiant copy heals the Radiant `heal` when it dies.
         #[test]
         fn r4334000_a_starship_holding_a_radiant_copy_uses_its_radiant_number() {
             let (mut s, ship) = fam::piece_ship(

@@ -1,37 +1,17 @@
-//! SPEC §8.12 S+ #123 Oct, a card of the Stinkyscape+ set (R1420, R3535000). Built by S13 (#3560).
-//! 4/16
-//! **Tribute 2**
-//! **Can’t attack**
-//! **Can’t defend**
-//! **Flying**
-//! **End of turn:** Heal all allies 8 hp
-//! **Aura:** The first 5 damage allies would take per turn is nullified *{5 left}*
-//! \~\~\~
-//! 8/32
-//! **Tribute 2**
-//! **Can’t attack**
-//! **Can’t defend**
-//! **Flying**
-//! **End of turn:** Heal all allies 16 hp
-//! The first 10 damage allies would take per turn is nullified *{10 left}*
-//!
-//! Tribute 2 (Tribute 3 through v0.7.0, issue #5382, `script_before_5382`, R767000) is the script's
-//! `tribute` (R101); the pool is E6's per-turn damage pool
-//! (`StaticFlags.damage_pool`, R3550004), read through the declared `pool` (R386), after Armor. Issue #4292
-//! took the Radiant face's Armor 2, catalog data (R767000), so the pool soaks a hit's whole damage.
+//! SPEC §8.12 S+ #123 Oct (R1420, R3535000, R101, R3550004, R386, R767000).
+//! Tribute 2 is the script's `tribute` (R101); `script_before_5382` replays Tribute 3 (R767000). The pool is
+//! E6's per-turn damage pool (`StaticFlags.damage_pool`, R3550004), read through the declared `pool` (R386),
+//! after Armor, so it soaks a hit's whole damage.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-123";
 
-/// "Tribute 2" (R101).
 const TRIBUTE: i32 = 2;
-/// "Tribute 3", through v0.7.0 (issue #5382).
+/// "Tribute 3", through v0.7.0.
 const TRIBUTE_BEFORE_5382: i32 = 3;
 
-/// "The first 5 damage allies would take per turn".
 const POOL: i32 = 5;
-/// "The first 10 damage allies would take per turn".
 const RADIANT_POOL: i32 = 10;
 
 /// What the pool has left this turn (R3550004), shown as "{left} left" (R3572002).
@@ -96,7 +76,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0, Tribute 3 (issue #5382). `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 3); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: face(POOL, TRIBUTE_BEFORE_5382),
@@ -104,7 +84,6 @@ pub fn script_before_5382() -> CardScripts {
     }
 }
 
-// S+ #123 Oct — SPEC §8.12 row 123.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -219,7 +198,6 @@ mod tests {
         }
     }
 
-    /// What the Oct's `{5 left}` reads for its controller on the field.
     fn left_read(s: &Scenario) -> Vec<PreviewValue> {
         let oct = s.card(ID).clone();
         preview_of(s.state(), &oct, P1, ConditionZone::Field).expect("a previewed field card")
@@ -236,11 +214,11 @@ mod tests {
             assert_eq!(read[0].label, format!("up to {pool} each turn"), "radiant {radiant}");
             assert_eq!(read[0].value, pool, "radiant {radiant}");
             assert_eq!(read[0].display, Some(format!("{pool} left")), "radiant {radiant}");
-            // A Ranger's 3-attack hit is soaked by the pool, after armor, which then has that much less left.
+            // A Ranger's 3-attack hit is soaked by the pool, after armor, leaving that much less.
             crate::next_turn_of(&mut s, P2);
             let first = s.unit_at(P2, 1).id;
             s.attack(first.as_str(), oct.as_str());
-            // Neither face prints Armor (the Radiant face's 2 went in issue #4292), so the pool soaks all 3.
+            // Neither face prints Armor, so the pool soaks all 3.
             let left = pool - 3;
             let read = left_read(&s);
             assert_eq!(read[0].value, left, "radiant {radiant}");

@@ -1,29 +1,19 @@
-//! SPEC §8.10 Stinkyscape 158 Stratos Swarm, a card of the Stinkyscape set.
-//! (4) Spell, Rare: "Summon {stratos} Stratos." / Radiant: "Summon {stratos} Radiant Stratos." — stratos 7
-//! (R1860008). Through v0.6.9n: "Fill your board with Stratos." / "Fill your board with Radiant Stratos."
-//! (`script_v0_6_9n`, kept, R767000; issue #4440).
-//!
-//! Engine (R4440051): one summon of Stinkyscape #68 Stratos per `stratos` (R386), each into its caster's
-//! leftmost open unit zone in turn (R64), a Dormant card's zone not one (R1839000), and once the unit row
-//! is full, as Stratos flies, into the leftmost open backrow zone, where it stands (R2248000), as Drone
-//! Core III's summons go; a summon that finds no zone left is lost, as a Hearthstone summon past a full
-//! board is. Each is a summoned card of its own definition, no Cry (R1), no token; Radiant `radiant: true`.
-//! Each is a 3/1 (Radiant 6/2) Flying, Ranged Unit; since #2521 none is a Starship Piece, so one that dies
-//! fuses nothing. A Spell's resolution hangs off `cry` (Core #5 Stockpile's shape). Through v0.6.9n it
-//! was `fill_board` (Core #62 Friend of Felinors' verb): every open unit zone, then every empty backrow
-//! zone, up to ten.
+//! SPEC §8.10 Stinkyscape 158 Stratos Swarm (R1860008, R4440051).
+//! One summon of Stinkyscape #68 Stratos per `stratos` (R386), each into the caster's leftmost open unit
+//! zone in turn (R64), a Dormant card's zone not one (R1839000), and once the unit row is full, as Stratos
+//! flies, into the leftmost open backrow zone (R2248000), as Drone Core III's summons go; a summon with no
+//! zone left is lost. Each is a summoned card of its own definition, no Cry (R1), no token; Radiant
+//! `radiant: true`. None is a Starship Piece. A Spell's resolution hangs off `cry` (Core #5's shape).
+//! `script_v0_6_9n` keeps the `fill_board` version (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-158";
 
-/// Stinkyscape #68 Stratos. Read through `card_def` so a wrong id fails as the script is built,
-/// not in play.
 fn stratos() -> String {
     crate::card_def("stinkyscape-068").id
 }
 
-/// R4440051: "Summon {stratos} Stratos", Radiant on `radiant`: one summon per Stratos, left to right.
 fn swarm(radiant: bool) -> Script {
     let token = stratos();
     Script {
@@ -43,8 +33,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.9n it filled its caster's board (issue #4440); `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: through v0.6.9n it filled its caster's board; `KEPT_SCRIPTS` replays those.
 pub fn script_v0_6_9n() -> CardScripts {
     let base_token = stratos();
     let radiant_token = stratos();
@@ -62,8 +51,6 @@ pub fn script_v0_6_9n() -> CardScripts {
     }
 }
 
-// Stinkyscape #158 Stratos Swarm — SPEC §8.10 row 158, BUILD M12 row S 158 (R2248000, R4440051). (#2521: no
-// Starship Pieces).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -73,12 +60,11 @@ mod tests {
     use crate::filler;
 
     const SWARM: &str = "stinkyscape-158";
-    const STRATOS: &str = "stinkyscape-068"; // Stratos: Flying, Ranged
+    const STRATOS: &str = "stinkyscape-068"; // Stratos
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-    const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).
-    const WELL: &str = "core-006"; // Mana Well: a Field Spell to fill a backrow zone.
-    /// The declared `stratos`, on both faces (issue #4440).
+    const HIT_JOB: &str = "core-016"; // Hit Job
+    const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5)
+    const WELL: &str = "core-006"; // Mana Well
     const SUMMONS: usize = 7;
 
     fn row(s: &Scenario) -> Vec<Option<String>> {
@@ -100,7 +86,6 @@ mod tests {
             .count()
     }
 
-    /// p1 holds the Swarm (`radiant` its face) beside `field` and `back`, with mana to cast it.
     fn holding(radiant: bool, field: Value, back: Value) -> Scenario {
         scenario(json!({
             "p1": {
@@ -236,7 +221,6 @@ mod tests {
             assert_eq!(summoned(&s), SUMMONS, "three in the units, four in the backrow");
         }
 
-        /// R767000: through v0.6.9n it filled the board: every open unit zone, then every backrow zone.
         #[test]
         fn r767000_the_script_kept_for_v0_6_9n_fills_the_board() {
             crate::under_kept(SWARM, script_v0_6_9n(), || {

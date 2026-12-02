@@ -1,38 +1,22 @@
-//! SPEC §8.14 FvH #114 Kethspiracy ((1) Spell, Legendary), a card of the Felinors vs Humans set
-//! (R5235000).
-//!   Base:    "Give every simple Human and Felinor card on your field, in your hand and in your deck
-//!            Starship Piece."
-//!   Radiant: "Give every simple Human and Felinor card on your field, in your hand and in your deck
-//!            Starship Piece. They cost ({discount}) less." (2)
-//!
-//! "Simple" is the Simple complexity level (R5558000, R5559000): a script of at most
-//! `SIMPLE_LEVEL_CODE_LINES` (20) code lines, R1846000's count, never the catalog's `loc`; a fused
-//! or crafted card has no level and is never simple. Through issue #5559 the 10-line
-//! `is_simple` rule (R5239009) stood, kept for older folds (`history::kethspiracy_before_simple_level`,
-//! R767000: kept there, not in this file, so this script's code lines stay as they were, as
-//! Twinspell's are).
-//! Every card of its caster's on
-//! the field, in the hand and in the deck whose tags now (`tags_of`) hold Human or Felinor, that is simple
-//! and not a Starship Piece already, and that is a permanent card (a Unit, Field Spell, Trap or Field
-//! Trap; a Spell, which never dies on the field, is passed by) (R5261002): `grant_keyword` Starship Piece,
-//! which a hand or deck card keeps onto the field (R1878003); a Unit Immune to Spells is passed by (§6.1).
-//! Radiant: `set_cost_mod` of −`discount` on the same cards, which rides the card (R766), so a field
-//! card's discount shows once it is back in a hand. The printed 10 stays off the card, as BUSTED's and
-//! complicated's do. Built by S11 (#5261).
+//! SPEC §8.14 FvH #114 Kethspiracy (R5235000, R5558000, R5559000, R1846000, R5239009, R5261002, R767000, R766, R1878003, §6.1).
+//! "Simple" is the Simple complexity level: at most `SIMPLE_LEVEL_CODE_LINES` code lines, never the catalog's
+//! `loc`; a fused or crafted card has no level. The 10-line `is_simple` rule (R5239009) stays for older folds
+//! in `history::kethspiracy_before_simple_level` (R767000), not in this file, so its code lines stay as they were.
+//! Reaches the caster's simple Human/Felinor permanent cards (tags now, `tags_of`; Spells are passed by) on the
+//! field, in hand and in deck (R5261002): `grant_keyword` Starship Piece, which a hand or deck card keeps onto
+//! the field (R1878003); a Unit Immune to Spells is passed by (§6.1). Radiant: `set_cost_mod` of −`discount`,
+//! which rides the card (R766).
 
 use jackioh_engine::effects::{cards_in_card_scope, set_cost_mod};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-114";
 
-/// R5261002: the card types a Starship Piece can be: the permanents, whose death on the field fuses it.
 const PIECE_TYPES: [CardType; 4] =
     [CardType::Unit, CardType::FieldSpell, CardType::Trap, CardType::FieldTrap];
 
-/// The tribes the text names.
 const TRIBES: [Tag; 2] = [Tag::Human, Tag::Felinor];
 
-/// R5261002: the caster's cards the Spell reaches, by id, field first, then hand, then deck.
 fn simple_tribesmen(ctx: &EffectContext<'_>) -> Vec<String> {
     let scope = CardScope {
         side: Some(ScopeSide::SelfSide),
@@ -85,7 +69,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #114 Kethspiracy — SPEC §8.14 row 114 (R5261002, R5239009, R5559000).
+// FvH #114 — SPEC §8.14 row 114 (R5261002, R5239009, R5559000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -104,9 +88,7 @@ mod tests {
     const STOCKPILE: &str = "core-005"; // Stockpile: a Spell, no tribe
     const PLAIN: &str = "stand-in (1) 2/2"; // no tribe
 
-    /// R1846000's counts this test reads in place of the compiled ones: the tribesmen of the Simple
-    /// level but K-Pop Fanatic, and the plain cards Simple too, so only their missing tribe keeps
-    /// them out.
+    /// R1846000's counts as read here: the tribesmen but K-Pop Fanatic are Simple, and so are plain cards.
     fn code_lines() {
         register_code_lines(vec![
             (VANILLA, 7),
@@ -118,8 +100,7 @@ mod tests {
         ]);
     }
 
-    /// Kethspiracy in p1's hand; a Human on the field, simple and not; a Felinor, a Human and plain
-    /// cards in hand and deck; the opponent's Human.
+    /// A Human on the field (simple and not); a Felinor, a Human and plain cards in hand and deck.
     fn board(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": {
@@ -134,13 +115,11 @@ mod tests {
         s
     }
 
-    /// Given Starship Piece, read off the card and through the layers.
     fn is_piece(s: &Scenario, card: &CardInstance) -> bool {
         let live = s.card(card);
         live.granted_keywords.contains(&Keyword::StarshipPiece) || is_starship_piece(s.state(), live)
     }
 
-    /// p1's cards of `def_id` in `zone` (a pile, or "field").
     fn p1_cards(s: &Scenario, zone: &str, def_id: &str) -> Vec<CardInstance> {
         let cards: Vec<CardInstance> = if zone == "field" {
             (1..=UNIT_ZONES).filter_map(|lane| s.unit(P1, lane)).collect()
@@ -150,7 +129,6 @@ mod tests {
         cards.into_iter().filter(|card| card.def_id == def_id).collect()
     }
 
-    /// Every simple Human and Felinor permanent of p1's is a piece, wherever it is; nothing else is.
     fn gives_starship_piece(radiant: bool) {
         let s = board(radiant);
         let reached = [

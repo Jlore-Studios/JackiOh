@@ -1,21 +1,12 @@
-//! SPEC §8.10 Stinkyscape 165 The Trade Union, a card of the Stinkyscape set.
-//!   (1) Field Spell, Rare.
-//!   Base:    "Tradable / Aura: Cards in your hand have Tradable. You may Trade up to {trades|card|cards}
-//!            each turn." (2)
-//!   Radiant: the same. (3)
-//! Engine: Tradable on both faces is catalog data the engine reads in the hand (R1838000). The aura
-//!   lends Tradable to every card in its controller's hand while it acts on their field
-//!   (`tradable_hand_aura`, R1864002), read through the layers as Cloaked is. Each face gives its
-//!   controller `trades` Trades a turn while it acts (`trades_per_turn`, R1864004), a pure read through
-//!   `param()`, the most of several holding, never a sum. Issue #4154 gave the base face the Trades too,
-//!   2, and made the Radiant face's 3 (R4154208); through v0.6.6h the base face gave none, which
-//!   `script_v0_6_6h` keeps (R767000).
+//! S #165 The Trade Union (SPEC §8.10 row 165; R1838000, R1864002, R1864004, R4154208, R767000, R824000).
+//! Tradable is catalog data (R1838000); the aura is `tradable_hand_aura` (R1864002), read through the
+//! layers as Cloaked is. `trades_per_turn` (R1864004) is a pure read of `param()`, the most of several,
+//! never a sum. Through v0.6.6h the base face gave none, kept as `script_v0_6_6h` (R767000, R4154208).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-165";
 
-/// `trades`: whether the face gives its declared `trades` Trades a turn.
 fn union(trades: bool) -> Script {
     Script {
         aura: Some(tradable_hand_aura()),
@@ -31,8 +22,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.6.6h, whose base face gave no Trades (issue #4154). `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: scripts through v0.6.6h, whose base face gave no Trades; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: union(false),
@@ -40,7 +30,6 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-// S #165 The Trade Union — SPEC §8.10 row 165, BUILD M12 row S 165 (R824000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -238,7 +227,7 @@ mod tests {
         }
     }
 
-    /// R767000: through v0.6.6h the base face gave no Trades and the Radiant face `trades` (issue #4154).
+    /// R767000: through v0.6.6h the base face gave no Trades and the Radiant face `trades`.
     #[test]
     fn r767000_the_script_kept_for_v0_6_6h_gives_trades_on_the_radiant_face_alone() {
         crate::under_kept(ID, script_v0_6_6h(), || {

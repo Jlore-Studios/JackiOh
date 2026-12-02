@@ -1,9 +1,5 @@
-//! SPEC §8.10 Stinkyscape 73 Paragon mk2, a card of the Stinkyscape set.
-//! (4) Unit, Legendary, 7/1 → 14/2: Charge, Flying, Ranged, Divine Shield.
-//! Radiant: Charge, Flying, Ranged, Divine Shield, Pierce.
-//!
-//! Keywords only (§6.1): its script is empty. Since #2521 it is no Starship Piece: its death fuses
-//! nothing (R1852000 reads the keyword).
+//! SPEC §8.10 Stinkyscape 73 Paragon mk2 (§6.1, R1852000, R346).
+//! Keywords only: its script is empty. No Starship Piece, so its death fuses nothing.
 
 use jackioh_engine::prelude::*;
 
@@ -11,12 +7,11 @@ pub const ID: &str = "stinkyscape-073";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face doubles the stats and adds Pierce: catalog data only.
+    // Radiant stats and Pierce are catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #73 Paragon mk2 — SPEC §8.10 row 73, BUILD M12 row S 73 (#2521, R346).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -26,8 +21,8 @@ mod tests {
     use crate::filler;
 
     const PARAGON: &str = "stinkyscape-073";
-    const STRATOS: &str = "stinkyscape-068"; // Stratos: Flying, Ranged
-    const MENACE: &str = "core-019"; // Midrange Menace: a Unit, Taunt
+    const STRATOS: &str = "stinkyscape-068"; // Stratos
+    const MENACE: &str = "core-019"; // Midrange Menace
     const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).
 
@@ -47,9 +42,8 @@ mod tests {
             "p2": { "hand": [ANCHOR], "field": [STRATOS, MENACE], "library": filler(4) },
         }));
         // A Unit without Flying or Ranged cannot attack it (R783002); a Flying one can, and its
-        // 3-attack hit takes the Divine Shield instead: the Paragon stands undamaged, while the 3/1
-        // Stratos dies to the 7-attack strike back (the Paragon has Ranged, so it strikes back a
-        // Ranged attacker, R783000).
+        // 3-attack hit takes the Divine Shield: the Paragon stands, the 3/1 Stratos dies to the
+        // 7-attack strike back (Ranged strikes back a Ranged attacker, R783000).
         s.expect_refused(|s| s.attack(MENACE, PARAGON));
         s.attack(STRATOS, PARAGON);
         s.expect_in_zone(PARAGON, "field");

@@ -1,21 +1,13 @@
-//! M #29 Forbiddenous Factory (SPEC §8.8 row 29): (2) Field Spell ((3) until issue #3138), Plague, Rare.
-//!
-//! Base and Radiant: "Cry: Place {counters|Plague Counter|Plague Counters} on this.
-//! End of turn: Spend a Plague Counter from this to shuffle {curses|Ancient Curse|Ancient Curses}
-//! into your opponent's deck."
-//! Engine:
-//! - **Cry** (only when played, R1): `place_plague({ amount: counters })` on itself. That is one
-//!   placement of 3 (§6.3 Plague Counter, R689); R471's multiplier applies to it.
-//! - **End of turn** (the controller's): when the running card's `counters.plague` is at least 1,
-//!   run `consume_plague({ amount: 1 })` and then the same `shuffle_into` as M #28. With no counter
-//!   it does nothing ("Spend … to …" is a price).
-//! - Other Plague cards can refill it: C #53 Plague Crawler, C #61, C #76 and C #42's Activate.
+//! M #29 Forbiddenous Factory (SPEC §8.8 row 29, §6.3, §7; R1, R471, R689).
+//! - Cry (only when played, R1): one `place_plague` on itself (R689); R471's multiplier applies.
+//! - End of turn: `consume_plague` 1, then the same `shuffle_into` as M #28; with no plague it does nothing
+//!   ("Spend … to …" is a price).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-029";
 
-/// M #28.1 Ancient Curse, the token the end-of-turn clause shuffles (§7).
+/// M #28.1 Ancient Curse.
 const CURSE: &str = "meditative-028-1";
 
 fn factory() -> Script {
@@ -42,15 +34,12 @@ fn factory() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // Both faces share the one script: the declared `counters` (3 and 3) and `curses` (1,
-    // radiant 2) are what differ.
+    // Same script: `counters` and `curses` are declared.
     let base = factory();
     let radiant = factory();
     CardScripts { base, radiant }
 }
 
-// M #29 Forbiddenous Factory — SPEC §8.8 row 29, BUILD M10 row M 29. The name keeps the designer's
-// spelling, "Forbiddenous".
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -63,9 +52,8 @@ mod tests {
 
     const FACTORY: &str = "meditative-029";
     const FILLER: &str = "core-005";
-    const FREE: &str = "core-010"; // Rapid Replenish: keeps the turn from ending by itself with no mana left
+    const FREE: &str = "core-010"; // Rapid Replenish: keeps the turn from ending with no mana left
 
-    /// The `counterChanged` events, as JSON.
     fn changes(s: &Scenario) -> Vec<Value> {
         s.events()
             .iter()
@@ -74,7 +62,6 @@ mod tests {
             .collect()
     }
 
-    /// The Ancient Curses in `player`'s library.
     fn curses_in(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
         s.state().players[player]
             .library
@@ -84,7 +71,6 @@ mod tests {
             .collect()
     }
 
-    /// p1 plays the Factory (base unless `radiant_face`).
     fn played(seed: &str, radiant_face: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
@@ -99,7 +85,6 @@ mod tests {
         s
     }
 
-    /// The Factory standing with no counters (as placed, never through its Cry).
     fn standing() -> Scenario {
         scenario(json!({
             "seed": "factory-standing",
@@ -115,7 +100,6 @@ mod tests {
     mod m29_forbiddenous_factory {
         use super::*;
 
-        /// Issue #3138: it costs (2), from (3), on both faces: refused with 1 mana, played with 2.
         #[test]
         fn issue_3138_it_costs_2_on_both_faces() {
             for radiant in [false, true] {
@@ -173,7 +157,7 @@ mod tests {
                 s.end_turn();
 
                 assert_eq!(s.card(FACTORY).counters.plague, None);
-                // p2's own turn-start draw is the only movement: no curse went in.
+                // Only p2's turn-start draw moves: no curse went in.
                 assert_eq!(s.state().players[P2].library.len(), before - 1);
                 assert!(curses_in(&s, P2).is_empty());
                 assert!(
@@ -226,8 +210,7 @@ mod tests {
 
                 s.end_turn();
                 assert_eq!(s.card(FACTORY).counters.plague, Some(3));
-                // Two Curses went in, one `shuffledIn` each. p2's own draw may land on one and
-                // cast it on the same turn, so the total spans the library and the graveyards.
+                // Two Curses went in; p2's draw may cast one, so the total spans library and graveyards.
                 let shuffled = s
                     .events()
                     .iter()

@@ -1,13 +1,12 @@
-//! The Automa Units' text since issue #5382 (SPEC §8.12, R5382004): a Tribute (R101), "Damage also Burns
-//! N" (R3540002) and "Cry: Overload ({mana})." (R4353021), each where the card prints one. The Automa-α,
-//! -β and -ζ Units build their faces from `automa`, so each card's file keeps only its numbers, and
-//! `before_5382` builds the faces they ran before the patch for their kept scripts (R767000).
+//! The Automa Units' text (SPEC §8.12, R5382004): a Tribute (R101), "Damage also Burns N" (R3540002)
+//! and "Cry: Overload ({mana})." (R4353021). Their files keep only their numbers; `before_5382`
+//! builds the older faces for the kept scripts (R767000).
 
 use jackioh_engine::play_choices::overload_waived_on;
 use jackioh_engine::prelude::*;
 
-/// R5382004: "Cry: Overload ({mana})." on the card's own controller, the declared `mana`, unless the card
-/// was added with no Overload (Stinkyscape+ #129 Multiplicative Reconstructor's "It has no Overload").
+/// R5382004: the Overload Cry on the card's own controller, unless the card was added with no
+/// Overload (Stinkyscape+ #129).
 fn overload_cry() -> Hook {
     hook(|ctx| {
         if ctx.self_.as_ref().is_some_and(overload_waived_on) {
@@ -19,7 +18,6 @@ fn overload_cry() -> Hook {
     })
 }
 
-/// An Automa Unit's face: its `tribute` (R101), its `burns` (R3540002) and, with `overload`, its Cry.
 pub(crate) fn automa(tribute: Option<i32>, burns: Option<i32>, overload: bool) -> Script {
     let flagged = tribute.is_some() || burns.is_some();
     Script {
@@ -33,8 +31,7 @@ pub(crate) fn automa(tribute: Option<i32>, burns: Option<i32>, overload: bool) -
     }
 }
 
-/// R767000: an Automa Unit's faces before issue #5382, its Tribute and its Burns, both faces alike but for
-/// the Burns.
+/// R767000: the faces before #5382, both alike but for the Burns.
 pub(crate) fn before_5382(tribute: Option<i32>, burns: Option<[i32; 2]>) -> CardScripts {
     CardScripts {
         base: automa(tribute, burns.map(|[base, _]| base), false),
@@ -42,8 +39,7 @@ pub(crate) fn before_5382(tribute: Option<i32>, burns: Option<[i32; 2]>) -> Card
     }
 }
 
-/// The Automa Units' shared test bodies since issue #5382, one body per rule, which each card's tests run
-/// on its own id (`stinkyscape_family`'s shape, #3483).
+/// The shared test bodies, one per rule, run on each card's id (`stinkyscape_family`'s shape, #3483).
 #[cfg(test)]
 pub(crate) mod checks {
     use jackioh_engine::play_choices::NO_OVERLOAD_KEY;
@@ -52,7 +48,7 @@ pub(crate) mod checks {
 
     const WALL: &str = "stand-in (0) 40/60";
 
-    /// `id` in p1's hand on face `radiant`, with no Unit to pay a Tribute, p2 holding a wall.
+    /// `id` in p1's hand, p2 holding a wall.
     fn in_hand(id: &str, radiant: bool) -> Scenario {
         crate::weapon_board(
             "automa-5382",
@@ -93,7 +89,7 @@ pub(crate) mod checks {
         }
     }
 
-    /// Issue #5382: it asks no Tribute and is played into an empty board.
+    /// It asks no Tribute and is played into an empty board.
     pub(crate) fn r5382004_it_asks_no_tribute(id: &str) {
         for radiant in [false, true] {
             let mut s = in_hand(id, radiant);
@@ -108,7 +104,7 @@ pub(crate) mod checks {
         }
     }
 
-    /// Issue #5382: the Radiant face prints Rush, so it attacks the turn it is played; the base face waits.
+    /// The Radiant face prints Rush, so it attacks the turn it is played; the base face waits.
     pub(crate) fn r5382004_only_the_radiant_face_attacks_the_turn_it_is_played(id: &str, base_rush: bool) {
         for radiant in [false, true] {
             let mut s = in_hand(id, radiant);
@@ -127,12 +123,11 @@ pub(crate) mod checks {
         }
     }
 
-    /// The Tribute `id` asks in `s`.
     pub(crate) fn tribute_of(s: &Scenario, id: &str) -> i32 {
         jackioh_engine::play_choices::tribute_cost_of(s.state(), s.card(id))
     }
 
-    /// Issue #5382: it prints neither Immutable nor Immune to Spells, so a Spell reaches it.
+    /// It prints neither Immutable nor Immune to Spells, so a Spell reaches it.
     pub(crate) fn r5382004_a_spell_reaches_it(id: &str) {
         for radiant in [false, true] {
             let s = crate::weapon_board(
@@ -154,7 +149,7 @@ pub(crate) mod checks {
         }
     }
 
-    /// Issue #5382: it may stand in Defense Position, no Can't Defend left on it.
+    /// It may stand in Defense Position, no Can't Defend left on it.
     pub(crate) fn r5382004_it_may_defend(id: &str) {
         for radiant in [false, true] {
             let mut s = crate::weapon_board(

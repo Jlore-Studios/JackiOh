@@ -1,34 +1,13 @@
-//! C #4 Palantir (SPEC §8.6 row 4). Field Spell, cost 2, Legendary.
-//!   Base:    "Aura: Your opponent draws at most {drawLimit|card|cards} a turn.
-//!             When your opponent plays a (2) Cost Spell, Tribute this to steal and cast it."
-//!   Radiant: "Aura: Your opponent draws at most {drawLimit|card|cards} a turn.
-//!             When your opponent plays a (2) Cost Spell, steal and cast it. Once it has stolen
-//!             {threshold}, Tribute this."
-//!
-//! The Aura is a draw limit (§2.4, B5 E3) on the opponent, on every turn, the start-of-turn draw
-//! included: a draw past the limit does not happen at all (no card moves, no fatigue, nothing is cast
-//! on draw), and with several limits the lowest holds (`Script.drawLimit`, read by `draw.ts` while this
-//! card stands on the field; it goes when Palantir leaves).
-//!
-//! The steal answers the opponent's announce (`cardAnnounced`, §10.5 step 3a) as a Counter (§6.3, B5
-//! E1, R448): the card is canceled before it moves and goes to your hand as your own card (B5 E2, the
-//! Steal off the field: its owner changes, §3.2, R12; a full hand burns it into your graveyard, R317),
-//! and then you cast it (R831001): a cast by Palantir's controller (R70), every choice made at random
-//! and each target aimed in your favor (R452, R656), after which it goes to your graveyard as your
-//! card. A cast is a play and is answered too (R70). The Spells it answers are the (2) Cost ones since
-//! issue #3139 (R3139000), their own cost as they stand out of play (R65: an X Spell counts 0, R396), Books or
-//! not.
-//!   - Base: "Tribute this to steal and cast it" is a price paid without asking (no "you may", balance patch 1):
-//!     Palantir sacrifices itself, then counters the Spell and casts it. Palantir is not a Trap, so it
-//!     answers after the traps the announce woke (§10.3), and the paused play waits on `state.work`
-//!     meanwhile (R113).
-//!   - Radiant: every such Spell, with no question, counted in `memory.stolen`; once it has stolen
-//!     ({threshold}) Palantir Tributes itself — never before.
-//!
-//! Patch v0.3.10 (#831): it cost (1) and answered only Books (the Radiant face every Spell, until the
-//! costs it had stolen reached (2)), and it kept the stolen card in your hand. Through v0.5.11r
-//! (`script_v0_5_11o`, kept, R767000) it answered the (1) Cost Spells: the cost is the one number the two
-//! scripts differ by.
+//! C #4 Palantir (SPEC §8.6 row 4).
+//! The Aura is a draw limit (§2.4, B5 E3) on the opponent every turn: a draw past it does not happen (no
+//! move, no fatigue, no cast on draw), and the lowest of several holds. The steal answers their announce
+//! (§10.5 step 3a) as a Counter (§6.3, B5 E1, R448): canceled before it moves, it goes to your hand as
+//! yours (B5 E2, §3.2, R12; a full hand burns it, R317), then you cast it (R831001, R70: a play, answered
+//! too), every choice random and each target aimed your way (R452, R656). It answers the (2) Cost Spells
+//! (R3139000) by their own cost out of play (R65: an X Spell is 0, R396), Books or not. The base face
+//! Tributes itself unasked, then counters; not a Trap, it answers after the traps the announce woke
+//! (§10.3), the play waiting on `state.work` (R113). The Radiant face counts steals in `memory.stolen`.
+//! `script_v0_5_11o` keeps the (1) Cost answer for replays (R767000).
 
 use jackioh_engine::effects::{cast, counter_play, remember, sacrifice};
 use jackioh_engine::prelude::*;
@@ -37,11 +16,10 @@ pub const ID: &str = "classic-004";
 
 const STOLEN: &str = "stolen";
 
-/// Issue #3139 (R3139000): the Spells it answers are the (2) Cost ones (R65: a card's own cost as it
-/// stands out of play, an X Spell 0), Books or not.
+/// R3139000: a card's own cost out of play (R65).
 const STOLEN_COST: i32 = 2;
 
-/// Patch v0.3.10 (#831) through v0.5.11r: the (1) Cost ones.
+/// `script_v0_5_11o`'s.
 const STOLEN_COST_V0_5_11O: i32 = 1;
 
 fn answered(ctx: &EffectContext<'_>, event: &GameEvent, stolen_cost: i32) -> Option<String> {
@@ -67,8 +45,7 @@ fn draw_limit() -> DrawLimitHook {
     })
 }
 
-/// "Steal it and cast it yourself": countered into your hand, then cast by you, every choice at
-/// random but aimed in your favor (R831001, R452, R656).
+/// Countered into your hand, then cast by you (R831001, R452, R656).
 fn steal_and_cast(spell: &str) -> Vec<Effect> {
     let card = json!({ "of": "instance", "instanceId": spell });
     vec![
@@ -89,14 +66,12 @@ fn steal_one(stolen_cost: i32) -> TriggerDef {
     .with_when(move |ctx, event| answered(ctx, event, stolen_cost).is_some())
 }
 
-/// The Spells the Radiant face has stolen so far, as `memory.stolen` holds them: 0 before the first.
 fn stolen_in(stored: Option<&Value>) -> i32 {
     stored.and_then(Value::as_f64).map_or(0, |n| n as i32)
 }
 
-/// R2476000: the Radiant face's count, after "Once it has stolen {threshold}" filled as the face prints
-/// it now (R386). On the field only, where it counts (R78 resets it as it leaves). Each steal was a
-/// public counter and cast. The base face Tributes on its first steal, so it counts nothing.
+/// R2476000: the Radiant count, on the field only (R78 resets it as it leaves), its threshold as the face
+/// prints it now (R386). Each steal was public; the base face counts nothing.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -107,13 +82,11 @@ fn preview() -> PreviewHook {
     })
 }
 
-/// Radiant: steal each one, count them, and Tribute this once it has stolen {threshold}.
 fn steal_some(stolen_cost: i32) -> TriggerDef {
     TriggerDef::new("palantir-spells", &[GameEventType::CardAnnounced], move |ctx, event| {
         let Some(spell) = answered(ctx, event, stolen_cost) else {
             return vec![];
         };
-        // The count so far, 0 before the first steal.
         let total = stolen_in(recalled(ctx, STOLEN).as_ref()) + 1;
         let mut effects = steal_and_cast(&spell);
         effects.push(remember(json_as(json!({ "key": STOLEN, "value": total }))));
@@ -125,7 +98,6 @@ fn steal_some(stolen_cost: i32) -> TriggerDef {
     .with_when(move |ctx, event| answered(ctx, event, stolen_cost).is_some())
 }
 
-/// Both faces answering the Spells that cost `stolen_cost`.
 fn palantir(stolen_cost: i32) -> CardScripts {
     let limit = draw_limit();
     let base = Script {
@@ -148,17 +120,11 @@ pub fn script() -> CardScripts {
     palantir(STOLEN_COST)
 }
 
-/// R767000: the script v0.5.11r and the versions before it ran, answering the (1) Cost Spells;
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.5.11r's and earlier replays fold under this (`KEPT_SCRIPTS`).
 pub fn script_v0_5_11o() -> CardScripts {
     palantir(STOLEN_COST_V0_5_11O)
 }
 
-// C #4 Palantir — SPEC §8.6 row 4, BUILD M9 Classic row C 4 (§2.4, R70, §10.5, R831001, R3139000, R386).
-// Spells are C #24 Book of Knowledge ("Draw 3") and #5 Stockpile ("Draw 2. Heal your hero 2."), whose
-// resolution shows in whoever's draws. Both cost (1), which Palantir lets pass since issue #3139: the steal
-// tests play them as `dear` ones, a `costMod` of 1 making them the (2) Cost Spells it answers, and the
-// draw-limit tests play them plain.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -170,19 +136,19 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const PALANTIR: &str = "classic-004";
-    const BOOK: &str = "classic-024"; // Book of Knowledge: a Book Spell, Draw 3
-    const FLAME: &str = "classic-016"; // Book of Flame: a Book Spell, Trample. Deal 4 damage (a declared target).
-    const CURSE: &str = "meditative-028-1"; // Ancient Curse: a Spell token. Cast on draw: take 7 damage.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const REPLENISH: &str = "core-010"; // Rapid Replenish: a Spell
-    const DIVIDEND: &str = "core-024"; // Efficiency Dividend: a Spell
-    const HINDER: &str = "core-021"; // Hinder: a Spell, cast on draw
+    const BOOK: &str = "classic-024"; // Book of Knowledge
+    const FLAME: &str = "classic-016"; // Book of Flame: a targeted Spell
+    const CURSE: &str = "meditative-028-1"; // Ancient Curse: cast on draw
+    const STOCKPILE: &str = "core-005"; // Stockpile
+    const REPLENISH: &str = "core-010"; // Rapid Replenish
+    const DIVIDEND: &str = "core-024"; // Efficiency Dividend
+    const HINDER: &str = "core-021"; // Hinder: cast on draw
     const VANILLA: &str = "core-008";
     const TIMMY: &str = "core-011";
     const TWINSPELL: &str = "core-079"; // Twinspell: a Field Spell
-    const CALL: &str = "core-069"; // Call to Arms: Recruit 3 Units
-    const COUNTERSPELL: &str = "classic-017"; // Counterspell: counters the opponent's Spell
-    const GAMBIT: &str = "classic-052"; // Final Gambit: reveals at a lethal hit on your hero; cancels it, heals 10, draws 3
+    const CALL: &str = "core-069"; // Call to Arms
+    const COUNTERSPELL: &str = "classic-017"; // Counterspell
+    const GAMBIT: &str = "classic-052"; // Final Gambit: draws 3 at a lethal hit
 
     const DECK: [&str; 6] = [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA];
 
@@ -207,7 +173,7 @@ mod tests {
         }))
     }
 
-    /// A (1) Cost Spell made a (2) Cost one by a `costMod` of 1: its own cost out of play is (2) (R65).
+    /// A (1) Cost Spell made (2) by a `costMod` of 1, its own cost out of play (R65).
     fn dear(def: &str) -> Value {
         json!({ "def": def, "costMod": 1 })
     }
@@ -303,8 +269,8 @@ mod tests {
             #[test]
             fn s2_4_it_holds_on_its_controller_s_turn_too_the_opponent_s_off_turn_draw_counts_and_a_second_is_stopped() {
                 crate::register_all();
-                // p1's Book of Flame would take p2 from 3 to 0, so p2's C #52 Final Gambit reveals on p1's
-                // turn and draws p2 3: the first draw happens, the other two are past the limit.
+                // p1's Book of Flame would take p2 to 0, so p2's C #52 reveals on p1's turn and draws 3:
+                // only the first draw is within the limit.
                 let mut s = scenario(json!({
                     "p1": {
                         "hand": [FLAME, TIMMY],
@@ -426,7 +392,7 @@ mod tests {
                 crate::register_all();
                 let mut s = setup(json!({}), json!({}), false);
                 let book = s.card(BOOK).clone();
-                // Book of Knowledge draws 2 or 3 since #2657: both ends at 3, so it draws 3.
+                // It draws 2 or 3: both ends at 3.
                 set_param(s.card_mut(book.id.as_str()), "least", 3);
 
                 s.play(&book, json!({}));
@@ -526,8 +492,7 @@ mod tests {
                 assert!(revived.players.p1.graveyard.iter().any(|card| card.id == book.id));
             }
 
-            /// Issue #3139, R3139000: the Spells it answers are the (2) Cost ones, so a plain (1) Cost Spell
-            /// resolves for its own player and Palantir stays.
+            /// R3139000; Palantir stays.
             #[test]
             fn r3139000_a_1_cost_spell_is_no_longer_stolen_it_resolves_for_its_player() {
                 crate::register_all();
@@ -544,7 +509,6 @@ mod tests {
                 assert!(draws_by(s.events(), P2) >= 1);
             }
 
-            /// A Spell printed at (2) is stolen as a dearer (1) one is: Call to Arms recruits for you, not them.
             #[test]
             fn r3139000_a_spell_printed_at_2_is_stolen_and_its_recruits_are_yours() {
                 crate::register_all();
@@ -671,7 +635,7 @@ mod tests {
                 s.end_turn();
 
                 assert_eq!(s.state().active, P2);
-                // Its 7 damage is the thief's, not the one who drew it.
+                // Its 7 damage is the thief's.
                 s.expect_health(P1, 23);
                 s.expect_health(P2, 30);
                 assert!(in_your_graveyard(&s, &curse));
@@ -699,8 +663,7 @@ mod tests {
                 assert!(stolen(&s, &palantir).is_none());
             }
 
-            /// R2476000: the Radiant face shows the Spells it has stolen after "Once it has stolen 3", to
-            /// both seats: 0, then 1 after it steals a Stockpile, and it stays on the field until 3.
+            /// R2476000, to both seats: 0, then 1 after a Stockpile; it stays until 3.
             #[test]
             fn r2476000_it_previews_the_spells_it_has_stolen_toward_its_threshold() {
                 crate::register_all();
@@ -745,8 +708,7 @@ mod tests {
                 assert_eq!(draws_by(s.events(), P1), 2);
             }
 
-            /// Issue #3139, R3139000: a (1) Cost Spell is no longer stolen by the Radiant face either, and counts
-            /// nothing toward its threshold.
+            /// R3139000.
             #[test]
             fn r3139000_a_1_cost_spell_is_no_longer_stolen_or_counted() {
                 crate::register_all();
@@ -777,7 +739,7 @@ mod tests {
             }
         }
 
-        /// R767000: through v0.5.11r it answered the (1) Cost Spells, and let a (2) Cost one by.
+        /// R767000.
         #[test]
         fn r3139000_r767000_the_script_kept_for_v0_5_11o_steals_a_1_cost_spell_and_ignores_a_2_cost_one() {
             for radiant in [false, true] {

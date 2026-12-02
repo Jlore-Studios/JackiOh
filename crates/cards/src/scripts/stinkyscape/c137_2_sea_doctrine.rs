@@ -1,15 +1,7 @@
-//! S #137.2 Sea Doctrine (SPEC §8.10 row 137.2; R49, R1852005, R1859007, R1859009): (4) Spell, War
-//! Doctrine, Token (printed Legendary), a token of the Stinkyscape set, which #137
-//! Starfleet Commander Discovers and casts.
-//!
-//! Base and Radiant: "For the rest of the game, your Units have Deft. Heal your hero {multiplier}× your
-//! Starship's Health." Multiplier 2, Radiant 5.
-//! Engine: `give_units_keyword { Deft }`, a `unitsHaveKeyword` player modifier for the rest of the game:
-//! every Unit its caster controls has Deft (an attack and a switch in one turn, R49), those that arrive
-//! later too, but a Vanilla one (R1859007). Then, once, as it is cast: `heal` on its caster's hero by
-//! multiplier × the Health of their launched Starship (`launched_starship_of`, R1852005) as it stands,
-//! damage counted, with no cap on a hero (§6.3 Heal, R1859009); no launched Starship, no heal.
-//! Tunes: multiplier 2 ↑.
+//! S #137.2 Sea Doctrine (SPEC §8.10 row 137.2; R49, R1852005, R1859007, R1859009).
+//! `give_units_keyword { Deft }` is a player modifier for the rest of the game (R49, R1859007). Then `heal`
+//! on the caster's hero by multiplier × the launched Starship's Health (`launched_starship_of`, R1852005)
+//! as it stands, damage counted, no cap on a hero (§6.3 Heal, R1859009); no launched Starship, no heal.
 
 use jackioh_engine::prelude::*;
 
@@ -36,13 +28,12 @@ fn sea_doctrine() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The Radiant face's five times is its declared multiplier, which `param` reads off the face.
+    // Same script: the Radiant face's five times is its declared multiplier, read by `param`.
     let base = sea_doctrine();
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// S #137.2 Sea Doctrine — SPEC §8.10 row 137.2, BUILD M12 row S 137.2 (R49).
 #[cfg(test)]
 mod tests {
     use super::ID;
@@ -50,8 +41,7 @@ mod tests {
     use jackioh_engine::testkit::*;
 
     const P1: PlayerId = PlayerId::P1;
-    // Issue #2521: Stratos (S #68) is no Starship Piece any more, so a piece of 6 Health stands in.
-    const CRYSTAL: &str = "stinkyscape-132"; // Defensive Crystal: Starship Piece, "Death: Your hero gains 1 Armor."
+    const CRYSTAL: &str = "stinkyscape-132"; // Defensive Crystal
     const VANILLA: &str = "core-008"; // Mr. Vanilla
 
     fn has_deft(s: &Scenario, id: &str) -> bool {
@@ -61,8 +51,8 @@ mod tests {
             .any(|keyword| keyword.kind() == KeywordKind::Deft)
     }
 
-    /// p1's Starship (one Defensive Crystal, 3/6), launched if `launch`, with 2 damage on it; p1's hero at
-    /// 20, a Mr. Vanilla of p1's in lane 3 and the Doctrine (Radiant if `radiant`) in hand, not yet cast.
+    /// p1's Starship (one Defensive Crystal, 3/6), launched if `launch`, with 2 damage; p1's hero at 20, a
+    /// Mr. Vanilla in lane 3 and the Doctrine in hand, not yet cast.
     fn board(seed: &str, radiant: bool, launch: bool) -> Scenario {
         let (mut s, ship) = built_starship(
             seed,

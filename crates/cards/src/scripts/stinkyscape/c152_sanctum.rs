@@ -1,21 +1,15 @@
-//! S #152 Sanctum (SPEC §8.10 row 152): (4) Field Spell, Legendary, of the Stinkyscape set.
-//!   Base:    "Indestructible / Aura: Every card in your deck and graveyard has Flashback."
-//!   Radiant: "Indestructible / Cry: Gain {mana} mana. / Aura: Every card in your deck and graveyard has
-//!            Flashback."
-//! Engine: Indestructible is a catalog keyword (§6.1): a destroy leaves it standing. R1869003: while it
-//! acts on the field, an aura (§10.4 layer 5) lends Flashback (R783012) to every card in its
-//! controller's deck and graveyard, so each card in that graveyard is offered as a play from there at
-//! its cost (`graveyard_play`), and a played one's `flashbackSpent` keeps the aura off it for good
-//! (R783013). The entry reads the card's zone alone, no layer, so it cannot recurse. A deck card holds
-//! the keyword but is never played from the deck, and the opponent's cards are not reached. Radiant: Cry
-//! (R1): gain {mana} mana this turn (§6.3 Mana).
+//! S #152 Sanctum (SPEC §8.10 row 152).
+//! Indestructible is a keyword (§6.1). R1869003: while on the field, an aura (§10.4 layer 5) lends
+//! Flashback (R783012) to every card in its controller's deck and graveyard, so each graveyard card is
+//! offered as a play at its cost (`graveyard_play`), a played one's `flashbackSpent` keeping the aura off
+//! it for good (R783013). The entry reads the card's zone alone, no layer, so it cannot recurse. A deck
+//! card holds the keyword but is never played from the deck. Radiant: Cry (R1) gains mana (§6.3 Mana).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-152";
 
-/// R1869003: "Every card in your deck and graveyard has Flashback": the cards in its controller's
-/// library and graveyard, read off their zone.
+/// R1869003: the cards in its controller's library and graveyard, read off their zone.
 pub fn flashback_aura() -> AuraHook {
     aura_hook(|args: HookArgs<'_>| {
         let controller = args.self_.controller;
@@ -43,7 +37,6 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S #152 Sanctum — SPEC §8.10 row 152, BUILD M12 row S 152.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -51,10 +44,10 @@ mod tests {
 
     use super::ID;
 
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, draw 2, heal 2
+    const FILLER: &str = "core-005"; // Stockpile: a Spell
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const EXILER: &str = "core-034"; // Collateral Damage: Exile a permanent and a random card from the opponent's deck.
-    const SHATTER: &str = "core-036"; // Magic Jammed: Destroy a backrow card. Lock its zone.
+    const EXILER: &str = "core-034"; // Collateral Damage
+    const SHATTER: &str = "core-036"; // Magic Jammed
 
     fn standing(radiant: bool, graveyard: Value) -> Scenario {
         crate::scenario(json!({
@@ -121,8 +114,7 @@ mod tests {
             assert!(graveyard_defs_offered(&s, P1).is_empty());
         }
 
-        /// R4285000: the Flashback Sanctum lends is Flashback, so a (0) card played by it from the graveyard
-        /// costs (1): not offered at 0 mana, and paid 1.
+        /// R4285000: Sanctum's Flashback is Flashback, so a (0) card played from the graveyard costs (1).
         #[test]
         fn r4285000_a_lent_flashback_of_a_0_cost_card_costs_1() {
             const FREE: &str = "stand-in (0) 1/1 R2/2";

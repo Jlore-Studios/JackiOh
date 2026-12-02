@@ -1,19 +1,14 @@
-//! SPEC §8.13 IA #140 Kill Switch ((3) Trap, Epic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Reveals when your opponent plays their third card in a turn: End their turn."
-//!   Radiant: "Reveals when your opponent plays their third card in a turn: End their turn. They discard {discard|random card|random cards}."
-//!
-//! IA #14 Overflow Error's shape on the third play (R99, R456: it fires as the third play is
-//! played, before that play resolves): the turn ends as soon as what resolves now has resolved
-//! (R456), so the third card resolves before the turn ends. On the Radiant face they also discard
-//! the card's declared `discard` at random (§6.3 Discard). No `preview`: nothing for the other seat
-//! to count down to.
+//! SPEC §8.13 IA #140 Kill Switch (R4577000).
+//! IA #14 Overflow Error's shape on the third play (R99, R456: it fires as the third play is played,
+//! before it resolves): the turn ends once what resolves now has resolved (R456), so the third card
+//! resolves first. Radiant also discards `discard` at random (§6.3 Discard). No `preview`: nothing
+//! for the other seat to count down to.
 
 use jackioh_engine::effects::{discard_random, end_turn};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-140";
 
-/// "Their third card in a turn".
 const NTH_PLAY: i32 = 3;
 
 /// Whether the face also discards: the Radiant face alone, the card's declared `discard` at random.
@@ -50,7 +45,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #140 Kill Switch — SPEC §8.13 row 140.
 #[cfg(test)]
 mod tests {
     use super::ID;

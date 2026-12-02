@@ -1,24 +1,20 @@
-//! C+ #19.3 Mid Loser (SPEC §8.7 row 19.3): Cry flips a coin (Lucky X: X more flips, heads kept): heads
-//! +{heads}/+{heads}; tails −{tails}/−{tails} and the opponent's next refresh is 1 higher. The coin is
-//! reported to both players before its buff, each Lucky flip with it (R2652001). Its own Lucky counts
-//! wherever its Cry runs, a cast's resolving zone included (R1440, #3835). Base heads +3/+3,
-//! tails −3/−3; Radiant (Lucky 1) heads +6/+6, tails −3/−3 (heads +4/+4, tails −2/−2; Radiant heads
-//! +10/+10, tails −2/−2 until issue #3837).
+//! C+ #19.3 Mid Loser (SPEC §8.7 row 19.3, R2652001, R1440, R386, R1, R411).
+//! The coin is reported to both players before its buff, each Lucky flip with it (R2652001). Its own
+//! Lucky counts wherever its Cry runs, a cast's resolving zone included (R1440).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-019-3";
 
-// "your opponent gains 1 mana next turn": the declared number `oppMana` (R386), less being better.
+// `oppMana` (R386): less being better.
 
-/// R1440, R1438: the card's own Lucky, printed plus given, wherever its Cry runs: on the field, or in
-/// the resolving zone of a cast that found no open unit zone (R1).
+/// R1440, R1438: the card's own Lucky, printed plus given, wherever its Cry runs (R1).
 fn own_lucky(ctx: &EffectContext<'_>) -> i32 {
     ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me))
 }
 
-/// R767000: through v0.6.4 its own Lucky counted only on the field, so a cast with no open unit zone
-/// flipped without it (#3835).
+/// R767000: kept for replays through v0.6.4, whose own Lucky counted only on the field, so a cast with
+/// no open unit zone flipped without it.
 fn own_lucky_v0_6_4(ctx: &EffectContext<'_>) -> i32 {
     match ctx.live_self() {
         Some(me) if me.zone.z() == ZoneName::Field => {
@@ -28,8 +24,7 @@ fn own_lucky_v0_6_4(ctx: &EffectContext<'_>) -> i32 {
     }
 }
 
-/// One coin, Lucky X times more, heads kept if any of them lands heads (R1440's `lucky_coin`), with
-/// every face it drew (R2652001).
+/// One coin, Lucky X more flips, heads kept (R1440's `lucky_coin`), with every face drawn (R2652001).
 fn coin(ctx: &mut EffectContext<'_>, own: fn(&EffectContext<'_>) -> i32) -> RollResult {
     // R987: the controller's Luck flips extra times beside the card's own Lucky.
     let lucky = own(ctx) + luck_of(&*ctx.state, ctx.controller);
@@ -75,7 +70,7 @@ fn scripts(cry: fn(&mut EffectContext<'_>) -> Vec<Effect>) -> CardScripts {
         ..Script::default()
     };
 
-    // The same script: the Radiant face's Lucky 1 and its heads 6 are catalog data the script reads.
+    // Same script on both faces.
     let radiant = base.clone();
 
     CardScripts { base, radiant }
@@ -85,13 +80,11 @@ pub fn script() -> CardScripts {
     scripts(cry)
 }
 
-/// R767000, #3835: through v0.6.4 the coin read the card's own Lucky only on the field;
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: kept for replays through v0.6.4 (the coin read its own Lucky on the field only).
 pub fn script_v0_6_4() -> CardScripts {
     scripts(cry_v0_6_4)
 }
 
-// C+ #19.3 Mid Loser — SPEC §8.7 row 19.3, BUILD M9 Classic+ row C+ 19.3 (R1, R411).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -105,9 +98,9 @@ mod tests {
 
     const MID: &str = "classicplus-019-3";
     const LEAGUE: &str = "classicplus-019";
-    const CUBE: &str = "core-022"; // Carnivorous Cube: Cry: Tribute one of your other Units and remember it. Death: summon 2 copies of it.
+    const CUBE: &str = "core-022"; // Carnivorous Cube
     const HIT_JOB: &str = "core-016";
-    const TESLA: &str = "classic-005"; // Tesla: when your opponent summons a Unit, deal 4 damage to it
+    const TESLA: &str = "classic-005"; // Tesla
     const FILLER: &str = "core-005";
     const DECK: [&str; 4] = [FILLER, FILLER, FILLER, FILLER];
 
@@ -117,7 +110,6 @@ mod tests {
         Tails,
     }
 
-    /// The coin the next draw of the match rng lands, and with Lucky X the best of X + 1.
     fn next_flip(s: &Scenario, lucky: i32) -> Flip {
         let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
         let mut heads = rng.coin();
@@ -127,7 +119,6 @@ mod tests {
         if heads { Flip::Heads } else { Flip::Tails }
     }
 
-    /// A seed whose next flips land as wanted, for a scenario built by `make`.
     fn seeded(make: impl Fn(&str) -> Scenario, want: impl Fn(&Scenario) -> bool) -> Scenario {
         for n in 1..=200 {
             let s = make(&format!("mid-{n}"));
@@ -241,7 +232,7 @@ mod tests {
             #[test]
             fn r987_r767000_a_game_on_v0_5_11r_with_feng_shui_flips_its_coin_once_more() {
                 crate::register_all();
-                const FENG_SHUI: &str = "meditative-040"; // Feng Shui: "You have Luck 1" through v0.5.11r
+                const FENG_SHUI: &str = "meditative-040"; // Feng Shui
                 let shipped = crate::shipped_catalog("v0.5.11r").expect("v0.5.11r is carried");
                 jackioh_engine::with_shipped(Some(shipped), || {
                     let flips = |side: Option<PlayerId>| -> u32 {
@@ -261,8 +252,7 @@ mod tests {
                 });
             }
 
-            /// Tails' −3/−3 leaves the base face's 3/3 at 0/0: it dies at the state check (a token, it ceases
-            /// to exist, R11), and the opponent's mana comes all the same.
+            /// Tails' −3/−3 leaves the 3/3 at 0/0: it ceases to exist (R11); the opponent's mana still comes.
             #[test]
             fn r1_played_from_a_hand_tails_takes_3_3_which_destroys_the_3_3_and_the_opponent_s_next_refresh_is_1_higher() {
                 let mut s = seeded(from_hand(false), |each| next_flip(each, 0) == Flip::Tails);
@@ -287,7 +277,6 @@ mod tests {
                         "p2": { "hand": [FILLER], "library": DECK, "backrow": [{ "def": TESLA, "lane": 1, "faceUp": false }] },
                     }))
                 };
-                // Two tails: −3/−3 makes it a 3/3 holding 4 damage.
                 let mut tails = seeded(tesla, |each| next_flip(each, 1) == Flip::Tails);
                 let doomed = tails.card(MID).clone();
                 tails.play(MID, json!({}));
@@ -300,7 +289,6 @@ mod tests {
                 tails.expect_in_zone(&doomed, "gone");
                 assert_eq!(tails.state().players[P2].mana.next_turn_mod, 1);
 
-                // Heads: +6/+6 makes it a 12/12 holding 4 damage.
                 let mut heads = seeded(tesla, |each| next_flip(each, 1) == Flip::Heads);
                 heads.play(MID, json!({}));
                 let me = mid(&heads);
@@ -498,12 +486,10 @@ mod tests {
         }
     }
 
-    /// #3835: a cast that finds every unit zone full still runs its Cry, from the resolving zone (R1).
+    /// A cast that finds every unit zone full still runs its Cry, from the resolving zone (R1).
     mod a_cast_onto_a_full_board_r1440 {
         use super::*;
 
-        /// p1's five unit zones full and a Radiant Mid Loser (Lucky 1) cast: the coin's faces and how
-        /// far the rng moved.
         fn cast_radiant_onto_a_full_board() -> (Vec<RollResult>, u32) {
             const UNIT: &str = "stand-in (1) 1/1";
             let mut s = scenario(json!({
@@ -541,8 +527,7 @@ mod tests {
             (rolls, s.state().rng_cursor - cursor)
         }
 
-        /// R1440, R1438: the Lucky is the flipping card's own, printed plus given, wherever its Cry runs, so a
-        /// Radiant one cast with no open unit zone flips its coin twice, as it does from the field.
+        /// R1440, R1438: a Radiant one cast with no open unit zone flips twice, as from the field.
         #[test]
         fn r1440_a_radiant_one_cast_with_every_unit_zone_full_flips_its_coin_twice() {
             let (rolls, moved) = cast_radiant_onto_a_full_board();
@@ -551,8 +536,7 @@ mod tests {
             assert_eq!(moved, 2);
         }
 
-        /// R767000: a game played through v0.6.4 folds under the kept script, whose coin read the card's
-        /// own Lucky only on the field: there the same cast flips once.
+        /// R767000: under the kept script that cast flips once.
         #[test]
         fn r767000_a_game_on_v0_6_4_flips_the_cast_s_coin_once() {
             crate::under_kept(MID, script_v0_6_4(), || {

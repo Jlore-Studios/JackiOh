@@ -1,12 +1,6 @@
-//! S+ #164 KPIs (SPEC §8.12 row 164). (2) Spell, Epic.
-//!   Base:    "Destroy every card with a lower winrate than this."
-//!   Radiant: "Destroy every enemy card with a lower winrate than this."
-//!
-//! Cry (R1): destroy every permanent on both rows whose rate is strictly lower than this card's
-//! (`destroy_all` with `winRateBelow`, R3538007); the Radiant face spares its controller's own. A
-//! card with no recorded winrate counts as 50%, and so does KPIs itself when it has none
-//! (R3538000).
-//! Its catalog row, sound, flavour and Chinese entries are already written.
+//! S+ #164 KPIs (SPEC §8.12 row 164).
+//! Cry (R1): `destroy_all` with `winRateBelow` (R3538007) over both rows, strictly lower than this card's; the
+//! Radiant face spares its controller's own. No recorded winrate counts as 50%, KPIs itself too (R3538000).
 
 use jackioh_engine::prelude::*;
 
@@ -32,7 +26,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #164 KPIs — SPEC §8.12 row 164 (R3538007, R3538000).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -43,16 +36,11 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
 
-    /// A Unit with a high winrate of record.
     const HIGH: &str = "core-008"; // Mr. Vanilla
-    /// A Unit with a low winrate of record.
     const LOW: &str = "core-013"; // Jlockeed Shredder-10
-    /// A backrow permanent with a low winrate of record.
     const LOW_BACKROW: &str = "core-014"; // Jlockeed's Weapons
-    /// A backrow permanent with a high winrate of record, which answers no play (C #4 Palantir would
-    /// Tribute itself to steal and cast the (2) KPIs).
+    /// A backrow permanent with a high winrate, answering no play (C #4 Palantir would steal and cast KPIs).
     const HIGH_BACKROW: &str = "core-006"; // Mana Well
-    /// A stand-in Unit, which counts as 50%.
     const EVEN: &str = "stand-in (3) 9/9";
 
     fn table(cards: Vec<(&str, i32, i32)>) -> WinRateTable {
@@ -70,7 +58,6 @@ mod tests {
         }
     }
 
-    /// KPIs holds a row at 60%: the low cards go, the high and even ones stay.
     fn records() -> Vec<(&'static str, i32, i32)> {
         vec![
             (ID, 600, 1000),

@@ -1,33 +1,16 @@
-//! SPEC §8.14 FvH #123 Plagiarized: Doppelganger Protocol, a frozen copy of IA #28 Doppelganger Protocol
-//! (R2195003, FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Doppelganger Protocol`, tagged Plagiarized only, and a token it makes stays the IA token.
-//! Its change from IA #28: none. The IA file's notes, as they stood:
-//!
-//! IA #28 Doppelganger Protocol (SPEC §8.13 row 28), a card of the held Infinite Assault
-//! set (R4577000).
-//!   Base:    "Summon a copy of a random enemy Unit. It has Brittle 1."
-//!   Radiant: "Summon a copy of a random enemy Unit. It has Brittle 3."
-//!
-//! The pick is drawn among the enemy Units a Spell may reach (R4453000); a single candidate
-//! draws no rng, and with none nothing is summoned (R800, R129). The copy lands for its
-//! controller (R57) and is given Brittle once it stands (R4586009).
-//!
-//! Engine: `summon_copy`, `give_brittle` (R4586009). Built by C2 (#4586).
+//! SPEC §8.14 FvH #123 Plagiarized: Doppelganger Protocol (R2195003, R4577000, R4453000, R800, R129, R57, R4586009).
+//! A copy of IA #28 (§8.13) as of the set's founding (FV4), not a re-export; no change. The pick is among the
+//! enemy Units a Spell may reach (R4453000); one candidate draws no rng, none summons nothing (R800, R129). The
+//! copy lands for its controller (R57), given Brittle once it stands (R4586009).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-123";
 
-/// "Brittle N" on the copy: the Radiant face's 3 fades slower than the base face's 1.
-/// A Spell declares no number it prints unless the cross test names why it is fixed
-/// (`tests/cross/params.rs`, R1748003): the two counts are that file's `FIXED` Brittle rows.
+/// Brittle N on the copy; the counts are the cross test's `FIXED` rows (`tests/cross/params.rs`, R1748003).
 const BASE_BRITTLE: i32 = 1;
 const RADIANT_BRITTLE: i32 = 3;
 
-/// The enemy Units a Spell may reach, by id.
 fn reachable(c: &mut EffectContext<'_>) -> Vec<String> {
     let enemy = opponent_of(c.controller);
     let source = c.self_.clone();
@@ -38,7 +21,6 @@ fn reachable(c: &mut EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-/// One random candidate's id, or the candidate's when only one stands (R800), or none.
 fn pick(c: &mut EffectContext<'_>) -> Vec<String> {
     let pool = reachable(c);
     if pool.len() <= 1 {
@@ -79,8 +61,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #123 Plagiarized: Doppelganger Protocol — SPEC §8.14 row 123; IA #28's tests (SPEC §8.13 row 28,
-// R4586009), on this card.
+// FvH #123 — SPEC §8.14 row 123; IA #28's tests (§8.13 row 28, R4586009), on this card.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::PlayerId::P1;
@@ -89,7 +70,7 @@ mod tests {
     use super::ID;
     use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const STOCKPILE: &str = "core-005"; // Stockpile
     const LEFT: &str = "core-001"; // Big D-fender
     const RIGHT: &str = "core-008"; // Mr. Vanilla
 

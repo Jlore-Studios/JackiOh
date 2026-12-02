@@ -1,15 +1,10 @@
-//! T-AI-4 Chain of Thought (SPEC §8.7 row T-AI-4, §7, B8). (1) Spell, AI, Token.
-//!   Base:    "Draw 1. If it costs (1) or less, repeat this, up to 4 more times."
-//!   Radiant: "Draw 1. If it costs (2) or less, repeat this, up to 4 more times."
-//!   Engine:  "'It' is the card the draw put in your hand, its cost read per R65 as it arrives (an X-cost
-//!            card as 0). A card cast on draw never gets there (R58), a burned one isn't there, and a
-//!            fatigue draw brings none, so each ends the chain, as does a draw the draw limit stops (§2.4,
-//!            `drawLimited`). At most five draws (`CHAIN_OF_THOUGHT_REPEATS`, 4 repeats after the first);
-//!            a prompt inside one parks the rest on `state.work` (R158). Tunes: none."
-//!
-//! The chain is one engine verb (`draw_while_cheap`, effects/datacenter.rs) over `draw_one` and the card
-//! that draw put in the hand (`card_this_draw_put_in_hand`, R596): a cast-on-draw card ends it, the card
-//! its cast's own repeat brings included, so the only prompt a draw can open ends the chain where it stands.
+//! T-AI-4 Chain of Thought (SPEC §8.7 row T-AI-4, §7, B8, R65, R58, R158, R596, §2.4).
+//! One engine verb (`draw_while_cheap`, effects/datacenter.rs) over `draw_one` and the card that draw put in
+//! the hand (`card_this_draw_put_in_hand`, R596); "it" is that card, its cost read per R65 as it arrives
+//! (X-cost as 0). A card cast on draw never gets there (R58; the card its cast's own repeat brings
+//! included), a burned one isn't there, a fatigue draw brings none: each ends the chain, as does a draw the
+//! limit stops (§2.4, `drawLimited`). At most five draws (`CHAIN_OF_THOUGHT_REPEATS`); a prompt inside one
+//! parks the rest on `state.work` (R158).
 
 use jackioh_engine::effects::draw_while_cheap;
 use jackioh_engine::prelude::*;
@@ -22,7 +17,6 @@ struct ByFaceCost {
     radiant: i32,
 }
 
-/// §8.7: "If it costs (1) or less", Radiant "(2) or less". An AI card declares no params (B8).
 const MAX_COST: ByFaceCost = ByFaceCost { base: 1, radiant: 2 };
 
 fn chain(max_cost: i32) -> Script {
@@ -41,7 +35,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-// T-AI-4 Chain of Thought — SPEC §8.7 row T-AI-4, BUILD M9 Classic+ row T-AI-4.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::testkit::*;
@@ -51,13 +44,13 @@ mod tests {
 
     const CHAIN: &str = "classicplus-t-ai-04";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const RAPID: &str = "core-010"; // Rapid Replenish: a Spell
+    const RAPID: &str = "core-010"; // Rapid Replenish
     const D_FENDER: &str = "core-001"; // Big D-fender
     const MENACE: &str = "core-019"; // Midrange Menace
-    const ADAPTIVE_UI: &str = "core-074"; // Adaptive UI: a Spell
-    const HINDER: &str = "core-021"; // Hinder: a Spell, cast on draw; the base face discards 1 at random with no prompt (R431, R682)
+    const ADAPTIVE_UI: &str = "core-074"; // Adaptive UI
+    const HINDER: &str = "core-021"; // Hinder: cast on draw; base face discards at random, no prompt (R431, R682)
     const VANILLA: &str = "stand-in (1) 4/4 R12/12"; // the spare in hand
-    const PALANTIR: &str = "classic-004"; // Palantir: "Aura: Your opponent can't draw more than 1 card each turn."
+    const PALANTIR: &str = "classic-004"; // Palantir: the opponent can't draw more than 1 card a turn
 
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
@@ -195,12 +188,11 @@ mod tests {
             fn r682_r431_hinders_random_discard_asks_nothing_mid_draw_no_prompt_opens_and_the_chain_has_ended() {
                 let mut s = chain(json!([TIMMY, HINDER, TIMMY, TIMMY]), false, None);
                 s.play(CHAIN, json!({}));
-                // R682: "Discard 1" names no "of your choice", so the discard is random and no
-                // hand prompt pauses the draw; the cast-on-draw card still ends the chain (R58, R596).
+                // R682: "Discard 1" names no "of your choice", so the discard is random and no prompt
+                // pauses the draw; the cast-on-draw card still ends the chain (R58, R596).
                 assert!(s.state().pending.is_none());
 
-                // Timmy, then Hinder cast (discarding one card at random), whose repeat drew the
-                // second Timmy; the third stays. The chain itself drew nothing more.
+                // Timmy, then Hinder cast (discarding one at random), whose repeat drew the second Timmy; the third stays.
                 assert_eq!(drawn(&s), 3);
                 s.expect_in_zone(HINDER, "graveyard");
                 s.expect_in_zone(CHAIN, "graveyard");
