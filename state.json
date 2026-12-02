@@ -21260,11 +21260,11 @@
     "what": "build #5653 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-02T08:44:27Z",
+    "at": "2026-12-02T08:52:49Z",
     "notes": [
-      "started build #5653 on claude-7 (run 46844365941)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` its last run could not work (the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5668:r); it is left alone until 2026-12-02T08:53:50Z; `claude-7` is busy; `claude-8` is busy; `claude-1` its last run could not work (the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5653:r); it is left alone until 2026-12-02T09:03:11Z; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` its last run could not work (the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5659:r); it is left alone until 2026-12-02T09:01:47Z; `agy` it refused a call; its limit resets at 2026-12-03T09:02:18Z; `gpt` 7-day usage is 95%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-06T17:31:24Z; it takes reviews only; it can start a build or a plan again in 104h 44m; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "pruned 7 plan file(s) older than 7 days",
+      "delivered build #5660 on claude-6 (run 46836660519): infra",
+      "delivered build #5670 on claude-3 (run 46832727630): infra (its model job left no upload)",
+      "night_run: could not finish (GitHubError: POST /repos/Jlore-Studios/JackiOh/issues/5658/comments: HTTP 403: Unable to create comment because issue is locked.)",
       "runner gate: started 0 of 3 waiting run(s); run 46825494626 on main: it waits on nothing this account may approve; run 46827977295 on bot/issue-5194: it waits on nothing this account may approve; run 46827984658 on bot/issue-5198: it waits on nothing this account may approve"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -21965,7 +21965,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-02T08:44:27Z",
+  "loop_tick": "2026-12-02T08:52:49Z",
   "machine_disk": {
     "issue": null,
     "reading": {
