@@ -20702,6 +20702,7 @@
     "5660": {
       "action": "build",
       "asks": [],
+      "died": 1,
       "difficulty_by": {
         "at": "2026-12-02T05:09:31Z",
         "difficulty": "medium",
@@ -20733,7 +20734,7 @@
       "planned_model": "muse-spark-1.3-contributor",
       "planned_tier": "medium",
       "provider": "muse",
-      "queued_at": "2026-12-02T04:59:19Z",
+      "queued_at": "2026-12-02T06:59:15Z",
       "requested_by": "jgoetzmann-bot",
       "run_id": "46815796156",
       "runs_on": "night-vm-muse",
