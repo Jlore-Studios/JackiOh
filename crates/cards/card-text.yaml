@@ -8301,7 +8301,6 @@ stinkyscapeplus-092: # Crystalline Chiton
     play: Shiny and stubborn.
     attack: Clack!
     death: Cracked up.
-    whenever: Harder, shinier, smugger.
   zh:
     name: 晶质石鳖
     base: "此单位在受到伤害后存活时进化。\n进化：将你的玉计数器提高{jade}点。"
@@ -8312,7 +8311,6 @@ stinkyscapeplus-093: # Recessive Replicators
     play: More of us inside.
     attack: We swarm!
     death: We'll be back.
-    whenever: Gene copied.
   zh:
     name: 隐性复制体
     base: "当一个友方单位死亡时进化。\n进化：获得“亡语：重新召唤那个单位。”"
@@ -8336,7 +8334,6 @@ stinkyscapeplus-095: # JC Backed
       - Backed by JC. Everyone gets the good stuff!
       - Sponsored by JC!
       - Premium tier, baby!
-    trigger:
       - Jlarna, you're up!
   zh:
     name: JC撑腰
@@ -8401,7 +8398,6 @@ stinkyscapeplus-101: # A Wee Whelp
     play: Look at me, a wee beastie!
     attack: Tiny teeth, big hopes!
     death: I was going to be huge.
-    whenever: Getting bigger, see?
   zh:
     name: 小小幼龙
     base: "此单位消灭一个单位后进化。\n进化：获得+{buff}/+{buff}。"
@@ -8860,8 +8856,8 @@ stinkyscapeplus-134: # Basket of Crawlers
 stinkyscapeplus-135: # Crawler Swarm
   flavour: You asked for a wall. Here is a whole row of tiny, eager ones.
   voice:
-    cast: Skitter! Skitter! Everywhere!
-    trigger:
+    cast:
+      - Skitter! Skitter! Everywhere!
       - Make room, make room!
   zh:
     name: 爬行者大军

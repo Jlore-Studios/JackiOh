@@ -3885,14 +3885,12 @@
     "stinkyscapeplus-092": {
       "play": "Shiny and stubborn.",
       "attack": "Clack!",
-      "death": "Cracked up.",
-      "whenever": "Harder, shinier, smugger."
+      "death": "Cracked up."
     },
     "stinkyscapeplus-093": {
       "play": "More of us inside.",
       "attack": "We swarm!",
-      "death": "We'll be back.",
-      "whenever": "Gene copied."
+      "death": "We'll be back."
     },
     "stinkyscapeplus-094": {
       "cast": [
@@ -3904,9 +3902,7 @@
       "cast": [
         "Backed by JC. Everyone gets the good stuff!",
         "Sponsored by JC!",
-        "Premium tier, baby!"
-      ],
-      "trigger": [
+        "Premium tier, baby!",
         "Jlarna, you're up!"
       ]
     },
@@ -3946,8 +3942,7 @@
     "stinkyscapeplus-101": {
       "play": "Look at me, a wee beastie!",
       "attack": "Tiny teeth, big hopes!",
-      "death": "I was going to be huge.",
-      "whenever": "Getting bigger, see?"
+      "death": "I was going to be huge."
     },
     "stinkyscapeplus-102": {
       "play": "Gather round, the stars are singing!",
@@ -4224,8 +4219,8 @@
       ]
     },
     "stinkyscapeplus-135": {
-      "cast": "Skitter! Skitter! Everywhere!",
-      "trigger": [
+      "cast": [
+        "Skitter! Skitter! Everywhere!",
         "Make room, make room!"
       ]
     },

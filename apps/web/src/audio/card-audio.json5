@@ -3957,15 +3957,13 @@
       play: { voice: "digger" },
       attack: { voice: "digger" },
       death: { voice: "digger" },
-      whenever: { voice: "digger", effect: "crystalHum" },
       hurt: { effect: "crumble" },
       hit: { effect: "bladeSwish" },
     },
     "stinkyscapeplus-093": { // Recessive Replicators
       play: { voice: "robot" },
       attack: { voice: "robot" },
-      death: { voice: "robot" },
-      whenever: { voice: "robot", effect: "morphRelease" },
+      death: { voice: "robot", effect: "morphRelease" },
       hurt: { effect: "squelch" },
       hit: { effect: "bladeSwish" },
     },
@@ -3974,7 +3972,6 @@
     },
     "stinkyscapeplus-095": { // JC Backed
       cast: { voice: "hustler", effect: ["calmWind", "drawRelease", "sparkleTail"] },
-      trigger: { voice: "hustler" },
     },
     "stinkyscapeplus-096": { // Open Enrollment
       cast: { voice: "announcer", effect: "drawRelease" },
@@ -3995,7 +3992,6 @@
       play: { voice: "kid" },
       attack: { voice: "kid" },
       death: { voice: "kid" },
-      whenever: { voice: "kid", effect: "buffRelease" },
       hurt: { effect: "squelch" },
       hit: { effect: "bladeSwish" },
     },
@@ -4250,7 +4246,6 @@
     },
     "stinkyscapeplus-135": { // Crawler Swarm
       cast: { voice: "wobble", effect: "summonRelease" },
-      trigger: { voice: "wobble" },
     },
     "stinkyscapeplus-136": { // Crawler Assembly Line
       cast: { voice: "sapi-bureaucrat", effect: "servoWhirr" },
