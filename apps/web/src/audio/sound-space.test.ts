@@ -37,6 +37,8 @@ const CENSUS_RANGES: readonly (readonly [string, string])[] = [
   ["stinkyscapeplus-091", "stinkyscapeplus-t-ai-07"],
   // #5200: Infinite Assault #1 to #120 and their tokens.
   ["infiniteassault-001", "infiniteassault-120"],
+  // #5193: Classic+ and its 38 tokens.
+  ["classicplus-001", "classicplus-t-ai-10"],
   // #5201: the Infinite Assault's #121 to #240 and their five tokens.
   ["infiniteassault-121", "infiniteassault-240"],
   // #5195 (part 8 of #5187): Meditative+ and Training Grounds, tokens included.
@@ -244,6 +246,46 @@ describe("the sound tables' room (R5188001)", () => {
     expect(census(["core-006"], { "core-006": ["cast", "fx:cast", "fx:cast2"] }, baseline, common)).toEqual([
       `core-006: 1 sounds added, below the Common floor of ${String(CENSUS_SOUND_FLOOR.Common)}`,
     ]);
+  });
+
+  it("R5193000 a sequence grown from one effect adds the effects after its first", () => {
+    expect(soundUnits({ cast: { voice: "v", text: "a", effect: ["w", "x", "t"] } })).toEqual([
+      "cast",
+      "fx:cast",
+      "fx:cast2",
+      "fx:cast3",
+    ]);
+    const baseline = { "core-004": ["cast", "fx:cast"] };
+    const rare = (): Rarity => "Rare";
+    // The single effect became the release of a wind-up, release and tail: two sounds added, under a Rare's three.
+    expect(census(["core-004"], { "core-004": ["cast", "fx:cast", "fx:cast2", "fx:cast3"] }, baseline, rare)).toEqual([
+      `core-004: 2 sounds added, below the Rare floor of ${String(CENSUS_SOUND_FLOOR.Rare)}`,
+    ]);
+    // A line of a pool beside it reaches the floor.
+    expect(census(["core-004"], { "core-004": ["cast", "cast2", "fx:cast", "fx:cast2", "fx:cast3"] }, baseline, rare)).toEqual([]);
+  });
+
+  it("R5193000 gives no sound to a Classic+ hook that runs every time but acts only when a condition holds", () => {
+    // R2783000 marks a hook that fizzles, so a sound here would play on every turn or event it does nothing.
+    const silent: readonly (readonly [string, string, string])[] = [
+      ["classicplus-012-8", "whenever", "its condition is read in run"],
+      ["classicplus-018", "startOfTurn", "it tributes itself only with no Field Spell or Trap of yours"],
+      ["classicplus-019-5", "startOfTurn", "it attacks only while Berserk"],
+      ["classicplus-019-5", "endOfTurn", "it attacks only while Berserk"],
+      ["classicplus-033", "whenever", "its condition is read in run"],
+      ["classicplus-034", "endOfTurn", "it locks only in its end-of-turn mode"],
+      ["classicplus-034", "whenever", "its condition is read in run"],
+      ["classicplus-037", "endOfTurn", "it casts only after a non-Unit you played that turn"],
+      ["classicplus-037", "whenever", "its condition is read in run"],
+      ["classicplus-073-1", "whenAttacks", "it transforms only a Unit it attacks"],
+    ];
+    const now = soundsNow();
+    const sounding = silent.flatMap(([id, hook, why]) =>
+      (now[id] ?? [])
+        .filter((unit) => new RegExp(`^(fx:)?${hook}\\d*$`).test(unit))
+        .map((unit) => `${id} ${unit}: ${why}`),
+    );
+    expect(sounding).toEqual([]);
   });
 
   it("R5189001 the census counts a line and an effect on the hooks R5189000 marks", () => {

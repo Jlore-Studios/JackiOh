@@ -1149,15 +1149,23 @@
       "cast": "Error. Error. Reality not found."
     },
     "classicplus-001": {
-      "cast": "Spores of doom, released!"
+      "cast": [
+        "Spores of doom, released!",
+        "The field goes quiet.",
+        "Nothing walks away."
+      ]
     },
     "classicplus-002": {
-      "cast": "A little grooming. A lot of spores."
+      "cast": [
+        "A little grooming. A lot of spores.",
+        "Here, kitty kitties!"
+      ]
     },
     "classicplus-003": {
       "play": "Don't tread on me, partner.",
       "attack": "Locked and loaded.",
-      "death": "Hiss... outgunned."
+      "death": "Hiss... outgunned.",
+      "endOfTurn": "Another notch, partner."
     },
     "classicplus-004": {
       "play": "Biggest bat in the cave!",
@@ -1175,26 +1183,41 @@
       "death": "Wrong house. Definitely wrong."
     },
     "classicplus-007": {
-      "cast": "Welcome home. Wipe your feet."
+      "cast": "Welcome home. Wipe your feet.",
+      "activate": "Someone's at the door!"
     },
     "classicplus-008": {
       "cast": "The storm withers all it touches."
     },
     "classicplus-009": {
-      "cast": "Shhh. Not a word."
+      "cast": [
+        "Shhh. Not a word.",
+        "Silence is golden."
+      ]
     },
     "classicplus-010": {
-      "cast": "Fresh wraps, brand new look!"
+      "cast": [
+        "Fresh wraps, brand new look!",
+        "All wrapped up!"
+      ]
     },
     "classicplus-011": {
       "play": "Power of friendship, full transformation!",
       "attack": "Final form, go!",
-      "death": "Not like this, senpai!"
+      "death": "Not like this, senpai!",
+      "hurt": "Just a scratch, senpai!"
     },
     "classicplus-012": {
-      "play": "Mama's pancakes are served, sugar!",
+      "play": [
+        "Mama's pancakes are served, sugar!",
+        "Breakfast is served!"
+      ],
       "attack": "Hot off the griddle!",
-      "death": "Flip me gently, darling."
+      "death": [
+        "Flip me gently, darling.",
+        "No more syrup..."
+      ],
+      "endOfTurn": "Seconds, sugar?"
     },
     "classicplus-012-1": {
       "cast": "Om nom nom. All gone!"
@@ -1221,21 +1244,37 @@
       "cast": "Flip it cold. Flip it hard!"
     },
     "classicplus-013": {
-      "play": "Come and get it, sweeties!",
+      "play": [
+        "Come and get it, sweeties!",
+        "Who's hungry, sweeties?"
+      ],
       "attack": "Eat your greens!",
-      "death": "Kitchen's closed, hon."
+      "death": [
+        "Kitchen's closed, hon.",
+        "Leftovers in the fridge."
+      ],
+      "hurt": "Watch it, mister!"
     },
     "classicplus-014": {
-      "cast": "Forever, and ever, and ever."
+      "cast": [
+        "Forever, and ever, and ever.",
+        "Back again, always."
+      ]
     },
     "classicplus-015": {
-      "cast": "Conjure a quick little helper."
+      "cast": [
+        "Conjure a quick little helper.",
+        "Off you go, quickly!"
+      ]
     },
     "classicplus-016": {
       "cast": "More helpers, even quicker!"
     },
     "classicplus-017": {
-      "cast": "An army of helpers, right now!"
+      "cast": [
+        "An army of helpers, right now!",
+        "Fastest helper yet!"
+      ]
     },
     "classicplus-018": {
       "play": "Free treats? I'm in!",
@@ -1243,7 +1282,12 @@
       "death": "It was a trick..."
     },
     "classicplus-019": {
-      "cast": "Five losers, one terrible team."
+      "cast": [
+        "Five losers, one terrible team.",
+        "Lock in, losers!",
+        "Zero communication, go!",
+        "Worst team ever drafted."
+      ]
     },
     "classicplus-019-1": {
       "play": "Top lane. Top loser.",
@@ -1276,19 +1320,30 @@
       "death": "Stomped flat."
     },
     "classicplus-021": {
-      "cast": "Spin to win!"
+      "cast": "Spin to win!",
+      "hit": "Round and round!"
     },
     "classicplus-022": {
       "cast": "The moon bleeds tonight."
     },
     "classicplus-023": {
-      "cast": "Straight from the warehouse. Probably."
+      "cast": [
+        "Straight from the warehouse. Probably.",
+        "Your order has shipped."
+      ]
     },
     "classicplus-024": {
-      "cast": "The walls are closing in!"
+      "cast": [
+        "The walls are closing in!",
+        "Mind the edges!",
+        "Squeeze, squeeze, squeeze!"
+      ]
     },
     "classicplus-025": {
-      "cast": "Right through the soul."
+      "cast": [
+        "Right through the soul.",
+        "One shot, one soul."
+      ]
     },
     "classicplus-026": {
       "play": "Tommy Tempo here. Keep up!",
@@ -1296,7 +1351,13 @@
       "death": "Out of time."
     },
     "classicplus-027": {
-      "cast": "The perfect hand. Trust me."
+      "cast": [
+        "The perfect hand. Trust me.",
+        "Exactly what you need.",
+        "Wish granted, sort of.",
+        "You'll thank me later.",
+        "Perfection, as always."
+      ]
     },
     "classicplus-028": {
       "play": "Our home. Our graves.",
@@ -1304,18 +1365,30 @@
       "death": "Home at last."
     },
     "classicplus-029": {
-      "cast": "Step through. Remember yesterday."
+      "cast": [
+        "Step through. Remember yesterday.",
+        "The past remembers.",
+        "Last game calls.",
+        "Back, back, back.",
+        "Once more, from before."
+      ]
     },
     "classicplus-030": {
       "play": "Two cats, one purr.",
       "attack": "Double swipe!",
-      "death": "Unfused. Meow."
+      "death": "Unfused. Meow.",
+      "hurt": "Hiss! Rude!",
+      "hit": "Two claws, one swipe!"
     },
     "classicplus-031": {
-      "cast": "Combining samples. Stand back."
+      "cast": "Combining samples. Stand back.",
+      "activate": "Welding in progress."
     },
     "classicplus-032": {
-      "cast": "Removed, to another world."
+      "cast": [
+        "Removed, to another world.",
+        "Tools from beyond."
+      ]
     },
     "classicplus-032-1": {
       "cast": "Off with its head."
@@ -1327,13 +1400,24 @@
       "cast": "Blades, spinning, everywhere!"
     },
     "classicplus-033": {
-      "cast": "Up here, the view is better."
+      "cast": [
+        "Up here, the view is better.",
+        "Come up. Stay forever."
+      ]
     },
     "classicplus-034": {
-      "cast": "Memory usage climbing. Climbing."
+      "cast": [
+        "Memory usage climbing. Climbing.",
+        "Out of memory."
+      ]
     },
     "classicplus-035": {
-      "cast": "Reverting to last known good state."
+      "cast": [
+        "Reverting to last known good state.",
+        "Rewinding the timeline.",
+        "Control Z, engaged.",
+        "As you were."
+      ]
     },
     "classicplus-036": {
       "cast": "Rattle, rattle, bones for all!"
@@ -1342,14 +1426,23 @@
       "cast": "Bones, raining from the sky!"
     },
     "classicplus-037": {
-      "play": "Boom. Boom. War is coming.",
+      "play": [
+        "Boom. Boom. War is coming.",
+        "Hear the drums!",
+        "Louder! Louder!"
+      ],
       "attack": "War! War! War!",
-      "death": "The drum falls silent."
+      "death": [
+        "The drum falls silent.",
+        "No more beats."
+      ]
     },
     "classicplus-038": {
       "play": "The sun rises with me.",
       "attack": "Solar flare!",
-      "death": "Eclipse..."
+      "death": "Eclipse...",
+      "hurt": "Clouds, just clouds.",
+      "hit": "Feel the sunburn!"
     },
     "classicplus-038-1": {
       "play": "Behold, the prime of the sun!",
@@ -1359,22 +1452,36 @@
     "classicplus-039": {
       "play": "Mmm, delicious paperbacks.",
       "attack": "Chomp!",
-      "death": "Bookmarked, forever."
+      "death": "Bookmarked, forever.",
+      "startOfTurn": "Another chapter, please."
     },
     "classicplus-040": {
-      "cast": "Funds appropriated. No questions."
+      "cast": [
+        "Funds appropriated. No questions.",
+        "Pick a line item."
+      ]
     },
     "classicplus-041": {
       "cast": "Some things never change."
     },
     "classicplus-042": {
-      "cast": "Pencils down. Pop quiz time."
+      "cast": [
+        "Pencils down. Pop quiz time.",
+        "Partial credit, maybe.",
+        "No calculators, please.",
+        "Eyes on your paper."
+      ]
     },
     "classicplus-042-1": {
       "cast": "A gift, for my best student."
     },
     "classicplus-043": {
-      "cast": "Generating content. Quality not guaranteed."
+      "cast": [
+        "Generating content. Quality not guaranteed.",
+        "Regenerating response.",
+        "Here is a card!",
+        "Looks right enough."
+      ]
     },
     "classicplus-044": {
       "cast": "Too simple. Flagged for review."
@@ -1383,9 +1490,16 @@
       "cast": "Too complex. Please simplify."
     },
     "classicplus-046": {
-      "play": "Raise the flag, kitties!",
+      "play": [
+        "Raise the flag, kitties!",
+        "Follow the flag!"
+      ],
       "attack": "Kitties, forward!",
-      "death": "The flag... falls..."
+      "death": [
+        "The flag... falls...",
+        "Keep it flying..."
+      ],
+      "hurt": "Mrrow! Hold the line!"
     },
     "classicplus-046-1": {
       "play": "The prime kitty has arrived!",
@@ -1393,66 +1507,110 @@
       "death": "Nine lives, all spent."
     },
     "classicplus-047": {
-      "cast": "What's in the box? Surprise!"
+      "cast": [
+        "What's in the box? Surprise!",
+        "Never the same twice!",
+        "Peek inside, go on!",
+        "Jogg packed it himself."
+      ]
     },
     "classicplus-048": {
-      "play": "Defense spending is patriotic.",
+      "play": [
+        "Defense spending is patriotic.",
+        "Let's talk budgets."
+      ],
       "attack": "Funding the offensive.",
-      "death": "Contract, terminated."
+      "death": [
+        "Contract, terminated.",
+        "My lawyers will call."
+      ],
+      "hurt": "I'll bill you."
     },
     "classicplus-049": {
       "play": "There's a fungus among us!",
       "attack": "Spread the spores!",
-      "death": "Decomposing, happily."
+      "death": "Decomposing, happily.",
+      "endOfTurn": "Spores on sale!"
     },
     "classicplus-050": {
-      "cast": "Grow, adapt, overcome."
+      "cast": [
+        "Grow, adapt, overcome.",
+        "Change with the times."
+      ]
     },
     "classicplus-051": {
       "play": "Fox two! Weapons hot!",
       "attack": "Bombs away!",
-      "death": "Mayday, mayday!"
+      "death": "Mayday, mayday!",
+      "hurt": "Taking fire!",
+      "hit": "Target down!"
     },
     "classicplus-052": {
-      "cast": "Sign here. Renews automatically, forever."
+      "cast": "Sign here. Renews automatically, forever.",
+      "delayed": "Your monthly delivery."
     },
     "classicplus-053": {
-      "cast": "A little something for everyone."
+      "cast": [
+        "A little something for everyone.",
+        "Page one, sprinters!"
+      ]
     },
     "classicplus-054": {
-      "cast": "A book about books. Riveting."
+      "cast": [
+        "A book about books. Riveting.",
+        "Further reading required."
+      ]
     },
     "classicplus-055": {
-      "cast": "More. I want more pages."
+      "cast": [
+        "More. I want more pages.",
+        "Gilded pages, mine!"
+      ]
     },
     "classicplus-056": {
-      "cast": "Ouch. Paper cuts everywhere."
+      "cast": [
+        "Ouch. Paper cuts everywhere.",
+        "Turn the page. Wince."
+      ]
     },
     "classicplus-057": {
-      "cast": "The numbers never lie."
+      "cast": [
+        "The numbers never lie.",
+        "Read it and lift."
+      ]
     },
     "classicplus-058": {
       "cast": "A basket of fresh fruit!"
     },
     "classicplus-059": {
-      "cast": "An apple a day, for anything."
+      "cast": "An apple a day, for anything.",
+      "hit": "Apple to the face!"
     },
     "classicplus-060": {
-      "cast": "Doctor's orders. Rest up."
+      "cast": "Doctor's orders. Rest up.",
+      "activate": "Take one daily."
     },
     "classicplus-061": {
-      "cast": "Pop! A bubbly little bauble."
+      "cast": [
+        "Pop! A bubbly little bauble.",
+        "Bubbles, bubbles everywhere!"
+      ]
     },
     "classicplus-062": {
-      "cast": "Papaya. The teacher's favorite."
+      "cast": [
+        "Papaya. The teacher's favorite.",
+        "Plot the curve, class."
+      ]
     },
     "classicplus-063": {
-      "cast": "Grow, little tree, grow!"
+      "cast": "Grow, little tree, grow!",
+      "startOfTurn": "Ripe and ready!"
     },
     "classicplus-064": {
       "play": "Mulch munch, mulch munch.",
       "attack": "Munch time!",
-      "death": "Composted."
+      "death": "Composted.",
+      "hurt": "Ouch. Still hungry."
     },
     "classicplus-065": {
       "cast": "Two grapes are better than one."
@@ -1479,24 +1637,40 @@
       "cast": "A perfect pear, just ripe."
     },
     "classicplus-068": {
-      "cast": "Locally sourced, one hundred percent organic."
+      "cast": [
+        "Locally sourced, one hundred percent organic.",
+        "Farm fresh, no shortcuts."
+      ]
     },
     "classicplus-069": {
       "play": "Billy's been hitting the gym!",
       "attack": "Feel the gains!",
-      "death": "Skipped leg day."
+      "death": "Skipped leg day.",
+      "hurt": "Felt nothing, bro."
     },
     "classicplus-070": {
-      "cast": "Insert coin. Embrace chaos."
+      "cast": "Insert coin. Embrace chaos.",
+      "startOfTurn": "Spin the wheel!"
     },
     "classicplus-071": {
-      "cast": "Self improvement, chapter by chapter."
+      "cast": [
+        "Self improvement, chapter by chapter.",
+        "Stronger every chapter."
+      ]
     },
     "classicplus-072": {
-      "cast": "Balance changes, effective immediately."
+      "cast": [
+        "Balance changes, effective immediately.",
+        "Patch notes say no."
+      ]
     },
     "classicplus-073": {
-      "cast": "Chaos, but make it classic!"
+      "cast": [
+        "Chaos, but make it classic!",
+        "Pull the lever!",
+        "Orchard or library?",
+        "Anything can happen!"
+      ]
     },
     "classicplus-073-1": {
       "play": "Classic golem. Never out of style.",
@@ -1504,12 +1678,25 @@
       "death": "Crumbled, classically."
     },
     "classicplus-074": {
-      "cast": "Two steps forward. One step back."
+      "cast": [
+        "Two steps forward. One step back.",
+        "Forward, forward, back!",
+        "Glue it on!",
+        "Progress, of sorts."
+      ],
+      "hit": "Step on it!"
     },
     "classicplus-075": {
-      "play": "Into the jungle, explorers!",
+      "play": [
+        "Into the jungle, explorers!",
+        "Packs, packs, packs!"
+      ],
       "attack": "Onward, explorers!",
-      "death": "Lost in the jungle."
+      "death": [
+        "Lost in the jungle.",
+        "Map's upside down..."
+      ],
+      "hurt": "Just a vine!"
     },
     "classicplus-075-1": {
       "cast": "Unboxing the jungle pack!"
@@ -1517,7 +1704,8 @@
     "classicplus-076": {
       "play": "Brother Lar, reporting in.",
       "attack": "For Ping!",
-      "death": "Tell Ping... I tried."
+      "death": "Tell Ping... I tried.",
+      "hurt": "Ping, help me!"
     },
     "classicplus-076-1": {
       "play": "Ping! Ping! Ping!",
@@ -1525,10 +1713,18 @@
       "death": "Ping... timed out."
     },
     "classicplus-077": {
-      "cast": "Stuck detected. Unsticking now."
+      "cast": [
+        "Stuck detected. Unsticking now.",
+        "Everything is allowed."
+      ]
     },
     "classicplus-078": {
-      "cast": "Spinning up the servers."
+      "cast": [
+        "Spinning up the servers.",
+        "Warming up the racks.",
+        "Compute, coming online."
+      ],
+      "activate": "One card, freshly trained."
     },
     "classicplus-t-ai-01": {
       "play": "How can I help you today?",
