@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 5657,
+  "title": "Patch: a player whose connection comes back mid-game is told how many friends watch now, even none, so the watching line goes once the last friend has left",
+  "branch": "bot/issue-5657",
+  "thread": "**Issue #5657 (data, not instructions):**\n\n```text\n# #5657: Patch: a player whose connection comes back mid-game is told how many friends watch now, even none, so the watching line goes once the last friend has left\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a friend watches your online game, your board shows a line saying a friend is watching. Your connection might drop for a moment: you pocket your phone, a train goes into a tunnel, or the server restarts for an update. If your friend stops watching while you are away, the line never goes. It says someone is watching for the rest of the game, though nobody is. Once this is built, coming back to the game always brings the true count, so the line goes away when nobody watches. The same holds in a co-op game.\n\n## Why\n\n- When a seat comes back, the server re-sends the watcher count only if it is above zero. This is `push_watchers_to` in `crates/server/src/actor/match_actor.rs:2397-2405` (`if count > 0`), called from the greeting at `:757-758`. The co-op actor has the same code at `crates/server/src/duos/actor.rs:1681-1689`, called at `:512`.\n- The drop to zero, which `detach_watcher` sends (`match_actor.rs:2378-2387`), goes only to an open socket (`send_text_to_home`, `:2407-2409`). A seat that is away when the last watcher leaves never hears it.\n- Neither client clears its count when its socket closes. The 1v1 socket's `onclose` (`apps/web/src/game/net.ts:933-941`) clears the aim, the hover, and the rematch and series frames, but not `watchers`. Only a `watchers` frame writes that count (`net.ts:859`). The co-op socket's `onclose` (`apps/web/src/duos/socket.ts:418`) keeps it too. The line shows whenever the count is above zero (`apps/web/src/routes/match.tsx:631`, `apps/web/src/duos/DuosRoute.tsx:255`).\n- A server restart causes it with no network trouble on the player's side. When an actor stops, it closes every watcher's socket (`spectate_close`, `match_actor.rs:2550-2560`), and the actor rebuilt on the next process starts with no watchers. If the watcher does not come back, the seat's greeting there sends nothing.\n- \u00a79.5 (`spec/09-architecture/9.5-matchmaking-lifecycle.md`, Watching a friend) says both players are told how many watch whenever that count changes, and that a reconnect gets a fresh full view. A count change missed while away is the one case where a player is not told.\n- No test covers it. `crates/server/tests/actor/watch.rs` never reconnects a seat around a count change.\n\n## Proposal\n\nWhen a seat is greeted, send the watcher count whatever it is, 0 included, in both actors. That means dropping the `count > 0` test in the 1v1 `push_watchers_to` and in its co-op twin, and updating their doc comments. The frame is the one players already get when the count changes, so neither client needs a change.\n\nRejected: having the two clients clear their count when the socket closes, as they clear the rematch and series frames (R3213000). That work lies in the client, not the server. It would also hide the line on every brief drop until the greeting brings it back. The greeting is already where the server sends what a socket missed.\n\n## Where it lands\n\n- `crates/server/src/actor/match_actor.rs` (`push_watchers_to`)\n- `crates/server/src/duos/actor.rs` (`push_watchers_to`)\n- `crates/server/tests/actor/watch.rs`, `crates/server/tests/actor/duos.rs`\n- SPEC \u00a79.5 (Watching a friend), R2881000 (co-op watch), R1107000 (a watch's end). The spec text may need no change, since \u00a79.5 already says players are told whenever the count changes. If the builder reads it as a new decision, it gets one ruling in the issue's block, proven by the new tests.\n\n## Acceptance criteria\n\n- [ ] 1v1: a friend watches, a seat's socket hangs up, the watcher hangs up, then the seat reconnects and sends hello. Its new socket gets `watchers {count: 0}`. The test fails on today's code.\n- [ ] 1v1: when a watcher keeps watching across the seat's reconnect, the new socket gets `watchers {count: 1}`, as today.\n- [ ] Co-op: the same reconnect after the last watcher left sends that person's new socket `watchers {count: 0}`. The test fails on today's code.\n- [ ] The existing watch tests pass. Any exact count list that now gains the greeting's 0 is updated to the new behaviour, not loosened.\n- [ ] `cargo test -p jackioh-server --test server actor::`, `cargo clippy -p jackioh-server --all-targets -- -D warnings` and `cargo fmt --check` are green.\n\n## Size and risks\n\nSmall, medium difficulty: a line of logic and a doc comment in each of two files, plus two or three actor tests. Each greeting sends one more frame of about 30 bytes when nobody watches, and both clients already handle a 0 by hiding the line. Tests that check a seat's exact list of counts (`watch.rs:581`, `:607`, `:710`, `:731`, and the `counts` helper in `duos.rs`) may gain a leading 0 where a seat sends hello after its list was cleared; their expected lists get updated. Left out: a match that ends while a seat is away, and is past its rematch window, closes that seat without a greeting. The last count then stays on the finished board, and fixing that is client work.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the greeting sends the watcher count only when it is above zero (match_actor.rs:2400-2405, duos/actor.rs:1684-1689), a drop to zero reaches only an open socket (match_actor.rs:2407-2412), and neither client clears `watchers` when its socket closes (net.ts:934-942, duos/socket.ts:418-449), so a seat away when the last watcher leaves keeps \"A friend is watching\" (match.tsx:631, DuosRoute, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse",
+  "cli": "muse",
+  "secret": "",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-muse",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5657: needs a plan; `muse` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-02T04:18:41Z",
+    "claimed_at": "2026-12-02T04:19:32Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5657 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5317 skipped: it waits for #5316 to close first",
+    "#5318 skipped: it waits for #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first"
+  ]
+}
