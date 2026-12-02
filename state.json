@@ -20736,9 +20736,9 @@
       "provider": "muse",
       "queued_at": "2026-12-02T06:59:15Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46815796156",
+      "run_id": "pending:0ff95010-1796194959",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-12-02T05:15:33Z",
+      "started_at": "2026-12-02T07:03:18Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5660:refs/heads/bot/issue-5660 failed (128): fatal: could not read Usernam"
@@ -21101,9 +21101,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T07:02:25Z",
+    "at": "2026-12-02T07:03:18Z",
     "url": "",
-    "what": "build #5669 on claude-1"
+    "what": "build #5660 on muse"
   },
   "last_sweep": {
     "at": "2026-12-02T06:45:00Z",
