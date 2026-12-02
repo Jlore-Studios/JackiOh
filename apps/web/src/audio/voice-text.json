@@ -2069,7 +2069,12 @@
       "death": "Nyaa... logging off."
     },
     "meditativeplus-001": {
-      "cast": "Bob has a plan. Bob always does."
+      "cast": [
+        "Bob has a plan. Bob always does.",
+        "Step one, win.",
+        "Bob drew a map.",
+        "Trust the plan."
+      ]
     },
     "meditativeplus-001-1": {
       "cast": "Base camp established. Summit in sight."
@@ -2087,19 +2092,30 @@
       "cast": "Course plotted. Two jumps to the edge."
     },
     "meditativeplus-002": {
-      "cast": "Best and worst, together. Balance achieved."
+      "cast": [
+        "Best and worst, together. Balance achieved.",
+        "Merging. Please hold."
+      ]
     },
     "meditativeplus-003": {
-      "cast": "Twice the wishes, none of the warnings."
+      "cast": [
+        "Twice the wishes, none of the warnings.",
+        "A flick, a fortune."
+      ]
     },
     "meditativeplus-004": {
-      "cast": "Hold tight. The drop is inbound."
+      "cast": "Hold tight. The drop is inbound.",
+      "delayed": "Heads up, drop zone!"
     },
     "meditativeplus-005": {
-      "cast": "Feel the sting on both sides now."
+      "cast": "Feel the sting on both sides now.",
+      "hit": "Every soul flinches."
     },
     "meditativeplus-006": {
-      "cast": "Pay in blood. The petals open."
+      "cast": [
+        "Pay in blood. The petals open.",
+        "Bloom, little thorn."
+      ]
     },
     "meditativeplus-007": {
       "play": "Every spell a little prayer.",
@@ -2122,28 +2138,40 @@
     "meditativeplus-011": {
       "play": "Glug glug! Bottled brilliance!",
       "attack": "Splash attack!",
-      "death": "Bottoms up..."
+      "death": "Bottoms up...",
+      "activate": "Down the hatch!"
     },
     "meditativeplus-012": {
       "play": "Bottoms up! Feel that plating settle.",
       "attack": "Clink!",
-      "death": "Drained to the dregs."
+      "death": "Drained to the dregs.",
+      "activate": "Plate up, boss!"
     },
     "meditativeplus-013": {
       "play": "Warm soup, coming right up!",
       "attack": "Sip!",
-      "death": "Seconds for everyone..."
+      "death": "Seconds for everyone...",
+      "activate": "Soup for everyone!"
     },
     "meditativeplus-014": {
-      "cast": "Reach in, pull out something fizzy."
+      "cast": [
+        "Reach in, pull out something fizzy.",
+        "Ooh, a fizzy one!"
+      ]
     },
     "meditativeplus-015": {
-      "cast": "Chapter one, brew something glowing."
+      "cast": [
+        "Chapter one, brew something glowing.",
+        "Page forty, bubbling."
+      ]
     },
     "meditativeplus-016": {
       "play": "Name your poison. I'll bottle it.",
       "attack": "Taste test time!",
-      "death": "My finest brew awaits..."
+      "death": [
+        "My finest brew awaits...",
+        "Prime time awaits."
+      ]
     },
     "meditativeplus-016-1": {
       "play": "Bigger cauldron. Bigger trouble.",
@@ -2151,16 +2179,23 @@
       "death": "The cauldron boils over..."
     },
     "meditativeplus-017": {
-      "cast": "Everybody jump on!"
+      "cast": "Everybody jump on!",
+      "hit": "Pile on, everybody!"
     },
     "meditativeplus-018": {
-      "cast": "Autopilot engaged. Hands off."
+      "cast": [
+        "Autopilot engaged. Hands off.",
+        "Thinking? Outsourced."
+      ]
     },
     "meditativeplus-019": {
       "cast": "Sticky fingers find the top cards."
     },
     "meditativeplus-020": {
-      "cast": "Pencils up. Speed round, starting now."
+      "cast": [
+        "Pencils up. Speed round, starting now.",
+        "Pencils down, please."
+      ]
     },
     "meditativeplus-020-1": {
       "play": "I got every single one right!",
@@ -2173,21 +2208,42 @@
       "death": "The note fades..."
     },
     "meditativeplus-022": {
-      "cast": "Up here, everything grows bigger."
+      "cast": [
+        "Up here, everything grows bigger.",
+        "Breathe the thin air."
+      ]
     },
     "meditativeplus-023": {
-      "cast": "One berry. Far too big."
+      "cast": [
+        "One berry. Far too big.",
+        "Mind the juice."
+      ]
     },
     "meditativeplus-024": {
-      "play": "Bob reporting for duty. Pick your poison.",
+      "play": [
+        "Bob reporting for duty. Pick your poison.",
+        "Bob's here. Relax."
+      ],
       "attack": "For Wisconsin!",
-      "death": "Tell the fish fry... I'm sorry..."
+      "death": [
+        "Tell the fish fry... I'm sorry...",
+        "Bob... tired now."
+      ],
+      "hurt": "Bob felt that."
     },
     "meditativeplus-025": {
-      "cast": "Read the code. Trust your gut."
+      "cast": [
+        "Read the code. Trust your gut.",
+        "Gut says this one."
+      ]
     },
     "meditativeplus-026": {
-      "cast": "Blank file. No hints. Good luck."
+      "cast": [
+        "Blank file. No hints. Good luck.",
+        "Compiling genius.",
+        "Hello, new card.",
+        "Syntax? Optional."
+      ]
     },
     "stinkyscape-001": {
       "cast": [
@@ -3508,13 +3564,16 @@
     "traininggrounds-018": {
       "play": "Put this apple on your head.",
       "attack": "Catch!",
-      "death": "Dropped one."
+      "death": "Dropped one.",
+      "whenever": "Heads up!"
     },
     "traininggrounds-019": {
-      "cast": "Seconds, anyone?"
+      "cast": "Seconds, anyone?",
+      "startOfTurn": "Chow time!"
     },
     "traininggrounds-020": {
-      "cast": "We want you! Sign up today!"
+      "cast": "We want you! Sign up today!",
+      "startOfTurn": "New blood arrives!"
     },
     "traininggrounds-021": {
       "play": "Feel the fire beside you.",
@@ -3532,18 +3591,30 @@
       "death": "One down, three to go."
     },
     "traininggrounds-024": {
-      "cast": "Big guy? Big discount!"
+      "cast": [
+        "Big guy? Big discount!",
+        "Everything's cheaper now!"
+      ]
     },
     "traininggrounds-025": {
       "play": "Three for one, one for more!",
       "attack": "Trigor!",
-      "death": "I'll be back, bigger."
+      "death": [
+        "I'll be back, bigger.",
+        "Trigor returns!"
+      ]
     },
     "traininggrounds-026": {
-      "cast": "Walk the path. Do not return."
+      "cast": [
+        "Walk the path. Do not return.",
+        "Gone. Forever gone."
+      ]
     },
     "traininggrounds-027": {
-      "cast": "Make a wish and shine!"
+      "cast": [
+        "Make a wish and shine!",
+        "Shine bright, buddy!"
+      ]
     },
     "traininggrounds-028": {
       "play": "Clear the right flank!",
@@ -3558,42 +3629,69 @@
     "traininggrounds-030": {
       "play": "The gates hold.",
       "attack": "Hold!",
-      "death": "The flood comes."
+      "death": "The flood comes.",
+      "whenever": "Brace the floodwall."
     },
     "traininggrounds-031": {
-      "cast": "Level up!"
+      "cast": [
+        "Level up!",
+        "The grind pays off."
+      ]
     },
     "traininggrounds-032": {
       "play": "I'll protect you all.",
       "attack": "For them!",
-      "death": "Stay safe."
+      "death": [
+        "Stay safe.",
+        "Live on, friends."
+      ]
     },
     "traininggrounds-033": {
       "play": "Mrrow! From the bushes!",
       "attack": "Ambush!",
-      "death": "Spotted."
+      "death": "Spotted.",
+      "hit": "Claws from nowhere!"
     },
     "traininggrounds-034": {
-      "cast": "Rawr! Get big!"
+      "cast": [
+        "Rawr! Get big!",
+        "Stomp stomp stomp!"
+      ]
     },
     "traininggrounds-035": {
-      "cast": "Waste not, want not."
+      "cast": "Waste not, want not.",
+      "whenever": "Back to work."
     },
     "traininggrounds-036": {
       "play": "Hit me! I can take it!",
       "attack": "Boing!",
-      "death": "Lesson learned!"
+      "death": "Lesson learned!",
+      "hurt": "Harder! Hit harder!"
     },
     "traininggrounds-037": {
-      "cast": "Is anyone there? Come back to me."
+      "cast": [
+        "Is anyone there? Come back to me.",
+        "Speak to me.",
+        "The veil thins."
+      ]
     },
     "traininggrounds-038": {
-      "play": "Lesson one, pay attention.",
+      "play": [
+        "Lesson one, pay attention.",
+        "Today's lesson, winning."
+      ],
       "attack": "Pop quiz!",
-      "death": "Class dismissed."
+      "death": [
+        "Class dismissed.",
+        "Study hard, students."
+      ]
     },
     "traininggrounds-039": {
-      "cast": "Class is chaos! Roll the dice!"
+      "cast": [
+        "Class is chaos! Roll the dice!",
+        "Spin the wheel!",
+        "Chaos, class edition!"
+      ]
     },
     "traininggrounds-039-1": {
       "play": "Training golem! Practice on you!",
@@ -3601,7 +3699,12 @@
       "death": "Training over."
     },
     "traininggrounds-040": {
-      "cast": "Let me design you something."
+      "cast": [
+        "Let me design you something.",
+        "Playtested. Mostly.",
+        "Fresh off the whiteboard.",
+        "Balanced, I promise."
+      ]
     },
     "traininggrounds-041": {
       "play": "Ugh. Not your kind again.",
@@ -3622,26 +3725,38 @@
       "death": "Both of us?"
     },
     "traininggrounds-045": {
-      "cast": "Defense contract approved."
+      "cast": [
+        "Defense contract approved.",
+        "Lock and load."
+      ]
     },
     "traininggrounds-046": {
-      "cast": "Nothing personal, pal."
+      "cast": [
+        "Nothing personal, pal.",
+        "Clean job."
+      ]
     },
     "traininggrounds-047": {
       "play": "Not too big. Not too small.",
       "attack": "Medium smash.",
-      "death": "Should have gone aggro."
+      "death": "Should have gone aggro.",
+      "endOfTurn": "Good as new."
     },
     "traininggrounds-048": {
       "play": "Shredder online. Paperwork offline.",
       "attack": "Shredding commenced.",
-      "death": "Warranty void."
+      "death": "Warranty void.",
+      "endOfTurn": "Shredding cycle engaged."
     },
     "traininggrounds-049": {
-      "cast": "Wait. Haven't we done this?"
+      "cast": "Wait. Haven't we done this?",
+      "endOfTurn": "Back to dreaming."
     },
     "traininggrounds-050": {
-      "cast": "Taste the glow!"
+      "cast": [
+        "Taste the glow!",
+        "Glowing, glowing, glowed."
+      ]
     },
     "traininggrounds-051": {
       "play": "Big cat. Bigger problems.",
@@ -3649,7 +3764,10 @@
       "death": "Landed on my back?"
     },
     "traininggrounds-052": {
-      "cast": "Hop along. You're mine now."
+      "cast": [
+        "Hop along. You're mine now.",
+        "Come along, bunny."
+      ]
     },
     "traininggrounds-053": {
       "play": "Peer review? Rejected.",
@@ -3662,7 +3780,10 @@
       "death": "Just gravel now."
     },
     "traininggrounds-055": {
-      "cast": "Ah, the good old days."
+      "cast": [
+        "Ah, the good old days.",
+        "Down memory lane."
+      ]
     },
     "traininggrounds-056": {
       "play": "Anyone gonna finish that?",
@@ -3670,16 +3791,24 @@
       "death": "Finally... full."
     },
     "traininggrounds-057": {
-      "cast": "Reduce, reuse, replay!"
+      "cast": "Reduce, reuse, replay!",
+      "delayed": "Again, but free!"
     },
     "traininggrounds-058": {
-      "cast": "Bullseye, baby."
+      "cast": [
+        "Bullseye, baby.",
+        "Never misses."
+      ]
     },
     "traininggrounds-059": {
-      "cast": "A fig a day!"
+      "cast": [
+        "A fig a day!",
+        "Ripe and ready."
+      ]
     },
     "traininggrounds-060": {
-      "cast": "Fresh tokens, farm to table!"
+      "cast": "Fresh tokens, farm to table!",
+      "startOfTurn": "Another one, fresh!"
     },
     "stinkyscapeplus-001": {
       "cast": "Make a wish. Then duck."
