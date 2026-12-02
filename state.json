@@ -20624,7 +20624,7 @@
       "taken_asks": []
     },
     "5660": {
-      "action": "build",
+      "action": "plan",
       "asks": [],
       "died": 0,
       "difficulty_by": {
@@ -20645,22 +20645,23 @@
         "reason": "the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5660:refs/heads/bot/issue-5660 failed (128): fatal: could not read Username for 'https://github.com': terminal prompts disabled",
         "trail": "- said: The worktree is clean again, so the earlier work is gone. I'll rebuild it from the plan.\n- Bash: {\"command\": \"cd apps/web/src/audio; sed -n 360,380p types.ts; sed -n 630,660p engine.ts; sed -n 710,775p engine.ts; sed -n 1055,1075p engine.ts; sed -n 1235,1290p engine.ts; cat usePickupSound.ts\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='types.ts'; s=open(p).read()\\ns=s.replace(\\\"export type AudioScope = SoundSink & { state(): AudioState; close(): void };\\\",\\n\\\"\\\"\\\"export type AudioScope \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660/apps/web/src && sed -i '1342s/.*/ playPickup: (defId) => playPickup(defId),/' audio/engine.ts && sed -n 1340,1344p audio/engine.ts\\ncat > audio/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660/apps/web/src/audio && python3 - <<'EOF'\\np='crowd.ts'; s=open(p).read()\\ns=s.replace('import { noiseBuffer } from \\\"./noise.ts\\\";','import { SCO\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crowd.ts'; s=open(p).read()\\ns=s.replace(\\\"\\\"\\\"function reaction(output: CrowdOutput, kind: ReactionKind, pan: number): void {\\\"\\\"\\\",\\\"\\\"\\\"/** R5633000: a reaction'\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660/apps/web/src && python3 - <<'EOF'\\np='audio/test/fakeAudio.ts'; s=open(p).read()\\ns=s.replace(\\\"\\\"\\\" playEffect: Mock<AudioScope[\\\"playEffect\\\"]\u2026\n- Bash: {\"command\": \"sed -i 's|scope: () => ({ state: () => \\\"running\\\", playSfx: () => true, playVoice: () => true, playEffect: () => true, close: () => say(false) }),|scope: () => ({\\\\n state: () => \\\"runn\u2026\n- Bash: {\"command\": \"sed -n 1,30p test/ux/attack-pickup.test.tsx; sed -n 80,100p test/ux/attack-pickup.test.tsx; sed -n 150,215p audio/useGameAudio.ts\"}\n- Bash: {\"command\": \"grep -n \\\"beforeEach\\\" -A12 test/ux/attack-pickup.test.tsx | head -30\"}\n- bash: {\"command\": \"true\"}\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='test/ux/attack-pickup.test.tsx'; s=open(p).read()\\ns=s.replace('import { fakeAudioEngine, type FakeAudioEngine } from','import { fakeAudioEngine, fakeScope, type Fa\u2026\n- said: Now run those existing tests, then look at the engine test rigs.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660 && echo \\\"- $(date -u +%H:%M) worktree was clean again; rebuilt src edits (types/engine/hook/Game/crowd/fakeAudio/hooks+attack-pickup+practice t\u2026\n- said: Now the engine tests: see R5633000's existing ones.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660/apps/web/src/audio && grep -n \\\"R5633000\\\" engine.test.ts | head; sed -n 2370,2500p engine.test.ts\"}\n- said: Now find how existing pick-up tests drive the effect + line (fxRig).\n- bash: {\"command\": \"true\"}\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Bash: {\"command\": \"grep -n \\\"playPickup\\\\|function fxRig\\\\|function cueGains\\\\|FX_LINES\\\\b\\\" engine.test.ts | head -30\"}\n- Bash: {\"command\": \"sed -n 1688,1730p engine.test.ts; sed -n 1840,1900p engine.test.ts; grep -n \\\"function cueGains\\\\|const cueGains\\\" -A12 engine.test.ts | head -30\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='engine.test.ts'; s=open(p).read()\\nanchor=''' it(\\\"R655 a pick-up within PICKUP_MIN_GAP_MS of the last plays nothing; a later one fades the last one's effect and cu\u2026\n- said: Now crowd tests.\n- Bash: {\"command\": \"cd src/audio && cat crowd.test.ts\"}\n- Bash: {\"command\": \"grep -n \\\"stopTime\\\\|startTime\\\\|startedSources\\\\|connections\\\" test/fakeAudio.ts | head -20; grep -n \\\"roar\\\" ../game/damageFeel.ts | head -5\"}\n- Bash: {\"command\": \"sed -n 580,600p test/fakeAudio.ts\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crowd.test.ts'; s=open(p).read()\\ns=s.replace('import { CROWD_FEEL } from \\\"../game/damageFeel.ts\\\";\\\\n','import { CROWD_FEEL } from \\\"../game/damageFeel.ts\\\";\\\\nim\u2026\n- Bash: {\"command\": \"sed -i 's/FakeNodeClass/FakeNode/g; s/import { fakeContextFactory, settle, type FakeAudio, type FakeContextFactory, type FakeNode }/import { fakeContextFactory, FakeNode, settle, type Fa\u2026\n- Bash: {\"command\": \"cd src/audio; grep -n \\\"^ it(\\\\|^describe\\\\|^import\\\\|R5633000\\\" wiring.test.tsx | head -60\"}\n- Bash: {\"command\": \"sed -n 26,70p wiring.test.tsx; sed -n 215,320p wiring.test.tsx\"}\n- Bash: {\"command\": \"cd ../test/ux; sed -n 30,56p attack-pickup.test.tsx; sed -n 128,145p attack-pickup.test.tsx; grep -n \\\"beforeEach\\\" -A12 ../../audio/wiring.test.tsx | head -20\"}\n- Bash: {\"command\": \"cd ../../audio && python3 - <<'EOF'\\np='wiring.test.tsx'; s=open(p).read()\\ns=s.replace('import { act, cleanup, render, screen } from','import { act, cleanup, fireEvent, render, screen }\u2026\n- said: Spec `proven_in`, then lint/typecheck/format/spec check and a sensitivity run.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660 && grep -n \\\"proven_in\\\" -A12 spec/rulings/R5633000.md | head -20\"}\n- Bash: {\"command\": \"sed -i '7a\\\\ - apps/web/src/audio/crowd.test.ts\\\\n - apps/web/src/audio/hooks.test.ts' spec/rulings/R5633000.md && sed -n 1,12p spec/rulings/R5633000.md && cargo jackioh spec check 2>&1 \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5660/apps/web && git diff -- src/audio/types.ts src/audio/engine.ts src/audio/usePickupSound.ts src/game/Game.tsx src/audio/crowd.ts > /tmp/src5660.p\u2026\n- said: Final re-run of all six files with the source restored.\n- Bash: {\"command\": \"npx vitest run src/audio/engine.test.ts src/audio/crowd.test.ts src/audio/hooks.test.ts src/audio/wiring.test.tsx src/test/ux/attack-pickup.test.tsx src/routes/practice.test.tsx 2>&1 | g\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: leaving a board also cuts a Unit's attack pick-up line and the crowd's roar it started, so neither plays over the menus or holds the next practice game's AI\"} --> ## What changed The attack pick-up now goes through the board's R5633000 audio scope, and \u2026"
       },
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "building",
-      "owner": "claude-6",
-      "owner_since": "2026-12-02T07:55:12Z",
-      "owner_why": "handed off from `muse`: `muse` its last run could not work (the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5660:r); it is left alone until 2026-12-02T08:26:29Z",
+      "live": "planning",
+      "owner": "claude-8",
+      "owner_since": "2026-12-02T09:14:54Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` its last run could not work (the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5660:r); it is left alone until 2026-12-02T09:43:44Z",
       "pending_request": false,
       "planned_at": "2026-12-02T05:09:33Z",
       "planned_by": "`muse` (muse, `muse-spark-1.3-contributor`, medium)",
       "planned_by_id": "muse",
       "planned_model": "muse-spark-1.3-contributor",
       "planned_tier": "medium",
-      "provider": "claude-6",
+      "provider": "claude-8",
       "queued_at": "2026-12-02T08:53:53Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46836660519",
+      "run_id": "pending:47211ec5-1796202859",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -20679,7 +20680,7 @@
         "provider": "claude-6",
         "run": "46836660519"
       },
-      "started_at": "2026-12-02T07:55:12Z",
+      "started_at": "2026-12-02T09:14:54Z",
       "stop_requested": false,
       "strike_log": [],
       "strikes": 0,
@@ -21183,9 +21184,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T09:14:00Z",
+    "at": "2026-12-02T09:14:54Z",
     "url": "",
-    "what": "build #5670 on claude-1"
+    "what": "plan #5660 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-02T09:01:12Z",
