@@ -1,13 +1,10 @@
-//! R5698000: every Call to Chaos edition's table names what each entry is (`ChaosEffectDef::group`), and its script
-//! names the table (`Script::chaos_table`), so its statistics line every edition up row for row. A new edition
-//! fails here until both are set.
+//! R5698000: every Call to Chaos table groups its entries, and its script names it.
 
 use jackioh_cards::{CATALOG, register_all};
 use jackioh_engine::subsystems::{ChaosGroup, chaos_table_of};
 use jackioh_engine::wire::catalog_types::Tag;
 
-/// Each edition: its Golem's place, its More Call to Chaos's place and how many Unique entries it has; every
-/// edition's Other Call to Chaos is its last entry, place 9 (issue #5698's table).
+/// Golem's place, More's place, Unique count; Other is place 9.
 const EDITIONS: [(&str, Option<usize>, Option<usize>, usize); 8] = [
     ("core-095", Some(7), None, 8),
     ("classicplus-073", Some(7), Some(8), 7),
@@ -32,7 +29,6 @@ fn places(id: &str, group: ChaosGroup) -> Vec<usize> {
 #[test]
 fn r5698000_every_call_to_chaos_table_has_one_other_entry_and_at_most_one_golem_and_one_more() {
     register_all();
-    // Every card a recast can cast rolls a table of its own, and no other card names one.
     let mut tagged: Vec<&str> = CATALOG
         .iter()
         .filter(|(_, def)| def.tags.contains(&Tag::CallToChaos))
