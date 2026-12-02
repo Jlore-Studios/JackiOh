@@ -1,0 +1,24 @@
+{
+  "title": "Stinkyscape++",
+  "sources": "#5677",
+  "notes": "Stinkyscape #62 to #66, Miner mk1 to mk5, gain the Miner tag, which the Miner pool now reads in place of a name match (R5680001, issue #5680, the Stinkyscape++ foundation); the release (#5677) extends this patch with the set.",
+  "player": {
+    "title": "The Miners get their tag",
+    "new": [
+      "A new tag, Miner, on Miner mk1, Miner mk2, Miner mk3, Miner mk4 and Miner mk5."
+    ],
+    "balance": [],
+    "changes": [
+      "Ozark, Orca and Galaxy pick from the cards tagged Miner, the same five Miners as before."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [
+    "stinkyscape-062",
+    "stinkyscape-063",
+    "stinkyscape-064",
+    "stinkyscape-065",
+    "stinkyscape-066"
+  ]
+}

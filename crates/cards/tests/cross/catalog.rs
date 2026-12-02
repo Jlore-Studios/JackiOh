@@ -5548,7 +5548,7 @@ const STINKYSCAPE: &[SpecRow] = &[
         "Miner mk1",
         c(0),
         T::Unit,
-        &[],
+        &[G::Miner],
         R::Common,
         st(0, 1),
         st(0, 2),
@@ -5558,19 +5558,37 @@ const STINKYSCAPE: &[SpecRow] = &[
         "Miner mk2",
         c(1),
         T::Unit,
-        &[],
+        &[G::Miner],
         R::Common,
         st(0, 1),
         st(0, 2),
     ),
-    row("64", "Miner mk3", c(2), T::Unit, &[], R::Rare, st(0, 2), st(0, 4)),
-    row("65", "Miner mk4", c(3), T::Unit, &[], R::Epic, st(0, 3), st(0, 6)),
+    row(
+        "64",
+        "Miner mk3",
+        c(2),
+        T::Unit,
+        &[G::Miner],
+        R::Rare,
+        st(0, 2),
+        st(0, 4),
+    ),
+    row(
+        "65",
+        "Miner mk4",
+        c(3),
+        T::Unit,
+        &[G::Miner],
+        R::Epic,
+        st(0, 3),
+        st(0, 6),
+    ),
     row(
         "66",
         "Miner mk5",
         c(4),
         T::Unit,
-        &[],
+        &[G::Miner],
         R::Legendary,
         st(0, 4),
         st(0, 8),
@@ -14336,6 +14354,424 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
     ),
 ];
 
+/// R5680000: the held Stinkyscape++ set (§8.15).
+const STINKYSCAPE_PLUS_PLUS: &[SpecRow] = &[
+    row(
+        "1",
+        "Starpiece Assembler mk3",
+        c(2),
+        T::Unit,
+        &[G::Weapon],
+        R::Rare,
+        st(0, 2),
+        st(0, 4),
+    ),
+    row(
+        "2",
+        "Starpiece Assembler mk4",
+        c(3),
+        T::Unit,
+        &[G::Weapon],
+        R::Epic,
+        st(0, 3),
+        st(0, 6),
+    ),
+    row(
+        "3",
+        "Starpiece Assembler mk5",
+        c(4),
+        T::Unit,
+        &[G::Weapon],
+        R::Legendary,
+        st(0, 4),
+        st(0, 8),
+    ),
+    row(
+        "4",
+        "Axnit Launcher",
+        c(3),
+        T::Unit,
+        &[G::Weapon],
+        R::Epic,
+        st(0, 3),
+        st(0, 6),
+    ),
+    row(
+        "5",
+        "Mineral Launcher",
+        c(2),
+        T::Unit,
+        &[G::Mindustrial, G::Weapon],
+        R::Rare,
+        st(0, 2),
+        st(0, 4),
+    ),
+    row(
+        "6",
+        "Spacemine Launcher",
+        c(4),
+        T::Unit,
+        &[G::Weapon],
+        R::Legendary,
+        st(0, 4),
+        st(0, 8),
+    ),
+    row(
+        "7",
+        "Moonmelon",
+        c(2),
+        T::Spell,
+        &[G::Fruit],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "8",
+        "Catalyst Conference",
+        c(4),
+        T::Spell,
+        &[],
+        R::Legendary,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "9",
+        "Circle Back Next Q",
+        c(2),
+        T::Spell,
+        &[],
+        R::Rare,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "10",
+        "Wax Rager",
+        c(3),
+        T::Unit,
+        &[],
+        R::Epic,
+        st(5, 1),
+        st(10, 2),
+    ),
+    row(
+        "11",
+        "Snomflake",
+        c(1),
+        T::Unit,
+        &[],
+        R::Common,
+        st(6, 6),
+        st(12, 12),
+    ),
+    row(
+        "12",
+        "Psy Op",
+        emb(1, 2),
+        T::Spell,
+        &[],
+        R::Rare,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "13",
+        "Precision Miner mk4",
+        c(3),
+        T::Unit,
+        &[G::Miner],
+        R::Epic,
+        st(0, 3),
+        st(0, 6),
+    ),
+    row(
+        "14",
+        "Precision Miner mk5",
+        c(4),
+        T::Unit,
+        &[G::Miner],
+        R::Legendary,
+        st(0, 4),
+        st(0, 8),
+    ),
+    row(
+        "15",
+        "Strip Miner mk4",
+        c(3),
+        T::Unit,
+        &[G::Miner],
+        R::Epic,
+        st(0, 3),
+        st(0, 6),
+    ),
+    row(
+        "16",
+        "Strip Miner mk5",
+        c(4),
+        T::Unit,
+        &[G::Miner],
+        R::Legendary,
+        st(0, 4),
+        st(0, 8),
+    ),
+    row(
+        "17",
+        "Ice Miner mk4",
+        c(3),
+        T::Unit,
+        &[G::Miner],
+        R::Epic,
+        st(0, 3),
+        st(0, 6),
+    ),
+    row(
+        "18",
+        "Ice Miner mk5",
+        c(4),
+        T::Unit,
+        &[G::Miner],
+        R::Legendary,
+        st(0, 4),
+        st(0, 8),
+    ),
+    row(
+        "19",
+        "Icy Heart",
+        c(2),
+        T::FieldSpell,
+        &[],
+        R::Rare,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row("20", "Zubron", c(2), T::Unit, &[], R::Rare, st(2, 6), st(4, 12)),
+    row("21", "Hydrax", c(4), T::Unit, &[], R::Epic, st(3, 17), st(6, 34)),
+    row(
+        "22",
+        "Research Station",
+        c(1),
+        T::FieldSpell,
+        &[],
+        R::Rare,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row("23", "Probe Swarm", X, T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
+    row(
+        "24",
+        "Jelly Bean Jar",
+        c(2),
+        T::FieldSpell,
+        &[],
+        R::Rare,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "25",
+        "Jelly Bean Crumb",
+        c(1),
+        T::Spell,
+        &[G::JellyBean],
+        R::Rare,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "26",
+        "Infiltrator",
+        c(1),
+        T::FieldSpell,
+        &[],
+        R::Common,
+        st(5, 1),
+        st(10, 2),
+    ),
+    row("27", "Padding", c(0), T::Unit, &[], R::Common, st(2, 2), st(4, 4)),
+    row(
+        "28",
+        "More Padding",
+        c(1),
+        T::Unit,
+        &[],
+        R::Common,
+        st(3, 3),
+        st(6, 6),
+    ),
+    row(
+        "29",
+        "Even More Padding",
+        c(2),
+        T::Unit,
+        &[],
+        R::Common,
+        st(6, 6),
+        st(12, 12),
+    ),
+    row(
+        "30",
+        "Evenner More Padding",
+        c(3),
+        T::Unit,
+        &[],
+        R::Common,
+        st(9, 9),
+        st(18, 18),
+    ),
+    row(
+        "31",
+        "Evennist More Padding",
+        c(4),
+        T::Unit,
+        &[],
+        R::Common,
+        st(12, 12),
+        st(24, 24),
+    ),
+    row(
+        "32",
+        "Reality Stabilizer",
+        c(3),
+        T::Unit,
+        &[],
+        R::Rare,
+        st(5, 9),
+        st(10, 18),
+    ),
+    row(
+        "33",
+        "Navigation Unit",
+        c(3),
+        T::Unit,
+        &[],
+        R::Common,
+        st(9, 5),
+        st(18, 10),
+    ),
+    row(
+        "34",
+        "Anchor",
+        c(4),
+        T::Unit,
+        &[],
+        R::Common,
+        st(10, 10),
+        st(20, 20),
+    ),
+    row(
+        "35",
+        "Broadside-Ready",
+        c(4),
+        T::Unit,
+        &[],
+        R::Common,
+        st(8, 2),
+        st(16, 4),
+    ),
+    row(
+        "36",
+        "Above Sky Hangar",
+        c(4),
+        T::Unit,
+        &[],
+        R::Legendary,
+        st(1, 6),
+        st(2, 12),
+    ),
+    row(
+        "37",
+        "Splicing Matrix",
+        c(4),
+        T::Unit,
+        &[],
+        R::Legendary,
+        st(2, 2),
+        st(4, 4),
+    ),
+    row(
+        "38",
+        "Chancemaker",
+        c(4),
+        T::Unit,
+        &[],
+        R::Rare,
+        st(2, 2),
+        st(4, 4),
+    ),
+    row(
+        "39",
+        "Coda Aeterna",
+        c(4),
+        T::Unit,
+        &[G::Terminus, G::Wincon],
+        R::Mythic,
+        st(10, 10),
+        st(20, 20),
+    ),
+    row(
+        "40",
+        "Mencion Stronghold",
+        c(4),
+        T::FieldSpell,
+        &[],
+        R::Epic,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "41",
+        "Coercive Compute Build Out",
+        c(2),
+        T::Spell,
+        &[],
+        R::Legendary,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "42",
+        "5 Year Plan",
+        c(1),
+        T::Spell,
+        &[G::Cn, G::Quickdraw],
+        R::Legendary,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "43",
+        "CN C35 Fighter",
+        c(2),
+        T::FieldSpell,
+        &[G::Cn],
+        R::Epic,
+        st(4, 1),
+        st(8, 2),
+    ),
+    row(
+        "T-water",
+        "Water",
+        c(0),
+        T::Spell,
+        &[G::Resource, G::Token],
+        R::Token,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "T-heavy-water",
+        "Heavy Water",
+        c(0),
+        T::Spell,
+        &[G::Resource, G::Token],
+        R::Token,
+        NO_STATS,
+        NO_STATS,
+    ),
+];
+
 const FIXTURES: &[(SetName, &[SpecRow])] = &[
     (SetName::Core, CORE),
     (SetName::Classic, CLASSIC),
@@ -14347,10 +14783,11 @@ const FIXTURES: &[(SetName, &[SpecRow])] = &[
     (SetName::StinkyscapePlus, STINKYSCAPE_PLUS),
     (SetName::InfiniteAssault, INFINITE_ASSAULT),
     (SetName::FelinorsVsHumans, FELINORS_VS_HUMANS),
+    (SetName::StinkyscapePlusPlus, STINKYSCAPE_PLUS_PLUS),
 ];
 
 /// The only tags an entry may carry: BUILD M4-T1's and B2.4's plus those added since (R1837000, R1857000,
-/// R3535002, R4577001, R5235002).
+/// R3535002, R4577001, R5235002, R5382000, R5680001).
 const ALLOWED_TAGS: &[&str] = &[
     "Human",
     "Felinor",
@@ -14404,6 +14841,7 @@ const ALLOWED_TAGS: &[&str] = &[
     "Roblox-Tool",
     "Golem",
     "Losecon",
+    "Miner",
     "Token",
 ];
 
@@ -14892,6 +15330,27 @@ mod every_felinors_vs_humans_entry_equals_its_fixture_row {
     #[test]
     fn every_felinors_vs_humans_entry_equals_its_fixture_row() {
         assert_eq!(fixture_report(SetName::FelinorsVsHumans), "");
+    }
+}
+
+mod r5680000_every_stinkyscape_plus_plus_entry_equals_its_fixture_row_while_the_set_is_built {
+    use super::*;
+
+    #[test]
+    fn r5680000_every_stinkyscape_plus_plus_entry_equals_its_fixture_row() {
+        assert_eq!(fixture_report(SetName::StinkyscapePlusPlus), "");
+    }
+
+    #[test]
+    fn r5680000_the_foundation_wrote_every_entry_of_the_held_set() {
+        let census = census_of("Stinkyscape++");
+        let held: Vec<&CardDef> = entries()
+            .into_iter()
+            .filter(|entry| entry.set == SetName::StinkyscapePlusPlus)
+            .collect();
+        assert_eq!(held.len(), census.card_count() + census.token_count());
+        assert_eq!(STINKYSCAPE_PLUS_PLUS.len(), held.len());
+        assert!(!set_ships(SetName::StinkyscapePlusPlus));
     }
 }
 
@@ -15512,7 +15971,7 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
         }
         assert_eq!(printed, expected);
         // §7 prints a designer rarity on tokens of Meditative (keyed apart: their indices repeat Classic+ ones),
-        // S (R1857000), TG #39.1 (R2194000), S+ (R3535000) and FvH (R5235000): every printed rarity is a token's.
+        // S (R1857000), TG #39.1 (R2194000), S+ (R3535000), FvH (R5235000), S++: every printed rarity is a token's.
         assert!(
             entries()
                 .into_iter()
@@ -15524,7 +15983,8 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
                         || entry.set == SetName::Stinkyscape
                         || entry.set == SetName::TrainingGrounds
                         || entry.set == SetName::StinkyscapePlus
-                        || entry.set == SetName::FelinorsVsHumans))
+                        || entry.set == SetName::FelinorsVsHumans
+                        || entry.set == SetName::StinkyscapePlusPlus))
         );
     }
 
@@ -16176,7 +16636,8 @@ mod the_tags_issue_1837_moves_r1837000 {
                     "stinkyscapeplus-t-supernova",
                     "stinkyscapeplus-t-tears-of-the-kwzki-tree",
                     "stinkyscapeplus-t-the-enigmata",
-                ])
+                ]),
+                landed(&["stinkyscapeplusplus-039"]),
             ]
             .concat()
         );
@@ -16234,18 +16695,24 @@ mod the_tags_issue_1837_moves_r1837000 {
                 strings(&["core-026", "core-027", "core-028", "core-029"]),
                 // S+'s #69, #69.1.
                 landed(&["stinkyscapeplus-069", "stinkyscapeplus-069-1"]),
+                landed(&["stinkyscapeplusplus-025"]),
                 landed(&["traininggrounds-027", "traininggrounds-050"]),
             ]
             .concat()
         );
         // A Jelly Bean is a card named one; each Other-Origins card is a token an Otherworldly card adds, its
         // maker named: Otherworldly Removal's three and each of S #10 to #12's three (maker: the card whose
-        // number the token's carries). R3535000: S+'s #69 and #69.1 carry the tag under other names.
+        // number the token's carries). R3535000: S+'s #69 and #69.1 and S++ #25 carry the tag under other names.
         let mut beans: Vec<String> = entries()
             .into_iter()
             .filter(|entry| {
                 entry.name.ends_with("Jelly Bean")
-                    || ["stinkyscapeplus-069", "stinkyscapeplus-069-1"].contains(&entry.id.as_str())
+                    || [
+                        "stinkyscapeplus-069",
+                        "stinkyscapeplus-069-1",
+                        "stinkyscapeplusplus-025",
+                    ]
+                    .contains(&entry.id.as_str())
             })
             .map(|entry| entry.id.clone())
             .collect();

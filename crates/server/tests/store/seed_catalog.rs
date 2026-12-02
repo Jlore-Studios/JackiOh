@@ -337,6 +337,22 @@ mod r278_the_catalog_s_tags_and_the_seed_s_tag_check {
         assert_eq!(Tag::Losecon.as_str(), "Losecon");
         check_tags(&[entry_tagged(&["Losecon"])]).expect("the seed admits Losecon");
     }
+
+    /// R5680001: the engine names Miner right after Losecon, with Token still last, and the seed admits it
+    /// with no migration (R5435000), so `seed-catalog` writes S #62 to #66, which carry it.
+    #[test]
+    fn r5680001_the_engine_names_miner_after_losecon_and_the_seed_admits_it() {
+        let at = |wanted: Tag| {
+            Tag::ALL
+                .iter()
+                .position(|tag| *tag == wanted)
+                .unwrap_or_else(|| panic!("the engine names {wanted}"))
+        };
+        assert_eq!(at(Tag::Miner), at(Tag::Losecon) + 1);
+        assert_eq!(Tag::ALL.last(), Some(&Tag::Token));
+        assert_eq!(Tag::Miner.as_str(), "Miner");
+        check_tags(&[entry_tagged(&["Miner"])]).expect("the seed admits Miner");
+    }
 }
 
 /// `test:db` only: the real catalog into a real Postgres.
@@ -385,6 +401,16 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
     /// 0102 admits (R5235002).
     fn felinors_vs_humans(n: usize) -> usize {
         if set_ships(SetName::FelinorsVsHumans) {
+            n
+        } else {
+            0
+        }
+    }
+
+    /// R5680000: `n` once the Stinkyscape++ set ships, and nothing before. The counts are its census
+    /// (`catalog check`, SPEC §8.15).
+    fn stinkyscape_plus_plus(n: usize) -> usize {
+        if set_ships(SetName::StinkyscapePlusPlus) {
             n
         } else {
             0
@@ -684,6 +710,13 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
             tagged("Losecon"),
             stinkyscape(1) + stinkyscape_plus(1) + felinors_vs_humans(1),
             "Losecon"
+        );
+        // R5680001: Miner on S #62 to #66, and the Stinkyscape++ set's six Miners once it ships.
+        assert_eq!(rows_tagged("Miner"), tagged("Miner"), "Miner");
+        assert_eq!(
+            tagged("Miner"),
+            stinkyscape(5) + stinkyscape_plus_plus(6),
+            "Miner"
         );
         // The shared tags the Felinors vs Humans set adds to: Human 48, Felinor 21, KY 6, Book 7, CN 1,
         // Fruit 1, Call to Chaos 1, Quickdraw 1 and Jlockeed 2.

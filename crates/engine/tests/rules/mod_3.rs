@@ -21,6 +21,7 @@ pub mod singularity;
 pub mod slumber;
 pub mod spell_power;
 pub mod spell_verbs;
+pub mod spp_set;
 pub mod staged_quests;
 pub mod stand_in;
 pub mod starscape;

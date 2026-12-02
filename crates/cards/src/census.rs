@@ -263,6 +263,22 @@ pub const CENSUS: &[SetCensus] = &[
             ("Mythic", 12),
         ],
     },
+    // R1420, R5680000: the Stinkyscape++ set (§8.15), held.
+    SetCensus {
+        set: "Stinkyscape++",
+        segment: "stinkyscapeplusplus",
+        cards: 43,
+        shared_cards: &[],
+        card_defined_tokens: &[],
+        shared_tokens: &["T-water", "T-heavy-water"],
+        rarities: &[
+            ("Common", 11),
+            ("Rare", 12),
+            ("Epic", 9),
+            ("Legendary", 10),
+            ("Mythic", 1),
+        ],
+    },
     // R4577000: the Infinite Assault (docs/infinite-assault.md IA11), single-player: in no total or tag count.
     SetCensus {
         set: "Infinite Assault",
@@ -330,6 +346,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + training_grounds(1)
                 + stinkyscape_plus(2)
                 + felinors_vs_humans(1)
+                + stinkyscape_plus_plus(2)
         }
         // Meditative #4, #55, not C+ #61 nor Classic+ #63 and #68, the Field Spells that make Fruit
         // (R1837000). Meditative+ #23; Stinkyscape #21; Training Grounds #59; Felinors vs Humans #66.
@@ -340,6 +357,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + training_grounds(1)
                 + stinkyscape_plus(7)
                 + felinors_vs_humans(1)
+                + stinkyscape_plus_plus(1)
         }
         // Meditative #95; Stinkyscape #150 and #151; Training Grounds #39; Felinors vs Humans #100.
         Tag::CallToChaos => {
@@ -358,6 +376,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + training_grounds(1)
                 + stinkyscape_plus(2)
                 + felinors_vs_humans(1)
+                + stinkyscape_plus_plus(1)
         }
         // Meditative #87 (every tribal tag, R1424), #97 and #97.9; Meditative+ #4.
         // Stinkyscape #124 to #130. Training Grounds Legacy #45 and #48.
@@ -399,22 +418,30 @@ pub fn tag_count(tag: Tag) -> usize {
         // Stinkyscape+ #4, #5, #61, #4.1. Felinors vs Humans #74, #74.1, #107.
         Tag::Acclaimed => 2 + meditative(2) + stinkyscape(9) + stinkyscape_plus(4) + felinors_vs_humans(3),
         // Meditative #8 and #20, the tag's only cards. Stinkyscape #148 and #148.1.
-        // Felinors vs Humans #196, beside its Plagiarized (R5235001).
-        Tag::Wincon => meditative(2) + stinkyscape(2) + stinkyscape_plus(1) + felinors_vs_humans(1),
+        // Felinors vs Humans #196, beside its Plagiarized (R5235001). Stinkyscape++ #39.
+        Tag::Wincon => {
+            meditative(2)
+                + stinkyscape(2)
+                + stinkyscape_plus(1)
+                + felinors_vs_humans(1)
+                + stinkyscape_plus_plus(1)
+        }
         // Meditative+ #11 to #13, the Living Potions (R1178000). Felinors vs Humans #85 and #86.
         Tag::Potion => meditative_plus(3) + felinors_vs_humans(2),
         // R1837000, ahead of Stinkyscape: Core #100, #26 to #29; Classic #90; Classic+ #32 to #32.3.
         // Stinkyscape #4.1 to #4.6, #7, #112, #10 to #12 and their nine tokens; Felinors vs Humans #82,
-        // #57, #72 and their nine tokens.
-        Tag::Terminus => 1 + stinkyscape(6) + stinkyscape_plus(9) + felinors_vs_humans(1),
+        // #57, #72 and their nine tokens; Stinkyscape++ #39.
+        Tag::Terminus => {
+            1 + stinkyscape(6) + stinkyscape_plus(9) + felinors_vs_humans(1) + stinkyscape_plus_plus(1)
+        }
         Tag::Quest => 1 + stinkyscape(2),
         Tag::Otherworldly => 1 + stinkyscape(3) + felinors_vs_humans(2),
         Tag::OtherOrigins => 3 + stinkyscape(9) + felinors_vs_humans(9),
         // Training Grounds #27 and Legacy #50.
-        Tag::JellyBean => 4 + training_grounds(2) + stinkyscape_plus(2),
+        Tag::JellyBean => 4 + training_grounds(2) + stinkyscape_plus(2) + stinkyscape_plus_plus(1),
         // R1857000, Stinkyscape's four: #27 to #36; #50 to #61, #140 to #143; the four #137 tokens; #91, #92.
         Tag::DroneCore => stinkyscape(10),
-        Tag::Weapon => stinkyscape(16) + stinkyscape_plus(9),
+        Tag::Weapon => stinkyscape(16) + stinkyscape_plus(9) + stinkyscape_plus_plus(6),
         Tag::WarDoctrine => stinkyscape(4),
         // S01: C+ #49 gains the tag. Felinors vs Humans #111.
         // S+ #142.2 is Swarm, no longer Mindustrial (#5347).
@@ -422,13 +449,13 @@ pub fn tag_count(tag: Tag) -> usize {
         // R2511000: Training Grounds #41 to #60, its twenty Legacy cards.
         Tag::Legacy => training_grounds(20),
         // Stinkyscape's six Resources (T-reknite to T-red-narcor) and five Faction cards, #95 and #159
-        // to #162; S #89 Spice too (R5524000).
-        Tag::Resource => stinkyscape(7) + stinkyscape_plus(1),
+        // to #162; S #89 Spice too (R5524000). S++ T-water, T-heavy-water.
+        Tag::Resource => stinkyscape(7) + stinkyscape_plus(1) + stinkyscape_plus_plus(2),
         Tag::Faction => stinkyscape(5),
         // R3038000: the Dormant Starship, the tag's only card; the Drone Battleships are no Starships.
         Tag::Starship => stinkyscape(1) + stinkyscape_plus(10),
         // R3535002: the Stinkyscape+ set's family tags (counts from SP6).
-        Tag::Mindustrial => stinkyscape_plus(77),
+        Tag::Mindustrial => stinkyscape_plus(77) + stinkyscape_plus_plus(1),
         Tag::Mineral => stinkyscape_plus(7),
         Tag::AutomaAlpha => stinkyscape_plus(5),
         Tag::AutomaBeta => stinkyscape_plus(5),
@@ -465,6 +492,8 @@ pub fn tag_count(tag: Tag) -> usize {
         // R5382000: Stinkyscape #4.4, Stinkyscape+ T-alnilam and FvH #82: they lose their controller
         // the game.
         Tag::Losecon => stinkyscape(1) + stinkyscape_plus(1) + felinors_vs_humans(1),
+        // R5680001: S #62 to #66; S++ #13 to #18.
+        Tag::Miner => stinkyscape(5) + stinkyscape_plus_plus(6),
         // Every token of the sets that ship carries it, so its count is their tokens' sum (R1420).
         Tag::Token => CENSUS
             .iter()
@@ -514,6 +543,15 @@ fn stinkyscape_plus(count: usize) -> usize {
 /// R5235000, R5222000: `count` once Felinors vs Humans ships, else 0.
 fn felinors_vs_humans(count: usize) -> usize {
     if set_ships(SetName::FelinorsVsHumans) {
+        count
+    } else {
+        0
+    }
+}
+
+/// R5680000: `count` once Stinkyscape++ ships, else 0.
+fn stinkyscape_plus_plus(count: usize) -> usize {
+    if set_ships(SetName::StinkyscapePlusPlus) {
         count
     } else {
         0

@@ -1505,10 +1505,11 @@ const FACTIONS: [&str; 5] = [
     "stinkyscape-162",
 ];
 
+/// The shipped entries carrying `tag` (R1420).
 fn carrying(tag: Tag) -> Vec<String> {
     let mut ids: Vec<String> = CATALOG
         .iter()
-        .filter(|(_, def)| def.tags.contains(&tag))
+        .filter(|(_, def)| def.tags.contains(&tag) && set_ships(def.set))
         .map(|(id, _)| id.clone())
         .collect();
     ids.sort();

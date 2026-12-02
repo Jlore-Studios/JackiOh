@@ -176,7 +176,8 @@ string_union! {
     /// (R1857000), Legacy (frozen Core copies, R2511000), Starship (Flying and Ranged through the layers,
     /// R3038000), Stinkyscape+'s (R3535002), the Infinite Assault's doctrines and Commander (R4577001),
     /// Plagiarized (provenance, never a random deck's theme), Roblox-Tool and Golem (R5235002), Losecon
-    /// (Wincon's mirror; Golem on earlier sets' tokens, R5382000).
+    /// (Wincon's mirror; Golem on earlier sets' tokens, R5382000), Miner (S #62 to #66 and the
+    /// Stinkyscape++ Miners, the Miner pool's tag, R5680001).
     pub enum Tag {
         Human = "Human",
         Felinor = "Felinor",
@@ -230,6 +231,7 @@ string_union! {
         RobloxTool = "Roblox-Tool",
         Golem = "Golem",
         Losecon = "Losecon",
+        Miner = "Miner",
         Token = "Token",
     }
 }
@@ -328,8 +330,8 @@ macro_rules! set_table {
         string_union! {
             /// §5: Core, Classic, Classic+ (R380), Meditative (R1420), Meditative+ (R1178000), Stinkyscape
             /// (R1857000), Training Grounds (R2194000), Stinkyscape+ (R3535000), Felinors vs Humans
-            /// (R5235000, R5222000), Boss and Boss-X (reserved) and the Infinite Assault (R4577000,
-            /// single-player).
+            /// (R5235000, R5222000), Stinkyscape++ (held while wave 1 builds it, R5680000), Boss and
+            /// Boss-X (reserved) and the Infinite Assault (R4577000, single-player).
             pub enum SetName { $( $variant = $name ),+ }
         }
 
@@ -394,7 +396,7 @@ const HELD_SINGLE_PLAYER_STAGES: &[SetStage] = &[SetStage::HeldSinglePlayer];
 
 /// The `Shipped` and `Held` rows (R3114000) in catalog order (B2.2): a set keeps its place when it ships, so
 /// a seeded pick replays the same (R1420). Meditative+ R1178000, Stinkyscape R1857000, Training Grounds
-/// R2194000, Stinkyscape+ R3535000, Felinors vs Humans R5235000, R5222000.
+/// R2194000, Stinkyscape+ R3535000, Felinors vs Humans R5235000, R5222000, Stinkyscape++ R5680000.
 pub const CATALOG_SETS: [SetName; count_in(CATALOG_STAGES)] = sets_in(CATALOG_STAGES);
 
 /// R1420: whether `SHIPPED_SETS` lists the set.
@@ -451,6 +453,7 @@ set_table![
     StinkyscapePlus = "Stinkyscape+" { stage: Shipped, segment: "stinkyscapeplus", abbreviation: Some("S+"), shadow_ban_share: Some((1, 5)) },
     InfiniteAssault = "Infinite Assault" { stage: SinglePlayer, segment: "infiniteassault", abbreviation: Some("IA"), shadow_ban_share: None },
     FelinorsVsHumans = "Felinors vs Humans" { stage: Shipped, segment: "felinorsvshumans", abbreviation: Some("FvH"), shadow_ban_share: Some((1, 5)) },
+    StinkyscapePlusPlus = "Stinkyscape++" { stage: Held, segment: "stinkyscapeplusplus", abbreviation: Some("S++"), shadow_ban_share: Some((1, 5)) },
 ];
 
 /// R924000: what "More cards from" picks for a Random deck (R1372, R1373): the newest shipped set, resolved
@@ -1415,6 +1418,20 @@ pub struct ResourceDef {
     pub rarity: PrintedRarity,
     pub base: ResourcePrice,
     pub radiant: ResourcePrice,
+    /// R5680002: `Some(false)` keeps the Resource out of every roll over all Resources and the
+    /// Marketplace's quotes (`resources::resource_def_ids`), while a gain whose pool names it still gains
+    /// it (the Stinkyscape++ Waters, which only the Ice Miners make). Absent, it rolls, so a catalog
+    /// without it serializes as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub rolls: Option<bool>,
+}
+
+impl ResourceDef {
+    /// R5680002: whether a roll over every Resource may give it (`rolls` absent or `true`).
+    pub fn rolls(&self) -> bool {
+        self.rolls != Some(false)
+    }
 }
 
 /// By catalog id, in catalog order.
