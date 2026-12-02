@@ -235,7 +235,7 @@ mod tests {
             );
             assert_eq!(
                 def["base"]["text"],
-                json!("Tradable\nDraw your deck. Give {flashback} random cards in your hand Flashback."),
+                json!("Tradable\nDraw your deck. Give {flashback|random card|random cards} in your hand Flashback."),
             );
             assert_eq!(def["radiant"]["text"], json!("Tradable\nDraw your deck. Give all cards in your hand Flashback."));
             for face in ["base", "radiant"] {
