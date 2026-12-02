@@ -20973,17 +20973,19 @@
     "what": "build #5660 on muse"
   },
   "last_sweep": {
-    "at": "2026-12-02T04:58:07Z",
+    "at": "2026-12-02T05:08:35Z",
     "notes": [
-      "delivered suggest on claude-1 (run 46811863627): suggested",
-      "delivered plan #5653 on claude-1 (run 46800494221): planned",
-      "started build #5653 on claude-1 (run 46813992290)",
-      "started plan #5659 on muse (run 46814073194)",
-      "started plan #5660 on muse (run 46814155508)",
+      "delivered plan #5660 on muse (run 46814155508): planned",
+      "delivered plan #5659 on muse (run 46814073194): planned",
+      "delivered review #5658 on claude-4 (run 46812894143): approved",
+      "delivered build #5657 on muse (run 46810064014): built",
+      "delivered build #5651 on claude-7 (run 46798195910): built",
+      "started review #5662 on claude-7 (run 46815536035)",
+      "started review #5661 on muse (run 46815618541)",
+      "started build #5659 on muse (run 46815698880)",
+      "started build #5660 on muse (run 46815796156)",
       "nothing more to start: nothing is queued",
-      "pruned 4 plan file(s) older than 7 days",
-      "#5660: typed it Task",
-      "#5659: typed it Task"
+      "pruned 7 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21689,7 +21691,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-02T04:58:07Z",
+  "loop_tick": "2026-12-02T05:08:35Z",
   "machine_disk": {
     "issue": null,
     "reading": {
