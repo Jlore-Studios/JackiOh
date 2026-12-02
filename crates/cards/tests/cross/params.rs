@@ -32,10 +32,7 @@ fn is_word(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || byte == b'_'
 }
 
-/// The words a count may carry between its number and its noun ("1 random cards", "1 Rare Weapons",
-/// "1 most expensive permanents"): a named list only, never a generic "ends in s" rule, so a singular
-/// name ending in "s" (Stratos, Super-Virus) cannot match.
-/// Note: `most expensive` is one entry with its space: a modifier strip requires a space after it.
+/// Modifiers between a count and its noun; named so Stratos never matches.
 const COUNT_MODIFIERS: &[&str] = &[
     "random",
     "other",
@@ -50,9 +47,8 @@ const COUNT_MODIFIERS: &[&str] = &[
 ];
 
 /// `\b<number> <noun>\b` for a number `accept` takes and a noun of `nouns` (the hand-written form of
-/// R482's last check's two regexes; no regex crate): a run of digits that starts at a word boundary,
-/// one space, any of `COUNT_MODIFIERS` each followed by a space, the noun, and a word boundary after
-/// it. A number after a slash is a stat pair's health ("random 1/1 Units"), never a count.
+/// R482's last check's two regexes; no regex crate; modifiers in `COUNT_MODIFIERS`). A number after
+/// a slash is a stat pair's health ("random 1/1 Units"), never a count.
 fn number_then_noun(text: &str, accept: impl Fn(&str) -> bool, nouns: &[&str]) -> bool {
     let bytes = text.as_bytes();
     let mut at = 0;
