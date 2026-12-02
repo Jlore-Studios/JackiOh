@@ -4,8 +4,9 @@
 // with a plus, R3572000), Training Grounds a straw target over two crossed practice swords (R2202000),
 // the held Infinite Assault set a red infinity loop on a dark hexagonal chip (R4577009), the held
 // Felinors vs Humans set a roundel split down a lightning seam, a Felinor's head on its orange half and
-// a Human's on its blue (R5235000); any other set (the reserved Boss sets, one this client does not know yet) a plain diamond, so every
-// card shows one.
+// a Human's on its blue (R5235000), the held Stinkyscape++ set Stinkyscape's planet with two pluses
+// (#5689); any other set (the reserved Boss sets, one this client does not know yet) a plain diamond, so
+// every card shows one.
 //
 // Presentation only: the set is public catalog data (§5.1) and no rule reads the mark (CLAUDE.md
 // rule 7). Each glyph is an original SVG drawn as an `<img>` of a `data:` URI with no <text> and no
@@ -28,6 +29,7 @@ export type SetMarkKind =
   | "training-grounds"
   | "infinite-assault"
   | "felinors-vs-humans"
+  | "stinkyscape-plus-plus"
   | "unknown";
 
 /** A set mark that is a set's own, not the fallback diamond: the sets that have a watermark (R2718000). */
@@ -118,6 +120,13 @@ function plusMark(parent: string): string {
   return `<g transform='translate(0 4.6) scale(0.8)'>${parent}</g>${PLUS}`;
 }
 
+const PLUS_PLUS = `<g transform='translate(3.4 -0.08) scale(0.6)'>${PLUS}</g><g transform='translate(9.4 -0.08) scale(0.6)'>${PLUS}</g>`;
+
+/** A "++" set's mark: its parent's smaller, and two pluses. */
+function plusPlusMark(parent: string): string {
+  return `<g transform='translate(0 6.2) scale(0.74)'>${parent}</g>${PLUS_PLUS}`;
+}
+
 const GLYPHS: Readonly<Record<SetMarkKind, string>> = {
   core:
     `<circle cx='12' cy='12' r='9.6' fill='#d3dae6' stroke='#1b1f27' stroke-width='1.6'/>` +
@@ -147,6 +156,7 @@ const GLYPHS: Readonly<Record<SetMarkKind, string>> = {
     `<circle cx='16.6' cy='9.6' r='2.4' fill='${VERSUS_INK}'/>` +
     `<path d='M13.4 18.2Q13.4 13.4 16.6 13.4Q19.8 13.4 19.8 18.2Z' fill='${VERSUS_INK}'/>` +
     `<path d='M12.9 2.4L11.2 9.8L13 10.6L11.1 21.6' fill='none' stroke='${VERSUS_SEAM}' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/>`,
+  "stinkyscape-plus-plus": plusPlusMark(STINKY_PLANET),
   unknown: `<path d='M12 1.6L22.4 12L12 22.4L1.6 12Z' fill='#bba8dc' stroke='#1d1530' stroke-width='1.6' stroke-linejoin='round'/><path d='M12 7.4L16.6 12L12 16.6L7.4 12Z' fill='#1d1530'/>`,
 };
 
@@ -166,6 +176,7 @@ const SRC: Readonly<Record<SetMarkKind, string>> = {
   "training-grounds": glyphUri(GLYPHS["training-grounds"]),
   "infinite-assault": glyphUri(GLYPHS["infinite-assault"]),
   "felinors-vs-humans": glyphUri(GLYPHS["felinors-vs-humans"]),
+  "stinkyscape-plus-plus": glyphUri(GLYPHS["stinkyscape-plus-plus"]),
   unknown: glyphUri(GLYPHS.unknown),
 };
 
@@ -180,6 +191,7 @@ const KINDS: Readonly<Record<string, WatermarkKind>> = {
   "Training Grounds": "training-grounds",
   "Infinite Assault": "infinite-assault",
   "Felinors vs Humans": "felinors-vs-humans",
+  "Stinkyscape++": "stinkyscape-plus-plus",
 };
 
 /** The mark a card of `set` wears, the diamond for a set with no glyph. */
@@ -221,6 +233,7 @@ const WATERMARKS: Readonly<Record<WatermarkKind, Watermark>> = {
   "training-grounds": watermark("training-grounds"),
   "infinite-assault": watermark("infinite-assault"),
   "felinors-vs-humans": watermark("felinors-vs-humans"),
+  "stinkyscape-plus-plus": watermark("stinkyscape-plus-plus"),
 };
 
 /** R2718000: the watermark behind a card of `set`'s rules text; none for no set or a set with no symbol. */
