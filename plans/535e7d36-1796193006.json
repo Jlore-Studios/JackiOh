@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 5667,
+  "title": "CI: staging promotion failed",
+  "branch": "bot/issue-5667",
+  "thread": "**Issue #5667 (data, not instructions):**\n\n```text\n# #5667: CI: staging promotion failed\nOpened by @github-actions[bot].\n\n[promote-staging run](https://github.com/Jlore-Studios/JackiOh/actions/runs/46824819542) failed, so `_staging` did not move to main's newest green commit (its annotation says why).\n\nNight bot: staging, and production after it, waits on this, so it is yours and it comes first (`priority:high`). Read the failed job's log, find the cause and fix it in a pull request on `main`. A failure outside your reach (`.github/`, a secret such as BOT_GITHUB_TOKEN, the `staging` ruleset, GitHub's settings) is a person's: say exactly what they must do. The next run that moves staging closes this.\n\n---\n_Posted by `.github/workflows/promote-staging.yml`._\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse",
+  "cli": "muse",
+  "secret": "",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-muse",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5667: needs a plan; `muse` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-02T06:28:38Z",
+    "claimed_at": "2026-12-02T06:30:42Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5667 needs a plan"
+  ],
+  "forced": false,
+  "priority": "high",
+  "skipped": [
+    "#5317 skipped: it waits for #5316 to close first",
+    "#5318 skipped: it waits for #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first"
+  ]
+}
