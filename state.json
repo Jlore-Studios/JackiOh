@@ -20567,22 +20567,34 @@
       "taken_asks": []
     },
     "5653": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
+      "owner": "muse",
+      "owner_since": "2026-12-02T03:01:15Z",
+      "owner_why": "it plans it",
       "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-12-02T02:58:47Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:028b3ebb-1796180446",
+      "runs_on": "night-vm-muse",
+      "started_at": "2026-12-02T03:01:15Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     }
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T03:00:27Z",
+    "at": "2026-12-02T03:01:15Z",
     "url": "",
-    "what": "review #5640 on muse"
+    "what": "plan #5653 on muse"
   },
   "last_sweep": {
     "at": "2026-12-02T02:49:30Z",
