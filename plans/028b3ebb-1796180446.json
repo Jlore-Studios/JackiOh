@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 5653,
+  "title": "Patch: Immutable keeps another card's granted Death and End-of-turn abilities off a card, so Scandalous Top Hat and Post Human Aesthetist leave an Immutable Unit as it is",
+  "branch": "bot/issue-5653",
+  "thread": "**Issue #5653 (data, not instructions):**\n\n```text\n# #5653: Patch: Immutable keeps another card's granted Death and End-of-turn abilities off a card, so Scandalous Top Hat and Post Human Aesthetist leave an Immutable Unit as it is\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nImmutable means no other card may change a card's text, stats or keywords. Two cards still get past it. Scandalous Top Hat's +1/+1 already bounces off an Immutable Unit, but the \u2018Death: Add a Scandalous Top Hat to your hand\u2019 it gives in the same sentence sticks. It shows on the Unit and pays out when the Unit dies. Post Human Aesthetist can give The Rock \u2018End of turn: Allure a random enemy Unit\u2019 (Radiant: Steal). The Rock is Indestructible, and so Immutable, and nearly nothing kills it, so it then takes an enemy Unit at every end of turn. Once this is built, an ability another card grants passes an Immutable card by, as a granted keyword already does. A card's own grants still land. Players at the table notice: an Immutable Unit keeps the text it was printed with.\n\n## Why\n\n- SPEC \u00a76.1's Immutable row: \u2018Text, stats and keywords can't be changed by other cards\u2019. R5113000 (issue #5113, 2026-11-26) extended it to every keyword another card gives. R1107 (`spec/rulings/R1107.md:22`) says \u2018A grant behaves like a granted keyword (\u00a710.4)\u2019, so the spec already decides this case. Only the code and an explicit ruling are missing.\n- `grant_ability` (`crates/engine/src/effects/buff.rs:337-364`) pushes onto `live.grants` of any field card with no Immutable check. The verbs beside it do check: `buff` and `grant_keyword` call `restrictions::immutable_keeps_off` (`buff.rs:72`, `:192`, `:244`, `:266`).\n- Who reaches it today:\n  - FvH #21 Scandalous Top Hat (Rare, 0-cost Spell aimed at one Unit of either side) runs `buff` then `grant_ability` (`c021_scandalous_top_hat.rs:28-47`). Targets it reaches include S+ #121 Toxopid (Immutable, not Immune to Spells), a Radiant Core #19 Midrange Menace and any Indestructible Unit (R4353000).\n  - FvH #79 Post Human Aesthetist aims at any Human of either side (`c079_post_human_aesthetist.rs:48-61`). Core #66 The Rock and TG #54 Legacy: The Rock are Indestructible Humans, so Immutable.\n  - M #58 and #59, the Permanent Underclassman and Upperclassman, grant their Death to the Unit a random (1) or (4) Cost summon brings. C #41 State of the Game, S #116 Megabase and The Rock are Immutable Units at those costs.\n- No test holds it. None of those four scripts' tests mentions Immutable. The engine's R5113000 test calls `buff`, `grant_keyword`, `grant_random_keywords`, `buff_this_turn` and `set_attack_this_turn` (`crates/engine/tests/rules/immutable.rs:340`), never `grant_ability`. The fuzz monitor's I23 judges text alone (R5113000's last paragraph).\n- Same class as #5226 (R5226000): `gain_keyword_for_good` let Last Hurrah put Flashback on an Immutable card, two days after R5113000.\n\n## Proposal\n\n1. In `grant_ability`, once the target is found on the field, return when `crate::restrictions::immutable_keeps_off(ctx, &card)` holds, as `grant_keyword` does. A card's own grant still lands (R23).\n2. Add a ruling `spec/rulings/R<N>000.md` in the issue's block, with its \u00a711 paragraph in `spec/pending/<N>.md`. It says another card's granted ability (Death or End of turn) passes an Immutable card by and reports nothing, by R1107 and R5113000. It settles two edges:\n   - The Classmen's grant to the Unit their own summon just brought is refused too. `buff` already refuses FvH #66 Fuzzyfruit's +X/+X on the Felinor it summons the same way. Rejected alternative: an arrival exception like the one R5113000 makes for a summon's own keywords. The grant is a second effect after the summon, not part of it.\n   - The Felinor tag Aesthetist gives (`grant_tag`) is out of scope. Neither \u00a76.1's row nor R5113000 names tags, and the note says so.\n   - A recorded game holding such a grant no longer folds to its recorded hash and is refused as `rules_changed`, as R5113000's were (R767000).\n3. \u00a76.1's Immutable row names granted abilities beside keywords.\n4. Add the pending patch fragment `cargo jackioh classify --claims` asks for, for the cards that now play differently.\n\n## Where it lands\n\n- `crates/engine/src/effects/buff.rs` (`grant_ability`)\n- `crates/engine/tests/rules/immutable.rs`\n- `crates/cards/src/scripts/felinors_vs_humans/c021_scandalous_top_hat.rs`, `c079_post_human_aesthetist.rs`, `crates/cards/src/scripts/meditative/c058_permanent_underclassman.rs` (tests)\n- `spec/rulings/R<N>000.md`, `spec/pending/<N>.md`, `spec/06-keywords/6.1-unit-keywords.md`\n- A pending fragment in `crates/cards/patches/`\n- SPEC \u00a76.1, \u00a710.4, R1107, R5113000, R4353000\n\n## Acceptance criteria\n\n- [ ] `r<N>_\u2026` in `immutable.rs`: another card's `grant_ability`, both Death and `on: EndOfTurn`, leaves an Immutable Unit's and an Indestructible Unit's `grants` empty. The card's own grant lands. The test fails with the new guard removed.\n- [ ] FvH #21, both faces: a Hat on an Immutable Unit gives neither the buff nor the Death, and that Unit's death adds no Hat. A Hat on a plain Unit behaves as before.\n- [ ] FvH #79, both faces: aimed at Core #66 The Rock, The Rock gets no End-of-turn grant, and that end of turn allures (Radiant: steals) nothing.\n- [ ] M #58: an Immutable (1) Cost Unit it summons takes no Book Death.\n- [ ] The ruling note and its pending paragraph exist, and `cargo jackioh spec check` is green.\n- [ ] Green: `cargo test -p jackioh-engine --features testkit --test 'rules*' r<N>`, each touched card's tests, `cargo clippy -p jackioh-engine -p jackioh-cards --all-targets -- -D warnings`, `cargo fmt --check` and `cargo jackioh classify --base origin/main --claims`.\n\n## Size and risks\n\nSmall diff: one guard, a ruling, a spec row and tests in four files. It is an engine rule, so `difficulty:hard` by CLAUDE.md rule 11. Risks:\n\n- Recorded games in which such a grant landed stop folding and are refused as `rules_changed`, the same trade R5113000 accepted.\n- The AI simulates through the engine, so it simply stops valuing these grants.\n- M #59's tests already pick a summon that isn't Indestructible (`c059_permanent_upperclassman.rs:137-147`), so they should not move.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed rules bug on shipped cards: `grant_ability` (crates/engine/src/effects/buff.rs:337-366) writes `live.grants` with no Immutable check, while every sibling verb calls `restrictions::immutable_keeps_off` (buff.rs:72, :192, :244, :266); so Scandalous Top Hat's Death and Post Human Aesthetist's End-of-turn steal land on The Rock (catalog core-066: a Human with Indestructible, so Immutable by , so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse",
+  "cli": "muse",
+  "secret": "",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-muse",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5653: needs a plan; `muse` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-02T02:58:47Z",
+    "claimed_at": "2026-12-02T03:01:15Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5316 is held for `claude-4` until 21:30 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5317 skipped: it waits for #5316 to close first",
+    "#5318 skipped: it waits for #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first"
+  ]
+}
