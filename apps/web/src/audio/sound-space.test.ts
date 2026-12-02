@@ -31,6 +31,8 @@ const SOUND_TABLES = ["card-audio.json5", "voice-text.json", "voice-manifest.jso
 const CENSUS_RANGES: readonly (readonly [string, string])[] = [
   // #5192: Classic 1 to 90 and its token.
   ["classic-001", "classic-t-glitch"],
+  // #5199: Stinkyscape+ #91–#166, their tokens and the set's named tokens.
+  ["stinkyscapeplus-091", "stinkyscapeplus-t-ai-07"],
   // #5200: Infinite Assault #1 to #120 and their tokens.
   ["infiniteassault-001", "infiniteassault-120"],
   // #5193: Classic+ and its 38 tokens.
@@ -51,6 +53,9 @@ const CENSUS_RANGES: readonly (readonly [string, string])[] = [
  */
 const CENSUS_CAST_ONLY: readonly string[] = [
   // #5192: Classic lists none; counted effect by effect (R5192000), each of its casts holds its floor.
+  // #5199: Stinkyscape+, its casts of one effect; its casts of a wind-up, a release and a tail (#95, #98, #99, #132,
+  // #133, #138, #139, #142, #155, #164) hold theirs.
+  "stinkyscapeplus-094", "stinkyscapeplus-100", "stinkyscapeplus-137", "stinkyscapeplus-158",
   // #5200: Infinite Assault, the casts that still fall under their floor counted so; its casts of a wind-up, a
   // release and a tail (#19, #20, #24, #41, #43, #45, #47, #48, #90, #91, #95, #96, #113, #116, #117, #120) hold theirs.
   "infiniteassault-012", "infiniteassault-013", "infiniteassault-016", "infiniteassault-034", "infiniteassault-036",
