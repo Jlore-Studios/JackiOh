@@ -43,11 +43,24 @@
       "taken_asks": []
     },
     "5702": {
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-squishy",
+          "tier": "strong"
+        },
+        "at": "2026-12-02T20:02:39Z",
+        "built_by": "claude-squishy",
+        "by": "`claude` (strong)",
+        "sha": "1f8264cebd60c2a0c8ebfa274453743f1906ab06"
+      },
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-02T18:37:27Z",
       "issue": 5674,
       "kind": "revise",
+      "merge_owner": "claude-squishy",
       "self_check_findings": [],
       "votes": {
         "approvals": [
