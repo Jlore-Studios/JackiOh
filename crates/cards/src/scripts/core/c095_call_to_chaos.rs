@@ -15,7 +15,6 @@ fn base() -> Script {
                 table: None,
             })]
         })),
-        // R5698000: the table its statistics read each rolled entry's group from.
         chaos_table: Some(subsystems::CHAOS_EFFECTS),
         ..Script::default()
     }
@@ -30,7 +29,6 @@ fn radiant() -> Script {
                 table: None,
             })]
         })),
-        // R5698000: the table its statistics read each rolled entry's group from.
         chaos_table: Some(subsystems::CHAOS_EFFECTS),
         ..Script::default()
     }

@@ -21,7 +21,6 @@ fn rolling(table: &'static [subsystems::ChaosEffectDef]) -> CardScripts {
                 table: Some(table),
             })]
         })),
-        // R5698000: the table its statistics read each rolled entry's group from.
         chaos_table: Some(table),
         ..Script::default()
     };
