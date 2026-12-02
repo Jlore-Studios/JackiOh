@@ -169,4 +169,22 @@ mod tests {
             assert_eq!(brittle_on(&s, P1), [None::<i32>; 2]);
         }
     }
+
+    #[test]
+    fn r5684003_an_animated_field_spell_takes_it_on_its_controllers_turn_alone() {
+        const INFILTRATOR: &str = "stinkyscapeplusplus-026";
+        let mut s = scenario(json!({
+            "p1": { "hand": [ID, INFILTRATOR], "library": filler(4), "mana": 10 },
+            "p2": { "backrow": [{ "def": INFILTRATOR, "faceUp": true }], "library": filler(4) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        s.play(INFILTRATOR, json!({ "zone": 1 }));
+        s.play(ID, json!({}));
+        let mine = must(s.unit(P1, 1), "p1's Infiltrator, Animated");
+        assert_eq!(brittle_of(&s, &mine), Some(BRITTLE));
+        let theirs = must(s.backrow(P2, 1), "p2's Infiltrator");
+        assert_eq!(brittle_of(&s, &theirs), None);
+    }
 }

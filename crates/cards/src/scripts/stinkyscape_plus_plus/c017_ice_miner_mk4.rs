@@ -198,4 +198,13 @@ mod tests {
             assert_eq!(gained(&s).len(), USES);
         }
     }
+
+    #[test]
+    fn r5683000_the_water_is_gained_so_the_marketplace_opens_and_no_roll_shows() {
+        let mut s = board("spp-017-r5683000", false);
+        assert!(s.state().marketplace.is_none());
+        mine_once(&mut s, "spp-017-r5683000");
+        assert!(s.state().marketplace.is_some(), "a gained Resource opens it");
+        assert_eq!(s.count("rolled"), 0, "no Miner reports its Resource roll");
+    }
 }

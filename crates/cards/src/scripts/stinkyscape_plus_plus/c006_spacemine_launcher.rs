@@ -245,4 +245,18 @@ mod tests {
             assert_eq!(s.count("summoned"), 0);
         }
     }
+
+    #[test]
+    fn r5682000_a_taunt_binds_no_pick_and_only_the_spacemine_attacks() {
+        let taunt = "stand-in (1) 0/30 Taunt";
+        let mut s = board(
+            "spp-006-r5682000",
+            json!([launcher(false), BODY]),
+            json!([taunt, TOUGH]),
+        );
+        let target = s.unit_at(P2, 2);
+        s.activate(ID, pick::targets(pick::instance(&target)));
+        let (mine, _) = the_spacemine(&s);
+        assert_eq!(attacks(&s), vec![(mine, target.id.clone(), true)]);
+    }
 }

@@ -165,4 +165,20 @@ mod tests {
             assert!(!s.card(three.as_str()).radiant);
         }
     }
+
+    #[test]
+    fn r5685001_the_limit_reads_the_cost_in_hand_discounts_and_raises_counted() {
+        let s = scenario(json!({
+            "p1": {
+                "hand": [ID, { "def": TWO, "costMod": -1 }, { "def": ONE, "costMod": 1 }],
+                "library": filler(4),
+            },
+            "p2": { "library": filler(4) },
+        }));
+        let cheaper = held(&s, P1, TWO);
+        let dearer = held(&s, P1, ONE);
+        let picks = declarable(&s);
+        assert!(picks.contains(&cheaper), "{picks:?}");
+        assert!(!picks.contains(&dearer), "{picks:?}");
+    }
 }

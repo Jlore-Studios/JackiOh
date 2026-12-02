@@ -176,4 +176,18 @@ mod tests {
             assert_eq!(mana.current, mana.max);
         }
     }
+
+    #[test]
+    fn r5684001_played_into_a_backrow_with_no_room_it_still_overloads() {
+        let spell = json!({ "def": "stand-in (1) Field Spell", "faceUp": true });
+        let full = vec![spell; usize::try_from(BACKROW_ZONES).unwrap_or_default()];
+        let mut s = crate::weapon_board(
+            "spp-041-r5684001",
+            json!({ "hand": [ID], "backrow": full, "mana": 10 }),
+            json!({}),
+        );
+        s.play(ID, json!({}));
+        assert!(datacenter_of(&s, P1).is_none(), "no four zones, no Datacenter");
+        assert_eq!(s.state().players.p1.mana.next_turn_mod, -OVERLOAD);
+    }
 }

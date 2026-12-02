@@ -321,4 +321,21 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn r5682000_a_taunt_binds_no_pick_and_only_the_piece_attacks() {
+        let taunt = "stand-in (1) 0/30 Taunt";
+        let mut s = board(
+            "spp-001-r5682000",
+            json!([assembler(false), BODY]),
+            json!([taunt, TOUGH]),
+        );
+        let launcher = s.unit_at(P1, 1).id;
+        let ally = s.unit_at(P1, 2).id;
+        let target = s.unit_at(P2, 2);
+        s.activate(ID, pick::targets(pick::instance(&target)));
+        let (piece, _, _) = the_piece(&s, "spp-001-r5682000");
+        assert_eq!(attacks_by(&s, &piece), vec![(target.id.clone(), true)]);
+        assert!(attacks_by(&s, &launcher).is_empty() && attacks_by(&s, &ally).is_empty());
+    }
 }

@@ -1,5 +1,6 @@
-//! Coda Aeterna (S++ #39): Cry exiles your backrow; Death wins on an empty hand, deck and field.
+//! Coda Aeterna (S++ #39, R5687002): Cry exiles your backrow, piles whole; Death wins on an empty side.
 
+use jackioh_engine::effects::exile_all_piles;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplusplus-039";
@@ -36,7 +37,9 @@ fn tribute_this() -> ActivationDecl {
 fn coda(radiant: bool) -> Script {
     Script {
         cry: Some(hook(|_ctx| {
-            vec![exile_all(json_as(json!({ "side": "self", "rows": ["backrow"] })))]
+            vec![exile_all_piles(json_as(
+                json!({ "side": "self", "rows": ["backrow"] }),
+            ))]
         })),
         death: Some(hook(|ctx| {
             if !emptied(&*ctx.state, ctx.controller) {
@@ -309,5 +312,25 @@ mod tests {
             s.activate(ID, json!({}));
             assert_eq!(winner(&s), Some(Winner::P1));
         }
+    }
+
+    #[test]
+    fn r5687002_its_cry_takes_a_backrow_pile_whole_and_leaves_a_unit_standing_there() {
+        let pile = json!([
+            { "def": FIELD_SPELL, "faceUp": true, "lane": 2 },
+            { "def": TRAP, "faceUp": false, "lane": 2, "stack": true },
+        ]);
+        let mut s = casting(false, json!({ "backrow": pile, "field": [BODY] }));
+        let flyer = s.unit_at(P1, 1).id;
+        crate::stand_in_backrow(&mut s, &flyer, 4);
+        s.play(ID, json!({ "zone": 1 }));
+        assert_eq!(
+            sorted(def_ids(&s.pile(P1, "exile"))),
+            sorted(vec![FIELD_SPELL.to_string(), TRAP.to_string()])
+        );
+        assert_eq!(
+            must(s.backrow(P1, 4), "the Unit standing in the backrow").id,
+            flyer
+        );
     }
 }

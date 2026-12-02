@@ -194,4 +194,29 @@ mod tests {
             assert!(s.state().result.is_none());
         }
     }
+
+    #[test]
+    fn r5686000_the_new_one_takes_the_leftmost_open_zone_and_a_same_turn_death_ends_the_chain() {
+        let mut s = scenario(json!({
+            "seed": "wax-rager-r5686000",
+            "p1": {
+                "field": [{ "def": ID, "lane": 3 }, { "def": "stand-in (1) 1/1", "lane": 2 }],
+                "hand": [HIT_JOB, HIT_JOB, FILLER],
+                "library": filler(4),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "library": filler(4) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        let dying = s.unit_at(P1, 3).id;
+        hit(&mut s, &dying);
+        let made = s.unit_at(P1, 1);
+        assert_eq!(made.def_id, ID, "the leftmost open zone, not the one it died in");
+        assert!(s.unit(P1, 3).is_none());
+        hit(&mut s, &made.id);
+        s.expect_in_zone(made.id.as_str(), "graveyard");
+        assert!(ragers(&s).is_empty(), "made this turn, its death summons nothing");
+    }
 }

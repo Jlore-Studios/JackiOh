@@ -354,4 +354,19 @@ mod tests {
             assert_eq!(credits(&s), None);
         }
     }
+
+    #[test]
+    fn r5683001_radiant_a_face_down_card_beside_the_pick_stays() {
+        let trap = json!({ "def": TRAP, "faceUp": false });
+        let mut s = holding(
+            true,
+            json!({}),
+            json!({ "backrow": [face_up(FIELD_SPELL), trap] }),
+        );
+        let spell = must(s.backrow(P2, 1), "p2's Field Spell");
+        s.play(ID, pick::targets(pick::instance(&spell)));
+        assert!(s.backrow(P2, 1).is_none());
+        assert!(s.backrow(P2, 2).is_some(), "the set Trap stays");
+        assert_eq!(crate::def_ids(&s.hand(P2)), [FIELD_SPELL]);
+    }
 }

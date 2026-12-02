@@ -245,4 +245,29 @@ mod tests {
             assert_eq!(credits(&s), None);
         }
     }
+
+    #[test]
+    fn r5683001_a_stolen_unit_goes_to_its_controllers_hand_and_an_empty_field_still_plays() {
+        let mut s = holding(false, json!({ "field": [TWO] }), json!({}));
+        let stolen = s.unit_at(P1, 1).id;
+        s.card_mut(stolen.as_str()).owner = P2;
+        s.play(ID, pick::targets(pick::id(&stolen)));
+        assert_eq!(crate::ids(&s.hand(P1)), [stolen]);
+        assert!(s.hand(P2).is_empty());
+
+        let mut s = holding(false, json!({}), json!({}));
+        s.play(ID, json!({}));
+        assert!(s.hand(P1).is_empty());
+        assert_eq!(credits(&s), Some(CREDITS));
+    }
+
+    #[test]
+    fn r5683002_radiant_the_pick_goes_first_and_a_neighbour_immune_to_spells_stays() {
+        let immune = "stand-in (1) 1/1 Immune to Spells";
+        let mut s = holding(true, json!({}), json!({ "field": [immune, TWO, THREE] }));
+        let target = s.unit_at(P2, 2).id;
+        s.play(ID, pick::targets(pick::id(&target)));
+        assert_eq!(crate::def_ids(&s.hand(P2)), [TWO, THREE]);
+        assert_eq!(s.unit_at(P2, 1).def_id, immune);
+    }
 }

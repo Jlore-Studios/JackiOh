@@ -208,4 +208,22 @@ mod tests {
             assert!(minerals_cast(&s).is_empty());
         }
     }
+
+    #[test]
+    fn r5682002_an_ally_the_mineral_cannot_take_leaves_it_a_random_pick() {
+        for n in 0..SEEDS {
+            let seed = format!("spp-005-r5682002-{n}");
+            let mut s = crate::weapon_board(
+                &seed,
+                json!({ "field": [ID, "stand-in (2) 2/5 Immune to Spells", ALLY] }),
+                json!({ "field": [TOUGH] }),
+            );
+            let immune = s.unit_at(P1, 2);
+            let before = s.stats(&immune);
+            s.activate(ID, pick::targets(pick::instance(&immune)));
+            assert!(s.state().pending.is_none(), "{seed}: the rng picks");
+            assert_eq!(minerals_cast(&s).len(), 1, "{seed}: a Mineral is still cast");
+            assert_eq!(s.stats(&immune), before, "{seed}");
+        }
+    }
 }

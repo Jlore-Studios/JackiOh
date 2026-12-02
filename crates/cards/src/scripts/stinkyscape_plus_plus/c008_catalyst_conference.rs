@@ -260,4 +260,29 @@ mod tests {
             assert!(seen > 0, "a Catalyst whose Cry shows comes up over the seeds");
         }
     }
+
+    #[test]
+    fn r5684000_each_catalysts_cry_resolves_before_the_next_is_summoned() {
+        let mut checked = 0;
+        for n in 0..SEEDS * 2 {
+            let s = convened(&format!("spp-008-r5684000-{n}"), false, 0);
+            let order: Vec<String> = s
+                .events()
+                .iter()
+                .filter_map(|event| match event {
+                    GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
+                    _ => None,
+                })
+                .collect();
+            for (at, def_id) in order.iter().enumerate() {
+                let later = order[at + 1..].iter().any(|next| next != YILES_VIRUS);
+                if def_id == YILEGPT && later {
+                    let next = order.get(at + 1).map(String::as_str);
+                    assert_eq!(next, Some(YILES_VIRUS), "seed {n}: {order:?}");
+                    checked += 1;
+                }
+            }
+        }
+        assert!(checked > 0, "a YileGPT summoned before the last Catalyst");
+    }
 }

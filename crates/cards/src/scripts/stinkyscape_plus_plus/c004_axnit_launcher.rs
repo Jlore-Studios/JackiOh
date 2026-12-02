@@ -216,4 +216,20 @@ mod tests {
             s.expect_health(P1, OWN_HEALTH);
         }
     }
+
+    #[test]
+    fn r5682001_an_axnit_that_cannot_aim_at_the_declared_enemy_is_not_cast() {
+        let mut s = crate::weapon_board(
+            "spp-004-r5682001",
+            json!({ "field": [ID], "health": OWN_HEALTH }),
+            json!({ "field": ["stand-in (1) 0/30 Immune to Spells"], "health": ENEMY_HEALTH }),
+        );
+        let immune = s.unit_at(P2, 1);
+        s.activate(ID, pick::targets(pick::instance(&immune)));
+        assert!(axnits_cast(&s).is_empty());
+        assert!(s.state().pending.is_none(), "no other pick is asked for");
+        s.expect_stats(&immune, json!({ "health": TOUGH_HEALTH }));
+        s.expect_health(P2, ENEMY_HEALTH);
+        assert!(s.activations_of(ID).is_empty(), "the use is spent");
+    }
 }

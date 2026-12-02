@@ -333,4 +333,24 @@ mod tests {
             assert!(stances(&s, P2).is_empty());
         }
     }
+
+    #[test]
+    fn r5685002_a_dormant_unit_of_yours_holds_no_stance() {
+        let s = scenario(json!({
+            "seed": "spp-040-r5685002",
+            "p1": {
+                "backrow": [{ "def": ID, "faceUp": true }],
+                "field": [UNIT, { "def": UNIT, "slumber": { "turns": 2 } }],
+                "library": filler(8),
+            },
+            "p2": { "field": [UNIT], "library": filler(8) },
+        }));
+        assert_eq!(stances(&s, P1), [IMMUNE]);
+        let dormant = s.unit_at(P1, 2);
+        assert!(!has_keyword(
+            &s.stats(&dormant).keywords,
+            KeywordKind::ImmuneToSpells
+        ));
+        assert!(stances(&s, P2).is_empty());
+    }
 }

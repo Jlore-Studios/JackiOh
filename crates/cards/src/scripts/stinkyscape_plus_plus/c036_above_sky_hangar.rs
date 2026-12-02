@@ -245,4 +245,17 @@ mod tests {
             answer_radis_cry(&mut s);
         }
     }
+
+    #[test]
+    fn r5687000_a_triggered_cry_pays_no_overload_and_a_full_row_offers_no_activate() {
+        let mut s = on_field(false);
+        let hangar = s.unit_at(P1, 1).id;
+        let cry = jackioh_engine::effects::trigger_cry(json_as(json!({ "instanceId": hangar })));
+        run_as(&mut s, cry, P1);
+        assert_eq!(overload_of(&s, P1), 0);
+
+        let body = "stand-in (1) 1/1";
+        let full = side(json!({ "field": [ID, body, body, body, body] }));
+        assert!(full.activations_of(ID).is_empty());
+    }
 }

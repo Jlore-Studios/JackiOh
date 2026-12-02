@@ -276,4 +276,18 @@ mod tests {
             s.expect_refused(|s| use_mode(s, &freeze, &enemy));
         }
     }
+
+    #[test]
+    fn r5685000_radiant_a_unit_the_first_use_froze_may_be_allured_by_the_second() {
+        let mut s = heart(true);
+        let freeze = mode_naming(&s, FREEZE);
+        let allure = mode_naming(&s, ALLURE);
+        let enemy = s.unit_at(P2, 1).id;
+        assert!(!targets_for(&s, &allure).contains(&enemy));
+        use_mode(&mut s, &freeze, &enemy);
+        assert!(targets_for(&s, &allure).contains(&enemy));
+        use_mode(&mut s, &allure, &enemy);
+        crate::next_turn_of(&mut s, P1);
+        assert_eq!(s.card(enemy.as_str()).controller, P1);
+    }
 }

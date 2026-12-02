@@ -398,4 +398,16 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn r5684002_fruits_is_read_at_the_cast_and_year_4_costs_its_fused_price() {
+        let mut s = cast("spp-042-r5684002", false);
+        set_param(s.card_mut(ID), "fruits", 1);
+        let arrived: Vec<Arrived> = (0..4).map(|_| next_year(&mut s)).collect();
+        let fruit = arrived[1].0.iter().filter(|card| is_fruit(&s, card)).count();
+        assert_eq!(fruit, FRUITS, "the count the cast read");
+        let [fusion] = arrived[3].0.clone().try_into().expect("Year 4 adds one card");
+        let price: i32 = BASE_FUSION.iter().sum();
+        assert_eq!(jackioh_engine::mana::play_cost(s.state(), &fusion), price);
+    }
 }

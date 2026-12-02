@@ -218,4 +218,26 @@ mod tests {
         );
         assert!(d12_rolls(s.last_events()).is_empty());
     }
+
+    #[test]
+    fn r5687001_two_fused_chancemakers_roll_once_each_and_the_gain_lasts() {
+        let (mut s, ship) = built_starship(
+            "chancemaker-r5687001",
+            json!([{ "def": ID, "lane": 1 }, { "def": ID, "lane": 2 }]),
+            json!({}),
+            json!({}),
+        );
+        let before = s.stats(ship.as_str()).attack;
+        launch_starship(&mut s, &ship);
+        let rolls = d12_rolls(s.last_events());
+        assert_eq!(rolls.len(), 2, "one d12 each");
+        assert!(
+            rolls.iter().all(|roll| roll.faces.len() == 3),
+            "each at the ship's Lucky 2"
+        );
+        let gain: i32 = rolls.iter().map(RollResult::kept_face).sum();
+        assert_eq!(s.stats(ship.as_str()).attack - before, gain);
+        crate::next_turn_of(&mut s, P1);
+        assert_eq!(s.stats(ship.as_str()).attack - before, gain, "a lasting buff");
+    }
 }
