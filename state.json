@@ -17880,7 +17880,7 @@
       "started_at": "2026-12-02T01:13:09Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 5,
+      "verdict_rounds": 8,
       "votes": {
         "approvals": [],
         "builder": "claude",
