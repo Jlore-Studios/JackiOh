@@ -48,7 +48,7 @@ pub fn script() -> CardScripts {
     tributed_on(script_now(), TRIBUTE, true)
 }
 
-/// R767000: before issue #5691, Tribute 2 (R5691002); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: before #5691.
 pub fn script_before_5691() -> CardScripts {
     tributed_on(script_now(), TRIBUTE_BEFORE_5691, true)
 }
@@ -301,9 +301,6 @@ mod tests {
         assert_eq!(cast.first(), Some(&(options[0].clone(), true, 0)), "{cast:?}");
     }
 
-    /// Tribute 3 on both faces since issue #5691 (R101, R5691002): no unit, or two, refuses the play, and
-    /// paid units die paying. The Cry may move the cards on, so the Tribute is read off the events: each
-    /// paid unit's `destroyed` precedes anything the Cry casts.
     #[test]
     fn r5691002_both_faces_need_tribute_3() {
         crate::register_all();
@@ -334,7 +331,6 @@ mod tests {
     }
 
     /// R1841003, R2657002: each Float of its owner lowers its Tribute by 1 in hand, never in the deck,
-    /// on both faces; a lowered Tribute 2 is paid by two units.
     #[test]
     fn r1841003_each_float_lowers_its_tribute_by_1_in_hand_never_in_the_deck() {
         crate::register_all();
@@ -378,7 +374,6 @@ mod tests {
         }
     }
 
-    /// R767000, R5691002: the script kept before issue #5691 asks Tribute 2.
     #[test]
     fn r5691002_the_script_kept_before_issue_5691_needs_tribute_2() {
         crate::under_kept(ID, script_before_5691(), || {

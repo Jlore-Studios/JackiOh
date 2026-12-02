@@ -4,8 +4,7 @@
 //! `FUSED_CARDS_CAP`) and fused into one card (R77) that goes to hand costing 2 (`costOverride`, as
 //! NA Tech's, R1183001); a full hand burns it (§2.4). The Radiant face fuses Radiant faces (R469).
 //! The Fruits come from the pool's simplest level, narrowed once (`simplest`, R5560000);
-//! `script_before_5560` drew every Fruit (R767000). R5691001: until issue #5691 the costs reached 5,
-//! which `script_before_5691` keeps (R767000).
+//! `script_before_5560` drew every Fruit (R767000); `script_before_5691` reaches 5 (R5691001).
 
 use jackioh_engine::prelude::*;
 
@@ -39,7 +38,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before issue #5691 the costs reached 5 (R5691001); `KEPT_SCRIPTS` keeps it.
+/// R767000: before #5691.
 pub fn script_before_5691() -> CardScripts {
     CardScripts {
         base: droat(false, true, UNTIL_COST_BEFORE_5691),
@@ -138,8 +137,7 @@ mod tests {
         });
     }
 
-    /// Whether `fused`'s Fruits stop as their printed costs first reach `until` (at least two, at most
-    /// `FUSED_CARDS_CAP`).
+    /// Whether `fused`'s Fruits stop as their costs first reach `until`.
     fn stops_at(s: &Scenario, fused: &CardInstance, until: i32) -> bool {
         let costs: Vec<i32> = fruits(s, fused)
             .iter()
@@ -150,7 +148,6 @@ mod tests {
         (sum >= until || costs.len() == FUSED_CARDS_CAP) && (costs.len() <= 2 || before_last < until)
     }
 
-    /// R3558004, R5691001: since issue #5691 the Fruits are drawn until their printed costs reach 4.
     #[test]
     fn r3558004_r5691001_its_cry_fuses_fruits_until_they_cost_4_and_the_card_costs_2() {
         assert_eq!(UNTIL_COST, 4);
@@ -163,7 +160,6 @@ mod tests {
         }
     }
 
-    /// R767000, R5691001: the script kept before issue #5691 draws until the costs reach 5.
     #[test]
     fn r5691001_the_script_kept_before_issue_5691_fuses_until_they_cost_5() {
         crate::under_kept(ID, super::script_before_5691(), || {

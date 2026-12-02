@@ -118,7 +118,7 @@ fn r5148000_r1223_an_x_stops_at_15_though_a_credit_line_lends_past_it() {
         legal_x_values(s.state(), P1, &dividend),
         (1..=MANA_CEILING).collect::<Vec<_>>()
     );
-    // The mana mode names no target (R5691009 keeps the damage off heroes): its X shows as next turn's mana.
+    // The mana mode names no target (R5691009).
     s.expect_refused_with(
         |s| s.play(DIVIDEND, json!({ "x": MANA_CEILING + 1, "modes": ["mana"] })),
         "X is at most 15",

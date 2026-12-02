@@ -1,7 +1,6 @@
 //! SPEC §8.12 S+ #45 Surge Alloy (§6.1, §6.3; R81, R83, R1420, R3535000, R3547000).
-//! A declared target, any Unit (R81, R3547000), then `grant_keyword` of each of the face's keywords:
-//! Windfury, and on the Radiant face First Strike too, since issue #5691 (R5691007). The keywords carry their
-//! own rules. `script_before_5691` keeps the faces before it, Rush (Radiant: Charge) and Windfury (R767000).
+//! A declared target, any Unit (R81, R3547000), then `grant_keyword` of each of the face's keywords
+//! (R5691007).
 
 use jackioh_engine::prelude::*;
 
@@ -34,7 +33,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before issue #5691, Rush (Radiant: Charge) and Windfury; `KEPT_SCRIPTS` folds those replays.
+/// R767000: before #5691.
 pub fn script_before_5691() -> CardScripts {
     CardScripts {
         base: surge_alloy(&["Rush", "Windfury"]),

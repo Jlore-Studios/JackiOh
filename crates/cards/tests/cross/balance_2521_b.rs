@@ -117,8 +117,7 @@ fn answer_first(s: &mut Scenario, player: PlayerId) {
     s.answer(json!(key));
 }
 
-// B21 Meteor deals the same on both faces (15, 12 since issue #5691), its Radiant face trampling on to the hero
-// (§6.3, R1848001)
+// B21 Meteor deals the same on both faces, its Radiant face trampling on to the hero (§6.3, R1848001)
 
 fn meteor_board(seed: &str, radiant: bool, p2_field: Value) -> Scenario {
     board(

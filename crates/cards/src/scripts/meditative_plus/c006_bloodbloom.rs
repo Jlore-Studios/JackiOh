@@ -37,8 +37,7 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const INJECTION: &str = "core-090";
-    /// A Super-Virus Injection at (2): it costs (0) since issue #5691 (R5691005), and a `costMod` of 2 puts it
-    /// there.
+    /// A Super-Virus Injection at (2), from (0) (R5691005).
     fn injection() -> Value {
         json!({ "def": INJECTION, "costMod": 2 })
     }

@@ -538,8 +538,7 @@ mod r1430_r1431_the_numbers_a_change_reaches {
             })
             .count();
         // #2657's Anti-oneshot Armor `armor`; less M #49.1's `radiants` and C #6's `mana`; M #48's
-        // `refresh` joins the Meditative set's (R4665007); less Core #24's `damage`, which both faces print
-        // since issue #5691 (R5691009).
+        // `refresh` joins the Meditative set's (R4665007); less Core #24's `damage` (R5691009).
         assert_eq!(
             (radiant_only.len() - meditative - held, meditative),
             (40, 20),

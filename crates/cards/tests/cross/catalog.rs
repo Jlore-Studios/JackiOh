@@ -16240,8 +16240,7 @@ mod the_tags_issue_1837_moves_r1837000 {
         );
         // A Jelly Bean is a card named one; each Other-Origins card is a token an Otherworldly card adds, its
         // maker named: Otherworldly Removal's three and each of S #10 to #12's three (maker: the card whose
-        // number the token's carries). R5691005: S+'s #69 is named Exotic Jelly Bean since issue #5691, and
-        // #69.1 Sweet Essence no longer carries the tag.
+        // number the token's carries).
         let mut beans: Vec<String> = entries()
             .into_iter()
             .filter(|entry| entry.name.ends_with("Jelly Bean"))

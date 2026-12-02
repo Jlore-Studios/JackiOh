@@ -91,7 +91,7 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
 
     const KEENUS: &str = "meditative-065";
-    /// R5691005: its declared `keywords`, 4 (Radiant 8) since issue #5691 (5 and 10 before).
+    /// R5691005.
     const BASE: usize = 4;
     const RADIANT: usize = 8;
     const VANILLA: &str = "core-008";

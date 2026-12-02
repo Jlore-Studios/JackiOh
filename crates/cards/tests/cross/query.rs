@@ -653,7 +653,7 @@ mod r35_the_transmogulate_pool_83_every_non_token_legendary_but_83_b2_6 {
         "stinkyscapeplus-045",
         "stinkyscapeplus-052",
         "stinkyscapeplus-056",
-        // Jayaad, Legendary since issue #5691 (R5691005).
+        // R5691005.
         "stinkyscapeplus-061",
         "stinkyscapeplus-064",
         "stinkyscapeplus-075",

@@ -3,9 +3,8 @@
 //! it fuses into it, which takes the Activate and is a piece only if it was one (R1852001).
 //! R3537000: the target is a declared enemy Unit, never a hero (R1862000). R3537001: the Interceptor
 //! is summoned by R64's zone order and makes one forced attack on that Unit, so it has no summoning
-//! sickness; the Activate is offered while it has a zone to enter and an enemy Unit stands. R5691000:
-//! since issue #5691 a use is followed by one of its user's turns it sits out, an extra turn cooldown
-//! (R3996001); `history::drone_assembler_v3_before_5691` keeps the Activate without it (R767000).
+//! sickness; the Activate is offered while it has a zone to enter and an enemy Unit stands. Its extra turn
+//! cooldown: R3996001, R5691000.
 
 use jackioh_engine::effects::{forced_attacks, summon};
 use jackioh_engine::prelude::*;
@@ -207,8 +206,6 @@ mod tests {
             (1..=UNIT_ZONES).filter_map(|lane| s.unit(P1, lane)).filter(|c| c.def_id == INTERCEPTOR).count()
         }
 
-        /// R5691000, R3996001: once a turn, then its user's next turn is the one it sits out, and the turn after
-        /// it is back.
         #[test]
         fn r5691000_once_a_turn_then_it_sits_out_the_next_and_is_back_the_turn_after() {
             for radiant in [false, true] {

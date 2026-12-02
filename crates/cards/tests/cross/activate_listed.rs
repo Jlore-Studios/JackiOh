@@ -2572,8 +2572,7 @@ mod stinkyscape {
             1,
             radiant
         ));
-        // R3996001: mk5 twice a turn with an extra-turn cooldown. R5691000: mk4 once a turn with no cooldown
-        // since issue #5691 (R5347002's second Activate gone), each summoning an Interceptor.
+        // R3996001: mk5 twice a turn with an extra-turn cooldown; R5691000: mk4 once, none.
         both_faces!(sp_n9_drone_assembler_v4, |radiant: bool| assembles(
             ASSEMBLER_V4,
             INTERCEPTOR,

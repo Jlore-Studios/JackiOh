@@ -3,8 +3,7 @@
 //! over the Spells of the caster's library and resolving before the next (R113); a deck with no Spell offers
 //! nothing (R129) and the Cry goes on. Then the six Resources `gainResources` rolls from (R1840002), each
 //! rolled as gained, a full hand burning it (§2.4). The cast and gain counts are printed in the words, so named
-//! constants, not declared numbers (R1748003). Two Resources since issue #5691 (R5691008), three before it,
-//! which `script_before_5691` keeps (R767000).
+//! constants, not declared numbers (R1748003, R5691008).
 
 use jackioh_engine::prelude::*;
 
@@ -47,7 +46,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before issue #5691, three Resources (R5691008); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: before #5691.
 pub fn script_before_5691() -> CardScripts {
     CardScripts {
         base: shadiris(false, RESOURCES_BEFORE_5691),
@@ -192,7 +191,6 @@ mod tests {
         assert!(resources.iter().all(|card| card.radiant));
     }
 
-    /// R767000, R5691008: the script kept before issue #5691 gains three Resources.
     #[test]
     fn r5691008_the_script_kept_before_issue_5691_gains_three_resources() {
         crate::register_all();

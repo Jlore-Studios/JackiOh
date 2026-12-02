@@ -1,10 +1,8 @@
-//! Issue #5691's card data no script reads, held to the catalog (R5691005); the scripts hold their own
-//! tests (R5691000 to R5691004, R5691006 to R5691009).
+//! Issue #5691's card data (R5691005).
 
 use jackioh_cards::card_def;
 use jackioh_engine::testkit::*;
 
-/// A declared number, base and Radiant.
 fn number(id: &str, key: &str) -> (i32, i32) {
     let def = card_def(id);
     let found = def
@@ -15,7 +13,6 @@ fn number(id: &str, key: &str) -> (i32, i32) {
     (found.base, found.radiant)
 }
 
-/// Both faces' Attack and Health.
 fn stats(id: &str) -> [Option<i32>; 4] {
     let def = card_def(id);
     [
@@ -26,7 +23,6 @@ fn stats(id: &str) -> [Option<i32>; 4] {
     ]
 }
 
-/// The face's printed number of a numbered keyword, if it prints it.
 fn numbered(face: &CardFace, kind: KeywordKind) -> Option<i32> {
     face.keywords
         .iter()
@@ -37,7 +33,6 @@ fn numbered(face: &CardFace, kind: KeywordKind) -> Option<i32> {
         })
 }
 
-/// Whether both faces print `kind`.
 fn both_print(id: &str, kind: KeywordKind) -> bool {
     let def = card_def(id);
     [&def.base, &def.radiant]

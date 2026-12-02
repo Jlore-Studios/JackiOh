@@ -7,8 +7,7 @@
 //! summoning sickness; offered while it has a zone to enter and an enemy Unit stands. R5347002: the
 //! second Activate, the same summon with no cooldown, is its own ability (`assemble-again`) with its own
 //! use a turn; `script_kept_5347` keeps the one Activate for the replays before it, `script_v0_6_5b`
-//! "Activate 2", twice a turn with no cooldown (R767000). R5691000: since issue #5691 it has the one
-//! Activate, once a turn with no cooldown; `script_before_5691` keeps R5347002's two (R767000).
+//! "Activate 2", twice a turn with no cooldown (R767000). One Activate since #5691 (R5691000).
 
 use jackioh_engine::effects::{forced_attacks, summon};
 use jackioh_engine::prelude::*;
@@ -95,7 +94,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before issue #5691, R5347002's two Activates; `KEPT_SCRIPTS` folds those replays.
+/// R767000: before #5691.
 pub fn script_before_5691() -> CardScripts {
     CardScripts {
         base: assemble(false, USES, true, true),
@@ -263,7 +262,6 @@ mod tests {
             s.expect_stats(target.as_str(), json!({ "health": 30 }));
         }
 
-        /// R5691000: since issue #5691 its one Activate is once a turn with no cooldown.
         #[test]
         fn r5691000_once_a_turn_with_no_cooldown_and_no_second_activate() {
             for radiant in [false, true] {

@@ -1,22 +1,19 @@
 //! S #74 Paragon-X (SPEC §8.10 row 74, §6.1, §6.3, R23, R4353001, E35, R101, R1849000, R767000).
 //! Keywords are catalog data. Immune to Spells (`restrictions::spell_cannot_reach`): no Spell may
 //! target it, and a Spell's sweep passes it by, damage and destroys alike, its Divine Shield kept; a
-//! Unit's or a Trap's lands. Tribute 3 is its play's cost (`StaticFlags.tribute`), Tribute 2 until issue
-//! #5691 (R5691002); Evasive since then is catalog data. It prints Immune to
-//! Spells in place of the old Immune to Spell Damage flag, which `script_v0_5_11` keeps.
+//! Unit's or a Trap's lands. Tribute is its play's cost (`StaticFlags.tribute`, R5691002). It prints Immune
+//! to Spells in place of the old Immune to Spell Damage flag, which `script_v0_5_11` keeps.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-074";
 
-/// §6.3 "Tribute 3" since issue #5691 (R5691002): three of your Units, or a Sheep Token, which is worth 2
-/// (§3.2), and one more.
+/// §6.3 "Tribute 3" (R5691002).
 const TRIBUTE_COST: i32 = 3;
 /// "Tribute 2", before issue #5691.
 const TRIBUTE_BEFORE_5691: i32 = 2;
 
-/// Both faces, played for `tribute` Units; `immune_to_spell_damage`: the old flag (R1849000). The Radiant face
-/// adds Pierce, catalog data, and keeps the Tribute.
+/// Both faces; `immune_to_spell_damage`: the old flag (R1849000).
 fn paragon(tribute: i32, immune_to_spell_damage: Option<bool>) -> CardScripts {
     let base = Script {
         static_flags: Some(StaticFlags {
@@ -36,7 +33,7 @@ pub fn script() -> CardScripts {
     paragon(TRIBUTE_COST, None)
 }
 
-/// R767000: before issue #5691, Tribute 2 (R5691002); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: before #5691.
 pub fn script_before_5691() -> CardScripts {
     paragon(TRIBUTE_BEFORE_5691, None)
 }
@@ -112,7 +109,6 @@ mod tests {
             s.expect_health(P2, HERO_HEALTH - 10);
         }
 
-        /// R5691002: both faces print Evasive since issue #5691, catalog data.
         #[test]
         fn r5691002_both_faces_are_evasive() {
             for radiant in [false, true] {
@@ -122,7 +118,6 @@ mod tests {
             }
         }
 
-        /// R767000, R5691002: the script kept before issue #5691 asks Tribute 2.
         #[test]
         fn r5691002_the_script_kept_before_issue_5691_needs_tribute_2() {
             crate::under_kept(ID, super::super::script_before_5691(), || {

@@ -236,7 +236,7 @@ pub const CENSUS: &[SetCensus] = &[
         rarities: &[
             ("Common", 36),
             ("Rare", 47),
-            // R5691005: #61 Jayaad Legendary and #156 Horizon Breaker Mythic since issue #5691.
+            // R5691005.
             ("Epic", 41),
             ("Legendary", 29),
             ("Mythic", 13),
@@ -411,8 +411,7 @@ pub fn tag_count(tag: Tag) -> usize {
         Tag::Quest => 1 + stinkyscape(2),
         Tag::Otherworldly => 1 + stinkyscape(3) + felinors_vs_humans(2),
         Tag::OtherOrigins => 3 + stinkyscape(9) + felinors_vs_humans(9),
-        // Training Grounds #27 and Legacy #50; Stinkyscape+ #69 (#69.1 Sweet Essence lost the tag in #5691,
-        // R5691005).
+        // Training Grounds #27 and Legacy #50; Stinkyscape+ #69 (R5691005).
         Tag::JellyBean => 4 + training_grounds(2) + stinkyscape_plus(1),
         // R1857000, Stinkyscape's four: #27 to #36; #50 to #61, #140 to #143; the four #137 tokens; #91, #92.
         Tag::DroneCore => stinkyscape(10),

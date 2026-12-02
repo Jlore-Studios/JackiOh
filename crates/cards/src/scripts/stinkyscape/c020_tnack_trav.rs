@@ -69,7 +69,7 @@ mod tests {
     /// S #111 Shockwave447, Mythic.
     const SHOCKWAVE: &str = "stinkyscape-111";
     /// Keenus's `keywords`, base and Radiant, and Shockwave447's base one.
-    /// R5691005: 4, Radiant 8, since issue #5691.
+    /// R5691005.
     const KEENUS_KEYWORDS: usize = 4;
     const KEENUS_RADIANT_KEYWORDS: usize = 8;
     const SHOCKWAVE_KEYWORDS: usize = 3;

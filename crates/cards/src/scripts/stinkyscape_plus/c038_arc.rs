@@ -71,7 +71,7 @@ mod tests {
     const TOUGH: &str = "stand-in (1) 0/40";
     const FLYING: &str = "stand-in (1) 0/40 Flying";
 
-    /// R5691005: `damage2` 1 (Radiant 2) and 0/2 (Radiant 0/4) since issue #5691.
+    /// R5691005.
     const DAMAGE: i32 = 1;
     const RADIANT_DAMAGE: i32 = 2;
     const RADIANT_HEALTH: i32 = 4;

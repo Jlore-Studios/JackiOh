@@ -268,7 +268,7 @@ mod tests {
 
         #[test]
         fn r4453000_radiant_sends_the_rest_to_the_hero() {
-            // 12 (R5691005) less 4 for the target and 4 for lane 3 is 4 on their hero; the Dormant lane 1 takes none.
+            // 12 less 4 and 4 is 4 on their hero; the Dormant lane 1 takes none.
             for n in 0..8 {
                 let (mut s, [sleeper, target, _]) = dormant_board(&format!("meteor-dormant-radiant-{n}"), true);
                 s.play(METEOR, json!({ "targets": pick::instance(&target) }));

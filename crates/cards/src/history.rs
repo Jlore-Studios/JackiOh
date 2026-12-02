@@ -1959,7 +1959,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:random-fuses-draw-the-simplest-cards-of-their-pool",
         large_smoothie_before_5560,
     ),
-    // #5691 (R5691000 to R5691009): Felinors vs Humans Balance Changes III's changed scripts.
+    // #5691 (R5691000 to R5691009).
     (
         crate::scripts::stinkyscape_plus::c005_dingleberry_droat::ID,
         "fragment:felinors-vs-humans-balance-changes-iii",
@@ -2022,8 +2022,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     ),
 ];
 
-/// R767000, R5691000: Stinkyscape+ #8 Drone Assembler mk3 before its extra turn cooldown (#5691). Built here so
-/// its script's code lines (R1846000) stay on their level (R5558000).
+/// R767000, R5691000: S+ #8 before #5691, built here to keep its code level (R5558000).
 pub(crate) fn drone_assembler_v3_before_5691() -> CardScripts {
     use crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::assemble;
     CardScripts {
@@ -2032,8 +2031,7 @@ pub(crate) fn drone_assembler_v3_before_5691() -> CardScripts {
     }
 }
 
-/// R767000, R5691002: Stinkyscape #86 Prototype-X2 before Tribute 6 (#5691), built here so its script's code
-/// lines (R1846000) stay on their level (R5558000).
+/// R767000, R5691002: S #86 before #5691, built here to keep its code level (R5558000).
 pub(crate) fn prototype_x2_before_5691() -> CardScripts {
     use crate::scripts::stinkyscape::c086_prototype_x2::{TRIBUTE_BEFORE_5691, arm};
     use jackioh_engine::prelude::Rarity;
@@ -2043,8 +2041,7 @@ pub(crate) fn prototype_x2_before_5691() -> CardScripts {
     }
 }
 
-/// R767000, R5691009: Core #24 Efficiency Dividend before its damage named a Unit alone (#5691): one target,
-/// a Unit or a hero, for the damage and heal modes. Built here, as Prototype-X2's above.
+/// R767000, R5691009: Core #24 before #5691, built here as S #86's.
 pub(crate) fn efficiency_dividend_before_5691() -> CardScripts {
     use crate::scripts::core::c024_efficiency_dividend::{
         DIVIDEND_RADIANT_MANA, MODE_DAMAGE, MODE_HEAL, dividend,

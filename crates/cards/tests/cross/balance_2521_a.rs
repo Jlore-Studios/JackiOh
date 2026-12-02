@@ -143,8 +143,7 @@ const AIMED_WEAPONS: [(&str, &str, i32, i32); 9] = [
     ("stinkyscape-059", "Repeater mk5", 2, 4),
 ];
 const FLAK_V5: &str = "stinkyscape-061";
-/// B20's plain roller since issue #5691 gave Flak mk5 Lucky 2 (R5691006): Flak mk4, no Lucky on its base face
-/// and Lucky 1 on its Radiant one, two rounds, over the same 1 to 3.
+/// B20's plain roller, since Flak mk5 prints Lucky (R5691006).
 const FLAK_V4: &str = "stinkyscape-057";
 const FLAK_V4_ROUNDS: usize = 2;
 const FLAKS: [(&str, usize); 3] = [(FLAK_V3, 1), (FLAK_V4, FLAK_V4_ROUNDS), (FLAK_V5, 2)];

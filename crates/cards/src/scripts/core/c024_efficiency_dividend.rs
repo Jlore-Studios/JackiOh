@@ -1,8 +1,7 @@
 //! #24 Efficiency Dividend (SPEC §8.2, R65, R81, R68, §5.1).
 //! The Radiant face keeps the modes, target and return (§8). X, the mode and the target travel in the
 //! play action (R81); the play validator bounds X, so nothing here re-checks it (R65). The return runs
-//! at end of turn (§6.2, §2.2). Since issue #5691 the damage names a Unit, never a hero (R5691009); the
-//! replays before it fold under `history::efficiency_dividend_before_5691` (R767000).
+//! at end of turn (§6.2, §2.2). The damage names a Unit (R5691009).
 
 use jackioh_engine::prelude::*;
 
@@ -21,9 +20,7 @@ fn modes() -> Vec<ModeDecl> {
     }]
 }
 
-/// R81: one for each of the damage and heal modes (`forModes`), the damage a Unit's (R5691009), the heal a
-/// Unit's or a hero's; the mana mode names none (R90). A damage play with no Unit to name is refused rather
-/// than pay X for nothing.
+/// R81, R90, R5691009: the damage mode's target, a Unit; the heal's, a Unit or a hero; the mana's, none.
 fn targets() -> Vec<TargetDecl> {
     let decl = |mode: &str, of: Value| TargetDecl {
         for_modes: Some(vec![mode.to_string()]),
@@ -35,7 +32,7 @@ fn targets() -> Vec<TargetDecl> {
 /// Not declared: a constant of the card.
 pub(crate) const DIVIDEND_RADIANT_MANA: i32 = 1;
 
-/// `damage` and `heal` are declared (R386), both printed on both faces since issue #5691 (R749).
+/// `damage` and `heal` are declared (R386, R749).
 /// `bonus_mana` is the Radiant mana mode's difference; `targets` its declarations.
 pub(crate) fn dividend(bonus_mana: i32, targets: Vec<TargetDecl>) -> Script {
     Script {
@@ -115,7 +112,7 @@ mod tests {
     }
 
     /// The damage mode's pick of p2's wall (R5691009).
-    fn at_wall(s: &Scenario) -> Value {
+    fn the_walls_pick(s: &Scenario) -> Value {
         json!([{ "pick": "instance", "instanceId": s.card(WALL).id }])
     }
 
@@ -134,7 +131,6 @@ mod tests {
     mod n24_efficiency_dividend {
         use super::*;
 
-        /// R81, R5691009: three modes; the damage names a Unit, the heal a Unit or a hero, the mana nothing (R90).
         #[test]
         fn r81_r5691009_declares_three_modes_the_damage_a_units_and_the_heal_a_unit_or_heros() {
             let scripts = script();
@@ -159,7 +155,6 @@ mod tests {
             assert_eq!(scripts.radiant.targets, base.targets);
         }
 
-        /// R5691009: the damage mode never names a hero, on either face.
         #[test]
         fn r5691009_the_damage_mode_names_no_hero() {
             for radiant in [false, true] {
@@ -173,7 +168,6 @@ mod tests {
             }
         }
 
-        /// R767000, R5691009: the script kept before issue #5691 deals X to a hero.
         #[test]
         fn r5691009_the_script_kept_before_issue_5691_deals_damage_to_a_hero() {
             crate::under_kept(DIVIDEND, crate::history::efficiency_dividend_before_5691(), || {
@@ -191,24 +185,23 @@ mod tests {
                 crate::register_all();
                 let mut s = dividend_in("dividend-x", false, None);
                 // §2.3: 0 ≤ X ≤ current mana, so X = 5 on 4 mana is refused.
-                let wall = at_wall(&s);
+                let wall = the_walls_pick(&s);
                 s.expect_refused_with(
                     |s| s.play(DIVIDEND, json!({ "x": 5, "modes": ["damage"], "targets": wall.clone() })),
                     "mana",
                 );
 
-                s.play(DIVIDEND, json!({ "x": 3, "modes": ["damage"], "targets": at_wall(&s) }));
+                s.play(DIVIDEND, json!({ "x": 3, "modes": ["damage"], "targets": the_walls_pick(&s) }));
 
                 s.expect_mana(P1, 1);
                 assert!(s.state().pending.is_none());
             }
 
-            /// R5691009: 2X since issue #5691, to a Unit.
             #[test]
             fn r5691009_the_damage_mode_deals_2x_damage_to_the_chosen_unit() {
                 crate::register_all();
                 let mut s = dividend_in("dividend-damage", false, None);
-                s.play(DIVIDEND, json!({ "x": 3, "modes": ["damage"], "targets": at_wall(&s) }));
+                s.play(DIVIDEND, json!({ "x": 3, "modes": ["damage"], "targets": the_walls_pick(&s) }));
 
                 assert_eq!(wall_health(&s), WALL_HEALTH - 6);
                 s.expect_health(P2, HERO_HEALTH);
@@ -227,7 +220,6 @@ mod tests {
                 s.expect_stats(&timmy, json!({ "health": 1, "maxHealth": 3 }));
             }
 
-            /// R19, R5691009: 4X since issue #5691.
             #[test]
             fn r19_r5691009_the_heal_mode_heals_the_chosen_target_4x() {
                 crate::register_all();
@@ -263,7 +255,7 @@ mod tests {
             fn s5_1_r68_at_the_end_of_the_turn_it_returns_to_your_hand() {
                 crate::register_all();
                 let mut s = dividend_in("dividend-return", false, None);
-                s.play(DIVIDEND, json!({ "x": 2, "modes": ["damage"], "targets": at_wall(&s) }));
+                s.play(DIVIDEND, json!({ "x": 2, "modes": ["damage"], "targets": the_walls_pick(&s) }));
                 let spell = s.card(DIVIDEND).clone();
                 s.expect_in_zone(&spell, "graveyard");
 
@@ -276,12 +268,11 @@ mod tests {
         mod radiant {
             use super::*;
 
-            /// R275, R5691009: 4X since issue #5691.
             #[test]
             fn r275_r5691009_the_damage_mode_deals_4x_x_2_deals_8_and_costs_2() {
                 crate::register_all();
                 let mut s = dividend_in("dividend-radiant-damage", true, None);
-                s.play(DIVIDEND, json!({ "x": 2, "modes": ["damage"], "targets": at_wall(&s) }));
+                s.play(DIVIDEND, json!({ "x": 2, "modes": ["damage"], "targets": the_walls_pick(&s) }));
 
                 // R65: X = 2 is what it cost; 8 is what it dealt.
                 assert_eq!(wall_health(&s), WALL_HEALTH - 8);
@@ -292,7 +283,7 @@ mod tests {
             fn r275_r5691009_the_damage_mode_at_an_odd_x_x_3_deals_12() {
                 crate::register_all();
                 let mut s = dividend_in("dividend-radiant-damage-odd", true, None);
-                s.play(DIVIDEND, json!({ "x": 3, "modes": ["damage"], "targets": at_wall(&s) }));
+                s.play(DIVIDEND, json!({ "x": 3, "modes": ["damage"], "targets": the_walls_pick(&s) }));
 
                 assert_eq!(wall_health(&s), WALL_HEALTH - 12);
                 s.expect_mana(P1, 1);
@@ -302,7 +293,7 @@ mod tests {
             fn r348_the_damage_mode_at_x_0_is_refused_and_nothing_happens() {
                 crate::register_all();
                 let mut s = dividend_in("dividend-radiant-damage-zero", true, None);
-                let wall = at_wall(&s);
+                let wall = the_walls_pick(&s);
                 s.expect_refused_with(
                     |s| s.play(DIVIDEND, json!({ "x": 0, "modes": ["damage"], "targets": wall.clone() })),
                     "X must be at least 1",
@@ -313,7 +304,6 @@ mod tests {
                 s.expect_in_zone(DIVIDEND, "hand");
             }
 
-            /// R275, R5691009: 8X since issue #5691.
             #[test]
             fn r275_r5691009_the_heal_mode_heals_8x_x_2_heals_16() {
                 crate::register_all();
@@ -388,7 +378,7 @@ mod tests {
             fn the_return_to_hand_is_kept_s8_conventions() {
                 crate::register_all();
                 let mut s = dividend_in("dividend-radiant-return", true, None);
-                s.play(DIVIDEND, json!({ "x": 1, "modes": ["damage"], "targets": at_wall(&s) }));
+                s.play(DIVIDEND, json!({ "x": 1, "modes": ["damage"], "targets": the_walls_pick(&s) }));
                 let spell = s.card(DIVIDEND).clone();
 
                 s.end_turn();
@@ -411,7 +401,7 @@ mod tests {
                         crate::degrade_number(&mut s, DIVIDEND, "damage")
                     };
                     assert_eq!(moved, per_x);
-                    s.play(DIVIDEND, json!({ "x": 2, "modes": ["damage"], "targets": at_wall(&s) }));
+                    s.play(DIVIDEND, json!({ "x": 2, "modes": ["damage"], "targets": the_walls_pick(&s) }));
                     assert_eq!(wall_health(&s), WALL_HEALTH - 2 * per_x);
                 }
             }
@@ -433,7 +423,6 @@ mod tests {
             }
         }
 
-        /// R749, R5691009: the base face prints its damage since issue #5691, so a Buff or a Nerf moves it.
         #[test]
         fn r749_r5691009_the_base_face_s_2x_damage_is_tuned() {
             crate::register_all();

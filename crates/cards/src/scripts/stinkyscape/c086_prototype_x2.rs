@@ -1,8 +1,7 @@
 //! Stinkyscape #86 Prototype-X2 (SPEC §8.10 row 86, §6.3, R101, R366, R2657002, R1841003, R1862002, R1841002, R1420, R1857000, R1751000, R77, R1852001, R1852000).
 //! Tribute 6 is the play validator's, read off `staticFlags.tribute` (R366), lowered 1 by each of its
 //! owner's Floats while it waits in hand (in hand or deck through v0.5.9f, R2657002), never below 0
-//! (`float_lowers_tribute`, R1841003); Tribute 5 until issue #5691 (R5691002), whose replays fold under
-//! `history::prototype_x2_before_5691` (R767000). `equip_picks`: 5 Discovers of three in turn from the
+//! (`float_lowers_tribute`, R1841003; R5691002). `equip_picks`: 5 Discovers of three in turn from the
 //! Weapon-tagged cards of the rarity, the pool naming its set so it reaches them whether or not the set
 //! ships. Each pick is a fresh copy, not made Radiant, fused into this with its Activate: no Cry, no
 //! hand, never a Weapon it holds. The fusion wears its kept host's face (R77), so a Radiant Prototype
@@ -77,7 +76,7 @@ mod tests {
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const FILLER: &str = "core-005"; // Stockpile
     const HIT_JOB: &str = "core-016"; // Hit Job
-    /// R5691002: a full unit row worth the Tribute 6, a Sheep Token counting 2 (§3.2) and four Vanillas.
+    /// Worth 6: a Sheep Token counts 2 (§3.2).
     const SHEEP: &str = "core-t-sheep";
     const SIX: [&str; 5] = [SHEEP, VANILLA, VANILLA, VANILLA, VANILLA];
 
@@ -106,7 +105,7 @@ mod tests {
         s.play(ID, json!({ "zone": 1, "tributes": tributes }));
         let host = s.unit_at(P1, 1).id;
         let mut held: Vec<String> = Vec::new();
-        // R5691002: Discover 5, the declared `weapons`; a pool its picks empty first offers no more (R129).
+        // R129: a pool its picks empty offers no more.
         let weapons = crate::card_def(ID).params.iter().flatten().find(|p| p.key == "weapons").expect("weapons").base;
         assert_eq!(weapons, 5);
         for _ in 0..(weapons as usize).min(pool.len()) {
@@ -184,7 +183,6 @@ mod tests {
             s.expect_in_zone(s.card(ID).clone(), "field");
         }
 
-        /// R767000, R5691002: the script kept before issue #5691 asks Tribute 5.
         #[test]
         fn r5691002_the_script_kept_before_issue_5691_needs_tribute_5() {
             crate::under_kept(ID, crate::history::prototype_x2_before_5691(), || {

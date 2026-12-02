@@ -511,8 +511,8 @@ pub(crate) fn flak_over_the_seeds(
     seen
 }
 
-/// R767000, R4665004: the script kept for v0.6.12c rolls the old odds (`FLAK_PRINTED_V0_6_12C`), `lucky`
-/// the face's printed Lucky; some seed tells them from today's.
+/// R767000, R4665004: the script kept for v0.6.12c rolls the old odds (`FLAK_PRINTED_V0_6_12C`); some seed
+/// tells them from today's.
 pub(crate) fn flak_kept_v12(
     id: &str,
     prefix: &str,
@@ -601,8 +601,7 @@ pub(crate) fn flak_kill_skips_destroyed(id: &str, prefix: &str) {
     s.expect_health(PlayerId::P2, HERO_HEALTH);
 }
 
-/// R2521001, R1438: with Lucky each hit rolls again, keeping the higher; `lucky` is the face's printed
-/// Lucky, which a given Lucky 1 adds to.
+/// R2521001, R1438: with Lucky each hit rolls again, keeping the higher.
 pub(crate) fn flak_lucky_again(
     id: &str,
     prefix: &str,

@@ -4,9 +4,8 @@
 //! sealed against a launch by hand (R3539000). One free launch (R1852006) comes at once, and
 //! `launch_random_starship` (kept by `for_rest_of_game`, R3539002, R1861002, R4440053) repeats: the base
 //! face at the start of each of its caster's turns from the next on (R5482002), the Radiant face at the end
-//! of each, this turn's included. Since issue #5691 both faces also exile their caster's graveyard, last of
-//! the exiles (`exile_matching`, R5691003). Kept scripts (R767000): `script_before_5691` (the graveyard
-//! kept), `script_before_5482` (base face's end-of-turn
+//! of each, this turn's included. Both faces exile their caster's graveyard last (R5691003). Kept scripts
+//! (R767000): `script_before_5691`, `script_before_5482` (base face's end-of-turn
 //! launches from the next turn, R4783030), `script_v0_6_13h` (none at once, end of the cast turn too),
 //! `script_v0_6_9n` (start of turn), `script_v0_6_6h` (no launch at once), `script_v0_6_4c` (older loadouts,
 //! 5 to 12 mana).
@@ -131,8 +130,8 @@ enum Launches {
     StartOfTurn,
 }
 
-/// One face: `radiant` also exiles the opponent's board, `graveyard` its caster's graveyard (R5691003),
-/// `launch_now` launches one at once, `launches` is when the rest-of-game launch comes.
+/// One face: `radiant` also exiles the opponent's board, `graveyard` its caster's graveyard, `launch_now`
+/// launches one at once, `launches` is when the rest-of-game launch comes.
 fn voyage(
     radiant: bool,
     graveyard: bool,
@@ -198,7 +197,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: replays through #5691, whose faces left the graveyard alone (R5691003).
+/// R767000: before #5691.
 pub fn script_before_5691() -> CardScripts {
     CardScripts {
         base: voyage(false, false, true, Launches::StartOfTurn, blueprints),
@@ -436,7 +435,6 @@ mod tests {
         );
     }
 
-    /// p1 casts Voyage with a vanilla in their graveyard, p2 with one in theirs; the two graveyards' ids after.
     fn graves_after_a_cast(radiant: bool) -> (Vec<String>, Vec<String>, String, String) {
         let mut s = scenario(json!({
             "p1": {
@@ -455,8 +453,6 @@ mod tests {
         (ids(&s, P1), ids(&s, P2), mine, theirs)
     }
 
-    /// R5691003: since issue #5691 both faces also exile their caster's graveyard, never the opponent's; the
-    /// Spell itself resolves to the emptied graveyard.
     #[test]
     fn r5691003_both_faces_exile_their_casters_graveyard_and_not_the_opponents() {
         for radiant in [false, true] {
@@ -467,7 +463,6 @@ mod tests {
         }
     }
 
-    /// R767000, R5691003: the script kept before issue #5691 leaves its caster's graveyard alone.
     #[test]
     fn r5691003_the_script_kept_before_issue_5691_leaves_the_graveyard() {
         crate::under_kept(ID, script_before_5691(), || {

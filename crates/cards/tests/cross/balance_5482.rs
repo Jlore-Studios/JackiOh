@@ -26,7 +26,6 @@ fn stats(id: &str) -> [Option<i32>; 4] {
     ]
 }
 
-/// Villa-D Moneybags' (4) and Quad's 3/9 held until issue #5691 (R5691005).
 #[test]
 fn r5482008_ripple_costs_4() {
     jackioh_cards::register_all();

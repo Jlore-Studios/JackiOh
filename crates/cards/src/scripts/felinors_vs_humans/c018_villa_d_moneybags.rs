@@ -2,9 +2,7 @@
 //! Cry (R1): `raise_mana_cap` of `cap` (R5237003), so max mana keeps growing a crystal a turn past 4, no mana
 //! now; two Moneybags stack, and a handicapped seat's cap rises from its own. Then `add_random_from_catalog`
 //! of `cards` non-token cards printed (5) or more, Radiant on the Radiant face; a full hand burns the rest
-//! (R317). Both numbers are read at the Cry (R1748000). Since issue #5691 the Cry also costs its controller
-//! the declared `mana` at their next refresh, Overload (3) on both faces (`next_turn_mana`, R4353021's shape,
-//! R5691004); `script_before_5691` keeps the Cry without it (R767000).
+//! (R317). Both numbers are read at the Cry (R1748000). Overload: `next_turn_mana` of `mana` (R5691004).
 
 use jackioh_engine::effects::{add_random_from_catalog, next_turn_mana, raise_mana_cap};
 use jackioh_engine::prelude::*;
@@ -42,7 +40,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before issue #5691, the Cry without the Overload; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: before #5691.
 pub fn script_before_5691() -> CardScripts {
     CardScripts {
         base: face(false, false),
@@ -138,7 +136,6 @@ mod tests {
         }
     }
 
-    /// R5691004: both faces' Cry costs their controller 3 of next turn's mana, and the turn after is whole.
     #[test]
     fn r5691004_both_faces_cry_overloads_3() {
         for radiant in [false, true] {
@@ -153,7 +150,6 @@ mod tests {
         }
     }
 
-    /// R767000, R5691004: the script kept before issue #5691 has no Overload.
     #[test]
     fn r5691004_the_script_kept_before_issue_5691_has_no_overload() {
         crate::under_kept(ID, script_before_5691(), || {

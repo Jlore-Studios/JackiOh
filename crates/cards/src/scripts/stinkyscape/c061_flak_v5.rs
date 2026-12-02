@@ -1,9 +1,8 @@
 //! Stinkyscape #61 Flak mk5 (SPEC §8.10 row 61; R2521001, R4665004, R4285001, R1086, R1751000, R1852001, R1852000, R2521000).
 //! "Each enemy Unit" is every enemy Unit and no hero (#2657), one hit each before one state check
-//! (`damage_all`, R59); "two times" is two such rounds, each after the last one's check, so a Unit a round
-//! destroyed is not hit again; three rounds until issue #5691 (R5691006), which `script_before_5691` keeps.
-//! Each hit is its own roll, made just before it lands (R2521001). Lucky is the card's Lucky (2, Radiant 4
-//! since issue #5691, catalog data) plus its controller's Luck, as S #145 reads it (R1438, R987). Once a turn
+//! (`damage_all`, R59); "two times" (three before #5691, R5691006) is that many rounds, each after the last
+//! one's check. Each hit is its own roll, made just before it lands (R2521001). Lucky is the card's Lucky
+//! plus its controller's Luck, as S #145 reads it (R1438, R987). Once a turn
 //! (R384); the Radiant face's Activate 3 is three uses a turn (R1857003). Both ends are declared
 //! (R386), read through `param`. Death fuses the base version. `script_v0_6_12c` keeps the older odds
 //! (R4665004, R767000).
@@ -97,7 +96,7 @@ pub fn script() -> CardScripts {
     scripts(false, ODDS, ROUNDS)
 }
 
-/// R767000, R5691006: before issue #5691, three rounds; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: before #5691.
 pub fn script_before_5691() -> CardScripts {
     scripts(false, ODDS, ROUNDS_BEFORE_5691)
 }
@@ -163,7 +162,6 @@ mod tests {
     const BASE_LUCKY: i32 = 2;
     const RADIANT_LUCKY: i32 = 4;
 
-    /// R5691006: both faces print their Lucky (2, Radiant 4).
     #[test]
     fn r5691006_the_faces_print_lucky_2_and_lucky_4() {
         let def = crate::card_def(ID);
@@ -197,7 +195,6 @@ mod tests {
             fam::flak_kept_v11(ID, "s061-kept", ROUNDS_BEFORE_5691, script_v0_5_11);
         }
 
-        /// R767000, R5691006: the script kept before issue #5691 fires three rounds.
         #[test]
         fn r5691006_the_script_kept_before_issue_5691_fires_three_rounds() {
             crate::under_kept(ID, script_before_5691(), || {
@@ -206,8 +203,6 @@ mod tests {
             });
         }
 
-        /// R1862001, R2521001, R5691006: two rounds since issue #5691, each enemy Unit rolling its own 1 to 3
-        /// with Lucky 2: the best of three 60/33/7 rolls, most often a 2.
         #[test]
         fn r1862001_r2521001_r5691006_each_of_two_rounds_each_enemy_unit_takes_its_own_1_to_3_and_the_hero_none() {
             assert_eq!(ROUNDS, 2);
@@ -278,7 +273,7 @@ mod tests {
                 "{counts:?}"
             );
             assert!((lo..=hi).all(|amount| counts.contains_key(&amount)), "{counts:?}");
-            // Lucky 4 lifts the odds off the low end: a 1 needs all five rolls to be 1s (8%, not 60%).
+            // A 1 needs all five rolls to be 1s (8%).
             let low = counts.get(&lo).copied().unwrap_or(0);
             assert!(5 * low < total, "{counts:?}");
         }
