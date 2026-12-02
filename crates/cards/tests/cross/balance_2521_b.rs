@@ -1505,10 +1505,12 @@ const FACTIONS: [&str; 5] = [
     "stinkyscape-162",
 ];
 
+/// The shipped entries carrying `tag` (R1420): a held set's, Stinkyscape++'s Waters among them (R5680000),
+/// count once it ships.
 fn carrying(tag: Tag) -> Vec<String> {
     let mut ids: Vec<String> = CATALOG
         .iter()
-        .filter(|(_, def)| def.tags.contains(&tag))
+        .filter(|(_, def)| def.tags.contains(&tag) && set_ships(def.set))
         .map(|(id, _)| id.clone())
         .collect();
     ids.sort();

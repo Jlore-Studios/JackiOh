@@ -15974,7 +15974,8 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
         }
         assert_eq!(printed, expected);
         // §7 prints a designer rarity on tokens of Meditative (keyed apart: their indices repeat Classic+ ones),
-        // S (R1857000), TG #39.1 (R2194000), S+ (R3535000) and FvH (R5235000): every printed rarity is a token's.
+        // S (R1857000), TG #39.1 (R2194000), S+ (R3535000), FvH (R5235000) and S++ (R5680000): every printed
+        // rarity is a token's.
         assert!(
             entries()
                 .into_iter()
@@ -15986,7 +15987,8 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
                         || entry.set == SetName::Stinkyscape
                         || entry.set == SetName::TrainingGrounds
                         || entry.set == SetName::StinkyscapePlus
-                        || entry.set == SetName::FelinorsVsHumans))
+                        || entry.set == SetName::FelinorsVsHumans
+                        || entry.set == SetName::StinkyscapePlusPlus))
         );
     }
 
@@ -16638,7 +16640,9 @@ mod the_tags_issue_1837_moves_r1837000 {
                     "stinkyscapeplus-t-supernova",
                     "stinkyscapeplus-t-tears-of-the-kwzki-tree",
                     "stinkyscapeplus-t-the-enigmata",
-                ])
+                ]),
+                // R5680000: S++ #39 Coda Aeterna.
+                landed(&["stinkyscapeplusplus-039"]),
             ]
             .concat()
         );
@@ -16696,18 +16700,26 @@ mod the_tags_issue_1837_moves_r1837000 {
                 strings(&["core-026", "core-027", "core-028", "core-029"]),
                 // S+'s #69, #69.1.
                 landed(&["stinkyscapeplus-069", "stinkyscapeplus-069-1"]),
+                // R5680000: S++ #25 Jelly Bean Crumb.
+                landed(&["stinkyscapeplusplus-025"]),
                 landed(&["traininggrounds-027", "traininggrounds-050"]),
             ]
             .concat()
         );
         // A Jelly Bean is a card named one; each Other-Origins card is a token an Otherworldly card adds, its
         // maker named: Otherworldly Removal's three and each of S #10 to #12's three (maker: the card whose
-        // number the token's carries). R3535000: S+'s #69 and #69.1 carry the tag under other names.
+        // number the token's carries). R3535000: S+'s #69 and #69.1 carry the tag under other names, and
+        // R5680000: S++ #25 Jelly Bean Crumb.
         let mut beans: Vec<String> = entries()
             .into_iter()
             .filter(|entry| {
                 entry.name.ends_with("Jelly Bean")
-                    || ["stinkyscapeplus-069", "stinkyscapeplus-069-1"].contains(&entry.id.as_str())
+                    || [
+                        "stinkyscapeplus-069",
+                        "stinkyscapeplus-069-1",
+                        "stinkyscapeplusplus-025",
+                    ]
+                    .contains(&entry.id.as_str())
             })
             .map(|entry| entry.id.clone())
             .collect();

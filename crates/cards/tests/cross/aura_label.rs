@@ -183,6 +183,10 @@ const PRINTED_UNSCRIPTED: &[(&str, &str)] = &[
         "felinorsvshumans-037",
         "Old Grum's Aura is its own summoning sickness, Script.stays_sick (R5237004)",
     ),
+    (
+        "stinkyscapeplusplus-040",
+        "STUB (#5680, R5680000): S04 (#5685) writes Mencion Stronghold's Aura and takes this row out",
+    ),
 ];
 
 fn flag_keys(script: &Script) -> Vec<String> {
