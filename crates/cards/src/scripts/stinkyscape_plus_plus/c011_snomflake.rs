@@ -1,9 +1,11 @@
-//! STUB (#5680): S05 (#5686) builds it.
+//! SPEC §8.15 S++ #11 Snomflake (R5236010): keywords only, an empty script.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplusplus-011";
 
 pub fn script() -> CardScripts {
-    CardScripts::default()
+    let base = Script::default();
+    let radiant = base.clone();
+    CardScripts { base, radiant }
 }
