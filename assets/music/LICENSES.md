@@ -254,6 +254,8 @@ attribution is required when they play in the game.
 | `intro-stinkyscapeplus-045` | `apps/web/public/audio/music/intro-stinkyscapeplus-045.m4a` | Intro of Stinkyscape+ #45 Surge Alloy (Legendary): square lead, metal pad, synth bass, B minor, 4/4 at 134 | 6.6 s |
 | `intro-stinkyscapeplus-052` | `apps/web/public/audio/music/intro-stinkyscapeplus-052.m4a` | Intro of Stinkyscape+ #52 Airblast Drill (Legendary): square lead, metal pad, synth bass, A-flat minor, 4/4 at 118 | 7.3 s |
 | `intro-stinkyscapeplus-056` | `apps/web/public/audio/music/intro-stinkyscapeplus-056.m4a` | Intro of Stinkyscape+ #56 Impact Reactor (Legendary): square lead, metal pad, synth bass, G-flat minor, 4/4 at 147 | 6.1 s |
+| `intro-stinkyscapeplus-061` | `apps/web/public/audio/music/intro-stinkyscapeplus-061.m4a` | Intro of Stinkyscape+ #61 Jayaad (Legendary): horn, strings, contrabass, B mixolydian, 4/4 at 120 | 7.2 s |
+| `intro-stinkyscapeplus-061-1` | `apps/web/public/audio/music/intro-stinkyscapeplus-061-1.m4a` | Intro of Stinkyscape+ #61.1 Shawarma Law (token printed Legendary): oboe, choir, cello, E lydian, 3/4 at 126 | 6.9 s |
 | `intro-stinkyscapeplus-064` | `apps/web/public/audio/music/intro-stinkyscapeplus-064.m4a` | Intro of Stinkyscape+ #64 Surge Wall (Legendary): square lead, metal pad, synth bass, F minor, 4/4 at 144 | 6.2 s |
 | `intro-stinkyscapeplus-072` | `apps/web/public/audio/music/intro-stinkyscapeplus-072.m4a` | Intro of Stinkyscape+ #72 Foreshadow (Mythic): square lead, metal pad, synth bass, F minor, 4/4 at 129 | 10.5 s |
 | `intro-stinkyscapeplus-075` | `apps/web/public/audio/music/intro-stinkyscapeplus-075.m4a` | Intro of Stinkyscape+ #75 J-lease S-Space EX-plorer (Legendary): horn, strings, contrabass, A-flat mixolydian, 4/4 at 116 | 7.4 s |
@@ -288,6 +290,7 @@ attribution is required when they play in the game.
 | `intro-stinkyscapeplus-145` | `apps/web/public/audio/music/intro-stinkyscapeplus-145.m4a` | Intro of Stinkyscape+ #145 Fire Beam mk5 (Legendary): synth brass, brass, contrabass, C minor, 4/4 at 113 | 7.6 s |
 | `intro-stinkyscapeplus-148` | `apps/web/public/audio/music/intro-stinkyscapeplus-148.m4a` | Intro of Stinkyscape+ #148 Scourge Mortar mk5 (Legendary): synth brass, brass, contrabass, D harmonic minor, 4/4 at 109 | 7.8 s |
 | `intro-stinkyscapeplus-155` | `apps/web/public/audio/music/intro-stinkyscapeplus-155.m4a` | Intro of Stinkyscape+ #155 The Far Vagabond (Mythic): flute, strings, cello, D major, 4/4 at 126 | 10.7 s |
+| `intro-stinkyscapeplus-156` | `apps/web/public/audio/music/intro-stinkyscapeplus-156.m4a` | Intro of Stinkyscape+ #156 Horizon Breaker (Mythic): trumpet, strings, contrabass, E dorian, 4/4 at 118 | 9.3 s |
 | `intro-stinkyscapeplus-157` | `apps/web/public/audio/music/intro-stinkyscapeplus-157.m4a` | Intro of Stinkyscape+ #157 Phantom Shipyard (Legendary): horn, horn, contrabass, D-flat major, 4/4 at 129 | 6.8 s |
 | `intro-stinkyscapeplus-160` | `apps/web/public/audio/music/intro-stinkyscapeplus-160.m4a` | Intro of Stinkyscape+ #160 Icarus (Legendary): horn, horn, contrabass, G-flat major, 4/4 at 109 | 7.8 s |
 | `intro-stinkyscapeplus-t-tears-of-the-kwzki-tree` | `apps/web/public/audio/music/intro-stinkyscapeplus-t-tears-of-the-kwzki-tree.m4a` | Intro of Stinkyscape+ Tears of the Kwzki Tree (token printed Mythic): organ, choir pad, contrabass, G-flat minor, 4/4 at 100 | 10.8 s |

@@ -14,6 +14,7 @@ import { DIORAMA as TOXOPID } from "./toxopid.ts";
 import { DIORAMA as GREAT_PAPERCLIP_THEORY_II } from "./greatPaperclipTheoryII.ts";
 import { DIORAMA as GREAT_PAPERCLIP_THEORY_III } from "./greatPaperclipTheoryIII.ts";
 import { DIORAMA as THE_FAR_VAGABOND } from "./theFarVagabond.ts";
+import { DIORAMA as HORIZON_BREAKER } from "./horizonBreaker.ts";
 // The painter's own under the Mindustrial overlay (stinkyscapeplus.ts `stinkyscapePlusSvg`):
 import { DIORAMA as TOXOPID_LEG } from "./toxopidLeg.ts";
 import { DIORAMA as TEARS_OF_THE_KWZKI_TREE } from "./tearsOfTheKwzkiTree.ts";
@@ -35,6 +36,7 @@ export const STINKYSCAPEPLUS_DIORAMAS: readonly Diorama[] = [
   GREAT_PAPERCLIP_THEORY_II,
   GREAT_PAPERCLIP_THEORY_III,
   THE_FAR_VAGABOND,
+  HORIZON_BREAKER,
   // The painter's own:
   TOXOPID_LEG,
   TEARS_OF_THE_KWZKI_TREE,

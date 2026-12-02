@@ -74,10 +74,10 @@ function inRadiantGold(hex: string): boolean {
 
 describe("R3572001 Stinkyscape+'s placeholder scenes", () => {
   it("R3572001 the table equals the catalog's Legendaries and Mythics, each in a recipe of its own", () => {
-    expect(STINKY_PLUS_SCENE_CARDS).toHaveLength(40);
+    expect(STINKY_PLUS_SCENE_CARDS).toHaveLength(42);
     expect(STINKY_PLUS_SCENE_CARDS.map(([id]) => id)).toEqual(CATALOG_SCENES.map((card) => card.id));
     for (const [id, , rarity] of STINKY_PLUS_SCENE_CARDS) expect(CATALOG[id]?.rarity, id).toBe(rarity);
-    expect(Object.keys(STINKY_PLUS_RECIPES)).toHaveLength(40);
+    expect(Object.keys(STINKY_PLUS_RECIPES)).toHaveLength(42);
     const seen = new Map<string, string>();
     for (const card of CATALOG_SCENES) {
       const scene = recipe(card.id);

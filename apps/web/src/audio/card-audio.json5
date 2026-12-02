@@ -4811,9 +4811,9 @@
       trigger: { voice: "narrator" },
     },
     "stinkyscapeplus-156": { // Horizon Breaker
-      play: { voice: "hero" },
+      play: { voice: "hero", effect: "engineRev" },
       attack: { voice: "hero" },
-      death: { voice: "hero" },
+      death: { voice: "hero", effect: "powerDown" },
       hurt: { voice: "hero", effect: "metalClank" },
       hit: { voice: "hero", effect: "explosion" },
     },
