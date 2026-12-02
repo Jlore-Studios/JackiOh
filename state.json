@@ -20994,9 +20994,15 @@
     "what": "suggestions (rules) on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-02T05:31:35Z",
+    "at": "2026-12-02T05:38:56Z",
     "notes": [
-      "delivered review #5662 on claude-7 (run 46815536035): approved"
+      "started revise #5612 on claude-6 (run 46818830322)",
+      "started revise #5598 on claude-4 (run 46818926786)",
+      "started suggest on claude-7 (run 46819008304)",
+      "started suggest on claude-1 (run 46819097837)",
+      "nothing more to start: nothing is queued",
+      "pruned 2 plan file(s) older than 7 days",
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21702,7 +21708,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-02T05:31:35Z",
+  "loop_tick": "2026-12-02T05:38:56Z",
   "machine_disk": {
     "issue": null,
     "reading": {
