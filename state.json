@@ -11919,9 +11919,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-7",
-      "owner_since": "2026-12-02T12:47:58Z",
-      "owner_why": "handed off from `claude-4`: `claude-4` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-02T13:27:11Z",
+      "owner": "claude-4",
+      "owner_since": "2026-12-02T15:21:33Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` its last run could not work (the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5653:r); it is left alone until 2026-12-02T15:38:08Z",
       "pending_request": false,
       "planned_at": "2026-12-01T21:37:33Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -20525,9 +20525,9 @@
       "live": "resolving",
       "merge_owner": "claude-4",
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-4",
       "queued_at": "2026-12-02T07:14:49Z",
-      "run_id": "pending:14e345cc-1796222438",
+      "run_id": "pending:9ee1ba85-1796224836",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -20548,7 +20548,7 @@
         "run": "46803313978"
       },
       "source": "conflict",
-      "started_at": "2026-12-02T14:41:07Z",
+      "started_at": "2026-12-02T15:21:33Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -21225,9 +21225,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T15:20:19Z",
+    "at": "2026-12-02T15:21:33Z",
     "url": "",
-    "what": "build #5660 on claude-8"
+    "what": "revise #5658 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-02T15:10:35Z",
