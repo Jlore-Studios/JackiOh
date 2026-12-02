@@ -94,6 +94,10 @@
         {
           "at": "2026-11-25T06:19:14Z",
           "minutes": 29.0
+        },
+        {
+          "at": "2026-12-02T20:02:21Z",
+          "minutes": 30.6
         }
       ],
       "tokens_spent": [
@@ -166,15 +170,22 @@
           "cost": 8.784,
           "input": 95,
           "output": 31913
+        },
+        {
+          "at": "2026-12-02T20:02:21Z",
+          "cache": 12024459,
+          "cost": 8.1676,
+          "input": 270,
+          "output": 116598
         }
       ],
       "usage": {
-        "observed_at": "2026-11-25T06:19:14Z",
+        "observed_at": "2026-12-02T20:02:21Z",
         "seven_day": {
-          "resets_at": "2026-12-01T20:00:00Z",
-          "utilization": 0.7
+          "resets_at": "2026-12-08T20:00:00Z",
+          "utilization": 0.08
         },
-        "status": "allowed_warning"
+        "status": "allowed"
       }
     }
   },
