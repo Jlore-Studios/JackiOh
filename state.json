@@ -20281,6 +20281,8 @@
     "5648": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "4ad174a0ceb7a7f5f6ee99dcc770b0515cf81eda",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-01T22:31:48Z",
