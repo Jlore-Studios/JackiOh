@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readerName } from "../cards/chinese.ts";
 import { readCardPicks } from "../cards/cosmetics.ts";
 import { faceModel } from "../cards/model.ts";
+import type { CardTrait } from "../wire/generated/CardTrait.ts";
 import type { FaceCall } from "../wire/generated/FaceCall.ts";
 import { readCardSettings, writeCardSettings } from "../cards/settings.ts";
 import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
@@ -5722,5 +5723,130 @@ describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
       }
       expect(shown[0]).toEqual(shown[1]);
     }
+  });
+});
+
+describe("R5694000 R5694001 R5694002 the Traits filter and an X cost", () => {
+  /** A card's row with the `traits` the server sends for it (R5694001); the client decides none. */
+  function traited(id: string, name: string, rarity: string, traits: CardTrait[], cost = 3) {
+    return { id, name, cost, rarity, set: "core", games: 30, winRate: 0.5, adjustedWinRate: 0.5, playRate: 0.3, hasEnoughGames: true, traits };
+  }
+  // Plague Chalice costs X, which the server sends as 0 (R5694000).
+  const CHALICE = traited("classic-087", "Plague Chalice", "Epic", ["xCost", "oneOutcome"], 0);
+  const ORCA = traited("stinkyscape-079", "Orca", "Legendary", ["embiggen", "multipleOutcomes"]);
+  const PREP = traited("classic-035", "Prep", "Common", ["embiggen", "multipleOutcomes", "choices"]);
+  const FLOOD = traited("core-017", "Flood", "Rare", ["chooseOne", "multipleOutcomes", "choices"]);
+  const PLAIN = traited("core-001", "Spark Pup", "Common", ["oneOutcome"], 1);
+  const CARDS = [CHALICE, ORCA, PREP, FLOOD, PLAIN];
+
+  /** Answers the card statistics with `CARDS` and `created`, keeping only the rarity the read asks for, as the server does. */
+  function serveCards(created: unknown[] = []): void {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        const rarity = url.searchParams.get("rarity");
+        const answer =
+          url.pathname === "/api/stats/cards"
+            ? { ...MOCK_CARD_STATS_PROVISIONAL, cards: CARDS.filter((card) => rarity === null || card.rarity === rarity), created }
+            : {};
+        return Promise.resolve(new Response(JSON.stringify(answer), { status: 200 }));
+      }),
+    );
+  }
+
+  /** The ids a table lists, sorted. */
+  function listed(table: HTMLElement): string[] {
+    return [...table.querySelectorAll("tbody tr")].map((row) => row.getAttribute("data-card-id") ?? "").sort();
+  }
+
+  function traitButton(trait: CardTrait): HTMLElement {
+    const button = screen.getAllByTestId(statsTestid.traitToggle).find((b) => b.getAttribute("data-trait") === trait);
+    if (button === undefined) throw new Error(`no ${trait} button`);
+    return button;
+  }
+
+  it("R5694000 an X-cost card's badge reads X in the table and the grid, and the cost filter's X is asked for and kept as cost=x", async () => {
+    serveCards();
+    at("/stats?cost=x");
+    render(<StatsRoute />);
+    const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    expect(screen.getByLabelText("Filter by cost")).toHaveValue("x");
+    await waitFor(() => expect(requested("/api/stats/cards").some((url) => url.searchParams.get("cost") === "x")).toBe(true), SLOW);
+    expect(table.querySelector('tr[data-card-id="classic-087"] .stats-card-thumb-badge')).toHaveTextContent(/^X$/);
+    expect(table.querySelector('tr[data-card-id="core-001"] .stats-card-thumb-badge')).toHaveTextContent(/^1$/);
+
+    fireEvent.click(screen.getByTestId(statsTestid.viewGrid));
+    const grid = await screen.findByTestId(statsTestid.cardsGrid, undefined, SLOW);
+    await waitFor(() => expect(grid.querySelector('[data-card-id="classic-087"] .cost-gem')).toHaveTextContent(/^X$/), SLOW);
+
+    fireEvent.change(screen.getByLabelText("Filter by cost"), { target: { value: "0" } });
+    await waitFor(() => expect(requested("/api/stats/cards").some((url) => url.searchParams.get("cost") === "0")).toBe(true), SLOW);
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get("cost")).toBe("0"), SLOW);
+  });
+
+  it("R5694002 with no trait on every card is listed; Embiggen and X cost list the cards with either, kept as traits=", async () => {
+    serveCards();
+    at("/stats");
+    render(<StatsRoute />);
+    const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    await waitFor(() => expect(listed(table)).toEqual(CARDS.map((card) => card.id).sort()), SLOW);
+    for (const button of screen.getAllByTestId(statsTestid.traitToggle)) expect(button).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getAllByTestId(statsTestid.traitToggle).map((b) => b.textContent)).toEqual([
+      "X cost",
+      "Embiggen",
+      "Choose one",
+      "Call to Chaos",
+      "Dice and coins",
+      "Multiple outcomes",
+      "One outcome",
+      "Choices",
+      "Outputs",
+      "Outcomes",
+    ]);
+
+    fireEvent.click(traitButton("embiggen"));
+    expect(listed(table)).toEqual(["classic-035", "stinkyscape-079"]);
+    fireEvent.click(traitButton("xCost"));
+    expect(traitButton("xCost")).toHaveAttribute("aria-pressed", "true");
+    expect(listed(table)).toEqual(["classic-035", "classic-087", "stinkyscape-079"]);
+    // Kept in the row's order, whichever was turned on first.
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get("traits")).toBe("xCost,embiggen"), SLOW);
+
+    fireEvent.click(traitButton("embiggen"));
+    fireEvent.click(traitButton("xCost"));
+    expect(listed(table)).toEqual(CARDS.map((card) => card.id).sort());
+    await waitFor(() => expect(new URLSearchParams(window.location.search).has("traits")).toBe(false), SLOW);
+  });
+
+  it("R5694002 the Traits filter ANDs with the other filters, an address sets it, and a name the page does not offer is left out", async () => {
+    serveCards();
+    at("/stats?traits=embiggen&rarity=Legendary");
+    render(<StatsRoute />);
+    const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    expect(traitButton("embiggen")).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(listed(table)).toEqual(["stinkyscape-079"]), SLOW);
+    cleanup();
+
+    serveCards();
+    at("/stats?traits=bogus,choices");
+    render(<StatsRoute />);
+    const again = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    await waitFor(() => expect(listed(again)).toEqual(["classic-035", "core-017"]), SLOW);
+    fireEvent.change(screen.getByTestId(statsTestid.searchInput), { target: { value: "flood" } });
+    expect(listed(again)).toEqual(["core-017"]);
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get("traits")).toBe("choices"), SLOW);
+  });
+
+  it("R5694002 the Tokens tab reads the same Traits", async () => {
+    const rush = { ...traited("core-t-rush", "Rush Token", "Token", ["oneOutcome"], 1), window: { from: "0.2.0", liveGames: 0, source: "provisional", counted: [] } };
+    const vending = { ...traited("felinorsvshumans-115", "Vending Machine", "Token", ["callToChaos", "multipleOutcomes"], 2), window: rush.window };
+    serveCards([rush, vending]);
+    at("/stats?traits=callToChaos");
+    render(<StatsRoute />);
+    fireEvent.click(await screen.findByTestId(statsTestid.tabTokens, undefined, SLOW));
+    await waitFor(() => expect(document.querySelector('tr[data-card-id="felinorsvshumans-115"]')).not.toBeNull(), SLOW);
+    expect(document.querySelector('tr[data-card-id="core-t-rush"]')).toBeNull();
+    expect(traitButton("callToChaos")).toHaveAttribute("aria-pressed", "true");
   });
 });

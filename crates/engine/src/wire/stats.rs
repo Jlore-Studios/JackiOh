@@ -230,6 +230,48 @@ pub struct PlayVariant {
 }
 
 string_union! {
+    /// R5694001: a trait the Cards and Tokens tabs' Traits filter picks (`PublicCardStat.traits`), in its order:
+    /// four of a card's text and cost, the two that split every card by them, and three of its Extended stats.
+    pub enum CardTrait {
+        XCost = "xCost",
+        Embiggen = "embiggen",
+        ChooseOne = "chooseOne",
+        CallToChaos = "callToChaos",
+        DiceAndCoins = "diceAndCoins",
+        MultipleOutcomes = "multipleOutcomes",
+        OneOutcome = "oneOutcome",
+        Choices = "choices",
+        Outputs = "outputs",
+        Outcomes = "outcomes",
+    }
+}
+
+/// R5694001: the traits a card's definition holds: X cost, Embiggen, Choose one, Call to Chaos, Dice and coins, and
+/// Multiple outcomes when any of the last four holds, One outcome when none does.
+pub fn card_traits(def: &crate::CardDef) -> Vec<CardTrait> {
+    use crate::catalog::{
+        casts_call_to_chaos, has_several_outcomes, is_choose_one_card, is_embiggen_card, is_x_cost_card,
+        rolls_dice_or_coins,
+    };
+    let held = [
+        (CardTrait::XCost, is_x_cost_card(def)),
+        (CardTrait::Embiggen, is_embiggen_card(def)),
+        (CardTrait::ChooseOne, is_choose_one_card(def)),
+        (CardTrait::CallToChaos, casts_call_to_chaos(def)),
+        (CardTrait::DiceAndCoins, rolls_dice_or_coins(def)),
+    ];
+    let several = if has_several_outcomes(def) {
+        CardTrait::MultipleOutcomes
+    } else {
+        CardTrait::OneOutcome
+    };
+    held.into_iter()
+        .filter_map(|(kept, holds)| holds.then_some(kept))
+        .chain([several])
+        .collect()
+}
+
+string_union! {
     /// R4707001: a rolled outcome's kind (`PublicRolledGroup.kind`), Extended stats' headings in order.
     pub enum RolledKind {
         Effect = "effect",

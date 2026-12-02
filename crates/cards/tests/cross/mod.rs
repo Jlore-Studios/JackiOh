@@ -190,6 +190,7 @@ pub mod resolving_face;
 pub mod self_generation;
 pub mod setup_and_mulligan;
 pub mod stacks_and_reborn;
+pub mod stats_traits;
 pub mod tributes;
 pub mod trigger_multipliers;
 pub mod trigger_stays;

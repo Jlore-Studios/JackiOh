@@ -93,6 +93,9 @@ export const statsTestid = {
   /** R3324003: the Columns toggles. */
   columnGames: "stats-column-games",
   columnPlayRate: "stats-column-play-rate",
+  /** R5694002: the Traits filter's row and each of its buttons (`data-trait` names which). */
+  traitsRow: "stats-traits-row",
+  traitToggle: "stats-trait-toggle",
   viewTable: "stats-view-table",
   viewGrid: "stats-view-grid",
   /** R4673001: the Cards and Tokens tabs' Face control. */
