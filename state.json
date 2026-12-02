@@ -21091,17 +21091,15 @@
     "what": "plan #5670 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-02T06:33:36Z",
+    "at": "2026-12-02T06:45:00Z",
     "notes": [
-      "delivered suggest on claude-3 (run 46822037935): suggested",
-      "delivered suggest on claude-3 (run 46821948411): suggested",
-      "started review #5600 on claude-3 (run 46825979379)",
-      "started plan #5668 on claude-3 (run 46826097020)",
-      "started plan #5669 on claude-1 (run 46826206007)",
+      "delivered review #5600 on claude-3 (run 46825979379): reviewed",
+      "delivered plan #5667 on muse (run 46825212248): planned",
+      "started build #5667 on muse (run 46827491964)",
+      "started plan #5670 on claude-3 (run 46827603847)",
       "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days",
-      "#5669: typed it Task",
-      "#5668: typed it Task",
+      "pruned 2 plan file(s) older than 7 days",
+      "#5670: typed it Task",
       "runner gate: started 0 of 1 waiting run(s); run 46825494626 on main: it waits on nothing this account may approve"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -21808,7 +21806,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-02T06:33:36Z",
+  "loop_tick": "2026-12-02T06:45:00Z",
   "machine_disk": {
     "issue": null,
     "reading": {
