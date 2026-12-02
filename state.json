@@ -20398,11 +20398,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-02T03:08:42Z",
+        "at": "2026-12-02T04:59:43Z",
         "difficulty": "hard",
-        "provider": "muse",
-        "tier": "medium",
-        "why": "CLAUDE.md rule 11: the fix is a guard in the engine's effect resolution (crates/engine/src/effects/buff.rs)."
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "rule 1, engine rules: the fix is a guard in crates/engine/src/effects/buff.rs's grant_ability, with a new ruling"
       },
       "failures": 0,
       "forced": false,
