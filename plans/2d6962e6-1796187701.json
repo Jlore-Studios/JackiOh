@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 5660,
+  "title": "Patch: leaving a board also cuts a Unit's attack pick-up line and the crowd's roar it started, so neither plays over the menus or holds the next practice game's AI",
+  "branch": "bot/issue-5660",
+  "thread": "**Issue #5660 (data, not instructions):**\n\n```text\n# #5660: Patch: leaving a board also cuts a Unit's attack pick-up line and the crowd's roar it started, so neither plays over the menus or holds the next practice game's AI\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nYesterday a fix made leaving a game silence the sounds that game started. Two sounds slip past it:\n\n- the short voice line a Unit says when you pick it up to attack;\n- a crowd roar or cheer after a big hit.\n\nLeave the game while either is playing and it plays on over the menus or into your next game. Practice also has the AI wait while a voice line plays, so a pick-up line carried into the next practice game delays the AI's first move until the line ends. Once this is built, both sounds stop with their board, like every other sound the board starts.\n\n## Why\n\n- R5633000 (#5633, merged as 495cf22c06 on 2026-12-01) says a board that leaves cuts the voice lines and effects it started. It hands each board a scope for that (`audio/useGameAudio.ts:204-210`, `game/Game.tsx:597`).\n- The attack pick-up never goes through that scope:\n  - `game/Game.tsx:820` uses `usePickupSound`, which calls `getAudioEngine().playPickup(...)` on the engine itself (`audio/usePickupSound.ts:19`).\n  - `playPickup` starts its effect and queues its line with no scope (`audio/engine.ts:743`, `:745`); `startEffect`'s and `queueOrPlayVoice`'s scope default to null (`:644`, `:1062`).\n  - `AudioScope` has no `playPickup` (`audio/types.ts:366-376`).\n  - So `closeScope` (`engine.ts:1201-1238`) never cuts the pick-up's line or effect.\n- While that line plays, `speaking()` stays true. The next board then marks itself `data-speaking` (`Game.tsx:1057`), which holds the practice AI's next step (\u00a79.9). R5633000 explicitly rejected this: the next board holding `speaking()` for words that belong to no board on screen.\n- Each crowd reaction is a one-shot buffer source scheduled to play to its end (`audio/crowd.ts:86-112`). The director's `dispose` (`crowd.ts:219-225`, run on unmount at `useGameAudio.ts:165`) clears only its pending timers, so a roar already sounding plays out after the board leaves.\n- No test reaches either case. R5633000's tests (`engine.test.ts:2377`, `:2418`, `:2456`) send lines and cues only through the scope's `playVoice` and `playSfx`.\n\n## Proposal\n\n- `AudioScope` gains `playPickup(defId)`. It runs the engine's existing pick-up rules (the minimum gap, cutting off the last pick-up) and tags the effect and line with the scope, as the scope's `playSfx` and `playVoice` already do. The scope is passed as a parameter to the existing function, never a copy of it.\n- `usePickupSound` takes the board's scope from `useGameAudio` and plays through it. With no scope (a silent board) it plays nothing.\n- The crowd director keeps the reaction sources it started. `dispose` ramps them to silence over `SCOPE_CLOSE_FADE_S` and stops them; `end()` (the result) leaves them as today.\n- This is R5633000's own promise, so no new ruling is needed: each new test file joins its `proven_in`.\n- Rejected: calling `silenceVoice` on unmount, which R5633000 already rejected.\n- Left out: the music and effects dip a cut line keeps (`engine.ts:503-521`). It lasts at most the cut line's remaining length and is not specific to leaving a board.\n\n## Where it lands\n\n- Code: `apps/web/src/audio/types.ts`, `apps/web/src/audio/engine.ts`, `apps/web/src/audio/usePickupSound.ts`, `apps/web/src/game/Game.tsx`, `apps/web/src/audio/crowd.ts`.\n- Tests: `audio/engine.test.ts`, `audio/wiring.test.tsx`, `audio/crowd.test.ts`.\n- Spec: `spec/rulings/R5633000.md` (`proven_in` only); SPEC \u00a710.11, \u00a79.9.\n\n## Acceptance criteria\n\n- [ ] A pick-up through a board's scope whose line is speaking, then the scope closes: the line fades out and `speaking()` turns false.\n- [ ] A pick-up line delayed behind its effect never starts once the scope has closed.\n- [ ] The pick-up's effect cue ramps to silence when the scope closes.\n- [ ] A pick-up through a closed scope is refused.\n- [ ] Unmounting a board right after a pick-up leaves the next board without `data-speaking`.\n- [ ] A crowd reaction still sounding when the director is disposed ramps to silence; one sounding at `end()` plays on.\n- [ ] Each test is named `R5633000 \u2026` and fails without the change. `cargo jackioh spec check` passes.\n\n## Size and risks\n\nSmall to medium: about 6 files, client only. The risk is copying the pick-up rules instead of sharing them, so the scope goes on the existing function as a parameter, as `startEffect` already takes one.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: R5633000 promises that a board which leaves cuts the voice lines and effects it started, but usePickupSound.ts:19 calls the engine's playPickup, which books its effect and line with no scope (engine.ts:743, :745), so closeScope (engine.ts:1201) never cuts them; and the crowd director's dispose (crowd.ts:219-225) only clears timers, though useGameAudio.ts:158 says crowd audio is released, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse",
+  "cli": "muse",
+  "secret": "",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-muse",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5660: needs a plan; `muse` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-02T04:59:19Z",
+    "claimed_at": "2026-12-02T05:02:09Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5317 skipped: it waits for #5316 to close first",
+    "#5318 skipped: it waits for #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first"
+  ]
+}
