@@ -21086,15 +21086,8 @@
       "taken_asks": []
     },
     "5670": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46827603847",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-02T07:11:18Z",
-        "until": "2026-12-02T07:41:18Z"
-      },
       "difficulty_by": {
         "at": "2026-12-02T07:11:07Z",
         "difficulty": "hard",
@@ -21113,10 +21106,9 @@
         "reason": "planned on opus",
         "trail": "h: {\"command\": \"timeout 300 node apps/web/scripts/gen-voice.mjs --check > /tmp/gv.txt 2>&1; echo exit=$?; wc -l /tmp/gv.txt; head -5 /tmp/gv.txt; cut -d- -f1 /tmp/gv.txt | sort | uniq -c\", \"description\"\u2026\n- Bash: {\"command\": \"ls -d node_modules apps/web/node_modules 2>&1 | head; cat /tmp/wasm-build.log | tail -5\", \"description\": \"Check node_modules and wasm build progress\"}\n- Bash: {\"command\": \"CYPRESS_INSTALL_BINARY=0 pnpm install --frozen-lockfile > /tmp/pnpm-install.log 2>&1; echo exit=$? >> /tmp/pnpm-install.log\", \"description\": \"Install the web dependencies in the backgrou\u2026\n- said: Meanwhile, the export path from `card-text.yaml` to `voice-text.json`:\n- Bash: {\"command\": \"ls crates/tools/tests/ | grep -i export; grep -n \\\"fn \\\\|voice-text\\\" crates/tools/tests/export_card_text.rs | head -30\", \"description\": \"Find the card text export test\"}\n- Bash: {\"command\": \"sed -n 1,40p crates/tools/tests/export_card_text.rs; sed -n 204,258p crates/tools/tests/export_card_text.rs\", \"description\": \"Read how the export test writes voice-text.json\"}\n- Bash: {\"command\": \"grep -n '\\\"stinkyscapeplus-142\\\"\\\\|\\\"traininggrounds-039\\\"\\\\|\\\"traininggrounds-059\\\"\\\\|\\\"classicplus-070\\\"\\\\|\\\"classicplus-063\\\"' apps/web/src/audio/census-baseline.json; git log --forma\u2026\n- Bash: {\"command\": \"cd apps/web && timeout 600 pnpm exec vitest run src/audio/voice-lines.test.ts -t \\\"repeat another line\\\" 2>&1 | tail -40\", \"description\": \"Run the voice-lines repeat test on current main\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5670 && timeout 300 node apps/web/scripts/gen-voice.mjs --check > /tmp/gv.txt 2>&1; echo exit=$?; wc -l < /tmp/gv.txt; head -3 /tmp/gv.txt; tail -3 /\u2026\n- Bash: {\"command\": \"grep -rln \\\"5187\\\\|5195\\\" spec/rulings spec/pending 2>/dev/null | head; ls spec/pending | head -40\", \"description\": \"Find rulings citing the sound census issues\"}\n- Bash: {\"command\": \"cat spec/rulings/R5188001.md | head -60; grep -n -i \\\"render\\\\|owed\\\" spec/rulings/R5188000.md spec/rulings/R5193000.md | head\", \"description\": \"Read the census ruling and render mention\u2026\n- Bash: {\"command\": \"git show -s --format=%B 5511ab2437 | head -60\", \"description\": \"Read the #5600 commit message\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5670/.bot-plan.md\", \"content\": \"# Draft plan for #5670 (planner notes)\\n\\n## Found so far\\n- card-text.yaml: traininggrounds-039 cast list line 2 \\\"Sp\u2026\n- Bash: {\"command\": \"tail -3 /tmp/wasm-build.log\", \"description\": \"Check wasm build progress\"}\n- Bash: {\"command\": \"grep -n \\\"function allLines\\\\|const allLines\\\\|type Line\\\\|lineName\\\" -A25 apps/web/src/audio/voice-lines.test.ts | head -70\", \"description\": \"Read allLines in the voice-lines test\"}\n- Bash: {\"command\": \"git show --stat --format= 5511ab2437 | tail -20\", \"description\": \"List files #5600 changed\"}\n- Bash: {\"command\": \"grep -n \\\"it(\\\\|it\\\\.each\\\" apps/web/src/audio/voice-lines.test.ts | sed 's/^\\\\([0-9]*\\\\):\\\\s*/\\\\1 /' | cut -c1-170 | head -80\", \"description\": \"List the voice-lines tests\"}\n- Bash: {\"command\": \"tail -3 /tmp/wasm-build.log\", \"description\": \"Check wasm build progress\"}\n- Bash: {\"command\": \"cd /tmp && cat > /tmp/uniq.mjs <<'EOF'\\nimport { readFileSync } from \\\"node:fs\\\";\\nconst vt = JSON.parse(readFileSync(process.argv[2], \\\"utf8\\\"));\\nconst plain = (t) => t.toLowerCase().r\u2026\n- Bash: {\"command\": \"node /tmp/uniq.mjs /home/runner/work/_temp/work/item-5670/apps/web/src/audio/voice-text.json \\\"Gears of chaos, turn!\\\" \\\"Pop quiz! Pure chaos!\\\" \\\"Fresh fig, fresh start.\\\"; sleep 60; ta\u2026\n- Bash: {\"command\": \"grep -n -i \\\"repeat\\\\|word for word\\\\|four words\\\" docs/ADDING_CARDS.md | head; grep -rn -i \\\"word for word\\\" spec/rulings/R52*.md spec/pending/*.md | cut -c1-300 | head\", \"description\":\u2026\n- Bash: {\"command\": \"sleep 90; tail -2 /tmp/wasm-build.log\", \"description\": \"Wait and check wasm build\"}\n- tool error: <tool_use_error>Blocked: sleep 90 followed by: tail -2 /tmp/wasm-build.log. To wait for a condition, use Monitor with an until-loop (e.g. `until <check>; do sleep 2; done`). To wait for a command you\u2026\n- Bash: {\"command\": \"sed -n 1085,1100p .github/workflows/ci.yml; grep -n \\\"src/audio\\\" .github/workflows/super.yml | head -5\", \"description\": \"Read the CI audio test exclusion\"}\n- Bash: {\"command\": \"tail -2 /tmp/wasm-build.log; cd apps/web && timeout 600 pnpm exec vitest run src/audio/voice-lines.test.ts src/audio/sound-space.test.ts 2>&1 | grep -v \\\"^\\\\s*$\\\" | grep -E \\\"\\u2713|\\u00\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5670 && for id in core-095 classicplus-073 stinkyscape-074 stinkyscape-172 stinkyscapeplus-142 classicplus-070 classicplus-063; do n=$(grep -n \\\"^$id\u2026\n- Bash: {\"command\": \"git log --format='%h %s' -S'Barely a scratch.' -- crates/cards/card-text.yaml | head; git log --format='%h %s' -S'Pull the lever!' -- crates/cards/card-text.yaml | head; node /tmp/uniq.m\u2026\n- Bash: {\"command\": \"git grep -n -i \\\"spin the wheel\\\\|ripe and ready\\\\|pull the lever!\\\\|barely a scratch\\\" -- ':!crates/cards/card-text.yaml' ':!apps/web/src/audio/voice-text.json' | cut -c1-200\", \"descrip\u2026\n- Bash: {\"command\": \"for k in traininggrounds-039-cast2 traininggrounds-059-cast2 stinkyscapeplus-142-cast2 core-095-cast2 stinkyscape-172-hurt; do printf \\\"%s manifest=%s file=%s\\\\n\\\" $k \\\"$(grep -c \\\"\\\\\\\"$\u2026\n- Bash: {\"command\": \"node -e '\\nconst m=require(\\\"./apps/web/src/audio/voice-manifest.json\\\");const f=m.files||m;let n=0,b=0;for(const [k,v] of Object.entries(f)){if(v&&typeof v.bytes===\\\"number\\\"){n++;b+=Ma\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5670/.bot-plan.md\", \"content\": \"<!-- bot: {\\\"difficulty\\\": \\\"hard\\\", \\\"why\\\": \\\"rated hard already (cannot lower); the render a person runs on this br\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"rated hard already (cannot lower); the render a person runs on this branch adds ~778 voice files and the manifest (rule 5, Big)\"} --> ## Goal Finding 1: no voice line added since `census-baseline.json` repeats another line word for word, so `voice-lines.test\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-02T06:48:56Z",
       "owner_why": "it plans it",
@@ -21129,19 +21121,19 @@
       "provider": "claude-3",
       "queued_at": "2026-12-02T06:46:01Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46827603847",
+      "run_id": "pending:4aaa416d-1796196377",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 5600,
-      "started_at": "2026-12-02T06:48:56Z",
+      "started_at": "2026-12-02T07:26:54Z",
       "stop_requested": false,
       "taken_asks": []
     }
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T07:26:03Z",
+    "at": "2026-12-02T07:26:54Z",
     "url": "",
-    "what": "build #5663 on claude-7"
+    "what": "build #5670 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-02T07:10:12Z",
