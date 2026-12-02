@@ -21009,6 +21009,9 @@
       "started_at": "2026-12-02T06:30:42Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "5668": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -45291,6 +45294,13 @@
         "at": "2026-12-02T06:20:42Z",
         "number": 5666,
         "title": "Patch: the AI keeps every made card's definition its redacted state still names, as the player's view does, so a new place naming one cannot crash its search",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-02T06:34:46Z",
+        "number": 5668,
+        "title": "Patch: Skip to haul on a sealed pack plays no tear: no ripping sound, no tear buzz and no ray fan behind the haul",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
