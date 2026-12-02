@@ -21,138 +21,7 @@
       ]
     }
   },
-  "items": {
-    "4167": {
-      "action": "build",
-      "died": 0,
-      "failures": 0,
-      "forced": false,
-      "interruptions": 0,
-      "kind": "build",
-      "live": "building",
-      "owner": "claude-squishy",
-      "owner_since": "2026-11-18T03:52:59Z",
-      "owner_why": "it took it up",
-      "pending_request": false,
-      "planned_at": "2026-11-18T06:19:41Z",
-      "planned_by": "`claude-squishy` (claude, `opus`, strong)",
-      "planned_by_id": "claude-squishy",
-      "planned_tier": "strong",
-      "pr": 4184,
-      "provider": "claude-squishy",
-      "round_tier": "strong",
-      "run_id": "44233368162",
-      "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-18T03:52:59Z",
-      "stop_requested": false,
-      "strikes": 0,
-      "verdict_rounds": 2
-    },
-    "4184": {
-      "cleared": {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-squishy",
-          "tier": "strong"
-        },
-        "at": "2026-11-18T06:19:55Z",
-        "built_by": "claude-squishy",
-        "by": "`claude` (strong)",
-        "sha": "1c8562609b1498827deb758bef73f9b20b44acc4"
-      },
-      "closed_at": "2026-11-18T14:10:38Z",
-      "difficulty": "hard",
-      "failures": 0,
-      "feedback_since": "2026-11-18T03:52:59Z",
-      "issue": 4167,
-      "kind": "revise",
-      "merge_owner_gave_up": {
-        "at": "2026-11-18T06:35:30Z",
-        "provider": "claude-squishy",
-        "sha": "1c8562609b1498827deb758bef73f9b20b44acc4"
-      },
-      "merged": true
-    },
-    "4892": {
-      "action": "build",
-      "asks": [],
-      "died": 0,
-      "failures": 0,
-      "forced": false,
-      "interruptions": 0,
-      "kind": "build",
-      "last_findings": [],
-      "live": "building",
-      "owner": "claude-squishy",
-      "owner_since": "2026-11-25T05:01:14Z",
-      "owner_why": "it took it up",
-      "pending_request": false,
-      "planned_at": "2026-11-25T06:19:16Z",
-      "planned_by": "`claude-squishy` (claude, `opus`, strong)",
-      "planned_by_id": "claude-squishy",
-      "planned_tier": "strong",
-      "pr": 4894,
-      "provider": "claude-squishy",
-      "question": "",
-      "round_tier": "strong",
-      "run_id": "45550301971",
-      "runs_on": "ubuntu-latest",
-      "started_at": "2026-11-25T05:01:14Z",
-      "stop_requested": false,
-      "strike_log": [],
-      "strikes": 0,
-      "taken_asks": [],
-      "verdict_rounds": 1
-    },
-    "4894": {
-      "cleared": {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-squishy",
-          "tier": "strong"
-        },
-        "at": "2026-11-25T06:19:35Z",
-        "built_by": "claude-squishy",
-        "by": "`claude` (strong)",
-        "sha": "17fcc29690c41cc1e8f99e3cf3cd7711c0eb3131"
-      },
-      "closed_at": "2026-11-25T06:47:30Z",
-      "difficulty": "hard",
-      "failures": 0,
-      "feedback_since": "2026-11-25T05:01:14Z",
-      "issue": 4892,
-      "kind": "revise",
-      "merge_owner_gave_up": {
-        "at": "2026-11-25T06:37:46Z",
-        "provider": "claude-squishy",
-        "sha": "17fcc29690c41cc1e8f99e3cf3cd7711c0eb3131"
-      },
-      "merged": true,
-      "self_check_findings": [],
-      "votes": {
-        "approvals": [
-          "claude"
-        ],
-        "builder": "claude",
-        "built_by": "claude-squishy",
-        "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-squishy",
-            "run": "45550301971",
-            "tier": "strong"
-          }
-        ],
-        "sha": "17fcc29690c41cc1e8f99e3cf3cd7711c0eb3131",
-        "tiers": {
-          "claude": "strong"
-        }
-      }
-    }
-  },
+  "items": {},
   "labels_synced": "ad570512878062b5",
   "last_run": {
     "at": "2026-11-25T05:01:14Z",
@@ -296,9 +165,9 @@
     }
   },
   "pruned": {
-    "at": "2026-11-25T05:00:56Z",
-    "dropped": 2,
-    "shed": 2
+    "at": "2026-12-02T18:37:05Z",
+    "dropped": 4,
+    "shed": 0
   },
   "rate_limited_until": null,
   "secrets": {
