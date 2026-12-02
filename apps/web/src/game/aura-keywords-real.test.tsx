@@ -1,8 +1,8 @@
 // R3778000: Meditative #65 Keymaster Keenus's "Aura: Has {keywords} random combat keywords" follows its
 // number, against the REAL engine. Keenus is played, then a Book of Buff or a Book of Nerf (its `times`
 // tuned down to one) is cast on it; the seed is the first whose one Upgrade or Degrade draws the Number
-// row. The board renders the view's keywords (CLAUDE.md rule 7): a Buff adds a 6th mark and keeps the 5,
-// a Nerf takes one off.
+// row. The board renders the view's keywords (CLAUDE.md rule 7): a Buff adds a mark and keeps the ones it
+// had, a Nerf takes one off. Its printed number is the catalog's (4 since issue #5691, R5691005).
 
 import { CATALOG } from "@jackioh/cards";
 import { DECK_SIZE } from "@jackioh/engine/config";
@@ -31,6 +31,8 @@ const BOOK_OF_NERF = "classicplus-072";
 /** A mid-game turn with mana for both. */
 const TURN = 9;
 const MANA = 10;
+/** Keenus's printed number of keywords, read off the catalog. */
+const PRINTED = CATALOG[KEENUS]?.params?.find((param) => param.key === "keywords")?.base ?? 0;
 /** How many seeds the search tries for one whose Buff or Nerf draws the Number row. */
 const SEEDS = 64;
 
@@ -138,25 +140,25 @@ afterEach(() => {
 });
 
 describe("R3778000 the Aura's random combat keywords follow its number on the board", () => {
-  it("R3778000 a Buff of Keymaster Keenus's number shows a 6th keyword and keeps the 5", () => {
-    const { before, state } = tuned(BOOK_OF_BUFF, 6);
-    expect(before).toHaveLength(5);
+  it("R3778000 a Buff of Keymaster Keenus's number shows one more keyword and keeps the ones it had", () => {
+    const { before, state } = tuned(BOOK_OF_BUFF, PRINTED + 1);
+    expect(before).toHaveLength(PRINTED);
     const after = auraKinds(viewFor(state, "p1"));
-    expect(after).toHaveLength(6);
+    expect(after).toHaveLength(PRINTED + 1);
     for (const kind of before) expect(after, kind).toContain(kind);
     const marks = renderedKinds(state);
     for (const kind of after) expect(marks, kind).toContain(kind);
   });
 
   it("R3778000 a Nerf of Keymaster Keenus's number takes one keyword off the card", () => {
-    const { before, state } = tuned(BOOK_OF_NERF, 4);
-    expect(before).toHaveLength(5);
+    const { before, state } = tuned(BOOK_OF_NERF, PRINTED - 1);
+    expect(before).toHaveLength(PRINTED);
     const after = auraKinds(viewFor(state, "p1"));
-    expect(after).toHaveLength(4);
+    expect(after).toHaveLength(PRINTED - 1);
     for (const kind of after) expect(before, kind).toContain(kind);
     const gone = before.filter((kind) => !after.includes(kind));
     expect(gone).toHaveLength(1);
-    expect(gone[0]).toBe(before[4]);
+    expect(gone[0]).toBe(before[PRINTED - 1]);
     const marks = renderedKinds(state);
     for (const kind of after) expect(marks, kind).toContain(kind);
     expect(marks).not.toContain(gone[0]);

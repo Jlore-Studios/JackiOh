@@ -111,7 +111,7 @@ from their hook's `hookResolving` marker, and a Trap's `cast` from its `trapFire
 | `core-087` | Pocket Chaos | Spell | bespoke pocketSwap | 1.85 | vanish | signature (R3402001): a pocket opens at the board's centre, both heroes tugged in; the swapped pair trades places through it, and a card back drops into the other hand pile |
 | `core-088` | Twisting Nether | Spell | setPiece nether | 1.65 | wipe | kept: #2800's `nether` set piece (R2800000), which part F builds; the census's wipe is its removals |
 | `core-089` | Corpse Eater | Unit | none: it grows in hand, with no board change to draw | — | none: vanilla | the census agrees |
-| `core-090` | Super-Virus Injection | Spell | cast send | 1.19 | none: no motif reads shuffledIn | cast: no census family reads addedToHand and shuffledIn, which send (#2793) reads |
+| `core-090` | Super-Virus Injection | Spell | cast send | 1.10 | none: no motif reads shuffledIn | cast: no census family reads addedToHand and shuffledIn, which send (#2793) reads |
 | `core-090-1` | Super-Virus | Spell | cast bolt | 0.97 | bolt | cast: the census agrees (bolt) |
 | `core-091` | Fed Fauci | Unit | trigger mana | 1.28 | none: vanilla | trigger: the census leaves out the events on the card itself; its start-of-turn mana (manaChanged), its one trigger's payoff, mana reads |
 | `core-092` | Felinor Fiender | Unit | signature; entrance felinorAssembly | 1.62 | none: vanilla | signature (R3332001): it assembles from every Felinor it counts |

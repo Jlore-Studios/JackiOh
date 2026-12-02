@@ -181,7 +181,7 @@ mod tests {
             s.expect_refused(|s| s.play(ID, json!({ "zone": 1, "tributes": five })));
             let six = [1, 2, 3, 4, 5].map(|lane| s.unit_at(P1, lane).id);
             s.play(ID, json!({ "zone": 1, "tributes": six }));
-            s.expect_in_zone(&s.card(ID).clone(), "field");
+            s.expect_in_zone(s.card(ID).clone(), "field");
         }
 
         /// R767000, R5691002: the script kept before issue #5691 asks Tribute 5.
