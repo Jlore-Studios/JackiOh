@@ -40793,7 +40793,7 @@
     "issue": 148
   },
   "secrets": {
-    "at": "2026-12-02T17:12:20Z",
+    "at": "2026-12-02T17:42:41Z",
     "set": [
       "CLAUDE_CODE_OAUTH_TOKEN",
       "CLAUDE_CODE_OAUTH_TOKEN_2",
