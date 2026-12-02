@@ -46459,15 +46459,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-02T08:26:44Z,claude-7,ping,before,46840641919,18,2026-12-02T11:20:00Z,,,allowed,70,,",
-      "2026-12-02T08:28:03Z,claude-7,stream,call,46840641919,19,2026-12-02T11:20:00Z,,,allowed,70,,",
-      "2026-12-02T08:34:33Z,claude-7,stream,call,46840641919,20,2026-12-02T11:20:00Z,,,allowed,70,,"
-    ],
-    "runs": [
-      "2026-12-02T08:34:52Z,46840641919,claude-7,sonnet+opus,build,5671,medium,blocked,,7.8,34,10065,794246,0.3692,18,20,,,67.6,muse,fresh,cap,1"
-    ]
-  },
   "version": 1
 }
