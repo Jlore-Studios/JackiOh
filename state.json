@@ -20981,10 +20981,12 @@
     "what": "suggestions (ai) on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-02T05:49:04Z",
+    "at": "2026-12-02T05:55:37Z",
     "notes": [
-      "#5662: closed, so `bot:merging` is off",
-      "runner gate: started 0 of 1 waiting run(s); 1 wait for a slot"
+      "delivered suggest on claude-7 (run 46819008304): suggested",
+      "started suggest on claude-7 (run 46820912222)",
+      "nothing more to start: nothing is queued",
+      "runner gate: started 0 of 2 waiting run(s); 2 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21690,7 +21692,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-02T05:49:04Z",
+  "loop_tick": "2026-12-02T05:55:37Z",
   "machine_disk": {
     "issue": null,
     "reading": {
