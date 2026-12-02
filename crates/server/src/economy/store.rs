@@ -1,17 +1,10 @@
 //! The economy's store (SPEC §14.11; migration 0045): every holding of §14 beside its append-only
-//! ledger, over Postgres (`pg` below) or the in-memory fake (`fake` below, whose tables are
-//! `FakeTables::economy`). Also here: migration 0047's practice seeds (§14.8, #1303), no holding and no
-//! ledger, whose claim burns in place (`economy_practice_seed_claim`); migration 0067's idempotency keys
-//! (R2124000), written in the spend's transaction and swept after `IDEMPOTENCY_KEY_TTL_HOURS`; and
-//! migration 0071's claim, kept with its seed until a pay or a refusal settles it, once (R2422000,
-//! `economy_practice_seed_settle`); migration 0077's news claims, one per account and entry
-//! (R2875000), no holding and no ledger: the reward a claim pays is written to the ledgers; and
-//! migration 0078's practice claim counts by UTC day and outcome (#2884, `economy_practice_claim_count`);
-//! and migration 0081's card proficiency, one row per account and card (R3013000, R3013001): plays, level
-//! and the stamp worn, current state and no ledger, a level and a stamp being progress and a pick.
+//! ledger, over Postgres (`pg` below) or the in-memory fake (`fake` below, `FakeTables::economy`). Also
+//! here, with no holding and no ledger: practice seeds (§14.8) and their claims, idempotency keys (swept
+//! after `IDEMPOTENCY_KEY_TTL_HOURS`), news claims, practice claim counts and card proficiency.
 //!
-//! Same shape as `duos::store`: each store method is a `Tx` method `economy_<table>_<verb>` dispatching to
-//! this file's `pg::<name>` or `fake::<name>`. A grant writes its holding and ledger row together, in the
+//! Each store method is a `Tx` method `economy_<table>_<verb>` dispatching to `pg::<name>` or
+//! `fake::<name>`, as in `duos::store`. A grant writes its holding and ledger row together, in the
 //! caller's transaction; one the holding cannot take answers `None` or `false`, writing nothing (§14.1,
 //! §14.5); one the schema's checks refuse is refused here first, as `StoreError::Other("economy: …")`.
 //! Lists come in their key's byte order (`collate "C"`), zero counts included; ledgers oldest first.
@@ -32,8 +25,8 @@ use crate::cosmetics::CosmeticRarity;
 use crate::db::store::{StoreError, StoreResult, Tx};
 use crate::economy::practice::{ClaimBucket, ClaimedResult};
 
-// The rows an opening names and the cosmetics an account owns are `jackioh-shared`'s (#3104): the pure economy
-// decides over them and the store keeps them.
+// The rows an opening names and the cosmetics an account owns are `jackioh-shared`'s: the pure economy
+// decides over them, the store keeps them.
 pub use jackioh_shared::cosmetics::{CardCosmetic, FullArtPick, OwnedCosmetics};
 pub use jackioh_shared::economy::fleet::FleetTrack;
 pub use jackioh_shared::economy::ledger::{
@@ -42,9 +35,9 @@ pub use jackioh_shared::economy::ledger::{
 
 // The literals
 
-/// Why a Jlore row was written (§14.11; `jlore_grants.reason`): a game's, a quest's or a track
-/// level's pay (§14.7–§14.9), a pack bought (§14.3), a dev account's own grant or clear (§14.10),
-/// the launch's reset (§14.12) or a news entry's reward claimed (§14.13).
+/// Why a Jlore row was written (§14.11; `jlore_grants.reason`): a game's, a quest's or a track level's
+/// pay (§14.7–§14.9), a pack bought (§14.3), a dev grant or clear (§14.10), the launch's reset (§14.12)
+/// or a news reward claimed (§14.13).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum JloreReason {
@@ -53,17 +46,15 @@ pub enum JloreReason {
     Track,
     PackPurchase,
     Dev,
-    /// Migration 0050's reset of every existing account's economy (R1310002); no server path
-    /// writes it.
+    /// R1310002: migration 0050's reset of every account's economy; no server path writes it.
     Launch,
-    /// R2875000: a news entry's reward claimed (§14.13), its `ref` the entry's id; migration 0077.
+    /// R2875000: a news entry's reward claimed (§14.13), its `ref` the entry's id.
     News,
 }
 
-/// Why a row of every other economy ledger was written (§14.11): the Jlore reasons, and a pack
-/// opened (§14.3), a token bar paying (§14.5), a token redeemed (§14.5), the Chase Shard bar
-/// buying (§14.6), the launch's reset (§14.12), reaching Jlorious (R2755000) and a news entry's
-/// reward claimed (§14.13).
+/// Why a row of every other economy ledger was written (§14.11): the Jlore reasons, a pack opened
+/// (§14.3), a token bar paying or a token redeemed (§14.5), the Chase Shard bar buying (§14.6), the
+/// launch's reset (§14.12), reaching Jlorious (R2755000) and a news reward claimed (§14.13).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum EconomyReason {
@@ -76,14 +67,13 @@ pub enum EconomyReason {
     TokenRedeem,
     ChaseShard,
     Dev,
-    /// Migration 0050's reset of every existing account's economy (R1310002), and migration
-    /// 0057's grant of the portraits (R1827000); no server path writes it.
+    /// Migration 0050's economy reset (R1310002) and 0057's portrait grant (R1827000); no server path
+    /// writes it.
     Launch,
-    /// R2755000: the Jlorious card back, granted by the rated game that left its person Jlorious,
-    /// or by migration 0074 to each person who had held Jlorious before.
+    /// R2755000: the Jlorious card back, from the rated game that left its person Jlorious, or from
+    /// migration 0074 for each person who had held it before.
     Jlorious,
-    /// R2875000: a news entry's reward claimed (§14.13), its `ref` the entry's id; migration 0077
-    /// lets the inventory ledger take it.
+    /// R2875000: a news entry's reward claimed (§14.13), its `ref` the entry's id.
     News,
 }
 
@@ -119,19 +109,17 @@ pub struct CounterEntry {
     pub value: i64,
 }
 
-/// R1834000: a card's own picks, and what it wears of its own, which the loadout visibility rule reads:
-/// `jackioh-shared`'s (#3102), which the frozen loadouts of a match hold. Its `FullArtPick` is the
-/// cosmetics registry's, re-exported above.
+/// R1834000: a card's own picks and what it wears of its own, which the loadout visibility rule reads
+/// and a match's frozen loadouts hold.
 pub use jackioh_shared::loadout::CardPicks;
 
-/// R1834005: how many people own a cosmetic, on one card for a per-card one or on the account, and when one
-/// was first granted it: `jackioh-shared`'s (#3103), which the bots' wardrobes are drawn from. A ladder bot's
-/// profile is never counted.
+/// R1834005: how many people own a cosmetic (on its card for a per-card one, else on the account) and
+/// when one was first granted it, which the bots' wardrobes are drawn from; a ladder bot's profile is
+/// never counted.
 pub use jackioh_shared::bots::cosmetics::CosmeticOwners;
 
-/// The human's deck of a practice game (§9.9), as its seed was issued for it: a list of card ids
-/// (a preset's or a saved deck's), or the random deck the game deals from its seed, leaning on
-/// `lean` (R1372).
+/// The human's deck of a practice game (§9.9) as its seed was issued: a list of card ids (a preset's or
+/// a saved deck's), or the random deck dealt from its seed, leaning on `lean` (R1372).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum PracticeDeck {
@@ -139,8 +127,7 @@ pub enum PracticeDeck {
     Random { lean: Option<LeanPick> },
 }
 
-/// A practice game's setup, as the seed was issued for it (#1303): what a claim's log is folded
-/// from, with the seed.
+/// A practice game's setup as its seed was issued: what a claim's log is folded from, with the seed.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PracticeSetup {
@@ -155,8 +142,8 @@ pub struct PracticeSetup {
     pub catalog_version: String,
 }
 
-/// A practice claim as it was sent (R2422000; `practice_seeds.claim`, migration 0071): the result
-/// it says the human had and the game's log, kept with its seed from the burn until it settles.
+/// A practice claim as sent (R2422000; `practice_seeds.claim`): the result it says the human had and
+/// the game's log, kept with its seed from the burn until it settles.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PracticeClaim {
@@ -172,8 +159,7 @@ pub enum PracticeOutcome {
     Refused,
 }
 
-/// A practice claim's mark (R2422000; `practice_seeds.settled` and `settled_at`): how and when it
-/// settled.
+/// A practice claim's mark (R2422000; `practice_seeds.settled`, `settled_at`): how and when it settled.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PracticeSettled {
@@ -181,9 +167,8 @@ pub struct PracticeSettled {
     pub at: i64,
 }
 
-/// One row of `public.practice_seeds` (migration 0047): a seed issued for a practice game, and
-/// when it was claimed (R1303001); with migration 0071, the claim kept until it settles and the
-/// mark it settled with (R2422000).
+/// One row of `public.practice_seeds`: a seed issued for a practice game and when it was claimed
+/// (R1303001), with the claim kept until it settles and the mark it settled with (R2422000).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PracticeSeed {
@@ -192,8 +177,8 @@ pub struct PracticeSeed {
     pub setup: PracticeSetup,
     pub issued_at: i64,
     pub claimed_at: Option<i64>,
-    /// The claim that burned the seed, until it settles; `None` before the burn, after the
-    /// settle, and for a seed claimed before migration 0071.
+    /// The claim that burned the seed, until it settles (`None` before the burn, after the settle, or
+    /// from before migration 0071).
     #[serde(default)]
     pub claim: Option<PracticeClaim>,
     /// The claim's mark, once it settled.
@@ -201,9 +186,8 @@ pub struct PracticeSeed {
     pub settled: Option<PracticeSettled>,
 }
 
-/// One row of `public.practice_claim_counts` (migration 0078, #2884): how many practice claims ended
-/// on a UTC day (`YYYY-MM-DD`) in one bucket, its `outcome` a `ClaimBucket::name`. Aggregates alone:
-/// no account, seed or log.
+/// One row of `public.practice_claim_counts`: the practice claims that ended on a UTC day (`YYYY-MM-DD`)
+/// in one bucket (`outcome`, a `ClaimBucket::name`). Aggregates alone: no account, seed or log.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PracticeClaimCount {
@@ -212,7 +196,7 @@ pub struct PracticeClaimCount {
     pub count: i64,
 }
 
-/// The UTC day (`YYYY-MM-DD`) a claim's count at `at` (epoch milliseconds) goes on, in both stores.
+/// The UTC day (`YYYY-MM-DD`) a claim counted at `at` (epoch milliseconds) goes on, in both stores.
 fn claim_count_day(at: i64) -> String {
     OffsetDateTime::from_unix_timestamp_nanos(i128::from(at) * NANOS_PER_MS)
         .unwrap_or(OffsetDateTime::UNIX_EPOCH)
@@ -220,8 +204,8 @@ fn claim_count_day(at: i64) -> String {
         .to_string()
 }
 
-/// One row of `public.idempotency_keys` (migration 0067, R2124000): a spend's key under its
-/// account, the route and the keyed hash of the body it came with, and the answer it committed.
+/// One row of `public.idempotency_keys` (R2124000): a spend's key under its account, the route, the
+/// keyed hash of the body it came with, and the answer it committed.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct IdempotencyRow {
@@ -237,8 +221,8 @@ pub struct IdempotencyRow {
     pub created_at: i64,
 }
 
-/// R2875000: one row of `public.news_claims` (migration 0077): the account claimed the news entry's
-/// reward, once, at `claimed_at`. Its key (`profile_id`, `news_id`) is what makes a claim once.
+/// R2875000: one row of `public.news_claims`: the account claimed the entry's reward at `claimed_at`.
+/// Its key (`profile_id`, `news_id`) makes a claim once.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct NewsClaim {
@@ -248,10 +232,9 @@ pub struct NewsClaim {
     pub claimed_at: i64,
 }
 
-/// R3013000: one row of `public.card_proficiency` (migration 0081): how often the account played
-/// the card from hand in games that pay rewards, the level those plays reached (§14.14), and the
-/// stamp the card wears, one its level unlocked (R3013001), `None` for none: `jackioh-shared`'s (#3103),
-/// which decides the stamps a seat wears from it.
+/// R3013000: one row of `public.card_proficiency`: the account's plays of the card from hand in games
+/// that pay rewards, the level reached (§14.14) and the stamp it wears, one its level unlocked
+/// (R3013001), from which `jackioh-shared` decides the stamps a seat wears.
 pub use jackioh_shared::loadout::CardProficiency;
 
 // The ledgers' rows. Each says why (`reason`), what it was for (`reference`, the `ref` column), and
@@ -269,8 +252,8 @@ pub struct JloreGrant {
     pub at: i64,
 }
 
-/// What a profile's `game` Jlore rows over one stretch of time add up to (R1483000), for the
-/// daily cap: the whole stretch, and the share of it that one reference (a match) wrote.
+/// What a profile's `game` Jlore rows over a stretch of time add up to (R1483000), for the daily cap:
+/// the whole stretch, and the share one reference (a match) wrote.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct GameJloreTotals {
     pub day: i64,
@@ -321,8 +304,8 @@ pub struct TrackGrant {
     pub at: i64,
 }
 
-/// R3335001: one row of `public.fleet_track_grants` (migration 0086): the XP and levels the account's Fleet track
-/// gained (§14.15), each signed, at least one not zero; its reason `game` or `dev`.
+/// R3335001: one row of `public.fleet_track_grants`: the XP and levels the account's Fleet track gained
+/// (§14.15), each signed, at least one not zero; its reason `game` or `dev`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct FleetGrant {
@@ -335,7 +318,7 @@ pub struct FleetGrant {
     pub at: i64,
 }
 
-/// R3335001: one row of `public.fleet_tracks` (migration 0086): the account's Fleet XP and the level it reached.
+/// R3335001: one row of `public.fleet_tracks`: the account's Fleet XP and the level it reached.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct FleetRow {
@@ -343,8 +326,8 @@ pub struct FleetRow {
     pub level: i64,
 }
 
-/// One row of `public.quest_grants`: a quest's change, with the progress it made when it
-/// progressed (and 0 otherwise).
+/// One row of `public.quest_grants`: a quest's change, and the progress it made when it progressed
+/// (else 0).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct QuestGrant {
@@ -358,8 +341,8 @@ pub struct QuestGrant {
     pub at: i64,
 }
 
-/// One row of `public.cosmetic_grants`: a cosmetic owned (+1) or cleared (−1), on `card_id` or, when
-/// that is `None`, on the account.
+/// One row of `public.cosmetic_grants`: a cosmetic owned (+1) or cleared (−1), on `card_id`, or on the
+/// account when that is `None`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct CosmeticGrant {
@@ -383,7 +366,7 @@ pub struct EconomyLedger {
     pub tracks: Vec<TrackGrant>,
     pub quests: Vec<QuestGrant>,
     pub cosmetics: Vec<CosmeticGrant>,
-    /// R3335001: the Fleet track's rows (migration 0086).
+    /// R3335001: the Fleet track's rows.
     #[serde(default)]
     pub fleet: Vec<FleetGrant>,
 }
@@ -406,19 +389,19 @@ pub struct EconomyTables {
     pub track_grants: Vec<TrackGrant>,
     pub quest_grants: Vec<QuestGrant>,
     pub cosmetic_grants: Vec<CosmeticGrant>,
-    /// Migration 0047's seeds, in the order they were issued.
+    /// In the order issued.
     pub practice_seeds: Vec<PracticeSeed>,
-    /// #2884: migration 0078's claim counts, one per day and outcome.
+    /// One per day and outcome.
     pub practice_claim_counts: Vec<PracticeClaimCount>,
-    /// R1834000: migration 0061's per-card picks, one per profile and card.
+    /// R1834000: one per profile and card.
     pub card_picks: Vec<(String, CardPicks)>,
-    /// R2124000: migration 0067's idempotency keys, one per profile and key.
+    /// R2124000: one per profile and key.
     pub idempotency_keys: Vec<IdempotencyRow>,
-    /// R2875000: migration 0077's news claims, one per profile and entry.
+    /// R2875000: one per profile and entry.
     pub news_claims: Vec<NewsClaim>,
-    /// R3013000: migration 0081's card proficiency, one per profile and card.
+    /// R3013000: one per profile and card.
     pub card_proficiency: Vec<(String, CardProficiency)>,
-    /// R3335001: migration 0086's Fleet tracks, one per profile, and their ledger.
+    /// R3335001: one per profile, and their ledger.
     pub fleet_tracks: Vec<(String, FleetRow)>,
     pub fleet_grants: Vec<FleetGrant>,
 }
@@ -471,8 +454,8 @@ fn check_inventory(grant: &InventoryGrant) -> Result<(), StoreError> {
     check_inventory_key(grant.item, &grant.key)
 }
 
-/// R3191000: a batch of grants is a payout to one account: every grant adds, so no balance can
-/// fall short and none is refused partway, and all name the first one's account.
+/// R3191000: a batch of grants is a payout to one account: every grant adds, so no balance can fall
+/// short and none is refused partway, and all name the first one's account.
 fn check_payout<'g>(owners: impl IntoIterator<Item = (&'g str, i64)>) -> Result<(), StoreError> {
     let mut first = None;
     for (owner, delta) in owners {
@@ -535,8 +518,8 @@ fn check_fleet(grant: &FleetGrant) -> Result<(), StoreError> {
     check_dev(grant.reason == EconomyReason::Dev, grant.dev)
 }
 
-/// R3335001: the Fleet track `grant` leaves, from `held` (no row is level 0 with no XP): `None` when that is no
-/// track (XP or level below 0, a level past `FLEET_TRACK_LEVELS`), or a sum overflows.
+/// R3335001: the Fleet track `grant` leaves, from `held` (no row is level 0 with no XP): `None` when
+/// that is no track (XP or level below 0, a level past `FLEET_TRACK_LEVELS`), or a sum overflows.
 fn fleet_after(held: Option<FleetRow>, grant: &FleetGrant) -> Option<FleetRow> {
     let held = held.unwrap_or_default();
     let next = FleetRow {
@@ -596,9 +579,9 @@ fn check_idempotency(row: &IdempotencyRow) -> Result<(), StoreError> {
     Ok(())
 }
 
-/// The track `grant` leaves, from `held` (a track not yet written is at its first level with no XP
-/// and nothing paid): `None` when that track is no track (XP below 0, a level below the first, or
-/// rewards paid below 0 or past the level reached), or a sum overflows.
+/// The track `grant` leaves, from `held` (a track not yet written is at its first level, no XP, nothing
+/// paid): `None` when that is no track (XP below 0, a level below the first, or rewards paid below 0 or
+/// past the level reached), or a sum overflows.
 fn track_after(held: Option<&SetTrack>, grant: &TrackGrant) -> Option<SetTrack> {
     let (xp, level, rewards_claimed) = match held {
         Some(track) => (track.xp, track.level, track.rewards_claimed),
@@ -665,15 +648,14 @@ impl Tx<'_> {
     }
 
     /// §14.1: adds `delta` Jlore and writes its ledger row. The new balance, or `None` for a spend
-    /// the wallet cannot cover, which writes nothing.
+    /// the wallet cannot cover.
     pub async fn economy_jlore_grant(&mut self, grant: &JloreGrant) -> StoreResult<Option<i64>> {
         check_jlore(grant)?;
         economy_dispatch!(self, jlore_grant(grant))
     }
 
-    /// R3191000: [`Tx::economy_jlore_grant`] for a payout of several grants to one account, every
-    /// delta above 0: the wallet moves by their sum and each grant writes its own ledger row, in
-    /// one statement. Nothing to grant writes nothing.
+    /// R3191000: [`Tx::economy_jlore_grant`] for a payout to one account, every delta above 0: the
+    /// wallet moves by their sum and each grant writes its own ledger row, in one statement.
     pub async fn economy_jlore_grant_all(&mut self, grants: &[JloreGrant]) -> StoreResult<()> {
         for grant in grants {
             check_jlore(grant)?;
@@ -689,9 +671,8 @@ impl Tx<'_> {
         economy_dispatch!(self, jlore_grant_all(grants))
     }
 
-    /// R1483000: the Jlore the profile's `game` rows add up to with `at` in `[from, until)`
-    /// (milliseconds), and the share of it written under `reference`. Read under the account's
-    /// economy lock, so the sum is the one a payout adds to.
+    /// R1483000: the profile's `game` Jlore with `at` in `[from, until)` (ms), and the share under
+    /// `reference`. Read under the account's economy lock, so the sum is the one a payout adds to.
     pub async fn economy_game_jlore_totals(
         &mut self,
         profile_id: &str,
@@ -708,14 +689,14 @@ impl Tx<'_> {
     }
 
     /// Adds `delta` of an item and writes its ledger row. The new count, or `None` when the account
-    /// holds fewer than it spends, which writes nothing.
+    /// holds fewer than it spends.
     pub async fn economy_inventory_grant(&mut self, grant: &InventoryGrant) -> StoreResult<Option<i64>> {
         check_inventory(grant)?;
         economy_dispatch!(self, inventory_grant(grant))
     }
 
-    /// R3191000: [`Tx::economy_jlore_grant_all`] over the inventory: each item and key moves by
-    /// the sum of its grants and each grant writes its own ledger row, in one statement.
+    /// R3191000: [`Tx::economy_jlore_grant_all`] over the inventory, each item and key moving by its
+    /// grants' sum.
     pub async fn economy_inventory_grant_all(&mut self, grants: &[InventoryGrant]) -> StoreResult<()> {
         for grant in grants {
             check_inventory(grant)?;
@@ -731,11 +712,9 @@ impl Tx<'_> {
         economy_dispatch!(self, inventory_grant_all(grants))
     }
 
-    /// R3212000: [`Tx::economy_inventory_grant`] of several grants to one account, spends among
-    /// them, in one statement: each item and key moves by the sum of its grants and each grant
-    /// writes its own ledger row, in the order given. False, writing nothing, when a grant would
-    /// take its count below 0 where it falls in that order, as one grant at a time would refuse it.
-    /// Nothing to grant writes nothing.
+    /// R3212000: [`Tx::economy_inventory_grant`] of several grants to one account, spends among them,
+    /// in one statement, each writing its ledger row in order. False when a grant would take its count
+    /// below 0 where it falls in that order, as one at a time would refuse it.
     pub async fn economy_inventory_write_all(&mut self, grants: &[InventoryGrant]) -> StoreResult<bool> {
         for grant in grants {
             check_inventory(grant)?;
@@ -752,8 +731,7 @@ impl Tx<'_> {
         economy_dispatch!(self, counters_get(profile_id))
     }
 
-    /// Adds `delta` to a counter and writes its ledger row. The new value, or `None` below 0, which
-    /// writes nothing.
+    /// Adds `delta` to a counter and writes its ledger row. The new value, or `None` below 0.
     pub async fn economy_counters_grant(&mut self, grant: &CounterGrant) -> StoreResult<Option<i64>> {
         check_counter(grant)?;
         economy_dispatch!(self, counters_grant(grant))
@@ -777,15 +755,15 @@ impl Tx<'_> {
     }
 
     /// Adds a grant's XP, levels and rewards paid to a track and writes its ledger row. The track
-    /// after it, or `None` when that would be no track (see `track_after`), which writes nothing.
+    /// after it, or `None` when that would be no track (`track_after`).
     pub async fn economy_tracks_grant(&mut self, grant: &TrackGrant) -> StoreResult<Option<SetTrack>> {
         check_track(grant)?;
         economy_dispatch!(self, tracks_grant(grant))
     }
 
-    /// R3335001: the account's Fleet track (§14.15), no row reading as level 0 with no XP, and the XP its `game`
-    /// rows add up to with `at` in `[from, until)` (milliseconds), the day a payout is held to. Read under the
-    /// account's economy lock, so the sum is the one a payout adds to.
+    /// R3335001: the account's Fleet track (§14.15), no row being level 0 with no XP, and its `game`
+    /// XP with `at` in `[from, until)` (ms), the day a payout is held to. Read under the account's
+    /// economy lock, so the sum is the one a payout adds to.
     pub async fn economy_fleet_get(
         &mut self,
         profile_id: &str,
@@ -795,24 +773,23 @@ impl Tx<'_> {
         economy_dispatch!(self, fleet_get(profile_id, from, until))
     }
 
-    /// R3335001: adds a grant's XP and levels to the account's Fleet track and writes its ledger row. False, writing
-    /// nothing, when that would be no track (see `fleet_after`).
+    /// R3335001: adds a grant's XP and levels to the account's Fleet track and writes its ledger row.
+    /// False when that would be no track (`fleet_after`).
     pub async fn economy_fleet_grant(&mut self, grant: &FleetGrant) -> StoreResult<bool> {
         check_fleet(grant)?;
         economy_dispatch!(self, fleet_grant(grant))
     }
 
     /// §14.9: the held quests, by when they arrived (then id), and when the next is due. The
-    /// schedule's row stays locked to the end of the transaction, so a second read of the same
-    /// account waits for it: a top-up reads, then writes what it read was due (R1304000).
+    /// schedule's row stays locked to the end of the transaction, so a second read of the account
+    /// waits for it: a top-up reads, then writes what it read was due (R1304000).
     pub async fn economy_quests_get(&mut self, profile_id: &str) -> StoreResult<QuestBook> {
         economy_dispatch!(self, quests_get(profile_id))
     }
 
-    /// Applies a quest's change and writes its ledger row: `Arrived` holds it (progress 0, arrived
-    /// at the grant's `at`), `Progressed` adds its progress, `Completed` and `Removed` let it go.
-    /// False, writing nothing, when an arrival is already held, or another change is not held or
-    /// would bring the progress below 0.
+    /// Applies a quest's change and writes its ledger row: `Arrived` holds it (progress 0, arrived at
+    /// the grant's `at`), `Progressed` adds its progress, `Completed` and `Removed` let it go. False
+    /// when an arrival is already held, or another change is not held or would take progress below 0.
     pub async fn economy_quests_change(&mut self, grant: &QuestGrant) -> StoreResult<bool> {
         check_quest(grant)?;
         economy_dispatch!(self, quests_change(grant))
@@ -827,9 +804,8 @@ impl Tx<'_> {
         economy_dispatch!(self, quests_set_next_due(profile_id, next_due_at))
     }
 
-    /// R2210000: how many of the profile's quest rows are a `Removed` change with the quest reason
-    /// and `at` in `[from, until)` (milliseconds): the quests it replaced then. A replace reads it
-    /// under the account's economy lock.
+    /// R2210000: how many quests the profile replaced with `at` in `[from, until)` (ms): its `Removed`
+    /// rows with the quest reason. A replace reads it under the account's economy lock.
     pub async fn economy_quests_removed_count(
         &mut self,
         profile_id: &str,
@@ -839,22 +815,21 @@ impl Tx<'_> {
         economy_dispatch!(self, quests_removed_count(profile_id, from, until))
     }
 
-    /// §14.2: the cosmetics the account owns, per card (by card, then cosmetic) and on the account.
+    /// §14.2: the cosmetics the account owns, per card and on the account.
     pub async fn economy_cosmetics_get(&mut self, profile_id: &str) -> StoreResult<OwnedCosmetics> {
         economy_dispatch!(self, cosmetics_get(profile_id))
     }
 
     /// Owns (+1) or clears (−1) a cosmetic, on a card or on the account, and writes its ledger row.
-    /// False, writing nothing, when it is already owned or, for a clear, not owned.
+    /// False when it is already owned or, for a clear, not owned.
     pub async fn economy_cosmetics_grant(&mut self, grant: &CosmeticGrant) -> StoreResult<bool> {
         check_cosmetic(grant)?;
         economy_dispatch!(self, cosmetics_grant(grant))
     }
 
     /// R3212000: [`Tx::economy_cosmetics_grant`] owning several cosmetics for one account, in one
-    /// statement, each writing its own ledger row in the order given. False, writing nothing, when
-    /// any is owned already. A clear (−1) or a cosmetic listed twice on the same card (or twice on
-    /// the account) is refused, writing nothing. Nothing to grant writes nothing.
+    /// statement, each writing its ledger row in order. False when any is owned already. A clear (−1)
+    /// or a cosmetic listed twice on one card (or twice on the account) is refused.
     pub async fn economy_cosmetics_grant_all(&mut self, grants: &[CosmeticGrant]) -> StoreResult<bool> {
         for (index, grant) in grants.iter().enumerate() {
             check_cosmetic(grant)?;
@@ -886,8 +861,8 @@ impl Tx<'_> {
         economy_dispatch!(self, card_picks_get(profile_id))
     }
 
-    /// R1834000: writes one card's picks whole, replacing what it held; picks with nothing in them
-    /// delete its row. A current-state table with no ledger: a pick is no holding (§14.11).
+    /// R1834000: writes one card's picks whole, replacing what it held; empty picks delete its row.
+    /// A current-state table with no ledger: a pick is no holding (§14.11).
     pub async fn economy_card_picks_put(
         &mut self,
         profile_id: &str,
@@ -897,8 +872,8 @@ impl Tx<'_> {
         economy_dispatch!(self, card_picks_put(profile_id, picks, at))
     }
 
-    /// R1834000: a device's one-time upload: writes each card's picks the account holds no row for
-    /// and never touches one it holds, an empty entry writing nothing. Answers how many it wrote.
+    /// R1834000: a device's one-time upload: writes each card's picks the account holds no row for,
+    /// never touching one it holds, an empty entry writing nothing. Answers how many it wrote.
     pub async fn economy_card_picks_upload(
         &mut self,
         profile_id: &str,
@@ -923,8 +898,7 @@ impl Tx<'_> {
         economy_dispatch!(self, practice_seed_insert(seed))
     }
 
-    /// The profile's seed `seed`, or `None` when it has none by that name (another profile's
-    /// included).
+    /// The profile's seed `seed`, or `None` when it has none by that name (another profile's included).
     pub async fn economy_practice_seed_get(
         &mut self,
         profile_id: &str,
@@ -934,8 +908,8 @@ impl Tx<'_> {
     }
 
     /// R1303001: marks the profile's seed claimed at `at`, keeping `claim` with it until it settles
-    /// (R2422000). False, writing nothing, when it has no such seed or it was claimed already, so
-    /// two claims racing for one seed burn it once.
+    /// (R2422000). False when it has no such seed or it was claimed already, so two claims racing for
+    /// one seed burn it once.
     pub async fn economy_practice_seed_claim(
         &mut self,
         profile_id: &str,
@@ -946,10 +920,9 @@ impl Tx<'_> {
         economy_dispatch!(self, practice_seed_claim(profile_id, seed, at, claim))
     }
 
-    /// R2422000: marks the profile's claimed seed settled with `outcome` at `at`, and clears the
-    /// claim it kept. False, writing nothing, when the profile has no such seed, it is unclaimed,
-    /// or it settled already, so a pay that marks it first in its own transaction lands once
-    /// whoever runs it.
+    /// R2422000: marks the profile's claimed seed settled with `outcome` at `at` and clears its claim.
+    /// False when the profile has no such seed, it is unclaimed or it settled already, so a pay that
+    /// marks it first in its own transaction lands once whoever runs it.
     pub async fn economy_practice_seed_settle(
         &mut self,
         profile_id: &str,
@@ -960,8 +933,8 @@ impl Tx<'_> {
         economy_dispatch!(self, practice_seed_settle(profile_id, seed, outcome, at))
     }
 
-    /// R2422000: every profile's seeds that keep a claim not yet settled, claimed before
-    /// `claimed_before`, oldest claim first (then by seed): what the retention loop settles.
+    /// R2422000: every profile's seeds that keep an unsettled claim made before `claimed_before`,
+    /// oldest claim first (then by seed): what the retention loop settles.
     pub async fn economy_practice_seeds_unsettled(
         &mut self,
         claimed_before: i64,
@@ -969,16 +942,15 @@ impl Tx<'_> {
         economy_dispatch!(self, practice_seeds_unsettled(claimed_before))
     }
 
-    /// R2379000: deletes the profile's seed `seed` while it is unclaimed. False, writing nothing,
-    /// when the profile has no such seed (another profile's included) or it was claimed.
+    /// R2379000: deletes the profile's seed `seed` while it is unclaimed. False when the profile has
+    /// no such seed (another profile's included) or it was claimed.
     pub async fn economy_practice_seed_release(&mut self, profile_id: &str, seed: &str) -> StoreResult<bool> {
         economy_dispatch!(self, practice_seed_release(profile_id, seed))
     }
 
     /// R1483000, R3500001: how many of the profile's seeds issued at or after `issued_since` are
-    /// unclaimed, or claimed and not yet settled (`economy_practice_seeds_unsettled`'s rows), so a
-    /// claim waiting for its check keeps its place; a claim whose settle never came stops counting
-    /// at `issued_since`, with the seed's lifetime.
+    /// unclaimed or hold an unsettled claim, so a claim waiting for its check keeps its place; one whose
+    /// settle never came stops counting at `issued_since`, with the seed's lifetime.
     pub async fn economy_practice_seeds_open(
         &mut self,
         profile_id: &str,
@@ -987,8 +959,8 @@ impl Tx<'_> {
         economy_dispatch!(self, practice_seeds_open(profile_id, issued_since))
     }
 
-    /// R1303001: deletes the profile's seeds issued before `issued_before`, claimed or not, but a
-    /// claim not yet settled, which stays until it settles (R2422000).
+    /// R1303001: deletes the profile's seeds issued before `issued_before`, claimed or not, but an
+    /// unsettled claim, which stays until it settles (R2422000).
     pub async fn economy_practice_seeds_prune(
         &mut self,
         profile_id: &str,
@@ -998,26 +970,25 @@ impl Tx<'_> {
     }
 
     /// R4317001: deletes every profile's seeds issued before `issued_before` that are unclaimed or
-    /// settled (the per-account prune's rows, any account's), and answers how many. A claim not yet
-    /// settled stays until it settles (R2422000).
+    /// settled (the per-account prune's rows, any account's) and answers how many.
     pub async fn economy_practice_seeds_purge(&mut self, issued_before: i64) -> StoreResult<u64> {
         economy_dispatch!(self, practice_seeds_purge(issued_before))
     }
 
-    /// #2884: adds one to `bucket`'s count on the UTC day of `at`. The caller counts last in the
-    /// transaction that decided the outcome, so the day's row is held only until it commits.
+    /// Adds one to `bucket`'s count on the UTC day of `at`. The caller counts last in the transaction
+    /// that decided the outcome, so the day's row is held only until it commits.
     pub async fn economy_practice_claim_count(&mut self, bucket: ClaimBucket, at: i64) -> StoreResult<()> {
         economy_dispatch!(self, practice_claim_count(bucket, at))
     }
 
-    /// #2884: every day's practice claim counts, oldest day first, outcomes in byte order. Read by
-    /// the offline export alone (`stats-export --claims`).
+    /// Every day's practice claim counts, oldest day first, outcomes in byte order. Read by the
+    /// offline export alone (`stats-export --claims`).
     pub async fn economy_practice_claim_counts(&mut self) -> StoreResult<Vec<PracticeClaimCount>> {
         economy_dispatch!(self, practice_claim_counts())
     }
 
-    /// R2124000: the profile's row for `key`, or `None` when it sent no spend with that key (another
-    /// profile's key included).
+    /// R2124000: the profile's row for `key`; `None` for a key it never sent (another profile's
+    /// included).
     pub async fn economy_idempotency_get(
         &mut self,
         profile_id: &str,
@@ -1027,7 +998,7 @@ impl Tx<'_> {
     }
 
     /// R2124000: writes a spend's key and its answer, in the spend's transaction. A key the profile
-    /// already holds is refused, as the primary key refuses it.
+    /// holds already is refused, as the primary key refuses it.
     pub async fn economy_idempotency_put(&mut self, row: &IdempotencyRow) -> StoreResult<()> {
         check_idempotency(row)?;
         economy_dispatch!(self, idempotency_put(row))
@@ -1038,14 +1009,13 @@ impl Tx<'_> {
         economy_dispatch!(self, idempotency_sweep(created_before))
     }
 
-    /// R2875000: the ids of the news entries the profile claimed, in byte order (`collate "C"`).
+    /// R2875000: the ids of the news entries the profile claimed.
     pub async fn economy_news_claims_get(&mut self, profile_id: &str) -> StoreResult<Vec<String>> {
         economy_dispatch!(self, news_claims_get(profile_id))
     }
 
-    /// R2875000: marks the profile's claim of the news entry `news_id` at `at`. False, writing
-    /// nothing, when it claimed it already, as the table's key refuses a second row; an id that is
-    /// no slug is refused, as migration 0077's check refuses it.
+    /// R2875000: marks the profile's claim of the news entry `news_id` at `at`. False when it claimed
+    /// it already, as the table's key refuses a second row. An id that is no slug is refused.
     pub async fn economy_news_claim(
         &mut self,
         profile_id: &str,
@@ -1058,9 +1028,9 @@ impl Tx<'_> {
         economy_dispatch!(self, news_claim(profile_id, news_id, at))
     }
 
-    /// R3191000: [`Tx::economy_news_claim`] of every id in `news_ids` at once, in one statement:
-    /// answers the ids it wrote, those the profile had not claimed, in the order given. An id that
-    /// is no slug, or one listed twice, is refused, writing nothing.
+    /// R3191000: [`Tx::economy_news_claim`] of each id in one statement: answers the ids it wrote
+    /// (those not claimed before), in the order given. An id that is no slug, or listed twice, is
+    /// refused.
     pub async fn economy_news_claim_all(
         &mut self,
         profile_id: &str,
@@ -1081,8 +1051,7 @@ impl Tx<'_> {
         economy_dispatch!(self, news_claim_all(profile_id, news_ids, at))
     }
 
-    /// R3013000: the account's card proficiency, by card (`collate "C"`), a stamp in each row that
-    /// wears one.
+    /// R3013000: the account's card proficiency, by card.
     pub async fn economy_card_proficiency_get(
         &mut self,
         profile_id: &str,
@@ -1090,10 +1059,9 @@ impl Tx<'_> {
         economy_dispatch!(self, card_proficiency_get(profile_id))
     }
 
-    /// R3013000: writes each row's plays and level, inserting a card the account holds no row for
-    /// and never touching a stamp (a new row wears none). A row migration 0081's checks refuse is
-    /// refused here first, writing nothing; so is one whose level falls below the stamp it holds. A
-    /// current-state table with no ledger: a level is progress, no holding (§14.11).
+    /// R3013000: writes each row's plays and level, inserting a card the account holds no row for and
+    /// never touching a stamp (a new row wears none); a row whose level falls below its stamp is
+    /// refused. A current-state table with no ledger: a level is progress, no holding (§14.11).
     pub async fn economy_card_proficiency_put(
         &mut self,
         profile_id: &str,
@@ -1110,9 +1078,9 @@ impl Tx<'_> {
         economy_dispatch!(self, card_proficiency_put(profile_id, rows, at))
     }
 
-    /// R3013001: sets the stamp `card_id` wears, or clears it with `None`. False, writing nothing,
-    /// when the account holds no row for the card or its level has not reached the stamp; a stamp
-    /// outside `1..=PROFICIENCY_LEVELS` is refused, as migration 0081's check refuses it.
+    /// R3013001: sets the stamp `card_id` wears, or clears it with `None`. False when the account
+    /// holds no row for the card or its level has not reached the stamp. A stamp outside
+    /// `1..=PROFICIENCY_LEVELS` is refused.
     pub async fn economy_card_proficiency_stamp(
         &mut self,
         profile_id: &str,
@@ -1128,16 +1096,16 @@ impl Tx<'_> {
         economy_dispatch!(self, card_proficiency_stamp(profile_id, card_id, stamp, at))
     }
 
-    /// R1301003: a lock on the account's economy until the transaction ends, so two pack openings
-    /// at once run one after the other and neither rolls on counters the other is moving. A lock,
-    /// not a holding: no ledger row.
+    /// R1301003: a lock on the account's economy until the transaction ends, so two pack openings at
+    /// once run one after the other and neither rolls on counters the other is moving. A lock, not a
+    /// holding: no ledger row.
     pub async fn economy_lock_account(&mut self, profile_id: &str) -> StoreResult<()> {
         economy_dispatch!(self, lock_account(profile_id))
     }
 }
 
-/// Migration 0045's `on delete cascade`, in the fake (`db::fake::remove_profile_rows`): every row of
-/// a deleted profile goes, its ledgers' with it (0012's rule).
+/// Migration 0045's `on delete cascade`, in the fake (`db::fake::remove_profile_rows`): every row of a
+/// deleted profile goes, its ledgers' with it (0012's rule).
 pub fn remove_economy_rows(tables: &mut EconomyTables, profile_id: &str) {
     tables.wallets.retain(|(owner, _)| owner != profile_id);
     tables.inventory.retain(|(owner, _)| owner != profile_id);
@@ -1191,9 +1159,8 @@ mod pg {
     use crate::db::store::StoreError;
     use crate::economy::practice::ClaimBucket;
 
-    /// The ledger columns every `_all` statement binds after its own: each grant's `delta`, its
-    /// `reason` (`reasons`, read as literals), `ref`, `dev` and `at`, one array each in the grants'
-    /// order.
+    /// The ledger columns every `_all` statement binds after its own: each grant's `delta`, `reason`
+    /// (`reasons`, read as literals), `ref`, `dev` and `at`, one array each in the grants' order.
     macro_rules! bind_ledger_columns {
         ($query:expr, $grants:expr, $reasons:expr) => {
             $query
@@ -1230,8 +1197,8 @@ mod pg {
     }
 
     /// Three statements: the balance, locked; the refusal, decided here; then the wallet and the
-    /// ledger row. An absent wallet is inserted rather than upserted over with a spend, since
-    /// Postgres checks the proposed row (`jlore >= 0`) before the conflict.
+    /// ledger row. An absent wallet is inserted rather than upserted over with a spend, since Postgres
+    /// checks the proposed row (`jlore >= 0`) before the conflict.
     pub async fn jlore_grant(t: &mut PgTx<'_>, grant: &JloreGrant) -> Result<Option<i64>, StoreError> {
         run_as(t, Some(grant.profile_id.as_str())).await?;
         let held: Option<i64> =
@@ -1275,9 +1242,9 @@ mod pg {
         Ok(Some(jlore))
     }
 
-    /// One statement for every grant (`unnest`): the wallet upserted by their sum, which is above 0
-    /// (`Tx::economy_jlore_grant_all` refuses a spend), so no row it proposes breaks `jlore >= 0`
-    /// and no balance needs reading first; then one ledger row per grant, in the order given.
+    /// One statement for every grant (`unnest`): the wallet upserted by their sum, above 0 (the `Tx`
+    /// method refuses a spend), so no proposed row breaks `jlore >= 0` and no balance needs reading
+    /// first; then a ledger row per grant, in order.
     pub async fn jlore_grant_all(t: &mut PgTx<'_>, grants: &[JloreGrant]) -> Result<(), StoreError> {
         let Some(first) = grants.first() else {
             return Ok(());
@@ -1423,8 +1390,8 @@ mod pg {
         Ok(Some(count))
     }
 
-    /// `jlore_grant_all`'s one statement, over `inventory`: one upsert per item and key, by the
-    /// sum of its grants (so no row is touched twice), then one ledger row per grant.
+    /// `jlore_grant_all`'s one statement over `inventory`: one upsert per item and key by its grants'
+    /// sum (so no row is touched twice), then a ledger row per grant.
     pub async fn inventory_grant_all(t: &mut PgTx<'_>, grants: &[InventoryGrant]) -> Result<(), StoreError> {
         let Some(first) = grants.first() else {
             return Ok(());
@@ -1468,12 +1435,10 @@ mod pg {
         Ok(())
     }
 
-    /// One statement for every grant (`unnest`), spends among them: `s` sums each item and key's
-    /// grants and finds the lowest its running count falls to in their order (`low`); if every one
-    /// held stays at 0 or above all the way (`ok`), a held row is updated by its sum and an absent
-    /// one inserted with it, and every grant writes its ledger row in the order given. The update and
-    /// the insert are apart because Postgres checks a proposed upsert row (`count >= 0`) before the
-    /// conflict, as `jlore_grant` says. Answers `ok`.
+    /// One statement for every grant (`unnest`): `s` finds the lowest each item and key's running count
+    /// falls to in grant order (`low`); only if no held count goes below 0 (`ok`) are held rows updated
+    /// by their sum, absent ones inserted, and every grant's ledger row written in order. The update and
+    /// the insert are apart for `jlore_grant`'s reason (`count >= 0`). Answers `ok`.
     pub async fn inventory_write_all(
         t: &mut PgTx<'_>,
         grants: &[InventoryGrant],
@@ -1774,8 +1739,8 @@ mod pg {
         Ok(Some(track_of(&row)?))
     }
 
-    /// Migration 0086's two tables: the track row, then the day's `game` rows' XP. A deleted seat reads back as the
-    /// empty id, which has no rows.
+    /// Migration 0086's two tables: the track row, then the day's `game` XP. A deleted seat reads back
+    /// as the empty id, with no rows.
     pub async fn fleet_get(
         t: &mut PgTx<'_>,
         profile_id: &str,
@@ -1807,8 +1772,8 @@ mod pg {
         Ok(FleetTrack { xp, level, xp_today })
     }
 
-    /// `tracks_grant`'s shape over `fleet_tracks`: the new track is checked here (`fleet_after`), and an absent one
-    /// is inserted from level 0.
+    /// `tracks_grant`'s shape over `fleet_tracks`: the new track is checked here (`fleet_after`), and
+    /// an absent one is inserted from level 0.
     pub async fn fleet_grant(t: &mut PgTx<'_>, grant: &FleetGrant) -> Result<bool, StoreError> {
         run_as(t, Some(grant.profile_id.as_str())).await?;
         let held: Option<(i64, i64)> = sqlx::query_as(
@@ -2061,9 +2026,9 @@ mod pg {
         Ok(true)
     }
 
-    /// One statement for every grant (`unnest`), each owning a cosmetic (`Tx::economy_cosmetics_grant_all`
-    /// refuses a clear and a pair listed twice): if none is owned already (`ok`), each is owned on its
-    /// card or on the account and writes its ledger row, in the order given. Answers `ok`.
+    /// One statement for every grant (`unnest`), each owning a cosmetic (the `Tx` method refuses a
+    /// clear and a pair listed twice): if none is owned already (`ok`), each is owned and writes its
+    /// ledger row, in order. Answers `ok`.
     pub async fn cosmetics_grant_all(t: &mut PgTx<'_>, grants: &[CosmeticGrant]) -> Result<bool, StoreError> {
         let Some(first) = grants.first() else {
             return Ok(true);
@@ -2438,8 +2403,7 @@ mod pg {
         })
     }
 
-    /// Migration 0047. `setup` crosses as text cast to `jsonb`, and reads back as text; so does
-    /// migration 0071's `claim`.
+    /// Migration 0047's `setup` and 0071's `claim` cross as text cast to `jsonb`, and read back as text.
     pub async fn practice_seed_insert(t: &mut PgTx<'_>, seed: &PracticeSeed) -> Result<(), StoreError> {
         run_as(t, Some(seed.profile_id.as_str())).await?;
         let claim = seed.claim.as_ref().map(serde_json::to_string).transpose()?;
@@ -2658,8 +2622,7 @@ mod pg {
         Ok(done.rows_affected())
     }
 
-    /// Migration 0078: one statement, adding to the day's row or writing it. No profile's row, so
-    /// it runs as no subject.
+    /// One statement, adding to the day's row or writing it; no profile's row, so it runs as no subject.
     pub async fn practice_claim_count(
         t: &mut PgTx<'_>,
         bucket: ClaimBucket,
@@ -2699,7 +2662,7 @@ mod pg {
             .collect()
     }
 
-    /// Migration 0067. `body` crosses as text cast to `jsonb`, and reads back as text.
+    /// `body` crosses as text cast to `jsonb`, and reads back as text.
     pub async fn idempotency_get(
         t: &mut PgTx<'_>,
         profile_id: &str,
@@ -2762,7 +2725,6 @@ mod pg {
         Ok(done.rows_affected())
     }
 
-    /// Migration 0077.
     pub async fn news_claims_get(t: &mut PgTx<'_>, profile_id: &str) -> Result<Vec<String>, StoreError> {
         run_as(t, Some(profile_id)).await?;
         let ids: Vec<String> = sqlx::query_scalar(
@@ -2795,8 +2757,8 @@ mod pg {
         Ok(done.rows_affected() == 1)
     }
 
-    /// One statement for every id (`unnest`): each conflict writes nothing, and the ids written
-    /// come back, put in the order given.
+    /// One statement for every id (`unnest`): a conflict writes nothing; the ids written come back in
+    /// the order given.
     pub async fn news_claim_all(
         t: &mut PgTx<'_>,
         profile_id: &str,
@@ -2823,7 +2785,6 @@ mod pg {
             .collect())
     }
 
-    /// Migration 0081.
     pub async fn card_proficiency_get(
         t: &mut PgTx<'_>,
         profile_id: &str,
@@ -2957,7 +2918,7 @@ mod fake {
         Ok(())
     }
 
-    /// A grant's wallet move and ledger row, or `None` for a spend the wallet cannot cover.
+    /// One grant, as `Tx::economy_jlore_grant` writes it.
     fn add_jlore(tables: &mut EconomyTables, grant: &JloreGrant) -> Option<i64> {
         let held = tables
             .wallets
@@ -3021,7 +2982,7 @@ mod fake {
         Ok(())
     }
 
-    /// A grant's count move and ledger row, or `None` when the account holds fewer than it spends.
+    /// One grant, as `Tx::economy_inventory_grant` writes it.
     fn add_item(tables: &mut EconomyTables, grant: &InventoryGrant) -> Option<i64> {
         let held = tables.inventory.iter_mut().find(|(owner, entry)| {
             *owner == grant.profile_id && entry.item == grant.item && entry.key == grant.key
@@ -3042,8 +3003,8 @@ mod fake {
         Some(count)
     }
 
-    /// One call for the lot, as Postgres's one statement: each grant in order, as one at a time
-    /// would write it, and none of them once one finds too few held.
+    /// One call for the lot, as Postgres's one statement: each grant in order, as one at a time would
+    /// write it, and none once one finds too few held.
     pub fn inventory_write_all(f: &mut FakeTx<'_>, grants: &[InventoryGrant]) -> Result<bool, StoreError> {
         let tables = call(f, "economy.inventory.writeAll")?;
         let (inventory, rows) = (tables.inventory.clone(), tables.inventory_grants.len());
@@ -3087,7 +3048,7 @@ mod fake {
         Ok(false)
     }
 
-    /// A grant's counter move and ledger row, or `None` below 0.
+    /// One grant, as `Tx::economy_counters_grant` writes it.
     fn add_count(tables: &mut EconomyTables, grant: &CounterGrant) -> Option<i64> {
         let held = tables.counters.iter_mut().find(|(owner, entry)| {
             *owner == grant.profile_id && entry.counter == grant.counter && entry.pack == grant.pack
@@ -3315,8 +3276,7 @@ mod fake {
         Ok(false)
     }
 
-    /// A grant's holding change and ledger row, or false when it is owned already or, for a clear,
-    /// not owned.
+    /// One grant, as `Tx::economy_cosmetics_grant` writes it.
     fn change_cosmetic(tables: &mut EconomyTables, grant: &CosmeticGrant) -> bool {
         let owns = grant.delta > 0;
         let changed = match grant.card_id.as_deref() {
@@ -3476,8 +3436,8 @@ mod fake {
         }))
     }
 
-    /// The fake's transactions already run one at a time (`db::fake::FakeTx`), so its lock is
-    /// only the seams.
+    /// The fake's transactions already run one at a time (`db::fake::FakeTx`), so its lock is only
+    /// the seams.
     pub fn lock_account(f: &mut FakeTx<'_>, _profile_id: &str) -> Result<(), StoreError> {
         call(f, "economy.lock")?;
         Ok(())

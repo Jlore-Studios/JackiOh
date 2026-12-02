@@ -19,14 +19,11 @@ use jackioh_server::config::{
 use crate::support::deps::{self, from_json};
 use crate::support::store::{fake, hmac_sha256_hex};
 
-/// The table's base code: every malformed row is a mangled spelling of it.
 const BASE_CODE: &str = "ABCDEFGHJKMNPQRS";
 
-/// `CODE_PEPPER` for every server here. The code hash is keyed `${CODE_PEPPER}:code`, and the code a
-/// test puts on record is hashed the same way.
+/// `CODE_PEPPER` for every server here; the code hash is keyed `${CODE_PEPPER}:code`.
 const PEPPER: &str = "code-input-parity-test-pepper-of-32-characters-or-more";
 
-/// The shared table (SURFACE §10.4): one row per typed or pasted input.
 fn code_input_cases() -> Vec<Value> {
     let table: Value = serde_json::from_str(include_str!(
         "../../../engine/tests/fixtures/code-input-cases.json"
@@ -38,7 +35,6 @@ fn code_input_cases() -> Vec<Value> {
         .expect("the shared table is an array of rows")
 }
 
-/// R145's refusal, exactly as it goes over the wire.
 fn identical_body() -> String {
     serde_json::to_string(
         &json!({ "error": { "code": "invalid_code", "message": REDEMPTION_IDENTICAL_ERROR } }),
@@ -46,8 +42,8 @@ fn identical_body() -> String {
     .expect("the body serializes")
 }
 
-/// The test environment: `E2E=1` (the fake store and fixture auth), the compiled-in catalog
-/// version (SURFACE §11.3) and one trusted proxy hop, whose entry `json_request` writes.
+/// `E2E=1` (the fake store and fixture auth), the compiled-in catalog version (SURFACE §11.3) and one trusted
+/// proxy hop, whose entry `json_request` writes.
 fn test_env() -> IndexMap<String, String> {
     let mut source = IndexMap::new();
     for (name, value) in [
@@ -65,13 +61,11 @@ fn test_env() -> IndexMap<String, String> {
     source
 }
 
-/// One App and its router.
 struct Server {
     app: Arc<App>,
     router: axum::Router,
 }
 
-/// One response, read whole.
 struct Reply {
     status: u16,
     headers: HeaderMap,
@@ -84,7 +78,7 @@ impl Reply {
     }
 }
 
-/// A fresh server with R144's fixtures wiped, so the code a test mints is the only one on record.
+/// A fresh server with R144's fixtures wiped.
 async fn fresh_server() -> Server {
     let env = app::load_server_env(&test_env()).expect("the test environment loads");
     let app = app::build(env).await.expect("the test app builds");
@@ -130,13 +124,11 @@ async fn codes(server: &Server) -> Vec<Value> {
     json_rows(&fake(&server.app).lock().await.tables.codes)
 }
 
-/// The server's clock (`app::now_ms`): what it stamps rows with and counts its windows on, not the
-/// wall clock, which tokio's test clock does not move.
+/// The server's clock (`app::now_ms`), not the wall clock, which tokio's test clock does not move.
 fn now_ms() -> i64 {
     jackioh_server::app::now_ms()
 }
 
-/// `formatCode(raw)`: groups of `INVITE_CODE_GROUP_SIZE` joined by `INVITE_CODE_SEPARATOR` (§9.4).
 fn formatted(raw: &str) -> String {
     let chars: Vec<char> = raw.chars().collect();
     chars
@@ -146,11 +138,9 @@ fn formatted(raw: &str) -> String {
         .join(INVITE_CODE_SEPARATOR)
 }
 
-/// Mints exactly `code`, hashing with pepper and setting default max uses.
 async fn mint_exactly(server: &Server, code: &str) -> String {
     let mut tx = server.app.db.begin(None).await.expect("a transaction opens");
     tx.codes_insert(&from_json(json!({
-        // A UUID's shape, which `invite_codes.id` is in Postgres.
         "id": "00000000-0000-4000-8000-000000000001",
         "codeHash": hmac_sha256_hex(&format!("{PEPPER}:code"), code),
         "maxUses": DEFAULT_INVITE_CODE_MAX_USES,
@@ -170,7 +160,6 @@ struct Seeded {
     profile_id: String,
 }
 
-/// An auth user with a verified email and a profile row.
 async fn seed_caller(server: &Server, id: &str, status: &str) -> Seeded {
     let user_id = format!("user-{id}");
     let token = deps::add_user(&server.app, &user_id, &format!("{id}@example.test"), true);
@@ -232,7 +221,6 @@ mod r191_b5_the_server_redeems_every_row_of_the_shared_table_as_the_client_reads
             let server = fresh_server().await;
             let caller = seed_caller(&server, &format!("parity-{index}"), "pending").await;
             let minted = mint_exactly(&server, canonical).await;
-            // PREMISE: the code on record is the row's canonical code.
             assert_eq!(
                 minted.split(INVITE_CODE_FORMAT.separator).collect::<String>(),
                 canonical,
@@ -287,7 +275,6 @@ mod r191_b5_the_server_redeems_every_row_of_the_shared_table_as_the_client_reads
                 "{name}"
             );
             assert_eq!(codes(&server).await[0]["uses"], json!(0), "{name}");
-            // Past steps 2 and 3, so logged (step 4), under the operator-only reason.
             let logged = attempts(&server).await;
             assert_eq!(logged.len(), 1, "{name}");
             assert_eq!(logged[0]["reason"], json!("malformed"), "{name}");
@@ -364,7 +351,6 @@ mod r191_b6_a_code_longer_than_code_input_max_length {
         let caller = seed_caller(&server, "padded-past-cap", "pending").await;
         let minted = mint_exactly(&server, BASE_CODE).await;
 
-        // The code itself is good; only the whitespace around it pushes the input over the cap.
         let input = pad_end(&minted, CODE_INPUT_MAX_LENGTH + 1);
         let response = redeem(&server, &caller.token, &input, "198.51.100.201").await;
 
@@ -399,7 +385,6 @@ mod r191_b6_a_code_longer_than_code_input_max_length {
         let missing = seed_caller(&server, "missing-code", "pending").await;
         mint_exactly(&server, BASE_CODE).await;
 
-        // Well inside the body limit, far past the input cap.
         let huge_code = BASE_CODE.repeat(API_MAX_BODY_BYTES / (2 * BASE_CODE.len()));
         assert!(huge_code.len() > CODE_INPUT_MAX_LENGTH);
         let huge_response = redeem(&server, &huge.token, &huge_code, "198.51.100.203").await;

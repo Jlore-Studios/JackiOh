@@ -1,12 +1,10 @@
-//! The dev dashboard's store (SPEC §14.10, §14.13; migration 0080; issue #3074): the audit of every
-//! dev and admin action (R3074000), the hand-set ratings and their ledger (R3074001), and the news
-//! posts (R3074003), over Postgres (`pg` below) or the in-memory fake (`fake` below, whose tables are
-//! `FakeTables::admin`).
+//! The dev dashboard's store (SPEC §14.10, §14.13; migration 0080; issue #3074): the audit of every dev
+//! and admin action (R3074000), the hand-set ratings and their ledger (R3074001), and the news posts
+//! (R3074003), over Postgres (`pg`) or the in-memory fake (`fake`, whose tables are `FakeTables::admin`).
 //!
-//! Same shape as `economy::store`: each store method is a `Tx` method `admin_<table>_<verb>`
-//! dispatching to this file's `pg::<name>` or `fake::<name>`, in the caller's transaction. What the
-//! schema's checks refuse is refused here first, as `StoreError::Other("admin: …")`, so the fake
-//! refuses it too. Timestamps are epoch milliseconds.
+//! Same shape as `economy::store`: each method is a `Tx` method `admin_<table>_<verb>` dispatching to
+//! `pg::<name>` or `fake::<name>`. What the schema's checks refuse is refused here first, as
+//! `StoreError::Other("admin: …")`, so the fake refuses it too. Timestamps are epoch milliseconds.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -15,11 +13,11 @@ use crate::db::store::{StoreError, StoreResult, Tx};
 use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::Ladder;
 
-/// The reason every `rating_grants` row has (§14.11): a dev account's own tool.
+/// The reason of every `rating_grants` row (§14.11).
 pub const RATING_GRANT_REASON: &str = "dev";
 
-/// The prefix every post's id starts with, which no `news.json` entry may (`economy::news::parse`),
-/// so a claim never mistakes one for the other (migration 0080's `news_posts_id_check`).
+/// The prefix of every post's id; no `news.json` entry may use it (`economy::news::parse`), so a claim
+/// never mistakes one for the other (migration 0080's `news_posts_id_check`).
 pub const NEWS_POST_ID_PREFIX: &str = "post-";
 
 /// The routes a moderation lever's audit row names (`cli::moderate`, migration 0096), each exactly.
@@ -36,9 +34,8 @@ pub const MODERATE_ROUTES: [&str; 4] = [
 ];
 
 /// R3074000: one row of `public.admin_actions` as it is written: who (a profile id, or `None` for a
-/// moderation lever: the operator holds no profile), which route (`<METHOD> <path>`, the path as the
-/// request named it, or one of [`MODERATE_ROUTES`]), the request, the values before and after, and
-/// when.
+/// moderation lever: the operator holds no profile), which route (`<METHOD> <path>` as the request named
+/// it, or one of [`MODERATE_ROUTES`]), the request, the values before and after, and when.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct NewAdminAction {
@@ -51,7 +48,6 @@ pub struct NewAdminAction {
 }
 
 impl NewAdminAction {
-    /// A moderation lever's row (`cli::moderate`): no profile, `route` one of [`MODERATE_ROUTES`].
     pub fn lever(route: &str, request: Value, before: Value, after: Value, at: i64) -> NewAdminAction {
         NewAdminAction {
             profile_id: None,
@@ -64,7 +60,6 @@ impl NewAdminAction {
     }
 }
 
-/// R3074000: one row of `public.admin_actions` as it is read back, with its id.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct AdminAction {
@@ -77,25 +72,21 @@ pub struct AdminAction {
     pub at: i64,
 }
 
-/// R3074000: how `GET /api/admin/audit` narrows the audit read. `before_id` is the id of
-/// the last row of the shown page: the read answers rows strictly older than that row in
-/// `(at desc, id desc)` order, not rows with a smaller id; `profile_id` and `route` are exact
-/// matches; `since` and `until` are inclusive lower and upper bounds on the row's `at`
-/// (epoch milliseconds). `None` (and, by the time it reaches the store, never an empty string)
-/// means no constraint. Naming no row answers an empty page.
+/// R3074000: how `GET /api/admin/audit` narrows the audit read. `before_id` is the last row of the
+/// shown page: the read answers rows strictly older in `(at desc, id desc)` order, not rows with a
+/// smaller id; `profile_id` and `route` are exact matches; `since` and `until` are inclusive bounds on
+/// `at`. `None` means no constraint. Naming no row answers an empty page.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct AdminActionFilter {
     pub before_id: Option<i64>,
     pub profile_id: Option<String>,
     pub route: Option<String>,
-    /// Inclusive lower bound on the row's `at`, epoch milliseconds; `None` means no constraint.
     pub since: Option<i64>,
-    /// Inclusive upper bound on the row's `at`, epoch milliseconds; `None` means no constraint.
     pub until: Option<i64>,
 }
 
-/// R3074001: one row of `public.hand_set_ratings`: the account holds a hand-set rating on
-/// `ladder`, and `earned` is the rating its games had earned when it was first set.
+/// R3074001: one row of `public.hand_set_ratings`: a hand-set rating on `ladder`, and `earned`, the
+/// rating its games had earned when it was first set.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct HandSetRating {
@@ -105,7 +96,6 @@ pub struct HandSetRating {
     pub set_at: i64,
 }
 
-/// R3074001: what a `rating_grants` row records: a rating set by hand, or a reset to the earned one.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum RatingChange {
@@ -128,8 +118,8 @@ impl RatingChange {
     }
 }
 
-/// R3074001, §14.11: one row of `public.rating_grants`, the rating ledger: the whole Glicko-2
-/// triple before and after, its reason [`RATING_GRANT_REASON`] and the `dev` mark.
+/// R3074001, §14.11: one row of `public.rating_grants`, the rating ledger: the Glicko-2 triple before
+/// and after, its reason [`RATING_GRANT_REASON`] and the `dev` mark.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct RatingGrant {
@@ -142,8 +132,8 @@ pub struct RatingGrant {
     pub at: i64,
 }
 
-/// R3074003: one row of `public.news_posts`: a post a dev wrote from the dashboard, plain text,
-/// paying no reward. `posted_by` is `None` once its author's account is deleted.
+/// R3074003: one row of `public.news_posts`: a post a dev wrote, plain text, paying no reward.
+/// `posted_by` is `None` once its author's account is deleted.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct NewsPost {
@@ -155,7 +145,6 @@ pub struct NewsPost {
     pub taken_down_at: Option<i64>,
 }
 
-/// The fake's tables (`FakeTables::admin`), each in the order it was written.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct AdminTables {
     pub actions: Vec<AdminAction>,
@@ -164,14 +153,11 @@ pub struct AdminTables {
     pub posts: Vec<NewsPost>,
 }
 
-// What both stores refuse alike: migration 0080's checks
 
 fn refused(why: String) -> StoreError {
     StoreError::Other(format!("admin: {why}"))
 }
 
-/// `admin_actions_route_check`: a dev or admin route, named with its method (0080), or a moderation
-/// lever's, named exactly (0096).
 fn check_route(route: &str) -> Result<(), StoreError> {
     if MODERATE_ROUTES.contains(&route) {
         return Ok(());
@@ -186,7 +172,6 @@ fn check_route(route: &str) -> Result<(), StoreError> {
     }
 }
 
-/// `rating_grants_dev_check`: a dev reason is always marked `dev`.
 fn check_dev(dev: bool) -> Result<(), StoreError> {
     if dev {
         Ok(())
@@ -197,7 +182,6 @@ fn check_dev(dev: bool) -> Result<(), StoreError> {
     }
 }
 
-/// `news_posts_id_check` and `news_posts_text_check`.
 fn check_post(post: &NewsPost) -> Result<(), StoreError> {
     let slug = post.id.strip_prefix(NEWS_POST_ID_PREFIX).is_some_and(|rest| {
         !rest.is_empty()
@@ -217,7 +201,6 @@ fn check_post(post: &NewsPost) -> Result<(), StoreError> {
     Ok(())
 }
 
-// The store methods
 
 macro_rules! admin_dispatch {
     ($self:ident, $name:ident ( $($arg:expr),* $(,)? )) => {
@@ -229,14 +212,12 @@ macro_rules! admin_dispatch {
 }
 
 impl Tx<'_> {
-    /// R3074000: appends one audit row; answers its id.
     pub async fn admin_actions_append(&mut self, action: &NewAdminAction) -> StoreResult<i64> {
         check_route(&action.route)?;
         admin_dispatch!(self, actions_append(action))
     }
 
-    /// R3074000: the audit rows matching `filter` in `(at, id)` order, newest first (of
-    /// two at once, the later `at`; a shared `at` broken by id), at most `limit` of them. A
+    /// R3074000: the audit rows matching `filter`, newest first by `(at, id)`, at most `limit`. A
     /// `before_id` cursor names the shown page's last row and answers the next older page.
     pub async fn admin_actions_page(
         &mut self,
@@ -246,7 +227,6 @@ impl Tx<'_> {
         admin_dispatch!(self, actions_page(filter, limit))
     }
 
-    /// R3074001: the ladders on which the profile holds a hand-set rating, Constructed first.
     pub async fn admin_hand_set_get(&mut self, profile_id: &str) -> StoreResult<Vec<HandSetRating>> {
         admin_dispatch!(self, hand_set_get(profile_id))
     }
@@ -257,8 +237,7 @@ impl Tx<'_> {
         admin_dispatch!(self, hand_set_keep(row))
     }
 
-    /// R3074001: ends the ladder's hand-set rating, answering the row it removed, or `None` when
-    /// the ladder was not hand-set.
+    /// R3074001: ends the ladder's hand-set rating, answering the row removed, or `None`.
     pub async fn admin_hand_set_clear(
         &mut self,
         profile_id: &str,
@@ -267,49 +246,44 @@ impl Tx<'_> {
         admin_dispatch!(self, hand_set_clear(profile_id, ladder))
     }
 
-    /// R3074001, §14.11: appends one rating ledger row, always marked `dev`.
     pub async fn admin_rating_grants_append(&mut self, grant: &RatingGrant) -> StoreResult<()> {
         check_dev(grant.dev)?;
         admin_dispatch!(self, rating_grants_append(grant))
     }
 
-    /// R3074001: the profile's rating ledger rows, oldest first.
     pub async fn admin_rating_grants_of(&mut self, profile_id: &str) -> StoreResult<Vec<RatingGrant>> {
         admin_dispatch!(self, rating_grants_of(profile_id))
     }
 
-    /// R3074003: writes a new post. Its id must be free.
     pub async fn admin_posts_create(&mut self, post: &NewsPost) -> StoreResult<()> {
         check_post(post)?;
         admin_dispatch!(self, posts_create(post))
     }
 
-    /// R3074003: the post, taken down or not, or `None`.
     pub async fn admin_posts_get(&mut self, id: &str) -> StoreResult<Option<NewsPost>> {
         admin_dispatch!(self, posts_get(id))
     }
 
-    /// R3074003: the newest `limit` posts, taken down or not, newest first (of two posted at once,
-    /// the one with the lower id first).
+    /// R3074003: the newest `limit` posts, taken down or not, newest first (ties: lower id first).
     pub async fn admin_posts_recent(&mut self, limit: i64) -> StoreResult<Vec<NewsPost>> {
         admin_dispatch!(self, posts_recent(limit))
     }
 
-    /// R3074003, R2875001: the posts standing in `[from, until]` by `posted_at` and not taken down,
-    /// newest first: what `GET /api/news` reads beside `news.json`.
+    /// R3074003, R2875001: the posts standing in `[from, until]` by `posted_at`, not taken down, newest
+    /// first: what `GET /api/news` reads beside `news.json`.
     pub async fn admin_posts_standing(&mut self, from: i64, until: i64) -> StoreResult<Vec<NewsPost>> {
         admin_dispatch!(self, posts_standing(from, until))
     }
 
-    /// R3074003: takes the post down at `at`, answering it as it now stands; `None`, writing
-    /// nothing, when no post has the id or it is down already.
+    /// R3074003: takes the post down at `at`, answering it; `None`, writing nothing, when none has the
+    /// id or it is down already.
     pub async fn admin_posts_take_down(&mut self, id: &str, at: i64) -> StoreResult<Option<NewsPost>> {
         admin_dispatch!(self, posts_take_down(id, at))
     }
 }
 
-/// Migration 0080's foreign keys, in the fake (`db::fake::remove_profile_rows`): the hand-set
-/// ratings and the rating ledger go with their account; an audit row and a post stay and forget it.
+/// Migration 0080's foreign keys, in the fake: hand-set ratings and the rating ledger go with their
+/// account; an audit row and a post stay and forget it.
 pub fn remove_admin_rows(tables: &mut AdminTables, profile_id: &str) {
     tables.hand_set.retain(|row| row.profile_id != profile_id);
     tables.rating_grants.retain(|row| row.profile_id != profile_id);
@@ -325,7 +299,6 @@ pub fn remove_admin_rows(tables: &mut AdminTables, profile_id: &str) {
     }
 }
 
-/// `rows` newest first by `at`, then by `tie` (a later id, or a lower one).
 fn newest_first<T>(
     mut rows: Vec<T>,
     at: impl Fn(&T) -> i64,
@@ -399,7 +372,6 @@ mod pg {
         })
     }
 
-    /// A post's columns, as `post_of` reads them; a macro so each statement stays one literal.
     macro_rules! post_columns {
         () => {
             "id, title, summary, posted_at, posted_by, taken_down_at"
@@ -681,8 +653,6 @@ mod fake {
     use crate::db::store::StoreError;
     use crate::ranked::ladder::Ladder;
 
-    /// The unit fake's two seams (`db::fake`'s `call`): its fault-injection hook, then its race hook,
-    /// each told the method's name.
     fn call<'t>(f: &'t mut FakeTx<'_>, method: &str) -> Result<&'t mut AdminTables, StoreError> {
         crate::db::fake::call(f, method)?;
         Ok(&mut f.tables().admin)
@@ -795,7 +765,7 @@ mod fake {
             .filter(|row| row.profile_id == profile_id)
             .cloned()
             .collect();
-        // Stable: rows written at one time keep the order they were written in, as `order by at, id`.
+        // Stable: rows written at one time keep their order, as `order by at, id`.
         rows.sort_by_key(|row| row.at);
         Ok(rows)
     }

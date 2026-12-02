@@ -1,14 +1,13 @@
-//! The background loops' supervisor. `app::serve` spawns each loop through `spawn_supervised`:
-//! SPEC §9.5's matchmaker sweep, series sweeper and reaper, the retention purge, the bot pool
-//! (R1454) and the store's heartbeat. A panic out of a loop is logged as `loop.crashed`, and a
-//! return (every loop runs until aborted) as `loop.returned`, both alerts; either way the loop
-//! restarts `LOOP_RESTART_DELAY_SECONDS` later. A loop's per-tick `Result` handling is its own,
-//! except that the sweeps feed each step's result to a `FailingStreak`, which raises one alert for
-//! a step that fails on every pass. `api::http::RouteHealth` shares `FailureRun`, its counting core.
+//! The background loops' supervisor. `app::serve` spawns each loop through `spawn_supervised`: SPEC §9.5's
+//! matchmaker sweep, series sweeper and reaper, the retention purge, the bot pool (R1454) and the store's
+//! heartbeat. A panic out of a loop is logged as `loop.crashed`, and a return (every loop runs until
+//! aborted) as `loop.returned`, both alerts; either way the loop restarts `LOOP_RESTART_DELAY_SECONDS`
+//! later. The sweeps feed each step's result to a `FailingStreak`, which raises one alert for a step that
+//! fails on every pass. `api::http::RouteHealth` shares `FailureRun`, its counting core.
 //!
-//! The panic is caught on each poll of the loop's future (`catch_unwind`), as `actor/registry.rs`
-//! catches the engine's, so the loop runs on the supervisor's own task and aborting the returned
-//! handle stops both: an abort during the restart wait starts no replacement.
+//! The panic is caught on each poll of the loop's future (`catch_unwind`), as `actor/registry.rs` does, so
+//! aborting the returned handle stops the loop and the supervisor: an abort during the restart wait starts
+//! no replacement.
 
 use std::future::Future;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -21,8 +20,7 @@ use crate::actor::registry::panic_text;
 use crate::app::now_ms;
 use crate::config::{LOOP_FAILING_ALERT_MS, LOOP_FAILING_ALERT_PASSES, LOOP_RESTART_DELAY_SECONDS};
 
-/// Spawns `run(context.clone())`, restarted with a fresh clone each time it panics or returns; it
-/// ends only when its handle is aborted.
+/// Spawns `run(context.clone())`, restarted with a fresh clone each time it panics or returns.
 pub fn spawn_supervised<T, F, Fut>(name: &'static str, context: T, run: F) -> JoinHandle<()>
 where
     T: Clone + Send + 'static,
@@ -57,8 +55,8 @@ where
     })
 }
 
-/// A run of failures with no success between, and whether it has alerted: the counting core of
-/// `FailingStreak` and `api::http::RouteHealth`, which differ only in what they log.
+/// A run of failures with no success between, and whether it has alerted: the core of `FailingStreak` and
+/// `api::http::RouteHealth`.
 #[derive(Default)]
 pub(crate) struct FailureRun {
     count: u32,
@@ -67,8 +65,8 @@ pub(crate) struct FailureRun {
 }
 
 impl FailureRun {
-    /// One failure at `now`. Answers the run's count and span once, when this failure completes a
-    /// run of at least `min_count` over at least `min_span_ms`; `None` before and after.
+    /// One failure at `now`. Answers the run's count and span once, when it completes a run of at least
+    /// `min_count` over at least `min_span_ms`.
     pub(crate) fn failed(&mut self, now: i64, min_count: u32, min_span_ms: i64) -> Option<(u32, i64)> {
         if self.count == 0 {
             self.since = now;
@@ -81,7 +79,6 @@ impl FailureRun {
         Some((self.count, now - self.since))
     }
 
-    /// One success at `now`: ends the run. Answers its count and span, for a run that had alerted.
     pub(crate) fn ok(&mut self, now: i64) -> Option<(u32, i64)> {
         let ended = self.alerted.then(|| (self.count, now - self.since));
         *self = Self::default();
@@ -89,14 +86,11 @@ impl FailureRun {
     }
 }
 
-/// One sweep step's run of failed passes. Each sweep loop holds one `FailingStreak` per step and
-/// feeds it each pass's result. Once the step has failed on at least `LOOP_FAILING_ALERT_PASSES`
-/// passes in a row over at least `LOOP_FAILING_ALERT_MS`, it raises one alert, `<step>.failing`; the
-/// next success logs `<step>.recovered` at info, only for a streak that alerted, and a later streak
-/// alerts again.
+/// One sweep step's run of failed passes. Once the step has failed on at least `LOOP_FAILING_ALERT_PASSES`
+/// passes in a row over at least `LOOP_FAILING_ALERT_MS`, it raises one alert, `<step>.failing`; the next
+/// success logs `<step>.recovered` at info, only for a streak that alerted, and a later streak alerts again.
 ///
-/// The count lives in the loop's future, so a restart starts it afresh, as `ALERT_WINDOW_MS`'s one
-/// notice an hour per event is per process.
+/// The count lives in the loop's future, so a restart starts it afresh, as `ALERT_WINDOW_MS`'s is per process.
 pub struct FailingStreak {
     step: &'static str,
     failing_event: String,
@@ -105,8 +99,6 @@ pub struct FailingStreak {
 }
 
 impl FailingStreak {
-    /// A streak for `step`: its alert is `<step>.failing`, its recovery `<step>.recovered`. An alert
-    /// issue shows only the event name, so the step is spelled out in it.
     pub fn new(step: &'static str) -> Self {
         Self {
             step,
@@ -116,7 +108,6 @@ impl FailingStreak {
         }
     }
 
-    /// Feeds one pass's result and hands it back for the caller.
     pub fn track<T, E: std::fmt::Display>(&mut self, result: Result<T, E>) -> Result<T, E> {
         match &result {
             Ok(_) => self.ok(),
@@ -125,7 +116,6 @@ impl FailingStreak {
         result
     }
 
-    /// One failed pass; `message` is the alert's text if this pass completes the streak.
     pub fn failed(&mut self, message: &str) {
         if let Some((passes, failing_for)) =
             self.run
@@ -142,7 +132,6 @@ impl FailingStreak {
         }
     }
 
-    /// One good pass: ends the streak, logging the recovery if it had alerted.
     pub fn ok(&mut self) {
         if let Some((passes, failed_for)) = self.run.ok(now_ms()) {
             tracing::info!(

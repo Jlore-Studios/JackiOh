@@ -24,24 +24,21 @@ use jackioh_server::env::{SERVER_ONLY_ENV_VARS, load_env};
 use crate::support::deps::{self, from_json};
 use crate::support::store::{fake, hmac_sha256_hex};
 
-/// R109's allowance, as the server carries it.
+/// R109's allowance.
 const LIMIT: usize = API_REQUESTS_PER_MINUTE;
 
 /// A well-formed code inside R104's alphabet that is never minted.
 const UNMINTED_CODE: &str = "ABCD-EFGH-JKMN-PQRT";
 
-/// The address our own proxy saw, and wrote last.
 const CLIENT: &str = "203.0.113.20";
-/// The socket's peer: the proxy itself, or a direct caller.
 const PEER: &str = "192.0.2.10";
 
-/// `CODE_PEPPER` for every server here; the IP hash is keyed `${CODE_PEPPER}:ip`, and a test that
-/// compares a stored `ipHash` computes the same one (`ip_hash`).
+/// `CODE_PEPPER` for every server here; the IP hash is keyed `${CODE_PEPPER}:ip`.
 const PEPPER: &str = "client-address-test-pepper-of-32-characters-or-more";
 
-/// The test environment: `E2E=1` (the fake store and fixture auth), the compiled-in catalog
-/// version (SURFACE §11.3) and one trusted proxy hop, the deployed server behind the Cloudflare
-/// Worker, which writes `CF-Connecting-IP` as the one entry (wrangler.jsonc).
+/// `E2E=1` (the fake store and fixture auth), the compiled-in catalog version (SURFACE §11.3) and one trusted
+/// proxy hop: the deployed server behind the Cloudflare Worker, which writes `CF-Connecting-IP`
+/// (wrangler.jsonc).
 fn test_env() -> IndexMap<String, String> {
     let mut source = IndexMap::new();
     for (name, value) in [
@@ -59,28 +56,25 @@ fn test_env() -> IndexMap<String, String> {
     source
 }
 
-/// `test_env()` with `TRUSTED_PROXY_HOPS` set to `hops`.
 fn env_with_hops(hops: &str) -> IndexMap<String, String> {
     let mut source = test_env();
     source.insert("TRUSTED_PROXY_HOPS".to_string(), hops.to_string());
     source
 }
 
-/// `deps` as a server with no `TRUSTED_PROXY_HOPS` configured sees them.
 fn env_without_hops() -> IndexMap<String, String> {
     let mut source = test_env();
     source.shift_remove("TRUSTED_PROXY_HOPS");
     source
 }
 
-/// One App and its router. The router is built once, so whatever it keeps per router (the limiter,
-/// the forwarded-for minimum) lasts the test.
+/// One App and its router, built once, so what it keeps per router (the limiter, the forwarded-for minimum)
+/// lasts the test.
 struct Server {
     app: Arc<App>,
     router: axum::Router,
 }
 
-/// One response, read whole.
 struct Reply {
     status: u16,
     text: String,
@@ -99,7 +93,7 @@ impl Reply {
     }
 }
 
-/// A server from `source`, with R144's fixtures wiped so its store starts empty.
+/// A server from `source`, with R144's fixtures wiped.
 async fn server_from(source: &IndexMap<String, String>) -> Server {
     let env = app::load_server_env(source).expect("the test environment loads");
     let app = app::build(env).await.expect("the test app builds");
@@ -111,8 +105,7 @@ async fn server_from(source: &IndexMap<String, String>) -> Server {
 }
 
 impl Server {
-    /// The peer travels as axum's `ConnectInfo`, which the host fills from the socket; `None` is a
-    /// request whose host named no peer.
+    /// The peer travels as axum's `ConnectInfo`; `None` is a request whose host named no peer.
     async fn send(&self, mut request: Request<Body>, peer: Option<&str>) -> Reply {
         if let Some(peer) = peer {
             let ip: IpAddr = peer.parse().expect("a peer address");
@@ -143,13 +136,11 @@ fn json_rows<T: Serialize>(rows: &[T]) -> Vec<Value> {
         .collect()
 }
 
-/// The server's clock (`app::now_ms`): what it stamps rows with and counts its windows on, not the
-/// wall clock, which tokio's test clock does not move.
+/// The server's clock (`app::now_ms`): what it stamps rows with and counts windows on, not the wall clock.
 fn now_ms() -> i64 {
     jackioh_server::app::now_ms()
 }
 
-/// The IP hash of `raw`, keyed as the server keys it.
 fn ip_hash(raw: &str) -> String {
     hmac_sha256_hex(&format!("{PEPPER}:ip"), &raw.trim().to_lowercase())
 }
@@ -175,7 +166,6 @@ fn request(method: &str, path: &str, entries: &[(&str, &str)], body: Body) -> Re
     built
 }
 
-/// A redemption request with exactly the headers given, and nothing added.
 fn redeem_request(token: &str, extra: &[(&str, &str)]) -> Request<Body> {
     let bearer = format!("Bearer {token}");
     let mut entries = vec![
@@ -191,7 +181,6 @@ fn redeem_request(token: &str, extra: &[(&str, &str)]) -> Request<Body> {
     )
 }
 
-/// A request to an `auth: none` route, with exactly the headers given.
 fn open_request(extra: &[(&str, &str)]) -> Request<Body> {
     request("GET", "/api/catalog", extra, Body::empty())
 }
@@ -244,7 +233,6 @@ async fn flood_address(server: &Server, address: &str) {
     }
 }
 
-/// The ip hash of the one attempt `profile_id` has on record.
 async fn attempt_ip_hash(server: &Server, profile_id: &str) -> String {
     let rows: Vec<Value> = json_rows(&fake(&server.app).lock().await.tables.attempts)
         .into_iter()
@@ -256,8 +244,7 @@ async fn attempt_ip_hash(server: &Server, profile_id: &str) -> String {
 
 // The log
 
-/// One logged event. Its name is its `event` field, else its message; a snake_case field name is
-/// read as a camelCase key.
+/// One logged event: named by its `event` field, else its message.
 #[derive(Clone, Debug, Serialize)]
 struct Entry {
     level: String,
@@ -354,8 +341,7 @@ impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for Recording {
     }
 }
 
-/// Records every event this thread logs until the guard drops (`#[tokio::test]` runs the server's
-/// futures on the test's own thread).
+/// Records every event this thread logs until the guard drops.
 fn record() -> (Recording, tracing::subscriber::DefaultGuard) {
     let recording = Recording::default();
     let guard = crate::support::deps::set_log_default(tracing_subscriber::registry().with(recording.clone()));
@@ -754,7 +740,6 @@ mod r190_the_per_ip_keys_behind_a_proxy {
 
 // B12: TRUSTED_PROXY_HOPS in the environment
 
-/// A complete, valid environment for the server (crates/server/.env.example's table), minus the hops.
 fn valid_env() -> IndexMap<String, String> {
     let mut source = IndexMap::new();
     for (name, value) in [
@@ -787,7 +772,6 @@ fn with_hops(source: IndexMap<String, String>, hops: &str) -> IndexMap<String, S
     source
 }
 
-/// Every problem `load_env` reports for `source`, which must be refused.
 fn problems(source: &IndexMap<String, String>) -> String {
     match load_env(source) {
         Ok(_) => panic!("the environment was accepted: {source:?}"),
@@ -908,7 +892,6 @@ mod r190_b12_the_api_forwarded_for_log {
             assert!(!everything.contains(address), "{address}");
         }
 
-        // A second router reports for itself: a second App.
         let second = open_server(&test_env()).await;
         second
             .send(open_request(&[("x-forwarded-for", "203.0.113.67")]), Some(PEER))

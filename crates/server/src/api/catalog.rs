@@ -77,8 +77,9 @@ impl Catalog {
         }
     }
 
-    // §9.4 L6, R164: bans are server state, not catalog data: a card flag would make a ban a new R105
-    // version, and the stale-version rejection would void every saved loadout.
+    // §9.4 L6, R164: bans are server state, not catalog data (nothing in §8 is banned at launch): a card
+    // flag would make a ban a new R105 version, and the stale-version rejection would void every saved
+    // loadout.
     pub fn is_banned(&self, card_id: &str) -> bool {
         self.banned.iter().any(|banned| banned == card_id)
     }

@@ -2445,8 +2445,9 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
 }
 
 
-/// An emote passing the gate runs behind queued actions (MD-D29); with `hears_emotes` active the actor mints
-/// an `Emote` action (nonce `srv-emote-*`, R270). Otherwise it stays R643's cosmetic relay or refusal.
+/// R1127: an emote passing the gate runs behind queued actions (MD-D29); with `hears_emotes` active the
+/// actor mints an `Emote` action (nonce `srv-emote-*`, R270). Otherwise it stays R643's cosmetic relay or
+/// refusal.
 mod r1127_emotes_become_actions_while_heard {
     use super::*;
     use crate::support::engine::TEST_HEARS_EMOTES;

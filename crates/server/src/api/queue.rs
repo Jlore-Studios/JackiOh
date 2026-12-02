@@ -1,14 +1,14 @@
-//! Matchmaking (BUILD M7-T3, SPEC §9.5) in three modes (R257): Best of 1, Conquest (a trio played
-//! as a series, R330, `series.rs`) and All Random (R258); a ticket pairs only within its mode.
-//! Pairing runs on enqueue plus a sweeper, the window widening every 10 s up to `MAX_FAIR_GAP`
-//! (R640001), in R166's order. R1453: with `LADDER_BOTS=on`, a ticket past its fallback time with no
-//! person to pair with gets a ladder bot (for Conquest a series, R641000); R1555000: a queue holding
-//! no ticket kicks off one match between two grinding bots.
+//! Matchmaking (BUILD M7-T3, SPEC §9.5) in three modes (R257): Best of 1, Conquest (a trio played as a
+//! series, R330, `series.rs`) and All Random (R258); a ticket pairs only within its mode. Pairing runs on
+//! enqueue plus a sweeper, the window widening every 10 s up to `MAX_FAIR_GAP` (R640001), in R166's order.
+//! R1453: with `LADDER_BOTS=on`, a ticket past its fallback time with no person to pair with gets a
+//! ladder bot (for Conquest a series, R641000); R1555000: a queue with no ticket kicks off one match
+//! between two grinding bots.
 //!
-//! Two invariants. The deck is frozen at enqueue (§9.4), so an edit while queued cannot change the
-//! game (§9.8). Both tickets are claimed in one atomic statement, `tickets_claim_pair`, before a
-//! match or series is made, so racing matchers cannot pair a ticket twice. Routes (SURFACE §11.2):
-//! `POST`/`DELETE /api/queue` and `GET /api/queue/population` (R640002).
+//! Two invariants. The deck is frozen at enqueue (§9.4), so an edit while queued cannot change the game
+//! (§9.8). Both tickets are claimed in one atomic statement, `tickets_claim_pair`, before a match or
+//! series is made, so racing matchers cannot pair a ticket twice. Routes (SURFACE §11.2): `POST`/`DELETE
+//! /api/queue` and `GET /api/queue/population` (R640002).
 
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Duration;
@@ -44,7 +44,6 @@ use jackioh_shared::bots::fallback::{
 };
 use jackioh_shared::series::{NewSeriesInput, NewSeriesSide};
 
-
 pub(crate) fn new_uuid() -> String {
     SystemIds.uuid()
 }
@@ -61,8 +60,8 @@ pub fn fallback_seconds(ticket_id: &str) -> i64 {
     fallback_seconds_keyed(&FALLBACK_KEY, ticket_id)
 }
 
-/// R1453, R641000: whether the ticket has waited its fallback time. The server's bots pass for
-/// people (R1452), so they wait it out.
+/// R1453, R641000: whether the ticket has waited its fallback time. The server's bots pass for people
+/// (R1452), so they wait it out.
 pub fn fallback_due(ticket: &Ticket, now: i64) -> bool {
     fallback_due_keyed(&FALLBACK_KEY, ticket, now, true)
 }
@@ -71,8 +70,8 @@ pub(crate) fn json_list<T: serde::Serialize>(items: &[T]) -> String {
     serde_json::to_string(items).unwrap_or_default()
 }
 
-/// SPEC §11 R143: a client never supplies a seed, except in end-to-end mode; elsewhere it is
-/// rejected, not ignored. Public so `actor/rooms.rs` shares the rule.
+/// SPEC §11 R143: a client never supplies a seed, except in end-to-end mode; elsewhere it is rejected, not
+/// ignored. Public so `actor/rooms.rs` shares the rule.
 pub fn seed_override_of(app: &App, body: &Value) -> Result<Option<String>, ApiError> {
     let Some(value) = body.get("seed") else {
         return Ok(None);
@@ -107,8 +106,8 @@ fn forget_seed(ticket_id: &str) {
     seeds().shift_remove(ticket_id);
 }
 
-/// SPEC §11 R1989000: a networked spec pins its seats as it pins the seed (R143), `seat: "p1"` or
-/// `"p2"`, refused outside end-to-end mode. A honored pin skips the seed's coin.
+/// R1989000: a networked spec pins its seats as it pins the seed (R143), `seat: "p1"` or `"p2"`, refused
+/// outside end-to-end mode. A honored pin skips the seed's coin.
 pub fn seat_override_of(app: &App, body: &Value) -> Result<Option<jackioh_engine::PlayerId>, ApiError> {
     use jackioh_engine::PlayerId;
     let Some(value) = body.get("seat") else {
@@ -126,7 +125,7 @@ pub fn seat_override_of(app: &App, body: &Value) -> Result<Option<jackioh_engine
     }
 }
 
-/// Ticket id -> the seat its enqueue asked for (R1989000), kept off `Ticket` as the seed is.
+/// Ticket id -> the seat its enqueue asked for (R1989000), kept off `Ticket` like the seed.
 static E2E_SEAT_BY_TICKET: LazyLock<Mutex<IndexMap<String, jackioh_engine::PlayerId>>> =
     LazyLock::new(|| Mutex::new(IndexMap::new()));
 
@@ -144,13 +143,12 @@ fn forget_seat(ticket_id: &str) {
     seat_pins().shift_remove(ticket_id);
 }
 
-/// SPEC §11 R1989000: one draw of the seed on `{seed}:seats` at cursor 0; true seats the
-/// precedence-first side (older ticket, host, the person a bot pairs with) as Player 1.
+/// R1989000: one draw of the seed on `{seed}:seats` at cursor 0; true seats the precedence-first side
+/// (older ticket, host, the person a bot pairs with) as Player 1.
 pub fn seat_coin_p1_first(seed: &str) -> bool {
     jackioh_engine::Rng::new(&format!("{seed}:{SEAT_COIN_LABEL}"), 0).int(2) == 0
 }
 
-/// R1989000: the seat pin for a pair, consumed. The older ticket's pin wins; both entries are dropped.
 fn take_seat_pin_for_pair(a: &Ticket, b: &Ticket) -> Option<bool> {
     use jackioh_engine::PlayerId;
     let (older, younger) = older_first(a, b);
@@ -168,16 +166,14 @@ fn take_seat_pin_for_pair(a: &Ticket, b: &Ticket) -> Option<bool> {
     })
 }
 
-/// SPEC §11 R897000: when each profile with an open ticket was last heard from (epoch ms). Every
-/// signed-in request refreshes its caller, so a silent profile's ticket expires before it can seat
-/// anyone. One per `App`.
+/// R897000: when each profile with an open ticket was last heard from (epoch ms). Every signed-in request
+/// refreshes its caller, so a silent profile's ticket expires before it can seat anyone. One per `App`.
 pub struct QueuePresence {
     born: i64,
     heard: Mutex<IndexMap<String, i64>>,
 }
 
 impl QueuePresence {
-    /// Nothing expires before the server has listened one window.
     pub fn new() -> QueuePresence {
         QueuePresence {
             born: now_ms(),
@@ -199,8 +195,6 @@ impl QueuePresence {
             .shift_remove(profile_id);
     }
 
-    /// Forgets each profile unheard from for longer than `QUEUE_TICKET_STALE_MS` that owns no `open`
-    /// ticket.
     pub fn sweep(&self, now: i64, open: &[Ticket]) {
         let owners: IndexSet<&str> = open.iter().map(|ticket| ticket.profile_id.as_str()).collect();
         self.heard
@@ -211,8 +205,6 @@ impl QueuePresence {
             });
     }
 
-    /// Whether the server has listened one full `QUEUE_TICKET_STALE_MS`, so a restart cancels
-    /// nothing on its first sweep.
     pub fn expiry_due(&self, now: i64) -> bool {
         now - self.born >= QUEUE_TICKET_STALE_MS
     }
@@ -232,9 +224,9 @@ impl Default for QueuePresence {
     }
 }
 
-/// SPEC §11 R1996000: the readout last counted, kept `QUEUE_READOUT_CACHE_TTL_SECONDS` so every
-/// waiting client's polls share one count (it names nobody, R640002). Readouts that miss together
-/// each count; the last to finish is kept. One per `App`.
+/// R1996000: the readout last counted, kept `QUEUE_READOUT_CACHE_TTL_SECONDS` so every waiting client's
+/// polls share one count (it names nobody, R640002). Readouts that miss together each count; the last to
+/// finish is kept. One per `App`.
 #[derive(Default)]
 pub struct KeptReadout {
     kept: Mutex<Option<(i64, Value)>>,
@@ -261,8 +253,8 @@ fn older_first<'a>(a: &'a Ticket, b: &'a Ticket) -> (&'a Ticket, &'a Ticket) {
     if a_first { (a, b) } else { (b, a) }
 }
 
-/// One pair of a sweep whose claim or start failed, and the error its caller answers with. A lost
-/// claim race is no failure.
+/// One pair of a sweep whose claim or start failed, and the error its caller answers with. A lost claim
+/// race is no failure.
 pub struct FailedStart {
     pub ticket_ids: Vec<String>,
     pub error: ApiError,
@@ -273,7 +265,6 @@ pub struct SweepReport {
     pub failed: Vec<FailedStart>,
 }
 
-/// The seed for a pair, consumed: the older ticket's seed wins and both entries are dropped.
 fn take_seed_for_pair(a: &Ticket, b: &Ticket) -> Option<String> {
     let (older, younger) = older_first(a, b);
     let mut map = seeds();
@@ -285,9 +276,8 @@ fn take_seed_for_pair(a: &Ticket, b: &Ticket) -> Option<String> {
 
 // ---- Enqueue ----
 
-/// §9.5's enqueue, its checks in §9.5's order: a player already in a match (or a series, R264) or
-/// queued is told so before their deck is validated. `seed` (R143) and `seat` (R1989000) are
-/// end-to-end only.
+/// §9.5's enqueue, its checks in §9.5's order: a player already in a match (or a series, R264) or queued
+/// is told so before their deck is validated. `seed` (R143) and `seat` (R1989000) are end-to-end only.
 async fn enqueue_ticket(
     app: &App,
     profile: &Profile,
@@ -295,8 +285,8 @@ async fn enqueue_ticket(
     seed: Option<String>,
     seat: Option<jackioh_engine::PlayerId>,
 ) -> Result<Ticket, ApiError> {
-    // §9.5's "not in a match or a series": a 1v1 match, a series not over (R264) or a live co-op
-    // match (R1065000). `AuthLevel::Active` did the account half (§9.4's gate).
+    // §9.5's "not in a match or a series": a 1v1 match, a series not over (R264) or a live co-op match
+    // (R1065000). `AuthLevel::Active` did the account half (§9.4's gate).
     assert_free_to_play(app, &profile.id).await?;
     let open = one_tx!(app.db, |t| t.tickets_open_for_profile(&profile.id).await?)?;
     if let Some(open) = open {
@@ -312,8 +302,8 @@ async fn enqueue_ticket(
     let frozen = freeze_choice(app, &profile.id, choice).await?;
 
     let (mode, deck, portrait, deck_slots, trio, lean) = match frozen {
-        // §9.4, §9.5: frozen; the saved deck is never read again. R642: the portrait freezes with
-        // it, and R1834002 its slots.
+        // §9.4, §9.5: frozen; the saved deck is never read again. R642: the portrait freezes with it, and
+        // R1834002 its slots.
         FrozenChoice::Bo1 { deck } => (
             QueueMode::Bo1,
             deck.cards.clone(),
@@ -323,14 +313,12 @@ async fn enqueue_ticket(
             None,
         ),
         FrozenChoice::Bo3 { trio } => (QueueMode::Bo3, Vec::new(), None, None, Some(*trio), None),
-        // R1372, R924000: the lean waits in the ticket for the deal.
         FrozenChoice::Random { lean } => (QueueMode::Random, Vec::new(), None, None, None, lean),
     };
     let ticket = Ticket {
         id: new_uuid(),
         profile_id: profile.id.clone(),
-        // R2778000: the rating on the ladder the mode plays for.
-        rating: profile.glicko(ladder_of_mode(mode)).rating,
+        rating: profile.glicko(ladder_of_mode(mode)).rating, // R2778000: the mode's ladder
         mode,
         deck,
         portrait,
@@ -350,8 +338,8 @@ async fn enqueue_ticket(
     }
     .await;
     if let Err(error) = inserted {
-        // `tickets_profile_queued_key` (migration 0004) is the race-proof half of "not already
-        // queued": two simultaneous enqueues both pass the read above and one loses here.
+        // `tickets_profile_queued_key` (migration 0004) is the race-proof half of "not already queued":
+        // two simultaneous enqueues both pass the read above and one loses here.
         let existing = one_tx!(app.db, |t| t.tickets_open_for_profile(&profile.id).await?)?;
         if let Some(existing) = existing {
             return Err(ApiError::with_details(
@@ -367,7 +355,6 @@ async fn enqueue_ticket(
     if let Some(seed) = seed {
         seeds().insert(ticket.id.clone(), seed);
     }
-    // R1989000, the same for a pin.
     if let Some(seat) = seat {
         seat_pins().insert(ticket.id.clone(), seat);
     }
@@ -383,15 +370,15 @@ async fn enqueue_ticket(
 
 // ---- Pairing ----
 
-/// §9.5's widening window for one ticket. It stops at `MAX_FAIR_GAP` (R640001), so two people
-/// further apart never pair.
+/// §9.5's widening window for one ticket. It stops at `MAX_FAIR_GAP` (R640001), so two people further
+/// apart never pair.
 fn window_for(ticket: &Ticket, now: i64) -> f64 {
     let waited_seconds = (now - ticket.enqueued_at).max(0) as f64 / MS_PER_SECOND as f64;
     rating_window(waited_seconds)
 }
 
-/// §9.5: the gap has to sit inside *both* windows, so the longer waiter cannot drag a fresh opponent
-/// into a match their own window would refuse. R257: and the two are of one mode.
+/// §9.5: the gap has to sit inside *both* windows, so the longer waiter cannot drag a fresh opponent into
+/// a match their own window would refuse. R257: and the two are of one mode.
 fn qualifies(a: &Ticket, b: &Ticket, now: i64) -> bool {
     if a.profile_id == b.profile_id {
         return false;
@@ -414,9 +401,9 @@ fn trio_of(ticket: &Ticket) -> Result<FrozenTrio, ApiError> {
     }
 }
 
-/// R890000: undoes a pair's start by letting go only the seats that point at this match, then the
-/// `open` skeleton; a rival match's flag stays, as do the tickets' claims. R1523000: the ledger lets
-/// go once the clears have landed; failed clears leave both held until the reaper frees them (R1450).
+/// R890000: undoes a pair's start by letting go only the seats that point at this match, then the `open`
+/// skeleton; a rival match's flag stays, as do the tickets' claims. R1523000: the ledger lets go once the
+/// clears landed; failed clears leave both held until the reaper frees them (R1450).
 async fn cleanup_pair_start(app: &App, a_profile_id: &str, b_profile_id: &str, match_id: &str) {
     let cleanup = async {
         let mut tx = app.db.begin(None).await?;
@@ -442,11 +429,10 @@ pub(crate) async fn discard_open(app: &App, match_id: &str) -> Result<(), ApiErr
 }
 
 /// R259: a Conquest pair becomes a series, its first game's id the one `tickets_claim_pair` reserved
-/// (R263); nobody is put in a match until both have picked a deck (`series.rs`). Series p1 is
-/// R1989000's coin winner.
+/// (R263); nobody is put in a match until both have picked a deck (`series.rs`). Series p1 is R1989000's
+/// coin winner.
 async fn start_paired_series(app: &App, a: &Ticket, b: &Ticket, match_id: &str) -> Result<(), ApiError> {
     let (older, younger) = older_first(a, b);
-    // R1523000: both sides' seats, or neither, before anything is written.
     let series_id = new_uuid();
     let lease = match app.seats.reserve(
         &[&older.profile_id, &younger.profile_id],
@@ -464,8 +450,8 @@ async fn start_paired_series(app: &App, a: &Ticket, b: &Ticket, match_id: &str) 
             return Err(already_in_match());
         }
     };
-    // R143 and R259: the server mints the series seed (each game's is `{seed_base}:{n}`), unless an
-    // end-to-end enqueue supplied one. R1989000: sides index 0 is the coin winner; R335 alternates.
+    // R143, R259: the server mints the series seed (each game's is `{seed_base}:{n}`) unless an end-to-end
+    // enqueue supplied one. R1989000: sides index 0 is the coin winner; R335 alternates.
     let seed_base = take_seed_for_pair(a, b).unwrap_or_else(new_seed);
     let older_is_p1 = take_seat_pin_for_pair(a, b).unwrap_or_else(|| seat_coin_p1_first(&seed_base));
     let (p1, p2) = if older_is_p1 {
@@ -491,10 +477,10 @@ async fn start_paired_series(app: &App, a: &Ticket, b: &Ticket, match_id: &str) 
             catalog_version: app.catalog.version.clone(),
             ranked: true,
         };
-        // One transaction, so the series row and `start_series`'s stale-ticket cancels land together:
-        // a half-landed 'picking' row would hold both players out of the queue until the deadline (R333).
+        // One transaction, so the series row and `start_series`'s stale-ticket cancels land together: a
+        // half-landed 'picking' row would hold both players out of the queue until the deadline (R333).
         let mut tx = app.db.begin(None).await?;
-        // R1523000: a newer server holds the seats once the epoch has moved on; nothing is written.
+        // R1523000: a newer server holds the seats once the epoch moved on; nothing is written.
         tx.seats_fence(app.seats.epoch()).await?;
         let series = start_series(app, input, &mut tx).await?;
         tx.commit().await?;
@@ -525,8 +511,8 @@ async fn start_paired_series(app: &App, a: &Ticket, b: &Ticket, match_id: &str) 
     Ok(())
 }
 
-/// The All Random deck R258 deals one seat from the match seed, leaning on the set that seat's
-/// ticket picked (R1372, R924000).
+/// The All Random deck R258 deals one seat from the match seed, leaning on the set that seat's ticket
+/// picked (R1372, R924000).
 fn dealt_deck(seed: &str, seat: &str, lean: Option<LeanPick>) -> Vec<String> {
     crate::actor::engine::deal_random_deck(
         &format!("{seed}:{seat}-deck"),
@@ -548,9 +534,9 @@ async fn held_win_rates(app: &App, held: &mut Option<WinRateTable>) -> WinRateTa
         .clone()
 }
 
-/// Creates the paired match, or for Conquest the series, from two claimed tickets. Best of 1 plays
-/// the frozen decks and portraits (R642); All Random (R258) deals both from the seed and each
-/// ticket's lean (R1372, R924000), so `(seed, decks, log)` replays it.
+/// Creates the paired match, or for Conquest the series, from two claimed tickets. Best of 1 plays the
+/// frozen decks and portraits (R642); All Random (R258) deals both from the seed and each ticket's lean
+/// (R1372, R924000), so `(seed, decks, log)` replays it.
 async fn start_paired_match(
     app: &Arc<App>,
     a: &Ticket,
@@ -561,7 +547,6 @@ async fn start_paired_match(
     if a.mode == QueueMode::Bo3 {
         return start_paired_series(app, a, b, match_id).await;
     }
-    // R1523000: both seats, or neither, before anything is written.
     let lease = match app
         .seats
         .reserve(&[&a.profile_id, &b.profile_id], Seat::Match(match_id.to_string()))
@@ -573,9 +558,7 @@ async fn start_paired_match(
             return Err(already_in_match());
         }
     };
-    // R143: the server mints the seed, unless an end-to-end enqueue supplied one.
     let seed = take_seed_for_pair(a, b).unwrap_or_else(new_seed);
-    // R1989000: a pin, else the seed's coin, seats the older ticket. All Random deals stay seat-keyed.
     let (older, younger) = older_first(a, b);
     let older_is_p1 = take_seat_pin_for_pair(a, b).unwrap_or_else(|| seat_coin_p1_first(&seed));
     let (p1, p2) = if older_is_p1 {
@@ -618,8 +601,8 @@ async fn start_paired_match(
         },
     );
 
-    // `Registry::start` creates the row (R79's clocks), promoting to `live` the `open` skeleton, which
-    // satisfies `profiles.current_match_id`'s foreign key for the `set_in_match` writes (§9.5) made first.
+    // `Registry::start` creates the row (R79's clocks), promoting the `open` skeleton to `live`; the
+    // skeleton satisfies `profiles.current_match_id`'s foreign key for the earlier `set_in_match` writes.
     {
         let mut tx = app.db.begin(None).await?;
         if let Err(error) = tx.seats_fence(app.seats.epoch()).await {
@@ -627,21 +610,20 @@ async fn start_paired_match(
             cleanup_pair_start(app, &a.profile_id, &b.profile_id, match_id).await;
             return Err(ApiError::from(error));
         }
-        // §9.5: in-match state is set here and cleared by `results.rs` at every ending. Both seats
-        // are claimed compare-and-set (R890000): a refusal is drift, and dropping `tx` rolls both back.
+        // §9.5: in-match state is set here and cleared by `results.rs` at every ending. Both seats are
+        // claimed compare-and-set (R890000): a refusal is drift, and dropping `tx` rolls both back.
         let a_seated = tx.profiles_set_in_match(&a.profile_id, Some(match_id)).await?;
         let b_seated = tx.profiles_set_in_match(&b.profile_id, Some(match_id)).await?;
         if !a_seated || !b_seated {
             tracing::error!(event = "seats.drift", source = "compare-and-set", matchId = %match_id);
-            // Dropped first: the fake store's lock is held by this transaction, and the cleanup
-            // begins its own.
+            // Dropped first: the fake store's lock is held by this transaction, and the cleanup begins
+            // its own.
             drop(tx);
             cleanup_pair_start(app, &a.profile_id, &b.profile_id, match_id).await;
             return Err(already_in_match());
         }
         tx.commit().await?;
     }
-    // R1523000: the record holds both seats now, so the ledger does.
     lease.commit();
 
     let started = app
@@ -661,8 +643,8 @@ async fn start_paired_match(
         )
         .await;
     if let Err(error) = started {
-        // The flags have committed: a failed start would lock both players out until the reaper's
-        // sweep (R1450), so undo it now.
+        // The flags have committed: a failed start would lock both players out until the reaper's sweep
+        // (R1450), so undo it now.
         cleanup_pair_start(app, &a.profile_id, &b.profile_id, match_id).await;
         return Err(error);
     }
@@ -678,9 +660,9 @@ async fn start_paired_match(
 
 /// One pairing sweep. R166: the oldest ticket is paired first, against the oldest opponent its window
 /// admits, not the closest in rating; ties break on ticket id. A failed claim or start is logged
-/// (`queue.start_failed`) and the sweep moves on; only its opening reads can make it `Err`.
-/// R5159000: an open ticket of another catalog version is canceled first. R5418000: an enqueue awaits
-/// it through `app::spawn_start`; the matchmaker loop calls it directly.
+/// (`queue.start_failed`) and the sweep moves on; only its opening reads can make it `Err`. R5159000: an
+/// open ticket of another catalog version is canceled first. R5418000: an enqueue awaits it through
+/// `app::spawn_start`; the matchmaker loop calls it directly.
 pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
     let now = now_ms();
     let mut tx = app.db.begin(None).await?;
@@ -697,16 +679,14 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
         });
     }
 
-    // SPEC §11 R5159000: a ticket enqueued under another catalog version waited through a card patch
-    // and its frozen deck was checked against cards no longer played, so it is canceled before any
-    // pair or bot start. The cancel takes the claims' fence (R1523000): a draining older server must
-    // not cancel the newer server's tickets.
+    // R5159000: a ticket enqueued under another catalog version waited through a card patch, its frozen
+    // deck checked against cards no longer played: canceled before any pair or bot start. The cancel takes
+    // the claims' fence (R1523000): a draining older server must not cancel the newer server's tickets.
     let (current, outdated): (Vec<Ticket>, Vec<Ticket>) = open
         .into_iter()
         .partition(|ticket| ticket.catalog_version == app.catalog.version);
     open = current;
     if !outdated.is_empty() {
-        // Each cancel is its own transaction.
         tx.commit().await?;
         for ticket in &outdated {
             let canceled: Result<(), StoreError> = async {
@@ -728,7 +708,6 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
                         catalogVersion = %ticket.catalog_version,
                     );
                 }
-                // A newer server holds the seats: its sweep judges this ticket.
                 Err(StoreError::Fenced) => {}
                 Err(error) => return Err(error.into()),
             }
@@ -742,10 +721,10 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
         tx = app.db.begin(None).await?;
     }
 
-    // SPEC §11 R897000: a ticket unheard from for longer than `QUEUE_TICKET_STALE_MS` is canceled
-    // before pairing, so an absent player is never seated nor takes a phantom ranked loss. A profile
-    // never heard from gets `enqueued_at`'s grace; a restarted server judges nothing until it has
-    // listened one window. `tickets_cancel` only closes an open ticket, so a claim landed since stands.
+    // R897000: a ticket unheard from for over `QUEUE_TICKET_STALE_MS` is canceled before pairing, so an
+    // absent player is never seated nor takes a phantom ranked loss. A profile never heard from gets
+    // `enqueued_at`'s grace; a restarted server judges nothing until it has listened one window. A claim
+    // landed since stands (`tickets_cancel` closes only an open ticket).
     if app.queue_presence.expiry_due(now) {
         let mut live = Vec::with_capacity(open.len());
         let mut stale = Vec::new();
@@ -784,8 +763,8 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
         }
     }
 
-    // §9.5's "not in a match" holds at pairing too: a ticket whose owner joined a room match, a
-    // series (R264) or a live co-op match (R1065000) must not become a second match.
+    // §9.5's "not in a match" holds at pairing too: a ticket whose owner joined a room match, a series
+    // (R264) or a live co-op match (R1065000) must not become a second match.
     let owners: Vec<String> = open.iter().map(|ticket| ticket.profile_id.clone()).collect();
     let mut busy: IndexSet<String> = tx
         .profiles_get_many(&owners)
@@ -794,7 +773,6 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
         .filter(|profile| profile.in_match_id.is_some())
         .map(|profile| profile.id)
         .collect();
-    // R641000: the sides of every series not over, a bot's included.
     let in_series: IndexSet<String> = tx
         .series_active()
         .await?
@@ -802,7 +780,6 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
         .flat_map(|series| [series.sides.0.profile_id, series.sides.1.profile_id])
         .collect();
     busy.extend(in_series.iter().cloned());
-    // R1065000: a live co-op match sets no in-match flag.
     let in_duos = tx.presence_in_duos(&owners).await?;
     busy.extend(in_duos.into_keys());
     tx.commit().await?;
@@ -841,7 +818,6 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
             // guess; only a `true` here gives this process the right to create a match.
             let claimed: Result<bool, ApiError> = async {
                 let mut tx = app.db.begin(None).await?;
-                // R1523000: a server a newer one has taken the epoch from claims nothing.
                 tx.seats_fence(app.seats.epoch()).await?;
                 let won = tx.tickets_claim_pair(&a.id, &b.id, &match_id, now).await?;
                 tx.commit().await?;
@@ -850,8 +826,8 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
             .await;
             let won = match claimed {
                 Ok(won) => won,
-                // A failed claim ends that pair, not the sweep: both tickets are marked taken so no
-                // later iteration retries them.
+                // A failed claim ends that pair, not the sweep: both tickets are marked taken so no later
+                // iteration retries them.
                 Err(error) => {
                     tracing::warn!(event = "queue.start_failed", matchId = %match_id, tickets = %json_list(&[a.id.clone(), b.id.clone()]), message = %error.message);
                     report.failed.push(FailedStart {
@@ -864,7 +840,6 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
                 }
             };
             if !won {
-                // Another matcher got one of them. Never create a match for a ticket we did not claim.
                 let still = one_tx!(app.db, |t| t.tickets_get(&a.id).await?)?;
                 if still.is_none_or(|ticket| ticket.status != TicketStatus::Open) {
                     taken.insert(a.id.clone());
@@ -876,7 +851,6 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
 
             taken.insert(a.id.clone());
             taken.insert(b.id.clone());
-            // SPEC §11 R897000: both tickets left `open`; their presence goes with them.
             app.queue_presence.forget(&a.profile_id);
             app.queue_presence.forget(&b.profile_id);
             match start_paired_match(app, a, b, &match_id, table).await {
@@ -884,8 +858,6 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
                     report.made += 1;
                     break;
                 }
-                // A failed start ends that pair, not the sweep: `start_paired_match` already freed both
-                // players.
                 Err(error) => {
                     tracing::warn!(event = "queue.start_failed", matchId = %match_id, tickets = %json_list(&[a.id.clone(), b.id.clone()]), message = %error.message);
                     report.failed.push(FailedStart {
@@ -898,7 +870,7 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
         }
     }
 
-    // R1453: only after every pair of people this sweep could make, so a person always comes before a bot.
+    // R1453: only after every pair of people this sweep could make, so a person always precedes a bot.
     if app.env.ladder_bots {
         let bot_made = pair_with_bots(
             app,
@@ -918,8 +890,8 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
 
 /// R1453: pairs each ticket still open and past its fallback time, oldest first, with the bot
 /// `choose_bot` names, claimed in one statement (`tickets_claim_for_bot`; a Conquest ticket's in
-/// `start_bot_series`, R641000). A lost claim waits for the next sweep; failures are collected into
-/// `failed`; only the opening `bots_list` can make it `Err`.
+/// `start_bot_series`, R641000). A lost claim waits for the next sweep; failures go in `failed`; only the
+/// opening `bots_list` can make it `Err`.
 async fn pair_with_bots(
     app: &Arc<App>,
     open: &[Ticket],
@@ -955,7 +927,6 @@ async fn pair_with_bots(
         let match_id = new_uuid();
         if ticket.mode == QueueMode::Bo3 {
             match start_bot_series(app, ticket, bot, &match_id, now).await {
-                // SPEC §11 R897000: the ticket left `open`; its presence goes with it.
                 Ok(true) => {
                     app.queue_presence.forget(&ticket.profile_id);
                 }
@@ -977,7 +948,6 @@ async fn pair_with_bots(
         }
         // R5351000: the statistics before any seat or claim, so the ticket stays open while they load.
         let table = held_win_rates(app, win_rates).await;
-        // R1523000: the person's seat and the bot's, or neither, before the claim.
         let Ok(lease) = app.seats.reserve(
             &[&ticket.profile_id, &bot.profile_id],
             Seat::Match(match_id.clone()),
@@ -1025,9 +995,9 @@ async fn pair_with_bots(
     Ok(made)
 }
 
-/// R641000: the ranked (R604) series a Conquest ticket and its bot play, the claim and the series row
-/// in one transaction; between games the series alone holds the bot. Series p1 is R1989000's coin
-/// winner (R335). False when the bot has no trio or the claim lost.
+/// R641000: the ranked (R604) series a Conquest ticket and its bot play, the claim and the series row in
+/// one transaction; between games the series alone holds the bot. Series p1 is R1989000's coin winner
+/// (R335). False when the bot has no trio or the claim lost.
 async fn start_bot_series(
     app: &Arc<App>,
     ticket: &Ticket,
@@ -1039,7 +1009,6 @@ async fn start_bot_series(
     let Some(bot_trio) = bot.trio.clone() else {
         return Ok(false);
     };
-    // R1523000: both sides' seats, or neither, before the claim.
     let series_id = new_uuid();
     let Ok(lease) = app.seats.reserve(
         &[&ticket.profile_id, &bot.profile_id],
@@ -1058,8 +1027,6 @@ async fn start_bot_series(
     if !won {
         return Ok(false);
     }
-    // R143 and R259: the server mints the series seed, unless an end-to-end enqueue supplied one.
-    // R1989000: sides index 0 is the coin winner.
     let seed_base = seeds().shift_remove(&ticket.id).unwrap_or_else(new_seed);
     let pin = seat_pins().shift_remove(&ticket.id);
     let person_is_p1 = pin
@@ -1111,10 +1078,10 @@ async fn start_bot_series(
     Ok(true)
 }
 
-/// R1453: the ranked (R604) match a ticket and its claimed bot play, seated by the seed's coin
-/// (R1989000). Best of 1 plays the frozen deck against a bot deck from the seed (`{seed}:bot-deck`);
-/// All Random deals both seats (R258, R642), the bot's with no lean. `lease` holds both seats in the
-/// ledger (R1523000) until the record holds them too.
+/// R1453: the ranked (R604) match a ticket and its claimed bot play, seated by the seed's coin (R1989000).
+/// Best of 1 plays the frozen deck against a bot deck from the seed (`{seed}:bot-deck`); All Random deals
+/// both seats (R258, R642), the bot's with no lean. `lease` holds both seats in the ledger (R1523000)
+/// until the record holds them too.
 async fn start_bot_match(
     app: &Arc<App>,
     ticket: &Ticket,
@@ -1124,7 +1091,6 @@ async fn start_bot_match(
     win_rates: WinRateTable,
 ) -> Result<(), ApiError> {
     let seed = seeds().shift_remove(&ticket.id).unwrap_or_else(new_seed);
-    // R1989000: the seed's coin seats the person and the bot, the person's pin first.
     let pin = seat_pins().shift_remove(&ticket.id);
     let person_is_p1 = pin
         .map(|seat| seat == jackioh_engine::PlayerId::P1)
@@ -1150,10 +1116,9 @@ async fn start_bot_match(
         },
         deck_slots: if random { None } else { ticket.deck_slots.clone() },
     };
-    // Everything after the claim lets both go if it fails, as the claim already seated the bot; else
-    // only the stale-start release (R1454) or the open-row sweep (R1450) would. The player's seat is
-    // compare-and-set (R890000): a room join that seated them since loses it. The transaction ends
-    // before the cleanup begins its own (the fake store's lock).
+    // Everything after the claim lets both go if it fails, as the claim already seated the bot; else only
+    // the stale-start release (R1454) or the open-row sweep (R1450) would. The player's seat is
+    // compare-and-set (R890000): a room join that seated them since loses it. The transaction ends before
     let seated: Result<bool, ApiError> = async {
         let mut tx = app.db.begin(None).await?;
         tx.seats_fence(app.seats.epoch()).await?;
@@ -1167,11 +1132,9 @@ async fn start_bot_match(
     }
     .await;
     match seated {
-        // R1523000: the record holds both seats now, so the ledger does.
         Ok(true) => lease.commit(),
         Ok(false) => {
             tracing::error!(event = "seats.drift", source = "compare-and-set", matchId = %match_id);
-            // Nothing was committed: undo the claim.
             cleanup_pair_start(app, &ticket.profile_id, &bot.profile_id, match_id).await;
             return Err(already_in_match());
         }
@@ -1204,7 +1167,6 @@ async fn start_bot_match(
                 deck_slots: picked.slots,
             }
         };
-        // The row is seat-ordered, index 0 is p1, whoever the coin gave it to.
         let seats = if person_is_p1 {
             (human, bot_seat)
         } else {
@@ -1248,9 +1210,8 @@ async fn start_bot_match(
 /// R1555000: kicks off a ranked (R604) Best-of-1 match between two bots when fewer than
 /// `BOT_VS_BOT_MAX_LIVE` are live, no ticket is open, a bot is grinding, none ended in the last
 /// `BOT_VS_BOT_MIN_GAP_SECONDS`, and `choose_bot_pair` names a pair, claimed in one statement
-/// (`bots_claim_pair`). R1989000: the seed's coin seats them; rated as any bot game (R610, R611,
-/// R640000). A bot match a restart cut off is folded back first (§9.5). `bots_list` loads only once
-/// every check has passed.
+/// (`bots_claim_pair`). R1989000: the seed's coin seats them; rated as any bot game (R610, R611, R640000).
+/// A bot match a restart cut off is folded back first (§9.5).
 pub async fn kick_off_bot_match(app: &Arc<App>, now: i64) -> Result<Option<String>, ApiError> {
     let (states, queued) = {
         let mut tx = app.db.begin(None).await?;
@@ -1304,8 +1265,8 @@ pub async fn kick_off_bot_match(app: &Arc<App>, now: i64) -> Result<Option<Strin
     };
     let match_id = new_uuid();
     let players = (grinder.profile_id.clone(), opponent.profile_id.clone());
-    // R1523000: both bots' seats, or neither, before the claim; a bot another door took since the
-    // read (a rematch, a person's fallback) is a claim that loses.
+    // R1523000: both bots' seats, or neither, before the claim; a bot another door took since the read
+    // (a rematch, a person's fallback) is a claim that loses.
     let Ok(lease) = app
         .seats
         .reserve(&[&players.0, &players.1], Seat::Match(match_id.clone()))
@@ -1324,7 +1285,6 @@ pub async fn kick_off_bot_match(app: &Arc<App>, now: i64) -> Result<Option<Strin
     lease.commit();
 
     let seed = new_seed();
-    // R1989000: the seed's coin seats the grinder and its opponent.
     let grinder_is_p1 = seat_coin_p1_first(&seed);
     let (grinder_player, opponent_player) = if grinder_is_p1 {
         (jackioh_engine::PlayerId::P1, jackioh_engine::PlayerId::P2)
@@ -1345,7 +1305,6 @@ pub async fn kick_off_bot_match(app: &Arc<App>, now: i64) -> Result<Option<Strin
         })
     };
     let started = async {
-        // The row is seat-ordered, index 0 is p1.
         let grinder_seat = seat(grinder, grinder_player)?;
         let opponent_seat = seat(opponent, opponent_player)?;
         let seats = if grinder_is_p1 {
@@ -1384,23 +1343,22 @@ pub async fn kick_off_bot_match(app: &Arc<App>, now: i64) -> Result<Option<Strin
 }
 
 /// §9.5: "Pairing runs on enqueue plus a sweeper every few seconds" (R108,
-/// `MATCHMAKER_SWEEP_INTERVAL_SECONDS`); `app.rs` spawns it (SURFACE §11.2). A sweep starts one
-/// interval after the last, on tokio's clock, so a test drives it with `tokio::time::advance`.
+/// `MATCHMAKER_SWEEP_INTERVAL_SECONDS`); `app.rs` spawns it (SURFACE §11.2). A sweep starts one interval
+/// after the last, on tokio's clock, so a test drives it with `tokio::time::advance`.
 pub async fn run_matchmaker(app: Arc<App>) {
-    // A sweep that fails on every pass for a while is an alert.
     let mut failing = FailingStreak::new("matchmaker");
     loop {
         tokio::time::sleep(Duration::from_secs(MATCHMAKER_SWEEP_INTERVAL_SECONDS as u64)).await;
-        // R1454: a bot (and its player) a cut-off start still holds is let go before the sweep,
-        // whatever `LADDER_BOTS` says now.
+        // R1454: a bot (and its player) a cut-off start still holds is let go before the sweep, whatever
+        // `LADDER_BOTS` says now.
         if let Err(error) = crate::bots::pool::release_stale_starts(&app, now_ms()).await {
             tracing::warn!(event = "bots.start.release_failed", message = %error);
         }
         if let Err(error) = failing.track(try_pair(&app).await) {
             tracing::warn!(event = "matchmaker.sweep_failed", message = %error.message);
         }
-        // R1555000: after the sweep, so a ticket it could pair is never left for a bot match, and
-        // only with the queue empty.
+        // R1555000: after the sweep, so a ticket it could pair is never left for a bot match, and only
+        // with the queue empty.
         if app.env.ladder_bots
             && let Err(error) = kick_off_bot_match(&app, now_ms()).await
         {
@@ -1411,10 +1369,10 @@ pub async fn run_matchmaker(app: Arc<App>) {
 
 // ---- Routes ----
 
-/// `POST /api/queue` (active, §9.4's gate: a pending account gets 403 before this runs): §9.5's
-/// enqueue, pairing in the request so a player who pairs at once learns it from the response; the
-/// sweep runs on a task the request awaits (R5418000). Takes `&Arc<App>` where SURFACE §11.2 writes
-/// `&App`, as `Registry::start` does.
+/// `POST /api/queue` (active, §9.4's gate: a pending account gets 403 before this runs): §9.5's enqueue,
+/// pairing in the request so a player who pairs at once learns it from the response; the sweep runs on a
+/// task the request awaits (R5418000). Takes `&Arc<App>` where SURFACE §11.2 writes `&App`, as
+/// `Registry::start` does.
 pub async fn enqueue(app: &Arc<App>, req: Req) -> ApiResult {
     enqueue_route(app, req).await
 }
@@ -1425,14 +1383,13 @@ async fn enqueue_route(app: &Arc<App>, req: Req) -> ApiResult {
     let seed = seed_override_of(app, &req.body)?;
     let seat = seat_override_of(app, &req.body)?;
     let ticket = enqueue_ticket(app, &profile, &choice, seed, seat).await?;
-    // R5418000: the sweep pairs every open ticket and each claimed pair's start takes several
-    // commits. It runs on a task of its own (R5296000's), so a request cut off midway leaves each
-    // pair started or undone by `start_paired_match`'s cleanup.
+    // R5418000: the sweep pairs every open ticket and each claimed pair's start takes several commits. It
+    // runs on a task of its own (R5296000's), so a request cut off midway leaves each pair started or
+    // undone by `start_paired_match`'s cleanup.
     let sweep_app = Arc::clone(app);
     let report = crate::app::spawn_start(app, async move { try_pair(&sweep_app).await })
         .await
         .map_err(|error| ApiError::internal(format!("the sweep stopped: {error}")))??;
-    // Only a caller whose own ticket failed answers with its error; others read their status below.
     if let Some(own) = report
         .failed
         .into_iter()
@@ -1447,8 +1404,6 @@ async fn enqueue_route(app: &Arc<App>, req: Req) -> ApiResult {
         .as_ref()
         .map(|current| current.status)
         .unwrap_or(ticket.status);
-    // A paired Conquest ticket's `match_id` is game 1's reserved id, which no one can open yet: the
-    // player goes to the series to pick a deck.
     let paired = status == TicketStatus::Matched;
     let series_id = if paired && ticket.mode == QueueMode::Bo3 {
         tx.series_active_for(&profile.id).await?.map(|series| series.id)
@@ -1489,7 +1444,6 @@ async fn dequeue_route(app: &App, req: Req) -> ApiResult {
     };
     tx.tickets_cancel(&ticket.id, now_ms()).await?;
     tx.commit().await?;
-    // R143: a canceled ticket is never paired, so its seed goes with it. R1989000: and its seat pin.
     forget_seed(&ticket.id);
     forget_seat(&ticket.id);
     app.queue_presence.forget(&profile.id);
@@ -1498,8 +1452,8 @@ async fn dequeue_route(app: &App, req: Req) -> ApiResult {
 }
 
 /// R640002: the expected wait in seconds of `waits_ms` (each a claimed ticket's wait): the
-/// `QUEUE_WAIT_QUANTILE` of them, rounded up to the next whole `QUEUE_WAIT_STEP_SECONDS` (a wait on
-/// a step goes to the next, so "under" holds). `None` below `QUEUE_WAIT_MIN_SAMPLES`.
+/// `QUEUE_WAIT_QUANTILE` of them, rounded up to the next whole `QUEUE_WAIT_STEP_SECONDS` (a wait on a
+/// step goes to the next, so "under" holds). `None` below `QUEUE_WAIT_MIN_SAMPLES`.
 pub fn expected_wait_seconds(waits_ms: &[i64]) -> Option<i64> {
     if waits_ms.len() < QUEUE_WAIT_MIN_SAMPLES {
         return None;
@@ -1512,11 +1466,10 @@ pub fn expected_wait_seconds(waits_ms: &[i64]) -> Option<i64> {
 }
 
 /// `GET /api/queue/population` (user, §9.5): the readout instead of an endless spinner. `AuthLevel::User`
-/// because it holds aggregates that name nobody (§9.4's "no queue" is about joining); `None` would give an
-/// anonymous caller a live-traffic feed. R640002: per mode (R257), the expected wait of tickets claimed
-/// in the last `QUEUE_READOUT_WINDOW_SECONDS` (null when too few) and the games that ended in it, bot
-/// ones included; no count of open tickets. R1996000: counted at most once per
-/// `QUEUE_READOUT_CACHE_TTL_SECONDS` (`KeptReadout`).
+/// because it holds aggregates naming nobody (§9.4's "no queue" is about joining); `None` would give an
+/// anonymous caller a live-traffic feed. R640002: per mode (R257), the expected wait of tickets claimed in
+/// the last `QUEUE_READOUT_WINDOW_SECONDS` (null when too few) and the games that ended in it, bot ones
+/// included; no open-ticket count. R1996000: counted at most once per `QUEUE_READOUT_CACHE_TTL_SECONDS`.
 pub async fn population(app: &Arc<App>, _req: Req) -> ApiResult {
     population_route(app).await
 }

@@ -1,20 +1,16 @@
 //! Rematch offers after a finished non-series match (SPEC §9.5, R672). Surface contract:
-//! docs/v0.3.0/SURFACE.md §11.2. Either seat may offer, normal or double-or-nothing; a game is made
-//! only when both seats offer equal stakes. A Conquest series game offers none: its continue flow
-//! owns what comes next.
+//! docs/v0.3.0/SURFACE.md §11.2. Either seat may offer, normal or double-or-nothing; a game is made only
+//! when both offer equal stakes. A Conquest series game offers none: its continue flow owns what follows.
 //!
-//! R1372, R924000: an All Random rematch deals fresh decks on each seat's latest "More cards from"
-//! pick (`leanSet`, or R1372's `leanNewest` from an older client); a Best-of-1 one replays its frozen
-//! decks. R1638000: a match on another catalog version
-//! is `409 update_required` before any offer is recorded (§9.4). R2685000: an offer counts only
-//! within `REMATCH_OFFER_TTL_MS` of the match's `finished_at`, as a co-op Play again's (R1398000).
-//! Offers live in memory, one book per `App`: a restart drops them and both clients re-offer.
-//! Responses carry only stakes, presence booleans and ids (CLAUDE.md rule 7).
+//! R1372, R924000: an All Random rematch deals fresh decks on each seat's latest "More cards from" pick
+//! (`leanSet`, or R1372's `leanNewest`); a Best-of-1 one replays its frozen decks. R1638000: a match on
+//! another catalog version is `409 update_required` before any offer is recorded (§9.4). R2685000: an
+//! offer counts only within `REMATCH_OFFER_TTL_MS` of `finished_at`, as a co-op Play again's (R1398000).
+//! Offers live in memory, one book per `App`: a restart drops them. Responses carry only stakes,
+//! presence booleans and ids (CLAUDE.md rule 7).
 //!
-//! The rules are `jackioh_shared::host::rematch`'s, pure (#3101): which stakes are asked, which offers
-//! are refused before they are recorded, the window an offer is taken in, what two equal offers make and
-//! who is answered what. This module is the request's shape, the store reads the facts come from, the
-//! start of the game and the telling of a live actor.
+//! The rules are `jackioh_shared::host::rematch`'s, pure; this module is the request's shape, the store
+//! reads, the game start and the telling of a live actor.
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -36,19 +32,16 @@ use crate::app::{App, now_ms};
 use crate::db::store::{MatchRow, MatchStatus, Profile, ProfileKind, QueueMode, StartMatchInput};
 use crate::seats::Seat;
 
-// R672: the stakes of an offer are the rematch host's (`jackioh_shared::host::rematch`, #3101).
 pub use jackioh_shared::host::rematch::{RematchStakes, STAKE_DOUBLE, STAKE_NORMAL};
 
-/// `POST /api/matches/:matchId/rematch`: the created game, or null while the seats disagree.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct RematchOfferBody {
     pub match_id: Option<String>,
 }
 
-/// `GET /api/matches/:matchId/rematch`: both offers, the opponent's presence, the created game, and
-/// the mode a rematch of this match plays (R1372: the death screen offers "More cards from the
-/// newest set" only beside an All Random one).
+/// `GET /api/matches/:matchId/rematch`: both offers, the opponent's presence, the created game and the
+/// mode a rematch plays (R1372: "More cards from the newest set" only beside All Random).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct RematchStatusBody {
@@ -59,9 +52,7 @@ pub struct RematchStatusBody {
     pub mode: QueueMode,
 }
 
-/// R672's offers, by the finished match's id: rendezvous state for two sockets, not rows. One per
-/// `App` (`App::rematch_offers`), like `QueuePresence`, so parallel tests never share offers and one
-/// test's sweep never reaches another's.
+/// R672's offers by finished match id: rendezvous state for two sockets, not rows. One per `App`.
 #[derive(Default)]
 pub struct RematchOffers(Mutex<RematchBook>);
 
@@ -72,21 +63,17 @@ fn offers(app: &App) -> MutexGuard<'_, RematchBook> {
         .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-/// For the tests; nothing in `src/` calls it.
 pub fn rematch_offer_count(app: &App) -> usize {
     offers(app).len()
 }
 
-/// Sweeps expired rematch offers older than `REMATCH_OFFER_TTL_MS` with no live actor.
 pub fn sweep_rematch_offers(app: &App, now: i64) -> usize {
-    // R3213000: the book is a leaf lock, taken under nothing but an actor's own (which reads it to tell
-    // its seats), so the live matches are read before it, never under it.
+    // R3213000: the book is a leaf lock, under nothing but an actor's own: read live matches before it.
     let live: IndexSet<String> = app.matches.live().into_iter().collect();
     offers(app).sweep(now, |match_id| live.contains(match_id))
 }
 
-/// R3213000: what each seat of `match_id` is told of its rematch at `now`, in seat order, under one look at
-/// the book. Public so the tests read it too.
+/// R3213000: what each seat of `match_id` is told of its rematch at `now`, in seat order, under one look.
 pub fn rematch_seen(app: &App, match_id: &str, now: i64) -> PerPlayer<RematchSeen> {
     let mut book = offers(app);
     let p1 = book.seen(match_id, PlayerId::P1, now);
@@ -94,7 +81,6 @@ pub fn rematch_seen(app: &App, match_id: &str, now: i64) -> PerPlayer<RematchSee
     PerPlayer::new(p1, p2)
 }
 
-/// R3213000: the book changed for `match_id`: its live actor tells each open seat its status again.
 fn tell_seats(app: &App, match_id: &str) {
     if let Some(actor) = app.matches.get(match_id) {
         actor.tell_rematch();
@@ -102,8 +88,7 @@ fn tell_seats(app: &App, match_id: &str) {
 }
 
 /// R5296000: the claim on `finished`'s rematch of `generation` while its create runs. Dropped however the
-/// create ends, it gives the claim back (which keeps a game `made` published), then tells the seats
-/// (R3213000: the book's lock let go first).
+/// create ends, it gives the claim back (keeping a `made` game published), then tells the seats (R3213000).
 struct Creating {
     app: Arc<App>,
     finished: String,
@@ -111,7 +96,6 @@ struct Creating {
 }
 
 impl Creating {
-    /// Publishes the made game, both seats flagged in it; the drop that follows tells the seats.
     fn made(self, id: &str) {
         offers(&self.app).made(&self.finished, self.generation, id);
     }
@@ -124,8 +108,7 @@ impl Drop for Creating {
     }
 }
 
-// Small private copies (fullsend rule 5): the error shapes
-
+// Private copies (fullsend rule 5): the error shapes
 fn no_such_match() -> ApiError {
     ApiError::new(ApiErrorCode::NotFound, "no such match")
 }
@@ -137,8 +120,7 @@ fn series_game() -> ApiError {
     )
 }
 
-/// R1638000: a card patch went live since the match began, for a 1v1 rematch and a co-op Play again.
-/// `details` are the co-op join's.
+/// R1638000: a card patch went live since the match began (1v1 rematch and co-op Play again).
 pub(crate) fn cards_changed(app: &App, played_on: &str) -> ApiError {
     ApiError::with_details(
         ApiErrorCode::UpdateRequired,
@@ -147,11 +129,8 @@ pub(crate) fn cards_changed(app: &App, played_on: &str) -> ApiError {
     )
 }
 
-// R1285000, R2685000: whether a finished match's rematch window is open at `now` is the rematch host's
-// rule, and so is the co-op Play again's and the reaper's.
+// R1285000, R2685000: whether the rematch window is open at `now` is the rematch host's rule.
 pub(crate) use jackioh_shared::host::rematch::in_rematch_window;
-
-// Offers
 
 fn stakes_of(body: &Value) -> Result<RematchStakes, ApiError> {
     stakes_requested(body.get("stakes").and_then(Value::as_f64)).ok_or_else(|| {
@@ -162,7 +141,6 @@ fn stakes_of(body: &Value) -> Result<RematchStakes, ApiError> {
     })
 }
 
-/// The error a refusal before the offer is recorded answers with.
 fn refusal_error(app: &App, refusal: RematchRefusal, played_on: &str) -> ApiError {
     match refusal {
         RematchRefusal::DoubleRequiresRanked => ApiError::new(
@@ -199,8 +177,7 @@ async fn create_rematch(
 ) -> Result<(), ApiError> {
     let random = mode == QueueMode::Random;
     let seed = new_seed();
-    // R1989000, R1834002: the seats swap, and the finished match's slots are judged again by the new
-    // loadout (`jackioh_shared::host::rematch::next_seats`).
+    // R1989000, R1834002: the seats swap and slots are judged again by the new loadout.
     let seats = crate::actor::engine::run_pinned(Default::default(), || {
         jackioh_shared::host::rematch::next_seats(
             &jackioh_shared::host::rematch::FinishedSeats {
@@ -221,10 +198,10 @@ async fn create_rematch(
         )
     });
 
-    // Refuse before minting anything: a seat that found another game meanwhile keeps that game.
-    // R1523000: both seats, or neither, reserved in one step; a seat that holds a match, a series
-    // not over or a live co-op match refuses with no details, since it may be the other player's
-    // (R1065000). Every undo below that runs before the commit gives them back as the lease drops.
+    // Refuse before minting anything: a seat that found another game meanwhile keeps it. R1523000: both
+    // seats, or neither, reserved in one step; a seat holding a match, an unfinished series or a live
+    // co-op match refuses with no details, as it may be the other player's (R1065000). Every undo before
+    // the commit gives them back as the lease drops.
     let lease = app
         .seats
         .reserve(
@@ -250,9 +227,9 @@ async fn create_rematch(
         tx.commit().await?;
     }
 
-    // R639000: a ladder bot is claimed for its rematch in one step, as the fallback claims one for a
-    // ticket (R1453): free and not retired, whatever its schedule says. One claimed meanwhile, or any
-    // while `LADDER_BOTS` is off, answers as a seat that found another game.
+    // R639000: a ladder bot is claimed for its rematch in one step, as the fallback claims one (R1453):
+    // free, not retired, whatever its schedule. One claimed meanwhile, or any while `LADDER_BOTS` is off,
+    // answers as a seat that found another game.
     if !bots.is_empty() {
         if !app.env.ladder_bots {
             return Err(already_in_match());
@@ -276,7 +253,6 @@ async fn create_rematch(
         tx.commit().await?;
     }
 
-    // A failed start leaves nothing behind: the caller clears the offer claim and the seats re-offer.
     let started = app
         .matches
         .start(
@@ -285,10 +261,8 @@ async fn create_rematch(
                 match_id: match_id.to_string(),
                 seed: seed.clone(),
                 catalog_version: finished.catalog_version.clone(),
-                // The rematch is ranked exactly when the finished match was (§9.5).
                 ranked: finished.ranked.unwrap_or(false),
                 mode: Some(mode),
-                // Absent reads as 1 downstream; only a double writes its stakes.
                 stake: if stakes == STAKE_DOUBLE {
                     Some(i64::from(stakes))
                 } else {
@@ -300,8 +274,6 @@ async fn create_rematch(
         )
         .await;
     if let Err(error) = started {
-        // R639000: the claimed bot is let go and its skeleton discarded, as `queue.rs` lets go a bot
-        // whose fallback start failed.
         if !bots.is_empty() {
             let cleanup = async {
                 let mut tx = app.db.begin(None).await?;
@@ -319,19 +291,16 @@ async fn create_rematch(
         return Err(error);
     }
 
-    // After the start, not before: the row is what the in-match reference points at
-    // (`profiles_current_match_id_fkey`), so flagging first fails on Postgres. Each seat is
-    // claimed compare-and-set (R890000): a seat taken during the start loses here instead of
-    // being seated twice, and the taken seat keeps its game and tickets.
+    // After the start: the row is what the in-match reference points at (`profiles_current_match_id_fkey`),
+    // so flagging first fails on Postgres. Each seat is claimed compare-and-set (R890000): a seat taken
+    // during the start loses instead of being seated twice.
     let seated = async {
         let mut tx = app.db.begin(None).await?;
-        // R1523000: a newer server holds the seats once the epoch has moved on; nothing is written.
         tx.seats_fence(app.seats.epoch()).await?;
         let mut taken: Option<String> = None;
         for seat in [&seats.0, &seats.1] {
-            // A seat the claim already holds (R639000's bots, seated for this match before the
-            // start) reads back as seated: only a flag pointing elsewhere loses. The read is
-            // only for equality; the compare-and-set stays the guard.
+            // A seat the claim already holds (R639000's bots) reads back as seated; only a flag pointing
+            // elsewhere loses. The compare-and-set stays the guard.
             let held = tx
                 .profiles_get_many(std::slice::from_ref(&seat.profile_id))
                 .await?;
@@ -342,7 +311,7 @@ async fn create_rematch(
                 taken = Some(seat.profile_id.clone());
                 break;
             }
-            // A stray open ticket would block the re-queue M7-T1 promises after this game ends.
+            // A stray open ticket would block the re-queue M7-T1 promises.
             if let Some(ticket) = tx.tickets_open_for_profile(&seat.profile_id).await? {
                 tx.tickets_cancel(&ticket.id, now_ms()).await?;
             }
@@ -351,13 +320,11 @@ async fn create_rematch(
         Ok::<_, ApiError>(taken)
     }
     .await;
-    // A seat taken mid-start (the compare-and-set's refusal), a fenced write and a failed write all
-    // undo the rematch: kept without its flags it would refuse every socket and end in a draw nobody
-    // played. Erasing the live match with no result (R679) lets `on delete set null` release the
-    // winner seat's flag and any bot flags `bots_claim_for_rematch` set; a taken seat is untouched.
+    // A seat taken mid-start, a fenced write and a failed write all undo the rematch: kept without its
+    // flags it would refuse every socket and end in a draw nobody played. Erasing the live match with no
+    // result (R679) lets `on delete set null` release the winner's flag and any bot flags.
     let refused = match seated {
         Err(error) => {
-            // A fenced write (`unavailable`) is a newer server taking over, not a failure.
             if error.code != ApiErrorCode::Unavailable {
                 tracing::error!(
                     event = "rematch.in_match_failed",
@@ -387,18 +354,15 @@ async fn create_rematch(
 }
 
 async fn rematch_mode(app: &App, finished: &MatchRow) -> Result<QueueMode, ApiError> {
-    // A series game never reaches here, so `bo3` is a store that lost a row: refuse it like one.
     let mode = one_tx!(app.db, |t| t.matches_mode_of(&finished.id).await?)?;
     if mode == Some(QueueMode::Bo3) {
         return Err(series_game());
     }
-    // A match nothing made: replay its frozen decks as a Best of 1 rather than refuse it.
     Ok(mode.unwrap_or(QueueMode::Bo1))
 }
 
-/// R5296000: the create `claim` holds, of `finished`'s rematch, on its own task (`app::spawn_start`), so a
-/// request cut off midway still ends it made, or undone and its claim given back. The new game's id is
-/// published only once both seats are flagged in it.
+/// R5296000: the create `claim` holds, on its own task (`app::spawn_start`), so a cut-off request still
+/// ends made, or undone with its claim given back. The id is published once both seats are flagged.
 async fn make_game(
     app: Arc<App>,
     finished: MatchRow,
@@ -411,13 +375,10 @@ async fn make_game(
     let mode = rematch_mode(&app, &finished).await?;
     create_rematch(&app, &finished, mode, stakes, leans, &new_id).await?;
     claim.made(&new_id);
-    // R1442: the offer that made the rematch, among the finished match's signals.
     crate::actor::telemetry::note_rematch(&app, &finished.id, seat, true).await;
     Ok(())
 }
 
-/// The match a `:matchId` route names and the caller's seat in it, or the 404 anyone else gets
-/// (§9.1): a missing match and another profile's match answer the same.
 async fn callers_match(app: &App, req: &Req, profile: &Profile) -> Result<(MatchRow, PlayerId), ApiError> {
     let match_id = req.params.get("matchId").map(String::as_str).unwrap_or("");
     let found = one_tx!(app.db, |t| t.matches_get(match_id).await?)?;
@@ -430,13 +391,10 @@ async fn callers_match(app: &App, req: &Req, profile: &Profile) -> Result<(Match
     Ok((match_row, seat))
 }
 
-/// Whether the match was a game of a Conquest series (`series_with_game`).
 async fn is_series_game(app: &App, match_id: &str) -> Result<bool, ApiError> {
     let series = one_tx!(app.db, |t| t.series_with_game(match_id).await?)?;
     Ok(series.is_some())
 }
-
-// Routes
 
 /// `POST /api/matches/:matchId/rematch` (active): offers or meets a rematch (§9.4, §9.1).
 pub async fn offer_rematch(app: &Arc<App>, req: Req) -> ApiResult {
@@ -446,11 +404,9 @@ pub async fn offer_rematch(app: &Arc<App>, req: Req) -> ApiResult {
 async fn offer_rematch_route(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let stakes = stakes_of(&req.body)?;
-    // R1372, R924000: absent is no lean, so an offer from a client before it is a plain rematch.
     let lean = lean_of(&req.body)?;
     let (match_row, seat) = callers_match(app, &req, &profile).await?;
-    // §9.13 (#3727): a daily game's rematch is a new daily challenge (`POST /api/daily/challenges`),
-    // never a live game started from here.
+    // §9.13 (#3727): a daily game's rematch is a new daily challenge (`POST /api/daily/challenges`).
     if one_tx!(app.db, |t| t.daily_games_get(&match_row.id).await?)?.is_some() {
         return Ok(json(
             409,
@@ -468,7 +424,6 @@ async fn offer_rematch_route(app: &Arc<App>, req: Req) -> ApiResult {
     ))
 }
 
-/// Submits a rematch offer for a ladder bot (R639000, R1372).
 pub async fn offer_for_bot(
     app: &Arc<App>,
     match_id: &str,
@@ -485,7 +440,6 @@ pub async fn offer_for_bot(
     offer_as(app, &match_row, seat, stakes, None).await
 }
 
-/// Handles a rematch offer for `seat`, creating a game if matched (R639000).
 async fn offer_as(
     app: &Arc<App>,
     match_row: &MatchRow,
@@ -493,8 +447,7 @@ async fn offer_as(
     stakes: RematchStakes,
     lean: Option<LeanPick>,
 ) -> Result<Option<String>, ApiError> {
-    // R672, R1638000: refused before the offer is recorded, so nothing is kept and no rematch is made.
-    // Whether the match was a series game is read only for a match that is over, as it always was.
+    // R672, R1638000: refused before the offer is recorded. Series membership is read only if finished.
     let finished = match_row.status == MatchStatus::Finished;
     let series_game = finished && is_series_game(app, &match_row.id).await?;
     check_offer(&OfferFacts {
@@ -507,9 +460,9 @@ async fn offer_as(
     .map_err(|refusal| refusal_error(app, refusal, &match_row.catalog_version))?;
 
     let now = now_ms();
-    // One new game per pair of equal offers: the check and the claim are one step under one lock, so two
-    // offers landing together cannot mint two games; the claim names no game until its create made it
-    // (R5296000). R2685000: an offer past the finished match's window lapses silently.
+    // One new game per pair of equal offers: check and claim are one step under one lock, so two landing
+    // together cannot mint two; the claim names no game until its create made it (R5296000). R2685000: an
+    // offer past the window lapses silently.
     let outcome = offers(app).offer(
         &match_row.id,
         match_row.finished_at,
@@ -521,8 +474,8 @@ async fn offer_as(
     );
 
     let match_id = match outcome {
-        // R2685000: a lapsed offer records nothing, tells no actor and makes no game: the entry that
-        // already made one is how a seat that offers or polls late still learns where to go.
+        // R2685000: a lapsed offer records nothing; the entry that already made a game tells a late seat
+        // where to go.
         OfferOutcome::Lapsed { answered } => return Ok(answered),
         OfferOutcome::Waiting { answered } => answered,
         OfferOutcome::Claimed {
@@ -530,8 +483,7 @@ async fn offer_as(
             generation,
             leans,
         } => {
-            // R5296000: the create outlives this request, and its claim, held from here, tells the seats
-            // however it ends (R3213000: the offer stands while a failed create's claim is given back).
+            // R5296000: the create outlives this request; its claim tells the seats however it ends.
             let claim = Creating {
                 app: Arc::clone(app),
                 finished: match_row.id.clone(),
@@ -554,19 +506,18 @@ async fn offer_as(
             return Ok(Some(new_id));
         }
     };
-    // R1442: the offer, which made no rematch, among the finished match's signals.
+    // R1442: the offer, which made no rematch, among the match's signals.
     crate::actor::telemetry::note_rematch(app, &match_row.id, seat, false).await;
     if match_id.is_none()
         && let Some(actor) = app.matches.get(&match_row.id)
     {
         actor.on_rematch_offer(seat, stakes);
     }
-    // R3213000: each open seat of the finished match is told the book as it is now.
     tell_seats(app, &match_row.id);
     Ok(match_id)
 }
 
-/// `GET /api/matches/:matchId/rematch` (active): rematch status for caller's seat (§9.1).
+/// `GET /api/matches/:matchId/rematch` (active): the caller's rematch status (§9.1).
 pub async fn rematch_status(app: &Arc<App>, req: Req) -> ApiResult {
     rematch_status_route(app, req).await
 }
@@ -574,11 +525,9 @@ pub async fn rematch_status(app: &Arc<App>, req: Req) -> ApiResult {
 async fn rematch_status_route(app: &App, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let (match_row, seat) = callers_match(app, &req, &profile).await?;
-    // A finished series game offers no rematch: the Conquest continue flow owns what comes next.
     if is_series_game(app, &match_row.id).await? {
         return Err(series_game());
     }
-    // §9.13 (#3727): a daily game's rematch is a new daily challenge, never a live rematch.
     if one_tx!(app.db, |t| t.daily_games_get(&match_row.id).await?)?.is_some() {
         return Ok(json(
             409,
@@ -588,19 +537,16 @@ async fn rematch_status_route(app: &App, req: Req) -> ApiResult {
             } }),
         ));
     }
-    // R1638000: refused before the book is read, as an offer is refused before it is recorded.
     if match_row.catalog_version != app.catalog.version {
         return Err(cards_changed(app, &match_row.catalog_version));
     }
 
     let seen = offers(app).seen(&match_row.id, seat, now_ms());
     let presence = app.matches.presence_of(&match_row.id);
-    // R1372: the mode a rematch would play, read as the rematch itself reads it.
     let mode = rematch_mode(app, &match_row).await?;
     let status = RematchStatusBody {
         you_offered: seen.you_offered,
         opponent_offer: seen.opponent_offer,
-        // Gone whenever no live actor holds the match or the opponent's socket closed.
         opponent_here: presence.is_some_and(|presence| presence[seat.opponent()]),
         match_id: seen.match_id,
         mode,

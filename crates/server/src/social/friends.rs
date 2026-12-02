@@ -1,18 +1,17 @@
 //! Friends and blocks (SPEC S7, B43–B46).
 //!
 //! - `GET /api/friends`: the caller's friends with their status (B47), requests and blocks.
-//! - `POST /api/friends/requests` `{username}` (B43): looked up by sign-in name (R1443).
-//!   A request the other side already sent is accepted at once (B44).
+//! - `POST /api/friends/requests` `{username}` (B43): looked up by sign-in name (R1443). A request the
+//!   other side already sent is accepted at once (B44).
 //! - `POST /api/friends/requests/:id/accept` makes the friendship; decline/cancel deletes it;
 //!   `DELETE /api/friends/:profileId` ends it (B45), canceling challenges and shares (R1689000).
-//! - `POST /api/blocks` `{profileId}` (B46): ends friendships, requests, challenges, shares,
-//!   the notifications between the two, either way (R4348000), watches (B50, B52) and mutes
-//!   emotes (R1351000). `DELETE /api/blocks/:profileId` lifts it.
+//! - `POST /api/blocks` `{profileId}` (B46): ends friendships, requests, challenges, shares, the
+//!   notifications between the two, either way (R4348000), watches (B50, B52) and mutes emotes
+//!   (R1351000). `DELETE /api/blocks/:profileId` lifts it.
 //!
-//! `GET /api/friends` reads everything in one transaction (`presence::standings`, and one read of the
-//! online friends' open lobbies, R3732001). R3214000: each
-//! change nudges the `/ws/social` sockets of the accounts whose list it changed (`friends`), and one
-//! that ends a friendship or a challenge pushes both their social reads.
+//! `GET /api/friends` reads in one transaction (`presence::standings`, one read of the online friends'
+//! open lobbies, R3732001). R3214000: each change nudges the `/ws/social` sockets of the accounts whose
+//! list it changed, and one that ends a friendship or a challenge pushes both their social reads.
 
 use std::sync::Arc;
 
@@ -36,7 +35,6 @@ use crate::social::watch::{revoke_between, revoke_blocked};
 use crate::social::{PlayerRef, created, iso, no_content, not_found, param, profiles_by_id, refused};
 use crate::username::sign_in_name;
 
-/// S7's `Friend`: a friend as the list shows them.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Friend {
@@ -45,21 +43,16 @@ pub struct Friend {
     pub status: Status,
     pub match_id: Option<String>,
     pub watchable: bool,
-    /// R2881000: `match_id` is a co-op game, watched on the co-op board; left off while false.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub duos: bool,
-    /// When the friendship began, ISO-8601.
     pub since: String,
-    /// R3732001: when an offline friend's last heartbeat was, ISO-8601; left off while they are
-    /// online or in a match, and when presence kept none.
+    /// R3732001: when an offline friend's last heartbeat was, ISO-8601; left off when none is known.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last_seen_at: Option<String>,
-    /// R3732001: the turn of the 1v1 match the friend is in, while the viewer may watch it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub turn: Option<i32>,
-    /// R3732001: the code of an online friend's lobby (R3730000) with an empty seat and which
-    /// has not started, which the friend may enter as anyone holding the code may.
     #[serde(skip_serializing_if = "Option::is_none")]
+    /// R3732001: the code of an online friend's open lobby (R3730000).
     pub lobby_code: Option<String>,
 }
 
@@ -86,7 +79,6 @@ impl Friend {
     }
 }
 
-/// S7's `FriendRequest`.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct FriendRequest {
@@ -96,9 +88,8 @@ pub struct FriendRequest {
     pub created_at: String,
 }
 
-/// B46, B53 and the rest of S7: whether the two are friends that neither has blocked, the one
-/// relation chat, challenges and shares are open between. (A block ends the friendship, so the
-/// second read only guards a row written around it.)
+/// B46, B53 and the rest of S7: whether the two are friends that neither has blocked, the relation chat,
+/// challenges and shares are open between.
 pub(crate) async fn are_friends(tx: &mut Tx<'_>, x: &str, y: &str) -> Result<bool, StoreError> {
     if x == y || tx.friends_get(x, y).await?.is_none() {
         return Ok(false);
@@ -106,12 +97,11 @@ pub(crate) async fn are_friends(tx: &mut Tx<'_>, x: &str, y: &str) -> Result<boo
     Ok(!tx.blocks_between(x, y).await?)
 }
 
-/// The order the list is shown in: by name, then tag, then id, so it reads the same each time.
 fn by_name(a: &Profile, b: &Profile) -> std::cmp::Ordering {
     (&a.username_key, a.username_tag, &a.id).cmp(&(&b.username_key, b.username_tag, &b.id))
 }
 
-/// `GET /api/friends` (B47, B55): `{ friends, incoming, outgoing, blocked }`.
+/// `GET /api/friends` (B47, B55).
 pub async fn get_friends(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
 
@@ -143,8 +133,6 @@ pub async fn get_friends(app: &Arc<App>, req: Req) -> ApiResult {
         .map(|(profile, _)| profile.clone())
         .collect();
     let standing = standings(&mut tx, app, &me, &listed).await?;
-    // R3732001: one read of the open lobbies of every online friend; the newest of a host's is the
-    // one their row names.
     let online: Vec<String> = listed
         .iter()
         .filter(|profile| {
@@ -200,7 +188,6 @@ pub async fn get_friends(app: &Arc<App>, req: Req) -> ApiResult {
     })))
 }
 
-/// `POST /api/friends/requests` `{username}` (B43, B44): `201 {requestId}`.
 pub async fn post_request(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let typed = str(&req.body, "username")?;
@@ -250,7 +237,6 @@ pub async fn post_request(app: &Arc<App>, req: Req) -> ApiResult {
         return refused(409, "friend_cap", "Your friend list is full.");
     }
 
-    // B44: they asked first, so this is their request accepted.
     if let Some(theirs) = tx.friends_request_between(&target.id, &me).await? {
         if tx.friends_count(&target.id).await? >= MAX_FRIENDS {
             return refused(409, "friend_cap", "Their friend list is full.");
@@ -262,7 +248,7 @@ pub async fn post_request(app: &Arc<App>, req: Req) -> ApiResult {
             "friends.added",
             json!({ "profileId": me, "friendProfileId": target.id, "mutual": true }),
         );
-        // R4039000: the one who asked first is told their request was taken.
+        // R4039000: the one who asked first is told their request was taken; R4233000: marking its row read.
         notify(
             app,
             vec![Notice::new(
@@ -273,7 +259,6 @@ pub async fn post_request(app: &Arc<App>, req: Req) -> ApiResult {
             )],
         )
         .await;
-        // R4233000: taking their request answers it, marking its row read, after the add committed.
         mark_subject(
             app,
             &me,
@@ -314,8 +299,8 @@ pub async fn post_request(app: &Arc<App>, req: Req) -> ApiResult {
 }
 
 /// `POST /api/friends/requests/:id/accept` (B45): `200 {friend}`. Only the request's recipient may
-/// accept it; anyone else, and an id no request holds, is 404. Past `MAX_FRIENDS` on either side,
-/// 409 `friend_cap`, and the request stays.
+/// accept it; anyone else, and an unknown id, is 404. Past `MAX_FRIENDS` on either side: 409
+/// `friend_cap`, and the request stays.
 pub async fn accept_request(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let request_id = param(&req, "id");
@@ -357,7 +342,6 @@ pub async fn accept_request(app: &Arc<App>, req: Req) -> ApiResult {
         )],
     )
     .await;
-    // R4233000: accepting the request marks its row read, after the add committed.
     mark_subject(
         app,
         &me,
@@ -370,17 +354,14 @@ pub async fn accept_request(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(crate::api::http::ok(json!({ "friend": to_json(&friend)? })))
 }
 
-/// `POST /api/friends/requests/:id/decline` (B45): its recipient deletes it. 204, or 404.
 pub async fn decline_request(app: &Arc<App>, req: Req) -> ApiResult {
     remove_request(app, req, |request, me| request.to_profile == me).await
 }
 
-/// `DELETE /api/friends/requests/:id` (B45): its sender cancels it. 204, or 404.
 pub async fn cancel_request(app: &Arc<App>, req: Req) -> ApiResult {
     remove_request(app, req, |request, me| request.from_profile == me).await
 }
 
-/// Deletes the request `:id` when `mine` says the caller holds the side that may.
 async fn remove_request(app: &App, req: Req, mine: fn(&FriendRequestRow, &str) -> bool) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let request_id = param(&req, "id");
@@ -393,7 +374,6 @@ async fn remove_request(app: &App, req: Req, mine: fn(&FriendRequestRow, &str) -
     tx.commit().await?;
     nudge_friends(app, &[&request.from_profile, &request.to_profile]);
     if request.to_profile == me {
-        // R4233000: a decline answers the request, marking its row read.
         mark_subject(
             app,
             &me,
@@ -403,8 +383,8 @@ async fn remove_request(app: &App, req: Req, mine: fn(&FriendRequestRow, &str) -
         )
         .await;
     } else {
-        // R5535000: a sender's cancel marks nothing, but the row no longer counts: the recipient's
-        // tabs drop its toast, then hear the count without it.
+        // R5535000: a sender's cancel marks nothing, but the row no longer counts: the recipient's tabs
+        // drop its toast.
         send_notification_gone(
             app,
             &request.to_profile,
@@ -416,9 +396,9 @@ async fn remove_request(app: &App, req: Req, mine: fn(&FriendRequestRow, &str) -
     Ok(no_content())
 }
 
-/// `DELETE /api/friends/:profileId` (B45): ends the friendship, if there is one, and with it the
-/// replay shares between the two (B52), every open challenge between them, its room freed
-/// (R1689000), and a watch of either by the other (B50). 204 either way.
+/// `DELETE /api/friends/:profileId` (B45): ends the friendship, and with it the replay shares between
+/// the two (B52), every open challenge between them (R1689000), and a watch of either by the other
+/// (B50). 204 either way.
 pub async fn remove_friend(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let friend_id = param(&req, "profileId");
@@ -433,7 +413,7 @@ pub async fn remove_friend(app: &Arc<App>, req: Req) -> ApiResult {
     for challenge in closed.iter().filter(|challenge| challenge.expires_at > now) {
         release_room(&mut tx, &challenge.room_code).await?;
     }
-    // R3727007: and the open daily challenges either way; a daily game already running goes on.
+    // R3727007: the open daily challenges either way; a running daily game goes on.
     let daily_closed = tx
         .daily_invites_close_between(&me, &friend_id, DailyInviteState::Cancelled)
         .await?;
@@ -441,8 +421,7 @@ pub async fn remove_friend(app: &Arc<App>, req: Req) -> ApiResult {
     // After the commit, so a hello judged from here on is refused and one judged before is revoked.
     let watchers = revoke_between(app, &me, &friend_id);
     if removed {
-        // R3214000: both lists lose the other, and both are shown the challenges and the unread
-        // counts between them gone.
+        // R3214000: both lists lose the other, and both see the challenges and unread counts gone.
         nudge_friends(app, &[&me, &friend_id]);
         push_social(app, &[&me, &friend_id]).await;
         log_info(
@@ -460,8 +439,8 @@ pub async fn remove_friend(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(no_content())
 }
 
-/// `POST /api/blocks` `{profileId}` (B46): 204. Blocking oneself is 400; an id no profile holds,
-/// 404. Blocking again changes nothing.
+/// `POST /api/blocks` `{profileId}` (B46): 204. Blocking oneself is 400; an unknown id, 404. Blocking
+/// again changes nothing.
 pub async fn post_block(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let target = str(&req.body, "profileId")?.to_ascii_lowercase();
@@ -479,7 +458,6 @@ pub async fn post_block(app: &Arc<App>, req: Req) -> ApiResult {
     let requests = tx.friends_requests_delete_between(&me, &target).await?;
     // B46, B52: a share either way ends for good, so unblocking restores none.
     let shares = tx.shares_remove_between(&me, &target).await?;
-    // R4348000: and the notifications between the two, either way, for the same reason.
     let notifications = tx.notifications_delete_between(&me, &target).await?;
     // B46, B49: an open challenge either way is canceled and its room freed.
     let closed = tx
@@ -488,18 +466,16 @@ pub async fn post_block(app: &Arc<App>, req: Req) -> ApiResult {
     for challenge in closed.iter().filter(|challenge| challenge.expires_at > now) {
         release_room(&mut tx, &challenge.room_code).await?;
     }
-    // R3727007: and the open daily challenges either way; a daily game already running goes on.
     let daily_closed = tx
         .daily_invites_close_between(&me, &target, DailyInviteState::Cancelled)
         .await?;
     tx.commit().await?;
-    // B46, B50: and a watch either way ends at once, a co-op one of the other's teammate's seat too
+    // B46, B50: a watch either way ends at once, a co-op one of the other's teammate's seat too
     // (R2881000).
     let watchers = revoke_blocked(app, &me, &target);
-    // R1351000: and a match in memory between the two relays neither one's emotes from now on.
     let matches_muted = app.matches.mute_emotes_between(&me, &target);
     // R3214000: the blocker's list shows the block. The blocked is told only of what it could already
-    // see go (a friend, a request, a challenge), so a block of a stranger reaches it not at all.
+    // see go, so a stranger's block never reaches it.
     nudge_friends(app, &[&me]);
     if unfriended || requests > 0 || !closed.is_empty() || !daily_closed.is_empty() || notifications > 0 {
         nudge_friends(app, &[&target]);
@@ -521,15 +497,14 @@ pub async fn post_block(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(no_content())
 }
 
-/// `DELETE /api/blocks/:profileId` (B46): lifts the caller's block, if there is one. 204 either
-/// way. The friendship it ended stays ended.
+/// `DELETE /api/blocks/:profileId` (B46): lifts the caller's block. 204 either way; the friendship it
+/// ended stays ended.
 pub async fn delete_block(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let target = param(&req, "profileId");
     let mut tx = app.db.begin(Some(&me)).await?;
     tx.blocks_remove(&me, &target).await?;
     tx.commit().await?;
-    // R3214000: only the blocker's own list changed.
     nudge_friends(app, &[&me]);
     Ok(no_content())
 }

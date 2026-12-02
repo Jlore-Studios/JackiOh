@@ -1,11 +1,10 @@
 //! Daily games (SPEC §9.13, #3727): a 1v1 game by correspondence, a move every 1, 3, 7 or 14 days, over
-//! plain HTTPS so a client needs no socket, no in-browser engine and no cookie to play one.
+//! plain HTTPS: a client needs no socket, in-browser engine or cookie.
 //!
-//! - [`games`]: a game's read and its actions, its start, and the list of the caller's games.
+//! - [`games`]: a game's read and actions, its start, and the list of the caller's games.
 //! - [`invites`]: a challenge to a friend and the daily queue's seeks.
-//! - [`notify`]: "your move" by email and Web Push, the sweep, the settings and the task that sends after
-//!   a move.
-//! - [`webpush`]: RFC 8291's encryption and RFC 8292's VAPID.
+//! - [`notify`]: "your move" by email and Web Push, the sweep, the settings and the after-move task.
+//! - [`webpush`]: RFC 8291's encryption, RFC 8292's VAPID.
 //!
 //! Its clock (who holds the move, until when) and what to send are `jackioh_shared`'s, pure
 //! (`host::daily`, `notify`); nothing here keeps a game in memory between requests.
@@ -23,7 +22,6 @@ use crate::app::now_ms;
 use crate::config::PLAYER_EMAIL_API_URL;
 use crate::env::Env;
 
-/// The player mail's Resend endpoint and key.
 pub struct Mailer {
     pub http: reqwest::Client,
     pub api: String,
@@ -38,33 +36,26 @@ impl std::fmt::Debug for Mailer {
     }
 }
 
-/// What the daily games keep beside the app: the channels the server was given keys for, and the
-/// e2e clock's offset.
 pub struct DailyState {
     /// `None` without `PLAYER_RESEND_API_KEY`: no email is sent.
     pub mailer: Option<Mailer>,
     /// `None` without both VAPID keys: no push is sent.
     pub push: Option<webpush::PushKeys>,
-    /// The client the pushes go out on. It follows no redirect: a push goes to the push service its
-    /// subscription names (`webpush::is_push_service`) and nowhere else (§9.8).
+    /// The push client. It follows no redirect: a push goes only to the push service its subscription
+    /// names (`webpush::is_push_service`, §9.8).
     pub http: reqwest::Client,
-    /// BUILD M8's e2e mode only (`POST /api/e2e/daily-clock`): how far the daily clock reads ahead of
-    /// the server's, so a spec can watch a move run out.
+    /// BUILD M8's e2e mode only (`POST /api/e2e/daily-clock`): how far the daily clock reads ahead.
     offset_ms: AtomicI64,
-    /// Whether a sweep runs now ([`DailyState::begin_sweep`]).
     sweeping: AtomicBool,
-    /// §9.13: the profiles a move told that wait for their notification (`notify::after_move`).
     pub notifier: notify::NotifyQueue,
-    /// §9.13: one async exclusion per profile ever notified, so the after-move task and the sweep
-    /// never decide for one account at once (`notify::notify_one`). In memory only, which is
-    /// enough for one server instance; an entry is never pruned.
+    /// §9.13: one async exclusion per profile ever notified, so the after-move task and the sweep never
+    /// decide for one account at once (`notify::notify_one`). In memory, never pruned.
     notify_locks: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
-    /// #3843: the UTC day (its start, epoch ms) the cap last held an email back on in this process
-    /// (`i64::MIN` before any), so `daily.email.capped` is logged once a day, not once a player.
+    /// #3843: the UTC day the cap last held an email back on (`i64::MIN` before any), so
+    /// `daily.email.capped` is logged once a day, not once a player.
     capped_day: AtomicI64,
 }
 
-/// A running sweep's hold ([`DailyState::begin_sweep`]), let go when it ends, failed or not.
 pub struct SweepHold<'a>(&'a AtomicBool);
 
 impl Drop for SweepHold<'_> {
@@ -78,7 +69,6 @@ impl DailyState {
         DailyState {
             mailer,
             push,
-            // As `reqwest::Client::new()` builds one, which fails only when TLS cannot start.
             http: reqwest::Client::builder()
                 .redirect(reqwest::redirect::Policy::none())
                 .build()
@@ -91,10 +81,9 @@ impl DailyState {
         }
     }
 
-    /// §9.13: one profile's notify exclusion, shared by the after-move task and the sweep
-    /// (`notify::notify_one` holds it across decide, send and mark-sent). The map mutex is never
-    /// held across `.await`; the per-profile mutex is, so a stalled send for one account never
-    /// delays another's.
+    /// §9.13: one profile's notify exclusion (`notify::notify_one` holds it across decide, send and
+    /// mark-sent). The map mutex is never held across `.await`; the per-profile one is, so one account's
+    /// stalled send never delays another's.
     pub(crate) fn notify_lock(&self, profile_id: &str) -> Arc<tokio::sync::Mutex<()>> {
         let mut locks = crate::api::http::lock(&self.notify_locks);
         if let Some(held) = locks.get(profile_id) {
@@ -105,9 +94,8 @@ impl DailyState {
         held
     }
 
-    /// §9.13: one sweep at a time. The Worker's hourly cron and the loop of a server that stays awake
-    /// can land together, and two sweeps would each read the same "last sent" and send each notice
-    /// twice. `None` while another runs, whose hold this is not.
+    /// §9.13: one sweep at a time: the Worker's hourly cron and an awake server's loop can land together,
+    /// and two sweeps would each read the same "last sent" and send each notice twice.
     pub fn begin_sweep(&self) -> Option<SweepHold<'_>> {
         self.sweeping
             .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
@@ -115,8 +103,8 @@ impl DailyState {
             .map(|_| SweepHold(&self.sweeping))
     }
 
-    /// The channels `env` gives keys for. A pair of VAPID keys that is no pair is logged and leaves
-    /// push off rather than failing the boot. The e2e fixture server sends nothing.
+    /// A pair of VAPID keys that is no pair is logged and leaves push off rather than failing the boot.
+    /// The e2e fixture server sends nothing.
     pub fn from_env(env: &Env) -> DailyState {
         if env.e2e {
             return DailyState::new(None, None);
@@ -139,7 +127,6 @@ impl DailyState {
         DailyState::new(mailer, push)
     }
 
-    /// The daily games' clock: the server's, plus the e2e offset (zero outside e2e).
     pub fn now(&self) -> i64 {
         now_ms() + self.offset_ms.load(Ordering::SeqCst)
     }
@@ -149,7 +136,6 @@ impl DailyState {
         self.offset_ms.store(offset_ms, Ordering::SeqCst);
     }
 
-    /// #3843: whether `day` is one the cap had not yet held an email back on, marking it so.
     pub fn first_capped(&self, day: i64) -> bool {
         self.capped_day.swap(day, Ordering::SeqCst) != day
     }

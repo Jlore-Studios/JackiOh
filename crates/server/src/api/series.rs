@@ -1,12 +1,9 @@
 //! Conquest series management (SPEC §9.5, R330–R338, R262–R264).
 //!
-//! State transitions over `SeriesRow` with compare-and-set updates (R263, R331).
-//! Ranked series rate once as a single game on completion (R262, R604, R603).
-//! Games start via `app.matches` once both picks land (R331, R263); sweeper handles
-//! unstarted games after `SERIES_START_GRACE_SECONDS`.
-//! Ladder bot sides pick via sweeper delays (R641000) and rate as bots (R610).
-//!
-//! Surface contract: docs/v0.3.0/SURFACE.md §11.2.
+//! Compare-and-set transitions over `SeriesRow` (R263, R331). A ranked series rates once, as one game, on
+//! completion (R262, R604, R603). Games start via `app.matches` once both picks land (R331, R263); the
+//! sweeper starts the rest after `SERIES_START_GRACE_SECONDS`. Ladder bot sides pick via sweeper delays
+//! (R641000) and rate as bots (R610). Surface: docs/v0.3.0/SURFACE.md §11.2.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -44,10 +41,6 @@ use jackioh_shared::series::{
 
 pub use jackioh_shared::series::NewSeriesInput;
 
-// Errors
-
-/// What a series write can fail with: a rules refusal, an HTTP answer, a store fault or a plain
-/// error.
 pub enum SeriesError {
     Refusal(SeriesRefusal),
     Api(ApiError),
@@ -94,8 +87,6 @@ fn other(error: impl std::fmt::Display) -> SeriesError {
     SeriesError::Other(error.to_string())
 }
 
-/// What the router made of a handler's error: an `ApiError` as it is, anything else logged and
-/// answered 500 "something went wrong".
 fn to_api(error: SeriesError) -> ApiError {
     match error {
         SeriesError::Api(error) => error,
@@ -107,12 +98,9 @@ fn to_api(error: SeriesError) -> ApiError {
     }
 }
 
-// Making a series
-
-/// Makes the series in game 1's pick phase and persists it (R331, R333, R263), inside the caller's
-/// transaction `t`, so the claim and the series land together. Called by pairing (`queue.rs`) and by a
-/// Conquest room's join (`actor/rooms.rs`) with the match id they reserved, which becomes game 1's. No
-/// match starts and no in-match flag is set: `assertNotInSeries` keeps its players out of the queue.
+/// Makes the series in game 1's pick phase (R331, R333, R263) in the caller's transaction `t`. Pairing
+/// (`queue.rs`) and a Conquest room's join (`actor/rooms.rs`) call it with the match id they reserved
+/// (game 1's). No match starts and no flag is set: `assertNotInSeries` keeps its players out of the queue.
 pub async fn start_series(
     _app: &App,
     input: NewSeriesInput,
@@ -121,9 +109,8 @@ pub async fn start_series(
     let now = now_ms();
     let series = new_series(&input, now);
     t.series_create(&series).await?;
-    // §9.5: a player in a series is in no queue. A series can end with no game played (R333, R334),
-    // and then no match result would cancel a ticket they joined (or hosted a room) while one
-    // waited, so it would pair them into a match they stopped waiting for. So it goes now.
+    // §9.5: a player in a series is in no queue. A series can end with no game played (R333, R334), so
+    // no result would cancel a ticket joined meanwhile. So it goes now.
     for side in [&series.sides.0, &series.sides.1] {
         if let Some(stale) = t.tickets_open_for_profile(&side.profile_id).await? {
             t.tickets_cancel(&stale.id, now).await?;
@@ -139,23 +126,19 @@ pub async fn start_series(
     Ok(series)
 }
 
-// Starting a game
-
-/// `start_series_game` without its answer, for the server's tests.
 pub async fn ensure_series_game(app: &Arc<App>, series: &SeriesRow) -> Result<(), SeriesError> {
     start_series_game(app, series).await.map(|_| ())
 }
 
-/// Starts the game `series.next_match_id` names when the series is `playing` and that match is
-/// neither running in this process nor written to the store (R263), answering whether this call is
-/// the one that started the match. Safe to call from several places at once (the pick request, the
-/// result whose automatic picks began the game (R332), the sweeper): a start that loses finds the row
-/// the winner wrote and stops.
+/// Starts the game `series.next_match_id` names when the series is `playing` and that match neither runs
+/// nor is stored (R263), answering whether this call started it. Safe from several places at once (the
+/// pick, the result whose automatic picks began the game (R332), the sweeper): a start that loses finds
+/// the winner's row and stops.
 ///
-/// R5417000: the start runs on a task of its own (`app::spawn_start`, R5296000's) that this call awaits,
-/// so a pick cut off midway still ends with the game started and both seats flagged, or undone for the
-/// sweeper to retry, and the shutdown drain waits for it. Once the game can be opened, the sockets of the
-/// series' earlier games are told its id.
+/// R5417000: the start runs on its own task (`app::spawn_start`, R5296000's) that this call awaits, so a
+/// cut-off pick still ends with the game started and both seats flagged, or undone for the sweeper to
+/// retry, and the shutdown drain waits for it. The sockets of earlier games are told its id once it can
+/// be opened.
 async fn start_series_game(app: &Arc<App>, series: &SeriesRow) -> Result<bool, SeriesError> {
     if !matches!(series.status, SeriesStatus::Playing) {
         return Ok(false);
@@ -172,9 +155,8 @@ async fn start_series_game(app: &Arc<App>, series: &SeriesRow) -> Result<bool, S
     .map_err(|error| other(format!("the game's start stopped: {error}")))?
 }
 
-/// `start_series_game`'s body. R5417000: the win-rate snapshot (R5351000) is taken before any seat is
-/// reserved, so a server whose statistics are still loading holds no seat and names no game until the load
-/// ends, and the game keeps that one snapshot.
+/// R5417000: the win-rate snapshot (R5351000) is taken before any seat is reserved, so a server still
+/// loading statistics holds no seat and names no game.
 async fn run_series_game(app: &Arc<App>, series: &SeriesRow) -> Result<bool, SeriesError> {
     if !matches!(series.status, SeriesStatus::Playing) {
         return Ok(false);
@@ -187,9 +169,8 @@ async fn run_series_game(app: &Arc<App>, series: &SeriesRow) -> Result<bool, Ser
 
     let seated = game_seats(series)?;
     let (seats, seed) = (seated.seats, seated.seed);
-    // R1523000: both sides move from between games to this game, or neither does: a series admits
-    // its own next game, and a side seated elsewhere keeps that seat. Another start of this game in
-    // flight holds it pending, so this one stops, as it would on the row that start writes.
+    // R1523000: both sides move to this game, or neither; a side seated elsewhere keeps that seat. A
+    // start in flight holds it pending, so this one stops.
     let Ok(lease) = app.seats.reserve(
         &[&seats.0.profile_id, &seats.1.profile_id],
         Seat::Series {
@@ -207,9 +188,8 @@ async fn run_series_game(app: &Arc<App>, series: &SeriesRow) -> Result<bool, Ser
     let existing = one_tx!(app.db, |t| t.matches_get(&match_id).await?)?;
     if let Some(existing) = existing {
         if matches!(existing.status, crate::db::store::MatchStatus::Live) {
-            // Started, then the process stopped before the in-match flags were written: the match
-            // rebuilds from its log, so only the flags need healing. Either way this call reports
-            // the game not started, and a later transition retries a seat taken meanwhile (R890000).
+            // Started, but the process stopped before the flags were written: only the flags need
+            // healing. Reports not started; a later transition retries a seat taken meanwhile (R890000).
             if mark_in_match(app, &seats, &match_id).await? {
                 lease.commit();
             } else {
@@ -221,9 +201,8 @@ async fn run_series_game(app: &Arc<App>, series: &SeriesRow) -> Result<bool, Ser
             }
             return Ok(false);
         }
-        // The match ended but the series still names it as the game in play. `results.rs` advances
-        // the series in the same transaction as the result, so this is a result that was never
-        // written. Re-read first: the row we were handed may simply be older than the result.
+        // The match ended but the series names it as in play: a result never written (`results.rs`
+        // advances the series in the result's transaction). Re-read first: our row may be older.
         let fresh = one_tx!(app.db, |t| t.series_get(&series.id).await?)?;
         if let Some(fresh) = fresh
             && matches!(fresh.status, SeriesStatus::Playing)
@@ -242,7 +221,6 @@ async fn run_series_game(app: &Arc<App>, series: &SeriesRow) -> Result<bool, Ser
                 match_id: match_id.clone(),
                 seed: seed.clone(),
                 catalog_version: series.catalog_version.clone(),
-                // A missing flag is unranked (a pre-0022 row, or a room's series): it never rates.
                 ranked: series.ranked.unwrap_or(false),
                 seats: seats.clone(),
                 mode: None,
@@ -252,22 +230,18 @@ async fn run_series_game(app: &Arc<App>, series: &SeriesRow) -> Result<bool, Ser
         )
         .await;
     if let Err(error) = started {
-        // Another start got there first — a request and the sweeper, or a second process — and wrote
-        // the row this one was about to write. That start sets the flags.
         if one_tx!(app.db, |t| t.matches_get(&match_id).await?)?.is_some() {
             return Ok(false);
         }
         return Err(SeriesError::Api(error));
     }
 
-    // After the start, not before: for every game after the first the match row is what `profiles`'
-    // in-match reference points at, and only the start writes it.
     let marked = mark_in_match(app, &seats, &match_id).await;
     if !matches!(marked, Ok(true)) {
         // Anything but both seats flagged undoes this game: a live match nobody is flagged into would
-        // keep every later start from retrying (`app.matches.has`). Erasing it with no result (R679)
-        // lets `on delete set null` release any flag this start wrote, and the next transition or the
-        // sweeper (R263) retries the same `next_match_id`. A compare-and-set refusal is drift (R1523000).
+        // block later starts (`app.matches.has`). Erasing it with no result (R679) releases any flag
+        // written, and the next transition or sweeper (R263) retries. A compare-and-set refusal is drift
+        // (R1523000).
         if matches!(marked, Ok(false)) {
             tracing::error!(event = "seats.drift", source = "compare-and-set", matchId = %match_id);
             tracing::info!(
@@ -291,10 +265,9 @@ async fn run_series_game(app: &Arc<App>, series: &SeriesRow) -> Result<bool, Ser
     Ok(true)
 }
 
-/// §9.5's in-match state for both players of a series game, in one transaction. Each seat is
-/// claimed compare-and-set (R890000): `false` when another match holds it, without writing. A
-/// flag already equal to `match_id` counts as success, for idempotent retry. Fenced first
-/// (R1523000): once a newer server's epoch has overtaken this one it writes nothing.
+/// §9.5's in-match state for both players of a series game, in one transaction. Each seat is claimed
+/// compare-and-set (R890000): `false` when another match holds it, writing nothing; a flag already equal
+/// to `match_id` is success (idempotent retry). Fenced first (R1523000): a newer epoch writes nothing.
 async fn mark_in_match(
     app: &App,
     seats: &(MatchSeat, MatchSeat),
@@ -318,9 +291,8 @@ async fn mark_in_match(
     })?)
 }
 
-/// After a commit that may have left the series `playing`, start its game. A failure is logged and
-/// left to the sweeper (R263): the write that led here has committed and must not be reported as
-/// failed because the match behind it could not start yet.
+/// After a commit that may have left the series `playing`, start its game. A failure is logged and left
+/// to the sweeper (R263); the committed write is not reported failed.
 pub async fn resume_series(app: &Arc<App>, series: Option<&SeriesRow>) {
     let Some(series) = series else { return };
     if !matches!(series.status, SeriesStatus::Playing) {
@@ -336,9 +308,8 @@ pub async fn resume_series(app: &Arc<App>, series: Option<&SeriesRow>) {
     }
 }
 
-/// R5417000: the series' players whose in-match flag already names the game the series names, the
-/// condition the socket checks. Empty for a series not `playing`, and when the read fails: the next poll or
-/// push names the game then.
+/// R5417000: the players whose in-match flag already names the series' game, as the socket checks. Empty
+/// for a series not `playing` or a failed read.
 pub(crate) async fn joinable(app: &App, series: &SeriesRow) -> Vec<String> {
     if !matches!(series.status, SeriesStatus::Playing) {
         return Vec::new();
@@ -360,8 +331,8 @@ pub(crate) async fn joinable(app: &App, series: &SeriesRow) -> Vec<String> {
     }
 }
 
-/// R3213000: the series moved on: the live actor of each of its games tells each of its open seats its
-/// own view of it. R5417000: the game it names only to a seat that can open it.
+/// R3213000: the series moved on: each game's live actor tells each open seat its view. R5417000: the
+/// game it names only to a seat that can open it.
 pub(crate) async fn tell_series(app: &App, series: &SeriesRow) {
     let open = joinable(app, series).await;
     for game in &series.games {
@@ -371,12 +342,9 @@ pub(crate) async fn tell_series(app: &App, series: &SeriesRow) {
     }
 }
 
-// Writing a transition
-
-/// R262, R604: plans a ranked series' one rating move as a game between its two sides, or `None` for
-/// a series that does not move the rating: unranked, abandoned, or not over. A side whose profile is
-/// a ladder bot is rated as the bot it is, on its own row (R610, R641000), as `results.rs` rates a
-/// bot's match.
+/// R262, R604: plans a ranked series' one rating move as a game between its two sides, `None` when it
+/// moves no rating. A ladder bot side is rated as the bot (R610, R641000), as `results.rs` rates a bot's
+/// match.
 async fn plan_series_rating(
     t: &mut Tx<'_>,
     app: &App,
@@ -427,10 +395,9 @@ async fn plan_series_rating(
     plan_ranked_game(t, app, &input).await.map(Some).map_err(other)
 }
 
-/// Writes `next` over `before` inside the caller's transaction, and with it everything an ending
-/// owes: R262's rating move, recorded on the row, and — for a series that ends before game 1 was
-/// played — the reserved match id released (R263). `None` when the compare-and-set lost; nothing has
-/// been written then, so the caller may re-read and try again in the same transaction.
+/// Writes `next` over `before` in the caller's transaction, with what an ending owes: R262's rating move
+/// and, for a series ending before game 1 was played, the reserved match id released (R263). `None` when
+/// the compare-and-set lost, nothing written, so the caller may re-read and retry.
 async fn commit_series(
     t: &mut Tx<'_>,
     app: &App,
@@ -438,8 +405,7 @@ async fn commit_series(
     next: SeriesRow,
 ) -> Result<Option<SeriesRow>, SeriesError> {
     let ends = matches!(next.status, SeriesStatus::Over) && !matches!(before.status, SeriesStatus::Over);
-    // Planned before the compare-and-set and written only after it wins: a lost write must leave no
-    // rating behind, since the caller retries inside this same transaction.
+    // Planned before the compare-and-set, written only after it wins: a lost write must leave no rating.
     let plan = if ends {
         plan_series_rating(t, app, &next).await?
     } else {
@@ -485,17 +451,15 @@ async fn commit_series(
     Ok(Some(row))
 }
 
-/// The row a transition was computed from, and the row it wrote.
 #[derive(Clone, Debug)]
 pub struct Written {
     pub before: SeriesRow,
     pub after: SeriesRow,
 }
 
-/// One transition, written by compare-and-set (R263). Each attempt reads the row, applies
-/// `transition` and writes it in one transaction; a lost write is retried on a fresh read. A
-/// `SeriesRefusal` from the rules is answered as it is. After the commit, a series that has just
-/// begun a game gets that game started.
+/// One transition by compare-and-set (R263): read, apply `transition`, write, in one transaction; a lost
+/// write is retried on a fresh read. A rules `SeriesRefusal` is answered as is. A series that just began
+/// a game then gets it started.
 async fn write_transition(
     app: &Arc<App>,
     series_id: &str,
@@ -507,18 +471,16 @@ async fn write_transition(
         let Some(before) = t.series_get(series_id).await? else {
             return Err(SeriesError::Api(series_not_found()));
         };
-        // A refusal returns here, and dropping `t` rolls the attempt back.
         let next = transition(&before)?;
         let after = commit_series(&mut t, app, &before, next).await?;
         t.commit().await?;
         let Some(after) = after else { continue };
         let written = Written { before, after };
-        // R1523000: a series this write ended lets both its sides go.
+        // R1523000: a series this write ended lets both sides go.
         crate::seats::free_series(app, &written.after);
         if !matches!(written.before.status, SeriesStatus::Playing) {
             resume_series(app, Some(&written.after)).await;
         }
-        // R3213000: every game's open sockets are told the series as it now stands.
         tell_series(app, &written.after).await;
         return Ok(written);
     }
@@ -529,19 +491,16 @@ async fn write_transition(
     )))
 }
 
-// A game's result (called by `results.rs` inside its transaction)
-
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SeriesGameResult {
     pub match_id: String,
-    /// The match's seats, `.0` being the match's p1 — not necessarily series p1 (R335).
+    /// The match's seats, `.0` being the match's p1, not necessarily series p1 (R335).
     pub seats: (MatchSeat, MatchSeat),
     pub outcome: TerminalOutcome,
     pub at: i64,
 }
 
-/// The series seat that won the match, found by profile id, or `Winner::Draw`.
 fn series_winner_of(series: &SeriesRow, result: &SeriesGameResult) -> Result<Winner, SeriesError> {
     let Some(player) = result.outcome.winner.player() else {
         return Ok(Winner::Draw);
@@ -559,9 +518,9 @@ fn series_winner_of(series: &SeriesRow, result: &SeriesGameResult) -> Result<Win
     }
 }
 
-/// R334, R263: records the game `result.match_id` in `series` and, when that ends the series, R262's
-/// rating move, all inside `t`, the transaction `results.rs` writes the result in, so they commit
-/// together or not at all. The next game's match id is minted here, when its pick phase opens.
+/// R334, R263: records the game `result.match_id` and, when that ends the series, R262's rating move,
+/// in `t`, the transaction `results.rs` writes the result in, so they commit together. The next game's
+/// match id is minted here.
 pub async fn advance_series_in_tx(
     t: &mut Tx<'_>,
     app: &App,
@@ -598,22 +557,16 @@ pub async fn advance_series_in_tx(
     }
 }
 
-// The sweeper (R333, R263)
-
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct SeriesSweep {
     pub timed_out: Vec<String>,
     pub started: Vec<String>,
     pub abandoned: Vec<String>,
-    /// R641000: the series whose bot side made its pick in this sweep. Left out when none did, so a
-    /// sweep with no bot in it reads as it always has.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub bot_picked: Vec<String>,
 }
 
-/// One series of the sweep. `bots` holds the ladder bots among the sides of the series in their pick
-/// phase. `Ok(())` covers "nothing to do".
 async fn sweep_one(
     app: &Arc<App>,
     series: &SeriesRow,
@@ -625,8 +578,8 @@ async fn sweep_one(
     let give_up_ms = SERIES_START_GIVE_UP_SECONDS * MS_PER_SECOND;
 
     if matches!(series.status, SeriesStatus::Picking) {
-        // R641000: a bot side picks once its delay has passed, before its clock runs out. A bot
-        // already seated is played whatever `LADDER_BOTS` says now, as its match would be.
+        // R641000: a bot side picks once its delay has passed; a seated bot is played whatever
+        // `LADDER_BOTS` says now.
         for seat in [SeriesSeat::P1, SeriesSeat::P2] {
             let side = if seat == SeriesSeat::P1 {
                 &series.sides.0
@@ -669,9 +622,8 @@ async fn sweep_one(
     if app.matches.has(&series.next_match_id) {
         return Ok(());
     }
-    // R263: a game that has had every chance to start and still has no match row cannot be
-    // started, so the series is given up rather than holding both players in it for ever. A
-    // live or finished match row means the game did start, and is never given up here.
+    // R263: a game with every chance to start and still no match row cannot start: the series is given up
+    // rather than hold both players for ever. A live or finished match row means it started.
     if now - series.updated_at >= give_up_ms
         && one_tx!(app.db, |t| t.matches_get(&series.next_match_id).await?)?.is_none()
     {
@@ -687,17 +639,16 @@ async fn sweep_one(
     Ok(())
 }
 
-/// One sweep over every series that is not over: a bot side whose pick is due makes it (R641000); a pick
-/// phase past its deadline is settled (R333); a `playing` series whose match is not running and whose row
-/// has sat unchanged for `SERIES_START_GRACE_SECONDS` gets it started (R263), the grace keeping the
-/// sweeper from racing the starting request; one still without a match row `SERIES_START_GIVE_UP_SECONDS`
-/// after its picks is abandoned, unrated. One series that fails does not stop the sweep.
+/// One sweep over every unfinished series: a bot side whose pick is due picks (R641000); a pick phase
+/// past its deadline is settled (R333); a `playing` series whose match is not running and whose row sat
+/// unchanged for `SERIES_START_GRACE_SECONDS` gets it started (R263), the grace keeping the sweeper from
+/// racing the starting request; one with no match row `SERIES_START_GIVE_UP_SECONDS` after its picks is
+/// abandoned, unrated. A failing series does not stop the sweep.
 pub async fn sweep_series(app: &Arc<App>) -> Result<SeriesSweep, StoreError> {
     let now = now_ms();
     let mut swept = SeriesSweep::default();
 
     let active = one_tx!(app.db, |t| t.series_active().await?)?;
-    // R641000: which sides in a pick phase are ladder bots, in one read for the sweep.
     let picking: Vec<String> = active
         .iter()
         .filter(|series| matches!(series.status, SeriesStatus::Picking))
@@ -720,8 +671,6 @@ pub async fn sweep_series(app: &Arc<App>) -> Result<SeriesSweep, StoreError> {
     for series in &active {
         match sweep_one(app, series, &bots, now, &mut swept).await {
             Ok(()) => {}
-            // Another writer moved the series first: the rules refused a transition that no longer
-            // applies, which is the sweep having nothing to do.
             Err(SeriesError::Refusal(_)) => {}
             Err(error) => {
                 tracing::warn!(event = "series.sweep_failed", seriesId = %series.id, message = %error);
@@ -731,12 +680,10 @@ pub async fn sweep_series(app: &Arc<App>) -> Result<SeriesSweep, StoreError> {
     Ok(swept)
 }
 
-/// R263: the sweeper, every `SERIES_SWEEP_INTERVAL_SECONDS`, spawned at boot by `app.rs`. The wait
-/// is `tokio::time`'s, so a test drives it with a paused clock; a failed sweep never stops the next.
+/// R263: the sweeper, every `SERIES_SWEEP_INTERVAL_SECONDS`, spawned at boot by `app.rs`.
 pub async fn run_sweeper(app: Arc<App>) {
     let interval =
         Duration::from_millis(u64::try_from(SERIES_SWEEP_INTERVAL_SECONDS * MS_PER_SECOND).unwrap_or(0));
-    // #3770: a sweep that fails on every pass for a while is an alert, not just a warning each time.
     let mut sweeping = FailingStreak::new("series.sweeper");
     loop {
         tokio::time::sleep(interval).await;
@@ -746,14 +693,10 @@ pub async fn run_sweeper(app: Arc<App>) {
     }
 }
 
-// Routes
-
-/// One answer for a missing series and one the caller is not in, so an id reveals nothing.
 fn series_not_found() -> ApiError {
     ApiError::new(ApiErrorCode::NotFound, "This series could not be found.")
 }
 
-/// A rules refusal as the player hears it: a bad slot is their request, the rest is timing.
 fn refusal_to_api(refusal: &SeriesRefusal) -> ApiError {
     if matches!(
         refusal.reason,
@@ -768,7 +711,6 @@ fn param<'a>(req: &'a Req, name: &str) -> &'a str {
     req.params.get(name).map(String::as_str).unwrap_or("")
 }
 
-/// The caller's series and seat, or the 404 a stranger gets.
 async fn callers_series(req: &Req, app: &App) -> Result<(SeriesRow, SeriesSeat, String), ApiError> {
     let profile = caller_profile(req)?;
     let id = param(req, "id").to_string();
@@ -785,7 +727,6 @@ fn body_field<'a>(body: &'a Value, key: &str) -> Option<&'a Value> {
         .and_then(|object: &Map<String, Value>| object.get(key))
 }
 
-/// A JSON number with no fraction, as `Number.isInteger` reads it.
 fn whole_number(value: &Value) -> Option<f64> {
     value
         .as_f64()
@@ -799,7 +740,6 @@ fn slot_of(body: &Value) -> Result<i32, ApiError> {
     }
 }
 
-/// R331: the game a pick is for, when the request names it (the client always does).
 fn game_no_of(body: &Value) -> Result<Option<i32>, ApiError> {
     let value = match body_field(body, "gameNo") {
         None | Some(Value::Null) => return Ok(None),
@@ -813,7 +753,6 @@ fn game_no_of(body: &Value) -> Result<Option<i32>, ApiError> {
     }
 }
 
-/// A transition requested by a player: refusals become their HTTP answers.
 async fn player_transition(
     app: &Arc<App>,
     series_id: &str,
@@ -826,24 +765,22 @@ async fn player_transition(
     }
 }
 
-/// R5417000: the caller's view, naming the game only once their in-match flag names it.
 async fn view(app: &App, series: &SeriesRow, profile_id: &str) -> Value {
     let open = joinable(app, series).await.iter().any(|id| id == profile_id);
     serde_json::to_value(project_series_when(series, profile_id, now_ms(), open)).unwrap_or(Value::Null)
 }
 
-/// `GET /api/series/:id` (active): the caller's view of the series (R336). 404 when it does not
-/// exist or they are not in it.
+/// `GET /api/series/:id` (active, R336).
 pub async fn get_series(app: &Arc<App>, req: Req) -> ApiResult {
     let (series, _seat, profile_id) = callers_series(&req, app).await?;
     Ok(ok(view(app, &series, &profile_id).await))
 }
 
-/// `POST /api/series/:id/pick` (active), R331: `{ slot, gameNo? }`. The pick is sealed and shown to the
-/// other side only as "picked"; the one that completes both starts the game and the answer names it in
-/// `currentMatchId`. The same slot sent again is answered with the current view; a pick naming another
-/// game is never applied. 409 for a different slot once a pick is in, another game's pick, a game in
-/// play, or after the pick clock ran out (R333); 400 for a slot out of range or whose deck has won (R330).
+/// `POST /api/series/:id/pick` (active), R331: `{ slot, gameNo? }`. The pick is sealed, shown to the
+/// other side only as "picked"; the one completing both starts the game, named in `currentMatchId`. The
+/// same slot again gets the current view; a pick naming another game is never applied. 409 for a
+/// different slot once a pick is in, another game's pick, a game in play or the pick clock run out
+/// (R333); 400 for a slot out of range or whose deck has won (R330).
 pub async fn pick(app: &Arc<App>, req: Req) -> ApiResult {
     let slot = slot_of(&req.body)?;
     let game_no = game_no_of(&req.body)?;
@@ -875,8 +812,8 @@ pub async fn pick(app: &Arc<App>, req: Req) -> ApiResult {
     }
 }
 
-/// `POST /api/series/:id/forfeit` (active): R334: leave the series between games; the other side
-/// wins it. 409 during a game.
+/// `POST /api/series/:id/forfeit` (active), R334: leave between games; the other side wins. 409 during
+/// a game.
 pub async fn forfeit(app: &Arc<App>, req: Req) -> ApiResult {
     let (series, seat, profile_id) = callers_series(&req, app).await?;
     let now = now_ms();
@@ -885,8 +822,7 @@ pub async fn forfeit(app: &Arc<App>, req: Req) -> ApiResult {
 }
 
 /// `GET /api/matches/:matchId/series` (active): the series a match was a game of, for the board's
-/// series banner once the game ends: `null` when the match is not a series game or the caller is not
-/// one of its players.
+/// banner: `null` when it is no series game or the caller is no player of it.
 pub async fn match_series(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let match_id = param(&req, "matchId").to_string();

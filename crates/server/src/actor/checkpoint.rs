@@ -1,17 +1,16 @@
 //! #1169: a live match's checkpoint (SPEC §9.3, §9.5), so a rebuild folds only the log's tail.
 //!
-//! When the restart drain stops a live match's actor (`Registry::stop_all`), and while the match is
-//! played after every `MATCH_CHECKPOINT_MIN_ACTIONS`-th row its log writes (#4224, `Task::Checkpoint`),
-//! the actor stores what it holds after the log's newest row (`MatchActor::checkpoint`): the engine
-//! state, the play telemetry's recorder (R1442) and the turn each bot last moved in (R639000), as one
-//! JSON `body`.
+//! When the restart drain stops a live match's actor (`Registry::stop_all`), and after every
+//! `MATCH_CHECKPOINT_MIN_ACTIONS`-th log row while it is played (#4224, `Task::Checkpoint`), the actor stores
+//! what it holds after the log's newest row (`MatchActor::checkpoint`): the engine state, the play
+//! telemetry's recorder (R1442) and each bot's last move turn (R639000), as one JSON `body`.
 //!
-//! The next rebuild (`Registry::rebuild`) resumes all three of its folds from a checkpoint that
-//! passes every check in `verify`, and folds only rows after it. On refusal, the whole log is
-//! folded; no replay (R768) reads a checkpoint. A refusal logs its reason, never the body.
+//! The next rebuild (`Registry::rebuild`) resumes from a checkpoint that passes every check in `verify` and
+//! folds only later rows; on refusal the whole log is folded. No replay (R768) reads a checkpoint. A refusal
+//! logs its reason, never the body.
 //!
-//! #4169: a co-op or 2v2 match's checkpoint (`duos::checkpoint`) is written by the same `row_for` and
-//! held to the same checks by the same `verify_body`, so the two paths cannot drift apart.
+//! #4169: a co-op or 2v2 checkpoint (`duos::checkpoint`) is written by the same `row_for` and held to the
+//! same `verify_body`, so the two cannot drift apart.
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -23,20 +22,16 @@ use crate::actor::telemetry::Recorder;
 use crate::config::MATCH_CHECKPOINT_VERSION;
 use crate::db::store::{MatchActionRow, MatchCheckpointRow, MatchRow};
 
-/// The rules this build folds a match with (`build.rs`): a checkpoint written under others is refused.
 pub const RULES_FINGERPRINT: &str = env!("JACKIOH_RULES_FINGERPRINT");
 
-/// What a checkpoint holds: an actor's state, recorder and bot turns after one log row.
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct CheckpointBody {
     pub state: EngineState,
     pub telemetry: Recorder,
-    /// By home seat, as `MatchActorInput::bot_moved_turn`.
     pub bot_moved_turn: PerPlayer<Option<i32>>,
 }
 
-/// The row that stores `body` as the state after the log row `seq`, logged under `nonce`.
 pub fn checkpoint_row(
     match_row: &MatchRow,
     seq: i64,
@@ -47,8 +42,8 @@ pub fn checkpoint_row(
     row_for(&match_row.id, &match_row.catalog_version, seq, nonce, body, at)
 }
 
-/// #4169: the row that stores any body, a 1v1's or a co-op match's (`duos::checkpoint`), so both are
-/// stamped alike: this build's rules fingerprint and checkpoint version, and the body's own FNV-1a.
+/// #4169: the row that stores any body, stamped alike: this build's rules fingerprint and checkpoint
+/// version, and the body's own FNV-1a.
 pub(crate) fn row_for<B: Serialize>(
     match_id: &str,
     catalog_version: &str,
@@ -81,7 +76,6 @@ pub enum Refusal {
     Nonce,
     Hash,
     Body,
-    /// Its body reads, but does not write back to the same text: it holds something this build drops.
     Shape,
 }
 
@@ -100,8 +94,6 @@ impl Refusal {
     }
 }
 
-/// The body of `checkpoint` when it may be resumed for the match `match_row` with the log `log` (seq
-/// order, as `matches_actions` reads it), or the first check it fails.
 pub fn verify(
     checkpoint: &MatchCheckpointRow,
     match_row: &MatchRow,
@@ -114,16 +106,14 @@ pub fn verify(
     )
 }
 
-/// #4169: the log row a checkpoint at `seq` follows, if the log (seq order) reaches it.
 pub(crate) fn row_at<R>(log: &[R], seq: i64) -> Option<&R> {
     usize::try_from(seq.saturating_sub(1))
         .ok()
         .and_then(|index| log.get(index))
 }
 
-/// #4169: every check `verify` makes, for a 1v1's body or a co-op match's (`duos::checkpoint`), so the
-/// two cannot drift apart: the match is played under `catalog_version`, and `logged` is the seq and
-/// nonce of the log row at the checkpoint's place (`row_at`), if there is one.
+/// #4169: every check `verify` makes, for a 1v1's body or a co-op match's: the match is played under
+/// `catalog_version`, and `logged` is the seq and nonce of the log row at the checkpoint's place, if any.
 pub(crate) fn verify_body<B: Serialize + DeserializeOwned>(
     checkpoint: &MatchCheckpointRow,
     catalog_version: &str,
@@ -154,8 +144,6 @@ pub(crate) fn verify_body<B: Serialize + DeserializeOwned>(
     Ok(body)
 }
 
-/// `engine::fold` carried on from `state` over `tail`: each row reduced in turn, a row the engine
-/// refuses recorded and skipped, as `fold` records and skips it.
 pub fn fold_tail(pinned: Pinned, mut state: EngineState, tail: &[MatchActionRow]) -> FoldResult {
     let mut errors = Vec::new();
     for row in tail {

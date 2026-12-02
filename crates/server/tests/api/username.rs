@@ -15,8 +15,8 @@ const SAVE: &str = "/api/username";
 const SKIP: &str = "/api/username/skip";
 const ME: &str = "/api/auth/me";
 
-/// A fresh account of `status`, with the default username a new account gets and the prompt not
-/// yet answered (R1434); answers its bearer token.
+/// A fresh account of `status`, with the default username a new account gets and the prompt not yet
+/// answered (R1434); answers its bearer token.
 async fn account(app: &App, id: &str, status: &str) -> String {
     let user_id = format!("user-{id}");
     let token = add_user(app, &user_id, &format!("{id}@example.test"), true);
@@ -26,8 +26,6 @@ async fn account(app: &App, id: &str, status: &str) -> String {
     token
 }
 
-/// `GET /api/username/preview?name=…`, the name percent-encoded as a browser's `URLSearchParams`
-/// sends it.
 async fn preview(app: &Arc<App>, token: &str, name: &str) -> (u16, Value) {
     let encoded: String = name
         .bytes()
@@ -127,7 +125,7 @@ mod the_form_r1432 {
 
     #[test]
     fn r1432_refuses_invisible_characters_whose_category_is_a_letter_or_a_mark() {
-        // Default_Ignorable_Code_Point refused to prevent invisible rendering differences.
+        // Default_Ignorable_Code_Point refused: invisible rendering differences.
         for name in [
             "Max\u{034F}",
             "Max\u{FE0F}",
@@ -144,7 +142,6 @@ mod the_form_r1432 {
 
     #[test]
     fn r1432_allows_three_combining_marks_after_a_letter_and_refuses_a_fourth() {
-        // `q` has no precomposed form with these, so NFKC leaves every mark in place.
         assert_eq!(
             normalize_username("Mq\u{301}\u{302}\u{303}x"),
             Ok("Mq\u{301}\u{302}\u{303}x".to_string())
@@ -153,7 +150,6 @@ mod the_form_r1432 {
             refusal_of("Mq\u{301}\u{302}\u{303}\u{304}x"),
             Some(UsernameRefusal::Characters)
         );
-        // A mark that follows no letter.
         assert_eq!(refusal_of("\u{301}Max"), Some(UsernameRefusal::Characters));
         assert_eq!(refusal_of("M1\u{301}x"), Some(UsernameRefusal::Characters));
         assert_eq!(refusal_of("Max_\u{301}"), Some(UsernameRefusal::Characters));
@@ -161,7 +157,6 @@ mod the_form_r1432 {
 
     #[test]
     fn r1432_refuses_mixed_scripts_but_not_the_mixes_a_language_needs() {
-        // `Mаx` with a Cyrillic `а`.
         assert_eq!(refusal_of("M\u{0430}x"), Some(UsernameRefusal::MixedScripts));
         assert_eq!(refusal_of("Max太郎"), Some(UsernameRefusal::MixedScripts));
         assert_eq!(refusal_of("Νίκοςx"), Some(UsernameRefusal::MixedScripts));
@@ -169,7 +164,6 @@ mod the_form_r1432 {
         assert_eq!(refusal_of("ヤ김"), Some(UsernameRefusal::MixedScripts));
         assert!(normalize_username("ヤマダ太郎").is_ok());
         assert!(normalize_username("김太").is_ok());
-        // Modifier letters and mixed scripts refused.
         assert_eq!(refusal_of("Max\u{02C8}"), Some(UsernameRefusal::MixedScripts));
         assert_eq!(refusal_of("Max\u{02D0}"), Some(UsernameRefusal::MixedScripts));
         assert_eq!(refusal_of("Ma\u{064E}x"), Some(UsernameRefusal::MixedScripts));
@@ -185,12 +179,11 @@ mod the_form_r1432 {
         let longest = "a".repeat(USERNAME_MAX_LENGTH);
         assert_eq!(normalize_username(&longest), Ok(longest.clone()));
         assert_eq!(refusal_of(&format!("{longest}b")), Some(UsernameRefusal::TooLong));
-        // A letter with its marks counts once: sixteen of them is sixteen characters.
         let marked = "q\u{301}\u{302}".repeat(USERNAME_MAX_LENGTH);
         assert!(normalize_username(&marked).is_ok());
         assert_eq!(refusal_of(&format!("{marked}q")), Some(UsernameRefusal::TooLong));
-        // So does an Indic conjunct, however many code points it holds: sixteen of `स्त्री`, six
-        // each, are sixteen characters.
+        // So does an Indic conjunct, however many code points it holds: sixteen of `स्त्री` are sixteen
+        // characters.
         let conjuncts = "\u{938}\u{94D}\u{924}\u{94D}\u{930}\u{940}".repeat(USERNAME_MAX_LENGTH);
         assert_eq!(conjuncts.chars().count(), 6 * USERNAME_MAX_LENGTH);
         assert!(normalize_username(&conjuncts).is_ok());
@@ -198,9 +191,7 @@ mod the_form_r1432 {
             refusal_of(&format!("{conjuncts}\u{915}")),
             Some(UsernameRefusal::TooLong)
         );
-        // Sixteen wide characters fit.
         assert!(normalize_username(&"李".repeat(USERNAME_MAX_LENGTH)).is_ok());
-        // Input far past any name is refused unread.
         assert_eq!(refusal_of(&"a".repeat(1000)), Some(UsernameRefusal::TooLong));
     }
 
@@ -208,7 +199,6 @@ mod the_form_r1432 {
     fn r1432_stores_fullwidth_input_in_its_nfkc_form_and_trims_it() {
         assert_eq!(normalize_username("ＭＡＸ"), Ok("MAX".to_string()));
         assert_eq!(normalize_username("  Max  "), Ok("Max".to_string()));
-        // NFKC composes a letter and its mark.
         assert_eq!(normalize_username("Zoe\u{308}"), Ok("Zoë".to_string()));
     }
 
@@ -340,7 +330,6 @@ mod the_routes_r1435 {
         assert_eq!(own["nextChangeAt"], Value::Null);
         assert_eq!(own["promptOwed"], true);
 
-        // A pending account owes no prompt (it sees the code screen) and may not use the routes.
         let pending = account(&app, "waiting", "pending").await;
         assert_eq!(me(&app, &pending).await["promptOwed"], false);
         assert_eq!(preview(&app, &pending, "Max").await.0, 403);
@@ -374,7 +363,6 @@ mod the_routes_r1435 {
                 json!({ "ok": true, "base": "max", "username": "max#1", "tagged": true })
             )
         );
-        // Fullwidth input is previewed in the form it is stored in.
         assert_eq!(
             preview(&app, &second, "ＭＡＸ").await,
             (
@@ -395,7 +383,6 @@ mod the_routes_r1435 {
             )
         );
 
-        // A refused name says why.
         let (status, body) = preview(&app, &third, "Mа x").await;
         assert_eq!(status, 200);
         assert_eq!(body["ok"], false);
@@ -432,7 +419,6 @@ mod the_routes_r1435 {
         );
         assert_eq!(me(&app, &slow).await["name"], before, "nothing was written");
 
-        // The fresh preview's username is what the next save sends, and it lands.
         let (status, body) = save(&app, &slow, "Lena#1").await;
         assert_eq!(status, 200, "{body}");
         assert_eq!(body["username"]["name"], "Lena#1");
@@ -487,9 +473,7 @@ mod the_routes_r1435 {
             json!({ "name": before["name"], "nextChangeAt": null, "promptOwed": false })
         );
         assert_eq!(me(&app, &token).await["promptOwed"], false, "never shown again");
-        // A second skip changes nothing.
         assert_eq!(call(&app, "POST", SKIP, Some(&token), Value::Null).await.0, 200);
-        // The first pick away from the default is still allowed at once.
         assert_eq!(save(&app, &token, "Ravi").await.0, 200);
         assert_eq!(me(&app, &token).await["promptOwed"], false);
     }
@@ -503,7 +487,6 @@ mod the_routes_r1435 {
             .expect("a name")
             .to_string();
 
-        // Not a username at all.
         for body in [json!({}), json!({ "username": 7 })] {
             let (status, _headers, reply) = call(&app, "PUT", SAVE, Some(&token), body).await;
             assert_eq!(status, 400, "{reply}");
@@ -519,7 +502,6 @@ mod the_routes_r1435 {
         let (status, body) = save(&app, &token, "ＭＡＸ").await;
         assert_eq!(status, 409);
         assert_eq!(body["error"]["details"]["username"], "MAX");
-        // The name the player has already: refused, and nothing is written.
         assert_eq!(save(&app, &token, &own).await.0, 409);
         assert_eq!(
             preview(&app, &token, &own).await.1["reason"],

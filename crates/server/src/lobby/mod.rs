@@ -1,30 +1,19 @@
-//! Private lobbies (SPEC §9.5, §13.9; R3730000 to R3730006, R3731000 to R3731003, R4072000;
-//! issues #3730, #3731, #4072): a friend game's pre-game stage, 1v1 in a room mode, co-op against the AI team, or a 2v2
-//! between two teams of two people, every route `AuthLevel::Active`.
+//! Private lobbies (SPEC §9.5, §13.9; R3730000 to R3730006, R3731000 to R3731003, R4072000; issues #3730,
+//! #3731, #4072): a friend game's pre-game stage, 1v1 in a room mode, co-op against the AI team, or a 2v2,
+//! every route `AuthLevel::Active`: `POST /api/lobbies`, `GET /api/lobbies`, `GET /api/lobbies/:code` (or a
+//! classic room joinable under the code, R3730006), `POST /api/lobbies/:code/{enter,leave,remove,
+//! settings,pick,ready,invite,start}`, and a 2v2's `team` and `move` (R3731000).
 //!
-//! - `POST /api/lobbies` makes one (`201 {code}`), `GET /api/lobbies` lists the caller's.
-//! - `GET /api/lobbies/:code` is the lobby as the caller sees it, or a classic room still joinable
-//!   under that code (R3730006).
-//! - `POST /api/lobbies/:code/{enter,leave,remove,settings,pick,ready,invite,start}` change it, and
-//!   a 2v2's `team` and `move` (R3731000) move its members between its teams.
-//!
-//! A lobby is a row of `public.lobbies` (migrations 0090, 0091): its host, its guest seat (and a 2v2's
-//! other team's two, `guest2` and `guest3`), the host's settings, each member's frozen pick and Ready.
-//! A member holds no seat of the ledger until the Start (R1523000, R3730000), which reserves them all
-//! and starts the game as a room's join does: a 1v1 Start opens and claims a room under the lobby's
-//! code (`actor::rooms::start_lobby_room`), a co-op Start starts the co-op match with the host as a1,
-//! and a 2v2's a Duos match whose team A the seed's coin picks (R3731001)
+//! A lobby is a row of `public.lobbies` (migrations 0090, 0091). A member holds no seat of the ledger until
+//! the Start (R1523000, R3730000), which reserves them all and starts the game as a room's join does: a 1v1
+//! Start claims a room under the lobby's code (`actor::rooms::start_lobby_room`), a co-op Start starts the
+//! co-op match (host a1), a 2v2's a Duos match whose team A the seed's coin picks (R3731001)
 //! (`duos::rooms::start_coop_match`). Every write is a compare-and-set on the revision it read
-//! (`lobbies_update`), runs the TTL from now (R3730004) and tells every member, old and new, over
-//! `/ws/social` (`nudge_lobby`).
-//!
-//! Blocks (§9.4, R1689000's reading) make a lobby read as unknown, and a guest a block now separates
-//! from the host (in a 2v2, from any member seated before them, R3731000) is dropped from the seat as
-//! the lobby is read. A read may also write: an unstarted lobby under an older catalog moves onto the
-//! running one, every seat's pick removed and every Ready off (R4072000). A refusal of a member's own
-//! doing is `409 conflict` with `details.reason`
-//! naming it (`full`, `own_lobby`, `not_host`, `started`, `not_ready`, `no_pick`, `already_in`,
-//! `changed`, `busy`, and a 2v2's `team_full` and `host_stays`).
+//! (`lobbies_update`), runs the TTL from now (R3730004) and tells every member over `/ws/social`
+//! (`nudge_lobby`). Blocks (§9.4, R1689000) make a lobby read as unknown, and a guest a block now separates
+//! from the host (in a 2v2, from any earlier member, R3731000) is dropped as the lobby is read. A read may
+//! also write: an unstarted lobby under an older catalog moves onto the running one (R4072000). A member's
+//! own refusal is `409 conflict` with `details.reason`.
 
 pub mod store;
 
@@ -61,17 +50,16 @@ use crate::social::{PlayerRef, no_content, not_found};
 use jackioh_engine::config::Difficulty;
 use store::{Lobby, LobbyMember, LobbyPick, LobbySettings};
 
-/// R149's bound, as a room's: a fresh code is tried this many times before the create gives up.
+/// R149's bound, as a room's: codes tried before the create gives up.
 const CODE_ATTEMPTS: usize = 8;
 
-// Reading a request and a lobby
+// ---- Reading a request and a lobby ----
 
 /// Missing, expired, blocked and (to anyone not in it) started or full are one answer (§9.4).
 fn not_open() -> ApiError {
     ApiError::new(ApiErrorCode::NotFound, "that lobby is not open")
 }
 
-/// A refusal of the caller's own doing: `409 conflict`, `details.reason` naming it.
 fn conflict(reason: &str, message: &str) -> ApiError {
     ApiError::with_details(ApiErrorCode::Conflict, message, json!({ "reason": reason }))
 }
@@ -84,8 +72,7 @@ fn not_host() -> ApiError {
     conflict("not_host", "Only the host can do that.")
 }
 
-/// R3730004: how long a lobby stays open after its last change: a 1v1 room's or a co-op room's TTL
-/// (a 2v2's too, R3731000).
+/// R3730004: how long a lobby stays open after its last change: a room's TTL by format (R3731000 too).
 fn ttl_of(settings: &LobbySettings) -> i64 {
     match settings {
         LobbySettings::Duel { .. } => ROOM_CODE_TTL_SECONDS * 1000,
@@ -93,9 +80,8 @@ fn ttl_of(settings: &LobbySettings) -> i64 {
     }
 }
 
-// A lobby's seats
+// ---- A lobby's seats ----
 
-/// One seat of a lobby: the host's, the guest's, or (R3731000) one of a 2v2's other team's two.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Place {
     Host,
@@ -110,12 +96,10 @@ fn two_v_two(lobby: &Lobby) -> bool {
     lobby.settings == LobbySettings::TwoVTwo
 }
 
-/// The lobby's seats in order, the host's team first.
 fn places(lobby: &Lobby) -> &'static [Place] {
     if two_v_two(lobby) { &FOUR_SEATS } else { &TWO_SEATS }
 }
 
-/// Who sits at `place`.
 fn profile_at(lobby: &Lobby, place: Place) -> Option<&str> {
     match place {
         Place::Host => Some(lobby.host.as_str()),
@@ -124,7 +108,6 @@ fn profile_at(lobby: &Lobby, place: Place) -> Option<&str> {
     }
 }
 
-/// Where `id` sits, if they do.
 fn place_of(lobby: &Lobby, id: &str) -> Option<Place> {
     places(lobby)
         .iter()
@@ -148,7 +131,6 @@ fn ready_at(lobby: &Lobby, place: Place) -> bool {
     }
 }
 
-/// The seat at `place` as one member's: who, their pick and their Ready.
 fn member_at(lobby: &Lobby, place: Place) -> LobbyMember {
     LobbyMember {
         profile: profile_at(lobby, place).map(str::to_string),
@@ -173,7 +155,6 @@ fn set_at(lobby: &mut Lobby, place: Place, member: LobbyMember) {
     }
 }
 
-/// The word a seat is shown by (`role`, `you`), and a Move names (R3731000).
 fn role(place: Place) -> &'static str {
     match place {
         Place::Host => "host",
@@ -183,7 +164,7 @@ fn role(place: Place) -> &'static str {
     }
 }
 
-/// R3731000: a 2v2's teams, the host's (0) and the other (1).
+/// R3731000: a 2v2's teams, the host's (0) and the other.
 fn team(place: Place) -> usize {
     match place {
         Place::Host | Place::Guest => 0,
@@ -208,7 +189,6 @@ fn unready_all(lobby: &mut Lobby) {
     }
 }
 
-/// The lobby's members, host first.
 fn members(lobby: &Lobby) -> Vec<&str> {
     places(lobby)
         .iter()
@@ -216,13 +196,12 @@ fn members(lobby: &Lobby) -> Vec<&str> {
         .collect()
 }
 
-/// Whether `id` hosts or sits in the lobby.
 fn is_member(lobby: &Lobby, id: &str) -> bool {
     place_of(lobby, id).is_some()
 }
 
-/// The settings a create's body asks for: `{format: "duel", mode}`, `{format: "coop", difficulty}`
-/// or `{format: "2v2"}` (R3731000).
+/// The settings a create's body asks for: `{format: "duel", mode}`, `{format: "coop", difficulty}` or
+/// `{format: "2v2"}` (R3731000).
 fn read_settings(body: &Value) -> Result<LobbySettings, ApiError> {
     match body.get("format").and_then(Value::as_str) {
         Some("duel") => Ok(LobbySettings::Duel {
@@ -236,7 +215,6 @@ fn read_settings(body: &Value) -> Result<LobbySettings, ApiError> {
     }
 }
 
-/// A 1v1 lobby's `mode`, one of the room modes (§9.5, R264).
 fn read_mode(body: &Value) -> Result<QueueMode, ApiError> {
     match body.get("mode").and_then(Value::as_str) {
         Some("bo1") => Ok(QueueMode::Bo1),
@@ -246,7 +224,7 @@ fn read_mode(body: &Value) -> Result<QueueMode, ApiError> {
     }
 }
 
-/// R264: a pick in another mode than the lobby's is refused with the lobby's named in `details.mode`.
+/// R264: a pick in another mode than the lobby's is refused, naming the lobby's in `details.mode`.
 fn mode_refusal(mode: QueueMode) -> ApiError {
     let message = match mode {
         QueueMode::Bo1 => "This lobby plays Best of 1: pick one of your decks.",
@@ -260,11 +238,9 @@ fn mode_refusal(mode: QueueMode) -> ApiError {
     )
 }
 
-/// The lobby under `code` as `caller` may reach it: missing or expired is 404, and so is one a block
-/// separates the caller from its host (in a 2v2, from any member, R3731000) unless the caller is in
-/// it. A guest a block now separates from the host is dropped from the seat first (R3730000); in a
-/// 2v2, each member a block separates from one seated before them, in seat order (R3731000). One
-/// dropped is then refused as anyone blocked is.
+/// The lobby under `code` as `caller` may reach it: missing, expired or blocked from its host (in a 2v2,
+/// any member, R3731000) is 404 unless the caller is in it. A guest a block now separates from the host is
+/// dropped from the seat first (R3730000), in a 2v2 in seat order (R3731000).
 async fn load(app: &App, code: &str, caller: &str) -> Result<Lobby, ApiError> {
     let (lobby, dropped, caller_blocked) = one_tx!(app.db, |t| {
         let lobby = t.lobbies_get(code).await?;
@@ -323,10 +299,9 @@ async fn load(app: &App, code: &str, caller: &str) -> Result<Lobby, ApiError> {
     if caller_blocked {
         return Err(not_open());
     }
-    // R4072000: an unstarted lobby under an older catalog moves onto the running one, the first
-    // time anyone opens or touches it after the patch. Every seat's pick is removed and every Ready
-    // turned off, since each pick was frozen under the old cards; seats, teams and settings stay. A
-    // started lobby is left alone, since its game pinned its catalog (R767000).
+    // R4072000: an unstarted lobby under an older catalog moves onto the running one when anyone first
+    // touches it: picks removed, Readys off (each was frozen under the old cards). A started lobby is left
+    // alone: its game pinned its catalog (R767000).
     if lobby.started_at.is_none() && lobby.catalog_version != app.catalog.version {
         let from = lobby.catalog_version.clone();
         let mut next = lobby.clone();
@@ -345,8 +320,7 @@ async fn load(app: &App, code: &str, caller: &str) -> Result<Lobby, ApiError> {
                 lobby = moved;
             }
             Err(error) if changed(&error) => {
-                // Another member's read moved it first: read once more rather than answering
-                // `409 changed`, and use what the store holds now.
+                // Another member's read moved it first: read again rather than answer `409 changed`.
                 let reread = one_tx!(app.db, |t| t.lobbies_get(code).await?)?;
                 let Some(reread) = reread.filter(|reread| reread.expires_at > now_ms()) else {
                     return Err(not_open());
@@ -382,7 +356,6 @@ async fn load_member(app: &App, req: &Req, caller: &str) -> Result<Lobby, ApiErr
     Ok(lobby)
 }
 
-/// `load_member`, for a change to a lobby whose game has not started.
 async fn load_open(app: &App, req: &Req, caller: &str) -> Result<Lobby, ApiError> {
     let lobby = load_member(app, req, caller).await?;
     if lobby.started_at.is_some() {
@@ -391,9 +364,8 @@ async fn load_open(app: &App, req: &Req, caller: &str) -> Result<Lobby, ApiError
     Ok(lobby)
 }
 
-/// Writes `next` over `read` (R3730000): one revision on, open the format's TTL from now (R3730004),
-/// and only if nothing else wrote since `read` (else `409 changed`). Then every member of either, and
-/// `also`, is told.
+/// Writes `next` over `read` (R3730000): one revision on, TTL from now (R3730004), only if nothing else
+/// wrote since `read` (else `409 changed`). Then every member of either, and `also`, is told.
 async fn write(app: &App, read: &Lobby, next: Lobby, also: &[&str]) -> Result<Lobby, ApiError> {
     let next = Lobby {
         rev: read.rev + 1,
@@ -408,10 +380,9 @@ async fn write(app: &App, read: &Lobby, next: Lobby, also: &[&str]) -> Result<Lo
     Ok(next)
 }
 
-/// R5476000: every profile whose feed holds a `lobbyInvite` for `code` and who is not in
-/// `members` is told the invite is gone, with their social frame after it so the bell's dot
-/// follows the count. Runs after the lobby closed or its game started, on the success path only;
-/// a failure is logged and never fails the caller, as `mark_subject` behaves.
+/// R5476000: every profile whose feed holds a `lobbyInvite` for `code` and is not in `members` is told the
+/// invite is gone, with their social frame after it so the bell's dot follows. Runs on the success path
+/// after the lobby closed or started; a failure is logged, never fails the caller.
 async fn tell_invite_gone(app: &App, code: &str, members: &[&str]) {
     let invitees = match one_tx!(app.db, |t| t.notifications_invitees(code).await?) {
         Ok(invitees) => invitees,
@@ -434,7 +405,6 @@ async fn tell_invite_gone(app: &App, code: &str, members: &[&str]) {
     push_social(app, &ids).await;
 }
 
-/// R3730000: every member of `lobbies`, and `also`, is told the lobby changed.
 pub(crate) fn tell(app: &App, lobbies: &[&Lobby], also: &[&str]) {
     let mut ids: Vec<&str> = lobbies.iter().flat_map(|lobby| members(lobby)).collect();
     ids.extend_from_slice(also);
@@ -445,9 +415,8 @@ pub(crate) fn tell(app: &App, lobbies: &[&Lobby], also: &[&str]) {
     }
 }
 
-// What a reader is shown
+// ---- What a reader is shown ----
 
-/// A seat's deck state (R3730000, R3730001): nothing picked yet, picked, or picked and ready.
 fn deck_state(pick: Option<&LobbyPick>, ready: bool) -> &'static str {
     match (pick, ready) {
         (None, _) => "choosing",
@@ -456,7 +425,6 @@ fn deck_state(pick: Option<&LobbyPick>, ready: bool) -> &'static str {
     }
 }
 
-/// The name a frozen pick shows, a deck's or a trio's; none for a random deck.
 fn pick_name(pick: &LobbyPick) -> Option<&str> {
     match &pick.frozen {
         FrozenChoice::Bo1 { deck } => Some(deck.name.as_str()),
@@ -465,9 +433,8 @@ fn pick_name(pick: &LobbyPick) -> Option<&str> {
     }
 }
 
-/// The lobby as `caller` reads it (R3730000). Rule 7: no card leaves, and a 1v1 opponent's deck is
-/// shown only as its state, never by name, as the queue never names it; a 2v2's other team's decks
-/// alike, a teammate's by name (R3731000).
+/// The lobby as `caller` reads it (R3730000). Rule 7: a 1v1 opponent's deck shows only as its state, never
+/// by name, as the queue never names it; a 2v2's other team's likewise, a teammate's by name (R3731000).
 async fn view(app: &App, lobby: &Lobby, caller: &str) -> Result<Value, ApiError> {
     let ids: Vec<String> = members(lobby).into_iter().map(str::to_string).collect();
     let (profiles, standing) = one_tx!(app.db, |t| {
@@ -476,7 +443,7 @@ async fn view(app: &App, lobby: &Lobby, caller: &str) -> Result<Value, ApiError>
         (profiles, standing)
     })?;
     let yours = place_of(lobby, caller);
-    // Whose decks the caller is shown by name: their own; in co-op everyone's; in a 2v2 their team's.
+    // Whose decks the caller sees by name: their own; in co-op everyone's; in a 2v2 their team's.
     let shown_at = |place: Place| match lobby.settings {
         LobbySettings::Duel { .. } => yours == Some(place),
         LobbySettings::Coop { .. } => true,
@@ -519,9 +486,8 @@ async fn view(app: &App, lobby: &Lobby, caller: &str) -> Result<Value, ApiError>
     }))
 }
 
-/// R3730006: with no lobby under `code`, a classic room still open under it, as the lobby's screen
-/// offers it: a 1v1 room the caller may join (a challenge's is its friend's alone, R1689000) or an
-/// unjoined co-op room. Anything else, a block between the caller and its host among it, is 404.
+/// R3730006: with no lobby under `code`, a classic room still open under it: a 1v1 room the caller may
+/// join (a challenge's is its friend's alone, R1689000) or an unjoined co-op room; else 404.
 async fn classic_room(app: &App, code: &str, caller: &str) -> Result<Value, ApiError> {
     let now = now_ms();
     let (room, coop) = one_tx!(app.db, |t| {
@@ -561,11 +527,10 @@ async fn host_ref(app: &App, host: &str, caller: &str) -> Result<Option<PlayerRe
     })?)
 }
 
-// The routes
+// ---- The routes ----
 
-/// `POST /api/lobbies` (R3730000): `{format: "duel", mode}` or `{format: "coop", difficulty}`, a lobby
-/// the caller hosts, `201 {code}`. R890000, R3730004: at most `MAX_OPEN_ROOMS_PER_HOST` unstarted
-/// lobbies of each format, counted apart from rooms.
+/// `POST /api/lobbies` (R3730000), `201 {code}`. R890000, R3730004: at most `MAX_OPEN_ROOMS_PER_HOST`
+/// unstarted lobbies of each format, counted apart from rooms.
 pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let settings = read_settings(&req.body)?;
@@ -621,8 +586,7 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     ))
 }
 
-/// `GET /api/lobbies` (R3730004): the caller's lobbies whose game has not started, newest first, so a
-/// reload finds its lobby again (R1075000).
+/// `GET /api/lobbies` (R3730004): the caller's unstarted lobbies, newest first (R1075000).
 pub async fn mine(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let held = one_tx!(app.db, |t| t.lobbies_of_member(&profile.id, now_ms()).await?)?;
@@ -642,8 +606,8 @@ pub async fn mine(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(ok(json!({ "lobbies": lobbies })))
 }
 
-/// `GET /api/lobbies/:code` (R3730000, R3730006): the lobby as the caller sees it, a member or a
-/// visitor holding its code (none once it is full or started), else a classic room under the code.
+/// `GET /api/lobbies/:code` (R3730000, R3730006): as a member or a visitor holding its code sees it (none
+/// once full or started), else a classic room under the code.
 pub async fn get_lobby(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let Some(code) = code_of(&req) else {
@@ -656,7 +620,6 @@ pub async fn get_lobby(app: &Arc<App>, req: Req) -> ApiResult {
     read_lobby(app, &profile.id, &code, loaded).await
 }
 
-/// `get_lobby`'s answer for the `loaded` lobby of `code`.
 async fn read_lobby(app: &App, profile_id: &str, code: &str, loaded: Result<Lobby, ApiError>) -> ApiResult {
     match loaded {
         Ok(lobby) => {
@@ -678,9 +641,7 @@ async fn read_lobby(app: &App, profile_id: &str, code: &str, loaded: Result<Lobb
     }
 }
 
-/// `POST /api/lobbies/:code/enter` (R3730000): the caller takes the empty seat (in a 2v2 the first
-/// empty one, R3731000). Their own lobby is `own_lobby`, a lobby with no empty seat `full`; a blocked
-/// caller meets the 404 an unknown code does.
+/// `POST /api/lobbies/:code/enter` (R3730000): the caller takes the empty seat (a 2v2's first, R3731000).
 pub async fn enter(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let Some(code) = code_of(&req) else {
@@ -726,9 +687,8 @@ pub async fn enter(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(ok(json!({ "code": lobby.code })))
 }
 
-/// `POST /api/lobbies/:code/leave` (R3730004): a guest frees their seat; the host leaving closes the
-/// lobby (R110, R1075000), `204`. A started lobby is left to its TTL: it is what takes each member
-/// to the board, so a Leave during the countdown would strand the others (`409 started`).
+/// `POST /api/lobbies/:code/leave` (R3730004): a guest frees their seat; the host leaving closes the lobby
+/// (R110, R1075000). A started lobby is left to its TTL, so a Leave then would strand the others.
 pub async fn leave(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let lobby = load_open(app, &req, &profile.id).await?;
@@ -751,7 +711,6 @@ pub async fn leave(app: &Arc<App>, req: Req) -> ApiResult {
 }
 
 /// `POST /api/lobbies/:code/remove` `{profileId}` (R3730004): the host frees a guest's seat, `204`.
-/// The removed guest may enter again.
 pub async fn remove(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let removed = str(&req.body, "profileId")?.to_ascii_lowercase();
@@ -769,9 +728,8 @@ pub async fn remove(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(no_content())
 }
 
-/// `POST /api/lobbies/:code/settings` (R3730003): the host's `{mode}` (1v1) or `{difficulty}`
-/// (co-op), `204`. A change takes every Ready off; a new mode takes the picks off too, as no pick
-/// of one mode plays in another. The format never changes, and a 2v2 has nothing to set (R3731000).
+/// `POST /api/lobbies/:code/settings` (R3730003): the host's `{mode}` or `{difficulty}`. A change takes
+/// every Ready off; a new mode takes the picks off too. A 2v2 has nothing to set (R3731000).
 pub async fn settings(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let lobby = load_open(app, &req, &profile.id).await?;
@@ -811,9 +769,9 @@ pub async fn settings(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(no_content())
 }
 
-/// `POST /api/lobbies/:code/pick` (R3730001): the caller's deck, trio or random deck, checked legal
-/// and frozen now (R253): a 1v1 lobby takes the queue's body in its own mode (R264), a co-op or 2v2
-/// lobby a co-op room's (`deckId` or `random: true`). A new pick takes the caller's Ready off. `204`.
+/// `POST /api/lobbies/:code/pick` (R3730001): the caller's deck, trio or random deck, checked legal and
+/// frozen now (R253): a 1v1 lobby takes the queue's body in its mode (R264), others a co-op room's. A new
+/// pick takes the caller's Ready off.
 pub async fn pick(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let lobby = load_open(app, &req, &profile.id).await?;
@@ -845,8 +803,7 @@ pub async fn pick(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(no_content())
 }
 
-/// `POST /api/lobbies/:code/ready` `{ready}` (R3730001): the caller's Ready, on only over a pick
-/// (`no_pick`). `204`.
+/// `POST /api/lobbies/:code/ready` `{ready}` (R3730001): on only over a pick (`no_pick`). `204`.
 pub async fn ready(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let wanted = match req.body.get("ready") {
@@ -874,9 +831,8 @@ pub async fn ready(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(no_content())
 }
 
-/// `POST /api/lobbies/:code/team` (R3731000): a 2v2's member, the host aside, moves to the other team's
-/// first empty seat, keeping their pick; every Ready goes off. `204`. Outside a 2v2 it is `400`; the
-/// host's team is the host's (`host_stays`), and a full other team is `team_full`.
+/// `POST /api/lobbies/:code/team` (R3731000): a 2v2 member, the host aside, moves to the other team's first
+/// empty seat keeping their pick; every Ready goes off. Else `400`, `host_stays` or `team_full`.
 pub async fn team_switch(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let lobby = load_open(app, &req, &profile.id).await?;
@@ -905,10 +861,8 @@ pub async fn team_switch(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(no_content())
 }
 
-/// `POST /api/lobbies/:code/move` `{profileId, seat}` (R3731000): the host seats a member, the host
-/// aside, at `seat` (`guest`, `guest2` or `guest3`), swapping them with whoever sits there; every
-/// Ready goes off. `204`. Outside a 2v2 or for another seat it is `400`; a profile not in the lobby
-/// `404`.
+/// `POST /api/lobbies/:code/move` `{profileId, seat}` (R3731000): the host seats a member at `seat`
+/// (`guest`, `guest2` or `guest3`), swapping with whoever sits there; every Ready goes off.
 pub async fn move_member(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let moved = str(&req.body, "profileId")?.to_ascii_lowercase();
@@ -941,10 +895,9 @@ pub async fn move_member(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(no_content())
 }
 
-/// `POST /api/lobbies/:code/invite` `{profileId}` (R3730005): a member invites a friend neither
-/// blocked (in a 2v2, with no member blocked, R3731000) into an empty seat, a live toast over
-/// `/ws/social`, counted against the challenges' `CHALLENGES_PER_HOUR`. A non-friend is 404; one in
-/// the lobby `already_in`, a lobby with no empty seat `full`. `204`.
+/// `POST /api/lobbies/:code/invite` `{profileId}` (R3730005): a member invites a friend neither blocked
+/// (in a 2v2, no member blocked, R3731000) into an empty seat, a toast over `/ws/social`, counted against
+/// the challenges' `CHALLENGES_PER_HOUR`.
 pub async fn invite(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let friend_id = str(&req.body, "profileId")?.to_ascii_lowercase();
@@ -957,8 +910,8 @@ pub async fn invite(app: &Arc<App>, req: Req) -> ApiResult {
         ));
     }
     let lobby = load_open(app, &req, &profile.id).await?;
-    // Who a block with the friend refuses the invite for: the host, or in a 2v2 any member; the
-    // inviter's own friendship already says theirs.
+    // A block with the friend refuses the invite for the host, or in a 2v2 any member; the inviter's own
+    // friendship already says theirs.
     let guarded: Vec<&str> = if two_v_two(&lobby) {
         members(&lobby)
     } else {
@@ -1004,9 +957,8 @@ pub async fn invite(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(no_content())
 }
 
-/// R3731001: a 2v2's teams as the Duos match seats them, team A then team B, each in seat order (its
-/// first seat a1 or b1, in duel 0): the seed's coin (`seat_coin_p1_first`, R1989000) puts the host's
-/// team first when it lands true. Only the seed goes in, so the same seed always seats the same way.
+/// R3731001: a 2v2's teams as the Duos match seats them, team A then B: the seed's coin
+/// (`seat_coin_p1_first`, R1989000) puts the host's team first when it lands true. Only the seed goes in.
 pub(crate) fn lineup<'a>(
     seed: &str,
     host_team: [&'a str; 2],
@@ -1019,14 +971,12 @@ pub(crate) fn lineup<'a>(
     }
 }
 
-/// `POST /api/lobbies/:code/start` (R3730002): the host starts the game once every seat is filled
-/// and every member ready (`not_ready`), `200 {matchId, seriesId}`. The Start is written first,
-/// compare-and-set, so one Start wins and nothing changes the lobby under it; then every seat is
-/// reserved and the game starts as a room's does (unranked, R604), the catalog, every player's
-/// games and the ledger checked again. A refusal takes the Start back off. A 2v2's starts the Duos
-/// match its seed's coin lines up (R3731001), which takes an end-to-end server's `seed` (R143).
-/// R5296000: everything after the Start's write runs on its own task (`begin_game`), which outlives the
-/// request.
+/// `POST /api/lobbies/:code/start` (R3730002): the host starts the game once every seat is filled and every
+/// member ready (`not_ready`), `200 {matchId, seriesId}`. The Start is written first, compare-and-set, so
+/// one Start wins and nothing changes the lobby under it; then every seat is reserved and the game starts
+/// as a room's does (unranked, R604), the catalog, games and ledger checked again. A refusal takes the
+/// Start back off. A 2v2's takes an end-to-end server's `seed` (R143). R5296000: everything after the
+/// Start's write runs on its own task (`begin_game`), which outlives the request.
 pub async fn start(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let lobby = load_open(app, &req, &profile.id).await?;
@@ -1065,8 +1015,8 @@ pub async fn start(app: &Arc<App>, req: Req) -> ApiResult {
         &[],
     )
     .await?;
-    // R5296000: from the Start's write on, the game's start runs on its own task, so a request cut off
-    // midway still ends with the lobby holding its game or back to not started.
+    // R5296000: from the Start's write on, the start runs on its own task, so a cut-off request still ends
+    // with the lobby holding its game or back to not started.
     let (match_id, series_id) = crate::app::spawn_start(
         app,
         begin_game(Arc::clone(app), lobby, starting, seated, seed, profile.id.clone()),
@@ -1076,10 +1026,9 @@ pub async fn start(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(ok(json!({ "matchId": match_id, "seriesId": series_id })))
 }
 
-/// R3730002: the game a lobby's Start begins, from its `starting` write on: the seats reserved and the game
-/// started, the Start taken back off on a refusal, and the game's ids recorded on the lobby. R5296000: it
-/// runs on its own task (`app::spawn_start`), so a Start whose request is cut off still ends with the lobby
-/// holding its game or back to not started.
+/// R3730002: the game a lobby's Start begins, from its `starting` write on; the Start is taken back off on
+/// a refusal. R5296000: runs on its own task (`app::spawn_start`), so a cut-off request still ends with the
+/// lobby holding its game or not started.
 async fn begin_game(
     app: Arc<App>,
     lobby: Lobby,
@@ -1120,8 +1069,7 @@ async fn begin_game(
                     .map(|(_, pick)| duos_choice_of(pick.frozen.clone(), &lobby.catalog_version))
                     .collect::<Result<Vec<_>, ApiError>>()?;
                 let match_id = new_uuid();
-                // Who sits where: the host a1 against the AI team, or a 2v2's teams as its coin
-                // lines them up, each team's first seat in duel 0 (R3731001).
+                // The host a1 against the AI team, or a 2v2's teams as its coin lines them up (R3731001).
                 let at = |id: &str| seated.iter().position(|(held, _)| held == id).unwrap_or(0);
                 let ids: Vec<&str> = seated.iter().map(|(id, _)| id.as_str()).collect();
                 let (team_a, team_b) = match (&lobby.settings, &seed) {
@@ -1188,8 +1136,8 @@ async fn begin_game(
         // The game has started; a guest's next read of the lobby misses only where it is.
         tracing::error!(event = "lobby.start_record_failed", code = %lobby.code, message = %error.message);
     }
-    // R5476000: the game is recorded, so every invited friend not seated hears the invite is
-    // gone. A refused Start returned above, with the lobby given back (R3730002).
+    // R5476000: the game is recorded, so every invited friend not seated hears the invite is gone. A
+    // refused Start returned above, with the lobby given back (R3730002).
     let seated_ids: Vec<&str> = seated.iter().map(|(id, _)| id.as_str()).collect();
     tell_invite_gone(app, &lobby.code, &seated_ids).await;
     tracing::info!(

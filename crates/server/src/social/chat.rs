@@ -5,12 +5,11 @@
 //!   (R1433's `is_blocked` itself, so look-alikes and digits read as in a name).
 //! - `GET /api/chat/unread`: `{unread: {[friendId]: n}}`.
 //! - `POST /api/chat/messages/:id/report` `{reason}`: its recipient reports a message, 204.
-//! - The purge (`purge`) deletes messages older than `CHAT_RETENTION_DAYS`.
+//! - The purge deletes messages older than `CHAT_RETENTION_DAYS`.
 //!
-//! R3214000: a send nudges both accounts' `/ws/social` sockets (`chat`, no body) and pushes the
-//! friend's unread counts; a read that marked a message pushes the reader's.
-//!
-//! No log line carries a message's body or a reason.
+//! R3214000: a send nudges both accounts' `/ws/social` sockets (no body) and pushes the friend's unread
+//! counts; a read that marked a message pushes the reader's. No log line carries a message's body or
+//! a reason.
 
 use std::sync::Arc;
 
@@ -31,7 +30,6 @@ use crate::social::live::{nudge_chat, push_social};
 use crate::social::{created, iso, no_content, not_found, param, refused};
 use crate::username::{is_blocked, is_mark};
 
-/// S7's `ChatMessage`: `from` and `to` are profile ids; `read` is whether its recipient has read it.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ChatMessage {
@@ -61,17 +59,14 @@ fn not_a_friend() -> crate::api::http::ApiError {
     not_found("that player is not your friend")
 }
 
-/// R1384000: what joins a cursor's time to its id.
 const CURSOR_SEPARATOR: char = '_';
 
-/// R1384000: the cursor a page answers, `<created_at ms>_<id>`. Opaque to the client, which only
-/// sends it back.
 fn cursor_text(cursor: &ChatCursor) -> String {
     format!("{}{CURSOR_SEPARATOR}{}", cursor.created_at, cursor.id)
 }
 
-/// R1384000: a cursor exactly as `cursor_text` writes one (a time of at least 0 and at most
-/// `now + CHAT_CURSOR_FUTURE_MAX_MS`, a lowercase hyphenated uuid), or `None`.
+/// R1384000: a cursor exactly as `cursor_text` writes one (a time in `0..=now +
+/// CHAT_CURSOR_FUTURE_MAX_MS`, a lowercase hyphenated uuid), or `None`.
 fn parse_cursor(text: &str, now: i64) -> Option<ChatCursor> {
     let (time, id) = text.split_once(CURSOR_SEPARATOR)?;
     let parsed_time = time.parse::<i64>().ok()?;
@@ -85,8 +80,7 @@ fn parse_cursor(text: &str, now: i64) -> Option<ChatCursor> {
     (cursor_text(&cursor) == text).then_some(cursor)
 }
 
-/// `GET /api/chat/:friendId?before=<cursor>` (B53, B58, R1384000): `200 {messages, nextCursor}`,
-/// newest last.
+/// `GET /api/chat/:friendId?before=<cursor>` (B53, B58, R1384000), newest last.
 pub async fn get_messages(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let friend_id = param(&req, "friendId");
@@ -117,7 +111,7 @@ pub async fn get_messages(app: &Arc<App>, req: Req) -> ApiResult {
     }
     tx.commit().await?;
     if !unread.is_empty() {
-        // R3214000: the reader's other tabs are shown the count gone; the sender is told nothing.
+        // R3214000: the reader's other tabs are shown the count gone.
         push_social(app, &[&me]).await;
     }
     let full = i64::try_from(page.len()).is_ok_and(|held| held >= CHAT_PAGE);
@@ -131,7 +125,6 @@ pub async fn get_messages(app: &Arc<App>, req: Req) -> ApiResult {
     ))
 }
 
-/// `POST /api/chat/:friendId` `{body}` (B53): `201 {message}`.
 pub async fn send(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let friend_id = param(&req, "friendId");
@@ -164,9 +157,8 @@ pub async fn send(app: &Arc<App>, req: Req) -> ApiResult {
             app.social.chat.retry_after_ms(&key, now),
         ));
     }
-    // A conversation reads in the order it was written: a message sent in the same millisecond as
-    // the newest one before it is stamped a millisecond after it, since the id that breaks a tie
-    // between equal times is random.
+    // A message sent in the same millisecond as the newest is stamped a millisecond after it, since the
+    // id that breaks a tie is random: a conversation reads in the order written.
     let newest = tx.chat_page(&me, &friend_id, None, 1).await?;
     let created_at = newest.first().map_or(now, |row| now.max(row.created_at + 1));
     let row = ChatMessageRow {
@@ -179,7 +171,6 @@ pub async fn send(app: &Arc<App>, req: Req) -> ApiResult {
     };
     tx.chat_insert(&row).await?;
     tx.commit().await?;
-    // R3214000: both are told the conversation moved, and the friend shown its unread count.
     nudge_chat(app, &me, &friend_id);
     push_social(app, &[&friend_id]).await;
     Ok(created(json!({ "message": to_json(&ChatMessage::of(&row))? })))
@@ -194,8 +185,8 @@ pub async fn get_unread(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(ok(json!({ "unread": Value::Object(unread) })))
 }
 
-/// `GET /api/chat/unread`'s counts, also `GET /api/social`'s (R3210000): `me`'s unread messages by
-/// sender, read in `tx`, for each sender who is still a friend and has sent one.
+/// `GET /api/chat/unread`'s counts, also `GET /api/social`'s (R3210000): unread messages by sender, for
+/// each sender still a friend.
 pub(crate) async fn unread_counts(
     tx: &mut Tx<'_>,
     me: &str,
@@ -214,8 +205,8 @@ pub(crate) async fn unread_counts(
         .collect())
 }
 
-/// `POST /api/chat/messages/:id/report` `{reason}` (B53): 204. `reason` is a non-empty string of at
-/// most `CHAT_MAX_CHARS` characters (400 otherwise); only the message's recipient may report it.
+/// `POST /api/chat/messages/:id/report` `{reason}` (B53): 204. `reason`: non-empty, at most
+/// `CHAT_MAX_CHARS` characters (400 otherwise); only the message's recipient may report it.
 pub async fn report(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let message_id = param(&req, "id");
@@ -250,8 +241,6 @@ pub async fn report(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(no_content())
 }
 
-/// B53: deletes every message older than `CHAT_RETENTION_DAYS`; answers how many went. The retention
-/// loop runs it (`api::retention::run_purge`).
 pub async fn purge(app: &App) -> Result<i64, StoreError> {
     let before = now_ms() - CHAT_RETENTION_DAYS * MS_PER_DAY;
     let mut tx = app.db.begin(None).await?;
@@ -263,13 +252,11 @@ pub async fn purge(app: &App) -> Result<i64, StoreError> {
 // The word filter (B53): the usernames' filter (R1433), read over a message's words
 
 /// Whether the filter refuses this word: the usernames' filter (R1433) over its NFKC form, look-alike
-/// letters and digits read back both ways as in a name. A word with no letter is never matched, so a
-/// number's digits are never read as a word (`455` is not `ass`).
+/// letters and digits read back both ways. A word with no letter never matches (`455` is not `ass`).
 fn is_blocked_word(word: &str) -> bool {
     word.chars().any(char::is_alphabetic) && is_blocked(&word.nfkc().collect::<String>())
 }
 
-/// B53: the message with every word the filter refuses masked, a `*` per character.
 pub fn mask_blocked_words(text: &str) -> String {
     fn flush(word: &mut String, out: &mut String) {
         if is_blocked_word(word) {
@@ -298,8 +285,6 @@ mod tests {
     use super::*;
     use crate::username::normalize_username;
 
-    /// The first word of one of the usernames' lists, read off the list itself so the test names
-    /// no word.
     fn first_word(list: &'static str) -> &'static str {
         list.lines()
             .map(str::trim)
@@ -307,18 +292,14 @@ mod tests {
             .expect("the list holds a word")
     }
 
-    /// A word the token list holds.
     fn a_token_word() -> &'static str {
         first_word(include_str!("../username/blocklist_token.txt"))
     }
 
-    /// A word the anywhere list holds.
     fn an_anywhere_word() -> &'static str {
         first_word(include_str!("../username/blocklist_anywhere.txt"))
     }
 
-    /// `word` in the Latin small capitals a fancy-text tool writes (`ɴɪɢɢᴇʀ`), which NFKC and the
-    /// case fold leave alone.
     fn small_capitals(word: &str) -> String {
         const PLAIN: &str = "abcdefghijklmnopqrstuvwxyz";
         const SMALL: &str = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘꞯʀꜱᴛᴜᴠᴡxʏᴢ";

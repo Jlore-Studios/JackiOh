@@ -36,7 +36,6 @@ const OTHER: &str = "p2";
 
 // Harness (a private copy per file, SURFACE rule 5)
 
-/// `{ ...base, ...extra }` on JSON objects.
 fn merged(mut base: Value, extra: Value) -> Value {
     if let (Some(into), Value::Object(extra)) = (base.as_object_mut(), extra) {
         for (key, value) in extra {
@@ -46,7 +45,6 @@ fn merged(mut base: Value, extra: Value) -> Value {
     base
 }
 
-/// Jest's `toMatchObject`: every key `expected` names is in `actual` with a matching value.
 fn assert_matches(actual: &Value, expected: &Value, at: &str) {
     match (actual, expected) {
         (Value::Object(actual), Value::Object(expected)) => {
@@ -59,19 +57,16 @@ fn assert_matches(actual: &Value, expected: &Value, at: &str) {
     }
 }
 
-/// The version the server's catalog is at.
 fn catalog_version() -> String {
     jackioh_cards::catalog_version().to_string()
 }
 
-/// A Token by flag or by tag.
 fn is_token(card_id: &str) -> bool {
     jackioh_cards::CATALOG
         .get(card_id)
         .is_some_and(|def| def.token || def.tags.iter().any(|tag| tag.as_str() == "Token"))
 }
 
-/// Distinct playable ids of the catalog, from `start`.
 fn cards(count: usize, start: usize) -> Vec<String> {
     jackioh_cards::CATALOG_IDS
         .iter()
@@ -82,7 +77,6 @@ fn cards(count: usize, start: usize) -> Vec<String> {
         .collect()
 }
 
-/// One Token of the catalog.
 fn a_token() -> String {
     jackioh_cards::CATALOG_IDS
         .iter()
@@ -99,7 +93,6 @@ fn is_deckable(card_id: &str) -> bool {
         .is_some_and(|def| !is_token(card_id) && !made_by_a_rule(def))
 }
 
-/// The shared module's verdict for a deck draft, exactly as the route must pass it on.
 fn draft_issues(name: &str, deck: &[String]) -> Value {
     let deckable = |card_id: &str| is_deckable(card_id);
     to_json(&check_deck_draft(&DeckDraftInput {
@@ -112,7 +105,6 @@ fn draft_issues(name: &str, deck: &[String]) -> Value {
     }))
 }
 
-/// The shared module's verdict for a trio draft.
 fn trio_issues(name: &str, deck_ids: Value) -> Value {
     to_json(&check_trio_draft(&from(json!({
         "name": normalize_name(name),
@@ -125,7 +117,6 @@ fn first_message(issues: &Value) -> Value {
     issues[0]["message"].clone()
 }
 
-/// A fresh app with two active profiles.
 struct Ctx {
     app: Arc<App>,
     token: String,
@@ -158,7 +149,6 @@ fn deck_body(overrides: Value) -> Value {
     )
 }
 
-/// A trio import's body (R341): three decks of disjoint cards, ids from `base`, and the trio.
 fn import_body(base: usize, overrides: Value) -> Value {
     let slots: Vec<Value> = (0..3)
         .map(|slot| {
@@ -172,7 +162,6 @@ fn import_body(base: usize, overrides: Value) -> Value {
 }
 
 impl Ctx {
-    /// `support::deps::call`, whose body `Value::Null` sends none.
     async fn request(&self, method: &str, path: &str, body: Option<Value>, bearer: &str) -> (u16, Value) {
         let (status, _headers, answer) =
             call(&self.app, method, path, Some(bearer), body.unwrap_or(Value::Null)).await;
@@ -198,7 +187,6 @@ impl Ctx {
         self.request("DELETE", path, None, bearer).await
     }
 
-    /// R3212001: `POST /api/decks/sync`.
     async fn sync(&self, body: Value, bearer: &str) -> (u16, Value) {
         self.request("POST", "/api/decks/sync", Some(body), bearer).await
     }
@@ -229,7 +217,6 @@ impl Ctx {
             .collect()
     }
 
-    /// R2100000: `GET /api/decks/:id/versions`, which must answer 200: the versions, newest first.
     async fn versions(&self, deck_id: &str, bearer: &str) -> Vec<Value> {
         let (status, body) = self
             .request("GET", &format!("/api/decks/{deck_id}/versions"), None, bearer)
@@ -238,7 +225,6 @@ impl Ctx {
         body["versions"].as_array().expect("versions").clone()
     }
 
-    /// R2100000: `POST /api/decks/:id/versions/:versionId/restore`.
     async fn restore(&self, deck_id: &str, version_id: &str, body: Value, bearer: &str) -> (u16, Value) {
         self.request(
             "POST",
@@ -260,18 +246,15 @@ impl Ctx {
     }
 }
 
-/// R2100000: one millisecond past `DECK_VERSION_DEBOUNCE_MS`, so the next save keeps a version of
-/// its own.
+/// R2100000: one millisecond past `DECK_VERSION_DEBOUNCE_MS`, so the next save keeps a version.
 fn past_the_debounce() -> Duration {
     Duration::from_millis(DECK_VERSION_DEBOUNCE_MS.unsigned_abs() + 1)
 }
 
-/// R1827000: `profile` owns `portrait` on its account, as a pack's drop would leave it.
 async fn own_portrait(app: &App, profile: &str, portrait: PortraitId) {
     own_account_cosmetic(app, profile, &portrait_cosmetic_id(portrait)).await;
 }
 
-/// R1833000: `profile` owns the account cosmetic `id`, as a pack's drop would leave it.
 async fn own_account_cosmetic(app: &App, profile: &str, id: &str) {
     let mut tx = app.db.begin(Some(profile)).await.expect("a transaction");
     let granted = tx
@@ -329,7 +312,7 @@ mod saved_decks_9_4_r250_r256 {
                 "updatedAt": now,
             })
         );
-        // The owner is the caller; the answer carries no profile id (`SavedDeck` in apps/web's api.ts).
+        // The owner is the caller; the answer carries no profile id.
         assert!(first.get("profileId").is_none());
 
         tokio::time::advance(Duration::from_millis(5_000)).await;
@@ -342,7 +325,6 @@ mod saved_decks_9_4_r250_r256 {
             .await;
         assert_eq!(status, 200);
         let second = renamed["deck"].clone();
-        // Stored as `normalize_name` leaves it; the same row, made when it was made, changed now.
         assert_eq!(second["name"], json!("Aggro v2"));
         assert_eq!(second["cards"], json!(cards(2, 10)));
         assert_eq!(second["createdAt"], first["createdAt"]);
@@ -376,7 +358,6 @@ mod saved_decks_9_4_r250_r256 {
         let ctx = setup().await;
         let body = deck_body(json!({}));
         let (_, once) = ctx.put_deck(body.clone(), &uuid(1), &ctx.token).await;
-        // A retry after a dropped connection: same id, same body.
         let (status, again) = ctx.put_deck(body, &uuid(1), &ctx.token).await;
         assert_eq!(status, 200);
         assert_eq!(again["deck"], once["deck"]);
@@ -408,7 +389,6 @@ mod saved_decks_9_4_r250_r256 {
         ctx.put_deck(deck_body(json!({ "name": "Second" })), &uuid(3), &ctx.token)
             .await;
         tokio::time::advance(Duration::from_millis(1_000)).await;
-        // Updating the first does not move it: the order is by creation.
         ctx.put_deck(deck_body(json!({ "name": "First again" })), &uuid(9), &ctx.token)
             .await;
 
@@ -434,7 +414,6 @@ mod saved_decks_9_4_r250_r256 {
             body["error"]["details"].as_array().map(Vec::len),
             Some(DRAFT_ISSUES_REPORTED_MAX)
         );
-        // The first issue is still the message: the one a player reads.
         assert_eq!(
             body["error"]["message"],
             first_message(&draft_issues("Aggro", &junk))
@@ -510,13 +489,11 @@ mod saved_decks_9_4_r250_r256 {
         assert_eq!(*error_code(&body), json!("not_found"));
         assert_eq!(to_json(&q!(ctx.app, decks_get(&uuid(1))))["name"], json!("Mine"));
 
-        // DELETE of it is "nothing to delete", exactly as for an id nobody has.
         let (_, removed) = ctx.delete(&format!("/api/decks/{}", uuid(1)), &ctx.token).await;
         assert_eq!(removed, json!({ "deleted": false }));
         let (_, missing) = ctx.delete(&format!("/api/decks/{}", uuid(77)), &ctx.token).await;
         assert_eq!(missing, json!({ "deleted": false }));
         assert_eq!(ctx.decks_table().await.len(), 1);
-        // …and GET never lists it for the wrong profile.
         assert_eq!(ctx.get_decks(&ctx.token).await["decks"], json!([]));
     }
 
@@ -586,11 +563,9 @@ mod saved_decks_9_4_r250_r256 {
     }
 }
 
-/// R250 draft refusals, one per D-rule case.
 mod r250_refuses_a_draft_that_breaks_d1_d4_with_the_shared_module_s_own_issues {
     use super::*;
 
-    /// One case: the draft is refused for `rule`, as a 400 carrying every issue, and nothing is written.
     async fn refuses(rule: &str, name: &str, deck: Vec<String>) {
         let ctx = setup().await;
         let expected = draft_issues(name, &deck);
@@ -632,7 +607,6 @@ mod r250_refuses_a_draft_that_breaks_d1_d4_with_the_shared_module_s_own_issues {
             ("D1", "Bad\u{0007}name".to_string(), cards(2, 0)),
             ("D1", "Aggro\u{202e}orez".to_string(), cards(2, 0)),
             ("D1", "\u{200b}".to_string(), cards(2, 0)),
-            // One more than any deck holds: the catalog has room for it.
             ("D2", "Big".to_string(), cards(DECK_SIZE as usize + 1, 0)),
             ("D3", "Token".to_string(), with(cards(2, 0), &[a_token()])),
             (
@@ -664,7 +638,6 @@ mod the_deck_s_portrait_r641_d5 {
     #[tokio::test(start_paused = true)]
     async fn d5_saves_every_portrait_id_and_echoes_it_on_the_deck() {
         let ctx = setup().await;
-        // R1827000: the account owns them all, vanilla as a starter.
         for portrait in PORTRAIT_IDS
             .iter()
             .filter(|portrait| **portrait != DEFAULT_PORTRAIT)
@@ -679,7 +652,6 @@ mod the_deck_s_portrait_r641_d5 {
             let (status, saved) = ctx.put_deck(body, &uuid(10 + index), &ctx.token).await;
             assert_eq!(status, 200);
             assert_eq!(saved["deck"]["portrait"], json!(portrait));
-            // The row keeps what was saved, so a later read back — or a freeze — meets it.
             assert_eq!(
                 ctx.decks_table().await.last().map(|row| row["portrait"].clone()),
                 Some(json!(portrait))
@@ -702,7 +674,6 @@ mod the_deck_s_portrait_r641_d5 {
             assert_eq!(status, 200);
             assert!(saved["deck"]["portrait"].is_null());
         }
-        // Both wrote `null` to the row; `null` is what a pre-portrait row reads as too.
         let portraits: Vec<Value> = ctx
             .decks_table()
             .await
@@ -745,7 +716,6 @@ mod the_deck_s_portrait_r641_d5 {
     #[tokio::test(start_paused = true)]
     async fn r641_refuses_a_portrait_that_is_not_a_string_and_keeps_a_saved_one_on_re_save() {
         let ctx = setup().await;
-        // R1827000: the two the saves below name are owned.
         own_portrait(&ctx.app, PROFILE, PortraitId::Gary).await;
         own_portrait(&ctx.app, PROFILE, PortraitId::Felinors).await;
         let (status, body) = ctx
@@ -756,7 +726,6 @@ mod the_deck_s_portrait_r641_d5 {
         assert_eq!(body["error"]["message"], json!("\"portrait\" must be a string"));
         assert!(ctx.decks_table().await.is_empty());
 
-        // A re-save names the new portrait; it lands on the same row.
         let (_, first) = ctx
             .put_deck(deck_body(json!({ "portrait": "gary" })), &uuid(1), &ctx.token)
             .await;
@@ -797,7 +766,6 @@ mod r1827000_the_deck_s_portrait_is_one_the_account_owns {
         }
         assert!(ctx.decks_table().await.is_empty());
 
-        // One another account owns is not this one's.
         own_portrait(&ctx.app, OTHER, PortraitId::Timmy).await;
         let (status, body) = ctx
             .put_deck(deck_body(json!({ "portrait": "timmy" })), &uuid(1), &ctx.token)
@@ -805,7 +773,6 @@ mod r1827000_the_deck_s_portrait_is_one_the_account_owns {
         assert_eq!(status, 400);
         assert_eq!(body["error"]["details"], expected);
         assert!(ctx.decks_table().await.is_empty());
-        // The account that owns it saves it.
         let (status, saved) = ctx
             .put_deck(
                 deck_body(json!({ "portrait": "timmy" })),
@@ -836,7 +803,6 @@ mod r1827000_the_deck_s_portrait_is_one_the_account_owns {
             assert_eq!(saved["deck"]["portrait"], portrait);
         }
         assert_eq!(ctx.decks_table().await.len(), 3);
-        // Owning Gary owns no other.
         let (status, _) = ctx
             .put_deck(
                 deck_body(json!({ "portrait": "shredder" })),
@@ -881,7 +847,7 @@ mod the_deck_s_cosmetics_r1297000 {
         let row = ctx.decks_table().await.remove(0);
         assert_eq!(row["tableCosmetic"], json!("table-felt"));
 
-        // A re-save without them stores none and leaves the keys out of the answer and the list.
+        // A re-save without them stores none and leaves the keys out.
         let (status, again) = ctx.put_deck(deck_body(json!({})), &uuid(1), &ctx.token).await;
         assert_eq!(status, 200, "{again}");
         for key in ["tableCosmetic", "fieldCosmetic", "cardBackCosmetic"] {
@@ -892,7 +858,6 @@ mod the_deck_s_cosmetics_r1297000 {
         let row = ctx.decks_table().await.remove(0);
         assert!(row.get("tableCosmetic").is_none() && row.get("cardBackCosmetic").is_none());
 
-        // `null` and absent mean the same: no pick.
         let body = deck_body(json!({ "tableCosmetic": null, "fieldCosmetic": null }));
         let (status, nulls) = ctx.put_deck(body, &uuid(1), &ctx.token).await;
         assert_eq!(status, 200, "{nulls}");
@@ -903,7 +868,6 @@ mod the_deck_s_cosmetics_r1297000 {
     async fn r1297000_refuses_an_id_of_another_kind_an_unknown_id_and_a_non_string() {
         let ctx = setup().await;
         for (key, value, message) in [
-            // An id of another kind, an id nothing lists, and an id that is no slug at all.
             (
                 "tableCosmetic",
                 json!("field-rain"),
@@ -935,16 +899,15 @@ mod the_deck_s_cosmetics_r1297000 {
             assert!(ctx.decks_table().await.is_empty(), "{key} wrote a deck");
         }
 
-        // One bad pick refuses the whole save, even beside good ones.
         let body = deck_body(json!({ "tableCosmetic": "table-wood", "fieldCosmetic": "table-wood" }));
         let (status, _) = ctx.put_deck(body, &uuid(1), &ctx.token).await;
         assert_eq!(status, 400);
         assert!(ctx.decks_table().await.is_empty());
     }
 
-    /// R1834001: a slot's pick is also one the account owns, since a match shows it to the other
-    /// seat: a default or a starter needs no ledger row, and a non-starter the account lacks is
-    /// refused (R1833000's module below, which goes through the same `check_pick`).
+    /// R1834001: a slot's pick is also one the account owns, since a match shows it to the other seat:
+    /// a default or a starter needs no ledger row, a non-starter the account lacks is refused (R1833000's
+    /// module below, through the same `check_pick`).
     #[tokio::test(start_paused = true)]
     async fn r1834001_a_full_art_in_a_deck_slot_is_refused_and_a_starter_needs_no_ledger_row() {
         let ctx = setup().await;
@@ -1052,7 +1015,6 @@ mod r1833000_a_deck_s_slots_are_ones_the_account_owns {
             }
         }
         assert_eq!(ctx.decks_table().await.len(), 3);
-        // Owning Nebula owns no other new card back.
         let (status, _) = ctx
             .put_deck(
                 deck_body(json!({ "cardBackCosmetic": "card-back-clockwork" })),
@@ -1094,20 +1056,17 @@ mod r2100000_a_deck_keeps_its_earlier_versions {
         }
         let versions = ctx.versions(&uuid(1), &ctx.token).await;
         assert_eq!(versions.len(), 1, "{versions:?}");
-        // The burst's last save, at its own time; the owner is the caller, so no profile id.
         let last_save = now_ms() - 5_000;
         assert_eq!(
             versions[0],
             json!({ "id": versions[0]["id"], "name": "Aggro", "cards": cards(2, 0), "savedAt": last_save })
         );
 
-        // Past the window, a save that changes nothing keeps nothing…
         tokio::time::advance(past_the_debounce()).await;
         let unchanged = deck_body(json!({ "cards": cards(2, 0) }));
         assert_eq!(ctx.put_deck(unchanged, &uuid(1), &ctx.token).await.0, 200);
         assert_eq!(ctx.versions(&uuid(1), &ctx.token).await, versions);
 
-        // …and a rename keeps one, listed first.
         tokio::time::advance(past_the_debounce()).await;
         let renamed = deck_body(json!({ "name": "Aggro v2", "cards": cards(2, 0) }));
         assert_eq!(ctx.put_deck(renamed, &uuid(1), &ctx.token).await.0, 200);
@@ -1147,13 +1106,11 @@ mod r2100000_a_deck_keeps_its_earlier_versions {
         let first_id = versions[1]["id"].as_str().expect("an id").to_string();
         let (status, body) = ctx.restore(&uuid(1), &first_id, restore_body(), &ctx.token).await;
         assert_eq!(status, 200, "{body}");
-        // The deck is the version's name and cards, saved now; its portrait stays its own.
         assert_matches(
             &body["deck"],
             &json!({ "id": uuid(1), "name": "First", "cards": cards(4, 0), "portrait": DEFAULT_PORTRAIT, "updatedAt": now_ms() }),
             "deck",
         );
-        // A new version, though the last save was a second ago: the one it replaced stays.
         let restored = body["versions"].as_array().expect("versions").clone();
         assert_eq!(
             field(&restored, "name"),
@@ -1367,7 +1324,6 @@ mod saved_trios_9_4_r252 {
     #[tokio::test(start_paused = true)]
     async fn r252_saves_a_trio_whose_decks_share_cards_that_is_the_queue_s_to_judge_r253() {
         let ctx = setup().await;
-        // `deck_body` gives every deck the same four cards, so all three decks overlap completely.
         let ids = three_decks(&ctx, &ctx.token, 1).await;
         assert_eq!(
             ctx.put_trio(json!({ "name": "Loose", "deckIds": ids }), &uuid(101), &ctx.token)
@@ -1593,7 +1549,6 @@ mod a_trio_import_9_4_r340_r341 {
             200
         );
         tokio::time::advance(Duration::from_millis(1)).await;
-        // Descending ids: a tie on the instant would list them backwards.
         let body = import_body(
             500,
             json!({
@@ -1862,7 +1817,6 @@ mod the_routes_9_4_a_pending_account_sees_no_decks {
 
     #[test]
     fn declares_every_deck_and_trio_route_active() {
-        // The deck routes are the `app::ROUTES` entries under these two prefixes.
         let routes: Vec<_> = app::ROUTES
             .iter()
             .filter(|route| route.1.starts_with("/api/decks") || route.1.starts_with("/api/trios"))
@@ -1938,12 +1892,10 @@ mod the_routes_9_4_a_pending_account_sees_no_decks {
 mod r3212001_a_sync_runs_each_item_as_its_own_route_would {
     use super::*;
 
-    /// A deck of `deck_body` with its `id`, as a sync carries it.
     fn deck_item(id: &str, overrides: Value) -> Value {
         merged(deck_body(overrides), json!({ "id": id }))
     }
 
-    /// The `{ status, error }` an item's own route answered, as a sync's refusal carries it.
     fn refusal(status: u16, body: &Value) -> Value {
         json!({ "status": status, "error": body["error"] })
     }
@@ -1970,7 +1922,6 @@ mod r3212001_a_sync_runs_each_item_as_its_own_route_would {
                         deck_item(&uuid(1), json!({ "name": "Kept, renamed" })),
                         deck_item(&uuid(2), json!({ "name": "New", "cards": cards(3, 10) })),
                     ],
-                    // A trio may name a deck saved earlier in the same request.
                     "trios": [{ "id": uuid(101), "name": "Main", "deckIds": [uuid(2), uuid(1), null] }],
                     "deletedTrios": [uuid(109)],
                     "deletedDecks": [uuid(9), uuid(77)],
@@ -1986,7 +1937,6 @@ mod r3212001_a_sync_runs_each_item_as_its_own_route_would {
             vec![json!("Kept, renamed"), json!("New")]
         );
         assert_eq!(names(&listed, "trios", "name"), vec![json!("Main")]);
-        // Each item answers what its own route answers, beside its id, in the request's order.
         assert_eq!(
             body,
             json!({
@@ -1996,14 +1946,11 @@ mod r3212001_a_sync_runs_each_item_as_its_own_route_would {
                 ],
                 "trios": [{ "id": uuid(101), "trio": listed["trios"][0] }],
                 "deletedTrios": [{ "id": uuid(109), "deleted": true }],
-                // Another id nobody holds is nothing to delete, as `DELETE` says.
                 "deletedDecks": [{ "id": uuid(9), "deleted": true }, { "id": uuid(77), "deleted": false }],
             })
         );
-        // R2100000: each deck saved keeps a version, as its `PUT` does.
         assert_eq!(ctx.versions(&uuid(2), &ctx.token).await.len(), 1);
         assert_eq!(ctx.versions(&uuid(1), &ctx.token).await.len(), 2);
-        // An empty sync saves nothing and answers four empty lists.
         let (status, body) = ctx.sync(json!({}), &ctx.token).await;
         assert_eq!(status, 200, "{body}");
         assert_eq!(
@@ -2045,12 +1992,10 @@ mod r3212001_a_sync_runs_each_item_as_its_own_route_would {
             .await;
         assert_eq!(status, 200, "{body}");
 
-        // The rest saved: the last room is taken and the first deck is gone.
         assert_eq!(body["decks"][1]["deck"]["name"], json!("The last room"));
         assert_eq!(body["deletedDecks"][1], json!({ "id": uuid(1), "deleted": true }));
         assert_eq!(ctx.decks_table().await.len(), MAX_SAVED_DECKS - 1);
 
-        // Each refused item answers what its own route answers now, in the same state.
         let (cap_status, cap) = ctx
             .put_deck(deck_body(json!({ "name": "Cap" })), &uuid(52), &ctx.token)
             .await;
@@ -2115,7 +2060,6 @@ mod r3212001_a_sync_runs_each_item_as_its_own_route_would {
         assert_eq!(status, 200, "{once}");
         let (decks, trios) = (ctx.decks_table().await, ctx.trios_table().await);
 
-        // A retry after a dropped connection: the same items, one deck and one trio, none twice.
         let (status, again) = ctx.sync(request, &ctx.token).await;
         assert_eq!(status, 200, "{again}");
         assert_eq!(again["decks"], once["decks"]);
@@ -2138,7 +2082,6 @@ mod r3212001_a_sync_runs_each_item_as_its_own_route_would {
             json!({ "decks": "all of them" }),
             json!({ "trios": {} }),
             json!({ "deletedDecks": uuid(1) }),
-            // One more than a sync carries: none of it runs, the deletion of `uuid(1)` included.
             json!({ "deletedDecks": deletions }),
             json!({
                 "decks": [deck_item(&uuid(2), json!({}))],
@@ -2154,7 +2097,6 @@ mod r3212001_a_sync_runs_each_item_as_its_own_route_would {
         }
         assert_eq!(ctx.decks_table().await, decks);
         assert_eq!(ctx.versions_table().await, versions);
-        // A signed-out caller is refused.
         let (status, _, _) = call(&ctx.app, "POST", "/api/decks/sync", None, json!({})).await;
         assert_eq!(status, 401);
 
@@ -2205,7 +2147,6 @@ mod read_mode_choice_r257 {
             read(json!({ "mode": "random" })).ok(),
             Some(json!({ "mode": "random" }))
         );
-        // Fields another mode would need are not read, so a lobby that sends them does no harm.
         assert_eq!(
             read(json!({ "mode": "random", "deckId": "whatever" })).ok(),
             Some(json!({ "mode": "random" }))
@@ -2254,7 +2195,6 @@ mod read_mode_choice_r257 {
     #[test]
     fn r257_s_legacy_body_is_gone_no_mode_and_a_deck_index_are_refused_and_a_deck_index_beside_a_deck_id_is_not_read()
      {
-        // The mode is always named and the deck always by id (SURFACE §11.3).
         for body in [
             json!({ "deckId": uuid(1) }),
             json!({ "deckIndex": 0 }),
@@ -2310,12 +2250,10 @@ mod freeze_choice_r253_what_a_ticket_or_a_room_keeps {
         }))
     }
 
-    /// A legal deck of the catalog: `DECK_SIZE` distinct cards from `start`.
     fn legal(start: usize) -> Vec<String> {
         cards(DECK_SIZE as usize, start)
     }
 
-    /// L5: the profile owns one copy of each card.
     async fn own(app: &App, profile_id: &str, deck: &[String]) {
         let entries: Vec<CollectionEntry> = from(json!(
             deck.iter()
@@ -2654,8 +2592,8 @@ mod freeze_choice_r253_what_a_ticket_or_a_room_keeps {
             .await
             .expect("frozen");
 
-        // R642: the deck's portrait freezes with it (R641's `null` here — `vanilla` when dealt). The
-        // deck was saved under "old-0": the CURRENT catalog judges it, whatever it was saved under.
+        // R642: the deck's portrait freezes with it (R641's `null` here). The CURRENT catalog judges the
+        // deck.
         assert_eq!(
             frozen,
             json!({ "mode": "bo1", "deck": { "name": "Aggro", "cards": deck, "portrait": null } })
@@ -2711,7 +2649,6 @@ mod freeze_choice_r253_what_a_ticket_or_a_room_keeps {
         let frozen = freeze(&ctx.app, PROFILE, json!({ "mode": "bo1", "deckId": uuid(1) }))
             .await
             .expect("frozen");
-        // The saved deck's portrait changes afterwards; the frozen one does not.
         save(&ctx.app, from(merged(gary_deck, json!({ "portrait": "timmy" })))).await;
         assert_eq!(
             frozen,
@@ -2721,7 +2658,6 @@ mod freeze_choice_r253_what_a_ticket_or_a_room_keeps {
 
     #[tokio::test(start_paused = true)]
     async fn r165_makes_queueing_with_nothing_saved_a_deck_failure_422_not_a_missing_resource() {
-        // The choice names a deck by id, and with nothing saved that id names nothing.
         let ctx = setup().await;
         let error = freeze(&ctx.app, PROFILE, json!({ "mode": "bo1", "deckId": uuid(1) }))
             .await
@@ -2729,7 +2665,6 @@ mod freeze_choice_r253_what_a_ticket_or_a_room_keeps {
         assert!(matches!(error.code, ApiErrorCode::LoadoutInvalid));
         assert!(!matches!(error.code, ApiErrorCode::NotFound));
         assert!(error.message.to_lowercase().contains("deck"), "{}", error.message);
-        // The premise: this profile really has saved nothing.
         assert_eq!(to_json(&q!(ctx.app, decks_list(PROFILE))), json!([]));
     }
 
@@ -2752,7 +2687,6 @@ mod freeze_choice_r253_what_a_ticket_or_a_room_keeps {
     #[tokio::test(start_paused = true)]
     async fn r253_passes_the_validator_s_issues_through_as_a_422_first_sentence_as_the_message() {
         let ctx = setup().await;
-        // Short (L2) and holding a card this profile does not own (L5): the shared validator's verdict.
         let deck = cards(3, 0);
         own(&ctx.app, PROFILE, &deck[1..]).await;
         save(&ctx.app, saved_deck(&uuid(1), "Aggro", &deck, PROFILE, 0)).await;
@@ -2817,8 +2751,7 @@ mod freeze_choice_r253_what_a_ticket_or_a_room_keeps {
             })
         );
 
-        // Checked together, each by its own name: cut "Three" short and the trio is refused in a
-        // sentence that names it.
+        // Checked together, each by its own name: cut "Three" short and the trio is refused naming it.
         save(&ctx.app, saved_deck(&uuid(3), "Three", &three[..3], PROFILE, 0)).await;
         let refused = freeze(&ctx.app, PROFILE, json!({ "mode": "bo3", "trioId": uuid(9) }))
             .await
@@ -2858,7 +2791,6 @@ mod freeze_choice_r253_what_a_ticket_or_a_room_keeps {
     #[tokio::test(start_paused = true)]
     async fn r258_freezes_nothing_for_all_random_and_asks_the_validator_nothing() {
         let ctx = setup().await;
-        // Nothing is saved or owned: All Random needs neither.
         assert_eq!(
             freeze(&ctx.app, PROFILE, json!({ "mode": "random" }))
                 .await

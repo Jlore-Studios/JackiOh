@@ -1,10 +1,10 @@
-//! Alerts told to people (#3595). Not in SPEC, and no R-row: operational, as `bug_reports.rs` is.
+//! Alerts told to people. Not in SPEC, and no R-row: operational, as `bug_reports.rs` is.
 //!
-//! An alert is an error log line with `alert = true`: `api::http::log_alert`'s (a player's browser
-//! crash is one too, `api/client_errors.rs`, #3619), and `loops.rs`'s. Before #3595 one reached only the Worker's log. `AlertLayer`, beside the JSON log
-//! (`app::init_logging`), now hands each to one task, which makes at most one notice per event in
-//! `ALERT_WINDOW_MS` per process (the rest are counted, logged as `alert.held`, and the next notice
-//! says how many) and tells people two ways:
+//! An alert is an error log line carrying the alert flag: `api::http::log_alert`'s (a player's browser
+//! crash is one too, `api/client_errors.rs`) and `loops.rs`'s. `AlertLayer`, beside the JSON log
+//! (`app::init_logging`), hands each to one task, which makes at most one notice per event in
+//! `ALERT_WINDOW_MS` per process (the rest are counted, logged as `alert.held`, and the next notice says
+//! how many) and tells people two ways:
 //!
 //! - **An issue** in `GITHUB_ISSUES_REPO`, with `CREATE_ISSUES_TOKEN`, titled `Patch: alert <event>
 //!   on <site>` and labelled `ALERT_ISSUE_LABELS`. The repository is public, so an issue names the
@@ -13,15 +13,14 @@
 //!   comments on it; once it is closed, the next notice opens another. An event in
 //!   `ALERTS_FILED_ELSEWHERE` files its own issue (`bug.found`'s report) and gets none here.
 //! - **An email** through Resend to `ALERT_EMAILS`, with `ALERT_RESEND_API_KEY`, holding every field.
-//!   It goes when a notice opens an issue, or when no issue carries the notice (no token, GitHub
-//!   failed, or the event is filed elsewhere). A comment on an open issue sends none: GitHub tells
-//!   the people assigned to it. Resend's free plan sends the sign-in mail from the same 100 a day,
-//!   so one process sends at most `ALERT_EMAILS_PER_DAY` a day, and each email's idempotency key
-//!   (`email_key`) has Resend send one per new issue, or one per event and site a day, across every
-//!   restart of the container.
+//!   It goes when a notice opens an issue, or when no issue carries it (no token, GitHub failed, or the
+//!   event is filed elsewhere); a comment on an open issue sends none, as GitHub tells its assignees.
+//!   Resend's free plan sends the sign-in mail from the same 100 a day, so one process sends at most
+//!   `ALERT_EMAILS_PER_DAY` a day, and each email's idempotency key (`email_key`) has Resend send one per
+//!   new issue, or one per event and site a day, across every restart of the container.
 //!
-//! Nothing here raises an alert, so a notice that fails cannot loop: it is logged as
-//! `alert.issue.failed` or `alert.email.failed`. The end-to-end server tells nobody.
+//! Nothing here raises an alert, so a failed notice cannot loop: it is logged as `alert.issue.failed` or
+//! `alert.email.failed`. The end-to-end server tells nobody.
 
 use std::collections::VecDeque;
 use std::time::Duration;
@@ -41,18 +40,13 @@ use crate::config::{
 use crate::env::Env;
 use crate::social::iso;
 
-/// One alert, as its log line raised it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Alert {
-    /// The line's `event`: `loop.crashed`, `api.rejections.unusual`, …
     pub event: String,
-    /// The line's other fields as text (`data`, `loop`, `message`, …): the email's, never an issue's.
     pub fields: IndexMap<String, String>,
-    /// When it was raised, in epoch ms.
     pub at: i64,
 }
 
-/// The tracing layer that hands every alert to the notifier's task.
 pub struct AlertLayer {
     sender: mpsc::Sender<Alert>,
 }
@@ -65,7 +59,6 @@ impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for AlertLayer {
         let mut line = Line::default();
         event.record(&mut line);
         if line.alert {
-            // A full queue drops the alert; its log line is written all the same.
             let _ = self.sender.try_send(Alert {
                 event: line.event.unwrap_or_else(|| "unnamed".to_string()),
                 fields: line.fields,
@@ -75,7 +68,6 @@ impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for AlertLayer {
     }
 }
 
-/// A log line's fields, read as text.
 #[derive(Default)]
 struct Line {
     alert: bool,
@@ -105,13 +97,11 @@ impl Visit for Line {
     }
 }
 
-/// When an event last made a notice, and how many of it were held back since.
 struct Seen {
     noticed_at: i64,
     held: usize,
 }
 
-/// What the task has told people: each event's last notice, and when each email of the last day went.
 #[derive(Default)]
 struct Book {
     events: IndexMap<String, Seen>,
@@ -119,8 +109,8 @@ struct Book {
 }
 
 impl Book {
-    /// `Some(held)` when `event` makes a notice at `now`, `held` being how many were held back since
-    /// its last; `None`, counted, within `ALERT_WINDOW_MS` of its last.
+    /// `Some(held)` when `event` makes a notice at `now`, `held` being how many were held back since;
+    /// `None`, counted, within `ALERT_WINDOW_MS`.
     fn notice(&mut self, event: &str, now: i64) -> Option<usize> {
         let Some(seen) = self.events.get_mut(event) else {
             self.events.insert(
@@ -144,7 +134,6 @@ impl Book {
         Some(held)
     }
 
-    /// Whether an email may go at `now`, under `ALERT_EMAILS_PER_DAY`; one that may is counted.
     fn email(&mut self, now: i64) -> bool {
         while self
             .emails
@@ -161,21 +150,15 @@ impl Book {
     }
 }
 
-/// What became of a notice's issue.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Issue {
-    /// None was asked for: no token, or the event files its own.
     NotFiled,
-    /// A new issue, at this address.
     Opened(String),
-    /// A comment on the event's open issue, at this address.
     Commented(String),
-    /// GitHub failed (logged as `alert.issue.failed`).
     Failed,
 }
 
 impl Issue {
-    /// Whether the notice is emailed too: unless it went to an issue people already know of.
     fn emails(&self) -> bool {
         !matches!(self, Issue::Commented(_))
     }
@@ -193,7 +176,6 @@ struct Email {
     to: Vec<String>,
 }
 
-/// The notifier's task's state: where notices go, and what it has told.
 pub struct Notifier {
     http: reqwest::Client,
     site: String,
@@ -236,8 +218,7 @@ impl Notifier {
         })
     }
 
-    /// What the boot logs as `alerts.ready`: whether issues are filed, and to how many addresses an
-    /// email goes (never which).
+    /// What the boot logs as `alerts.ready`: whether issues are filed, and how many addresses get email.
     pub fn ready(&self) -> Value {
         json!({
             "site": self.site,
@@ -246,7 +227,6 @@ impl Notifier {
         })
     }
 
-    /// Starts the task and answers the layer that feeds it.
     pub fn start(mut self) -> AlertLayer {
         let (sender, mut receiver) = mpsc::channel(ALERT_QUEUE);
         tokio::spawn(async move {
@@ -257,7 +237,6 @@ impl Notifier {
         AlertLayer { sender }
     }
 
-    /// One alert: held back within its window, or else filed and emailed (see the module docs).
     async fn handle(&mut self, alert: Alert) -> Option<Issue> {
         let Some(held) = self.book.notice(&alert.event, alert.at) else {
             tracing::info!(event = "alert.held", of = %alert.event);
@@ -293,7 +272,6 @@ impl Notifier {
         }
     }
 
-    /// Comments on the event's open issue, or opens one.
     async fn file(&self, github: &GitHub, alert: &Alert, held: usize) -> Result<Issue, String> {
         let title = issue_title(&alert.event, &self.site);
         let query = format!("repo:{} is:issue is:open in:title \"{title}\"", github.repo);
@@ -303,7 +281,7 @@ impl Notifier {
         )
         .map_err(|error| error.to_string())?;
         let found = github_answer(crate::bug_reports::github(self.http.get(search), &github.token)).await?;
-        // The search matches words, so only an issue with exactly this title is the event's.
+        // Only an issue with exactly this title is the event's: the search matches words.
         let open = found["items"]
             .as_array()
             .and_then(|items| items.iter().find(|item| item["title"] == title.as_str()));
@@ -355,7 +333,6 @@ impl Notifier {
             .and_then(reqwest::Response::error_for_status);
         match sent {
             Ok(_) => tracing::info!(event = "alert.emailed", of = %alert.event, to = email.to.len()),
-            // Resend kept the key: another process emailed this already (`email_key`).
             Err(error) if error.status() == Some(reqwest::StatusCode::CONFLICT) => {
                 tracing::info!(event = "alert.email.repeat", of = %alert.event);
             }
@@ -372,11 +349,10 @@ fn github_post(http: &reqwest::Client, github: &GitHub, path: &str, body: Value)
     .json(&body)
 }
 
-/// The email's `Idempotency-Key`, which Resend keeps a day and sends once: one email per new issue,
-/// and otherwise one per event and site per UTC day. Each process's window and allowance are its own,
-/// and the container restarts many times a day (it sleeps when idle), so without it an alert raised at
-/// every boot while GitHub fails (`bug.reports.refused`) would email at every boot, spending the
-/// 100 a day the sign-in mail needs.
+/// The email's `Idempotency-Key`, which Resend keeps a day and sends once: one email per new issue, and
+/// otherwise one per event and site per UTC day. Each process's window and allowance are its own and the
+/// container restarts many times a day, so without it an alert raised at every boot while GitHub fails
+/// (`bug.reports.refused`) would email at every boot, spending the 100 a day the sign-in mail needs.
 pub fn email_key(site: &str, alert: &Alert, issue: &Issue) -> String {
     match issue {
         Issue::Opened(url) => format!("jackioh-alert/{site}/{}/{url}", alert.event),
@@ -387,8 +363,6 @@ pub fn email_key(site: &str, alert: &Alert, issue: &Issue) -> String {
     }
 }
 
-/// The site a notice names: the host of the deployment's first browser origin (`jackioh.com`,
-/// `staging.jackioh.com`).
 pub fn site_of(origins: &[String]) -> String {
     origins.first().map_or_else(
         || "an unnamed site".to_string(),
@@ -399,17 +373,14 @@ pub fn site_of(origins: &[String]) -> String {
     )
 }
 
-/// An event's issue title, which the next notice searches for: one open issue per event and site.
 pub fn issue_title(event: &str, site: &str) -> String {
     format!("Patch: alert {event} on {site}")
 }
 
-/// What an alert says when `meaning` has no text for it; a test fails on any alert that gets it.
 const UNDESCRIBED: &str = "An alert `alerts::meaning` does not describe yet (crates/server/src/alerts.rs).";
 
-/// The text of a `<step>.failing` alert (#3770): the step's job, what players notice, and the tail every
-/// such text shares. Literals only, so it stays a `&'static str`; no number is written here, so none drifts
-/// from `config.rs`.
+/// The text of a `<step>.failing` alert: the step's job, what players notice, and the tail every such
+/// text shares. Literals only, so it stays a `&'static str` and no number drifts from `config.rs`.
 macro_rules! failing_step {
     ($job:literal, $players:literal) => {
         concat!(
@@ -423,7 +394,6 @@ macro_rules! failing_step {
     };
 }
 
-/// What an event means, for a person reading the notice on a phone.
 pub fn meaning(event: &str) -> &'static str {
     match event {
         "loop.crashed" => {
@@ -560,7 +530,6 @@ fn held_note(held: usize) -> String {
     }
 }
 
-/// An event's new issue. Public: it names no field of the alert.
 pub fn issue_body(site: &str, build: Option<&str>, alert: &Alert, held: usize) -> String {
     format!(
         "The server on `{site}` raised the alert `{event}` at {when}.\n\n{meaning}{held}\n\n\
@@ -577,12 +546,10 @@ pub fn issue_body(site: &str, build: Option<&str>, alert: &Alert, held: usize) -
     )
 }
 
-/// A notice on an event's open issue. Public, as the issue is.
 pub fn comment_of(build: Option<&str>, alert: &Alert, held: usize) -> String {
     format!("Seen again at {}.{}", when(build, alert), held_note(held))
 }
 
-/// An alert's email, `(subject, text)`: private, so it holds every field of the alert.
 pub fn email_of(
     site: &str,
     build: Option<&str>,
@@ -797,8 +764,9 @@ mod tests {
         assert!(per_issue.len() <= 256, "Resend's longest key");
     }
 
-    /// The alert names a source file raises: each `FailingStreak::new("<step>")` as `<step>.failing`, each
-    /// `log_alert("<event>"` and each `event = "<event>", alert = true` (no regex: the crate has none).
+    /// The alert names a source file raises: each failing-streak step as `<step>.failing`, each
+    /// `log_alert` call's event and each log line's event beside its alert flag (no regex: the crate has
+    /// none).
     fn alert_names(source: &str) -> Vec<String> {
         let literal = |rest: &str| -> Option<String> {
             let rest = rest.strip_prefix('"')?;
@@ -832,7 +800,6 @@ mod tests {
         names
     }
 
-    /// The names among `names` that `meaning` has no text for.
     fn unexplained(names: &[String]) -> Vec<String> {
         names
             .iter()
@@ -841,7 +808,6 @@ mod tests {
             .collect()
     }
 
-    /// Every `.rs` file under `dir`, `alerts.rs` aside (its tests raise made-up names).
     fn sources(dir: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
         for entry in std::fs::read_dir(dir).expect("src is readable") {
             let path = entry.expect("a directory entry").path();
@@ -853,7 +819,6 @@ mod tests {
         }
     }
 
-    /// Every alert name the server's source raises, sorted.
     fn source_alert_names() -> Vec<String> {
         let mut files = Vec::new();
         sources(
@@ -895,7 +860,6 @@ mod tests {
     #[test]
     fn every_alert_the_server_raises_says_what_it_means() {
         let names = source_alert_names();
-        // A scanner that finds nothing would pass, so the names known today must be found.
         let known = [
             "loop.crashed",
             "loop.returned",
@@ -984,7 +948,6 @@ mod tests {
             .collect();
         assert!(loops.len() >= 9, "{loops:?}");
         let crashed = meaning("loop.crashed");
-        // The text speaks of loops in words; the names below are the ones `spawn_loops` gives each.
         let words = [
             ("matchmaker", "matchmaker"),
             ("series.sweeper", "series sweeper"),
@@ -1007,10 +970,8 @@ mod tests {
         }
     }
 
-    /// What the fake GitHub and Resend were asked: (method and path, what came with it).
     type Asked = Arc<Mutex<Vec<(String, Value)>>>;
 
-    /// The fake's state: what it was asked, what its search finds, and whether GitHub fails.
     type Fake = (Asked, Value, bool);
 
     async fn fake_search(
@@ -1054,7 +1015,6 @@ mod tests {
             json!({ "auth": header("authorization"), "key": key, "body": body }),
         ));
         if repeat {
-            // Resend's answer to a key it kept, sent again with another payload: nothing is sent.
             return StatusCode::CONFLICT.into_response();
         }
         if fail && rest != "emails" {
@@ -1064,8 +1024,8 @@ mod tests {
             .into_response()
     }
 
-    /// GitHub's and Resend's API faked on a local port: `open` is the open issue its search finds
-    /// beside one whose title only starts the same (`None`: none), and `fail` answers GitHub 500.
+    /// GitHub's and Resend's API faked on a local port: `open` is the open issue its search finds beside
+    /// one whose title only starts the same, and `fail` answers GitHub 500.
     async fn fake(open: Option<(&str, u64)>, fail: bool) -> (SocketAddr, Asked) {
         let asked: Asked = Arc::default();
         let found = open.map_or_else(

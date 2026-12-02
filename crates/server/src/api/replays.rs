@@ -1,19 +1,18 @@
-//! Online replays (SPEC §9.3, R768, #510).
+//! Online replays (SPEC §9.3, R768).
 //!
-//! `GET /api/replays?offset=` lists caller's finished matches within `MATCH_ACTION_RETENTION_DAYS`,
-//! paginated by `REPLAY_LIST_PAGE` with portraits (R641, R642) and opponent usernames (R1436).
-//! Flags unplayable replays under unsupported catalog versions (R767000, #1825).
+//! `GET /api/replays?offset=` lists the caller's finished matches within `MATCH_ACTION_RETENTION_DAYS`,
+//! paginated by `REPLAY_LIST_PAGE`, with portraits (R641, R642) and opponent usernames (R1436), flagging
+//! replays unplayable under unsupported catalog versions (R767000).
 //!
 //! `GET /api/replays/:matchId?from=&count=` streams seat-filtered steps (R677, R97, CLAUDE.md rule 7),
-//! loadouts (R1834002, R1834003), portraits (R3976000), and support for shared replays (B52).
-//! Replays fold under original catalog versions and All Random deals (R433, R112).
+//! loadouts (R1834002, R1834003), portraits (R3976000) and shared replays (B52), folded under their
+//! original catalog versions and All Random deals (R433, R112).
 //!
-//! Cached in memory (up to `REPLAY_CACHE_MATCHES`, `REPLAY_CACHE_TTL_SECONDS`), rate limited
-//! to `REPLAY_REQUESTS_PER_MINUTE` per account (R109). An opening not kept in memory folds a whole
-//! game, so those run behind one server-wide permit pool, 1v1 and co-op together
-//! (`REPLAY_FOLDS_RUNNING_MAX`): concurrent openings of one match share a single fold, and one
-//! that waits past `REPLAY_FOLD_WAIT_MS` for it or for its turn is 429 with `retryAfterMs` (R3500000,
-//! R192). A cached page waits for nothing.
+//! Cached in memory (`REPLAY_CACHE_MATCHES`, `REPLAY_CACHE_TTL_SECONDS`), rate limited to
+//! `REPLAY_REQUESTS_PER_MINUTE` per account (R109). An opening not in memory folds a whole game, so those
+//! run behind one server-wide permit pool, 1v1 and co-op together (`REPLAY_FOLDS_RUNNING_MAX`): openings
+//! of one match share one fold, and one waiting past `REPLAY_FOLD_WAIT_MS` is 429 with `retryAfterMs`
+//! (R3500000, R192). A cached page waits for nothing.
 
 use std::collections::BTreeSet;
 use std::future::Future;
@@ -49,14 +48,10 @@ use crate::loadout::{Loadout, SeatCards, SeatLoadout, cards_due, shown_defs};
 use crate::notifications::mark_subject;
 use crate::notifications::store::NotificationKind;
 
-/// Unit conversion, not configuration.
 const MS_PER_MINUTE: i64 = 60 * MS_PER_SECOND;
 
-/// R3500000: what an opening refused past `REPLAY_FOLD_WAIT_MS` says.
 pub const REPLAY_BUSY_MESSAGE: &str = "other replays are opening right now; try again in a moment";
 
-/// What the replay routes keep between requests, one per `App`: the opened replays, their own
-/// allowance and the permits of the folds that run (R3500000), which the co-op replays take too.
 pub struct Replays {
     pub cache: ReplayCache,
     pub limiter: RateLimiter,
@@ -73,14 +68,13 @@ impl Default for Replays {
     }
 }
 
-/// The opened replays by match id, the one used longest ago first, each with when it was opened: the 1v1
-/// replays (`ReplayOpen`) and, as `duos::replay::DuosReplayCache`, the co-op ones. They hold whole states, so
-/// nothing but their routes reads them (CLAUDE.md rule 7). The lock is never held across a fold.
+/// The opened replays by match id, least recently used first, with open times: 1v1 and, as
+/// `duos::replay::DuosReplayCache`, co-op. They hold whole states, so only their routes read them
+/// (CLAUDE.md rule 7). The lock is never held across a fold.
 pub struct ReplayCache<T = ReplayOpen> {
     entries: Mutex<IndexMap<String, (i64, Arc<T>)>>,
-    /// R3500000: a turn for each match being opened, so concurrent openings of it fold it once:
-    /// the one that holds the turn folds, the others wait for it and find its replay kept. An entry
-    /// lives while a request holds or waits on its turn (`Flight`).
+    /// A turn per match being opened, so concurrent openings fold it once: the holder folds, the others
+    /// wait and find its replay kept. An entry lives while a request holds or waits on its turn.
     flights: Mutex<IndexMap<String, Arc<tokio::sync::Mutex<()>>>>,
 }
 
@@ -93,9 +87,8 @@ impl<T> Default for ReplayCache<T> {
     }
 }
 
-/// A request's hold on its match's entry in `ReplayCache::flights`: the last one to let go removes
-/// the entry. A handle is taken under the map's lock, so a count of two (the map's and this one's)
-/// is the last.
+/// A request's hold on its match's entry in `ReplayCache::flights`: the last to let go removes it (a
+/// count of two, the map's and this handle's, taken under the map's lock).
 struct Flight<'a, T> {
     cache: &'a ReplayCache<T>,
     key: &'a str,
@@ -112,13 +105,10 @@ impl<T> Drop for Flight<'_, T> {
 }
 
 impl<T> ReplayCache<T> {
-    /// Drops every replay opened `REPLAY_CACHE_TTL_SECONDS` or more before `now`.
     fn expire(entries: &mut IndexMap<String, (i64, Arc<T>)>, now: i64) {
         entries.retain(|_, (opened_at, _)| now - *opened_at < REPLAY_CACHE_TTL_SECONDS * MS_PER_SECOND);
     }
 
-    /// The replay of `match_id` opened less than `REPLAY_CACHE_TTL_SECONDS` ago, now the one used
-    /// last.
     pub fn get(&self, match_id: &str, now: i64) -> Option<Arc<T>> {
         let mut entries = lock(&self.entries);
         Self::expire(&mut entries, now);
@@ -128,8 +118,6 @@ impl<T> ReplayCache<T> {
         Some(open)
     }
 
-    /// Keeps the replay of `match_id`, opened at `now`, dropping the ones used longest ago to stay
-    /// within `REPLAY_CACHE_MATCHES`.
     pub fn put(&self, match_id: &str, open: Arc<T>, now: i64) {
         let mut entries = lock(&self.entries);
         Self::expire(&mut entries, now);
@@ -140,19 +128,16 @@ impl<T> ReplayCache<T> {
         entries.insert(match_id.to_string(), (now, open));
     }
 
-    /// How many replays are kept at `now`.
     pub fn held(&self, now: i64) -> usize {
         let mut entries = lock(&self.entries);
         Self::expire(&mut entries, now);
         entries.len()
     }
 
-    /// Forgets every opened replay (the retention purge took logs they were folded from).
     pub fn clear(&self) {
         lock(&self.entries).clear();
     }
 
-    /// The hold on `key`'s turn, the entry made if no request has one. Never held across an await.
     fn flight<'a>(&'a self, key: &'a str) -> Flight<'a, T> {
         let turn = Arc::clone(lock(&self.flights).entry(key.to_string()).or_default());
         Flight {
@@ -162,12 +147,9 @@ impl<T> ReplayCache<T> {
         }
     }
 
-    /// R3500000: the replay of `match_id`, from memory or else folded by `fold` and kept. A
-    /// request waits for the turn on its match (a fold of it already running is then found kept,
-    /// and folded once) and for a permit of `folds`, `REPLAY_FOLD_WAIT_MS` in all, and is refused
-    /// with 429 past it (R192). `fold` is given the permit and holds it as long as the fold runs,
-    /// so one whose request is dropped mid-fold still counts: its replay is lost and the next
-    /// request folds the match again.
+    /// The replay of `match_id`, from memory or else folded by `fold` and kept. A request waits for its
+    /// match's turn and for a permit, `REPLAY_FOLD_WAIT_MS` in all, and is refused with 429 past it
+    /// (R192). `fold` holds the permit while it runs, so a fold whose request is dropped still counts.
     pub async fn open<F, Fut>(
         &self,
         folds: &Arc<Semaphore>,
@@ -180,7 +162,6 @@ impl<T> ReplayCache<T> {
     {
         let busy = || rate_limited(REPLAY_BUSY_MESSAGE, REPLAY_FOLD_RETRY_AFTER_MS);
         let deadline = Instant::now() + Duration::from_millis(REPLAY_FOLD_WAIT_MS);
-        // Declared before the guard so it drops after it, and sees the turn let go.
         let flight = self.flight(match_id);
         let _turn = timeout_at(deadline, Arc::clone(&flight.turn).lock_owned())
             .await
@@ -198,7 +179,6 @@ impl<T> ReplayCache<T> {
     }
 }
 
-/// The result of a listed match for the caller, as practice's listing reads it.
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum ReplayResult {
@@ -207,31 +187,26 @@ pub enum ReplayResult {
     Draw,
 }
 
-/// One finished match in `GET /api/replays`.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ReplayListing {
     pub match_id: String,
-    /// The mode it was made in (R257), or null for a match nothing records the mode of.
+    /// The mode it was made in (R257), or null.
     pub mode: Option<QueueMode>,
     pub ended_at: i64,
-    /// The seat the caller began in, whose view is step 0.
     pub seat: PlayerId,
     pub result: ReplayResult,
     pub turns: i64,
-    /// Step 0 and one per logged action: the log holds only the actions `reduce` accepted (§9.3).
     pub steps: i64,
-    /// R641, R642: the portraits the seats were dealt, `vanilla` for a match from before them.
     pub portraits: PerPlayer<PortraitId>,
     pub opponent: ReplayOpponent,
-    /// R768: why this build cannot show it, when it cannot.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unavailable: Option<ReplayRefusal>,
 }
 
-/// The other seat of a listed match, as the match screen shows a seat (R1436: keyed by profile id,
-/// shown by username). Both are empty for a seat a deleted account left in Postgres (KNOWN
-/// DIVERGENCES in `db/pg.rs`); the memory store keeps the id and finds no username.
+/// The other seat of a listed match (R1436: keyed by profile id, shown by username). Both are empty for a
+/// seat a deleted account left in Postgres (KNOWN DIVERGENCES in `db/pg.rs`); the memory store keeps the
+/// id and finds no username.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ReplayOpponent {
@@ -239,7 +214,6 @@ pub struct ReplayOpponent {
     pub username: String,
 }
 
-/// `GET /api/replays`: one page, and where the next starts (null on the last page).
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ReplayList {
@@ -247,8 +221,6 @@ pub struct ReplayList {
     pub next_offset: Option<i64>,
 }
 
-/// `GET /api/replays/:matchId`: steps `[from, from + steps.len())` of the caller's replay, of
-/// `total`.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ReplaySteps {
@@ -256,16 +228,11 @@ pub struct ReplaySteps {
     pub from: usize,
     pub steps: Vec<ReplayStep>,
     pub total: usize,
-    /// R1834002: both seats' seat-level loadouts, as the `loadouts` frame carries them.
     pub loadouts: PerPlayer<SeatLoadout>,
-    /// R1834003: the card picks of the cards the page's steps show, by seat, as the `cardLoadouts`
-    /// frames carry them; a card none of its steps shows is not here.
     pub card_loadouts: Vec<SeatCards>,
-    /// R3976000: both seats' portraits, as the list's rows carry them.
     pub portraits: PerPlayer<PortraitId>,
 }
 
-/// Both routes' own allowance, counted per account like R109's.
 fn check_rate(app: &App, profile_id: &str) -> Result<(), ApiError> {
     let key = account_key(profile_id);
     let now = now_ms();
@@ -279,7 +246,6 @@ fn check_rate(app: &App, profile_id: &str) -> Result<(), ApiError> {
     ))
 }
 
-/// A whole-number query parameter, `default` when it is absent.
 fn query_number(req: &Req, name: &str, default: usize) -> Result<usize, ApiError> {
     match req.query.get(name) {
         None => Ok(default),
@@ -289,15 +255,14 @@ fn query_number(req: &Req, name: &str, default: usize) -> Result<usize, ApiError
     }
 }
 
-/// The one answer for a match that does not exist and for one the caller held no seat in.
 fn no_such_replay() -> ApiError {
     ApiError::new(ApiErrorCode::NotFound, "no such replay")
 }
 
-/// §2.5: the endings that always name a winner, as `DECISIVE_REASONS` in `db/pg.rs` lists them: a
-/// hero's death, a concede, a disconnect, an effect's win (R1412), a player voted out (R1843000) and
-/// a flight that chose a loss for the other player (R1843002). `alt-win` is a draw when both players
-/// held a win (R850), and `fled` when both fled (R1843002); every other ending is a draw.
+/// §2.5: the endings that always name a winner (`DECISIVE_REASONS` in `db/pg.rs`): a hero's death, a
+/// concede, a disconnect, an effect's win (R1412), a player voted out (R1843000) and a flight that chose a
+/// loss for the other (R1843002). `alt-win` is a draw when both held a win (R850), and `fled` when both
+/// fled (R1843002); every other ending is a draw.
 fn names_a_winner(reason: GameOverReason) -> bool {
     matches!(
         reason,
@@ -310,10 +275,9 @@ fn names_a_winner(reason: GameOverReason) -> bool {
     )
 }
 
-/// Whether the results row records an ending `winner` won (R677: its players are the seats as the
-/// game ended). A winnerless row whose reason names a winner is one whose winner has deleted their
-/// account since, which empties both the winner and that seat (migration 0012), so the emptied
-/// seat won; a winnerless `alt-win` or `fled` is a draw or that.
+/// Whether the results row records an ending `winner` won (R677: its players are the seats as the game
+/// ended). A winnerless row whose reason names a winner had its winner delete their account (migration
+/// 0012), emptying that seat: the emptied seat won. A winnerless `alt-win` or `fled` is a draw.
 fn records_winner(result: &ResultRow, winner: Winner) -> bool {
     let seat_of = |profile_id: &str| {
         if profile_id == result.players.0 {
@@ -334,9 +298,8 @@ fn records_winner(result: &ResultRow, winner: Winner) -> bool {
     }
 }
 
-/// The caller's result, as their record counts it (`results_record_for`): a winnerless row is a
-/// loss when its reason names a winner, and a draw otherwise; R1843004: the other player's `fled` is
-/// a draw for the caller.
+/// The caller's result as their record counts it (`results_record_for`): a winnerless row is a loss when
+/// its reason names a winner, else a draw; R1843004: the other player's `fled` is a draw for the caller.
 fn result_for(result: &ResultRow, profile_id: &str) -> ReplayResult {
     match result.winner_profile_id.as_deref() {
         Some(winner) if winner == profile_id => ReplayResult::Win,
@@ -347,8 +310,8 @@ fn result_for(result: &ResultRow, profile_id: &str) -> ReplayResult {
     }
 }
 
-/// R768: a match with no recorded hash is held to its results row: the fold ends with the same
-/// winner, reason and turn count.
+/// R768: a match with no recorded hash is held to its results row: the fold ends with the same winner,
+/// reason and turn count.
 fn ends_as_recorded(state: &EngineState, result: &ResultRow) -> bool {
     let snapshot = engine::snapshot(state);
     let Some(ended) = snapshot.result else {
@@ -365,12 +328,10 @@ fn rules_changed() -> ReplayOpen {
     }
 }
 
-/// R768: the match's log folded once and checked, as the actor's rebuild folds it, under the catalog
-/// version it was played on (R767000). Run off the runtime (`open_uncached`); panics on a setup
-/// `create_game` refuses.
+/// R768: the match's log folded once and checked, as the actor's rebuild folds it, under its catalog
+/// version (R767000). Run off the runtime; panics on a setup `create_game` refuses.
 fn open_folded(replay: &ReplayRow, log: Vec<Action>, mode: Option<QueueMode>) -> ReplayOpen {
     let row = &replay.row;
-    // Refused before anything is folded, the legacy check's fold included.
     let pinned = match Pinned::of(&row.catalog_version) {
         Ok(pinned) => pinned,
         Err(reason) => return ReplayOpen::Refused { reason },
@@ -406,8 +367,8 @@ fn open_folded(replay: &ReplayRow, log: Vec<Action>, mode: Option<QueueMode>) ->
     })
 }
 
-/// R768: `open_folded` in one job off the runtime (#1035), as Duos's replay opens: a long log is a
-/// long fold. R3500000: the job holds `permit` until it ends, even if its request is dropped.
+/// R768: `open_folded` in one job off the runtime. The job holds `permit` until it ends, even if its
+/// request is dropped (R3500000).
 async fn open_uncached(
     app: &App,
     replay: &ReplayRow,
@@ -422,14 +383,13 @@ async fn open_uncached(
     })
     .await;
     opened.unwrap_or_else(|message| {
-        // A setup `create_game` refuses: the frozen decks no longer pass this build's checks.
         tracing::error!(event = "replay.open.panicked", matchId = %replay.row.id, message = %message);
         rules_changed()
     })
 }
 
-/// The replay of a match the caller may read: the one kept in memory, else `log` folded and kept,
-/// behind R3500000's turn and permit (429 past `REPLAY_FOLD_WAIT_MS`).
+/// The replay of a match the caller may read: in memory, else `log` folded and kept, behind R3500000's
+/// turn and permit.
 async fn open_replay(
     app: &App,
     replay: &ReplayRow,
@@ -448,10 +408,9 @@ async fn open_replay(
         .await
 }
 
-/// R768000: why a listed match cannot be shown, as far as is known without folding it (#1825): a
-/// catalog version this build neither is nor carries (R767000), else the refusal of an opening
-/// still kept. Any other match lists as one to open, and opening it says why if it cannot be
-/// shown, as practice's list does.
+/// R768000: why a listed match cannot be shown, as far as is known without folding it: a catalog version
+/// this build neither is nor carries (R767000), else the refusal of an opening still kept. Any other
+/// match lists as openable.
 fn known_refusal(app: &App, listed: &ReplayListRow, now: i64) -> Option<ReplayRefusal> {
     if let Err(reason) = Pinned::of(&listed.catalog_version) {
         return Some(reason);
@@ -462,10 +421,9 @@ fn known_refusal(app: &App, listed: &ReplayListRow, now: i64) -> Option<ReplayRe
     }
 }
 
-/// R677: the seat the account that began in `home` plays at step `from`, and for how many steps
-/// from there, up to `count`, it goes on playing it, so a page never spans a Glitch's swap and every
-/// step of it is one seat's view. Read off the states as `replay_page` reads them, from the kept state
-/// at or before `from`. `from` is a step of the replay and `count` at least 1.
+/// R677: the seat the account that began in `home` plays at step `from`, and for how many steps (up to
+/// `count`) it keeps playing it, so a page never spans a Glitch's swap. Read off the states as
+/// `replay_page` reads them, from the kept state at or before `from`.
 fn seat_run(
     pinned: Pinned,
     checkpoints: &ReplayCheckpoints,
@@ -495,7 +453,6 @@ fn seat_run(
     (seat, run)
 }
 
-/// The seat `profile_id` began the match in (the row's players are the seats as it began).
 fn home_seat(players: &(String, String), profile_id: &str) -> PlayerId {
     if players.0 == profile_id {
         PlayerId::P1
@@ -504,13 +461,11 @@ fn home_seat(players: &(String, String), profile_id: &str) -> PlayerId {
     }
 }
 
-/// R641, R642: the portraits a replay's seats were dealt, `vanilla` for a match from before them.
 fn portraits_of(portraits: Option<(PortraitId, PortraitId)>) -> PerPlayer<PortraitId> {
     let (p1, p2) = portraits.unwrap_or((DEFAULT_PORTRAIT, DEFAULT_PORTRAIT));
     PerPlayer::new(p1, p2)
 }
 
-/// The profile id in the seat `profile_id` did not begin in.
 fn opponent_of<'a>(players: &'a (String, String), profile_id: &str) -> &'a str {
     match home_seat(players, profile_id) {
         PlayerId::P1 => &players.1,
@@ -518,7 +473,6 @@ fn opponent_of<'a>(players: &'a (String, String), profile_id: &str) -> &'a str {
     }
 }
 
-/// `GET /api/replays?offset=`.
 pub async fn list_replays(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     check_rate(app, &profile.id)?;
@@ -526,15 +480,13 @@ pub async fn list_replays(app: &Arc<App>, req: Req) -> ApiResult {
     let offset = i64::try_from(offset).map_err(|_| bad_request("offset is too large"))?;
     let page = REPLAY_LIST_PAGE as i64;
 
-    // One past the page, to know whether another follows, each row already paired with its mode
-    // in that one batched read. No row's log is read and no replay opened: `known_refusal` folds
-    // nothing (#1825).
+    // One past the page, to know whether another follows, each row paired with its mode in one batched
+    // read. No log is read and no replay opened: `known_refusal` folds nothing.
     let now = now_ms();
     let mut tx = app.db.begin(None).await?;
     let mut entries = tx.replays_list_with_modes(&profile.id, page + 1, offset).await?;
     let more = entries.len() > REPLAY_LIST_PAGE;
     entries.truncate(REPLAY_LIST_PAGE);
-    // R1436: every read joins the username in, so a rename shows on past games too.
     let opponents: Vec<String> = entries
         .iter()
         .map(|entry| opponent_of(&entry.players, &profile.id))
@@ -569,12 +521,10 @@ pub async fn list_replays(app: &Arc<App>, req: Req) -> ApiResult {
     }
     ok_of(&ReplayList {
         replays,
-        // Saturating: an offset past every row lists nothing and must not overflow on the way.
         next_offset: more.then_some(offset.saturating_add(page)),
     })
 }
 
-/// `GET /api/replays/:matchId?from=&count=`.
 pub async fn get_replay(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     check_rate(app, &profile.id)?;
@@ -587,9 +537,8 @@ pub async fn get_replay(app: &Arc<App>, req: Req) -> ApiResult {
 
     let now = now_ms();
     let mut tx = app.db.begin(None).await?;
-    // The seat check comes first and answers what an unknown id answers, so nothing past it tells
-    // an account that held no seat anything about the match. Social (#940): B52's friend holding a
-    // share reads it from the sharer's seat (`replay_reader`).
+    // The seat check comes first and answers what an unknown id answers, so a seatless account learns
+    // nothing about the match. B52's friend holding a share reads from the sharer's seat (`replay_reader`).
     let Some((seats, reader)) = replay_reader(&mut tx, match_id, &profile.id).await? else {
         return Err(no_such_replay());
     };
@@ -602,7 +551,6 @@ pub async fn get_replay(app: &Arc<App>, req: Req) -> ApiResult {
     let Some(replay) = tx.replays_get(match_id).await? else {
         return Err(no_such_replay());
     };
-    // The retention purge takes a finished match's whole log at once.
     if replay.actions == 0 {
         return Err(ApiError::new(ApiErrorCode::Gone, "expired"));
     }
@@ -634,7 +582,6 @@ pub async fn get_replay(app: &Arc<App>, req: Req) -> ApiResult {
     if from >= total {
         return Err(bad_request(format!("no step {from}: this replay has {total}")));
     }
-    // R767000: the walk to `from` reduces past a kept state, so under the catalog the fold read.
     let (seat, run) = seat_run(
         Pinned::of_checkpoints(checkpoints),
         checkpoints,
@@ -643,7 +590,6 @@ pub async fn get_replay(app: &Arc<App>, req: Req) -> ApiResult {
         count.min(REPLAY_PAGE_STEPS),
     );
     let page = engine::replay_page(checkpoints, seat, from, run);
-    // R1834003: what the page's views show, read against the cards the opening dealt (step 0's state).
     let loadouts = replay
         .row
         .loadouts
@@ -660,10 +606,9 @@ pub async fn get_replay(app: &Arc<App>, req: Req) -> ApiResult {
         .flat_map(|step| shown_defs(&step.view, &dealt))
         .collect();
     let card_loadouts = cards_due(&shown, &loadouts, &mut BTreeSet::new());
-    // R4233000: a friend opening a replay shared with them marks its row read, once the page built,
-    // a seat of the match the other seat shared it with among them (#4291: they read it as their own
-    // seat). Only the caller's own `replayShared` rows are marked, so a sharer's open, which holds none
-    // unless it was shared with them too, and refused or failed opens (returned above) mark nothing.
+    // R4233000: a friend opening a replay shared with them marks its row read, once the page is built. Only
+    // the caller's own `replayShared` rows are marked, so a sharer's open and refused or failed opens
+    // mark nothing.
     mark_subject(
         app,
         &profile.id,
@@ -683,15 +628,12 @@ pub async fn get_replay(app: &Arc<App>, req: Req) -> ApiResult {
     })
 }
 
-// Social: watching and shared replays (#939, #940)
-
 use crate::db::store::{MatchSeats, StoreError, Tx};
 
-/// B52: whose seat `caller` reads the replay of `match_id` from, with the match's seats: their own
-/// when they held one; else, for a finished match, the seat of the first seat holder who shared it
-/// with them and is still their friend, neither blocking the other (`shares_sharers`). `None` for
-/// anyone else, who gets what an unknown id gets, so an unshare, an unfriend or a block ends the
-/// read at once.
+/// B52: whose seat `caller` reads the replay of `match_id` from, with the match's seats: their own when
+/// they held one; else, for a finished match, the first seat holder who shared it with them and is still
+/// their friend, neither blocking the other (`shares_sharers`). `None` for anyone else, who gets what an
+/// unknown id gets, so an unshare, an unfriend or a block ends the read at once.
 async fn replay_reader(
     tx: &mut Tx<'_>,
     match_id: &str,
@@ -720,7 +662,6 @@ mod tests {
 
     use super::*;
 
-    /// Sleeps on the paused clock, as a fold takes time without taking a thread.
     const FOLD_MS: u64 = 10;
 
     fn folds() -> Arc<Semaphore> {
@@ -793,7 +734,6 @@ mod tests {
             Ok(7)
         });
         let second = async {
-            // The first has taken the turn and the permit by the time this one asks.
             tokio::time::sleep(Duration::from_millis(1)).await;
             cache
                 .open(&folds, "m-1", |_permit| async {

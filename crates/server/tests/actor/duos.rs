@@ -2451,7 +2451,6 @@ mod r1253000_a_live_coop_action_the_engine_panics_on {
         );
 
         // `reduce` is pure, so a resend gets the same answer without a second run.
-        // `reduce` is pure, so a resend gets the same answer without a second run.
         let again = act(&a1, "a1-boom", play).await;
         assert_eq!(again, answer);
         assert_eq!(runs.load(Ordering::SeqCst), 1);
@@ -2520,7 +2519,6 @@ mod r1253000_a_live_coop_action_the_engine_panics_on {
         assert!(!registry(&h.app).has(&h.match_id));
 
         // Not tried again: the same action on the same state would panic again.
-        // Not tried again: the same action on the same state would panic again.
         tokio::time::sleep(ms(MATCH_SERVER_ACTION_RETRY_MS) * 3).await;
         settle().await;
         assert!(logs.named("duos.ceiling.retrying").is_empty());
@@ -2570,6 +2568,7 @@ mod r1253000_a_live_coop_action_the_engine_panics_on {
 mod r835000_r835002_the_abuse_guards {
     use super::*;
 
+    /// §9.8's alert, one name for both modes.
     const UNUSUAL: &str = "match.rejections.unusual";
 
     /// Sends a duel concede, always refused a co-op seat (B10); answers the code: the reducer's

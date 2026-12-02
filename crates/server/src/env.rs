@@ -1,13 +1,11 @@
-//! SERVER-ONLY (← `apps/server/src/env.ts`, SURFACE §11.1): every environment variable, its default
-//! and its refusal. It reads secrets — the Supabase secret key, the raw Postgres connection string,
-//! the invite-code/IP-hash pepper — that bypass every RLS policy. SPEC §9.1 makes the server the sole
-//! writer of collection, loadouts and matches; that guarantee only holds if these values never reach
-//! a browser bundle, and nothing in `apps/web` reads this module (its generated constants come from
-//! `config.rs` only, SURFACE §5.1).
+//! SERVER-ONLY (SURFACE §11.1): every environment variable, its default and its refusal. It reads
+//! secrets that bypass every RLS policy: the Supabase secret key, the raw Postgres connection string,
+//! the invite-code/IP-hash pepper. SPEC §9.1 makes the server the sole writer of collection, loadouts
+//! and matches, which holds only if these never reach a browser bundle: nothing in `apps/web` reads
+//! this module (its generated constants come from `config.rs` only, SURFACE §5.1).
 //!
-//! It reads only `./config` (for R190's two proxy-hop bounds), the compiled-in catalog version
-//! (SURFACE §11.3) and the map handed to it; its callers (`main.rs` and the CLIs) read the process
-//! environment.
+//! It reads only `./config` (R190's two proxy-hop bounds), the compiled-in catalog version (SURFACE
+//! §11.3) and the map handed to it; its callers (`main.rs` and the CLIs) read the process environment.
 
 use indexmap::IndexMap;
 
@@ -15,7 +13,7 @@ use crate::config::{
     BUG_REPORT_REPO_DEFAULT, DEFAULT_TRUSTED_PROXY_HOPS, DEV_PROFILE_IDS, DEV_STRICT, MAX_TRUSTED_PROXY_HOPS,
 };
 
-/// The deployment environment (TS `"development" | "test" | "production"`).
+/// The deployment environment.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum NodeEnv {
@@ -25,7 +23,6 @@ pub enum NodeEnv {
 }
 
 impl NodeEnv {
-    /// The literal, as TS writes it.
     pub fn as_str(self) -> &'static str {
         match self {
             NodeEnv::Development => "development",
@@ -41,10 +38,10 @@ impl std::fmt::Display for NodeEnv {
     }
 }
 
-/// The server's fully validated, typed environment (SPEC §9.1, §9.4, §9.5); TS `ServerEnv`, whose
-/// SCREAMING field names are snake_cased here (`SUPABASE_URL` → `supabase_url`). Its `Debug` names
-/// every field but prints no secret (the secret key, the connection string, the shared JWT secret,
-/// the pepper), so a `{:?}` in a log line cannot leak one.
+/// The server's validated, typed environment (SPEC §9.1, §9.4, §9.5), each field its variable
+/// snake_cased (`SUPABASE_URL` → `supabase_url`). Its `Debug` names every field but prints no secret
+/// (the secret key, the connection string, the shared JWT secret, the pepper), so a `{:?}` in a log
+/// line cannot leak one.
 #[derive(Clone, PartialEq)]
 pub struct Env {
     /// Supabase project URL, e.g. https://<ref>.supabase.co. Server-only by convention (no VITE_ prefix).
@@ -53,74 +50,71 @@ pub struct Env {
     pub supabase_secret_key: String,
     /// Direct Postgres connection string for transactional work (§9.4, §9.5). Server-only.
     pub database_url: String,
-    /// JWKS endpoint used to verify browser Supabase Auth JWTs. Defaults from SUPABASE_URL.
+    /// JWKS endpoint that verifies browser Supabase Auth JWTs; defaults from SUPABASE_URL.
     pub supabase_jwks_url: String,
     /// Legacy HS256 shared-secret fallback for JWT verification, if configured. Discouraged.
     pub supabase_jwt_secret: Option<String>,
     /// Server-side pepper for the invite-code / IP-hash HMAC (§9.4). Server-only, secret.
     pub code_pepper: String,
-    /// Port the server listens on.
     pub port: u16,
     /// Allowed browser origins for CORS and WebSocket `Origin` checks.
     pub public_origins: Vec<String>,
-    /// Deployment environment.
     pub node_env: NodeEnv,
     /// BUILD M8's E2E=1 test-server mode (fixture accounts, seeded games). Must be false in prod.
     pub e2e: bool,
-    /// Catalog version this server accepts: always the version compiled into this binary
-    /// (`jackioh_cards::catalog_version()`, SURFACE §11.3), which `release` stamps on `public.cards`
-    /// and the client must send (§9.4). `CATALOG_VERSION` in the environment cannot change it.
+    /// Always the catalog version compiled into this binary (`jackioh_cards::catalog_version()`,
+    /// SURFACE §11.3), which `release` stamps on `public.cards` and the client must send (§9.4);
+    /// `CATALOG_VERSION` in the environment cannot change it.
     pub catalog_version: String,
-    /// SPEC §11 R190: how many `X-Forwarded-For` entries, counted from the right, this deployment's
-    /// own proxies wrote. 0 to `MAX_TRUSTED_PROXY_HOPS`; defaults to `DEFAULT_TRUSTED_PROXY_HOPS`; 0
-    /// ignores the header and keys every request on the socket's peer address.
+    /// SPEC §11 R190: how many `X-Forwarded-For` entries, counted from the right, this deployment's own
+    /// proxies wrote: 0 to `MAX_TRUSTED_PROXY_HOPS`, default `DEFAULT_TRUSTED_PROXY_HOPS`; 0 ignores the
+    /// header and keys every request on the socket's peer address.
     pub trusted_proxy_hops: usize,
-    /// The git commit this build is running: `DEPLOYED_COMMIT`, the full sha `wrangler deploy` hands
-    /// the Worker (`--var DEPLOYED_COMMIT:<sha>`) and the Worker hands the container
-    /// (apps/edge/src/routing.ts), unset anywhere else (`None` here). `GET /api/catalog`, `/healthz`
-    /// and `/readyz` report it in the `x-deployed-commit` response header: the Worker restarts a
-    /// container whose `/healthz` names another commit than its own, and the deploy workflows'
-    /// live checks wait for `/api/catalog` to name the deployed one, which the catalog version alone
-    /// cannot show when a push leaves the catalog as it was. Only a hex string is kept, since it is
-    /// echoed into a header.
+    /// `DEPLOYED_COMMIT`: the commit this build runs, the full sha `wrangler deploy` hands the Worker
+    /// (`--var DEPLOYED_COMMIT:<sha>`) and the Worker the container (apps/edge/src/routing.ts); `None`
+    /// elsewhere. `GET /api/catalog`, `/healthz` and `/readyz` send it as `x-deployed-commit`: the
+    /// Worker restarts a container whose `/healthz` names another commit than its own, and the deploy
+    /// workflows' live checks wait for `/api/catalog` to name the deployed one, which the catalog
+    /// version cannot show when a push leaves the catalog as it was. Only a hex string is kept, since
+    /// it is echoed into a header.
     pub deployed_commit: Option<String>,
-    /// R1453: `LADDER_BOTS=on` seats a ladder bot in a ranked match (or, for Conquest, series,
-    /// R641000) whose ticket has waited past its fallback time with no person to pair with, and keeps
-    /// the bot pool (R1454). Off unless it is set to `on`: the bots decide in this process (SPEC §9.12), which
-    /// wants a host with room for the AI's search.
+    /// R1453: `LADDER_BOTS=on` seats a ladder bot in a ranked match (for Conquest, a series, R641000)
+    /// whose ticket waited past its fallback time with no person to pair, and keeps the bot pool
+    /// (R1454). Off unless `on`, since the bots decide in this process (SPEC §9.12) and want a host
+    /// with room for the AI's search.
     pub ladder_bots: bool,
     /// `CREATE_ISSUES_TOKEN`: a token that may open issues in `github_issues_repo`, with which the
-    /// server files a report of a match its own log does not reproduce (`bug_reports.rs`). Unset,
-    /// a finding is only logged. It also reads the daily runs for `/stats` (`api/ci_runs.rs`,
-    /// R1935000), which are read without a token when it is unset. Secret.
+    /// server files a report of a match its own log does not reproduce (`bug_reports.rs`); unset, a
+    /// finding is only logged. It also reads the daily runs for `/stats` (`api/ci_runs.rs`, R1935000),
+    /// read without a token when it is unset. Secret.
     pub github_issues_token: Option<String>,
     /// `GITHUB_ISSUES_REPO`: the `owner/name` a report is filed in and the daily runs are read from;
-    /// `BUG_REPORT_REPO_DEFAULT` unset.
+    /// unset, `BUG_REPORT_REPO_DEFAULT`.
     pub github_issues_repo: String,
-    /// R1300000: `DEV_PROFILE_IDS`, the profile ids of the dev accounts (SPEC §14.10), each a UUID
-    /// in its canonical lower-case hyphenated form. Empty when unset: no dev accounts.
+    /// R1300000: `DEV_PROFILE_IDS`, the dev accounts' profile ids (SPEC §14.10), each a canonical
+    /// lower-case hyphenated UUID. Empty when unset: no dev accounts.
     pub dev_profile_ids: Vec<String>,
-    /// R3074000: `DEV_STRICT`, the dev dashboard's strict mode (SPEC §14.10), on unless it is set to
-    /// `off`: every `/api/admin/*` route then needs the two-step code (`aal2`), and a hand-set
-    /// rating is off the public ladder until it is reset (R3074001). Production leaves it unset.
+    /// R3074000: `DEV_STRICT`, the dev dashboard's strict mode (SPEC §14.10), on unless set to `off`:
+    /// every `/api/admin/*` route then needs the two-step code (`aal2`), and a hand-set rating is off
+    /// the public ladder until it is reset (R3074001). Production leaves it unset.
     pub dev_strict: bool,
-    /// #3595: `ALERT_RESEND_API_KEY`, a Resend key that may send from jackioh.com, with which an
-    /// alert is emailed to `alert_emails` (`alerts.rs`). Unset, alerts are emailed to nobody. Secret.
+    /// `ALERT_RESEND_API_KEY`: a Resend key that may send from jackioh.com, with which an alert is
+    /// emailed to `alert_emails` (`alerts.rs`); unset, to nobody. Secret.
     pub alert_email_key: Option<String>,
-    /// #3595: `ALERT_EMAILS`, the addresses an alert is emailed to, comma-separated. An entry that is
-    /// not an address is left out with a warning that never prints it. Empty when unset. Private:
-    /// kept in a Worker secret, since the repository is public.
+    /// `ALERT_EMAILS`: the addresses an alert is emailed to, comma-separated; an entry that is not an
+    /// address is left out with a warning that never prints it. Empty when unset. Private: kept in a
+    /// Worker secret, since the repository is public.
     pub alert_emails: Vec<String>,
-    /// #3727: `PLAYER_RESEND_API_KEY`, a Resend key that may send from jackioh.com, with which the
-    /// daily games' "your move" emails go (`daily::notify`), apart from the operators' alert key.
-    /// Unset, no player is emailed. Secret.
+    /// `PLAYER_RESEND_API_KEY`: a Resend key that may send from jackioh.com, apart from the operators'
+    /// alert key, for the daily games' "your move" emails (`daily::notify`); unset, no player is
+    /// emailed. Secret.
     pub player_email_key: Option<String>,
-    /// #3727: `VAPID_PRIVATE_KEY`, the server's RFC 8292 signing key (the raw P-256 scalar,
-    /// base64url), for the daily games' Web Push (`daily::webpush`). Unset, no push is sent. Secret.
+    /// `VAPID_PRIVATE_KEY`: the server's RFC 8292 signing key (the raw P-256 scalar, base64url) for the
+    /// daily games' Web Push (`daily::webpush`); unset, no push is sent. Secret.
     pub vapid_private_key: Option<String>,
-    /// #3727: `VAPID_PUBLIC_KEY`, its public half (the raw uncompressed point, base64url), which
-    /// `GET /api/daily/settings` gives the browser to subscribe with. Public in nature, but kept with
-    /// the private key so the two always match. Unset, no push is sent.
+    /// `VAPID_PUBLIC_KEY`: its public half (the raw uncompressed point, base64url), which
+    /// `GET /api/daily/settings` gives the browser to subscribe with. Public, but kept with the private
+    /// key so the two always match. Unset, no push is sent.
     pub vapid_public_key: Option<String>,
 }
 
@@ -172,8 +166,8 @@ impl std::fmt::Debug for Env {
     }
 }
 
-/// TS `loadEnv`'s throw: every problem found, not just the first. `Display` is TS's message, one
-/// problem per line, each naming the variable, what it is for, and where to obtain it.
+/// Every problem found, not just the first. `Display` puts one per line, each naming the variable,
+/// what it is for, and where to obtain it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EnvError {
     pub problems: Vec<String>,
@@ -197,16 +191,15 @@ impl std::fmt::Display for EnvError {
 
 impl std::error::Error for EnvError {}
 
-/// The client-visible half of the environment contract (`apps/web`, via Vite's `VITE_` prefix
-/// convention — Vite only exposes prefixed variables to the browser bundle). Listed here for
-/// documentation only: this module never reads these, and none of them may carry a secret.
-/// `SUPABASE_SECRET_KEY` in particular must never be given a `VITE_` alias.
+/// The client-visible half of the environment contract (`apps/web`; Vite exposes only `VITE_`-prefixed
+/// variables to the browser bundle), listed for documentation only: this module never reads them, and
+/// none may carry a secret. `SUPABASE_SECRET_KEY` in particular must never get a `VITE_` alias.
 pub const PUBLIC_ENV_VARS: &[&str] = &[
     "VITE_SUPABASE_URL",
     "VITE_SUPABASE_PUBLISHABLE_KEY",
     "VITE_SERVER_HTTP_URL",
     "VITE_SERVER_WS_URL",
-    // #696: the address the bundle is served from, which its canonical links and sitemap name.
+    // The address the bundle is served from, which its canonical links and sitemap name.
     "VITE_SITE_ORIGIN",
     "VITE_CATALOG_VERSION",
     // R666: which OAuth providers the sign-in screen offers, by name only (no client id, no secret).
@@ -215,8 +208,8 @@ pub const PUBLIC_ENV_VARS: &[&str] = &[
     "VITE_GOOGLE_CLIENT_ID",
 ];
 
-/// The server-only half: every variable `load_env` below reads. A lint or test can assert this
-/// list and `PUBLIC_ENV_VARS` are disjoint and that none of these ever gain a `VITE_` prefix.
+/// The server-only half: every variable `load_env` reads. A lint or test can assert this list and
+/// `PUBLIC_ENV_VARS` are disjoint and that none of these ever gains a `VITE_` prefix.
 pub const SERVER_ONLY_ENV_VARS: &[&str] = &[
     "SUPABASE_URL",
     "SUPABASE_SECRET_KEY",
@@ -303,7 +296,7 @@ fn is_non_empty(value: Option<&str>) -> bool {
     value.is_some_and(|text| !js_trim(text).is_empty())
 }
 
-/// TS `new URL(value)` with `protocol === "https:"` (the WHATWG parser, which `reqwest::Url` is).
+/// An `https:` URL, as the WHATWG parser (`reqwest::Url`) reads it.
 fn parse_https_url(value: &str) -> Option<reqwest::Url> {
     reqwest::Url::parse(value)
         .ok()
@@ -365,8 +358,7 @@ fn parse_trusted_proxy_hops(value: Option<&str>, problems: &mut Vec<String>) -> 
         return DEFAULT_TRUSTED_PROXY_HOPS;
     };
     let trimmed = js_trim(raw);
-    // TS: `/^\d+$/u.test(trimmed)` and `Number(trimmed) > MAX_TRUSTED_PROXY_HOPS`. A digit string too
-    // long for a u64 is far above the bound, as `Number` would read it.
+    // A digit string too long for a u64 is far above the bound, as JS's `Number` would read it.
     let digits = !trimmed.is_empty() && trimmed.chars().all(|c| c.is_ascii_digit());
     let parsed = if digits { trimmed.parse::<u64>().ok() } else { None };
     match parsed {
@@ -417,16 +409,16 @@ fn parse_dev_strict(value: Option<&str>, problems: &mut Vec<String>) -> bool {
     }
 }
 
-/// Optional: unset or blank is none. `CREATE_ISSUES_TOKEN` (unset files no report) and
-/// `ALERT_RESEND_API_KEY` (unset emails no alert).
+/// Unset or blank is none: `CREATE_ISSUES_TOKEN` (unset files no report) and `ALERT_RESEND_API_KEY`
+/// (unset emails no alert).
 fn parse_optional_secret(value: Option<&str>) -> Option<String> {
     value
         .filter(|text| is_non_empty(Some(text)))
         .map(|raw| js_trim(raw).to_string())
 }
 
-/// #3595: `ALERT_EMAILS`, comma-separated. An entry with no `@` between two non-empty parts, or with
-/// a space in it, is left out, and the warning counts them without printing one.
+/// `ALERT_EMAILS`, comma-separated. An entry with no `@` between two non-empty parts, or with a space,
+/// is left out, and the warning counts them without printing one.
 fn parse_alert_emails(value: Option<&str>) -> Vec<String> {
     let Some(raw) = value.filter(|text| is_non_empty(Some(text))) else {
         return Vec::new();
@@ -479,10 +471,10 @@ fn parse_github_issues_repo(value: Option<&str>, problems: &mut Vec<String>) -> 
     BUG_REPORT_REPO_DEFAULT.to_string()
 }
 
-/// R1300000: `DEV_PROFILE_IDS`, comma-separated profile ids, each kept in its canonical form (a UUID
-/// in lower case with hyphens, whatever case or form it was written in); blank entries are skipped.
-/// Unset or blank lists none. One problem names every entry that is no UUID. `seed-catalog` reads
-/// the same variable through here (R1300001).
+/// R1300000: `DEV_PROFILE_IDS`, comma-separated profile ids, each kept canonical (a lower-case UUID
+/// with hyphens, whatever case or form it was written in); blank entries are skipped, and unset or
+/// blank lists none. One problem names every entry that is no UUID. `seed-catalog` reads the same
+/// variable through here (R1300001).
 pub fn parse_dev_profile_ids(value: Option<&str>) -> Result<Vec<String>, String> {
     let Some(raw) = value.filter(|text| is_non_empty(Some(text))) else {
         return Ok(Vec::new());
@@ -504,7 +496,7 @@ pub fn parse_dev_profile_ids(value: Option<&str>) -> Result<Vec<String>, String>
     Ok(ids)
 }
 
-/// Optional, and never a problem: anything that is not a git SHA is simply not reported.
+/// Never a problem: anything that is not a git SHA is simply not reported.
 fn parse_deployed_commit(value: Option<&str>) -> Option<String> {
     let trimmed = js_trim(value?).to_lowercase();
     let length = trimmed.len();
@@ -529,10 +521,8 @@ fn parse_public_origins(value: Option<&str>, problems: &mut Vec<String>) -> Vec<
         .collect()
 }
 
-/// Validates and types the process environment (SPEC §9.1, §9.4, §9.5). Pure with respect to
-/// `source` so it is testable without touching the process environment. On any problem it returns
-/// one `EnvError` listing every problem found — not just the first — one per line, each naming the
-/// variable, what it is for, and where to obtain it.
+/// Validates and types the process environment (SPEC §9.1, §9.4, §9.5), pure in `source` so a test
+/// need not touch the process environment. Any problems come back as one `EnvError` listing them all.
 pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
     let read = |name: &str| source.get(name).map(String::as_str);
     let mut problems: Vec<String> = Vec::new();
@@ -595,10 +585,9 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
     }
 
     let jwt_secret_raw = read("SUPABASE_JWT_SECRET");
-    // SUPABASE_JWT_SECRET is optional and its presence enables a legacy HS256 (shared-secret)
-    // verification path, which is discouraged in favor of the JWKS/RS256/ES256 path above:
-    // a shared secret that leaks lets an attacker mint arbitrary profile ids, whereas the JWKS
-    // path only ever needs to trust Supabase's published public keys.
+    // SUPABASE_JWT_SECRET is optional; set, it enables a legacy HS256 (shared-secret) verification,
+    // discouraged in favor of the JWKS path above: a leaked shared secret lets an attacker mint any
+    // profile id, while the JWKS path trusts only Supabase's published public keys.
     let supabase_jwt_secret = jwt_secret_raw
         .filter(|raw| is_non_empty(Some(raw)))
         .map(str::to_string);
@@ -634,11 +623,11 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
         Vec::new()
     });
     let dev_strict = parse_dev_strict(read(DEV_STRICT), &mut problems);
-    // #3595: optional, and never a problem: a secret put by hand restarts the Worker's container,
-    // so a boot refused over an alert setting would take the site down between two puts.
+    // Optional, and never a problem: a secret put by hand restarts the Worker's container, so a boot
+    // refused over an alert setting would take the site down between two puts.
     let alert_email_key = parse_optional_secret(read("ALERT_RESEND_API_KEY"));
     let alert_emails = parse_alert_emails(read("ALERT_EMAILS"));
-    // #3727: optional too, for the same reason: with any unset, its channel is off.
+    // Optional too, for the same reason: with any unset, its channel is off.
     let player_email_key = parse_optional_secret(read("PLAYER_RESEND_API_KEY"));
     let vapid_private_key = parse_optional_secret(read("VAPID_PRIVATE_KEY"));
     let vapid_public_key = parse_optional_secret(read("VAPID_PUBLIC_KEY"));
@@ -650,10 +639,9 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
         );
     }
 
-    // SURFACE §11.3: the catalog is compiled in, so this build serves its own version whatever the
-    // environment says. A `CATALOG_VERSION` that names another one is a value a host kept from an
-    // older deploy (the Worker passes none, apps/edge/src/routing.ts): it is reported and ignored,
-    // so a card patch always ships without a hand edit anywhere (#488).
+    // SURFACE §11.3: this build serves its compiled-in catalog whatever the environment says. A
+    // `CATALOG_VERSION` naming another was kept by a host from an older deploy (the Worker passes none,
+    // apps/edge/src/routing.ts): reported and ignored, so a card patch ships with no hand edit.
     let catalog_version = jackioh_cards::catalog_version().to_string();
     if let Some(raw) = read("CATALOG_VERSION").filter(|raw| is_non_empty(Some(raw)))
         && raw != catalog_version

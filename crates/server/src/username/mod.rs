@@ -1,13 +1,9 @@
 //! Usernames (SPEC §9.4, R1432–R1436): the checks a proposed name passes, its stored form, the key two
 //! names clash on, and the light filter. No I/O: the store keeps the names (`profiles.username_base`,
-//! `username_key`, `username_tag`, migration 0028); the routes are `api/username.rs`.
-//!
-//! A username is a base name plus, when the base is taken, a numeric tag: `Max`, `Max#1`, `Max#2`.
-//! The server is the only judge of a name (§9.1, CLAUDE.md rule 7). It is only a display label: every
-//! table, request and log names a player by profile id (R1436).
-//!
-//! [`username_key`] is the NFKC case fold two names clash on (R1434). Both stores call it; Postgres
-//! collation never decides.
+//! `username_key`, `username_tag`, migration 0028); the routes are `api/username.rs`. A username is a base
+//! name plus, when the base is taken, a numeric tag: `Max`, `Max#1`. The server is the only judge of a name
+//! (§9.1, CLAUDE.md rule 7); it is a display label only: everything names a player by profile id (R1436).
+//! [`username_key`] is the NFKC case fold two names clash on (R1434); Postgres collation never decides.
 
 use caseless::default_case_fold_str;
 use unicode_normalization::UnicodeNormalization;
@@ -17,26 +13,20 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use crate::config::{USERNAME_INPUT_MAX_CHARS, USERNAME_MAX_LENGTH, USERNAME_MAX_MARKS, USERNAME_MIN_LENGTH};
 
-/// Why a proposed base name is refused (R1432, R1433). Each has one plain sentence for the player
-/// and a code the client can tell apart.
+/// Why a proposed base name is refused (R1432, R1433): a plain sentence and a code for the client.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UsernameRefusal {
-    /// A character that is not a letter, a decimal digit, `_` or a combining mark after a letter;
-    /// anything outside the Basic Multilingual Plane; or more than `USERNAME_MAX_MARKS` marks in a
-    /// row.
+    /// Not a letter, decimal digit, `_` or a combining mark after a letter; outside the BMP; or more than
+    /// `USERNAME_MAX_MARKS` marks in a row.
     Characters,
-    /// Letters from two scripts that no language writes together.
     MixedScripts,
-    /// Fewer than `USERNAME_MIN_LENGTH` user-perceived characters.
     TooShort,
-    /// More than `USERNAME_MAX_LENGTH` user-perceived characters.
     TooLong,
     /// The light filter (R1433). Its sentence never names the word that matched.
     NotAllowed,
 }
 
 impl UsernameRefusal {
-    /// The refusal as the client reads it (`reason` in a preview).
     pub fn code(self) -> &'static str {
         match self {
             UsernameRefusal::Characters => "characters",
@@ -47,7 +37,6 @@ impl UsernameRefusal {
         }
     }
 
-    /// The one sentence the player is shown.
     pub fn message(self) -> String {
         match self {
             UsernameRefusal::Characters => {
@@ -62,19 +51,15 @@ impl UsernameRefusal {
 }
 
 /// R1432, R1433: a proposed base name's stored form, NFKC, or why it is refused. The checks run in this
-/// order, so a bad character is refused for that before the length is counted: trim (more than
-/// `USERNAME_INPUT_MAX_CHARS` characters is too long, refused before anything else reads it; a character
-/// outside the Basic Multilingual Plane is refused), NFKC, characters (a letter `L*`, a decimal digit
-/// `Nd`, `_`, or a combining mark `M*` after a letter, at most `USERNAME_MAX_MARKS` in a row), one script
-/// (`Script_Extensions`, as `writings` reads it), `USERNAME_MIN_LENGTH` to `USERNAME_MAX_LENGTH` extended
-/// grapheme clusters, then the light filter.
+/// order, so a bad character is refused before the length is counted: trim (over `USERNAME_INPUT_MAX_CHARS`
+/// is too long; outside the BMP is refused), NFKC, characters, one script (`Script_Extensions`), length in
+/// extended grapheme clusters, then the light filter.
 pub fn normalize_username(raw: &str) -> Result<String, UsernameRefusal> {
     let trimmed = raw.trim();
     if trimmed.chars().count() > USERNAME_INPUT_MAX_CHARS {
         return Err(UsernameRefusal::TooLong);
     }
-    // R1432: BMP only, checked as typed: NFKC would turn supplementary-plane mathematical letters
-    // (`𝐌𝐚𝐱`) into BMP ones.
+    // R1432: BMP only, checked as typed: NFKC would turn supplementary-plane mathematical letters into BMP.
     if trimmed.chars().any(|ch| !in_bmp(ch)) {
         return Err(UsernameRefusal::Characters);
     }
@@ -94,16 +79,14 @@ pub fn normalize_username(raw: &str) -> Result<String, UsernameRefusal> {
     Ok(name)
 }
 
-/// R1434: the key two base names clash on, the NFKC form of the full case fold of the stored
-/// (NFKC) form: `Max`, `max` and `MAX` give `max`; `Straße` and `STRASSE` give `strasse`. The fold
-/// and NFKC run twice, because NFKC can turn a character the fold left alone into a capital (the
-/// modifier `ᴮ` into `B`): the key of a key is then the key, so no name's key depends on how often
-/// it was normalized (Spotify's 2013 takeover, `ᴮᴵᴳᴮᴵᴿᴰ` → `BIGBIRD` → `bigbird`).
+/// R1434: the key two base names clash on, the NFKC form of the full case fold of the stored form: `Max`
+/// and `MAX` give `max`; `Straße` and `STRASSE` give `strasse`. Fold and NFKC run twice, because NFKC can
+/// turn a character the fold left alone into a capital (`ᴮ` into `B`): the key of a key is then the key
+/// (Spotify's 2013 takeover, `ᴮᴵᴳᴮᴵᴿᴰ`).
 pub fn username_key(display: &str) -> String {
     fold_nfkc(&fold_nfkc(display))
 }
 
-/// One round of [`username_key`]: the full case fold, then NFKC.
 fn fold_nfkc(text: &str) -> String {
     default_case_fold_str(text).nfkc().collect()
 }
@@ -115,9 +98,8 @@ pub fn render_username(base: &str, tag: Option<i64>) -> String {
     }
 }
 
-/// A username as shown, split back into its base and tag. None when the part after the last `#` is
-/// not a whole number of at least 1. The base is not checked here; a base never holds a `#` (R1432),
-/// so the last one starts the tag.
+/// A username as shown, split into base and tag. None when the part after the last `#` is not a whole
+/// number of at least 1; a base never holds a `#` (R1432).
 pub fn parse_username(shown: &str) -> Option<(&str, Option<i64>)> {
     match shown.rsplit_once('#') {
         None => Some((shown, None)),
@@ -131,10 +113,9 @@ pub fn parse_username(shown: &str) -> Option<(&str, Option<i64>)> {
     }
 }
 
-/// R1443: the key and tag of the username typed at sign-in, which name its one holder (R1434's
-/// unique key and tag). None when nothing was typed, the text is longer than `USERNAME_INPUT_MAX_CHARS`
-/// or the part after the last `#` is not a tag. The base is not checked against R1432 on purpose: it
-/// only has to match a name someone holds; a name a later filter would refuse still names its holder.
+/// R1443: the key and tag of the username typed at sign-in, which name its one holder (R1434). None when
+/// nothing was typed, the text is over `USERNAME_INPUT_MAX_CHARS` or the part after the last `#` is not a
+/// tag. The base is not checked against R1432 on purpose: it only has to match a held name.
 pub fn sign_in_name(typed: &str) -> Option<(String, Option<i64>)> {
     let trimmed = typed.trim();
     if trimmed.is_empty() || trimmed.chars().count() > USERNAME_INPUT_MAX_CHARS {
@@ -156,7 +137,6 @@ fn is_letter(ch: char) -> bool {
     ch.general_category_group() == GeneralCategoryGroup::Letter
 }
 
-/// A combining mark (Unicode category M), read alike by the name filter and the chat's words (B53).
 pub(crate) fn is_mark(ch: char) -> bool {
     ch.general_category_group() == GeneralCategoryGroup::Mark
 }
@@ -165,10 +145,9 @@ fn is_digit(ch: char) -> bool {
     ch.general_category() == GeneralCategory::DecimalNumber
 }
 
-/// Unicode's `Default_Ignorable_Code_Point` ranges (DerivedCoreProperties.txt): characters a renderer
-/// draws as nothing. Some are letters or marks by category (Hangul fillers `Lo`, the grapheme joiner and
-/// variation selectors `Mn`), so the category test alone would let `Max` plus an invisible joiner stand
-/// as a second bare name. The `Cf` ones are refused by category already, listed for completeness.
+/// Unicode's `Default_Ignorable_Code_Point` ranges: characters a renderer draws as nothing. Some are
+/// letters or marks by category (Hangul fillers, the grapheme joiner), so the category test alone would let
+/// `Max` plus an invisible joiner stand as a second bare name.
 const DEFAULT_IGNORABLE: &[(char, char)] = &[
     ('\u{00AD}', '\u{00AD}'),
     ('\u{034F}', '\u{034F}'),
@@ -195,10 +174,8 @@ fn is_default_ignorable(ch: char) -> bool {
         .any(|(first, last)| (*first..=*last).contains(&ch))
 }
 
-/// R1432's characters, over the NFKC form. An invisible character is refused whatever its
-/// category says.
+/// R1432's characters, over the NFKC form. An invisible character is refused whatever its category.
 fn check_characters(name: &str) -> Result<(), UsernameRefusal> {
-    // How many marks in a row follow the last letter; None while no letter leads the run.
     let mut marks: Option<usize> = None;
     for ch in name.chars() {
         if !in_bmp(ch) || is_default_ignorable(ch) {
@@ -220,21 +197,17 @@ fn check_characters(name: &str) -> Result<(), UsernameRefusal> {
     Ok(())
 }
 
-/// What a name may be written in under R1432's one script per name: one of Unicode's scripts, or
-/// one of the two mixes a language needs.
+/// What a name may be written in under R1432's one script per name: a Unicode script or a language's mix.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Writing {
     Script(Script),
-    /// Han with Hiragana and Katakana.
     Japanese,
-    /// Han with Hangul.
     Korean,
 }
 
-/// The writings a character may stand in, or None when it goes with any: a digit (Arabic-Indic digits
-/// are Arabic), `_`, and a mark that takes the script of the letter before it (`Inherited`, with no
-/// extension naming scripts). A mark whose extension names scripts goes with those alone, so an Arabic
-/// vowel sign on a Latin letter is a mix. A character under no script (`Common`) is a writing of its own.
+/// The writings a character may stand in, or None when it goes with any: a digit, `_`, and a mark taking
+/// the script of the letter before it. A mark whose extension names scripts goes with those alone, so an
+/// Arabic vowel sign on a Latin letter is a mix. A `Common` character is a writing of its own.
 fn writings(ch: char) -> Option<Vec<Writing>> {
     if is_digit(ch) || ch == '_' {
         return None;
@@ -283,23 +256,20 @@ fn check_scripts(name: &str) -> Result<(), UsernameRefusal> {
     }
 }
 
-// The light filter (R1433)
+// ---- The light filter (R1433) ----
 
-/// Words refused wherever they appear (slurs and the strongest profanity).
 const BLOCKLIST_ANYWHERE: &str = include_str!("blocklist_anywhere.txt");
 /// Words refused only as a whole token, since they occur inside innocent words.
 const BLOCKLIST_TOKEN: &str = include_str!("blocklist_token.txt");
 
-/// One list's words: a lowercase word per line, `#` comments and blank lines skipped.
 fn words(list: &'static str) -> impl Iterator<Item = &'static str> {
     list.lines()
         .map(str::trim)
         .filter(|line| !line.is_empty() && !line.starts_with('#'))
 }
 
-/// R1433's folding before a match: the full case fold, NFD with every combining mark dropped (so
-/// `fück` reads `fuck`), underscores dropped, the common digit substitutions read back as the
-/// letters they stand for, and the Latin look-alikes read as the letters they imitate.
+/// R1433's folding before a match: full case fold, NFD with combining marks dropped (`fück` reads `fuck`),
+/// underscores dropped, digit substitutions and Latin look-alikes read as their letters.
 fn fold(text: &str) -> String {
     default_case_fold_str(text)
         .nfd()
@@ -308,10 +278,9 @@ fn fold(text: &str) -> String {
         .collect()
 }
 
-/// R1433: the Latin letters that fancy-text tools pass off as plain ones and that neither NFKC nor
-/// the case fold reads back, the small capitals and the dotless `ı` and `ȷ`, as the letter each
-/// imitates, so `ɴɪɢɢᴇʀ` and `Bıtch` meet the lists as their plain spellings do. Only the filter
-/// reads them so; the name keeps them.
+/// R1433: the Latin letters fancy-text tools pass off as plain ones that neither NFKC nor the case fold
+/// reads back (small capitals, dotless `ı`), as the letter each imitates (`ɴɪɢɢᴇʀ`, `Bıtch`). Only the
+/// filter reads them so; the name keeps them.
 fn look_alike(ch: char) -> Option<char> {
     let plain = match ch {
         'ᴀ' => 'a',
@@ -357,22 +326,20 @@ fn substitute(ch: char) -> Option<char> {
     }
 }
 
-/// Which substitution digits [`read_back_digits`] reads back as letters. A digit at the edge of a
-/// word may be a letter (`a55`) or a number after the word (`Dick1`), so the filter reads a name
-/// both ways.
+/// Which substitution digits [`read_back_digits`] reads back. A digit at a word's edge may be a letter
+/// (`a55`) or a number after the word (`Dick1`), so the filter reads a name both ways.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ReadBack {
     /// Every one in a run that holds a letter: `a55` reads `ass`, `5h1t` reads `shit`.
     All,
-    /// Only one with a letter on both sides of it in its run: `d1ck` reads `dick`, and the `1` of
-    /// `Dick1` stays a digit, so `Dick` splits off as a token of its own.
+    /// Only one with a letter on both sides: `d1ck` reads `dick`, and the `1` of `Dick1` stays a digit.
     Inner,
 }
 
 /// R1433: an NFKC name with its substitution digits read back as letters where they sit in a run of
-/// letters ([`ReadBack`]), before it is split into tokens. A run with no letter keeps its digits, so
-/// `Bob_455` is never read as `ass`. A letter read back takes the case of the nearest letter before
-/// it, or else after it, so it never makes a camelCase split.
+/// letters ([`ReadBack`]), before the token split. A run with no letter keeps its digits, so `Bob_455` is
+/// never read as `ass`. A letter read back takes the case of the nearest letter, so it makes no camelCase
+/// split.
 fn read_back_digits(name: &str, digits: ReadBack) -> String {
     fn flush(run: &mut Vec<char>, out: &mut String, digits: ReadBack) {
         if !run.iter().copied().any(is_letter) {
@@ -411,9 +378,8 @@ fn read_back_digits(name: &str, digits: ReadBack) -> String {
     out
 }
 
-/// R1433's tokens of an NFKC name: split on `_`, on every change between a letter and a digit, and
-/// where a lowercase letter is followed by an uppercase one (`BigAss` is `Big`, `Ass`). A mark
-/// stays with the letter before it.
+/// R1433's tokens of an NFKC name: split on `_`, on every letter/digit change, and between a lowercase and
+/// an uppercase letter (`BigAss`). A mark stays with the letter before.
 fn tokens(name: &str) -> Vec<String> {
     #[derive(Clone, Copy, PartialEq, Eq)]
     enum Kind {
@@ -451,10 +417,9 @@ fn tokens(name: &str) -> Vec<String> {
     out
 }
 
-/// R1433: whether the light filter refuses an NFKC name, or a chat message's NFKC word (B53, SPEC
-/// §9.5: chat masks what the usernames' filter catches). The token list is matched against the
-/// name's tokens with its digits read back both ways ([`read_back_digits`], [`ReadBack`]); a token
-/// without a letter is never matched, so an innocent `Bob_455` stands.
+/// R1433: whether the light filter refuses an NFKC name, or a chat message's NFKC word (B53, SPEC §9.5:
+/// chat masks what the filter catches). Tokens are matched with digits read back both ways; a token
+/// without a letter never matches, so `Bob_455` stands.
 pub(crate) fn is_blocked(name: &str) -> bool {
     let folded = fold(name);
     if words(BLOCKLIST_ANYWHERE).any(|word| folded.contains(word)) {
@@ -468,9 +433,8 @@ pub(crate) fn is_blocked(name: &str) -> bool {
         .any(|token| words(BLOCKLIST_TOKEN).any(|word| token == word))
 }
 
-/// R1433's matching against a caller's own lists: each `anywhere` entry wherever it appears in the
-/// folded name, each `token` entry as a whole token (digits read back both ways, a token without a
-/// letter never matched), every entry folded as the name is. The ladder bots' `never.txt` (R1454).
+/// R1433's matching against a caller's own lists: each `anywhere` entry wherever it appears in the folded
+/// name, each `token` entry as a whole token. The ladder bots' `never.txt` (R1454).
 pub(crate) fn matches_lists(name: &str, anywhere: &[&str], token: &[&str]) -> bool {
     let folded = fold(name);
     if anywhere.iter().any(|word| folded.contains(fold(word).as_str())) {
@@ -536,26 +500,21 @@ mod tests {
 
     #[test]
     fn r1433_reads_every_small_capital_as_its_letter() {
-        // The whole alphabet but x, which has no small capital that NFKC leaves alone.
         assert_eq!(fold("ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘꞯʀꜱᴛᴜᴠᴡʏᴢ"), "abcdefghijklmnopqrstuvwyz");
     }
 
     #[test]
     fn r1432_a_name_shares_one_writing_by_script_extensions() {
-        // The kana length mark is Common by script but kana by extension.
         assert!(check_scripts("ラーメン").is_ok());
         assert!(check_scripts("らーめん").is_ok());
         assert!(check_scripts("東京ラーメン").is_ok());
         assert!(check_scripts("محـمد").is_ok());
-        // A modifier letter of no script, even by extension, joins no other; one whose extension
-        // names Latin (the modifier apostrophe) goes with Latin.
         assert_eq!(check_scripts("Max\u{02C8}"), Err(UsernameRefusal::MixedScripts));
         assert_eq!(
             check_scripts("ラーメン\u{02D0}"),
             Err(UsernameRefusal::MixedScripts)
         );
         assert!(check_scripts("Max\u{02BC}").is_ok());
-        // A mark goes with the scripts its extension names: Arabic vowel signs on Arabic, not on Latin.
         assert!(check_scripts("مُحَمَّد").is_ok());
         assert_eq!(check_scripts("Ma\u{064E}x"), Err(UsernameRefusal::MixedScripts));
         assert!(check_scripts("Zoe\u{308}_99").is_ok());

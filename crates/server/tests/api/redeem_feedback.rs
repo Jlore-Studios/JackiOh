@@ -1,4 +1,4 @@
-//! R192, https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md B7, B8, B9, B13: redemption feedback and rate limits (§9.4, R145, R109).
+//! R192, redemption feedback and rate limits (§9.4, R145, R109) (docs/polish/5-sign-in.md B7, B8, B9, B13).
 //! R104's alphabet; SURFACE §11.2.
 
 use std::sync::Arc;
@@ -22,35 +22,27 @@ use crate::support::store::{advance, fake_lock, from, hmac_sha256_hex, to_json};
 
 const MS_PER_SECOND: i64 = 1000;
 
-/// R109's allowance, as the server carries it.
 const LIMIT: usize = API_REQUESTS_PER_MINUTE;
 
-/// A well-formed code inside R104's alphabet that is never minted.
 const UNMINTED_CODE: &str = "ABCD-EFGH-JKMN-PQRT";
 
-/// The default `x-forwarded-for`.
 const DEFAULT_IP: &str = "203.0.113.7";
 
-/// The `/api/mine` (user) and `/api/open` (none) stand-in routes.
 const MINE: &str = "/api/auth/me";
 const OPEN: &str = "/api/stats/players";
 
-/// R145's refusal, exactly as it goes over the wire.
 fn identical_body() -> String {
     json!({ "error": { "code": "invalid_code", "message": REDEMPTION_IDENTICAL_ERROR } }).to_string()
 }
 
-/// §9.4 step 2's allowance.
 fn per_profile() -> i64 {
     CODE_ATTEMPTS_PER_PROFILE_PER_HOUR
 }
 
-/// §9.4 step 3's allowance.
 fn per_ip() -> i64 {
     CODE_ATTEMPTS_PER_IP_PER_HOUR
 }
 
-/// The attempt window.
 fn window_ms() -> i64 {
     CODE_ATTEMPT_WINDOW_SECONDS * MS_PER_SECOND
 }
@@ -66,7 +58,6 @@ fn retry_after_header_for(ms: i64) -> String {
 
 // Harness (a private copy per file, SURFACE rule 5)
 
-/// One response, read whole.
 struct Reply {
     status: u16,
     headers: HeaderMap,
@@ -85,7 +76,6 @@ impl Reply {
     }
 }
 
-/// One request through the real router, its body sent exactly as given.
 async fn send(
     app: &Arc<App>,
     method: &str,
@@ -132,8 +122,8 @@ async fn read_response(response: axum::response::Response) -> Reply {
     }
 }
 
-/// §9.4's address hash as the server takes it, peppered as `index.ts` peppers it
-/// (`${CODE_PEPPER}:ip`): HMAC-SHA256 of the trimmed, lower-cased address, in hex.
+/// §9.4's address hash as the server takes it, peppered as `index.ts` peppers it (`${CODE_PEPPER}:ip`):
+/// HMAC-SHA256 of the trimmed, lower-cased address, in hex.
 struct Hashes {
     pepper: String,
 }
@@ -150,7 +140,6 @@ fn hashes(app: &App) -> Hashes {
     }
 }
 
-/// Mints an invite code: the new code's id and its formatted text.
 async fn mint(app: &App, max_uses: Option<i32>, expires_at: Option<i64>) -> (String, String) {
     let minted = mint_invite_code(
         MintDeps {
@@ -164,7 +153,6 @@ async fn mint(app: &App, max_uses: Option<i32>, expires_at: Option<i64>) -> (Str
     (minted.id, minted.formatted)
 }
 
-/// The test app, whose redemption limits are `config.rs`'s.
 async fn code_app() -> Arc<App> {
     test_app().await
 }
@@ -174,7 +162,6 @@ struct Caller {
     profile_id: String,
 }
 
-/// A pending account with a verified email: the caller §9.4's redemption is for.
 async fn seed_caller(app: &App, id: &str) -> Caller {
     let user_id = format!("user-{id}");
     let token = add_user(app, &user_id, &format!("{id}@example.test"), true);
@@ -209,7 +196,6 @@ fn remaining(status: &Value) -> i64 {
     status["attemptsRemaining"].as_i64().expect("attemptsRemaining")
 }
 
-/// `count` rejected attempts, as §9.4 step 4 writes them.
 async fn log_attempts(app: &App, count: i64, profile_id: Option<&str>, ip_hash: &str, at: i64) {
     let attempt: CodeAttempt = from(
         json!({ "profileId": profile_id, "ipHash": ip_hash, "result": "rejected", "reason": "missing", "at": at }),
@@ -296,7 +282,6 @@ mod r192_b7_get_api_codes_status_reports_the_tries_left_in_the_window {
         let status = code_status(&app, &caller.token).await;
 
         assert_eq!(remaining(&status), per_profile() + 1);
-        // And the neighbour's own count is theirs.
         assert_eq!(remaining(&code_status(&app, &neighbour.token).await), 1);
     }
 
@@ -351,7 +336,6 @@ mod r192_b7_get_api_codes_status_reports_the_tries_left_in_the_window {
             .as_i64()
             .expect("attemptsRetryAfterMs");
         assert!(wait <= expected, "{wait} > {expected}");
-        // The request itself may take a moment on the server's clock.
         assert!(wait > expected - 5_000, "{wait} <= {expected} - 5000");
     }
 
@@ -387,11 +371,9 @@ mod r192_b7_get_api_codes_status_reports_the_tries_left_in_the_window {
         assert_eq!(remaining(&code_status(&app, &last.token).await), 1);
         assert_eq!(remaining(&code_status(&app, &none.token).await), 0);
 
-        // One left: the attempt reaches the lookup (step 5) and fails there.
         let last_try = redeem(&app, &last.token, UNMINTED_CODE, "198.51.100.71").await;
         assert_eq!(last_try.status, 400);
         assert_eq!(last_try.json()["error"]["code"], json!("invalid_code"));
-        // None left: step 2 refuses it as a rate limit.
         let no_try = redeem(&app, &none.token, UNMINTED_CODE, "198.51.100.72").await;
         assert_eq!(no_try.status, 429);
         assert_eq!(no_try.json()["error"]["code"], json!("rate_limited"));
@@ -403,7 +385,6 @@ mod r192_b7_get_api_codes_status_reports_the_tries_left_in_the_window {
 mod r192_b8_refusals_at_9_4_steps_2_and_3 {
     use super::*;
 
-    /// `count` rejected attempts from as many other accounts behind one address.
     async fn flood_address(app: &App, count: i64, prefix: &str, ip_hash: &str, at: i64) {
         for i in 0..count {
             log_attempts(app, 1, Some(&format!("{prefix}-{i}")), ip_hash, at).await;
@@ -433,7 +414,6 @@ mod r192_b8_refusals_at_9_4_steps_2_and_3 {
         let body = response.json();
         assert_eq!(body["error"]["code"], json!("rate_limited"));
         assert_eq!(body["error"]["details"], json!({ "retryAfterMs": window_ms() }));
-        // R145 is not borrowed: a rate limit is about the caller, never about the code.
         let message = body["error"]["message"].as_str().unwrap_or("");
         assert_ne!(message, REDEMPTION_IDENTICAL_ERROR);
         assert!(!message.is_empty());
@@ -500,7 +480,6 @@ mod r192_b8_refusals_at_9_4_steps_2_and_3 {
         )
         .await;
 
-        // Advisory only: the profile's own window is untouched.
         assert_eq!(
             remaining(&code_status(&app, &caller.token).await),
             per_profile() + 1
@@ -575,26 +554,22 @@ mod r192_b8_refusals_at_9_4_steps_2_and_3 {
     async fn r192_a_pause_the_database_answers_is_reported_by_the_status_too_and_the_next_press_costs_no_try()
     {
         let app = code_app().await;
-        // The operator paused redemption in the database (app.settings.redemption_enabled = false).
         fake_lock(&app).await.redemption.enabled = Arc::new(|| false);
         let caller = seed_caller(&app, "paused").await;
         let (_, minted) = mint(&app, None, None).await;
 
-        // Before any redemption this process cannot know about the database's switch.
         assert_eq!(
             code_status(&app, &caller.token).await["redemptionEnabled"],
             json!(true)
         );
         assert_eq!(redeem(&app, &caller.token, &minted, DEFAULT_IP).await.status, 503);
 
-        // Now it does: the status says paused, with the mirror's span as the wait…
         let paused = code_status(&app, &caller.token).await;
         assert_eq!(paused["redemptionEnabled"], json!(false));
         let wait = paused["retryAfterMs"].as_i64().expect("retryAfterMs");
         assert!(wait > 0);
         assert!(wait <= pause_mirror_ms());
 
-        // …and a second press is refused before the store logs another attempt.
         assert_eq!(redeem(&app, &caller.token, &minted, DEFAULT_IP).await.status, 503);
         assert_eq!(
             remaining(&code_status(&app, &caller.token).await),
@@ -640,8 +615,8 @@ mod r192_b8_rate_limited_and_error_response {
 
     #[test]
     fn r192_b8_adds_no_retry_after_for_a_negative_or_non_finite_wait() {
-        // The wait is an `i64` (`ApiError::retry_after_ms`), so a negative one is the only wait
-        // without a header that the type can hold.
+        // The wait is an `i64` (`ApiError::retry_after_ms`), so a negative one is the only wait without a
+        // header that the type can hold.
         {
             let ms = -1_i64;
             let response = error_response(&rate_limited("wait", ms));
@@ -721,7 +696,6 @@ mod r192_b9_the_api_limiter_s_429_r109 {
         let mine = async || send(&app, "GET", MINE, Some(&token), DEFAULT_IP, None).await;
         const GAP_MS: i64 = 1_000;
 
-        // The oldest counted request, then the rest of the allowance one gap later.
         assert_eq!(mine().await.status, 200);
         advance(GAP_MS).await;
         for _ in 1..LIMIT {
@@ -736,17 +710,14 @@ mod r192_b9_the_api_limiter_s_429_r109 {
         assert!(wait > 0);
         assert_eq!(refused.retry_after(), Some(retry_after_header_for(wait).as_str()));
 
-        // One millisecond early is still refused, and says so.
         advance(wait - 1).await;
         let early = mine().await;
         assert_eq!(early.status, 429);
         assert_eq!(wait_of(&early), 1);
 
-        // On the dot, the oldest request has left the window and one slot is free.
         advance(1).await;
         assert_eq!(mine().await.status, 200);
 
-        // The next wait is for the next-oldest request, which came one gap after the first.
         let next = mine().await;
         assert_eq!(next.status, 429);
         assert_eq!(wait_of(&next), GAP_MS);
@@ -786,7 +757,6 @@ mod b13_a_request_body_larger_than_api_max_body_bytes {
         send(app, "POST", "/api/codes/redeem", Some(token), ip, Some(body)).await
     }
 
-    /// `{"code":"AAA…"}`, exactly `bytes` long.
     fn code_body_of_bytes(bytes: usize) -> String {
         let shell = json!({ "code": "" }).to_string();
         let body = json!({ "code": "A".repeat(bytes - shell.len()) }).to_string();
@@ -811,7 +781,6 @@ mod b13_a_request_body_larger_than_api_max_body_bytes {
         let body = response.json();
         assert_eq!(body["error"]["code"], json!("bad_request"));
         assert_eq!(body["error"]["message"], json!(TOO_LARGE_MESSAGE));
-        // Not an attempt: the handler never saw a code.
         assert_eq!(attempts_logged(&app).await, 0);
         let data = fake_lock(&app).await;
         let row = data
@@ -842,7 +811,6 @@ mod b13_a_request_body_larger_than_api_max_body_bytes {
         let app = code_app().await;
         let caller = seed_caller(&app, "wide-body").await;
 
-        // Two UTF-8 bytes per "é": under the cap in characters, over it in bytes.
         let body = json!({ "code": "é".repeat(cap().div_ceil(2)) }).to_string();
         assert!(body.encode_utf16().count() < cap());
         assert!(body.len() > cap());
@@ -861,8 +829,8 @@ mod b13_a_request_body_larger_than_api_max_body_bytes {
 
         let response = raw_redeem(&app, &caller.token, code_body_of_bytes(cap()), "198.51.100.94").await;
 
-        // Read and handled: the code is far past the input cap, so it is R145's identical error, not
-        // a refusal of the body.
+        // Read and handled: the code is far past the input cap, so it is R145's identical error, not a
+        // refusal of the body.
         assert_eq!(response.status, 400);
         assert_eq!(response.text, identical_body());
         assert_eq!(attempts_logged(&app).await, 1);

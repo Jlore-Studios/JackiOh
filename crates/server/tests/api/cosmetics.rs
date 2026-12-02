@@ -10,13 +10,10 @@ use serde_json::{Value, json};
 
 use crate::support::deps::{call, test_app};
 
-/// The caller's bearer token and managed-auth user id (`e2e/support/config.ts`'s `e2e-p1`).
 const TOKEN: &str = "e2e-token-p1";
 const USER: &str = "e2e-p1";
-/// The other active account (`e2e-p2`).
 const OTHER_TOKEN: &str = "e2e-token-p2";
 const OTHER_USER: &str = "e2e-p2";
-/// The pending account (`e2e-pending`).
 const PENDING_TOKEN: &str = "e2e-token-pending";
 
 async fn profile_id_of(app: &App, user_id: &str) -> String {
@@ -30,8 +27,7 @@ async fn profile_id_of(app: &App, user_id: &str) -> String {
     profile.id
 }
 
-/// Grants `profile_id` the cosmetic `cosmetic_id`, on `card_id` or, when that is `None`, on the
-/// account, as a dev grant.
+/// Grants `profile_id` the cosmetic `cosmetic_id`, on `card_id` or the account (`None`), as a dev grant.
 async fn own(app: &App, profile_id: &str, card_id: Option<&str>, cosmetic_id: &str) {
     let mut tx = app.db.begin(Some(profile_id)).await.expect("a store transaction");
     let granted = tx
@@ -121,12 +117,10 @@ async fn r1313000_get_api_cosmetics_refuses_a_signed_out_caller() {
 async fn r1833000_an_existing_account_owns_none_of_the_36() {
     let app = test_app().await;
     let profile = profile_id_of(&app, USER).await;
-    // What an account made before #1833 could own: a full art on its card and an earned portrait.
     own(&app, &profile, Some("core-008"), "full-art-mr-vanilla").await;
     own(&app, &profile, None, "portrait-gary").await;
-    // #1833's 36: the picked kinds' entries that are neither a default nor a starter, every earlier
-    // one of those kinds being a starter (R1833000), and #2755's Jlorious card back (R2755000) and #3335's
-    // earned-only ones aside (R3335002).
+    // #1833's 36: the picked kinds' entries that are neither a default nor a starter (R1833000), aside from
+    // #2755's Jlorious card back (R2755000) and #3335's earned-only ones (R3335002).
     let new: Vec<String> = shipped()
         .expect("the shipped registry")
         .into_iter()
@@ -140,7 +134,6 @@ async fn r1833000_an_existing_account_owns_none_of_the_36() {
         .collect();
     assert_eq!(new.len(), 36);
 
-    // Nothing grants them: the account reads what it was given, and none of the 36.
     let (status, body) = get(&app, Some(TOKEN)).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(
@@ -151,7 +144,6 @@ async fn r1833000_an_existing_account_owns_none_of_the_36() {
     for id in &new {
         assert!(!listed.contains(&format!("\"{id}\"")), "{id} is owned");
     }
-    // And another fixture account, which was given nothing, owns none either.
     let (status, body) = get(&app, Some(OTHER_TOKEN)).await;
     assert_eq!((status, body), (200, json!({ "cards": [], "account": [] })));
 }
@@ -160,10 +152,9 @@ async fn r1833000_an_existing_account_owns_none_of_the_36() {
 async fn r2655000_an_existing_account_owns_none_of_the_57() {
     let app = test_app().await;
     let profile = profile_id_of(&app, USER).await;
-    // What an account made before #2655 could own: a portrait card's Epic full art on its card.
     own(&app, &profile, Some("core-008"), "full-art-mr-vanilla").await;
-    // #2655's 57: every full art but the six portrait cards' Epics and #2715's Animated arts, none
-    // a default or a starter (R2655000).
+    // #2655's 57: every full art but the six portrait cards' Epics and #2715's Animated arts, none a default
+    // or a starter (R2655000).
     let new: Vec<String> = shipped()
         .expect("the shipped registry")
         .into_iter()
@@ -185,8 +176,7 @@ async fn r2655000_an_existing_account_owns_none_of_the_57() {
         .collect();
     assert_eq!(new.len(), 57);
 
-    // Nothing grants them: the account reads what it was given, and none of the 57, not even its
-    // own card's Legendary or Mythic.
+    // Nothing grants them: the account reads what it was given, and none of the 57.
     let (status, body) = get(&app, Some(TOKEN)).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(
@@ -197,7 +187,6 @@ async fn r2655000_an_existing_account_owns_none_of_the_57() {
     for id in &new {
         assert!(!listed.contains(&format!("\"{id}\"")), "{id} is owned");
     }
-    // And another fixture account, which was given nothing, owns none either.
     let (status, body) = get(&app, Some(OTHER_TOKEN)).await;
     assert_eq!((status, body), (200, json!({ "cards": [], "account": [] })));
 }
@@ -206,7 +195,6 @@ async fn r2655000_an_existing_account_owns_none_of_the_57() {
 async fn r2715000_an_existing_account_owns_none_of_the_21() {
     let app = test_app().await;
     let profile = profile_id_of(&app, USER).await;
-    // What an account made before #2715 could own: a card's still Epic and its signed full art.
     own(&app, &profile, Some("core-008"), "full-art-mr-vanilla").await;
     own(&app, &profile, Some("core-008"), "full-art-mr-vanilla-signed").await;
     // #2715's 21: one Animated art on each full-art card, none a default or a starter (R2715000).
@@ -220,8 +208,7 @@ async fn r2715000_an_existing_account_owns_none_of_the_21() {
         .collect();
     assert_eq!(new.len(), 21);
 
-    // Nothing grants them: the account reads what it was given, and none of the 21, not even its
-    // own card's.
+    // Nothing grants them: the account reads what it was given, and none of the 21.
     let (status, body) = get(&app, Some(TOKEN)).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(
@@ -235,7 +222,6 @@ async fn r2715000_an_existing_account_owns_none_of_the_21() {
     for id in &new {
         assert!(!listed.contains(&format!("\"{id}\"")), "{id} is owned");
     }
-    // And another fixture account, which was given nothing, owns none either.
     let (status, body) = get(&app, Some(OTHER_TOKEN)).await;
     assert_eq!((status, body), (200, json!({ "cards": [], "account": [] })));
 }
@@ -245,14 +231,10 @@ async fn r2725000_r2940000_r2942000_r2943000_r2944000_r3017000_an_existing_accou
  {
     let app = test_app().await;
     let profile = profile_id_of(&app, USER).await;
-    // What an account made before #2725 could own: a card's retired signed full art and its Animated art.
     own(&app, &profile, Some("core-008"), "full-art-mr-vanilla-signed").await;
     own(&app, &profile, Some("core-008"), "animated-mr-vanilla").await;
-    // #2725's three: the Full art version and the Animated and Signature augments, none a default or a
-    // starter (R2725000); then #2940's three versions, Alt art, Sketch and Alt full art (R2940000),
-    // #2942's three, Extended art, Pixel and Comic (R2942000), #2943's two, Set showcase and Out of frame
-    // (R2943000), #2944's two, Immersive and Prismatic (R2944000), #3015's fifteen levels (R3015000) and #3017's
-    // twelve, six variants' art and animated levels (R3017000).
+    // #2725's three (R2725000), #2940's three (R2940000), #2942's three (R2942000), #2943's two (R2943000),
+    // #2944's two (R2944000), #3015's fifteen levels (R3015000) and #3017's twelve (R3017000).
     let new: Vec<String> = shipped()
         .expect("the shipped registry")
         .into_iter()
@@ -307,8 +289,10 @@ async fn r2725000_r2940000_r2942000_r2943000_r2944000_r3017000_an_existing_accou
     );
 
     // Nothing in the server grants them: the account reads what it was given, and none of the forty, even
-    // those its retired full arts count as owning (R2725002, R3015006), which is read where they are worn; only
-    // migration 0083 wrote them as rows, once, for the accounts the database held then.
+    // those
+    // its retired full arts count as owning (R2725002, R3015006), read where they are worn; only migration
+    // 0083
+    // wrote them as rows, once.
     let (status, body) = get(&app, Some(TOKEN)).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(

@@ -1,15 +1,14 @@
-//! Saved decks and trios (SPEC §9.4, R250–R256), and what a queue ticket or a room is made with
-//! (R253, R257, R264). Both are drafts (R250, R252): a save checks structure only, D1–D5 for a deck
-//! (its portrait owned, R641, R1827000; its cosmetics from the registry and owned, R1297000,
-//! R1833000) and T1–T3 for a trio; legality (L1–L6) is judged at queue (R253). Every refusal passes
-//! `jackioh_engine::validator`'s issues through as `details`, so the deck builder and the server say
-//! the same words (§9.4).
+//! Saved decks and trios (SPEC §9.4, R250–R256), and what a queue ticket or a room is made with (R253,
+//! R257, R264). Both are drafts (R250, R252): a save checks structure only, D1–D5 for a deck (portrait
+//! owned, R641, R1827000; cosmetics from the registry and owned, R1297000, R1833000) and T1–T3 for a
+//! trio; legality (L1–L6) is judged at queue (R253). Every refusal passes `jackioh_engine::validator`'s
+//! issues through as `details`, so the deck builder and the server say the same words (§9.4).
 //!
-//! Ids are minted by the client, which makes `PUT` an idempotent upsert a dropped connection can
-//! retry (R256); the store decides create-or-update, the cap and ownership in one locked statement.
-//! R257's legacy queue body (no `mode`) is refused (SURFACE §11.3). R2100000: every save keeps a
-//! version of its name and cards; a restore saves one as a new version, so the one it replaced
-//! stays, and keeps the deck's own portrait and cosmetic picks.
+//! Ids are minted by the client, so `PUT` is an idempotent upsert a dropped connection can retry (R256);
+//! the store decides create-or-update, the cap and ownership in one locked statement. R257's legacy queue
+//! body (no `mode`) is refused (SURFACE §11.3). R2100000: every save keeps a version of its name and
+//! cards; a restore saves one as a new version, so the one it replaced stays, and keeps the deck's own
+//! portrait and cosmetic picks.
 
 use std::sync::Arc;
 
@@ -40,10 +39,9 @@ use crate::db::store::{
 use crate::loadout::{DeckSlots, DeckSlotsExt};
 use crate::seats::{Seat, Taken};
 
-
-/// A deck or trio id is a UUID (R256: the client mints it). Checked before any store call: Postgres
-/// would answer a malformed one with a type error (a 500). Lower-cased, as Postgres prints a `uuid`,
-/// so both stores hold the same string.
+/// A deck or trio id is a UUID (R256: the client mints it). Checked before any store call, as Postgres
+/// would answer a malformed one with a 500. Lower-cased, as Postgres prints a `uuid`, so both stores hold
+/// the same string.
 fn is_uuid_shape(raw: &str) -> bool {
     let bytes = raw.as_bytes();
     bytes.len() == 36
@@ -69,8 +67,6 @@ fn path_id_of(raw: Option<&String>, what: &str) -> Result<String, ApiError> {
     }
 }
 
-
-/// `SavedDeck` in `apps/web/src/net/api.ts`: the row without its owner, who is the caller.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DeckView {
@@ -78,7 +74,6 @@ pub struct DeckView {
     pub name: String,
     pub cards: Vec<String>,
     pub portrait: Option<String>,
-    /// R1297000: the deck's playmat, backdrop and card back picks, left out when it has none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub table_cosmetic: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -117,7 +112,7 @@ fn deck_view(deck: &SavedDeck) -> DeckView {
 
 /// R1297000: a deck's pick of `kind` under `key`, absent or `null` meaning none. An id the shipped
 /// registry does not list under that kind is refused; the client still draws an unknown id as the
-/// default, since a later build may drop one a deck already holds.
+/// default, as a later build may drop one a deck holds.
 fn deck_cosmetic(body: &Value, key: &str, kind: CosmeticKind) -> Result<Option<String>, ApiError> {
     let pick = optional_str(body, key)?;
     match pick {
@@ -128,7 +123,6 @@ fn deck_cosmetic(body: &Value, key: &str, kind: CosmeticKind) -> Result<Option<S
     }
 }
 
-/// R1827000: the D5 issue of a portrait the account does not own, in D5's own sentence.
 const UNOWNED_PORTRAIT: &str = "\"portrait\" is a portrait this account does not own.";
 
 fn slots_in(slots: &TrioSlots) -> Vec<Option<String>> {
@@ -188,10 +182,9 @@ pub const LIMITS: DeckLimits = DeckLimits {
     name_length: DECK_NAME_MAX_LENGTH as i64,
 };
 
-/// Another profile's id is answered as if it did not exist (the store's `not_owner`), so an id
-/// reveals nothing about anyone else's decks. A save refused by D1–D4 or T1–T3: the first issue's
-/// sentence, and at most `DRAFT_ISSUES_REPORTED_MAX` issues in `details`, so junk cannot buy a large
-/// answer.
+/// Another profile's id is answered as if it did not exist (the store's `not_owner`), so an id reveals
+/// nothing about anyone else's decks. A save refused by D1–D4 or T1–T3 gets the first issue's sentence
+/// and at most `DRAFT_ISSUES_REPORTED_MAX` issues in `details`, so junk cannot buy a large answer.
 fn draft_refused(message: &str, issues: &[Value]) -> ApiError {
     let reported: Vec<Value> = issues.iter().take(DRAFT_ISSUES_REPORTED_MAX).cloned().collect();
     ApiError::with_details(ApiErrorCode::BadRequest, message, Value::Array(reported))
@@ -216,8 +209,6 @@ fn first_message(issues: &[Value]) -> Option<String> {
 
 // ---- Body readers ----
 
-/// A name must be a string, and that is all this checks: an empty or over-long one is D1's (or
-/// T1's) to refuse, in the shared module's own sentence.
 fn name_of(body: &Value) -> Result<String, ApiError> {
     match body.get("name") {
         Some(Value::String(value)) => Ok(value.clone()),
@@ -225,7 +216,6 @@ fn name_of(body: &Value) -> Result<String, ApiError> {
     }
 }
 
-/// A trio's slots: deck ids or `null`. How many is T2's to judge.
 fn slots_of(body: &Value) -> Result<Vec<Option<String>>, ApiError> {
     let bad = || bad_request("\"deckIds\" must be a list of deck ids or null");
     let value = body.get("deckIds").and_then(Value::as_array).ok_or_else(bad)?;
@@ -241,9 +231,9 @@ fn slots_of(body: &Value) -> Result<Vec<Option<String>>, ApiError> {
 }
 
 /// §9.4: the catalog is "static, versioned, shipped with the client", and R253 checks the version a
-/// client sends at save: a builder one release behind would save ids it cannot know are gone.
-/// Checked before D3, which would call them undeckable. BUILD M6-T2's acceptance: a stale
-/// `catalogVersion` gets "update required".
+/// client sends at save: a builder one release behind would save ids it cannot know are gone. Checked
+/// before D3, which would call them undeckable. BUILD M6-T2: a stale `catalogVersion` gets "update
+/// required".
 fn assert_current_catalog(app: &App, catalog_version: &str) -> Result<(), ApiError> {
     if catalog_version != app.catalog.version {
         return Err(ApiError::with_details(
@@ -330,8 +320,8 @@ fn record_of(value: Option<&Value>) -> Option<&Map<String, Value>> {
     value?.as_object()
 }
 
-/// R341: the body, read without trusting any of it. Shapes are checked here; what they hold is the
-/// draft rules' to judge.
+/// R341: the body, read without trusting any of it. Shapes are checked here; the draft rules judge the
+/// contents.
 fn import_of(body: &Value) -> Result<TrioImportInput, ApiError> {
     let catalog_version = str(body, "catalogVersion")?;
     let trio = record_of(body.get("trio"));
@@ -377,8 +367,8 @@ fn imported_deck_label(slot: usize, name: &str) -> String {
     format!("Deck {} (“{}”)", slot + 1, name)
 }
 
-/// R340: the room check, in the words the workshop shows. Ids the caller already owns are a retry of
-/// an import that landed (R256): they take no new slot.
+/// R340: the room check, in the words the workshop shows. Ids the caller already owns are a retry of an
+/// import that landed (R256): they take no new slot.
 async fn assert_import_room(
     t: &mut Tx<'_>,
     profile_id: &str,
@@ -418,12 +408,10 @@ async fn assert_import_room(
     ))
 }
 
-/// Returned inside the import's transaction to roll back every write made before it.
 fn import_outcome_refused(what: &str, outcome: &str) -> ApiError {
     if outcome == "not_owner" {
         return not_found(what);
     }
-    // A cap reached between the room check and the write: another tab or device saved meanwhile.
     ApiError::new(
         ApiErrorCode::Conflict,
         "Your decks changed while this import was on its way. Nothing was imported; try again.",
@@ -454,8 +442,7 @@ fn trio_outcome_name(outcome: &TrioUpsertOutcome) -> &'static str {
 // All nine routes are `AuthLevel::Active` rows of `app.rs`'s `ROUTES`, so a pending account gets 403
 // (§9.4: "no collection, loadout, queue or match").
 
-/// `GET /api/decks`. Oldest first, with the server's catalog version so a stale client finds out
-/// before it builds.
+/// `GET /api/decks`. Oldest first, with the server's catalog version so a stale client finds out early.
 pub async fn list_decks(app: &Arc<App>, req: Req) -> ApiResult {
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
@@ -478,9 +465,8 @@ pub async fn list_decks(app: &Arc<App>, req: Req) -> ApiResult {
     })
 }
 
-/// `PUT /api/decks/:id`. R250, R256: create or replace one deck. D1–D5 only: a draft may be
-/// incomplete or unowned, though its portrait must be owned (R1827000), and so must its playmat,
-/// backdrop and card back (R1833000).
+/// `PUT /api/decks/:id`. R250, R256: create or replace one deck. D1–D5 only: a draft may be incomplete or
+/// unowned, though its portrait (R1827000) and playmat, backdrop and card back (R1833000) must be owned.
 pub async fn put_deck(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let id = path_id_of(req.params.get("id"), "deck")?;
@@ -488,7 +474,6 @@ pub async fn put_deck(app: &Arc<App>, req: Req) -> ApiResult {
     ok_of(&json!({ "deck": deck }))
 }
 
-/// [`put_deck`]'s save, also for each deck of a sync (R3212001).
 async fn save_deck(app: &App, profile_id: &str, id: &str, body: &Value) -> Result<DeckView, ApiError> {
     let raw_name = name_of(body)?;
     let cards = string_list(body, "cards")?;
@@ -514,7 +499,6 @@ async fn save_deck(app: &App, profile_id: &str, id: &str, body: &Value) -> Resul
     ];
     if portrait.is_some() || picks.iter().any(|(_, _, pick)| pick.is_some()) {
         let owned = tx.economy_cosmetics_get(profile_id).await?;
-        // R1827000: on top of D5, an unowned portrait is refused, in D5's shape.
         if let Some(picked) = portrait.as_deref()
             && !cosmetics::owns_portrait(portrait_or_default(Some(picked)), &owned.account)
         {
@@ -525,8 +509,8 @@ async fn save_deck(app: &App, profile_id: &str, id: &str, body: &Value) -> Resul
             }])?;
             return Err(draft_refused(UNOWNED_PORTRAIT, &issues));
         }
-        // R1833000: so is an unowned playmat, backdrop or card back, by the check every write of a
-        // pick makes, since a match shows it to the other seat (R1834001).
+        // R1833000: so is an unowned playmat, backdrop or card back, by the check every write of a pick
+        // makes, since a match shows it to the other seat (R1834001).
         for (key, kind, pick) in picks {
             if let Some(id) = pick
                 && let Err(refusal) = cosmetics::check_pick(cosmetics::registry(), &owned, kind, id, None)
@@ -535,7 +519,6 @@ async fn save_deck(app: &App, profile_id: &str, id: &str, body: &Value) -> Resul
             }
         }
     }
-    // `created_at` is only read on a create; an update keeps the stored one.
     let outcome = tx
         .decks_upsert(
             &SavedDeck {
@@ -565,7 +548,6 @@ async fn save_deck(app: &App, profile_id: &str, id: &str, body: &Value) -> Resul
         }
         UpsertOutcome::Created | UpsertOutcome::Updated => {}
     }
-    // R2100000: the save keeps a version, or replaces the newest within the window.
     let kept = tx
         .deck_versions_keep(
             &deck_version_of(id, profile_id, &name, &cards, now),
@@ -574,10 +556,8 @@ async fn save_deck(app: &App, profile_id: &str, id: &str, body: &Value) -> Resul
         )
         .await?;
 
-    // Read back, so the answer carries the kept `created_at`.
     let saved = tx.decks_get(id).await?;
     tx.commit().await?;
-    // Deleted between the write and the read by the same player's other tab.
     let Some(saved) = saved.filter(|deck| deck.profile_id == profile_id) else {
         return Err(not_found("deck"));
     };
@@ -594,8 +574,8 @@ async fn save_deck(app: &App, profile_id: &str, id: &str, body: &Value) -> Resul
     Ok(deck_view(&saved))
 }
 
-/// `DELETE /api/decks/:id`. Idempotent: `deleted: false` when this profile has no such deck. Every
-/// trio slot that named it becomes empty in the same statement (R252).
+/// `DELETE /api/decks/:id`. Idempotent: `deleted: false` when this profile has no such deck. Every trio
+/// slot that named it becomes empty in the same statement (R252).
 pub async fn delete_deck(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let id = path_id_of(req.params.get("id"), "deck")?;
@@ -603,7 +583,6 @@ pub async fn delete_deck(app: &Arc<App>, req: Req) -> ApiResult {
     ok_of(&json!({ "deleted": deleted }))
 }
 
-/// [`delete_deck`]'s deletion, also for a sync's (R3212001).
 async fn remove_deck(app: &App, profile_id: &str, id: &str) -> Result<bool, ApiError> {
     let mut tx = app.db.begin(Some(profile_id)).await?;
     let deleted = tx.decks_remove(profile_id, id).await?;
@@ -614,8 +593,8 @@ async fn remove_deck(app: &App, profile_id: &str, id: &str) -> Result<bool, ApiE
     Ok(deleted)
 }
 
-/// `GET /api/decks/:id/versions`. R2100000: the deck's earlier versions, newest first. Another
-/// profile's deck is answered as a missing one.
+/// `GET /api/decks/:id/versions`. R2100000: the deck's earlier versions, newest first; another profile's
+/// deck reads as missing.
 pub async fn list_deck_versions(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let id = path_id_of(req.params.get("id"), "deck")?;
@@ -628,9 +607,9 @@ pub async fn list_deck_versions(app: &Arc<App>, req: Req) -> ApiResult {
     ok_of(&json!({ "versions": versions.iter().map(version_view).collect::<Vec<_>>() }))
 }
 
-/// `POST /api/decks/:id/versions/:versionId/restore`. R2100000: saves the version's name and cards
-/// as the deck's, checked as a save is (catalog version, then D1–D5), and keeps them as a new
-/// version that never replaces the newest, so the restore can itself be undone.
+/// `POST /api/decks/:id/versions/:versionId/restore`. R2100000: saves the version's name and cards as the
+/// deck's, checked as a save is (catalog version, then D1–D5), kept as a new version that never replaces
+/// the newest, so the restore can itself be undone.
 pub async fn restore_deck_version(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let id = path_id_of(req.params.get("id"), "deck")?;
@@ -647,7 +626,6 @@ pub async fn restore_deck_version(app: &Arc<App>, req: Req) -> ApiResult {
     let Some(version) = versions.into_iter().find(|version| version.id == version_id) else {
         return Err(not_found("version"));
     };
-    // A version's cards were deckable when saved; today's catalog judges them again (D3).
     let issues = deck_draft_issues(app, &version.name, &version.cards, deck.portrait.as_deref(), true)?;
     if let Some(first) = first_message(&issues) {
         return Err(draft_refused(&first, &issues));
@@ -690,10 +668,9 @@ pub async fn restore_deck_version(app: &Arc<App>, req: Req) -> ApiResult {
     }))
 }
 
-/// `PUT /api/trios/:id`. R252, R256: create or replace one trio. T1–T3 only: its decks may be
-/// incomplete or share cards, which R253 judges at queue. A slot naming a deck this profile has not
-/// saved yet is a conflict the client resolves by saving that deck first (an offline draft syncing
-/// out of order).
+/// `PUT /api/trios/:id`. R252, R256: create or replace one trio. T1–T3 only: its decks may be incomplete
+/// or share cards, which R253 judges at queue. A slot naming a deck this profile has not saved yet is a
+/// conflict the client resolves by saving that deck first (an offline draft syncing out of order).
 pub async fn put_trio(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let id = path_id_of(req.params.get("id"), "trio")?;
@@ -701,7 +678,6 @@ pub async fn put_trio(app: &Arc<App>, req: Req) -> ApiResult {
     ok_of(&json!({ "trio": trio }))
 }
 
-/// [`put_trio`]'s save, also for each trio of a sync (R3212001).
 async fn save_trio(app: &App, profile_id: &str, id: &str, body: &Value) -> Result<TrioView, ApiError> {
     let raw_name = name_of(body)?;
     let deck_ids = slots_of(body)?;
@@ -759,10 +735,10 @@ async fn save_trio(app: &App, profile_id: &str, id: &str, body: &Value) -> Resul
     Ok(trio_view(&saved))
 }
 
-/// `POST /api/trios/import`. R340, R341: a trio code's decks and the trio naming them, all or
-/// nothing. The client decoded the code (R339) and minted every id; this checks it as any save
-/// would, then the room under both caps (R340), in one transaction, so a retry with the same ids
-/// takes no new slot. Unowned and shared cards are kept: both are judged at queue (R253).
+/// `POST /api/trios/import`. R340, R341: a trio code's decks and the trio naming them, all or nothing.
+/// The client decoded the code (R339) and minted every id; this checks it as any save would, then the
+/// room under both caps (R340), in one transaction, so a retry with the same ids takes no new slot.
+/// Unowned and shared cards are kept: both are judged at queue (R253).
 pub async fn import_trio(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let input = import_of(&req.body)?;
@@ -803,8 +779,8 @@ pub async fn import_trio(app: &Arc<App>, req: Req) -> ApiResult {
     let now = now_ms();
     let mut tx = app.db.begin(Some(&profile.id)).await?;
     assert_import_room(&mut tx, &profile.id, &filled_ids, &input.trio.id).await?;
-    // Each deck one millisecond after the one before: the list is oldest first with ties broken on
-    // the random id, so one instant for all three would not list them in slot order (R341).
+    // Each deck one millisecond after the one before: the list is oldest first with ties broken on the
+    // random id, so one instant for all three would not list them in slot order (R341).
     for (order, deck) in (0_i64..).zip(decks.iter().flatten()) {
         let at = now + order;
         let outcome = tx
@@ -828,7 +804,6 @@ pub async fn import_trio(app: &Arc<App>, req: Req) -> ApiResult {
         if !matches!(outcome, UpsertOutcome::Created | UpsertOutcome::Updated) {
             return Err(import_outcome_refused("deck", upsert_outcome_name(&outcome)));
         }
-        // R2100000: an imported deck keeps a version as any save does.
         tx.deck_versions_keep(
             &deck_version_of(&deck.id, &profile.id, &deck.name, &deck.cards, at),
             Some(DECK_VERSION_DEBOUNCE_MS),
@@ -874,7 +849,6 @@ pub async fn import_trio(app: &Arc<App>, req: Req) -> ApiResult {
     ok_of(&json!({ "decks": saved_decks, "trio": trio_view(&saved_trio) }))
 }
 
-/// `DELETE /api/trios/:id`. Idempotent. The decks it named are untouched.
 pub async fn delete_trio(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let id = path_id_of(req.params.get("id"), "trio")?;
@@ -882,7 +856,6 @@ pub async fn delete_trio(app: &Arc<App>, req: Req) -> ApiResult {
     ok_of(&json!({ "deleted": deleted }))
 }
 
-/// [`delete_trio`]'s deletion, also for a sync's (R3212001).
 async fn remove_trio(app: &App, profile_id: &str, id: &str) -> Result<bool, ApiError> {
     let mut tx = app.db.begin(Some(profile_id)).await?;
     let deleted = tx.trios_remove(profile_id, id).await?;
@@ -901,9 +874,9 @@ fn sync_list<'b>(body: &'b Value, key: &str) -> Result<&'b [Value], ApiError> {
     }
 }
 
-/// One item's answer in a sync: its route's own answer, or the error its route would answer. A
-/// fault of the server's fails the whole request: an item saved before it stays saved, and saving it
-/// again changes nothing (R256).
+/// One item's answer in a sync: its route's own answer, or the error its route would answer. A server
+/// fault fails the whole request: an item saved before it stays saved, and saving it again changes
+/// nothing (R256).
 fn sync_answer(id: &Value, outcome: Result<Value, ApiError>) -> Result<Value, ApiError> {
     let mut answer = match outcome {
         Ok(answer) => answer,
@@ -929,10 +902,9 @@ fn sync_id_of(raw: Option<&Value>, what: &str) -> Result<String, ApiError> {
 /// `POST /api/decks/sync`. R3212001: the deck builder's whole autosave pass in one request, `{ decks,
 /// trios, deletedTrios, deletedDecks }`. They run in that order (a trio may name a deck saved just
 /// before it), each as its own route runs it, in its own transaction, so each is as idempotent as its
-/// `PUT` or `DELETE` (R256). A refused item refuses alone, and the rest still save. The answer holds
-/// one entry per item, in the request's order: `{ id, deck }`, `{ id, trio }` or `{ id, deleted }`,
-/// or `{ id, status, error }` for a refusal. More than `DECK_SYNC_ITEMS_MAX` items is 400, running
-/// none. No spend: no turn, no key.
+/// `PUT` or `DELETE` (R256). A refused item refuses alone; the rest still save. The answer holds one
+/// entry per item, in the request's order: `{ id, deck }`, `{ id, trio }`, `{ id, deleted }` or `{ id,
+/// status, error }` for a refusal. More than `DECK_SYNC_ITEMS_MAX` items is 400, running none. No spend.
 pub async fn sync_decks(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let decks = sync_list(&req.body, "decks")?;
@@ -995,8 +967,8 @@ pub async fn sync_decks(app: &Arc<App>, req: Req) -> ApiResult {
 
 // ---- The queue-time half: what a ticket or a room is made with (R253, R257, R264) ----
 
-/// What `POST /api/queue`, `POST /api/rooms` and `POST /api/rooms/:code/join` were asked for, parsed
-/// but not yet looked up (R257).
+/// What `POST /api/queue`, `POST /api/rooms` and `POST /api/rooms/:code/join` were asked for, parsed but
+/// not yet looked up (R257).
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(tag = "mode", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ModeChoiceInput {
@@ -1006,7 +978,6 @@ pub enum ModeChoiceInput {
     Bo3 {
         trio_id: String,
     },
-    /// R1372, R924000: `lean` is the player's "More cards from" pick for their own seat.
     Random {
         #[serde(rename = "leanSet", skip_serializing_if = "Option::is_none")]
         lean: Option<LeanPick>,
@@ -1023,8 +994,8 @@ impl ModeChoiceInput {
     }
 }
 
-/// What a ticket, a room or a lobby's pick (R3730001) freezes (§9.4: "Decks are frozen into the
-/// queue ticket"); a daily invite stores it and reads it back when answered (§9.13).
+/// What a ticket, a room or a lobby's pick (R3730001) freezes (§9.4: "Decks are frozen into the queue
+/// ticket"); a daily invite stores it and reads it back when answered (§9.13).
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, PartialEq)]
 #[serde(tag = "mode", rename_all = "camelCase")]
 pub enum FrozenChoice {
@@ -1034,17 +1005,16 @@ pub enum FrozenChoice {
     Bo3 {
         trio: Box<FrozenTrio>,
     },
-    /// R258: nothing to freeze but the player's lean (R1372, R924000), which waits for the deal.
     Random {
         #[serde(rename = "leanSet", skip_serializing_if = "Option::is_none")]
         lean: Option<LeanPick>,
     },
 }
 
-/// R924000: a body's `leanSet`, the "More cards from" pick for the player's own dealt deck:
-/// `"newest"` or a set that ships (R1420); absent or `null` is no lean, anything else a 400. Newest
-/// is the server's to resolve when it deals (R1371). An older client's R1372 `leanNewest` still
-/// reads (`true` is newest); a body with both is read by `leanSet`.
+/// R924000: a body's `leanSet`, the "More cards from" pick for the player's own dealt deck: `"newest"` or
+/// a set that ships (R1420); absent or `null` is no lean, anything else a 400. Newest is the server's to
+/// resolve when it deals (R1371). An older client's R1372 `leanNewest` still reads (`true` is newest); a
+/// body with both is read by `leanSet`.
 pub fn lean_of(body: &Value) -> Result<Option<LeanPick>, ApiError> {
     match body.get("leanSet") {
         None | Some(Value::Null) => {}
@@ -1069,9 +1039,9 @@ pub fn lean_of(body: &Value) -> Result<Option<LeanPick>, ApiError> {
     }
 }
 
-/// R257: `{ mode: "bo1", deckId } | { mode: "bo3", trioId } | { mode: "random", leanSet? }`. Only
-/// the fields the mode needs are read; a malformed one is a 400, and so is a body with no `mode`
-/// (R257's legacy `deckIndex` form is refused too).
+/// R257: `{ mode: "bo1", deckId } | { mode: "bo3", trioId } | { mode: "random", leanSet? }`. Only the
+/// fields the mode needs are read; a malformed one is a 400, and so is a body with no `mode` (R257's
+/// legacy `deckIndex` form too).
 pub fn read_mode_choice(body: &Value) -> Result<ModeChoiceInput, ApiError> {
     let mode = body.get("mode").and_then(Value::as_str);
     match mode {
@@ -1098,8 +1068,8 @@ pub fn read_mode_choice(body: &Value) -> Result<ModeChoiceInput, ApiError> {
     }
 }
 
-/// R165, generalised by R253: every refusal the player fixes in the deck builder is a
-/// `loadout_invalid` (422), never a 404, which would send a client looking for a route that works.
+/// R165, R253: every refusal the player fixes in the deck builder is a `loadout_invalid` (422), never a
+/// 404, which would send a client looking for a route that works.
 const DECK_GONE: &str = "That deck is no longer saved; pick another.";
 const TRIO_GONE: &str = "That trio is no longer saved; pick another.";
 
@@ -1107,7 +1077,6 @@ fn refused(message: &str) -> ApiError {
     ApiError::new(ApiErrorCode::LoadoutInvalid, message)
 }
 
-/// One of this profile's own decks by id: another profile's deck is not theirs to play.
 async fn own_deck(t: &mut Tx<'_>, profile_id: &str, deck_id: &str) -> Result<Option<SavedDeck>, ApiError> {
     let deck = t.decks_get(deck_id).await?;
     Ok(deck.filter(|deck| deck.profile_id == profile_id))
@@ -1119,19 +1088,15 @@ async fn chosen_deck(t: &mut Tx<'_>, profile_id: &str, deck_id: &str) -> Result<
         .ok_or_else(|| refused(DECK_GONE))
 }
 
-/// R253's two rule sets.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum LoadoutScope {
-    /// A Best-of-1 deck: L2, L3, L5, L6.
     Deck,
-    /// A Conquest trio: L1–L6.
     Trio,
 }
 
-/// The single call to the shared validator at queue time (§9.4: "at save and again at queue").
-/// R253: `scope` picks the rules; L5 reads the collection, and L6 the current catalog, whatever
-/// version the deck was saved under. The first issue's message is the error's and every issue rides
-/// along as `details`.
+/// The single call to the shared validator at queue time (§9.4: "at save and again at queue"). R253:
+/// `scope` picks the rules; L5 reads the collection and L6 the current catalog, whatever version the deck
+/// was saved under. The first issue is the error's message; every issue rides along as `details`.
 fn assert_legal(
     app: &App,
     owned: &IndexMap<String, i64>,
@@ -1193,8 +1158,7 @@ fn assert_legal(
 }
 
 fn freeze(deck: &SavedDeck) -> FrozenDeck {
-    // R642: the portrait freezes with the deck. R1834002: and its slots, which the loadout judges
-    // when the match begins.
+    // R642: the portrait freezes with the deck. R1834002: and its slots, judged when the match begins.
     FrozenDeck {
         name: deck.name.clone(),
         cards: deck.cards.clone(),
@@ -1203,10 +1167,9 @@ fn freeze(deck: &SavedDeck) -> FrozenDeck {
     }
 }
 
-/// Loads the chosen deck or trio, checks it by R253 and returns the frozen copy the ticket or the
-/// room keeps, so editing it while queued cannot change the game (§9.8: "Deck swapped after
-/// matchmaking"). An empty trio slot is not skipped, so a two-deck trio fails L1. All Random freezes
-/// only the player's lean (R258, R1372, R924000).
+/// Loads the chosen deck or trio, checks it by R253 and returns the frozen copy the ticket or room keeps,
+/// so editing it while queued cannot change the game (§9.8: "Deck swapped after matchmaking"). An empty
+/// trio slot is not skipped, so a two-deck trio fails L1. All Random freezes only the lean (R258, R1372).
 pub async fn freeze_choice(
     app: &App,
     profile_id: &str,
@@ -1244,7 +1207,6 @@ pub async fn freeze_choice(
     assert_legal(app, &owned, &filled, LoadoutScope::Trio)?;
 
     let [first, second, third] = filled.as_slice() else {
-        // L1 passed, so this is a wiring fault, not a player's.
         return Err(ApiError::internal(format!(
             "the validator passed trio {} with {} decks",
             trio.id,
@@ -1259,9 +1221,9 @@ pub async fn freeze_choice(
     })
 }
 
-/// R264, R1065000: the refusal a profile holding `seat` meets at a door into another game: its game
-/// is already decided, and a second would make it two places at once. `already_in_match`, with the
-/// series or co-op match to go back to in `details`.
+/// R264, R1065000: the refusal a profile holding `seat` meets at a door into another game: its game is
+/// decided, and a second would make it two places at once. `already_in_match`, with the series or co-op
+/// match to go back to in `details`.
 pub fn in_game(seat: &Seat) -> ApiError {
     match seat {
         Seat::Match(_) | Seat::Series { game: Some(_), .. } => already_in_match(),
@@ -1278,16 +1240,15 @@ pub fn in_game(seat: &Seat) -> ApiError {
     }
 }
 
-/// R264: `already_in_match` with no details, "finish your current match first": what a profile in a
-/// match meets (`in_game`), and what a door answers for a seat that may be another player's, so it
-/// says nothing of that player's game (R1065000): a pair's seat the queue's compare-and-set refused
-/// (R890000), a rematch's or a co-op Play again's.
+/// R264: `already_in_match` with no details, "finish your current match first": what a profile in a match
+/// meets (`in_game`), and what a door answers for a seat that may be another player's, so it says
+/// nothing of that player's game (R1065000): a pair's seat the queue's compare-and-set refused (R890000),
+/// a rematch's or a co-op Play again's.
 pub fn already_in_match() -> ApiError {
     ApiError::new(ApiErrorCode::AlreadyInMatch, "finish your current match first")
 }
 
-/// R1065000: a join refused because the room's host holds a game (they may have been matched since
-/// the room opened).
+/// R1065000: a join refused because the room's host holds a game (matched since the room opened).
 pub fn host_busy() -> ApiError {
     ApiError::new(
         ApiErrorCode::Conflict,
@@ -1295,8 +1256,7 @@ pub fn host_busy() -> ApiError {
     )
 }
 
-/// R1065000, R1523000: a room's join whose seats the ledger refused: the joiner's own game, or the
-/// host's.
+/// R1065000, R1523000: a room's join whose seats the ledger refused: the joiner's own game or the host's.
 pub fn join_refusal(joiner: &str, taken: &Taken) -> ApiError {
     if taken.profile == joiner {
         in_game(&taken.seat)
@@ -1305,9 +1265,9 @@ pub fn join_refusal(joiner: &str, taken: &Taken) -> ApiError {
     }
 }
 
-/// R264, R1065000: a profile in a match, in a series that is not over or in a live co-op match can
-/// neither queue nor create or join a room (`in_game`). An advisory read of the seat ledger
-/// (R1523000): the door that starts a game reserves its seats, which is what stops a second one.
+/// R264, R1065000: a profile in a match, in an unfinished series or in a live co-op match can neither
+/// queue nor create or join a room (`in_game`). An advisory read of the seat ledger (R1523000): the door
+/// that starts a game reserves its seats, which is what stops a second one.
 pub async fn assert_free_to_play(app: &App, profile_id: &str) -> Result<(), ApiError> {
     match app.seats.of(profile_id) {
         None => Ok(()),

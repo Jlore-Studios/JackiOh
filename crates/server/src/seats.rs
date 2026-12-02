@@ -17,25 +17,20 @@ use crate::actor::contracts::one_tx;
 use crate::app::App;
 use crate::db::store::{SeatedProfile, SeriesRow, SeriesStatus, StoreError};
 
-/// The game a profile holds.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Seat {
-    /// A live 1v1 match: the queue's, a room's or a rematch.
     Match(String),
     /// A Conquest series not over (R264), held between games too; `game` is the one in play.
     Series { id: String, game: Option<String> },
-    /// A live co-op match (R1065000).
     Duos(String),
 }
 
-/// A refused reservation: the first profile whose seat refuses, and that seat.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Taken {
     pub profile: String,
     pub seat: Seat,
 }
 
-/// One profile whose seat `Seats::settle` moved to the record's.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Drift {
     pub profile: String,
@@ -58,7 +53,6 @@ pub struct DuosSeats {
     pub people: Vec<String>,
 }
 
-/// The ledger, one per `App`, and the epoch its claims fence on.
 #[derive(Default)]
 pub struct Seats {
     inner: Mutex<Inner>,
@@ -68,14 +62,11 @@ pub struct Seats {
 #[derive(Default)]
 struct Inner {
     held: IndexMap<String, Held>,
-    /// Counts seat changes, so `settle` spares what moved after its read.
     clock: u64,
     /// Profile -> `clock` of its last change, kept while an earlier-marked read is open.
     changed: IndexMap<String, u64>,
-    /// Each open read's `clock` mark: reconciles overlap (reaper tick, matchmaker's stale-start
-    /// release), and one settling keeps an older one's stamps.
+    /// Each open read's `clock` mark: reconciles overlap, and one settling keeps an older one's stamps.
     reading: Vec<u64>,
-    /// The last lease's id.
     leases: u64,
 }
 
@@ -160,13 +151,11 @@ impl Seats {
         })
     }
 
-    /// Pending included.
     pub fn of(&self, profile: &str) -> Option<Seat> {
         self.lock().held.get(profile).map(|held| held.seat.clone())
     }
 
-    /// Only while it holds `seat`'s game committed (R890000's clear is conditional): a rival's seat
-    /// stays.
+    /// Only while it holds `seat`'s game committed (R890000's clear is conditional): a rival's seat stays.
     pub fn release(&self, profile: &str, seat: &Seat) {
         let mut inner = self.lock();
         if inner
@@ -208,7 +197,6 @@ impl Seats {
         inner.touch(profile);
     }
 
-    /// The epoch claims fence on (`app.seat_epoch`), 0 before `boot`.
     pub fn epoch(&self) -> i64 {
         self.epoch.load(Ordering::SeqCst)
     }
@@ -305,7 +293,6 @@ pub struct Reading<'a> {
 }
 
 impl Reading<'_> {
-    /// Against the ledger (`Seats::settle`).
     pub fn settle(self, record: &IndexMap<String, Seat>) -> Vec<Drift> {
         self.seats.settle(record, self.since)
     }
@@ -323,8 +310,7 @@ impl Drop for Reading<'_> {
     }
 }
 
-/// One `reserve`'s pending seats; dropped uncommitted, it restores each profile's earlier seat, so a
-/// failing door needs no release.
+/// One `reserve`'s pending seats; dropped uncommitted, it restores each profile's earlier seat.
 #[must_use = "a lease dropped at once gives its seats back"]
 pub struct Lease<'a> {
     seats: &'a Seats,
@@ -334,7 +320,6 @@ pub struct Lease<'a> {
 }
 
 impl Lease<'_> {
-    /// Holds the seats until the game's ending releases them.
     pub fn commit(mut self) {
         let seats = self.seats;
         let mut inner = seats.lock();
@@ -417,7 +402,6 @@ pub fn held_seats(
     record
 }
 
-/// Read in one transaction.
 async fn read_record(app: &App) -> Result<IndexMap<String, Seat>, StoreError> {
     let mut tx = app.db.begin(None).await?;
     let seated = tx.profiles_seated().await?;
@@ -457,7 +441,6 @@ pub async fn boot(app: &App) -> Result<(), StoreError> {
     Ok(())
 }
 
-/// As boot does after its bump.
 pub async fn hydrate(app: &App) -> Result<(), StoreError> {
     let record = read_record(app).await?;
     app.seats.fill(record);
@@ -467,7 +450,6 @@ pub async fn hydrate(app: &App) -> Result<(), StoreError> {
 /// The reaper's tick (R1523000): frees a seat whose game ended unreleased, adopts a recorded seat the
 /// ledger lacks (each `seats.drift`); what changed mid-read waits a tick.
 pub async fn reconcile(app: &App) {
-    // `try_reconcile` logs a failed read.
     let _ = try_reconcile(app).await;
 }
 
@@ -529,7 +511,6 @@ mod tests {
         })
     }
 
-    /// `reserve`, committed at once.
     fn held(seats: &Seats, profiles: &[&str], seat: Seat) {
         seats
             .reserve(profiles, seat)

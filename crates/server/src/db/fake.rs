@@ -1,21 +1,13 @@
-//! The in-memory store (SURFACE §11.1, §11.2): one `FakeData` behind `Db::Fake` for the unit tests and for
-//! `E2E=1` (BUILD M8's end-to-end mode, [`create_e2e_store`]).
+//! The in-memory store (SURFACE §11.1, §11.2) behind `Db::Fake`, for the unit tests and `E2E=1` (BUILD M8's
+//! end-to-end mode, [`create_e2e_store`]), reseeded at boot (R144); `src/env.rs` refuses `E2E` in production.
 //!
-//! R144 makes the server reseed its fixture accounts and invite codes at boot, and the e2e suite has no
-//! Postgres, so this fixture lives in `src/`: `src/app.rs` chooses it only when `env.E2E` is true
-//! (`src/env.rs` refuses `E2E` with `NODE_ENV=production`).
+//! Strict wherever Postgres is (SPEC §9.4, §9.5), or a real bug would pass: a transaction snapshots every
+//! table, restores it unless committed and runs alone; `redeem` runs §9.4's six steps; claims are
+//! single-shot (§9.4 step 6, §9.5); the log is append-only (§9.3, R776000); one open ticket per profile; so
+//! for decks, trios, series, tutorial, settings, deck versions, ranked (R608, R611) and game records.
 //!
-//! It is strict wherever Postgres is (SPEC §9.4, §9.5), or a laxer fixture would let a real bug pass: a
-//! transaction snapshots every table at `begin`, restores it unless committed and runs one at a time;
-//! `redeem` runs §9.4's six steps in order; claims are single-shot (§9.4 step 6, §9.5); the match log is
-//! append-only (§9.3, R776000); `tickets_insert` refuses a second open ticket per profile
-//! (`tickets_profile_queued_key`, which `queue.rs` relies on). Likewise decks, trios and Conquest series
-//! (R250–R263), tutorial progress (R320), player settings (R633, R634), deck versions (R2100000), ranked
-//! tables (R608, R609, R611) and game records (R376, R378).
-//!
-//! R111 IS A DATABASE TRIGGER, so `profiles_set_status` carries it (SPEC §11 R111), writing both tables as
-//! `collection.rs`'s `grant_cards` does. Each store method is a synchronous free function of the same name,
-//! taking the transaction first: the transaction already holds the one lock.
+//! R111 IS A DATABASE TRIGGER, so `profiles_set_status` carries it (SPEC §11 R111). Each store method is a
+//! synchronous free function of the same name, taking the transaction first.
 
 use std::sync::Arc;
 
@@ -60,7 +52,7 @@ use crate::username::username_key;
 
 // The tables
 
-/// One collection row: a profile's quantity of one card (`public.collection`).
+/// `public.collection`: a profile's quantity of one card.
 #[derive(serde::Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct CollectionRow {
@@ -69,15 +61,14 @@ pub struct CollectionRow {
     pub quantity: i64,
 }
 
-/// What `public.game_records` keeps of a record besides its detail: when it was written, and whether it is
-/// folded into the totals (R1044000, R1044001).
+/// `public.game_records`' ledger: written when, folded or not (R1044000, R1044001).
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameRecordLedgerRow {
     pub recorded_at: i64,
     pub folded: bool,
 }
 
-/// One row of `public.last_boards`: one per profile and kind (R565).
+/// `public.last_boards`: one per profile and kind (R565).
 #[derive(serde::Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct LastBoardRow {
@@ -86,7 +77,7 @@ pub struct LastBoardRow {
     pub board: Vec<LastBoardEntry>,
 }
 
-/// One row of `public.player_stats` (R639, R654).
+/// `public.player_stats` (R639, R654).
 #[derive(Clone, Debug, PartialEq)]
 pub struct PlayerStatsTableRow {
     pub profile_id: String,
@@ -96,7 +87,7 @@ pub struct PlayerStatsTableRow {
     pub updated_at: i64,
 }
 
-/// One row of `public.age_checks` (R757000).
+/// `public.age_checks` (R757000).
 #[derive(Clone, Debug, PartialEq)]
 pub struct AgeCheckTableRow {
     pub profile_id: String,
@@ -104,7 +95,7 @@ pub struct AgeCheckTableRow {
     pub passed_at: i64,
 }
 
-/// One row of `public.terms_acceptances` (R757001): one version an account agreed to.
+/// `public.terms_acceptances` (R757001): one version an account agreed to.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TermsAcceptanceTableRow {
     pub profile_id: String,
@@ -113,7 +104,7 @@ pub struct TermsAcceptanceTableRow {
     pub accepted_at: i64,
 }
 
-/// One row of `public.bots` (R1453, R1454, R1452), beside the bot's profile.
+/// `public.bots` (R1453, R1454, R1452), beside the bot's profile.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BotTableRow {
     pub profile_id: String,
@@ -128,22 +119,21 @@ pub struct BotTableRow {
     pub trio: Option<FrozenTrio>,
     pub trio_catalog_version: Option<String>,
     pub retired_at: Option<i64>,
-    /// R1555000: whether it grinds now and its grinding wins since the last step.
+    /// R1555000: grinding now, and its grinding wins since the last step.
     pub grinding: bool,
     pub grind_wins: i32,
     /// R1834005: its wardrobe and picks.
     pub cosmetics: Option<BotCosmetics>,
 }
 
-/// R1450: a match id a queue pairing reserved (`tickets_claim_pair`) and when it was claimed; in
-/// Postgres an `open` row whose `ceiling_at` is that time. Gone once the match is created.
+/// R1450: a reserved id (`tickets_claim_pair`) and its claim time, Postgres's `open` row's `ceiling_at`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ReservedMatch {
     pub match_id: String,
     pub claimed_at: i64,
 }
 
-/// Every table. Public, so a test can assert on the raw rows.
+/// Every table, public for tests' asserts.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FakeTables {
     pub profiles: Vec<Profile>,
@@ -158,7 +148,7 @@ pub struct FakeTables {
     pub series: Vec<SeriesRow>,
     pub matches: Vec<MatchRow>,
     pub match_actions: Vec<MatchActionRow>,
-    // `public.match_checkpoints`: one row per live match at most.
+    // `public.match_checkpoints`: at most one per live match.
     pub match_checkpoints: Vec<MatchCheckpointRow>,
     pub rooms: Vec<Room>,
     pub reserved: Vec<ReservedMatch>,
@@ -172,27 +162,21 @@ pub struct FakeTables {
     pub player_settings: Vec<PlayerSettingsRow>,
     pub last_boards: Vec<LastBoardRow>,
     pub player_stats: Vec<PlayerStatsTableRow>,
-    // R376's `public.game_records`: one row per recorded game. R1044001: a record the purge emptied leaves
-    // it; its ledger row stays.
+    // R376's `public.game_records`; R1044001: a purged record stays, emptied, as does its ledger row.
     pub game_records: Vec<GameRecord>,
-    // R1044000, R1044001: each record id ever written, when, and whether it is folded.
+    // R1044000, R1044001: each record id ever written, when, and whether folded.
     pub game_record_ledger: IndexMap<String, GameRecordLedgerRow>,
-    // R1715000: the rows whose detail no `GameRecord` reads, by id, with the reason, as an older-format row
-    // is in Postgres. No store method writes one (a test plants one with its ledger row); the fold sets each
-    // aside, and `game_records_list` never meets one.
+    // R1715000: by id, why a row's detail does not read (an older format); only tests plant one.
     pub unreadable_game_records: IndexMap<String, String>,
-    // R1044000 (Postgres's three totals tables in one): the records folded.
+    // R1044000: Postgres's three totals tables in one.
     pub stats_totals: StatsTotals,
-    // R5368000 (`public.card_rollups`): the rolled-up versions' card totals, each added into its play
-    // version's under its first version, with drills.
+    // R5368000 (`public.card_rollups`): rolled versions' card totals, in their play version's, with drills.
     pub stats_rollups: IndexMap<TotalsKey, IndexMap<String, CardTotal>>,
-    // R5368000 (`public.card_thin_tallies`): each rolled version's card totals, breakdowns alone
-    // (`thin_stats`).
+    // R5368000 (`public.card_thin_tallies`): each rolled version's breakdowns alone (`thin_stats`).
     pub stats_thin: IndexMap<TotalsKey, IndexMap<String, CardTotal>>,
-    // R1976000 (`public.game_record_batches`): each file folded as totals only, by its SHA-256, with how
-    // many records it folded.
+    // R1976000 (`public.game_record_batches`): each totals-only file folded, by SHA-256, and its count.
     pub game_record_batches: IndexMap<String, usize>,
-    // R5364000 (`public.stats_totals_generation`): bumped by each call that folds a record into `stats_totals`.
+    // R5364000 (`public.stats_totals_generation`): bumped by each fold into `stats_totals`.
     pub stats_totals_generation: i64,
     // R5364000 (`public.stats_answers`): the kept answers, by key.
     pub stats_answers: IndexMap<String, StatsAnswerRow>,
@@ -205,28 +189,25 @@ pub struct FakeTables {
     pub emote_events: Vec<EmoteEventRow>,
     pub match_signals: Vec<MatchSignalRow>,
     pub ladder_bots: Vec<BotTableRow>,
-    // R757000's and R757001's tables: one age check per profile, one acceptance per profile and version.
+    // R757000, R757001: one age check per profile, one acceptance per profile and version.
     pub age_checks: Vec<AgeCheckTableRow>,
     pub terms_acceptances: Vec<TermsAcceptanceTableRow>,
-    // Social: friends, presence, challenges, chat.
     pub social: SocialTables,
-    // Shared replays (`replay_shares`); friendships and blocks are `social`'s.
+    // Shared replays; friendships and blocks are `social`'s.
     pub replay_shares: Vec<ReplayShare>,
-    /// Duos co-op (Fullsend SPEC S6): rooms, matches and their log; store methods in `crate::duos::store`.
+    /// Duos co-op (Fullsend SPEC S6); store methods in `crate::duos::store`.
     pub duos: crate::duos::store::DuosTables,
-    /// Private lobbies (R3730000, `public.lobbies`); store methods in `crate::lobby::store`.
+    /// Private lobbies (R3730000); store methods in `crate::lobby::store`.
     pub lobbies: Vec<crate::lobby::store::Lobby>,
-    /// Economy (SPEC §14, §14.11): holdings and their ledgers; store methods in `crate::economy::store`.
+    /// Economy (SPEC §14, §14.11); store methods in `crate::economy::store`.
     pub economy: crate::economy::store::EconomyTables,
-    /// The dev dashboard: audit, hand-set ratings, rating ledger and posts; store methods in
-    /// `crate::admin::store`.
+    /// The dev dashboard; store methods in `crate::admin::store`.
     pub admin: crate::admin::store::AdminTables,
     /// R1523000: `app.seat_epoch`'s one row (0 in an empty store).
     pub seat_epoch: i64,
-    /// Daily games (SPEC §9.13): games, invites, notice settings and push subscriptions.
+    /// Daily games (SPEC §9.13).
     pub daily: DailyTables,
-    /// The notification feed (R4039000, `public.notifications`); store methods in
-    /// `crate::notifications::store`.
+    /// The notification feed (R4039000); store methods in `crate::notifications::store`.
     pub notifications: crate::notifications::store::NotificationTables,
 }
 
@@ -234,29 +215,27 @@ pub fn empty_tables() -> FakeTables {
     FakeTables::default()
 }
 
-/// The clock a fake reads, in epoch milliseconds. A test on a virtual clock hands its own.
+/// Epoch milliseconds; a test on a virtual clock hands its own.
 pub type Clock = Arc<dyn Fn() -> i64 + Send + Sync>;
 
-/// The unit fake's fault-injection seam: called with the port method's name (`"decks.list"`, `"redeem"`,
-/// …) before each operation; an `Err` fails that method, and its transaction rolls back when dropped.
+/// Fault injection: called with the method's name (`"decks.list"`, `"redeem"`, …) before each operation;
+/// an `Err` fails it and rolls it back.
 pub type OnCall = Arc<dyn Fn(&str) -> Result<(), StoreError> + Send + Sync>;
 
-/// What a `before_call` hook tells the method it ran before.
+/// A `before_call` hook's verdict.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CallOutcome {
     /// The method runs on the tables as the hook left them.
     Proceed,
-    /// A compare-and-set (`series.update`) loses: it writes nothing and answers `false`. Any other
-    /// method proceeds.
+    /// A compare-and-set (`series.update`) writes nothing and answers `false`; other methods proceed.
     Lose,
 }
 
-/// The unit fake's race seam, beside `OnCall`: called with the port method's name and the tables it is
-/// about to read, before each operation, inside its transaction. It may change them (a rival writer
-/// landing between a read and a write) and may make a compare-and-set lose.
+/// The race seam: called with the method's name and its tables before each operation, inside its
+/// transaction; it may change them (a rival writer) or make a compare-and-set lose.
 pub type BeforeCall = Arc<dyn Fn(&str, &mut FakeTables) -> CallOutcome + Send + Sync>;
 
-/// The wall clock in epoch milliseconds: the default `now` of a store built without one.
+/// The wall clock in epoch milliseconds, the default `now`.
 pub fn system_now() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -264,7 +243,7 @@ pub fn system_now() -> i64 {
         .unwrap_or(0)
 }
 
-/// What R111's launch grant reads from the catalog: which ids are non-token and unbanned (§9.4 L3, L6).
+/// What R111's launch grant reads of the catalog: the non-token, unbanned ids (§9.4 L3, L6).
 #[derive(Clone)]
 pub struct FakeCatalog {
     pub card_ids: Vec<String>,
@@ -272,27 +251,23 @@ pub struct FakeCatalog {
     pub is_banned: Arc<dyn Fn(&str) -> bool + Send + Sync>,
 }
 
-/// Everything the fake holds: the tables, which a transaction snapshots, and what it was built with,
-/// which a rollback leaves alone.
+/// The tables, which a transaction snapshots, and the build inputs, which a rollback leaves.
 pub struct FakeData {
     pub tables: FakeTables,
     /// `profile-<n>`'s next `n`.
     pub next_profile: u32,
     /// The clock `redeem` and R111's grant read.
     pub now: Clock,
-    /// Public, so a test can flip it between calls.
+    /// Public, so a test can flip it.
     pub redemption: RedemptionSettings,
-    /// R111's launch grant runs on `pending → active` only when this is set (`E2E=1`).
+    /// Set (`E2E=1`), R111's launch grant runs on `pending → active`.
     pub catalog: Option<FakeCatalog>,
-    /// The unit tests' fault-injection hook; `None` charges nothing.
     pub on_call: Option<OnCall>,
-    /// The unit tests' race hook (`BeforeCall`); `None` changes nothing.
     pub before_call: Option<BeforeCall>,
 }
 
 pub struct E2eStoreOptions {
     pub catalog: FakeCatalog,
-    /// The clock of the runtime this store belongs to.
     pub now: Clock,
     pub redemption: Option<RedemptionSettings>,
 }
@@ -312,8 +287,7 @@ impl std::fmt::Debug for FakeData {
     }
 }
 
-/// The unit tests' empty store, on the wall clock, with the default redemption settings and no
-/// launch grant (`Db::fake()` wraps it).
+/// The unit tests' empty store (`Db::fake()`): wall clock, default redemption, no launch grant.
 impl Default for FakeData {
     fn default() -> FakeData {
         FakeData::new(Arc::new(system_now), default_redemption_settings(), None)
@@ -333,9 +307,8 @@ impl FakeData {
         }
     }
 
-    /// R144's reseed is a wipe and rewrite rather than a merge, so a second run starts from the same
-    /// rows as the first. The seat epoch stays, as `app.seat_epoch` stays through the Postgres
-    /// harness's truncate: a server's ledger fences on it from boot on (R1523000).
+    /// R144's reseed wipes and rewrites, so each run starts alike; the seat epoch stays, as `app.seat_epoch`
+    /// survives Postgres's truncate: a server fences on it from boot (R1523000).
     pub fn reset(&mut self) {
         let seat_epoch = self.tables.seat_epoch;
         self.tables = empty_tables();
@@ -343,8 +316,7 @@ impl FakeData {
         self.next_profile = 1;
     }
 
-    /// The append-only grant ledger (§9.4), which the collection store has no read for, as no client path
-    /// shows it: for the boot log and the R111 tests.
+    /// The append-only grant ledger (§9.4), no store method's read: for the boot log and R111's tests.
     pub fn grants_for(&self, profile_id: &str) -> Vec<CollectionGrant> {
         self.tables
             .grants
@@ -354,9 +326,8 @@ impl FakeData {
             .collect()
     }
 
-    /// The fixed username an end-to-end fixture account carries (R1435): `base` bare, the prompt
-    /// answered and no cooldown running, as `seed-accounts` names its accounts in Postgres. False
-    /// when there is no such profile.
+    /// R1435: an e2e fixture's fixed username, `base` bare, prompt answered, no cooldown, as `seed-accounts`
+    /// names Postgres's; false with no such profile.
     pub fn name_fixture(&mut self, profile_id: &str, base: &str) -> bool {
         let Some(row) = profile_of(&mut self.tables, profile_id) else {
             return false;
@@ -369,11 +340,9 @@ impl FakeData {
         true
     }
 
-    /// Seeds a profile without the API: `input` is a JSON object of `Profile`'s fields, camelCase, all but
-    /// `id` optional. Without `username` it gets the lowest free `Player#n` (R1434); `username` names a base
-    /// (stored as given), with `usernameTag` as its tag or else the tag a claim of it would carry now.
-    /// `consent` (default true) seeds the age check and agreement to `TERMS_VERSION` at sign-up, dated
-    /// `createdAt`, as the age screen and terms box would (R757000, R757001); false seeds neither.
+    /// Seeds a profile from camelCase JSON of `Profile`'s fields, all but `id` optional: no `username` takes
+    /// the lowest free `Player#n` (R1434), else that base, tagged `usernameTag` or as a claim would be.
+    /// `consent` (default true) seeds the age check and `TERMS_VERSION` at `createdAt` (R757000, R757001).
     pub fn seed_profile(&mut self, input: Value) -> Profile {
         let id = input
             .get("id")
@@ -443,8 +412,7 @@ impl FakeData {
     }
 }
 
-/// The `E2E=1` server's store, with R111's launch grant. The app keeps the `Db::Fake` handle and
-/// reaches [`FakeData::reset`] and [`FakeData::grants_for`] through it.
+/// The `E2E=1` server's store, with R111's launch grant.
 pub fn create_e2e_store(options: E2eStoreOptions) -> Db {
     let redemption = options.redemption.unwrap_or_else(default_redemption_settings);
     Db::Fake(Arc::new(Mutex::new(FakeData::new(
@@ -456,15 +424,15 @@ pub fn create_e2e_store(options: E2eStoreOptions) -> Db {
 
 // Transactions
 
-/// One transaction over the fake: the lock, held until it ends, and the snapshot taken when it began.
-/// Dropped without [`commit`], it puts the snapshot back, leaving nothing behind.
+/// One transaction: the lock, held until it ends, and the snapshot taken at begin. Dropped without
+/// [`commit`], it puts the snapshot back.
 pub struct FakeTx<'a> {
     guard: MutexGuard<'a, FakeData>,
     snapshot: Option<Box<FakeTables>>,
 }
 
 impl<'a> FakeTx<'a> {
-    /// A transaction over an already-held lock; the tables as they are now are its snapshot.
+    /// A transaction over a held lock, snapshotting the tables as they are.
     pub fn new(guard: MutexGuard<'a, FakeData>) -> FakeTx<'a> {
         let snapshot = Some(Box::new(guard.tables.clone()));
         FakeTx { guard, snapshot }
@@ -491,23 +459,22 @@ impl Drop for FakeTx<'_> {
     }
 }
 
-/// `Db::begin` for the fake: wait for the lock, then snapshot every table.
+/// `Db::begin`: wait for the lock, then snapshot every table.
 pub async fn begin(data: &Arc<Mutex<FakeData>>) -> FakeTx<'_> {
     FakeTx::new(data.lock().await)
 }
 
-/// `Tx::commit` for the fake: keep what the transaction wrote and let the next one in.
+/// `Tx::commit`: keep what was written and let the next one in.
 pub fn commit(mut f: FakeTx<'_>) {
     f.snapshot = None;
 }
 
-/// Charges `method` to the fault-injection hook, then runs the race hook, if either is set. The admin,
-/// duos and economy fakes' `call`s charge theirs here too.
+/// Charges `method` to `on_call`, then runs `before_call`, if set; the admin, duos and economy fakes' too.
 pub(crate) fn call(f: &mut FakeTx<'_>, method: &str) -> Result<(), StoreError> {
     call_cas(f, method).map(|_| ())
 }
 
-/// `call` for a compare-and-set method, which the race hook may make lose.
+/// `call` for a compare-and-set, which the race hook may make lose.
 fn call_cas(f: &mut FakeTx<'_>, method: &str) -> Result<CallOutcome, StoreError> {
     if let Some(hook) = f.guard.on_call.clone() {
         hook(method)?;
@@ -524,9 +491,8 @@ fn duplicate_result(match_id: &str) -> StoreError {
 
 // SPEC §9.4's redemption, in memory (`redeem`)
 
-/// The database state `app.redeem_invite_code` reads that no other port method reaches, and the three
-/// numbers §9.4 writes into its body. Defaults come from `src/config.rs`, the constants `default_limits()`
-/// copies into `ApiLimits`, so the fixture and the deployment agree without restating a value.
+/// What `app.redeem_invite_code` reads that no port method reaches, and §9.4's three numbers. Defaults are
+/// `src/config.rs`'s, as `default_limits()` copies them, so fixture and deployment agree.
 #[derive(Clone)]
 pub struct RedemptionSettings {
     /// §9.4 step 2: "more than 5 attempts in the last hour".
@@ -535,13 +501,11 @@ pub struct RedemptionSettings {
     pub attempts_per_ip_per_hour: i64,
     /// The window both counters are taken over.
     pub attempt_window_ms: i64,
-    /// `app.settings.redemption_enabled`, the database-side kill switch the SQL function checks before the
-    /// lookup and answers `circuit_open` from. A hook, so a caller can flip it between calls, as the store
-    /// contract does against both stores.
+    /// `app.settings.redemption_enabled`, the kill switch the SQL checks before the lookup (`circuit_open`);
+    /// a hook, so the store contract can flip it.
     pub enabled: Arc<dyn Fn() -> bool + Send + Sync>,
-    /// `auth.users.email_confirmed_at is not null` for this profile (§9.4 step 1), which `Profile` has no
-    /// column for (KNOWN DIVERGENCES, redemption's email check). True by default: BUILD M8's three fixture
-    /// accounts are verified (`src/api/e2e.rs`), and the server refuses an unverified caller (R159) first.
+    /// `auth.users.email_confirmed_at is not null` (§9.4 step 1), not in `Profile` (KNOWN DIVERGENCES). True
+    /// by default: BUILD M8's fixture accounts are verified (`src/api/e2e.rs`); R159 refuses others.
     pub email_verified: Arc<dyn Fn(&str) -> bool + Send + Sync>,
 }
 
@@ -555,7 +519,7 @@ pub fn default_redemption_settings() -> RedemptionSettings {
     }
 }
 
-/// §9.4 step 4's attempt row, written through the port.
+/// §9.4 step 4's attempt row.
 fn log_redeem_attempt(
     f: &mut FakeTx<'_>,
     input: &RedeemInviteCodeInput,
@@ -586,25 +550,20 @@ fn reject_redeem(
     Ok(RedeemResult::InvalidCode)
 }
 
-/// SPEC §9.4's redemption, whole, over this store's own methods, so the fake's invariants (`codes_claim` is
-/// single-shot, `profiles_set_status` carries R111's launch grant) hold here as for any caller. Calls run
-/// one at a time (the transaction holds the store's one lock), or one pending profile's two redemptions
-/// could use up two codes.
+/// SPEC §9.4's redemption over this store's own methods, so `codes_claim`'s single shot and R111's grant
+/// hold. Calls run one at a time (the one lock), or one pending profile could spend two codes.
 ///
-/// That is STRICTER than Postgres: `app.redeem_invite_code` serializes two redemptions only where they share
-/// something it locks: the profile row (step 1), the caller's IP hash (an advisory lock before step 3's
-/// count) and the code row (step 5). So a race this fixture cannot lose still needs
-/// `tests/store/redeem_race.rs` against Postgres (`tests/db/run.sh`).
+/// STRICTER than Postgres, which serializes two redemptions only on what it locks: the profile row (step 1),
+/// the IP hash (an advisory lock before step 3) and the code row (step 5); a race this fixture cannot lose
+/// still needs `tests/store/redeem_race.rs`.
 pub fn redeem(f: &mut FakeTx<'_>, input: &RedeemInviteCodeInput) -> Result<RedeemResult, StoreError> {
     call(f, "redeem")?;
     let settings = f.guard.redemption.clone();
-    // Read once the call holds the lock, as the database reads its clock inside the transaction.
+    // Read under the lock, as the database reads its clock inside the transaction.
     let now = (f.guard.now)();
     let profile_id = input.profile_id.as_str();
 
-    // Step 1: "reject unless the account is pending with a verified email"
-    // One result for "no such profile", "banned" and "already active", exactly as the SQL's
-    // `if not found or v_status is distinct from 'pending'` decides them together.
+    // Step 1: one answer for no profile, banned and active, as the SQL's `is distinct from 'pending'`.
     let profile = profiles_get_by_id(f, profile_id)?;
     match profile {
         Some(profile) if profile.status == ProfileStatus::Pending => {}
@@ -616,32 +575,28 @@ pub fn redeem(f: &mut FakeTx<'_>, input: &RedeemInviteCodeInput) -> Result<Redee
 
     let since = now - settings.attempt_window_ms;
 
-    // Step 2: "reject if this profile made more than 5 attempts in the last hour"
-    // Strictly `>`, and the count excludes the attempt being made because step 4 logs it below,
-    // so the SEVENTH attempt is the first refused (`src/config.rs` carries the reasoning).
+    // Step 2: strictly `>`, and step 4 logs this attempt below, so the SEVENTH is the first refused
+    // (`src/config.rs` says why).
     if codes_count_attempts_by_profile(f, profile_id, since)? > settings.attempts_per_profile_per_hour {
         return Ok(RedeemResult::RateLimitedProfile);
     }
 
-    // Step 3: "reject if this IP hash made more than 20"
+    // Step 3: the IP hash's count.
     if codes_count_attempts_by_ip(f, &input.ip_hash, since)? > settings.attempts_per_ip_per_hour {
         return Ok(RedeemResult::RateLimitedIp);
     }
 
-    // The database-side kill switch, checked where the SQL checks it: after the cheap refusals, before the
-    // lookup. Unlike steps 2 and 3 it DOES log the attempt: the caller got far enough to spend one.
+    // The kill switch, where the SQL checks it: after the cheap refusals, before the lookup; unlike steps 2
+    // and 3 it logs the attempt (the caller got that far).
     if !(settings.enabled)() {
         log_redeem_attempt(f, input, now, CodeAttemptResult::Rejected, "circuit_open")?;
         return Ok(RedeemResult::CircuitOpen);
     }
 
-    // Steps 4 and 5: log the attempt either way, then "look up by hash and reject if revoked, expired or
-    // exhausted". The log is written with the outcome (the code store has only `log_attempt`, no way to flip
-    // a row's result later); in one transaction both orders commit alike, and every attempt past steps 2
-    // and 3 leaves a row.
+    // Steps 4 and 5: log the attempt either way, with its outcome (`log_attempt` cannot change a row); both
+    // orders commit alike.
 
-    // A code that could never exist (§9.4's alphabet and length) takes the identical path: no
-    // oracle separates "well formed but unknown" from "not a code at all".
+    // A code that could never exist (§9.4's alphabet and length) takes the same path: no oracle.
     let Some(code_hash) = input.code_hash.as_deref() else {
         return reject_redeem(f, input, now, "malformed");
     };
@@ -659,9 +614,7 @@ pub fn redeem(f: &mut FakeTx<'_>, input: &RedeemInviteCodeInput) -> Result<Redee
         return reject_redeem(f, input, now, "exhausted");
     }
 
-    // Step 6: "increment uses and set the account active, atomically"
-    // `claim` is the atomic increment, so a false return is a code that ran out between the
-    // check above and here.
+    // Step 6: `claim` is the atomic increment, so false is a code that ran out since the check above.
     if !codes_claim(f, &code.id, now)? {
         return reject_redeem(f, input, now, "exhausted");
     }
@@ -686,7 +639,7 @@ fn lowest_free_tag(profiles: &[Profile], profile_id: &str, key: &str) -> i64 {
     (1..).find(|tag| !held.contains(tag)).unwrap_or(1)
 }
 
-/// R1434: `Tx::profiles_username_tag_for` for `profile_id`, as pg.rs's `USERNAME_TAG_FOR_SQL`.
+/// R1434: `Tx::profiles_username_tag_for`, as pg.rs's `USERNAME_TAG_FOR_SQL`.
 fn username_tag_for(profiles: &[Profile], profile_id: &str, key: &str) -> Option<i64> {
     let bare_taken = profiles.iter().any(|profile| {
         profile.id != profile_id && profile.username_key == key && profile.username_tag.is_none()
@@ -694,8 +647,7 @@ fn username_tag_for(profiles: &[Profile], profile_id: &str, key: &str) -> Option
     bare_taken.then(|| lowest_free_tag(profiles, profile_id, key))
 }
 
-/// R1434: a new account's username, the lowest free `Player#n`, always tagged, as
-/// `app.assign_default_username`. The new row is not among `profiles` yet.
+/// R1434: a new account's lowest free `Player#n`, as `app.assign_default_username`; not in `profiles` yet.
 fn default_username(profiles: &[Profile]) -> (String, String, Option<i64>) {
     let key = username_key(USERNAME_DEFAULT_BASE);
     let tag = lowest_free_tag(profiles, "", &key);
@@ -713,9 +665,8 @@ fn collection_row<'t>(
         .find(|row| row.profile_id == profile_id && row.card_id == card_id)
 }
 
-/// One copy of each non-token, unbanned starter card (R1310000, `STARTER_CARDS`), idempotent: written as a
-/// delta against what the profile owns, as `grant_cards` does, so a second `pending → active` transition
-/// writes no row (`collection_grants.delta <> 0`). A store built without a catalog grants nothing.
+/// One copy of each non-token, unbanned starter card (R1310000, `STARTER_CARDS`), as a delta against what
+/// the profile owns (as `grant_cards`), so a second activation writes no row; no catalog, no grant.
 fn apply_launch_grant(f: &mut FakeTx<'_>, profile_id: &str) {
     let Some(catalog) = f.guard.catalog.clone() else {
         return;
@@ -832,8 +783,7 @@ pub fn profiles_create(f: &mut FakeTx<'_>, input: &ProfileCreateInput) -> Result
             input.user_id
         )));
     }
-    // §9.4: an account exists the moment auth says so and stays pending until a code is
-    // redeemed, which is what `resolve_caller` in http.rs relies on.
+    // §9.4: an account exists once auth says so, pending until it redeems a code (`resolve_caller`).
     let n = f.guard.next_profile;
     let (username_base, key, tag) = default_username(&f.tables().profiles);
     let profile = Profile {
@@ -872,14 +822,14 @@ pub fn profiles_set_status(
     };
     let was_pending = row.status == ProfileStatus::Pending;
     row.status = status;
-    // R111: the trigger fires on the `pending → active` transition only.
+    // R111: the trigger fires on `pending → active` only.
     if was_pending && status == ProfileStatus::Active {
         apply_launch_grant(f, profile_id);
     }
     Ok(())
 }
 
-/// R603, R2778000: as `Tx::profiles_set_glicko`, on `ladder`.
+/// R603, R2778000: as `Tx::profiles_set_glicko`.
 pub fn profiles_set_glicko(
     f: &mut FakeTx<'_>,
     profile_id: &str,
@@ -958,8 +908,7 @@ pub fn profiles_answer_username_prompt(f: &mut FakeTx<'_>, profile_id: &str) -> 
     Ok(())
 }
 
-/// The same compare-and-set as Postgres's (R890000), through `call_cas` like `series.update`, so a race
-/// hook's `CallOutcome::Lose` loses it.
+/// Postgres's compare-and-set (R890000), via `call_cas` so a race hook's `CallOutcome::Lose` loses it.
 pub fn profiles_set_in_match(
     f: &mut FakeTx<'_>,
     profile_id: &str,
@@ -1010,9 +959,7 @@ pub fn profiles_seated(f: &mut FakeTx<'_>) -> Result<Vec<SeatedProfile>, StoreEr
     Ok(rows)
 }
 
-/// R1523000: the claim's fence, `Fenced` unless the epoch is still `epoch`. The transaction holds the
-/// tables' one lock, so nothing can bump the epoch while it runs; a claim begun after a bump finds
-/// the new epoch, as Postgres's does.
+/// R1523000: the one lock keeps a bump out mid-claim; a claim begun after one sees it, as in Postgres.
 pub fn seats_fence(f: &mut FakeTx<'_>, epoch: i64) -> Result<(), StoreError> {
     call(f, "seats.fence")?;
     if f.tables().seat_epoch == epoch {
@@ -1029,8 +976,7 @@ pub fn seats_bump_epoch(f: &mut FakeTx<'_>) -> Result<i64, StoreError> {
     Ok(tables.seat_epoch)
 }
 
-/// Account deletion, [`remove_profile_rows`]. A profile seated in a live co-op match is refused first, as
-/// Postgres's check refuses it (R1497000).
+/// [`remove_profile_rows`], first refusing a profile in a live co-op match, as Postgres (R1497000).
 pub fn profiles_remove(f: &mut FakeTx<'_>, profile_id: &str) -> Result<bool, StoreError> {
     call(f, "profiles.remove")?;
     let tables = f.tables();
@@ -1166,7 +1112,7 @@ pub fn codes_invite_clusters(f: &mut FakeTx<'_>, since: i64) -> Result<Vec<Invit
         .collect())
 }
 
-/// Flips the `enabled` hook standing in for `app.settings.redemption_enabled`; answers the previous value.
+/// Flips the `enabled` hook (`app.settings.redemption_enabled`); answers the previous value.
 pub fn redemption_set_enabled(f: &mut FakeTx<'_>, enabled: bool) -> Result<bool, StoreError> {
     call(f, "redemption.setEnabled")?;
     let previous = (f.guard.redemption.enabled)();
@@ -1189,7 +1135,6 @@ pub fn collection_get(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Vec<Collec
         .collect())
 }
 
-/// Sets the absolute quantity, never adds to it.
 pub fn collection_upsert_quantities(
     f: &mut FakeTx<'_>,
     profile_id: &str,
@@ -1246,8 +1191,7 @@ pub fn matches_create(f: &mut FakeTx<'_>, row: &MatchRow) -> Result<(), StoreErr
     Ok(())
 }
 
-/// R1834006: as `Tx::matches_loadout_samples` (ties on id), as Postgres reads them: a seat whose profile is
-/// not a person's (a bot's, a deleted account's) is left out.
+/// R1834006: as `Tx::matches_loadout_samples` (ties on id), without bots' or deleted accounts' seats.
 pub fn matches_loadout_samples(f: &mut FakeTx<'_>, since: i64) -> Result<Vec<LoadoutSample>, StoreError> {
     call(f, "matches.loadoutSamples")?;
     let tables = f.tables();
@@ -1290,8 +1234,7 @@ pub fn matches_get(f: &mut FakeTx<'_>, match_id: &str) -> Result<Option<MatchRow
     Ok(f.tables().matches.iter().find(|row| row.id == match_id).cloned())
 }
 
-/// The asked matches' portrait pairs, as Postgres answers (`live` and `over` rows only; the fake holds no
-/// `open` reservation, and a non-uuid matches nothing).
+/// As `Tx::matches_portraits`; the fake holds no `open` reservation.
 pub fn matches_portraits(
     f: &mut FakeTx<'_>,
     match_ids: &[String],
@@ -1305,9 +1248,8 @@ pub fn matches_portraits(
         .collect())
 }
 
-/// Append-only (§9.3), as `app.append_match_action` (R776000): a nonce already logged at the row's own
-/// seq is answered with that row and writes nothing, so a committed write whose answer was lost can be
-/// resent; a seq held under another nonce, or a nonce at another seq, is `StoreError::SeqClash`.
+/// Append-only (§9.3), as `app.append_match_action` (R776000): a nonce at its own seq answers that row,
+/// writing nothing (a lost answer can be resent); a seq under another nonce, or a nonce elsewhere, clashes.
 pub fn matches_append_actions(f: &mut FakeTx<'_>, rows: &[MatchActionRow]) -> Result<(), StoreError> {
     call(f, "matches.appendActions")?;
     let tables = f.tables();
@@ -1322,7 +1264,7 @@ pub fn matches_append_actions(f: &mut FakeTx<'_>, rows: &[MatchActionRow]) -> Re
             .map(|existing| (existing.seq, existing.action.nonce == row.action.nonce));
         match logged {
             None => tables.match_actions.push(row.clone()),
-            // The same row again: answered, as Postgres answers a repeated nonce with its seq.
+            // The same row again: answered, as Postgres answers a repeated nonce.
             Some((seq, true)) if seq == row.seq => {}
             Some((seq, true)) => {
                 return Err(StoreError::SeqClash(format!(
@@ -1379,9 +1321,8 @@ pub fn matches_put_checkpoint(f: &mut FakeTx<'_>, row: &MatchCheckpointRow) -> R
     Ok(put_newer_checkpoint(&mut tables.match_checkpoints, row))
 }
 
-/// `row` stored as its match's checkpoint when the match has none or an older (lower `seq`) one, as
-/// Postgres's upsert does; false when the one held is as new or newer. The match and co-op
-/// (`duos::store`) fakes both keep theirs so.
+/// Stores `row` unless its match holds one as new or newer (`seq`), then false, as Postgres's upsert; the
+/// match and co-op (`duos::store`) fakes share it.
 pub(crate) fn put_newer_checkpoint(rows: &mut Vec<MatchCheckpointRow>, row: &MatchCheckpointRow) -> bool {
     match rows.iter_mut().find(|existing| existing.match_id == row.match_id) {
         None => rows.push(row.clone()),
@@ -1440,7 +1381,7 @@ pub fn matches_live(f: &mut FakeTx<'_>) -> Result<Vec<MatchRow>, StoreError> {
         .collect())
 }
 
-/// The reaper's read: `matches_live`'s rows whose ceiling is at or before `now`, in the order made.
+/// The reaper's read, in the order made.
 pub fn matches_past_ceiling(f: &mut FakeTx<'_>, now: i64) -> Result<Vec<MatchRow>, StoreError> {
     call(f, "matches.pastCeiling")?;
     let tables: &FakeTables = f.tables();
@@ -1461,11 +1402,8 @@ pub fn matches_mode_of(f: &mut FakeTx<'_>, match_id: &str) -> Result<Option<Queu
     Ok(match_mode_in(f.tables(), match_id))
 }
 
-/// No `open` rows here: a reserved match id is only an id until the registry creates it (R263), and
-/// discarding it forgets its claim time (R1450). A room claimed for that id whose match never started goes
-/// too (R890000), as Postgres's delete of the claimed `open` row frees its code; a started room stays. The
-/// delete lets go of what pointed at the `open` row, as `on delete set null` (0004) does there and
-/// `matches_reap_open` here: every ticket's match and every profile's seat in it.
+/// No `open` rows here (R263): this forgets the id's claim time (R1450) and an unstarted room claimed for it
+/// (R890000), then clears each ticket's match and profile's seat in it, as `on delete set null` (0004).
 pub fn matches_discard_open(f: &mut FakeTx<'_>, match_id: &str) -> Result<(), StoreError> {
     call(f, "matches.discardOpen")?;
     let tables = f.tables();
@@ -1494,9 +1432,7 @@ pub fn matches_forget_voided(f: &mut FakeTx<'_>, match_id: &str) -> Result<(), S
     Ok(())
 }
 
-/// R1450: what Postgres's `matches_reap_open` deletes, as the fake holds it: every room expired
-/// before `before` whose match never started, claimed or not, and every reservation claimed before
-/// it whose match never started; then what `on delete set null` (0004) does there.
+/// R1450: as Postgres's `matches_reap_open` (unstarted rooms and reservations), then `on delete set null`.
 pub fn matches_reap_open(f: &mut FakeTx<'_>, before: i64) -> Result<u64, StoreError> {
     call(f, "matches.reapOpen")?;
     let tables = f.tables();
@@ -1555,9 +1491,8 @@ pub fn matches_record_final_hash(
     Ok(())
 }
 
-/// R768: a match row is `live` or `over`. The fake keeps no `open` row (`matches_discard_open`), so
-/// an id a claimed room or a claimed ticket holds, with no match row yet, is the `open` one. A bot
-/// rematch's reservation (`bots_claim_for_rematch`) keeps no players here, so it reads as `None`.
+/// R768: a match row is `live` or `over`; an id a claimed room or ticket holds with no row is `open`. A bot
+/// rematch's reservation (`bots_claim_for_rematch`) reads as `None`.
 pub fn matches_seats(f: &mut FakeTx<'_>, match_id: &str) -> Result<Option<MatchSeats>, StoreError> {
     call(f, "matches.seats")?;
     let tables: &FakeTables = f.tables();
@@ -1863,7 +1798,7 @@ pub fn tickets_cancel(f: &mut FakeTx<'_>, ticket_id: &str, _at: i64) -> Result<(
     Ok(())
 }
 
-/// R4446000: every cancelled ticket enqueued before `cutoff`.
+/// R4446000: as `Tx::tickets_purge`.
 pub fn tickets_purge(f: &mut FakeTx<'_>, cutoff: i64) -> Result<i64, StoreError> {
     call(f, "tickets.purge")?;
     let gone = keep_only(&mut f.tables().tickets, |row| {
@@ -1896,8 +1831,8 @@ pub fn results_get_by_match(f: &mut FakeTx<'_>, match_id: &str) -> Result<Option
         .cloned())
 }
 
-/// Counted as the Postgres store counts it: a winnerless row is a draw (§9.5), and (R1843004) a row
-/// whose ending leaves the winner's opponent a draw (`LOSER_DRAWS_REASONS`, `fled`) is a draw for them.
+/// As Postgres counts: a winnerless row is a draw (§9.5), and (R1843004) one whose ending leaves the loser a
+/// draw (`LOSER_DRAWS_REASONS`, `fled`) is a draw for them.
 pub fn results_record_for(f: &mut FakeTx<'_>, profile_id: &str) -> Result<ProfileRecord, StoreError> {
     call(f, "results.recordFor")?;
     let mine: Vec<&ResultRow> = f
@@ -1930,7 +1865,7 @@ pub fn results_record_for(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Profil
 
 // Saved decks, trios and the Conquest series (R250–R263)
 
-/// Oldest first, ties on id: the order `decks_list` and `trios_list` promise.
+/// Oldest first, ties on id, as `decks_list` and `trios_list` promise.
 fn by_creation(a_created: i64, a_id: &str, b_created: i64, b_id: &str) -> std::cmp::Ordering {
     a_created.cmp(&b_created).then_with(|| a_id.cmp(b_id))
 }
@@ -1953,7 +1888,7 @@ pub fn decks_get(f: &mut FakeTx<'_>, deck_id: &str) -> Result<Option<SavedDeck>,
     Ok(f.tables().decks.iter().find(|deck| deck.id == deck_id).cloned())
 }
 
-/// As `Tx::decks_upsert`, writing `portrait` and the three cosmetic picks (R1297000) too.
+/// As `Tx::decks_upsert`, with `portrait` and the three cosmetic picks (R1297000).
 pub fn decks_upsert(
     f: &mut FakeTx<'_>,
     deck: &SavedDeck,
@@ -1999,9 +1934,9 @@ pub fn decks_remove(f: &mut FakeTx<'_>, profile_id: &str, deck_id: &str) -> Resu
         return Ok(false);
     };
     t.decks.remove(at);
-    // R2100000: `on delete cascade`: the deck's versions go with it.
+    // R2100000: `on delete cascade`.
     t.deck_versions.retain(|version| version.deck_id != deck_id);
-    // `on delete set null (deckN_id)`: the trio keeps its other slots and its place.
+    // `on delete set null (deckN_id)`: the trio keeps its other slots.
     for trio in t.trios.iter_mut() {
         if trio.profile_id != profile_id {
             continue;
@@ -2102,7 +2037,7 @@ pub fn trios_remove(f: &mut FakeTx<'_>, profile_id: &str, trio_id: &str) -> Resu
 
 // A deck's earlier versions (R2100000)
 
-/// Newest first: `saved_at` descending, then `id` descending, as Postgres's index orders them.
+/// `saved_at`, then `id`, descending, as Postgres's index orders them.
 fn newest_first(a: &DeckVersion, b: &DeckVersion) -> std::cmp::Ordering {
     b.saved_at.cmp(&a.saved_at).then_with(|| b.id.cmp(&a.id))
 }
@@ -2260,9 +2195,7 @@ pub fn series_active(f: &mut FakeTx<'_>) -> Result<Vec<SeriesRow>, StoreError> {
 
 // Tutorial progress on the account (SPEC §9.10, R320)
 
-/// R320's merge, as `app.merge_tutorial_progress` makes it: the lessons become the union of the stored and
-/// the sent, each once in code-point order (`collate "C"` in Postgres), and the stored choice is replaced
-/// only by a strictly newer one. `None`, changing nothing, when the union would pass `max_lessons`.
+/// R320, as `app.merge_tutorial_progress`: lessons in code-point order (`collate "C"`); `None` past the cap.
 pub fn merge_tutorial_row(
     existing: Option<&TutorialProgressRow>,
     input: &TutorialMergeInput,
@@ -2294,8 +2227,7 @@ pub fn merge_tutorial_row(
     })
 }
 
-/// Laxer than Postgres in two places (`src/db/pg.rs`'s KNOWN DIVERGENCES): it writes a row for a profile
-/// not active, and does not re-check an id's shape (the handler has).
+/// Laxer than Postgres (KNOWN DIVERGENCES): writes for an inactive profile, checks no id's shape.
 pub fn tutorial_get(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Option<TutorialProgressRow>, StoreError> {
     call(f, "tutorial.get")?;
     Ok(f.tables()
@@ -2328,8 +2260,7 @@ pub fn tutorial_merge(
 
 // Player settings on the account (SPEC §9.1, R633, R634)
 
-/// `JSON.stringify` of a JSON scalar, numbers as JavaScript prints them: an integral number without
-/// a fraction (`1`, never serde's `1.0`).
+/// `JSON.stringify` of a scalar: an integral number as `1`, not serde's `1.0`.
 fn js_scalar(node: &Value) -> String {
     match node {
         Value::Number(number) => {
@@ -2352,8 +2283,8 @@ fn js_scalar(node: &Value) -> String {
     }
 }
 
-/// The size Postgres measures for the byte cap, `octet_length(groups::text)`: jsonb prints an object's keys
-/// shorter first, then bytewise, a space after each colon and comma, so this prints the same text.
+/// Postgres's byte-cap size, `octet_length(groups::text)`: as jsonb prints it, keys shorter first, then
+/// bytewise, a space after each colon and comma.
 pub fn jsonb_text_bytes(value: &Value) -> usize {
     fn text(node: &Value) -> String {
         match node {
@@ -2381,9 +2312,7 @@ pub fn jsonb_text_bytes(value: &Value) -> usize {
     text(value).len()
 }
 
-/// R634's merge, as `app.merge_player_settings` makes it: each group sent replaces the stored one only when
-/// its time is strictly later (the stored one wins a tie); a group not named stays. `None`, changing
-/// nothing, when the result would pass a cap.
+/// R634, as `app.merge_player_settings` (the stored group wins a tie); `None` past a cap.
 pub fn merge_player_settings_row(
     existing: Option<&PlayerSettingsRow>,
     input: &PlayerSettingsMergeInput,
@@ -2409,8 +2338,7 @@ pub fn merge_player_settings_row(
     })
 }
 
-/// Laxer than Postgres as `tutorial_get` is (KNOWN DIVERGENCES): it writes a row for a profile not active,
-/// and does not re-check a group's shape.
+/// Laxer than Postgres as `tutorial_get` is.
 pub fn player_settings_get(
     f: &mut FakeTx<'_>,
     profile_id: &str,
@@ -2423,8 +2351,7 @@ pub fn player_settings_get(
         .cloned())
 }
 
-/// R4403000: `put_settings`' locked read. The fake holds its one lock for the whole transaction, so this
-/// reads as `player_settings_get` does; it exists so both stores share the locked read.
+/// R4403000: `put_settings`' locked read: `player_settings_get` under the fake's one lock.
 pub fn player_settings_get_for_update(
     f: &mut FakeTx<'_>,
     profile_id: &str,
@@ -2495,8 +2422,7 @@ pub fn last_boards_put(
     Ok(())
 }
 
-/// R678: the in-memory stores draw nothing, so the first boards in table order, where Postgres draws at
-/// random. The contract asserts only what both hold.
+/// R678: in table order; Postgres draws at random.
 pub fn last_boards_sample_others(
     f: &mut FakeTx<'_>,
     exclude_profile_ids: &[String],
@@ -2518,7 +2444,7 @@ pub fn last_boards_sample_others(
 
 // Game records for the card statistics (SPEC §9.11, R376)
 
-/// `matches_mode_of` for the in-memory store, as Postgres answers it.
+/// As Postgres answers `matches_mode_of`.
 pub fn match_mode_in(tables: &FakeTables, match_id: &str) -> Option<QueueMode> {
     if tables
         .series
@@ -2527,7 +2453,7 @@ pub fn match_mode_in(tables: &FakeTables, match_id: &str) -> Option<QueueMode> {
     {
         return Some(QueueMode::Bo3);
     }
-    // R672: a rematch states its own mode, since no ticket, room or series made it.
+    // R672: a rematch states its own mode; no ticket, room or series made it.
     if let Some(own) = tables
         .matches
         .iter()
@@ -2550,8 +2476,7 @@ pub fn match_mode_in(tables: &FakeTables, match_id: &str) -> Option<QueueMode> {
         .map(|row| row.mode)
 }
 
-/// R376, R1044000, R1044001: as `Tx::game_records_insert_batch`; the primary key makes one record per id,
-/// and those written are marked folded.
+/// R376, R1044000, R1044001: as `Tx::game_records_insert_batch`, one record per id (the primary key).
 pub fn game_records_insert_batch(
     f: &mut FakeTx<'_>,
     records: &[GameRecord],
@@ -2561,7 +2486,7 @@ pub fn game_records_insert_batch(
     let tables = f.tables();
     let mut written = Vec::with_capacity(records.len());
     for record in records {
-        // R378: `game_records_dev_id_check` (0014). A development id begins "dev:", a live one never.
+        // R378: `game_records_dev_id_check` (0014): only a development id begins "dev:".
         if (record.source == GameSource::Dev) != record.id.starts_with(DEV_RECORD_ID_PREFIX) {
             return Err(StoreError::from(format!(
                 "game_records_dev_id_check: a {} record cannot have the id {}",
@@ -2595,17 +2520,15 @@ pub fn game_records_insert_batch(
         tables.stats_totals.fold(record, true);
         written.push(true);
     }
-    // R5364000: the fold moved the totals, so their generation moves, once.
+    // R5364000: the totals moved, so their generation moves, once.
     if written.contains(&true) {
         tables.stats_totals_generation += 1;
     }
     Ok(written)
 }
 
-/// R1976000: a batch held already folds nothing; else each record whose id the ledger holds (every id
-/// `game_records` ever wrote, emptied or not), and each repeat of an id the file named before, is left
-/// out, and the rest folded. The fold reads no detail, so nothing fails half-way: the claim and counts
-/// land together, as in Postgres's one transaction.
+/// R1976000: as `Tx::game_record_batch_fold`, the ledger's ids (emptied too) left out. Reading no detail, it
+/// never fails half-way.
 pub fn game_record_batch_fold(
     f: &mut FakeTx<'_>,
     batch: &str,
@@ -2666,9 +2589,8 @@ pub fn game_records_list(f: &mut FakeTx<'_>, query: &GameRecordQuery) -> Result<
     Ok(rows)
 }
 
-/// R1044000: folds up to `limit` records the totals lack, first in id order, marking them folded; a record
-/// with no ledger row (put in the table by hand) is one. R1715000: a record whose detail does not read is
-/// marked folded, detail emptied, counted nowhere and answered, so it never holds back those behind it.
+/// R1044000: as `Tx::game_records_fold_pending`; no ledger row (put in by hand) means pending. R1715000:
+/// an unreadable record is marked folded, emptied and counted nowhere, holding back none behind.
 pub fn game_records_fold_pending(f: &mut FakeTx<'_>, limit: usize) -> Result<FoldedRecords, StoreError> {
     call(f, "gameRecords.foldPending")?;
     let now = (f.guard.now)();
@@ -2718,7 +2640,7 @@ pub fn game_records_fold_pending(f: &mut FakeTx<'_>, limit: usize) -> Result<Fol
     Ok(batch)
 }
 
-/// R1596000: the store's [`crate::db::store::Tx::game_records_unfiled`].
+/// R1596000: as `Tx::game_records_unfiled`.
 pub fn game_records_unfiled(
     f: &mut FakeTx<'_>,
     ended_after: i64,
@@ -2750,8 +2672,7 @@ pub fn game_records_unfiled(
 }
 
 pub fn stats_totals_load(f: &mut FakeTx<'_>, query: &StatsTotalsQuery) -> Result<StatsTotals, StoreError> {
-    // R4965000: a read of the records and game totals alone, one row per key, is no load of the card
-    // totals R3067000 counts.
+    // R4965000: records and game totals alone, one row per key, are no card-total load R3067000 counts.
     if query.cards == CardRows::None {
         call(f, "statsTotals.loadRecords")?;
     } else {
@@ -2760,8 +2681,7 @@ pub fn stats_totals_load(f: &mut FakeTx<'_>, query: &StatsTotalsQuery) -> Result
     if query.patch.is_none() && query.cards != CardRows::None {
         // R3067000: every patch's totals, counted apart from one patch's load.
         call(f, "statsTotals.loadAllPatches")?;
-        // R5174000: and among those, a read no list of patches bounds, which on Postgres goes over every
-        // version's card totals.
+        // R5174000: and of those, a read no patch list bounds: on Postgres, every version's card totals.
         if query.cards.patches().is_none() {
             call(f, "statsTotals.loadWholeTable")?;
         }
@@ -2771,9 +2691,7 @@ pub fn stats_totals_load(f: &mut FakeTx<'_>, query: &StatsTotalsQuery) -> Result
     let mut totals = tables
         .stats_totals
         .select(&sources, query.mode, query.patch.as_deref(), query.drills);
-    // R5368000: and the rolled-up versions, as `card_tallies_load_sql` reads them beside: per
-    // `CardRows::reads_rollups`, each play version's rolled total or each rolled version's breakdowns under
-    // its own patch. A read of no card total reads neither.
+    // R5368000: and the rolled-up versions, as `card_tallies_load_sql` (`CardRows::reads_rollups`).
     if query.cards != CardRows::None {
         let rolled = if query.cards.reads_rollups(query.patch.as_deref()) {
             &tables.stats_rollups
@@ -2801,13 +2719,11 @@ pub fn stats_totals_load(f: &mut FakeTx<'_>, query: &StatsTotalsQuery) -> Result
             }
         }
     }
-    // R4965000: the card totals the query keeps, under the patch it files each under.
+    // R4965000: the kept card totals, each under the patch it files them under.
     Ok(file_card_totals(totals, &query.cards))
 }
 
-/// SPEC §11 R5368000: [`crate::db::store::Tx::stats_totals_roll_up`]: the version's card totals leave
-/// `stats_totals` for `stats_thin` (`thin_stats`) and, when `filing` files them so, `stats_rollups`, their
-/// co-played counts kept to `CO_PLAYED_KEPT` (R5387000).
+/// SPEC §11 R5368000: as `Tx::stats_totals_roll_up`, into `stats_thin` and `stats_rollups` (R5387000).
 pub fn stats_totals_roll_up(
     f: &mut FakeTx<'_>,
     version: &str,
@@ -2853,7 +2769,6 @@ pub fn stats_totals_roll_up(
     Ok(moved)
 }
 
-/// SPEC §11 R5368000: the store's [`crate::db::store::Tx::stats_card_patches_held`].
 pub fn stats_card_patches_held(f: &mut FakeTx<'_>, patches: &[String]) -> Result<Vec<String>, StoreError> {
     call(f, "statsTotals.patchesHeld")?;
     let held = &f.tables().stats_totals.cards;
@@ -2872,13 +2787,11 @@ pub fn stats_decklists(f: &mut FakeTx<'_>, patch: &str) -> Result<Vec<ListTotal>
 
 // The card statistics' kept answers (R5364000)
 
-/// R5364000: the store's [`crate::db::store::Tx::stats_totals_generation`].
 pub fn stats_totals_generation(f: &mut FakeTx<'_>) -> Result<i64, StoreError> {
     call(f, "statsTotals.generation")?;
     Ok(f.tables().stats_totals_generation)
 }
 
-/// R5364000: the row at `key`, when it was built under `catalog_version`.
 pub fn stats_answers_get(
     f: &mut FakeTx<'_>,
     key: &str,
@@ -2892,7 +2805,6 @@ pub fn stats_answers_get(
         .cloned())
 }
 
-/// R5364000: each answer over the row at its key.
 pub fn stats_answers_put(f: &mut FakeTx<'_>, answers: &[StatsAnswerRow]) -> Result<(), StoreError> {
     call(f, "statsAnswers.put")?;
     let rows = &mut f.tables().stats_answers;
@@ -2902,7 +2814,6 @@ pub fn stats_answers_put(f: &mut FakeTx<'_>, answers: &[StatsAnswerRow]) -> Resu
     Ok(())
 }
 
-/// R5364000: every kept answer dropped.
 pub fn stats_answers_clear(f: &mut FakeTx<'_>) -> Result<(), StoreError> {
     call(f, "statsAnswers.clear")?;
     f.tables().stats_answers.clear();
@@ -2911,8 +2822,8 @@ pub fn stats_answers_clear(f: &mut FakeTx<'_>) -> Result<(), StoreError> {
 
 // Play telemetry (SPEC §9.11, R1442)
 
-/// R1442: whether the account that began `match_id` in `seat` is still held. Postgres empties a deleted
-/// account's seat; here the id stays (`remove_profile_rows`), so the profile is looked up.
+/// R1442: whether `seat`'s account in `match_id` is still held; the fake keeps a deleted account's id where
+/// Postgres empties the seat.
 fn telemetry_seat_held(tables: &FakeTables, match_id: &str, seat: PlayerId) -> bool {
     tables.matches.iter().any(|row| {
         row.id == match_id && {
@@ -2975,7 +2886,7 @@ pub fn play_telemetry_insert(f: &mut FakeTx<'_>, telemetry: &PlayTelemetry) -> R
     Ok(())
 }
 
-/// R672, R1442: marks the seat's offer, and whether it made the rematch; an offer once made stays.
+/// R672, R1442: marks the seat's offer and whether it made the rematch; a made offer stays.
 pub fn play_telemetry_note_rematch(
     f: &mut FakeTx<'_>,
     match_id: &str,
@@ -3040,8 +2951,8 @@ pub fn play_telemetry_emotes(f: &mut FakeTx<'_>) -> Result<Vec<EmoteEventRow>, S
     Ok(rows)
 }
 
-/// As `Tx::play_telemetry_outcomes`: whether the seat won reads the match's seats, not the result's
-/// credited ones (R677); a rematch could follow when ranked and in no series.
+/// As `Tx::play_telemetry_outcomes`: a win reads the match's seats, not the credited ones (R677); a rematch
+/// could follow when ranked and in no series.
 pub fn play_telemetry_outcomes(f: &mut FakeTx<'_>) -> Result<Vec<SignalOutcomeRow>, StoreError> {
     call(f, "playTelemetry.outcomes")?;
     let tables = f.tables();
@@ -3080,8 +2991,7 @@ pub fn play_telemetry_outcomes(f: &mut FakeTx<'_>) -> Result<Vec<SignalOutcomeRo
     Ok(rows)
 }
 
-/// Finished matches with a log, no timing and an account still held, by end (a missing end last, as
-/// Postgres sorts a null), then id.
+/// As `Tx::play_telemetry_unfolded`, a missing end last, as Postgres sorts a null.
 pub fn play_telemetry_unfolded(f: &mut FakeTx<'_>) -> Result<Vec<String>, StoreError> {
     call(f, "playTelemetry.unfolded")?;
     let tables = f.tables();
@@ -3123,8 +3033,7 @@ fn count_number(value: Option<&Value>) -> i64 {
     }
 }
 
-/// `Object.entries` of a stats bag's member: an object's members, an array's items under their
-/// index, anything else nothing.
+/// `Object.entries` of a stats bag's member: an object's members, an array's items by index, else nothing.
 fn object_entries(value: Option<&Value>) -> Vec<(String, &Value)> {
     match value {
         Some(Value::Object(map)) => map.iter().map(|(key, item)| (key.clone(), item)).collect(),
@@ -3266,7 +3175,7 @@ pub fn consent_get(f: &mut FakeTx<'_>, profile_id: &str) -> Result<ConsentRow, S
             accepted_at: row.accepted_at,
         })
         .collect();
-    // `order by accepted_at, terms_version`, as pg.rs reads them (text compared by code point).
+    // `order by accepted_at, terms_version`, as pg.rs (code-point text order).
     terms.sort_by(|a, b| (a.accepted_at, &a.version).cmp(&(b.accepted_at, &b.version)));
     Ok(ConsentRow {
         profile_id: profile_id.to_string(),
@@ -3322,11 +3231,10 @@ pub fn player_stats_list_public(
     options: &PlayerStatsListOptions,
 ) -> Result<Vec<PublicPlayerSummary>, StoreError> {
     call(f, "playerStats.listPublic")?;
-    // R1436: matched by the key a name clashes on (R1434) plus its tag, as pg.rs matches it.
+    // R1436: matched by the clash key (R1434) plus its tag, as pg.rs matches it.
     let term = username_key(options.search.clone().unwrap_or_default().trim());
     let all = f.tables();
-    // Each profile's username as shown, and what a search reads of it.
-    // R3911000: banned profiles drop off the public players list and its search.
+    // Each profile's shown username and searched text; R3911000: banned ones drop off list and search.
     let profile_map: IndexMap<&str, (String, String)> = all
         .profiles
         .iter()
@@ -3371,24 +3279,22 @@ pub fn player_stats_list_public(
 
 // Account deletion and the retention purge
 
-/// Drops the rows `wanted` refuses, in place, and says how many went.
+/// Drops the rows `wanted` refuses; answers how many.
 fn keep_only<T>(rows: &mut Vec<T>, wanted: impl FnMut(&T) -> bool) -> usize {
     let before = rows.len();
     rows.retain(wanted);
     before - rows.len()
 }
 
-/// The profile store's `remove`, as Postgres does it: the profile's own rows go, its invite-code attempts
-/// lose their link, an unjoined room it opened goes, and so does the play telemetry of every seat it held
-/// (R1442). Finished matches, results and series stay for the other player: Postgres empties the seat, here
-/// the id stays (`db/pg.rs`, KNOWN DIVERGENCES, deleted accounts) and a read of it finds no profile.
+/// `Tx::profiles_remove`, as Postgres, telemetry too (R1442); a finished match keeps the id where Postgres
+/// empties the seat (`db/pg.rs`, KNOWN DIVERGENCES), and a read of it finds no profile.
 pub fn remove_profile_rows(tables: &mut FakeTables, profile_id: &str) -> bool {
     if keep_only(&mut tables.profiles, |row| row.id != profile_id) == 0 {
         return false;
     }
-    // A bot's row goes with its profile.
+    // A bot's row too.
     keep_only(&mut tables.ladder_bots, |row| row.profile_id != profile_id);
-    // R1442: the play telemetry of every seat the profile held goes; the opponent's stays.
+    // R1442: the telemetry of every seat the profile held goes; the opponent's stays.
     let held: IndexSet<(String, PlayerId)> = tables
         .matches
         .iter()
@@ -3419,13 +3325,13 @@ pub fn remove_profile_rows(tables: &mut FakeTables, profile_id: &str) -> bool {
     keep_only(&mut tables.grants, |row| row.profile_id != profile_id);
     keep_only(&mut tables.decks, |row| row.profile_id != profile_id);
     keep_only(&mut tables.trios, |row| row.profile_id != profile_id);
-    // R2100000: a deck's versions cascade with the deck.
+    // R2100000: deck versions cascade.
     keep_only(&mut tables.deck_versions, |row| row.profile_id != profile_id);
     keep_only(&mut tables.tutorial, |row| row.profile_id != profile_id);
     keep_only(&mut tables.player_settings, |row| row.profile_id != profile_id);
     keep_only(&mut tables.last_boards, |row| row.profile_id != profile_id);
     keep_only(&mut tables.player_stats, |row| row.profile_id != profile_id);
-    // The age check and the terms acceptances cascade with the profile.
+    // Age check and terms acceptances cascade.
     keep_only(&mut tables.age_checks, |row| row.profile_id != profile_id);
     keep_only(&mut tables.terms_acceptances, |row| row.profile_id != profile_id);
     // Social rows cascade too.
@@ -3434,8 +3340,7 @@ pub fn remove_profile_rows(tables: &mut FakeTables, profile_id: &str) -> bool {
     keep_only(&mut tables.rooms, |row| {
         !(row.host_profile_id == profile_id && row.guest_profile_id.is_none())
     });
-    // Season rows go with the profile; its rated games' record stays for the other player with this side
-    // emptied, as Postgres's `on delete set null` does.
+    // Season rows go; its rated games stay for the other player, this side emptied (`on delete set null`).
     keep_only(&mut tables.season_ranks, |row| row.profile_id != profile_id);
     for game in tables.rated_games.iter_mut() {
         for side in [&mut game.sides.0, &mut game.sides.1] {
@@ -3446,27 +3351,23 @@ pub fn remove_profile_rows(tables: &mut FakeTables, profile_id: &str) -> bool {
     }
     // So do its replay shares.
     remove_watch_rows(tables, profile_id);
-    // Duos co-op (R1497000): rooms cascade with either person; the person's seat on each co-op match empties,
-    // the match staying with its log.
+    // Duos co-op (R1497000): rooms cascade with either person; their seat on each co-op match empties.
     crate::duos::store::remove_duos_rows(&mut tables.duos, profile_id);
-    // Private lobbies cascade with their host or guest.
+    // Lobbies cascade with host or guest.
     crate::lobby::store::remove_lobby_rows(&mut tables.lobbies, profile_id);
     // Economy holdings and ledgers cascade with the profile.
     crate::economy::store::remove_economy_rows(&mut tables.economy, profile_id);
-    // The dev dashboard's hand-set ratings and rating ledger cascade; its audit rows and posts stay and
-    // forget it (`on delete set null`).
+    // Hand-set ratings and their ledger cascade; audit rows and posts forget it (`on delete set null`).
     crate::admin::store::remove_admin_rows(&mut tables.admin, profile_id);
-    // Daily rows cascade; the profile's seat on each daily game empties, the game staying for the other
-    // player (R4621000).
+    // Daily rows cascade; its daily seats empty, each game staying for the other player (R4621000).
     remove_daily_rows(&mut tables.daily, profile_id);
     // Notifications cascade with the profile they tell or name.
     crate::notifications::store::remove_notification_rows(&mut tables.notifications, profile_id);
     true
 }
 
-/// `matches_forget_voided` (R679), as `app.forget_voided_match` does it: a live match with no result goes
-/// with its log, a profile pointed at it is let go and a ticket that paired it loses the link (`on delete
-/// set null`). Anything else stays.
+/// R679, as `app.forget_voided_match`: a live match with no result goes with its log; what pointed at it
+/// lets go (`on delete set null`).
 pub fn forget_voided_rows(tables: &mut FakeTables, match_id: &str) {
     let Some(row) = tables.matches.iter().find(|row| row.id == match_id) else {
         return;
@@ -3479,7 +3380,7 @@ pub fn forget_voided_rows(tables: &mut FakeTables, match_id: &str) {
     }
     keep_only(&mut tables.matches, |row| row.id != match_id);
     keep_only(&mut tables.match_actions, |row| row.match_id != match_id);
-    // The checkpoint goes with the match (`on delete cascade`).
+    // The checkpoint goes too (`on delete cascade`).
     keep_only(&mut tables.match_checkpoints, |row| row.match_id != match_id);
     // So does its daily game.
     keep_only(&mut tables.daily.games, |row| row.match_id != match_id);
@@ -3544,14 +3445,13 @@ pub fn purge_expired_rows(tables: &mut FakeTables, input: &RetentionPurgeInput) 
     }
 }
 
-// The ranked ladder (SPEC §9.12). It reads `profiles` for the ratings a standing carries and the soft
-// reset writes, as Postgres joins `public.profiles`.
+// The ranked ladder (SPEC §9.12), reading `profiles` for ratings as Postgres joins `public.profiles`.
 
 fn by_profile_id(a: &str, b: &str) -> std::cmp::Ordering {
     a.cmp(b)
 }
 
-/// No second opener to serialize with: the transaction's one lock serializes everything.
+/// The transaction's one lock serializes everything already.
 pub fn ranked_lock_seasons(f: &mut FakeTx<'_>) -> Result<(), StoreError> {
     call(f, "ranked.lockSeasons")?;
     Ok(())
@@ -3615,8 +3515,8 @@ pub fn ranked_reset_ratings(
     Ok(())
 }
 
-/// R640000: a ladder bot's row carries the bot's own rating (R610), as Postgres's join reads it, and is
-/// marked `bot`. R2778000: `ladder`'s rows and ratings.
+/// R640000: a bot's row carries its own rating (R610), as Postgres's join reads it, marked `bot`; R2778000:
+/// `ladder`'s rows.
 pub fn ranked_standings(
     f: &mut FakeTx<'_>,
     season_id: &str,
@@ -3626,7 +3526,7 @@ pub fn ranked_standings(
     Ok(season_standings(f.tables(), season_id, ladder, |_| true))
 }
 
-/// `ranked_standings` cut as Postgres's filter cuts it: `profile_ids`' rows and every row from `min_ladder` up.
+/// As Postgres's filter cuts it (`Tx::ranked_standings_subset`).
 pub fn ranked_standings_subset(
     f: &mut FakeTx<'_>,
     season_id: &str,
@@ -3640,8 +3540,8 @@ pub fn ranked_standings_subset(
     }))
 }
 
-/// The season's rows `keep` keeps, each with its player's rating and its `bot`, `hand_set` (R3074001) and
-/// `banned` (R3290000) flags, in profile-id order: what both standings reads answer.
+/// The season's rows `keep` keeps, with the rating and `bot`, `hand_set` (R3074001) and `banned` (R3290000)
+/// flags, by profile id: what both standings reads answer.
 fn season_standings(
     tables: &FakeTables,
     season_id: &str,
@@ -3724,8 +3624,7 @@ pub fn ranked_put_rank(f: &mut FakeTx<'_>, row: &SeasonRank) -> Result<(), Store
     }) {
         None => rows.push(row.clone()),
         Some(existing) => {
-            // As Postgres's upsert merges it: a `note_peak_jlorious` that landed since the writer read the
-            // row is not lost.
+            // As Postgres's upsert merges it: a `note_peak_jlorious` landing since the read is not lost.
             let peak = existing.peak_jlorious;
             *existing = row.clone();
             existing.peak_jlorious = match (peak, row.peak_jlorious) {
@@ -3982,8 +3881,7 @@ pub fn bots_set_trio(
     Ok(())
 }
 
-/// R1453, R641000: whether the bot may be claimed: in the pool (not retired), in no match and a
-/// side of no series that is not over, as Postgres's `lock_free_bot` reads it.
+/// R1453, R641000: the bot is free (`Tx::tickets_claim_for_bot`), as Postgres's `lock_free_bot` reads it.
 fn bot_is_free(tables: &FakeTables, bot_id: &str) -> bool {
     tables
         .ladder_bots
@@ -4003,7 +3901,7 @@ fn in_open_series(tables: &FakeTables, profile_id: &str) -> bool {
     })
 }
 
-/// The fake writes no `open` skeleton (`matches_discard_open`), so the bot points at the reserved id.
+/// No `open` skeleton here (`matches_discard_open`): the bot points at the reserved id.
 pub fn tickets_claim_for_bot(
     f: &mut FakeTx<'_>,
     ticket_id: &str,
@@ -4063,8 +3961,7 @@ pub fn tickets_claim_for_bot_series(
     Ok(true)
 }
 
-/// R639000: single-shot, as `tickets_claim_for_bot` with no ticket; as there, no skeleton, so the bot
-/// points at the reserved id.
+/// R639000: as `tickets_claim_for_bot`, no skeleton: the bot points at the reserved id.
 pub fn bots_claim_for_rematch(
     f: &mut FakeTx<'_>,
     bot_id: &str,
@@ -4120,7 +4017,7 @@ pub fn bots_note_grind_win(
     Ok(())
 }
 
-/// R1555000: as in `bots_claim_for_rematch`, no skeleton, so both bots point at the reserved id.
+/// R1555000: no skeleton, so both bots point at the reserved id.
 pub fn bots_claim_pair(
     f: &mut FakeTx<'_>,
     players: &(String, String),
@@ -4145,9 +4042,8 @@ pub fn bots_claim_pair(
     Ok(true)
 }
 
-/// R1454: a bot whose claim (`tickets_claim_for_bot`, held in `reserved`) is from before `before`
-/// and whose match the fake never created (the start never ran) is let go, with the ticket's owner,
-/// and its reservation dropped, as deleting the skeleton does in Postgres.
+/// R1454: as `Tx::bots_release_stale_starts`; a start that never ran left no match, so dropping the
+/// reservation in `reserved` stands in for deleting the skeleton.
 pub fn bots_release_stale_starts(f: &mut FakeTx<'_>, before: i64) -> Result<Vec<String>, StoreError> {
     call(f, "bots.releaseStaleStarts")?;
     let tables = f.tables();
@@ -4214,7 +4110,7 @@ pub fn results_recent_opponents(
         .collect())
 }
 
-/// R1454: the distinct people (no bot, no deleted account) on a result that ended at or after `since`.
+/// R1454: distinct people (no bot or deleted account) on a result ended at or after `since`.
 pub fn results_count_active_humans(f: &mut FakeTx<'_>, since: i64) -> Result<i64, StoreError> {
     call(f, "results.countActiveHumans")?;
     let tables = f.tables();
@@ -4275,9 +4171,8 @@ pub fn ranked_bot_games_since(f: &mut FakeTx<'_>, since: i64) -> Result<Vec<Rate
     Ok(games)
 }
 
-// Social (SPEC S7), in memory. Strict where Postgres is: one row per pair, direction, message and reporter
-// as its unique keys say (`challenges_open_pair_key` among them), no request to oneself, a message of 1 to
-// `CHAT_MAX_CHARS` characters; every row goes with either profile it names (`remove_social_rows`).
+// Social (SPEC S7), strict where Postgres is: unique keys (`challenges_open_pair_key` among them), no
+// request to oneself, a message 1 to `CHAT_MAX_CHARS` long; rows cascade with either profile.
 
 use crate::config::CHAT_MAX_CHARS;
 use crate::db::store::{
@@ -4285,7 +4180,7 @@ use crate::db::store::{
     FriendRequestRow, FriendshipRow,
 };
 
-/// Postgres's social tables. Friends may always watch (R2615000), so the fake holds no watching setting.
+/// Postgres's social tables; friends may always watch (R2615000), so no watching setting.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SocialTables {
     pub friend_requests: Vec<FriendRequestRow>,
@@ -4307,13 +4202,12 @@ fn friend_pair(x: &str, y: &str) -> (String, String) {
     }
 }
 
-/// Whether a row from `from` to `to` joins `x` and `y`, either way.
+/// Whether a `from` → `to` row joins `x` and `y`, either way.
 fn joins(from: &str, to: &str, x: &str, y: &str) -> bool {
     (from == x && to == y) || (from == y && to == x)
 }
 
-/// Every social row naming the profile, as `on delete cascade` takes them; a deleted message's reports go
-/// with it.
+/// Every social row naming the profile (`on delete cascade`), a deleted message's reports with it.
 pub fn remove_social_rows(tables: &mut FakeTables, profile_id: &str) {
     let social = &mut tables.social;
     keep_only(&mut social.friend_requests, |row| {
@@ -4387,8 +4281,7 @@ pub fn friends_request_between(
         .cloned())
 }
 
-/// The unique key on `(from_profile, to_profile)` answers false; the check on a request to oneself
-/// and a reused id raise, as Postgres raises.
+/// As Postgres: the unique key answers false; a request to oneself or a reused id raises.
 pub fn friends_request_create(f: &mut FakeTx<'_>, row: &FriendRequestRow) -> Result<bool, StoreError> {
     call(f, "friends.requestCreate")?;
     if row.from_profile == row.to_profile {
@@ -4461,7 +4354,7 @@ pub fn friends_get(f: &mut FakeTx<'_>, x: &str, y: &str) -> Result<Option<Friend
         .cloned())
 }
 
-/// The check `a < b` makes a friendship with oneself impossible, as it raises in Postgres.
+/// The check `a < b` makes a friendship with oneself raise, as in Postgres.
 pub fn friends_make(f: &mut FakeTx<'_>, x: &str, y: &str, at: i64) -> Result<FriendshipRow, StoreError> {
     call(f, "friends.make")?;
     if x == y {
@@ -4582,7 +4475,7 @@ pub fn presence_in_series(f: &mut FakeTx<'_>, profile_ids: &[String]) -> Result<
         .collect())
 }
 
-/// The newest live match, a tie to the lower id, as `duos::store`'s `matches_live_for` picks one.
+/// The newest live match, the lower id on a tie, as `duos::store`'s `matches_live_for`.
 pub fn presence_in_duos(
     f: &mut FakeTx<'_>,
     profile_ids: &[String],
@@ -4666,8 +4559,7 @@ pub fn profiles_find(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Option<Prof
 
 // challenges (B48, B49)
 
-/// `challenges_open_pair_key` is a partial unique index on the open rows, so a lapsed open row is
-/// marked expired before the insert, as `pg::challenges_create` does.
+/// A lapsed open row is marked expired before the insert, as `pg::challenges_create` does.
 pub fn challenges_create(f: &mut FakeTx<'_>, row: &ChallengeRow, now: i64) -> Result<bool, StoreError> {
     call(f, "challenges.create")?;
     let challenges = &mut f.tables().social.challenges;
@@ -4804,7 +4696,7 @@ pub fn challenges_purge(f: &mut FakeTx<'_>, now: i64) -> Result<i64, StoreError>
 
 // rooms
 
-/// The fake's room is its row in `rooms`; an unjoined one goes, a joined one stays.
+/// An unjoined room's row goes; a joined one stays.
 pub fn rooms_release(f: &mut FakeTx<'_>, code: &str) -> Result<bool, StoreError> {
     call(f, "rooms.release")?;
     Ok(keep_only(&mut f.tables().rooms, |room| {
@@ -4887,7 +4779,7 @@ pub fn chat_mark_read(
     Ok(())
 }
 
-/// By sender id, in id order, as Postgres's `order by from_profile` gives them.
+/// By sender id, as Postgres's `order by from_profile`.
 pub fn chat_unread(f: &mut FakeTx<'_>, profile_id: &str) -> Result<IndexMap<String, i64>, StoreError> {
     call(f, "chat.unread")?;
     let mut unread: IndexMap<String, i64> = IndexMap::new();
@@ -4958,8 +4850,8 @@ pub fn chat_reports_all(f: &mut FakeTx<'_>) -> Result<Vec<ChatReportListing>, St
     listed.sort_by(|a, b| (a.report.created_at, &a.report.id).cmp(&(b.report.created_at, &b.report.id)));
     Ok(listed)
 }
-// Watching a friend (B50) and sharing a replay with one (B52): strict where Postgres is (a share names two
-// profiles that exist, one row per match, sharer and friend).
+// Watching a friend (B50) and sharing a replay (B52), strict where Postgres is: a share's two profiles
+// exist, one row per match, sharer and friend.
 
 use crate::db::store::{ReplayShare, SharedReplayRow};
 
@@ -4978,8 +4870,8 @@ fn friends_unblocked_in(tables: &FakeTables, a: &str, b: &str) -> bool {
             .any(|row| (row.blocker == a && row.blocked == b) || (row.blocker == b && row.blocked == a))
 }
 
-/// A share its friend may read now: the finished match seats the sharer and keeps its action log (the
-/// retention purge has not taken it), and the two are still friends, neither blocking the other.
+/// A share its friend may read now: its finished match seats the sharer and keeps its log (unpurged), and
+/// the two are still friends, neither blocking.
 fn share_readable(tables: &FakeTables, share: &ReplayShare) -> Option<Option<i64>> {
     let row = tables.matches.iter().find(|row| row.id == share.match_id)?;
     let seated = row.players.0 == share.sharer || row.players.1 == share.sharer;
@@ -4994,8 +4886,7 @@ fn share_readable(tables: &FakeTables, share: &ReplayShare) -> Option<Option<i64
     .then_some(row.finished_at)
 }
 
-/// The shares' cascade: a deleted profile's, either side (friendships and blocks go in
-/// `remove_social_rows`).
+/// The shares' cascade, either side (friendships and blocks: `remove_social_rows`).
 fn remove_watch_rows(tables: &mut FakeTables, profile_id: &str) {
     keep_only(&mut tables.replay_shares, |row| {
         row.sharer != profile_id && row.friend != profile_id
@@ -5103,10 +4994,8 @@ pub fn shares_by(f: &mut FakeTx<'_>, match_id: &str, sharer: &str) -> Result<Vec
     Ok(shares.into_iter().map(|row| row.friend.clone()).collect())
 }
 
-// Daily games (SPEC §9.13), in memory. Strict where Postgres is: one game per match and only beside its
-// match row, one open challenge per sender and friend and one open seek per sender, mode and days per move
-// (the two partial unique keys), each table's checks, one subscription per endpoint; every row goes with
-// the profile it names but a game's seat, which empties (`remove_daily_rows`), and a game with its match.
+// Daily games (SPEC §9.13), strict where Postgres is: one game per match row, the open invites' two keys,
+// each table's checks, one subscription per endpoint, and the cascades of `remove_daily_rows`.
 
 use crate::db::store::{
     DailyGameRow, DailyInviteKind, DailyInviteRow, DailyInviteState, DailyNotifyRow, PushSubRow,
@@ -5124,10 +5013,9 @@ pub struct DailyTables {
     pub email_days: IndexMap<i64, i32>,
 }
 
-/// Every daily row naming the profile, as `on delete cascade` takes them, but a game's seat, which empties
-/// (`on delete set null`, R4621000).
+/// Every daily row naming the profile goes (`on delete cascade`) but a game's seat (R4621000).
 pub fn remove_daily_rows(daily: &mut DailyTables, profile_id: &str) {
-    // The seat empties and the game stays for the other player.
+    // The seat empties; the game stays for the other player.
     for row in daily.games.iter_mut() {
         for seat in [&mut row.players.0, &mut row.players.1] {
             if *seat == profile_id {
@@ -5142,8 +5030,8 @@ pub fn remove_daily_rows(daily: &mut DailyTables, profile_id: &str) {
     keep_only(&mut daily.push_subs, |row| row.profile_id != profile_id);
 }
 
-/// `matches_seats_filled_unless_over_check` on a daily game's match (R3727008): a profile seated in a daily
-/// game not over is not deleted, as its seat would empty mid-game.
+/// `matches_seats_filled_unless_over_check` (R3727008): a profile seated in a running daily game is not
+/// deleted, as its seat would empty mid-game.
 fn refuse_running_daily_seat(tables: &FakeTables, profile_id: &str) -> Result<(), StoreError> {
     let running = tables.daily.games.iter().find(|row| {
         (row.players.0 == profile_id || row.players.1 == profile_id)
@@ -5161,7 +5049,7 @@ fn refuse_running_daily_seat(tables: &FakeTables, profile_id: &str) -> Result<()
     }
 }
 
-/// Whether a match id is a daily game's, which `matches_live` leaves out as `app.live_matches()` does.
+/// Whether a match is a daily game's (`matches_live` leaves those out, as `app.live_matches()`).
 fn is_daily_match(tables: &FakeTables, match_id: &str) -> bool {
     tables.daily.games.iter().any(|row| row.match_id == match_id)
 }
@@ -5194,8 +5082,7 @@ fn check_daily_profile(tables: &FakeTables, table: &str, profile_id: &str) -> Re
     }
 }
 
-/// Whether two invites share the key one open invite may hold (`daily_invites_open_challenge_key`,
-/// `daily_invites_open_seek_key`).
+/// Whether two invites share an open key (`daily_invites_open_challenge_key`, `daily_invites_open_seek_key`).
 fn same_invite_key(a: &DailyInviteRow, b: &DailyInviteRow) -> bool {
     a.kind == b.kind
         && a.from_profile == b.from_profile
@@ -5325,7 +5212,7 @@ pub fn daily_games_put(
     Ok(true)
 }
 
-// Postgres reads the running and the finished games apart and merges them in this order.
+// As Postgres merges its two reads (running, finished) in this order.
 pub fn daily_games_due(f: &mut FakeTx<'_>, now: i64) -> Result<Vec<String>, StoreError> {
     call(f, "dailyGames.due")?;
     let tables = f.tables();
@@ -5386,8 +5273,7 @@ pub fn daily_active_count(f: &mut FakeTx<'_>, profile_id: &str, now: i64) -> Res
     Ok((games + invites) as i64)
 }
 
-/// Every fake transaction runs alone (it holds the store's one lock until it ends), so it holds the
-/// account's daily lock already; charged to the hooks like every call.
+/// A fake transaction runs alone, so it holds the account's daily lock already; charged like every call.
 pub fn daily_lock_account(f: &mut FakeTx<'_>, _profile_id: &str) -> Result<(), StoreError> {
     call(f, "daily.lock")?;
     Ok(())
@@ -5395,8 +5281,7 @@ pub fn daily_lock_account(f: &mut FakeTx<'_>, _profile_id: &str) -> Result<(), S
 
 // daily invites
 
-/// The two partial unique keys are on the open rows, so a lapsed open row of the key is marked expired
-/// before the insert, as `pg::daily_invites_create` does.
+/// A lapsed open row of the key is marked expired first, as `pg::daily_invites_create` does.
 pub fn daily_invites_create(f: &mut FakeTx<'_>, row: &DailyInviteRow, now: i64) -> Result<bool, StoreError> {
     call(f, "dailyInvites.create")?;
     check_daily_mode("daily_invites", row.mode)?;
@@ -5701,8 +5586,7 @@ pub fn daily_email_release(f: &mut FakeTx<'_>, day: i64) -> Result<(), StoreErro
 
 // push subscriptions
 
-/// One row per endpoint: a row already under it keeps its id and takes the rest; a reused id under
-/// another endpoint raises, as the primary key does.
+/// As `Tx::push_subs_add`; a reused id under another endpoint raises, as the primary key does.
 pub fn push_subs_add(f: &mut FakeTx<'_>, row: &PushSubRow) -> Result<(), StoreError> {
     call(f, "pushSubs.add")?;
     let tables = f.tables();

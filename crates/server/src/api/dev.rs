@@ -1,25 +1,25 @@
 //! The dev tools (SPEC §14.10, R1300000): a dev account, one `DEV_PROFILE_IDS` lists (`env.rs`) or in
-//! end-to-end mode a fixture marked dev (R1310004, `api::e2e::is_e2e_dev`), moves its own economy by hand.
-//! Every route acts on the caller's own account, named by the token, never a profile id. The server
-//! decides (CLAUDE.md rule 7): every route checks the list itself and answers anyone else 403 `forbidden`,
-//! writing nothing; the client's `isDev` only shows its panel. Each action is one transaction, every row a
-//! ledger row of reason `dev` marked `dev` (§14.10, §14.11, [`DEV_GRANT_REASON`]), and a clear is an
-//! offsetting row per holding, never a deleted one.
+//! end-to-end mode a fixture marked dev (R1310004, `api::e2e::is_e2e_dev`), moves its own economy by
+//! hand, named by the token, never a profile id. The server decides (CLAUDE.md rule 7): every route
+//! checks the list itself and answers anyone else 403 `forbidden`, writing nothing; the client's
+//! `isDev` only shows its panel. Each action is one transaction, every row a ledger row of reason `dev`
+//! marked `dev` (§14.10, §14.11, [`DEV_GRANT_REASON`]); a clear is an offsetting row per holding, never
+//! a delete.
 //!
-//! - `POST /api/dev/xp`: XP to a shipping set's track (§14.7), up to `SET_TRACK_LEVELS`; no rewards are paid.
+//! - `POST /api/dev/xp`: XP to a shipping set's track (§14.7), up to `SET_TRACK_LEVELS`; no rewards.
 //! - `POST /api/dev/jlore`: Jlore (§14.1).
-//! - `POST /api/dev/fill`: every collectable card to `MAX_COPIES` and every cosmetic but each kind's default,
-//!   which every account owns with no row (§14.2), a full art on its card (R1313000); and every collectable
-//!   card to its top proficiency level (§14.14, R3013001), progress with no ledger row.
-//! - `POST /api/dev/cosmetics` (R3156001): every cosmetic the fill grants, and nothing else.
+//! - `POST /api/dev/fill`: every collectable card to `MAX_COPIES`, every cosmetic but each kind's
+//!   default, which every account owns with no row (§14.2), a full art on its card (R1313000), and
+//!   every collectable card at its top proficiency level (§14.14, R3013001), progress with no ledger.
+//! - `POST /api/dev/cosmetics` (R3156001): the fill's cosmetics alone.
 //! - `POST /api/dev/clear/:part`: cards, cosmetics, jlore, counters, tracks, or everything; packs,
 //!   tokens and quests are no part of any.
-//! - `POST /api/dev/bar/:bar` (R1310003): a token bar filled, paying as a pack's duplicates would (§14.5).
+//! - `POST /api/dev/bar/:bar` (R1310003): a token bar filled, paying as a pack's duplicates would
+//!   (§14.5).
 //!
-//! The quest tools (§14.9) are `api/quests.rs`'s, behind this same [`dev_caller`].
-//!
-//! R3074000: each tool writes its audit row (`api::admin::audit`) in its own transaction, and a grant
-//! of XP or Jlore is capped by `DEV_XP_PER_REQUEST_MAX` or `DEV_JLORE_PER_REQUEST_MAX`.
+//! The quest tools (§14.9) are `api/quests.rs`'s, behind this same [`dev_caller`]. R3074000: each tool
+//! writes its audit row (`api::admin::audit`) in its own transaction, and a grant of XP or Jlore is
+//! capped by `DEV_XP_PER_REQUEST_MAX` or `DEV_JLORE_PER_REQUEST_MAX`.
 
 use std::sync::Arc;
 
@@ -63,8 +63,8 @@ pub fn is_dev(app: &App, profile: &Profile) -> bool {
     app.env.dev_profile_ids.contains(&profile.id) || (app.env.e2e && is_e2e_dev(&profile.user_id))
 }
 
-/// The caller, when it is a dev account; 403 `forbidden` otherwise. Every handler here asks first,
-/// and so do `api/quests.rs`'s quest tools.
+/// The caller when it is a dev account, else 403 `forbidden`. Every handler here asks first, as do
+/// `api/quests.rs`'s quest tools.
 pub(crate) fn dev_caller(app: &App, req: &Req) -> Result<Profile, ApiError> {
     let profile = caller_profile(req)?;
     if !is_dev(app, &profile) {
@@ -202,9 +202,8 @@ pub async fn fill(app: &Arc<App>, req: Req) -> ApiResult {
     let at = now_ms();
     let max_copies = i64::from(MAX_COPIES);
     let mut tx = app.db.begin(Some(&profile.id)).await?;
-    // [[R1301003]]: the account's economy lock, as every pack opening takes: the quantities are
-    // read and written back whole, so a pack opened at the same time takes its turn and no card
-    // it grants is lost.
+    // [[R1301003]]: the lock, as in `give_xp`: quantities are read and written back whole, so a pack
+    // opened at once takes its turn and no card it grants is lost.
     tx.economy_lock_account(&profile.id).await?;
 
     let owned = owned_in(&mut tx, &profile.id).await?;
@@ -264,16 +263,15 @@ pub async fn fill(app: &Arc<App>, req: Req) -> ApiResult {
     ))
 }
 
-/// `POST /api/dev/cosmetics` (R3156001): 200 `{ cosmetics }`, the rows written to the cosmetics'
-/// ledger: every cosmetic the fill grants and nothing else, no card and no proficiency. What is
-/// owned already is left as it is, so a second press writes nothing.
+/// `POST /api/dev/cosmetics` (R3156001): 200 `{ cosmetics }`, the cosmetics' ledger rows written: the
+/// fill's cosmetics alone. What is owned already stays, so a second press writes nothing.
 pub async fn cosmetics(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = dev_caller(app, &req)?;
     let cosmetics = crate::cosmetics::shipped().map_err(ApiError::internal)?;
     let cards = collectable_cards(app);
     let at = now_ms();
     let mut tx = app.db.begin(Some(&profile.id)).await?;
-    // [[R1301003]]: the account's economy lock, as the fill and every pack opening take it.
+    // [[R1301003]]: the lock, as the fill takes it.
     tx.economy_lock_account(&profile.id).await?;
     let written = grant_every_cosmetic(&mut tx, &profile.id, &cards, &cosmetics, at).await?;
     audit(
@@ -294,9 +292,8 @@ pub async fn cosmetics(app: &Arc<App>, req: Req) -> ApiResult {
 /// Every cosmetic of the registry but each kind's default, which every account owns with no row
 /// (§14.2), and the Jlorious card back and Starship, which only reaching Jlorious grants (R2755000,
 /// R3335003); the Fleet track's rewards among them (R3335002), so a dev account wears each: a per-card
-/// cosmetic on every card it is offered (R2725001), a full art on the one card it names (R1313000),
-/// a version or an augment on each card its offer takes, an account kind once. Answers the rows
-/// written; one owned already writes none.
+/// cosmetic on every card it is offered (R2725001), a full art on the one card it names (R1313000), a
+/// version or an augment on each card its offer takes, an account kind once. Answers the rows written.
 async fn grant_every_cosmetic(
     tx: &mut Tx<'_>,
     profile_id: &str,
@@ -372,9 +369,8 @@ pub async fn clear(app: &Arc<App>, req: Req) -> ApiResult {
     };
     let at = now_ms();
     let mut tx = app.db.begin(Some(&profile.id)).await?;
-    // [[R1301003]]: the account's economy lock, as every pack opening takes, held across every
-    // part: each holding is read and offset to 0, so a pack opened or a game paid at the same
-    // time takes its turn and none of its grants is wiped without its offsetting row.
+    // [[R1301003]]: the lock, held across every part: each holding is read and offset to 0, so a pack
+    // opened or a game paid at once takes its turn and none of its grants is wiped unoffset.
     tx.economy_lock_account(&profile.id).await?;
     let mut written = 0;
     for holding in holdings {
@@ -401,10 +397,10 @@ pub async fn clear(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(json(200, json!({ "written": written })))
 }
 
-/// `POST /api/dev/bar/:bar` (R1310003): 200 `{ written }`, the rows written; 404 for a `:bar` that
-/// names no bar. Under the account's lock (R1301003) the bar gains what it lacks of its size, the
-/// cosmetic bar's its current step's (R2728000), and pays as a pack's duplicates filling it would
-/// (`jackioh_shared::economy::bars::fill_bar` decides it), every row marked `dev`. A bar already past its
+/// `POST /api/dev/bar/:bar` (R1310003): 200 `{ written }`; 404 for a `:bar` naming no bar. Under the
+/// account's lock (R1301003) the bar gains what it lacks of its size, the cosmetic bar's its current
+/// step's (R2728000), and pays as a pack's duplicates filling it would
+/// (`jackioh_shared::economy::bars::fill_bar` decides), every row marked `dev`. A bar already past its
 /// size pays every size it holds first, as an opening would, and the fill tops up the rest.
 pub async fn fill_bar(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = dev_caller(app, &req)?;

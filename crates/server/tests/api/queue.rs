@@ -3,8 +3,8 @@
 //! R1372/R924000 (set lean), R1450 (reaping), R640001 (gap limit), R640002/R1996000 (readout cache).
 //! Surface contract: docs/v0.3.0/SURFACE.md §11.3; catalog grant R111; auth gate §9.4.
 //!
-//! Everything runs on tokio's paused clock through `test_app()`, the production wiring on the fake store,
-//! so every pairing starts a real game. R166's fixture writes tickets straight into the store.
+//! Everything runs on tokio's paused clock through `test_app()` (production wiring, fake store), so every
+//! pairing starts a real game. R166's fixture writes tickets straight into the store.
 
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
@@ -41,8 +41,8 @@ use crate::support::store::{
     LoadSample, fake_lock, from, q, sample_at_first_load, stop_sampling, to_json, uuid,
 };
 
-/// R143's seeds sit in a process-wide map shared by this binary: a test that sends a seed or counts it
-/// takes this lock, `api::bots`' bot-door tests too (R1989000).
+/// R143's seeds sit in a process-wide map shared by this binary: a test that sends or counts a seed takes
+/// this lock, `api::bots`' bot-door tests too (R1989000).
 pub(crate) static SEED_MAP: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 async fn request(app: &Arc<App>, method: &str, path: &str, token: &str, body: Option<Value>) -> (u16, Value) {
@@ -66,7 +66,6 @@ fn deck_size() -> usize {
     usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size")
 }
 
-/// Catalog playable ids: no tokens, nor sets not shipped (R1420).
 fn pool() -> Vec<String> {
     jackioh_cards::register_all();
     jackioh_cards::CATALOG
@@ -86,7 +85,6 @@ fn decks_from() -> [Vec<String>; 3] {
     ]
 }
 
-/// An active profile with a token and every card (R111).
 async fn active_profile(app: &App, id: &str, rating: f64) -> String {
     let user_id = format!("user-{id}");
     fake_lock(app)
@@ -111,12 +109,12 @@ async fn pending_profile(app: &App, id: &str) -> String {
 
 static NEXT_ID: AtomicU32 = AtomicU32::new(0);
 
-/// A client-minted deck or trio id (R256): a UUID, unique within the file.
+/// A client-minted deck or trio id (R256).
 fn next_uuid() -> String {
     uuid(NEXT_ID.fetch_add(1, Ordering::SeqCst) + 1)
 }
 
-/// Saves one deck for the profile under `id`, straight into the store.
+/// Saves a deck straight into the store with no portrait, R641's default.
 async fn save_deck_as(app: &App, id: &str, profile_id: &str, cards: &[String], name: &str) {
     let now = now_ms();
     let outcome = q!(
@@ -138,14 +136,12 @@ async fn save_deck_as(app: &App, id: &str, profile_id: &str, cards: &[String], n
     assert_eq!(to_json(&outcome), json!("created"));
 }
 
-/// Saves one deck for the profile, straight into the store, and returns its id.
 async fn save_deck_for(app: &App, profile_id: &str, cards: &[String], name: &str) -> String {
     let id = next_uuid();
     save_deck_as(app, &id, profile_id, cards, name).await;
     id
 }
 
-/// Saves a trio for the profile over the given decks (or three fresh ones) and returns its id.
 async fn save_trio_for(
     app: &App,
     profile_id: &str,
@@ -221,12 +217,10 @@ async fn in_match_of(app: &App, profile_id: &str) -> Value {
         .unwrap_or(Value::Null)
 }
 
-/// A field a Rust row may leave absent or `null`: either reads as `null`.
 fn nullable(row: &Value, key: &str) -> Value {
     row.get(key).cloned().unwrap_or(Value::Null)
 }
 
-/// The deck the started match gave this profile's seat.
 async fn seat_deck(app: &App, match_id: &str, profile_id: &str) -> Value {
     let row = q!(app, matches_get(match_id))
         .map(|row| to_json(&row))
@@ -240,8 +234,7 @@ async fn seat_deck(app: &App, match_id: &str, profile_id: &str) -> Value {
     }
 }
 
-/// A ticket written straight into the store; `enqueuedAt` is an offset from the clock's now, so the
-/// widening window sees the wait the test intends.
+/// A ticket written straight into the store; `enqueuedAt` is an offset from the clock's now.
 struct SeedTicket<'a> {
     id: &'a str,
     profile_id: &'a str,
@@ -254,7 +247,6 @@ async fn seed_ticket(app: &App, input: SeedTicket<'_>) -> Value {
     seed_ticket_stamped(app, input, &app.catalog.version).await
 }
 
-/// `seed_ticket` for a ticket enqueued under `catalog_version`, as a wait that began before a patch is.
 async fn seed_ticket_stamped(app: &App, input: SeedTicket<'_>, catalog_version: &str) -> Value {
     fake_lock(app)
         .await
@@ -289,7 +281,6 @@ async fn seed_ticket_stamped(app: &App, input: SeedTicket<'_>, catalog_version: 
 /// R5159000: a catalog version no running server holds, the stamp of a ticket enqueued before a patch.
 pub(crate) const OLDER_CATALOG: &str = "v-before-the-patch";
 
-/// R5159000: the ticket as enqueued before a deploy, restamped with `OLDER_CATALOG`.
 pub(crate) async fn restamp_older(app: &App, ticket_id: &str) {
     let mut data = fake_lock(app).await;
     let row = data
@@ -301,15 +292,14 @@ pub(crate) async fn restamp_older(app: &App, ticket_id: &str) {
     row.catalog_version = OLDER_CATALOG.to_string();
 }
 
-/// A frozen trio whose every name says whose it is, over three legal decks.
 fn trio_named(owner: &str) -> Value {
     let decks = decks_from();
     let deck = |n: usize| json!({ "name": format!("{owner} {n}"), "cards": decks[n - 1] });
     json!({ "name": format!("{owner}'s trio"), "decks": [deck(1), deck(2), deck(3)] })
 }
 
-/// The two profile ids of every match the sweeps created, each pair sorted: R166's tests pair by
-/// age and window, and R1989000's coin seats the pair, so seat order is the coin's to decide.
+/// The two profile ids of every match the sweeps created, each pair sorted: R1989000's coin seats the
+/// pair, so seat order is the coin's to decide.
 async fn paired_profiles(app: &App) -> Vec<Value> {
     matches_table(app)
         .await
@@ -355,7 +345,6 @@ fn series_with(app: &App, p1: &str, p2: &str, status: &str) -> Value {
     })
 }
 
-/// Saves a deck through `PUT /api/decks/:id`, the endpoint a player would use.
 async fn save(app: &Arc<App>, token: &str, deck_id: &str, cards: &[String], portrait: Option<&str>) -> u16 {
     let mut body = json!({ "name": "The deck", "cards": cards, "catalogVersion": app.catalog.version });
     if let Some(portrait) = portrait {
@@ -366,8 +355,7 @@ async fn save(app: &Arc<App>, token: &str, deck_id: &str, cards: &[String], port
         .0
 }
 
-/// R1827000: `profile_id` owns `portraits` on its account, as a pack's drop leaves them, so a deck's
-/// save may name them.
+/// R1827000: `profile_id` owns `portraits`, as a pack's drop leaves them, so a deck's save may name them.
 async fn own_portraits(app: &App, profile_id: &str, portraits: &[PortraitId]) {
     let mut tx = app.db.begin(Some(profile_id)).await.expect("a transaction");
     for portrait in portraits {
@@ -389,7 +377,6 @@ async fn own_portraits(app: &App, profile_id: &str, portraits: &[PortraitId]) {
     tx.commit().await.expect("the commit");
 }
 
-/// The store's call log and a fault to raise in it.
 fn record_calls(
     app_data: &mut FakeData,
     fail: impl Fn(&[String], &str) -> bool + Send + Sync + 'static,
@@ -420,10 +407,8 @@ mod r165_queueing_with_no_saved_deck_at_all {
 
         let (status, body) = enqueue(&app, &token, &next_uuid()).await;
 
-        // A queue-time refusal the player fixes in the deckbuilder is a loadout failure: 422, like L1–L6.
         assert_eq!(body["error"]["code"], "loadout_invalid");
         assert_eq!(status, 422);
-        // A 404 would send a client after a route that works.
         assert_ne!(status, 404);
         assert_ne!(body["error"]["code"], "not_found");
         assert_ne!(body["error"]["code"], "stale_catalog");
@@ -435,7 +420,6 @@ mod r165_queueing_with_no_saved_deck_at_all {
 
     #[tokio::test(start_paused = true)]
     async fn r165s_control_the_same_profile_and_the_same_route_queue_fine_once_a_deck_is_saved() {
-        // Control: only the saved deck changes between the two calls.
         let app = test_app().await;
         let token = active_profile(&app, "builder", 1000.0).await;
         let deck_id = next_uuid();
@@ -459,7 +443,6 @@ mod r166_r108_which_qualifying_opponent_a_sweep_pairs {
 
     #[tokio::test(start_paused = true)]
     async fn r166_pairs_the_oldest_ticket_against_the_oldest_opponent_its_window_admits_not_the_closest() {
-        // R166 pairs `oldest` with `mid`, the oldest that qualifies, not with `near`, the closest in rating.
         let app = test_app().await;
         let oldest = (1000, 30_000);
         let mid = (1080, 20_000);
@@ -485,7 +468,6 @@ mod r166_r108_which_qualifying_opponent_a_sweep_pairs {
         assert_eq!(made, 1);
         assert_eq!(paired_profiles(&app).await, vec![json!(["mid", "oldest"])]);
 
-        // The closer-rated newcomer still waits: a closest-rating matcher would have left `mid`.
         let still_waiting = ticket(&app, "t-near").await;
         assert_eq!(still_waiting["status"], "open");
         assert_eq!(still_waiting["matchId"], Value::Null);
@@ -494,7 +476,6 @@ mod r166_r108_which_qualifying_opponent_a_sweep_pairs {
 
     #[tokio::test(start_paused = true)]
     async fn r166_pairs_the_oldest_ticket_first_when_two_pairs_are_available_in_one_sweep() {
-        // Four tickets, all mutually in window, so the only question is the order the sweep works in.
         let app = test_app().await;
         for (id, profile_id, rating, waited_ms) in [
             ("t-1", "first", 1000, 40_000),
@@ -534,7 +515,6 @@ mod r166_r108_which_qualifying_opponent_a_sweep_pairs {
         let zebra = (1010, 5_000);
         let alpha = (1020, 5_000);
 
-        // PREMISE: both tied candidates qualify, so the loser loses on its id alone.
         expect_qualifies(oldest, zebra);
         expect_qualifies(oldest, alpha);
 
@@ -549,7 +529,6 @@ mod r166_r108_which_qualifying_opponent_a_sweep_pairs {
         seed_ticket(&app, t("t-zebra", "zebra", zebra)).await;
         seed_ticket(&app, t("t-alpha", "alpha", alpha)).await;
 
-        // PREMISE: the store hands them over in insertion order, so the assertion is about `try_pair`'s sort.
         let open: Vec<Value> = to_json(&q!(app, tickets_list_open()))
             .as_array()
             .map(|rows| rows.iter().map(|row| row["id"].clone()).collect())
@@ -563,7 +542,6 @@ mod r166_r108_which_qualifying_opponent_a_sweep_pairs {
 
     #[tokio::test(start_paused = true)]
     async fn r166_stays_inside_95s_window_an_opponent_both_windows_refuse_is_not_paired_at_all() {
-        // Control: oldest-first never drags in someone the window excludes (both windows ±100, gap 300).
         let app = test_app().await;
         seed_ticket(
             &app,
@@ -592,11 +570,11 @@ mod r166_r108_which_qualifying_opponent_a_sweep_pairs {
         assert!(matches_table(&app).await.is_empty());
         assert_eq!(open_count(&app).await, 2);
 
-        // …and once both windows have widened past the gap, the same two pair (§9.5; R640001 stops them
-        // at MAX_FAIR_GAP, still past it).
+        // Once both windows have widened past the gap, the same two pair (§9.5; R640001 stops them at
+        // MAX_FAIR_GAP, still past it).
         tokio::time::advance(Duration::from_millis(120_000)).await;
-        // SPEC §11 R897000: the wait outlasts a presence window, and live clients poll through it,
-        // so both are heard from before the sweep judges them.
+        // SPEC §11 R897000: the wait outlasts a presence window, and live clients poll through it, so
+        // both are heard from before the sweep judges them.
         app.queue_presence.touch("low", now_ms());
         app.queue_presence.touch("high", now_ms());
         assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
@@ -612,8 +590,6 @@ mod r897000_an_abandoned_ticket_expires_before_it_seats_anyone {
     #[tokio::test(start_paused = true)]
     async fn r897000_stale_tickets_are_canceled_by_the_sweep_and_pair_nobody() {
         let app = test_app().await;
-        // PREMISE: the two would pair at once — same rating, same instant — so what follows is
-        // the expiry, not the window.
         for (id, profile_id) in [("t-gone-1", "gone-1"), ("t-gone-2", "gone-2")] {
             seed_ticket(
                 &app,
@@ -655,7 +631,6 @@ mod r897000_an_abandoned_ticket_expires_before_it_seats_anyone {
             )
             .await;
         }
-        // Three waits of half a window, heard from after each: never silent a full window.
         for _ in 0..3 {
             tokio::time::advance(Duration::from_millis(6_000)).await;
             app.queue_presence.touch("kept-1", now_ms());
@@ -684,10 +659,8 @@ mod r897000_an_abandoned_ticket_expires_before_it_seats_anyone {
         )
         .await;
         tokio::time::advance(Duration::from_millis((QUEUE_TICKET_STALE_MS - 1_000) as u64)).await;
-        // The queued client's own poll: a signed-in read with no queue body at all.
         let (status, _) = request(&app, "GET", "/api/auth/me", &token, None).await;
         assert_eq!(status, 200);
-        // Silent ever since, but heard from a window ago: still open, and still alone.
         tokio::time::advance(Duration::from_millis(6_000)).await;
 
         let report = try_pair(&app).await.expect("a sweep");
@@ -713,12 +686,10 @@ mod r897000_an_abandoned_ticket_expires_before_it_seats_anyone {
         None
     }
 
-    /// The gap, and the seconds the widening window takes to reach it (R640001).
     const WINDOW_GAP: i64 = RATING_WINDOW_START + 3 * RATING_WINDOW_WIDEN_BY;
     const WINDOW_REACHES_GAP_AFTER_SECONDS: i64 =
         (WINDOW_GAP - RATING_WINDOW_START) / RATING_WINDOW_WIDEN_BY * RATING_WINDOW_WIDEN_EVERY_SECONDS;
 
-    /// PREMISE of the test that waits it out: the wait is longer than the TTL.
     const _: () = assert!(WINDOW_REACHES_GAP_AFTER_SECONDS * 1_000 > QUEUE_TICKET_STALE_MS);
 
     async fn seed_far_apart(app: &App, ids: [(&str, &str, i64); 2]) {
@@ -748,7 +719,6 @@ mod r897000_an_abandoned_ticket_expires_before_it_seats_anyone {
 
         let paired_after = sweep_every_poll(&app, &["near", "far"]).await;
 
-        // The wait runs past `QUEUE_TICKET_STALE_MS` (below), and both are still there at its end.
         assert_eq!(paired_after, Some(WINDOW_REACHES_GAP_AFTER_SECONDS));
         assert_eq!(paired_profiles(&app).await.len(), 1);
     }
@@ -762,7 +732,6 @@ mod r897000_an_abandoned_ticket_expires_before_it_seats_anyone {
         )
         .await;
 
-        // `far` is an API-only client that enqueued and never asked for anything again.
         let paired_after = sweep_every_poll(&app, &["near"]).await;
 
         assert_eq!(paired_after, None);
@@ -774,7 +743,6 @@ mod r897000_an_abandoned_ticket_expires_before_it_seats_anyone {
     #[tokio::test(start_paused = true)]
     async fn r897000_the_sweep_forgets_a_profile_with_no_ticket_unheard_for_a_window() {
         let app = test_app().await;
-        // No ticket at all: the sweep still tidies before its empty-queue return.
         app.queue_presence.touch("browsed", now_ms());
         tokio::time::advance(Duration::from_millis((QUEUE_TICKET_STALE_MS + 1) as u64)).await;
         app.queue_presence.touch("fresh", now_ms());
@@ -789,7 +757,6 @@ mod r897000_an_abandoned_ticket_expires_before_it_seats_anyone {
     async fn r897000_the_sweep_judges_a_ticket_on_its_owners_entry_before_forgetting_it() {
         let app = test_app().await;
         tokio::time::advance(Duration::from_millis((QUEUE_TICKET_STALE_MS + 1) as u64)).await;
-        // PREMISE: `enqueued_at` is now, so only the owner's entry, heard a window ago, makes it stale.
         seed_ticket(
             &app,
             SeedTicket {
@@ -832,9 +799,9 @@ mod r897000_an_abandoned_ticket_expires_before_it_seats_anyone {
         assert_eq!(after["queued"], false);
     }
 
-    /// A restarted server judges nothing until it has listened one window: a ticket enqueued long before it
-    /// started, that it has never heard from, stays open through its first window, and the first sweep after
-    /// the window cancels it.
+    /// A restarted server judges nothing until it has listened one window: a ticket enqueued long before
+    /// it started, never heard from, stays open through its first window, and the first sweep after the
+    /// window cancels it.
     #[tokio::test(start_paused = true)]
     async fn r897000_a_restarted_server_cancels_no_ticket_before_it_has_listened_one_window() {
         let app = test_app().await;
@@ -873,9 +840,9 @@ mod r5159000_a_ticket_from_before_a_patch_ends_at_the_next_sweep {
         assert!(!app.queue_presence.expiry_due(now_ms()));
     }
 
-    /// One ticket stamped `OLDER_CATALOG` and one on the running catalog, the two of `mode` and one
-    /// rating at the same instant, so each would pair with the other were it not for the stamp; the
-    /// sweep that follows cancels the older, makes nothing and leaves the current open.
+    /// One ticket stamped `OLDER_CATALOG` and one on the running catalog, of `mode` and one rating at the
+    /// same instant, so each would pair with the other were it not for the stamp; the sweep cancels the
+    /// older, makes nothing and leaves the current open.
     async fn older_and_current_ticket_of(mode: &str) {
         let app = test_app().await;
         assert_inside_the_listening_window(&app);
@@ -911,7 +878,6 @@ mod r5159000_a_ticket_from_before_a_patch_ends_at_the_next_sweep {
         let ticket_id = queued["ticketId"].as_str().expect("the ticket's id").to_string();
         let (_, during) = request(&app, "GET", "/api/auth/me", &token, None).await;
         assert_eq!(during["queued"], true);
-        // The wait began before the deploy: its stamp is the earlier build's.
         restamp_older(&app, &ticket_id).await;
         assert_inside_the_listening_window(&app);
 
@@ -981,8 +947,8 @@ mod r5159000_a_ticket_from_before_a_patch_ends_at_the_next_sweep {
             OLDER_CATALOG,
         )
         .await;
-        // A newer server has booted: this one's sweep runs until it is stopped, but the queue is the
-        // newer one's, whose version it may not share.
+        // A newer server has booted: this one's sweep runs until stopped, but the queue is the newer one's,
+        // whose version it may not share.
         fake_lock(&app).await.tables.seat_epoch += 1;
 
         let report = try_pair(&app).await.expect("a sweep");
@@ -1031,7 +997,6 @@ mod r167_r108_r143_how_a_player_leaves_the_queue {
         let [deck, ..] = decks_from();
         let deck_id = save_deck_for(&app, "twice", &deck, "twice's deck").await;
 
-        // PREMISE: cancel the real thing first, so "cancelled: false" means "already gone".
         let ticket_id = enqueue(&app, &token, &deck_id).await.1["ticketId"]
             .as_str()
             .unwrap_or("")
@@ -1061,7 +1026,6 @@ mod r167_r108_r143_how_a_player_leaves_the_queue {
             .to_string();
         let (_, paired) = enqueue(&app, &two, &deck_two).await;
 
-        // PREMISE: the race R167 is about happened: the sweeper on enqueue paired them.
         assert_eq!(paired["status"], "matched");
         assert_ne!(paired["matchId"], Value::Null);
         assert_eq!(ticket(&app, &first_ticket).await["status"], "matched");
@@ -1091,7 +1055,6 @@ mod r167_r108_r143_how_a_player_leaves_the_queue {
 
     #[tokio::test(start_paused = true)]
     async fn r167s_cancel_is_94_gated_like_the_rest_of_the_queue_a_pending_account_gets_403() {
-        // Control: `DELETE /api/queue` answers `cancelled: false` only for a ticket that is not there.
         let app = test_app().await;
         let token = pending_profile(&app, "pending").await;
 
@@ -1102,7 +1065,6 @@ mod r167_r108_r143_how_a_player_leaves_the_queue {
     }
 }
 
-// §9.4's gate on the queue (BUILD M6-T1)
 
 /// BUILD M6-T1, §9.4: pending accounts cannot call queue endpoints (403); R167 governs leaving.
 mod section_94s_gate_on_the_queue {
@@ -1115,7 +1077,6 @@ mod section_94s_gate_on_the_queue {
             .filter(|route| route.1 == "/api/queue")
             .map(|route| (route.0.to_string(), matches!(route.2, AuthLevel::Active)))
             .collect();
-        // `src/api/queue.rs` leaves the 403 to §9.4's gate, which holds only while these say `Active`.
         assert_eq!(
             declared,
             vec![("POST".to_string(), true), ("DELETE".to_string(), true)]
@@ -1139,7 +1100,6 @@ mod section_94s_gate_on_the_queue {
 
     #[tokio::test(start_paused = true)]
     async fn the_control_the_same_profile_and_the_same_request_queue_fine_once_the_account_is_active() {
-        // Control: the deck is saved first in both calls, so only `status` differs.
         let app = test_app().await;
         let token = pending_profile(&app, "activating").await;
         let [deck, ..] = decks_from();
@@ -1155,7 +1115,6 @@ mod section_94s_gate_on_the_queue {
     }
 }
 
-// §9.4 / §9.5 / §9.8 — the deck is frozen into the ticket
 
 /// §9.8, §9.4: a deck saved after enqueue does not reach the ticket. Each case has its control: the save
 /// moved before enqueue, so deck B plays.
@@ -1172,7 +1131,6 @@ mod section_98_decks_are_frozen_into_the_queue_ticket {
         assert_eq!(save(&app, &swapper, &deck_id, &frozen, None).await, 200);
         let rival_deck = save_deck_for(&app, "rival", &rival_cards, "rival's deck").await;
 
-        // PREMISE: the two decks share no card, so a match on the new deck could not look the same.
         assert!(!frozen.is_empty());
         assert!(frozen.iter().all(|card_id| !substitute.contains(card_id)));
 
@@ -1182,7 +1140,6 @@ mod section_98_decks_are_frozen_into_the_queue_ticket {
         assert_eq!(ticket(&app, &ticket_id).await["deck"], json!(frozen));
 
         assert_eq!(save(&app, &swapper, &deck_id, &substitute, None).await, 200);
-        // PREMISE: the save landed; a rejected save would make every assertion below pass vacuously.
         let saved = q!(app, decks_get(&deck_id))
             .map(|deck| to_json(&deck))
             .unwrap_or(Value::Null);
@@ -1193,7 +1150,6 @@ mod section_98_decks_are_frozen_into_the_queue_ticket {
         assert_eq!(paired["status"], "matched");
         let match_id = paired["matchId"].as_str().expect("a match id").to_string();
 
-        // §9.4, §9.5: the match runs the deck the ticket froze, not the one the player is holding now.
         assert_eq!(seat_deck(&app, &match_id, "swapper").await, json!(frozen));
         let row = q!(app, matches_get(&match_id))
             .map(|row| to_json(&row))
@@ -1207,8 +1163,7 @@ mod section_98_decks_are_frozen_into_the_queue_ticket {
 
     #[tokio::test(start_paused = true)]
     async fn the_control_the_same_swap_made_before_the_enqueue_is_the_deck_the_match_uses() {
-        // Control: the save moves before enqueue, so the match uses deck B; else the test above could pass
-        // on a queue that ignored saved decks.
+        // Control: the save moves before enqueue, so the match uses deck B.
         let app = test_app().await;
         let swapper = active_profile(&app, "early", 1000.0).await;
         let rival = active_profile(&app, "late", 1000.0).await;
@@ -1248,7 +1203,6 @@ mod r257_queue_modes {
         tokio::time::advance(Duration::from_millis(1_000)).await;
         let younger = save_deck_for(&app, "legacy", &two, "younger").await;
 
-        // The legacy `{ deckIndex }` body, with no mode, is gone; it queues nothing (SURFACE §11.3).
         let (status, _) = enqueue_with(&app, &legacy, json!({ "deckIndex": 1 })).await;
         assert_eq!(status, 400);
         assert!(tickets_table(&app).await.is_empty());
@@ -1268,12 +1222,11 @@ mod r257_queue_modes {
             matches_table(&app).await.first().map(|row| row["id"].clone()),
             Some(json!(match_id))
         );
-        // R604: a match the queue paired is ranked.
         let row = q!(app, matches_get(&match_id))
             .map(|row| to_json(&row))
             .unwrap_or(Value::Null);
+        // R604: a match the queue paired is ranked; R376: its mode is read off the tickets.
         assert_eq!(row["ranked"], true);
-        // R376: the mode its game record is filed under is read off the tickets it was paired from.
         assert_eq!(to_json(&q!(app, matches_mode_of(&match_id))), json!("bo1"));
 
         assert_eq!(seat_deck(&app, &match_id, "modern").await, json!(one));
@@ -1285,7 +1238,6 @@ mod r257_queue_modes {
 
     #[tokio::test(start_paused = true)]
     async fn r257_never_pairs_tickets_of_different_modes_however_long_they_have_waited() {
-        // Same rating, long waits: every window admits every ticket, so only the mode can stop a pairing.
         let app = test_app().await;
         seed_ticket(
             &app,
@@ -1385,14 +1337,13 @@ mod r257_queue_modes {
         assert_eq!(second["mode"], "bo3");
         assert_eq!(second["matchId"], Value::Null);
         assert_eq!(second["seriesId"], series["id"]);
-        // R604: a series the queue paired is ranked.
         assert_eq!(series["ranked"], true);
         let sides: Vec<Value> = series["sides"]
             .as_array()
             .map(|sides| sides.iter().map(|side| side["profileId"].clone()).collect())
             .unwrap_or_default();
-        // R1989000: sides index 0 is the coin winner on the seed base, not the older ticket;
-        // each side carries its own profile's trio.
+        // R263: game 1's match id is the one the claim reserved. R1989000: sides index 0 is the coin winner
+        // on the seed base, not the older ticket.
         let older_is_p1 = seat_coin_p1_first("series-seed");
         let (first, second) = if older_is_p1 {
             ("older", "younger")
@@ -1407,12 +1358,10 @@ mod r257_queue_modes {
             assert_eq!(series["sides"][0]["trio"]["name"], "younger's trio");
             assert_eq!(series["sides"][1]["trio"], frozen["trio"]);
         }
-        // R263: game 1's match id is the one the claim reserved on both tickets.
         assert_eq!(
             series["nextMatchId"],
             ticket(&app, &first_ticket).await["matchId"]
         );
-        // R143: the seed the older ticket brought is the series' seed base.
         assert_eq!(series["seedBase"], "series-seed");
         assert_eq!(e2e_seed_count(), 0);
         assert!(
@@ -1464,7 +1413,6 @@ mod r640001_the_window_stops_at_max_fair_gap {
         assert_eq!(try_pair(&app).await.expect("a sweep").made, 0);
         assert!(matches_table(&app).await.is_empty());
 
-        // Control: one exactly MAX_FAIR_GAP away whose window has reached it pairs with the oldest.
         seed_ticket(
             &app,
             t(
@@ -1490,7 +1438,6 @@ mod r640001_the_window_stops_at_max_fair_gap {
 mod r640002_the_queue_readout {
     use super::*;
 
-    /// Two tickets of `mode` that waited `waits_ms`, claimed together now, as a sweep claims a pair.
     async fn claimed_pair(app: &App, ids: [&str; 2], mode: &str, waits_ms: [i64; 2]) {
         for (id, waited_ms) in ids.into_iter().zip(waits_ms) {
             seed_ticket(
@@ -1509,7 +1456,6 @@ mod r640002_the_queue_readout {
         assert!(q!(app, tickets_claim_pair(ids[0], ids[1], &match_id, now_ms())));
     }
 
-    /// A game between `players` that ended now.
     async fn ended(app: &App, match_id: &str, players: [&str; 2]) {
         q!(
             app,
@@ -1533,7 +1479,6 @@ mod r640002_the_queue_readout {
         assert_eq!(expected_wait_seconds(&[0; 5]), Some(10));
         assert_eq!(expected_wait_seconds(&[29_999; 5]), Some(30));
         assert_eq!(expected_wait_seconds(&[30_000; 5]), Some(40));
-        // The upper quartile, not the longest: three waits in four are under it.
         assert_eq!(
             expected_wait_seconds(&[1_000, 2_000, 3_000, 4_000, 5_000, 6_000, 7_000, 300_000]),
             Some(10)
@@ -1544,19 +1489,17 @@ mod r640002_the_queue_readout {
     async fn r640002_reports_each_mode_s_expected_wait_and_the_last_hour_s_games_and_nothing_else() {
         let app = test_app().await;
         let token = active_profile(&app, "watcher", 1000.0).await;
-        // Just over the window ago: an All Random pair claimed and a game ended. Counted, the pair would
-        // give All Random six waits, enough for an expected wait, and the games would be four.
+        // Just over the window ago: counted, the pair would give All Random six waits, enough for an
+        // expected wait, and the games would be four.
         claimed_pair(&app, ["t-old-1", "t-old-2"], "random", [1_000, 2_000]).await;
         ended(&app, "m-old", ["t-old-1", "t-old-2"]).await;
         tokio::time::advance(Duration::from_secs(QUEUE_READOUT_WINDOW_SECONDS as u64 + 1)).await;
 
-        // In the window: six Best-of-1 waits claimed in pairs, and two All Random pairs.
         claimed_pair(&app, ["t-1", "t-2"], "bo1", [4_000, 8_000]).await;
         claimed_pair(&app, ["t-3", "t-4"], "bo1", [12_000, 16_000]).await;
         claimed_pair(&app, ["t-5", "t-6"], "bo1", [21_000, 26_000]).await;
         claimed_pair(&app, ["t-r1", "t-r2"], "random", [5_000, 5_000]).await;
         claimed_pair(&app, ["t-r3", "t-r4"], "random", [5_000, 5_000]).await;
-        // A ticket still open and one canceled have waited for nothing.
         for id in ["t-open", "t-gone"] {
             seed_ticket(
                 &app,
@@ -1571,7 +1514,6 @@ mod r640002_the_queue_readout {
             .await;
         }
         q!(app, tickets_cancel("t-gone", now_ms()));
-        // Three games, one of them against a ladder bot.
         fake_lock(&app)
             .await
             .seed_profile(json!({ "id": "a-bot", "kind": "bot" }));
@@ -1582,8 +1524,7 @@ mod r640002_the_queue_readout {
         let (status, body) = request(&app, "GET", "/api/queue/population", &token, None).await;
 
         assert_eq!(status, 200);
-        // Best of 1's upper quartile is the 21 s wait, so under 30 s; All Random's four waits are too
-        // few; Conquest has none.
+        // Best of 1's upper quartile is the 21 s wait, so under 30 s; All Random's four waits are too few.
         assert_eq!(
             body,
             json!({
@@ -1613,7 +1554,7 @@ mod r640002_the_queue_readout {
         assert_eq!(first, empty);
         assert_eq!(reads(), (1, 1));
 
-        // A game ends, but the next readout inside the TTL answers what was kept, reading nothing.
+        // A game ends, but the next readout inside the TTL answers what was kept.
         claimed_pair(&app, ["t-1", "t-2"], "bo1", [4_000, 8_000]).await;
         ended(&app, "m-1", ["t-1", "t-2"]).await;
         tokio::time::advance(
@@ -1625,7 +1566,6 @@ mod r640002_the_queue_readout {
         assert_eq!(kept, empty);
         assert_eq!(reads(), (1, 1));
 
-        // Once the TTL has run, the next readout counts again and sees the game.
         tokio::time::advance(Duration::from_millis(1)).await;
         let (status, recounted) = request(&app, "GET", "/api/queue/population", &token, None).await;
         assert_eq!(status, 200);
@@ -1668,7 +1608,6 @@ mod r258_all_random {
         let app = test_app().await;
         let one = active_profile(&app, "rng-one", 1000.0).await;
         let two = active_profile(&app, "rng-two", 1000.0).await;
-        // PREMISE: neither player has saved anything; a Best-of-1 enqueue would be refused (R165).
         for id in ["rng-one", "rng-two"] {
             assert!(
                 to_json(&q!(app, decks_list(id)))
@@ -1684,7 +1623,7 @@ mod r258_all_random {
             ticket(&app, first["ticketId"].as_str().unwrap_or("")).await["deck"],
             json!([])
         );
-        // R1989000's coin seats the older ticket (R166), so the first enqueue is aged 1 ms (ids are random).
+        // R1989000's coin seats the older ticket (R166), so the first enqueue is aged 1 ms.
         tokio::time::advance(Duration::from_millis(1)).await;
 
         let (_, second) = enqueue_with(&app, &two, json!({ "mode": "random" })).await;
@@ -1696,14 +1635,13 @@ mod r258_all_random {
         let row = q!(app, matches_get(&match_id))
             .map(|row| to_json(&row))
             .expect("the match row");
-        // R604: a match the queue paired is ranked — All Random included.
         assert_eq!(row["ranked"], true);
         assert_eq!(to_json(&q!(app, matches_mode_of(&match_id))), json!("random"));
         let seed = row["seed"].as_str().expect("a seed").to_string();
         let p1_deck = json!(deal_random_deck(&format!("{seed}:p1-deck"), None));
         let p2_deck = json!(deal_random_deck(&format!("{seed}:p2-deck"), None));
-        // R1989000: the coin on the match seed seats the older ticket; each seat's deal leans on
-        // its own ticket's pick.
+        // R1989000: the coin on the match seed seats the older ticket; each seat's deal leans on its own
+        // ticket's pick.
         let one_is_p1 = seat_coin_p1_first(&seed);
         let (one_deck, two_deck) = if one_is_p1 {
             (p1_deck.clone(), p2_deck.clone())
@@ -1713,7 +1651,6 @@ mod r258_all_random {
         assert_eq!(seat_deck(&app, &match_id, "rng-one").await, one_deck);
         assert_eq!(seat_deck(&app, &match_id, "rng-two").await, two_deck);
         assert_ne!(p1_deck, p2_deck);
-        // Frozen into the match row, so `(seed, decks, log)` replays it.
         assert_eq!(row["decks"], json!([p1_deck, p2_deck]));
     }
 
@@ -1725,7 +1662,7 @@ mod r258_all_random {
         let two = active_profile(&app, "pin-two", 1000.0).await;
 
         enqueue_with(&app, &one, json!({ "mode": "random", "seed": "spec-seed" })).await;
-        // R1989000's coin seats the older ticket (R166), so the first enqueue is aged 1 ms (ids are random).
+        // R1989000's coin seats the older ticket (R166), so the first enqueue is aged 1 ms.
         tokio::time::advance(Duration::from_millis(1)).await;
         let (_, paired) = enqueue_with(&app, &two, json!({ "mode": "random" })).await;
         let match_id = paired["matchId"].as_str().expect("a match id").to_string();
@@ -1734,7 +1671,6 @@ mod r258_all_random {
             .map(|row| to_json(&row))
             .expect("the match row");
         assert_eq!(row["seed"], "spec-seed");
-        // R1989000: the older ticket's seat is the coin's on the pinned seed.
         let one_is_p1 = seat_coin_p1_first("spec-seed");
         let (one_stream, two_stream) = if one_is_p1 {
             ("spec-seed:p1-deck", "spec-seed:p2-deck")
@@ -1757,7 +1693,6 @@ mod r258_all_random {
 mod r1372_more_cards_from_the_newest_set {
     use super::*;
 
-    /// How many of a dealt deck's cards are of the newest set that ships (R1371).
     fn newest_in(deck: &Value) -> usize {
         let newest = newest_shipped_set();
         deck.as_array()
@@ -1782,13 +1717,12 @@ mod r1372_more_cards_from_the_newest_set {
 
         let (status, first) = enqueue_with(&app, &one, json!({ "mode": "random", "leanNewest": true })).await;
         assert_eq!(status, 200, "{first}");
-        // The ask waits in the ticket, as a Best-of-1 deck would (migration 0036's column, R924000:
-        // an older client's `leanNewest: true` is the pick "newest").
+        // The ask waits in the ticket as a Best-of-1 deck would (migration 0036's column, R924000: an older
+        // client's `leanNewest: true` is the pick "newest").
         assert_eq!(
             ticket(&app, first["ticketId"].as_str().unwrap_or("")).await["leanSet"],
             "newest"
         );
-        // R1989000's coin seats the older ticket (R166), as in R258's test above.
         tokio::time::advance(Duration::from_millis(1)).await;
         let (_, second) = enqueue_with(&app, &two, json!({ "mode": "random" })).await;
         assert_eq!(
@@ -1801,8 +1735,7 @@ mod r1372_more_cards_from_the_newest_set {
             .map(|row| to_json(&row))
             .expect("the match row");
         let seed = row["seed"].as_str().expect("a seed").to_string();
-        // R1989000: the coin seats the older ticket; each seat's deal leans on its own ticket's
-        // pick, the asking seat on the newest set and the other on nothing.
+        // R1989000: the coin seats the older ticket; each seat's deal leans on its own ticket's pick.
         let one_is_p1 = seat_coin_p1_first(&seed);
         let (one_stream, two_stream) = if one_is_p1 {
             ("p1-deck", "p2-deck")
@@ -1816,14 +1749,13 @@ mod r1372_more_cards_from_the_newest_set {
         let plain = json!(deal_random_deck(&format!("{seed}:{two_stream}"), None));
         assert_eq!(seat_deck(&app, &match_id, "lean-one").await, leaned);
         assert_eq!(seat_deck(&app, &match_id, "lean-two").await, plain);
-        // Frozen into the match row like any dealt deck, so `(seed, decks, log)` replays it (R258).
         let (p1_deck, p2_deck) = if one_is_p1 {
             (leaned.clone(), plain.clone())
         } else {
             (plain.clone(), leaned.clone())
         };
         assert_eq!(row["decks"], json!([p1_deck, p2_deck]));
-        // R1370: at least half of the asking seat's deck is of the newest set.
+        // R1370: at least half of the asking seat's deck is of the newest set (R1371).
         let floor =
             (f64::from(jackioh_engine::config::DECK_SIZE) * jackioh_ai::AI_DECK.lean_min_share).ceil();
         assert!(newest_in(&leaned) as f64 >= floor, "{leaned}");
@@ -1849,7 +1781,6 @@ mod r1372_more_cards_from_the_newest_set {
         );
     }
 
-    /// How many of a dealt deck's cards are of `set`.
     fn of_set(deck: &Value, set: jackioh_engine::SetName) -> usize {
         deck.as_array()
             .map(|ids| {
@@ -1879,7 +1810,6 @@ mod r1372_more_cards_from_the_newest_set {
             "Classic"
         );
         tokio::time::advance(Duration::from_millis(1)).await;
-        // A ticket that leans on another set pairs with it all the same.
         let (_, second) = enqueue_with(&app, &two, json!({ "mode": "random", "leanSet": "newest" })).await;
         assert_eq!(second["status"], "matched", "{second}");
 
@@ -1888,7 +1818,6 @@ mod r1372_more_cards_from_the_newest_set {
             .map(|row| to_json(&row))
             .expect("the match row");
         let seed = row["seed"].as_str().expect("a seed").to_string();
-        // R1989000: the coin seats the older ticket; each seat's deal leans on its own ticket's set.
         let one_is_p1 = seat_coin_p1_first(&seed);
         let (one_stream, two_stream) = if one_is_p1 {
             ("p1-deck", "p2-deck")
@@ -1905,7 +1834,6 @@ mod r1372_more_cards_from_the_newest_set {
         ));
         assert_eq!(seat_deck(&app, &match_id, "pick-one").await, classic);
         assert_eq!(seat_deck(&app, &match_id, "pick-two").await, newest);
-        // R1370's floor holds for any set the player picks, not only the newest.
         let floor =
             (f64::from(jackioh_engine::config::DECK_SIZE) * jackioh_ai::AI_DECK.lean_min_share).ceil();
         assert!(of_set(&classic, SetName::Classic) as f64 >= floor, "{classic}");
@@ -1928,7 +1856,6 @@ mod r1372_more_cards_from_the_newest_set {
             assert_eq!(status, 400, "{lean}: {refused}");
         }
         assert!(tickets_table(&app).await.is_empty());
-        // `leanSet` is read before an older client's `leanNewest`, so a body with both leans on the pick.
         let (status, queued) = enqueue_with(
             &app,
             &one,
@@ -1958,14 +1885,14 @@ mod a_paired_match_whose_start_fails {
         let deck_b = save_deck_for(&app, "starter-b", &second, "starter-b's deck").await;
 
         enqueue_with(&app, &one, json!({ "mode": "bo1", "deckId": deck_a })).await;
-        // The registry writes the match row only once the game has begun; refusing that write is a
-        // start that fails after the claim.
+        // The registry writes the match row only once the game has begun; refusing that write is a start
+        // that fails after the claim.
         let calls = record_calls(&mut *fake_lock(&app).await, |_, method| {
             method == "matches.create"
         });
 
-        // The claim won, the in-match transaction committed, and then the start failed — the pair
-        // is lost either way; what must NOT be lost is the players.
+        // The claim won, the in-match transaction committed, then the start failed: what must NOT be lost
+        // is the players.
         assert_eq!(
             enqueue_with(&app, &two, json!({ "mode": "bo1", "deckId": deck_b }))
                 .await
@@ -1983,7 +1910,6 @@ mod a_paired_match_whose_start_fails {
             assert_eq!(in_match_of(&app, id).await, Value::Null);
         }
 
-        // Free means free: the claimed ticket is never open, so a fresh enqueue is not blocked.
         fake_lock(&app).await.on_call = None;
         let (_, again) = enqueue_with(&app, &one, json!({ "mode": "bo1", "deckId": deck_a })).await;
         assert_eq!(again["status"], "open");
@@ -1999,8 +1925,7 @@ mod a_paired_match_whose_start_fails {
         let deck_b = save_deck_for(&app, "stranded-b", &second, "stranded-b's deck").await;
 
         enqueue_with(&app, &one, json!({ "mode": "bo1", "deckId": deck_a })).await;
-        // The start fails at `matches.create`, and the cleanup's conditional clears (R890000) fail too:
-        // both `profiles.setInMatch` and `profiles.clearInMatch` are refused.
+        // The start fails at `matches.create`, and the cleanup's conditional clears (R890000) fail too.
         record_calls(&mut *fake_lock(&app).await, |seen, method| {
             method == "matches.create"
                 || ((method == "profiles.setInMatch" || method == "profiles.clearInMatch")
@@ -2071,14 +1996,12 @@ mod a_paired_match_whose_start_fails {
             seen.iter().any(|method| method == "matches.discardOpen"),
             "calls: {seen:?}"
         );
-        // The transaction's half: nothing of the series remains, and no in-match flag was ever set.
         fake_lock(&app).await.on_call = None;
         assert!(series_table(&app).await.is_empty());
         for id in ["series-a", "series-b"] {
             assert_eq!(in_match_of(&app, id).await, Value::Null);
         }
 
-        // Free means free: the same player can queue straight back up.
         let (_, again) = enqueue_with(&app, &one, json!({ "mode": "bo3", "trioId": trio_a })).await;
         assert_eq!(again["status"], "open");
     }
@@ -2096,12 +2019,10 @@ mod r5418000_an_enqueue_sweep_outlives_its_request {
 
     use super::*;
 
-    /// How long a test waits on a step that comes at once when the code is right.
     const STUCK: Duration = Duration::from_secs(20);
 
     /// An enqueue of `token` whose request is cut off while its sweep's first store call after both
-    /// in-match flags have committed is held, which fails when `fail` once the hold lets go. Answers once
-    /// the sweep has ended on its own.
+    /// in-match flags have committed is held, which fails when `fail` once the hold lets go.
     async fn cut_off_enqueue(app: &Arc<App>, token: &str, body: Value, fail: bool) {
         let (entered_tx, entered) = mpsc::channel::<()>();
         let (release, release_rx) = mpsc::channel::<()>();
@@ -2129,7 +2050,6 @@ mod r5418000_an_enqueue_sweep_outlives_its_request {
         let request =
             tokio::spawn(async move { request(&task_app, "POST", "/api/queue", &token, Some(body)).await });
         entered.recv_timeout(STUCK).expect("the sweep reached its start");
-        // The request is cut off, as a client's timeout or a proxy closing the connection does.
         request.abort();
         assert!(request.await.is_err(), "the request was not cut off");
         release.send(()).expect("the sweep waits on the test");
@@ -2139,7 +2059,6 @@ mod r5418000_an_enqueue_sweep_outlives_its_request {
         fake_lock(app).await.on_call = None;
     }
 
-    /// Two active profiles with a saved deck each: `(tokens, deck ids)`.
     async fn starters(app: &Arc<App>) -> ([String; 2], [String; 2]) {
         let one = active_profile(app, "starter-a", 1000.0).await;
         let two = active_profile(app, "starter-b", 1000.0).await;
@@ -2182,7 +2101,6 @@ mod r5418000_an_enqueue_sweep_outlives_its_request {
         enqueue_with(&app, &one, json!({ "mode": "bo1", "deckId": deck_a })).await;
         cut_off_enqueue(&app, &two, json!({ "mode": "bo1", "deckId": deck_b }), true).await;
 
-        // No reaper and no clock: the sweep's own cleanup put everything back.
         for (token, profile) in [(&one, "starter-a"), (&two, "starter-b")] {
             assert_eq!(in_match_of(&app, profile).await, Value::Null);
             assert_eq!(app.seats.of(profile), None);
@@ -2193,7 +2111,6 @@ mod r5418000_an_enqueue_sweep_outlives_its_request {
             let (status, again) = enqueue_with(&app, token, json!({ "mode": "bo1", "deckId": deck })).await;
             assert_eq!(status, 200, "{again}");
             assert_eq!(again["status"], "open");
-            // Their own tickets pair with each other, so cancel before the next enqueue pairs them.
             let (status, _) = cancel(&app, token).await;
             assert_eq!(status, 200);
         }
@@ -2242,10 +2159,8 @@ mod r5418000_an_enqueue_sweep_outlives_its_request {
 mod a_failed_start_does_not_end_the_sweep {
     use super::*;
 
-    /// Unit conversion, not configuration: the fallback time speaks seconds.
     const MS_PER_SECOND: i64 = 1000;
 
-    /// Past the longest fallback time any ticket draws, so a lone ticket is always due its bot.
     fn past_any_fallback() -> i64 {
         (BOT_FALLBACK_MAX_SECONDS + 1) * MS_PER_SECOND
     }
@@ -2265,8 +2180,8 @@ mod a_failed_start_does_not_end_the_sweep {
         seed_ticket(&app, t("t-rnd-c", "rnd-c", 1000, 1_000, "random")).await;
         seed_ticket(&app, t("t-rnd-d", "rnd-d", 1000, 0, "random")).await;
 
-        // The registry writes the match row only once the game has begun; refusing that write
-        // once is a start that fails for the first pair only.
+        // The registry writes the match row only once the game has begun; refusing that write once is a
+        // start that fails for the first pair only.
         let _calls = record_calls(&mut *fake_lock(&app).await, |seen, method| {
             method == "matches.create" && !seen.iter().any(|previous| previous == "matches.create")
         });
@@ -2312,13 +2227,11 @@ mod a_failed_start_does_not_end_the_sweep {
             },
         )
         .await;
-        // Every `matches.create` fails: the seeded pair's start fails during the third player's
-        // own enqueue sweep.
+        // Every `matches.create` fails: the seeded pair's start fails during the third player's sweep.
         let _calls = record_calls(&mut *fake_lock(&app).await, |_, method| {
             method == "matches.create"
         });
 
-        // Rated far from the failing pair, so no window of this sweep admits it as an opponent.
         let third = active_profile(&app, "third", 1600.0).await;
         let [_, _, lone] = decks_from();
         let deck_id = save_deck_for(&app, "third", &lone, "third's deck").await;
@@ -2340,7 +2253,6 @@ mod a_failed_start_does_not_end_the_sweep {
             ..TestAppOptions::default()
         })
         .await;
-        // One ladder bot, rated with the people, on all day, dealt for this catalog.
         let bot: NewBot = from(json!({
             "profileId": "bot-fallback",
             "strength": 2,
@@ -2368,8 +2280,7 @@ mod a_failed_start_does_not_end_the_sweep {
             )
         );
 
-        // Two people who pair (and fail) first, plus one lone ticket past its fallback time that
-        // no person can pair with once the pair is taken.
+        // Two people who pair (and fail) first, plus one lone ticket past its fallback time.
         let past = past_any_fallback();
         let t = |id, profile_id, waited_ms| SeedTicket {
             id,
@@ -2401,7 +2312,6 @@ mod a_failed_start_does_not_end_the_sweep {
     }
 }
 
-// R642 — the portrait on the ticket and the seat
 
 /// R642, the queue half: a Best-of-1 ticket freezes its deck's portrait (§9.4, §9.8), All Random deals
 /// each seat's from the match seed (R258), and the match row keeps them seat-ordered.
@@ -2416,7 +2326,6 @@ mod r642_the_portrait_the_ticket_freezes_and_the_seed_deals {
         let deck_id = next_uuid();
         let rival_deck_id = next_uuid();
         let [mine, theirs, _] = decks_from();
-        // R1827000: a deck's save names only a portrait its account owns.
         own_portraits(&app, "swapper", &[PortraitId::Gary, PortraitId::Timmy]).await;
         own_portraits(&app, "rival", &[PortraitId::Shredder]).await;
         assert_eq!(save(&app, &swapper, &deck_id, &mine, Some("gary")).await, 200);
@@ -2425,23 +2334,19 @@ mod r642_the_portrait_the_ticket_freezes_and_the_seed_deals {
             200
         );
 
-        // Queue with the deck: its portrait freezes into the ticket here.
         let (_, queued) = enqueue_with(&app, &swapper, json!({ "mode": "bo1", "deckId": deck_id })).await;
         let ticket_id = queued["ticketId"].as_str().unwrap_or("").to_string();
         assert_eq!(queued["status"], "open");
         assert_eq!(ticket(&app, &ticket_id).await["portrait"], "gary");
 
-        // The re-save, while the ticket is still open, lands; the ticket does not move.
         assert_eq!(save(&app, &swapper, &deck_id, &mine, Some("timmy")).await, 200);
-        // PREMISE: the new portrait is what the deck holds now, so there is something to leak.
         let deck = q!(app, decks_get(&deck_id))
             .map(|deck| to_json(&deck))
             .unwrap_or(Value::Null);
         assert_eq!(deck["portrait"], "timmy");
         assert_eq!(ticket(&app, &ticket_id).await["portrait"], "gary");
-        // The first enqueue pairs first (R166: oldest first, ties on the ticket id; the server's ids
-        // are random, so a millisecond of the paused clock makes it older). The seats are R1989000's
-        // coin on the match seed.
+        // The first enqueue pairs first (R166: oldest first, ties on the ticket id; the server's ids are
+        // random, so a millisecond of the paused clock makes it older). Seats are R1989000's coin.
         tokio::time::advance(Duration::from_millis(1)).await;
 
         let (_, paired) = enqueue_with(&app, &rival, json!({ "mode": "bo1", "deckId": rival_deck_id })).await;
@@ -2464,7 +2369,6 @@ mod r642_the_portrait_the_ticket_freezes_and_the_seed_deals {
         let app = test_app().await;
         let one = active_profile(&app, "plain-one", 1000.0).await;
         let two = active_profile(&app, "plain-two", 1000.0).await;
-        // `save_deck_for` writes `portrait: null`: R641's default.
         let [first, second, _] = decks_from();
         let a = save_deck_for(&app, "plain-one", &first, "plain-one's deck").await;
         let b = save_deck_for(&app, "plain-two", &second, "plain-two's deck").await;
@@ -2491,12 +2395,10 @@ mod r642_the_portrait_the_ticket_freezes_and_the_seed_deals {
         let two = active_profile(&app, "rng-p2", 1000.0).await;
 
         enqueue_with(&app, &one, json!({ "mode": "random", "seed": "portrait-seed" })).await;
-        // R1989000's coin seats the older ticket (R166), so the first enqueue is aged 1 ms (ids are random).
         tokio::time::advance(Duration::from_millis(1)).await;
         let (_, paired) = enqueue_with(&app, &two, json!({ "mode": "random" })).await;
         assert_eq!(paired["status"], "matched");
 
-        // An All Random ticket freezes no deck and no portrait: both are the match's to deal.
         let portraits: Vec<Value> = tickets_table(&app)
             .await
             .iter()
@@ -2505,8 +2407,7 @@ mod r642_the_portrait_the_ticket_freezes_and_the_seed_deals {
         assert_eq!(portraits, vec![Value::Null, Value::Null]);
 
         let row = matches_table(&app).await.last().cloned().expect("the match row");
-        // PREMISE: the seed really is the one the enqueue supplied (R143); R1989000's coin on it
-        // seats the older ticket.
+        // PREMISE: the seed is the one the enqueue supplied (R143); R1989000's coin on it seats the older.
         assert_eq!(row["seed"], "portrait-seed");
         let one_is_p1 = seat_coin_p1_first("portrait-seed");
         let (first, second) = if one_is_p1 {
@@ -2515,7 +2416,6 @@ mod r642_the_portrait_the_ticket_freezes_and_the_seed_deals {
             ("rng-p2", "rng-p1")
         };
         assert_eq!(row["players"], json!([first, second]));
-        // Each seat's pick is `pick_portrait_from_seed` on its seat-keyed suffix, as the decks are dealt.
         let expected = json!([
             pick_portrait_from_seed("portrait-seed:portrait:p1"),
             pick_portrait_from_seed("portrait-seed:portrait:p2"),
@@ -2524,7 +2424,6 @@ mod r642_the_portrait_the_ticket_freezes_and_the_seed_deals {
     }
 }
 
-// R1834002 — the loadout the ticket freezes and the match keeps
 
 /// R1834002, the queue half: a Best-of-1 ticket freezes its deck's slots with the deck (as R642 does its
 /// portrait), and the match row keeps each seat's loadout resolved as the match begins: the deck's pick,
@@ -2535,7 +2434,6 @@ mod r1834002_the_loadout_the_ticket_freezes {
     use jackioh_server::cosmetics::{full_art_of, registry};
     use jackioh_server::economy::store::CardPicks;
 
-    /// Writes the `cosmetics` settings group through `PUT /api/settings`.
     async fn wear(app: &Arc<App>, token: &str, values: Value) {
         let (status, body) = request(
             app,
@@ -2548,7 +2446,6 @@ mod r1834002_the_loadout_the_ticket_freezes {
         assert_eq!(status, 200, "{body}");
     }
 
-    /// Saves a deck with its slots through `PUT /api/decks/:id`.
     async fn save_with_slots(app: &Arc<App>, token: &str, deck_id: &str, cards: &[String], slots: Value) {
         let mut body = json!({ "name": "The deck", "cards": cards, "catalogVersion": app.catalog.version });
         if let (Some(body), Some(slots)) = (body.as_object_mut(), slots.as_object()) {
@@ -2558,13 +2455,11 @@ mod r1834002_the_loadout_the_ticket_freezes {
         assert_eq!(status, 200, "{answer}");
     }
 
-    /// Picks for one card through `PUT /api/card-picks`.
     async fn pick(app: &Arc<App>, token: &str, body: Value) {
         let (status, answer) = request(app, "PUT", "/api/card-picks", token, Some(body)).await;
         assert_eq!(status, 200, "{answer}");
     }
 
-    /// Every kind's default, as a seat that froze nothing wears.
     fn defaults() -> Value {
         json!({
             "table": "table-tavern",
@@ -2603,7 +2498,6 @@ mod r1834002_the_loadout_the_ticket_freezes {
         let deck_id = next_uuid();
         let rival_deck_id = next_uuid();
 
-        // Deck and account cosmetic slot overrides; unpicked cards wear default (R1953001).
         save_with_slots(
             &app,
             &swapper,
@@ -2685,8 +2579,7 @@ mod r1834002_the_loadout_the_ticket_freezes {
         assert_eq!(paired["status"], "matched");
 
         let row = matches_table(&app).await.last().cloned().expect("the match row");
-        // R1989000: the coin on the match seed seats the pair; each seat's loadout travels with its
-        // profile.
+        // R1989000: the coin on the match seed seats the pair; each seat's loadout travels with its profile.
         let seed = row["seed"].as_str().unwrap_or_default().to_string();
         let dresser_is_p1 = seat_coin_p1_first(&seed);
         let (first, second) = if dresser_is_p1 {
@@ -2696,6 +2589,7 @@ mod r1834002_the_loadout_the_ticket_freezes {
         };
         assert_eq!(row["players"], json!([first, second]));
         // R3015005: the setting's full art frozen as the level it prints, Full art's first.
+        // Deck and account cosmetic slot overrides; unpicked cards wear default (R1953001).
         let mut cards = vec![
             json!({ "cardId": full_art_card, "fullArt": "version-full-art" }),
             json!({ "cardId": plain_card, "border": "border-bone" }),
@@ -2709,7 +2603,6 @@ mod r1834002_the_loadout_the_ticket_freezes {
                 "foil": "foil-none",
                 "finish": "finish-plain",
                 "border": "border-standard",
-                // R3335000: the four Starship kinds, each its default.
                 "starshipHull": "starship-hull-standard",
                 "starshipLivery": "starship-livery-standard",
                 "starshipTrail": "starship-trail-standard",
@@ -2738,7 +2631,6 @@ mod r1834002_the_loadout_the_ticket_freezes {
             json!({ "table": "table-wood", "cardBack": "card-back-starfield" }),
         )
         .await;
-        // A border on every playable card: only the cards dealt to the seat freeze.
         let picks: Vec<Value> = pool()
             .iter()
             .map(|card| json!({ "cardId": card, "border": "border-wood" }))
@@ -2757,7 +2649,6 @@ mod r1834002_the_loadout_the_ticket_freezes {
         tokio::time::advance(Duration::from_millis(1)).await;
         let (_, paired) = enqueue_with(&app, &two, json!({ "mode": "random" })).await;
         assert_eq!(paired["status"], "matched");
-        // An All Random ticket freezes no slots: there is no deck to carry them.
         for row in tickets_table(&app).await {
             assert_eq!(nullable(&row, "deckSlots"), Value::Null);
         }
@@ -2831,7 +2722,6 @@ mod r264_a_series_that_is_not_over_holds_its_players_out_of_the_queue {
         );
         assert!(tickets_table(&app).await.is_empty());
 
-        // The control: once the series is over the same request queues.
         let mut over = series_with(&app, "mid-series", "opponent", "over");
         over["version"] = json!(2);
         assert!(q!(app, series_update(&from(over))));
@@ -2867,7 +2757,6 @@ mod r264_a_series_that_is_not_over_holds_its_players_out_of_the_queue {
         )
         .await;
         active_profile(&app, "room-rival", 1000.0).await;
-        // `left` joined a Best-of-3 room while the ticket sat open.
         q!(
             app,
             series_create(&from(series_with(&app, "left", "room-rival", "picking")))
@@ -2878,7 +2767,6 @@ mod r264_a_series_that_is_not_over_holds_its_players_out_of_the_queue {
     }
 }
 
-// R253 — the real validator at enqueue
 
 /// The production wiring (real §8 catalog, validator, R111's launch grant, `POST /api/queue`): no re-test
 /// of L1–L6, only that what the shared module refuses is refused at enqueue with its issues and no ticket.
@@ -2905,7 +2793,6 @@ mod r253_what_may_be_queued_through_the_real_validator {
         }
     }
 
-    /// PREMISE: the shared module really refuses this, and first for the rule named.
     async fn expect_refused(w: &Real, body: Value, rule: &str) -> Value {
         let (status, refused) = enqueue_with(&w.app, &w.token, body).await;
         assert_eq!(status, 422, "{refused}");
@@ -2940,8 +2827,8 @@ mod r253_what_may_be_queued_through_the_real_validator {
         );
     }
 
-    /// The test app over a store that carries R111's activation grant over the real catalog, as the
-    /// end-to-end server builds its store (`app::build`).
+    /// The test app over a store that carries R111's activation grant over the real catalog, as
+    /// `app::build` makes it.
     async fn granting_app() -> Arc<App> {
         let app = Arc::try_unwrap(test_app().await)
             .unwrap_or_else(|_| panic!("test_app() hands back its only reference"));
@@ -2982,7 +2869,6 @@ mod r253_what_may_be_queued_through_the_real_validator {
             .cloned()
             .expect("a card past the starter cards");
 
-        // One card past the starter cards, which a save keeps as a draft (R250) and the queue refuses.
         let mut over = starters[1..].to_vec();
         over.push(unowned.clone());
         let over_id = save_deck_for(&w.app, "starter", &over, "Reach").await;
@@ -3007,7 +2893,7 @@ mod r253_what_may_be_queued_through_the_real_validator {
     async fn r253_refuses_a_best_of_1_deck_one_card_short_l2_naming_the_deck_as_the_player_named_it() {
         let w = real_wiring().await;
         let short = w.pool[..w.size - 1].to_vec();
-        // A draft this short is saved without complaint (R250); the queue is where it is judged.
+        // A short draft is saved without complaint (R250); the queue judges it.
         let deck_id = save_deck_for(&w.app, "real", &short, "Midrange").await;
 
         let refused = expect_refused(&w, json!({ "mode": "bo1", "deckId": deck_id }), "L2").await;
@@ -3132,7 +3018,6 @@ mod r253_what_may_be_queued_through_the_real_validator {
         let token_deck = save_deck_for(&w.app, "real", &with_token, "Sheepish").await;
         expect_refused(&w, json!({ "mode": "bo1", "deckId": token_deck }), "L3").await;
 
-        // L5: the collection is server-owned and can move after a save (§9.8).
         let legal = save_deck_for(&w.app, "real", &w.pool[..w.size], "Legal").await;
         fake_lock(&w.app).await.tables.collection.clear();
         let refused = expect_refused(&w, json!({ "mode": "bo1", "deckId": legal }), "L5").await;
@@ -3267,8 +3152,8 @@ mod r890000_a_room_join_between_the_sweep_read_and_the_claim {
 mod r1989000_the_seed_coin_seats_the_pair {
     use super::*;
 
-    /// A fixed set of seeds. The coin test below asserts it deals both seat orders, so the set is
-    /// pinned without pinning the answer: it fails if the stream ever stops varying.
+    /// A fixed set of seeds. The coin test below asserts it deals both seat orders, so the set is pinned
+    /// without pinning the answer.
     const SEEDS: [&str; 8] = [
         "coin-alpha",
         "coin-bravo",
@@ -3280,8 +3165,8 @@ mod r1989000_the_seed_coin_seats_the_pair {
         "coin-hotel",
     ];
 
-    /// Two profiles queued on Best of 1, the first carrying `seed` (and maybe `seat`): the match
-    /// they pair into, oldest first.
+    /// Two profiles queued on Best of 1, the first carrying `seed` (and maybe `seat`): the match they
+    /// pair into.
     async fn paired_on(app: &Arc<App>, first: &str, second: &str, seed: &str, seat: Option<&str>) -> Value {
         let [one, ..] = decks_from();
         let two = decks_from()[1].clone();
@@ -3311,7 +3196,6 @@ mod r1989000_the_seed_coin_seats_the_pair {
         let mut seen_p1_first = false;
         let mut seen_p2_first = false;
         for (index, seed) in SEEDS.into_iter().enumerate() {
-            // The older ticket carries the seed, so it is the match seed.
             let row = paired_on(
                 &app,
                 &format!("coin-a-{index}"),
@@ -3357,8 +3241,7 @@ mod r1989000_the_seed_coin_seats_the_pair {
     async fn r1989000_a_seat_pin_skips_the_coin_with_the_older_ticket_winning_a_conflict() {
         let _seeds = SEED_MAP.lock().await;
         let app = test_app().await;
-        // A pin against the coin proves the pin skipped it: the older takes the pinned seat either
-        // way the coin would have seated them.
+        // A pin against the coin proves the pin skipped it: the older takes the pinned seat either way.
         for seed in SEEDS {
             let older_pin = if seat_coin_p1_first(seed) { "p2" } else { "p1" };
             let row = paired_on(
@@ -3392,7 +3275,6 @@ mod r1989000_the_seed_coin_seats_the_pair {
         let (_, queued) = enqueue_with(&app, &token_old, json!({ "mode": "bo1", "deckId": deck_one })).await;
         assert_eq!(queued["status"], "open");
         tokio::time::advance(Duration::from_millis(1)).await;
-        // Only the younger asks, for p1: they take it, and the older takes p2.
         let (_, paired) = enqueue_with(
             &app,
             &token_new,

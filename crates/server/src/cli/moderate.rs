@@ -1,6 +1,5 @@
-//! Operator levers onto the server's abuse controls (SPEC §9.4): ban an account, revoke an
-//! invite code, pause redemption; and the one read that feeds them, the chat reports players file
-//! (B53, #970).
+//! Operator levers onto the server's abuse controls (SPEC §9.4): ban an account, revoke an invite code,
+//! pause redemption; and the chat reports players file (B53).
 //!
 //! ```text
 //! jackioh-server moderate ban <profile-id>
@@ -10,24 +9,16 @@
 //! jackioh-server moderate chat-reports
 //! ```
 //!
-//! A ban applies at once even mid-match: new requests and upgrades are refused through
-//! `assert_active`, while the running actor is untouched and the reaper owns the in-flight game (the
-//! account-deletion posture).
+//! A ban applies at once even mid-match: new requests and upgrades are refused (`assert_active`), while
+//! the running actor is untouched and the reaper owns the in-flight game.
 //!
-//! This reads the whole environment through `load_env()`, so the code hash revoked here is the one the
-//! running server computes when it redeems (`cli/mint_code.rs` says why). A lever that changes something
-//! leaves two records: the line it prints, and one `admin_actions` row in its own transaction
-//! (R3074000's audit, migration 0096) with no profile, its route (`MODERATE_ROUTES`), the request and
-//! the state before and after; a revoked code by its stored hash, never the code. A lever that changes
-//! nothing writes no row.
+//! The environment is read through `load_env()`, so a revoked code's hash is the one the running server
+//! computes (`cli/mint_code.rs`). A lever that changes something writes one `admin_actions` row in its own
+//! transaction (R3074000's audit, migration 0096): its route (`MODERATE_ROUTES`), the request and the
+//! states before and after; a revoked code by its stored hash, never the code.
 //!
-//! Like `mint-code`, banning a never-activated account then unbanning it leaves it active without
-//! R111's launch collection (the trigger only sees `pending → active`): operators ban pending
-//! accounts only to stop abuse.
-//!
-//! `chat-reports` prints each message as stored (masked by the word filter). A report lives as long
-//! as its message, `CHAT_RETENTION_DAYS` after it was sent, so a report unread by then is gone;
-//! `docs/compliance.md` §6 is the routine.
+//! `chat-reports` prints each message as stored (masked by the word filter); a report lives as long as its
+//! message, `CHAT_RETENTION_DAYS` (`docs/compliance.md` §6).
 
 use anyhow::{anyhow, bail};
 use indexmap::IndexMap;
@@ -131,8 +122,7 @@ pub fn parse_moderate_args(argv: &[String]) -> anyhow::Result<ModerateCommand> {
     }
 }
 
-/// Bans the profile through `profiles_set_status`: its next `Active` request answers
-/// `account_banned` and its `/ws/match` upgrade is refused. Answers the stdout line.
+/// Bans the profile through `profiles_set_status`; its next request answers `account_banned`.
 pub async fn ban_profile(db: &Db, profile_id: &str) -> anyhow::Result<String> {
     let mut tx = db.begin(Some(profile_id)).await?;
     let profile = tx.profiles_get_by_id(profile_id).await?;
@@ -158,9 +148,8 @@ pub async fn ban_profile(db: &Db, profile_id: &str) -> anyhow::Result<String> {
     Ok(format!("banned {profile_id}"))
 }
 
-/// Restores a banned profile to active. A pending account is refused without writing: unbanning
-/// it would activate an account that never redeemed, skipping the gate and R111's launch grant.
-/// Answers the stdout line.
+/// Restores a banned profile to active. A pending account is refused: unbanning it would skip the gate
+/// and R111's launch grant.
 pub async fn unban_profile(db: &Db, profile_id: &str) -> anyhow::Result<String> {
     let mut tx = db.begin(Some(profile_id)).await?;
     let profile = tx.profiles_get_by_id(profile_id).await?;
@@ -189,9 +178,7 @@ pub async fn unban_profile(db: &Db, profile_id: &str) -> anyhow::Result<String> 
     Ok(format!("unbanned {profile_id}"))
 }
 
-/// Revokes the invite code by its hash, so §9.4 step 5 rejects it exactly as an exhausted one
-/// (R145's identical error, R107's timing floor: one `identical_code_error` plus the shared
-/// `pad_to`). Answers the stdout line, naming the canonical code.
+/// Revokes the invite code by its hash, so §9.4 step 5 rejects it as an exhausted one (R145, R107).
 pub async fn revoke_code(db: &Db, pepper: &str, plain: &str) -> anyhow::Result<String> {
     let Some(canonical) = canonical_invite_code(plain) else {
         bail!("not an invite code {}", quoted(plain));
@@ -220,9 +207,7 @@ pub async fn revoke_code(db: &Db, pepper: &str, plain: &str) -> anyhow::Result<S
     }
 }
 
-/// Flips the operator's redemption pause (§9.4, R4131000). Pausing refuses new redemptions with a
-/// 503 while touching no account or session; resuming restores them. Answers the stdout line,
-/// naming the previous state.
+/// Flips the redemption pause (§9.4, R4131000): new redemptions get a 503.
 pub async fn set_redemption(db: &Db, enabled: bool) -> anyhow::Result<String> {
     let mut tx = db.begin(None).await?;
     let previous = tx.redemption_set_enabled(enabled).await?;
@@ -245,9 +230,7 @@ pub async fn set_redemption(db: &Db, enabled: bool) -> anyhow::Result<String> {
     })
 }
 
-/// B53, #970: every chat report the store holds, oldest first, as the lines `chat-reports` prints:
-/// per report, when and why, who reported whom, and the message (`{:?}`, so a newline in it stays on
-/// its line).
+/// B53: every chat report the store holds, oldest first, as the lines `chat-reports` prints.
 pub async fn chat_reports(db: &Db) -> anyhow::Result<String> {
     let mut tx = db.begin(None).await?;
     let reports = tx.chat_reports_all().await?;

@@ -182,8 +182,7 @@ pub const ROOM_CODE_LENGTH: usize = 6;
 /// R79, §9.5 (research C §10): how long an unjoined room stays open, in seconds (fifteen minutes).
 pub const ROOM_CODE_TTL_SECONDS: i64 = 15 * 60;
 /// R890000, §9.5: how many unclaimed unexpired rooms one host may hold open; `create` refuses a fourth
-/// with 409. Three bounds how far a host's rooms amplify a seat race (the seat compare-and-set stops a
-/// double seat).
+/// with 409. Three bounds how far a host's rooms amplify a seat race.
 pub const MAX_OPEN_ROOMS_PER_HOST: i64 = 3;
 /// R3730002: a private lobby's countdown from Start to its board, in seconds; the game starts at once.
 pub const LOBBY_START_COUNTDOWN_SECONDS: i64 = 3;
@@ -192,7 +191,7 @@ pub const LOBBY_START_COUNTDOWN_SECONDS: i64 = 3;
 
 // §9.4: invite codes are 16 characters (80 bits) from a 32-symbol alphabet without 0/O/1/I/l, formatted
 // XXXX-XXXX-XXXX-XXXX; §9.5 (R79): room codes are 6 of the same. R104: the only 32-symbol set matching
-// §9.4's exclusions; uppercase-only, so a typed code is upper-cased (`l` excluded).
+// §9.4's exclusions; uppercase-only, so a typed code is upper-cased.
 pub const CODE_ALPHABET: &str = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
 /// §9.4: invite codes are 16 characters (80 bits over `CODE_ALPHABET`).
@@ -208,7 +207,7 @@ pub const INVITE_CODE_SEPARATOR: &str = "-";
 // Never add a secret here: secrets live in the environment (`src/env.rs`), which the web never reads.
 
 /// R191: raw code input longer than this is malformed without being read, bounding a redemption's work:
-/// four times an invite code, room for any spacing a person or mail client adds.
+/// four times an invite code, room for any spacing.
 pub const CODE_INPUT_MAX_LENGTH: usize = 64;
 
 /// R191: the shape `read_code_input` (`jackioh_engine::wire::codes`) reads an invite code with.
@@ -248,8 +247,8 @@ pub const TOTP_CODE_FORMAT: CodeFormat = CodeFormat {
 };
 
 /// R190: how many `X-Forwarded-For` entries, from the right, the deployment's own proxies wrote, when
-/// `TRUSTED_PROXY_HOPS` does not say. Zero: with no proxy in front (local or E2E) the header is the
-/// caller's, and trusting it would let a caller pick its own per-IP bucket.
+/// `TRUSTED_PROXY_HOPS` does not say. Zero: with no proxy in front the header is the caller's, and
+/// trusting it would let a caller pick its own per-IP bucket.
 pub const DEFAULT_TRUSTED_PROXY_HOPS: usize = 0;
 /// R190: the most hops `TRUSTED_PROXY_HOPS` may name; anything above it is a misconfiguration.
 pub const MAX_TRUSTED_PROXY_HOPS: usize = 5;
@@ -293,10 +292,9 @@ pub const AUTH_SESSION_OUTAGE_CACHE_SECONDS: i64 = 15;
 /// provider counts as unreachable. Server-only.
 pub const AUTH_SESSION_CHECK_TIMEOUT_SECONDS: i64 = 5;
 // ---- The sign-in key set (SPEC §9.2, R1144000) ----
-// Supabase's asymmetric tokens are verified against the project's JWKS, fetched on first use. A failed
-// refetch keeps serving the last good set for at most `JWKS_STALE_MAX_MS` past its age, retried at most
-// once per `JWKS_COOLDOWN_MS`, so a Supabase blip signs nobody out. A fetch replaces the set whole.
-// Server-only.
+// Asymmetric tokens are verified against the project's JWKS, fetched on first use. A failed refetch keeps
+// serving the last good set for at most `JWKS_STALE_MAX_MS` past its age, retried at most once per
+// `JWKS_COOLDOWN_MS`, so a Supabase blip signs nobody out.
 
 /// R1144000: how long a fetched key set is trusted before it is fetched again (jose's default).
 pub const JWKS_CACHE_MAX_AGE_MS: i64 = 10 * 60 * 1000;
@@ -305,8 +303,8 @@ pub const JWKS_CACHE_MAX_AGE_MS: i64 = 10 * 60 * 1000;
 pub const JWKS_COOLDOWN_MS: i64 = 30_000;
 /// R1144000: how long the key-set request may take (jose's `timeoutDuration`).
 pub const JWKS_FETCH_TIMEOUT_MS: i64 = 5_000;
-/// R1144000: how long past `JWKS_CACHE_MAX_AGE_MS` a failed refetch keeps serving the last good set: about one
-/// access-token lifetime, so no token outlives its `exp` through the stale set.
+/// R1144000: how long past `JWKS_CACHE_MAX_AGE_MS` a failed refetch keeps serving the last good set: about
+/// one access-token lifetime, so no token outlives its `exp`.
 pub const JWKS_STALE_MAX_MS: i64 = 3_600_000;
 /// A request to this server unanswered this long is a network failure. Longer than the provider's: the first
 /// request after a sleep starts the container, which migrates and reseeds first.
@@ -325,9 +323,8 @@ pub const MIN_ACCOUNT_AGE_YEARS: i32 = 13;
 /// R757000: the earliest birth year the age screen offers and the server accepts.
 pub const BIRTH_YEAR_EARLIEST: i32 = 1900;
 /// R757001: the version of the Terms and Privacy Policy a player agrees to: the terms' "Last updated" date,
-/// then the privacy policy's (`TERMS_LAST_UPDATED` in `apps/web/src/routes/terms.tsx`, `PRIVACY_LAST_UPDATED`
-/// in `privacy.tsx`, held to it by a web test). A page's change moves its date and so this. R970001: a
-/// second change the same day gives its half a letter (`2026-10-15b`, then `c`).
+/// then the privacy policy's (`TERMS_LAST_UPDATED` in `terms.tsx`, `PRIVACY_LAST_UPDATED` in `privacy.tsx`,
+/// held to it by a web test). R970001: a same-day second change adds a letter (`2026-10-15b`).
 pub const TERMS_VERSION: &str = "2026-11-05/2026-11-11";
 
 // ---- Redemption rate limits (§9.4) ----
@@ -356,8 +353,7 @@ pub const CODE_TRY_WINDOW_MS: i64 = CODE_TRY_WINDOW_SECONDS * 1000;
 // ---- Retention: how long the server keeps rows nothing reads any more ----
 // The privacy policy must state these same periods.
 
-/// Days a `code_attempts` row (profile id, peppered IP hash, time) is kept: far past the
-/// `CODE_ATTEMPT_WINDOW_SECONDS` its limits look back.
+/// Days a `code_attempts` row (profile id, peppered IP hash, time) is kept: far past its limits' window.
 pub const CODE_ATTEMPT_RETENTION_DAYS: i64 = 30;
 /// Days a finished match's action log is kept. Only a live match is replayed from it; the result row stays.
 pub const MATCH_ACTION_RETENTION_DAYS: i64 = 90;
@@ -383,15 +379,13 @@ pub const GAME_RECORD_REFILE_WINDOW_SECONDS: i64 = 24 * 60 * 60;
 /// that fails at once would hot-loop; five seconds holds it to one alert line per five.
 pub const LOOP_RESTART_DELAY_SECONDS: i64 = 5;
 /// How long a sweep step must have failed on every pass before `loops::FailingStreak` raises
-/// `<step>.failing`; `LOOP_FAILING_ALERT_PASSES` must hold too. Five minutes passes over a database blip
-/// and still reaches the owners before a player gives up on the queue.
+/// `<step>.failing`; `LOOP_FAILING_ALERT_PASSES` must hold too. Five minutes passes over a database blip.
 pub const LOOP_FAILING_ALERT_MS: i64 = 5 * 60 * 1000;
 /// How many passes in a row a sweep step must fail before `<step>.failing`, beside `LOOP_FAILING_ALERT_MS`:
 /// three keeps one unlucky pass of the hourly purge from a streak.
 pub const LOOP_FAILING_ALERT_PASSES: u32 = 3;
 /// How many internal errors in a row one route (or socket upgrade) must give before `http::RouteHealth`
-/// raises `api.route.failing`; `ROUTE_FAILING_ALERT_MS` must hold too. Five in a row is a broken route
-/// (a bad migration), not an unlucky request.
+/// raises `api.route.failing`; `ROUTE_FAILING_ALERT_MS` must hold too. Five in a row is a broken route.
 pub const ROUTE_FAILING_ALERT_COUNT: u32 = 5;
 /// How long a route's run of internal errors must last before `api.route.failing`, beside
 /// `ROUTE_FAILING_ALERT_COUNT`. A minute, quicker than the loops' `LOOP_FAILING_ALERT_MS`: a player waits.
@@ -400,8 +394,7 @@ pub const ROUTE_FAILING_ALERT_MS: i64 = 60 * 1000;
 // ---- The probes and the shutdown (`api/health.rs`, `app::serve_until`) ----
 
 /// How long `GET /readyz` waits for the store to answer `select 1` before it answers 503. The pool retries
-/// a refused connection until its 10 s checkout timeout (`POOL_ACQUIRE_TIMEOUT_MS`), so a dead database
-/// would hold the probe instead of failing it.
+/// a refused connection until `POOL_ACQUIRE_TIMEOUT_MS`, so a dead database would hold the probe.
 pub const READINESS_PROBE_TIMEOUT_MS: i64 = 2_000;
 /// How long `app::serve_until`'s drain may run after SIGTERM or Ctrl-C before it stops waiting and exits 0.
 /// Under the 30 s between SIGTERM and the kill that the Worker (apps/edge's `RETIRE_WAIT_MS`) and
@@ -427,8 +420,8 @@ pub const POOL_HEARTBEAT_MS: i64 = 4_000;
 
 /// How many finished matches one page of `GET /api/replays` lists, newest first.
 pub const REPLAY_LIST_PAGE: usize = 10;
-/// How many opened replays (each its folded log's checkpoints, R768) the server keeps in memory; opening
-/// another drops the least recently used.
+/// How many opened replays (each its folded log's checkpoints, R768) the server keeps in memory; the least
+/// recently used is dropped.
 pub const REPLAY_CACHE_MATCHES: usize = 16;
 /// How long an opened replay stays in memory, in seconds.
 pub const REPLAY_CACHE_TTL_SECONDS: i64 = 600;
@@ -436,26 +429,23 @@ pub const REPLAY_CACHE_TTL_SECONDS: i64 = 600;
 /// a replay folds a whole game.
 pub const REPLAY_REQUESTS_PER_MINUTE: usize = 60;
 /// SPEC §9.8, R3500000: how many replay folds run at once, 1v1 and co-op together. An opening not in
-/// memory folds its whole game off the runtime (R768), on a quarter of a processor. One keeps the
-/// blocking pool free for the live matches' folds.
+/// memory folds its whole game off the runtime (R768); one keeps the blocking pool free.
 pub const REPLAY_FOLDS_RUNNING_MAX: usize = 1;
 /// SPEC §9.8, R3500000: how long, in ms, an opening not in memory waits for the same match's running fold
-/// and for its turn among `REPLAY_FOLDS_RUNNING_MAX` before a 429 (`REPLAY_FOLD_RETRY_AFTER_MS`). Under
-/// `API_REQUEST_TIMEOUT_SECONDS`.
+/// and for its turn among `REPLAY_FOLDS_RUNNING_MAX` before a 429. Under `API_REQUEST_TIMEOUT_SECONDS`.
 pub const REPLAY_FOLD_WAIT_MS: u64 = 5_000;
-/// SPEC §9.8, R3500000: the wait a refusal past `REPLAY_FOLD_WAIT_MS` states (`retryAfterMs`, R192): about a
-/// long game's fold.
+/// SPEC §9.8, R3500000: the wait a refusal past `REPLAY_FOLD_WAIT_MS` states (`retryAfterMs`, R192): about
+/// a long game's fold.
 pub const REPLAY_FOLD_RETRY_AFTER_MS: i64 = 2_000;
 
 // ---- Constant-time failure (§9.4, BUILD M6-T1) ----
 
 // §9.4: "Missing, expired and exhausted codes return an identical error in identical time." Every
 // redemption response is padded to at least this long, so its time never leaks which check failed; BUILD
-// M6-T1 wants the three failures within 5 ms over 50 samples. R107: §9.4 does not fix the floor; 250 ms
-// is above a slow Postgres round trip.
+// M6-T1 wants the three failures within 5 ms over 50 samples. R107: 250 ms is above a slow Postgres trip.
 pub const REDEMPTION_RESPONSE_FLOOR_MS: i64 = 250;
 
-// §9.4: the one client-facing message for missing, expired and exhausted codes: the three never differ in
+// §9.4: the one client-facing message for missing, expired and exhausted codes: never different in
 // text or timing.
 pub const REDEMPTION_IDENTICAL_ERROR: &str = "This invite code is invalid.";
 
@@ -470,18 +460,18 @@ pub const REDEMPTION_PAUSE_MIRROR_SECONDS: i64 = 600;
 
 // ---- The invite-cluster watch (§9.8) ----
 
-// §9.8 (abuse surface): "Multi-accounting to farm rating: invite codes; watch for clusters of accounts
-// sharing an IP hash." `jackioh-server invite-clusters` is that watch: an offline report, never a ban
-// (many people share an address). SPEC fixes no threshold or window: advisory defaults.
+// §9.8 (abuse surface): "watch for clusters of accounts sharing an IP hash." `jackioh-server
+// invite-clusters` is that watch: an offline report, never a ban (many people share an address). SPEC
+// fixes no threshold or window: advisory defaults.
 
 /// §9.8: how far back the watch counts attempts by default, in seconds. A week: farming takes accounts made
-/// over days, which the rate limit's hour never sees. Bounded by `CODE_ATTEMPT_RETENTION_DAYS`.
+/// over days, which the rate limit's hour never sees. At most `CODE_ATTEMPT_RETENTION_DAYS`.
 pub const INVITE_CLUSTER_WINDOW_SECONDS: i64 = 7 * 24 * 3600;
-/// §9.8: how many distinct accounts one IP hash must be behind for the watch to list it: a household or
-/// dorm stays under it.
+/// §9.8: how many distinct accounts one IP hash must be behind for the watch to list it; a household or
+/// dorm stays under.
 pub const INVITE_CLUSTER_MIN_ACCOUNTS: i64 = 6;
-/// §9.8: how many characters of an IP hash the report prints: enough to tell two apart, too few to stand in
-/// for it.
+/// §9.8: how many characters of an IP hash the report prints: enough to tell two apart, too few to stand
+/// in for it.
 pub const INVITE_CLUSTER_HASH_PREFIX_LEN: usize = 8;
 
 // ---- Matchmaking (§9.5, BUILD M7-T3) ----
@@ -502,8 +492,8 @@ pub const RATING_WINDOW_FULL_AFTER_SECONDS: i64 =
 pub const MATCHMAKER_SWEEP_INTERVAL_SECONDS: i64 = 3;
 
 /// R897000: how long, in ms, a queued ticket may go unheard from before the pairing sweep cancels it. Six
-/// missed `SERIES_POLL_SECONDS` polls, so a flaky connection keeps a real player, and under
-/// `BOT_FALLBACK_MIN_SECONDS`, so expiry runs before the empty-queue fallback could seat an absent player.
+/// missed `SERIES_POLL_SECONDS` polls keep a flaky connection's player, and under `BOT_FALLBACK_MIN_SECONDS`
+/// expiry runs before the empty-queue fallback could seat an absent player.
 pub const QUEUE_TICKET_STALE_MS: i64 = 12_000;
 /// R897000: how many `GET /api/auth/me` reads in a row must say the ticket is gone before the client stops
 /// waiting: two, so one slow read cannot end a live queue.
@@ -531,8 +521,8 @@ pub const QUEUE_READOUT_CACHE_TTL_SECONDS: i64 = 5;
 pub const QUEUE_POPULATION_POLL_SECONDS: i64 = 30;
 
 /// §9.5: the half-width of the acceptable rating gap for a ticket that has waited `waited_seconds`: starts
-/// at `RATING_WINDOW_START`, widens by `RATING_WINDOW_WIDEN_BY` every `RATING_WINDOW_WIDEN_EVERY_SECONDS`
-/// to `MAX_FAIR_GAP` (R640001), reached at `RATING_WINDOW_FULL_AFTER_SECONDS`.
+/// at `RATING_WINDOW_START`, widens by `RATING_WINDOW_WIDEN_BY` every `RATING_WINDOW_WIDEN_EVERY_SECONDS` to
+/// `MAX_FAIR_GAP` (R640001).
 pub fn rating_window(waited_seconds: f64) -> f64 {
     let clamped_wait = waited_seconds.max(0.0);
     let widen_steps = (clamped_wait / RATING_WINDOW_WIDEN_EVERY_SECONDS as f64).floor();
@@ -608,15 +598,14 @@ pub const REJECTION_ALERT_THRESHOLD: usize = 20;
 pub const REJECTION_ALERT_WINDOW_MS: i64 = 60_000;
 /// R1717000: how many requests the API's rate limit (`API_REQUESTS_PER_MINUTE`) refuses one account or
 /// address, inside `API_REJECTION_ALERT_WINDOW_MS`, before `api.rejections.unusual` (§9.8). Twenty, as a
-/// seat's: a client that waits out `retryAfterMs` (R192) is refused about once per wait, a script that
-/// ignores it crosses twenty in a second. Counted strictly over.
+/// seat's: a client that waits out `retryAfterMs` (R192) is refused about once per wait.
 pub const API_REJECTION_ALERT_THRESHOLD: usize = 20;
 /// R1717000: the rolling window, in ms, `API_REJECTION_ALERT_THRESHOLD` counts in, and the least time between
 /// two alerts for one key: the API limit's own minute.
 pub const API_REJECTION_ALERT_WINDOW_MS: i64 = 60_000;
 /// R2478000: how many verified auth users' profile ids the router remembers (`api::http::KnownProfiles`),
 /// so an account whose `API_REQUESTS_PER_MINUTE` is spent is refused before the store is read. About two
-/// megabytes; past it the user remembered longest ago is dropped.
+/// megabytes.
 pub const KNOWN_PROFILES_MAX: usize = 10_000;
 /// R835002: how many malformed frames from one seat, inside `REJECTION_ALERT_WINDOW_MS`, the actor answers
 /// before it closes that seat's socket; a stale client sends a few, never ten.
@@ -624,12 +613,12 @@ pub const MALFORMED_FRAMES_PER_WINDOW: usize = 10;
 /// R2609000: the least time between two later hellos of one watcher's socket that the actor answers
 /// (R1103000); a sooner one is dropped unanswered. R2686000 holds a player's socket to it too, on
 /// `/ws/match` and `/ws/duos`, per socket generation; a reattach's first hello is always answered. A page
-/// probes only after its socket was quiet past `WS_PING_INTERVAL_SECONDS` and any answer ends the quiet
-/// (R1441), so a real probe never falls inside a second. R3214000 holds `/ws/social` hellos to it.
+/// probes only after its socket was quiet past `WS_PING_INTERVAL_SECONDS` (R1441). R3214000 holds
+/// `/ws/social` hellos to it.
 pub const WATCH_HELLO_INTERVAL_MS: i64 = 1_000;
 /// Match sockets one client address may hold at once, handshakes in progress included. A player needs one
 /// per match, plus one while it reconnects; ten leaves room for several players behind one home or
-/// campus. Past it the upgrade is 429. `/ws/social`'s sockets count apart, against the same cap (R3214000).
+/// campus. Past it the upgrade is 429. `/ws/social`'s sockets count apart (R3214000).
 pub const WS_MAX_CONNECTIONS_PER_ADDRESS: usize = 10;
 /// R1441: how often the server pings an attached match socket: well under the 60-second idle limit common
 /// proxies hold. Only attached sockets are pinged, so an idle server still sleeps.
@@ -647,13 +636,12 @@ pub const WS_OUTBOX_MAX_FRAMES: usize = 256;
 // resolved promptly without scanning `matches` too often.
 pub const MATCH_REAPER_INTERVAL_SECONDS: i64 = 30;
 /// R1450: how long past its `ceiling_at` an `open` matches row stays before the reaper deletes it
-/// (`api::results::reap_open_matches`): the time a start may still take after a room's expiry or a queue
-/// claim; outlasts a Conquest series' first game (`SERIES_PICK_SECONDS + SERIES_START_GIVE_UP_SECONDS`).
+/// (`api::results::reap_open_matches`): outlasts a start after a room's expiry or a queue claim and a
+/// Conquest series' first game (`SERIES_PICK_SECONDS + SERIES_START_GIVE_UP_SECONDS`).
 pub const OPEN_MATCH_REAP_GRACE_SECONDS: i64 = 5 * 60;
 /// §9.5's "every ending records a result", under two first writers at once (a live actor and the reaper
-/// on one match). Neither sees the other's uncommitted write, so the loser learns when its insert hits
-/// `results_pkey` and reruns the write, which returns the winner's row or, if the winner rolled back,
-/// lands this one. Three losses in a row is a storm (the bound R263 gives a series CAS).
+/// on one match). The loser learns when its insert hits `results_pkey` and reruns the write, which returns
+/// the winner's row or, if the winner rolled back, lands this one. Three losses in a row is a storm (R263).
 pub const RESULT_WRITE_ATTEMPTS: usize = 3;
 /// R1437: how many times the match actor tries to write a finished game's result
 /// (`api::results::record_result`) before it lets go of the match. A failed try leaves the match `live`;
@@ -662,8 +650,7 @@ pub const MATCH_RECORD_RESULT_ATTEMPTS: usize = 3;
 /// R1437: the wait before the actor's second try at a result, doubled before each later one.
 pub const MATCH_RECORD_RESULT_BACKOFF_MS: i64 = 250;
 /// The fewest logged actions a match must hold for the restart drain to checkpoint it
-/// (`actor::checkpoint`): a shorter log is cheap to fold whole (about 0.39 ms an action, against some
-/// 0.3 ms to serialize and hash a 75 KB checkpoint). A co-op or 2v2 match's too (`duos::checkpoint`).
+/// (`actor::checkpoint`): a shorter log is cheap to fold whole. A co-op or 2v2 match's too.
 pub const MATCH_CHECKPOINT_MIN_ACTIONS: i64 = 32;
 /// The shape of a checkpoint's body and of what the server folds a log to; a checkpoint stamped with
 /// another is refused and the whole log folded. Bump it when a server change alters the body
@@ -751,7 +738,7 @@ pub const MATCH_VOIDED_CLOSE_CODE: u16 = 4410;
 pub const MATCH_OVER_CLOSE_CODE: u16 = 4411;
 /// R3767000: the close code a seat's replaced socket gets when a newer socket of the same account takes
 /// the seat (a second tab or device), 1v1 and co-op, beside `SEAT_TAKEN_CLOSE_REASON`. No client
-/// reconnects on it, so two clients of one account stop taking the seat from each other. Watchers stay 1000.
+/// reconnects on it, so two clients of one account stop taking the seat from each other.
 pub const SEAT_TAKEN_CLOSE_CODE: u16 = 4412;
 /// R3767000: the reason that close carries.
 pub const SEAT_TAKEN_CLOSE_REASON: &str = "this game is open somewhere else";
@@ -773,7 +760,7 @@ pub const DECK_SYNC_ITEMS_MAX: usize = 2 * (MAX_SAVED_DECKS + MAX_SAVED_TRIOS);
 pub const DRAFT_ISSUES_REPORTED_MAX: usize = 50;
 /// R255: the deck-code format's version. Version 2 (docs/classic-sets.md B2.2) writes each card's set with
 /// its number (`catalog_number_set_offset`); any other version but `DECK_CODE_CORE_ONLY_VERSION` is
-/// refused. A later set takes its own offset and leaves the version alone (R1410).
+/// refused. A later set leaves the version alone (R1410).
 pub const DECK_CODE_VERSION: i32 = 2;
 /// R255: the one older deck-code version still read: codes numbered in Core.
 pub const DECK_CODE_CORE_ONLY_VERSION: i32 = 1;
@@ -784,9 +771,8 @@ pub const CATALOG_NUMBER_SET_STRIDE: i32 = 1000;
 
 /// R255, R339, R1410, R3114000: a set's offset in a version 2 deck or trio code: its place in the catalog
 /// order (`CATALOG_SETS`) times `CATALOG_NUMBER_SET_STRIDE`, or `None` for a set the catalog does not order
-/// (Boss, Boss-X). Each later set took the next thousand (R1420, R1178000, R1857000); a set's row is
-/// appended and never moved, so an older code reads as it did. The client reads the shipped offsets
-/// (`CATALOG_NUMBER_SET_OFFSETS`, `serverConfig.ts`).
+/// (Boss, Boss-X). A set's row is appended and never moved, so an older code reads as it did (R1420,
+/// R1178000, R1857000). The client reads the shipped offsets (`CATALOG_NUMBER_SET_OFFSETS`, `serverConfig.ts`).
 pub fn catalog_number_set_offset(set: SetName) -> Option<i32> {
     let place = CATALOG_SETS.iter().position(|listed| *listed == set)?;
     i32::try_from(place)
@@ -824,8 +810,8 @@ pub const SERIES_SWEEP_INTERVAL_SECONDS: i64 = 5;
 /// starting it itself, so the sweeper never races a live start.
 pub const SERIES_START_GRACE_SECONDS: i64 = 15;
 /// R263: how long a series game may sit with its picks in and no match before the series is given up as
-/// abandoned (unrated): a game unstarted this long cannot start (its frozen decks no longer build, say), and
-/// both players would be held out of the queue. Eight sweeps past the grace.
+/// abandoned (unrated): a game unstarted this long cannot start, and both players would be held out of the
+/// queue. Eight sweeps past the grace.
 pub const SERIES_START_GIVE_UP_SECONDS: i64 = 120;
 /// R263: how many times one request re-reads a series and re-applies its transition after losing the
 /// compare-and-set, before a 409. Each loss is another writer's transition, so three in a row is a storm.
@@ -875,15 +861,14 @@ pub use jackioh_engine::config::PUBLIC_STATS_MIN_LIVE_GAMES;
 
 /// §9.11 (R377): the fewest in-deck games a card needs before `jackioh-server balance-watch` may flag it.
 /// Above `CARD_STATS_MIN_SAMPLE` (20): under 20 is listed as not enough games, 20–39 shows its figures as
-/// watched; neither is flagged. The same 55% is noise at 20 games and a signal at hundreds, so the flag
-/// reads a z-score against 50%.
+/// watched. The flag reads a z-score, as 55% is noise at 20 games.
 pub const BALANCE_WATCH_MIN_GAMES: i64 = 40;
 /// §9.11 (R377): the |z-score| against 50% at and above which `balance-watch` flags a card with at least
 /// `BALANCE_WATCH_MIN_GAMES` in-deck games. Advisory.
 pub const BALANCE_WATCH_Z_THRESHOLD: f64 = 2.5;
 /// §9.11 (R377): the |played delta| (played win rate minus drawn-but-not-played) at and above which
 /// `balance-watch` flags a card with `BALANCE_WATCH_MIN_GAMES` in-deck games, whatever its win rate: a big
-/// gap marks a card the AI pilot cannot use, so the flag asks for live human games.
+/// gap marks a card the AI pilot cannot use.
 pub const BALANCE_WATCH_PLAYED_DELTA_THRESHOLD: f64 = 0.15;
 
 /// R654: the card statistics filters' top cost bucket, "6+" (6 or more), as the deckbuilder's CURVE_TOP.
@@ -894,9 +879,9 @@ pub const CARD_STATS_CURVE_TOP: i32 = 6;
 pub const CARD_STATS_MAX_AGE_SECONDS: i64 = 300;
 
 /// How long the server keeps the card statistics' snapshot and every figure cut from it, from when its
-/// load finished (R978000, R3067000, R5245000). R5274000: six hours, as each reload read about 120 MiB of
-/// `card_totals` and ran staging through its Disk IO budget; a read past this answers at once with what is
-/// held (R5245000). A dev account's Fetch live (`POST /api/dev/stats-refresh`) lets them go.
+/// load finished (R978000, R3067000, R5245000). R5274000: six hours, as each reload read about 120 MiB;
+/// a read past this answers at once with what is held. A dev account's Fetch live
+/// (`POST /api/dev/stats-refresh`) lets them go.
 pub const CARD_STATS_CACHE_TTL_SECONDS: i64 = 21_600;
 
 /// R4677000: after every patch of the newest patch's line (its `major.minor`), how many of the line before's
@@ -908,12 +893,12 @@ pub const PUBLIC_STATS_PATCHES_LINE_BEFORE: usize = 2;
 pub const PUBLIC_STATS_PATCHES_NEWEST: usize = 5;
 
 /// R5245000: how long past its time a kept card statistic no read renewed stays served while its next one
-/// is worked out (`api::stats::kept_cell`). A read after it waits for its figures.
+/// is worked out (`api::stats::kept_cell`).
 pub const CARD_STATS_KEPT_IDLE_SECONDS: i64 = 3600;
 
 /// R978000, R2491000: how many computed reports each of the card statistics' kept stores
 /// (`api::stats::KeptReports`) holds, each for `CARD_STATS_CACHE_TTL_SECONDS`; another drops the oldest.
-/// The card drill-down keeps at most 24, so this bounds the list route's windowed reports.
+/// The card drill-down keeps at most 24.
 pub const CARD_STATS_KEPT_REPORTS: usize = 256;
 
 /// R654: how many co-played cards a card's drill-down (`GET /api/stats/cards/:id`) lists, most games first.
@@ -935,8 +920,7 @@ const _: () = assert!(CARD_TALLIES_SWING_BUCKETS == jackioh_engine::config::SWIN
 pub const CARD_TALLIES_SWING_SLOTS: usize = 4 * CARD_TALLIES_SWING_BUCKETS as usize + 4;
 
 /// R5368000: how many versions one pass of the retention loop rolls up (`api::stats::roll_up_totals`),
-/// oldest first, each in its own transaction; each reads back its drill-down counts (about 6 MB on
-/// staging), so the cap bounds a pass's time and egress.
+/// oldest first, each in its own transaction; the cap bounds a pass's time and egress.
 pub const STATS_ROLL_UP_VERSIONS_PER_PASS: usize = 20;
 
 /// R4681001: how many entries each of the Hall of Fame's four lists (`GET /api/stats/hall-of-fame`) holds.
@@ -1020,9 +1004,8 @@ pub const BOT_CALIBRATION_BISECTIONS: usize = 100;
 pub const BOT_CALIBRATION_SEARCH_SPAN: f64 = 2000.0;
 /// R748000: moves a calibration game plays before it is left out as unfinished.
 pub const BOT_CALIBRATION_MAX_ACTIONS: usize = 3000;
-/// R748000: actions one turn may take before its game is left out as unfinished. A calibration game has no
-/// acting clock (R79), and a turn this long is a loop (a self-Buffing University raises its own "Activate
-/// N"); the longest of 100 sampled games took 20.
+/// R748000: actions one turn may take before its game is left out as unfinished: a turn this long is a
+/// loop; the longest of 100 sampled games took 20.
 pub const BOT_CALIBRATION_MAX_TURN_ACTIONS: usize = 30;
 /// R1560000: the deviation each AI promotion adds to a ladder bot's rating.
 pub use jackioh_shared::config::BOT_PROMOTION_DEVIATION_BOOST;
@@ -1034,18 +1017,16 @@ pub const BOT_GRIND_STEP_GAMES: i32 = 10;
 /// R1555000: the most matches between two bots that are live at once.
 pub const BOT_VS_BOT_MAX_LIVE: usize = 1;
 /// R1989000: the stream label the seat coin is drawn on. Every 1v1 door seats its two profiles by one draw
-/// of the match or series seed on `{seed}:seats` at cursor 0, beside the dealt-deck streams
-/// (`{seed}:p1-deck`, R258) and the emote stream (`{seed}:emotes:{seat}`, R1341), so a fixed seed always
-/// seats the same way.
+/// of the match or series seed on `{seed}:seats` at cursor 0, beside the dealt-deck streams (R258) and the
+/// emote stream (R1341), so a fixed seed always seats the same way.
 pub const SEAT_COIN_LABEL: &str = "seats";
 /// R1454: how old a match a bot was claimed for may be and still be `open` before the queue's sweeper
 /// frees the bot and its player and discards it: a start a crash or restart cut off.
 pub const BOT_STALE_START_SECONDS: i64 = 60;
 
 // ---- Ladder bots' cosmetics (SPEC §14.2, R1834005, R1834006) ----
-// A bot wears a loadout drawn as a person's, so its seat looks like a person's (R1452) while it owns
-// nothing (R1454). The draw, fits and priors are `jackioh-shared`'s; the fits are pasted from
-// `jackioh-server cosmetics-fit` into `crates/shared/src/config.rs`.
+// A bot wears a loadout drawn as a person's (R1452) while it owns nothing (R1454). The draw, fits and
+// priors are `jackioh-shared`'s; the fits are pasted from `jackioh-server cosmetics-fit`.
 
 /// R1834006: how far back `cosmetics-fit` reads people's frozen loadouts, in days.
 pub const BOT_COSMETIC_FIT_WINDOW_DAYS: i64 = 90;
@@ -1084,8 +1065,8 @@ pub const PRESENCE_TTL_MS: i64 = 90_000;
 /// `POST /api/presence`: half the TTL, so one lost beat never shows a friend offline.
 pub const PRESENCE_HEARTBEAT_MS: i64 = 45_000;
 /// R3210000: the least time between two writes of one account's presence row by the router's touch on
-/// every signed-in request: with a client sending something every `PRESENCE_HEARTBEAT_MS`, two writes are
-/// at most this plus a heartbeat apart, under `PRESENCE_TTL_MS`, so a friend never flickers offline.
+/// every signed-in request: with a client sending every `PRESENCE_HEARTBEAT_MS`, two writes are at most
+/// this plus a heartbeat apart, under `PRESENCE_TTL_MS`, so a friend never flickers offline.
 pub const PRESENCE_TOUCH_EVERY_MS: i64 = 30_000;
 const _: () = assert!(PRESENCE_TOUCH_EVERY_MS + PRESENCE_HEARTBEAT_MS < PRESENCE_TTL_MS);
 /// B49: how long a challenge, and the room it opened, stays open unanswered.
@@ -1130,7 +1111,7 @@ pub const CHAT_POLL_MS: i64 = 4_000;
 pub const SOCIAL_POLL_MS: i64 = 10_000;
 /// R3214000: how often an open `/ws/social` rechecks its session as the upgrade did (token, profile, §9.4's
 /// gate), so a session the provider ended (R194) or an account banned while open is cut off within one
-/// R194 window. At most `AUTH_SESSION_LIVE_CACHE_SECONDS`. Server-only.
+/// window. Server-only.
 pub const SOCIAL_SESSION_CHECK_SECONDS: i64 = AUTH_SESSION_LIVE_CACHE_SECONDS;
 const _: () = assert!(SOCIAL_SESSION_CHECK_SECONDS <= AUTH_SESSION_LIVE_CACHE_SECONDS);
 /// R3214000: the `/ws/social` sockets one account may hold, one per signed-in tab; the next is refused with
@@ -1140,13 +1121,11 @@ pub const SOCIAL_SOCKETS_PER_ACCOUNT: usize = 5;
 /// on the friend's screen, so this bounds a create-and-cancel loop at one every two minutes, a challenge's
 /// whole life.
 pub const CHALLENGES_PER_HOUR: usize = 30;
-/// R4391000: replay shares one account may make in an hour, every attempt counted; the next is 429. A loop
-/// is bounded as challenges are. Server-only.
+/// R4391000: replay shares one account may make in an hour, every attempt counted; the next is 429.
+/// Server-only.
 pub const REPLAY_SHARES_PER_HOUR: usize = 30;
-// NOT IN SPEC: how often the challenge sweeper deletes lapsed challenges, which no read lists: the sweep
-// only removes rows.
+// NOT IN SPEC: how often the challenge sweeper deletes lapsed challenges, which no read lists.
 pub const CHALLENGE_SWEEP_INTERVAL_SECONDS: i64 = 10;
-// ---- end Social ----
 // ---- Notifications: the in-game feed kept until read ----
 /// R4039000: the feed's rows one account keeps; one more deletes its oldest past this. Server-only.
 pub const NOTIFICATIONS_KEEP: i64 = 100;
@@ -1159,7 +1138,6 @@ pub const NOTIFICATIONS_PAGE: i64 = 20;
 pub const NOTIFICATIONS_PAGE_MAX: i64 = 50;
 const _: () =
     assert!(NOTIFICATIONS_PAGE <= NOTIFICATIONS_PAGE_MAX && NOTIFICATIONS_PAGE_MAX <= NOTIFICATIONS_KEEP);
-// ---- end Notifications ----
 // ---- Duos co-op ----
 // SPEC S6: the Duos co-op rooms and their four-seat actor (`src/duos/`); all but `DUOS_AI_BUDGET` are
 // exported to `serverConfig.ts`.
@@ -1236,8 +1214,7 @@ pub const PRACTICE_SEED_TTL_SECONDS: i64 = 3600;
 pub const IDEMPOTENCY_KEY_TTL_HOURS: i64 = 24;
 /// §14.11, R2378000: how many of one account's economy requests run at once: its spends and the other
 /// routes that write under its economy lock (card picks, practice seeds, a quest replaced). One sent while
-/// they run waits in this process holding no database connection, so a burst of presses cannot tie up the
-/// pool.
+/// they run waits holding no database connection.
 pub const ECONOMY_SPENDS_RUNNING_MAX: usize = 1;
 /// §14.11, R2378000: how many of one account's economy requests may wait behind the running ones; one
 /// past it is refused at once with 429 and writes nothing. Four cover a person's tabs and devices.
@@ -1246,20 +1223,20 @@ pub const ECONOMY_SPENDS_WAITING_MAX: usize = 4;
 pub const SPEND_BUSY_RETRY_AFTER_MS: i64 = 1_000;
 /// §14.8, R1483000, R3500001: how many practice seeds an account holds at once, each unclaimed or claimed
 /// and not yet settled, within `PRACTICE_SEED_TTL_SECONDS`; a request past it issues nothing. Bounds the
-/// account's place in the claim queue (`PRACTICE_VERIFY_CONCURRENCY`).
+/// account's place in the claim queue.
 pub const PRACTICE_SEEDS_OPEN_MAX: i64 = 3;
 /// §14.8: how many practice claims the server verifies at once, each a fold of the game's log off the
 /// runtime (`economy::practice`, R2560000); a claim past it waits.
 pub const PRACTICE_VERIFY_CONCURRENCY: usize = 2;
 /// §14.8, R1688000: how many times the server tries a passed practice claim's pay (rewards and last board,
 /// one transaction) before it answers an error. A failed try pays nothing and the next pays once; the seed
-/// stays burned whatever happens (R1303001). Three outlast a store blip, as R1437's do.
+/// stays burned (R1303001). Three outlast a store blip, as R1437's do.
 pub const PRACTICE_PAY_ATTEMPTS: usize = 3;
 /// §14.8, R1688000: the wait before the second try at a claim's pay, doubled before each later one.
 pub const PRACTICE_PAY_BACKOFF_MS: i64 = 250;
 /// §14.8, R2422000: how long a practice claim may stay unsettled (neither paid nor refused) after it burned
 /// its seed before the retention loop settles it: a claim whose pay tries all failed, or whose server
-/// stopped under it. Well past a live settle, which the sweep skips (R3500001).
+/// stopped under it. Well past a live settle (R3500001).
 pub const PRACTICE_SETTLE_GRACE_SECONDS: i64 = 10 * 60;
 
 // ---- Economy (SPEC §14) ----
@@ -1288,9 +1265,8 @@ pub const NEWS_REWARD_COSMETIC_TOKENS: i64 = 1;
 pub const NEWS_REWARD_COSMETIC_PACKS: i64 = 1;
 
 /// §14.12, R1310000, R1705002: the starter cards a new account owns on becoming active (R111): the 50
-/// cards of the three practice presets (`apps/web/src/practice/decks.ts`). `seed-catalog` writes them to
-/// `app.settings.starter_cards`, which migration 0050's launch grant reads (migration 0055 adds eleven).
-/// Exported.
+/// cards of the three practice presets. `seed-catalog` writes them to `app.settings.starter_cards`, which
+/// migration 0050's launch grant reads (0055 adds eleven). Exported.
 pub const STARTER_CARDS: &[&str] = &[
     "core-001", "core-002", "core-003", "core-004", "core-005", "core-008", "core-009", "core-010",
     "core-011", "core-012", "core-013", "core-014", "core-015", "core-016", "core-019", "core-020",
@@ -1304,13 +1280,11 @@ pub const STARTER_CARDS: &[&str] = &[
 // ---- Dev accounts (SPEC §14.10) ----
 
 /// §14.10, R1300000: the environment variable listing the dev accounts, comma-separated profile ids
-/// (`env.rs` reads it at boot, `seed-catalog` for R1300001's exemption). A name, never exported: the client
-/// learns only whether its own caller is one (`isDev`).
+/// (`env.rs` reads it at boot, `seed-catalog` for R1300001's exemption). A name, never exported.
 pub const DEV_PROFILE_IDS: &str = "DEV_PROFILE_IDS";
 /// §14.10, R3074000: the environment variable for the dev dashboard's strict mode, `on` or `off`, unset
 /// meaning `on`. Strict, every `/api/admin/*` route needs the two-step code (`aal2`) and a hand-set rating
-/// is off the public ladder until reset (R3074001). Production leaves it unset; staging and end-to-end
-/// mode set `off`. A name, never exported.
+/// is off the public ladder until reset (R3074001). Production leaves it unset; staging and E2E set `off`.
 pub const DEV_STRICT: &str = "DEV_STRICT";
 /// §14.10, R3074000: the most Jlore one `POST /api/dev/jlore` gives. Exported.
 pub const DEV_JLORE_PER_REQUEST_MAX: i64 = 1_000_000;
@@ -1343,7 +1317,7 @@ pub const SERVER_PERF_WORKER_THREADS: usize = 4;
 pub const SERVER_PERF_ACTION_CAP: usize = 3_000;
 /// The most the median action may take, in ms, from `submit` to its answer, at `cargo test`'s profile: 5x
 /// the worst of eleven medians (88.6 to 98.75 ms on a 4-vCPU runner), rounded up. The in-memory store
-/// takes one lock and copies every table (`db/fake.rs`), so matches queue.
+/// takes one lock (`db/fake.rs`), so matches queue.
 pub const SERVER_PERF_BROADCAST_MS_BUDGET: f64 = 500.0;
 /// The fewest matches per second the actor must finish at `cargo test`'s profile: the least of the same
 /// eleven runs divided by 5, rounded down.
@@ -1366,7 +1340,7 @@ pub const DAILY_SWEEP_MINUTES: u64 = 60;
 pub const DAILY_SWEEP_PATH: &str = "/daily-sweep";
 /// R4691002: how long a shipped patch's catalog (`GET /api/catalog/:version`, R388) may be kept by a
 /// browser and the Worker's edge cache, which then answers a repeat read without the server. A shipped
-/// version never reopens, but a rename once touched them all.
+/// version never reopens.
 pub const CATALOG_SNAPSHOT_MAX_AGE_SECONDS: i64 = 86_400;
 /// R4691000: the route the Worker asks, as the server goes to sleep, when a sweep next has something due
 /// (`daily::notify::next_due`); outside `/api`.
@@ -1386,8 +1360,7 @@ pub const PLAYER_EMAIL_FROM: &str = "JackiOh <no-reply@jackioh.com>";
 pub const PLAYER_EMAIL_TIMEOUT_MS: u64 = 10_000;
 /// §9.13: the most "your move" emails the server sends in one UTC day, across every account, counted in the
 /// store (migration 0092's `daily_email_days`) so a restart starts none afresh. Half of Resend's free
-/// plan's 100 a day, leaving the rest to the sign-in, password-reset and alert mail. Past it no email goes
-/// that day; push still does.
+/// plan's 100 a day. Past it push still goes.
 pub const DAILY_PLAYER_EMAILS_PER_DAY: i32 = 50;
 /// §9.13: how many profiles wait for the notifier's task (`daily::notify::NotifyQueue`) before a new one
 /// is dropped; the next sweep decides for it.

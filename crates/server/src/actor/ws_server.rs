@@ -1,16 +1,16 @@
 //! The WebSocket adapter: the only file in `src/actor` that knows a WebSocket library exists.
 //!
-//! The protocol is proven against the in-memory socket (`tests/support/socket.rs`), the same `Socket`
-//! the actor talks to. This file adds `socket_from_ws` (an axum WebSocket as a `Socket`; text frames
-//! only, a binary frame is answered with `error` and dropped) and `handle_match_socket`, the upgrade's
-//! checks. The frame cap and the per-address socket count bound what an unauthenticated client costs;
-//! the pump's pings, idle timeout and bounded outgoing queue (SPEC §9.5, §9.8, R1441) let a dead or
-//! unread peer start its seat's grace without growing the server's memory.
+//! The protocol is proven against the in-memory socket (`tests/support/socket.rs`), the same `Socket` the
+//! actor talks to. This file adds `socket_from_ws` (an axum WebSocket as a `Socket`; text frames only, a
+//! binary frame is answered with `error` and dropped) and `handle_match_socket`, the upgrade's checks. The
+//! frame cap and the per-address socket count bound what an unauthenticated client costs; the pump's pings,
+//! idle timeout and bounded outgoing queue (SPEC §9.5, §9.8, R1441) let a dead or unread peer start its
+//! seat's grace without growing the server's memory.
 //!
-//! Surface contract: docs/v0.3.0/SURFACE.md §4.1, §4.2, §11.2, §11.3. The token comes from the
-//! offered `jackioh.bearer.` subprotocol (R1379000), or, when none is offered, from the previous
-//! day's client's `?token=`; only `jackioh.v1` is echoed. The fallback logs `ws.upgrade.query_token`
-//! with the path alone, and no log line holds a socket's query (#4017).
+//! Surface contract: docs/v0.3.0/SURFACE.md §4.1, §4.2, §11.2, §11.3. The token comes from the offered
+//! `jackioh.bearer.` subprotocol (R1379000), or, when none is offered, from the previous day's client's
+//! `?token=`; only `jackioh.v1` is echoed. The fallback logs `ws.upgrade.query_token` with the path alone:
+//! no log line holds a socket's query (#4017).
 
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -43,15 +43,15 @@ use crate::config::{
 };
 use crate::db::store::{MatchStatus, Profile};
 
-/// SPEC §9.2: one WebSocket per player, upgraded on the same listener the API serves.
+/// SPEC §9.2: one WebSocket per player, upgraded on the API's listener.
 pub const WS_PATH: &str = "/ws/match";
 
 /// The subprotocol a client may name on the handshake. Only this name is echoed back, never
 /// anything offered beside it.
 pub const WS_SUBPROTOCOL: &str = "jackioh.v1";
 
-/// R1379000: the offered subprotocol that carries a socket's bearer token, base64url without
-/// padding after this prefix. It is read, never echoed: only `WS_SUBPROTOCOL` is.
+/// R1379000: the offered subprotocol that carries a socket's bearer token, base64url without padding after
+/// this prefix. It is read, never echoed.
 pub const WS_BEARER_PROTOCOL_PREFIX: &str = "jackioh.bearer.";
 
 /// R1379000: what a client offers for `token` (the web's `socketProtocols`).
@@ -68,10 +68,10 @@ pub struct WsClose {
     pub internal: u16,
 }
 
-/// SPEC §11 R148: 4401, 4403 and 4404 mirror the HTTP statuses of the same three refusals, with
-/// 1011 for an internal fault. Every refusal answers with the same error code and only the close code
-/// varies, so a socket never learns which check said so (§9.1). R2478000's 4429 mirrors 429 for an
-/// upgrade past its account's R109 budget.
+/// SPEC §11 R148: 4401, 4403 and 4404 mirror the HTTP statuses of the same refusals, 1011 an internal
+/// fault. Every refusal answers with the same error code and only the close code varies, so a socket never
+/// learns which check said so (§9.1). R2478000's 4429 mirrors 429 for an upgrade past its account's R109
+/// budget.
 pub const WS_CLOSE: WsClose = WsClose {
     unauthorized: 4401,
     forbidden: 4403,
@@ -80,13 +80,10 @@ pub const WS_CLOSE: WsClose = WsClose {
     internal: 1011,
 };
 
-/// RFC 6455's "message too big".
 const CLOSE_MESSAGE_TOO_BIG: u16 = 1009;
 
-/// RFC 6455's normal closure: the default, and the actors' for a socket they are done with.
 pub const CLOSE_NORMAL: u16 = 1000;
 
-/// RFC 6455's "going away": the server is shutting down (#861), or an actor is going.
 pub const CLOSE_GOING_AWAY: u16 = 1001;
 
 /// How long a socket the server closed waits for the peer's half of the closing handshake before
@@ -96,13 +93,11 @@ const CLOSE_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(30);
 /// R1441: how often the pump pings its peer.
 const PING_INTERVAL: Duration = Duration::from_secs(WS_PING_INTERVAL_SECONDS as u64);
 
-/// R1441: how long the pump waits for any frame from its peer, and for the peer to take a frame
-/// the pump is sending, before it drops the connection.
+/// R1441: how long the pump waits for any frame from its peer, and for the peer to take a frame, before it
+/// drops the connection.
 const IDLE_TIMEOUT: Duration = Duration::from_secs(WS_IDLE_TIMEOUT_SECONDS as u64);
 
-// Transport
 
-/// What a `Socket` hands its transport: a text frame, or the closing handshake.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SocketFrame {
     Text(String),
@@ -113,19 +108,17 @@ struct SocketInner {
     /// Transport queue bounded by `WS_OUTBOX_MAX_FRAMES` (R1441).
     out: Mutex<Option<mpsc::Sender<SocketFrame>>>,
     open: AtomicBool,
-    /// The close handler has run; it runs once, whichever side closed.
+    /// The close handler runs once, whichever side closed.
     gone: AtomicBool,
     handlers: Mutex<Option<Arc<SocketHandlers>>>,
 }
 
-/// One player's connection (`actor/contracts.rs`). Text frames only.
 #[derive(Clone)]
 pub struct Socket {
     inner: Arc<SocketInner>,
 }
 
 impl Socket {
-    /// Creates socket wired to outgoing and incoming frame channels.
     pub fn new(out: mpsc::Sender<SocketFrame>, incoming: mpsc::UnboundedReceiver<String>) -> Socket {
         let socket = Socket::detached(out);
         let reader = socket.clone();
@@ -139,8 +132,6 @@ impl Socket {
         socket
     }
 
-    /// A socket whose frames go to `out` and whose transport calls `receive` and
-    /// `transport_closed` itself (the axum adapter does).
     pub fn detached(out: mpsc::Sender<SocketFrame>) -> Socket {
         Socket {
             inner: Arc::new(SocketInner {
@@ -152,8 +143,6 @@ impl Socket {
         }
     }
 
-    /// A detached socket and the receiving end of its frames, for a transport (or a test) to drain.
-    /// The queue holds `WS_OUTBOX_MAX_FRAMES` frames (§9.8, R1441).
     pub fn channel() -> (Socket, mpsc::Receiver<SocketFrame>) {
         let (out, frames) = mpsc::channel(WS_OUTBOX_MAX_FRAMES);
         (Socket::detached(out), frames)
@@ -170,8 +159,8 @@ impl Socket {
         }
         if !self.queue(SocketFrame::Text(text.into())) {
             tracing::warn!(event = "ws.socket.overflow", limit = WS_OUTBOX_MAX_FRAMES);
-            // Not `notify_gone`: the actor sends while it holds its own lock, and the close handler
-            // takes that lock. The transport drains the queue, finds it ended and reports the close.
+            // Not `notify_gone`: the actor sends while it holds its own lock, and the close handler takes
+            // that lock. The transport drains the queue, finds it ended and reports the close.
             self.inner.open.store(false, Ordering::SeqCst);
         }
     }
@@ -189,7 +178,7 @@ impl Socket {
         !full
     }
 
-    /// Starts the closing handshake. The close handler runs once, now.
+    /// Starts the closing handshake; the close handler runs once, now.
     pub fn close(&self, code: Option<u16>, reason: Option<&str>) {
         if !self.inner.open.swap(false, Ordering::SeqCst) {
             return;
@@ -207,7 +196,7 @@ impl Socket {
         *lock(&self.inner.handlers) = Some(Arc::new(handlers));
     }
 
-    /// The transport's side: the client sent a text frame. Dropped before `attach`.
+    /// The client sent a text frame. Dropped before `attach`.
     pub fn receive(&self, text: String) {
         if !self.is_open() {
             return;
@@ -218,7 +207,7 @@ impl Socket {
         }
     }
 
-    /// Transport ended; begins grace period (§9.5).
+    /// Transport ended; begins the grace period (§9.5).
     pub fn transport_closed(&self) {
         self.inner.open.store(false, Ordering::SeqCst);
         self.notify_gone();
@@ -251,25 +240,21 @@ impl std::fmt::Debug for Socket {
     }
 }
 
-/// The error frame every refusal and the binary-frame answer send.
 fn error_frame(code: SocketErrorCode, message: &str) -> String {
     encode(&error_message(code, message, None))
 }
 
-/// Whether a read error was caused by frame/message size cap.
 fn too_large(error: &axum::Error) -> bool {
     let text = error.to_string();
     text.contains("Message too long") || text.contains("Space limit exceeded")
 }
 
-/// Wraps axum WebSocket as a `Socket` and spawns its pump task.
 pub fn socket_from_ws(ws: WebSocket) -> (Socket, tokio::task::JoinHandle<()>) {
     let (socket, frames) = Socket::channel();
     let pump = tokio::spawn(pump(ws, socket.clone(), frames));
     (socket, pump)
 }
 
-/// Sends frame with timeout (R1441).
 async fn send_by(ws: &mut WebSocket, message: Message, by: tokio::time::Instant) -> bool {
     matches!(tokio::time::timeout_at(by, ws.send(message)).await, Ok(Ok(())))
 }
@@ -303,7 +288,6 @@ async fn pump(mut ws: WebSocket, socket: Socket, mut frames: mpsc::Receiver<Sock
                     }
                     // R1441: pongs reset the idle timer.
                     Some(Ok(Message::Ping(_) | Message::Pong(_))) => {}
-                    // The peer's half of the closing handshake; the stream ends next.
                     Some(Ok(Message::Close(_))) => {}
                     Some(Err(error)) => {
                         // §9.8: frame exceeding MAX_FRAME_BYTES closed with 1009.
@@ -332,7 +316,7 @@ async fn pump(mut ws: WebSocket, socket: Socket, mut frames: mpsc::Receiver<Sock
             },
             () = tokio::time::sleep_until(wake_at) => {
                 if tokio::time::Instant::now() >= idle_at {
-                    // §9.5, R1441: idle timeout expired; drop connection and begin grace.
+                    // §9.5, R1441: idle timeout; drop the connection and begin grace.
                     tracing::info!(event = "ws.socket.idle");
                     break;
                 }
@@ -352,11 +336,9 @@ async fn pump(mut ws: WebSocket, socket: Socket, mut frames: mpsc::Receiver<Sock
     socket.transport_closed();
 }
 
-// The upgrade
 
 /// What refused a socket after its upgrade: a refusal with its close code and message, or a fault.
-/// `/ws/duos`, `/ws/watch` and `/ws/social` are refused with it too (`duos::ws`, `social::watch`,
-/// `social::live`).
+/// `/ws/duos`, `/ws/watch` and `/ws/social` use it too (`duos::ws`, `social::watch`, `social::live`).
 pub(crate) enum UpgradeFailure {
     Refused { code: u16, message: String },
     Threw(String),
@@ -370,7 +352,6 @@ impl UpgradeFailure {
         }
     }
 
-    /// An `ApiError` refuses with 4404 when it is a 404 and 4403 otherwise.
     fn api(error: &ApiError) -> UpgradeFailure {
         let code = if error.code == ApiErrorCode::NotFound {
             WS_CLOSE.not_found
@@ -390,7 +371,6 @@ impl From<crate::db::store::StoreError> for UpgradeFailure {
     }
 }
 
-/// The first value of a query parameter, URL-decoded.
 fn query_param(query: &[(String, String)], name: &str) -> Option<String> {
     query
         .iter()
@@ -398,7 +378,6 @@ fn query_param(query: &[(String, String)], name: &str) -> Option<String> {
         .map(|(_, value)| value.clone())
 }
 
-/// The query string's pairs, in order. A query that does not parse reads as empty.
 fn query_pairs(uri: &Uri) -> Vec<(String, String)> {
     match Query::<Vec<(String, String)>>::try_from_uri(uri) {
         Ok(Query(pairs)) => pairs,
@@ -406,7 +385,7 @@ fn query_pairs(uri: &Uri) -> Vec<(String, String)> {
     }
 }
 
-/// R1379000, §7: bearer token from subprotocol or fallback query parameter.
+/// R1379000, §7: bearer token from the subprotocol or the fallback query parameter.
 fn upgrade_token(headers: &HeaderMap, uri: &Uri) -> Option<String> {
     let offered = headers
         .get_all(SEC_WEBSOCKET_PROTOCOL)
@@ -423,8 +402,8 @@ fn upgrade_token(headers: &HeaderMap, uri: &Uri) -> Option<String> {
         None => {
             let found = query_param(&query_pairs(uri), "token").filter(|token| !token.is_empty());
             if found.is_some() {
-                // R1379000's fallback, for production's previous client: counted so a person can tell
-                // when it is unused (#4017). Never the query: it holds the token.
+                // R1379000's fallback, for production's previous client: counted so a person can tell when
+                // it is unused (#4017). Never the query: it holds the token.
                 tracing::info!(event = "ws.upgrade.query_token", path = %uri.path());
             }
             found
@@ -447,15 +426,13 @@ async fn seats_finished_match(
     if match_row.status != MatchStatus::Finished {
         return Ok(false);
     }
-    // R1285000: check rematch window against REMATCH_OFFER_TTL_MS.
     let in_window = in_rematch_window(match_row.finished_at, now_ms());
     Ok(in_window && (match_row.players.0 == profile_id || match_row.players.1 == profile_id))
 }
 
-/// The account behind an upgrade's token (R1379000): no token, one the auth refuses or no profile is
-/// 4401 "sign in first", past the account's R109 budget 4429 (R2478000), §9.4's gate 4403 with its own
-/// words. `path` names the socket in the budget's log line; `/ws/duos`, `/ws/watch` and `/ws/social`
-/// use it too.
+/// The account behind an upgrade's token (R1379000): no token, one the auth refuses or no profile is 4401
+/// "sign in first", past the account's R109 budget 4429 (R2478000), §9.4's gate 4403 with its own words.
+/// `path` names the socket in the budget's log line; `/ws/duos`, `/ws/watch` and `/ws/social` use it too.
 pub(crate) async fn authenticate_upgrade(
     app: &Arc<App>,
     token: Option<String>,
@@ -484,7 +461,6 @@ pub(crate) async fn authenticate_upgrade(
     Ok(profile)
 }
 
-/// The authentication and the attach; any failure is reported to `refuse`.
 async fn upgrade_socket(
     app: &Arc<App>,
     socket: &Socket,
@@ -500,7 +476,7 @@ async fn upgrade_socket(
             "you are not in a match",
         ));
     };
-    // §9.1, §9.5, R1285000: verify player match membership or rematch eligibility.
+    // §9.1, §9.5, R1285000: match membership or rematch eligibility.
     if profile.in_match_id.as_deref() != Some(match_id.as_str())
         && !seats_finished_match(app, &match_id, &profile.id).await?
     {
@@ -543,19 +519,16 @@ pub async fn handle_match_socket(app: &Arc<App>, socket: &Socket, uri: &Uri, tok
     }
 }
 
-/// Options for the upgrade, minus `path` (the router owns the path).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct AttachOptions {
     /// §9.8: allowed origins for CSRF protection.
     pub allowed_origins: Option<Vec<String>>,
     /// R190: trusted proxy hops for client address rate limiting.
     pub trusted_proxy_hops: Option<usize>,
-    /// Defaults to `WS_MAX_CONNECTIONS_PER_ADDRESS`; a test lowers it.
     pub max_connections_per_address: Option<usize>,
 }
 
 impl AttachOptions {
-    /// The browser origins and R190's hop count from the environment.
     pub fn for_app(app: &App) -> AttachOptions {
         AttachOptions {
             allowed_origins: Some(browser_origins(&app.env)),
@@ -566,7 +539,6 @@ impl AttachOptions {
     }
 }
 
-/// The `X-Forwarded-For` of an upgrade, as the headers that `client_address` reads.
 fn forwarded_headers(headers: &HeaderMap) -> HeaderMap {
     let joined: Vec<&str> = headers
         .get_all("x-forwarded-for")
@@ -607,8 +579,8 @@ fn origin_allowed(allowed: &[String], headers: &HeaderMap) -> bool {
     allowed.iter().any(|entry| same_origin(entry, &origin))
 }
 
-/// Open and in-progress sockets per client address (`rate_limit_address` form), and every live
-/// socket, per running `App`. Never logged.
+/// Open sockets per client address (`rate_limit_address` form), and every live socket, per running `App`.
+/// Never logged.
 #[derive(Default)]
 struct Upgrades {
     per_address: IndexMap<String, usize>,
@@ -617,20 +589,18 @@ struct Upgrades {
 
 static UPGRADES: LazyLock<Mutex<IndexMap<usize, Upgrades>>> = LazyLock::new(|| Mutex::new(IndexMap::new()));
 
-/// One `App`'s key in `UPGRADES`: its address, which is stable while it runs.
 fn app_key(app: &App) -> usize {
     std::ptr::from_ref(app) as usize
 }
 
-/// One counted socket of an address. Dropping it releases the count, which covers both a finished
-/// socket and a handshake that never completed (axum drops the upgrade callback then).
+/// One counted socket of an address. Dropping it releases the count, for a finished socket and for a
+/// handshake that never completed (axum drops the upgrade callback then).
 struct AddressSlot {
     app: usize,
     address: String,
 }
 
 impl AddressSlot {
-    /// Counts one more socket for `address`, or `None` when it already holds `max`.
     fn claim(app: usize, address: String, max: usize) -> Option<AddressSlot> {
         let mut upgrades = lock(&UPGRADES);
         let entry = upgrades.entry(app).or_default();
@@ -676,7 +646,6 @@ fn unregister_client(app: usize, socket: &Socket) {
     }
 }
 
-/// Closes unmanaged sockets during shutdown (#861).
 pub fn close_all(app: &App) {
     let clients: Vec<Socket> = lock(&UPGRADES)
         .get(&app_key(app))
@@ -693,7 +662,7 @@ fn holds_sockets(app: usize) -> bool {
         .is_some_and(|entry| !entry.clients.is_empty())
 }
 
-/// Waits for all sockets to finish shutdown drain (#861).
+/// Waits for the shutdown drain (#861).
 pub async fn all_closed(app: &App) {
     let poll = Duration::from_millis(u64::try_from(SHUTDOWN_SOCKETS_POLL_MS).unwrap_or(1));
     while holds_sockets(app_key(app)) {
@@ -710,22 +679,17 @@ fn upgrade_address(headers: &HeaderMap, peer: Option<&str>, trusted_proxy_hops: 
     ))
 }
 
-/// Which socket an upgrade opens, for the lines `admit` logs and the count it is held to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Door {
-    /// `WS_PATH`, a seat's socket.
     Match,
-    /// `WATCH_PATH`, a watcher's socket.
     Watch,
-    /// `WS_DUOS_PATH`, a co-op seat's socket.
     Duos,
-    /// `SOCIAL_PATH`, a signed-in tab's socket (R3214000).
     Social,
 }
 
 impl Door {
-    /// The line a refused origin is logged as: the match and watch sockets' lines name the origin, the
-    /// co-op and social sockets' their path.
+    /// The line a refused origin is logged as: the match and watch sockets name the origin, the co-op and
+    /// social sockets their path.
     fn log_origin_refused(self, headers: &HeaderMap) {
         match self {
             Door::Match | Door::Watch => {
@@ -739,17 +703,15 @@ impl Door {
         }
     }
 
-    /// The key `address` is counted under.
     fn counted_as(self, address: String) -> String {
         match self {
-            // Counted apart from the match, co-op and watch sockets, under a key of its own, so a person's
-            // idle tabs never take the room a game's socket needs.
+            // Counted apart from the others, under a key of its own, so a person's idle tabs never take the
+            // room a game's socket needs.
             Door::Social => format!("{SOCIAL_PATH} {address}"),
             Door::Match | Door::Watch | Door::Duos => address,
         }
     }
 
-    /// The line an address past its count is logged as; only the social socket's names its path.
     fn log_too_many(self, limit: usize) {
         match self {
             Door::Social => tracing::warn!(event = "ws.upgrade.too_many", path = SOCIAL_PATH, limit = limit),
@@ -760,22 +722,17 @@ impl Door {
     }
 }
 
-/// An upgrade `admit` let through.
 struct Admitted {
-    /// The upgrade, its frames capped and its subprotocol fixed.
     upgrade: WebSocketUpgrade,
     /// Held until the connection ends: the address keeps this socket counted.
     slot: AddressSlot,
-    /// The app's key (`app_key`).
     key: usize,
-    /// The request's URI.
     uri: Uri,
-    /// The token the upgrade carries (`upgrade_token`).
     token: Option<String>,
 }
 
-/// §9.8: the checks every socket's upgrade makes, in order: its origin (R162), its address's count
-/// (R190), the upgrade itself, then its token. A refused one answers the response to send.
+/// §9.8: the checks every socket's upgrade makes, in order: origin (R162), the address's count (R190), the
+/// upgrade, then the token. A refused one answers the response to send.
 async fn admit(app: &App, req: Request, options: &AttachOptions, door: Door) -> Result<Admitted, Response> {
     let allowed = options.allowed_origins.clone().unwrap_or_default();
     let trusted_proxy_hops = options.trusted_proxy_hops.unwrap_or(DEFAULT_TRUSTED_PROXY_HOPS);
@@ -787,7 +744,6 @@ async fn admit(app: &App, req: Request, options: &AttachOptions, door: Door) -> 
 
     if !origin_allowed(&allowed, &parts.headers) {
         door.log_origin_refused(&parts.headers);
-        // A bare `HTTP/1.1 403 Forbidden`: a status, no body.
         return Err(StatusCode::FORBIDDEN.into_response());
     }
 
@@ -798,8 +754,8 @@ async fn admit(app: &App, req: Request, options: &AttachOptions, door: Door) -> 
     let address = upgrade_address(&parts.headers, peer.as_deref(), trusted_proxy_hops);
     let key = app_key(app);
     let Some(slot) = AddressSlot::claim(key, door.counted_as(address), max_per_address) else {
-        // No address in the log line: the count is the signal.
         door.log_too_many(max_per_address);
+        // No address in the log line: the count is the signal.
         return Err(StatusCode::TOO_MANY_REQUESTS.into_response());
     };
 
@@ -814,7 +770,7 @@ async fn admit(app: &App, req: Request, options: &AttachOptions, door: Door) -> 
             // §9.8: cap message and frame sizes to prevent unbounded buffering.
             .max_message_size(MAX_FRAME_BYTES)
             .max_frame_size(MAX_FRAME_BYTES)
-            // Echo only the fixed name, never anything that was offered beside it.
+            // Echo only the fixed name, never anything offered beside it.
             .protocols([WS_SUBPROTOCOL]),
         slot,
         key,
@@ -823,13 +779,11 @@ async fn admit(app: &App, req: Request, options: &AttachOptions, door: Door) -> 
     })
 }
 
-/// The `/ws/match` upgrade.
 pub async fn handle(app: Arc<App>, req: Request) -> Response {
     let options = AttachOptions::for_app(&app);
     handle_with(app, req, &options).await
 }
 
-/// Upgrades match WebSocket enforcing origin, connection limit, and frame size.
 pub async fn handle_with(app: Arc<App>, req: Request, options: &AttachOptions) -> Response {
     let Admitted {
         upgrade,
@@ -853,10 +807,8 @@ pub async fn handle_with(app: Arc<App>, req: Request, options: &AttachOptions) -
     })
 }
 
-/// #939, #940: socket for watching friend's live match (`social::watch`).
 pub const WATCH_PATH: &str = "/ws/watch";
 
-/// Upgrades `/ws/watch` connection with rate limiting and frame limits (R1379000).
 pub async fn handle_watch(app: Arc<App>, req: Request) -> Response {
     let options = AttachOptions::for_app(&app);
     let Admitted {
@@ -882,7 +834,6 @@ pub async fn handle_watch(app: Arc<App>, req: Request) -> Response {
     })
 }
 
-/// R3214000: the social socket, one per signed-in tab (`social::live`).
 pub const SOCIAL_PATH: &str = "/ws/social";
 
 /// R3214000: upgrades `/ws/social` with the origin check, the frame cap and a per-address count, as
@@ -913,10 +864,9 @@ pub async fn handle_social(app: Arc<App>, req: Request) -> Response {
     })
 }
 
-/// #946: Duos co-op socket path.
 pub const WS_DUOS_PATH: &str = "/ws/duos";
 
-/// B35: upgrades `/ws/duos` connection with rate limiting and frame limits (R1441).
+/// B35: upgrades `/ws/duos` with rate limiting and frame limits (R1441).
 pub async fn handle_duos(app: Arc<App>, req: Request) -> Response {
     let options = AttachOptions::for_app(&app);
     let Admitted {
@@ -961,7 +911,6 @@ mod tests {
         }
     }
 
-    /// What `run` logged, as the server's JSON lines.
     fn logged(run: impl FnOnce()) -> String {
         let sink = Captured::default();
         let writer = sink.clone();
@@ -1031,9 +980,7 @@ mod tests {
         assert!(log.is_empty(), "{log}");
     }
 
-    /// §9.8: a refused origin is logged as each socket's upgrade logged it before they shared `admit`:
-    /// the match and watch sockets' lines name the origin (`undefined` when there is none), the co-op
-    /// and social sockets' their path.
+    /// §9.8: a refused origin is logged as each socket's upgrade logged it before they shared `admit`.
     #[test]
     fn each_door_logs_a_refused_origin_as_before() {
         let mut headers = HeaderMap::new();
@@ -1055,7 +1002,7 @@ mod tests {
     }
 
     /// R3214000: only the social socket is counted under a key of its own, and only its line names its
-    /// path when its address is past the count; the match, watch and co-op sockets share one count.
+    /// path when past the count; the match, watch and co-op sockets share one count.
     #[test]
     fn only_the_social_door_counts_apart_and_names_its_path_when_full() {
         for door in [Door::Match, Door::Watch, Door::Duos] {

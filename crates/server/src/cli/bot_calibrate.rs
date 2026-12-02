@@ -7,15 +7,13 @@
 //! jackioh-server bot-calibrate-live [--since=<epoch ms>]
 //! ```
 //!
-//! `bot-calibrate` plays every pair of `BOT_STRENGTHS` against each other (`bots::calibrate`), fits
-//! each strength's Elo offset from the strongest, and prints the `BOT_CALIBRATION_GENERATION`,
-//! `SKILL_ELO_ANCHOR` and `SKILL_ELO_TABLE` items of `crates/shared/src/config.rs`, as `timing-fit`
-//! prints its rows (CLAUDE.md rule 9); `BOT_SEED_RATINGS` is read off the table. With `--write` it
-//! rewrites those items in place, as `cargo jackioh sweep --write` does the shadow ban's; without
-//! it a person pastes them. Either way a change reaches a ladder bot only through a pull request,
-//! which a person reads. Its anchor, the rating the reference is given, is `--anchor` or else the
-//! seed of record shifted by the Elo of each AI promotion since `BOT_CALIBRATION_GENERATION`
-//! (`training/history/*.jsonl`, run from the repository root).
+//! `bot-calibrate` plays every pair of `BOT_STRENGTHS` against each other (`bots::calibrate`), fits each
+//! strength's Elo offset from the strongest, and prints the `BOT_CALIBRATION_GENERATION`,
+//! `SKILL_ELO_ANCHOR` and `SKILL_ELO_TABLE` items of `crates/shared/src/config.rs` (CLAUDE.md rule 9). With
+//! `--write` it rewrites those items in place; without it a person pastes them. Either way a change
+//! reaches a ladder bot only through a pull request. The anchor is `--anchor` or else the seed of record
+//! shifted by the Elo of each AI promotion since `BOT_CALIBRATION_GENERATION` (`training/history/*.jsonl`,
+//! run from the repository root).
 
 use std::path::{Path, PathBuf};
 
@@ -60,7 +58,6 @@ const USAGE: &str = "Usage: jackioh-server bot-calibrate [--games=<n>] [--seed=<
 
 const GENERATION_JSON: &str = include_str!("../../../ai/generation.json");
 
-/// The AI generation this build compiles in (`crates/ai/generation.json`).
 pub fn compiled_generation() -> anyhow::Result<i64> {
     let value: Value = serde_json::from_str(GENERATION_JSON)?;
     value
@@ -147,9 +144,8 @@ pub fn parse_live_args(argv: &[String]) -> anyhow::Result<i64> {
     Ok(since)
 }
 
-/// R732001: the promotions a lane's history file holds: one JSON object a line, blank lines left
-/// out. A line that is not JSON is an error; a line whose `vsParent` does not read as `wins/games`
-/// (a lane's first generation has none) is not a promotion with a measured gain and is skipped.
+/// R732001: the promotions a lane's history file holds, one JSON object a line. A line whose `vsParent`
+/// does not read as `wins/games` (a lane's first generation has none) is skipped.
 pub fn promotions_of(text: &str) -> anyhow::Result<Vec<Promotion>> {
     let mut promotions = Vec::new();
     for (number, line) in text
@@ -202,15 +198,12 @@ pub struct CalibrationReport {
     pub seed_base: String,
     pub games_per_pair: usize,
     pub anchor: f64,
-    /// Where the anchor came from, in words.
     pub anchor_source: String,
     pub tallies: Vec<PairTally>,
     pub offsets: Vec<StrengthOffset>,
     pub seeds: Vec<f64>,
 }
 
-/// The report as Markdown for `docs/bot-calibration.md`, ending in the config items to paste (what
-/// `--write` writes).
 pub fn render_calibration(report: &CalibrationReport) -> String {
     let mut out = String::from("## Ladder bot calibration (R748000)\n\n");
     out.push_str(&format!(
@@ -254,13 +247,9 @@ pub fn render_calibration(report: &CalibrationReport) -> String {
     out
 }
 
-/// The file `--write` rewrites, from the repository root, as `--history` is read.
 pub const CONFIG_RS: &str = "crates/shared/src/config.rs";
 
-/// The items of `crates/shared/src/config.rs` a calibration owns, as `(const name, its text)` in the
-/// order the file holds them: the generation, the anchor (the reference's seed, the last) and the
-/// curve's rows, one per strength at its skill. `BOT_SEED_RATINGS` is not among them: it is read off
-/// the table in `const`.
+/// The items of `crates/shared/src/config.rs` a calibration owns, as `(const name, its text)` in file order.
 pub fn config_items(seeds: &[f64], generation: i64) -> Vec<(&'static str, String)> {
     let anchor = seeds.last().copied().unwrap_or(0.0);
     let mut table = String::from("pub const SKILL_ELO_TABLE: &[(f64, f64)] = &[\n");
@@ -285,9 +274,8 @@ pub fn config_items(seeds: &[f64], generation: i64) -> Vec<(&'static str, String
     ]
 }
 
-/// `text` with the item `pub const <name>:` (up to the first line that ends in `;`) replaced by
-/// `new`. An item that is not there exactly once, or never ends, is an error: the file is never
-/// edited on a guess.
+/// `text` with the item `pub const <name>:` replaced by `new`. An item not there exactly once, or never
+/// ending, is an error: the file is never edited on a guess.
 fn replace_item(text: &str, name: &str, new: &str) -> anyhow::Result<String> {
     let lines: Vec<&str> = text.split_inclusive('\n').collect();
     let opening = format!("pub const {name}:");
@@ -309,10 +297,9 @@ fn replace_item(text: &str, name: &str, new: &str) -> anyhow::Result<String> {
     ))
 }
 
-/// R748000: `config_text` (`crates/shared/src/config.rs`) with the calibration's items rewritten to
-/// hold `seeds` (weakest strength first, the reference last) and `generation`. The curve's rows rise
-/// with skill (R747000), so seeds that are not one per strength, finite and strictly ascending are an
-/// error, and so is an item the file does not hold as `config_items` spells it.
+/// R748000: `config_text` with the calibration's items rewritten to hold `seeds` (weakest strength first,
+/// the reference last) and `generation`. The curve's rows rise with skill (R747000), so seeds that are not
+/// one per strength, finite and strictly ascending are an error.
 pub fn rewrite_config(config_text: &str, seeds: &[f64], generation: i64) -> anyhow::Result<String> {
     if seeds.len() != BOT_STRENGTHS.len() {
         bail!(
@@ -334,8 +321,6 @@ pub fn rewrite_config(config_text: &str, seeds: &[f64], generation: i64) -> anyh
     Ok(text)
 }
 
-/// Rewrite the file at `path` as `rewrite_config` says. Returns whether the file changed: the same
-/// calibration written again leaves it untouched.
 pub fn write_config(path: &Path, seeds: &[f64], generation: i64) -> anyhow::Result<bool> {
     let before = std::fs::read_to_string(path).map_err(|error| {
         anyhow!(
@@ -354,7 +339,6 @@ pub fn write_config(path: &Path, seeds: &[f64], generation: i64) -> anyhow::Resu
 pub async fn run(args: Vec<String>) -> anyhow::Result<()> {
     let options = parse_calibrate_args(&args)?;
     if options.write {
-        // Fail now, not after the hour of games, if the file cannot be rewritten as it stands.
         let text = std::fs::read_to_string(CONFIG_RS).map_err(|error| {
             anyhow!("--write cannot read {CONFIG_RS}: {error} (run from the repository root)")
         })?;

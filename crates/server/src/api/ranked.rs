@@ -1,9 +1,8 @@
-//! Ranked ladder management (SPEC §9.12, R603–R612): rating persistence over `crate::ranked`'s rules,
-//! for a ranked match's result (R604), a ranked series' end (R262) and the build's season at boot (R609).
+//! Ranked ladder management (SPEC §9.12, R603–R612): rating persistence over `crate::ranked`'s rules, for
+//! a ranked match's result (R604), a ranked series' end (R262) and the build's season at boot (R609).
 //!
-//! Never exposes raw ratings to clients (R612); returns `VisibleRank`, usernames, and badges (R1436).
-//! The one exception is the dev dashboard's read of the whole ladder (`dev_leaderboard`, R3074002),
-//! which only a dev account reaches, through `api::admin`.
+//! Never exposes raw ratings (R612); returns `VisibleRank`, usernames and badges (R1436). The one
+//! exception is the dev dashboard's whole-ladder read (`dev_leaderboard`, R3074002), via `api::admin`.
 
 use std::sync::Arc;
 
@@ -34,21 +33,18 @@ use crate::ranked::season::{ResetReport, SeasonPlan, plan_season, season_id_of, 
 
 // The game's version (R375) and its season (R609)
 
-/// The newest patch's version: the game's version, which names the season (R609). Compiled in
-/// from `crates/cards/patches/patches.json` (SURFACE §11.3), the same version the game records
-/// file under.
+/// The newest patch's version: the game's version, which names the season. Compiled in from
+/// `crates/cards/patches/patches.json` (SURFACE §11.3).
 pub fn load_patch_version() -> String {
     jackioh_cards::catalog_version().to_string()
 }
 
-/// Dependencies required for opening a season.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SeasonDeps {
     pub patch_version: String,
 }
 
 impl SeasonDeps {
-    /// Returns season dependencies for the current build.
     pub fn current() -> SeasonDeps {
         SeasonDeps {
             patch_version: load_patch_version(),
@@ -56,32 +52,26 @@ impl SeasonDeps {
     }
 }
 
-/// R609: the id of the season this build rates games in.
 pub fn build_season_id(deps: &SeasonDeps) -> String {
     season_id_of(&deps.patch_version)
 }
 
-/// What opening a season did: the season, and the soft reset's report when this call opened it.
 #[derive(serde::Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenedSeason {
     pub season: Season,
     pub opened: bool,
-    /// The Constructed ladder's soft reset, when this call opened the season.
     pub reset: Option<ResetReport>,
-    /// R2778000: the All Random ladder's, reset apart, its ratings pulled toward their own mean.
     pub random_reset: Option<ResetReport>,
 }
 
-/// R609: the build's season, opened inside `t` when it does not exist yet. The first season of all
-/// resets nothing; every later one soft-resets every rated player in the season row's transaction,
-/// so a season is either open and reset or neither. Opens serialize on `ranked_lock_seasons`, so a
-/// second opener (racing deploys too) never soft-resets off a snapshot older than the first's row.
+/// R609: the build's season, opened inside `t` when absent. The first season resets nothing; each later
+/// one soft-resets every rated player in the season row's transaction, so a season is open and reset or
+/// neither. Opens serialize on `ranked_lock_seasons`, so a second opener (racing deploys too) never
+/// resets off a snapshot older than the first's row.
 pub async fn open_season_in_tx(t: &mut Tx<'_>, deps: &SeasonDeps) -> Result<OpenedSeason, StoreError> {
     t.ranked_lock_seasons().await?;
     let seasons = t.ranked_seasons().await?;
-    // R609: which season this is, and whether it is the first of all, is `jackioh-shared`'s to say
-    // (`plan_season`); the time it starts is read here.
     let (season, first) = match plan_season(&seasons, &deps.patch_version, now_ms()) {
         SeasonPlan::Exists { season } => {
             return Ok(OpenedSeason {
@@ -124,7 +114,6 @@ pub async fn open_season_in_tx(t: &mut Tx<'_>, deps: &SeasonDeps) -> Result<Open
             random_reset: None,
         });
     }
-    // R2778000: each ladder's ratings reset apart, each toward its own players' mean.
     let mut reports: Vec<ResetReport> = Vec::new();
     for ladder in Ladder::ALL {
         let players = t.ranked_rated_players(ladder).await?;
@@ -151,8 +140,8 @@ pub async fn open_season_in_tx(t: &mut Tx<'_>, deps: &SeasonDeps) -> Result<Open
     })
 }
 
-/// R609: opens the build's season in a transaction of its own (boot, SURFACE §11.2: `app.rs` calls
-/// it once before the port opens).
+/// Opens the build's season in a transaction of its own (SURFACE §11.2: `app.rs` calls it once before
+/// the port opens).
 pub async fn open_season(app: &App) -> Result<OpenedSeason, StoreError> {
     let deps = SeasonDeps::current();
     let mut tx = app.db.begin(None).await?;
@@ -163,33 +152,29 @@ pub async fn open_season(app: &App) -> Result<OpenedSeason, StoreError> {
 
 // Rating one ranked game (R603–R608, R610, R611)
 
-/// One side of a ranked game: a player's profile, or one of the AI bots (R610): `jackioh-shared`'s (#3105).
+/// One side of a ranked game: a player's profile or an AI bot (R610): `jackioh-shared`'s.
 pub use crate::ranked::game::RankedSideInput;
 
 #[derive(serde::Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct RankedGameInput {
-    /// The match's id, or the series' id: the rated game's id, and what makes rating it idempotent.
     pub id: String,
     pub kind: RatedGameKind,
     pub catalog_version: String,
     pub sides: (RankedSideInput, RankedSideInput),
-    /// The index of the side that won, or none for a draw.
     pub winner_side: Option<usize>,
     pub reason: RatedReason,
     pub at: i64,
-    /// R672: a double-or-nothing rematch's stakes. Only 2 changes anything: each side's rating moves
-    /// twice the single update's delta, with deviation and volatility from that single update.
-    /// Absent (a normal game, a series) rates once.
+    /// R672: a double-or-nothing rematch's stakes. Only 2 changes anything: each rating moves twice the
+    /// single update's delta. Absent rates once.
     #[serde(default)]
     pub stake: Option<i32>,
-    /// R2778000: the ladder the game moves, its mode's (`ladder_of_mode`): a Conquest series and a
-    /// Best of 1 match the Constructed one, an All Random match its own.
+    /// R2778000: the ladder the game moves, its mode's (`ladder_of_mode`): Conquest and Best of 1 the
+    /// Constructed one, All Random its own.
     #[serde(default)]
     pub ladder: Ladder,
 }
 
-/// One side's rating write.
 #[derive(Clone, Debug)]
 pub struct GlickoWrite {
     pub side: RankedSideInput,
@@ -197,7 +182,6 @@ pub struct GlickoWrite {
     pub games: i64,
 }
 
-/// One bystander's Jlorious peak: `jackioh-shared`'s (#3105).
 pub use crate::ranked::game::PeakWrite;
 
 #[derive(Clone, Debug)]
@@ -205,37 +189,32 @@ pub struct RankedWrites {
     pub glickos: Vec<GlickoWrite>,
     pub ranks: Vec<SeasonRank>,
     pub peaks: Vec<PeakWrite>,
-    /// R2755000: the people this game leaves Jlorious who may not own the Jlorious card back yet:
-    /// its own people in Jlorious and each bystander whose peak it writes. Empty while the economy
-    /// is off (§14.12).
+    /// R2755000: people this game leaves Jlorious who may not own the Jlorious card back yet: its own and
+    /// each bystander whose peak it writes. Empty while the economy is off (§14.12).
     pub jlorious: Vec<String>,
 }
 
-/// Everything one ranked game will write, decided before any of it is written. Kept apart from the
-/// write because a series has to put the ratings on its own row first, by compare-and-set, and must
-/// write nothing if it loses (`series.rs`).
+/// Everything one ranked game will write, decided before any write: a series puts the ratings on its own
+/// row first, by compare-and-set, and writes nothing if it loses (`series.rs`).
 #[derive(Clone, Debug)]
 pub struct RankedPlan {
     pub row: RatedGameRow,
-    /// None when the game was rated before: nothing is written again.
     pub writes: Option<RankedWrites>,
 }
 
 /// Whether a season row counts toward the percentiles, Jlorious and the public leaderboard, and a 1-based
-/// position in Jlorious: `jackioh-shared`'s (#3105), which also decides the game.
+/// Jlorious position: `jackioh-shared`'s, which also decides the game.
 pub use crate::ranked::board::counts;
 
-/// A side's rating and rated-game count going into the game, as the store holds them.
 #[derive(Clone, Debug)]
 struct Before {
     glicko: Glicko,
     games: i64,
-    /// R1560000: a ladder bot's rating row, and the AI generation it was last rated on.
+    /// R1560000: a ladder bot's rating row and the AI generation it was last rated on.
     bot_row: bool,
     rated_on: Option<i64>,
 }
 
-/// R1560000: the AI generation this build plays its ladder bots on (`crates/ai/generation.json`).
 fn ai_generation() -> Option<i64> {
     jackioh_ai::ai_generation().map(i64::from)
 }
@@ -257,8 +236,6 @@ async fn before_of(
         RankedSideInput::Bot { bot_id } => {
             let bot = t.ranked_bot(bot_id, ladder).await?;
             Ok(match bot {
-                // R1560000: a bot last rated on an older AI is rated from a widened deviation
-                // (`jackioh_shared::ranked::game::decide` widens it).
                 Some(bot) => Before {
                     glicko: bot.glicko,
                     games: bot.games,
@@ -271,8 +248,8 @@ async fn before_of(
         RankedSideInput::Player { profile_id } => {
             match profiles.iter().find(|candidate| candidate.id == *profile_id) {
                 None => {
-                    // A ranked game cannot outlive its players (the foreign keys say so): rate it from the
-                    // start and shout, as `results.rs` always has.
+                    // A ranked game cannot outlive its players (foreign keys): rate it from the start and
+                    // shout, as `results.rs` does.
                     log_alert(
                         "ranked.profile_missing",
                         json!({ "gameId": game_id, "profileId": profile_id }),
@@ -285,11 +262,10 @@ async fn before_of(
     }
 }
 
-/// Plans one ranked game (R603–R608): reads the season, its standings, the sides' profiles and the bots'
-/// rows, has `jackioh_shared::ranked::game::decide` rate both sides against each other's rating from before
-/// it and move each side's season toward the rank its new rating calls for, and keeps what it decided as the
-/// writes. R640000: a ladder bot's season row moves as a person's, never in Jlorious; a bot id with no bot
-/// profile (R610's bare rating) holds no row.
+/// Plans one ranked game (R603–R608): reads the season, standings, profiles and the bots' rows, has
+/// `jackioh_shared::ranked::game::decide` rate both sides against each other's prior rating and move each
+/// season toward its new rank, and keeps the result as writes. R640000: a ladder bot's season row moves as
+/// a person's, never in Jlorious; a bot id with no bot profile (R610's bare rating) holds no row.
 pub async fn plan_ranked_game(
     t: &mut Tx<'_>,
     app: &App,
@@ -316,7 +292,6 @@ pub async fn plan_ranked_game(
 
     let deps = SeasonDeps::current();
     let OpenedSeason { season, .. } = open_season_in_tx(t, &deps).await?;
-    // R2778000: the game's own ladder, its rows and ratings alone.
     let on = input.ladder;
     let standings = t.ranked_standings(&season.id, on).await?;
     let side_ids: Vec<String> = sides
@@ -332,7 +307,7 @@ pub async fn plan_ranked_game(
         before_of(t, &profiles, first, &input.id, on).await?,
         before_of(t, &profiles, second, &input.id, on).await?,
     ];
-    // R640000: a bot id names a bot profile, or it is a bare rating that holds no season row.
+    // R640000: a bot id names a bot profile or is a bare rating with no season row.
     let rate_side = |index: usize| RateSide {
         side: sides[index].clone(),
         glicko: before[index].glicko,
@@ -413,13 +388,12 @@ pub async fn plan_ranked_game(
     })
 }
 
-/// Writes a plan inside `t`: both ratings, both season rows, the peaks, the Jlorious card back of
-/// each person it leaves Jlorious (R2755000), and the record (R611).
+/// Writes a plan inside `t`: both ratings, both season rows, the peaks, the Jlorious card back of each
+/// person it leaves Jlorious (R2755000), and the record (R611).
 pub async fn commit_ranked_game(t: &mut Tx<'_>, plan: &RankedPlan, at: i64) -> Result<(), StoreError> {
     let Some(writes) = &plan.writes else {
         return Ok(());
     };
-    // R2778000: every write lands on the game's own ladder.
     let on = plan.row.format;
     for (index, write) in writes.glickos.iter().enumerate() {
         match &write.side {
@@ -436,8 +410,8 @@ pub async fn commit_ranked_game(t: &mut Tx<'_>, plan: &RankedPlan, at: i64) -> R
                     ai_generation: ai_generation(),
                 })
                 .await?;
-                // R1555000: a grinder's rated win counts toward its next strength; its rating is
-                // the update above alone (R610).
+                // R1555000: a grinder's rated win counts toward its next strength; its rating is the
+                // update above alone.
                 if plan.row.winner_side == Some(index) {
                     t.bots_note_grind_win(
                         bot_id,
@@ -461,8 +435,7 @@ pub async fn commit_ranked_game(t: &mut Tx<'_>, plan: &RankedPlan, at: i64) -> R
         )
         .await?;
     }
-    // R2755000: a grant to someone who owns it already writes nothing. R3335003: the Jlorious Starship beside the
-    // card back, the same way.
+    // R2755000: a grant to an owner writes nothing. R3335003: the Jlorious Starship likewise.
     for profile_id in &writes.jlorious {
         for cosmetic_id in JLORIOUS_COSMETICS {
             t.economy_cosmetics_grant(&CosmeticGrant {
@@ -493,9 +466,6 @@ pub async fn rate_ranked_game(
     Ok(plan.row)
 }
 
-// What the client reads (R612)
-
-/// One profile's rank in a season it has standings for.
 fn rank_in(standings: &[SeasonStanding], jlorious: &[String], profile_id: &str) -> VisibleRank {
     let standing = standings
         .iter()
@@ -506,7 +476,6 @@ fn rank_in(standings: &[SeasonStanding], jlorious: &[String], profile_id: &str) 
     )
 }
 
-/// The caller's record this season.
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct RankRecord {
@@ -516,10 +485,9 @@ pub struct RankRecord {
     pub draws: i64,
 }
 
-/// R1436: each listed profile's username as shown, read in the transaction that read the standings
-/// it labels, so a rename shows on every read at once and nothing but `profiles` holds a name. A
-/// seat a deleted account left empty names nobody and is not looked up; a profile with no row
-/// shows an empty name. The admin routes label their posts and audit rows with it too.
+/// R1436: each listed profile's username as shown, read in the transaction that read the standings it
+/// labels, so a rename shows at once and only `profiles` holds a name. A seat a deleted account left is
+/// not looked up; a profile with no row shows an empty name.
 pub(crate) async fn usernames_of<'a>(
     tx: &mut Tx<'_>,
     profile_ids: impl IntoIterator<Item = &'a str>,
@@ -538,33 +506,27 @@ pub(crate) async fn usernames_of<'a>(
         .collect())
 }
 
-/// A profile's username out of `usernames_of`'s answer.
 fn username_in(usernames: &IndexMap<String, String>, profile_id: &str) -> String {
     usernames.get(profile_id).cloned().unwrap_or_default()
 }
 
-/// `GET /api/ranked`: the caller's own season, profile id, username and badges, on one ladder.
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct OwnRankBody {
     pub season: String,
-    /// R2778000: the ladder the body reads, `?ladder=`'s (Constructed when none is asked for).
     pub ladder: Ladder,
-    /// R1436: for keys and requests only; a player is shown by `username`.
     pub profile_id: String,
     pub username: String,
     pub rank: VisibleRank,
-    /// The current win streak, which earns bonus pips below Mythic Grape (R606).
+    /// The win streak, which earns bonus pips below Mythic Grape (R606).
     pub streak: i64,
     pub record: RankRecord,
-    /// Each season's best, newest season first; a season whose placements were never finished has none.
     pub badges: Vec<PeakBadge>,
 }
 
 pub async fn own_rank(app: &App, profile_id: &str, ladder: Ladder) -> Result<OwnRankBody, ApiError> {
     let season_id = build_season_id(&SeasonDeps::current());
     let mut tx = app.db.begin(Some(profile_id)).await?;
-    // #2022: the rows shown and Mythic Grape's, all that a rank and Jlorious read.
     let standings = tx
         .ranked_standings_subset(&season_id, ladder, &[profile_id.to_string()], jlorious_floor())
         .await?;
@@ -589,7 +551,6 @@ pub async fn own_rank(app: &App, profile_id: &str, ladder: Ladder) -> Result<Own
             losses: mine.map(|rank| rank.losses as i64).unwrap_or(0),
             draws: mine.map(|rank| rank.draws as i64).unwrap_or(0),
         },
-        // R2778000: the ladder's own seasons' badges.
         badges: history
             .iter()
             .filter(|rank| rank.format == ladder)
@@ -599,11 +560,9 @@ pub async fn own_rank(app: &App, profile_id: &str, ladder: Ladder) -> Result<Own
     })
 }
 
-/// One row of a Grape tier on the leaderboard.
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct LeaderboardRow {
-    /// R1436: the client's list key; the row is shown by `username`.
     pub profile_id: String,
     pub username: String,
     pub division: i64,
@@ -611,7 +570,6 @@ pub struct LeaderboardRow {
     pub you: bool,
 }
 
-/// One Jlorious place on the leaderboard, #1 first.
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct JloriousRow {
@@ -621,7 +579,6 @@ pub struct JloriousRow {
     pub you: bool,
 }
 
-/// One Grape tier: `count` is the tier's size; `players` is all of it (R612).
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct LeaderboardTier {
@@ -630,24 +587,17 @@ pub struct LeaderboardTier {
     pub players: Vec<LeaderboardRow>,
 }
 
-/// `GET /api/leaderboard` (R612).
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct LeaderboardBody {
     pub season: String,
-    /// R2778000: the ladder the board shows, `?ladder=`'s (Constructed when none is asked for).
     pub ladder: Ladder,
-    /// Jlorious, #1 first.
     pub jlorious: Vec<JloriousRow>,
-    /// Every other placed player, grouped by Grape tier, highest tier first and, inside a tier,
-    /// highest rank first.
     pub tiers: Vec<LeaderboardTier>,
-    /// Players still playing their placements.
     pub raisins: i64,
     pub you: VisibleRank,
 }
 
-/// A placed player as a tier's list holds them before sorting.
 #[derive(Clone, Debug)]
 struct TierEntry {
     profile_id: String,
@@ -673,7 +623,7 @@ pub async fn leaderboard(app: &App, viewer_id: &str, ladder: Ladder) -> Result<L
     let mut raisins = 0;
     for standing in &standings {
         // R3074001, R3290000: a banned account, and on a strict server a hand-set rating, is off the
-        // public ladder, placed or not.
+        // public ladder.
         if !listed(standing, app.env.dev_strict) {
             continue;
         }
@@ -698,7 +648,6 @@ pub async fn leaderboard(app: &App, viewer_id: &str, ladder: Ladder) -> Result<L
         .rev()
         .map(|(index, tier)| {
             let mut rows = groups[index].clone();
-            // A tie on the ladder is broken by profile id, which no rename moves (R1436).
             rows.sort_by(|a, b| {
                 b.ladder
                     .cmp(&a.ladder)
@@ -743,15 +692,14 @@ pub async fn leaderboard(app: &App, viewer_id: &str, ladder: Ladder) -> Result<L
     })
 }
 
-/// R3074002: one row of the dev dashboard's whole ladder: every season row on it, a ladder bot's
-/// as a person's, each marked which it is, with its rating, record and visible rank, and a bot's
-/// strength and persona beside it.
+/// R3074002: one row of the dev dashboard's whole ladder: every season row on it, a bot's as a person's,
+/// marked which, with its strength and persona for a bot.
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct DevLeaderboardRow {
     pub profile_id: String,
     pub username: String,
-    /// `person` or `bot`: the one place a client is told (R1452's exception, R3074002).
+    /// `person` or `bot`: the one place a client is told (R1452's exception).
     pub kind: &'static str,
     pub rating: f64,
     pub games: i64,
@@ -759,28 +707,24 @@ pub struct DevLeaderboardRow {
     pub losses: i64,
     pub draws: i64,
     pub rank: VisibleRank,
-    /// R3074001: the row's player holds a hand-set rating on this ladder.
     pub hand_set: bool,
     pub you: bool,
-    /// A ladder bot's `bots` row, read-only: its strength (an index of `BOT_STRENGTHS`), its persona
-    /// and whether it is retired. Null for a person.
+    /// A ladder bot's `bots` row, read-only: strength (an index of `BOT_STRENGTHS`), persona, whether
+    /// retired. Null for a person.
     pub bot: Option<Value>,
 }
 
-/// R3074002: `GET /api/admin/leaderboard`'s body: the season, the ladder and every row on it.
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct DevLeaderboardBody {
     pub season: String,
     pub ladder: Ladder,
-    /// Highest rating first; a tie by profile id.
     pub rows: Vec<DevLeaderboardRow>,
 }
 
-/// R3074002: the whole ladder as the dev dashboard shows it: every season row on `ladder`, people
-/// and bots alike, each row's visible rank read as the public leaderboard and the match screen read
-/// it (Jlorious people's alone, and on a strict server not a hand-set rating's, R3074001). Only
-/// `api::admin`, behind its dev check, calls this; `GET /api/leaderboard` is unchanged.
+/// The whole ladder as the dev dashboard shows it: every season row on `ladder`, each visible rank read
+/// as the public leaderboard reads it (Jlorious people's alone, and on a strict server not a hand-set
+/// rating's). Only `api::admin`, behind its dev check, calls this.
 pub async fn dev_leaderboard(
     app: &App,
     viewer_id: &str,
@@ -840,29 +784,26 @@ pub async fn dev_leaderboard(
     })
 }
 
-/// One seat on the match screen.
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct SeatRank {
-    /// R1436: empty for a seat a deleted account left, as the match row holds it.
     pub profile_id: String,
     pub username: String,
     pub rank: VisibleRank,
-    /// R2101000: the seat's ranked win streak off its season row (R606), as `GET /api/ranked` sends
-    /// the caller's; 0 for a seat with no row.
+    /// R2101000: the seat's ranked win streak off its season row; 0 for a seat with no row.
     pub streak: i64,
     pub you: bool,
     /// R2388000: the seat's visible rank before and after this match's rated record (R611; a ranked
-    /// series' last game, the series', R604). Absent until it is written and on an unranked match or
-    /// a series' earlier game: "not recorded yet", never "no change". Never the rating (R612).
+    /// series' last game, the series', R604). Absent until written and on an unranked match or a series'
+    /// earlier game: "not recorded yet", never "no change". Never the rating.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rank_before: Option<VisibleRank>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rank_after: Option<VisibleRank>,
 }
 
-/// R2388000: the rated record a match's seats moved by: its own for a ranked match, the series'
-/// for the last game of a ranked series that is over (R604), none otherwise.
+/// The rated record a match's seats moved by: a ranked match's own, the series' for the last game of an
+/// ended ranked series, else none.
 async fn rated_game_id(tx: &mut Tx<'_>, row: &MatchRow) -> Result<Option<String>, StoreError> {
     if row.ranked != Some(true) {
         return Ok(None);
@@ -880,15 +821,14 @@ async fn rated_game_id(tx: &mut Tx<'_>, row: &MatchRow) -> Result<Option<String>
     })
 }
 
-/// `GET /api/matches/:matchId/ranks`: both seats' ranks and win streaks for the match screen (R612, R2101000), and once its rated record is written each seat's rank before and after it (R2388000).
+/// `GET /api/matches/:matchId/ranks`: both seats' ranks and win streaks and, once its rated record is
+/// written, each seat's rank before and after.
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct MatchRanksBody {
-    /// R604: whether the match is ranked. A ranked match's end moves the rating and the ladder
-    /// itself; a ranked series' games carry the flag while the series moves the rating once,
-    /// when it ends.
+    /// Whether the match is ranked. A ranked match's end moves the rating itself; a ranked series' games
+    /// carry the flag while the series moves it once, when it ends.
     pub ranked: bool,
-    /// R2778000: the ladder the seats' ranks are read on, the match's mode's.
     pub ladder: Ladder,
     pub seats: PerPlayer<SeatRank>,
 }
@@ -905,7 +845,6 @@ pub async fn match_ranks(
     if row.players.0 != viewer_id && row.players.1 != viewer_id {
         return Ok(None);
     }
-    // R2778000: the match's own ladder; a match no queue, room or series made reads Constructed.
     let ladder = tx
         .matches_mode_of(match_id)
         .await?
@@ -924,11 +863,8 @@ pub async fn match_ranks(
         None => None,
     };
     tx.commit().await?;
-    // R640000: a ladder bot's seat shows its own season row, read as a player's is, as the
-    // leaderboard shows it: nothing on the screen tells the two apart.
     let jlorious = jlorious_order(&standings_of(&standings, app.env.dev_strict));
     let seat = |profile_id: &str| {
-        // R2388000: the seat's side of the record, a ladder bot's named by its bot id (R640000).
         let side = rated.as_ref().and_then(|game| {
             [&game.sides.0, &game.sides.1]
                 .into_iter()
@@ -948,7 +884,6 @@ pub async fn match_ranks(
             rank_after: side.and_then(|side| side.rank_after),
         }
     };
-    // A missing flag is unranked (a pre-0022 row, or a room's), so this game moved nothing.
     Ok(Some(MatchRanksBody {
         ranked: row.ranked.unwrap_or(false),
         ladder,
@@ -959,9 +894,8 @@ pub async fn match_ranks(
     }))
 }
 
-/// R1442: the ladder tier each of a match's players holds now (seat order, `MatchRow.players`), read
-/// as `match_ranks` reads a rank, for the play telemetry's rank bucket. R2778000: on the match's own
-/// ladder.
+/// R1442: the ladder tier each player of a match holds now (seat order), read as `match_ranks` does, for
+/// the play telemetry's rank bucket.
 pub async fn ladder_tiers(
     app: &App,
     match_id: &str,
@@ -986,27 +920,24 @@ pub async fn ladder_tiers(
     Ok((tier(&players.0), tier(&players.1)))
 }
 
-// Routes
-
-/// `GET /api/ranked`: the caller's own rank, record, streak, username and season badges. Never the
-/// rating (R612). R2778000: on `?ladder=` (`constructed`, the default, or `random`).
+/// `GET /api/ranked`: the caller's rank, record, streak, username and season badges, never the rating,
+/// on `?ladder=` (`constructed`, the default, or `random`).
 pub async fn get_ranked(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let ladder = Ladder::parse(req.query.get("ladder").map(String::as_str));
     ok_of(&own_rank(app, &profile.id, ladder).await?)
 }
 
-/// `GET /api/leaderboard`. R612: Jlorious #1–#100, then everyone else by Grape tier, then how many
-/// are still placing. R2778000: of `?ladder=` (`constructed`, the default, or `random`).
+/// `GET /api/leaderboard`. R612: Jlorious #1–#100, then everyone else by Grape tier, then how many are
+/// still placing. On `?ladder=`, as `GET /api/ranked`.
 pub async fn get_leaderboard(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let ladder = Ladder::parse(req.query.get("ladder").map(String::as_str));
     ok_of(&leaderboard(app, &profile.id, ladder).await?)
 }
 
-/// `GET /api/matches/:matchId/ranks`. Both players' ranks for the match screen. 404 when the caller
-/// is not one of the match's players, exactly as for a match that does not exist (§9.1: a caller
-/// learns nothing about matches it is not in).
+/// `GET /api/matches/:matchId/ranks`: both players' ranks. 404 when the caller is no player, as for a
+/// missing match (§9.1: a caller learns nothing about others' matches).
 pub async fn get_match_ranks(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let match_id = req.params.get("matchId").map(String::as_str).unwrap_or("");

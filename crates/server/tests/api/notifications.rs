@@ -1,8 +1,7 @@
-//! R4039000 (#4039): the in-game notification feed's routes. `GET /api/notifications` pages the
-//! caller's own rows newest first, `POST /api/notifications/read` marks the caller's own rows read up
-//! to an id or all of them, each account keeps its newest `NOTIFICATIONS_KEEP` rows, the daily sweep
-//! deletes rows past `NOTIFICATIONS_KEEP_DAYS`, and the social read counts the unread ones. Which event
-//! writes which row is each event's own file's (`daily.rs`, `friends.rs`, `shares.rs`, `lobbies.rs`).
+//! R4039000: the in-game notification feed's routes. `GET /api/notifications` pages the caller's own rows
+//! newest first, `POST /api/notifications/read` marks them read up to an id or all, each account keeps its
+//! newest `NOTIFICATIONS_KEEP` rows, the daily sweep deletes rows past `NOTIFICATIONS_KEEP_DAYS`, and the
+//! social read counts the unread ones. Which event writes which row is each event's own file's.
 
 use std::sync::Arc;
 
@@ -22,8 +21,8 @@ async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value)
     (status, body)
 }
 
-/// Writes a `replayShared` row for `to` by `actor` about `subject`, written at `at`, as `notify`
-/// does, and holds the share it names (R5604000: only a held share counts as unread).
+/// Writes a `replayShared` row for `to` by `actor` about `subject`, written at `at`, and holds the share
+/// it names (R5604000: only a held share counts as unread).
 async fn write(app: &App, to: &Account, actor: &Account, subject: &str, at: i64) -> NotificationRow {
     let mut tx = app.db.begin(None).await.expect("a store transaction begins");
     tx.shares_put(&ReplayShare {
@@ -53,7 +52,6 @@ async fn write(app: &App, to: &Account, actor: &Account, subject: &str, at: i64)
     row
 }
 
-/// The subjects of a feed body's rows, in its order.
 fn subjects(body: &Value) -> Vec<String> {
     body["notifications"]
         .as_array()
@@ -63,7 +61,6 @@ fn subjects(body: &Value) -> Vec<String> {
         .collect()
 }
 
-/// Ana and Bo, on an app of their own.
 async fn two_people() -> (Arc<App>, Account, Account) {
     let app = empty_test_app().await;
     let ana = account(&app, 1, "Ana").await;
@@ -81,7 +78,6 @@ async fn r4039000_the_page_is_newest_first_and_pages_by_before() {
     }
     write(&app, &bo, &ana, "bos-own", now).await;
 
-    // The first page: the newest NOTIFICATIONS_PAGE, whole, and where the next one starts.
     let page = feed(&app, &ana).await;
     let (status, first_page) = api(&app, "GET", "/api/notifications", &ana.token, Value::Null).await;
     assert_eq!(status, 200, "{first_page}");
@@ -111,7 +107,6 @@ async fn r4039000_the_page_is_newest_first_and_pages_by_before() {
         first_page["notifications"][NOTIFICATIONS_PAGE as usize - 1]["id"]
     );
 
-    // The page after it, and the end.
     let (_, second_page) = api(
         &app,
         "GET",
@@ -138,7 +133,6 @@ async fn r4039000_the_page_is_newest_first_and_pages_by_before() {
     assert_eq!(last_page["nextBefore"], Value::Null, "{last_page}");
     assert_eq!(last_page["notifications"][0]["id"], first.id);
 
-    // The caller's own rows only.
     assert!(!subjects(&page).contains(&"bos-own".to_string()), "{page}");
     assert_eq!(subjects(&feed(&app, &bo).await), vec!["bos-own"]);
 }
@@ -174,7 +168,6 @@ async fn r4039000_a_bad_before_or_limit_is_400() {
         let (status, answer) = api(&app, "POST", "/api/notifications/read", &ana.token, body.clone()).await;
         assert_eq!(status, 400, "{body}: {answer}");
     }
-    // Signed out, neither route answers.
     for (method, path) in [("GET", "/api/notifications"), ("POST", "/api/notifications/read")] {
         let (status, _headers, body) = call(&app, method, path, None, Value::Null).await;
         assert_eq!(status, 401, "{method} {path}: {body}");
@@ -191,7 +184,6 @@ async fn r4039000_read_marks_only_the_callers_rows() {
     }
     let bos = write(&app, &bo, &ana, "bos-own", now).await;
 
-    // Up to an id, inclusive.
     let (status, body) = api(
         &app,
         "POST",
@@ -210,7 +202,6 @@ async fn r4039000_read_marks_only_the_callers_rows() {
         .collect();
     assert_eq!(read, vec![json!(false), json!(true), json!(true)], "{anas}");
 
-    // Every one, and Bo's row, past Ana's ids, is still unread.
     let (status, body) = api(&app, "POST", "/api/notifications/read", &ana.token, json!({})).await;
     assert_eq!((status, body), (200, json!({ "unread": 0 })));
     let (status, body) = api(
@@ -281,7 +272,6 @@ async fn r4039000_the_sweep_purges_rows_past_the_keep_days() {
     assert_eq!(subjects(&feed(&app, &ana).await), vec!["at-the-edge"]);
     assert_eq!(subjects(&feed(&app, &bo).await), vec!["bos-new"]);
 
-    // A sweep a day past the keep takes the rest, read or not.
     api(&app, "POST", "/api/notifications/read", &bo.token, json!({})).await;
     sweep(&app, now + (NOTIFICATIONS_KEEP_DAYS + 1) * MS_PER_DAY)
         .await

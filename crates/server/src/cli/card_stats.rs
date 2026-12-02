@@ -8,32 +8,28 @@
 //! ```
 //!
 //! Reads the totals every record is folded into as it is written (R1044000, migration 0041) through the
-//! store (DATABASE_URL), keeps the ones the filter names, and prints every card's four breakdowns, each with
-//! the games behind it. With nothing named it reads every counted seat of live games of every mode and patch
-//! (R807000's merged display): a development run's records are read only with `--source=dev` or
-//! `--source=all` (R378). Forced runs never reach the table, as `stats-import` refuses their records whole
-//! (R1284000).
+//! store (DATABASE_URL), keeps the ones the filter names, and prints every card's four breakdowns with the
+//! games behind them. With nothing named it reads every counted seat of live games of every mode and patch
+//! (R807000's merged display); a development run's records need `--source=dev` or `--source=all` (R378).
+//! Forced runs never reach the table (R1284000).
 //!
 //! R1367000: `--window[=<version>]` prints every card over its own window, as `GET /api/stats/cards`
-//! reads it and as a match's win-rate snapshot is taken (R3049000). Only the totals hold every game a window spans (R1044001 purges a record's detail after
-//! `GAME_RECORD_RAW_RETENTION_DAYS`, so a `stats-export` file undercounts it).
+//! reads it and as a match's win-rate snapshot is taken (R3049000). Only the totals hold every game a
+//! window spans (R1044001 purges a record's detail after `GAME_RECORD_RAW_RETENTION_DAYS`).
 //!
-//! R4552001: `--swing` prints every card's play term, Board swing, Swing, raw RMS and Decisiveness after
-//! the table (`swing_report`), the figures `GET /api/stats/cards` keeps to itself but for Decisiveness.
+//! R4552001: `--swing` prints every card's play term, Board swing, Swing, raw RMS and Decisiveness.
 //!
 //! R4675001: `--versions` prints every deck card's play versions (R4675000) with their figures, the table
-//! `GET /api/stats/versions` sends, and with `--json` that table as JSON.
+//! `GET /api/stats/versions` sends.
 //!
-//! R5368000: a version rolled up keeps its whole tallies only folded into its play version, which
-//! `--versions` reads as the route does. Every other read here keeps each total under its own patch, so a
-//! rolled version's rows there are its breakdowns alone: no swing figures (`--swing`) and no choices.
+//! R5368000: a rolled-up version keeps its whole tallies only folded into its play version, which
+//! `--versions` reads as the route does; every other read has its breakdowns alone: no swing figures
+//! (`--swing`) and no choices.
 //!
-//! The arithmetic is `card_stats_of` in `jackioh_engine::wire::stats`, which the AI's development run prints
-//! its own games with too, so a pre-release run and the live games after it compare figure for figure: run
-//! both with the same `--patch`.
+//! The arithmetic is `card_stats_of` in `jackioh_engine::wire::stats`, as in the AI's development run.
 //!
-//! R4672003: with `--card`, the card's variants table and its outputs table follow its other tables
-//! (`format_card_choices`), and `--json` carries them as the report's `choices`.
+//! R4672003: with `--card`, the card's variants and outputs tables follow its other tables, and `--json`
+//! carries them as the report's `choices`.
 
 use anyhow::bail;
 use serde::Serialize;
@@ -73,19 +69,13 @@ const USAGE: &str = "Usage: jackioh-server stats-cards [options]
 #[derive(Clone, Debug, PartialEq)]
 pub struct CardStatsOptions {
     pub filter: CardStatsFilter,
-    /// One card's row, or `None` for every card.
     pub card: Option<String>,
     pub json: bool,
-    /// R1367000: the version to read every card's window at, instead of the filter's report.
     pub window: Option<String>,
-    /// R4552001: the Swing and Decisiveness figures after the table.
     pub swing: bool,
-    /// R4675001: every play version's figures, instead of the filter's report.
     pub versions: bool,
 }
 
-/// The literal a string-union value serializes as (`"live"`, `"bo1"`, …): what the flag's value is
-/// compared with and what the refusal lists.
 pub(crate) fn literal<T: Serialize>(value: &T) -> String {
     match serde_json::to_value(value) {
         Ok(serde_json::Value::String(text)) => text,
@@ -110,9 +100,7 @@ pub(crate) fn one_of<T: Copy + Serialize>(
     )
 }
 
-/// `/^--(?<name>[a-z]+)=(?<value>.+)$/u`: the name, then the value, or `None` when the argument
-/// is not of that form. `.` matches anything but a line terminator, so a value holding one does not
-/// match either.
+/// The name and value of a `--name=value` argument, or `None` when it is not of that form.
 pub(crate) fn flag(arg: &str) -> Option<(&str, &str)> {
     let rest = arg.strip_prefix("--")?;
     let (name, value) = rest.split_once('=')?;
@@ -195,7 +183,6 @@ pub fn parse_card_stats_args(argv: &[String]) -> anyhow::Result<CardStatsOptions
             "--versions reads every patch each play version spans, live games or else live and development together; drop --source, --patch and --window.\n\n{USAGE}"
         );
     }
-    // R807000: every counted seat merged unless the query names a side.
     filter.pilot = pilot.unwrap_or(PilotFilter::Unified);
     Ok(CardStatsOptions {
         filter,
@@ -207,9 +194,8 @@ pub fn parse_card_stats_args(argv: &[String]) -> anyhow::Result<CardStatsOptions
     })
 }
 
-/// R1367000: every card over its own window at `at`, off every patch's totals, as
-/// `GET /api/stats/cards` reads them (`windowed_card_stats`, the shipped history compiled in), the
-/// live seats `options`' pilot names.
+/// R1367000: every card over its own window at `at`, off every patch's totals, as `GET /api/stats/cards`
+/// reads them (`windowed_card_stats`), the live seats `options`' pilot names.
 pub async fn card_stats_window(
     db: &Db,
     options: &CardStatsOptions,
@@ -238,17 +224,14 @@ pub async fn card_stats_window(
     );
     if let Some(only) = &options.card {
         report.cards.retain(|card| &card.stats.card == only);
-        // R2089000: the Created table is filtered as the deck's is.
         report.created.retain(|card| &card.stats.card == only);
     }
     Ok(report)
 }
 
-/// R4675001: every deck card's play versions' figures off every patch's totals, as
-/// `GET /api/stats/versions` reads them (`play_version_figures`, the play versions compiled in), the
-/// live seats `options`' pilot names and the mode it names, or every mode; `--card` keeps that card's.
-/// SPEC §11 R5368000: the totals filed as the route files them (`snapshot_filing`), so a version rolled
-/// up is read whole from `card_rollups`, its swing tallies (Decisiveness) among them.
+/// R4675001: every deck card's play versions' figures off every patch's totals, as `GET /api/stats/versions`
+/// reads them (`play_version_figures`), for the pilot and mode `options` names. SPEC §11 R5368000: the
+/// totals are filed as the route files them (`snapshot_filing`), so a rolled-up version is read whole.
 pub async fn card_stats_versions(
     db: &Db,
     options: &CardStatsOptions,
@@ -283,7 +266,6 @@ pub async fn card_stats_versions(
     Ok(table)
 }
 
-/// The totals the options' filter reads (R1044000), the records folded as they were written.
 async fn load_totals(db: &Db, options: &CardStatsOptions) -> Result<StatsTotals, StoreError> {
     let query = StatsTotalsQuery {
         source: options.filter.source,
@@ -298,26 +280,23 @@ async fn load_totals(db: &Db, options: &CardStatsOptions) -> Result<StatsTotals,
     Ok(totals)
 }
 
-/// R377: the report the options ask for, off the totals the store holds.
 fn report_of(totals: &StatsTotals, options: &CardStatsOptions) -> CardStatsReport {
     let mut report = card_stats_of(totals, &options.filter);
     if let Some(only) = &options.card {
         report.cards.retain(|stats| &stats.card == only);
-        // R2089000: the Created table is filtered as the deck's is, and R4672003's choices.
         report.created.retain(|stats| &stats.card == only);
         report.choices.retain(|row| &row.card == only);
     }
     report
 }
 
-/// R377: the report the options ask for, off the totals the store holds (R1044000), the records
-/// folded as they were written.
+/// R377: the report the options ask for, off the totals the store holds (R1044000). R2089000: the Created
+/// table is filtered as the deck's is.
 pub async fn card_stats_report(db: &Db, options: &CardStatsOptions) -> Result<CardStatsReport, StoreError> {
     Ok(report_of(&load_totals(db, options).await?, options))
 }
 
-/// R4552001: `--swing`'s text, every card's figures read off the whole report (each field holds every
-/// card, whichever one `--card` names), then the named card's alone.
+/// R4552001: `--swing`'s text, every card's figures read off the whole report, then the named card's alone.
 pub fn swing_text(
     totals: &StatsTotals,
     options: &CardStatsOptions,
@@ -358,7 +337,6 @@ pub fn render_card_stats(
     if report.cards.is_empty() && report.created.is_empty() {
         table.push_str(&format!("\nNo deck the filter counts held {card}."));
     }
-    // R4672003: the card's variants and outputs, after its other tables.
     format!("{table}\n\n{}", format_card_choices(report, card, name_of))
 }
 

@@ -34,7 +34,7 @@ use jackioh_shared::economy::track_rewards::reward_for_level;
 use crate::support::deps::{call, test_app};
 use crate::support::store::{from, hmac_sha256_hex, store, to_json, try_store, uuid};
 
-// Two starter cards and two that are not (core-003 and core-004 became starters with #1705, R1705002).
+// Two starter cards and two that are not (R1705002).
 const PLAYABLE: [&str; 4] = ["core-001", "core-002", "core-006", "core-007"];
 const TOKEN: &str = "token-sheep";
 const BANNED: &str = "core-666";
@@ -51,8 +51,6 @@ fn grant_catalog() -> FakeCatalog {
     }
 }
 
-/// R1310000: the starter cards among `grant_catalog()`'s, all that its activation grant hands a new
-/// account: some of the playable cards and not all of them.
 fn starters() -> Vec<&'static str> {
     let starters: Vec<&str> = PLAYABLE
         .into_iter()
@@ -65,8 +63,6 @@ fn starters() -> Vec<&'static str> {
     starters
 }
 
-/// R1310004: how many cards an active fixture owns after a reseed, every non-token, unbanned card of
-/// the app's catalog (`grant_entire_catalog`), the real one, which the harness keeps.
 fn every_card(app: &App) -> usize {
     app.catalog
         .card_ids
@@ -75,7 +71,6 @@ fn every_card(app: &App) -> usize {
         .count()
 }
 
-/// End-to-end mode's store over `grant_catalog()`, on the server's clock.
 fn e2e_store() -> Db {
     create_e2e_store(E2eStoreOptions {
         catalog: grant_catalog(),
@@ -86,7 +81,6 @@ fn e2e_store() -> Db {
 
 // Harness (a private copy per file, SURFACE rule 5)
 
-/// Jest's `toMatchObject`: every key `expected` names is in `actual` with a matching value.
 fn assert_matches(actual: &Value, expected: &Value, at: &str) {
     match (actual, expected) {
         (Value::Object(actual), Value::Object(expected)) => {
@@ -99,13 +93,10 @@ fn assert_matches(actual: &Value, expected: &Value, at: &str) {
     }
 }
 
-/// The test app with every field as `test_app()` builds it, for a test to change one.
 async fn bare_app() -> App {
     Arc::try_unwrap(test_app().await).unwrap_or_else(|_| panic!("test_app() hands back its only reference"))
 }
 
-/// A runtime with end-to-end mode's two ports and the real routes on top: the test app, its store
-/// swapped for one over `grant_catalog()`, so the launch grant is four cards.
 async fn harness() -> Arc<App> {
     let app = bare_app().await;
     Arc::new(App {
@@ -114,8 +105,8 @@ async fn harness() -> Arc<App> {
     })
 }
 
-/// §9.4's code hash as the server takes it (TS `createHashes(...).code`, peppered as `index.ts`
-/// peppers it, `${CODE_PEPPER}:code`): HMAC-SHA256 of the normalized code (R191), in hex.
+/// §9.4's code hash as the server takes it, peppered `${CODE_PEPPER}:code`: HMAC-SHA256 of the normalized
+/// code (R191), in hex.
 struct Hashes {
     pepper: String,
 }
@@ -147,8 +138,6 @@ fn p1() -> &'static E2EAccount {
     account("e2e-p1")
 }
 
-/// A production deployment's environment: complete, `NODE_ENV=production`, no `E2E` (the shape of
-/// `catalog.rs`'s `valid_env`).
 fn production_source() -> IndexMap<String, String> {
     let mut source = IndexMap::new();
     for (name, value) in [
@@ -170,7 +159,6 @@ fn production_source() -> IndexMap<String, String> {
     source
 }
 
-/// TS `store.grantsFor(profileId)`.
 async fn grants_for(db: &Db, profile_id: &str) -> Vec<Value> {
     match db {
         Db::Fake(data) => data
@@ -215,7 +203,6 @@ async fn redeem(app: &Arc<App>, code: &str) -> (u16, Value) {
     (status, body)
 }
 
-/// One response, read whole.
 struct Reply {
     status: u16,
     headers: HeaderMap,
@@ -229,7 +216,6 @@ impl Reply {
     }
 }
 
-/// A request with headers of the test's choosing, through the real router (CORS included).
 async fn send(app: &Arc<App>, method: &str, path: &str, headers: &[(&str, &str)]) -> Reply {
     let mut request = Request::builder().method(method).uri(path);
     for (name, value) in headers {
@@ -265,8 +251,8 @@ mod the_end_to_end_store {
             t.collection_upsert_quantities(&id, &entries)
                 .await
                 .expect("collection.upsertQuantities");
-            // "the second write failed": TS threw out of the callback; here the transaction is
-            // dropped without a commit, which is the Rust store's rollback (SURFACE §11.2).
+            // The second write failed: the transaction is dropped without a commit, which is the store's
+            // rollback (SURFACE §11.2).
             drop(t);
         }
 
@@ -280,8 +266,6 @@ mod the_end_to_end_store {
         let profile = create_profile(&db, "u1").await;
         let id = id_of(&profile);
 
-        // The nested `tx` of TS joined the outer one; in Rust the inner step is handed the outer
-        // transaction (a second `begin` would wait on the first's lock).
         async fn inner(t: &mut Tx<'_>, id: &str) {
             let entries: Vec<CollectionEntry> = from(json!([{ "cardId": "core-001", "quantity": 2 }]));
             t.collection_upsert_quantities(id, &entries)
@@ -345,7 +329,6 @@ mod the_end_to_end_store {
         store!(db, rooms_create(&room));
         assert!(store!(db, rooms_claim("ABCDEF", "guest-a", "match-a", 1)).is_some());
         assert!(store!(db, rooms_claim("ABCDEF", "guest-b", "match-b", 1)).is_none());
-        // ...and an expired room is not joinable at all.
         assert!(store!(db, rooms_claim("ABCDEF", "guest-c", "match-c", 2_000)).is_none());
     }
 
@@ -372,7 +355,6 @@ mod the_end_to_end_store {
         }
 
         assert!(store!(db, tickets_claim_pair("t1", "t2", "match-1", 1)));
-        // t1 is already matched, so no second matcher can pair it with anyone.
         assert!(!store!(db, tickets_claim_pair("t1", "t3", "match-2", 1)));
         assert_eq!(to_json(&store!(db, tickets_get("t3")))["status"], json!("open"));
         assert_eq!(to_json(&store!(db, tickets_count_open())), json!(1));
@@ -431,7 +413,6 @@ mod r111_the_launch_grant_on_pending_active {
             assert_eq!(entry["quantity"], json!(LAUNCH_COPIES));
         }
 
-        // §9.4: "Every collection change writes `collection` and `collection_grants`."
         let grants = grants_for(&db, &id).await;
         assert_eq!(grants.len(), starters().len());
         for grant in &grants {
@@ -473,7 +454,6 @@ mod r111_the_launch_grant_on_pending_active {
 mod r144_the_reseed_at_boot {
     use super::*;
 
-    /// The invite-code row a plaintext code hashes to, or null.
     async fn by_kind(app: &App, hashes: &Hashes, code: &str) -> Value {
         to_json(&store!(app.db, codes_find_by_hash(&hashes.code(code))))
     }
@@ -504,8 +484,8 @@ mod r144_the_reseed_at_boot {
         }
     }
 
-    /// R1435: every fixture account carries its fixed username, bare, with the prompt answered and
-    /// no cooldown running, after one reseed or two, so no end-to-end spec meets the prompt.
+    /// R1435: every fixture account carries its fixed username, bare, with the prompt answered and no
+    /// cooldown running, after one reseed or two.
     #[tokio::test(start_paused = true)]
     async fn r1435_fixture_accounts_have_fixed_usernames_and_are_prompted() {
         let app = harness().await;
@@ -529,8 +509,8 @@ mod r144_the_reseed_at_boot {
     }
 
     /// R144, R3210000 (#4221): an account heard from just before a reseed is online again at its first
-    /// signed-in request after it, as after a boot, though the router's touch wrote within its
-    /// `PRESENCE_TOUCH_EVERY_MS`: the reseed wiped that row (spec 57's challenge was 409 `offline`).
+    /// signed-in request after it, though the router's touch wrote within `PRESENCE_TOUCH_EVERY_MS`: the
+    /// reseed wiped that row.
     #[tokio::test(start_paused = true)]
     async fn a_reseed_leaves_no_touch_mark_so_the_next_request_writes_presence() {
         let app = harness().await;
@@ -558,7 +538,6 @@ mod r144_the_reseed_at_boot {
         assert!(!by_kind(&app, &hashes, E2E_INVITE_CODES.good).await.is_null());
         assert!(!by_kind(&app, &hashes, E2E_INVITE_CODES.expired).await.is_null());
         assert!(!by_kind(&app, &hashes, E2E_INVITE_CODES.exhausted).await.is_null());
-        // The whole point of the "missing" fixture: spec 10's first failure kind is a lookup miss.
         assert!(by_kind(&app, &hashes, E2E_INVITE_CODES.missing).await.is_null());
 
         let expired = by_kind(&app, &hashes, E2E_INVITE_CODES.expired).await;
@@ -580,7 +559,6 @@ mod r144_the_reseed_at_boot {
     #[tokio::test(start_paused = true)]
     async fn is_repeatable_reseeding_twice_the_good_code_still_activates_once_and_then_conflicts() {
         let app = harness().await;
-        // R144: "the server reseeds ... at boot". Two boots.
         seed_e2e_fixtures(&app).await.expect("the first reseed");
         let first = seed_e2e_fixtures(&app).await.expect("the second reseed");
         assert_eq!(first.granted_cards as usize, every_card(&app));
@@ -592,8 +570,8 @@ mod r144_the_reseed_at_boot {
             "the reseed put it back to pending"
         );
 
-        // Spec 10's three failure kinds first, which is also §9.4's per-profile attempt budget being
-        // respected: three failures plus one success is four logged attempts.
+        // Spec 10's three failure kinds first; with one success that is four logged attempts, within
+        // §9.4's per-profile attempt budget.
         for code in [
             E2E_INVITE_CODES.missing,
             E2E_INVITE_CODES.expired,
@@ -614,13 +592,11 @@ mod r144_the_reseed_at_boot {
         assert_eq!(body, json!({ "status": "active", "needsInviteCode": false }));
 
         // R111/R145: an already-active account is a conflict about the *account*, reported distinctly
-        // from the three code failures because it leaks nothing about the code space.
+        // because it leaks nothing about the code space.
         let (status, body) = redeem(&app, E2E_INVITE_CODES.good).await;
         assert_eq!(status, 409);
         assert_ne!(body["error"]["message"], json!(REDEMPTION_IDENTICAL_ERROR));
 
-        // ...and the freshly activated account owns exactly one copy of each starter card, once
-        // (R1310000).
         let (status, _headers, owned) =
             call(&app, "GET", "/api/collection", Some(pending().token), Value::Null).await;
         assert_eq!(status, 200);
@@ -685,8 +661,6 @@ mod the_fixture_auth_provider {
                 .unwrap_or_else(|_| panic!("{} verifies", fixture.token));
             assert_eq!(user.user_id, fixture.user_id);
             assert_eq!(user.email.as_deref(), Some(fixture.email));
-            // §9.4 makes a verified email a precondition of redemption, and spec 10 asserts it on the
-            // pending account.
             assert!(user.email_verified);
             assert!(user.app_metadata.is_empty());
         }
@@ -716,8 +690,7 @@ mod the_fixture_auth_provider {
 
     #[tokio::test(start_paused = true)]
     async fn cannot_create_an_account() {
-        // TS: `signUp` rejects with an `ApiError`. SURFACE §11.3 drops `POST /api/auth/signup` and
-        // `Auth` has no sign-up at all, so the Rust answer is that no such endpoint exists.
+        // SURFACE §11.3 drops `POST /api/auth/signup` and `Auth` has no sign-up, so no such endpoint exists.
         let app = test_app().await;
         let body = json!({ "email": "new@jackioh.test", "password": "password" });
         let (status, _headers, body) = call(&app, "POST", "/api/auth/signup", None, body).await;
@@ -816,7 +789,6 @@ mod r1310000_going_live {
             .collect();
         owned.sort();
         assert_eq!(owned, starters());
-        // The newest set's track, the one active from the start, is paid through its first level.
         assert_eq!(
             store!(app.db, economy_jlore_get(&id)),
             reward_for_level(SET_TRACK_FIRST_LEVEL).jlore
@@ -848,7 +820,6 @@ mod r1310000_going_live {
                 "{}",
                 fixture.user_id
             );
-            // Dev in end-to-end mode only, and only the economy loop's account.
             assert_eq!(
                 is_dev(&app, &profile),
                 fixture.user_id == econ().user_id,
@@ -867,7 +838,6 @@ mod r1310000_going_live {
         }
         assert_eq!(econ().status, jackioh_server::api::e2e::E2EAccountStatus::Pending);
 
-        // Outside end-to-end mode the mark counts for nothing: only `DEV_PROFILE_IDS` lists a dev.
         let profile = store!(app.db, profiles_get_by_user_id(econ().user_id)).expect("e2e-econ's profile");
         let mut app =
             Arc::try_unwrap(app).unwrap_or_else(|_| panic!("the harness hands back its only reference"));
@@ -893,8 +863,8 @@ mod r144_the_reseed_on_demand {
         to_json(&store!(app.db, profiles_get_by_user_id(pending().user_id)))["status"].clone()
     }
 
-    /// The route answers as a path nobody serves and reseeds nothing: the pending account, which the
-    /// test activates first as spec 10's redemption would, stays active.
+    /// The route answers as a path nobody serves and reseeds nothing: the pending account, activated
+    /// first as spec 10's redemption would, stays active.
     async fn assert_no_reseed(app: &Arc<App>) {
         let id = id_of(&to_json(&store!(
             app.db,
@@ -932,7 +902,6 @@ mod r144_the_reseed_on_demand {
             .keys()
             .map(String::as_str)
             .collect();
-        // The body's keys come sorted; the fixtures in any order.
         let mut fixtures: Vec<&str> = E2E_ACCOUNTS.iter().map(|fixture| fixture.user_id).collect();
         fixtures.sort_unstable();
         assert_eq!(reseeded, fixtures);
@@ -972,9 +941,8 @@ mod r144_the_reseed_on_demand {
         .await;
     }
 
-    /// `E2E` as `1` or `true` fills every unset variable with its placeholder, so an environment of
-    /// that flag alone boots (`e2e/README.md`); unset, `0` or `false`, the boot is `load_env`'s exactly
-    /// and a missing variable fails it by name, never filled in.
+    /// `E2E` as `1` or `true` fills every unset variable with its placeholder (`e2e/README.md`); unset,
+    /// `0` or `false`, the boot is `load_env`'s exactly and a missing variable fails it by name.
     #[test]
     fn r144_only_e2e_on_fills_the_placeholders() {
         for on in ["1", "true"] {
@@ -1004,8 +972,8 @@ mod r144_the_reseed_on_demand {
 mod r143_the_optional_seed {
     use super::*;
 
-    /// A legal Best-of-1 deck of the real catalog (the queue judges L2–L6 with the shared
-    /// validator, SURFACE §11.3): `DECK_SIZE` distinct cards that are not Tokens.
+    /// A legal Best-of-1 deck of the real catalog (the queue judges L2-L6 with the shared validator,
+    /// SURFACE §11.3).
     fn legal_deck() -> Vec<String> {
         jackioh_cards::CATALOG
             .values()
@@ -1037,7 +1005,7 @@ mod r143_the_optional_seed {
             let profile = to_json(&store!(app.db, profiles_get_by_user_id(&fixture.user_id)));
             let id = profile["id"].as_str().unwrap_or("").to_string();
             // One saved deck each, owned card for card, so `{ mode: "bo1", deckId }` below is a legal
-            // Best of 1 on it (R257). TS sent the legacy `{ deckIndex: 0 }`, which SURFACE §11.3 drops.
+            // Best of 1 on it (R257); SURFACE §11.3 drops the legacy `{ deckIndex: 0 }`.
             let owned: Vec<CollectionEntry> = from(json!(
                 cards
                     .iter()
@@ -1106,24 +1074,20 @@ mod r143_the_optional_seed {
         let (second, _) = enqueue(&h, 1, None).await;
         assert_eq!(second, 200);
 
-        // TS read the fake match directory's `started`; the match row the registry writes is the
-        // same record here.
         assert_eq!(started_seeds(&h.app).await, vec![seed.to_string()]);
-        // Seed consumed with pair; verify static map leaves nothing behind.
         assert!(e2e_seed_count() <= held_before, "the pair's seed is still held");
     }
 
     #[tokio::test(start_paused = true)]
     async fn still_mints_a_seed_when_none_is_supplied_9_3_the_server_owns_it() {
         let h = queue_harness(true).await;
-        // The first two active fixtures make one pair (the 2v2's other two, R3731000, stay out).
+        // The first two active fixtures make one pair (R3731000 keeps the 2v2's other two out).
         for index in 0..2 {
             let (status, _) = enqueue(&h, index, None).await;
             assert_eq!(status, 200);
         }
         let seeds = started_seeds(&h.app).await;
         assert_eq!(seeds.len(), 1);
-        // TS's fake ids minted `seed-<n>`; the server's own are 16 random bytes in hex (`crypto.rs`).
         assert_eq!(seeds[0].len(), 32, "{}", seeds[0]);
         assert!(
             seeds[0]
@@ -1235,8 +1199,8 @@ mod get_api_catalog {
 
     #[tokio::test(start_paused = true)]
     async fn serves_the_whole_card_defs_record_and_the_version_with_no_token() {
-        // TS served a one-card catalog of its own; the Rust server serves the compiled-in catalog
-        // (SURFACE §11.3), so the record it must serve whole is that one.
+        // The server serves the compiled-in catalog (SURFACE §11.3), so the record it must serve whole is
+        // that one.
         let app = test_app().await;
         let (status, _headers, body) = call(&app, "GET", "/api/catalog", None, Value::Null).await;
         assert_eq!(status, 200);
@@ -1251,7 +1215,6 @@ mod get_api_catalog {
     }
 }
 
-/// R1420: whether an entry's set ships: the server serves, seeds and counts only those.
 fn ships(def: &Value) -> bool {
     serde_json::from_value::<jackioh_engine::SetName>(def["set"].clone())
         .map_or(true, jackioh_engine::set_ships)
