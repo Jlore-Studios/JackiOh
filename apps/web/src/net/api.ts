@@ -1888,7 +1888,19 @@ export type PublicRolledRow = {
   adjustedHigh: number | null;
   tier: CardTier | null;
   hasEnoughGames: boolean;
+  /**
+   * R5698000: whether Relevant only shows it: the card's own table's, coins' or dice's, not an edition's its
+   * Recursion cast; absent from an older server.
+   */
+  relevant?: boolean;
+  /** R5698000: a Call to Chaos entry's group in its edition's table; absent for any other outcome. */
+  group?: ChaosGroup;
+  /** R5698000: a Unique entry's number among its table's, 1 first. */
+  unique?: number;
 };
+
+/** R5698000: what a Call to Chaos entry is, so every edition's rows line up. */
+export type ChaosGroup = "golem" | "more" | "other" | "unique";
 
 /** R4707001: one kind of a card's rolled outcomes, its rows best adjusted first and those below the floor last. */
 export type PublicRolledGroup = {

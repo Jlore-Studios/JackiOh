@@ -16,6 +16,8 @@ pub fn script() -> CardScripts {
                 table: Some(subsystems::CHAOS_STINKY_EFFECTS),
             })]
         })),
+        // R5698000: the table its statistics read each rolled entry's group from.
+        chaos_table: Some(subsystems::CHAOS_STINKY_EFFECTS),
         ..Script::default()
     };
 
@@ -27,6 +29,8 @@ pub fn script() -> CardScripts {
                 table: Some(subsystems::CHAOS_STINKY_EFFECTS),
             })]
         })),
+        // R5698000: the table its statistics read each rolled entry's group from.
+        chaos_table: Some(subsystems::CHAOS_STINKY_EFFECTS),
         ..Script::default()
     };
 

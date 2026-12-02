@@ -61,7 +61,9 @@ import {
   type CardDrillDownResponse,
   type CardFaces,
   type PublicOutputRow,
+  type ChaosGroup,
   type PublicRolledGroup,
+  type PublicRolledRow,
   type PublicVariantGroup,
   type PublicVariantRow,
   type CardStatsOptions,
@@ -654,7 +656,17 @@ function rolledShareText(share: number): string {
  * outcome in the server's words, its expected share beside the share it was rolled, its games, the deck table's tier
  * chip and Adjusted (its 95% range with the ranges shown). A row opens nothing.
  */
-function RolledTable({ group, showRanges }: { group: PublicRolledGroup; showRanges: boolean }): ReactElement {
+function RolledTable({
+  group,
+  rows,
+  named,
+  showRanges,
+}: {
+  group: PublicRolledGroup;
+  rows: PublicRolledRow[];
+  named: boolean;
+  showRanges: boolean;
+}): ReactElement {
   const titleId = useId();
   return (
     <section className="stats-drilldown-section" data-kind={group.kind} data-testid={statsTestid.extendedRolled}>
@@ -672,9 +684,11 @@ function RolledTable({ group, showRanges }: { group: PublicRolledGroup; showRang
             </tr>
           </thead>
           <tbody>
-            {group.rows.map((row) => (
+            {rows.map((row) => (
               <tr key={row.key} data-key={row.key} data-testid={statsTestid.extendedRolledRow}>
-                <th scope="row">{row.label}</th>
+                <th scope="row" title={named && row.group !== undefined && row.group !== "unique" ? row.label : undefined}>
+                  {named ? chaosEntryName(row) : row.label}
+                </th>
                 <td>{rolledShareText(row.expected)}</td>
                 <td>{rolledShareText(row.share)}</td>
                 <td>{formatNumber(row.games)}</td>
@@ -693,6 +707,72 @@ function RolledTable({ group, showRanges }: { group: PublicRolledGroup; showRang
         </table>
       </TableScroll>
     </section>
+  );
+}
+
+/** R5698000: the order Relevant only lists a Call to Chaos's own entries in, so every edition lines up row for row. */
+const CHAOS_GROUP_ORDER: readonly ChaosGroup[] = ["golem", "more", "other", "unique"];
+
+/** R5698000: a Call to Chaos entry's name under Relevant only, by its group, a Unique one's with its number and words. */
+function chaosEntryName(row: PublicRolledRow): string {
+  switch (row.group) {
+    case "golem":
+      return t("Golem");
+    case "more":
+      return t("More Call to Chaos");
+    case "other":
+      return t("Other Call to Chaos");
+    case "unique":
+      return t("Unique {n} — {words}", { n: formatNumber(row.unique ?? 0), words: row.label });
+    case undefined:
+      return row.label;
+  }
+}
+
+/** R5698000: a kind's rows under Relevant only: the card's own, a Call to Chaos's by group and number, the rest as sent. */
+function relevantRolledRows(rows: PublicRolledRow[]): PublicRolledRow[] {
+  const rank = (row: PublicRolledRow): number =>
+    row.group === undefined ? CHAOS_GROUP_ORDER.length : CHAOS_GROUP_ORDER.indexOf(row.group);
+  return rows.filter((row) => row.relevant !== false).sort((a, b) => rank(a) - rank(b) || (a.unique ?? 0) - (b.unique ?? 0));
+}
+
+/**
+ * R5692000, R5698000: the panel's Outcomes: Relevant only or All above its tables, a table for each kind the card
+ * rolled, and under them how many rows Relevant only hid: the outcomes of the editions a Call to Chaos's recast cast.
+ */
+function OutcomesTables({
+  groups,
+  rows,
+  onRows,
+  showRanges,
+}: {
+  groups: PublicRolledGroup[];
+  rows: ExtendedRows;
+  onRows: (rows: ExtendedRows) => void;
+  showRanges: boolean;
+}): ReactElement {
+  const named = rows === "relevant";
+  const tables = groups
+    .map((group) => ({ group, kept: named ? relevantRolledRows(group.rows) : group.rows }))
+    .filter(({ kept }) => kept.length > 0);
+  const hidden = groups.reduce((sum, group) => sum + group.rows.length, 0) - tables.reduce((sum, { kept }) => sum + kept.length, 0);
+  return (
+    <>
+      <ExtendedRowsSwitch value={rows} onChange={onRows} />
+      {tables.map(({ group, kept }) => (
+        <RolledTable key={group.kind} group={group} rows={kept} named={named} showRanges={showRanges} />
+      ))}
+      {hidden > 0 && (
+        <HiddenRowsNote
+          text={
+            hidden === 1
+              ? t("1 outcome from another edition hidden")
+              : t("{count} outcomes from other editions hidden", { count: formatNumber(hidden) })
+          }
+          onShowAll={() => onRows("all")}
+        />
+      )}
+    </>
   );
 }
 
@@ -2899,8 +2979,9 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                         />
                       )}
                       {/* R5692000: what the card rolled has a segment of its own, after Outputs. */}
-                      {extendedShown === "outcomes" &&
-                        drillDownRolled.map((group) => <RolledTable key={group.kind} group={group} showRanges={showRanges} />)}
+                      {extendedShown === "outcomes" && (
+                        <OutcomesTables groups={drillDownRolled} rows={extendedRows} onRows={setExtendedRows} showRanges={showRanges} />
+                      )}
                       {extendedShown === "faces" && drillDownFaces && <FacesTable faces={drillDownFaces} showRanges={showRanges} />}
                       {extendedShown === undefined && <p className="stats-empty-sub">{t("Details unavailable.")}</p>}
                     </div>

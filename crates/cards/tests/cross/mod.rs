@@ -143,6 +143,7 @@ pub mod buff_priorities;
 pub mod card_metrics;
 pub mod card_text;
 pub mod catalog;
+pub mod chaos_groups;
 pub mod chinese;
 pub mod code_blocks;
 pub mod combat_windows;
