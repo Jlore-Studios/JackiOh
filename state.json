@@ -21234,12 +21234,12 @@
   "machine_disk": {
     "issue": null,
     "reading": {
-      "at": "2026-12-02T01:44:48Z",
-      "free": 41256181760,
-      "percent": 60,
+      "at": "2026-12-02T02:56:00Z",
+      "free": 39777488896,
+      "percent": 61,
       "total": 102888095744
     },
-    "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46777796871",
+    "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46791596974",
     "runner": "night-vm-muse-3-b2",
     "shown": null
   },
