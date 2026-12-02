@@ -20678,7 +20678,7 @@
       "taken_asks": []
     },
     "5661": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "cleared": {
         "approver": {
@@ -20706,26 +20706,19 @@
       },
       "issue": 5657,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "muse",
       "pending_request": false,
       "provider": "muse",
       "queued_at": "2026-12-02T09:30:49Z",
       "round_tier": "medium",
-      "run_id": "46815618541",
+      "run_id": "pending:c6e09b04-1796204410",
       "runs_on": "night-vm-muse",
       "self_check_findings": [],
       "source": "conflict",
-      "started_at": "2026-12-02T05:14:11Z",
+      "started_at": "2026-12-02T09:40:50Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-12-02T09:30:49Z",
-        "until": "2026-12-02T10:00:49Z",
-        "why": "it waited 120 minutes for #5658, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
-      },
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
@@ -21171,9 +21164,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T09:33:10Z",
+    "at": "2026-12-02T09:40:50Z",
     "url": "",
-    "what": "revise #5658 on claude-4"
+    "what": "revise #5661 on muse"
   },
   "last_sweep": {
     "at": "2026-12-02T09:30:21Z",
