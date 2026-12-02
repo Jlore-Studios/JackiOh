@@ -20915,11 +20915,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-02T06:29:27Z",
+        "at": "2026-12-02T07:37:09Z",
         "difficulty": "hard",
-        "provider": "muse",
-        "tier": "medium",
-        "why": "CLAUDE.md rule 11 line 2 (the AI: its decisions or its search) \u2014 it rewrites step 6 of redact in crates/ai/src/observe.rs, which decides what the search may read"
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "rule 2, the AI: it changes `redact` in crates/ai/src/observe.rs, which every AI decision reads"
       },
       "failures": 0,
       "forced": false,
