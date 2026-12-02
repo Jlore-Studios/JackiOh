@@ -20990,20 +20990,20 @@
       "interruptions": 0,
       "kind": "build",
       "live": "building",
-      "owner": "claude-3",
-      "owner_since": "2026-12-02T06:37:22Z",
-      "owner_why": "it plans it",
+      "owner": "muse",
+      "owner_since": "2026-12-02T09:15:46Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` its last run could not work, 2 times in a row (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-02T10:54:26Z",
       "pending_request": false,
       "planned_at": "2026-12-02T06:58:28Z",
       "planned_by": "`claude-3` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-3",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-3",
+      "provider": "muse",
       "queued_at": "2026-12-02T08:03:49Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46829286742",
-      "runs_on": "ubuntu-latest",
+      "run_id": "pending:394dc043-1796202909",
+      "runs_on": "night-vm-muse",
       "session": {
         "action": "build",
         "artifact": 15583220331,
@@ -21021,7 +21021,7 @@
         "provider": "claude-3",
         "run": "46829286742"
       },
-      "started_at": "2026-12-02T07:01:31Z",
+      "started_at": "2026-12-02T09:15:46Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5668:refs/heads/bot/issue-5668 failed (128): fatal: could not read Usernam"
@@ -21184,9 +21184,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T09:14:54Z",
+    "at": "2026-12-02T09:15:46Z",
     "url": "",
-    "what": "plan #5660 on claude-8"
+    "what": "build #5668 on muse"
   },
   "last_sweep": {
     "at": "2026-12-02T09:01:12Z",
