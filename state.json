@@ -20903,7 +20903,7 @@
       "pending_request": false,
       "provider": "claude-7",
       "round_tier": "",
-      "run_id": "46816925784",
+      "run_id": "pending:c64b440d-1796195686",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "plan",
@@ -20922,7 +20922,7 @@
         "provider": "claude-7",
         "run": "46816925784"
       },
-      "started_at": "2026-12-02T05:24:48Z",
+      "started_at": "2026-12-02T07:15:26Z",
       "stop_requested": false,
       "strike_log": [
         "the run failed: RuntimeError: the planner on opus wrote no plan: claude exited 1"
@@ -21160,9 +21160,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T07:03:18Z",
+    "at": "2026-12-02T07:15:26Z",
     "url": "",
-    "what": "build #5660 on muse"
+    "what": "plan #5663 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-02T06:56:07Z",
