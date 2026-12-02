@@ -21106,16 +21106,19 @@
     "what": "build #5660 on muse"
   },
   "last_sweep": {
-    "at": "2026-12-02T06:45:00Z",
+    "at": "2026-12-02T06:56:07Z",
     "notes": [
-      "delivered review #5600 on claude-3 (run 46825979379): reviewed",
-      "delivered plan #5667 on muse (run 46825212248): planned",
-      "started build #5667 on muse (run 46827491964)",
-      "started plan #5670 on claude-3 (run 46827603847)",
+      "delivered build #5667 on muse (run 46827491964): blocked",
+      "delivered plan #5669 on claude-1 (run 46826206007): planned",
+      "delivered plan #5668 on claude-3 (run 46826097020): planned",
+      "delivered build #5660 on muse (run 46815796156): infra",
+      "could not deliver review #5661 on muse (run 46815618541), try 1 of 3 (GitHubError: POST /repos/Jlore-Studios/JackiOh/issues/5661/comments: HTTP 403: Unable to create comment because issue is locked.): it is tried again next tick (2 more)",
+      "started build #5668 on claude-3 (run 46829286742)",
+      "started build #5669 on claude-1 (run 46829408348)",
+      "started build #5660 on muse (run 46829525566)",
       "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days",
-      "#5670: typed it Task",
-      "runner gate: started 0 of 1 waiting run(s); run 46825494626 on main: it waits on nothing this account may approve"
+      "pruned 4 plan file(s) older than 7 days",
+      "runner gate: started 0 of 3 waiting run(s); run 46825494626 on main: it waits on nothing this account may approve; run 46827977295 on bot/issue-5194: it waits on nothing this account may approve; run 46827984658 on bot/issue-5198: it waits on nothing this account may approve"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21819,7 +21822,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-02T06:45:00Z",
+  "loop_tick": "2026-12-02T06:56:07Z",
   "machine_disk": {
     "issue": null,
     "reading": {
