@@ -43702,7 +43702,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5657": {
+        "at": "2026-12-02T04:18:34Z",
+        "why": "Confirmed: the greeting sends the watcher count only when it is above zero (match_actor.rs:2400-2405, duos/actor.rs:1684-1689), a drop to zero reaches only an open socket (match_actor.rs:2407-2412), and neither client clears `watchers` when its socket closes (net.ts:934-942, duos/socket.ts:418-449), so a seat away when the last watcher leaves keeps \"A friend is watching\" (match.tsx:631, DuosRoute."
+      }
+    },
     "auto_approved": [
       "2026-12-01T03:41:28Z",
       "2026-12-01T08:12:13Z",
