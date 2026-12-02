@@ -964,3 +964,32 @@ func TestWorkflows_AQueueBuildCancelsOnlyItsOwnPullRequestsOlderBuilds(t *testin
 	assertIn(t, `.databaseId < $RUN and (.headBranch | startswith(\"$prefix\"))`, job)
 	assertNotRegex(t, text, `(?m)^\s+needs:.*queue-supersede`) // no job waits on it
 }
+
+// spec-fold.yml (#5671): the bot's token reaches only the step that opens the fold's pull request.
+// The checkout held it on 2026-12-02, and its 401 stopped the run before the fold. A refused token
+// now costs the pull request alone: the fold goes up on its branch with the run's own token. The
+// issue a failed run opens is the night bot's only when the fold itself failed. Anything else (the
+// token, the runner, the push) goes to people (`human`), since the bot can neither read a run's log
+// nor rotate a token. The one sentence it had for every failure sent two bot runs after a tree that
+// was fine.
+func TestWorkflows_TheSpecFoldsTokenStopsOnlyItsPullRequest(t *testing.T) {
+	text := workflowsRead(t, "spec-fold.yml")
+	checkout := workflowsStep(t, text, "uses: actions/checkout@v4")
+	assertIn(t, "persist-credentials: false", checkout)
+	assertNotIn(t, "secrets.", checkout)
+	open := workflowsStep(t, text, "name: open the fold pull request")
+	assertEqual(t, strings.Count(open, "secrets.BOT_GITHUB_TOKEN"), strings.Count(text, "secrets.BOT_GITHUB_TOKEN"))
+	assertIn(t, "RUN_TOKEN: ${{ github.token }}", open)
+	assertIn(t, `if ! user=$(gh api user`, open)
+	assertIn(t, `echo "refused=true" >> "$GITHUB_OUTPUT"`, open)
+	assertIn(t, "token=$RUN_TOKEN", open)
+	assertIn(t, `echo "kept=true" >> "$GITHUB_OUTPUT"`, open)
+	assertIn(t, "id: fold", workflowsStep(t, text, "name: fold"))
+	report := workflowsStep(t, text, "name: report a failed fold")
+	assertIn(t, "FOLD: ${{ steps.fold.outcome }}", report)
+	assertIn(t, "REFUSED: ${{ steps.open.outputs.refused == 'true' }}", report)
+	assertEqual(t, strings.Count(report, `who="bot:build"`), 1)
+	assertEqual(t, strings.Count(report, `who="human"`), 2)
+	assertIn(t, `--label "$who"`, report)
+	assertNotIn(t, `--label "bot:build"`, report)
+}
