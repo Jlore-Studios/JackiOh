@@ -20567,13 +20567,12 @@
     "what": "review #5649 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-02T00:32:17Z",
+    "at": "2026-12-02T00:40:27Z",
     "notes": [
-      "#5648: `rust (classify)`, `rust` red in CI run 46777601865; its other early jobs have until 2026-12-02T00:32:57Z to report",
-      "#5316: `claude-6` can start again, so its hold is lifted",
-      "started build #5316 on claude-6 (run 46779964747)",
+      "delivered build #5647 on claude-4 (run 46772958921): built",
+      "started review #5649 on claude-4 (run 46781261650)",
       "nothing more to start: nothing is queued",
-      "pruned 6 plan file(s) older than 7 days"
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21279,7 +21278,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-02T00:32:17Z",
+  "loop_tick": "2026-12-02T00:40:27Z",
   "machine_disk": {
     "issue": null,
     "reading": {
