@@ -13,8 +13,21 @@ use crate::script::EngineSink;
 use crate::state::{CardInstance, GameState, new_instance};
 use crate::wire::{GameEvent, PlayerId, PrintedRarity, ResourcePrice, Zone};
 
-/// R1840002: every Resource id, shipped or not (R1420's gate aside), sorted.
+/// R1840002: every Resource id that rolls, shipped or not (R1420's gate aside), sorted: what a roll over all
+/// Resources and the Marketplace's quotes draw on. R5680002: one whose `rolls` is `Some(false)` is left out.
 pub fn resource_def_ids() -> Vec<String> {
+    let mut ids: Vec<String> = registered_catalog()
+        .values()
+        .filter(|def| def.resource.is_some_and(|resource| resource.rolls()))
+        .map(|def| def.id.clone())
+        .collect();
+    ids.sort();
+    ids
+}
+
+/// R5680002: every Resource id, one that never rolls (`rolls: Some(false)`) included, sorted: what a gain
+/// whose pool names its Resources draws on, so a pool that names a Water still gains it.
+fn pooled_resource_def_ids() -> Vec<String> {
     let mut ids: Vec<String> = registered_catalog()
         .values()
         .filter(|def| def.resource.is_some())
@@ -45,7 +58,12 @@ pub fn roll_resource_unique(
     pool: Option<&[String]>,
     tally: &mut DrawTally,
 ) -> Option<String> {
-    let mut candidates: Vec<(String, PrintedRarity)> = resource_def_ids()
+    // R5680002: a roll over all Resources skips one that never rolls; a pool that names it reaches it.
+    let ids = match pool {
+        Some(_) => pooled_resource_def_ids(),
+        None => resource_def_ids(),
+    };
+    let mut candidates: Vec<(String, PrintedRarity)> = ids
         .into_iter()
         .filter(|id| pool.is_none_or(|pool| pool.contains(id)))
         // R2201001: a held game rolls no Legendary or Mythic Resource.

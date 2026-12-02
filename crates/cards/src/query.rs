@@ -129,14 +129,11 @@ pub fn war_doctrines() -> CardQuery {
     }
 }
 
-/// R3869002: what a Miner's name holds (S #62 to #66).
-pub const MINER_NAME: &str = "Miner";
-
-/// R3869002: non-token cards whose name holds "Miner" (`nameContains`, R3558005), from the sets that
-/// ship; no tag marks a Miner.
+/// R5680001 (superseding R3869002's name match): the non-token cards tagged Miner, S #62 to #66 and the
+/// Stinkyscape++ Miners, from the sets that ship, so S++ #5 Mineral Launcher, whose name holds "Miner", is none.
 pub fn miners() -> CardQuery {
     CardQuery {
-        name_contains: Some(MINER_NAME.to_string()),
+        tags: Some(vec![Tag::Miner]),
         ..CardQuery::default()
     }
 }
@@ -255,7 +252,7 @@ pub const POOLS: &[NamedPool] = &[
     },
     NamedPool {
         name: "miners",
-        rule: "The Miners (R3869002): every non-token card whose name holds \"Miner\", from the sets that ship (R380, R1420, R3558005).",
+        rule: "The Miners (R5680001): every non-token card tagged Miner, from the sets that ship (R380, R1420).",
         call: "miners",
         parts: || whole(miners()),
     },
@@ -276,7 +273,7 @@ pub const POOLS: &[NamedPool] = &[
     },
     NamedPool {
         name: "resources",
-        rule: "The Resources (R1840002): every Resource the catalog holds, shipped or not, rolled over the rarities they hold; a gain that names its own pool rolls over that one.",
+        rule: "The Resources (R1840002): every Resource the catalog holds that rolls (R5680002), shipped or not, rolled over the rarities they hold; a gain that names its own pool rolls over that one.",
         call: "gain_resources",
         parts: || {
             let ids = jackioh_engine::resources::resource_def_ids();

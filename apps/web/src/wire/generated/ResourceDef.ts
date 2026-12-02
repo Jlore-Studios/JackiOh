@@ -5,4 +5,11 @@ import type { ResourcePrice } from "./ResourcePrice";
 /**
  * R1840000–R1840002: `CardDef.resource`, the roll's rarity and each face's prices.
  */
-export type ResourceDef = { rarity: PrintedRarity, base: ResourcePrice, radiant: ResourcePrice, };
+export type ResourceDef = { rarity: PrintedRarity, base: ResourcePrice, radiant: ResourcePrice, 
+/**
+ * R5680002: `Some(false)` keeps the Resource out of every roll over all Resources and the
+ * Marketplace's quotes (`resources::resource_def_ids`), while a gain whose pool names it still gains
+ * it (the Stinkyscape++ Waters, which only the Ice Miners make). Absent, it rolls, so a catalog
+ * without it serializes as before.
+ */
+rolls?: boolean, };

@@ -1309,3 +1309,53 @@ mod the_named_pools_spec_cards_3804 {
         }
     }
 }
+
+/// R5680001 (superseding R3869002's name match): the Miner pool reads the Miner tag, so S #62 to #66 are its
+/// members while Stinkyscape++ is held, and with the set open its six Miners join them but S++ #5 Mineral
+/// Launcher, whose name holds "Miner", does not.
+mod r5680001_the_miner_pool_reads_the_tag {
+    use super::*;
+    use jackioh_cards::query::miners;
+    use jackioh_engine::testkit::preview_sets;
+
+    /// S #62 to #66, Miner mk1 to mk5.
+    const SHIPPED_MINERS: [&str; 5] = [
+        "stinkyscape-062",
+        "stinkyscape-063",
+        "stinkyscape-064",
+        "stinkyscape-065",
+        "stinkyscape-066",
+    ];
+    /// S++ #13 to #18, the set's six Miners.
+    const HELD_MINERS: [&str; 6] = [
+        "stinkyscapeplusplus-013",
+        "stinkyscapeplusplus-014",
+        "stinkyscapeplusplus-015",
+        "stinkyscapeplusplus-016",
+        "stinkyscapeplusplus-017",
+        "stinkyscapeplusplus-018",
+    ];
+    const MINERAL_LAUNCHER: &str = "stinkyscapeplusplus-005";
+
+    #[test]
+    fn r5680001_the_pool_is_the_five_shipped_miners_while_the_set_is_held() {
+        register();
+        let pool = ids_of_defs(query(&miners()));
+        assert_eq!(pool, strings(&SHIPPED_MINERS));
+        for id in &pool {
+            assert!(CATALOG[id.as_str()].tags.contains(&Tag::Miner), "{id}");
+        }
+        assert!(CATALOG[MINERAL_LAUNCHER].name.contains("Miner"));
+        assert!(!CATALOG[MINERAL_LAUNCHER].tags.contains(&Tag::Miner));
+    }
+
+    #[test]
+    fn r5680001_with_the_set_open_its_six_miners_join_and_mineral_launcher_does_not() {
+        register();
+        let _preview = preview_sets(&[SetName::StinkyscapePlusPlus]);
+        let pool = ids_of_defs(query(&miners()));
+        let expected: Vec<&str> = SHIPPED_MINERS.iter().chain(HELD_MINERS.iter()).copied().collect();
+        assert_eq!(pool, strings(&expected));
+        assert!(!pool.contains(&MINERAL_LAUNCHER.to_string()));
+    }
+}

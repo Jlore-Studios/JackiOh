@@ -101,6 +101,8 @@ export const FILTER_TAGS: readonly Tag[] = [
   // R5382000: the cards that lose their controller the game, Wincon's mirror: FvH #82 The Last Meow, which a
   // deck may hold (S #4.4 Last Word and S+ Alnilam, its tokens, carry it too).
   "Losecon",
+  // R5680001: the Miners, S #62 to #66 Miner mk1 to mk5, and the Stinkyscape++ set's six once it ships.
+  "Miner",
 ];
 
 /** R4596000: the Infinite Assault's tags, its eight doctrines then its Commanders' (docs/infinite-assault.md IA11). */
