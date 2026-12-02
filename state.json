@@ -20479,8 +20479,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "muse",
-      "owner_since": "2026-12-02T04:19:32Z",
-      "owner_why": "it plans it",
+      "owner_since": "2026-12-02T09:30:49Z",
+      "owner_why": "its turn came (it waited 120 minutes for #5658, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-02T04:27:06Z",
       "planned_by": "`muse` (muse, `muse-spark-1.3-contributor`, medium)",
@@ -20715,19 +20715,27 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a player whose connection comes back mid-game is told how many friends watch now, even none, so the watching line goes once the last friend has left\"} -->\n- ## What changed and why\n- A seat that reconnects mid-game is now always greeted with the true watcher count, 0 included, in both 1v1 and co-op. Previously `push_watchers_to` sent the `watchers` frame only when the count was above zero, and the drop-to-zero push only reaches an open socket \u2014 so a seat away when the last watc\u2026\n- ## Tests\n- New tests (all in the plan's modules):\n- - 1v1 `b51_a_seat_that_reconnects_after_the_last_watcher_left_is_greeted_with_zero` and `b51_a_seat_that_reconnects_while_watched_is_greeted_with_one` ([watch.rs](/home/agent-muse/actions-runner-2/_work/_temp/work/item-5657/crates/server/tests/actor/watch.rs:611)).\n- - Co-op `r2881000_a_person_who_comes_back_after_the_last_watcher_left_is_told_the_count_is_zero` ([duos.rs](/home/agent-muse/actions-runner-2/_work/_temp/work/item-5657/crates/server/tests/actor/duos.rs:3120)).\n- Existing expectations updated to the new behaviour, not loosened: duos `[json!(1)]` \u2192 `[json!(0), json!(1)]` (seats now hear the greeting's 0 before the watcher arrives) and duos `counts(&a1).is_empty()` \u2192 `[json!(0)]` (a seated player with no watchers is now told so).\n- Commands run and output:\n- - `cargo test -p jackioh-server --test server actor::` \u2014 474 passed, 0 failed.\n- - Red check: with the guard temporarily restored, both new zero tests fail (`left: []`, no `watchers` frame on the new socket); fix re-applied.\n- - `cargo clippy -p jackioh-server --all-targets -- -D warnings` \u2014 green; `cargo fmt --check` \u2014 green; `cargo jackioh spec check` \u2014 ok (2993 rulings, 7117 proofs).\n- ## Decisions the issue did not settle\n- - The plan missed one breakage: duos `r2881000_a_stranger_\u2026` asserted `counts(&a1).is_empty()`, which is now `[0]`. Updated to the new behaviour rather than loosened. Alternative (clearing or weakening the assertion) rejected per the issue's own rule.\n- - I briefly changed watch.rs:904 (`[1,0]` \u2192 `[0,1,0]`) and reverted it: that test clears both sockets after the match ends, so the greeting 0 is wiped before the assert and `[1,0]` still holds. Worth a second look in review since it is the one exact-count assertion I touched and then restored.\n- - Kept the extra `hello` on the reattached 1v1 socket exactly as the plan wrote it; the greeting itself rides the synchronous `attach`, the hello only re-sends Before/After and is harmless.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-2/_work/_temp/work/item-5657 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-2/_work/_temp/work/item-5657/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: retrying meta model stream in 60000ms (attempt 2/10)"
       },
       "issue": 5657,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "muse",
       "pending_request": false,
       "provider": "muse",
-      "queued_at": "2026-12-02T05:11:47Z",
+      "queued_at": "2026-12-02T09:30:49Z",
       "round_tier": "medium",
       "run_id": "46815618541",
       "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "source": "conflict",
       "started_at": "2026-12-02T05:14:11Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse",
+        "since": "2026-12-02T09:30:49Z",
+        "until": "2026-12-02T10:00:49Z",
+        "why": "it waited 120 minutes for #5658, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
+      },
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
@@ -20748,17 +20756,6 @@
         "tiers": {
           "muse": "medium"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          5658
-        ],
-        "ends": "2026-12-02T09:24:58Z",
-        "from_run": "46815618541",
-        "head": "df3e52921d98315e5593afd32b3a43c04c64c9ff",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-12-02T07:24:58Z"
       }
     },
     "5662": {
