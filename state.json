@@ -20500,6 +20500,9 @@
       "started_at": "2026-12-02T02:51:21Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "5653": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -44718,6 +44721,13 @@
         "title": "Patch: every card that buffs, debuffs or grants keywords or abilities is played at Immutable cards on both faces, as every text-rewriting card already is",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-02T02:58:45Z",
+        "number": 5653,
+        "title": "Patch: Immutable keeps another card's granted Death and End-of-turn abilities off a card, so Scandalous Top Hat and Post Human Aesthetist leave an Immutable Unit as it is",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
