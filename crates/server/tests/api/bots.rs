@@ -374,6 +374,7 @@ fn r1453_no_client_can_work_out_the_fallback_time() {
         "{guessed} of {} guessed from the id alone",
         ids.len()
     );
+    // The server's key is what the time turns on.
     let differs = ids
         .iter()
         .filter(|id| fallback_seconds_keyed("key-a", id) != fallback_seconds_keyed("key-b", id))
@@ -421,6 +422,7 @@ async fn r897000_a_stale_ticket_seats_no_ladder_bot() {
     let waiting = ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
     // PREMISE: past its fallback time, so without presence the bot would seat it.
     assert!(fallback_due(&waiting, now_ms()));
+    // Unheard from for a full window: the sweep cancels it before the fallback runs.
     tokio::time::advance(Duration::from_millis((QUEUE_TICKET_STALE_MS + 1) as u64)).await;
 
     assert_eq!(try_pair(&app).await.expect("a sweep").made, 0);
@@ -1011,6 +1013,7 @@ async fn r1453_a_start_that_fails_lets_the_bot_go() {
     let (person, _) = new_person(&app, 1000.0).await;
     let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
     ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
+    // The claim put the bot in the match; the next write, the player's in-match state, fails.
     let refused = Arc::new(AtomicBool::new(false));
     let once = Arc::clone(&refused);
     fake_lock(&app).await.on_call = Some(Arc::new(move |method: &str| {
@@ -1869,6 +1872,7 @@ async fn r1555000_a_bot_match_whose_start_fails_lets_both_bots_go() {
     let app = app_with_bots(true).await;
     let one = grinder(&app, 1200.0).await;
     let other = new_bot(&app, BotSpec::rated(1190.0)).await;
+    // The claim put both bots in the match; writing the match itself then fails.
     fake_lock(&app).await.on_call = Some(Arc::new(|method: &str| {
         if method == "matches.create" {
             return Err(StoreError::Other(format!("{method} refused by the test")));
@@ -2360,6 +2364,7 @@ async fn r1523000_a_bot_another_door_holds_or_an_old_epoch_starts_no_bot_match()
     let one = grinder(&app, 1200.0).await;
     let other = new_bot(&app, BotSpec::rated(1190.0)).await;
 
+    // Another door holds the bot's seat, its claim still in flight: the kickoff's claim loses.
     let rival = app
         .seats
         .reserve(&[&other], Seat::Match("rival-match".to_string()))
@@ -2369,6 +2374,7 @@ async fn r1523000_a_bot_another_door_holds_or_an_old_epoch_starts_no_bot_match()
     drop(rival);
     assert_no_bot_match(&app, &[&one, &other], "a held seat").await;
 
+    // A newer server has booted: this one's claim is fenced, answers 503 and writes nothing.
     fake_lock(&app).await.tables.seat_epoch += 1;
     let fenced = kick_off_bot_match(&app, now_ms())
         .await

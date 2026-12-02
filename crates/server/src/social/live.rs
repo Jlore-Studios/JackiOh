@@ -239,7 +239,8 @@ pub fn nudge_friends(app: &App, ids: &[&str]) {
     }
 }
 
-/// R3730000: lobby `code` changed: each of `ids`, its members old and new, is told which lobby.
+/// R3730000: lobby `code` changed: each of `ids`, its members old and new, is told which lobby, and
+/// nothing of it; the tab reads the lobby itself, as its member.
 pub fn nudge_lobby(app: &App, ids: &[&str], code: &str) {
     let frame = json!({ "type": "lobby", "code": code }).to_string();
     for id in ids {

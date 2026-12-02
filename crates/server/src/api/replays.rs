@@ -162,6 +162,7 @@ impl<T> ReplayCache<T> {
     {
         let busy = || rate_limited(REPLAY_BUSY_MESSAGE, REPLAY_FOLD_RETRY_AFTER_MS);
         let deadline = Instant::now() + Duration::from_millis(REPLAY_FOLD_WAIT_MS);
+        // Declared before the guard so it drops after it, and sees the turn let go.
         let flight = self.flight(match_id);
         let _turn = timeout_at(deadline, Arc::clone(&flight.turn).lock_owned())
             .await
@@ -332,6 +333,7 @@ fn rules_changed() -> ReplayOpen {
 /// version (R767000). Run off the runtime; panics on a setup `create_game` refuses.
 fn open_folded(replay: &ReplayRow, log: Vec<Action>, mode: Option<QueueMode>) -> ReplayOpen {
     let row = &replay.row;
+    // Refused before anything is folded, the legacy check's fold included.
     let pinned = match Pinned::of(&row.catalog_version) {
         Ok(pinned) => pinned,
         Err(reason) => return ReplayOpen::Refused { reason },

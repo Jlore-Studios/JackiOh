@@ -2215,7 +2215,7 @@ impl Tx<'_> {
         dispatch!(self, bots_create(bot))
     }
 
-    /// `None` puts it back in the pool; a retired bot ends its match.
+    /// `None` puts it back in the pool; a retired bot finishes the match it is in.
     pub async fn bots_set_retired(&mut self, profile_id: &str, at: Option<i64>) -> StoreResult<()> {
         dispatch!(self, bots_set_retired(profile_id, at))
     }

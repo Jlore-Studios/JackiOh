@@ -46,6 +46,7 @@ macro_rules! both_stores {
     };
 }
 
+/// A pending profile is enough: the reward hook pays any account, whatever its status.
 async fn profile(harness: &StoreHarness) -> Profile {
     let email = format!("payout-race-{}@example.test", uuid::Uuid::new_v4());
     let user_id = harness.new_user_id(&email).await;

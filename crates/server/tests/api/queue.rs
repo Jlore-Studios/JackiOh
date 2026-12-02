@@ -1026,6 +1026,7 @@ mod r167_r108_r143_how_a_player_leaves_the_queue {
             .to_string();
         let (_, paired) = enqueue(&app, &two, &deck_two).await;
 
+        // PREMISE: R167's race happened: the sweeper on enqueue paired them.
         assert_eq!(paired["status"], "matched");
         assert_ne!(paired["matchId"], Value::Null);
         assert_eq!(ticket(&app, &first_ticket).await["status"], "matched");
@@ -1077,6 +1078,7 @@ mod section_94s_gate_on_the_queue {
             .filter(|route| route.1 == "/api/queue")
             .map(|route| (route.0.to_string(), matches!(route.2, AuthLevel::Active)))
             .collect();
+        // `src/api/queue.rs` leaves the 403 to §9.4's gate, which holds only while these say `Active`.
         assert_eq!(
             declared,
             vec![("POST".to_string(), true), ("DELETE".to_string(), true)]
@@ -2050,6 +2052,7 @@ mod r5418000_an_enqueue_sweep_outlives_its_request {
         let request =
             tokio::spawn(async move { request(&task_app, "POST", "/api/queue", &token, Some(body)).await });
         entered.recv_timeout(STUCK).expect("the sweep reached its start");
+        // Cut off, as a client's timeout or a closing proxy does.
         request.abort();
         assert!(request.await.is_err(), "the request was not cut off");
         release.send(()).expect("the sweep waits on the test");
@@ -3018,6 +3021,7 @@ mod r253_what_may_be_queued_through_the_real_validator {
         let token_deck = save_deck_for(&w.app, "real", &with_token, "Sheepish").await;
         expect_refused(&w, json!({ "mode": "bo1", "deckId": token_deck }), "L3").await;
 
+        // L5: the collection is server-owned and can move after a save.
         let legal = save_deck_for(&w.app, "real", &w.pool[..w.size], "Legal").await;
         fake_lock(&w.app).await.tables.collection.clear();
         let refused = expect_refused(&w, json!({ "mode": "bo1", "deckId": legal }), "L5").await;

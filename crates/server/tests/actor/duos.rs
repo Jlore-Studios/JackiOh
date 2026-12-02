@@ -406,6 +406,7 @@ fn hello(match_id: &str) -> Value {
     json!({ "type": "hello", "matchId": match_id })
 }
 
+/// R1379000: offers with no usable credential: none, the name alone, undecodable, empty, refused.
 pub(super) fn offers_without_a_credential() -> Vec<Vec<String>> {
     vec![
         vec![],
@@ -416,6 +417,7 @@ pub(super) fn offers_without_a_credential() -> Vec<Vec<String>> {
     ]
 }
 
+/// R1379000, R148: one `forbidden` frame, then 4401, no view, and the token in no frame.
 pub(super) async fn assert_refused_for_its_sign_in(client: &WsClient, token: &str) {
     let (_, _, refusal) = client
         .wait_for(0, PROMPTLY, |frame| {
@@ -701,8 +703,7 @@ impl Duos {
         log
     }
 
-    /// B11: both people concede.
-    /// B11: both people concede.
+    /// B11: both people concede, which ends the game: its replay opens (§13.9).
     async fn concede_both(&self, a1: &WsClient, a2: &WsClient) {
         for (client, nonce) in [(a1, "a1-concede"), (a2, "a2-concede")] {
             let answer = act(client, nonce, concede()).await;
@@ -850,8 +851,9 @@ mod b35_the_socket {
         let (a1_from, a2_from) = (a1.received(), a2.received());
 
         for (nonce, body) in [
-            // B19: a pass names a card in the passer's hand.
+            // B2: no main-phase action before the round opens.
             ("early-end", duel(json!({ "type": "endTurn" }))),
+            // B19: a pass names a card in the passer's hand.
             (
                 "ghost-pass",
                 json!({ "kind": "pass", "instanceId": "no-such-card" }),

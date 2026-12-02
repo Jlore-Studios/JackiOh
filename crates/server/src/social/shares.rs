@@ -106,7 +106,8 @@ pub async fn share_replay(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(no_content())
 }
 
-/// R1435000: `GET /api/replays/:matchId/shares`: the friends it was shared with who may still read it.
+/// R1435000: `GET /api/replays/:matchId/shares`: the friends the caller shared it with who may still read
+/// it.
 pub async fn list_shares(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let match_id = param(&req, "matchId");
@@ -120,7 +121,7 @@ pub async fn list_shares(app: &Arc<App>, req: Req) -> ApiResult {
 }
 
 /// `DELETE /api/replays/:matchId/shares/:friendId`: the caller's own share, taken back. R5604000: the
-/// friend's tabs drop its toast.
+/// friend's tabs drop its toast, then hear the count without it.
 pub async fn unshare_replay(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let match_id = param(&req, "matchId");

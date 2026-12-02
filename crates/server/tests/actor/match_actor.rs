@@ -1110,6 +1110,7 @@ mod m6_t4_the_match_actor {
     async fn a_client_cannot_submit_an_action_as_the_other_player() {
         let h = harness(Options::default()).await;
 
+        // §9.1: the seat is the server's. p1 puts p2's seat on the wire.
         send_smuggling(
             &h,
             &h.p1,
@@ -2010,6 +2011,7 @@ mod r454_plague_paid_plays_and_every_listed_action_over_the_socket {
         send(&h, &h.p1, "p1-end", json!({ "type": "endTurn" })).await;
         send(&h, &h.p2, "p2-vanilla", listed_on(&h.p2, "play", &theirs)).await;
         send(&h, &h.p2, "p2-end", json!({ "type": "endTurn" })).await;
+        // R137: p1's window holds MATCH_ACTIONS_PER_SECOND actions a second; turn 2 sends four more.
         sleep_settled(SECOND).await;
 
         // p1's turn 2: the two 4/4s trade; the Plantation (2) takes the turn's mana, its Cry places 2
@@ -2129,6 +2131,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
         socket.of_type("emote")
     }
 
+    /// R1342: the hand the last portraits frame dealt, the only emotes the seat may send.
     fn hand(socket: &Client) -> Vec<String> {
         let frame = socket
             .of_type("portraits")
@@ -2179,6 +2182,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
         assert_eq!(errors(&h.p1), Vec::<Value>::new());
         assert_eq!(acks(&h.p1), Vec::<Value>::new());
 
+        // p2's own rate-limit window, so it is not held by p1's send.
         h.p2.receive_json(json!({ "type": "emote", "emote": p2_emote }));
         h.idle().await;
         assert_eq!(
@@ -2202,6 +2206,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
             h.p1.receive_json(json!({ "type": "emote", "emote": emote }));
             sent_at.push(now());
             h.idle().await;
+            // A whole window between sends, so each is admitted on its own merits.
             sleep_settled(EMOTE_WINDOW_MS).await;
         }
 
@@ -4378,6 +4383,7 @@ mod the_ws_adapter {
         .expect("the upgrade happens before the checks");
         let (_, close) = ws.until_close().await;
         assert_eq!(close.map(i64::from), Some(code(WS_CLOSE.forbidden)));
+        // Refused before the registry was asked: no actor was made for the match.
         assert!(!server.app.matches.has(MATCH_ID));
     }
 }
@@ -4725,6 +4731,7 @@ mod the_result_s_views_carry_what_it_paid_each_seat {
         }
         assert_ne!(paid[0], paid[1], "each seat is sent its own, not the other's");
 
+        // A watcher is sent the finished game, and never a seat's pay.
         sleep_settled(SPECTATE_DELAY_MS + SECOND).await;
         let watched = watcher.of_type("view");
         assert!(
@@ -4745,6 +4752,7 @@ mod the_result_s_views_carry_what_it_paid_each_seat {
         assert_eq!(economies(&again1), vec![Some(paid[0].clone())]);
         assert_eq!(economies(&again2), vec![Some(paid[1].clone())]);
 
+        // An actor rebuilt on the finished match paid nothing, so it sends no pay.
         let window_end =
             h.actor.finished_at().expect("the concede finished the match") + REMATCH_OFFER_TTL_MS;
         for client in [&h.p1, &h.p2, &again1, &again2] {
@@ -5359,6 +5367,7 @@ mod the_server_cases_of_the_mutation_audit {
         play_the_prompt(&h, "play").await;
         let choice = open_choice(&h.p1);
 
+        // The actor stamps p2's seat on p2's frame, so its answer to p1's prompt is p2's own.
         send(&h, &h.p2, "not-mine", answer_of(&h.p1)).await;
         assert_match(
             errors(&h.p2).last().expect("an error"),

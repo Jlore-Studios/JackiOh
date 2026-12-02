@@ -13,11 +13,12 @@
 //! R3732001: a `Standing` also says the turn of the 1v1 match a friend is in, while the viewer may watch
 //! it, and when an offline friend was last seen.
 //!
-//! `watchable` (B50): the viewer may watch the friend's live 1v1 match, or their live co-op game when the
-//! viewer is no teammate in it and blocked with neither of its people (R2881000, `duos` then true), with
-//! fewer than `SPECTATORS_PER_MATCH` watchers; no setting of the friend's refuses it
-//! (R2615000), and the watch socket judges it again at its hello (`social::watch`). `standings` reads
-//! every friend's at once, by a fixed number of set-based reads, from the viewer's friends only.
+//! `watchable` (B50): the viewer may watch the friend's live 1v1 match, ranked or unranked, or their live
+//! co-op game when the viewer is no teammate in it and blocked with neither of its people (R2881000,
+//! `duos` then true), with fewer than `SPECTATORS_PER_MATCH` watchers; no setting of the friend's refuses
+//! it (R2615000), and the watch socket judges it again at its hello (`social::watch`). `standings` reads
+//! every friend's at once, by a fixed number of set-based reads, from the viewer's friends only, so a
+//! co-op game's `watchable` reads no friendship of its own.
 
 use std::sync::{Arc, Mutex};
 
@@ -114,7 +115,8 @@ impl PresenceTouches {
 }
 
 /// R3210000: the router's touch, for a request that passed auth, the rate limit and the gate. An active
-/// account is here now (B47); a pending or banned one never is. A failed write is logged and retried.
+/// account is here now (B47); a pending or banned one never is. A failed write is logged, refuses
+/// nothing, and the next request tries again.
 pub async fn touch_on_request(app: &App, profile: &Profile) {
     if !matches!(profile.status, ProfileStatus::Active) {
         return;

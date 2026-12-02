@@ -230,12 +230,14 @@ async fn run_series_game(app: &Arc<App>, series: &SeriesRow) -> Result<bool, Ser
         )
         .await;
     if let Err(error) = started {
+        // Another start (a request, the sweeper, a second process) wrote the row first; it sets the flags.
         if one_tx!(app.db, |t| t.matches_get(&match_id).await?)?.is_some() {
             return Ok(false);
         }
         return Err(SeriesError::Api(error));
     }
 
+    // After the start: from game 2 on, only the start writes the match row the in-match flags point at.
     let marked = mark_in_match(app, &seats, &match_id).await;
     if !matches!(marked, Ok(true)) {
         // Anything but both seats flagged undoes this game: a live match nobody is flagged into would
@@ -459,7 +461,7 @@ pub struct Written {
 
 /// One transition by compare-and-set (R263): read, apply `transition`, write, in one transaction; a lost
 /// write is retried on a fresh read. A rules `SeriesRefusal` is answered as is. A series that just began
-/// a game then gets it started.
+/// a game gets it started after the commit.
 async fn write_transition(
     app: &Arc<App>,
     series_id: &str,
@@ -671,6 +673,7 @@ pub async fn sweep_series(app: &Arc<App>) -> Result<SeriesSweep, StoreError> {
     for series in &active {
         match sweep_one(app, series, &bots, now, &mut swept).await {
             Ok(()) => {}
+            // Another writer moved the series first: nothing to do.
             Err(SeriesError::Refusal(_)) => {}
             Err(error) => {
                 tracing::warn!(event = "series.sweep_failed", seriesId = %series.id, message = %error);
@@ -693,6 +696,7 @@ pub async fn run_sweeper(app: Arc<App>) {
     }
 }
 
+/// One answer for a missing series and one the caller is not in, so an id reveals nothing.
 fn series_not_found() -> ApiError {
     ApiError::new(ApiErrorCode::NotFound, "This series could not be found.")
 }

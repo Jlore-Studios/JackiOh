@@ -233,6 +233,7 @@ pub async fn redeem_code(app: &App, input: RedeemInput<'_>) -> Result<RedeemOutc
             ALREADY_ACTIVE_MESSAGE,
         )));
     }
+    // §9.4 step 1 (R159): refused first, so an unverified caller stays out of the attempt log.
     if !input.email_verified {
         return Ok(RedeemOutcome::Refused(ApiError::new(
             ApiErrorCode::EmailUnverified,
@@ -378,6 +379,7 @@ async fn redeem_for_request(
 /// `POST /api/codes/redeem` (`AuthLevel::User`, not `Active`: a pending account is the caller this is
 /// for, §9.4: "Redeeming an invite code flips pending to active").
 pub async fn redeem(app: &Arc<App>, req: Req) -> ApiResult {
+    // From the first line: §9.4's "identical time" is the response's, not the lookup's.
     let started_at = tokio::time::Instant::now();
     let outcome = redeem_for_request(app, &req, &app.redemption_pause).await?;
     pad_to(started_at, limits().redeem_constant_ms).await;

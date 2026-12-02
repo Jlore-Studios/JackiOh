@@ -1231,6 +1231,7 @@ mod codes {
         assert!(q!(harness, t => t.codes_find_by_hash("no-such-hash")).is_none());
     }
 
+    /// §9.4 step 6: "Two concurrent callers cannot both win the last use."
     async fn claims_a_single_use_code_exactly_once(harness: &StoreHarness) {
         let row = code(harness, json!({}));
         q!(harness, t => t.codes_insert(&row));
@@ -1286,6 +1287,7 @@ mod codes {
         assert!(!q!(harness, t => t.codes_revoke_by_hash("no-such-hash")));
     }
 
+    /// §9.4 steps 2-4 read exactly these counters (R4131000: no failure count is read).
     async fn counts_attempts_by_profile_and_by_ip_hash(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let now = harness.now();
@@ -1467,6 +1469,7 @@ mod redeem {
         lit(&q!(harness, t => t.redeem(&input)))
     }
 
+    /// §9.4 step 6: "increment uses and set the account active, atomically."
     async fn activates_a_pending_account_consumes_one_use_and_logs_the_attempt(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let code = mint(harness, json!({})).await;
@@ -1579,11 +1582,13 @@ mod redeem {
         assert_eq!(uses_of(harness, &code.code_hash).await, 0);
     }
 
+    /// §9.4 step 3: "reject if this IP hash made more than 20", a window per address.
     async fn rate_limits_an_ip_hash_past_its_hourly_attempts(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let code = mint(harness, json!({ "maxUses": 9 })).await;
         let ip_hash = format!("ip-{}", id());
         let at = harness.now();
+        // No profile: neighbours behind one NAT, so step 2 stays at zero.
         for _ in 0..21 {
             let attempt: CodeAttempt = from(json!({
                 "profileId": null,
@@ -4510,6 +4515,7 @@ mod tickets {
         assert_eq!(q!(harness, t => t.tickets_get(&old.id)), Some(old.clone()));
     }
 
+    /// `tickets_profile_queued_key`: the race-proof half of §9.5's "not already queued".
     async fn refuses_a_second_open_ticket_for_one_profile(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         q!(harness, t => t.tickets_insert(&ticket(harness, &profile.id, json!({}))));
@@ -4532,6 +4538,7 @@ mod tickets {
         assert_eq!(q!(harness, t => t.tickets_count_open()), 0);
     }
 
+    /// §9.5: "both tickets are claimed in one atomic statement".
     async fn claims_a_pair_exactly_once(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -7723,6 +7730,7 @@ mod profiles_remove {
         let seats = [row.players.0.clone(), row.players.1.clone()];
         let profiles = q!(harness, t => t.profiles_get_many(&seats));
         assert_eq!(ids_of(&profiles), vec![other.id.clone()], "{}", harness.name);
+        // What `game_jlore_caps` asks of each seat when an actor is rebuilt on the finished match.
         for seat in &seats {
             assert_eq!(
                 q!(harness, t => t.economy_game_jlore_totals(seat, 0, now + 1, &match_id)),
@@ -8741,6 +8749,7 @@ mod bots {
         q!(harness, t => t.tickets_insert(&ta));
         q!(harness, t => t.tickets_insert(&tb));
 
+        // A sweep claimed `a` for the bot while another listed `a` and `b` as a pair.
         assert!(q!(harness, t => t.tickets_claim_for_bot(&ta.id, &bot.profile_id, &id(), now)));
         assert!(!q!(harness, t => t.tickets_claim_pair(&ta.id, &tb.id, &id(), now)));
         let left = j(&must(q!(harness, t => t.tickets_get(&tb.id)), "ticket b"));
@@ -11889,7 +11898,8 @@ mod economy {
     }
 
     /// R1483000: the day's `game` Jlore sums the profile's own `game` rows with `at` in the half-open
-    /// window; a quest's, a track's, a pack's and another profile's rows are apart.
+    /// window, with one reference's share beside it; a quest's, a track's, a pack's and another
+    /// profile's rows are apart.
     async fn r1483000_game_jlore_totals_use_one_window_reason_and_reference(harness: &StoreHarness) {
         let owner = pending_profile(harness, None).await;
         let other = pending_profile(harness, None).await;
@@ -12227,9 +12237,11 @@ mod economy {
                     .await
                     .unwrap_or_else(|error| panic!("{}: the settle: {error}", harness.name))
             );
+            // Dropped without a commit: the rollback takes the mark with it.
         }
         assert_eq!(held("seed-mine").await.and_then(|held| held.settled), None);
 
+        // Two settles at once, each paying only when it marked the seed: one pays.
         let settle = |at: i64| {
             let profile_id = owner.id.clone();
             async move {
@@ -15057,6 +15069,7 @@ mod daily {
             "{}",
             harness.name
         );
+        // Two requests that read one seq: the second writes nothing, so the clock stays the logged move's.
         assert!(
             !q!(harness, t => t.daily_games_put(&first.match_id, 0, &DailyClock::new(DAYS), &board(7), None, None)),
             "{}: a write after a seq already moved on",

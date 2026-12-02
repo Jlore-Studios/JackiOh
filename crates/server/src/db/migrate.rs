@@ -437,7 +437,8 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
 ];
 
 /// The runner's advisory lock, so two deploys cannot interleave. Taken per transaction, never per session:
-/// behind a transaction-mode pooler a session lock stays on its backend, and the next boot could hang.
+/// behind a transaction-mode pooler a session lock stays on its backend, and the next boot (the image's
+/// `release` runs this runner on every boot) could hang.
 pub const LOCK_ID: i64 = 0x6a61636b; // "jack"
 
 /// The ledger, ensured under the lock before any file runs; `comment on` re-runs to update older ones.

@@ -936,8 +936,8 @@ fn card_rolled(app: &App, report: &WindowedReport, id: &str, face: StatsFace) ->
 ///
 /// Only for an `AuthLevel::None` handler that never reads the caller: no `req.caller`,
 /// `caller_of`/`caller_profile`, `Authorization`, `Cookie`, `Accept-Language`, `X-Forwarded-*`,
-/// `X-Original-URL`/`X-Rewrite-URL` or other caller-carried header. Shared caches key on the URL alone, so
-/// anything caller-shaped would poison them. A route that reads whether its caller is a dev account uses
+/// `X-Original-URL`/`X-Rewrite-URL` or other caller-carried header, and unknown query parameters stay
+/// ignored. Shared caches key on the URL alone, so anything caller-shaped would poison them. A route that reads whether its caller is a dev account uses
 /// `reader_ok` (R4677000).
 pub(crate) fn cached_ok(body: Value, max_age_seconds: i64) -> Response {
     cached_bytes_ok(Bytes::from(body.to_string()), max_age_seconds)
@@ -1040,7 +1040,8 @@ async fn listed_patches(app: &App, history: &[PatchStep]) -> Result<Arc<KeptWind
 }
 
 /// R4677000: an answer that depends on who asks: anyone's is public for `CARD_STATS_MAX_AGE_SECONDS`
-/// (R5274000), a dev account's `private, no-store`; each varies by `Authorization`.
+/// (R5274000), a dev account's `private, no-store`; each varies by `Authorization`, so no cache hands one
+/// caller's answer to another.
 fn reader_ok(body: Value, reader: Reader) -> Response {
     reader_bytes_ok(Bytes::from(body.to_string()), reader)
 }
@@ -2099,6 +2100,7 @@ impl KeptReports {
     }
 
     pub fn loading(&self, now: i64) -> StatsLoading {
+        // R5481000: taken before the load's lock, so two locks are never held at once.
         let loaded_ago_ms = self.loaded_at().map(|at| (now - at).max(0));
         let state = lock(&self.load);
         let loading = state.running > 0;
@@ -2754,6 +2756,7 @@ pub async fn get_cards(app: &Arc<App>, req: Req) -> ApiResult {
     let current = &app.catalog.version;
     let query = CardsQuery::of(&req, current, &versions);
 
+    // R4677000: a patch past the caller's is refused before its figures are read.
     let history = patch_history();
     let reader = reader_of(app, &req).await?;
     // R5364000: anyone's first read, answered from the database while the server holds no figures.
@@ -3067,6 +3070,7 @@ fn cards_body(
 pub async fn get_games(app: &Arc<App>, req: Req) -> ApiResult {
     let query = GamesQuery::of(&req, &app.catalog.version);
     let history = patch_history();
+    // R4677000: a patch past the caller's is refused before its figures are read.
     let reader = reader_of(app, &req).await?;
     // R5364000: anyone's first read, answered from the database while the server holds no figures.
     if reader == Reader::Anyone

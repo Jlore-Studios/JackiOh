@@ -41,7 +41,8 @@ pub struct AuthUser {
     pub user_id: String,
     pub email: Option<String>,
     pub email_verified: bool,
-    /// Provider-controlled claims only: Supabase's `user_metadata` is user-editable, this is not.
+    /// Provider-controlled claims only: Supabase's `user_metadata` is user-editable, this is not, so
+    /// no authorization decision reads `user_metadata`.
     pub app_metadata: IndexMap<String, Value>,
     /// R3074000: the token's level is `aal2` (R665), read off the signature-checked token, never the
     /// user; the dev dashboard's strict routes need it.

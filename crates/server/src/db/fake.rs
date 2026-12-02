@@ -666,7 +666,8 @@ fn collection_row<'t>(
 }
 
 /// One copy of each non-token, unbanned starter card (R1310000, `STARTER_CARDS`), as a delta against what
-/// the profile owns (as `grant_cards`), so a second activation writes no row; no catalog, no grant.
+/// the profile owns, writing both tables as `grant_cards` does, so a second activation writes no row; no
+/// catalog, no grant.
 fn apply_launch_grant(f: &mut FakeTx<'_>, profile_id: &str) {
     let Some(catalog) = f.guard.catalog.clone() else {
         return;
@@ -2528,7 +2529,7 @@ pub fn game_records_insert_batch(
 }
 
 /// R1976000: as `Tx::game_record_batch_fold`, the ledger's ids (emptied too) left out. Reading no detail, it
-/// never fails half-way.
+/// never fails half-way: claim and counts land together, as in Postgres's one transaction.
 pub fn game_record_batch_fold(
     f: &mut FakeTx<'_>,
     batch: &str,

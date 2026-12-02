@@ -88,6 +88,7 @@ pub struct App {
     pub daily: crate::daily::DailyState,
 }
 
+// The clock
 
 /// Epoch ms: the wall clock once, then tokio's, so `pause()` and `advance()` move every deadline. The
 /// anchor is `std`: a tokio one would freeze other runtimes at the first caller's pause.
@@ -176,6 +177,7 @@ pub fn browser_origins(env: &Env) -> Vec<String> {
     origins
 }
 
+// The route table
 
 /// Boxed, so every route fits one table.
 pub type HandlerFuture<'a> = Pin<Box<dyn Future<Output = ApiResult> + Send + 'a>>;
@@ -1179,8 +1181,9 @@ pub static ROUTES: &[Route] = &[
     ("GET", "/readyz", AuthLevel::None, h!(api::health::get_readyz)),
 ];
 
+// Boot
 
-/// R109 states its allowance per minute; `API_REQUESTS_PER_MINUTE` is the number.
+/// A unit, not configuration: R109 states its allowance per minute; `API_REQUESTS_PER_MINUTE` is the number.
 const API_RATE_WINDOW_MS: i64 = 60_000;
 
 /// Assembles the app, binding every port once.

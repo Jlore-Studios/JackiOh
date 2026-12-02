@@ -39,6 +39,7 @@ use super::packs::open_pack;
 const PROFILE: &str = "p1";
 const USER: &str = "u1";
 
+/// A redemption that sends no `Idempotency-Key`: `redeem_cosmetic_token_once`'s own answer.
 async fn redeem_cosmetic_token(
     app: &App,
     profile_id: &str,
@@ -108,6 +109,7 @@ fn to<T: serde::Serialize>(value: &T) -> Value {
     serde_json::to_value(value).expect("a store value serializes")
 }
 
+/// Everything `p1` holds and every ledger row it has, the collection's included, as one value.
 async fn everything(app: &App) -> Value {
     let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
     let state = json!({
@@ -318,6 +320,7 @@ async fn r1305000_a_bar_pays_when_full_and_keeps_the_overflow() {
     );
     assert_eq!(counter_of(&app, Counter::CosmeticTokenBar).await, gained);
 
+    // Still one row per bar per opening: the paying write replaces the accrual row.
     let ledger = ledger(&app).await;
     let card_rows: Vec<_> = ledger
         .counters
@@ -444,6 +447,7 @@ async fn r1305002_a_card_token_unlocks_a_chosen_card_once() {
         .clone();
     grant_item(&app, InventoryItem::CardToken, "", 2).await;
 
+    // Neither an unknown card nor a token spends the token.
     for card_id in ["no-such-card", token_id.as_str()] {
         let before = everything(&app).await;
         let (status, _, body) = call(
@@ -482,6 +486,7 @@ async fn r1305002_a_card_token_unlocks_a_chosen_card_once() {
     assert_eq!(rows[0].delta, 1);
     assert_eq!(rows[0].reason, "craft");
 
+    // Exactly once: the second redemption is refused and writes no row.
     let before = everything(&app).await;
     let (status, _, body) = call(
         &app,
@@ -945,6 +950,7 @@ async fn r2728000_a_legendary_token_buys_up_to_a_legendary_chase() {
     }
     assert!(owned(None, "table-obsidian-slab"));
     assert!(owned(Some(&full_art_card), VERSION_FULL_ART_ID));
+    // Every buy spent one token, under `token_redeem`.
     let spent = ledger
         .inventory
         .iter()
@@ -1091,6 +1097,7 @@ async fn r2124000_the_same_key_twice_redeems_one_card_token() {
         "the answer is the tokens after the spend"
     );
     let after_first = everything(&app).await;
+    // The card is owned now, so without its key the retry would be 409 "already owned".
     let (again_status, _, again) = redeem().await;
     assert_eq!(again_status, 200, "{again}");
     assert_eq!(again, first);

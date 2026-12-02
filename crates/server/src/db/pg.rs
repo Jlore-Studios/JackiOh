@@ -3865,9 +3865,10 @@ pub async fn tickets_recent_waits(t: &mut PgTx<'_>, since: i64) -> Result<Vec<Ti
 }
 
 /// §9.5's "both tickets are claimed in one atomic statement": `app.claim_ticket_pair` (0004), true only
-/// when it moved two still-queued rows. It gets a NULL match id; the link to the `open` skeleton follows in
-/// this transaction. Before answering false the function flips whichever ticket is still queued, stranding
-/// a pair that lost one to another matcher or a bot (R1453); the savepoint takes that flip back.
+/// when it moved two still-queued rows. It gets a NULL match id (`tickets.match_id` is a foreign key into
+/// `public.matches`); the link to the `open` skeleton follows in this transaction. Before answering false
+/// the function flips whichever ticket is still queued, stranding a pair that lost one to another matcher
+/// or a bot (R1453); the savepoint takes that flip back.
 pub async fn tickets_claim_pair(
     t: &mut PgTx<'_>,
     a_id: &str,
@@ -9709,8 +9710,9 @@ mod tests {
     }
 
     /// R5366000: a swing tally's sums round-trip a `card_tallies` column as `[turns, Σq]` per bucket from
-    /// `-N` to `N` but 0, then the moments and the cluster; no bucket is a null column. A bucket with no slot,
-    /// a column of another length and a pair with a sum but no turns are errors, never dropped or guessed at.
+    /// `-N` to `N` but 0, then the moments and the cluster; no bucket is a null column. A bucket with no
+    /// slot, a column of another length and a pair with a sum but no turns are errors, never dropped or
+    /// guessed at.
     #[test]
     fn r5366000_a_swing_column_reads_back_the_sums_it_was_written_from() {
         let mut sums = SwingSums::default();
@@ -9983,8 +9985,9 @@ mod tests {
 //  * attempt reason. `public.code_attempts` has no column for `CodeAttempt.reason`: dropped on write.
 //  * redemption's email check. The SQL reads `auth.users.email_confirmed_at`; the fake,
 //    `RedemptionSettings.email_verified`. The server refuses an unverified caller (R159) before either.
-//  * profile email. `Profile.email` is read from `auth.users` (§9.4's auth provider owns it; `public.profiles`
-//    has none); `profiles_create` ignores its `email` and needs the `auth.users` row `profiles.id` references.
+//  * profile email. `Profile.email` is read from `auth.users` (§9.4's auth provider owns it;
+//    `public.profiles` has none); `profiles_create` ignores its `email` and needs the `auth.users` row
+//    `profiles.id` references.
 //  * foreign keys. `results.match_id`, `tickets.match_id`, `profiles.current_match_id`, `decks`, `trios` and
 //    both sides of `series` are foreign keys: a pointer to a missing row raises here and passes in the fake
 //    (`src/api/**` writes the target first). `series.next_match_id` has none, on purpose (R263).
@@ -10029,6 +10032,7 @@ mod tests {
 //    economy's `game_jlore_totals`). A live match or series cannot lose a seat: the delete is refused, by
 //    constraint here and by `DELETE /api/account` first. A daily game's seats (0100, R4621000) and a co-op
 //    match's (0051, R1497000) read back as `""` in both stores (`remove_daily_rows`,
-//    `duos::store::remove_duos_rows`); `daily::games` names such a seat with empty fields, never looking it up.
+//    `duos::store::remove_duos_rows`); `daily::games` names such a seat with empty fields, never looking
+//    it up.
 //  * clocks. `MatchClocks` has a grace deadline per player; `public.matches` has one `grace_deadline_at`
 //    plus two `*_disconnected_at`, which hold the per-player deadlines, `grace_deadline_at` the nearer.

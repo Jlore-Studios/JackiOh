@@ -310,7 +310,8 @@ impl Drop for Reading<'_> {
     }
 }
 
-/// One `reserve`'s pending seats; dropped uncommitted, it restores each profile's earlier seat.
+/// One `reserve`'s pending seats; dropped uncommitted, it restores each profile's earlier seat, so a
+/// door that fails before its game stands needs no release of its own.
 #[must_use = "a lease dropped at once gives its seats back"]
 pub struct Lease<'a> {
     seats: &'a Seats,

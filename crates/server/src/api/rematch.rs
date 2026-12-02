@@ -296,6 +296,7 @@ async fn create_rematch(
     // during the start loses instead of being seated twice.
     let seated = async {
         let mut tx = app.db.begin(None).await?;
+        // R1523000: a newer server holds the seats once the epoch moved on; nothing is written.
         tx.seats_fence(app.seats.epoch()).await?;
         let mut taken: Option<String> = None;
         for seat in [&seats.0, &seats.1] {
@@ -325,6 +326,7 @@ async fn create_rematch(
     // result (R679) lets `on delete set null` release the winner's flag and any bot flags.
     let refused = match seated {
         Err(error) => {
+            // A fenced write (`unavailable`) is a newer server taking over, not a failure.
             if error.code != ApiErrorCode::Unavailable {
                 tracing::error!(
                     event = "rematch.in_match_failed",
@@ -379,6 +381,7 @@ async fn make_game(
     Ok(())
 }
 
+/// The `:matchId` match and the caller's seat, or the 404 anyone else gets, as a missing match (§9.1).
 async fn callers_match(app: &App, req: &Req, profile: &Profile) -> Result<(MatchRow, PlayerId), ApiError> {
     let match_id = req.params.get("matchId").map(String::as_str).unwrap_or("");
     let found = one_tx!(app.db, |t| t.matches_get(match_id).await?)?;
@@ -537,6 +540,7 @@ async fn rematch_status_route(app: &App, req: Req) -> ApiResult {
             } }),
         ));
     }
+    // R1638000: refused before the book is read, as an offer is before it is recorded.
     if match_row.catalog_version != app.catalog.version {
         return Err(cards_changed(app, &match_row.catalog_version));
     }

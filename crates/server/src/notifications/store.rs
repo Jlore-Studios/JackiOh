@@ -121,6 +121,7 @@ impl Tx<'_> {
     }
 
     /// Marks `profile_id`'s unread rows with an id up to `up_to` (all for `None`) read at `at`: how many.
+    /// Nobody else's row is touched.
     pub async fn notifications_mark_read(
         &mut self,
         profile_id: &str,
@@ -198,6 +199,7 @@ mod pg {
 
     use super::{NewNotification, NotificationKind, NotificationRow};
     use crate::auth::is_uuid;
+    // Every method re-stamps its session subject first (`run_as`).
     use crate::db::pg::{PgTx, json, run_as, uuid_text, uuid_text_or_null};
     use crate::db::store::StoreError;
 

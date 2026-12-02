@@ -184,6 +184,8 @@ async fn write_once(
     input_policy: RatingPolicy,
     finished: Option<&Finished>,
 ) -> Result<Written, WriteError> {
+    // §9.5 idempotency: one row per match, so a repeat is a clean no-op. This read sees only committed
+    // rows, so two first writers can both pass it: the retry above is for the loser.
     if let Some(already) = tx.results_get_by_match(&input.match_id).await.map_err(failed)? {
         return Ok(Written {
             row: already,
@@ -310,6 +312,8 @@ async fn write_once(
         for profile_id in &ordered {
             tx.economy_lock_account(profile_id).await.map_err(failed)?;
         }
+        // The log was read and folded before this transaction: it is append-only and a finished game
+        // takes no action, so this one could read no row that read did not.
         let log: &[MatchActionRow] = match finished {
             Some(finished) => &finished.log,
             None => &[],
@@ -482,6 +486,8 @@ pub async fn record_result_with_economy(
     input: RecordResultInput,
 ) -> Result<Recorded, ApiError> {
     let (written, finished) = write_result(app, &input, RatingPolicy::Rated).await?;
+    // After the commit: a series whose next game began (R332) gets its match; a failure to start it is
+    // the sweeper's to heal (R263), never this result's.
     resume_series(app, written.series.as_ref()).await;
     // R376: after the commit too, never at the result's expense: it logs and swallows its own failures, a
     // second write files nothing, and a failed one is filed again by the retention loop (R1596000).
@@ -512,6 +518,7 @@ pub async fn game_jlore_caps(app: &App, match_id: &str) -> Result<PerPlayer<bool
     let mut tx = app.db.begin(None).await.map_err(failure)?;
     let result = tx.results_get_by_match(match_id).await.map_err(failure)?;
     let match_row = tx.matches_get(match_id).await.map_err(failure)?;
+    // By the games it holds: the series' game in play (`series_by_match`) has moved on since the write.
     let series = tx.series_with_game(match_id).await.map_err(failure)?;
     let (Some(result), Some(match_row)) = (result, match_row) else {
         return Ok(none);
@@ -555,6 +562,8 @@ pub async fn void_match(app: &Arc<App>, input: VoidMatchInput) -> Result<(), Api
     let series = tx.series_by_match(&input.match_id).await.map_err(failure)?;
     tx.matches_forget_voided(&input.match_id).await.map_err(failure)?;
     tx.commit().await.map_err(failure)?;
+    // R1523000: after the commit both leave the forgotten match; a series game's back to between games,
+    // which admits the same game started again below.
     for profile_id in [&input.players.0, &input.players.1] {
         app.seats.end_game(profile_id, &input.match_id);
     }
@@ -733,6 +742,7 @@ pub async fn reap_open_matches(app: &App) -> Result<u64, ApiError> {
     tx.commit().await.map_err(failure)?;
     if reaped > 0 {
         tracing::warn!(event = "reaper.open_released", rows = reaped);
+        // R1523000: and from the seat ledger, which a start whose cleanup failed left holding them.
         crate::seats::reconcile(app).await;
     }
     Ok(reaped)

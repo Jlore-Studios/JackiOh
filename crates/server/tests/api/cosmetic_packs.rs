@@ -43,6 +43,7 @@ use crate::support::store::{fake, uuid};
 const PROFILE: &str = "p1";
 const USER: &str = "u1";
 
+/// An opening that sends no `Idempotency-Key`: `open_cosmetic_pack_once`'s own answer.
 async fn open_cosmetic_pack(
     app: &App,
     profile_id: &str,
@@ -54,6 +55,7 @@ async fn open_cosmetic_pack(
         .and_then(Spent::now)
 }
 
+/// A purchase that sends no `Idempotency-Key`: `buy_chase_once`'s own answer.
 async fn buy_chase(
     app: &App,
     profile_id: &str,
@@ -89,6 +91,7 @@ fn to<T: serde::Serialize>(value: &T) -> Value {
     serde_json::to_value(value).expect("a store value serializes")
 }
 
+/// Everything `p1` holds and every ledger row it has, the collection's included, as one value.
 async fn everything(app: &App) -> Value {
     let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
     let state = json!({
@@ -575,6 +578,7 @@ async fn r1306001_nothing_unowned_pays_bar_points() {
     assert_eq!(counter_of(&app, Counter::CardTokenBar).await, gain);
     assert_eq!(counter_of(&app, Counter::CosmeticTokenBar).await, gain);
     assert_eq!(counter_of(&app, Counter::ChaseShardBar).await, 1);
+    // One row per bar, carrying the opening's log.
     let ledger = ledger(&app).await;
     for counter in [Counter::CardTokenBar, Counter::CosmeticTokenBar] {
         let rows: Vec<_> = ledger
@@ -770,6 +774,7 @@ async fn a_cosmetic_pack_whose_bar_pays_a_cosmetic_pack_answers_the_packs_still_
     assert_eq!(held(&app, InventoryItem::CosmeticPack, "").await, 1);
     assert_eq!(counter_of(&app, Counter::CosmeticTokenCycle).await, 6);
 
+    // Replay with the same Idempotency-Key answers the same unopened count.
     let (replay_status, _, replay_body) = call_with_key(
         &app,
         "POST",
@@ -895,6 +900,7 @@ async fn r1999000_a_fallen_cosmetic_slot_adds_the_points_of_the_tier_it_rolled()
 #[tokio::test]
 async fn r1333000_a_cosmetic_pack_leaves_the_card_pity_counters_alone() {
     let (app, _) = setup().await;
+    // Card packs' pity, part-way to each threshold, as earlier card packs left it.
     let pity = [
         (Counter::PityEpic, 3),
         (Counter::PityLegendary, 7),
@@ -1115,6 +1121,7 @@ async fn r1306002_buying_refuses_an_owned_cosmetic_and_anything_below_legendary(
     assert_eq!(refused.expect_err("unknown").status(), 400);
     assert_eq!(everything(&app).await, before);
 
+    // A bar below full buys nothing, whatever the cosmetic.
     set_counter(&app, Counter::ChaseShardBar, CHASE_SHARD_PACKS - 1).await;
     let before = everything(&app).await;
     let refused = buy_chase(

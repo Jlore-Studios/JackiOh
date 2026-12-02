@@ -3,7 +3,8 @@
 //!
 //! A queue game is ranked (R604); a room, lobby, challenge or daily game is not, so the ranked flag
 //! alone keeps every queue opponent out: R1452 asks that a ladder bot be indistinguishable from a
-//! person. Nothing here reads a name, a rating or a profile's kind.
+//! person. Nothing here reads a name, a rating or a profile's kind to decide; a bot's profile that
+//! somehow sat in an unranked game is left out as well.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;

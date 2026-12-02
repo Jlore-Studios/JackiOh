@@ -111,7 +111,7 @@ pub async fn get_messages(app: &Arc<App>, req: Req) -> ApiResult {
     }
     tx.commit().await?;
     if !unread.is_empty() {
-        // R3214000: the reader's other tabs are shown the count gone.
+        // R3214000: the reader's other tabs are shown the count gone; the sender is told nothing.
         push_social(app, &[&me]).await;
     }
     let full = i64::try_from(page.len()).is_ok_and(|held| held >= CHAT_PAGE);

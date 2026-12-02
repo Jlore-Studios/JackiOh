@@ -48,7 +48,7 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     let friend_id = str(&req.body, "friendId")?.to_ascii_lowercase();
     let now = now_ms();
 
-    // Counted on every attempt (B43).
+    // Counted on every attempt, before anything is read (B43).
     let key = account_key(&me);
     if !app.social.challenges.allow(&key, now) {
         return Err(rate_limited(

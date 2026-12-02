@@ -433,6 +433,8 @@ pub(crate) async fn discard_open(app: &App, match_id: &str) -> Result<(), ApiErr
 /// coin winner.
 async fn start_paired_series(app: &App, a: &Ticket, b: &Ticket, match_id: &str) -> Result<(), ApiError> {
     let (older, younger) = older_first(a, b);
+    // R1523000: both seats, or neither, before anything is written: a side that took another game since
+    // the sweep's read fails the start as a lost seat does.
     let series_id = new_uuid();
     let lease = match app.seats.reserve(
         &[&older.profile_id, &younger.profile_id],
@@ -547,6 +549,7 @@ async fn start_paired_match(
     if a.mode == QueueMode::Bo3 {
         return start_paired_series(app, a, b, match_id).await;
     }
+    // R1523000: both seats, or neither, before anything is written, as in `start_paired_series`.
     let lease = match app
         .seats
         .reserve(&[&a.profile_id, &b.profile_id], Seat::Match(match_id.to_string()))
@@ -624,6 +627,8 @@ async fn start_paired_match(
         }
         tx.commit().await?;
     }
+    // R1523000: the record holds both seats now, so the ledger does; a failed start from here lets go of
+    // them through its cleanup.
     lease.commit();
 
     let started = app
@@ -687,6 +692,7 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
         .partition(|ticket| ticket.catalog_version == app.catalog.version);
     open = current;
     if !outdated.is_empty() {
+        // The listing read commits first: each cancel is its own transaction.
         tx.commit().await?;
         for ticket in &outdated {
             let canceled: Result<(), StoreError> = async {
@@ -708,6 +714,7 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
                         catalogVersion = %ticket.catalog_version,
                     );
                 }
+                // A newer server holds the seats: its sweep judges this ticket, not ours.
                 Err(StoreError::Fenced) => {}
                 Err(error) => return Err(error.into()),
             }
@@ -780,6 +787,7 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
         .flat_map(|series| [series.sides.0.profile_id, series.sides.1.profile_id])
         .collect();
     busy.extend(in_series.iter().cloned());
+    // R1065000: a live co-op match sets no in-match flag, so it is read apart.
     let in_duos = tx.presence_in_duos(&owners).await?;
     busy.extend(in_duos.into_keys());
     tx.commit().await?;
@@ -818,6 +826,7 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
             // guess; only a `true` here gives this process the right to create a match.
             let claimed: Result<bool, ApiError> = async {
                 let mut tx = app.db.begin(None).await?;
+                // R1523000: a server a newer one has fenced claims nothing; both stay open for its sweep.
                 tx.seats_fence(app.seats.epoch()).await?;
                 let won = tx.tickets_claim_pair(&a.id, &b.id, &match_id, now).await?;
                 tx.commit().await?;
@@ -840,6 +849,7 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
                 }
             };
             if !won {
+                // Another matcher took one: never create a match for a ticket we did not claim.
                 let still = one_tx!(app.db, |t| t.tickets_get(&a.id).await?)?;
                 if still.is_none_or(|ticket| ticket.status != TicketStatus::Open) {
                     taken.insert(a.id.clone());
@@ -948,6 +958,8 @@ async fn pair_with_bots(
         }
         // R5351000: the statistics before any seat or claim, so the ticket stays open while they load.
         let table = held_win_rates(app, win_rates).await;
+        // R1523000: both seats, or neither, before the claim; one taken since the sweep's read leaves the
+        // ticket for the next sweep.
         let Ok(lease) = app.seats.reserve(
             &[&ticket.profile_id, &bot.profile_id],
             Seat::Match(match_id.clone()),
@@ -1009,6 +1021,7 @@ async fn start_bot_series(
     let Some(bot_trio) = bot.trio.clone() else {
         return Ok(false);
     };
+    // R1523000: both sides' seats in the series, or neither, before the claim.
     let series_id = new_uuid();
     let Ok(lease) = app.seats.reserve(
         &[&ticket.profile_id, &bot.profile_id],
@@ -1119,6 +1132,7 @@ async fn start_bot_match(
     // Everything after the claim lets both go if it fails, as the claim already seated the bot; else only
     // the stale-start release (R1454) or the open-row sweep (R1450) would. The player's seat is
     // compare-and-set (R890000): a room join that seated them since loses it. The transaction ends before
+    // the cleanup begins its own (the fake store's lock).
     let seated: Result<bool, ApiError> = async {
         let mut tx = app.db.begin(None).await?;
         tx.seats_fence(app.seats.epoch()).await?;
@@ -1132,6 +1146,7 @@ async fn start_bot_match(
     }
     .await;
     match seated {
+        // R1523000: the record holds both seats now (the claim seated the bot), so the ledger does.
         Ok(true) => lease.commit(),
         Ok(false) => {
             tracing::error!(event = "seats.drift", source = "compare-and-set", matchId = %match_id);

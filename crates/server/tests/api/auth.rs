@@ -148,6 +148,7 @@ struct GoTrueState {
     user_calls: u32,
     jwks_calls: u32,
     deleted: Vec<String>,
+    /// Users a delete removed: every later admin lookup answers 404 for them, as GoTrue does.
     gone: IndexSet<String>,
     grant: GrantReply,
     grants: Vec<(Option<String>, Value)>,
@@ -405,6 +406,7 @@ pub(crate) fn supabase_auth_no_secret(gotrue: &GoTrue, clock: &Clock) -> Auth {
     }))
 }
 
+/// An HS256 token over `claims`, with §9.2's audience and an expiry far ahead.
 pub(crate) fn sign(gotrue: &GoTrue, user_id: &str, claims: Value) -> String {
     sign_at(gotrue, user_id, claims, FAR_FUTURE)
 }
@@ -436,6 +438,7 @@ impl Harness {
         Harness { gotrue, clock, auth }
     }
 
+    /// A tier-2 token: signed with the legacy shared secret, with §9.2's issuer and audience.
     pub(crate) fn token_for(&self, user_id: &str) -> String {
         sign(
             &self.gotrue,
@@ -444,6 +447,7 @@ impl Harness {
         )
     }
 
+    /// A tier-2 token naming its provider session, as every Supabase access token does.
     fn session_token_for(&self, user_id: &str, session_id: &str) -> String {
         sign(
             &self.gotrue,
@@ -594,6 +598,7 @@ mod r159_how_long_a_verified_email_stays_verified {
         let alice = h.token_for(ALICE);
         let bob = h.token_for(BOB);
 
+        // PREMISE: the yes came from the auth server, not from the token.
         let first = h.auth.verify(&alice).await.expect("alice verifies");
         assert_eq!(first.user_id, ALICE);
         assert!(first.email_verified);
@@ -609,6 +614,7 @@ mod r159_how_long_a_verified_email_stays_verified {
         );
         assert_eq!(h.gotrue.lookups(), counts(&[(ALICE, 1)]));
 
+        // Per user id: Alice's yes says nothing about Bob.
         assert!(h.auth.verify(&bob).await.expect("bob verifies").email_verified);
         assert_eq!(h.gotrue.lookups(), counts(&[(ALICE, 1), (BOB, 1)]));
 
@@ -689,6 +695,7 @@ mod r159_how_long_a_verified_email_stays_verified {
         assert!(!before.email_verified);
         assert_eq!(h.gotrue.total(), 1);
 
+        // A negative is never remembered, so the provider is asked afresh.
         assert!(
             !h.auth
                 .verify(&alice)
@@ -777,6 +784,7 @@ mod r194_an_ended_sessions_access_token_is_refused_here_too {
         let h = with_sessions(|_| UserReply::Ended).await;
         let token = h.session_token_for(ALICE, "session-revoked");
 
+        // The signature and the audience are good: only the provider knows the session is gone.
         assert!(h.auth.verify(&token).await.is_err());
         assert_eq!(h.gotrue.user_calls(), 1);
 
@@ -950,6 +958,7 @@ mod r160_r145_the_identical_sign_up_and_sign_in_error {
 
     #[tokio::test]
     async fn r160s_control_the_same_endpoint_still_tells_four_other_outcomes_apart() {
+        // Control: an endpoint answering the same to everything would prove nothing about enumeration.
         let app = test_app().await;
 
         let refused = sign_in(&app, "x@y.test", "p").await;
@@ -1666,6 +1675,7 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
         )
     }
 
+    /// A tier-1 token: ES256, signed by the test-only key.
     fn token_for(gotrue: &GoTrue, user_id: &str) -> String {
         es256::sign(
             &gotrue.issuer(),
@@ -1822,6 +1832,7 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
         // on it. The endpoint recovers meanwhile.
         let fetching = tokio::time::timeout(Duration::from_millis(300), auth.verify(&token));
         let waiting = async {
+            // The hanging fetch has reached the route before it recovers.
             while gotrue.jwks_calls() < 1 {
                 tokio::task::yield_now().await;
             }
@@ -2020,6 +2031,7 @@ mod r3209000_requests_that_arrive_together_share_one_provider_check {
         // same session waits on it. The provider recovers meanwhile.
         let checking = tokio::time::timeout(hang_up, h.auth.verify(&token));
         let waiting = async {
+            // The hanging check has reached the provider before the second request joins it.
             while h.gotrue.user_calls() < 1 {
                 tokio::task::yield_now().await;
             }
@@ -2181,6 +2193,7 @@ mod an_expired_token_is_refused {
         assert_eq!(status, 401, "{body}");
         assert_eq!(body["error"]["code"], "unauthorized");
 
+        // PREMISE: the same claims, unexpired, verify.
         let live = sign_at(&h.gotrue, ALICE, claims(ALICE), FAR_FUTURE);
         assert_eq!(h.auth.verify(&live).await.expect("a live token").user_id, ALICE);
     }
@@ -2214,6 +2227,7 @@ mod an_expired_token_is_refused {
         assert!(auth.verify(&expired).await.is_err());
         assert_eq!((gotrue.total(), gotrue.user_calls()), (0, 0));
 
+        // PREMISE: the same claims, unexpired, verify through the same set.
         let live = es256::sign_with_kid(es256::TEST_ONLY_ES256_KID, &gotrue.issuer(), ALICE, claims(ALICE));
         assert_eq!(auth.verify(&live).await.expect("a live token").user_id, ALICE);
     }
@@ -2258,6 +2272,7 @@ mod jwt_forgeries_are_refused_over_rest_and_the_socket {
         fake.close_code()
     }
 
+    /// The profile the socket's account lookup finds for Alice, so only the token can fail.
     async fn seed_alice(app: &Arc<App>) {
         fake_of(app)
             .lock()
@@ -2434,6 +2449,7 @@ mod jwt_forgeries_are_refused_over_rest_and_the_socket {
         let auth = supabase_auth_no_secret(&gotrue, &clock);
         gotrue.answer_jwks(JwksReply::Serve(es256::jwks_body()));
         let app = app_with(auth).await;
+        // PREMISE: the published key verifies through the same set.
         let known = es256::sign(
             &gotrue.issuer(),
             ALICE,

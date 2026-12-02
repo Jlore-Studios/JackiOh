@@ -1334,6 +1334,7 @@ async fn r4019000_a_banned_challengers_challenge_cannot_be_accepted() {
         json!({ "mode": "random" }),
     )
     .await;
+    // 404, as to a non-friend.
     assert_eq!((status, code_of(&body)), (404, "not_found"), "{body}");
     let (_, list) = api(&app, "GET", "/api/daily", &bo.token, Value::Null).await;
     assert_eq!(list["games"], json!([]), "{list}");
@@ -1916,6 +1917,7 @@ async fn the_sweep_emails_once_per_account_and_none_when_off_or_without_email() 
         "List-Unsubscribe=One-Click"
     );
 
+    // The gap holds: a second sweep at once sends none.
     let (_, _, again) = call(&app, "POST", "/daily-sweep", None, Value::Null).await;
     assert_eq!(again["emailed"], 0, "{again}");
 
@@ -2079,6 +2081,7 @@ async fn daily_email_has_no_html_part_and_unsubscribe_page_reflects_no_token() {
     assert_eq!(status, 200, "{body}");
     assert_eq!(body.as_str().expect("an HTML page"), not_ours, "{body}");
 
+    // #4838: a URN UUID token gets the not-ours page (200, not 500).
     let (status, _headers, body) = call(
         &app,
         "POST",
@@ -2498,6 +2501,7 @@ async fn past_the_days_player_email_cap_the_sweep_still_pushes_and_the_next_day_
     let today = utc_day_bounds(now).0;
     spend_emails(&quiet, today, DAILY_PLAYER_EMAILS_PER_DAY).await;
 
+    // A restart: the cap is the store's, not the process's.
     let app = app_with(
         Some(quiet.db.clone()),
         TestAppOptions {
@@ -2540,6 +2544,7 @@ async fn the_after_move_queue_and_the_sweep_share_the_days_player_email_cap() {
         },
     )
     .await;
+    // Noon UTC, so the day cannot turn between the start and the sweep.
     let real = app.daily.now();
     app.daily
         .set_offset(utc_day_bounds(real).0 + MS_PER_DAY / 2 - real);
@@ -2627,6 +2632,7 @@ async fn the_after_move_task_and_the_sweep_send_one_profile_one_email_and_push()
     })
     .await;
 
+    // The sweep starts while that send is held: it collides with the task on Bo.
     let sweep = tokio::spawn({
         let app = Arc::clone(&app);
         async move { sweep(&app, app.daily.now()).await }
@@ -2801,6 +2807,7 @@ async fn a_stalled_send_for_one_account_never_delays_another() {
     })
     .await;
 
+    // Bo's game was created first, so the sweep reaches him without touching Ada's lock.
     let sweep = tokio::spawn({
         let app = Arc::clone(&app);
         async move { sweep(&app, app.daily.now()).await }
@@ -3972,6 +3979,7 @@ mod r5440000_a_pairing_seek_claims_with_its_game {
             drop(guard);
         });
         tokio::time::sleep(QUEUED).await;
+        // Cut off, as a client's timeout or a closing proxy does.
         held.request.abort();
         held.release.send(()).expect("the pairing waits on the test");
         assert!(held.request.await.is_err(), "the request was not cut off");
@@ -4039,6 +4047,7 @@ mod r5440000_a_pairing_seek_claims_with_its_game {
         assert_eq!(list["games"].as_array().map(Vec::len), Some(1), "{list}");
     }
 
+    /// Each way the waiting seek can stop fitting between the read and the claim.
     fn spoil(case: &'static str, ada_id: String, bo_id: String) -> impl Fn(&mut FakeTables) {
         move |tables: &mut FakeTables| match case {
             "canceled" => {

@@ -558,6 +558,7 @@ async fn save_deck(app: &App, profile_id: &str, id: &str, body: &Value) -> Resul
 
     let saved = tx.decks_get(id).await?;
     tx.commit().await?;
+    // Deleted between the write and the read by the player's other tab: say so plainly.
     let Some(saved) = saved.filter(|deck| deck.profile_id == profile_id) else {
         return Err(not_found("deck"));
     };
@@ -1077,6 +1078,7 @@ fn refused(message: &str) -> ApiError {
     ApiError::new(ApiErrorCode::LoadoutInvalid, message)
 }
 
+/// One of this profile's own decks, or none: another profile's deck is not theirs to play.
 async fn own_deck(t: &mut Tx<'_>, profile_id: &str, deck_id: &str) -> Result<Option<SavedDeck>, ApiError> {
     let deck = t.decks_get(deck_id).await?;
     Ok(deck.filter(|deck| deck.profile_id == profile_id))

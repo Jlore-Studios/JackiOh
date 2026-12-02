@@ -90,7 +90,8 @@ impl FailureRun {
 /// passes in a row over at least `LOOP_FAILING_ALERT_MS`, it raises one alert, `<step>.failing`; the next
 /// success logs `<step>.recovered` at info, only for a streak that alerted, and a later streak alerts again.
 ///
-/// The count lives in the loop's future, so a restart starts it afresh, as `ALERT_WINDOW_MS`'s is per process.
+/// The count lives in the loop's future, so a restart starts it afresh, as `ALERT_WINDOW_MS`'s is per
+/// process.
 pub struct FailingStreak {
     step: &'static str,
     failing_event: String,

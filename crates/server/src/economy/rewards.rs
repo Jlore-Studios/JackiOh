@@ -69,7 +69,8 @@ pub async fn pay_game_rewards(tx: &mut Tx<'_>, summary: &GameSummary) -> StoreRe
 
 /// A new account's tracks' first rewards (§14.12, [[R1310000]]), in the caller's transaction: the
 /// newest set's track, active from the start, is marked paid through its first level and that level's
-/// reward paid, as a payout reaching it would. A track already paid that far writes nothing.
+/// reward paid, as a payout reaching it would. A track already paid that far writes nothing, so it pays
+/// once.
 pub async fn pay_starting_rewards(tx: &mut Tx<'_>, profile_id: &str, at: i64) -> StoreResult<()> {
     // [[R1301003]]: the account's economy lock, as every payout takes.
     tx.economy_lock_account(profile_id).await?;

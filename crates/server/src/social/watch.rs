@@ -124,8 +124,8 @@ pub const SPECTATOR_EMOTE_LIMITS: EmoteLimits = EmoteLimits {
     window_max: SPECTATOR_EMOTE_WINDOW_MAX,
 };
 
-/// R2990002: whether the watching account `profile_id` may send an emote at `now`; one past the limit
-/// spends nothing.
+/// R2990002: whether the watching account `profile_id` may send an emote at `now`; one let through is
+/// kept by account, one past the limit spends nothing.
 pub fn spectator_emote_allowed(sent_at: &mut BTreeMap<String, Vec<i64>>, profile_id: &str, now: i64) -> bool {
     let history = sent_at.get(profile_id).map_or(&[][..], Vec::as_slice);
     let gate = emote_gate_within(history, now, SPECTATOR_EMOTE_LIMITS);
@@ -161,8 +161,9 @@ pub fn deal_spectator_emote_hand(seed: &str, profile_id: &str) -> Vec<EmoteId> {
 }
 
 /// R2990000, R2990003: sends a watcher's emote `frame` to each of `recipients` that neither blocks the
-/// watcher `sender_id` nor is blocked by it, in one store read. A failed read sends it to no one: an
-/// emote is worth less than a block.
+/// watcher `sender_id` nor is blocked by it, in one store read. An actor calls it off its lock, once its
+/// hand and limit let the emote through. A failed read sends it to no one: an emote is worth less than a
+/// block.
 pub async fn send_spectator_emote(
     app: Arc<App>,
     sender_id: String,
@@ -290,8 +291,8 @@ async fn admit(
     };
     match attached {
         Ok(()) => {
-            // An unfriend or block committed after the checks above is read now; from here on such a
-            // change revokes the socket itself.
+            // An unfriend or block committed after the checks above, whose revoke ran before this socket
+            // was in, is read now; from here on such a change revokes the socket itself.
             if may_watch(app, &watcher.id, &hello).await? != Some(watched) {
                 tracing::info!(event = "watch.revoked_at_hello", matchId = %hello.match_id);
                 let this_one = |watcher_id: &str, friend_id: &str| {
@@ -312,7 +313,7 @@ async fn admit(
 }
 
 /// B50, as the store answers it: `watcher_id` may watch `hello`'s friend in `hello`'s match, 1v1 or
-/// co-op (R2881000), or none. Room is the actor's to judge.
+/// co-op (R2881000), or none. Room is the actor's to judge, under its own lock.
 pub async fn may_watch(
     app: &App,
     watcher_id: &str,

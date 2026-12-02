@@ -218,7 +218,8 @@ impl Notifier {
         })
     }
 
-    /// What the boot logs as `alerts.ready`: whether issues are filed, and how many addresses get email.
+    /// What the boot logs as `alerts.ready`: whether issues are filed, and how many addresses get email
+    /// (never which).
     pub fn ready(&self) -> Value {
         json!({
             "site": self.site,

@@ -353,6 +353,7 @@ async fn ledger(app: &Arc<App>) -> EconomyLedger {
     store!(app, |t| t.economy_ledger_get(A))
 }
 
+/// A's ledger holds exactly one paid practice game on `seed`: its Jlore as a game's, and its XP.
 async fn assert_paid(app: &Arc<App>, seed: &str, jlore: i32, xp: i64) {
     let ledger = ledger(app).await;
     let reference = Some(format!("practice:{seed}"));
@@ -1190,6 +1191,7 @@ async fn a_claim_over_the_cap_waits_and_still_pays() {
         let (app, token, seed) = (app.clone(), token.clone(), seed.clone());
         tokio::spawn(async move { claim(&app, &token, &seed, "loss", &log).await })
     };
+    // The claim burns its seed first, then waits for a permit, however long its check would take.
     while store!(app, |t| t.economy_practice_seed_get(A, &seed))
         .expect("the seed is held")
         .claimed_at
@@ -1230,6 +1232,7 @@ async fn a_claim_whose_caller_stops_waiting_still_pays() {
     {
         tokio::task::yield_now().await;
     }
+    // The page gives up while the claim waits in the queue, as a closed connection drops its request.
     waiting.abort();
     assert!(waiting.await.is_err(), "the request was dropped");
     drop(held);
@@ -1248,6 +1251,7 @@ async fn a_claim_whose_caller_stops_waiting_still_pays() {
 
 // The day's Jlore cap and the open seeds (R1483000).
 
+/// A `game` Jlore row of `delta` an earlier game wrote today, as the cap counts it.
 async fn earlier_game_jlore(app: &Arc<App>, delta: i64) -> JloreGrant {
     let grant = JloreGrant {
         profile_id: A.to_string(),
@@ -1431,6 +1435,7 @@ async fn r3500001_a_claim_still_being_checked_keeps_its_place_among_the_open_see
     let seeds_held =
         |app: Arc<App>| async move { fake_ref(&app).lock().await.tables.economy.practice_seeds.len() };
 
+    // Every claim burns its seed and waits for a verification permit: none settles.
     let held = app
         .practice_verifications
         .acquire_many(PRACTICE_VERIFY_CONCURRENCY as u32)
@@ -1446,7 +1451,7 @@ async fn r3500001_a_claim_still_being_checked_keeps_its_place_among_the_open_see
     while *app.practice_settles.borrow() < PRACTICE_SEEDS_OPEN_MAX as usize {
         tokio::task::yield_now().await;
     }
-    // Burned, none is open to claim, yet each keeps its place.
+    // Burned, none is open to claim, yet each keeps its place: a burst of claims takes no new seed.
     let (status, body) = request_seed(&app, &token).await;
     assert_eq!(status, 409, "{body}");
     assert_eq!(seeds_held(app.clone()).await, PRACTICE_SEEDS_OPEN_MAX as usize);
@@ -1653,6 +1658,7 @@ async fn r1688000_r2422000_a_pay_the_store_never_takes_answers_an_error_and_the_
     );
     let held = store!(app, |t| t.economy_practice_seed_get(A, &seed)).expect("the seed is held");
     assert!(held.claimed_at.is_some(), "the seed stays burned");
+    // R2422000: and keeps its claim, unsettled, for the sweep.
     assert_eq!(
         held.claim,
         Some(PracticeClaim {
@@ -1667,6 +1673,7 @@ async fn r1688000_r2422000_a_pay_the_store_never_takes_answers_an_error_and_the_
     );
     assert_unpaid(&app).await;
 
+    // Inside the grace the sweep leaves the claim alone; past it, one sweep pays it.
     assert_eq!(sweep(&app).await, Swept::default());
     assert_unpaid(&app).await;
     age_claim(&app, &seed).await;
@@ -1683,6 +1690,7 @@ async fn r1688000_r2422000_a_pay_the_store_never_takes_answers_an_error_and_the_
         store!(app, |t| t.last_boards_get(A, LastBoardKind::Practice)),
         None
     );
+    // A second sweep pays nothing, and the seed stays claimed.
     assert_eq!(sweep(&app).await, Swept::default());
     assert_paid(&app, &seed, JLORE_PRACTICE_LOSS, xp).await;
     assert_eq!(
@@ -1988,6 +1996,7 @@ async fn every_claim_outcome_counts_once_in_its_bucket() {
             ("unknown_seed", 1),
         ])
     );
+    // One line per refusal, its seed and reason and nothing of the account.
     assert_eq!(
         refused_lines(&logs),
         vec![
@@ -2072,6 +2081,7 @@ async fn the_sweep_counts_each_claim_it_settles_once() {
     let (log, _, _) = play(&seed, &kept_setup(&app, &seed).await, Human::Concede);
     let unfinished = "practice-count-swept-unfinished";
     insert(&app, unfinished, &setup(Difficulty::Easy, Vec::new()), now_ms()).await;
+    // Both burns committed and the server died before their settles ran.
     let claimed_at = now_ms() - GRACE_MS - 1;
     for (seed, log) in [(seed.as_str(), log), (unfinished, Vec::new())] {
         let kept = PracticeClaim {

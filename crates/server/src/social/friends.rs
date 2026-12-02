@@ -46,13 +46,16 @@ pub struct Friend {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub duos: bool,
     pub since: String,
-    /// R3732001: when an offline friend's last heartbeat was, ISO-8601; left off when none is known.
+    /// R3732001: when an offline friend's last heartbeat was, ISO-8601; left off while they are online or
+    /// in a match, and when none is known.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last_seen_at: Option<String>,
+    /// R3732001: the turn of the 1v1 match the friend is in, while the viewer may watch it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub turn: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    /// R3732001: the code of an online friend's open lobby (R3730000).
+    /// R3732001: the code of an online friend's open lobby (R3730000), which the friend may enter as any
+    /// holder of the code may.
     pub lobby_code: Option<String>,
 }
 
@@ -89,7 +92,8 @@ pub struct FriendRequest {
 }
 
 /// B46, B53 and the rest of S7: whether the two are friends that neither has blocked, the relation chat,
-/// challenges and shares are open between.
+/// challenges and shares are open between. A block ends the friendship, so the block read only guards a
+/// row written around it.
 pub(crate) async fn are_friends(tx: &mut Tx<'_>, x: &str, y: &str) -> Result<bool, StoreError> {
     if x == y || tx.friends_get(x, y).await?.is_none() {
         return Ok(false);
@@ -248,7 +252,7 @@ pub async fn post_request(app: &Arc<App>, req: Req) -> ApiResult {
             "friends.added",
             json!({ "profileId": me, "friendProfileId": target.id, "mutual": true }),
         );
-        // R4039000: the one who asked first is told their request was taken; R4233000: marking its row read.
+        // R4039000: the one who asked first is told their request was taken.
         notify(
             app,
             vec![Notice::new(
@@ -259,6 +263,7 @@ pub async fn post_request(app: &Arc<App>, req: Req) -> ApiResult {
             )],
         )
         .await;
+        // R4233000: taking their request marks its row read, after the add committed.
         mark_subject(
             app,
             &me,
@@ -342,6 +347,7 @@ pub async fn accept_request(app: &Arc<App>, req: Req) -> ApiResult {
         )],
     )
     .await;
+    // R4233000: accepting marks its row read, after the add committed.
     mark_subject(
         app,
         &me,
@@ -354,10 +360,12 @@ pub async fn accept_request(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(crate::api::http::ok(json!({ "friend": to_json(&friend)? })))
 }
 
+/// B45: only its recipient may decline it. 204, or 404.
 pub async fn decline_request(app: &Arc<App>, req: Req) -> ApiResult {
     remove_request(app, req, |request, me| request.to_profile == me).await
 }
 
+/// B45: only its sender may cancel it. 204, or 404.
 pub async fn cancel_request(app: &Arc<App>, req: Req) -> ApiResult {
     remove_request(app, req, |request, me| request.from_profile == me).await
 }
@@ -384,7 +392,7 @@ async fn remove_request(app: &App, req: Req, mine: fn(&FriendRequestRow, &str) -
         .await;
     } else {
         // R5535000: a sender's cancel marks nothing, but the row no longer counts: the recipient's tabs
-        // drop its toast.
+        // drop its toast, then hear the count without it.
         send_notification_gone(
             app,
             &request.to_profile,
@@ -458,6 +466,7 @@ pub async fn post_block(app: &Arc<App>, req: Req) -> ApiResult {
     let requests = tx.friends_requests_delete_between(&me, &target).await?;
     // B46, B52: a share either way ends for good, so unblocking restores none.
     let shares = tx.shares_remove_between(&me, &target).await?;
+    // R4348000: the notifications between the two too, either way, for the same reason.
     let notifications = tx.notifications_delete_between(&me, &target).await?;
     // B46, B49: an open challenge either way is canceled and its room freed.
     let closed = tx
@@ -466,6 +475,7 @@ pub async fn post_block(app: &Arc<App>, req: Req) -> ApiResult {
     for challenge in closed.iter().filter(|challenge| challenge.expires_at > now) {
         release_room(&mut tx, &challenge.room_code).await?;
     }
+    // R3727007: the open daily challenges either way; a running daily game goes on.
     let daily_closed = tx
         .daily_invites_close_between(&me, &target, DailyInviteState::Cancelled)
         .await?;
@@ -505,6 +515,7 @@ pub async fn delete_block(app: &Arc<App>, req: Req) -> ApiResult {
     let mut tx = app.db.begin(Some(&me)).await?;
     tx.blocks_remove(&me, &target).await?;
     tx.commit().await?;
+    // R3214000: only the blocker's own list changed.
     nudge_friends(app, &[&me]);
     Ok(no_content())
 }

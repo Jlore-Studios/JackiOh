@@ -158,6 +158,7 @@ pub use crate::ranked::game::RankedSideInput;
 #[derive(serde::Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct RankedGameInput {
+    /// The match's or the series' id: what makes rating the game idempotent.
     pub id: String,
     pub kind: RatedGameKind,
     pub catalog_version: String,
@@ -199,6 +200,7 @@ pub struct RankedWrites {
 #[derive(Clone, Debug)]
 pub struct RankedPlan {
     pub row: RatedGameRow,
+    /// None when the game was rated before: nothing is written again.
     pub writes: Option<RankedWrites>,
 }
 
