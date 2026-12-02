@@ -20994,14 +20994,9 @@
     "what": "suggestions (rules) on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-02T05:38:56Z",
+    "at": "2026-12-02T05:49:04Z",
     "notes": [
-      "started revise #5612 on claude-6 (run 46818830322)",
-      "started revise #5598 on claude-4 (run 46818926786)",
-      "started suggest on claude-7 (run 46819008304)",
-      "started suggest on claude-1 (run 46819097837)",
-      "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days",
+      "#5662: closed, so `bot:merging` is off",
       "runner gate: started 0 of 1 waiting run(s); 1 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -21708,7 +21703,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-02T05:38:56Z",
+  "loop_tick": "2026-12-02T05:49:04Z",
   "machine_disk": {
     "issue": null,
     "reading": {
