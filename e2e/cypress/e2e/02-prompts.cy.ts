@@ -11,7 +11,6 @@ import {
   cardId,
   graveyardCountId,
   handCardId,
-  heroId,
   promptOf,
   ts,
   zoneId,
@@ -373,27 +372,31 @@ describe("BUILD M8 02 — every choice picker is rendered once and answered", ()
     });
   });
 
-  it("R81 x — Efficiency Dividend asks for X, a mode and a target, and deals exactly X", () => {
+  it("R81 R5691009 x — Efficiency Dividend asks for X, a mode and a Unit, and deals exactly 2X", () => {
     openGame(SEEDS.x);
-    // X is bounded by current mana (§2.3).
-    toP1Turn(2);
+    // X is bounded by current mana (§2.3): player 1's third turn has 3, 2 of them spent on the Duelist first,
+    // since the damage names a Unit (R5691009) and this seed's board is empty until then.
+    toP1Turn(3);
+    cy.playByName("Deft Duelist", { zone: { side: "you", row: "units", lane: 1 } });
 
-    select("Efficiency Dividend");
-    pickerOpensOnce("x");
-    cy.gameState().should((state) => {
-      expect(state.pending, "R81: X is chosen at play time, not by a prompt").to.eq(null);
+    cy.fieldCardByName("Deft Duelist").then((duelist) => {
+      select("Efficiency Dividend");
+      pickerOpensOnce("x");
+      cy.gameState().should((state) => {
+        expect(state.pending, "R81: X is chosen at play time, not by a prompt").to.eq(null);
+      });
+      cy.answerPrompt("x", { x: 1 });
+
+      // §8.2's mode determines whether this play asks for a target.
+      pickerOpensOnce("discover");
+      cy.answerPrompt("discover", { options: ["damage"] });
+      pickerAnswered("discover");
+      pickerOpensOnce("target");
+      cy.answerPrompt("target", { cards: [duelist] });
+
+      // §4.4 applies 2X = 2 to the 4/3 Duelist (§8 #24: "Deal 2X damage to a Unit").
+      cy.get(ts(cardId(duelist))).find(healthIs(1)).should("exist");
     });
-    cy.answerPrompt("x", { x: 2 });
-
-    // §8.2's mode determines whether this play asks for a target.
-    pickerOpensOnce("discover");
-    cy.answerPrompt("discover", { options: ["damage"] });
-    pickerAnswered("discover");
-    pickerOpensOnce("target");
-    cy.answerPrompt("target", { hero: "opponent" });
-
-    // §4.4 applies X = 2 without Armor (§8 #24: "Deal X damage").
-    cy.get(ts(heroId("opponent"))).find(healthIs(28)).should("exist");
   });
 
   it("R81 embiggen — Suppressive Aura asks for its normal or its Embiggened version and the aura matches the version played", () => {
