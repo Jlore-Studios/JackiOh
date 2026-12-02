@@ -20617,9 +20617,10 @@
       "stop_requested": false,
       "strike_log": [
         "a run died: the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5659:refs/heads/bot/issue-5659 failed (128): fatal: could not read Usernam",
+        "a run died: the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5659:refs/heads/bot/issue-5659 failed (128): fatal: could not read Usernam",
         "a run died: the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5659:refs/heads/bot/issue-5659 failed (128): fatal: could not read Usernam"
       ],
-      "strikes": 2,
+      "strikes": 3,
       "suggestion": true,
       "taken_asks": []
     },
