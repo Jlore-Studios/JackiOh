@@ -5976,7 +5976,6 @@ stinkyscape-112: # Job Application
   flavour: Entry-level position. Twelve years of experience required.
   voice:
     cast: Thank you for applying. We'll be in touch.
-    whenever: Your file moves forward.
     activate: Stamped and submitted.
   zh:
     name: 求职申请

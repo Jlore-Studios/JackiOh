@@ -2956,7 +2956,6 @@
     },
     "stinkyscape-112": { // Job Application
       cast: { voice: "sapi-bureaucrat", effect: ["calmWind", "drawRelease", "sparkleTail"] },
-      whenever: { voice: "sapi-bureaucrat", effect: "bell" },
       activate: { voice: "sapi-bureaucrat", effect: "discardRelease" },
     },
     "stinkyscape-112-1": { // Paycheck
