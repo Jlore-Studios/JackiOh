@@ -181,6 +181,15 @@ pub struct AiSearch {
     /// decks search as before (#4595's fork screen), but for R5224002's FvH #34 Half-True Craft a Card,
     /// whose fused card reaches the hand at (0): its sweep of record found the beam cutting it too.
     pub discount_def_ids: &'static [&'static str],
+    /// R5419001: how many children of a `discount_lines` line whose step answered the seat's own prompt
+    /// the beam keeps past its width at each depth, best first, beside `discount_lines`' own, so that each
+    /// pick of Half-True Craft a Card's Discovers (3 × 3 on its base face) reaches the play of the card it
+    /// makes; the line's end-of-turn score still judges it.
+    pub discount_answer_lines: i32,
+    /// R5419003: how many of a line's steps that answered the seat's own prompt after a listed discount
+    /// (the steps `discount_answer_lines` keeps) the beam does not count toward `SearchBudget.max_depth`,
+    /// so that Half-True Craft a Card's Discovers leave its line the steps the rest of the turn takes.
+    pub discount_answer_depth: i32,
     /// R4595003: a simulated step pays one more node for every this many events it emitted past
     /// `free_events`, so a step that runs a long chain (a summon loop to the engine's cap) costs the
     /// search what it costs the clock.
@@ -302,6 +311,12 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     // card: a line the listing keeps is played on and scored like any other, so only a game that deals
     // #34 can change, and discount_lines.rs's r5224002_ test settles it.
     discount_def_ids: &["infiniteassault-072", "felinorsvshumans-034"],
+    // R5419001: unscreened (training/improve.md, A screen): only a listed card's line that answers its own
+    // prompts changes, and discount_lines.rs's r5419001_ test settles it.
+    discount_answer_lines: 9,
+    // R5419003: Half-True Craft a Card's three Discovers on its Radiant face; unscreened as above, and
+    // discount_lines.rs's r5419003_ test settles it.
+    discount_answer_depth: 3,
     events_per_node: 100,
     free_events: 1_000,
     max_auto_answers: 8,
@@ -972,19 +987,25 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // the seat ends on only if no other card of its comes first. Issue #3951's scenes in
     // `tests/ai/feng_shui.rs` hold at 0.5.
     feng_shui_outlook: 0.5,
-    // R3695001: half, as a turn's wait is for R2380000's shares: a card beneath an own Stack pile acts
-    // again only once the cards above it leave. #1506 had it off (at 0.5 and 1.0 its screen read
-    // 200-200, edge 0.0, -0.024 to 0.024; inconclusive (R4319000): 6 decided of 200 (won 3, lost 3)),
-    // so casting Drone Core X gained only its Shield Layer and
+    // R3695001: half, as a turn's wait was for R2380000's shares until R5419000: a card beneath an own
+    // Stack pile acts again only once the cards above it leave. #1506 had it off (at 0.5 and 1.0 its
+    // screen read 200-200, edge 0.0, -0.024 to 0.024; inconclusive (R4319000): 6 decided of 200 (won 3,
+    // lost 3)), so casting Drone Core X gained only its Shield Layer and
     // Hard on 7 crystals cast Genn or Greaser over it. At 0.5 the smoke gate read 19, 16 and 20 of 20,
     // as at 0, its screen against 0 read 200-200, edge 0.0 (0.0 to 0.0; inconclusive (R4319000): 0
     // decided of 200), and the sweep of the four Drone
     // Cores cast X once in Hard's 3 affordable pass-2 turns, where 0 cast it in none (R3695001).
     dormant_share: 0.5,
     dormant_card: 0.0,
-    // R2380000: untuned starts for the training lanes, as #1886's are. A turn's wait at half, so
-    // "Dormant for 2 turns" counts a quarter of the unit it wakes as; an effect's wake at half too.
-    slumber_turn_share: 0.5,
+    // R5419000: three quarters for each turn a Dormant card waits. Nothing reaches a Dormant card while it
+    // waits (§6.1), so the share prices the delay alone, never its removal. At R2380000's untuned 0.5 a
+    // base FvH #62 Tubbs counted an eighth of its 12/12, below its card in hand, and Hard played it 2
+    // times in 30 playable pass-2 turns of the sweep of record. Its deal screen on improve-dev against
+    // the control at 990c476a35: 400 games, 200-200, edge 0.000 (-0.024 to +0.024), 6 decided (3–3), 34
+    // diverged; inconclusive (R4319000), so slumber.rs's r5419000_ scene test, which holds at 0.75,
+    // settles it (training/improve.md, A screen).
+    slumber_turn_share: 0.75,
+    // R2380000: an untuned start for the training lanes, as #1886's are: an effect's wake at half.
     slumber_waiting_share: 0.5,
     // R2424000: an untuned start for the training lanes, as R2380000's shares are.
     death: 0.5,
