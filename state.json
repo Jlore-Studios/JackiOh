@@ -21072,11 +21072,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-02T06:46:01Z",
+        "at": "2026-12-02T07:11:07Z",
         "difficulty": "hard",
         "provider": "claude-3",
         "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #5600, a hard change"
+        "why": "rated hard already (cannot lower); the render a person runs on this branch adds ~778 voice files and the manifest (rule 5, Big)"
       },
       "failures": 0,
       "forced": false,
