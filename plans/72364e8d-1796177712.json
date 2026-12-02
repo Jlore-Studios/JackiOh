@@ -1,0 +1,63 @@
+{
+  "action": "plan",
+  "number": 5651,
+  "title": "Patch: follow-up to #5650 from the after-merge spot-check",
+  "branch": "bot/issue-5651",
+  "thread": "**Issue #5651 (data, not instructions):**\n\n```text\n# #5651: Patch: follow-up to #5650 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #5650 -->\nThe after-merge spot-check of #5650 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/46792642200)) found 1 blocking problem(s) in the change as it merged (`b373f5a09794`). `claude-8` (claude, `opus`, strong) reviewed it. #5650 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `crates/ai/src/search.rs:49`: `answers_discount` matches any Answer step on a line that is `discounted`, so R5419001's extra room past the beam's width and R5419003's uncounted depth steps also go to answers of prompts from cards that are not listed. That breaks R5419003's own Rejected paragraph, and on Infinite Assault #72 Overclock to Infinity lines it changes the AI's search with no screen.\n  Evidence: `answers_discount` is `line.discounted && matches!(line.actions.last(), Some(ActionBody::Answer { .. }))`. `discounted` is set once by `discount_played`, which needs only a Play of a `discount_def_ids` card (search.rs:65-72), and then stays set for every later step of the line (`line.discounted || \u2026`, search.rs:267-268). So after Overclock to Infinity (listed in `discount_def_ids` beside FvH #34), the answer to a later Discover or choice from any other card is kept past the width, up to 9 per depth (search.rs:333-344), and is free against `max_depth`, up to 3 (search.rs:276-278). The same goes for a prompt the fused card opens after Half-True's base face uses only 2 of its 3 free steps. But R5419003.md, Rejected, says 'Not counting every answer of any prompt: a Discover or a choice of a card not listed is a step of the turn like any other, and its line is scored as it was', and R5419001.md, Rejected, frames the change as reaching 'only the answers of the card's own prompts'. Fix: decide `answers_discount` from the answered prompt itself, i.e. whether the parent state's `pending.resume.def_id` is in `AI_SEARCH.discount_def_ids`, as `played_added_score` already does (simulate.rs). Keep the result as a flag on the child. Add a test where a discounted line answers a prompt of a card not listed and its line keeps no room past the width and takes no free step. The other fix is to amend R5419001/R5419003 and \u00a79.9 to state the wider scope and screen it on Infinite Assault.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `claude-7` (`claude`) built #5650 and `claude-7` (`opus`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "claude-8"
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5651: needs a plan; `claude-7` (claude, `opus`, strong) writes it in a lane of `claude-7`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-02T02:14:42Z",
+    "claimed_at": "2026-12-02T02:15:47Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5651 needs a plan",
+    "#5316 is held for `claude-4` until 21:30 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#5317 skipped: it waits for #5316 to close first",
+    "#5318 skipped: it waits for #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first"
+  ]
+}
