@@ -1865,6 +1865,11 @@ export type PublicOutputRow = {
   offered?: number;
   /** Picked over offered, 0..1; absent when it was never offered. */
   pickRate?: number;
+  /**
+   * R5697000: whether Relevant only shows it: it has enough games, or the card offered it in as many seat-games;
+   * absent from an older server.
+   */
+  relevant?: boolean;
 };
 
 /** R4707001: one outcome a card rolled, read against its expected share and the card's other outcomes of its kind. */
@@ -1883,7 +1888,19 @@ export type PublicRolledRow = {
   adjustedHigh: number | null;
   tier: CardTier | null;
   hasEnoughGames: boolean;
+  /**
+   * R5698000: whether Relevant only shows it: the card's own table's, coins' or dice's, not an edition's its
+   * Recursion cast; absent from an older server.
+   */
+  relevant?: boolean;
+  /** R5698000: a Call to Chaos entry's group in its edition's table; absent for any other outcome. */
+  group?: ChaosGroup;
+  /** R5698000: a Unique entry's number among its table's, 1 first. */
+  unique?: number;
 };
+
+/** R5698000: what a Call to Chaos entry is, so every edition's rows line up. */
+export type ChaosGroup = "golem" | "more" | "other" | "unique";
 
 /** R4707001: one kind of a card's rolled outcomes, its rows best adjusted first and those below the floor last. */
 export type PublicRolledGroup = {
