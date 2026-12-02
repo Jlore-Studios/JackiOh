@@ -73,6 +73,21 @@ pub fn roll_die(
     kept_first(faces, wanted)
 }
 
+/// R5681004: a d`sides` at Lucky `lucky` keeping the first highest face, below 0 the lowest (R5236020).
+pub fn roll_die_highest(ctx: &mut EffectContext<'_>, sides: i32, lucky: i32) -> RollResult {
+    let mut faces = Vec::new();
+    let kept = ctx.rng.lucky(
+        lucky,
+        |rng| {
+            let face = rng.int(sides) + 1;
+            faces.push(face);
+            face
+        },
+        i32::max,
+    );
+    kept_first(faces, |face| face == kept)
+}
+
 /// R2652000, R2652001: report `rolls` as one `rolled` batch of the running card (`""` once gone, R436),
 /// withheld from the trigger loop. `faceDown` decides who reads it. R4707000: `hit` goes to the game record.
 pub fn emit_rolled(

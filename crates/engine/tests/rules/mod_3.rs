@@ -32,6 +32,7 @@ pub mod state;
 pub mod statecheck;
 pub mod stays;
 pub mod steal_no_room;
+pub mod stinkyscape_plus_plus_verbs;
 pub mod stinkyscape_plus_s13;
 pub mod stinkyscape_plus_s14;
 pub mod stinkyscape_plus_s15;
