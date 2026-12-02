@@ -21235,17 +21235,6 @@
   },
   "machine_memory": [
     {
-      "at": "2026-12-01T02:06:43Z",
-      "box": "b2",
-      "high_swap": 283041792,
-      "low_available": 6701572096,
-      "runner": "night-vm-muse-2-b2",
-      "stall_full": 39.0,
-      "stall_some": 70.8,
-      "swapped": 3120750,
-      "total": 8153935872
-    },
-    {
       "at": "2026-12-01T02:25:35Z",
       "high_swap": 421113856,
       "low_available": 6640054272,
@@ -21875,6 +21864,17 @@
       "stall_full": 1088.2,
       "stall_some": 1698.9,
       "swapped": 51470833,
+      "total": 8153935872
+    },
+    {
+      "at": "2026-12-02T01:44:48Z",
+      "box": "b2",
+      "high_swap": 688918528,
+      "low_available": 4454739968,
+      "runner": "night-vm-muse-3-b2",
+      "stall_full": 80.4,
+      "stall_some": 128.3,
+      "swapped": 9880579,
       "total": 8153935872
     }
   ],
