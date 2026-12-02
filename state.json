@@ -20530,7 +20530,7 @@
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2026-12-02T07:14:49Z",
-      "run_id": "pending:21be25a7-1796220596",
+      "run_id": "pending:14e345cc-1796222438",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -20551,7 +20551,7 @@
         "run": "46803313978"
       },
       "source": "conflict",
-      "started_at": "2026-12-02T14:10:29Z",
+      "started_at": "2026-12-02T14:41:07Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -21227,9 +21227,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T14:18:09Z",
+    "at": "2026-12-02T14:41:07Z",
     "url": "",
-    "what": "revise #5661 on claude-6"
+    "what": "revise #5658 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-02T14:31:47Z",
