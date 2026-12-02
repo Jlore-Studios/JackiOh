@@ -816,6 +816,57 @@ pub fn is_embiggen_card(def: &CardDef) -> bool {
     matches!(def.cost, CardCost::Embiggen { .. })
 }
 
+/// R5694001: the text that offers a pick of outcomes, lower-cased: a mode declared with the play (R81) or a pick
+/// made as the card resolves.
+pub const CHOOSE_ONE_WORDS: &str = "choose one";
+
+/// R5694001: the text that rolls a die, lower-cased ("Roll a 100-sided die").
+pub const DIE_ROLL_WORDS: &str = "-sided die";
+
+/// R5694001: what a sentence of a card's text that casts a Call to Chaos names, lower-cased.
+pub const CAST_WORD: &str = "cast";
+pub const CALL_TO_CHAOS_WORDS: &str = "call to chaos";
+
+/// R5694001: each face's text, lower-cased.
+fn face_texts(def: &CardDef) -> [String; 2] {
+    [def.base.text.to_lowercase(), def.radiant.text.to_lowercase()]
+}
+
+/// R5694001: whether the printed cost is X (`CardCost::X`, R348).
+pub fn is_x_cost_card(def: &CardDef) -> bool {
+    matches!(def.cost, CardCost::X)
+}
+
+/// R5694001: whether either face's text offers "Choose one".
+pub fn is_choose_one_card(def: &CardDef) -> bool {
+    face_texts(def).iter().any(|text| text.contains(CHOOSE_ONE_WORDS))
+}
+
+/// R5694001: whether either face's text rolls a die, which R1444's `is_luck_based` does not read.
+pub fn rolls_a_die(def: &CardDef) -> bool {
+    face_texts(def).iter().any(|text| text.contains(DIE_ROLL_WORDS))
+}
+
+/// R5694001: Dice and coins: luck (R1444: Lucky, or a coin flip) or a die roll.
+pub fn rolls_dice_or_coins(def: &CardDef) -> bool {
+    is_luck_based(def) || rolls_a_die(def)
+}
+
+/// R5694001: whether the card is a Call to Chaos (its tag) or a sentence of either face's text casts one.
+pub fn casts_call_to_chaos(def: &CardDef) -> bool {
+    def.tags.contains(&Tag::CallToChaos)
+        || face_texts(def).iter().any(|text| {
+            text.split('.')
+                .any(|sentence| sentence.contains(CAST_WORD) && sentence.contains(CALL_TO_CHAOS_WORDS))
+        })
+}
+
+/// R5694001: whether a play of the card has several possible outcomes: Embiggen, Choose one, Call to Chaos, or
+/// Dice and coins. Every other card has one outcome.
+pub fn has_several_outcomes(def: &CardDef) -> bool {
+    is_embiggen_card(def) || is_choose_one_card(def) || casts_call_to_chaos(def) || rolls_dice_or_coins(def)
+}
+
 /// R674, R1857001: cards only a rule makes, in no deck or unnamed pool: Glitch (R673) and the Dormant
 /// Starship (R1852000).
 pub const RULE_MADE_DEF_IDS: [&str; 2] = [GLITCH_DEF_ID, DORMANT_STARSHIP_DEF_ID];

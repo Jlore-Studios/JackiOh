@@ -12,6 +12,7 @@ import type { CardDefs, GameOverReason, LeanPick, PlayerId, PortraitId, PrintedR
 import { API_REQUEST_TIMEOUT_SECONDS } from "@jackioh/server-config";
 
 import type { CardTier } from "../wire/generated/CardTier.ts";
+import type { CardTrait } from "../wire/generated/CardTrait.ts";
 import type { CosmeticRarity } from "../wire/generated/cosmetics.ts";
 import type { FleetTrackView } from "../wire/generated/FleetTrackView.ts";
 import type { RolledKind } from "../wire/generated/RolledKind.ts";
@@ -1683,6 +1684,11 @@ export type PublicCardStat = {
   playRate: number;
   hasEnoughGames: boolean;
   window?: PublicCardWindow;
+  /**
+   * R5694001: the traits the card's row matches on the Traits filter, its text's and its Extended stats' (the
+   * server reads both); absent from a server deployed before them. R5694000: `xCost` makes the badge read X.
+   */
+  traits?: CardTrait[];
 };
 
 /** R1367000: a card's window, and the versions its figures count. */
@@ -1718,6 +1724,11 @@ export type PublicCreatedStat = {
   tier?: CardTier | null;
   hasEnoughGames: boolean;
   window: PublicCardWindow;
+  /**
+   * R5694001: the traits the card's row matches on the Traits filter, its text's and its Extended stats' (the
+   * server reads both); absent from a server deployed before them. R5694000: `xCost` makes the badge read X.
+   */
+  traits?: CardTrait[];
 };
 
 /** R4082000: what a Created card a card's text makes is read against, as fractions. */
@@ -1865,6 +1876,11 @@ export type PublicOutputRow = {
   offered?: number;
   /** Picked over offered, 0..1; absent when it was never offered. */
   pickRate?: number;
+  /**
+   * R5697000: whether Relevant only shows it: it has enough games, or the card offered it in as many seat-games;
+   * absent from an older server.
+   */
+  relevant?: boolean;
 };
 
 /** R4707001: one outcome a card rolled, read against its expected share and the card's other outcomes of its kind. */
@@ -1883,7 +1899,19 @@ export type PublicRolledRow = {
   adjustedHigh: number | null;
   tier: CardTier | null;
   hasEnoughGames: boolean;
+  /**
+   * R5698000: whether Relevant only shows it: the card's own table's, coins' or dice's, not an edition's its
+   * Recursion cast; absent from an older server.
+   */
+  relevant?: boolean;
+  /** R5698000: a Call to Chaos entry's group in its edition's table; absent for any other outcome. */
+  group?: ChaosGroup;
+  /** R5698000: a Unique entry's number among its table's, 1 first. */
+  unique?: number;
 };
+
+/** R5698000: what a Call to Chaos entry is, so every edition's rows line up. */
+export type ChaosGroup = "golem" | "more" | "other" | "unique";
 
 /** R4707001: one kind of a card's rolled outcomes, its rows best adjusted first and those below the floor last. */
 export type PublicRolledGroup = {
@@ -1915,7 +1943,8 @@ export type CardStatsOptions = {
   patch?: string;
   set?: string;
   rarity?: string;
-  cost?: number;
+  /** R5694000: a cost, or `x` for the X-cost cards. */
+  cost?: number | "x";
   card?: string;
   mode?: string;
   /** R4673001: one face's figures; left out on All, so All's path and its kept read stay as before. */

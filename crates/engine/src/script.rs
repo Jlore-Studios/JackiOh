@@ -1069,6 +1069,8 @@ pub struct Script {
     pub secret_modes: bool,
     /// R2739000: its prompts read a zone the other seat cannot, so `view_for` hides `optionCount` from it.
     pub secret_option_counts: bool,
+    /// R5698000: the Call to Chaos table the card rolls, which its statistics read each rolled entry's group from.
+    pub chaos_table: Option<&'static [crate::subsystems::ChaosEffectDef]>,
     /// R195: the condition `view_for` surfaces as `conditionActive` (§10.8).
     pub condition_met: Option<ConditionHook>,
     /// R280: the card's formula's numbers now, which `view_for` shows as `preview` (§10.8).

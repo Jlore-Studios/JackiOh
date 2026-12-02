@@ -16,6 +16,7 @@ use crate::config::{
     STATS_SHARE_PRECISION, TIER_A_FROM, TIER_BAND_HIGH, TIER_BAND_LOW, TIER_C_FROM, VARIANT_X_GROUP_FROM,
 };
 use crate::state::EngineError;
+use crate::subsystems::{ChaosEffectDef, ChaosGroup};
 use crate::wire::catalog_types::{PLAYER_IDS, PerPlayer, PlayerId};
 use crate::wire::codes::utf16_len;
 use crate::wire::events::{GameOverReason, RollHit, Winner};
@@ -226,6 +227,48 @@ pub struct PlayVariant {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<RolledOutcome>>", optional))]
     pub rolled: Vec<RolledOutcome>,
+}
+
+string_union! {
+    /// R5694001: a trait the Cards and Tokens tabs' Traits filter picks (`PublicCardStat.traits`), in its order:
+    /// four of a card's text and cost, the two that split every card by them, and three of its Extended stats.
+    pub enum CardTrait {
+        XCost = "xCost",
+        Embiggen = "embiggen",
+        ChooseOne = "chooseOne",
+        CallToChaos = "callToChaos",
+        DiceAndCoins = "diceAndCoins",
+        MultipleOutcomes = "multipleOutcomes",
+        OneOutcome = "oneOutcome",
+        Choices = "choices",
+        Outputs = "outputs",
+        Outcomes = "outcomes",
+    }
+}
+
+/// R5694001: the traits a card's definition holds: X cost, Embiggen, Choose one, Call to Chaos, Dice and coins, and
+/// Multiple outcomes when any of the last four holds, One outcome when none does.
+pub fn card_traits(def: &crate::CardDef) -> Vec<CardTrait> {
+    use crate::catalog::{
+        casts_call_to_chaos, has_several_outcomes, is_choose_one_card, is_embiggen_card, is_x_cost_card,
+        rolls_dice_or_coins,
+    };
+    let held = [
+        (CardTrait::XCost, is_x_cost_card(def)),
+        (CardTrait::Embiggen, is_embiggen_card(def)),
+        (CardTrait::ChooseOne, is_choose_one_card(def)),
+        (CardTrait::CallToChaos, casts_call_to_chaos(def)),
+        (CardTrait::DiceAndCoins, rolls_dice_or_coins(def)),
+    ];
+    let several = if has_several_outcomes(def) {
+        CardTrait::MultipleOutcomes
+    } else {
+        CardTrait::OneOutcome
+    };
+    held.into_iter()
+        .filter_map(|(kept, holds)| holds.then_some(kept))
+        .chain([several])
+        .collect()
 }
 
 string_union! {
@@ -2829,6 +2872,8 @@ pub struct OutputFigures {
     pub offered: Option<i32>,
     /// Picked over offered; `None` when it was never offered on the face.
     pub pick_rate: Option<f64>,
+    /// R5697000: whether Relevant only shows it: enough games of its own, or offered in as many seat-games.
+    pub relevant: bool,
 }
 
 /// R4679000: a source's outputs and offers on `face` in `field`, empty ones out; best adjusted rate first,
@@ -2872,6 +2917,7 @@ pub fn output_figures(choices: &CardChoices, face: StatsFace, field: &StatsField
                 pick_rate: offered
                     .filter(|&offered| offered > 0)
                     .map(|offered| round_share(f64::from(picked) / f64::from(offered))),
+                relevant: figures.has_enough_games || offered.unwrap_or(0) >= field.drawn_floor.max(1),
             })
         })
         .collect();
@@ -2951,11 +2997,44 @@ pub struct RolledFigures {
     /// R3022000: null below the floor, as the rate is shown.
     pub tier: Option<CardTier>,
     pub has_enough_games: bool,
+    /// R5698000: whether Relevant only shows it: an outcome of the card's own table, coins or dice, not one an
+    /// edition its Recursion cast rolled (R4707000's chain).
+    pub relevant: bool,
+    /// R5698000: a Call to Chaos entry's group in its edition's current table, read by its place.
+    pub group: Option<ChaosGroup>,
+    /// R5698000: a Unique entry's number among its table's Unique entries, 1 first, in list order.
+    pub unique: Option<i32>,
 }
 
-/// R4707001: a card's rolled outcomes on `face` in `field`, sorted as `output_figures` (then by table
-/// and key): every worded outcome its rolls could or did come up with.
-pub fn rolled_figures(choices: &CardChoices, face: StatsFace, field: &StatsField) -> Vec<RolledFigures> {
+/// R5698000: a table entry's group and, for a Unique one, its number, by its place (`key`), or none when the
+/// table is no Call to Chaos's or holds no such place.
+fn chaos_entry(table: Option<&[ChaosEffectDef]>, key: &str) -> (Option<ChaosGroup>, Option<i32>) {
+    let Some((table, at)) = table.zip(key.parse::<usize>().ok()) else {
+        return (None, None);
+    };
+    let Some(entry) = table.get(at) else {
+        return (None, None);
+    };
+    let unique = (entry.group == ChaosGroup::Unique).then(|| {
+        let before = table[..at]
+            .iter()
+            .filter(|earlier| earlier.group == ChaosGroup::Unique)
+            .count();
+        i32::try_from(before + 1).unwrap_or(i32::MAX)
+    });
+    (Some(entry.group), unique)
+}
+
+/// R4707001: `card`'s rolled outcomes on `face` in `field`, sorted as `output_figures` (then by table
+/// and key): every worded outcome its rolls could or did come up with. R5698000: each says whether it is the
+/// card's own and, from `table_of` (an edition's Call to Chaos table by its id), its entry's group.
+pub fn rolled_figures(
+    card: &str,
+    choices: &CardChoices,
+    face: StatsFace,
+    field: &StatsField,
+    table_of: impl Fn(&str) -> Option<&'static [ChaosEffectDef]>,
+) -> Vec<RolledFigures> {
     let sides = rolled_sides(choices, face);
     let mut rows: Vec<RolledFigures> = Vec::new();
     for &(group, key, ref seen, ref siblings) in &sides {
@@ -2977,6 +3056,10 @@ pub fn rolled_figures(choices: &CardChoices, face: StatsFace, field: &StatsField
             continue;
         };
         let figures = variant_figures(seen, siblings, face, field);
+        let (group, unique) = match kind {
+            RolledKind::Effect => chaos_entry(table_of(table), key),
+            RolledKind::Coin | RolledKind::Die => (None, None),
+        };
         rows.push(RolledFigures {
             kind,
             table: table.to_string(),
@@ -2988,6 +3071,9 @@ pub fn rolled_figures(choices: &CardChoices, face: StatsFace, field: &StatsField
             adjusted: figures.adjusted,
             tier: figures.tier,
             has_enough_games: figures.has_enough_games,
+            relevant: table == card,
+            group,
+            unique,
         });
     }
     let rate = |row: &RolledFigures| {
@@ -7573,6 +7659,47 @@ mod tests {
         }
 
         #[test]
+        fn r5697000_a_row_is_relevant_with_enough_games_or_offered_in_as_many_seat_games() {
+            let offer = |offered: i32| OfferTally {
+                offered: normal(tally(offered, 0, 0)),
+                picked: normal(tally(0, 0, 0)),
+            };
+            // Drone Assembler mk4's case: a real output, and a 6-game stray no offer keeps.
+            let maker = CardChoices {
+                outputs: [("interceptor", won(1869, 0.5)), ("hat", won(6, 0.5))]
+                    .into_iter()
+                    .map(|(card, games)| (card.to_string(), normal(games)))
+                    .collect(),
+                ..CardChoices::default()
+            };
+            let field = output_field([&maker], StatsFace::All, 20);
+            let relevant = |rows: &[OutputFigures]| -> Vec<(String, bool)> {
+                rows.iter().map(|row| (row.card.clone(), row.relevant)).collect()
+            };
+            let rows = output_figures(&maker, StatsFace::All, &field);
+            assert_eq!(
+                relevant(&rows),
+                [("interceptor".to_string(), true), ("hat".to_string(), false)]
+            );
+            // A Discover's offer keeps a row offered in the floor's seat-games, made in none or a few.
+            let discover = CardChoices {
+                outputs: [("made", won(20, 0.5)), ("few", won(3, 0.5))]
+                    .into_iter()
+                    .map(|(card, games)| (card.to_string(), normal(games)))
+                    .collect(),
+                offers: [("few", offer(20)), ("never", offer(20)), ("rare", offer(19))]
+                    .into_iter()
+                    .map(|(card, offer)| (card.to_string(), offer))
+                    .collect(),
+                ..CardChoices::default()
+            };
+            let rows = output_figures(&discover, StatsFace::All, &field);
+            let flag = |card: &str| row(&rows, card).relevant;
+            assert!(flag("made") && flag("few") && flag("never"));
+            assert!(!flag("rare"));
+        }
+
+        #[test]
         fn r4679000_a_source_made_on_both_faces_splits_by_its_face() {
             let source = outputs(&[
                 ("t", won(30, 0.6), won(10, 0.4)),
@@ -7794,7 +7921,7 @@ mod tests {
                 .find(|row| row.card == "gary")
                 .unwrap()
                 .choices;
-            let rows = rolled_figures(choices, StatsFace::All, &StatsField::PRIOR);
+            let rows = rolled_figures("gary", choices, StatsFace::All, &StatsField::PRIOR, |_| None);
             let three = rows.iter().find(|row| row.key == "3/6").unwrap();
             assert_eq!(
                 (three.share, three.expected, three.kind, three.table.as_str()),
@@ -7863,7 +7990,7 @@ mod tests {
             };
             let field = rolled_field([&choices], StatsFace::All, 20);
             assert_eq!(field.cards, 0);
-            let rows = rolled_figures(&choices, StatsFace::All, &field);
+            let rows = rolled_figures("chaos", &choices, StatsFace::All, &field, |_| None);
             let keys: Vec<(&str, &str)> = rows
                 .iter()
                 .map(|row| (row.table.as_str(), row.key.as_str()))
@@ -7895,12 +8022,75 @@ mod tests {
             let hit = &rows[3];
             assert_eq!((hit.share, hit.expected), (0.033, 0.01));
             assert!(!hit.has_enough_games && hit.tier.is_none());
-            assert!(rolled_figures(&choices, StatsFace::Radiant, &field).is_empty());
+            assert!(rolled_figures("chaos", &choices, StatsFace::Radiant, &field, |_| None).is_empty());
             assert_eq!(
                 rolled_group("effect:core-095"),
                 Some((RolledKind::Effect, "core-095"))
             );
             assert_eq!(rolled_group("dice"), None);
+        }
+
+        #[test]
+        fn r5698000_a_call_to_chaos_reads_its_own_entries_by_group_and_its_chain_as_not_relevant() {
+            use crate::subsystems::{CHAOS_EFFECTS, CHAOS_PLUS_EFFECTS};
+            let played = |games: i32| RolledTally {
+                games: FaceTally {
+                    radiant: Tally::default(),
+                    normal: tally(games, games / 2, 0),
+                },
+                rolled: count(0, i64::from(games)),
+                expected: count(0, i64::from(games) * ROLL_EXPECTED_SCALE),
+                label: Some(format!("{games} games")),
+            };
+            let table = |places: &[(&str, i32)]| RollTally {
+                rolls: count(0, places.iter().map(|(_, games)| i64::from(*games)).sum()),
+                outcomes: places
+                    .iter()
+                    .map(|(at, games)| ((*at).to_string(), played(*games)))
+                    .collect(),
+            };
+            // Core #95 rolled its Golem (7), its recast (9) and two of its own (0, 8); the recast's Classic+
+            // cast rolled that edition's entry 2, kept under the Core play (R4707000). And a coin of its own.
+            let choices = CardChoices {
+                rolled: IndexMap::from([
+                    (
+                        "effect:core-095".to_string(),
+                        table(&[("0", 10), ("7", 11), ("8", 12), ("9", 13), ("12", 1)]),
+                    ),
+                    ("effect:classicplus-073".to_string(), table(&[("2", 13)])),
+                    ("coin:core-095".to_string(), table(&[("1/1", 5)])),
+                ]),
+                ..CardChoices::default()
+            };
+            let table_of = |id: &str| match id {
+                "core-095" => Some(CHAOS_EFFECTS),
+                "classicplus-073" => Some(CHAOS_PLUS_EFFECTS),
+                _ => None,
+            };
+            let rows = rolled_figures("core-095", &choices, StatsFace::All, &StatsField::PRIOR, table_of);
+            let read = |table: &str, key: &str| {
+                let row = rows
+                    .iter()
+                    .find(|row| row.table == table && row.key == key)
+                    .unwrap_or_else(|| panic!("{table}:{key}"));
+                (row.relevant, row.group, row.unique)
+            };
+            use ChaosGroup::{Golem, Other, Unique};
+            assert_eq!(read("core-095", "7"), (true, Some(Golem), None));
+            assert_eq!(read("core-095", "9"), (true, Some(Other), None));
+            // Core has no More entry: its eight others are Unique 1 to 8, the Golem's place skipped.
+            assert_eq!(read("core-095", "0"), (true, Some(Unique), Some(1)));
+            assert_eq!(read("core-095", "8"), (true, Some(Unique), Some(8)));
+            // A place its current table lacks has no group.
+            assert_eq!(read("core-095", "12"), (true, None, None));
+            // The chain's row is the cast edition's entry, read from that edition's table, and not relevant.
+            assert_eq!(read("classicplus-073", "2"), (false, Some(Unique), Some(3)));
+            // A coin of the card's own is relevant and no table's entry.
+            assert_eq!(read("core-095", "1/1"), (true, None, None));
+            // With no table to read, no row has a group.
+            let bare = rolled_figures("core-095", &choices, StatsFace::All, &StatsField::PRIOR, |_| None);
+            assert!(bare.iter().all(|row| row.group.is_none() && row.unique.is_none()));
+            assert_eq!(bare.iter().filter(|row| !row.relevant).count(), 1);
         }
 
         #[test]

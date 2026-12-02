@@ -295,11 +295,24 @@ impl ChaosEffectName {
     }
 }
 
+/// R5698000: what an entry is, so every edition's statistics line up row for row: its Golem, its entry that
+/// brings more Calls to Chaos later, its "Cast a random Call to Chaos", or one of its own (numbered in list order).
+#[derive(serde::Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[serde(rename_all = "camelCase")]
+pub enum ChaosGroup {
+    Golem,
+    More,
+    Other,
+    Unique,
+}
+
 /// One list entry, plain data so a list is a `const` slice.
 #[derive(Clone, Copy)]
 pub struct ChaosEffectDef {
     /// Unique within its list: a paused roll's memo key.
     pub name: &'static str,
+    /// R5698000: what the entry is, for the statistics.
+    pub group: ChaosGroup,
     /// The printed clause `chaosRolled` names (R436).
     pub label: &'static str,
     pub build: fn() -> Effect,
@@ -310,8 +323,15 @@ impl std::fmt::Debug for ChaosEffectDef {
         f.debug_struct("ChaosEffectDef")
             .field("name", &self.name)
             .field("label", &self.label)
+            .field("group", &self.group)
             .finish()
     }
+}
+
+/// R5698000: the Call to Chaos table `def_id`'s script rolls (`Script::chaos_table`), for its statistics' groups;
+/// `None` for any other card.
+pub fn chaos_table_of(def_id: &str) -> Option<&'static [ChaosEffectDef]> {
+    crate::scripts::registered_entry(def_id).and_then(|scripts| scripts.base.chaos_table)
 }
 
 /// R28: the recursion (R423: rolled like any other).
@@ -321,51 +341,61 @@ pub const CHAOS_RECURSION: ChaosEffectName = ChaosEffectName::Recast;
 pub const CHAOS_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "units",
+        group: ChaosGroup::Unique,
         label: "Summon 3 random (3) Cost Units",
         build: summon_random_three_cost_units,
     },
     ChaosEffectDef {
         name: "heal",
+        group: ChaosGroup::Unique,
         label: "Heal your hero 30",
         build: heal_hero_thirty,
     },
     ChaosEffectDef {
         name: "draw",
+        group: ChaosGroup::Unique,
         label: "Draw your whole deck and gain 4 mana",
         build: draw_library_and_gain_mana,
     },
     ChaosEffectDef {
         name: "add",
+        group: ChaosGroup::Unique,
         label: "Add 3 random cards to your hand, which cost (0)",
         build: add_random_zero_cost_cards,
     },
     ChaosEffectDef {
         name: "radiant",
+        group: ChaosGroup::Unique,
         label: "Make your hand Radiant",
         build: make_hand_radiant,
     },
     ChaosEffectDef {
         name: "tokens",
+        group: ChaosGroup::Unique,
         label: "Summon 5 Radiant Rush Tokens",
         build: summon_rush_tokens,
     },
     ChaosEffectDef {
         name: "discount",
+        group: ChaosGroup::Unique,
         label: "Cards in your hand and deck cost (2) less",
         build: discount_hand_and_library,
     },
     ChaosEffectDef {
         name: "golem",
+        group: ChaosGroup::Golem,
         label: "Summon a Chaos Golem",
         build: summon_chaos_golem,
     },
     ChaosEffectDef {
         name: "backrow",
+        group: ChaosGroup::Unique,
         label: "Summon 5 random Field Spells or Traps into your backrow, Traps face-down",
         build: summon_random_backrow,
     },
     ChaosEffectDef {
         name: "recast",
+        group: ChaosGroup::Other,
         label: "Cast a random Call to Chaos",
         build: cast_random_call_to_chaos,
     },

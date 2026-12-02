@@ -11,7 +11,7 @@ use crate::catalog::{HookFilter, def_id_by_index};
 use crate::params::param;
 use crate::prelude::json_as;
 use crate::script::{Effect, EffectContext, EffectPart};
-use crate::subsystems::call_to_chaos::{ChaosEffectDef, cast_random_other_call_to_chaos};
+use crate::subsystems::call_to_chaos::{ChaosEffectDef, ChaosGroup, cast_random_other_call_to_chaos};
 use crate::wire::{CATALOG_SETS, Keyword, KeywordKind, SetName, Tag};
 
 /// §8.14's set (B2.2).
@@ -201,51 +201,61 @@ fn build_recast() -> Effect {
 pub const CHAOS_FVH_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "felinors",
+        group: ChaosGroup::Unique,
         label: "Summon 5 random Felinors with Death or Reborn",
         build: build_felinors,
     },
     ChaosEffectDef {
         name: "humans",
+        group: ChaosGroup::Unique,
         label: "Summon 5 random Humans with an Aura",
         build: build_humans,
     },
     ChaosEffectDef {
         name: "fragile",
+        group: ChaosGroup::Unique,
         label: "Give enemy Units on the field, in their hand and in their deck Fragile",
         build: build_fragile,
     },
     ChaosEffectDef {
         name: "plagiarized",
+        group: ChaosGroup::Unique,
         label: "Cast 5 random Plagiarized cards",
         build: build_plagiarized,
     },
     ChaosEffectDef {
         name: "radiantFelinors",
+        group: ChaosGroup::Unique,
         label: "Fill your board with random Radiant Felinors and your opponent's with random Humans",
         build: build_radiant_felinors,
     },
     ChaosEffectDef {
         name: "radiantHumans",
+        group: ChaosGroup::Unique,
         label: "Fill your board with random Radiant Humans and your opponent's with random Felinors",
         build: build_radiant_humans,
     },
     ChaosEffectDef {
         name: "giga",
+        group: ChaosGroup::Unique,
         label: "Make enemy Units and Field Spells in their hand, deck and graveyard GIGA",
         build: build_giga,
     },
     ChaosEffectDef {
         name: "vendingMachine",
+        group: ChaosGroup::More,
         label: "Summon a Radiant Call to Chaos Vending Machine",
         build: build_vending_machine,
     },
     ChaosEffectDef {
         name: "golems",
+        group: ChaosGroup::Golem,
         label: "Summon a Felinor Golem and a Human Golem",
         build: build_golems,
     },
     ChaosEffectDef {
         name: "recast",
+        group: ChaosGroup::Other,
         label: "Cast a random Call to Chaos",
         build: build_recast,
     },

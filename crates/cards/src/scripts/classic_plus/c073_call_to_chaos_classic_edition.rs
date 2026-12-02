@@ -15,6 +15,7 @@ pub fn script() -> CardScripts {
                 table: Some(subsystems::CHAOS_PLUS_EFFECTS),
             })]
         })),
+        chaos_table: Some(subsystems::CHAOS_PLUS_EFFECTS),
         ..Script::default()
     };
 
@@ -26,6 +27,7 @@ pub fn script() -> CardScripts {
                 table: Some(subsystems::CHAOS_PLUS_EFFECTS),
             })]
         })),
+        chaos_table: Some(subsystems::CHAOS_PLUS_EFFECTS),
         ..Script::default()
     };
 

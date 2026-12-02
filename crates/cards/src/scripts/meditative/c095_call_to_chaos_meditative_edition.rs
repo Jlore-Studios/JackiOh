@@ -21,6 +21,7 @@ fn rolling(table: &'static [subsystems::ChaosEffectDef]) -> CardScripts {
                 table: Some(table),
             })]
         })),
+        chaos_table: Some(table),
         ..Script::default()
     };
     CardScripts {
