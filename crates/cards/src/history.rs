@@ -2246,8 +2246,7 @@ pub fn shipped_versions() -> Vec<&'static str> {
     HISTORY.order.iter().map(String::as_str).collect()
 }
 
-/// R388: the catalog of any shipped version in `patches.json`: its snapshot, and beside it the entries
-/// its cards' `refs` name that the snapshot lacks (R5575000).
+/// R388, R5575000: the catalog of any shipped version in `patches.json`.
 pub fn catalog_at(version: &str) -> Option<&'static ShippedCatalog> {
     let at = HISTORY
         .versions
@@ -2264,15 +2263,12 @@ pub fn card_lists_at(version: &str) -> Option<&'static CardLists> {
     Some(LISTS_BUILT[at].get_or_init(|| lists_of(&HISTORY, delta).unwrap_or_default().sorted()))
 }
 
-/// R388: a shipped version's carried snapshot, with the entries R5575000 carries beside it; `None`
-/// for one `patches.json` does not hold.
+/// R388: a shipped version's carried catalog; `None` for one `patches.json` does not hold.
 pub fn catalog_defs_at(version: &str) -> Option<&'static CardDefs> {
     catalog_at(version).map(|catalog| catalog.defs())
 }
 
-/// R388, R5575000: the card definitions of a shipped catalog version exactly as its snapshot holds
-/// them: `catalog_defs_at` without the entries carried beside the snapshot. A copy made on each call,
-/// for `GET /api/catalog/:version`. `None` for any version `patches.json` does not hold.
+/// R388: `catalog_defs_at` without R5575000's entries, copied, for `GET /api/catalog/:version`.
 pub fn snapshot_defs_at(version: &str) -> Option<CardDefs> {
     let delta = HISTORY.versions.iter().find(|delta| delta.version == version)?;
     let beside = carried_beside(delta);
@@ -2285,9 +2281,7 @@ pub fn snapshot_defs_at(version: &str) -> Option<CardDefs> {
     )
 }
 
-/// R5575000: the ids `delta`'s snapshot lacks that one of its cards' `refs` names, and those their own
-/// `refs` name in turn: a shipped card's token of a set that does not ship, which R1420 keeps out of
-/// every snapshot. `build` carries each at the build's definition, in catalog order.
+/// R5575000: the ids `delta`'s snapshot lacks (R1420) that its cards' `refs` name, transitively.
 fn carried_beside(delta: &VersionDelta) -> IndexSet<String> {
     let refs_of = |id: &str| -> Vec<String> {
         let patch = delta.changed.get(id).map(|&at| &HISTORY.patches[at]);
@@ -2314,8 +2308,8 @@ fn carried_beside(delta: &VersionDelta) -> IndexSet<String> {
     beside
 }
 
-/// `CATALOG` in order without the ids it lacked but those its cards' `refs` name (R5575000), each
-/// changed id's raw entry patched back, and the scripts kept for it.
+/// `CATALOG` in order without the ids it lacked but `carried_beside`'s, each changed id's raw entry
+/// patched back, and the scripts kept for it.
 fn build(delta: &VersionDelta) -> ShippedCatalog {
     let beside = carried_beside(delta);
     let raw: Map<String, Value> = serde_json::from_str(catalog_json())
@@ -3289,8 +3283,6 @@ mod tests {
         assert!(older.iter().all(|version| has_script_at(version, "core-001")));
     }
 
-    /// R5575000: the tokens of Infinite Assault, a single-player set, that four Felinors vs Humans reprints
-    /// make, which no snapshot holds (R1420).
     const HELD_TOKENS: [&str; 4] = [
         "infiniteassault-025-1",
         "infiniteassault-078-1",
@@ -3323,7 +3315,6 @@ mod tests {
             !defs.contains_key("infiniteassault-041"),
             "a card of the set no ref names stays out"
         );
-        // R388: what `GET /api/catalog/:version` serves is the snapshot alone.
         let snapshot: CardDefs = serde_json::from_value(
             serde_json::to_value(crate::snapshot_fold::snapshot("v0.7.0")).expect("a snapshot"),
         )
@@ -3331,7 +3322,8 @@ mod tests {
         assert!(HELD_TOKENS.iter().all(|token| !snapshot.contains_key(*token)));
         assert_eq!(
             serde_json::to_value(snapshot_defs_at("v0.7.0").expect("v0.7.0 is shipped")).expect("serializes"),
-            serde_json::to_value(&snapshot).expect("serializes")
+            serde_json::to_value(&snapshot).expect("serializes"),
+            "R388: `GET /api/catalog/:version` serves the snapshot alone"
         );
         assert!(snapshot_defs_at("v0.0.0-unknown").is_none());
     }
