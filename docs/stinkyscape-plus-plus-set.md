@@ -137,8 +137,9 @@ helpers; it may not rename these.
 
 - `set_table!` row: `StinkyscapePlusPlus = "Stinkyscape++" { stage: Held, segment: "stinkyscapeplusplus",
   abbreviation: Some("S++"), shadow_ban_share: Some((1, 5)) }`.
-- `Tag::Miner = "Miner"`, with what a tag takes everywhere (`Tag::ALL`, the server migration, the Chinese
-  term, the deck builder's filter, the generated `Tag.ts`).
+- `Tag::Miner = "Miner"`, with what a tag takes everywhere (`Tag::ALL`, the Chinese term, the deck builder's
+  filter, the generated `Tag.ts`; no server migration, since `seed-catalog` checks tags against `Tag::ALL`,
+  R5435000).
 - `ResourceDef.rolls: Option<bool>` (catalog `"rolls": false`), absent = it rolls.
 - `query::miners()` reads `tags: [Tag::Miner]` (supersedes R3869002's name match, which "Mineral Launcher"
   would have joined); S #62–#66 carry the tag, so no pool that ships today changes until S++ ships.
