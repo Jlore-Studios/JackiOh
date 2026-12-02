@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 5670,
+  "title": "Patch: follow-up to #5600 from the after-merge spot-check",
+  "branch": "bot/issue-5670",
+  "thread": "**Issue #5670 (data, not instructions):**\n\n```text\n# #5670: Patch: follow-up to #5600 from the after-merge spot-check\nOpened by @github-actions[bot].\n\n<!-- jackioh-bot:spot-check-follow-up #5600 -->\nThe after-merge spot-check of #5600 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/46825979379)) found 2 blocking problem(s) in the change as it merged (`5511ab243787`). `claude-3` (claude, `opus`, strong) reviewed it. #5600 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `crates/cards/card-text.yaml:7415`: Two of the new lines repeat lines that #5606 (the base commit) added, so two census tests fail on main: Call to Chaos's `traininggrounds-039-cast2` \"Spin the wheel!\" matches `classicplus-070-startOfTurn` \"Spin the wheel!\" (card-text.yaml:2930), and Fig of Life's `traininggrounds-059-cast2` \"Ripe and ready.\" matches `classicplus-063-startOfTurn` \"Ripe and ready!\" (card-text.yaml:2825).\n  Evidence: Both Classic+ lines are already in `git show ace3bc8c41:apps/web/src/audio/voice-text.json`. `lineWords` in apps/web/src/audio/test/census.ts:102 and `plain` in voice-lines.test.ts:566 both lowercase the text and drop punctuation, so each pair compares equal. That fails `voice-lines.test.ts:564` (\"#5192 lets no line added since census-baseline.json repeat another line word for word\") and `sound-space.test.ts:170` (\"R5200000 gives every line a card in CENSUS_RANGES added words no other line has\"); both cards are in CENSUS_RANGES. I ran the same comparison over every line added since census-baseline.json, and these two pairs are the only repeats. Fix: give TG039 cast2 and TG059 cast2 new lines of four words at most, checked against all of voice-text.json, then re-run `cargo test -p jackioh-tools --test export_card_text`. Neither line has been rendered yet.\n- [ ] `apps/web/public/audio/voice/`: The change merged without the voice render that issue #5195 (`person merges`) required first. The 61 new voice keys of Meditative+ and Training Grounds, both shipped sets, have no file and no voice-manifest.json entry on main.\n  Evidence: The diff touches neither voice-manifest.json nor apps/web/public/audio/voice. Of the keys voice-text.json implies, these have no .m4a: 26 meditativeplus (for example `meditativeplus-001-cast2` and `meditativeplus-024-hurt`) and 35 traininggrounds (for example `traininggrounds-031-cast2` and `traininggrounds-060-startOfTurn`). SHIPPED_SETS in apps/web/src/wire/engineConfig.ts lists both sets, so `voice-assets.test.ts` expects these files (EXPECTED_KEYS at :183; B35 at :405 and the manifest case at :446). The gate missed it because ci.yml:1095 excludes `**/src/audio/**`: only super.yml:504, the daily job, runs these tests. voice.yml (lines 15-17) never renders on main. Fix: render the keys after the line fix in finding 1, on a branch whose head commit message holds `[gen:voice]` or by a manual voice.yml run. If the builder cannot start that workflow, it must stop and say a person has to.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): no subscription on record built #5600 and no subscription on record approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "claude-3"
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5670: needs a plan; `claude-3` (claude, `opus`, strong) writes it in a lane of `claude-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-02T06:46:01Z",
+    "claimed_at": "2026-12-02T06:48:56Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#5317 skipped: it waits for #5316 to close first",
+    "#5318 skipped: it waits for #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first"
+  ]
+}
