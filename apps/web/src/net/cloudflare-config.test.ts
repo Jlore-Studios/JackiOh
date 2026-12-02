@@ -124,6 +124,8 @@ describe("public/_headers", () => {
       "referrer-policy",
       "permissions-policy",
       "strict-transport-security",
+      "cross-origin-opener-policy",
+      "cross-origin-resource-policy",
     ]);
     expect(headers.get("x-frame-options")).toBe("DENY");
     expect(headers.get("x-content-type-options")).toBe("nosniff");
@@ -132,6 +134,21 @@ describe("public/_headers", () => {
     // #3485: HSTS pairs with Always Use HTTPS (infra/cloudflare.tf); no `preload`, never submitted.
     expect(headers.get("strict-transport-security")).toBe("max-age=31536000; includeSubDomains");
     expect(headers.get("content-security-policy")).toBe(CSP);
+    // #2629: Google's sign-in button opens its popup from this page, so its opener stays reachable to it alone.
+    expect(headers.get("cross-origin-opener-policy")).toBe("same-origin-allow-popups");
+    expect(headers.get("cross-origin-resource-policy")).toBe("same-origin");
+  });
+
+  it("#2629 security.txt links the disclosure policy and is renewed before it expires", () => {
+    const text = readFileSync(join(ROOT, "apps/web/public/.well-known/security.txt"), "utf8");
+    const field = (name: string): string | undefined => new RegExp(`^${name}: (.+)$`, "mu").exec(text)?.[1];
+    expect(field("Policy")).toBe("https://github.com/Jlore-Studios/JackiOh/security/policy");
+    expect(readFileSync(join(ROOT, "SECURITY.md"), "utf8")).toContain("security.txt");
+    // RFC 9116: at most a year ahead. This fails a month before it lapses, so it is renewed in time.
+    const expires = Date.parse(field("Expires") ?? "");
+    const day = 24 * 60 * 60 * 1000;
+    expect(expires - Date.now()).toBeGreaterThan(30 * day);
+    expect(expires - Date.now()).toBeLessThan(366 * day);
   });
 
   it("leaves the CSP's connect-src to the build, which names its own hosts in it", () => {
