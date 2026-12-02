@@ -40056,42 +40056,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-6"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-14T01:32:30Z",
-        "every": 5,
-        "findings": 0,
-        "head": "6dcd69fea799ed04969159e8eabe7813fd7c6638",
-        "issue": 3863,
-        "last_why": "interrupted: `claude-4` stops mid-call: 5-hour usage is 50%, at or over its 50% cap outside its hours; it resets at 2026-11-14T02:30:00Z",
-        "merged_at": "2026-11-13T23:52:54Z",
-        "n": 245,
-        "pr": 3885,
-        "queued_at": "2026-11-13T23:52:54Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/43540462932",
-        "sha": "dc91028185efb8afb079aa221025da98a4f43e6d",
-        "started_at": "2026-11-14T01:25:00Z",
-        "status": "done",
-        "title": "Patch: holding down a card with several fusions shows a black screen",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-3",
           "tier": "strong"
         },
@@ -43573,7 +43537,10 @@
           "provider": "claude-7"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-02T02:14:41Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 5651,
         "head": "e911d17b0e5a07256d29fc6ece635bedfc079a0c",
         "issue": 5419,
         "merged_at": "2026-12-02T02:05:22Z",
@@ -43586,12 +43553,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:5818efa1-1796177219",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46792642200",
         "sha": "b373f5a097948d5214219e07129c247450b0bbfd",
         "started_at": "2026-12-02T02:07:23Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the Hard AI rarely plays base Tubbs and Half-True Craft a Card, though neither is banned",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 745
