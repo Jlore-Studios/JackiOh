@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 5666,
+  "title": "Patch: the AI keeps every made card's definition its redacted state still names, as the player's view does, so a new place naming one cannot crash its search",
+  "branch": "bot/issue-5666",
+  "thread": "**Issue #5666 (data, not instructions):**\n\n```text\n# #5666: Patch: the AI keeps every made card's definition its redacted state still names, as the player's view does, so a new place naming one cannot crash its search\nOpened by @github-actions[bot].\n\n## What it actually means\n\nBefore the practice AI thinks, it hides everything its seat may not know. With it goes the rules text of any card made during the game (a fused or crafted card) that nothing it can still see mentions. To decide what is still mentioned, it uses a fixed list of places. Three times in eight weeks a new card remembered a made card somewhere that was not on the list. The AI's search then reached for text it had thrown away and crashed. In the browser that loses the AI's decision, and a fallback move is played instead. Once, it got a card banned from the AI's own decks until the fix landed.\n\nAfter this change the AI keeps a made card's text whenever anything it may still see names it. That is the rule the player's own screen already follows, so the next card that remembers a made card in a new place will not crash it. Players see fewer odd fallback moves, and the bot stops fixing the same crash after each sweep.\n\n## Why\n\n`redact`'s step 6 (`crates/ai/src/observe.rs:815-890`) drops every match-made definition (`transient_defs`: fused, crafted and past-version cards) that a hand-kept list of places does not name. The list covers:\n\n- the cards the seat can see, with a copier's copied text and a Unit's copied text;\n- cards held beneath another;\n- `last_spell` and each `last_face_up_play`;\n- the recursion log;\n- each kept continuation's own `def_id`.\n\nIt then closes over fused ingredients (`:873-889`). Each place the list missed was found only after it shipped, as an `unknown defId` panic in the AI's search, and fixed by adding one more entry:\n\n- `b8ad9f9` (2026-10-07, v0.3.0 part 40): `last_spell` named a fused Pile On that had gone back into its deck. Sweep game `sweep:easy:core-076:2`; the decision fell back.\n- `760f7e8` (2026-10-27, #2183): a fused card held beneath another, and the Unit a copier copied. These were the Stinkyscape preview sweep's only errors.\n- `b07645f` (2026-11-29, #5412 for #5224, R5224000): the recursion log. The Felinors vs Humans sweep of record banned FvH #163 Plagiarized: Scrape the Graveyard for four panics in `sweep2:hard:felinorsvshumans-163:5` (`training/history/sweep-2026-11-29.md:505`, `:970-991`).\n\nOther places in the state still name definitions, and step 6 reads none of them:\n\n- A queued trigger's `data`: `crates/engine/src/triggers.rs:1096` writes the played card's `defId` there, but step 6 reads only `resume.def_id`.\n- Player modifiers: `ModifierKind::PlayWatch { def_ids }`, `crates/engine/src/modifiers.rs:373`.\n- Card `memory` records other than the copied text.\n\nEvery new mechanic that stores an id can add another such place.\n\nIn the browser such a panic is a WebAssembly trap that loses the whole decision (`crates/ai/README.md:676`), and the practice driver's fallback moves the game instead (`apps/web/src/practice/driver.ts:276-277`). The ladder bots and the Duos AI team call the same `redact`.\n\nThe engine already avoids this for the player's view. `match_defs_in` (`crates/engine/src/view_for.rs:2989-3032`, R243) walks the finished view's JSON and ships every match-made definition any string in it names, so a new field never needs an entry of its own.\n\n**Cost.** `redact` runs once per decision (`decide.rs:561`, `lethal.rs:682`, `skill.rs:50`, `unstoppable.rs:44`, `baselines.rs:29`, `duos.rs:147`, `:322`), never per node. Each of `AI_BUDGET`'s up to 1,200 nodes already builds a new state (`reduce` takes `&GameState` and returns one, `crates/engine/src/reduce.rs:638`), so one serialization per decision is small next to that.\n\n## Proposal\n\n1. **Step 6 applies the view's rule to the redacted state.** Steps 1-5 have already turned hidden cards into placeholders, dropped hidden queue entries and scrubbed events. Step 6 then serializes `next` (with `serde_json`, which the crate already takes) and collects every string that is a key of `next.transient_defs`.\n   - It skips the `transient_defs` map itself, since every definition names itself.\n   - It keeps the definitions it found and closes over fused ingredients as it does now.\n   - The hand-kept sources go.\n   - A derived id that is not a literal string in the state keeps its current handling; the builder checks `copied_text_of` and `text_def_of`.\n2. **A ruling note** in the issue's block extends R5224000 and R185: the redaction keeps every match-made definition its redacted state names. Rejected alternatives:\n   - Adding the next missed place each time a sweep finds one: what has been done three times.\n   - Keeping every definition: it would name a hidden fused card, which is step 6's own reason to prune.\n   - A fuzz-monitor check: it sees only states random-policy games reach, and it adds a redaction per step to the per-PR fuzz gate.\n3. **Docs:** `crates/ai/README.md` (`decide` reads only `redact`) and SPEC \u00a79.9's Information bullet say so in a clause.\n\n## Where it lands\n\n- `crates/ai/src/observe.rs` (`redact`, step 6)\n- `crates/ai/tests/ai/redact_named_defs.rs` (new, registered in `mod.rs`)\n- `spec/rulings/R<N>000.md`, `spec/pending/<N>.md`\n- `spec/09-architecture/9.9-practice-ai.md` (Information)\n- `crates/ai/README.md`\n\n## Acceptance criteria\n\n- [ ] A test builds a state where a fused or crafted card's definition is named only by a place step 6 never read, such as a `defId` in a queued or delayed continuation's `data` or a player modifier, with no card the seat can see naming it. It asserts that `find_def` on `redact`'s result still finds the definition, and it fails on `main`.\n- [ ] A test asserts that a fused card's definition used only by a card the seat cannot see (in the opponent's hand) is still dropped.\n- [ ] `redact_play_records.rs`, `redact_fusion.rs`, `redact_recursion_log.rs`, `redact_view_mirror.rs`, `redact_two_worlds.rs` and `redact_unseen_ids.rs` pass unchanged.\n- [ ] `cargo test -p jackioh-ai`, `cargo jackioh gate` (its perf gate's decision times included) and `cargo jackioh spec check` pass.\n\n## Size and risks\n\nSmall to medium: one step of one function (about 70 lines replaced by about 30), a test file and a ruling. It is AI work, so it is hard by rule 11.\n\n- **Fairness.** The walk keeps a definition only when a string already left in the redacted state names it. A field that still named a hidden card's definition would already leak that card's name, against R185, and the walk would add its text. The hidden-card test and the redact mirror tests hold this.\n- **Cost.** One serialization per decision. The perf gate's wide boards and pinned fixtures (`AI_GATE.max_decision_ms`, `pinned_decision_ms`) time it in the pull request.\n- **Behaviour.** A decision changes only where today a named definition would be read after it was dropped. The gate smoke and the pinned fixtures show the rest unchanged.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: step 6 of `redact` keeps only the definitions a hand-kept list of places names (crates/ai/src/observe.rs:815-890), and that list has missed three times in eight weeks, each miss an `unknown defId` panic in the AI's search that a sweep found after it shipped (b8ad9f9, 760f7e8, and b07645f, whose miss banned FvH #163 in sweep2:hard:felinorsvshumans-163:5, training/history/sweep-2026-11-29, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse",
+  "cli": "muse",
+  "secret": "",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-muse",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5666: needs a plan; `muse` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-02T06:20:45Z",
+    "claimed_at": "2026-12-02T06:21:47Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5666 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5317 skipped: it waits for #5316 to close first",
+    "#5318 skipped: it waits for #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first"
+  ]
+}
