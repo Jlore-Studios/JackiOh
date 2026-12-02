@@ -3286,35 +3286,46 @@
     "stinkyscape-101": {
       "play": "Overdrive engaged. Limits off.",
       "attack": "Redline!",
-      "death": "Rebooting."
+      "death": "Rebooting.",
+      "hurt": "Heat sinks failing."
     },
     "stinkyscape-102": {
-      "cast": "Chapter one. Words we do not say."
+      "cast": [
+        "Chapter one. Words we do not say.",
+        "Hush. Mind your tongue.",
+        "Language, please!"
+      ]
     },
     "stinkyscape-103": {
       "play": "You never saw me. Remember that.",
       "attack": "Shh. Quietly now.",
-      "death": "Spoken out of turn."
+      "death": "Spoken out of turn.",
+      "hit": "A little sting."
     },
     "stinkyscape-104": {
       "play": "Plating online.",
       "attack": "Reflect.",
-      "death": "Shattered."
+      "death": "Shattered.",
+      "hurt": "Returning to sender."
     },
     "stinkyscape-105": {
       "play": "Disintegration protocol armed.",
       "attack": "Erase.",
-      "death": "Nothing remains."
+      "death": "Nothing remains.",
+      "hurt": "Structural error.",
+      "hit": "Erased from record."
     },
     "stinkyscape-106": {
       "play": "Warpfield coils primed.",
       "attack": "Folding space.",
-      "death": "Field decayed."
+      "death": "Field decayed.",
+      "hurt": "Coils destabilizing."
     },
     "stinkyscape-107": {
       "play": "Railgun spin cycle complete.",
       "attack": "Rail shot.",
-      "death": "Rails warped."
+      "death": "Rails warped.",
+      "startOfTurn": "Rails charging."
     },
     "stinkyscape-108": {
       "play": "Trila three, guns twin-linked.",
@@ -3322,22 +3333,47 @@
       "death": "Trila is hit!"
     },
     "stinkyscape-109": {
-      "play": "Yo, chat, watch this.",
+      "play": [
+        "Yo, chat, watch this.",
+        "Chat, clip this!"
+      ],
       "attack": "Busted!",
-      "death": "GG, chat."
+      "death": [
+        "GG, chat.",
+        "Lag! That was lag!"
+      ],
+      "hurt": "Bro, not cool.",
+      "hit": "Get clipped, noob!"
     },
     "stinkyscape-110": {
-      "play": "Duo up, bestie!",
+      "play": [
+        "Duo up, bestie!",
+        "Squad up, bestie!"
+      ],
       "attack": "Let's go!",
-      "death": "Solo queue again..."
+      "death": [
+        "Solo queue again...",
+        "Bestie, carry me..."
+      ],
+      "hurt": "Ow, rude!",
+      "hit": "Duo diff!"
     },
     "stinkyscape-111": {
-      "play": "Okay, so this is simple.",
+      "play": [
+        "Okay, so this is simple.",
+        "Let me explain."
+      ],
       "attack": "Watch closely.",
-      "death": "Any questions?"
+      "death": [
+        "Any questions?",
+        "Office hours, cancelled."
+      ],
+      "hurt": "Hm, an outlier.",
+      "hit": "Lesson concluded."
     },
     "stinkyscape-112": {
-      "cast": "Thank you for applying. We'll be in touch."
+      "cast": "Thank you for applying. We'll be in touch.",
+      "activate": "Stamped and submitted."
     },
     "stinkyscape-112-1": {
       "cast": "Payday! Red, or play it safe?"
@@ -3345,37 +3381,68 @@
     "stinkyscape-113": {
       "play": "Charmed, I'm sure. Not you, though.",
       "attack": "Pardon me.",
-      "death": "How dreadfully common."
+      "death": "How dreadfully common.",
+      "hurt": "My waistcoat, ruined!",
+      "hit": "A dandy slap."
     },
     "stinkyscape-114": {
       "play": "The gates are open. Come home.",
       "attack": "Hold fast.",
-      "death": "The ice gives way."
+      "death": "The ice gives way.",
+      "hurt": "The walls hold!",
+      "hit": "An icy welcome."
     },
     "stinkyscape-115": {
-      "play": "Ugh. Who let you in?",
+      "play": [
+        "Ugh. Who let you in?",
+        "Oh. It's you again."
+      ],
       "attack": "Begone.",
-      "death": "Typical."
+      "death": "Typical.",
+      "hurt": "How vulgar.",
+      "hit": "Know your place."
     },
     "stinkyscape-116": {
       "play": "Megabase online. Credits for everyone!",
       "attack": "Launch the fleet!",
-      "death": "The base has fallen."
+      "death": "The base has fallen.",
+      "activate": "Payout incoming!",
+      "hurt": "Outer hull breached!"
     },
     "stinkyscape-117": {
-      "cast": "Rebooting all systems."
+      "cast": [
+        "Rebooting all systems.",
+        "Hard reset initiated.",
+        "Power cycling everything."
+      ]
     },
     "stinkyscape-118": {
-      "cast": "Firewall up. Weapons down."
+      "cast": [
+        "Firewall up. Weapons down.",
+        "Lockdown engaged.",
+        "Weapons offline, everyone."
+      ]
     },
     "stinkyscape-119": {
-      "cast": "Security disabled. Have fun."
+      "cast": [
+        "Security disabled. Have fun.",
+        "Firewall? What firewall?",
+        "Safety limits removed."
+      ]
     },
     "stinkyscape-120": {
-      "cast": "Protocols off. Fight it out."
+      "cast": [
+        "Protocols off. Fight it out.",
+        "Last bot standing.",
+        "Free-for-all initiated."
+      ]
     },
     "stinkyscape-121": {
-      "cast": "Select your system. Choose wisely."
+      "cast": [
+        "Select your system. Choose wisely.",
+        "Blueprints compiled.",
+        "Printing the plans."
+      ]
     },
     "stinkyscape-122": {
       "play": "Hungry rounds, chambered.",
@@ -3385,37 +3452,56 @@
     "stinkyscape-123": {
       "play": "Shh. You saw nothing.",
       "attack": "Sneaky.",
-      "death": "Gains... lost."
+      "death": "Gains... lost.",
+      "hurt": "Ow. Quietly, though."
     },
     "stinkyscape-124": {
-      "cast": "Grant approved. Spend it on spaceships."
+      "cast": [
+        "Grant approved. Spend it on spaceships.",
+        "Funds released, reluctantly."
+      ]
     },
     "stinkyscape-125": {
-      "cast": "Reach for the stars, citizen!"
+      "cast": "Reach for the stars, citizen!",
+      "activate": "Enlist today, citizen!"
     },
     "stinkyscape-126": {
-      "cast": "Renewed every quarter, at taxpayer expense."
+      "cast": [
+        "Renewed every quarter, at taxpayer expense.",
+        "Budget line approved."
+      ],
+      "delayed": "Quarterly shipment arrived."
     },
     "stinkyscape-127": {
       "play": "Siege mode engaged.",
       "attack": "Firing for effect!",
-      "death": "Tread's thrown!"
+      "death": "Tread's thrown!",
+      "endOfTurn": "Siege cannon, open fire!"
     },
     "stinkyscape-128": {
       "play": "Main gun is ready.",
       "attack": "Fire!",
-      "death": "Barrel cracked."
+      "death": "Barrel cracked.",
+      "hit": "Direct hit, Captain!"
     },
     "stinkyscape-129": {
       "play": "Missile pod armed.",
       "attack": "Missiles away!",
-      "death": "Pod's empty."
+      "death": "Pod's empty.",
+      "endOfTurn": "Volley inbound!"
     },
     "stinkyscape-130": {
-      "cast": "Retrofit approved. Change orders pending."
+      "cast": [
+        "Retrofit approved. Change orders pending.",
+        "Paperwork in triplicate.",
+        "Sign here, and here."
+      ]
     },
     "stinkyscape-131": {
-      "cast": "And they're off! Liftoff money unlocked!"
+      "cast": [
+        "And they're off! Liftoff money unlocked!",
+        "The race is on!"
+      ]
     },
     "stinkyscape-132": {
       "play": "Facets aligned.",
@@ -3433,7 +3519,10 @@
       "death": "The cat is out!"
     },
     "stinkyscape-135": {
-      "cast": "Gotcha! In the sack you go!"
+      "cast": [
+        "Gotcha! In the sack you go!",
+        "Bagged and tagged!"
+      ]
     },
     "stinkyscape-135-1": {
       "play": "Mmmph! Mmmph mmph!",
@@ -3446,9 +3535,14 @@
       "death": "The magic fizzles."
     },
     "stinkyscape-137": {
-      "play": "Strike package authorized.",
+      "play": [
+        "Strike package authorized.",
+        "Commander on deck."
+      ],
       "attack": "Hit them first!",
-      "death": "We were too slow."
+      "death": "We were too slow.",
+      "hurt": "Hold formation!",
+      "hit": "Shots on target!"
     },
     "stinkyscape-137-1": {
       "cast": "Tanks forward! Flatten their line!"
@@ -3463,44 +3557,67 @@
       "cast": "Spread out and take the high orbit."
     },
     "stinkyscape-138": {
-      "cast": "Quick, take your vitamins!"
+      "cast": [
+        "Quick, take your vitamins!",
+        "Fresh from the pocket!"
+      ]
     },
     "stinkyscape-139": {
-      "cast": "Thank you. I'll take that."
+      "cast": [
+        "Thank you. I'll take that.",
+        "Space folds for me."
+      ]
     },
     "stinkyscape-140": {
       "play": "Soldier cartridge loaded.",
       "attack": "Deploying!",
-      "death": "Out of soldiers."
+      "death": "Out of soldiers.",
+      "activate": "Cartridge ejected."
     },
     "stinkyscape-141": {
       "play": "Fresh produce, high velocity!",
       "attack": "Catch!",
-      "death": "Bruised and battered."
+      "death": "Bruised and battered.",
+      "activate": "Incoming produce!"
     },
     "stinkyscape-142": {
       "play": "Lucky stones, loaded and ready!",
       "attack": "Fortune incoming!",
-      "death": "Bad luck, after all."
+      "death": "Bad luck, after all.",
+      "activate": "Fortune favours me!"
     },
     "stinkyscape-143": {
       "play": "Overdue books, returning at speed.",
       "attack": "Read this!",
-      "death": "Out of print."
+      "death": "Out of print.",
+      "activate": "Chapter incoming!"
     },
     "stinkyscape-144": {
-      "cast": "T minus zero. This one is free!"
+      "cast": [
+        "T minus zero. This one is free!",
+        "Engines hot, folks!"
+      ]
     },
     "stinkyscape-145": {
-      "cast": "Hard as stone. Harder."
+      "cast": [
+        "Hard as stone. Harder.",
+        "Skin like granite."
+      ]
     },
     "stinkyscape-146": {
-      "cast": "Everybody freeze! Nobody move!"
+      "cast": [
+        "Everybody freeze! Nobody move!",
+        "Ice age, everyone!"
+      ]
     },
     "stinkyscape-147": {
-      "play": "Hold on, let me ask the AI.",
+      "play": [
+        "Hold on, let me ask the AI.",
+        "Wait, AI says this."
+      ],
       "attack": "Optimal.",
-      "death": "Ctrl Z, please."
+      "death": "Ctrl Z, please.",
+      "hurt": "AI didn't predict that."
     },
     "stinkyscape-147-1": {
       "play": "Prime time. Drums, please.",
@@ -3511,16 +3628,32 @@
       "cast": "Boom, boom. Helpful noises."
     },
     "stinkyscape-148": {
-      "cast": "The stars stretch on forever."
+      "cast": [
+        "The stars stretch on forever.",
+        "And the map unfolds.",
+        "Every star, a door.",
+        "The edge awaits."
+      ],
+      "activate": "One step further."
     },
     "stinkyscape-148-1": {
       "cast": "Beyond this, nothing. Goodbye."
     },
     "stinkyscape-149": {
-      "cast": "One for you, a better one for me."
+      "cast": [
+        "One for you, a better one for me.",
+        "A present, sort of.",
+        "Chaos for two!",
+        "Share and share unalike!"
+      ]
     },
     "stinkyscape-150": {
-      "cast": "Hold your nose and roll the dice!"
+      "cast": [
+        "Hold your nose and roll the dice!",
+        "Something smells chaotic!",
+        "Pinch your nose, folks!",
+        "Stink of destiny!"
+      ]
     },
     "stinkyscape-150-1": {
       "play": "Stinkyscape golem! Smash the stars!",
@@ -3528,58 +3661,122 @@
       "death": "Back to stardust."
     },
     "stinkyscape-151": {
-      "cast": "Strap in. The cosmos rolls the dice!"
+      "cast": [
+        "Strap in. The cosmos rolls the dice!",
+        "The cosmos is spinning!",
+        "Cosmic roulette time!",
+        "Spin the galaxy!"
+      ]
     },
     "stinkyscape-152": {
-      "cast": "Rest here, and rise again."
+      "cast": [
+        "Rest here, and rise again.",
+        "Nothing stays lost here.",
+        "The fallen return.",
+        "Sacred ground holds all."
+      ]
     },
     "stinkyscape-153": {
-      "cast": "Free money! Read the fine print later."
+      "cast": [
+        "Free money! Read the fine print later.",
+        "Stimmy's here, baby!",
+        "Money printer goes brr!",
+        "Cash it quick!"
+      ]
     },
     "stinkyscape-154": {
-      "cast": "Come on, sixty-seven!"
+      "cast": [
+        "Come on, sixty-seven!",
+        "Daddy needs sixty-seven!",
+        "Roll the bones!",
+        "Lucky, lucky, lucky..."
+      ],
+      "endOfTurn": "Back for another roll."
     },
     "stinkyscape-155": {
-      "cast": "Brace for impact! Mind the crater."
+      "cast": [
+        "Brace for impact! Mind the crater.",
+        "Incoming from orbit!"
+      ]
     },
     "stinkyscape-156": {
-      "cast": "Catch it on the way back!"
+      "cast": [
+        "Catch it on the way back!",
+        "Around it comes again.",
+        "Round trip, magically."
+      ]
     },
     "stinkyscape-157": {
-      "cast": "Welcome to the Gauntlet! Nobody leaves."
+      "cast": [
+        "Welcome to the Gauntlet! Nobody leaves.",
+        "Let the brawl begin!"
+      ],
+      "activate": "Ring the bell!"
     },
     "stinkyscape-158": {
-      "cast": "Squadron launch. All wings, go!"
+      "cast": [
+        "Squadron launch. All wings, go!",
+        "Swarm formation, engaged."
+      ]
     },
     "stinkyscape-159": {
-      "cast": "The committee will see you now."
+      "cast": [
+        "The committee will see you now.",
+        "Motion carried, unanimously."
+      ]
     },
     "stinkyscape-160": {
-      "cast": "Signed, sealed and golden."
+      "cast": [
+        "Signed, sealed and golden.",
+        "Gold suits everyone."
+      ]
     },
     "stinkyscape-161": {
-      "cast": "Spread your wings, darlings!"
+      "cast": [
+        "Spread your wings, darlings!",
+        "Glamour takes flight!"
+      ]
     },
     "stinkyscape-162": {
-      "cast": "Core online. Prepare to jump."
+      "cast": [
+        "Core online. Prepare to jump.",
+        "Jump coordinates locked."
+      ]
     },
     "stinkyscape-163": {
-      "cast": "Choose your side. Forever."
+      "cast": [
+        "Choose your side. Forever.",
+        "Pledge your banner."
+      ]
     },
     "stinkyscape-164": {
-      "cast": "Nice card. Shame if it went missing."
+      "cast": [
+        "Nice card. Shame if it went missing.",
+        "We run this town."
+      ],
+      "whenever": "Fell off a truck."
     },
     "stinkyscape-165": {
-      "cast": "Solidarity! Every card gets a fair trade."
+      "cast": [
+        "Solidarity! Every card gets a fair trade.",
+        "Brothers and sisters, unite!"
+      ]
     },
     "stinkyscape-166": {
-      "cast": "Scanning. Something is out there."
+      "cast": [
+        "Scanning. Something is out there.",
+        "Ping. Anything out there?"
+      ]
     },
     "stinkyscape-167": {
-      "cast": "Deep scan engaged. Listening."
+      "cast": [
+        "Deep scan engaged. Listening.",
+        "Sweeping every sector."
+      ]
     },
     "stinkyscape-168": {
-      "cast": "Hangar doors open. Interceptor away."
+      "cast": "Hangar doors open. Interceptor away.",
+      "activate": "Drone launching."
     },
     "stinkyscape-169": {
       "play": "Pebble reporting for mining duty.",
@@ -3599,7 +3796,8 @@
     "stinkyscape-172": {
       "play": "I am the motherlode. Dig deep.",
       "attack": "Tremble!",
-      "death": "Shattered into a fortune."
+      "death": "Shattered into a fortune.",
+      "hurt": "Barely a scratch."
     },
     "stinkyscape-173": {
       "play": "Still standing. Still full of spice.",
@@ -3607,25 +3805,41 @@
       "death": "The last spice spills out."
     },
     "stinkyscape-174": {
-      "cast": "Fleet decloaking. Engage."
+      "cast": [
+        "Fleet decloaking. Engage.",
+        "Ambush protocol live.",
+        "Surprise, intruder."
+      ]
     },
     "stinkyscape-175": {
       "play": "Cryo module online.",
       "attack": "Chill out.",
-      "death": "Thawed for good."
+      "death": "Thawed for good.",
+      "activate": "Cryo blast."
     },
     "stinkyscape-176": {
-      "cast": "Launch the ship. We strike first."
+      "cast": [
+        "Launch the ship. We strike first.",
+        "Strike before they blink.",
+        "No warning shots.",
+        "Early bird, big guns."
+      ]
     },
     "stinkyscape-177": {
       "play": "Cloak engaged. You never saw me.",
       "attack": "Decloaking!",
-      "death": "Cloak failing. Visible."
+      "death": "Cloak failing. Visible.",
+      "hurt": "Cloak integrity compromised."
     },
     "stinkyscape-t-dormant-starship": {
-      "play": "Hull assembled. Awaiting parts.",
+      "play": [
+        "Hull assembled. Awaiting parts.",
+        "Dry dock. Standing by."
+      ],
       "attack": "Full burn.",
-      "death": "The ship is lost."
+      "death": "The ship is lost.",
+      "activate": "Systems answering.",
+      "hurt": "Hull integrity falling."
     },
     "stinkyscape-t-drone-interceptor": {
       "play": "Interceptor online.",
