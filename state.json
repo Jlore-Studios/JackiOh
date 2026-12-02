@@ -40653,41 +40653,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-3"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-14T04:32:33Z",
-        "every": 5,
-        "findings": 0,
-        "head": "ec8809f7fd8c35100350d0f9f161cadf05350680",
-        "issue": 3887,
-        "merged_at": "2026-11-14T03:58:26Z",
-        "n": 250,
-        "pr": 3900,
-        "queued_at": "2026-11-14T03:58:26Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/43556508900",
-        "sha": "e1787794d902f0ffe9d9cefcc3e0309c94fa4d70",
-        "started_at": "2026-11-14T04:24:34Z",
-        "status": "done",
-        "title": "Patch: a Plain text button on the Statistics page that shows each card, and the cards it references, as readable text",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-6",
           "tier": "strong"
         },
@@ -44162,7 +44127,10 @@
         "approver": {},
         "builder": {},
         "difficulty": "hard",
+        "done_at": "2026-12-02T06:46:00Z",
         "every": 5,
+        "findings": 2,
+        "follow_up": 5670,
         "head": "ed9d257c40c59a5184921515f00cbab1d6b66c2b",
         "issue": 5195,
         "merged_at": "2026-12-02T06:34:12Z",
@@ -44175,12 +44143,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:ff0ef1e5-1796193351",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46825979379",
         "sha": "5511ab2437870935bdacce19b0ae95f2a31ece6c",
         "started_at": "2026-12-02T06:36:29Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: more card sounds for the Meditative+ and Training Grounds sets: trigger lines and effects",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 751
