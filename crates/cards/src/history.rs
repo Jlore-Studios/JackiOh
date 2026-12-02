@@ -2003,7 +2003,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     (
         crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::ID,
         "fragment:felinors-vs-humans-balance-changes-iii",
-        crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::script_before_5691,
+        drone_assembler_v3_before_5691,
     ),
     (
         crate::scripts::stinkyscape_plus::c009_drone_assembler_v4::ID,
@@ -2021,6 +2021,16 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         efficiency_dividend_before_5691,
     ),
 ];
+
+/// R767000, R5691000: Stinkyscape+ #8 Drone Assembler mk3 before its extra turn cooldown (#5691). Built here so
+/// its script's code lines (R1846000) stay on their level (R5558000).
+pub(crate) fn drone_assembler_v3_before_5691() -> CardScripts {
+    use crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::assemble;
+    CardScripts {
+        base: assemble(false, false),
+        radiant: assemble(true, false),
+    }
+}
 
 /// R767000, R5691002: Stinkyscape #86 Prototype-X2 before Tribute 6 (#5691), built here so its script's code
 /// lines (R1846000) stay on their level (R5558000).

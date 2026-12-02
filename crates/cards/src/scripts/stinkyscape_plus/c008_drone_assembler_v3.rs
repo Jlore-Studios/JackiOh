@@ -5,7 +5,7 @@
 //! is summoned by R64's zone order and makes one forced attack on that Unit, so it has no summoning
 //! sickness; the Activate is offered while it has a zone to enter and an enemy Unit stands. R5691000:
 //! since issue #5691 a use is followed by one of its user's turns it sits out, an extra turn cooldown
-//! (R3996001); `script_before_5691` keeps the Activate without it (R767000).
+//! (R3996001); `history::drone_assembler_v3_before_5691` keeps the Activate without it (R767000).
 
 use jackioh_engine::effects::{forced_attacks, summon};
 use jackioh_engine::prelude::*;
@@ -24,7 +24,7 @@ fn has_entry_zone(state: &GameState, player: PlayerId) -> bool {
 }
 
 /// The Activate, with an extra turn cooldown (R1841000, R3996001) when `cooldown`.
-fn assemble(radiant: bool, cooldown: bool) -> Script {
+pub(crate) fn assemble(radiant: bool, cooldown: bool) -> Script {
     let drone = if radiant {
         "Summon a Radiant Drone Interceptor to attack an enemy Unit"
     } else {
@@ -74,14 +74,6 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: assemble(false, true),
         radiant: assemble(true, true),
-    }
-}
-
-/// R767000: before issue #5691, the Activate with no cooldown; `KEPT_SCRIPTS` folds those replays.
-pub fn script_before_5691() -> CardScripts {
-    CardScripts {
-        base: assemble(false, false),
-        radiant: assemble(true, false),
     }
 }
 
@@ -239,7 +231,7 @@ mod tests {
 
         #[test]
         fn r384_r767000_the_kept_activate_is_spent_a_turn_and_comes_back_the_next() {
-            crate::under_kept(ID, script_before_5691(), || {
+            crate::under_kept(ID, crate::history::drone_assembler_v3_before_5691(), || {
                 let mut s = assembler(false, json!({ "field": [TOUGH] }));
                 let target = s.unit_at(P2, 1).id;
                 for _ in 0..USES {
