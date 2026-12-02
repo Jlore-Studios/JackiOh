@@ -20459,15 +20459,8 @@
       }
     },
     "5651": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46793699350",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-02T02:50:26Z",
-        "until": "2026-12-02T03:20:26Z"
-      },
       "difficulty_by": {
         "at": "2026-12-02T02:50:18Z",
         "difficulty": "hard",
@@ -20486,10 +20479,9 @@
         "reason": "planned on opus",
         "trail": "ody va\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5651; python3 -I -c \\\"\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\ncards=c['cards'] if isinstance(c,dict) and 'cards' in c else c\\n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5651; python3 -I -c \\\"\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\ncards=c['cards'] if isinstance(c,dict) and 'cards' in c else c\\n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5651; grep -n 'pub fn act\\\\|pub fn ids\\\\|pub fn scenario\\\\|pub const AI\\\\b\\\\|pub const AI:' -A 6 crates/ai/tests/ai/support.rs | head -40; tail -3 /t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5651; grep -n -i 'classify' crates/tools/README.md | cut -c1-600 | head -8; tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-5651/d1be6992-\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5651/.bot-plan.md\", \"content\": \"# Draft plan #5651 (planner notes)\\n\\n## Found\\n- crates/ai/src/search.rs:49 `answers_discount(line)` = `line.discount\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5651; grep -n 'max_width\\\\|edition' rustfmt.toml .rustfmt.toml 2>/dev/null; grep -n 'json_as\\\\|IndexSet' crates/engine/src/testkit/mod.rs 2>/dev/null\u2026\n- Bash: {\"command\": \"sleep 240; tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-5651/d1be6992-ada1-4f9f-9677-fb4b1873620e/tasks/bhuqp678n.output; ls /tmp/plan5651/target/debug/deps 2>/dev/null | w\u2026\n- tool error: <tool_use_error>Blocked: sleep 240 followed by: tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-5651/d1be6992-ada1-4f9f-9677-fb4b1873620e/tasks/bhuqp678n.output ls /tmp/plan5651/target/deb\u2026\n- Bash: {\"command\": \"cat >> /tmp/plan5651/crates/ai/tests/ai/discount_lines.rs <<'EOF'\\n\\n/// R5419001, R5419003: the room past the beam's width and the free steps go to the answers of a listed\\n/// card's o\u2026\n- Bash: {\"command\": \"until grep -q 'Executable\\\\|error\\\\|warning: unused' /tmp/claude-1001/-home-runner-work--temp-work-item-5651/d1be6992-ada1-4f9f-9677-fb4b1873620e/tasks/bhuqp678n.output 2>/dev/null; do s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5651; grep -rn 'answers_discount\\\\|discount_answer' --include=*.rs --include=*.md . 2>/dev/null | grep -v '^./target' | cut -c1-200\", \"description\": \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5651; grep -n -i 'discount' crates/ai/README.md training/improve.md 2>/dev/null | cut -c1-250 | head; grep -n -i 'A screen' training/improve.md | hea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5651; sed -n 48,75p training/improve.md | cut -c1-700\", \"description\": \"Read the A screen section\"}\n- Bash: {\"command\": \"tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-5651/d1be6992-ada1-4f9f-9677-fb4b1873620e/tasks/bhuqp678n.output; ls /tmp/plan5651/target/debug/deps 2>/dev/null | wc -l\", \"des\u2026\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-5651/d1be6992-ada1-4f9f-9677-fb4b1873620e/tasks/bhuqp678n.output ]; do sleep 10; done; cat /tmp/claude-1001/-home-runner-wor\u2026\n- Bash: {\"command\": \"cd /tmp/plan5651 && cargo test -p jackioh-ai --test ai discount_lines 2>&1 | grep -v '^\\\\s*Compiling' | tail -30 | cut -c1-600\", \"description\": \"Run discount_lines tests on the unfixed s\u2026\n- Bash: {\"command\": \"cd /tmp/plan5651 && python3 -I - <<'EOF'\\np='crates/ai/src/search.rs'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1, a\\n s=s.replace(a,b)\\nrep(''' discounted: bool,\\\u2026\n- Bash: {\"command\": \"cd /tmp/plan5651 && cargo test -p jackioh-ai --test ai discount_lines 2>&1 | grep -E '^test |test result' | cut -c1-200\", \"description\": \"Run discount_lines tests on the fixed scratch co\u2026\n- Bash: {\"command\": \"cd /tmp/plan5651 && cargo test -p jackioh-ai 2>&1 | grep -E 'test result|FAILED|panicked|Running' | cut -c1-200; cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -3\", \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5651; grep -n -i 'Kind::Ai\\\\|ChangeKind::AI\\\\|\\\"AI\\\"' crates/tools/src/claims.rs crates/tools/src/classify.rs | head -10 | cut -c1-250\", \"description\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5651; grep -n 'fn ' crates/tools/src/claims.rs | head -20; grep -n -i 'kind\\\\b\\\\|Kind::' crates/tools/src/claims.rs | head -15 | cut -c1-200\", \"descr\u2026\n- Bash: {\"command\": \"until grep -q 'error\\\\|warning\\\\|Finished `dev`\\\\|could not compile' /tmp/claude-1001/-home-runner-work--temp-work-item-5651/d1be6992-ada1-4f9f-9677-fb4b1873620e/tasks/bp804fxlk.output 2\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-5651/d1be6992-ada1-4f9f-9677-fb4b1873620e/tasks/bp804fxlk.output\", \"description\": \"Read AI tests and clippy output\"}\n- Bash: {\"command\": \"cd /tmp/plan5651 && git diff --no-index /home/runner/work/_temp/work/item-5651/crates/ai/tests/ai/discount_lines.rs crates/ai/tests/ai/discount_lines.rs | sed -n 1,200p\", \"description\": \u2026\n- Bash: {\"command\": \"rm -rf /tmp/plan5651; cd /home/runner/work/_temp/work/item-5651; git status --porcelain; sed -n 41,47p crates/ai/src/search.rs; sed -n 328,330p crates/ai/src/search.rs\", \"description\": \"\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5651/.bot-plan.md\", \"content\": \"<!-- bot: {\\\"difficulty\\\": \\\"hard\\\", \\\"why\\\": \\\"Rule 2, the AI: it changes which lines the beam search keeps and how d\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2, the AI: it changes which lines the beam search keeps and how deep it plays them (crates/ai/src/search.rs)\"} --> ## Goal `answers_discount` in `crates/ai/src/search.rs` gives R5419001's room past the beam's width and R5419003's uncounted depth steps t\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2, the AI: it changes which lines the beam search keeps and how deep it plays them (crates/ai/src/search.rs)\"} --> ## Goal `answers_discount` in `crates/ai/src/search.rs` gives R5419001's room past the beam's width and R5419003's uncounted depth steps t\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-02T02:15:47Z",
       "owner_why": "it plans it",
@@ -20502,19 +20494,19 @@
       "provider": "claude-7",
       "queued_at": "2026-12-02T02:14:42Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46793699350",
+      "run_id": "pending:0f82c54c-1796179855",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 5650,
-      "started_at": "2026-12-02T02:15:47Z",
+      "started_at": "2026-12-02T02:51:21Z",
       "stop_requested": false,
       "taken_asks": []
     }
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T02:30:16Z",
+    "at": "2026-12-02T02:51:21Z",
     "url": "",
-    "what": "suggestions (rules) on claude-8"
+    "what": "build #5651 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-02T02:43:03Z",
