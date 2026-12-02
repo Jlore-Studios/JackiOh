@@ -20634,15 +20634,8 @@
       }
     },
     "5659": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46814073194",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse",
-        "since": "2026-12-02T05:10:21Z",
-        "until": "2026-12-02T05:40:21Z"
-      },
       "difficulty_by": {
         "at": "2026-12-02T05:10:13Z",
         "difficulty": "medium",
@@ -20661,10 +20654,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": ", which note it amends, which number it takes).\n- 3. In `apps/web/src/together/socialPoll.ts`, after `onNotificationGonePush` (`:342-348`), add `/** R5659000: the player answered a friend request or daily challenge in this tab (accepted or declined): the toast goes as if its sender had taken it back, reaching the same listeners; it sends nothing. \u2026\n- 4. In `apps/web/src/inbox/InboxPanel.tsx`, extend the `Answering` type's `answer` (`:63`) and the `answer` const (`:393`) with optional `answered?: { kind: \"friendRequest\" | \"dailyChallenge\"; subject: string }`; in the `.then` success branch call `if (answered !== undefined) notificationAnswered(an\u2026\n- 5. In `apps/web/src/daily/DailyRoute.tsx`, extend the `socialPoll.ts` import (`:40`) with `notificationAnswered`. Change the decline handler (`:311`) to `act(() => declineDailyChallenge(invite.id).then(() => { notificationAnswered(\"dailyChallenge\", invite.id); }))` (rejection skips the `.then`, so \u2026\n- 6. In `apps/web/src/together/FriendList.tsx`, import `notificationAnswered` from `./socialPoll.ts`; change the accept (`:97`) to `actions.act(() => acceptFriendRequest(request.requestId).then(() => { notificationAnswered(\"friendRequest\", request.requestId); }))` and the decline (`:100`) to the same\u2026\n- 7. In `apps/web/src/together/TogetherPanels.tsx`, extend the `socialPoll.ts` import (`:32`) with `notificationAnswered`; change RequestsTab's `onAccept` (`:70`) and `onDecline` (`:73`) exactly as in step 6.\n- 8. Create `apps/web/src/together/socialPoll.test.ts`: subscribe two listeners via the real `onNotificationGonePush`, call `notificationAnswered(\"friendRequest\", \"req-1\")`, assert both got `(\"friendRequest\", \"req-1\")` synchronously and the function returns `undefined` (it performs no fetch). Name th\u2026\n- 9. In `apps/web/src/inbox/NotificationToast.test.tsx`, add to the `vi.mock` a `notificationAnswered` that forwards to the mock's `goneListeners` (mirroring the real fan-out), and a `describe(\"R5659000 answering in the tab takes the toast away\")` with: answered-signal for the shown toast's kind+subj\u2026\n- 10. In `apps/web/src/inbox/InboxBell.test.tsx`, subscribe to the real `onNotificationGonePush` and: accept the `rq-1` request row in the panel, assert the listener got `(\"friendRequest\", \"rq-1\")`; decline another request, same; decline the daily-challenge row (extend the test world's daily list wit\u2026\n- 11. In `apps/web/src/daily/DailyRoute.test.tsx`, subscribe to the real `onNotificationGonePush` and: extend the accept/decline test's flow to assert the listener got `(\"dailyChallenge\", \"ch-in\")` on Decline and, after `acceptSend`, on Accept plus navigation to `/daily/m-acc`; add a refused-decline \u2026\n- 12. In `apps/web/src/together/TogetherRoute.test.tsx`, render with `renderPage(world(), undefined, undefined, \"requests\")`, subscribe to the real `onNotificationGonePush`, and assert Accept posts and fires `(\"friendRequest\", \"rq-in\")`, Decline posts and fires it, and a refused Accept (special `refu\u2026\n- 13. In `apps/web/src/together/FriendsButton.test.tsx`, follow the `#1831 incoming requests` drawer test's pattern (request `r-1`): Accept fires `(\"friendRequest\", \"r-1\")` on the real `onNotificationGonePush` listener; a refused Decline fires nothing.\n- 14. Run `cargo jackioh spec check`; fix any `R5659000` name/note/`proven_in` mismatch it reports.\n- ## Tests\n- - `pnpm --dir apps/web test src/together/socialPoll.test.ts` \u2014 fan-out unit test.\n- - `pnpm --dir apps/web test src/inbox/NotificationToast.test.tsx` \u2014 toast drops on the answering signal, kind+subject matched, board-held case.\n- - `pnpm --dir apps/web test src/inbox/InboxBell.test.tsx` \u2014 inbox request accept/decline and daily decline fire; failure silent.\n- - `pnpm --dir apps/web test src/daily/DailyRoute.test.tsx` \u2014 Daily accept (fires, navigates) and decline fire; failure silent.\n- - `pnpm --dir apps/web test src/together/TogetherRoute.test.tsx` \u2014 RequestsTab accept/decline fire; failure silent.\n- - `pnpm --dir apps/web test src/together/FriendsButton.test.tsx` \u2014 drawer accept fires; failure silent.\n- - `cargo jackioh spec check`, plus `pnpm --dir apps/web typecheck` and `pnpm exec eslint` on the touched web files.\n- - Every new test is named `R5659000`; each site test fails with the source change reverted (no signal import / no call), since it asserts on the real `onNotificationGonePush` listener.\n- ## Done when\n- - [ ] `friendRequest` toast clears on inbox/Friends-page/drawer accept or decline.\n- - [ ] `dailyChallenge` toast clears on inbox/Daily decline, and on Daily accept without returning after leaving the board.\n- - [ ] Different kind or subject never clears; failed answers never clear.\n- - [ ] All six web test files pass, typecheck and eslint pass, `cargo jackioh spec check` passes.\n- - [ ] Ruling note plus `spec/pending/5659.md` exist; no section text, history, index, or generated file touched.\n- ## Risks\n- - `useFriendActions.act` and `useAct.act` run their follow-up on failure too, so the signal must not ride `after`/`onSettled`: the `.then`-inside-`work` wrap (steps 5-7) fires on success only, and rejections still reach the existing error paths unchanged. Do not alter `act` itself; other call sites\u2026\n- - The Daily accept navigates to the board in the same tick: clearing `pending` (not holding it) is what keeps the toast from returning, so call the signal before `navigate`, and do not add board-aware logic.\n- - The signal is local to the tab by design (other tabs keep the toast until Dismiss, per amended Limits); do not emit any socket frame or fetch.\n- ## Open questions\n- None.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-3/_work/_temp/work/item-5659 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-3/_work/_temp/work/item-5659/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse",
       "owner_since": "2026-12-02T05:01:29Z",
       "owner_why": "it plans it",
@@ -20677,9 +20669,9 @@
       "provider": "muse",
       "queued_at": "2026-12-02T04:59:11Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46814073194",
+      "run_id": "pending:ecafb16a-1796188462",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-12-02T05:01:29Z",
+      "started_at": "2026-12-02T05:14:51Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -20984,9 +20976,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T05:14:11Z",
+    "at": "2026-12-02T05:14:51Z",
     "url": "",
-    "what": "review #5661 on muse"
+    "what": "build #5659 on muse"
   },
   "last_sweep": {
     "at": "2026-12-02T04:58:07Z",
