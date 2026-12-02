@@ -643,18 +643,14 @@ async fn game_json(app: &Arc<App>, loaded: &Loaded, me: &str, seat: PlayerId) ->
     };
     let rows = tx.daily_games_of(me, 0).await?;
     // R4233000: reading the board marks this game's move and ended rows read, inside the read's own
-    // transaction and only while unread, so a slow timer's re-read (R3840000) writes nothing. A
+    // transaction and only while unread, so a slow timer's re-read (R3840000) writes nothing. R5638000:
+    // the mark also takes the accepted `dailyAnswered` row that started the game (by its payload's
+    // `matchId`); a declined answer carries none and is still marked only by the inbox. A
     // failure marks nothing and never fails the read (the act's answer included): it is logged, as
     // `notify`'s is. A mark that changed any row pushes the reader's social frame, so every one of
     // their tabs drops the dot.
     let marked = match tx
-        .notifications_mark_subject(
-            me,
-            &[NotificationKind::DailyMove, NotificationKind::DailyEnded],
-            &loaded.match_row.id,
-            None,
-            now_ms(),
-        )
+        .notifications_mark_game(me, &loaded.match_row.id, now_ms())
         .await
     {
         Ok(marked) => marked,
@@ -751,16 +747,11 @@ async fn expired_json(app: &Arc<App>, stored: &Stored, me: &str) -> Result<Value
     } else {
         tx.profiles_get_by_id(opponent_id).await?
     };
-    // R4233000: as `game_json`'s read marks, for a game whose moves are gone. A mark that changed
+    // R4233000: as `game_json`'s read marks, for a game whose moves are gone. R5638000: as
+    // `game_json`'s mark takes the accepted answer that started the game. A mark that changed
     // any row pushes the reader's social frame, as `game_json`'s does.
     let marked = match tx
-        .notifications_mark_subject(
-            me,
-            &[NotificationKind::DailyMove, NotificationKind::DailyEnded],
-            &stored.match_row.id,
-            None,
-            now_ms(),
-        )
+        .notifications_mark_game(me, &stored.match_row.id, now_ms())
         .await
     {
         Ok(marked) => marked,
