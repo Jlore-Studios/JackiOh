@@ -20972,6 +20972,9 @@
       "started_at": "2026-12-02T05:24:48Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "5666": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -45224,6 +45227,13 @@
         "title": "Patch: Whimsy!, Joy!, Scandalous Top Hat, Adorable Infestation and Phase Fabric are declared as helping their target, so Solarius Prime and a stolen cast land them on the caster's side",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-02T06:20:42Z",
+        "number": 5666,
+        "title": "Patch: the AI keeps every made card's definition its redacted state still names, as the player's view does, so a new place naming one cannot crash its search",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
