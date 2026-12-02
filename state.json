@@ -21157,10 +21157,10 @@
     "what": "revise #5658 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-02T20:22:40Z",
+    "at": "2026-12-02T20:29:42Z",
     "notes": [
-      "night_run: could not finish (GitHubError: POST /repos/Jlore-Studios/JackiOh/issues/5661/comments: HTTP 403: Unable to create comment because issue is locked.)",
-      "runner gate: started 0 of 5 waiting run(s); run 46825494626 on main: it waits on nothing this account may approve; run 46937395403 on claude/pensive-hopper-vsjtxv: it waits on nothing this account may approve; run 46954113231 on claude/elegant-hawking-9ku0k6: it waits on nothing this account may approve; run 46958851303 on squishy/issue-5674: it waits on nothing this account may approve; run 46958531956 on claude/dazzling-brown-panybu: it waits on nothing this account may approve"
+      "night_run: could not finish (GitHubError: POST /repos/Jlore-Studios/JackiOh/issues/5658/comments: HTTP 403: Unable to create comment because issue is locked.)",
+      "runner gate: started 0 of 6 waiting run(s); run 46825494626 on main: it waits on nothing this account may approve; run 46937395403 on claude/pensive-hopper-vsjtxv: it waits on nothing this account may approve; run 46954113231 on claude/elegant-hawking-9ku0k6: it waits on nothing this account may approve; run 46958531956 on claude/dazzling-brown-panybu: it waits on nothing this account may approve; run 46958851303 on squishy/issue-5674: it waits on nothing this account may approve; run 46963688641 on claude/5696-granted-maker: it waits on nothing this account may approve"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -21858,7 +21858,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-02T20:22:40Z",
+  "loop_tick": "2026-12-02T20:29:42Z",
   "machine_disk": {
     "issue": null,
     "reading": {
