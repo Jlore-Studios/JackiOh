@@ -5,15 +5,7 @@ use jackioh_engine::catalog::{casts_call_to_chaos, is_embiggen_card, is_luck_bas
 use jackioh_engine::wire::catalog_types::Tag;
 use jackioh_engine::wire::stats::{CardTrait, card_traits};
 
-fn holding(held: CardTrait) -> Vec<&'static str> {
-    CATALOG
-        .iter()
-        .filter(|(_, def)| card_traits(def).contains(&held))
-        .map(|(id, _)| id.as_str())
-        .collect()
-}
-
-fn ids(keep: impl Fn(&jackioh_engine::CardDef) -> bool) -> Vec<&'static str> {
+fn matching(keep: impl Fn(&jackioh_engine::CardDef) -> bool) -> Vec<&'static str> {
     CATALOG
         .iter()
         .filter(|(_, def)| keep(def))
@@ -21,27 +13,31 @@ fn ids(keep: impl Fn(&jackioh_engine::CardDef) -> bool) -> Vec<&'static str> {
         .collect()
 }
 
+fn with_trait(held: CardTrait) -> Vec<&'static str> {
+    matching(|def| card_traits(def).contains(&held))
+}
+
 #[test]
 fn r5694001_each_trait_holds_the_cards_that_print_it() {
-    let x = holding(CardTrait::XCost);
+    let x = with_trait(CardTrait::XCost);
     assert!(x.contains(&"classic-087"));
-    assert_eq!(x, ids(is_x_cost_card));
-    let embiggen = holding(CardTrait::Embiggen);
+    assert_eq!(x, matching(is_x_cost_card));
+    let embiggen = with_trait(CardTrait::Embiggen);
     assert!(embiggen.contains(&"stinkyscape-079") && embiggen.contains(&"stinkyscape-154"));
-    assert_eq!(embiggen, ids(is_embiggen_card));
-    let choose = holding(CardTrait::ChooseOne);
+    assert_eq!(embiggen, matching(is_embiggen_card));
+    let choose = with_trait(CardTrait::ChooseOne);
     for id in ["core-017", "stinkyscape-112-1", "stinkyscape-026"] {
         assert!(choose.contains(&id), "{id}");
     }
-    let chaos = holding(CardTrait::CallToChaos);
-    for id in ids(|def| def.tags.contains(&Tag::CallToChaos)) {
+    let chaos = with_trait(CardTrait::CallToChaos);
+    for id in matching(|def| def.tags.contains(&Tag::CallToChaos)) {
         assert!(chaos.contains(&id), "{id}");
     }
     assert!(chaos.contains(&"felinorsvshumans-115"));
     assert!(!chaos.contains(&"stinkyscape-149"));
-    assert_eq!(chaos, ids(casts_call_to_chaos));
-    let dice = holding(CardTrait::DiceAndCoins);
-    for id in ids(is_luck_based) {
+    assert_eq!(chaos, matching(casts_call_to_chaos));
+    let dice = with_trait(CardTrait::DiceAndCoins);
+    for id in matching(is_luck_based) {
         assert!(dice.contains(&id), "{id}");
     }
     for id in [
