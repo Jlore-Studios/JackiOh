@@ -21055,7 +21055,7 @@
       "taken_asks": []
     },
     "5669": {
-      "action": "build",
+      "action": "plan",
       "asks": [],
       "died": 0,
       "difficulty_by": {
@@ -21076,9 +21076,10 @@
         "reason": "the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5669:refs/heads/bot/issue-5669 failed (128): fatal: could not read Username for 'https://github.com': terminal prompts disabled",
         "trail": "grep -c settling apps/web/src/packs/PackOpening.tsx; ls -la .bot-* ; grep -n \\\"^## \\\" .bo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669; git branch -a | grep -i -E \\\"5669|deliver\\\"; git worktree list; git stash list | head -3; tail -30 .bot-journal.md | cut -c1-500\"}\n- Bash: {\"command\": \"ls /tmp/new /tmp/new.css 2>&1 | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669/apps/web/src/packs; grep -n \\\"chargeTimer\\\\|holding\\\\|setCharge\\\\|cancelHold\\\\|startHold\\\\|PACK_CHARGE_TICK_MS\\\\|CardBack\\\\|packTestid\\\\|data-ch\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669/apps/web/src/packs; sed -n 155,170p packs.css; sed -n 205,220p packs.css; sed -n 250,282p packs.css; sed -n 432,450p packs.css\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669 && python3 - <<'EOF'\\ndef sub(p,a,b):\\n s=open(p).read(); assert s.count(a)==1,(p,a[:40]); open(p,'w').write(s.replace(a,b))\\ncss='apps/web/src/\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p,a,b):\\n s=open(p).read(); assert s.count(a)==1,(p,a[:50]); open(p,'w').write(s.replace(a,b))\\nt='PackOpening.tsx'\\nsub(t,\\\" PACK_CHARGE_SCALE,\\\\n\\\",\\\" PACK_C\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669/apps/web/src/packs; sed -n 1,20p PackOpening.test.tsx; sed -n 1036,1095p PackOpening.test.tsx; grep -n \\\"const advance\\\\|function advance\\\\|cons\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669/apps/web/src/packs; sed -n 393,435p PackOpening.test.tsx; grep -n \\\"PACK_CHARGE_SETTLE_MS\\\\|PACK_HOLD_MS\\\" PackOpening.test.tsx | head -5\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='PackOpening.test.tsx'\\ns=open(p).read()\\ns=s.replace('import { CATALOG } from \\\"@jackioh/cards\\\";','import { existsSync, readFileSync } from \\\"node:fs\\\";\\\\nimport {\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669; cat spec/rulings/R5573000.md | cut -c1-1500; sed -n 114p spec/14-economy.md\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669/e2e/cypress/component; sed -n 1,125p pack-opening.cy.tsx; grep -n \\\"R5571000\\\\|R5569000\\\" pack-opening.cy.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669/e2e/cypress/component; sed -n 195,240p pack-opening.cy.tsx; sed -n 783,795p mobile-ux.cy.tsx; grep -n \\\"PACK_SLOT_LIFT_PX\\\\|PACK_SLOT_LIFT\\\" ../\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669/e2e/cypress/component; python3 - <<'EOF'\\np='pack-opening.cy.tsx'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"import {\\n PACK_TEAR_COMMIT_FRACTION,\\\"\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669; sed -i 's/a haptic charge, and the card keeps its lift/a haptic charge; the card keeps its lift/' spec/14-economy.md; grep -c \\\"haptic charge; \u2026\n- said: Test still running (empty output). Meanwhile run the other checks that don't need the wasm build.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669; (timeout 300 pnpm exec eslint apps/web/src/packs e2e/cypress/component 2>&1 | tail -10); (cargo jackioh spec check 2>&1 | tail -5)\", \"timeout\":\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669; python3 - <<'EOF'\\np='apps/web/src/packs/PackOpening.test.tsx'\\ns=open(p).read()\\na=s.index(' for (const [, selectors, body] of sheet.matchAll'\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669/apps/web; timeout 280 pnpm exec vitest run src/packs/PackOpening.test.tsx src/packs/PackObject.test.tsx src/motion.test.ts src/surfaces.test.ts \u2026\n- said: Now confirm the sheet test fails on the old CSS, and try Cypress.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669; cp apps/web/src/packs/packs.css /tmp/packs.new.css; git show HEAD:apps/web/src/packs/packs.css > apps/web/src/packs/packs.css; (cd apps/web && \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669/e2e; (timeout 560 pnpm exec cypress run --component --spec cypress/component/pack-opening.cy.tsx 2>&1 | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | tail -40)\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669/e2e; (timeout 560 pnpm exec cypress run --component --spec cypress/component/pack-opening.cy.tsx 2>&1 | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | grep -B2 -\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5669/e2e/artifacts/component/screenshots/pack-opening.cy.tsx/#1308 the pack-opening scene -- R5571000 a new card stamps NEW and moves the set's progre\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669/e2e/cypress/component; grep -n \\\"tear\\\\b\\\\|packTestid.tear\\\\|packTestid.pack)\\\" pack-opening.cy.tsx | head -20; grep -n \\\"tearComplete\\\\|setTear\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669/e2e/cypress/component; sed -n 125,160p pack-opening.cy.tsx; sed -n 385,410p pack-opening.cy.tsx; sed -n 325,345p ../../../apps/web/src/packs/Pac\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669/e2e; python3 - <<'EOF'\\np='cypress/component/pack-opening.cy.tsx'\\ns=open(p).read()\\na=''' mountScene();\\n cy.tick(PACK_TEAR_MS);\\n cy.get(`${ts\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669/e2e; python3 - <<'EOF'\\np='cypress/component/pack-opening.cy.tsx'\\ns=open(p).read()\\ns=s.replace('import { useState } from \\\"react\\\";\\\\n','impor\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669; cp apps/web/src/packs/packs.css /tmp/packs.new.css; git show HEAD:apps/web/src/packs/packs.css > apps/web/src/packs/packs.css; cd e2e; (timeout\u2026\n- said: Fails on the old sheet, passes on the new. Final checks.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669; (pnpm exec eslint apps/web/src/packs e2e/cypress/component 2>&1 | tail -5); (pnpm --dir apps/web typecheck 2>&1 | tail -4); (pnpm --dir e2e typ\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a held pack card keeps its lift when the charge starts, and settles back when let go early, as R5573000 says\"} --> A held Epic, Legendary or Mythic pack card now keeps its 4 px lift while it charges. Letting go early eases it back over `PACK_CHARGE_SETT\u2026"
       },
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "building",
+      "live": "planning",
       "owner": "claude-1",
       "owner_since": "2026-12-02T06:38:13Z",
       "owner_why": "it plans it",
@@ -21091,7 +21092,7 @@
       "provider": "claude-1",
       "queued_at": "2026-12-02T13:09:32Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46877735613",
+      "run_id": "pending:90ff1b6f-1796223810",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -21110,7 +21111,7 @@
         "provider": "claude-1",
         "run": "46877735613"
       },
-      "started_at": "2026-12-02T12:06:05Z",
+      "started_at": "2026-12-02T15:04:03Z",
       "stop_requested": false,
       "strike_log": [],
       "strikes": 0,
@@ -21224,9 +21225,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T14:49:23Z",
+    "at": "2026-12-02T15:04:03Z",
     "url": "",
-    "what": "revise #5661 on claude-6"
+    "what": "plan #5669 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-02T14:55:29Z",
