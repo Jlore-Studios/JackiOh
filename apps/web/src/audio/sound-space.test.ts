@@ -29,6 +29,8 @@ const SOUND_TABLES = ["card-audio.json5", "voice-text.json", "voice-manifest.jso
  * ends included. A part adds its own range as it lands.
  */
 const CENSUS_RANGES: readonly (readonly [string, string])[] = [
+  // #5191: Core's 100 cards and 11 tokens.
+  ["core-001", "core-t-ghoul"],
   // #5192: Classic 1 to 90 and its token.
   ["classic-001", "classic-t-glitch"],
   // #5199: Stinkyscape+ #91–#166, their tokens and the set's named tokens.
@@ -52,6 +54,7 @@ const CENSUS_RANGES: readonly (readonly [string, string])[] = [
  * R2783000), held to its cast's effect and its ceiling of lines. Each card part lists its own.
  */
 const CENSUS_CAST_ONLY: readonly string[] = [
+  // #5191: Core lists none; counted effect by effect (R5192000), each of its cards holds its floor.
   // #5192: Classic lists none; counted effect by effect (R5192000), each of its casts holds its floor.
   // #5199: Stinkyscape+, its casts of one effect; its casts of a wind-up, a release and a tail (#95, #98, #99, #132,
   // #133, #138, #139, #142, #155, #164) hold theirs.
