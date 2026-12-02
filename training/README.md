@@ -95,7 +95,7 @@ games to a file of their own as soon as all of them have finished and keep the f
 artifacts. `gather-production.yml` files the files of each finished UTC day, once the day is over and
 every run that started on it has ended, into both projects' card statistics as totals only, a day and a
 version to a batch (`training/file-day.sh`, R5363000), so a version's totals are rewritten once a day,
-and its figures are a day behind at most. As a run ends it starts the next on `main` as
+and its figures wait about 33 hours at most: each run that closes a day starts the filing as it ends, and a failure opens an issue for a person (R5664000). As a run ends it starts the next on `main` as
 it is then, so a version shipped meanwhile is played from the next run on, within five hours, and a
 schedule every six hours starts the lane again should that chain stop. It runs only while the
 repository variable `GATHER_ON_PATCH` is `true`: each version's development totals take about 3 MB of

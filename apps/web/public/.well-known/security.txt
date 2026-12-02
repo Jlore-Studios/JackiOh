@@ -1,4 +1,5 @@
 Contact: mailto:jmgoetzmann6@gmail.com
 Expires: 2027-09-29T00:00:00Z
 Preferred-Languages: en
+Policy: https://github.com/Jlore-Studios/JackiOh/security/policy
 Canonical: https://staging.jackioh.com/.well-known/security.txt

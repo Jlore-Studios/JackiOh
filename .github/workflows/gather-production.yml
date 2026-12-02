@@ -3,9 +3,9 @@
 # rewrites most of a version's card totals however few its games (R5274000), so the lane's files, kept as
 # its runs' artifacts (`gather-<run>-<part>`, GATHER_RETENTION_DAYS), are filed together: staging's took
 # each file as it was played until 2026-11-30 (about ten batches an hour), and production's took each
-# run as one batch from 2026-11-28 (R5335000), which was much of the organization's Supabase egress. Both
-# sites' development figures are now a day behind at most (R1933001: they pad a patch's live games below
-# PUBLIC_STATS_MIN_LIVE_GAMES).
+# run as one batch from 2026-11-28 (R5335000), which was much of the organization's Supabase egress. A
+# game waits for its day to end and the day's last gather run to finish, about 33 hours at most, plus the
+# server's cache (R5664000; R1933001 pads a patch's live games below PUBLIC_STATS_MIN_LIVE_GAMES).
 #
 # It reads nothing from either database: the record files are the export. A run belongs to the UTC day
 # it started on. A day is filed once it is over and every gather run that started on it has finished,
@@ -16,14 +16,31 @@
 # production alone (R5335000, training/file-production.sh); a run whose own gather.yml filed into
 # production (PRODUCTION_STATS_IMPORT_DATABASE_URL in it) is skipped, since production has its games.
 #
-# A dispatch (Actions -> gather filing -> Run workflow) files the same days and runs now.
+# A dispatch (Actions -> gather filing -> Run workflow) files the same days and runs now. gather.yml
+# dispatches it as a run ends that closes a day, with `after` set to that run, so it is filed within the
+# hour (R5664000); the schedule stays as a fallback. A failed filing opens an issue for a person, or adds
+# to the open one (training/gather-alert.sh).
+#
+# `staging_run` does one thing instead: it files a gather run from before R5363000 into staging again, a
+# file at a time as the run did (training/file-staging.sh), for a run whose files staging refused in part
+# because its schema was behind main (run 161, #5664). Staging folds only the files it is missing, and
+# production is left alone.
 name: gather filing
 
 on:
-  # Once a day, after the night's gather runs have finished.
+  # Once a day, after the night's gather runs have finished; gather.yml starts it sooner (R5664000).
   schedule:
     - cron: "17 9 * * *"
   workflow_dispatch:
+    inputs:
+      after:
+        description: "A gather run's id to wait for, so its day counts as closed (gather.yml sets it)"
+        required: false
+        default: ""
+      staging_run:
+        description: "Only file this gather run from before R5363000 into staging again, a file at a time"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -33,6 +50,10 @@ env:
   # How far back it looks for gather runs: a week of days this missed, inside the 30 days gather keeps
   # a run's files.
   LOOKBACK_DAYS: "7"
+  # How long it waits for the gather run named by `after` to finish, in 30-second polls.
+  AFTER_WAIT_POLLS: "40"
+  # The issue a failed filing opens, found again by its exact title (gather.yml's late days share it).
+  GATHER_UNFILED_TITLE: "Gather: a day of gather games was not filed"
 
 concurrency:
   group: gather-production
@@ -43,6 +64,10 @@ jobs:
     name: file each finished gather day
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
+      issues: write
     steps:
       # Main's whole history, to read the gather.yml each run played under.
       - uses: actions/checkout@v4
@@ -54,7 +79,47 @@ jobs:
           node: "false"
       - name: build
         run: cargo build --release -q -p jackioh-server
+      # R5664000: one gather run from before R5363000 into staging, and nothing else.
+      - name: file one gather run into staging again
+        if: ${{ inputs.staging_run != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ inputs.staging_run }}
+          STATS_IMPORT_DATABASE_URL: ${{ secrets.STATS_IMPORT_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN" =~ ^[0-9]+$ ]] || { echo "::error::staging_run is a gather run's id, not $RUN"; exit 1; }
+          sha=$(gh api "repos/$REPO/actions/runs/$RUN" --jq 'select(.path == ".github/workflows/gather.yml") | .head_sha')
+          [ -n "$sha" ] || { echo "::error::run $RUN is not a gather run"; exit 1; }
+          git cat-file -e "$sha^{commit}" 2> /dev/null || git fetch -q origin "$sha"
+          workflow=$(git show "$sha:.github/workflows/gather.yml")
+          # Only a run that filed into staging itself, a file at a time: a daily run's days are batches.
+          if grep -q '^  GATHER_FILING: "daily"$' <<< "$workflow" || grep -q PRODUCTION_STATS_IMPORT_DATABASE_URL <<< "$workflow"; then
+            echo "::error::run $RUN did not file into staging a file at a time, so it is not filed this way"
+            exit 1
+          fi
+          gh run download "$RUN" -R "$REPO" -p 'gather-*' -D "$RUNNER_TEMP/staging-run"
+          echo "## gather run $RUN into staging's, a file at a time" >> "$GITHUB_STEP_SUMMARY"
+          sh training/file-staging.sh target/release/jackioh-server "$RUNNER_TEMP/staging-run" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: wait for the gather run that started this
+        if: ${{ inputs.staging_run == '' && inputs.after != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          AFTER: ${{ inputs.after }}
+        run: |
+          set -euo pipefail
+          [[ "$AFTER" =~ ^[0-9]+$ ]] || { echo "::error::after is a gather run's id, not $AFTER"; exit 1; }
+          for _ in $(seq "$AFTER_WAIT_POLLS"); do
+            [ "$(gh api "repos/$REPO/actions/runs/$AFTER" --jq .status)" = completed ] && exit 0
+            sleep 30
+          done
+          echo "::warning::gather run $AFTER has not finished, so its day may wait for the next filing"
+
       - name: file each finished gather day the databases have not taken
+        if: ${{ inputs.staging_run == '' }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -62,6 +127,8 @@ jobs:
           PRODUCTION_STATS_IMPORT_DATABASE_URL: ${{ secrets.PRODUCTION_STATS_IMPORT_DATABASE_URL }}
         run: |
           set -euo pipefail
+          # Each warning is kept for the issue a failure opens, too.
+          warn() { echo "::warning::$1"; printf -- '- %s\n' "$1" | tr -s '\n' ' ' >> "$RUNNER_TEMP/warnings"; echo >> "$RUNNER_TEMP/warnings"; }
           if [ -z "$STATS_IMPORT_DATABASE_URL" ] && [ -z "$PRODUCTION_STATS_IMPORT_DATABASE_URL" ]; then
             echo "::notice::no statistics database address is set, so none gets gather games"
             exit 0
@@ -110,7 +177,7 @@ jobs:
             if out=$(sh training/file-production.sh target/release/jackioh-server "$id" "$dir" 2>&1); then
               echo "- run $number: $out" >> "$GITHUB_STEP_SUMMARY"
             else
-              echo "::warning::gather run $number ($id) was not filed into production: $out"
+              warn "gather run $number ($id) was not filed into production: $out"
               echo "- run $number: not filed: $out" >> "$GITHUB_STEP_SUMMARY"
               failed=$(( failed + 1 ))
             fi
@@ -120,7 +187,7 @@ jobs:
             if out=$(sh training/file-day.sh target/release/jackioh-server "$day" "$RUNNER_TEMP/gather-days/$day" 2>&1 < /dev/null); then
               echo "- day $day: $out" >> "$GITHUB_STEP_SUMMARY"
             else
-              echo "::warning::gather day $day was not filed: $out"
+              warn "gather day $day was not filed: $out"
               echo "- day $day: not filed: $out" >> "$GITHUB_STEP_SUMMARY"
               failed=$(( failed + 1 ))
             fi
@@ -130,3 +197,25 @@ jobs:
             echo "::error::$failed gather runs or days were not filed (above); the next run of this tries them again"
             exit 1
           fi
+
+      # R5664000: a filing that failed opens an issue for a person, with its warnings.
+      - name: tell a person the filing failed
+        if: ${{ failure() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SERVER: ${{ github.server_url }}
+        run: |
+          set -euo pipefail
+          {
+            echo "Gather filing run [$GITHUB_RUN_NUMBER]($SERVER/$REPO/actions/runs/$GITHUB_RUN_ID) failed. The next filing tries the same days again, inside \`LOOKBACK_DAYS\`."
+            echo
+            if [ -s "$RUNNER_TEMP/warnings" ]; then
+              echo "What it could not file:"
+              echo
+              cat "$RUNNER_TEMP/warnings"
+            else
+              echo "It failed before it filed anything; the run's log says where."
+            fi
+          } > "$RUNNER_TEMP/failed.md"
+          sh training/gather-alert.sh "$GATHER_UNFILED_TITLE" "$RUNNER_TEMP/failed.md" >> "$GITHUB_STEP_SUMMARY"

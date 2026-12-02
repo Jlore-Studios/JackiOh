@@ -169,8 +169,10 @@ describe("#3183 the module's cache rule", () => {
 });
 
 describe("#4297 the Worker's security headers", () => {
-  it("is exactly the four static headers, no CSP and no Permissions-Policy", () => {
+  it("is exactly the six static headers, no CSP and no Permissions-Policy", () => {
     expect(Object.keys(SECURITY_HEADERS).sort()).toEqual([
+      "Cross-Origin-Opener-Policy",
+      "Cross-Origin-Resource-Policy",
       "Referrer-Policy",
       "Strict-Transport-Security",
       "X-Content-Type-Options",
