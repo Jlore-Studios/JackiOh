@@ -20899,7 +20899,7 @@
       "planned_tier": "strong",
       "provider": "claude-7",
       "round_tier": "",
-      "run_id": "pending:dff440f9-1796196325",
+      "run_id": "46832614302",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-02T07:26:03Z",
       "stop_requested": false,
