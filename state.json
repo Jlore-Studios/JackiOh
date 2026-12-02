@@ -20423,13 +20423,14 @@
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-8",
       "queued_at": "2026-12-02T01:11:38Z",
-      "run_id": "46785525628",
+      "run_id": "pending:5818efa1-1796177219",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
+      "spot_check": true,
       "spot_check_n": 745,
-      "started_at": "2026-12-02T01:13:48Z",
+      "started_at": "2026-12-02T02:07:23Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -20456,9 +20457,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T01:59:34Z",
+    "at": "2026-12-02T02:07:23Z",
     "url": "",
-    "what": "revise #5640 on muse"
+    "what": "spot-check #5650 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-02T01:58:05Z",
@@ -43566,7 +43567,15 @@
         "n": 745,
         "pr": 5650,
         "queued_at": "2026-12-02T02:05:22Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:5818efa1-1796177219",
         "sha": "b373f5a097948d5214219e07129c247450b0bbfd",
+        "started_at": "2026-12-02T02:07:23Z",
         "status": "queued",
         "title": "Patch: the Hard AI rarely plays base Tubbs and Half-True Craft a Card, though neither is banned",
         "tries": 0
