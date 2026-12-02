@@ -16624,6 +16624,27 @@ mod r4039000_notifications {
             .collect()
     }
 
+    fn answered(
+        to: &str,
+        actor: Option<&str>,
+        subject: &str,
+        match_id: Option<&str>,
+        at: i64,
+    ) -> NewNotification {
+        NewNotification {
+            profile_id: to.to_string(),
+            kind: NotificationKind::DailyAnswered,
+            actor_id: actor.map(str::to_string),
+            subject: Some(subject.to_string()),
+            payload: match match_id {
+                Some(match_id) => json!({ "answer": "accepted", "matchId": match_id }),
+                None => json!({ "answer": "declined" }),
+            },
+            created_at: at,
+            read: false,
+        }
+    }
+
     /// R4039000: a row is written as asked and read back whole; a new row replaces its account's
     /// unread row of the same kind, actor and subject (never a read one, nor another account's or
     /// actor's), and past `keep` an account loses only its own oldest.
@@ -17002,6 +17023,117 @@ mod r4039000_notifications {
                 .count(),
             1,
             "{}",
+            harness.name
+        );
+    }
+
+    /// R5638000: `notifications_mark_game` marks only its account's unread rows about that daily
+    /// game: `dailyMove` and `dailyEnded` rows by subject, and the accepted `dailyAnswered` row
+    /// by its payload's `matchId` (the row's subject stays the challenge's id). A declined
+    /// answer (no `matchId`), another kind about the game, another game's rows, another
+    /// account's rows and read rows stay; a second call marks nothing; nothing is deleted and
+    /// no read row turns unread.
+    async fn r5638000_mark_game_marks_only_its_games_move_ended_and_accept_rows(harness: &StoreHarness) {
+        let ana = active_profile(harness, None).await;
+        let bo = active_profile(harness, None).await;
+        let cy = active_profile(harness, None).await;
+        let at = harness.now();
+        // A read row of the game stays read and is never replaced by the unread one below.
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "game-1", at), 100));
+        q!(harness, t => t.notifications_mark_read(&ana.id, None, at + 1));
+        // The game's rows: its move, its end and the accepted answer that started it.
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "game-1", at + 2), 100));
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyEnded, Some(&bo.id), "game-1", at + 2), 100));
+        q!(harness, t => t.notifications_add(&answered(&ana.id, Some(&bo.id), "ch-9", Some("game-1"), at + 2), 100));
+        // A declined answer carries no `matchId`, so no board read takes it.
+        q!(harness, t => t.notifications_add(&answered(&ana.id, Some(&bo.id), "ch-8", None, at + 2), 100));
+        // Another kind about the same game stays, though that kind keys on a match id too.
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::ReplayShared, Some(&bo.id), "game-1", at + 2), 100));
+        // Every other kind stays.
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyChallenge, Some(&bo.id), "ch-7", at + 2), 100));
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::FriendRequest, Some(&bo.id), "req-1", at + 2), 100));
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::FriendAccepted, Some(&bo.id), "fr-1", at + 2), 100));
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::LobbyInvite, Some(&bo.id), "lobby-1", at + 2), 100));
+        // Another game's move and accept stay.
+        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "game-2", at + 2), 100));
+        q!(harness, t => t.notifications_add(&answered(&ana.id, Some(&bo.id), "ch-6", Some("game-2"), at + 2), 100));
+        // Another account's rows about this game stay.
+        q!(harness, t => t.notifications_add(&notice(&cy.id, NotificationKind::DailyMove, Some(&bo.id), "game-1", at + 2), 100));
+        q!(harness, t => t.notifications_add(&answered(&cy.id, Some(&bo.id), "ch-5", Some("game-1"), at + 2), 100));
+        assert_eq!(
+            q!(harness, t => t.notifications_page(&ana.id, None, 20)).len(),
+            12,
+            "{}",
+            harness.name
+        );
+
+        assert_eq!(
+            q!(harness, t => t.notifications_mark_game(&ana.id, "game-1", at + 3)),
+            3,
+            "{}",
+            harness.name
+        );
+        let anas = q!(harness, t => t.notifications_page(&ana.id, None, 20));
+        let read_at = |kind: NotificationKind, subject: &str| {
+            anas.iter()
+                .filter(|row| row.kind == kind && row.subject.as_deref() == Some(subject))
+                .map(|row| row.read_at)
+                .collect::<Vec<_>>()
+        };
+        // The game's move (beside its already-read one), end and accept are marked at once.
+        assert_eq!(
+            read_at(NotificationKind::DailyMove, "game-1"),
+            vec![Some(at + 3), Some(at + 1)],
+            "{}: {anas:?}",
+            harness.name
+        );
+        assert_eq!(
+            read_at(NotificationKind::DailyEnded, "game-1"),
+            vec![Some(at + 3)],
+            "{}: {anas:?}",
+            harness.name
+        );
+        let accept = anas
+            .iter()
+            .find(|row| row.kind == NotificationKind::DailyAnswered && row.subject.as_deref() == Some("ch-9"))
+            .expect("the accepted answer");
+        assert_eq!(accept.read_at, Some(at + 3), "{}: {anas:?}", harness.name);
+        // The declined answer, the other kind about the game, every other kind and the other
+        // game's rows stay unread; the other account's rows stay unread too.
+        for (kind, subject) in [
+            (NotificationKind::DailyAnswered, "ch-8"),
+            (NotificationKind::ReplayShared, "game-1"),
+            (NotificationKind::DailyChallenge, "ch-7"),
+            (NotificationKind::FriendRequest, "req-1"),
+            (NotificationKind::FriendAccepted, "fr-1"),
+            (NotificationKind::LobbyInvite, "lobby-1"),
+            (NotificationKind::DailyMove, "game-2"),
+            (NotificationKind::DailyAnswered, "ch-6"),
+        ] {
+            assert_eq!(
+                read_at(kind, subject),
+                vec![None],
+                "{}: {kind:?} {subject}",
+                harness.name
+            );
+        }
+        let cys = q!(harness, t => t.notifications_page(&cy.id, None, 10));
+        assert!(
+            cys.iter().all(|row| row.read_at.is_none()),
+            "{}: {cys:?}",
+            harness.name
+        );
+        // The mark changes nothing twice, touches nothing else and unreads nothing.
+        assert_eq!(
+            q!(harness, t => t.notifications_mark_game(&ana.id, "game-1", at + 4)),
+            0,
+            "{}",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, t => t.notifications_page(&ana.id, None, 20)).len(),
+            12,
+            "{}: nothing deleted",
             harness.name
         );
     }
@@ -17411,6 +17543,7 @@ mod r4039000_notifications {
         r4039000_purge_drops_rows_before_its_cutoff,
         r4039000_a_deleted_profile_takes_its_rows_both_ways,
         r4233000_mark_subject_marks_only_matching_kind_subject_and_actor,
+        r5638000_mark_game_marks_only_its_games_move_ended_and_accept_rows,
         r4233000_unread_leaves_out_a_dead_lobby_invite,
         r4348000_delete_between_removes_only_the_pairs_rows_either_way,
         r5476000_invitees_lists_every_profile_holding_an_invite_for_its_lobby,

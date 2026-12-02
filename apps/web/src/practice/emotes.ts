@@ -161,7 +161,8 @@ export function usePracticeEmotes(
       if (view?.emotesHeard === true) portRef.current?.act({ type: "emote", emote });
       const current = dealRef.current;
       if (current === null || current.config !== config) return;
-      const seat = opponentOf(config?.humanSeat ?? "p1");
+      // R677: the AI sits across from the seat the player plays now, which a Glitch swap moves off the dealt one.
+      const seat = opponentOf(view?.viewer ?? config?.humanSeat ?? "p1");
       for (const intent of current.persona.onPlayerEmote(emote, Date.now())) {
         schedule(intent, seat);
       }
