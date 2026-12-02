@@ -83,6 +83,7 @@ core-006: # Mana Well
   flavour: Drop a coin in. Something better comes back up.
   voice:
     cast: Drink up, dearie.
+    startOfTurn: Another coin, dearie.
   zh:
     name: 法力之井
     base: 回合开始时：获得{mana}点法力值。
@@ -93,6 +94,7 @@ core-007: # Jewelosco Scarab
     play: Chitter chitter, click!
     attack: Buzz buzz!
     death: Click... click...
+    hurt: Ow. Shell dented.
   zh:
     name: 宝市甲虫
     base: 战吼：发现一张法力值消耗为(2)的牌。
@@ -113,6 +115,7 @@ core-009: # Moths to the Flame
     play: Ooh! Pretty light! Pretty light!
     attack: Into the light!
     death: Totally worth it.
+    startOfTurn: Everybody, look at me!
   zh:
     name: 飞蛾扑火
     base: "穿透\n回合开始时：每个敌方单位攻击此单位。"
@@ -120,7 +123,9 @@ core-009: # Moths to the Flame
 core-010: # Rapid Replenish
   flavour: The faster you play, the faster you play.
   voice:
-    cast: Restock, restock, restock!
+    cast:
+      - Restock, restock, restock!
+      - Fresh cards, coming fast!
   zh:
     name: 快速补给
     base: 连击{combo}：抽{draw}张牌。
@@ -141,6 +146,7 @@ core-012: # Duplicating Felinors
     play: Meow. Meow again.
     attack: Double pounce!
     death: Both of us?
+    hurt: Hiss! Fur everywhere!
   zh:
     name: 复制猫族
     base: 战吼：召唤一个此单位的复制。
@@ -151,6 +157,7 @@ core-013: # Jlockeed Shredder-10
     play: Shredder online. Paperwork offline.
     attack: Shredding commenced.
     death: Warranty void.
+    endOfTurn: Daily shred initiated.
   zh:
     name: Jlockeed收割机-10
     base: 回合结束时：对每个敌人造成{damage}点伤害。
@@ -158,7 +165,9 @@ core-013: # Jlockeed Shredder-10
 core-014: # Jlockeed's Weapons
   flavour: Every gun ships with a brochure and a smaller gun.
   voice:
-    cast: Defense contract approved.
+    cast:
+      - Defense contract approved.
+      - Brochure included.
   zh:
     name: Jlockeed军火
     base: 光环：你的单位拥有+{attack}攻击力、突袭和先攻。
@@ -169,6 +178,7 @@ core-015: # Me and Mr Token
     play: Me and my buddy!
     attack: Get 'em, buddy!
     death: Tell Mister Token goodbye.
+    hurt: Ow! Buddy, help!
   zh:
     name: 我和衍生物先生
     base: 战吼：召唤一个突袭衍生物。
@@ -184,7 +194,9 @@ core-016: # Hit Job
 core-017: # Flood
   flavour: Everybody out of the pool. And the field. And the lanes.
   voice:
-    cast: Surf's up! Everybody out!
+    cast:
+      - Surf's up! Everybody out!
+      - Cowabunga, everyone!
   zh:
     name: 洪水
     base: 弹回所有单位。
@@ -192,7 +204,9 @@ core-017: # Flood
 core-018: # Bread and Butter
   flavour: Waste not, want not, toast always.
   voice:
-    cast: Waste not, want toast.
+    cast:
+      - Waste not, want toast.
+      - Hot crust, coming up!
   zh:
     name: 黄油面包
     base: 当任意一名玩家结余时揭示：为你召唤一个X/X的面包衍生物。X=结余值+{bonus}。
@@ -206,6 +220,7 @@ core-019: # Midrange Menace
     play: Not too big. Not too small.
     attack: Medium smash.
     death: Should have gone aggro.
+    endOfTurn: Back to medium.
   zh:
     name: 中速恶霸
     base: "嘲讽\n回合结束时：为此单位恢复所有生命值。"
@@ -223,7 +238,9 @@ core-020: # Pointmaster
 core-021: # Hinder
   flavour: Sorry, you were saying something about your plan?
   voice:
-    cast: Oops! Did I trip you?
+    cast:
+      - Oops! Did I trip you?
+      - Butterfingers! Not me!
   zh:
     name: 阻碍
     base: 抽到时施放：使你的对手过载({mana})。随机弃掉{discards}张牌。
@@ -234,6 +251,8 @@ core-022: # Carnivorous Cube
     play: Nom. Nom nom. Cube.
     attack: Cube hungry!
     death: Indigestion...
+    hurt: Cube not food!
+    hit: Cube chew you.
   zh:
     name: 食肉魔块
     base: "战吼：献祭你的另一个单位，并记住它。\n亡语：召唤{copies}个该单位的复制。"
@@ -243,7 +262,9 @@ core-022: # Carnivorous Cube
 core-023: # Reoccurring Dream
   flavour: You were here last night. You'll be here again tonight.
   voice:
-    cast: Wait. Haven't we done this?
+    cast:
+      - Wait. Haven't we done this?
+      - Deja vu again.
   zh:
     name: 反复梦境
     base: "你手牌中的一张随机牌有{chance}%的几率变为光辉。\n回合结束时：将这张牌移回手牌。"
@@ -252,6 +273,7 @@ core-024: # Efficiency Dividend
   flavour: The quarterly report said "do more with less". This is less.
   voice:
     cast: Synergy! Leverage! Profit!
+    endOfTurn: Circle back tomorrow.
   zh:
     name: 效率红利
     base: "抉择：造成X点伤害；为一个目标恢复{heal}X点生命值；或者在下个回合获得X点法力值。\n回合结束时：将这张牌移回手牌。"
@@ -269,7 +291,9 @@ core-025: # 4-mana 7/7
 core-026: # Glowy Jelly Bean
   flavour: Tastes like lemon and destiny.
   voice:
-    cast: Taste the glow!
+    cast:
+      - Taste the glow!
+      - Lemony destiny!
   zh:
     name: 发光软糖豆
     base: "可交易，闪回\n使你手牌中的一张牌变为光辉。"
@@ -277,7 +301,9 @@ core-026: # Glowy Jelly Bean
 core-027: # Blood Ridden Glowy Jelly Bean
   flavour: Still glowing. Mostly from the inside.
   voice:
-    cast: Mmm. Tastes like pennies.
+    cast:
+      - Mmm. Tastes like pennies.
+      - Glowing from inside.
   zh:
     name: 血染发光软糖豆
     base: 抽到时施放：使你手牌中的一张随机牌变为光辉。失去{loss}点生命值。
@@ -285,7 +311,9 @@ core-027: # Blood Ridden Glowy Jelly Bean
 core-028: # Knockoff Temu Glowy Jelly Bean
   flavour: Arrived in six to eight weeks. Glows in two of the advertised colors.
   voice:
-    cast: Ships in six to eight weeks.
+    cast:
+      - Ships in six to eight weeks.
+      - Almost the right color.
   zh:
     name: 拼夕夕发光软糖豆
     base: 使你的牌库、手牌和场上的{cards}张随机牌变为光辉。
@@ -293,7 +321,9 @@ core-028: # Knockoff Temu Glowy Jelly Bean
 core-029: # GIGA Glowy Jelly Bean
   flavour: One bean to rule the whole hand.
   voice:
-    cast: Giga! Bean! Time!
+    cast:
+      - Giga! Bean! Time!
+      - One bean rules all!
   zh:
     name: 巨无霸发光软糖豆
     base: "使你手牌中的每张牌都变为光辉。\n结余减费。"
@@ -304,6 +334,7 @@ core-030: # Archivist
     play: Shh. I'm filing.
     attack: Shh. This won't hurt.
     death: Overdue. Forever.
+    hurt: Mind the bindings!
   zh:
     name: 档案员
     base: 战吼：抉择：抽你牌库中法力值消耗最高的牌；或者最低的牌。
@@ -312,6 +343,7 @@ core-031: # KY's Math Equation
   flavour: Show your work. Then show it again, but bigger.
   voice:
     cast: Show your work!
+    endOfTurn: Now carry the one.
   zh:
     name: KY的数学方程
     base: "造成等同于斐波那契数列第(打出次数+1)项的伤害。\n回合结束时：将这张牌移回手牌。其法力值消耗增加(1)点，最高为(4)。"
@@ -325,6 +357,7 @@ core-032: # Prem Panther
     play: Silent paws. Sharp claws.
     attack: From the shadows!
     death: Back to the shadows...
+    afterAttack: The hunt pays.
   zh:
     name: 顶级黑豹
     base: "突袭\n每当此单位攻击后，该次攻击每消灭一个单位，抽{draw}张牌。"
@@ -332,7 +365,9 @@ core-032: # Prem Panther
 core-033: # Unstable Clone Machine
   flavour: Warranty void if copied. Copies also void.
   voice:
-    cast: Copy that. Copy that. Copy that.
+    cast:
+      - Copy that. Copy that. Copy that.
+      - Duplicate filed.
   zh:
     name: 不稳定克隆机
     base: "在你打出一张牌后，将{copies}张该牌的复制洗入你的牌库。\n激活：抽{draw}张牌。"
@@ -340,7 +375,9 @@ core-033: # Unstable Clone Machine
 core-034: # Collateral Damage
   flavour: Someone signed off on this. Nobody remembers who.
   voice:
-    cast: Oops. Also, oops.
+    cast:
+      - Oops. Also, oops.
+      - Nobody signed for this.
   zh:
     name: 附带伤害
     base: 放逐一个永久物和你对手牌库中的一张随机牌。
@@ -348,7 +385,9 @@ core-034: # Collateral Damage
 core-035: # Lunar Eclipse
   flavour: The moon blinked, and the field went dark for a moment.
   voice:
-    cast: Lights out, moon's up.
+    cast:
+      - Lights out, moon's up.
+      - The moon blinks.
   zh:
     name: 月蚀
     base: 造成{damage}点伤害。在本回合中，你的下一个法术的法力值消耗减少({discount})点。
@@ -356,7 +395,9 @@ core-035: # Lunar Eclipse
 core-036: # Magic Jammed
   flavour: Have you tried turning your spellbook off and on again?
   voice:
-    cast: Jammed it! Sorry, not sorry.
+    cast:
+      - Jammed it! Sorry, not sorry.
+      - Have you tried rebooting?
   zh:
     name: 魔法卡壳
     base: 消灭一张后场的牌。锁定其所在的区域。
@@ -374,7 +415,9 @@ core-037: # Gravedigger
 core-038: # Quickstriker
   flavour: Fast hands, short attention, sharp ending.
   voice:
-    cast: Faster! Faster! Faster!
+    cast:
+      - Faster! Faster! Faster!
+      - Speed kills, folks!
   zh:
     name: 迅击手
     base: 光环：你的牌获得“连击X：对敌方英雄造成X点伤害。”X=你在本回合中之前打出的牌数。
@@ -385,6 +428,7 @@ core-039: # Recycling Initiative
   flavour: Reduce, reuse, recast.
   voice:
     cast: Reduce, reuse, replay!
+    delayed: Sorted for recycling!
   zh:
     name: 回收计划
     base: "放逐这张牌。\n回合结束时：将你在本回合中打出的其他每张牌的复制置入你的手牌。"
@@ -395,6 +439,7 @@ core-040: # Echoes of the Forgotten
   flavour: The ones who left still keep a tally, and they never miss a turn.
   voice:
     cast: Remember us. Remember us.
+    startOfTurn: We keep the tally.
   zh:
     name: 遗忘之回响
     base: 回合开始时：对敌方英雄造成等同于你放逐区中牌数的伤害。然后放逐你牌库底的牌。
@@ -413,7 +458,9 @@ core-041: # Sheepish
 core-042: # Selective Breeding
   flavour: Bad science, worse ethics, and a deck that pays for both.
   voice:
-    cast: Science has gone too far.
+    cast:
+      - Science has gone too far.
+      - For the greater gene.
   zh:
     name: 选择性育种
     base: 放逐你牌库中所有法力值消耗为(2)或更低的牌。你牌库中剩余的每张牌都有{chance}%的几率变为光辉。演化你牌库中的所有牌。
@@ -424,6 +471,7 @@ core-043: # Big Felinor
     play: Big cat. Bigger problems.
     attack: Big cat pounce!
     death: Landed on my back?
+    hurt: Rrrow! Not the fur!
   zh:
     name: 大猫族
     base: 战吼：消灭{destroys}个随机非猫族单位。
@@ -431,7 +479,9 @@ core-043: # Big Felinor
 core-044: # True Strike
   flavour: Aim once. Hit once. Leave.
   voice:
-    cast: Bullseye, baby.
+    cast:
+      - Bullseye, baby.
+      - One shot. Done.
   zh:
     name: 精准打击
     base: "穿透\n造成{damage}点伤害。放逐这张牌。"
@@ -442,6 +492,7 @@ core-045: # Deft Duelist
     play: En garde! And also, en garde!
     attack: Touche!
     death: Well played. Ow.
+    hurt: A mere scratch!
   zh:
     name: 灵巧决斗者
     base: 冲锋，灵巧
@@ -449,7 +500,9 @@ core-045: # Deft Duelist
 core-046: # Suppressive Aura
   flavour: A heavy hush lies over the lanes. Everyone feels a bit smaller in it.
   voice:
-    cast: Everybody calm down. Forever.
+    cast:
+      - Everybody calm down. Forever.
+      - Hush now. Shrink.
   zh:
     name: 压制光环
     base: "光环：所有单位拥有−{debuff}/−{debuff}。\n加码(+2)：改为−{paidDebuff}/−{paidDebuff}。"
@@ -457,7 +510,9 @@ core-046: # Suppressive Aura
 core-047: # Fig of Life
   flavour: One fig a day keeps the healer away.
   voice:
-    cast: A fig a day!
+    cast:
+      - A fig a day!
+      - Eat up, little one.
   zh:
     name: 生命无花果
     base: 为一个目标恢复{heal}点生命值。
@@ -465,7 +520,9 @@ core-047: # Fig of Life
 core-048: # 5pek Controller
   flavour: Two sticks, one button, and no idea which way is up.
   voice:
-    cast: Reverse card! Everybody!
+    cast:
+      - Reverse card! Everybody!
+      - Which button is jump?
   zh:
     name: "5pek控制者"
     base: "可交易\n切换每个单位的表示形式。"
@@ -473,7 +530,9 @@ core-048: # 5pek Controller
 core-049: # Snom Bunny Mind Control
   flavour: It's very soft. It's very persuasive. It's very yours now.
   voice:
-    cast: Hop along. You're mine now.
+    cast:
+      - Hop along. You're mine now.
+      - So soft. So obedient.
   zh:
     name: Snom兔精神控制
     base: "结余减费。\n夺取一张敌方牌。"
@@ -484,6 +543,7 @@ core-050: # K-Pop Fanatic
     play: Oppa! I'm your biggest fan!
     attack: For my bias!
     death: Tell my bias goodbye.
+    delayed: You're my bias now!
   zh:
     name: 韩流狂热粉
     base: 战吼：迷惑一个敌方永久物。
@@ -491,7 +551,9 @@ core-050: # K-Pop Fanatic
 core-051: # KY's Private Tutor
   flavour: Tutoring available in every subject except humility.
   voice:
-    cast: Pencils down. Pick one.
+    cast:
+      - Pencils down. Pick one.
+      - Tuition is due.
   zh:
     name: KY的家教
     base: 选择一种类型，然后选择一个法力值消耗：(0–1)、(2)、(3)或(4)+。从你的牌库中发现一张符合条件的牌。如果你的牌库为空，将一张KY的空白笔记本置入你的手牌。
@@ -507,9 +569,14 @@ core-051-1: # KY's Empty Notebook
 core-052: # Silly Silas
   flavour: Left, right, left, right. Silas thinks the board is a dance floor.
   voice:
-    play: Round and round we go!
+    play:
+      - Round and round we go!
+      - Left foot, right foot!
     attack: Wheee!
-    death: So... dizzy...
+    death:
+      - So... dizzy...
+      - The music stopped.
+    hurt: Ow! Wrong step!
   zh:
     name: 憨憨塞拉斯
     base: "结余减费。\n战吼：选择向左或向右。将场上的每张牌朝该方向轮转一格。跨到另一侧的牌改变控制者。"
@@ -540,6 +607,7 @@ core-055: # Lava Golem
     play: Hot stuff. Coming through.
     attack: Feel the heat!
     death: Cooling... off...
+    hurt: Still hot. Still standing.
   zh:
     name: 熔岩魔神
     base: "献祭3，嘲讽\n可以将敌方单位用于献祭。如果使用了任何敌方单位，则为你的对手召唤此单位。"
@@ -557,7 +625,9 @@ core-056: # Jilliax
 core-057: # Conjure KY
   flavour: KY was in the middle of a lecture when you called.
   voice:
-    cast: Study group, assemble!
+    cast:
+      - Study group, assemble!
+      - Office hours are open.
   zh:
     name: 变出KY
     base: 将{cards}张随机KY牌置入你的手牌。
@@ -566,6 +636,7 @@ core-058: # Rush Token Farm
   flavour: Locally grown, freshly sprinted.
   voice:
     cast: Fresh tokens, farm to table!
+    startOfTurn: Up and at 'em!
   zh:
     name: 突袭衍生物农场
     base: 回合开始时：召唤一个突袭衍生物。
@@ -574,6 +645,7 @@ core-059: # Unbiased Immigration
   flavour: A new face arrives at your door every morning, gift in hand.
   voice:
     cast: Welcome in, whoever you are!
+    activate: A new face arrives.
   zh:
     name: 无偏见移民
     base: "激活：将一张随机牌置入你的手牌。\n加码(+2)：其法力值消耗为({setCost})。"
@@ -581,7 +653,9 @@ core-059: # Unbiased Immigration
 core-060: # Bear Honeypot
   flavour: Sweet bait, fuzzy teeth.
   voice:
-    cast: Mmm, honey. Oh no. Bears.
+    cast:
+      - Mmm, honey. Oh no. Bears.
+      - Bear hugs for everyone!
   zh:
     name: 诱熊蜜罐
     base: 当你的对手打出一张法力值消耗为({costLimit})或更低的牌，且你有空的单位区时揭示：召唤{tokens}个突袭衍生物。如果那张牌是单位，它们攻击该单位。
@@ -592,6 +666,7 @@ core-061: # Prejudiced Postdoc
     play: Peer review? Rejected.
     attack: Your thesis is wrong.
     death: My grant... expired.
+    hurt: How utterly unscholarly.
   zh:
     name: 偏见博士后
     base: 战吼：选择场上的一个人类单位。召唤一个该单位的白板化复制。
@@ -599,7 +674,9 @@ core-061: # Prejudiced Postdoc
 core-062: # Friend of Felinors
   flavour: Throw one party for the Felinors and the whole clan turns up. They all bring friends.
   voice:
-    cast: Everyone's invited! Bring your friends!
+    cast:
+      - Everyone's invited! Bring your friends!
+      - Come in, kittens!
   zh:
     name: 猫族之友
     base: 用猫族衍生物填满你的单位区。
@@ -607,7 +684,9 @@ core-062: # Friend of Felinors
 core-063: # Plastic Surgery
   flavour: A little nip, a little tuck, and a surprise nobody asked for.
   voice:
-    cast: New face, who dis?
+    cast:
+      - New face, who dis?
+      - Just a tiny tuck.
   zh:
     name: 整容手术
     base: 使一个单位获得+{buff}/+{buff}和{keywords}个随机战斗关键词。
@@ -615,7 +694,9 @@ core-063: # Plastic Surgery
 core-064: # Gifted Program
   flavour: Gifted, talented, and ever so slightly smug about it.
   voice:
-    cast: You're all special. Mostly you.
+    cast:
+      - You're all special. Mostly you.
+      - Gold stars all round.
   zh:
     name: 资优计划
     base: 光环：你每回合打出的第一张法力值消耗为({giftLimit})或更低的牌会在打出时变为光辉。
@@ -624,6 +705,7 @@ core-065: # Masochism Mask
   flavour: It hurts. That's the point. That's also the problem.
   voice:
     cast: Hurts so good.
+    startOfTurn: Pick your pain.
   zh:
     name: 受虐面具
     base: "回合开始时：抉择：放逐你牌库最底部的牌，失去{loss}点生命值，或者召唤一个尖刺枕头。\n在你受到此牌的{downsides}个负面效果后，使你的手牌变为光辉。"
@@ -654,6 +736,7 @@ core-067: # Zoomerbin Oomen
     play: No cap, this lane's mine.
     attack: It's giving violence.
     death: I'm literally dead.
+    hurt: Ow, that's so mid.
   zh:
     name: 祖默宾·乌门
     base: 战吼：将一张法力值消耗为(1)的随机陷阱以里侧表示召唤到你在这一纵列的后场。
@@ -671,7 +754,9 @@ core-068: # Twisted Sorcerer
 core-069: # Call to Arms
   flavour: Small soldiers, big numbers, loud trumpets.
   voice:
-    cast: Everybody grab a sword!
+    cast:
+      - Everybody grab a sword!
+      - Fall in, soldiers!
   zh:
     name: 战斗号令
     base: 招募{units}个法力值消耗为({costLimit})或更低的单位。
@@ -697,7 +782,9 @@ core-071: # Intern Stimmy
 core-072: # Reminisce
   flavour: The good old days, slightly marked down.
   voice:
-    cast: Ah, the good old days.
+    cast:
+      - Ah, the good old days.
+      - I remember this one.
   zh:
     name: 追忆
     base: 从你的墓地中发现一张牌。其法力值消耗减少({discount})点。放逐这张牌。
@@ -705,7 +792,9 @@ core-072: # Reminisce
 core-073: # Anti-oneshot Armor
   flavour: One big hit is fine. Two small ones are better. Every rule is a lesson.
   voice:
-    cast: Nice try. Not today.
+    cast:
+      - Nice try. Not today.
+      - Easy there, big hitter.
   zh:
     name: 防秒杀护甲
     base: "光环：你的英雄每次受到的伤害不会超过{cap}点。\n战吼：抽{draw}张牌。"
@@ -713,7 +802,9 @@ core-073: # Anti-oneshot Armor
 core-074: # Adaptive UI
   flavour: The U stands for Ultimate. The I stands for Infestation. The X stands for however much you've got.
   voice:
-    cast: Unleash the ultimate infestation!
+    cast:
+      - Unleash the ultimate infestation!
+      - Ghoul mode, engaged!
   zh:
     name: 自适应界面
     base: 造成X点伤害。为你的英雄恢复X点生命值。抽X张牌。召唤一个X/X的食尸鬼衍生物。
@@ -721,7 +812,9 @@ core-074: # Adaptive UI
 core-075: # Infinite Reserves
   flavour: There's always more in the back room. Always.
   voice:
-    cast: There's always more in the back.
+    cast:
+      - There's always more in the back.
+      - Never out of stock!
   zh:
     name: 无限储备
     base: "光环：从空的牌库中抽牌时，你会获得一张突袭衍生物牌，以代替疲劳。\n战吼：抽{draw}张牌。"
@@ -729,7 +822,9 @@ core-075: # Infinite Reserves
 core-076: # Field of Dreams
   flavour: Build it, and they will come back.
   voice:
-    cast: If you build it...
+    cast:
+      - If you build it...
+      - They come back.
   zh:
     name: 梦幻之地
     base: 将你的手牌替换为相同数量的追忆。放逐这张牌。
@@ -740,6 +835,7 @@ core-077: # Professor Curvature
     play: Grading on a curve, people!
     attack: Pop quiz!
     death: Class... dismissed.
+    hurt: See me after class!
   zh:
     name: 曲率教授
     base: 战吼：在你的下个回合中，法力值消耗为(4)或更高的牌，其法力值消耗减少({discount})点。
@@ -748,6 +844,7 @@ core-078: # /fullsend
   flavour: No plan, no brakes, no hand left by tonight.
   voice:
     cast: Full send! No brakes!
+    delayed: Hand's gone, folks!
   zh:
     name: "/梭哈"
     base: "复原{refresh}点法力值。在本回合中，你的牌的法力值消耗减少({discount})点。\n回合结束时：放逐你的手牌。"
@@ -756,6 +853,7 @@ core-079: # Twinspell
   flavour: Say it once. It happens twice.
   voice:
     cast: Say it twice. Say it twice.
+    activate: Once more, softly.
   zh:
     name: 双生法术
     base: "耐久1\n激活：在本回合中，你的下一个法术获得回响+{echoGain}。"
@@ -763,7 +861,9 @@ core-079: # Twinspell
 core-080: # Zao Gao
   flavour: A plate of rice cakes and a reckless idea.
   voice:
-    cast: Zao gao! Oh no, oh no!
+    cast:
+      - Zao gao! Oh no, oh no!
+      - Rice cakes, assemble!
   zh:
     name: 糟糕
     base: 随机弃掉{discard}张牌。召唤{tokens}个突袭衍生物，每个都具有{keywords}个随机战斗关键词。
@@ -773,7 +873,10 @@ core-081: # Radiant Saintess
   voice:
     play: Bask in my glow, darlings.
     attack: Blinded by beauty!
-    death: Shine on without me.
+    death:
+      - Shine on without me.
+      - My light lives on.
+    hurt: Not the complexion!
   zh:
     name: 光辉圣女
     base: 亡语：使你的其他单位变为光辉。
@@ -781,7 +884,9 @@ core-081: # Radiant Saintess
 core-082: # KY's Trial
   flavour: Pick a number. Any number. KY already knows the answer.
   voice:
-    cast: Pick a number. Any number.
+    cast:
+      - Pick a number. Any number.
+      - I know your answer.
   zh:
     name: KY的试炼
     base: 从3个随机系列中发现一个，再从该系列的3个随机编号中发现一个。将该编号的光辉牌置入你的手牌。
@@ -789,7 +894,10 @@ core-082: # KY's Trial
 core-083: # Transmogulate
   flavour: Everything is gold now. Nobody asked if gold was what they wanted.
   voice:
-    cast: Abracadabra! Everything's fancy now!
+    cast:
+      - Abracadabra! Everything's fancy now!
+      - All that glitters!
+      - Gold for everybody!
   zh:
     name: 幻化术
     base: "将你的手牌和牌库中的每张牌替换为一张随机传说牌。\n加码(+2)：也包括你的场上。"
@@ -797,7 +905,9 @@ core-083: # Transmogulate
 core-084: # Going Long
   flavour: A trench, a jersey, and a very long throw.
   voice:
-    cast: Going long! Go deep!
+    cast:
+      - Going long! Go deep!
+      - Hut, hut, hike!
   zh:
     name: 放长线
     base: "光环：你的英雄拥有护甲{armor}。\n加码(+2)：改为护甲{paidArmor}。"
@@ -805,7 +915,11 @@ core-084: # Going Long
 core-085: # Unlicensed Experimentation
   flavour: The ethics board was not consulted. The ethics board was fused into a chair.
   voice:
-    cast: No license. No problem.
+    cast:
+      - No license. No problem.
+      - Ethics are optional.
+      - Hold still, please.
+      - Science demands it.
   zh:
     name: 无证实验
     base: 当你的对手打出一个永久物，且你控制该类型的永久物时揭示：将其融合到你的一个该类型的随机永久物上。
@@ -815,7 +929,10 @@ core-086: # "Miss" Mrow
   voice:
     play: Mrow. Don't touch me.
     attack: Hiss!
-    death: You're all mine now.
+    death:
+      - You're all mine now.
+      - Nine lives, darling.
+    hurt: How dare you. Mrow.
   zh:
     name: 喵呜“小姐”
     base: "无法攻击\n亡语：夺取消灭了此单位的那个单位。"
@@ -823,7 +940,10 @@ core-086: # "Miss" Mrow
 core-087: # Pocket Chaos
   flavour: Two players, one pocket, zero takebacks.
   voice:
-    cast: Chaos! Now pocket sized!
+    cast:
+      - Chaos! Now pocket sized!
+      - Swapsies! No takebacks!
+      - Your pocket now!
   zh:
     name: 口袋混沌
     base: 抉择：与你的对手交换英雄生命值、场上的牌或牌库。然后将一张基础法力值消耗比这张牌少(1)点的口袋混沌置入你对手的手牌，除非其基础法力值消耗将为(0)。放逐这张牌。
@@ -831,7 +951,10 @@ core-087: # Pocket Chaos
 core-088: # Twisting Nether
   flavour: The universe folds in half and everything inside goes flat.
   voice:
-    cast: Everybody. Into the void.
+    cast:
+      - Everybody. Into the void.
+      - Fold. Flatten. Gone.
+      - The universe sighs.
   zh:
     name: 扭曲虚空
     base: 消灭所有永久物。
@@ -842,6 +965,7 @@ core-089: # Corpse Eater
     play: Anyone gonna finish that?
     attack: Fresh meat.
     death: Finally... full.
+    afterAttack: Seconds, please.
   zh:
     name: 噬尸者
     base: "易碎1，突袭\n当这张牌在你的手牌中时：当一个单位死亡时，这张牌获得其攻击力和生命值。\n此单位攻击一个单位后，它可以再次攻击。"
@@ -849,7 +973,9 @@ core-089: # Corpse Eater
 core-090: # Super-Virus Injection
   flavour: Spread it around. Let them shuffle it themselves.
   voice:
-    cast: Just a little pinch.
+    cast:
+      - Just a little pinch.
+      - Share it, darling.
   zh:
     name: 超级病毒注射
     base: 将一张超级病毒洗入你对手的牌库。
@@ -868,6 +994,7 @@ core-091: # Fed Fauci
     play: Trust the science. Please.
     attack: Keep your distance!
     death: Wash your hands.
+    startOfTurn: Daily briefing begins.
   zh:
     name: 联邦福奇
     base: "突袭\n每当此单位受到伤害时，在此单位上放置一个瘟疫指示物。\n回合开始时：每有一个瘟疫指示物，便+{mana}点法力值。"
@@ -877,9 +1004,14 @@ core-091: # Fed Fauci
 core-092: # Felinor Fiender
   flavour: He knows every Felinor's name, favourite song and which window is theirs. Not one of them told him.
   voice:
-    play: More! I need more cats!
+    play:
+      - More! I need more cats!
+      - Which window is yours?
     attack: For my lovelies!
-    death: They were going to love me...
+    death:
+      - They were going to love me...
+      - Who feeds them now?
+    hurt: Not near the cats!
   zh:
     name: 猫族恶友
     base: "堆叠\n还拥有你的所有猫族的属性，包括堆叠在下方的猫族。"
@@ -887,7 +1019,11 @@ core-092: # Felinor Fiender
 core-093: # Combo-Index
   flavour: Grade E means effort. Grade S means show-off.
   voice:
-    cast: Style points! Grade me!
+    cast:
+      - Style points! Grade me!
+      - Show me the grades!
+      - Go for the S!
+    startOfTurn: Fresh fodder, folks!
   zh:
     name: 连击指数
     base: "等级(初始为E)。\n回合结束时：如果你在本回合中打出了N张或更多的牌，提升一个等级，并触发从E到该等级的每一级效果。N=从E到当前等级的等级数。\nE：随机将一张你在本回合中打出的牌的复制置入你的手牌。\nD：手牌中的2张随机牌的法力值消耗减少(1)点。\nC：对手随机放逐一张手牌。\nB：使手牌中的一张随机牌变为光辉。\nA：对敌方英雄造成8点吸血伤害。\nS：再次触发E–A。"
@@ -906,7 +1042,9 @@ core-093-1: # Combo-Fodder
 core-094: # Genn's Greed
   flavour: Genn wanted everything even. Genn got everything.
   voice:
-    cast: Greed is good. Mostly.
+    cast:
+      - Greed is good. Mostly.
+      - Even is elegant.
   zh:
     name: 吉恩的贪婪
     base: 从你的牌库中抽出所有法力值消耗为(2)的牌。放逐你的牌库、手牌和墓地中所有法力值消耗为奇数的牌，法力值消耗为X的牌除外。获得{mana}点法力值。
@@ -914,7 +1052,11 @@ core-094: # Genn's Greed
 core-095: # Call to Chaos (Core Edition)
   flavour: Pull the lever. Pray the lever likes you.
   voice:
-    cast: Roll the dice! Pray nice!
+    cast:
+      - Roll the dice! Pray nice!
+      - Pull the lever!
+      - Big money, no whammies!
+      - Look who showed up!
   zh:
     name: 混沌召唤（核心版）
     base: 一个随机效果：召唤3个法力值消耗为(3)的随机单位；为你的英雄恢复30点生命值；抽出你的整个牌库并获得4点法力值；将3张随机牌置入你的手牌，其法力值消耗为(0)；使你的手牌变为光辉；召唤5个光辉突袭衍生物；你的手牌和牌库中的牌的法力值消耗减少(2)点；召唤一个混沌魔像；将5张随机场地法术或陷阱召唤到你的后场，陷阱为里侧表示；施放一张随机混沌召唤。
@@ -932,7 +1074,12 @@ core-095-1: # Chaos Golem
 core-096: # My Pawn
   flavour: He never raised his voice. You made every move yourself, exactly the way he planned it.
   voice:
-    cast: Go on. Play your part.
+    cast:
+      - Go on. Play your part.
+      - Exactly as planned.
+      - Your move. Mine, really.
+      - Checkmate, quietly.
+      - You chose this.
   zh:
     name: 我的棋子
     base: 当你的对手宣言一次对你的英雄致命的攻击时揭示：取消该攻击。其回合的剩余部分将随机进行。
@@ -940,7 +1087,11 @@ core-096: # My Pawn
 core-097: # Zephrys
   flavour: Ask for the perfect card and he thinks about it. Hard.
   voice:
-    cast: I know exactly what you need.
+    cast:
+      - I know exactly what you need.
+      - Let me think.
+      - Perfect. Probably.
+      - Your wish, considered.
   zh:
     name: 杰弗里斯
     base: 发现“完美”的牌。放逐这张牌。
@@ -948,7 +1099,11 @@ core-097: # Zephrys
 core-098: # Heroic Power
   flavour: Pick a power at the door. It's yours for the night.
   voice:
-    cast: With great power... whatever.
+    cast:
+      - With great power... whatever.
+      - Pick your power.
+      - Yours for tonight.
+    activate: Feel the power!
   zh:
     name: 英雄之力
     base: "不可摧毁\n战吼：从14种能力中发现一种。每种能力都是花费其(X)的激活能力。\n(2)探险地图：招募一个永久物。\n(0)生命分流：抽{tapDraw}张牌。受到{tapDamage}点伤害。\n(0)稳固射击：对敌方英雄造成{shot}点伤害。\n(1)牧场：召唤一个突袭衍生物。\n(0)猫咖：召唤一个猫族衍生物。\n(0)点射：穿透。造成{ping}点伤害。\n(1)见证价值：发现一张单位牌。\n(1)缝合：发现两张法力值消耗为({stitchCost})或更低的单位牌。将它们融合。\n(0)全副武装：你的英雄获得{armor}点护甲。\n(1)死吧，虫子：对一个随机敌人造成{insect}点伤害。\n(1)KY头脑风暴：将一张随机KY牌置入你的手牌。使你手牌中所有法术的法力值消耗减少({discount})点。\n(1)采摘：将一张随机水果牌置入你的手牌。其法力值消耗为({fruitCost})。\n(2)终点诡计：发现一张陷阱牌并召唤它。\n({endTimes})末日时刻：发现一张终点牌。每个回合结束时，下一次使用此能力的法力值消耗减少({endTimesCut})点。"
@@ -956,7 +1111,11 @@ core-098: # Heroic Power
 core-099: # Craft a Card
   flavour: Two cards walk in, one card walks out. Glue optional.
   voice:
-    cast: Some assembly required.
+    cast:
+      - Some assembly required.
+      - Glue optional.
+      - Two become one.
+      - Mind the seams.
   zh:
     name: 合成卡牌
     base: 发现2张单位牌。将它们融合，并将融合后的牌置入你的手牌。其法力值消耗为(0)。
@@ -964,9 +1123,15 @@ core-099: # Craft a Card
 core-100: # Ceaseless Void
   flavour: It costs too much, until it costs nothing at all.
   voice:
-    play: Nothing lasts. Except me.
+    play:
+      - Nothing lasts. Except me.
+      - All returns to nothing.
     attack: Unravel.
-    death: Even I... end.
+    death:
+      - Even I... end.
+      - The silence keeps.
+    hurt: A ripple. Nothing more.
+    hit: Be undone.
   zh:
     name: 无尽虚空
     base: "战吼：放逐所有其他永久物。\n在本局对战中，每有一张牌被抽到、打出、消灭或放逐，法力值消耗便减少({discount})点。"

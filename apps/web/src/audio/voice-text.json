@@ -25,12 +25,14 @@
       "cast": "Hoarding is self care."
     },
     "core-006": {
-      "cast": "Drink up, dearie."
+      "cast": "Drink up, dearie.",
+      "startOfTurn": "Another coin, dearie."
     },
     "core-007": {
       "play": "Chitter chitter, click!",
       "attack": "Buzz buzz!",
-      "death": "Click... click..."
+      "death": "Click... click...",
+      "hurt": "Ow. Shell dented."
     },
     "core-008": {
       "play": "Hello. I am very normal.",
@@ -40,10 +42,14 @@
     "core-009": {
       "play": "Ooh! Pretty light! Pretty light!",
       "attack": "Into the light!",
-      "death": "Totally worth it."
+      "death": "Totally worth it.",
+      "startOfTurn": "Everybody, look at me!"
     },
     "core-010": {
-      "cast": "Restock, restock, restock!"
+      "cast": [
+        "Restock, restock, restock!",
+        "Fresh cards, coming fast!"
+      ]
     },
     "core-011": {
       "play": "Outta my way, slowpokes!",
@@ -53,34 +59,47 @@
     "core-012": {
       "play": "Meow. Meow again.",
       "attack": "Double pounce!",
-      "death": "Both of us?"
+      "death": "Both of us?",
+      "hurt": "Hiss! Fur everywhere!"
     },
     "core-013": {
       "play": "Shredder online. Paperwork offline.",
       "attack": "Shredding commenced.",
-      "death": "Warranty void."
+      "death": "Warranty void.",
+      "endOfTurn": "Daily shred initiated."
     },
     "core-014": {
-      "cast": "Defense contract approved."
+      "cast": [
+        "Defense contract approved.",
+        "Brochure included."
+      ]
     },
     "core-015": {
       "play": "Me and my buddy!",
       "attack": "Get 'em, buddy!",
-      "death": "Tell Mister Token goodbye."
+      "death": "Tell Mister Token goodbye.",
+      "hurt": "Ow! Buddy, help!"
     },
     "core-016": {
       "cast": "Nothing personal, pal."
     },
     "core-017": {
-      "cast": "Surf's up! Everybody out!"
+      "cast": [
+        "Surf's up! Everybody out!",
+        "Cowabunga, everyone!"
+      ]
     },
     "core-018": {
-      "cast": "Waste not, want toast."
+      "cast": [
+        "Waste not, want toast.",
+        "Hot crust, coming up!"
+      ]
     },
     "core-019": {
       "play": "Not too big. Not too small.",
       "attack": "Medium smash.",
-      "death": "Should have gone aggro."
+      "death": "Should have gone aggro.",
+      "endOfTurn": "Back to medium."
     },
     "core-020": {
       "play": "Allow me to make a point.",
@@ -88,18 +107,27 @@
       "death": "Pointless."
     },
     "core-021": {
-      "cast": "Oops! Did I trip you?"
+      "cast": [
+        "Oops! Did I trip you?",
+        "Butterfingers! Not me!"
+      ]
     },
     "core-022": {
       "play": "Nom. Nom nom. Cube.",
       "attack": "Cube hungry!",
-      "death": "Indigestion..."
+      "death": "Indigestion...",
+      "hurt": "Cube not food!",
+      "hit": "Cube chew you."
     },
     "core-023": {
-      "cast": "Wait. Haven't we done this?"
+      "cast": [
+        "Wait. Haven't we done this?",
+        "Deja vu again."
+      ]
     },
     "core-024": {
-      "cast": "Synergy! Leverage! Profit!"
+      "cast": "Synergy! Leverage! Profit!",
+      "endOfTurn": "Circle back tomorrow."
     },
     "core-025": {
       "play": "Big. Honest. Boring.",
@@ -107,41 +135,68 @@
       "death": "Fair enough."
     },
     "core-026": {
-      "cast": "Taste the glow!"
+      "cast": [
+        "Taste the glow!",
+        "Lemony destiny!"
+      ]
     },
     "core-027": {
-      "cast": "Mmm. Tastes like pennies."
+      "cast": [
+        "Mmm. Tastes like pennies.",
+        "Glowing from inside."
+      ]
     },
     "core-028": {
-      "cast": "Ships in six to eight weeks."
+      "cast": [
+        "Ships in six to eight weeks.",
+        "Almost the right color."
+      ]
     },
     "core-029": {
-      "cast": "Giga! Bean! Time!"
+      "cast": [
+        "Giga! Bean! Time!",
+        "One bean rules all!"
+      ]
     },
     "core-030": {
       "play": "Shh. I'm filing.",
       "attack": "Shh. This won't hurt.",
-      "death": "Overdue. Forever."
+      "death": "Overdue. Forever.",
+      "hurt": "Mind the bindings!"
     },
     "core-031": {
-      "cast": "Show your work!"
+      "cast": "Show your work!",
+      "endOfTurn": "Now carry the one."
     },
     "core-032": {
       "play": "Silent paws. Sharp claws.",
       "attack": "From the shadows!",
-      "death": "Back to the shadows..."
+      "death": "Back to the shadows...",
+      "afterAttack": "The hunt pays."
     },
     "core-033": {
-      "cast": "Copy that. Copy that. Copy that."
+      "cast": [
+        "Copy that. Copy that. Copy that.",
+        "Duplicate filed."
+      ]
     },
     "core-034": {
-      "cast": "Oops. Also, oops."
+      "cast": [
+        "Oops. Also, oops.",
+        "Nobody signed for this."
+      ]
     },
     "core-035": {
-      "cast": "Lights out, moon's up."
+      "cast": [
+        "Lights out, moon's up.",
+        "The moon blinks."
+      ]
     },
     "core-036": {
-      "cast": "Jammed it! Sorry, not sorry."
+      "cast": [
+        "Jammed it! Sorry, not sorry.",
+        "Have you tried rebooting?"
+      ]
     },
     "core-037": {
       "play": "Finders keepers, dead folks.",
@@ -149,60 +204,96 @@
       "death": "Dig me a nice one."
     },
     "core-038": {
-      "cast": "Faster! Faster! Faster!"
+      "cast": [
+        "Faster! Faster! Faster!",
+        "Speed kills, folks!"
+      ]
     },
     "core-039": {
-      "cast": "Reduce, reuse, replay!"
+      "cast": "Reduce, reuse, replay!",
+      "delayed": "Sorted for recycling!"
     },
     "core-040": {
-      "cast": "Remember us. Remember us."
+      "cast": "Remember us. Remember us.",
+      "startOfTurn": "We keep the tally."
     },
     "core-041": {
       "cast": "Baa. Surprise."
     },
     "core-042": {
-      "cast": "Science has gone too far."
+      "cast": [
+        "Science has gone too far.",
+        "For the greater gene."
+      ]
     },
     "core-043": {
       "play": "Big cat. Bigger problems.",
       "attack": "Big cat pounce!",
-      "death": "Landed on my back?"
+      "death": "Landed on my back?",
+      "hurt": "Rrrow! Not the fur!"
     },
     "core-044": {
-      "cast": "Bullseye, baby."
+      "cast": [
+        "Bullseye, baby.",
+        "One shot. Done."
+      ]
     },
     "core-045": {
       "play": "En garde! And also, en garde!",
       "attack": "Touche!",
-      "death": "Well played. Ow."
+      "death": "Well played. Ow.",
+      "hurt": "A mere scratch!"
     },
     "core-046": {
-      "cast": "Everybody calm down. Forever."
+      "cast": [
+        "Everybody calm down. Forever.",
+        "Hush now. Shrink."
+      ]
     },
     "core-047": {
-      "cast": "A fig a day!"
+      "cast": [
+        "A fig a day!",
+        "Eat up, little one."
+      ]
     },
     "core-048": {
-      "cast": "Reverse card! Everybody!"
+      "cast": [
+        "Reverse card! Everybody!",
+        "Which button is jump?"
+      ]
     },
     "core-049": {
-      "cast": "Hop along. You're mine now."
+      "cast": [
+        "Hop along. You're mine now.",
+        "So soft. So obedient."
+      ]
     },
     "core-050": {
       "play": "Oppa! I'm your biggest fan!",
       "attack": "For my bias!",
-      "death": "Tell my bias goodbye."
+      "death": "Tell my bias goodbye.",
+      "delayed": "You're my bias now!"
     },
     "core-051": {
-      "cast": "Pencils down. Pick one."
+      "cast": [
+        "Pencils down. Pick one.",
+        "Tuition is due."
+      ]
     },
     "core-051-1": {
       "cast": "Blank page energy."
     },
     "core-052": {
-      "play": "Round and round we go!",
+      "play": [
+        "Round and round we go!",
+        "Left foot, right foot!"
+      ],
       "attack": "Wheee!",
-      "death": "So... dizzy..."
+      "death": [
+        "So... dizzy...",
+        "The music stopped."
+      ],
+      "hurt": "Ow! Wrong step!"
     },
     "core-053": {
       "play": "Reno's here! Party's saved!",
@@ -217,7 +308,8 @@
     "core-055": {
       "play": "Hot stuff. Coming through.",
       "attack": "Feel the heat!",
-      "death": "Cooling... off..."
+      "death": "Cooling... off...",
+      "hurt": "Still hot. Still standing."
     },
     "core-056": {
       "play": "Jilliax! Deluxe! Edition!",
@@ -225,33 +317,52 @@
       "death": "Recall notice issued."
     },
     "core-057": {
-      "cast": "Study group, assemble!"
+      "cast": [
+        "Study group, assemble!",
+        "Office hours are open."
+      ]
     },
     "core-058": {
-      "cast": "Fresh tokens, farm to table!"
+      "cast": "Fresh tokens, farm to table!",
+      "startOfTurn": "Up and at 'em!"
     },
     "core-059": {
-      "cast": "Welcome in, whoever you are!"
+      "cast": "Welcome in, whoever you are!",
+      "activate": "A new face arrives."
     },
     "core-060": {
-      "cast": "Mmm, honey. Oh no. Bears."
+      "cast": [
+        "Mmm, honey. Oh no. Bears.",
+        "Bear hugs for everyone!"
+      ]
     },
     "core-061": {
       "play": "Peer review? Rejected.",
       "attack": "Your thesis is wrong.",
-      "death": "My grant... expired."
+      "death": "My grant... expired.",
+      "hurt": "How utterly unscholarly."
     },
     "core-062": {
-      "cast": "Everyone's invited! Bring your friends!"
+      "cast": [
+        "Everyone's invited! Bring your friends!",
+        "Come in, kittens!"
+      ]
     },
     "core-063": {
-      "cast": "New face, who dis?"
+      "cast": [
+        "New face, who dis?",
+        "Just a tiny tuck."
+      ]
     },
     "core-064": {
-      "cast": "You're all special. Mostly you."
+      "cast": [
+        "You're all special. Mostly you.",
+        "Gold stars all round."
+      ]
     },
     "core-065": {
-      "cast": "Hurts so good."
+      "cast": "Hurts so good.",
+      "startOfTurn": "Pick your pain."
     },
     "core-065-1": {
       "play": "Hug me. I dare you.",
@@ -266,7 +377,8 @@
     "core-067": {
       "play": "No cap, this lane's mine.",
       "attack": "It's giving violence.",
-      "death": "I'm literally dead."
+      "death": "I'm literally dead.",
+      "hurt": "Ow, that's so mid."
     },
     "core-068": {
       "play": "Twist and shout! Mostly shout!",
@@ -274,7 +386,10 @@
       "death": "Untwisted..."
     },
     "core-069": {
-      "cast": "Everybody grab a sword!"
+      "cast": [
+        "Everybody grab a sword!",
+        "Fall in, soldiers!"
+      ]
     },
     "core-070": {
       "cast": "This is for everything."
@@ -283,69 +398,125 @@
       "cast": "Unpaid, but motivated!"
     },
     "core-072": {
-      "cast": "Ah, the good old days."
+      "cast": [
+        "Ah, the good old days.",
+        "I remember this one."
+      ]
     },
     "core-073": {
-      "cast": "Nice try. Not today."
+      "cast": [
+        "Nice try. Not today.",
+        "Easy there, big hitter."
+      ]
     },
     "core-074": {
-      "cast": "Unleash the ultimate infestation!"
+      "cast": [
+        "Unleash the ultimate infestation!",
+        "Ghoul mode, engaged!"
+      ]
     },
     "core-075": {
-      "cast": "There's always more in the back."
+      "cast": [
+        "There's always more in the back.",
+        "Never out of stock!"
+      ]
     },
     "core-076": {
-      "cast": "If you build it..."
+      "cast": [
+        "If you build it...",
+        "They come back."
+      ]
     },
     "core-077": {
       "play": "Grading on a curve, people!",
       "attack": "Pop quiz!",
-      "death": "Class... dismissed."
+      "death": "Class... dismissed.",
+      "hurt": "See me after class!"
     },
     "core-078": {
-      "cast": "Full send! No brakes!"
+      "cast": "Full send! No brakes!",
+      "delayed": "Hand's gone, folks!"
     },
     "core-079": {
-      "cast": "Say it twice. Say it twice."
+      "cast": "Say it twice. Say it twice.",
+      "activate": "Once more, softly."
     },
     "core-080": {
-      "cast": "Zao gao! Oh no, oh no!"
+      "cast": [
+        "Zao gao! Oh no, oh no!",
+        "Rice cakes, assemble!"
+      ]
     },
     "core-081": {
       "play": "Bask in my glow, darlings.",
       "attack": "Blinded by beauty!",
-      "death": "Shine on without me."
+      "death": [
+        "Shine on without me.",
+        "My light lives on."
+      ],
+      "hurt": "Not the complexion!"
     },
     "core-082": {
-      "cast": "Pick a number. Any number."
+      "cast": [
+        "Pick a number. Any number.",
+        "I know your answer."
+      ]
     },
     "core-083": {
-      "cast": "Abracadabra! Everything's fancy now!"
+      "cast": [
+        "Abracadabra! Everything's fancy now!",
+        "All that glitters!",
+        "Gold for everybody!"
+      ]
     },
     "core-084": {
-      "cast": "Going long! Go deep!"
+      "cast": [
+        "Going long! Go deep!",
+        "Hut, hut, hike!"
+      ]
     },
     "core-085": {
-      "cast": "No license. No problem."
+      "cast": [
+        "No license. No problem.",
+        "Ethics are optional.",
+        "Hold still, please.",
+        "Science demands it."
+      ]
     },
     "core-086": {
       "play": "Mrow. Don't touch me.",
       "attack": "Hiss!",
-      "death": "You're all mine now."
+      "death": [
+        "You're all mine now.",
+        "Nine lives, darling."
+      ],
+      "hurt": "How dare you. Mrow."
     },
     "core-087": {
-      "cast": "Chaos! Now pocket sized!"
+      "cast": [
+        "Chaos! Now pocket sized!",
+        "Swapsies! No takebacks!",
+        "Your pocket now!"
+      ]
     },
     "core-088": {
-      "cast": "Everybody. Into the void."
+      "cast": [
+        "Everybody. Into the void.",
+        "Fold. Flatten. Gone.",
+        "The universe sighs."
+      ]
     },
     "core-089": {
       "play": "Anyone gonna finish that?",
       "attack": "Fresh meat.",
-      "death": "Finally... full."
+      "death": "Finally... full.",
+      "afterAttack": "Seconds, please."
     },
     "core-090": {
-      "cast": "Just a little pinch."
+      "cast": [
+        "Just a little pinch.",
+        "Share it, darling."
+      ]
     },
     "core-090-1": {
       "cast": "Achoo! Sorry. Achoo!"
@@ -353,24 +524,45 @@
     "core-091": {
       "play": "Trust the science. Please.",
       "attack": "Keep your distance!",
-      "death": "Wash your hands."
+      "death": "Wash your hands.",
+      "startOfTurn": "Daily briefing begins."
     },
     "core-092": {
-      "play": "More! I need more cats!",
+      "play": [
+        "More! I need more cats!",
+        "Which window is yours?"
+      ],
       "attack": "For my lovelies!",
-      "death": "They were going to love me..."
+      "death": [
+        "They were going to love me...",
+        "Who feeds them now?"
+      ],
+      "hurt": "Not near the cats!"
     },
     "core-093": {
-      "cast": "Style points! Grade me!"
+      "cast": [
+        "Style points! Grade me!",
+        "Show me the grades!",
+        "Go for the S!"
+      ],
+      "startOfTurn": "Fresh fodder, folks!"
     },
     "core-093-1": {
       "cast": "Just a little something."
     },
     "core-094": {
-      "cast": "Greed is good. Mostly."
+      "cast": [
+        "Greed is good. Mostly.",
+        "Even is elegant."
+      ]
     },
     "core-095": {
-      "cast": "Roll the dice! Pray nice!"
+      "cast": [
+        "Roll the dice! Pray nice!",
+        "Pull the lever!",
+        "Big money, no whammies!",
+        "Look who showed up!"
+      ]
     },
     "core-095-1": {
       "play": "Chaos golem! Smash everything!",
@@ -378,21 +570,50 @@
       "death": "Order... restored."
     },
     "core-096": {
-      "cast": "Go on. Play your part."
+      "cast": [
+        "Go on. Play your part.",
+        "Exactly as planned.",
+        "Your move. Mine, really.",
+        "Checkmate, quietly.",
+        "You chose this."
+      ]
     },
     "core-097": {
-      "cast": "I know exactly what you need."
+      "cast": [
+        "I know exactly what you need.",
+        "Let me think.",
+        "Perfect. Probably.",
+        "Your wish, considered."
+      ]
     },
     "core-098": {
-      "cast": "With great power... whatever."
+      "cast": [
+        "With great power... whatever.",
+        "Pick your power.",
+        "Yours for tonight."
+      ],
+      "activate": "Feel the power!"
     },
     "core-099": {
-      "cast": "Some assembly required."
+      "cast": [
+        "Some assembly required.",
+        "Glue optional.",
+        "Two become one.",
+        "Mind the seams."
+      ]
     },
     "core-100": {
-      "play": "Nothing lasts. Except me.",
+      "play": [
+        "Nothing lasts. Except me.",
+        "All returns to nothing."
+      ],
       "attack": "Unravel.",
-      "death": "Even I... end."
+      "death": [
+        "Even I... end.",
+        "The silence keeps."
+      ],
+      "hurt": "A ripple. Nothing more.",
+      "hit": "Be undone."
     },
     "core-t-rush": {
       "play": "Go go go go!",
