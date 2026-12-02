@@ -46523,7 +46523,8 @@
     ],
     "runs": [
       "2026-12-02T08:52:12Z,46836660519,claude-6,sonnet+opus,build,5660,medium,infra,infra,10.7,62,15879,1869792,0.6262,7,9,,,18.7,muse,fresh,cap,1",
-      "2026-12-02T08:54:39Z,46832727630,claude-3,opus,build,5670,hard,infra,infra,,,,,,,,,,40.9,claude-3,none,,"
+      "2026-12-02T08:54:39Z,46832727630,claude-3,opus,build,5670,hard,infra,infra,,,,,,,,,,40.9,claude-3,none,,",
+      "2026-12-02T08:53:44Z,46836536432,claude-8,opus,build,5666,hard,infra,infra,20.1,122,33682,4837253,2.4193,1,7,,,93.6,claude-8,fresh,,1"
     ]
   },
   "version": 1
