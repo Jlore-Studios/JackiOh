@@ -20609,6 +20609,14 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "5655": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-02T00:02:43Z",
+      "issue": 5646,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
