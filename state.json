@@ -21029,6 +21029,13 @@
     "5669": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-02T06:57:43Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "Client-only change (one stylesheet, one component, two test files, one ruling note and one spec line); touches no engine, AI, migration, or multi-crate contract, and is far under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
