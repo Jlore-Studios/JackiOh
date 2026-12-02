@@ -21209,9 +21209,9 @@
     "what": "build #5669 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-02T18:09:22Z",
+    "at": "2026-12-02T18:16:37Z",
     "notes": [
-      "night_run: could not finish (GitHubError: POST /repos/Jlore-Studios/JackiOh/issues/5661/comments: HTTP 403: Unable to create comment because issue is locked.)",
+      "night_run: could not finish (GitHubError: POST /repos/Jlore-Studios/JackiOh/issues/5658/comments: HTTP 403: Unable to create comment because issue is locked.)",
       "runner gate: started 0 of 3 waiting run(s); run 46825494626 on main: it waits on nothing this account may approve; run 46827977295 on bot/issue-5194: it waits on nothing this account may approve; run 46827984658 on bot/issue-5198: it waits on nothing this account may approve"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -21910,7 +21910,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-02T18:09:22Z",
+  "loop_tick": "2026-12-02T18:16:37Z",
   "machine_disk": {
     "issue": null,
     "reading": {
