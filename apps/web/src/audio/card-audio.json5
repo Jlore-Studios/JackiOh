@@ -6229,7 +6229,7 @@
       startOfTurn: { voice: "sapi-hero", effect: "gong" },
     },
     "stinkyscapeplusplus-041": { // Coercive Compute Build Out
-      cast: { voice: "snob", effect: ["calmWind", "claudesDatacenterSound", "sparkleTail"] },
+      cast: { voice: "snob", effect: ["calmWind", "summonRelease", "sparkleTail"] },
     },
     "stinkyscapeplusplus-042": { // 5 Year Plan
       cast: { voice: "narrator", effect: ["calmWind", "manaRelease", "sparkleTail"] },

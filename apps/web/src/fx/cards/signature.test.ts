@@ -9,6 +9,7 @@
 // it with the set's first part (#4577), owed theirs. The foundation (#4602) added the set's other
 // forty-two, owed theirs too. R4596000: the set's look and sound (#4596) took its twenty Commanders and Mythics off.
 // R5264500: the held Felinors vs Humans set's sixty-three joined it with its effects table (#5264), owed theirs.
+// The held Stinkyscape++ set's eleven joined it with its effects table (#5689), owed theirs.
 
 import { describe, expect, it } from "vitest";
 
@@ -60,6 +61,10 @@ const SIGNATURE_PENDING: readonly string[] = [
   "felinorsvshumans-115", "felinorsvshumans-147", "felinorsvshumans-167", "felinorsvshumans-173",
   "felinorsvshumans-185", "felinorsvshumans-188", "felinorsvshumans-189", "felinorsvshumans-191",
   "felinorsvshumans-192", "felinorsvshumans-194", "felinorsvshumans-196",
+  // Stinkyscape++
+  "stinkyscapeplusplus-003", "stinkyscapeplusplus-006", "stinkyscapeplusplus-008", "stinkyscapeplusplus-014",
+  "stinkyscapeplusplus-016", "stinkyscapeplusplus-018", "stinkyscapeplusplus-036", "stinkyscapeplusplus-037",
+  "stinkyscapeplusplus-039", "stinkyscapeplusplus-041", "stinkyscapeplusplus-042",
   // Infinite Assault
   "infiniteassault-023", "infiniteassault-024", "infiniteassault-046", "infiniteassault-047", "infiniteassault-070", "infiniteassault-071",
   "infiniteassault-094", "infiniteassault-095", "infiniteassault-118", "infiniteassault-119", "infiniteassault-142", "infiniteassault-143",

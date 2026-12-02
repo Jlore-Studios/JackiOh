@@ -1,7 +1,8 @@
 // R631 (SPEC §10.11 "Music"): the rendered music on disk, its manifest, its size cap, its license
 // record, the cards that play it, and `gen-music.mjs --check`. R1352: every Legendary's and Mythic's
 // own intro, tokens printed so included, over the sets that ship; R2722000: a Mythic's outlasts them all.
-// R4596000: the single-player Infinite Assault set's 44, which never ships to a deck, have theirs too.
+// R4596000: the single-player Infinite Assault set's 44, which never ships to a deck, have theirs too, and the held
+// Stinkyscape++ set's 11 came with its look and sound (#5689), before it ships.
 
 import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, openSync, closeSync, ftruncateSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -149,6 +150,13 @@ describe("R631 the cards that play music", () => {
   it("R5222001 gives every Legendary and Mythic of the Felinors vs Humans set, tokens printed so included, an intro of its own as it ships", () => {
     const cards = introCards(["Felinors vs Humans"]);
     expect(cards).toHaveLength(63);
+    for (const id of cards) expect(MUSIC_CARDS[id]?.intro, id).toBe(`intro-${id}`);
+    for (const id of cards) expect(MUSIC_MANIFEST.files[`intro-${id}`], id).toBeDefined();
+  });
+
+  it("R1352 gives every Legendary and Mythic of the held Stinkyscape++ set an intro of its own, before it ships (#5689)", () => {
+    const cards = introCards(["Stinkyscape++"]);
+    expect(cards).toHaveLength(11);
     for (const id of cards) expect(MUSIC_CARDS[id]?.intro, id).toBe(`intro-${id}`);
     for (const id of cards) expect(MUSIC_MANIFEST.files[`intro-${id}`], id).toBeDefined();
   });
