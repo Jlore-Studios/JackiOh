@@ -20315,6 +20315,8 @@
       "taken_asks": []
     },
     "5648": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-01T22:31:48Z",
@@ -20328,8 +20330,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #5637 from the after-merge spot-check\"} -->\n- ## What changed\n- [CardDetail.tsx](/home/agent-muse/actions-runner-2/_work/_temp/work/item-5643/apps/web/src/cards/inspect/CardDetail.tsx) now renders the complexity level as a tooltip span instead of bare text: when the card has counted lines (`def.loc !== undefined`) and the face model reports a level, the meta `<\u2026\n- [CardDetail.test.tsx](/home/agent-muse/actions-runner-2/_work/_temp/work/item-5643/apps/web/src/cards/inspect/CardDetail.test.tsx) extends the `R5558000 the meta line prints the card's complexity level after its lines of code` test with `toHaveTextContent(complexityWords(level))` and `toHaveAttribu\u2026\n- ## How tested\n- - `pnpm --dir apps/web test src/cards/inspect/CardDetail.test.tsx` \u2014 31/31 passed, including the extended R5558000 tooltip assertions and the unchanged uncounted-card (no-span) and E36 string-helper tests.\n- - `pnpm exec eslint` on both touched files \u2014 clean.\n- - `pnpm --dir apps/web typecheck` \u2014 clean. It OOMed twice on the default Node heap (exit 134, shared-box memory pressure alongside other agents' release builds) and passed with `NODE_OPTIONS=--max-old-space-size=6144`; no type errors in either run.\n- - `cargo jackioh spec check` not run: the only added R-citation is the already-ruled R5558000 (ruling note and proving tests pre-exist, and the file already cited it), so no note/test/citation triple changed; the release tools binary is also absent, which would have meant another ~1 h build.\n- - `git status` confirms only the two planned files changed; no `crates/*`, `spec/`, or other web files touched.\n- ## Decisions\n- Followed the plan exactly with no departures \u2014 it already encoded the right trade-offs (string helper stays for the E36 loop test, `t(...)` rather than a literal English title so `zh-CN` applies, guards mirroring `LocLine`). The maxi-tail read confirmed the same: reuse the existing `LocLine` span p\u2026\n- ## For the reviewer\n- Worth a second look: the conditional renders `detailMetaLine(def, null)` plus a hardcoded `{\" \u00b7 \"}` rather than slicing the old string \u2014 this keeps `textContent` byte-identical by construction, and the passing text-equality tests (`B29 E36 a card with no tags...`) prove it.\n- --- stderr ---\n- muse: workspace root: /home/agent-muse/actions-runner-2/_work/_temp/work/item-5643 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/agent-muse/actions-runner-2/_work/_temp/work/item-5643/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5643,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-02T00:18:53Z",
         "from_run": "46760705828",
         "gates": [
           {
@@ -20388,8 +20393,15 @@
         "source": "build",
         "until": "2026-12-02T00:47:49Z"
       },
+      "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-12-02T00:17:49Z",
+      "run_id": "pending:c3e880c1-1796170702",
+      "runs_on": "night-vm-muse",
       "self_check_findings": [],
+      "started_at": "2026-12-02T00:18:53Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -20403,9 +20415,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T00:02:43Z",
+    "at": "2026-12-02T00:18:53Z",
     "url": "",
-    "what": "build #5646 on claude-8"
+    "what": "review #5648 on muse"
   },
   "last_sweep": {
     "at": "2026-12-02T00:09:21Z",
