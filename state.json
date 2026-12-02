@@ -20462,11 +20462,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-02T02:14:42Z",
+        "at": "2026-12-02T02:50:18Z",
         "difficulty": "hard",
-        "provider": "claude-8",
+        "provider": "claude-7",
         "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #5650, a hard change"
+        "why": "Rule 2, the AI: it changes which lines the beam search keeps and how deep it plays them (crates/ai/src/search.rs)"
       },
       "failures": 0,
       "forced": false,
