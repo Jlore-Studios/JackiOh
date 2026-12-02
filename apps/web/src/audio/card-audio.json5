@@ -3888,7 +3888,6 @@
     },
     "stinkyscapeplus-087": { // Frontier Flora
       cast: { voice: "sapi-critter", effect: "sporePuff" },
-      whenever: { voice: "sapi-critter", effect: "poisonRelease" },
     },
     "stinkyscapeplus-088": { // Colony Watcher
       play: { voice: "guard" },

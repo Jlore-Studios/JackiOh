@@ -8175,8 +8175,9 @@ stinkyscapeplus-086: # Astrophage
 stinkyscapeplus-087: # Frontier Flora
   flavour: Grows where nothing should, and stays because it likes the view.
   voice:
-    cast: Growing on the frontier!
-    whenever: Something's sprouting!
+    cast:
+      - Growing on the frontier!
+      - Something's sprouting!
   zh:
     name: 边疆植物
     base: "活化\n当一艘星舰发射时进化。\n进化：在这张牌上放置{counters}个瘟疫指示物。\n每有一个瘟疫指示物，便拥有3X/3X的属性。"

@@ -3768,8 +3768,10 @@
       "death": "Glowed too bright."
     },
     "stinkyscapeplus-087": {
-      "cast": "Growing on the frontier!",
-      "whenever": "Something's sprouting!"
+      "cast": [
+        "Growing on the frontier!",
+        "Something's sprouting!"
+      ]
     },
     "stinkyscapeplus-088": {
       "play": "Eyes on the colony.",
