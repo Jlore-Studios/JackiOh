@@ -44128,6 +44128,10 @@
       "5668": {
         "at": "2026-12-02T06:34:38Z",
         "why": "Confirmed on main: Next pack remounts the scene (`key={round}`, PackOpening.tsx:1206), so `skipped` is false again; Skip to haul on the sealed pack sets `sealedHaul` and `tear()` hands over the queued opening synchronously (:1103-1106); the auto-tear effect checks `skipped` but never `sealedHaul` (:346), so behind the haul it runs `finishTear(0, false)`, which plays ten tapParchment grains over 90"
+      },
+      "5669": {
+        "at": "2026-12-02T06:34:40Z",
+        "why": "Confirmed on main: the Epic-and-up hover lift (packs.css:210-217) and the hold's `pack-charge` animation (packs.css:259-261) both set `transform` on `.pack-slot__back`, so the animation replaces the 4 px lift when the hold starts; letting go removes the animation, which starts no transition, so the card snaps back from up to 1.08\u00d7 even though R5573000 promises 'a short settle (PACK_CHARGE_SETTLE_M"
       }
     },
     "auto_approved": [
