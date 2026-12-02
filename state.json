@@ -21020,6 +21020,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "5669": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -45309,6 +45312,13 @@
         "at": "2026-12-02T06:34:46Z",
         "number": 5668,
         "title": "Patch: Skip to haul on a sealed pack plays no tear: no ripping sound, no tear buzz and no ray fan behind the haul",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-02T06:34:55Z",
+        "number": 5669,
+        "title": "Patch: a held pack card keeps its lift when the charge starts, and settles back when let go early, as R5573000 says",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
