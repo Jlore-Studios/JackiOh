@@ -437,7 +437,8 @@ function choiceLabel(row: PublicVariantRow, def: CardDef | undefined, radiant: b
 
 /**
  * R4676000: the panel's Choices: one table per kind of choice the card has, its rows by share as the server sends
- * them, each with the deck table's tier chip, Adjusted and, with the ranges shown, its 95% range.
+ * them, each with the deck table's tier chip, Adjusted and, with the ranges shown, its 95% range. R5695000: a line
+ * above them says what a choice is read against, its siblings, since the card's own tier is read otherwise.
  */
 function ChoicesTables({
   variants,
@@ -452,6 +453,9 @@ function ChoicesTables({
 }): ReactElement {
   return (
     <section className="stats-drilldown-section" data-testid={statsTestid.extendedChoices}>
+      <p className="stats-extended-gap" data-testid={statsTestid.extendedChoicesNote}>
+        {t("Each choice is read against the card's other choices of its kind: 50% is even with them. The card's own tier says how strong it is.")}
+      </p>
       {variants.map((group) => (
         <table key={group.kind} className="stats-table stats-extended-table" data-kind={group.kind} data-testid={statsTestid.extendedKind}>
           <caption>{kindTitle(group.kind)}</caption>

@@ -2715,26 +2715,43 @@ pub fn variant_rows(choices: &CardChoices) -> Vec<VariantRow> {
     rows
 }
 
-/// R4676000: a variant's field over every card's `variant_rows`, each against its card's baseline; its
-/// centre is a typical choice's worth, so an even variant plays as typical.
+/// R4676000, R5695000: each of `rows` on `face` with its siblings, `(seen, siblings)`: the seats that played
+/// the card with another choice of the row's kind, every row of the kind added less its own, as `output_sides`
+/// reads an output.
+pub fn variant_sides(rows: &[VariantRow], face: StatsFace) -> Vec<(Tally, Tally)> {
+    rows.iter()
+        .map(|row| {
+            let mut total = Tally::default();
+            for kin in rows.iter().filter(|kin| kin.kind == row.kind) {
+                add_tally(&mut total, &kin.games.on(face));
+            }
+            let seen = row.games.on(face);
+            let siblings = Tally {
+                games: total.games - seen.games,
+                wins: total.wins - seen.wins,
+                draws: total.draws - seen.draws,
+            };
+            (seen, siblings)
+        })
+        .collect()
+}
+
+/// R4676000, R5695000: a variant's field over every card's `variant_rows`, each against its siblings
+/// (`variant_sides`); its centre is how far a typical choice reads from the card's other choices, so one
+/// card's choices sit on one scale.
 pub fn variant_field<'a>(
-    cards: impl IntoIterator<Item = (&'a CardChoices, Tally)>,
+    cards: impl IntoIterator<Item = &'a CardChoices>,
     face: StatsFace,
     drawn_floor: i32,
 ) -> StatsField {
     let drawn_floor = drawn_floor.max(1);
     let lifts: Vec<(f64, f64)> = cards
         .into_iter()
-        .filter(|(_, never)| never.games >= drawn_floor)
-        .flat_map(|(choices, never)| {
-            variant_rows(choices).into_iter().filter_map(move |row| {
-                let seen = row.games.on(face);
-                if seen.games < drawn_floor {
-                    return None;
-                }
-                let delta = win_rate(&seen)? - win_rate(&never)?;
-                Some((delta, delta_noise(&seen, &never)))
-            })
+        .flat_map(|choices| variant_sides(&variant_rows(choices), face))
+        .filter(|(seen, siblings)| seen.games >= drawn_floor && siblings.games >= drawn_floor)
+        .filter_map(|(seen, siblings)| {
+            let delta = win_rate(&seen)? - win_rate(&siblings)?;
+            Some((delta, delta_noise(&seen, &siblings)))
         })
         .collect();
     field_of_lifts(&lifts, ADJUSTED_WIN_RATE_CENTER, drawn_floor)
@@ -2751,12 +2768,18 @@ pub struct VariantFigures {
     pub has_enough_games: bool,
 }
 
-/// R4676000: a variant's figures, `seen` against `never` as R2777000 in `field`, tiered in `StatsFace::band`;
-/// no rate under `field.drawn_floor` baseline games, no tier under as many of its own (R654).
-pub fn variant_figures(seen: &Tally, never: &Tally, face: StatsFace, field: &StatsField) -> VariantFigures {
+/// R4676000: a row's figures, `seen` against its `siblings` (R5695000, R4679000, R4707001) as R2777000 in
+/// `field`, tiered in `StatsFace::band`; no rate under `field.drawn_floor` sibling games, no tier under as many
+/// of its own (R654).
+pub fn variant_figures(
+    seen: &Tally,
+    siblings: &Tally,
+    face: StatsFace,
+    field: &StatsField,
+) -> VariantFigures {
     let has_enough_games = seen.games >= field.drawn_floor.max(1);
-    let adjusted = (never.games >= field.drawn_floor.max(1))
-        .then(|| lift_posterior(seen, never, field))
+    let adjusted = (siblings.games >= field.drawn_floor.max(1))
+        .then(|| lift_posterior(seen, siblings, field))
         .flatten()
         .map(|(mean, variance)| {
             let half = STATS_INTERVAL_Z * variance.sqrt();
@@ -7310,21 +7333,22 @@ mod tests {
 
         #[test]
         fn r4676000_a_variant_that_wins_more_than_its_sibling_reads_above_it() {
-            let never = won(400, 0.45);
             let card = choices(&[
                 ("bounce all units", won(200, 0.60), Tally::default()),
                 ("destroy all enemy units", won(200, 0.50), Tally::default()),
             ]);
-            let field = variant_field([(&card, never)], StatsFace::All, 20);
+            let field = variant_field([&card], StatsFace::All, 20);
             // Too few rows for a field of its own: the prior's centre and spread.
             assert_eq!(field.cards, 0);
-            let rows = variant_rows(&card);
+            let sides = variant_sides(&variant_rows(&card), StatsFace::All);
             let read = |at: usize| {
-                variant_figures(&rows[at].games.on(StatsFace::All), &never, StatsFace::All, &field)
+                let (seen, siblings) = sides[at];
+                variant_figures(&seen, &siblings, StatsFace::All, &field)
             };
             let (better, worse) = (read(0), read(1));
             assert!(better.has_enough_games && worse.has_enough_games);
-            assert!(better.adjusted.unwrap().0 > worse.adjusted.unwrap().0);
+            assert!(better.adjusted.unwrap().0 > ADJUSTED_WIN_RATE_CENTER);
+            assert!(worse.adjusted.unwrap().0 < ADJUSTED_WIN_RATE_CENTER);
             assert!(
                 better.tier.unwrap() <= worse.tier.unwrap(),
                 "{better:?} {worse:?}"
@@ -7333,8 +7357,7 @@ mod tests {
 
         #[test]
         fn r4676000_the_field_is_read_over_every_cards_variants() {
-            // Forty cards, two options each at +4 and +8: the centre is a typical play's 6, so 6 reads even.
-            let never = won(1000, 0.50);
+            // Forty cards, two options each at 54% and 58%: each reads 4 points from its sibling, the centre 0.
             let cards: Vec<CardChoices> = (0..40)
                 .map(|_| {
                     choices(&[
@@ -7343,47 +7366,92 @@ mod tests {
                     ])
                 })
                 .collect();
-            let field = variant_field(cards.iter().map(|card| (card, never)), StatsFace::All, 20);
+            let field = variant_field(&cards, StatsFace::All, 20);
             assert_eq!(field.cards, 80);
-            assert!(close(field.center, 0.06), "{}", field.center);
-            let typical = variant_figures(&won(1000, 0.56), &never, StatsFace::All, &field);
+            assert!(close(field.center, 0.0), "{}", field.center);
+            assert!(field.spread > ADJUSTED_FIELD_SPREAD_FLOOR, "{}", field.spread);
+            let typical = variant_figures(&won(1000, 0.56), &won(1000, 0.56), StatsFace::All, &field);
             assert!(close(typical.adjusted.unwrap().0, ADJUSTED_WIN_RATE_CENTER));
-            // A card with too few never-drawn games gives the field nothing.
-            let short = variant_field(cards.iter().map(|card| (card, won(19, 0.5))), StatsFace::All, 20);
-            assert_eq!(short.cards, 0);
+            // A card with one choice has no sibling, and gives the field nothing.
+            let lone: Vec<CardChoices> = (0..40)
+                .map(|_| choices(&[("a", won(1000, 0.54), Tally::default())]))
+                .collect();
+            assert_eq!(variant_field(&lone, StatsFace::All, 20).cards, 0);
         }
 
         #[test]
         fn r4676000_a_variant_below_the_floor_reads_none_and_faces_split_them() {
-            let never = won(400, 0.5);
-            let card = choices(&[("a", won(30, 0.6), won(10, 0.4))]);
-            let field = variant_field([(&card, never)], StatsFace::All, 20);
-            let row = &variant_rows(&card)[0];
+            let card = choices(&[
+                ("a", won(30, 0.6), won(10, 0.4)),
+                ("b", won(40, 0.5), won(40, 0.5)),
+            ]);
+            let field = variant_field([&card], StatsFace::All, 20);
+            let rows = variant_rows(&card);
+            let read = |face: StatsFace| {
+                let (seen, siblings) = variant_sides(&rows, face)[0];
+                variant_figures(&seen, &siblings, face, &field)
+            };
             // All reads both faces' 40 seats; Normal its 10, below the floor: no tier.
-            let all = variant_figures(&row.games.on(StatsFace::All), &never, StatsFace::All, &field);
+            let all = read(StatsFace::All);
             assert_eq!(all.games, 40);
             assert!(all.has_enough_games && all.tier.is_some());
-            let normal = variant_figures(
-                &row.games.on(StatsFace::Normal),
-                &never,
-                StatsFace::Normal,
-                &field,
-            );
+            let normal = read(StatsFace::Normal);
             assert_eq!(normal.games, 10);
             assert!(!normal.has_enough_games);
             assert_eq!(normal.tier, None);
-            let radiant = variant_figures(
-                &row.games.on(StatsFace::Radiant),
-                &never,
-                StatsFace::Radiant,
-                &field,
-            );
+            let radiant = read(StatsFace::Radiant);
             assert_eq!(radiant.games, 30);
             assert!(radiant.adjusted.unwrap().0 > normal.adjusted.unwrap().0);
-            // A card with too few never-drawn games reads no rate at all.
+            // A row with too few sibling games reads no rate at all.
             let short = variant_figures(&won(30, 0.6), &won(19, 0.5), StatsFace::All, &field);
             assert_eq!(short.adjusted, None);
             assert_eq!(short.tier, None);
+        }
+
+        #[test]
+        fn r5695000_a_card_that_wins_whenever_it_is_played_reads_its_choices_against_each_other() {
+            // Travertine's case: every play wins far more than a game it is never drawn in, Embiggened or not.
+            // Read against the never-drawn games each option read S; against each other the even pair reads
+            // even, and an option ahead of its sibling reads above it and the sibling below.
+            let even = choices(&[
+                ("Embiggened", won(400, 0.70), Tally::default()),
+                ("Not Embiggened", won(400, 0.70), Tally::default()),
+            ]);
+            let lopsided = choices(&[
+                ("Embiggened", won(400, 0.78), Tally::default()),
+                ("Not Embiggened", won(400, 0.62), Tally::default()),
+            ]);
+            let mut cards = vec![even.clone(), lopsided.clone()];
+            cards.extend((0..40).map(|_| {
+                choices(&[
+                    ("Embiggened", won(400, 0.53), Tally::default()),
+                    ("Not Embiggened", won(400, 0.47), Tally::default()),
+                ])
+            }));
+            let field = variant_field(&cards, StatsFace::All, 20);
+            assert!(field.cards >= ADJUSTED_FIELD_MIN_CARDS);
+            let read = |card: &CardChoices| -> Vec<VariantFigures> {
+                variant_sides(&variant_rows(card), StatsFace::All)
+                    .iter()
+                    .map(|(seen, siblings)| variant_figures(seen, siblings, StatsFace::All, &field))
+                    .collect()
+            };
+            for row in read(&even) {
+                assert!(
+                    close(row.adjusted.unwrap().0, ADJUSTED_WIN_RATE_CENTER),
+                    "{row:?}"
+                );
+                assert!(matches!(row.tier, Some(CardTier::B | CardTier::C)), "{row:?}");
+            }
+            let lopsided = read(&lopsided);
+            let (embiggened, not) = (lopsided[0].adjusted.unwrap(), lopsided[1].adjusted.unwrap());
+            assert!(embiggened.0 > ADJUSTED_WIN_RATE_CENTER && not.0 < ADJUSTED_WIN_RATE_CENTER);
+            assert!(close(
+                embiggened.0 - ADJUSTED_WIN_RATE_CENTER,
+                ADJUSTED_WIN_RATE_CENTER - not.0
+            ));
+            assert_eq!(lopsided[0].tier, Some(CardTier::S));
+            assert_eq!(lopsided[1].tier, Some(CardTier::F));
         }
     }
 

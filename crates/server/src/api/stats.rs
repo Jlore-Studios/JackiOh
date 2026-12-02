@@ -99,10 +99,11 @@ use jackioh_engine::wire::stats::{
     WindowRequest, WindowSource, WindowedCreated, WindowedGames, WindowedReport, add_created, add_stats,
     card_family, card_stats_of, card_window, collapse_gameless, created_face_adjusted, created_face_field,
     created_face_side, face_adjusted, face_drills_of, face_side, face_stats_field, hall_of_fame,
-    held_adjusted, major_line_versions, not_drawn, output_field, output_figures, patch_windows, play_rate,
+    held_adjusted, major_line_versions, output_field, output_figures, patch_windows, play_rate,
     play_version_figures, radiant_gap, rolled_field, rolled_figures, round_share, seen, sources_of,
     stats_field, swing_baseline, swing_report, tier_in, variant_field, variant_figures, variant_rows,
-    wilson_interval, win_rate, windowed_card_stats, windowed_game_figures, windowed_swing_rows,
+    variant_sides, wilson_interval, win_rate, windowed_card_stats, windowed_game_figures,
+    windowed_swing_rows,
 };
 use jackioh_engine::{
     CardCost, CardDef, CardDefs, Pilot, WinRateTable, made_by_a_rule, win_rates_from_report,
@@ -880,34 +881,32 @@ pub struct PublicRolledGroup {
     pub rows: Vec<PublicRolledRow>,
 }
 
-/// R4676000: a card's baseline, the games a variant is read against, and its played games on `face`, a
-/// variant's share's denominator: a deck card's never-drawn games and plays, or a Created card no deck held
-/// its copies made and never used (R2089000) and its used ones.
-fn variant_sides(report: &WindowedReport, id: &str, face: StatsFace) -> Option<(Tally, Tally)> {
+/// R4676000: a card's played games on `face`, a variant's share's denominator: a deck card's plays, or a
+/// Created card's used copies (R2089000).
+fn card_plays(report: &WindowedReport, id: &str, face: StatsFace) -> Option<Tally> {
     if let Some(card) = report.card(id) {
-        let played = match face {
+        return Some(match face {
             StatsFace::All => card.stats.played,
             StatsFace::Normal => card.stats.played_normal,
             StatsFace::Radiant => card.stats.played_radiant,
-        };
-        return Some((not_drawn(&card.stats), played));
+        });
     }
     let row = report.created.iter().find(|row| row.stats.card == id)?;
-    let used = match face {
+    Some(match face {
         StatsFace::All => row.stats.created_played,
         StatsFace::Normal | StatsFace::Radiant => created_face_side(&row.stats, face),
-    };
-    Some((row.stats.created_not_played, used))
+    })
 }
 
-/// R4676000: the card's choices on `face` over the windowed report, each read against the variant field of
-/// every card of the report the catalog holds, whatever the page filters (`variant_field`). A row with no
-/// games on the face is left out, and so is a kind left with none.
+/// R4676000: the card's choices on `face` over the windowed report, each read against its siblings
+/// (R5695000, `variant_sides`) in the variant field of every card of the report the catalog holds, whatever the
+/// page filters (`variant_field`). A row with no games on the face is left out, and so is a kind left with
+/// none.
 fn card_variants(app: &App, report: &WindowedReport, id: &str, face: StatsFace) -> Vec<PublicVariantGroup> {
     let Some(choices) = report.choices.get(id) else {
         return Vec::new();
     };
-    let Some((never, played)) = variant_sides(report, id, face) else {
+    let Some(played) = card_plays(report, id, face) else {
         return Vec::new();
     };
     let floor = i32::try_from(CARD_STATS_MIN_SAMPLE).unwrap_or(i32::MAX);
@@ -916,17 +915,18 @@ fn card_variants(app: &App, report: &WindowedReport, id: &str, face: StatsFace) 
             .choices
             .iter()
             .filter(|(card, _)| app.catalog.defs.contains_key(*card))
-            .filter_map(|(card, choices)| Some((choices, variant_sides(report, card, face)?.0))),
+            .map(|(_, choices)| choices),
         face,
         floor,
     );
+    let rows = variant_rows(choices);
+    let sides = variant_sides(&rows, face);
     let mut groups: Vec<PublicVariantGroup> = Vec::new();
-    for row in variant_rows(choices) {
-        let seen = row.games.on(face);
+    for (row, (seen, siblings)) in rows.into_iter().zip(sides) {
         if seen.games == 0 {
             continue;
         }
-        let figures = variant_figures(&seen, &never, face, &field);
+        let figures = variant_figures(&seen, &siblings, face, &field);
         let public = PublicVariantRow {
             options: row.options(),
             key: row.key,
