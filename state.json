@@ -21026,15 +21026,8 @@
       "taken_asks": []
     },
     "5669": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46826206007",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-02T06:57:52Z",
-        "until": "2026-12-02T07:27:52Z"
-      },
       "difficulty_by": {
         "at": "2026-12-02T06:57:43Z",
         "difficulty": "medium",
@@ -21053,10 +21046,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd apps/web/src/packs && grep -n \\\"pack-slot__back\\\\|data-holding\\\\|pack-charge\\\\|--charge\\\\|motion-fast\\\\|pack-slot-lift\\\" packs.css | head -80; grep -n \\\"cancelHold\\\\|data-holding\\\\|ho\u2026\n- Bash: {\"command\": \"cat spec/rulings/R5573000.md; grep -n \\\"R5573000\\\\|R5569000\\\" -r spec/pending spec/14* 2>/dev/null | head; ls spec | head -50\"}\n- Bash: {\"command\": \"sed -n 140,290p packs.css; sed -n 430,455p packs.css\"}\n- Bash: {\"command\": \"sed -n 225,250p PackOpening.tsx; sed -n 495,565p PackOpening.tsx; sed -n 745,860p PackOpening.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669; grep -rn \\\"motion-fast:\\\" apps/web/src --include=*.css | head -3; grep -n \\\"chargeTimer\\\\|finishTimer\\\" apps/web/src/packs/PackOpening.tsx; sed\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669; grep -n \\\"it(\\\\|describe(\\\\|^import\\\\|glow\\\" e2e/cypress/component/pack-opening.cy.tsx | head -60; grep -rn \\\"pack-slot__back\\\\|data-holding\\\" \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669; sed -n 1,135p e2e/cypress/component/pack-opening.cy.tsx; sed -n 255,282p e2e/cypress/component/pack-opening.cy.tsx; grep -rn \\\"css?raw\\\\|packs.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669/apps/web/src; sed -n 215,275p packs/PackObject.test.tsx; sed -n 95,125p motion.test.ts; grep -n \\\"readSheet\\\" packs/PackObject.test.tsx | head -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669/apps/web/src; sed -n 1,20p motion.test.ts; sed -n 125,200p motion.test.ts; sed -n 165,185p packs/PackObject.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669; grep -rn \\\"realHover\\\\|cypress-real-events\\\" e2e/package.json e2e/cypress | head -3; grep -rn \\\"focus-visible\\\\|\\\\.focus()\\\" e2e/cypress/compon\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669; grep -l \\\"cy.tsx\\\" spec/rulings/*.md | head -3; sed -n 1,12p $(grep -l \\\"cy.tsx\\\" spec/rulings/*.md | head -1); sed -n 1,40p apps/web/src/cards\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669/apps/web/src; grep -n \\\"\\\\.cf-back {\\\" -A12 cards/*.css | head -30; grep -n \\\"pack-slot__back\\\\|flip(\\\" packs/PackOpening.test.tsx | grep -v \\\"g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669; sed -n 202,226p e2e/cypress/component/pack-opening.cy.tsx; sed -n 337,350p e2e/cypress/component/pack-opening.cy.tsx; grep -n \\\"slotsDelay\\\\|ta\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5669; echo \\\"Plan drafted in final message: inner .pack-slot__charge layer in back; data-settling state in PackOpening.tsx; CSS pack-charge-settle; t\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client-only change (one stylesheet, one component, two test files, one ruling note and one spec line); touches no engine, AI, migration, or multi-crate contract, and is far under 40 files.\"} --> ## Goal A sealed Epic, Legendary or Mythic pack card keeps it\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-02T06:38:13Z",
       "owner_why": "it plans it",
@@ -21069,9 +21061,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-02T06:34:58Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46826206007",
+      "run_id": "pending:db7b5281-1796194905",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-02T06:38:13Z",
+      "started_at": "2026-12-02T07:02:25Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -21109,9 +21101,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T07:01:31Z",
+    "at": "2026-12-02T07:02:25Z",
     "url": "",
-    "what": "build #5668 on claude-3"
+    "what": "build #5669 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-02T06:45:00Z",
