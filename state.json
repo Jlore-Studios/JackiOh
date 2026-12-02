@@ -45633,15 +45633,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-02T02:11:28Z,claude-8,ping,before,46792642200,73,2026-12-02T02:30:00Z,,,allowed,100,,",
-      "2026-12-02T02:12:15Z,claude-8,stream,call,46792642200,74,2026-12-02T02:30:00Z,,,allowed,100,,",
-      "2026-12-02T02:12:45Z,claude-8,stream,call,46792642200,75,2026-12-02T02:30:00Z,,,allowed,100,,"
-    ],
-    "runs": [
-      "2026-12-02T02:13:11Z,46792642200,claude-8,opus,review,5650,hard,reviewed,,1.7,12,10083,445982,0.8716,73,75,,,,,none,,1"
-    ]
-  },
   "version": 1
 }
