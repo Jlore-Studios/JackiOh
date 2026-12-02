@@ -40,7 +40,7 @@ describe("R5050000: a unit holding gear is drawn as a Starship is", () => {
         <CardFace face={face} layout="full" />
       </CardDefsProvider>,
     );
-    expect(container.querySelector(".cf-text-base")?.textContent).toContain("Equip them into this");
+    expect(container.querySelector(".cf-text-base")?.textContent).toContain("Each is equipped into this");
     const gear = screen.getByTestId(EQUIPPED_GEAR_TESTID);
     expect(gear.getAttribute("data-host")).toBe(RADI);
     expect(gear.querySelector('[data-term="Equip"]')).not.toBeNull();
