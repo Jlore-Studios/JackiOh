@@ -54,14 +54,15 @@
 //!      R5344005). 1v1 only.
 //!   I19 nothing reaches a Dormant card before it wakes (§6.1 Dormant, §3.2, R1839000; R1839001, R1839002),
 //!      each event's card read off `seams`' run record (R5432000, R5500000); lawful: R1852000, R3539004,
-//!      R3539002, R3554002, R3567000, R4454000, R4454002, R5359001, R4454001 (`slumber_reach_findings`).
+//!      R3539002, R3554002, R3567000, R4454000, R4454002, R5359001, R5575003, R5575002, R4454001
+//!      (`slumber_reach_findings`).
 //!      I14's branches and each Duos duel run it.
 //!   I20 stored damage is what its events say (§4.4, §10.3, R78). Played path only; each Duos duel runs it.
 //!   I21 no Spell changes a Unit Immune to Spells on the field (§6.1, R4453000), its pusher read off the run
 //!      record (R5432000); a face-down card runs as a Trap (M #99's row, R3806000, R4599002); lawful:
-//!      R4508001, R5359001, R4508004, R4599010, R4599014, R4508003; released: R4604005, R4599015, R4604012
-//!      (`immune_reach_findings`). Never reads `restrictions::unaffected_by`; I14's branches and each Duos
-//!      duel run it.
+//!      R4508001, R5359001, R4508004, R4599010, R4599014, R4508003; released: R4604005, R4599015, R4604012,
+//!      R5575004 (`immune_reach_findings`). Never reads `restrictions::unaffected_by`; I14's branches and
+//!      each Duos duel run it.
 //!   I22 every `target` pick is one its source may aim at (§10.5 step 1, R450): no Dormant card (R1839000),
 //!      no face-up Evasive one from a Spell or Field Spell (R781001, R4353002), no face-up card Immune to
 //!      Spells from a Spell (R450); never via `restrictions` or `targeting`. Random draws (R452, R1200) are
@@ -1024,13 +1025,32 @@ fn grows_giga(after: &GameState, event: &GameEvent) -> bool {
     prints || find_instance(after, result_instance_id).is_some_and(crate::giga::is_giga)
 }
 
-/// I19 (R1852000, R5359001): the event after the `fused` at `at`, past a GIGA growth's `bounced`.
+/// I19 (R1852000, R5359001): the event after the `fused` at `at`, past a GIGA growth's bounces (R5575003).
 fn after_fused<'e>(events: &'e [GameEvent], at: usize, after: &GameState) -> Option<&'e GameEvent> {
     let grows = events.get(at).is_some_and(|event| grows_giga(after, event));
-    events
-        .iter()
-        .skip(at + 1)
-        .find(|event| !(grows && matches!(event, GameEvent::Bounced { .. })))
+    let mut bounced: IndexSet<&str> = IndexSet::new();
+    events.iter().skip(at + 1).find(|event| {
+        if !grows {
+            return true;
+        }
+        if let GameEvent::Bounced { instance_id, .. } = event {
+            bounced.insert(instance_id);
+            return false;
+        }
+        !bounce_landing(event).is_some_and(|id| bounced.contains(id))
+    })
+}
+
+/// I19 (R5575003): the card a bounce's landing (`bounce_card`) names.
+fn bounce_landing(event: &GameEvent) -> Option<&str> {
+    match event {
+        GameEvent::AddedToHand { instance_id, .. }
+        | GameEvent::Burned { instance_id, .. }
+        | GameEvent::EnteredGraveyard { instance_id, .. }
+        | GameEvent::Exiled { instance_id, .. }
+        | GameEvent::ShuffledIn { instance_id, .. } => Some(instance_id),
+        _ => None,
+    }
 }
 
 /// I19: the Dormant field cards a step begins with, and the card an answer resumes the Activate of
@@ -1167,7 +1187,7 @@ fn reached_ids(event: &GameEvent) -> Vec<&str> {
 /// - a `controlChanged` or `bounced` after a board `swapped` or `rotated` in the same list (R4454000; R73,
 ///   R14, R88, R3554002);
 /// - a board restore's in the same list (`rolledBack`, R4454002, R4524001);
-/// - a `bounced` after a `fused` making its kept card GIGA (`grows_giga`, R5359001);
+/// - a `bounced` after a `fused` making its kept card GIGA (`grows_giga`, R5359001, R5575003, R5575002);
 /// - a `radiantSet` under Tears of the Kwzki Tree (`radiantWorld`, R3569000, R4454001).
 ///
 /// A board replacement carries nothing (R4599014 is I21's); an event no span covers is no card's (R5432000).
@@ -1193,6 +1213,8 @@ fn slumber_reach_findings(
     let mut carried: IndexSet<&str> = IndexSet::new();
     // R4454000, R4454002, R5359001: the board move each list made so far, by span (R5500000).
     let mut windows: IndexMap<usize, BoardMove> = IndexMap::new();
+    // R5575002: an unspanned growth's window, until a span begins.
+    let mut unspanned_grow = false;
     // R4454001: under Tears of the Kwzki Tree every card is Radiant, the Dormant ones too (R3569000).
     let radiant_world = after.radiant_world == Some(true);
     for (at, event) in events.iter().enumerate() {
@@ -1201,6 +1223,7 @@ fn slumber_reach_findings(
         if let Some(span) = span.filter(|_| grows_giga(after, event)) {
             windows.insert(span, BoardMove::Grow);
         }
+        unspanned_grow = span.is_none() && (unspanned_grow || grows_giga(after, event));
         if let Some(moved) = board_move(event) {
             if let Some(span) = span {
                 windows.insert(span, moved);
@@ -1229,7 +1252,10 @@ fn slumber_reach_findings(
             SpanBy::Card(card) => Some(card),
             SpanBy::Game(_) => None,
         });
-        let window = span.and_then(|span| windows.get(&span)).copied();
+        let window = match span {
+            Some(span) => windows.get(&span).copied(),
+            None => unspanned_grow.then_some(BoardMove::Grow),
+        };
         let carries = matches!(
             window,
             Some(BoardMove::Carry | BoardMove::Restore | BoardMove::Grow)
@@ -1331,8 +1357,49 @@ struct ImmuneMark {
     own: bool,
     /// R4604005: the side it stands on as the step begins, which a `rolledBack` may restore.
     side: PlayerId,
+    /// R5575004: the turn starts ending its immunity (`immunity_lapses`).
+    lapses: Vec<Lapse>,
     /// R5560001: the aura cards giving it the immunity.
     auras: Vec<String>,
+}
+
+/// I21, R5575004: the turn start ending one grant of Immune to Spells.
+#[derive(Clone, Copy, Debug)]
+enum Lapse {
+    /// "This turn" (R4587000).
+    Turn,
+    /// "For N turns" (R5237001): the caster's `starts`-th.
+    Started { player: PlayerId, starts: i32 },
+}
+
+/// I21, R5575004: when `unit`'s Immune to Spells lapses, if only timed grants hold it.
+fn immunity_lapses(state: &GameState, unit: &CardInstance) -> Vec<Lapse> {
+    let mut lapses: Vec<Lapse> = Vec::new();
+    if crate::effects::turn_buff::turn_buff_of(state, unit)
+        .is_some_and(|held| has_keyword(&held.keywords, KeywordKind::ImmuneToSpells))
+    {
+        lapses.push(Lapse::Turn);
+    }
+    lapses.extend(
+        crate::effects::turn_buff::timed_buffs_of(state, unit)
+            .into_iter()
+            .filter(|held| has_keyword(&held.keywords, KeywordKind::ImmuneToSpells))
+            .map(|held| Lapse::Started {
+                player: held.player,
+                starts: held.until_turns_started - state.players[held.player].turns_started,
+            }),
+    );
+    if lapses.is_empty() {
+        return lapses;
+    }
+    let mut without = state.clone();
+    if let Some(card) = crate::state::find_instance_mut(&mut without, &unit.id) {
+        card.turn_buff = None;
+        card.timed_buffs = None;
+    }
+    let immune_without = find_instance(&without, &unit.id)
+        .is_some_and(|card| AuraTable::new(&without).unit_has(card, KeywordKind::ImmuneToSpells));
+    if immune_without { Vec::new() } else { lapses }
 }
 
 /// I21: the step's starting Units Immune to Spells, and the cards then face-down, which run as Traps.
@@ -1386,6 +1453,7 @@ fn immune_step(state: &GameState) -> ImmuneStep {
                     Zone::Field { player, .. } => player,
                     _ => unit.controller,
                 },
+                lapses: immunity_lapses(state, unit),
                 auras,
             };
             (unit.id.clone(), mark)
@@ -1442,7 +1510,8 @@ fn runs_a_spell(state: &GameState, card: &RunCard, set: &IndexSet<String>, fired
 /// - a `radiantSet` under Tears of the Kwzki Tree (R4508003, R4454001).
 ///
 /// A card announced face-down or fired in the step runs as a Trap (R4599002). A Unit is free once moved off
-/// the field (R4599015), Nerfed out of its immunity (R4604012) or every aura card giving it left (R5560001); a
+/// the field (R4599015), Nerfed out of its immunity (R4604012), past its grants' turn start (R5575004) or
+/// every aura card giving it left (R5560001); a
 /// `rolledBack` releases its sides' Units off the field at the end (R4604005, R4524001). Judged only if still
 /// on the field and immune after the step, or gone with its own keywords immune; nothing without a `before`.
 /// Draws nothing.
@@ -1498,8 +1567,29 @@ fn immune_reach_findings(
     // R4508001: the board move each list made so far, by span.
     let mut windows: IndexMap<usize, BoardMove> = IndexMap::new();
     let mut released: IndexSet<&str> = IndexSet::new();
+    let mut started: Vec<(PlayerId, i32)> = PLAYER_IDS.into_iter().map(|player| (player, 0)).collect();
     let mut left: IndexSet<&str> = IndexSet::new();
     for (at, event) in events.iter().enumerate() {
+        // R5575004: a Unit is released once every grant holding it has lapsed.
+        if let GameEvent::TurnStarted { player, .. } = event {
+            for (seat, count) in &mut started {
+                *count += i32::from(seat == player);
+            }
+            released.extend(
+                step.marks
+                    .iter()
+                    .filter(|(_, mark)| {
+                        !mark.lapses.is_empty()
+                            && mark.lapses.iter().all(|lapse| match *lapse {
+                                Lapse::Turn => true,
+                                Lapse::Started { player, starts } => started
+                                    .iter()
+                                    .any(|(seat, count)| *seat == player && *count >= starts),
+                            })
+                    })
+                    .map(|(id, _)| id.as_str()),
+            );
+        }
         let span = log.span_at(at);
         // R5359001: a GIGA growth's bounces are the board's rule; the `fused` is judged as any event.
         if let Some(span) = span.filter(|_| grows_giga(after, event)) {

@@ -2240,10 +2240,12 @@ pub fn check_carried(paths: &PatchPaths) -> anyhow::Result<Vec<String>> {
         let version = version.as_str();
         let snapshot: jackioh_engine::CardDefs = serde_json::from_str(&snapshot_text(&snapshot))
             .with_context(|| format!("{version}'s snapshot is not a catalog"))?;
+        let beside = carried_beside(&snapshot);
         let shipped = jackioh_cards::shipped_catalog(version);
         problems.extend(carried_problems(
             version,
             &snapshot,
+            &beside,
             shipped.map(jackioh_engine::ShippedCatalog::defs),
             |id| jackioh_cards::has_script_at(version, id),
         ));
@@ -2264,6 +2266,29 @@ pub fn check_carried(paths: &PatchPaths) -> anyhow::Result<Vec<String>> {
         }
     }
     Ok(problems)
+}
+
+/// R5575000: the entries a carried version holds beside `snapshot`, the catalog as it shipped: every
+/// entry one of its cards' `refs` names that it lacks, and those their own `refs` name in turn, each at
+/// the build's definition, in the order found. An id the build's catalog lacks is none. Read off the
+/// snapshot itself, apart from how the build carries it, so `check_carried` holds the build to it.
+fn carried_beside(snapshot: &jackioh_engine::CardDefs) -> jackioh_engine::CardDefs {
+    let mut todo: Vec<String> = snapshot
+        .values()
+        .flat_map(|def| def.refs.iter().flatten().cloned())
+        .collect();
+    let mut beside = jackioh_engine::CardDefs::new();
+    while let Some(id) = todo.pop() {
+        if snapshot.contains_key(&id) || beside.contains_key(&id) {
+            continue;
+        }
+        let Some(def) = jackioh_cards::CATALOG.get(&id) else {
+            continue;
+        };
+        todo.extend(def.refs.iter().flatten().cloned());
+        beside.insert(id, def.clone());
+    }
+    beside
 }
 
 /// R5558000: a version from `SIMPLE_LISTS_FROM` on (`from_reached`) whose kept lists lack the simple
@@ -2360,11 +2385,13 @@ fn carried_lists_problem(
 }
 
 /// R767000: how `carried`, the definitions a build folds `version`'s games under, falls short of
-/// `snapshot`, the catalog as `version` shipped it: not carried at all, a card missing on either side
-/// or out of order, a definition that differs, or a card with no script on that version.
+/// `snapshot`, the catalog as `version` shipped it, and `beside`, the entries its cards' `refs` name that
+/// it lacks (R5575000): not carried at all, a card missing on either side or out of order, a definition
+/// that differs, or a card with no script on that version.
 fn carried_problems(
     version: &str,
     snapshot: &jackioh_engine::CardDefs,
+    beside: &jackioh_engine::CardDefs,
     carried: Option<&jackioh_engine::CardDefs>,
     has_script: impl Fn(&str) -> bool,
 ) -> Vec<String> {
@@ -2379,10 +2406,26 @@ fn carried_problems(
             "{version}: \"{id}\" is in its snapshot but not carried (R767000)"
         ));
     }
-    for id in carried.keys().filter(|id| !snapshot.contains_key(*id)) {
+    for id in carried
+        .keys()
+        .filter(|id| !snapshot.contains_key(*id) && !beside.contains_key(*id))
+    {
         problems.push(format!(
             "{version}: \"{id}\" is carried but not in its snapshot (R767000)"
         ));
+    }
+    for (id, def) in beside {
+        match carried.get(id) {
+            None => problems.push(format!(
+                "{version}: \"{id}\", which its cards' refs name, is not carried (R5575000)"
+            )),
+            Some(held) if serde_json::to_string(def).ok() != serde_json::to_string(held).ok() => {
+                problems.push(format!(
+                    "{version}: \"{id}\" is carried beside its snapshot unlike the build's definition (R5575000)"
+                ));
+            }
+            Some(_) => {}
+        }
     }
     let shared: Vec<&String> = snapshot.keys().filter(|id| carried.contains_key(*id)).collect();
     let carried_order: Vec<&String> = carried.keys().filter(|id| snapshot.contains_key(*id)).collect();
@@ -7572,8 +7615,8 @@ mod tests {
     /// R767000: every older shipped version is carried, whole, for the replays of games played on it.
     mod r767000_carried {
         use super::super::{
-            carried_problems, carried_table_problem, check_carried, check_kept_keys, kept_key_problems,
-            patch_paths, repo_root,
+            carried_beside, carried_problems, carried_table_problem, check_carried, check_kept_keys,
+            kept_key_problems, patch_paths, repo_root,
         };
 
         fn pick(ids: &[&str]) -> jackioh_engine::CardDefs {
@@ -7625,7 +7668,13 @@ mod tests {
         fn r767000_names_an_uncarried_version_a_card_carried_otherwise_out_of_order_or_without_a_script() {
             let snapshot = pick(&["core-001", "core-002", "core-003"]);
             let named = |carried: Option<&jackioh_engine::CardDefs>, has_script: fn(&str) -> bool| {
-                carried_problems("v-old", &snapshot, carried, has_script)
+                carried_problems(
+                    "v-old",
+                    &snapshot,
+                    &jackioh_engine::CardDefs::new(),
+                    carried,
+                    has_script,
+                )
             };
             assert!(named(Some(&snapshot), |_| true).is_empty());
 
@@ -7673,6 +7722,54 @@ mod tests {
             assert!(
                 scriptless[0].contains("\"core-003\" has no script on it"),
                 "{scriptless:?}"
+            );
+        }
+
+        #[test]
+        fn r5575000_a_card_carried_beside_its_snapshot_passes_only_when_its_cards_refs_name_it() {
+            // FvH #178 makes a token of Infinite Assault, a single-player set no snapshot holds (R1420).
+            let snapshot = pick(&["felinorsvshumans-178"]);
+            let beside = carried_beside(&snapshot);
+            assert_eq!(
+                beside.keys().collect::<Vec<_>>(),
+                ["infiniteassault-041-1"],
+                "{beside:?}"
+            );
+            let whole = pick(&["felinorsvshumans-178", "infiniteassault-041-1"]);
+            let problems = carried_problems("v-old", &snapshot, &beside, Some(&whole), |_| true);
+            assert!(problems.is_empty(), "{problems:?}");
+
+            let lacking = carried_problems("v-old", &snapshot, &beside, Some(&snapshot), |_| true);
+            assert_eq!(lacking.len(), 1, "{lacking:?}");
+            assert!(
+                lacking[0].contains("\"infiniteassault-041-1\", which its cards' refs name, is not carried")
+                    && lacking[0].contains("R5575000"),
+                "{lacking:?}"
+            );
+
+            let mut changed = whole.clone();
+            if let Some(def) = changed.get_mut("infiniteassault-041-1") {
+                def.name.push_str(" (old)");
+            }
+            let differs = carried_problems("v-old", &snapshot, &beside, Some(&changed), |_| true);
+            assert_eq!(differs.len(), 1, "{differs:?}");
+            assert!(
+                differs[0]
+                    .contains("\"infiniteassault-041-1\" is carried beside its snapshot unlike the build's"),
+                "{differs:?}"
+            );
+
+            let unnamed = carried_problems(
+                "v-old",
+                &snapshot,
+                &jackioh_engine::CardDefs::new(),
+                Some(&whole),
+                |_| true,
+            );
+            assert_eq!(unnamed.len(), 1, "{unnamed:?}");
+            assert!(
+                unnamed[0].contains("\"infiniteassault-041-1\" is carried but not in its snapshot"),
+                "{unnamed:?}"
             );
         }
 

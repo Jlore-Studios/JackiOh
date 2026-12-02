@@ -2527,8 +2527,11 @@ const TURN_STAMP_KEYS: [&str; 4] = ["summonedTurn", "frozen", "since", "launched
 
 /// R5344002 (issue #5344, fuzz seed 17681): the costs a memory notes, a card's cost as it stood, left out
 /// as well: S #112 Job Application notes its resume's cost now (R1854002), (9997) for a Travertine Stack
-/// lowered by 2, a price the measure reads on the card itself (`from_a_price`).
-const NOTED_COST_KEYS: [&str; 1] = ["resumeCost"];
+/// lowered by 2, a price the measure reads on the card itself (`from_a_price`). R5575001 (issue #5575,
+/// fuzz seed 7601 of the handicapped wave): and a `differentCostsInTurn` goal notes the price of each card
+/// played this turn (`memory.quest.costs`, R1854002), (9999) for a Travertine Stack played on infinite
+/// mana (R3548004). Only the quest memory names a key `costs`.
+const NOTED_COST_KEYS: [&str; 2] = ["resumeCost", "costs"];
 
 pub(crate) fn largest_in_json(value: &Value) -> i64 {
     match value {
@@ -5385,6 +5388,44 @@ pub(crate) mod tests {
             assert!(largest_number(None, card) < GROWTH_NUMBER_BOUND, "{card:?}");
             card.memory.insert("times".to_string(), json!(9997));
             assert_eq!(largest_number(None, card), 9997);
+        }
+
+        /// R5575001 (issue #5575, fuzz seed 7601 of the handicapped wave): S #112 Job Application's
+        /// Interview goal "Play 2 cards of different costs in one turn" notes each play's price in its
+        /// quest memory (R1854002), (9999) for a FvH #16.1 Travertine Stack played on infinite mana
+        /// (R3548004): a price, not a growth. The same number as the quest's progress still is one.
+        #[test]
+        fn r5575001_the_costs_a_quest_notes_of_this_turn_s_plays_are_prices() {
+            register_all();
+            let _preview = preview_every_set();
+            let begun = begin_game(&create_game(&CreateGameOptions {
+                seed: "jackioh-fuzz-1".to_string(),
+                decks: decks_for_seed(1),
+                ..CreateGameOptions::default()
+            }));
+            let mut state = begun.state.clone();
+            let card = &mut state.players[PlayerId::P1].library[0];
+            *card = CardInstance {
+                def_id: "stinkyscape-112".to_string(),
+                ..card.clone()
+            };
+            let quest = |progress: i64| {
+                json!({
+                    "active": ["behavioral"],
+                    "auras": [],
+                    "costs": { "behavioral": { "costs": [9999], "turn": 12 } },
+                    "done": ["resume"],
+                    "progress": { "behavioral": progress, "resume": 0 },
+                    "stage": 2,
+                    "waiting": [],
+                })
+            };
+            card.memory.insert("quest".to_string(), quest(0));
+            assert!(largest_number(None, card) < GROWTH_NUMBER_BOUND, "{card:?}");
+            assert!(weigh(&[], &state)[1] < GROWTH_NUMBER_BOUND);
+            let card = &mut state.players[PlayerId::P1].library[0];
+            card.memory.insert("quest".to_string(), quest(9999));
+            assert_eq!(largest_number(None, card), 9999);
         }
 
         #[test]

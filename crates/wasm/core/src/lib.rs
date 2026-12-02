@@ -1707,16 +1707,17 @@ mod assault_body_tests {
                 .iter()
                 .all(|card| card.id.starts_with("infiniteassault-"))
         );
-        // A carried version's snapshot holds no Assault card (R1420: only the sets that ship), so it
-        // answers the build's own content, twelve Commanders and all, and an open attempt folds on.
+        // A carried version's snapshot holds no Assault card (R1420: only the sets that ship), and beside
+        // it only the Assault tokens its cards make (R5575000), so it answers the build's own content,
+        // twelve Commanders and all, and an open attempt folds on.
         let carried = jackioh_cards::carried_versions();
         let version = carried.last().expect("the build carries a version");
         let shipped = jackioh_cards::shipped_catalog(version).expect("a carried version's catalog");
         assert!(
             shipped
                 .defs()
-                .keys()
-                .all(|id| !id.starts_with("infiniteassault-"))
+                .values()
+                .all(|def| !def.id.starts_with("infiniteassault-") || def.is_token())
         );
         let at: jackioh_run::AssaultContent =
             serde_json::from_str(&assault_content_at(&serde_json::to_string(version).unwrap()).unwrap())

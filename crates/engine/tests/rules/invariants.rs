@@ -3163,6 +3163,99 @@ mod i19 {
         );
     }
 
+    /// R5575003 (Duos fuzz seed 1388): a hull's GIGA growth bounces what it covers before its
+    /// `starshipFused`; I19 passes the bounces' landings, not another card's.
+    #[test]
+    fn r5575003_a_hull_s_fuse_frees_it_past_its_growth_s_bounces_and_their_landings() {
+        let (before, hull) = dormant_board("r5575003-i19-hull");
+        let mut after = before.clone();
+        find_instance_mut(&mut after, &hull).expect("the hull").giga = Some(true);
+        let other = put(&mut after, "fx-2", slot(P1, Row::Units, 3), json!({})).id;
+        let docked: GameEvent = json_as(json!({
+            "type": "starshipFused",
+            "player": "p2",
+            "instanceId": hull,
+            "pieceId": "i19-piece",
+            "defId": "fx-3",
+            "pieces": 1,
+        }));
+        let landed = |kind: &str, id: &str| -> GameEvent {
+            match kind {
+                "addedToHand" => json_as(json!({
+                    "type": "addedToHand", "player": "p1", "instanceId": id, "defId": "fx-2",
+                })),
+                _ => json_as(json!({ "type": kind, "instanceId": id, "defId": "fx-2", "owner": "p1" })),
+            }
+        };
+        for landing in [
+            vec![landed("addedToHand", &other)],
+            vec![landed("burned", &other), landed("enteredGraveyard", &other)],
+        ] {
+            let grown: Vec<GameEvent> = [
+                fused_event("i19-piece", &hull, "fx-21"),
+                bounced_event(&other, "fx-2", "p1"),
+            ]
+            .into_iter()
+            .chain(landing)
+            .chain([docked.clone()])
+            .collect();
+            assert_eq!(i19(&before, &grown, &after), Vec::<String>::new());
+        }
+        // Another card's landing hides the `starshipFused`.
+        let stray = [
+            fused_event("i19-piece", &hull, "fx-21"),
+            bounced_event(&other, "fx-2", "p1"),
+            landed("addedToHand", "i19-drawn"),
+            docked,
+        ];
+        only(
+            &i19(&before, &stray, &after),
+            &hull,
+            &["I19 reached Dormant", "fused"],
+        );
+    }
+
+    /// R5575002 (fuzz seed 11151): an Equip's unspanned fuse growing its host GIGA may bounce a Dormant
+    /// card until a span begins.
+    #[test]
+    fn r5575002_a_giga_growth_no_span_covers_bounces_a_dormant_card_and_i19_allows_it() {
+        let (before, id) = dormant_board("r5575002-i19");
+        let mut after = before.clone();
+        let mut card = find_instance(&after, &id).expect("the Dormant card").clone();
+        move_to_zone(
+            &mut after,
+            &mut card,
+            OffFieldZone::Hand,
+            MoveToZoneOptions::default(),
+        );
+        let kept = grown_giga(&mut after, 1);
+        let grows = fused_event("i19-equip", &kept, "fx-1");
+        let bounce = bounced_event(&id, "fx-21", "p2");
+        let added: GameEvent = json_as(json!({
+            "type": "addedToHand",
+            "player": "p2",
+            "instanceId": "i19-other",
+            "defId": "fx-1",
+        }));
+        assert_eq!(
+            i19(&before, &[grows.clone(), added.clone(), bounce.clone()], &after),
+            Vec::<String>::new()
+        );
+        // A span ends the window.
+        only(
+            &i19(&before, &[grows.clone(), marker("fx-1"), bounce.clone()], &after),
+            &id,
+            &["I19 reached Dormant", "bounced", "in fx-1's run"],
+        );
+        // A fuse growing nothing opens none.
+        find_instance_mut(&mut after, &kept).expect("the kept card").giga = None;
+        only(
+            &i19(&before, &[grows, bounce], &after),
+            &id,
+            &["I19 reached Dormant", "bounced", "in no card's run"],
+        );
+    }
+
     #[test]
     fn i19_the_countdown_awaken_and_a_dormant_card_s_own_launch_are_lawful() {
         let mut s = board(
@@ -5828,6 +5921,114 @@ mod i21 {
             &i21(&state, &[marker(SPELL), nerf], &state),
             &id,
             &["I21", "degraded"],
+        );
+    }
+
+    /// R5575004 (handicapped fuzz seed 2603): a Spell after the turn start ending a timed grant of Immune to
+    /// Spells (FvH #7 Whimsy!) is no reach; before it, or on a Unit immune by its own keyword, it is.
+    #[test]
+    fn r5575004_once_a_turn_s_start_ends_a_timed_grant_of_immune_to_spells_a_spell_s_reach_is_lawful() {
+        let immune = || vec![Keyword::ImmuneToSpells];
+        let timed = |state: &GameState, turns: i32| jackioh_engine::TimedBuff {
+            player: P1,
+            until_turns_started: state.players[P1].turns_started + turns,
+            attack: 0,
+            keywords: immune(),
+        };
+        let turn_started = |player: &str| -> GameEvent {
+            json_as(json!({ "type": "turnStarted", "player": player, "turn": 2 }))
+        };
+        let granted = |id: &str| -> GameEvent {
+            json_as(
+                json!({ "type": "keywordGranted", "instanceId": id, "keyword": { "kind": "Immune to Spells" } }),
+            )
+        };
+        let board = |def_id: &str, seed: &str| {
+            let mut state = playing(seed);
+            let id = put(&mut state, def_id, slot(P2, Row::Units, 1), json!({})).id;
+            let buff = timed(&state, 1);
+            find_instance_mut(&mut state, &id).expect("the Unit").timed_buffs = Some(vec![buff]);
+            // The Spell's new grant holds the Unit immune.
+            let mut after = state.clone();
+            after.players[P1].turns_started += 1;
+            let again = timed(&after, 1);
+            find_instance_mut(&mut after, &id).expect("the Unit").timed_buffs = Some(vec![again]);
+            (state, after, id)
+        };
+        let (before, after, id) = board(PLAIN, "r5575004");
+        assert!(
+            unit_has(
+                &before,
+                find_instance(&before, &id).expect("the Unit"),
+                KeywordKind::ImmuneToSpells
+            ),
+            "the timed grant holds the Unit immune as the step begins"
+        );
+        assert_eq!(
+            i21(
+                &before,
+                &[turn_started("p1"), marker(SPELL), granted(&id)],
+                &after
+            ),
+            Vec::<String>::new()
+        );
+        only(
+            &i21(
+                &before,
+                &[marker(SPELL), granted(&id), turn_started("p1")],
+                &after,
+            ),
+            &id,
+            &["I21", "keywordGranted"],
+        );
+        only(
+            &i21(
+                &before,
+                &[turn_started("p2"), marker(SPELL), granted(&id)],
+                &after,
+            ),
+            &id,
+            &["I21", "keywordGranted"],
+        );
+        let (before, after, id) = board(IMMUNE, "r5575004-own");
+        only(
+            &i21(
+                &before,
+                &[turn_started("p1"), marker(SPELL), granted(&id)],
+                &after,
+            ),
+            &id,
+            &["I21", "keywordGranted"],
+        );
+        // "This turn": either player's turn start ends it.
+        let (mut before, mut after, id) = board(PLAIN, "r5575004-turn");
+        for state in [&mut before, &mut after] {
+            let card = find_instance_mut(state, &id).expect("the Unit");
+            card.timed_buffs = None;
+        }
+        let this_turn = jackioh_engine::TurnBuff {
+            turn: before.turn,
+            attack: 0,
+            keywords: immune(),
+        };
+        find_instance_mut(&mut before, &id).expect("the Unit").turn_buff = Some(this_turn.clone());
+        after.turn = before.turn + 1;
+        find_instance_mut(&mut after, &id).expect("the Unit").turn_buff = Some(jackioh_engine::TurnBuff {
+            turn: after.turn,
+            ..this_turn
+        });
+        assert_eq!(
+            i21(
+                &before,
+                &[turn_started("p2"), marker(SPELL), granted(&id)],
+                &after
+            ),
+            Vec::<String>::new()
+        );
+        only(
+            &i21(&before, &[marker(SPELL), granted(&id)], &after),
+            &id,
+            &["I21", "keywordGranted"],
         );
     }
 
