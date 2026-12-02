@@ -46245,6 +46245,9 @@
     "readings": [
       "2026-12-02T06:24:17Z,muse,usage-command,before,46824047126,1,2026-12-02T07:28:00Z,31,2026-12-07T00:00:00Z,allowed,100,100,",
       "2026-12-02T06:25:58Z,muse,usage-command,after,46824047126,2,2026-12-02T07:28:00Z,32,2026-12-07T00:00:00Z,allowed,100,100,"
+    ],
+    "runs": [
+      "2026-12-02T06:25:58Z,46824047126,muse,muse-spark-1.3-contributor,plan,5666,medium,planned,,1.5,0,0,0,,1,2,31,32,1,,none,,1"
     ]
   },
   "version": 1
