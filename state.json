@@ -18080,11 +18080,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-3",
       "merge_owner_gave_up": {
-        "at": "2026-12-01T14:03:42Z",
-        "provider": "claude-1",
-        "sha": "0bd4d54d69876e83225e14c7c9484bb1eab2321a"
+        "at": "2026-12-02T00:00:45Z",
+        "provider": "claude-3",
+        "sha": "80ae91a5d8f140ec3ca82b2f092df5f7fd8a16b6"
       },
       "pending_request": false,
       "provider": "claude-3",
