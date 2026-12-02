@@ -21016,13 +21016,30 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "5667": {
+      "action": "plan",
+      "asks": [],
+      "in_lane": true,
+      "kind": "build",
+      "live": "planning",
+      "owner": "muse",
+      "owner_since": "2026-12-02T06:30:42Z",
+      "owner_why": "it plans it",
+      "pending_request": false,
+      "provider": "muse",
+      "run_id": "pending:535e7d36-1796193006",
+      "runs_on": "night-vm-muse",
+      "started_at": "2026-12-02T06:30:42Z",
+      "stop_requested": false,
+      "taken_asks": []
     }
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T06:21:47Z",
+    "at": "2026-12-02T06:30:42Z",
     "url": "",
-    "what": "plan #5666 on muse"
+    "what": "plan #5667 on muse"
   },
   "last_sweep": {
     "at": "2026-12-02T06:19:45Z",
