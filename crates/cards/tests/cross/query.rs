@@ -1310,15 +1310,12 @@ mod the_named_pools_spec_cards_3804 {
     }
 }
 
-/// R5680001 (superseding R3869002's name match): the Miner pool reads the Miner tag, so S #62 to #66 are its
-/// members while Stinkyscape++ is held, and with the set open its six Miners join them but S++ #5 Mineral
-/// Launcher, whose name holds "Miner", does not.
+/// R5680001: the Miner pool reads the tag, not the name.
 mod r5680001_the_miner_pool_reads_the_tag {
     use super::*;
     use jackioh_cards::query::miners;
     use jackioh_engine::testkit::preview_sets;
 
-    /// S #62 to #66, Miner mk1 to mk5.
     const SHIPPED_MINERS: [&str; 5] = [
         "stinkyscape-062",
         "stinkyscape-063",
@@ -1326,7 +1323,6 @@ mod r5680001_the_miner_pool_reads_the_tag {
         "stinkyscape-065",
         "stinkyscape-066",
     ];
-    /// S++ #13 to #18, the set's six Miners.
     const HELD_MINERS: [&str; 6] = [
         "stinkyscapeplusplus-013",
         "stinkyscapeplusplus-014",

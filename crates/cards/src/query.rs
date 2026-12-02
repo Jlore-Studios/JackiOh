@@ -129,8 +129,7 @@ pub fn war_doctrines() -> CardQuery {
     }
 }
 
-/// R5680001 (superseding R3869002's name match): the non-token cards tagged Miner, S #62 to #66 and the
-/// Stinkyscape++ Miners, from the sets that ship, so S++ #5 Mineral Launcher, whose name holds "Miner", is none.
+/// R5680001: the non-token cards tagged Miner, from the sets that ship.
 pub fn miners() -> CardQuery {
     CardQuery {
         tags: Some(vec![Tag::Miner]),

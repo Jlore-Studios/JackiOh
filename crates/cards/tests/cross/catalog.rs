@@ -14354,9 +14354,7 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
     ),
 ];
 
-/// R5680000: the held Stinkyscape++ set (docs/stinkyscape-plus-plus-set.md SPP1, §8.15): 43 cards and the two
-/// Waters, written by the foundation (#5680) for every entry; a card part corrects its row where its build
-/// decided otherwise.
+/// R5680000: the held Stinkyscape++ set (§8.15).
 const STINKYSCAPE_PLUS_PLUS: &[SpecRow] = &[
     row(
         "1",
@@ -15343,7 +15341,6 @@ mod r5680000_every_stinkyscape_plus_plus_entry_equals_its_fixture_row_while_the_
         assert_eq!(fixture_report(SetName::StinkyscapePlusPlus), "");
     }
 
-    /// R5680000: the foundation (#5680) wrote every entry of the held set, its 43 cards and its two Waters.
     #[test]
     fn r5680000_the_foundation_wrote_every_entry_of_the_held_set() {
         let census = census_of("Stinkyscape++");
@@ -15974,8 +15971,7 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
         }
         assert_eq!(printed, expected);
         // §7 prints a designer rarity on tokens of Meditative (keyed apart: their indices repeat Classic+ ones),
-        // S (R1857000), TG #39.1 (R2194000), S+ (R3535000), FvH (R5235000) and S++ (R5680000): every printed
-        // rarity is a token's.
+        // S (R1857000), TG #39.1 (R2194000), S+ (R3535000), FvH (R5235000), S++: every printed rarity is a token's.
         assert!(
             entries()
                 .into_iter()
@@ -16641,7 +16637,6 @@ mod the_tags_issue_1837_moves_r1837000 {
                     "stinkyscapeplus-t-tears-of-the-kwzki-tree",
                     "stinkyscapeplus-t-the-enigmata",
                 ]),
-                // R5680000: S++ #39 Coda Aeterna.
                 landed(&["stinkyscapeplusplus-039"]),
             ]
             .concat()
@@ -16700,7 +16695,6 @@ mod the_tags_issue_1837_moves_r1837000 {
                 strings(&["core-026", "core-027", "core-028", "core-029"]),
                 // S+'s #69, #69.1.
                 landed(&["stinkyscapeplus-069", "stinkyscapeplus-069-1"]),
-                // R5680000: S++ #25 Jelly Bean Crumb.
                 landed(&["stinkyscapeplusplus-025"]),
                 landed(&["traininggrounds-027", "traininggrounds-050"]),
             ]
@@ -16708,8 +16702,7 @@ mod the_tags_issue_1837_moves_r1837000 {
         );
         // A Jelly Bean is a card named one; each Other-Origins card is a token an Otherworldly card adds, its
         // maker named: Otherworldly Removal's three and each of S #10 to #12's three (maker: the card whose
-        // number the token's carries). R3535000: S+'s #69 and #69.1 carry the tag under other names, and
-        // R5680000: S++ #25 Jelly Bean Crumb.
+        // number the token's carries). R3535000: S+'s #69 and #69.1 and S++ #25 carry the tag under other names.
         let mut beans: Vec<String> = entries()
             .into_iter()
             .filter(|entry| {

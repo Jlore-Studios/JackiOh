@@ -814,9 +814,7 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("felinorsvshumans-187", KEYWORD),
         ("felinorsvshumans-186", KEYWORD),
         ("felinorsvshumans-161", KEYWORD),
-        // R5680000: the held Stinkyscape++ fixed numbers (docs/stinkyscape-plus-plus-set.md SPP2): #12's
-        // Embiggened price, #19's Activate 2, #22's Durability 4 and its probes' names, #23's probe and its
-        // Echo X−1, #40's Armor 10 stance, #42's plan, years and fused prices, and Heavy Water's raise and cap.
+        // R5680000: the held Stinkyscape++ fixed numbers.
         ("stinkyscapeplusplus-012", PRICE),
         ("stinkyscapeplusplus-019", KEYWORD),
         ("stinkyscapeplusplus-022", KEYWORD),

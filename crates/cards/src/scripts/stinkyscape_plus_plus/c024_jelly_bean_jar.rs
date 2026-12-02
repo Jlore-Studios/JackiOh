@@ -1,5 +1,4 @@
-//! STUB (#5680): SPEC §8.15 S++ #24 Jelly Bean Jar. S04 (#5685) replaces this stub with the card's script and its
-//! tests, by its §8.15 row and docs/stinkyscape-plus-plus-set.md SPP2; until then both faces run an empty script.
+//! STUB (#5680): S04 (#5685) builds it.
 
 use jackioh_engine::prelude::*;
 

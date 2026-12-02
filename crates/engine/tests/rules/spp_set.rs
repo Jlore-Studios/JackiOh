@@ -1,11 +1,8 @@
-//! F #5680's set (docs/stinkyscape-plus-plus-set.md SPP1, SPP3; R5680000 to R5680002): the Stinkyscape++
-//! row, held while wave 1 builds it; the Miner tag; and `ResourceDef.rolls`, which keeps the set's two
-//! Waters out of every roll over all Resources while a pool that names one still gains it, with the Ice
-//! Miners' table. Resource tests use `fixtures/resources.rs` plus a non-rolling fixture Resource.
+//! F #5680 (R5680000 to R5680002): the held Stinkyscape++ row, the Miner tag and `ResourceDef.rolls`.
 
 use jackioh_engine::config::ICE_MINER_ODDS;
 use jackioh_engine::effects::gain_resources;
-use jackioh_engine::resources::{resource_def_ids, roll_resource};
+use jackioh_engine::resources::{resource_def_ids, roll_ice_miner, roll_resource};
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::{SET_TABLE, SetRow, SetStage, set_row, shadow_ban_ceiling};
 
@@ -14,20 +11,16 @@ use crate::rules::fixtures::harness::{json_of, run_effect, setup_catalog};
 use crate::rules::fixtures::resources::{RARE, RESOURCES, resources_catalog};
 
 const SPP: SetName = SetName::StinkyscapePlusPlus;
-/// How the set is written (SPP1).
 const SPP_NAME: &str = "Stinkyscape++";
 const SEGMENT: &str = "stinkyscapeplusplus";
 const ABBREVIATION: &str = "S++";
-/// Stinkyscape's and Stinkyscape+'s share (SPP1).
 const SHARE: (usize, usize) = (1, 5);
-/// SPP1: the set's non-token cards.
 const NON_TOKEN_CARDS: usize = 43;
-/// SPP1: a fifth of `NON_TOKEN_CARDS`, rounded down.
 const SHADOW_BAN_CEILING: usize = 8;
 
 /// A fixture Resource that never rolls (`rolls: false`), as the set's Water.
 const STILL_WATER: &str = "fx-res-still-water";
-/// Its §5 index among the fixtures (`fixtures/resources.rs` takes 18410 to 18416).
+/// Past `fixtures/resources.rs`'s indices.
 const STILL_WATER_INDEX: i32 = 18417;
 /// Rolls over all Resources the roll test draws.
 const ROLLS: usize = 2000;
@@ -38,6 +31,10 @@ const WATER_PERCENT: i32 = 75;
 const HEAVY_WATER_PERCENT: i32 = 25;
 const WATER: &str = "stinkyscapeplusplus-t-water";
 const HEAVY_WATER: &str = "stinkyscapeplusplus-t-heavy-water";
+/// How far the Water share of `ROLLS` plain rolls may stray from `WATER_PERCENT`.
+const ODDS_SLACK: i32 = 4;
+/// Extra rolls a strongly lucky (or, negated, unlucky) Ice Miner takes.
+const LUCK: i32 = 12;
 
 mod r5680000_the_set_is_held_while_wave_1_builds_it {
     use super::*;
@@ -214,5 +211,25 @@ mod r5680002_a_resource_that_never_rolls {
             vec![(WATER, WATER_PERCENT), (HEAVY_WATER, HEAVY_WATER_PERCENT)]
         );
         assert_eq!(table.iter().map(|(_, percent)| percent).sum::<i32>(), ODDS_TOTAL);
+    }
+
+    /// R5680002: an Ice Miner's roll gives only the two Waters, about 3 in 4 Water with no luck; a positive
+    /// net luck keeps Heavy Water, a negative one Water.
+    #[test]
+    fn r5680002_an_ice_miner_rolls_water_or_heavy_water_by_its_luck() {
+        let mut rng = Rng::new("r5680002-ice", 0);
+        let plain: Vec<String> = (0..ROLLS).map(|_| roll_ice_miner(&mut rng, 0)).collect();
+        assert!(plain.iter().all(|id| id == WATER || id == HEAVY_WATER));
+        let waters = plain.iter().filter(|id| *id == WATER).count();
+        let percent = i32::try_from(waters * 100 / ROLLS).unwrap_or_default();
+        assert!((percent - WATER_PERCENT).abs() <= ODDS_SLACK, "{percent}% Water");
+        let lucky = (0..ROLLS)
+            .filter(|_| roll_ice_miner(&mut rng, LUCK) == HEAVY_WATER)
+            .count();
+        let unlucky = (0..ROLLS)
+            .filter(|_| roll_ice_miner(&mut rng, -LUCK) == WATER)
+            .count();
+        assert!(lucky > ROLLS * 9 / 10, "{lucky} Heavy Waters at Lucky {LUCK}");
+        assert!(unlucky > ROLLS * 9 / 10, "{unlucky} Waters at Unlucky {LUCK}");
     }
 }
