@@ -20697,6 +20697,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "5660": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -44939,6 +44942,13 @@
         "at": "2026-12-02T04:59:09Z",
         "number": 5659,
         "title": "Patch: answering a friend request or daily challenge anywhere in the tab takes its toast away, as the sender's take-back already does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-02T04:59:16Z",
+        "number": 5660,
+        "title": "Patch: leaving a board also cuts a Unit's attack pick-up line and the crowd's roar it started, so neither plays over the menus or holds the next practice game's AI",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
