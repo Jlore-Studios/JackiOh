@@ -31,6 +31,7 @@ import { DialogClose } from "../../game/Dialog.tsx";
 import { closeInspect, registerDetail, useModalOverlay } from "./store.ts";
 import {
   INSPECT_CLOSE,
+  INSPECT_COMPLEXITY,
   INSPECT_DETAIL,
   INSPECT_FACE_BASE,
   INSPECT_FACE_RADIANT,
@@ -140,6 +141,8 @@ export function CardDetail({
   }, [def.id]);
 
   const base = faceModel({ defId: def.id, def, radiant: false, chinese: easter });
+  // R5558000: the level beside the lines of code carries the LocLine tooltip; an uncounted card shows neither.
+  const showComplexity = def.loc !== undefined && base.complexity !== undefined && base.complexity !== null;
   const radiant = faceModel({ defId: def.id, def, radiant: true, chinese: easter });
   const glossary = mergeGlossary(base.glossary, radiant.glossary);
 
@@ -179,7 +182,17 @@ export function CardDetail({
                 them on a wide, short one such as a 1280x720 desktop (inspect.css). */}
             <div className="inspect-detail-info">
               <p className="inspect-meta" data-loc={def.loc}>
-                {detailMetaLine(def, base.complexity)}
+                {showComplexity ? (
+                  <>
+                    {detailMetaLine(def, null)}
+                    {" · "}
+                    <span data-testid={INSPECT_COMPLEXITY} title={t("From the card's current script")}>
+                      {complexityWords(base.complexity as Complexity)}
+                    </span>
+                  </>
+                ) : (
+                  detailMetaLine(def, base.complexity)
+                )}
               </p>
               <FullScreenButton card={base} worn={own} />
               <DetailRules base={base} radiant={radiant} />
