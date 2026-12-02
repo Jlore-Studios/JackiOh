@@ -20580,11 +20580,11 @@
       "asks": [],
       "died": 0,
       "difficulty_by": {
-        "at": "2026-12-02T09:47:59Z",
+        "at": "2026-12-02T12:22:10Z",
         "difficulty": "hard",
-        "provider": "step-up",
-        "tier": "",
-        "why": "failed 3 times at difficulty:medium"
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "By the rule this is medium (client only, about 15 files, no engine, AI, cross-crate design or migration), but the bot already rated it hard and a rating may not go lower"
       },
       "failures": 0,
       "forced": false,
