@@ -385,6 +385,8 @@ function gapPercent(share: number): string {
 /** R4676001, R4679001, R5692000: the Extended stats panel's sections, in its Segmented's order. */
 type ExtendedSection = "choices" | "outputs" | "outcomes" | "faces";
 const EXTENDED_SECTIONS: readonly ExtendedSection[] = ["choices", "outputs", "outcomes", "faces"];
+/** R5697000: the rows an Extended stats table shows, Relevant only or All; one choice for its tabs, kept as `show=all`. */
+type ExtendedRows = "relevant" | "all";
 
 /** R4676001, R4679001: a section's segment, its name and its test id. */
 function sectionOption(section: ExtendedSection): { label: string; testId: string } {
@@ -491,26 +493,65 @@ function ChoicesTables({
   );
 }
 
+/** R5697000: Relevant only or All, above an Extended stats tab's table. */
+function ExtendedRowsSwitch({ value, onChange }: { value: ExtendedRows; onChange: (rows: ExtendedRows) => void }): ReactElement {
+  return (
+    <Segmented
+      label={t("Rows shown")}
+      value={value}
+      onChange={onChange}
+      options={[
+        { value: "relevant", label: t("Relevant only"), testId: statsTestid.extendedRelevantOnly, className: "stats-view-btn" },
+        { value: "all", label: t("All"), testId: statsTestid.extendedAllRows, className: "stats-view-btn" },
+      ]}
+    />
+  );
+}
+
+/** R5697000: under a table on Relevant only, how many rows it hid, with a link that selects All; nothing when it hid none. */
+function HiddenRowsNote({ text, onShowAll }: { text: string; onShowAll: () => void }): ReactElement {
+  return (
+    <p className="stats-extended-gap" data-testid={statsTestid.extendedHiddenRows}>
+      {text}{" "}
+      <button type="button" className="link-button" data-testid={statsTestid.extendedShowAll} onClick={onShowAll}>
+        {t("Show all")}
+      </button>
+    </p>
+  );
+}
+
 /**
- * R4679001: the panel's Outputs: one row per card the card made or offered, in the server's order, best adjusted
- * first, each with the deck table's Card cell, its name, share, games, tier chip and Adjusted (its 95% range with the
- * ranges shown), and a Discover-like card's Offered and Pick rate. A row opens that card's own drill-down.
+ * R4679001, R5697000: the panel's Outputs: one row per card the card made or offered, in the server's order, best
+ * adjusted first, each with the deck table's Card cell, its name, share, games, tier chip and Adjusted (its 95% range
+ * with the ranges shown), and a Discover-like card's Offered and Pick rate. A row opens that card's own drill-down.
+ * Relevant only shows the rows the server calls `relevant` (an older server's rows, which carry no flag, all are).
  */
 function OutputsTable({
   outputs,
+  rows,
+  onRows,
   showRanges,
   onOpen,
 }: {
   outputs: PublicOutputRow[];
+  rows: ExtendedRows;
+  onRows: (rows: ExtendedRows) => void;
   showRanges: boolean;
   onOpen: (id: string) => void;
 }): ReactElement {
   const titleId = useId();
-  const picks = outputs.some((row) => row.offered !== undefined);
+  const shown = rows === "all" ? outputs : outputs.filter((row) => row.relevant !== false);
+  const hidden = outputs.length - shown.length;
+  const picks = shown.some((row) => row.offered !== undefined);
   return (
     <section className="stats-drilldown-section" data-testid={statsTestid.extendedOutputs}>
+      {outputs.length > 0 && <ExtendedRowsSwitch value={rows} onChange={onRows} />}
       {outputs.length === 0 ? (
         <p className="stats-empty-sub">{t("No outputs recorded yet.")}</p>
+      ) : shown.length === 0 ? (
+        <p className="stats-empty-sub" data-testid={statsTestid.extendedNoneRelevant}>
+          {t("No output has enough games yet.")}
+        </p>
       ) : (
         <TableScroll labeledBy={titleId}>
           <table className="stats-table stats-extended-table">
@@ -530,7 +571,7 @@ function OutputsTable({
               </tr>
             </thead>
             <tbody>
-              {outputs.map((row) => (
+              {shown.map((row) => (
                 <tr
                   key={row.key}
                   className="stats-tr"
@@ -572,6 +613,16 @@ function OutputsTable({
             </tbody>
           </table>
         </TableScroll>
+      )}
+      {hidden > 0 && (
+        <HiddenRowsNote
+          text={
+            hidden === 1
+              ? t("1 output hidden: not enough games")
+              : t("{count} outputs hidden: not enough games", { count: formatNumber(hidden) })
+          }
+          onShowAll={() => onRows("all")}
+        />
       )}
     </section>
   );
@@ -766,6 +817,8 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const [extended, setExtended] = useState<ExtendedSection | null>(() => (initialParams.get("card") ? extendedOf(initialParams) : null));
   // R2895000: the 95% ranges under Win rate and Adjusted, off by default.
   const [showRanges, setShowRanges] = useState(initialParams.get("ranges") === "1");
+  // R5697000: the Extended stats tables' Relevant only or All, kept as `show=all` the way the ranges are.
+  const [extendedRows, setExtendedRows] = useState<ExtendedRows>(initialParams.get("show") === "all" ? "all" : "relevant");
   const [mode, setMode] = useState<StatsMode>(() => modeOf(initialParams));
   // R4673001: the face the Cards and Tokens tabs read, one state for both, as the view and the ranges are.
   const [face, setFace] = useState<StatsFace>(() => faceOf(initialParams));
@@ -863,6 +916,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     if (mode !== DEFAULT_MODE) params.set("mode", mode);
     if (face !== DEFAULT_FACE) params.set("face", face);
     if (showRanges) params.set("ranges", "1");
+    if (extendedRows === "all") params.set("show", "all");
 
     const query = params.toString();
     const target = query ? `${paths.stats}?${query}` : paths.stats;
@@ -886,6 +940,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     mode,
     face,
     showRanges,
+    extendedRows,
   ]);
 
   useEffect(() => {
@@ -2834,7 +2889,15 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                           showRanges={showRanges}
                         />
                       )}
-                      {extendedShown === "outputs" && <OutputsTable outputs={drillDownOutputs} showRanges={showRanges} onOpen={openOutput} />}
+                      {extendedShown === "outputs" && (
+                        <OutputsTable
+                          outputs={drillDownOutputs}
+                          rows={extendedRows}
+                          onRows={setExtendedRows}
+                          showRanges={showRanges}
+                          onOpen={openOutput}
+                        />
+                      )}
                       {/* R5692000: what the card rolled has a segment of its own, after Outputs. */}
                       {extendedShown === "outcomes" &&
                         drillDownRolled.map((group) => <RolledTable key={group.kind} group={group} showRanges={showRanges} />)}

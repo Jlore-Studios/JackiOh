@@ -151,6 +151,12 @@ export const statsTestid = {
   extendedOutcomesTab: "stats-extended-outcomes-tab",
   extendedOutputs: "stats-extended-outputs",
   extendedOutputRow: "stats-extended-output-row",
+  // R5697000: the Relevant only and All switch, the hidden rows' line and its Show all, and the message when it hid every row.
+  extendedRelevantOnly: "stats-extended-relevant-only",
+  extendedAllRows: "stats-extended-all-rows",
+  extendedHiddenRows: "stats-extended-hidden-rows",
+  extendedShowAll: "stats-extended-show-all",
+  extendedNoneRelevant: "stats-extended-none-relevant",
   // R4707002: the Outputs segment's rolled outcomes: a table per kind (its `data-kind`) and each row.
   extendedRolled: "stats-extended-rolled",
   extendedRolledRow: "stats-extended-rolled-row",

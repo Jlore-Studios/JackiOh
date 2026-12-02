@@ -5176,6 +5176,16 @@ describe("R4679000 R4679001 Extended stats' Outputs", () => {
     output("classicplus-012-1", "Devour", 0, 40, 0.571, 0.53, "B"),
     output("classicplus-012-2", "Death Boil", 1, 30, 0.429, 0.47, "C"),
   ];
+  /** R5697000: Drone Assembler mk4 made its Drone Interceptor, and a 6-game stray the server calls not relevant. */
+  const DRONES = [
+    { ...output("stinkyscape-t-drone-interceptor", "Drone Interceptor", 1, 1869, 1, 0.55, "A"), relevant: true },
+    { ...output("felinorsvshumans-021", "Scandalous Top Hat", 2, 6, 0, 0.5, null), relevant: false },
+  ];
+  /** R5697000: a card whose every output is a stray. */
+  const STRAYS = [
+    { ...output("felinorsvshumans-021", "Scandalous Top Hat", 2, 6, 0.6, 0.5, null), relevant: false },
+    { ...output("classicplus-012-1", "Devour", 0, 4, 0.4, 0.5, null), relevant: false },
+  ];
 
   function serve(): void {
     vi.stubGlobal(
@@ -5186,7 +5196,16 @@ describe("R4679000 R4679001 Extended stats' Outputs", () => {
         if (url.pathname === "/api/stats/cards") return json(MOCK_CARD_STATS_PROVISIONAL);
         if (url.pathname.startsWith("/api/stats/cards/")) {
           const id = decodeURIComponent(url.pathname.slice("/api/stats/cards/".length));
-          const outputs = id === "meditative-097" ? BLUEPRINTS : id === "classicplus-012" ? PANCAKES : [];
+          const outputs =
+            id === "meditative-097"
+              ? BLUEPRINTS
+              : id === "classicplus-012"
+                ? PANCAKES
+                : id === "stinkyscapeplus-009"
+                  ? DRONES
+                  : id === "core-003"
+                    ? STRAYS
+                    : [];
           return json({ ...MOCK_DRILL_DOWN, face: "all", faces: FACES, variants: [], outputs });
         }
         return json({});
@@ -5323,6 +5342,68 @@ describe("R4679000 R4679001 Extended stats' Outputs", () => {
     at("/stats?card=meditative-097&extended=outputs");
     render(<StatsRoute />);
     await opensSchool((row) => fireEvent.keyDown(row, { key: "Enter" }));
+  });
+
+  const shownKeys = (rows: HTMLElement[]): (string | null)[] => rows.map((one) => one.getAttribute("data-key"));
+
+  it("R5697000 Outputs opens on Relevant only with the relevant rows alone, says how many it hid, and All shows every row in the server's order", async () => {
+    serve();
+    at("/stats?card=stinkyscapeplus-009&extended=outputs");
+    render(<StatsRoute />);
+    const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+    expect(shownKeys(await outputRows(panel))).toEqual(["stinkyscape-t-drone-interceptor"]);
+    expect(within(panel).getByTestId(statsTestid.extendedRelevantOnly)).toHaveAttribute("aria-pressed", "true");
+    expect(within(panel).getByTestId(statsTestid.extendedAllRows)).toHaveAttribute("aria-pressed", "false");
+    expect(within(panel).getByTestId(statsTestid.extendedHiddenRows)).toHaveTextContent("1 output hidden: not enough games");
+    expect(window.location.search).not.toContain("show=");
+
+    // Its link selects All: every row, as the server sent them, and nothing hidden to tell of.
+    fireEvent.click(within(panel).getByTestId(statsTestid.extendedShowAll));
+    expect(within(panel).getByTestId(statsTestid.extendedAllRows)).toHaveAttribute("aria-pressed", "true");
+    expect(shownKeys(await outputRows(panel))).toEqual(["stinkyscape-t-drone-interceptor", "felinorsvshumans-021"]);
+    expect(within(panel).queryByTestId(statsTestid.extendedHiddenRows)).toBeNull();
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get("show")).toBe("all"), SLOW);
+
+    // Relevant only takes it out of the address again.
+    fireEvent.click(within(panel).getByTestId(statsTestid.extendedRelevantOnly));
+    expect(shownKeys(await outputRows(panel))).toEqual(["stinkyscape-t-drone-interceptor"]);
+    await waitFor(() => expect(window.location.search).not.toContain("show="), SLOW);
+    cleanup();
+
+    // Rows from a server that sends no flag, or that hid none, all show, with no line about hidden rows.
+    at("/stats?card=meditative-097&extended=outputs");
+    render(<StatsRoute />);
+    const blueprints = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+    expect(await outputRows(blueprints)).toHaveLength(2);
+    expect(within(blueprints).queryByTestId(statsTestid.extendedHiddenRows)).toBeNull();
+  });
+
+  it("R5697000 show=all opens on All and another card keeps it, and a card whose every row is hidden says so with the count", async () => {
+    serve();
+    at("/stats?card=core-003&extended=outputs");
+    render(<StatsRoute />);
+    const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+    expect(await within(panel).findByTestId(statsTestid.extendedNoneRelevant, undefined, SLOW)).toHaveTextContent(
+      "No output has enough games yet.",
+    );
+    expect(within(panel).queryByTestId(statsTestid.extendedOutputRow)).toBeNull();
+    expect(within(panel).queryByText("No outputs recorded yet.")).toBeNull();
+    expect(within(panel).getByTestId(statsTestid.extendedHiddenRows)).toHaveTextContent("2 outputs hidden: not enough games");
+    fireEvent.click(within(panel).getByTestId(statsTestid.extendedShowAll));
+    expect(shownKeys(await outputRows(panel))).toEqual(["felinorsvshumans-021", "classicplus-012-1"]);
+    expect(within(panel).queryByTestId(statsTestid.extendedNoneRelevant)).toBeNull();
+    cleanup();
+
+    at("/stats?card=stinkyscapeplus-009&extended=outputs&show=all");
+    render(<StatsRoute />);
+    const all = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+    const rows = await outputRows(all);
+    expect(shownKeys(rows)).toEqual(["stinkyscape-t-drone-interceptor", "felinorsvshumans-021"]);
+    expect(within(all).getByTestId(statsTestid.extendedAllRows)).toHaveAttribute("aria-pressed", "true");
+    // Opening an output's own drill-down keeps the choice.
+    fireEvent.click(rows[0]!);
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get("card")).toBe("stinkyscape-t-drone-interceptor"), SLOW);
+    expect(new URLSearchParams(window.location.search).get("show")).toBe("all");
   });
 });
 
