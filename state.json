@@ -20490,6 +20490,8 @@
       }
     },
     "5650": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-01T22:07:18Z",
@@ -20503,8 +20505,11 @@
         "trail": ": \"T=/home/runner/work/JackiOh/JackiOh/target; sed -n 1,14p $T/after-s062.md | cut -c1-600; echo; sed -n 1,8p $T/after-s034.md | cut -c1-300; grep -n \\\"Cleared\\\\|cleared ids\\\" $T/after-s062\u2026\n- Bash: {\"command\": \"grep -n \\\"emit\\\\|json\\\" crates/tools/src/sweep.rs | sed -n 1,40p | grep -n \\\"pass1(\\\\|println\\\\|json\\\" | head -15\", \"description\": \"Check sweep JSON emission\"}\n- said: `sweep --json` runs pass 1 alone. Running it for both cards on the control and after binaries to fill the pass-1 rows.\n- Bash: {\"command\": \"T=/home/runner/work/JackiOh/JackiOh/target; for b in control after; do for id in 034 062; do ( $T/$b-5419 sweep --json felinorsvshumans-$id > $T/$b-p1-$id.jsonl 2> $T/$b-p1-$id.err; echo\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/rulings/R5419001.md'; s=open(p).read()\\nold=\\\"A probe replayed the sweep's own Hard deals of the card (pass 1 and pass 2, both faces, on the release build with\u2026\n- Bash: {\"command\": \"until grep -q \\\"WEB EXIT\\\" /tmp/web-tests.txt; do sleep 15; done; grep -E \\\"Test Files|Tests |WEB EXIT|FAIL|\\u2717|\\u00d7\\\" /tmp/web-tests.txt | head -20\", \"description\": \"Wait for web t\u2026\n- said: Web tutorial and practice tests pass: 44 files, 597 tests. Waiting on the pass-1 runs.\n- Bash: {\"command\": \"echo \\\"- $(date -u +%H:%M) web tutorial/practice vitest 44 files / 597 tests green. After sweeps done (\\\\$T/after-s0*.md). Running pass-1-only --json sweeps for both cards x control/afte\u2026\n- Bash: {\"command\": \"T=/home/runner/work/JackiOh/JackiOh/target; for k in control after; do echo \\\"== $k\\\"; awk '/^## For crates/{f=1} f' $T/$k-s034.md | grep -nE \\\"SHADOW_BAN|SHADOW_WATCH|felinorsvshumans-0\u2026\n- Bash: {\"command\": \"T=/home/runner/work/JackiOh/JackiOh/target; for k in control after; do echo \\\"== $k\\\"; awk '/^## For crates/{f=1} f' $T/$k-s062.md | grep -nE \\\"SHADOW_BAN|SHADOW_WATCH|felinorsvshumans-0\u2026\n- said: Tubbs moves from watched to cleared; Half-True moves from banned to watched. Writing the Sweep paragraphs.\n- Bash: {\"command\": \"python3 - <<'EOF'\\ntubbs = (\\\"**Sweep** (`cargo jackioh sweep felinorsvshumans-062`, both passes, and `--json` for pass 1 alone, run by the control at 990c476a35 and by the branch with a\u2026\n- said: All placeholders are filled. Checking whether `AI_SEARCH` reaches the web (a wire type or snapshot that would need the new fields).\n- Grep: {\"pattern\": \"discountDefIds|AI_SEARCH|aiSearch\", \"path\": \"/home/runner/work/_temp/work/item-5419/apps\", \"output_mode\": \"files_with_matches\"}\n- Grep: {\"pattern\": \"AI_SEARCH|slumber_turn_share|slumberTurnShare\", \"path\": \"/home/runner/work/_temp/work/item-5419/crates/wasm\", \"output_mode\": \"files_with_matches\"}\n- Grep: {\"pattern\": \"slumber_turn_share|discount_lines|slumberTurnShare|discountLines\", \"path\": \"/home/runner/work/_temp/work/item-5419/luau\", \"output_mode\": \"files_with_matches\"}\n- said: Nothing outside the AI crate reads these. Final checks: fmt, spec check, clippy, and the r5419 tests once more after the last comment edits.\n- Bash: {\"command\": \"cargo fmt --check 2>&1 | head -5; echo \\\"fmt exit ${PIPESTATUS[0]}\\\"; T=/home/runner/work/JackiOh/JackiOh/target; $T/after-5419 spec check 2>&1 | tail -3; timeout 1500 cargo clippy -p ja\u2026\n- said: One placeholder left in the Tubbs test's doc comment (`TODO_SCENE`). Fixing it.\n- Bash: {\"command\": \"grep -n \\\"TODO_SCENE\\\" -r crates spec; python3 - <<'EOF'\\np='crates/ai/tests/ai/slumber.rs'; s=open(p).read()\\nold=\\\" /// TODO_SCENE\\\\n\\\"\\nnew=\\\"\\\"\\\" /// Beside State of the Game 2/2 at \u2026\n- Bash: {\"command\": \"head -c 600 crates/tools/comment-density.json; echo; grep -rn \\\"comment-density.json\\\" crates/tools/src/*.rs crates/tools/tests/*.rs | head -3\", \"description\": \"Check what comment-densit\u2026\n- Bash: {\"command\": \"sed -n 1,60p crates/tools/src/comments.rs | grep -v \\\"^use\\\" | head -60\", \"description\": \"Read comment density rules\"}\n- said: A comment-density ratchet guards each crate (`crates/ai` ceiling 240,915 ppm), and I've added comments since the tools suite ran. Checking the current density.\n- Bash: {\"command\": \"T=/home/runner/work/JackiOh/JackiOh/target; $T/after-5419 comments report 2>&1 | grep -E \\\"crates/ai|unit|density\\\" | head -5\", \"description\": \"Report comment density for crates/ai\"}\n- said: 23.95%, under the 24.09% ceiling. Running the tools acceptance scans once more on the final tree.\n- Bash: {\"command\": \"timeout 1500 cargo test -p jackioh-tools --test acceptance 2>&1 | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | grep -E \\\"test result|FAILED|panicked\\\" | head -5\", \"description\": \"Run tools acceptance t\u2026\n- Bash: {\"command\": \"timeout 1500 cargo test -p jackioh-ai --test ai r5419 2>&1 | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | grep -E \\\"test result|^warning|^error\\\"; timeout 900 cargo clippy -p jackioh-ai --all-targets -\u2026\n- said: All green and `git status` shows only the intended files. A last read of the new tests.\n- Bash: {\"command\": \"ps aux | grep -E \\\"5419|arena\\\" | grep -v grep | wc -l; sed -n 99,140p crates/ai/tests/ai/discount_lines.rs\", \"description\": \"Check leftover processes and review new test header\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/tests/ai/discount_lines.rs'; s=open(p).read()\\nold=\\\"\\\"\\\"/// R5419001, R5419002: Half-True Craft a Card's line, each pick of its Discovers searched, and a\u2026\n- said: Final notes update for whoever picks this up next.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstart=s.index('## State'); end=s.index('## Log')\\nstate='''## State\\n\\nBuild run 1 (opus), 2026-12-01/02: DONE, all plan steps car\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='.bot-notes.md'\\nlines=open(p).read().split('\\\\n')\\noq=[i for i,l in enumerate(lines) if l.startswith('## Open questions')][0]\\ntail=lines[oq:]\\nlogs=[l f\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Hard AI rarely plays base Tubbs and Half-True Craft a Card, though neither is banned\"} --> ## Summary Hard now plays all three faces more often. Over both sweep passes, against a control built from the same base on the same seeds: - **Base Tubbs:** \u2026"
       },
       "issue": 5419,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-02T01:13:48Z",
         "from_run": "46756346987",
         "gates": [
           {
@@ -20596,7 +20601,11 @@
         "source": "build",
         "until": "2026-12-02T01:41:38Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-02T01:11:38Z",
+      "run_id": "pending:4b76fbe1-1796174001",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -20615,6 +20624,9 @@
         "provider": "claude-7",
         "run": "46756346987"
       },
+      "started_at": "2026-12-02T01:13:48Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -20628,9 +20640,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T01:13:09Z",
+    "at": "2026-12-02T01:13:48Z",
     "url": "",
-    "what": "review #5590 on claude-1"
+    "what": "review #5650 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-02T01:03:13Z",
