@@ -44,7 +44,7 @@ trap backrow. This file binds every agent, not only Claude.
 
 1. Before a task, read `spec/README.md` and the spec sections and rulings the task touches, and implement
    what the spec states, not what you remember of Hearthstone or Yu-Gi-Oh.
-2. Work BUILD.md in order. A task is done when its acceptance items are green tests.
+2. A task is done when its acceptance items are green tests.
 3. Rulings live in SPEC §11, one note per ruling, `spec/rulings/R<nnnn>.md` (R58 is `R0058.md`). A decision
    the spec does not make follows Hearthstone semantics and gets a note in the same PR, numbered with the
    lowest free in its issue's block (issue N owns R(N×1000) to R(N×1000+999)), and a proving test named after
@@ -56,12 +56,11 @@ trap backrow. This file binds every agent, not only Claude.
    the server and the client share; its `README.md` holds the host contract) are pure: no clock, I/O,
    environment, threads, async, OS randomness, hash-ordered collection or mutable static. Every random draw
    goes through the `Rng` rebuilt from the state's seed and cursor; every player choice is a `PendingChoice`
-   in state. Each crate's `Cargo.toml` takes only `serde`, `serde_json`, `indexmap`, the others of the five
-   (none of the others takes `jackioh-shared`, which takes the engine, the cards, the AI and the run) and,
-   behind a `ts` feature (the engine's, `jackioh-run`'s and `jackioh-shared`'s own, off by default),
-   `ts-rs`; its `clippy.toml` bans what would break purity, tests included. The only statics are the
-   catalog and the script registry, `OnceLock`s set once by `jackioh_cards::register_all()` (the older
-   shipped catalogs a replay folds under among them, each built once on first use; `crates/engine/README.md`,
+   in state. Each takes only `serde`, `serde_json`, `indexmap`, the others of the five (none takes
+   `jackioh-shared`) and `ts-rs` behind a `ts` feature (the engine's, the run's or the shared logic's), and
+   its `clippy.toml` bans what would break purity, tests included (`crates/tools/tests/acceptance.rs` holds
+   both). The only statics are the catalog and the script registry, `OnceLock`s set once by
+   `jackioh_cards::register_all()` (`crates/engine/README.md`,
    Purity, lists them), and the engine's two thread-locals outside its testkit, `catalog.rs`'s `FOLDING`
    (R767000) and `POOL_HOLD` (R2201001), each set for one call and put back after it (`RULE_4_STATICS` in
    `crates/tools/tests/acceptance.rs` fails on any other). Data reaches a pure crate only at compile time
@@ -71,8 +70,7 @@ trap backrow. This file binds every agent, not only Claude.
    and returns effects, and the engine applies them.
 6. Every card has one script file, `crates/cards/src/scripts/<set>/<file>.rs` (its `pub const ID`, its
    header comment and `pub fn script()`), with its tests in the same file (`#[cfg(test)] mod tests`)
-   covering base and Radiant behavior per its spec §8 row (BUILD's must-pass tables stop at M13: a later
-   card has no row there).
+   covering base and Radiant behavior per its spec §8 row.
 7. The client sends intent and renders `viewFor` (the engine's `view_for`); it never enforces rules and never
    sees hidden information.
 8. Before claiming a milestone is done, run the paste-in prompt at the end of REVIEW.md as a separate session
@@ -86,13 +84,12 @@ trap backrow. This file binds every agent, not only Claude.
 10. Before any card work (adding, changing or removing a card), read `docs/ADDING_CARDS.md`.
 11. An agent that opens an issue gives it one `difficulty:*` label by `docs/issues-and-patches.md` (How hard
     it is): **hard** for engine rules, the AI, design across crates, a migration, or about 40 files or more,
-    **medium** for the rest. Torn between two, take the harder. The bots keep your label, so a wrong medium
-    is planned, built and approved by a medium model: when you cannot judge it, leave it off and the planner
-    rates it.
+    **medium** for the rest. Torn between two, take the harder; when you cannot judge it, leave it off and
+    the planner rates it.
 12. No agent merges a pull request, or reports one green or done, while a required check on its head is red
-    or has not run, and none calls a failure pre-existing or environmental without a link to the same check
-    failing on `main`. A report names every red check by its name. #825 was merged with its golden replay
-    red and closed as "all gates green" (#950's audit).
+    or has not run (#950), and none gets a check green by skipping, ignoring or weakening a test, or calls a
+    failure pre-existing or environmental without a link to the same check failing on `main`. A report names
+    every red check by its name.
 13. Ask a person before you delete or disable anything called from outside this codebase: a
     webhook, a scheduled job (a workflow's `schedule:`), an auth callback, an HTTP route that a deploy probes
     or a person or another service calls (`/readyz` is the site Worker's daily wake-up, `/healthz` its
@@ -101,14 +98,12 @@ trap backrow. This file binds every agent, not only Claude.
 14. A Claude session outside the bots' harness that works an issue or pull request reads its handoffs before
     it starts and leaves its own, one comment edited in place, at the end of every turn that pushes or leaves
     the work unfinished, as `.claude/skills/handoff/SKILL.md` says. The bots' runs are exempt (#2748 section 10).
-15. Every correction becomes a check (#4978). When a review, an issue or a revert corrects an agent's mistake, the
-    fix lands with the lint, type or test that fails on it (a scan in `crates/tools/tests/acceptance.rs`, a ban in
-    `clippy.toml` or `eslint.config.js`, a ruling's proving test), never as a line of Markdown alone: Markdown
-    enforces nothing, and agents copy what the code does. A suppression says why and expires: Rust takes
-    `#[expect(lint, reason = "…")]`, never `#[allow]` (the workspace's lints deny it), and an ESLint directive names
-    its rules and gives its reason after ` -- `; either fails once it suppresses nothing. No React hooks rule is
-    disabled inline, and `eslint-suppressions.json`, the hooks violations already in the tree, only shrinks: prune
-    it when you fix one, never add to it.
+15. Every correction becomes a check (#4978). When a review, an issue or a revert corrects an agent's mistake,
+    the fix lands with the lint, type or test that fails on it (a scan in `crates/tools/tests/acceptance.rs`, a
+    ban in `clippy.toml` or `eslint.config.js`, a ruling's proving test), never as a line of Markdown alone. A
+    suppression gives its reason: `#[expect(lint, reason = "…")]` in Rust, never `#[allow]`, and an ESLint
+    directive names its rules with the reason after ` -- `. No React hooks rule is disabled inline, and
+    `eslint-suppressions.json` only shrinks: prune it when you fix one, never add to it.
 
 <!-- Code comments cite these rules by number ("CLAUDE.md rule 7"), so add new rules at the end and never renumber. -->
 
@@ -125,12 +120,9 @@ cargo jackioh catalog check        # catalog.json's shape and its census of card
 cargo jackioh patches check        # every catalog change claimed by exactly one pending fragment
 cargo jackioh spec check           # rule 3: ruling notes vs proving tests vs R-ids cited in code
 cargo jackioh fuzz --seeds 200     # CI's fuzz gate: random-policy games with replay hashing; --handicap for the handicapped wave, --duos for co-op games (§13); --from <seed> --seeds 1 replays one failing seed
-cargo jackioh gate                 # the AI's quality gates at smoke size; --full at full size (the daily run's); --duos for the co-op AI team's (§13.7)
-cargo jackioh patches "<title>" --source "<issue or PR>" --notes "<what changed>" [--plays <ids>] [--rule] [--visual]   # a branch's card change as a pending fragment, no version (R388, R646, R1366000); its player note is written by hand (docs/ADDING_CARDS.md)
 cargo jackioh classify --base origin/main [--parent-bin <path>] [--claims]   # what the change does: its kind, tier and the cards that play differently (R1365000); --claims holds the fragments to it, as CI's `rust (classify)` does (R1370000)
 sh scripts/mutants.sh --in-diff    # cargo-mutants on the lines the branch changed since origin/main: does a test fail when each is wrong (#3490); fails on a survivor
 sh scripts/build-wasm.sh           # the engine as WebAssembly into apps/web/src/wasm/pkg (the web's dev, build, build:e2e and test run it first)
-JACKIOH_WASM_C=1 JACKIOH_WASM_NORMAL=0 sh scripts/build-wasm.sh   # the C module (crates/wasm/c, the one a Roblox port translates) alone; fails on any import; CI's `web (wasm c module)`
 pnpm --dir apps/web dev            # http://localhost:5173: hotseat at /dev/hotseat, the AI at /practice
 pnpm --dir apps/web build          # the production bundle
 pnpm --dir apps/web typecheck      # CI also runs apps/edge's and apps/admin's typecheck, and e2e's typecheck and typecheck:component
@@ -153,7 +145,6 @@ cargo test -p jackioh-engine --features testkit --test 'rules*'     # the engine
 cargo test -p jackioh-cards c002_speciesist                         # one card's tests
 cargo test -p jackioh-engine --features testkit --test 'rules*' r58 # by ruling: every test whose name holds r58
 cargo test -p jackioh-server --test server actor::                  # one area of the server suite
-sh scripts/pool-probe.sh                                            # the cards', AI's, server's and tools' tests with every random pool rotated one place (#3117)
 pnpm --dir apps/web test src/game/animations.test.ts                # one web test file (its pretest builds the WASM engine)
 pnpm exec vitest run --project edge                                 # the Worker's tests (apps/edge)
 ```
@@ -175,19 +166,18 @@ built client while you edit; a plain `build` strips `window.__jackioh` and every
 
 ### CI
 
-Branch protection on `main` requires five checks, all jobs of `ci.yml`: `rust`, `web`, `e2e smoke`, `db` and
-`bot selftest` (`infra/github.tf`). A pull request lands through `main`'s merge queue, which runs them again on
-`main` with every pull request ahead of it, so merge `main` into a pull request only when GitHub shows a
-conflict or the queue took it out (every push runs CI again on shared runners), and turn auto-merge on once it
-is ready. A run that shows "Waiting" is held by the runner gate (`bot/README.md`, The runner gate). Run
-`cargo jackioh classify --base origin/main --claims` before pushing: a pull request's `rust` runs it as
-`rust (classify)`. A pull request runs only the jobs that read what it changes (`scripts/ci-scope.sh`, whose
-header says what turns each on), so a file a test newly reads from outside its crate goes in the script's map
-in the same pull request, and a path joins its skip list only with proof that nothing in `crates/`, `apps/`,
-`e2e/` or `spec/` reads it. Everything slow or statistical runs daily in `super.yml`, whose header lists it; a
-test moves there (`#[ignore = "daily: <why>"]` in Rust, `apps/web/src/test/daily.ts` in the web) only when a
-cheaper test keeps its rule per pull request, which its `daily:` reason names. Each workflow's header says what
-it does, `ci.yml`'s the eight-minute budget of every job.
+- `main` requires five checks, all jobs of `ci.yml`: `rust`, `web`, `e2e smoke`, `db` and `bot selftest`
+  (`infra/github.tf`). Pull requests land through its merge queue: merge `main` into one only when GitHub
+  shows a conflict or the queue took it out, and turn auto-merge on once it is ready. A run that shows
+  "Waiting" is held by the runner gate (`bot/README.md`, The runner gate).
+- Run `cargo jackioh classify --base origin/main --claims` before pushing, as a pull request's `rust (classify)`
+  does, with `--parent-bin <path>` (a build of the base's `jackioh`) when it asks for one.
+- A pull request runs only the jobs that read what it changes (`scripts/ci-scope.sh`'s header): a file a test
+  newly reads from outside its crate goes in the script's map in the same pull request, and a path joins its
+  skip list only with proof that nothing in `crates/`, `apps/`, `e2e/` or `spec/` reads it.
+- Slow or statistical tests run daily in `super.yml`; one moves there (`#[ignore = "daily: <why>"]` in Rust,
+  `apps/web/src/test/daily.ts` in the web) only when a cheaper test keeps its rule per pull request, which
+  its `daily:` reason names. Each `ci.yml` job stays under eight minutes (its header).
 
 ## The night bot
 
