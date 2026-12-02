@@ -20223,15 +20223,8 @@
       }
     },
     "5646": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "46771341572",
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-12-02T00:01:33Z",
-        "until": "2026-12-02T00:31:33Z"
-      },
       "difficulty_by": {
         "at": "2026-12-02T00:01:20Z",
         "difficulty": "hard",
@@ -20250,10 +20243,9 @@
         "reason": "planned on opus",
         "trail": "ome/runner/work/_temp/work/item-5646; grep -n \\\"\\\\-\\\\-regress\\\\|--handicap\\\\|--duos\\\" crates/tools/README.md | head -8; grep -n \\\"TuningChange\\\" crates/engine/src/testkit/invariants\u2026\n- Bash: {\"command\": \"grep -rn \\\"run record\\\" crates/engine/README.md docs/v0.3.0/SURFACE.md docs/architecture.md crates/tools/README.md 2>/dev/null | cut -c1-300 | head\", \"description\": \"Find run record docs\u2026\n- Bash: {\"command\": \"sed -n 312p crates/engine/README.md | grep -o \\\"run record[^|]*\\\" | head -3\", \"description\": \"Read engine README testkit row run record part\"}\n- Bash: {\"command\": \"sed -n 312p crates/engine/README.md | grep -o \\\".\\\\{300\\\\}run record I19 and I21 read.\\\\{120\\\\}\\\"\", \"description\": \"Get exact README phrase context\"}\n- Bash: {\"command\": \"grep -n \\\"AttackDeclared\\\" crates/engine/src/traps.rs crates/engine/src/subsystems/craft.rs; grep -rn \\\"AttackDeclared {\\\" crates/engine/src --include=*.rs | grep -v \\\"testkit\\\\|combat.r\u2026\n- Bash: {\"command\": \"sed -n 875,925p crates/engine/src/subsystems/craft.rs\", \"description\": \"Read craft.rs AttackDeclared\"}\n- Bash: {\"command\": \"grep -n \\\"pub fn stats\\\\|pub fn has_keyword\\\\|pub fn keywords\\\\|pub fn expect_keyword\\\" crates/engine/src/testkit/scenario.rs | head; grep -n \\\"pub fn unit_has\\\" crates/engine/src/layers\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport json\\nd=json.load(open('crates/cards/catalog.json'))\\ncards = d if isinstance(d, dict) else {c['id']:c for c in d}\\nif 'cards' in cards: cards = cards['cards\u2026\n- Bash: {\"command\": \"grep -n \\\"^pub mod layers\\\\|^pub mod zones\\\\|^mod layers\\\" crates/engine/src/lib.rs; grep -rn \\\"layers::unit_has\\\" crates/cards/tests --include=*.rs | head -3; grep -rn \\\"KeywordKind::Wi\u2026\n- Bash: {\"command\": \"sed -n 2510,2530p crates/cards/tests/cross/invariants.rs; sed -n 85,100p crates/cards/tests/cross/balance_5382.rs\", \"description\": \"See keyword-check patterns in tests\"}\n- Bash: {\"command\": \"grep -n \\\"^mod \\\\|^ fn \\\\|^ #\\\\[test\\\\]\\\\|attackDeclared\\\\|I2 extra\\\" crates/cards/tests/cross/invariants.rs | awk -F: '$1>520' | grep -B3 \\\"attackDeclared\\\\|I2 extra\\\" | head -60\", \"des\u2026\n- Bash: {\"command\": \"grep -n \\\"^mod \\\" crates/cards/tests/cross/invariants.rs | awk -F: '$1>2000 && $1<3000'; sed -n 2280,2470p crates/cards/tests/cross/invariants.rs\", \"description\": \"Read I2 kill credit te\u2026\n- Bash: {\"command\": \"sed -n 2469,2760p crates/cards/tests/cross/invariants.rs\", \"description\": \"Read I2 kill credit tests part 2\"}\n- Bash: {\"command\": \"grep -n '\\\"attackDeclared\\\"' crates/cards/tests/cross/invariants.rs | awk -F: '{print $1}' | tr '\\\\n' ' '; echo; grep -n \\\"fn craft_fused\\\" -A25 crates/cards/tests/cross/*.rs crates/card\u2026\n- Bash: {\"command\": \"grep -n \\\"seams\\\" crates/tools/tests/acceptance.rs | head -10; grep -n \\\"fn live_or\\\\b\\\\|pub fn live_or\\\\|fn live_or(\\\" -A8 crates/engine/src/combat.rs | head -12\", \"description\": \"Check\u2026\n- Bash: {\"command\": \"grep -rn \\\"fn live_or\\\" crates/engine/src | head -3; grep -rn \\\"cfg(feature = \\\\\\\"testkit\\\\\\\")\\\" crates/tools/tests/acceptance.rs | head -3; grep -n \\\"testkit\\\" crates/tools/tests/accept\u2026\n- Bash: {\"command\": \"sed -n 3378,3400p crates/tools/tests/acceptance.rs\", \"description\": \"Read acceptance scan near line 3390\"}\n- Bash: {\"command\": \"sed -n 1,36p crates/engine/tests/rules/mb22.rs; grep -n \\\"windfast\\\\|ally\\\\b\\\" crates/engine/tests/rules/fixtures/mb22.rs | head -10; grep -rn \\\"fn act_result\\\" -A6 crates/engine/tests/r\u2026\n- Bash: {\"command\": \"sed -n 108,128p crates/engine/tests/rules/fixtures/mb22.rs; grep -n \\\"WINDFURY_ATTACKS\\\\|pub use crate::config\\\\|config::\\\" crates/engine/src/testkit/mod.rs | head -5\", \"description\": \"C\u2026\n- Bash: {\"command\": \"grep -n \\\"^| \\\\`classify\\\" crates/tools/README.md | cut -c1-2500\", \"description\": \"Read classify docs row\"}\n- Bash: {\"command\": \"grep -n -i \\\"dormant\\\\|slumber\\\" crates/engine/src/testkit/scenario.rs | head -10; grep -n \\\"fn aura_entries\\\" -A15 crates/engine/src/layers.rs | grep -n -i \\\"slumber\\\\|dormant\\\" \", \"des\u2026\n- Bash: {\"command\": \"grep -rn \\\"declare_attack(\\\" crates/engine/src --include=*.rs | grep -v \\\"fn declare_attack\\\\|^\\\\s*//\\\" | head; sed -n 240,270p crates/engine/src/combat.rs\", \"description\": \"Find declare\u2026\n- Bash: {\"command\": \"sed -n 120,166p crates/engine/src/reduce.rs\", \"description\": \"Read reduce attack dispatch\"}\n- Bash: {\"command\": \"grep -n \\\"pub fn last_events\\\\b\\\\|pub fn last_events(\\\\|pub fn state_mut\\\\|pub fn state(\\\" crates/engine/src/testkit/scenario.rs | head; grep -n \\\"pub fn find_instance_mut\\\" crates/engin\u2026\n- Bash: {\"command\": \"grep -rn \\\"record_target_draw\\\\|record_hook_run\\\\|record_destroy_mark\\\" docs crates/*/README.md spec/10-engine-guide 2>/dev/null | cut -c1-200 | head\", \"description\": \"Check docs listing\u2026\n- Bash: {\"command\": \"ls spec/rulings/R3778000.md spec/rulings/R1086.md spec/rulings/R781004.md spec/rulings/R0078.md spec/rulings/R3550001.md spec/rulings/R0171.md 2>&1 | tr '\\\\n' ' '; grep -n \\\"^title\\\" spe\u2026\n- Bash: {\"command\": \"ls crates/cards/tests/ | head; grep -n \\\"^\\\\[\\\\[test\\\\]\\\\]\\\" -A3 crates/cards/Cargo.toml crates/engine/Cargo.toml | head -30\", \"description\": \"Check test binary names\"}\n- Bash: {\"command\": \"grep -n \\\"let log\\\\b\\\\|let log =\\\" crates/engine/src/testkit/invariants.rs; sed -n 5160,5172p crates/engine/src/testkit/invariants.rs; sed -n 3812,3820p crates/engine/src/testkit/invaria\u2026\n- Bash: {\"command\": \"sed -n 5186,5192p crates/engine/src/testkit/invariants.rs; sed -n 4656,4672p crates/engine/src/testkit/invariants.rs\", \"description\": \"Read log binding and loop start lines\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5646/.bot-plan.md\", \"content\": \"# Draft plan #5646 (opus planner) \\u2014 design settled, final message = full plan\\n\\nDesign: allowances live IN the r\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"rule 1: it changes crates/engine/src (combat::declare_attack, the testkit run record and I2), and the cards crate's tests must agree with it\"} --> ## Goal I2 stops working out a declarer's allowance from the state an action leaves. The engine records it when\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-01T23:36:09Z",
       "owner_why": "handed off from `muse`: its owner `muse` has no strong seat, which it needs",
@@ -20266,9 +20258,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-01T23:22:28Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46771341572",
+      "run_id": "pending:1ff0383f-1796169732",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-01T23:36:09Z",
+      "started_at": "2026-12-02T00:02:43Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -20319,9 +20311,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-01T23:46:42Z",
+    "at": "2026-12-02T00:02:43Z",
     "url": "",
-    "what": "build #5647 on claude-4"
+    "what": "build #5646 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-01T23:53:18Z",
