@@ -20876,6 +20876,13 @@
     "5663": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "46831182199",
+        "model": "opus",
+        "provider": "claude-7",
+        "since": "2026-12-02T07:23:21Z",
+        "until": "2026-12-02T07:53:21Z"
+      },
       "failures": 1,
       "handoff": {
         "at": "2026-12-02T07:04:19Z",
