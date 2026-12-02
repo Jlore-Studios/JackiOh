@@ -20985,6 +20985,13 @@
     "5667": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-02T06:46:34Z",
+        "difficulty": "medium",
+        "provider": "muse",
+        "tier": "medium",
+        "why": "The failure surface is the promotion script's fail() branches and whatever live input tripped one; none of the hard rule's lines (engine rules, AI, cross-crate design, migration, 40+ files) is implicated \u2014 upgrade to hard only if the log's root cause lands in crates/engine/src or crates/ai/src."
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
