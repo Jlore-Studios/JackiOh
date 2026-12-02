@@ -41,14 +41,25 @@ struct OpenLine {
     score: f64,
     /// R4595002: a step of its line made one of the seat's other hand cards cheaper.
     discounted: bool,
-    /// R5419003: the steps of its line that answered the seat's own prompt after a discount, at most
-    /// `AI_SEARCH.discount_answer_depth`, which `max_depth` does not count.
+    /// R5419001: its line is a discount line and its last step answered the seat's own prompt of a listed
+    /// discount card (`answers_listed_prompt`), so the beam keeps it past its width.
+    answers_discount: bool,
+    /// R5419003: the steps of its line that answered a listed card's own prompt after a discount
+    /// (`answers_discount`), at most `AI_SEARCH.discount_answer_depth`, which `max_depth` does not count.
     free_steps: usize,
 }
 
-/// R5419001: whether `line` is a discount line whose last step answered the seat's own prompt.
-fn answers_discount(line: &OpenLine) -> bool {
-    line.discounted && matches!(line.actions.last(), Some(ActionBody::Answer { .. }))
+/// R5419001: whether `action`, taken at `before`, answered the seat's own prompt of an
+/// `AI_SEARCH.discount_def_ids` card, the prompt's `resume.def_id` as `played_added_score` reads it. A
+/// Discover or a choice of a card not listed is a step like any other, on a discount line too (R5419003).
+fn answers_listed_prompt(before: &GameState, action: Option<&ActionBody>, seat: PlayerId) -> bool {
+    matches!(action, Some(ActionBody::Answer { .. }))
+        && before.pending.as_ref().is_some_and(|pending| {
+            pending.player_id == seat
+                && AI_SEARCH
+                    .discount_def_ids
+                    .contains(&pending.resume.def_id.as_str())
+        })
 }
 
 /// R4595002: whether `action` played an `AI_SEARCH.discount_def_ids` card and `next` prices some card
@@ -163,6 +174,7 @@ pub fn beam_search(
         actions: Vec::new(),
         score: evaluate_priced(det, seat, NextSwing::Enemy, &AI_EVAL, prices),
         discounted: false,
+        answers_discount: false,
         free_steps: 0,
     }];
     let mut left_open: Vec<OpenLine> = Vec::new();
@@ -266,14 +278,16 @@ pub fn beam_search(
                 let reached = answered.as_ref().map_or(&next, |(state, _)| state);
                 let discounted =
                     line.discounted || discount_played(&line.state, actions.last(), reached, seat);
+                let answers_discount = discounted && answers_listed_prompt(&line.state, actions.last(), seat);
                 let mut child = OpenLine {
                     state: next,
                     actions,
                     score,
                     discounted,
+                    answers_discount,
                     free_steps: line.free_steps,
                 };
-                if answers_discount(&child) && child.free_steps < free_depth {
+                if child.answers_discount && child.free_steps < free_depth {
                     child.free_steps += 1;
                 }
                 children.push(child);
@@ -292,6 +306,8 @@ pub fn beam_search(
                         actions,
                         score,
                         discounted: line.discounted,
+                        // R5419001: End turn answers no prompt.
+                        answers_discount: false,
                         free_steps: line.free_steps,
                     });
                 } else {
@@ -326,15 +342,15 @@ pub fn beam_search(
         next_frontier.sort_by(|a, b| by_score_desc(a.score, b.score));
         let cut = next_frontier.split_off(budget.beam_width.max(1).min(next_frontier.len()));
         // R4595002: a discount the beam cut is played on beside it. R5419001: first, the children of
-        // discount lines whose step answered the seat's own prompt, so each answer of a listed card's
-        // prompts reaches what it makes; with none, the cut keeps what it kept.
+        // discount lines whose step answered a listed card's own prompt (`answers_discount`), so each answer
+        // of a listed card's prompts reaches what it makes; with none, the cut keeps what it kept.
         let kept_discounts = next_frontier.iter().filter(|line| line.discounted).count();
         let room = (AI_SEARCH.discount_lines.max(0) as usize).saturating_sub(kept_discounts);
-        let kept_answers = next_frontier.iter().filter(|line| answers_discount(line)).count();
+        let kept_answers = next_frontier.iter().filter(|line| line.answers_discount).count();
         let mut answer_room = (AI_SEARCH.discount_answer_lines.max(0) as usize).saturating_sub(kept_answers);
         let mut rest: Vec<OpenLine> = Vec::new();
         for line in cut {
-            if answer_room > 0 && answers_discount(&line) {
+            if answer_room > 0 && line.answers_discount {
                 answer_room -= 1;
                 next_frontier.push(line);
             } else {
