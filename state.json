@@ -15882,7 +15882,7 @@
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-02T07:14:49Z",
-      "run_id": "pending:c321ed2a-1796246546",
+      "run_id": "pending:3b649cf8-1796247874",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -15903,7 +15903,7 @@
         "run": "46803313978"
       },
       "source": "conflict",
-      "started_at": "2026-12-02T21:22:56Z",
+      "started_at": "2026-12-02T21:48:52Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -16626,7 +16626,7 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T21:22:56Z",
+    "at": "2026-12-02T21:48:52Z",
     "url": "",
     "what": "revise #5658 on claude-4"
   },
