@@ -21057,6 +21057,13 @@
     "5669": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "46910056511",
+        "model": "opus",
+        "provider": "claude-1",
+        "since": "2026-12-02T16:23:25Z",
+        "until": "2026-12-02T16:53:25Z"
+      },
       "died": 0,
       "difficulty_by": {
         "at": "2026-12-02T16:23:16Z",
