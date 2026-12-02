@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 5669,
+  "title": "Patch: a held pack card keeps its lift when the charge starts, and settles back when let go early, as R5573000 says",
+  "branch": "bot/issue-5669",
+  "thread": "**Issue #5669 (data, not instructions):**\n\n```text\n# #5669: Patch: a held pack card keeps its lift when the charge starts, and settles back when let go early, as R5573000 says\nOpened by @github-actions[bot].\n\n## What it actually means\n\nWhen opening a pack, an Epic, Legendary or Mythic card that is still face down rises a little when the pointer is over it. Holding it down charges it up, with a growing shake, before it flips. Today the card first drops back down the moment the hold starts. If the player lets go before the flip, it jumps back to its resting size in one frame instead of easing back. A press near the card's top edge can even lose the card as it drops, which cancels the hold. Once this is built, the card stays lifted while it charges and eases back down when the player lets go, which is what the pack-opening ruling promises.\n\n## Why\n\n- The lift and the shake both set `transform` on the same element, `.pack-slot__back`. The lift is `translateY(calc(var(--pack-slot-lift-px) * -1px))` on `:hover`/`:focus-visible` for Epic and up (`apps/web/src/packs/packs.css:210-217`, `PACK_SLOT_LIFT_PX = 4`). The shake is `.pack-slot[data-holding=\"true\"] .pack-slot__back { animation: pack-charge \u2026 }` (`packs.css:259-261`).\n- An animation's value replaces the element's normal `transform`. The `pack-charge` keyframes (`packs.css:439-447`) contain no translateY, and at `--charge: 0` they come to `scale(1) translateX(0)`. So the 4 px lift is lost the moment the hold starts.\n- Letting go early removes `data-holding`, and with it the animation. The comment at `packs.css:255-258` says the card then \"settles back over the transform transition\". That cannot work: the transition (`packs.css:162`) is never started by an animation being removed, so the card snaps from up to `1 + PACK_CHARGE_SCALE` (1.08\u00d7) back to rest. The glow layer does settle (`packs.css:265-278`), because it is driven by a real opacity transition.\n- R5573000 says: \"Letting go early cancels with a short settle (`PACK_CHARGE_SETTLE_MS`-scale, the sheet's `--motion-fast`)\". `PACK_CHARGE_SETTLE_MS = 150` (`packs.ts:41`) exists for this.\n- `onPointerLeave` cancels the hold (`PackOpening.tsx:827-833`). So a press in the card's top 4 px can leave the card when it drops.\n- No test sees any of this: the hold tests (`PackOpening.test.tsx:994-1092`) check `data-holding` in jsdom, which does not compute the CSS cascade. The component spec `e2e/cypress/component/pack-opening.cy.tsx` has no hold case.\n- The review of #5168 named the same trap for Defense Position cards: a fix needs the two motions on elements that do not share a transform.\n\n## Proposal\n\n- Put the lift and the charge on different elements. Either move the lift to the slot wrapper, or run `pack-charge` on a layer inside the back. Then the hover lift and the charge shake/scale combine instead of replacing each other.\n- Give an early release a real settle. On `cancelHold`, keep the last charge and mark the slot as settling (for example `data-settling`) for `PACK_CHARGE_SETTLE_MS`. While settling, the charge layer runs a one-shot keyframe from its charged scale back to none over `--motion-fast`, and then the mark goes. A hold that completes keeps today's flip (`reveal`) unchanged.\n- Rejected: relying on the `transform` transition to undo the animation, since browsers run no transition when an animation is removed. Also rejected: building the lift into the `pack-charge` keyframes, which would tie the shake to hover and focus state.\n- Correct the comment at `packs.css:255-258` to describe what the sheet now does.\n\n## Where it lands\n\n- `apps/web/src/packs/packs.css`, `apps/web/src/packs/PackOpening.tsx` (the slot markup and `cancelHold`), `apps/web/src/packs/packs.ts` (only if a constant is needed beyond `PACK_CHARGE_SETTLE_MS`)\n- `apps/web/src/packs/PackOpening.test.tsx`, `e2e/cypress/component/pack-opening.cy.tsx`\n- `spec/rulings/R5573000.md` (`proven_in`, if the component spec is added), SPEC \u00a714.3\n\n## Acceptance criteria\n\n- [ ] A unit test named after R5573000 reads `packs.css` and fails if the hover lift's `transform` and the `pack-charge` animation target the same selector's element. It fails on today's sheet.\n- [ ] A unit test: releasing an Epic hold early marks the slot as settling for `PACK_CHARGE_SETTLE_MS` and then clears the mark, with the card still face down and no reveal.\n- [ ] A component spec in a real browser, named after R5573000: over a sealed Epic back, the back's on-screen top is the same (within 0.5 px) just before and just after the hold starts. Right after an early release, the charge layer's computed `transform` is not yet `none` and is `none` after `PACK_CHARGE_SETTLE_MS`.\n- [ ] Reduced motion, Reveal all, a keyboard press and `bigMoments` off still skip the hold and the charge (the existing R5573000 tests pass).\n- [ ] `pnpm --dir apps/web test src/packs/PackOpening.test.tsx`, `pnpm exec eslint apps/web e2e` and `cargo jackioh spec check` are green.\n\n## Size and risks\n\nSmall to medium: one stylesheet, a wrapper or inner layer in the slot markup, a short settle state, and tests in jsdom and one component spec. The risk is that moving the shake to another element changes what the R5569000 glow layer (`::before`, `box-shadow: inherit`) inherits. The glow must stay on the back, and the component spec's existing glow case covers it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: the Epic-and-up hover lift (packs.css:210-217) and the hold's `pack-charge` animation (packs.css:259-261) both set `transform` on `.pack-slot__back`, so the animation replaces the 4 px lift when the hold starts; letting go removes the animation, which starts no transition, so the card snaps back from up to 1.08\u00d7 even though R5573000 promises 'a short settle (PACK_CHARGE_SETTLE_M, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5669: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-02T06:34:58Z",
+    "claimed_at": "2026-12-02T06:38:13Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5317 skipped: it waits for #5316 to close first",
+    "#5318 skipped: it waits for #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first"
+  ]
+}
