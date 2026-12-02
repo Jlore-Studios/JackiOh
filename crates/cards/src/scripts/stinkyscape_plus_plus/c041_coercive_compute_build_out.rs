@@ -35,3 +35,130 @@ pub fn script() -> CardScripts {
         radiant: build_out(true),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use jackioh_engine::testkit::PlayerId::{P1, P2};
+    use jackioh_engine::testkit::*;
+
+    use super::ID;
+    use crate::{filler, scenario};
+
+    const DATACENTER: &str = "classicplus-078";
+    const FILLER: &str = "core-005";
+    const OVERLOAD: i32 = 2;
+
+    fn on_top(radiant: bool) -> Scenario {
+        let mut library = vec![json!({ "def": ID, "radiant": radiant })];
+        library.extend(vec![json!(FILLER); 6]);
+        let mut s = scenario(json!({
+            "p1": { "library": library },
+            "p2": { "library": filler(6) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        s
+    }
+
+    fn drawn(radiant: bool) -> Scenario {
+        let mut s = on_top(radiant);
+        crate::next_turn_of(&mut s, P1);
+        s
+    }
+
+    fn datacenter_of(s: &Scenario, player: PlayerId) -> Option<CardInstance> {
+        (1..=BACKROW_ZONES)
+            .filter_map(|lane| s.backrow(player, lane))
+            .find(|card| card.def_id == DATACENTER)
+    }
+
+    fn datacenter(s: &Scenario) -> CardInstance {
+        must(datacenter_of(s, P1), "a Claude's Datacenter in the caster's backrow")
+    }
+
+    fn summoned_with_giga_and_crater(s: &Scenario) {
+        let landed = datacenter(s);
+        assert_eq!(landed.giga, Some(true), "it arrives GIGA");
+        assert!(has_keyword(&s.stats(&landed).keywords, KeywordKind::Crater), "it arrives with Crater");
+    }
+
+    mod base {
+        use super::*;
+
+        #[test]
+        fn b26_drawn_it_summons_a_claudes_datacenter_with_giga_and_crater() {
+            summoned_with_giga_and_crater(&drawn(false));
+        }
+
+        #[test]
+        fn b26_the_datacenters_crater_locks_the_zone_it_lands_in() {
+            let s = drawn(false);
+            let landed = datacenter(&s);
+            let Zone::Field { row, lane, .. } = &landed.zone else {
+                panic!("the Datacenter is on the field");
+            };
+            assert!(is_locked(s.state(), ZoneSlot { player: P1, row: *row, lane: *lane }));
+        }
+
+        #[test]
+        fn b26_it_is_cast_as_it_is_drawn_and_never_reaches_the_hand() {
+            let mut s = drawn(false);
+            assert!(!crate::def_ids(&s.hand(P1)).contains(&ID.to_string()));
+            s.expect_in_zone(ID, "graveyard");
+        }
+
+        #[test]
+        fn b26_it_overloads_2_so_the_casters_next_turn_has_2_less_mana() {
+            let mut s = drawn(false);
+            assert_eq!(s.state().players.p1.mana.next_turn_mod, -OVERLOAD);
+            crate::next_turn_of(&mut s, P1);
+            let mana = s.state().players.p1.mana;
+            assert_eq!(mana.current, mana.max - OVERLOAD);
+        }
+
+        #[test]
+        fn b26_the_overload_is_the_casters_alone() {
+            let s = drawn(false);
+            assert_eq!(s.state().players.p2.mana.next_turn_mod, 0);
+        }
+
+        #[test]
+        fn b26_the_base_datacenter_is_not_radiant() {
+            assert!(!datacenter(&drawn(false)).radiant);
+        }
+
+        #[test]
+        fn b26_nothing_is_summoned_on_the_opponents_side() {
+            assert!(datacenter_of(&drawn(false), P2).is_none());
+        }
+
+        #[test]
+        fn b26_reads_its_mana_param() {
+            let mut s = on_top(false);
+            set_param(s.card_mut(ID), "mana", 1);
+            crate::next_turn_of(&mut s, P1);
+            assert_eq!(s.state().players.p1.mana.next_turn_mod, -1);
+        }
+    }
+
+    mod radiant {
+        use super::*;
+
+        #[test]
+        fn b26_drawn_it_summons_a_radiant_datacenter_with_giga_and_crater() {
+            let s = drawn(true);
+            summoned_with_giga_and_crater(&s);
+            assert!(datacenter(&s).radiant);
+        }
+
+        #[test]
+        fn b26_it_overloads_nothing_and_the_next_turn_is_whole() {
+            let mut s = drawn(true);
+            assert_eq!(s.state().players.p1.mana.next_turn_mod, 0);
+            crate::next_turn_of(&mut s, P1);
+            let mana = s.state().players.p1.mana;
+            assert_eq!(mana.current, mana.max);
+        }
+    }
+}

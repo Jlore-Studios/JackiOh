@@ -85,3 +85,232 @@ pub fn script() -> CardScripts {
     };
     CardScripts { base, radiant }
 }
+
+#[cfg(test)]
+mod tests {
+    use jackioh_engine::testkit::PlayerId::{P1, P2};
+    use jackioh_engine::testkit::*;
+
+    use super::ID;
+    use crate::{filler, scenario};
+
+    const UNIT: &str = "stand-in (1) 2/2";
+    const IMMUNE: &str = "immune";
+    const ARMOR: &str = "armor";
+    const INDESTRUCTIBLE: &str = "indestructible";
+    const EVASIVE: &str = "evasive";
+    const STANCE_ARMOR: i32 = 10;
+    const OTHERS: usize = 3;
+    const SEEDS: usize = 24;
+
+    fn stronghold(seed: &str, radiant: bool, played: bool) -> Scenario {
+        let (hand, backrow) = if played {
+            (json!([{ "def": ID, "radiant": radiant }]), json!([]))
+        } else {
+            (json!([]), json!([{ "def": ID, "radiant": radiant, "faceUp": true }]))
+        };
+        let mut s = scenario(json!({
+            "seed": seed,
+            "p1": { "hand": hand, "backrow": backrow, "field": [UNIT], "library": filler(8) },
+            "p2": { "field": [UNIT], "library": filler(8) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        s
+    }
+
+    fn played(seed: &str) -> Scenario {
+        let mut s = stronghold(seed, false, true);
+        s.play(ID, json!({}));
+        s
+    }
+
+    /// The stances the Unit in `player`'s lane 1 holds, by keyword.
+    fn stances(s: &Scenario, player: PlayerId) -> Vec<&'static str> {
+        let keywords = s.stats(s.unit_at(player, 1)).keywords;
+        let mut held = Vec::new();
+        if has_keyword(&keywords, KeywordKind::ImmuneToSpells) {
+            held.push(IMMUNE);
+        }
+        if has_keyword(&keywords, KeywordKind::Armor) {
+            held.push(ARMOR);
+        }
+        if has_keyword(&keywords, KeywordKind::Indestructible) {
+            held.push(INDESTRUCTIBLE);
+        }
+        if has_keyword(&keywords, KeywordKind::Evasive) {
+            held.push(EVASIVE);
+        }
+        held
+    }
+
+    fn one_stance(s: &Scenario) -> &'static str {
+        let held = stances(s, P1);
+        assert_eq!(held.len(), 1, "your Units hold one stance: {held:?}");
+        if held[0] == ARMOR {
+            assert_eq!(armor_of(&s.stats(s.unit_at(P1, 1)).keywords), STANCE_ARMOR);
+        }
+        held[0]
+    }
+
+    fn naming(options: &[String], word: &str) -> String {
+        must(
+            options.iter().find(|option| option.to_lowercase().contains(word)).cloned(),
+            "an option naming the stance",
+        )
+    }
+
+    /// Plays the Radiant face choosing `word`: a mode of the play, or the choice it opens.
+    fn play_choosing(s: &mut Scenario, word: &str) {
+        let chosen = s.plays_of(ID).into_iter().find(|play| {
+            matches!(play, ActionBody::Play { modes: Some(modes), .. }
+                if modes.iter().any(|mode| mode.to_lowercase().contains(word)))
+        });
+        match chosen {
+            Some(play) => {
+                s.act(play, P1, "play Mencion Stronghold choosing its stance");
+            }
+            None => {
+                s.play(ID, json!({}));
+                let option = naming(&s.prompt_modes(), word);
+                s.answer(json!(option));
+            }
+        }
+        assert!(s.state().pending.is_none());
+    }
+
+    fn turn_start_choice(s: &Scenario) -> Vec<String> {
+        let asked = s.state().pending.as_ref().map(|pending| pending.player_id);
+        assert_eq!(asked, Some(P1), "a stance choice opens for its controller");
+        s.prompt_modes()
+    }
+
+    mod base {
+        use super::*;
+
+        #[test]
+        fn b37_played_your_units_have_immune_to_spells() {
+            let s = played("spp-040-play");
+            assert_eq!(one_stance(&s), IMMUNE);
+        }
+
+        #[test]
+        fn b37_enemy_units_never_have_its_stance() {
+            let mut s = played("spp-040-theirs");
+            assert!(stances(&s, P2).is_empty());
+            crate::next_turn_of(&mut s, P1);
+            assert!(stances(&s, P2).is_empty());
+        }
+
+        #[test]
+        fn b37_at_the_start_of_your_turn_it_switches_to_a_random_different_stance() {
+            for n in 0..SEEDS / 3 {
+                let mut s = played(&format!("spp-040-switch-{n}"));
+                crate::next_turn_of(&mut s, P1);
+                assert_ne!(one_stance(&s), IMMUNE, "seed {n}");
+            }
+        }
+
+        #[test]
+        fn b37_each_other_stance_comes_up_over_the_seeds() {
+            let mut seen: Vec<&str> = Vec::new();
+            for n in 0..SEEDS {
+                let mut s = played(&format!("spp-040-random-{n}"));
+                crate::next_turn_of(&mut s, P1);
+                let stance = one_stance(&s);
+                if !seen.contains(&stance) {
+                    seen.push(stance);
+                }
+            }
+            seen.sort_unstable();
+            assert_eq!(seen, [ARMOR, EVASIVE, INDESTRUCTIBLE]);
+        }
+
+        #[test]
+        fn b37_each_switch_leaves_the_stance_it_held() {
+            let mut s = played("spp-040-again");
+            crate::next_turn_of(&mut s, P1);
+            let first = one_stance(&s);
+            crate::next_turn_of(&mut s, P1);
+            assert_ne!(one_stance(&s), first);
+        }
+
+        #[test]
+        fn b37_it_does_not_switch_at_the_start_of_the_opponents_turn() {
+            let mut s = played("spp-040-their-turn");
+            s.end_turn();
+            assert_eq!(one_stance(&s), IMMUNE);
+        }
+
+        #[test]
+        fn b37_the_base_face_asks_nothing_at_the_start_of_your_turn() {
+            let mut s = played("spp-040-asks");
+            crate::next_turn_of(&mut s, P1);
+            assert!(s.state().pending.is_none());
+        }
+    }
+
+    mod radiant {
+        use super::*;
+
+        #[test]
+        fn b38_as_it_is_played_you_choose_its_stance() {
+            let mut s = stronghold("spp-040-choose", true, true);
+            play_choosing(&mut s, EVASIVE);
+            assert_eq!(one_stance(&s), EVASIVE);
+        }
+
+        #[test]
+        fn b38_choosing_armor_gives_your_units_armor_10() {
+            let mut s = stronghold("spp-040-armor", true, true);
+            play_choosing(&mut s, ARMOR);
+            assert_eq!(one_stance(&s), ARMOR);
+        }
+
+        #[test]
+        fn b38_on_the_field_without_a_play_it_holds_immune_to_spells() {
+            let s = stronghold("spp-040-unplayed", true, false);
+            assert_eq!(one_stance(&s), IMMUNE);
+        }
+
+        #[test]
+        fn b38_at_the_start_of_your_turn_you_choose_a_different_stance() {
+            let mut s = stronghold("spp-040-turn", true, false);
+            crate::next_turn_of(&mut s, P1);
+            let options = turn_start_choice(&s);
+            assert_eq!(options.len(), OTHERS, "{options:?}");
+            let pick = naming(&options, INDESTRUCTIBLE);
+            s.answer(json!(pick));
+            assert_eq!(one_stance(&s), INDESTRUCTIBLE);
+        }
+
+        #[test]
+        fn b38_the_turn_start_choice_never_offers_the_stance_it_holds() {
+            let mut s = stronghold("spp-040-offer", true, true);
+            play_choosing(&mut s, EVASIVE);
+            crate::next_turn_of(&mut s, P1);
+            let options = turn_start_choice(&s);
+            let held = options.iter().any(|option| option.to_lowercase().contains(EVASIVE));
+            assert!(!held, "{options:?}");
+            for word in [IMMUNE, ARMOR, INDESTRUCTIBLE] {
+                naming(&options, word);
+            }
+        }
+
+        #[test]
+        fn b38_no_choice_opens_at_the_start_of_the_opponents_turn() {
+            let mut s = stronghold("spp-040-their-turn", true, false);
+            s.end_turn();
+            assert!(s.state().pending.is_none());
+            assert_eq!(one_stance(&s), IMMUNE);
+        }
+
+        #[test]
+        fn b38_enemy_units_never_have_the_chosen_stance() {
+            let mut s = stronghold("spp-040-enemy", true, true);
+            play_choosing(&mut s, INDESTRUCTIBLE);
+            assert!(stances(&s, P2).is_empty());
+        }
+    }
+}

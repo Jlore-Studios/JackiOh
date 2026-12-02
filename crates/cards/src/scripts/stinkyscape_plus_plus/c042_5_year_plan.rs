@@ -100,3 +100,286 @@ pub fn script() -> CardScripts {
         radiant: plan(true),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use jackioh_engine::testkit::PlayerId::{P1, P2};
+    use jackioh_engine::testkit::*;
+
+    use super::ID;
+    use crate::{filler, scenario};
+
+    const FILLER: &str = "core-005";
+    const COIN: &str = "core-t-coin";
+    const MANA_WELL: &str = "core-006";
+    const FIGHTER: &str = "stinkyscapeplusplus-043";
+    const OVERLOAD: i32 = 2;
+    const FRUITS: usize = 3;
+    const YEARS: usize = 5;
+    const SEEDS: usize = 3;
+    const BASE_FUSION: [i32; 2] = [1, 2];
+    const RADIANT_FUSION: [i32; 2] = [2, 3];
+
+    /// What one start of the caster's turn brought: new hand cards (the draw aside), new cards on the field.
+    type Arrived = (Vec<CardInstance>, Vec<CardInstance>);
+
+    fn plan(seed: &str, radiant: bool) -> Scenario {
+        let mut s = scenario(json!({
+            "seed": seed,
+            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "library": filler(8) },
+            "p2": { "library": filler(8) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        s
+    }
+
+    fn cast(seed: &str, radiant: bool) -> Scenario {
+        let mut s = plan(seed, radiant);
+        s.play(ID, json!({}));
+        s
+    }
+
+    fn field_of(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
+        let mut cards: Vec<CardInstance> = Vec::new();
+        let standing = (1..=UNIT_ZONES)
+            .filter_map(|lane| s.unit(player, lane))
+            .chain((1..=BACKROW_ZONES).filter_map(|lane| s.backrow(player, lane)));
+        for card in standing {
+            if !cards.iter().any(|known| known.id == card.id) {
+                cards.push(card);
+            }
+        }
+        cards
+    }
+
+    fn next_year(s: &mut Scenario) -> Arrived {
+        let held: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
+        let stood: Vec<String> = field_of(s, P1).into_iter().map(|card| card.id).collect();
+        crate::next_turn_of(s, P1);
+        let hand = s
+            .hand(P1)
+            .into_iter()
+            .filter(|card| card.def_id != FILLER && !held.contains(&card.id))
+            .collect();
+        let field = field_of(s, P1)
+            .into_iter()
+            .filter(|card| !stood.contains(&card.id))
+            .collect();
+        (hand, field)
+    }
+
+    fn walk(seed: &str, radiant: bool, years: usize) -> (Scenario, Vec<Arrived>) {
+        let mut s = cast(seed, radiant);
+        let arrived: Vec<Arrived> = (0..years).map(|_| next_year(&mut s)).collect();
+        (s, arrived)
+    }
+
+    fn is_fruit(s: &Scenario, card: &CardInstance) -> bool {
+        def_of(Some(s.state()), &card.def_id).tags.contains(&Tag::Fruit)
+    }
+
+    /// The fusion's ingredients' printed costs, low to high; each ingredient a Unit.
+    fn fused_costs(s: &Scenario, card: &CardInstance) -> Vec<i32> {
+        let parts = def_of(Some(s.state()), &card.def_id).ingredients.clone().unwrap_or_default();
+        let mut costs: Vec<i32> = parts
+            .iter()
+            .map(|part| {
+                let def = crate::card_def(&part.def_id);
+                assert_eq!(def.type_, CardType::Unit, "{} is a Unit", part.def_id);
+                query_cost(&def)
+            })
+            .collect();
+        costs.sort_unstable();
+        costs
+    }
+
+    fn fused_radiant(s: &Scenario, card: &CardInstance) -> bool {
+        let parts = def_of(Some(s.state()), &card.def_id).ingredients.clone().unwrap_or_default();
+        card.radiant || (!parts.is_empty() && parts.iter().all(|part| part.radiant == Some(true)))
+    }
+
+    fn year_4_fusion(seed: &str, radiant: bool) -> (Scenario, CardInstance) {
+        let (s, arrived) = walk(seed, radiant, 4);
+        let [fusion] = arrived[3].0.clone().try_into().expect("Year 4 adds one card");
+        (s, fusion)
+    }
+
+    #[test]
+    fn b27_it_is_a_quickdraw_card() {
+        assert!(crate::card_def(ID).tags.contains(&Tag::Quickdraw));
+    }
+
+    mod base {
+        use super::*;
+
+        #[test]
+        fn b27_the_cast_adds_and_summons_nothing_at_once() {
+            let s = cast("spp-042-at-once", false);
+            assert!(s.hand(P1).is_empty(), "nothing reaches the hand");
+            assert!(field_of(&s, P1).is_empty(), "nothing reaches the field");
+        }
+
+        #[test]
+        fn b27_it_overloads_2_so_the_casters_next_turn_has_2_less_mana() {
+            let mut s = cast("spp-042-overload", false);
+            assert_eq!(s.state().players.p1.mana.next_turn_mod, -OVERLOAD);
+            crate::next_turn_of(&mut s, P1);
+            let mana = s.state().players.p1.mana;
+            assert_eq!(mana.current, mana.max - OVERLOAD);
+        }
+
+        #[test]
+        fn b27_the_overload_is_the_casters_alone() {
+            let mut s = cast("spp-042-theirs", false);
+            assert_eq!(s.state().players.p2.mana.next_turn_mod, 0);
+            s.end_turn();
+            let mana = s.state().players.p2.mana;
+            assert_eq!(mana.current, mana.max);
+        }
+
+        #[test]
+        fn b27_reads_its_mana_param() {
+            let mut s = plan("spp-042-mana", false);
+            set_param(s.card_mut(ID), "mana", 1);
+            s.play(ID, json!({}));
+            assert_eq!(s.state().players.p1.mana.next_turn_mod, -1);
+        }
+
+        #[test]
+        fn b28_no_year_comes_at_the_start_of_the_opponents_turn() {
+            let mut s = cast("spp-042-their-turn", false);
+            s.end_turn();
+            assert!(s.hand(P1).is_empty());
+            assert!(field_of(&s, P1).is_empty());
+        }
+
+        #[test]
+        fn b28_year_1_adds_the_coin_at_the_start_of_the_casters_next_turn() {
+            let (_, arrived) = walk("spp-042-year-1", false, 1);
+            let (hand, field) = &arrived[0];
+            assert_eq!(crate::def_ids(hand), [COIN]);
+            assert!(field.is_empty());
+        }
+
+        #[test]
+        fn b28_year_2_adds_three_random_fruit() {
+            for n in 0..SEEDS {
+                let (s, arrived) = walk(&format!("spp-042-year-2-{n}"), false, 2);
+                let (hand, field) = &arrived[1];
+                assert_eq!(hand.len(), FRUITS, "seed {n}");
+                for card in hand {
+                    let def_id = &card.def_id;
+                    assert!(is_fruit(&s, card), "seed {n}: {def_id} is a Fruit");
+                }
+                assert!(field.is_empty(), "seed {n}");
+            }
+        }
+
+        #[test]
+        fn b28_year_3_summons_a_mana_well() {
+            let (_, arrived) = walk("spp-042-year-3", false, 3);
+            let (hand, field) = &arrived[2];
+            assert!(hand.is_empty());
+            assert_eq!(crate::def_ids(field), [MANA_WELL]);
+        }
+
+        #[test]
+        fn b28_year_4_adds_a_radiant_fusion_of_a_1_and_a_2_cost_unit() {
+            for n in 0..SEEDS {
+                let (s, fusion) = year_4_fusion(&format!("spp-042-year-4-{n}"), false);
+                assert_eq!(fused_costs(&s, &fusion), BASE_FUSION, "seed {n}");
+                assert!(fused_radiant(&s, &fusion), "seed {n}: the fusion is Radiant");
+            }
+        }
+
+        #[test]
+        fn b28_year_5_summons_a_cn_c35_fighter() {
+            let (_, arrived) = walk("spp-042-year-5", false, YEARS);
+            let (hand, field) = &arrived[4];
+            assert!(hand.is_empty());
+            assert_eq!(crate::def_ids(field), [FIGHTER]);
+        }
+
+        #[test]
+        fn b28_each_year_comes_once_in_its_turn_and_never_early() {
+            let (s, arrived) = walk("spp-042-order", false, YEARS);
+            let brought: Vec<(usize, usize)> = arrived
+                .iter()
+                .map(|(hand, field)| (hand.len(), field.len()))
+                .collect();
+            assert_eq!(brought, [(1, 0), (FRUITS, 0), (0, 1), (1, 0), (0, 1)]);
+            let coins = s.hand(P1).iter().filter(|card| card.def_id == COIN).count();
+            assert_eq!(coins, 1, "one Coin in all");
+        }
+
+        #[test]
+        fn b28_after_year_5_nothing_more_comes() {
+            let (mut s, _) = walk("spp-042-after", false, YEARS);
+            let (hand, field) = next_year(&mut s);
+            assert!(hand.is_empty(), "{:?}", crate::def_ids(&hand));
+            assert!(field.is_empty(), "{:?}", crate::def_ids(&field));
+        }
+
+        #[test]
+        fn b28_the_base_years_cards_are_not_radiant_but_year_4s() {
+            let (_, arrived) = walk("spp-042-plain", false, YEARS);
+            for (at, (hand, field)) in arrived.iter().enumerate() {
+                let year = at + 1;
+                if year == 4 {
+                    continue;
+                }
+                for card in hand.iter().chain(field) {
+                    let def_id = &card.def_id;
+                    assert!(!card.radiant, "year {year}: {def_id}");
+                }
+            }
+        }
+
+        #[test]
+        fn b28_its_summons_land_on_the_casters_side_only() {
+            let (s, _) = walk("spp-042-sides", false, YEARS);
+            let theirs = crate::def_ids(&field_of(&s, P2));
+            assert!(!theirs.iter().any(|def_id| def_id == MANA_WELL || def_id == FIGHTER), "{theirs:?}");
+        }
+
+        #[test]
+        fn b28_reads_its_fruits_param() {
+            let mut s = plan("spp-042-fruits", false);
+            set_param(s.card_mut(ID), "fruits", 2);
+            s.play(ID, json!({}));
+            next_year(&mut s);
+            let (hand, _) = next_year(&mut s);
+            assert_eq!(hand.len(), 2);
+            assert!(hand.iter().all(|card| is_fruit(&s, card)));
+        }
+    }
+
+    mod radiant {
+        use super::*;
+
+        #[test]
+        fn b29_each_years_card_is_radiant() {
+            let (s, arrived) = walk("spp-042-radiant", true, YEARS);
+            for (at, (hand, field)) in arrived.iter().enumerate() {
+                let year = at + 1;
+                let cards: Vec<&CardInstance> = hand.iter().chain(field).collect();
+                assert!(!cards.is_empty(), "year {year} brings a card");
+                for card in cards {
+                    let def_id = &card.def_id;
+                    assert!(card.radiant || fused_radiant(&s, card), "year {year}: {def_id}");
+                }
+            }
+        }
+
+        #[test]
+        fn b29_year_4_fuses_a_2_and_a_3_cost_unit() {
+            for n in 0..SEEDS {
+                let (s, fusion) = year_4_fusion(&format!("spp-042-radiant-year-4-{n}"), true);
+                assert_eq!(fused_costs(&s, &fusion), RADIANT_FUSION, "seed {n}");
+                assert!(fused_radiant(&s, &fusion), "seed {n}");
+            }
+        }
+    }
+}

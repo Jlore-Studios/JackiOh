@@ -42,3 +42,153 @@ pub fn script() -> CardScripts {
         radiant: miner(true),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use jackioh_engine::testkit::PlayerId::P1;
+    use jackioh_engine::testkit::*;
+
+    use super::ID;
+
+    const WATER: &str = "stinkyscapeplusplus-t-water";
+    const HEAVY_WATER: &str = "stinkyscapeplusplus-t-heavy-water";
+    const GAINED: usize = 3;
+    const USES: usize = 2;
+    const TUNED: i32 = 5;
+    const NET_LUCK: i32 = -1;
+    const SEEDS: usize = 12;
+    const LUCK_SEEDS: usize = 50;
+
+    fn board(seed: &str, radiant: bool) -> Scenario {
+        crate::weapon_board(seed, json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!({}))
+    }
+
+    fn gained(s: &Scenario) -> Vec<CardInstance> {
+        resources_in_hand_of(s.state(), P1)
+    }
+
+    /// Every gained card is a Resource that rolls over every Resource: never a Water.
+    fn all_rolled(s: &Scenario, seed: &str) {
+        let rolling = jackioh_engine::resources::resource_def_ids();
+        for card in gained(s) {
+            assert!(card.def_id != WATER && card.def_id != HEAVY_WATER, "{seed}");
+            assert!(rolling.contains(&card.def_id), "{seed}: {}", card.def_id);
+        }
+    }
+
+    fn commons(s: &Scenario) -> usize {
+        gained(s)
+            .iter()
+            .filter(|card| {
+                crate::card_def(&card.def_id)
+                    .resource
+                    .is_some_and(|resource| resource.rarity == PrintedRarity::Common)
+            })
+            .count()
+    }
+
+    fn net_luck(s: &Scenario) -> i32 {
+        jackioh_engine::query::lucky_on(s.state(), s.card(ID))
+    }
+
+    mod base {
+        use super::*;
+
+        #[test]
+        fn b13_each_use_gains_three_random_resources_twice_a_turn() {
+            let mut s = board("spp-016-gain", false);
+            for use_ in 1..=USES {
+                s.activate(ID, json!({}));
+                assert_eq!(gained(&s).len(), use_ * GAINED, "after use {use_}");
+            }
+            assert!(gained(&s).iter().all(|card| !card.radiant));
+            all_rolled(&s, "spp-016-gain");
+        }
+
+        #[test]
+        fn b13_a_third_activate_in_the_turn_is_refused() {
+            let mut s = board("spp-016-third", false);
+            for _ in 0..USES {
+                s.activate(ID, json!({}));
+            }
+            s.expect_refused_with(|s| s.activate(ID, json!({})), "used 2 times this turn");
+            assert_eq!(gained(&s).len(), USES * GAINED);
+        }
+
+        #[test]
+        fn b13_the_count_reads_its_resources_number() {
+            let mut s = board("spp-016-tuned", false);
+            set_param(s.card_mut(ID), "resources", TUNED);
+            s.activate(ID, json!({}));
+            assert_eq!(gained(&s).len(), TUNED as usize);
+        }
+
+        #[test]
+        fn b13_unlucky_1_keeps_the_commoner_of_two_rolls() {
+            let (unlucky, even) = with_unique_draws(false, || {
+                let (mut unlucky, mut even) = (0, 0);
+                for n in 0..LUCK_SEEDS {
+                    let seed = format!("spp-016-luck-{n}");
+                    let mut s = board(&seed, false);
+                    assert_eq!(net_luck(&s), NET_LUCK, "it prints Unlucky 1");
+                    s.activate(ID, json!({}));
+                    unlucky += commons(&s);
+                    let mut s = board(&seed, false);
+                    crate::give_lucky(&mut s, ID, 1);
+                    assert_eq!(net_luck(&s), 0);
+                    s.activate(ID, json!({}));
+                    even += commons(&s);
+                }
+                (unlucky, even)
+            });
+            assert!(unlucky > even, "{unlucky} Commons at net luck -1, {even} at net luck 0");
+        }
+
+        #[test]
+        fn b13_it_never_gains_a_water_or_a_heavy_water() {
+            for n in 0..SEEDS {
+                let seed = format!("spp-016-water-{n}");
+                let mut s = board(&seed, false);
+                for _ in 0..USES {
+                    s.activate(ID, json!({}));
+                }
+                assert_eq!(gained(&s).len(), USES * GAINED, "{seed}");
+                all_rolled(&s, &seed);
+            }
+        }
+
+        #[test]
+        fn b16_it_carries_the_miner_tag_and_the_miner_pool_holds_it() {
+            crate::register_all();
+            assert!(crate::card_def(ID).tags.contains(&Tag::Miner));
+            let _preview = preview_sets(&[SetName::StinkyscapePlusPlus]);
+            let miners = crate::query::pool_ids(&crate::query::miners());
+            assert!(miners.contains(&ID.to_string()), "{miners:?}");
+        }
+    }
+
+    mod radiant {
+        use super::*;
+
+        #[test]
+        fn b13_it_gains_radiant_resources_three_a_use() {
+            let mut s = board("spp-016-radiant", true);
+            for use_ in 1..=USES {
+                s.activate(ID, json!({}));
+                assert_eq!(gained(&s).len(), use_ * GAINED, "after use {use_}");
+            }
+            assert!(gained(&s).iter().all(|card| card.radiant));
+            all_rolled(&s, "spp-016-radiant");
+        }
+
+        #[test]
+        fn b13_radiant_a_third_activate_in_the_turn_is_refused() {
+            let mut s = board("spp-016-radiant-third", true);
+            for _ in 0..USES {
+                s.activate(ID, json!({}));
+            }
+            s.expect_refused_with(|s| s.activate(ID, json!({})), "used 2 times this turn");
+            assert_eq!(gained(&s).len(), USES * GAINED);
+        }
+    }
+}

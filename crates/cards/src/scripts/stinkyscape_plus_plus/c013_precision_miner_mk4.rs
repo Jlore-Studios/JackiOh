@@ -60,3 +60,187 @@ pub fn script() -> CardScripts {
         radiant: miner(true),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use jackioh_engine::testkit::PlayerId::P1;
+    use jackioh_engine::testkit::*;
+
+    use super::ID;
+
+    const WATER: &str = "stinkyscapeplusplus-t-water";
+    const HEAVY_WATER: &str = "stinkyscapeplusplus-t-heavy-water";
+    const OFFERED: usize = 3;
+    const SEEDS: usize = 20;
+    const ODDS_SEEDS: usize = 40;
+    /// Commons outweigh the Mythic 55 to 1 a draw; an even draw would offer half as many.
+    const COMMONS_PER_MYTHIC: usize = 4;
+    const NEW_MINERS: [&str; 6] = [
+        "stinkyscapeplusplus-013",
+        "stinkyscapeplusplus-014",
+        "stinkyscapeplusplus-015",
+        "stinkyscapeplusplus-016",
+        "stinkyscapeplusplus-017",
+        "stinkyscapeplusplus-018",
+    ];
+    const MINERAL_LAUNCHER: &str = "stinkyscapeplusplus-005";
+
+    fn board(seed: &str, radiant: bool) -> Scenario {
+        crate::weapon_board(seed, json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!({}))
+    }
+
+    /// The open prompt's offer, once it is p1's Discover.
+    fn offered(s: &Scenario, seed: &str) -> Vec<String> {
+        let pending = must(s.state().pending.clone(), "the Discover prompt");
+        assert_eq!(pending.kind, PromptKind::Discover, "{seed}");
+        assert_eq!(pending.player_id, P1, "{seed}");
+        s.prompt_modes()
+    }
+
+    fn gained(s: &Scenario) -> Vec<CardInstance> {
+        resources_in_hand_of(s.state(), P1)
+    }
+
+    fn rarity_of(def_id: &str) -> Option<PrintedRarity> {
+        crate::card_def(def_id).resource.map(|resource| resource.rarity)
+    }
+
+    mod base {
+        use super::*;
+
+        #[test]
+        fn b9_its_activate_discovers_three_resources_and_gains_the_pick() {
+            let mut s = board("spp-013-pick", false);
+            let held = s.hand(P1).len();
+            s.activate(ID, json!({}));
+            let offer = offered(&s, "spp-013-pick");
+            assert_eq!(offer.len(), OFFERED, "{offer:?}");
+            let rolling = jackioh_engine::resources::resource_def_ids();
+            assert!(offer.iter().all(|id| rolling.contains(id)), "{offer:?}");
+            assert!(gained(&s).is_empty(), "nothing is gained before the pick");
+            let chosen = offer[1].clone();
+            s.answer(pick::mode(&chosen));
+            assert!(s.state().pending.is_none());
+            let hand = gained(&s);
+            assert_eq!(crate::def_ids(&hand), vec![chosen], "the pick, and not the two passed by");
+            assert!(!hand[0].radiant);
+            assert_eq!(s.hand(P1).len(), held + 1);
+        }
+
+        #[test]
+        fn b9_a_second_activate_in_the_turn_is_refused() {
+            let mut s = board("spp-013-once", false);
+            s.activate(ID, json!({}));
+            let offer = offered(&s, "spp-013-once");
+            s.answer(pick::mode(&offer[0]));
+            s.expect_refused_with(|s| s.activate(ID, json!({})), "already been used");
+            assert!(s.state().pending.is_none());
+            assert_eq!(gained(&s).len(), 1);
+        }
+
+        #[test]
+        fn b9_the_offer_follows_the_resource_rarity_odds() {
+            let (mut commons, mut mythics) = (0, 0);
+            for n in 0..ODDS_SEEDS {
+                let seed = format!("spp-013-odds-{n}");
+                let mut s = board(&seed, false);
+                s.activate(ID, json!({}));
+                for id in offered(&s, &seed) {
+                    match rarity_of(&id) {
+                        Some(PrintedRarity::Common) => commons += 1,
+                        Some(PrintedRarity::Mythic) => mythics += 1,
+                        _ => {}
+                    }
+                }
+            }
+            assert!(
+                commons > COMMONS_PER_MYTHIC * mythics,
+                "{commons} Commons and {mythics} Mythics offered"
+            );
+        }
+
+        #[test]
+        fn b11_it_never_offers_a_water_or_a_heavy_water() {
+            for n in 0..SEEDS {
+                let seed = format!("spp-013-water-{n}");
+                let mut s = board(&seed, false);
+                s.activate(ID, json!({}));
+                let offer = offered(&s, &seed);
+                assert_eq!(offer.len(), OFFERED, "{seed}: {offer:?}");
+                for id in &offer {
+                    assert!(id != WATER && id != HEAVY_WATER, "{seed}: {offer:?}");
+                    assert!(rarity_of(id).is_some(), "{seed}: {id} is no Resource");
+                }
+            }
+        }
+
+        #[test]
+        fn b11_it_never_offers_the_same_resource_twice() {
+            for n in 0..SEEDS {
+                let seed = format!("spp-013-twice-{n}");
+                let mut s = board(&seed, false);
+                s.activate(ID, json!({}));
+                let offer = offered(&s, &seed);
+                let different: IndexSet<&String> = offer.iter().collect();
+                assert_eq!(different.len(), OFFERED, "{seed}: {offer:?}");
+            }
+        }
+
+        #[test]
+        fn b16_the_miner_pool_holds_the_six_new_miners_and_not_the_mineral_launcher() {
+            crate::register_all();
+            for id in NEW_MINERS {
+                assert!(crate::card_def(id).tags.contains(&Tag::Miner), "{id}");
+            }
+            let _preview = preview_sets(&[SetName::StinkyscapePlusPlus]);
+            let miners = crate::query::pool_ids(&crate::query::miners());
+            for id in NEW_MINERS {
+                assert!(miners.contains(&id.to_string()), "{id}: {miners:?}");
+            }
+            assert!(!miners.contains(&MINERAL_LAUNCHER.to_string()), "{miners:?}");
+        }
+    }
+
+    mod radiant {
+        use super::*;
+
+        #[test]
+        fn b9_the_pick_is_radiant() {
+            let mut s = board("spp-013-radiant", true);
+            s.activate(ID, json!({}));
+            let offer = offered(&s, "spp-013-radiant");
+            assert_eq!(offer.len(), OFFERED, "{offer:?}");
+            let chosen = offer[2].clone();
+            s.answer(pick::mode(&chosen));
+            let hand = gained(&s);
+            assert_eq!(crate::def_ids(&hand), vec![chosen]);
+            assert!(hand[0].radiant);
+        }
+
+        #[test]
+        fn b11_radiant_it_never_offers_a_water_or_the_same_resource_twice() {
+            for n in 0..SEEDS {
+                let seed = format!("spp-013-radiant-offer-{n}");
+                let mut s = board(&seed, true);
+                s.activate(ID, json!({}));
+                let offer = offered(&s, &seed);
+                let different: IndexSet<&String> = offer.iter().collect();
+                assert_eq!(different.len(), OFFERED, "{seed}: {offer:?}");
+                assert!(
+                    offer.iter().all(|id| id != WATER && id != HEAVY_WATER),
+                    "{seed}: {offer:?}"
+                );
+            }
+        }
+
+        #[test]
+        fn b9_radiant_a_second_activate_in_the_turn_is_refused() {
+            let mut s = board("spp-013-radiant-once", true);
+            s.activate(ID, json!({}));
+            let offer = offered(&s, "spp-013-radiant-once");
+            s.answer(pick::mode(&offer[0]));
+            s.expect_refused_with(|s| s.activate(ID, json!({})), "already been used");
+            assert_eq!(gained(&s).len(), 1);
+        }
+    }
+}
