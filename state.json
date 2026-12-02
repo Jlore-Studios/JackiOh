@@ -20569,6 +20569,13 @@
     "5653": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-02T03:08:42Z",
+        "difficulty": "hard",
+        "provider": "muse",
+        "tier": "medium",
+        "why": "CLAUDE.md rule 11: the fix is a guard in the engine's effect resolution (crates/engine/src/effects/buff.rs)."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
