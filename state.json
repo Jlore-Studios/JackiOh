@@ -20892,19 +20892,19 @@
       "interruptions": 0,
       "kind": "build",
       "live": "building",
-      "owner": "claude-8",
-      "owner_since": "2026-12-02T06:31:28Z",
-      "owner_why": "handed off from `muse`: its owner `muse` has no strong seat, which it needs",
+      "owner": "claude-3",
+      "owner_since": "2026-12-02T12:07:38Z",
+      "owner_why": "handed off from `claude-8`: `claude-8` its last run could not work (the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5660:r); it is left alone until 2026-12-02T12:27:58Z",
       "pending_request": false,
       "planned_at": "2026-12-02T07:37:12Z",
       "planned_by": "`claude-8` (claude, `opus`, strong)",
       "planned_by_id": "claude-8",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-8",
+      "provider": "claude-3",
       "queued_at": "2026-12-02T10:44:58Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "46848520321",
+      "run_id": "pending:5e0c61bf-1796213224",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -20923,7 +20923,7 @@
         "provider": "claude-8",
         "run": "46848520321"
       },
-      "started_at": "2026-12-02T09:11:30Z",
+      "started_at": "2026-12-02T12:07:38Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5666:refs/heads/bot/issue-5666 failed (128): fatal: could not read Usernam",
@@ -21217,9 +21217,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T12:06:51Z",
+    "at": "2026-12-02T12:07:38Z",
     "url": "",
-    "what": "plan #5659 on claude-3"
+    "what": "build #5666 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-02T11:59:09Z",
