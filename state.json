@@ -20687,15 +20687,27 @@
       }
     },
     "5659": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
+      "owner": "muse",
+      "owner_since": "2026-12-02T05:01:29Z",
+      "owner_why": "it plans it",
       "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-12-02T04:59:11Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:e57a79a8-1796187662",
+      "runs_on": "night-vm-muse",
+      "started_at": "2026-12-02T05:01:29Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     },
     "5660": {
       "failures": 0,
@@ -20711,9 +20723,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-02T05:00:51Z",
+    "at": "2026-12-02T05:01:29Z",
     "url": "",
-    "what": "build #5653 on claude-1"
+    "what": "plan #5659 on muse"
   },
   "last_sweep": {
     "at": "2026-12-02T04:49:32Z",
