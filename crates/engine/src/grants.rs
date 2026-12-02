@@ -7,7 +7,9 @@
 use indexmap::IndexMap;
 use serde_json::{Value, json};
 
-use crate::script::{EffectContext, Hook, hook};
+use std::sync::Arc;
+
+use crate::script::{Effect, EffectContext, EffectExpand, EffectPart, Hook, Memo, hook};
 use crate::state::{CardInstance, GameState, Grant, GrantOn};
 
 /// The `data` key a granted Death runs under: the grant's JSON, read by `grant_param`.
@@ -75,19 +77,67 @@ fn with_grants(own: Option<Hook>, grants: Vec<Grant>) -> Option<Hook> {
                 "radiant": grant.radiant,
                 "params": grant.params,
             });
-            let saved = ctx.data.insert(GRANT_DATA_KEY.to_string(), staged);
-            out.extend(hook(ctx));
-            match saved {
-                Some(value) => {
-                    ctx.data.insert(GRANT_DATA_KEY.to_string(), value);
-                }
-                None => {
-                    ctx.data.shift_remove(GRANT_DATA_KEY);
-                }
-            }
+            // R5696000: its effects run under the grant too, so what they make is credited to the granter.
+            let effects = under_grant(ctx, &staged, |ctx| hook(ctx));
+            out.extend(
+                effects
+                    .into_iter()
+                    .map(|effect| as_granted(effect, staged.clone())),
+            );
         }
         out
     }))
+}
+
+/// ME-GRANT: `run` with `grant` under `GRANT_DATA_KEY`, the caller's data restored after.
+fn under_grant<T>(
+    ctx: &mut EffectContext<'_>,
+    grant: &Value,
+    run: impl FnOnce(&mut EffectContext<'_>) -> T,
+) -> T {
+    let saved = ctx.data.insert(GRANT_DATA_KEY.to_string(), grant.clone());
+    let out = run(ctx);
+    match saved {
+        Some(value) => {
+            ctx.data.insert(GRANT_DATA_KEY.to_string(), value);
+        }
+        None => {
+            ctx.data.shift_remove(GRANT_DATA_KEY);
+        }
+    }
+    out
+}
+
+/// R5696000: `effect` applied, and each part of it built (R77, R102), under `grant`, so
+/// `generators::record_maker` reads the granter (`granter_of`) whatever card runs the hook.
+fn as_granted(effect: Effect, grant: Value) -> Effect {
+    let Effect { kind, apply, expand } = effect;
+    let applying = grant.clone();
+    Effect {
+        kind,
+        apply: Arc::new(move |ctx: &mut EffectContext<'_>| under_grant(ctx, &applying, |ctx| apply(ctx))),
+        expand: expand.map(|expand| -> EffectExpand {
+            Arc::new(move |ctx: &mut EffectContext<'_>, memo: &Memo| {
+                let part = under_grant(ctx, &grant, |ctx| expand(ctx, memo));
+                EffectPart {
+                    effects: part
+                        .effects
+                        .into_iter()
+                        .map(|effect| as_granted(effect, grant.clone()))
+                        .collect(),
+                    memo: part.memo,
+                }
+            })
+        }),
+    }
+}
+
+/// R5696000: the card whose granted ability `ctx` runs, and the grant's face; `None` outside one.
+pub fn granter_of(ctx: &EffectContext<'_>) -> Option<(String, bool)> {
+    let grant = ctx.data.get(GRANT_DATA_KEY)?;
+    let (def_id, _) = grant.get("grant")?.as_str()?.split_once('#')?;
+    let radiant = grant.get("radiant").and_then(Value::as_bool).unwrap_or(false);
+    Some((def_id.to_string(), radiant))
 }
 
 /// ME-GRANT: the running grant's number for `key`, else the face's, never 0 by accident.

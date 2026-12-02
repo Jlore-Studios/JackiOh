@@ -2430,3 +2430,125 @@ mod r4707000_rolled_outcomes {
         }
     }
 }
+
+// R5696000: a card a granted ability makes is credited to the card that granted it, on the grant's face, never
+// to the Unit wearing it; the wearer's own Death keeps its own credit.
+mod r5696000_granted_makers {
+    use super::*;
+    use jackioh_engine::prelude::*;
+    use jackioh_engine::testkit::PlayerId::P1;
+
+    const HAT: &str = "felinorsvshumans-021";
+    const HAT_DEATH: &str = "felinorsvshumans-021#hatDeath";
+    const UNDERCLASSMAN: &str = "meditative-058";
+    const BOOK_DEATH: &str = "meditative-058#bookDeath";
+    const UPPERCLASSMAN: &str = "meditative-059";
+    const FUSED_BOOK_DEATH: &str = "meditative-059#fusedBookDeath";
+    const BOOK_WORM: &str = "classicplus-039"; // Book Worm: its own Death adds a Book per Plague token.
+    const FILLER: &str = "core-005";
+
+    fn by(card: &str, radiant: bool) -> MadeBy {
+        MadeBy {
+            card: card.to_string(),
+            radiant,
+        }
+    }
+
+    fn run(s: &mut Scenario, effects: &[Effect]) {
+        let mut events = Vec::new();
+        let (seed, cursor) = (s.state().seed.clone(), s.state().rng_cursor);
+        let mut rng = Rng::new(&seed, cursor);
+        {
+            let mut sink = EngineSink::new(s.state_mut(), &mut events, &mut rng);
+            let mut ctx = make_context(
+                &mut sink,
+                None,
+                HookOptions {
+                    controller: Some(P1),
+                    ..HookOptions::default()
+                },
+            );
+            apply_effects(effects, &mut ctx);
+        }
+        s.state_mut().rng_cursor = rng.cursor();
+    }
+
+    fn kill(s: &mut Scenario, id: &str) {
+        s.card_mut(id).marked_destroyed = Some(true);
+        let mut events = Vec::new();
+        let (seed, cursor) = (s.state().seed.clone(), s.state().rng_cursor);
+        let mut rng = Rng::new(&seed, cursor);
+        {
+            let mut sink = EngineSink::new(s.state_mut(), &mut events, &mut rng);
+            state_check(&mut sink);
+        }
+        s.state_mut().rng_cursor = rng.cursor();
+    }
+
+    /// A Book Worm with two Plague tokens wears `grants` and dies: each card it added to p1's hand, with the
+    /// maker the game record names for it.
+    fn wearer_dies(grants: &[(&str, bool)]) -> Vec<(String, Option<MadeBy>)> {
+        register_all();
+        let mut s = scenario(json!({
+            "seed": "r5696000",
+            "p1": {
+                "hand": [FILLER],
+                "field": [{ "def": BOOK_WORM, "counters": { "plague": 2 } }],
+                "library": [FILLER, FILLER, FILLER],
+            },
+            "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
+        }));
+        let worm = s.unit_at(P1, 1).id;
+        let before: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
+        for (grant, radiant) in grants {
+            run(
+                &mut s,
+                &[grant_ability(json_as(json!({
+                    "instanceId": worm,
+                    "grant": grant,
+                    "radiant": radiant,
+                    "params": { "books": 1 },
+                })))],
+            );
+        }
+        kill(&mut s, &worm);
+        s.expect_in_zone(&worm, "graveyard");
+        s.hand(P1)
+            .into_iter()
+            .filter(|card| !before.contains(&card.id))
+            .map(|card| (card.def_id.clone(), s.state().makers.get(&card.id).cloned()))
+            .collect()
+    }
+
+    fn credited(made: &[(String, Option<MadeBy>)], maker: &MadeBy) -> usize {
+        made.iter().filter(|(_, by)| by.as_ref() == Some(maker)).count()
+    }
+
+    #[test]
+    fn r5696000_a_top_hat_a_granted_death_adds_is_the_hats_on_its_face_and_the_wearers_own_books_stay_its() {
+        for radiant in [false, true] {
+            let made = wearer_dies(&[(HAT_DEATH, radiant)]);
+            let hats: Vec<&Option<MadeBy>> = made
+                .iter()
+                .filter(|(card, _)| card == HAT)
+                .map(|(_, by)| by)
+                .collect();
+            assert_eq!(hats, [&Some(by(HAT, radiant))], "Radiant {radiant}: {made:?}");
+            assert_eq!(credited(&made, &by(BOOK_WORM, false)), 2, "{made:?}");
+            assert_eq!(made.len(), 3, "{made:?}");
+        }
+    }
+
+    #[test]
+    fn r5696000_permanent_underclassmans_and_upperclassmans_grants_credit_their_own_cards() {
+        let made = wearer_dies(&[(BOOK_DEATH, false)]);
+        assert_eq!(credited(&made, &by(UNDERCLASSMAN, false)), 1, "{made:?}");
+        assert_eq!(credited(&made, &by(BOOK_WORM, false)), 2, "{made:?}");
+        assert_eq!(made.len(), 3, "{made:?}");
+
+        let made = wearer_dies(&[(FUSED_BOOK_DEATH, true)]);
+        assert_eq!(credited(&made, &by(UPPERCLASSMAN, true)), 1, "{made:?}");
+        assert_eq!(credited(&made, &by(BOOK_WORM, false)), 2, "{made:?}");
+        assert_eq!(made.len(), 3, "{made:?}");
+    }
+}
