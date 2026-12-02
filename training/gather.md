@@ -22,7 +22,7 @@ games as totals only into both databases, one `stats-import --totals-only --batc
 gather-day:<day>:<version>` a database, through `training/file-day.sh` (R5363000, R1976000,
 R1933001): each batch rewrites most of the version's card totals however few its games, so 50 games to
 a batch ran staging through its Disk IO budget (R5274000), and a day to a batch rewrites them once.
-Both figures are a day behind at most. Runs from before R5363000 were filed as they played into staging
+As each run ends, `gather.yml` starts the filing of a day that has just closed, so it is filed within the hour, and the 09:17 schedule is only a fallback; a game waits for its day to end and the day's last run to finish, about 33 hours at most, plus the server's six-hour cache (R5664000). A failed part, a failed filing and a day still unfiled six hours after it closed each open an issue labelled `human`, or add to the open one (`training/gather-alert.sh`). Runs from before R5363000 were filed as they played into staging
 and, from R5335000, a run to a batch into production (`training/file-production.sh`), which the filing
 still does for the production batches of those runs. Every part stops at the same deadline, so no run waits on a part that stopped early, and a
 slow game holds back only its own file (#5175); each run starts the next as it ends. Until #3740 it played 5,000 games of each new patch or set (never a
