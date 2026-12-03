@@ -42,7 +42,7 @@ use crate::evaluate::{
 use crate::lethal::{deft_ready_switch, ready_gap};
 use crate::simulate::{
     AnswersTried, LineStatus, SimStep, best_auto_answer, charge_announced, line_status, note_sim_panic,
-    simulate, surcharge_nodes,
+    ranks_every_card, simulate, surcharge_nodes,
 };
 use crate::types::NodeCounter;
 
@@ -540,7 +540,10 @@ fn one_guess_per_card(state: &GameState, seat: PlayerId, plays: Vec<ActionBody>)
 /// Step 1: best play of a known hand card not in `hidden` if beating standing still. R3696001: a card
 /// guessing an unrevealed secret of the seat's is tried with one guess (`one_guess_per_card`), and while
 /// a known card would be discarded at the end of `opp`'s turn (`doomed_known_card`), every play and
-/// standing still are compared after that end.
+/// standing still are compared after that end. R5679002: a play that ranks every shipped card as it
+/// resolves (`ranks_every_card`, the §10.7 scorer) is held back as a hidden card's is: its trial plays,
+/// one or more for each card it ranks, cost thousands of ordinary steps, past a whole decision's budget,
+/// where its `expensive_def_nodes` charges a hundred.
 fn known_play(
     state: &GameState,
     seat: PlayerId,
@@ -552,9 +555,10 @@ fn known_play(
     let opp = seat.opponent();
     let plays: Vec<ActionBody> = candidate_actions_in(state, opp, legal.to_vec(), prices)
         .into_iter()
-        .filter(
-            |action| matches!(action, ActionBody::Play { instance_id, .. } if !hidden.contains(instance_id)),
-        )
+        .filter(|action| {
+            matches!(action, ActionBody::Play { instance_id, .. } if !hidden.contains(instance_id))
+                && !ranks_every_card(state, action)
+        })
         .collect();
     let plays: Vec<ActionBody> = one_guess_per_card(state, seat, plays)
         .into_iter()

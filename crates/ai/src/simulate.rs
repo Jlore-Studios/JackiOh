@@ -430,25 +430,37 @@ pub fn line_status(state: &GameState, seat: PlayerId, root_turn: i32) -> LineSta
 /// `simulate`'s answer: the state reached, or the error.
 pub type SimStep = Result<GameState, String>;
 
+/// Whether `action` plays an `expensive_def_ids` card, or reveals one face-down (`activate`, R4595004):
+/// a step that ranks every shipped card for its player (the §10.7 scorer) as it resolves.
+pub fn ranks_every_card(state: &GameState, action: &ActionBody) -> bool {
+    match action {
+        ActionBody::Play { instance_id, .. } | ActionBody::Activate { instance_id, .. } => {
+            find_instance(state, instance_id)
+                .is_some_and(|card| stands_for_any(state, &card.def_id, AI_SEARCH.expensive_def_ids))
+        }
+        _ => false,
+    }
+}
+
 /// Up-front node surcharge for heavy actions (expensive scorers §10.7, an attack a turn-granting trap
 /// would answer (§8.5 core-096, R4809001), watching players, or R186 sweep flags; #1240).
 pub fn surcharge_nodes(state: &GameState, actor: PlayerId, action: &ActionBody) -> usize {
+    let scorer = if ranks_every_card(state, action) {
+        AI_SEARCH.expensive_def_nodes.max(0) as usize
+    } else {
+        0
+    };
     match action {
-        ActionBody::Play { instance_id, .. } => {
-            let expensive = find_instance(state, instance_id)
-                .filter(|card| stands_for_any(state, &card.def_id, AI_SEARCH.expensive_def_ids))
-                .map_or(0, |_| AI_SEARCH.expensive_def_nodes.max(0) as usize);
+        ActionBody::Play { .. } => {
             let judged = if subsystems::watching(state, actor) {
                 AI_SEARCH.judged_card_nodes.max(0) as usize * state.players[actor].hand.len()
             } else {
                 0
             };
-            expensive + judged
+            scorer + judged
         }
         // R4595004: a face-down expensive card's reveal (`activate`) runs its scorer as a Play does.
-        ActionBody::Activate { instance_id, .. } => find_instance(state, instance_id)
-            .filter(|card| stands_for_any(state, &card.def_id, AI_SEARCH.expensive_def_ids))
-            .map_or(0, |_| AI_SEARCH.expensive_def_nodes.max(0) as usize),
+        ActionBody::Activate { .. } => scorer,
         ActionBody::Attack {
             attacker_id,
             target_id,
