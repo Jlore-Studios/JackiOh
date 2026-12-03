@@ -113,7 +113,7 @@ function rarityOf(id: string): Rarity {
 }
 
 describe("the sound tables' room (R5188001)", () => {
-  it("R5188001 the three sound tables fit SOUND_TABLES_GZIP_BUDGET_BYTES gzipped", () => {
+  it("R5188001 R5677001 the three sound tables fit SOUND_TABLES_GZIP_BUDGET_BYTES gzipped", () => {
     const sizes = SOUND_TABLES.map((file) => gzipSync(readFileSync(join(AUDIO, file))).length);
     const total = sizes.reduce((sum, size) => sum + size, 0);
     // Each table holds what it did on `main` before R5188000 or more (90,954 bytes in all then).

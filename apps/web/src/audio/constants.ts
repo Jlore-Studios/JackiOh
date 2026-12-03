@@ -175,9 +175,10 @@ export const VOICE_NEW_LINE_MAX_WORDS = 4;
  * R5188001: the sound tables (`card-audio.json5`, `voice-text.json`, `voice-manifest.json`), each gzipped
  * at Node `zlib`'s defaults and summed, stay within this. They measured 90,954 bytes on `41323abeda`
  * (92,801 once #5190's spell-verb effects landed), and about 142,000 in a simulation of the card parts' growth: 3,000 hook entries and 1,331 four-word
- * lines with their manifest entries. The cap leaves room for that and little more.
+ * lines with their manifest entries. The cap leaves room for that and little more. R5677001 raised it from
+ * 18 × 8192 for the Stinkyscape++ set's entries (about 4,400 bytes; 150,678 in all once every line rendered).
  */
-export const SOUND_TABLES_GZIP_BUDGET_BYTES = 18 * 8192;
+export const SOUND_TABLES_GZIP_BUDGET_BYTES = 19 * 8192;
 /**
  * R5188001: the census (sound-space.test.ts): a card in a listed range has at least this many sounds
  * added since census-baseline.json (lines and effects, each line of a pool and, R5192000, each effect of
