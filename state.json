@@ -16500,6 +16500,13 @@
     "5673": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "47124782425",
+        "model": "opus",
+        "provider": "claude-7",
+        "since": "2026-12-03T14:38:48Z",
+        "until": "2026-12-03T15:08:48Z"
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
