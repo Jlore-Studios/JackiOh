@@ -41817,7 +41817,8 @@
       "2026-12-03T11:15:29Z,claude-3,stream,call,47085348706,7,2026-12-03T15:20:00Z,,,allowed,,,"
     ],
     "runs": [
-      "2026-12-03T12:04:59Z,47085348706,claude-3,opus,build,5659,hard,infra,infra,48.3,166,40086,7838652,3.4174,1,7,,,948.5,claude-3,fresh,,1"
+      "2026-12-03T12:04:59Z,47085348706,claude-3,opus,build,5659,hard,infra,infra,48.3,166,40086,7838652,3.4174,1,7,,,948.5,claude-3,fresh,,1",
+      "2026-12-03T12:10:18Z,46877613391,muse,muse-spark-1.3-contributor,build,5668,medium,infra,infra,,,,,,,,,,122.5,muse,none,,"
     ]
   },
   "version": 1
