@@ -28,8 +28,10 @@ func TestLocalTimeIsFoldZero(t *testing.T) {
 		{"Europe/London", 2026, 10, 25, 1, 30, "2026-10-25T00:30:00Z"},
 		{"Australia/Lord_Howe", 2026, 10, 4, 2, 15, "2026-10-03T15:45:00Z"},
 		{"Australia/Lord_Howe", 2027, 4, 4, 1, 45, "2027-04-03T14:45:00Z"},
-		{"America/Havana", 2027, 3, 14, 0, 30, "2027-03-14T05:30:00Z"},
-		{"America/Havana", 2026, 11, 1, 0, 30, "2026-11-01T04:30:00Z"},
+		// Havana's cases sit on transitions already past: tzdata 2026f cancelled the fall-back of
+		// 2026-11-01 and the spring-forward of 2027-03-14, and a runner on newer tzdata read them anew.
+		{"America/Havana", 2026, 3, 8, 0, 30, "2026-03-08T05:30:00Z"},
+		{"America/Havana", 2025, 11, 2, 0, 30, "2025-11-02T04:30:00Z"},
 		{"Asia/Kolkata", 2026, 10, 30, 12, 0, "2026-10-30T06:30:00Z"},
 		{"UTC", 2026, 10, 30, 12, 0, "2026-10-30T12:00:00Z"},
 	} {

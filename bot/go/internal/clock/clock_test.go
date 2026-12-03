@@ -10,7 +10,10 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// testdata.json holds what Python 3.13 answered for each case (bot/harness/clock.py).
+// testdata.json holds what Python 3.13 answered for each case (bot/harness/clock.py). The
+// America/Havana window's rows near 2026-11-01 and 2026-12-31, and two of its random ones, were
+// moved 52 weeks back and answered again under tzdata 2026e and 2026f alike, since 2026f keeps
+// Cuba on -04 through 2027-11-07 and a forecast in a test breaks when a runner's tzdata moves on.
 func load(t *testing.T) *pyjson.Object {
 	t.Helper()
 	raw, err := os.ReadFile("testdata.json")
