@@ -111,11 +111,6 @@ mod tests {
         }))
     }
 
-    /// The damage mode's pick of p2's wall (R5691009).
-    fn the_walls_pick(s: &Scenario) -> Value {
-        json!([{ "pick": "instance", "instanceId": s.card(WALL).id }])
-    }
-
     fn wall_health(s: &Scenario) -> i32 {
         s.stats(WALL).health
     }
@@ -185,13 +180,13 @@ mod tests {
                 crate::register_all();
                 let mut s = dividend_in("dividend-x", false, None);
                 // §2.3: 0 ≤ X ≤ current mana, so X = 5 on 4 mana is refused.
-                let wall = the_walls_pick(&s);
+                let wall = pick::instance(s.card(WALL));
                 s.expect_refused_with(
                     |s| s.play(DIVIDEND, json!({ "x": 5, "modes": ["damage"], "targets": wall.clone() })),
                     "mana",
                 );
 
-                s.play(DIVIDEND, json!({ "x": 3, "modes": ["damage"], "targets": the_walls_pick(&s) }));
+                s.play(DIVIDEND, json!({ "x": 3, "modes": ["damage"], "targets": pick::instance(s.card(WALL)) }));
 
                 s.expect_mana(P1, 1);
                 assert!(s.state().pending.is_none());
@@ -201,7 +196,7 @@ mod tests {
             fn r5691009_the_damage_mode_deals_2x_damage_to_the_chosen_unit() {
                 crate::register_all();
                 let mut s = dividend_in("dividend-damage", false, None);
-                s.play(DIVIDEND, json!({ "x": 3, "modes": ["damage"], "targets": the_walls_pick(&s) }));
+                s.play(DIVIDEND, json!({ "x": 3, "modes": ["damage"], "targets": pick::instance(s.card(WALL)) }));
 
                 assert_eq!(wall_health(&s), WALL_HEALTH - 6);
                 s.expect_health(P2, HERO_HEALTH);
@@ -255,7 +250,7 @@ mod tests {
             fn s5_1_r68_at_the_end_of_the_turn_it_returns_to_your_hand() {
                 crate::register_all();
                 let mut s = dividend_in("dividend-return", false, None);
-                s.play(DIVIDEND, json!({ "x": 2, "modes": ["damage"], "targets": the_walls_pick(&s) }));
+                s.play(DIVIDEND, json!({ "x": 2, "modes": ["damage"], "targets": pick::instance(s.card(WALL)) }));
                 let spell = s.card(DIVIDEND).clone();
                 s.expect_in_zone(&spell, "graveyard");
 
@@ -272,7 +267,7 @@ mod tests {
             fn r275_r5691009_the_damage_mode_deals_4x_x_2_deals_8_and_costs_2() {
                 crate::register_all();
                 let mut s = dividend_in("dividend-radiant-damage", true, None);
-                s.play(DIVIDEND, json!({ "x": 2, "modes": ["damage"], "targets": the_walls_pick(&s) }));
+                s.play(DIVIDEND, json!({ "x": 2, "modes": ["damage"], "targets": pick::instance(s.card(WALL)) }));
 
                 // R65: X = 2 is what it cost; 8 is what it dealt.
                 assert_eq!(wall_health(&s), WALL_HEALTH - 8);
@@ -283,7 +278,7 @@ mod tests {
             fn r275_r5691009_the_damage_mode_at_an_odd_x_x_3_deals_12() {
                 crate::register_all();
                 let mut s = dividend_in("dividend-radiant-damage-odd", true, None);
-                s.play(DIVIDEND, json!({ "x": 3, "modes": ["damage"], "targets": the_walls_pick(&s) }));
+                s.play(DIVIDEND, json!({ "x": 3, "modes": ["damage"], "targets": pick::instance(s.card(WALL)) }));
 
                 assert_eq!(wall_health(&s), WALL_HEALTH - 12);
                 s.expect_mana(P1, 1);
@@ -293,7 +288,7 @@ mod tests {
             fn r348_the_damage_mode_at_x_0_is_refused_and_nothing_happens() {
                 crate::register_all();
                 let mut s = dividend_in("dividend-radiant-damage-zero", true, None);
-                let wall = the_walls_pick(&s);
+                let wall = pick::instance(s.card(WALL));
                 s.expect_refused_with(
                     |s| s.play(DIVIDEND, json!({ "x": 0, "modes": ["damage"], "targets": wall.clone() })),
                     "X must be at least 1",
@@ -378,7 +373,7 @@ mod tests {
             fn the_return_to_hand_is_kept_s8_conventions() {
                 crate::register_all();
                 let mut s = dividend_in("dividend-radiant-return", true, None);
-                s.play(DIVIDEND, json!({ "x": 1, "modes": ["damage"], "targets": the_walls_pick(&s) }));
+                s.play(DIVIDEND, json!({ "x": 1, "modes": ["damage"], "targets": pick::instance(s.card(WALL)) }));
                 let spell = s.card(DIVIDEND).clone();
 
                 s.end_turn();
@@ -401,7 +396,7 @@ mod tests {
                         crate::degrade_number(&mut s, DIVIDEND, "damage")
                     };
                     assert_eq!(moved, per_x);
-                    s.play(DIVIDEND, json!({ "x": 2, "modes": ["damage"], "targets": the_walls_pick(&s) }));
+                    s.play(DIVIDEND, json!({ "x": 2, "modes": ["damage"], "targets": pick::instance(s.card(WALL)) }));
                     assert_eq!(wall_health(&s), WALL_HEALTH - 2 * per_x);
                 }
             }
