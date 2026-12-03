@@ -1221,7 +1221,8 @@ pub const AI_FENG_SHUI_ROCK: &str = "meditative-039-1";
 
 /// R2424000, R2687000: the most nodes a decision's Death probes (`evaluate::death_prices`) spend: two
 /// per field unit or readable backrow card with a Death, three per own hand Field Spell with one, three
-/// or four per own hand Unit with one.
+/// or four per own hand Unit with one; R5678001: two more for each Dormant Starship a piece that answers
+/// its launch leaves, on either side of its death.
 pub const AI_DEATH_PROBE_NODES: usize = 24;
 
 /// R5460000: the most nodes a decision's piece-grant probes (`evaluate::piece_grant_prices`) spend, after

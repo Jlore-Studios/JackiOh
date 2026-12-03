@@ -2967,9 +2967,11 @@ fn sandbox_step(
 
 /// R2424000, R2687000: what `unit`'s Death leaves its controller on `before`, a sandbox (R923000),
 /// `unit` a unit or a backrow card: the controller's evaluation after the destroy, which runs its Death,
-/// less after its remove, which does not (R923003), less the body a Reborn brings back. `None` when the
-/// counter is spent; `Some(None)` when the destroy spares the card, or either leaves a prompt open or
-/// ends the game (`sandbox_step`).
+/// less after its remove, which does not (R923003), less the body a Reborn brings back. R5678001: plus,
+/// for a Starship Piece that answers its Starship's launch (`answers_launch`), `slumber_waiting_share` of
+/// `awaken` of what the launch's text gives after the destroy over after the remove (`launch_text_price`),
+/// as `slumber_worth` counts a Dormant card's wake trigger. `None` when the counter is spent; `Some(None)`
+/// when the destroy spares the card, or either leaves a prompt open or ends the game (`sandbox_step`).
 fn death_probe(
     before: &GameState,
     seat: PlayerId,
@@ -3006,11 +3008,51 @@ fn death_probe(
         0.0
     };
     let owner = unit.controller;
+    // R5678001: a piece that answers its Starship's launch leaves that answer to the Starship it fuses into.
+    let launch = if answers_launch(before, unit) {
+        let Some(with) = launch_text_price(&destroyed, owner, counter)? else {
+            return Some(None);
+        };
+        let Some(without) = launch_text_price(&removed, owner, counter)? else {
+            return Some(None);
+        };
+        AI_EVAL.slumber_waiting_share * AI_EVAL.awaken * (with - without)
+    } else {
+        0.0
+    };
     Some(Some(
         evaluate(&destroyed, owner, NextSwing::Enemy, &AI_EVAL)
             - evaluate(&removed, owner, NextSwing::Enemy, &AI_EVAL)
-            - reborn,
+            - reborn
+            + launch,
     ))
+}
+
+/// R5678001: whether `card`'s face answers its own Starship's launch (§6.2 "When launched", R1852003): a
+/// trigger on `starshipLaunched`, which runs only once the card has died and fused into a Dormant Starship
+/// that then launches (Stinkyscape++ #37 Splicing Matrix, #38 Chancemaker).
+fn answers_launch(state: &GameState, card: &CardInstance) -> bool {
+    script_of(state, card)
+        .triggers
+        .iter()
+        .any(|trigger| trigger.on.contains(&GameEventType::StarshipLaunched))
+}
+
+/// R5678001: what the launch of `owner`'s Dormant Starships on `state`, a sandbox, gives through the text the
+/// launch runs (its fused pieces' "When launched" and Cries, R1852003), each Starship's awakening against its
+/// hookless twin's (`awaken_probe`, two nodes a Starship), summed. `None` when the counter is spent; a
+/// launch the probe does not price (a prompt, the game's end) adds nothing.
+fn launch_text_price(state: &GameState, owner: PlayerId, counter: &dyn NodeCounter) -> Option<Option<f64>> {
+    let mut total = 0.0;
+    for starship in units_on_field_of(state, owner)
+        .into_iter()
+        .filter(|card| is_dormant_starship(card))
+    {
+        if let Some(price) = awaken_probe(state, starship, counter)? {
+            total += price;
+        }
+    }
+    Some(Some(total))
 }
 
 /// `card` of `seat`'s hand as it would stand once played: a Unit on its field (`spawn_hand_unit`), a

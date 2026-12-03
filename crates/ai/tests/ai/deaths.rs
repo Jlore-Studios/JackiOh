@@ -11,7 +11,9 @@
 //! R2566000: a Starship Piece's death fuses a copy of it into its owner's Dormant Starship, summoning
 //! one first (R1852000), which counts as the unit it wakes as at `slumber_waiting_share` (R2380000), so
 //! a piece with no Death of its own is priced too, after every Death. The cards: After Burner, a (2) 4/8
-//! Starship Piece whose one hook is a "When launched" only a Starship fires; and Hit Job, "Destroy a Unit".
+//! Starship Piece whose one hook is a "When launched" only a Starship fires; Stinkyscape++ #27 Padding, a
+//! (0) 2/2 piece with no text; and Hit Job, "Destroy a Unit". R5678001 prices a piece's "When launched" in
+//! its Death price too, through its Starship's launch.
 //!
 //! R2687000: a backrow card's Death is priced the same way, after the units: each backrow card the AI
 //! can read on either side (never a face-down enemy card, R185) and each Field Spell in its own hand
@@ -251,18 +253,19 @@ fn vanilla_four_eight() -> Value {
     json!({ "def": VANILLA, "statsOverride": { "attack": 4, "health": 8 } })
 }
 
+/// Stinkyscape++ #27 Padding, a (0) 2/2 Starship Piece with no text. After Burner answers its Starship's
+/// launch, which R5678001 prices on top of the copy, so the copy alone is read off a piece with no text.
+const PADDING: &str = "stinkyscapeplusplus-027";
+
 #[test]
 fn r2566000_a_starship_piece_with_no_death_is_priced_by_the_copy_it_fuses() {
-    let state = board("ai-piece-own", json!([]), json!([AFTER_BURNER]), json!([]));
-    let piece = unit(&state, AI, AFTER_BURNER);
-    assert!(
-        death_hook_of(&state, piece).is_none(),
-        "After Burner has no Death"
-    );
+    let state = board("ai-piece-own", json!([]), json!([PADDING]), json!([]));
+    let piece = unit(&state, AI, PADDING);
+    assert!(death_hook_of(&state, piece).is_none(), "Padding has no Death");
     assert!(is_starship_piece(&state, piece));
     let body = unit_worth(&state, piece, &AI_EVAL, Prices::NONE);
     // R3038000: the Starship its copy fuses into has the Starship tag's Flying and Ranged besides the
-    // copy's 4/8, so it wakes as the piece with those two.
+    // copy's 2/2, so it wakes as the piece with those two.
     let mut flier = state.clone();
     find_instance_mut(&mut flier, &piece.id)
         .expect("the piece")
@@ -276,7 +279,7 @@ fn r2566000_a_starship_piece_with_no_death_is_priced_by_the_copy_it_fuses() {
     );
     assert!(ship > body, "{ship} against {body}");
     let (prices, used) = priced(&state);
-    let price = price_of(&prices, AFTER_BURNER);
+    let price = price_of(&prices, PADDING);
     assert!(
         (price - AI_EVAL.slumber_waiting_share * ship).abs() < 1e-9,
         "its death leaves a Dormant Starship holding its copy, at the slumber share: {price} against {ship}"
@@ -985,5 +988,57 @@ fn r5460000_the_hard_ai_casts_kethspiracy_with_two_humans_and_nothing_else_to_do
             "cursor {cursor}: the AI casts Kethspiracy: {}",
             trace(&turn)
         );
+    }
+}
+
+/// R5678001: a Starship Piece that answers its Starship's launch ("When launched", R1852003) leaves that
+/// answer to the Starship it fuses into, so its Death price reads what the launch's text gives, at the
+/// share a Dormant card waiting for an effect keeps. Stinkyscape++ #37 Splicing Matrix (a (4) 2/2: when
+/// launched, summon a Splicing Matrix) and #38 Chancemaker (a (4) 2/2: when launched, the Starship gains
+/// +X/+X, X a d12) read as 2/2s before, so the beam never played either at Hard. #27 Padding, a 2/2 piece
+/// with no text, is the yardstick.
+mod r5678001 {
+    use super::*;
+
+    const SPLICING_MATRIX: &str = "stinkyscapeplusplus-037";
+    const CHANCEMAKER: &str = "stinkyscapeplusplus-038";
+
+    #[test]
+    fn r5678001_a_piece_that_answers_its_launch_is_priced_over_a_textless_piece_of_its_stats() {
+        let matrix = price_of(
+            &priced(&board(
+                "ai-launch-matrix",
+                json!([]),
+                json!([SPLICING_MATRIX]),
+                json!([]),
+            ))
+            .0,
+            SPLICING_MATRIX,
+        );
+        let padding = price_of(
+            &priced(&board("ai-launch-matrix", json!([]), json!([PADDING]), json!([]))).0,
+            PADDING,
+        );
+        assert!(
+            matrix > padding + 1.0,
+            "the Matrix its launch summons is worth more than nothing: {matrix} against {padding}"
+        );
+    }
+
+    #[test]
+    fn r5678001_a_chancemaker_in_hand_is_priced_by_its_starships_buff() {
+        let (prices, used) = priced(&board(
+            "ai-launch-chancemaker",
+            json!([CHANCEMAKER, PADDING]),
+            json!([]),
+            json!([]),
+        ));
+        let chancemaker = price_of(&prices, CHANCEMAKER);
+        let padding = price_of(&prices, PADDING);
+        assert!(
+            chancemaker > padding + 1.0,
+            "a d12's buff to its Starship: {chancemaker} against {padding}"
+        );
+        assert!(used <= AI_DEATH_PROBE_NODES, "{used}");
     }
 }
