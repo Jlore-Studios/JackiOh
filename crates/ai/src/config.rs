@@ -201,7 +201,8 @@ pub struct AiSearch {
     pub discount_answer_depth: i32,
     /// R4595003: a simulated step pays one more node for every this many events it emitted past
     /// `free_events`, so a step that runs a long chain (a summon loop to the engine's cap) costs the
-    /// search what it costs the clock.
+    /// search what it costs the clock. R5679003: four, so a step the loop runs to the cap, 1,500 to 2,000
+    /// events and a few hundred ordinary steps' worth of time on a crowded board, pays 125 to 250.
     pub events_per_node: i32,
     /// R4595003: the events a step emits at no extra charge: past any step of an ordinary game (the
     /// heaviest of 200 fuzz games of the Infinite Assault emitted 375; the Drone loop the sweep timed out
@@ -338,7 +339,8 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     // R5419003: Half-True Craft a Card's three Discovers on its Radiant face; unscreened as above, and
     // discount_lines.rs's r5419003_ test settles it.
     discount_answer_depth: 3,
-    events_per_node: 100,
+    // R5679003: 100 until issue #5679, which a crowded board's Drone loop timed past the sweep's clock.
+    events_per_node: 4,
     free_events: 1_000,
     max_auto_answers: 8,
     // R4697000: 3, the value R4447000's tests replay with. At 0 a replay cut where its world drew
