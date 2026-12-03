@@ -74,6 +74,7 @@ fn mulligan_prompt(sink: &EngineSink, player: PlayerId) -> PendingChoice {
         craft_mode: None,
         craft_offer: None,
         streak: None,
+        places: None,
         resume: engine_resume("mulligan", "mulligan", data),
     }
 }

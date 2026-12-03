@@ -366,6 +366,7 @@ pub fn open_prompt(sink: &mut EngineSink<'_>, args: OpenPromptArgs) -> Option<Pe
         craft_mode: None,
         craft_offer: None,
         streak: None,
+        places: None,
         resume,
     };
 
@@ -1382,6 +1383,7 @@ fn answer_at_random(sink: &mut EngineSink<'_>, args: &OpenPromptArgs, luck: i32)
         craft_mode: None,
         craft_offer: None,
         streak: None,
+        places: None,
         resume: args.resume.clone(),
     };
     let answers = prompt_answers(&probe);

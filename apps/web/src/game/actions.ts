@@ -688,14 +688,21 @@ export function needLaneOptions(need: PlayNeed | null): string[] | null {
   return need?.kind === "mode" && need.max <= 1 && isLanePick(need.options) ? need.options : null;
 }
 
-/** An engine `mode` prompt for you that is a lane pick: its options' mode strings, in order, or null. */
-export function pendingLaneOptions(pending: PendingView | null): string[] | null {
+/** R5718000: the whole lane an option names: its `at` place when that is a lane, else a `lane-<n>` mode; or null. */
+function optionLane(option: PendingOption): number | null {
+  if (option.at !== undefined) {
+    const { player, row, lane } = option.at;
+    return player === undefined && row === undefined && LANES.includes(lane) ? lane : null;
+  }
+  const selection = selectionForOption(option);
+  return selection.pick === "mode" ? laneOf(selection.option) : null;
+}
+
+/** An engine `mode` prompt for you that is a lane pick (#2757, R5718000): the lane of each option, in order, or null. */
+export function pendingLanes(pending: PendingView | null): number[] | null {
   if (pending === null || !pending.forYou || pending.kind !== "mode" || pending.max > 1) return null;
-  const modes = pending.options.map((option) => {
-    const selection = selectionForOption(option);
-    return selection.pick === "mode" ? selection.option : "";
-  });
-  return isLanePick(modes) ? modes : null;
+  const lanes = pending.options.map(optionLane);
+  return lanes.length > 0 && lanes.every((lane): lane is number => lane !== null) ? lanes : null;
 }
 
 function laneZonesOf(options: readonly string[]): string[] {
@@ -703,6 +710,17 @@ function laneZonesOf(options: readonly string[]): string[] {
     const lane = laneOf(option);
     return lane === null ? [] : laneZoneTestids(lane);
   });
+}
+
+/**
+ * R5718000: the board zone a prompt option stands for: its selection's (a zone, a card, a hero), else the
+ * zone its `at` names (a tile a `mode` option is); null for a lane, a mode or "Done".
+ */
+export function optionTestid(view: PlayerView, option: PendingOption): string | null {
+  const where = selectionTestid(view, selectionForOption(option));
+  if (where !== null) return where;
+  const at = option.at;
+  return at?.player === undefined || at.row === undefined ? null : testid.zone(sideOf(view, at.player), at.row, at.lane);
 }
 
 // Highlighting: the set of testids the engine has already blessed.
@@ -726,7 +744,7 @@ export function pendingHighlight(view: PlayerView, pending: PendingView | null):
   const out = new Set<string>();
   if (pending === null || !pending.forYou) return out;
   for (const option of pending.options) {
-    const where = selectionTestid(view, selectionForOption(option));
+    const where = optionTestid(view, option);
     if (where !== null) out.add(where);
   }
   // R821000: a face-down card has no testid of its own, so the zone its back lies in is what is clicked.
@@ -893,7 +911,7 @@ export function highlightFor(
     glow.add(where);
   }
   // #2757: the zones take the click and the focus, unlit; LanePick.tsx draws the lanes.
-  for (const id of laneZonesOf(pendingLaneOptions(view.pending) ?? [])) legalIds.add(id);
+  for (const lane of pendingLanes(view.pending) ?? []) for (const id of laneZoneTestids(lane)) legalIds.add(id);
 
   const endTurnListed = legal.some((body) => body.type === "endTurn");
   if (endTurnListed && !canAct && view.pending === null) glow.add(testid.endTurn);
