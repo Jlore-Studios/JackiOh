@@ -1,0 +1,25 @@
+{
+  "title": "Every choice of a place on the board is picked on the board",
+  "sources": "#5718",
+  "notes": "S+ #78's lane, S+ #109, #126, #127 and T-AI-7's enemy tile and C+ #62 KY's Papaya's cell name their board place on the open prompt (R5718000), so the client lights it and takes the pick there; the rules and answers are unchanged.",
+  "player": {
+    "title": "Choices of a place are made on the board",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "Slashed Dream Cries in Red's lane, the enemy tile Lancer, Vela, Corvus and T-AI-7 aim at, and KY's Papaya's cells are now picked by tapping the board instead of from a list.",
+      "A choice of several zones, such as Radiant Zone Lock's two, is now picked on the board too."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "plays": [
+    "classicplus-062",
+    "stinkyscapeplus-078",
+    "stinkyscapeplus-109",
+    "stinkyscapeplus-126",
+    "stinkyscapeplus-127",
+    "stinkyscapeplus-t-ai-07"
+  ]
+}
