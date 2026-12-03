@@ -72,7 +72,7 @@ use crate::config::{
     AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES,
     EvalWeights,
 };
-use crate::reply::{Known, hidden_card_ids, visible_activation};
+use crate::reply::{Known, answered_activation, hidden_card_ids};
 use crate::simulate::{create_sub_counter, events_surcharge, note_sim_panic, simulate};
 use crate::types::NodeCounter;
 
@@ -3757,7 +3757,9 @@ fn use_price(turn: &GameState, after: &GameState, unit: &CardInstance) -> Option
 /// R2564000, R2603000: prices into `priced` the best use of each of `controller`'s cards with an Activate
 /// on `turn`, the start of its turn (`activate_sources`), tried as the opponent's reply tries them
 /// (`visible_activation`: only a card acting face-up that is none of `hidden`) and priced by `use_price`,
-/// each card once (`ActivationPrice::is_for`). `false` when the counter is spent.
+/// each card once (`ActivationPrice::is_for`). R5678000: a use that opens its user's own prompt (a
+/// Discover) is priced once that prompt is answered by its best answer (`answered_activation`). `false`
+/// when the counter is spent.
 fn price_uses(
     turn: &GameState,
     controller: PlayerId,
@@ -3783,7 +3785,7 @@ fn price_uses(
         if uses.is_empty() {
             continue;
         }
-        match visible_activation(turn, controller.opponent(), &uses, hidden, counter, Prices::NONE) {
+        match answered_activation(turn, controller.opponent(), &uses, hidden, counter, Prices::NONE) {
             Known::Cut => return false,
             Known::Nothing => {}
             Known::Played(after) => {

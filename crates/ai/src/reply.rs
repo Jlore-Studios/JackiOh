@@ -605,6 +605,21 @@ fn best_try(
     counter: &dyn NodeCounter,
     prices: &Prices,
 ) -> Known {
+    best_try_answering(state, opp, tries, at_close, false, counter, prices)
+}
+
+/// `best_try`, and with `answer_own` (R5678000) a try that leaves `opp`'s own prompt open is judged once
+/// that prompt is answered by its best answer (`best_auto_answer`, one node an answer tried): the
+/// Discover an Activate opens is the use's worth, which the open prompt alone never shows.
+fn best_try_answering(
+    state: &GameState,
+    opp: PlayerId,
+    tries: &[ActionBody],
+    at_close: bool,
+    answer_own: bool,
+    counter: &dyn NodeCounter,
+    prices: &Prices,
+) -> Known {
     if tries.is_empty() {
         return Known::Nothing;
     }
@@ -624,6 +639,19 @@ fn best_try(
             None => return Known::Cut,
             Some(Err(_)) => continue,
             Some(Ok(next)) => next,
+        };
+        let own_prompt = next
+            .pending
+            .as_ref()
+            .is_some_and(|pending| pending.player_id == opp);
+        let next = if answer_own && own_prompt {
+            match best_auto_answer(&next, opp, AnswersTried::Drawn, counter, "probe", prices) {
+                None => return Known::Cut,
+                Some(Err(_)) => continue,
+                Some(Ok(answered)) => answered,
+            }
+        } else {
+            next
         };
         if next
             .result
@@ -830,6 +858,21 @@ pub(crate) fn visible_activation(
 ) -> Known {
     let tries = visible_tries(state, seat, legal, hidden, prices);
     best_try(state, seat.opponent(), &tries, false, counter, prices)
+}
+
+/// R5678000: `visible_activation` as the root's activation probes try a card's uses
+/// (`evaluate::price_uses`), a use that opens its user's own prompt (a Discover, S++ #13 Precision Miner
+/// mk4) judged once that prompt is answered by its best answer (`best_try_answering`).
+pub(crate) fn answered_activation(
+    state: &GameState,
+    seat: PlayerId,
+    legal: &[ActionBody],
+    hidden: &IndexSet<String>,
+    counter: &dyn NodeCounter,
+    prices: &Prices,
+) -> Known {
+    let tries = visible_tries(state, seat, legal, hidden, prices);
+    best_try_answering(state, seat.opponent(), &tries, false, true, counter, prices)
 }
 
 /// Step 3, R49: the opponent's Deft units in Defense Position may switch to Attack and still attack.
