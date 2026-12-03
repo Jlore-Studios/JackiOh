@@ -16525,7 +16525,7 @@
       "planned_tier": "strong",
       "provider": "claude-7",
       "queued_at": "2026-12-03T16:25:19Z",
-      "run_id": "pending:7a719271-1796318802",
+      "run_id": "47162571137",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
