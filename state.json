@@ -41895,16 +41895,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-03T14:44:45Z,claude-7,ping,before,47129280875,7,2026-12-03T17:00:00Z,,,allowed,70,,",
-      "2026-12-03T14:45:19Z,claude-7,stream,call,47129280875,8,2026-12-03T17:00:00Z,,,allowed,70,,",
-      "2026-12-03T15:10:05Z,claude-7,stream,call,47129280875,9,2026-12-03T17:00:00Z,,,allowed,70,,",
-      "2026-12-03T15:20:20Z,claude-7,stream,call,47129280875,10,2026-12-03T17:00:00Z,,,allowed,70,,"
-    ],
-    "runs": [
-      "2026-12-03T16:19:12Z,47129280875,claude-7,opus,build,5673,hard,infra,infra,41.1,104,25654,2818737,1.6921,7,10,,,1272.9,claude-7,fresh,,1"
-    ]
-  },
   "version": 1
 }
