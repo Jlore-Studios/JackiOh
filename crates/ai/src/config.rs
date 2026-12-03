@@ -181,6 +181,13 @@ pub struct AiSearch {
     /// decks search as before (#4595's fork screen), but for R5224002's FvH #34 Half-True Craft a Card,
     /// whose fused card reaches the hand at (0): its sweep of record found the beam cutting it too.
     pub discount_def_ids: &'static [&'static str],
+    /// R5679001: the cards whose worth is their Activate's use the turn they land, a line one of whose steps
+    /// played one kept as a `discount_def_ids` card's discount keeps it (`discount_lines`), and the
+    /// answers of its own prompts as a listed card's (`discount_answer_lines`, `discount_answer_depth`),
+    /// so its use and the card the use brings are searched: Stinkyscape++ #13 and #14 Precision Miner
+    /// mk4 and mk5, whose Activate Discovers a Resource, and #16 Strip Miner mk5, whose Activate 2 gains
+    /// three, the three the set's sweep found the beam cutting.
+    pub activation_line_def_ids: &'static [&'static str],
     /// R5419001: how many children of a `discount_lines` line whose step answered the seat's own prompt
     /// of a `discount_def_ids` card (the prompt's `resume.def_id`) the beam keeps past its width at each
     /// depth, best first, beside `discount_lines`' own, so that each pick of Half-True Craft a Card's
@@ -318,6 +325,13 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     // card: a line the listing keeps is played on and scored like any other, so only a game that deals
     // #34 can change, and discount_lines.rs's r5224002_ test settles it.
     discount_def_ids: &["infiniteassault-072", "felinorsvshumans-034"],
+    // R5679001: unscreened, as R5224002's listing: only a game that deals one of the three can change, and
+    // discount_lines.rs's r5679001_ tests settle it.
+    activation_line_def_ids: &[
+        "stinkyscapeplusplus-013",
+        "stinkyscapeplusplus-014",
+        "stinkyscapeplusplus-016",
+    ],
     // R5419001: unscreened (training/improve.md, A screen): only a listed card's line that answers its own
     // prompts changes, and discount_lines.rs's r5419001_ test settles it.
     discount_answer_lines: 9,

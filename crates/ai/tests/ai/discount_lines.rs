@@ -418,3 +418,63 @@ mod answers_of_a_card_not_listed_r5419001 {
         );
     }
 }
+
+/// R5679001: Stinkyscape++ #13 Precision Miner mk4, a (3) 0/3 whose Activate Discovers a Stinkyscape
+/// Resource, and #16 Strip Miner mk5, a (4) 0/4 whose Activate 2 gains three: each one's worth is its use
+/// the turn it lands and the (0) Resource the use brings, so a play that adds a body outranks it a step in,
+/// and the beam cut it before its use was tried.
+mod a_miner_is_kept_for_its_use_r5679001 {
+    use super::*;
+
+    const PRECISION: &str = "stinkyscapeplusplus-013";
+    const STRIP: &str = "stinkyscapeplusplus-016";
+
+    /// The lines of a beam one line wide on the AI's turn at 4 crystals, `miner` beside the Menace and the
+    /// 4/4, an enemy 4/4 on the field, and whether one plays `miner` first and later a card no hand held
+    /// before: a Resource its use brought.
+    fn plays_on_from(miner: &str) -> (bool, Vec<Vec<String>>) {
+        register_cards();
+        let s = scenario(json!({
+            "seed": "r5679001", "active": AI, "turn": 9,
+            "p1": { "hand": [miner, MENACE, VANILLA], "mana": 4, "library": DECK },
+            "p2": { "hand": ["core-011"], "library": DECK, "units": [VANILLA] },
+        }));
+        let state = s.state();
+        let played = s.card(miner).id.clone();
+        let held = ids(&state.players[AI].hand);
+        let narrow = SearchBudget {
+            beam_width: 1,
+            ..AI_BUDGET
+        };
+        let lines = beam_search(
+            state,
+            AI,
+            &create_node_counter(AI_BUDGET.nodes, None),
+            narrow,
+            Prices::NONE,
+        );
+        let uses_its_pick = lines.iter().any(|line| {
+            matches!(line.actions.first(), Some(ActionBody::Play { instance_id, .. }) if *instance_id == played)
+                && line.actions.iter().skip(1).any(
+                    |action| matches!(action, ActionBody::Play { instance_id, .. } if !held.contains(instance_id)),
+                )
+        });
+        let keys = lines
+            .iter()
+            .map(|line| line.actions.iter().map(action_key).collect::<Vec<_>>())
+            .collect();
+        (uses_its_pick, keys)
+    }
+
+    #[test]
+    fn r5679001_a_beam_one_line_wide_plays_a_precision_miners_pick_past_its_discover() {
+        let (uses_its_pick, keys) = plays_on_from(PRECISION);
+        assert!(uses_its_pick, "{keys:?}");
+    }
+
+    #[test]
+    fn r5679001_a_beam_one_line_wide_plays_a_resource_a_strip_miner_gained() {
+        let (uses_its_pick, keys) = plays_on_from(STRIP);
+        assert!(uses_its_pick, "{keys:?}");
+    }
+}
