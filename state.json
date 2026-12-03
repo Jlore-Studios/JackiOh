@@ -16500,7 +16500,7 @@
     "5673": {
       "action": "build",
       "asks": [],
-      "died": 1,
+      "died": 0,
       "forced": false,
       "handoff": {
         "at": "2026-12-03T16:19:12Z",
