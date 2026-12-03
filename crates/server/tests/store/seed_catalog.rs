@@ -337,6 +337,22 @@ mod r278_the_catalog_s_tags_and_the_seed_s_tag_check {
         assert_eq!(Tag::Losecon.as_str(), "Losecon");
         check_tags(&[entry_tagged(&["Losecon"])]).expect("the seed admits Losecon");
     }
+
+    /// R5680001: the engine names Miner right after Losecon, with Token still last, and the seed admits it
+    /// with no migration (R5435000), so `seed-catalog` writes S #62 to #66, which carry it.
+    #[test]
+    fn r5680001_the_engine_names_miner_after_losecon_and_the_seed_admits_it() {
+        let at = |wanted: Tag| {
+            Tag::ALL
+                .iter()
+                .position(|tag| *tag == wanted)
+                .unwrap_or_else(|| panic!("the engine names {wanted}"))
+        };
+        assert_eq!(at(Tag::Miner), at(Tag::Losecon) + 1);
+        assert_eq!(Tag::ALL.last(), Some(&Tag::Token));
+        assert_eq!(Tag::Miner.as_str(), "Miner");
+        check_tags(&[entry_tagged(&["Miner"])]).expect("the seed admits Miner");
+    }
 }
 
 /// `test:db` only: the real catalog into a real Postgres.
@@ -385,6 +401,16 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
     /// 0102 admits (R5235002).
     fn felinors_vs_humans(n: usize) -> usize {
         if set_ships(SetName::FelinorsVsHumans) {
+            n
+        } else {
+            0
+        }
+    }
+
+    /// R5680000: `n` once the Stinkyscape++ set ships, and nothing before. The counts are its census
+    /// (`catalog check`, SPEC §8.15).
+    fn stinkyscape_plus_plus(n: usize) -> usize {
+        if set_ships(SetName::StinkyscapePlusPlus) {
             n
         } else {
             0
@@ -565,11 +591,16 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
             );
         }
         // R1411: Wincon, the tag 0030 admits, is on the Meditative set's #8 and #20 and the Stinkyscape
-        // set's #148 and #148.1, the Stinkyscape+ set's one and the Felinors vs Humans set's #196.
+        // set's #148 and #148.1, the Stinkyscape+ set's one, the Felinors vs Humans set's #196 and the
+        // Stinkyscape++ set's #39 Coda Aeterna.
         assert_eq!(rows_tagged("Wincon"), tagged("Wincon"));
         assert_eq!(
             tagged("Wincon"),
-            meditative(2) + stinkyscape(2) + stinkyscape_plus(1) + felinors_vs_humans(1)
+            meditative(2)
+                + stinkyscape(2)
+                + stinkyscape_plus(1)
+                + felinors_vs_humans(1)
+                + stinkyscape_plus_plus(1)
         );
         // R1178000: Potion, the tag 0043 admits, is on the Meditative+ set's #11, #12 and #13, the
         // Living Potions (a potion #16 or #16.1 crafts is a transient definition made in play, R882,
@@ -582,13 +613,14 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         // Otherworldlies (#10 to #12) and their nine spells (Other-Origins), and the Training Grounds set's
         // #27 and #50, a Legacy card (R2195003), and the Stinkyscape+ set's nine Terminus (#77 to #80
         // and #89, with the four `#Token`s) and two Jelly Beans, and the Felinors vs Humans set's one
-        // Terminus (#82), two Otherworldlies (#57, #72) and their nine tokens (Other-Origins).
-        for (tag, count, stinky, grounds, stinky_plus, fvh) in [
-            ("Terminus", 1, 6, 0, 9, 1),
-            ("Quest", 1, 2, 0, 0, 0),
-            ("Otherworldly", 1, 3, 0, 0, 2),
-            ("Other-Origins", 3, 9, 0, 0, 9),
-            ("Jelly Bean", 4, 0, 2, 2, 0),
+        // Terminus (#82), two Otherworldlies (#57, #72) and their nine tokens (Other-Origins), and the
+        // Stinkyscape++ set's one Terminus (#39) and one Jelly Bean (#25).
+        for (tag, count, stinky, grounds, stinky_plus, fvh, stinky_plus_plus) in [
+            ("Terminus", 1, 6, 0, 9, 1, 1),
+            ("Quest", 1, 2, 0, 0, 0, 0),
+            ("Otherworldly", 1, 3, 0, 0, 2, 0),
+            ("Other-Origins", 3, 9, 0, 0, 9, 0),
+            ("Jelly Bean", 4, 0, 2, 2, 0, 1),
         ] {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
             assert_eq!(
@@ -597,7 +629,8 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
                     + stinkyscape(stinky)
                     + training_grounds(grounds)
                     + stinkyscape_plus(stinky_plus)
-                    + felinors_vs_humans(fvh),
+                    + felinors_vs_humans(fvh)
+                    + stinkyscape_plus_plus(stinky_plus_plus),
                 "{tag}"
             );
         }
@@ -607,17 +640,21 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         // The Stinkyscape+ set adds nine Weapons and sixteen Swarm cards (fifteen until issue #5347 retagged
         // its #142.2 Swarm Golem from Mindustrial), and no Drone Core or War Doctrine;
         // its patch to shipped cards (S01, #3551) makes Classic+ #49 Jay Fungus a Swarm card too. The
-        // Felinors vs Humans set adds one Swarm card, #111.
-        for (tag, other, count, stinky_plus, fvh) in [
-            ("Drone Core", 0, 10, 0, 0),
-            ("Weapon", 0, 16, 9, 0),
-            ("War Doctrine", 0, 4, 0, 0),
-            ("Swarm", 1, 2, 16, 1),
+        // Felinors vs Humans set adds one Swarm card, #111, and the Stinkyscape++ set six Weapons (#1 to #6).
+        for (tag, other, count, stinky_plus, fvh, stinky_plus_plus) in [
+            ("Drone Core", 0, 10, 0, 0, 0),
+            ("Weapon", 0, 16, 9, 0, 6),
+            ("War Doctrine", 0, 4, 0, 0, 0),
+            ("Swarm", 1, 2, 16, 1, 0),
         ] {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
             assert_eq!(
                 tagged(tag),
-                other + stinkyscape(count) + stinkyscape_plus(stinky_plus) + felinors_vs_humans(fvh),
+                other
+                    + stinkyscape(count)
+                    + stinkyscape_plus(stinky_plus)
+                    + felinors_vs_humans(fvh)
+                    + stinkyscape_plus_plus(stinky_plus_plus),
                 "{tag}"
             );
         }
@@ -627,12 +664,13 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         assert_eq!(tagged("Legacy"), training_grounds(20));
         // #2521: the two tags 0070 admits, the Stinkyscape set's alone: its six Resource tokens and its
         // five Faction cards, #95 and #159 to #162; the Stinkyscape+ set adds the Warhero Token, a Resource,
-        // and issue #5524 puts Resource on S #89 Spice too (R5524000).
-        for (tag, count, stinky_plus) in [("Resource", 7, 1), ("Faction", 5, 0)] {
+        // and issue #5524 puts Resource on S #89 Spice too (R5524000); the Stinkyscape++ set adds its two
+        // Waters (R5680002).
+        for (tag, count, stinky_plus, stinky_plus_plus) in [("Resource", 7, 1, 2), ("Faction", 5, 0, 0)] {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
             assert_eq!(
                 tagged(tag),
-                stinkyscape(count) + stinkyscape_plus(stinky_plus),
+                stinkyscape(count) + stinkyscape_plus(stinky_plus) + stinkyscape_plus_plus(stinky_plus_plus),
                 "{tag}"
             );
         }
@@ -641,22 +679,23 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         assert_eq!(rows_tagged("Starship"), tagged("Starship"));
         assert_eq!(tagged("Starship"), stinkyscape(1) + stinkyscape_plus(10));
         // R3535002: the nine family tags 0088 admits, the Stinkyscape+ set's (counts from `catalog check`,
-        // SPEC §8.12), and Paperclip on Stinkyscape #44 too, Great Paperclip Theory I since S01 (#3551).
-        for (tag, stinky, count) in [
-            ("Mindustrial", 0, 77),
-            ("Mineral", 0, 7),
-            ("Automa-α", 0, 5),
-            ("Automa-β", 0, 5),
-            ("Automa-γ", 0, 3),
-            ("Automa-δ", 0, 6),
-            ("Automa-Ω", 0, 6),
-            ("Automa-ζ", 0, 5),
-            ("Paperclip", 1, 2),
+        // SPEC §8.12), and Paperclip on Stinkyscape #44 too, Great Paperclip Theory I since S01 (#3551);
+        // the Stinkyscape++ set's #5 Mineral Launcher is Mindustrial too.
+        for (tag, stinky, count, stinky_plus_plus) in [
+            ("Mindustrial", 0, 77, 1),
+            ("Mineral", 0, 7, 0),
+            ("Automa-α", 0, 5, 0),
+            ("Automa-β", 0, 5, 0),
+            ("Automa-γ", 0, 3, 0),
+            ("Automa-δ", 0, 6, 0),
+            ("Automa-Ω", 0, 6, 0),
+            ("Automa-ζ", 0, 5, 0),
+            ("Paperclip", 1, 2, 0),
         ] {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
             assert_eq!(
                 tagged(tag),
-                stinkyscape(stinky) + stinkyscape_plus(count),
+                stinkyscape(stinky) + stinkyscape_plus(count) + stinkyscape_plus_plus(stinky_plus_plus),
                 "{tag}"
             );
         }
@@ -684,6 +723,13 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
             tagged("Losecon"),
             stinkyscape(1) + stinkyscape_plus(1) + felinors_vs_humans(1),
             "Losecon"
+        );
+        // R5680001: Miner on S #62 to #66, and the Stinkyscape++ set's six Miners once it ships.
+        assert_eq!(rows_tagged("Miner"), tagged("Miner"), "Miner");
+        assert_eq!(
+            tagged("Miner"),
+            stinkyscape(5) + stinkyscape_plus_plus(6),
+            "Miner"
         );
         // The shared tags the Felinors vs Humans set adds to: Human 48, Felinor 21, KY 6, Book 7, CN 1,
         // Fruit 1, Call to Chaos 1, Quickdraw 1 and Jlockeed 2.

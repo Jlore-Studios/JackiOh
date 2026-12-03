@@ -167,10 +167,10 @@ mod tests {
             assert_eq!(s.hand(PlayerId::P1)[0].def_id, ids[0]);
         }
 
-        #[test]
-        fn radiant_cry_discovers_a_3_cost_card_and_it_costs_2_s8_1_r65() {
+        /// The Radiant Scarab played on `seed`, its Discover open, beside the Scarab.
+        fn radiant_cry(seed: &str) -> (Scenario, CardInstance) {
             let mut s = scenario(json!({
-                "seed": "core-007-radiant",
+                "seed": seed,
                 // #26 makes a hand card Radiant: `SideSetup.hand` takes def ids only.
                 "p1": { "hand": ["core-026", "core-007"], "mana": 8, "library": ["core-020"] },
                 "p2": { "field": ["core-020"] }
@@ -179,6 +179,19 @@ mod tests {
 
             s.play("core-026", json!({ "targets": [{ "pick": "instance", "instanceId": scarab.id }] }));
             s.play(&scarab, json!({}));
+            (s, scarab)
+        }
+
+        #[test]
+        fn radiant_cry_discovers_a_3_cost_card_and_it_costs_2_s8_1_r65() {
+            // A seed whose offer prints a plain (3), not an Embiggen card the (3) query also reaches (R65), so the
+            // discount reads off a fixed cost (#848: no pool's roll pinned).
+            let seed = seed_where("core-007-radiant", |seed| {
+                offered(&radiant_cry(seed).0)
+                    .iter()
+                    .all(|id| crate::card_def(id).cost == CardCost::Fixed(3))
+            });
+            let (mut s, scarab) = radiant_cry(&seed);
 
             s.expect_stats(&scarab, json!({ "attack": 2, "health": 2, "maxHealth": 2 }));
 

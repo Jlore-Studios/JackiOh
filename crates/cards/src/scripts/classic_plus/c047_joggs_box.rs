@@ -317,6 +317,7 @@ mod tests {
                     SetName::StinkyscapePlus,
                     SetName::TrainingGrounds,
                     SetName::FelinorsVsHumans,
+                    SetName::StinkyscapePlusPlus,
                 ])
             );
         }

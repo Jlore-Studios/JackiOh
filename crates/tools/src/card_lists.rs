@@ -450,7 +450,7 @@ pub(crate) mod tests {
         let root = crate::patches::repo_root();
         let catalog: Catalog = serde_json::from_str(jackioh_cards::catalog_json()).expect("the catalog");
         let scripts = working(&root, &catalog).expect("the working scripts");
-        // R5558000: FvH #114 Kethspiracy reads the simple cards (`is_simple`). R5560000: the seven random
+        // R5558000: FvH #114 Kethspiracy reads the simple cards (`is_simple`). R5560000: the eight random
         // fuses that draw their pools' simplest cards read the levels too (M+ #2 NA Tech sets it off).
         assert_eq!(
             scripts.readers,
@@ -466,6 +466,8 @@ pub(crate) mod tests {
                     "stinkyscapeplus-006-1",
                     "stinkyscapeplus-017",
                     "stinkyscapeplus-018",
+                    // R5677000: S++ #42 5 Year Plan's Year 4 fuse, since the set ships.
+                    "stinkyscapeplusplus-042",
                 ]
                 .map(String::from)
             )

@@ -2,8 +2,9 @@
 //! Tribute 3 is the play validator's, read off `staticFlags.tribute` (R366); `script_v0_6_9n` keeps
 //! Tribute 2 for replays (R767000). `equip_picks` from the Miners (`query::miners`; named by id through
 //! v0.6.2b), each pick a fresh Radiant-face copy fused straight into this, its Activate with it: two
-//! Discovers of three in turn, the second without the first; Radiant fuses all five, v1 first, asking
-//! nothing. No Starship Piece, and its Miners, each a piece, leave it none, so its death fuses nothing.
+//! Discovers of three in turn, the second without the first; Radiant fuses every Miner in catalog order,
+//! mk1 first, asking nothing (five until Stinkyscape++ shipped, eleven since, R5677000). No Starship
+//! Piece, and its Miners, each a piece, leave it none, so its death fuses nothing.
 
 use jackioh_engine::effects::equip_picks;
 use jackioh_engine::prelude::*;
@@ -75,13 +76,20 @@ mod tests {
     use jackioh_engine::play_choices::tribute_cost_of;
     use jackioh_engine::testkit::*;
 
-    /// R3869002: the Miner pool, S #62 to S #66, pinned so a change to it is deliberate.
-    const MINERS: [&str; 5] = [
+    /// R5680001, R5677000: the Miner pool, S #62 to S #66 and, since Stinkyscape++ ships, S++ #13 to #18, pinned
+    /// so a change to it is deliberate.
+    const MINERS: [&str; 11] = [
         "stinkyscape-062",
         "stinkyscape-063",
         "stinkyscape-064",
         "stinkyscape-065",
         "stinkyscape-066",
+        "stinkyscapeplusplus-013",
+        "stinkyscapeplusplus-014",
+        "stinkyscapeplusplus-015",
+        "stinkyscapeplusplus-016",
+        "stinkyscapeplusplus-017",
+        "stinkyscapeplusplus-018",
     ];
 
     const P1: PlayerId = PlayerId::P1;
@@ -108,7 +116,7 @@ mod tests {
     }
 
     /// #3142: 2/2 base and 4/4 Radiant: the base face before any Miner is fused in (its Discover is
-    /// open), the Radiant one as printed (it fuses all five at once).
+    /// open), the Radiant one as printed (it fuses every Miner at once).
     #[test]
     fn it_is_2_2_and_radiant_4_4() {
         let (s, host) = played(false);
@@ -178,7 +186,7 @@ mod tests {
     }
 
     #[test]
-    fn r1872003_radiant_4_4_and_all_five_radiant_miners_fused_v1_to_v5_asking_nothing() {
+    fn r1872003_radiant_4_4_and_every_radiant_miner_fused_in_catalog_order_asking_nothing() {
         // The Radiant face rolls nothing: it fuses the whole Miner pool in order (R3869002).
         let (mut s, host) = with_pool_shift(0, || played(true));
         assert!(s.state().pending.is_none());

@@ -966,6 +966,25 @@ paint is gold. The 63 Legendaries, Mythics and tokens printed either move by `RA
 (`motion.ts`), and the 26 Mythics and tokens printed Mythic have dioramas (`dioramas/felinorsvshumans/`). Only
 `felinorsvshumans-` ids are keys (R503). `felinorsvshumans.test.ts` holds the set to all of this.
 
+## The Stinkyscape++ set's placeholder scenes (#5689)
+
+The held Stinkyscape++ set (the Stinkyscape set's launchers, assemblers, Miners and Starship Pieces, a few creatures of
+the far moons and its spells and Field Spells) draws placeholder scenes until a brief pass gives each card one of its own,
+as the Infinite Assault and Felinors vs Humans sets do (R4577009, R5264000). Every entry, its two tokens Water and Heavy
+Water included (45 in all), has a recipe in `stinkyscapePlusPlusRecipes.ts`, merged into `SCENE_RECIPES`, so the
+procedural painter draws it as any recipe card and no dispatch site, painter or kit is new. A scene is one of six
+templates in every layer, family `stinkyscape`: a launcher's gun deck over a planet, a Miner's drill in an asteroid
+field, a Starship Piece in the shipyard before a viewport on the stars, a creature on an icy moon, a spell's wormhole in
+deep space and a Field Spell's colony on a moon. The templates leave out the kit's heaviest parts (the deck floor, the
+catwalk, the bulkhead, the planet's limb and the space station draw 6 to 10 KB each), so every picture, the five
+Padding Units' stack of modules included, stays a few KB under the 48 KiB ceiling below. Its table row names the card's own subject part, paint, count and size;
+`hashId(id)` varies the rest. A Legendary and the Mythic draw a set piece of counted parts over the template (stars,
+motes, sparks, a halo), so each clears its rarity's floor. Every part is one a shipped scene already places and none is a
+Mythic's own; no part turns and no paint is gold. The ten Legendaries and the Mythic move by `RARE_CARDS` recipes of their
+own (`motion.ts`), and the Mythic, #39 Coda Aeterna, has its diorama (`dioramas/stinkyscapeplusplus/`). Only
+`stinkyscapeplusplus-` ids are keys (R503), and the set's own variety salt and redraw table (`procedural.ts`) keep each
+card's spec apart from every other card's of its theme.
+
 ## The detail floor (R3331001)
 
 `artRichness.test.ts` measures every catalog entry's base picture as its face draws it (`richness.ts`): the

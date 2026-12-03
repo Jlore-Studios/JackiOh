@@ -6286,6 +6286,270 @@
       "attack": "Checkmate!",
       "death": "Outwaited. Impossible."
     },
+    "stinkyscapeplusplus-001": {
+      "play": "Assembly line humming.",
+      "attack": "Part incoming!",
+      "death": "Line jammed. Again.",
+      "activate": "Here, take a part!"
+    },
+    "stinkyscapeplusplus-002": {
+      "play": "Mark four, calibrated.",
+      "attack": "Precision parts away!",
+      "death": "Calibration lost forever.",
+      "activate": "Bolted and fired!",
+      "hurt": "Scratched my casing!"
+    },
+    "stinkyscapeplusplus-003": {
+      "play": "Mark five, maximum output.",
+      "attack": "Heavy parts, heavy hits!",
+      "death": "Factory floor closing.",
+      "activate": [
+        "Big part, coming through!",
+        "Assemble and engage!"
+      ],
+      "hurt": "Production delays!"
+    },
+    "stinkyscapeplusplus-004": {
+      "play": "Crystal chamber loaded.",
+      "attack": "Violet volley!",
+      "death": "Chamber cracked open.",
+      "activate": "Drink this, stranger!",
+      "hurt": "Casing's leaking violet!"
+    },
+    "stinkyscapeplusplus-005": {
+      "play": "Got rocks for friends!",
+      "attack": "Catch this pebble!",
+      "death": "Out of rocks, sorry.",
+      "activate": "Gift from the belt!"
+    },
+    "stinkyscapeplusplus-006": {
+      "play": "Mine bay open.",
+      "attack": "Proximity warning!",
+      "death": "Bay sealed forever.",
+      "activate": [
+        "Mine away!",
+        "Tick tock, neighbour."
+      ],
+      "hurt": "Do not shake me!"
+    },
+    "stinkyscapeplusplus-007": {
+      "cast": "A taste of elsewhere!"
+    },
+    "stinkyscapeplusplus-008": {
+      "cast": [
+        "Welcome to the keynote!",
+        "Speakers, take the stage!",
+        "Doors open, folks!"
+      ]
+    },
+    "stinkyscapeplusplus-009": {
+      "cast": "Let's revisit next quarter."
+    },
+    "stinkyscapeplusplus-010": {
+      "play": "Lit and livid!",
+      "attack": "Melt them down!",
+      "death": "Another wick waits.",
+      "hit": "Hot wax, hot wax!"
+    },
+    "stinkyscapeplusplus-011": {
+      "play": "Totally unique, me!",
+      "attack": "Snowball incoming!",
+      "death": "I melted already.",
+      "hurt": "Brr, that stings!"
+    },
+    "stinkyscapeplusplus-012": {
+      "cast": "You feel so fragile."
+    },
+    "stinkyscapeplusplus-013": {
+      "play": "Survey grid aligned.",
+      "attack": "A measured strike.",
+      "death": "Data incomplete.",
+      "activate": "Only the finest ore."
+    },
+    "stinkyscapeplusplus-014": {
+      "play": "Optimal yield, guaranteed.",
+      "attack": "Calculated impact!",
+      "death": "Beyond error margins.",
+      "activate": [
+        "Core sample ready.",
+        "Selecting the best."
+      ],
+      "hurt": "Recalibrating, ouch."
+    },
+    "stinkyscapeplusplus-015": {
+      "play": "Dig it all up!",
+      "attack": "Bulk discount punch!",
+      "death": "This claim's tapped out.",
+      "activate": "Quantity over quality!",
+      "hurt": "Hey, mind the rig!"
+    },
+    "stinkyscapeplusplus-016": {
+      "play": "Whole asteroid, cheap!",
+      "attack": "Strip it bare!",
+      "death": "Claim's worthless now.",
+      "activate": [
+        "Scoop it all up!",
+        "Volume, baby, volume!"
+      ],
+      "hurt": "Docking your pay!"
+    },
+    "stinkyscapeplusplus-017": {
+      "play": "Comet season, folks!",
+      "attack": "Ice pick, coming!",
+      "death": "Frozen up for good.",
+      "activate": "Fresh off the comet!"
+    },
+    "stinkyscapeplusplus-018": {
+      "play": "I smell heavy ice.",
+      "attack": "Cold chisel!",
+      "death": "Thawed out at last.",
+      "activate": [
+        "Deep core ice!",
+        "Lucky cold strike!"
+      ],
+      "hurt": "Watch the cooling lines!"
+    },
+    "stinkyscapeplusplus-019": {
+      "cast": "A heart of frost.",
+      "activate": "Stay a while, dear."
+    },
+    "stinkyscapeplusplus-020": {
+      "play": "Moo, from orbit.",
+      "attack": "Too comfy to fight.",
+      "death": "The herd drifts on.",
+      "startOfTurn": "Fresh spice, little one."
+    },
+    "stinkyscapeplusplus-021": {
+      "play": "The great herd arrives.",
+      "attack": "I only float.",
+      "death": "Sinking into the stars.",
+      "startOfTurn": "A spice harvest.",
+      "hurt": "Gently, small ones."
+    },
+    "stinkyscapeplusplus-022": {
+      "cast": "Lab doors open!",
+      "activate": "Requisition approved."
+    },
+    "stinkyscapeplusplus-023": {
+      "cast": "Deploy every probe!"
+    },
+    "stinkyscapeplusplus-024": {
+      "cast": "A jar of surprises!",
+      "startOfTurn": "Reach in, sweetie."
+    },
+    "stinkyscapeplusplus-025": {
+      "cast": "Every crumb counts!"
+    },
+    "stinkyscapeplusplus-026": {
+      "cast": "Just a lamp, honest."
+    },
+    "stinkyscapeplusplus-027": {
+      "play": "Fluff installed!",
+      "attack": "Pillow fight, go!",
+      "death": "Fully unstuffed."
+    },
+    "stinkyscapeplusplus-028": {
+      "play": "Double the cushion!",
+      "attack": "Soft but firm!",
+      "death": "Lost my stuffing."
+    },
+    "stinkyscapeplusplus-029": {
+      "play": "Bulk order arrived!",
+      "attack": "Smother them!",
+      "death": "My seams split."
+    },
+    "stinkyscapeplusplus-030": {
+      "play": "Who ordered all this?",
+      "attack": "Fluffy fury!",
+      "death": "Feathers everywhere now."
+    },
+    "stinkyscapeplusplus-031": {
+      "play": "Maximum fluff achieved!",
+      "attack": "Crushing comfort!",
+      "death": "The cushion era ends."
+    },
+    "stinkyscapeplusplus-032": {
+      "play": "Reality, hold still.",
+      "attack": "Stay in your lane.",
+      "death": "Reality unravels.",
+      "hurt": "Still perfectly stable!"
+    },
+    "stinkyscapeplusplus-033": {
+      "play": "Course plotted, captain.",
+      "attack": "Shortcut located!",
+      "death": "Lost the signal."
+    },
+    "stinkyscapeplusplus-034": {
+      "play": "Dropping anchor.",
+      "attack": "I stay put.",
+      "death": "The chain gave way."
+    },
+    "stinkyscapeplusplus-035": {
+      "play": "All guns ready!",
+      "attack": "Full broadside!",
+      "death": "She's going down!"
+    },
+    "stinkyscapeplusplus-036": {
+      "play": "Hangar doors opening!",
+      "attack": "Clear the flight deck!",
+      "death": "Hangar decommissioned.",
+      "activate": [
+        "Radi, you're up!",
+        "Pilot, scramble!"
+      ],
+      "hurt": "Hull breach, bay two!"
+    },
+    "stinkyscapeplusplus-037": {
+      "play": "Splicing sequence ready.",
+      "attack": "Copy, paste, strike!",
+      "death": "Pattern archived.",
+      "whenever": "Replicate on launch!",
+      "hurt": "Corrupted strand!"
+    },
+    "stinkyscapeplusplus-038": {
+      "play": "Feeling lucky today!",
+      "attack": "Let it ride!",
+      "death": "House wins this round.",
+      "hurt": "Unlucky bounce!"
+    },
+    "stinkyscapeplusplus-039": {
+      "play": [
+        "The final movement begins.",
+        "Silence the stage."
+      ],
+      "attack": "Toward the last note.",
+      "death": "And now, the end.",
+      "activate": "I close myself.",
+      "hurt": "Not yet finished."
+    },
+    "stinkyscapeplusplus-040": {
+      "cast": "Raise the walls!",
+      "startOfTurn": "New stance, everyone!"
+    },
+    "stinkyscapeplusplus-041": {
+      "cast": [
+        "Construction is mandatory.",
+        "Zoning approved itself.",
+        "Break ground, immediately."
+      ]
+    },
+    "stinkyscapeplusplus-042": {
+      "cast": [
+        "The plan begins.",
+        "Five years, one vision."
+      ],
+      "delayed": "Another year, on schedule."
+    },
+    "stinkyscapeplusplus-043": {
+      "cast": "Wings unfolded.",
+      "hit": "Target splashed!"
+    },
+    "stinkyscapeplusplus-t-water": {
+      "cast": "Splash, go home."
+    },
+    "stinkyscapeplusplus-t-heavy-water": {
+      "cast": "Heavier than it looks."
+    },
     "infiniteassault-001": {
       "play": "Seed planted. Army growing.",
       "attack": "Sprouting!",

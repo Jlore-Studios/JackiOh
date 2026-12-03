@@ -47,6 +47,13 @@ fn face_probe(def_id: &str, player: PlayerId, radiant: bool) -> CardInstance {
     probe
 }
 
+/// R5681003.
+fn grant_before_landing(card: &mut CardInstance, at: &SummonPlacement) {
+    for keyword in at.arrives_with.iter().flatten() {
+        crate::effects::buff::grant_onto(card, keyword);
+    }
+}
+
 /// §7: stats a token is summoned with instead of its printed ones.
 pub type StatsOverride = AttackHealth;
 
@@ -95,9 +102,12 @@ pub struct SummonPlacement {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exile_below: Option<bool>,
     /// R3570002 (S+ #142 entry 3): the fresh card enters GIGA, taking the leftmost four-zone fit (R3546000)
-    /// or nothing.
+    /// or nothing; R5681003: a card moved onto the field too.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub giga: Option<bool>,
+    /// R5681003: keywords granted before it lands, so its arrival reads them (Crater, R783010).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub arrives_with: Option<Vec<Keyword>>,
     /// R3570001 (S+ #142.2 Swarm Golem): the fresh card enters evolved (R3536002) if its text prints an
     /// Evolve hook.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -181,6 +191,12 @@ pub struct SummonArgs {
     /// (`effects::combat::redirect_open_attack`, R1122); no zone, no summon.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub takes_attack: Option<bool>,
+    /// R5681003: `SummonPlacement.giga`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub giga: Option<bool>,
+    /// R5681003: `SummonPlacement.arrives_with`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub arrives_with: Option<Vec<Keyword>>,
 }
 
 impl SummonArgs {
@@ -200,7 +216,8 @@ impl SummonArgs {
             backrow_first: self.backrow_first,
             set_cloaked: self.set_cloaked,
             exile_below: self.exile_below,
-            giga: None,
+            giga: self.giga,
+            arrives_with: self.arrives_with.clone(),
             enters_evolved: None,
             dormant_turns: self.dormant_turns,
             brittle: None,
@@ -459,7 +476,8 @@ pub(crate) fn summon_fresh(
     player: PlayerId,
     at: &SummonPlacement,
 ) -> Option<CardInstance> {
-    let probe = face_probe(def_id, player, at.radiant == Some(true));
+    let mut probe = face_probe(def_id, player, at.radiant == Some(true));
+    grant_before_landing(&mut probe, at);
     let row = row_of(card_type_of(ctx.state, &probe))?;
     // R3554009: before the zone is read, so the card lands on it.
     exile_below(ctx, player, row, at);
@@ -556,6 +574,7 @@ fn summon_fresh_into(
     if at.giga == Some(true) {
         card.granted_keywords.push(Keyword::Giga);
     }
+    grant_before_landing(&mut card, at);
     // R3570001: only with a printed Evolve hook (R3536002).
     if at.enters_evolved == Some(true) && crate::evolution::can_evolve(&*ctx.state, &card) {
         card.enters_evolved = Some(true);
@@ -627,6 +646,10 @@ fn existing_zone(
     if let Some(x) = at.x {
         giga_probe.x = Some(x);
     }
+    if at.giga == Some(true) {
+        crate::effects::buff::grant_onto(&mut giga_probe, &Keyword::Giga);
+    }
+    grant_before_landing(&mut giga_probe, at);
     let giga = crate::giga::enters_giga(ctx.state, &giga_probe);
     zone_and_stance_for(ctx, player, row, at, flies, giga)
 }
@@ -672,6 +695,10 @@ fn summon_existing(
     if let Some(x) = at.x {
         moving.x = Some(x);
     }
+    if at.giga == Some(true) {
+        crate::effects::buff::grant_onto(&mut moving, &Keyword::Giga);
+    }
+    grant_before_landing(&mut moving, at);
     if summon_onto(ctx, &mut moving, &slot, at, former_id, stands) {
         Some(moving)
     } else {

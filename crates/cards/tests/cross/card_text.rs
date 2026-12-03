@@ -1775,8 +1775,8 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
         }
         assert_eq!(wrong, Vec::<String>::new());
         // The embiggen cards: Meditative+ #3, #4, #5, #19, #23, #9, Core #83, Classic #35, plus the shipped
-        // sets' (R1857000): S #79, #127–#129, #154; S+ #24, #64–#67, #96 (R4353023), #138, #139; FvH #16. Every
-        // face above is held to the label, a held set's too.
+        // sets' (R1857000): S #79, #127–#129, #154; S+ #24, #64–#67, #96 (R4353023), #138, #139; FvH #16; S++ #12
+        // (R5677000). Every face above is held to the label, a held set's too.
         let shipped: Vec<String> = cards
             .into_iter()
             .filter(|id| {
@@ -1819,6 +1819,7 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
                 "stinkyscapeplus-096",
                 "stinkyscapeplus-138",
                 "stinkyscapeplus-139",
+                "stinkyscapeplusplus-012",
             ])
         );
     }

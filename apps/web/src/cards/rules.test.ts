@@ -163,6 +163,9 @@ const RULES_ONLY_ROWS: Readonly<Record<TableSection, readonly string[]>> = {
     "Add to hand",
     "Shuffle into",
     "Make Radiant",
+    // R5681000: Stinkyscape++ #9's verb, which the card prints in plain words around §6.1's Dormant ("Make every
+    // face-up permanent Dormant for 3 turns").
+    "Make Dormant",
     "De-Radiant",
     "Grant tag",
     "Grant an ability",

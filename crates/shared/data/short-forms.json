@@ -608,6 +608,26 @@
       "radiant": {
         "en": "Immune to Spells\nStart of turn: Get two random Radiant Infinite Assault cards, costing ({setCost}).\nDeath: Summon The Prime Generator, Iteration Two."
       }
+    },
+    "stinkyscapeplusplus-022": {
+      "radiant": {
+        "en": "Durability 4\nActivate: Add a Radiant Scanning Probe mk1.\nActivate: Add a Radiant Scanning Probe mk2.",
+        "zh": "耐久4\n激活：将一张光辉扫描探测器mk1置入你的手牌。\n激活：将一张光辉扫描探测器mk2置入你的手牌。"
+      }
+    },
+    "stinkyscapeplusplus-040": {
+      "base": {
+        "en": "Aura: Your Units have its stance: Immune to Spells, Armor 10, Indestructible or Evasive.\nStart of turn: Switch stance at random.",
+        "zh": "光环：你的单位拥有此牌的姿态：法术免疫、护甲10、不可摧毁或闪避。\n回合开始时：随机切换姿态。"
+      },
+      "radiant": {
+        "en": "Aura: Your Units have the stance you choose: Immune to Spells, Armor 10, Indestructible or Evasive.\nStart of turn: Choose another.",
+        "zh": "光环：你的单位拥有你选择的姿态：法术免疫、护甲10、不可摧毁或闪避。\n回合开始时：选择另一种姿态。"
+      }
+    },
+    "stinkyscapeplusplus-042": {
+      "base": 2,
+      "radiant": 2
     }
   },
   "long": [
@@ -642,6 +662,8 @@
     "felinorsvshumans-100 base",
     "felinorsvshumans-100 radiant",
     "felinorsvshumans-112 base",
-    "felinorsvshumans-112 radiant"
+    "felinorsvshumans-112 radiant",
+    "stinkyscapeplusplus-042 base",
+    "stinkyscapeplusplus-042 radiant"
   ]
 }

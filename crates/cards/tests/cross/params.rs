@@ -446,6 +446,7 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                 && !entry.starts_with("traininggrounds-")
                 && !entry.starts_with("stinkyscapeplus-")
                 && !entry.starts_with("felinorsvshumans-")
+                && !entry.starts_with("stinkyscapeplusplus-")
         });
         let (meditative, shipped): (Vec<String>, Vec<String>) = base_only
             .into_iter()
@@ -535,6 +536,7 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                     || entry.starts_with("stinkyscapeplus-")
                     || entry.starts_with("infiniteassault-")
                     || entry.starts_with("felinorsvshumans-")
+                    || entry.starts_with("stinkyscapeplusplus-")
             })
             .count();
         // #2657's Anti-oneshot Armor `armor`; less M #49.1's `radiants` and C #6's `mana`; M #48's
@@ -812,6 +814,18 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("felinorsvshumans-187", KEYWORD),
         ("felinorsvshumans-186", KEYWORD),
         ("felinorsvshumans-161", KEYWORD),
+        // R5680000: the held Stinkyscape++ fixed numbers.
+        ("stinkyscapeplusplus-012", PRICE),
+        ("stinkyscapeplusplus-019", KEYWORD),
+        ("stinkyscapeplusplus-022", KEYWORD),
+        ("stinkyscapeplusplus-022", CARD_NAME),
+        ("stinkyscapeplusplus-023", CARD_NAME),
+        ("stinkyscapeplusplus-023", FORMULA),
+        ("stinkyscapeplusplus-040", KEYWORD),
+        ("stinkyscapeplusplus-042", CARD_NAME),
+        ("stinkyscapeplusplus-042", STRUCTURE),
+        ("stinkyscapeplusplus-042", PRICE),
+        ("stinkyscapeplusplus-t-heavy-water", PRICE),
     ];
 
     fn literal(text: &str) -> String {

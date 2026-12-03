@@ -3490,17 +3490,26 @@ mod i21_every_spell_passes_a_unit_immune_to_spells_by {
     /// Spells played only at a lowered price: FvH #16.1 costs (9999) until FvH #3 sets it to (2) (§8.14, FV2 #16).
     const LOWERED_PRICES: &[(&str, i32)] = &[("felinorsvshumans-016-1", 2)];
 
-    /// p1's main phase with `spell` in hand at full mana (at its `LOWERED_PRICES` price if any); each side has a 1/4 in
-    /// lane 1, the immune stand-in in lane 2, a 9/4 in lane 3 (p2's first two Radiant) and plain stand-ins to draw.
+    /// Spells played only with another card in the hand to aim at: S++ #25 Jelly Bean Crumb makes a (1) Cost or less
+    /// one Radiant and is not playable with none (R5685001), so a plain (1) stand-in is held beside it.
+    const WITH_A_HAND_CARD: &[&str] = &["stinkyscapeplusplus-025"];
+
+    /// p1's main phase with `spell` in hand at full mana (at its `LOWERED_PRICES` price if any, beside a plain stand-in
+    /// if it is `WITH_A_HAND_CARD`); each side has a 1/4 in lane 1, the immune stand-in in lane 2, a 9/4 in lane 3
+    /// (p2's first two Radiant) and plain stand-ins to draw.
     fn board(spell: &str, radiant: bool) -> Scenario {
         let library = json!([PLAIN, PLAIN, PLAIN, PLAIN, PLAIN, PLAIN]);
         let mut held = json!({ "def": spell, "radiant": radiant });
         if let Some((_, price)) = LOWERED_PRICES.iter().find(|(id, _)| *id == spell) {
             held["costOverride"] = json!(price);
         }
+        let mut hand = vec![held];
+        if WITH_A_HAND_CARD.contains(&spell) {
+            hand.push(json!(PLAIN));
+        }
         let mut s = scenario(json!({
             "p1": {
-                "hand": [held],
+                "hand": hand,
                 "mana": 10,
                 "field": [
                     { "def": "stand-in (1) 1/4", "lane": 1 },

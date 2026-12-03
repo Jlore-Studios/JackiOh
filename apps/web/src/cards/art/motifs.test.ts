@@ -408,6 +408,11 @@ describe("R503 one distinct picture per catalog entry", () => {
     expect(varietySalt("felinorsvshumans-001")).not.toBe(varietySalt("stinkyscapeplus-001"));
     expect(varietySalt("felinorsvshumans-t-01")).toBe(varietySalt("felinorsvshumans-001"));
     expect(varietySalt("felinorsvshumans-012")).not.toBe(varietySalt("felinorsvshumans-001"));
+    // #5689: so does the held Stinkyscape++ set, its tokens on its cards' salt, and its redraw table moves a card on.
+    expect(varietySalt("stinkyscapeplusplus-001")).not.toBe(varietySalt("stinkyscapeplus-001"));
+    expect(varietySalt("stinkyscapeplusplus-001")).not.toBe(varietySalt("felinorsvshumans-001"));
+    expect(varietySalt("stinkyscapeplusplus-t-water")).toBe(varietySalt("stinkyscapeplusplus-001"));
+    expect(varietySalt("stinkyscapeplusplus-008")).not.toBe(varietySalt("stinkyscapeplusplus-001"));
   });
 });
 

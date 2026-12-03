@@ -1001,6 +1001,20 @@ pub const MONEY_MACHINE_ODDS: &[RollOdds] = &[
     },
 ];
 
+/// R5680002 (Stinkyscape++ #17 and #18, the Ice Miners): the Water or Heavy Water an Ice Miner gains, worst to
+/// best, so a positive net luck keeps Heavy Water; config, not params, adding to 100. Neither rolls over all
+/// Resources (`ResourceDef.rolls`), so this table is the only roll that gives one.
+pub const ICE_MINER_ODDS: &[RollOdds] = &[
+    RollOdds {
+        def_id: "stinkyscapeplusplus-t-water",
+        percent: 75,
+    },
+    RollOdds {
+        def_id: "stinkyscapeplusplus-t-heavy-water",
+        percent: 25,
+    },
+];
+
 /// R1180003 (Meditative+ #7 Radiant): each "healing is twice as effective" on a side multiplies its heals by
 /// this.
 pub const HEAL_MULTIPLIER: i32 = 2;
