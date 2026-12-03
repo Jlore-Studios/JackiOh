@@ -112,6 +112,16 @@
   --pack-crimp-b: var(--pal-copper-400);
 }
 
+/* Stinkyscape++ (#5677): Stinkyscape's deep-space disc turned the other way, its green planet's two pluses
+   for the accent and the planet's gold ring on the crimp. */
+.pack-object[data-pack="Stinkyscape++"] {
+  --pack-foil-a: var(--pal-slate-900);
+  --pack-foil-b: var(--pal-jade-900);
+  --pack-accent: var(--pal-jade-400);
+  --pack-crimp-a: var(--pal-gold-300);
+  --pack-crimp-b: var(--pal-jade-700);
+}
+
 .pack-object[data-pack="global"] {
   --pack-foil-a: #5b3fa0;
   --pack-foil-b: var(--pal-slate-900);
