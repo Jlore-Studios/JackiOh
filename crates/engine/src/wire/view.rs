@@ -8,7 +8,7 @@ use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::geometry::BlackHole;
-use crate::state::{DuosLife, Slumber, StarshipMemory};
+use crate::state::{BoardPlace, DuosLife, Slumber, StarshipMemory};
 use crate::wire::actions::RevealAt;
 use crate::wire::catalog_types::{
     CardDef, CardElement, CardType, Keyword, KeywordKind, PlayerId, PromptKind, Row, Tag, ZoneRef,
@@ -1391,6 +1391,11 @@ pub struct PendingOption {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub code: Option<bool>,
+    /// R5718000: the board place a `mode` option names (a lane, or a tile's zone), so the pick is made on the
+    /// board; its answer is still `key`'s selection.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub at: Option<BoardPlace>,
 }
 
 /// R265, R266: the concurrent mulligan as one seat may see it.

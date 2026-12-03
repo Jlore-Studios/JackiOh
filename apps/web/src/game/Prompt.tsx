@@ -17,10 +17,12 @@
 // R2739000: the other seat's card picker is its backs (OpponentChoice.tsx) when the view counts its options,
 // else the notice (`Waiting`). R2739001: an engine card picker sends the option under the pointer or the
 // focus as it changes (`choiceHover`), and the backs outline the one the opponent's is on.
-// #2757: a Choose one of lanes (`lane-<n>`, Showdown) is no picker at all: LanePick.tsx lights each lane on the
-// board and R514's board answer picks it, so the modal is only its hint and a play's Cancel.
-// #3864: a choice of one board zone (a play's zone, a `cell` prompt, a declared zone target) is the same: a
-// hint and Cancel, answered on the board (`Picker.boardOnly`); only an option naming no cell stays a button.
+// #2757: a Choose one of lanes (`lane-<n>`, Showdown, or a lane the option's `at` names, S+ #78) is no picker at
+// all: LanePick.tsx lights each lane on the board and R514's board answer picks it, so the modal is only its hint
+// and a play's Cancel. #3864, R5718000: a choice of board zones (a play's zone, a `cell` prompt, a declared zone
+// target, a `mode` over tiles) is the same, at any count: a hint and Cancel, answered on the board
+// (`Picker.boardOnly`), with a count and Confirm when it takes several or none; only an option naming no cell
+// stays a button.
 
 import {
   Fragment,
@@ -59,13 +61,13 @@ import {
   laneZoneTestids,
   needLaneOptions,
   outstandingNeed,
-  pendingLaneOptions,
+  optionTestid,
+  pendingLanes,
   pickInPlay,
   answerAction,
   plagueKey,
   selectionForOption,
   selectionKey,
-  selectionTestid,
   targetBoardKeys,
   zoneKey,
   zonesInBoardOrder,
@@ -368,7 +370,7 @@ function selectionLabel(view: PlayerView, selection: Selection): string {
  * calls it "Lane 3"), and the four zones of each lane mapped to the option that lane answers with.
  */
 function laneAnswers(
-  offered: readonly { key: string; option: string }[],
+  offered: readonly { key: string; option: string; lane: number }[],
   source: string | undefined,
   radiant: boolean,
   lookup: CardLookup | null,
@@ -376,9 +378,7 @@ function laneAnswers(
 ): { lanes: LaneChoice[]; boardKeys: Map<string, string> } {
   const lanes: LaneChoice[] = [];
   const boardKeys = new Map<string, string>();
-  for (const { key, option } of offered) {
-    const lane = laneOf(option);
-    if (lane === null) continue;
+  for (const { key, option, lane } of offered) {
     const text = filledModeText(lookup, source, option, radiant, card);
     lanes.push(
       text.detail === undefined
@@ -416,6 +416,23 @@ function filledModeText(
 }
 
 // Route 1: an open `PendingChoice`.
+
+/**
+ * R5718000: the board zone each option of a choice of zones answers with, by testid, or null when the choice is
+ * not one: a `cell` or `zone` prompt, or a `mode` prompt whose options name tiles (`at`), whose every option
+ * names a zone save those naming no place at all ("Done").
+ */
+function boardZoneKeys(view: PlayerView, pending: Extract<PendingView, { forYou: true }>): Map<string, string> | null {
+  if (pending.kind !== "cell" && pending.kind !== "zone" && pending.kind !== "mode") return null;
+  const keys = new Map<string, string>();
+  for (const option of pending.options) {
+    const named = option.row !== undefined || option.at !== undefined;
+    const where = named ? optionTestid(view, option) : null;
+    if (where !== null) keys.set(where, option.key);
+    else if (named) return null;
+  }
+  return keys.size === 0 ? null : keys;
+}
 
 function pickerForPending(
   pending: Extract<PendingView, { forYou: true }>,
@@ -481,8 +498,12 @@ function pickerForPending(
   const short = pending.options.length <= DISCOVER_OPTION_LIMIT;
   // R1184000: a sequence's Stop is a button under the answers, never one of them.
   const answers = pending.options.filter((option) => option.key !== ANSWER_STOP).length;
-  const laneModes = pendingLaneOptions(pending);
-  const chrome = pending.kind === "mode" && short && laneModes === null ? "discover" : pending.kind;
+  const lanes = pendingLanes(pending);
+  // R5718000: a choice whose options are all zones of the board (a `cell` or `zone` prompt, a `mode` over tiles)
+  // is a board pick at any count; an option naming no place ("Done") stays a button.
+  const zoneKeys = boardZoneKeys(view, pending);
+  const tiles = pending.kind === "mode" && zoneKeys !== null;
+  const chrome = tiles ? "cell" : pending.kind === "mode" && short && lanes === null ? "discover" : pending.kind;
   // #492: an embiggen price and a short X are cards here too, as on a play (`pickerForNeed`); #2646:
   // so are a few answers (C+ #42) and a quest's rewards (Classic #90), each a choice card.
   const cards =
@@ -530,21 +551,20 @@ function pickerForPending(
   if (pending.kind === "pick" && pending.budget !== undefined) {
     picker.budget = { limit: pending.budget, costs: new Map(pending.options.map((option) => [option.key, option.cost ?? 0])) };
   }
-  if (laneModes !== null) {
-    const offered = pending.options.map((option, at) => ({ key: option.key, option: laneModes[at] ?? "" }));
+  if (lanes !== null) {
+    const offered = pending.options.map((option, at) => {
+      const selection = selectionForOption(option);
+      return { key: option.key, option: selection.pick === "mode" ? selection.option : "", lane: lanes[at] ?? 0 };
+    });
     const answers = laneAnswers(offered, pending.sourceDefId, pending.sourceRadiant === true, lookup);
     picker.lanes = answers.lanes;
     picker.boardKeys = answers.boardKeys;
   }
-  if (pending.kind === "cell" || pending.kind === "zone") {
-    picker.boardKeys = new Map(
-      pending.options.flatMap((option) => {
-        const where = option.row === undefined ? null : selectionTestid(view, selectionForOption(option));
-        return where === null ? [] : [[where, option.key] as const];
-      }),
-    );
-    // #3864: one cell or zone is a tap on the board; a choice of several, or of none, keeps its list (and Confirm).
-    if (pending.min >= 1 && pending.max <= 1) picker.boardOnly = true;
+  if (zoneKeys !== null) {
+    picker.boardKeys = zoneKeys;
+    // #3864, R5718000: a tap on the board answers one zone; a choice of several, or of none, toggles its zones
+    // there and sends them with Confirm. No list either way.
+    picker.boardOnly = true;
   }
   // R4781000: a several-pick `target` prompt toggles from the board too, through the picker's `pick`.
   // A one-pick one answers at once through `Game`'s handler, so it sets no keys; the list stays in
@@ -730,9 +750,10 @@ function pickerForNeed(need: PlayNeed, interaction: Interaction, view: PlayerVie
       // R81: a declared `target` pick whose selections are all hand cards is rendered with the hand
       // chrome, so the player sees the pick where the cards are; e2e spec 02 asserts it.
       const inHand = isHandPick(need, view);
-      // #3864: one zone, or none, out of zones alone is a tap on the board. Cards and heroes keep their list.
+      // #3864, R5718000: a pick of zones alone, of one or several (IA #125's Radiant two), is made on the board,
+      // each click narrowing the play (`narrowByTarget`) until one remains. Cards and heroes keep their list.
       const zonesOnly =
-        !inHand && need.min >= 1 && need.max <= 1 && need.selections.length > 0 && need.selections.every((s) => s.pick === "zone");
+        !inHand && need.min >= 1 && need.selections.length > 0 && need.selections.every((s) => s.pick === "zone");
       return {
         ...common,
         ...(zonesOnly ? { boardOnly: true as const } : {}),
@@ -850,7 +871,7 @@ function pickerForNeed(need: PlayNeed, interaction: Interaction, view: PlayerVie
       if (played !== null) picker.sourceCard = played.card;
       if (lanePick) {
         const answers = laneAnswers(
-          need.options.map((option) => ({ key: option, option })),
+          need.options.map((option) => ({ key: option, option, lane: laneOf(option) ?? 0 })),
           source,
           radiant,
           lookup,
@@ -1648,7 +1669,7 @@ function PromptModal(props: {
       );
     }
 
-    // #3864: a one-zone choice never gets here (`boardOnly`); this is the list of a choice of several zones, or of none.
+    // #3864, R5718000: a choice of zones never gets here (`boardOnly`); this is the list of one whose options name none.
     if (picker.chrome === "zone" || picker.chrome === "cell") {
       const groups = [...new Set(items.map((item) => item.group ?? ""))];
       return (
@@ -1719,8 +1740,15 @@ function PromptModal(props: {
   // nothing answers), any option naming no cell ("Done": nowhere on the board to tap for it) and a play's Cancel.
   if (picker.lanes !== undefined || picker.boardOnly === true) {
     const named = new Set(picker.boardKeys?.values() ?? []);
-    const extras = picker.lanes === undefined && picker.boardKeys !== undefined ? picker.items.filter((item) => !named.has(item.key)) : [];
+    // R5718000: an engine choice of several zones, or of none, toggles them on the board and sends them with
+    // Confirm; the zones picked so far show here, a tap taking one back. A play's picks narrow it instead.
+    const confirms = !readOnly && props.source === "engine" && picker.lanes === undefined && (!picker.immediate || picker.min < 1);
+    const extras =
+      picker.lanes === undefined && picker.boardKeys !== undefined
+        ? picker.items.filter((item) => !named.has(item.key) || (confirms && selected.includes(item.key)))
+        : [];
     const cancels = !readOnly && props.onCancel !== undefined;
+    const range = picker.min === picker.max ? `${picker.min}` : `${picker.min}–${picker.max}`;
     return (
       <div className="prompt-scrim" data-testid="prompt-scrim" data-read-only={readOnly ? "true" : undefined}>
         {picker.lanes === undefined ? null : <LanePick lanes={picker.lanes} readOnly={readOnly} />}
@@ -1744,11 +1772,27 @@ function PromptModal(props: {
           ) : (
             <BoardHint chrome={picker.lanes === undefined ? "zone" : picker.chrome} lane={picker.lanes !== undefined} />
           )}
-          {extras.length === 0 && !cancels ? null : (
+          {confirms ? (
+            <p className="prompt-count">{t("Choose {range}: {count} chosen", { range, count: selected.length })}</p>
+          ) : null}
+          {extras.length === 0 && !cancels && !confirms ? null : (
             <div className="prompt-actions">
               {extras.map((item) => (
                 <PlainOption key={item.key} item={item} pressed={pressed(item.key)} readOnly={readOnly} onPick={() => pick(item.key)} />
               ))}
+              {confirms ? (
+                <button
+                  type="button"
+                  className="button-primary"
+                  data-testid="prompt-submit"
+                  aria-disabled={!inRange}
+                  onClick={() => {
+                    if (inRange) send(selected);
+                  }}
+                >
+                  {t("Confirm")}
+                </button>
+              ) : null}
               {cancels ? (
                 <button type="button" data-testid="prompt-cancel" onClick={props.onCancel}>
                   {t("Cancel")}

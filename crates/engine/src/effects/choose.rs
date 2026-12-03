@@ -17,7 +17,7 @@ use crate::prompts::{
     open_prompt, resume_self,
 };
 use crate::script::{Effect, EffectContext};
-use crate::state::{CardInstance, GameState, PromptOption, Resume};
+use crate::state::{BoardPlace, CardInstance, GameState, PromptOption, Resume};
 use crate::wire::{
     CardType, CostRange, FilterOf, FilterSide, OneOrMany, PLAYER_IDS, PlayerId, PromptKind, Row, Selection,
     Tag, ZoneRef, opponent_of,
@@ -205,6 +205,10 @@ pub struct ChooseModeArgs {
     /// B5 E18: option captions; absent, the option itself.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub labels: Option<IndexMap<String, String>>,
+    /// R5718000: the board place each option names, by option string, when the options are places (a lane, a
+    /// tile), so the client answers on the board. Every option of a choice of places names one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub places: Option<IndexMap<String, BoardPlace>>,
 }
 
 /// §6.3 Choose one, resuming at `step`. B5 E18: `by` may hand it to the other player; the step runs as this
@@ -235,7 +239,18 @@ pub fn choose_mode(args: ChooseModeArgs) -> Effect {
             resume,
         );
         asked.owner = Some(owner);
-        open_prompt(ctx, asked);
+        let opened = open_prompt(ctx, asked).is_some();
+        // R5718000: keyed as the options are (`mode_option`).
+        if let (true, Some(places), Some(pending)) =
+            (opened, args.places.as_ref(), ctx.state.pending.as_mut())
+        {
+            pending.places = Some(
+                places
+                    .iter()
+                    .map(|(option, place)| (format!("mode:{option}"), place.clone()))
+                    .collect(),
+            );
+        }
     })
 }
 

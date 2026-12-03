@@ -27,7 +27,7 @@ use crate::rng::Rng;
 use crate::script::EngineSink;
 use crate::wire::{
     AttackHealth, CardDef, CardDefs, CardElement, CardType, Counters, CraftMode, DeckMark, Enchantment,
-    GameEvent, Keyword, PLAYER_IDS, PerPlayer, PerPlayerOpt, PlayerId, PromptKind, RevealAt, RowFlags,
+    GameEvent, Keyword, PLAYER_IDS, PerPlayer, PerPlayerOpt, PlayerId, PromptKind, RevealAt, Row, RowFlags,
     SecretChoice, Selection, SetName, StarscapeReward, Tag, Tuning, Zone, ZoneRef, string_union,
 };
 
@@ -1028,6 +1028,45 @@ pub struct PromptOption {
     pub radiant: Option<bool>,
 }
 
+/// R5718000: a place on the board a prompt option names where its selection cannot say so (a `mode` option
+/// that is a lane or a tile): a zone, with `player` and `row`, or a whole lane, with neither.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BoardPlace {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub player: Option<PlayerId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub row: Option<Row>,
+    pub lane: i32,
+}
+
+impl BoardPlace {
+    /// A whole lane, all four of its zones.
+    pub fn lane(lane: i32) -> BoardPlace {
+        BoardPlace {
+            player: None,
+            row: None,
+            lane,
+        }
+    }
+
+    /// One zone.
+    pub fn zone(player: PlayerId, row: Row, lane: i32) -> BoardPlace {
+        BoardPlace {
+            player: Some(player),
+            row: Some(row),
+            lane,
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -1062,6 +1101,12 @@ pub struct PendingChoice {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub streak: Option<i32>,
+    /// R5718000: the board place each option names, by option key, where its selection cannot say so;
+    /// `view_for` sends it as the option's `at`, so the client draws the pick on the board. Absent on every
+    /// other prompt, so a state without one hashes as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub places: Option<IndexMap<String, BoardPlace>>,
     pub resume: Resume,
 }
 

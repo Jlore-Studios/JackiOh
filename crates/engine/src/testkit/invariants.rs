@@ -72,6 +72,10 @@
 //!      `transformed`, `degraded`, `upgraded`, `fused` onto it or silent change (R1185002); lawful: R4609001,
 //!      R4353003, R4609002, R4609003 (`immutable_text_findings`); Radiant is never read (R23). Never via
 //!      `layers::is_immutable` or `restrictions`; I14's branches and each Duos duel run it.
+//!   I24 no choice of a place on the board is a list (R5718000): an open `mode` prompt names the board place
+//!      (`PendingChoice.places`) of every option it captions as a lane or a zone ("Lane 3", "Your lane 2"),
+//!      so the client answers it on the board. `Scenario` runs it after every action, so a card's own tests
+//!      catch it; I14's branches and each Duos duel run it.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -959,9 +963,44 @@ fn opponent_prompt_findings(state: &GameState) -> Vec<String> {
     found
 }
 
-/// The stateless invariants (§10.2: I5, I7, I10, I11, I16, I17), run on the played path and I14's branches.
+/// R5718000: whether a caption names a lane or a zone by number, as "Lane 3", "Your lane 2" or "zone 4" do.
+fn names_a_place(caption: &str) -> bool {
+    let lower = caption.to_lowercase();
+    ["lane ", "zone "].iter().any(|word| {
+        lower
+            .match_indices(word)
+            .any(|(at, _)| lower[at + word.len()..].starts_with(|c: char| c.is_ascii_digit()))
+    })
+}
+
+/// I24 (R5718000): an open `mode` prompt names the board place of every option it captions as a lane or a
+/// zone, so the client answers it on the board rather than in a list.
+pub fn prompt_place_findings(state: &GameState) -> Vec<String> {
+    let Some(pending) = &state.pending else {
+        return Vec::new();
+    };
+    if pending.kind != PromptKind::Mode {
+        return Vec::new();
+    }
+    pending
+        .options
+        .iter()
+        .filter(|option| matches!(option.selection, Selection::Mode { .. }) && names_a_place(&option.label))
+        .filter(|option| !pending.places.as_ref().is_some_and(|places| places.contains_key(&option.key)))
+        .map(|option| {
+            format!(
+                "I24 a place answered from a list: prompt {} (\"{}\", {}) captions option {} \"{}\" as a place on \
+                 the board but names none in `places` (R5718000)",
+                pending.id, pending.prompt, pending.resume.def_id, option.key, option.label
+            )
+        })
+        .collect()
+}
+
+/// The stateless invariants (§10.2: I5, I7, I10, I11, I16, I17, I24), run on the played path and I14's branches.
 pub fn branch_state_findings(events: &[GameEvent], state: &GameState) -> Vec<String> {
     let mut found = Vec::new();
+    found.extend(prompt_place_findings(state));
     found.extend(game_over_findings(events, state));
     found.extend(orphaned_work_findings(state));
     found.extend(opponent_prompt_findings(state));

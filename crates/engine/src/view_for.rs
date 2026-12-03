@@ -1613,6 +1613,7 @@ fn bare_option(key: String, label: String) -> PendingOption {
         recipe: None,
         created: None,
         code: None,
+        at: None,
     }
 }
 
@@ -1788,7 +1789,16 @@ fn prompt_view(state: &GameState, viewer: PlayerId, pending: &PendingChoice) -> 
         options: pending
             .options
             .iter()
-            .map(|option| option_view(state, viewer, option))
+            .map(|option| {
+                let mut view = option_view(state, viewer, option);
+                // R5718000: a place the option names, which the board shows to everyone already.
+                view.at = pending
+                    .places
+                    .as_ref()
+                    .and_then(|places| places.get(&option.key))
+                    .cloned();
+                view
+            })
             .collect(),
         min: pending.min,
         max: pending.max,

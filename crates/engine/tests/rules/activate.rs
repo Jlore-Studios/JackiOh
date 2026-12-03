@@ -555,6 +555,7 @@ mod r384_b3_2_rule_2_who_and_when {
             craft_mode: None,
             craft_offer: None,
             streak: None,
+            places: None,
             resume: Resume {
                 def_id: String::new(),
                 hook: "resume".into(),

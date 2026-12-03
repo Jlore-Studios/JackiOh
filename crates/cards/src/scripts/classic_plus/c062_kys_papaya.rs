@@ -179,6 +179,26 @@ mod tests {
         }
 
         #[test]
+        fn r5718000_each_offered_cell_names_its_zone_from_the_casters_seat() {
+            let mut s = full(false);
+            s.play(PAPAYA, json!({}));
+            let Some(PendingView::ForYou(pending)) = s.view(PlayerId::P1).pending else {
+                panic!("a Discover for the caster");
+            };
+            for option in &pending.options {
+                let (x, y) = option.key["mode:".len()..].split_once(',').expect("an x,y cell");
+                let lane = x.parse::<i32>().expect("a column") + 1;
+                let (player, row) = match y {
+                    "0" => (PlayerId::P1, Row::Backrow),
+                    "1" => (PlayerId::P1, Row::Units),
+                    "2" => (PlayerId::P2, Row::Units),
+                    _ => (PlayerId::P2, Row::Backrow),
+                };
+                assert_eq!(option.at, Some(BoardPlace::zone(player, row, lane)), "{}", option.key);
+            }
+        }
+
+        #[test]
         fn r1704000_four_discovers_of_2_cells_no_done() {
             let mut s = full(false);
             s.play(PAPAYA, json!({}));

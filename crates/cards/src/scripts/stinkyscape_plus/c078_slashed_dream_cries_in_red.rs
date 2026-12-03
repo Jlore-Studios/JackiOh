@@ -103,6 +103,21 @@ mod tests {
     }
 
     #[test]
+    fn r5718000_the_lane_pick_names_each_lane_so_it_is_made_on_the_board() {
+        let mut s = board(true, "c078-places", vec![], vec![]);
+        s.play(ID, json!({}));
+        let Some(PendingView::ForYou(pending)) = s.view(P1).pending else {
+            panic!("the lane prompt is open for its caster");
+        };
+        let lanes: Vec<(String, Option<BoardPlace>)> =
+            pending.options.iter().map(|option| (option.key.clone(), option.at.clone())).collect();
+        let expected: Vec<(String, Option<BoardPlace>)> =
+            SLASH_LANES.iter().map(|lane| (format!("mode:{lane}"), Some(BoardPlace::lane(*lane)))).collect();
+        assert_eq!(lanes, expected);
+        assert!(matches!(s.view(P2).pending, Some(PendingView::Elsewhere(_))), "the other seat sees no places");
+    }
+
+    #[test]
     fn r3554002_it_exiles_the_middle_lane_and_voids_it() {
         let mut s = board(
             false,

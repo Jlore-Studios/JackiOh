@@ -4,7 +4,7 @@
 //! cells, not cards (R177). Pile tops on it are destroyed (R1704000), a dormant card beneath resuming (§3.2,
 //! R13); Radiant, only the enemy's.
 
-use indexmap::IndexSet;
+use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -14,7 +14,7 @@ use crate::effects::destroy::destroy;
 use crate::effects::move_::exile;
 use crate::prelude::json_as;
 use crate::script::{Effect, EffectContext};
-use crate::state::GameState;
+use crate::state::{BoardPlace, GameState};
 use crate::wire::{GameEvent, PlayerId, Row, ZoneRef, opponent_of};
 use crate::zones::{ZoneSlot, zone_contents};
 
@@ -217,6 +217,17 @@ fn option_cell(option: &str) -> Option<PapayaPoint> {
     is_cell(&point).then_some(point)
 }
 
+/// R5718000: the zone a cell is, for its caster: rows 0 to 3 run from their backrow to the enemy's.
+fn cell_place(caster: PlayerId, point: &PapayaPoint) -> BoardPlace {
+    let (player, row) = match point.y {
+        0 => (caster, Row::Backrow),
+        1 => (caster, Row::Units),
+        2 => (opponent_of(caster), Row::Units),
+        _ => (opponent_of(caster), Row::Backrow),
+    };
+    BoardPlace::zone(player, row, point.x + 1)
+}
+
 /// R831003: a cell's label for the caster.
 fn cell_label(point: &PapayaPoint) -> String {
     let side = match point.y {
@@ -250,6 +261,11 @@ fn ask_cell(points: Vec<PapayaPoint>, rules: PapayaRules) -> Effect {
             .collect();
         offered.sort_by_key(|point| (point.x, point.y));
         let mut options: Vec<String> = offered.iter().map(cell_option).collect();
+        // R5718000: each cell is a zone, lit on the board; "Done" stays a button.
+        let places: IndexMap<String, BoardPlace> = offered
+            .iter()
+            .map(|point| (cell_option(point), cell_place(ctx.controller, point)))
+            .collect();
         let mut labels: serde_json::Map<String, Value> = offered
             .iter()
             .map(|point| (cell_option(point), json!(cell_label(point))))
@@ -269,6 +285,7 @@ fn ask_cell(points: Vec<PapayaPoint>, rules: PapayaRules) -> Effect {
             "step": PAPAYA_STEP,
             "options": options,
             "labels": labels,
+            "places": places,
             "prompt": prompt,
             "data": { PAPAYA_POINTS_KEY: points },
         })));

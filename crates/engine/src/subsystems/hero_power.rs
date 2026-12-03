@@ -1064,6 +1064,7 @@ pub fn discover_power() -> Effect {
             data: Some(IndexMap::from([(POWER_DATA_KEY.to_string(), json!(POWER_PICK))])),
             by: None,
             labels: Some(labels),
+            places: None,
         });
         (discover.apply)(ctx);
     })

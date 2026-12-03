@@ -594,6 +594,7 @@ mod prompts_s10_6_m3_t3 {
             craft_mode: None,
             craft_offer: None,
             streak: None,
+            places: None,
             resume: inert_resume(),
         };
         assert_eq!(
@@ -1384,5 +1385,82 @@ mod prompts_s10_6_m3_t3 {
             good.state.pending.as_ref().expect("step 2").prompt,
             "Private Tutor 2"
         );
+    }
+}
+
+/// R5718000: I24, a choice of places the client could only list, and the view's `at` that lets it not.
+mod board_places_r5718000 {
+    use super::*;
+
+    fn mode_prompt(label: &str, places: Option<IndexMap<String, BoardPlace>>) -> GameState {
+        let mut state = new_game("r5718000", None);
+        state.pending = Some(PendingChoice {
+            id: "q1".to_string(),
+            player_id: P1,
+            kind: PromptKind::Mode,
+            prompt: "Choose one".to_string(),
+            options: vec![PromptOption {
+                key: "mode:3".to_string(),
+                label: label.to_string(),
+                selection: Selection::Mode {
+                    option: "3".to_string(),
+                },
+                cost: None,
+                radiant: None,
+            }],
+            min: 1,
+            max: 1,
+            budget: None,
+            craft_mode: None,
+            craft_offer: None,
+            streak: None,
+            places,
+            resume: inert_resume(),
+        });
+        state
+    }
+
+    fn lane_three() -> Option<IndexMap<String, BoardPlace>> {
+        Some(IndexMap::from([("mode:3".to_string(), BoardPlace::lane(3))]))
+    }
+
+    #[test]
+    fn r5718000_a_mode_option_captioned_as_a_lane_or_zone_must_name_its_place() {
+        for caption in [
+            "Lane 3",
+            "Your lane 3",
+            "Enemy lane 3",
+            "Lane 3, enemy Units",
+            "zone 3",
+        ] {
+            let found = prompt_place_findings(&mode_prompt(caption, None));
+            assert!(
+                found.first().is_some_and(|line| line.starts_with("I24")),
+                "{caption}: {found:?}"
+            );
+            assert!(
+                prompt_place_findings(&mode_prompt(caption, lane_three())).is_empty(),
+                "{caption}"
+            );
+        }
+        for caption in ["3", "Discover a set", "Lane", "Every lane"] {
+            assert!(
+                prompt_place_findings(&mode_prompt(caption, None)).is_empty(),
+                "{caption}"
+            );
+        }
+    }
+
+    #[test]
+    fn r5718000_the_chooser_sees_each_place_as_the_options_at() {
+        let state = mode_prompt("Lane 3", lane_three());
+        let Some(PendingView::ForYou(mine)) = view_for(&state, P1).pending else {
+            panic!("the prompt is the chooser's");
+        };
+        assert_eq!(mine.options[0].at, Some(BoardPlace::lane(3)));
+        assert!(matches!(
+            view_for(&state, P2).pending,
+            Some(PendingView::Elsewhere(_))
+        ));
     }
 }
