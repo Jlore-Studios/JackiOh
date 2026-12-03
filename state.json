@@ -16500,7 +16500,7 @@
     "5673": {
       "action": "build",
       "asks": [],
-      "died": 0,
+      "died": 1,
       "forced": false,
       "handoff": {
         "at": "2026-12-03T16:19:12Z",
@@ -16524,7 +16524,7 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-7",
-      "queued_at": "2026-12-03T16:25:19Z",
+      "queued_at": "2026-12-03T19:11:36Z",
       "run_id": "47162571137",
       "runs_on": "ubuntu-latest",
       "session": {
