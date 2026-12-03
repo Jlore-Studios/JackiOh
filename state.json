@@ -15973,7 +15973,7 @@
       "provider": "claude-8",
       "queued_at": "2026-12-03T00:20:19Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:82e5edcd-1796301103",
+      "run_id": "47106585769",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
