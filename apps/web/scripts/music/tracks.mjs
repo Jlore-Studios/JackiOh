@@ -2011,6 +2011,9 @@ const INTRO_CARDS = [
   { card: "stinkyscapeplus-045", name: "Surge Alloy", set: "Stinkyscape+", type: "Spell", tags: ["Mindustrial", "Mineral"], rarity: "Legendary" },
   { card: "stinkyscapeplus-052", name: "Airblast Drill", set: "Stinkyscape+", type: "Field Spell", tags: ["Mindustrial"], rarity: "Legendary" },
   { card: "stinkyscapeplus-056", name: "Impact Reactor", set: "Stinkyscape+", type: "Field Spell", tags: ["Mindustrial"], rarity: "Legendary" },
+  // Issue #5691: patched Epic to Legendary, its Shawarma Law printed so with it.
+  { card: "stinkyscapeplus-061", name: "Jayaad", set: "Stinkyscape+", type: "Unit", tags: ["Human", "Acclaimed"], rarity: "Legendary" },
+  { card: "stinkyscapeplus-061-1", name: "Shawarma Law", set: "Stinkyscape+", type: "Field Spell", tags: ["Token"], rarity: "Legendary" },
   { card: "stinkyscapeplus-064", name: "Surge Wall", set: "Stinkyscape+", type: "Unit", tags: ["Mindustrial"], rarity: "Legendary" },
   { card: "stinkyscapeplus-072", name: "Foreshadow", set: "Stinkyscape+", type: "Unit", tags: ["Mindustrial"], rarity: "Mythic" },
   { card: "stinkyscapeplus-075", name: "J-lease S-Space EX-plorer", set: "Stinkyscape+", type: "Unit", tags: ["Human", "Swarm"], rarity: "Legendary" },
@@ -2045,6 +2048,8 @@ const INTRO_CARDS = [
   { card: "stinkyscapeplus-145", name: "Fire Beam mk5", set: "Stinkyscape+", type: "Unit", tags: ["Weapon"], rarity: "Legendary" },
   { card: "stinkyscapeplus-148", name: "Scourge Mortar mk5", set: "Stinkyscape+", type: "Unit", tags: ["Weapon"], rarity: "Legendary" },
   { card: "stinkyscapeplus-155", name: "The Far Vagabond", set: "Stinkyscape+", type: "Spell", tags: [], rarity: "Mythic" },
+  // Issue #5691: patched Epic to Mythic.
+  { card: "stinkyscapeplus-156", name: "Horizon Breaker", set: "Stinkyscape+", type: "Unit", tags: [], rarity: "Mythic" },
   { card: "stinkyscapeplus-157", name: "Phantom Shipyard", set: "Stinkyscape+", type: "Unit", tags: [], rarity: "Legendary" },
   { card: "stinkyscapeplus-160", name: "Icarus", set: "Stinkyscape+", type: "Unit", tags: [], rarity: "Legendary" },
   { card: "stinkyscapeplus-t-tears-of-the-kwzki-tree", name: "Tears of the Kwzki Tree", set: "Stinkyscape+", type: "Spell", tags: ["Terminus", "Token"], rarity: "Mythic" },

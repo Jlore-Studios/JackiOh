@@ -2738,14 +2738,15 @@
 }
 
 /* R5264500: a granted Felinor tag's cat ears (CatEars.tsx), standing on the card's top edge, its middle; they
-   hold still and take no pointer. */
+   hold still and take no pointer. R5691030: the card clips what leaves its box (board.css `.card`), so they stand
+   wholly inside that edge, under the keyword glyphs and the DEF tab: half above it, the clip left a sliver. */
 .cf-cat-ears {
   position: absolute;
   top: 0;
   left: 50%;
   width: 44%;
   aspect-ratio: 2;
-  transform: translate(-50%, -55%);
+  transform: translateX(-50%);
   pointer-events: none;
 }
 

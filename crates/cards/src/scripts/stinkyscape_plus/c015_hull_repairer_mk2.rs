@@ -39,8 +39,9 @@ mod tests {
 
     const P1: PlayerId = PlayerId::P1;
 
-    const HEALTH: i32 = 5;
-    const RADIANT_HEALTH: i32 = 10;
+    /// 8 (Radiant 16) since issue #5691 (R5691005).
+    const HEALTH: i32 = 8;
+    const RADIANT_HEALTH: i32 = 16;
     const MAX_HEALTH_GAIN: i32 = 2;
     const HOST: &str = "stand-in (1) 4/30 R8/60";
     const ENEMY: &str = "stand-in (1) 2/30";

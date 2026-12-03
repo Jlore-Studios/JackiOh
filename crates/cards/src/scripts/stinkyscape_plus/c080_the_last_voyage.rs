@@ -4,11 +4,13 @@
 //! sealed against a launch by hand (R3539000). One free launch (R1852006) comes at once, and
 //! `launch_random_starship` (kept by `for_rest_of_game`, R3539002, R1861002, R4440053) repeats: the base
 //! face at the start of each of its caster's turns from the next on (R5482002), the Radiant face at the end
-//! of each, this turn's included. Kept scripts (R767000): `script_before_5482` (base face's end-of-turn
+//! of each, this turn's included. Both faces exile their caster's graveyard last (R5691003). Kept scripts
+//! (R767000): `script_before_5691`, `script_before_5482` (base face's end-of-turn
 //! launches from the next turn, R4783030), `script_v0_6_13h` (none at once, end of the cast turn too),
 //! `script_v0_6_9n` (start of turn), `script_v0_6_6h` (no launch at once), `script_v0_6_4c` (older loadouts,
 //! 5 to 12 mana).
 
+use jackioh_engine::effects::exile_matching;
 use jackioh_engine::prelude::*;
 
 use crate::scripts::stinkyscape_plus::t_terminus_starship_ark_of_ashes::{
@@ -128,10 +130,11 @@ enum Launches {
     StartOfTurn,
 }
 
-/// One face: `radiant` also exiles the opponent's board, `launch_now` launches one at once, `launches` is
-/// when the rest-of-game launch comes.
+/// One face: `radiant` also exiles the opponent's board, `graveyard` its caster's graveyard, `launch_now`
+/// launches one at once, `launches` is when the rest-of-game launch comes.
 fn voyage(
     radiant: bool,
+    graveyard: bool,
     launch_now: bool,
     launches: Launches,
     blueprints: fn() -> Vec<StarshipBlueprint>,
@@ -148,6 +151,9 @@ fn voyage(
             ];
             if radiant {
                 effects.push(exile_board(json_as(json!({ "player": "enemy" }))));
+            }
+            if graveyard {
+                effects.push(exile_matching(json_as(json!({ "zones": ["graveyard"], "player": "self" }))));
             }
             effects.push(summon_starships(json_as(json!({
                 "blueprints": blueprints(),
@@ -186,8 +192,16 @@ fn voyage(
 pub fn script() -> CardScripts {
     CardScripts {
         // R5482002: the base face launches one now and one at the start of each of its caster's turns.
-        base: voyage(false, true, Launches::StartOfTurn, blueprints),
-        radiant: voyage(true, true, Launches::EndOfTurn, blueprints),
+        base: voyage(false, true, true, Launches::StartOfTurn, blueprints),
+        radiant: voyage(true, true, true, Launches::EndOfTurn, blueprints),
+    }
+}
+
+/// R767000: before #5691.
+pub fn script_before_5691() -> CardScripts {
+    CardScripts {
+        base: voyage(false, false, true, Launches::StartOfTurn, blueprints),
+        radiant: voyage(true, false, true, Launches::EndOfTurn, blueprints),
     }
 }
 
@@ -195,8 +209,8 @@ pub fn script() -> CardScripts {
 /// turn (R4783030).
 pub fn script_before_5482() -> CardScripts {
     CardScripts {
-        base: voyage(false, true, Launches::EndOfLaterTurns, blueprints),
-        radiant: voyage(true, true, Launches::EndOfTurn, blueprints),
+        base: voyage(false, false, true, Launches::EndOfLaterTurns, blueprints),
+        radiant: voyage(true, false, true, Launches::EndOfTurn, blueprints),
     }
 }
 
@@ -204,24 +218,24 @@ pub fn script_before_5482() -> CardScripts {
 /// turn's included (R4783030).
 pub fn script_v0_6_13h() -> CardScripts {
     CardScripts {
-        base: voyage(false, false, Launches::EndOfTurn, blueprints),
-        radiant: voyage(true, true, Launches::EndOfTurn, blueprints),
+        base: voyage(false, false, false, Launches::EndOfTurn, blueprints),
+        radiant: voyage(true, false, true, Launches::EndOfTurn, blueprints),
     }
 }
 
 /// R767000: replays after v0.6.6h through v0.6.9n: a launch at each start of turn from the next.
 pub fn script_v0_6_9n() -> CardScripts {
     CardScripts {
-        base: voyage(false, false, Launches::StartOfTurn, blueprints),
-        radiant: voyage(true, true, Launches::StartOfTurn, blueprints),
+        base: voyage(false, false, false, Launches::StartOfTurn, blueprints),
+        radiant: voyage(true, false, true, Launches::StartOfTurn, blueprints),
     }
 }
 
 /// R767000: replays after v0.6.4c through v0.6.6h: the base face also launched one at once.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
-        base: voyage(false, true, Launches::StartOfTurn, blueprints),
-        radiant: voyage(true, true, Launches::StartOfTurn, blueprints),
+        base: voyage(false, false, true, Launches::StartOfTurn, blueprints),
+        radiant: voyage(true, false, true, Launches::StartOfTurn, blueprints),
     }
 }
 
@@ -232,8 +246,8 @@ pub fn blueprints_v0_6_4c() -> Vec<StarshipBlueprint> {
 /// R767000: replays through v0.6.4c, with their loadouts.
 pub fn script_v0_6_4c() -> CardScripts {
     CardScripts {
-        base: voyage(false, true, Launches::StartOfTurn, blueprints_v0_6_4c),
-        radiant: voyage(true, true, Launches::StartOfTurn, blueprints_v0_6_4c),
+        base: voyage(false, false, true, Launches::StartOfTurn, blueprints_v0_6_4c),
+        radiant: voyage(true, false, true, Launches::StartOfTurn, blueprints_v0_6_4c),
     }
 }
 
@@ -281,8 +295,8 @@ pub(crate) fn assert_terminus(id: &str, pieces: &[&str], radiant: bool) {
 #[cfg(test)]
 mod tests {
     use super::{
-        BADGE, BADGE_V0_6_9G, ID, TERMINUS_STARSHIPS, blueprints, script_before_5482, script_v0_6_6h, script_v0_6_9n,
-        script_v0_6_13h,
+        BADGE, BADGE_V0_6_9G, ID, TERMINUS_STARSHIPS, blueprints, script_before_5482, script_before_5691, script_v0_6_6h,
+        script_v0_6_9n, script_v0_6_13h,
     };
     use crate::built_starship;
     use jackioh_engine::testkit::*;
@@ -419,6 +433,42 @@ mod tests {
             Some(vanilla_id),
             "p2's board is untouched"
         );
+    }
+
+    fn graves_after_a_cast(radiant: bool) -> (Vec<String>, Vec<String>, String, String) {
+        let mut s = scenario(json!({
+            "p1": {
+                "hand": [{ "def": VOYAGE, "radiant": radiant }, FILLER],
+                "graveyard": [VANILLA],
+                "library": crate::filler(4),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "graveyard": [VANILLA], "library": crate::filler(4) },
+        }));
+        let mine = s.pile(P1, "graveyard")[0].id.clone();
+        let theirs = s.pile(P2, "graveyard")[0].id.clone();
+        s.state_mut().players.p1.auto_end_turn = Some(false);
+        s.play(VOYAGE, json!({}));
+        let ids = |s: &Scenario, player| s.pile(player, "graveyard").into_iter().map(|card| card.id).collect();
+        (ids(&s, P1), ids(&s, P2), mine, theirs)
+    }
+
+    #[test]
+    fn r5691003_both_faces_exile_their_casters_graveyard_and_not_the_opponents() {
+        for radiant in [false, true] {
+            let (mine, theirs, my_card, their_card) = graves_after_a_cast(radiant);
+            assert!(!mine.contains(&my_card), "radiant {radiant}: p1's graveyard is exiled: {mine:?}");
+            assert_eq!(mine.len(), 1, "radiant {radiant}: only the Voyage itself: {mine:?}");
+            assert_eq!(theirs, vec![their_card], "radiant {radiant}: p2's graveyard is untouched");
+        }
+    }
+
+    #[test]
+    fn r5691003_the_script_kept_before_issue_5691_leaves_the_graveyard() {
+        crate::under_kept(ID, script_before_5691(), || {
+            let (mine, _, my_card, _) = graves_after_a_cast(false);
+            assert!(mine.contains(&my_card), "{mine:?}");
+        });
     }
 
     fn badge(s: &Scenario) -> Option<(String, Option<bool>)> {

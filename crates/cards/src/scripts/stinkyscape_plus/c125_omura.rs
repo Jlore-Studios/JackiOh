@@ -104,7 +104,8 @@ mod tests {
     #[test]
     fn r3560008_pierce_trample_excess_hits_the_hero() {
         for radiant in [false, true] {
-            let damage = if radiant { 24 } else { 12 };
+            // 10, Radiant 20, since issue #5691 (R5691005).
+            let damage = if radiant { 20 } else { 10 };
             let mut s = if radiant {
                 omura_radiant_on(json!({ "field": [BODY] }))
             } else {
@@ -125,7 +126,7 @@ mod tests {
         let mut s = omura_on(json!({ "field": [ARMORED] }));
         let wall = s.unit_at(P2, 1).id;
         s.activate(ID, at(&wall));
-        assert_eq!(s.stats(wall.as_str()).health, 60 - 12);
+        assert_eq!(s.stats(wall.as_str()).health, 60 - 10);
         s.expect_health(P2, 30);
     }
 
@@ -182,9 +183,9 @@ mod tests {
         use super::*;
 
         #[test]
-        fn armor_16_is_printed() {
+        fn r5691005_armor_10_is_printed() {
             let s = omura_radiant_on(json!({}));
-            assert_eq!(s.stats(ID).armor, 16);
+            assert_eq!(s.stats(ID).armor, 10);
         }
     }
 }

@@ -86,6 +86,14 @@ its hand or on its field shuffles cards into its own deck by its running face's 
 The Trade of a Tradable Last Hurrah stays. It reads only the seat's own hand, field and turn and the public
 board, so every determinization keeps the same plays.
 
+The same pool holds back two more plays (`hold_back` runs the holds in this order, so a play one drops is no
+other play for the next). Classic+ #18 Gullible Treatler (`AI_HELD_WHILE_DOOMED`, R5691020) is played only
+while its field glow, read as if it stood on the seat's field now (`condition_active`), is off: its own
+script's reading of "control a Field Spell or Trap", either player's on its Radiant face. Its Trade stays.
+Felinors vs Humans #37 Old Grum (`AI_HELD_UNSUPPORTED`, R5691021) is played only while a card of the seat's
+hand gives a Unit Taunt or more stats by its running face's text (`SUPPORT_PHRASES`, `supports_in_hand`) or
+no other card can be played, at any point of the turn.
+
 A question of a sequence (Meditative+ #20 KY's Competition, R1184000) is answered at once, before
 any search, with the option its redacted statement works out to (`ky_competition::worked_answer`),
 never Stop: the redacted copy judges no answer right (R465), so a search would rank the answers alike

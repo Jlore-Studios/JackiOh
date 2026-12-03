@@ -7,7 +7,7 @@
 //! summoning sickness; offered while it has a zone to enter and an enemy Unit stands. R5347002: the
 //! second Activate, the same summon with no cooldown, is its own ability (`assemble-again`) with its own
 //! use a turn; `script_kept_5347` keeps the one Activate for the replays before it, `script_v0_6_5b`
-//! "Activate 2", twice a turn with no cooldown (R767000).
+//! "Activate 2", twice a turn with no cooldown (R767000). One Activate since #5691 (R5691000).
 
 use jackioh_engine::effects::{forced_attacks, summon};
 use jackioh_engine::prelude::*;
@@ -88,6 +88,14 @@ fn assemble(radiant: bool, uses: i32, cooldown: bool, again: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: assemble(false, USES, false, false),
+        radiant: assemble(true, USES, false, false),
+    }
+}
+
+/// R767000: before #5691.
+pub fn script_before_5691() -> CardScripts {
     CardScripts {
         base: assemble(false, USES, true, true),
         radiant: assemble(true, USES, true, true),
@@ -255,23 +263,43 @@ mod tests {
         }
 
         #[test]
-        fn r3996001_once_a_turn_then_it_sits_out_the_next_and_is_back_the_turn_after() {
-            let mut s = assembler(false, json!({ "field": [TOUGH] }));
-            let target = s.unit_at(P2, 1).id;
-            assert_eq!(activations(&s), 1);
-            s.activate(ID, at(&target));
-            assert_eq!(activations(&s), 0);
-            s.expect_refused_with(|s| s.activate(ID, at(&target)), "already been used");
-            assert_eq!(drones_on_field(&s), 1);
-            // R1841000: its user's next turn is the one it sits out...
-            next_turn_of(&mut s, P1);
-            assert_eq!(activations(&s), 0);
-            s.expect_refused_with(|s| s.activate(ID, at(&target)), "cooling down");
-            // ...and the turn after it is back.
-            next_turn_of(&mut s, P1);
-            assert_eq!(activations(&s), 1);
-            s.activate(ID, at(&target));
-            assert_eq!(drones_on_field(&s), 2);
+        fn r5691000_once_a_turn_with_no_cooldown_and_no_second_activate() {
+            for radiant in [false, true] {
+                let mut s = assembler(radiant, json!({ "field": [TOUGH] }));
+                let target = s.unit_at(P2, 1).id;
+                assert_eq!(activations(&s), 1);
+                assert_eq!(offers_of(&s, ASSEMBLE_AGAIN), 0, "radiant {radiant}");
+                s.activate(ID, at(&target));
+                assert_eq!(activate_actions_for(s.state(), P1, s.card(ID)).len(), 0);
+                s.expect_refused_with(|s| s.activate(ID, at(&target)), "already been used");
+                s.expect_refused(|s| s.activate(ID, again_at(&target)));
+                next_turn_of(&mut s, P1);
+                assert_eq!(activations(&s), 1, "radiant {radiant}: back the next turn");
+                s.activate(ID, at(&target));
+                assert_eq!(drones_on_field(&s), 2, "radiant {radiant}");
+            }
+        }
+
+        #[test]
+        fn r3996001_r767000_the_kept_first_activate_sits_out_the_next_turn_and_is_back_the_turn_after() {
+            crate::under_kept(ID, script_before_5691(), || {
+                let mut s = assembler(false, json!({ "field": [TOUGH] }));
+                let target = s.unit_at(P2, 1).id;
+                assert_eq!(activations(&s), 1);
+                s.activate(ID, at(&target));
+                assert_eq!(activations(&s), 0);
+                s.expect_refused_with(|s| s.activate(ID, at(&target)), "already been used");
+                assert_eq!(drones_on_field(&s), 1);
+                // R1841000: its user's next turn is the one it sits out...
+                next_turn_of(&mut s, P1);
+                assert_eq!(activations(&s), 0);
+                s.expect_refused_with(|s| s.activate(ID, at(&target)), "cooling down");
+                // ...and the turn after it is back.
+                next_turn_of(&mut s, P1);
+                assert_eq!(activations(&s), 1);
+                s.activate(ID, at(&target));
+                assert_eq!(drones_on_field(&s), 2);
+            });
         }
 
         #[test]
@@ -310,77 +338,86 @@ mod tests {
         }
     }
 
+    /// R767000: R5347002's second Activate, before issue #5691, under `script_before_5691`.
     mod again {
         use super::*;
 
         #[test]
-        fn r5347002_a_second_activate_summons_another_drone_the_same_turn() {
-            for radiant in [false, true] {
-                let mut s = assembler(radiant, json!({ "field": [TOUGH] }));
+        fn r5347002_r767000_kept_a_second_activate_summons_another_drone_the_same_turn() {
+            crate::under_kept(ID, script_before_5691(), || {
+                for radiant in [false, true] {
+                    let mut s = assembler(radiant, json!({ "field": [TOUGH] }));
+                    let target = s.unit_at(P2, 1).id;
+                    assert_eq!(offers_of(&s, ASSEMBLE_AGAIN), 1, "radiant {radiant}");
+                    s.activate(ID, at(&target));
+                    s.activate(ID, again_at(&target));
+                    let drones = summoned(s.last_events());
+                    let [(drone, _)] = drones.as_slice() else {
+                        panic!("one Drone Interceptor: {drones:?}");
+                    };
+                    assert_eq!(s.card(drone.as_str()).radiant, radiant);
+                    let attack = if radiant { RADIANT_DRONE_ATTACK } else { DRONE_ATTACK };
+                    assert_eq!(hits(s.last_events()).first(), Some(&(target.clone(), attack)));
+                    assert_eq!(drones_on_field(&s), 2, "radiant {radiant}");
+                    assert_eq!(activate_actions_for(s.state(), P1, s.card(ID)).len(), 0);
+                    s.expect_refused_with(|s| s.activate(ID, again_at(&target)), "already been used");
+                }
+            });
+        }
+
+        #[test]
+        fn r5347002_r767000_kept_it_has_no_cooldown_so_the_turn_the_first_sits_out_it_is_used() {
+            crate::under_kept(ID, script_before_5691(), || {
+                let mut s = assembler(false, json!({ "field": [TOUGH] }));
                 let target = s.unit_at(P2, 1).id;
-                assert_eq!(offers_of(&s, ASSEMBLE_AGAIN), 1, "radiant {radiant}");
                 s.activate(ID, at(&target));
                 s.activate(ID, again_at(&target));
-                let drones = summoned(s.last_events());
-                let [(drone, _)] = drones.as_slice() else {
-                    panic!("one Drone Interceptor: {drones:?}");
-                };
-                assert_eq!(s.card(drone.as_str()).radiant, radiant);
-                let attack = if radiant { RADIANT_DRONE_ATTACK } else { DRONE_ATTACK };
-                assert_eq!(hits(s.last_events()).first(), Some(&(target.clone(), attack)));
-                assert_eq!(drones_on_field(&s), 2, "radiant {radiant}");
-                assert_eq!(activate_actions_for(s.state(), P1, s.card(ID)).len(), 0);
-                s.expect_refused_with(|s| s.activate(ID, again_at(&target)), "already been used");
-            }
+                next_turn_of(&mut s, P1);
+                assert_eq!(activations(&s), 0, "the first sits out its cooldown");
+                assert_eq!(offers_of(&s, ASSEMBLE_AGAIN), 1, "the second has none");
+                s.activate(ID, again_at(&target));
+                assert_eq!(drones_on_field(&s), 3);
+            });
         }
 
         #[test]
-        fn r5347002_it_has_no_cooldown_so_the_turn_the_first_sits_out_it_is_used() {
-            let mut s = assembler(false, json!({ "field": [TOUGH] }));
-            let target = s.unit_at(P2, 1).id;
-            s.activate(ID, at(&target));
-            s.activate(ID, again_at(&target));
-            next_turn_of(&mut s, P1);
-            assert_eq!(activations(&s), 0, "the first sits out its cooldown");
-            assert_eq!(offers_of(&s, ASSEMBLE_AGAIN), 1, "the second has none");
-            s.activate(ID, again_at(&target));
-            assert_eq!(drones_on_field(&s), 3);
-        }
-
-        #[test]
-        fn r1086_r5347002_an_equipped_host_takes_both_activates() {
-            let mut s = weapon_board(
-                "s009-equip-again",
-                json!({ "hand": [ID], "field": ["stand-in (1) 4/4 R12/12"], "mana": 10 }),
-                json!({ "field": [TOUGH] }),
-            );
-            let host = s.unit_at(P1, 1).id;
-            let target = s.unit_at(P2, 1).id;
-            crate::give_equip(&mut s, ID);
-            s.play(ID, json!({ "zone": 1, "equip": true }));
-            s.activate(host.as_str(), at(&target));
-            s.activate(host.as_str(), again_at(&target));
-            assert_eq!(summoned(s.events()).len(), 2);
+        fn r1086_r5347002_r767000_kept_an_equipped_host_takes_both_activates() {
+            crate::under_kept(ID, script_before_5691(), || {
+                let mut s = weapon_board(
+                    "s009-equip-again",
+                    json!({ "hand": [ID], "field": ["stand-in (1) 4/4 R12/12"], "mana": 10 }),
+                    json!({ "field": [TOUGH] }),
+                );
+                let host = s.unit_at(P1, 1).id;
+                let target = s.unit_at(P2, 1).id;
+                crate::give_equip(&mut s, ID);
+                s.play(ID, json!({ "zone": 1, "equip": true }));
+                s.activate(host.as_str(), at(&target));
+                s.activate(host.as_str(), again_at(&target));
+                assert_eq!(summoned(s.events()).len(), 2);
+            });
         }
 
         /// R3537001, issue #5347: both Activates summon the Drone Interceptor, never the Corvette.
         #[test]
-        fn r3537001_both_activates_summon_interceptors_never_corvettes() {
-            for radiant in [false, true] {
-                let mut s = assembler(radiant, json!({ "field": [TOUGH] }));
-                let target = s.unit_at(P2, 1).id;
-                s.activate(ID, at(&target));
-                s.activate(ID, again_at(&target));
-                let made: Vec<String> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
-                assert_eq!(made, vec![INTERCEPTOR.to_string(); 2], "radiant {radiant}");
-            }
+        fn r3537001_r767000_kept_both_activates_summon_interceptors_never_corvettes() {
+            crate::under_kept(ID, script_before_5691(), || {
+                for radiant in [false, true] {
+                    let mut s = assembler(radiant, json!({ "field": [TOUGH] }));
+                    let target = s.unit_at(P2, 1).id;
+                    s.activate(ID, at(&target));
+                    s.activate(ID, again_at(&target));
+                    let made: Vec<String> = s
+                        .events()
+                        .iter()
+                        .filter_map(|event| match event {
+                            GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
+                            _ => None,
+                        })
+                        .collect();
+                    assert_eq!(made, vec![INTERCEPTOR.to_string(); 2], "radiant {radiant}");
+                }
+            });
         }
 
         #[test]
@@ -415,15 +452,17 @@ mod tests {
         }
 
         #[test]
-        fn r3996001_once_a_turn_then_the_cooldown_here_too() {
-            let mut s = assembler(true, json!({ "field": [TOUGH] }));
-            let target = s.unit_at(P2, 1).id;
-            s.activate(ID, at(&target));
-            assert_eq!(activations(&s), 0);
-            next_turn_of(&mut s, P1);
-            s.expect_refused_with(|s| s.activate(ID, at(&target)), "cooling down");
-            next_turn_of(&mut s, P1);
-            assert_eq!(activations(&s), 1);
+        fn r3996001_r767000_the_kept_first_activate_cools_down_here_too() {
+            crate::under_kept(ID, script_before_5691(), || {
+                let mut s = assembler(true, json!({ "field": [TOUGH] }));
+                let target = s.unit_at(P2, 1).id;
+                s.activate(ID, at(&target));
+                assert_eq!(activations(&s), 0);
+                next_turn_of(&mut s, P1);
+                s.expect_refused_with(|s| s.activate(ID, at(&target)), "cooling down");
+                next_turn_of(&mut s, P1);
+                assert_eq!(activations(&s), 1);
+            });
         }
 
         #[test]

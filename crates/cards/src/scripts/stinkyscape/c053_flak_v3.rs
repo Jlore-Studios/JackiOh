@@ -137,7 +137,7 @@ mod tests {
 
         #[test]
         fn r767000_r4665004_the_script_kept_for_v0_6_12c_rolls_60_30_10() {
-            fam::flak_kept_v12(ID, "s053", ROUNDS, SEEDS, script_v0_6_12c);
+            fam::flak_kept_v12(ID, "s053", ROUNDS, SEEDS, 0, script_v0_6_12c);
         }
 
         #[test]
@@ -167,32 +167,32 @@ mod tests {
 
         #[test]
         fn r2521001_r1438_given_lucky_rolls_each_target_again_keeping_the_higher() {
-            fam::flak_lucky_again(ID, "s053", fam::FLAK_BASE_RANGE, SEEDS, ROUNDS);
+            fam::flak_lucky_again(ID, "s053", fam::FLAK_BASE_RANGE, SEEDS, 0, ROUNDS);
         }
 
         #[test]
         fn r384_once_a_turn_a_second_use_refused() {
-            fam::flak_once_a_turn(ID, "s053", fam::FLAK_BASE_RANGE, ROUNDS);
+            fam::flak_once_a_turn(ID, "s053", fam::FLAK_BASE_RANGE, 0, ROUNDS);
         }
 
         #[test]
         fn r1086_r1852001_an_equipped_host_takes_the_activate_and_is_no_starship_piece() {
-            fam::flak_equip_takes_activate(ID, "s053", fam::FLAK_BASE_RANGE, ROUNDS);
+            fam::flak_equip_takes_activate(ID, "s053", fam::FLAK_BASE_RANGE, 0, ROUNDS);
         }
 
         #[test]
         fn r386_r2521001_an_upgrade_of_most_rolls_past_the_third_at_the_thirds_weight() {
-            fam::flak_upgrade_most(ID, "s053", fam::FLAK_BASE_RANGE, SEEDS, ROUNDS);
+            fam::flak_upgrade_most(ID, "s053", fam::FLAK_BASE_RANGE, SEEDS, 0, ROUNDS);
         }
 
         #[test]
         fn r386_r2521001_an_upgrade_of_least_lifts_the_low_end() {
-            fam::flak_upgrade_least(ID, "s053", fam::FLAK_BASE_RANGE, ROUNDS);
+            fam::flak_upgrade_least(ID, "s053", fam::FLAK_BASE_RANGE, 0, ROUNDS);
         }
 
         #[test]
         fn r2521001_a_lift_of_least_past_most_rolls_between_the_two() {
-            fam::flak_roll_between(ID, "s053", fam::FLAK_BASE_RANGE, SEEDS, ROUNDS);
+            fam::flak_roll_between(ID, "s053", fam::FLAK_BASE_RANGE, SEEDS, 0, ROUNDS);
         }
     }
 

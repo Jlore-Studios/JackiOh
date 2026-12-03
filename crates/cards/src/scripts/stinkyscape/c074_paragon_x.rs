@@ -1,50 +1,52 @@
 //! S #74 Paragon-X (SPEC §8.10 row 74, §6.1, §6.3, R23, R4353001, E35, R101, R1849000, R767000).
 //! Keywords are catalog data. Immune to Spells (`restrictions::spell_cannot_reach`): no Spell may
 //! target it, and a Spell's sweep passes it by, damage and destroys alike, its Divine Shield kept; a
-//! Unit's or a Trap's lands. Tribute 2 is its play's cost (`StaticFlags.tribute`). It prints Immune to
-//! Spells in place of the old Immune to Spell Damage flag, which `script_v0_5_11` keeps.
+//! Unit's or a Trap's lands. Tribute is its play's cost (`StaticFlags.tribute`, R5691002). It prints Immune
+//! to Spells in place of the old Immune to Spell Damage flag, which `script_v0_5_11` keeps.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-074";
 
-/// §6.3 "Tribute 2": two of your Units, or one Sheep Token, which is worth 2 (§3.2).
-const TRIBUTE_COST: i32 = 2;
+/// §6.3 "Tribute 3" (R5691002).
+const TRIBUTE_COST: i32 = 3;
+/// "Tribute 2", before issue #5691.
+const TRIBUTE_BEFORE_5691: i32 = 2;
 
-pub fn script() -> CardScripts {
+/// Both faces; `immune_to_spell_damage`: the old flag (R1849000).
+fn paragon(tribute: i32, immune_to_spell_damage: Option<bool>) -> CardScripts {
     let base = Script {
         static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE_COST),
+            tribute: Some(tribute),
+            immune_to_spell_damage,
             ..StaticFlags::default()
         }),
         ..Script::default()
     };
-    // The Radiant face adds Pierce, catalog data, and keeps the Tribute.
     CardScripts {
         radiant: base.clone(),
         base,
     }
+}
+
+pub fn script() -> CardScripts {
+    paragon(TRIBUTE_COST, None)
+}
+
+/// R767000: before #5691.
+pub fn script_before_5691() -> CardScripts {
+    paragon(TRIBUTE_BEFORE_5691, None)
 }
 
 /// R767000: through v0.5.11 it carried Immune to Spell Damage as a flag (R1849000: a Spell's hit on it
 /// was no damage instance; its destroy still reached it); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_11() -> CardScripts {
-    let base = Script {
-        static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE_COST),
-            immune_to_spell_damage: Some(true),
-            ..StaticFlags::default()
-        }),
-        ..Script::default()
-    };
-    CardScripts {
-        radiant: base.clone(),
-        base,
-    }
+    paragon(TRIBUTE_BEFORE_5691, Some(true))
 }
 
 #[cfg(test)]
 mod tests {
+    use jackioh_engine::play_choices::tribute_cost_of;
     use jackioh_engine::testkit::PlayerId::{P1, P2};
     use jackioh_engine::testkit::*;
 
@@ -61,7 +63,7 @@ mod tests {
         crate::scenario(json!({
             "p1": {
                 "hand": [{ "def": ID, "radiant": radiant }, FILLER],
-                "field": [VANILLA, VANILLA],
+                "field": [VANILLA, VANILLA, VANILLA],
                 "library": crate::filler(4),
             },
             "p2": { "hand": p2_hand, "library": crate::filler(4) },
@@ -70,7 +72,9 @@ mod tests {
 
     fn on_the_field(radiant: bool, p2_hand: Value) -> Scenario {
         let mut s = holding(radiant, p2_hand);
-        let tributes: Vec<String> = [1, 2].map(|lane| s.unit_at(P1, lane).id).to_vec();
+        // The Tribute the script in force asks: 3, or a kept script's 2 (R5691002).
+        let tribute = tribute_cost_of(s.state(), s.card(ID));
+        let tributes: Vec<String> = (1..=tribute).map(|lane| s.unit_at(P1, lane).id).collect();
         s.play(ID, json!({ "zone": 1, "tributes": tributes }));
         s.end_turn();
         s
@@ -91,18 +95,35 @@ mod tests {
         use super::*;
 
         #[test]
-        fn refused_without_two_tributes() {
+        fn r5691002_refused_without_three_tributes() {
             let mut s = holding(false, json!([]));
-            let one = s.unit_at(P1, 1).id;
-            s.expect_refused_with(|s| s.play(ID, json!({ "zone": 3 })), "needs Tribute 2");
-            s.expect_refused_with(|s| s.play(ID, json!({ "zone": 3, "tributes": [one] })), "needs Tribute 2");
-            let tributes: Vec<String> = [1, 2].map(|lane| s.unit_at(P1, lane).id).to_vec();
-            s.play(ID, json!({ "zone": 3, "tributes": tributes }));
-            let paragon = s.unit_at(P1, 3);
+            let two: Vec<String> = [1, 2].map(|lane| s.unit_at(P1, lane).id).to_vec();
+            s.expect_refused_with(|s| s.play(ID, json!({ "zone": 4 })), "needs Tribute 3");
+            s.expect_refused_with(|s| s.play(ID, json!({ "zone": 4, "tributes": two })), "needs Tribute 3");
+            let tributes: Vec<String> = [1, 2, 3].map(|lane| s.unit_at(P1, lane).id).to_vec();
+            s.play(ID, json!({ "zone": 4, "tributes": tributes }));
+            let paragon = s.unit_at(P1, 4);
             assert_eq!(paragon.def_id, ID);
-            assert!(s.unit(P1, 1).is_none() && s.unit(P1, 2).is_none(), "both tributes went");
+            assert!((1..=3).all(|lane| s.unit(P1, lane).is_none()), "the three tributes went");
             s.attack(&paragon, "hero");
             s.expect_health(P2, HERO_HEALTH - 10);
+        }
+
+        #[test]
+        fn r5691002_both_faces_are_evasive() {
+            for radiant in [false, true] {
+                let s = on_the_field(radiant, json!([]));
+                let paragon = s.unit_at(P1, 1);
+                assert!(has(&s, &paragon, KeywordKind::Evasive), "radiant {radiant}");
+            }
+        }
+
+        #[test]
+        fn r5691002_the_script_kept_before_issue_5691_needs_tribute_2() {
+            crate::under_kept(ID, super::super::script_before_5691(), || {
+                let s = holding(false, json!([]));
+                assert_eq!(tribute_cost_of(s.state(), s.card(ID)), 2);
+            });
         }
 
         #[test]

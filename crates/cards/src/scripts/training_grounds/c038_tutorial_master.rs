@@ -184,8 +184,9 @@ mod tests {
             let def = crate::card_def(ID);
             for (face, radiant) in [(&def.base, false), (&def.radiant, true)] {
                 let which = if radiant { "random Radiant Training Grounds" } else { "random Training Grounds" };
+                // Taunt since issue #5691 (R5691005).
                 let expected = format!(
-                    "Cry & Death: Add {{cards|{which} card|{which} cards}} to your hand."
+                    "Taunt\nCry & Death: Add {{cards|{which} card|{which} cards}} to your hand."
                 );
                 assert_eq!(face.text, expected, "radiant {radiant}");
             }
@@ -215,11 +216,11 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r2194001_it_is_8_32_and_its_cry_and_death_add_radiant_cards() {
+        fn r2194001_r5691005_it_is_8_20_and_its_cry_and_death_add_radiant_cards() {
             let mut s = game(true, "tutorial-master");
             let cards = play_master(&mut s);
             let me = s.unit_at(P1, 1);
-            s.expect_stats(&me, json!({ "attack": 8, "maxHealth": 32 }));
+            s.expect_stats(&me, json!({ "attack": 8, "maxHealth": 20 }));
             assert_eq!(cards.len(), 3);
             cards.iter().for_each(|card| from_the_pool(card, true));
             let cards = kill_master(&mut s);
