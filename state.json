@@ -12339,7 +12339,7 @@
       "provider": "claude-1",
       "queued_at": "2026-12-03T13:45:31Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:4129b7d2-1796337049",
+      "run_id": "47218234978",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
