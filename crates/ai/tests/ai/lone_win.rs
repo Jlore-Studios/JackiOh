@@ -135,7 +135,10 @@ impl Run {
     /// may deal the opponent a reply that punishes the board play more than the knife (R380: the deal is
     /// the pool's roll, #848), and there the plain mean rightly prefers the knife (R4608000).
     fn board_better_everywhere(&self) -> bool {
-        self.board.iter().zip(&self.gamble).all(|(board, gamble)| board > gamble)
+        self.board
+            .iter()
+            .zip(&self.gamble)
+            .all(|(board, gamble)| board > gamble)
     }
 
     /// Whether the board play wins on no world: a reply that ends the game for the AI whatever it

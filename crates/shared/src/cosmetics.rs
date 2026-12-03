@@ -5750,11 +5750,7 @@ mod tests {
             .values()
             .filter(|def| def.set == SetName::StinkyscapePlusPlus)
             .collect();
-        assert_eq!(
-            spp.len(),
-            45,
-            "every entry of the shipped set is in shipped_defs"
-        );
+        assert_eq!(spp.len(), 45, "every entry of the shipped set is in shipped_defs");
         assert_eq!(spp.iter().filter(|def| !def.is_token()).count(), 43);
     }
 
