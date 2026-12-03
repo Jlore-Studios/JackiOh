@@ -16266,7 +16266,7 @@
     "5668": {
       "action": "build",
       "asks": [],
-      "died": 1,
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-03T12:10:10Z",
         "difficulty": "hard",
@@ -16298,7 +16298,7 @@
       "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "muse",
-      "queued_at": "2026-12-02T10:02:48Z",
+      "queued_at": "2026-12-03T12:10:10Z",
       "requested_by": "jgoetzmann-bot",
       "run_id": "46877613391",
       "runs_on": "night-vm-muse",
