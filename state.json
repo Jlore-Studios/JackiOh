@@ -16268,11 +16268,11 @@
       "asks": [],
       "died": 1,
       "difficulty_by": {
-        "at": "2026-12-02T06:58:26Z",
-        "difficulty": "medium",
-        "provider": "claude-3",
-        "tier": "medium",
-        "why": "None of the five hard lines holds: one web-only guard in PackOpening.tsx, one test, two spec sentences; no engine, AI, cross-crate, migration or ~40-file change."
+        "at": "2026-12-03T12:10:10Z",
+        "difficulty": "hard",
+        "provider": "step-up",
+        "tier": "",
+        "why": "failed 3 times at difficulty:medium"
       },
       "failures": 0,
       "forced": false,
