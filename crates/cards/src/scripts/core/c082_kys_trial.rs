@@ -93,8 +93,9 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const TRIAL: &str = "core-082";
-    /// The nine sets that ship, which the first Discover draws from (R831004).
-    const SETS: [&str; 9] = [
+    /// The ten sets that ship, which the first Discover draws from (R831004); Stinkyscape++ since its release
+    /// (R5677000).
+    const SETS: [&str; 10] = [
         "Core",
         "Classic",
         "Classic+",
@@ -104,6 +105,7 @@ mod tests {
         "Training Grounds",
         "Stinkyscape+",
         "Felinors vs Humans",
+        "Stinkyscape++",
     ];
 
     use crate::js;
@@ -189,7 +191,7 @@ mod tests {
         fn r831004_the_first_discover_offers_3_different_sets_of_the_four_that_ship_and_seeds_reach_each() {
             crate::register_all();
             let mut seen: IndexSet<String> = IndexSet::new();
-            // 3 of 9 sets per seed: 40 seeds leave a set unseen about one time in 900,000.
+            // 3 of 10 sets per seed: 40 seeds leave a set unseen about one time in 150,000.
             for n in 0..40 {
                 let sets = options_of(&played(&format!("kys-trial-sets-{n}"), false), PromptKind::Mode);
                 assert_eq!(sets.len(), 3);

@@ -44,7 +44,7 @@ export const STINKYSCAPE_PLUS_TERMINUS_IDS: readonly string[] = [
  */
 export const FELINORS_VS_HUMANS_TERMINUS_IDS: readonly string[] = ["felinorsvshumans-082"];
 
-/** #5689: the held Stinkyscape++ set's Terminus card, #39 Coda Aeterna, with no set piece of its own yet. */
+/** #5689: the Stinkyscape++ set's Terminus card, #39 Coda Aeterna, with no set piece of its own yet (shipped, R5677000). */
 export const STINKYSCAPE_PLUS_PLUS_TERMINUS_IDS: readonly string[] = ["stinkyscapeplusplus-039"];
 
 /** The cards that owe their caster a turn, whose opening plays their follow-up (Event Horizon's, Last Word's). */

@@ -19,6 +19,9 @@
 > builds a card or a verb may change a reading here; it records its choice as a ruling note in its own
 > issue's block (CLAUDE.md rule 3), and the ruling is what binds. `docs/felinors-vs-humans-set.md` is the
 > model.
+>
+> Wave 1's release (#5677, R5677000) ships the set: `SHIPPED_SETS` lists it and `AI_DECK_GATED_SETS` holds it
+> alone until wave 2.
 
 ## Contents
 

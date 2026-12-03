@@ -701,6 +701,17 @@ mod r35_the_transmogulate_pool_83_every_non_token_legendary_but_83_b2_6 {
         "felinorsvshumans-189",
         "felinorsvshumans-191",
         "felinorsvshumans-192",
+        // Stinkyscape++'s ten, since it ships (R5677000).
+        "stinkyscapeplusplus-003",
+        "stinkyscapeplusplus-006",
+        "stinkyscapeplusplus-008",
+        "stinkyscapeplusplus-014",
+        "stinkyscapeplusplus-016",
+        "stinkyscapeplusplus-018",
+        "stinkyscapeplusplus-036",
+        "stinkyscapeplusplus-037",
+        "stinkyscapeplusplus-041",
+        "stinkyscapeplusplus-042",
     ];
 
     #[test]
@@ -767,6 +778,8 @@ mod r65_pools_and_filters_read_a_definition_s_cost_out_of_play {
             "stinkyscape-099",
             "felinorsvshumans-091",
             "felinorsvshumans-112",
+            // S++ #23 Probe Swarm, since Stinkyscape++ ships (R5677000).
+            "stinkyscapeplusplus-023",
         ]);
         assert_eq!(
             ids_of_defs(
@@ -858,7 +871,8 @@ mod s9_3_r60_pool_order_is_deterministic_so_a_seeded_pick_replays {
                 SetName::Stinkyscape => 5.0,
                 SetName::TrainingGrounds => 6.0,
                 SetName::StinkyscapePlus => 7.0,
-                _ => 8.0,
+                SetName::FelinorsVsHumans => 8.0,
+                _ => 9.0,
             }
         };
         let keys: Vec<(f64, f64)> = units
@@ -1072,6 +1086,8 @@ mod r1444_the_luck_based_pool_meditative_101_gachaholic {
         ]));
         // Felinors vs Humans.
         pool.extend(landed(&["felinorsvshumans-093"]));
+        // Stinkyscape++ (R5677000): #18 Ice Miner mk5 and #38 Chancemaker, each Lucky 1.
+        pool.extend(landed(&["stinkyscapeplusplus-018", "stinkyscapeplusplus-038"]));
         assert_eq!(ids_of_defs(query(&luck_based())), pool);
         let expected: Vec<String> = ids_of_defs(
             CATALOG
@@ -1310,11 +1326,10 @@ mod the_named_pools_spec_cards_3804 {
     }
 }
 
-/// R5680001: the Miner pool reads the tag, not the name.
+/// R5680001: the Miner pool reads the tag, not the name; R5677000: since the set ships, its six Miners are in it.
 mod r5680001_the_miner_pool_reads_the_tag {
     use super::*;
     use jackioh_cards::query::miners;
-    use jackioh_engine::testkit::preview_sets;
 
     const SHIPPED_MINERS: [&str; 5] = [
         "stinkyscape-062",
@@ -1323,7 +1338,7 @@ mod r5680001_the_miner_pool_reads_the_tag {
         "stinkyscape-065",
         "stinkyscape-066",
     ];
-    const HELD_MINERS: [&str; 6] = [
+    const SPP_MINERS: [&str; 6] = [
         "stinkyscapeplusplus-013",
         "stinkyscapeplusplus-014",
         "stinkyscapeplusplus-015",
@@ -1334,10 +1349,10 @@ mod r5680001_the_miner_pool_reads_the_tag {
     const MINERAL_LAUNCHER: &str = "stinkyscapeplusplus-005";
 
     #[test]
-    fn r5680001_the_pool_is_the_five_shipped_miners_while_the_set_is_held() {
+    fn r5680001_every_card_of_the_pool_carries_the_tag_and_a_name_holding_miner_is_not_enough() {
         register();
         let pool = ids_of_defs(query(&miners()));
-        assert_eq!(pool, strings(&SHIPPED_MINERS));
+        assert!(!pool.is_empty());
         for id in &pool {
             assert!(CATALOG[id.as_str()].tags.contains(&Tag::Miner), "{id}");
         }
@@ -1346,11 +1361,10 @@ mod r5680001_the_miner_pool_reads_the_tag {
     }
 
     #[test]
-    fn r5680001_with_the_set_open_its_six_miners_join_and_mineral_launcher_does_not() {
+    fn r5677000_since_the_set_ships_its_six_miners_join_the_five_and_mineral_launcher_does_not() {
         register();
-        let _preview = preview_sets(&[SetName::StinkyscapePlusPlus]);
         let pool = ids_of_defs(query(&miners()));
-        let expected: Vec<&str> = SHIPPED_MINERS.iter().chain(HELD_MINERS.iter()).copied().collect();
+        let expected: Vec<&str> = SHIPPED_MINERS.iter().chain(SPP_MINERS.iter()).copied().collect();
         assert_eq!(pool, strings(&expected));
         assert!(!pool.contains(&MINERAL_LAUNCHER.to_string()));
     }

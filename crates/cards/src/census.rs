@@ -263,7 +263,8 @@ pub const CENSUS: &[SetCensus] = &[
             ("Mythic", 12),
         ],
     },
-    // R1420, R5680000: the Stinkyscape++ set (§8.15), held.
+    // R1420, R5680000, R5677000: the Stinkyscape++ set (§8.15), held while wave 1 built it, shipped by #5677:
+    // 43 cards and two shared tokens, after Felinors vs Humans.
     SetCensus {
         set: "Stinkyscape++",
         segment: "stinkyscapeplusplus",
@@ -549,7 +550,7 @@ fn felinors_vs_humans(count: usize) -> usize {
     }
 }
 
-/// R5680000: `count` once Stinkyscape++ ships, else 0.
+/// R5680000, R5677000: `count` once Stinkyscape++ ships, else 0.
 fn stinkyscape_plus_plus(count: usize) -> usize {
     if set_ships(SetName::StinkyscapePlusPlus) {
         count

@@ -200,7 +200,6 @@ mod tests {
             for id in NEW_MINERS {
                 assert!(crate::card_def(id).tags.contains(&Tag::Miner), "{id}");
             }
-            let _preview = preview_sets(&[SetName::StinkyscapePlusPlus]);
             let miners = crate::query::pool_ids(&crate::query::miners());
             for id in NEW_MINERS {
                 assert!(miners.contains(&id.to_string()), "{id}: {miners:?}");

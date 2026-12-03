@@ -109,6 +109,7 @@ mod tests {
             s.end_turn();
             play_out(&mut s);
             let casters = boxes(&s);
+            for e in s.events() { let t = format!("{e:?}"); if t.starts_with("TurnStarted") || t.starts_with("TurnEnded") || t.starts_with("CardPlayed") || t.contains("ExtraTurn") || t.contains("extra") { eprintln!("DEBUGENIG {}", t.chars().take(200).collect::<String>()); } }
             assert!(casters.len() >= 2, "{casters:?}");
             assert_eq!(casters[0], P2, "the opponent's turn starts first");
             for pair in casters.windows(2) {

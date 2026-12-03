@@ -239,7 +239,6 @@ mod tests {
 
         #[test]
         fn b5_it_never_summons_a_weapon_tagged_or_token_piece() {
-            let _preview = preview_sets(&[SetName::StinkyscapePlusPlus]);
             let mut seen = IndexSet::new();
             for n in 0..POOL_SEEDS {
                 let seed = format!("spp-003-pool-{n}");
@@ -291,7 +290,6 @@ mod tests {
 
         #[test]
         fn b5_radiant_it_never_summons_a_weapon_tagged_or_token_piece() {
-            let _preview = preview_sets(&[SetName::StinkyscapePlusPlus]);
             for n in 0..POOL_SEEDS {
                 let seed = format!("spp-003-radiant-pool-{n}");
                 let mut s = board(&seed, json!([assembler(true)]), json!([TOUGH]));

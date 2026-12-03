@@ -3,7 +3,7 @@
 /**
  * §5: Core, Classic, Classic+ (R380), Meditative (R1420), Meditative+ (R1178000), Stinkyscape
  * (R1857000), Training Grounds (R2194000), Stinkyscape+ (R3535000), Felinors vs Humans
- * (R5235000, R5222000), Stinkyscape++ (held while wave 1 builds it, R5680000), Boss and
+ * (R5235000, R5222000), Stinkyscape++ (R5680000, R5677000), Boss and
  * Boss-X (reserved) and the Infinite Assault (R4577000, single-player).
  */
 export type SetName = "Core" | "Classic" | "Classic+" | "Meditative" | "Meditative+" | "Stinkyscape" | "Training Grounds" | "Boss" | "Boss-X" | "Stinkyscape+" | "Infinite Assault" | "Felinors vs Humans" | "Stinkyscape++";

@@ -960,3 +960,70 @@ describe("R1410 R5222000 the Felinors vs Humans set's numbers: 8000 + n (the rel
     expect(decoded.dropped.unknown).toEqual([8001, 8197]);
   });
 });
+
+describe("R1410 R5677000 the Stinkyscape++ set's numbers: 9000 + n (the release, issue #5677)", () => {
+  function setDef(id: string, set: CardDef["set"], index: string): CardDef {
+    return { ...unitDef(id, index, false), set };
+  }
+  const FVH_197 = "felinorsvshumans-197";
+  const SPP_1 = "stinkyscapeplusplus-001";
+  const SPP_13 = "stinkyscapeplusplus-013";
+  const SPP_43 = "stinkyscapeplusplus-043";
+  const SPP_TOKEN = "stinkyscapeplusplus-t-water";
+  const tenSets: CatalogSnapshot = {
+    version: catalog.version,
+    cards: {
+      ...catalog.cards,
+      [FVH_197]: setDef(FVH_197, "Felinors vs Humans", "197"),
+      [SPP_1]: setDef(SPP_1, "Stinkyscape++", "1"),
+      [SPP_13]: setDef(SPP_13, "Stinkyscape++", "13"),
+      [SPP_43]: setDef(SPP_43, "Stinkyscape++", "43"),
+      [SPP_TOKEN]: {
+        ...setDef(SPP_TOKEN, "Stinkyscape++", "T-water"),
+        token: true,
+        tags: ["Resource", "Token"],
+        rarity: "Token",
+      },
+    },
+  };
+  const withoutSet: CatalogSnapshot = {
+    version: catalog.version,
+    cards: Object.fromEntries(Object.entries(tenSets.cards).filter(([, def]) => def.set !== "Stinkyscape++")),
+  };
+
+  it("R1410 R5677000 numbers a Stinkyscape++ card 9000 + n, after Felinors vs Humans' 8000, and moves no other set's offset", () => {
+    expect(CATALOG_NUMBER_SET_OFFSETS).toMatchObject({
+      Core: 0,
+      Classic: 1000,
+      "Classic+": 2000,
+      Meditative: 3000,
+      "Meditative+": 4000,
+      Stinkyscape: 5000,
+      "Training Grounds": 6000,
+      "Stinkyscape+": 7000,
+      "Felinors vs Humans": 8000,
+      "Stinkyscape++": 9000,
+    });
+    expect(catalogNumberOf({ set: "Stinkyscape++", index: "1" })).toBe(9001);
+    expect(catalogNumberOf({ set: "Stinkyscape++", index: "43" })).toBe(9043);
+    expect(catalogNumberOf({ set: "Stinkyscape++", index: "T-water" })).toBeUndefined();
+    expect(catalogNumberOf({ set: "Felinors vs Humans", index: "197" })).toBe(8197);
+  });
+
+  it("R1410 R5677000 writes the Stinkyscape++ cards as 9000 + n, LEB128, and reads each back to its own set", () => {
+    const cards = [fixtureCardId(1), FVH_197, SPP_1, SPP_13, SPP_43];
+    const code = encodeDeckCode("Ten sets", [...cards, SPP_TOKEN], tenSets);
+    const bytes = bodyBytes(code);
+    const nameLength = bytes[0] ?? 0;
+    // [count 5] [1] [8197] [9001] [9013] [9043]; the token has no number.
+    expect(bytes.slice(1 + nameLength, bytes.length - 2)).toEqual([5, 1, ...varint(8197), ...varint(9001), ...varint(9013), ...varint(9043)]);
+    expect(expectOk(decodeDeckCode(code, tenSets, null)).cards).toEqual(cards);
+  });
+
+  it("R1410 a catalog that does not hold the set (one from before the release, R1420) drops its numbers as unknown", () => {
+    const code = encodeDeckCode("Too soon", [fixtureCardId(1), SPP_1, FVH_197, SPP_43], tenSets);
+    const decoded = expectOk(decodeDeckCode(code, withoutSet, null));
+    expect(decoded.cards).toEqual([fixtureCardId(1), FVH_197]);
+    expect(decoded.dropped.unknown).toEqual([9001, 9043]);
+  });
+});

@@ -14354,7 +14354,7 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
     ),
 ];
 
-/// R5680000: the held Stinkyscape++ set (§8.15).
+/// R5680000: the Stinkyscape++ set (§8.15), shipped by its release (R5677000).
 const STINKYSCAPE_PLUS_PLUS: &[SpecRow] = &[
     row(
         "1",
@@ -15333,7 +15333,7 @@ mod every_felinors_vs_humans_entry_equals_its_fixture_row {
     }
 }
 
-mod r5680000_every_stinkyscape_plus_plus_entry_equals_its_fixture_row_while_the_set_is_built {
+mod r5680000_every_stinkyscape_plus_plus_entry_equals_its_fixture_row {
     use super::*;
 
     #[test]
@@ -15341,16 +15341,17 @@ mod r5680000_every_stinkyscape_plus_plus_entry_equals_its_fixture_row_while_the_
         assert_eq!(fixture_report(SetName::StinkyscapePlusPlus), "");
     }
 
+    /// The foundation (#5680) wrote every entry while the set was held; its release ships them all (R5677000).
     #[test]
-    fn r5680000_the_foundation_wrote_every_entry_of_the_held_set() {
+    fn r5680000_r5677000_the_foundation_wrote_every_entry_and_the_release_ships_them() {
         let census = census_of("Stinkyscape++");
-        let held: Vec<&CardDef> = entries()
+        let set: Vec<&CardDef> = entries()
             .into_iter()
             .filter(|entry| entry.set == SetName::StinkyscapePlusPlus)
             .collect();
-        assert_eq!(held.len(), census.card_count() + census.token_count());
-        assert_eq!(STINKYSCAPE_PLUS_PLUS.len(), held.len());
-        assert!(!set_ships(SetName::StinkyscapePlusPlus));
+        assert_eq!(set.len(), census.card_count() + census.token_count());
+        assert_eq!(STINKYSCAPE_PLUS_PLUS.len(), set.len());
+        assert!(set_ships(SetName::StinkyscapePlusPlus));
     }
 }
 

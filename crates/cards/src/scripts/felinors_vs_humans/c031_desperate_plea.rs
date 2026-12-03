@@ -140,6 +140,8 @@ mod tests {
             let mut s = plea("fvh031-play", false, 1, 0);
             s.play(ID, json!({}));
             s.expect_health(P1, 1 + 30);
+            eprintln!("DEBUGPLEA units {:?}", (1..=UNIT_ZONES).map(|lane| s.unit(P1, lane).map(|u| u.def_id.clone())).collect::<Vec<_>>());
+            eprintln!("DEBUGPLEA events {:?}", s.events().iter().map(|e| format!("{e:?}").chars().take(160).collect::<String>()).collect::<Vec<_>>());
             expect_filled(&s, false);
         }
 

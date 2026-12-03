@@ -175,7 +175,6 @@ mod tests {
         fn b16_it_carries_no_miner_tag_so_the_miner_pool_never_holds_it() {
             crate::register_all();
             assert!(!crate::card_def(ID).tags.contains(&Tag::Miner));
-            let _preview = preview_sets(&[SetName::StinkyscapePlusPlus]);
             let miners = crate::query::pool_ids(&crate::query::miners());
             assert!(!miners.is_empty());
             assert!(!miners.contains(&ID.to_string()), "{miners:?}");

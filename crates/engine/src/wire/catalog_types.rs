@@ -330,7 +330,7 @@ macro_rules! set_table {
         string_union! {
             /// §5: Core, Classic, Classic+ (R380), Meditative (R1420), Meditative+ (R1178000), Stinkyscape
             /// (R1857000), Training Grounds (R2194000), Stinkyscape+ (R3535000), Felinors vs Humans
-            /// (R5235000, R5222000), Stinkyscape++ (held while wave 1 builds it, R5680000), Boss and
+            /// (R5235000, R5222000), Stinkyscape++ (R5680000, R5677000), Boss and
             /// Boss-X (reserved) and the Infinite Assault (R4577000, single-player).
             pub enum SetName { $( $variant = $name ),+ }
         }
@@ -396,7 +396,7 @@ const HELD_SINGLE_PLAYER_STAGES: &[SetStage] = &[SetStage::HeldSinglePlayer];
 
 /// The `Shipped` and `Held` rows (R3114000) in catalog order (B2.2): a set keeps its place when it ships, so
 /// a seeded pick replays the same (R1420). Meditative+ R1178000, Stinkyscape R1857000, Training Grounds
-/// R2194000, Stinkyscape+ R3535000, Felinors vs Humans R5235000, R5222000, Stinkyscape++ R5680000.
+/// R2194000, Stinkyscape+ R3535000, Felinors vs Humans R5235000, R5222000, Stinkyscape++ R5680000, R5677000.
 pub const CATALOG_SETS: [SetName; count_in(CATALOG_STAGES)] = sets_in(CATALOG_STAGES);
 
 /// R1420: whether `SHIPPED_SETS` lists the set.
@@ -453,7 +453,7 @@ set_table![
     StinkyscapePlus = "Stinkyscape+" { stage: Shipped, segment: "stinkyscapeplus", abbreviation: Some("S+"), shadow_ban_share: Some((1, 5)) },
     InfiniteAssault = "Infinite Assault" { stage: SinglePlayer, segment: "infiniteassault", abbreviation: Some("IA"), shadow_ban_share: None },
     FelinorsVsHumans = "Felinors vs Humans" { stage: Shipped, segment: "felinorsvshumans", abbreviation: Some("FvH"), shadow_ban_share: Some((1, 5)) },
-    StinkyscapePlusPlus = "Stinkyscape++" { stage: Held, segment: "stinkyscapeplusplus", abbreviation: Some("S++"), shadow_ban_share: Some((1, 5)) },
+    StinkyscapePlusPlus = "Stinkyscape++" { stage: Shipped, segment: "stinkyscapeplusplus", abbreviation: Some("S++"), shadow_ban_share: Some((1, 5)) },
 ];
 
 /// R924000: what "More cards from" picks for a Random deck (R1372, R1373): the newest shipped set, resolved

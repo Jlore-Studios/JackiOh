@@ -41,17 +41,24 @@ mod tests {
     use crate::weapon_board;
     use jackioh_engine::testkit::*;
 
-    /// R3869002: the Miner pool, S #62 to S #66, pinned so a change to it is deliberate.
-    const MINERS: [&str; 5] = [
+    /// R5680001, R5677000: the Miner pool, S #62 to S #66 and, since Stinkyscape++ ships, S++ #13 to #18, pinned
+    /// so a change to it is deliberate.
+    const MINERS: [&str; 11] = [
         "stinkyscape-062",
         "stinkyscape-063",
         "stinkyscape-064",
         "stinkyscape-065",
         "stinkyscape-066",
+        "stinkyscapeplusplus-013",
+        "stinkyscapeplusplus-014",
+        "stinkyscapeplusplus-015",
+        "stinkyscapeplusplus-016",
+        "stinkyscapeplusplus-017",
+        "stinkyscapeplusplus-018",
     ];
 
     #[test]
-    fn r3869002_the_miner_pool_is_the_five_it_named_in_the_same_order() {
+    fn r5677000_the_miner_pool_is_the_eleven_tagged_miners_in_catalog_order() {
         crate::register_all();
         let pool = with_pool_shift(0, || crate::query::pool_ids(&crate::query::miners()));
         assert_eq!(pool, MINERS.map(str::to_string).to_vec());
@@ -103,10 +110,13 @@ mod tests {
         assert_eq!(miners_in(&again, &other), miners);
     }
 
+    /// Enough seeds that each of the eleven Miners comes up (24 did for five, before Stinkyscape++ shipped).
+    const PICK_SEEDS: usize = 96;
+
     #[test]
-    fn r1841002_the_pick_is_drawn_from_all_five_miners() {
+    fn r1841002_the_pick_is_drawn_from_every_miner() {
         let mut seen: IndexSet<String> = IndexSet::new();
-        for seed in 0..24 {
+        for seed in 0..PICK_SEEDS {
             let (s, host) = prospected(false, &format!("s078-{seed}"));
             seen.extend(miners_in(&s, &host));
         }

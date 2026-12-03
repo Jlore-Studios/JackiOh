@@ -8,6 +8,7 @@
 
 use std::cmp::Ordering;
 
+use jackioh_engine::config::HAND_CAP_MAX;
 use jackioh_engine::effects::mana::refresh_mana;
 use jackioh_engine::subsystems::perfect_hand::{rank_perfect_hand, replace_hand_with_perfect};
 use jackioh_engine::subsystems::scorer::compare_scored;
@@ -649,9 +650,13 @@ mod r1446_the_perfect_pool_is_every_set_that_ships {
 
     #[test]
     fn r1446_the_radiant_face_hands_over_radiant_faces_from_every_set() {
-        // The sleeper first, then a body of every shipping set.
+        // The sleeper first, then a body of every shipping set. Ten sets ship since Stinkyscape++ (R5677000), so
+        // the hand is one past `HAND_CAP`: a set hand size (R1143) holds it all.
         let held = vec![quiet_spell().id; SHIPPED_SETS.len() + 1];
-        let Holding { state, zealot_id, .. } = holding("ph-radiant-sets", &held, true, None);
+        let Holding {
+            mut state, zealot_id, ..
+        } = holding("ph-radiant-sets", &held, true, None);
+        state.players.p1.hand_cap = Some(HAND_CAP_MAX);
         let expected: Vec<String> = rank_ids(&state, true).into_iter().take(held.len()).collect();
         let after = cast(&state, &zealot_id).state;
         assert_eq!(p1_hand_def_ids(&after), expected);

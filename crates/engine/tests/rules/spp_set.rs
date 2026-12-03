@@ -1,8 +1,14 @@
-//! F #5680 (R5680000 to R5680002): the held Stinkyscape++ row, the Miner tag and `ResourceDef.rolls`.
+//! F #5680 (R5680000 to R5680002): the Stinkyscape++ row, held while wave 1 built it and shipped by its release
+//! (#5677, R5677000), the Miner tag and `ResourceDef.rolls`. Pool and deck tests use this file's fixtures; the
+//! entry count reads the real catalog.
 
+use std::collections::BTreeSet;
+
+use jackioh_engine::catalog::{deckable, set_is_open};
 use jackioh_engine::config::ICE_MINER_ODDS;
 use jackioh_engine::effects::gain_resources;
 use jackioh_engine::resources::{resource_def_ids, roll_ice_miner, roll_resource};
+use jackioh_engine::state::validate_deck;
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::{SET_TABLE, SetRow, SetStage, set_row, shadow_ban_ceiling};
 
@@ -16,6 +22,8 @@ const SEGMENT: &str = "stinkyscapeplusplus";
 const ABBREVIATION: &str = "S++";
 const SHARE: (usize, usize) = (1, 5);
 const NON_TOKEN_CARDS: usize = 43;
+/// SPP1: 43 numbered cards and the two Waters.
+const CATALOG_ENTRIES: usize = 45;
 const SHADOW_BAN_CEILING: usize = 8;
 
 /// A fixture Resource that never rolls (`rolls: false`), as the set's Water.
@@ -31,21 +39,33 @@ const WATER_PERCENT: i32 = 75;
 const HEAVY_WATER_PERCENT: i32 = 25;
 const WATER: &str = "stinkyscapeplusplus-t-water";
 const HEAVY_WATER: &str = "stinkyscapeplusplus-t-heavy-water";
+/// The tag the set's six Miners carry (R5680001), which the pool fixtures carry too.
+const MINER: &str = "Miner";
+/// A set Miner fixture, at S++ #13's id.
+const SPP_CARD: &str = "stinkyscapeplusplus-013";
+/// A set token fixture, at Water's id.
+const SPP_TOKEN: &str = WATER;
+/// A shipped Core Miner fixture, which those pools reach.
+const CORE_MINER: &str = "spp-set-core-miner";
+/// Shipped vanilla Core Units (`fx-1`…) to fill a deck around one card.
+const DECK_FILL: i32 = 19;
 /// How far the Water share of `ROLLS` plain rolls may stray from `WATER_PERCENT`.
 const ODDS_SLACK: i32 = 4;
 /// Extra rolls a strongly lucky (or, negated, unlucky) Ice Miner takes.
 const LUCK: i32 = 12;
 
-mod r5680000_the_set_is_held_while_wave_1_builds_it {
+/// R5680000, R5677000: the set's row, held while wave 1 built it and shipped by its release (#5677): pools
+/// naming no set reach its cards, a deck holds them, a preview changes nothing.
+mod r5680000_r5677000_the_set_held_then_shipped {
     use super::*;
 
     #[test]
-    fn r5680000_its_row_is_held_with_its_segment_abbreviation_and_share() {
+    fn r5680000_r5677000_its_row_ships_with_its_segment_abbreviation_and_share() {
         assert_eq!(
             *set_row(SPP),
             SetRow {
                 set: SPP,
-                stage: SetStage::Held,
+                stage: SetStage::Shipped,
                 segment: SEGMENT,
                 abbreviation: Some(ABBREVIATION),
                 shadow_ban_share: Some(SHARE),
@@ -66,19 +86,164 @@ mod r5680000_the_set_is_held_while_wave_1_builds_it {
     }
 
     #[test]
-    fn r5680000_it_ships_nothing_until_its_release() {
-        assert!(!set_ships(SPP));
-        assert!(!SHIPPED_SETS.contains(&SPP));
-        assert_ne!(newest_shipped_set(), SPP);
-        assert_eq!(LeanPick::parse(SPP_NAME), None);
-        assert!(!LeanPick::choices().contains(&LeanPick::Set(SPP)));
-        let _preview = preview_sets(&[SPP]);
-        assert_ne!(newest_shipped_set(), SPP, "a preview ships nothing");
+    fn r5677000_it_ships_open_as_the_newest_set() {
+        assert!(set_ships(SPP));
+        assert_eq!(SHIPPED_SETS.last(), Some(&SPP));
+        assert!(set_is_open(SPP));
+        assert_eq!(newest_shipped_set(), SPP);
+        assert_eq!(LeanPick::parse(SPP_NAME), Some(LeanPick::Set(SPP)));
+        assert!(LeanPick::choices().contains(&LeanPick::Set(SPP)));
+        assert_eq!(LeanPick::Newest.resolve(), SPP);
     }
 
     #[test]
     fn r5680000_its_shadow_ban_holds_at_most_a_fifth_of_its_43_cards() {
         assert_eq!(shadow_ban_ceiling(SPP, NON_TOKEN_CARDS), Some(SHADOW_BAN_CEILING));
+    }
+
+    #[test]
+    fn r5677000_a_pool_that_names_no_set_draws_its_cards() {
+        register();
+        let ids = pool_ids(json!({}));
+        assert!(
+            ids.contains(&CORE_MINER.to_string()),
+            "setup: the pool draws shipped cards"
+        );
+        assert_eq!(of_the_set(&ids), vec![SPP_CARD.to_string()]);
+    }
+
+    #[test]
+    fn r5677000_a_pool_with_tokens_draws_its_cards_and_tokens() {
+        register();
+        let drawn: BTreeSet<String> = of_the_set(&pool_ids(json!({ "withTokens": true })))
+            .into_iter()
+            .collect();
+        assert_eq!(drawn, names(&[SPP_CARD, SPP_TOKEN]));
+    }
+
+    #[test]
+    fn r5677000_a_tag_pool_draws_its_cards() {
+        register();
+        let ids = pool_ids(json!({ "tags": [MINER] }));
+        assert!(ids.contains(&CORE_MINER.to_string()), "setup: the tag pool draws");
+        assert_eq!(of_the_set(&ids), vec![SPP_CARD.to_string()]);
+    }
+
+    #[test]
+    fn r5680000_a_pool_that_names_the_set_or_its_cards_reaches_them() {
+        register();
+        assert_eq!(pool_ids(json!({ "set": SPP_NAME })), vec![SPP_CARD.to_string()]);
+        let named: BTreeSet<String> = pool_ids(json!({ "defId": [SPP_CARD, SPP_TOKEN] }))
+            .into_iter()
+            .collect();
+        assert_eq!(named, names(&[SPP_CARD, SPP_TOKEN]));
+    }
+
+    #[test]
+    fn r5677000_its_cards_are_deckable_and_its_tokens_are_not() {
+        register();
+        let catalog: CardDefs = registered_catalog().clone();
+        assert!(deckable(&catalog[SPP_CARD]));
+        assert!(!deckable(&catalog[SPP_TOKEN]));
+        assert!(deckable(&catalog[CORE_MINER]), "setup: a shipped card is");
+    }
+
+    #[test]
+    fn r5677000_a_deck_holding_one_of_its_cards_is_valid() {
+        register();
+        let catalog: CardDefs = registered_catalog().clone();
+        let mut deck: Vec<String> = (1..=DECK_FILL).map(|n| format!("fx-{n}")).collect();
+        deck.push(CORE_MINER.to_string());
+        let size = i32::try_from(deck.len()).expect("a deck's size fits");
+        assert!(
+            validate_deck(&deck, &catalog, "p1", size).is_ok(),
+            "setup: the shipped deck passes"
+        );
+        deck.pop();
+        deck.push(SPP_CARD.to_string());
+        assert!(validate_deck(&deck, &catalog, "p1", size).is_ok(), "{deck:?}");
+    }
+
+    #[test]
+    fn r5677000_a_preview_of_it_or_another_set_changes_nothing() {
+        register();
+        {
+            let _preview = preview_sets(&[SPP, SetName::Boss]);
+            assert!(set_is_open(SPP));
+            assert_eq!(newest_shipped_set(), SPP);
+            assert_eq!(of_the_set(&pool_ids(json!({}))), vec![SPP_CARD.to_string()]);
+        }
+        assert!(set_is_open(SPP));
+        assert_eq!(of_the_set(&pool_ids(json!({}))), vec![SPP_CARD.to_string()]);
+    }
+
+    #[test]
+    fn r5677000_the_catalog_holds_its_45_entries_under_its_segment() {
+        let catalog: CardDefs = serde_json::from_str(include_str!("../../../cards/catalog.json"))
+            .expect("crates/cards/catalog.json parses as CardDefs");
+        let entries: Vec<&CardDef> = catalog.values().filter(|def| def.set == SPP).collect();
+        assert_eq!(entries.len(), CATALOG_ENTRIES);
+        assert_eq!(entries.iter().filter(|def| !def.token).count(), NON_TOKEN_CARDS);
+        let strays: Vec<&str> = entries
+            .iter()
+            .filter(|def| !def.id.starts_with(&format!("{SEGMENT}-")))
+            .map(|def| def.id.as_str())
+            .collect();
+        assert_eq!(strays, Vec::<&str>::new());
+    }
+
+    fn face() -> Value {
+        json!({ "attack": 1, "health": 1, "keywords": [], "text": "set fixture" })
+    }
+
+    fn set_fixture(id: &str, set: &str, index: &str, token: bool) -> CardDef {
+        let mut tags = vec![MINER];
+        if token {
+            tags.push("Token");
+        }
+        json_as(json!({
+            "id": id,
+            "index": index,
+            "name": format!("Set fixture {id}"),
+            "set": set,
+            "type": "Unit",
+            "tags": tags,
+            "rarity": if token { "Token" } else { "Common" },
+            "token": token,
+            "cost": 1,
+            "base": face(),
+            "radiant": face(),
+        }))
+    }
+
+    /// The fixture catalog plus the set's two fixtures and a shipped Core Miner.
+    fn register() {
+        setup_catalog();
+        let mut catalog: CardDefs = registered_catalog().clone();
+        for def in [
+            set_fixture(SPP_CARD, SPP_NAME, "13", false),
+            set_fixture(SPP_TOKEN, SPP_NAME, "T-water", true),
+            set_fixture(CORE_MINER, "Core", "5677000", false),
+        ] {
+            catalog.insert(def.id.clone(), def);
+        }
+        register_catalog(catalog);
+    }
+
+    fn pool_ids(args: Value) -> Vec<String> {
+        query(&json_as(args)).iter().map(|def| def.id.clone()).collect()
+    }
+
+    /// The set's cards among `ids`.
+    fn of_the_set(ids: &[String]) -> Vec<String> {
+        ids.iter()
+            .filter(|id| id.starts_with(&format!("{SEGMENT}-")))
+            .cloned()
+            .collect()
+    }
+
+    fn names(list: &[&str]) -> BTreeSet<String> {
+        list.iter().map(|name| name.to_string()).collect()
     }
 }
 
