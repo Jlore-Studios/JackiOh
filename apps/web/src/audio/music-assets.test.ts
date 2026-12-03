@@ -5,7 +5,7 @@
 // Stinkyscape++ set's 11 came with its look and sound (#5689), before it shipped (R5677000).
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, openSync, closeSync, ftruncateSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, openSync, closeSync, ftruncateSync, readFileSync, readSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -65,7 +65,14 @@ describe("R631 the rendered music", () => {
     for (const [id, track] of entries) {
       const file = join(MUSIC_DIR, `${id}.m4a`);
       expect(statSync(file).size, id).toBe(track.bytes);
-      const head = readFileSync(file).subarray(0, 12);
+      // The header alone: the 60 MB of every file read whole timed this test out under the full suite's load.
+      const head = Buffer.alloc(12);
+      const fd = openSync(file, "r");
+      try {
+        readSync(fd, head, 0, head.length, 0);
+      } finally {
+        closeSync(fd);
+      }
       expect(head.toString("latin1", 4, 8), `${id} ftyp`).toBe("ftyp");
       expect(head.toString("latin1", 8, 12), `${id} brand`).toBe("M4A ");
     }
