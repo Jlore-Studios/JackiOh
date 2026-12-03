@@ -10,11 +10,11 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use jackioh_engine::subsystems::ky_competition::worked_answer;
 use jackioh_engine::{
     ANSWER_KEY, ANSWER_STOP_KEY, Action, ActionBody, AppliedAction, CardInstance, GameEvent, GameState,
-    KY_COMPETITION_MAX, KeywordKind, NONCE_HISTORY, OffFieldZone, PLAYER_IDS, Phase, PlayerId, PromptKind,
-    ReduceResult, Rng, Row, Selection, TurnLog, ZoneSlot, active_units_of, attack_target_of, card_at,
-    enters_giga, find_instance, has_keyword, home_of, is_open, is_sick, legal_actions, max_mana_for,
+    HookName, KY_COMPETITION_MAX, KeywordKind, NONCE_HISTORY, OffFieldZone, PLAYER_IDS, Phase, PlayerId,
+    PromptKind, ReduceResult, Rng, Row, Selection, TurnLog, ZoneSlot, active_units_of, attack_target_of,
+    card_at, enters_giga, find_instance, has_keyword, home_of, is_open, is_sick, legal_actions, max_mana_for,
     opponent_of, owed_mana_of, play_cost, printed_cost, reduce_unpiloted, row_size, self_def_ids, slot_of,
-    stop_answer, subsystems, unit_view, units_on_field_of, zone_cards,
+    stop_answer, subsystems, trigger_holders_with_hook, unit_view, units_on_field_of, zone_cards,
 };
 use serde_json::Value;
 
@@ -495,8 +495,37 @@ pub(crate) fn events_surcharge(events: usize) -> usize {
     }
 }
 
-/// Post-step surcharge for unannounced expensive card resolves like random/graveyard casts (#1347).
+/// Post-step surcharge for unannounced expensive card resolves like random/graveyard casts (#1347), and
+/// R5679000 for each ranking a turn's start ran (`turn_scorer_nodes`).
 pub fn announced_surcharge_nodes(state: &GameState, action: &ActionBody, stepped: &ReduceResult) -> usize {
+    announced_cast_nodes(state, action, stepped) + turn_scorer_nodes(stepped)
+}
+
+/// R5679000: `AI_SEARCH.expensive_def_nodes` for each `AI_SEARCH.turn_scorer_def_ids` card that holds a
+/// Start of turn (`trigger_holders_with_hook`: face-up, its text on) for a player whose turn the step
+/// started, read where the step left it: each ranked every shipped card at that start (Wardrum Blob's
+/// helpful cast, R1844002).
+fn turn_scorer_nodes(stepped: &ReduceResult) -> usize {
+    let ids = AI_SEARCH.turn_scorer_def_ids;
+    let scorers: usize = stepped
+        .events
+        .iter()
+        .filter_map(|event| match event {
+            GameEvent::TurnStarted { player, .. } => Some(*player),
+            _ => None,
+        })
+        .map(|player| {
+            trigger_holders_with_hook(&stepped.state, HookName::StartOfTurn, Some(player))
+                .into_iter()
+                .filter(|holder| stands_for_any(&stepped.state, &holder.card.def_id, ids))
+                .count()
+        })
+        .sum();
+    scorers * AI_SEARCH.expensive_def_nodes.max(0) as usize
+}
+
+/// #1347: what a step's casts of `expensive_def_ids` cards it did not pay for up front cost.
+fn announced_cast_nodes(state: &GameState, action: &ActionBody, stepped: &ReduceResult) -> usize {
     let ids = AI_SEARCH.expensive_def_ids;
     let announced = stepped
         .events

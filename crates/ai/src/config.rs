@@ -282,6 +282,11 @@ pub struct AiSearch {
     pub expensive_def_ids: &'static [&'static str],
     /// Nodes a Play of an `expensive_def_ids` card pays beyond the one every `simulate` takes.
     pub expensive_def_nodes: i32,
+    /// R5679000: the cards whose Start of turn ranks every shipped card for their controller (S #147.2
+    /// Wardrum Blob's helpful cast, R1844002), as an `expensive_def_ids` card's play does: a step that
+    /// starts a turn (`turnStarted`) pays `expensive_def_nodes` for each one whose Start of turn that
+    /// player's field holds once the step has run (`announced_surcharge_nodes`).
+    pub turn_scorer_def_ids: &'static [&'static str],
     /// R3575603: the most expensive steps (`simulate::SimMemo`) one decision keeps to answer again: each
     /// holds two states, and a decision meets a few at most.
     pub memo_steps: i32,
@@ -370,6 +375,7 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     fat_budget_nodes: 600,
     expensive_def_ids: &["core-097", "classicplus-027"],
     expensive_def_nodes: 100,
+    turn_scorer_def_ids: &["stinkyscape-147-2"],
     memo_steps: 8,
     ai_turn_trap_ids: &["core-096"],
     ai_turn_trap_nodes: 40,
