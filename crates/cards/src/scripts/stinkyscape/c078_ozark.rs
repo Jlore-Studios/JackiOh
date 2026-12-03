@@ -41,8 +41,8 @@ mod tests {
     use crate::weapon_board;
     use jackioh_engine::testkit::*;
 
-    /// R5680001, R5677000: the Miner pool, S #62 to S #66 and, since Stinkyscape++ ships, S++ #13 to #18, pinned
-    /// so a change to it is deliberate.
+    /// R3869002, R5680001, R5677000: the Miner pool, S #62 to S #66 and, since Stinkyscape++ ships, S++ #13
+    /// to #18, pinned so a change to it is deliberate.
     const MINERS: [&str; 11] = [
         "stinkyscape-062",
         "stinkyscape-063",
@@ -58,7 +58,7 @@ mod tests {
     ];
 
     #[test]
-    fn r5677000_the_miner_pool_is_the_eleven_tagged_miners_in_catalog_order() {
+    fn r3869002_r5677000_the_miner_pool_is_the_eleven_tagged_miners_in_catalog_order() {
         crate::register_all();
         let pool = with_pool_shift(0, || crate::query::pool_ids(&crate::query::miners()));
         assert_eq!(pool, MINERS.map(str::to_string).to_vec());
