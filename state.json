@@ -35328,6 +35328,7 @@
     "muse": {
       "infra": {
         "at": "2026-12-03T12:09:59Z",
+        "issue": 5713,
         "reason": "the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled",
         "streak": 3
       },
