@@ -93,12 +93,31 @@ mod tests {
             .collect()
     }
 
+    /// Whether every Jogg's Box of the game was the Enigmata's, one at each turn start: a Spell a Box casts
+    /// at random may cast a Box again (FvH #179 Plagiarized: Rerun recasts the last three), a roll the
+    /// alternation test must not land on (#848).
+    fn only_the_enigmatas_boxes(s: &Scenario) -> bool {
+        let starts = s
+            .events()
+            .iter()
+            .filter(|event| matches!(event, GameEvent::TurnStarted { .. }))
+            .count();
+        boxes(s).len() == starts
+    }
+
     mod base {
         use super::*;
 
         #[test]
         fn r3569004_each_player_casts_a_joggs_box_at_their_turn_start() {
-            let mut s = game("enigmata-base", false);
+            let seed = seed_where("enigmata-base", |seed| {
+                let mut s = game(seed, false);
+                s.play(ID, json!({}));
+                s.end_turn();
+                play_out(&mut s);
+                only_the_enigmatas_boxes(&s)
+            });
+            let mut s = game(&seed, false);
             s.play(ID, json!({}));
             assert!(boxes(&s).is_empty(), "nothing is cast until a turn starts");
             assert_eq!(
@@ -109,7 +128,6 @@ mod tests {
             s.end_turn();
             play_out(&mut s);
             let casters = boxes(&s);
-            for e in s.events() { let t = format!("{e:?}"); if t.starts_with("TurnStarted") || t.starts_with("TurnEnded") || t.starts_with("CardPlayed") || t.contains("ExtraTurn") || t.contains("extra") { eprintln!("DEBUGENIG {}", t.chars().take(200).collect::<String>()); } }
             assert!(casters.len() >= 2, "{casters:?}");
             assert_eq!(casters[0], P2, "the opponent's turn starts first");
             for pair in casters.windows(2) {

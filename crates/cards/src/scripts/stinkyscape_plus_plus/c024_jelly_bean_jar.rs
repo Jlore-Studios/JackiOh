@@ -36,7 +36,6 @@ mod tests {
 
     const UNIT: &str = "stand-in (1) 2/2";
     const FILLER: &str = "core-005";
-    const CRUMB: &str = "stinkyscapeplusplus-025";
     const SEEDS: usize = 8;
 
     fn table(seed: &str, radiant: bool, played: bool) -> Scenario {
@@ -125,8 +124,9 @@ mod tests {
                 let (_, def_id) = one_bean_at_your_turn_start(&mut s);
                 let def = crate::card_def(&def_id);
                 assert!(!def.token, "seed {n}: {def_id} is no token");
-                assert_ne!(def.set, SetName::StinkyscapePlusPlus, "seed {n}: {def_id}");
-                assert_ne!(def_id, CRUMB, "seed {n}");
+                // R380: the shipped sets' Jelly Beans, S++ #25 Jelly Bean Crumb among them since the set ships
+                // (R5677000).
+                assert!(jackioh_engine::set_ships(def.set), "seed {n}: {def_id}");
             }
         }
 
