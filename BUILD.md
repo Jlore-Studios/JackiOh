@@ -67,7 +67,7 @@ jackioh/
       tests/golden.rs, golden/ the hotseat fixture and the pre-Equip log, folded with the real cards (the 240 golden traces were retired in #2578)
       tests/export_config.rs   writes apps/web/src/wire/engineConfig.ts
     cards/                     jackioh-cards
-      catalog.json             every card and token of the nine shipped sets, spec §8 (schema in M4-T1, M9-T1)
+      catalog.json             every card and token of the ten shipped sets, spec §8 (schema in M4-T1, M9-T1)
       card-text.yaml           every card's words but its rules, edited by hand (#2498): flavour, voice lines, Chinese, emotes
       flavour.json             flavour lines and artist credits (R660), written from card-text.yaml
       patches/                 patches.json and one whole-catalog snapshot per card patch (M9-T2, R388); pending/ fragments (R646)
