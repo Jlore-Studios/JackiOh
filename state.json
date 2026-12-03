@@ -35327,9 +35327,9 @@
     },
     "muse": {
       "infra": {
-        "at": "2026-12-02T10:02:48Z",
+        "at": "2026-12-03T12:09:59Z",
         "reason": "the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled",
-        "streak": 2
+        "streak": 3
       },
       "refused_until": "2026-11-30T00:00:00Z",
       "spent": [
