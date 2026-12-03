@@ -15939,7 +15939,7 @@
     "5660": {
       "action": "build",
       "asks": [],
-      "died": 1,
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-02T09:31:20Z",
         "difficulty": "hard",
