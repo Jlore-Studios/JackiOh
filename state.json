@@ -18432,12 +18432,8 @@
         "reason": "the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5675:refs/heads/bot/issue-5675 failed (128): fatal: could not read Username for 'https://github.com': terminal prompts disabled",
         "streak": 1
       },
-      "refused_until": "2026-12-04T18:40:00Z",
+      "refused_until": "2026-12-05T00:10:00Z",
       "spent": [
-        {
-          "at": "2026-11-25T18:29:55Z",
-          "minutes": 73.5
-        },
         {
           "at": "2026-11-25T18:43:08Z",
           "minutes": 5.6
@@ -19233,6 +19229,10 @@
         {
           "at": "2026-12-04T21:49:37Z",
           "minutes": 99.5
+        },
+        {
+          "at": "2026-12-04T23:42:51Z",
+          "minutes": 29.4
         }
       ],
       "tokens_spent": [
@@ -20640,10 +20640,11 @@
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-05T00:10:00Z",
-          "utilization": 0.73
+          "utilization": 1.01
         },
-        "observed_at": "2026-12-04T21:49:37Z",
-        "status": "allowed"
+        "observed_at": "2026-12-04T23:42:51Z",
+        "rejected_resets_at": "2026-12-05T00:10:00Z",
+        "status": "rejected"
       }
     },
     "claude-4": {
@@ -37259,6 +37260,39 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-04T23:08:45Z,claude-3,stream,call,47443569960,74,2026-12-05T00:10:00Z,,,allowed,,,",
+      "2026-12-04T23:10:00Z,claude-3,stream,call,47443569960,75,2026-12-05T00:10:00Z,,,allowed,,,",
+      "2026-12-04T23:11:00Z,claude-3,stream,call,47443569960,76,2026-12-05T00:10:00Z,,,allowed,,,",
+      "2026-12-04T23:12:15Z,claude-3,stream,call,47443569960,77,2026-12-05T00:10:00Z,,,allowed,,,",
+      "2026-12-04T23:13:45Z,claude-3,stream,call,47443569960,78,2026-12-05T00:10:00Z,,,allowed,,,",
+      "2026-12-04T23:14:16Z,claude-3,stream,call,47443569960,79,2026-12-05T00:10:00Z,,,allowed,,,",
+      "2026-12-04T23:14:31Z,claude-3,stream,call,47443569960,80,2026-12-05T00:10:00Z,,,allowed,,,",
+      "2026-12-04T23:14:46Z,claude-3,stream,call,47443569960,81,2026-12-05T00:10:00Z,,,allowed,,,",
+      "2026-12-04T23:15:01Z,claude-3,stream,call,47443569960,82,2026-12-05T00:10:00Z,,,allowed,,,",
+      "2026-12-04T23:15:16Z,claude-3,stream,call,47443569960,83,2026-12-05T00:10:00Z,,,allowed,,,",
+      "2026-12-04T23:15:31Z,claude-3,stream,call,47443569960,84,2026-12-05T00:10:00Z,,,allowed,,,",
+      "2026-12-04T23:15:46Z,claude-3,stream,call,47443569960,85,2026-12-05T00:10:00Z,,,allowed,,,",
+      "2026-12-04T23:16:01Z,claude-3,stream,call,47443569960,87,2026-12-05T00:10:00Z,,,allowed,,,",
+      "2026-12-04T23:16:16Z,claude-3,stream,call,47443569960,88,2026-12-05T00:10:00Z,,,allowed,,,",
+      "2026-12-04T23:16:31Z,claude-3,stream,call,47443569960,89,2026-12-05T00:10:00Z,,,allowed,,,",
+      "2026-12-04T23:16:46Z,claude-3,stream,call,47443569960,90,2026-12-05T00:10:00Z,,,allowed,,,",
+      "2026-12-04T23:17:01Z,claude-3,stream,call,47443569960,91,2026-12-05T00:10:00Z,,,allowed_warning,,,",
+      "2026-12-04T23:17:16Z,claude-3,stream,call,47443569960,92,2026-12-05T00:10:00Z,,,allowed_warning,,,",
+      "2026-12-04T23:17:31Z,claude-3,stream,call,47443569960,93,2026-12-05T00:10:00Z,,,allowed_warning,,,",
+      "2026-12-04T23:18:01Z,claude-3,stream,call,47443569960,94,2026-12-05T00:10:00Z,,,allowed_warning,,,",
+      "2026-12-04T23:18:16Z,claude-3,stream,call,47443569960,95,2026-12-05T00:10:00Z,,,allowed_warning,,,",
+      "2026-12-04T23:18:31Z,claude-3,stream,call,47443569960,96,2026-12-05T00:10:00Z,,,allowed_warning,,,",
+      "2026-12-04T23:19:01Z,claude-3,stream,call,47443569960,97,2026-12-05T00:10:00Z,,,allowed_warning,,,",
+      "2026-12-04T23:19:16Z,claude-3,stream,call,47443569960,98,2026-12-05T00:10:00Z,,,allowed_warning,,,",
+      "2026-12-04T23:19:31Z,claude-3,stream,call,47443569960,99,2026-12-05T00:10:00Z,,,allowed_warning,,,",
+      "2026-12-04T23:19:46Z,claude-3,stream,call,47443569960,100,2026-12-05T00:10:00Z,,,rejected,,,",
+      "2026-12-04T23:20:31Z,claude-3,stream,call,47443569960,101,2026-12-05T00:10:00Z,,,rejected,,,",
+      "2026-12-04T23:36:02Z,claude-3,stream,call,47443569960,101,2026-12-05T00:10:00Z,,,rejected,,,",
+      "2026-12-04T23:37:55Z,claude-3,refusal,call,47443569960,101,2026-12-05T00:10:00Z,,,rejected,,,2026-12-05T00:10:00Z"
+    ]
   },
   "version": 1
 }
