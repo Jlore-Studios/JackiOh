@@ -12602,7 +12602,7 @@
       "provider": "claude-7",
       "queued_at": "2026-12-02T18:26:26Z",
       "requested_by": "jgoetzmann",
-      "run_id": "pending:bc3de477-1796411429",
+      "run_id": "47405617397",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-04T19:11:03Z",
       "stop_requested": false,
