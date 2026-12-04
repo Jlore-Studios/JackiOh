@@ -14086,10 +14086,7 @@
   ],
   "needs_decision_synced": "d4c5f9 A bot asks a person to decide: its comment explains the problem and suggests; a reply revises it",
   "older_questions_labelled": "2026-11-04T06:29:37Z",
-  "planning": {
-    "at": "2026-12-04T17:36:29Z",
-    "owner": "loop 47345790523"
-  },
+  "planning": null,
   "providers": {
     "agy": {
       "refused_until": "2026-12-03T09:02:18Z",
