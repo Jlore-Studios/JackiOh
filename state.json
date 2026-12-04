@@ -12633,6 +12633,13 @@
     "5696": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "47405763908",
+        "model": "opus",
+        "provider": "claude-8",
+        "since": "2026-12-04T19:28:22Z",
+        "until": "2026-12-04T19:58:22Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
