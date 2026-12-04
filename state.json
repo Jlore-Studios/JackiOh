@@ -12672,7 +12672,7 @@
       "provider": "claude-8",
       "queued_at": "2026-12-02T19:19:00Z",
       "requested_by": "jgoetzmann",
-      "run_id": "pending:b80a1d88-1796414034",
+      "run_id": "47413149868",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-04T19:54:30Z",
       "stop_requested": false,
