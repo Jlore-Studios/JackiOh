@@ -12660,9 +12660,9 @@
     "what": "revise #5661 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-04T02:28:15Z",
+    "at": "2026-12-04T02:35:17Z",
     "notes": [
-      "night_run: could not finish (GitHubError: POST /repos/Jlore-Studios/JackiOh/issues/5661/comments: HTTP 403: Unable to create comment because issue is locked.)",
+      "night_run: could not finish (GitHubError: POST /repos/Jlore-Studios/JackiOh/issues/5658/comments: HTTP 403: Unable to create comment because issue is locked.)",
       "runner gate: started 0 of 12 waiting run(s); run 46825494626 on main: it waits on nothing this account may approve; run 46937395403 on claude/pensive-hopper-vsjtxv: it waits on nothing this account may approve; run 46954113231 on claude/elegant-hawking-9ku0k6: it waits on nothing this account may approve; run 46958851303 on squishy/issue-5674: it waits on nothing this account may approve; run 46963688641 on claude/5696-granted-maker: it waits on nothing this account may approve; run 46966263638 on claude/5692-outcomes-tab: it waits on nothing this account may approve; run 46992303264 on claude/funny-allen-hnk3jb: it waits on nothing this account may approve; run 47023525632 on claude/dazzling-brown-panybu: it waits on nothing this account may approve; run 47056871185 on claude/awesome-ritchie-9f3ca7: it waits on nothing this account may approve; run 46990949352 on claude/5697-relevant-switch: it waits on nothing this account may approve; run 46992533454 on claude/5698-chaos-groups: it waits on nothing this account may approve; run 46992726686 on claude/5694-traits: it waits on nothing this account may approve"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -13361,7 +13361,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-04T02:28:15Z",
+  "loop_tick": "2026-12-04T02:35:17Z",
   "machine_disk": {
     "issue": null,
     "reading": {
