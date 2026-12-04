@@ -12587,15 +12587,8 @@
       "stop_requested": false
     },
     "5693": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47405617397",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-04T19:36:38Z",
-        "until": "2026-12-04T20:06:38Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -12607,10 +12600,9 @@
         "reason": "planned on opus",
         "trail": " -n 1,20p c013_jlockeed_shredder_10.rs; sed -n 1,30p c009_moths_to_the_flame.rs | grep -v '^$'\", \"description\": \"Read Jlockeed Shredder and Moths s\u2026\n- Bash: {\"command\": \"grep -rn \\\"CardDefs\\\" crates/shared/src | head -3; grep -n \\\"^use\\\" crates/shared/src/face/model.rs | head -20\", \"description\": \"Check CardDefs import paths in shared\"}\n- Bash: {\"command\": \"sed -n 270,312p crates/shared/src/face/tuning.rs\", \"description\": \"Read Placeholder struct and parser\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5693/.bot-plan.md\", \"content\": \"# Draft plan, issue #5693 (planner's notes)\\n\\n## Found so far\\n- Catalog: crates/cards/catalog.json, 1466 entries; Co\u2026\n- Bash: {\"command\": \"sed -n 355,400p scripts/ci-scope.sh\", \"description\": \"Read ci-scope path mapping for shared\"}\n- Bash: {\"command\": \"sed -n 320,356p scripts/ci-scope.sh\", \"description\": \"Read ci-scope web job triggers\"}\n- Bash: {\"command\": \"sed -n 9p spec/10-engine-guide/10.10-client-rendering.md | grep -o \\\"The inspect overlays in play.*$\\\"; grep -l '^cards: \\\"#24\\\\|, #24[,\\\"]' spec/rulings/*.md | head -3\", \"description\": \u2026\n- Bash: {\"command\": \"grep -n \\\"shared/data\\\\|short-forms\\\\|face_data\\\" crates/tools/tests/acceptance.rs crates/wasm/tests/*.rs 2>/dev/null | head\", \"description\": \"Check acceptance scans of shared data\"}\n- Bash: {\"command\": \"grep -n \\\"detail view\\\\|CardDetail\\\" apps/web/README.md | head -5\", \"description\": \"Check web README mentions of detail view\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport json\\nc=json.load(open('/home/runner/work/_temp/work/item-5693/crates/cards/catalog.json'))\\nV={\\n'core-006':('4','start of your turn; mana lasts this turn, \u2026\n- Bash: {\"command\": \"grep -n \\\"inspect-rules-text\\\\|pre-line\\\" apps/web/src/cards/inspect/inspect.css apps/web/src/cards/*.css | head; grep -n \\\"\\\\\\\\\\\\\\\\n\\\\|split\\\\|<br\\\" apps/web/src/cards/RulesText.tsx | h\u2026\n- Bash: {\"command\": \"sed -n 650,662p apps/web/src/cards/cards.css; sed -n 1,40p apps/web/src/cards/RulesText.tsx | grep -n \\\"className\\\\|export function\\\" \", \"description\": \"Check RulesText line-break CSS\"}\n- said: core-001 | Big D-fender | not needed | - | - core-002 | Speciesist | not needed | - | - core-003 | Right-house defender | not needed | - | - core-004 | Gary the Gambler | not needed | - | - core-005 | Stockpile | not needed | - | - core-006 | Mana Well | written | 4 | start of your turn; mana lasts\u2026\n- Bash: {\"command\": \"grep -n \\\"A task over every card\\\" -A14 docs/issues-and-patches.md | head -30\", \"description\": \"Read the every-card task guidance\"}\n- Bash: {\"command\": \"grep -n \\\"^| 21 |\\\" spec/08-catalog/8.2-core-21-50.md | cut -c1-700; grep -n \\\"^| 100 |\\\" spec/08-catalog/8.5-core-96-100.md | cut -c1-900; grep -n \\\"^| 47 |\\\" spec/08-catalog/8.2-core-2\u2026\n- Bash: {\"command\": \"grep -rn \\\"next_turn_mod\\\" crates/engine/src --include=*.rs | grep -v \\\"^.*test\\\" | head -8\", \"description\": \"Check next-turn mana semantics in engine\"}\n- Bash: {\"command\": \"sed -n 330,360p crates/engine/src/turn.rs\", \"description\": \"Read how next-turn mana applies at turn start\"}\n- Bash: {\"command\": \"grep -n \\\"^\\\\[features\\\\]\\\" -A6 crates/shared/Cargo.toml; grep -n \\\"short?:\\\\|hasShortForm\\\" apps/web/src/wire/generated/FaceModel.ts | head -3\", \"description\": \"Check shared ts feature \u2026\n- Bash: {\"command\": \"grep -n \\\"CardDetail\\\" -A8 apps/web/src/cards/TermTip.test.tsx | grep -n \\\"core-\\\\|querySelectorAll\\\\|getAll\\\\|toHaveLength\\\" | head; grep -n \\\"CardDetail\\\" -A8 apps/web/src/cards/placeh\u2026\n- Bash: {\"command\": \"sed -n 1,30p apps/web/src/cards/placeholders.test.tsx | head -30\", \"description\": \"Read placeholders test header\"}\n- Bash: {\"command\": \"for n in 6 9 13 19; do grep -n \\\"^| $n |\\\" spec/08-catalog/8.1-core-1-20.md | cut -c1-420; done\", \"description\": \"Spot-check rows for Mana Well and others\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5693/.bot-plan.md\", \"content\": \"## Goal\\n\\nThis pull request is part 1 of #5693: the mechanism, its check and the Core set (111 ids, tokens included).\u2026\n- Bash: {\"command\": \"wc -w .bot-plan.md; wc -c .bot-plan.md\", \"description\": \"Count the plan's words and characters\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\nreps=[\\n(\\\"Part 1 of #5693 (the issue allows the split): the mechanism, its check and the Core set (111 ids, tokens included); the \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5693/.bot-plan.md\", \"content\": \"## Goal\\n\\nPart 1 of #5693, which allows the split: the mechanism, its check and the Core set (111 ids). The nine othe\u2026\n- Bash: {\"command\": \"wc -w .bot-plan.md; git status --porcelain\", \"description\": \"Recount words and confirm tree is clean\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5693/.bot-plan.md\", \"old_string\": \"- **Wrong rules in prose.** Take every fact from the \\u00a78 row and the script, not from the\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5693/.bot-plan.md\", \"old_string\": \" - Run `cargo jackioh patches \\\"Long card descriptions in the detail view: the Core set\\\" --s\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5693/.bot-plan.md\", \"old_string\": \" - **Header comment.** R5693000, the five measures, and the style for later parts:\\n - second\u2026\n- Bash: {\"command\": \"wc -w .bot-plan.md; cat .bot-plan.md\", \"description\": \"Recount words and print the final plan\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5693/.bot-plan.md\", \"old_string\": \"- **Check.** A check fails on:\\n - an unknown id;\\n - an undeclared `{key}`;\\n - a `{key}` th\u2026\n- Bash: {\"command\": \"wc -w .bot-plan.md\", \"description\": \"Recount plan words\"}\n- said: ## Goal Part 1 of #5693, which allows the split: the mechanism, its check and the Core set (111 ids). The nine other sets come in later parts (see Open questions). - **Data and face model.** `crates/shared/data/long-texts.json` holds long descriptions by card id. The face model fills them from the \u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-04T19:11:03Z",
       "owner_why": "it plans it",
@@ -12623,9 +12615,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-02T18:26:26Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47405617397",
+      "run_id": "pending:dea497ed-1796413983",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-04T19:11:03Z",
+      "started_at": "2026-12-04T19:53:40Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -12787,9 +12779,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-04T19:45:21Z",
+    "at": "2026-12-04T19:53:40Z",
     "url": "",
-    "what": "revise #5658 on claude-4"
+    "what": "build #5693 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-04T19:43:52Z",
