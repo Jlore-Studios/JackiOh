@@ -12721,7 +12721,7 @@
     "what": "revise #5658 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-04T18:12:56Z",
+    "at": "2026-12-04T18:20:09Z",
     "notes": [
       "#5675 is held for `claude-3` until 12:40 (it refused a call)",
       "night_run: could not finish (GitHubError: POST /repos/Jlore-Studios/JackiOh/issues/5658/comments: HTTP 403: Unable to create comment because issue is locked.)",
@@ -13423,7 +13423,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-04T18:12:56Z",
+  "loop_tick": "2026-12-04T18:20:09Z",
   "machine_disk": {
     "issue": null,
     "reading": {
