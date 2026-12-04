@@ -12522,6 +12522,7 @@
     "5675": {
       "action": "build",
       "asks": [],
+      "died": 1,
       "handoff": {
         "at": "2026-12-04T15:01:31Z",
         "family": "claude",
@@ -12545,6 +12546,7 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-3",
+      "queued_at": "2026-12-04T21:49:43Z",
       "round_tier": "strong",
       "run_id": "47404662669",
       "runs_on": "ubuntu-latest",
