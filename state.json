@@ -12609,14 +12609,26 @@
       "taken_asks": []
     },
     "5694": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
+      "owner": "muse",
+      "owner_since": "2026-12-04T19:12:41Z",
+      "owner_why": "it plans it",
       "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-12-02T18:28:13Z",
       "requested_by": "jgoetzmann",
-      "stop_requested": false
+      "run_id": "pending:4db3b678-1796411526",
+      "runs_on": "night-vm-muse",
+      "started_at": "2026-12-04T19:12:41Z",
+      "stop_requested": false,
+      "taken_asks": []
     },
     "5696": {
       "action": "plan",
@@ -12733,9 +12745,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-04T19:11:52Z",
+    "at": "2026-12-04T19:12:41Z",
     "url": "",
-    "what": "plan #5696 on claude-8"
+    "what": "plan #5694 on muse"
   },
   "last_sweep": {
     "at": "2026-12-04T19:04:18Z",
