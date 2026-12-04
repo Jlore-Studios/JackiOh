@@ -12644,15 +12644,8 @@
       "taken_asks": []
     },
     "5696": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47405763908",
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-12-04T19:28:22Z",
-        "until": "2026-12-04T19:58:22Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -12664,10 +12657,9 @@
         "reason": "planned on opus",
         "trail": "ive_riders.rs; grep -n \\\"pub fn run\\\\b\\\\|pub fn run(\\\\|pub fn run_effect\\\\|pub fn sink_for\\\\|pub fn put(\\\\|pub fn live(\\\" -A6 crat\u2026\n- Bash: {\"command\": \"sed -n 160,200p crates/engine/src/effects/add_to_hand.rs; grep -n \\\"^pub fn add_to_hand\\\\|^fn add_one\\\\|^pub(crate) fn\\\" crates/engine/src/effects/add_to_hand.rs | head; grep -n \\\"^fn ru\u2026\n- Bash: {\"command\": \"grep -c \\\"the card whose effect made each Created card, with that card's face, none for one a rule made\\\" spec/09-architecture/9.11-card-statistics.md; grep -n \\\"^Rejected\\\" spec/rulings\u2026\n- Bash: {\"command\": \"grep -l \\\"^Amended by \\\\[\\\\[R\\\" spec/rulings/*.md | wc -l; grep -h \\\"^Amended by \\\\[\\\\[R\\\" spec/rulings/*.md | head -3\", \"description\": \"Check the Amended-by convention in ruling notes\"}\n- Bash: {\"command\": \"grep -n \\\"Effect {\\\\|\\\\\\\"apply\\\\|EffectExpand\\\\|grants.rs\\\\|generators.rs\\\" crates/tools/tests/acceptance.rs | head\", \"description\": \"Check acceptance scans that could catch the new code\u2026\n- Bash: {\"command\": \"sed -n 1,16p crates/engine/tests/rules/fixtures/meditative_riders.rs; sed -n 200,300p crates/engine/tests/rules/fixtures/meditative_riders.rs | grep -n \\\"granter\\\\|RIDER_SCRIPTS\\\" ; grep\u2026\n- Bash: {\"command\": \"grep -n \\\"pub use each\\\\|pub use add_to_hand\\\\|pub use self::each\\\\|each::{\\\" crates/engine/src/effects/mod.rs | head; grep -n \\\"MadeBy\\\" crates/engine/src/wire/*.rs | head -3; grep -rn \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5696/.bot-plan.md\", \"content\": \"# Draft plan for #5696 (planner notes)\\n\\n## Found\\n- Prior session's commit 5fe90c8a (branch origin/claude/5696-grant\u2026\n- Bash: {\"command\": \"head -4 crates/cards/src/scripts/core/c008_*.rs | grep \\\"^//\\\"; grep -n \\\"pub fn seat\\\" -A3 crates/engine/src/game_summary.rs | head -8; grep -n \\\"\\\\\\\"params\\\\\\\"\\\" crates/cards/data/*.js\u2026\n- Bash: {\"command\": \"grep -n \\\"makers\\\\|fn created\\\\|created_unused\\\\b\\\\|fn is_created\\\\|Created\\\" crates/engine/src/game_summary.rs | head -40\", \"description\": \"See how the summary finds Created cards and m\u2026\n- Bash: {\"command\": \"sed -n 480,510p crates/engine/src/game_summary.rs; sed -n 885,935p crates/engine/src/game_summary.rs\", \"description\": \"Read is_created and the unused list computation\"}\n- Bash: {\"command\": \"grep -n \\\"created = Some(true)\\\\|created: Some(true)\\\\|AddedToHand\\\\|put_in_hand\\\\|fn fuse(\\\" crates/engine/src/subsystems/fuse.rs | head -20; grep -n \\\"fn make_from_events\\\\|GameEvent::\u2026\n- Bash: {\"command\": \"sed -n 2283,2300p crates/engine/src/subsystems/fuse.rs; grep -n \\\"created\\\\b\\\\|\\\\.created\\\\|add_to_hand\\\\|hand_event\\\\|AddedToHand\\\\|give_to_hand\\\\|crate::hand\\\" crates/engine/src/subsys\u2026\n- Bash: {\"command\": \"grep -rn \\\"pub fn new_instance\\\" -A25 crates/engine/src/state.rs | grep -n \\\"created\\\" \", \"description\": \"Check new_instance's created flag\"}\n- Bash: {\"command\": \"grep -rn \\\"pub fn new_instance\\\" crates/engine/src | head -3; grep -rn \\\"created = Some(true)\\\\|created: Some(true)\\\\|created = true\\\" crates/engine/src --include=*.rs | grep -v test | h\u2026\n- Bash: {\"command\": \"sed -n 2856,2875p crates/engine/src/state.rs; sed -n 2905,2915p crates/engine/src/state.rs\", \"description\": \"Read new_instance and the created flag\"}\n- Bash: {\"command\": \"grep -rn \\\"^pub use crate::\\\" crates/engine/src/testkit/*.rs | head -20; grep -n \\\"^edition\\\" Cargo.toml crates/engine/Cargo.toml\", \"description\": \"List testkit's re-exports\"}\n- Bash: {\"command\": \"grep -n \\\"^pub use\\\" crates/engine/src/lib.rs | head -20\", \"description\": \"Check engine root re-exports\"}\n- Bash: {\"command\": \"grep -n \\\"^pub use \\\\(script\\\\|state\\\\|grants\\\\|generators\\\\|effects\\\\)::\\\" crates/engine/src/lib.rs\", \"description\": \"Check whether script, state and grants are re-exported at root\"}\n- Bash: {\"command\": \"grep -rn \\\"fn granter_of\\\\|fn as_granted\\\\|fn under_grant\\\" crates/ | head\", \"description\": \"Check the new function names are free\"}\n- Bash: {\"command\": \"grep -h \\\"^cards:\\\" spec/rulings/*.md | grep -o \\\"S+ #[0-9]*\\\\|M+ #[0-9]*\\\\|FvH #[0-9]*\\\" | sort -u | head -5; grep -m1 \\\"^| 2 |\\\" spec/08-catalog/*meditative-plus* 2>/dev/null | cut -c1\u2026\n- Bash: {\"command\": \"grep -h \\\"^cards:\\\" spec/rulings/*.md | grep -o \\\"S+ #[0-9]*\\\\|M+ #[0-9]*\\\" | sort -u | head -4\", \"description\": \"Check S+ and M+ abbreviations exist\"}\n- Bash: {\"command\": \"grep -h \\\"^cards:\\\" spec/rulings/*.md | grep -o \\\"S+ #[0-9]*\\\\|Stinkyscape+ #[0-9]*\\\\|SP #[0-9]*\\\" | sort -u | head -4; grep -rn \\\"S+ #9\\\\b\\\\|Stinkyscape+\\\" spec/rulings/R5*.md | head -2\u2026\n- Bash: {\"command\": \"ls crates/cards/tests/ | head; grep -n \\\"game_summary\\\\|mod meditative_riders\\\" crates/cards/tests/*.rs crates/engine/tests/rules.rs crates/engine/tests/rules/mod.rs 2>/dev/null | head; \u2026\n- Bash: {\"command\": \"grep -n \\\"cross\\\\|game_summary\\\" crates/cards/tests/cards.rs | head -5; ls crates/cards/tests/cross | grep -c rs; grep -n \\\"game_summary\\\" crates/cards/tests/cross/mod.rs; head -20 crate\u2026\n- Bash: {\"command\": \"cat crates/engine/tests/rules.rs | head -30; grep -n \\\"meditative_riders\\\\|fixtures\\\" crates/engine/tests/rules_2.rs crates/engine/tests/rules_3.rs | head\", \"description\": \"See which rul\u2026\n- Bash: {\"command\": \"grep -l \\\"^No Hearthstone rule\\\" spec/rulings/*.md | wc -l; grep -c \\\"\\\" spec/pending/5558.md; head -c 600 spec/pending/5558.md\", \"description\": \"Check the Hearthstone line convention an\u2026\n- Bash: {\"command\": \"grep -n \\\"fn expect_in_zone\\\\|pub fn must\\\\b\\\\|pub fn must<\\\\|pub mod pick\\\\|pub fn targets\\\\|pub fn id(\\\" crates/engine/src/testkit/*.rs | head; grep -n \\\"pub fn live_mut\\\\|pub fn run_a\u2026\n- Bash: {\"command\": \"cat >> .bot-plan.md <<'EOF'\\n\\n## Shape decided (final plan being written as the final message)\\n- grants.rs: under_grant, as_granted (copy fuse::in_ingredient pattern), pub(crate) grant\u2026\n- said: **Goal.** A card made by a granted Death or End of turn ability (R5237006) is recorded in `GameState.makers` (R4672001) under the card that granted it, on the grant's face, not under the Unit wearing it. That covers Scandalous Top Hat's Hat (FvH #21, also as The Mad Hatter casts it), Permanent Unde\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-04T19:11:52Z",
       "owner_why": "it plans it",
@@ -12680,9 +12672,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-02T19:19:00Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47405763908",
+      "run_id": "pending:b80a1d88-1796414034",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-04T19:11:52Z",
+      "started_at": "2026-12-04T19:54:30Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -12779,9 +12771,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-04T19:53:40Z",
+    "at": "2026-12-04T19:54:30Z",
     "url": "",
-    "what": "build #5693 on claude-7"
+    "what": "build #5696 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-04T19:43:52Z",
