@@ -37360,17 +37360,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "tests",
-        "count": 4,
-        "last_run": "2026-12-05T04:49:53Z",
-        "provider": "claude-1",
-        "rejudge": [],
-        "run_id": "47480696544",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "taken_asks": []
   },
   "usage": null,
