@@ -326,3 +326,4 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-05T19:13:20Z,47405911579,muse,muse-spark-1.3-contributor,plan,5694,medium,infra,infra,,,,,,,,,,2924.5,,none,,
 2026-12-05T19:27:42Z,47549896061,claude-3,sonnet+opus,build,5725,medium,infra,infra,54.8,62,15127,1751268,0.5569,5,6,,,204.6,claude-3,fresh,,1
 2026-12-05T21:42:07Z,47566582906,claude-3,sonnet+opus,build,5725,medium,infra,infra,21.9,48,14108,1455160,0.5808,6,8,,,63.8,claude-3,fresh,,1
+2026-12-05T22:34:48Z,47576750632,claude-7,opus,plan,5694,medium,planned,,5.2,108,37840,4600807,1.3757,4,8,,,191.7,muse,fresh,other,1
