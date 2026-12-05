@@ -28014,9 +28014,9 @@
     },
     "claude-8": {
       "infra": {
-        "at": "2026-12-05T12:56:17Z",
-        "reason": "the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5720:refs/heads/bot/issue-5720 failed (128): fatal: could not read Username for 'https://github.com': terminal prompts disabled",
-        "streak": 1
+        "at": "2026-12-05T17:55:13Z",
+        "reason": "the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled",
+        "streak": 2
       },
       "refused_until": "2026-11-27T02:30:00Z",
       "spent": [
