@@ -11449,15 +11449,8 @@
       "taken_asks": []
     },
     "5668": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47475521208",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-05T04:05:07Z",
-        "until": "2026-12-05T04:35:07Z"
-      },
       "died": 0,
       "difficulty_by": {
         "at": "2026-12-05T04:04:58Z",
@@ -11477,10 +11470,9 @@
         "reason": "planned on opus",
         "trail": "ls -la .bot-plan.md .bot-notes.md .bot-journal.md 2>&1; grep -n \\\"sealedHaul\\\\|skipped || tearPhase\\\\|const haul\\\\b\\\\|const haul =\\\" apps\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5668/apps/web/src/packs/PackOpening.tsx\", \"offset\": 230, \"limit\": 350}\n- Bash: {\"command\": \"cd apps/web/src/packs; grep -n \\\"^import\\\\|^const engine\\\\|playSpy =\\\\|function props\\\\|function advance\\\\|function singleRarity\\\\|function playedRays\\\\|const playedRays\\\\|const T =\\\\|R5\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5668/apps/web/src/packs/PackOpening.test.tsx\", \"offset\": 66, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5668/apps/web/src/packs/PackOpening.test.tsx\", \"offset\": 375, \"limit\": 300}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5668; grep -n \\\"R5627000\\\\|playSpy\\\" apps/web/src/packs/PackOpening.test.tsx | head -40; grep -rn \\\"R5627000\\\" spec/rulings/R5627000.md spec/14-econo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5668; cat spec/rulings/R5627000.md; echo ----; sed -n 114p spec/14-economy.md | grep -o \\\"Skip to haul is offered.*\\\"; echo ----; sed -n 1885,1910p a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5668; cat spec/pending/5627.md | cut -c1-1500; echo; grep -n \\\"pending\\\" spec/README.md | head -20\", \"description\": \"Read the pending fragment for 56\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5668; sed -n 60,90p spec/README.md | cut -c1-900\", \"description\": \"Read Adding a ruling section of spec README\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5668; ls spec/pending; grep -il \\\"amend\\\" spec/pending/*.md | head; grep -o \\\"amends[^.]*\\\\.\\\" spec/pending/*.md | head -5 | cut -c1-300; grep -rho \\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5668; for f in spec/pending/*.md; do n=$(basename $f .md); head -c 160 $f | tr '\\\\n' ' '; echo \\\" <- $n\\\"; done | cut -c1-240; echo; git log --onelin\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5668; git show --stat --format=\\\"%h %s\\\" 077437ea29 | grep -v \\\"^ .*|.*[0-9] +*-*$\\\" | head -5; git show --stat --format=\\\"%h %s\\\" 077437ea29 | grep \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5668; git show --format=\\\"%h %s\\\" e16ce0d0f7 -- spec/rulings/ | cut -c1-600 | head -30; git show --format=\\\"%h %s\\\" 7791b07479 -- spec/rulings/ | gre\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5668; sed -n 1,36p apps/web/src/packs/PackOpening.test.tsx; ls apps/web/src/wasm/pkg 2>&1 | head -3; grep -n \\\"packTearCommit\\\" apps/web/src/haptics/\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5668/.bot-plan.md\", \"content\": \"# Draft plan #5668 (planner run 2, after three build runs that failed only on push: infra)\\n\\nFound so far (2026-12-05\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5668; sh scripts/build-wasm.sh > /tmp/plan-wasm.log 2>&1; echo \\\"exit $?\\\" >> /tmp/plan-wasm.log; tail -3 /tmp/plan-wasm.log\", \"description\": \"Build \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5668; grep -n \\\"skipHaul\\\\| haul\\\\b\\\\|haul:\\\\|slots:\\\" apps/web/src/packs/packs.ts | head; grep -n \\\"skipHaul\\\\|haulable\\\" apps/web/src/packs/PackOpe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5668/apps/web/src/packs; sed 's/if (opened === null || reduced || skipped || tearPhase !== \\\"sealed\\\") return undefined;/if (opened === null || reduc\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5668/apps/web/src/packs/zzplanprobe.test.tsx\", \"content\": \"// Planner's throwaway probe for #5668; deleted after the run.\\nimport type { PrintedRarity\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5668; grep -n \\\"^describe(\\\\|^ describe(\\\" apps/web/src/packs/PackOpening.test.tsx; sed -n 2425,2475p apps/web/src/packs/PackOpening.test.tsx\", \"desc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5668; grep -n \\\"useFakeTimers\\\\|shouldAdvanceTime\\\\|useRealTimers\\\" apps/web/src/packs/PackOpening.test.tsx | head -20; grep -n \\\"async function pane\u2026\n- said: No panel test in the file runs under fake timers, so the earlier plan's choice to test at scene level still holds. I'm waiting for the WASM build to finish before running the probe.\n- Bash: {\"command\": \"until grep -q \\\"^exit \\\" /tmp/plan-wasm.log; do sleep 5; done; tail -4 /tmp/plan-wasm.log | cut -c1-200\", \"description\": \"Wait for the WASM build to finish\", \"timeout\": 1200000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5668; pnpm exec vitest run --project web apps/web/src/packs/zzplanprobe.test.tsx 2>&1 | grep -A3 \\\"PROBE\\\\|today \\\\|fixed \\\\|FAIL\\\\|Error\\\\|\\u2713\\\\|\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5668; pnpm exec vitest run --project web apps/web/src/packs/zzplanprobe.test.tsx --silent=false --reporter=verbose 2>&1 | grep -E \\\"^(today|fixed) |P\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5668/apps/web/src/packs; sed 's#from \\\"./PackOpening.tsx\\\";#from \\\"./zzPackOpeningFixed.tsx\\\";#' PackOpening.test.tsx > zzPackOpeningFixed.test.tsx; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5668; rm apps/web/src/packs/zzplanprobe.test.tsx apps/web/src/packs/zzPackOpeningFixed.tsx apps/web/src/packs/zzPackOpeningFixed.test.tsx; git status\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5668; grep -c \\\"once the batch is in hand, and sends nothing (\\\\[\\\\[R5627000\\\\]\\\\]).\\\" spec/14-economy.md; grep -n \\\"it takes the queued opening as a\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5668/.bot-plan.md\", \"content\": \"# Draft plan #5668 (planner run 2): final; the final message is this plan\\n\\nVerified 2026-12-05 on base 1440e6866b (p\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"already rated hard (step-up), which cannot go lower; by the rule alone it would be medium: one client component, its test and two spec sentences, with no engine, AI, cross-crate or migration work\"} --> ## Goal When a pack is skipped while still sealed with *\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-05T03:51:23Z",
       "owner_why": "handed off from `muse`: its owner `muse` has no strong seat, which it needs",
@@ -11493,9 +11485,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-03T12:10:10Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "47475521208",
+      "run_id": "pending:32321489-1796444907",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-05T03:51:23Z",
+      "started_at": "2026-12-05T04:28:53Z",
       "stop_requested": false,
       "strike_log": [],
       "strikes": 0,
@@ -12158,9 +12150,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-05T04:14:20Z",
+    "at": "2026-12-05T04:28:53Z",
     "url": "",
-    "what": "revise #5661 on claude-6"
+    "what": "build #5668 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-05T04:20:17Z",
