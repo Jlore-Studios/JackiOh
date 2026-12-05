@@ -12143,6 +12143,9 @@
       "started_at": "2026-12-05T03:35:57Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "5723": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -36424,6 +36427,13 @@
         "at": "2026-12-02T06:34:55Z",
         "number": 5669,
         "title": "Patch: a held pack card keeps its lift when the charge starts, and settles back when let go early, as R5573000 says",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-05T05:12:04Z",
+        "number": 5723,
+        "title": "Patch: a pull request that changes only the Go comment scanner runs the tools tests that run it, and the scope scan sees a read through a passed-in repository root",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
