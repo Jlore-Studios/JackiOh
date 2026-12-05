@@ -12088,7 +12088,7 @@
       "provider": "claude-4",
       "queued_at": "2026-12-03T19:08:39Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "pending:e61d263a-1796440776",
+      "run_id": "47472660797",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-05T03:20:03Z",
       "stop_requested": false,
