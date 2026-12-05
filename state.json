@@ -35256,32 +35256,9 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5723": {
-        "at": "2026-12-05T05:12:00Z",
-        "why": "Confirmed: comments.rs:312 runs `go run` on root.join(\"scripts/comments-go.go\"), and the unit tests go_comment_edit_passes and go_code_change_fails (:976-993) run it, but scripts/ci-scope.sh's crate map (:379-409) never turns on rust_tools_wasm for that file or for scripts/comments-ts.mjs (comments.rs:303), so a pull request touching only them skips those tests in the PR and in the queue, and .git"
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-01T08:12:13Z",
-      "2026-12-01T10:39:26Z",
-      "2026-12-01T10:55:01Z",
-      "2026-12-01T10:55:01Z",
-      "2026-12-01T15:32:07Z",
-      "2026-12-01T15:32:07Z",
-      "2026-12-01T17:54:55Z",
-      "2026-12-01T17:55:36Z",
-      "2026-12-01T18:13:43Z",
-      "2026-12-01T20:30:12Z",
-      "2026-12-01T23:22:22Z",
-      "2026-12-01T23:23:11Z",
-      "2026-12-02T02:58:42Z",
-      "2026-12-02T04:18:35Z",
-      "2026-12-02T04:59:06Z",
-      "2026-12-02T04:59:06Z",
-      "2026-12-02T06:20:41Z",
-      "2026-12-02T06:34:42Z",
-      "2026-12-02T06:34:42Z"
+      "2026-12-05T05:12:02Z"
     ],
     "decided": [
       {
