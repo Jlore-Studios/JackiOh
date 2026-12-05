@@ -2969,9 +2969,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-3",
-      "owner_since": "2026-12-05T03:43:34Z",
-      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
+      "owner": "claude-4",
+      "owner_since": "2026-12-05T09:05:15Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` its last run could not work (the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5675:r); it is left alone until 2026-12-05T09:39:00Z",
       "pending_request": false,
       "planned_at": "2026-12-01T21:37:33Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -11006,9 +11006,9 @@
       "live": "resolving",
       "merge_owner": "claude-4",
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-4",
       "queued_at": "2026-12-02T07:14:49Z",
-      "run_id": "pending:2b06e200-1796459179",
+      "run_id": "pending:7dac8a35-1796461482",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -11029,7 +11029,7 @@
         "run": "46803313978"
       },
       "source": "conflict",
-      "started_at": "2026-12-05T08:26:49Z",
+      "started_at": "2026-12-05T09:05:15Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -12252,9 +12252,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-05T09:04:28Z",
+    "at": "2026-12-05T09:05:15Z",
     "url": "",
-    "what": "build #5668 on claude-6"
+    "what": "revise #5658 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-05T08:55:54Z",
