@@ -37325,7 +37325,8 @@
       "2026-12-05T00:56:13Z,claude-8,stream,call,47447888848,7,2026-12-05T02:50:00Z,,,allowed,85,,"
     ],
     "runs": [
-      "2026-12-05T01:46:01Z,47455545155,claude-3,opus,build,5675,hard,infra,infra,,,,,,,,,,166.2,claude-3,none,,"
+      "2026-12-05T01:46:01Z,47455545155,claude-3,opus,build,5675,hard,infra,infra,,,,,,,,,,166.2,claude-3,none,,",
+      "2026-12-05T01:45:41Z,47447888848,claude-8,opus,build,5696,hard,infra,infra,84.6,160,38871,8111469,3.4565,0,7,,,70.5,claude-8,fresh,,1"
     ]
   },
   "version": 1
