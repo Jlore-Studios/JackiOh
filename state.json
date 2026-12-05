@@ -12136,7 +12136,7 @@
     "5722": {
       "action": "build",
       "asks": [],
-      "died": 0,
+      "died": 1,
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -12161,7 +12161,7 @@
       "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "claude-8",
-      "queued_at": "2026-12-05T05:32:18Z",
+      "queued_at": "2026-12-05T07:54:55Z",
       "requested_by": "MaxGoetzmann",
       "run_id": "47486186718",
       "runs_on": "ubuntu-latest",
