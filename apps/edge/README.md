@@ -111,7 +111,7 @@ and the same three with `--env staging`. `CREATE_ISSUES_TOKEN`, `DEV_PROFILE_IDS
 and `ALERT_EMAILS` are optional. The last two email the server's alerts (#3595, `crates/server/README.md`,
 Alerts): a Resend API key with Sending access for jackioh.com, and the addresses, comma-separated, kept a
 secret since the repository is public. The Worker reads `CREATE_ISSUES_TOKEN`, `ALERT_RESEND_API_KEY` and
-`ALERT_EMAILS` itself too, for its own alert when the server cannot be reached (#3618, above). `PLAYER_RESEND_API_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_PUBLIC_KEY`
+`ALERT_EMAILS` itself too, for its own alert when the server cannot be reached (#3618, above). `SUPABASE_JWT_SECRET` is optional, and preferred: the project's HS256 JWT secret, the sign-in key that holds if every elliptic curve is broken (#5724, `crates/server/README.md`). `PLAYER_RESEND_API_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_PUBLIC_KEY`
 are optional too: the daily games' "your move" email and Web Push (#3727, `docs/deploy-cloudflare.md` section 3
 says how to make the VAPID pair); with one unset its channel is off.
 `DATABASE_URL` is Supabase's pooler URI (Connect -> Session pooler), which works over IPv4; the
