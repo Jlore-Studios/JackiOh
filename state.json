@@ -12174,19 +12174,19 @@
       "interruptions": 0,
       "kind": "build",
       "live": "building",
-      "owner": "claude-8",
-      "owner_since": "2026-12-05T05:54:27Z",
-      "owner_why": "handed off from `claude-4`: `claude-4` its last run could not work (the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5722:r); it is left alone until 2026-12-05T06:22:18Z",
+      "owner": "claude-7",
+      "owner_since": "2026-12-05T08:41:34Z",
+      "owner_why": "handed off from `claude-8`: `claude-8` its last run could not work (the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5720:r); it is left alone until 2026-12-05T09:08:43Z",
       "pending_request": false,
       "planned_at": "2026-12-05T03:34:22Z",
       "planned_by": "`claude-4` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-4",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-8",
+      "provider": "claude-7",
       "queued_at": "2026-12-05T07:54:55Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "47486186718",
+      "run_id": "pending:be0f488f-1796460060",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -12205,7 +12205,7 @@
         "provider": "claude-8",
         "run": "47486186718"
       },
-      "started_at": "2026-12-05T05:54:27Z",
+      "started_at": "2026-12-05T08:41:34Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5722:refs/heads/bot/issue-5722 failed (128): fatal: could not read Usernam",
@@ -12260,9 +12260,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-05T08:34:09Z",
+    "at": "2026-12-05T08:41:34Z",
     "url": "",
-    "what": "revise #5661 on claude-1"
+    "what": "build #5722 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-05T08:32:48Z",
