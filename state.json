@@ -11916,7 +11916,7 @@
       "provider": "claude-8",
       "queued_at": "2026-12-05T01:53:25Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47447888848",
+      "run_id": "pending:d648e955-1796439448",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -11935,7 +11935,7 @@
         "provider": "claude-8",
         "run": "47447888848"
       },
-      "started_at": "2026-12-04T23:34:50Z",
+      "started_at": "2026-12-05T02:57:53Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5696:refs/heads/bot/issue-5696 failed (128): fatal: could not read Usernam",
@@ -12073,9 +12073,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-05T02:57:17Z",
+    "at": "2026-12-05T02:57:53Z",
     "url": "",
-    "what": "build #5675 on claude-3"
+    "what": "build #5696 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-05T02:49:15Z",
