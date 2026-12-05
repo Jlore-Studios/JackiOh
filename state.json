@@ -12183,6 +12183,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-05T03:35:57Z",
       "stop_requested": false,
+      "strike_log": [
+        "a run died: the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5722:refs/heads/bot/issue-5722 failed (128): fatal: could not read Usernam"
+      ],
+      "strikes": 1,
       "taken_asks": []
     },
     "5723": {
