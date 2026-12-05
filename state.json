@@ -11889,7 +11889,7 @@
     "5696": {
       "action": "build",
       "asks": [],
-      "died": 0,
+      "died": 1,
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -11914,7 +11914,7 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-8",
-      "queued_at": "2026-12-04T22:24:18Z",
+      "queued_at": "2026-12-05T01:53:25Z",
       "requested_by": "jgoetzmann",
       "run_id": "47447888848",
       "runs_on": "ubuntu-latest",
