@@ -2969,9 +2969,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-4",
-      "owner_since": "2026-12-02T15:21:33Z",
-      "owner_why": "handed off from `claude-7`: `claude-7` its last run could not work (the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5653:r); it is left alone until 2026-12-02T15:38:08Z",
+      "owner": "claude-3",
+      "owner_since": "2026-12-05T03:43:34Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-01T21:37:33Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -11006,9 +11006,9 @@
       "live": "resolving",
       "merge_owner": "claude-4",
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-3",
       "queued_at": "2026-12-02T07:14:49Z",
-      "run_id": "pending:3ebe7f99-1796439890",
+      "run_id": "pending:f1a46b55-1796442187",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -11029,7 +11029,7 @@
         "run": "46803313978"
       },
       "source": "conflict",
-      "started_at": "2026-12-05T03:05:14Z",
+      "started_at": "2026-12-05T03:43:34Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -12123,9 +12123,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-05T03:36:34Z",
+    "at": "2026-12-05T03:43:34Z",
     "url": "",
-    "what": "revise #5661 on claude-6"
+    "what": "revise #5658 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-05T03:33:36Z",
