@@ -12032,15 +12032,8 @@
       "taken_asks": []
     },
     "5720": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47475462212",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-05T04:05:46Z",
-        "until": "2026-12-05T04:35:46Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -12052,10 +12045,9 @@
         "reason": "planned on sonnet",
         "trail": "%h %s' -n 8 -- 'crates/cards/src/scripts/*/*.rs' | cut -c1-120; \"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; git show --stat=200 --format=%s 8af3d865f0 | grep -v \\\"patches/\\\\(deltas\\\\|card_metrics\\\\|records\\\\)\\\" | cut -c1-170 | head -60\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; python3 - <<'E'\\nimport json,re\\nc=json.load(open('crates/cards/catalog.json'))\\nfor d in c.values():\\n t=d['base']['text']\\n if d.get('token')\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; grep -rln \\\"Star Chart\\\" --include=*.rs --include=*.md --include=*.json --include=*.json5 --include=*.yaml --include=*.ts --include=*.tsx . 2>/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; sed -n 86,90p spec/07-tokens.md | cut -c1-2500; grep -n \\\"Star Chart\\\\|M+ #1.5\\\\|001-5\\\" crates/tools/src/catalog.rs spec/08-catalog/8.9-medita\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; sed -n 2055,2085p crates/tools/src/catalog.rs; sed -n 4455,4510p crates/cards/tests/cross/catalog.rs; sed -n 14940,14975p crates/cards/tests/cr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; grep -n \\\"unexpected index\\\" crates/tools/src/*.rs | head; grep -n \\\"fn census_tokens\\\\|Meditative+\\\" crates/cards/src/census.rs | head -20; gr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; sed -n 120,146p crates/cards/src/census.rs; sed -n 370,380p crates/cards/src/census.rs; grep -n \\\"26 cards and 7\\\\|7 tokens\\\\|\\\\b7 tokens\\\\b\\\" \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; sed -n 1,30p spec/rulings/R5113000.md | cut -c1-2500; grep -n -i \\\"immutable\\\" crates/cards/src/scripts/felinors_vs_humans/c007_whimsy.rs crate\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; grep -n \\\"pub struct SetCostModArgs\\\" -B3 -A40 crates/engine/src/effects/*.rs | head -90; grep -rln \\\"set_cost_mod(\\\" crates/cards/src/scripts \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; sed -n 1,45p crates/cards/src/scripts/felinors_vs_humans/c169_ddos.rs 2>/dev/null || ls crates/cards/src/scripts/felinors_vs_humans | grep 169;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; grep -n \\\"Event Horizon\\\" crates/cards/catalog.json | head -2; sed -n 85,100p apps/web/src/cards/art/motifs.test.ts; grep -n \\\"001-5\\\\|Star Cha\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; sed -n 2340,2352p apps/web/src/audio/card-audio.json5; sed -n 4555,4580p crates/cards/card-text.yaml; sed -n 1860,1872p apps/web/src/audio/cens\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; grep -n \\\"pub fn pool\\\" -B6 -A30 crates/cards/src/query.rs | head -80; grep -n \\\"DISCOVER_OPTIONS\\\" crates/engine/src/config.rs; grep -n \\\"pub \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; grep -n \\\"GlitchOdds\\\" -B2 -A12 crates/engine/src/catalog.rs | sed -n 1,50p; grep -rn \\\"glitch_or_not\\\" crates --include=*.rs | grep -v \\\"engin\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; grep -n '\\\"fragment:' crates/cards/src/history.rs | head -5; ls crates/cards/patches/pending 2>&1 | head; git ls-files crates/cards/patches | g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; sed -n 1,14p spec/rulings/R0279.md | cut -c1-1500; grep -rn \\\"\\\\.refs\\\" crates/cards/tests/cross/*.rs | head -8\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; sed -n 225,330p crates/cards/tests/cross/references.rs; sed -n 16240,16290p crates/cards/tests/cross/catalog.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; grep -n \\\"fn dealt_by_a_rule\\\" -B3 -A25 crates/cards/tests/cross/references.rs; grep -n \\\"MAKER_STILL_TO_COME\\\\|TOKEN_POOLS\\\" crates/cards/test\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; sed -n 8,20p crates/cards/tests/cross/references.rs; sed -n 60,120p crates/cards/tests/cross/references.rs; sed -n 375,400p crates/cards/tests/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; grep -rln \\\"random Wincon card\\\\|random Radiant Wincon\\\" . --include=* 2>/dev/null | grep -v \\\"target/\\\\|node_modules\\\\|\\\\.git/\\\\|patches/\\\\|sp\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; grep -n \\\"Wincon\\\" crates/shared/data/short-forms.json | cut -c1-300 | head -4; grep -rn \\\"short-forms\\\" crates --include=*.rs --include=*.md -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; sed -n 165,190p crates/shared/data/short-forms.json | cut -c1-260; grep -n \\\"short-forms\\\\|short_forms\\\" crates/shared/build.rs crates/shared/s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; sed -n 1,40p crates/shared/src/face/short.rs | cut -c1-240; grep -rn \\\"short-forms\\\\|SHORT_FORMS\\\\|short_form\\\" crates/shared/tests crates/card\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; sed -n 118,175p crates/engine/tests/rules/transform_riders.rs; grep -n \\\"system_plays\\\\|systemPlays\\\" crates/cards/src/scripts/meditative/c037_\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; grep -rln \\\"discover_from_catalog\\\" crates/cards/src/scripts | xargs grep -ln \\\"resume:\\\" | head -3; grep -n \\\"fn prompt_modes\\\\|fn answer\\\" cr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5720; grep -c '\\\"name\\\":\\\"Stasis Field\\\"' crates/cards/catalog.json; grep -n \\\"AI.*generat\\\\|DISCOVER\\\" docs/meditative-plus-set.md | head -3; grep -\u2026\n- said: Enough to write the plan. Saving the draft first.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5720/.bot-plan.md\", \"content\": \"# Draft plan #5720 (planner notes)\\nFindings: Discover (`discover_from_catalog`, choose.rs:1219) never Glitches; old s\u2026\n- said: **Goal.** Bob's Plan reads \"Discover a Wincon. Add its companion to your hand.\" (Radiant: both Radiant). It Discovers one of three Wincon cards, then adds that card's companion. Every non-token Wincon card gets a companion in `WINCON_PLANS`, and a test fails when one lacks it. FvH #196 Singularity \u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-05T03:50:42Z",
       "owner_why": "it plans it",
@@ -12068,9 +12060,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-03T19:51:51Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "47475462212",
+      "run_id": "pending:981c1a21-1796443996",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-05T03:50:42Z",
+      "started_at": "2026-12-05T04:13:42Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -12147,9 +12139,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-05T04:06:41Z",
+    "at": "2026-12-05T04:13:42Z",
     "url": "",
-    "what": "revise #5658 on claude-3"
+    "what": "build #5720 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-05T04:04:14Z",
