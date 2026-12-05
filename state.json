@@ -12092,20 +12092,20 @@
       "interruptions": 0,
       "kind": "build",
       "live": "building",
-      "owner": "claude-1",
-      "owner_since": "2026-12-05T03:19:25Z",
-      "owner_why": "it plans it",
+      "owner": "muse",
+      "owner_since": "2026-12-05T05:20:08Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` its last run could not work (the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5721:r); it is left alone until 2026-12-05T06:02:31Z",
       "pending_request": false,
       "planned_at": "2026-12-05T03:27:00Z",
       "planned_by": "`claude-1` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-1",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-1",
+      "provider": "muse",
       "queued_at": "2026-12-05T05:12:30Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "47474097457",
-      "runs_on": "ubuntu-latest",
+      "run_id": "pending:505e1a4b-1796447985",
+      "runs_on": "night-vm-muse-fill",
       "session": {
         "action": "build",
         "artifact": 15916008008,
@@ -12123,7 +12123,7 @@
         "provider": "claude-1",
         "run": "47474097457"
       },
-      "started_at": "2026-12-05T03:35:21Z",
+      "started_at": "2026-12-05T05:20:08Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5721:refs/heads/bot/issue-5721 failed (128): fatal: could not read Usernam"
@@ -12180,9 +12180,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-05T04:58:25Z",
+    "at": "2026-12-05T05:20:08Z",
     "url": "",
-    "what": "revise #5661 on claude-6"
+    "what": "build #5721 on muse"
   },
   "last_sweep": {
     "at": "2026-12-05T05:11:13Z",
