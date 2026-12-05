@@ -12245,15 +12245,8 @@
       "taken_asks": []
     },
     "5725": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47546570073",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-05T17:25:36Z",
-        "until": "2026-12-05T17:55:36Z"
-      },
       "handoff": {
         "at": "2026-12-05T17:21:33Z",
         "family": "claude",
@@ -12263,9 +12256,8 @@
         "reason": "planned on sonnet",
         "trail": "c crates/server/tests --include=*.rs -l | head -20; ls crates/server/tests crates/server/src crates/server/src/daily\"}\n- Bash: {\"command\": \"grep -n \\\"DailyBoard\\\\|DailyClock\\\" crates/server/src/db/store.rs | head -20; grep -n \\\"pub struct DailyBoard\\\" -B5 -A30 crates/server/src/db/*.rs | head -80; sed -n 20,45p crates/shared\u2026\n- Bash: {\"command\": \"sed -n 730,738p crates/server/src/daily/notify.rs; grep -n \\\"cfg(test)\\\" crates/server/src/daily/*.rs; grep -n \\\"waiting_of\\\" -B3 -A30 crates/server/src/daily/games.rs | head -90\"}\n- Bash: {\"command\": \"grep -n \\\"pub struct DailyBoard\\\" -B3 -A40 crates/shared/src/host/daily.rs | head -120; grep -n \\\"seed\\\" crates/server/src/daily/games.rs | head -30; grep -n \\\"9.13\\\\|9.8\\\" spec/09-*.md \u2026\n- Bash: {\"command\": \"ls spec/09-architecture; sed -n 1,60p spec/README.md; grep -n \\\"^#\\\\|^|\\\" spec/09-architecture.md | head -60\"}\n- Bash: {\"command\": \"sed -n 165,185p crates/server/src/daily/games.rs; sed -n 500,552p crates/server/src/daily/games.rs; grep -n \\\"pub struct MatchRow\\\" -A25 crates/server/src/db/store.rs; grep -n \\\"pub stru\u2026\n- Bash: {\"command\": \"grep -n \\\"push\\\\|Push\\\" crates/server/tests/api/daily.rs | head -40; grep -rn \\\"fn \\\\(sweep\\\\|notify\\\\)\\\" crates/server/tests/api/daily.rs | head; ls crates/server/tests/api crates/serve\u2026\n- Bash: {\"command\": \"sed -n 1,80p spec/rulings/R5548000.md 2>/dev/null; ls spec/rulings | grep R55; cat spec/pending/5646.md | head -20; sed -n 60,140p spec/README.md\"}\n- Bash: {\"command\": \"cd spec/09-architecture; wc -c 9.8-abuse-surface.md; grep -n \\\"^#\\\\|^| \\\" 9.8-abuse-surface.md | cut -c1-200 | head -80\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5725; grep -n \\\"Daily games\\\" -n crates/server/README.md | head; grep -n -i \\\"push\\\" crates/server/README.md | cut -c1-220 | head -30\"}\n- Bash: {\"command\": \"sed -n 901,1000p crates/server/README.md | cut -c1-400; sed -n 1700,1740p crates/server/README.md | cut -c1-300; sed -n 23p spec/09-architecture/9.8-abuse-surface.md\"}\n- Bash: {\"command\": \"sed -n 1,50p docs/issues-and-patches.md | cut -c1-200; grep -n -i \\\"ruling number\\\\|5725\\\\|5714\\\" docs/issues-and-patches.md | head\"}\n- Bash: {\"command\": \"git log --oneline --all -i --grep='5548' | head -3; sed -n 470,500p docs/issues-and-patches.md | cut -c1-400\"}\n- Bash: {\"command\": \"cat spec/pending/5604.md | cut -c1-500; cat spec/rulings/R5604000.md | head -12 | cut -c1-300; grep -n \\\"mod tests\\\\|#\\\\[cfg(test)\\\\]\\\" crates/server/src/daily/*.rs crates/server/src/api\u2026\n- Bash: {\"command\": \"grep -n \\\"seed\\\" crates/server/src/daily/invites.rs | head -20; cat crates/server/src/daily/mod.rs | head -60; grep -n \\\"pub mod daily\\\\|mod daily\\\" crates/server/src/lib.rs\"}\n- Bash: {\"command\": \"sed -n 1,60p crates/server/tests/api/daily.rs; sed -n 300,375p crates/server/tests/api/daily.rs\"}\n- Bash: {\"command\": \"sed -n 2170,2262p crates/server/tests/api/daily.rs; grep -n \\\"async fn daily_game\\\\|fn daily_game\\\" -A30 crates/server/tests/api/daily.rs | head -60\"}\n- Bash: {\"command\": \"grep -n \\\"pub.* fn load\\\\b\\\\|pub(crate) fn load\\\\b\\\\|pub async fn load\\\\|pub(crate) async fn load\\\\|pub struct Loaded\\\\|pub(crate) struct Loaded\\\\|pub fn waiting_of\\\\|struct Stored\\\" -B2\u2026\n- Bash: {\"command\": \"grep -n \\\"MATCH_CHECKPOINT_MIN_ACTIONS\\\" crates/server/src/config.rs crates/server/tests -r | head; grep -n \\\"pub struct MatchCheckpointRow\\\" -B3 -A16 crates/server/src/db/store.rs; grep\u2026\n- Bash: {\"command\": \"grep -n '\\\\[\\\"view\\\"\\\\]' crates/server/tests/api/daily.rs | head -8; grep -n \\\"fn one_move\\\" -A40 crates/server/tests/api/daily.rs | head -70; grep -n \\\"fn person\\\\b\\\" -A12 crates/server\u2026\n- Bash: {\"command\": \"sed -n 240,272p crates/server/tests/api/daily.rs; sed -n 395,425p crates/server/tests/api/daily.rs; grep -n \\\"pub fn\\\\|pub struct\\\" crates/server/src/actor/checkpoint.rs | head -30; sed \u2026\n- Bash: {\"command\": \"grep -n -i \\\"checkpoint\\\" crates/server/src/daily/games.rs | head -20; sed -n 25,75p crates/server/src/actor/checkpoint.rs; grep -rn \\\"matches_checkpoint\\\\|MatchCheckpointRow\\\" crates/se\u2026\n- Bash: {\"command\": \"grep -rln \\\"daily.checkpoint\\\\|checkpoint_if_due\\\\|daily_checkpoint\\\" crates/server/tests | head; grep -rn \\\"checkpoint\\\" crates/server/tests/api/daily.rs crates/server/tests/store/*.rs \u2026\n- Bash: {\"command\": \"grep -n \\\"pub async fn matches_actions\\\\|pub async fn matches_get\\\\b\\\\|pub async fn matches_last_action\\\\|pub async fn matches_action\\\" crates/server/src/db/store.rs; grep -n \\\"fn matche\u2026\n- Bash: {\"command\": \"sed -n 60,100p crates/server/tests/api/daily.rs; grep -n \\\"async fn two_friends\\\" -A12 crates/server/tests/api/daily.rs\"}\n- Bash: {\"command\": \"grep -rn \\\"pub struct CardView\\\\|pub struct HandCardView\\\\|pub struct OwnCardView\\\" -A14 crates/engine/src/ | head -50; grep -n \\\"cardId\\\\|card_id\\\" crates/server/tests/api/daily.rs | he\u2026\n- Bash: {\"command\": \"grep -rn \\\"pub const ID\\\" crates/cards/src/scripts/core/*.rs | head -3; grep -n \\\"title\\\\|vapid\\\\|VAPID_SUBJECT\\\" crates/server/src/config.rs | head -8\"}\n- Bash: {\"command\": \"grep -rln \\\"showNotification\\\" apps/web/src apps/web/public 2>/dev/null | head -3; grep -n \\\"r5725\\\\|5725\\\" -r crates apps spec docs --include=* -l 2>/dev/null | head -3; cat crates/serv\u2026\n- Bash: {\"command\": \"sed -n 68,90p crates/server/Cargo.toml; grep -n \\\"title\\\\|body\\\\|url\\\" apps/web/public/sw.js | head -12\"}\n- Bash: {\"command\": \"grep -n \\\"^\\\\[workspace.lints\\\" -A25 Cargo.toml | head -50; sed -n 1,30p crates/server/tests/api/mod.rs | head -30; grep -n \\\"daily\\\" crates/server/tests/api/mod.rs\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5725/.bot-plan.md\", \"content\": \"# Draft plan #5725 (planner notes)\\n\\nRead: crates/server/src/daily/{webpush,notify}.rs, spec/09-architecture/9.8-abus\u2026\n- said: **Goal.** A Web Push is pinned to carry only `title`, `body` and `url`, and never a game's seed, state, hand, deck or checkpoint. That means three things: a small `push_payload` function, ruling R5725000 with its proving test `r5725000_\u2026`, and the \u00a79.8 row *Reading a push in transit*. A short parag\u2026"
       },
-      "in_lane": true,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-05T17:13:21Z",
       "owner_why": "it plans it",
@@ -12276,18 +12268,18 @@
       "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "claude-3",
-      "run_id": "47546570073",
+      "run_id": "pending:b3d5b338-1796492832",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-05T17:13:21Z",
+      "started_at": "2026-12-05T17:47:38Z",
       "stop_requested": false,
       "taken_asks": []
     }
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-05T17:40:21Z",
+    "at": "2026-12-05T17:47:38Z",
     "url": "",
-    "what": "revise #5658 on claude-4"
+    "what": "build #5725 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-05T17:39:15Z",
