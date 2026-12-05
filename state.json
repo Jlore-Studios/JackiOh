@@ -9976,15 +9976,8 @@
       "taken_asks": []
     },
     "5694": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47576750632",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-05T22:39:17Z",
-        "until": "2026-12-05T23:09:17Z"
-      },
       "died": 1,
       "failures": 0,
       "forced": false,
@@ -9997,10 +9990,9 @@
         "reason": "planned on sonnet",
         "trail": ".tsx; sed -n 520,560p apps/web/src/routes/stats.tsx\"}\n- Bash: {\"command\": \"grep -n \\\"plainCardOf\\\" apps/web/src/routes/stats.tsx | head -3; grep -rn \\\"function StatsGridFace\\\" -A 20 apps/web/src | head -40; grep -n \\\"cost\\\" apps/web/src/stats/CreatedPanel.tsx |\u2026\n- said: The prior implementation is a good base, so the plan will adapt it to `main`. Next I'm checking the remaining badge sites, the existing tests and the ruling notes.\n- Bash: {\"command\": \"sed -n 2040,2090p apps/web/src/routes/stats.tsx; sed -n 300,330p apps/web/src/stats/CreatedPanel.tsx\"}\n- Bash: {\"command\": \"git show 344709e8f3:crates/cards/tests/cross/stats_traits.rs; git show 17ab525b60:crates/cards/tests/cross/stats_traits.rs | head -80\"}\n- Bash: {\"command\": \"ls spec/08-catalog | head -20; grep -rli \\\"choose one\\\" spec/08-catalog | head; grep -rhoi \\\"[^|]*choose one[^|]*\\\" spec/08-catalog | wc -l; grep -rhi \\\"sided die\\\" spec/08-catalog | cut\u2026\n- Bash: {\"command\": \"for f in R5694000 R5694001 R5694002; do echo \\\"=== $f\\\"; git show 344709e8f3:spec/rulings/$f.md; done; echo ===pending; git show 344709e8f3:spec/pending/5694.md; git show 344709e8f3 -- s\u2026\n- Bash: {\"command\": \"git diff 4e75939d05 344709e8f3 -- spec/09-architecture/9.11-card-statistics.md | grep '^[-+]' | fold -w 200 | head -40\"}\n- Bash: {\"command\": \"git diff 4e75939d05 344709e8f3 -- crates/server/tests/api/stats.rs | cat\"}\n- Bash: {\"command\": \"cd crates/server/tests; grep -n \\\"fn deckable_ids\\\\|fn ids_of\\\\|fn numeric_cost\\\\|fn insert_records\\\\|fn get_public\\\\|p1_played_variants\\\\|p1_created_used\\\\|fn make_game_record\\\\|p1_play\u2026\n- Bash: {\"command\": \"sed -n 4050,4135p crates/server/tests/api/stats.rs; grep -n \\\"recorded plays\\\\|\\\\\\\"rolled\\\\\\\"\\\" crates/server/tests/api/stats.rs | head -10\"}\n- Bash: {\"command\": \"sed -n 5540,5600p crates/server/tests/api/stats.rs; grep -n \\\"STRAY\\\\|core-002\\\\|\\\\\\\"offers\\\\\\\"\\\\|created_used: Some(made\\\\|fn made\\\" crates/server/tests/api/stats.rs | head\"}\n- Bash: {\"command\": \"sed -n 30,100p crates/server/tests/api/stats.rs; sed -n 5420,5470p crates/server/tests/api/stats.rs\"}\n- Bash: {\"command\": \"grep -n \\\"^fn cards_body\\\" -B3 -A40 crates/server/src/api/stats.rs | head -90\"}\n- Bash: {\"command\": \"sed -n 1,40p spec/rulings/R5364000.md | cut -c1-600\"}\n- Bash: {\"command\": \"git diff 4e75939d05 344709e8f3 -- apps/web/src/routes/stats.test.tsx | cat\"}\n- Bash: {\"command\": \"git show origin/claude/5694-traits:apps/web/src/i18n/zh-CN.json | grep -n '\\\"Outcomes\\\"\\\\|\\\"Outputs\\\"\\\\|\\\"Choices\\\"\\\\|\\\"Choose one\\\"\\\\|\\\"Call to Chaos\\\"\\\\|\\\"Embiggen\\\"\\\\|\\\"Traits\\\"\\\\|\\\"D\u2026\n- Bash: {\"command\": \"grep -n \\\"function at\\\\|const at \\\\|at = \\\" apps/web/src/routes/stats.test.tsx | head -3; grep -rn \\\"cost-gem\\\" apps/web/src --include=*.tsx -l | head -3; ls apps/web/src/i18n; grep -n \\\u2026\n- Bash: {\"command\": \"grep -n \\\"at(\\\\\\\"/stats\\\" apps/web/src/routes/stats.test.tsx | head -3; grep -n \\\"^function at\\\\|^const at\\\\|function at(\\\" apps/web/src/routes/stats.test.tsx apps/web/src/test/*.ts* | h\u2026\n- Bash: {\"command\": \"git diff 4e75939d05 344709e8f3 -- docs/v0.3.0/SURFACE.md | grep -n \\\"^[-+@]\\\" | cut -c1-1200; grep -n \\\"R5694\\\\|\\u00a79.11, \\\" docs/v0.3.0/SURFACE.md | head -5 | cut -c1-120; tail -c 600\u2026\n- Bash: {\"command\": \"grep -n \\\"struct CardsQuery\\\" -B3 -A100 crates/server/src/api/stats.rs | sed -n 1,125p\"}\n- Bash: {\"command\": \"git diff --word-diff=porcelain 4e75939d05 344709e8f3 -- crates/server/README.md | grep '^[-+][^-+]' | fold -w 220; grep -n \\\"api/stats/cards\\\" crates/server/README.md | cut -c1-80\"}\n- Bash: {\"command\": \"git show 344709e8f3:crates/server/README.md | sed -n 253p | grep -o \\\".\\\\{160\\\\}\\\\`cost=x\\\\`.\\\\{330\\\\}\\\"; echo; sed -n 253p crates/server/README.md | grep -o \\\"R5272000.\\\\{120\\\\}\\\\|(R136\u2026\n- Bash: {\"command\": \"sed -n 253p crates/server/README.md | grep -o \\\".\\\\{60\\\\}both card routes take.\\\\{40\\\\}\\\"; grep -c \\\"R5694\\\" spec/INDEX.md 2>/dev/null; ls spec/pending | tail -5; cat spec/pending/5604.m\u2026\n- bash_placeholder: {}\n- tool error: <tool_use_error>Error: No such tool available: bash_placeholder</tool_use_error>\n- Bash: {\"command\": \"grep -rn \\\"macro_rules! string_union\\\" -A 40 crates/engine/src | head -60\"}\n- Bash: {\"command\": \"grep -rn \\\"\\\\.cost\\\\b\\\" apps/web/src/routes/stats.tsx apps/web/src/stats/*.tsx | grep -v test | head\"}\n- Bash: {\"command\": \"grep -rn '\\\"decisiveness\\\",' crates/server/tests | head; grep -rn \\\"hasEnoughGames\\\" e2e apps/edge/src 2>/dev/null | head -3; grep -rn \\\"api/stats/cards\\\" e2e/cypress 2>/dev/null | head \u2026\n- Bash: {\"command\": \"sed -n 2675,2720p crates/server/tests/api/stats.rs\"}\n- Bash: {\"command\": \"grep -n \\\"PublicCreatedStat::of\\\" crates/server/src/api/stats.rs; grep -n \\\"window: PublicCardWindow::of(&window),\\\" -B12 -A4 crates/server/src/api/stats.rs | head -40; grep -n \\\"impl Pu\u2026\n- Bash: {\"command\": \"grep -rhi \\\"choose one\\\" spec/08-catalog | grep -oi \\\".\\\\{50\\\\}choose one.\\\\{50\\\\}\\\" | head -40\"}\n- Bash: {\"command\": \"grep -n \\\"query\\\\.cost\\\\|self\\\\.cost\\\\|\\\\.cost\\\\b\\\" crates/server/src/api/stats.rs | head -20; grep -rn \\\"CardsQuery\\\" crates/server/src --include=*.rs | grep -v \\\"api/stats.rs\\\" | head \u2026\n- Bash: {\"command\": \"grep -n \\\"^mod \\\\|^pub mod \\\" crates/cards/tests/cross/mod.rs | head -40; git diff 4e75939d05 344709e8f3 -- crates/cards/tests/cross/mod.rs | grep '^[-+]'; ls crates/cards/tests; grep -n\u2026\n- Bash: {\"command\": \"grep -rhoi \\\"[^|.;]*\\\\broll[s]\\\\? [^|.;]*\\\" spec/08-catalog | grep -vi \\\"rolled rarity\\\\|roll a rarity\\\" | cut -c1-140 | sort | uniq -c | sort -rn | head -20; grep -rhoi \\\"[^|.;]*\\\\bd[0-\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5694/.bot-plan.md\", \"content\": \"# Draft plan #5694 (planner notes)\\n\\nSTATUS: research done; the final message holds the plan. If cut off, rebuild it \u2026\n- said: **Goal.** The `/stats` Cards and Tokens tabs get a **Traits** row of on/off buttons that combine with OR and AND with every other filter. These are the buttons: X cost, Embiggen, Choose one, Call to Chaos, Dice and coins, Multiple outcomes, One outcome, Choices, Outputs, Outcomes. An X-cost card ge\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-05T22:24:47Z",
       "owner_why": "handed off from `muse`: `muse` its last run could not work, 4 times in a row (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-06T03:13:08Z",
@@ -10013,9 +10005,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-05T19:13:07Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47576750632",
+      "run_id": "pending:f4a81fe3-1796510591",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-05T22:24:47Z",
+      "started_at": "2026-12-05T22:43:38Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
@@ -10465,9 +10457,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-05T22:40:12Z",
+    "at": "2026-12-05T22:43:38Z",
     "url": "",
-    "what": "revise #5658 on claude-4"
+    "what": "build #5694 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-05T22:38:26Z",
