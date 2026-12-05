@@ -12051,15 +12051,8 @@
       "stop_requested": false
     },
     "5721": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47472599175",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-05T03:27:06Z",
-        "until": "2026-12-05T03:57:06Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -12071,10 +12064,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"Can't be attacked|\\u65e0\\u6cd5\\u88ab\\u653b\\u51fb\", \"output_mode\": \"files_with_matches\", \"glob\": \"!{crates/cards/patches,spec/history,docs}/**\", \"head_limit\": 80}\n- Bash: {\"command\": \"ls spec/rulings | tail -3; ls spec/rulings | grep -c R5721; ls spec/pending | head; sed -n 1,60p spec/README.md | head -5\"}\n- Grep: {\"pattern\": \"Can't be attacked|\\u65e0\\u6cd5\\u88ab\\u653b\\u51fb\", \"output_mode\": \"content\", \"path\": \".\", \"glob\": \"{crates/shared/data/glossary.json,crates/cards/chinese-terms.json,apps/web/src/test/fac\u2026\n- Bash: {\"command\": \"cat spec/rulings/R3134002.md; cat spec/pending/5558.md | head -30; cat spec/rulings/R3551003.md; grep -n \\\"Start of game\\\" spec/06-keywords/*.md | head\"}\n- Bash: {\"command\": \"sed -n 300,325p crates/shared/data/glossary.json; sed -n 183,192p crates/cards/chinese-terms.json; sed -n 118p spec/05-card-types.md; sed -n 905,975p apps/web/src/cards/rules.test.ts; se\u2026\n- Bash: {\"command\": \"sed -n 2220,2260p crates/cards/tests/cross/card_text.rs; sed -n 2340,2380p crates/cards/tests/cross/card_text.rs; cat spec/pending/5558.md | wc -c; ls spec/pending | tail -4; cat spec/ru\u2026\n- Bash: {\"command\": \"cat spec/pending/5535.md | head -c 1500; echo; grep -rn \\\"StatusTermId\\\" apps/web/src --include=*.ts* | head; grep -rln \\\"glossary.json\\\\|chinese-terms\\\" --include=*.rs --include=*.ts --\u2026\n- Bash: {\"command\": \"cat spec/pending/5558.md | head -c 400; echo ----; grep -n \\\"Can't Defend\\\\|Evasive\\\" crates/shared/tests/face.rs | head -20; grep -n \\\"^fn \\\\|#\\\\[test\\\\]\\\" crates/shared/tests/face.rs |\u2026\n- Bash: {\"command\": \"grep -rn \\\"Evasive\\\" crates/engine/tests/rules/*.rs | head -12; sed -n 160,180p crates/shared/src/face/glossary.rs; sed -n 30,60p crates/shared/tests/face.rs; sed -n 1425,1470p crates/sh\u2026\n- Bash: {\"command\": \"sed -n 56,84p crates/shared/tests/face.rs; sed -n 455,540p crates/engine/tests/rules/flexible_evasive_frenzy.rs; grep -n \\\"Term\\\" crates/shared/src/face/*.rs | grep -i \\\"enum\\\\|Term {\\\" \u2026\n- Bash: {\"command\": \"grep -n \\\"function termsOf\\\\|function termsIn\\\\|const termsOf\\\\|const termsIn\\\\|function played\\\" -A8 apps/web/src/cards/rules.test.ts | head -50; sed -n 1,10p spec/rulings/R0512.md | cu\u2026\n- Bash: {\"command\": \"cd apps/web/src; grep -n \\\"GLOSSARY\\\\|glossary\\\" cards/rules.test.ts | head -30; grep -n \\\"tokenizeRules\\\" cards/*.ts | head -5; grep -n \\\"chinese\\\\|ZhCn\\\\|zh-CN\\\\|Chinese\\\" cards/rules.\u2026\n- Bash: {\"command\": \"sed -n 74,135p apps/web/src/cards/rules.test.ts; sed -n 505,520p apps/web/src/cards/rules.test.ts; sed -n 636,650p apps/web/src/cards/rules.test.ts\"}\n- Bash: {\"command\": \"sed -n 20,40p spec/06-keywords/6.1-unit-keywords.md | cut -c1-260; grep -n \\\"rules-only\\\\|Start of game\\\" spec/06-keywords/6.2*.md | cut -c1-400\"}\n- Bash: {\"command\": \"grep -rniE \\\"rules_only|rules-only\\\" --include=*.rs --include=*.ts -l crates apps e2e 2>/dev/null | grep -v node_modules | head; grep -n \\\"Start of game\\\\|Start of Game\\\" crates/shared/t\u2026\n- Bash: {\"command\": \"sed -n 1,60p spec/README.md | sed -n 5,40p | cut -c1-500; grep -n \\\"Adding a ruling\\\" -A25 spec/README.md | cut -c1-600 | head -50\"}\n- Bash: {\"command\": \"sed -n 790,815p crates/shared/tests/face.rs; ls crates/cards/patches | tail -5; grep -rn \\\"glossary\\\" docs/issues-and-patches.md | head -5 | cut -c1-300; grep -n \\\"glossary\\\" -i spec/rul\u2026\n- Bash: {\"command\": \"grep -rn \\\"glossary\\\\|chinese-terms\\\" crates/tools/src/ -i | grep -i \\\"classif\\\" | head; ls crates/tools/src | head -40; ls crates/cards/patches/records | tail -3; git log --oneline -8 -\u2026\n- Bash: {\"command\": \"grep -rln \\\"Can't be attacked\\\" docs crates/*/README.md apps/*/README.md 2>/dev/null; grep -n \\\"Can't be attacked\\\" spec/rulings/R5382007.md spec/08-catalog/8.7-classic-plus.md spec/08-c\u2026\n- Bash: {\"command\": \"sed -n 2260,2300p crates/cards/tests/cross/card_text.rs\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5721/.bot-plan.md\", \"content\": \"Draft: plan complete in final message. Findings: B11 test in apps/web/src/cards/rules.test.ts needs \\\"Can't be attacke\u2026\n- said: ## Goal Retire \"Can't be attacked\" as a glossary term, following R3134002's precedent for \"Start of game\". Neither the English nor the Chinese glossary has an entry any more, so the face model prints the words as plain text with no bold and no tooltip. Evasive is the one printed term for it. The en\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-05T03:19:25Z",
       "owner_why": "it plans it",
@@ -12087,9 +12079,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-03T19:07:51Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "47472599175",
+      "run_id": "pending:602bd48e-1796441695",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-05T03:19:25Z",
+      "started_at": "2026-12-05T03:35:21Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -12139,9 +12131,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-05T03:20:03Z",
+    "at": "2026-12-05T03:35:21Z",
     "url": "",
-    "what": "plan #5722 on claude-4"
+    "what": "build #5721 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-05T03:26:15Z",
