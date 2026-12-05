@@ -37370,15 +37370,6 @@
         "rejudge": [],
         "run_id": "47480696544",
         "taken_asks": []
-      },
-      "2": {
-        "area": "rules",
-        "count": 3,
-        "last_run": "2026-12-05T04:50:32Z",
-        "provider": "claude-4",
-        "rejudge": [],
-        "run_id": "47480756650",
-        "taken_asks": []
       }
     },
     "taken_asks": []
