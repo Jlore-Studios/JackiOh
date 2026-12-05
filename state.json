@@ -12185,14 +12185,14 @@
     "what": "build #5721 on muse"
   },
   "last_sweep": {
-    "at": "2026-12-05T05:11:13Z",
+    "at": "2026-12-05T05:19:05Z",
     "notes": [
+      "#5723 needs a plan",
       "#5658 is held for `claude-3` until 23:40 (it refused a call)",
       "#5675 is held for `claude-3` until 23:40 (it refused a call)",
-      "delivered suggest on claude-1 (run 47480696544): suggested",
-      "delivered build #5721 on claude-1 (run 47474097457): infra",
-      "night_run: could not finish (GitHubError: POST /repos/Jlore-Studios/JackiOh/issues/5661/comments: HTTP 403: Unable to create comment because issue is locked.)",
-      "#5723: typed it Task",
+      "started build #5721 on muse (run 47483292248)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` it refused a call; its limit resets at 2026-12-05T05:40:00Z; `claude-7` is busy; `claude-8` its last run could not work (the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5696:r); it is left alone until 2026-12-05T05:47:24Z; `claude-1` its last run could not work (the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5721:r); it is left alone until 2026-12-05T06:02:31Z; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is busy; `agy` is busy; `gpt` 7-day usage is 95%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-06T17:31:24Z; it takes reviews only; it can start a build or a plan again in 36h 10m; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5658 held for `claude-3` until 23:40 (it refused a call); #5675 held for `claude-3` until 23:40 (it refused a call)",
+      "pruned 358 plan file(s) older than 7 days",
       "runner gate: started 0 of 12 waiting run(s); run 46825494626 on main: it waits on nothing this account may approve; run 46937395403 on claude/pensive-hopper-vsjtxv: it waits on nothing this account may approve; run 46954113231 on claude/elegant-hawking-9ku0k6: it waits on nothing this account may approve; run 46958851303 on squishy/issue-5674: it waits on nothing this account may approve; run 46963688641 on claude/5696-granted-maker: it waits on nothing this account may approve; run 46966263638 on claude/5692-outcomes-tab: it waits on nothing this account may approve; run 46992303264 on claude/funny-allen-hnk3jb: it waits on nothing this account may approve; run 47023525632 on claude/dazzling-brown-panybu: it waits on nothing this account may approve; run 47056871185 on claude/awesome-ritchie-9f3ca7: it waits on nothing this account may approve; run 46990949352 on claude/5697-relevant-switch: it waits on nothing this account may approve; run 46992533454 on claude/5698-chaos-groups: it waits on nothing this account may approve; run 46992726686 on claude/5694-traits: it waits on nothing this account may approve"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -12891,7 +12891,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-05T05:11:13Z",
+  "loop_tick": "2026-12-05T05:19:05Z",
   "machine_disk": {
     "issue": null,
     "reading": {
