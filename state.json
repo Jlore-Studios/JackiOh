@@ -12201,6 +12201,7 @@
     "5723": {
       "action": "build",
       "asks": [],
+      "died": 1,
       "difficulty_by": {
         "at": "2026-12-05T06:33:17Z",
         "difficulty": "medium",
@@ -12232,7 +12233,7 @@
       "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "claude-3",
-      "queued_at": "2026-12-05T05:12:06Z",
+      "queued_at": "2026-12-05T18:16:37Z",
       "requested_by": "jgoetzmann-bot",
       "run_id": "47546639540",
       "runs_on": "ubuntu-latest",
