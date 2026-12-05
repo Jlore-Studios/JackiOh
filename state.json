@@ -10413,7 +10413,7 @@
       "planned_tier": "medium",
       "provider": "claude-8",
       "queued_at": "2026-12-05T21:48:00Z",
-      "run_id": "pending:66dae73e-1796509499",
+      "run_id": "47576818346",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
