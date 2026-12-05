@@ -23973,10 +23973,6 @@
       "refused_until": "2026-11-28T12:00:00Z",
       "spent": [
         {
-          "at": "2026-11-22T01:48:56Z",
-          "minutes": 215.9
-        },
-        {
           "at": "2026-11-22T03:04:51Z",
           "minutes": 13.1
         },
@@ -24771,16 +24767,13 @@
         {
           "at": "2026-12-05T10:11:49Z",
           "minutes": 38.2
+        },
+        {
+          "at": "2026-12-05T22:39:04Z",
+          "minutes": 5.2
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-11-20T23:56:31Z",
-          "cache": 3121412,
-          "cost": 3.5792,
-          "input": 71,
-          "output": 19536
-        },
         {
           "at": "2026-11-21T00:20:55Z",
           "cache": 2512690,
@@ -26173,14 +26166,21 @@
           "cost": 1.4724,
           "input": 124,
           "output": 36132
+        },
+        {
+          "at": "2026-12-05T22:39:04Z",
+          "cache": 4600807,
+          "cost": 1.3757,
+          "input": 108,
+          "output": 37840
         }
       ],
       "usage": {
         "five_hour": {
-          "resets_at": "2026-12-05T13:40:00Z",
-          "utilization": 0.04
+          "resets_at": "2026-12-06T00:40:00Z",
+          "utilization": 0.08
         },
-        "observed_at": "2026-12-05T10:11:49Z",
+        "observed_at": "2026-12-05T22:39:04Z",
         "status": "allowed"
       }
     },
@@ -35670,6 +35670,15 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-05T22:29:31Z,claude-7,ping,before,47576750632,4,2026-12-06T00:40:00Z,,,allowed,50,,",
+      "2026-12-05T22:29:49Z,claude-7,stream,call,47576750632,5,2026-12-06T00:40:00Z,,,allowed,50,,",
+      "2026-12-05T22:31:04Z,claude-7,stream,call,47576750632,6,2026-12-06T00:40:00Z,,,allowed,50,,",
+      "2026-12-05T22:32:19Z,claude-7,stream,call,47576750632,7,2026-12-06T00:40:00Z,,,allowed,50,,",
+      "2026-12-05T22:34:04Z,claude-7,stream,call,47576750632,8,2026-12-06T00:40:00Z,,,allowed,50,,"
+    ]
   },
   "version": 1
 }
