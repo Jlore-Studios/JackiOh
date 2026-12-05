@@ -37466,6 +37466,9 @@
       "2026-12-05T06:10:04Z,claude-8,stream,call,47486186718,21,2026-12-05T08:00:00Z,,,allowed,85,,",
       "2026-12-05T06:25:19Z,claude-8,stream,call,47486186718,22,2026-12-05T08:00:00Z,,,allowed,85,,",
       "2026-12-05T06:48:05Z,claude-8,stream,call,47486186718,22,2026-12-05T08:00:00Z,,,allowed,85,,"
+    ],
+    "runs": [
+      "2026-12-05T07:47:17Z,47486186718,claude-8,sonnet+opus,build,5722,medium,infra,infra,48.5,74,20602,2715113,0.8075,19,22,,,22.1,claude-4,fresh,cap,1"
     ]
   },
   "version": 1
