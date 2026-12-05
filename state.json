@@ -12247,6 +12247,13 @@
     "5725": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "47546570073",
+        "model": "sonnet",
+        "provider": "claude-3",
+        "since": "2026-12-05T17:25:36Z",
+        "until": "2026-12-05T17:55:36Z"
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
