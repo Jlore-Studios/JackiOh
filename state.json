@@ -12271,7 +12271,7 @@
     "5725": {
       "action": "build",
       "asks": [],
-      "died": 0,
+      "died": 1,
       "forced": false,
       "handoff": {
         "at": "2026-12-05T19:27:42Z",
@@ -12295,7 +12295,7 @@
       "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "claude-3",
-      "queued_at": "2026-12-05T19:34:35Z",
+      "queued_at": "2026-12-05T21:48:00Z",
       "run_id": "47566582906",
       "runs_on": "ubuntu-latest",
       "session": {
