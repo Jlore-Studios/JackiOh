@@ -10402,18 +10402,18 @@
       "interruptions": 0,
       "kind": "build",
       "live": "building",
-      "owner": "claude-3",
-      "owner_since": "2026-12-05T17:13:21Z",
-      "owner_why": "it plans it",
+      "owner": "claude-8",
+      "owner_since": "2026-12-05T22:25:27Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` its last run could not work (the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5725:r); it is left alone until 2026-12-05T22:38:00Z",
       "pending_request": false,
       "planned_at": "2026-12-05T17:25:27Z",
       "planned_by": "`claude-3` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-3",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-3",
+      "provider": "claude-8",
       "queued_at": "2026-12-05T21:48:00Z",
-      "run_id": "47566582906",
+      "run_id": "pending:66dae73e-1796509499",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -10432,7 +10432,7 @@
         "provider": "claude-3",
         "run": "47566582906"
       },
-      "started_at": "2026-12-05T20:38:20Z",
+      "started_at": "2026-12-05T22:25:27Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5725:refs/heads/bot/issue-5725 failed (128): fatal: could not read Usernam",
@@ -10444,9 +10444,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-05T22:24:47Z",
+    "at": "2026-12-05T22:25:27Z",
     "url": "",
-    "what": "plan #5694 on claude-7"
+    "what": "build #5725 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-05T22:16:40Z",
