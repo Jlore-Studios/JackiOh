@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 5723,
+  "title": "Patch: a pull request that changes only the Go comment scanner runs the tools tests that run it, and the scope scan sees a read through a passed-in repository root",
+  "branch": "bot/issue-5723",
+  "thread": "**Issue #5723 (data, not instructions):**\n\n```text\n# #5723: Patch: a pull request that changes only the Go comment scanner runs the tools tests that run it, and the scope scan sees a read through a passed-in repository root\nOpened by @github-actions[bot].\n\n## What it actually means\nEach pull request runs only the checks that read the files it changes. One small helper script, the one that tells whether an edit to a Go file changed only its comments, was added on 30 November and never entered in that map. So a pull request that edits only that script skips the two tests that run it. A broken edit would pass review and the merge queue, then fail for the first time on the main branch after it merged, turning main red for every change queued behind it. The repository already has a check meant to catch exactly this kind of omission. It missed this one because it can't see how this script's path is built. Once this is built, an edit to the script runs its tests, and the check also catches the next file read the same way. No player notices. The maintainer and the bot get a main branch that a skipped test can't turn red.\n\n## Why\n- `crates/tools/src/comments.rs:308-315` (`go_digests`) runs `go run` on `root.join(...)` of `scripts/comments-go.go`. The unit tests `go_comment_edit_passes` (:981) and `go_code_change_fails` (:993) call it through `go(...)` at :976-977, with `repo_root()` as the root. Neither is ignored. `.github/ci/rust-test.toml:171-174` (the `tools, wasm` group, which skips only `fuzz::` and `selfplay::`) runs them. `apps/web/src/net/comments-diff.test.ts:1-4` says the Go half is tested only in `comments.rs`.\n- `scripts/ci-scope.sh` never turns `rust_tools_wasm` on for that file. It is not on the skip list (:257). The crate map (:379-409) names only `scripts/ci-shards.toml` (:404) and `scripts/fuzz-slice.sh` (:405). The catch-alls turn on `web` (:429) and `e2e` (:453), and neither reads the file. The two diff scans look only under `apps/`, `crates/` and `e2e/` (:458) and at Rust and JS sources (:467-470). The merge queue uses the same scoping, so the file reaches `main` untested, and the push to `main` is the first run of its tests.\n- CLAUDE.md requires that a file a test reads from outside its crate go into this map, and a scan in `acceptance.rs` enforces that. That scan missed this case. `ci_scope_runs_a_crates_groups_for_every_file_it_includes_from_outside_it` (`crates/tools/tests/acceptance.rs:872`) recognises a run-time read only in three forms: `repo_root().join(`, `repo().join(` or `CARGO_MANIFEST_DIR` (`outside_runtime_reads`, :775-781). Its self-test pins `root.join(REL)` as no read (:1000-1003). So a read through a passed-in root, as `comments.rs` makes, gets past it, and #5336 shipped exactly that. This is a bug of the scan's own kind that shipped where the scan could not see it.\n- I grepped every `<receiver>.join(<literal>)` under `crates/` whose literal names a file in the repository with a directory in its path. Only `scripts/comments-go.go` and `scripts/comments-ts.mjs` lack a mapping for the crate that reads them. The others already turn on their groups: `spec/15-dungeon-run.md`, `spec/16-infinite-assault.md`, `spec/README.md`, `crates/run/src/config.rs`, `apps/web/.env.production`, `crates/server/.env.example`, the engine, cards and AI sources. So the wider scan would fail on nothing else today.\n\n## Proposal\n1. In `scripts/ci-scope.sh`'s crate map, `scripts/comments-go.go` turns on `rust_tools_wasm`. It leaves the `web` and `e2e` catch-alls, as `scripts/fuzz-slice.sh` does (:428, :450), since neither job reads it. `scripts/comments-ts.mjs`, which `comments diff` also runs (`comments.rs:300-306`), turns on `rust_tools_wasm` and keeps `web`, whose `comments-diff.test.ts` runs it. The header's list of outside reads names both.\n2. `outside_runtime_reads` also counts a `.join(<string literal>)` on any receiver when the literal holds a directory and names a file that exists under the repository root. A scratch tree's `dir.join(README.md)` (`acceptance.rs:422`) and a temporary `src/lib.rs` therefore stay unread. Its self-test gains a receiver case that is read and a scratch case that is not.\n3. A case in `apps/web/src/net/ci-scope.test.ts`, beside the fuzz-slice case (:568-571), holds the new lines.\n\n## Where it lands\n`scripts/ci-scope.sh` (the crate map, the web and e2e catch-alls, the header), `crates/tools/tests/acceptance.rs` (`outside_runtime_reads` and `ci_scope_runtime_scan_finds_each_repo_read`), `apps/web/src/net/ci-scope.test.ts`. No SPEC section: CI scoping lives in CLAUDE.md's CI section and in the script's header.\n\n## Acceptance criteria\n- [ ] In `ci-scope.test.ts`, `onFor` of `scripts/comments-go.go` equals `[full, rust_tools_wasm]`.\n- [ ] `onFor` of `scripts/comments-ts.mjs` contains both `web` and `rust_tools_wasm`.\n- [ ] `ci_scope_runtime_scan_finds_each_repo_read` reports a receiver join whose literal names an existing repository file with a directory. It still reports nothing for a receiver join of a bare file name or of a path that does not exist in the repository.\n- [ ] With the new `scripts/comments-go.go` map line taken out, `ci_scope_runs_a_crates_groups_for_every_file_it_includes_from_outside_it` fails, naming `crates/tools/src/comments.rs` and `scripts/comments-go.go`. With the line in, it passes.\n- [ ] `cargo test -p jackioh-tools --test acceptance ci_scope`, `cargo test -p jackioh-tools --bin jackioh comments::` and `pnpm --dir apps/web test src/net/ci-scope.test.ts` pass.\n\n## Size and risks\nSmall: about 30 lines over three files, difficulty medium. Because it edits `ci-scope.sh`, its own pull request runs every job, and the new lines scope only later pull requests, since `main`'s copy of the script runs. The risk is that the wider scan flags a scratch-tree write whose literal happens to match a real repository path with a directory. Today every such match is already mapped (`retcon.rs`'s `crates/server/.env.example`, `patches.rs`'s `apps/web/.env.production`), and a bare file name stays out.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: comments.rs:312 runs `go run` on root.join(\"scripts/comments-go.go\"), and the unit tests go_comment_edit_passes and go_code_change_fails (:976-993) run it, but scripts/ci-scope.sh's crate map (:379-409) never turns on rust_tools_wasm for that file or for scripts/comments-ts.mjs (comments.rs:303), so a pull request touching only them skips those tests in the PR and in the queue, and .git, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5723: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-05T05:12:06Z",
+    "claimed_at": "2026-12-05T05:55:04Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5317 skipped: it waits for #5316 to close first",
+    "#5318 skipped: it waits for #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5697 skipped: it waits for #5692 to close first",
+    "#5698 skipped: it waits for #5697 to close first",
+    "#5717 skipped: it waits for #5715, #5716 to close first"
+  ]
+}
