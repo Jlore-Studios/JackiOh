@@ -12268,7 +12268,7 @@
       "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "claude-3",
-      "run_id": "pending:b3d5b338-1796492832",
+      "run_id": "47549896061",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-05T17:47:38Z",
       "stop_requested": false,
