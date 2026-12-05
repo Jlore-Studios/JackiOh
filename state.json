@@ -9978,6 +9978,13 @@
     "5694": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "47576750632",
+        "model": "sonnet",
+        "provider": "claude-7",
+        "since": "2026-12-05T22:39:17Z",
+        "until": "2026-12-05T23:09:17Z"
+      },
       "died": 1,
       "failures": 0,
       "forced": false,
