@@ -11000,6 +11000,13 @@
       "failures": 0,
       "feedback_since": "2026-12-02T03:32:28Z",
       "forced": false,
+      "hold": {
+        "ends": "2026-12-05T06:27:57Z",
+        "owner": "claude-3",
+        "since": "2026-12-05T04:27:57Z",
+        "until": "2026-12-05T05:40:00Z",
+        "why": "it refused a call"
+      },
       "interruptions": 0,
       "issue": 5316,
       "kind": "revise",
