@@ -23534,6 +23534,11 @@
       }
     },
     "claude-6": {
+      "infra": {
+        "at": "2026-12-05T08:03:14Z",
+        "reason": "the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5668:refs/heads/bot/issue-5668 failed (128): fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+        "streak": 1
+      },
       "refused_until": "2026-11-24T04:20:00Z",
       "spent": [
         {
