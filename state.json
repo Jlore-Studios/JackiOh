@@ -9985,16 +9985,16 @@
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
-      "owner": "muse",
-      "owner_since": "2026-12-04T19:12:41Z",
-      "owner_why": "it plans it",
+      "owner": "claude-7",
+      "owner_since": "2026-12-05T22:24:47Z",
+      "owner_why": "handed off from `muse`: `muse` its last run could not work, 4 times in a row (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-06T03:13:08Z",
       "pending_request": false,
-      "provider": "muse",
+      "provider": "claude-7",
       "queued_at": "2026-12-05T19:13:07Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47405911579",
-      "runs_on": "night-vm-muse",
-      "started_at": "2026-12-04T19:12:41Z",
+      "run_id": "pending:1ea1925b-1796509462",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-05T22:24:47Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
@@ -10444,9 +10444,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-05T22:17:46Z",
+    "at": "2026-12-05T22:24:47Z",
     "url": "",
-    "what": "revise #5661 on claude-1"
+    "what": "plan #5694 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-05T22:16:40Z",
