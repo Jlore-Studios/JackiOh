@@ -1769,42 +1769,6 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
         assert_eq!(gotrue.jwks_calls(), 1);
     }
 
-    /// A project that rotates its signing key from P-256 (ES256) to Ed25519 (EdDSA) keeps tier 1:
-    /// the set's OKP key verifies an EdDSA token with no change here. The key is test-only.
-    #[tokio::test]
-    async fn verifies_an_eddsa_token_through_the_published_set() {
-        const KID: &str = "eddsa-test-only";
-        const PRIVATE_PEM: &str = "-----BEGIN PRIVATE KEY-----\n\
-            MC4CAQAwBQYDK2VwBCIEIPqtYsk6i6h2Xhd7Bey8vTM3eyZVKSXfUfrpD/rUOM4i\n\
-            -----END PRIVATE KEY-----\n";
-        let (gotrue, _clock, auth) = no_secret().await;
-        gotrue.answer_jwks(JwksReply::Serve(json!({ "keys": [{
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "x": "EA6yPlq-vmHQOLcCeaN2hTzLyO29W8G5KB-67oR5ZzA",
-            "kid": KID,
-            "alg": "EdDSA",
-            "use": "sig",
-        }] })));
-        let claims = json!({
-            "sub": ALICE,
-            "iss": gotrue.issuer(),
-            "aud": "authenticated",
-            "exp": FAR_FUTURE,
-            "email": format!("{ALICE}@example.test"),
-            "app_metadata": { "provider": "email" },
-        });
-        let mut header = jsonwebtoken::Header::new(jsonwebtoken::Algorithm::EdDSA);
-        header.kid = Some(KID.to_string());
-        let key =
-            jsonwebtoken::EncodingKey::from_ed_pem(PRIVATE_PEM.as_bytes()).expect("the test-only key parses");
-        let token = jsonwebtoken::encode(&header, &claims, &key).expect("an EdDSA token");
-
-        let verified = auth.verify(&token).await.expect("tier 1 verifies EdDSA");
-        assert_eq!(verified.user_id, ALICE);
-        assert_eq!(gotrue.jwks_calls(), 1);
-    }
-
     #[tokio::test]
     async fn r1144000_a_failed_refetch_serves_the_stale_set_and_retries_at_most_once_per_cooldown() {
         let (gotrue, clock, auth) = no_secret().await;

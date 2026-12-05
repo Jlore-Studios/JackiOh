@@ -29,6 +29,7 @@ pub mod economy_turns;
 pub mod env_alerts;
 pub mod env_deployed_commit;
 pub mod env_github_issues;
+pub mod env_jwt_secret;
 pub mod es256_test_only;
 pub mod fleet;
 pub mod friends;
