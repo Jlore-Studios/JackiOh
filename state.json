@@ -37430,7 +37430,8 @@
     ],
     "runs": [
       "2026-12-05T04:02:42Z,47475521208,claude-6,opus,plan,5668,hard,planned,,7.1,54,20281,1740290,1.3264,0,3,,,2381.2,muse,fresh,other,1",
-      "2026-12-05T04:00:26Z,47475462212,claude-8,opus,plan,5720,medium,planned,,6.6,92,34851,4641287,1.368,5,9,,,1918.8,,fresh,,1"
+      "2026-12-05T04:00:26Z,47475462212,claude-8,opus,plan,5720,medium,planned,,6.6,92,34851,4641287,1.368,5,9,,,1918.8,,fresh,,1",
+      "2026-12-05T04:14:17Z,47470498549,claude-3,opus,build,5675,hard,interrupted,refusal,72.1,0,0,0,28.9182,38,100,,,71.5,claude-3,fresh,,1"
     ]
   },
   "version": 1
