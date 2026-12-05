@@ -12077,6 +12077,7 @@
     "5721": {
       "action": "build",
       "asks": [],
+      "died": 1,
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -12101,7 +12102,7 @@
       "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "claude-1",
-      "queued_at": "2026-12-03T19:07:51Z",
+      "queued_at": "2026-12-05T05:12:30Z",
       "requested_by": "MaxGoetzmann",
       "run_id": "47474097457",
       "runs_on": "ubuntu-latest",
