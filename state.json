@@ -11446,11 +11446,11 @@
       "asks": [],
       "died": 0,
       "difficulty_by": {
-        "at": "2026-12-03T12:10:10Z",
+        "at": "2026-12-05T04:04:58Z",
         "difficulty": "hard",
-        "provider": "step-up",
-        "tier": "",
-        "why": "failed 3 times at difficulty:medium"
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "already rated hard (step-up), which cannot go lower; by the rule alone it would be medium: one client component, its test and two spec sentences, with no engine, AI, cross-crate or migration work"
       },
       "failures": 0,
       "forced": false,
