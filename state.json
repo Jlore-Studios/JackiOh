@@ -12086,15 +12086,8 @@
       "taken_asks": []
     },
     "5722": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47472660797",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-05T03:34:28Z",
-        "until": "2026-12-05T04:04:28Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -12106,10 +12099,9 @@
         "reason": "planned on sonnet",
         "trail": "ll | grep -v \\\"node_modules\\\\|/pkg/\\\\|target/\\\" | cut -c1-220\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; grep -n \\\"glossary\\\" apps/web/src/writing.test.ts | head -10; grep -n \\\"format_json\\\\|glossary\\\" crates/tools/src/format_json.rs | head -5; gre\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; head -30 crates/tools/src/json_layout.rs; grep -n \\\"data/\\\" crates/tools/src/format_json.rs | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; grep -n -B2 -A8 '\\\"id\\\": \\\"Once per turn\\\"' crates/shared/data/glossary.json; grep -n \\\"Awaken\\\" -A8 crates/shared/data/glossary.json | head -1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; python3 -I - <<'EOF'\\nimport json\\np='crates/shared/data/glossary.json'\\nraw=open(p,encoding='utf-8').read()\\ng=json.loads(raw)\\nout=json.dumps\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; python3 -I - <<'EOF'\\nimport json\\np='crates/shared/data/glossary.json'\\nraw=open(p,encoding='utf-8').read()\\ng=json.loads(raw)\\nout=json.dumps\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; grep -rn \\\"\\\\\\\"Can't attack\\\\\\\"\\\\|\\\\\\\"Untributable\\\\\\\"\\\\|\\\\\\\"Can't Defend\\\\\\\"\\\\|\\\\\\\"Only Units in this lane can attack this\\\\\\\"\\\\|\\\\\\\"Immune to\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; sed -n 1,60p crates/shared/tests/face.rs; grep -n \\\"Span::Keyword\\\" crates/shared/tests/face.rs | head -5; grep -n \\\"pub spans\\\\|pub struct Tex\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; sed -n 84,110p crates/shared/tests/face.rs; sed -n 415,432p crates/shared/tests/face.rs; grep -n \\\"pub text:\\\" crates/shared/src/face/types.rs \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; grep -n \\\"entry\\\\b\\\\|entry(\\\" crates/shared/src/face/spans.rs | head -20; grep -n \\\"chinese_entry\\\" crates/shared/src -r | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; sed -n 240,262p crates/shared/src/face/spans.rs; sed -n 318,340p crates/shared/src/face/spans.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; grep -n \\\"chinese\\\" crates/shared/src/face/spans.rs | head -10; grep -rn \\\"Span::Keyword\\\" crates/shared/src --include=*.rs | grep -v \\\"tests\\\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; sed -n 1240,1258p apps/web/src/cards/inspect/inspect.test.tsx; grep -n \\\"^import\\\" apps/web/src/cards/inspect/inspect.test.tsx | head -40; grep\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; grep -rn \\\"jackioh-shared\\\" crates/*/Cargo.toml | head; ls -la apps/web/src/wire/generated/GlossaryEntry.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; grep -n -i \\\"tooltip\\\" spec/06-keywords.md | cut -c1-300 | head; grep -n -i \\\"glossary\\\" spec/06-keywords.md | cut -c1-240 | head; grep -n -i \\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; sed -n 17p spec/10-engine-guide/10.10-client-rendering.md | grep -o \\\".\\\\{500\\\\}R2098000.\\\\{700\\\\}\\\"; grep -n \\\"glossary\\\\|inspect-glossary\\\\|k\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; grep -rliw \\\"glossary\\\" spec/rulings | wc -l; grep -rliE \\\"glossary (line|list|panel|entry|entries)|glossary beside|inspect glossary\\\" spec/rul\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; sed -n 1,30p spec/rulings/R0512.md | cut -c1-900; grep -n -i \\\"glossary\\\" spec/rulings/R910000.md | cut -c1-400\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; grep -n \\\"Patch notes players read\\\" -A28 docs/issues-and-patches.md | cut -c1-260 | head -50\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; sed -n 186,200p crates/shared/README.md | cut -c1-700\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; grep -rli \\\"glossary\\\" crates/wasm luau 2>/dev/null | head; grep -rn \\\"fn glossary\\\\|glossary\\\" crates/shared/src/lib.rs crates/shared/src/face\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; grep -rn \\\"\\\\.glossary\\\\b\\\" crates apps/web/src --include=*.rs --include=*.ts --include=*.tsx | grep -v \\\"wire/generated\\\\|terms.glossary\\\\|CHI\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; grep -rli \\\"glossary\\\" crates/cards/tests crates/server crates/tools crates/ai crates/engine/tests 2>/dev/null | grep -v target | head; grep -r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; grep -n -i \\\"glossary\\\" crates/cards/tests/cross/chinese.rs crates/cards/tests/cross/card_text.rs | cut -c1-200 | head -12\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; grep -rn \\\"default = \\\\\\\"\\\" crates/shared/src crates/engine/src/wire | head -8; grep -rn \\\"fn default_true\\\\|fn t() \\\\|fn yes()\\\\|fn truthy\\\" c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; grep -rln '\\\"section\\\": *\\\"\\u00a7[0-9]\\\\.[0-9]\\\"\\\\|section: \\\"\\u00a7' apps crates e2e luau --include=* 2>/dev/null | grep -v \\\"node_modules\\\\|/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; sed -n 826,860p apps/web/src/cards/cards.css\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; grep -n \\\"data/\\\\|\\\\.json\\\" crates/tools/src/format_json.rs | head -10; grep -rn \\\"glossary\\\" crates/tools/tests/acceptance.rs | head -5\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; python3 -I - <<'EOF'\\nimport json\\ng=json.load(open('crates/shared/data/glossary.json'))\\npats=[]\\nfor e in g['entries']:\\n pats.append((e['lab\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5722; cat >> .bot-plan.md <<'EOF'\\n\\n## Decisions (final)\\n- GlossaryEntry.tip: bool, `#[serde(default = \\\"default_tip\\\")]`, always serialized -> TS \u2026\n- said: ## Goal Eighteen glossary terms keep printing **bold** wherever card text prints them, but show no tooltip. That means no hover or long-press popup, no tab stop in CardDetail or InspectSheet, and no line in the inspect glossary panel (`glossary_for`). The flag is `\"tip\": false` on the term's row in\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-05T03:20:03Z",
       "owner_why": "it plans it",
@@ -12122,18 +12114,18 @@
       "provider": "claude-4",
       "queued_at": "2026-12-03T19:08:39Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "47472660797",
+      "run_id": "pending:d21c880f-1796441733",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-05T03:20:03Z",
+      "started_at": "2026-12-05T03:35:57Z",
       "stop_requested": false,
       "taken_asks": []
     }
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-05T03:35:21Z",
+    "at": "2026-12-05T03:35:57Z",
     "url": "",
-    "what": "build #5721 on claude-1"
+    "what": "build #5722 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-05T03:26:15Z",
