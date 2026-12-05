@@ -11479,7 +11479,7 @@
       "provider": "claude-6",
       "queued_at": "2026-12-03T12:10:10Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:591112ad-1796442653",
+      "run_id": "47475521208",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
