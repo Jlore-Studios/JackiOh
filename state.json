@@ -10141,15 +10141,8 @@
       "taken_asks": []
     },
     "5715": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47592047887",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-06T01:21:40Z",
-        "until": "2026-12-06T01:51:40Z"
-      },
       "died": 1,
       "failures": 0,
       "forced": false,
@@ -10162,10 +10155,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5715; cat .bot-notes.md 2>/dev/null | head -60; ls .bot-plan.md 2>&1; grep -rn -i \\\"password\\\" crates/server/src --include=*.rs | head -60\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5715; grep -n -i \\\"password\\\\|derive\\\\|^struct\\\\|^pub struct\\\" crates/server/src/api/auth.rs | head -80; sed -n 1285,1300p crates/server/src/auth.rs;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5715; sed -n 80,185p crates/server/src/api/auth.rs; sed -n 1336,1380p crates/server/src/auth.rs; sed -n 1425,1470p crates/server/src/auth.rs; ls spec\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5715; grep -n \\\"^fn \\\\|^const \\\\|^static \\\\|RULE_4_STATICS\\\" crates/tools/tests/acceptance.rs | head -150; wc -l crates/tools/tests/acceptance.rs; ls\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5715; sed -n 3574,3640p crates/tools/tests/acceptance.rs; sed -n 2205,2290p crates/tools/tests/acceptance.rs; ls crates/server/tests/api crates/serve\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5715; grep -n \\\"username\\\" crates/server/tests/api/auth.rs | head -40; grep -rn \\\"tracing_subscriber\\\\|tracing-subscriber\\\\|MakeWriter\\\\|set_default\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5715; sed -n 1253,1310p crates/server/tests/api/auth.rs; sed -n 195,240p crates/server/tests/support/deps.rs; sed -n 80,135p crates/server/tests/api/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5715; grep -rn -i \\\"password\\\" crates/server/src --include=*.rs | sed -n 60,200p; grep -n \\\"struct E2eState\\\" -B3 crates/server/src/auth.rs; sed -n 1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5715; sed -n 40,50p crates/server/src/api/e2e.rs; sed -n 74,84p crates/server/src/cli/seed_accounts.rs; sed -n 580,625p crates/server/tests/api/auth.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5715; sed -n 1018,1040p crates/tools/tests/acceptance.rs; sed -n 1208,1230p crates/tools/tests/acceptance.rs; sed -n 3283,3335p crates/tools/tests/ac\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5715; cut -c1-220 spec/09-architecture/9.8-abuse-surface.md | sed -n 1,40p; cat crates/tools/comment-density.json | head -20; grep -n \\\"R1443\\\" spec/\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5715/.bot-plan.md\", \"content\": \"Draft #5715: findings. No R1443 request type exists (handler reads body with required_str). Debug-deriving structs hol\u2026\n- said: ## Goal Done means three things hold. - **Redacted `Debug`:** every `Debug`-deriving struct in `crates/server/src` that holds a password gets a hand-written `Debug` printing `<redacted>`. - **Scan:** a scan in `crates/tools/tests/acceptance.rs` fails when an identifier `password` (any case) reaches\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-06T01:14:30Z",
       "owner_why": "handed off from `muse`: `muse` its last run could not work, 7 times in a row (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-06T08:45:41Z",
@@ -10178,9 +10170,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-06T00:44:45Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "47592047887",
+      "run_id": "pending:3efe173b-1796521098",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-06T01:14:30Z",
+      "started_at": "2026-12-06T01:38:42Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
@@ -10524,9 +10516,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-06T01:38:05Z",
+    "at": "2026-12-06T01:38:42Z",
     "url": "",
-    "what": "build #5719 on claude-3"
+    "what": "build #5715 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-06T01:28:44Z",
