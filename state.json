@@ -10199,15 +10199,8 @@
       "stop_requested": false
     },
     "5719": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47591989279",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-06T01:29:32Z",
-        "until": "2026-12-06T01:59:32Z"
-      },
       "died": 1,
       "failures": 0,
       "forced": false,
@@ -10220,10 +10213,9 @@
         "reason": "planned on sonnet",
         "trail": "es/engine/src/view_for.rs\", \"description\": \"Check view_for's Discover visibility rule\"}\n- Bash: {\"command\": \"grep -rn \\\"view_for\\\\|fn view\\\" crates/engine/src/testkit/scenario.rs | head; grep -rln \\\"view_for\\\" crates/cards/src/scripts | head -5\", \"description\": \"Find testkit view helpers used i\u2026\n- Bash: {\"command\": \"grep -n \\\"view(P2)\\\\|view(\\\" -B3 -A12 crates/cards/src/scripts/classic_plus/c071_book_of_buff.rs | head -50; grep -n \\\"pub enum PendingView\\\" -A20 crates/engine/src/wire/*.rs | head -40\"\u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn grant_keyword\\\\b\\\\|pub fn grant_keywords\\\\b\\\" -B12 -A40 crates/engine/src/effects/buff.rs | head -150\", \"description\": \"Read grant_keyword and grant_keywords\"}\n- Bash: {\"command\": \"grep -n \\\"pub fn shuffle\\\\|pub fn int\\\\b\\\" -B3 -A15 crates/engine/src/rng.rs | head -60; grep -n \\\"DISCOVER_OPTIONS\\\" crates/engine/src/config.rs\", \"description\": \"Read Rng::shuffle and \u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn random_pool_keywords\\\" -B6 -A25 crates/engine/src/effects/buff.rs | head -60; grep -n \\\"RANDOM_POOL_KEYWORDS\\\\|RANDOM_KEYWORD\\\" crates/engine/src/config.rs | head\", \"des\u2026\n- Bash: {\"command\": \"grep -n \\\"keywords\\\\|\\\\\\\"granted\\\\|granted\\\" crates/engine/src/testkit/scenario.rs | head -30\", \"description\": \"Check testkit support for granted keywords on cards\"}\n- Bash: {\"command\": \"sed -n 1,80p crates/engine/src/testkit/scenario.rs | cut -c1-220; sed -n 725,745p crates/engine/src/testkit/scenario.rs; sed -n 262,285p crates/engine/src/config.rs\", \"description\": \"Rea\u2026\n- Bash: {\"command\": \"grep -rln \\\"discover_keyword\\\" crates/cards/src/scripts | head; grep -rn \\\"fewer\\\\|none left\\\\|nothing left\\\" crates/cards/src/scripts/stinkyscape_plus/c10*.rs crates/cards/src/scripts/f\u2026\n- Bash: {\"command\": \"grep -n \\\"fn r5239004\\\\|fn r\\\\|fewer\\\\|holds\\\\|every\\\" crates/cards/src/scripts/felinors_vs_humans/c111_vicious_fledgeling.rs | head -30\", \"description\": \"See how Vicious Fledgeling test\u2026\n- Bash: {\"command\": \"grep -rn \\\"Rng::new\\\\|Rng::from\\\\|use jackioh_engine::.*Rng\\\" crates/cards/src crates/cards/tests | head -5; grep -n \\\"pub fn new\\\\|pub fn from_seed\\\\|pub fn rebuild\\\\|pub struct Rng\\\" -\u2026\n- Bash: {\"command\": \"sed -n 270,285p crates/cards/src/scripts/meditative_plus/c016_jazakus.rs; grep -n \\\"Rng\\\" crates/engine/src/lib.rs crates/engine/src/prelude.rs crates/engine/src/testkit/mod.rs | head; g\u2026\n- Bash: {\"command\": \"grep -n \\\"^ use \\\\|^use \\\" crates/cards/src/scripts/meditative_plus/c016_jazakus.rs | head; grep -rn \\\"pub use.*Rng\\\\|pub mod rng\\\\|pub use rng\\\" crates/engine/src/lib.rs crates/engine/s\u2026\n- Bash: {\"command\": \"grep -rn \\\"fn under_kept\\\" crates | head; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5719/d70e8322-58f4-4808-8678-0f9c4ad0a7ef/tasks/bf5uilfa2.output | tail -3\", \"description\u2026\n- Bash: {\"command\": \"grep -rliE \\\"superseded by|amended by|replaced by \\\\[\\\\[R\\\" spec/rulings | head -5; grep -rhoiE \\\".{80}(superseded by|amended by) \\\\[\\\\[R[0-9]+\\\\]\\\\].{40}\\\" spec/rulings | head -4; git s\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-5719/d70e8322-58f4-4808-8678-0f9c4ad0a7ef/tasks/bf5uilfa2.output | tail -5\", \"description\": \"Read the loc command's output\"}\n- Bash: {\"command\": \"grep -rn \\\"PromptOpened\\\\|ChoiceOpened\\\\|promptOpened\\\" crates/engine/src --include=*.rs | head -5; grep -n \\\"Elsewhere\\\" -B3 -A15 crates/engine/src/wire/view.rs | sed -n 1,50p | grep -n\u2026\n- Bash: {\"command\": \"sed -n 735,760p crates/engine/src/wire/events.rs; sed -n 2460,2490p crates/engine/src/view_for.rs; grep -n \\\"PROMPT_CARD_OPTION_LIMIT\\\" crates/engine/src/config.rs\", \"description\": \"Chec\u2026\n- Bash: {\"command\": \"grep -n \\\"Old-Timer Catboy\\\\|Woozy 1\\\\|1~3\\\" crates/cards/tests/cross/catalog.rs | head; grep -rn \\\"1~3\\\" crates/cards/tests crates/tools/tests apps/web/src --include=*.rs --include=*.ts\u2026\n- Bash: {\"command\": \"grep -rn \\\"Declares no numbers\\\\|Declares no\\\" crates --include=*.rs | head -5; grep -c \\\"Declares no numbers\\\" spec/08-catalog/8.14-felinors-vs-humans.md; grep -n \\\"Declares\\\" spec/08-c\u2026\n- Bash: {\"command\": \"grep -rln \\\"08-catalog\\\" crates/*/tests crates/*/src --include=*.rs 2>/dev/null | head; grep -n \\\"Engine column\\\\|Base effect\\\" crates/cards/tests/cross/*.rs | head -5\", \"description\": \"\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\nt=\\\"Old-Timer Catboy's Woozy comes with each Discover option, 1, 2 and 3, not a roll after the pick\\\"\\nwords=[w for w in re.split(r'[^A-Za-z0-9]',t) if w]\\n\u2026\n- Bash: {\"command\": \"grep -n \\\"Patch notes players read\\\" -A22 docs/issues-and-patches.md | cut -c1-400 | head -40\", \"description\": \"Read the player-note categories\"}\n- Bash: {\"command\": \"ls crates/cards/tests/ | head; ls crates/cards/tests/cross | head -5; grep -n \\\"\\\\[\\\\[test\\\\]\\\\]\\\" -A3 crates/cards/Cargo.toml | head -12; grep -n \\\"fn \\\\|numbers\\\\|digit\\\" crates/cards/\u2026\n- Bash: {\"command\": \"sed -n 568,640p crates/cards/tests/cross/chinese.rs\", \"description\": \"Read the Chinese house-style test\"}\n- Bash: {\"command\": \"grep -rn \\\"fn cjk_failures\\\" -A60 crates --include=*.rs | head -90\", \"description\": \"Read the CJK style rules\"}\n- Bash: {\"command\": \"awk 'NR>114 && /^\\\\];/ {print NR; exit}' crates/cards/src/history.rs; sed -n 2040,2052p crates/cards/src/history.rs | cut -c1-200\", \"description\": \"Find the end of the KEPT_SCRIPTS array\u2026\n- Bash: {\"command\": \"sed -n 1945,1963p crates/cards/src/history.rs | cut -c1-200\", \"description\": \"See the last rows of KEPT_SCRIPTS\"}\n- said: Now I'll write the plan file and then give the final plan.\n- Bash: {\"command\": \"cat >> .bot-plan.md <<'EOF'\\n\\n## Decisions (run 2)\\n- No engine change: nothing keys on PromptKind::Discover for this card (ai: none; shared log lines.rs:45 only words the log; view_for\u2026\n- said: ## Goal Old-Timer Catboy (FvH #81, `felinorsvshumans-081`) offers three options that each carry their own Woozy amount, one of 1, 2 and 3. The match rng deals the amounts by shuffle. Each option's label reads `Rush (+2 Woozy)` (Radiant: `Rush + Taunt (+2 Woozy)`). Picking an option grants its keywo\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-06T01:13:53Z",
       "owner_why": "handed off from `agy`: `agy` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-06T01:34:17Z",
@@ -10236,9 +10228,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-06T00:44:17Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "47591989279",
+      "run_id": "pending:e622b911-1796521059",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-06T01:13:53Z",
+      "started_at": "2026-12-06T01:38:05Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
@@ -10532,9 +10524,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-06T01:30:21Z",
+    "at": "2026-12-06T01:38:05Z",
     "url": "",
-    "what": "revise #5658 on claude-4"
+    "what": "build #5719 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-06T01:28:44Z",
