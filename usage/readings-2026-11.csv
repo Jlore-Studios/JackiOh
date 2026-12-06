@@ -47649,3 +47649,4 @@ observed_at,subscription,source,during,run_id,util_5h,resets_5h,util_7d,resets_7
 2026-11-30T23:51:51Z,claude-1,stream,call,46538748830,21,2026-12-01T02:30:00Z,,,allowed,40,,
 2026-11-30T23:53:21Z,claude-1,stream,call,46538748830,22,2026-12-01T02:30:00Z,,,allowed,40,,
 2026-11-30T23:54:36Z,claude-1,stream,call,46538748830,23,2026-12-01T02:30:00Z,,,allowed,40,,
+2026-11-29T03:55:18Z,agy,,tick,,,,100,2026-12-03T08:58:46Z,allowed,100,100,
