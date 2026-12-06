@@ -8251,7 +8251,7 @@
       "provider": "claude-6",
       "queued_at": "2026-12-06T01:37:07Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:5ed09bcc-1796596382",
+      "run_id": "47710834181",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
