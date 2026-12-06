@@ -35787,10 +35787,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "runs": [
-      "2026-12-06T05:25:52Z,47483292248,muse,muse-spark-1.3-contributor,build,5721,medium,infra,infra,,,,,,,,,,7.6,claude-1,none,cap,"
-    ]
-  },
   "version": 1
 }
