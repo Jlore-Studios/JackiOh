@@ -10240,6 +10240,23 @@
       "requested_by": "MaxGoetzmann",
       "run_id": "47594082891",
       "runs_on": "ubuntu-latest",
+      "session": {
+        "action": "build",
+        "artifact": 15971177320,
+        "artifact_bytes": 355565,
+        "artifact_name": "work",
+        "at": "2026-12-06T05:03:52Z",
+        "bytes": 444400,
+        "cwd": "/home/runner/work/_temp/work/item-5719",
+        "ended": "infra: the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5719:refs/heads/bot/issue-5719 failed (128): fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+        "head": "bf794e4ba00407121656eadd2edad16dfb0c4479",
+        "id": "f72fe5df-df0c-46cf-b941-49c7ffe9e184",
+        "kind": "build",
+        "model": "sonnet",
+        "project": "-home-runner-work--temp-work-item-5719",
+        "provider": "claude-3",
+        "run": "47594082891"
+      },
       "started_at": "2026-12-06T01:38:05Z",
       "stop_requested": false,
       "strike_log": [
