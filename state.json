@@ -10358,19 +10358,19 @@
       "interruptions": 0,
       "kind": "build",
       "live": "building",
-      "owner": "claude-3",
-      "owner_since": "2026-12-05T05:55:04Z",
-      "owner_why": "it plans it",
+      "owner": "claude-6",
+      "owner_since": "2026-12-06T00:37:00Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` its last run could not work (the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5723:r); it is left alone until 2026-12-06T01:05:06Z",
       "pending_request": false,
       "planned_at": "2026-12-05T06:33:20Z",
       "planned_by": "`claude-3` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-3",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-3",
+      "provider": "claude-6",
       "queued_at": "2026-12-06T00:15:06Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "47579219063",
+      "run_id": "pending:e0a33b5b-1796517394",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -10389,7 +10389,7 @@
         "provider": "claude-3",
         "run": "47579219063"
       },
-      "started_at": "2026-12-05T22:51:21Z",
+      "started_at": "2026-12-06T00:37:00Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5723:refs/heads/bot/issue-5723 failed (128): fatal: could not read Usernam",
@@ -10455,9 +10455,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-06T00:29:58Z",
+    "at": "2026-12-06T00:37:00Z",
     "url": "",
-    "what": "revise #5661 on claude-1"
+    "what": "build #5723 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-06T00:28:50Z",
