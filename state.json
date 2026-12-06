@@ -8214,15 +8214,8 @@
       "taken_asks": []
     },
     "5723": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47710834181",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-06T23:30:21Z",
-        "until": "2026-12-07T00:00:21Z"
-      },
       "died": 0,
       "difficulty_by": {
         "at": "2026-12-06T23:30:10Z",
@@ -8242,10 +8235,9 @@
         "reason": "planned on opus",
         "trail": "l.md | cut -c1-600\", \"description\": \"Read the journal entries\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5723; ls .harness bot/go 2>/dev/null | head -50; grep -rn \\\"cargo tests\\\" .harness bot/go --include=*.json --include=*.go --include=*.toml --include=\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5723; python3 -I -c \\\"\\nimport json;c=json.load(open('.harness/config.json'))\\nfor g in c.get('gates',[]): print(g.get('name'), g.get('timeout_minute\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5723; nproc; free -g | head -2; ls target 2>/dev/null | head; du -sh target 2>/dev/null\", \"description\": \"Check machine size and build cache\"}\n- tool error: Exit code 1 4 total used free shared buff/cache available Mem: 15 1 7 0 7 14\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5723; (start=$(date +%s); timeout 3300 cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts > /tmp/ws-test.log 2>&1; echo \\\"exi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5723; sed -n 290,320p crates/tools/src/comments.rs; sed -n 965,1000p crates/tools/src/comments.rs; grep -n \\\"fuzz-slice\\\\|ci-shards\\\" apps/web/src/ne\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5723; sed -n 555,575p apps/web/src/net/ci-scope.test.ts; echo ----; sed -n 670,700p apps/web/src/net/ci-scope.test.ts; grep -n \\\"ts_digests(\\\\|fn ts(\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5723; grep -rln \\\"ci-scope.sh\\\" crates apps e2e bot/go scripts --include=*.rs --include=*.ts --include=*.go --include=*.sh 2>/dev/null | head; ls; gr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5723; python3 -I - <<'EOF'\\nimport os,re,pathlib\\nroot=pathlib.Path('.')\\nhits={}\\nfor p in root.glob('crates/**/*.rs'):\\n if 'target' in p.parts or \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5723; sed -n 8795,8815p crates/tools/src/fuzz.rs; grep -n \\\"\\\\.github\\\" scripts/ci-scope.sh | head\", \"description\": \"Inspect the super.yml read and i\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5723; grep -n \\\"fn .*density\\\\|comment-density.json\\\" crates/tools/tests/acceptance.rs | head -5; tail -3 /tmp/ws-test.log\", \"description\": \"Find den\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5723/.bot-plan.md\", \"content\": \"# Draft plan #5723 (planner, opus) \\u2014 state\\n\\nFound:\\n- Worktree clean at base 1440e6866b; 3 earlier builds lost \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5723; grep -n \\\"scripts/\\\" scripts/ci-scope.sh | sed -n 1,200p | awk -F: '$1>200' | cut -c1-220\", \"description\": \"List scripts/ arms in ci-scope.sh b\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5723; grep -n \\\"repo_root().join\\\\|from outside its crate\\\\|CARGO_MANIFEST_DIR\\\" crates/tools/README.md docs/*.md 2>/dev/null | head; sed -n 1,60p cr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5723; sed -n 8,16p crates/tools/tests/acceptance.rs; tail -2 /tmp/ws-test.log | cut -c1-200\", \"description\": \"Read module doc for the CI scope scan\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5723; sed -n '/\\\\[workspace.lints/,/^\\\\[[a-z]/p' Cargo.toml | head -40; cat crates/tools/clippy.toml 2>/dev/null | head -20\", \"description\": \"Read wo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5723; sed -n 140,148p scripts/ci-scope.sh | cat -A | cut -c1-120 | head -3; grep -n \\\"^# - \\\\|^# [0-9]\\\" scripts/ci-scope.sh | sed -n 1,30p | cut -c1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5723; sed -n 161,200p scripts/ci-scope.sh | grep -n \\\"fuzz\\\\|scripts\\\" | cut -c1-200; tail -2 /tmp/ws-test.log | cut -c1-160\", \"description\": \"Check \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5723; sed -n 1,12p .bot-plan.md >/dev/null; ls -la --time-style=+%T /tmp/ws-test.log; date +%T; grep -c \\\"Running\\\\|test result\\\" /tmp/ws-test.log\", \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5723/.bot-plan.md\", \"content\": \"# Draft plan #5723 (planner, opus) \\u2014 state\\n\\nStatus: plan written below; waiting on the base workspace test timi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5723; grep -n '\\\\*\\\\.go\\\\|\\\\.mjs\\\\|\\\\*\\\\.sh\\\\|bot/' scripts/ci-scope.sh | cut -c1-160 | head\", \"description\": \"Check arms matching .go/.mjs/.sh\"}\n- Bash: {\"command\": \"timeout 580 bash -c 'until grep -q \\\"exit=\\\" /tmp/ws-test.log; do sleep 20; done'; date +%T; grep -E \\\"test result|Running|exit=\\\" /tmp/ws-test.log | tail -4 | cut -c1-160\", \"description\u2026\n- Bash: {\"command\": \"tail -c 400 /tmp/ws-test.log; echo; date +%T\", \"description\": \"Show the end of the test log\"}\n- Bash: {\"command\": \"timeout 580 bash -c 'until grep -q \\\"exit=\\\" /tmp/ws-test.log; do sleep 20; done'; date +%T; grep -aE \\\"test result|Running|exit=\\\" /tmp/ws-test.log | tail -3 | cut -c1-160\", \"descriptio\u2026\n- Bash: {\"command\": \"timeout 580 bash -c 'until grep -q \\\"exit=\\\" /tmp/ws-test.log; do sleep 20; done'; date +%T; grep -aE \\\"Finished|exit=|FAILED|failed\\\" /tmp/ws-test.log | head -5 | cut -c1-160; grep -aE \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5723; cat >> .bot-plan.md <<'EOF'\\n\\nTiming (base, this 4-core runner): `cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts`\\\u2026\n- Bash: {\"command\": \"timeout 580 bash -c 'until grep -q \\\"exit=\\\" /tmp/ws-test.log; do sleep 20; done'; date +%T; grep -aE \\\"exit=|^test result: FAILED|failures:\\\" /tmp/ws-test.log | head -5 | cut -c1-160; g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5723; git status --porcelain | head; cat >> .bot-plan.md <<'EOF'\\nResult: exit=0 secs=2611 (43.5 min, all green) on base; wire dir clean. So the gate\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"the bot's step-up rating of hard stands, since a planner may not lower it; on the rule's lines alone this would be medium (three tooling files, no engine, AI, migration or cross-crate design)\"} --> ## Goal A pull request that changes only `scripts/comments-g\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-06T00:37:00Z",
       "owner_why": "handed off from `claude-3`: `claude-3` its last run could not work (the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5723:r); it is left alone until 2026-12-06T01:05:06Z",
@@ -8258,9 +8250,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-06T01:37:07Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "47710834181",
+      "run_id": "pending:b83512ea-1796601540",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-06T22:33:30Z",
+      "started_at": "2026-12-06T23:59:28Z",
       "stop_requested": false,
       "strike_log": [],
       "strikes": 0,
@@ -8323,9 +8315,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-06T23:52:13Z",
+    "at": "2026-12-06T23:59:28Z",
     "url": "",
-    "what": "revise #5661 on claude-1"
+    "what": "build #5723 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-06T23:51:03Z",
