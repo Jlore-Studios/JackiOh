@@ -9983,7 +9983,7 @@
     "5694": {
       "action": "build",
       "asks": [],
-      "died": 2,
+      "died": 0,
       "failures": 0,
       "forced": false,
       "handoff": {
