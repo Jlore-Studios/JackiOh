@@ -9983,7 +9983,7 @@
     "5694": {
       "action": "build",
       "asks": [],
-      "died": 1,
+      "died": 2,
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -10008,7 +10008,7 @@
       "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "claude-7",
-      "queued_at": "2026-12-05T19:13:07Z",
+      "queued_at": "2026-12-06T01:22:11Z",
       "requested_by": "jgoetzmann",
       "run_id": "47578507591",
       "runs_on": "ubuntu-latest",
