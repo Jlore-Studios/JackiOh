@@ -35689,5 +35689,10 @@
     "issue": 2890,
     "pinned": true
   },
+  "usage_spool": {
+    "runs": [
+      "2026-12-06T00:44:28Z,47456372416,agy,gemini-3.8-flash-high,plan,5719,medium,infra,infra,,,,,,,,,,2066.3,,none,,"
+    ]
+  },
   "version": 1
 }
