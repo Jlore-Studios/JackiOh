@@ -10324,7 +10324,7 @@
     "5721": {
       "action": "build",
       "asks": [],
-      "died": 0,
+      "died": 1,
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -10349,7 +10349,7 @@
       "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "muse",
-      "queued_at": "2026-12-05T05:12:30Z",
+      "queued_at": "2026-12-06T05:25:39Z",
       "requested_by": "MaxGoetzmann",
       "run_id": "47483292248",
       "runs_on": "night-vm-muse-fill",
