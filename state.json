@@ -10143,7 +10143,7 @@
     "5715": {
       "action": "build",
       "asks": [],
-      "died": 1,
+      "died": 2,
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -10168,7 +10168,7 @@
       "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "claude-8",
-      "queued_at": "2026-12-06T00:44:45Z",
+      "queued_at": "2026-12-06T02:47:06Z",
       "requested_by": "MaxGoetzmann",
       "run_id": "47594135185",
       "runs_on": "ubuntu-latest",
