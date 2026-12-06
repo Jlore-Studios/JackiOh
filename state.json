@@ -10169,16 +10169,16 @@
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
-      "owner": "agy",
-      "owner_since": "2026-12-05T00:42:53Z",
-      "owner_why": "it plans it",
+      "owner": "claude-3",
+      "owner_since": "2026-12-06T01:13:53Z",
+      "owner_why": "handed off from `agy`: `agy` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-06T01:34:17Z",
       "pending_request": false,
-      "provider": "agy",
+      "provider": "claude-3",
       "queued_at": "2026-12-06T00:44:17Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "47456372416",
-      "runs_on": "night-vm-agy",
-      "started_at": "2026-12-05T00:42:53Z",
+      "run_id": "pending:b3d4b25e-1796519609",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-06T01:13:53Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
@@ -10475,9 +10475,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-06T01:06:45Z",
+    "at": "2026-12-06T01:13:53Z",
     "url": "",
-    "what": "revise #5661 on claude-1"
+    "what": "plan #5719 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-06T01:05:40Z",
