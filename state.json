@@ -10336,7 +10336,7 @@
     "5723": {
       "action": "build",
       "asks": [],
-      "died": 1,
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-05T06:33:17Z",
         "difficulty": "medium",
