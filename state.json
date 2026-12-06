@@ -35722,6 +35722,9 @@
     "readings": [
       "2026-12-06T01:17:26Z,claude-8,ping,before,47592047887,2,2026-12-06T03:30:00Z,,,allowed,85,,",
       "2026-12-06T01:17:44Z,claude-8,stream,call,47592047887,3,2026-12-06T03:30:00Z,,,allowed,85,,"
+    ],
+    "runs": [
+      "2026-12-06T01:19:01Z,47592047887,claude-8,opus,plan,5715,medium,planned,,1.5,24,11776,568325,0.4055,2,3,,,29.8,muse,fresh,other,1"
     ]
   },
   "version": 1
