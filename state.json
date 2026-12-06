@@ -10448,7 +10448,7 @@
       "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "claude-6",
-      "queued_at": "2026-12-06T00:15:06Z",
+      "queued_at": "2026-12-06T01:37:07Z",
       "requested_by": "jgoetzmann-bot",
       "run_id": "47588711724",
       "runs_on": "ubuntu-latest",
