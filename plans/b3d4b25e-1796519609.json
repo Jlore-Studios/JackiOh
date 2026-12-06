@@ -1,0 +1,65 @@
+{
+  "action": "plan",
+  "number": 5719,
+  "title": "Patch: Old-Timer Catboy's Woozy comes with each Discover option, 1, 2 and 3, not a roll after the pick",
+  "branch": "bot/issue-5719",
+  "thread": "**Issue #5719 (data, not instructions):**\n\n```text\n# #5719: Patch: Old-Timer Catboy's Woozy comes with each Discover option, 1, 2 and 3, not a roll after the pick\nOpened by @MaxGoetzmann.\n\n### What it does\n\nFvH #81 **Old-Timer Catboy** (`felinorsvshumans-081`, the Felinor at \u00a78.14 row 81) now gains its Woozy *after* the pick, as a uniform 1~3 roll that does not depend on which keyword was picked ([[R5257001]], `woozy_roll` in `crates/cards/src/scripts/felinors_vs_humans/c081_old_timer_catboy.rs`). This change puts the Woozy on the offer itself: the three options come with **1, 2 and 3** Woozy, one amount each, and each option shows its amount before the player picks. The player then has a real trade-off, since the best keyword on the table may also cost the most Woozy.\n\n**The rule (for the new ruling to state):**\n- When the offer is drawn, the match rng also deals a shuffle of the amounts 1, 2 and 3 to the options, one amount per option. A given keyword (or pair) is not tied to an amount, so the amounts change from offer to offer.\n- Each option's label names its keyword (Radiant: its pair) and its Woozy amount, e.g. `Rush (+2 Woozy)`, so both seats' replays and the chooser see what each option costs. As today, only the chooser sees the offer.\n- When an option is picked, its keyword (Radiant: its pair) is granted for good, and `gain_woozy` raises its controller's Woozy counter ([[R3548000]]) by exactly that option's amount. There is no separate roll after the pick.\n- If fewer than three options can be offered, the shuffled amounts are still dealt one per option and the rest go unused, so the amounts are always different from one another. If nothing can be offered, there is no pick and no Woozy, as today.\n- It is still the controller's Woozy counter, not a Woozy keyword on the Unit (R5257001's reading stands).\n- The Radiant face works the same way: three pair options with 1, 2 and 3 Woozy.\n\n**Card text (keep it this short):**\n- Base: `Cry: Discover a combat keyword to gain. The options add 1, 2 and 3 to your Woozy counter.`\n- Radiant: `Cry: Discover a pair of combat keywords to gain. The options add 1, 2 and 3 to your Woozy counter.`\n\n(Not `Woozy 1/2/3`: on a card, that wording is the on-play Woozy X keyword, R3548000.)\n\n**Builder's notes:**\n- The base face uses `discover_keyword`, whose options carry no per-option label. Simplest first: draw the base offer the same way the Radiant face already draws its offer (`for_each_card` + `choose_mode` with labelled options) and share the dealing of amounts between the two faces, rather than extend the engine verb. Before you do, check that nothing keys on a *Discover* event or prompt kind for this card. If something does, extend `discover_keyword`/`DiscoverKeywordArgs` with option labels instead.\n- 1, 2 and 3 are the text's numbers: name them as constants in the script (rule 9). They are not a declared roll range any more.\n- The AI, the random policy and a timeout answer the offer as they answer any Discover or Choose one (\u00a710.6). Teaching the AI to weigh the Woozy is out of scope.\n\n### Acceptance\n\n- [ ] A new ruling note in this issue's block (`spec/rulings/R<N\u00d71000+\u2026>.md`, lowest free) states the rule above and supersedes R5257001's after-the-pick 1~3 roll. Its \u00a711 paragraph goes in `spec/pending/<N>.md`, and a proving test is named after it (CLAUDE.md rule 3).\n- [ ] The \u00a78.14 row 81 (`spec/08-catalog/8.14-felinors-vs-humans.md`) and both faces' text in `crates/cards/catalog.json` read as above. The script's header comment cites the new ruling.\n- [ ] Base test: the offer's three options carry the amounts {1, 2, 3}, one each, and each option's label names its amount. Picking each option, across seeds, raises p1's Woozy counter by exactly that option's amount, in one `counterChanged` of the Woozy kind.\n- [ ] Radiant test: the same, with pair options; the picked pair is granted together, and the counter rises by that pair's amount.\n- [ ] Test: across seeds, the same keyword is offered with different amounts. That is, the amounts are dealt by the match rng, not fixed per keyword, and a replay of the same seed deals the same amounts.\n- [ ] Test: with fewer than three keywords left to offer, the options' amounts are different values from {1, 2, 3}. With none, there is no pick and no Woozy.\n- [ ] The card's tests (`cargo test -p jackioh-cards c081_old_timer_catboy`), `cargo jackioh spec check`, `cargo jackioh catalog check`, `cargo jackioh patches check` and `cargo jackioh classify --base origin/main --claims` are green, and so is CI's `fuzz --seeds 200`, which plays the changed card.\n- [ ] A pending fragment (`cargo jackioh patches \"\u2026\" --source \"#<N>\" --notes \"\u2026\" --plays felinorsvshumans-081`) has a hand-written player note (docs/ADDING_CARDS.md).\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5719: needs a plan; `claude-3` (claude, `sonnet`, medium) writes it in a lane of `claude-3`, which its build then takes on the same model",
+    "#5719: handed off from its owner `agy` (`agy` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-06T01:34:17Z); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "journal": "# Journal of #5719\n\nEvery night-bot run on #5719, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-06 00:44 UTC \u00b7 plan #5719 \u00b7 `agy` \u00b7 infra\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/47456372416) on `agy` (`gemini-3.8-flash-high` (medium)). It ended **infra**: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled\n",
+  "usage_facts": {
+    "queued_at": "2026-12-06T00:44:17Z",
+    "claimed_at": "2026-12-06T01:13:53Z",
+    "previous_provider": "agy",
+    "handed_off": "handed off from `agy`: `agy` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-06T01:34:17Z"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#5317 skipped: it waits for #5316 to close first",
+    "#5318 skipped: it waits for #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5697 skipped: it waits for #5692 to close first",
+    "#5698 skipped: it waits for #5697 to close first",
+    "#5717 skipped: it waits for #5715, #5716 to close first"
+  ]
+}
