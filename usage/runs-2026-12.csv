@@ -333,3 +333,6 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-06T00:44:56Z,47456292792,muse,muse-spark-1.3-contributor,plan,5715,medium,infra,infra,,,,,,,,,,2091.7,,none,,
 2026-12-06T00:45:24Z,47456217783,muse,muse-spark-1.3-contributor,plan,5705,medium,infra,infra,,,,,,,,,,3063.1,,none,,
 2026-12-06T00:45:52Z,47456143473,muse,muse-spark-1.3-contributor,plan,5692,medium,infra,infra,,,,,,,,,,3183.2,,none,,
+2026-12-06T01:19:01Z,47592047887,claude-8,opus,plan,5715,medium,planned,,1.5,24,11776,568325,0.4055,2,3,,,29.8,muse,fresh,other,1
+2026-12-06T01:14:08Z,47578507591,claude-7,sonnet+opus,build,5694,medium,infra,infra,90.3,4,496,134866,1.3764,8,12,,,210.5,claude-7,fresh,,1
+2026-12-06T01:25:47Z,47591989279,claude-3,opus,plan,5719,medium,planned,,8,106,46255,4762585,1.45,5,9,,,29.6,agy,fresh,other,1
