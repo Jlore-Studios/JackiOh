@@ -11827,6 +11827,11 @@
   "planning": null,
   "providers": {
     "agy": {
+      "infra": {
+        "at": "2026-12-06T00:44:17Z",
+        "reason": "the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled",
+        "streak": 1
+      },
       "refused_until": "2026-12-03T09:02:18Z",
       "spent": [
         {
