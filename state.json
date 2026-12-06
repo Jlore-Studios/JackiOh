@@ -10164,6 +10164,10 @@
       "runs_on": "night-vm-agy",
       "started_at": "2026-12-05T00:42:53Z",
       "stop_requested": false,
+      "strike_log": [
+        "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
+      ],
+      "strikes": 1,
       "taken_asks": []
     },
     "5720": {
