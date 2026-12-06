@@ -8250,7 +8250,7 @@
       "provider": "claude-6",
       "queued_at": "2026-12-06T01:37:07Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:b83512ea-1796601540",
+      "run_id": "47719446008",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-06T23:59:28Z",
       "stop_requested": false,
