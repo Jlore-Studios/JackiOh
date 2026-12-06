@@ -35760,6 +35760,9 @@
       "2026-12-06T00:41:08Z,claude-6,ping,before,47588711724,2,2026-12-06T03:50:00Z,,,allowed,50,,",
       "2026-12-06T00:41:40Z,claude-6,stream,call,47588711724,3,2026-12-06T03:50:00Z,,,allowed,50,,",
       "2026-12-06T00:57:36Z,claude-6,stream,call,47588711724,3,2026-12-06T03:50:00Z,,,allowed,50,,"
+    ],
+    "runs": [
+      "2026-12-06T01:32:15Z,47588711724,claude-6,sonnet+opus,build,5723,medium,infra,infra,16.2,32,12323,703620,0.3664,2,3,,,21.9,claude-3,fresh,cap,1"
     ]
   },
   "version": 1
