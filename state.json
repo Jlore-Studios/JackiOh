@@ -10201,6 +10201,13 @@
     "5719": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "47591989279",
+        "model": "sonnet",
+        "provider": "claude-3",
+        "since": "2026-12-06T01:29:32Z",
+        "until": "2026-12-06T01:59:32Z"
+      },
       "died": 1,
       "failures": 0,
       "forced": false,
