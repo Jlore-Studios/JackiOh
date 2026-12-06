@@ -10115,6 +10115,7 @@
     "5715": {
       "action": "plan",
       "asks": [],
+      "died": 1,
       "failures": 0,
       "forced": false,
       "in_lane": true,
@@ -10126,7 +10127,7 @@
       "owner_why": "it plans it",
       "pending_request": false,
       "provider": "muse",
-      "queued_at": "2026-12-03T13:50:30Z",
+      "queued_at": "2026-12-06T00:44:45Z",
       "requested_by": "MaxGoetzmann",
       "run_id": "47456292792",
       "runs_on": "night-vm-muse",
