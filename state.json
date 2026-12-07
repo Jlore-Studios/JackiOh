@@ -6609,7 +6609,7 @@
       "taken_asks": []
     },
     "5829": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "forced": false,
@@ -6624,11 +6624,11 @@
       },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "onto": "bot/issue-5825",
-      "owner": "muse-2",
-      "owner_since": "2026-12-07T22:01:01Z",
-      "owner_why": "it plans it",
+      "owner": "claude-8",
+      "owner_since": "2026-12-07T22:28:22Z",
+      "owner_why": "handed off from `muse-2`: it could not take it",
       "part_of": 5825,
       "pending_request": false,
       "planned_at": "2026-12-07T22:24:19Z",
@@ -6636,12 +6636,12 @@
       "planned_by_id": "muse-2",
       "planned_model": "muse-spark-1.3-contributor",
       "planned_tier": "medium",
-      "provider": "muse-2",
+      "provider": "claude-8",
       "queued_at": "2026-12-07T21:18:43Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47929371290",
+      "run_id": "pending:40f50a6c-1796682469",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-07T22:01:01Z",
+      "started_at": "2026-12-07T22:28:22Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -7015,9 +7015,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T22:27:36Z",
+    "at": "2026-12-07T22:28:22Z",
     "url": "",
-    "what": "build #5828 on claude-7"
+    "what": "build #5829 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-07T22:09:45Z",
