@@ -8704,15 +8704,8 @@
       }
     },
     "5759": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47798056660",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-07T10:41:39Z",
-        "until": "2026-12-07T11:11:39Z"
-      },
       "difficulty_by": {
         "at": "2026-12-07T10:41:25Z",
         "difficulty": "medium",
@@ -8731,10 +8724,9 @@
         "reason": "planned on sonnet",
         "trail": "modules | grep -v \\\"^./spec/history\\\\|^\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5759; grep -n \\\"typecheck\\\\|\\\\\\\"lint\\\\|test:component\\\" e2e/package.json; sed -n 175,215p apps/web/src/together/together.css | head -5; ls e2e/node_m\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5759/apps/web/src; grep -rn \\\"<PatchNotes\\\\|PatchNotes\\\\b\\\" --include=*.tsx . | grep -v \\\"test\\\\.\\\" | grep -v \\\"^./patches/PatchNotes.tsx\\\" | head -5\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5759; ls e2e/node_modules 2>&1 | head -3; (timeout 300 pnpm --dir e2e typecheck:component > /tmp/plan-measure/tc.log 2>&1; echo \\\"exit $?\\\" >> /tmp/p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5759/apps/web/src; grep -n \\\"drawer\\\\|FriendsDrawer\\\\|navigate\\\\|paths.together\\\\|matchMedia\\\\|mode\\\" together/FriendsButton.tsx | head -40\"}\n- Bash: {\"command\": \"sleep 45; cat /tmp/plan-measure/tc.log 2>/dev/null | tail -5\", \"description\": \"Check typecheck baseline output\"}\n- tool error: <tool_use_error>Blocked: sleep 45 followed by: cat /tmp/plan-measure/tc.log tail -5. To wait for a condition, use Monitor with an until-loop (e.g. `until <check>; do sleep 2; done`). To wait for a co\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5759/apps/web/src; sed -n 1,20p together/FriendsButton.tsx; sed -n 60,150p together/FriendsButton.tsx\"}\n- Bash: {\"command\": \"cat /tmp/plan-measure/tc.log | tail -8\", \"description\": \"Read typecheck baseline log\"}\n- Bash: {\"command\": \"grep -n \\\"exit\\\\|error TS\\\\|Cypress\\\" /tmp/plan-measure/tc.log | head; wc -l /tmp/plan-measure/tc.log; cd /home/runner/work/_temp/work/item-5759 && git status --short | head\", \"descripti\u2026\n- Bash: {\"command\": \"ps aux | grep -E \\\"pnpm|cypress|tsc\\\" | grep -v grep | head -5; ls ~/.cache/Cypress 2>&1 | head; ls /home/runner/work/_temp/work/item-5759/e2e/node_modules 2>&1 | head -3; cd /home/runne\u2026\n- Bash: {\"command\": \"until grep -q \\\"^exit\\\" /tmp/plan-measure/tc.log; do sleep 3; done; tail -5 /tmp/plan-measure/tc.log\", \"description\": \"Wait for baseline typecheck to finish\", \"timeout\": 320000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5759/apps/web/src; grep -n \\\"font\\\" tabs/tabs.css | sed -n 1,12p; grep -n \\\"font\\\" dungeon/stats/dungeon-stats.css | head -5; grep -n \\\"font-size: va\u2026\n- Bash: {\"command\": \"grep -c \\\"error TS\\\" /tmp/plan-measure/tc.log; grep \\\"error TS\\\" /tmp/plan-measure/tc.log | sed -E 's/\\\\(.*error (TS[0-9]+): (.{0,60}).*/ \\\\1 \\\\2/' | sort | uniq -c | sort -rn | head -8;\u2026\n- Bash: {\"command\": \"git status --short | head -5; echo ---; ls ~/.cache/Cypress/16.1.0 | head -3\", \"description\": \"Confirm git status clean\"}\n- said: Eleven under-16px field groups, plus one cascade-order unsure. The confirmed ones are first. Everything resolved from the CSS, and I ran nothing in a browser. A no-font control takes the browser default of about 13.33px. iOS's own default may differ slightly, but it is under 16px either way. **Conf\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5759/apps/web/src; grep -n \\\"app-shell--wide\\\" index.css | head -5; grep -n \\\"^\\\\.lobby {\\\" -A 8 routes/lobby.css | head -14; grep -n \\\"\\\\.tavern\\\\.a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5759/apps/web/src; sed -n 90,112p tabs/tabs.css; echo ----; sed -n 1,15p game/leanNewest.css; sed -n 30,70p game/leanNewest.css; echo ----; sed -n 28\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5759/apps/web/src; sed -n 128,150p together/together.css; sed -n 436,475p together/together.css; sed -n 45,70p together/FriendRows.tsx; sed -n 105,12\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5759/apps/web/src; sed -n 200,222p settings/settings.css; grep -n \\\"@media\\\" settings/settings.css; sed -n 100,125p audio/audio.css; grep -n \\\"@media\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5759/apps/web/src; sed -n 195,215p replay/ShareGif.tsx; grep -n \\\"replay-gif\\\" replay/replay.css | head; sed -n 70,90p cards/inspect/VoicePreview.tsx\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5759/apps/web/src; grep -rn \\\"token-card-choice\\\" --include=*.css . | head -4; grep -n \\\"replay-gif-panel\\\" -A 12 replay/replay.css | head -30; grep \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5759/apps/web/src; sed -n 995,1012p lobby/LobbyScreen.tsx | head -20; grep -n \\\"lobby-join-card\\\\|^\\\\.lobby-card\\\" lobby/lobby.css routes/lobby.css |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5759/apps/web/src; grep -n \\\"lobby-card\\\\|lobby-join\\\\|lobby-select\\\\|lobby-screen {\\\" lobby/lobby.css | head; sed -n 180,198p lobby/lobby.css; grep \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5759/apps/web/src; sed -n 124,140p dungeon/start/StartScreen.test.tsx; grep -n \\\"export function useDungeon\\\" -A 12 dungeon/store.ts | head -24; grep\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5759/apps/web/src; for s in \\\"stats-select\\\" \\\"settings-select\\\" \\\"audio-controls__row select\\\" \\\"lean-newest__input\\\" \\\"together-field\\\" \\\"dungeon-s\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5759/.bot-plan.md\", \"content\": \"<!-- bot: {\\\"difficulty\\\": \\\"medium\\\", \\\"why\\\": \\\"Client stylesheets and tests only: no engine, AI, cross-crate contra\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5759/apps/web/src; grep -n \\\"function Setup\\\" -A 6 dungeon/start/StartScreen.tsx | head -12; awk 'NR>=215 && NR<=330 && /\\\\{.*\\\\? \\\\(|: null\\\\}|<sect\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5759/.bot-plan.md\", \"old_string\": \"`cy.get(ts(dungeonTestid.preset(\\\"first-charge\\\"))).click()` as `StartScreen.test.tsx` does, \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client stylesheets and tests only: no engine, AI, cross-crate contract or migration, about 16 files, under the 40-file line.\"} --> ## Goal On a phone (`(pointer: coarse), (max-width: 600px)`), every field the issue names computes to `var(--type-lg)` (16 px\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-07T10:14:00Z",
       "owner_why": "it plans it",
@@ -8747,9 +8739,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-07T10:08:53Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "47798056660",
+      "run_id": "pending:ff730eb4-1796640295",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-07T10:14:00Z",
+      "started_at": "2026-12-07T10:45:43Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -9316,9 +9308,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T10:44:37Z",
+    "at": "2026-12-07T10:45:43Z",
     "url": "",
-    "what": "review #5765 on claude-4"
+    "what": "build #5759 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-07T10:21:11Z",
