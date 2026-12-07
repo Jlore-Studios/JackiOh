@@ -10039,6 +10039,14 @@
           "claude": "strong"
         }
       }
+    },
+    "5814": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-07T17:30:40Z",
+      "issue": 5317,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
