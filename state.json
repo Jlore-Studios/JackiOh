@@ -8380,6 +8380,14 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "5739": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-07T03:08:50Z",
+      "issue": 5723,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
