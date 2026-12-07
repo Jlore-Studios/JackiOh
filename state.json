@@ -34528,17 +34528,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "2": {
-        "area": "client",
-        "count": 2,
-        "last_run": "2026-12-07T12:27:05Z",
-        "provider": "claude-6",
-        "rejudge": [],
-        "run_id": "47820213513",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "taken_asks": []
   },
   "usage": null,
