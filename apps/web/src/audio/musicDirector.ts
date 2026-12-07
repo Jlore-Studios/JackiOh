@@ -1,9 +1,7 @@
-// The music director (SPEC §10.11, R631; musicPlan.ts) follows one board and only the viewer's own
-// screen (R203). It applies after the board settles and switches stations at readable cards' R204
-// moments; a hidden card counts as it reveals, never as it is set (R2722002). No card plays a theme
-// (R822000): a readable Legendary's or Mythic's intro (R1350) is its music, and R1351 stops it on
-// result, hand-over, dynamic off or exit. R3332002: the intro is the card's sting too; with dynamic
-// music off or the music at zero, its opening plays as the sting instead (`playSting`).
+// The music director (SPEC §10.11, R631; musicPlan.ts) follows one board, the viewer's screen (R203),
+// switching stations at readable cards' R204 moments; a hidden card counts as it reveals (R2722002). No
+// themes (R822000): a Legendary's or Mythic's intro (R1350) is its music; R1351 stops it on result,
+// hand-over, dynamic off or exit. R3332002: with dynamic music off or at zero, its opening stings instead.
 
 import type { GameEvent, PlayerId, PlayerView } from "@jackioh/shared";
 import { HERO_HEALTH } from "@jackioh/engine/config";
@@ -58,10 +56,7 @@ export type MusicDirectorOptions = {
   subscribeSettings?: (listener: (s: AudioSettings) => void) => () => void;
   /** The rotation the match whose first view this is uses (default: `rotationFor`). */
   rotation?: (first: PlayerView) => number;
-  /**
-   * R4606000: one object per match; remounts under the same key share its rotation and skip the
-   * fresh-match reset and sting. Absent, every mount is a new match.
-   */
+  /** R4606000: one per match; remounts under it share the rotation and skip the reset and sting. */
   musicKey?: object;
 };
 
@@ -69,10 +64,7 @@ export const LOW_HEALTH_AT = Math.floor(HERO_HEALTH * MUSIC_LOW_HEALTH_FRACTION)
 
 const rotations = new WeakMap<PlayerView, number>();
 
-/**
- * The device's counter, moved on once per match. A board that mounts twice on the same first view
- * (React's StrictMode does, in development) gets the same rotation rather than moving it twice.
- */
+/** The device's counter, moved once per match; a StrictMode double mount on one first view reuses it. */
 export function rotationFor(first: PlayerView): number {
   const known = rotations.get(first);
   if (known !== undefined) return known;
@@ -84,11 +76,7 @@ export function rotationFor(first: PlayerView): number {
 const keyRotations = new WeakMap<object, number>();
 const startedMusicKeys = new WeakSet<object>();
 
-/**
- * R4606000: the device's counter, moved on once per match key. Boards remounting under the same
- * key (a replay step, a co-op portal flip) share one rotation: the first mount moves it on, later
- * ones reuse it.
- */
+/** R4606000: the counter, moved once per match key; remounts (a replay step, a portal flip) reuse it. */
 function rotationForKey(key: object): number {
   const known = keyRotations.get(key);
   if (known !== undefined) return known;
@@ -97,19 +85,15 @@ function rotationForKey(key: object): number {
   return n;
 }
 
-/**
- * The card a cast names and who cast it, at R204's moments (a trap's at its first firing, `fired`);
- * R2722002: a Cloaked card's at its firing too, never at its face-down set.
- */
+/** The card a cast names and its caster at R204's moments; a trap or (R2722002) Cloaked card's at its firing. */
 function castOf(event: GameEvent, lines: CardAudioTable, fired: Set<string>): { defId: string; player: PlayerId } | null {
   if (event.type === "cardPlayed") {
-    // A trap's play is its set, face down: it is cast when it fires. R2722002: so is a Cloaked card's
-    // set (its fresh id's `formerId`, or the sentinel), whatever its own kind.
+    // A face-down set is cast when it fires; R2722002: so is a Cloaked card's (`formerId` or sentinel).
     if (isFaceDownSet(event)) return null;
     return entryFor(lines, event.defId)?.kind === "trap" ? null : { defId: event.defId, player: event.player };
   }
   if (event.type === "trapFired") {
-    // R2657001: a Field Trap firing again (`again`) reveals nothing, even to a director that missed its first firing.
+    // R2657001: a Field Trap firing `again` reveals nothing.
     if (!firstReveal(event) || fired.has(event.instanceId)) return null;
     fired.add(event.instanceId);
     return { defId: event.defId, player: event.controller };
@@ -117,10 +101,7 @@ function castOf(event: GameEvent, lines: CardAudioTable, fired: Set<string>): { 
   return null;
 }
 
-/**
- * R1350: a Unit an effect put onto the field without playing it (a token, a copy, Recruit, Reborn),
- * which R204 gives its play line on its `summoned`: on a units row, readable, and no play of it heard.
- */
+/** R1350: a readable Unit put onto a units row without a play (token, copy, Recruit, Reborn), voiced per R204. */
 function arrivalOf(event: GameEvent, playedUnits: ReadonlySet<string>): string | null {
   if (event.type !== "summoned" || event.row !== "units" || event.defId === HIDDEN_DEF_ID) return null;
   return playedUnits.has(event.instanceId) ? null : event.defId;
@@ -158,8 +139,7 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
 
   function push(): void {
     if (disposed || viewer === null) return;
-    // #4158: until the music manifest loads, the board asks for nothing (the menu theme plays on) and keeps
-    // its opening sting for the push the tables' arrival makes.
+    // #4158: ask nothing until the music manifest loads; keep the opening sting for then.
     const manifest = getManifest();
     if (manifest === undefined) return;
     const dynamic = settings().dynamicMusic;
@@ -180,10 +160,7 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
     if (result !== null) sink.stopIntro();
   }
 
-  /**
-   * R1350: the intros of the cards in the viewer's own hand (every one readable), fetched ahead once
-   * each; R3332002: with dynamic music off too, since a card's sting is its intro's opening.
-   */
+  /** R1350: the viewer's hand's intros, fetched ahead once; R3332002: also with dynamic music off (stings). */
   function preloadHand(view: PlayerView): void {
     if (!Array.isArray(view.you.hand)) return;
     const ids: string[] = [];
@@ -206,8 +183,7 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
       latest = view;
       if (viewer === null) {
         rotation = rotationOf(view);
-        // R4606000: only the key's first mount resets the resume points and asks for the
-        // match-start sting; a remount under the same key continues the track it was playing.
+        // R4606000: only the key's first mount resets resume points and asks for the sting.
         const fresh = key === undefined ? true : !startedMusicKeys.has(key);
         if (key !== undefined) startedMusicKeys.add(key);
         if (fresh) sink.resetResume();
@@ -241,9 +217,8 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
       const cards = getCards();
       const cast = castOf(event, lines, fired);
       if (cast !== null && event.type === "cardPlayed" && entryFor(lines, cast.defId)?.kind === "unit") playedUnits.add(event.instanceId);
-      // R1350: the card's intro first, so the station it may switch to comes in under it. R3332002: the
-      // intro is the card's sting too, so where it will not play (dynamic music off, the music at zero)
-      // its opening stings on the effects bus instead.
+      // R1350: the intro first, so a station switch comes in under it. R3332002: where it will not
+      // play (dynamic off, music at zero) its opening stings instead.
       const opens = cast?.defId ?? arrivalOf(event, playedUnits);
       const intro = opens === null ? undefined : cards[opens]?.intro;
       const { dynamicMusic, music } = settings();

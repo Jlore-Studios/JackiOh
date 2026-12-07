@@ -44,10 +44,7 @@ export function cueCard(lookup: CardLookup | null, defId: string): CueCard | und
   return card;
 }
 
-/**
- * R2095000: `silent` feeds no audio at all, for the Duos both-boards view's teammate board, so two
- * mounted boards play only the own duel's cues. The hook is still called; only its effects return early.
- */
+/** R2095000: `silent` (the Duos teammate board) feeds no audio; the hook still runs, its effects return early. */
 export function useGameAudio(
   runner: AnimationQueue,
   view: PlayerView,
@@ -70,10 +67,8 @@ export function useGameAudio(
   const hapticsRef = useRef<Haptics | null>(null);
   hapticsRef.current ??= sharedHaptics();
   const haptics = hapticsRef.current;
-  // R5633000: one scope per mounted board that is not silent. The director sends through a
-  // stable forwarder that reads the current scope, so cues always land on this board's scope and
-  // `close()` on unmount cuts the voice lines and effects this board started. `??=` keeps the
-  // render-phase lazy init the hooks rules allow; a silent board opens none and returns null.
+  // R5633000: one scope per non-silent board, reached through a stable forwarder so `close()` on unmount
+  // cuts what this board started. `??=` is the render-phase lazy init the hooks rules allow.
   const scopeRef = useRef<AudioScope | null>(null);
   const boardScope = silent ? null : (scopeRef.current ??= getAudioEngine().scope());
   const sinkRef = useRef<SoundSink | null>(null);
@@ -199,8 +194,7 @@ export function useGameAudio(
     });
   }, [view, soundTables, silent]);
 
-  // R5633000: a board that leaves cuts the voice lines and effects it started. Re-run recreates
-  // after StrictMode's simulated unmount; a silent board opens none and returns null.
+  // R5633000: a leaving board cuts what it started; re-run recreates after StrictMode's unmount.
   useEffect(() => {
     if (scopeRef.current === null && !silent) scopeRef.current = getAudioEngine().scope();
     return () => {

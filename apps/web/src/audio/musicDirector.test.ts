@@ -1,7 +1,6 @@
-// R631 (SPEC §10.11 "Music"): the game's music director follows the viewer's own view, switches station
-// at the moment R204 gives a readable card's cast line, and opens a match on its sting. R822000: no card
-// plays a theme. R1350, R1351: a Legendary's or a Mythic's intro at its card's moment, and what cuts it;
-// R2722002: a hidden card's at its reveal. R3332002: where the intro will not play, its opening stings.
+// R631 (SPEC §10.11 "Music"): the music director follows the viewer's view, switches station at R204's
+// moment, opens on a sting. R822000: no themes. R1350, R1351: intros and their cuts; R2722002: a hidden
+// card's at its reveal. R3332002: where the intro will not play, its opening stings.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -125,7 +124,7 @@ describe("R631 a match's music opens on its station", () => {
     r.director.onView(opening());
     expect(r.last()).toEqual({ track: "tavern-2", intro: "tavern-start", opponentTurn: false });
     expect(r.resets).toBe(1);
-    // The sting and the in-game track are asked for; the urgency track and the result stings are fetched ahead.
+    // The sting and in-game track are asked for; urgency and result stings are fetched ahead.
     expect(r.preloads[0]).toEqual(["tavern-danger", "victory", "defeat", "draw"]);
   });
 
@@ -605,7 +604,7 @@ describe("R1351 what cuts an intro short", () => {
 
 describe("R3332002 a Legendary's or a Mythic's sting is its own intro", () => {
   const firing = (defId: string, instanceId: string): GameEvent => ({ type: "trapFired", instanceId, defId, controller: "p1", row: "backrow", lane: 2 });
-  /** A Legendary Unit played (its own summoned after), a Mythic Spell from the other seat, a token printed Legendary, a Mythic Trap's firing. */
+  /** A Legendary Unit played, the other seat's Mythic Spell, a Legendary token, a Mythic Trap's firing. */
   const grandPlays = (r: Rig, view: PlayerView): void => {
     r.director.onEvent(played(SILLY_SILAS), view);
     r.director.onEvent(summonedOf(SILLY_SILAS, `i-${SILLY_SILAS}`), view);

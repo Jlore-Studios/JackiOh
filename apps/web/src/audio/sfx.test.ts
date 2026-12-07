@@ -1,7 +1,6 @@
-// B14 (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md): every recipe, on the fake context with each of the four parameter sets,
-// keeps the recipe contract: nothing before `at`, every source stopped by `at + returned`, a length within
-// `durationMs`, wiring only into `out`, only the permitted Web Audio subset. How it sounds is B15 and B16,
-// in real Chrome (tester B's component spec).
+// B14 (docs/polish/2-sound.md): every recipe with each parameter set keeps the contract: nothing before
+// `at`, all stopped by `at + returned`, within `durationMs`, wired only into `out`, permitted subset only.
+// How it sounds is B15 and B16, in real Chrome (the component spec).
 
 import { describe, expect, it } from "vitest";
 
@@ -47,7 +46,7 @@ const UNION_ORDER: SfxId[] = [
   // R3334000–R3334003: the Starship's moments.
   "starshipDock", "starshipIgnite", "starshipRoar", "starshipBeam", "starshipRepeater", "starshipCannon",
   "starshipFlak", "starshipLauncher", "starshipRam", "starshipWreck",
-  // R3400001: the signatures of Meditative+'s and Training Grounds' Legendaries and Mythics.
+  // R3400001: Meditative+'s and Training Grounds' signatures.
   "inkSummit", "plowHeave", "cursorTear", "seanceChant", "slateRap", "diceGong", "timberLash", "pencilArpeggio",
   // R3402001: the ten Core signatures.
   "silasScratch", "crucibleChoir", "hatchWeld", "pocketZip", "stadiumCheer", "jackpotReels", "pawnWaltz",
@@ -56,12 +55,12 @@ const UNION_ORDER: SfxId[] = [
   "ballotBeep", "lullabySigh", "compactTut", "glitchDrop", "harpGliss", "markerThunder", "stampTrill", "tillRattle",
   "gavelSlam", "dockingChime", "keyboardPing", "synthSnap", "blobDrum", "warpSparkle", "tearChoir", "cackleThunder",
   "kazooRatchet", "thrusterSniff", "marbleGong", "sanctumBell", "cashWhistle", "whisperClink", "crystalRise",
-  // R3405001: the signatures of Meditative's Legendaries and Mythics.
+  // R3405001: Meditative's signatures.
   "bowlBreath", "peakFlute", "ticketHorn", "forgeQuench", "brushGuzheng", "wellGush", "minePick", "jadeZither",
   "windChime", "marketGong", "chalkHush", "porcelainRoar", "bronzeGulp", "modemGuqin", "serverChoir", "dialupStutter",
   "holoBow", "synthPops", "skullMutter", "keyJangle", "caneCrack", "caneThunder", "rootCreak", "chalkGasp",
   "frostPages", "coinCheer", "totemDrums", "templeDie", "golemStomp", "klaxonSlam", "cellSlam", "hangarRev",
-  // R3395000: the signatures of Stinkyscape 001 to 090's Legendaries and Mythics.
+  // R3395000: Stinkyscape 001 to 090's signatures.
   "vaultHiss", "safeChirp", "stoneChime", "magiChord", "lectureRumble", "pressStamp", "corvetteRoar", "popGasp",
   "geigerHum", "wireRatchet", "beamWhine", "rattleSteam", "breechBoom", "flakWind", "crunchJackpot", "choirHulls",
   "hornEcho", "jetSnap", "whiteRing", "hullDrills", "klaxonSputter", "moltenSnarl", "shutterPurr", "venomDrip",
@@ -313,7 +312,7 @@ const DURATION_MS: Record<SfxId, number> = {
 
 const PARAM_SETS: readonly SfxParams[] = [{}, { amount: 1 }, { amount: 25 }, { mine: true }, { tier: "rare" }, { tier: "epic" }];
 
-/** The recipe is asked to start here; `currentTime` is earlier, so "start now" is detectably early. */
+/** The start; `currentTime` is earlier, so "start now" is detectably early. */
 const NOW = 1;
 const AT = 1.5;
 const EPS = 1e-9;
@@ -358,7 +357,7 @@ function runRecipe(label: string, recipe: SfxRecipe, durationMs: number, params:
   };
 }
 
-/** One run per id of the union and parameter set. A missing spec becomes a run that threw, not a crash. */
+/** One run per id and parameter set; a missing spec is a run that threw, not a crash. */
 function everyRun(): Run[] {
   const table = SFX as Partial<Record<SfxId, SfxSpec>>;
   const runs: Run[] = [];
@@ -603,7 +602,7 @@ describe("B14 every recipe keeps the recipe contract on the fake context", () =>
   });
 });
 
-// Integration (https://github.com/Jlore-Studios/JackiOh/blob/2c11d3a71f9472aadf1f5d75be0ef3a601e8dc3b/docs/polish/reference.md, audio x cards): a family's summon and spell (`timbre`) and a
+// Integration (docs/polish/reference.md, audio x cards): a family's summon and spell (`timbre`) and a
 // Legendary's or Mythic's entrance keep the plain recipe's contract.
 describe("B14 the card families and the entrance keep the recipe contract", () => {
   const runs: Run[] = [
@@ -880,12 +879,12 @@ describe("R3346000 the play impact and the trap snap", () => {
       for (let i = 1; i < lengths.length; i += 1) {
         expect(lengths[i], `${type}: ${PLAY_TIERS_ASCENDING[i] ?? ""} outlasts the tier below`).toBeGreaterThan(lengths[i - 1] ?? Infinity);
       }
-      // A Spell's light flick has its bell (two voices), which its medium play drops for a longer charge.
+      // A light Spell's bell (two voices) is dropped at medium for a longer charge.
       const voices = tiers.map((run) => run.made.filter((n) => n.started).length);
       for (let i = 2; i < voices.length; i += 1) {
         expect(voices[i], `${type}: ${PLAY_TIERS_ASCENDING[i] ?? ""} has no fewer voices`).toBeGreaterThanOrEqual(voices[i - 1] ?? Infinity);
       }
-      // A heavy Unit's or Spell's boom and a massive Field Spell's sub are voices the medium play has not got.
+      // Heavy booms and a massive Field Spell's sub are voices medium lacks.
       expect(voices[3], `${type}: a massive play has more voices than a medium one`).toBeGreaterThan(voices[1] ?? Infinity);
     }
   });
@@ -1086,7 +1085,7 @@ describe("R3338000 the Terminus organ", () => {
 });
 
 describe("R3334000 the Starship's moments", () => {
-  /** The design's gain column for the ten, in the SfxId union's order (their durationMs is DURATION_MS's). */
+  /** The design's gain column for the ten, in the SfxId union's order. */
   const STARSHIP_GAIN = {
     starshipDock: 0.8,
     starshipIgnite: 0.8,

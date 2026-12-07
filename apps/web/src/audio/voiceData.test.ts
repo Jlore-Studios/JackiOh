@@ -1,4 +1,4 @@
-// Polish task 2 (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md), behaviors B41 to B43 and R655: the lookups in
+// Polish task 2 (docs/polish/2-sound.md), behaviors B41 to B43 and R655: the lookups in
 // `voiceData.ts` that the engine, the cue table and the hook read (B41, B43), its parser of
 // `card-audio.json5` (B42, R655), and the file's layout. The parser does not check word limits or
 // the lines every card must have (B33, B34 do). `withVoiceText` joins the words of `voice-text.json`
@@ -177,7 +177,7 @@ describe("B41 voiceKey, voiceUrl and lineFor", () => {
   });
 
   it("B41 R5526000 lineFor speaks core-016 in a voice of its own, hustler-hitman: the hustler's lead pack, slower and lower", () => {
-    // https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, Personas: core-016 is the hustler slowed and lowered, the voice
+    // docs/polish/2-sound.md, Personas: core-016 is the hustler slowed and lowered, the voice
     // `hustler-hitman` (R655); since R5526000 both are Kokoro blends.
     const entry = CARD_AUDIO.cards["core-016"];
     if (entry?.kind !== "spell" || entry.cast?.voice === undefined || !("text" in entry.cast)) {
