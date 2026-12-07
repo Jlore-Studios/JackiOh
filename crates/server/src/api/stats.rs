@@ -60,6 +60,7 @@ use tokio::sync::OnceCell;
 use jackioh_cards::{
     change_totals_since, deck_play_versions, patch_balance_lines, patch_history, patch_ship_dates,
 };
+use jackioh_engine::subsystems::{ChaosGroup, chaos_table_of};
 use jackioh_engine::wire::stats::PlayVersion;
 use jackioh_engine::wire::stats::{
     CardDrill, CardStats, CardStatsFilter, CardStatsReport, CardTier, CardWindow, CreatedStats, GameFigures,
@@ -764,6 +765,15 @@ pub struct PublicRolledRow {
     pub adjusted_high: Option<f64>,
     pub tier: Option<CardTier>,
     pub has_enough_games: bool,
+    /// R5698000: whether Relevant only shows it: the card's own table's, coins' or dice's, not an edition's its
+    /// Recursion cast.
+    pub relevant: bool,
+    /// R5698000: a Call to Chaos entry's group (`golem`, `more`, `other`, `unique`) and a Unique entry's number,
+    /// absent for any other outcome.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group: Option<ChaosGroup>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unique: Option<i32>,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -906,7 +916,9 @@ fn card_rolled(app: &App, report: &WindowedReport, id: &str, face: StatsFace) ->
         face,
         floor,
     );
-    let rows = rolled_figures(choices, face, &field);
+    // R5698000: an edition's table is its script's, which the registry holds once the cards are registered.
+    jackioh_cards::register_all();
+    let rows = rolled_figures(id, choices, face, &field, chaos_table_of);
     RolledKind::ALL
         .iter()
         .map(|kind| PublicRolledGroup {
@@ -928,6 +940,9 @@ fn card_rolled(app: &App, report: &WindowedReport, id: &str, face: StatsFace) ->
                     adjusted_high: row.adjusted.map(|(_, (_, high))| high),
                     tier: row.tier,
                     has_enough_games: row.has_enough_games,
+                    relevant: row.relevant,
+                    group: row.group,
+                    unique: row.unique,
                 })
                 .collect(),
         })

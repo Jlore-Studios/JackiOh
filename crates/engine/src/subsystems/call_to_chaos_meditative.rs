@@ -19,7 +19,7 @@ use crate::effects::tune::{TuneDirection, tune_once};
 use crate::prelude::json_as;
 use crate::script::{Effect, EffectContext, EffectPart, Hook, hook};
 use crate::state::{GameState, ModifierKind, find_instance, find_instance_mut};
-use crate::subsystems::call_to_chaos::{ChaosEffectDef, cast_random_call_to_chaos};
+use crate::subsystems::call_to_chaos::{ChaosEffectDef, ChaosGroup, cast_random_call_to_chaos};
 use crate::subsystems::fuse::{FuseArgs, HandPrice};
 use crate::wire::{PlayerId, SetName, ZoneName};
 
@@ -315,52 +315,62 @@ fn build_eternal() -> Effect {
 pub const CHAOS_MED_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "fuse",
+        group: ChaosGroup::Unique,
         label: "Fuse your hand into one card and add 1 copy of it to your hand, both of which cost (1)",
         build: build_fuse,
     },
     ChaosEffectDef {
         name: "cn",
+        group: ChaosGroup::Unique,
         label: "Add 2 random CN cards to your hand, which cost (1)",
         build: build_cn,
     },
     ChaosEffectDef {
         name: "prime",
+        group: ChaosGroup::Unique,
         label: "Add 2 random Prime cards to your hand, which cost (1)",
         build: build_prime,
     },
     ChaosEffectDef {
         name: "armor",
+        group: ChaosGroup::Unique,
         label: "Your hero gains 3 Armor and you heal it 3",
         build: build_armor,
     },
     ChaosEffectDef {
         name: "jade",
+        group: ChaosGroup::Unique,
         label: "Summon a Jade Beauty",
         build: build_jade,
     },
     ChaosEffectDef {
         name: "acclaimed",
+        group: ChaosGroup::Unique,
         label: "Summon 2 random Acclaimed cards",
         build: build_acclaimed,
     },
     ChaosEffectDef {
         name: "bounce",
+        group: ChaosGroup::Unique,
         label: "Bounce every enemy permanent, then Nerf each card bounced",
         build: build_bounce,
     },
     ChaosEffectDef {
         name: "golem",
+        group: ChaosGroup::Golem,
         label: "Summon a CN Golem",
         build: build_golem,
     },
     ChaosEffectDef {
         name: "eternal",
+        group: ChaosGroup::More,
         label: "For the rest of the game, at the start of each of your turns, cast a random Call to Chaos",
         build: build_eternal,
     },
     // 10. Core's recursion over every edition's casts (R28, R87, R1240).
     ChaosEffectDef {
         name: "recast",
+        group: ChaosGroup::Other,
         label: "Cast a random Call to Chaos",
         build: cast_random_call_to_chaos,
     },
@@ -370,52 +380,62 @@ pub const CHAOS_MED_EFFECTS: &[ChaosEffectDef] = &[
 pub const CHAOS_MED_EFFECTS_V0_6_7K: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "fuse",
+        group: ChaosGroup::Unique,
         label: "Fuse your hand into one card and add 1 copy of it to your hand, both of which cost (0)",
         build: build_fuse_v0_6_7k,
     },
     ChaosEffectDef {
         name: "cn",
+        group: ChaosGroup::Unique,
         label: "Add 2 random CN cards to your hand, which cost (0)",
         build: build_cn_v0_6_7k,
     },
     ChaosEffectDef {
         name: "prime",
+        group: ChaosGroup::Unique,
         label: "Add 2 random Prime cards to your hand, which cost (0)",
         build: build_prime_v0_6_7k,
     },
     ChaosEffectDef {
         name: "armor",
+        group: ChaosGroup::Unique,
         label: "Your hero gains 4 Armor and you heal it 4",
         build: build_armor_v0_6_7k,
     },
     ChaosEffectDef {
         name: "jade",
+        group: ChaosGroup::Unique,
         label: "Summon a Jade Beauty",
         build: build_jade,
     },
     ChaosEffectDef {
         name: "acclaimed",
+        group: ChaosGroup::Unique,
         label: "Summon 2 random Acclaimed cards",
         build: build_acclaimed,
     },
     ChaosEffectDef {
         name: "bounce",
+        group: ChaosGroup::Unique,
         label: "Bounce every enemy permanent, then Nerf each card bounced",
         build: build_bounce,
     },
     ChaosEffectDef {
         name: "golem",
+        group: ChaosGroup::Golem,
         label: "Summon a CN Golem",
         build: build_golem,
     },
     ChaosEffectDef {
         name: "eternal",
+        group: ChaosGroup::More,
         label: "For the rest of the game, at the start of each of your turns, cast a random Call to Chaos",
         build: build_eternal,
     },
     // 10. As above (R28, R87, R1240).
     ChaosEffectDef {
         name: "recast",
+        group: ChaosGroup::Other,
         label: "Cast a random Call to Chaos",
         build: cast_random_call_to_chaos,
     },
@@ -425,52 +445,62 @@ pub const CHAOS_MED_EFFECTS_V0_6_7K: &[ChaosEffectDef] = &[
 pub const CHAOS_MED_EFFECTS_V0_6_6H: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "fuse",
+        group: ChaosGroup::Unique,
         label: "Fuse your hand into one card and add 1 copy of it to your hand, both of which cost (0)",
         build: build_fuse_v0_6_7k,
     },
     ChaosEffectDef {
         name: "cn",
+        group: ChaosGroup::Unique,
         label: "Add 2 random CN cards to your hand, which cost (0)",
         build: build_cn_v0_6_7k,
     },
     ChaosEffectDef {
         name: "prime",
+        group: ChaosGroup::Unique,
         label: "Add 2 random Prime cards to your hand, which cost (0)",
         build: build_prime_v0_6_7k,
     },
     ChaosEffectDef {
         name: "armor",
+        group: ChaosGroup::Unique,
         label: "Your hero gains 5 Armor and you heal it 5",
         build: build_armor_v0_6_6h,
     },
     ChaosEffectDef {
         name: "jade",
+        group: ChaosGroup::Unique,
         label: "Summon a Jade Beauty",
         build: build_jade,
     },
     ChaosEffectDef {
         name: "acclaimed",
+        group: ChaosGroup::Unique,
         label: "Summon 2 random Acclaimed cards",
         build: build_acclaimed,
     },
     ChaosEffectDef {
         name: "bounce",
+        group: ChaosGroup::Unique,
         label: "Bounce every enemy permanent, then Nerf each card bounced",
         build: build_bounce,
     },
     ChaosEffectDef {
         name: "golem",
+        group: ChaosGroup::Golem,
         label: "Summon a CN Golem",
         build: build_golem,
     },
     ChaosEffectDef {
         name: "eternal",
+        group: ChaosGroup::More,
         label: "For the rest of the game, at the start of each of your turns, cast a random Call to Chaos",
         build: build_eternal,
     },
     // 10. As above (R28, R87, R1240).
     ChaosEffectDef {
         name: "recast",
+        group: ChaosGroup::Other,
         label: "Cast a random Call to Chaos",
         build: cast_random_call_to_chaos,
     },

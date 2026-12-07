@@ -44,8 +44,15 @@ func RawConfig() *pyjson.Object {
 	return loadObject(filepath.Join(Root, config.ConfigPath))
 }
 
+// RawProviders is the committed providers.json, with claude-3 uncapped: the tests' one Claude
+// account with no caps, which the committed one is not while the owner caps it for a few days
+// (.github/workflows/claude-3-cap.yml reverts that commit, and this with it, at its deadline).
 func RawProviders() *pyjson.Object {
-	return loadObject(filepath.Join(Root, providers.ProvidersPath))
+	raw := loadObject(filepath.Join(Root, providers.ProvidersPath))
+	if claude3, ok := pyjson.Obj(item(raw, "providers")).Get("claude-3").(*pyjson.Object); ok {
+		claude3.Set("limits", pyjson.New("mode", "none"))
+	}
+	return raw
 }
 
 // A weak subscription for the tests alone (#2129): no committed one is weak any more, and a weak

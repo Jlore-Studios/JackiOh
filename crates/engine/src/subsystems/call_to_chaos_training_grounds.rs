@@ -20,7 +20,7 @@ use crate::prelude::json_as;
 use crate::query::room_in;
 use crate::script::{Effect, EffectContext, EffectPart, Hook, hook};
 use crate::state::{GameState, ModifierKind};
-use crate::subsystems::call_to_chaos::{CHAOS_TAG, ChaosEffectDef, cast_random_call_to_chaos};
+use crate::subsystems::call_to_chaos::{CHAOS_TAG, ChaosEffectDef, ChaosGroup, cast_random_call_to_chaos};
 use crate::wire::{PlayerId, SetName};
 use crate::zones::OffFieldZone;
 
@@ -334,52 +334,62 @@ fn build_army_v0_6_6h() -> Effect {
 pub const CHAOS_TG_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "fortify",
+        group: ChaosGroup::Unique,
         label: "Summon 2 Rush Tokens, then give your Units on the field, in your hand and in your deck Taunt and Divine Shield",
         build: build_fortify,
     },
     ChaosEffectDef {
         name: "designs",
+        group: ChaosGroup::Unique,
         label: "Fill your hand with Goetzmann Game Designs and replenish 2 mana",
         build: build_designs,
     },
     ChaosEffectDef {
         name: "cards",
+        group: ChaosGroup::Unique,
         label: "Add 3 random Training Grounds cards to your hand, which cost (1), and gain 2 mana",
         build: build_cards,
     },
     ChaosEffectDef {
         name: "mana",
+        group: ChaosGroup::Unique,
         label: "Gain 4 mana and draw 2 cards",
         build: build_mana,
     },
     ChaosEffectDef {
         name: "permanents",
+        group: ChaosGroup::Unique,
         label: "Summon 3 random Training Grounds permanents",
         build: build_permanents,
     },
     ChaosEffectDef {
         name: "radiant",
+        group: ChaosGroup::Unique,
         label: "Add 2 random Radiant Training Grounds cards to your hand, which cost (1), and gain 1 mana",
         build: build_radiant,
     },
     ChaosEffectDef {
         name: "army",
+        group: ChaosGroup::Unique,
         label: "Summon 2 Rush Tokens, and for the rest of the game your Units have Rush, Trample and Pierce",
         build: build_army,
     },
     ChaosEffectDef {
         name: "golem",
+        group: ChaosGroup::Golem,
         label: "Summon a Training-Grounds Golem",
         build: build_golem,
     },
     ChaosEffectDef {
         name: "alternate",
+        group: ChaosGroup::More,
         label: CHAOS_TG_ALTERNATE_LABEL,
         build: build_alternate,
     },
     // 10. Core's recursion, counting every edition's casts (R28, R87).
     ChaosEffectDef {
         name: "recast",
+        group: ChaosGroup::Other,
         label: "Cast a random Call to Chaos",
         build: cast_random_call_to_chaos,
     },
@@ -390,51 +400,61 @@ pub const CHAOS_TG_EFFECTS: &[ChaosEffectDef] = &[
 pub const CHAOS_TG_EFFECTS_BEFORE_5347: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "fortify",
+        group: ChaosGroup::Unique,
         label: "Summon 2 Rush Tokens, then give your Units on the field, in your hand and in your deck Taunt and Divine Shield",
         build: build_fortify,
     },
     ChaosEffectDef {
         name: "designs",
+        group: ChaosGroup::Unique,
         label: "Fill your hand with Goetzmann Game Designs and replenish 2 mana",
         build: build_designs,
     },
     ChaosEffectDef {
         name: "cards",
+        group: ChaosGroup::Unique,
         label: "Add 3 random Training Grounds cards to your hand, which cost (1), and gain 2 mana",
         build: build_cards,
     },
     ChaosEffectDef {
         name: "mana",
+        group: ChaosGroup::Unique,
         label: "Gain 5 mana and draw 2 cards",
         build: build_mana_before_5347,
     },
     ChaosEffectDef {
         name: "permanents",
+        group: ChaosGroup::Unique,
         label: "Summon 4 random Training Grounds permanents",
         build: build_permanents_before_5347,
     },
     ChaosEffectDef {
         name: "radiant",
+        group: ChaosGroup::Unique,
         label: "Add 2 random Radiant Training Grounds cards to your hand, which cost (1), and gain 1 mana",
         build: build_radiant,
     },
     ChaosEffectDef {
         name: "army",
+        group: ChaosGroup::Unique,
         label: "Summon 2 Rush Tokens, and for the rest of the game your Units have Rush, Trample and Pierce",
         build: build_army,
     },
     ChaosEffectDef {
         name: "golem",
+        group: ChaosGroup::Golem,
         label: "Summon a Training-Grounds Golem",
         build: build_golem,
     },
     ChaosEffectDef {
         name: "alternate",
+        group: ChaosGroup::More,
         label: CHAOS_TG_ALTERNATE_LABEL,
         build: build_alternate,
     },
     ChaosEffectDef {
         name: "recast",
+        group: ChaosGroup::Other,
         label: "Cast a random Call to Chaos",
         build: cast_random_call_to_chaos,
     },
@@ -445,51 +465,61 @@ pub const CHAOS_TG_EFFECTS_BEFORE_5347: &[ChaosEffectDef] = &[
 pub const CHAOS_TG_EFFECTS_V0_6_6H: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "fortify",
+        group: ChaosGroup::Unique,
         label: "Summon 3 Rush Tokens, then give your Units on the field, in your hand and in your deck Taunt and Divine Shield",
         build: build_fortify_v0_6_6h,
     },
     ChaosEffectDef {
         name: "designs",
+        group: ChaosGroup::Unique,
         label: "Fill your hand with Goetzmann Game Designs and replenish 3 mana",
         build: build_designs_v0_6_6h,
     },
     ChaosEffectDef {
         name: "cards",
+        group: ChaosGroup::Unique,
         label: "Add 4 random Training Grounds cards to your hand, which cost (1), and gain 2 mana",
         build: build_cards_v0_6_6h,
     },
     ChaosEffectDef {
         name: "mana",
+        group: ChaosGroup::Unique,
         label: "Gain 6 mana and draw 2 cards",
         build: build_mana_v0_6_6h,
     },
     ChaosEffectDef {
         name: "permanents",
+        group: ChaosGroup::Unique,
         label: "Summon 5 random Training Grounds permanents",
         build: build_permanents_v0_6_6h,
     },
     ChaosEffectDef {
         name: "radiant",
+        group: ChaosGroup::Unique,
         label: "Add 2 random Radiant Training Grounds cards to your hand, which cost (1), and gain 1 mana",
         build: build_radiant,
     },
     ChaosEffectDef {
         name: "army",
+        group: ChaosGroup::Unique,
         label: "Summon 3 Rush Tokens, and for the rest of the game your Units have Rush, Trample and Pierce",
         build: build_army_v0_6_6h,
     },
     ChaosEffectDef {
         name: "golem",
+        group: ChaosGroup::Golem,
         label: "Summon a Training-Grounds Golem",
         build: build_golem,
     },
     ChaosEffectDef {
         name: "alternate",
+        group: ChaosGroup::More,
         label: CHAOS_TG_ALTERNATE_LABEL,
         build: build_alternate,
     },
     ChaosEffectDef {
         name: "recast",
+        group: ChaosGroup::Other,
         label: "Cast a random Call to Chaos",
         build: cast_random_call_to_chaos,
     },
