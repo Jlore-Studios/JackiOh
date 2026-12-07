@@ -69,8 +69,9 @@ mod tests {
     /// S #111 Shockwave447, Mythic.
     const SHOCKWAVE: &str = "stinkyscape-111";
     /// Keenus's `keywords`, base and Radiant, and Shockwave447's base one.
-    const KEENUS_KEYWORDS: usize = 5;
-    const KEENUS_RADIANT_KEYWORDS: usize = 10;
+    /// R5691005.
+    const KEENUS_KEYWORDS: usize = 4;
+    const KEENUS_RADIANT_KEYWORDS: usize = 8;
     const SHOCKWAVE_KEYWORDS: usize = 3;
 
     fn board(radiant: bool, p2_field: Value) -> Scenario {
@@ -143,7 +144,7 @@ mod tests {
     }
 
     #[test]
-    fn r4839000_copying_keenus_draws_the_auras_five_combat_keywords() {
+    fn r4839000_copying_keenus_draws_the_auras_four_combat_keywords() {
         let (s, trav) = copies_keenus("trav-keenus", false);
         assert_eq!(trav.def_id, ID);
         let list = drawn(&s, &trav);

@@ -73,7 +73,7 @@ import {
   filterOwnershipId,
   heroId,
   packSlotId,
-  packSlotOutcomeId,
+  packSlotStampId,
   packsOpenId,
   poolCardId,
   shopBuyId,
@@ -414,7 +414,7 @@ function buyAndOpenAGlobalPack(loop: Loop): void {
   cy.get(ts(PACK_SLOTS_ID), { timeout: timeouts.view }).should("be.visible");
 }
 
-/** 4. §14.3: a new card's slot says so, and the collection holds it. */
+/** 4. §14.3, R5571000: a new card's slot is stamped NEW, and the collection holds it. */
 function collectTheNewCards(loop: Loop): void {
   cy.then(() => {
     const slots = loop.opened?.slots ?? [];
@@ -426,7 +426,7 @@ function collectTheNewCards(loop: Loop): void {
     for (const { index, cardId } of fresh) {
       expect(loop.owned.has(cardId), `${cardId} was not owned before the pack`).to.eq(false);
       cy.get(ts(packSlotId(index))).should("have.attr", "data-grant", "card").and("have.attr", "data-revealed", "true");
-      cy.get(ts(packSlotOutcomeId(index))).should("have.text", NEW_CARD_WORDS);
+      cy.get(ts(packSlotStampId(index))).should("have.attr", "aria-label", NEW_CARD_WORDS);
     }
     const expected = new Set([...loop.owned, ...fresh.map((slot) => slot.cardId)]);
     read<CollectionBody>(econ(), "/api/collection").then((collection) => {

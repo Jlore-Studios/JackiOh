@@ -22,7 +22,7 @@ const RECYCLE: &str = "classic-030";
 /// Stinkyscape+ #24 Forced Propagation: "Shuffle copies of it into your deck."
 const PROPAGATION: &str = "stinkyscapeplus-024";
 
-fn library() -> Value {
+pub(super) fn library() -> Value {
     json!([VANILLA, VANILLA, VANILLA, VANILLA, VANILLA])
 }
 
@@ -39,7 +39,7 @@ fn scene(seed: &str, mana: i32, health: i32, hand: Value, field: Value) -> GameS
 }
 
 /// The id of the AI's hand card of `def_id`.
-fn in_hand(state: &GameState, def_id: &str) -> String {
+pub(super) fn in_hand(state: &GameState, def_id: &str) -> String {
     state.players[AI]
         .hand
         .iter()
@@ -48,12 +48,12 @@ fn in_hand(state: &GameState, def_id: &str) -> String {
         .expect("the card is in the AI's hand")
 }
 
-fn plays(action: &ActionBody, id: &str) -> bool {
+pub(super) fn plays(action: &ActionBody, id: &str) -> bool {
     matches!(action, ActionBody::Play { instance_id, .. } if instance_id == id)
 }
 
 /// Whether a play of the AI's hand card of `def_id` is among the search's candidates.
-fn offered(state: &GameState, def_id: &str) -> bool {
+pub(super) fn offered(state: &GameState, def_id: &str) -> bool {
     let id = in_hand(state, def_id);
     candidate_actions(state, AI, Prices::NONE)
         .iter()
@@ -61,7 +61,7 @@ fn offered(state: &GameState, def_id: &str) -> bool {
 }
 
 /// Whether the AI's whole turn from `state` plays its hand card of `def_id`.
-fn turn_plays(state: &GameState, seed: &str, def_id: &str) -> bool {
+pub(super) fn turn_plays(state: &GameState, seed: &str, def_id: &str) -> bool {
     let id = in_hand(state, def_id);
     play_ai_turn(state, AI, &mut AiOptions::new(create_rng(seed, 0)))
         .decisions

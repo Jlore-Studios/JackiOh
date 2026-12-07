@@ -175,8 +175,7 @@ mod tests {
             #[test]
             fn r65_an_x_cost_card_is_untouched_x_of_3_costs_3() {
                 let mut s = scenario(json!({ "p1": { "hand": [DIVIDEND, FILLER], "field": [LOBBYIST] } }));
-                s.play(DIVIDEND, json!({ "x": 3, "modes": ["damage"], "targets": [{ "pick": "hero", "player": "p2" }] }))
-                    .expect_mana(P1, 1);
+                s.play(DIVIDEND, json!({ "x": 3, "modes": ["mana"] })).expect_mana(P1, 1);
             }
 
             #[test]

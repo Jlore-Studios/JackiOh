@@ -97,8 +97,9 @@ architecture: the crates, the wire and the client.
 ## The night bot
 
 `@jgoetzmann-bot` builds the issues you hand it, at any hour, on whichever of its subscriptions is
-free: eight Claude accounts (Opus and Sonnet), and ChatGPT through Codex, Gemini through agy and
-Muse on the night box. Label an issue `bot:build`, assign it the bot, or comment
+free: eight Claude accounts (Opus and Sonnet), and Gemini through agy and Muse on the night box
+(ChatGPT through Codex is switched off since 2026-12-07; `enabled` in `.harness/providers.json`
+turns it back on). Label an issue `bot:build`, assign it the bot, or comment
 `/harness build` or `@jgoetzmann-bot <what you want>`.
 
 Every item has a difficulty, medium or hard, which decides who may plan, build and approve it. A
