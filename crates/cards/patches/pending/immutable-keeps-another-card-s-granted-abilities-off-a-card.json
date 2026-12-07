@@ -1,7 +1,7 @@
 {
   "title": "Immutable keeps another card's granted abilities off a card",
-  "sources": "#5653",
-  "notes": "R5653000: another card's granted ability (a Death or an End of turn) passes an Immutable card by, as a granted keyword does; a card's own grant still lands.",
+  "sources": "",
+  "notes": "",
   "player": {
     "title": "Immutable keeps granted abilities off",
     "new": [],
@@ -14,6 +14,6 @@
   },
   "cards": [],
   "plays": [
-    "felinorsvshumans-021"
+    "classicplus-047"
   ]
 }
