@@ -8252,6 +8252,23 @@
       "requested_by": "jgoetzmann-bot",
       "run_id": "47719446008",
       "runs_on": "ubuntu-latest",
+      "session": {
+        "action": "build",
+        "artifact": 16019502170,
+        "artifact_bytes": 153530,
+        "artifact_name": "work",
+        "at": "2026-12-07T01:05:03Z",
+        "bytes": 185008,
+        "cwd": "/home/runner/work/_temp/work/item-5723",
+        "ended": "infra: the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5723:refs/heads/bot/issue-5723 failed (128): fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+        "head": "fdb25e6e43ecd40d4c603672ff9b8792f7b2499d",
+        "id": "d2bb0886-96ca-46c5-9b0d-d6fb5964e816",
+        "kind": "build",
+        "model": "opus",
+        "project": "-home-runner-work--temp-work-item-5723",
+        "provider": "claude-6",
+        "run": "47719446008"
+      },
       "started_at": "2026-12-06T23:59:28Z",
       "stop_requested": false,
       "strike_log": [
