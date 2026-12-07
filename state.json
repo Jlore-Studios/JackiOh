@@ -765,7 +765,7 @@
       "queued_at": "2026-11-28T16:33:27Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "strong",
-      "run_id": "pending:de486f07-1796650343",
+      "run_id": "47831761915",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
