@@ -1,6 +1,5 @@
-// The HUD mute button (SPEC §10.11 "Settings"): it writes the audio settings store, which the engine
-// subscribes to. Unmuting answers with a click (B54): the page-wide tick (uiSounds.ts) runs in the capture
-// phase, before this handler, while the store still says muted, and is refused, so this one plays its own.
+// The HUD mute button (SPEC §10.11 "Settings"). Unmuting plays its own click (B54): the page-wide tick runs
+// in the capture phase, while still muted, and is refused.
 
 import type { ReactElement } from "react";
 

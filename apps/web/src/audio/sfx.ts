@@ -61,7 +61,7 @@ export const SFX_TIMBRES: readonly SfxTimbre[] = [
   "book", "pancake", "ai",
 ];
 
-/** #5190: the elements elementWindUp, elementBolt and elementTail sound as (types.ts SfxElement), for the tests. */
+/** #5190: the elements (types.ts SfxElement), for the tests. */
 export const SFX_ELEMENTS: readonly SfxElement[] = [
   "fire", "frost", "lightning", "arcane", "shadow", "poison", "holy", "physical",
 ];
@@ -199,7 +199,7 @@ function heldEnvelope(
   return gain;
 }
 
-/** A gain that an LFO swings between `base - depth` and `base + depth` for the whole recipe. */
+/** A gain an LFO swings within `base ± depth`. */
 function modulatedGain(k: Kit, type: OscillatorType, rateHz: number, base: number, depth: number): GainNode {
   const gain = level(k, base);
   const lfo = oscillator(k, type, rateHz);
@@ -223,7 +223,7 @@ function vibrato(k: Kit, param: AudioParam, rateHz: number, depthHz: number, sta
   run(k, lfo, start, stop);
 }
 
-/** A two-operator FM bell: a sine modulator at `ratio` × the carrier, its index decaying with the note. */
+/** A two-operator FM bell, modulator at `ratio` × carrier, index decaying. */
 function fmBell(
   k: Kit,
   into: AudioNode,
@@ -262,7 +262,7 @@ function tone(
   return osc;
 }
 
-/** A bit-crushed blip at `hz` into `into`: the crushed wavetable looped at that pitch, enveloped. */
+/** A bit-crushed blip at `hz` into `into`. */
 function crushedBlip(k: Kit, into: AudioNode, hz: number, start: number, stop: number, peak: number): void {
   const source = k.ctx.createBufferSource();
   source.buffer = crushedBuffer(k.ctx);
@@ -605,7 +605,7 @@ const trapSting: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** R3346000: a trap firing: a sharp click and a short twang, the counterpart of `trapSet`'s soft click. */
+/** R3346000: a trap firing, the counterpart of `trapSet`'s soft click. */
 const trapSnap: SfxRecipe = (ctx, out, at) => {
   const len = 0.2;
   const k = kit(ctx, out, at, len);
@@ -705,7 +705,7 @@ const turnStart: SfxRecipe = (ctx, out, at, params) => {
   return len;
 };
 
-/** Victory: a brass arpeggio onto a held C major chord, bigger than anything the game played before it. */
+/** Victory: a brass arpeggio onto a held C major chord, the biggest sound of the game. */
 const victory: SfxRecipe = (ctx, out, at) => {
   const len = 1.55;
   const k = kit(ctx, out, at, len);
@@ -1151,7 +1151,7 @@ const castOnDraw: SfxRecipe = (ctx, out, at) => {
 /** Call to Chaos's reveal dings, one per effect named. */
 const CHAOS_DINGS: readonly number[] = [1568, 2093, 2637];
 
-/** Call to Chaos rolls (R436): reels ratchet to a stop, then one ding per effect named (`amount`, up to CHAOS_REVEAL_MAX). */
+/** Call to Chaos rolls (R436): reels stop, then a ding per effect named (`amount`, up to CHAOS_REVEAL_MAX). */
 const chaosRoll: SfxRecipe = (ctx, out, at, params) => {
   const reveals = Math.min(CHAOS_REVEAL_MAX, Math.max(0, Math.round(params.amount ?? 1)));
   const landAt = 0.78;
@@ -1238,7 +1238,7 @@ const heartbeat: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** R439: the last ten seconds of the viewer's turn clock: each tick (`amount` 1 at ten left) higher, louder, shorter. */
+/** R439: the turn clock's last ten seconds, each tick (`amount` 1 at ten left) higher, louder, shorter. */
 const clockTick: SfxRecipe = (ctx, out, at, params) => {
   const t = amountT(params);
   const len = 0.3 - 0.08 * t;
@@ -1519,7 +1519,7 @@ const emoteParty: SfxRecipe = (ctx, out, at) => {
 
 // The play sting (R669)
 
-/** R669: a card the viewer can read is played (cues.ts): a rarity sting; Legendary and Mythic have the entrance. */
+/** R669: a readable card played: a rarity sting below Legendary (cues.ts). */
 const sting: SfxRecipe = (ctx, out, at, params) => {
   const tier = params.tier ?? "common";
   const len = tier === "epic" ? 0.78 : tier === "rare" ? 0.56 : 0.36;
@@ -1596,7 +1596,7 @@ const overkill: SfxRecipe = (ctx, out, at) => {
 /** R1365's crumble: the grains of rubble. */
 const CRUMBLE_GRAINS: readonly number[] = [0.04, 0.07, 0.09, 0.13, 0.16, 0.2, 0.25, 0.29, 0.34, 0.4, 0.47];
 
-/** R1365: a Brittle count runs out (`crumbled`): a dry snap and grit: stone, not glass, and nothing killed it. */
+/** R1365: a Brittle count runs out (`crumbled`): stone, not glass. */
 const crumble: SfxRecipe = (ctx, out, at) => {
   const len = 0.6;
   const k = kit(ctx, out, at, len);
@@ -1754,7 +1754,7 @@ const pickUp: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** The dragged card over a tile it could land on: one soft high tick. */
+/** The dragged card over a legal tile: a soft tick. */
 const dragOver: SfxRecipe = (ctx, out, at) => {
   const len = 0.05;
   const k = kit(ctx, out, at, len);
@@ -1773,7 +1773,7 @@ const drop: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** A card let go over nothing and sent home: the pick-up's breath, falling. */
+/** A card sent home: the pick-up's breath, falling. */
 const returnToHand: SfxRecipe = (ctx, out, at) => {
   const len = 0.19;
   const k = kit(ctx, out, at, len);
@@ -1917,7 +1917,7 @@ const organ: SfxRecipe = (ctx, out, at, params) => {
 // R3337003: a Stinkyscape Anomaly laid (R3337000's `boardReplaced.anomaly`), one sting per board.
 // Tables: times in seconds from the sting's start, frequencies in Hz, peaks as gains into `out`.
 
-/** R3337003: the Wormhole's hum: a sine swept up an octave, a soft triangle an octave above it, wobbling. */
+/** R3337003: the Wormhole's hum. */
 const WORMHOLE_HUM = {
   len: 1.1,
   fromHz: 55,
@@ -1994,7 +1994,7 @@ const ROCK_RUMBLES: { readonly [C in Extract<AnomalyCode, "AL" | "AT" | "AN" | "
 /** R3337003: Narcour's chime over its rumble: an FM bell at 880 Hz. */
 const NARCOUR_CHIME = { hz: 880, ratio: 3.5, indexHz: 240, start: 0.22, attack: 0.004, peak: 0.24, stop: 0.95 } as const;
 
-/** R3337003: Axnit's ring over its rumble: 660 Hz and its octave, shimmering as they fade. */
+/** R3337003: Axnit's ring over its rumble. */
 const AXNIT_RING = {
   hz: 660,
   octave: 2,
@@ -2038,7 +2038,7 @@ function axnitRing(k: Kit): void {
   tone(k, shimmer, "sine", s.hz * s.octave, s.start, s.attack, s.octavePeak, s.stop);
 }
 
-/** R3337003: the Battlefields' metallic clank: two ring-modulated strikes and scrapes. */
+/** R3337003: the Battlefields' metallic clank. */
 const BATTLEFIELD_CLANK = {
   len: 0.8,
   hits: [0, 0.15],
@@ -2077,7 +2077,7 @@ const battlefieldClank: SfxRecipe = (ctx, out, at) => {
   return s.len;
 };
 
-/** R3337003: the Wrecked Spice Platform's falling hiss over a groan. */
+/** R3337003: the Wrecked Spice Platform's hiss. */
 const SPICE_HISS = {
   len: 0.95,
   fromHz: 7000,
@@ -2107,7 +2107,7 @@ const spiceHiss: SfxRecipe = (ctx, out, at) => {
   return s.len;
 };
 
-/** R3337003: the Monument's bell: an FM bell at 98 Hz, its octave fading sooner, a stone strike on it. */
+/** R3337003: the Monument's bell. */
 const MONUMENT_BELL = {
   len: 1.15,
   hz: 98,
@@ -2137,7 +2137,7 @@ const monumentBell: SfxRecipe = (ctx, out, at) => {
   return s.len;
 };
 
-/** R3337003: the Drone Hideouts' buzz: two detuned saws with a fast tremolo. */
+/** R3337003: the Drone Hideouts' buzz. */
 const DRONE_BUZZ = {
   len: 0.9,
   hz: [147, 150],
@@ -2167,7 +2167,7 @@ const droneBuzz: SfxRecipe = (ctx, out, at) => {
   return s.len;
 };
 
-/** R3337003: the Frontier Outpost's chime: C then the G above it (523 and 784 Hz), warm FM bells. */
+/** R3337003: the Frontier Outpost's chime (C, G). */
 const FRONTIER_CHIME = {
   len: 1,
   notes: [
@@ -2786,7 +2786,7 @@ const jackpotReels: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** R3402001: My Pawn's waltz, by beat (`PAWN_WALTZ_BEAT_S` apart): the tune in A minor, and its bass's oom and pah. */
+/** R3402001: My Pawn's waltz by beat (`PAWN_WALTZ_BEAT_S` apart): A minor tune and bass. */
 const PAWN_WALTZ_TUNE: readonly (readonly [number, number])[] = [
   [0, 1318.5], [1, 1046.5], [2, 880], [3, 987.77], [4, 1174.66], [5, 830.61], [6, 880],
 ];
@@ -4690,7 +4690,7 @@ function elementOf(params: SfxParams): SfxElement {
   return params.element ?? "physical";
 }
 
-/** elementWindUp: the build before an elemental release, longer and higher as `amount` rises. */
+/** elementWindUp: the build before a release, longer and higher with `amount`. */
 const elementWindUp: SfxRecipe = (ctx, out, at, params) => {
   const t = amountT(params);
   const len = 0.3 + 0.3 * t;
@@ -4759,7 +4759,7 @@ const elementWindUp: SfxRecipe = (ctx, out, at, params) => {
   return len;
 };
 
-/** elementBolt: the release of an elemental damage; `amount` scales its peak and its low end. */
+/** elementBolt: the release; `amount` scales its peak and low end. */
 const elementBolt: SfxRecipe = (ctx, out, at, params) => {
   const len = 0.7;
   const t = amountT(params);
@@ -4891,7 +4891,7 @@ const elementTail: SfxRecipe = (ctx, out, at, params) => {
   return len;
 };
 
-/** windUp: a verb-neutral build, a swell through a rising low-pass; the bank's pitch colours it. */
+/** windUp: a verb-neutral swell; the bank's pitch colours it. */
 const windUp: SfxRecipe = (ctx, out, at, params) => {
   const t = amountT(params);
   const len = 0.25 + 0.3 * t;
@@ -4933,7 +4933,7 @@ const sparkleTail: SfxRecipe = (ctx, out, at, params) => {
   return len;
 };
 
-/** hush: a low tone and soft noise falling away under a closing low-pass. */
+/** hush: a low tone and noise under a closing low-pass. */
 const hush: SfxRecipe = (ctx, out, at) => {
   const len = 0.9;
   const k = kit(ctx, out, at, len);
@@ -4967,7 +4967,7 @@ const shatter: SfxRecipe = (ctx, out, at, params) => {
   return len;
 };
 
-/** morph: two voices gliding across each other with a warble, ending on a bell. */
+/** morph: two crossing glides, ending on a bell. */
 const morph: SfxRecipe = (ctx, out, at) => {
   const len = 0.7;
   const k = kit(ctx, out, at, len);
@@ -5130,16 +5130,16 @@ export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   bayDoor: { recipe: bayDoor, durationMs: 650, gain: 0.8 },
   reactorPulse: { recipe: reactorPulse, durationMs: 650, gain: 0.8 },
   deckShear: { recipe: deckShear, durationMs: 550, gain: 0.7 },
-  // R3338000: the bed under a Terminus set piece, at the gain of the entrance that ends it.
+  // R3338000: at the gain of the entrance that ends it.
   organ: { recipe: organ, durationMs: 2000, gain: 0.6 },
   // R3337003: an Anomaly's sting; each of the ten ends within durationMs.
   anomaly: { recipe: anomaly, durationMs: 1200, gain: 0.7 },
-  // R3346000: a play's cost impact and a firing trap's snap, level with the thud and the set click.
+  // R3346000: level with the thud and the set click.
   playImpact: { recipe: playImpact, durationMs: 500, gain: 0.8 },
   trapSnap: { recipe: trapSnap, durationMs: 200, gain: 0.8 },
   // R3342000: the tile aura bell, pitched by its hue.
   auraTouch: { recipe: auraTouch, durationMs: 200, gain: 0.4 },
-  // R3334000–R3334003: the Starship's moments, its heaviest (the roar, the cannon, the ram, the wreck) loudest.
+  // R3334000–R3334003: the Starship's moments, the heaviest loudest.
   starshipDock: { recipe: starshipDock, durationMs: 450, gain: 0.8 },
   starshipIgnite: { recipe: starshipIgnite, durationMs: 700, gain: 0.8 },
   starshipRoar: { recipe: starshipRoar, durationMs: 1200, gain: 0.9 },
@@ -5150,7 +5150,7 @@ export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   starshipLauncher: { recipe: starshipLauncher, durationMs: 450, gain: 0.6 },
   starshipRam: { recipe: starshipRam, durationMs: 500, gain: 0.85 },
   starshipWreck: { recipe: starshipWreck, durationMs: 1100, gain: 0.85 },
-  // R3400001: Meditative+'s and Training Grounds' signatures, each at most 1.6 s and gain 0.8, at a routine card's level (B57).
+  // R3400001: signatures, at most 1.6 s and gain 0.8, at a routine card's level (B57).
   inkSummit: { recipe: inkSummit, durationMs: 1100, gain: 0.53 },
   plowHeave: { recipe: plowHeave, durationMs: 1300, gain: 0.48 },
   cursorTear: { recipe: cursorTear, durationMs: 1400, gain: 0.8 },
@@ -5159,7 +5159,7 @@ export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   diceGong: { recipe: diceGong, durationMs: 1600, gain: 0.4 },
   timberLash: { recipe: timberLash, durationMs: 1200, gain: 0.7 },
   pencilArpeggio: { recipe: pencilArpeggio, durationMs: 1400, gain: 0.47 },
-  // R3402001: the ten Core signatures, each within its card's ceiling, at the routine card sounds' level (B57).
+  // R3402001: Core's ten, within their ceilings, at the routine level (B57).
   silasScratch: { recipe: silasScratch, durationMs: 1250, gain: 0.62 },
   crucibleChoir: { recipe: crucibleChoir, durationMs: 1170, gain: 0.8 },
   hatchWeld: { recipe: hatchWeld, durationMs: 1550, gain: 0.58 },
@@ -5170,7 +5170,7 @@ export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   wishWind: { recipe: wishWind, durationMs: 1900, gain: 0.5 },
   heroicFanfare: { recipe: heroicFanfare, durationMs: 2500, gain: 0.61 },
   forgeAnvil: { recipe: forgeAnvil, durationMs: 1900, gain: 0.6 },
-  // R3407001: Stinkyscape's signatures, each at most 1.6 s and gain 0.8, trimmed to the eight's routine level (B57).
+  // R3407001: Stinkyscape's, at most 1.6 s and gain 0.8, at the eight's routine level (B57).
   ballotBeep: { recipe: ballotBeep, durationMs: 1300, gain: 0.37 },
   lullabySigh: { recipe: lullabySigh, durationMs: 1500, gain: 0.4 },
   compactTut: { recipe: compactTut, durationMs: 1300, gain: 0.8 },
@@ -5194,7 +5194,7 @@ export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   cashWhistle: { recipe: cashWhistle, durationMs: 1600, gain: 0.37 },
   whisperClink: { recipe: whisperClink, durationMs: 1200, gain: 0.8 },
   crystalRise: { recipe: crystalRise, durationMs: 1600, gain: 0.23 },
-  // R3405001: Meditative's signatures, under the same bounds and at the same level.
+  // R3405001: Meditative's, same bounds and level.
   bowlBreath: { recipe: bowlBreath, durationMs: 1500, gain: 0.53 },
   peakFlute: { recipe: peakFlute, durationMs: 1500, gain: 0.46 },
   ticketHorn: { recipe: ticketHorn, durationMs: 1300, gain: 0.31 },
@@ -5227,7 +5227,7 @@ export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   klaxonSlam: { recipe: klaxonSlam, durationMs: 1600, gain: 0.58 },
   cellSlam: { recipe: cellSlam, durationMs: 1500, gain: 0.38 },
   hangarRev: { recipe: hangarRev, durationMs: 1600, gain: 0.26 },
-  // R3395000: Stinkyscape 001 to 090's signatures, each at most 1.6 s and gain 0.8, at a routine card's level (B57).
+  // R3395000: Stinkyscape 001 to 090's, same bounds, routine level (B57).
   vaultHiss: { recipe: vaultHiss, durationMs: 1400, gain: 0.54 },
   safeChirp: { recipe: safeChirp, durationMs: 1200, gain: 0.71 },
   stoneChime: { recipe: stoneChime, durationMs: 1600, gain: 0.41 },

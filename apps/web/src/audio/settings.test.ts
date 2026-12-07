@@ -1,6 +1,5 @@
-// B12 and B13 (docs/polish/2-sound.md): the audio settings store. Reading is total (any stored
-// value, or a storage that throws, gives valid settings), and writing clamps, persists under
-// "jackioh.audio.v1", notifies every subscriber once, and survives a storage that refuses writes.
+// B12, B13 (docs/polish/2-sound.md): the settings store. Reading is total; writing clamps, persists under
+// "jackioh.audio.v1", notifies each subscriber once and survives a storage that refuses writes.
 
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 

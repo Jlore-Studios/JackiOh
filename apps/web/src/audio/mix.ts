@@ -5,10 +5,9 @@
 //                                  reverb sends ◀───────┘─▶ reverb ─────┤
 //   music player ─▶ music bus ─▶ music duck ────────────────────────────┴─▶ master ─▶ limiter ─▶ destination
 //
-// The music bus ducks under voice or selected effects (R631). Chrome measurements (audio-recipes.cy.tsx,
-// B57) keep the limiter's threshold at -6 dB; its 3 ms attack avoids clipping short transients.
-// Imports only ./types.ts and ./constants.ts, like sfx.ts, so the Cypress component spec can render
-// the real mix in an OfflineAudioContext.
+// Music ducks under voice or some effects (R631). Chrome measurements (audio-recipes.cy.tsx, B57) keep
+// the limiter at -6 dB; its 3 ms attack catches short transients. Leaf imports only, like sfx.ts, so
+// Cypress can render the real mix in an OfflineAudioContext.
 
 import {
   REVERB_CHANNELS,

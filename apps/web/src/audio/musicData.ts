@@ -1,7 +1,4 @@
-// Music data access (SPEC §10.11 "Music", R631; #4130).
-//
-// Pure lookup helpers for music tracks and stations. The manifests load lazily in `soundTables.ts`
-// through `soundTablesLoader.ts`.
+// Music track and station lookups (SPEC §10.11 "Music", R631; #4130); manifests load lazily.
 
 import { MUSIC_ROTATION_KEY, MUSIC_STATIONS } from "./constants.ts";
 import { soundTablesNow } from "./soundTablesLoader.ts";

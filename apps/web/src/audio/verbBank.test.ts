@@ -1,5 +1,4 @@
-// #5190: the spell verbs' effects in card-audio.json5 (test/verbBank.ts holds the table): every verb has a
-// wind-up, a release and a tail in the bank, each built from a recipe and named for its sound, never a card.
+// #5190: every spell verb has a wind-up, release and tail in the bank, named for its sound, never a card.
 
 import { describe, expect, it } from "vitest";
 

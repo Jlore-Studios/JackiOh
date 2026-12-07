@@ -815,7 +815,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     }
   }
 
-  /** After the first preload on a running context (not under save-data): fetch every line, a few at a time, so none waits on the network. */
+  /** After the first preload (not under save-data): fetch every line, a few at a time, so none waits. */
   function schedulePrefetch(): void {
     if (prefetchScheduled || loadedManifest === null || saveData()) return;
     prefetchScheduled = true;

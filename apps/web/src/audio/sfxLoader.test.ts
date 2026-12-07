@@ -1,6 +1,4 @@
-// #4428: the sound-effect recipes load through `sfxLoader.ts`, without waiting on the WebAssembly
-// module (they need no catalog). The suite mocks the module's loader to never resolve: `loadSfx()`
-// resolving anyway proves the recipes wait on nothing but their own chunk.
+// #4428: the recipes load without waiting on the WASM module: its loader is mocked never to resolve.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -14,8 +12,7 @@ afterEach(() => {
 
 describe("#4428 the recipes load without the module", () => {
   it("#4428 the recipes load without waiting on the WebAssembly module", async () => {
-    // The setup installs the recipes for every test file: empty them first, so this test proves
-    // the load itself waits on nothing but its own chunk (the module's loader never resolves).
+    // The setup installs the recipes: empty them, so the load itself is proven.
     setSfxForTests(null);
     expect(sfxNow()).toBeNull();
     const recipes = await loadSfx();
