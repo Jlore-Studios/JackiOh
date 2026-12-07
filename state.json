@@ -9363,11 +9363,9 @@
     "what": "build #5317 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-07T13:31:33Z",
+    "at": "2026-12-07T13:39:28Z",
     "notes": [
-      "#5317: `claude-8` can start again, so its hold is lifted",
-      "started build #5317 on claude-8 (run 47831761915)",
-      "nothing more to start: nothing is queued"
+      "delivered review #5771 on claude-4 (run 47830200924): approved"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -10073,7 +10071,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T13:31:33Z",
+  "loop_tick": "2026-12-07T13:39:28Z",
   "machine_disk": {
     "issue": null,
     "reading": {
