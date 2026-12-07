@@ -8213,7 +8213,7 @@
       "provider": "claude-6",
       "queued_at": "2026-12-07T01:04:48Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:c80fe0bd-1796612906",
+      "run_id": "47740346614",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
