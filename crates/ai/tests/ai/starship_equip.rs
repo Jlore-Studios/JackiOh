@@ -11,7 +11,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, register_cards, unit};
+use super::support::{AI, HUMAN, ai_options, register_cards, unit};
 
 /// Stinkyscape #100 AP Rounds: a Starship Piece that prints only keywords (Pierce).
 const AP_ROUNDS: &str = "stinkyscape-100";
@@ -248,4 +248,135 @@ fn r4799003_a_launch_only_starships_launch_counts_in_full() {
         "the hull is worth `activation` of its launch, as a shipyard is, though its awake copy has no \
          launch to count inside the slumber share: {gained} against {price}"
     );
+}
+
+/// R5156000: the AI's shipyard on `state` that has fused a piece in, so its definition is no longer
+/// `SHIPYARD`'s (R3539004).
+fn fused_yard(state: &GameState) -> CardInstance {
+    units_on_field_of(state, AI)
+        .into_iter()
+        .find(|card| is_dormant_starship(card) && card.def_id != SHIPYARD)
+        .unwrap_or_else(|| panic!("the AI's shipyard fused a piece in"))
+        .clone()
+}
+
+/// R5156000: the root's turn-hook and activation prices for `seat` on `state`.
+fn root_prices(state: &GameState) -> Prices {
+    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let turn_hooks = turn_hook_prices(state, AI, &counter);
+    let activations = activation_prices(state, AI, &counter);
+    Prices {
+        turn_hooks,
+        activations,
+        ..Prices::default()
+    }
+}
+
+/// R5156000: what `prices` add to the AI's evaluation of `state`.
+fn priced_gain(state: &GameState, prices: &Prices) -> f64 {
+    evaluate_priced(state, AI, NextSwing::Enemy, &AI_EVAL, prices)
+        - evaluate_priced(state, AI, NextSwing::Enemy, &AI_EVAL, Prices::NONE)
+}
+
+/// R5156000: the one entry of `entries` keyed by the AI's `def_id`, its price.
+fn sole_price<T>(entries: &[T], def_id: &str, key: impl Fn(&T) -> (&str, PlayerId, f64)) -> f64 {
+    let found: Vec<f64> = entries
+        .iter()
+        .map(&key)
+        .filter(|(def, controller, _)| *def == def_id && *controller == AI)
+        .map(|(_, _, price)| price)
+        .collect();
+    assert_eq!(found.len(), 1, "one entry for {def_id}");
+    found[0]
+}
+
+#[test]
+fn r5156000_a_played_shipyard_keeps_its_prices_once_a_piece_fuses_in() {
+    let mut s = board(
+        "ai-r5156000-played",
+        json!({ "hand": [SHIPYARD, VANILLA], "mana": 5 }),
+        json!({ "hand": [VANILLA], "field": [VANILLA] }),
+    );
+    s.play(SHIPYARD, json!({ "zone": 1 }));
+    let placed = s.state().clone();
+    let prices = root_prices(&placed);
+    let fuse = sole_price(&prices.turn_hooks, SHIPYARD, |e| {
+        (&e.def_id, e.controller, e.price)
+    });
+    let launch = sole_price(&prices.activations, SHIPYARD, |e| {
+        (&e.def_id, e.controller, e.price)
+    });
+    assert!(fuse > 0.0 && launch > 0.0, "both priced: {fuse}, {launch}");
+
+    // The reply's turn start, as `simulate_reply` plays it: the yard fuses a piece in and changes its name.
+    s.end_turn().end_turn();
+    let fused = s.state().clone();
+    let yard = fused_yard(&fused);
+    assert!(yard.def_id != SHIPYARD);
+    let gained = priced_gain(&fused, &prices);
+    assert!(
+        (gained - (AI_EVAL.turn_hook * fuse + AI_EVAL.activation * launch)).abs() < 1e-9,
+        "the fused yard ({}) reads the fuse and the launch its root probed: {gained} against {fuse} and {launch}",
+        yard.def_id
+    );
+}
+
+#[test]
+fn r5156000_a_grown_shipyard_keeps_its_prices_after_one_more_fuse() {
+    let mut s = board(
+        "ai-r5156000-grown",
+        json!({ "hand": [SHIPYARD, VANILLA], "mana": 5 }),
+        json!({ "hand": [VANILLA], "field": [VANILLA] }),
+    );
+    s.play(SHIPYARD, json!({ "zone": 1 }));
+    s.end_turn().end_turn();
+    let grown = s.state().clone();
+    let once = fused_yard(&grown);
+    let prices = root_prices(&grown);
+    let fuse = sole_price(&prices.turn_hooks, &once.def_id, |e| {
+        (&e.def_id, e.controller, e.price)
+    });
+    let launch = sole_price(&prices.activations, &once.def_id, |e| {
+        (&e.def_id, e.controller, e.price)
+    });
+    assert!(fuse != 0.0 && launch > 0.0, "both priced: {fuse}, {launch}");
+
+    s.end_turn().end_turn();
+    let again = s.state().clone();
+    let twice = fused_yard(&again);
+    assert!(twice.def_id != once.def_id, "a second piece fused in");
+    let gained = priced_gain(&again, &prices);
+    assert!(
+        (gained - (AI_EVAL.turn_hook * fuse + AI_EVAL.activation * launch)).abs() < 1e-9,
+        "{gained} against {fuse} and {launch}"
+    );
+}
+
+#[test]
+fn r5156000_the_ai_plays_a_shipyard_on_a_quiet_turn() {
+    // 4 mana, a quiet board, and beside the shipyard only a (1) 1/1: once its fuse and launch survive the
+    // reply's turn start, the shipyard is the better use of the turn.
+    register_cards();
+    let s = scenario(json!({
+        "seed": "ai-r5156000-decide",
+        "active": AI,
+        "turn": 9,
+        "p1": { "hand": [SHIPYARD, "stand-in (1) 1/1"], "mana": 4, "library": LIBRARY },
+        "p2": { "hand": [VANILLA], "library": LIBRARY },
+    }));
+    let yard = s.card(SHIPYARD).id.clone();
+    for budget in [AI_GATE_BUDGET, AI_BUDGET] {
+        for seed in ["r5156000-a", "r5156000-b"] {
+            let turn = play_ai_turn(s.state(), AI, &mut ai_options(seed, budget));
+            assert!(
+                turn.decisions.iter().any(|decision| matches!(&decision.action,
+                    ActionBody::Play { instance_id, .. } if *instance_id == yard)),
+                "the shipyard is not played at {budget:?} on {seed}: {:?}",
+                turn.decisions
+                    .iter()
+                    .map(|decision| &decision.action)
+                    .collect::<Vec<_>>()
+            );
+        }
+    }
 }
