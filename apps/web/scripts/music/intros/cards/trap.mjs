@@ -1,36 +1,36 @@
-// The trap family's card intros (R1352, R5827000).
-// ../README.md says who owns this file.
-import { GM } from "../../compose.mjs";
-import { wobble, THEME_MOTIF } from "../gestures.mjs";
+// The Traps' card intros (R1352, R5827000, R5835006).
+// ../README.md says who owns this file. Each row files a Trap under snare, the horror sting (issue #5835).
+
+/** Each mode's cadence over two bars: the tonic, then the dominant (or its mode's own) home. */
+const PROG = {
+  phrygian: ["i", ["II", "i"]],
+  harmonic: ["i", ["V", "i"]],
+};
+
+/** The snare family's openings and closings: a bar of 4/4 each, the closing one landing on the tonic. */
+const STAB = {
+  hours: [[0, 1.5], [1, 0.5], [0, 1], [-1, 1]],
+  plan: [[0, 1], [2, 1], [4, 1], [6, 1]],
+};
+const STAB_AFTER = {
+  hours: [[1, 1], [0, 1], [-1, 0.5], [1, 0.5], [0, 1]],
+  plan: [[4, 1], [2, 1], [1, 1], [0, 1]],
+};
 
 export const CARDS = [
-  // ---- Core ----
   {
-    card: "core-085", family: "trap", name: "Unlicensed Experimentation", set: "Core", type: "Trap", tags: [], rarity: "Legendary",
-    // A lab after hours: a theremin's wobble over tremolo strings, in phrygian.
-    tune: {
-      palette: { lead: GM.whistle, center: 76 },
-      tonic: "Gb", mode: "phrygian", bpm: 100,
-      extra: (sec) => wobble(sec, 0),
-    },
+    card: "core-085", family: "snare", name: "Unlicensed Experimentation", set: "Core", type: "Trap", tags: [], rarity: "Legendary",
+    // A lab after hours: a reed screams out of silence, tremolo strings whispering under it.
+    tune: { tonic: "Gb", mode: "phrygian", bpm: 104, prog: PROG.phrygian, melody: [...STAB.hours, ...STAB_AFTER.hours] },
   },
   {
-    card: "core-096", family: "trap", name: "My Pawn", set: "Core", type: "Trap", tags: [], rarity: "Mythic",
-    // Its theme's baroque hall: the motif on pizzicato, the harpsichord's sixteenths, a bassoon walking.
-    tune: {
-      palette: { lead: GM.pizz, second: GM.harpsichord, bass: GM.bassoon, color: GM.strings, style: "baroque", center: 69 },
-      tonic: "E", mode: "harmonic", bpm: 104, prog: ["i", ["V", "i"]],
-      melody: [...THEME_MOTIF, [3, 0.5], [2, 0.5], [1, 0.5], [-1, 0.5], [0, 2]],
-    },
+    card: "core-096", family: "snare", name: "My Pawn", set: "Core", type: "Trap", tags: [], rarity: "Mythic",
+    // The long plan: each step a third higher than the last, until the trap shuts.
+    tune: { tonic: "E", mode: "harmonic", bpm: 108, prog: PROG.harmonic, melody: [...STAB.plan, ...STAB_AFTER.plan] },
   },
-  // ---- Classic ----
   {
-    card: "classic-009", family: "trap", name: "Income Tax", set: "Classic", type: "Trap", tags: [], rarity: "Legendary",
-    // The tax collector's march: a muted trumpet counting coins over a tuba.
-    tune: {
-      palette: { lead: GM.mutedTrumpet, second: GM.strings, bass: GM.tuba, color: GM.celesta, style: "march", center: 69 },
-      tonic: "G", mode: "harmonic", bpm: 116, prog: ["i", ["V", "i"]],
-      melody: [[4, 0.25], [4, 0.25], [5, 0.5], [7, 1.5], [6, 0.5], [5, 0.5], [4, 0.5], [3, 0.5], [2, 0.5], [1, 0.5], [-1, 0.5], [0, 2]],
-    },
+    card: "classic-009", family: "snare", name: "Income Tax", set: "Classic", type: "Trap", tags: [], rarity: "Legendary",
+    // The tax collector counting coins: a reed counting the take in repeated notes, the bass under it patient.
+    tune: { tonic: "G", mode: "harmonic", bpm: 116, prog: PROG.harmonic, melody: [[4, 0.25], [4, 0.25], [5, 0.5], [7, 1.5], [6, 0.5], [4, 0.5], [5, 0.5], [3, 0.5], [2, 0.5], [1, 0.5], [-1, 0.5], [0, 2]] },
   },
 ];
