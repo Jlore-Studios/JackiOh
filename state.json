@@ -8892,7 +8892,7 @@
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-07T10:24:40Z",
-      "run_id": "pending:68d2ab25-1796639274",
+      "run_id": "47800525358",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
