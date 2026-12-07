@@ -33,13 +33,10 @@ mod tests {
     use crate::testing::*;
 
     const RESOURCES: &str = "classic-058";
-    const MACHINE: &str = "classic-049"; // Anti-Greed Machine
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
-    const FILLER: &str = "core-010"; // Rapid Replenish
-    const HINDER: &str = "core-021"; // Hinder
-    const INCOME_TAX: &str = "classic-009"; // Income Tax
+    const MACHINE: &str = "classic-049";
+    const SUPER_VIRUS: &str = "core-090-1";
+    const FILLER: &str = "core-010";
+    const INCOME_TAX: &str = "classic-009";
 
     fn drawn_by(events: &[GameEvent], player: PlayerId) -> Vec<Value> {
         let player = js(&player);

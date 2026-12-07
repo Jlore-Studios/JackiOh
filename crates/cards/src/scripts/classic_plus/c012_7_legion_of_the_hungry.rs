@@ -65,12 +65,9 @@ mod tests {
     use crate::testing::*;
 
     const LEGION: &str = "classicplus-012-7";
-    const TOKENS: &str = "core-015"; // Me and Mr Token
-    const MENACE: &str = "core-019"; // Midrange Menace
+    const TOKENS: &str = "core-015";
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
     const RUSH: &str = "core-t-rush";
-    const LUNAR: &str = "core-035"; // Lunar Eclipse
-    const STOCKPILE: &str = "core-005"; // Stockpile
 
     fn legion(radiant: bool, library: Value, p1: Value, seed: Option<&str>) -> Scenario {
         crate::register_all();

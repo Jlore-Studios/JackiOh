@@ -57,7 +57,7 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const BIG_UNIT: &str = "core-019"; // Midrange Menace
+    const BIG_UNIT: &str = "core-019";
 
     fn board(radiant: bool, enemy_field: Value) -> Scenario {
         scenario(json!({

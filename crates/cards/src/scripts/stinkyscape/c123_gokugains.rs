@@ -43,8 +43,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-
     fn board(radiant: bool, seed: &str, theirs: Value) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,

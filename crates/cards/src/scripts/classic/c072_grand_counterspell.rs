@@ -52,12 +52,11 @@ mod tests {
     use crate::testing::*;
 
     const GRAND: &str = "classic-072";
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const ARMOR: &str = "core-073"; // Anti-oneshot Armor
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot
-    const BREAD: &str = "core-018"; // Bread and Butter
-    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
-    const FILLER: &str = "core-010"; // Rapid Replenish
+    const ARMOR: &str = "core-073";
+    const HONEYPOT: &str = "core-060";
+    const BREAD: &str = "core-018";
+    const SUPER_VIRUS: &str = "core-090-1";
+    const FILLER: &str = "core-010";
 
     fn countered(s: &Scenario) -> Vec<GameEvent> {
         s.last_events()

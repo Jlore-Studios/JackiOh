@@ -34,11 +34,8 @@ mod tests {
     use crate::testing::*;
 
     const VANILLA: &str = "core-008";
-    const STOCKPILE: &str = "core-005";
-    const FLOOD: &str = "core-017";
     const FIELD_SPELL: &str = "stand-in (3) Field Spell";
     const COUNTERSPELL: &str = "classic-017";
-    const HINDER: &str = "core-021";
 
     /// p1 holds Steven (Radiant or not) and a Stockpile of its own; both decks are deep enough to cross turns.
     fn board(radiant: bool) -> Scenario {

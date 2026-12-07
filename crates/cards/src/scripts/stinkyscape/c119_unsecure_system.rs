@@ -61,7 +61,7 @@ mod tests {
 
     const UNSECURE: &str = "stinkyscape-119";
     const THREE_THREE: &str = "stand-in (1) 3/3";
-    const BIG_D: &str = "core-001"; // Big D-fender
+    const BIG_D: &str = "core-001";
 
     fn first_strike(s: &Scenario, card: &CardInstance) -> bool {
         s.stats(card)

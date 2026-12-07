@@ -32,8 +32,6 @@ mod tests {
 
     use super::ID;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile
-
     fn played(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,

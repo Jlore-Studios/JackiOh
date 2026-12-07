@@ -65,9 +65,8 @@ mod tests {
 
     use super::ID;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
     const STATS: &str = "classicplus-057"; // Book of Stats: the Spell it counters
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
 
     fn trapped(radiant: bool, seed: &str, p1_extra: Value, p2_extra: Value) -> Scenario {
         scenario(json!({

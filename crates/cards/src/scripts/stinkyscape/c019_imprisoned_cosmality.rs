@@ -38,9 +38,7 @@ mod tests {
     use super::{DORMANT_TURNS, ID};
 
     const FILLER: &str = "core-010"; // Rapid Replenish: a play always open
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
     const ENEMY_HERO: &str = "hero-p2";
-    const HIT_JOB: &str = "core-016"; // Hit Job
 
     fn played(radiant: bool, p2: Value, seed: &str) -> Scenario {
         let mut s = crate::scenario(json!({

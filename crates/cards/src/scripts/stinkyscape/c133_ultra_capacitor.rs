@@ -40,8 +40,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, Pierce: keywords only
-
     /// p1's Starship holding the Capacitor (lane 1) and `others` AP Rounds, launched; stats before and after.
     fn launched(seed: &str, radiant: bool, others: i32) -> ((i32, i32), (i32, i32)) {
         let mut pieces = vec![json!({ "def": ID, "lane": 1, "radiant": radiant })];

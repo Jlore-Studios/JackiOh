@@ -51,8 +51,6 @@ mod tests {
     use jackioh_engine::damage::spell_damage_of;
     use crate::testing::*;
 
-    const TRUE_STRIKE: &str = "core-044";
-    const SOLARIUS: &str = "classicplus-038";
     const AMPLIFIER: &str = "meditativeplus-009";
     const FILLER: &str = "core-008";
 

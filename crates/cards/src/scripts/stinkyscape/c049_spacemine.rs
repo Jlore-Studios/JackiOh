@@ -56,12 +56,10 @@ mod tests {
     use crate::stinkyscape_family as fam;
 
     const SPACEMINE: &str = "stinkyscape-049";
-    const HIT_JOB: &str = "core-016"; // Hit Job
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5)
-    const WARP: &str = "stinkyscape-023"; // Warp Disruptor
+    const WARP: &str = "stinkyscape-023";
     const WARP_ATTACK: i32 = 2;
-    const PILLOW: &str = "core-065-1"; // Spikey Pillow
-    const NETHER: &str = "core-088"; // Twisting Nether
+    const PILLOW: &str = "core-065-1";
 
     fn destroy(s: &mut Scenario, victim: &CardInstance) {
         s.play(HIT_JOB, json!({ "targets": pick::instance(victim) }));

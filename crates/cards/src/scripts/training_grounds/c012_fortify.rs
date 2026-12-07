@@ -58,8 +58,6 @@ mod tests {
     const THEIRS: &str = "stand-in (1) 4/4";
     const MOON: &str = "traininggrounds-007"; // Chosen by the Moon: Taunt, Armor 3 (once P3 builds it).
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
     const SHIELDED: &str = "core-056"; // Jilliax: Rush, Taunt, Lifesteal, Divine Shield
 
     fn board(radiant: bool, mine: Value, theirs: Value) -> Scenario {

@@ -13,15 +13,15 @@
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
-const VANILLA: &str = "core-008"; // Mr. Vanilla
-const SUPPRESSIVE_AURA: &str = "core-046"; // Suppressive Aura
-const LUNAR_ECLIPSE: &str = "core-035"; // Lunar Eclipse
-const TEMPO_TIMMY: &str = "core-011"; // Tempo Timmy
+const VANILLA: &str = "core-008";
+const SUPPRESSIVE_AURA: &str = "core-046";
+const LUNAR_ECLIPSE: &str = "core-035";
+const TEMPO_TIMMY: &str = "core-011";
 const BREAD_AND_BUTTER: &str = "core-018"; // Bread and Butter: Field Trap in the end-of-turn window (R62)
-const ECHOES: &str = "core-040"; // Echoes of the Forgotten
-const KPOP_FANATIC: &str = "core-050"; // K-Pop Fanatic
+const ECHOES: &str = "core-040";
+const KPOP_FANATIC: &str = "core-050";
 const RENO: &str = "core-053";
-const MASOCHISM_MASK: &str = "core-065"; // Masochism Mask
+const MASOCHISM_MASK: &str = "core-065";
 const MY_PAWN: &str = "core-096";
 const GARY: &str = "core-004";
 const SEVEN_SEVEN: &str = "core-025";
@@ -508,8 +508,8 @@ mod r62_2_2_a_this_turn_effect_made_after_cleanup_ends_with_that_turn {
 
 // A Spell's clauses belong to the turn it was played on (R155, R241, §6.2, R62)
 
-const PREM_PANTHER: &str = "core-032"; // Prem Panther
-const MOTHS: &str = "core-009"; // Moths to the Flame
+const PREM_PANTHER: &str = "core-032";
+const MOTHS: &str = "core-009";
 
 /// Put a fresh instance of `defId` on top of a player's library (index 0 is the top, §3).
 fn on_top_of_library(s: &mut Scenario, def_id: &str, player: PlayerId) -> CardInstance {
@@ -662,10 +662,10 @@ mod r241_r155_r71_a_spell_s_end_of_turn_clause_belongs_to_the_turn_it_was_played
 
 // The start of a turn reports what it changes (R169, R240, §10.3)
 
-const HINDER: &str = "core-021"; // Hinder
-const HIT_JOB: &str = "core-016"; // Hit Job
-const STOCKPILE: &str = "core-005"; // Stockpile
-const GOING_LONG: &str = "core-084"; // Going Long
+const HINDER: &str = "core-021";
+const HIT_JOB: &str = "core-016";
+const STOCKPILE: &str = "core-005";
+const GOING_LONG: &str = "core-084";
 
 fn hits_on_p2_hero(events: &[GameEvent]) -> Vec<GameEvent> {
     events

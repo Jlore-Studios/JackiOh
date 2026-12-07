@@ -46,8 +46,6 @@ mod tests {
     const MID: &str = "stand-in (3) 5/5";
     const DEAR: &str = "stand-in (5) 9/9";
     const FILLER: &str = "core-008"; // Mr. Vanilla: a cheap Unit of another def, so `stolen` skips it.
-    const LUNAR: &str = "core-035"; // Lunar Eclipse: deal 3 damage to a target.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     fn stolen(s: &Scenario) -> Vec<String> {
         s.state().players[P1]

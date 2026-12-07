@@ -63,13 +63,11 @@ mod tests {
     use crate::testing::*;
 
     const STRIKER: &str = "classic-066";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const BIG_FELINOR: &str = "core-043"; // Big Felinor
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
-    const GRAND: &str = "classic-072"; // Grand Counterspell
-    const FILLER: &str = "core-010"; // Rapid Replenish
-    const HIT_JOB: &str = "core-016"; // Hit Job
+    const VANILLA: &str = "core-008";
+    const BIG_FELINOR: &str = "core-043";
+    const SUPER_VIRUS: &str = "core-090-1";
+    const GRAND: &str = "classic-072";
+    const FILLER: &str = "core-010";
     const LOCKDOWN: &str = "classic-084"; // Lockdown: After a permanent is played, Lock its zone.
 
     fn summoned(s: &Scenario, id: &str) -> Vec<GameEvent> {

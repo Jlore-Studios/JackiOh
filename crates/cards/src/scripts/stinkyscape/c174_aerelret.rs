@@ -73,7 +73,6 @@ mod tests {
 
     use super::{ID, PARAGON_MK1, WARP_DISRUPTOR};
 
-    const MOTHS: &str = "core-009";
     const CHANCE: i32 = 30;
     const PARAGONS: usize = 5;
     const DISRUPTOR_ATTACK: i32 = 2;

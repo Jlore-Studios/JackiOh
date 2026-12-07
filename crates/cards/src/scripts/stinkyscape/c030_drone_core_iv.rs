@@ -35,7 +35,6 @@ mod tests {
     use crate::stinkyscape_family as fam;
 
     const CORE: &str = "stinkyscape-030";
-    const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
 
     #[test]
     fn r64_summons_three_left_to_right() {

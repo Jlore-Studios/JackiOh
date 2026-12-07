@@ -36,10 +36,8 @@ mod tests {
     use crate::testing::*;
 
     const BOOK: &str = "classic-012";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const SHIELDED: &str = "core-003"; // Right-house defender: Divine Shield
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
     // Tommy Tempo: a Radiant Taunt grown big by `statsOverride`, without Immutable (R4353001).
     const TEMPO: &str = "classicplus-026";
 

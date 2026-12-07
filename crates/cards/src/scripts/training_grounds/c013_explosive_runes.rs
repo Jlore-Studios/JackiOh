@@ -50,9 +50,7 @@ mod tests {
     const RUNES: &str = super::ID;
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const DEFENDER: &str = "core-003"; // Right-house defender: Taunt, Divine Shield, Reborn
     const FILLER: &str = "core-010";
-    const STOCKPILE: &str = "core-005";
 
     fn setup(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         scenario(json!({

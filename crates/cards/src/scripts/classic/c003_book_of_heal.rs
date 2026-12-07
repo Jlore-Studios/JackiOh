@@ -39,7 +39,6 @@ mod tests {
     use crate::testing::*;
 
     const BOOK: &str = "classic-003";
-    const MENACE: &str = "core-019"; // Midrange Menace
     // Tommy Tempo: a Radiant Taunt grown big by `statsOverride`, without Immutable (R4353001).
     const TEMPO: &str = "classicplus-026";
 

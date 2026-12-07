@@ -158,8 +158,7 @@ mod tests {
 
     use super::ID;
 
-    const MOTHS: &str = "core-009"; // Moths to the Flame
-    const STRATOS: &str = "stinkyscape-068"; // Stratos
+    const STRATOS: &str = "stinkyscape-068";
     const GREASER: &str = "stand-in (2) 7/7 R21/21";
     const ATTACK: i32 = 2;
     const NO_DEFENSE: &str = "cannot be in Defense Position";

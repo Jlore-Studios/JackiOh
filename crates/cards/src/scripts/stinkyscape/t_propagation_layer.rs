@@ -59,7 +59,6 @@ mod tests {
     const PROPAGATION: &str = "stinkyscape-t-propagation-layer";
     const SHIELD: &str = "stinkyscape-t-shield-layer";
     const MELTDOWN: &str = "stinkyscape-t-meltdown-layer";
-    const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
     const CORVETTE: &str = "stinkyscape-t-drone-corvette";
 
     fn pile(radiant: bool, above: &[&str]) -> Scenario {

@@ -61,10 +61,9 @@ mod tests {
     use crate::testing::*;
 
     const CUTS: &str = "meditative-005";
-    const ECHO: &str = "classic-057"; // Echo
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const FODDER: &str = "core-015"; // Me and Mr Token
-    const TWINSPELL: &str = "core-079"; // Twinspell
+    const ECHO: &str = "classic-057";
+    const FODDER: &str = "core-015";
+    const TWINSPELL: &str = "core-079";
 
     fn p2_units(s: &Scenario) -> Vec<String> {
         (1..=5).filter_map(|lane| s.unit(P2, lane)).map(|card| card.id.clone()).collect()

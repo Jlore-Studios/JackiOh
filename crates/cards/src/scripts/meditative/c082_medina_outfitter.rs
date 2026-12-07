@@ -43,8 +43,6 @@ mod tests {
 
     const OUTFITTER: &str = "meditative-082";
     const VANILLA: &str = "core-008"; // Mr. Vanilla: Human Unit, no text
-    const STOCKPILE: &str = "core-005"; // Stockpile: draw 2
-    const MENACE: &str = "core-019"; // Midrange Menace: Radiant: Immutable
     /// Field Spell, none of the hand cards: a Stockpile filler would put its id in p2's view and hide the leak the check looks for.
     const FILLER: &str = "core-006";
 

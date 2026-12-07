@@ -121,7 +121,6 @@ mod tests {
         "traininggrounds-039",
     ];
     const CORVETTE: &str = "stinkyscape-t-drone-corvette";
-    const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
     const BATTLESHIP: [&str; 3] = [
         "stinkyscape-t-meltdown-layer",
         "stinkyscape-t-propagation-layer",
@@ -129,10 +128,6 @@ mod tests {
     ];
     const SYSTEMS: [&str; 4] = ["stinkyscape-117", "stinkyscape-118", "stinkyscape-119", "stinkyscape-120"];
     const DORMANT_STARSHIP: &str = "stinkyscape-t-dormant-starship";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const SHEEPISH: &str = "core-041";
-    const MANA_WELL: &str = "core-006";
-    const HIT_JOB: &str = "core-016";
     const SEED: &str = "chaos-scape";
     const SWEEP: u32 = 800;
     const ANOMALY_GAMES: u32 = 200;

@@ -221,8 +221,7 @@ mod tests {
     const DEBUFF: &str = "felinorsvshumans-112-12";
     const INDESTRUCTIBLE: &str = "felinorsvshumans-112-13";
 
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const KWZKA: &str = "stinkyscape-037"; // Kwzka
+    const KWZKA: &str = "stinkyscape-037";
     const MANA: i32 = 10;
 
     fn played(seed: &str, radiant: bool, x: i32) -> Scenario {

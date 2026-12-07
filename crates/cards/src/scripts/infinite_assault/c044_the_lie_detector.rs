@@ -67,8 +67,7 @@ mod tests {
     use super::ID;
 
     const FIGMENT: &str = "infiniteassault-025-1";
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const TRAP: &str = "core-060"; // Bear Honeypot
+    const TRAP: &str = "core-060";
 
     fn cried(radiant: bool, seed: &str, enemy_backrow: Value) -> Scenario {
         let mut s = scenario(json!({
@@ -117,7 +116,7 @@ mod tests {
 
         #[test]
         fn r4586001_face_up_cards_are_passed_by() {
-            const WELL: &str = "core-006"; // Mana Well
+            const WELL: &str = "core-006";
             let s = cried(false, "detector-faceup", json!([WELL, TRAP]));
             assert_eq!(p2_backrow_defs(&s), vec![WELL], "the face-up Field Spell stands");
             assert_eq!(p1_figments(&s).len(), 1, "one Figment for the marked Trap");

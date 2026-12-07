@@ -124,12 +124,9 @@ mod tests {
     const DOOM_ALL: &str = "destroy all enemy Units at the start of your next turn";
 
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
     const BIG: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const CUBE: &str = "core-022"; // Carnivorous Cube
-    const COLLATERAL: &str = "core-034"; // Collateral Damage
+    const CUBE: &str = "core-022";
 
     fn setup(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         scenario(json!({

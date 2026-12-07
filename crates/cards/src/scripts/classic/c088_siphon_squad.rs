@@ -128,12 +128,9 @@ mod tests {
     use crate::testing::*;
 
     const SIPHON: &str = "classic-088";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const WEAPONS: &str = "core-014"; // Jlockeed's Weapons
-    const FIENDER: &str = "core-092"; // Felinor Fiender
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const ANCHOR: &str = "core-010"; // Rapid Replenish
+    const WEAPONS: &str = "core-014";
+    const ANCHOR: &str = "core-010";
 
     fn attack_of(s: &Scenario, player: PlayerId, lane: i32) -> i32 {
         match s.unit(player, lane) {

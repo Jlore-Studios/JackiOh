@@ -46,7 +46,6 @@ mod tests {
     use super::{DREAM_PORTAL, ID};
     use crate::testing::*;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job
     /// A textless card to fill a deck with.
     const FILLER: &str = "stand-in (9) Spell";
 

@@ -79,13 +79,10 @@ mod tests {
 
     const RISKY: &str = "classic-079";
     const MACHINE: &str = "classic-049"; // Anti-Greed Machine: players can't draw more than 1 card each turn.
-    const FILLER: &str = "core-010"; // Rapid Replenish
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const ARMOR: &str = "core-073"; // Anti-oneshot Armor
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const DIVIDEND: &str = "core-024"; // Efficiency Dividend
+    const FILLER: &str = "core-010";
+    const ARMOR: &str = "core-073";
+    const DIVIDEND: &str = "core-024";
     const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus: Cast on draw
-    const HINDER: &str = "core-021"; // Hinder: Cast on draw, discards 1 random card.
 
     fn drawn_ids(events: &[GameEvent], player: PlayerId) -> Vec<String> {
         collect_events!(events, GameEvent::Drawn { player: p, instance_id, .. } if *p == player => instance_id.clone())

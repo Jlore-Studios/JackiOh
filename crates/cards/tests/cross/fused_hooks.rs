@@ -506,7 +506,7 @@ mod r43_r151_r77_a_heroic_powers_text_fused_onto_another_permanent_has_a_power {
 
 const SUPPRESSIVE_AURA: &str = "core-046"; // Suppressive Aura: embiggen 3
 const GOING_LONG: &str = "core-084"; // Going Long: embiggen 4, Quickdraw — hero Armor 2 (paid 4: 5)
-const BIG_FELINOR: &str = "core-043"; // Big Felinor
+const BIG_FELINOR: &str = "core-043";
 const PILLOW: &str = "core-065-1"; // Spikey Pillow: Unit token, the −2 attack aura
 const WEAPONS: &str = "core-014"; // Jlockeed's Weapons: a Field Spell, your units +1 attack, Rush, First Strike
 const LAYER_LIBRARY: [&str; 6] = [MR_VANILLA; 6];

@@ -76,9 +76,8 @@ mod tests {
 
     use super::ID;
 
-    const ATTACKER: &str = "core-008"; // Mr. Vanilla
-    const VANILLA: &str = "core-001"; // Big D-fender
-    const STOCKPILE: &str = "core-005"; // Stockpile
+    const ATTACKER: &str = "core-008";
+    const VANILLA: &str = "core-001";
 
     fn health_of(s: &Scenario, lane: i32) -> i32 {
         unit_view(s.state(), &s.unit_at(PlayerId::P1, lane)).health

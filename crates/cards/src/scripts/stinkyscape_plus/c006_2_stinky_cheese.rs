@@ -65,8 +65,6 @@ mod tests {
 
     use super::ID;
 
-    const HINDER: &str = "core-021"; // Hinder
-
     fn holding(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(12) },

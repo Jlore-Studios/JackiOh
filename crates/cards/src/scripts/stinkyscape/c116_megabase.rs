@@ -95,7 +95,6 @@ mod tests {
     use super::{CREDITS, ID, script};
 
     const TURTINATOR: &str = "classic-021"; // Turtinator: Tribute another Unit; deal damage equal to its attack.
-    const TRUE_STRIKE: &str = "core-044"; // True Strike: deal 4 damage to a target
 
     fn landed(radiant: bool, p1: Value) -> Scenario {
         let mut side = json!({ "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(4) });
@@ -140,7 +139,7 @@ mod tests {
     #[test]
     fn r5113000_arg_arg_defender_gives_it_no_buff_and_no_taunt() {
         const ARG_ARG: &str = "stinkyscape-015"; // Arg Arg Defender: buffs its neighbours and gives them Taunt
-        const VANILLA: &str = "core-008"; // Mr. Vanilla
+        const VANILLA: &str = "core-008";
         for radiant in [false, true] {
             let mut s = scenario(json!({
                 "p1": {

@@ -78,15 +78,13 @@ mod tests {
     use crate::testing::*;
 
     const FIRE: &str = "classicplus-t-ai-06";
-    const DATACENTER: &str = "classicplus-078"; // Claude's Datacenter
-    const TWINSPELL: &str = "core-079"; // Twinspell
-    const FARM: &str = "core-058"; // Rush Token Farm
+    const DATACENTER: &str = "classicplus-078";
+    const TWINSPELL: &str = "core-079";
+    const FARM: &str = "core-058";
     const HEROIC_POWER: &str = "core-098"; // Heroic Power: Indestructible
-    const BEAR: &str = "core-060"; // Bear Honeypot
-    const BREAD: &str = "core-018"; // Bread and Butter
-    const SOLARIUS: &str = "classicplus-038"; // Solarius
-    const BAUBLE: &str = "classicplus-061"; // Bauble Bubble
-    const STOCKPILE: &str = "core-005";
+    const BEAR: &str = "core-060";
+    const BREAD: &str = "core-018";
+    const BAUBLE: &str = "classicplus-061";
     const VANILLA: &str = "core-008";
 
     fn fire(p1: Value, p2: Value, radiant_face: bool) -> Scenario {

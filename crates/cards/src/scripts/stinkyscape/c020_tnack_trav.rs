@@ -59,7 +59,7 @@ mod tests {
     const CITADEL: &str = "stinkyscape-114";
     /// C+ #73.1 Classic Golem, a unit token printed Legendary: its rarity is Token.
     const GOLEM: &str = "classicplus-073-1";
-    const CORE_SYSTEM: &str = "stinkyscape-117"; // Core System
+    const CORE_SYSTEM: &str = "stinkyscape-117";
     /// M #65 Keymaster Keenus, Legendary.
     const KEENUS: &str = "meditative-065";
     /// S #111 Shockwave447, Mythic.

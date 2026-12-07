@@ -28,9 +28,9 @@ const GIFTED: &str = "core-064";
 const ROCK: &str = "core-066";
 const FULLSEND: &str = "core-078";
 const TWINSPELL: &str = "core-079";
-const INFINITE_RESERVES: &str = "core-075"; // Infinite Reserves
-const GOING_LONG: &str = "core-084"; // Going Long
-const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
+const INFINITE_RESERVES: &str = "core-075";
+const GOING_LONG: &str = "core-084";
+const SUPER_VIRUS: &str = "core-090-1";
 const LIBRARY: &[&str] =
     &[VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA];
 
@@ -170,7 +170,7 @@ mod r70_a_cast_on_draw_card_is_cast_through_10_5_s_steps_and_is_whole_before_the
 mod r2179002_a_card_answering_a_play_passes_a_cast_on_draw_by {
     use super::*;
 
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot
+    const HONEYPOT: &str = "core-060";
 
     #[test]
     fn r2179002_unstable_clone_machine_copies_no_card_cast_on_draw_and_copies_the_next_card_played() {
@@ -371,8 +371,8 @@ mod r217_a_draw_a_cast_makes_continues_its_chain {
     }
 }
 
-const RECYCLER: &str = "classic-064"; // Malzahar's Recycler
-const ALUNETH: &str = "meditative-080"; // Aluneth
+const RECYCLER: &str = "classic-064";
+const ALUNETH: &str = "meditative-080";
 
 mod r2067000_one_action_casts_at_most_cast_on_draw_action_cap_cards {
     use super::*;
@@ -416,8 +416,8 @@ mod r2067000_one_action_casts_at_most_cast_on_draw_action_cap_cards {
     }
 }
 
-const CHAOS: &str = "core-095"; // Call to Chaos (Core Edition)
-const MENACE: &str = "core-019"; // Midrange Menace
+const CHAOS: &str = "core-095";
+const MENACE: &str = "core-019";
 
 /// #95's roll is the first rng draw of its play; `chaos_cursor_for` finds the cursor for the effect
 /// the test needs, so the seed is arbitrary.

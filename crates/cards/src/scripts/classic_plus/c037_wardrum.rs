@@ -175,18 +175,13 @@ mod tests {
     use crate::testing::*;
 
     const WARDRUM: &str = "classicplus-037";
-    const REPLENISH: &str = "core-010"; // Rapid Replenish
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const LUNAR: &str = "core-035"; // Lunar Eclipse
-    const BONE_STORM: &str = "classicplus-036-1"; // Bone Storm
-    const SHEEPISH: &str = "core-041"; // Sheepish
-    const BREAD: &str = "core-018"; // Bread and Butter
-    const MANA_WELL: &str = "core-006"; // Mana Well
-    const MENACE: &str = "core-019";
+    const REPLENISH: &str = "core-010";
+    const BONE_STORM: &str = "classicplus-036-1";
+    const BREAD: &str = "core-018";
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
-    const TIMMY: &str = "core-011"; // Tempo Timmy
-    const FOREVER: &str = "classicplus-014"; // Forever&
-    const SPATULA: &str = "classicplus-012-8"; // Frostspatula
+    const TIMMY: &str = "core-011";
+    const FOREVER: &str = "classicplus-014";
+    const SPATULA: &str = "classicplus-012-8";
     const FILLER: &str = STOCKPILE;
 
     const LIBRARY: [&str; 8] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];

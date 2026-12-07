@@ -99,11 +99,8 @@ mod tests {
     const CRACKER: &str = "classic-006";
     const TWO_TRAP: &str = "classic-052"; // Final Gambit: a Trap that answers nothing these tests do
     const THREE_TRAP: &str = "core-085"; // Unlicensed Experimentation: dearer than the discount
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
     const TESLA: &str = "classic-005"; // Tesla: a Field Trap
     const FIELD_SPELL: &str = "stand-in (3) Field Spell";
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
-    const HIT_JOB: &str = "core-016"; // Hit Job
 
     fn cost_of(s: &Scenario, card: &str) -> i32 {
         effective_cost(s.state(), s.card(card), Default::default())

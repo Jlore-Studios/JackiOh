@@ -40,8 +40,6 @@ mod tests {
     use jackioh_engine::subsystems::activate::activate_actions_for;
     use crate::testing::*;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job
-
     /// The Rare and the Epic Weapons.
     const RARE: [&str; 6] = [
         "stinkyscape-050",

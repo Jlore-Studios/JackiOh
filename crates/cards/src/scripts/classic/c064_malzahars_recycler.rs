@@ -96,16 +96,13 @@ mod tests {
     use crate::testing::*;
 
     const RECYCLER: &str = "classic-064";
-    const ZAO_GAO: &str = "core-080"; // Zao Gao
-    const HINDER: &str = "core-021"; // Hinder
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const FILLER: &str = "core-010"; // Rapid Replenish
-    const NOSE_HUNTER: &str = "classic-015"; // Nose Hunter
-    const RAPID_DRAW: &str = "classic-026"; // Rapid Draw
+    const ZAO_GAO: &str = "core-080";
+    const FILLER: &str = "core-010";
+    const NOSE_HUNTER: &str = "classic-015";
+    const RAPID_DRAW: &str = "classic-026";
     const LAST_HURRAH: &str = "classic-037"; // Last Hurrah: through v0.6.6h, Draw your deck and discard 4 at the end of this turn.
-    const PICKLE: &str = "classic-008"; // Pickle
-    const INCOME_TAX: &str = "classic-009"; // Income Tax
+    const PICKLE: &str = "classic-008";
+    const INCOME_TAX: &str = "classic-009";
 
     fn drawn_by(events: &[GameEvent], player: PlayerId) -> Vec<Value> {
         events

@@ -56,11 +56,8 @@ mod tests {
     use super::ID;
 
     const SACKED: &str = "stinkyscape-135";
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const FLOOD: &str = "core-017"; // Flood
-    const COLLATERAL: &str = "core-034"; // Collateral Damage
-    const POLYMORPH: &str = "meditative-024"; // Polymorph
+    const SORCERER: &str = "core-068";
+    const POLYMORPH: &str = "meditative-024";
 
     fn sacked(radiant: bool, p1_field: Value, hand: Value) -> (Scenario, String) {
         let mut s = crate::scenario(json!({
@@ -263,7 +260,7 @@ mod tests {
         /// face newly prints, as one that entered Radiant does.
         #[test]
         fn r4817000_a_base_sack_made_radiant_where_it_stands_starts_brittle_1_and_crumbles() {
-            const GRAPE: &str = "classicplus-065-4"; // Golden Grape
+            const GRAPE: &str = "classicplus-065-4";
             let board = |radiant: bool| {
                 crate::scenario(json!({
                     "seed": "sack",

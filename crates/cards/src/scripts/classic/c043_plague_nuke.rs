@@ -89,14 +89,9 @@ mod tests {
     use crate::testing::*;
 
     const NUKE: &str = "classic-043";
-    const STATE: &str = "classic-041"; // State of the Game
-    const VOIDWALKER: &str = "classic-050"; // Voidwalker
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const FELINORS: &str = "core-012"; // Duplicating Felinors
-    const DEFENDER: &str = "core-003"; // Right-house defender
-    const RUSH_TOKEN: &str = "core-t-rush";
+    const STATE: &str = "classic-041";
+    const VOIDWALKER: &str = "classic-050";
     const BIG_FELINOR: &str = "core-043"; // Big Felinor: under the Stack pile below.
-    const FIENDER: &str = "core-092"; // Felinor Fiender
     const ANCHOR: &str = "core-010";
 
     fn plagued_with(def_id: &str, n: i32, extra: Value) -> Value {

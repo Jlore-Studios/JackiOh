@@ -231,8 +231,8 @@ mod r46_r91_the_knock_down_reports_a_switch_only_when_there_is_one {
 
 // A unit's keywords are a set (§6.1, §10.4, §10.8)
 
-const TIMMY: &str = "core-011"; // Tempo Timmy
-const WEAPONS: &str = "core-014"; // Jlockeed's Weapons
+const TIMMY: &str = "core-011";
+const WEAPONS: &str = "core-014";
 // Printed Taunt and no Can't Defend (Right-house defender has it, R2657000), which this set test needs.
 const MENACE: &str = "core-019";
 

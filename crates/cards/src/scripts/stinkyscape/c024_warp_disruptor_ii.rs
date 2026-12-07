@@ -134,7 +134,6 @@ mod tests {
 
     use super::ID;
 
-    const MOTHS: &str = "core-009"; // Moths to the Flame
     const GENN: &str = "stand-in (4) 14/14 R42/42";
     const GREASER: &str = "stand-in (2) 7/7 R21/21";
     const ATTACK: i32 = 3;

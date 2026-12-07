@@ -49,8 +49,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, Pierce: keywords only
-
     fn launched(seed: &str, radiant: bool) -> (Scenario, String) {
         let (mut s, ship) = built_starship(
             seed,

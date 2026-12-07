@@ -61,11 +61,8 @@ mod tests {
 
     use super::ID;
 
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
-    const FELINORS: &str = "core-012"; // Duplicating Felinors
     const SORCERER: &str = "core-068"; // Twisted Sorcerer: Cry deals 4 damage.
     const SORCERER_DAMAGE: i32 = 4;
-    const RUSH_TOKEN: &str = "core-t-rush";
 
     fn holding(seed: &str, radiant: bool, graveyard: Value, field: Value) -> Scenario {
         crate::scenario(json!({

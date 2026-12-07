@@ -61,8 +61,6 @@ mod tests {
 
     use super::ID;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-
     /// FV4: a card of its own, played from the hand (IA #216.1 is a token IA #216 summons); its
     /// countdown starts as it arrives, played or summoned (R4593005).
     fn played(radiant: bool, seed: &str) -> Scenario {

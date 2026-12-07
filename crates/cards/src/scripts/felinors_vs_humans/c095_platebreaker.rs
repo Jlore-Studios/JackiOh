@@ -33,7 +33,7 @@ mod tests {
 
     const ALLY: &str = "stand-in (1) 3/3";
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
-    const KILL: &str = "core-016"; // Hit Job
+    const KILL: &str = "core-016";
 
     fn pierces(s: &Scenario, card: &str) -> bool {
         s.stats(card)

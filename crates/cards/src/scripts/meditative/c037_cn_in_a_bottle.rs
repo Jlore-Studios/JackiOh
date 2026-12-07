@@ -109,7 +109,6 @@ mod tests {
 
     const BOTTLE: &str = "meditative-037";
     const SURCHARGE: i32 = 2;
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2
 
     fn apply_for_p1(s: &mut Scenario, effects: &[Effect]) -> Vec<GameEvent> {
         let mut rng = create_rng(&s.state().seed, s.state().rng_cursor);

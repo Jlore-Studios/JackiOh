@@ -135,10 +135,7 @@ mod tests {
     use crate::testing::*;
 
     const WIND: &str = "classic-028";
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const ECLIPSE: &str = "core-035"; // Lunar Eclipse
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
-    const MENACE: &str = "core-019"; // Midrange Menace
+    const ECLIPSE: &str = "core-035";
 
     /// The defs of p1's graveyard cards `legalActions` offers a play of.
     fn graveyard_defs_offered(s: &Scenario) -> Vec<String> {

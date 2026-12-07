@@ -48,13 +48,10 @@ mod tests {
     use crate::testing::*;
 
     const MOON: &str = "classicplus-022";
-    const FIG: &str = "core-047"; // Fig of Life
-    const RENO: &str = "core-053"; // Reno
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const JILLIAX: &str = "core-056"; // Jilliax
-    const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor
-    const SOLARIUS: &str = "classicplus-038"; // Solarius
-    const NETHER: &str = "core-088"; // Twisting Nether
+    const FIG: &str = "core-047";
+    const RENO: &str = "core-053";
+    const JILLIAX: &str = "core-056";
+    const ANTI_ONESHOT: &str = "core-073";
     const DECK: [&str; 6] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
 
     fn moon_up(radiant_face: bool, p2: Value, p1: Value) -> Scenario {

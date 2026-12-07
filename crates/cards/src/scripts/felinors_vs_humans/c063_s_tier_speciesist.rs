@@ -39,7 +39,7 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    const HUMAN: &str = "core-008"; // Mr. Vanilla
+    const HUMAN: &str = "core-008";
     const OTHER: &str = "stand-in (1) 3/3";
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
     const TRAP: &str = "stand-in (1) Trap";

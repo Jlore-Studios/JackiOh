@@ -298,6 +298,7 @@ mod tests {
     use super::*;
     use jackioh_engine::subsystems::activate::activate_actions_for;
     use crate::testing::*;
+    use super::INTERCEPTOR;
 
     const SEEDS: u32 = 120;
 

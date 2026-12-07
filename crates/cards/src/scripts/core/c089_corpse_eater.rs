@@ -131,12 +131,10 @@ mod tests {
     const EATER: &str = "core-089"; // Corpse Eater: changed in patch v0.3.10
 
     const FENDER: &str = "core-001"; // Big D-fender: a Unit to attack that hits back for nothing.
-    const MENACE: &str = "core-019"; // Midrange Menace: a Unit that kills the Eater.
 
-    const GARY: &str = "core-004"; // Gary the Gambler
-    const FELINORS: &str = "core-012"; // Duplicating Felinors
-    const RENO: &str = "core-053"; // Reno
-    const STRAAZA: &str = "core-054"; // Straaza
+    const GARY: &str = "core-004";
+    const RENO: &str = "core-053";
+    const STRAAZA: &str = "core-054";
     const FELINOR_TOKEN: &str = "core-t-felinor"; // Felinor Token: unit token (§7)
     const SUPPRESSIVE_AURA: &str = "core-046"; // Suppressive Aura: shrinks enemy units
 

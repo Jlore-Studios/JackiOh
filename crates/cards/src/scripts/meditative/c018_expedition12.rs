@@ -134,8 +134,7 @@ mod tests {
 
     const EXPEDITION: &str = "meditative-018";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const COIN: &str = "core-t-coin"; // The Coin
+    const COIN: &str = "core-t-coin";
 
     /// A board where p1 can play the expedition and neither side auto-ends its turn, on p1's turn 9,
     /// so its next turn's max mana is 4.

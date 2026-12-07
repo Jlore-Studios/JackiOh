@@ -109,8 +109,9 @@ mod tests {
     use super::*;
     use jackioh_engine::subsystems::activate::activate_actions_for;
     use crate::testing::*;
+    use super::RUSH_TOKEN;
 
-    const MENACE: &str = "core-019"; // Midrange Menace
+    const MENACE: &str = "core-019";
 
     const TOKEN_ATTACK: i32 = 3;
     const RADIANT_TOKEN_ATTACK: i32 = 6;

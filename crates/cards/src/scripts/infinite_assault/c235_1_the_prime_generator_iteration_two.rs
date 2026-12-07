@@ -38,7 +38,6 @@ mod tests {
 
     use super::{ID, SET};
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
     const FILLER_UNIT: &str = "core-008"; // Mr. Vanilla: holds a zone in the full-board test.
 
     fn summoned(s: &Scenario) -> Vec<CardInstance> {

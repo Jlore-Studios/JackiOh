@@ -6,9 +6,9 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-t-terminus-starship-cold-exodus";
 
-const FROST: &str = "stinkyscape-175"; // Frost Module
-const PLATING: &str = "stinkyscape-104"; // Reflective Plating
-const BEAM: &str = "stinkyscape-054"; // Beam mk4
+const FROST: &str = "stinkyscape-175";
+const PLATING: &str = "stinkyscape-104";
+const BEAM: &str = "stinkyscape-054";
 
 /// R3539001: the fixed loadout it comes holding (through v0.6.4c: `c080_the_last_voyage::TERMINUS_STARSHIPS_V0_6_4C`'s).
 pub const PIECES: &[&str] = &[FROST, PLATING, BEAM];

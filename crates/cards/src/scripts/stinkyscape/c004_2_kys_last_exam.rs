@@ -76,7 +76,6 @@ mod tests {
     use jackioh_engine::subsystems::ai_policy::choose_action;
     use crate::testing::*;
 
-    const SOLARIUS: &str = "classicplus-038"; // Solarius: Spell Damage +2
     const SOLARIUS_SPELL_DAMAGE: i32 = 2;
     const DAMAGE: i32 = 30;
 

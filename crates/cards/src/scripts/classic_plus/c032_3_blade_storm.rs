@@ -43,14 +43,11 @@ mod tests {
 
     const STORM: &str = "classicplus-032-3";
     const WHIRLWIND: &str = "classicplus-021";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const TIMMY: &str = "core-011"; // Tempo Timmy
-    const JILLIAX: &str = "core-056"; // Jilliax
-    const DEFENDER: &str = "core-003"; // Right-house defender
+    const TIMMY: &str = "core-011";
+    const JILLIAX: &str = "core-056";
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const UNBREAKABLE: &str = "classic-041"; // State of the Game
-    const SOLARIUS: &str = "classicplus-038"; // Solarius
-    const HOGAR: &str = "classicplus-028"; // Nuestro hogar, nuestras tumbas
+    const UNBREAKABLE: &str = "classic-041";
+    const HOGAR: &str = "classicplus-028";
 
     /// A 3/50 Tempo Timmy: it outlives any storm, so its hits count the rounds.
     fn counter() -> Value {

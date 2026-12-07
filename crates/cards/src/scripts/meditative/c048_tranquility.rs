@@ -61,9 +61,8 @@ mod tests {
     use crate::testing::*;
 
     const TRANQUILITY: &str = "meditative-048";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const JILLIAX: &str = "core-056"; // Jilliax
-    const ECLIPSE: &str = "core-035"; // Lunar Eclipse
+    const JILLIAX: &str = "core-056";
+    const ECLIPSE: &str = "core-035";
 
     /// Runs `effects` as `player`'s, then settles: an effect from outside any card (as the engine's
     /// `hero_immune.rs`), for a hit or cast on a turn the scenario can't reach.

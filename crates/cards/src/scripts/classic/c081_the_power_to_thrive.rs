@@ -69,7 +69,7 @@ mod tests {
     use crate::testing::*;
 
     const THRIVE: &str = "classic-081";
-    const ANCHOR: &str = "core-010"; // Rapid Replenish
+    const ANCHOR: &str = "core-010";
     const X: &str = "core-020"; // Pointmaster: library filler
 
     fn lib(n: usize) -> Vec<&'static str> {

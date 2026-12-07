@@ -106,10 +106,7 @@ mod tests {
 
     const TIMMY: &str = "core-011";
     const SAINTESS: &str = "core-081";
-    const TRUE_STRIKE: &str = "core-044";
-    const STOCKPILE: &str = "core-005";
     const SPECIESIST: &str = "core-002";
-    const FIENDER: &str = "core-092";
 
     fn expect_stats_or(s: &mut Scenario, card: Option<CardInstance>, fallback: &str, stats: Value) {
         match card {
@@ -359,7 +356,7 @@ mod tests {
     mod r4154205_a_death_run_while_she_stands {
         use super::*;
 
-        const ZZOTH: &str = "stinkyscape-070"; // Z'Zoth
+        const ZZOTH: &str = "stinkyscape-070";
 
         fn radiant_after() -> (bool, bool) {
             let mut s = scenario(json!({

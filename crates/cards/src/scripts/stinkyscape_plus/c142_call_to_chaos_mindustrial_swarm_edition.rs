@@ -44,7 +44,7 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
     const WASP: &str = "stinkyscape-091"; // The Propagation's Wasp: Swarm, "Evolve: Gain Flying"
     const TOXOPID: &str = "stinkyscapeplus-121";
     const MINDUSTRIAL_GOLEM: &str = "stinkyscapeplus-142-1";

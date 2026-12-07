@@ -60,9 +60,7 @@ mod tests {
     use crate::testing::*;
 
     const MELT: &str = "classic-011";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const FELINORS: &str = "core-012"; // Duplicating Felinors
     const REPLENISH: &str = "core-010"; // Rapid Replenish: a Spell
     const SPECIESIST: &str = "stand-in (2) 4/1 R8/2";
     const THEIR_HAND: [&str; 5] = [MENACE, SEVEN, FELINORS, VANILLA, REPLENISH];

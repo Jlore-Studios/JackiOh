@@ -81,15 +81,12 @@ mod tests {
     use crate::testing::*;
 
     const PACT: &str = "classic-023";
-    const BOOK: &str = "classic-016"; // Book of Flame
+    const BOOK: &str = "classic-016";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const BEAR: &str = "core-060"; // Bear Honeypot
-    const PANTHER: &str = "core-032"; // Prem Panther
-    const HINDER: &str = "core-021"; // Hinder: a Spell, cast on draw
-    const FILLER: &str = "core-010"; // Rapid Replenish
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const WIND: &str = "classic-028"; // Second Wind
+    const BEAR: &str = "core-060";
+    const PANTHER: &str = "core-032";
+    const FILLER: &str = "core-010";
+    const WIND: &str = "classic-028";
 
     const EIGHT: [&str; 8] = [VANILLA, VANILLA, TIMMY, TIMMY, STOCKPILE, STOCKPILE, FILLER, BEAR];
 

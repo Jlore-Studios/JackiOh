@@ -60,9 +60,8 @@ mod tests {
 
     use super::ID;
 
-    const VICTIM: &str = "core-008"; // Mr. Vanilla
+    const VICTIM: &str = "core-008";
     const IMMUNE: &str = "infiniteassault-235"; // The Prime Generator: Immune to Spells.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     fn cast(radiant: bool, seed: &str, p2_field: Value, lane: i32) -> Scenario {
         let mut s = scenario(json!({

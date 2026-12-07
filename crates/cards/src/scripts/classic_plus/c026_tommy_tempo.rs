@@ -83,14 +83,11 @@ mod tests {
     use crate::testing::*;
 
     const TOMMY: &str = "classicplus-026";
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const FILLER: &str = "core-008"; // Mr. Vanilla
-    const PANTHER: &str = "core-032"; // Prem Panther
-    const MOTHS: &str = "core-009"; // Moths to the Flame
-    const NOSE: &str = "classic-015"; // Nose Hunter
-    const FREE: &str = "core-010"; // Rapid Replenish
-    const THRIVE: &str = "classic-081"; // The Power to Thrive
+    const FILLER: &str = "core-008";
+    const PANTHER: &str = "core-032";
+    const NOSE: &str = "classic-015";
+    const FREE: &str = "core-010";
+    const THRIVE: &str = "classic-081";
                                         // your hand", which asks for the card (a prompt)
     const DECK: [&str; 6] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
 

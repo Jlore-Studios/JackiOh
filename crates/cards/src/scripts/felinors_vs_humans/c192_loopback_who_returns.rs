@@ -79,9 +79,6 @@ mod tests {
 
     use super::ID;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy the Loopback.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-
     fn stats(s: &Scenario) -> (i32, i32) {
         let view = unit_view(s.state(), &s.unit_at(P1, 1));
         (view.attack, view.health)

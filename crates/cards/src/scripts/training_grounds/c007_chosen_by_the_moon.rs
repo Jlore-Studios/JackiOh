@@ -16,9 +16,9 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    const BODY: &str = "core-008"; // Mr. Vanilla
+    const BODY: &str = "core-008";
     const FIVE: &str = "stand-in (1) 5/2 R15/6";
-    const THREE: &str = "traininggrounds-006"; // Chosen by the Sun
+    const THREE: &str = "traininggrounds-006";
     const PIERCER: &str = "classicplus-076-1"; // Brother Ping: Pierce
 
     /// p2 holds the Moon in lane 1 (and a Mr. Vanilla in lane 2); p1 swings with `attacker`, its lane-1

@@ -64,8 +64,6 @@ mod tests {
 
     use super::ID;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-
     fn dealt(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({
             "seed": seed,

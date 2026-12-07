@@ -76,7 +76,7 @@ mod tests {
     const HEADS: usize = 3;
     const TAILS: usize = 2;
     const RADIANT_KEYWORDS: usize = 5;
-    const BODY: &str = "core-019"; // Midrange Menace
+    const BODY: &str = "core-019";
 
     fn tokens(s: &Scenario) -> Vec<CardInstance> {
         (1..=5)
@@ -213,7 +213,7 @@ mod tests {
         /// coins.
         #[test]
         fn r3140002_its_controllers_luck_flips_more_coins_beside_its_own_lucky() {
-            const FENG_SHUI: &str = "meditative-040"; // Feng Shui
+            const FENG_SHUI: &str = "meditative-040";
             crate::under_kept(FENG_SHUI, crate::scripts::meditative::c040_feng_shui::script_v0_5_11o(), || {
                 let mut s = scenario(json!({
                     "seed": "c16-luck",

@@ -42,7 +42,6 @@ mod tests {
 
     const APPLE: &str = "classicplus-059";
     const RUSH: &str = "core-t-rush";
-    const SOLARIUS: &str = "classicplus-038"; // Solarius: a Unit printing Spell Damage +2
 
     /// The unit's instance id, or "" (which no card answers to).
     fn unit_id(s: &Scenario, player: PlayerId, lane: i32) -> String {

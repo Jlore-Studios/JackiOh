@@ -49,19 +49,13 @@ mod tests {
 
     const FORWARD: &str = "classicplus-074";
     const REFUSAL: &str = "classicplus-t-ai-09";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const RAPID: &str = "core-010"; // Rapid Replenish
-    const TRUE_STRIKE: &str = "core-044"; // True Strike
-    const BEAR: &str = "core-060"; // Bear Honeypot
-    const SHREDDER: &str = "core-013"; // Jlockeed Shredder-10
-    const FELINORS: &str = "core-012"; // Duplicating Felinors
-    const TIGER_DOJO: &str = "core-014"; // Jlockeed's Weapons
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const HINDER: &str = "core-021"; // Hinder
-    const TIMMY: &str = "core-011"; // Tempo Timmy
-    const GUY_ATT: &str = "classicplus-005"; // Guy Att
+    const VANILLA: &str = "core-008";
+    const RAPID: &str = "core-010";
+    const BEAR: &str = "core-060";
+    const SHREDDER: &str = "core-013";
+    const TIGER_DOJO: &str = "core-014";
+    const TIMMY: &str = "core-011";
+    const GUY_ATT: &str = "classicplus-005";
 
     fn deck(n: usize, card: &str) -> Vec<Value> {
         (0..n).map(|_| json!(card)).collect()

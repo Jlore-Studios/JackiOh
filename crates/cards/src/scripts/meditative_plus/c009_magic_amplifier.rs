@@ -73,11 +73,8 @@ mod tests {
     use jackioh_engine::damage::spell_damage_of;
     use crate::testing::*;
 
-    const TRUE_STRIKE: &str = "core-044";
-    const SOLARIUS: &str = "classicplus-038";
     const ECHOES: &str = "core-040";
     const TESLA: &str = "classic-005";
-    const COLLATERAL: &str = "core-034";
     const FILLER: &str = "core-008";
 
     fn game(seed: &str, p1: Value, p2: Value) -> Scenario {

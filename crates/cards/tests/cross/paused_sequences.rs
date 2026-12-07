@@ -2406,7 +2406,7 @@ const EXPERIMENTATION: &str = "core-085";
 
 const GENNS_GREED: &str = "core-094";
 const SPECIESIST: &str = "stand-in (2) 4/1 R8/2";
-const SEVEN_SEVEN: &str = "core-025"; // 4-mana 7/7
+const SEVEN_SEVEN: &str = "core-025";
 
 fn fixture_card(s: &mut Scenario, id: &str, ty: &str, script: Script, cost: i32) {
     let face = fixture_face(id, ty, &json!({ "attack": 2, "health": 2 }), &json!([]));

@@ -39,10 +39,8 @@ mod tests {
     use crate::testing::*;
 
     const J15: &str = "classicplus-051";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const NETHER: &str = "core-088"; // Twisting Nether
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot
+    const VANILLA: &str = "core-008";
+    const HONEYPOT: &str = "core-060";
 
     fn kinds(s: &Scenario, card: &str) -> Vec<String> {
         s.stats(card)

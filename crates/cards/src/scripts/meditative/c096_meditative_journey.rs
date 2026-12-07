@@ -77,12 +77,9 @@ mod tests {
     use super::{ID, JOURNEY_COMPLETE, JOURNEY_KEY};
     use crate::testing::*;
 
-    const POINTMASTER: &str = "core-020"; // Pointmaster
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const HIT_JOB: &str = "core-016"; // Hit Job: a Spell
-    const SEVEN: &str = "core-025"; // 4-mana 7/7
-    const BIG_FELINOR: &str = "core-043"; // Big Felinor
-    const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token: token
+    const POINTMASTER: &str = "core-020";
+    const SEVEN: &str = "core-025";
+    const BIG_FELINOR: &str = "core-043";
 
     /// p1 holding the Journey on the given face, then `hand`, over `library`; 30 mana and a spare card
     /// each, so no turn ends by itself.

@@ -163,20 +163,15 @@ mod tests {
     use crate::testing::*;
 
     const SHADOWSTEP: &str = "classic-014";
-    const BIG_FELINOR: &str = "core-043"; // Big Felinor
-    const MIND_CONTROL: &str = "core-049"; // Snom Bunny Mind Control
-    const MENACE: &str = "core-019";
+    const BIG_FELINOR: &str = "core-043";
+    const MIND_CONTROL: &str = "core-049";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const DEFENDER: &str = "core-003"; // Right-house defender
-    const STATE_OF_GAME: &str = "classic-041"; // State of the Game
-    const SAINTESS: &str = "core-081"; // Radiant Saintess
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
-    const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token
-    const FELINORS: &str = "core-012"; // Duplicating Felinors: a Felinor Big Felinor spares
+    const STATE_OF_GAME: &str = "classic-041";
+    const SAINTESS: &str = "core-081";
     const STOCKPILE: &str = "core-005"; // Stockpile: a spare card (§2.5)
-    const SUPPRESSIVE_AURA: &str = "core-046"; // Suppressive Aura
-    const WALLS: &str = "classicplus-024"; // Crushing Walls
-    const FIRE: &str = "classicplus-t-ai-06"; // Datacenter Fire
+    const SUPPRESSIVE_AURA: &str = "core-046";
+    const WALLS: &str = "classicplus-024";
+    const FIRE: &str = "classicplus-t-ai-06";
     const FIELD_SPELL: &str = "core-064"; // Gifted Program: a Field Spell
     const TRAP: &str = "core-060"; // Bear Honeypot: a Trap
     const TESLA: &str = "classic-005"; // Tesla: an Animated Field Trap

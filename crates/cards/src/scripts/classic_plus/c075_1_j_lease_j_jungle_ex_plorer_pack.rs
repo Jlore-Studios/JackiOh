@@ -44,9 +44,7 @@ mod tests {
     use crate::testing::*;
 
     const PACK: &str = "classicplus-075-1";
-    const STOCKPILE: &str = "core-005"; // Stockpile
     const FILLER: &str = "core-011"; // Tempo Timmy: deck filler
-    const MENACE: &str = "core-019";
 
     /// The `addedToHand` and `burned` events of the last step that name a generated card.
     fn generated(s: &Scenario) -> Vec<GameEvent> {

@@ -46,9 +46,8 @@ mod tests {
 
     use super::{HUSK, ID};
 
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const CHEAP: &str = "core-008"; // Mr. Vanilla
-    const PRICEY: &str = "core-001"; // Big D-fender
+    const CHEAP: &str = "core-008";
+    const PRICEY: &str = "core-001";
 
     fn cast(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({

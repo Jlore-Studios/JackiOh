@@ -43,8 +43,8 @@ mod tests {
 
     const LASH: &str = "meditativeplus-005";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const SHIELDED: &str = "core-056"; // Jilliax
-    const BODY: &str = "core-019"; // Midrange Menace
+    const SHIELDED: &str = "core-056";
+    const BODY: &str = "core-019";
 
     /// A graveyard play of `id` as `legal_actions` offers it, Embiggened when `embiggen`.
     fn graveyard_play(state: &GameState, id: &str, embiggen: bool, attempt: u32) -> (Option<String>, GameState) {

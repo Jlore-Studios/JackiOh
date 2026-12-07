@@ -40,12 +40,9 @@ mod tests {
     use crate::testing::*;
 
     const DUSTING: &str = "classic-063";
-    const CRAWLER: &str = "classic-053"; // Plague Crawler
-    const SLIME: &str = "classic-027"; // Pestilent Slime
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const FIENDER: &str = "core-092"; // Felinor Fiender
+    const CRAWLER: &str = "classic-053";
+    const SLIME: &str = "classic-027";
     const PAWN: &str = "core-096"; // My Pawn: answers only an attack that would be lethal
-    const MANA_WELL: &str = "core-006"; // Mana Well
     const X: &str = "core-020"; // Pointmaster: library filler
     const Y: &str = "core-011"; // Tempo Timmy: library filler of another kind, to tell draws apart
 

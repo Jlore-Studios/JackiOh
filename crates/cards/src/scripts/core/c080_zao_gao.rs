@@ -80,7 +80,6 @@ mod tests {
     use crate::testing::*;
 
     const ZAO_GAO: &str = "core-080";
-    const RUSH_TOKEN: &str = "core-t-rush";
 
     const DISCARDABLE: [&str; 3] = ["core-001", "core-002", "core-003"];
     const LIBRARY: [&str; 4] = ["core-008", "core-008", "core-008", "core-008"];

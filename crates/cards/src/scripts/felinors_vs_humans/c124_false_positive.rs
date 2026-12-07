@@ -69,7 +69,6 @@ mod tests {
     const FIGMENT: &str = "infiniteassault-025-1";
     const ATTACKER: &str = "core-008";
     const VANILLA: &str = "core-001";
-    const STOCKPILE: &str = "core-005"; // Stockpile
 
     fn armed(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({

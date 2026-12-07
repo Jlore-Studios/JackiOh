@@ -30,7 +30,6 @@ mod tests {
     use super::ID;
     use crate::stinkyscape_family as fam;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: the Spell it is immune to
     const VANILLA: &str = "stand-in (1) 4/4";
     const SMALL: &str = "stand-in (1) 1/1";
 

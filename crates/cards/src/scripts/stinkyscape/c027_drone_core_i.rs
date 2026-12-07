@@ -36,7 +36,6 @@ mod tests {
     use crate::testing::*;
 
     const CORE: &str = "stinkyscape-027";
-    const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
 
     fn cast(radiant: bool, hand: Value, field: Value) -> Scenario {
         let mut cards = vec![json!({ "def": CORE, "radiant": radiant })];

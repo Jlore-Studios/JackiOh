@@ -55,7 +55,6 @@ mod tests {
     use crate::testing::*;
 
     const VANILLA: &str = "core-008";
-    const ROCK: &str = "core-066";
     const FILLER: &str = "core-010";
     const SHEEP: &str = "core-t-sheep";
 

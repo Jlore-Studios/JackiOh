@@ -43,8 +43,7 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const STOCKPILE: &str = "core-005"; // Stockpile
+    const VANILLA: &str = "core-008";
     /// A sturdy Unit with no tag.
     const BODY: &str = "stand-in (1) 2/9";
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";

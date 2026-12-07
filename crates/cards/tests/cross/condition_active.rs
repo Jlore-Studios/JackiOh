@@ -265,8 +265,8 @@ mod c53_reno_lights_up_below_its_floor_r195_b6 {
 mod c68_twisted_sorcerer_lights_up_below_10_r195_b7 {
     use super::*;
 
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer
-    const SPONGE: &str = "core-019"; // Midrange Menace
+    const SORCERER: &str = "core-068";
+    const SPONGE: &str = "core-019";
     /// A free Spell that keeps the turn open (§2.5's auto-end).
     const ANCHOR: &str = "core-010";
 
@@ -613,7 +613,7 @@ mod r196_a_crafted_c53_reno_c68_twisted_sorcerer_glows_when_either_printed_condi
 
     const RENO: &str = "core-053";
     const SORCERER: &str = "core-068";
-    const SPONGE: &str = "core-019"; // Midrange Menace
+    const SPONGE: &str = "core-019";
     /// A free Spell that keeps the turn open (§2.5's auto-end).
     const ANCHOR: &str = "core-010";
 
@@ -1114,7 +1114,7 @@ mod classic_c69_plague_charger_lights_up_while_it_has_a_plague_counter_r195 {
     use super::*;
 
     const CHARGER: &str = "classic-069";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
     const FILLER: &str = "core-005";
 
     fn hits_on(s: &Scenario, instance_id: &str) -> usize {
@@ -1198,9 +1198,9 @@ mod stinkyscapeplus_c102_cosmic_bard_lights_up_in_hand_once_a_card_was_played_th
     use super::*;
 
     const BARD: &str = "stinkyscapeplus-102";
-    const CHEAP: &str = "core-011"; // Tempo Timmy
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const CHEAP: &str = "core-011";
+    const STOCKPILE: &str = "core-005";
+    const VANILLA: &str = "core-008";
 
     fn bard(seed: &str, radiant: bool) -> Scenario {
         setup(json!({
@@ -1273,8 +1273,8 @@ mod stinkyscapeplus_c162_edwin_vanspacechief_lights_up_in_hand_once_a_card_was_p
     use super::*;
 
     const EDWIN: &str = "stinkyscapeplus-162";
-    const CHEAP: &str = "core-011"; // Tempo Timmy
-    const STOCKPILE: &str = "core-005"; // Stockpile
+    const CHEAP: &str = "core-011";
+    const STOCKPILE: &str = "core-005";
 
     fn edwin(seed: &str, radiant: bool) -> Scenario {
         setup(json!({
@@ -1332,10 +1332,10 @@ mod stinkyscape_c137_starfleet_commander_lights_up_in_hand_with_a_dormant_starsh
     use super::*;
 
     const COMMANDER: &str = "stinkyscape-137";
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const PIECE: &str = "stinkyscape-100"; // AP Rounds
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const HIT_JOB: &str = "core-016";
+    const PIECE: &str = "stinkyscape-100";
+    const STOCKPILE: &str = "core-005";
+    const VANILLA: &str = "core-008";
 
     /// p1 holds the Commander beside a Dormant Starship built by a Hit Job on its own piece, via public testkit
     /// calls.
@@ -1411,9 +1411,9 @@ mod stinkyscape_c176_preemptive_strike_lights_up_in_hand_with_a_dormant_starship
     use super::*;
 
     const STRIKE: &str = "stinkyscape-176";
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const PIECE: &str = "stinkyscape-100"; // AP Rounds
-    const STOCKPILE: &str = "core-005"; // Stockpile
+    const HIT_JOB: &str = "core-016";
+    const PIECE: &str = "stinkyscape-100";
+    const STOCKPILE: &str = "core-005";
 
     /// p1 holds the Strike beside a Dormant Starship built by a Hit Job on its own piece, via public testkit
     /// calls.
@@ -1489,7 +1489,7 @@ mod stinkyscape_c004_olivian_expanse_lights_up_in_hand_while_its_library_is_empt
     use jackioh_engine::effects::WIN_ON_PLAY_KEY;
 
     const EXPANSE: &str = "stinkyscape-004";
-    const STOCKPILE: &str = "core-005"; // Stockpile
+    const STOCKPILE: &str = "core-005";
 
     /// p1 holds the Expanse with `hand` behind it and `library`, unplayed.
     fn holding(seed: &str, radiant: bool, hand: Value, library: Value) -> Scenario {

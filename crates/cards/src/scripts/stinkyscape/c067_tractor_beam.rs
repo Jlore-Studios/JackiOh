@@ -35,8 +35,7 @@ mod tests {
 
     use super::ID;
 
-    const BODY: &str = "core-019"; // Midrange Menace
-    const NETHER: &str = "core-088"; // Twisting Nether: destroy all permanents
+    const BODY: &str = "core-019";
 
     fn beam(seed: &str, radiant: bool) -> Scenario {
         scenario(json!({

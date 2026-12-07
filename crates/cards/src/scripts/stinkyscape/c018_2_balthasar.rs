@@ -93,9 +93,9 @@ mod tests {
     use crate::testing::*;
 
     const BALTHASAR: &str = "stinkyscape-018-2";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const FILLER: &str = "core-016"; // Hit Job
-    const BEAR: &str = "core-060"; // Bear Honeypot
+    const VANILLA: &str = "core-008";
+    const FILLER: &str = "core-016";
+    const BEAR: &str = "core-060";
 
     fn table(radiant: bool, hand: Value) -> Scenario {
         scenario(json!({

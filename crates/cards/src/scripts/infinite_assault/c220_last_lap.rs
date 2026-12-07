@@ -36,8 +36,7 @@ mod tests {
 
     use super::ID;
 
-    const ATTACKER: &str = "core-008"; // Mr. Vanilla
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const ATTACKER: &str = "core-008";
 
     fn played(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({

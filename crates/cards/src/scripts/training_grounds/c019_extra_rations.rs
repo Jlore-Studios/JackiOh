@@ -38,7 +38,7 @@ mod tests {
 
     const RATIONS: &str = super::ID;
     const TWO_COST: &str = "stand-in (2) 4/1 R8/2";
-    const RENO: &str = "core-053"; // Reno
+    const RENO: &str = "core-053";
     const FILLER: &str = "core-010";
 
     fn board(radiant: bool, p1: Value) -> Scenario {

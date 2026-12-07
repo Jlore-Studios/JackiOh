@@ -45,7 +45,7 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    const HUMAN: &str = "core-008"; // Mr. Vanilla
+    const HUMAN: &str = "core-008";
     const OTHER: &str = "stand-in (1) 3/3";
 
     fn muster(radiant: bool, field: Value) -> Scenario {

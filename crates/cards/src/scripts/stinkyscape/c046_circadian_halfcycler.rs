@@ -64,7 +64,6 @@ mod tests {
     use crate::testing::*;
 
     const HALFCYCLER: &str = "stinkyscape-046";
-    const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
 
     fn fielded(radiant: bool, active: &str, hand: Value, field: Value) -> Scenario {
         seeded("halfcycler", radiant, active, hand, field)

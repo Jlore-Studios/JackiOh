@@ -79,7 +79,6 @@ mod tests {
 
     const TRAP: &str = "stand-in (1) Trap"; // A textless Trap, so no reveal fires mid-test.
     const JAMMED: &str = "core-036"; // Magic Jammed: destroy a backrow card, lock its zone.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     fn set_id(s: &Scenario) -> String {
         s.state().players[P1]

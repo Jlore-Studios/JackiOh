@@ -62,9 +62,8 @@ mod tests {
     ];
     /// S #87 Siva 1, an Acclaimed Unit.
     const SIVA: &str = "stinkyscape-087";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const BEAR: &str = "core-060"; // Bear Honeypot
+    const VANILLA: &str = "core-008";
+    const BEAR: &str = "core-060";
 
     const SEED: &str = "chaos-stinky";
     const SWEEP: u32 = 800;

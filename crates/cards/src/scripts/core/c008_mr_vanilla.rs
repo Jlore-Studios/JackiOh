@@ -25,8 +25,7 @@ mod tests {
     }
 
     const FILLER: &str = "core-016"; // Hit Job: inert, so no turn auto-ends
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const GIGA: &str = "core-029"; // GIGA Glowy Jelly Bean
+    const GIGA: &str = "core-029";
 
     mod n8_mr_vanilla_base {
         use super::*;

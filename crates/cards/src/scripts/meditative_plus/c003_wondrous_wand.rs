@@ -83,9 +83,8 @@ mod tests {
     use crate::testing::*;
 
     const WAND: &str = "meditativeplus-003";
-    const STOCKPILE: &str = "core-073"; // Anti-oneshot Armor
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
+    const STOCKPILE: &str = "core-073";
+    const SUPER_VIRUS: &str = "core-090-1";
 
     fn drawn_ids(events: &[GameEvent], player: PlayerId) -> Vec<String> {
         collect_events!(events, GameEvent::Drawn { player: p, instance_id, .. } if *p == player => instance_id.clone())

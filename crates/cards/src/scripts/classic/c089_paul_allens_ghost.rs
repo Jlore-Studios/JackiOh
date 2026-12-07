@@ -31,15 +31,13 @@ mod tests {
     const WILDFIRE: &str = "classic-055";
     const ECHO: &str = "classic-057";
     const RECYCLER: &str = "classic-064";
-    const NETHER: &str = "core-088";
     const VANILLA: &str = "core-008";
-    const MENACE: &str = "core-019";
     const SPARE: &str = "core-010";
     const MUTATE: &str = "classic-078";
     const MID_RUNNER: &str = "classic-022";
-    const REWIND: &str = "classic-054"; // Rewind
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer
-    const BOOK: &str = "classic-070"; // Book of Plague
+    const REWIND: &str = "classic-054";
+    const SORCERER: &str = "core-068";
+    const BOOK: &str = "classic-070";
 
     fn at(card: &CardInstance) -> Selection {
         Selection::Instance {

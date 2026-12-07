@@ -41,8 +41,8 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const GRUNT: &str = "infiniteassault-053"; // Overvolt Grunt
-    const AFTERBURNER: &str = "infiniteassault-056"; // Afterburner
+    const GRUNT: &str = "infiniteassault-053";
+    const AFTERBURNER: &str = "infiniteassault-056";
 
     fn board(radiant: bool, hand: Value) -> Scenario {
         scenario(json!({

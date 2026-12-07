@@ -168,7 +168,6 @@ mod tests {
     const BOOK: &str = "classicplus-071";
     const VANILLA: &str = "core-008"; // Mr. Vanilla: Human
     const RECRUIT: &str = "core-069"; // Call to Arms: Recruit a 3-or-less Unit.
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack: played onto a taken unit zone
 
     fn library() -> Value {
         json!([FILLER, FILLER, FILLER, FILLER, FILLER, FILLER])

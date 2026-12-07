@@ -61,14 +61,9 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    const NETHER: &str = "core-088";
-
     // Inert fixtures: their only text is a Cry, which `field` never fires.
-    const GARY: &str = "core-004"; // Gary the Gambler
-    const RENO: &str = "core-053"; // Reno
-    const ROCK: &str = "core-066"; // The Rock: printed Indestructible
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
-    const SHEEPISH: &str = "core-041"; // Sheepish: watches for a Unit the opponent plays, so a Spell is safe
+    const GARY: &str = "core-004";
+    const RENO: &str = "core-053";
 
     const SEED: &str = "nether-88";
 

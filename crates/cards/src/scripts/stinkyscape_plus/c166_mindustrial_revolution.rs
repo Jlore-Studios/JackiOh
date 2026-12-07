@@ -70,8 +70,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    const NETHER: &str = "core-088"; // Twisting Nether: destroy all permanents
-
     fn holding(radiant: bool, seed: &str, copies: usize, fillers: usize) -> Scenario {
         let mut hand: Vec<Value> = (0..copies).map(|_| json!({ "def": ID, "radiant": radiant })).collect();
         hand.extend((0..fillers).map(|_| json!(FILLER)));

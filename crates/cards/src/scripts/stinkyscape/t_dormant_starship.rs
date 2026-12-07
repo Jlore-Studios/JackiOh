@@ -38,13 +38,11 @@ mod tests {
     use crate::testing::*;
 
     // Stratos (S #68) is no Starship Piece (B9), so a keywords-only piece stands in.
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, Pierce: keywords only
     const FLAK_V3: &str = "stinkyscape-053"; // Flak mk3: Weapon, Starship Piece; Radiant Lucky 1
     const OVERDRIVE: &str = "stinkyscape-101"; // Overdrive Module: Starship Piece, Brittle 2, Reborn
     const CAPSULE: &str = "stinkyscape-040"; // Poison Capsule: Starship Piece, "Cry: Place 2 Plague Counters."
     const CAPACITOR: &str = "stinkyscape-133"; // Ultra Capacitor: When launched: +attack/+health per other piece.
     const MONKEY: &str = "classic-077"; // Anti-Magic Monkey: Stack, "Aura: Spells cost more."
-    const HIT_JOB: &str = "core-016"; // Hit Job: "Destroy a Unit."
     const TRAP: &str = "core-085"; // Unlicensed Experimentation: a Trap, set face down to fill a backrow
     /// R2521000: what a test's Buff (B3.4) adds to a piece's attack and health.
     const BUFF: i32 = 2;

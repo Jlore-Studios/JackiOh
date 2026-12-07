@@ -29,8 +29,6 @@ mod tests {
 
     use super::ID;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill that brings it back by Reborn
-    const ROCK: &str = "core-066"; // The Rock: a Tribute 1 Unit
     const VANILLA: &str = "stand-in (1) 4/4";
 
     /// Standing since before this turn, never Reborn: sick now and on its controller's later turns.

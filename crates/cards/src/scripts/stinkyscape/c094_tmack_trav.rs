@@ -118,9 +118,8 @@ mod tests {
 
     use super::{ID, script_v0_5_11};
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
     const GRUNT: &str = "core-001"; // Big D-fender: dies to Tmack's 7, strikes back for nothing
-    const MOTHS: &str = "core-009"; // Moths to the Flame: at its controller's start of turn every enemy Unit attacks it.
 
     fn fauci() -> Value {
         json!({ "def": "core-091", "radiant": true })

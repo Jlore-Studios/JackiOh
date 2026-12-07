@@ -54,7 +54,6 @@ mod tests {
     use crate::testing::*;
 
     const PAIN: &str = "stinkyscape-012-2";
-    const MENACE: &str = "core-019"; // Midrange Menace
 
     fn stats_override(attack: i32, health: i32) -> Value {
         json!({ "attack": attack, "health": health })

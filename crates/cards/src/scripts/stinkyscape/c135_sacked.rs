@@ -75,9 +75,8 @@ mod tests {
 
     use super::{ID, SACK};
 
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer
-    const LAR: &str = "classicplus-076"; // Brother Lar
-    const HIT_JOB: &str = "core-016"; // Hit Job
+    const SORCERER: &str = "core-068";
+    const LAR: &str = "classicplus-076";
     const ZAP: &str = "core-036"; // Magic Jammed: a Spell, leaves the trap set
 
     fn trapped(radiant: bool, hand: Value) -> Scenario {

@@ -110,10 +110,9 @@ mod tests {
     const FEELINGS: &str = "classic-032";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const BEAR: &str = "core-060"; // Bear Honeypot
-    const FIELD: &str = "core-006"; // Mana Well
-    const BILLY: &str = "classicplus-069"; // Buff Billy
+    const BEAR: &str = "core-060";
+    const FIELD: &str = "core-006";
+    const BILLY: &str = "classicplus-069";
     const TOKEN: &str = "core-t-felinor";
     const FILLER: &str = "core-010";
 

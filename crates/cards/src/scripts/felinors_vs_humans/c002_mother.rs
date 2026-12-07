@@ -71,7 +71,7 @@ mod tests {
     use crate::testing::*;
 
     const BODY: &str = "stand-in (1) 1/1"; // a Tribute
-    const CARD: &str = "stand-in (9) 1/1"; // a hand card priced above every reduction
+    const CARD: &str = "stand-in (9) 1/1";
 
     /// M.O.T.H.E.R first in p1's hand, `others` copies of `CARD` after it, two Units to tribute.
     fn board(radiant: bool, others: usize) -> Scenario {

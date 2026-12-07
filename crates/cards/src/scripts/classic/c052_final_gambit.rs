@@ -92,22 +92,17 @@ mod tests {
 
     const GAMBIT: &str = "classic-052";
     const ARGUSLAND: &str = "classic-075";
-    const VITAL_KILL: &str = "classic-029"; // Book of Vital Kill
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VITAL_KILL: &str = "classic-029";
+    const VANILLA: &str = "core-008";
     const SEVEN_SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const PANTHER: &str = "core-032"; // Prem Panther
-    const GARY: &str = "core-004"; // Gary the Gambler
-    const LUNAR: &str = "core-035"; // Lunar Eclipse
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const BLOOD_BEAN: &str = "core-027"; // Blood Ridden Glowy Jelly Bean
-    const HINDER: &str = "core-021"; // Hinder
-    const GOING_LONG: &str = "core-084"; // Going Long
-    const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor
+    const PANTHER: &str = "core-032";
+    const GARY: &str = "core-004";
+    const BLOOD_BEAN: &str = "core-027";
+    const GOING_LONG: &str = "core-084";
+    const ANTI_ONESHOT: &str = "core-073";
     const DECK: [&str; 5] = [FILLER, FILLER, FILLER, FILLER, FILLER];
-    const FORWARD: &str = "classicplus-074"; // Twice Forward One Step Backwards
-    const RAPID: &str = "core-010"; // Rapid Replenish
-    const TRUE_STRIKE: &str = "core-044"; // True Strike
+    const FORWARD: &str = "classicplus-074";
+    const RAPID: &str = "core-010";
 
     fn hero_hits(s: &Scenario, player: PlayerId) -> Vec<i64> {
         let target = format!("hero-{}", js(&player).as_str().unwrap_or_default());

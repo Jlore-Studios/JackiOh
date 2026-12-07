@@ -61,7 +61,6 @@ mod tests {
 
     const KEEPER: &str = "stand-in (0) 1/1"; // a play always open
     const TOUGH: &str = "stand-in (1) 1/10";
-    const HIT_JOB: &str = "core-016"; // Hit Job
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({

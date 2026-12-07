@@ -161,7 +161,6 @@ mod tests {
 
     const MASK: &str = "core-065"; // Masochism Mask: a Field Spell, Quickdraw
     const PILLOW: &str = "core-065-1"; // Spikey Pillow: #65.1, the token the third option summons
-    const MENACE: &str = "core-019"; // Midrange Menace: library filler: the top card, so the start-of-turn draw is known
     const TIMMY: &str = "core-011";
     const POSTDOC: &str = "core-061"; // Prejudiced Postdoc: the bottom card of the library in the exile test
 

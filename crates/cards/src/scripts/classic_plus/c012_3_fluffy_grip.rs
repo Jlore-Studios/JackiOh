@@ -40,10 +40,6 @@ mod tests {
     use crate::testing::*;
 
     const GRIP: &str = "classicplus-012-3";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const ROCK: &str = "core-066"; // The Rock
-    const LUNAR: &str = "core-035"; // Lunar Eclipse
-    const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token
 
     fn grip(radiant: bool, p2_library: Value, p1: Value, seed: Option<&str>) -> Scenario {
         crate::register_all();

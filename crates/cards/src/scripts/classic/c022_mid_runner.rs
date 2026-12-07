@@ -77,14 +77,11 @@ mod tests {
     use crate::testing::*;
 
     const RUNNER: &str = "classic-022";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const TEMPO: &str = "core-011"; // Tempo Timmy
-    const RUSH_TOKEN: &str = "core-t-rush";
+    const VANILLA: &str = "core-008";
+    const TEMPO: &str = "core-011";
     const BIG_FELINOR: &str = "core-043"; // Big Felinor: under the Stack pile below.
-    const FIENDER: &str = "core-092"; // Felinor Fiender
-    const PAWN: &str = "core-096"; // My Pawn
-    const FIELD_SPELL: &str = "core-073"; // Anti-oneshot Armor
+    const PAWN: &str = "core-096";
+    const FIELD_SPELL: &str = "core-073";
     const ANCHOR: &str = "core-010";
 
     fn bounced_ids(s: &Scenario) -> Vec<String> {

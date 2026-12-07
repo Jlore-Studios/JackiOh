@@ -37,10 +37,7 @@ mod tests {
     use crate::testing::*;
 
     const ZEALOTISM: &str = "classicplus-027";
-    const STOCKPILE: &str = "core-005";
-    const MENACE: &str = "core-019";
     const TIMMY: &str = "core-011";
-    const RUSH_TOKEN: &str = "core-t-rush";
     const COST: i32 = 4;
     const HIDDEN: &str = "hidden";
 

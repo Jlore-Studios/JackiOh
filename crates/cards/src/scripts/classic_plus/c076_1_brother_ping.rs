@@ -53,11 +53,8 @@ mod tests {
 
     const PING: &str = "classicplus-076-1";
     const LAR: &str = "classicplus-076";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const SOLARIUS: &str = "classicplus-038"; // Solarius
     const CEASELESS_VOID: &str = "core-100"; // Ceaseless Void: R55's cost pattern
-    const HIT_JOB: &str = "core-016";
 
     /// The `activate`/`activatePower` actions `legalActions` lists for `player` on that card, as JSON.
     fn listed(s: &Scenario, player: PlayerId, instance_id: &str) -> Vec<Value> {

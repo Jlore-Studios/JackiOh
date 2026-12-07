@@ -59,9 +59,8 @@ mod tests {
 
     use super::ID;
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
     const TIMMY: &str = "core-011"; // Tempo Timmy: Rush and First Strike.
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
 
     fn exiles(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         seeded("s114", radiant, mine, theirs)

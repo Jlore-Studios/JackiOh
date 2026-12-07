@@ -28,7 +28,6 @@ mod tests {
     const HOGAR: &str = "classicplus-028";
     /// #19 Midrange Menace, 9/9 Taunt: an attacker that kills the 3/4 (and the 6/8) in one hit.
     const MENACE: &str = "core-019";
-    const FLOOD: &str = "core-017";
     /// #100 Ceaseless Void: "Cry: Exile all other permanents" (played here at a `costOverride` of 0).
     const VOID: &str = "core-100";
 

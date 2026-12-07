@@ -70,9 +70,8 @@ mod tests {
 
     use super::ID;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const TWO: &str = "core-001"; // Big D-fender
-    const ONE: &str = "core-008"; // Mr. Vanilla
+    const TWO: &str = "core-001";
+    const ONE: &str = "core-008";
     const THREE: &str = "stand-in (3) 5/5";
 
     fn armed(radiant: bool, seed: &str) -> Scenario {

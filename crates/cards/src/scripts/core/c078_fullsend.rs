@@ -80,7 +80,7 @@ mod tests {
     const COST_0: &str = "core-010"; // Rapid Replenish: a discount floors at 0 (R65)
     const COST_3: &str = "stand-in (3) Spell";
     const COST_4: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const X_CARD: &str = "core-074"; // Adaptive UI
+    const X_CARD: &str = "core-074";
 
     const LIBRARY: [&str; 4] = ["core-008", "core-008", "core-008", "core-008"];
 

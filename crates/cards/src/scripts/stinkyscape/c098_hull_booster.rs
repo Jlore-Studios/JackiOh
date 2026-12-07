@@ -19,7 +19,7 @@ mod tests {
     use crate::testing::*;
 
     const BOOSTER: &str = "stinkyscape-098";
-    const WEAK: &str = "core-007"; // Jewelosco Scarab
+    const WEAK: &str = "core-007";
     const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).
 
     fn live_kinds(s: &Scenario, card: &str) -> Vec<String> {

@@ -320,7 +320,7 @@ mod tests {
         #[test]
         fn r387_with_jogg_s_box_and_fig_of_life_the_only_spells_all_eight_casts_are_fig_of_life() {
             crate::register_all();
-            const FIG: &str = "core-047"; // Fig of Life
+            const FIG: &str = "core-047";
             let _restore = with_catalog(only_spells(FIG));
             let mut s = scenario(json!({
                 "seed": "jogg-only-fig",
@@ -363,7 +363,7 @@ mod tests {
         #[test]
         fn r452_r471_a_cast_book_of_plague_c_n70_places_its_tokens_at_random_its_caster_is_never_asked() {
             crate::register_all();
-            const PLAGUE_BOOK: &str = "classic-070"; // Book of Plague
+            const PLAGUE_BOOK: &str = "classic-070";
             let _restore = with_catalog(only_spells(PLAGUE_BOOK));
             let mut s = scenario(json!({
                 "seed": "jogg-only-plague",

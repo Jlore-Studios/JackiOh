@@ -51,10 +51,9 @@ mod tests {
 
     use super::ID;
 
-    const POWDER_SPRAY: &str = "classicplus-012-4"; // Powder Spray
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const ARMAGEDDON: &str = "core-088"; // Twisting Nether
+    const POWDER_SPRAY: &str = "classicplus-012-4";
+    const SORCERER: &str = "core-068";
+    const ARMAGEDDON: &str = "core-088";
 
     fn holding(radiant: bool, p2_hand: Value) -> Scenario {
         crate::scenario(json!({

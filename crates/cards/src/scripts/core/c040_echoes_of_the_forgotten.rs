@@ -81,12 +81,10 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    const ECHOES: &str = "core-040"; // Echoes of the Forgotten
-    const MENACE: &str = "core-019"; // Midrange Menace: not cast-on-draw, so a draw is just a draw
+    const ECHOES: &str = "core-040";
     const TIMMY: &str = "core-011";
     const POSTDOC: &str = "core-061";
     const BIG_D: &str = "core-001";
-    const STOCKPILE: &str = "core-005";
 
     /// `library[0]` is the top, so the last entry is the bottom card this card exiles.
     const LIBRARY: [&str; 3] = [MENACE, TIMMY, POSTDOC];

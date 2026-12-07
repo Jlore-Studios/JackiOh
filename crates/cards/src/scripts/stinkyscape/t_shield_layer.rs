@@ -41,7 +41,6 @@ mod tests {
     const ALLY: &str = "stand-in (1) 4/4 R12/12";
     const BURN: &str = "classic-036"; // Burn: deal {damage} damage
     const STRIKER: &str = "classic-049"; // Anti-Greed Machine: Rush
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
 
     const HIT: i32 = 9;
 

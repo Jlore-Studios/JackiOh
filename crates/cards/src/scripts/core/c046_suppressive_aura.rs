@@ -79,7 +79,6 @@ mod tests {
     const POINTMASTER: &str = "core-020";
     const DUELIST: &str = "core-045";
     const JILLIAX: &str = "core-056";
-    const ROCK: &str = "core-066";
 
     fn unit_id(s: &Scenario, player: PlayerId, lane: i32, setup: &str) -> String {
         match s.unit(player, lane) {

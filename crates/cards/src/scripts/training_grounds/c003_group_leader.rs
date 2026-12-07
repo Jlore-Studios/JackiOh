@@ -38,7 +38,7 @@ mod tests {
     use crate::testing::*;
 
     const LEADER: &str = super::ID;
-    const BODY: &str = "core-008"; // Mr. Vanilla
+    const BODY: &str = "core-008";
     const LATE: &str = "traininggrounds-001"; // Spikey Steven: played after the leader
 
     /// p1 holds the leader in lane 1 and a Mr. Vanilla in lane 2; p2 a Mr. Vanilla in lane 1.

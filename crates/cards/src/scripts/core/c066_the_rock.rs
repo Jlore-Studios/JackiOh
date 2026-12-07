@@ -31,7 +31,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    const ROCK: &str = "core-066"; // The Rock: Human. Tribute 1, Indestructible.
     const TIMMY: &str = "core-011"; // Tempo Timmy: a plain unit: a body to tribute or to attack with
 
     /// R82: a turn with only end, concede and offer-draw auto-ends, so each scenario keeps this free Spell

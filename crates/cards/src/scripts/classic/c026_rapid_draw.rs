@@ -47,8 +47,8 @@ mod tests {
     use crate::testing::*;
 
     const RAPID: &str = "classic-026";
-    const PALANTIR: &str = "classic-004"; // Palantir
-    const VIRUS: &str = "core-090-1"; // Super-Virus
+    const PALANTIR: &str = "classic-004";
+    const VIRUS: &str = "core-090-1";
     const A: &str = "core-019";
     const B: &str = "core-011";
     const C: &str = "core-001";

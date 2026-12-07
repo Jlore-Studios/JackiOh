@@ -69,8 +69,6 @@ mod tests {
     const ACE: &str = "classic-065";
     const VANILLA: &str = "core-008";
     const GARY: &str = "core-004";
-    const SHEEPISH: &str = "core-041";
-    const LUNAR: &str = "core-035";
 
     #[derive(Clone, Copy, PartialEq, Debug)]
     enum Coin {

@@ -44,9 +44,7 @@ mod tests {
     const FATE: &str = "meditative-026";
     const WELL: &str = "core-006";
     const COIN: &str = "core-t-coin";
-    const HINDER: &str = "core-021"; // Hinder
-    const JAMMED: &str = "core-036"; // Magic Jammed
-    const SHEEPISH: &str = "core-041"; // Sheepish
+    const JAMMED: &str = "core-036";
 
     fn library() -> Value {
         json!([FILLER, FILLER, FILLER, FILLER, FILLER, FILLER])

@@ -93,14 +93,10 @@ mod tests {
     use crate::testing::*;
 
     const AUCTION: &str = "classic-038";
-    const COUNTER: &str = "classic-017"; // Counterspell
+    const COUNTER: &str = "classic-017";
     const FILLER: &str = "core-039"; // Recycling Initiative: exiles itself; its effect waits for the turn's end
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const TIMMY: &str = "core-011"; // Tempo Timmy
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const HINDER: &str = "core-021"; // Hinder
-    const HIT_JOB: &str = "core-016"; // Hit Job
+    const VANILLA: &str = "core-008";
+    const TIMMY: &str = "core-011";
 
     fn set_auction(radiant_face: bool, lane: i32) -> Value {
         json!({ "def": AUCTION, "radiant": radiant_face, "faceUp": false, "lane": lane })

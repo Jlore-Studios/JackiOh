@@ -22,12 +22,12 @@ const PREVIEWED: [&str; 6] =
     [BREAD_AND_BUTTER, MATH_EQUATION, QUICKSTRIKER, ECHOES, SPITEFUL_STAB, FED_FAUCI];
 
 /// Classic cards that declare a preview (R280), proved in blocks below.
-const CURSE: &str = "classic-001"; // Curse of the Forgotten Classic
-const PLAGUE_NUKE: &str = "classic-043"; // Plague Nuke
-const LIZARDS_BREATH: &str = "classic-019"; // Lizard's Breath
-const PLAGUE_DOCTOR: &str = "classic-059"; // Plague Doctor
-const SIPHON_SQUAD: &str = "classic-088"; // Siphon Squad
-const DIVINE_FAVOR: &str = "classic-046"; // Divine Favor
+const CURSE: &str = "classic-001";
+const PLAGUE_NUKE: &str = "classic-043";
+const LIZARDS_BREATH: &str = "classic-019";
+const PLAGUE_DOCTOR: &str = "classic-059";
+const SIPHON_SQUAD: &str = "classic-088";
+const DIVINE_FAVOR: &str = "classic-046";
 const CLASSIC_PREVIEWED: [&str; 6] =
     [CURSE, LIZARDS_BREATH, PLAGUE_NUKE, DIVINE_FAVOR, PLAGUE_DOCTOR, SIPHON_SQUAD];
 /// Cards that declare a preview (R280), proved in blocks below.
@@ -36,15 +36,15 @@ const TWICE_FORWARD: &str = "classicplus-074";
 const NEW_SET_PREVIEWED: [&str; 2] = [TWICE_FORWARD, DATACENTER_FIRE];
 
 /// Classic+ #1–#39 that declare one (R280), proved in their test files.
-const SNAKE: &str = "classicplus-003"; // Second Amendment Snake
-const FROZEN_WASTES: &str = "classicplus-012-6"; // Frozen Wastes
-const BOOK_WORM: &str = "classicplus-039"; // Book Worm
+const SNAKE: &str = "classicplus-003";
+const FROZEN_WASTES: &str = "classicplus-012-6";
+const BOOK_WORM: &str = "classicplus-039";
 const CLASSIC_PLUS_C_PREVIEWED: [&str; 3] = [SNAKE, FROZEN_WASTES, BOOK_WORM];
 
-const EDWIN: &str = "stinkyscapeplus-162"; // Edwin Van’Spacechief
+const EDWIN: &str = "stinkyscapeplus-162";
 const STINKYSCAPE_PLUS_R280: [&str; 1] = [EDWIN];
 
-const KYS_FFT: &str = "felinorsvshumans-091"; // KY's Log Exp of the FFT
+const KYS_FFT: &str = "felinorsvshumans-091";
 /// R280 formula cards of Felinors vs Humans (R5235000).
 const FELINORS_VS_HUMANS_R280: [&str; 1] = [KYS_FFT];
 
@@ -100,8 +100,8 @@ const BASE_FACE_ONLY: &str = "classicplus-034";
 const RADIANT_FACE_ONLY: &str = "classic-004";
 
 const RAPID_REPLENISH: &str = "core-010"; // Rapid Replenish: Combo 3, a free anchor
-const TEMPO_TIMMY: &str = "core-011"; // Tempo Timmy
-const BIG_D_FENDER: &str = "core-001"; // Big D-fender
+const TEMPO_TIMMY: &str = "core-011";
+const BIG_D_FENDER: &str = "core-001";
 const MENACE: &str = "core-019"; // Midrange Menace: library filler
 const STOCKPILE: &str = "core-005";
 
@@ -696,9 +696,9 @@ mod c91_fed_fauci_previews_the_mana_its_next_start_of_turn_gives_r280 {
 mod t_ai_6_datacenter_fire_previews_the_damage_each_hero_would_take_r280 {
     use super::*;
 
-    const TWINSPELL: &str = "core-079"; // Twinspell
-    const FARM: &str = "core-058"; // Rush Token Farm
-    const HEROIC_POWER: &str = "core-098"; // Heroic Power
+    const TWINSPELL: &str = "core-079";
+    const FARM: &str = "core-058";
+    const HEROIC_POWER: &str = "core-098";
 
     fn up(def_id: &str, lane: i32) -> Value {
         json!({ "def": def_id, "faceUp": true, "lane": lane })
@@ -1558,7 +1558,7 @@ mod c_74_twice_forward_previews_the_plays_it_has_counted_to_its_controller_alone
     use super::*;
 
     const LABEL: &str = "your opponent plays";
-    const TIMMY: &str = "core-011"; // Tempo Timmy
+    const TIMMY: &str = "core-011";
 
     fn counted(face: FaceKind) -> Scenario {
         scenario(json!({

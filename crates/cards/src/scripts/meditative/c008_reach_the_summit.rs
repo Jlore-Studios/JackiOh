@@ -141,8 +141,8 @@ mod tests {
     use crate::testing::*;
 
     const SUMMIT: &str = "meditative-008";
-    const TWINSPELL: &str = "core-079"; // Twinspell
-    const TAX: &str = "classic-009"; // Income Tax
+    const TWINSPELL: &str = "core-079";
+    const TAX: &str = "classic-009";
 
     #[derive(Clone, Copy, Default)]
     struct BoardOptions {

@@ -71,9 +71,6 @@ mod tests {
     use jackioh_engine::prelude::{dormant_starship_of, starship_pieces_of};
     use crate::testing::*;
 
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, Pierce: keywords only
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
-
     /// p1's Starship (one AP Rounds) and, in p2's backrow lane 2, a set Stimulus; p1 holds `hand`.
     /// Returns the scenario, the Starship's id and the Stimulus's.
     fn setup(seed: &str, radiant: bool, hand: Value) -> (Scenario, String, String) {

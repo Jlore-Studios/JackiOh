@@ -38,11 +38,9 @@ mod tests {
 
     use super::ID;
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
+    const VANILLA: &str = "core-008";
     const SHREDDER: &str = "stand-in (3) 6/8 R12/16"; // lives through a strike back of 9, not 11
-    const MOTHS: &str = "core-009"; // Moths to the Flame
-    const TRAITOROUS_BLOOD: &str = "meditative-064"; // Traitorous Blood
+    const TRAITOROUS_BLOOD: &str = "meditative-064";
 
     fn board(radiant: bool, p1_field: Value, p2_field: Value) -> Scenario {
         let mut field = vec![json!({ "def": ID, "radiant": radiant })];

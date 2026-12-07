@@ -109,13 +109,11 @@ mod tests {
     use crate::testing::*;
 
     const HEROIC: &str = "core-098"; // Heroic Power: a Field Spell, Mythic, tag Quickdraw, Indestructible
-    const RUSH_TOKEN: &str = "core-t-rush";
     const FELINOR_TOKEN: &str = "core-t-felinor";
     const GHOUL_TOKEN: &str = "core-t-ghoul";
 
     const SPARE: &str = "core-053";
     const JAMMED: &str = "core-036";
-    const MENACE: &str = "core-019";
     const FREE: &str = "core-093-1";
     const FILLER_DRAW: &str = "core-005";
     const PILE_ON: &str = "classic-060";

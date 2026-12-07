@@ -89,7 +89,7 @@ mod tests {
         /// R3536001, R3546000: a GIGA in lanes 4 and 5 fills the row though only four piles hold a card.
         #[test]
         fn r3536001_a_giga_covering_the_last_zone_fills_the_row() {
-            const GIGA: &str = "stinkyscapeplus-t-ai-04"; // Jlockeed Large Language Model
+            const GIGA: &str = "stinkyscapeplus-t-ai-04";
             let mut s = scenario(json!({
                 "p1": {
                     "hand": [GIGA],

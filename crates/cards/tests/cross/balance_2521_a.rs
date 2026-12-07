@@ -17,14 +17,14 @@ const P2: PlayerId = PlayerId::P2;
 
 // Cards from other sets, there for their bodies alone.
 const ANCHOR: &str = "core-010"; // Rapid Replenish: a play always left in hand
-const FILLER: &str = "core-005"; // Stockpile
-const VANILLA: &str = "core-008"; // Mr. Vanilla
-const HIT_JOB: &str = "core-016"; // Hit Job
-const MENACE: &str = "core-019"; // Midrange Menace
+const FILLER: &str = "core-005";
+const VANILLA: &str = "core-008";
+const HIT_JOB: &str = "core-016";
+const MENACE: &str = "core-019";
 const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-const BIG_FELINOR: &str = "core-043"; // Big Felinor
-const TWISTING_NETHER: &str = "core-088"; // Twisting Nether
-const CAT_EARS: &str = "meditative-067"; // Sentient Cat Ears
+const BIG_FELINOR: &str = "core-043";
+const TWISTING_NETHER: &str = "core-088";
+const CAT_EARS: &str = "meditative-067";
 
 const REKNITE: &str = "stinkyscape-t-reknite";
 const KORRELITE: &str = "stinkyscape-t-korrelite";

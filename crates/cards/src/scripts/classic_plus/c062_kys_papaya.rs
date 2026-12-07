@@ -38,9 +38,9 @@ mod tests {
     use crate::testing::*;
 
     const PAPAYA: &str = "classicplus-062";
-    const UNIT: &str = "core-008"; // Mr. Vanilla
-    const FIELD: &str = "core-006"; // Mana Well
-    const TRAP: &str = "core-041"; // Sheepish
+    const UNIT: &str = "core-008";
+    const FIELD: &str = "core-006";
+    const TRAP: &str = "core-041";
     const TOKEN: &str = "core-t-rush";
 
     fn full_side() -> Value {

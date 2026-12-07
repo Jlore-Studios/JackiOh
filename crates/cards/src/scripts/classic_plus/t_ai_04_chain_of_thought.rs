@@ -41,10 +41,9 @@ mod tests {
 
     const CHAIN: &str = "classicplus-t-ai-04";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const RAPID: &str = "core-010"; // Rapid Replenish
-    const D_FENDER: &str = "core-001"; // Big D-fender
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const ADAPTIVE_UI: &str = "core-074"; // Adaptive UI
+    const RAPID: &str = "core-010";
+    const D_FENDER: &str = "core-001";
+    const ADAPTIVE_UI: &str = "core-074";
     const HINDER: &str = "core-021"; // Hinder: cast on draw; base face discards at random, no prompt (R431, R682)
     const PALANTIR: &str = "classic-004"; // Palantir: the opponent can't draw more than 1 card a turn
 

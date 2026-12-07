@@ -44,8 +44,6 @@ mod tests {
     use crate::testing::*;
 
     const ASSISTANT: &str = "classicplus-t-ai-01";
-    const HINDER: &str = "core-021"; // Hinder
-    const MENACE: &str = "core-019";
     const TIMMY: &str = "core-011";
     const RENO: &str = "core-053";
     const DECK: [&str; 5] = [MENACE, TIMMY, RENO, HINDER, FILLER];

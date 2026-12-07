@@ -15,7 +15,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::DuosSeat::{A1, A2, B1, B2};
 
-const VANILLA: &str = "core-008"; // Mr. Vanilla
+const VANILLA: &str = "core-008";
 const FILLER: &str = "core-005"; // Stockpile: draw 1, heal your hero 3
 const COIN: &str = "core-t-coin";
 const TEMPO: &str = "classicplus-026"; // Tommy Tempo: cast on draw, ends its caster's turn (R456).
@@ -618,7 +618,7 @@ mod lethal {
     #[test]
     fn r1168003_the_radiant_mayors_lucky_ranks_a_hero_by_its_whole_life() {
         const MAYOR: &str = "meditative-086";
-        const WALL: &str = "core-001"; // Big D-fender
+        const WALL: &str = "core-001";
         let board = |health: i32| -> Scenario {
             jackioh_cards::register_all();
             scenario(json!({

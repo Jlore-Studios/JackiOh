@@ -185,7 +185,7 @@ mod tests {
     use crate::testing::*;
 
     const CASPER: &str = "stinkyscape-018-3";
-    const FILLER: &str = "core-016"; // Hit Job
+    const FILLER: &str = "core-016";
 
     fn until_active(s: &mut Scenario, player: PlayerId) {
         for _ in 0..2 {

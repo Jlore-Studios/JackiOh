@@ -34,8 +34,6 @@ mod tests {
     use jackioh_engine::prelude::{dormant_starship_of, random_pool_keywords};
     use crate::testing::*;
 
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, Pierce: keywords only
-
     fn kinds(s: &Scenario, id: &str) -> Vec<KeywordKind> {
         s.stats(id).keywords.iter().map(Keyword::kind).collect()
     }

@@ -25,10 +25,7 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const FREEBIE: &str = "core-010"; // Rapid Replenish
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const FLOOD: &str = "core-017"; // Flood
+    const FREEBIE: &str = "core-010";
 
     /// p1 plays Yuma beside a vanilla Unit, holding `mine`, p2 holding `theirs`, then ends the turn.
     fn offered(radiant: bool, seed: &str, mine: Value, theirs: Value) -> Scenario {

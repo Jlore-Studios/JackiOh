@@ -48,7 +48,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    const SOURCERER: &str = "core-068"; // Twisted Sorcerer
+    const SOURCERER: &str = "core-068";
     const SPONGE: &str = "core-019"; // Midrange Menace: no Armor: a target that survives
 
     /// R82: a free Spell kept unplayed so the turn never auto-ends.

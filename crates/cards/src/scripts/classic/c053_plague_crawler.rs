@@ -69,14 +69,10 @@ mod tests {
     use crate::testing::*;
 
     const CRAWLER: &str = "classic-053";
-    const SLIME: &str = "classic-027"; // Pestilent Slime
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const MANA_WELL: &str = "core-006"; // Mana Well
-    const UNLICENSED: &str = "core-085"; // Unlicensed Experimentation
-    const FIENDER: &str = "core-092"; // Felinor Fiender
-    const FLOOD: &str = "core-017"; // Flood
-    const ANCHOR: &str = "core-010"; // Rapid Replenish
-    const X: &str = "core-020"; // Pointmaster
+    const SLIME: &str = "classic-027";
+    const UNLICENSED: &str = "core-085";
+    const ANCHOR: &str = "core-010";
+    const X: &str = "core-020";
 
     fn lib(n: usize) -> Vec<&'static str> {
         (0..n).map(|_| X).collect()

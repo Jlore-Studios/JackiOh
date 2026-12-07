@@ -50,8 +50,6 @@ mod tests {
     use super::{ID, script_v0_5_11o};
     use crate::testing::*;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-
     fn game(radiant: bool, seed: &str) -> Scenario {
         crate::scenario(json!({
             "seed": seed,

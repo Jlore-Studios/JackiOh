@@ -68,7 +68,6 @@ mod tests {
     const SMALL: &str = "core-008"; // Mr. Vanilla: under the threshold
     const BIG: &str = "stand-in (5) 5/5"; // At the threshold.
     const HOTFIX: &str = "infiniteassault-006"; // Hotfix: the buff
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     fn armed(radiant: bool, seed: &str, p2: Value) -> Scenario {
         scenario(json!({

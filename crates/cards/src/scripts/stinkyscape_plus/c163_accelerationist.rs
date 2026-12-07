@@ -44,7 +44,6 @@ mod tests {
     const EVOLUTIONARY: &str = "stinkyscapeplus-003"; // High Evolutionary: Cry: evolve a friendly permanent.
     const EXPLORER: &str = "stinkyscapeplus-075"; // J-lease S-Space EX-plorer: EX-plorer: evolves on your launch.
     const FLORA: &str = "stinkyscapeplus-087"; // Frontier Flora: evolves on either launch.
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, keywords only
 
     fn accelerationist(radiant: bool) -> Value {
         json!({ "def": ID, "radiant": radiant })

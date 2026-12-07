@@ -38,7 +38,7 @@ mod tests {
     use jackioh_engine::catalog::def_of;
     use crate::testing::*;
 
-    const DEALT: &str = "core-010"; // Rapid Replenish
+    const DEALT: &str = "core-010";
 
     fn added_at_its_start(radiant: bool, active: &str) -> (Scenario, Vec<CardInstance>) {
         let mut s = scenario(json!({

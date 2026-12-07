@@ -42,7 +42,6 @@ mod tests {
 
     const VICTIM: &str = "core-008"; // Mr. Vanilla: the exiled permanent.
     const SET: &str = "stand-in (1) Trap"; // A textless face-down Trap.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     fn health_of(s: &Scenario) -> i32 {
         unit_view(s.state(), &s.unit_at(P1, 1)).health

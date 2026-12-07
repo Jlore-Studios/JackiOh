@@ -34,8 +34,6 @@ mod tests {
 
     use super::ID;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-
     fn standing(radiant: bool, active: &str) -> Scenario {
         scenario(json!({
             "seed": "redline",

@@ -39,7 +39,7 @@ mod tests {
 
     use super::ID;
 
-    const BODY: &str = "core-019"; // Midrange Menace
+    const BODY: &str = "core-019";
 
     fn board(radiant: bool) -> Scenario {
         let mut s = scenario(json!({

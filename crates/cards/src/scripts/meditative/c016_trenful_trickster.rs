@@ -37,8 +37,6 @@ mod tests {
 
     const VANILLA: &str = "core-008";
     const FILLER: &str = "core-010";
-    const STOCKPILE: &str = "core-005";
-    const MANA_WELL: &str = "core-006";
     const COUNTERSPELL: &str = "classic-017";
 
     /// p1 owns the Trickster with `wells` Mana Wells in its first backrow zones and no mana; p2 holds a Unit.

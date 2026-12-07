@@ -89,7 +89,6 @@ mod tests {
 
     use super::{DISCARD_NARCOR, ID, NARCOR, RED_NARCOR};
 
-    const NETHER: &str = "core-088"; // Twisting Nether
     const REKNITE: &str = "stinkyscape-t-reknite";
 
     fn project(radiant: bool, held: Value) -> Scenario {

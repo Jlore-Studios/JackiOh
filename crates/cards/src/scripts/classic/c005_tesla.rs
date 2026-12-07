@@ -94,11 +94,8 @@ mod tests {
 
     const TESLA: &str = "classic-005";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const TOKEN_MAN: &str = "core-015"; // Me and Mr Token: a Cry summon
     const CALL: &str = "core-069"; // Call to Arms: recruits
-    const DEFENDER: &str = "core-003"; // Right-house defender: Reborn
-    const HIT_JOB: &str = "core-016"; // Hit Job
     const FEELINGS: &str = "classic-032"; // Felinor Feelings: a steal
     const FILLER: &str = "core-010";
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";

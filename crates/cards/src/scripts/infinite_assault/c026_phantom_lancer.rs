@@ -65,7 +65,6 @@ mod tests {
 
     use super::{ID, LANCER, own_reveal};
 
-    const STOCKPILE: &str = "core-005"; // Stockpile
     /// A body that outlives the Radiant face's 6.
     const VANILLA: &str = "stand-in (1) 4/10";
 

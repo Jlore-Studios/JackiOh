@@ -9,27 +9,27 @@ use jackioh_engine::effects;
 use jackioh_engine::subsystems;
 use jackioh_engine::testkit::*;
 
-const SCARAB: &str = "core-007"; // Jewelosco Scarab
+const SCARAB: &str = "core-007";
 const VANILLA: &str = "core-008";
 const STOCKPILE: &str = "core-005";
-const GARY: &str = "core-004"; // Gary the Gambler
-const HINDER: &str = "core-021"; // Hinder
+const GARY: &str = "core-004";
+const HINDER: &str = "core-021";
 const PANTHER: &str = "core-032";
 const MAGIC_JAMMED: &str = "core-036";
 const QUICKSTRIKER: &str = "core-038";
 const SHEEPISH: &str = "core-041";
 const BIG_FELINOR: &str = "core-043";
-const TUTOR: &str = "core-051"; // KY's Private Tutor
+const TUTOR: &str = "core-051";
 const MENACE: &str = "core-019";
 const RENO: &str = "core-053";
 const REMINISCE: &str = "core-072";
 const FIENDER: &str = "core-092";
 const HEROIC: &str = "core-098";
-const CRAFT: &str = "core-099"; // Craft a Card
+const CRAFT: &str = "core-099";
 const FELINORS: &str = "core-012";
-const JELLY_BEAN: &str = "core-026"; // Glowy Jelly Bean
-const TWINSPELL: &str = "core-079"; // Twinspell
-const MC_TECH: &str = "classic-040"; // MC Tech
+const JELLY_BEAN: &str = "core-026";
+const TWINSPELL: &str = "core-079";
+const MC_TECH: &str = "classic-040";
 const CHAOS_GOLEM: &str = "core-095-1"; // Chaos Golem: a Token, never offered by a random pool or Discover (§5.1)
 const LIBRARY: [&str; 5] = [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA];
 

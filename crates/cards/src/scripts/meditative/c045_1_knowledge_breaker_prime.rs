@@ -57,12 +57,10 @@ mod tests {
 
     const PRIME: &str = "meditative-045-1";
     const BREAKER: &str = "meditative-045";
-    const CN_UNIT: &str = "meditative-039"; // 赌石 Addict
-    const KY_UNIT: &str = "meditative-079"; // Touched by KY
+    const CN_UNIT: &str = "meditative-039";
+    const KY_UNIT: &str = "meditative-079";
     const VANILLA: &str = "core-008";
-    const ROCK: &str = "core-066"; // The Rock
-    const MANA_WELL: &str = "core-006"; // Mana Well
-    const BEAUTY: &str = "meditative-039-5"; // Jade Beauty
+    const BEAUTY: &str = "meditative-039-5";
 
     fn trap_count(s: &Scenario, player: PlayerId) -> usize {
         s.state().players[player]

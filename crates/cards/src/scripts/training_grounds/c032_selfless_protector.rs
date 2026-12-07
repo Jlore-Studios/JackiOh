@@ -38,10 +38,8 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
+    const VANILLA: &str = "core-008";
     const WARDED: &str = "stand-in (1) 4/4 Immune to Spells";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const PLAGUE_NUKE: &str = "classic-043"; // Plague Nuke: Destroy all Units.
 
     fn board(radiant: bool, mine: Value, hand: Value) -> Scenario {

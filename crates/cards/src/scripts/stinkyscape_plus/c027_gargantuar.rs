@@ -10,7 +10,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-027";
 
-const IMP: &str = "stinkyscapeplus-027-1"; // Imp
+const IMP: &str = "stinkyscapeplus-027-1";
 
 fn below_half() -> HasHook {
     read_hook(|a| {

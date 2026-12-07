@@ -53,7 +53,6 @@ mod tests {
 
     const FILING: &str = "meditative-009"; // Joint Filing: start/end effects trigger an extra time.
     const JAMMED: &str = "core-036"; // Magic Jammed: destroy the old copy.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     fn standing(seed: &str, p1_field: Value, p1_hand: Value) -> Scenario {
         scenario(json!({

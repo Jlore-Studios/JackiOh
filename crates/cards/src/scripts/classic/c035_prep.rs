@@ -109,13 +109,9 @@ mod tests {
     use crate::testing::*;
 
     const PREP: &str = "classic-035";
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const FLOOD: &str = "core-017"; // Flood
-    const ARMOR: &str = "core-073"; // Anti-oneshot Armor
-    const SHEEPISH: &str = "core-041"; // Sheepish
-    const VIRUS: &str = "core-090-1"; // Super-Virus
+    const ARMOR: &str = "core-073";
+    const VIRUS: &str = "core-090-1";
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a free play that keeps a turn open
-    const MENACE: &str = "core-019";
 
     fn spells_paid(s: &Scenario) -> Vec<Value> {
         s.events()

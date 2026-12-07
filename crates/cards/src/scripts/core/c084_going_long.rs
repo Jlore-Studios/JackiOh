@@ -61,7 +61,6 @@ mod tests {
     const SPECIESIST: &str = "core-002"; // Speciesist: set by `six_one()` (it prints differently since patch v0.3.10)
     const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed: a Spell, "Destroy target backrow card; Lock its zone"
     const STOCKPILE: &str = "core-005"; // Stockpile: the spare card that keeps a turn meaningful (§2.5)
-    const MENACE: &str = "core-019";
     const TIMMY: &str = "core-011";
     const SCARAB: &str = "core-007"; // Jewelosco Scarab: no Taunt — a body of p1's so §2.5 never auto-ends the turn
 

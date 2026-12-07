@@ -50,7 +50,6 @@ mod tests {
 
     const TWO: &str = "stand-in (2) 3/3";
     const ZERO: &str = "stand-in (0) 1/1";
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     fn cost_of(s: &Scenario, lane: i32) -> i32 {
         let unit = s.unit_at(P2, lane);

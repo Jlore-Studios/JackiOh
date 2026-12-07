@@ -72,10 +72,8 @@ mod tests {
 
     const STORM: &str = "classicplus-008";
     const VANILLA: &str = "core-008"; // Mr. Vanilla: a Degrade can change it
-    const NETHER: &str = "core-088"; // Twisting Nether: no Degrade reaches it
     const HINDER: &str = "core-021"; // Hinder: discards at random, no prompt (R682)
     const FILLER: &str = "core-010";
-    const STOCKPILE: &str = "core-005";
 
     fn immutable() -> Value {
         json!({ "def": "core-019", "radiant": true })

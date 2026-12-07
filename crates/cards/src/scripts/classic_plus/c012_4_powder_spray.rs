@@ -22,10 +22,8 @@ mod tests {
     use crate::testing::*;
 
     const SPRAY: &str = "classicplus-012-4";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const POINTMASTER: &str = "core-020"; // Pointmaster
-    const SOLARIUS: &str = "classicplus-038"; // Solarius
-    const TOP_LOSER: &str = "classicplus-019-1"; // Top Loser
+    const POINTMASTER: &str = "core-020";
+    const TOP_LOSER: &str = "classicplus-019-1";
 
     fn spray(radiant: bool, p1: Value, p2: Value) -> Scenario {
         let mut s = scenario(json!({

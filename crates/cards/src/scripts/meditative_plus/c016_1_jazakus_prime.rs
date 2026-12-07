@@ -50,7 +50,7 @@ mod tests {
     use jackioh_engine::subsystems::craft::{points_budget, whole_palette};
     use crate::testing::*;
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
 
     fn huge_recipe(hits: &[i32]) -> Value {
         let effects: Vec<Value> = hits

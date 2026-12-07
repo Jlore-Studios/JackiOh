@@ -68,9 +68,8 @@ mod tests {
 
     use super::ID;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const LEFT: &str = "core-001"; // Big D-fender
-    const RIGHT: &str = "core-008"; // Mr. Vanilla
+    const LEFT: &str = "core-001";
+    const RIGHT: &str = "core-008";
 
     fn cast(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({

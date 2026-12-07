@@ -55,19 +55,10 @@ mod tests {
     use crate::testing::*;
 
     const VOID: &str = "classic-050";
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const ZAO_GAO: &str = "core-080"; // Zao Gao
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const SHEEPISH: &str = "core-041"; // Sheepish
-    const MIND_CONTROL: &str = "core-049"; // Snom Bunny Mind Control
-    const FIENDER: &str = "core-092"; // Felinor Fiender
-    const GARY: &str = "core-004"; // Gary the Gambler
-    const LUNAR: &str = "core-035"; // Lunar Eclipse
-    const DEFENDER: &str = "core-003"; // Right-house defender
-    const RUSH_TOKEN: &str = "core-t-rush";
-    const FELINOR: &str = "meditative-094"; // Shrinking Felinor
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const ROCK: &str = "core-066"; // The Rock
+    const ZAO_GAO: &str = "core-080";
+    const MIND_CONTROL: &str = "core-049";
+    const GARY: &str = "core-004";
+    const FELINOR: &str = "meditative-094";
 
     fn exiled_events(s: &Scenario) -> Vec<Value> {
         s.events().iter().map(js).filter(|event| event["type"] == "exiled").collect()

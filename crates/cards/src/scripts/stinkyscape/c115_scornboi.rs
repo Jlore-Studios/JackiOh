@@ -66,7 +66,6 @@ mod tests {
     use super::ID;
 
     const VANILLA: &str = "core-008"; // Mr. Vanilla: a Human: a tribute
-    const MENACE: &str = "core-019"; // Midrange Menace: no tag
     const CHASSIS: &str = "stinkyscape-048"; // Ultralight Chassis: a Starship Piece
     const STRATOS: &str = "stinkyscape-068"; // Stratos: Flying, Ranged: no piece
     const PARAGON_MK1: &str = "stinkyscape-072"; // Paragon mk1: Charge, Flying, Ranged: no piece

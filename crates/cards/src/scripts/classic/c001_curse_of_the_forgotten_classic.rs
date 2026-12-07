@@ -109,14 +109,7 @@ mod tests {
     use crate::testing::*;
 
     const CURSE: &str = "classic-001";
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
-    const MENACE: &str = "core-019"; // Midrange Menace: Unit Taunt
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
     const BILLY: &str = "classicplus-069"; // Buff Billy: X-cost
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const RUSH_TOKEN: &str = "core-t-rush";
 
     fn hits_on(s: &Scenario, player: PlayerId) -> Vec<i32> {
         let hero = format!("hero-{}", player.as_str());

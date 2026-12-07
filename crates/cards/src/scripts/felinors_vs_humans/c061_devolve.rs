@@ -36,7 +36,6 @@ mod tests {
 
     use super::ID;
 
-    const MENACE: &str = "core-019";
     /// 4-mana 7/7, p2's lane 2 on its Radiant face (Armor 7, Reborn); not Midrange Menace's, which is Immutable (R23).
     const RADIANT_FOE: &str = "core-025";
 

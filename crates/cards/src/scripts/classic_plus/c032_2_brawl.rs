@@ -69,11 +69,9 @@ mod tests {
     use crate::testing::*;
 
     const BRAWL: &str = "classicplus-032-2";
-    const MENACE: &str = "core-019";
     const TIMMY: &str = "core-011";
     const JILLIAX: &str = "core-056";
     const UNBREAKABLE: &str = "classic-041";
-    const DEFENDER: &str = "core-003";
     /// C+ #19.1 Top Loser: its Radiant face is Immune to Spells.
     const TOP_LOSER: &str = "classicplus-019-1";
 

@@ -51,7 +51,6 @@ mod tests {
     use crate::stinkyscape_family as fam;
 
     const CORE: &str = "stinkyscape-034";
-    const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
 
     fn cast(radiant: bool, field: Value) -> Scenario {
         let mut s = scenario(json!({

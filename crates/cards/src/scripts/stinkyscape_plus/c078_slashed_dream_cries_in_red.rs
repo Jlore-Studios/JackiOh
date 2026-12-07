@@ -167,7 +167,6 @@ mod tests {
     }
 
     const NUKE: &str = "classic-043"; // Plague Nuke: destroys all Units
-    const STOCKPILE: &str = "core-005"; // Stockpile
 
     /// R5482003, R5482004: p1 slashed lane 3 on face `radiant` and holds `spell`; p1's body is in lane 1
     /// (Left), p2's in lanes 2 (Left) and 4 (Right), p2 holds a Plague Nuke.

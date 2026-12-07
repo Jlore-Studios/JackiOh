@@ -46,7 +46,6 @@ mod tests {
     use crate::testing::*;
 
     const CATNIP: &str = "meditative-068";
-    const STOCKPILE: &str = "core-005";
     const VANILLA: &str = "core-008";
     const SHEEP: &str = "core-t-sheep";
     const FILLER: &str = "core-010";

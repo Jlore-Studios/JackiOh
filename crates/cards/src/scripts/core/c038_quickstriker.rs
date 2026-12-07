@@ -47,8 +47,8 @@ mod tests {
 
     const QUICKSTRIKER: &str = "core-038";
     const RAPID_REPLENISH: &str = "core-010"; // Rapid Replenish: Combo 3, so nothing at one play
-    const TEMPO_TIMMY: &str = "core-011"; // Tempo Timmy
-    const BIG_D_FENDER: &str = "core-001"; // Big D-fender
+    const TEMPO_TIMMY: &str = "core-011";
+    const BIG_D_FENDER: &str = "core-001";
     const SPARE: &str = "core-005";
 
     const POINTMASTER: &str = "core-020"; // Pointmaster: no text

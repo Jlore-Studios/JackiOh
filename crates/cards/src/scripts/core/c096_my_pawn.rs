@@ -312,8 +312,6 @@ mod tests {
 
     const SORCERER: &str = "core-068";
     const JILLIAX: &str = "core-056";
-    const ROCK: &str = "core-066";
-    const STOCKPILE: &str = "core-005";
     const TIMMY: &str = "core-011";
     const GIGA: &str = "core-029";
     const RIGHT_HOUSE: &str = "core-003";

@@ -32,8 +32,6 @@ mod tests {
 
     const WARHERO: &str = "stinkyscapeplus-t-warhero-token";
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell
-    const HINDER: &str = "core-021"; // Hinder: cast on draw
-    const NETHER: &str = "core-088"; // Twisting Nether: destroy all permanents
 
     fn standing(radiant: bool, seed: &str, hand: Value, library: Value) -> Scenario {
         scenario(json!({

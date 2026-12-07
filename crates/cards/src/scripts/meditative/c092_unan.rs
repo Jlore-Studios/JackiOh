@@ -44,7 +44,7 @@ mod tests {
     const BASTION: &str = "classic-041"; // State of the Game: Indestructible
     const GRAPE: &str = "classicplus-065-1"; // Rotten Grape: your hero loses 5 health
     const POISONOUS: &str = "classicplus-006"; // Wrong-House Attacker: Rush, Lifesteal, Poisonous
-    const SCARAB: &str = "core-007"; // Jewelosco Scarab
+    const SCARAB: &str = "core-007";
     const WHIRLWIND: &str = "classicplus-021"; // Whirlwind: deal 1 damage to all Units
 
     fn redirects(s: &Scenario) -> usize {

@@ -73,10 +73,8 @@ mod tests {
 
     use super::ID;
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
-    const FANATIC: &str = "core-050"; // K-Pop Fanatic
+    const VANILLA: &str = "core-008";
+    const FANATIC: &str = "core-050";
 
     fn board(radiant: bool, p2_hand: Value, p2_field: Value) -> Scenario {
         let mut s = scenario(json!({

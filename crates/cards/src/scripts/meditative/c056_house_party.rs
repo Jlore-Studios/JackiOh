@@ -45,10 +45,8 @@ mod tests {
     use crate::testing::*;
 
     const PARTY: &str = "meditative-056";
-    const DEFENDER: &str = "core-003";
     const TIMMY: &str = "core-011";
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const SHOWDOWN: &str = "meditative-098"; // Showdown
+    const SHOWDOWN: &str = "meditative-098";
 
     fn defs_of(s: &Scenario, player: PlayerId) -> Vec<Option<String>> {
         (1..=5)

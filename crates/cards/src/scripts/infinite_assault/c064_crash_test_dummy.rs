@@ -24,8 +24,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job
-
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": { "hand": [HIT_JOB, "core-005"], "field": [{ "def": ID, "radiant": radiant }], "mana": 10, "library": crate::filler(4) },

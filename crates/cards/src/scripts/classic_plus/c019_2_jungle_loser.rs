@@ -130,9 +130,8 @@ mod tests {
     const VICTIM: &str = "stand-in (1) 2/3";
     /// A Unit that outlasts a hit or two and strikes back for 1, so the Loser lives to attack again.
     const SPARRING: &str = "stand-in (1) 1/9";
-    const FELINORS: &str = "core-012"; // Duplicating Felinors
-    const FIGHTER: &str = "classicplus-051"; // Jlockeed's J15 Fighter
-    const MROW: &str = "core-086"; // "Miss" Mrow
+    const FIGHTER: &str = "classicplus-051";
+    const MROW: &str = "core-086";
     const DECK: [&str; 6] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
 
     fn jungle(p1_field: Value, radiant_face: bool, p2: Value, seed: Option<&str>) -> Scenario {

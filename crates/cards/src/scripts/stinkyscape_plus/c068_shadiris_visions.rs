@@ -59,7 +59,7 @@ mod tests {
 
     use super::ID;
 
-    const SPELL: &str = "core-088"; // Twisting Nether
+    const SPELL: &str = "core-088";
     const UNIT: &str = "stand-in (1) 1/1"; // a card that is no Spell
 
     fn board(radiant: bool, library: Value) -> Scenario {

@@ -90,11 +90,8 @@ mod tests {
     use std::collections::BTreeSet;
 
     const DOCTOR: &str = "classic-059";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const FIENDER: &str = "core-092"; // Felinor Fiender
+    const VANILLA: &str = "core-008";
     const PAWN: &str = "core-096"; // My Pawn: answers only an attack that would be lethal
-    const MANA_WELL: &str = "core-006"; // Mana Well
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5).
 
     fn hits(s: &Scenario, target_id: &str) -> Vec<Value> {

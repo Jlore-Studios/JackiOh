@@ -30,9 +30,6 @@ mod tests {
     use crate::testing::*;
 
     const MOMMY: &str = "classicplus-013";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const FLOOD: &str = "core-017"; // Flood
-    const COLLATERAL: &str = "core-034"; // Collateral Damage
 
     fn pancake_tokens() -> Vec<String> {
         (1..=8).map(|k| format!("classicplus-012-{k}")).collect()

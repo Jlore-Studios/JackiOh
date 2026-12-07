@@ -53,7 +53,7 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    const POLYMORPH: &str = "meditative-024"; // Polymorph
+    const POLYMORPH: &str = "meditative-024";
     const SPELL: &str = "stand-in (0) Spell";
     const OTHER: &str = "stand-in (1) 3/3";
 

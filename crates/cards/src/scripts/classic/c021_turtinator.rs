@@ -58,11 +58,10 @@ mod tests {
     const TURTLE: &str = "classic-021";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const SEVEN_SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const D_FENDER: &str = "core-001"; // Big D-fender
-    const SAINTESS: &str = "core-081"; // Radiant Saintess
-    const WEAPONS: &str = "core-014"; // Jlockeed's Weapons
+    const D_FENDER: &str = "core-001";
+    const SAINTESS: &str = "core-081";
+    const WEAPONS: &str = "core-014";
     const SHEEP: &str = "core-t-sheep"; // Sheep Token: worth 2 Tributes
-    const ROCK: &str = "core-066"; // The Rock
 
     fn setup(p1: Value, p2: Value) -> Scenario {
         scenario(json!({

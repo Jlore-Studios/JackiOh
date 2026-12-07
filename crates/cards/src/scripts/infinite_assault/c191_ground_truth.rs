@@ -41,7 +41,7 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const ENEMY_CARD: &str = "core-005"; // Stockpile
+    const ENEMY_CARD: &str = "core-005";
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({

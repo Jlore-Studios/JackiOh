@@ -15,7 +15,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    const BODY: &str = "core-008"; // Mr. Vanilla
+    const BODY: &str = "core-008";
 
     fn played(radiant: bool) -> Scenario {
         let mut s = scenario(json!({

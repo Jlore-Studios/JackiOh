@@ -62,7 +62,6 @@ mod tests {
     use crate::query::{CardQuery, TRAP_TYPES};
 
     const OOMEN: &str = "core-067"; // Zoomerbin Oomen: Human
-    const MANA_WELL: &str = "core-006"; // Mana Well: something to occupy a backrow zone with
     const SIPHON_SQUAD: &str = "classic-088"; // Siphon Squad: Field Trap that Tributes itself while the opponent has no Units (R403).
 
     /// The base pool: the Cost (1) traps of every set (R380); Classic #10, Classic+ #22 (#2179) and

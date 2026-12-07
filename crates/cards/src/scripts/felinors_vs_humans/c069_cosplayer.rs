@@ -49,10 +49,9 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const HUMAN: &str = "core-008"; // Mr. Vanilla
-    const FELINOR: &str = "core-t-felinor"; // Felinor Token
+    const HUMAN: &str = "core-008";
+    const FELINOR: &str = "core-t-felinor";
     const UNTAGGED: &str = "core-019"; // Midrange Menace: no tag
-    const HIT_JOB: &str = "core-016"; // Hit Job
 
     fn board(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         let mut field = vec![json!({ "def": ID, "radiant": radiant })];

@@ -41,10 +41,9 @@ mod tests {
     use crate::testing::*;
 
     const BOOK: &str = "classicplus-071";
-    const UNIT: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace: Immutable when Radiant
-    const TRAP: &str = "core-041"; // Sheepish
-    const FIELD: &str = "core-006"; // Mana Well
+    const UNIT: &str = "core-008";
+    const TRAP: &str = "core-041";
+    const FIELD: &str = "core-006";
 
     fn upgrades(events: &[GameEvent]) -> Vec<Value> {
         events.iter().filter(|event| matches!(event, GameEvent::Upgraded { .. })).map(js).collect()

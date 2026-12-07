@@ -145,8 +145,7 @@ mod tests {
 
     const MIND: &str = "meditative-022";
     const FORTIFY: &str = "meditative-022-1";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const WIND: &str = "classic-028"; // Second Wind
+    const WIND: &str = "classic-028";
 
     /// p1 keeps `secret`; p2 holds the linked Fortify Mind and it is p2's turn.
     fn table(secret: &str, p1field: Value, p2hand: Value, p2field: Value) -> Scenario {

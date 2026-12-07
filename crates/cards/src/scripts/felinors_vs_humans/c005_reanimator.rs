@@ -84,7 +84,7 @@ mod tests {
 
     const BODY: &str = "stand-in (1) 1/1"; // a Unit with no Death, to fill a row
     const LAR: &str = "classicplus-076"; // Brother Lar: its Death summons PING
-    const PING: &str = "classicplus-076-1"; // Brother Ping
+    const PING: &str = "classicplus-076-1";
 
     fn board(seed: &str, radiant: bool, field: Value) -> Scenario {
         scenario(json!({

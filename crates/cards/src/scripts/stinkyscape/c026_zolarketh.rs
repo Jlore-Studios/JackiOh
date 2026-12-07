@@ -255,7 +255,7 @@ mod tests {
         script_v0_5_11, script_v0_5_11o, script_v0_5_9f, script_v0_6_5b, script_v0_6_9n,
     };
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
     const BASE_TIMES: usize = 2;
     const RADIANT_TIMES: usize = 4;
 

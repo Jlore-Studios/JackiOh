@@ -46,6 +46,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::*;
     use crate::testing::*;
+    use super::ROCK;
 
     /// The AI generated cards of the sets that ship (§7, R1421): C+ T-AI-1 to T-AI-10, M+ #1.1 to
     /// #1.5 (#1187, #1563, #2521), Stinkyscape's T-AI-1 to T-AI-10 (#1884) and Stinkyscape+'s T-AI-1 to

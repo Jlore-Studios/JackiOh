@@ -187,13 +187,10 @@ mod tests {
 
     const TAX: &str = "classic-009";
     const PALANTIR: &str = "classic-004"; // Palantir: a draw limit of 1
-    const STOCKPILE: &str = "core-005"; // Stockpile: draws 2
     const JELLY_BEAN: &str = "core-027"; // Blood Ridden Glowy Jelly Bean: cast on draw
-    const MENACE: &str = "core-019"; // Midrange Menace
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const FELINORS: &str = "core-012"; // Duplicating Felinors
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const JOGG: &str = "classicplus-047"; // Jogg's Box
+    const JOGG: &str = "classicplus-047";
 
     fn open(s: &Scenario) -> PendingChoice {
         must(s.state().pending.clone(), "open prompt")

@@ -49,8 +49,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill
-
     fn snapped(radiant: bool, health: i32) -> Scenario {
         let mut s = scenario(json!({
             "p1": {

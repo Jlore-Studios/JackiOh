@@ -38,7 +38,7 @@ mod tests {
     use crate::testing::*;
 
     const TREE: &str = "classicplus-063";
-    const PRODUCE: &str = "classicplus-068"; // Organic Produce
+    const PRODUCE: &str = "classicplus-068";
     const GRAPES: [&str; 5] = [
         "classicplus-065-1",
         "classicplus-065-2",

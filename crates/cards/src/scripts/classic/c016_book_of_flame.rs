@@ -34,7 +34,6 @@ mod tests {
     use crate::testing::*;
 
     const BOOK: &str = "classic-016";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
 
     fn hits(s: &Scenario) -> Vec<(String, i32)> {

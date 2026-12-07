@@ -68,7 +68,6 @@ mod tests {
 
     use super::ID;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job
     /// The card's name, which its badge reads off its catalog entry.
     const NAME: &str = "Plagiarized: Doomsday Clock";
 

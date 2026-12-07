@@ -47,11 +47,7 @@ mod tests {
     use crate::testing::*;
 
     const TITAN: &str = "classic-045";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const SHEEP: &str = "core-t-sheep"; // Sheep Token: worth 2 Tributes
-    const DEFENDER: &str = "core-003"; // Right-house defender
-    const FIENDER: &str = "core-092"; // Felinor Fiender
-    const MOTHS: &str = "core-009"; // Moths to the Flame
     const TEMPO: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const ANCHOR: &str = "core-010";
     const A: &str = "core-020";

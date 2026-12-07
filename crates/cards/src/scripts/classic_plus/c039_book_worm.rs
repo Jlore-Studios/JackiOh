@@ -58,8 +58,6 @@ mod tests {
     use crate::testing::*;
 
     const WORM: &str = "classicplus-039";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const FLOOD: &str = "core-017"; // Flood
 
     fn on_field(radiant: bool, hand: &[&str]) -> Scenario {
         scenario(json!({

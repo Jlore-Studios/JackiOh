@@ -8,7 +8,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-028";
 
-const GARGANTUAR: &str = "stinkyscapeplus-027"; // Gargantuar
+const GARGANTUAR: &str = "stinkyscapeplus-027";
 
 /// "Dormant 1": awakens at its controller's first turn from now (R1839001).
 const DORMANT_TURNS: i32 = 1;

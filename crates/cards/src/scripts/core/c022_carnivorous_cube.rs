@@ -188,9 +188,8 @@ mod tests {
     use super::script;
     use crate::testing::*;
 
-    const CUBE: &str = "core-022"; // Carnivorous Cube
-    const TIMMY: &str = "core-011"; // Tempo Timmy
-    const MANA_WELL: &str = "core-006"; // Mana Well: a backrow permanent
+    const CUBE: &str = "core-022";
+    const TIMMY: &str = "core-011";
     const HITTER: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
     const SPECIESIST: &str = "core-002"; // Speciesist: the fixture's second hit on the radiant Cube
     const TESLA: &str = "classic-005"; // Tesla: a Field Trap that animates once it fires (R383)

@@ -48,7 +48,6 @@ mod tests {
     use super::{DRONE, ID};
 
     const ESCORT: &str = "infiniteassault-010-1"; // Drone Escort: no Drone
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     fn stats(s: &Scenario, player: PlayerId, lane: i32) -> (i32, i32) {
         let view = unit_view(s.state(), &s.unit_at(player, lane));

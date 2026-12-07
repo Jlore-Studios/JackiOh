@@ -30,8 +30,6 @@ mod tests {
     use super::{FELINOR_TOKEN, ID};
     use crate::testing::*;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job
-
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {

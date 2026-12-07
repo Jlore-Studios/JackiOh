@@ -26,7 +26,6 @@ mod tests {
     use crate::testing::*;
 
     const STRIKE: &str = "stinkyscape-011-3";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const SHIELDED: &str = "core-056"; // Jilliax: Divine Shield
 
     mod base {

@@ -45,7 +45,6 @@ mod tests {
 
     const TAUNT: &str = "stand-in (1) 2/2 Taunt";
     const UNIT: &str = "stand-in (1) 2/2";
-    const TRUE_STRIKE: &str = "core-044";
 
     fn board(radiant: bool, field: Value) -> Scenario {
         scenario(json!({

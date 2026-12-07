@@ -92,12 +92,8 @@ mod tests {
     use crate::testing::*;
 
     const CRITIKAL: &str = "meditative-057";
-    /// Spell that waits in the graveyard.
-    const STOCKPILE: &str = "core-005";
     /// Vanilla Unit: the Bounce target.
     const VANILLA: &str = "core-008";
-    /// Divine Shield, Reborn Unit: the ceased-to-exist target.
-    const DEFENDER: &str = "core-003";
     /// Spell, deals 3.
     const ECLIPSE: &str = "core-035";
     /// Cast on draw.

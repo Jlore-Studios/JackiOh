@@ -87,7 +87,7 @@ mod tests {
 
     const TWINSPELL: &str = "core-079";
     const COIN: &str = "core-t-coin";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
 
     const LIBRARY: [&str; 4] = ["core-008", "core-008", "core-008", "core-008"];
 

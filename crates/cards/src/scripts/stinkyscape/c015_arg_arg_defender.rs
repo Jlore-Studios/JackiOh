@@ -63,7 +63,7 @@ mod tests {
 
     use super::ID;
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
 
     fn holding(radiant: bool, p1_field: Value, p2_field: Value) -> Scenario {
         crate::scenario(json!({

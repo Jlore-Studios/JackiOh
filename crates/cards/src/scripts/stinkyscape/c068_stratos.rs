@@ -20,8 +20,6 @@ mod tests {
     use crate::testing::*;
 
     const STRATOS: &str = "stinkyscape-068";
-    const MENACE: &str = "core-019"; // Midrange Menace: a Unit, Taunt
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).
 
     fn kinds_of(keywords: &[Keyword]) -> Vec<String> {

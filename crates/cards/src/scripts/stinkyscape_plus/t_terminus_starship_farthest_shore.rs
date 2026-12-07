@@ -6,9 +6,9 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-t-terminus-starship-farthest-shore";
 
-const REPEATER: &str = "stinkyscape-059"; // Repeater mk5
-const CAPACITOR: &str = "stinkyscape-133"; // Ultra Capacitor
-const CAPSULE: &str = "stinkyscape-043"; // Healing Capsule
+const REPEATER: &str = "stinkyscape-059";
+const CAPACITOR: &str = "stinkyscape-133";
+const CAPSULE: &str = "stinkyscape-043";
 
 /// R3539001: the fixed loadout it comes holding (through v0.6.4c: `c080_the_last_voyage::TERMINUS_STARSHIPS_V0_6_4C`'s).
 pub const PIECES: &[&str] = &[REPEATER, CAPACITOR, CAPSULE];

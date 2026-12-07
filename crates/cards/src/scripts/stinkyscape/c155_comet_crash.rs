@@ -33,8 +33,6 @@ mod tests {
 
     use super::ID;
 
-    const NETHER: &str = "core-088"; // Twisting Nether
-
     fn crash(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(4) },

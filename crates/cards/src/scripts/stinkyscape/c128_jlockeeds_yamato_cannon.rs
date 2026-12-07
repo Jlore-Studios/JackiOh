@@ -35,7 +35,6 @@ mod tests {
     use crate::testing::*;
 
     const CANNON: &str = "stinkyscape-128";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
 
     fn played(radiant: bool, embiggened: bool) -> Scenario {
         let mut s = scenario(json!({

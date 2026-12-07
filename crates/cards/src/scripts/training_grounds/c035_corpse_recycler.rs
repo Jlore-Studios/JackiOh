@@ -80,11 +80,9 @@ mod tests {
 
     const RECYCLER: &str = super::ID;
     const RUSH: &str = "core-t-rush";
-    const SPECIESIST: &str = "core-002"; // Speciesist
+    const SPECIESIST: &str = "core-002";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const BIG_FELINOR: &str = "core-043"; // Big Felinor: Cry: destroy all non-Felinor Units
-    const COLLATERAL: &str = "core-034"; // Collateral Damage: exiles a permanent
-    const HIT_JOB: &str = "core-016";
 
     fn board(radiant: bool, p1: Value, p2: Value) -> Scenario {
         crate::register_all();

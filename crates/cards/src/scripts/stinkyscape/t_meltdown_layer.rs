@@ -35,7 +35,6 @@ mod tests {
 
     const MELTDOWN: &str = "stinkyscape-t-meltdown-layer";
     const CORE_X: &str = "stinkyscape-036";
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
     const STRIKER: &str = "classic-049"; // Anti-Greed Machine: Rush
 
     fn alone(radiant: bool) -> (Scenario, String) {

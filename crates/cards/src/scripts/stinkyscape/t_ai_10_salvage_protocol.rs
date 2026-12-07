@@ -35,7 +35,6 @@ mod tests {
     use crate::testing::*;
 
     const SALVAGE: &str = "stinkyscape-t-ai-10";
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
 
     fn killed(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({

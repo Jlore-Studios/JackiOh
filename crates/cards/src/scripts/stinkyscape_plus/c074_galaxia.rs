@@ -93,8 +93,8 @@ mod tests {
     const FOURTH: &str = "stand-in (1) 5/5";
     const ENEMY: &str = "stand-in (1) 6/6"; // p2's own Unit
     const SPELL: &str = "stand-in (0) Spell";
-    const OCCIDENTAL: &str = "traininggrounds-028"; // Occidental
-    const EXILE: &str = "classic-010"; // Exile
+    const OCCIDENTAL: &str = "traininggrounds-028";
+    const EXILE: &str = "classic-010";
 
     fn bonus(radiant: bool) -> i32 {
         if radiant { 6 } else { 3 }

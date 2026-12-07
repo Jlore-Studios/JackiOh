@@ -6,10 +6,10 @@ use jackioh_engine::testkit::*;
 
 use super::scenario;
 
-const FILING: &str = "meditative-009"; // Joint Filing
-const COUNTING: &str = "meditative-010"; // Double Counting
-const FEAR: &str = "meditative-012"; // Fear Mongerer
-const PEA: &str = "meditative-013"; // Gatling Pea
+const FILING: &str = "meditative-009";
+const COUNTING: &str = "meditative-010";
+const FEAR: &str = "meditative-012";
+const PEA: &str = "meditative-013";
 const SPARE: &str = "core-010"; // Rapid Replenish: a Spell, never played: it only keeps the turn open (R82)
 const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 

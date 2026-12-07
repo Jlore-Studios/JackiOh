@@ -60,8 +60,6 @@ mod tests {
 
     use super::{GAIN_BRITTLE_MODE, ID, TRIBUTE_MODE};
 
-    const MOTHS: &str = "core-009"; // Moths to the Flame: every enemy Unit attacks it at start of turn
-
     const BARRED: &str = "the Gauntlet's Units fight only each other";
 
     fn played(radiant: bool) -> Scenario {

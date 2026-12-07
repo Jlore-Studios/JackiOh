@@ -80,11 +80,9 @@ mod tests {
     const CHAOS: &str = "core-087";
 
     // Inert fixtures: their only text is a Cry, which `field` never fires; Sheepish ignores Spells.
-    const GARY: &str = "core-004"; // Gary the Gambler
-    const RENO: &str = "core-053"; // Reno
-    const POSTDOC: &str = "core-061"; // Prejudiced Postdoc
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
-    const MANA_WELL: &str = "core-006"; // Mana Well: start-of-turn only
+    const GARY: &str = "core-004";
+    const RENO: &str = "core-053";
+    const POSTDOC: &str = "core-061";
 
     const SEED: &str = "chaos-87";
 

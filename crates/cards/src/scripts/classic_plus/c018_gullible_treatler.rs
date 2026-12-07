@@ -52,11 +52,11 @@ mod tests {
     use crate::testing::*;
 
     const TREATLER: &str = "classicplus-018";
-    const FIELD_SPELL: &str = "core-064"; // Gifted Program
-    const TRAP: &str = "core-060"; // Bear Honeypot
-    const FIELD_TRAP: &str = "core-018"; // Bread and Butter
-    const FROSTSPATULA: &str = "classicplus-012-8"; // Frostspatula
-    const TOWER: &str = "classicplus-033"; // Ivory Tower
+    const FIELD_SPELL: &str = "core-064";
+    const TRAP: &str = "core-060";
+    const FIELD_TRAP: &str = "core-018";
+    const FROSTSPATULA: &str = "classicplus-012-8";
+    const TOWER: &str = "classicplus-033";
     const VANILLA: &str = "core-008";
     const DECK: [&str; 4] = ["core-005", "core-005", "core-005", "core-005"];
 

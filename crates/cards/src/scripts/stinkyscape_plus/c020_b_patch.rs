@@ -44,8 +44,7 @@ mod tests {
 
     use super::ID;
 
-    const BODY: &str = "core-019"; // Midrange Menace
-    const NETHER: &str = "core-088"; // Twisting Nether
+    const BODY: &str = "core-019";
 
     fn board(seed: &str, radiant: bool) -> Scenario {
         scenario(json!({
@@ -116,7 +115,7 @@ mod tests {
     /// Shui's kept v0.5.11r script lends it: Luck never turns a Buff into a Nerf, and turns some Nerf into a Buff.
     #[test]
     fn r987_its_controllers_luck_flips_one_more_coin_and_keeps_heads() {
-        const FENG_SHUI: &str = "meditative-040"; // Feng Shui
+        const FENG_SHUI: &str = "meditative-040";
         crate::register_all();
         let buffs = |seed: &str| {
             let mut s = scenario(json!({

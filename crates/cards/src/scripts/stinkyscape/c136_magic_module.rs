@@ -33,9 +33,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const LUNAR: &str = "core-035"; // Lunar Eclipse
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds
-
     fn added_on_launch(seed: &str, radiant: bool) -> Vec<CardDef> {
         let (mut s, ship) = built_starship(
             seed,

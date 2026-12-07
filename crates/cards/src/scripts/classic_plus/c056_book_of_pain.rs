@@ -23,9 +23,9 @@ mod tests {
     use crate::testing::*;
 
     const BOOK: &str = "classicplus-056";
-    const A: &str = "core-008"; // Mr. Vanilla
-    const B: &str = "core-011"; // Tempo Timmy
-    const C: &str = "core-020"; // Pointmaster
+    const A: &str = "core-008";
+    const B: &str = "core-011";
+    const C: &str = "core-020";
     const RUSH: &str = "core-t-rush"; // Rush Token: a unit-token card (R11)
 
     fn pain(radiant: bool, theirs: Option<&[&str]>) -> Scenario {

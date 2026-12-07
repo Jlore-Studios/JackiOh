@@ -63,7 +63,7 @@ mod tests {
 
     use super::{ID, MINE, SPICE};
 
-    const BODY: &str = "core-019"; // Midrange Menace
+    const BODY: &str = "core-019";
 
     fn tower(radiant: bool, hand: usize) -> Scenario {
         scenario(json!({

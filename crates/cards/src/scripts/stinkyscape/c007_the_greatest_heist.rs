@@ -194,11 +194,10 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    const TYLANNT: &str = "stinkyscape-006"; // Tylannt
+    const TYLANNT: &str = "stinkyscape-006";
     const WARDRUM: &str = "classicplus-037"; // Wardrum: an Acclaimed Unit
     const JELLY: &str = "core-026"; // Glowy Jelly Bean: makes a card Radiant
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const MIND_CONTROL: &str = "core-049"; // Snom Bunny Mind Control
+    const MIND_CONTROL: &str = "core-049";
     const CORE_SYSTEM: &str = "stinkyscape-117"; // Core System: bounces all permanents
 
     const MANA: i32 = 20;
@@ -391,7 +390,7 @@ mod tests {
         assert_eq!(stage(&s), Some(VAULTS));
     }
 
-    const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed
+    const MAGIC_JAMMED: &str = "core-036";
 
     /// Stage 2, then two Tylannts given Cloaked, set face-down into backrow lanes 2 and 3 (no Cry, R3806000)
     /// and jammed before they reveal.

@@ -51,7 +51,6 @@ mod tests {
 
     const RAY: &str = "stinkyscape-001";
     const IMMUNE: &str = "classicplus-019-1"; // Top Loser: Radiant: Immune to Spells.
-    const ROCK: &str = "core-066"; // The Rock: Indestructible; Radiant also Immutable.
 
     fn frozen(s: &Scenario, card: &CardInstance) -> bool {
         s.card(card).frozen.is_some()

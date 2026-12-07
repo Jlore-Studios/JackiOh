@@ -44,7 +44,7 @@ mod tests {
 
     use super::ID;
 
-    const BODY: &str = "core-019"; // Midrange Menace
+    const BODY: &str = "core-019";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
     /// The enemy hero's Armor in the Pierce tests: more than any hit here.
     const HERO_ARMOR: i32 = 5;

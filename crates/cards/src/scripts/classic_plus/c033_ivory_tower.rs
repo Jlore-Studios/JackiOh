@@ -112,12 +112,10 @@ mod tests {
     const TOWER: &str = "classicplus-033";
     const TOKENS: &str = "core-015"; // Me and Mr Token: Cry: summon a Rush Token (Radiant: 3)
     const RUSH: &str = "core-t-rush";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
     const TOE_CRACKER: &str = "classic-006"; // Cloaked Toe Cracker: Aura: your Traps cost 0.
     const JAY: &str = "classicplus-049"; // Jay Fungus: Taunt, End of turn: a random card in your hand costs 2 less.
     const SHEEPLE: &str = "classic-082"; // Sheeople: Death: draw 2
     const GUY_ATT: &str = "classicplus-005"; // Guy Att: Cry: destroy every backrow card you control
-    const SHEEPISH: &str = "core-041"; // Sheepish: transforms an opponent's played Unit once its Cry resolves.
     const SHEEP: &str = "core-t-sheep";
     const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed: destroy target backrow card, Lock its zone.
     const BIG_SPELL: &str = "core-035"; // Lunar Eclipse: a hand card to discount

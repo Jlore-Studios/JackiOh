@@ -24,12 +24,8 @@ mod tests {
     use std::sync::Arc;
 
     const JUHAN: &str = "classicplus-004";
-    const FIENDER: &str = "core-092";
-    const MENACE: &str = "core-019"; // Midrange Menace: its Radiant face is Immutable
     const MIND_CONTROL: &str = "core-049";
-    const HIT_JOB: &str = "core-016";
     const FILLER: &str = "core-010";
-    const STOCKPILE: &str = "core-005";
 
     const LANE_1: ZoneSlot = ZoneSlot { player: P1, row: Row::Units, lane: 1 };
 

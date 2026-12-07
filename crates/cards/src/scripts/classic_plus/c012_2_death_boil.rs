@@ -47,8 +47,6 @@ mod tests {
     use crate::testing::*;
 
     const BOIL: &str = "classicplus-012-2";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const SOLARIUS: &str = "classicplus-038"; // Solarius
 
     fn boil(radiant: bool, p1: Value, p2: Value) -> Scenario {
         scenario(json!({

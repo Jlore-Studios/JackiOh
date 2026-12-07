@@ -68,13 +68,7 @@ mod tests {
     use crate::testing::*;
 
     const WASTES: &str = "classicplus-012-6";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const ROCK: &str = "core-066"; // The Rock
-    const DEFENDER: &str = "core-003"; // Right-house defender
-    const MANA_WELL: &str = "core-006"; // Mana Well
-    const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed
-    const STOCKPILE: &str = "core-005";
-    const LUNAR: &str = "core-035";
+    const MAGIC_JAMMED: &str = "core-036";
 
     fn deck(n: usize) -> Value {
         json!((0..n).map(|i| if i % 2 == 0 { LUNAR } else { STOCKPILE }).collect::<Vec<_>>())

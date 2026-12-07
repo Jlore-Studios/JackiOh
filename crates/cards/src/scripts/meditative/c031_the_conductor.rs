@@ -53,11 +53,10 @@ mod tests {
     use crate::testing::*;
 
     const CONDUCTOR: &str = "meditative-031";
-    const CURSE: &str = "meditative-028-1"; // Ancient Curse
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const RECYCLE: &str = "classic-030"; // Recycle
-    const PALANTIR: &str = "classic-004"; // Palantir
+    const CURSE: &str = "meditative-028-1";
+    const VANILLA: &str = "core-008";
+    const RECYCLE: &str = "classic-030";
+    const PALANTIR: &str = "classic-004";
 
     fn library() -> Value {
         json!([FILLER, FILLER, FILLER, FILLER, FILLER, FILLER])

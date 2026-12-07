@@ -110,7 +110,6 @@ mod tests {
     const GROOM: &str = "classicplus-002"; // Groom Shroom: Trap with the Felinor tag.
     const FEELINGS: &str = "classic-032"; // Felinor Feelings: a Spell; no tag since #1837
     const BEAN: &str = "core-028"; // Knockoff Temu Glowy Jelly Bean: a Spell, Jelly Bean, no tribe
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt Unit
 
     fn decked(seed: &str, hand: Value) -> Scenario {
         scenario(json!({

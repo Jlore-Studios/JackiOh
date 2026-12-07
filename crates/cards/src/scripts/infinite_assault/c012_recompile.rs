@@ -44,7 +44,7 @@ mod tests {
     use jackioh_engine::catalog::def_of;
     use crate::testing::*;
 
-    const SEED_DRONE: &str = "infiniteassault-001"; // Seed Drone
+    const SEED_DRONE: &str = "infiniteassault-001";
     const BIG: &str = "stand-in (4) 4/4";
     // Stockpile: always a play open, so no turn ends itself while the new Unit is Dormant (R4816000).
     const FILLER: &str = "core-005";

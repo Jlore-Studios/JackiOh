@@ -18,10 +18,9 @@ mod tests {
     use crate::testing::*;
 
     const MAGE: &str = "meditativeplus-008";
-    const LUNAR_ECLIPSE: &str = "core-035"; // Lunar Eclipse
-    const TRUE_STRIKE: &str = "core-044"; // True Strike
-    const ECHOES: &str = "core-040"; // Echoes of the Forgotten
-    const TRAP: &str = "classic-052"; // Final Gambit
+    const LUNAR_ECLIPSE: &str = "core-035";
+    const ECHOES: &str = "core-040";
+    const TRAP: &str = "classic-052";
 
     #[test]
     fn s4_4_step_0_your_spell_deals_3_more_per_hit() {

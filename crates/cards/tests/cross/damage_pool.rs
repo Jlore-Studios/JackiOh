@@ -4,10 +4,10 @@ use jackioh_engine::testkit::*;
 
 use super::scenario;
 
-const FORCE_PROJECTOR: &str = "stinkyscapeplus-042"; // Force Projector
-const UNAN: &str = "meditative-092"; // Unan
-const GAMBIT: &str = "classic-052"; // Final Gambit
-const FILLER: &str = "core-005"; // Stockpile
+const FORCE_PROJECTOR: &str = "stinkyscapeplus-042";
+const UNAN: &str = "meditative-092";
+const GAMBIT: &str = "classic-052";
+const FILLER: &str = "core-005";
 const DECK: [&str; 4] = [FILLER, FILLER, FILLER, FILLER];
 const ALLY: &str = "stand-in (1) 1/2";
 const STRIKER: &str = "stand-in (1) 7/7";

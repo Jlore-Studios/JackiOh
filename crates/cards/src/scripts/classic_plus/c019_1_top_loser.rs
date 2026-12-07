@@ -32,18 +32,16 @@ mod tests {
 
     const TOP: &str = "classicplus-019-1";
     const JUNGLE: &str = "classicplus-019-2";
-    const BODY: &str = "core-019"; // Midrange Menace
+    const BODY: &str = "core-019";
     const STAND_IN: &str = "stand-in (1) 5/9";
     /// Its 2 leaves the 3/3 at 1, with no Armor to take any of it.
     const WEAK: &str = "stand-in (1) 2/4";
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer
-    const SWITCH_ALL: &str = "core-048"; // 5pek Controller
-    const NETHER: &str = "core-088"; // Twisting Nether
-    const BIG_FELINOR: &str = "core-043"; // Big Felinor
+    const SORCERER: &str = "core-068";
+    const SWITCH_ALL: &str = "core-048";
+    const BIG_FELINOR: &str = "core-043";
     const WHIRLWIND: &str = "classicplus-021";
-    const AURA: &str = "core-046"; // Suppressive Aura
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot
+    const AURA: &str = "core-046";
+    const HONEYPOT: &str = "core-060";
     const DECK: [&str; 4] = [FILLER, FILLER, FILLER, FILLER];
 
     /// p2's Top Loser in lane 3; p1 is active with the given side.

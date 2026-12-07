@@ -23,7 +23,6 @@ mod tests {
     const CLEAVER: &str = "classic-073";
     /// Smaller than a Radiant Cleaver's hit, so the hit is more than the target's health.
     const SMALL: &str = "stand-in (1) 2/2";
-    const STOCKPILE: &str = "core-005";
 
     fn spare() -> Value {
         json!({ "hand": [STOCKPILE], "library": [VANILLA, VANILLA] })

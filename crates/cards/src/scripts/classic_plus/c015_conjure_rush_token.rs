@@ -39,7 +39,7 @@ mod tests {
 
     const CARD: &str = "classicplus-015";
     const RUSH_TOKEN: &str = "core-t-rush";
-    const BODY: &str = "core-019"; // Midrange Menace
+    const BODY: &str = "core-019";
 
     fn tokens(s: &Scenario) -> Vec<CardInstance> {
         (1..=5)

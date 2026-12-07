@@ -31,11 +31,11 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    const HIGH: &str = "core-008"; // Mr. Vanilla
-    const LOW: &str = "core-013"; // Jlockeed Shredder-10
-    const LOW_BACKROW: &str = "core-014"; // Jlockeed's Weapons
+    const HIGH: &str = "core-008";
+    const LOW: &str = "core-013";
+    const LOW_BACKROW: &str = "core-014";
     /// A backrow permanent with a high winrate, answering no play (C #4 Palantir would steal and cast KPIs).
-    const HIGH_BACKROW: &str = "core-006"; // Mana Well
+    const HIGH_BACKROW: &str = "core-006";
     const EVEN: &str = "stand-in (3) 9/9";
 
     fn table(cards: Vec<(&str, i32, i32)>) -> WinRateTable {

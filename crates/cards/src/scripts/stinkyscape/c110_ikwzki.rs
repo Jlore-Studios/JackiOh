@@ -40,9 +40,8 @@ mod tests {
 
     use super::ID;
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
     const ARMOR: &str = "core-073"; // Anti-oneshot Armor: a Field Spell
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
 
     fn board(radiant: bool, p2_hand: Value) -> Scenario {
         scenario(json!({

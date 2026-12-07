@@ -85,12 +85,9 @@ mod tests {
     use super::script_v0_6_5b;
 
     const HURRY: &str = "traininggrounds-015";
-    const RUSH_TOKEN: &str = "core-t-rush";
     const GREASER: &str = "stand-in (2) 7/7 R21/21";
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
     const SUPPORT_LOSER: &str = "classicplus-019-4"; // Support Loser: End of turn: heal your hero and each of your Units 3.
     const ACE: &str = "classic-065"; // Ace in the Hole: Radiant: at the end of your turn, Recruit 1 or 3
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
     const SHOWDOWN: &str = "meditative-098"; // Showdown: Lock every lane but an empty one you choose.
 
     fn board(radiant: bool, mine: Value, theirs: Value) -> Scenario {

@@ -58,7 +58,6 @@ mod tests {
 
     const ENFORCER: &str = "meditative-083";
     const VANILLA: &str = "core-008";
-    const STOCKPILE: &str = "core-005";
 
     fn upgraded_for(events: &[GameEvent], id: &str) -> Vec<GameEvent> {
         events

@@ -53,9 +53,9 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    const FELINOR_UNIT: &str = "core-012"; // Duplicating Felinors
-    const HUMAN: &str = "core-008"; // Mr. Vanilla
-    const WHITE_FELINOR: &str = "meditative-025"; // Blue-Eyes White Felinor
+    const FELINOR_UNIT: &str = "core-012";
+    const HUMAN: &str = "core-008";
+    const WHITE_FELINOR: &str = "meditative-025";
     const ALLY: &str = "stand-in (1) 3/9";
 
     /// Jay (lane 1) beside an ally (lane 2), facing `enemies`.

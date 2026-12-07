@@ -69,9 +69,7 @@ mod tests {
     const SEVEN_SEVEN: &str = "core-025";
     const DUELIST: &str = "core-045";
     const VANILLA: &str = "core-008";
-    const ROCK: &str = "core-066";
     const TOKEN_MAKER: &str = "core-015";
-    const SHEEPISH: &str = "core-041";
     const WEAPONS: &str = "core-014";
 
     /// Costs (6), past the harness's 4 mana: a game gives p1 the mana.

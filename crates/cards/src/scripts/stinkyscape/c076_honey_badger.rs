@@ -36,7 +36,6 @@ mod tests {
     use super::ID;
 
     const VANILLA: &str = "core-008";
-    const HIT_JOB: &str = "core-016"; // Hit Job
 
     fn landing(radiant: bool) -> Scenario {
         scenario(json!({

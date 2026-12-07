@@ -94,10 +94,9 @@ mod tests {
     const EATER: &str = "traininggrounds-056"; // Legacy: Corpse Eater: changed in issue #3136
 
     // Inert fixtures: each unit has a Cry and nothing else, and `field` setup never fires one.
-    const GARY: &str = "core-004"; // Gary the Gambler
-    const FELINORS: &str = "core-012"; // Duplicating Felinors
-    const RENO: &str = "core-053"; // Reno
-    const STRAAZA: &str = "core-054"; // Straaza
+    const GARY: &str = "core-004";
+    const RENO: &str = "core-053";
+    const STRAAZA: &str = "core-054";
     const FELINOR_TOKEN: &str = "core-t-felinor"; // Felinor Token: unit token (§7)
     const SUPPRESSIVE_AURA: &str = "core-046"; // Suppressive Aura: shrinks enemy units
 

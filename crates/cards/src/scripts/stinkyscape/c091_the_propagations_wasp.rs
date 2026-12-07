@@ -36,9 +36,6 @@ mod tests {
 
     use super::ID;
 
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt: kills a Wasp that attacks it.
-    const MOTHS: &str = "core-009"; // Moths to the Flame: at its controller's start of turn every enemy Unit attacks it.
-
     fn board(radiant: bool, p1_field: Value, p2_field: Value) -> Scenario {
         let mut field = vec![json!({ "def": ID, "radiant": radiant })];
         field.extend(p1_field.as_array().cloned().unwrap_or_default());

@@ -67,8 +67,7 @@ mod tests {
 
     use super::{FIGMENT, ID};
 
-    const ATTACKER: &str = "core-008"; // Mr. Vanilla
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    const ATTACKER: &str = "core-008";
     const BLOCKER: &str = "stand-in (3) 5/5"; // Kills the attacker in combat.
 
     fn standing(radiant: bool, seed: &str) -> Scenario {

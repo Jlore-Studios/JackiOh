@@ -39,8 +39,8 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const CRYSTAL: &str = "stinkyscape-132"; // Defensive Crystal
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const CRYSTAL: &str = "stinkyscape-132";
+    const VANILLA: &str = "core-008";
 
     fn has_deft(s: &Scenario, id: &str) -> bool {
         s.stats(id)

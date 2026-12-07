@@ -30,8 +30,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job
-
     /// It costs (2) on both faces.
     #[test]
     fn issue_4440_it_costs_2_on_both_faces() {

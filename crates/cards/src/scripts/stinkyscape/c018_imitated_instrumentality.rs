@@ -62,8 +62,7 @@ mod tests {
     const MELCHIOR: &str = "stinkyscape-018-1";
     const BALTHASAR: &str = "stinkyscape-018-2";
     const CASPER: &str = "stinkyscape-018-3";
-    const MANA_WELL: &str = "core-006";
-    const FILLER: &str = "core-016"; // Hit Job
+    const FILLER: &str = "core-016";
     /// The unit its Tribute 1 takes.
     const BODY: &str = "stand-in (1) 1/1";
 

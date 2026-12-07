@@ -52,9 +52,7 @@ mod tests {
     use crate::testing::*;
 
     const GLOVES: &str = "meditativeplus-019";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const LUNAR: &str = "core-035"; // Lunar Eclipse: a Spell
+    const VANILLA: &str = "core-008";
 
     fn taken(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1).into_iter().filter(|card| card.owner == P1 && card.def_id != FILLER).collect()

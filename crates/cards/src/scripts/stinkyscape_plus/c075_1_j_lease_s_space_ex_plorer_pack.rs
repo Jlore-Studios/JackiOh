@@ -46,9 +46,7 @@ mod tests {
     use crate::testing::*;
 
     const PACK: &str = "stinkyscapeplus-075-1";
-    const STOCKPILE: &str = "core-005"; // Stockpile: "Draw 2. Heal your hero 2."
     const FILLER: &str = "core-011"; // Tempo Timmy: deck filler
-    const MENACE: &str = "core-019";
 
     fn generated(s: &Scenario) -> Vec<GameEvent> {
         s.last_events()

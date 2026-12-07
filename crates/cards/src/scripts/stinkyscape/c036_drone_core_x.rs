@@ -56,7 +56,6 @@ mod tests {
     const MELTDOWN: &str = "stinkyscape-t-meltdown-layer";
     const PROPAGATION: &str = "stinkyscape-t-propagation-layer";
     const SHIELD: &str = "stinkyscape-t-shield-layer";
-    const HIT_JOB: &str = "core-016"; // Hit Job
 
     fn setup(radiant: bool, hand: Value, field: Value) -> Scenario {
         let mut cards = vec![json!({ "def": CORE, "radiant": radiant })];

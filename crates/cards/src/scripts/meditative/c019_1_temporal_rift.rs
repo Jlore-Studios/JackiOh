@@ -43,7 +43,7 @@ mod tests {
     use crate::testing::*;
 
     const RIFT: &str = "meditative-019-1";
-    const WELL: &str = "core-006"; // Mana Well
+    const WELL: &str = "core-006";
 
     use jackioh_engine::resolve::{CastOptions, cast_card};
     use jackioh_engine::triggers::{SettleOptions, settle};

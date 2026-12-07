@@ -59,7 +59,6 @@ mod tests {
     use crate::testing::*;
 
     const CONTRACT: &str = "classicplus-052";
-    const NETHER: &str = "core-088"; // Twisting Nether
     /// The non-token Jlockeed cards of every set but this one, sorted (§8.8, §8.9).
     const POOL: [&str; 21] = [
         "classic-004",

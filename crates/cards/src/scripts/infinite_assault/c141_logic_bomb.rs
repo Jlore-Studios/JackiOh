@@ -123,7 +123,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const PHOENIX: &str = "infiniteassault-115"; // Phoenix Protocol: Cry: Give your other Units Reborn.
     const REDUNDANT_COPY: &str = "infiniteassault-111"; // Redundant Copy: when a friendly Unit dies, summon a copy of it.
     const MODEL_THEFT: &str = "infiniteassault-182"; // Model Theft: summon a copy of an enemy Unit for yourself.

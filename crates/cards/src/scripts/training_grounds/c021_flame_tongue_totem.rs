@@ -45,8 +45,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const FARM: &str = "core-058"; // Rush Token Farm: a Field Spell
     const PRINTED: i32 = 4;
     const AURA: i32 = 3;

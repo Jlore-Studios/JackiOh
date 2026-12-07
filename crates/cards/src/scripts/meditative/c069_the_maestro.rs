@@ -238,7 +238,7 @@ mod tests {
         }
 
         /// Imprisoned Ship Smith, a Unit printing Dormant.
-        const SMITH: &str = "stinkyscape-017"; // Imprisoned Ship Smith
+        const SMITH: &str = "stinkyscape-017";
 
         fn dormant_smith() -> Value {
             json!({ "def": SMITH, "slumber": { "turns": 2 } })

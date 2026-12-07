@@ -60,7 +60,6 @@ mod tests {
     const PALANTIR: &str = "classic-004"; // Palantir: steals the play and casts it at enemies (R831001).
     const MINE: &str = "stand-in (1) 3/3";
     const THEIRS: &str = "stand-in (1) 4/4";
-    const FELINORS: &str = "core-012"; // Duplicating Felinors: Cry: summon a copy of this
     const WEAPONS: &str = "core-014"; // Jlockeed's Weapons: your Units have +1 Attack (Radiant +3).
     const TRAP: &str = "core-041"; // Sheepish: a Trap
     const MEGABASE: &str = "stinkyscape-116"; // Megabase: Immune to Spells.

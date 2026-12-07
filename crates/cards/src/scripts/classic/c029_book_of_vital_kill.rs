@@ -41,9 +41,9 @@ mod tests {
     use crate::testing::*;
 
     const VITAL: &str = "classic-029";
-    const GAMBIT: &str = "classic-052"; // Final Gambit
-    const FAUCI: &str = "core-091"; // Fed Fauci
-    const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor
+    const GAMBIT: &str = "classic-052";
+    const FAUCI: &str = "core-091";
+    const ANTI_ONESHOT: &str = "core-073";
 
     fn play_at(s: &mut Scenario, player: PlayerId) -> &mut Scenario {
         s.play(VITAL, json!({ "targets": [{ "pick": "hero", "player": player }] }))

@@ -83,11 +83,9 @@ mod tests {
     const ACQUISITION: &str = "classic-034";
     const GAMBIT: &str = "classic-052";
     const REWIND: &str = "classic-054";
-    const SHEEPISH: &str = "core-041"; // Sheepish
-    const BREAD: &str = "core-018"; // Bread and Butter
+    const BREAD: &str = "core-018";
     const VANILLA: &str = "core-008";
     const GARY: &str = "core-004";
-    const LUNAR: &str = "core-035";
 
     fn sheepish_fires(felinor: Value, p1_hand: Vec<&str>) -> Scenario {
         let mut s = scenario(json!({

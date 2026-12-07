@@ -39,8 +39,6 @@ mod tests {
 
     const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
     const SPARE: &str = "core-005"; // Stockpile: library spare
-    const FELINORS: &str = "core-012"; // Duplicating Felinors: Cry summons a copy.
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
 
     fn slot(player: PlayerId, lane: i32) -> ZoneSlot {
         ZoneSlot {

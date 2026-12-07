@@ -63,20 +63,12 @@ mod tests {
     const VANILLA: &str = "core-008";
     const TIMMY: &str = "core-011";
     const TOKEN_MAKER: &str = "core-015";
-    const HIT_JOB: &str = "core-016";
-    const FLOOD: &str = "core-017";
-    const COLLATERAL: &str = "core-034";
     const MAGIC_JAMMED: &str = "core-036";
-    const SHEEPISH: &str = "core-041";
     const BIG_FELINOR: &str = "core-043";
-    const FIENDER: &str = "core-092";
-    const DEFENDER: &str = "core-003";
     const MIND_CONTROL: &str = "core-049";
     const SURGERY: &str = "core-063";
-    const ROCK: &str = "core-066";
     const TRANSMOGULATE: &str = "core-083";
     const UNLICENSED: &str = "core-085";
-    const RUSH_TOKEN: &str = "core-t-rush";
     const SPATULA: &str = "classicplus-012-8";
     const TOWER: &str = "classicplus-033";
 

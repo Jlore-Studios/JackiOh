@@ -42,10 +42,8 @@ mod tests {
     use crate::testing::*;
 
     const TAX: &str = "classicplus-t-ai-07";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const FELINOR: &str = "core-043"; // Big Felinor
-    const ADAPTIVE_UI: &str = "core-074"; // Adaptive UI
-    const STOCKPILE: &str = "core-005"; // Stockpile
+    const FELINOR: &str = "core-043";
+    const ADAPTIVE_UI: &str = "core-074";
 
     /// p2's hand holds one card of each price; both decks are deep enough to cross several turns.
     fn setup(taxes: Vec<Value>, p2: Value) -> Scenario {

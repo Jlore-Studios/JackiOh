@@ -28,7 +28,6 @@ mod tests {
     use crate::stinkyscape_family as fam;
 
     const CRYSTAL: &str = "stinkyscape-132";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).
 
     fn armor_of(s: &Scenario, player: PlayerId) -> i32 {

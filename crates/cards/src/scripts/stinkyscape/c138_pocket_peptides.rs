@@ -101,10 +101,8 @@ mod tests {
 
     use super::{CN_PEPTIDES, ID};
 
-    const MOTHS: &str = "core-009"; // Moths to the Flame
     const GENN: &str = "stand-in (4) 14/14 R42/42";
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer
+    const SORCERER: &str = "core-068";
 
     fn trapped(seed: &str, radiant: bool, hand: Value, field: Value) -> Scenario {
         let mut cards = vec![json!(FILLER)];

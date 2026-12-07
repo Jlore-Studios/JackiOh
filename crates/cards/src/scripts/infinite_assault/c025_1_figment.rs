@@ -68,10 +68,8 @@ mod tests {
 
     use super::ID;
 
-    const WEAVER: &str = "infiniteassault-025"; // Mirage Weaver
-    const MOTHS: &str = "core-009"; // Moths to the Flame: a forced attack
+    const WEAVER: &str = "infiniteassault-025";
     const ATTACKER: &str = "core-008";
-    const STOCKPILE: &str = "core-005"; // Stockpile
     const SET_TRAP: &str = "stand-in (1) Trap";
 
     fn figments(s: &Scenario) -> Vec<CardInstance> {

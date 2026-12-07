@@ -30,6 +30,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::*;
     use crate::testing::*;
+    use super::ROCK;
 
     const FILLER: &str = "core-008";
     const CALL_TO_ARMS: &str = "core-069";

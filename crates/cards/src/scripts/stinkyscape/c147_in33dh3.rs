@@ -34,8 +34,7 @@ mod tests {
 
     const IN33DH3: &str = "stinkyscape-147";
     const PRIME: &str = "stinkyscape-147-1";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace
+    const VANILLA: &str = "core-008";
 
     fn marked(s: &Scenario) -> Vec<String> {
         let HandView::Cards(hand) = s.view(P1).you.hand else {

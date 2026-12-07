@@ -112,9 +112,9 @@ mod tests {
     use super::script_v0_5_11o;
 
     const MELCHIOR: &str = "stinkyscape-018-1";
-    const FILLER: &str = "core-016"; // Hit Job
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot
-    const GUY_ATT: &str = "classicplus-005"; // Guy Att
+    const FILLER: &str = "core-016";
+    const HONEYPOT: &str = "core-060";
+    const GUY_ATT: &str = "classicplus-005";
 
     fn table(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         scenario(json!({

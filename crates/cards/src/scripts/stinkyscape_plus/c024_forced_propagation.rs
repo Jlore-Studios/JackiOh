@@ -140,7 +140,7 @@ mod tests {
     use super::{ID, MARK_KEY, script_v0_6_13c};
 
     const SEED: &str = "r3557001";
-    const BODY: &str = "core-019"; // Midrange Menace
+    const BODY: &str = "core-019";
     const SPELL: &str = "core-088"; // Twisting Nether: a Spell, never Buffed.
     const PROJECTOR: &str = "stinkyscapeplus-062"; // Overdrive Projector: its Spell Echo aura
 

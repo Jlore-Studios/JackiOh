@@ -87,7 +87,6 @@ mod tests {
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const VANILLA: &str = "core-008";
     const FILLER: &str = "core-010";
-    const STOCKPILE: &str = "core-005";
     /// M #25: its Radiant face is Immutable (R23).
     const BLUE_EYES: &str = "meditative-025";
     /// Every non-token Felinor-tagged Unit of every set (R405, R380); §8.8 #102's card is not in the

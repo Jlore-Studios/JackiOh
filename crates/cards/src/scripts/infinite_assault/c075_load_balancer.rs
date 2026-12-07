@@ -39,7 +39,6 @@ mod tests {
     use crate::testing::*;
 
     const UNIT: &str = "stand-in (1) 2/2";
-    const HIT_JOB: &str = "core-016"; // Hit Job
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({

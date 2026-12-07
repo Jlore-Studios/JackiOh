@@ -36,7 +36,6 @@ mod tests {
     use super::{ID, RADIANT_UNIT_COST, UNIT_COST};
     use crate::testing::*;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job
     const VANILLA: &str = "stand-in (1) 4/4";
 
     fn board(radiant: bool, company: usize) -> Scenario {

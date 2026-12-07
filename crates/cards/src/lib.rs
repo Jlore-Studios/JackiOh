@@ -369,7 +369,7 @@ pub(crate) fn stand_in_backrow(s: &mut jackioh_engine::testkit::Scenario, id: &s
 }
 
 #[cfg(test)]
-pub(crate) const CLOAKED_UNIT: &str = "classic-006"; // Cloaked Toe Cracker
+pub(crate) const CLOAKED_UNIT: &str = "classic-006";
 
 /// R783004, R783005: sets `card` from `player`'s hand face-down by Cloaked into backrow `lane`, a
 /// Trap play; returns the fresh id (R227).

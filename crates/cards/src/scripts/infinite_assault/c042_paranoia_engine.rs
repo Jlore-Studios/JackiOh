@@ -36,7 +36,6 @@ mod tests {
     use super::ID;
 
     const FIGMENT: &str = "infiniteassault-025-1";
-    const STOCKPILE: &str = "core-005"; // Stockpile
     const JAMMED: &str = "core-036"; // Magic Jammed: a destroy
 
     fn standing(radiant: bool, seed: &str) -> Scenario {

@@ -58,8 +58,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill
-
     /// p1 plays the Revenant, then kills it.
     fn returned(radiant: bool) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({

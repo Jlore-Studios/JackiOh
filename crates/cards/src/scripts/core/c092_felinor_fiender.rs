@@ -65,12 +65,10 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    const FIENDER: &str = "core-092";
     /// #43 Big Felinor: its Cry never fires from a `field` setup (R1).
     const BIG_FELINOR: &str = "core-043";
     const FELINOR_TOKEN: &str = "core-t-felinor";
     const SPIKEY_PILLOW: &str = "core-065-1";
-    const TRUE_STRIKE: &str = "core-044";
 
     fn keyword_kinds(s: &Scenario, card: &str) -> Vec<String> {
         s.stats(card).keywords.iter().map(|keyword| keyword.kind().to_string()).collect()

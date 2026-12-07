@@ -78,7 +78,7 @@ mod tests {
     const THEORY: &str = "stinkyscape-044";
     const CORE_II: &str = "stinkyscape-028";
     const CORE_III: &str = "stinkyscape-029";
-    const COUNTERSPELL: &str = "classic-017"; // Counterspell
+    const COUNTERSPELL: &str = "classic-017";
 
     fn setup(hand: Value, p2: Value) -> Scenario {
         let mut cards = hand.as_array().cloned().unwrap_or_default();

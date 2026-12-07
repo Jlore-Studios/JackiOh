@@ -78,18 +78,12 @@ mod tests {
 
     const LANE_EATER: &str = "classic-071";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const FIENDER: &str = "core-092"; // Felinor Fiender
-    const DEFENDER: &str = "core-003"; // Right-house defender
-    const THE_ROCK: &str = "core-066"; // The Rock
-    const HIT_JOB: &str = "core-016";
-    const MANA_WELL: &str = "core-006"; // Mana Well
-    const GOING_LONG: &str = "core-084"; // Going Long
-    const SHEEPISH: &str = "core-041"; // Sheepish
-    const GIFTED: &str = "core-064"; // Gifted Program
-    const TOKEN_MAKER: &str = "core-015"; // Me and Mr Token
-    const STOCKPILE: &str = "core-005";
+    const THE_ROCK: &str = "core-066";
+    const GOING_LONG: &str = "core-084";
+    const GIFTED: &str = "core-064";
+    const TOKEN_MAKER: &str = "core-015";
     const GIGA_BODY: &str = "stand-in (1) 4/4 GIGA R12/12";
-    const AIRBLAST_DRILL: &str = "stinkyscapeplus-052"; // Airblast Drill
+    const AIRBLAST_DRILL: &str = "stinkyscapeplus-052";
 
     fn spare() -> Value {
         json!({ "hand": [STOCKPILE], "library": [VANILLA, VANILLA] })

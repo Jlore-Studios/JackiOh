@@ -48,9 +48,8 @@ mod tests {
     use jackioh_engine::prelude::{HAND_CAP, play_cost};
     use crate::testing::*;
 
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds
-    const CHASSIS: &str = "stinkyscape-048"; // Ultralight Chassis
-    const BURNER: &str = "stinkyscape-090"; // After Burner
+    const CHASSIS: &str = "stinkyscape-048";
+    const BURNER: &str = "stinkyscape-090";
 
     /// p1's launched Starship holding an AP Rounds, a Radiant After Burner and an Ultralight Chassis, in
     /// that order; p1's hand the Doctrine and `fillers` fillers, not yet cast.

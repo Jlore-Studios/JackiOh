@@ -37,8 +37,7 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
 
     fn hits(s: &Scenario) -> Vec<String> {
         collect_events!(s.last_events(), GameEvent::Damage { target_id, amount: 1, .. } => target_id.clone())

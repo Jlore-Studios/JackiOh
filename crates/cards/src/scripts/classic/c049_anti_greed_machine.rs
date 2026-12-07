@@ -47,12 +47,9 @@ mod tests {
     use crate::testing::*;
 
     const MACHINE: &str = "classic-049";
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const FIENDER: &str = "core-092"; // Felinor Fiender
-    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
-    const FILLER: &str = "core-010"; // Rapid Replenish
-    const PALANTIR: &str = "classic-004"; // Palantir
+    const SUPER_VIRUS: &str = "core-090-1";
+    const FILLER: &str = "core-010";
+    const PALANTIR: &str = "classic-004";
 
     fn of_type(s: &Scenario, kind: &str, player: PlayerId) -> Vec<Value> {
         s.last_events()

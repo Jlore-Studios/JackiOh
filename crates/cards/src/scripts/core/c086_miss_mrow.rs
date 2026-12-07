@@ -41,13 +41,11 @@ mod tests {
     const MROW: &str = "core-086";
 
     // Inert fixtures: their only text is a Cry, which `field` never fires.
-    const GARY: &str = "core-004"; // Gary the Gambler
-    const FELINORS: &str = "core-012"; // Duplicating Felinors: kills a Mrow and survives the 1 back
-    const POSTDOC: &str = "core-061"; // Prejudiced Postdoc
-    const RENO: &str = "core-053"; // Reno
+    const GARY: &str = "core-004";
+    const POSTDOC: &str = "core-061";
+    const RENO: &str = "core-053";
     const SORCERER: &str = "core-068"; // Twisted Sorcerer: its Cry deals 4 damage to a target
-    const STRAAZA: &str = "core-054"; // Straaza
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy target Unit
+    const STRAAZA: &str = "core-054";
     const LUNAR_ECLIPSE: &str = "core-035"; // Lunar Eclipse: deal 3 damage to a target
 
     const SEED: &str = "mrow-86";

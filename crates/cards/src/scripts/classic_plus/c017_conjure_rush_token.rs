@@ -42,7 +42,7 @@ mod tests {
     const KEYWORDS: usize = 6;
     /// The entry's declared step for its keyword count.
     const STEP: usize = 2;
-    const BODY: &str = "core-019"; // Midrange Menace
+    const BODY: &str = "core-019";
 
     fn tokens(s: &Scenario) -> Vec<CardInstance> {
         (1..=5)

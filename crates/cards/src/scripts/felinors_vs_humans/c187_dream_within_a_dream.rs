@@ -62,7 +62,6 @@ mod tests {
 
     use super::ID;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
     const LEFT: &str = "core-001";
     const RIGHT: &str = "core-008";
 

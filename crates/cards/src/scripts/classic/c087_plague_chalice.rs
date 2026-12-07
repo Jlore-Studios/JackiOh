@@ -65,14 +65,11 @@ mod tests {
     use std::collections::BTreeSet;
 
     const CHALICE: &str = "classic-087";
-    const BRINGER: &str = "classic-076"; // Plague Bringer
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const MUTATE: &str = "classic-078"; // Mutate Spell
+    const BRINGER: &str = "classic-076";
+    const MUTATE: &str = "classic-078";
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
-    const HINDER: &str = "core-021"; // Hinder
     const PAWN: &str = "core-096"; // My Pawn: answers only an attack that would be lethal
-    const COLLATERAL: &str = "core-034"; // Collateral Damage
-    const ANCHOR: &str = "core-010"; // Rapid Replenish
+    const ANCHOR: &str = "core-010";
     const X: &str = "core-019"; // Midrange Menace: library filler
 
     fn lib(n: usize) -> Vec<&'static str> {

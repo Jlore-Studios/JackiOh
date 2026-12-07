@@ -34,8 +34,6 @@ mod tests {
     use crate::testing::*;
 
     const TANK: &str = "stinkyscape-127";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
 
     fn standing(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({

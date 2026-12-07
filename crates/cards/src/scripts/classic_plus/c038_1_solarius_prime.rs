@@ -40,7 +40,6 @@ mod tests {
     use crate::testing::*;
 
     const PRIME: &str = "classicplus-038-1";
-    const MENACE: &str = "core-019";
 
     fn seeds() -> Vec<String> {
         (1..=12).map(|i| format!("prime-{i}")).collect()

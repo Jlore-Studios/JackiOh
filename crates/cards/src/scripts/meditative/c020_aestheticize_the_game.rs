@@ -55,7 +55,6 @@ mod tests {
     use crate::testing::*;
 
     const GAME: &str = "meditative-020";
-    const FIENDER: &str = "core-092"; // Felinor Fiender
 
     fn board(hand: Value) -> Scenario {
         scenario(json!({

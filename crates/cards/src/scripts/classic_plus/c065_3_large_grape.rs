@@ -36,12 +36,10 @@ mod tests {
     use crate::testing::*;
 
     const GRAPE: &str = "classicplus-065-3";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const HINDER: &str = "core-021"; // Hinder: Cast on draw; discards at random (R682)
-    const SOLARIUS: &str = "classicplus-038"; // Solarius
-    const DECK_A: &str = "core-043"; // Big Felinor
+    const DECK_A: &str = "core-043";
     const DECK_B: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const BILLY: &str = "classicplus-069"; // Buff Billy
+    const BILLY: &str = "classicplus-069";
 
     fn radiant_grape() -> Value {
         json!({ "def": GRAPE, "radiant": true })

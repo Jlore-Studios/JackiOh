@@ -26,8 +26,6 @@ mod tests {
     use jackioh_engine::layers::keywords_of;
     use crate::testing::*;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-
     fn game(field: Value, hits: usize) -> Scenario {
         crate::scenario(json!({
             "p1": { "field": field, "hand": vec![HIT_JOB; hits], "mana": 30 },

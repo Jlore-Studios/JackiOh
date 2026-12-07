@@ -48,8 +48,7 @@ mod tests {
     use crate::testing::*;
 
     const LOBBYIST: &str = "classicplus-048";
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const SWITCH_ALL: &str = "core-048"; // 5pek Controller
+    const SWITCH_ALL: &str = "core-048";
     /// The non-token Jlockeed cards of every set but this one, sorted (§8.8, §8.9).
     const POOL: [&str; 21] = [
         "classic-004",

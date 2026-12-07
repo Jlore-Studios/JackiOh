@@ -35,11 +35,7 @@ mod tests {
 
     const LAR: &str = "classicplus-076";
     const PING: &str = "classicplus-076-1";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const TIMMY: &str = "core-011";
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const COLLATERAL: &str = "core-034"; // Collateral Damage
-    const FLOOD: &str = "core-017"; // Flood
 
     fn pings(s: &Scenario) -> Vec<CardInstance> {
         (1..=5)

@@ -93,7 +93,6 @@ mod tests {
         }
     }
 
-    const MANA_WELL: &str = "core-006";
     const WEAPONS: &str = "core-014";
     const ANTI_ONESHOT: &str = "core-073";
     const GOING_LONG: &str = "core-084";

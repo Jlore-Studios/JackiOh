@@ -41,6 +41,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::*;
     use crate::testing::*;
+    use super::RUSH_TOKEN;
 
     /// Core #11 Tempo Timmy, a 3/3 (any body to set).
     const TIMMY: &str = "core-011";

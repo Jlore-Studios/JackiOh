@@ -41,8 +41,7 @@ mod tests {
     use crate::testing::*;
 
     const GRIFTER: &str = "meditativeplus-010";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
 
     #[test]
     fn r1179001_steals_one_random_card_of_the_opponents_hand_as_yours() {

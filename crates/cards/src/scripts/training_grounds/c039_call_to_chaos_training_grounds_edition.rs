@@ -63,10 +63,9 @@ mod tests {
         "stinkyscapeplus-142",
         "felinorsvshumans-100",
     ];
-    const RUSH_TOKEN: &str = "core-t-rush";
     const DESIGN: &str = "traininggrounds-040";
     const GOLEM: &str = "traininggrounds-039-1";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
     const BEAR: &str = "core-060"; // Bear Honeypot: a Trap
 
     /// What every Call to Chaos prints (R3135000): entry 9's adds cost it, no override.

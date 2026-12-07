@@ -47,8 +47,6 @@ mod tests {
     use crate::testing::*;
 
     const MAGIC_JAMMED: &str = "core-036";
-    const MANA_WELL: &str = "core-006";
-    const SHEEPISH: &str = "core-041";
     const SPARE: &str = "core-005";
     const VANILLA: &str = "core-008";
     /// C #6 Cloaked Toe Cracker: a Unit with Cloaked (§6.1).

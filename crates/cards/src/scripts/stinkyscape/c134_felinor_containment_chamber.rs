@@ -73,12 +73,10 @@ mod tests {
 
     const CHAMBER: &str = "stinkyscape-134";
     const FELINOR: &str = "core-t-felinor"; // Felinor Token: §7's shared token
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).
     const WARP: &str = "stinkyscape-023"; // Warp Disruptor: Units have +2 Attack.
     const WARP_ATTACK: i32 = 2;
     const PILLOW: &str = "core-065-1"; // Spikey Pillow: your Units have -2 Attack.
-    const NETHER: &str = "core-088"; // Twisting Nether: destroy all permanents.
 
     fn under_warp(radiant: bool) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({

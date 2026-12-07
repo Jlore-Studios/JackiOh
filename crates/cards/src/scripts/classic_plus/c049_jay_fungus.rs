@@ -60,10 +60,10 @@ mod tests {
     use crate::testing::*;
 
     const FUNGUS: &str = "classicplus-049";
-    const X_SPELL: &str = "core-024"; // Efficiency Dividend
-    const FREE: &str = "core-010"; // Rapid Replenish
-    const THREE: &str = "core-016"; // Hit Job
-    const ONE: &str = "core-005"; // Stockpile
+    const X_SPELL: &str = "core-024";
+    const FREE: &str = "core-010";
+    const THREE: &str = "core-016";
+    const ONE: &str = "core-005";
 
     struct Grown {
         radiant: bool,

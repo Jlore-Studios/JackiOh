@@ -59,8 +59,7 @@ mod tests {
 
     use super::{AYY, ID};
 
-    const BODY: &str = "core-019"; // Midrange Menace
-    const ROCK: &str = "core-066"; // The Rock: Indestructible, and Immutable on its Radiant face.
+    const BODY: &str = "core-019";
 
     fn board(radiant: bool, target: Value) -> Scenario {
         scenario(json!({

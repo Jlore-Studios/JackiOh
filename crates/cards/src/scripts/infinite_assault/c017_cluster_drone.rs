@@ -22,7 +22,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job
     const WALL: &str = "stand-in (1) 1/9";
 
     fn after_its_death(radiant: bool) -> Scenario {

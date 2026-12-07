@@ -60,8 +60,6 @@ mod tests {
     use crate::testing::*;
     use jackioh_engine::{is_tradable, trades_left};
 
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds
-    const HIT_JOB: &str = "core-016"; // Hit Job
     const FEELINGS: &str = "classic-032"; // Felinor Feelings: steals an enemy Unit
     const COMMANDER: &str = "stinkyscape-137"; // Starfleet Commander: launches the Starship
 

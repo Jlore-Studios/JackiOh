@@ -50,8 +50,7 @@ mod tests {
     use crate::testing::*;
 
     const PRIME: &str = "classicplus-046-1";
-    const DUPE: &str = "core-012"; // Duplicating Felinors
-    const FLOOD: &str = "core-017"; // Flood
+    const DUPE: &str = "core-012";
 
     fn primes(s: &Scenario) -> Vec<String> {
         let mut out = Vec::new();

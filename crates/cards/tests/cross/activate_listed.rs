@@ -45,14 +45,14 @@ const MONEY_MACHINE: &str = "meditative-054";
 const GACHAHOLIC: &str = "meditative-101";
 const MEDINA_ENFORCER: &str = "meditative-083";
 const ALUNETH: &str = "meditative-080";
-const TAOTIE: &str = "meditative-047"; // 饕餮
+const TAOTIE: &str = "meditative-047";
 const YILES_VIRUS: &str = "meditative-049-2";
 const MAESTRO: &str = "meditative-069";
 const EVER_GROWING_TREE: &str = "meditative-075";
 const LIVING_MANA_POTION: &str = "meditativeplus-011";
 const LIVING_BOMB: &str = "classic-062";
 const UNBIASED_IMMIGRATION: &str = "core-059";
-const CLONE_MACHINE: &str = "core-033"; // Unstable Clone Machine
+const CLONE_MACHINE: &str = "core-033";
 const LIVING_ARMOR_POTION: &str = "meditativeplus-012";
 const LIVING_HEALTH_POTION: &str = "meditativeplus-013";
 
@@ -180,15 +180,15 @@ const ACTIVATE_CARDS: [&str; 119] = [
 ];
 
 const STOCKPILE: &str = "core-005"; // Stockpile: a spare that keeps R82's auto-end away
-const MANA_WELL: &str = "core-006"; // Mana Well
-const VANILLA: &str = "core-008"; // Mr. Vanilla
-const FILLER: &str = "core-010"; // Rapid Replenish
-const MENACE: &str = "core-019"; // Midrange Menace
-const X: &str = "core-020"; // Pointmaster
-const CONJURE_KY: &str = "core-057"; // Conjure KY
-const APPLE: &str = "classicplus-059"; // All Purpose Apple
-const THE_COIN: &str = "core-t-coin"; // The Coin
-const AUSPICIOUS_ROCK: &str = "meditative-039-1"; // Auspicious Rock
+const MANA_WELL: &str = "core-006";
+const VANILLA: &str = "core-008";
+const FILLER: &str = "core-010";
+const MENACE: &str = "core-019";
+const X: &str = "core-020";
+const CONJURE_KY: &str = "core-057";
+const APPLE: &str = "classicplus-059";
+const THE_COIN: &str = "core-t-coin";
+const AUSPICIOUS_ROCK: &str = "meditative-039-1";
 
 fn on(def: &str, radiant: bool) -> Value {
     json!({ "def": def, "radiant": radiant })
@@ -2289,7 +2289,7 @@ mod stinkyscape {
         const FLIER: &str = "stand-in (1) 2/30 Flying"; // Scatter's `damage2` lands on it
         const ARMORED: &str = "stand-in (0) 40/200 Armor 5"; // Pierce reads off its health
         const ARMORED_HEALTH: i32 = 200;
-        const FELINOR: &str = "core-086"; // "Miss" Mrow
+        const FELINOR: &str = "core-086";
         const KITTEN: &str = "meditative-030"; // Fickle E-Kitten: a second Felinor, so the discard is asked
 
         /// The turn does not end by itself when a use is spent, so the test reads the board it left.

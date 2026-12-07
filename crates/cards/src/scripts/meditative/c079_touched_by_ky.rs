@@ -38,7 +38,6 @@ mod tests {
     use crate::testing::*;
 
     const FILLER: &str = "core-016";
-    const FLOOD: &str = "core-017"; // Flood: Bounce every Unit.
 
     /// p1 holds Touched by KY and `others` fillers, with a deck of `deck`.
     fn holding(seed: &str, radiant: bool, others: usize, deck: usize) -> Scenario {

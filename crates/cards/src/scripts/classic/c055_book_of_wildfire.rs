@@ -35,11 +35,8 @@ mod tests {
     use std::collections::BTreeSet;
 
     const WILDFIRE: &str = "classic-055";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const DEFENDER: &str = "core-003"; // Right-house defender
-    const TOP_LOSER: &str = "classicplus-019-1"; // Top Loser
-    const SOLARIUS: &str = "classicplus-038"; // Solarius: Spell Damage +2
-    const PALANTIR: &str = "classic-004"; // Palantir
+    const TOP_LOSER: &str = "classicplus-019-1";
+    const PALANTIR: &str = "classic-004";
     const BOOK_OF_FLAME: &str = "classic-016";
 
     fn round_trip(state: &GameState) -> GameState {

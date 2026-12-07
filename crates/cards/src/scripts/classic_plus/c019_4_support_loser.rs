@@ -41,9 +41,8 @@ mod tests {
     use crate::testing::*;
 
     const SUPPORT: &str = "classicplus-019-4";
-    const BODY: &str = "core-019"; // Midrange Menace
+    const BODY: &str = "core-019";
     const MOON: &str = "classicplus-022";
-    const HIT_JOB: &str = "core-016";
     const DECK: [&str; 4] = [FILLER, FILLER, FILLER, FILLER];
 
     fn support(p1: Value, radiant_face: bool, p2: Value) -> Scenario {

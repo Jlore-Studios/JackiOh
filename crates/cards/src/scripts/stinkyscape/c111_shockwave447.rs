@@ -96,7 +96,7 @@ mod tests {
     use crate::testing::*;
 
     use crate::BOOK_OF_BUFF;
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
 
     fn played(radiant: bool, seed: &str, theirs: usize) -> (Scenario, Vec<String>, Vec<String>) {
         let mut s = scenario(json!({

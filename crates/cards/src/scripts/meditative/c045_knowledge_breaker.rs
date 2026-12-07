@@ -78,7 +78,6 @@ mod tests {
     const PRIME: &str = "meditative-045-1";
     const CNKY: &str = "meditative-038";
     const VANILLA: &str = "core-008";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
 
     /// The cards a Nerf changed (a cue is not a Nerf, R440).
     fn degraded_ids(s: &Scenario) -> Vec<String> {

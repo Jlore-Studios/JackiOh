@@ -38,10 +38,8 @@ mod tests {
     use super::ID;
 
     const VANILLA: &str = "core-008";
-    const BODY: &str = "core-019"; // Midrange Menace
-    const MOTHS: &str = "core-009"; // Moths to the Flame: every enemy unit attacks this.
-    const PAWN: &str = "core-096"; // My Pawn
-    const NETHER: &str = "core-088"; // Twisting Nether
+    const BODY: &str = "core-019";
+    const PAWN: &str = "core-096";
 
     fn badger(radiant: bool, p2: Value) -> Scenario {
         scenario(json!({

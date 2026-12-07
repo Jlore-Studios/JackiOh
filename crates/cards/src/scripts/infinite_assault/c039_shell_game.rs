@@ -46,7 +46,6 @@ mod tests {
     use super::ID;
 
     const FIGMENT: &str = "infiniteassault-025-1";
-    const STOCKPILE: &str = "core-005"; // Stockpile
 
     fn cast(radiant: bool, seed: &str, backrow: Value) -> (Scenario, usize) {
         let mut s = scenario(json!({

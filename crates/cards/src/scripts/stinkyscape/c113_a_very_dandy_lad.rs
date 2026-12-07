@@ -41,12 +41,9 @@ mod tests {
     use super::ID;
 
     const VANILLA: &str = "core-008"; // Mr. Vanilla: a Human: a tribute
-    const TIMMY: &str = "core-011"; // Tempo Timmy
-    const POINTMASTER: &str = "core-020"; // Pointmaster
-    const MENACE: &str = "core-019"; // Midrange Menace
+    const TIMMY: &str = "core-011";
+    const POINTMASTER: &str = "core-020";
     const ARMOR: &str = "core-073"; // Anti-oneshot Armor: a Field Spell, face-up
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap, face-down
-    const HIT_JOB: &str = "core-016"; // Hit Job: "Destroy a Unit."
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({

@@ -41,7 +41,6 @@ mod tests {
     use super::ID;
 
     const PLAYED: &str = "core-008"; // Mr. Vanilla: the Unit p2 plays.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     fn standing(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({

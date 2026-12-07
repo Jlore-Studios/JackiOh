@@ -36,13 +36,10 @@ mod tests {
     use crate::testing::*;
 
     const ACQUIRE: &str = "classic-034";
-    const RECURRING: &str = "classic-047"; // Recurring Felinor
-    const MENACE: &str = "core-019"; // Midrange Menace
+    const RECURRING: &str = "classic-047";
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const FELINORS: &str = "core-012"; // Duplicating Felinors
-    const REPLENISH: &str = "core-010"; // Rapid Replenish
-    const ECLIPSE: &str = "core-035"; // Lunar Eclipse
-    const MANA_WELL: &str = "core-006"; // Mana Well
+    const REPLENISH: &str = "core-010";
+    const ECLIPSE: &str = "core-035";
 
     fn or(opts: &Value, key: &str, fallback: Value) -> Value {
         if opts[key].is_null() { fallback } else { opts[key].clone() }

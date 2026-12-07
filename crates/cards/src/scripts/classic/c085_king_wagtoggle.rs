@@ -33,11 +33,7 @@ mod tests {
 
     const KING: &str = "classic-085";
     const TIMMY: &str = "core-011";
-    const MENACE: &str = "core-019";
-    const STOCKPILE: &str = "core-005";
     const CURSE: &str = "classic-001"; // Curse of the Forgotten Classic: no hit against an empty enemy exile (R63)
-    const MANA_WELL: &str = "core-006"; // Mana Well
-    const SHEEPISH: &str = "core-041"; // Sheepish
 
     fn p2_hand() -> Value {
         json!({ "hand": [STOCKPILE] })

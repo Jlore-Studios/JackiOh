@@ -108,14 +108,13 @@ mod tests {
     use super::{ID, script_v0_5_11o, script_v0_6_9n};
     use crate::testing::*;
 
-    const SHREDDER: &str = "core-013"; // Jlockeed Shredder-10
-    const FARM: &str = "core-058"; // Rush Token Farm
-    const RUSH_TOKEN: &str = "core-t-rush";
-    const DREAM: &str = "core-023"; // Reoccurring Dream
-    const RECYCLING: &str = "core-039"; // Recycling Initiative
-    const BREAD_AND_BUTTER: &str = "core-018"; // Bread and Butter
+    const SHREDDER: &str = "core-013";
+    const FARM: &str = "core-058";
+    const DREAM: &str = "core-023";
+    const RECYCLING: &str = "core-039";
+    const BREAD_AND_BUTTER: &str = "core-018";
     const BREAD_TOKEN: &str = "core-t-bread";
-    const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed
+    const MAGIC_JAMMED: &str = "core-036";
 
     /// A side with something to do and a deck to draw, so no turn auto-ends (§2.5) or fatigues.
     fn side(extra: Value) -> Value {

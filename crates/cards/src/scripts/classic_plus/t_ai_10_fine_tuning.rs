@@ -34,7 +34,6 @@ mod tests {
 
     const TUNING: &str = "classicplus-t-ai-10";
     const UNIT: &str = "core-008";
-    const MENACE: &str = "core-019"; // Midrange Menace: Immutable when Radiant
 
     fn upgrades(events: &[GameEvent]) -> Vec<Value> {
         events.iter().map(js).filter(|event| event["type"] == "upgraded").collect()

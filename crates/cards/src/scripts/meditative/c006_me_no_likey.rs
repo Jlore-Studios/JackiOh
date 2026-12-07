@@ -75,9 +75,8 @@ mod tests {
     use crate::testing::*;
 
     const LIKELY: &str = "meditative-006";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const FODDER: &str = "core-015"; // Me and Mr Token
-    const BILLY: &str = "classicplus-069"; // Buff Billy
+    const FODDER: &str = "core-015";
+    const BILLY: &str = "classicplus-069";
 
     mod meditative_006 {
         use super::*;

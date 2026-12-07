@@ -51,9 +51,6 @@ mod tests {
 
     use super::{ID, RADIANT_AT_KEYWORDS, script_v0_5_11o};
 
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
-    const RUSH_TOKEN: &str = "core-t-rush";
-
     fn played(radiant: bool, hand: Value) -> Scenario {
         let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
         cards.extend(hand.as_array().cloned().unwrap_or_default());

@@ -301,7 +301,6 @@ mod tests {
     use crate::testing::*;
 
     const VOYAGE: &str = ID;
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: a Starship Piece
 
     fn ships(s: &Scenario) -> Vec<CardInstance> {
         let side = &s.state().players.p1;

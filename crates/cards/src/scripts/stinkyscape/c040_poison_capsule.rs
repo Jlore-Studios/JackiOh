@@ -50,7 +50,6 @@ mod tests {
     use crate::stinkyscape_family as fam;
 
     const CAPSULE: &str = "stinkyscape-040";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5)
 
     fn hits_from(s: &Scenario, source: &str) -> Vec<i32> {

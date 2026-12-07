@@ -45,7 +45,6 @@ mod tests {
     const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
     const SPARE: &str = "core-005"; // Stockpile: library spare
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const SOFTLOCK: &str = "classicplus-077"; // Anti-Softlock: Unlock every zone.
     const SCHOOL: &str = "meditative-097-3";
     const HEADQUARTERS: &str = "meditative-097-9";

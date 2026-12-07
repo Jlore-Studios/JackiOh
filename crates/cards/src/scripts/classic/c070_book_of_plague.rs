@@ -60,13 +60,10 @@ mod tests {
     use crate::testing::*;
 
     const BOOK: &str = "classic-070";
-    const CRAWLER: &str = "classic-053"; // Plague Crawler
-    const SLIME: &str = "classic-027"; // Pestilent Slime
-    const PALANTIR: &str = "classic-004"; // Palantir
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const FIENDER: &str = "core-092"; // Felinor Fiender
+    const CRAWLER: &str = "classic-053";
+    const SLIME: &str = "classic-027";
+    const PALANTIR: &str = "classic-004";
     const PAWN: &str = "core-096"; // My Pawn: answers only an attack that would be lethal
-    const MANA_WELL: &str = "core-006"; // Mana Well
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5).
     const X: &str = "core-020"; // Pointmaster: library filler
 

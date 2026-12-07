@@ -87,7 +87,6 @@ mod tests {
     use jackioh_engine::subsystems::activate::activate_actions_for;
     use crate::testing::*;
 
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
     const ARMORED: &str = "stand-in (0) 40/60 Armor 5";
 
     const DAMAGE: i32 = 2;

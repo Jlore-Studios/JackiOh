@@ -64,11 +64,9 @@ mod tests {
     use crate::testing::*;
 
     const SCREAM: &str = "stinkyscape-012-3";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const FOUR: &str = "stand-in (4) 7/7 R14/14";
     const WELL: &str = "core-006"; // Mana Well: a Field Spell
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
-    const SHEEP: &str = "core-t-sheep"; // Sheep Token
+    const SHEEP: &str = "core-t-sheep";
 
     fn shuffled(s: &Scenario) -> Vec<String> {
         collect_events!(s.events(), GameEvent::ShuffledIn { instance_id, .. } => instance_id.clone())

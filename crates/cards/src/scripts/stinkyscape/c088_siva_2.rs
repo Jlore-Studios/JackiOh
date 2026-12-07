@@ -48,8 +48,6 @@ mod tests {
     use super::{SPECIESIST, ID};
 
     const VANILLA: &str = "core-008"; // Mr. Vanilla: a Human
-    const MENACE: &str = "core-019"; // Midrange Menace: no tag
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({

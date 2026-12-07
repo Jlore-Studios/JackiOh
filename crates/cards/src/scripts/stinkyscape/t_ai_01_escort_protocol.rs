@@ -30,7 +30,6 @@ mod tests {
     use crate::testing::*;
 
     const ESCORT: &str = "stinkyscape-t-ai-01";
-    const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
 
     fn played(radiant: bool, field: Value, lane: i32) -> Scenario {
         let mut s = scenario(json!({

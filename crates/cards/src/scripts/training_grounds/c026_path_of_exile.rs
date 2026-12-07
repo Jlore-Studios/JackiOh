@@ -43,9 +43,7 @@ mod tests {
     use crate::testing::*;
 
     const PATH: &str = "traininggrounds-026";
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
     const TRAP: &str = "core-041"; // Sheepish: a Trap
-    const RUSH_TOKEN: &str = "core-t-rush";
     const MEGABASE: &str = "stinkyscape-116"; // Megabase: Immune to Spells.
 
     fn board(radiant: bool, mine: Value, theirs: Value) -> Scenario {

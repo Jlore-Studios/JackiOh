@@ -45,7 +45,6 @@ mod tests {
 
     use super::{ID, NARRATOR};
 
-    const STOCKPILE: &str = "core-005"; // Stockpile
     const TOP_A: &str = "core-001";
     const TOP_B: &str = "core-008";
     const TOP_C: &str = "core-010";

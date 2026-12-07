@@ -25,15 +25,13 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    const YATES: &str = "stinkyscapeplus-004"; // Profe Yates
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const MANA_WELL: &str = "core-006"; // Mana Well
-    const MUSHROOM: &str = "classicplus-020"; // Mushroom Power
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const SPECIESIST: &str = "core-002"; // Speciesist
-    const LAR: &str = "classicplus-076"; // Brother Lar
-    const TIMMY: &str = "core-011"; // Tempo Timmy
-    const SHADOWSTEP: &str = "classic-014"; // Shadowstep
+    const YATES: &str = "stinkyscapeplus-004";
+    const MUSHROOM: &str = "classicplus-020";
+    const VANILLA: &str = "core-008";
+    const SPECIESIST: &str = "core-002";
+    const LAR: &str = "classicplus-076";
+    const TIMMY: &str = "core-011";
+    const SHADOWSTEP: &str = "classic-014";
 
     const BASE_TRAPS: usize = 1;
     const RADIANT_TRAPS: usize = 3;

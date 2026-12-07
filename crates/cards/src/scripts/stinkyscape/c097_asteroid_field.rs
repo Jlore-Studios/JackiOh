@@ -43,7 +43,7 @@ mod tests {
 
     use super::ID;
 
-    const BODY: &str = "core-019"; // Midrange Menace
+    const BODY: &str = "core-019";
 
     fn field_on_top(radiant: bool) -> Scenario {
         scenario(json!({

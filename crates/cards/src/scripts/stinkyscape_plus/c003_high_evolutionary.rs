@@ -52,10 +52,9 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const EXPLORER: &str = "stinkyscapeplus-075"; // J-lease S-Space EX-plorer
-    const PACK: &str = "stinkyscapeplus-075-1"; // J-lease S-Space EX-plorer Pack
-    const FLORA: &str = "stinkyscapeplus-087"; // Frontier Flora
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds
+    const EXPLORER: &str = "stinkyscapeplus-075";
+    const PACK: &str = "stinkyscapeplus-075-1";
+    const FLORA: &str = "stinkyscapeplus-087";
 
     fn board(seed: &str, radiant: bool, field: Value, backrow: Value) -> Scenario {
         scenario(json!({

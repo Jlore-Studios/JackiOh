@@ -111,10 +111,9 @@ mod tests {
     use crate::testing::*;
 
     const AUDIT: &str = "classicplus-045";
-    const LOW: &str = "core-008"; // Mr. Vanilla
-    const HIGH: &str = "core-022"; // Carnivorous Cube
-    const HIGH_TRAP: &str = "core-060"; // Bear Honeypot
-    const FIENDER: &str = "core-092"; // Felinor Fiender
+    const LOW: &str = "core-008";
+    const HIGH: &str = "core-022";
+    const HIGH_TRAP: &str = "core-060";
     const ALL: &str = "All permanents";
     const THEIRS: &str = "Only your opponent's";
 

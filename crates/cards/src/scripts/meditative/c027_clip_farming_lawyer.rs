@@ -51,7 +51,7 @@ mod tests {
     use crate::testing::*;
 
     const LAWYER: &str = "meditative-027";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
 
     fn lawyered(seed: &str, radiant_face: bool) -> Scenario {
         let mut s = scenario(json!({

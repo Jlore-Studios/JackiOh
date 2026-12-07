@@ -124,9 +124,10 @@ mod tests {
     use super::*;
     use jackioh_engine::subsystems::activate::activate_actions_for;
     use crate::testing::*;
+    use super::INTERCEPTOR;
 
     const TOUGH: &str = "stand-in (1) 2/30";
-    const FIELD_SPELL: &str = "core-006"; // Mana Well
+    const FIELD_SPELL: &str = "core-006";
 
     const DRONE_ATTACK: i32 = 2;
     const RADIANT_DRONE_ATTACK: i32 = 4;

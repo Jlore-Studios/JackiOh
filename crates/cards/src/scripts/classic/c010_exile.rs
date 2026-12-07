@@ -95,13 +95,9 @@ mod tests {
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const TOKEN_MAN: &str = "core-015"; // Me and Mr Token: a Cry summon
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
     const BEAR: &str = "core-060"; // Bear Honeypot: a Trap
-    const HINDER: &str = "core-021"; // Hinder: a Spell, cast on draw
-    const SLIME: &str = "classic-027"; // Pestilent Slime
+    const SLIME: &str = "classic-027";
     const CHALICE: &str = "classic-087"; // Plague Chalice: a Field Spell
-    const ROCK: &str = "core-066"; // The Rock: Tribute 1, Indestructible
 
     fn armed(radiant_face: bool, lane: i32) -> Value {
         json!({ "def": EXILE, "radiant": radiant_face, "faceUp": false, "lane": lane })

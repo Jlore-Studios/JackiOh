@@ -12,8 +12,8 @@ use super::scenario;
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
 
-const CRAWLER: &str = "classic-053"; // Plague Crawler
-const LIVING_BOMB: &str = "classic-062"; // Living Bomb
+const CRAWLER: &str = "classic-053";
+const LIVING_BOMB: &str = "classic-062";
 const PLANTATION: &str = "classic-074"; // Corpse Plantation: `usesPlague`
 const ECLIPSE: &str = "core-035"; // Lunar Eclipse: `dealsDamage`
 const FIELD_OF_DREAMS: &str = "core-076"; // Field of Dreams: no damage

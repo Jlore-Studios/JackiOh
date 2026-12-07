@@ -22,8 +22,6 @@ mod tests {
 
     const GENN: &str = "classic-086";
     const SAINTESS: &str = "core-081"; // Radiant Saintess: Death makes Units Radiant
-    const HIT_JOB: &str = "core-016";
-    const STOCKPILE: &str = "core-005";
     const VANILLA: &str = "core-008";
 
     fn def() -> CardDef {

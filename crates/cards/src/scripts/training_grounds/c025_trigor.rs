@@ -86,12 +86,8 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-    const FLOOD: &str = "core-017"; // Flood: Bounce all Units.
-    const COLLATERAL: &str = "core-034"; // Collateral Damage: Exile a permanent and a random card from the enemy deck.
+    const VANILLA: &str = "core-008";
     const SUPPRESSIVE: &str = "core-046"; // Suppressive Aura: Aura: shrinks all Units; Radiant: shrinks enemy Units
-    const MOTHS: &str = "core-009"; // Moths to the Flame
     /// TG #34 Dino-size.
     const DINO: &str = "traininggrounds-034";
     /// S #24 Warp Disruptor II.

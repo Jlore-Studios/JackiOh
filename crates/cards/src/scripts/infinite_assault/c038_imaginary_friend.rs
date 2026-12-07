@@ -29,7 +29,6 @@ mod tests {
     use super::ID;
 
     const FIGMENT: &str = "infiniteassault-025-1";
-    const STOCKPILE: &str = "core-005"; // Stockpile
     const BIG: &str = "stand-in (3) 5/5"; // A body its attack survives but the Friend does not.
 
     fn killed(radiant: bool, seed: &str) -> Scenario {

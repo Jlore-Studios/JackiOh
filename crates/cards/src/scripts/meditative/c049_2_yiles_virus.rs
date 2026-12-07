@@ -74,8 +74,8 @@ mod tests {
     use crate::testing::*;
 
     const VIRUS: &str = "meditative-049-2";
-    const TAMED: &str = "meditative-049"; // YileGPT
-    const GIRLFRIEND: &str = "meditative-049-3"; // AI Girlfriend
+    const TAMED: &str = "meditative-049";
+    const GIRLFRIEND: &str = "meditative-049-3";
     const NEIGHBOUR: &str = "core-012"; // Duplicating Felinors: standing beside the Virus
 
     /// p1's Virus in lane 2 with non-Virus neighbours in lanes 1 and 3, p1 to move.

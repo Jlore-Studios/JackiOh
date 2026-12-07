@@ -33,9 +33,8 @@ mod tests {
     use crate::testing::*;
 
     const BOOK: &str = "classicplus-072";
-    const UNIT: &str = "core-008"; // Mr. Vanilla
-    const MROW: &str = "core-086"; // "Miss" Mrow
-    const MENACE: &str = "core-019"; // Midrange Menace: Immutable when Radiant
+    const UNIT: &str = "core-008";
+    const MROW: &str = "core-086";
     const TRAP: &str = "core-041";
 
     fn degrades(events: &[GameEvent]) -> Vec<Value> {

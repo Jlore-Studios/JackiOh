@@ -65,6 +65,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::*;
     use crate::testing::*;
+    use super::RUSH_TOKEN;
 
     const VANILLA: &str = "stand-in (1) 1/1";
     /// An enemy that strikes back for nothing and outlives any token's hit.

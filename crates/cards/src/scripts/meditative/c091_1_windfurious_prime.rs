@@ -25,10 +25,9 @@ mod tests {
     use crate::testing::*;
 
     const PRIME: &str = "meditative-091-1";
-    const UNIT: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // A plain Unit for the pool.
+    const UNIT: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const OTHER: &str = "stand-in (4) 14/14 R42/42";
     const SCARAB: &str = "core-007"; // Jewelosco Scarab: Cry: Discover a card.
-    const MOTHS: &str = "core-009"; // Moths to the Flame: Start of turn: Every enemy Unit attacks this.
 
     mod m91_1_windfurious_prime {
         use super::*;

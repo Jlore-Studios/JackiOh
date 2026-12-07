@@ -41,8 +41,6 @@ mod tests {
     use super::{FORK, ID};
     use crate::testing::*;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job
-
     fn forks_after(radiant: bool) -> (Scenario, Vec<CardInstance>) {
         let mut s = scenario(json!({
             "p1": { "hand": [HIT_JOB], "field": [{ "def": ID, "radiant": radiant }], "mana": 10 },

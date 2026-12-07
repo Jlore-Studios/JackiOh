@@ -58,7 +58,6 @@ mod tests {
 
     use super::ID;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile
     const LEFT: &str = "core-001";
     const RIGHT: &str = "core-008";
 

@@ -16,7 +16,7 @@ const TIMMY: &str = "core-011"; // Tempo Timmy: a unit on each board, so no turn
 const HIT_JOB: &str = "core-016";
 const HINDER: &str = "core-021"; // Hinder: cast on draw: the opponent's next refresh is 1 lower
 const DIVIDEND: &str = "core-024"; // Efficiency Dividend: Spell; the "mana" mode gains half of X next turn
-const COST_4: &str = "core-025"; // 4-mana 7/7
+const COST_4: &str = "core-025";
 const TUTOR: &str = "core-051";
 const CALL_TO_ARMS: &str = "core-069";
 const CURVATURE: &str = "core-077";
@@ -156,7 +156,7 @@ mod s2_3_a_one_shot_refresh_rider_moves_current_mana_not_max_mana {
 // A play-time discount is not a library or graveyard card's cost (R65, R48, §8 #35, #77, #78).
 
 const RAPID_REPLENISH: &str = "core-010"; // Rapid Replenish: a Spell
-const SEVEN_SEVEN: &str = "core-025"; // 4-mana 7/7
+const SEVEN_SEVEN: &str = "core-025";
 const ARCHIVIST: &str = "core-030";
 const LUNAR_ECLIPSE: &str = "core-035";
 const FULLSEND: &str = "core-078"; // /fullsend: a Spell

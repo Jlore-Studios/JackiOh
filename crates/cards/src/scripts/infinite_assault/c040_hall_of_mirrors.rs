@@ -57,8 +57,7 @@ mod tests {
 
     use super::{ID, REFLECTION};
 
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const TRAP: &str = "core-060"; // Bear Honeypot
+    const TRAP: &str = "core-060";
 
     fn standing(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({

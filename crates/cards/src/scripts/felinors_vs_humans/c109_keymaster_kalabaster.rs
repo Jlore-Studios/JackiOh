@@ -58,7 +58,6 @@ mod tests {
     const THEIR_DRAW: &str = "stand-in (3) 9/9";
     /// What p1 draws.
     const OUR_DRAW: &str = "stand-in (2) 5/5";
-    const HINDER: &str = "core-021"; // Hinder
 
     fn board(radiant: bool, their_hand: Value) -> Scenario {
         scenario(json!({

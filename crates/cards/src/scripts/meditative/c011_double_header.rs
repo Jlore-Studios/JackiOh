@@ -73,13 +73,11 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile
     const SPARE: &str = "core-010"; // Rapid Replenish: never played, it keeps the turn open (R82)
-    const JELLY: &str = "core-027"; // Blood Ridden Glowy Jelly Bean
-    const SHEEPISH: &str = "core-041"; // Sheepish
-    const SHEEP: &str = "core-t-sheep"; // Sheep Token
-    const COUNTER: &str = "classic-017"; // Counterspell
-    const CRAFT: &str = "core-099"; // Craft a Card
+    const JELLY: &str = "core-027";
+    const SHEEP: &str = "core-t-sheep";
+    const COUNTER: &str = "classic-017";
+    const CRAFT: &str = "core-099";
 
     /// A side with mana to play and a stocked library, so no turn auto-ends (§2.5) or fatigues.
     fn side(extra: Value) -> Value {

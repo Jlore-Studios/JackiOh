@@ -153,7 +153,7 @@ mod tests {
     mod n19_midrange_menace_radiant_immutable {
         use super::*;
 
-        const HIT_JOB: &str = "core-016"; // Hit Job
+        const HIT_JOB: &str = "core-016";
         const POSTDOC: &str = "core-061"; // Prejudiced Postdoc: its Radiant Cry copies any unit
         const WHIRLWIND: &str = "classicplus-021"; // Whirlwind: 1 to all Units
         const SOUL_SHOT: &str = "classicplus-025"; // Soul Shot: a random enemy Unit

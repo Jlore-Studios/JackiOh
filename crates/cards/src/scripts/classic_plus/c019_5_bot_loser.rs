@@ -77,9 +77,8 @@ mod tests {
     const PREY: &str = "stand-in (1) 4/3";
     /// The base Jungle Loser's 3 destroys it; it strikes back for 2.
     const SOFT: &str = "stand-in (1) 2/3";
-    const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const TIMMY: &str = "core-011"; // Tempo Timmy
+    const ANTI_ONESHOT: &str = "core-073";
+    const TIMMY: &str = "core-011";
     const DECK: [&str; 6] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
 
     fn bot(s: &Scenario, player: PlayerId) -> CardInstance {

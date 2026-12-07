@@ -95,15 +95,10 @@ mod tests {
     use std::collections::BTreeSet;
 
     const BOMB: &str = "classic-062";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const ROCK: &str = "core-066"; // The Rock
-    const FAUCI: &str = "core-091"; // Fed Fauci
-    const FIENDER: &str = "core-092"; // Felinor Fiender
-    const REBORN: &str = "core-003"; // Right-house defender
-    const PAWN: &str = "core-096"; // My Pawn
-    const MANA_WELL: &str = "core-006"; // Mana Well
-    const FLOOD: &str = "core-017"; // Flood
-    const X: &str = "core-020"; // Pointmaster
+    const FAUCI: &str = "core-091";
+    const REBORN: &str = "core-003";
+    const PAWN: &str = "core-096";
+    const X: &str = "core-020";
 
     fn lib(n: usize) -> Vec<&'static str> {
         vec![X; n]

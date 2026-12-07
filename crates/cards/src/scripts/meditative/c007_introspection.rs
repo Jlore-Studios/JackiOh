@@ -102,9 +102,9 @@ mod tests {
     const INTROSPECTION: &str = "meditative-007";
     // A plain 14/14 with no text: Midrange Menace would heal itself to full and hide the heal.
     const GENN: &str = "classic-086";
-    const FODDER: &str = "core-015"; // Me and Mr Token
-    const CHEAP: &str = "core-010"; // Rapid Replenish
-    const DIVIDEND: &str = "core-024"; // Efficiency Dividend
+    const FODDER: &str = "core-015";
+    const CHEAP: &str = "core-010";
+    const DIVIDEND: &str = "core-024";
 
     fn mods(s: &Scenario) -> Vec<i32> {
         s.hand(P1).iter().map(|card| card.cost_mod).collect()

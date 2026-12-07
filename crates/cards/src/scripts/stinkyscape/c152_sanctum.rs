@@ -43,8 +43,8 @@ mod tests {
 
     use super::ID;
 
-    const EXILER: &str = "core-034"; // Collateral Damage
-    const SHATTER: &str = "core-036"; // Magic Jammed
+    const EXILER: &str = "core-034";
+    const SHATTER: &str = "core-036";
 
     fn standing(radiant: bool, graveyard: Value) -> Scenario {
         crate::scenario(json!({

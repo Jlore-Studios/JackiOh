@@ -46,7 +46,6 @@ mod tests {
     use crate::testing::*;
 
     const EXECUTE: &str = "classicplus-032-1";
-    const MENACE: &str = "core-019";
     const TIMMY: &str = "core-011";
     const UNBREAKABLE: &str = "classic-041";
     /// C #80, Indestructible and no Immutable, so a Spell may target it.

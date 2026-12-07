@@ -91,7 +91,7 @@ mod tests {
     use crate::testing::*;
 
     const EXPEDITION: &str = "meditative-019";
-    const COIN: &str = "core-t-coin"; // The Coin
+    const COIN: &str = "core-t-coin";
 
     /// p1's turn 9 (the scenario's default), so its later turns have max mana 4.
     fn board(hand: Value) -> Scenario {

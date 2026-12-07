@@ -91,7 +91,6 @@ mod tests {
 
     use super::{ID, PHALANX, WARP_DISRUPTOR};
 
-    const MOTHS: &str = "core-009";
     const PHALANX_PICKS: usize = 2;
     const CHANCE: i32 = 30;
 

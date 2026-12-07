@@ -118,9 +118,7 @@ mod tests {
     const HOUSE: &str = "classicplus-007";
     const RIGHT: &str = "core-003";
     const WRONG: &str = "classicplus-006";
-    const HIT_JOB: &str = "core-016";
     const FILLER: &str = "core-010";
-    const STOCKPILE: &str = "core-005";
 
     fn setup(p1: Value, radiant_face: bool, seed: Option<&str>) -> Scenario {
         crate::register_all();

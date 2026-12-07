@@ -58,7 +58,7 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    const FIG: &str = "core-047"; // Fig of Life
+    const FIG: &str = "core-047";
     /// C+ #65.1 to #65.5, the Fruit tokens (R382).
     const GRAPES: [&str; 5] = [
         "classicplus-065-1",

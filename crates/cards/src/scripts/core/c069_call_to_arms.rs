@@ -51,10 +51,8 @@ mod tests {
     const CALL: &str = "core-069"; // Call to Arms: a Spell
 
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // no Cry.
-    const DEFENDER: &str = "core-003"; // Right-house defender: Divine Shield + Reborn — no Cry
     const TOKEN_MAKER: &str = "core-015"; // Me and Mr Token: "Cry: summon a Rush Token" (R1's probe)
     const POINTMASTER: &str = "core-020"; // Pointmaster: above the base ceiling, inside the radiant one
-    const MENACE: &str = "core-019"; // Midrange Menace: above both ceilings
     const TRAP: &str = "core-041"; // Sheepish: a Trap, a cheap permanent that is not a Unit
     const SPELL: &str = "core-010"; // Rapid Replenish: a Spell, never a Recruit candidate (§6.3).
     const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token: Unit token — a card that leaves a library only by a draw (R11).

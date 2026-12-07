@@ -65,7 +65,6 @@ mod tests {
     const FARM: &str = "core-058";
     const ROCKY: &str = "core-066"; // The Rock: Indestructible on both faces
     const HEROIC: &str = "core-098";
-    const RUSH_TOKEN: &str = "core-t-rush";
     /// #53 Reno: the spare card that keeps §2.5's auto-end off the assertions.
     const SPARE: &str = "core-053";
     const JAMMED: &str = "core-036";

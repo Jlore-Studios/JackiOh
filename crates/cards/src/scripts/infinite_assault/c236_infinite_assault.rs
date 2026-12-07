@@ -39,7 +39,6 @@ mod tests {
     use super::ID;
 
     const KEEP: &str = "core-008"; // Mr. Vanilla: holds lane 1.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     fn summoned(s: &Scenario) -> Vec<CardInstance> {
         s.state().players[P1]

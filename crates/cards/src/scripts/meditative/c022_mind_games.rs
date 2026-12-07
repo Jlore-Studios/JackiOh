@@ -128,7 +128,6 @@ mod tests {
 
     const MIND: &str = "meditative-022";
     const FORTIFY: &str = "meditative-022-1";
-    const MENACE: &str = "core-019"; // Midrange Menace
 
     fn mind(mode: &str, radiant: bool, p1field: Value, p2field: Value) -> Scenario {
         let mut s = scenario(json!({

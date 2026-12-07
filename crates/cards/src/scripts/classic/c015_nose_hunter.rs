@@ -49,10 +49,9 @@ mod tests {
     use crate::testing::*;
 
     const NOSE: &str = "classic-015";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const TIMMY: &str = "core-011"; // Tempo Timmy
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const POINTMASTER: &str = "core-020"; // Pointmaster
+    const VANILLA: &str = "core-008";
+    const TIMMY: &str = "core-011";
+    const POINTMASTER: &str = "core-020";
 
     const DECK: [&str; 3] = [VANILLA, TIMMY, POINTMASTER];
 

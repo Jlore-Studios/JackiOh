@@ -68,7 +68,6 @@ mod tests {
     use super::{ID, script_v0_5_11o};
 
     const HANGER: &str = "stinkyscape-168";
-    const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
 
     fn fielded(radiant: bool, field: Value) -> Scenario {
         scenario(json!({

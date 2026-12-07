@@ -54,8 +54,6 @@ mod tests {
     use crate::testing::*;
 
     const GRAVEDIGGER: &str = "core-037";
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const HIT_JOB: &str = "core-016"; // Hit Job
     const THREE_SPELL: &str = "stand-in (3) Spell";
     const DRAWN: &str = "core-011";
 

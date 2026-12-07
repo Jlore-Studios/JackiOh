@@ -37,8 +37,7 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const FLOOD: &str = "core-017"; // Flood
-    const CLONE_MACHINE: &str = "core-033"; // Unstable Clone Machine
+    const CLONE_MACHINE: &str = "core-033";
     const SPARE: &str = "core-010"; // Rapid Replenish: never played, it keeps the turn open (R82)
 
     /// A side with mana to play and a stocked library, so no turn auto-ends (§2.5) or fatigues.

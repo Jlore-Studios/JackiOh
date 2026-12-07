@@ -94,7 +94,6 @@ mod tests {
     use jackioh_engine::params::{ParamValueOptions, param_value, step_param};
     use crate::testing::*;
 
-    const LUNAR: &str = "core-035"; // Lunar Eclipse
     const DECK: [&str; 6] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
     const MANA: i32 = 100;
 

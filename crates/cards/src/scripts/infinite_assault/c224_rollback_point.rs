@@ -77,8 +77,6 @@ mod tests {
     use super::ID;
 
     const WASTES: &str = "classicplus-012-6"; // Frozen Wastes: destroy all Units.
-    const HINDER: &str = "core-021"; // Hinder: cast on draw, discard a random card.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     const DEAR: &str = "stand-in (4) 6/6";
     const MID: &str = "stand-in (3) 5/5";

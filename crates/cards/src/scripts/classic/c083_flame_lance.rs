@@ -35,9 +35,8 @@ mod tests {
     use crate::testing::*;
 
     const LANCE: &str = "classic-083";
-    const JILLIAX: &str = "core-056"; // Jilliax
-    const THE_ROCK: &str = "core-066"; // The Rock
-    const STOCKPILE: &str = "core-005";
+    const JILLIAX: &str = "core-056";
+    const THE_ROCK: &str = "core-066";
 
     fn spare() -> Value {
         json!({ "hand": [STOCKPILE], "library": spare_library() })

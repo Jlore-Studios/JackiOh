@@ -46,7 +46,6 @@ mod tests {
 
     const POSTDOC: &str = "core-061"; // Prejudiced Postdoc: Human
     const TIMMY: &str = "core-011"; // Tempo Timmy: Human, Rush + First Strike
-    const ROCK: &str = "core-066"; // The Rock: Human, Indestructible plus Immutable
     // No tags: the radiant face's "any unit".
     const SHREDDER: &str = "stand-in (3) 6/8 R12/16";
     const PILLOW: &str = "core-065-1"; // Spikey Pillow: #65.1, the aura source for "auras apply afresh"

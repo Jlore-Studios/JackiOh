@@ -39,7 +39,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const SWITCH_ALL: &str = "core-048"; // 5pek Controller: switch the position of every Unit
 
     fn board(radiant: bool, seed: &str, hand: Value) -> Scenario {

@@ -33,14 +33,10 @@ mod tests {
     use super::ID;
 
     const SAINTESS: &str = "core-081"; // Radiant Saintess: "Death: Make your other Units Radiant."
-    const DEFENDER: &str = "core-003"; // Right-house defender: Taunt, Divine Shield, Reborn
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const SHATTER: &str = "core-036"; // Magic Jammed: Destroy a backrow card. Lock its zone.
     const ARMAGEDDON: &str = "core-088"; // Twisting Nether: Destroy all permanents.
     const RESERVES: &str = "core-075"; // Infinite Reserves: a backrow card to destroy
-    const ROCK: &str = "core-066"; // The Rock: Tribute 1
-    const BAUBLE: &str = "classicplus-061"; // Bauble Bubble
+    const BAUBLE: &str = "classicplus-061";
 
     fn board(radiant: bool, p1_hand: Value, p1_field: Value, p2_field: Value) -> Scenario {
         let mut field = vec![json!({ "def": ID, "radiant": radiant })];

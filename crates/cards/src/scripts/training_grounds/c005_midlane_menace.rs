@@ -38,7 +38,7 @@ mod tests {
     use crate::testing::*;
 
     const MENACE: &str = super::ID;
-    const BODY: &str = "core-008"; // Mr. Vanilla
+    const BODY: &str = "core-008";
 
     fn menace(radiant: bool) -> Scenario {
         scenario(json!({

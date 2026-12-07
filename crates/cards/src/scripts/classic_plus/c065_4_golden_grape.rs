@@ -74,9 +74,7 @@ mod tests {
 
     const GOLDEN: &str = "classicplus-065-4";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const DFENDER: &str = "core-001"; // Big D-fender
-    const FELINORS: &str = "core-012"; // Duplicating Felinors
-    const SHEEPISH: &str = "core-041"; // Sheepish
+    const DFENDER: &str = "core-001";
 
     fn radiant_sets(s: &Scenario, viewer: PlayerId) -> Vec<Value> {
         collect_events!(s.view(viewer).events, GameEvent::RadiantSet { instance_id, .. } => json!({ "instanceId": instance_id }))

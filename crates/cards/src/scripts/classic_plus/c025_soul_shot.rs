@@ -95,12 +95,10 @@ mod tests {
     use crate::testing::*;
 
     const SHOT: &str = "classicplus-025";
-    const SMALL: &str = "core-012"; // Duplicating Felinors
-    const BIG: &str = "core-019"; // Midrange Menace
-    const ROCK: &str = "core-066"; // The Rock
-    const TOP_LOSER: &str = "classicplus-019-1"; // Top Loser
-    const MOTHS: &str = "core-009"; // Moths to the Flame
-    const LANE_EATER: &str = "classic-071"; // Lane Eater
+    const SMALL: &str = "core-012";
+    const BIG: &str = "core-019";
+    const TOP_LOSER: &str = "classicplus-019-1";
+    const LANE_EATER: &str = "classic-071";
 
     fn shot(p2: Value, radiant_face: bool, seed: &str) -> Scenario {
         scenario(json!({

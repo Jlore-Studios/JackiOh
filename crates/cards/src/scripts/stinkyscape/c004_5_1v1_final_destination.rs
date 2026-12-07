@@ -86,8 +86,7 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const LUNAR: &str = "core-035"; // Lunar Eclipse: a Spell
+    const VANILLA: &str = "core-008";
     const WELL: &str = "core-006"; // Mana Well: a Field Spell
     const GAMBIT: &str = "classic-052"; // Final Gambit: a Trap
     const BOOK_OF_BUFF: &str = "classicplus-071";

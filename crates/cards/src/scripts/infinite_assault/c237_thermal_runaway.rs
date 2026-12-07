@@ -51,8 +51,6 @@ mod tests {
 
     use super::ID;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-
     mod base {
         use super::*;
 

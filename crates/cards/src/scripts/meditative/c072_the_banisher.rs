@@ -38,7 +38,6 @@ mod tests {
     use crate::testing::*;
 
     const BIG: &str = "core-043";
-    const MENACE: &str = "core-019";
 
     fn banisher_game() -> Scenario {
         scenario(json!({

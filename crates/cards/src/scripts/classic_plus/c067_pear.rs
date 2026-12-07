@@ -41,8 +41,7 @@ mod tests {
     use crate::testing::*;
 
     const PEAR: &str = "classicplus-067";
-    const MENACE: &str = "core-019";
-    const ME_AND_MR_TOKEN: &str = "core-015"; // Me and Mr Token
+    const ME_AND_MR_TOKEN: &str = "core-015";
     const TRAP: &str = "core-085"; // Unlicensed Experimentation: set face down to fill the backrow
 
     fn summoned(s: &Scenario) -> Vec<String> {

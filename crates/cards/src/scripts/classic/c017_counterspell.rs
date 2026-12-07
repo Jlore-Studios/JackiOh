@@ -72,12 +72,9 @@ mod tests {
     use crate::testing::*;
 
     const COUNTER: &str = "classic-017";
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const REPLENISH: &str = "core-010"; // Rapid Replenish
-    const HINDER: &str = "core-021"; // Hinder
-    const TWINSPELL: &str = "core-079"; // Twinspell
+    const REPLENISH: &str = "core-010";
+    const TWINSPELL: &str = "core-079";
     const BEAR: &str = "core-060"; // Bear Honeypot: a Trap
-    const MENACE: &str = "core-019";
 
     fn armed(radiant_face: bool, lane: i32) -> Value {
         json!({ "def": COUNTER, "radiant": radiant_face, "faceUp": false, "lane": lane })

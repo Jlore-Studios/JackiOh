@@ -95,7 +95,6 @@ mod tests {
     const CRAFT: &str = "core-099"; // Craft a Card: a Spell, Mythic
     /// #53 Reno: the spare card that keeps §2.5's auto-end off the assertions.
     const SPARE: &str = "core-053";
-    const MENACE: &str = "core-019";
     const TIMMY: &str = "core-011";
     const GLOWY: &str = "core-026";
 

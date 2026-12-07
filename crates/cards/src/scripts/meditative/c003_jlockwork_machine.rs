@@ -55,8 +55,6 @@ mod tests {
     use crate::testing::*;
 
     const VANILLA: &str = "core-008";
-    const STOCKPILE: &str = "core-005";
-    const HINDER: &str = "core-021";
     const FILLER: &str = "core-010";
     const COUNTERSPELL: &str = "classic-017";
     /// Five different cards, so the top three can be told apart from the rest.

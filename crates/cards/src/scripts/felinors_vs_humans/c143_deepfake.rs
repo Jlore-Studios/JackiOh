@@ -53,8 +53,7 @@ mod tests {
 
     use super::ID;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const VICTIM: &str = "core-008"; // Mr. Vanilla
+    const VICTIM: &str = "core-008";
 
     fn cast(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({

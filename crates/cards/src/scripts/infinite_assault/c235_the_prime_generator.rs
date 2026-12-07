@@ -43,7 +43,6 @@ mod tests {
     use super::{ID, ITERATION_TWO};
 
     const BIG: &str = "stand-in (4) 7/7"; // Two of them trade the 8/12 Generator down.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     /// Immune to Spells: 7-attack Units trade it down in combat (two for the 12-health base, four
     /// for the 24-health Radiant).

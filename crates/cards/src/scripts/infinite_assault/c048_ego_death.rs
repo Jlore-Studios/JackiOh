@@ -31,8 +31,8 @@ mod tests {
 
     use super::ID;
 
-    const MINE: &str = "core-005"; // Stockpile
-    const THEIRS: &str = "core-010"; // Rapid Replenish
+    const MINE: &str = "core-005";
+    const THEIRS: &str = "core-010";
     const FILLER: &str = "core-008"; // Mr. Vanilla: keeps the turn alive
 
     fn swapped(radiant: bool, seed: &str) -> Scenario {

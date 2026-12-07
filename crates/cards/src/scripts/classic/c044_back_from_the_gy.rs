@@ -78,13 +78,10 @@ mod tests {
     use crate::testing::*;
 
     const BACK: &str = "classic-044";
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const BILLY: &str = "classicplus-069"; // Buff Billy
-    const RUSH_TOKEN: &str = "core-t-rush";
+    const BILLY: &str = "classicplus-069";
 
     fn open(s: &Scenario) -> &PendingChoice {
         must(s.state().pending.as_ref(), "open prompt")

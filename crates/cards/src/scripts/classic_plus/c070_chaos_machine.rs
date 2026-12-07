@@ -38,9 +38,7 @@ mod tests {
     use crate::testing::*;
 
     const MACHINE: &str = "classicplus-070";
-    const UNIT: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace: Immutable when Radiant
-    const NETHER: &str = "core-088"; // Twisting Nether: no keywords, no declared numbers
+    const UNIT: &str = "core-008";
 
     /// The `upgraded` or `degraded` events as JSON.
     fn tunes(events: &[GameEvent], kind: &str) -> Vec<Value> {

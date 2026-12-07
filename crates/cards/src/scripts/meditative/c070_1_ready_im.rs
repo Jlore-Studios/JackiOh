@@ -16,7 +16,6 @@ mod tests {
     use crate::testing::*;
 
     const READY: &str = "meditative-070-1";
-    const MENACE: &str = "core-019";
 
     #[test]
     fn keywords_only_poisonous_destroys_the_unit_it_damages() {

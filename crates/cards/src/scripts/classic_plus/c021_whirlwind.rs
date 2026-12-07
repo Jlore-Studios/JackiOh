@@ -37,11 +37,10 @@ mod tests {
 
     const WHIRLWIND: &str = "classicplus-021";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const SHIELDED: &str = "core-056"; // Jilliax
-    const BODY: &str = "core-019"; // Midrange Menace
-    const ONE: &str = "core-003"; // Right-house defender
-    const SOLARIUS: &str = "classicplus-038"; // Solarius
-    const TOP_LOSER: &str = "classicplus-019-1"; // Top Loser
+    const SHIELDED: &str = "core-056";
+    const BODY: &str = "core-019";
+    const ONE: &str = "core-003";
+    const TOP_LOSER: &str = "classicplus-019-1";
     const DECK: [&str; 4] = [FILLER, FILLER, FILLER, FILLER];
 
     fn hits(s: &Scenario) -> Vec<i32> {

@@ -11,13 +11,13 @@ use jackioh_engine::tuning::x_of;
 use PlayerId::{P1, P2};
 
 const FILLER: &str = "core-005";
-const MENACE: &str = "core-019"; // Midrange Menace
-const DIVIDEND: &str = "core-024"; // Efficiency Dividend
-const VOID: &str = "core-100"; // Ceaseless Void
-const ME_NO_LIKEY: &str = "meditative-006"; // Me no Likey
-const LIL_KENNY: &str = "meditativeplus-020-1"; // Lil' Kenny
-const JLARNA: &str = "meditative-089"; // Jlarna
-const REACTOR: &str = "stinkyscapeplus-056"; // Impact Reactor
+const MENACE: &str = "core-019";
+const DIVIDEND: &str = "core-024";
+const VOID: &str = "core-100";
+const ME_NO_LIKEY: &str = "meditative-006";
+const LIL_KENNY: &str = "meditativeplus-020-1";
+const JLARNA: &str = "meditative-089";
+const REACTOR: &str = "stinkyscapeplus-056";
 
 fn setup(opts: Value) -> Scenario {
     jackioh_cards::register_all();

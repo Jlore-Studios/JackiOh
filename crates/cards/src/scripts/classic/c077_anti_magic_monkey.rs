@@ -36,17 +36,14 @@ mod tests {
     use crate::testing::*;
 
     const MONKEY: &str = "classic-077";
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const ECLIPSE: &str = "core-035"; // Lunar Eclipse
-    const DIVIDEND: &str = "core-024"; // Efficiency Dividend
-    const ARMOR: &str = "core-073"; // Anti-oneshot Armor
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot
-    const FIENDER: &str = "core-092"; // Felinor Fiender
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
-    const RISKY_DIE: &str = "classic-079"; // Risky Die
-    const FILLER: &str = "core-010"; // Rapid Replenish
-    const SECOND_WIND: &str = "classic-028"; // Second Wind
+    const ECLIPSE: &str = "core-035";
+    const DIVIDEND: &str = "core-024";
+    const ARMOR: &str = "core-073";
+    const HONEYPOT: &str = "core-060";
+    const SUPER_VIRUS: &str = "core-090-1";
+    const RISKY_DIE: &str = "classic-079";
+    const FILLER: &str = "core-010";
+    const SECOND_WIND: &str = "classic-028";
 
     fn def() -> CardDef {
         crate::register_all();

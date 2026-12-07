@@ -55,12 +55,10 @@ mod tests {
 
     const ZERO: &str = "stinkyscape-002";
     const WILD_SYSTEM: &str = "stinkyscape-120"; // Wild System: the melee (R1848005)
-    const FLOOD: &str = "core-017"; // Flood
-    const SILENCE: &str = "classicplus-009"; // Silence
-    const STEAL: &str = "core-049"; // Snom Bunny Mind Control
+    const SILENCE: &str = "classicplus-009";
+    const STEAL: &str = "core-049";
     const BOB: &str = "meditativeplus-024"; // Bob, Wisconsin's Strongest Soldier: freezes all enemy Units
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const METEOR: &str = "stinkyscape-003"; // Meteor
+    const METEOR: &str = "stinkyscape-003";
 
     const GIVE: &str = "give Indestructible";
     const FREEZE_ONLY: &str = "freeze only";

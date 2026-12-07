@@ -58,11 +58,8 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const TRUE_STRIKE: &str = "core-044";
     const TWINSPELL: &str = "core-079";
-    const STOCKPILE: &str = "core-005";
     const BOOK_OF_HEAL: &str = "classic-003";
-    const MENACE: &str = "core-019";
     const TOKEN_MAN: &str = "core-015";
     const FILLER: &str = "core-008";
     const CLONE_MACHINE: &str = "core-033";

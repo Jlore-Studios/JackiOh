@@ -92,9 +92,8 @@ mod tests {
 
     const MID: &str = "classicplus-019-3";
     const LEAGUE: &str = "classicplus-019";
-    const CUBE: &str = "core-022"; // Carnivorous Cube
-    const HIT_JOB: &str = "core-016";
-    const TESLA: &str = "classic-005"; // Tesla
+    const CUBE: &str = "core-022";
+    const TESLA: &str = "classic-005";
     const DECK: [&str; 4] = [FILLER, FILLER, FILLER, FILLER];
 
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -223,7 +222,7 @@ mod tests {
             #[test]
             fn r987_r767000_a_game_on_v0_5_11r_with_feng_shui_flips_its_coin_once_more() {
                 crate::register_all();
-                const FENG_SHUI: &str = "meditative-040"; // Feng Shui
+                const FENG_SHUI: &str = "meditative-040";
                 let shipped = crate::shipped_catalog("v0.5.11r").expect("v0.5.11r is carried");
                 jackioh_engine::with_shipped(Some(shipped), || {
                     let flips = |side: Option<PlayerId>| -> u32 {

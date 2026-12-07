@@ -56,8 +56,6 @@ mod tests {
 
     const DEATH: &str = "stinkyscape-012-1";
     const WEAPONS: &str = "core-014"; // Jlockeed's Weapons: your units have +1 Attack
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
-    const MENACE: &str = "core-019"; // Midrange Menace
 
     fn stats_override(attack: i32, health: i32) -> Value {
         json!({ "attack": attack, "health": health })

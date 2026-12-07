@@ -30,8 +30,8 @@ mod tests {
     use crate::testing::*;
 
     const FELINOR: &str = super::ID;
-    const BODY: &str = "core-008"; // Mr. Vanilla
-    const BIG: &str = "traininggrounds-008"; // Clobberer
+    const BODY: &str = "core-008";
+    const BIG: &str = "traininggrounds-008";
     const FRAIL: &str = "stand-in (1) 5/2 R15/6";
 
     /// p1: a Mr. Vanilla in lane 1 and a Clobberer in lane 2; p2: a Clobberer in lane 1 and two Spikey

@@ -57,7 +57,6 @@ mod tests {
     use super::ID;
 
     const SPELL: &str = "infiniteassault-216"; // The Singularity: summons this token.
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
 
     fn summoned(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({

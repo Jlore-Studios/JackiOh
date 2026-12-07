@@ -20,7 +20,6 @@ mod tests {
     use crate::testing::*;
 
     const CHASSIS: &str = "stinkyscape-048";
-    const HIT_JOB: &str = "core-016"; // Hit Job
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5)
 
     fn kinds(s: &Scenario, card: &str) -> Vec<String> {

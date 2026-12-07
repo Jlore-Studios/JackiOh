@@ -64,12 +64,12 @@ mod tests {
 
     const TWO_COST: [&str; 3] = ["core-020", "core-045", "core-056"]; // Pointmaster, Deft Duelist, Jilliax
     const ODD_COST: [&str; 4] = ["core-008", "core-005", "core-053", "core-019"]; // 1, 1, 3, 3
-    const FILLER_SPELL: &str = "core-069"; // Call to Arms
+    const FILLER_SPELL: &str = "core-069";
     const FOUR_COST: &str = "core-025";
-    const X_COST: &str = "core-074"; // Adaptive UI
+    const X_COST: &str = "core-074";
     /// A keyword-only unit on the board: §2.5 auto-ends a turn with nothing meaningful left, and the
     /// opponent's draw would move cards these tests watch.
-    const KEEP_TURN: &str = "core-008"; // Mr. Vanilla
+    const KEEP_TURN: &str = "core-008";
 
     struct Zones {
         hand: Vec<String>,

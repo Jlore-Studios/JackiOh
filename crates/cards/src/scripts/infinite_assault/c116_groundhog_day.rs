@@ -39,7 +39,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill
     const FODDER: &str = "stand-in (1) 2/2";
     const OTHER: &str = "stand-in (1) 3/3";
     const FILLER: &str = "stand-in (0) Spell";

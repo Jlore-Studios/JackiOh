@@ -39,9 +39,9 @@ mod tests {
     use crate::testing::*;
 
     const MUSHROOM: &str = "classicplus-020";
-    const BODY: &str = "core-019"; // Midrange Menace
-    const SMALL: &str = "core-012"; // Duplicating Felinors
-    const FIELD_SPELL: &str = "core-075"; // Infinite Reserves
+    const BODY: &str = "core-019";
+    const SMALL: &str = "core-012";
+    const FIELD_SPELL: &str = "core-075";
 
     /// The unit on top of `player`'s pile in `lane`, which the setup must have put there.
     fn unit(s: &Scenario, player: PlayerId, lane: i32) -> CardInstance {

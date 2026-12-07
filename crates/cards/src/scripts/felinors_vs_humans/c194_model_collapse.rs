@@ -40,9 +40,8 @@ mod tests {
 
     use super::ID;
 
-    const VICTIM: &str = "core-008"; // Mr. Vanilla
+    const VICTIM: &str = "core-008";
     const FRIEND: &str = "core-008"; // Mr. Vanilla: untouched on its own side.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     fn degraded(s: &Scenario) -> usize {
         s.events().iter().filter(|event| event.event_type().as_str() == "degraded").count()

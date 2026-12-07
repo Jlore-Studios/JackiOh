@@ -66,7 +66,7 @@ mod tests {
 
     const OPENING_CREDITS: i32 = 10;
     /// A Rare Resource, for comparing ranges (R1861000).
-    const GELLIUM: &str = "stinkyscape-t-gellium"; // Gellium
+    const GELLIUM: &str = "stinkyscape-t-gellium";
 
     fn spice(seed: &str, radiant: bool) -> Scenario {
         scenario(json!({

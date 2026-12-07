@@ -64,7 +64,6 @@ mod tests {
     use crate::testing::*;
 
     const FROSTBOLT: &str = "stinkyscape-011-1";
-    const MENACE: &str = "core-019"; // Midrange Menace
 
     fn frozen(s: &Scenario, card: &CardInstance) -> bool {
         s.card(card).frozen.is_some()

@@ -51,8 +51,7 @@ mod tests {
 
     use super::{FIGMENT, ID, MIRAGE};
 
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const ATTACKER: &str = "core-008"; // Mr. Vanilla
+    const ATTACKER: &str = "core-008";
 
     fn standing(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({

@@ -33,8 +33,6 @@ mod tests {
 
     const CORE_SYSTEM: &str = "stinkyscape-117";
     const WEAPONS: &str = "core-014"; // Jlockeed's Weapons: a Field Spell
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
-    const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token: A Unit token.
 
     fn refresh_label(s: &Scenario, viewer: PlayerId, of: PlayerId) -> Option<String> {
         let view = s.view(viewer);

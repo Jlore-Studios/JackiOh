@@ -82,6 +82,7 @@ mod tests {
     use super::*;
     use jackioh_engine::subsystems::activate::why_cannot_activate_ability;
     use crate::testing::*;
+    use super::ROCK;
 
     const FILLER: &str = "core-008";
     const LIBRARY: [&str; 3] = ["core-025", "core-008", "core-020"];

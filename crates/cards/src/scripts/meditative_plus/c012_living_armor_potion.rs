@@ -65,9 +65,7 @@ mod tests {
     use jackioh_engine::damage::hero_armor_of;
     use crate::testing::*;
 
-    const STOCKPILE: &str = "core-005";
     const FILLER: &str = "core-010";
-    const MENACE: &str = "core-019";
     const X: &str = "core-020";
 
     fn game(seed: &str, p1: Value, p2: Value) -> Scenario {

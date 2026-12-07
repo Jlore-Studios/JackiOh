@@ -66,16 +66,14 @@ mod tests {
     use crate::testing::*;
 
     const SHRIMP: &str = "classic-048";
-    const GAMBIT: &str = "classic-052"; // Final Gambit
-    const CUBE: &str = "core-022"; // Carnivorous Cube
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MANA_WELL: &str = "core-006"; // Mana Well
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot
-    const HEADQUARTERS: &str = "meditative-097-9"; // Jlockeed's Headquarters
+    const GAMBIT: &str = "classic-052";
+    const CUBE: &str = "core-022";
+    const VANILLA: &str = "core-008";
+    const HONEYPOT: &str = "core-060";
+    const HEADQUARTERS: &str = "meditative-097-9";
     const SPECIESIST: &str = "core-002";
     const GARY: &str = "core-004";
-    const FIENDER: &str = "core-092"; // Felinor Fiender
-    const EXPERIMENT: &str = "core-085"; // Unlicensed Experimentation
+    const EXPERIMENT: &str = "core-085";
 
     fn loc(id: &str) -> i32 {
         match crate::card_def(id).loc {

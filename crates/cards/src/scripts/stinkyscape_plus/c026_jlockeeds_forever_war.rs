@@ -39,8 +39,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    const NETHER: &str = "core-088"; // Twisting Nether: destroy all permanents
-
     fn holding(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({
             "seed": seed,

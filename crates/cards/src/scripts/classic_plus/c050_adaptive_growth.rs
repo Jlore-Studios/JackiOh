@@ -58,8 +58,6 @@ mod tests {
     use crate::testing::*;
 
     const GROWTH: &str = "classicplus-050";
-    const ROCK: &str = "core-066"; // The Rock
-    const FIENDER: &str = "core-092"; // Felinor Fiender
 
     fn unit_id(s: &Scenario, player: PlayerId, lane: i32) -> String {
         s.unit(player, lane).map(|card| card.id).unwrap_or_default()

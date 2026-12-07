@@ -33,9 +33,7 @@ mod tests {
 
     const BOOM: &str = "classic-080";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const SHEEP: &str = "core-t-sheep"; // Sheep Token
-    const HIT_JOB: &str = "core-016";
-    const STOCKPILE: &str = "core-005";
+    const SHEEP: &str = "core-t-sheep";
 
     fn spare() -> Value {
         json!({ "hand": [STOCKPILE], "library": spare_library() })

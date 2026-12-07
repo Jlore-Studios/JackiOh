@@ -42,14 +42,11 @@ mod tests {
 
     const CHAOS: &str = "core-095"; // Call to Chaos (Core Edition): a Spell, Legendary, tag "Call to Chaos"
     const GOLEM: &str = "core-095-1"; // Chaos Golem: #95.1, Unit token
-    const RUSH_TOKEN: &str = "core-t-rush";
 
-    const MENACE: &str = "core-019";
     const JAMMED: &str = "core-036";
     const RENO: &str = "core-053";
     const FAUCI: &str = "core-091";
     const SAINTESS: &str = "core-081";
-    const TRUE_STRIKE: &str = "core-044";
     const STAND_IN: &str = "stand-in (1) 4/4 R12/12";
 
     const SEED: &str = "chaos-card";

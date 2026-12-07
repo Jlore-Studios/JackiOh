@@ -48,18 +48,16 @@ mod tests {
     use super::{script, script_v0_5_11o};
 
     const ECHO: &str = "classic-057";
-    const COIN: &str = "core-t-coin"; // The Coin
-    const WILDFIRE: &str = "classic-055"; // Book of Wildfire
-    const GRAND: &str = "classic-072"; // Grand Counterspell
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const RAPID: &str = "core-010"; // Rapid Replenish
-    const ARMOR: &str = "core-073"; // Anti-oneshot Armor
-    const ADAPTIVE: &str = "core-074"; // Adaptive UI
-    const REMINISCE: &str = "core-072"; // Reminisce
+    const COIN: &str = "core-t-coin";
+    const WILDFIRE: &str = "classic-055";
+    const GRAND: &str = "classic-072";
+    const RAPID: &str = "core-010";
+    const ARMOR: &str = "core-073";
+    const ADAPTIVE: &str = "core-074";
+    const REMINISCE: &str = "core-072";
     const DREAM: &str = "core-023"; // Reoccurring Dream: … End of turn: Return this to your hand.
-    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const PILE_ON: &str = "classic-060"; // Pile On
+    const SUPER_VIRUS: &str = "core-090-1";
+    const PILE_ON: &str = "classic-060";
     /// Pile On with C+ #39 Book Worm fused in, as R179 names it: a Spell, its first ingredient's type.
     const FUSED_PILE_ON: &str = "t-1:classic-060+classicplus-039";
 

@@ -123,8 +123,7 @@ mod tests {
     use crate::testing::*;
 
     const PORTAL: &str = "classicplus-029";
-    const MENACE: &str = "core-019";
-    const TOKEN: &str = "core-t-rush"; // Rush Token
+    const TOKEN: &str = "core-t-rush";
     const FUSED: &str = "t-1:core-012+core-025"; // R179
     type Entry = (&'static str, bool);
     const BOARD: [Entry; 5] = [

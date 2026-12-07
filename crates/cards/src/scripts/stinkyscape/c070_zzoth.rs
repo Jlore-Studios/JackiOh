@@ -91,9 +91,8 @@ mod tests {
 
     use super::ID;
 
-    const SAINTESS: &str = "core-081"; // Radiant Saintess
+    const SAINTESS: &str = "core-081";
     const CUBE: &str = "core-022"; // Carnivorous Cube: a Cry and a Death.
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token: a Cry and no Death.
 
     fn holding(radiant: bool, graveyard: Value, field: Value) -> Scenario {
         crate::scenario(json!({
@@ -103,7 +102,7 @@ mod tests {
     }
 
     const LAR: &str = "classicplus-076"; // Brother Lar: a Death that summons a Ping.
-    const PING: &str = "classicplus-076-1"; // Brother Ping
+    const PING: &str = "classicplus-076-1";
 
     fn pings(s: &Scenario) -> usize {
         (1..=5).filter_map(|lane| s.unit(P1, lane)).filter(|unit| unit.def_id == PING).count()

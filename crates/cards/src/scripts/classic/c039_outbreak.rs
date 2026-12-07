@@ -110,12 +110,11 @@ mod tests {
     use crate::testing::*;
 
     const OUTBREAK: &str = "classic-039";
-    const SLIME: &str = "classic-027"; // Pestilent Slime
-    const CHALICE: &str = "classic-087"; // Plague Chalice
-    const BILLY: &str = "classicplus-069"; // Buff Billy
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const PAWN: &str = "core-096"; // My Pawn
-    const GROOM: &str = "classicplus-002"; // Groom Shroom
+    const SLIME: &str = "classic-027";
+    const CHALICE: &str = "classic-087";
+    const BILLY: &str = "classicplus-069";
+    const PAWN: &str = "core-096";
+    const GROOM: &str = "classicplus-002";
     const ANCHOR: &str = "core-010";
     const X: &str = "core-020";
 

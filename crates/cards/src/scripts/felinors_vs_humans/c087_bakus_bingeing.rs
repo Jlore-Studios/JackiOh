@@ -66,7 +66,7 @@ mod tests {
     const FOUR: &str = "stand-in (4) Spell";
     const THREE: &str = "stand-in (3) 3/3";
     /// X Cost, spared by both clauses (R66).
-    const X_COST: &str = "core-074"; // Adaptive UI
+    const X_COST: &str = "core-074";
 
     const MANA: i32 = 10;
     const COST: i32 = 3;

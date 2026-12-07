@@ -29,11 +29,8 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const TRUE_STRIKE: &str = "core-044";
     const TWINSPELL: &str = "core-079";
-    const STOCKPILE: &str = "core-005";
     const BOOK_OF_HEAL: &str = "classic-003";
-    const HIT_JOB: &str = "core-016";
     const ECHOES: &str = "core-040";
     const BIG: &str = "core-025";
     const FILLER: &str = "core-008";

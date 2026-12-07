@@ -51,7 +51,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill
     const FILLER: &str = "stand-in (0) Spell";
 
     /// p1's graveyard holds two Spells; its Engine dies to p2's Hit Job.

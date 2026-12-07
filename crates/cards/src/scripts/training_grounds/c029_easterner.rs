@@ -45,9 +45,7 @@ mod tests {
 
     const EASTERNER: &str = super::ID;
     const LANE: i32 = super::LEFTMOST;
-    const BODY: &str = "core-008"; // Mr. Vanilla
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
+    const BODY: &str = "core-008";
     const FIELD_SPELL: &str = "core-064";
     const TRAP: &str = "core-060";
     const FLAGBEARER: &str = "classicplus-046"; // Felinor Flagbearer: Death: shuffle a Felinor Flagbearer Prime into your deck

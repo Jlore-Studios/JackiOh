@@ -39,9 +39,9 @@ mod tests {
     use crate::testing::*;
 
     const FAREWELL: &str = "stinkyscape-004-1";
-    const SHEEPLE: &str = "classic-082"; // Sheeople
-    const WELL: &str = "core-006"; // Mana Well
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot
+    const SHEEPLE: &str = "classic-082";
+    const WELL: &str = "core-006";
+    const HONEYPOT: &str = "core-060";
 
     fn farewell(radiant: bool) -> Value {
         json!({ "def": FAREWELL, "radiant": radiant })

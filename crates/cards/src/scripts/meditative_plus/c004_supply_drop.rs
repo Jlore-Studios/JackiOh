@@ -131,7 +131,6 @@ mod tests {
     use crate::testing::*;
 
     const FILLER: &str = "core-008";
-    const SOLARIUS: &str = "classicplus-038";
 
     fn library() -> Value {
         json!([FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER])

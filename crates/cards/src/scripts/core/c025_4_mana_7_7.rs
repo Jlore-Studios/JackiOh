@@ -19,8 +19,8 @@ mod tests {
     use crate::testing::*;
 
     const BIG: &str = "core-025";
-    const CUBE: &str = "core-022"; // Carnivorous Cube
-    const EXILER: &str = "core-034"; // Collateral Damage
+    const CUBE: &str = "core-022";
+    const EXILER: &str = "core-034";
 
     fn unit_view_of(s: &Scenario, player: PlayerId, lane: usize) -> Option<jackioh_engine::wire::view::UnitView> {
         let view = s.view(P1);

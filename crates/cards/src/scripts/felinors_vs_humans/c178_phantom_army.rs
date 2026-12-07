@@ -32,8 +32,7 @@ mod tests {
 
     use super::{ID, PHANTOM};
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const UNIT: &str = "core-008"; // Mr. Vanilla
+    const UNIT: &str = "core-008";
 
     fn cast(radiant: bool, seed: &str, field: Value) -> Scenario {
         let mut s = scenario(json!({

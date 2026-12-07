@@ -330,7 +330,7 @@ mod tests {
         const MR_TOKEN: &str = "core-015";
         /// K-Pop Fanatic (Core #50): 1/1 with a Cry; Radiant 2/2.
         const KPOP: &str = "core-050";
-        const SUPER_SENIOR: &str = "meditative-093-3"; // Growing Felinor Super Senior
+        const SUPER_SENIOR: &str = "meditative-093-3";
         #[test]
         fn targets_a_face_up_backrow_card_on_the_enemy_side() {
             let mut s = backrow_game("prestige-backrow", false);

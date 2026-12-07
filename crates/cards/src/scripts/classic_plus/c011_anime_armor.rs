@@ -38,17 +38,12 @@ mod tests {
     use crate::testing::*;
 
     const ANIME: &str = "classicplus-011";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const LUNAR: &str = "core-035"; // Lunar Eclipse
-    const TRUE_STRIKE: &str = "core-044"; // True Strike
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const JELLY_BEAN: &str = "core-027"; // Blood Ridden Glowy Jelly Bean
-    const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor
-    const BIG_MAX: &str = "classic-080"; // BOOM! Big Max
-    const SNAKE: &str = "classicplus-003"; // Second Amendment Snake
-    const VITAL_KILL: &str = "classic-029"; // Book of Vital Kill
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const SILENCE: &str = "classicplus-009"; // Silence
+    const JELLY_BEAN: &str = "core-027";
+    const ANTI_ONESHOT: &str = "core-073";
+    const BIG_MAX: &str = "classic-080";
+    const SNAKE: &str = "classicplus-003";
+    const VITAL_KILL: &str = "classic-029";
+    const SILENCE: &str = "classicplus-009";
     const FILLER: &str = "core-010";
 
     fn hero_hits(s: &Scenario, player: PlayerId) -> Vec<i32> {

@@ -59,17 +59,11 @@ mod tests {
     use crate::testing::*;
 
     const LOCKDOWN: &str = "classic-084";
-    const TOKEN_MAKER: &str = "core-015"; // Me and Mr Token
-    const DEFENDER: &str = "core-003"; // Right-house defender: Reborn
-    const CALL_TO_ARMS: &str = "core-069"; // Call to Arms
-    const HIT_JOB: &str = "core-016";
-    const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed
-    const COLLATERAL: &str = "core-034"; // Collateral Damage
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
-    const STOCKPILE: &str = "core-005";
+    const TOKEN_MAKER: &str = "core-015";
+    const CALL_TO_ARMS: &str = "core-069";
+    const MAGIC_JAMMED: &str = "core-036";
     const TIMMY: &str = "core-011";
-    const GRAND_COUNTERSPELL: &str = "classic-072"; // Grand Counterspell
+    const GRAND_COUNTERSPELL: &str = "classic-072";
 
     fn spare() -> Value {
         json!({ "hand": [STOCKPILE], "library": spare_library() })

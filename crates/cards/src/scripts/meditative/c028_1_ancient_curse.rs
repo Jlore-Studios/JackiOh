@@ -37,7 +37,7 @@ mod tests {
     use crate::testing::*;
 
     const CURSE: &str = "meditative-028-1";
-    const RESOURCES: &str = "classic-058"; // Common Resources
+    const RESOURCES: &str = "classic-058";
 
     fn damage_to(s: &Scenario, target: &str) -> Vec<i32> {
         collect_events!(s.events(), GameEvent::Damage { target_id, amount, .. } if target_id == target => *amount)

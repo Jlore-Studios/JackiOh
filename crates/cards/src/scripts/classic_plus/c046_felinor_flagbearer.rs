@@ -56,9 +56,7 @@ mod tests {
 
     const FLAG: &str = "classicplus-046";
     const PRIME: &str = "classicplus-046-1";
-    const DUPE: &str = "core-012"; // Duplicating Felinors
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const TRUE_STRIKE: &str = "core-044"; // True Strike
+    const DUPE: &str = "core-012";
 
     fn kinds(s: &Scenario, card: &str) -> Vec<String> {
         s.stats(card)

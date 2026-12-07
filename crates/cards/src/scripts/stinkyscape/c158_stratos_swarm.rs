@@ -57,10 +57,9 @@ mod tests {
     use crate::testing::*;
 
     const SWARM: &str = "stinkyscape-158";
-    const STRATOS: &str = "stinkyscape-068"; // Stratos
-    const HIT_JOB: &str = "core-016"; // Hit Job
+    const STRATOS: &str = "stinkyscape-068";
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5)
-    const WELL: &str = "core-006"; // Mana Well
+    const WELL: &str = "core-006";
     const SUMMONS: usize = 7;
 
     fn row(s: &Scenario) -> Vec<Option<String>> {

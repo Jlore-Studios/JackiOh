@@ -33,8 +33,6 @@ mod tests {
 
     use super::ID;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-
     fn played(radiant: bool, seed: &str, p1_rest: Value, p2_hand: Value) -> Scenario {
         let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
         hand.extend(p1_rest.as_array().cloned().unwrap_or_default());

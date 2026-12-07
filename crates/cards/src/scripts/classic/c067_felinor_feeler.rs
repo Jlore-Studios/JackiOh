@@ -38,12 +38,10 @@ mod tests {
     use crate::testing::*;
 
     const FEELER: &str = "classic-067";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const TIMMY: &str = "core-011"; // Tempo Timmy
+    const VANILLA: &str = "core-008";
+    const TIMMY: &str = "core-011";
     const PILLOW: &str = "core-065-1"; // Spikey Pillow: can't be in Defense Position
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const STOCKPILE: &str = "core-005";
-    const FIENDER: &str = "core-092"; // Felinor Fiender
 
     fn spare() -> Value {
         json!({ "hand": [STOCKPILE], "library": [VANILLA, VANILLA] })
