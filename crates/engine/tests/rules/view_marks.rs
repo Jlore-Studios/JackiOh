@@ -11,7 +11,7 @@ use jackioh_engine::effects::steal;
 use jackioh_engine::subsystems::combo_index::GRADES;
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{matches_object, new_game, put, sink_for, slot};
+use crate::rules::fixtures::harness::{matches_object, new_game, place, sink_for, slot};
 
 /// A test-only definition at catalog `index` (3701 on).
 fn def(name: &str, type_: &str, index: i32) -> CardDef {
@@ -120,18 +120,8 @@ mod r371_the_controllers_view_marks_a_face_down_trap_as_unrevealed {
     #[test]
     fn r371_a_face_down_trap_and_field_trap_read_in_full_by_their_controller_carry_unrevealed_true() {
         let mut state = game("r371-own");
-        put(
-            &mut state,
-            &trap().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
-        put(
-            &mut state,
-            &field_trap().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            json!({}),
-        );
+        place(&mut state, &trap().id, slot(PlayerId::P1, Row::Backrow, 1));
+        place(&mut state, &field_trap().id, slot(PlayerId::P1, Row::Backrow, 2));
 
         let mine = view_for(&state, PlayerId::P1).you.backrow;
         assert!(matches_object(
@@ -157,18 +147,8 @@ mod r371_the_controllers_view_marks_a_face_down_trap_as_unrevealed {
     #[test]
     fn r371_a_field_spell_and_a_field_trap_that_has_fired_are_public_so_neither_carries_the_mark() {
         let mut state = game("r371-public");
-        put(
-            &mut state,
-            &field_spell().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
-        let fired = put(
-            &mut state,
-            &field_trap().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            json!({}),
-        );
+        place(&mut state, &field_spell().id, slot(PlayerId::P1, Row::Backrow, 1));
+        let fired = place(&mut state, &field_trap().id, slot(PlayerId::P1, Row::Backrow, 2));
         find_instance_mut(&mut state, &fired.id)
             .expect("the fired trap")
             .face_up = Some(true);
@@ -191,12 +171,7 @@ mod r371_the_controllers_view_marks_a_face_down_trap_as_unrevealed {
     #[test]
     fn r371_r33_the_mark_follows_control_a_stolen_face_down_trap_is_unrevealed_for_its_thief() {
         let mut state = game("r371-steal");
-        let hidden = put(
-            &mut state,
-            &trap().id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            json!({}),
-        );
+        let hidden = place(&mut state, &trap().id, slot(PlayerId::P2, Row::Backrow, 1));
         assert_eq!(
             public_card(view_for(&state, PlayerId::P2).you.backrow.first()).unrevealed,
             Some(true)
@@ -240,12 +215,7 @@ mod r372_a_grades_letter_and_a_worded_value_travel_in_the_view {
     #[test]
     fn r372_counters_grade_letter_names_each_grade_1_6_as_e_d_c_b_a_s_on_both_seats() {
         let mut state = game("r372-letters");
-        let card = put(
-            &mut state,
-            &field_spell().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
+        let card = place(&mut state, &field_spell().id, slot(PlayerId::P1, Row::Backrow, 1));
         for (at, letter) in GRADES.iter().enumerate() {
             let grade = at as i32 + 1;
             find_instance_mut(&mut state, &card.id)
@@ -270,12 +240,7 @@ mod r372_a_grades_letter_and_a_worded_value_travel_in_the_view {
     #[test]
     fn r372_a_card_with_no_grade_counter_carries_neither_number_nor_letter() {
         let mut state = game("r372-none");
-        put(
-            &mut state,
-            &field_spell().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
+        place(&mut state, &field_spell().id, slot(PlayerId::P1, Row::Backrow, 1));
         assert_eq!(
             entry_json(&public_card(view_for(&state, PlayerId::P1).you.backrow.first()).counters),
             json!({})
@@ -285,12 +250,7 @@ mod r372_a_grades_letter_and_a_worded_value_travel_in_the_view {
     #[test]
     fn r372_preview_of_carries_a_values_display_word_and_drops_an_empty_one() {
         let mut state = game("r372-display");
-        put(
-            &mut state,
-            &worded().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
+        place(&mut state, &worded().id, slot(PlayerId::P1, Row::Backrow, 1));
         for viewer in [PlayerId::P1, PlayerId::P2] {
             let view = view_for(&state, viewer);
             let side = if viewer == PlayerId::P1 {

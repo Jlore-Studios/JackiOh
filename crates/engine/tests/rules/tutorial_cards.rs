@@ -16,7 +16,7 @@ use jackioh_engine::script::EngineSink;
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::{unit_def, vanilla_deck};
-use crate::rules::fixtures::harness::{act, both, put, setup_catalog, slot};
+use crate::rules::fixtures::harness::{act, both, place, setup_catalog, slot};
 
 const BARRED: PlayerId = PlayerId::P1;
 const OTHER: PlayerId = PlayerId::P2;
@@ -416,7 +416,7 @@ mod r2533000_a_seat_that_plays_only_the_tutorials_cards {
         let held: Vec<CardInstance> = [CORE_UNIT, TG_LEGENDARY, TG_COMMON]
             .into_iter()
             .enumerate()
-            .map(|(at, id)| put(&mut state, id, slot(BARRED, Row::Units, at as i32 + 1), json!({})))
+            .map(|(at, id)| place(&mut state, id, slot(BARRED, Row::Units, at as i32 + 1)))
             .collect();
         for unit in &held {
             assert!(

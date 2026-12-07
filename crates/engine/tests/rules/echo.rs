@@ -11,7 +11,7 @@ use jackioh_engine::modifiers::add_modifier;
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{
-    Bench, act, act_result, both, events_of_type, in_hand, new_game, put, slot,
+    Bench, act, act_result, both, events_of_type, in_hand, new_game, place, slot,
 };
 
 // Fixtures.
@@ -698,12 +698,7 @@ mod r30_r70_echo_and_twinspell_s6_3_s10_5_step_6 {
         // NOTE: §11 does not rule on this corner; reported, not decided here.
         let mut state = playing("r70-cast-permanent-full");
         for lane in 1..=UNIT_ZONES {
-            put(
-                &mut state,
-                &cast_unit().id,
-                slot(PlayerId::P1, Row::Units, lane),
-                Default::default(),
-            );
+            place(&mut state, &cast_unit().id, slot(PlayerId::P1, Row::Units, lane));
         }
         let card = hand_card(&mut state, &cast_unit().id, PlayerId::P1);
 
@@ -864,18 +859,8 @@ mod r3048002_a_card_that_keeps_its_targets_asks_none_for_its_echo_repeats {
     ) -> (ReduceResult, CardInstance, CardInstance) {
         let mut state = playing(seed);
         state.players.p1.mana.current = 4;
-        let hit = put(
-            &mut state,
-            &first.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let other = put(
-            &mut state,
-            &wall().id,
-            slot(PlayerId::P2, Row::Units, 2),
-            json!({}),
-        );
+        let hit = place(&mut state, &first.id, slot(PlayerId::P2, Row::Units, 1));
+        let other = place(&mut state, &wall().id, slot(PlayerId::P2, Row::Units, 2));
         pending_echo(&mut state, PlayerId::P1, echo);
         let card = hand_card(&mut state, &spell.id, PlayerId::P1);
         let played = act_result(
@@ -958,12 +943,7 @@ mod r3048002_a_card_that_keeps_its_targets_asks_none_for_its_echo_repeats {
     #[test]
     fn r3048002_r174_a_pick_that_died_and_came_back_by_reborn_is_not_hit_again() {
         let mut state = playing("r3048002-reborn");
-        let pawn = put(
-            &mut state,
-            &pawn().id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        let pawn = place(&mut state, &pawn().id, slot(PlayerId::P2, Row::Units, 1));
         find_instance_mut(&mut state, &pawn.id)
             .expect("the pawn stands")
             .granted_keywords
@@ -989,12 +969,7 @@ mod r3048002_a_card_that_keeps_its_targets_asks_none_for_its_echo_repeats {
     #[test]
     fn r3048002_a_cast_keeps_its_pick_too() {
         let mut state = playing("r3048002-cast");
-        let wall = put(
-            &mut state,
-            &wall().id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        let wall = place(&mut state, &wall().id, slot(PlayerId::P2, Row::Units, 1));
         pending_echo(&mut state, PlayerId::P1, 2);
         let card = hand_card(&mut state, &keeps().id, PlayerId::P1);
         let mut bench = Bench::new(&state);

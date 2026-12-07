@@ -9,7 +9,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::harness::{
-    in_hand, json_of, live, live_mut, matches_object, new_game, put, set_library, slot, spread,
+    in_hand, json_of, live, live_mut, matches_object, new_game, place, set_library, slot, spread,
 };
 
 // Fixtures
@@ -257,34 +257,22 @@ mod view_for_10_8_m3_t6 {
         let library_ids: Vec<String> = d.secret_library.iter().map(|def| def.id.clone()).collect();
         let their_library = set_library(&mut state, PlayerId::P2, &library_ids);
         let their_traps = [
-            put(
-                &mut state,
-                &d.secret_trap.id,
-                slot(PlayerId::P2, Row::Backrow, 1),
-                Default::default(),
-            ),
-            put(
+            place(&mut state, &d.secret_trap.id, slot(PlayerId::P2, Row::Backrow, 1)),
+            place(
                 &mut state,
                 &d.secret_field_trap.id,
                 slot(PlayerId::P2, Row::Backrow, 2),
-                Default::default(),
             ),
         ];
         assert_eq!(their_hand.len(), HAND_CAP as usize);
 
         // Public things too, or an empty view would pass.
         let my_hand = in_hand(&mut state, &plain.id, PlayerId::P1, 3);
-        let their_unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            Default::default(),
-        );
-        let their_field = put(
+        let their_unit = place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
+        let their_field = place(
             &mut state,
             &d.public_field.id,
             slot(PlayerId::P2, Row::Backrow, 3),
-            Default::default(),
         );
 
         // §10.3's events are filtered like the zones: a `drawn` of a card now in p2's hand hides it from p1
@@ -507,23 +495,16 @@ mod view_for_10_8_m3_t6 {
     fn r351_a_face_down_trap_shows_its_cost_to_both_players_and_its_controllers_view_marks_it_unrevealed() {
         let d = defs();
         let mut state = game("face-down-cost");
-        let trap = put(
-            &mut state,
-            &d.secret_trap.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
-        let field_trap = put(
+        let trap = place(&mut state, &d.secret_trap.id, slot(PlayerId::P2, Row::Backrow, 1));
+        let field_trap = place(
             &mut state,
             &d.secret_field_trap.id,
             slot(PlayerId::P2, Row::Backrow, 2),
-            Default::default(),
         );
-        let field = put(
+        let field = place(
             &mut state,
             &d.public_field.id,
             slot(PlayerId::P2, Row::Backrow, 3),
-            Default::default(),
         );
 
         let mine = json_of(view_for(&state, PlayerId::P1));
@@ -574,23 +555,16 @@ mod view_for_10_8_m3_t6 {
     fn section_10_8_makes_a_backrow_field_spell_public_and_a_backrow_trap_unknown_to_the_opponent() {
         let d = defs();
         let mut state = game("backrow-types");
-        let field = put(
+        let field = place(
             &mut state,
             &d.public_field.id,
             slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
         );
-        let trap = put(
-            &mut state,
-            &d.secret_trap.id,
-            slot(PlayerId::P2, Row::Backrow, 2),
-            Default::default(),
-        );
-        let field_trap = put(
+        let trap = place(&mut state, &d.secret_trap.id, slot(PlayerId::P2, Row::Backrow, 2));
+        let field_trap = place(
             &mut state,
             &d.secret_field_trap.id,
             slot(PlayerId::P2, Row::Backrow, 3),
-            Default::default(),
         );
         live_mut(&mut state, &trap.id).counters.grade = Some(2);
 
@@ -653,12 +627,7 @@ mod view_for_10_8_m3_t6 {
      {
         let d = defs();
         let mut state = game("r33-steal");
-        let hidden = put(
-            &mut state,
-            &d.secret_trap.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        let hidden = place(&mut state, &d.secret_trap.id, slot(PlayerId::P2, Row::Backrow, 1));
 
         // Before the steal: p2 reads it; p1 sees a marker, no id.
         expect_match(
@@ -702,11 +671,10 @@ mod view_for_10_8_m3_t6 {
     fn r33_a_field_trap_that_has_fired_is_face_up_to_both_players() {
         let d = defs();
         let mut state = game("r33-fired");
-        let fired = put(
+        let fired = place(
             &mut state,
             &d.secret_field_trap.id,
             slot(PlayerId::P2, Row::Backrow, 2),
-            Default::default(),
         );
         assert_eq!(
             json_of(view_for(&state, PlayerId::P1))["opponent"]["backrow"][1],
@@ -801,12 +769,7 @@ mod view_for_10_8_m3_t6 {
     fn r13_section_3_2_a_stack_pile_shows_its_top_card_and_a_count_never_a_buried_cards_identity() {
         let d = defs();
         let mut state = game("stack");
-        let buried = put(
-            &mut state,
-            &d.secret_buried.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            Default::default(),
-        );
+        let buried = place(&mut state, &d.secret_buried.id, slot(PlayerId::P2, Row::Units, 1));
         let mut top = new_instance(
             &mut state,
             &d.stack_top.id,
@@ -1328,12 +1291,7 @@ mod r169_view_for_player_modifiers_10_1_10_3_modifier_changed {
         let mut state = game("modifiers-source");
         // #79 Twinspell keeps its installer's instance (R30): make it p2's face-down trap, so a leak is
         // unmistakable.
-        let trap = put(
-            &mut state,
-            &d.secret_trap.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        let trap = place(&mut state, &d.secret_trap.id, slot(PlayerId::P2, Row::Backrow, 1));
         install(
             &mut state,
             PlayerId::P2,

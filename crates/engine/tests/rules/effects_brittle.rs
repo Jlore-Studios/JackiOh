@@ -6,7 +6,7 @@ use jackioh_engine::effects::{gain_brittle, give_brittle, lower_brittle};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
-use crate::rules::fixtures::harness::{in_hand, put, set_library, slot};
+use crate::rules::fixtures::harness::{in_hand, place, set_library, slot};
 use crate::rules::fixtures::instance_data::{brittle_trap, brittle_unit, instance_game};
 
 fn game() -> GameState {
@@ -67,12 +67,7 @@ mod b3_3_rule_4_give_and_gain_r385 {
     #[test]
     fn r385_give_brittle_n_sets_the_count_to_n_from_now_whatever_the_card_had() {
         let mut state = game();
-        let unit = put(
-            &mut state,
-            &brittle_unit.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = place(&mut state, &brittle_unit.id, slot(PlayerId::P1, Row::Units, 1));
         assert_eq!(
             brittle_of(&state, &unit.id),
             Some(BrittleCounter {
@@ -105,12 +100,7 @@ mod b3_3_rule_4_give_and_gain_r385 {
     #[test]
     fn r385_gain_n_adds_to_the_count_in_force_and_keeps_when_it_started() {
         let mut state = game();
-        let unit = put(
-            &mut state,
-            &brittle_unit.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = place(&mut state, &brittle_unit.id, slot(PlayerId::P1, Row::Units, 1));
         state.turn = 8;
         let self_ = find_instance(&state, &unit.id).cloned();
         run(
@@ -187,18 +177,8 @@ mod b3_3_rule_4_give_and_gain_r385 {
     #[test]
     fn r440_over_a_scope_a_card_of_a_hidden_pile_takes_its_count_silently_a_public_one_is_reported() {
         let mut state = game();
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let trap = put(
-            &mut state,
-            &brittle_trap.id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
+        let unit = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
+        let trap = place(&mut state, &brittle_trap.id, slot(PlayerId::P1, Row::Backrow, 1));
         let hand = in_hand(&mut state, &plain.id, PlayerId::P1, 3);
         let events = run(
             &mut state,
@@ -276,12 +256,7 @@ mod r1861001_lower_brittle {
     #[test]
     fn r1861001_lower_brittle_crumbles_at_0_and_leaves_the_card_spent() {
         let mut state = game();
-        let unit = put(
-            &mut state,
-            &brittle_unit.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = place(&mut state, &brittle_unit.id, slot(PlayerId::P1, Row::Units, 1));
         let events = lower(&mut state, &unit.id);
         assert_eq!(
             as_json(&events),
@@ -314,12 +289,7 @@ mod r1861001_lower_brittle {
     #[test]
     fn r1861001_a_card_with_no_count_in_force_has_none_to_lower() {
         let mut state = game();
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
         assert_eq!(lower(&mut state, &unit.id), Vec::<GameEvent>::new());
         assert_eq!(brittle_of(&state, &unit.id), None);
         assert!(!brittle_spent(

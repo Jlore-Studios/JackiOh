@@ -32,7 +32,7 @@ use crate::rules::fixtures::aura_deaths::{aura_board, register_sweeper, stack_on
 use crate::rules::fixtures::catalog::{spell_def, vanilla_deck};
 use crate::rules::fixtures::combat::{big_body, cleaver, plain};
 use crate::rules::fixtures::combat_reactions::{POOL, register_e6_fixtures};
-use crate::rules::fixtures::harness::{act_ok, both, new_game, put, setup_catalog, slot};
+use crate::rules::fixtures::harness::{act_ok, both, new_game, place, setup_catalog, slot};
 use crate::rules::fixtures::stinkyscape_verbs::{WARP, register_stinkyscape_verbs};
 
 /// p1's first main phase, past both mulligans: nothing owed, no prompt open.
@@ -221,7 +221,7 @@ fn i6_a_hook_marker_naming_a_readable_card_s_former_definition_hides_nothing() {
         .expect("a p1 library card p2 holds no copy of");
     // A face-up Unit whose hook began as `secret` (since changed by a Fuse or Transform), named only by its
     // marker (R2783000).
-    let public = put(&mut state, "fx-30", slot(P1, Row::Units, 1), json!({}));
+    let public = place(&mut state, "fx-30", slot(P1, Row::Units, 1));
     assert_ne!(public.def_id, secret);
     state.applied.push(AppliedAction {
         nonce: "i6-hook-marker".to_string(),
@@ -251,8 +251,8 @@ fn i6_a_hook_marker_naming_a_readable_card_s_former_definition_hides_nothing() {
 
 fn exertion_state(seed: &str, attacker_def: &str) -> (GameState, String, String) {
     let mut state = playing(seed);
-    let attacker = put(&mut state, attacker_def, slot(P1, Row::Units, 1), json!({}));
-    let defender = put(&mut state, "fx-21", slot(P2, Row::Units, 1), json!({}));
+    let attacker = place(&mut state, attacker_def, slot(P1, Row::Units, 1));
+    let defender = place(&mut state, "fx-21", slot(P2, Row::Units, 1));
     (state, attacker.id, defender.id)
 }
 
@@ -559,7 +559,7 @@ fn i12_a_declaration_after_a_noop_kill_hook_does_not_erase_a_spent_switch() {
 #[test]
 fn i12_a_confirmed_refresh_used_by_an_r1202_substitute_is_clean() {
     let (mut state, declarer_id, defender_id) = exertion_state("i12-r1202-refresh", "fx-1");
-    let substitute = put(&mut state, "fx-2", slot(P1, Row::Units, 2), json!({}));
+    let substitute = place(&mut state, "fx-2", slot(P1, Row::Units, 2));
     register_refresh_after_attack("fx-1");
     let mut monitor = create_invariant_monitor(&state);
     let switch = ActionBody::SwitchPosition {
@@ -1109,8 +1109,8 @@ fn only(found: &[String], id: &str, cites: &[&str]) {
 #[test]
 fn i16_a_game_with_cards_in_every_pile_and_on_both_boards_is_clean() {
     let mut state = playing("i16-clean");
-    put(&mut state, "fx-1", slot(P1, Row::Units, 1), json!({}));
-    put(&mut state, "fx-21", slot(P2, Row::Units, 2), json!({}));
+    place(&mut state, "fx-1", slot(P1, Row::Units, 1));
+    place(&mut state, "fx-21", slot(P2, Row::Units, 2));
     let dead = new_instance(&mut state, "fx-2", P1, Zone::Graveyard { player: P1 });
     state.players[P1].graveyard.push(dead);
     let gone = new_instance(&mut state, "fx-22", P2, Zone::Exile { player: P2 });
@@ -1129,7 +1129,7 @@ fn i16_a_hand_card_whose_zone_says_graveyard_is_one_zone_drift() {
 #[test]
 fn i16_a_field_card_controlled_from_the_other_seat_is_one_controller_drift() {
     let mut state = playing("i16-controller");
-    let unit = put(&mut state, "fx-1", slot(P1, Row::Units, 1), json!({}));
+    let unit = place(&mut state, "fx-1", slot(P1, Row::Units, 1));
     find_instance_mut(&mut state, &unit.id)
         .expect("the unit")
         .controller = P2;
@@ -1333,7 +1333,7 @@ fn i17(state: &GameState, events: &[GameEvent]) -> Vec<String> {
 /// p1's first main phase, a 2/2 `fx-1` in p1's unit zone 1 with `taken` damage; its id.
 fn hurt(seed: &str, taken: i32) -> (GameState, String) {
     let mut state = playing(seed);
-    let unit = put(&mut state, "fx-1", slot(P1, Row::Units, 1), json!({}));
+    let unit = place(&mut state, "fx-1", slot(P1, Row::Units, 1));
     find_instance_mut(&mut state, &unit.id).expect("the unit").damage = taken;
     (state, unit.id)
 }
@@ -1411,7 +1411,7 @@ fn i17_a_dead_unit_waits_for_an_open_prompt_the_mulligans_and_a_game_over() {
     // Open mulligans (§10.6, R265).
     let mut mulligan = begin_game(&new_game("i17-wait", None)).state;
     assert!(mulligan.mulligan.is_some());
-    let unit = put(&mut mulligan, "fx-1", slot(P1, Row::Units, 1), json!({}));
+    let unit = place(&mut mulligan, "fx-1", slot(P1, Row::Units, 1));
     find_instance_mut(&mut mulligan, &unit.id)
         .expect("the unit")
         .damage = 2;
@@ -1508,7 +1508,7 @@ fn i17_a_unit_in_defense_while_an_aura_bars_it_is_one_forbidden_defense() {
     let (mut state, id) = defending("i17-defense-warp", None);
     // After `playing`: registering re-runs `setup_catalog`, adding the Warp fixture.
     register_stinkyscape_verbs();
-    put(&mut state, WARP, slot(P1, Row::Backrow, 1), json!({}));
+    place(&mut state, WARP, slot(P1, Row::Backrow, 1));
     only(&i17(&state, &[]), &id, &["forbidden Defense", "R1849006"]);
 }
 
@@ -1531,8 +1531,8 @@ fn i18_board(seed: &str) -> (GameState, String, String) {
     state.active = P1;
     state.phase = Phase::Main;
     state.players[P1].auto_end_turn = Some(false);
-    let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
-    let defender = put(&mut state, &big_body.id, slot(P2, Row::Units, 1), json!({}));
+    let attacker = place(&mut state, &plain.id, slot(P1, Row::Units, 1));
+    let defender = place(&mut state, &big_body.id, slot(P2, Row::Units, 1));
     (state, attacker.id, defender.id)
 }
 
@@ -2325,7 +2325,7 @@ fn r4221004_i18_an_attack_on_a_reflector_into_the_attacker_s_pool_is_not_judged(
 
     let (mut state, attacker, defender) = i18_board("r4221004-i18-pool");
     register_e6_fixtures();
-    put(&mut state, POOL, slot(P1, Row::Backrow, 1), json!({}));
+    place(&mut state, POOL, slot(P1, Row::Backrow, 1));
     reflector();
     assert_eq!(
         judged_drift(&state, &attacker, &defender),
@@ -2390,11 +2390,10 @@ fn r5344005_i18_an_attack_that_summons_joiners_is_not_judged() {
     crate::rules::fixtures::mb22::register();
     state.players[P1].hand.clear();
     state.players[P1].library.clear();
-    let prime = put(
+    let prime = place(
         &mut state,
         &crate::rules::fixtures::mb22::prime.id,
         slot(P1, Row::Units, 2),
-        json!({}),
     );
     assert_eq!(
         judged_drift(&state, &prime.id, &defender),
@@ -2415,7 +2414,7 @@ fn r4318000_r4379000_i18_an_attack_whose_settled_deaths_bring_a_card_in_is_not_j
     ] {
         let (mut state, attacker, defender) = i18_board(seed);
         register_sweeper(&plain.id);
-        put(&mut state, under, slot(P2, Row::Units, 2), json!({}));
+        place(&mut state, under, slot(P2, Row::Units, 2));
         stack_on(&mut state, top, slot(P2, Row::Units, 2));
         let (count, found) = judged_drift(&state, &attacker, &defender);
         assert_eq!(count, judged, "{seed}: {found:?}");
@@ -2501,16 +2500,16 @@ fn r4379000_i18_judges_an_attack_past_a_reborn_return() {
 /// the cleaver, the 3/1 and lane 3's 5/10.
 fn i18_cleave_board(seed: &str) -> (GameState, String, String, String) {
     let (mut state, _, _) = i18_board(seed);
-    let striker = put(&mut state, &cleaver.id, slot(P1, Row::Units, 2), json!({}));
+    let striker = place(&mut state, &cleaver.id, slot(P1, Row::Units, 2));
     find_instance_mut(&mut state, &striker.id)
         .expect("on the field")
         .granted_keywords
         .push(Keyword::Trample);
-    let target = put(&mut state, &plain.id, slot(P2, Row::Units, 2), json!({}));
+    let target = place(&mut state, &plain.id, slot(P2, Row::Units, 2));
     find_instance_mut(&mut state, &target.id)
         .expect("on the field")
         .damage = 2;
-    let beside = put(&mut state, &big_body.id, slot(P2, Row::Units, 3), json!({}));
+    let beside = place(&mut state, &big_body.id, slot(P2, Row::Units, 3));
     (state, striker.id, target.id, beside.id)
 }
 
@@ -2627,7 +2626,7 @@ fn bounced_event(id: &str, def_id: &str, owner: &str) -> GameEvent {
 
 /// R5359000: a plain `fx-1` put in p1's unit zone `lane`, grown GIGA by a keeping Fuse: its id.
 fn grown_giga(state: &mut GameState, lane: i32) -> String {
-    let id = put(state, "fx-1", slot(P1, Row::Units, lane), json!({})).id;
+    let id = place(state, "fx-1", slot(P1, Row::Units, lane)).id;
     find_instance_mut(state, &id).expect("the kept card").giga = Some(true);
     id
 }
@@ -2680,7 +2679,7 @@ mod i19 {
 
     /// `def_id` put Dormant at `at`, two turns left: its id.
     fn put_dormant(state: &mut GameState, def_id: &str, at: zones::ZoneSlot) -> String {
-        let card = put(state, def_id, at, json!({}));
+        let card = place(state, def_id, at);
         find_instance_mut(state, &card.id).expect("the permanent").slumber = Some(Slumber { turns: Some(2) });
         card.id
     }
@@ -3137,7 +3136,7 @@ mod i19 {
         let (before, hull) = dormant_board("r5359001-i19-hull");
         let mut after = before.clone();
         find_instance_mut(&mut after, &hull).expect("the hull").giga = Some(true);
-        let other = put(&mut after, "fx-2", slot(P1, Row::Units, 3), json!({})).id;
+        let other = place(&mut after, "fx-2", slot(P1, Row::Units, 3)).id;
         let docked: GameEvent = json_as(json!({
             "type": "starshipFused",
             "player": "p2",
@@ -3168,7 +3167,7 @@ mod i19 {
         let (before, hull) = dormant_board("r5575003-i19-hull");
         let mut after = before.clone();
         find_instance_mut(&mut after, &hull).expect("the hull").giga = Some(true);
-        let other = put(&mut after, "fx-2", slot(P1, Row::Units, 3), json!({})).id;
+        let other = place(&mut after, "fx-2", slot(P1, Row::Units, 3)).id;
         let docked: GameEvent = json_as(json!({
             "type": "starshipFused",
             "player": "p2",
@@ -3797,7 +3796,7 @@ mod i19 {
     #[test]
     fn r4524002_a_unit_running_a_copied_board_sweep_is_read_as_a_sweep_as_the_step_begins() {
         let (mut state, _) = dormant_board("r4524002");
-        let copier = put(&mut state, "fx-22", slot(P2, Row::Units, 2), json!({})).id;
+        let copier = place(&mut state, "fx-22", slot(P2, Row::Units, 2)).id;
         let copying = |state: &mut GameState, copy: Option<&str>| -> bool {
             let card = find_instance_mut(state, &copier).expect("the copier");
             card.memory.clear();
@@ -3822,8 +3821,8 @@ mod i19 {
     fn r4454003_a_fuse_passes_a_dormant_ingredient_or_target_by() {
         let (before, dormant) = dormant_board("r4454003");
         let mut state = before.clone();
-        let awake = put(&mut state, "fx-22", slot(P2, Row::Units, 2), json!({})).id;
-        let played = put(&mut state, "fx-1", slot(P1, Row::Units, 1), json!({})).id;
+        let awake = place(&mut state, "fx-22", slot(P2, Row::Units, 2)).id;
+        let played = place(&mut state, "fx-1", slot(P1, Row::Units, 1)).id;
         // Onto the Dormant card alone nothing happens, as onto an Immutable one (R23, R61).
         let mut onto = state.clone();
         let only_dormant = fuse_cards(json_as(json!({
@@ -3871,7 +3870,7 @@ mod i19 {
             printed: None,
         };
         let mut state = playing("r4454004");
-        let id = put(&mut state, "fx-21", slot(P2, Row::Units, 1), json!({})).id;
+        let id = place(&mut state, "fx-21", slot(P2, Row::Units, 1)).id;
         find_instance_mut(&mut state, &id).expect("the card").brittle = Some(brittle);
         let mut dormant = state.clone();
         find_instance_mut(&mut dormant, &id).expect("the card").slumber = Some(Slumber { turns: Some(3) });
@@ -3908,7 +3907,7 @@ mod i19 {
 
         // A Burn waits on a Dormant card past the turn's end, dealt and removed once awake.
         let mut burning = playing("r4454004-burn");
-        let id = put(&mut burning, "fx-21", slot(P2, Row::Units, 1), json!({})).id;
+        let id = place(&mut burning, "fx-21", slot(P2, Row::Units, 1)).id;
         find_instance_mut(&mut burning, &id)
             .expect("the card")
             .counters
@@ -3939,7 +3938,7 @@ mod i19 {
     #[test]
     fn r4454005_the_switch_out_of_defense_passes_a_dormant_card_by_until_it_awakens() {
         let mut state = playing("r4454005");
-        let id = put(&mut state, "fx-21", slot(P2, Row::Units, 1), json!({})).id;
+        let id = place(&mut state, "fx-21", slot(P2, Row::Units, 1)).id;
         let card = find_instance_mut(&mut state, &id).expect("the card");
         card.position = Some(Position::Def);
         card.granted_keywords = vec![json_as(json!({ "kind": "Indestructible" }))];
@@ -4059,7 +4058,7 @@ mod i20 {
     fn i20_a_fresh_summon_anchors_at_zero() {
         let start = playing("i20-summon");
         let mut state = start.clone();
-        let id = put(&mut state, "fx-1", slot(P1, Row::Units, 1), json!({})).id;
+        let id = place(&mut state, "fx-1", slot(P1, Row::Units, 1)).id;
         let arrival = summoned(&id, Value::Null);
         assert!(i20(&start, std::slice::from_ref(&arrival), &state).is_empty());
         let hurt_on_arrival = with_damage(&state, &id, 2);
@@ -4237,7 +4236,7 @@ mod i21 {
     /// p1's first main phase, an immune stand-in in p2's unit zone 1: its id.
     fn immune_board(seed: &str) -> (GameState, String) {
         let mut state = playing(seed);
-        let id = put(&mut state, IMMUNE, slot(P2, Row::Units, 1), json!({})).id;
+        let id = place(&mut state, IMMUNE, slot(P2, Row::Units, 1)).id;
         (state, id)
     }
 
@@ -4359,8 +4358,8 @@ mod i21 {
         }
         // Two immune Units reached are two findings; a plain one is none.
         let mut two = state.clone();
-        let other = put(&mut two, IMMUNE, slot(P1, Row::Units, 2), json!({})).id;
-        let plain_id = put(&mut two, PLAIN, slot(P2, Row::Units, 3), json!({})).id;
+        let other = place(&mut two, IMMUNE, slot(P1, Row::Units, 2)).id;
+        let plain_id = place(&mut two, PLAIN, slot(P2, Row::Units, 3)).id;
         let found = i21(
             &two,
             &[marker(SPELL), buffed(&id), buffed(&other), buffed(&plain_id)],
@@ -4468,7 +4467,7 @@ mod i21 {
     #[test]
     fn i21_a_unit_whose_immunity_the_step_took_is_not_judged() {
         let mut before = playing("i21-taken");
-        let id = put(&mut before, PLAIN, slot(P2, Row::Units, 1), json!({})).id;
+        let id = place(&mut before, PLAIN, slot(P2, Row::Units, 1)).id;
         find_instance_mut(&mut before, &id)
             .expect("the Unit")
             .granted_keywords = vec![Keyword::ImmuneToSpells];
@@ -4642,7 +4641,7 @@ mod i21 {
     fn i21_a_spell_set_face_down_runs_as_a_trap_as_it_is_set_and_as_it_reveals() {
         let (before, id) = immune_board("i21-set");
         let mut set = before.clone();
-        let card = put(&mut set, SPELL, slot(P1, Row::Backrow, 1), json!({}));
+        let card = place(&mut set, SPELL, slot(P1, Row::Backrow, 1));
         find_instance_mut(&mut set, &card.id)
             .expect("the set Spell")
             .set_as = Some(SetAs {
@@ -4710,7 +4709,7 @@ mod i21 {
     #[test]
     fn r5359001_a_giga_growth_bounces_an_immune_unit_and_i21_allows_it() {
         let mut state = playing("r5359001-i21");
-        let id = put(&mut state, IMMUNE, slot(P1, Row::Units, 2), json!({})).id;
+        let id = place(&mut state, IMMUNE, slot(P1, Row::Units, 2)).id;
         let before = state.clone();
         let mut after = moved(&before, &id, OffFieldZone::Hand);
         let kept = grown_giga(&mut after, 1);
@@ -4776,7 +4775,7 @@ mod i21 {
         snapshotted.board_history = None;
         record_board_snapshot(&mut snapshotted);
         let mut restored_before = snapshotted.clone();
-        let later = put(&mut restored_before, IMMUNE, slot(P2, Row::Units, 1), json!({})).id;
+        let later = place(&mut restored_before, IMMUNE, slot(P2, Row::Units, 1)).id;
         let mut restored = restored_before.clone();
         let rollback = roll_back(RollBackArgs {
             turns_ago: 0,
@@ -5083,14 +5082,14 @@ mod i21 {
         // p1's "Evolves when all your unit zones are full" Unit, Immune to Spells, one zone short.
         let mut state = playing("r4623000");
         register_evolution_fixtures();
-        let id = put(&mut state, FULL, slot(P1, Row::Units, 1), json!({})).id;
+        let id = place(&mut state, FULL, slot(P1, Row::Units, 1)).id;
         find_instance_mut(&mut state, &id)
             .expect("the evolving Unit")
             .granted_keywords
             .push(Keyword::ImmuneToSpells);
-        let beside = put(&mut state, PLAIN, slot(P1, Row::Units, 2), json!({})).id;
+        let beside = place(&mut state, PLAIN, slot(P1, Row::Units, 2)).id;
         for lane in 3..UNIT_ZONES {
-            put(&mut state, PLAIN, slot(P1, Row::Units, lane), json!({}));
+            place(&mut state, PLAIN, slot(P1, Row::Units, lane));
         }
         // A Spell's summon fills the row; the settled state check evolves the Unit by its own condition
         // (R3536001), its `evolved` unmarked in the Spell's run.
@@ -5137,13 +5136,13 @@ mod i21 {
         // once a Spell's summon fills the row.
         let mut state = playing("r5297000");
         register_evolution_fixtures();
-        let id = put(&mut state, FULL, slot(P1, Row::Units, 1), json!({})).id;
+        let id = place(&mut state, FULL, slot(P1, Row::Units, 1)).id;
         find_instance_mut(&mut state, &id)
             .expect("the evolving Unit")
             .granted_keywords
             .push(Keyword::ImmuneToSpells);
         for lane in 2..UNIT_ZONES {
-            put(&mut state, PLAIN, slot(P1, Row::Units, lane), json!({}));
+            place(&mut state, PLAIN, slot(P1, Row::Units, lane));
         }
         let mut after = state.clone();
         let mut events = vec![marker(SPELL)];
@@ -5941,7 +5940,7 @@ mod i21 {
         };
         let board = |def_id: &str, seed: &str| {
             let mut state = playing(seed);
-            let id = put(&mut state, def_id, slot(P2, Row::Units, 1), json!({})).id;
+            let id = place(&mut state, def_id, slot(P2, Row::Units, 1)).id;
             let buff = timed(&state, 1);
             find_instance_mut(&mut state, &id).expect("the Unit").timed_buffs = Some(vec![buff]);
             // The Spell's new grant holds the Unit immune.
@@ -6036,9 +6035,9 @@ mod i21 {
         register_run_record_fixtures();
         let shield = run_record::shield.id.as_str();
         let shields: Vec<String> = [1, 2]
-            .map(|lane| put(&mut state, shield, slot(P2, Row::Backrow, lane), json!({})).id)
+            .map(|lane| place(&mut state, shield, slot(P2, Row::Backrow, lane)).id)
             .to_vec();
-        let id = put(&mut state, PLAIN, slot(P2, Row::Units, 1), json!({})).id;
+        let id = place(&mut state, PLAIN, slot(P2, Row::Units, 1)).id;
         let mut after = state.clone();
         for card in &shields {
             after = moved(&after, card, OffFieldZone::Exile);
@@ -6118,12 +6117,7 @@ mod i21 {
     #[test]
     fn r5432000_a_spell_s_on_play_hook_reaches_an_immune_unit() {
         let (mut s, id) = reach_board(json!([plain.id]));
-        put(
-            s.state_mut(),
-            &run_record::on_play.id,
-            slot(P1, Row::Backrow, 1),
-            json!({}),
-        );
+        place(s.state_mut(), &run_record::on_play.id, slot(P1, Row::Backrow, 1));
         let found = i21_of(&mut s, |s| {
             s.play(plain.id.as_str(), json!({ "zone": 2 }));
         });
@@ -6202,7 +6196,7 @@ mod i22 {
 
     /// An `fx-1` put at `player`'s unit zone `lane`, with `keyword`.
     fn granted(state: &mut GameState, player: PlayerId, lane: i32, keyword: Keyword) -> CardInstance {
-        let card = put(state, "fx-1", slot(player, Row::Units, lane), json!({}));
+        let card = place(state, "fx-1", slot(player, Row::Units, lane));
         let live = find_instance_mut(state, &card.id).expect("the unit");
         live.granted_keywords.push(keyword);
         live.clone()
@@ -6210,7 +6204,7 @@ mod i22 {
 
     /// An `fx-21` put Dormant at p2's unit zone `lane`, two turns left.
     fn dormant(state: &mut GameState, lane: i32) -> CardInstance {
-        let card = put(state, "fx-21", slot(P2, Row::Units, lane), json!({}));
+        let card = place(state, "fx-21", slot(P2, Row::Units, lane));
         let live = find_instance_mut(state, &card.id).expect("the unit");
         live.slumber = Some(Slumber { turns: Some(2) });
         live.clone()
@@ -6281,7 +6275,7 @@ mod i22 {
         let mut state = board("i22-field-spell");
         let evasive = granted(&mut state, P2, 1, Keyword::Evasive);
         let immune = granted(&mut state, P2, 2, Keyword::ImmuneToSpells);
-        let field = put(&mut state, &PA.field.id, slot(P1, Row::Backrow, 1), json!({}));
+        let field = place(&mut state, &PA.field.id, slot(P1, Row::Backrow, 1));
         let found = drawn(&state, Some(&field), TargetDrawBy::Mayor, &[at(&evasive)]);
         only(&found, &evasive.id, &[&field.id, "R4353002", "R1200"]);
         assert!(drawn(&state, Some(&field), TargetDrawBy::Mayor, &[at(&immune)]).is_empty());
@@ -6318,20 +6312,10 @@ mod i22 {
         let evasive = granted(&mut state, P2, 1, Keyword::Evasive);
         let immune = granted(&mut state, P2, 2, Keyword::ImmuneToSpells);
         let zapper = one(&mut state, &PA.zapper.id);
-        let trap = put(
-            &mut state,
-            &PA.hidden_trap.id,
-            slot(P1, Row::Backrow, 1),
-            json!({}),
-        );
-        let field_trap = put(
-            &mut state,
-            &PA.hidden_field_trap.id,
-            slot(P1, Row::Backrow, 2),
-            json!({}),
-        );
+        let trap = place(&mut state, &PA.hidden_trap.id, slot(P1, Row::Backrow, 1));
+        let field_trap = place(&mut state, &PA.hidden_field_trap.id, slot(P1, Row::Backrow, 2));
         // An Animated Field Spell in a unit zone aims as the Unit it is there (R383).
-        let mut animated = put(&mut state, &PA.field.id, slot(P1, Row::Backrow, 3), json!({}));
+        let mut animated = place(&mut state, &PA.field.id, slot(P1, Row::Backrow, 3));
         animated.zone = Zone::Field {
             player: P1,
             row: Row::Units,
@@ -6347,7 +6331,7 @@ mod i22 {
     #[test]
     fn i22_a_lawful_draw_is_clean() {
         let mut state = board("i22-lawful");
-        let bare = put(&mut state, "fx-1", slot(P2, Row::Units, 1), json!({}));
+        let bare = place(&mut state, "fx-1", slot(P2, Row::Units, 1));
         let bolt = one(&mut state, &PA.bolt.id);
         // Out of play, Evasive protects nothing from targeting; face-down, its keywords sleep (R4353002).
         let held = in_hand(&mut state, "fx-1", P2, 1).remove(0);
@@ -6355,12 +6339,7 @@ mod i22 {
             .expect("the hand card")
             .granted_keywords
             .push(Keyword::Evasive);
-        let set = put(
-            &mut state,
-            &PA.hidden_trap.id,
-            slot(P2, Row::Backrow, 1),
-            json!({}),
-        );
+        let set = place(&mut state, &PA.hidden_trap.id, slot(P2, Row::Backrow, 1));
         find_instance_mut(&mut state, &set.id)
             .expect("the set card")
             .granted_keywords
@@ -6425,7 +6404,7 @@ mod i22 {
         for seed in 1..=6 {
             let mut state = board(&format!("i22-cast-{seed}"));
             granted(&mut state, P2, 1, Keyword::Evasive);
-            let bare = put(&mut state, "fx-1", slot(P2, Row::Units, 2), json!({}));
+            let bare = place(&mut state, "fx-1", slot(P2, Row::Units, 2));
             start_target_draws();
             run(
                 &mut state,
@@ -6476,12 +6455,12 @@ mod i22 {
         for seed in 1..=6 {
             let mut state = board(&format!("i22-declared-{seed}"));
             let evasive = granted(&mut state, P2, 1, Keyword::Evasive);
-            put(&mut state, "fx-1", slot(P2, Row::Units, 2), json!({}));
+            place(&mut state, "fx-1", slot(P2, Row::Units, 2));
             let cast = cast_random(json_as(json!({ "query": { "defId": PA.bolt.id }, "count": 1 })));
             let draws = draws_of(&mut state, vec![cast]);
             all_lawful(&draws, TargetDrawBy::RandomCast, &PA.bolt.id, &evasive);
 
-            let zapper = put(&mut state, &PA.zapper.id, slot(P1, Row::Units, 1), json!({}));
+            let zapper = place(&mut state, &PA.zapper.id, slot(P1, Row::Units, 1));
             let cry = trigger_cry(json_as(json!({ "instanceId": zapper.id, "random": true })));
             let draws = draws_of(&mut state, vec![cry]);
             assert!(!draws.is_empty(), "seed {seed}: the Cry drew");
@@ -6500,11 +6479,11 @@ mod i22 {
         for seed in 1..=6 {
             let mut start = mb::playing(&format!("i22-mayor-{seed}"));
             register_play_a();
-            put(&mut start, &mb::mayor.id, slot(P1, Row::Units, 1), json!({}));
-            let zapper = put(&mut start, &PA.zapper.id, slot(P1, Row::Units, 2), json!({}));
+            place(&mut start, &mb::mayor.id, slot(P1, Row::Units, 1));
+            let zapper = place(&mut start, &PA.zapper.id, slot(P1, Row::Units, 2));
             let bolt = one(&mut start, &mb::bolt.id);
             let evasive = granted(&mut start, P2, 1, Keyword::Evasive);
-            put(&mut start, &mb::ally.id, slot(P2, Row::Units, 2), json!({}));
+            place(&mut start, &mb::ally.id, slot(P2, Row::Units, 2));
 
             start_target_draws();
             let result = act_result(
@@ -6541,10 +6520,10 @@ mod i22 {
         }
         register_scripts(scripts);
         let evasive = granted(&mut state, P2, 1, Keyword::Evasive);
-        let bare = put(&mut state, "fx-1", slot(P2, Row::Units, 2), json!({}));
+        let bare = place(&mut state, "fx-1", slot(P2, Row::Units, 2));
         let bolt = one(&mut state, &PA.bolt.id);
         let zapper = one(&mut state, &PA.zapper.id);
-        let ping = put(&mut state, &pinger.id, slot(P1, Row::Backrow, 1), json!({}));
+        let ping = place(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
         (state, [evasive, bare, bolt, zapper, ping])
     }
 
@@ -6609,7 +6588,7 @@ mod i22 {
     fn i22_an_open_target_prompt_offering_an_unlawful_card_is_flagged() {
         let mut state = board("i22-offered");
         let evasive = granted(&mut state, P2, 1, Keyword::Evasive);
-        let bare = put(&mut state, "fx-1", slot(P2, Row::Units, 2), json!({}));
+        let bare = place(&mut state, "fx-1", slot(P2, Row::Units, 2));
         let chooser = one(&mut state, &PA.chooser.id);
         let mut state = act_ok(
             &state,
@@ -6690,8 +6669,8 @@ mod i23 {
     /// Indestructible ones in zone 2 and in hand.
     fn holders(seed: &str) -> (GameState, [String; 3]) {
         let mut state = playing(seed);
-        let keyword = put(&mut state, KEYWORD, slot(P2, Row::Units, 1), json!({})).id;
-        let indestructible = put(&mut state, INDESTRUCTIBLE, slot(P2, Row::Units, 2), json!({})).id;
+        let keyword = place(&mut state, KEYWORD, slot(P2, Row::Units, 1)).id;
+        let indestructible = place(&mut state, INDESTRUCTIBLE, slot(P2, Row::Units, 2)).id;
         let held = in_hand(&mut state, INDESTRUCTIBLE, P2);
         (state, [keyword, indestructible, held])
     }
@@ -6792,7 +6771,7 @@ mod i23 {
         }
         // The same changes on a plain card are clean.
         let mut plain_board = state.clone();
-        let plain_id = put(&mut plain_board, PLAIN, slot(P1, Row::Units, 1), json!({})).id;
+        let plain_id = place(&mut plain_board, PLAIN, slot(P1, Row::Units, 1)).id;
         assert_eq!(
             i23(
                 &plain_board,
@@ -6812,8 +6791,8 @@ mod i23 {
     #[test]
     fn i23_a_record_change_with_no_event_is_one_finding_naming_the_field() {
         let mut before = playing("i23-record");
-        let keyword = put(&mut before, PLAIN, slot(P2, Row::Units, 1), json!({})).id;
-        let indestructible = put(&mut before, PLAIN, slot(P2, Row::Units, 2), json!({})).id;
+        let keyword = place(&mut before, PLAIN, slot(P2, Row::Units, 1)).id;
+        let indestructible = place(&mut before, PLAIN, slot(P2, Row::Units, 2)).id;
         let held = in_hand(&mut before, PLAIN, P2);
         let before = granted(&before, &keyword, Keyword::Immutable);
         let before = granted(&before, &indestructible, Keyword::Indestructible);
@@ -6850,7 +6829,7 @@ mod i23 {
     #[test]
     fn r4609000_a_card_is_judged_only_while_it_is_immutable_before_and_after_the_step() {
         let mut state = playing("r4609000");
-        let id = put(&mut state, PLAIN, slot(P2, Row::Units, 1), json!({})).id;
+        let id = place(&mut state, PLAIN, slot(P2, Row::Units, 1)).id;
         let ungranted = state.clone();
         let immutable = granted(&state, &id, Keyword::Immutable);
         let hit = [degraded(&id, PLAIN)];
@@ -6874,7 +6853,7 @@ mod i23 {
         only(&i23(&holders, &[], &vanilla), &ids[1], &["I23", "vanilla"]);
         // A Dormant card is not read (I19's ground, R1839000).
         let mut dormant = playing("r4609000-dormant");
-        let sleeper = put(&mut dormant, KEYWORD, slot(P2, Row::Units, 1), json!({})).id;
+        let sleeper = place(&mut dormant, KEYWORD, slot(P2, Row::Units, 1)).id;
         let dormant = edited(&dormant, &sleeper, |card| {
             card.slumber = Some(Slumber { turns: Some(2) })
         });
@@ -6884,8 +6863,8 @@ mod i23 {
         );
         // A face-down Trap's text is dormant; a face-up one is read.
         let mut backrow = playing("r4609000-backrow");
-        let trap = put(&mut backrow, TRAP, slot(P2, Row::Backrow, 1), json!({})).id;
-        let field_spell = put(&mut backrow, FIELD_SPELL, slot(P2, Row::Backrow, 2), json!({})).id;
+        let trap = place(&mut backrow, TRAP, slot(P2, Row::Backrow, 1)).id;
+        let field_spell = place(&mut backrow, FIELD_SPELL, slot(P2, Row::Backrow, 2)).id;
         let face_down = granted(&backrow, &trap, Keyword::Immutable);
         assert_eq!(
             face_down.players[P2].backrow[0].as_ref().map(|card| card.face_up),
@@ -7049,8 +7028,8 @@ mod i23 {
     fn r4604011_a_buff_of_a_card_the_move_to_a_graveyard_left_without_its_granted_immutable_is_lawful() {
         use jackioh_engine::zones::{MoveToZoneOptions, OffFieldZone, move_to_zone};
         let mut state = playing("r4604011");
-        let lent = put(&mut state, PLAIN, slot(P2, Row::Units, 1), json!({})).id;
-        let printed = put(&mut state, KEYWORD, slot(P2, Row::Units, 2), json!({})).id;
+        let lent = place(&mut state, PLAIN, slot(P2, Row::Units, 1)).id;
+        let printed = place(&mut state, KEYWORD, slot(P2, Row::Units, 2)).id;
         let before = granted(&state, &lent, Keyword::Immutable);
         let buff = json!({ "kind": "stats", "attack": 4, "health": 0 });
         for (id, def_id, judged) in [(&lent, PLAIN, false), (&printed, KEYWORD, true)] {
@@ -7089,8 +7068,8 @@ mod i23 {
     fn r5166001_a_transform_of_a_card_summoned_anew_without_its_granted_immutable_is_lawful() {
         use jackioh_engine::zones::{MoveToZoneOptions, OffFieldZone, move_to_zone};
         let mut state = playing("r5166001");
-        let lent = put(&mut state, PLAIN, slot(P2, Row::Units, 1), json!({})).id;
-        let printed = put(&mut state, KEYWORD, slot(P2, Row::Units, 2), json!({})).id;
+        let lent = place(&mut state, PLAIN, slot(P2, Row::Units, 1)).id;
+        let printed = place(&mut state, KEYWORD, slot(P2, Row::Units, 2)).id;
         let held = in_hand(&mut state, PLAIN, P2);
         let before = granted(
             &granted(&state, &lent, Keyword::Immutable),
@@ -7193,7 +7172,7 @@ mod i23 {
         // R4353003: the kept card of a Fuse the step made for it.
         let before = playing("r4609002");
         let mut after = before.clone();
-        let fresh = put(&mut after, INDESTRUCTIBLE, slot(P1, Row::Units, 1), json!({})).id;
+        let fresh = place(&mut after, INDESTRUCTIBLE, slot(P1, Row::Units, 1)).id;
         assert_eq!(
             i23(&before, &[fused_onto(&fresh, INDESTRUCTIBLE)], &after),
             Vec::<String>::new()

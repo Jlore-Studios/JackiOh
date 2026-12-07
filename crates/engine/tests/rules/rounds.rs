@@ -6,7 +6,7 @@
 use jackioh_engine::effects::{cast_rounds_until_death, damage_all};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{act_ok, both, in_hand, new_game, put, slot};
+use crate::rules::fixtures::harness::{act_ok, both, in_hand, new_game, place, slot};
 
 fn def(name: &str, type_: &str, index: u32, extra: Value) -> CardDef {
     let face = json!({ "keywords": [], "text": name });
@@ -190,18 +190,8 @@ mod r652_cast_rounds_until_death_each_round_casts_and_the_storm_stops_after_a_ro
         let Casted { events, .. } = casted(
             "pcr-basic",
             |s| {
-                put(
-                    s,
-                    &body1().id,
-                    slot(PlayerId::P2, Row::Units, 1),
-                    Default::default(),
-                );
-                put(
-                    s,
-                    &body5().id,
-                    slot(PlayerId::P1, Row::Units, 1),
-                    Default::default(),
-                );
+                place(s, &body1().id, slot(PlayerId::P2, Row::Units, 1));
+                place(s, &body5().id, slot(PlayerId::P1, Row::Units, 1));
             },
             Some(long.as_str()),
         );
@@ -214,12 +204,7 @@ mod r652_cast_rounds_until_death_each_round_casts_and_the_storm_stops_after_a_ro
         let Casted { events, .. } = casted(
             "pcr-real",
             |s| {
-                put(
-                    s,
-                    &tank().id,
-                    slot(PlayerId::P2, Row::Units, 1),
-                    Default::default(),
-                );
+                place(s, &tank().id, slot(PlayerId::P2, Row::Units, 1));
             },
             None,
         );
@@ -240,12 +225,7 @@ mod r652_cast_rounds_until_death_each_round_casts_and_the_storm_stops_after_a_ro
         let Casted { state, events } = casted(
             "pcr-cap",
             |s| {
-                counter = Some(put(
-                    s,
-                    &tank().id,
-                    slot(PlayerId::P1, Row::Units, 1),
-                    Default::default(),
-                ));
+                counter = Some(place(s, &tank().id, slot(PlayerId::P1, Row::Units, 1)));
             },
             None,
         );

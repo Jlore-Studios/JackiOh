@@ -16,7 +16,7 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::harness::{
-    Bench, both, events_of_type, json_of, matches_object, new_game, put, sink_for, slot, spread,
+    Bench, both, events_of_type, json_of, matches_object, new_game, place, sink_for, slot, spread,
 };
 
 // The engine's handlers, registered here too
@@ -456,7 +456,7 @@ mod a_prompt_in_the_middle_of_an_engine_sequence_10_3_10_5 {
     #[test]
     fn s9_3_finishes_a_pause_nested_inside_an_owed_sequence_before_the_sequence_s_own_tail() {
         let mut state = game("sequence-nested");
-        let unit = put(&mut state, &crier().id, slot(P1, Row::Units, 1), json!({}));
+        let unit = place(&mut state, &crier().id, slot(P1, Row::Units, 1));
 
         // The sequence pauses first, so its tail is owed meanwhile.
         on_sink(&mut state, |sink| {

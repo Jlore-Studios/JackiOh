@@ -15,7 +15,7 @@ use jackioh_engine::state::{GameState, find_instance, find_instance_mut};
 use jackioh_engine::view_for::view_for;
 
 use super::fixtures::damage_combat::{bot_loser, grunt, playing, recorder, replays_to};
-use super::fixtures::harness::{events_json, live, put, slot};
+use super::fixtures::harness::{events_json, live, place, put, slot};
 
 fn controlled_by(player: PlayerId) -> HookOptions {
     HookOptions {
@@ -39,12 +39,7 @@ mod e35_go_berserk {
     fn sets_the_status_marks_it_in_both_views_and_a_berserk_bot_loser_attacks_its_own_hero_at_its_start_of_turn()
      {
         let mut state = playing("dc-berserk");
-        let bot = put(
-            &mut state,
-            &bot_loser.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let bot = place(&mut state, &bot_loser.id, slot(PlayerId::P1, Row::Units, 2));
         let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
@@ -102,12 +97,7 @@ mod e35_go_berserk {
             slot(PlayerId::P1, Row::Units, 1),
             json!({ "radiant": true }),
         );
-        let wild = put(
-            &mut state,
-            &grunt.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let wild = place(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 2));
         let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
@@ -141,18 +131,8 @@ mod e35_may_attack_again {
     #[test]
     fn r2657004_a_unit_that_has_attacked_gets_a_fresh_exertion_one_that_entered_this_turn_stays_sick() {
         let mut state = playing("dc-again");
-        let striker = put(
-            &mut state,
-            &grunt.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let fresh = put(
-            &mut state,
-            &grunt.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let striker = place(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 1));
+        let fresh = place(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 2));
         let turn = state.turn;
         find_instance_mut(&mut state, &fresh.id)
             .expect("the fresh unit")
@@ -192,12 +172,7 @@ mod e35_may_attack_again {
     #[test]
     fn it_lends_no_attack_a_unit_could_not_otherwise_make() {
         let mut state = playing("dc-again-def");
-        let guard = put(
-            &mut state,
-            &grunt.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let guard = place(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 1));
         find_instance_mut(&mut state, &guard.id)
             .expect("the guard")
             .position = Some(Position::Def);

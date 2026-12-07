@@ -7,7 +7,7 @@ use jackioh_engine::effects::{
 use jackioh_engine::testkit::*;
 
 use super::fixtures::harness::{
-    both, events_of_type, ids_of, in_hand, json_of, live, new_game, put, set_library, slot, spread,
+    both, events_of_type, ids_of, in_hand, json_of, live, new_game, place, set_library, slot, spread,
 };
 
 // Fixture cards.
@@ -203,8 +203,8 @@ mod summon_s6_3_m3_t1 {
     #[test]
     fn r64_takes_the_leftmost_empty_unlocked_zone_of_its_row_with_no_zone_named() {
         let mut state = game();
-        put(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1), json!({}));
-        put(&mut state, "fx-2", slot(PlayerId::P1, Row::Units, 3), json!({}));
+        place(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1));
+        place(&mut state, "fx-2", slot(PlayerId::P1, Row::Units, 3));
 
         run(
             &mut state,
@@ -240,12 +240,7 @@ mod summon_s6_3_m3_t1 {
     fn s3_2_a_summon_into_a_full_row_fails_silently_and_creates_nothing() {
         let mut state = game();
         for lane in [1, 2, 3, 4, 5] {
-            put(
-                &mut state,
-                "fx-1",
-                slot(PlayerId::P1, Row::Units, lane),
-                json!({}),
-            );
+            place(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, lane));
         }
         let ids = state.next_id;
 
@@ -266,7 +261,7 @@ mod summon_s6_3_m3_t1 {
     #[test]
     fn r47_a_lane_named_summon_fizzles_on_an_occupied_zone() {
         let mut state = game();
-        put(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 2), json!({}));
+        place(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 2));
 
         let on_occupied = run(
             &mut state,
@@ -419,7 +414,7 @@ mod summon_s6_3_m3_t1 {
     #[test]
     fn s3_2_a_stack_summon_enters_an_occupied_unit_zone_and_becomes_the_piles_top_card() {
         let mut state = game();
-        let under = put(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1), json!({}));
+        let under = place(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1));
         find_instance_mut(&mut state, &under.id).expect("placed").damage = 2;
 
         let events = run(
@@ -697,12 +692,7 @@ mod recruit_s6_3_m3_t1 {
     fn s3_2_a_recruit_into_a_full_row_fizzles_and_the_card_stays_in_the_library() {
         let mut state = game();
         for lane in [1, 2, 3, 4, 5] {
-            put(
-                &mut state,
-                "fx-20",
-                slot(PlayerId::P1, Row::Units, lane),
-                json!({}),
-            );
+            place(&mut state, "fx-20", slot(PlayerId::P1, Row::Units, lane));
         }
         set_library(&mut state, PlayerId::P1, &owned(&["fx-1"]));
 
@@ -719,7 +709,7 @@ mod fill_your_board_r64_s7_m3_t1 {
     #[test]
     fn r1136000_r64_summons_a_token_into_every_empty_unit_zone_left_to_right_a_locked_one_included() {
         let mut state = game();
-        put(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 2), json!({}));
+        place(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 2));
         lock_zone(&mut state, slot(PlayerId::P1, Row::Units, 4));
 
         let events = run(
@@ -788,12 +778,7 @@ mod fill_your_board_r64_s7_m3_t1 {
     fn r64_fills_nothing_when_the_unit_row_is_full() {
         let mut state = game();
         for lane in [1, 2, 3, 4, 5] {
-            put(
-                &mut state,
-                "fx-1",
-                slot(PlayerId::P1, Row::Units, lane),
-                json!({}),
-            );
+            place(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, lane));
         }
         let ids = state.next_id;
 
@@ -867,18 +852,8 @@ mod r1080_fill_board_random {
     #[test]
     fn r1080_fill_board_random_one_pick_per_open_zone_left_to_right() {
         let mut state = game_with_one_ones();
-        put(
-            &mut state,
-            "sm-crier",
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        put(
-            &mut state,
-            "sm-felinor",
-            slot(PlayerId::P1, Row::Units, 3),
-            json!({}),
-        );
+        place(&mut state, "sm-crier", slot(PlayerId::P1, Row::Units, 1));
+        place(&mut state, "sm-felinor", slot(PlayerId::P1, Row::Units, 3));
 
         let events = run(
             &mut state,
@@ -922,12 +897,7 @@ mod r1080_fill_board_random {
     fn r1080_r129_a_full_board_draws_nothing() {
         let mut state = game_with_one_ones();
         for lane in 1..=5 {
-            put(
-                &mut state,
-                "sm-crier",
-                slot(PlayerId::P1, Row::Units, lane),
-                json!({}),
-            );
+            place(&mut state, "sm-crier", slot(PlayerId::P1, Row::Units, lane));
         }
         let cursor = state.rng_cursor;
         let ids = state.next_id;
@@ -953,12 +923,7 @@ mod r1083_summon_random_from_hand {
         // The crier is the hand's only Unit, so the pick is fixed; a Cry would cost the enemy hero 3.
         in_hand(&mut state, "sm-crier", PlayerId::P1, 1);
         in_hand(&mut state, "sm-spell", PlayerId::P1, 1);
-        let source = put(
-            &mut state,
-            "sm-trap",
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
+        let source = place(&mut state, "sm-trap", slot(PlayerId::P1, Row::Backrow, 1));
 
         let events = run(
             &mut state,
@@ -989,12 +954,7 @@ mod r1083_summon_random_from_hand {
         let mut state = game();
         in_hand(&mut state, "sm-crier", PlayerId::P1, 1);
         for lane in 1..=5 {
-            put(
-                &mut state,
-                "sm-felinor",
-                slot(PlayerId::P1, Row::Units, lane),
-                json!({}),
-            );
+            place(&mut state, "sm-felinor", slot(PlayerId::P1, Row::Units, lane));
         }
         let cursor = state.rng_cursor;
         let events = run(
@@ -1043,12 +1003,7 @@ mod r1088_summoned_source_id {
     fn r1088_summoned_names_its_source_the_rules_read_drops_it() {
         let mut state = game();
         in_hand(&mut state, "sm-felinor", PlayerId::P1, 1);
-        let source = put(
-            &mut state,
-            "sm-trap",
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
+        let source = place(&mut state, "sm-trap", slot(PlayerId::P1, Row::Backrow, 1));
 
         let events = run(
             &mut state,
@@ -1129,19 +1084,13 @@ mod r2248000_a_flying_unit_summoned_into_a_full_unit_row_stands_in_the_backrow {
     fn full_row(backrow: &[i32]) -> GameState {
         let mut state = game();
         for lane in 1..=5 {
-            put(
-                &mut state,
-                &crier().id,
-                slot(PlayerId::P1, Row::Units, lane),
-                json!({}),
-            );
+            place(&mut state, &crier().id, slot(PlayerId::P1, Row::Units, lane));
         }
         for lane in backrow {
-            put(
+            place(
                 &mut state,
                 &field_spell().id,
                 slot(PlayerId::P1, Row::Backrow, *lane),
-                json!({}),
             );
         }
         state
@@ -1200,13 +1149,8 @@ mod r2248000_a_flying_unit_summoned_into_a_full_unit_row_stands_in_the_backrow {
     #[test]
     fn r2248000_fill_your_board_with_a_flier_fills_the_unit_row_then_the_backrow_standing() {
         let mut state = game();
-        put(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 2), json!({}));
-        put(
-            &mut state,
-            &field_spell().id,
-            slot(PlayerId::P1, Row::Backrow, 3),
-            json!({}),
-        );
+        place(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 2));
+        place(&mut state, &field_spell().id, slot(PlayerId::P1, Row::Backrow, 3));
         lock_zone(&mut state, slot(PlayerId::P1, Row::Backrow, 5));
         let events = run(
             &mut state,

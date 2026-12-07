@@ -26,7 +26,7 @@ use jackioh_engine::wire::{
 
 use crate::rules::fixtures::catalog::{vanilla_catalog, vanilla_deck};
 use crate::rules::fixtures::harness::{
-    both, json_of, next_nonce, play_random_game, put, setup_catalog, slot,
+    both, json_of, next_nonce, place, play_random_game, setup_catalog, slot,
 };
 
 // Fixture cards
@@ -1279,7 +1279,7 @@ mod b7_turn_ended_by_an_effect {
     fn b7_a_first_turn_ended_before_round_1_opens_is_still_round_1s_and_its_seat_has_ended() {
         setup();
         let mut state = duos_begin(&duos_create(&options("b7-round-0"))).state;
-        put(&mut state.duels[0], STALL, slot(P1, Row::Units, 1), json!({}));
+        place(&mut state.duels[0], STALL, slot(P1, Row::Units, 1));
         for seat in [A1, B1] {
             let body = mulligan_keeping_all(&state, seat);
             state = ok(&state, seat, body);
@@ -1781,7 +1781,7 @@ mod b13_damage_carries_over {
     #[test]
     fn b13_combat_damage_carries_over_the_same_way() {
         let mut state = begun("b13-combat");
-        let brute = put(&mut state.duels[0], BRUTE, slot(P1, Row::Units, 1), json!({}));
+        let brute = place(&mut state.duels[0], BRUTE, slot(P1, Row::Units, 1));
         side_mut(&mut state, B1).hero.health = 2;
         let body = legal_attack(&state, A1, &brute.id, "hero-p2");
         let state = ok(&state, A1, body);
@@ -1959,7 +1959,7 @@ mod b16_game_end {
             }
         }
         state.teams.a.pool = 1;
-        put(&mut state.duels[1], EMBER, slot(P1, Row::Units, 1), json!({}));
+        place(&mut state.duels[1], EMBER, slot(P1, Row::Units, 1));
         let state = ok(&state, A1, end_turn());
         assert!(state.result.is_none());
 
@@ -2009,7 +2009,7 @@ mod b17_lethal_judge {
     #[test]
     fn b17_a_hit_that_leaves_pool_is_not_lethal_so_a_lethal_replacement_holds() {
         let mut state = begun("b17");
-        put(&mut state.duels[0], GAMBIT, slot(P2, Row::Backrow, 1), json!({}));
+        place(&mut state.duels[0], GAMBIT, slot(P2, Row::Backrow, 1));
         // Lethal in a 1v1 game: 6 on 6 health.
         side_mut(&mut state, B1).hero.health = BOLT_DAMAGE;
         let result = cast(state, A1, BOLT);
@@ -2024,7 +2024,7 @@ mod b17_lethal_judge {
     #[test]
     fn b17_a_hit_past_own_hp_and_the_pool_is_lethal() {
         let mut state = begun("b17-lethal");
-        put(&mut state.duels[0], GAMBIT, slot(P2, Row::Backrow, 1), json!({}));
+        place(&mut state.duels[0], GAMBIT, slot(P2, Row::Backrow, 1));
         let first = cast(state, A1, NUKE); // against 20 own and 20 pool: not lethal
         assert!(!has_duel_event(&first.events, GameEventType::Redirected));
         let state = first.state;
@@ -2202,7 +2202,7 @@ mod b19_pass_legality {
         let library_card = side(&state, A1).library[0].id.clone();
         refused(&state, A1, pass(&library_card));
         refused(&state, A1, pass("c9999"));
-        let unit_on_field = put(&mut state.duels[0], BRUTE, slot(P1, Row::Units, 1), json!({}));
+        let unit_on_field = place(&mut state.duels[0], BRUTE, slot(P1, Row::Units, 1));
         refused(&state, A1, pass(&unit_on_field.id));
     }
 }
@@ -2533,7 +2533,7 @@ mod b23_views {
     fn b23_the_enemys_hidden_cards_never_appear_and_the_teammates_do() {
         let mut state = begun("b23-hidden");
         // A face-down card of A2's.
-        put(&mut state.duels[1], GAMBIT, slot(P1, Row::Backrow, 1), json!({}));
+        place(&mut state.duels[1], GAMBIT, slot(P1, Row::Backrow, 1));
         for seat in DUOS_SEATS {
             let seen = strings_in(&json_of(duos_view_for(&state, seat)));
             for enemy in DUOS_SEATS.into_iter().filter(|other| other.team() != seat.team()) {

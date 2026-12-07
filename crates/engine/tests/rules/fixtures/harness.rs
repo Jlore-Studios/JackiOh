@@ -92,6 +92,11 @@ pub fn put(state: &mut GameState, def_id: &str, at: ZoneSlot, options: Value) ->
     find_instance(state, &card.id).cloned().unwrap_or(card)
 }
 
+/// `put` with default options.
+pub fn place(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstance {
+    put(state, def_id, at, Value::Null)
+}
+
 pub fn in_hand(state: &mut GameState, def_id: &str, player: PlayerId, count: i32) -> Vec<CardInstance> {
     (0..count)
         .map(|_| {

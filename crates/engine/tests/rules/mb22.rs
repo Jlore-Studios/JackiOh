@@ -13,7 +13,7 @@
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use super::fixtures::harness::{act, act_result, in_hand, live_mut, put, set_library, sink_for, slot};
+use super::fixtures::harness::{act, act_result, in_hand, live_mut, place, put, set_library, sink_for, slot};
 use super::fixtures::mb22 as fx;
 use super::fixtures::mb22::{playing, recorder, replays_to};
 use super::fixtures::spell_verbs::{nono_x, register_spell_verb_fixtures};
@@ -60,10 +60,10 @@ fn on_field(state: &GameState, id: &str) -> bool {
 #[test]
 fn r1200_legal_actions_offer_plays_and_attacks_without_targets() {
     let mut state = playing("mb22-offers");
-    put(&mut state, &fx::mayor.id, slot(P1, Row::Units, 1), json!({}));
+    place(&mut state, &fx::mayor.id, slot(P1, Row::Units, 1));
     let bolt = in_hand(&mut state, &fx::bolt.id, P1, 1).remove(0);
-    let skirmisher = put(&mut state, &fx::skirmisher.id, slot(P1, Row::Units, 2), json!({}));
-    put(&mut state, &fx::palisade.id, slot(P2, Row::Units, 1), json!({}));
+    let skirmisher = place(&mut state, &fx::skirmisher.id, slot(P1, Row::Units, 2));
+    place(&mut state, &fx::palisade.id, slot(P2, Row::Units, 1));
 
     let actions = legal_actions(&state, P1);
     let plays: Vec<&ActionBody> = actions
@@ -93,8 +93,8 @@ fn r1200_legal_actions_offer_plays_and_attacks_without_targets() {
 #[test]
 fn r4188001_the_forecast_carries_no_attack_whose_target_a_mayor_draws() {
     let mut state = playing("mb22-forecast");
-    let mayor = put(&mut state, &fx::mayor.id, slot(P1, Row::Units, 1), json!({}));
-    let skirmisher = put(&mut state, &fx::skirmisher.id, slot(P1, Row::Units, 2), json!({}));
+    let mayor = place(&mut state, &fx::mayor.id, slot(P1, Row::Units, 1));
+    let skirmisher = place(&mut state, &fx::skirmisher.id, slot(P1, Row::Units, 2));
     state.players[P2].hero.health = 1;
 
     let offered = legal_actions(&state, P1).into_iter().any(|action| {
@@ -127,9 +127,9 @@ fn r4188001_the_forecast_carries_no_attack_whose_target_a_mayor_draws() {
 #[test]
 fn r1200_a_declared_target_is_drawn_and_replays() {
     let mut state = playing("mb22-drawn");
-    put(&mut state, &fx::mayor.id, slot(P1, Row::Units, 1), json!({}));
+    place(&mut state, &fx::mayor.id, slot(P1, Row::Units, 1));
     let bolt = in_hand(&mut state, &fx::bolt.id, P1, 1).remove(0);
-    put(&mut state, &fx::ally.id, slot(P2, Row::Units, 1), json!({}));
+    place(&mut state, &fx::ally.id, slot(P2, Row::Units, 1));
     let start = state.clone();
 
     let mut rec = recorder(&state);
@@ -141,7 +141,7 @@ fn r1200_a_declared_target_is_drawn_and_replays() {
 #[test]
 fn r1200_a_target_prompt_is_answered_at_once_for_either_player() {
     let mut state = playing("mb22-prompt");
-    put(&mut state, &fx::mayor.id, slot(P1, Row::Units, 1), json!({}));
+    place(&mut state, &fx::mayor.id, slot(P1, Row::Units, 1));
     let asker = in_hand(&mut state, &fx::asker.id, P1, 1).remove(0);
     state = act(&state, play_action(P1, &asker.id));
     assert!(state.pending.is_none(), "p1's target prompt was answered at once");
@@ -157,7 +157,7 @@ fn r1200_a_target_prompt_is_answered_at_once_for_either_player() {
 #[test]
 fn r1200_hand_picks_and_modes_stay_choices() {
     let mut state = playing("mb22-tricky");
-    put(&mut state, &fx::mayor.id, slot(P1, Row::Units, 1), json!({}));
+    place(&mut state, &fx::mayor.id, slot(P1, Row::Units, 1));
     // Hand: Tricky and the one card its pick can name.
     clear_hands(&mut state);
     let tricky = in_hand(&mut state, &fx::tricky.id, P1, 1).remove(0);
@@ -199,10 +199,10 @@ fn r1200_hand_picks_and_modes_stay_choices() {
 #[test]
 fn r1200_an_attack_target_is_drawn_and_taunt_holds() {
     let mut state = playing("mb22-taunt");
-    put(&mut state, &fx::mayor.id, slot(P1, Row::Units, 1), json!({}));
-    let skirmisher = put(&mut state, &fx::skirmisher.id, slot(P1, Row::Units, 2), json!({}));
-    let palisade = put(&mut state, &fx::palisade.id, slot(P2, Row::Units, 1), json!({}));
-    put(&mut state, &fx::ally.id, slot(P2, Row::Units, 2), json!({}));
+    place(&mut state, &fx::mayor.id, slot(P1, Row::Units, 1));
+    let skirmisher = place(&mut state, &fx::skirmisher.id, slot(P1, Row::Units, 2));
+    let palisade = place(&mut state, &fx::palisade.id, slot(P2, Row::Units, 1));
+    place(&mut state, &fx::ally.id, slot(P2, Row::Units, 2));
 
     let result = act_result(&state, attack_action(P1, &skirmisher.id, "random"));
     assert!(result.error.is_none(), "{:?}", result.error);
@@ -219,8 +219,8 @@ fn r1200_an_attack_target_is_drawn_and_taunt_holds() {
 #[test]
 fn r1200_a_named_target_is_refused_and_the_view_flags_it() {
     let mut state = playing("mb22-named");
-    put(&mut state, &fx::mayor.id, slot(P1, Row::Units, 1), json!({}));
-    let skirmisher = put(&mut state, &fx::skirmisher.id, slot(P1, Row::Units, 2), json!({}));
+    place(&mut state, &fx::mayor.id, slot(P1, Row::Units, 1));
+    let skirmisher = place(&mut state, &fx::skirmisher.id, slot(P1, Row::Units, 2));
 
     let result = act_result(&state, attack_action(P1, &skirmisher.id, "hero-p2"));
     assert_eq!(
@@ -232,7 +232,7 @@ fn r1200_a_named_target_is_refused_and_the_view_flags_it() {
 
     // The sentinel with no Mayor is refused the other way round.
     let mut bare = playing("mb22-bare");
-    let skirmisher = put(&mut bare, &fx::skirmisher.id, slot(P1, Row::Units, 1), json!({}));
+    let skirmisher = place(&mut bare, &fx::skirmisher.id, slot(P1, Row::Units, 1));
     let result = act_result(&bare, attack_action(P1, &skirmisher.id, RANDOM_ATTACK_TARGET));
     assert_eq!(result.error, Some("no target random".to_string()));
 }
@@ -240,9 +240,9 @@ fn r1200_a_named_target_is_refused_and_the_view_flags_it() {
 #[test]
 fn r1200_choices_return_once_the_mayor_leaves() {
     let mut state = playing("mb22-leaves");
-    let mayor = put(&mut state, &fx::mayor.id, slot(P1, Row::Units, 1), json!({}));
+    let mayor = place(&mut state, &fx::mayor.id, slot(P1, Row::Units, 1));
     let bolt = in_hand(&mut state, &fx::bolt.id, P1, 1).remove(0);
-    put(&mut state, &fx::ally.id, slot(P2, Row::Units, 1), json!({}));
+    place(&mut state, &fx::ally.id, slot(P2, Row::Units, 1));
     assert_eq!(view_for(&state, P1).random_targets, Some(true));
 
     assert!(jackioh_engine::zones::remove_from_field(
@@ -265,13 +265,8 @@ fn r1200_r1044_a_face_down_play_under_a_mayor_draws_no_target() {
     use super::fixtures::keywords_783::{cloak_spells, register_keywords_783};
     let mut state = playing("mb22-face-down");
     register_keywords_783();
-    put(&mut state, &fx::mayor.id, slot(P1, Row::Units, 1), json!({}));
-    put(
-        &mut state,
-        &cloak_spells().id,
-        slot(P1, Row::Backrow, 1),
-        json!({}),
-    );
+    place(&mut state, &fx::mayor.id, slot(P1, Row::Units, 1));
+    place(&mut state, &cloak_spells().id, slot(P1, Row::Backrow, 1));
     let spell = in_hand(&mut state, &fx::bolt.id, P1, 1).remove(0);
 
     let sets: Vec<ActionBody> = plays_in(&state, P1, &spell.id)
@@ -314,8 +309,8 @@ fn r1200_r348_huge_x_is_refused_before_the_draw() {
     register_spell_verb_fixtures();
     // Put back mb22's cards, which the verbs' register reset.
     fx::register();
-    put(&mut state, &fx::mayor.id, slot(P1, Row::Units, 1), json!({}));
-    let ally = put(&mut state, &fx::ally.id, slot(P2, Row::Units, 1), json!({}));
+    place(&mut state, &fx::mayor.id, slot(P1, Row::Units, 1));
+    let ally = place(&mut state, &fx::ally.id, slot(P2, Row::Units, 1));
     let hunter = in_hand(&mut state, &nono_x.id, P1, 1).remove(0);
     state.players.p1.mana.current = 4;
     let before = state.clone();
@@ -344,8 +339,8 @@ fn r1200_r348_a_legal_x_still_draws_under_a_mayor() {
         let mut state = playing(&format!("mb22-legal-x-{n}"));
         register_spell_verb_fixtures();
         fx::register();
-        let mayor = put(&mut state, &fx::mayor.id, slot(P1, Row::Units, 1), json!({}));
-        let ally = put(&mut state, &fx::ally.id, slot(P2, Row::Units, 1), json!({}));
+        let mayor = place(&mut state, &fx::mayor.id, slot(P1, Row::Units, 1));
+        let ally = place(&mut state, &fx::ally.id, slot(P2, Row::Units, 1));
         let hunter = in_hand(&mut state, &nono_x.id, P1, 1).remove(0);
         state.players.p1.mana.current = 4;
 
@@ -396,7 +391,7 @@ fn bolt_under_mayor_with(seed: &str, radiant: bool, caster: PlayerId, unlucky: i
         json!({ "radiant": radiant }),
     );
     nerf_unlucky(&mut state, &mayor.id, unlucky);
-    let ally = put(&mut state, &fx::ally.id, slot(P2, Row::Units, 1), json!({}));
+    let ally = place(&mut state, &fx::ally.id, slot(P2, Row::Units, 1));
     if caster == P2 {
         state = act(&state, end_turn(P1));
     }
@@ -540,7 +535,7 @@ fn clear_hands(state: &mut GameState) {
 #[test]
 fn r1202_a_unit_from_hand_makes_the_attack_and_is_bounced() {
     let mut state = playing("mb22-sub");
-    let windfast = put(&mut state, &fx::windfast.id, slot(P1, Row::Units, 1), json!({}));
+    let windfast = place(&mut state, &fx::windfast.id, slot(P1, Row::Units, 1));
     clear_hands(&mut state);
     let offered = in_hand(&mut state, &fx::ally.id, P1, 1).remove(0);
 
@@ -578,7 +573,7 @@ fn r1202_r831006_several_units_ask_nothing_a_random_one_makes_the_attack_and_see
     let mut seen: Vec<String> = Vec::new();
     for n in 0..12 {
         let mut state = playing(&format!("mb22-pick-{n}"));
-        let windfast = put(&mut state, &fx::windfast.id, slot(P1, Row::Units, 1), json!({}));
+        let windfast = place(&mut state, &fx::windfast.id, slot(P1, Row::Units, 1));
         clear_hands(&mut state);
         let ally = in_hand(&mut state, &fx::ally.id, P1, 1).remove(0);
         let wall = in_hand(&mut state, &fx::wall.id, P1, 1).remove(0);
@@ -600,7 +595,7 @@ fn r1202_r831006_several_units_ask_nothing_a_random_one_makes_the_attack_and_see
 
     // One Unit is no prompt and draws no random number (R129).
     let mut state = playing("mb22-no-pick");
-    let windfast = put(&mut state, &fx::windfast.id, slot(P1, Row::Units, 1), json!({}));
+    let windfast = place(&mut state, &fx::windfast.id, slot(P1, Row::Units, 1));
     clear_hands(&mut state);
     in_hand(&mut state, &fx::ally.id, P1, 1);
     let result = act_result(&state, attack_action(P1, &windfast.id, "hero-p2"));
@@ -613,7 +608,7 @@ fn r1202_r831006_several_units_ask_nothing_a_random_one_makes_the_attack_and_see
 fn r1202_no_unit_or_zone_attacks_itself() {
     // No Unit in hand: Windfast attacks itself.
     let mut state = playing("mb22-self");
-    let windfast = put(&mut state, &fx::windfast.id, slot(P1, Row::Units, 1), json!({}));
+    let windfast = place(&mut state, &fx::windfast.id, slot(P1, Row::Units, 1));
     clear_hands(&mut state);
     in_hand(&mut state, &fx::bolt.id, P1, 1);
     let result = act_result(&state, attack_action(P1, &windfast.id, "hero-p2"));
@@ -626,9 +621,9 @@ fn r1202_no_unit_or_zone_attacks_itself() {
 
     // No open zone: Windfast attacks itself too.
     let mut state = playing("mb22-full");
-    let windfast = put(&mut state, &fx::windfast.id, slot(P1, Row::Units, 1), json!({}));
+    let windfast = place(&mut state, &fx::windfast.id, slot(P1, Row::Units, 1));
     for lane in 2..=5 {
-        put(&mut state, &fx::ally.id, slot(P1, Row::Units, lane), json!({}));
+        place(&mut state, &fx::ally.id, slot(P1, Row::Units, lane));
     }
     clear_hands(&mut state);
     in_hand(&mut state, &fx::ally.id, P1, 1);
@@ -644,7 +639,7 @@ fn r1202_no_unit_or_zone_attacks_itself() {
 fn r1202_a_forced_attack_is_replaced_on_the_opponents_turn() {
     let mut state = playing("mb22-forced");
     clear_hands(&mut state);
-    let windfast = put(&mut state, &fx::windfast.id, slot(P2, Row::Units, 1), json!({}));
+    let windfast = place(&mut state, &fx::windfast.id, slot(P2, Row::Units, 1));
     let offered = in_hand(&mut state, &fx::ally.id, P2, 1).remove(0);
 
     // p1's turn: an effect forces p2's Windfast to attack; p2's one hand Unit makes it.
@@ -668,7 +663,7 @@ fn r1202_a_forced_attack_is_replaced_on_the_opponents_turn() {
 #[test]
 fn r1202_windfury_summons_twice_and_the_invariant_monitor_is_clean() {
     let mut state = playing("mb22-fury");
-    let windfast = put(&mut state, &fx::windfast.id, slot(P1, Row::Units, 1), json!({}));
+    let windfast = place(&mut state, &fx::windfast.id, slot(P1, Row::Units, 1));
     clear_hands(&mut state);
     let offered = in_hand(&mut state, &fx::ally.id, P1, 1).remove(0);
 
@@ -706,7 +701,7 @@ fn r1202_windfury_summons_twice_and_the_invariant_monitor_is_clean() {
 #[test]
 fn r5646000_r1202_a_windfast_substitute_s_attack_records_windfast_s_allowance() {
     let mut state = playing("mb22-fury");
-    let windfast = put(&mut state, &fx::windfast.id, slot(P1, Row::Units, 1), json!({}));
+    let windfast = place(&mut state, &fx::windfast.id, slot(P1, Row::Units, 1));
     clear_hands(&mut state);
     let offered = in_hand(&mut state, &fx::ally.id, P1, 1).remove(0);
 
@@ -813,8 +808,8 @@ fn r1202_a_forced_substitute_barred_from_its_lane_declares_nothing_and_goes_home
     let mut state = playing("mb22-forced-lane");
     state = act(&state, end_turn(P1));
     clear_hands(&mut state);
-    let windfast = put(&mut state, &fx::windfast.id, slot(P2, Row::Units, 2), json!({}));
-    let lure = put(&mut state, &fx::lane_lure.id, slot(P1, Row::Units, 2), json!({}));
+    let windfast = place(&mut state, &fx::windfast.id, slot(P2, Row::Units, 2));
+    let lure = place(&mut state, &fx::lane_lure.id, slot(P1, Row::Units, 2));
     let offered = in_hand(&mut state, &fx::ally.id, P2, 1).remove(0);
 
     let mut monitor = create_invariant_monitor(&state);
@@ -858,13 +853,8 @@ fn r1202_a_declared_substitute_barred_from_its_lane_goes_home_on_the_base_face()
     // The base face bounces its substitute "whether or not it fought", barred from the target's lane too.
     let mut state = playing("mb22-declared-lane");
     clear_hands(&mut state);
-    let windfast = put(&mut state, &fx::windfast.id, slot(P1, Row::Units, 2), json!({}));
-    let target = put(
-        &mut state,
-        &fx::lane_locked.id,
-        slot(P2, Row::Units, 2),
-        json!({}),
-    );
+    let windfast = place(&mut state, &fx::windfast.id, slot(P1, Row::Units, 2));
+    let target = place(&mut state, &fx::lane_locked.id, slot(P2, Row::Units, 2));
     let offered = in_hand(&mut state, &fx::ally.id, P1, 1).remove(0);
 
     let mut monitor = create_invariant_monitor(&state);
@@ -903,9 +893,9 @@ fn r1202_a_declared_substitute_barred_from_its_lane_goes_home_on_the_base_face()
 #[test]
 fn r1202_r2248000_a_flying_unit_in_hand_makes_the_attack_from_the_backrow_of_a_full_unit_row() {
     let mut state = playing("mb22-flier");
-    let windfast = put(&mut state, &fx::windfast.id, slot(P1, Row::Units, 1), json!({}));
+    let windfast = place(&mut state, &fx::windfast.id, slot(P1, Row::Units, 1));
     for lane in 2..=5 {
-        put(&mut state, &fx::ally.id, slot(P1, Row::Units, lane), json!({}));
+        place(&mut state, &fx::ally.id, slot(P1, Row::Units, lane));
     }
     clear_hands(&mut state);
     let flier = in_hand(&mut state, &fx::flier.id, P1, 1).remove(0);
@@ -931,7 +921,7 @@ fn r1202_r2248000_a_flying_unit_in_hand_makes_the_attack_from_the_backrow_of_a_f
 #[test]
 fn r1203_joiners_attack_first_in_lane_order() {
     let mut state = playing("mb22-join");
-    let prime = put(&mut state, &fx::prime.id, slot(P1, Row::Units, 3), json!({}));
+    let prime = place(&mut state, &fx::prime.id, slot(P1, Row::Units, 3));
     clear_hands(&mut state);
     in_hand(&mut state, &fx::ally.id, P1, 1);
     in_hand(&mut state, &fx::wall.id, P1, 1);
@@ -968,9 +958,9 @@ fn r1203_joiners_attack_first_in_lane_order() {
 #[test]
 fn r1203_a_fallen_target_cancels_the_attack_exertion_spent() {
     let mut state = playing("mb22-fallen");
-    let prime = put(&mut state, &fx::prime.id, slot(P1, Row::Units, 1), json!({}));
-    let ally = put(&mut state, &fx::ally.id, slot(P2, Row::Units, 1), json!({}));
-    put(&mut state, &fx::snapper.id, slot(P2, Row::Backrow, 1), json!({}));
+    let prime = place(&mut state, &fx::prime.id, slot(P1, Row::Units, 1));
+    let ally = place(&mut state, &fx::ally.id, slot(P2, Row::Units, 1));
+    place(&mut state, &fx::snapper.id, slot(P2, Row::Backrow, 1));
     clear_hands(&mut state);
     in_hand(&mut state, &fx::wall.id, P1, 1);
 
@@ -1007,9 +997,9 @@ fn r1203_a_fallen_target_cancels_the_attack_exertion_spent() {
 fn r1203_fewer_zones_fewer_joiners_no_pool_no_draw() {
     // One open zone, three Units waiting: one joiner.
     let mut state = playing("mb22-room");
-    let prime = put(&mut state, &fx::prime.id, slot(P1, Row::Units, 1), json!({}));
+    let prime = place(&mut state, &fx::prime.id, slot(P1, Row::Units, 1));
     for lane in 2..=4 {
-        put(&mut state, &fx::ally.id, slot(P1, Row::Units, lane), json!({}));
+        place(&mut state, &fx::ally.id, slot(P1, Row::Units, lane));
     }
     clear_hands(&mut state);
     in_hand(&mut state, &fx::wall.id, P1, 1);
@@ -1023,7 +1013,7 @@ fn r1203_fewer_zones_fewer_joiners_no_pool_no_draw() {
 
     // The deck alone is a pool too.
     let mut state = playing("mb22-deck");
-    let prime = put(&mut state, &fx::prime.id, slot(P1, Row::Units, 1), json!({}));
+    let prime = place(&mut state, &fx::prime.id, slot(P1, Row::Units, 1));
     clear_hands(&mut state);
     set_library(&mut state, P1, &["mb22-ally", "mb22-wall"]);
     let result = act_result(&state, attack_action(P1, &prime.id, "hero-p2"));
@@ -1032,7 +1022,7 @@ fn r1203_fewer_zones_fewer_joiners_no_pool_no_draw() {
 
     // No pool: the Prime fights alone; the rng cursor stays.
     let mut state = playing("mb22-empty");
-    let prime = put(&mut state, &fx::prime.id, slot(P1, Row::Units, 1), json!({}));
+    let prime = place(&mut state, &fx::prime.id, slot(P1, Row::Units, 1));
     clear_hands(&mut state);
     set_library(&mut state, P1, &[] as &[&str]);
     let before = state.rng_cursor;
@@ -1046,9 +1036,9 @@ fn r1203_fewer_zones_fewer_joiners_no_pool_no_draw() {
 #[test]
 fn r1203_r2248000_a_flying_joiner_musters_into_the_backrow_of_a_full_unit_row() {
     let mut state = playing("mb22-flying-joiner");
-    let prime = put(&mut state, &fx::prime.id, slot(P1, Row::Units, 1), json!({}));
+    let prime = place(&mut state, &fx::prime.id, slot(P1, Row::Units, 1));
     for lane in 2..=5 {
-        put(&mut state, &fx::ally.id, slot(P1, Row::Units, lane), json!({}));
+        place(&mut state, &fx::ally.id, slot(P1, Row::Units, lane));
     }
     clear_hands(&mut state);
     let flier = in_hand(&mut state, &fx::flier.id, P1, 1).remove(0);
@@ -1080,8 +1070,8 @@ fn r1203_r2248000_a_flying_joiner_musters_into_the_backrow_of_a_full_unit_row() 
 #[test]
 fn r1204_a_lethal_hit_reaches_the_guard_through_its_armor() {
     let mut state = playing("mb22-catch");
-    let guard = put(&mut state, &fx::guard.id, slot(P1, Row::Units, 1), json!({}));
-    let ally = put(&mut state, &fx::ally.id, slot(P1, Row::Units, 2), json!({}));
+    let guard = place(&mut state, &fx::guard.id, slot(P1, Row::Units, 1));
+    let ally = place(&mut state, &fx::ally.id, slot(P1, Row::Units, 2));
     let bolt = in_hand(&mut state, &fx::bolt.id, P2, 1).remove(0);
 
     state = act(&state, end_turn(P1));
@@ -1116,8 +1106,8 @@ fn r1204_a_lethal_hit_reaches_the_guard_through_its_armor() {
 fn r1204_shield_indestructible_and_survivable_hits_are_not_caught() {
     // A Divine Shield takes the hit first: no window opens.
     let mut state = playing("mb22-screen");
-    let guard = put(&mut state, &fx::guard.id, slot(P1, Row::Units, 1), json!({}));
-    let screen = put(&mut state, &fx::screen.id, slot(P1, Row::Units, 2), json!({}));
+    let guard = place(&mut state, &fx::guard.id, slot(P1, Row::Units, 1));
+    let screen = place(&mut state, &fx::screen.id, slot(P1, Row::Units, 2));
     let bolt = in_hand(&mut state, &fx::bolt.id, P2, 1).remove(0);
     state = act(&state, end_turn(P1));
     let result = act_result(
@@ -1144,8 +1134,8 @@ fn r1204_shield_indestructible_and_survivable_hits_are_not_caught() {
 
     // An Indestructible unit takes nothing: no window opens.
     let mut state = playing("mb22-bastion");
-    let guard = put(&mut state, &fx::guard.id, slot(P1, Row::Units, 1), json!({}));
-    let bastion = put(&mut state, &fx::bastion.id, slot(P1, Row::Units, 2), json!({}));
+    let guard = place(&mut state, &fx::guard.id, slot(P1, Row::Units, 1));
+    let bastion = place(&mut state, &fx::bastion.id, slot(P1, Row::Units, 2));
     let bolt = in_hand(&mut state, &fx::bolt.id, P2, 1).remove(0);
     state = act(&state, end_turn(P1));
     let result = act_result(
@@ -1166,8 +1156,8 @@ fn r1204_shield_indestructible_and_survivable_hits_are_not_caught() {
 
     // A survivable hit is not caught.
     let mut state = playing("mb22-whole");
-    let guard = put(&mut state, &fx::guard.id, slot(P1, Row::Units, 1), json!({}));
-    let wall = put(&mut state, &fx::wall.id, slot(P1, Row::Units, 2), json!({}));
+    let guard = place(&mut state, &fx::guard.id, slot(P1, Row::Units, 1));
+    let wall = place(&mut state, &fx::wall.id, slot(P1, Row::Units, 2));
     let bolt = in_hand(&mut state, &fx::bolt.id, P2, 1).remove(0);
     state = act(&state, end_turn(P1));
     let result = act_result(
@@ -1194,9 +1184,9 @@ fn r1204_shield_indestructible_and_survivable_hits_are_not_caught() {
 #[test]
 fn r1204_a_second_guard_catches_what_kills_the_first() {
     let mut state = playing("mb22-second");
-    let guard = put(&mut state, &fx::guard.id, slot(P1, Row::Units, 1), json!({}));
-    let guard2 = put(&mut state, &fx::guard2.id, slot(P1, Row::Units, 2), json!({}));
-    let ally = put(&mut state, &fx::ally.id, slot(P1, Row::Units, 3), json!({}));
+    let guard = place(&mut state, &fx::guard.id, slot(P1, Row::Units, 1));
+    let guard2 = place(&mut state, &fx::guard2.id, slot(P1, Row::Units, 2));
+    let ally = place(&mut state, &fx::ally.id, slot(P1, Row::Units, 3));
     let bolt = in_hand(&mut state, &fx::bolt.id, P2, 1).remove(0);
     state = act(&state, end_turn(P1));
 
@@ -1236,7 +1226,7 @@ fn r1204_a_second_guard_catches_what_kills_the_first() {
 fn r1204_the_hero_is_guarded_enemy_units_are_not() {
     // 30 on the hero is lethal: the guard takes it through Armor 3.
     let mut state = playing("mb22-hero");
-    let guard = put(&mut state, &fx::guard.id, slot(P1, Row::Units, 1), json!({}));
+    let guard = place(&mut state, &fx::guard.id, slot(P1, Row::Units, 1));
     let smite = in_hand(&mut state, &fx::smite.id, P2, 1).remove(0);
     state = act(&state, end_turn(P1));
     let result = act_result(
@@ -1258,8 +1248,8 @@ fn r1204_the_hero_is_guarded_enemy_units_are_not() {
 
     // A lethal hit on an enemy unit: nothing answers.
     let mut state = playing("mb22-foe");
-    let guard = put(&mut state, &fx::guard.id, slot(P1, Row::Units, 1), json!({}));
-    let ally = put(&mut state, &fx::ally.id, slot(P2, Row::Units, 1), json!({}));
+    let guard = place(&mut state, &fx::guard.id, slot(P1, Row::Units, 1));
+    let ally = place(&mut state, &fx::ally.id, slot(P2, Row::Units, 1));
     let bolt = in_hand(&mut state, &fx::bolt.id, P1, 1).remove(0);
     let result = act_result(
         &state,
@@ -1285,10 +1275,10 @@ fn r1204_the_hero_is_guarded_enemy_units_are_not() {
 #[test]
 fn r1204_trample_into_the_guard_tramples_into_its_hero() {
     let mut state = playing("mb22-trample");
-    let guard = put(&mut state, &fx::guard.id, slot(P1, Row::Units, 1), json!({}));
-    let ally = put(&mut state, &fx::ally.id, slot(P1, Row::Units, 2), json!({}));
+    let guard = place(&mut state, &fx::guard.id, slot(P1, Row::Units, 1));
+    let ally = place(&mut state, &fx::ally.id, slot(P1, Row::Units, 2));
     state = act(&state, end_turn(P1));
-    let ram = put(&mut state, &fx::ram.id, slot(P2, Row::Units, 1), json!({}));
+    let ram = place(&mut state, &fx::ram.id, slot(P2, Row::Units, 1));
 
     let result = act_result(&state, attack_action(P2, &ram.id, &ally.id));
     assert!(result.error.is_none(), "{:?}", result.error);
@@ -1316,9 +1306,9 @@ fn r4599005_a_guard_immune_to_spells_never_takes_a_spell_s_hit_and_still_catches
     };
     // A Spell's lethal hit on the ally stays there: the guard takes nothing (§6.1, R4453000).
     let mut state = playing("r4599005-spell");
-    let guard = put(&mut state, &fx::guard.id, slot(P1, Row::Units, 1), json!({}));
+    let guard = place(&mut state, &fx::guard.id, slot(P1, Row::Units, 1));
     immune(&mut state, &guard.id);
-    let ally = put(&mut state, &fx::ally.id, slot(P1, Row::Units, 2), json!({}));
+    let ally = place(&mut state, &fx::ally.id, slot(P1, Row::Units, 2));
     let bolt = in_hand(&mut state, &fx::bolt.id, P2, 1).remove(0);
     state = act(&state, end_turn(P1));
     let result = act_result(
@@ -1340,7 +1330,7 @@ fn r4599005_a_guard_immune_to_spells_never_takes_a_spell_s_hit_and_still_catches
     );
     // A Spell's lethal hit on the hero stays too.
     let mut state = playing("r4599005-hero");
-    let guard = put(&mut state, &fx::guard.id, slot(P1, Row::Units, 1), json!({}));
+    let guard = place(&mut state, &fx::guard.id, slot(P1, Row::Units, 1));
     immune(&mut state, &guard.id);
     let smite = in_hand(&mut state, &fx::smite.id, P2, 1).remove(0);
     state = act(&state, end_turn(P1));
@@ -1358,11 +1348,11 @@ fn r4599005_a_guard_immune_to_spells_never_takes_a_spell_s_hit_and_still_catches
     assert!(result.state.players[P1].hero.health <= 0);
     // A Unit's lethal attack is still the guard's to catch.
     let mut state = playing("r4599005-unit");
-    let guard = put(&mut state, &fx::guard.id, slot(P1, Row::Units, 1), json!({}));
+    let guard = place(&mut state, &fx::guard.id, slot(P1, Row::Units, 1));
     immune(&mut state, &guard.id);
-    let ally = put(&mut state, &fx::ally.id, slot(P1, Row::Units, 2), json!({}));
+    let ally = place(&mut state, &fx::ally.id, slot(P1, Row::Units, 2));
     state = act(&state, end_turn(P1));
-    let ram = put(&mut state, &fx::ram.id, slot(P2, Row::Units, 1), json!({}));
+    let ram = place(&mut state, &fx::ram.id, slot(P2, Row::Units, 1));
     let result = act_result(&state, attack_action(P2, &ram.id, &ally.id));
     assert!(result.error.is_none(), "{:?}", result.error);
     assert_eq!(
@@ -1387,10 +1377,10 @@ mod r113_a_question_mid_attack_summon_owes_the_rest {
     #[test]
     fn r1202_r113_r5710000_a_question_in_the_substitutes_combat_owes_its_bounce() {
         let mut state = noting("mb22-bounce-owed");
-        let windfast = put(&mut state, &fx::windfast.id, slot(P1, Row::Units, 1), json!({}));
+        let windfast = place(&mut state, &fx::windfast.id, slot(P1, Row::Units, 1));
         clear_hands(&mut state);
         let offered = in_hand(&mut state, &fx::ally.id, P1, 1).remove(0);
-        let doomed = put(&mut state, &death_asker.id, slot(P2, Row::Units, 1), json!({}));
+        let doomed = place(&mut state, &death_asker.id, slot(P2, Row::Units, 1));
         let result = act_result(&state, attack_action(P1, &windfast.id, &doomed.id));
         assert!(result.error.is_none(), "{:?}", result.error);
         let order: Vec<&str> = result
@@ -1417,11 +1407,11 @@ mod r113_a_question_mid_attack_summon_owes_the_rest {
     #[test]
     fn r1203_r113_a_joiners_death_question_owes_the_primes_combat() {
         let mut state = noting("mb22-combat-owed");
-        let prime = put(&mut state, &fx::prime.id, slot(P1, Row::Units, 1), json!({}));
+        let prime = place(&mut state, &fx::prime.id, slot(P1, Row::Units, 1));
         clear_hands(&mut state);
         set_library(&mut state, P1, &[] as &[&str]);
         in_hand(&mut state, &death_asker.id, P1, 1);
-        let wall = put(&mut state, &fx::wall.id, slot(P2, Row::Units, 1), json!({}));
+        let wall = place(&mut state, &fx::wall.id, slot(P2, Row::Units, 1));
         let paused = act_result(&state, attack_action(P1, &prime.id, &wall.id));
         assert!(paused.error.is_none(), "{:?}", paused.error);
         assert!(paused.state.pending.is_some(), "the joiner's Death asks");
@@ -1436,7 +1426,7 @@ mod r113_a_question_mid_attack_summon_owes_the_rest {
     #[test]
     fn r1202_a_field_spell_in_hand_is_no_substitute() {
         let mut state = noting("mb22-field-spell");
-        let windfast = put(&mut state, &fx::windfast.id, slot(P1, Row::Units, 1), json!({}));
+        let windfast = place(&mut state, &fx::windfast.id, slot(P1, Row::Units, 1));
         clear_hands(&mut state);
         let spell = in_hand(&mut state, &ally_noter.id, P1, 1).remove(0);
         let result = act_result(&state, attack_action(P1, &windfast.id, "hero-p2"));

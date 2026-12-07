@@ -6,7 +6,7 @@ use jackioh_engine::play_choices::equip_host_at;
 use jackioh_engine::testkit::*;
 
 use super::fixtures::field::flush;
-use super::fixtures::harness::{act, act_result, events_of_type, in_hand, put, slot};
+use super::fixtures::harness::{act, act_result, events_of_type, in_hand, place, slot};
 
 // Fixture cards.
 
@@ -283,18 +283,8 @@ fn fused_events(events: &[GameEvent]) -> Vec<GameEvent> {
 #[test]
 fn r1086_offered_onto_each_friendly_acting_unit() {
     let mut state = playing("equip-offered");
-    put(
-        &mut state,
-        &host().id,
-        slot(PlayerId::P1, Row::Units, 1),
-        json!({}),
-    );
-    put(
-        &mut state,
-        &host().id,
-        slot(PlayerId::P1, Row::Units, 2),
-        json!({}),
-    );
+    place(&mut state, &host().id, slot(PlayerId::P1, Row::Units, 1));
+    place(&mut state, &host().id, slot(PlayerId::P1, Row::Units, 2));
     let mag = in_hand(&mut state, &mag().id, PlayerId::P1, 1).remove(0);
     flush(&mut state, PlayerId::P1, 10);
 
@@ -317,30 +307,15 @@ fn r1086_offered_onto_each_friendly_acting_unit() {
 #[test]
 fn r1086_r23_none_onto_immutable_enemy_or_empty_and_reduce_agrees() {
     let mut state = playing("equip-refused");
-    put(
-        &mut state,
-        &immutable().id,
-        slot(PlayerId::P1, Row::Units, 1),
-        json!({}),
-    );
-    put(
-        &mut state,
-        &host().id,
-        slot(PlayerId::P2, Row::Units, 1),
-        json!({}),
-    );
+    place(&mut state, &immutable().id, slot(PlayerId::P1, Row::Units, 1));
+    place(&mut state, &host().id, slot(PlayerId::P2, Row::Units, 1));
     let mag = in_hand(&mut state, &mag().id, PlayerId::P1, 1).remove(0);
     flush(&mut state, PlayerId::P1, 10);
 
     // No Equip onto the Immutable host, the enemy's Unit or the empty lane.
     assert!(equip_actions(&state, &mag.id).is_empty());
     // Nor a Unit given to the opponent in your zone.
-    put(
-        &mut state,
-        &host().id,
-        slot(PlayerId::P1, Row::Units, 4),
-        json!({}),
-    );
+    place(&mut state, &host().id, slot(PlayerId::P1, Row::Units, 4));
     let handed = card_at(&state, slot(PlayerId::P1, Row::Units, 4))
         .expect("the unit")
         .clone();
@@ -404,12 +379,7 @@ fn r1086_nothing_fuses_when_the_host_left_first() {
     let mag = in_hand(&mut state, &mag().id, PlayerId::P1, 1).remove(0);
     flush(&mut state, PlayerId::P1, 10);
     let mut state = act(&state, play_input(&host_card.id, 1, false, Value::Null));
-    put(
-        &mut state,
-        &sentry().id,
-        slot(PlayerId::P2, Row::Units, 1),
-        json!({}),
-    );
+    place(&mut state, &sentry().id, slot(PlayerId::P2, Row::Units, 1));
     let hero_before = state.players.p2.hero.health;
 
     // The sentry kills the host at announce: the card lands, its Cry runs, no fusion.
@@ -440,12 +410,7 @@ fn r1086_nothing_fuses_when_the_host_left_first() {
 #[test]
 fn r1086_stack_and_equip_are_two_plays() {
     let mut state = playing("equip-stack");
-    put(
-        &mut state,
-        &host().id,
-        slot(PlayerId::P1, Row::Units, 1),
-        json!({}),
-    );
+    place(&mut state, &host().id, slot(PlayerId::P1, Row::Units, 1));
     let both = in_hand(&mut state, &stack_and_equip().id, PlayerId::P1, 1).remove(0);
     flush(&mut state, PlayerId::P1, 10);
 
@@ -474,12 +439,7 @@ fn r1086_stack_and_equip_are_two_plays() {
 
     // Equip fuses instead.
     let mut state = playing("equip-stack-fuse");
-    put(
-        &mut state,
-        &host().id,
-        slot(PlayerId::P1, Row::Units, 1),
-        json!({}),
-    );
+    place(&mut state, &host().id, slot(PlayerId::P1, Row::Units, 1));
     let both = in_hand(&mut state, &stack_and_equip().id, PlayerId::P1, 1).remove(0);
     flush(&mut state, PlayerId::P1, 10);
     let result = act_result(&state, play_input(&both.id, 1, true, Value::Null));
@@ -550,12 +510,7 @@ mod r831013_an_equip_a_price_grants {
     #[test]
     fn r831013_is_offered_only_at_that_price_and_reduce_agrees() {
         let mut state = playing("equip-paid");
-        put(
-            &mut state,
-            &host().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        place(&mut state, &host().id, slot(PlayerId::P1, Row::Units, 1));
         state.players.p1.mana.current = 5;
         let card = in_hand(&mut state, &paid().id, PlayerId::P1, 1).remove(0);
         // Every listed Equip play is at the embiggen price; plain plays at the base.
@@ -582,12 +537,7 @@ mod r1869000_a_host_that_lends_equip {
     /// A lender in p1's unit zone 1, two plain Units in hand, mana for both.
     fn lending() -> (GameState, String, String, String) {
         let mut state = playing("equip-lender");
-        put(
-            &mut state,
-            &lender().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        place(&mut state, &lender().id, slot(PlayerId::P1, Row::Units, 1));
         let lender_id = card_at(&state, slot(PlayerId::P1, Row::Units, 1))
             .expect("the lender")
             .id
@@ -645,12 +595,7 @@ mod r1869000_a_host_that_lends_equip {
     #[test]
     fn r1869000_a_plain_unit_is_not_offered_onto_a_plain_host_and_reduce_agrees() {
         let mut state = playing("equip-no-lender");
-        put(
-            &mut state,
-            &host().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        place(&mut state, &host().id, slot(PlayerId::P1, Row::Units, 1));
         let plain = in_hand(&mut state, &host().id, PlayerId::P1, 1).remove(0);
         flush(&mut state, PlayerId::P1, 10);
 
@@ -669,12 +614,7 @@ mod r1869000_a_host_that_lends_equip {
     #[test]
     fn r1869000_an_equip_card_still_goes_onto_a_lender_and_the_enemys_lender_lends_nothing() {
         let (mut state, _, first, _) = lending();
-        put(
-            &mut state,
-            &lender().id,
-            slot(PlayerId::P2, Row::Units, 2),
-            json!({}),
-        );
+        place(&mut state, &lender().id, slot(PlayerId::P2, Row::Units, 2));
         let mag = in_hand(&mut state, &mag().id, PlayerId::P1, 1).remove(0);
 
         assert_eq!(lanes_of(&equip_actions(&state, &mag.id)), vec![1]);
@@ -684,12 +624,7 @@ mod r1869000_a_host_that_lends_equip {
     #[test]
     fn r1869000_r2280001_a_lender_in_its_backrow_zone_takes_a_unit_that_fuses_in_and_it_animates() {
         let mut state = playing("equip-rod-backrow");
-        let rod = put(
-            &mut state,
-            &rod_shape().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            json!({}),
-        );
+        let rod = place(&mut state, &rod_shape().id, slot(PlayerId::P1, Row::Backrow, 2));
         let plain = in_hand(&mut state, &host().id, PlayerId::P1, 1).remove(0);
         flush(&mut state, PlayerId::P1, 10);
 
@@ -724,22 +659,12 @@ mod r2260000_a_dormant_card_hosts_no_equip_play {
     #[test]
     fn r2260000_an_equip_card_is_offered_no_play_onto_a_dormant_card_and_reduce_agrees_until_it_awakens() {
         let mut state = playing("equip-dormant");
-        let sleeper = put(
-            &mut state,
-            &host().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let sleeper = place(&mut state, &host().id, slot(PlayerId::P1, Row::Units, 1));
         // Dormant with no countdown until an effect awakens it (R1839000).
         find_instance_mut(&mut state, &sleeper.id)
             .expect("the unit")
             .slumber = Some(Slumber { turns: None });
-        put(
-            &mut state,
-            &host().id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        place(&mut state, &host().id, slot(PlayerId::P1, Row::Units, 2));
         let mag = in_hand(&mut state, &mag().id, PlayerId::P1, 1).remove(0);
         flush(&mut state, PlayerId::P1, 10);
 

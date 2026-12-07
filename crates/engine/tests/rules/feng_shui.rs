@@ -6,7 +6,7 @@ use jackioh_engine::subsystems::feng_shui::{element_of, element_of_index, last_e
 use jackioh_engine::testkit::*;
 
 use super::fixtures::feng_shui::{FS, with_feng_shui};
-use super::fixtures::harness::{events_json, in_hand, new_game, next_nonce, put, slot};
+use super::fixtures::harness::{events_json, in_hand, new_game, next_nonce, place, put, slot};
 
 fn game(seed: &str) -> GameState {
     let mut ready = begin_game(&with_feng_shui(new_game(seed, None))).state;
@@ -375,12 +375,7 @@ mod r984_two_judges_punish_twice {
     fn r984_two_judges_punish_twice() {
         let mut state = game("r984-twice");
         let first_judge = judge(&mut state, false);
-        let second_judge = put(
-            &mut state,
-            &FS.judge.id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            json!({}),
-        );
+        let second_judge = place(&mut state, &FS.judge.id, slot(PlayerId::P1, Row::Backrow, 2));
         let wood = one(&mut state, PlayerId::P1, &id_for("wood"), false);
         let state = play(&state, PlayerId::P1, &wood.id).state;
         let mut state = state;

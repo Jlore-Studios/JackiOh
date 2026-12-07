@@ -5,7 +5,9 @@ use jackioh_engine::mana::effective_cost;
 use jackioh_engine::modifiers::add_modifier;
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{Bench, act, act_result, events_json, ids, matches_object, put, slot};
+use crate::rules::fixtures::harness::{
+    Bench, act, act_result, events_json, ids, matches_object, place, put, slot,
+};
 use crate::rules::fixtures::play_pipeline_b::{
     QUEST_REWARD_KEY, discover_spell, grave_spell, grave_trap, grave_unit, in_graveyard, lobbyist, monkey,
     only, pb_playing, plantation, quest_card, round_trip, second_wind, three_spell, titan, zero_spell,
@@ -77,12 +79,7 @@ mod r454_e11_play_from_the_graveyard {
             .contains("may not play that card from your graveyard")
         );
 
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &second_wind().id, slot(PlayerId::P1, Row::Backrow, 1));
         let offered = plays_json(&state, &spell.id, PlayerId::P1);
         assert_eq!(offered, vec![json!({ "type": "play", "instanceId": spell.id })]);
 
@@ -110,12 +107,7 @@ mod r454_e11_play_from_the_graveyard {
     fn r454_r1_a_unit_played_from_the_graveyard_is_placed_summoning_sick_and_its_cry_fires_played_from_anywhere()
      {
         let mut state = pb_playing("r454-unit");
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &second_wind().id, slot(PlayerId::P1, Row::Backrow, 1));
         let body = in_graveyard(&mut state, &grave_unit().id, PlayerId::P1);
         let before = hero_health(&state, PlayerId::P2);
 
@@ -144,12 +136,7 @@ mod r454_e11_play_from_the_graveyard {
     #[test]
     fn r454_only_the_players_own_graveyard_is_reached_and_only_in_their_main_phase_with_nothing_open() {
         let mut state = pb_playing("r454-own");
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &second_wind().id, slot(PlayerId::P1, Row::Backrow, 1));
         let theirs = in_graveyard(&mut state, &grave_spell().id, PlayerId::P2);
         assert_eq!(plays_json(&state, &theirs.id, PlayerId::P1), Vec::<Value>::new());
         assert!(no_card_in_hand(
@@ -161,12 +148,7 @@ mod r454_e11_play_from_the_graveyard {
         ));
 
         // p2's own Second Wind would serve p2, on p2's turn only.
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &second_wind().id, slot(PlayerId::P2, Row::Backrow, 1));
         assert_eq!(plays_json(&state, &theirs.id, PlayerId::P2), Vec::<Value>::new());
     }
 
@@ -174,12 +156,7 @@ mod r454_e11_play_from_the_graveyard {
     fn r454_r65_player_prices_reach_a_graveyard_play_a_next_spell_discount_prices_and_is_spent_and_an_auras_surcharge_prices_it()
      {
         let mut state = pb_playing("r454-prices");
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &second_wind().id, slot(PlayerId::P1, Row::Backrow, 1));
         let spell = in_graveyard(&mut state, &three_spell().id, PlayerId::P1);
         state.players.p1.mana.current = 2;
         // (3) is over 2 mana: not offered.
@@ -211,18 +188,8 @@ mod r454_e11_play_from_the_graveyard {
 
         // An aura's surcharge prices it (Classic #77: Spells cost (1) more).
         let mut taxed = pb_playing("r454-aura");
-        put(
-            &mut taxed,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        put(
-            &mut taxed,
-            &monkey().id,
-            slot(PlayerId::P2, Row::Units, 1),
-            Default::default(),
-        );
+        place(&mut taxed, &second_wind().id, slot(PlayerId::P1, Row::Backrow, 1));
+        place(&mut taxed, &monkey().id, slot(PlayerId::P2, Row::Units, 1));
         let again = in_graveyard(&mut taxed, &grave_spell().id, PlayerId::P1);
         let paid = act_result(
             &taxed,
@@ -238,20 +205,10 @@ mod r454_e11_play_from_the_graveyard {
     fn r454_r65_a_graveyard_card_is_priced_as_a_play_wherever_it_is_read_while_a_permission_lets_its_player_play_it_and_at_its_own_cost_otherwise()
      {
         let mut state = pb_playing("r454-read");
-        put(
-            &mut state,
-            &monkey().id,
-            slot(PlayerId::P2, Row::Units, 1),
-            Default::default(),
-        ); // Spells cost (1) more
+        place(&mut state, &monkey().id, slot(PlayerId::P2, Row::Units, 1)); // Spells cost (1) more
         let spell = in_graveyard(&mut state, &grave_spell().id, PlayerId::P1);
         assert_eq!(effective_cost(&state, &spell, Default::default()), 1);
-        let wind = put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        let wind = place(&mut state, &second_wind().id, slot(PlayerId::P1, Row::Backrow, 1));
         assert_eq!(effective_cost(&state, &spell, Default::default()), 2);
         let shown: Vec<CardView> = view_for(&state, PlayerId::P1)
             .you
@@ -302,12 +259,7 @@ mod r454_e11_play_from_the_graveyard {
     fn r454_corpse_plantation_units_only_paid_with_its_plague_counters_at_least_1_at_most_the_tokens_and_the_price_the_rest_in_mana()
      {
         let mut state = pb_playing("r454-plague");
-        let field = put(
-            &mut state,
-            &plantation().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        let field = place(&mut state, &plantation().id, slot(PlayerId::P1, Row::Backrow, 2));
         find_instance_mut(&mut state, &field.id)
             .expect("the Plantation stands")
             .counters
@@ -393,22 +345,12 @@ mod r454_e11_play_from_the_graveyard {
     #[test]
     fn r454_two_permissions_a_unit_may_be_paid_in_mana_under_one_and_with_tokens_under_the_other() {
         let mut state = pb_playing("r454-both");
-        let field = put(
-            &mut state,
-            &plantation().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        let field = place(&mut state, &plantation().id, slot(PlayerId::P1, Row::Backrow, 2));
         find_instance_mut(&mut state, &field.id)
             .expect("the Plantation stands")
             .counters
             .plague = Some(1);
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &second_wind().id, slot(PlayerId::P1, Row::Backrow, 1));
         let body = in_graveyard(&mut state, &grave_unit().id, PlayerId::P1);
         let payments: Vec<Value> = plays_json(&state, &body.id, PlayerId::P1)
             .into_iter()
@@ -424,12 +366,7 @@ mod r454_e11_play_from_the_graveyard {
     #[test]
     fn r454_in_too_deeps_reward_l_is_the_same_permission_held_while_the_card_says_it_was_earned() {
         let mut state = pb_playing("r454-quest");
-        let quest = put(
-            &mut state,
-            &quest_card().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        let quest = place(&mut state, &quest_card().id, slot(PlayerId::P1, Row::Backrow, 1));
         let spell = in_graveyard(&mut state, &grave_spell().id, PlayerId::P1);
         assert_eq!(plays_json(&state, &spell.id, PlayerId::P1), Vec::<Value>::new());
         find_instance_mut(&mut state, &quest.id)
@@ -443,12 +380,7 @@ mod r454_e11_play_from_the_graveyard {
     fn r454_a_trap_played_from_the_graveyard_is_set_face_down_under_a_fresh_id_and_the_other_seat_reads_no_more_than_a_zone()
      {
         let mut state = pb_playing("r454-trap");
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &second_wind().id, slot(PlayerId::P1, Row::Backrow, 1));
         let trap = in_graveyard(&mut state, &grave_trap().id, PlayerId::P1);
         let result = act_result(
             &state,
@@ -489,20 +421,10 @@ mod r454_e11_play_from_the_graveyard {
     #[test]
     fn r454_r226_a_card_no_longer_in_the_graveyard_at_step_4_is_not_played_the_rule_from_the_graveyard() {
         let mut state = pb_playing("r454-lost");
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &second_wind().id, slot(PlayerId::P1, Row::Backrow, 1));
         let titan_card = in_graveyard(&mut state, &titan().id, PlayerId::P1);
         // A body whose Death exiles its graveyard: the step-2 Tribute takes the Titan out before step 4 can.
-        let exiler = put(
-            &mut state,
-            "fx-1",
-            slot(PlayerId::P1, Row::Units, 1),
-            Default::default(),
-        );
+        let exiler = place(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1));
         let scripts = registered_scripts().clone();
         let mut patched = scripts.clone();
         let titan_id = titan_card.id.clone();
@@ -555,12 +477,7 @@ mod r454_e11_play_from_the_graveyard {
     #[test]
     fn r454_r455_a_ban_on_the_field_refuses_a_graveyard_play_as_it_refuses_a_hand_play() {
         let mut state = pb_playing("r454-ban");
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &second_wind().id, slot(PlayerId::P1, Row::Backrow, 1));
         put(
             &mut state,
             &lobbyist().id,
@@ -582,12 +499,7 @@ mod r454_e11_play_from_the_graveyard {
     fn r454_a_graveyard_play_that_asks_pauses_survives_json_and_finishes_the_same_way_live_and_round_tripped()
     {
         let mut state = pb_playing("r454-pause");
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &second_wind().id, slot(PlayerId::P1, Row::Backrow, 1));
         let asker = in_graveyard(&mut state, &discover_spell().id, PlayerId::P1);
         let paused = act(
             &state,
@@ -620,12 +532,7 @@ mod r454_e11_play_from_the_graveyard {
     #[test]
     fn r454_a_graveyard_plays_card_played_reaches_the_other_seat_with_its_source_and_nothing_hidden() {
         let mut state = pb_playing("r454-view");
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &second_wind().id, slot(PlayerId::P1, Row::Backrow, 1));
         let spell = in_graveyard(&mut state, &grave_spell().id, PlayerId::P1);
         let result = act_result(
             &state,

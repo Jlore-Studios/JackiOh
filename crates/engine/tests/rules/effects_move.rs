@@ -16,7 +16,7 @@ use jackioh_engine::state::{AnnounceRecord, CardInstance, GameState, new_instanc
 use jackioh_engine::zones::{PlaceOnFieldOptions, card_at, place_on_field};
 
 use super::fixtures::catalog::token_def;
-use super::fixtures::harness::{both, events_json, ids, in_hand, live, live_mut, new_game, put, slot};
+use super::fixtures::harness::{both, events_json, ids, in_hand, live, live_mut, new_game, place, slot};
 
 // Fixture cards.
 
@@ -199,7 +199,7 @@ mod exile_s6_3_m3_t1 {
     #[test]
     fn r55_s6_3_moves_a_unit_from_the_field_to_its_owners_exile_pile_and_counts_it() {
         let mut state = game("effects-move");
-        let victim = put(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 2), json!({}));
+        let victim = place(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 2));
 
         let events = run(
             &mut state,
@@ -261,12 +261,7 @@ mod exile_s6_3_m3_t1 {
     #[test]
     fn s6_3_fires_no_death_trigger() {
         let mut state = game("effects-move");
-        let victim = put(
-            &mut state,
-            &noisy().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let victim = place(&mut state, &noisy().id, slot(PlayerId::P1, Row::Units, 1));
 
         let events = run(
             &mut state,
@@ -283,12 +278,7 @@ mod exile_s6_3_m3_t1 {
     #[test]
     fn r11_an_exiled_unit_token_vanishes_and_never_enters_the_exile_pile() {
         let mut state = game("effects-move");
-        let token = put(
-            &mut state,
-            &rush_token().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let token = place(&mut state, &rush_token().id, slot(PlayerId::P1, Row::Units, 1));
 
         let events = run(
             &mut state,
@@ -323,7 +313,7 @@ mod exile_s6_3_m3_t1 {
     #[test]
     fn r78_r766_exile_resets_the_instance_and_its_price_but_keeps_radiant() {
         let mut state = game("effects-move");
-        let victim = put(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1), json!({}));
+        let victim = place(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1));
         {
             let card = live_mut(&mut state, &victim.id);
             card.damage = 1;
@@ -356,7 +346,7 @@ mod bounce_s6_3_m3_t1 {
     #[test]
     fn r78_returns_a_unit_to_its_controllers_hand_and_drops_its_damage_buffs_and_position() {
         let mut state = game("effects-move");
-        let victim = put(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 3), json!({}));
+        let victim = place(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 3));
         {
             let card = live_mut(&mut state, &victim.id);
             card.damage = 1;
@@ -396,12 +386,7 @@ mod bounce_s6_3_m3_t1 {
     #[test]
     fn r11_a_bounced_unit_token_vanishes_instead_of_reaching_a_hand() {
         let mut state = game("effects-move");
-        let token = put(
-            &mut state,
-            &rush_token().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let token = place(&mut state, &rush_token().id, slot(PlayerId::P1, Row::Units, 1));
 
         let events = run(
             &mut state,
@@ -421,7 +406,7 @@ mod bounce_s6_3_m3_t1 {
     fn s2_4_a_bounce_into_a_full_hand_burns_the_card_to_the_graveyard() {
         let mut state = game("effects-move");
         in_hand(&mut state, "fx-2", PlayerId::P1, HAND_CAP);
-        let victim = put(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1), json!({}));
+        let victim = place(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1));
 
         let events = run(
             &mut state,
@@ -488,12 +473,7 @@ mod bounce_s6_3_m3_t1 {
     #[test]
     fn s6_3_fires_no_death_trigger() {
         let mut state = game("effects-move");
-        let victim = put(
-            &mut state,
-            &noisy().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let victim = place(&mut state, &noisy().id, slot(PlayerId::P1, Row::Units, 1));
 
         let events = run(
             &mut state,
@@ -531,12 +511,7 @@ mod r3044000_send_to_graveyard {
     #[test]
     fn r3044000_moves_a_card_from_the_field_to_the_graveyard_and_it_is_no_death() {
         let mut state = game("effects-move");
-        let victim = put(
-            &mut state,
-            &noisy().id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let victim = place(&mut state, &noisy().id, slot(PlayerId::P1, Row::Units, 2));
 
         let events = run(
             &mut state,
@@ -556,7 +531,7 @@ mod r3044000_send_to_graveyard {
     #[test]
     fn r3044000_indestructible_does_not_hold_it() {
         let mut state = game("effects-move");
-        let warded = put(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1), json!({}));
+        let warded = place(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1));
         live_mut(&mut state, &warded.id)
             .granted_keywords
             .push(Keyword::Indestructible);
@@ -591,12 +566,7 @@ mod r3044000_send_to_graveyard {
     #[test]
     fn r3044000_r11_a_unit_token_ceases_to_exist() {
         let mut state = game("effects-move");
-        let token = put(
-            &mut state,
-            &rush_token().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let token = place(&mut state, &rush_token().id, slot(PlayerId::P1, Row::Units, 1));
 
         let events = run(
             &mut state,
@@ -750,7 +720,7 @@ mod r16_discard_s6_3_m3_t1 {
     #[test]
     fn s6_3_ignores_a_card_that_is_not_in_a_hand() {
         let mut state = game("effects-move");
-        let unit = put(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1), json!({}));
+        let unit = place(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1));
 
         let events = run(
             &mut state,
@@ -839,12 +809,7 @@ mod r448_counter_s6_3_m3_t1_b5_e1 {
     fn r213_a_countered_play_leaves_the_turns_costs_as_they_were_so_the_next_cheap_card_is_still_gifted_programs_first()
      {
         let mut state = game("effects-move");
-        put(
-            &mut state,
-            &gifted().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        place(&mut state, &gifted().id, slot(PlayerId::P1, Row::Units, 1));
         let earlier = first_in_hand(&mut state, &noisy().id, PlayerId::P1);
         let held = first_in_hand(&mut state, &noisy().id, PlayerId::P1);
         let card = announced(&mut state, held);

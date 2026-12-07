@@ -11,7 +11,7 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::combat::{plain, stacker};
 use crate::rules::fixtures::field::{blink, flush, playing, spatula, tesla, watcher};
 use crate::rules::fixtures::harness::{
-    Bench, act, act_result, events_of_type, in_hand, live, live_mut, matches_object, put, slot,
+    Bench, act, act_result, events_of_type, in_hand, live, live_mut, matches_object, place, slot,
 };
 
 fn apply(bench: &mut Bench, state: &mut GameState, effect: Effect, controller: PlayerId) {
@@ -68,12 +68,7 @@ mod b5_e22_flicker {
     #[test]
     fn leaves_and_re_enters_the_same_zone_at_once_reset_summoning_sick_in_attack_position_no_cry_no_death() {
         let mut state = playing("flicker-basic");
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 3),
-            json!({}),
-        );
+        let unit = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 3));
         {
             let card = live_mut(&mut state, &unit.id);
             card.damage = 2;
@@ -219,18 +214,8 @@ mod b5_e22_flicker {
     #[test]
     fn r444_r77_r175_a_flickered_fused_token_keeps_the_fused_face_not_an_ingredients_saved_face() {
         let mut state = playing("flicker-fused-token-face");
-        let target = put(
-            &mut state,
-            "fx-token-rush",
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let food = put(
-            &mut state,
-            "fx-token-rush",
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let target = place(&mut state, "fx-token-rush", slot(PlayerId::P1, Row::Units, 1));
+        let food = place(&mut state, "fx-token-rush", slot(PlayerId::P1, Row::Units, 2));
         live_mut(&mut state, &target.id).stats_override = Some(AttackHealth { attack: 4, health: 4 });
         let mut sink = Bench::new(&state);
         apply(
@@ -266,18 +251,8 @@ mod b5_e22_flicker {
     #[test]
     fn counts_as_summoned_an_enemy_tesla_answers_the_flicker_of_a_unit_on_the_other_side() {
         let mut state = playing("flicker-summoned");
-        let zapper = put(
-            &mut state,
-            &tesla.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            json!({}),
-        );
-        let unit = put(
-            &mut state,
-            &stacker.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let zapper = place(&mut state, &tesla.id, slot(PlayerId::P2, Row::Backrow, 1));
+        let unit = place(&mut state, &stacker.id, slot(PlayerId::P1, Row::Units, 1));
         let mut sink = Bench::new(&state);
         apply(
             &mut sink,
@@ -309,12 +284,7 @@ mod b5_e22_flicker {
     #[test]
     fn r174_ends_every_delayed_effect_aimed_at_the_card_what_returns_is_a_new_arrival() {
         let mut state = playing("flicker-watchers");
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        let unit = place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
         let mut sink = Bench::new(&state);
         schedule_delayed(
             &mut sink.sink(&mut state),
@@ -342,12 +312,7 @@ mod b5_e22_flicker {
     #[test]
     fn a_stolen_unit_re_enters_the_same_zone_on_its_thief_s_side() {
         let mut state = playing("flicker-stolen");
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        let unit = place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
         let mut sink = Bench::new(&state);
         apply(
             &mut sink,
@@ -367,18 +332,8 @@ mod b5_e22_flicker {
     #[test]
     fn flickers_every_card_a_scope_names_and_never_a_card_dormant_under_a_stack() {
         let mut state = playing("flicker-scope");
-        let low = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let mut top = put(
-            &mut state,
-            &stacker.id,
-            slot(PlayerId::P2, Row::Units, 2),
-            json!({}),
-        );
+        let low = place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
+        let mut top = place(&mut state, &stacker.id, slot(PlayerId::P2, Row::Units, 2));
         state.players[PlayerId::P2].units[1] = None;
         place_on_field(
             &mut state,
@@ -386,12 +341,7 @@ mod b5_e22_flicker {
             slot(PlayerId::P2, Row::Units, 1),
             json_as(json!({ "stack": true })),
         );
-        let other = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 3),
-            json!({}),
-        );
+        let other = place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 3));
         let mut sink = Bench::new(&state);
         apply(
             &mut sink,
@@ -418,12 +368,7 @@ mod b5_e22_flicker {
     fn r227_r97_a_face_down_trap_re_enters_face_down_under_a_fresh_id_and_the_other_seat_cannot_link_the_two()
     {
         let mut state = playing("flicker-trap");
-        let trap = put(
-            &mut state,
-            &watcher.id,
-            slot(PlayerId::P2, Row::Backrow, 2),
-            json!({}),
-        );
+        let trap = place(&mut state, &watcher.id, slot(PlayerId::P2, Row::Backrow, 2));
         let old_id = trap.id.clone();
         let mut sink = Bench::new(&state);
         flicker_by_id(&mut sink, &mut state, &trap.id);
@@ -467,12 +412,7 @@ mod b5_e22_flicker {
     #[test]
     fn an_animated_card_stays_a_unit_in_its_unit_zone_face_up_and_its_home_is_let_go() {
         let mut state = playing("flicker-animated");
-        let card = put(
-            &mut state,
-            &spatula.id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
+        let card = place(&mut state, &spatula.id, slot(PlayerId::P1, Row::Backrow, 1));
         let mut sink = Bench::new(&state);
         animate_card(&mut sink.sink(&mut state), &card, Default::default());
         assert!(home_of(&state, &card.id).is_some());
@@ -491,12 +431,7 @@ mod b5_e22_flicker_inside_a_play_that_pauses_r113 {
 
     fn cast(seed: &str) -> (GameState, String) {
         let mut state = playing(seed);
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let unit = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 2));
         live_mut(&mut state, &unit.id).damage = 2;
         let Some(spell) = in_hand(&mut state, &blink.id, PlayerId::P1, 1).into_iter().next() else {
             panic!("no card");

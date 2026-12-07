@@ -14,7 +14,7 @@ use jackioh_engine::testkit::{mock_animate_at_turn_start, mock_brittle_tick, moc
 
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::harness::{
-    act, act_ok, ids, in_hand, matches_object, new_game, put, round_trip, set_library, setup_catalog, slot,
+    act, act_ok, ids, in_hand, matches_object, new_game, place, round_trip, set_library, setup_catalog, slot,
 };
 use crate::rules::fixtures::turn::{
     LOG_LANE, TURN_SCRIPTS, cast_spell, clock, crumble_watcher, log_card, note, notes, reminder,
@@ -100,11 +100,10 @@ fn playing(seed: &str) -> GameState {
             json!({ "type": "mulligan", "keep": keep, "playerId": player }),
         );
     }
-    put(
+    place(
         &mut state,
         &log_card().id,
         slot(PlayerId::P2, Row::Backrow, LOG_LANE),
-        Default::default(),
     );
     state.players.p1.auto_end_turn = Some(false);
     state.players.p2.auto_end_turn = Some(false);
@@ -115,12 +114,7 @@ fn playing(seed: &str) -> GameState {
 /// top: each stage of p1's next start leaves a note.
 fn staged(seed: &str) -> GameState {
     let mut state = playing(seed);
-    put(
-        &mut state,
-        &clock().id,
-        slot(PlayerId::P1, Row::Backrow, 1),
-        Default::default(),
-    );
+    place(&mut state, &clock().id, slot(PlayerId::P1, Row::Backrow, 1));
     let card = in_hand(&mut state, &reminder().id, PlayerId::P1, 1)[0].clone();
     state = act(
         &state,
@@ -256,11 +250,10 @@ mod r62_s_start_of_a_turn_with_the_brittle_and_animated_stages_b3_1_b3_3 {
      {
         let _calls = recording_doubles();
         let mut state = staged("brittle-event");
-        put(
+        place(
             &mut state,
             &crumble_watcher().id,
             slot(PlayerId::P1, Row::Backrow, 2),
-            Default::default(),
         );
         mock_brittle_tick(|sink: &mut EngineSink<'_>, player: PlayerId| {
             write(sink.state, &format!("brittle:{player}"));
@@ -399,12 +392,7 @@ mod r62_s_cleanup_with_the_animated_return_as_its_last_step_b3_1 {
      {
         let calls = recording_doubles();
         let mut state = playing("return-order");
-        put(
-            &mut state,
-            &clock().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &clock().id, slot(PlayerId::P1, Row::Backrow, 1));
         let ReduceResult {
             state: after, events, ..
         } = act_ok(&state, json!({ "type": "endTurn", "playerId": "p1" }));

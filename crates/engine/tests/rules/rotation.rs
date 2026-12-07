@@ -4,7 +4,7 @@
 use jackioh_engine::subsystems::rotation::{RotationResult, rotate_rings};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{events_json, ids, live, live_mut, new_game, put, slot};
+use crate::rules::fixtures::harness::{events_json, ids, live, live_mut, new_game, place, slot};
 
 // Fixture cards.
 
@@ -113,18 +113,8 @@ mod r14_rotation_m3_t7 {
     #[test]
     fn r14_rotates_the_unit_ring_one_step_right_so_your_lane_5_crosses_to_the_opponents_lane_5() {
         let mut state = game("rotate-right");
-        let lane1 = put(
-            &mut state,
-            &plain().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            Default::default(),
-        );
-        let lane5 = put(
-            &mut state,
-            &plain().id,
-            slot(PlayerId::P1, Row::Units, 5),
-            Default::default(),
-        );
+        let lane1 = place(&mut state, &plain().id, slot(PlayerId::P1, Row::Units, 1));
+        let lane5 = place(&mut state, &plain().id, slot(PlayerId::P1, Row::Units, 5));
 
         let (events, result) = rotate(&mut state, "right", json!({}));
 
@@ -155,18 +145,8 @@ mod r14_rotation_m3_t7 {
     #[test]
     fn r14_rotates_left_as_the_mirror_of_right_so_your_lane_1_crosses_to_the_opponents_lane_1() {
         let mut state = game("rotate-left");
-        let lane1 = put(
-            &mut state,
-            &plain().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            Default::default(),
-        );
-        let lane3 = put(
-            &mut state,
-            &plain().id,
-            slot(PlayerId::P1, Row::Units, 3),
-            Default::default(),
-        );
+        let lane1 = place(&mut state, &plain().id, slot(PlayerId::P1, Row::Units, 1));
+        let lane3 = place(&mut state, &plain().id, slot(PlayerId::P1, Row::Units, 3));
 
         let (events, result) = rotate(&mut state, "left", json!({}));
 
@@ -186,24 +166,9 @@ mod r14_rotation_m3_t7 {
     #[test]
     fn r14_turns_the_backrow_ring_independently_of_the_unit_ring() {
         let mut state = game("rotate-both-rings");
-        let unit = put(
-            &mut state,
-            &plain().id,
-            slot(PlayerId::P1, Row::Units, 3),
-            Default::default(),
-        );
-        let back = put(
-            &mut state,
-            &trap().id,
-            slot(PlayerId::P1, Row::Backrow, 5),
-            Default::default(),
-        );
-        let enemy_back = put(
-            &mut state,
-            &trap().id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        let unit = place(&mut state, &plain().id, slot(PlayerId::P1, Row::Units, 3));
+        let back = place(&mut state, &trap().id, slot(PlayerId::P1, Row::Backrow, 5));
+        let enemy_back = place(&mut state, &trap().id, slot(PlayerId::P2, Row::Backrow, 1));
 
         let (events, result) = rotate(&mut state, "right", json!({}));
 
@@ -224,12 +189,7 @@ mod r14_rotation_m3_t7 {
     fn r12_r2618000_a_rotated_card_changes_controller_but_never_owner_and_dies_to_its_controllers_graveyard()
     {
         let mut state = game("rotate-ownership");
-        let card = put(
-            &mut state,
-            &plain().id,
-            slot(PlayerId::P1, Row::Units, 5),
-            Default::default(),
-        );
+        let card = place(&mut state, &plain().id, slot(PlayerId::P1, Row::Units, 5));
 
         rotate(&mut state, "right", json!({}));
         assert_eq!(live(&state, &card).controller, PlayerId::P2);
@@ -253,12 +213,7 @@ mod r14_rotation_m3_t7 {
     #[test]
     fn r14_damage_and_buffs_travel_with_a_rotated_card() {
         let mut state = game("rotate-keeps-state");
-        let card = put(
-            &mut state,
-            &plain().id,
-            slot(PlayerId::P1, Row::Units, 5),
-            Default::default(),
-        );
+        let card = place(&mut state, &plain().id, slot(PlayerId::P1, Row::Units, 5));
         let turn = state.turn;
         {
             let it = live_mut(&mut state, &card);
@@ -300,23 +255,13 @@ mod r14_rotation_m3_t7 {
     #[test]
     fn r14_r831000_a_card_whose_destination_is_locked_rotates_into_it() {
         let mut state = game("rotate-locked");
-        let crossing = put(
-            &mut state,
-            &plain().id,
-            slot(PlayerId::P1, Row::Units, 5),
-            Default::default(),
-        );
+        let crossing = place(&mut state, &plain().id, slot(PlayerId::P1, Row::Units, 5));
         {
             let it = live_mut(&mut state, &crossing);
             it.damage = 1;
             it.buffs = AttackHealth { attack: 2, health: 2 };
         }
-        let staying = put(
-            &mut state,
-            &plain().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            Default::default(),
-        );
+        let staying = place(&mut state, &plain().id, slot(PlayerId::P1, Row::Units, 1));
         lock_zone(&mut state, slot(PlayerId::P2, Row::Units, 5));
 
         let (events, result) = rotate(&mut state, "right", json!({}));
@@ -346,24 +291,9 @@ mod r14_rotation_m3_t7 {
     fn r14_radiant_silly_silas_bounces_the_cards_that_would_cross_to_the_opponent_at_cost_0_and_takes_the_ones_crossing_to_its_side()
      {
         let mut state = game("rotate-radiant");
-        let mine = put(
-            &mut state,
-            &plain().id,
-            slot(PlayerId::P1, Row::Units, 5),
-            Default::default(),
-        );
-        let theirs = put(
-            &mut state,
-            &plain().id,
-            slot(PlayerId::P2, Row::Units, 1),
-            Default::default(),
-        );
-        let staying = put(
-            &mut state,
-            &plain().id,
-            slot(PlayerId::P1, Row::Units, 2),
-            Default::default(),
-        );
+        let mine = place(&mut state, &plain().id, slot(PlayerId::P1, Row::Units, 5));
+        let theirs = place(&mut state, &plain().id, slot(PlayerId::P2, Row::Units, 1));
+        let staying = place(&mut state, &plain().id, slot(PlayerId::P1, Row::Units, 2));
 
         let (events, result) = rotate(&mut state, "right", json!({ "radiant": true }));
 
@@ -400,24 +330,9 @@ mod r14_rotation_m3_t7 {
     #[test]
     fn section_8_c52_silas_rotates_along_with_everything_else() {
         let mut state = game("rotate-silas");
-        let me = put(
-            &mut state,
-            &silas().id,
-            slot(PlayerId::P1, Row::Units, 3),
-            Default::default(),
-        );
-        let ally = put(
-            &mut state,
-            &plain().id,
-            slot(PlayerId::P1, Row::Units, 4),
-            Default::default(),
-        );
-        let back = put(
-            &mut state,
-            &trap().id,
-            slot(PlayerId::P1, Row::Backrow, 3),
-            Default::default(),
-        );
+        let me = place(&mut state, &silas().id, slot(PlayerId::P1, Row::Units, 3));
+        let ally = place(&mut state, &plain().id, slot(PlayerId::P1, Row::Units, 4));
+        let back = place(&mut state, &trap().id, slot(PlayerId::P1, Row::Backrow, 3));
 
         let (_, result) = rotate(&mut state, "right", json!({}));
 
@@ -433,12 +348,7 @@ mod r14_rotation_m3_t7 {
         let mut placed: IndexMap<String, String> = IndexMap::new();
         for player in [PlayerId::P1, PlayerId::P2] {
             for lane in [1, 2, 3, 4, 5] {
-                let card = put(
-                    &mut state,
-                    &plain().id,
-                    slot(player, Row::Units, lane),
-                    Default::default(),
-                );
+                let card = place(&mut state, &plain().id, slot(player, Row::Units, lane));
                 placed.insert(format!("{player} units {lane}"), card.id);
             }
         }
@@ -474,12 +384,7 @@ mod r14_rotation_m3_t7 {
     #[test]
     fn r33_a_face_down_trap_that_crosses_answers_to_its_new_controller_and_stays_face_down() {
         let mut state = game("rotate-trap-visibility");
-        let card = put(
-            &mut state,
-            &trap().id,
-            slot(PlayerId::P1, Row::Backrow, 5),
-            Default::default(),
-        );
+        let card = place(&mut state, &trap().id, slot(PlayerId::P1, Row::Backrow, 5));
         assert!(live(&state, &card).face_up.is_none());
 
         let (events, _) = rotate(&mut state, "right", json!({}));
@@ -500,12 +405,7 @@ mod r14_rotation_m3_t7 {
     #[test]
     fn section_3_2_a_stack_pile_rotates_whole_keeping_the_same_card_on_top() {
         let mut state = game("rotate-stack");
-        let under = put(
-            &mut state,
-            &plain().id,
-            slot(PlayerId::P1, Row::Units, 5),
-            Default::default(),
-        );
+        let under = place(&mut state, &plain().id, slot(PlayerId::P1, Row::Units, 5));
         live_mut(&mut state, &under).damage = 1;
         let top = stack_onto(&mut state, &stacker().id, PlayerId::P1, 5);
 
@@ -537,12 +437,7 @@ mod r14_rotation_m3_t7 {
     fn r11_a_unit_token_a_radiant_crossing_bounces_ceases_to_exist() {
         // Only the Radiant crossing bounces it, not a Locked zone (R831000).
         let mut state = game("rotate-token-bounce");
-        let token = put(
-            &mut state,
-            TOKEN_ID,
-            slot(PlayerId::P1, Row::Units, 5),
-            Default::default(),
-        );
+        let token = place(&mut state, TOKEN_ID, slot(PlayerId::P1, Row::Units, 5));
 
         let (events, result) = rotate(&mut state, "right", json!({ "radiant": true }));
 

@@ -14,7 +14,7 @@ use jackioh_engine::zones::{
 
 use super::fixtures::catalog::spell_def;
 use super::fixtures::combat::{plain, stacker};
-use super::fixtures::harness::{events_json, in_hand, live, new_game, put, run_with_options as run, slot};
+use super::fixtures::harness::{events_json, in_hand, live, new_game, place, run_with_options as run, slot};
 
 /// A face-down Trap for R33 (#36's radiant steals a backrow card).
 fn trap() -> CardDef {
@@ -54,12 +54,7 @@ mod r15_steal_s6_3_m3_t1 {
     #[test]
     fn r15_takes_the_same_lane_when_it_is_free_and_moves_control_only() {
         let mut state = game();
-        let victim = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 3),
-            json!({}),
-        );
+        let victim = place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 3));
         {
             let card = find_instance_mut(&mut state, &victim.id).expect("the victim");
             card.damage = 1;
@@ -131,24 +126,9 @@ mod r15_steal_s6_3_m3_t1 {
     #[test]
     fn r15_falls_back_to_the_first_free_zone_when_the_same_lane_is_taken_or_locked() {
         let mut state = game();
-        put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 3),
-            json!({}),
-        );
-        let victim = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 3),
-            json!({}),
-        );
+        place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
+        place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 3));
+        let victim = place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 3));
 
         let events = controls(&mut state, &victim);
 
@@ -160,12 +140,7 @@ mod r15_steal_s6_3_m3_t1 {
 
         // An empty Locked lane is not free: the fallback again (§3.2).
         let mut locked = game();
-        let other = put(
-            &mut locked,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 4),
-            json!({}),
-        );
+        let other = place(&mut locked, &plain.id, slot(PlayerId::P2, Row::Units, 4));
         lock_zone(&mut locked, slot(PlayerId::P1, Row::Units, 4));
 
         assert_eq!(
@@ -182,19 +157,9 @@ mod r15_steal_s6_3_m3_t1 {
     fn r15_marks_a_card_with_nowhere_to_go_destroyed_where_it_stands() {
         let mut state = game();
         for lane in 1..=5 {
-            put(
-                &mut state,
-                &plain.id,
-                slot(PlayerId::P1, Row::Units, lane),
-                json!({}),
-            );
+            place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, lane));
         }
-        let victim = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 2),
-            json!({}),
-        );
+        let victim = place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 2));
 
         let events = controls(&mut state, &victim);
 
@@ -213,12 +178,7 @@ mod r15_steal_s6_3_m3_t1 {
     fn r12_r2618000_keeps_the_owner_on_the_field_but_a_stolen_unit_that_dies_goes_to_the_thief_s_graveyard_as_theirs()
      {
         let mut state = game();
-        let victim = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        let victim = place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
         controls(&mut state, &victim);
         assert_eq!(live(&state, &victim.id).controller, PlayerId::P1);
 
@@ -249,12 +209,7 @@ mod r15_steal_s6_3_m3_t1 {
     #[test]
     fn r33_leaves_a_stolen_face_down_trap_face_down_under_its_new_controller() {
         let mut state = game();
-        let hidden = put(
-            &mut state,
-            &trap().id,
-            slot(PlayerId::P2, Row::Backrow, 4),
-            json!({}),
-        );
+        let hidden = place(&mut state, &trap().id, slot(PlayerId::P2, Row::Backrow, 4));
         assert_eq!(live(&state, &hidden.id).face_up, None);
 
         let events = controls(&mut state, &hidden);
@@ -279,12 +234,7 @@ mod r15_steal_s6_3_m3_t1 {
     #[test]
     fn r13_steals_the_top_of_a_stack_pile_and_leaves_the_card_beneath_to_resume() {
         let mut state = game();
-        let beneath = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 2),
-            json!({}),
-        );
+        let beneath = place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 2));
         let mut top = new_instance(
             &mut state,
             &stacker.id,
@@ -322,18 +272,8 @@ mod r15_steal_s6_3_m3_t1 {
             .into_iter()
             .next()
             .expect("a hand card");
-        let mine = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let theirs = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 2),
-            json!({}),
-        );
+        let mine = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
+        let theirs = place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 2));
 
         // Off the field control means nothing: a hand card stays (R12).
         assert_eq!(controls(&mut state, &in_your_hand).len(), 0);
@@ -376,12 +316,7 @@ mod r1423_give_control_hands_a_card_to_the_other_player {
     fn r1423_gives_your_unit_to_the_enemy_in_its_own_lane_owner_unchanged_and_summoning_sick() {
         let mut state = game();
         state.turn = 4;
-        let mine = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let mine = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 2));
         let events = gives(&mut state, &mine);
         assert_eq!(id_at(&state, PlayerId::P2, Row::Units, 2), Some(mine.id.clone()));
         assert_eq!(id_at(&state, PlayerId::P1, Row::Units, 2), None);
@@ -396,31 +331,16 @@ mod r1423_give_control_hands_a_card_to_the_other_player {
     #[test]
     fn r1423_takes_the_receivers_first_free_zone_when_its_lane_is_taken_and_does_nothing_with_no_room() {
         let mut state = game();
-        let mine = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        let mine = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
+        place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
         gives(&mut state, &mine);
         assert_eq!(live(&state, &mine.id).controller, PlayerId::P2);
         assert_ne!(id_at(&state, PlayerId::P2, Row::Units, 1), Some(mine.id.clone()));
 
         let mut full = game();
-        let given = put(&mut full, &plain.id, slot(PlayerId::P1, Row::Units, 3), json!({}));
+        let given = place(&mut full, &plain.id, slot(PlayerId::P1, Row::Units, 3));
         for lane in 1..=5 {
-            put(
-                &mut full,
-                &plain.id,
-                slot(PlayerId::P2, Row::Units, lane),
-                json!({}),
-            );
+            place(&mut full, &plain.id, slot(PlayerId::P2, Row::Units, lane));
         }
         assert_eq!(gives(&mut full, &given).len(), 0);
         assert_eq!(live(&full, &given.id).controller, PlayerId::P1);
@@ -429,12 +349,7 @@ mod r1423_give_control_hands_a_card_to_the_other_player {
     #[test]
     fn r1423_gives_an_enemy_card_back_to_its_controllers_opponent_and_ignores_a_card_off_the_field() {
         let mut state = game();
-        let theirs = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 4),
-            json!({}),
-        );
+        let theirs = place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 4));
         // "The other player": the controller's opponent, whoever runs the effect.
         gives(&mut state, &theirs);
         assert_eq!(live(&state, &theirs.id).controller, PlayerId::P1);
@@ -452,22 +367,12 @@ mod r1423_give_control_hands_a_card_to_the_other_player {
     #[test]
     fn r1366_a_steal_and_a_give_say_which_they_are_and_the_rules_read_neither() {
         let mut state = game();
-        let theirs = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 2),
-            json!({}),
-        );
+        let theirs = place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 2));
         let stolen = events_json(&controls(&mut state, &theirs), "controlChanged");
         assert_eq!(stolen.len(), 1);
         assert_eq!(stolen[0]["how"], json!("steal"));
 
-        let mine = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 4),
-            json!({}),
-        );
+        let mine = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 4));
         let events = gives(&mut state, &mine);
         let given = events_json(&events, "controlChanged");
         assert_eq!(given.len(), 1);

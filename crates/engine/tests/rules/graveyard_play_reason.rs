@@ -6,7 +6,7 @@
 
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{act_result, put, slot};
+use crate::rules::fixtures::harness::{act_result, place, put, slot};
 use crate::rules::fixtures::play_pipeline_b::{
     five_unit, grave_spell, grave_unit, in_graveyard, pb_playing, plantation, second_wind, three_spell,
     zero_spell,
@@ -39,12 +39,7 @@ mod r1571000_an_unplayable_graveyard_card_says_why {
     #[test]
     fn r1571000_unaffordable_graveyard_card_says_its_price_as_the_reducer_does() {
         let mut state = pb_playing("r1571000-price");
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &second_wind().id, slot(PlayerId::P1, Row::Backrow, 1));
         let spell = in_graveyard(&mut state, &three_spell().id, PlayerId::P1);
         state.players.p1.mana.current = 2;
 
@@ -90,12 +85,7 @@ mod r1571000_an_unplayable_graveyard_card_says_why {
     #[test]
     fn r1571000_a_plague_only_permission_says_why_its_counters_cannot_pay() {
         let mut state = pb_playing("r1571000-plague-bare");
-        put(
-            &mut state,
-            &plantation().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        place(&mut state, &plantation().id, slot(PlayerId::P1, Row::Backrow, 2));
         let body = in_graveyard(&mut state, &grave_unit().id, PlayerId::P1);
 
         assert!(has_no_plays(&state, &body.id));
@@ -105,12 +95,7 @@ mod r1571000_an_unplayable_graveyard_card_says_why {
         );
 
         let mut state = pb_playing("r1571000-plague-short");
-        let field = put(
-            &mut state,
-            &plantation().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        let field = place(&mut state, &plantation().id, slot(PlayerId::P1, Row::Backrow, 2));
         find_instance_mut(&mut state, &field.id)
             .expect("the Plantation stands")
             .counters
@@ -136,19 +121,9 @@ mod r1571000_an_unplayable_graveyard_card_says_why {
     fn r1571000_full_row_says_no_free_zone() {
         let mut state = pb_playing("r1571000-zone");
         for lane in 1..=5 {
-            put(
-                &mut state,
-                &grave_unit().id,
-                slot(PlayerId::P1, Row::Units, lane),
-                json!({}),
-            );
+            place(&mut state, &grave_unit().id, slot(PlayerId::P1, Row::Units, lane));
         }
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &second_wind().id, slot(PlayerId::P1, Row::Backrow, 1));
         let sixth = in_graveyard(&mut state, &grave_unit().id, PlayerId::P1);
 
         assert!(has_no_plays(&state, &sixth.id));
@@ -162,19 +137,9 @@ mod r1571000_an_unplayable_graveyard_card_says_why {
     fn r1571000_the_price_is_said_before_the_zone() {
         let mut state = pb_playing("r1571000-order");
         for lane in 1..=5 {
-            put(
-                &mut state,
-                &grave_unit().id,
-                slot(PlayerId::P1, Row::Units, lane),
-                json!({}),
-            );
+            place(&mut state, &grave_unit().id, slot(PlayerId::P1, Row::Units, lane));
         }
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &second_wind().id, slot(PlayerId::P1, Row::Backrow, 1));
         let sixth = in_graveyard(&mut state, &grave_unit().id, PlayerId::P1);
         state.players.p1.mana.current = 1;
 
@@ -189,12 +154,7 @@ mod r1571000_an_unplayable_graveyard_card_says_why {
     fn r1571000_no_reason_when_a_play_is_listed_no_permission_admits_it_or_the_viewer_may_not_act() {
         // A play is listed: no reason.
         let mut state = pb_playing("r1571000-listed");
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &second_wind().id, slot(PlayerId::P1, Row::Backrow, 1));
         let spell = in_graveyard(&mut state, &grave_spell().id, PlayerId::P1);
         assert!(!plays_in(&state, PlayerId::P1, &spell.id).is_empty());
         assert_eq!(reason_of(&state, PlayerId::P1, &spell.id), None);
@@ -206,23 +166,13 @@ mod r1571000_an_unplayable_graveyard_card_says_why {
 
         // Units-only permission: a Spell says nothing.
         let mut state = pb_playing("r1571000-units-only");
-        put(
-            &mut state,
-            &plantation().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        place(&mut state, &plantation().id, slot(PlayerId::P1, Row::Backrow, 2));
         let spell = in_graveyard(&mut state, &grave_spell().id, PlayerId::P1);
         assert_eq!(reason_of(&state, PlayerId::P1, &spell.id), None);
 
         // The viewer may not act in another's turn.
         let mut state = pb_playing("r1571000-inactive");
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &second_wind().id, slot(PlayerId::P1, Row::Backrow, 1));
         let spell = in_graveyard(&mut state, &three_spell().id, PlayerId::P1);
         state.players.p1.mana.current = 2;
         assert!(has_no_plays(&state, &spell.id));
@@ -248,23 +198,13 @@ mod r1571000_an_unplayable_graveyard_card_says_why {
     #[test]
     fn r1571000_no_other_seat_reads_a_graveyard_reason() {
         let mut state = pb_playing("r1571000-seats");
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &second_wind().id, slot(PlayerId::P1, Row::Backrow, 1));
         let spell = in_graveyard(&mut state, &three_spell().id, PlayerId::P1);
         state.players.p1.mana.current = 2;
         assert!(has_no_plays(&state, &spell.id));
         assert!(reason_of(&state, PlayerId::P1, &spell.id).is_some());
 
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &second_wind().id, slot(PlayerId::P2, Row::Backrow, 1));
         in_graveyard(&mut state, &three_spell().id, PlayerId::P2);
 
         // P2 may not act on P1's turn; the opponent's piles carry no key either way.
@@ -313,12 +253,7 @@ mod r2975000_i13_holds_the_graveyard_to_its_reason {
     fn r2975000_i13_asks_a_reason_of_an_admitted_card_and_none_of_an_unadmitted_one() {
         // R1571000: a permission admits the Spell, price out of reach: it says why.
         let mut state = pb_playing("r2975000-grave");
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &second_wind().id, slot(PlayerId::P1, Row::Backrow, 1));
         let spell = in_graveyard(&mut state, &three_spell().id, PlayerId::P1);
         state.players.p1.mana.current = 2;
         let view = view_for(&state, PlayerId::P1);

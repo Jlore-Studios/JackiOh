@@ -7,7 +7,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::harness::{
-    act, act_with_nonce, ids, in_hand, live, put, round_trip, run_effect, set_library, slot,
+    act, act_with_nonce, ids, in_hand, live, place, round_trip, run_effect, set_library, slot,
 };
 use crate::rules::fixtures::instance_data::{
     CONSTANT_STEP, body, constant, instance_deck, instance_game, military, nerfer, numbered, numbered_body,
@@ -180,12 +180,7 @@ mod b5_e38_buffs_and_keywords_in_a_hand_or_a_deck_ride_onto_the_field {
     #[test]
     fn e38_they_go_when_the_card_leaves_the_field_r78_and_when_a_hand_card_reaches_a_graveyard_r215() {
         let mut state = playing("e38-reset");
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
         let held = first(in_hand(&mut state, &plain.id, PlayerId::P1, 1));
         for card in [&unit, &held] {
             run(
@@ -307,12 +302,7 @@ mod b5_e38_buffs_and_keywords_in_a_hand_or_a_deck_ride_onto_the_field {
     #[test]
     fn r440_a_scope_over_the_field_a_hand_and_a_deck_reports_its_public_cards_only() {
         let mut state = playing("e38-military");
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
         let hand_units = in_hand(&mut state, &body.id, PlayerId::P1, 2);
         let spell = first(in_hand(&mut state, &military.id, PlayerId::P1, 1));
         let before = state.applied.len();
@@ -440,7 +430,7 @@ mod classic_plus_41_and_a_degrade_after_a_prompt_pauses_and_replays_r113_s9_3_r3
     #[test]
     fn r386_a_degrade_after_a_target_prompt_resumes_the_same_from_a_json_copy() {
         let mut state = playing("nerf-pause");
-        let victim = put(&mut state, &body.id, slot(PlayerId::P2, Row::Units, 2), json!({}));
+        let victim = place(&mut state, &body.id, slot(PlayerId::P2, Row::Units, 2));
         let spell = first(in_hand(&mut state, &nerfer.id, PlayerId::P1, 1));
         let play = play_of(&state, &spell, None);
         state = act(&state, play);

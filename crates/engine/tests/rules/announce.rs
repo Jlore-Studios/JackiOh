@@ -7,7 +7,7 @@ use jackioh_engine::zones::card_at;
 
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::harness::{
-    Bench, events_json, ids, in_hand, new_game, next_nonce, put, setup_catalog, slot,
+    Bench, events_json, ids, in_hand, new_game, next_nonce, place, setup_catalog, slot,
 };
 use crate::rules::fixtures::play_pipeline_a::{PA, register_play_a, with_play_a};
 
@@ -123,12 +123,7 @@ mod r448_the_announce_between_s10_5_steps_3_and_4 {
     fn r448_names_the_declared_targets_a_hero_as_hero_player() {
         let mut state = game("r448-targets");
         let bolt = hand(&mut state, PlayerId::P1, &PA.bolt.id);
-        let unit = put(
-            &mut state,
-            "fx-3",
-            slot(PlayerId::P2, Row::Units, 1),
-            Default::default(),
-        );
+        let unit = place(&mut state, "fx-3", slot(PlayerId::P2, Row::Units, 1));
 
         let first = reduce_ok(
             &state,
@@ -169,11 +164,10 @@ mod r448_a_countered_play_never_resolves_and_counts_for_nothing {
     fn r448_a_counter_trap_cancels_the_play_no_cry_no_card_played_no_card_resolved_mana_spent_nothing_counted()
      {
         let mut state = game("r448-counter");
-        let trap = put(
+        let trap = place(
             &mut state,
             &PA.counter_trap.id,
             slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
         );
         let crier = hand(&mut state, PlayerId::P1, &PA.crier.id);
         let mana = state.players.p1.mana.current;
@@ -220,17 +214,15 @@ mod r448_a_countered_play_never_resolves_and_counts_for_nothing {
     #[test]
     fn r448_the_first_counter_cancels_the_play_and_a_second_finds_no_card_and_stays_set() {
         let mut state = game("r448-second");
-        let first = put(
+        let first = place(
             &mut state,
             &PA.counter_trap.id,
             slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
         );
-        let second = put(
+        let second = place(
             &mut state,
             &PA.counter_trap2.id,
             slot(PlayerId::P2, Row::Backrow, 2),
-            Default::default(),
         );
         let ping = hand(&mut state, PlayerId::P1, &PA.ping.id);
 
@@ -254,18 +246,12 @@ mod r448_a_countered_play_never_resolves_and_counts_for_nothing {
     #[test]
     fn r448_a_countered_spells_echo_repeats_never_happen() {
         let mut state = game("r448-echo");
-        put(
+        place(
             &mut state,
             &PA.counter_trap.id,
             slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
         );
-        let target = put(
-            &mut state,
-            "fx-3",
-            slot(PlayerId::P2, Row::Units, 1),
-            Default::default(),
-        );
+        let target = place(&mut state, "fx-3", slot(PlayerId::P2, Row::Units, 1));
         let echo = hand(&mut state, PlayerId::P1, &PA.echo_bolt.id);
 
         let result = reduce_ok(
@@ -287,12 +273,7 @@ mod r448_a_countered_play_never_resolves_and_counts_for_nothing {
     #[test]
     fn r448_a_counter_that_is_not_a_trap_answers_in_the_window_after_the_traps_classic_87s_shape() {
         let mut state = game("r448-chalice");
-        put(
-            &mut state,
-            &PA.chalice.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &PA.chalice.id, slot(PlayerId::P2, Row::Backrow, 1));
         let crier = hand(&mut state, PlayerId::P1, &PA.crier.id);
 
         let result = reduce_ok(
@@ -333,12 +314,7 @@ mod r448_a_countered_play_never_resolves_and_counts_for_nothing {
     #[test]
     fn r448_r55_a_countered_card_goes_to_exile_when_the_counter_says_so_classic_10_and_exile_counts_it() {
         let mut state = game("r448-exile");
-        put(
-            &mut state,
-            &PA.exile_trap.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &PA.exile_trap.id, slot(PlayerId::P2, Row::Backrow, 1));
         let ping = hand(&mut state, PlayerId::P1, &PA.ping.id);
 
         let result = reduce_ok(
@@ -364,18 +340,8 @@ mod r448_a_countered_play_never_resolves_and_counts_for_nothing {
     fn r448_a_response_that_counters_a_spell_by_its_declared_targets_reads_them_off_the_announce_ai_refusal()
     {
         let mut state = game("r448-refusal");
-        put(
-            &mut state,
-            &PA.refusal.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
-        let mine = put(
-            &mut state,
-            "fx-3",
-            slot(PlayerId::P2, Row::Units, 1),
-            Default::default(),
-        );
+        place(&mut state, &PA.refusal.id, slot(PlayerId::P2, Row::Backrow, 1));
+        let mine = place(&mut state, "fx-3", slot(PlayerId::P2, Row::Units, 1));
         let bolt = hand(&mut state, PlayerId::P1, &PA.bolt.id);
         let other = hand(&mut state, PlayerId::P1, &PA.bolt.id);
 
@@ -418,12 +384,7 @@ mod r448_where_the_card_waits_the_resolving_zone_out_of_every_hands_reach {
     #[test]
     fn r448_a_discard_of_the_players_hand_in_the_window_does_not_reach_the_card_being_played() {
         let mut state = game("r448-shred");
-        put(
-            &mut state,
-            &PA.shredder.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &PA.shredder.id, slot(PlayerId::P2, Row::Backrow, 1));
         let crier = hand(&mut state, PlayerId::P1, &PA.crier.id);
         let others: Vec<String> = state
             .players
@@ -465,11 +426,10 @@ mod r448_r70_a_cast_is_announced_and_can_be_countered {
     #[test]
     fn r448_a_card_an_effect_casts_is_announced_from_the_resolving_zone_and_a_counter_cancels_it() {
         let mut state = game("r448-cast");
-        let trap = put(
+        let trap = place(
             &mut state,
             &PA.counter_trap.id,
             slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
         );
         let ping = new_instance(
             &mut state,
@@ -531,12 +491,7 @@ mod e2_a_counter_that_steals_the_card_goes_to_the_thiefs_hand_and_the_thief_owns
     #[test]
     fn r448_the_stolen_card_is_the_thiefs_own_in_their_hand_classic_72_radiant() {
         let mut state = game("r448-steal");
-        put(
-            &mut state,
-            &PA.steal_trap.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &PA.steal_trap.id, slot(PlayerId::P2, Row::Backrow, 1));
         let crier = hand(&mut state, PlayerId::P1, &PA.crier.id);
 
         let result = reduce_ok(
@@ -581,12 +536,7 @@ mod e2_a_counter_that_steals_the_card_goes_to_the_thiefs_hand_and_the_thief_owns
     #[test]
     fn r448_a_thief_with_a_full_hand_burns_the_stolen_card_into_their_own_graveyard_s2_4() {
         let mut state = game("r448-steal-burn");
-        put(
-            &mut state,
-            &PA.steal_trap.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &PA.steal_trap.id, slot(PlayerId::P2, Row::Backrow, 1));
         while (state.players.p2.hand.len() as i32) < HAND_CAP {
             in_hand(&mut state, "fx-5", PlayerId::P2, 1);
         }
@@ -628,12 +578,7 @@ mod r448_a_question_in_the_window_classic_4_palantirs_shape {
 
     fn ready(seed: &str) -> (GameState, CardInstance, CardInstance) {
         let mut state = game(seed);
-        let palantir = put(
-            &mut state,
-            &PA.palantir.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        let palantir = place(&mut state, &PA.palantir.id, slot(PlayerId::P2, Row::Backrow, 1));
         let bolt = hand(&mut state, PlayerId::P1, &PA.bolt.id);
         (state, bolt, palantir)
     }
@@ -833,12 +778,7 @@ mod r448_r97_r227_a_card_being_set_face_down_is_its_players_alone_while_it_waits
 
     fn setting(seed: &str, trap_def: &str) -> (GameState, CardInstance) {
         let mut state = game(seed);
-        put(
-            &mut state,
-            &PA.watcher.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &PA.watcher.id, slot(PlayerId::P2, Row::Backrow, 1));
         let trap = hand(&mut state, PlayerId::P1, trap_def);
         let waiting = reduce_ok(
             &state,
@@ -940,12 +880,7 @@ mod r448_r97_r227_a_card_being_set_face_down_is_its_players_alone_while_it_waits
     #[test]
     fn r448_a_face_up_play_waiting_in_the_window_is_public_to_both_players() {
         let mut state = game("r448-public");
-        put(
-            &mut state,
-            &PA.watcher.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        place(&mut state, &PA.watcher.id, slot(PlayerId::P2, Row::Backrow, 1));
         let crier = hand(&mut state, PlayerId::P1, &PA.crier.id);
         let waiting = reduce_ok(
             &state,

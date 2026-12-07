@@ -10,8 +10,8 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::harness::{
-    act, act_result, both, events_of_type, ids, in_hand, live, matches_object, new_game, put, sink_for, slot,
-    spread,
+    act, act_result, both, events_of_type, ids, in_hand, live, matches_object, new_game, place, sink_for,
+    slot, spread,
 };
 
 // Fixtures.
@@ -368,24 +368,14 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
         assert!(says(&refused(&state, &card, 3, &[], None), "needs Tribute 2"));
 
         // One body pays 1 of 2: unpayable, whatever the play names.
-        let one = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let one = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
         assert!(says(&refused(&state, &card, 3, &[], None), "needs Tribute 2"));
         assert!(says(
             &refused(&state, &card, 3, &[&one.id], None),
             "needs Tribute 2"
         ));
 
-        let two = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let two = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 2));
         assert_eq!(refused(&state, &card, 3, &[&one.id, &two.id], None), None);
         assert!(says(
             &refused(&state, &card, 3, &[&one.id], None),
@@ -397,23 +387,13 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
             "same unit twice"
         ));
         // Exact cost: a third unit is not "sacrifice X of your units".
-        let three = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 4),
-            json!({}),
-        );
+        let three = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 4));
         assert!(says(
             &refused(&state, &card, 3, &[&one.id, &two.id, &three.id], None),
             "tributes 2, no more"
         ));
         // Not the chooser's unit, not theirs to tribute.
-        let theirs = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        let theirs = place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
         assert!(says(
             &refused(&state, &card, 3, &[&one.id, &theirs.id], None),
             "cannot be tributed"
@@ -431,18 +411,8 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
     #[test]
     fn r386_a_unit_that_declares_its_worth_is_worth_what_a_degrade_or_an_upgrade_left_it() {
         let mut state = playing("worth-tuned");
-        let base = put(
-            &mut state,
-            &worthy().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let shining = put(
-            &mut state,
-            &worthy().id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let base = place(&mut state, &worthy().id, slot(PlayerId::P1, Row::Units, 1));
+        let shining = place(&mut state, &worthy().id, slot(PlayerId::P1, Row::Units, 2));
         find_instance_mut(&mut state, &shining.id)
             .expect("shining")
             .radiant = true;
@@ -462,18 +432,8 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
     #[test]
     fn section_3_2_a_sheep_token_counts_2_toward_a_tribute_cost_so_one_sheep_alone_pays_tribute_2() {
         let mut state = playing("sheep-counts-two");
-        let woolly = put(
-            &mut state,
-            &sheep().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let ordinary = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let woolly = place(&mut state, &sheep().id, slot(PlayerId::P1, Row::Units, 1));
+        let ordinary = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 2));
 
         assert_eq!(tribute_value_of(&state, &woolly), 2);
         assert_eq!(tribute_value_of(&state, &ordinary), 1);
@@ -494,12 +454,7 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
         let sets = legal_tribute_sets(&state, PlayerId::P1, &card);
         assert!(sets.contains(&vec![woolly.id.clone()]));
         assert!(!sets.contains(&vec![ordinary.id.clone()]));
-        let third = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 4),
-            json!({}),
-        );
+        let third = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 4));
         assert!(
             legal_tribute_sets(&state, PlayerId::P1, &card)
                 .contains(&vec![ordinary.id.clone(), third.id.clone()])
@@ -515,12 +470,7 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
         // §6.3: Tribute pays by Sacrifice, which "counts as a death": the counter, `destroyed` and the Death
         // trigger (R78).
         let mut direct = playing("tribute-sacrifice-primitive");
-        let doomed = put(
-            &mut direct,
-            &death_pinger().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let doomed = place(&mut direct, &death_pinger().id, slot(PlayerId::P1, Row::Units, 1));
         let before = direct.counters.destroyed;
         let events = {
             let mut sink = sink_for(&mut direct);
@@ -559,12 +509,7 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
 
         // The play pays alike: sacrificed at §10.5 step 2, unmarked (§6.3 Destroy vs Sacrifice).
         let mut state = playing("tribute-sacrifice-play");
-        let food = put(
-            &mut state,
-            &death_pinger().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let food = place(&mut state, &death_pinger().id, slot(PlayerId::P1, Row::Units, 1));
         let card = hand_card(&mut state, &tribute_one().id, PlayerId::P1);
         let played = act_result(
             &state,
@@ -605,18 +550,8 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
     #[test]
     fn r81_carries_the_tribute_choice_in_the_play_actions_tributes_and_never_opens_a_prompt_for_it() {
         let mut state = playing("tribute-travels");
-        let a = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let b = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let a = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
+        let b = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 2));
         let card = hand_card(&mut state, &tribute_two().id, PlayerId::P1);
 
         assert_eq!(
@@ -655,18 +590,8 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
     fn r41_section_6_3_treats_a_tribute_a_cards_script_writes_as_an_ordinary_sacrifice_where_the_sheeps_2_never_applies()
      {
         let mut state = playing("script-tribute");
-        let woolly = put(
-            &mut state,
-            &sheep().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let backrow = put(
-            &mut state,
-            &field_card().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
+        let woolly = place(&mut state, &sheep().id, slot(PlayerId::P1, Row::Units, 1));
+        let backrow = place(&mut state, &field_card().id, slot(PlayerId::P1, Row::Backrow, 1));
         let card = hand_card(&mut state, &cube().id, PlayerId::P1);
 
         // #22 has no Tribute cost: its text names its sacrifice, so the play takes a target, not `tributes`.
@@ -707,18 +632,8 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
 
         // On the Sheep it takes one permanent: 2 is a Tribute value only (§6.3).
         let mut on_sheep = playing("script-tribute-sheep");
-        let woolly2 = put(
-            &mut on_sheep,
-            &sheep().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let other = put(
-            &mut on_sheep,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let woolly2 = place(&mut on_sheep, &sheep().id, slot(PlayerId::P1, Row::Units, 1));
+        let other = place(&mut on_sheep, &plain.id, slot(PlayerId::P1, Row::Units, 2));
         let cube2 = hand_card(&mut on_sheep, &cube().id, PlayerId::P1);
         let eaten = act_result(
             &on_sheep,
@@ -751,24 +666,9 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
     #[test]
     fn section_8_55_counts_both_sides_for_a_tribute_that_may_pick_enemy_units_where_a_sheep_is_still_2() {
         let mut state = playing("lava-golem");
-        let mine = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let their_sheep = put(
-            &mut state,
-            &sheep().id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let their_body = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 2),
-            json!({}),
-        );
+        let mine = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
+        let their_sheep = place(&mut state, &sheep().id, slot(PlayerId::P2, Row::Units, 1));
+        let their_body = place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 2));
         let card = hand_card(&mut state, &lava_golem().id, PlayerId::P1);
         assert_eq!(tribute_cost_of(&state, &card), 3);
 
@@ -818,24 +718,9 @@ mod r360_a_tribute_that_takes_an_opposing_unit_summons_55s_base_face_for_the_opp
     fn r360_lands_it_in_the_opponents_zone_in_the_lane_the_play_named_under_their_control_still_the_players_play_and_card()
      {
         let mut state = playing("hand-over-same-lane");
-        let mine = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let mine2 = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
-        let theirs = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        let mine = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
+        let mine2 = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 2));
+        let theirs = place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
         let card = hand_card(&mut state, &hand_over_golem().id, PlayerId::P1);
 
         let result = act_result(
@@ -869,30 +754,10 @@ mod r360_a_tribute_that_takes_an_opposing_unit_summons_55s_base_face_for_the_opp
     #[test]
     fn r360_r15_takes_the_opponents_leftmost_open_zone_when_that_lane_is_taken_there() {
         let mut state = playing("hand-over-leftmost");
-        let mine = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let theirs = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let theirs2 = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 2),
-            json!({}),
-        );
-        put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 4),
-            json!({}),
-        );
+        let mine = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
+        let theirs = place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
+        let theirs2 = place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 2));
+        place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 4));
         let card = hand_card(&mut state, &hand_over_golem().id, PlayerId::P1);
 
         let after = act(
@@ -921,21 +786,9 @@ mod r360_a_tribute_that_takes_an_opposing_unit_summons_55s_base_face_for_the_opp
         let mut state = playing("hand-over-own");
         let own: Vec<CardInstance> = [1, 2, 4]
             .into_iter()
-            .map(|lane| {
-                put(
-                    &mut state,
-                    &plain.id,
-                    slot(PlayerId::P1, Row::Units, lane),
-                    json!({}),
-                )
-            })
+            .map(|lane| place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, lane)))
             .collect();
-        put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 3),
-            json!({}),
-        );
+        place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 3));
         let card = hand_card(&mut state, &hand_over_golem().id, PlayerId::P1);
 
         let after = act(
@@ -963,14 +816,7 @@ mod r360_a_tribute_that_takes_an_opposing_unit_summons_55s_base_face_for_the_opp
         let mut state = playing("hand-over-radiant");
         let theirs: Vec<CardInstance> = [1, 2, 3]
             .into_iter()
-            .map(|lane| {
-                put(
-                    &mut state,
-                    &plain.id,
-                    slot(PlayerId::P2, Row::Units, lane),
-                    json!({}),
-                )
-            })
+            .map(|lane| place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, lane)))
             .collect();
         let card = hand_card(&mut state, &hand_over_golem().id, PlayerId::P1);
         find_instance_mut(&mut state, &card.id)
@@ -997,32 +843,12 @@ mod r360_a_tribute_that_takes_an_opposing_unit_summons_55s_base_face_for_the_opp
     #[test]
     fn r360_stays_with_the_player_when_the_opponents_row_has_no_open_zone_once_the_tribute_is_paid() {
         let mut state = playing("hand-over-full");
-        let mine = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let mine2 = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let mine = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
+        let mine2 = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 2));
         // p2's row is full; their tributed unit returns by Reborn to its zone.
-        let phoenix = put(
-            &mut state,
-            &reborn_body().id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        let phoenix = place(&mut state, &reborn_body().id, slot(PlayerId::P2, Row::Units, 1));
         for lane in [2, 3, 4, 5] {
-            put(
-                &mut state,
-                &plain.id,
-                slot(PlayerId::P2, Row::Units, lane),
-                json!({}),
-            );
+            place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, lane));
         }
         let card = hand_card(&mut state, &hand_over_golem().id, PlayerId::P1);
 
@@ -1057,24 +883,9 @@ mod r4834000_an_equip_play_whose_card_is_handed_to_the_opponent_fuses_nothing {
     /// A lender in p1's zone 1, two plain p1 Units by it (the Tribute's picks), #55's base face in hand.
     fn lending(seed: &str) -> (GameState, CardInstance, [CardInstance; 2], CardInstance) {
         let mut state = playing(seed);
-        let host = put(
-            &mut state,
-            &lender().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let mine2 = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
-        let mine3 = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 3),
-            json!({}),
-        );
+        let host = place(&mut state, &lender().id, slot(PlayerId::P1, Row::Units, 1));
+        let mine2 = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 2));
+        let mine3 = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 3));
         let card = hand_card(&mut state, &hand_over_golem().id, PlayerId::P1);
         (state, host, [mine2, mine3], card)
     }
@@ -1094,12 +905,7 @@ mod r4834000_an_equip_play_whose_card_is_handed_to_the_opponent_fuses_nothing {
     #[test]
     fn r4834000_the_card_lands_on_the_opponents_side_and_its_host_is_left_unfused_and_still_lends() {
         let (mut state, host, [mine2, mine3], card) = lending("equip-hand-over");
-        let theirs = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        let theirs = place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
         // Listed, as R360 and R1869000 allow.
         assert!(
             plays_in(&state, PlayerId::P1, &card.id)
@@ -1146,19 +952,9 @@ mod r4834000_an_equip_play_whose_card_is_handed_to_the_opponent_fuses_nothing {
     fn r4834000_with_no_open_zone_on_the_opponents_side_it_lands_on_its_host_as_the_play_named_and_fuses() {
         let (mut state, host, [mine2, mine3], card) = lending("equip-hand-over-full");
         // p2's row is full; their tributed unit returns by Reborn to its zone.
-        let phoenix = put(
-            &mut state,
-            &reborn_body().id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        let phoenix = place(&mut state, &reborn_body().id, slot(PlayerId::P2, Row::Units, 1));
         for lane in [2, 3, 4, 5] {
-            put(
-                &mut state,
-                &plain.id,
-                slot(PlayerId::P2, Row::Units, lane),
-                json!({}),
-            );
+            place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, lane));
         }
 
         let result = act_result(&state, equip_play(&card, &[&mine2.id, &mine3.id, &phoenix.id]));
@@ -1186,12 +982,7 @@ mod r3837000_a_card_that_says_so_is_summoned_for_the_opponent {
     fn r3837000_it_lands_in_the_opponents_leftmost_open_unit_zone_under_their_control_still_the_players_play_and_card()
      {
         let mut state = playing("summoned-for-opponent");
-        put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
         let card = hand_card(&mut state, &summoned_for_opponent().id, PlayerId::P1);
 
         let result = act_result(
@@ -1226,12 +1017,7 @@ mod r3837000_a_card_that_says_so_is_summoned_for_the_opponent {
     fn r3837001_with_no_open_zone_on_the_opponents_side_it_lands_where_the_play_named() {
         let mut state = playing("summoned-for-opponent-full");
         for lane in 1..=5 {
-            put(
-                &mut state,
-                &plain.id,
-                slot(PlayerId::P2, Row::Units, lane),
-                json!({}),
-            );
+            place(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, lane));
         }
         let card = hand_card(&mut state, &summoned_for_opponent().id, PlayerId::P1);
 

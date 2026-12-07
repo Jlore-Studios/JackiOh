@@ -12,7 +12,7 @@ use jackioh_engine::loop_cap;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{Bench, act_ok, both, in_hand, new_game, put, slot};
+use crate::rules::fixtures::harness::{Bench, act_ok, both, in_hand, new_game, place, slot};
 
 fn def(name: &str, type_: &str, index: u32, attack: i32, health: i32) -> CardDef {
     let mut face = json!({ "keywords": [], "text": name });
@@ -198,20 +198,20 @@ fn board(seed: &str, stops: Vec<i32>, asks: Vec<i32>, enemy_health: i32) -> Game
     state.phase = Phase::Main;
     state.players.p1.mana.current = 4;
     state.players.p2.hero.health = enemy_health;
-    put(&mut state, "fx-21", slot(P2, Row::Units, 5), json!({}));
+    place(&mut state, "fx-21", slot(P2, Row::Units, 5));
     state
 }
 
 fn chain_board(seed: &str, stops: Vec<i32>, asks: Vec<i32>, enemy_health: i32) -> GameState {
     let mut state = board(seed, stops, asks, enemy_health);
-    put(&mut state, &pinger().id, slot(P1, Row::Units, 1), json!({}));
+    place(&mut state, &pinger().id, slot(P1, Row::Units, 1));
     state
 }
 
 /// `chain_board` plus `dusk`, so p1's End turn starts the chain.
 fn dusk_board(seed: &str, asks: Vec<i32>, enemy_health: i32) -> GameState {
     let mut state = chain_board(seed, vec![], asks, enemy_health);
-    put(&mut state, &dusk().id, slot(P1, Row::Units, 2), json!({}));
+    place(&mut state, &dusk().id, slot(P1, Row::Units, 2));
     state
 }
 
