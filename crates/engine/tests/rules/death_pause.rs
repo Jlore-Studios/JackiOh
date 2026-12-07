@@ -314,8 +314,7 @@ fn in_graveyard(state: &GameState, card: &CardInstance) -> bool {
 
 /// A sink with its rng at the state's cursor, as reduce's; its events.
 fn with_sink(state: &mut GameState, run: impl FnOnce(&mut EngineSink<'_>)) -> Vec<GameEvent> {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     run(&mut EngineSink::new(state, &mut events, &mut rng));
     events
 }

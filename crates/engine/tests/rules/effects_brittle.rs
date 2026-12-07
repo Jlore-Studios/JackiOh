@@ -24,8 +24,7 @@ fn run(
     self_: Option<CardInstance>,
     hook: HookOptions,
 ) -> Vec<GameEvent> {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let controller = hook.controller.unwrap_or(PlayerId::P1);
@@ -255,8 +254,7 @@ mod r1861001_lower_brittle {
 
     /// The state check, as the settle runs it (§4.5).
     fn check(state: &mut GameState) -> Vec<GameEvent> {
-        let mut events = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(state);
         {
             let mut sink = EngineSink::new(state, &mut events, &mut rng);
             jackioh_engine::state_check::state_check(&mut sink);

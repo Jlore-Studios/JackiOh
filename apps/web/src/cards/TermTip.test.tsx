@@ -24,6 +24,7 @@ import { INSPECT_FACE_BASE, INSPECT_HOVER, INSPECT_SHEET } from "./inspect/testi
 import { useInspectTrigger } from "./inspect/useInspectTrigger.tsx";
 import { standInCopy } from "../fx/dom.ts";
 import { must } from "../test/stubServer.ts";
+import { rulePairs } from "../test/cssSheet.ts";
 
 /** Speciesist (core-002): "Cry: Destroy an enemy non-Human Unit. Overload ({mana})." */
 const SPECIESIST = "core-002";
@@ -41,26 +42,6 @@ function speciesistFace(): FaceModel {
 function cry(root: ParentNode): HTMLElement {
   const found = root.querySelector<HTMLElement>('.cf-term[data-term="Cry"]');
   return must(found, "Speciesist's Cry term");
-}
-
-/**
- * A sheet's `selector { body }` pairs (#4009: `/([^{}]+)\{([^{}]*)\}/g` scans super-linearly on a
- * long brace-free run).
- */
-function rulePairs(css: string): [string, string][] {
-  const out: [string, string][] = [];
-  const chunks = css.split("}");
-  if (!css.endsWith("}")) chunks.pop();
-  for (const chunk of chunks) {
-    const open = chunk.lastIndexOf("{");
-    if (open === -1) continue;
-    const before = chunk.slice(0, open);
-    const selector = before.slice(before.lastIndexOf("{") + 1);
-    const body = chunk.slice(open + 1);
-    if (selector === "" || body.includes("{")) continue;
-    out.push([selector, body]);
-  }
-  return out;
 }
 
 function advance(ms: number): void {

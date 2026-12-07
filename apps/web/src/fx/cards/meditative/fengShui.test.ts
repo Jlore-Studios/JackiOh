@@ -16,9 +16,9 @@ import { CATALOG } from "../../../wire/cards.ts";
 import { frac } from "../../build.ts";
 import { FX_INTENSITY_SCALE, FX_SLAM_AT } from "../../constants.ts";
 import { figureTint } from "../../figures.ts";
-import { paletteLook, type FlavorLook } from "../../flavors.ts";
 import { ENTRANCE_TRAUMA } from "../recipe.ts";
 import { fengShuiFixture, fiveCompass } from "./fengShui.ts";
+import { lookOf } from "../../../test/fxPlan.ts";
 
 const FENG_SHUI = "meditative-040";
 const ROCK = "meditative-039-1";
@@ -28,12 +28,6 @@ const TGT = testid.zone("you", "backrow", 1);
 const OWN = tid(testid.card("ex"));
 const NORMAL = FX_INTENSITY_SCALE.normal;
 const UNCLAIMED = { cues: [], row: undefined };
-
-function lookOf(palette: string): FlavorLook {
-  const look = paletteLook(palette);
-  if (look === undefined) throw new Error(`no look ${palette}`);
-  return look;
-}
 
 /** Hustle's jade, the CN set's: not Hustle's own gold. */
 const JADE = lookOf("Hustle/jade");

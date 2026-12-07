@@ -178,13 +178,7 @@ fn resolved(events: &[GameEvent]) -> usize {
 }
 
 fn deaths(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Destroyed { def_id, .. } => Some(def_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Destroyed { def_id, .. } => def_id.clone())
 }
 
 mod r652_cast_rounds_until_death_each_round_casts_and_the_storm_stops_after_a_round_in_which_a_unit_died {

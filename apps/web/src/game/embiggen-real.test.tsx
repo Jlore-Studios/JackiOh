@@ -8,7 +8,6 @@
 // driven, on both faces, so a new one is covered the day it is added.
 
 import { CATALOG } from "@jackioh/cards";
-import { DECK_SIZE } from "@jackioh/engine/config";
 import type { Action, ActionBody, CardDef, PlayerId } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,6 +18,7 @@ import { __resetSettingsForTests } from "../settings/index.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import { LANES, testid } from "./contract.ts";
 import Game from "./Game.tsx";
+import { fillerDeck } from "../test/lookups.ts";
 
 type GameState = Parameters<typeof reduce>[0];
 
@@ -36,14 +36,6 @@ const el = (id: string): HTMLElement => screen.getByTestId(id);
 const EMBIGGEN: { def: CardDef; base: number; embiggen: number }[] = Object.values(registeredCatalog()).flatMap((def) =>
   typeof def.cost === "object" ? [{ def, base: def.cost.base, embiggen: def.cost.embiggen }] : [],
 );
-
-function fillerDeck(): string[] {
-  return Object.values(registeredCatalog())
-    .filter((def) => def.set === "Core" && !def.token && !def.tags.includes("Token"))
-    .sort((a, b) => Number(a.index) - Number(b.index))
-    .slice(0, DECK_SIZE)
-    .map((def) => def.id);
-}
 
 /**
  * A cost change on the board: the card's own `costMod` (R65), p1's player modifiers (§10.1), and the

@@ -25,18 +25,14 @@ import {
   type ArtThemeId,
   type Composition,
 } from "./index.ts";
+import { svgOf } from "../../test/artScene.tsx";
+import { def } from "../../test/catalog.ts";
 
 /** Every card that draws a procedural picture: Glitch's window is blank, its blob drawn by glitch.css. */
 const DEFS: readonly CardDef[] = Object.values(CATALOG).filter((card) => card.id !== GLITCH_DEF_ID);
 const SVG_PREFIX = "data:image/svg+xml,";
 /** B40: a theme-and-composition group this large draws every layout of its composition. */
 const GROUP_USES_EVERY_LAYOUT = 8;
-
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`the catalog has no ${id}`);
-  return found;
-}
 
 /** A card's two pictures as its face draws them (R503). */
 function specsOf(card: CardDef): { base: ArtSpec; radiant: ArtSpec } {
@@ -47,11 +43,6 @@ function specsOf(card: CardDef): { base: ArtSpec; radiant: ArtSpec } {
     base: artSpec(card.id, theme, composition, false, motif),
     radiant: artSpec(card.id, theme, composition, true, motif),
   };
-}
-
-/** The SVG markup inside a `data:image/svg+xml,` URI, whether or not it was percent-encoded. */
-function svgOf(uri: string): string {
-  return decodeURIComponent(uri.slice(SVG_PREFIX.length));
 }
 
 afterEach(() => {

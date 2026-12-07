@@ -493,8 +493,7 @@ mod r679_the_void {
     #[test]
     fn r679_the_effect_alone_from_any_context_ends_the_game_the_same_way() {
         let mut state = game(&seed_for(GlitchOutcome::Void));
-        let mut events = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let mut ctx = make_context(

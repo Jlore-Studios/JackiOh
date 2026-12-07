@@ -159,8 +159,7 @@ mod b5_e38_buffs_and_keywords_in_a_hand_or_a_deck_ride_onto_the_field {
         assert!(events.is_empty());
         {
             // A bare draw: unlike `run`, no cursor write-back.
-            let mut events = Vec::new();
-            let mut rng = Rng::new(&state.seed, state.rng_cursor);
+            let (mut events, mut rng) = events_and_rng(&state);
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             draw::draw(&mut sink, PlayerId::P1, 1);
         }

@@ -7,12 +7,7 @@ import type { CardDef, CardDefs } from "@jackioh/shared";
 
 import { fusedDef } from "../test/fixtures.ts";
 import { DORMANT_STARSHIP_ID, DORMANT_STARSHIP_NAME, fusedParts, holdsDormantStarship } from "./fused.ts";
-
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`the catalog has no ${id}`);
-  return found;
-}
+import { def } from "../test/catalog.ts";
 
 const BEAM = "stinkyscape-050";
 const MINER = "stinkyscape-063";

@@ -898,8 +898,7 @@ mod r783008_leaving_unrevealed {
 
     /// One effect for p1, settled, as a resolving card's.
     fn cast_now_effect(state: &mut GameState, effect: Effect) -> Vec<GameEvent> {
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(state);
         {
             let mut sink = EngineSink::new(state, &mut events, &mut rng);
             {

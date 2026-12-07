@@ -116,8 +116,7 @@ fn with_ctx<R>(
     f: impl FnOnce(&mut EffectContext<'_>) -> R,
 ) -> R {
     let self_ = self_.cloned();
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);
     let mut ctx = make_context(
         &mut sink,
@@ -477,8 +476,7 @@ mod b5_e10_one_more_action_then_your_turn_ends_r456 {
         let second = put(&mut state, "fx-4", slot(PlayerId::P1, Row::Units, 2), json!({}));
         let (first, second) = (live(&state, &first.id), live(&state, &second.id));
         // One sink for all three contexts.
-        let mut events = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             (end_turn_after_actions(json_as(json!({ "actions": 2 }))).apply)(&mut make_context(
