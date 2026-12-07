@@ -817,7 +817,7 @@ export default function Game({
 
   // R655: picking up one of your Units to attack (a drag, or a click choosing the attacker) plays
   // its `attack` hook. Both lift only a Unit `legal` lets attack, and nothing about it is sent.
-  const pickUp = usePickupSound(shown);
+  const pickUp = usePickupSound(shown, boardScope); // through the board's audio scope, so it cuts when the board leaves (R5633000)
   // R5705000: the drag last lifted, so the board lights the Deck while a Tradable card is in flight.
   const [lifted, setLifted] = useState<DragPlan | null>(null);
   const onLift = useCallback(
