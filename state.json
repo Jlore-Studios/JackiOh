@@ -9718,11 +9718,10 @@
     "what": "build #5317 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-07T16:51:12Z",
+    "at": "2026-12-07T16:59:33Z",
     "notes": [
-      "delivered build #5317 on claude-6 (run 47867407252): interrupted",
-      "delivered review #5776 on claude-7 (run 47865277945): approved",
-      "#5773: closed, so `bot:merging` is off"
+      "#5317 is held for `claude-6` until 11:30 (5-hour usage is 100%, too close to its 70% cap to start a long run (it starts under 65%))",
+      "#5776: approved and green, so its strikes are cleared"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -10428,7 +10427,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T16:51:12Z",
+  "loop_tick": "2026-12-07T16:59:33Z",
   "machine_disk": {
     "issue": null,
     "reading": {
