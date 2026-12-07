@@ -6602,7 +6602,7 @@
       "provider": "claude-7",
       "queued_at": "2026-12-07T21:17:29Z",
       "requested_by": "jgoetzmann",
-      "run_id": "pending:ee9737a5-1796682424",
+      "run_id": "47934291853",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-07T22:27:36Z",
       "stop_requested": false,
