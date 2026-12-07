@@ -7252,21 +7252,14 @@
     "what": "build #5835 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-07T22:48:10Z",
+    "at": "2026-12-07T23:03:48Z",
     "notes": [
-      "delivered build #5828 on claude-7 (run 47934291853): part",
-      "delivered plan #5835 on muse-2 (run 47934159701): planned",
-      "delivered plan #5834 on muse-1 (run 47934029630): planned",
-      "delivered revise #5764 on claude-3 (run 47924376298): approved",
-      "delivered build #5804 on claude-4 (run 47920010236): built",
-      "started review #5871 on claude-4 (run 47938882822)",
-      "started build #5832 on muse-1 (run 47939000194)",
-      "started build #5833 on muse-2 (run 47939125897)",
-      "started build #5834 on claude-3 (run 47939253167)",
-      "started build #5835 on claude-7 (run 47939375839)",
-      "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 26 waiting run(s); 26 wait for a slot"
+      "delivered build #5830 on claude-1 (run 47936733261): part",
+      "delivered review #5845 on claude-8 (run 47936479995): approved",
+      "delivered build #5829 on claude-8 (run 47934423746): part",
+      "#5881: typed it Task",
+      "#5880: typed it Task",
+      "runner gate: started 0 of 28 waiting run(s); 28 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -7972,7 +7965,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T22:48:10Z",
+  "loop_tick": "2026-12-07T23:03:48Z",
   "machine_disk": {
     "issue": null,
     "reading": {
