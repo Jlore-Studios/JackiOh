@@ -1067,6 +1067,64 @@
       "radiant": {
         "en": "At the end of each of your turns, summon a Radiant Drone Interceptor. It gains Starship Piece."
       }
+    },
+    "traininggrounds-019": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, draw {draw|card|cards}."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, draw {draw|card|cards}. Each costs ({discount}) less; a card burned by a full hand or cast on draw gets no discount."
+      }
+    },
+    "traininggrounds-020": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, add a random Training Grounds card other than Recruitment Posters to your hand."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, add a random Radiant Training Grounds card other than Recruitment Posters to your hand."
+      }
+    },
+    "traininggrounds-047": {
+      "base": {
+        "en": "Taunt.\nAt the end of each of your turns, this heals all its damage, back to full health."
+      },
+      "radiant": {
+        "en": "Immutable, Taunt.\nAt the end of each of your turns, this heals all its damage, back to full health."
+      }
+    },
+    "traininggrounds-048": {
+      "base": {
+        "en": "At the end of each of your turns, deal {damage} damage to the enemy hero and to every enemy Unit, each hit on its own."
+      }
+    },
+    "traininggrounds-049": {
+      "base": {
+        "en": "{chance}% chance that a random card in your hand that is not Radiant yet becomes Radiant.\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns."
+      },
+      "radiant": {
+        "en": "Lucky 1: the chance is rolled twice and either success counts.\n{chance}% chance that a random card in your hand that is not Radiant yet becomes Radiant.\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns."
+      }
+    },
+    "traininggrounds-057": {
+      "base": {
+        "en": "Exile this as you play it. At the end of this turn, add to your hand a copy of every other card you played this turn, those played after this included, each once."
+      },
+      "radiant": {
+        "en": "Exile this as you play it. At the end of this turn, add to your hand a Radiant copy of every other card you played this turn, those played after this included, each once; the copies cost ({discount}) less."
+      }
+    },
+    "traininggrounds-058": {
+      "base": {
+        "en": "Pierce.\nDeal {damage} damage to any Unit or hero, ignoring its Armor. Then exile this, instead of putting it in your graveyard."
+      }
+    },
+    "traininggrounds-060": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, summon a Rush Token into your leftmost open Unit zone, or an empty Locked one if none is open. With no empty zone, nothing is summoned."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, summon a Rush Token into your leftmost open Unit zone, or an empty Locked one if none is open. With no empty zone, nothing is summoned.\nAura: every Rush Token you control has +{buff}/+{buff}."
+      }
     }
   }
 }
