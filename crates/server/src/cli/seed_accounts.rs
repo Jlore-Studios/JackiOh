@@ -61,10 +61,19 @@ pub struct SeededAccount {
     pub created: bool,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SeedAccountsSettings {
     pub password: String,
+}
+
+/// R5715000: never prints the password.
+impl std::fmt::Debug for SeedAccountsSettings {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SeedAccountsSettings")
+            .field("password", &crate::env::REDACTED)
+            .finish()
+    }
 }
 
 /// Checks the opt-in and reads the password, or fails with one error listing every problem. Pure,

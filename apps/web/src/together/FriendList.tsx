@@ -10,6 +10,7 @@ import { t, useLocale } from "../i18n/i18n.ts";
 import { acceptFriendRequest, declineFriendRequest, type Friend, type FriendRequest, type PlayerRef } from "../net/social.ts";
 import { FriendRow, RequestRow, liveRefusalOf, type Challenging } from "./FriendRows.tsx";
 import { FRIEND_GROUP_ORDER, groupFriends, groupHeading, type FriendGroupId } from "./friendGroups.ts";
+import { notificationAnswered } from "./socialPoll.ts";
 import { togetherTestid } from "./testids.ts";
 import type { FriendActions } from "./useFriendActions.ts";
 
@@ -94,10 +95,10 @@ export function FriendList({
                 direction="incoming"
                 busy={busy}
                 onAccept={() => {
-                  actions.act(() => acceptFriendRequest(request.requestId));
+                  actions.act(() => acceptFriendRequest(request.requestId).then(() => { notificationAnswered("friendRequest", request.requestId); }));
                 }}
                 onDecline={() => {
-                  actions.act(() => declineFriendRequest(request.requestId));
+                  actions.act(() => declineFriendRequest(request.requestId).then(() => { notificationAnswered("friendRequest", request.requestId); }));
                 }}
               />
             ))}

@@ -152,6 +152,8 @@ export const packTestid = {
   skipHaul: "pack-skip-haul",
   haulSlot: (index: number) => `pack-haul-slot-${String(index)}`,
   flip: (index: number) => `pack-slot-${String(index)}-flip`,
+  /** R5573000: the layer inside a sealed back that the hold shakes and settles. */
+  charge: (index: number) => `pack-slot-${String(index)}-charge`,
   outcome: (index: number) => `pack-slot-${String(index)}-outcome`,
   /** R5571000: a new card's NEW stamp on its flipped face. */
   stamp: (index: number) => `pack-slot-${String(index)}-stamp`,

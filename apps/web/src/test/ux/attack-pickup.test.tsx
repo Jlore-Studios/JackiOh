@@ -1,5 +1,5 @@
-// R655: picking up your own attacker plays its `attack` hook. This suite checks the `playPickup`
-// wiring only; audio never changes rules or sends an action (CLAUDE.md rule 7).
+// R655: picking up your own attacker plays its `attack` hook. This suite checks the board scope's `playPickup`
+// wiring (R5633000) only; audio never changes rules or sends an action (CLAUDE.md rule 7).
 
 import type { ActionBody, ActivationView, PlayerView, Selection } from "@jackioh/shared";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { setAudioEngineForTests } from "../../audio/engine.ts";
 import { resetAudioSettingsForTests } from "../../audio/settings.ts";
-import { fakeAudioEngine, type FakeAudioEngine } from "../../audio/test/fakeAudio.ts";
+import { fakeAudioEngine, fakeScope, type FakeAudioEngine } from "../../audio/test/fakeAudio.ts";
 import type { AudioEngine } from "../../audio/types.ts";
 import Game from "../../game/Game.tsx";
 import { DRAG_THRESHOLD_PX } from "../../game/drag/model.ts";
@@ -72,8 +72,9 @@ function renderGame() {
 const el = (testid: string): HTMLElement => screen.getByTestId(testid);
 
 let engine: FakeAudioEngine;
+let scope: ReturnType<typeof fakeScope>;
 
-const pickups = (): string[] => engine.playPickup.mock.calls.map((call) => call[0]);
+const pickups = (): string[] => scope.playPickup.mock.calls.map((call) => call[0]);
 
 const POINTER = 1;
 const START = { x: 200, y: 400 };
@@ -107,7 +108,11 @@ beforeEach(() => {
   document.elementsFromPoint = (() => under) as Document["elementsFromPoint"];
   localStorage.clear();
   resetAudioSettingsForTests();
-  engine = fakeAudioEngine({ contextsCreated: vi.fn<AudioEngine["contextsCreated"]>(() => 1) });
+  scope = fakeScope();
+  engine = fakeAudioEngine({
+    contextsCreated: vi.fn<AudioEngine["contextsCreated"]>(() => 1),
+    scope: vi.fn<AudioEngine["scope"]>(() => scope),
+  });
   setAudioEngineForTests(engine);
 });
 
@@ -129,12 +134,13 @@ describe("R655 a drag that lifts your attacker plays its pick-up, once per lift"
     over(source);
     press(source);
     move(START.x, START.y - (DRAG_THRESHOLD_PX - 1));
-    expect(engine.playPickup).not.toHaveBeenCalled();
+    expect(scope.playPickup).not.toHaveBeenCalled();
 
     move(START.x, START.y - DRAG_THRESHOLD_PX);
     expect(document.documentElement).toHaveAttribute("data-dragging", "attack");
-    expect(engine.playPickup).toHaveBeenCalledTimes(1);
-    expect(engine.playPickup).toHaveBeenCalledWith(ROCK);
+    expect(scope.playPickup).toHaveBeenCalledTimes(1);
+    expect(scope.playPickup).toHaveBeenCalledWith(ROCK);
+    expect(engine.playPickup, "never the unscoped engine (R5633000)").not.toHaveBeenCalled();
     expect(onAction).not.toHaveBeenCalled();
   });
 
@@ -239,7 +245,7 @@ describe("R655 only a Unit `legal` lets attack is picked up", () => {
     fireEvent.click(source);
 
     expect(source).not.toHaveAttribute("data-selected");
-    expect(engine.playPickup).not.toHaveBeenCalled();
+    expect(scope.playPickup).not.toHaveBeenCalled();
     expect(onAction).not.toHaveBeenCalled();
   });
 
@@ -257,7 +263,7 @@ describe("R655 only a Unit `legal` lets attack is picked up", () => {
     release();
     fireEvent.click(source);
 
-    expect(engine.playPickup).not.toHaveBeenCalled();
+    expect(scope.playPickup).not.toHaveBeenCalled();
   });
 
   it("R655 the opponent's Unit plays nothing, dragged or clicked", () => {
@@ -269,7 +275,7 @@ describe("R655 only a Unit `legal` lets attack is picked up", () => {
     release(START.x, START.y - DRAG_THRESHOLD_PX);
     fireEvent.click(source);
 
-    expect(engine.playPickup).not.toHaveBeenCalled();
+    expect(scope.playPickup).not.toHaveBeenCalled();
     expect(onAction).not.toHaveBeenCalled();
   });
 
@@ -288,7 +294,7 @@ describe("R655 only a Unit `legal` lets attack is picked up", () => {
     release(START.x, START.y - 60);
     fireEvent.click(el("board"));
 
-    expect(engine.playPickup).not.toHaveBeenCalled();
+    expect(scope.playPickup).not.toHaveBeenCalled();
     expect(onAction).not.toHaveBeenCalled();
     expect(source).not.toHaveAttribute("data-selected");
   });
@@ -369,7 +375,7 @@ describe("R655 click-click: choosing your attacker is a pick-up", () => {
     lift(source);
     move(START.x, START.y - 60);
     release(START.x, START.y - 60);
-    expect(engine.playPickup).not.toHaveBeenCalled();
+    expect(scope.playPickup).not.toHaveBeenCalled();
 
     fireEvent.click(source);
     fireEvent.click(el("card-e1"));
@@ -379,7 +385,7 @@ describe("R655 click-click: choosing your attacker is a pick-up", () => {
   });
 
   it("R655 a pick-up the engine refuses or fails on changes nothing the board does: the attacker is chosen and the attack sent as before", () => {
-    engine.playPickup.mockImplementationOnce(() => false).mockImplementationOnce(() => {
+    scope.playPickup.mockImplementationOnce(() => false).mockImplementationOnce(() => {
       throw new Error("no audio");
     });
     const { onAction } = renderGame();

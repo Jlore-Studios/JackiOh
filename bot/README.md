@@ -732,7 +732,7 @@ The bot spends whichever of your subscriptions is free. They are listed in
 
 | Provider | CLI and model | Login | Hours | Limits |
 |---|---|---|---|---|
-| `claude-1` | Claude Code, `opus` at `xhigh` (fix passes at `high`), and `sonnet` at `high` (medium; [the Sonnet effort test](#the-sonnet-effort-test)) | the secret `CLAUDE_CODE_OAUTH_TOKEN` (the one the bot always had) | 21:00–07:00, and outside it while under 40% of 5 hours (`off_hours`) | all of 5 hours (100%) in its hours, no weekly cap |
+| `claude-1` | Claude Code, Opus 5.5 (`claude-opus-5-5`) at `xhigh` for plans, surveys and the judge, and Sonnet 5.5 (`claude-sonnet-5-5`) at `high` (medium; [the Sonnet effort test](#the-sonnet-effort-test)); every build, revision and self check at `high` (`build_effort`, #5841), fix passes at `high` | the secret `CLAUDE_CODE_OAUTH_TOKEN` (the one the bot always had) | 21:00–07:00, and outside it while under 40% of 5 hours (`off_hours`) | all of 5 hours (100%) in its hours, no weekly cap |
 | `claude-2` | the same as claude-1, with `sonnet` at `xhigh` | the secret `CLAUDE_CODE_OAUTH_TOKEN_2` | any time | 90% of 5 hours, 90% of the week; switched off from 2026-11-17 (`off_from`), the wake's ping aside |
 | `claude-3` | the same as claude-1, with `sonnet` at `xhigh` | the secret `CLAUDE_CODE_OAUTH_TOKEN_3` | any time | 50% of 5 hours until 2026-12-11 14:00 America/Chicago, when [`claude-3-cap.yml`](../.github/workflows/claude-3-cap.yml) reverts the cap; then none: until it refuses |
 | `claude-4` | the same as claude-1, with `sonnet` at `xhigh` | the secret `CLAUDE_CODE_OAUTH_TOKEN_4` | any time: 03:00–15:00 up to its cap, and outside it while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
@@ -782,6 +782,10 @@ once its secret is in `providers.SecretNames` and the workflow's `HARNESS_SECRET
   stand-ins, `takes_over`, and `easy_first` built only easy items and went with them in #2748.)
 - `fix_effort`: the effort a fix pass runs at (`high` on the Claude accounts), which answers named
   findings and needs less thought than the build; empty runs it at the seat's own.
+- `build_effort`: the effort the builder's own calls run at (build, revise, the self check) on every
+  seat of the subscription (#5841): `high` on the Claude accounts, so a plan thinks hardest (Opus 5.5
+  at `xhigh`) and the build follows it at `high`, on Opus 5.5 for a hard item and Sonnet 5.5 for a
+  medium one. Empty runs them at the seat's own. Reviews keep `review_effort` (`high`).
 - `self_check: true`: its builds check themselves before any review
   ([the self-check loop](#the-self-check-loop)). No subscription sets it now.
 - `login`: `secret`, a GitHub secret named by `secret` and handed to that run's model job alone,
@@ -2059,8 +2063,8 @@ pruned after a week ([`go/internal/controller/`](go/internal/controller/)).
    on subscriptions that may start a build or a plan now, which leaves out one inside its
    `start_headroom` of a cap, 5%, with a runner free where it runs and nothing in the queue they can
    start; work held back behind a dependency or waiting for another subscription does not count),
-   it runs a suggestion survey, and more beside it while lanes stay spare, until ten are open
-   (`suggestions.max_open`, #797). Several run at once (#4026), one an area of the repository
+   it runs a suggestion survey, and more beside it while lanes stay spare, until twenty are open
+   (`suggestions.max_open`, #797; ten until #5841). Several run at once (#4026), one an area of the repository
    (`suggestions.areas`: `rules`, `ai`, `server`, `client` and `tests`, so up to five), each on a
    spare lane of its own: the next area in turn that no running survey holds, and a prompt that
    keeps it there, so two surveys don't propose the same thing. Each takes its share of the room
@@ -2071,10 +2075,14 @@ pruned after a week ([`go/internal/controller/`](go/internal/controller/)).
    delivery or housekeeping ends it, which gives the area, the room and the asks back. A survey runs
    on a subscription with a lane spare (`plan.SurveyProvider`, #4026): inside its `start_headroom`,
    and among them the load balancer's order (the most room under its caps, then the fewest runs).
-   It runs on excess compute alone (#5337, `plan.SurveyExcess`, `providers.Excess`): on a
-   strong seat (Opus, which its judge reviews on too; a medium one never surveys), in a 5-hour
-   window that holds the survey (47%) and, after it, the dearest run queued work could still need
-   there before the reset (a hard plan's 22%, less near the reset), and with its week, where a
+   A survey goes first to a subscription `suggestions.survey_on` names (#5841): Muse (`muse-1` to
+   `muse-4`), on its medium seat and with no excess-compute rule, and each suggestion it opens is
+   that subscription's (`plan.Own`: it builds it first, and one it cannot take goes to whoever can).
+   Anywhere else it runs on excess compute alone (#5337, `plan.SurveyExcess`, `providers.Excess`): on a
+   strong seat (Opus, which its judge reviews on too; no other medium one surveys), in a 5-hour
+   window that holds the survey (47%) and, after it, `suggestions.work_reserve` (half, #5841; all
+   of it before) of the dearest run queued work could still need there before the reset (a hard
+   plan's 22%, so 11%, less near the reset), and with its week, where a
    reading has it, at or under its even pace (its weekly cap times the share of the week gone, plus
    `WeekPaceSlack`, 5 points). So a survey takes the end of a window that would go unused, or a
    window on an account nothing needs, and never the room a build could use: in the two weeks to
