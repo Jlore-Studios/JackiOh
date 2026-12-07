@@ -29863,7 +29863,7 @@
     "issue": 148
   },
   "secrets": {
-    "at": "2026-12-07T19:57:49Z",
+    "at": "2026-12-07T20:20:57Z",
     "set": [
       "CLAUDE_CODE_OAUTH_TOKEN",
       "CLAUDE_CODE_OAUTH_TOKEN_2",
@@ -29873,7 +29873,11 @@
       "CLAUDE_CODE_OAUTH_TOKEN_6",
       "CLAUDE_CODE_OAUTH_TOKEN_7",
       "CLAUDE_CODE_OAUTH_TOKEN_8",
-      "CLAUDE_CODE_OAUTH_TOKEN_SQUISHY"
+      "CLAUDE_CODE_OAUTH_TOKEN_SQUISHY",
+      "MUSE_1",
+      "MUSE_2",
+      "MUSE_3",
+      "MUSE_4"
     ]
   },
   "spot_checks": {
