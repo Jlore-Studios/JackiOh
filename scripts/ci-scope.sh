@@ -390,6 +390,8 @@ for file in $files; do
     crates/ai/*) on rust_ai rust_ai_slow rust_server rust_tools_wasm ;;
     crates/server/migrations/*) on rust_server rust_tools_wasm ;;
     crates/server/*) on rust_server ;;
+    # export_config.rs holds supabase.tf's password_min_length to AUTH_PASSWORD_MIN_LENGTH (#2629).
+    infra/supabase.tf) on rust_server ;;
     crates/shared/* | crates/run/*) on rust_server rust_tools_wasm ;;
     crates/tools/* | crates/wasm/*) on rust_tools_wasm ;;
     crates/*)

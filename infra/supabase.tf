@@ -28,7 +28,7 @@ locals {
 # why (`weakPasswordPwned` in apps/web/src/net/auth.ts). An existing password is never checked.
 #
 # #2629: a new password is at least AUTH_PASSWORD_MIN_LENGTH (crates/server/src/config.rs) long, as
-# the client already asks; an address change is confirmed from both the old and the new address; a
+# the client already asks (crates/server/tests/export_config.rs holds the two equal); an address change is confirmed from both the old and the new address; a
 # refresh token is good for one use, so a stolen one dies at the player's next refresh. These three
 # are Supabase's defaults or tighter, written here so the dashboard cannot loosen them unseen.
 #
