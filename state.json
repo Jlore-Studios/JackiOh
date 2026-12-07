@@ -31647,7 +31647,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5754": {
+        "at": "2026-12-07T08:46:16Z",
+        "why": "Confirmed: hand_card_view adds the gold meet mark whenever meets_partner finds a pair (crates/engine/src/view_for.rs:559-565), with no check of the viewer, and the opponent's hand goes through that same function once the game ends or while Ground Truth reveals it (view_for.rs:1482-1488); R3558002 says the mark shows in its owner's hand view alone, the owner-only fields in card_view already check t"
+      }
+    },
     "auto_approved": [
       "2026-12-07T03:51:58Z",
       "2026-12-07T03:51:58Z",
