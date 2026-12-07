@@ -356,7 +356,9 @@ Every change to card data is a patch, and every patch is kept.
   for the BUSTED and complicated lists, name the file each version's table is in (R5268001);
   `shipped.json` records each patch's commit, snapshot blob and
   table blob (`winRatesBlob`); `index.json` maps each card to the versions it changed in. Shipped
-  snapshots and tables are never amended. `aliases.json` is the version retcon's map (#1371,
+  snapshots and tables are never amended. A carried version's catalog holds beside its snapshot, at the build's
+  definition, every entry its cards' `refs` name that the snapshot lacks (R5575000), which
+  `snapshot_defs_at`, what `GET /api/catalog/:version` serves, leaves out. `aliases.json` is the version retcon's map (#1371,
   R1371000), each old name to its new one: only a reader of a file without the `versions` marker
   consults it (`src/versions.rs`, `current_version_name`), and the history's names are the new
   ones. Older docs name versions the old way (`docs/issues-and-patches.md`, Version retcon).
