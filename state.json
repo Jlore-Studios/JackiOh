@@ -7783,14 +7783,26 @@
       "taken_asks": []
     },
     "5697": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
+      "owner": "gpt",
+      "owner_since": "2026-12-07T04:39:24Z",
+      "owner_why": "it plans it",
       "pending_request": false,
+      "provider": "gpt",
       "queued_at": "2026-12-02T19:20:30Z",
       "requested_by": "jgoetzmann",
-      "stop_requested": false
+      "run_id": "pending:578ae9c7-1796618336",
+      "runs_on": "night-vm-gpt",
+      "started_at": "2026-12-07T04:39:24Z",
+      "stop_requested": false,
+      "taken_asks": []
     },
     "5698": {
       "failures": 0,
@@ -8380,9 +8392,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T04:09:36Z",
+    "at": "2026-12-07T04:39:24Z",
     "url": "",
-    "what": "review #5739 on claude-6"
+    "what": "plan #5697 on gpt"
   },
   "last_sweep": {
     "at": "2026-12-07T04:31:35Z",
