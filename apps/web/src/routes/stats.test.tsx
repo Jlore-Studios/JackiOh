@@ -5129,6 +5129,15 @@ describe("R4676000 R4676001 Extended stats", () => {
     expect(await named(radiant)).toEqual(["Heal 6X", "Deal 2X damage + Mana next turn", "X = 2"]);
   });
 
+  it("R5695000 the Choices section says each choice is read against the card's other choices, not the card's own tier", async () => {
+    serve();
+    at("/stats?card=core-024&extended=choices");
+    render(<StatsRoute />);
+    const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+    const note = await within(panel).findByTestId(statsTestid.extendedChoicesNote, undefined, SLOW);
+    expect(note).toHaveTextContent("Each choice is read against the card's other choices of its kind: 50% is even with them.");
+  });
+
   it("R4676001 Escape closes the dialog with the panel open, and the address forgets both", async () => {
     serve();
     at("/stats?card=core-001&extended=choices");
