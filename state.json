@@ -10141,7 +10141,7 @@
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-07T19:56:53Z",
-      "run_id": "pending:b3382b60-1796673468",
+      "run_id": "47905926273",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
