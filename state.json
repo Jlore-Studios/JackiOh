@@ -9293,6 +9293,8 @@
       "taken_asks": []
     },
     "5771": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-07T10:45:43Z",
@@ -9306,8 +9308,11 @@
         "trail": "- Bash: {\"command\": \"sed -n 1320,1400p apps/web/src/shop/Shop.test.tsx; git diff 7102315fa0...HEAD -- apps/web/src/shop/shop.css\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/shop/Shop.test.tsx'\\ns=open(p).read()\\ns=s.replace(''' expect(gates.map((gate) => gate.prelude)).toEqual([\\\"@media (prefers-reduced-motion: no-preference\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web src/shop/Shop.test.tsx src/typography.test.ts 2>&1 | grep -E \\\"Tests|Test Files|FAIL\\\"; grep -rln \\\"prefers-reduced-motion\\\\|toEqual(\\\\[\\\\\\\"@media\\\" ap\u2026\n- Bash: {\"command\": \"grep -rlE \\\"audio/audio.css|audio\\\\.css\\\" apps/web/src --include=*.test.* | head; pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/f\u2026\n- Bash: {\"command\": \"sleep 100; grep -E \\\"Tests |Test Files|FAIL\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5759/3d7d0928-9af4-459a-a448-480aad414057/tasks/bkv0ajcm1.output\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: grep -E \"Tests |Test Files|FAIL\" /tmp/claude-1001/-home-runner-work--temp-work-item-5759/3d7d0928-9af4-459a-a448-480aad414057/tasks/bkv0ajcm1.output. T\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web src/spacing.test.ts src/surfaces.test.ts src/typescale.test.ts 2>&1 | grep -E \\\"Tests |Test Files|FAIL\\\"\"}\n- Bash: {\"command\": \"until grep -qE \\\"Test Files\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5759/3d7d0928-9af4-459a-a448-480aad414057/tasks/bkv0ajcm1.output; do sleep 5; done; grep -E \\\"Tests |Test\u2026\n- Bash: {\"command\": \"tail -c 1500 /tmp/claude-1001/-home-runner-work--temp-work-item-5759/3d7d0928-9af4-459a-a448-480aad414057/tasks/bkv0ajcm1.output; ps aux | grep -c vitest\"}\n- Bash: {\"command\": \"until ! pgrep -f \\\"vitest run --project web --changed\\\" >/dev/null; do sleep 5; done; tail -c 600 /tmp/claude-1001/-home-runner-work--temp-work-item-5759/3d7d0928-9af4-459a-a448-480aad41\u2026\n- Bash: {\"command\": \"pkill -f vitest; for f in audio/audio cards/inspect/inspect daily/daily dungeon/dungeon dungeon/stats/dungeon-stats game/leanNewest lobby/lobby practice/sandbox replay/replay settings/se\u2026\n- tool error: Exit code 144\n- Bash: {\"command\": \"for b in audio inspect daily dungeon dungeon-stats leanNewest lobby sandbox replay settings shop tabs together; do grep -rlE \\\"/$b\\\\.css\\\" apps/web/src --include=*.test.ts --include=*.te\u2026\n- Bash: {\"command\": \"timeout 110 pnpm exec vitest run --project web src/breakpoints.test.ts src/cards/costGem.test.ts src/game/Dialog.test.tsx src/game/deckbuilder/layout.test.ts src/highlight.test.ts src/mo\u2026\n- Bash: {\"command\": \"timeout 110 pnpm exec vitest run --project web src/routes/stats.test.tsx src/test/qa-v020.test.tsx 2>&1 | grep -E \\\"Tests |Test Files|FAIL\\\"\", \"timeout\": 120000}\n- Bash: {\"command\": \"pnpm exec eslint apps/web/src/shop/Shop.test.tsx 2>&1 | tail -5; pnpm --dir apps/web typecheck 2>&1 | tail -3\", \"timeout\": 300000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: tapping the chat box, a friend challenge's or a daily challenge's menus, Join by code, the practice sandbox's fields or the dungeon seed on a phone no longer zooms the page in\"} --> ## What changed On a phone, tapping the text boxes and menus listed bel\u2026"
       },
       "issue": 5759,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-07T13:24:20Z",
         "from_run": "47803355097",
         "gates": [
           {
@@ -9399,7 +9404,11 @@
         "source": "build",
         "until": "2026-12-07T13:53:04Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-07T13:23:04Z",
+      "run_id": "pending:530602f8-1796649828",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -9418,6 +9427,9 @@
         "provider": "claude-4",
         "run": "47803355097"
       },
+      "started_at": "2026-12-07T13:24:20Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -9431,9 +9443,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T13:14:46Z",
+    "at": "2026-12-07T13:24:20Z",
     "url": "",
-    "what": "build #5769 on claude-4"
+    "what": "review #5771 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-07T13:11:19Z",
