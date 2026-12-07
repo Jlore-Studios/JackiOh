@@ -8343,10 +8343,15 @@
     "what": "suggestions (tests) on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-07T03:19:03Z",
+    "at": "2026-12-07T03:26:06Z",
     "notes": [
-      "answered a comment on #5658 that was never answered",
-      "runner gate: started 0 of 11 waiting run(s); 11 wait for a slot"
+      "started suggest on claude-8 (run 47742492803)",
+      "started suggest on claude-8 (run 47742561400)",
+      "started suggest on claude-1 (run 47742638616)",
+      "started suggest on claude-3 (run 47742707880)",
+      "nothing more to start: nothing is queued",
+      "pruned 5 plan file(s) older than 7 days",
+      "runner gate: started 0 of 8 waiting run(s); 8 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -9046,7 +9051,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T03:19:03Z",
+  "loop_tick": "2026-12-07T03:26:06Z",
   "machine_disk": {
     "issue": null,
     "reading": {
