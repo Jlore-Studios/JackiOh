@@ -8274,15 +8274,8 @@
       "taken_asks": []
     },
     "5749": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47772577633",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-07T07:40:25Z",
-        "until": "2026-12-07T08:10:25Z"
-      },
       "difficulty_by": {
         "at": "2026-12-07T07:40:13Z",
         "difficulty": "medium",
@@ -8301,10 +8294,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5749/apps/web/src/dungeon/map/RewardScreens.tsx\", \"limit\": 260}\n- Grep: {\"pattern\": \"Boss deck|Enemy deck|Enemy pack\", \"path\": \"/home/runner/work/_temp/work/item-5749\", \"glob\": \"!{target,node_modules,spec/history}/**\", \"output_mode\": \"content\", \"head_limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5749/apps/web/src/dungeon/map/RunScreen.test.tsx\", \"limit\": 260}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5749/apps/web/src/dungeon/map/RunScreen.test.tsx\", \"offset\": 540, \"limit\": 200}\n- Bash: {\"command\": \"sed -n 300,380p apps/web/src/i18n/i18n.test.ts; sed -n 4080,4100p apps/web/src/i18n/zh-CN.json; sed -n 3384,3392p apps/web/src/i18n/zh-CN.json; tail -5 apps/web/src/i18n/zh-CN.json; grep\u2026\n- Bash: {\"command\": \"ls spec/pending | head; ls .patches 2>/dev/null | head; grep -rn \\\"pending fragment\\\\|patches/\\\" docs/issues-and-patches.md | head -20\", \"description\": \"Check patch fragment conventions\"}\n- Bash: {\"command\": \"sed -n 170,200p docs/issues-and-patches.md; sed -n 318,345p docs/issues-and-patches.md; ls crates/cards/patches/pending | head\", \"description\": \"Read patch fragment docs\"}\n- Bash: {\"command\": \"git log --stat -3 --format='%h %s' -- apps/web/src/dungeon/map/RewardScreens.tsx | head -40; ls spec/pending | grep -c .; grep -rn \\\"Boss deck\\\\|first pack\\\\|boss-kind\\\\|\\\\\\\"boss\\\\\\\"\\\" s\u2026\n- Bash: {\"command\": \"git show --stat --format='%h %s' fed841b960 | head -20; ls crates/cards/patches | head; git log -8 --format='%h %s' --name-only -- apps/web/src/i18n/zh-CN.json | head -40\", \"description\"\u2026\n- Bash: {\"command\": \"grep -n \\\"dungeon-enemy\\\\|dungeon-boss\\\\|DUNGEON_BOSS_PACK\\\\|DUNGEON_ENEMY_PACK\\\" apps/web/src/packs/packs.ts | head; grep -rn \\\"dungeonMapTestid.pack(\\\" e2e apps/web/src --include=*.ts \u2026\n- Bash: {\"command\": \"grep -n \\\"unused\\\\|orphan\\\\|stale\\\" apps/web/src/i18n/i18n.test.ts | head; grep -n \\\"ghost\\\" apps/web/src/dungeon/map/RunScreen.test.tsx | head; grep -n \\\"kind: \\\\\\\"ghost\\\\\\\"\\\\|\\\\\\\"ghost\u2026\n- Bash: {\"command\": \"grep -n \\\"RewardScreen\\\\|reward\\\" apps/web/src/dungeon/map/RunScreen.tsx | head -20; grep -n \\\"it.each\\\\|describe.each\\\" apps/web/src/dungeon/map/RunScreen.test.tsx | head\", \"description\u2026\n- Write: {\"path\": \"/home/runner/work/_temp/work/item-5749/.bot-plan.md\", \"file_content\": \"# Draft plan #5749 (medium)\\n\\nRead: RewardScreens.tsx (packLabel :94, beatenEnemy :41, packIdFor :52, RewardScreen :1\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five hard lines holds: a one-function client label in apps/web, one zh-CN entry and tests, about 3 files, with no engine, AI, cross-crate, migration or size change.\"} --> ## Goal After a won fight, the first pack's label reads \"Enemy deck\" when\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-07T07:31:58Z",
       "owner_why": "it plans it",
@@ -8317,9 +8309,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-07T07:29:18Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "47772577633",
+      "run_id": "pending:b7a8420d-1796629271",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-07T07:31:58Z",
+      "started_at": "2026-12-07T07:41:50Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -8327,9 +8319,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T07:31:58Z",
+    "at": "2026-12-07T07:41:50Z",
     "url": "",
-    "what": "plan #5749 on claude-7"
+    "what": "build #5749 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-07T07:27:24Z",
