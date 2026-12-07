@@ -52,7 +52,9 @@ pub struct Env {
     pub database_url: String,
     /// JWKS endpoint that verifies browser Supabase Auth JWTs; defaults from SUPABASE_URL.
     pub supabase_jwks_url: String,
-    /// Legacy HS256 shared-secret fallback for JWT verification, if configured. Discouraged.
+    /// The HS256 shared secret Supabase signs sign-in tokens with, if configured: the only key that
+    /// holds if every elliptic curve and RSA is broken (#5714, #5724). At least
+    /// `MIN_JWT_SECRET_LENGTH` characters.
     pub supabase_jwt_secret: Option<String>,
     /// Server-side pepper for the invite-code / IP-hash HMAC (§9.4). Server-only, secret.
     pub code_pepper: String,
@@ -237,6 +239,9 @@ pub const SERVER_ONLY_ENV_VARS: &[&str] = &[
 ];
 
 const MIN_CODE_PEPPER_LENGTH: usize = 32;
+/// #5724: the shortest `SUPABASE_JWT_SECRET` the server boots with, Supabase's own minimum. HMAC is only as
+/// strong as its key, and any one token lets an attacker test guesses offline.
+const MIN_JWT_SECRET_LENGTH: usize = 32;
 const DEFAULT_PORT: u16 = 8787;
 const DEFAULT_NODE_ENV: NodeEnv = NodeEnv::Development;
 
@@ -585,12 +590,20 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
     }
 
     let jwt_secret_raw = read("SUPABASE_JWT_SECRET");
-    // SUPABASE_JWT_SECRET is optional; set, it enables a legacy HS256 (shared-secret) verification,
-    // discouraged in favor of the JWKS path above: a leaked shared secret lets an attacker mint any
-    // profile id, while the JWKS path trusts only Supabase's published public keys.
+    // SUPABASE_JWT_SECRET is optional; set, it verifies HS256 tokens, preferred (#5724) as HMAC holds if
+    // every elliptic curve and RSA is broken (#5714). Whoever holds it can mint any profile id, so it is a
+    // Worker secret only, and a short one is refused.
     let supabase_jwt_secret = jwt_secret_raw
         .filter(|raw| is_non_empty(Some(raw)))
         .map(str::to_string);
+    if let Some(secret) = &supabase_jwt_secret
+        && js_length(secret) < MIN_JWT_SECRET_LENGTH
+    {
+        problems.push(format!(
+            "SUPABASE_JWT_SECRET: must be at least {MIN_JWT_SECRET_LENGTH} characters long, since an HMAC key is only as strong as its length (got a value of length {}). Use the project's JWT secret from the Supabase dashboard (Project Settings, JWT Keys).",
+            js_length(secret)
+        ));
+    }
 
     let code_pepper_raw = read("CODE_PEPPER");
     let mut code_pepper = String::new();
