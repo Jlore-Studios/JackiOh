@@ -32907,12 +32907,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5801": {
-        "at": "2026-12-07T19:03:34Z",
-        "why": "Both bugs are on main today: InviteList turns any failed getFriends() into an empty list (apps/web/src/lobby/LobbyScreen.tsx:880-882), so a player with friends reads 'Add friends on Play together\u2026', and every friends push re-reads and can wipe a list already shown (:888-890); YourDeck's send sets the local pick before the request (:752-758), run never puts it back on a refusal (:247-261), and sett"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-07T03:51:58Z",
       "2026-12-07T03:51:58Z",
@@ -32925,7 +32920,8 @@
       "2026-12-07T10:08:45Z",
       "2026-12-07T10:23:37Z",
       "2026-12-07T12:50:12Z",
-      "2026-12-07T12:50:12Z"
+      "2026-12-07T12:50:12Z",
+      "2026-12-07T19:03:36Z"
     ],
     "decided": [
       {
