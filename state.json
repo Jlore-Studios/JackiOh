@@ -8258,13 +8258,14 @@
     "what": "build #5745 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-07T07:05:58Z",
+    "at": "2026-12-07T07:17:10Z",
     "notes": [
-      "started suggest on claude-6 (run 47769323913)",
-      "started suggest on claude-1 (run 47769442060)",
-      "started suggest on claude-1 (run 47769566157)",
+      "#5739: approved and green, so its strikes are cleared",
+      "delivered plan #5745 on claude-6 (run 47767084857): planned",
+      "delivered build #5698 on claude-7 (run 47759540615): stopped",
+      "started build #5745 on claude-6 (run 47771018736)",
       "nothing more to start: nothing is queued",
-      "pruned 6 plan file(s) older than 7 days"
+      "pruned 2 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -8970,7 +8971,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T07:05:58Z",
+  "loop_tick": "2026-12-07T07:17:10Z",
   "machine_disk": {
     "issue": null,
     "reading": {
