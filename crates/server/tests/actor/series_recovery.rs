@@ -18,6 +18,7 @@ use jackioh_server::db::store::SeriesRow;
 use jackioh_server::ranked::glicko2::{Glicko, rate_game_scored};
 use jackioh_shared::series::{game_ended, pick_deck};
 
+use crate::support::common::event_of;
 use crate::support::deps::{TestAppOptions, add_user, call, test_app, test_app_with};
 use crate::support::engine::playable;
 use crate::support::store::{advance_and_yield, fail_on, fake, from, stop_failing, store, table, to_json};
@@ -93,15 +94,6 @@ impl Logs {
             .filter_map(|line| serde_json::from_str::<Value>(line).ok())
             .any(|entry| event_of(&entry) == Some(event))
     }
-}
-
-fn event_of(entry: &Value) -> Option<&str> {
-    ["event", "message"].iter().find_map(|key| {
-        entry
-            .get(*key)
-            .or_else(|| entry.get("fields").and_then(|fields| fields.get(*key)))
-            .and_then(Value::as_str)
-    })
 }
 
 fn trio_deck(owner: &str, slot: usize) -> Vec<String> {

@@ -11,17 +11,13 @@ use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{REPLAY_SHARES_PER_HOUR, SHARED_REPLAYS_LIST_MAX};
 use jackioh_server::db::store::{MatchActionRow, MatchRow, ReplayShare, ResultRow, StoreError};
 
-use crate::support::deps::{call, empty_test_app};
+use crate::support::common::api;
+use crate::support::deps::empty_test_app;
 use crate::support::engine::{begun_game, decks_that_open_on_the_mulligans, install_test_cards, real_pool};
 use crate::support::store::{Account, account, befriend, fake, from, q, to_json, uuid};
 
 const PLAYED_ACTIONS: usize = 8;
 const HOUR_MS: i64 = 3_600_000;
-
-async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
-    let (status, _headers, body) = call(app, method, path, Some(token), body).await;
-    (status, body)
-}
 
 struct Played {
     seed: String,

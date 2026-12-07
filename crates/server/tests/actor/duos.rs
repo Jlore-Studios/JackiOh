@@ -31,7 +31,8 @@ use jackioh_server::economy::rewards::{GameMode, game_xp};
 use jackioh_server::economy::store::{JloreGrant, JloreReason};
 
 use super::ws_server::encode_query;
-use crate::support::deps::{add_user, call, empty_test_app, record_logs};
+use crate::support::common::{api, block};
+use crate::support::deps::{add_user, empty_test_app, record_logs};
 use crate::support::engine::{PANIC_TEXT, install_panicking_plays};
 use crate::support::store::{Account, account, fake, record_calls, uuid};
 
@@ -360,11 +361,6 @@ impl WsClient {
         *self.writer.lock().await = None;
         settle().await;
     }
-}
-
-pub(super) async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
-    let (status, _headers, body) = call(app, method, path, Some(token), body).await;
-    (status, body)
 }
 
 fn hello(match_id: &str) -> Value {
@@ -2505,12 +2501,6 @@ mod r2881000_watching_a_coop_game {
     fn assert_admitted(client: &WsClient) {
         assert!(client.of_type("error").is_empty(), "{:?}", client.frames());
         assert!(client.close_code().is_none(), "the watcher is let in");
-    }
-
-    async fn block(app: &Arc<App>, who: &Account, whom: &Account) {
-        let (status, body) =
-            api(app, "POST", "/api/blocks", &who.token, json!({ "profileId": whom.id })).await;
-        assert_eq!(status, 204, "{body}");
     }
 
     async fn assert_forbidden(client: &WsClient) {

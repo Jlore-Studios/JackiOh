@@ -22,6 +22,7 @@ use jackioh_server::ranked::season::season_id_of;
 use jackioh_shared::series::{NewSeriesInput, pick_deck};
 use serde_json::{Value, json};
 
+use crate::support::common::seat_of;
 use crate::support::deps::test_app;
 use crate::support::engine::{
     FOLD_GATE_WAIT, FoldGate, TEST_FLEE, TEST_FOLD_GATE, TEST_GLITCH_SWAP, TEST_GLITCH_VOID, begun_game,
@@ -89,11 +90,6 @@ async fn started_seats(app: &App, match_id: &str) -> (MatchSeat, MatchSeat) {
         seat_of(row["players"][0].clone(), "p1", row["decks"][0].clone()),
         seat_of(row["players"][1].clone(), "p2", row["decks"][1].clone()),
     )
-}
-
-fn seat_of(profile_id: Value, player: &str, deck: Value) -> MatchSeat {
-    serde_json::from_value(json!({ "profileId": profile_id, "player": player, "deck": deck }))
-        .expect("a MatchSeat")
 }
 
 #[derive(Clone, Default)]

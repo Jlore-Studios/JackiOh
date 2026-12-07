@@ -24,6 +24,7 @@ use jackioh_server::env::{SERVER_ONLY_ENV_VARS, load_env};
 use jackioh_server::ranked::ladder::{GrapeTier, Ladder, fresh_rank, tier_bottom};
 use jackioh_server::ranked::season::season_id_of;
 
+use crate::support::common::api;
 use crate::support::deps::{TestAppOptions, add_user, call, fake_auth, test_app_with};
 use crate::support::store::{fake_lock, from, q};
 
@@ -70,11 +71,6 @@ async fn account(app: &Arc<App>, id: &str, n: u32) -> String {
         "usernamePrompted": true,
     }));
     add_user(app, &user_id, &format!("{user_id}@example.test"), true)
-}
-
-async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
-    let (status, _headers, body) = call(app, method, path, Some(token), body).await;
-    (status, body)
 }
 
 async fn expect(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value, status: u16) -> Value {

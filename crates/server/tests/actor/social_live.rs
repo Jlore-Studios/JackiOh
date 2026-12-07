@@ -20,9 +20,10 @@ use jackioh_server::db::store::ProfileStatus;
 use jackioh_server::social::live::TOO_MANY_TABS;
 
 use super::duos::{
-    PROMPTLY, Served, WsClient, api, assert_refused_for_its_sign_in, ms, offers_without_a_credential, serve,
+    PROMPTLY, Served, WsClient, assert_refused_for_its_sign_in, ms, offers_without_a_credential, serve,
     settle,
 };
+use crate::support::common::api;
 use crate::support::deps::{add_user, empty_test_app, fake_auth};
 use crate::support::store::{Account, account, befriend, fake, store, uuid};
 

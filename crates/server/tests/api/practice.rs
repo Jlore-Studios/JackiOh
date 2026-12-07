@@ -46,7 +46,8 @@ use jackioh_shared::economy::math::{level_span_xp, xp_to_next_level};
 use jackioh_shared::economy::track_rewards::reward_for_level;
 use jackioh_shared::host::practice::{AiAsk, PracticeEvent, PracticeHost, PracticeOutput, ai_never_takes};
 
-use crate::support::deps::{RecordingLogger, add_user, call, record_logs, test_app as built_app};
+use crate::support::common::economy_app;
+use crate::support::deps::{RecordingLogger, add_user, call, record_logs};
 use crate::support::store::{fail_on, fake_ref, store};
 
 const A: &str = "profile-a";
@@ -61,12 +62,6 @@ const GRACE_MS: i64 = PRACTICE_SETTLE_GRACE_SECONDS * 1000;
 /// build's `ECONOMY_LIVE` says (R1310000).
 async fn test_app() -> Arc<App> {
     economy_app(true).await
-}
-
-async fn economy_app(live: bool) -> Arc<App> {
-    let mut app = built_app().await;
-    Arc::get_mut(&mut app).expect("the test app has no second handle yet").economy_live = live;
-    app
 }
 
 async fn authed_with(app: Arc<App>) -> (Arc<App>, String) {

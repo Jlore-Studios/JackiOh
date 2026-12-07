@@ -19,6 +19,7 @@ use jackioh_server::config::{
 };
 use jackioh_server::db::store::{MatchActionRow, StoreError};
 
+use crate::support::common::{event_of, hand_holds};
 use crate::support::deps::empty_test_app;
 use crate::support::engine::{
     PANIC_TEXT, TEST_PANICS, TEST_PANICS_AT_TURN_END, fake_deck, install_panicking_test_cards,
@@ -96,15 +97,6 @@ impl Logs {
     fn count(&self, event: &str) -> usize {
         self.entries().iter().filter(|entry| event_of(entry) == Some(event)).count()
     }
-}
-
-fn event_of(entry: &Value) -> Option<&str> {
-    ["event", "message"].iter().find_map(|key| {
-        entry
-            .get(*key)
-            .or_else(|| entry.get("fields").and_then(|fields| fields.get(*key)))
-            .and_then(Value::as_str)
-    })
 }
 
 fn views(socket: &FakeSocket) -> Vec<Value> {
@@ -192,10 +184,6 @@ struct StartOptions {
     /// R1253000: plus two panicking cards, runs counted; p1 (1200, ranked) holds both, so an unchanged
     /// rating shows.
     panics: Option<Arc<AtomicUsize>>,
-}
-
-fn hand_holds(view: &Value, def_id: &str) -> bool {
-    view["you"]["hand"].as_array().is_some_and(|cards| cards.iter().any(|card| card["defId"] == def_id))
 }
 
 /// The first `<prefix>-<k>` seed dealing each `(seat, card)` into that seat's opening hand.

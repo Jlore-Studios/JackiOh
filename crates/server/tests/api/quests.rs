@@ -29,6 +29,7 @@ use jackioh_server::economy::store::{
     EconomyLedger, EconomyReason, JloreGrant, JloreReason, QuestChange, QuestGrant,
 };
 
+use crate::support::common::economy_app;
 use crate::support::deps::{call, test_app as built_app};
 use crate::support::store::{fake, store};
 
@@ -46,12 +47,6 @@ fn interval() -> i64 {
 
 async fn test_app() -> Arc<App> {
     economy_app(true).await
-}
-
-async fn economy_app(live: bool) -> Arc<App> {
-    let mut app = built_app().await;
-    Arc::get_mut(&mut app).expect("the test app has no second handle yet").economy_live = live;
-    app
 }
 
 async fn profile_id_of(app: &App, user_id: &str) -> String {

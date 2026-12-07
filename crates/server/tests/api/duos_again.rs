@@ -16,17 +16,10 @@ use jackioh_server::duos::registry::registry;
 use jackioh_server::duos::store::DuosMatch;
 use jackioh_server::seats::Seat;
 
-use crate::support::deps::{add_user, call, empty_test_app};
+use crate::support::common::{api, millis};
+use crate::support::deps::{add_user, empty_test_app};
 use crate::support::engine::playable;
 use crate::support::store::{advance, fake, from, store, to_json, uuid};
-
-fn millis<T>(value: T) -> u64
-where
-    u64: TryFrom<T>,
-    <u64 as TryFrom<T>>::Error: std::fmt::Debug,
-{
-    u64::try_from(value).expect("a duration fits a u64")
-}
 
 struct Account {
     id: String,
@@ -46,11 +39,6 @@ async fn account(app: &Arc<App>, n: u32, base: &str) -> Account {
     }));
     let token = add_user(app, &user_id, &format!("{user_id}@example.test"), true);
     Account { id, token }
-}
-
-async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
-    let (status, _headers, body) = call(app, method, path, Some(token), body).await;
-    (status, body)
 }
 
 async fn settle() {

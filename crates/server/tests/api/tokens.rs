@@ -12,7 +12,7 @@ use jackioh_server::app::{self, App};
 use jackioh_server::config::{
     CARD_TOKEN_BAR_SIZE, COSMETIC_TOKEN_BAR_SIZE_EPIC, COSMETIC_TOKEN_BAR_SIZE_LEGENDARY,
     COSMETIC_TOKEN_BAR_SIZE_PACK, COSMETIC_TOKEN_BAR_SIZE_RARE, COSMETIC_TOKEN_CYCLE,
-    ECONOMY_SPENDS_RUNNING_MAX, ECONOMY_SPENDS_WAITING_MAX, PACK_PRICE_JLORE, SPEND_BUSY_RETRY_AFTER_MS,
+    ECONOMY_SPENDS_RUNNING_MAX, ECONOMY_SPENDS_WAITING_MAX, SPEND_BUSY_RETRY_AFTER_MS,
 };
 use jackioh_server::cosmetics::{
     AUGMENT_ANIMATED_ID, AUGMENT_SIGNATURE_ID, Cosmetic, CosmeticKind, CosmeticRarity, FLEET_CAPSTONE,
@@ -26,7 +26,7 @@ use jackioh_server::db::store::CollectionEntry;
 use jackioh_server::economy::idempotency::{RequestKey, Spent};
 use jackioh_server::economy::spend_slots::SPEND_BUSY_MESSAGE;
 use jackioh_server::economy::store::{
-    CosmeticGrant, Counter, CounterGrant, EconomyLedger, EconomyReason, InventoryGrant, InventoryItem,
+    CosmeticGrant, Counter, CounterGrant, EconomyLedger, EconomyReason, InventoryItem,
 };
 use jackioh_server::economy::tokens::redeem_cosmetic_token_once;
 use jackioh_shared::economy::roll::PackKind;
@@ -35,8 +35,8 @@ use crate::support::deps::{add_user, call, call_with_key, empty_test_app};
 use crate::support::store::{fake, uuid};
 
 use super::packs::open_pack;
+use crate::support::common::{PROFILE, everything, grant_item, price, three_cards, to};
 
-const PROFILE: &str = "p1";
 const USER: &str = "u1";
 
 /// A redemption that sends no `Idempotency-Key`: `redeem_cosmetic_token_once`'s own answer.
@@ -82,34 +82,10 @@ async fn fund(app: &App, jlore: i64) {
     tx.commit().await.expect("the commit");
 }
 
-fn price() -> i64 {
-    i64::from(PACK_PRICE_JLORE)
-}
-
 async fn buy(app: &Arc<App>, token: &str) {
     fund(app, price()).await;
     let (status, _, body) = call(app, "POST", "/api/packs/buy", Some(token), json!({ "pack": "Core" })).await;
     assert_eq!(status, 200, "{body}");
-}
-
-fn to<T: serde::Serialize>(value: &T) -> Value {
-    serde_json::to_value(value).expect("a store value serializes")
-}
-
-/// Everything `p1` holds and every ledger row it has, the collection's included, as one value.
-async fn everything(app: &App) -> Value {
-    let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
-    let state = json!({
-        "jlore": tx.economy_jlore_get(PROFILE).await.expect("the wallet"),
-        "inventory": to(&tx.economy_inventory_get(PROFILE).await.expect("the inventory")),
-        "counters": to(&tx.economy_counters_get(PROFILE).await.expect("the counters")),
-        "cosmetics": to(&tx.economy_cosmetics_get(PROFILE).await.expect("the cosmetics")),
-        "ledger": to(&tx.economy_ledger_get(PROFILE).await.expect("the ledger")),
-        "collection": to(&tx.collection_get(PROFILE).await.expect("the collection")),
-    });
-    tx.commit().await.expect("the commit");
-    let grants = to(&fake(app).lock().await.tables.grants);
-    json!({ "state": state, "collectionGrants": grants })
 }
 
 async fn counter_of(app: &App, counter: Counter) -> i64 {
@@ -144,24 +120,6 @@ async fn set_counter(app: &App, counter: Counter, value: i64) {
     tx.commit().await.expect("the commit");
 }
 
-async fn grant_item(app: &App, item: InventoryItem, key: &str, delta: i64) {
-    let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
-    tx.economy_inventory_grant(&InventoryGrant {
-        profile_id: PROFILE.to_string(),
-        item,
-        key: key.to_string(),
-        delta,
-        reason: EconomyReason::TokenBar,
-        reference: None,
-        dev: false,
-        at: app::now_ms(),
-    })
-    .await
-    .expect("the grant")
-    .expect("a grant the inventory takes");
-    tx.commit().await.expect("the commit");
-}
-
 async fn held(app: &App, item: InventoryItem, key: &str) -> i64 {
     let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
     let inventory = tx.economy_inventory_get(PROFILE).await.expect("the inventory");
@@ -174,10 +132,6 @@ async fn ledger(app: &App) -> EconomyLedger {
     let ledger = tx.economy_ledger_get(PROFILE).await.expect("the ledger");
     tx.commit().await.expect("the commit");
     ledger
-}
-
-fn three_cards(app: &App) -> Vec<String> {
-    app.catalog.card_ids.iter().filter(|id| !app.catalog.is_token(id)).take(3).cloned().collect()
 }
 
 async fn own(app: &App, cards: &[String]) {

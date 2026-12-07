@@ -11,6 +11,7 @@ use jackioh_server::config::{
 };
 use serde_json::{Map, Value, json};
 
+use crate::support::common::wall_ms;
 use crate::support::deps::{call, test_app};
 use crate::support::store::from;
 
@@ -44,10 +45,6 @@ where
     <usize as TryFrom<T>>::Error: std::fmt::Debug,
 {
     usize::try_from(value).expect("a count fits a usize")
-}
-
-fn wall_ms() -> i64 {
-    jackioh_server::app::now_ms()
 }
 
 fn object(entries: impl IntoIterator<Item = (String, Value)>) -> Value {

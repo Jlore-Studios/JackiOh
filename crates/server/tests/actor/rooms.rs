@@ -13,11 +13,10 @@ use jackioh_server::actor::rooms::{e2e_room_seed_count, script_room_codes};
 use jackioh_server::api::queue::seat_coin_p1_first;
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{MAX_SAVED_DECKS, MAX_SAVED_TRIOS, ROOM_CODE_LENGTH, ROOM_CODE_TTL_SECONDS};
-use jackioh_server::cosmetics::portrait_cosmetic_id;
 use jackioh_server::db::fake::{CallOutcome, FakeTables};
 use jackioh_server::db::store::{ChallengeRow, CollectionEntry};
-use jackioh_server::economy::store::{CosmeticGrant, EconomyReason};
 
+use crate::support::common::own_portraits;
 use crate::support::deps::{TestAppOptions, add_user, call, record_logs, test_app, test_app_with};
 use crate::support::engine::playable;
 use crate::support::store::{
@@ -109,28 +108,6 @@ async fn harness(e2e: bool) -> Harness {
     save_deck(&app, HOST, &uuid(1), &deck(), "host's deck").await;
     save_deck(&app, GUEST, &uuid(2), &deck(), "guest's deck").await;
     Harness { app, host, guest }
-}
-
-/// R1827000: owned, so a deck may name them.
-async fn own_portraits(app: &App, profile_id: &str, portraits: &[PortraitId]) {
-    let mut tx = app.db.begin(Some(profile_id)).await.expect("a transaction");
-    for portrait in portraits {
-        let granted = tx
-            .economy_cosmetics_grant(&CosmeticGrant {
-                profile_id: profile_id.to_string(),
-                card_id: None,
-                cosmetic_id: portrait_cosmetic_id(*portrait),
-                delta: 1,
-                reason: EconomyReason::PackOpen,
-                reference: None,
-                dev: false,
-                at: now_ms(),
-            })
-            .await
-            .expect("the grant");
-        assert!(granted, "{portrait} was already owned");
-    }
-    tx.commit().await.expect("the commit");
 }
 
 fn with_deck(deck_id: &str, body: Value) -> Value {

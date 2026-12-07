@@ -11,16 +11,12 @@ use jackioh_server::config::{MAX_OPEN_ROOMS_PER_HOST, MAX_SAVED_DECKS, ROOM_CODE
 use jackioh_server::db::store::CollectionEntry;
 use jackioh_server::seats::Seat;
 
-use crate::support::deps::{call, empty_test_app};
+use crate::support::common::api;
+use crate::support::deps::empty_test_app;
 use crate::support::engine::playable;
 use crate::support::store::{Account, account, advance, befriend, from, store, uuid};
 
 const AT: i64 = 1_700_000_000_000;
-
-async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
-    let (status, _headers, body) = call(app, method, path, Some(token), body).await;
-    (status, body)
-}
 
 fn refused_for(body: &Value, reason: &str) -> bool {
     body["error"]["details"]["reason"] == reason || body["error"]["code"] == reason

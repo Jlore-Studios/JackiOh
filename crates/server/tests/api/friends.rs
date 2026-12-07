@@ -8,7 +8,8 @@ use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{FRIEND_REQUESTS_PER_HOUR, MAX_FRIENDS, PRESENCE_TTL_MS, TERMS_VERSION};
 use jackioh_server::db::store::StartMatchInput;
 
-use crate::support::deps::{TEST_CATALOG_VERSION, add_user, call, empty_test_app, json_request, send};
+use crate::support::common::{api, block, code_is, millis, record_store_calls, seeded};
+use crate::support::deps::{TEST_CATALOG_VERSION, call, empty_test_app, json_request, send};
 use crate::support::engine::{fake_deck, install_test_cards};
 use crate::support::store::{Account, account, advance, befriend, fake, uuid};
 
@@ -24,48 +25,6 @@ where
     <usize as TryFrom<T>>::Error: std::fmt::Debug,
 {
     usize::try_from(value).expect("a count fits a usize")
-}
-
-fn millis<T>(value: T) -> u64
-where
-    u64: TryFrom<T>,
-    <u64 as TryFrom<T>>::Error: std::fmt::Debug,
-{
-    u64::try_from(value).expect("a duration fits a u64")
-}
-
-/// An account seeded with `status`, username `base#n`.
-async fn seeded(app: &Arc<App>, n: u32, base: &str, status: &str) -> Account {
-    let id = uuid(n);
-    let user_id = format!("user-{n}");
-    let tag = i64::from(n);
-    fake(app).lock().await.seed_profile(json!({
-        "id": id,
-        "userId": user_id,
-        "status": status,
-        "username": base,
-        "usernameTag": tag,
-        "usernamePrompted": true,
-    }));
-    let token = add_user(app, &user_id, &format!("{user_id}@example.test"), true);
-    Account { id, name: format!("{base}#{tag}"), token }
-}
-
-async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
-    let (status, _headers, body) = call(app, method, path, Some(token), body).await;
-    (status, body)
-}
-
-/// Whether a refusal's body carries `code`: S7's `{code}`, or the repo's envelope.
-fn code_is(body: &Value, code: &str) -> bool {
-    [
-        &body["code"],
-        &body["error"]["code"],
-        &body["error"]["details"]["code"],
-        &body["error"]["details"]["reason"],
-    ]
-    .iter()
-    .any(|value| value.as_str() == Some(code))
 }
 
 async fn request(app: &Arc<App>, from: &Account, username: &str) -> (u16, Value) {
@@ -91,11 +50,6 @@ async fn requested_from_own_address(app: &Arc<App>, from: &Account, to: &Account
 
 async fn accept(app: &Arc<App>, who: &Account, request_id: &str) -> (u16, Value) {
     api(app, "POST", &format!("/api/friends/requests/{request_id}/accept"), &who.token, Value::Null).await
-}
-
-async fn block(app: &Arc<App>, who: &Account, whom: &Account) {
-    let (status, body) = api(app, "POST", "/api/blocks", &who.token, json!({ "profileId": whom.id })).await;
-    assert_eq!(status, 204, "{body}");
 }
 
 async fn heartbeat(app: &Arc<App>, who: &Account) {
@@ -894,17 +848,6 @@ mod b47_status {
             assert_eq!(friend["duos"], json!(true), "{friend}");
             assert_eq!(friend["watchable"], json!(watchable), "{}: {friend}", viewer.name);
         }
-    }
-
-    async fn record_store_calls(app: &App) -> Arc<std::sync::Mutex<Vec<String>>> {
-        let calls = Arc::new(std::sync::Mutex::new(Vec::new()));
-        let sink = Arc::clone(&calls);
-        let hook: jackioh_server::db::fake::OnCall = Arc::new(move |method: &str| {
-            sink.lock().expect("the call log").push(method.to_string());
-            Ok(())
-        });
-        fake(app).lock().await.on_call = Some(hook);
-        calls
     }
 
     /// The store methods one `GET /api/friends` of `who`'s asked for, the social ones only.

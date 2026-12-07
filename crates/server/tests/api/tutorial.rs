@@ -8,6 +8,7 @@ use jackioh_server::app::App;
 use jackioh_server::config::{TUTORIAL_LESSON_ID_MAX_LENGTH, TUTORIAL_LESSONS_MAX};
 use serde_json::{Value, json};
 
+use crate::support::common::wall_ms;
 use crate::support::deps::{call, test_app};
 use crate::support::store::from;
 
@@ -41,10 +42,6 @@ where
     <usize as TryFrom<T>>::Error: std::fmt::Debug,
 {
     usize::try_from(value).expect("a count fits a usize")
-}
-
-fn wall_ms() -> i64 {
-    jackioh_server::app::now_ms()
 }
 
 async fn profile_id_of(app: &App, user_id: &str) -> String {

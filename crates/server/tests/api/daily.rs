@@ -36,6 +36,7 @@ use jackioh_server::daily::notify::sweep;
 use jackioh_server::db::store::{DailyNotifyRow, MatchStatus, ProfileStatus, PushSubRow};
 use jackioh_shared::economy::rewards::utc_day_bounds;
 
+use crate::support::common::api;
 use crate::support::deps::{
     TestAppOptions, add_user, call, json_request, record_logs, send as send_request, test_app_with,
 };
@@ -43,11 +44,6 @@ use crate::support::engine::{TEST_GLITCH_VOID, fake_deck, install_test_cards};
 use crate::support::store::{
     Account, account, befriend, fail_on, fake, fake_lock, record_calls, stop_failing,
 };
-
-async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
-    let (status, _headers, body) = call(app, method, path, Some(token), body).await;
-    (status, body)
-}
 
 fn code_of(body: &Value) -> &str {
     body["error"]["code"].as_str().unwrap_or_default()

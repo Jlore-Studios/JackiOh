@@ -10,7 +10,8 @@ use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{CHAT_MAX_CHARS, CHAT_MESSAGES_PER_MINUTE, CHAT_PAGE, CHAT_RETENTION_DAYS};
 use jackioh_server::db::store::{ChatMessageRow, StoreError};
 
-use crate::support::deps::{call, empty_test_app};
+use crate::support::common::{api, code_is};
+use crate::support::deps::empty_test_app;
 use crate::support::store::{Account, account, advance, befriend, fake};
 
 const MINUTE_MS: u64 = 60_000;
@@ -41,22 +42,6 @@ fn encode_query(raw: &str) -> String {
             other => format!("%{other:02X}"),
         })
         .collect()
-}
-
-async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
-    let (status, _headers, body) = call(app, method, path, Some(token), body).await;
-    (status, body)
-}
-
-fn code_is(body: &Value, code: &str) -> bool {
-    [
-        &body["code"],
-        &body["error"]["code"],
-        &body["error"]["details"]["code"],
-        &body["error"]["details"]["reason"],
-    ]
-    .iter()
-    .any(|value| value.as_str() == Some(code))
 }
 
 async fn send(app: &Arc<App>, from: &Account, to: &Account, body: &str) -> (u16, Value) {

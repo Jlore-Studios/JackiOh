@@ -21,6 +21,7 @@ use jackioh_server::db::store::{
     FoldedRecords, MatchSeat, StartMatchInput, StoreError, UnreadableGameRecord,
 };
 
+use crate::support::common::real_decks;
 use crate::support::deps::{TestAppOptions, record_logs, test_app, test_app_with};
 use crate::support::store::{fake_lock, from, q, to_json};
 
@@ -64,14 +65,6 @@ fn log_lines() -> (LogLines, tracing::subscriber::DefaultGuard) {
     let subscriber = tracing_subscriber::fmt().json().with_writer(lines.clone()).finish();
     let guard = crate::support::deps::set_log_default(subscriber);
     (lines, guard)
-}
-
-fn real_decks() -> (Vec<String>, Vec<String>) {
-    jackioh_cards::register_all();
-    let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");
-    let pool: Vec<String> =
-        jackioh_cards::CATALOG.values().filter(|def| !def.token).map(|def| def.id.clone()).collect();
-    (pool[..size].to_vec(), pool[size..size * 2].to_vec())
 }
 
 // A client on the match protocol

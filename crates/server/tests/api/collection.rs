@@ -6,7 +6,6 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use axum::body::Body;
 use axum::http::Request;
 use indexmap::IndexMap;
-use serde::Serialize;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -18,6 +17,7 @@ use jackioh_server::api::http::{ApiError, ApiErrorCode, AuthLevel};
 use jackioh_server::app::{self, App};
 use jackioh_server::db::store::StoreError;
 
+use crate::support::common::{json_rows, now_ms, with_ban};
 use crate::support::deps::{self, from_json};
 use crate::support::store::{fail_on, fake};
 
@@ -94,21 +94,12 @@ fn json_request(method: &str, path: &str, body: Option<Value>, token: Option<&st
     builder.body(body).expect("a well-formed request")
 }
 
-fn json_rows<T: Serialize>(rows: &[T]) -> Vec<Value> {
-    rows.iter().map(|row| serde_json::to_value(row).expect("a row serializes")).collect()
-}
-
 async fn collection_rows(server: &Server) -> Vec<Value> {
     json_rows(&fake(&server.app).lock().await.tables.collection)
 }
 
 async fn grant_rows(server: &Server) -> Vec<Value> {
     json_rows(&fake(&server.app).lock().await.tables.grants)
-}
-
-/// wall clock, which the test clock (tokio's) does not move.
-fn now_ms() -> i64 {
-    jackioh_server::app::now_ms()
 }
 
 async fn active_profile(server: &Server, id: &str, user_id: &str) -> String {
@@ -147,10 +138,6 @@ fn without_at(row: &Value) -> Value {
         object.remove("at");
     }
     row
-}
-
-fn with_ban(catalog: &Catalog, banned_id: &str) -> Catalog {
-    Catalog { banned: [banned_id.to_string()].into_iter().collect(), ..catalog.clone() }
 }
 
 // grantCards (§9.4: one transaction, both tables)

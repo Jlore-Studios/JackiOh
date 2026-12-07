@@ -39,10 +39,9 @@ use jackioh_shared::economy::roll::{
 };
 use jackioh_shared::economy::tiers::{card_odds, cosmetic_odds};
 
+use crate::support::common::{PROFILE, everything, price, to};
 use crate::support::deps::{add_user, call, call_with_key, empty_test_app};
 use crate::support::store::{fail_on, fake, stop_failing, uuid};
-
-const PROFILE: &str = "p1";
 
 /// An opening that sends no `Idempotency-Key`: `open_pack_once`'s own answer.
 pub(super) async fn open_pack(
@@ -92,10 +91,6 @@ async fn fund_of(app: &App, profile_id: &str, jlore: i64) {
     tx.commit().await.expect("the commit");
 }
 
-fn price() -> i64 {
-    i64::from(PACK_PRICE_JLORE)
-}
-
 async fn buy(app: &Arc<App>, token: &str, pack: &str) {
     fund(app, price()).await;
     let (status, _, body) = call(app, "POST", "/api/packs/buy", Some(token), json!({ "pack": pack })).await;
@@ -106,26 +101,6 @@ async fn open(app: &Arc<App>, token: &str, pack: &str) -> OpenedPack {
     let (status, _, body) = call(app, "POST", "/api/packs/open", Some(token), json!({ "pack": pack })).await;
     assert_eq!(status, 200, "{body}");
     serde_json::from_value(body).expect("an opened pack")
-}
-
-fn to<T: serde::Serialize>(value: &T) -> Value {
-    serde_json::to_value(value).expect("a store value serializes")
-}
-
-/// Everything `p1` holds and every ledger row it has, the collection's included, as one value.
-async fn everything(app: &App) -> Value {
-    let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
-    let state = json!({
-        "jlore": tx.economy_jlore_get(PROFILE).await.expect("the wallet"),
-        "inventory": to(&tx.economy_inventory_get(PROFILE).await.expect("the inventory")),
-        "counters": to(&tx.economy_counters_get(PROFILE).await.expect("the counters")),
-        "cosmetics": to(&tx.economy_cosmetics_get(PROFILE).await.expect("the cosmetics")),
-        "ledger": to(&tx.economy_ledger_get(PROFILE).await.expect("the ledger")),
-        "collection": to(&tx.collection_get(PROFILE).await.expect("the collection")),
-    });
-    tx.commit().await.expect("the commit");
-    let grants = to(&fake(app).lock().await.tables.grants);
-    json!({ "state": state, "collectionGrants": grants })
 }
 
 async fn counter(app: &App, counter: Counter) -> i64 {

@@ -27,9 +27,10 @@ use jackioh_server::db::store::{PlayerSettingsLimits, PlayerSettingsMergeInput, 
 use jackioh_server::economy::store::CardPicks;
 
 use super::duos::{
-    PROMPTLY, Served, WsClient, api, assert_refused_for_its_sign_in, ms, offers_without_a_credential, serve,
+    PROMPTLY, Served, WsClient, assert_refused_for_its_sign_in, ms, offers_without_a_credential, serve,
     settle,
 };
+use crate::support::common::{api, block};
 use crate::support::deps::{TEST_CATALOG_VERSION, empty_test_app};
 use crate::support::engine::{fake_deck, install_test_cards};
 use crate::support::socket::{FakeSocket, create_fake_socket};
@@ -47,11 +48,6 @@ where
     <usize as TryFrom<T>>::Error: std::fmt::Debug,
 {
     usize::try_from(value).expect("a count fits a usize")
-}
-
-async fn block(app: &Arc<App>, who: &Account, whom: &Account) {
-    let (status, body) = api(app, "POST", "/api/blocks", &who.token, json!({ "profileId": whom.id })).await;
-    assert_eq!(status, 204, "{body}");
 }
 
 async fn start_match(app: &Arc<App>, match_id: &str, p1: &Account, p2: &Account, ranked: bool) {

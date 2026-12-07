@@ -19,6 +19,7 @@ use jackioh_server::economy::quests::GameTally;
 use jackioh_server::economy::rewards::{GameMode, GameSummary, pay_game_rewards};
 use jackioh_server::economy::store::CardProficiency;
 
+use crate::support::common::record_store_calls;
 use crate::support::deps::{call, test_app as built_app};
 use crate::support::store::{fake, store};
 
@@ -115,17 +116,6 @@ fn refusal((status, body): (u16, Value)) -> String {
     assert_eq!(status, 400, "{body}");
     assert_eq!(body["error"]["code"], "bad_request", "{body}");
     body["error"]["message"].as_str().unwrap_or_default().to_owned()
-}
-
-async fn record_store_calls(app: &App) -> Arc<std::sync::Mutex<Vec<String>>> {
-    let calls = Arc::new(std::sync::Mutex::new(Vec::new()));
-    let sink = Arc::clone(&calls);
-    let hook: OnCall = Arc::new(move |method: &str| {
-        sink.lock().expect("the call log").push(method.to_string());
-        Ok(())
-    });
-    fake(app).lock().await.on_call = Some(hook);
-    calls
 }
 
 fn proficiency_calls(calls: &std::sync::Mutex<Vec<String>>) -> Vec<String> {

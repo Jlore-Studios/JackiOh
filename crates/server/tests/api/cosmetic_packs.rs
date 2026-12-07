@@ -28,7 +28,7 @@ use jackioh_server::economy::cosmetic_packs::{
 use jackioh_server::economy::idempotency::{RequestKey, Spent};
 use jackioh_server::economy::spend_slots::SPEND_BUSY_MESSAGE;
 use jackioh_server::economy::store::{
-    CosmeticGrant, Counter, CounterGrant, EconomyLedger, EconomyReason, InventoryGrant, InventoryItem,
+    CosmeticGrant, Counter, CounterGrant, EconomyLedger, EconomyReason, InventoryItem,
 };
 use jackioh_shared::economy::bars::{BarSettle, BarsSettled, cosmetic_bar_points};
 use jackioh_shared::economy::cosmetic_pack::{
@@ -37,10 +37,10 @@ use jackioh_shared::economy::cosmetic_pack::{
 use jackioh_shared::economy::roll::{PackKind, pack_pool};
 use jackioh_shared::economy::tiers::cosmetic_odds;
 
+use crate::support::common::{PROFILE, everything, grant_item, three_cards, to};
 use crate::support::deps::{add_user, call, call_with_key, empty_test_app};
 use crate::support::store::{fake, uuid};
 
-const PROFILE: &str = "p1";
 const USER: &str = "u1";
 
 /// An opening that sends no `Idempotency-Key`: `open_cosmetic_pack_once`'s own answer.
@@ -82,26 +82,6 @@ async fn setup() -> (Arc<App>, String) {
     (app, token)
 }
 
-fn to<T: serde::Serialize>(value: &T) -> Value {
-    serde_json::to_value(value).expect("a store value serializes")
-}
-
-/// Everything `p1` holds and every ledger row it has, the collection's included, as one value.
-async fn everything(app: &App) -> Value {
-    let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
-    let state = json!({
-        "jlore": tx.economy_jlore_get(PROFILE).await.expect("the wallet"),
-        "inventory": to(&tx.economy_inventory_get(PROFILE).await.expect("the inventory")),
-        "counters": to(&tx.economy_counters_get(PROFILE).await.expect("the counters")),
-        "cosmetics": to(&tx.economy_cosmetics_get(PROFILE).await.expect("the cosmetics")),
-        "ledger": to(&tx.economy_ledger_get(PROFILE).await.expect("the ledger")),
-        "collection": to(&tx.collection_get(PROFILE).await.expect("the collection")),
-    });
-    tx.commit().await.expect("the commit");
-    let grants = to(&fake(app).lock().await.tables.grants);
-    json!({ "state": state, "collectionGrants": grants })
-}
-
 async fn counter_of(app: &App, counter: Counter) -> i64 {
     let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
     let counters = tx.economy_counters_get(PROFILE).await.expect("the counters");
@@ -134,24 +114,6 @@ async fn set_counter(app: &App, counter: Counter, value: i64) {
     tx.commit().await.expect("the commit");
 }
 
-async fn grant_item(app: &App, item: InventoryItem, key: &str, delta: i64) {
-    let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
-    tx.economy_inventory_grant(&InventoryGrant {
-        profile_id: PROFILE.to_string(),
-        item,
-        key: key.to_string(),
-        delta,
-        reason: EconomyReason::TokenBar,
-        reference: None,
-        dev: false,
-        at: app::now_ms(),
-    })
-    .await
-    .expect("the grant")
-    .expect("a grant the inventory takes");
-    tx.commit().await.expect("the commit");
-}
-
 async fn held(app: &App, item: InventoryItem, key: &str) -> i64 {
     let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
     let inventory = tx.economy_inventory_get(PROFILE).await.expect("the inventory");
@@ -172,10 +134,6 @@ async fn holdings(app: &App) -> CosmeticHoldings {
     let cosmetics = tx.economy_cosmetics_get(PROFILE).await.expect("the cosmetics");
     tx.commit().await.expect("the commit");
     CosmeticHoldings::of(owned, &cosmetics)
-}
-
-fn three_cards(app: &App) -> Vec<String> {
-    app.catalog.card_ids.iter().filter(|id| !app.catalog.is_token(id)).take(3).cloned().collect()
 }
 
 async fn own(app: &App, cards: &[String]) {

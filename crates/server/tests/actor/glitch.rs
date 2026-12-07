@@ -17,6 +17,7 @@ use jackioh_server::app::App;
 use jackioh_server::config::{GLITCH_BOARDS_SAMPLED, MATCH_VOIDED_CLOSE_CODE};
 use jackioh_server::db::store::{ProfileKind, QueueMode};
 
+use crate::support::common::{event_of, hand_holds};
 use crate::support::deps::{add_user, call, empty_test_app};
 use crate::support::engine::{fake_deck, install_test_cards};
 use crate::support::socket::{FakeSocket, create_fake_socket};
@@ -84,15 +85,6 @@ impl Logs {
     }
 }
 
-fn event_of(entry: &Value) -> Option<&str> {
-    ["event", "message"].iter().find_map(|key| {
-        entry
-            .get(*key)
-            .or_else(|| entry.get("fields").and_then(|fields| fields.get(*key)))
-            .and_then(Value::as_str)
-    })
-}
-
 struct World {
     app: Arc<App>,
     a: FakeSocket,
@@ -106,10 +98,6 @@ struct WorldOptions {
     p1_deck: Option<Vec<&'static str>>,
     p2_deck: Option<Vec<&'static str>>,
     boards: Vec<(&'static str, &'static str, Vec<Value>)>,
-}
-
-fn hand_holds(view: &Value, def_id: &str) -> bool {
-    view["you"]["hand"].as_array().is_some_and(|cards| cards.iter().any(|card| card["defId"] == def_id))
 }
 
 /// The first seed `<prefix>-<k>` whose opening deal puts each `(seat, card)` in that seat's hand (the

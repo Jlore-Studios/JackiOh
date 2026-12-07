@@ -15,7 +15,6 @@ use jackioh_server::cosmetics::{
     JLORIOUS_COSMETICS, VERSION_EXTENDED_ART_ID, VERSION_FULL_ART_ANIMATED_ID, VERSION_FULL_ART_ID,
     VERSION_ID_PREFIX, is_default_look, offered, owns, shipped,
 };
-use jackioh_server::db::fake::OnCall;
 use jackioh_server::db::store::{CollectionEntry, CollectionGrant};
 use jackioh_server::economy::store::{
     Counter, CounterEntry, CounterGrant, EconomyLedger, EconomyReason, InventoryItem, JloreReason,
@@ -24,7 +23,8 @@ use jackioh_server::economy::store::{
 use jackioh_server::env::{SERVER_ONLY_ENV_VARS, load_env, parse_dev_profile_ids};
 use jackioh_shared::economy::math::total_xp_for_level;
 
-use crate::support::deps::{TestAppOptions, add_user, call, env_with, test_app_with};
+use crate::support::common::{api, record_store_calls};
+use crate::support::deps::{TestAppOptions, add_user, env_with, test_app_with};
 use crate::support::store::fake;
 
 const DEV: &str = "d0000000-0000-4000-8000-000000001300";
@@ -56,27 +56,10 @@ async fn account(app: &Arc<App>, id: &str, n: u32) -> String {
     add_user(app, &user_id, &format!("{user_id}@example.test"), true)
 }
 
-async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
-    let (status, _headers, body) = call(app, method, path, Some(token), body).await;
-    (status, body)
-}
-
 async fn ok(app: &Arc<App>, path: &str, token: &str, body: Value) -> Value {
     let (status, answer) = api(app, "POST", path, token, body).await;
     assert_eq!(status, 200, "{path}: {answer}");
     answer
-}
-
-/// Every store method the fake is asked to run from here on, by name, in order.
-async fn record_store_calls(app: &App) -> Arc<std::sync::Mutex<Vec<String>>> {
-    let calls = Arc::new(std::sync::Mutex::new(Vec::new()));
-    let sink = Arc::clone(&calls);
-    let hook: OnCall = Arc::new(move |method: &str| {
-        sink.lock().expect("the call log").push(method.to_string());
-        Ok(())
-    });
-    fake(app).lock().await.on_call = Some(hook);
-    calls
 }
 
 /// The economy's and the collection's methods among `calls`, in order (resolving the caller reads only

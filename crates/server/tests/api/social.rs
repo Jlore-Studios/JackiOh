@@ -11,29 +11,9 @@ use jackioh_server::config::{
     API_REQUESTS_PER_MINUTE, PRESENCE_TOUCH_EVERY_MS, PRESENCE_TTL_MS, TERMS_VERSION,
 };
 
-use crate::support::deps::{add_user, call, empty_test_app};
-use crate::support::store::{Account, account, advance, befriend, fake, record_calls, stop_failing, uuid};
-
-async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
-    let (status, _headers, body) = call(app, method, path, Some(token), body).await;
-    (status, body)
-}
-
-async fn seeded(app: &Arc<App>, n: u32, base: &str, status: &str) -> Account {
-    let id = uuid(n);
-    let user_id = format!("user-{n}");
-    let tag = i64::from(n);
-    fake(app).lock().await.seed_profile(json!({
-        "id": id,
-        "userId": user_id,
-        "status": status,
-        "username": base,
-        "usernameTag": tag,
-        "usernamePrompted": true,
-    }));
-    let token = add_user(app, &user_id, &format!("{user_id}@example.test"), true);
-    Account { id, name: format!("{base}#{tag}"), token }
-}
+use crate::support::common::{api, millis, seeded};
+use crate::support::deps::{call, empty_test_app};
+use crate::support::store::{Account, account, advance, befriend, fake, record_calls, stop_failing};
 
 async fn read(app: &Arc<App>, who: &Account, path: &str) -> Value {
     let (status, body) = api(app, "GET", path, &who.token, Value::Null).await;
@@ -87,14 +67,6 @@ async fn chat(app: &Arc<App>, from: &Account, to: &Account) {
 
 fn len(list: &Value) -> usize {
     list.as_array().map_or(0, Vec::len)
-}
-
-fn millis<T>(value: T) -> u64
-where
-    u64: TryFrom<T>,
-    <u64 as TryFrom<T>>::Error: std::fmt::Debug,
-{
-    u64::try_from(value).expect("a duration fits a u64")
 }
 
 fn calls_to(calls: &std::sync::Mutex<Vec<String>>, method: &str) -> usize {

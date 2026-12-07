@@ -21,6 +21,7 @@ use jackioh_server::bug_reports::BUG_REPORTS_HEADER;
 use jackioh_server::config::API_REQUESTS_PER_MINUTE;
 use jackioh_server::env::load_env;
 
+use crate::support::common::with_ban;
 use crate::support::deps::from_json;
 use crate::support::test_app::API_RATE_WINDOW_MS;
 
@@ -570,10 +571,6 @@ mod r388_get_api_catalog_version_serves_the_catalog_as_each_patch_left_it_b4_2 {
 }
 
 // R164 — "Where L6's ban list lives"
-
-fn with_ban(catalog: &Catalog, banned_id: &str) -> Catalog {
-    Catalog { banned: [banned_id.to_string()].into_iter().collect(), ..catalog.clone() }
-}
 
 mod r164_where_l6_s_ban_list_lives_section_9_4_r105 {
     use super::*;

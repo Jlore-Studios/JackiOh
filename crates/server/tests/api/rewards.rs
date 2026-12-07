@@ -33,6 +33,7 @@ use jackioh_shared::economy::fleet::{FleetTrack, fleet_view};
 use jackioh_shared::economy::math::total_xp_for_level;
 use jackioh_shared::economy::track_rewards::reward_for_level;
 
+use crate::support::common::{economy_app, seat_of};
 use crate::support::deps::{add_user, call, test_app as built_app};
 use crate::support::engine::{fake_deck, install_test_cards};
 use crate::support::store::{fake_read, fake_ref, store, to_json};
@@ -56,12 +57,6 @@ async fn test_app() -> Arc<App> {
     economy_app(true).await
 }
 
-async fn economy_app(live: bool) -> Arc<App> {
-    let mut app = built_app().await;
-    Arc::get_mut(&mut app).expect("the test app has no second handle yet").economy_live = live;
-    app
-}
-
 /// `test_app()` holds the E2E fixtures (R144), so they go first and every row a test reads is one it wrote.
 async fn fresh_store(app: &App) {
     fake_ref(app).lock().await.reset();
@@ -73,11 +68,6 @@ async fn seed_profile(app: &App, input: Value) {
 
 fn catalog_version() -> &'static str {
     jackioh_cards::catalog_version()
-}
-
-fn seat_of(profile_id: Value, player: &str, deck: Value) -> MatchSeat {
-    serde_json::from_value(json!({ "profileId": profile_id, "player": player, "deck": deck }))
-        .expect("a MatchSeat")
 }
 
 fn seats() -> (MatchSeat, MatchSeat) {

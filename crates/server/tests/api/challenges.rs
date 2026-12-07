@@ -11,35 +11,12 @@ use jackioh_server::db::store::{ChallengeState, StartMatchInput};
 
 use jackioh_server::social::challenges::sweep;
 
-use crate::support::deps::{TEST_CATALOG_VERSION, call, empty_test_app};
+use crate::support::common::{api, code_is, millis};
+use crate::support::deps::{TEST_CATALOG_VERSION, empty_test_app};
 use crate::support::engine::{fake_deck, install_test_cards};
 use crate::support::store::{Account, account, advance, befriend, fake, q, uuid};
 
-fn millis<T>(value: T) -> u64
-where
-    u64: TryFrom<T>,
-    <u64 as TryFrom<T>>::Error: std::fmt::Debug,
-{
-    u64::try_from(value).expect("a duration fits a u64")
-}
-
 const HOUR_MS: u64 = 3_600_000;
-
-async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
-    let (status, _headers, body) = call(app, method, path, Some(token), body).await;
-    (status, body)
-}
-
-fn code_is(body: &Value, code: &str) -> bool {
-    [
-        &body["code"],
-        &body["error"]["code"],
-        &body["error"]["details"]["code"],
-        &body["error"]["details"]["reason"],
-    ]
-    .iter()
-    .any(|value| value.as_str() == Some(code))
-}
 
 async fn heartbeat(app: &Arc<App>, who: &Account) {
     let (status, body) = api(app, "POST", "/api/presence", &who.token, Value::Null).await;

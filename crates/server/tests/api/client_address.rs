@@ -21,6 +21,7 @@ use jackioh_server::config::{
 };
 use jackioh_server::env::{SERVER_ONLY_ENV_VARS, load_env};
 
+use crate::support::common::{json_rows, now_ms};
 use crate::support::deps::{self, from_json};
 use crate::support::store::{fake, hmac_sha256_hex};
 
@@ -104,15 +105,6 @@ impl Server {
         let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("the body reads");
         Reply { status, text: String::from_utf8(bytes.to_vec()).expect("the body is UTF-8") }
     }
-}
-
-fn json_rows<T: Serialize>(rows: &[T]) -> Vec<Value> {
-    rows.iter().map(|row| serde_json::to_value(row).expect("a row serializes")).collect()
-}
-
-/// The server's clock (`app::now_ms`): what it stamps rows with and counts windows on, not the wall clock.
-fn now_ms() -> i64 {
-    jackioh_server::app::now_ms()
 }
 
 fn ip_hash(raw: &str) -> String {

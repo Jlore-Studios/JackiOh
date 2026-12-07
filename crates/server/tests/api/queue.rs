@@ -29,13 +29,13 @@ use jackioh_server::config::{
     RATING_WINDOW_FULL_AFTER_SECONDS, RATING_WINDOW_START, RATING_WINDOW_WIDEN_BY,
     RATING_WINDOW_WIDEN_EVERY_SECONDS, SERIES_POLL_SECONDS, STARTER_CARDS, rating_window,
 };
-use jackioh_server::cosmetics::portrait_cosmetic_id;
 use jackioh_server::db::fake::{
     CallOutcome, E2eStoreOptions, FakeCatalog, FakeData, FakeTables, create_e2e_store,
 };
 use jackioh_server::db::store::{BotDeck, NewBot, ProfileStatus, SavedDeck, StoreError};
 use jackioh_server::economy::store::{CosmeticGrant, EconomyReason};
 
+use crate::support::common::own_portraits;
 use crate::support::deps::{TestAppOptions, add_user, call, test_app, test_app_with};
 use crate::support::store::{
     LoadSample, fake_lock, from, q, sample_at_first_load, stop_sampling, to_json, uuid,
@@ -313,28 +313,6 @@ async fn save(app: &Arc<App>, token: &str, deck_id: &str, cards: &[String], port
         body["portrait"] = json!(portrait);
     }
     request(app, "PUT", &format!("/api/decks/{deck_id}"), token, Some(body)).await.0
-}
-
-/// R1827000: `profile_id` owns `portraits`, as a pack's drop leaves them, so a deck's save may name them.
-async fn own_portraits(app: &App, profile_id: &str, portraits: &[PortraitId]) {
-    let mut tx = app.db.begin(Some(profile_id)).await.expect("a transaction");
-    for portrait in portraits {
-        let granted = tx
-            .economy_cosmetics_grant(&CosmeticGrant {
-                profile_id: profile_id.to_string(),
-                card_id: None,
-                cosmetic_id: portrait_cosmetic_id(*portrait),
-                delta: 1,
-                reason: EconomyReason::PackOpen,
-                reference: None,
-                dev: false,
-                at: now_ms(),
-            })
-            .await
-            .expect("the grant");
-        assert!(granted, "{portrait} was already owned");
-    }
-    tx.commit().await.expect("the commit");
 }
 
 fn record_calls(

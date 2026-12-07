@@ -22,6 +22,7 @@ use jackioh_server::db::fake::{CallOutcome, FakeTables};
 use jackioh_server::db::store::{DailyGameRow, MatchSeat, QueueMode, StartMatchInput, StoreError};
 use jackioh_shared::host::daily::{DailyBoard, DailyClock};
 
+use crate::support::common::real_decks;
 use crate::support::deps::{add_user, call, test_app};
 use crate::support::store::{fake_lock, from, q, to_json};
 
@@ -46,14 +47,6 @@ async fn active_profile(app: &App, id: &str, rating: f64) -> String {
         .await
         .seed_profile(json!({ "id": id, "userId": user_id, "status": "active", "rating": rating }));
     add_user(app, &user_id, &format!("{id}@example.test"), true)
-}
-
-fn real_decks() -> (Vec<String>, Vec<String>) {
-    jackioh_cards::register_all();
-    let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");
-    let pool: Vec<String> =
-        jackioh_cards::CATALOG.values().filter(|def| !def.token).map(|def| def.id.clone()).collect();
-    (pool[..size].to_vec(), pool[size..size * 2].to_vec())
 }
 
 fn clocks(now: i64) -> Value {

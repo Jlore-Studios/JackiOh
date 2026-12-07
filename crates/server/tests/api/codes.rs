@@ -7,7 +7,6 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use axum::body::Body;
 use axum::http::{Request, Response};
 use indexmap::IndexMap;
-use serde::Serialize;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -20,6 +19,7 @@ use jackioh_server::config::{
 };
 use jackioh_server::db::store::{StoreError, TermsSource};
 
+use crate::support::common::{json_rows, now_ms};
 use crate::support::deps::{self, from_json};
 use crate::support::store::{fake, hmac_sha256_hex};
 
@@ -90,10 +90,6 @@ async fn code_server() -> Server {
     Server { router: app::router(app.clone()), app }
 }
 
-fn json_rows<T: Serialize>(rows: &[T]) -> Vec<Value> {
-    rows.iter().map(|row| serde_json::to_value(row).expect("a row serializes")).collect()
-}
-
 async fn attempts(server: &Server) -> Vec<Value> {
     json_rows(&fake(&server.app).lock().await.tables.attempts)
 }
@@ -113,12 +109,6 @@ async fn status_of(server: &Server, id: &str) -> Value {
         .find(|row| row["id"] == json!(id))
         .map(|row| row["status"].clone())
         .unwrap_or(Value::Null)
-}
-
-/// The server's clock (`app::now_ms`): what it stamps rows with and counts windows on; tokio's test clock
-/// does not move the wall clock.
-fn now_ms() -> i64 {
-    jackioh_server::app::now_ms()
 }
 
 fn ip_hash(raw: &str) -> String {

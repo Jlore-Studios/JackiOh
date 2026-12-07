@@ -20,8 +20,10 @@ use jackioh_server::duos::registry;
 use jackioh_server::duos::store::{DuosActionRow, DuosMatch, DuosRoom};
 use jackioh_server::economy::store::JloreReason;
 
-use crate::support::deps::{TestAppOptions, add_user, call, empty_test_app, test_app_with};
+use crate::support::common::{api, code_is, millis, seeded};
+use crate::support::deps::{TestAppOptions, call, empty_test_app, test_app_with};
 use crate::support::engine::playable;
+use crate::support::store::Account;
 use crate::support::store::{advance, fake, from, store, uuid};
 
 const AT: i64 = 1_700_000_000_000;
@@ -33,54 +35,8 @@ const MS_PER_DAY: i64 = 86_400_000;
 
 const BOT: &str = "bot-ladder";
 
-fn millis<T>(value: T) -> u64
-where
-    u64: TryFrom<T>,
-    <u64 as TryFrom<T>>::Error: std::fmt::Debug,
-{
-    u64::try_from(value).expect("a duration fits a u64")
-}
-
-struct Account {
-    id: String,
-    name: String,
-    token: String,
-}
-
-async fn seeded(app: &Arc<App>, n: u32, base: &str, status: &str) -> Account {
-    let id = uuid(n);
-    let user_id = format!("user-{n}");
-    let tag = i64::from(n);
-    fake(app).lock().await.seed_profile(json!({
-        "id": id,
-        "userId": user_id,
-        "status": status,
-        "username": base,
-        "usernameTag": tag,
-        "usernamePrompted": true,
-    }));
-    let token = add_user(app, &user_id, &format!("{user_id}@example.test"), true);
-    Account { id, name: format!("{base}#{tag}"), token }
-}
-
 async fn account(app: &Arc<App>, n: u32, base: &str) -> Account {
     seeded(app, n, base, "active").await
-}
-
-async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
-    let (status, _headers, body) = call(app, method, path, Some(token), body).await;
-    (status, body)
-}
-
-fn code_is(body: &Value, code: &str) -> bool {
-    [
-        &body["code"],
-        &body["error"]["code"],
-        &body["error"]["details"]["code"],
-        &body["error"]["details"]["reason"],
-    ]
-    .iter()
-    .any(|value| value.as_str() == Some(code))
 }
 
 fn deck() -> Vec<String> {

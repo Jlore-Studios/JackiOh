@@ -13,13 +13,9 @@ use jackioh_server::daily::notify::sweep;
 use jackioh_server::db::store::ReplayShare;
 use jackioh_server::notifications::store::{NewNotification, NotificationKind, NotificationRow};
 
+use crate::support::common::api;
 use crate::support::deps::{call, empty_test_app};
 use crate::support::store::{Account, account, feed, feed_kinds};
-
-async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
-    let (status, _headers, body) = call(app, method, path, Some(token), body).await;
-    (status, body)
-}
 
 /// Writes a `replayShared` row for `to` by `actor` about `subject`, written at `at`, and holds the share
 /// it names (R5604000: only a held share counts as unread).
