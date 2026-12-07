@@ -3,6 +3,9 @@
 // Nothing here rolls a pack: the fixtures are what `GET /api/packs` and `POST /api/packs/open` (one
 // opening of `POST /api/packs/open-all`'s, R3212000) answer, and the audio engine is the recording fake the audio suite's own wiring test uses.
 
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { CATALOG } from "@jackioh/cards";
 import type { PrintedRarity } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -442,6 +445,14 @@ function playedRays(): FxRaysCue[] {
   return playSpy.mock.calls
     .flatMap((call: unknown[]) => call[0] as FxCue[])
     .filter((cue): cue is FxRaysCue => cue.kind === "rays");
+}
+
+function readSheet(name: string): string {
+  for (const candidate of [`src/packs/${name}`, `apps/web/src/packs/${name}`]) {
+    const path = resolve(process.cwd(), candidate);
+    if (existsSync(path)) return readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  }
+  throw new Error(`${name} not found from ${process.cwd()}`);
 }
 
 describe("#1308 the pack-opening scene", () => {
@@ -1127,6 +1138,88 @@ describe("#1308 the pack-opening scene", () => {
     expect(playSpy.mock.calls.length, "no cue after the release").toBe(calls);
     expect(screen.getByTestId(T.slot(1))).toHaveAttribute("data-revealed", "false");
     expect(screen.getByTestId(T.slot(1))).not.toHaveAttribute("data-holding");
+  });
+
+  it("R5573000 the hover lift and the charge never animate one element", () => {
+    const sheet = readSheet("packs.css");
+    // The element each matching rule styles: its selectors' last compound, attributes and pseudos stripped.
+    const owners = (test: (body: string) => boolean): string[] => {
+      const found = new Set<string>();
+      for (const chunk of sheet.split("}")) {
+        const open = chunk.lastIndexOf("{");
+        if (open < 0 || !test(chunk.slice(open + 1))) continue;
+        const head = chunk.slice(0, open);
+        for (const selector of head.slice(head.lastIndexOf("{") + 1).split(",")) {
+          const compound = selector.trim().split(/\s+/).pop() ?? "";
+          found.add((compound.split("[")[0] ?? "").split(":")[0] ?? "");
+        }
+      }
+      return [...found].sort();
+    };
+    expect(owners((body) => body.includes("translateY(calc(var(--pack-slot-lift-px)"))).toEqual([".pack-slot__back"]);
+    expect(owners((body) => /animation:\s*pack-charge(-settle)?\s/.test(body))).toEqual([".pack-slot__charge"]);
+  });
+
+  it("R5573000 releasing an Epic hold early marks the slot settling for PACK_CHARGE_SETTLE_MS, then clears it", () => {
+    torn();
+    const flip = screen.getByTestId(T.flip(1));
+    const slot = (): HTMLElement => screen.getByTestId(T.slot(1));
+    expect(flip).toContainElement(screen.getByTestId(T.charge(1)));
+    engine.playSfx.mockClear();
+
+    fireEvent.pointerDown(flip);
+    advance(PACK_HOLD_MS / 2);
+    fireEvent.pointerUp(flip);
+    expect(slot()).toHaveAttribute("data-settling", "true");
+    expect(slot()).not.toHaveAttribute("data-holding");
+    expect(slot()).not.toHaveAttribute("data-charge");
+    expect(slot().style.getPropertyValue("--charge"), "the settle eases from the last charge").toBe("0.5");
+
+    advance(PACK_CHARGE_SETTLE_MS - 1);
+    expect(slot()).toHaveAttribute("data-settling", "true");
+    advance(1);
+    expect(slot()).not.toHaveAttribute("data-settling");
+    expect(slot().style.getPropertyValue("--charge")).toBe("0");
+    expect(slot()).toHaveAttribute("data-revealed", "false");
+    expect(revealed(1)).toBe(false);
+    expect(engine.playSfx.mock.calls.some(([id]) => id === "sting" || id === "entrance"), "no stinger").toBe(false);
+  });
+
+  it("R5573000 a pointer leaving right after the release keeps the settle", () => {
+    torn();
+    const flip = screen.getByTestId(T.flip(1));
+    const slot = (): HTMLElement => screen.getByTestId(T.slot(1));
+    fireEvent.pointerDown(flip);
+    advance(PACK_HOLD_MS / 2);
+    fireEvent.pointerUp(flip);
+    fireEvent.pointerLeave(flip);
+    expect(slot()).toHaveAttribute("data-settling", "true");
+
+    advance(PACK_CHARGE_SETTLE_MS);
+    expect(slot()).not.toHaveAttribute("data-settling");
+    expect(revealed(1)).toBe(false);
+  });
+
+  it("R5573000 a new press ends a settle, and a completed hold never settles", () => {
+    torn();
+    const flip = screen.getByTestId(T.flip(1));
+    const slot = (): HTMLElement => screen.getByTestId(T.slot(1));
+    fireEvent.pointerDown(flip);
+    advance(PACK_CHARGE_TICK_MS);
+    fireEvent.pointerUp(flip);
+    expect(slot()).toHaveAttribute("data-settling", "true");
+
+    fireEvent.pointerDown(flip);
+    expect(slot()).toHaveAttribute("data-holding", "true");
+    expect(slot()).toHaveAttribute("data-charge", "0.00");
+    expect(slot()).not.toHaveAttribute("data-settling");
+    expect(slot().style.getPropertyValue("--charge")).toBe("0");
+
+    advance(PACK_HOLD_MS);
+    expect(revealed(1)).toBe(true);
+    expect(slot()).not.toHaveAttribute("data-settling");
+    advance(PACK_CHARGE_SETTLE_MS);
+    expect(slot()).not.toHaveAttribute("data-settling");
   });
 
   it("R5573000 the hold buzzes its rarity's charge and the flip its heavy thump, unless haptics are off", () => {
