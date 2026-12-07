@@ -28,6 +28,7 @@ pub mod counter_warning;
 pub mod countering;
 pub mod crater;
 pub mod credit;
+pub mod crit;
 pub mod cry_trigger;
 pub mod damage;
 pub mod deck_cast;

@@ -397,6 +397,7 @@ const EXPECTED_ORDER: &[&str] = &[
     "Ranged",
     "First Strike",
     "Pierce",
+    "Crit",
     "Trample",
     "Cleave",
     "Poisonous",

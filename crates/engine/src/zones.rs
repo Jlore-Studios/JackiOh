@@ -1265,6 +1265,8 @@ pub fn reset_instance(instance: &mut CardInstance) {
     instance.shown_to_opponent = None;
     // R5236004: a card back has full Durability.
     instance.durability_spent = None;
+    // R5865001: a card back rolls its crits afresh.
+    instance.crit_spent = None;
     // R1839000: a printing card starts Dormant again on its next entry.
     instance.slumber = None;
     // R1852000: its hull restarts a Starship's memory on its next entry.

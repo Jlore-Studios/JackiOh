@@ -44,6 +44,7 @@ fn damage(id: &str) -> GameEvent {
         combat: false,
         absorbed: 0,
         via: None,
+        crit: None,
     }
 }
 

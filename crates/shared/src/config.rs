@@ -2081,6 +2081,7 @@ pub const KEYWORD_LINE_ORDER: &[KeywordKind] = &[
     KeywordKind::Ranged,
     KeywordKind::FirstStrike,
     KeywordKind::Pierce,
+    KeywordKind::Crit,
     KeywordKind::Trample,
     KeywordKind::Cleave,
     KeywordKind::Poisonous,

@@ -932,6 +932,7 @@ fn hero_damage(seat: PlayerId, amount: i32) -> GameEvent {
         combat: false,
         absorbed: 0,
         via: None,
+        crit: None,
     }
 }
 
@@ -1561,6 +1562,7 @@ fn drifted(events: &[GameEvent], target: &str) -> Vec<GameEvent> {
             combat,
             absorbed,
             via,
+            crit,
         } if target_id == target => Some(GameEvent::Damage {
             source_id: source_id.clone(),
             target_id: target_id.clone(),
@@ -1568,6 +1570,7 @@ fn drifted(events: &[GameEvent], target: &str) -> Vec<GameEvent> {
             combat: *combat,
             absorbed: *absorbed,
             via: *via,
+            crit: *crit,
         }),
         _ => None,
     })
@@ -1660,6 +1663,7 @@ fn r4111000_i18_a_strike_back_or_a_shield_the_forecast_did_not_foretell_is_drift
                 combat: *combat,
                 absorbed: *absorbed,
                 via: *via,
+                crit: None,
             }),
             _ => None,
         }),
@@ -2561,6 +2565,7 @@ fn r4111000_played_attack_reads_a_return_and_an_exile_as_gone_and_an_alternative
         combat: true,
         absorbed: 0,
         via: None,
+        crit: None,
     };
 
     // Reborn returns a destroyed unit under its own id (R83): on the field, yet it died.

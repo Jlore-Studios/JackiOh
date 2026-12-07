@@ -644,6 +644,11 @@ pub const UNLUCKY_TUNED_FLOOR: i32 = 0;
 pub const DURABILITY_PER_USE: i32 = 1;
 /// R5236001: Durability at which Activates are refused and a non-Unit leaves the field (R5236002).
 pub const DURABILITY_SPENT_OUT: i32 = 0;
+/// R5865000: Crit X is a chance out of this, and at this or more (R5865001: past the misses spent) a hit
+/// always crits.
+pub const CRIT_SURE_AT: i32 = 100;
+/// R5865000: a critical strike deals this many times the hit.
+pub const CRIT_MULTIPLIER: i32 = 2;
 /// R1160 (Meditative #84, ME-TUNEMULT): no multiplier, each row moves once.
 pub const TUNE_MULTIPLIER_NONE: i32 = 1;
 /// R1160: Volatility's base face doubles Buffs and Nerfs on it.

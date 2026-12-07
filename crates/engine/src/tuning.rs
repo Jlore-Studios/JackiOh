@@ -29,14 +29,19 @@ pub const LAYERED_NUMBERED_KEYWORDS: &[KeywordKind] = &[
     KeywordKind::SpellDamage,
     KeywordKind::Durability,
     KeywordKind::Unlucky,
+    KeywordKind::Crit,
 ];
 
 /// R5236020, R5236021: the kinds whose entries sum across sources (§6.1, §10.4): Armor, Lucky, Unlucky (which
-/// Lucky offsets) and Durability (R5359004); a fusion sums each too (R5359002).
+/// Lucky offsets), Durability (R5359004) and Crit (R5865000); a fusion sums each too (R5359002).
 pub fn sums_across_sources(kind: KeywordKind) -> bool {
     matches!(
         kind,
-        KeywordKind::Armor | KeywordKind::Lucky | KeywordKind::Unlucky | KeywordKind::Durability
+        KeywordKind::Armor
+            | KeywordKind::Lucky
+            | KeywordKind::Unlucky
+            | KeywordKind::Durability
+            | KeywordKind::Crit
     )
 }
 
