@@ -8008,6 +8008,7 @@
     "5728": {
       "action": "build",
       "asks": [],
+      "failures": 0,
       "handoff": {
         "at": "2026-12-07T05:10:13Z",
         "family": "claude",
@@ -8030,7 +8031,9 @@
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
+      "pr": 5764,
       "provider": "claude-3",
+      "question": "",
       "round_tier": "strong",
       "run_id": "47766971510",
       "runs_on": "ubuntu-latest",
