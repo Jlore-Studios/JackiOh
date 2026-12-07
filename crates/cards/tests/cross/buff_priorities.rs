@@ -26,14 +26,8 @@ fn apply_for_p1(s: &mut Scenario, effects: &[Effect]) -> Vec<GameEvent> {
     {
         let mut sink = EngineSink::new(s.state_mut(), &mut events, &mut rng);
         {
-            let mut ctx = make_context(
-                &mut sink,
-                None,
-                HookOptions {
-                    controller: Some(P1),
-                    ..HookOptions::default()
-                },
-            );
+            let mut ctx =
+                make_context(&mut sink, None, HookOptions { controller: Some(P1), ..HookOptions::default() });
             apply_effects(effects, &mut ctx);
         }
         settle(&mut sink, SettleOptions::default());
@@ -56,10 +50,7 @@ fn rows(s: &Scenario, card: &str, direction: TuneDirection) -> Vec<TuneRow> {
 }
 
 fn steppable_keys(s: &Scenario, card: &str, direction: TuneDirection) -> Vec<String> {
-    steppable_params(s.state(), s.card(card), direction)
-        .into_iter()
-        .map(|item| item.param.key)
-        .collect()
+    steppable_params(s.state(), s.card(card), direction).into_iter().map(|item| item.param.key).collect()
 }
 
 fn has(s: &Scenario, card: &str, kind: KeywordKind) -> bool {
@@ -67,17 +58,11 @@ fn has(s: &Scenario, card: &str, kind: KeywordKind) -> bool {
 }
 
 fn give_pierce(s: &mut Scenario, card: &str) {
-    s.card_mut(card).tuning = Some(Tuning {
-        add_keywords: Some(vec![Keyword::Pierce]),
-        ..Tuning::default()
-    });
+    s.card_mut(card).tuning = Some(Tuning { add_keywords: Some(vec![Keyword::Pierce]), ..Tuning::default() });
 }
 
 fn count(s: &Scenario, event_type: GameEventType) -> usize {
-    s.events()
-        .iter()
-        .filter(|event| event.event_type() == event_type)
-        .count()
+    s.events().iter().filter(|event| event.event_type() == event_type).count()
 }
 
 /// Each `damage` event's amount and the part its target's Armor took (R1360).
@@ -105,10 +90,7 @@ fn r1748000_a_cry_number_is_out_of_reach_on_the_field() {
         "p1": { "hand": [CRAWLER, FILLER] },
         "p2": { "hand": [FILLER] },
     }));
-    assert_eq!(
-        steppable_keys(&s, CRAWLER, TuneDirection::Upgrade),
-        ["tokens", "draw"]
-    );
+    assert_eq!(steppable_keys(&s, CRAWLER, TuneDirection::Upgrade), ["tokens", "draw"]);
     assert!(rows(&s, CRAWLER, TuneDirection::Upgrade).contains(&TuneRow::Cost));
 
     let s = scenario(json!({
@@ -116,10 +98,7 @@ fn r1748000_a_cry_number_is_out_of_reach_on_the_field() {
         "p2": { "hand": [FILLER] },
     }));
     for direction in [TuneDirection::Upgrade, TuneDirection::Degrade] {
-        assert!(
-            !rows(&s, CRAWLER, direction).contains(&TuneRow::Cost),
-            "{direction:?}"
-        );
+        assert!(!rows(&s, CRAWLER, direction).contains(&TuneRow::Cost), "{direction:?}");
     }
     assert_eq!(steppable_keys(&s, CRAWLER, TuneDirection::Upgrade), ["draw"]);
 }
@@ -142,23 +121,14 @@ fn r1748001_a_buff_gives_a_field_spell_indestructible() {
     assert!(events.iter().any(|event| matches!(
         event,
         GameEvent::Upgraded {
-            change: TuningChange::Keyword {
-                keyword: Keyword::Indestructible,
-                added: true,
-                ..
-            },
+            change: TuningChange::Keyword { keyword: Keyword::Indestructible, added: true, .. },
             ..
         }
     )));
     // Indestructible already, it has Immutable left to gain (R2436000).
     assert_eq!(rows(&s, LIVING_BOMB, TuneDirection::Upgrade), [TuneRow::Keyword]);
     let id = s.card(LIVING_BOMB).id.clone();
-    apply_for_p1(
-        &mut s,
-        &[destroy(json_as(
-            json!({ "target": { "of": "instance", "instanceId": id } }),
-        ))],
-    );
+    apply_for_p1(&mut s, &[destroy(json_as(json!({ "target": { "of": "instance", "instanceId": id } })))]);
     assert_eq!(s.card(LIVING_BOMB).zone.z(), ZoneName::Field);
     // Its next Buff has Immutable alone to give, with no draw (R129).
     tune(&mut s, LIVING_BOMB, TuneDirection::Upgrade);
@@ -182,11 +152,7 @@ fn r2436000_a_buff_may_give_a_field_spell_immutable_and_nothing_tunes_it_after()
     assert!(events.iter().any(|event| matches!(
         event,
         GameEvent::Upgraded {
-            change: TuningChange::Keyword {
-                keyword: Keyword::Immutable,
-                added: true,
-                ..
-            },
+            change: TuningChange::Keyword { keyword: Keyword::Immutable, added: true, .. },
             ..
         }
     )));
@@ -216,14 +182,9 @@ fn r1748001_a_damage_spell_may_gain_pierce_or_lifesteal_and_its_lifesteal_heals(
         "p1": { "hand": [ECLIPSE, FILLER], "health": 20 },
         "p2": { "hand": [FILLER] },
     }));
-    s.card_mut(ECLIPSE).tuning = Some(Tuning {
-        add_keywords: Some(vec![Keyword::Lifesteal]),
-        ..Tuning::default()
-    });
-    s.play(
-        ECLIPSE,
-        json!({ "targets": [{ "pick": "hero", "player": "p2" }] }),
-    );
+    s.card_mut(ECLIPSE).tuning =
+        Some(Tuning { add_keywords: Some(vec![Keyword::Lifesteal]), ..Tuning::default() });
+    s.play(ECLIPSE, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
     s.expect_health(P2, 27);
     s.expect_health(P1, 23);
 }
@@ -238,10 +199,7 @@ fn r1748001_a_spell_a_buff_gives_pierce_goes_through_a_heros_armor() {
         if pierce {
             give_pierce(&mut s, ECLIPSE);
         }
-        s.play(
-            ECLIPSE,
-            json!({ "targets": [{ "pick": "hero", "player": "p2" }] }),
-        );
+        s.play(ECLIPSE, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
         s
     };
 
@@ -275,12 +233,9 @@ fn r1748001_a_field_spell_a_buff_gives_pierce_goes_through_a_units_armor() {
         s.events()
             .iter()
             .filter_map(|event| match event {
-                GameEvent::Damage {
-                    target_id,
-                    amount,
-                    absorbed,
-                    ..
-                } if *target_id == armored => Some((*amount, *absorbed)),
+                GameEvent::Damage { target_id, amount, absorbed, .. } if *target_id == armored => {
+                    Some((*amount, *absorbed))
+                }
                 _ => None,
             })
             .collect()
@@ -307,9 +262,7 @@ fn r1748002_a_buff_places_a_plague_counter_and_a_nerf_removes_one() {
             "p1": { "hand": [FILLER], "backrow": [{ "def": PLANTATION, "faceUp": true }] },
             "p2": { "hand": [FILLER] },
         }));
-        s.card_mut(PLANTATION)
-            .granted_keywords
-            .push(Keyword::Indestructible);
+        s.card_mut(PLANTATION).granted_keywords.push(Keyword::Indestructible);
         s
     };
     let seed = seed_where("plantation-plague", |seed| {
@@ -318,10 +271,7 @@ fn r1748002_a_buff_places_a_plague_counter_and_a_nerf_removes_one() {
         s.card(PLANTATION).counters.plague.is_some()
     });
     let mut s = plantation(&seed);
-    assert_eq!(
-        rows(&s, PLANTATION, TuneDirection::Upgrade),
-        [TuneRow::Keyword, TuneRow::X, TuneRow::Plague]
-    );
+    assert_eq!(rows(&s, PLANTATION, TuneDirection::Upgrade), [TuneRow::Keyword, TuneRow::X, TuneRow::Plague]);
 
     let events = tune(&mut s, PLANTATION, TuneDirection::Upgrade);
 
@@ -329,12 +279,7 @@ fn r1748002_a_buff_places_a_plague_counter_and_a_nerf_removes_one() {
     let id = s.card(PLANTATION).id.clone();
     let told: Vec<&GameEvent> = events
         .iter()
-        .filter(|event| {
-            matches!(
-                event,
-                GameEvent::CounterChanged { .. } | GameEvent::Upgraded { .. }
-            )
-        })
+        .filter(|event| matches!(event, GameEvent::CounterChanged { .. } | GameEvent::Upgraded { .. }))
         .collect();
     assert!(matches!(
         told.as_slice(),
@@ -353,10 +298,7 @@ fn r1748002_a_buff_places_a_plague_counter_and_a_nerf_removes_one() {
     assert_eq!(s.card(PLANTATION).counters.plague, Some(1));
     assert!(events.iter().any(|event| matches!(
         event,
-        GameEvent::Degraded {
-            change: TuningChange::Plague { delta: -1 },
-            ..
-        }
+        GameEvent::Degraded { change: TuningChange::Plague { delta: -1 }, .. }
     )));
     let s = scenario(json!({
         "p1": { "hand": [FILLER], "backrow": [{ "def": PLANTATION, "faceUp": true }] },
@@ -369,9 +311,6 @@ fn r1748002_a_buff_places_a_plague_counter_and_a_nerf_removes_one() {
         "p2": { "hand": [FILLER] },
     }));
     for direction in [TuneDirection::Upgrade, TuneDirection::Degrade] {
-        assert!(
-            !rows(&s, PLANTATION, direction).contains(&TuneRow::Plague),
-            "{direction:?}"
-        );
+        assert!(!rows(&s, PLANTATION, direction).contains(&TuneRow::Plague), "{direction:?}");
     }
 }

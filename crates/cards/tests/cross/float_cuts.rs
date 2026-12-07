@@ -42,8 +42,5 @@ fn r3695000_a_float_of_n_cuts_n_off_each_hand_card_that_reads_it_and_no_other() 
 #[test]
 fn r3695000_only_float_reduces_cost_is_marked() {
     assert!(float_reduces_cost("x").lowers_cost_on_float);
-    assert!(
-        !float_lowers_tribute("x").lowers_cost_on_float,
-        "a Tribute Float (R1841003) lowers no cost"
-    );
+    assert!(!float_lowers_tribute("x").lowers_cost_on_float, "a Tribute Float (R1841003) lowers no cost");
 }

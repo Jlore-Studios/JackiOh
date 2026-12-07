@@ -164,10 +164,7 @@ mod r129_an_effect_that_finds_nothing_to_do_draws_no_random_numbers {
                 Some(MANA_WELL.to_string())
             );
             assert_eq!(
-                summoned(s.last_events())
-                    .into_iter()
-                    .filter(|(_, row)| *row == Row::Backrow)
-                    .count(),
+                summoned(s.last_events()).into_iter().filter(|(_, row)| *row == Row::Backrow).count(),
                 0
             );
             assert_eq!(s.state().rng_cursor, before);
@@ -181,9 +178,7 @@ mod r129_an_effect_that_finds_nothing_to_do_draws_no_random_numbers {
         const SEED: &str = "chaos-full-row";
         // R2248000: a Flying Unit of the pool would stand in an open backrow zone, so it is full too.
         let backrow = vec![json!({ "def": TRAP, "faceUp": false }); 5];
-        let cursor = cursor_where(SEED, |cursor| {
-            chaos_roll(SEED, cursor).as_deref() == Some("units")
-        });
+        let cursor = cursor_where(SEED, |cursor| chaos_roll(SEED, cursor).as_deref() == Some("units"));
         let mut s = scenario(json!({
             "seed": SEED,
             "p1": {
@@ -196,10 +191,7 @@ mod r129_an_effect_that_finds_nothing_to_do_draws_no_random_numbers {
         s.state_mut().rng_cursor = cursor;
         s.play(CALL_TO_CHAOS, json!({}));
         assert_eq!(
-            summoned(s.last_events())
-                .into_iter()
-                .filter(|(def_id, _)| def_id != CALL_TO_CHAOS)
-                .count(),
+            summoned(s.last_events()).into_iter().filter(|(def_id, _)| def_id != CALL_TO_CHAOS).count(),
             0
         );
         assert_eq!(s.state().rng_cursor, cursor + 1);
@@ -310,15 +302,8 @@ mod seed_search_survives_a_pool_change {
         register_catalog(defs);
 
         let changed = first_offers();
-        let moved = shipped
-            .iter()
-            .zip(&changed)
-            .filter(|(before, after)| before != after)
-            .count();
-        assert!(
-            moved * 2 > SEEDS_COMPARED,
-            "{moved} of {SEEDS_COMPARED} seeds' offers moved"
-        );
+        let moved = shipped.iter().zip(&changed).filter(|(before, after)| before != after).count();
+        assert!(moved * 2 > SEEDS_COMPARED, "{moved} of {SEEDS_COMPARED} seeds' offers moved");
 
         let mut s = scenario(json!({
             "p1": { "hand": [RENO], "mana": 4 },
@@ -363,17 +348,11 @@ mod seed_search_survives_a_pool_change {
         };
         let seed = seed_where("surgery-reborn-token", |seed| {
             let (mut s, token) = setup(seed);
-            s.play(
-                SURGERY,
-                json!({ "targets": [{ "pick": "instance", "instanceId": token }] }),
-            );
+            s.play(SURGERY, json!({ "targets": [{ "pick": "instance", "instanceId": token }] }));
             reborn(&s, &token)
         });
         let (mut s, token) = setup(&seed);
-        s.play(
-            SURGERY,
-            json!({ "targets": [{ "pick": "instance", "instanceId": token }] }),
-        );
+        s.play(SURGERY, json!({ "targets": [{ "pick": "instance", "instanceId": token }] }));
         assert!(reborn(&s, &token));
     }
 }

@@ -58,14 +58,7 @@ pub fn craft_fused(
             .map(|def_id| new_instance(&mut *state, def_id, player, Zone::Gone { player }))
             .collect();
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
-        subsystems::fuse(
-            &mut sink,
-            FuseArgs {
-                ingredients,
-                to_hand: Some(player),
-                ..FuseArgs::default()
-            },
-        )
+        subsystems::fuse(&mut sink, FuseArgs { ingredients, to_hand: Some(player), ..FuseArgs::default() })
     };
     g.state_mut().rng_cursor = rng.cursor();
     made.expect("the crafted card")
@@ -73,13 +66,7 @@ pub fn craft_fused(
 
 pub fn register_fixture_script(id: &str, script: Script) {
     let mut scripts = registered_scripts().clone();
-    scripts.insert(
-        id.to_string(),
-        CardScripts {
-            base: script.clone(),
-            radiant: script,
-        },
-    );
+    scripts.insert(id.to_string(), CardScripts { base: script.clone(), radiant: script });
     register_scripts(scripts);
 }
 

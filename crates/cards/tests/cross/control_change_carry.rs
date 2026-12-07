@@ -15,9 +15,7 @@ const GRAVEDIGGER: &str = "core-037";
 const KPOP: &str = "core-050";
 const TWINSPELL: &str = "core-079";
 const MROW: &str = "core-086";
-const LIBRARY: [&str; 8] = [
-    VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA,
-];
+const LIBRARY: [&str; 8] = [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA];
 
 fn setup(opts: Value) -> Scenario {
     jackioh_cards::register_all();
@@ -73,11 +71,7 @@ mod r3044000_a_stolen_twinspells_activate_is_its_new_controllers {
         let before = g.hand("p2").len();
         g.play(STOCKPILE, json!({}));
         assert_eq!(g.hand("p2").len(), before - 1 + 4);
-        assert!(
-            g.pile("p2", "graveyard")
-                .iter()
-                .any(|card| card.id == twinspell.id)
-        );
+        assert!(g.pile("p2", "graveyard").iter().any(|card| card.id == twinspell.id));
         assert_eq!(g.card(&twinspell).owner, PlayerId::P2);
         assert_eq!(echo_next_spell_mods(&g, PlayerId::P2), 0);
     }

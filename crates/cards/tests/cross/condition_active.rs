@@ -43,16 +43,11 @@ fn glows<T: Serialize>(card: Option<&T>) -> bool {
 }
 
 fn copies_in_hand(s: &Scenario, def_id: &str) -> Vec<Instance> {
-    s.hand("p1")
-        .into_iter()
-        .filter(|card| card.def_id == def_id)
-        .collect()
+    s.hand("p1").into_iter().filter(|card| card.def_id == def_id).collect()
 }
 
 fn nth<T: Clone>(list: &[T], index: usize) -> T {
-    list.get(index)
-        .cloned()
-        .unwrap_or_else(|| panic!("nothing at index {index}"))
+    list.get(index).cloned().unwrap_or_else(|| panic!("nothing at index {index}"))
 }
 
 fn hand_glows(s: &Scenario, instance: &Instance) -> bool {
@@ -60,10 +55,7 @@ fn hand_glows(s: &Scenario, instance: &Instance) -> bool {
 }
 
 fn count_of(s: &Scenario, type_: &str) -> usize {
-    s.events()
-        .iter()
-        .filter(|event| event.event_type().as_str() == type_)
-        .count()
+    s.events().iter().filter(|event| event.event_type().as_str() == type_).count()
 }
 
 fn unit_ref(s: &Scenario, player: &'static str, lane: i32) -> String {
@@ -73,9 +65,8 @@ fn unit_ref(s: &Scenario, player: &'static str, lane: i32) -> String {
 mod c10_rapid_replenish_lights_up_at_combo_3_r195_b5 {
     use super::*;
 
-    const LIBRARY: [&str; 8] = [
-        "core-020", "core-020", "core-020", "core-011", "core-011", "core-011", "core-016", "core-016",
-    ];
+    const LIBRARY: [&str; 8] =
+        ["core-020", "core-020", "core-020", "core-011", "core-011", "core-011", "core-016", "core-016"];
 
     #[test]
     fn r195_b5_after_two_plays_it_carries_no_flag_and_draws_nothing_the_copy_that_then_finds_three_plays_glows_and_draws_3()
@@ -173,15 +164,8 @@ mod c10_rapid_replenish_lights_up_at_combo_3_r195_b5 {
 
         assert!(hand_glows(&s, &nth(&copies_in_hand(&s, "core-010"), 0)));
         let theirs = s.view("p2");
-        assert_eq!(
-            serde_json::to_value(&theirs.opponent.hand).unwrap(),
-            json!({ "count": 1 })
-        );
-        assert!(
-            !serde_json::to_string(&theirs)
-                .unwrap()
-                .contains("conditionActive")
-        );
+        assert_eq!(serde_json::to_value(&theirs.opponent.hand).unwrap(), json!({ "count": 1 }));
+        assert!(!serde_json::to_string(&theirs).unwrap().contains("conditionActive"));
     }
 }
 
@@ -211,11 +195,8 @@ mod c53_reno_lights_up_below_its_floor_r195_b6 {
             let reno = s.card("core-053").clone();
             assert!(!hand_glows(&s, &reno), "hero at {health}");
             s.play("core-053", json!({})).expect_health("p1", health);
-            let healed = s
-                .last_events()
-                .iter()
-                .filter(|event| event.event_type() == GameEventType::Healed)
-                .count();
+            let healed =
+                s.last_events().iter().filter(|event| event.event_type() == GameEventType::Healed).count();
             assert_eq!(healed, 0);
         }
     }
@@ -245,11 +226,8 @@ mod c53_reno_lights_up_below_its_floor_r195_b6 {
             let reno = s.card("core-053").clone();
             assert!(!hand_glows(&s, &reno), "hero at {health}");
             s.play("core-053", json!({})).expect_health("p1", health);
-            let healed = s
-                .last_events()
-                .iter()
-                .filter(|event| event.event_type() == GameEventType::Healed)
-                .count();
+            let healed =
+                s.last_events().iter().filter(|event| event.event_type() == GameEventType::Healed).count();
             assert_eq!(healed, 0);
         }
     }
@@ -262,9 +240,7 @@ mod c53_reno_lights_up_below_its_floor_r195_b6 {
 
         let reno = s.card("core-053").clone();
         assert!(!hand_glows(&s, &reno));
-        s.play("core-053", json!({}))
-            .expect_health("p1", 30)
-            .expect_health("p2", 5);
+        s.play("core-053", json!({})).expect_health("p1", 30).expect_health("p2", 5);
     }
 
     #[test]
@@ -278,10 +254,7 @@ mod c53_reno_lights_up_below_its_floor_r195_b6 {
             }));
             let view = s.view("p1");
 
-            assert_eq!(
-                view.you.units[0].as_ref().map(|unit| unit.def_id.as_str()),
-                Some("core-053")
-            );
+            assert_eq!(view.you.units[0].as_ref().map(|unit| unit.def_id.as_str()), Some("core-053"));
             assert!(!glows(view.you.units[0].as_ref()), "base on {active}'s turn");
             assert!(!glows(view.you.units[1].as_ref()), "radiant on {active}'s turn");
         }
@@ -299,14 +272,8 @@ mod c68_twisted_sorcerer_lights_up_below_10_r195_b7 {
     fn board(mut opts: Value) -> Scenario {
         let root = opts.as_object_mut().expect("scenario options are an object");
         let p1 = root.entry("p1").or_insert_with(|| json!({}));
-        let hand = p1
-            .as_object_mut()
-            .expect("p1 is an object")
-            .entry("hand")
-            .or_insert_with(|| json!([]));
-        hand.as_array_mut()
-            .expect("p1.hand is a list")
-            .push(json!(ANCHOR));
+        let hand = p1.as_object_mut().expect("p1 is an object").entry("hand").or_insert_with(|| json!([]));
+        hand.as_array_mut().expect("p1.hand is a list").push(json!(ANCHOR));
         setup(opts)
     }
 
@@ -559,10 +526,7 @@ mod c93_combo_index_lights_up_when_its_grade_will_rise_r195_b9 {
 
     #[test]
     fn r195_b9_below_its_grade_it_does_not_glow_and_the_grade_does_not_rise() {
-        let mut s = board(
-            "r195-093-d-short",
-            json!({ "def": COMBO_INDEX, "counters": { "grade": 2 } }),
-        );
+        let mut s = board("r195-093-d-short", json!({ "def": COMBO_INDEX, "counters": { "grade": 2 } }));
 
         s.play(FODDER[0], json!({}));
         assert!(!index_glows(&s));
@@ -573,10 +537,7 @@ mod c93_combo_index_lights_up_when_its_grade_will_rise_r195_b9 {
 
     #[test]
     fn r195_b9_reaching_its_grade_lights_it_and_the_grade_then_rises() {
-        let mut s = board(
-            "r195-093-d-reached",
-            json!({ "def": COMBO_INDEX, "counters": { "grade": 2 } }),
-        );
+        let mut s = board("r195-093-d-reached", json!({ "def": COMBO_INDEX, "counters": { "grade": 2 } }));
 
         s.play(FODDER[0], json!({}));
         assert!(!index_glows(&s));
@@ -589,10 +550,7 @@ mod c93_combo_index_lights_up_when_its_grade_will_rise_r195_b9 {
 
     #[test]
     fn r195_b9_at_s_it_never_glows_however_many_cards_were_played_and_the_grade_stays_s() {
-        let mut s = board(
-            "r195-093-s",
-            json!({ "def": COMBO_INDEX, "counters": { "grade": 6 } }),
-        );
+        let mut s = board("r195-093-s", json!({ "def": COMBO_INDEX, "counters": { "grade": 6 } }));
 
         s.play(FODDER[0], json!({}));
         s.play(FODDER[1], json!({}));
@@ -673,11 +631,7 @@ mod r196_a_crafted_c53_reno_c68_twisted_sorcerer_glows_when_either_printed_condi
             let mut sink = EngineSink::new(state, &mut events, &mut rng);
             subsystems::fuse::fuse(
                 &mut sink,
-                subsystems::fuse::FuseArgs {
-                    ingredients,
-                    to_hand: Some(PlayerId::P1),
-                    ..Default::default()
-                },
+                subsystems::fuse::FuseArgs { ingredients, to_hand: Some(PlayerId::P1), ..Default::default() },
             )
         };
         let fused = fused.unwrap_or_else(|| panic!("the fusion did not happen"));
@@ -685,13 +639,8 @@ mod r196_a_crafted_c53_reno_c68_twisted_sorcerer_glows_when_either_printed_condi
     }
 
     fn play_at_sponge(s: &mut Scenario, fused: &CardInstance) {
-        let sponge = s
-            .unit("p2", 1)
-            .unwrap_or_else(|| panic!("no sponge in p2's lane 1"));
-        s.play(
-            fused,
-            json!({ "targets": [{ "pick": "instance", "instanceId": sponge.id }] }),
-        );
+        let sponge = s.unit("p2", 1).unwrap_or_else(|| panic!("no sponge in p2's lane 1"));
+        s.play(fused, json!({ "targets": [{ "pick": "instance", "instanceId": sponge.id }] }));
     }
 
     #[test]
@@ -703,8 +652,7 @@ mod r196_a_crafted_c53_reno_c68_twisted_sorcerer_glows_when_either_printed_condi
         play_at_sponge(&mut s, &fused);
         // R102: each ingredient's list is built as the fused Cry reaches it, so the Sorcerer's
         // "8 if your hero is below 10" reads the hero Reno has just set to 30.
-        s.expect_health("p1", 30)
-            .expect_stats(SPONGE, json!({ "health": 5, "maxHealth": 9 }));
+        s.expect_health("p1", 30).expect_stats(SPONGE, json!({ "health": 5, "maxHealth": 9 }));
     }
 
     #[test]
@@ -713,8 +661,7 @@ mod r196_a_crafted_c53_reno_c68_twisted_sorcerer_glows_when_either_printed_condi
 
         assert!(hand_glows(&s, &fused));
         play_at_sponge(&mut s, &fused);
-        s.expect_health("p1", 30)
-            .expect_stats(SPONGE, json!({ "health": 5, "maxHealth": 9 }));
+        s.expect_health("p1", 30).expect_stats(SPONGE, json!({ "health": 5, "maxHealth": 9 }));
     }
 
     #[test]
@@ -723,13 +670,9 @@ mod r196_a_crafted_c53_reno_c68_twisted_sorcerer_glows_when_either_printed_condi
 
         assert!(!hand_glows(&s, &fused));
         play_at_sponge(&mut s, &fused);
-        s.expect_health("p1", 30)
-            .expect_stats(SPONGE, json!({ "health": 5, "maxHealth": 9 }));
-        let healed = s
-            .last_events()
-            .iter()
-            .filter(|event| event.event_type() == GameEventType::Healed)
-            .count();
+        s.expect_health("p1", 30).expect_stats(SPONGE, json!({ "health": 5, "maxHealth": 9 }));
+        let healed =
+            s.last_events().iter().filter(|event| event.event_type() == GameEventType::Healed).count();
         assert_eq!(healed, 0);
     }
 }
@@ -807,11 +750,7 @@ mod classic_c22_mid_runner_lights_up_in_hand_while_your_mana_reaches_its_thresho
         );
 
         assert!(!glows(s.view("p1").you.units[0].as_ref()));
-        assert!(
-            !serde_json::to_string(&s.view("p2"))
-                .unwrap()
-                .contains("conditionActive")
-        );
+        assert!(!serde_json::to_string(&s.view("p2")).unwrap().contains("conditionActive"));
     }
 
     #[test]
@@ -966,10 +905,7 @@ mod classic_c40_mc_tech_lights_up_in_hand_while_the_opponent_controls_enough_per
 
         assert!(hand_glows(&s, &nth(&copies_in_hand(&s, TECH), 0)));
         s.play(TECH, json!({ "zone": 5 }));
-        assert_eq!(
-            s.state().pending.as_ref().map(|pending| pending.options.len()),
-            Some(5)
-        );
+        assert_eq!(s.state().pending.as_ref().map(|pending| pending.options.len()), Some(5));
     }
 
     #[test]
@@ -998,11 +934,7 @@ mod classic_plus_c50_adaptive_growth_lights_up_while_you_control_fewer_units_r19
     const VANILLA: &str = "core-008";
 
     fn growth(mine: usize, theirs: usize, radiant: bool) -> Scenario {
-        let card = if radiant {
-            json!({ "def": GROWTH, "radiant": true })
-        } else {
-            json!(GROWTH)
-        };
+        let card = if radiant { json!({ "def": GROWTH, "radiant": true }) } else { json!(GROWTH) };
         setup(json!({
             "seed": format!("r195-cp050-{mine}-{theirs}-{radiant}"),
             "p1": { "hand": [card, "core-005"], "field": vec![VANILLA; mine] },
@@ -1068,10 +1000,7 @@ mod classic_plus_c50_adaptive_growth_lights_up_while_you_control_fewer_units_r19
     #[test]
     fn r195_the_opponents_view_never_carries_the_flag_its_hand_is_a_count() {
         let s = growth(0, 2, false);
-        assert_eq!(
-            serde_json::to_value(&s.view("p2").opponent.hand).unwrap(),
-            json!({ "count": 2 })
-        );
+        assert_eq!(serde_json::to_value(&s.view("p2").opponent.hand).unwrap(), json!({ "count": 2 }));
     }
 }
 
@@ -1082,11 +1011,7 @@ mod meditative_c57_clip_farming_critikal_lights_up_in_hand_once_a_card_was_playe
     const STOCKPILE: &str = "core-005";
 
     fn critikal(radiant: bool) -> Scenario {
-        let card = if radiant {
-            json!({ "def": CRITIKAL, "radiant": true })
-        } else {
-            json!(CRITIKAL)
-        };
+        let card = if radiant { json!({ "def": CRITIKAL, "radiant": true }) } else { json!(CRITIKAL) };
         setup(json!({
             "seed": format!("r195-m057-{radiant}"),
             "p1": { "hand": [STOCKPILE, card, "core-010"], "library": ["core-020", "core-020", "core-020"] },
@@ -1178,14 +1103,8 @@ mod r195_the_cards_that_declare_condition_met {
 
         for id in &hooked {
             let card = cards.get(id);
-            assert!(
-                card.is_some_and(|card| card.base.condition_met.is_some()),
-                "{id} base"
-            );
-            assert!(
-                card.is_some_and(|card| card.radiant.condition_met.is_some()),
-                "{id} radiant"
-            );
+            assert!(card.is_some_and(|card| card.base.condition_met.is_some()), "{id} base");
+            assert!(card.is_some_and(|card| card.radiant.condition_met.is_some()), "{id} radiant");
         }
     }
 }
@@ -1304,10 +1223,7 @@ mod stinkyscapeplus_c102_cosmic_bard_lights_up_in_hand_once_a_card_was_played_th
         let card = s.card(BARD).clone();
         assert!(!hand_glows(&s, &card));
         s.play(BARD, json!({}));
-        assert_eq!(
-            def_ids(s.hand("p1")),
-            vec![CHEAP.to_string(), STOCKPILE.to_string()]
-        );
+        assert_eq!(def_ids(s.hand("p1")), vec![CHEAP.to_string(), STOCKPILE.to_string()]);
         assert_eq!(s.pile("p1", "library").len(), 4);
     }
 
@@ -1324,10 +1240,7 @@ mod stinkyscapeplus_c102_cosmic_bard_lights_up_in_hand_once_a_card_was_played_th
             def_ids(s.hand("p1")),
             vec![STOCKPILE.to_string(), VANILLA.to_string(), VANILLA.to_string()]
         );
-        assert_eq!(
-            def_ids(s.pile("p1", "library")),
-            vec![VANILLA.to_string(), STOCKPILE.to_string()]
-        );
+        assert_eq!(def_ids(s.pile("p1", "library")), vec![VANILLA.to_string(), STOCKPILE.to_string()]);
     }
 
     #[test]
@@ -1338,11 +1251,7 @@ mod stinkyscapeplus_c102_cosmic_bard_lights_up_in_hand_once_a_card_was_played_th
         s.play(CHEAP, json!({}));
         assert!(hand_glows(&s, &card));
         s.play(BARD, json!({}));
-        let drawn: Vec<Instance> = s
-            .hand("p1")
-            .into_iter()
-            .filter(|card| card.def_id == VANILLA)
-            .collect();
+        let drawn: Vec<Instance> = s.hand("p1").into_iter().filter(|card| card.def_id == VANILLA).collect();
         assert_eq!(drawn.len(), 2);
         assert!(
             drawn.iter().all(|card| card.cost_override.is_some()),
@@ -1355,11 +1264,7 @@ mod stinkyscapeplus_c102_cosmic_bard_lights_up_in_hand_once_a_card_was_played_th
         let mut s = bard("r4189000-c102-theirs", false);
         s.play(CHEAP, json!({}));
         assert!(hand_glows(&s, &s.card(BARD).clone()));
-        assert!(
-            !serde_json::to_string(&s.view("p2"))
-                .unwrap()
-                .contains("conditionActive")
-        );
+        assert!(!serde_json::to_string(&s.view("p2")).unwrap().contains("conditionActive"));
     }
 }
 
@@ -1418,11 +1323,7 @@ mod stinkyscapeplus_c162_edwin_vanspacechief_lights_up_in_hand_once_a_card_was_p
         let mut s = edwin("r4189000-c162-theirs", false);
         s.play(CHEAP, json!({}));
         assert!(hand_glows(&s, &s.card(EDWIN).clone()));
-        assert!(
-            !serde_json::to_string(&s.view("p2"))
-                .unwrap()
-                .contains("conditionActive")
-        );
+        assert!(!serde_json::to_string(&s.view("p2")).unwrap().contains("conditionActive"));
     }
 }
 
@@ -1458,9 +1359,7 @@ mod stinkyscape_c137_starfleet_commander_lights_up_in_hand_with_a_dormant_starsh
     }
 
     fn launched(s: &Scenario) -> bool {
-        s.events()
-            .iter()
-            .any(|event| event.event_type() == GameEventType::StarshipLaunched)
+        s.events().iter().any(|event| event.event_type() == GameEventType::StarshipLaunched)
     }
 
     #[test]
@@ -1472,14 +1371,8 @@ mod stinkyscape_c137_starfleet_commander_lights_up_in_hand_with_a_dormant_starsh
             assert!(hand_glows(&s, &card), "radiant {radiant}");
             s.play(COMMANDER, json!({ "zone": 4 }));
             assert!(launched(&s), "radiant {radiant}: the Starship launched");
-            assert!(
-                s.state().pending.is_some(),
-                "radiant {radiant}: the Discover opens"
-            );
-            assert_eq!(
-                s.unit("p1", 4).map(|unit| unit.def_id),
-                Some(COMMANDER.to_string())
-            );
+            assert!(s.state().pending.is_some(), "radiant {radiant}: the Discover opens");
+            assert_eq!(s.unit("p1", 4).map(|unit| unit.def_id), Some(COMMANDER.to_string()));
             let launched_ids: Vec<String> = s
                 .events()
                 .iter()
@@ -1488,11 +1381,7 @@ mod stinkyscape_c137_starfleet_commander_lights_up_in_hand_with_a_dormant_starsh
                     _ => None,
                 })
                 .collect();
-            assert_eq!(
-                launched_ids,
-                vec![ship.clone()],
-                "radiant {radiant}: that Starship launched"
-            );
+            assert_eq!(launched_ids, vec![ship.clone()], "radiant {radiant}: that Starship launched");
         }
     }
 
@@ -1520,11 +1409,7 @@ mod stinkyscape_c137_starfleet_commander_lights_up_in_hand_with_a_dormant_starsh
     fn r4189000_the_opponents_view_never_carries_the_flag() {
         let (s, _ship) = holding("r4189000-c137-theirs", false);
         assert!(hand_glows(&s, &s.card(COMMANDER).clone()));
-        assert!(
-            !serde_json::to_string(&s.view("p2"))
-                .unwrap()
-                .contains("conditionActive")
-        );
+        assert!(!serde_json::to_string(&s.view("p2")).unwrap().contains("conditionActive"));
     }
 }
 
@@ -1559,9 +1444,7 @@ mod stinkyscape_c176_preemptive_strike_lights_up_in_hand_with_a_dormant_starship
     }
 
     fn launched(s: &Scenario) -> bool {
-        s.events()
-            .iter()
-            .any(|event| event.event_type() == GameEventType::StarshipLaunched)
+        s.events().iter().any(|event| event.event_type() == GameEventType::StarshipLaunched)
     }
 
     #[test]
@@ -1573,10 +1456,7 @@ mod stinkyscape_c176_preemptive_strike_lights_up_in_hand_with_a_dormant_starship
             assert!(hand_glows(&s, &card), "radiant {radiant}");
             s.play(STRIKE, json!({}));
             assert!(launched(&s), "radiant {radiant}: the Starship launched");
-            assert!(
-                s.state().pending.is_some(),
-                "radiant {radiant}: the Discover opens"
-            );
+            assert!(s.state().pending.is_some(), "radiant {radiant}: the Discover opens");
             // The cast resolves once the Discover is answered, so it is still resolving here.
         }
     }
@@ -1606,11 +1486,7 @@ mod stinkyscape_c176_preemptive_strike_lights_up_in_hand_with_a_dormant_starship
     fn r4189000_the_opponents_view_never_carries_the_flag() {
         let (s, _ship) = holding("r4189000-c176-theirs", false);
         assert!(hand_glows(&s, &s.card(STRIKE).clone()));
-        assert!(
-            !serde_json::to_string(&s.view("p2"))
-                .unwrap()
-                .contains("conditionActive")
-        );
+        assert!(!serde_json::to_string(&s.view("p2")).unwrap().contains("conditionActive"));
     }
 }
 
@@ -1639,10 +1515,7 @@ mod stinkyscape_c004_olivian_expanse_lights_up_in_hand_while_its_library_is_empt
         let options = s.prompt_modes();
         let choice = options[0].clone();
         s.answer(json!(choice));
-        s.hand("p1")
-            .into_iter()
-            .find(|card| card.def_id == choice)
-            .expect("the pick is in hand")
+        s.hand("p1").into_iter().find(|card| card.def_id == choice).expect("the pick is in hand")
     }
 
     #[test]
@@ -1652,10 +1525,7 @@ mod stinkyscape_c004_olivian_expanse_lights_up_in_hand_while_its_library_is_empt
         assert!(hand_glows(&s, &card));
         let pick = take_first(&mut s);
         assert_eq!(pick.cost_override, Some(0));
-        assert!(
-            !pick.memory.contains_key(WIN_ON_PLAY_KEY),
-            "the base face carries no win"
-        );
+        assert!(!pick.memory.contains_key(WIN_ON_PLAY_KEY), "the base face carries no win");
     }
 
     #[test]
@@ -1692,10 +1562,6 @@ mod stinkyscape_c004_olivian_expanse_lights_up_in_hand_while_its_library_is_empt
     fn r4189000_the_opponents_view_never_carries_the_flag() {
         let s = holding("r4189000-c004-theirs", false, json!([]), json!([]));
         assert!(hand_glows(&s, &s.card(EXPANSE).clone()));
-        assert!(
-            !serde_json::to_string(&s.view("p2"))
-                .unwrap()
-                .contains("conditionActive")
-        );
+        assert!(!serde_json::to_string(&s.view("p2")).unwrap().contains("conditionActive"));
     }
 }

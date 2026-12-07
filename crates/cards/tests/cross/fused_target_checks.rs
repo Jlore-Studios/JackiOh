@@ -20,11 +20,7 @@ fn craft(s: &mut Scenario, ingredients: [CardInstance; 2]) -> CardInstance {
     let mut sink = EngineSink::new(s.state_mut(), &mut events, &mut rng);
     let fused = subsystems::fuse::fuse(
         &mut sink,
-        FuseArgs {
-            ingredients: ingredients.to_vec(),
-            to_hand: Some(P1),
-            ..Default::default()
-        },
+        FuseArgs { ingredients: ingredients.to_vec(), to_hand: Some(P1), ..Default::default() },
     );
     match fused {
         Some(card) => card,
@@ -60,12 +56,8 @@ mod r102_a_fused_cards_declared_targets_keep_working_when_two_ingredients_define
             "seed": "fused-target-checks",
             "p1": { "hand": [KYS_CONSTANT, KYS_CONSTANT, HIT_JOB, ANCHOR], "mana": 10 },
         }));
-        let constants: Vec<CardInstance> = s
-            .hand(P1)
-            .iter()
-            .filter(|card| card.def_id == KYS_CONSTANT)
-            .cloned()
-            .collect();
+        let constants: Vec<CardInstance> =
+            s.hand(P1).iter().filter(|card| card.def_id == KYS_CONSTANT).cloned().collect();
         let (Some(first), Some(second)) = (constants.first().cloned(), constants.get(1).cloned()) else {
             panic!("setup: two KY's Constant in hand");
         };

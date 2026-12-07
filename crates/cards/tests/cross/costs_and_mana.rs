@@ -57,11 +57,7 @@ mod r65_one_cost_calculation_in_play_and_out_of_it {
                 },
                 "p2": { "hand": [STOCKPILE], "field": [MENACE], "library": LIBRARY },
             }));
-            let order = if radiant_first {
-                [true, false]
-            } else {
-                [false, true]
-            };
+            let order = if radiant_first { [true, false] } else { [false, true] };
             for radiant in order {
                 let card = s
                     .hand("p1")
@@ -88,11 +84,7 @@ mod r65_one_cost_calculation_in_play_and_out_of_it {
             },
             "p2": { "hand": [STOCKPILE], "field": [MENACE], "library": LIBRARY },
         }));
-        let shredder = s
-            .pile("p1", "library")
-            .into_iter()
-            .find(|c| c.def_id == SHREDDER)
-            .expect("setup");
+        let shredder = s.pile("p1", "library").into_iter().find(|c| c.def_id == SHREDDER).expect("setup");
         assert_eq!(mana::effective_cost(s.state(), &shredder, Default::default()), 1);
 
         s.play(CALL_TO_ARMS, json!({}));

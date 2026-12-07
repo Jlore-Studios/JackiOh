@@ -41,9 +41,7 @@ fn fixture_def(id: &str, type_: CardType) -> CardDef {
 }
 
 fn state_fixture(state: &mut GameState, id: &str, type_: CardType, script: Script) {
-    state
-        .transient_defs
-        .insert(id.to_string(), fixture_def(id, type_));
+    state.transient_defs.insert(id.to_string(), fixture_def(id, type_));
     register_fixture_script(id, script);
 }
 
@@ -106,10 +104,7 @@ fn act(state: &GameState, body: Value) -> ReduceResult {
 }
 
 fn p1_deck() -> Vec<String> {
-    (1..=DECK_SIZE + 1)
-        .map(|at| format!("core-{at:03}"))
-        .filter(|id| id != "core-021")
-        .collect()
+    (1..=DECK_SIZE + 1).map(|at| format!("core-{at:03}")).filter(|id| id != "core-021").collect()
 }
 
 fn p2_deck() -> Vec<String> {
@@ -117,11 +112,7 @@ fn p2_deck() -> Vec<String> {
 }
 
 fn game_args(seed: &str, decks: (Vec<String>, Vec<String>)) -> CreateGameArgs {
-    CreateGameArgs {
-        seed: seed.to_string(),
-        decks,
-        ..Default::default()
-    }
+    CreateGameArgs { seed: seed.to_string(), decks, ..Default::default() }
 }
 
 fn mode_answer(choice_id: &str, option: &str, player: PlayerId) -> Value {
@@ -140,11 +131,8 @@ mod r224_setup_waits_for_a_question {
     fn r224_r9_r151_r158_r265_the_question_a_replacement_draw_s_arrival_clause_asks_p1_is_not_overwritten_by_p2_s_mulligan_10_1()
      {
         register_all();
-        let mut state = begin_game(&create_game(&game_args(
-            "edge-r7-l7-mulligan",
-            (p1_deck(), p2_deck()),
-        )))
-        .state;
+        let mut state =
+            begin_game(&create_game(&game_args("edge-r7-l7-mulligan", (p1_deck(), p2_deck())))).state;
         assert_eq!(
             mulligan_prompt_for(&state, PlayerId::P1).map(|prompt| prompt.kind),
             Some(PromptKind::Mulligan)
@@ -157,46 +145,28 @@ mod r224_setup_waits_for_a_question {
             CardType::Spell,
             asking_on_arrival("the clause's question"),
         );
-        let asks = new_instance(
-            &mut state,
-            "edge-r7-l7-asks",
-            PlayerId::P1,
-            Zone::Library { player: PlayerId::P1 },
-        );
+        let asks =
+            new_instance(&mut state, "edge-r7-l7-asks", PlayerId::P1, Zone::Library { player: PlayerId::P1 });
         state.players.p1.library.insert(0, asks);
 
         let hand = ids(&state.players.p1.hand);
         let returned = must(hand.first().cloned(), "a card to return");
-        state = act(
-            &state,
-            json!({ "type": "mulligan", "keep": &hand[1..], "playerId": "p1" }),
-        )
-        .state;
+        state = act(&state, json!({ "type": "mulligan", "keep": &hand[1..], "playerId": "p1" })).state;
         assert_eq!(ids(&state.players.p1.hand), hand);
         let p2_hand = ids(&state.players.p2.hand);
         let p2_returned = must(p2_hand.first().cloned(), "a card p2 returns");
-        let result = act(
-            &state,
-            json!({ "type": "mulligan", "keep": &p2_hand[1..], "playerId": "p2" }),
-        );
+        let result = act(&state, json!({ "type": "mulligan", "keep": &p2_hand[1..], "playerId": "p2" }));
         state = result.state;
         // Both resolve in seat order (R265): p1's replacement's clause asked p1 (R151).
-        assert!(result.events.iter().any(|event| matches!(
-            event,
-            GameEvent::PromptOpened {
-                kind: Some(PromptKind::Mode),
-                ..
-            }
-        )));
+        assert!(
+            result
+                .events
+                .iter()
+                .any(|event| matches!(event, GameEvent::PromptOpened { kind: Some(PromptKind::Mode), .. }))
+        );
 
         let pending = must(state.pending.clone(), "an open prompt");
-        assert_eq!(
-            pending.player_id,
-            PlayerId::P1,
-            "open prompt: {} \"{}\"",
-            pending.kind,
-            pending.prompt
-        );
+        assert_eq!(pending.player_id, PlayerId::P1, "open prompt: {} \"{}\"", pending.kind, pending.prompt);
         assert_eq!(pending.kind, PromptKind::Mode);
         assert!(!state.players.p1.library.iter().any(|card| card.id == returned));
         assert_eq!(ids(&state.players.p2.hand), p2_hand);
@@ -221,45 +191,27 @@ mod r224_setup_waits_for_a_question {
             .collect();
         let mut game = create_game(&game_args("edge-r7-setup", (deck.clone(), deck)));
         let id = "edge-r7-asking";
-        state_fixture(
-            &mut game,
-            id,
-            CardType::Spell,
-            asking_on_arrival("the clause's question"),
-        );
+        state_fixture(&mut game, id, CardType::Spell, asking_on_arrival("the clause's question"));
         let count = game.players.p1.library.len();
         let fresh: Vec<CardInstance> = (0..count)
-            .map(|_| {
-                new_instance(
-                    &mut game,
-                    id,
-                    PlayerId::P1,
-                    Zone::Library { player: PlayerId::P1 },
-                )
-            })
+            .map(|_| new_instance(&mut game, id, PlayerId::P1, Zone::Library { player: PlayerId::P1 }))
             .collect();
         game.players.p1.library = fresh;
 
         let started = begin_game(&game);
         let asked: Option<String> = started.events.iter().find_map(|event| match event {
-            GameEvent::PromptOpened {
-                kind: Some(PromptKind::Mode),
-                choice_id: Some(choice_id),
-                ..
-            } => Some(choice_id.clone()),
+            GameEvent::PromptOpened { kind: Some(PromptKind::Mode), choice_id: Some(choice_id), .. } => {
+                Some(choice_id.clone())
+            }
             _ => None,
         });
-        assert!(
-            asked.is_some(),
-            "p1's opening draw reaches the card, whose clause asks"
-        );
+        assert!(asked.is_some(), "p1's opening draw reaches the card, whose clause asks");
 
         // R158: a draw a prompt interrupts stops there and owes the rest; §2.1's mulligan follows.
         let answered = started.events.iter().any(|event| match event {
-            GameEvent::PromptAnswered {
-                choice_id: Some(choice_id),
-                ..
-            } => asked.as_deref() == Some(choice_id.as_str()),
+            GameEvent::PromptAnswered { choice_id: Some(choice_id), .. } => {
+                asked.as_deref() == Some(choice_id.as_str())
+            }
             _ => false,
         });
         let still_open = asked.is_some()
@@ -296,10 +248,7 @@ mod r224_setup_waits_for_a_question {
         register_all();
         let begun = begin_game(&create_game(&game_args("r7-mulligan-ids", catalog_decks())));
         let opened_id: Option<String> = begun.events.iter().find_map(|event| match event {
-            GameEvent::PromptOpened {
-                choice_id: Some(choice_id),
-                ..
-            } => Some(choice_id.clone()),
+            GameEvent::PromptOpened { choice_id: Some(choice_id), .. } => Some(choice_id.clone()),
             _ => None,
         });
         assert!(opened_id.is_some());
@@ -314,10 +263,7 @@ mod r224_setup_waits_for_a_question {
         );
         assert_eq!(answered.error, None);
         let closed: Option<String> = answered.events.iter().find_map(|event| match event {
-            GameEvent::PromptAnswered {
-                choice_id: Some(choice_id),
-                ..
-            } => Some(choice_id.clone()),
+            GameEvent::PromptAnswered { choice_id: Some(choice_id), .. } => Some(choice_id.clone()),
             _ => None,
         });
         assert_eq!(closed, opened_id);
@@ -363,16 +309,9 @@ fn act_as(state: &GameState, player: PlayerId, body: Value) -> GameState {
 }
 
 fn keep_both(state: &GameState) -> GameState {
-    let next = act_as(
-        state,
-        PlayerId::P1,
-        json!({ "type": "mulligan", "keep": ids(&state.players.p1.hand) }),
-    );
-    act_as(
-        &next,
-        PlayerId::P2,
-        json!({ "type": "mulligan", "keep": ids(&next.players.p2.hand) }),
-    )
+    let next =
+        act_as(state, PlayerId::P1, json!({ "type": "mulligan", "keep": ids(&state.players.p1.hand) }));
+    act_as(&next, PlayerId::P2, json!({ "type": "mulligan", "keep": ids(&next.players.p2.hand) }))
 }
 
 mod r225_a_quickdraw_card_is_counted_as_the_draw_it_replaces {
@@ -393,28 +332,15 @@ mod r225_a_quickdraw_card_is_counted_as_the_draw_it_replaces {
         for state in [&with_power, &without] {
             assert_eq!(state.turn, 1);
             assert_eq!(state.active, PlayerId::P1);
-            assert_eq!(
-                view_for(state, PlayerId::P1).opponent.hand,
-                HandView::Count { count: 5 }
-            );
+            assert_eq!(view_for(state, PlayerId::P1).opponent.hand, HandView::Count { count: 5 });
             let hand = view_for(state, PlayerId::P1).you.hand;
             assert!(matches!(&hand, HandView::Cards(cards) if cards.iter().any(|card| card.def_id == VOID)));
         }
-        assert!(
-            with_power
-                .players
-                .p2
-                .hand
-                .iter()
-                .any(|card| card.def_id == HEROIC_POWER)
-        );
+        assert!(with_power.players.p2.hand.iter().any(|card| card.def_id == HEROIC_POWER));
 
         // §2.1: p2's hand is 4 cards either way (§9.1). The Void's cost counts draws (R55): were Quickdraw no
         // draw, p1's cost would reveal it; R225 counts it as the draw it replaces.
-        same_view(
-            &view_for(&with_power, PlayerId::P1),
-            &view_for(&without, PlayerId::P1),
-        );
+        same_view(&view_for(&with_power, PlayerId::P1), &view_for(&without, PlayerId::P1));
     }
 }
 
@@ -423,9 +349,7 @@ mod r225_a_quickdraw_card_is_counted_as_the_draw_it_replaces {
 const ASKING: &str = "r8-l10-asks";
 
 fn asking(state: &mut GameState) {
-    state
-        .transient_defs
-        .insert(ASKING.to_string(), fixture_def(ASKING, CardType::Spell));
+    state.transient_defs.insert(ASKING.to_string(), fixture_def(ASKING, CardType::Spell));
     let script = asking_on_arrival("the clause's question");
     register_fixture_script(ASKING, script);
 }
@@ -438,12 +362,7 @@ mod r225_r224_a_quickdraw_card_is_dealt_as_the_last_opening_draw {
     fn paused_deal(seed: &str, p2_last: &str) -> GameState {
         let mut game = create_game(&game_args(seed, (owned(&QD_P1_DECK), p2_qd_deck(p2_last))));
         asking(&mut game);
-        let card = new_instance(
-            &mut game,
-            ASKING,
-            PlayerId::P1,
-            Zone::Library { player: PlayerId::P1 },
-        );
+        let card = new_instance(&mut game, ASKING, PlayerId::P1, Zone::Library { player: PlayerId::P1 });
         game.players.p1.library[0] = card;
         begin_game(&game).state
     }
@@ -498,26 +417,13 @@ mod r225_r224_a_quickdraw_card_is_dealt_as_the_last_opening_draw {
 
         for state in [&with_power, &without] {
             assert_eq!(mulligan_owed(state), vec![PlayerId::P1, PlayerId::P2]);
-            assert_eq!(
-                view_for(state, PlayerId::P1).opponent.hand,
-                HandView::Count { count: 4 }
-            );
+            assert_eq!(view_for(state, PlayerId::P1).opponent.hand, HandView::Count { count: 4 });
         }
-        assert!(
-            with_power
-                .players
-                .p2
-                .hand
-                .iter()
-                .any(|card| card.def_id == HEROIC_POWER)
-        );
+        assert!(with_power.players.p2.hand.iter().any(|card| card.def_id == HEROIC_POWER));
 
         // The deal's events reach p1's view redacted: R225 reports a Quickdraw card as a draw, so it does not stand out.
         assert_eq!(types_of(&without), types_of(&with_power));
-        same_view(
-            &view_for(&with_power, PlayerId::P1),
-            &view_for(&without, PlayerId::P1),
-        );
+        same_view(&view_for(&with_power, PlayerId::P1), &view_for(&without, PlayerId::P1));
     }
 
     /// p1's deck is DECK_SIZE - 1 cards plus #98 Heroic Power (Quickdraw) or #99; the asking card is p1's.
@@ -526,12 +432,7 @@ mod r225_r224_a_quickdraw_card_is_dealt_as_the_last_opening_draw {
         p1.push(p1_last.to_string());
         let mut game = create_game(&game_args(seed, (p1, p2_qd_deck(CRAFT))));
         asking(&mut game);
-        let card = new_instance(
-            &mut game,
-            ASKING,
-            PlayerId::P1,
-            Zone::Library { player: PlayerId::P1 },
-        );
+        let card = new_instance(&mut game, ASKING, PlayerId::P1, Zone::Library { player: PlayerId::P1 });
         game.players.p1.library[0] = card;
         begin_game(&game).state
     }
@@ -545,13 +446,7 @@ mod r225_r224_a_quickdraw_card_is_dealt_as_the_last_opening_draw {
         while at < 400 && seed.is_none() {
             let candidate = format!("r8-l10-own-deal-{at}");
             let state = paused_own_deal(&candidate, CRAFT);
-            let hand: Vec<&str> = state
-                .players
-                .p1
-                .hand
-                .iter()
-                .map(|card| card.def_id.as_str())
-                .collect();
+            let hand: Vec<&str> = state.players.p1.hand.iter().map(|card| card.def_id.as_str()).collect();
             if state.pending.as_ref().map(|pending| pending.kind) == Some(PromptKind::Mode)
                 && hand.join(",") == ASKING
             {
@@ -564,40 +459,18 @@ mod r225_r224_a_quickdraw_card_is_dealt_as_the_last_opening_draw {
         let without = paused_own_deal(&found, CRAFT);
 
         for state in [&with_power, &without] {
-            assert_eq!(
-                state.pending.as_ref().map(|pending| pending.kind),
-                Some(PromptKind::Mode)
-            );
-            assert_eq!(
-                state.pending.as_ref().map(|pending| pending.player_id),
-                Some(PlayerId::P1)
-            );
+            assert_eq!(state.pending.as_ref().map(|pending| pending.kind), Some(PromptKind::Mode));
+            assert_eq!(state.pending.as_ref().map(|pending| pending.player_id), Some(PlayerId::P1));
             assert_eq!(state.players.p2.hand.len(), 0);
         }
         assert_eq!(
-            with_power
-                .players
-                .p1
-                .hand
-                .iter()
-                .map(|card| card.def_id.clone())
-                .collect::<Vec<_>>(),
+            with_power.players.p1.hand.iter().map(|card| card.def_id.clone()).collect::<Vec<_>>(),
             vec![ASKING.to_string()]
         );
-        assert!(
-            with_power
-                .players
-                .p1
-                .library
-                .iter()
-                .any(|card| card.def_id == HEROIC_POWER)
-        );
+        assert!(with_power.players.p1.library.iter().any(|card| card.def_id == HEROIC_POWER));
 
         // p2 may count p1's hand and library (§10.8), but not p1's Quickdraw: it waits for the last opening draw (R225).
-        same_view(
-            &view_for(&with_power, PlayerId::P2),
-            &view_for(&without, PlayerId::P2),
-        );
+        same_view(&view_for(&with_power, PlayerId::P2), &view_for(&without, PlayerId::P2));
     }
 }
 
@@ -606,19 +479,12 @@ mod r225_r224_a_quickdraw_card_is_dealt_as_the_last_opening_draw {
 /// `player` returns its first opening card, so R9's replacement draw takes the top card (§2.1).
 fn mulligan_one(state: &GameState, player: PlayerId) -> GameState {
     let hand = ids(&state.players[player].hand);
-    act(
-        state,
-        json!({ "type": "mulligan", "keep": &hand[1..], "playerId": player }),
-    )
-    .state
+    act(state, json!({ "type": "mulligan", "keep": &hand[1..], "playerId": player })).state
 }
 
 fn keep_all(state: &GameState, player: PlayerId) -> GameState {
-    act(
-        state,
-        json!({ "type": "mulligan", "keep": ids(&state.players[player].hand), "playerId": player }),
-    )
-    .state
+    act(state, json!({ "type": "mulligan", "keep": ids(&state.players[player].hand), "playerId": player }))
+        .state
 }
 
 fn end_turns_through(state: &GameState, turn: i32) -> GameState {
@@ -680,22 +546,14 @@ mod r155_r241_a_card_setup_casts_belongs_to_no_turn_of_its_caster_s_2_1_6_2 {
             if seat == PlayerId::P1 {
                 state = keep_all(&state, PlayerId::P2);
             }
-            assert!(
-                state.players[seat]
-                    .graveyard
-                    .iter()
-                    .any(|card| card.id == boomerang.id)
-            );
+            assert!(state.players[seat].graveyard.iter().any(|card| card.id == boomerang.id));
             assert_eq!(state.turn, 1);
 
             state = end_turns_through(&state, if seat == PlayerId::P1 { 1 } else { 2 });
             assert_eq!(state.result, None);
 
             // R155: a Spell played outside its controller's turn stays in the graveyard; setup is turn 0 (§2.1, §2.2).
-            let in_hand = state.players[seat]
-                .hand
-                .iter()
-                .any(|card| card.id == boomerang.id);
+            let in_hand = state.players[seat].hand.iter().any(|card| card.id == boomerang.id);
             assert!(
                 !in_hand,
                 "{seat}'s Spell cast during its mulligan came back to hand at the end of its first turn"
@@ -707,11 +565,8 @@ mod r155_r241_a_card_setup_casts_belongs_to_no_turn_of_its_caster_s_2_1_6_2 {
     fn r241_an_end_of_turn_clause_armed_by_a_spell_p1_s_mulligan_casts_does_not_exile_p1_s_hand_at_the_end_of_turn_1()
      {
         register_all();
-        let mut state = begin_game(&create_game(&game_args(
-            "edge-r10-setup-exile",
-            (p1_deck(), p2_deck()),
-        )))
-        .state;
+        let mut state =
+            begin_game(&create_game(&game_args("edge-r10-setup-exile", (p1_deck(), p2_deck())))).state;
         assert_eq!(mulligan_owed(&state), vec![PlayerId::P1, PlayerId::P2]);
 
         let id = "edge-r10-setup-late-exile";
@@ -734,12 +589,7 @@ mod r155_r241_a_card_setup_casts_belongs_to_no_turn_of_its_caster_s_2_1_6_2 {
                 ..cast_on_setup_arrival()
             },
         );
-        let cod = new_instance(
-            &mut state,
-            id,
-            PlayerId::P1,
-            Zone::Library { player: PlayerId::P1 },
-        );
+        let cod = new_instance(&mut state, id, PlayerId::P1, Zone::Library { player: PlayerId::P1 });
         state.players.p1.library.insert(0, cod.clone());
 
         state = mulligan_one(&state, PlayerId::P1);
@@ -774,11 +624,8 @@ mod r151_r113_a_start_of_game_clause_that_asks_at_2_1_step_4 {
     fn r151_r113_a_start_of_game_clause_that_asks_holds_the_rest_of_setup_and_turn_1_until_it_is_answered_2_1_9_3()
      {
         register_all();
-        let mut state = begin_game(&create_game(&game_args(
-            "edge-r10-setup-start-asks",
-            (p1_deck(), p2_deck()),
-        )))
-        .state;
+        let mut state =
+            begin_game(&create_game(&game_args("edge-r10-setup-start-asks", (p1_deck(), p2_deck())))).state;
         // "Start of game: choose one; …", at the library's bottom, which no draw reaches: §2.1 step 4 runs it too.
         let id = "edge-r10-setup-start-asks";
         state_fixture(
@@ -800,12 +647,7 @@ mod r151_r113_a_start_of_game_clause_that_asks_at_2_1_step_4 {
                 ..Script::default()
             },
         );
-        let card = new_instance(
-            &mut state,
-            id,
-            PlayerId::P1,
-            Zone::Library { player: PlayerId::P1 },
-        );
+        let card = new_instance(&mut state, id, PlayerId::P1, Zone::Library { player: PlayerId::P1 });
         state.players.p1.library.push(card);
 
         state = keep_all(&state, PlayerId::P1);
