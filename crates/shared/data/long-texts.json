@@ -502,6 +502,273 @@
       "radiant": {
         "en": "At the end of each of your turns, Buff 2 different random cards in your hand."
       }
+    },
+    "meditative-007": {
+      "base": {
+        "en": "Tribute 1.\nAt the start of each of your turns, before you draw, in this order: heal your hero and each of your Units by {heal}; draw {draw}; every card then in your hand, the one just drawn included, costs ({discount}) less from then on; then deal {damage} damage to the enemy hero and to every enemy Unit, each hit on its own."
+      }
+    },
+    "meditative-008": {
+      "base": {
+        "en": "This keeps an Ascent level, which starts at 0 and counts how many times this card has been played, a Cast included. It costs as much as its level. When you play it, you gain only its current level's effect, then the level goes up by 1.\nAt the end of the turn you play this, it returns from your graveyard to your hand; with a full hand, it burns.\nAscent 0: heal your hero by {heal}.\nAscent 1: deal {damage} damage to any Unit or hero.\nAscent 2: draw {draw}.\nAscent 3: your opponent discards {discards|random card|random cards}.\nAscent 4: exile {exiles|random enemy permanent|random enemy permanents}.\nAscent 5: add {adds|random Radiant card|random Radiant cards} to your hand. They cost (0).\nAscent 6 to 9: the climb; nothing happens.\nAscent 10 or higher: you win the game."
+      },
+      "radiant": {
+        "en": "This keeps an Ascent level, which starts at 0 and counts how many times this card has been played, a Cast included. It costs its level minus 1, never less than (0). When you play it, you gain only its current level's effect, then the level goes up by 1.\nAt the end of the turn you play this, it returns from your graveyard to your hand; with a full hand, it burns.\nAscent 0: heal your hero by {heal}.\nAscent 1: deal {damage} damage to any Unit or hero.\nAscent 2: draw {draw}.\nAscent 3: your opponent discards {discards|random card|random cards}.\nAscent 4: exile {exiles|random enemy permanent|random enemy permanents}.\nAscent 5: add {adds|random Radiant card|random Radiant cards} to your hand. They cost (0).\nAscent 6 to 9: the climb; nothing happens.\nAscent 10 or higher: you win the game."
+      }
+    },
+    "meditative-013": {
+      "base": {
+        "en": "Armor 2.\nAt the end of each of your turns, deal {damage} damage to the enemy hero. Then this card's damage goes up by {growth} for good, even when Armor took the hit; it keeps the increase in every zone."
+      },
+      "radiant": {
+        "en": "Armor 4.\nAt the end of each of your turns, deal {damage} damage to the enemy hero. Then this card's damage goes up by {growth} for good, even when Armor took the hit; it keeps the increase in every zone."
+      }
+    },
+    "meditative-014": {
+      "base": {
+        "en": "Draw {draws|card|cards} from your deck whose index, the card's number in its set shown when you inspect it, is a prime number (2, 3, 5, 7, 11 and so on), the topmost matches first. The index is never a position in your deck, and tokens never count."
+      },
+      "radiant": {
+        "en": "Draw every card in your deck whose index, the card's number in its set shown when you inspect it, is a prime number (2, 3, 5, 7, 11 and so on). With a full hand, the extra cards burn. The index is never a position in your deck, and tokens never count."
+      }
+    },
+    "meditative-016": {
+      "base": {
+        "en": "At the end of each of your turns, summon {traps|random Trap|random Traps}, picked from the Traps and Field Traps of every set, face-down into your backrow. With no open backrow zone, nothing is summoned."
+      }
+    },
+    "meditative-019": {
+      "base": {
+        "en": "Overload ({loss}), then ({lossAfter}): at the start of your next turn you get {loss} less mana, and at the start of your turn after that, {lossAfter} less, never below 0. An extra turn you take next counts as your next turn.\nYour hero gains {armor} Armor. Add a Temporal Rift to your hand."
+      },
+      "radiant": {
+        "en": "Overload ({loss}), then ({lossAfter}): at the start of your next turn you get {loss} less mana, and at the start of your turn after that, {lossAfter} less, never below 0. An extra turn you take next counts as your next turn.\nYour hero gains {armor} Armor. Add a Radiant Temporal Rift to your hand."
+      }
+    },
+    "meditative-021": {
+      "base": {
+        "en": "{chance}% chance: steal your opponent's hand. Every card in it moves to your hand and becomes yours; with a full hand, the extra cards burn.\nEmbiggened (+1): Lucky 2.\nAt the end of the turn you cast this, add a new API Key Fishing to your hand; this one stays in your graveyard."
+      },
+      "radiant": {
+        "en": "{chance}% chance: steal your opponent's hand. Every card in it moves to your hand and becomes yours; with a full hand, the extra cards burn.\nEmbiggened (+1): Lucky 2.\nAt the end of the turn you cast this, add a new Radiant API Key Fishing to your hand; this one stays in your graveyard."
+      }
+    },
+    "meditative-026": {
+      "base": {
+        "en": "Aura: at the start of a turn, a player's mana is not refilled: it is set to 0, plus any mana an effect gave them for that turn, though their maximum mana still grows. Mana from other effects still works.\nAt the end of each of your turns, summon a Mana Well into every empty, unlocked backrow zone on both sides, each owned by the player whose zone it is."
+      },
+      "radiant": {
+        "en": "Aura: at the start of a turn, a player's mana is not refilled: it is set to 0, plus any mana an effect gave them for that turn, though their maximum mana still grows. Mana from other effects still works.\nAt the end of each of your turns, summon a Mana Well into every empty, unlocked backrow zone on both sides, each owned by the player whose zone it is. Yours are Radiant."
+      }
+    },
+    "meditative-027": {
+      "base": {
+        "en": "At the end of each of your turns, unlock a random Locked zone on either side. If you do, add {coins|Coin|Coins} to your hand."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, unlock a random Locked zone on either side. If you do, add {coins|Coin|Coins} to your hand. If no zone on either side is Locked, Lock a random enemy zone instead."
+      }
+    },
+    "meditative-029": {
+      "base": {
+        "en": "Cry: Place {counters|Plague Counter|Plague Counters} on this.\nAt the end of each of your turns, remove a Plague Counter from this to shuffle {curses|Ancient Curse|Ancient Curses} into your opponent's deck. With no counter on this, nothing happens."
+      }
+    },
+    "meditative-030": {
+      "base": {
+        "en": "At the end of each of your turns, if your opponent's most expensive permanent costs more than yours, this one counting for you, your opponent gains control of this. Otherwise, shuffle a Love Bomb into your deck. If they have no open Unit zone for it, it stays with you and nothing else happens."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, if your opponent's most expensive permanent costs more than yours, this one counting for you, and their deck holds more cards than yours, your opponent gains control of this. Otherwise, shuffle a Radiant Love Bomb into your deck. If they have no open Unit zone for it, it stays with you and nothing else happens."
+      }
+    },
+    "meditative-038": {
+      "base": {
+        "en": "At the start of each of your turns, add a random Radiant card with the KY or CN tag to your hand."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, add a random Radiant card with the KY or CN tag to your hand. It costs ({setCost})."
+      }
+    },
+    "meditative-039-3": {
+      "base": {
+        "en": "Deal {damage} damage to any Unit or hero."
+      }
+    },
+    "meditative-039-5": {
+      "base": {
+        "en": "Evasive, Can't attack.\nAt the end of each of your turns, Allure every enemy Unit. At the start of your next turn, you steal each Allured Unit still under your opponent's control; any you have no room for die of heartbreak (they are destroyed).\nYou summon this when your Jade Counter reaches 5."
+      },
+      "radiant": {
+        "en": "Evasive.\nAt the end of each of your turns, Allure every enemy Unit. At the start of your next turn, you steal each Allured Unit still under your opponent's control; any you have no room for die of heartbreak (they are destroyed).\nWhen your Jade Counter reaches 10, every Jade Beauty you control becomes Radiant, or a Radiant one is summoned for you if you control none."
+      }
+    },
+    "meditative-040": {
+      "base": {
+        "en": "Aura: while this is on the field, every card has an element (水, 木, 火, 金 or 土), shown on it. Each face-up card either player plays is judged against the last card that player played. If the last card's element generates the new one (木→火→土→金→水→木), the new card becomes Radiant. If it overcomes the new one (木→土→水→火→金→木), the new card gets Brittle and, once it resolves, that player's hero takes damage. Otherwise, and on a player's first play, nothing happens. Traps and cards set face-down are not judged.\nCry: Add an Auspicious Rock to your hand.\nActivate: Add an Auspicious Rock to your hand.\nThis shows your last element and your opponent's last element."
+      },
+      "radiant": {
+        "en": "Aura: while this is on the field, every card has an element (水, 木, 火, 金 or 土), shown on it. Each face-up card either player plays is judged against the last card that player played. If the last card's element generates the new one (木→火→土→金→水→木) and the player is you, the new card becomes Radiant. If it overcomes the new one (木→土→水→火→金→木) and the player is your opponent, the new card gets Brittle and, once it resolves, their hero takes heavy damage. Otherwise, and on a player's first play, nothing happens. Traps and cards set face-down are not judged.\nCry: Add a Radiant Auspicious Rock to your hand.\nActivate: Add a Radiant Auspicious Rock to your hand.\nThis shows your last element and your opponent's last element."
+      }
+    },
+    "meditative-041": {
+      "base": {
+        "en": "At the start of each of your turns, add an Auspicious Rock and a random CN card to your hand."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, add a Radiant Auspicious Rock and a random Radiant CN card to your hand."
+      }
+    },
+    "meditative-042": {
+      "base": {
+        "en": "Open a night market: a stall of three different random CN cards, two Auspicious Rocks and one random AI generated card, each priced in yuan by its cost and rarity. You have {yuan} yuan. Buy the cards you can afford into your hand, one at a time, until you leave or can buy nothing more; with a full hand you can buy nothing. Unspent yuan is lost."
+      },
+      "radiant": {
+        "en": "Open a night market: a stall of three different random CN cards, two Auspicious Rocks and one random AI generated card, each priced in yuan by its cost and rarity. You have {yuan} yuan. Buy the cards you can afford into your hand, one at a time, until you leave or can buy nothing more; with a full hand you can buy nothing. You may also barter any number of cards from your hand: each is exiled and its price is added to your yuan, double for a Radiant card. Unspent yuan is lost."
+      }
+    },
+    "meditative-043": {
+      "base": {
+        "en": "X is the mana you pay for this, chosen as you play it, from 1 up to your current mana. Add X Auspicious Rocks to your hand; with a full hand, the extras burn."
+      },
+      "radiant": {
+        "en": "X is the mana you pay for this, chosen as you play it, from 1 up to your current mana. Add X Radiant Auspicious Rocks to your hand; with a full hand, the extras burn."
+      }
+    },
+    "meditative-047": {
+      "base": {
+        "en": "Activate: Fuse a random enemy Unit on the field that isn't Immutable into this. This keeps its zone and damage and gains that Unit's stats, keywords, tags and text; the eaten Unit is gone, with no Death. Then Freeze this, and Freeze it again at the start of your next turn. After you use this, you can't use it again during your next turn."
+      },
+      "radiant": {
+        "en": "Activate: Fuse a random enemy Unit on the field that isn't Immutable into this. This keeps its zone and damage and gains that Unit's stats, keywords, tags and text; the eaten Unit is gone, with no Death."
+      }
+    },
+    "meditative-049-2": {
+      "base": {
+        "en": "Can't attack. This is always in Attack Position.\nAt the start of each of your turns, deal {damage} damage to each Unit beside this on your side that isn't a Yile's Virus, then to your hero. \"You\" is the player who controls this, usually the opponent of the card that summoned it.\nActivate: Destroy this.\nDeath: Discard {discards|random card|random cards} from your hand."
+      }
+    },
+    "meditative-049-3": {
+      "base": {
+        "en": "Can't attack.\nAt the start of each of your turns, every enemy Unit attacks this, one after another in the order of their lanes, even those that can't attack. The attacks stop once this leaves the field.\nAfter this is attacked: Nerf the attacker, if it is still on the field."
+      },
+      "radiant": {
+        "en": "Can't attack.\nAt the start of each of your turns, every enemy Unit attacks this, one after another in the order of their lanes, even those that can't attack. The attacks stop once this leaves the field.\nAfter this is attacked: Nerf the attacker {times|time|times}, if it is still on the field."
+      }
+    },
+    "meditative-050": {
+      "base": {
+        "en": "Add to your hand a new copy of the card with the highest win rate in the card statistics the game started with. CN Tech itself, tokens and cards with too few games don't count. If no card qualifies, add a random card instead."
+      },
+      "radiant": {
+        "en": "Add to your hand a new copy of the card with the highest win rate in the card statistics the game started with. CN Tech itself, tokens and cards with too few games don't count. If no card qualifies, add a random card instead. It is Radiant."
+      }
+    },
+    "meditative-054": {
+      "base": {
+        "en": "Cry: Choose The Coin or Warhero Tokens: this prints that card. If this reaches the field without its Cry, it prints The Coin.\nAt the end of each of your turns, shuffle a new copy of the printed card into your opponent's deck. Then flip a coin for your own copy: on heads, put it in your hand; on tails, shuffle it into your deck."
+      },
+      "radiant": {
+        "en": "Lucky 1.\nCry: Choose Radiant The Coin or Radiant Warhero Tokens: this prints that card. If this reaches the field without its Cry, it prints Radiant The Coin.\nAt the end of each of your turns, shuffle a new copy of the printed card into your opponent's deck. Then flip a coin for your own copy: on heads, put it in your hand; on tails, shuffle it into your deck."
+      }
+    },
+    "meditative-057": {
+      "base": {
+        "en": "Combo: Return to your hand the card you played just before this one this turn. From your graveyard or exile it moves to your hand; if it is a permanent you control, it is Bounced; anywhere else, nothing happens. With a full hand, it burns."
+      },
+      "radiant": {
+        "en": "Combo: Return to your hand the card you played just before this one this turn, and make it Radiant. From your graveyard or exile it moves to your hand; if it is a permanent you control, it is Bounced; anywhere else, nothing happens. With a full hand, it burns."
+      }
+    },
+    "meditative-060": {
+      "base": {
+        "en": "At the end of each of your turns, cast {casts|random Human, Book, CN or AI generated card|random Human, Book, CN or AI generated cards}, its choices made at random. It counts as your play.\nOnce {deaths} of your Units have died since this entered the field, Tribute this."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, cast {casts|random Radiant Human, Book, CN or AI generated card|random Radiant Human, Book, CN or AI generated cards}, its choices made at random. It counts as your play.\nOnce {deaths} of your Units have died since this entered the field, Tribute this."
+      }
+    },
+    "meditative-061": {
+      "base": {
+        "en": "At the end of each of your turns, Buff the Unit in the next lane to the right of this, on your side, {times|time|times}. With no Unit there, nothing happens."
+      }
+    },
+    "meditative-063": {
+      "base": {
+        "en": "At the end of each of your turns, summon {units|random Unit|random Units} from your hand onto your field, without its Cry."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, summon {units|random Unit|random Units} from your hand onto your field, without its Cry, and make it Radiant."
+      }
+    },
+    "meditative-067": {
+      "base": {
+        "en": "Equip.\nAt the end of each of your turns, shuffle {bombs|Love Bomb|Love Bombs} into your deck. Once this is fused into a Unit by Equip, that Unit does this."
+      }
+    },
+    "meditative-074": {
+      "base": {
+        "en": "Costs ({discount}) less for each card in your hand, this one included.\nAt the end of each of your turns, if your hand is full, make this Radiant."
+      },
+      "radiant": {
+        "en": "Costs ({discount}) less for each card in your hand, this one included.\nAt the end of each of your turns, if your hand is full, this gains +{buff}/+{buff}."
+      }
+    },
+    "meditative-080": {
+      "base": {
+        "en": "Indestructible, Immutable, Untributable.\nAt the end of each of your turns, draw 3 cards, one at a time. Each card those draws put in your hand costs ({discount}) less."
+      },
+      "radiant": {
+        "en": "Indestructible, Immutable.\nActivate: Exile this.\nAt the end of each of your turns, draw 3 cards, one at a time. Each card those draws put in your hand costs ({discount}) less."
+      }
+    },
+    "meditative-085": {
+      "base": {
+        "en": "At the start of each of your turns, add {books|Book of Buff|Books of Buff} or {books|Book of Nerf|Books of Nerf} to your hand, which one picked at random."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, add {books|Radiant Book of Buff|Radiant Books of Buff} or {books|Radiant Book of Nerf|Radiant Books of Nerf} to your hand, which one picked at random."
+      }
+    },
+    "meditative-087": {
+      "base": {
+        "en": "While this is in your deck: after you play a card with a tribal tag (Human, Felinor, KY, CN or Jlockeed), summon this from your deck.\nAt the end of each of your turns, Buff {cards|random card|random cards} in your hand."
+      },
+      "radiant": {
+        "en": "While this is in your deck: after you play a card with a tribal tag (Human, Felinor, KY, CN or Jlockeed), summon this from your deck.\nAt the end of each of your turns, Buff {cards|random card|random cards} in your hand, then Buff each Unit adjacent to this."
+      }
+    },
+    "meditative-089": {
+      "base": {
+        "en": "Aura: Credit line {credit}: you can spend mana you don't have, owing up to {credit} at once. You repay it as Overload over your next {instalments|turn|turns}, split as evenly as possible and taken off each of those turns' mana refills. The debt stays even if this leaves the field.\nAt the end of each of your turns, the turn you play this included, Tribute this if you borrowed no mana that turn."
+      },
+      "radiant": {
+        "en": "Aura: Credit line {credit}: you can spend mana you don't have, owing up to {credit} at once. You repay it as Overload over your next {instalments|turn|turns}, split as evenly as possible and taken off each of those turns' mana refills. The debt stays even if this leaves the field."
+      }
+    },
+    "meditative-091": {
+      "base": {
+        "en": "Tribute 1, Rush, Windfury.\nEach time this would attack, a random Unit from your hand is summoned into your leftmost open Unit zone, without its Cry, and makes that attack on the same target instead; this neither strikes nor is struck. If the summoned Unit survives the combat, it is Bounced back to your hand. With no Unit in your hand or no open zone, this makes the attack as usual.\nDeath: Shuffle a Windfurious Prime into your deck."
+      },
+      "radiant": {
+        "en": "Tribute 1, Rush, Windfury.\nEach time this would attack, a random Unit from your hand is summoned into your leftmost open Unit zone, without its Cry, and makes that attack on the same target instead; this neither strikes nor is struck. The summoned Unit stays on the field. With no Unit in your hand or no open zone, this makes the attack as usual.\nDeath: Shuffle a Radiant Windfurious Prime into your deck."
+      }
+    },
+    "meditative-097": {
+      "base": {
+        "en": "Discover a building: choose one of three different random cards from Empty Plot, Wishing Well, School, Mega Church, Bunker, University, The Great Wall, Prison and Jlockeed's Headquarters, and add it to your hand."
+      },
+      "radiant": {
+        "en": "Discover a Radiant building: choose one of three different random cards from Empty Plot, Wishing Well, School, Mega Church, Bunker, University, The Great Wall, Prison and Jlockeed's Headquarters, and add it to your hand, Radiant."
+      }
+    },
+    "meditative-102": {
+      "base": {
+        "en": "Lucky 1.\nCry: Draw 1 or 2 cards, the number rolled at random. Then add a random amount from 1 to 2 to your Jade Counter. Lucky favors the higher result in both rolls."
+      },
+      "radiant": {
+        "en": "Lucky 2.\nCry: Draw 1 or 2 cards, the number rolled at random. Then add a random amount from 1 to 4 to your Jade Counter. Lucky favors the higher result in both rolls."
+      }
     }
   }
 }
