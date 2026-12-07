@@ -233,15 +233,19 @@ fn main() {
         .iter()
         .map(|(id, entry)| {
             let entry = object(entry);
-            if let Some(key) = entry.keys().find(|key| !matches!(key.as_str(), "base" | "radiant")) {
+            if let Some(key) = entry
+                .keys()
+                .find(|key| !matches!(key.as_str(), "base" | "radiant"))
+            {
                 panic!("long-texts.json {id}: {key} is no face");
             }
             let base = entry
                 .get("base")
                 .unwrap_or_else(|| panic!("long-texts.json {id}: no base words"));
-            let radiant = entry
-                .get("radiant")
-                .map_or_else(|| "None".to_string(), |value| format!("Some({})", words(id, value)));
+            let radiant = entry.get("radiant").map_or_else(
+                || "None".to_string(),
+                |value| format!("Some({})", words(id, value)),
+            );
             format!("({}, ({}, {radiant}))", lit(id), words(id, base))
         })
         .collect();
