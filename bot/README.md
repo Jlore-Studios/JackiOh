@@ -734,7 +734,7 @@ The bot spends whichever of your subscriptions is free. They are listed in
 |---|---|---|---|---|
 | `claude-1` | Claude Code, `opus` at `xhigh` (fix passes at `high`), and `sonnet` at `high` (medium; [the Sonnet effort test](#the-sonnet-effort-test)) | the secret `CLAUDE_CODE_OAUTH_TOKEN` (the one the bot always had) | 21:00–07:00, and outside it while under 40% of 5 hours (`off_hours`) | all of 5 hours (100%) in its hours, no weekly cap |
 | `claude-2` | the same as claude-1, with `sonnet` at `xhigh` | the secret `CLAUDE_CODE_OAUTH_TOKEN_2` | any time | 90% of 5 hours, 90% of the week; switched off from 2026-11-17 (`off_from`), the wake's ping aside |
-| `claude-3` | the same as claude-1, with `sonnet` at `xhigh` | the secret `CLAUDE_CODE_OAUTH_TOKEN_3` | any time | none: until it refuses |
+| `claude-3` | the same as claude-1, with `sonnet` at `xhigh` | the secret `CLAUDE_CODE_OAUTH_TOKEN_3` | any time | 50% of 5 hours until 2026-12-11 14:00 America/Chicago, when [`claude-3-cap.yml`](../.github/workflows/claude-3-cap.yml) reverts the cap; then none: until it refuses |
 | `claude-4` | the same as claude-1, with `sonnet` at `xhigh` | the secret `CLAUDE_CODE_OAUTH_TOKEN_4` | any time: 03:00–15:00 up to its cap, and outside it while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
 | `claude-5` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_5` | any time | 40% of 5 hours, 60% of the week; from Sunday 17:00 until its week resets on Monday at 09:00 UTC, 80% of 5 hours, 90% of the week and its sessions' last hours up to 90% (`late_week`); never past 90% of either (`hard_cap`); switched off from 2026-11-17 (`off_from`), the wake's ping aside |
 | `claude-6` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_6` | any time: 03:00–15:00 up to its cap, and outside it while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
@@ -842,7 +842,7 @@ once its secret is in `providers.SecretNames` and the workflow's `HARNESS_SECRET
     `off_hours` one, raised in its late week, lifted in its session's last hour): above 50% it
     holds up to 2 runs, at 50% or under 1, and with no 5-hour cap 2; a session's last hour, while
     `last_hour` lifts the cap, counts as above 50%. So claude-1 has 2 in its hours (100%) and 1
-    outside them (40%); claude-2 2 (90%); claude-3 2 (no cap); claude-4 and claude-6 2 from 03:00
+    outside them (40%); claude-2 2 (90%); claude-3 1 (50%) until 2026-12-11 14:00, then 2 (no cap); claude-4 and claude-6 2 from 03:00
     to 15:00 (70%) and 1 outside (50%); claude-5 1 (40%) and 2 in its late week (80%); claude-7 2
     from 01:00 to 10:00 (70%) and 1 outside (50%); claude-8 2 (85%). Every other subscription
     has its own `lanes` (Muse four, on one login), and Squishy's `providers.json` has no rule, so
@@ -976,7 +976,7 @@ takes it first (medium items go to the medium models first; hard items go only t
 models). One lane, one owner (#725, #2748): an item stays with the subscription that owns it, the
 one that planned it or took it up last, when that one can build it ([Ownership and the
 hold](#ownership-and-the-hold)). Inside a tier, after the
-load balancer (below), the owner's order holds: spend claude-3 (any hour, no caps), claude-7
+load balancer (below), the owner's order holds: spend claude-3 (any hour, no caps; 50% of its 5-hour session until 2026-12-11 14:00), claude-7
 (held to half its 5-hour session from 10:00 to 01:00 and to 70% of it from 01:00 to 10:00, with
 no weekly cap), claude-8 (any hour, up to 85% of its 5-hour session, no weekly cap) and
 claude-1 first, up to their caps; then claude-4, claude-6 and
