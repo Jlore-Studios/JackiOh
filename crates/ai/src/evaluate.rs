@@ -452,9 +452,7 @@ fn priced_entry<'a, T: HullKeyed>(state: &GameState, entries: &'a [T], card: &Ca
     if let Some(entry) = entries.iter().find(exact) {
         return Some(entry);
     }
-    if card.starship.is_none() {
-        return None;
-    }
+    card.starship.as_ref()?;
     let hull = hull_def_of(state, &card.def_id);
     if hull == card.def_id {
         return None;
