@@ -81,10 +81,13 @@
         "why": "This run could not write .claude/skills/maxi-tail/SKILL.md. Claude Code's permission guard on .claude/ refused both the Write and the Edit tool, and nobody can approve that prompt in an unattended run. Please do one of two things. (1) Replace .claude/skills/maxi-tail/SKILL.md with the text in this report, run 'cd bot/go && go test ./...', and open the pull request with the cuts table below as its body. (2) Change Squishy's Claude Code permission settings (in .squishy/ or bot/go/, which the bot may not edit) so it can write .claude/skills/**, as #838 once did, and queue #5782 again."
       },
       "asks": [],
+      "died": 0,
+      "forced": false,
       "interruptions": 0,
       "last_findings": [],
       "live": "building",
       "owner": "",
+      "pending_request": false,
       "planned_at": "2026-12-07T18:23:38Z",
       "planned_by": "`claude-squishy` (claude, `opus`, strong)",
       "planned_by_id": "claude-squishy",
