@@ -1304,7 +1304,10 @@ mod r1443_username_sign_in {
 
         let logged = log.text();
         assert!(logged.contains("auth.username_signin_rejected"), "{logged}");
-        let parts = PASSWORD.as_bytes().windows(PART).map(|part| std::str::from_utf8(part).expect("ASCII"));
+        let parts = PASSWORD
+            .as_bytes()
+            .windows(PART)
+            .map(|part| std::str::from_utf8(part).expect("ASCII"));
         for part in parts.chain([PASSWORD]) {
             for text in [&logged, &refused.1, &limited.1, &down.1] {
                 assert!(!text.contains(part), "{part:?} is in {text}");
@@ -1312,7 +1315,10 @@ mod r1443_username_sign_in {
         }
         let account = format!("{:?}", jackioh_server::api::e2e::E2E_ACCOUNTS[0]);
         assert!(account.contains(jackioh_server::env::REDACTED), "{account}");
-        assert!(!account.contains(jackioh_server::api::e2e::E2E_ACCOUNTS[0].password), "{account}");
+        assert!(
+            !account.contains(jackioh_server::api::e2e::E2E_ACCOUNTS[0].password),
+            "{account}"
+        );
     }
 }
 
