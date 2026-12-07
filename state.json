@@ -8273,7 +8273,7 @@
       "provider": "claude-4",
       "queued_at": "2026-12-07T06:23:36Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:51b48428-1796624752",
+      "run_id": "47763773576",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-07T06:26:28Z",
       "stop_requested": false,
