@@ -35123,6 +35123,14 @@
         "title": "Patch: the AI prices Starship Piece grants on its deck cards, so it casts Kethspiracy",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-07T21:58:13Z",
+        "number": 5860,
+        "reason": "The nine-copies claim is wrong because root_prices, held_copy and sandbox_copy already share the setup and no bug shows duplication caused a misplay",
+        "title": "Patch: share one sandbox-probe helper across the AI's price probes",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -36095,6 +36103,13 @@
         "number": 5859,
         "reason": "Deck Piece grants are really unpriced but every forced play reads -1.3 to -1.8 with no screen, so the gain is unmeasured",
         "title": "Patch: the AI prices Starship Piece grants on its deck cards, so it casts Kethspiracy",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-07T21:58:13Z",
+        "number": 5860,
+        "reason": "The nine-copies claim is wrong because root_prices, held_copy and sandbox_copy already share the setup and no bug shows duplication caused a misplay",
+        "title": "Patch: share one sandbox-probe helper across the AI's price probes",
         "why": "rejected by the judge"
       }
     ],
