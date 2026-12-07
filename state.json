@@ -8123,8 +8123,6 @@
       "live": "reviewing",
       "merge_owner": "claude-6",
       "own_review": {
-        "claimed": true,
-        "claimed_at": "2026-12-07T06:25:32Z",
         "from_run": "47756775844",
         "gates": [
           {
@@ -8212,14 +8210,14 @@
         "round_tier": "strong",
         "rounds_on": 5739,
         "rounds_used": 0,
-        "since": "2026-12-07T06:24:24Z",
+        "since": "2026-12-07T06:35:15Z",
         "source": "ci",
-        "until": "2026-12-07T06:54:24Z"
+        "until": "2026-12-07T07:05:15Z"
       },
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
-      "queued_at": "2026-12-07T06:24:24Z",
+      "queued_at": "2026-12-07T06:35:15Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
       "run_id": "47763653479",
