@@ -28590,7 +28590,7 @@
           "resets_at": "2026-12-07T23:40:00Z",
           "utilization": 0.47
         },
-        "observed_at": "2026-12-07T21:08:05Z",
+        "observed_at": "2026-12-07T21:21:48Z",
         "status": "allowed"
       }
     },
@@ -36090,6 +36090,11 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-07T21:13:39Z,claude-8,ping,before,47919793277,47,2026-12-07T23:40:00Z,,,allowed,85,,"
+    ]
   },
   "version": 1
 }
