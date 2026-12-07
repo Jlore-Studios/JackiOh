@@ -8251,15 +8251,8 @@
       "taken_asks": []
     },
     "5748": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47772453037",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-07T07:57:20Z",
-        "until": "2026-12-07T08:27:20Z"
-      },
       "difficulty_by": {
         "at": "2026-12-07T07:57:08Z",
         "difficulty": "medium",
@@ -8278,10 +8271,9 @@
         "reason": "planned on sonnet",
         "trail": "ead -5; ls apps/web/node_modules/@vitejs 2>/dev/null; ls e2e/nod\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748; timeout 400 pnpm install --frozen-lockfile 2>&1 | tail -8\", \"timeout\": 420000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748; ls apps/web/node_modules/@vitejs 2>/dev/null; git status --short | head; cd e2e; (timeout 560 pnpm exec cypress run --component --spec cypress/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748/e2e; cat > cypress/component/zz-proto.cy.tsx <<'EOF'\\nimport StatsRoute from \\\"../../../apps/web/src/routes/stats.tsx\\\";\\nimport AlmanacRoute fr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748/e2e; python3 - <<'EOF'\\nimport re\\np='cypress/component/zz-proto.cy.tsx'\\ns=open(p).read()\\ns=s.replace(''' cy.task(\\\"log\\\", `${Cypress.currentT\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748/e2e; sed -i 's/if (!Cypress.env(\\\"fix\\\")) return;/if (process.env.PROTO_FIX !== \\\"1\\\") return;/' cypress/component/zz-proto.cy.tsx; grep -n \\\"PR\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748/e2e; sed -i 's/if (process.env.PROTO_FIX !== \\\"1\\\") return;/if (!FIX) return;/; s/^const OUT: string\\\\[\\\\] = \\\\[\\\\];/const FIX = false;\\\\nconst \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748/e2e; run() { (timeout 560 pnpm exec cypress run --component --spec cypress/component/zz-proto.cy.tsx --browser electron 2>&1 | sed 's/\\\\x1b\\\\[[0\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748/e2e; python3 - <<'EOF'\\np='cypress/component/zz-proto.cy.tsx'\\ns=open(p).read()\\ns=s.replace('const FIX = false;','const FIX = true;')\\ns=s.repl\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748/e2e; cat > cypress/component/zz-proto2.cy.tsx <<'EOF'\\nimport { CATALOG, CATALOG_VERSION } from \\\"@jackioh/cards\\\";\\nimport DeckWorkshop, { type\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748; rm -f e2e/cypress/component/zz-proto.cy.tsx e2e/cypress/component/zz-proto2.cy.tsx; git status --short | head; git check-ignore -v e2e/artifact\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748/apps/web/src; sed -n 75,130p stats/FetchLive.test.tsx; sed -n 925,945p routes/stats.css\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748/apps/web/src; wc -l typography.test.ts; tail -12 typography.test.ts; sed -n 1,12p ../../../e2e/cypress/component/landing-and-code-field.cy.tsx; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748/apps/web/src; grep -rln \\\"testids.ts\\\" --include=*.test.ts . | head; sed -n 50,80p stats/testids.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748; sed -n 1,50p apps/web/src/net/ci-scope.test.ts | cut -c1-200; grep -n \\\"typography\\\\|e2e/cypress/component\\\\|\\\\.css\\\" scripts/ci-scope.sh | hea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748; (timeout 300 pnpm exec vitest run --project web apps/web/src/typography.test.ts apps/web/src/net/e2e-support.test.ts 2>&1 | sed 's/\\\\x1b\\\\[[0-9\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748/apps/web/src; cp typography.test.ts zzproto.test.ts; cat >> zzproto.test.ts <<'EOF'\\n\\n/** #5748: iOS Safari zooms into a focused field whose te\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748; rm -f apps/web/src/zzproto.test.ts; git status --short; grep -rn \\\"zoom\\\" --include=*.md apps/web/README.md e2e/README.md docs/*.md 2>/dev/null\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748; grep -n \\\"component\\\" e2e/scripts/shard-specs.mjs | head -20; grep -rn \\\"stats-header\\\" --include=* -r e2e scripts apps/web/src .github 2>/dev/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748; (time timeout 300 pnpm exec eslint e2e/cypress/component/landing-and-code-field.cy.tsx e2e/support/hitAreas.ts 2>&1 | tail -8); (cd e2e && time\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748; sed -n 30,52p apps/web/src/net/e2e-support.test.ts; sed -n 76,95p apps/web/src/net/e2e-support.test.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748; grep -n \\\"expectNoFocusZoom\\\\|IOS_NO_ZOOM\\\" e2e/cypress/component/landing-and-code-field.cy.tsx; sed -n 12,32p e2e/cypress/component/landing-an\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748/e2e; cat > support/focusZoom.ts <<'EOF'\\n// #5748: the browser-measured half of the iOS focus-zoom floor. Safari zooms the page into an input or\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748/e2e; (timeout 560 pnpm exec cypress run --component --spec cypress/component/search-focus-zoom.cy.tsx --browser electron 2>&1 | sed 's/\\\\x1b\\\\[[\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748/e2e; python3 - <<'EOF'\\np='cypress/component/search-focus-zoom.cy.tsx'\\ns=open(p).read()\\ns=s.replace(''' { label: \\\"phone\\\", width: 390, height\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748/e2e; python3 - <<'EOF'\\np='cypress/component/search-focus-zoom.cy.tsx'\\ns=open(p).read()\\ns=s.replace('{ label: \\\"phone\\\", width: 390,','{ width\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748; { echo; echo \\\"## Validated new files (planner ran eslint + typecheck:component; phone cases fail at 14px before the fix, desktop pass; injecte\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748; sed -n 418,432p e2e/cypress/component/deckbuilder-layout.cy.tsx; sed -n 20,36p e2e/cypress/component/deckbuilder-layout.cy.tsx | head -3; sed -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748/apps/web/src; grep -n \\\"stats-select\\\" routes/stats.css | head -5; sed -n 30,40p tabs/tabs.css; sed -n 66,76p tabs/tabs.css\"}\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No line of the hard rule holds: two CSS rules, one CSS-scan unit test and Cypress component specs under apps/web and e2e; no engine, AI, migration or cross-crate contract, about 8 files.\"} --> ## Goal On a phone, the Collection, deck builder and Card Alman\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-07T07:31:04Z",
       "owner_why": "it plans it",
@@ -8294,9 +8286,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-07T07:29:06Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "47772453037",
+      "run_id": "pending:d607786e-1796630290",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-07T07:31:04Z",
+      "started_at": "2026-12-07T07:58:46Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -8347,9 +8339,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T07:41:50Z",
+    "at": "2026-12-07T07:58:46Z",
     "url": "",
-    "what": "build #5749 on claude-7"
+    "what": "build #5748 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-07T07:49:06Z",
