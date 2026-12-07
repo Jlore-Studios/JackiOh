@@ -8852,15 +8852,8 @@
       "taken_asks": []
     },
     "5762": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47826472275",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-07T13:12:15Z",
-        "until": "2026-12-07T13:42:15Z"
-      },
       "difficulty_by": {
         "at": "2026-12-07T13:12:04Z",
         "difficulty": "hard",
@@ -8879,10 +8872,9 @@
         "reason": "planned on opus",
         "trail": "- Bash: {\"command\": \"git log --oneline -1; git status --porcelain | head; wc -w .bot-plan.md\", \"description\": \"Check branch state and plan length\"}\n- Bash: {\"command\": \"git diff --stat f9e65eec84 HEAD -- crates/engine/src/prompts.rs crates/engine/src/cry_trigger.rs crates/engine/src/replacements.rs crates/engine/tests/rules/effects_cast.rs crates/engine\u2026\n- Bash: {\"command\": \"grep -c \\\"its holder not being on turn, \\\\[\\\\[R5710000\\\\]\\\\])\\\\. Reward G\\\" spec/08-catalog/8.6-classic.md; git diff f9e65eec84 HEAD -- spec/08-catalog/8.6-classic.md | grep \\\"^[-+]\\\" | \u2026\n- Bash: {\"command\": \"git diff --stat f9e65eec84 HEAD -- crates/engine/src | head -22; grep -n \\\"fn killed_in_combat\\\\|fn off_turn_aimed\\\\|aim: None,\\\" crates/engine/src/replacements.rs crates/engine/src/prom\u2026\n- Bash: {\"command\": \"grep -n \\\"pub interaction_from\\\\|pub fn get(&self) -> &Frontier\\\" crates/engine/src/triggers.rs\", \"description\": \"Confirm the Frontier API still exists\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='/home/runner/work/_temp/work/item-5762/.bot-plan.md'\\ns=open(p).read()\\ndef rep(old,new):\\n global s\\n assert s.count(old)==1, old[:60]\\n s=s.replace(old,new,1)\\nre\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='/home/runner/work/_temp/work/item-5762/.bot-plan.md'\\ns=open(p).read()\\ndef rep(old,new):\\n global s\\n assert s.count(old)==1, old[:60]\\n s=s.replace(old,new,1)\\nre\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='/home/runner/work/_temp/work/item-5762/.bot-plan.md'\\ns=open(p).read()\\ndef rep(old,new):\\n global s\\n assert s.count(old)==1, old[:60]\\n s=s.replace(old,new,1)\\nre\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='/home/runner/work/_temp/work/item-5762/.bot-plan.md'\\ns=open(p).read()\\ndef rep(old,new):\\n global s\\n assert s.count(old)==1, old[:60]\\n s=s.replace(old,new,1)\\nre\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='/home/runner/work/_temp/work/item-5762/.bot-plan.md'\\ns=open(p).read()\\nold=\\\"\\\"\\\" Both functions come in through `testkit::*`.\\\\n\\\"\\\"\\\"\\nassert s.count(old)==1\\ns=\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Engine rules: changes off-turn prompt narrowing, the Cry prompt's aim and the would-die combat read in crates/engine/src/\"} --> ## Goal An off-turn `target` prompt that names no aim counts as harmful (R656, as R452's enemy-targeting cast reads it). It lands \u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-07T10:31:31Z",
       "owner_why": "it plans it",
@@ -8896,9 +8888,9 @@
       "queued_at": "2026-12-07T10:23:44Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "",
-      "run_id": "47826472275",
+      "run_id": "pending:01f99090-1796649213",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-07T13:03:45Z",
+      "started_at": "2026-12-07T13:14:04Z",
       "stop_requested": false,
       "strike_log": [
         "the run failed: RuntimeError: the planner on opus wrote no plan: claude exited 1"
@@ -9282,9 +9274,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T13:04:36Z",
+    "at": "2026-12-07T13:14:04Z",
     "url": "",
-    "what": "build #5770 on claude-6"
+    "what": "build #5762 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-07T12:58:56Z",
