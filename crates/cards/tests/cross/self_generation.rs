@@ -41,7 +41,7 @@ const NAMES_ITS_OWN_POOL: &[(&str, &str)] = &[
     ),
     (
         "classicplus-073",
-        "Call to Chaos (Classic+ Edition) names the Call to Chaos pool (R28, rule 3)",
+        "Call to Chaos (Classic Edition) names the Call to Chaos pool (R28, rule 3)",
     ),
     (
         "meditative-095",

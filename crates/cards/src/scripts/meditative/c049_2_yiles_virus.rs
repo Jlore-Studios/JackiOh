@@ -219,7 +219,7 @@ mod tests {
                 s.expect_health(P1, 30);
                 let before = s.hand(P2).len();
                 s.activate(&virus, json!({}));
-                assert_eq!(s.hand(P2).len(), before - 1);
+                assert_eq!(s.hand(P2).len(), before - 2);
             }
 
             #[test]
@@ -236,16 +236,16 @@ mod tests {
                 s.expect_health(P1, 27);
                 let before = s.hand(P1).len();
                 s.activate(&virus, json!({}));
-                assert_eq!(s.hand(P1).len(), before - 2);
+                assert_eq!(s.hand(P1).len(), before - 3);
             }
 
             #[test]
-            fn r384_activate_destroys_this_and_its_death_discards_a_random_card() {
+            fn r384_r5700001_activate_destroys_this_and_its_death_discards_2_random_cards() {
                 let mut s = scenario(json!({
                     "seed": "virus-activate",
                     "p1": {
                         "field": [{ "def": VIRUS, "lane": 1 }],
-                        "hand": [FILLER, FILLER],
+                        "hand": [FILLER, FILLER, FILLER],
                         "library": [FILLER, FILLER],
                     },
                     "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
@@ -254,7 +254,7 @@ mod tests {
 
                 s.activate(&virus, json!({}));
 
-                // It destroyed itself (a token: ceased to exist, R11) and its Death discarded one.
+                // It destroyed itself (a token: ceased to exist, R11) and its Death discarded two.
                 assert!(s.unit(P1, 1).is_none());
                 assert_eq!(s.hand(P1).len(), 1);
             }
@@ -300,12 +300,12 @@ mod tests {
             use super::*;
 
             #[test]
-            fn radiant_discards_2_and_deals_4() {
+            fn r5700001_radiant_discards_4_and_deals_4() {
                 let mut s = scenario(json!({
                     "seed": "virus-radiant-activate",
                     "p1": {
                         "field": [{ "def": VIRUS, "radiant": true, "lane": 1 }],
-                        "hand": [FILLER, FILLER, FILLER],
+                        "hand": [FILLER, FILLER, FILLER, FILLER, FILLER],
                         "library": [FILLER, FILLER],
                     },
                     "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },

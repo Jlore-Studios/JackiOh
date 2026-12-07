@@ -1049,7 +1049,7 @@ pub const GRAPE_ODDS: &[GrapeOdds] = &[
 // Classic+ #73 Call to Chaos (SPEC §8.7 row 73, R423): its table's numbers.
 /// §8.7 row 73 entry 1: "Add 5 random Fruits to your hand".
 pub const CHAOS_PLUS_FRUITS: i32 = 5;
-/// §8.7 row 73 entry 2: "Add 3 random Books to your hand".
+/// R5700052: §8.7 row 73 entry 2's Books before #5700 (`CHAOS_PLUS_EFFECTS_BEFORE_5700`).
 pub const CHAOS_PLUS_BOOKS: i32 = 3;
 /// §8.7 row 73 entry 4: "Add 3 random Classic cards to your hand".
 pub const CHAOS_PLUS_CLASSIC_CARDS: i32 = 3;
@@ -1067,10 +1067,12 @@ pub const CHAOS_MED_FUSE_COPIES: i32 = 1;
 pub const CHAOS_MED_CN_CARDS: i32 = 2;
 /// §8.8 row 95 entry 3: random Prime cards added to hand (R1421).
 pub const CHAOS_MED_PRIME_CARDS: i32 = 2;
-/// §8.8 row 95 entry 4: the hero's Armor (earlier: R3135001, R4154305, R4285005).
-pub const CHAOS_MED_HERO_ARMOR: i32 = 3;
-/// §8.8 row 95 entry 4: its heal (earlier: R3135001, R4154305, R4285005).
-pub const CHAOS_MED_HEAL: i32 = 3;
+/// §8.8 row 95 entry 4: the hero's Armor (earlier: R3135001, R4154305, R4285005, R5700054).
+pub const CHAOS_MED_HERO_ARMOR: i32 = 10;
+/// R5700054: entry 4's Armor and heal, and entry 2's price, before #5700 (`CHAOS_MED_EFFECTS_BEFORE_5700`).
+pub const CHAOS_MED_HERO_ARMOR_BEFORE_5700: i32 = 3;
+pub const CHAOS_MED_HEAL_BEFORE_5700: i32 = 3;
+pub const CHAOS_MED_CN_COST_BEFORE_5700: i32 = 1;
 /// R4285005, R767000: entry 4's Armor through v0.6.7k (`CHAOS_MED_EFFECTS_V0_6_7K`).
 pub const CHAOS_MED_HERO_ARMOR_V0_6_7K: i32 = 4;
 /// R4285005, R767000: entry 4's heal through v0.6.7k (`CHAOS_MED_EFFECTS_V0_6_7K`).
@@ -1083,8 +1085,10 @@ pub const CHAOS_MED_HEAL_V0_6_6H: i32 = 5;
 pub const CHAOS_MED_ACCLAIMED: i32 = 2;
 /// §8.8 row 95 entry 7: Nerfs on each card bounced (R1244).
 pub const CHAOS_MED_NERFS: i32 = 1;
-/// §8.8 row 95 entries 1 to 3: the cards' `costOverride` (R4285005).
+/// §8.8 row 95 entry 1: the cards' `costOverride` (R4285005); entry 2's is `CHAOS_MED_CN_COST`, and entry 3
+/// adds at the printed price (R5700054).
 pub const CHAOS_MED_COST: i32 = 1;
+pub const CHAOS_MED_CN_COST: i32 = 0;
 /// R4285005, R767000: entries 1 to 3's price through v0.6.7k (`CHAOS_MED_EFFECTS_V0_6_7K`,
 /// `CHAOS_MED_EFFECTS_V0_6_6H`).
 pub const CHAOS_MED_COST_V0_6_7K: i32 = 0;
@@ -1093,7 +1097,7 @@ pub const CHAOS_MED_COST_V0_6_7K: i32 = 0;
 pub const CALL_TO_CHAOS_ETERNAL_CAP: i32 = 3;
 
 // Stinkyscape #150 and #151 Call to Chaos (SPEC §8.10 rows 150 and 151): printed numbers.
-/// §8.10 row 150 entry 2 and row 151 entries 5 and 8: the cards' `costOverride`.
+/// §8.10 row 151 entries 5 and 8, and row 150 entry 2 before #5700 (R5700057): the cards' `costOverride`.
 pub const CHAOS_STINKYSCAPE_COST: i32 = 0;
 /// §8.10 row 150 entry 3: random Quest or Wincon Field Spells summoned (R1882001).
 pub const CHAOS_STINKY_FIELD_SPELLS: i32 = 3;
@@ -1103,16 +1107,28 @@ pub const CHAOS_STINKY_DEATH_WATCH_CAP: i32 = 3;
 /// §8.10 row 150 entry 8, R2176001: the death watch's casts per player per turn, its terminator (REVIEW
 /// A3.6): R28 caps each cast, but each Acclaimed kill starts another.
 pub const CHAOS_STINKY_DEATH_WATCH_CASTS_PER_TURN: i32 = 5;
-/// §8.10 row 151 entry 2: Drone Corvettes summoned (R3135001).
-pub const CHAOS_SCAPE_CORVETTES: i32 = 2;
+/// §8.10 row 150 entry 6, R5700057: random Human Stinkyscape Units summoned.
+pub const CHAOS_STINKY_HUMANS: i32 = 5;
+/// §8.10 row 150 entry 8, R5700057: Siva 1s (S #87) summoned before the watch.
+pub const CHAOS_STINKY_SIVAS: i32 = 2;
+/// §8.10 row 151 entry 2: Drone Corvettes summoned (R3135001; 2 before R5700058).
+pub const CHAOS_SCAPE_CORVETTES: i32 = 1;
+/// §8.10 row 151 entry 2, R5700058: Drone Interceptors summoned after the Corvette.
+pub const CHAOS_SCAPE_CORVETTE_INTERCEPTORS: i32 = 2;
 /// §8.10 row 151 entry 4: different Systems cast (R1882006).
 pub const CHAOS_SCAPE_SYSTEMS: i32 = 2;
 /// §8.10 row 151 entry 5: random Starship Pieces added to hand (R3135001).
 pub const CHAOS_SCAPE_HAND_PIECES: i32 = 3;
-/// §8.10 row 151 entry 7: Starship Pieces fused into the Dormant Starship (R1882008, R3135001).
-pub const CHAOS_SCAPE_FUSED_PIECES: i32 = 3;
-/// §8.10 row 151 entry 8: random Radiant Weapons added to hand.
-pub const CHAOS_SCAPE_WEAPONS: i32 = 2;
+/// §8.10 row 151 entry 7: Starship Pieces fused into the Dormant Starship (R1882008, R5700058).
+pub const CHAOS_SCAPE_FUSED_PIECES: i32 = 2;
+/// §8.10 row 151 entry 8: random Weapons added to hand (2 Radiant ones before R5700058).
+pub const CHAOS_SCAPE_WEAPONS: i32 = 3;
+/// §8.10 row 151 entry 9, R5700058: Credits its caster gains at the start of each of their turns.
+pub const CHAOS_SCAPE_CREDITS: i32 = 20;
+/// R5700058, R767000: entries 2, 7 and 8's counts before #5700.
+pub const CHAOS_SCAPE_CORVETTES_BEFORE_5700: i32 = 2;
+pub const CHAOS_SCAPE_FUSED_PIECES_BEFORE_5700: i32 = 3;
+pub const CHAOS_SCAPE_WEAPONS_BEFORE_5700: i32 = 2;
 /// §8.10 row 151 entry 9, R1882009: the Marketplace's Call to Chaos price, fixed (R1853005).
 pub const CHAOS_SCAPE_LOT_PRICE: i32 = 20;
 
@@ -1138,8 +1154,10 @@ pub const CHAOS_TG_PERMANENTS: i32 = 3;
 pub const CHAOS_TG_RADIANT_CARDS: i32 = 2;
 /// §8.11 row 39 entry 6: mana gained after the cards are added (R3135000).
 pub const CHAOS_TG_RADIANT_MANA: i32 = 1;
-/// §8.11 row 39 entry 7: Rush Tokens summoned, base faces.
-pub const CHAOS_TG_ARMY_TOKENS: i32 = 2;
+/// §8.11 row 39 entry 7: Rush Tokens summoned, base faces (2 before R5700055).
+pub const CHAOS_TG_ARMY_TOKENS: i32 = 3;
+/// R5700055, R767000: entry 7's Rush Tokens before #5700 (`CHAOS_TG_EFFECTS_BEFORE_5700`).
+pub const CHAOS_TG_ARMY_TOKENS_BEFORE_5700: i32 = 2;
 /// §8.11 row 39 entry 9, R2200002, R3135000: adds on caster turns whose count since it resolved is a multiple
 /// of this.
 pub const CHAOS_TG_EVERY: i32 = 1;
@@ -1171,6 +1189,8 @@ pub const CHAOS_MS_CARD_COST: i32 = 0;
 pub const CHAOS_MS_PAPERCLIP_REPLENISH: i32 = 2;
 /// §8.12 row 142 entry 3: random Radiant units summoned and made GIGA.
 pub const CHAOS_MS_GIGA_UNITS: i32 = 2;
+/// §8.12 row 142 entry 3, R5700056: the least printed cost of those Units (any before #5700).
+pub const CHAOS_MS_GIGA_MIN_COST: i32 = 3;
 /// §8.12 row 142 entry 5: mana refreshed after the Terminus cards (§6.3 Refresh, R364), absent a `replenish`
 /// (R4783032).
 pub const CHAOS_MS_TERMINUS_REPLENISH: i32 = 4;
@@ -1233,14 +1253,17 @@ pub const FUSED_MIN_PARTS: usize = 2;
 /// §8 #95: "summon 3 random 3-cost Units" (`subsystems::call_to_chaos`).
 pub const CHAOS_UNIT_COUNT: i32 = 3;
 pub const CHAOS_UNIT_COST: i32 = 3;
-/// §8 #95: "heal your hero 30" — a hero heal has no cap (§6.3 Heal).
-pub const CHAOS_HEAL: i32 = 30;
+/// §8 #95: "heal your hero 50" — a hero heal has no cap (§6.3 Heal).
+pub const CHAOS_HEAL: i32 = 50;
+/// R5700053: its 30 before #5700 (`CHAOS_EFFECTS_BEFORE_5700`), as the next.
+pub const CHAOS_HEAL_BEFORE_5700: i32 = 30;
+pub const CHAOS_RUSH_TOKENS_BEFORE_5700: i32 = 5;
 /// §8 #95: "draw your whole library and gain 4 mana".
 pub const CHAOS_MANA: i32 = 4;
 /// §8 #95: "add 3 random cards to hand costing 0".
 pub const CHAOS_ADDED_CARDS: i32 = 3;
-/// §8 #95 and §7: "summon five Radiant Rush Tokens", the token's own Radiant face from the catalog.
-pub const CHAOS_RUSH_TOKENS: i32 = 5;
+/// §8 #95 and §7: "summon 3 Radiant Rush Tokens", the token's own Radiant face from the catalog.
+pub const CHAOS_RUSH_TOKENS: i32 = 3;
 /// §8 #95: "every card in your hand and library costs 2 less".
 pub const CHAOS_COST_DISCOUNT: i32 = 2;
 /// §8 #95: random Field Spells or Traps summoned into your backrow.

@@ -152,6 +152,10 @@ const FLAKS: [(&str, usize); 3] = [(FLAK_V3, 1), (FLAK_V4, FLAK_V4_ROUNDS), (FLA
 const ENEMIES_A_ROUND: usize = 2;
 const ENEMY_HERO: &str = "hero-p2";
 
+fn rounds_on(def: &str, rounds: usize, radiant: bool) -> usize {
+    if def == FLAK_V5 && radiant { 3 } else { rounds }
+}
+
 // Helpers
 
 fn filler(count: usize) -> Value {
@@ -1432,7 +1436,7 @@ fn b16_radiant_yamato_cannon_attacks_a_unit_the_turn_it_is_played() {
     s.attack(yamato.as_str(), vanilla.as_str());
     assert!(
         in_graveyard(&s, P2, VANILLA),
-        "an 8/2 Rush Unit's attack killed the 4/4"
+        "a 4/2 Rush Unit's attack killed the 4/4"
     );
     s.expect_in_zone(yamato.as_str(), "field");
 }
@@ -1445,12 +1449,13 @@ fn b16_radiant_yamato_cannon_may_not_attack_the_hero_the_turn_it_is_played() {
 }
 
 #[test]
-fn b16_base_yamato_cannon_has_no_rush_and_may_not_attack_the_turn_it_is_played() {
+fn b16_base_yamato_cannon_has_rush_since_5700_and_attacks_a_unit_the_turn_it_is_played() {
     let (mut s, yamato) = yamato_played(false);
-    assert!(!kinds(&s, &yamato).contains(&KeywordKind::Rush));
+    assert!(kinds(&s, &yamato).contains(&KeywordKind::Rush));
     let vanilla = s.unit_at(P2, 1).id;
-    s.expect_refused(|s| s.attack(yamato.as_str(), vanilla.as_str()));
-    s.expect_in_zone(vanilla.as_str(), "field");
+    s.attack(yamato.as_str(), vanilla.as_str());
+    s.expect_stats(vanilla.as_str(), json!({ "health": 2 }));
+    s.expect_in_zone(yamato.as_str(), "field");
 }
 
 // B17–B20: the weapons
@@ -1616,7 +1621,7 @@ fn b20_r5691006_each_flak_round_hits_the_enemy_units_and_no_hero_v3_once_v4_and_
                 let shot = volley(def, radiant, &format!("b20-rounds-{i}"), &untuned);
                 assert_eq!(
                     shot.hits.len(),
-                    ENEMIES_A_ROUND * rounds,
+                    ENEMIES_A_ROUND * rounds_on(def, rounds, radiant),
                     "{def} (radiant {radiant}), seed {i}: {:?}",
                     shot.hits
                 );
@@ -1742,7 +1747,11 @@ fn b20_a_flak_whose_least_equals_its_most_always_deals_that_amount() {
         for radiant in [false, true] {
             for i in 0..5 {
                 let shot = volley(def, radiant, &format!("b20-fixed-{i}"), &two_to_two);
-                assert_eq!(shot.hits.len(), ENEMIES_A_ROUND * rounds, "{def}, seed {i}");
+                assert_eq!(
+                    shot.hits.len(),
+                    ENEMIES_A_ROUND * rounds_on(def, rounds, radiant),
+                    "{def}, seed {i}"
+                );
                 assert!(
                     shot.hits.iter().all(|(_, amount)| *amount == 2),
                     "{def} (radiant {radiant}), seed {i}: {:?}",

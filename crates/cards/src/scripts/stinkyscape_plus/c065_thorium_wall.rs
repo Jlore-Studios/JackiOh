@@ -4,7 +4,8 @@
 //! printed face (§10.4 layer 2, read off the definition, never `face_of` or `unit_view`, or the layers
 //! recurse), none once a Set stats replaced the stat line (R3935000): a set stands at its stats, a
 //! Buff or Nerf counts once, at layer 1. A Vanilla restores the printed stats (R115), the size stays
-//! (R3546002). `script_v0_6_5c` (R767000) kept: the bonus was three times `face_of`, which a set multiplied.
+//! (R3546002), and Thorium's Armor four times too (R5700008).
+//! `script_v0_6_5c` (R767000) kept: the bonus was three times `face_of`, which a set multiplied.
 
 use jackioh_engine::prelude::*;
 
@@ -15,7 +16,7 @@ pub const EMBIGGENED_SCALE: i32 = 4;
 /// R3555001: the Walls' shared text: embiggened, GIGA at `EMBIGGENED_SCALE` times the printed face.
 pub fn embiggened_wall() -> Script {
     Script {
-        conditional_keywords: embiggened_giga(),
+        conditional_keywords: embiggened_giga(false),
         set_stat: Some(read_hook(|a| {
             if a.self_.embiggened != Some(true) || a.self_.stats_override.is_some() {
                 return SetStat::default();
@@ -34,7 +35,7 @@ pub fn embiggened_wall() -> Script {
 /// R767000: through v0.6.5c: three times `face_of`.
 pub fn embiggened_wall_v0_6_5c() -> Script {
     Script {
-        conditional_keywords: embiggened_giga(),
+        conditional_keywords: embiggened_giga(false),
         set_stat: Some(read_hook(|a| {
             if a.self_.embiggened != Some(true) {
                 return SetStat::default();
@@ -49,20 +50,22 @@ pub fn embiggened_wall_v0_6_5c() -> Script {
     }
 }
 
-fn embiggened_giga() -> Option<ConditionalKeywordsHook> {
-    Some(read_hook(|a| {
-        if a.self_.embiggened == Some(true) {
-            vec![Keyword::Giga]
-        } else {
-            vec![]
+fn embiggened_giga(armor: bool) -> Option<ConditionalKeywordsHook> {
+    Some(read_hook(move |a| {
+        if a.self_.embiggened != Some(true) {
+            return vec![];
         }
+        let def = def_of(Some(a.state), &a.self_.def_id);
+        let face = if a.self_.radiant { &def.radiant } else { &def.base };
+        let more = (EMBIGGENED_SCALE - 1) * numbered_sum(&face.keywords, KeywordKind::Armor).unwrap_or(0);
+        let armored = (armor && more > 0).then_some(Keyword::Armor { n: more });
+        [Keyword::Giga].into_iter().chain(armored).collect()
     }))
 }
 
 pub fn script() -> CardScripts {
-    let base = embiggened_wall();
-    let radiant = embiggened_wall();
-    CardScripts { base, radiant }
+    let wall = || Script { conditional_keywords: embiggened_giga(true), ..embiggened_wall() };
+    CardScripts { base: wall(), radiant: wall() }
 }
 
 /// R767000: the scripts through v0.6.5c; `KEPT_SCRIPTS` folds those replays.
@@ -177,6 +180,7 @@ mod tests {
             assert_eq!(s.card(ID).giga, None, "radiant {radiant}: no GIGA stamp");
             let stats = if radiant { (0, 20) } else { (0, 10) };
             s.expect_stats(ID, json!({ "attack": stats.0, "maxHealth": stats.1 }));
+            assert_eq!(s.stats(ID).armor, if radiant { 2 } else { 1 }, "R5700008");
             assert!(
                 is_empty(s.state(), ZoneSlot { player: P1, row: Row::Units, lane: 2 }),
                 "radiant {radiant}: lane 2 stays open"
@@ -185,7 +189,7 @@ mod tests {
     }
 
     #[test]
-    fn r3555001_embiggened_it_is_giga_at_0_40() {
+    fn r3555001_r5700008_embiggened_it_is_giga_at_0_40_armor_4_radiant_0_80_armor_8() {
         for radiant in [false, true] {
             let mut s = holding(radiant, &format!("s65-embiggened-{radiant}"));
             assert_eq!(offered_lanes(&s, true), vec![1, 2, 3, 4], "radiant {radiant}");
@@ -199,9 +203,21 @@ mod tests {
             }
             let health = if radiant { 80 } else { 40 };
             s.expect_stats(ID, json!({ "attack": 0, "maxHealth": health }));
-            if radiant {
-                assert_eq!(s.stats(ID).armor, 2);
+            assert_eq!(s.stats(ID).armor, if radiant { 8 } else { 4 }, "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r5700008_r767000_the_script_kept_before_issue_5700_keeps_the_printed_armor() {
+        crate::under_kept(ID, crate::history::thorium_wall_before_5700(), || {
+            for radiant in [false, true] {
+                let s = fixture::embiggened(ID, radiant, &format!("s65-kept-5700-{radiant}"));
+                assert_eq!(s.stats(ID).armor, if radiant { 2 } else { 1 }, "radiant {radiant}");
             }
+        });
+        for id in ["stinkyscapeplus-066", "stinkyscapeplus-067"] {
+            let s = fixture::embiggened(id, true, &format!("{id}-armor"));
+            assert_eq!(s.stats(id).armor, 2, "{id}: only Thorium's Armor grows");
         }
     }
 

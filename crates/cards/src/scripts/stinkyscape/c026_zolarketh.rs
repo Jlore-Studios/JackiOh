@@ -1,10 +1,10 @@
 //! S #26 ZolarKeth (SPEC §8.10 row 26; §6.3, R1, R62, R64, R78, R81, R101, R366, R380, R384, R767000,
-//! R1876000, R1876001, R1878000, R2521003).
+//! R1876000, R1876001, R1878000, R2521003, R5700004).
 //! Tribute 2 (R101), read off `staticFlags.tribute` (R366). The Cry's two modes are declared at play (R81,
 //! R1): `university` summons an M #97.6 University (R64), Radiant on Radiant; `piece` has ZolarKeth remember
-//! its new ability (`memory`), so its End of turn (R62) summons a random non-token Starship Piece Unit
+//! its new ability (`memory`), so its End of turn (R62) summons 2 random non-token Starship Piece Units
 //! (`query::starship_pieces()`, R1878000, R380) while it stays on the field (R78 resets the memory).
-//! Kept scripts replay: v0.6.5b none/Tribute 1 (`script_v0_6_5b`, `script_v0_6_9n`); through v0.5.11r
+//! Kept scripts replay: #5700's one piece (`script_before_5700`), v0.6.5b none/Tribute 1 (`script_v0_6_5b`, `script_v0_6_9n`); through v0.5.11r
 //! the memory gave an Activate once a turn (R384); through v0.5.9f the Cry's University couldn't use its
 //! Activate (R1876000) and ZolarKeth's ran its Universities as its own (`run_activation`, R1876001;
 //! `spendUse`, R2521003); through v0.5.11 a Radiant University, runs spending no use.
@@ -22,6 +22,8 @@ const CRY_PIECE: &str = "piece";
 const GAINED_KEY: &str = "gainedPieceActivate";
 const TRIBUTE: i32 = 2;
 const TRIBUTE_V0_6_9G: i32 = 1;
+const PIECES: usize = 2;
+const PIECES_BEFORE_5700: usize = 1;
 
 fn summoned_universities(ctx: &mut EffectContext<'_>) -> Vec<String> {
     let state: &GameState = &*ctx.state;
@@ -132,11 +134,11 @@ fn zolarketh(radiant: bool, current: bool) -> Script {
     }
 }
 
-fn gained_end_of_turn(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
+fn gained_end_of_turn(ctx: &mut EffectContext<'_>, radiant: bool, pieces: usize) -> Vec<Effect> {
     let chose_it = ctx
         .live_self()
         .is_some_and(|me| me.memory.get(GAINED_KEY).and_then(Value::as_bool) == Some(true));
-    if chose_it { vec![summon_piece(radiant)] } else { vec![] }
+    if chose_it { (0..pieces).map(|_| summon_piece(radiant)).collect() } else { vec![] }
 }
 
 fn gained_ability(radiant: bool) -> ActivationDecl {
@@ -159,7 +161,7 @@ fn gained_ability(radiant: bool) -> ActivationDecl {
     }
 }
 
-fn chooses(radiant: bool, end_of_turn: bool, tribute: Option<i32>) -> Script {
+fn chooses(radiant: bool, pieces: Option<usize>, tribute: Option<i32>) -> Script {
     Script {
         static_flags: tribute.map(|tribute| StaticFlags {
             tribute: Some(tribute),
@@ -179,40 +181,47 @@ fn chooses(radiant: bool, end_of_turn: bool, tribute: Option<i32>) -> Script {
             })],
             _ => vec![],
         })),
-        activations: if end_of_turn { vec![] } else { vec![gained_ability(radiant)] },
-        end_of_turn: end_of_turn.then(|| hook(move |ctx| gained_end_of_turn(ctx, radiant))),
+        activations: if pieces.is_some() { vec![] } else { vec![gained_ability(radiant)] },
+        end_of_turn: pieces.map(|pieces| hook(move |ctx| gained_end_of_turn(ctx, radiant, pieces))),
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: chooses(false, true, Some(TRIBUTE)),
-        radiant: chooses(true, true, Some(TRIBUTE)),
+        base: chooses(false, Some(PIECES), Some(TRIBUTE)),
+        radiant: chooses(true, Some(PIECES), Some(TRIBUTE)),
+    }
+}
+
+pub fn script_before_5700() -> CardScripts {
+    CardScripts {
+        base: chooses(false, Some(PIECES_BEFORE_5700), Some(TRIBUTE)),
+        radiant: chooses(true, Some(PIECES_BEFORE_5700), Some(TRIBUTE)),
     }
 }
 
 /// R767000: after v0.6.5b through v0.6.9n it was Tribute 1; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_6_9n() -> CardScripts {
     CardScripts {
-        base: chooses(false, true, Some(TRIBUTE_V0_6_9G)),
-        radiant: chooses(true, true, Some(TRIBUTE_V0_6_9G)),
+        base: chooses(false, Some(PIECES_BEFORE_5700), Some(TRIBUTE_V0_6_9G)),
+        radiant: chooses(true, Some(PIECES_BEFORE_5700), Some(TRIBUTE_V0_6_9G)),
     }
 }
 
 /// R767000: through v0.6.5b no Tribute; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_6_5b() -> CardScripts {
     CardScripts {
-        base: chooses(false, true, None),
-        radiant: chooses(true, true, None),
+        base: chooses(false, Some(PIECES_BEFORE_5700), None),
+        radiant: chooses(true, Some(PIECES_BEFORE_5700), None),
     }
 }
 
 /// R767000: through v0.5.11r `piece` gave an Activate; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
-        base: chooses(false, false, None),
-        radiant: chooses(true, false, None),
+        base: chooses(false, None, None),
+        radiant: chooses(true, None, None),
     }
 }
 
@@ -243,8 +252,8 @@ mod tests {
     use jackioh_engine::play_choices::tribute_cost_of;
 
     use super::{
-        CRY_PIECE, CRY_UNIVERSITY, ID, PIECE, TRIBUTE, TRIBUTE_V0_6_9G, UNIVERSITIES, UNIVERSITY, script_v0_5_11,
-        script_v0_5_11o, script_v0_5_9f, script_v0_6_5b, script_v0_6_9n,
+        CRY_PIECE, CRY_UNIVERSITY, ID, PIECE, TRIBUTE, TRIBUTE_V0_6_9G, UNIVERSITIES, UNIVERSITY, script_before_5700,
+        script_v0_5_11, script_v0_5_11o, script_v0_5_9f, script_v0_6_5b, script_v0_6_9n,
     };
     use crate::{filler, scenario};
 
@@ -360,7 +369,7 @@ mod tests {
     }
 
     #[test]
-    fn r62_its_cry_may_give_it_an_end_of_turn_that_summons_a_random_starship_piece_at_its_controllers_end_of_turn() {
+    fn r62_r5700004_its_cry_may_give_it_an_end_of_turn_that_summons_2_random_starship_pieces_at_its_controllers_end_of_turn() {
         let mut s = paying(false, json!([]));
         cry(&mut s, CRY_PIECE);
         assert!((1..=5).filter_map(|lane| s.unit(P1, lane)).all(|unit| unit.def_id != UNIVERSITY));
@@ -368,12 +377,26 @@ mod tests {
         s.expect_refused(|s| s.activate(ID, json!({})));
         s.end_turn();
         let first = pieces(&s);
-        assert_eq!(first.len(), 1, "one at the end of its controller's turn");
-        assert!(!first[0].radiant);
+        assert_eq!(first.len(), 2, "two at the end of its controller's turn");
+        assert!(first.iter().all(|piece| !piece.radiant));
         s.end_turn();
-        assert_eq!(pieces(&s).len(), 1, "none at the opponent's end of turn");
+        assert_eq!(pieces(&s).len(), 2, "none at the opponent's end of turn");
         s.end_turn();
-        assert_eq!(pieces(&s).len(), 2, "one more at its controller's next");
+        assert_eq!(pieces(&s).len(), 4, "two more at its controller's next");
+    }
+
+    #[test]
+    fn r5700004_r767000_the_script_kept_before_issue_5700_summons_one() {
+        crate::under_kept(ID, script_before_5700(), || {
+            for radiant in [false, true] {
+                let mut s = paying(radiant, json!([]));
+                cry(&mut s, CRY_PIECE);
+                s.end_turn();
+                let pieces = pieces(&s);
+                assert_eq!(pieces.len(), 1);
+                assert_eq!(pieces[0].radiant, radiant);
+            }
+        });
     }
 
     #[test]
@@ -394,7 +417,7 @@ mod tests {
     }
 
     #[test]
-    fn r275_radiant_4_10_a_radiant_university_or_a_radiant_piece_at_the_end_of_turn() {
+    fn r275_r5700004_radiant_4_10_a_radiant_university_or_2_radiant_pieces_at_the_end_of_turn() {
         let mut s = paying(true, json!([]));
         cry(&mut s, CRY_UNIVERSITY);
         s.expect_stats(ID, json!({ "attack": 4, "health": 10 }));
@@ -404,8 +427,8 @@ mod tests {
         cry(&mut s, CRY_PIECE);
         s.end_turn();
         let pieces = pieces(&s);
-        assert_eq!(pieces.len(), 1);
-        assert!(pieces[0].radiant);
+        assert_eq!(pieces.len(), 2);
+        assert!(pieces.iter().all(|piece| piece.radiant));
     }
 
     /// R767000: through v0.5.11r an Activate, not an End of turn.

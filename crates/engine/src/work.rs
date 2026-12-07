@@ -546,6 +546,10 @@ pub fn script_step_for(script: &Script, resume: &Resume) -> Option<Hook> {
     if resume.hook == crate::subsystems::CHAOS_DEATH_WATCH_HOOK {
         return Some(crate::subsystems::death_watch_step());
     }
+    // R5700058: Stinkyscape #151's start-of-turn Credits, likewise.
+    if resume.hook == crate::subsystems::CHAOS_SCAPE_CREDITS_HOOK {
+        return Some(crate::subsystems::credits_step());
+    }
     // R3570004: Stinkyscape+ #142's launch watcher, likewise.
     if resume.hook == crate::subsystems::CHAOS_MS_LAUNCH_WATCH_HOOK {
         return Some(crate::subsystems::launch_watch_step());

@@ -12,8 +12,9 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-061";
 
-/// "Two times" since issue #5691 (R5691006).
+/// "Two times" since issue #5691 (R5691006), Radiant three (R5700003).
 const ROUNDS: i32 = 2;
+const RADIANT_ROUNDS: i32 = 3;
 /// "Three times", before issue #5691.
 const ROUNDS_BEFORE_5691: i32 = 3;
 
@@ -79,38 +80,42 @@ fn flak(uses: i32, heroes: bool, weights: [i32; 3], times: i32) -> ActivationDec
     }
 }
 
-fn scripts(heroes: bool, weights: [i32; 3], times: i32) -> CardScripts {
+fn scripts(heroes: bool, weights: [i32; 3], times: i32, radiant_times: i32) -> CardScripts {
     let base = Script {
         activations: vec![flak(BASE_USES, heroes, weights, times)],
         ..Script::default()
     };
     // Its range and Lucky are catalog data; the Radiant face's Activate 3 is here.
     let radiant = Script {
-        activations: vec![flak(RADIANT_USES, heroes, weights, times)],
+        activations: vec![flak(RADIANT_USES, heroes, weights, radiant_times)],
         ..Script::default()
     };
     CardScripts { base, radiant }
 }
 
 pub fn script() -> CardScripts {
-    scripts(false, ODDS, ROUNDS)
+    scripts(false, ODDS, ROUNDS, RADIANT_ROUNDS)
+}
+
+pub fn script_before_5700() -> CardScripts {
+    scripts(false, ODDS, ROUNDS, ROUNDS)
 }
 
 /// R767000: before #5691.
 pub fn script_before_5691() -> CardScripts {
-    scripts(false, ODDS, ROUNDS_BEFORE_5691)
+    scripts(false, ODDS, ROUNDS_BEFORE_5691, ROUNDS_BEFORE_5691)
 }
 
 /// R767000, R4665004: through v0.6.12c the odds were 60/30/10; `KEPT_SCRIPTS` folds those replays
 /// under it.
 pub fn script_v0_6_12c() -> CardScripts {
-    scripts(false, ODDS_V0_6_12C, ROUNDS_BEFORE_5691)
+    scripts(false, ODDS_V0_6_12C, ROUNDS_BEFORE_5691, ROUNDS_BEFORE_5691)
 }
 
 /// R767000: through v0.5.9f the rolls hit the enemy hero too, after each Unit; `KEPT_SCRIPTS` folds
 /// those replays under it.
 pub fn script_v0_5_9f() -> CardScripts {
-    scripts(true, ODDS_V0_6_12C, ROUNDS_BEFORE_5691)
+    scripts(true, ODDS_V0_6_12C, ROUNDS_BEFORE_5691, ROUNDS_BEFORE_5691)
 }
 
 /// R767000: `left` rounds of `amount` damage to all enemies, each after the last one's check.
@@ -262,7 +267,8 @@ mod tests {
 
         #[test]
         fn r1862001_r2521001_r5691006_each_round_each_enemy_rolls_1_to_3_five_times_keeping_the_highest() {
-            let seen = fam::flak_over_the_seeds(ID, "s061", true, fam::FLAK_RADIANT_RANGE, RADIANT_LUCKY, ROUNDS, SEEDS);
+            let seen =
+                fam::flak_over_the_seeds(ID, "s061", true, fam::FLAK_RADIANT_RANGE, RADIANT_LUCKY, RADIANT_ROUNDS, SEEDS);
             let counts = &seen.counts;
             assert!(seen.differed, "two enemies can take different amounts");
             assert!(seen.rerolled, "a later round rolls anew");
@@ -286,14 +292,26 @@ mod tests {
                 let best = (0..=RADIANT_LUCKY)
                     .map(|_| fam::flak_printed_roll(&mut rng, fam::FLAK_RADIANT_RANGE))
                     .max();
-                let got = fam::flak_fire(&mut s, ID, fam::FLAK_RADIANT_RANGE, RADIANT_LUCKY, ROUNDS);
+                let got = fam::flak_fire(&mut s, ID, fam::FLAK_RADIANT_RANGE, RADIANT_LUCKY, RADIANT_ROUNDS);
                 assert_eq!(Some(got[0].1), best);
             }
         }
 
         #[test]
+        fn r5700003_it_fires_three_rounds_and_the_script_kept_before_issue_5700_two() {
+            let mut s = fam::flak_on(ID, "s061-radiant-5700", true, fam::flak_walls());
+            let got = fam::flak_fire(&mut s, ID, fam::FLAK_RADIANT_RANGE, RADIANT_LUCKY, 3);
+            assert_eq!(got.len(), 3 * 2);
+            crate::under_kept(ID, script_before_5700(), || {
+                let mut s = fam::flak_on(ID, "s061-radiant-kept-5700", true, fam::flak_walls());
+                let got = fam::flak_fire(&mut s, ID, fam::FLAK_RADIANT_RANGE, RADIANT_LUCKY, 2);
+                assert_eq!(got.len(), 2 * 2);
+            });
+        }
+
+        #[test]
         fn r1857003_three_uses_a_turn_and_the_fourth_refused() {
-            fam::flak_uses_limit(ID, "s061", fam::FLAK_RADIANT_RANGE, RADIANT_LUCKY, RADIANT_USES, ROUNDS);
+            fam::flak_uses_limit(ID, "s061", fam::FLAK_RADIANT_RANGE, RADIANT_LUCKY, RADIANT_USES, RADIANT_ROUNDS);
         }
     }
 }

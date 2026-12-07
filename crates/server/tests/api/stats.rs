@@ -5516,7 +5516,7 @@ mod r4707001_rolled {
         let chain = &rows[2];
         assert_eq!(
             chain["label"],
-            json!("Call to Chaos (Classic+ Edition): Gain 5 mana")
+            json!("Call to Chaos (Classic Edition): Gain 5 mana")
         );
         assert_eq!(chain["share"], json!(1.0));
         assert_eq!(chain["adjustedWinRate"], Value::Null);

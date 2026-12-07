@@ -2210,7 +2210,7 @@ mod r4707000_rolled_outcomes {
             RolledOutcome::Effect {
                 card: CHAOS.to_string(),
                 picked: vec![1],
-                labels: vec!["Heal your hero 30".to_string()],
+                labels: vec!["Heal your hero 50".to_string()],
                 of: 10,
             }
         );

@@ -36,12 +36,12 @@ mod tests {
     }
 
     #[test]
-    fn the_base_face_plays_as_a_vanilla_5_5() {
-        hits_for(false, 5);
+    fn r5700001_the_base_face_plays_as_a_vanilla_4_4() {
+        hits_for(false, 4);
     }
 
     #[test]
-    fn the_radiant_face_plays_as_a_vanilla_15_15() {
-        hits_for(true, 15);
+    fn r5700001_the_radiant_face_plays_as_a_vanilla_12_12() {
+        hits_for(true, 12);
     }
 }

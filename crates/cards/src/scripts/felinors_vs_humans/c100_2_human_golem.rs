@@ -57,7 +57,7 @@ mod tests {
     const WALL: &str = "stand-in (1) 3/9";
     const BUFF: i32 = 5;
     const RADIANT_BUFF: i32 = 10;
-    const HEALTH: i32 = 5;
+    const HEALTH: i32 = 4;
 
     /// p1: the Golem in lane 1, a Human ALLY in lane 2, an untagged OTHER in lane 3; p2: a Human in lane 1.
     fn board(radiant: bool) -> Scenario {

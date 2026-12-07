@@ -1,9 +1,9 @@
 //! SPEC §8.10 Stinkyscape 151 Call to Chaos (Scape Edition) (R28, R87, R423, R436, R1882005–R1882009,
-//! R3135001).
-//! Counts moved only in `config.rs` and labels here, so it keeps no old script (R3135001, R767000).
+//! R3135001, R5700058, R5700059).
 //! Subsystem call_to_chaos (Core #95) with CHAOS_SCAPE_EFFECTS: announcement (R436), chain cap across
 //! editions (R28) and resolution order (R423). First entry lays an Anomaly board (ALL_BOARDS, S20), naming
-//! its code (R3337000); nine builders in subsystems/call_to_chaos_scape.rs (C+ #73).
+//! its code (R3337000); nine builders in subsystems/call_to_chaos_scape.rs (C+ #73). Its table before #5700
+//! is `history.rs`'s (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -14,7 +14,7 @@ pub const ID: &str = "stinkyscape-151";
 /// 1. R1882005: its caster's side replaced by one of all ten Anomaly boards, rich ones included, drawn from
 ///    the match rng, every laid Cry firing with random choices, as Anomaly Found! does (R1855000, R1855001);
 ///    no Anomaly Found! card is made.
-fn build_anomaly() -> Effect {
+pub(crate) fn build_anomaly() -> Effect {
     subsystems::scape_entry("anomaly", |ctx| replace_with_random(&mut *ctx.rng, &ALL_BOARDS))
 }
 
@@ -30,19 +30,19 @@ pub const CHAOS_SCAPE_EFFECTS: &[subsystems::ChaosEffectDef] = &[
     subsystems::ChaosEffectDef {
         name: "corvettes",
         group: subsystems::ChaosGroup::Unique,
-        label: "Summon 2 Drone Corvettes",
+        label: "Summon a Drone Corvette and 2 Drone Interceptors",
         build: subsystems::scape_corvettes,
     },
     subsystems::ChaosEffectDef {
         name: "battleship",
         group: subsystems::ChaosGroup::Unique,
-        label: "Summon the Drone Battleship",
+        label: "Exile your board, then summon the Drone Battleship",
         build: subsystems::scape_battleship,
     },
     subsystems::ChaosEffectDef {
         name: "systems",
         group: subsystems::ChaosGroup::Unique,
-        label: "Cast 2 different cards of Core System, Secure System, Unsecure System and Wild System, picked at random",
+        label: "Cast 2 different Radiant cards of Core System, Secure System, Unsecure System and Wild System, picked at random",
         build: subsystems::scape_systems,
     },
     subsystems::ChaosEffectDef {
@@ -54,25 +54,25 @@ pub const CHAOS_SCAPE_EFFECTS: &[subsystems::ChaosEffectDef] = &[
     subsystems::ChaosEffectDef {
         name: "interceptors",
         group: subsystems::ChaosGroup::Unique,
-        label: "Summon a Drone Interceptor into each of your unit zones, on top of any Unit there",
+        label: "Summon a Drone Interceptor into each of your zones, unit and backrow, on top of any card there",
         build: subsystems::scape_interceptors,
     },
     subsystems::ChaosEffectDef {
         name: "launch",
         group: subsystems::ChaosGroup::Unique,
-        label: "Fuse 3 random Starship Pieces into your Dormant Starship, then launch it",
+        label: "Fuse 2 random Starship Pieces into your Dormant Starship, then launch it",
         build: subsystems::scape_launch,
     },
     subsystems::ChaosEffectDef {
         name: "weapons",
         group: subsystems::ChaosGroup::Unique,
-        label: "Add 2 random Radiant Weapons to your hand, which cost (0)",
+        label: "Add 3 random Weapons to your hand, which cost (0)",
         build: subsystems::scape_weapons,
     },
     subsystems::ChaosEffectDef {
         name: "market",
         group: subsystems::ChaosGroup::More,
-        label: "For the rest of the game, the Marketplace offers you a Call to Chaos for 20 Credits each turn",
+        label: "For the rest of the game, the Marketplace offers you a Call to Chaos for 20 Credits each turn, and at the start of each of your turns you gain 20 Credits",
         build: subsystems::scape_market,
     },
     // 10. Core's recursion, the chain counting casts of every edition (R28, R87, R452).
@@ -84,31 +84,26 @@ pub const CHAOS_SCAPE_EFFECTS: &[subsystems::ChaosEffectDef] = &[
     },
 ];
 
+/// R423: one of the ten; Radiant, three different ones in list order.
+pub(crate) fn rolling(table: &'static [subsystems::ChaosEffectDef]) -> CardScripts {
+    let face = |radiant: bool| Script {
+        cry: Some(hook(move |_ctx| {
+            vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
+                radiant: Some(radiant),
+                table: Some(table),
+            })]
+        })),
+        chaos_table: Some(table),
+        ..Script::default()
+    };
+    CardScripts {
+        base: face(false),
+        radiant: face(true),
+    }
+}
+
 pub fn script() -> CardScripts {
-    let base = Script {
-        cry: Some(hook(|_ctx| {
-            vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
-                radiant: Some(false),
-                table: Some(CHAOS_SCAPE_EFFECTS),
-            })]
-        })),
-        chaos_table: Some(CHAOS_SCAPE_EFFECTS),
-        ..Script::default()
-    };
-
-    // R423: three different random effects of the ten, resolved in the order the list writes them.
-    let radiant = Script {
-        cry: Some(hook(|_ctx| {
-            vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
-                radiant: Some(true),
-                table: Some(CHAOS_SCAPE_EFFECTS),
-            })]
-        })),
-        chaos_table: Some(CHAOS_SCAPE_EFFECTS),
-        ..Script::default()
-    };
-
-    CardScripts { base, radiant }
+    rolling(CHAOS_SCAPE_EFFECTS)
 }
 
 #[cfg(test)]
@@ -141,7 +136,9 @@ mod tests {
     const DORMANT_STARSHIP: &str = "stinkyscape-t-dormant-starship";
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace
-
+    const SHEEPISH: &str = "core-041";
+    const MANA_WELL: &str = "core-006";
+    const HIT_JOB: &str = "core-016";
     const SEED: &str = "chaos-scape";
     const SWEEP: u32 = 800;
     const ANOMALY_GAMES: u32 = 200;
@@ -252,26 +249,48 @@ mod tests {
     }
 
     #[test]
-    fn r3135001_the_three_tuned_modes_name_their_new_numbers_and_the_other_seven_keep_theirs() {
+    fn r3135001_r5700058_the_tuned_modes_name_their_new_numbers() {
         crate::register_all();
         let labels: Vec<&str> = CHAOS_SCAPE_EFFECTS.iter().map(|entry| entry.label).collect();
+        assert_eq!(labels[1], "Summon a Drone Corvette and 2 Drone Interceptors");
+        assert_eq!(labels[6], "Fuse 2 random Starship Pieces into your Dormant Starship, then launch it");
+        assert_eq!(labels[7], "Add 3 random Weapons to your hand, which cost (0)");
         assert_eq!(
-            labels,
-            vec![
-                "Replace your side of the field with a random Anomaly, any of the ten",
-                "Summon 2 Drone Corvettes",
-                "Summon the Drone Battleship",
-                "Cast 2 different cards of Core System, Secure System, Unsecure System and Wild System, picked at random",
-                "Add 3 random Starship Pieces to your hand, which cost (0)",
-                "Summon a Drone Interceptor into each of your unit zones, on top of any Unit there",
-                "Fuse 3 random Starship Pieces into your Dormant Starship, then launch it",
-                "Add 2 random Radiant Weapons to your hand, which cost (0)",
-                "For the rest of the game, the Marketplace offers you a Call to Chaos for 20 Credits each turn",
-                "Cast a random Call to Chaos",
-            ]
+            (CHAOS_SCAPE_CORVETTES, CHAOS_SCAPE_CORVETTE_INTERCEPTORS, CHAOS_SCAPE_HAND_PIECES, CHAOS_SCAPE_FUSED_PIECES),
+            (1, 2, 3, 2)
         );
-        assert_eq!((CHAOS_SCAPE_CORVETTES, CHAOS_SCAPE_HAND_PIECES, CHAOS_SCAPE_FUSED_PIECES), (2, 3, 3));
-        assert_eq!((CHAOS_SCAPE_SYSTEMS, CHAOS_SCAPE_WEAPONS, CHAOS_SCAPE_LOT_PRICE), (2, 2, 20));
+        assert_eq!(
+            (CHAOS_SCAPE_SYSTEMS, CHAOS_SCAPE_WEAPONS, CHAOS_SCAPE_LOT_PRICE, CHAOS_SCAPE_CREDITS),
+            (2, 3, 20, 20)
+        );
+    }
+
+    #[test]
+    fn r767000_r5700058_the_kept_script_rolls_the_modes_before_5700() {
+        crate::under_kept(ID, crate::history::scape_before_5700(), || {
+            let s = chaos("corvettes", side(false, json!([])), json!({ "hand": [VANILLA] }));
+            assert_eq!(events_of(&s, "chaosRolled")[0]["effects"], json!(["Summon 2 Drone Corvettes"]));
+            for lane in 1..=2 {
+                assert_eq!(s.unit(P1, lane).map(|unit| unit.def_id), Some(CORVETTE.to_string()));
+            }
+            assert!(s.unit(P1, 3).is_none());
+            let mut p1 = side(false, json!([]));
+            p1["field"] = json!([{ "def": MENACE, "lane": 2 }]);
+            let s = chaos("battleship", p1, json!({ "hand": [VANILLA] }));
+            assert_eq!(s.unit(P1, 2).map(|unit| unit.def_id), Some(MENACE.to_string()));
+            let s = chaos("interceptors", side(false, json!([])), json!({ "hand": [VANILLA] }));
+            assert!((1..=BACKROW_ZONES).all(|lane| s.backrow(P1, lane).is_none()));
+            let s = chaos("launch", side(false, json!([])), json!({ "hand": [VANILLA] }));
+            assert_eq!(events_of(&s, "starshipFused").len(), 3);
+            let s = chaos("weapons", side(false, json!([])), json!({ "hand": [VANILLA] }));
+            assert_eq!(added_to(&s, P1).len(), 2);
+            assert!(added_to(&s, P1).iter().all(|card| card.radiant));
+            let mut s = chaos("market", side(false, json!([])), json!({ "hand": [VANILLA] }));
+            let before = s.state().players.p1.market_credits;
+            s.end_turn();
+            s.end_turn();
+            assert_eq!(s.state().players.p1.market_credits, before);
+        });
     }
 
     #[test]
@@ -386,19 +405,30 @@ mod tests {
         }
 
         #[test]
-        fn r3135001_entry_corvettes_summons_two_drone_corvettes() {
+        fn r5700058_entry_corvettes_summons_a_corvette_and_two_interceptors() {
             let s = chaos("corvettes", side(false, json!([])), json!({ "hand": [VANILLA] }));
-            for lane in 1..=2 {
-                assert_eq!(s.unit(P1, lane).map(|unit| unit.def_id), Some(CORVETTE.to_string()));
+            assert_eq!(s.unit(P1, 1).map(|unit| unit.def_id), Some(CORVETTE.to_string()));
+            for lane in 2..=3 {
+                assert_eq!(s.unit(P1, lane).map(|unit| unit.def_id), Some(INTERCEPTOR.to_string()));
             }
-            assert!(s.unit(P1, 3).is_none());
+            assert!(s.unit(P1, 4).is_none());
         }
 
         #[test]
-        fn entry_battleship_summons_the_three_layers_in_one_pile_shield_on_top() {
-            let s = chaos("battleship", side(false, json!([])), json!({ "hand": [VANILLA] }));
+        fn r5700058_entry_battleship_exiles_its_caster_s_board_then_summons_the_three_layers_in_one_pile() {
+            let mut p1 = side(false, json!([]));
+            p1["field"] = json!([{ "def": MENACE, "lane": 2 }]);
+            p1["backrow"] = json!([MANA_WELL]);
+            let mut s = chaos(
+                "battleship",
+                p1,
+                json!({ "hand": [VANILLA], "field": [{ "def": VANILLA, "lane": 1 }] }),
+            );
+            s.expect_in_zone(MENACE, "exile");
+            s.expect_in_zone(MANA_WELL, "exile");
             assert_eq!(pile_defs(&s, P1, 1), BATTLESHIP.map(String::from).to_vec());
             assert!(s.unit(P1, 2).is_none());
+            assert_eq!(s.unit(P2, 1).map(|unit| unit.def_id), Some(VANILLA.to_string()));
         }
 
         #[test]
@@ -426,6 +456,8 @@ mod tests {
                     assert_eq!(event["player"], json!("p1"));
                     assert_eq!(event["costPaid"], json!(0));
                 }
+                let systems = events_of(&s, "cardResolved").into_iter().filter(|event| event["defId"] != json!(ID));
+                assert!(systems.into_iter().all(|event| event["radiant"] == json!(true)), "R5700058: Radiant");
                 pairs.push(cast);
             }
             for system in SYSTEMS {
@@ -445,27 +477,37 @@ mod tests {
         }
 
         #[test]
-        fn r1882007_entry_interceptors_tops_each_unit_zone_a_unit_already_there_beneath() {
-            let mut p1 = side(false, json!([]));
+        fn r1882007_r5700059_entry_interceptors_tops_all_ten_zones_a_card_beneath_inert_until_it_leaves() {
+            let mut p1 = side(false, json!([HIT_JOB]));
             p1["field"] = json!([{ "def": MENACE, "lane": 2 }]);
-            let s = chaos("interceptors", p1, json!({ "hand": [VANILLA] }));
+            p1["backrow"] = json!([{ "def": SHEEPISH, "faceUp": false }, MANA_WELL]);
+            let mut s = chaos("interceptors", p1, json!({ "hand": [VANILLA] }));
             for lane in 1..=UNIT_ZONES {
-                assert_eq!(
-                    s.unit(P1, lane).map(|unit| unit.def_id),
-                    Some(INTERCEPTOR.to_string()),
-                    "lane {lane}"
-                );
+                assert_eq!(s.unit(P1, lane).map(|unit| unit.def_id), Some(INTERCEPTOR.to_string()));
+                assert_eq!(s.backrow(P1, lane).map(|unit| unit.def_id), Some(INTERCEPTOR.to_string()));
             }
             assert_eq!(pile_defs(&s, P1, 2), vec![MENACE.to_string(), INTERCEPTOR.to_string()]);
-            assert_eq!(pile_defs(&s, P1, 1), vec![INTERCEPTOR.to_string()]);
             assert!(s.unit(P2, 1).is_none());
+            let sheepish = s.card(SHEEPISH).clone();
+            let lane_1 = ZoneSlot { player: P1, row: Row::Backrow, lane: 1 };
+            assert_eq!(crate::ids(beneath_at(s.state(), lane_1)), vec![sheepish.id.clone()]);
+            assert!(!acts_on_field(s.state(), &sheepish));
+            let over_well = s.backrow(P1, 2).expect("an Interceptor over the Mana Well").id;
+            s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": over_well }] }));
+            assert_eq!(s.backrow(P1, 2).map(|card| card.def_id), Some(MANA_WELL.to_string()));
+            s.end_turn();
+            s.play(VANILLA, json!({ "zone": 1 }));
+            assert!(s.events_of("trapFired").is_empty(), "Sheepish lies beneath");
+            s.end_turn();
+            let mana = &s.state().players.p1.mana;
+            assert_eq!(mana.current, mana.max + 1, "the uncovered Mana Well acts");
         }
 
         #[test]
-        fn r1882008_r3135001_entry_launch_summons_a_starship_fuses_three_pieces_and_launches_it() {
+        fn r1882008_r5700058_entry_launch_summons_a_starship_fuses_two_pieces_and_launches_it() {
             let s = chaos("launch", side(false, json!([])), json!({ "hand": [VANILLA] }));
             let fused = events_of(&s, "starshipFused");
-            assert_eq!(fused.len(), 3);
+            assert_eq!(fused.len(), 2);
             for event in &fused {
                 assert_eq!(event["player"], json!("p1"));
                 assert!(is_piece(event["defId"].as_str().unwrap_or("")));
@@ -473,7 +515,7 @@ mod tests {
             let launched = events_of(&s, "starshipLaunched");
             assert_eq!(launched.len(), 1);
             assert_eq!(launched[0]["player"], json!("p1"));
-            assert_eq!(launched[0]["pieces"].as_array().map(Vec::len), Some(3));
+            assert_eq!(launched[0]["pieces"].as_array().map(Vec::len), Some(2));
             assert_eq!(events_of(&s, "summoned")[0]["defId"], json!(DORMANT_STARSHIP));
             let ship = launched_starship_of(s.state(), PlayerId::P1)
                 .cloned()
@@ -482,7 +524,7 @@ mod tests {
         }
 
         #[test]
-        fn r1882008_r3135001_an_existing_dormant_starship_takes_three_more_pieces() {
+        fn r1882008_r5700058_an_existing_dormant_starship_takes_two_more_pieces() {
             let mut p1 = side(false, json!([]));
             p1["field"] = json!([{
                 "def": DORMANT_STARSHIP,
@@ -501,19 +543,19 @@ mod tests {
             s.play(ID, json!({}));
             assert!(events_of(&s, "summoned").is_empty(), "no second Starship");
             let fused = events_of(&s, "starshipFused");
-            assert_eq!(fused.len(), 3);
+            assert_eq!(fused.len() as i32, CHAOS_SCAPE_FUSED_PIECES);
             assert!(fused.iter().all(|event| event["instanceId"] == json!(ship)));
             assert_eq!(events_of(&s, "starshipLaunched").len(), 1);
         }
 
         #[test]
-        fn entry_weapons_adds_two_radiant_weapons_at_zero() {
+        fn r5700058_entry_weapons_adds_three_base_weapons_at_zero() {
             let s = chaos("weapons", side(false, json!([])), json!({ "hand": [VANILLA] }));
             let added = added_to(&s, P1);
-            assert_eq!(added.len() as i32, CHAOS_SCAPE_WEAPONS);
+            assert_eq!(added.len(), 3);
             for card in &added {
                 assert!(crate::card_def(&card.def_id).tags.contains(&Tag::Weapon));
-                assert!(card.radiant);
+                assert!(!card.radiant);
                 assert_eq!(cost_of(&s, card), CHAOS_STINKYSCAPE_COST);
             }
         }
@@ -547,6 +589,20 @@ mod tests {
         }
 
         #[test]
+        fn r5700058_entry_market_also_gains_its_caster_20_credits_at_each_of_its_turn_starts() {
+            let mut s = chaos("market", side(false, json!([])), json!({ "hand": [VANILLA] }));
+            let credits = |s: &Scenario, player: PlayerId| s.state().players[player].market_credits.unwrap_or(0);
+            let before = credits(&s, P1);
+            s.end_turn();
+            assert_eq!(credits(&s, P2), 0);
+            s.end_turn();
+            assert_eq!(credits(&s, P1), before + CHAOS_SCAPE_CREDITS);
+            s.end_turn();
+            s.end_turn();
+            assert_eq!(credits(&s, P1), before + 2 * CHAOS_SCAPE_CREDITS);
+        }
+
+        #[test]
         fn entry_recast_casts_a_shipped_edition() {
             let s = chaos("recast", side(false, json!([])), json!({ "hand": [VANILLA] }));
             let cast: Vec<Value> = events_of(&s, "cardPlayed").into_iter().skip(1).collect();
@@ -570,8 +626,9 @@ mod tests {
             );
             assert_eq!(s.unit(P1, 1).map(|unit| unit.def_id), Some(CORVETTE.to_string()));
             let added = added_to(&s, P1);
-            // Three Pieces, then two Weapons.
-            assert_eq!(added.len(), 3 + 2);
+            // Three Pieces, then three Weapons; a Corvette and two Interceptors (R5700058).
+            assert_eq!(added.len(), 3 + 3);
+            assert_eq!(s.unit(P1, 3).map(|unit| unit.def_id), Some(INTERCEPTOR.to_string()));
             let order: Vec<&str> = CHAOS_SCAPE_EFFECTS.iter().map(|entry| entry.name).collect();
             for at in 0..SWEEP {
                 let names = rolled_names(SEED, at, true);

@@ -190,8 +190,8 @@ describe("R502 with Game's runner, it appears as the runner reaches its cardPlay
 });
 
 describe("R436 a Call to Chaos roll, in words on both seats", () => {
-  const roll = (player: "p1" | "p2"): GameEvent => ({ type: "chaosRolled", player, instanceId: "c95", defId: "core-095", effects: ["Summon 3 random (3) Cost Units", "Heal your hero 30", "Summon a Chaos Golem"] });
-  const SAID = "Call to Chaos rolled: Summon 3 random (3) Cost Units, Heal the caster's hero 30, Summon a Chaos Golem";
+  const roll = (player: "p1" | "p2"): GameEvent => ({ type: "chaosRolled", player, instanceId: "c95", defId: "core-095", effects: ["Summon 3 random (3) Cost Units", "Heal your hero 50", "Summon a Chaos Golem"] });
+  const SAID = "Call to Chaos rolled: Summon 3 random (3) Cost Units, Heal the caster's hero 50, Summon a Chaos Golem";
 
   it("R436 the live region says every effect in order, on the caster's seat and the other's alike", () => {
     mountThen([roll("p2")]);
@@ -213,7 +213,7 @@ describe("R436 a Call to Chaos roll, in words on both seats", () => {
     const banner = screen.getByTestId(T.chaos);
     expect(screen.getAllByTestId(T.chaosLine).map((line) => line.textContent)).toEqual([
       "Summon 3 random (3) Cost Units",
-      "Heal the caster's hero 30",
+      "Heal the caster's hero 50",
       "Summon a Chaos Golem",
     ]);
     expect(banner.style.pointerEvents).toBe("none");
