@@ -9738,7 +9738,7 @@
       "provider": "claude-1",
       "queued_at": "2026-12-07T17:56:59Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "pending:d3aff181-1796667291",
+      "run_id": "47888502650",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-07T18:15:31Z",
       "stop_requested": false,
