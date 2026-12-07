@@ -9204,6 +9204,13 @@
     "5769": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-07T13:12:57Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Client-only change in apps/web: one new helper, five call sites and their tests (about ten files). None of the hard rule's lines holds: no engine, AI, cross-crate contract, migration or 40+ files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
