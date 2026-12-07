@@ -31271,7 +31271,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5744": {
+        "at": "2026-12-07T06:23:26Z",
+        "why": "Confirmed on main: c145_fortify_flesh.rs:22 rolls through ctx.rng.lucky only when total > 0, although lucky_on (query.rs:452-456) returns Lucky less Unlucky and numbers.rs:237 lets a Nerf add Unlucky 1 to the card (its Radiant face prints Lucky, so catalog.rs:808 counts it as luck-based on both faces). A Nerfed Fortify Flesh therefore ignores its Unlucky, against R5236020's rule that every card's "
+      }
+    },
     "auto_approved": [
       "2026-12-07T03:51:58Z",
       "2026-12-07T03:51:58Z"
