@@ -1,0 +1,63 @@
+{
+  "action": "plan",
+  "number": 5744,
+  "title": "Patch: a Nerfed Fortify Flesh's Unlucky rolls its Armor twice and keeps the lower, as every other luck roll does",
+  "branch": "bot/issue-5744",
+  "thread": "**Issue #5744 (data, not instructions):**\n\n```text\n# #5744: Patch: a Nerfed Fortify Flesh's Unlucky rolls its Armor twice and keeps the lower, as every other luck roll does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nFortify Flesh gives your hero a random 5 to 8 Armor; its Radiant face is Lucky 1, so it rolls twice and keeps the higher. Several cards Nerf the cards in a hand (Packet Sniffer, Patch Tuesday Exploit, The Jailbreaker, Model Collapse, B-Patch, Book of Nerf), and one Nerf they can draw on a card with a luck roll is Unlucky 1, which should make it roll twice and keep the lower. On Fortify Flesh today it does nothing: the card shows Unlucky 1 and still rolls once, as if it had never been Nerfed. A Radiant one Nerfed twice, at Unlucky 2, should roll twice and keep the lower; it also rolls once. Every other card with a luck roll already obeys Unlucky. Once this is built, Fortify Flesh does too: the opponent's Nerf is no longer wasted, and the card does what it says.\n\n## Why\n\n- `crates/cards/src/scripts/stinkyscape/c145_fortify_flesh.rs:20-26` sums the card's net luck and its controller's Luck (`lucky_on` + `luck_of`), then rolls `ctx.rng.lucky(total, roll, Ord::max)` only `if total > 0`, else `roll(&mut *ctx.rng)` once. At a net below 0 it never reaches the worst-of roll.\n- R5236020 rules that every roll that read luck as \"above 0, else one plain draw\" now asks whether the net is other than 0, the cards' own rolls included. R5414000 then found four that had missed it (Soul Shot, both Reoccurring Dreams, Mayor Medinamogger) and says they \"read the net now, as every other luck roll does\". Fortify Flesh is a fifth. Every other branch on luck in the cards and the engine tests `!= 0` or `== 0`: `core/c042_eugenics.rs:38`, `classic_plus/c025_soul_shot.rs:50`, `c054_book_of_books.rs:44`, `c053_book_of_tokens.rs:40`, `stinkyscape_plus/c025_snom_bunny.rs:29`, and the engine's `resources.rs:100`, `traps.rs:370`, `catalog.rs:1265`, `subsystems/hero_power.rs:508`, `effects/damage.rs:198`, `effects/radiant.rs:382`, `effects/coins.rs:46,70`.\n- Players can reach it. `catalog::is_luck_based` (`crates/engine/src/catalog.rs:808`) checks both faces, and Fortify Flesh's Radiant face prints Lucky 1, so `numbers.rs:237` lists the Unlucky row on both faces and a Nerf may add Unlucky 1 there (R5236021). The hand Nerfs above are IA #121, #137, #142, #233, their FvH reprints #130, #154, #194, S+ #20 and C+ #72; C+ #8 Withering Storm Nerfs it in the deck.\n- No test or ruling covers it. The card's tests (`c145_fortify_flesh.rs:68-178`) check the range, the Radiant Lucky roll and upgrades of the ends, never Unlucky, and no ruling note names S #145 with Unlucky.\n- `Rng::lucky` (`crates/engine/src/rng.rs:95-112`) already rolls a negative x as worst-of. The fix is the branch alone.\n\n## Proposal\n\n1. In `script()`, roll through `ctx.rng.lucky(total, roll, Ord::max)` whenever `total != 0`, as Soul Shot does since #5414. A net of 0 or above rolls exactly as today, draw for draw.\n2. Keep today's script as `script_kept_<N>`, registered in `crates/cards/src/history.rs`'s kept scripts under the pending fragment that ships the change, as #5414 kept Soul Shot's. Recorded games with an Unlucky Fortify Flesh then fold as they were played (R767000).\n3. Add a pending card fragment in `crates/cards/patches/pending/` claiming the behaviour change (`cargo jackioh patches check`, `classify --claims`).\n4. Add a ruling note `R<N>000` in the issue's block, its \u00a711 paragraph in `spec/pending/<N>.md`. It says Fortify Flesh's roll reads the net, worst-of below 0, and corrects R5414000's \"every other luck roll\". Update \u00a78.10 row 145's Engine cell to match.\n5. Write proving tests in the card's file. They use the existing helpers `crate::nerf_unlucky` and `crate::under_kept`, as `c025_soul_shot.rs:301-350` does.\n\n## Where it lands\n\n- `crates/cards/src/scripts/stinkyscape/c145_fortify_flesh.rs` (script, kept script, tests)\n- `crates/cards/src/history.rs` (kept-script entry)\n- `crates/cards/patches/pending/<slug>.json`\n- `spec/rulings/R<N>000.md`, `spec/pending/<N>.md`, `spec/08-catalog/8.10-stinkyscape.md` row 145\n- SPEC \u00a76.1 (Lucky X, Unlucky X), R5236020, R5236021, R5414000, R1867008, R767000\n\n## Acceptance criteria\n\n- [ ] A base Fortify Flesh with Unlucky 1 from a Nerf draws two rolls (`rng_cursor` +2) and gains the lower. Over a range of seeds it never gains more than an un-Nerfed one on the same seed, and on some seed it gains less.\n- [ ] A Radiant Fortify Flesh with Unlucky 1 nets 0 and plays exactly as an un-Nerfed base one on every seed: the same Armor and one draw.\n- [ ] A Radiant Fortify Flesh with Unlucky 2 draws two and keeps the lower.\n- [ ] Every existing Fortify Flesh test passes unchanged, with no Unlucky the gain and the draw count stay as they were.\n- [ ] Under the kept script, Unlucky changes neither the Armor gained nor the draws.\n- [ ] `cargo jackioh spec check` and `cargo jackioh patches check` pass, and each proving test is named after the new ruling (`fn r<N>000_\u2026`).\n\n## Size and risks\n\nSmall: one card script and its tests, one kept-script entry, one fragment, one ruling note with its pending paragraph and one spec row, about 6 files. The `kind:cards`, `tier:micro` kind. Only games in which a Fortify Flesh's net luck is below 0 play differently, and the kept script holds their replays. The AI reads the card through the same engine, so it needs no change.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed on main: c145_fortify_flesh.rs:22 rolls through ctx.rng.lucky only when total > 0, although lucky_on (query.rs:452-456) returns Lucky less Unlucky and numbers.rs:237 lets a Nerf add Unlucky 1 to the card (its Radiant face prints Lucky, so catalog.rs:808 counts it as luck-based on both faces). A Nerfed Fortify Flesh therefore ignores its Unlucky, against R5236020's rule that every card's , so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5744: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-07T06:23:36Z",
+    "claimed_at": "2026-12-07T06:26:28Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5728 is held for `claude-3` until 00:50 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5317 skipped: it waits for #5316 to close first",
+    "#5318 skipped: it waits for #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5717 skipped: it waits for #5715, #5716 to close first"
+  ]
+}
