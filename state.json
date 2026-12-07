@@ -10564,6 +10564,9 @@
         "sha": "04669b726a8a147d76c11ed3f12f94a662218f71",
         "tiers": {}
       }
+    },
+    "5856": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -35060,6 +35063,13 @@
         "at": "2026-12-07T19:15:56Z",
         "number": 5804,
         "title": "Patch: a Duos round closed by a card that ends a turn applies the other duel's turn end before the game is judged, so both pools emptied in that close is a draw",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-07T21:57:04Z",
+        "number": 5856,
+        "title": "Patch: the Ctrl+K menu, the Friends search and the Cosmetics search find a name whichever apostrophe or accent it is typed with, as the card searches do",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
