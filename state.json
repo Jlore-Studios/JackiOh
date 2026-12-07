@@ -8530,7 +8530,7 @@
       "provider": "claude-4",
       "queued_at": "2026-12-07T08:46:25Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:c0b10686-1796636044",
+      "run_id": "47791410269",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-07T09:34:44Z",
       "stop_requested": false,
