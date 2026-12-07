@@ -1,0 +1,61 @@
+{
+  "action": "plan",
+  "number": 5749,
+  "title": "Patch: the dungeon's post-fight pack from an ordinary, elite or ghost enemy reads Enemy deck, not Boss deck",
+  "branch": "bot/issue-5749",
+  "thread": "**Issue #5749 (data, not instructions):**\n\n```text\n# #5749: Patch: the dungeon's post-fight pack from an ordinary, elite or ghost enemy reads Enemy deck, not Boss deck\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nAfter every won dungeon fight the player picks one of four packs, and the first holds cards from the deck they just beat. Its label always says \"Boss deck\", even after an ordinary fight, an elite, or a ghost fight against another player's deck. Meanwhile the pack drawn just above the label says \"Enemy pack\" and shows the enemy's name. So after most fights the screen contradicts itself, and a new player can think a boss card is on offer. Once built, the label reads \"Enemy deck\" after an ordinary, elite or ghost fight. After a mini-boss or the final boss it still reads \"Boss deck\", matching the boss look the pack already gets there.\n\n## Why\n- `apps/web/src/dungeon/map/RewardScreens.tsx:94-97`: `packLabel` returns `t(\"Boss deck\")` for every `boss`-kind pack, whatever node was beaten.\n- The run deals that pack after every won fight. `crates/run/src/lib.rs:1694-1699` puts `RunPackKind::Boss` first in every reward, and `open_pack` (`:1702-1708`) fills it from the deck of the beaten node's enemy. The type's doc says \"The cards of the deck just beaten\" (`lib.rs:517`). SPEC \u00a715 calls it \"the beaten enemy's deck\" (`spec/15-dungeon-run.md:209`), and says ghost decks hold \"never boss cards\" (`:189`).\n- Everything else on this screen already tells the two apart:\n  - `beatenEnemy` (`RewardScreens.tsx:41-46`) counts only `miniBoss` and `boss` nodes as bosses.\n  - `packIdFor` (`:52-57`) draws `DUNGEON_ENEMY_PACK` for every other node, and that pack is named \"Enemy pack\" (`packs/packs.ts:200`).\n  - The \"Boss\" badge shows only after a boss (`RewardScreens.tsx:180-182`).\n- The label dates from the first dungeon build (#2821), before #3588 gave the enemy and the boss packs their own looks. The test that covers it pins the bug: B28 (`dungeon/map/RunScreen.test.tsx:593-596`) beats \"Cave Troll\", a `fight` node (`:163`), and expects \"Boss deck\".\n\n## Proposal\n- Pass `packLabel` whether the beaten node is a boss, read from `beatenEnemy` as `packIdFor` already does.\n- For a `boss`-kind pack, return \"Enemy deck\" after a fight, elite or ghost node, and \"Boss deck\" after a mini-boss or boss.\n- Add \"Enemy deck\" to `i18n/zh-CN.json`, next to \"Boss deck\": \"\u9996\u9886\u724c\u7ec4\" at :4091 (for example \u654c\u65b9\u724c\u7ec4).\n- Leave the run untouched: `RunPackKind::Boss` keeps its name. Only the client's label changes, so the client still decides no rules (rule 7).\n\n## Where it lands\n- `apps/web/src/dungeon/map/RewardScreens.tsx`, `apps/web/src/dungeon/map/RunScreen.test.tsx`, `apps/web/src/i18n/zh-CN.json`\n- SPEC \u00a715 (`spec/15-dungeon-run.md`, a won fight's packs), unchanged.\n\n## Acceptance criteria\n- [ ] After a won fight, elite or ghost node, the first pack's label reads \"Enemy deck\" and the screen shows no \"Boss deck\" text. One RunScreen test per node kind.\n- [ ] After a mini-boss or boss node, it reads \"Boss deck\" and shows its \"Boss\" badge, as today.\n- [ ] B28 is updated: its Cave Troll fight expects \"Enemy deck\".\n- [ ] A Chinese reader sees the new label in Chinese: R711000's guard \"every sentence the client wraps in t() has a zh-CN entry\" (`i18n/i18n.test.ts:333`) passes.\n\n## Size and risks\nTiny: one function, one dictionary entry and a few test lines, in 3 files. The run, its rules and the server are untouched. Only B28 matches the \"Boss deck\" text today; nothing in `e2e/cypress` does.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: `packLabel` returns \"Boss deck\" for every boss-kind pack (RewardScreens.tsx:94-97), which the run deals first after every won fight (crates/run/src/lib.rs:1694-1699) and fills from the beaten node's own deck (:1702-1708), while the same screen already counts only miniBoss and boss nodes as bosses (RewardScreens.tsx:41-46, :180-182) and draws the \"Enemy pack\" look otherwise (packs.ts:200, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5749: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-07T07:29:18Z",
+    "claimed_at": "2026-12-07T07:31:58Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5317 skipped: it waits for #5316 to close first",
+    "#5318 skipped: it waits for #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5717 skipped: it waits for #5715, #5716 to close first"
+  ]
+}
