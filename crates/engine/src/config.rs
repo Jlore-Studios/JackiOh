@@ -192,6 +192,9 @@ pub const CAST_ON_DRAW_ACTION_CAP: i32 = LIBRARY_CAP;
 /// R3558007: deck casts per action, bounded as above: a card returning to its deck casts once per card it
 /// could hold.
 pub const DECK_CAST_ACTION_CAP: i32 = LIBRARY_CAP;
+/// R5865010: Cast on Discard casts per action, bounded as above: a hand discarding cards that discard the next
+/// hand ends.
+pub const CAST_ON_DISCARD_ACTION_CAP: i32 = LIBRARY_CAP;
 
 /// `{ base, radiant }`: a number by the face that prints it.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]

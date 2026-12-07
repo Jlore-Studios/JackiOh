@@ -176,14 +176,18 @@ helpers; it may not rename these. "Exists" points at code on `main` today. Every
 - `CRIT_SURE_AT: i32 = 100` and `CRIT_MULTIPLIER: i32 = 2` in `config.rs`.
 - The glossary row, the AI's keyword cost, the client's keyword mark and the "!" on a crit's damage number.
 
-### E2. Cast on Discard (#5865)
+### E2. Cast on Discard (#5865) — done on this branch (R5865010)
 
-- `StaticFlags.cast_on_discard: Option<bool>`, printed "Cast on Discard" (catalog text, as Cast on draw).
-- `pub fn casts_on_discard(state: &GameState, card: &CardInstance) -> bool` in `draw.rs` beside
-  `casts_on_draw`.
-- A self-answering graveyard trigger on the card's own `discarded` (`CAST_ON_DISCARD = "@castOnDiscard"`
-  beside `SUMMON_WATCH`), which casts it from the graveyard through `resolve::cast_card`.
-- `CAST_ON_DISCARD_ACTION_CAP` in `config.rs` (as `CAST_ON_DRAW_ACTION_CAP`), counted on the frontier.
+- `StaticFlags.cast_on_discard: Option<bool>`, printed "Cast on Discard" (catalog text, as Cast on draw);
+  fused as any quality (`fuse.rs`).
+- `discard_cast.rs`: `casts_on_discard(state, card)`, `offer_discard_cast` on the card's own `discarded`
+  (offered beside the summon watches in `triggers.rs`), a queued entry `DISCARD_CAST = "@discardCast"`
+  (`triggers::queue_discard_cast`) and `run_discard_cast`, which casts it from the graveyard through
+  `resolve::cast_card` with `CastOptions.from_discard` (`PlayRun.from_discard`, no play as a cast on draw).
+- `CAST_ON_DISCARD_ACTION_CAP` in `config.rs` (`LIBRARY_CAP`, as `CAST_ON_DRAW_ACTION_CAP`), counted on the
+  frontier (`Frontier.discard_casts`).
+- A Spell's numbers under Cast on Discard are its `cry` numbers; no new `ParamRead` is needed until a Unit
+  prints a "Cast on Discard:" line of its own.
 
 ### E3. Heroic (#5865)
 

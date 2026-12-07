@@ -67,6 +67,7 @@ pub mod unit_text;
 pub mod untributable;
 pub mod validator;
 pub mod validator_drafts;
+pub mod vg_cast_on_discard;
 pub mod vg_crit;
 pub mod view_for;
 pub mod view_hidden_ids;

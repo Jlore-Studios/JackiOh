@@ -427,6 +427,9 @@ pub struct StaticFlags {
     /// Plays itself on draw, then draws again (§6.2, R58).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cast_on_draw: Option<bool>,
+    /// R5865010: cast from its graveyard once it has been discarded (§6.2, `discard_cast.rs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cast_on_discard: Option<bool>,
     /// Starts in the opening hand instead of a draw (§6.2).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quickdraw: Option<bool>,

@@ -1017,6 +1017,8 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 .collect();
             Some(StaticFlags {
                 cast_on_draw: flags(|f| f.cast_on_draw),
+                // R5865010.
+                cast_on_discard: flags(|f| f.cast_on_discard),
                 quickdraw: flags(|f| f.quickdraw),
                 pays_credits: flags(|f| f.pays_credits),
                 infinite_reserves: flags(|f| f.infinite_reserves),

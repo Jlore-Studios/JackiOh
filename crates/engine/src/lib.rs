@@ -32,6 +32,7 @@ pub mod crit;
 pub mod cry_trigger;
 pub mod damage;
 pub mod deck_cast;
+pub mod discard_cast;
 pub mod draw;
 pub mod draw_complete;
 pub mod duos;
