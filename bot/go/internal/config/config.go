@@ -416,13 +416,9 @@ var LabelHumanRequired string = "human required"
 var LabelPersonMerges string = "person merges"
 
 // RetiredLabels are labels the sweep deletes (`sweep._labels`): #664's method labels and others,
-// #2748's `difficulty:easy` (`Relabelled`) and `bot:working` (`LabelWorking`).
+// and `bot:working` (`LabelWorking`).
 var RetiredLabels = []string{"method:manual", "method:use-bot", LabelPrefix + "approved",
-	LabelPrefix + "needs-review", "large patch", "Info", "difficulty:easy", LabelWorking}
-
-// Relabelled is a retired label whose meaning another carries now: the sweep gives every open
-// thread that carries it the other one first. `difficulty:easy` is `difficulty:medium` (#2748).
-var Relabelled = map[string]string{"difficulty:easy": "difficulty:medium"}
+	LabelPrefix + "needs-review", "large patch", "Info", LabelWorking}
 
 // Difficulties decide which models may plan, build and review an item; no label counts as medium,
 // and with several the hardest counts. Like `human`, these match whatever their case.
@@ -643,7 +639,6 @@ type Config struct {
 	UsageHistory       bool
 	Pool               *providers.Pool
 	Resolvers          []*Resolver
-	MaxSelfCheckRounds int
 	// Controller: the status loop plans and starts the runs (#1455): bot-night's gate and plan jobs
 	// run only while no loop is going.
 	Controller     bool
@@ -664,7 +659,6 @@ type Config struct {
 func NewConfig() *Config {
 	return &Config{
 		Resolvers:          []*Resolver{},
-		MaxSelfCheckRounds: 3,
 		Backend:            "cli",
 		CLIBins:            map[string]string{},
 		ServerURL:          "https://github.com",

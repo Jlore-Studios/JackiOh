@@ -11,13 +11,11 @@
 // finish; `plan` chooses it and records it on the item it claims, so a provider works on one item
 // at a time and at most `max_parallel` items run at once.
 //
-// Every model a provider can run is a *seat* with a *tier* (`weak`, `medium` or `strong`): its main
+// Every model a provider can run is a *seat* with a *tier* (`medium` or `strong`): its main
 // `model` with its `tier`, and any `extra_models` (every Claude account runs Sonnet, medium, as
 // well as Opus, strong, and a run switches between them: `work.Worker._switch`). The top-level
 // `tiers` map lists each tier's models in the order the router tries them, after the
-// subscriptions' own order (`priority`). Nothing is built at weak since `difficulty:easy` went
-// (#2748), so a weak seat takes no work. A provider with `self_check` checks its own builds before
-// any review.
+// subscriptions' own order (`priority`).
 //
 // Whether a provider may start a run now is `availability()`; its reading of the state file is
 // `state["providers"][<id>]` (usage readings, a refusal's reset time, minutes spent), which
@@ -71,9 +69,16 @@ func Hosted(label string) bool {
 
 var Roles = []string{"plan", "build", "fix", "revise", "review", "suggest"}
 
-var Tiers = []string{"weak", "medium", "strong"}
+var Tiers = []string{"medium", "strong"}
 
-var TierRank = map[string]int{"weak": 0, "medium": 1, "strong": 2}
+var TierRank = map[string]int{"medium": 0, "strong": 1}
+
+// Retired is what providers.json may no longer say, with why: a stale config fails loudly instead of
+// carrying it (#5783). The keys are a provider's; the tiers anywhere a tier is named.
+var (
+	RetiredKeys  = map[string]string{"self_check": "the self-check loop was removed; every change gets its run's own adversarial review"}
+	RetiredTiers = map[string]string{"weak": "no model builds or reviews at it; use medium or strong"}
+)
 
 // SecretNames are the secrets a provider may name. The workflows can only hand a run a secret they
 // list, so this is `bot-night.yml`'s list (a test checks), never the bot's GitHub token.
@@ -234,9 +239,8 @@ type Provider struct {
 	// Lanes is how many items it may work on at once; on the machine each needs a runner of its own
 	// with its `runs_on` label (`register-runners.sh`). For one the pool's `lanes_by_cap` matches, the
 	// most it may hold: the lanes in force when a run starts are `Pool.LanesAt`'s.
-	Lanes     int
-	FillIn    *FillIn
-	SelfCheck bool
+	Lanes  int
+	FillIn *FillIn
 	// BuildLast: it builds, fixes and revises only after every other subscription that may (claude-2,
 	// kept for planning and review); it plans and reviews in its `priority` place.
 	BuildLast   bool
@@ -250,7 +254,7 @@ type Provider struct {
 	FixEffort string
 	// ReviewEffort is the effort a review runs at (#695). "" runs it at `high`.
 	ReviewEffort string
-	// BuildEffort is the effort the builder's own calls run at (build, revise and the self check), on
+	// BuildEffort is the effort the builder's own calls run at (build and revise), on
 	// every seat of the subscription (#5841): plans think hardest and builds follow the plan. "" runs
 	// them at the seat's own effort.
 	BuildEffort string
@@ -397,12 +401,11 @@ type TierEntry struct {
 }
 
 type Seat struct {
-	Provider  *Provider
-	Model     string
-	Effort    string
-	Tier      string
-	SelfCheck bool
-	Rank      int
+	Provider *Provider
+	Model    string
+	Effort   string
+	Tier     string
+	Rank     int
 }
 
 func (x *Seat) Family() string { return x.Provider.Family }
@@ -413,7 +416,7 @@ func (x *Seat) Describe() string {
 
 func (x *Seat) ToDict() *pyjson.Object {
 	return pyjson.New("provider", x.Provider.ID, "model", x.Model, "effort", x.Effort,
-		"tier", x.Tier, "self_check", x.SelfCheck)
+		"tier", x.Tier)
 }
 
 func TierAtLeast(tier string, floor string) bool {
@@ -535,13 +538,13 @@ func (x *Pool) entry(tier string, model string) (int, *TierEntry) {
 
 func (x *Pool) Seats(provider *Provider) []*Seat {
 	found := []*Seat{}
-	add := func(model, effort, tier string, ownCheck bool) {
+	add := func(model, effort, tier string) {
 		rank, _ := x.entry(tier, model)
-		found = append(found, &Seat{provider, model, effort, tier, ownCheck, rank})
+		found = append(found, &Seat{provider, model, effort, tier, rank})
 	}
-	add(provider.Model, provider.Effort, provider.Tier, provider.SelfCheck)
+	add(provider.Model, provider.Effort, provider.Tier)
 	for _, m := range provider.ExtraModels {
-		add(m.Model, m.Effort, m.Tier, false)
+		add(m.Model, m.Effort, m.Tier)
 	}
 	return found
 }
@@ -561,7 +564,9 @@ func (x *Pool) Seat(providerID string, model string /* = None */) *Seat {
 	return nil
 }
 
-func (x *Pool) BestSeat(provider *Provider, floor string /* = "weak" */) *Seat {
+// BestSeat is `provider`'s strongest seat of at least `floor`, the first in its tier's order among equals; nil
+// when it has none.
+func (x *Pool) BestSeat(provider *Provider, floor string) *Seat {
 	var best *Seat
 	for _, s := range x.Seats(provider) {
 		if !TierAtLeast(s.Tier, floor) {
@@ -576,7 +581,8 @@ func (x *Pool) BestSeat(provider *Provider, floor string /* = "weak" */) *Seat {
 	return best
 }
 
-// FamilyTier is the strongest tier any seat of `family` has: how a vote with no tier counts.
+// FamilyTier is the strongest tier any seat of `family` has: how a vote with no tier counts. "" when no seat
+// has that family: such a vote counts toward no tier.
 func (x *Pool) FamilyTier(family string) string {
 	best := ""
 	for _, p := range x.Ordered() {
@@ -588,9 +594,6 @@ func (x *Pool) FamilyTier(family string) string {
 				best = s.Tier
 			}
 		}
-	}
-	if best == "" {
-		return "weak"
 	}
 	return best
 }

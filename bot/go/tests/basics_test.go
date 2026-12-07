@@ -50,7 +50,6 @@ func TestBasics_CommittedConfigLoads(t *testing.T) {
 	assertEqual(t, sixth.OffHours, pyjson.New("five_hour", 0.5))
 	firstCaps := cfg.Pool.Get("claude-1")
 	assertEqual(t, firstCaps.Limits.Stops(), pyjson.New("five_hour", 1.0)) // no weekly cap
-	assertEqual(t, cfg.MaxSelfCheckRounds, 3)
 	assertIn(t, "plan", cfg.MaxTurns)
 	assertEqual(t, [2]int{cfg.Pool.MaxParallel, cfg.Pool.MachineParallel}, [2]int{16, 6})
 	assertIn(t, ".github/", cfg.ForbiddenPaths)
@@ -452,6 +451,20 @@ func TestBasics_Suggestions(t *testing.T) {
 
 func TestBasics_EveryTemplateRenders(t *testing.T) {
 	assertEqual(t, work.CheckTemplates(), []string{})
+}
+
+// #5784: the system prompt points at CLAUDE.md and restates none of its rules, which drift apart from
+// it (it once named three pure crates when CLAUDE.md rule 4 had five).
+func TestBasics_TheSystemPromptRestatesNoClaudeMdRule(t *testing.T) {
+	template, err := prompts.Load("system", config.PromptsDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertIn(t, "`CLAUDE.md` is loaded and binding", template.Template)
+	for _, restated := range []string{"pure", "Hearthstone", "named constant", "hidden information",
+		"crates/", "spec/rulings/", "## How to work"} {
+		assertNotIn(t, restated, template.Template)
+	}
 }
 
 func TestBasics_DataFenceOutgrowsBackticksInside(t *testing.T) {

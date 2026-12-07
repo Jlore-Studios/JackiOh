@@ -70,12 +70,11 @@ func pickupLabelsPicks(gh *fakes.FakeGitHub, ctx *hctx.Context) []int {
 	}
 }
 
-// pickupLabelsEveryModel is every_model(): each committed subscription but the weak one, which
-// takes no work since #2748.
+// pickupLabelsEveryModel is every_model(): each committed subscription, not the tests' own (`Lite`).
 func pickupLabelsEveryModel() []*providers.Provider {
 	out := []*providers.Provider{}
 	for _, p := range testsupport.MakeConfig(testsupport.Config{Env: pickupLabelsAll, Machine: testsupport.AllMachine}).Pool.Ordered() {
-		if p.Tier != "weak" {
+		if p.ID != testsupport.Lite {
 			out = append(out, p)
 		}
 	}

@@ -514,26 +514,14 @@ func (x *Deliverer) inRunVerdicts() int {
 	return n
 }
 
-func (x *Deliverer) selfCheckSaid() string {
-	rounds := 0
-	for _, c := range objList(x.Result.Get("cycles")) {
-		rounds += pyLen(py.Or(c.Get("self_check"), []any{}))
-	}
-	verdicts := x.inRunVerdicts()
-	openFindings := pyLen(py.Or(x.Result.Get("self_check_findings"), []any{}))
-	if verdicts != 0 {
+// unreviewedSaid is what the pull request says of a change no reviewer in the run approved.
+func (x *Deliverer) unreviewedSaid() string {
+	if verdicts := x.inRunVerdicts(); verdicts != 0 {
 		return fmt.Sprintf("Its own reviewer read it %d time(s) in the run and asked for "+
 			"changes; the kept work goes to its final audit, which judges it from "+
 			"scratch.", verdicts)
 	}
-	if rounds == 0 {
-		return "No model on its subscription may review it."
-	}
-	if openFindings != 0 {
-		return fmt.Sprintf("It checked itself %d time(s) and ran out with %d "+
-			"finding(s) still open, which its reviewer gets.", rounds, openFindings)
-	}
-	return fmt.Sprintf("It checked itself %d time(s), the last one clean; that is not a review.", rounds)
+	return "No model on its subscription may review it."
 }
 
 func (x *Deliverer) createPull(title string, branch string, body string, draft bool) *pyjson.Object {
@@ -632,7 +620,7 @@ func (x *Deliverer) Revise(number int, status string) {
 	rounds, roundTier := x.rounds()
 	x.remember(number, pyjson.New("feedback_since", started, "failures", 0, "source", "", "last_findings", []any{},
 		"question", "", "verdict_rounds", rounds, "round_tier", roundTier,
-		"self_check_findings", py.Or(x.Result.Get("self_check_findings"), []any{}), "audit_tier", "").Update(fixed))
+		"audit_tier", "").Update(fixed))
 	note := ""
 	if !pushed && approved {
 		note = "\n\nI changed nothing: the reviewer agreed no change was needed."
@@ -699,7 +687,7 @@ func (x *Deliverer) Revise(number int, status string) {
 	case chained:
 		said = x.checksSaid()
 	default:
-		said = x.selfCheckSaid()
+		said = x.unreviewedSaid()
 	}
 	done := "done"
 	if pushed {

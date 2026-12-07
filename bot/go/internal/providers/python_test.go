@@ -188,7 +188,7 @@ func summary(pool *Pool, zone string) *pyjson.Object {
 			"stops", p.Limits.Stops(), "budgets", p.Limits.Budgets(),
 			"headroom", p.Limits.Headroom, "off_hours", p.OffHours,
 			"off_from", offFrom, "usage_since", isoOrNil(p.UsageSince), "fix_effort", p.FixEffort,
-			"self_check", p.SelfCheck, "build_last", p.BuildLast, "last_hour", p.LastHour,
+			"build_last", p.BuildLast, "last_hour", p.LastHour,
 			"takes_last_hours", p.TakesLastHours(), "late_week", late, "fill_in", fill,
 			"seats", append([]any{}, seats...), "own_seats", append([]any{}, own...), "best_seat", best,
 			"filler_of", filler, "filled_by", pool.FilledBy(p), "on_machine", pool.OnMachine(p.ID),
