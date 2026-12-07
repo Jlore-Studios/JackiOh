@@ -8105,12 +8105,12 @@
     "what": "revise #5739 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-07T04:38:10Z",
+    "at": "2026-12-07T04:46:04Z",
     "notes": [
-      "started plan #5697 on gpt (run 47750804594)",
+      "started revise #5739 on claude-6 (run 47751699187)",
       "nothing more to start: nothing is queued",
-      "pruned 8 plan file(s) older than 7 days",
-      "runner gate: started 0 of 5 waiting run(s); 5 wait for a slot"
+      "pruned 1 plan file(s) older than 7 days",
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -8814,7 +8814,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T04:38:10Z",
+  "loop_tick": "2026-12-07T04:46:04Z",
   "machine_disk": {
     "issue": null,
     "reading": {
