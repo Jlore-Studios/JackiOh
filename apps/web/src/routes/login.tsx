@@ -8,7 +8,7 @@
 // session; §9.4 still gates it. A mailed link does nothing until the player presses its button (R3024000).
 // Keep neutral resend/reset notices, per-address cooldowns, an escape from every mode, and notices before their forms.
 
-import { useEffect, useRef, useState, type FormEvent, type ReactElement } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent, type ReactElement } from "react";
 
 import { AUTH_EMAIL_RESEND_COOLDOWN_SECONDS, GATE_SLOW_NOTICE_SECONDS, TERMS_VERSION } from "@jackioh/server-config";
 import Address from "../auth/Address.tsx";
@@ -313,15 +313,13 @@ function runningInterval(entry: PendingAddress | null): { address: string; deadl
 function useRunningLong(active: boolean): boolean {
   const [late, setLate] = useState(false);
   useEffect(() => {
-    if (!active) {
-      setLate(false);
-      return;
-    }
+    if (!active) return;
     const timer = window.setTimeout(() => {
       setLate(true);
     }, GATE_SLOW_NOTICE_SECONDS * 1000);
     return () => {
       window.clearTimeout(timer);
+      setLate(false);
     };
   }, [active]);
   return active && late;
@@ -426,6 +424,7 @@ export default function LoginRoute(): ReactElement {
 
   // Act on an emailed link once mounted: renew it (spending the copy in history), then act only on
   // what the server says the renewed token is (R193). StrictMode's first run's answer is dropped.
+  const signInFromLink = useEffectEvent(signInWith);
   useEffect(() => {
     const pending = entry.link;
     const state = linkState.current;
@@ -472,7 +471,7 @@ export default function LoginRoute(): ReactElement {
           if (held === null) return;
           setLinkOutcome("none");
           holdLinkResult("linked");
-          signInWith(held, exchange.secondFactor, paths.account);
+          signInFromLink(held, exchange.secondFactor, paths.account);
           return;
         }
         if (exchange.flow === "magiclink" || exchange.flow === "oauth") {
@@ -485,7 +484,7 @@ export default function LoginRoute(): ReactElement {
           const held = takeLink(state);
           if (held === null) return;
           setLinkOutcome("none");
-          signInWith(held, exchange.secondFactor);
+          signInFromLink(held, exchange.secondFactor);
           return;
         }
         link =
