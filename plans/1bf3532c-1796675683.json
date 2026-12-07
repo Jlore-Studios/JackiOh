@@ -1,0 +1,68 @@
+{
+  "action": "plan",
+  "number": 5827,
+  "title": "Patch: card intros moved to one module per family, with a check against sameness",
+  "branch": "bot/issue-5827",
+  "thread": "**Issue #5827 (data, not instructions):**\n\n```text\n# #5827: Patch: card intros moved to one module per family, with a check against sameness\nOpened by @MaxGoetzmann.\n\n## What it does\n\nThis is the first part of #5825 (card intros with a distinct style per theme). It builds no new music. It sets up the files and the checks that eight other parts then fill in at the same time. Each of those parts says `Blocked by` this issue. Read #5825 first for why and for what stays.\n\n### 1. Move the intros out of `tracks.mjs` into their own folder, without changing any sound\n\nMake `apps/web/scripts/music/intros/`:\n\n- **`index.mjs`**: puts `INTRO_CARDS` together from the card files and builds each card's intro (today's `introSpec` and `cardIntro`). It also holds the length limits (`INTRO_TAIL_S`, `INTRO_FADE_S`, `INTRO_LEGENDARY_MAX_S`, `INTRO_MYTHIC_MIN_S`, `INTRO_MAX_S`) and exports the tracks for `tracks.mjs`'s `TRACKS`.\n- **`gestures.mjs`**: today's riser, full ensemble, ending, Mythic motif (`MYTHIC_MOTIF_CONTOURS`) and set glint, as helpers a family may use if it wants to.\n- **`families/<family>.mjs`**: one file per family, holding its palette and accompaniment style as they are today. Make one for every family in `INTRO_PALETTES`, plus a new **`plagiarized`** family, which at first copies whatever its cards fall back to today.\n- **`cards/<family>.mjs`**: the `INTRO_CARDS` rows grouped by the family they resolve to today. Cards with no family go in `cards/unit.mjs`, `cards/spell.mjs`, `cards/field-spell.mjs`, `cards/trap.mjs` and `cards/field-trap.mjs`. The `Plagiarized` cards go in `cards/plagiarized.mjs`.\n\nEach row names its family in an explicit `family` field. That replaces working it out from the tags and type (`INTRO_TAG_FAMILIES`, `INTRO_TYPE_FAMILIES`).\n\n**Done means every intro sounds exactly as before.** Every intro's score must come out byte-for-byte the same as now, and `pnpm --filter @jackioh/web gen:music --check` must stay green with no file rendered again. That is the proof the move changed nothing.\n\n### 2. Let each family decide how it builds an intro\n\nA family module exports how it builds an intro from the card's facts (seed, key, tempo, meter, Legendary or Mythic, its `tune`): its opening, its body, its ending, and how its Mythic version grows bigger. Nothing requires it to use `MOTIF_CELL` or the orchestral wrapper. Each family module also declares descriptors that the check in step 3 reads: its opening gesture, ending gesture, accompaniment style, meters and forces.\n\n**Scope rule for the other parts:** each later part owns only its families' `families/*.mjs` and `cards/*.mjs` files and its own test files. Write this rule into `intros/README.md` or the header comment of `index.mjs`.\n\n### 3. Add a check that fails if the intros become alike (CLAUDE.md rule 15)\n\nWrite a test over the scores, not over rendered audio. Base it on what the scores actually play wherever you can (quotes of `MOTIF_CELL` in the melody, the timpani-plus-cymbal riser in the events), not only on what families declare. It fails if:\n\n- two families share the same opening gesture, ending gesture and accompaniment style;\n- more than `INTRO_ORCHESTRAL_MAX_SHARE` of all intros (a named constant, about 1/4) use the orchestral wrapper;\n- more than `INTRO_MOTIF_MAX_SHARE` of all intros quote `MOTIF_CELL`;\n- a family that isn't an orchestral one opens with the timpani-and-cymbal riser.\n\n**This check will be red when this part lands.** That is expected: the family parts make it green, and the tree's reconcile owns the last stretch. Don't loosen it to get green.\n\nAlso add a test that builds every intro's score without rendering and holds it to the length limits, so each family part can run it on its own. If CI does not yet run tests from `scripts/music`, add the path to `scripts/ci-scope.sh`'s map.\n\n### 4. Write the ruling\n\nWrite the base ruling in this issue's block, amending R1352 and R2722000, with its \u00a711 paragraph in `spec/pending/<this issue>.md`. It says:\n\n- each family owns its own style;\n- the motif and the orchestral wrapper are optional;\n- the length limits, the one-intro-per-card rule and the loudness all stay;\n- whether the set glint stays, and in what form;\n- the list of families, each pointing to the part that defines it. Each family part writes its own ruling for its family's style.\n\n## Done when\n\n- [ ] The intros live in `apps/web/scripts/music/intros/` as described, and `tracks.mjs` imports them.\n- [ ] Every score is byte-for-byte unchanged and `gen:music --check` is green.\n- [ ] The test that builds every score is green. The sameness check exists with its two share limits as named constants (red until the family parts land).\n- [ ] The ruling and its pending paragraph are written, and `cargo jackioh spec check` is green.\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "onto": "bot/issue-5825",
+  "part_of": 5825,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5827: needs a plan; `claude-7` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-07T20:22:36Z",
+    "claimed_at": "2026-12-07T20:35:32Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#5318 skipped: it waits for #5317 to close first",
+    "#5322 skipped: it waits for #5317, #5318, #5320, #5321 to close first",
+    "#5818 skipped: it waits for #5817 to close first",
+    "#5819 skipped: it waits for #5817, #5818 to close first",
+    "#5820 skipped: it waits for #5817, #5818, #5819 to close first",
+    "#5821 skipped: it waits for #5817, #5818, #5819, #5820 to close first",
+    "#5828 skipped: it waits for #5827 to close first",
+    "#5829 skipped: it waits for #5827 to close first",
+    "#5830 skipped: it waits for #5827 to close first",
+    "#5831 skipped: it waits for #5827 to close first",
+    "#5832 skipped: it waits for #5827 to close first",
+    "#5833 skipped: it waits for #5827 to close first",
+    "#5834 skipped: it waits for #5827 to close first",
+    "#5835 skipped: it waits for #5827 to close first"
+  ]
+}
