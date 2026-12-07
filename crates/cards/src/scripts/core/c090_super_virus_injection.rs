@@ -174,7 +174,8 @@ mod tests {
 
             s.expect_in_zone(INJECTION, "graveyard");
             assert_eq!(s.state().players[P1].turn_log.cards_played, 1);
-            s.expect_mana(P1, 3);
+            // It costs (0) since issue #5691 (R5691005), so the turn's 4 mana stay.
+            s.expect_mana(P1, 4);
         }
 
         #[test]

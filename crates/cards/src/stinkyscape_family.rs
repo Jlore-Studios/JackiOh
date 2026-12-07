@@ -511,18 +511,31 @@ pub(crate) fn flak_over_the_seeds(
     seen
 }
 
-/// R767000, R4665004: the script kept for v0.6.12c rolls the old odds (`FLAK_PRINTED_V0_6_12C`);
-/// some seed tells them from today's.
-pub(crate) fn flak_kept_v12(id: &str, prefix: &str, rounds: i32, seeds: usize, kept: fn() -> CardScripts) {
+/// R767000, R4665004: the script kept for v0.6.12c rolls the old odds (`FLAK_PRINTED_V0_6_12C`); some seed
+/// tells them from today's.
+pub(crate) fn flak_kept_v12(
+    id: &str,
+    prefix: &str,
+    rounds: i32,
+    seeds: usize,
+    lucky: i32,
+    kept: fn() -> CardScripts,
+) {
     under_kept(id, kept(), || {
         let mut told = false;
         for seed in 0..seeds {
             let mut s = flak_on(id, &format!("{prefix}-kept-12-{seed}"), false, flak_walls());
             let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
             let today: Vec<i32> = (0..2 * rounds)
-                .map(|_| flak_roll(&mut rng, FLAK_BASE_RANGE, FLAK_PRINTED))
+                .map(|_| {
+                    rng.lucky(
+                        lucky,
+                        |rng| flak_roll(rng, FLAK_BASE_RANGE, FLAK_PRINTED),
+                        Ord::max,
+                    )
+                })
                 .collect();
-            let got = flak_fire_at(&mut s, id, FLAK_BASE_RANGE, 0, rounds, FLAK_PRINTED_V0_6_12C);
+            let got = flak_fire_at(&mut s, id, FLAK_BASE_RANGE, lucky, rounds, FLAK_PRINTED_V0_6_12C);
             told |= got.iter().map(|(_, amount)| *amount).collect::<Vec<i32>>() != today;
         }
         assert!(told, "v0.6.12c's odds and today's differ on some seed");
@@ -589,23 +602,30 @@ pub(crate) fn flak_kill_skips_destroyed(id: &str, prefix: &str) {
 }
 
 /// R2521001, R1438: with Lucky each hit rolls again, keeping the higher.
-pub(crate) fn flak_lucky_again(id: &str, prefix: &str, range: (i32, i32), seeds: usize, rounds: i32) {
+pub(crate) fn flak_lucky_again(
+    id: &str,
+    prefix: &str,
+    range: (i32, i32),
+    seeds: usize,
+    lucky: i32,
+    rounds: i32,
+) {
     for seed in 0..seeds {
         let mut s = flak_on(id, &format!("{prefix}-given-{seed}"), false, flak_walls());
         give_lucky(&mut s, id, 1);
-        flak_fire(&mut s, id, range, 1, rounds);
+        flak_fire(&mut s, id, range, lucky + 1, rounds);
     }
 }
 
-pub(crate) fn flak_once_a_turn(id: &str, prefix: &str, range: (i32, i32), rounds: i32) {
+pub(crate) fn flak_once_a_turn(id: &str, prefix: &str, range: (i32, i32), lucky: i32, rounds: i32) {
     let mut s = flak_on(id, &format!("{prefix}-once"), false, json!({}));
-    flak_fire(&mut s, id, range, 0, rounds);
+    flak_fire(&mut s, id, range, lucky, rounds);
     s.expect_refused_with(|s| s.activate(id, json!({})), "already been used");
     next_turn_of(&mut s, PlayerId::P1);
-    flak_fire(&mut s, id, range, 0, rounds);
+    flak_fire(&mut s, id, range, lucky, rounds);
 }
 
-pub(crate) fn flak_equip_takes_activate(id: &str, prefix: &str, range: (i32, i32), rounds: i32) {
+pub(crate) fn flak_equip_takes_activate(id: &str, prefix: &str, range: (i32, i32), lucky: i32, rounds: i32) {
     let mut s = weapon_board(
         &format!("{prefix}-equip"),
         json!({ "hand": [id], "field": [VANILLA] }),
@@ -616,17 +636,24 @@ pub(crate) fn flak_equip_takes_activate(id: &str, prefix: &str, range: (i32, i32
     s.play(id, json!({ "zone": 1, "equip": true }));
     let fused = s.card(host.as_str()).clone();
     assert!(!unit_has(s.state(), &fused, KeywordKind::StarshipPiece));
-    flak_fire(&mut s, host.as_str(), range, 0, rounds);
+    flak_fire(&mut s, host.as_str(), range, lucky, rounds);
 }
 
 /// R386, R2521001: an Upgrade of `most` rolls past the third at the third's weight.
-pub(crate) fn flak_upgrade_most(id: &str, prefix: &str, range: (i32, i32), seeds: usize, rounds: i32) {
+pub(crate) fn flak_upgrade_most(
+    id: &str,
+    prefix: &str,
+    range: (i32, i32),
+    seeds: usize,
+    lucky: i32,
+    rounds: i32,
+) {
     let mut seen: IndexSet<i32> = IndexSet::new();
     for seed in 0..seeds {
         let mut s = flak_on(id, &format!("{prefix}-most-{seed}"), false, flak_walls());
         let most = upgrade_number(&mut s, id, "most");
         seen.extend(
-            flak_fire(&mut s, id, (range.0, most), 0, rounds)
+            flak_fire(&mut s, id, (range.0, most), lucky, rounds)
                 .into_iter()
                 .map(|(_, amount)| amount),
         );
@@ -634,19 +661,26 @@ pub(crate) fn flak_upgrade_most(id: &str, prefix: &str, range: (i32, i32), seeds
     assert!(seen.contains(&(range.1 + 1)), "{seen:?}");
 }
 
-pub(crate) fn flak_upgrade_least(id: &str, prefix: &str, range: (i32, i32), rounds: i32) {
+pub(crate) fn flak_upgrade_least(id: &str, prefix: &str, range: (i32, i32), lucky: i32, rounds: i32) {
     let mut s = flak_on(id, &format!("{prefix}-least"), false, flak_walls());
     let least = upgrade_number(&mut s, id, "least");
-    let got = flak_fire(&mut s, id, (least, range.1), 0, rounds);
+    let got = flak_fire(&mut s, id, (least, range.1), lucky, rounds);
     assert!(got.iter().all(|(_, amount)| *amount >= least), "{got:?}");
 }
 
-pub(crate) fn flak_roll_between(id: &str, prefix: &str, range: (i32, i32), seeds: usize, rounds: i32) {
+pub(crate) fn flak_roll_between(
+    id: &str,
+    prefix: &str,
+    range: (i32, i32),
+    seeds: usize,
+    lucky: i32,
+    rounds: i32,
+) {
     for seed in 0..seeds {
         let mut s = flak_on(id, &format!("{prefix}-crossed-{seed}"), false, flak_walls());
         step_param(s.card_mut(id), "least", range.1);
         // Least past most: between them, the low end first.
-        flak_fire(&mut s, id, (range.1, range.1 + 1), 0, rounds);
+        flak_fire(&mut s, id, (range.1, range.1 + 1), lucky, rounds);
     }
 }
 

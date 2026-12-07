@@ -1679,13 +1679,11 @@ impl DuosActor {
         }
     }
 
-    /// B51: the count, to the person at `DUOS_SEATS[index]`, when anyone watches: what its socket
-    /// missed while it was away.
+    /// B51: the count, to the person at `DUOS_SEATS[index]`, whatever it is, 0 included: what its
+    /// socket missed while it was away.
     fn push_watchers_to(&self, core: &Core, index: usize) {
         let count = core.spectate.watchers.len();
-        if count > 0 {
-            self.send_text_to_seat(core, index, &watchers_frame(count));
-        }
+        self.send_text_to_seat(core, index, &watchers_frame(count));
     }
 
     fn send_text_to_seat(&self, core: &Core, index: usize, text: &str) {

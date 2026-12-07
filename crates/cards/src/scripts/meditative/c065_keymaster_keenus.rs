@@ -91,6 +91,9 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
 
     const KEENUS: &str = "meditative-065";
+    /// R5691005.
+    const BASE: usize = 4;
+    const RADIANT: usize = 8;
     const VANILLA: &str = "core-008";
     const SILENCE: &str = "classicplus-009";
     const WEAPONS: &str = "core-014";
@@ -197,7 +200,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r1084_r781004_prints_equip_and_the_aura_on_both_faces_with_5_and_10_declared() {
+        fn r1084_r781004_r5691005_prints_equip_and_the_aura_on_both_faces_with_4_and_8_declared() {
             crate::register_all();
             let def = crate::card_def(KEENUS);
             for face in [&def.base, &def.radiant] {
@@ -209,7 +212,7 @@ mod tests {
             }
             assert_eq!(
                 js(&def.params),
-                json!([{ "key": "keywords", "base": 5, "radiant": 10, "better": "up", "step": 1, "min": 1 }])
+                json!([{ "key": "keywords", "base": 4, "radiant": 8, "better": "up", "step": 1, "min": 1 }])
             );
             assert_eq!((def.base.attack, def.base.health), (Some(1), Some(1)));
             assert_eq!((def.radiant.attack, def.radiant.health), (Some(2), Some(2)));
@@ -219,11 +222,11 @@ mod tests {
             use super::*;
 
             #[test]
-            fn r781004_played_it_has_5_different_combat_keywords_from_the_pool_and_never_equip_again() {
+            fn r781004_played_it_has_4_different_combat_keywords_from_the_pool_and_never_equip_again() {
                 let s = played("keenus-draw", false, json!({}));
                 let id = s.card(KEENUS).id.clone();
                 let drawn = drawn(&s, &id);
-                assert_eq!(drawn.len(), 5, "{drawn:?}");
+                assert_eq!(drawn.len(), BASE, "{drawn:?}");
                 for kind in &drawn {
                     assert!(pool_kinds().contains(kind), "{kind:?} is a combat keyword");
                     assert_ne!(*kind, KeywordKind::Equip);
@@ -231,7 +234,7 @@ mod tests {
                 let mut unique = drawn.clone();
                 unique.sort();
                 unique.dedup();
-                assert_eq!(unique.len(), 5, "none repeats: {drawn:?}");
+                assert_eq!(unique.len(), BASE, "none repeats: {drawn:?}");
                 let acting = acting(&s, &id);
                 assert!(acting.contains(&KeywordKind::Equip));
                 for kind in &drawn {
@@ -256,7 +259,7 @@ mod tests {
                     let s = played(&format!("keenus-held-{n}"), false, json!({ "backrow": [WEAPONS] }));
                     let id = s.card(KEENUS).id.clone();
                     let drawn = drawn(&s, &id);
-                    assert_eq!(drawn.len(), 5);
+                    assert_eq!(drawn.len(), BASE);
                     assert!(!drawn.contains(&KeywordKind::Rush), "the Field Spell already gives it Rush");
                     assert!(!drawn.contains(&KeywordKind::FirstStrike), "and First Strike");
                 }
@@ -280,7 +283,7 @@ mod tests {
                     let keenus = s.unit(P1, 2).expect("Keenus in a zone of its own");
                     let drawn = drawn(&s, &keenus.id);
                     // The pool holds no Indestructible (R1615000).
-                    assert_eq!(drawn.len(), 5, "{drawn:?}");
+                    assert_eq!(drawn.len(), BASE, "{drawn:?}");
                     assert!(!drawn.contains(&KeywordKind::Indestructible), "{drawn:?}");
                 }
             }
@@ -289,7 +292,7 @@ mod tests {
             fn r781004_a_vanilla_takes_the_auras_keywords_with_its_text() {
                 let mut s = played("keenus-vanilla", false, json!({ "hand": [SILENCE] }));
                 let id = s.card(KEENUS).id.clone();
-                assert_eq!(drawn(&s, &id).len(), 5);
+                assert_eq!(drawn(&s, &id).len(), BASE);
 
                 s.play(SILENCE, json!({ "targets": [{ "pick": "instance", "instanceId": id }] }));
 
@@ -312,36 +315,36 @@ mod tests {
                 assert_eq!((stats.attack, stats.health), (5, 5));
                 let acting = acting(&s, &host.id);
                 assert!(acting.contains(&KeywordKind::Equip));
-                assert_eq!(drawn(&s, &host.id).len(), 5);
+                assert_eq!(drawn(&s, &host.id).len(), BASE);
             }
 
             #[test]
-            fn r3778000_a_buff_of_its_number_keeps_its_5_and_draws_a_6th() {
+            fn r3778000_a_buff_of_its_number_keeps_its_4_and_draws_a_5th() {
                 let (seed, s, id) = crate::buff_number_once("keenus-3778", "keywords", with_book);
                 let (before, first) = with_book(&seed);
-                let five = drawn(&before, &first);
-                assert_eq!(five.len(), 5);
+                let four = drawn(&before, &first);
+                assert_eq!(four.len(), BASE);
 
-                let six = drawn(&s, &id);
-                assert_eq!(six.len(), 6, "{six:?}");
-                assert_eq!(six[..5], five[..], "it keeps the 5 it drew, in their order");
-                assert!(!five.contains(&six[5]), "the 6th is none it had: {six:?}");
-                assert_eq!(aura(&s, &id), six, "it acts with all 6");
+                let five = drawn(&s, &id);
+                assert_eq!(five.len(), BASE + 1, "{five:?}");
+                assert_eq!(five[..BASE], four[..], "it keeps the 4 it drew, in their order");
+                assert!(!four.contains(&five[BASE]), "the 5th is none it had: {five:?}");
+                assert_eq!(aura(&s, &id), five, "it acts with all 5");
             }
 
             #[test]
             fn r3778000_a_nerf_takes_off_only_its_newest_and_a_buff_back_returns_it() {
                 let (mut s, id) = with_book("keenus-3778-nerf");
-                let five = drawn(&s, &id);
+                let four = drawn(&s, &id);
 
-                assert_eq!(crate::degrade_number(&mut s, &id, "keywords"), 4);
-                assert_eq!(aura(&s, &id), five[..4], "only the newest, {:?}, comes off", five[4]);
-                assert!(!acting(&s, &id).contains(&five[4]));
-                assert_eq!(drawn(&s, &id), five, "the list stays whole");
+                assert_eq!(crate::degrade_number(&mut s, &id, "keywords"), 3);
+                assert_eq!(aura(&s, &id), four[..3], "only the newest, {:?}, comes off", four[3]);
+                assert!(!acting(&s, &id).contains(&four[3]));
+                assert_eq!(drawn(&s, &id), four, "the list stays whole");
 
-                assert_eq!(crate::upgrade_number(&mut s, &id, "keywords"), 5);
-                assert_eq!(aura(&s, &id), five, "the same one comes back");
-                assert_eq!(drawn(&s, &id), five);
+                assert_eq!(crate::upgrade_number(&mut s, &id, "keywords"), 4);
+                assert_eq!(aura(&s, &id), four, "the same one comes back");
+                assert_eq!(drawn(&s, &id), four);
             }
         }
 
@@ -349,21 +352,21 @@ mod tests {
             use super::*;
 
             #[test]
-            fn r781004_the_radiant_face_is_2_2_and_draws_10() {
+            fn r781004_the_radiant_face_is_2_2_and_draws_8() {
                 let s = played("keenus-radiant", true, json!({}));
                 let id = s.card(KEENUS).id.clone();
                 let stats = s.stats(id.as_str());
                 assert_eq!((stats.attack, stats.health), (2, 2));
                 let drawn = drawn(&s, &id);
-                assert_eq!(drawn.len(), 10, "{drawn:?}");
+                assert_eq!(drawn.len(), RADIANT, "{drawn:?}");
                 let mut unique = drawn.clone();
                 unique.sort();
                 unique.dedup();
-                assert_eq!(unique.len(), 10);
+                assert_eq!(unique.len(), RADIANT);
             }
 
             #[test]
-            fn r386_r781004_a_buff_steps_the_10_to_11() {
+            fn r386_r781004_a_buff_steps_the_8_to_9() {
                 let mut s = scenario(json!({
                     "seed": "keenus-buff",
                     "p1": { "hand": [{ "def": KEENUS, "radiant": true }, FILLER], "library": filler(4), "mana": 10 },
@@ -372,72 +375,72 @@ mod tests {
                 step_param(s.card_mut(KEENUS), "keywords", 1);
                 s.play(KEENUS, json!({ "zone": 1 }));
                 let id = s.card(KEENUS).id.clone();
-                assert_eq!(drawn(&s, &id).len(), 11);
+                assert_eq!(drawn(&s, &id).len(), RADIANT + 1);
             }
 
             #[test]
-            fn r3778000_made_radiant_on_the_field_it_tops_up_from_5_to_10_keeping_the_first_5() {
+            fn r3778000_made_radiant_on_the_field_it_tops_up_from_4_to_8_keeping_the_first_4() {
                 let mut s = played(
                     "keenus-3778-radiant",
                     false,
                     json!({ "hand": [{ "def": NEW_WRAPS, "radiant": true }] }),
                 );
                 let id = s.card(KEENUS).id.clone();
-                let five = drawn(&s, &id);
-                assert_eq!(five.len(), 5);
+                let four = drawn(&s, &id);
+                assert_eq!(four.len(), BASE);
 
                 s.play(NEW_WRAPS, json!({ "targets": [{ "pick": "instance", "instanceId": id }] }));
 
                 assert!(s.card(id.as_str()).radiant);
-                let ten = drawn(&s, &id);
-                assert_eq!(ten.len(), 10, "{ten:?}");
-                assert_eq!(ten[..5], five[..], "it keeps the 5 it drew");
-                let mut unique = ten.clone();
+                let eight = drawn(&s, &id);
+                assert_eq!(eight.len(), RADIANT, "{eight:?}");
+                assert_eq!(eight[..BASE], four[..], "it keeps the 4 it drew");
+                let mut unique = eight.clone();
                 unique.sort();
                 unique.dedup();
-                assert_eq!(unique.len(), 10, "and draws 5 more it does not have");
-                assert!(!ten[5..].contains(&KeywordKind::Reborn), "New Wraps gave it Reborn first");
-                assert_eq!(aura(&s, &id), ten, "it acts with all 10");
+                assert_eq!(unique.len(), RADIANT, "and draws 4 more it does not have");
+                assert!(!eight[BASE..].contains(&KeywordKind::Reborn), "New Wraps gave it Reborn first");
+                assert_eq!(aura(&s, &id), eight, "it acts with all 8");
             }
         }
 
-        /// R4991000: a Transform's new card on the field arrives (R4816000), so the Aura draws its 5 from
+        /// R4991000: a Transform's new card on the field arrives (R4816000), so the Aura draws its 4 from
         /// the match rng as a played Keenus does (R781004); the new instance holds none (R78).
         #[test]
-        fn r4991000_a_transform_that_makes_keenus_on_the_field_draws_5_from_the_match_rng() {
+        fn r4991000_a_transform_that_makes_keenus_on_the_field_draws_4_from_the_match_rng() {
             let seed = keenus_seed(false);
             let (s, id) = cultivated(&seed, false);
 
-            let five = drawn(&s, &id);
-            assert_eq!(five.len(), 5, "{five:?}");
-            let mut unique = five.clone();
+            let four = drawn(&s, &id);
+            assert_eq!(four.len(), BASE, "{four:?}");
+            let mut unique = four.clone();
             unique.sort();
             unique.dedup();
-            assert_eq!(unique.len(), 5, "none repeats: {five:?}");
-            assert!(five.iter().all(|kind| pool_kinds().contains(kind)), "{five:?}");
-            assert_eq!(aura(&s, &id), five, "it acts with all 5");
+            assert_eq!(unique.len(), BASE, "none repeats: {four:?}");
+            assert!(four.iter().all(|kind| pool_kinds().contains(kind)), "{four:?}");
+            assert_eq!(aura(&s, &id), four, "it acts with all 4");
             // R1: a Transform is no summon.
             assert!(!s.events().iter().any(
                 |event| matches!(event, GameEvent::Summoned { instance_id, .. } if *instance_id == id)
             ));
 
             let (again, again_id) = cultivated(&seed, false);
-            assert_eq!(drawn(&again, &again_id), five, "the same seed draws the same");
+            assert_eq!(drawn(&again, &again_id), four, "the same seed draws the same");
         }
 
         #[test]
-        fn r4991000_a_transform_that_makes_a_radiant_keenus_draws_10() {
+        fn r4991000_a_transform_that_makes_a_radiant_keenus_draws_8() {
             let seed = keenus_seed(true);
             let (s, id) = cultivated(&seed, true);
 
             assert!(s.card(id.as_str()).radiant);
-            let ten = drawn(&s, &id);
-            assert_eq!(ten.len(), 10, "{ten:?}");
-            let mut unique = ten.clone();
+            let eight = drawn(&s, &id);
+            assert_eq!(eight.len(), RADIANT, "{eight:?}");
+            let mut unique = eight.clone();
             unique.sort();
             unique.dedup();
-            assert_eq!(unique.len(), 10, "none repeats: {ten:?}");
-            assert_eq!(aura(&s, &id), ten, "it acts with all 10");
+            assert_eq!(unique.len(), RADIANT, "none repeats: {eight:?}");
+            assert_eq!(aura(&s, &id), eight, "it acts with all 8");
         }
 
         /// R4991000: a Transform in a hand or a library makes no card on the field, so nothing arrives.
@@ -465,18 +468,18 @@ mod tests {
 
                 let s = played("keenus-kept-4991", false, json!({}));
                 let id = s.card(KEENUS).id.clone();
-                assert_eq!(drawn(&s, &id).len(), 5, "and played it drew its 5");
+                assert_eq!(drawn(&s, &id).len(), BASE, "and played it drew its 4");
             });
         }
 
         #[test]
-        fn r767000_the_script_kept_for_v0_6_0c_keeps_its_5_whatever_its_number() {
+        fn r767000_the_script_kept_for_v0_6_0c_keeps_its_draw_whatever_its_number() {
             crate::under_kept(KEENUS, script_v0_6_0c(), || {
                 let (mut s, id) = with_book("keenus-kept");
-                let five = drawn(&s, &id);
-                assert_eq!(five.len(), 5);
-                assert_eq!(crate::degrade_number(&mut s, &id, "keywords"), 4);
-                assert_eq!(aura(&s, &id), five, "it kept all 5 through v0.6.0c");
+                let four = drawn(&s, &id);
+                assert_eq!(four.len(), BASE);
+                assert_eq!(crate::degrade_number(&mut s, &id, "keywords"), 3);
+                assert_eq!(aura(&s, &id), four, "it kept all it drew through v0.6.0c");
 
                 let mut s = played(
                     "keenus-kept-radiant",
@@ -484,10 +487,10 @@ mod tests {
                     json!({ "hand": [{ "def": NEW_WRAPS, "radiant": true }] }),
                 );
                 let id = s.card(KEENUS).id.clone();
-                let five = drawn(&s, &id);
+                let four = drawn(&s, &id);
                 s.play(NEW_WRAPS, json!({ "targets": [{ "pick": "instance", "instanceId": id }] }));
                 assert!(s.card(id.as_str()).radiant);
-                assert_eq!(drawn(&s, &id), five, "made Radiant, it drew none more");
+                assert_eq!(drawn(&s, &id), four, "made Radiant, it drew none more");
             });
         }
     }

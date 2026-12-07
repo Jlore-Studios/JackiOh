@@ -684,6 +684,7 @@ mod r654_public_card_and_player_stats {
                     "rarity",
                     "set",
                     "tier",
+                    "traits",
                     "winRate",
                     "winRateHigh",
                     "winRateLow",
@@ -4120,6 +4121,7 @@ mod r2089000_created_card_stats {
                     "rarity",
                     "set",
                     "tier",
+                    "traits",
                     "window",
                 ],
                 "{}",
@@ -5555,6 +5557,60 @@ mod r4679000_outputs {
         assert_eq!(school["tier"], Value::Null);
         assert_eq!(rows[3]["offered"], json!(20));
     }
+
+    #[tokio::test]
+    async fn r5697000_each_output_row_says_whether_relevant_only_shows_it() {
+        let app = test_app().await;
+        let building = |n: u8| format!("{BLUEPRINTS}-{n}");
+        let pick = |offered: [u8; 2], picked: u8| {
+            json!([{
+                "source": { "card": BLUEPRINTS, "radiant": false },
+                "offered": offered.map(building),
+                "picked": [building(picked)],
+            }])
+        };
+        let mut records = games(
+            "a",
+            BLUEPRINTS,
+            json!([made(&building(1), BLUEPRINTS, false)]),
+            Some(pick([1, 2], 1)),
+            12,
+            25,
+        );
+        records.extend(games(
+            "b",
+            BLUEPRINTS,
+            json!([made(&building(2), BLUEPRINTS, false)]),
+            Some(pick([2, 3], 2)),
+            2,
+            5,
+        ));
+        // Made without an offer in 5 games: a stray, like Drone Assembler mk4's Scandalous Top Hat.
+        records.extend(games(
+            "c",
+            BLUEPRINTS,
+            json!([made(&building(4), BLUEPRINTS, false)]),
+            None,
+            2,
+            5,
+        ));
+        insert_records(&app, records).await;
+
+        let (status, _, drill) = get_public(&app, &format!("/api/stats/cards/{BLUEPRINTS}?mode=bo1")).await;
+        assert_eq!(status, 200);
+        let rows = outputs(&drill);
+        let relevant = |n: u8| {
+            let key = building(n);
+            let row = rows.iter().find(|row| row["key"] == json!(key)).expect("the row");
+            row["relevant"].clone()
+        };
+        // 25 games of its own; 5 games but offered in 30 seat-games; offered in 5; 5 games, never offered.
+        assert_eq!(
+            [relevant(1), relevant(2), relevant(3), relevant(4)],
+            [json!(true), json!(true), json!(false), json!(false)]
+        );
+        assert_eq!(rows.len(), 4);
+    }
 }
 
 // R4707001: `GET /api/stats/cards/:id`'s `rolled`: each outcome a Call to Chaos and a dice card rolled, read
@@ -5713,6 +5769,74 @@ mod r4707001_rolled {
         assert!((number(&rows[0], "share") - 0.3).abs() < 1e-9);
         assert!(number(&rows[0], "adjustedWinRate") > number(&rows[1], "adjustedWinRate"));
         assert!(drill["rolled"].as_array().is_some_and(|groups| groups.len() == 1));
+    }
+
+    #[tokio::test]
+    async fn r5698000_each_rolled_row_says_whether_it_is_the_cards_own_and_its_entrys_group() {
+        let app = test_app().await;
+        let mut records = games(
+            "golem",
+            CHAOS,
+            json!([effect(CHAOS, 7, "Summon a Chaos Golem")]),
+            10,
+            20,
+        );
+        records.extend(games(
+            "heal",
+            CHAOS,
+            json!([effect(CHAOS, 1, "Heal your hero 30")]),
+            5,
+            10,
+        ));
+        // The recast's Classic+ cast rolled that edition's entry 8, which brings more Calls to Chaos (R4707000).
+        records.extend(games(
+            "chain",
+            CHAOS,
+            json!([
+                effect(CHAOS, 9, "Cast a random Call to Chaos"),
+                effect(
+                    CLASSIC_CHAOS,
+                    8,
+                    "Replace your deck with random Call to Chaos cards, which cost (0)"
+                ),
+            ]),
+            5,
+            10,
+        ));
+        records.extend(games("doom", DOOM, json!([die(67)]), 5, 10));
+        insert_records(&app, records).await;
+
+        let (status, _, drill) = get_public(&app, &format!("/api/stats/cards/{CHAOS}?mode=bo1")).await;
+        assert_eq!(status, 200);
+        let rows = group(&drill, "effect");
+        let read = |key: &str| {
+            let row = rows
+                .iter()
+                .find(|row| row["key"] == json!(key))
+                .unwrap_or_else(|| panic!("{key}"));
+            (
+                row["relevant"].clone(),
+                row.get("group").cloned(),
+                row.get("unique").cloned(),
+            )
+        };
+        assert_eq!(read("core-095:7"), (json!(true), Some(json!("golem")), None));
+        assert_eq!(read("core-095:9"), (json!(true), Some(json!("other")), None));
+        assert_eq!(
+            read("core-095:1"),
+            (json!(true), Some(json!("unique")), Some(json!(2)))
+        );
+        assert_eq!(
+            read("classicplus-073:8"),
+            (json!(false), Some(json!("more")), None)
+        );
+
+        // A die is the card's own and no table's entry.
+        let (_, _, doom) = get_public(&app, &format!("/api/stats/cards/{DOOM}?mode=bo1")).await;
+        let dice = group(&doom, "die");
+        assert!(dice.iter().all(|row| row["relevant"] == json!(true)
+            && row.get("group").is_none()
+            && row.get("unique").is_none()));
     }
 }
 
@@ -6646,5 +6770,152 @@ mod r5364000_stored_answers {
         settle().await;
         assert_eq!(calls_of(&calls, &LOADS), 0, "the booted server loaded the totals");
         assert_eq!(calls_of(&calls, &["statsTotals.loadWholeTable"]), 0);
+    }
+}
+
+// R5694000, R5694001: the Cards tab's cost X, and each row's traits, its stats panel's sections read as the
+// drill-down reads them.
+mod r5694000_traits {
+    use super::*;
+
+    const FLOOD: &str = "core-017"; // Flood: Choose one of three, its choices recorded.
+    const CHAOS: &str = "core-095"; // Call to Chaos (Core Edition): one random effect of ten.
+    const BLUEPRINTS: &str = "meditative-097"; // Jlockeed's Evil Blueprints: Discover a building.
+    const STRAY: &str = "core-002"; // a Unit whose only output is a few-game stray.
+    const PLAIN: &str = "core-001";
+    const CARDS: [&str; 5] = [FLOOD, CHAOS, BLUEPRINTS, STRAY, PLAIN];
+
+    fn is_x(def: &Value) -> bool {
+        def["cost"] == json!("X")
+    }
+
+    /// `count` live Best of 1 games of p1 playing `card` on its normal face, with `variant` as its recorded play
+    /// and its seat making `used`, p1 winning the first half.
+    fn games(tag: &str, card: &'static str, variant: Value, used: Value, count: usize) -> Vec<Value> {
+        (0..count)
+            .map(|i| {
+                make_game_record(
+                    &format!("traits-{tag}-{i}"),
+                    RecordOptions {
+                        source: Some("live"),
+                        mode: Some("bo1"),
+                        p1_deck: Some(vec![card, PLAIN]),
+                        p1_hand: Some(vec![card]),
+                        p1_played: Some(vec![card]),
+                        p1_played_radiant: Some(vec![false]),
+                        p1_played_variants: Some(json!([variant])),
+                        p1_created_used: Some(used.clone()),
+                        p2_deck: Some(vec!["core-100"]),
+                        p2_played: Some(Vec::new()),
+                        winner: Some(if i < count / 2 { "p1" } else { "p2" }),
+                        ..RecordOptions::default()
+                    },
+                )
+            })
+            .collect()
+    }
+
+    fn made(card: &str, source: &str) -> Value {
+        json!([{ "card": card, "turn": 3, "radiant": false, "source": { "card": source, "radiant": false } }])
+    }
+
+    fn traits_of(data: &Value, id: &str) -> Vec<String> {
+        let row = data["cards"]
+            .as_array()
+            .expect("cards")
+            .iter()
+            .find(|row| row["id"] == json!(id))
+            .expect("the card's row");
+        row["traits"]
+            .as_array()
+            .expect("traits")
+            .iter()
+            .map(|t| t.as_str().expect("a trait").to_string())
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn r5694000_cost_x_lists_every_x_cost_card_and_cost_0_none() {
+        let app = test_app().await;
+        let x_ids = deckable_ids(is_x);
+        assert!(x_ids.contains(&"classic-087".to_string()));
+
+        let (status, _, x_cards) = get_public(&app, "/api/stats/cards?cost=x").await;
+        assert_eq!(status, 200);
+        assert_eq!(ids_of(&x_cards), x_ids);
+        // Each says so, which the badge reads as X.
+        for id in &x_ids {
+            assert!(traits_of(&x_cards, id).contains(&"xCost".to_string()), "{id}");
+        }
+        let (_, _, upper) = get_public(&app, "/api/stats/cards?cost=X").await;
+        assert_eq!(ids_of(&upper), x_ids);
+
+        let (_, _, zero) = get_public(&app, "/api/stats/cards?cost=0").await;
+        let zero_ids = ids_of(&zero);
+        assert!(!zero_ids.is_empty());
+        assert_eq!(zero_ids, deckable_ids(|def| !is_x(def) && numeric_cost(def) == 0));
+        assert!(!zero_ids.contains(&"classic-087".to_string()));
+    }
+
+    #[tokio::test]
+    async fn r5694001_choices_outputs_and_outcomes_are_the_sections_the_drill_down_shows() {
+        let app = test_app().await;
+        let building = format!("{BLUEPRINTS}-1");
+        let mut records = games(
+            "flood",
+            FLOOD,
+            json!({ "modes": ["bounce all units"] }),
+            json!([]),
+            25,
+        );
+        records.extend(games(
+            "chaos",
+            CHAOS,
+            json!({ "rolled": [{ "kind": "effect", "card": CHAOS, "picked": [2], "labels": ["deal"], "of": 10 }] }),
+            json!([]),
+            25,
+        ));
+        records.extend(games(
+            "blueprints",
+            BLUEPRINTS,
+            Value::Null,
+            made(&building, BLUEPRINTS),
+            25,
+        ));
+        // Made without an offer in 5 games: a stray, like Drone Assembler mk4's Scandalous Top Hat.
+        records.extend(games("stray", STRAY, Value::Null, made(&building, STRAY), 5));
+        records.extend(games("plain", PLAIN, Value::Null, json!([]), 25));
+        insert_records(&app, records).await;
+
+        let section = |traits: &[String], name: &str| traits.iter().any(|t| t == name);
+        for face in ["", "&face=normal", "&face=radiant"] {
+            let (status, _, data) = get_public(&app, &format!("/api/stats/cards?mode=bo1{face}")).await;
+            assert_eq!(status, 200);
+            for id in CARDS {
+                let (status, _, drill) =
+                    get_public(&app, &format!("/api/stats/cards/{id}?mode=bo1{face}")).await;
+                assert_eq!(status, 200);
+                let traits = traits_of(&data, id);
+                let shown = |key: &str| drill[key].as_array().is_some_and(|rows| !rows.is_empty());
+                let relevant_output = drill["outputs"]
+                    .as_array()
+                    .is_some_and(|rows| rows.iter().any(|row| row["relevant"] == json!(true)));
+                assert_eq!(section(&traits, "choices"), shown("variants"), "{id}{face}");
+                assert_eq!(section(&traits, "outcomes"), shown("rolled"), "{id}{face}");
+                assert_eq!(section(&traits, "outputs"), relevant_output, "{id}{face}");
+            }
+        }
+
+        // What each card shows on every face together.
+        let (_, _, data) = get_public(&app, "/api/stats/cards?mode=bo1").await;
+        assert!(section(&traits_of(&data, FLOOD), "choices"));
+        assert!(section(&traits_of(&data, CHAOS), "outcomes"));
+        assert!(section(&traits_of(&data, BLUEPRINTS), "outputs"));
+        // The stray's row is sent, but it is not relevant, so the card has no Outputs.
+        let (_, _, stray) = get_public(&app, &format!("/api/stats/cards/{STRAY}?mode=bo1")).await;
+        assert!(!stray["outputs"].as_array().expect("outputs").is_empty());
+        assert!(!section(&traits_of(&data, STRAY), "outputs"));
+        let plain = traits_of(&data, PLAIN);
+        assert!(!section(&plain, "choices") && !section(&plain, "outputs") && !section(&plain, "outcomes"));
     }
 }

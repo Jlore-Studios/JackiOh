@@ -143,7 +143,13 @@ const FILING_DAY = join(ROOT, "training/file-day.sh");
 /** training/file-production.sh: a finished gather run's filing into production's (R5335000), kept for
  * the runs from before R5363000. */
 const FILING_PRODUCTION = join(ROOT, "training/file-production.sh");
-const runsFiling = (text: string): boolean => /\bsh "?\S*training\/file-(?:day|production)\.sh"? /u.test(text);
+/** training/file-staging.sh: a run from before R5363000 into staging again, a file at a time (R5664000). */
+const FILING_STAGING = join(ROOT, "training/file-staging.sh");
+/** training/gather-due.sh: the closed gather days due for filing, and the late ones (R5664000). */
+const GATHER_DUE = join(ROOT, "training/gather-due.sh");
+/** training/gather-alert.sh: the gather lane's one open issue for a person (R5664000). */
+const GATHER_ALERT = join(ROOT, "training/gather-alert.sh");
+const runsFiling = (text: string): boolean => /\bsh "?\S*training\/file-(?:day|production|staging)\.sh"? /u.test(text);
 /** The secrets a workflow hands a database address from. */
 const databaseSecrets = (text: string): Set<string> =>
   new Set([...text.matchAll(/DATABASE_URL: \$\{\{ secrets\.([A-Z_]+) \}\}/gu)].map((match) => match[1] ?? ""));
@@ -232,6 +238,116 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     const script = readFileSync(FILING_PRODUCTION, "utf8");
     expect(script).toMatch(/^url=\$\{PRODUCTION_STATS_IMPORT_DATABASE_URL:\?/mu);
     expect(script).toMatch(/DATABASE_URL=\$url "\$server" stats-import --totals-only --batch-name "gather-run:\$run" "\$joined"/u);
+  });
+
+  it("R5664000 gather-due.sh starts the filing of a day as it closes, and names a day still unfiled six hours after it closed", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gather-due-"));
+    const at = (iso: string): number => Date.parse(iso) / 1000;
+    const run = (id: number, status: string, started: string, updated: string): object => ({
+      id,
+      status,
+      run_started_at: started,
+      created_at: started,
+      updated_at: updated,
+    });
+    const due = (runs: object[], filings: object[], now: string, self: number): string[] => {
+      writeFileSync(join(dir, "runs.json"), JSON.stringify(runs));
+      writeFileSync(join(dir, "filings.json"), JSON.stringify(filings));
+      const out = execFileSync("sh", [GATHER_DUE, join(dir, "runs.json"), join(dir, "filings.json"), String(at(now)), String(self), String(6 * 3600)], {
+        encoding: "utf8",
+      });
+      return out.trim().split("\n").filter(Boolean);
+    };
+    const runs = [
+      // 30 Nov's last run ends at 01:10 on 1 Dec, which closes the day.
+      run(10, "completed", "2026-11-30T20:00:00Z", "2026-12-01T01:10:00Z"),
+      run(11, "completed", "2026-12-01T01:10:00Z", "2026-12-01T06:20:00Z"),
+      // 1 Dec's last run, which asks as it ends.
+      run(12, "in_progress", "2026-12-01T22:00:00Z", "2026-12-02T05:00:00Z"),
+      // Today's: never closed.
+      run(13, "queued", "2026-12-02T05:59:00Z", "2026-12-02T05:59:00Z"),
+    ];
+    const filed = { status: "completed", conclusion: "success", created_at: "2026-12-01T02:00:00.000Z" };
+    // Run 12 ends: 1 Dec has closed and nothing has filed it since, 30 Nov was filed after it closed.
+    expect(due(runs, [filed], "2026-12-02T06:00:00Z", 12)).toEqual(["due 2026-12-01"]);
+    // Asked by another run while run 12 still plays: 1 Dec is not over.
+    expect(due(runs, [filed], "2026-12-02T06:00:00Z", 99)).toEqual([]);
+    // A filing that failed after 30 Nov closed: no new one is started, but 6 hours on a person hears of it.
+    const first = runs.slice(0, 2).map((r, i) => (i === 1 ? { ...r, status: "in_progress" } : r));
+    const failed = { ...filed, conclusion: "failure" };
+    expect(due(first, [failed], "2026-12-01T06:00:00Z", 11)).toEqual([]);
+    expect(due(first, [failed], "2026-12-01T08:00:00Z", 11)).toEqual(["overdue 2026-11-30 6"]);
+    // No filing at all: started, and late too.
+    expect(due(first, [], "2026-12-01T08:00:00Z", 11)).toEqual(["due 2026-11-30", "overdue 2026-11-30 6"]);
+  });
+
+  it("R5664000 gather-alert.sh opens one human issue by its exact title, and comments on it while it is open", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gather-alert-"));
+    // A stand-in for gh: it keeps each call, keeps the body it was handed and answers the open issue's number.
+    writeFileSync(
+      join(dir, "gh"),
+      `#!/bin/sh\necho "$1 $2" >> "${dir}/calls"\ncase "$1 $2" in\n"issue list") echo "$OPEN" ;;\n*) while [ $# -gt 0 ]; do [ "$1" = --body-file ] && cp "$2" "${dir}/body"; [ "$1" = --title ] && echo "$2" >> "${dir}/calls"; [ "$1" = --label ] && echo "label $2" >> "${dir}/calls"; shift; done; echo "https://example/1" ;;\nesac\n`,
+    );
+    chmodSync(join(dir, "gh"), 0o755);
+    writeFileSync(join(dir, "failed.md"), '- gather day 2026-11-30 was not filed: relation "public.card_tallies" does not exist\n');
+    const alert = (open: string): string[] => {
+      writeFileSync(join(dir, "calls"), "");
+      execFileSync("sh", [GATHER_ALERT, "Gather: a day of gather games was not filed", join(dir, "failed.md")], {
+        env: { ...process.env, PATH: `${dir}:${process.env.PATH ?? ""}`, REPO: "o/r", OPEN: open },
+      });
+      return readFileSync(join(dir, "calls"), "utf8").trim().split("\n");
+    };
+    expect(alert("")).toEqual(["issue list", "issue create", "Gather: a day of gather games was not filed", "label human"]);
+    expect(alert("42")).toEqual(["issue list", "issue comment"]);
+    // A schema behind main is named as the cause.
+    expect(readFileSync(join(dir, "body"), "utf8")).toMatch(/schema is behind `main`/u);
+  });
+
+  it("R5664000 file-staging.sh files a run's files into staging alone, a file at a time and claimed by their contents", () => {
+    const dir = mkdtempSync(join(tmpdir(), "file-staging-"));
+    const server = join(dir, "server");
+    writeFileSync(server, `#!/bin/sh\necho "$DATABASE_URL $1 $2 $(basename "$3")" >> "${dir}/calls"\n`);
+    chmodSync(server, 0o755);
+    const run = join(dir, "run");
+    mkdirSync(join(run, "gather-161-1"), { recursive: true });
+    mkdirSync(join(run, "gather-161-2"), { recursive: true });
+    writeFileSync(join(run, "gather-161-2", "b.jsonl"), "{}\n");
+    writeFileSync(join(run, "gather-161-1", "a.jsonl"), "{}\n");
+    writeFileSync(join(run, "gather-161-1", "empty.jsonl"), "");
+    execFileSync("sh", [FILING_STAGING, server, run], {
+      env: { ...process.env, STATS_IMPORT_DATABASE_URL: "staging", PRODUCTION_STATS_IMPORT_DATABASE_URL: "production" },
+    });
+    expect(readFileSync(join(dir, "calls"), "utf8").trim().split("\n")).toEqual([
+      "staging stats-import --totals-only a.jsonl",
+      "staging stats-import --totals-only b.jsonl",
+    ]);
+  });
+
+  it("R5664000 the lane starts the filing as a day closes and sends its failures to a person, from the jobs that alone may open issues", () => {
+    const gather = workflowText("gather.yml");
+    const daily = workflowText("gather-production.yml");
+    expect(gather).toMatch(/\bsh training\/gather-due\.sh "\$RUNNER_TEMP\/runs\.json" "\$RUNNER_TEMP\/filings\.json" /u);
+    expect(gather).toContain('gh workflow run gather-production.yml -R "$REPO" --ref main -f after="$RUN_ID"');
+    // The filing waits for the run that started it, and keeps its schedule as a fallback.
+    expect(daily).toContain("if: ${{ inputs.staging_run == '' && inputs.after != '' }}");
+    expect([...daily.matchAll(/^ {4}- cron: /gmu)]).toHaveLength(1);
+    // A failed part, a late day and a failed filing each reach the alert.
+    expect(gather).toContain('sh training/gather-alert.sh "$GATHER_FAILED_TITLE"');
+    expect(gather).toContain('sh training/gather-alert.sh "$GATHER_UNFILED_TITLE"');
+    expect(daily).toContain('sh training/gather-alert.sh "$GATHER_UNFILED_TITLE"');
+    expect(gather).toContain("if: ${{ failure() }}");
+    expect(daily).toContain("if: ${{ failure() }}");
+    // One title for an unfiled day, whichever workflow sees it.
+    const title = (text: string): string | undefined => /^ {2}GATHER_UNFILED_TITLE: "([^"]+)"$/mu.exec(text)?.[1];
+    expect(title(gather)).toBeDefined();
+    expect(title(gather)).toBe(title(daily));
+    // Only the jobs that open an issue may.
+    expect([...gather.matchAll(/^ {6}issues: write$/gmu)]).toHaveLength(2);
+    expect([...daily.matchAll(/^ {6}issues: write$/gmu)]).toHaveLength(1);
+    expect(gather).not.toMatch(/^ {2}issues: write$/mu);
+    expect(daily).not.toMatch(/^ {2}issues: write$/mu);
+    // Run 161's files go into staging alone, a file at a time.
+    expect(daily).toMatch(/\bsh training\/file-staging\.sh target\/release\/jackioh-server "\$RUNNER_TEMP\/staging-run"/u);
   });
 
   it("R5363000 amends R5274000: a file's size no longer sets how many times the totals are rewritten", () => {

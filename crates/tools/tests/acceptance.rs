@@ -12,7 +12,8 @@
 //!    file included from outside its crate's directory, and so does a file read at run time from outside
 //!    its crate's directory (`repo_root().join(…)`, `repo().join(…)`,
 //!    `Path::new(env!("CARGO_MANIFEST_DIR")).join(…)` and `PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(…)`,
-//!    each a string literal or a same-file const with chained `.join(…)` literals appended);
+//!    each a string literal or a same-file const with chained `.join(…)` literals appended, and a literal
+//!    joined to any other receiver that holds a directory and names a file in the repository, #5723);
 //!  - CI scope, e2e (#4219): `crates/tools/src/replay.rs`, outside its `#[cfg(test)]` items, names no other
 //!    module of the crate (`crate::` or `super::`): `scripts/ci-scope.sh` leaves e2e off for the tools' other
 //!    sources because e2e runs only `replay` and `catalog-version`;
@@ -771,8 +772,12 @@ fn file_string_consts(text: &str) -> BTreeMap<String, String> {
 /// `Path::new(env!("CARGO_MANIFEST_DIR")).join(…)` or `PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(…)`,
 /// relative to the crate (`true`), each with its line. The argument is a string literal or a
 /// same-file const, each chained `.join("…")` after it a literal appended. A variable argument
-/// (`join(&path)`), a receiver (`repo_root.join(…)`) or an unknown name reads no path of its own.
-fn outside_runtime_reads(text: &str) -> Vec<(usize, String, bool)> {
+/// (`join(&path)`), a const on any other receiver (`repo_root.join(REL)`) or an unknown name reads
+/// no path of its own. A literal joined to any other receiver (a root passed in, as
+/// `root.join("scripts/comments-go.go")`, #5723) reads from the repository root (`false`) when it
+/// holds a directory and names a file under `root`, on a line no marker above reads; a bare name
+/// (`dir.join("README.md")`) or a path the repository lacks (a scratch tree's `src/lib.rs`) does not.
+fn outside_runtime_reads(text: &str, root: &Path) -> Vec<(usize, String, bool)> {
     let consts = file_string_consts(text);
     let markers = [
         ("repo_root().join(", false),
@@ -831,6 +836,29 @@ fn outside_runtime_reads(text: &str) -> Vec<(usize, String, bool)> {
                 after = after_close;
             }
             out.push((text[..marker_at].matches('\n').count() + 1, joined, from_crate));
+        }
+    }
+    let mut from = 0;
+    while let Some(found) = text[from..].find(".join(\"") {
+        let join_at = from + found;
+        let start = join_at + ".join(\"".len();
+        from = start;
+        let Some(end) = text[start..].find('"') else {
+            continue;
+        };
+        let literal = &text[start..start + end];
+        if !literal.contains('/') || !text[start + end + 1..].trim_start().starts_with(')') {
+            continue;
+        }
+        let line = text[..join_at].matches('\n').count() + 1;
+        if out.iter().any(|(read, _, _)| *read == line) {
+            continue;
+        }
+        let Some(path) = fold(Path::new(literal)) else {
+            continue;
+        };
+        if !path.is_empty() && root.join(&path).is_file() {
+            out.push((line, literal.to_string(), false));
         }
     }
     out
@@ -955,10 +983,10 @@ fn ci_scope_runs_a_crates_groups_for_every_file_it_includes_from_outside_it() {
                 };
                 check(line, &literal, &base);
             }
-            // A run-time read names its path from the repository root (`repo_root()`,
-            // `repo()`) or from the crate (`CARGO_MANIFEST_DIR`), never from the file that
-            // reads it, so it resolves on its own base rather than the include's.
-            for (line, literal, from_crate) in outside_runtime_reads(&text) {
+            // A run-time read names its path from the repository root (`repo_root()`, `repo()`,
+            // a root passed in) or from the crate (`CARGO_MANIFEST_DIR`), never from the file
+            // that reads it, so it resolves on its own base rather than the include's.
+            for (line, literal, from_crate) in outside_runtime_reads(&text, &root) {
                 let base = if from_crate {
                     PathBuf::from(&package.dir)
                 } else {
@@ -998,9 +1026,9 @@ fn ci_scope_include_scan_finds_each_literal_path() {
 
 #[test]
 fn ci_scope_runtime_scan_finds_each_repo_read() {
-    let text = "const REL: &str = \"crates/server/migrations\";\nlet a = repo_root().join(REL).join(\"0068_v0_5_retcon.sql\");\nlet b = repo_root().join(\"crates/cards/catalog.json\");\nlet c = Path::new(env!(\"CARGO_MANIFEST_DIR\")).join(\"../../Cargo.lock\");\nlet d = PathBuf::from(env!(\"CARGO_MANIFEST_DIR\")).join(\"migrations\");\nlet e = repo().join(REL);\nlet f = root.join(REL);\nlet g = repo_root.join(REL);\nlet h = repo_root().join(&path);\n";
+    let text = "const REL: &str = \"crates/server/migrations\";\nlet a = repo_root().join(REL).join(\"0068_v0_5_retcon.sql\");\nlet b = repo_root().join(\"crates/cards/catalog.json\");\nlet c = Path::new(env!(\"CARGO_MANIFEST_DIR\")).join(\"../../Cargo.lock\");\nlet d = PathBuf::from(env!(\"CARGO_MANIFEST_DIR\")).join(\"migrations\");\nlet e = repo().join(REL);\nlet f = root.join(REL);\nlet g = repo_root.join(REL);\nlet h = repo_root().join(&path);\nlet i = root.join(\"scripts/comments-go.go\");\nlet j = dir.join(\"README.md\");\nlet k = dir.join(\"src/lib.rs\");\n";
     assert_eq!(
-        outside_runtime_reads(text),
+        outside_runtime_reads(text, &repo()),
         [
             (
                 2,
@@ -1011,6 +1039,7 @@ fn ci_scope_runtime_scan_finds_each_repo_read() {
             (6, "crates/server/migrations".to_string(), false),
             (4, "../../Cargo.lock".to_string(), true),
             (5, "migrations".to_string(), true),
+            (10, "scripts/comments-go.go".to_string(), false),
         ]
     );
 }
