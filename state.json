@@ -9872,6 +9872,8 @@
       "suggestion": true
     },
     "5805": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-07T18:15:31Z",
@@ -9885,8 +9887,11 @@
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5780/CLAUDE.md\", \"limit\": 32}\n- Bash: {\"command\": \"wc -c CLAUDE.md && head -30 .bot-notes.md | cut -c1-200\"}\n- Bash: {\"command\": \"grep -rnI -e \\\"Finish the work\\\" -e \\\"codebase is yours\\\" -e \\\"Mind the usage limit\\\" -e \\\"Spend on what moves\\\" . --exclude-dir=target --exclude-dir=node_modules --exclude-dir=.git --ex\u2026\n- said: Nothing else quotes them. Now the edit.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='CLAUDE.md'\\ns=open(p).read()\\na=s.index(\\\"- **This codebase is yours.**\\\")\\nb=s.index(\\\"- **Mind the usage limit.**\\\")\\nnew1=\\\"\\\"\\\"- **Change the spec with the code\u2026\n- Bash: {\"command\": \"cd bot/go && unset HARNESS_HOME HARNESS_DRY_RUN && go test ./... 2>&1 | grep -v '^ok\\\\|no test files' | head -20; sed -n 540,575p tests/settle_test.go\", \"timeout\": 500000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5780 && which mergiraf; git status --short\"}\n- Bash: {\"command\": \"grep -c CLAUDE bot/go/tests/settle_test.go; ls ~/.cargo/bin 2>/dev/null | grep -i mergiraf; ls ~/.cache 2>/dev/null | head\"}\n- Bash: {\"command\": \"cd bot/go && grep -n \\\"func Mergiraf\\\" -A30 internal/resolve/*.go | grep -n -i \\\"path\\\\|cache\\\\|Look\\\" | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5780 && python3 - <<'EOF'\\ns=open('.bot-notes.md').read()\\ns=\\\"## State\\\\nBuild run: CLAUDE.md edited (16688 -> 16167 bytes), headings and rules inta\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: cut generic persistence and context coaching from CLAUDE.md's How to work here\"} --> ## What changed I edited only the bullets under `## How to work here` in `CLAUDE.md`. The file went from 16688 to 16167 bytes. - **\"This codebase is yours\"** is now **\"\u2026"
       },
       "issue": 5780,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-07T19:18:31Z",
         "from_run": "47888502650",
         "gates": [
           {
@@ -9978,7 +9983,11 @@
         "source": "build",
         "until": "2026-12-07T19:46:54Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-07T19:16:54Z",
+      "run_id": "pending:05ffff89-1796671067",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -9997,6 +10006,9 @@
         "provider": "claude-1",
         "run": "47888502650"
       },
+      "started_at": "2026-12-07T19:18:31Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -10010,9 +10022,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T19:05:56Z",
+    "at": "2026-12-07T19:18:31Z",
     "url": "",
-    "what": "plan #5801 on claude-8"
+    "what": "review #5805 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-07T19:01:48Z",
