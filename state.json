@@ -31804,6 +31804,14 @@
         "title": "Patch: a pull request that only adds lines to the server's code still runs the scan that keeps passwords out of its logs",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-07T23:51:03Z",
+        "number": 5898,
+        "reason": "The pass-2 and Thirty-turn claim is wrong \u2014 felinorsvshumans-172 has only a pass-1 entry with hard 14 playable never played at crates/ai/src/shadow_ban.rs:718-720 \u2014 and the proposal admits the pricing cause is untested, so the AI gain is unmeasured",
+        "title": "Patch: the AI prices doubling start-of-turn growth past one firing, so Hard plays Exponent",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -32783,6 +32791,13 @@
         "number": 5860,
         "reason": "The nine-copies claim is wrong because root_prices, held_copy and sandbox_copy already share the setup and no bug shows duplication caused a misplay",
         "title": "Patch: share one sandbox-probe helper across the AI's price probes",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-07T23:51:03Z",
+        "number": 5898,
+        "reason": "The pass-2 and Thirty-turn claim is wrong \u2014 felinorsvshumans-172 has only a pass-1 entry with hard 14 playable never played at crates/ai/src/shadow_ban.rs:718-720 \u2014 and the proposal admits the pricing cause is untested, so the AI gain is unmeasured",
+        "title": "Patch: the AI prices doubling start-of-turn growth past one firing, so Hard plays Exponent",
         "why": "rejected by the judge"
       }
     ],
