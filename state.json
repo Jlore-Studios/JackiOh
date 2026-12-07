@@ -10411,7 +10411,7 @@
       "provider": "claude-7",
       "queued_at": "2026-12-07T21:18:49Z",
       "requested_by": "jgoetzmann",
-      "run_id": "pending:236a8bd7-1796680876",
+      "run_id": "47929523986",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-07T22:01:49Z",
       "stop_requested": false,
