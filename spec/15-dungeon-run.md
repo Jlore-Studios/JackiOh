@@ -24,6 +24,7 @@ Every value is a constant of `crates/run/src/config.rs`. One the plan marks a st
 | `RUN_GHOST_PERCENT` | The chance, in percent, that a fight node that is no elite is a ghost | [[§15.5]] |
 | `RUN_TILE_WEIGHTS` | The weights of a tile node's kind | [[§15.5]] |
 | `RUN_STARTER_SIZE` | The cards of a starting deck, at every level | [[§15.3]] |
+| `RUN_SLOT_COUNT` | The kinds of starting-deck slot: Common, Rare, Epic, Legendary, Mythic and Anything, each row of `RUN_SLOT_LADDER`'s width | [[§15.3]] |
 | `RUN_SLOT_LADDER` | The starting deck's slots at each level, from level 1, as counts of Common, Rare, Epic, Legendary, Mythic and Anything slots, each row holding `RUN_STARTER_SIZE`; a strawman | [[§15.3]] |
 | `RUN_STARTER_CARDS` | The cards any starting deck may hold before anything is extracted; placeholders until the designer's list, the Training Grounds Commons and Rares with the fewest script lines, in catalog order, the first `RUN_STARTER_SIZE` fitting level 1's slots | [[§15.3]] |
 | `RUN_PRESET_DECKS` | The named starting decks the start screen offers; placeholders | [[§15.3]] |
