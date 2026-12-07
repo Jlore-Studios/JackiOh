@@ -18,15 +18,8 @@ struct TutorialTier {
     series: &'static str,
     /// Games 1..tutorialGames against the AI at AI_TUTORIAL.
     tutorial_games: i32,
-    /// Greedy's wins against AI_TUTORIAL the run needs: about half of its 13. Measured: 6 of these 13
-    /// (tutorial-tier-5 to -9's 65 games gave 29 in issue #5344: 4, 4, 6, 9 and 6, so AI_TUTORIAL is no
-    /// stronger than the 49% before, and tutorial-tier-7 is the first after -5 where both runs pass).
-    /// Before: 8 of tutorial-tier-5's 13 (tutorial-tier-4 to -8's 65 games after #4897 gave 32 and 100
-    /// games of a fresh series 53; tutorial-tier-4's then gave 2).
-    /// Before: 9 (tutorial-tier-3's seeds 1–100 gave 49 of 100 after R4132000's beam, 57 before; a
-    /// re-dealt run of 13 reaches 6 about 68 times in 100 at 49% and 86 at 57%, and an AI as strong as
-    /// Easy, 35 of 100, lets it about once in 4).
-    greedy_wins_vs_tutorial: i32,
+    /// Greedy's win rate against AI_TUTORIAL, as R5761000 measured it; `greedy_wins_needed` reads it.
+    greedy_rate_vs_tutorial: f64,
     /// Games 1..easyGames are played at Easy too, for the comparison on the same seeds. An Easy game
     /// costs the AI more than twice the search of a tutorial one (4 crystals give it more to try), so
     /// this is kept smaller than tutorialGames.
@@ -41,10 +34,24 @@ struct TutorialTier {
 const TUTORIAL_TIER: TutorialTier = TutorialTier {
     series: "tutorial-tier-7",
     tutorial_games: 13,
-    greedy_wins_vs_tutorial: 6,
+    greedy_rate_vs_tutorial: 0.49,
     easy_games: 8,
     greedy_margin_over_easy: 1,
 };
+
+/// R5761000: the most wins a greedy at `greedy_rate_vs_tutorial` reaches in `1 - AI_GATE.false_alarm` of
+/// runs, as §9.9's `gate_needed_with_rate` counts them.
+fn greedy_wins_needed() -> i32 {
+    let games = TUTORIAL_TIER.tutorial_games;
+    let mut needed = 0;
+    while needed < games
+        && binomial_tail(games, TUTORIAL_TIER.greedy_rate_vs_tutorial, needed + 1)
+            >= 1.0 - AI_GATE.false_alarm
+    {
+        needed += 1;
+    }
+    needed
+}
 
 /// `TUTORIAL_HUMAN` without its floor (R2201000): a lesson's deck size and a human's resources.
 const UNFLOORED_TUTORIAL_HUMAN: Handicap = Handicap {
@@ -335,30 +342,38 @@ mod r290_the_tutorial_tier_by_play {
         }
     }
 
-    /// R290 the greedy baseline at a human's resources beats the AI at AI_TUTORIAL in at least 6 of 13 games
+    /// R5761000: greedy needs 3 of 13; 4 would fail a greedy as strong as measured more than §9.9 allows.
     #[test]
-    #[ignore = "daily: the tier's 21 games; r290_tier_game_seats_… and the engine's R290 tests hold the rule per pull request"]
+    fn r5761000_the_run_needs_the_wins_a_greedy_as_strong_as_measured_reaches_in_19_runs_of_20() {
+        let games = TUTORIAL_TIER.tutorial_games;
+        let rate = TUTORIAL_TIER.greedy_rate_vs_tutorial;
+        let needed = greedy_wins_needed();
+        assert_eq!(needed, 3);
+        assert!(binomial_tail(games, rate, needed) >= 1.0 - AI_GATE.false_alarm);
+        assert!(binomial_tail(games, rate, needed + 1) < 1.0 - AI_GATE.false_alarm);
+    }
+
+    /// R290, R5761000 the greedy baseline at a human's resources beats the AI at AI_TUTORIAL in the wins
+    /// the gate rule asks
+    #[test]
+    #[ignore = "daily: the tier's 21 games; r290_tier_game_seats_…, r5761000_the_run_needs_… and the engine's R290 tests hold the rule per pull request"]
     #[expect(
         clippy::disallowed_methods,
         reason = "std::io::stdout: the daily result line goes past the test harness's capture, as the gates' do"
     )]
-    fn r290_the_greedy_baseline_at_a_humans_resources_beats_the_ai_at_ai_tutorial_in_at_least_6_of_13_games()
-    {
+    fn r290_r5761000_the_greedy_baseline_at_a_humans_resources_beats_the_ai_at_ai_tutorial_in_the_wins_the_gate_rule_asks()
+     {
         let games = run(Tier::Tutorial);
         assert_eq!(games.len() as i32, TUTORIAL_TIER.tutorial_games);
         let wins = wins_of(games, None);
+        let needed = greedy_wins_needed();
         // Written to stdout past the test harness's capture, as the gates write theirs.
         let _ = writeln!(
             std::io::stdout(),
-            "[R290 tutorial tier] greedy won {wins} of {} against AI_TUTORIAL; {} needed",
+            "[R290 tutorial tier] greedy won {wins} of {} against AI_TUTORIAL; {needed} needed",
             games.len(),
-            TUTORIAL_TIER.greedy_wins_vs_tutorial
         );
-        assert!(
-            wins >= TUTORIAL_TIER.greedy_wins_vs_tutorial,
-            "not won: {}",
-            not_won(games)
-        );
+        assert!(wins >= needed, "not won: {}", not_won(games));
     }
 
     /// R290 on seeds 1–8 the same greedy wins more games against AI_TUTORIAL than against Easy, by at least 1

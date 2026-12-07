@@ -65,6 +65,17 @@ func providersGptOn(fields ...any) *providers.Pool {
 	return providersPoolWith("gpt", pyjson.New(append([]any{"enabled", true}, fields...)...))
 }
 
+// providersMachineOn is the committed pool with gpt and agy both switched back on: both are off in
+// the committed file since 2026-12-07 (#5734, #5777), and a test of whom the machine logins offer
+// work to turns them on first; TestProviders_TheCommittedFile holds them off.
+func providersMachineOn() *providers.Pool {
+	raw := providersRaw()
+	for _, name := range []string{"gpt", "agy"} {
+		providersOf(raw, name).Set("enabled", true)
+	}
+	return providers.Parse(raw)
+}
+
 func providersSecrets(names ...string) map[string]string {
 	return map[string]string{"HARNESS_SECRETS_SET": strings.Join(names, " ")}
 }
@@ -173,9 +184,13 @@ func TestProviders_TheCommittedFile(t *testing.T) {
 	assertEqual(t, claude, 8)
 	first := pool.Get("claude-1")
 	assertEqual(t, first.Secret, "CLAUDE_CODE_OAUTH_TOKEN")
-	// gpt (ChatGPT through Codex) is switched off since 2026-12-07 and nothing else of it changed, so
-	// setting `enabled` back to true is all it takes to turn it on again.
+	// gpt (ChatGPT through Codex) and agy (Gemini through Antigravity) are switched off since
+	// 2026-12-07 (#5734, #5777) and nothing else of them changed, so setting `enabled` back to true
+	// is all it takes to turn either on again.
 	assertFalse(t, pool.Get("gpt").Enabled)
+	assertFalse(t, pool.Get("agy").Enabled)
+	assertEqual(t, []any{pool.Get("agy").Login, pool.Get("agy").RunsOn, pool.Get("agy").Tier},
+		[]any{"machine", "night-vm-agy", "medium"})
 	for _, p := range pool.Ordered() {
 		assertFalse(t, p.QuietCheck, p.ID)
 	}
@@ -406,6 +421,8 @@ func TestProviders_HoursSecretsAndTheSwitch(t *testing.T) {
 	off := providersGptOn("enabled", false)
 	assertIn(t, "switched off", providersWhy("gpt", providersWhyArgs{Pool: off}))
 	assertIn(t, "switched off", providersWhy("gpt", providersWhyArgs{At: ts.Day})) // the committed file
+	assertIn(t, "switched off", providersWhy("agy", providersWhyArgs{At: ts.Day})) // the same, #5777
+	assertIsNone(t, providersWhy("agy", providersWhyArgs{At: ts.Day, Pool: providersMachineOn()}))
 	assertIsNone(t, providers.Availability(on.Get("gpt"), pyjson.New(), ts.Day,
 		providersZone, providers.SecretsOf(map[string]string{}), false, false))
 }
@@ -1277,12 +1294,14 @@ func TestProviders_WhenAQueuedItemRuns(t *testing.T) {
 	onlyClaude := providers.SecretsOf(providersSecrets("CLAUDE_CODE_OAUTH_TOKEN"))
 	text := providers.WhenFree(ts.TestPool(), pyjson.New(), ts.Day, providersZone, onlyClaude)
 	assertIn(t, "when `claude-1` opens (21:00–07:00", text)
-	text = providers.WhenFree(providersGptOn(), pyjson.New(), ts.Day, providersZone, onlyClaude)
+	text = providers.WhenFree(providersMachineOn(), pyjson.New(), ts.Day, providersZone, onlyClaude)
 	assertIn(t, "`muse`, `agy`, `gpt` can take it now)", text)
-	// gpt is switched off in the committed file since 2026-12-07, so it is not offered.
+	// gpt and agy are switched off in the committed file since 2026-12-07 (#5734, #5777), so neither
+	// is offered.
 	text = providers.WhenFree(providers.Load(ts.Root), pyjson.New(), ts.Day, providersZone, onlyClaude)
-	assertIn(t, "`muse`, `agy` can take it now)", text)
+	assertIn(t, "`muse` can take it now)", text)
 	assertNotIn(t, "`gpt`", text)
+	assertNotIn(t, "`agy`", text)
 }
 
 // #1455: the bots share one pool of the hosted runners, first come first served; each counts the
