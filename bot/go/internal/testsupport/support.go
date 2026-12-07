@@ -43,20 +43,33 @@ var TestEnv = map[string]string{"GITHUB_RUN_ID": "777", "GITHUB_REPOSITORY": "jg
 
 func RawConfig() *pyjson.Object {
 	raw := loadObject(filepath.Join(Root, config.ConfigPath))
-	// The committed `hold_exempt` names the four Muse subscriptions; the tests' Muse is one (MachineMuse).
-	if exempt, ok := raw.Get("hold_exempt").([]any); ok {
-		mapped := []any{}
-		for _, id := range exempt {
-			if museSecret.MatchString(py.Str(id)) {
-				id = "muse"
-			}
-			if !slices.ContainsFunc(mapped, func(x any) bool { return x == id }) {
-				mapped = append(mapped, id)
-			}
-		}
-		raw.Set("hold_exempt", mapped)
+	// The committed `hold_exempt` and `suggestions.survey_on` name the four Muse subscriptions; the tests'
+	// Muse is one (MachineMuse).
+	if raw.Has("hold_exempt") {
+		raw.Set("hold_exempt", oneMuse(raw.Get("hold_exempt")))
+	}
+	if suggestions, ok := raw.Get("suggestions").(*pyjson.Object); ok && suggestions.Has("survey_on") {
+		suggestions.Set("survey_on", oneMuse(suggestions.Get("survey_on")))
 	}
 	return raw
+}
+
+// oneMuse is a committed list of subscription ids with `muse-1` to `muse-4` as the tests' one `muse`.
+func oneMuse(ids any) any {
+	list, ok := ids.([]any)
+	if !ok {
+		return ids
+	}
+	mapped := []any{}
+	for _, id := range list {
+		if museSecret.MatchString(py.Str(id)) {
+			id = "muse"
+		}
+		if !slices.ContainsFunc(mapped, func(x any) bool { return x == id }) {
+			mapped = append(mapped, id)
+		}
+	}
+	return mapped
 }
 
 // museSecret is a committed Muse subscription on GitHub's runners (`muse-1` to `muse-4`, #5779).
@@ -113,6 +126,40 @@ func WithMachineMuse(raw *pyjson.Object) *pyjson.Object {
 		}
 	}
 	raw.Set("priority", priority)
+	return WithModelAliases(raw)
+}
+
+// PinnedModels are the Claude models the committed file pins (#5841), and the aliases the tests name
+// them by: the tests are about which seat and tier a call takes, not which release of a family it is.
+var PinnedModels = map[string]string{"claude-opus-5-5": "opus", "claude-sonnet-5-5": "sonnet"}
+
+// WithModelAliases is `raw` (providers.json's JSON) with each pinned Claude model (`PinnedModels`) named
+// by its alias, in the subscriptions, their extra seats and the tiers.
+func WithModelAliases(raw *pyjson.Object) *pyjson.Object {
+	alias := func(entry any) {
+		if obj, ok := entry.(*pyjson.Object); ok {
+			if to, pinned := PinnedModels[py.Str(obj.Get("model"))]; pinned {
+				obj.Set("model", to)
+			}
+		}
+	}
+	pyjson.Obj(item(raw, "providers")).Items(func(_ string, p any) bool {
+		alias(p)
+		if obj, ok := p.(*pyjson.Object); ok {
+			for _, extra := range pyjson.List(obj.Get("extra_models")) {
+				alias(extra)
+			}
+		}
+		return true
+	})
+	if tiers, ok := raw.Get("tiers").(*pyjson.Object); ok {
+		tiers.Items(func(_ string, list any) bool {
+			for _, entry := range pyjson.List(list) {
+				alias(entry)
+			}
+			return true
+		})
+	}
 	return raw
 }
 
