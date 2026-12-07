@@ -383,7 +383,6 @@ fn r5222000_the_felinors_vs_humans_set_is_exported_at_8000_since_it_shipped() {
     );
 }
 
-// R5677000: the set ships, so the client is given its offset.
 #[test]
 fn r5677000_the_stinkyscape_plus_plus_set_is_exported_at_9000_since_it_shipped() {
     assert_eq!(
