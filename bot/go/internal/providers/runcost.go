@@ -182,7 +182,11 @@ var WeekPaceSlack = 0.05
 // usage, where read, must be at or under the week's even pace (plus `WeekPaceSlack`). Near the
 // reset the work's share shrinks (`RunCost.Need`). Lanes are the caller's: a survey runs only on a
 // lane nothing queued can take (`plan.Spare`).
-func Excess(provider *Provider, entry *pyjson.Object, at time.Time, zoneName string, costs *RunCosts) string {
+//
+// `reserve` is the share of that dearest run the window keeps free (`suggestions.work_reserve`, #5841): 1
+// keeps all of it, 0 none.
+func Excess(provider *Provider, entry *pyjson.Object, at time.Time, zoneName string, costs *RunCosts,
+	reserve float64) string {
 	survey, ok := costs.Of(provider, "suggest", RunCostAny)
 	if !ok {
 		return "" // no cost known: the lanes alone decide, as before #5337
@@ -192,12 +196,13 @@ func Excess(provider *Provider, entry *pyjson.Object, at time.Time, zoneName str
 	}
 	limit, used, resets := fiveHour(provider, entry, at, zoneName)
 	work := costs.Dearest(provider, at, resets)
-	need := survey.Need(at, resets) + work.Need(at, resets)
+	keep := work.Need(at, resets) * reserve
+	need := survey.Need(at, resets) + keep
 	if room := pyMax(0, limit-used); room < need {
 		return fmt.Sprintf("5-hour usage is %s of its %s cap: a survey spends about %s, and the "+
 			"work it may not crowd out about %s more before the reset, %s in all", py.Percent(used, 0),
 			py.Percent(limit, 0), py.Percent(survey.Need(at, resets), 0),
-			py.Percent(work.Need(at, resets), 0), py.Percent(need, 0))
+			py.Percent(keep, 0), py.Percent(need, 0))
 	}
 	usage := CurrentUsage(provider, entry)
 	reading, ok := mapping(usage.Get("seven_day"))
