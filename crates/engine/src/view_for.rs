@@ -556,8 +556,11 @@ fn hand_card_view(state: &GameState, judging: Judging, card: &CardInstance, view
     if let Some(keywords) = keywords {
         view.keywords = Some(keywords);
     }
-    // R3558002: the meet mark, owner only, not in `marks_on`, so R1141's count leaks nothing.
-    if crate::hand_order::meets_partner(state, &card.id).is_some() {
+    // R3558002: the meet mark, in its hand's holder's view alone: a hand the opponent reads (R4592003, a
+    // finished game) lists the pair unmarked. Not in `marks_on`, so R1141's count leaks nothing.
+    if crate::hand_order::meets_partner(state, &card.id).is_some()
+        && crate::query::hand_index(state, &card.id).is_some_and(|(holder, _)| holder == viewer)
+    {
         view.marks.get_or_insert_with(Vec::new).push(CardMark {
             mark: crate::hand_order::MEET_MARK.to_string(),
             color: crate::hand_order::MEET_MARK_COLOR.to_string(),
@@ -1225,6 +1228,8 @@ fn modifier_label(state: &GameState, player: PlayerId, modifier: &PlayerModifier
         ModifierKind::UnitsImmune => "Your Units are immune to damage until your next turn".to_string(),
         // R4353020: S+ #79's, for the rest of the game.
         ModifierKind::FatigueImmune => "You are immune to fatigue damage".to_string(),
+        // R5700060: FvH #100's, read from the affected side.
+        ModifierKind::GigaUnitsAndFieldSpells => "Your Units and Field Spells are GIGA".to_string(),
         // R449: Classic #23's replacement, named as the card every play becomes.
         ModifierKind::ReplacePlays { def_id, radiant } => {
             let name = find_def_in(state, def_id).map_or_else(|| def_id.clone(), |def| def.name.clone());

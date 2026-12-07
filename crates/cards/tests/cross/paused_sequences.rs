@@ -1,6 +1,6 @@
 //! Sequences a prompt interrupts, and the state check around them (SPEC §2.4, §4.5, §5.2, §9.3,
 //! §10.3, §10.6, §10.8, R17, R53, R59, R81, R87, R89, R113, R127, R151, R153, R156, R158, R174,
-//! R831009, #94).
+//! R831009, #94). In play an off-turn question is drawn in its action (R5710000); these hold it open.
 
 use jackioh_cards::register_all;
 use jackioh_engine::effects;
@@ -411,12 +411,13 @@ mod s10_3_r113_a_trap_s_list_is_resumable_like_any_other {
     #[test]
     fn r113_a_trap_whose_list_asks_twice_asks_its_second_question_after_the_first_is_answered_before_the_play_goes_on_10_3()
      {
-        register_all();
-        let mut s = scenario(json!({
-            "p1": { "hand": [RENO, RENO], "mana": 4 },
-            "p2": { "hand": [RENO] },
-        }));
-        fixture(
+        holding_off_turn(|| {
+            register_all();
+            let mut s = scenario(json!({
+                "p1": { "hand": [RENO, RENO], "mana": 4 },
+                "p2": { "hand": [RENO] },
+            }));
+            fixture(
             &mut s,
             "edge-r5-asking-trap",
             CardType::Trap,
@@ -439,29 +440,30 @@ mod s10_3_r113_a_trap_s_list_is_resumable_like_any_other {
             },
             None,
         );
-        place_fixture(&mut s, "edge-r5-asking-trap", P2, Row::Backrow, 1);
+            place_fixture(&mut s, "edge-r5-asking-trap", P2, Row::Backrow, 1);
 
-        s.play(RENO, json!({}));
-        assert_eq!(
-            s.state().pending.as_ref().map(|pending| pending.prompt.as_str()),
-            Some("trap: first question")
-        );
-        assert!(s.pile(P2, "graveyard").is_empty());
-        s.answer(json!("first"));
-        // §5.1, §10.3: the trap resolves fully before the play continues (not consumed until it ends);
-        // its second question is never dropped (R113).
-        assert_eq!(
-            s.state().pending.as_ref().map(|pending| pending.prompt.as_str()),
-            Some("trap: second question")
-        );
-        assert!(s.pile(P2, "graveyard").is_empty());
-        s.answer(json!("second"));
-        assert_eq!(def_ids(&s.pile(P2, "graveyard")), vec!["edge-r5-asking-trap"]);
-        assert!(s.state().pending.is_none());
-        assert_eq!(
-            s.unit(P1, 1).map(|card| card.def_id.clone()),
-            Some(RENO.to_string())
-        );
+            s.play(RENO, json!({}));
+            assert_eq!(
+                s.state().pending.as_ref().map(|pending| pending.prompt.as_str()),
+                Some("trap: first question")
+            );
+            assert!(s.pile(P2, "graveyard").is_empty());
+            s.answer(json!("first"));
+            // §5.1, §10.3: the trap resolves fully before the play continues (not consumed until it ends);
+            // its second question is never dropped (R113).
+            assert_eq!(
+                s.state().pending.as_ref().map(|pending| pending.prompt.as_str()),
+                Some("trap: second question")
+            );
+            assert!(s.pile(P2, "graveyard").is_empty());
+            s.answer(json!("second"));
+            assert_eq!(def_ids(&s.pile(P2, "graveyard")), vec!["edge-r5-asking-trap"]);
+            assert!(s.state().pending.is_none());
+            assert_eq!(
+                s.unit(P1, 1).map(|card| card.def_id.clone()),
+                Some(RENO.to_string())
+            );
+        });
     }
 }
 
@@ -517,50 +519,52 @@ mod r89_a_death_hook_s_answered_step_reads_the_unit_as_it_died {
     #[test]
     fn r89_the_step_a_death_hook_s_prompt_re_enters_reads_the_snapshot_not_the_instance_r78_has_reset_4_5_step_3_r156()
      {
-        register_all();
-        let mut s = scenario(json!({
-            "p1": { "field": [TEMPO_TIMMY], "hand": [RENO] },
-            "p2": { "hand": [RENO] },
-        }));
-        fixture(
-            &mut s,
-            "edge-r5-grudge",
-            CardType::Unit,
-            Script {
-                death: Some(hook(|_ctx| {
-                    vec![effects::choose_target(json_as(
-                        json!({ "step": "revenge", "scope": { "side": "enemy", "of": ["unit", "hero"] } }),
-                    ))]
-                })),
-                resume: IndexMap::from([(
-                    "revenge",
-                    hook(|ctx| {
-                        let buffs = ctx.self_.as_ref().map_or(0, |card| card.buffs.attack);
-                        vec![effects::damage(json_as(
-                            json!({ "to": { "of": "chosen" }, "amount": 1 + buffs }),
+        holding_off_turn(|| {
+            register_all();
+            let mut s = scenario(json!({
+                "p1": { "field": [TEMPO_TIMMY], "hand": [RENO] },
+                "p2": { "hand": [RENO] },
+            }));
+            fixture(
+                &mut s,
+                "edge-r5-grudge",
+                CardType::Unit,
+                Script {
+                    death: Some(hook(|_ctx| {
+                        vec![effects::choose_target(json_as(
+                            json!({ "step": "revenge", "scope": { "side": "enemy", "of": ["unit", "hero"] } }),
                         ))]
-                    }),
-                )]),
-                ..Script::default()
-            },
-            Some(AttackHealth { attack: 2, health: 2 }),
-        );
-        let grudge = place_fixture(&mut s, "edge-r5-grudge", P2, Row::Units, 1);
-        must(
-            find_instance_mut(s.state_mut(), &grudge.id),
-            "the grudge on the field",
-        )
-        .buffs
-        .attack += 3;
-        assert_eq!(unit_view(s.state(), s.card(&grudge.id)).attack, 5);
+                    })),
+                    resume: IndexMap::from([(
+                        "revenge",
+                        hook(|ctx| {
+                            let buffs = ctx.self_.as_ref().map_or(0, |card| card.buffs.attack);
+                            vec![effects::damage(json_as(
+                                json!({ "to": { "of": "chosen" }, "amount": 1 + buffs }),
+                            ))]
+                        }),
+                    )]),
+                    ..Script::default()
+                },
+                Some(AttackHealth { attack: 2, health: 2 }),
+            );
+            let grudge = place_fixture(&mut s, "edge-r5-grudge", P2, Row::Units, 1);
+            must(
+                find_instance_mut(s.state_mut(), &grudge.id),
+                "the grudge on the field",
+            )
+            .buffs
+            .attack += 3;
+            assert_eq!(unit_view(s.state(), s.card(&grudge.id)).attack, 5);
 
-        s.attack(TEMPO_TIMMY, &grudge.id);
-        let pending = must(s.state().pending.clone(), "the Death hook's prompt");
-        assert_eq!(pending.player_id, P2);
-        s.answer(json!("hero:p1"));
+            s.attack(TEMPO_TIMMY, &grudge.id);
+            let pending = must(s.state().pending.clone(), "the Death hook's prompt");
+            assert_eq!(pending.player_id, P2);
+            s.answer(json!("hero:p1"));
 
-        // R89: the hook reads the snapshot taken as the unit died, +3 attack included: 1 + 3 = 4.
-        s.expect_health(P1, 26);
+            // R89: the hook reads the snapshot taken as the unit died, +3 attack included: 1 + 3 = 4.
+            s.expect_health(P1, 26);
+        });
     }
 }
 
@@ -596,38 +600,40 @@ mod r17_r118_r427_the_traps_an_event_is_still_owed_answer_it_before_the_interrup
     #[test]
     fn r17_r427_a_trap_that_asked_at_the_play_s_cardplayed_holds_the_play_until_answered_and_sheepish_then_answers_its_resolution_after_the_cry_r118_10_3()
      {
-        register_all();
-        let mut s = scenario(json!({
-            "p1": { "hand": [ME_AND_MR_TOKEN, RENO], "mana": 4 },
-            "p2": { "backrow": [{ "def": SHEEPISH, "lane": 2 }], "hand": [RENO] },
-        }));
-        asking_trap_on_play(&mut s, "edge-r6-l7-asks-on-play");
-        place_fixture(&mut s, "edge-r6-l7-asks-on-play", P2, Row::Backrow, 1);
+        holding_off_turn(|| {
+            register_all();
+            let mut s = scenario(json!({
+                "p1": { "hand": [ME_AND_MR_TOKEN, RENO], "mana": 4 },
+                "p2": { "backrow": [{ "def": SHEEPISH, "lane": 2 }], "hand": [RENO] },
+            }));
+            asking_trap_on_play(&mut s, "edge-r6-l7-asks-on-play");
+            place_fixture(&mut s, "edge-r6-l7-asks-on-play", P2, Row::Backrow, 1);
 
-        s.play(ME_AND_MR_TOKEN, json!({}));
-        assert_eq!(
-            must(s.state().pending.clone(), "the first trap's question").player_id,
-            P2
-        );
-        let rush_tokens = |s: &Scenario| {
-            [1, 2, 3, 4, 5]
-                .into_iter()
-                .filter(|&lane| s.unit(P1, lane).is_some_and(|unit| unit.def_id == RUSH_TOKEN))
-                .count()
-        };
-        assert_eq!(rush_tokens(&s), 0);
-        s.answer(json!("ok"));
+            s.play(ME_AND_MR_TOKEN, json!({}));
+            assert_eq!(
+                must(s.state().pending.clone(), "the first trap's question").player_id,
+                P2
+            );
+            let rush_tokens = |s: &Scenario| {
+                [1, 2, 3, 4, 5]
+                    .into_iter()
+                    .filter(|&lane| s.unit(P1, lane).is_some_and(|unit| unit.def_id == RUSH_TOKEN))
+                    .count()
+            };
+            assert_eq!(rush_tokens(&s), 0);
+            s.answer(json!("ok"));
 
-        assert!(s.state().pending.is_none());
-        assert_eq!(
-            s.unit(P1, 1).map(|card| card.def_id.clone()),
-            Some(SHEEP_TOKEN.to_string())
-        );
-        assert_eq!(
-            rush_tokens(&s),
-            1,
-            "the Cry of a unit Sheepish transforms has already resolved (R427)"
-        );
+            assert!(s.state().pending.is_none());
+            assert_eq!(
+                s.unit(P1, 1).map(|card| card.def_id.clone()),
+                Some(SHEEP_TOKEN.to_string())
+            );
+            assert_eq!(
+                rush_tokens(&s),
+                1,
+                "the Cry of a unit Sheepish transforms has already resolved (R427)"
+            );
+        });
     }
 }
 
@@ -692,29 +698,31 @@ mod r44_r113_my_pawn_s_ai_turn_is_a_sequence_and_the_other_player_s_prompt_only_
     #[test]
     fn r44_the_ai_still_plays_out_the_rest_of_the_turn_once_the_opponent_has_answered_the_trap_its_play_set_off_r152_r113()
      {
-        register_all();
-        let mut s = scenario(json!({
-            "p1": { "field": [TEMPO_TIMMY], "hand": [RENO, TEMPO_TIMMY], "mana": 4 },
-            "p2": { "health": 3, "backrow": [{ "def": MY_PAWN, "lane": 1 }], "hand": [RENO] },
-        }));
-        asking_trap_on_play(&mut s, "edge-r6-l7-asks-ai");
-        place_fixture(&mut s, "edge-r6-l7-asks-ai", P2, Row::Backrow, 2);
-        let turn = s.state().turn;
+        holding_off_turn(|| {
+            register_all();
+            let mut s = scenario(json!({
+                "p1": { "field": [TEMPO_TIMMY], "hand": [RENO, TEMPO_TIMMY], "mana": 4 },
+                "p2": { "health": 3, "backrow": [{ "def": MY_PAWN, "lane": 1 }], "hand": [RENO] },
+            }));
+            asking_trap_on_play(&mut s, "edge-r6-l7-asks-ai");
+            place_fixture(&mut s, "edge-r6-l7-asks-ai", P2, Row::Backrow, 2);
+            let turn = s.state().turn;
 
-        let timmy = must(s.unit(P1, 1), "p1's Tempo Timmy");
-        s.attack(&timmy.id, "hero");
-        assert!(s.state().players.p1.ai_turn);
-        let pending = must(s.state().pending.clone(), "p2's trap question during the AI turn");
-        assert_eq!(pending.player_id, P2);
+            let timmy = must(s.unit(P1, 1), "p1's Tempo Timmy");
+            s.attack(&timmy.id, "hero");
+            assert!(s.state().players.p1.ai_turn);
+            let pending = must(s.state().pending.clone(), "p2's trap question during the AI turn");
+            assert_eq!(pending.player_id, P2);
 
-        s.answer(json!("ok"));
-        // R44: the AI plays out the turn while p1 is locked out, so once p2 answers it goes on until the turn ends.
-        assert!(s.state().pending.is_none());
-        assert!(
-            s.state().turn > turn,
-            "the AI turn should have played on to its end"
-        );
-        assert!(!s.state().players.p1.ai_turn);
+            s.answer(json!("ok"));
+            // R44: the AI plays out the turn while p1 is locked out, so once p2 answers it goes on until the turn ends.
+            assert!(s.state().pending.is_none());
+            assert!(
+                s.state().turn > turn,
+                "the AI turn should have played on to its end"
+            );
+            assert!(!s.state().players.p1.ai_turn);
+        });
     }
 }
 
@@ -854,65 +862,67 @@ mod r174_a_trap_owed_an_event_behind_another_trap_s_question_meets_the_event_as_
     #[test]
     fn r174_unlicensed_experimentation_owed_a_play_s_cardresolved_fuses_nothing_out_of_a_graveyard_once_the_trap_before_it_has_killed_the_card_r61()
      {
-        register_all();
-        let mut s = scenario(json!({
-            "p1": { "hand": [TEMPO_TIMMY, RENO], "mana": 4 },
-            "p2": { "field": [RENO], "backrow": [{ "def": UNLICENSED_EXPERIMENTATION, "lane": 2 }], "hand": [RENO] },
-        }));
-        fixture(
-            &mut s,
-            "edge-r6-l7-asks-then-kills",
-            CardType::Trap,
-            Script {
-                triggers: vec![
-                    TriggerDef::new(
-                        "edge-r6-l7-asks-then-kills:asks",
-                        &[GameEventType::CardResolved],
-                        |_ctx, event| {
-                            vec![effects::choose_mode(json_as(json!({
-                                "options": ["ok"],
-                                "step": "answered",
-                                "prompt": "a question",
-                                "data": { "played": resolved_id(event) },
-                            })))]
-                        },
-                    )
-                    .with_when(permanent_resolved_by_opponent),
-                ],
-                resume: IndexMap::from([(
-                    "answered",
-                    hook(|ctx| {
-                        vec![effects::destroy(json_as(
-                            json!({ "target": { "of": "instance", "instanceId": data_string(ctx, "played") } }),
-                        ))]
-                    }),
-                )]),
-                ..Script::default()
-            },
-            None,
-        );
-        place_fixture(&mut s, "edge-r6-l7-asks-then-kills", P2, Row::Backrow, 1);
-        let reno = must(s.unit(P2, 1), "p2's Reno");
+        holding_off_turn(|| {
+            register_all();
+            let mut s = scenario(json!({
+                "p1": { "hand": [TEMPO_TIMMY, RENO], "mana": 4 },
+                "p2": { "field": [RENO], "backrow": [{ "def": UNLICENSED_EXPERIMENTATION, "lane": 2 }], "hand": [RENO] },
+            }));
+            fixture(
+                &mut s,
+                "edge-r6-l7-asks-then-kills",
+                CardType::Trap,
+                Script {
+                    triggers: vec![
+                        TriggerDef::new(
+                            "edge-r6-l7-asks-then-kills:asks",
+                            &[GameEventType::CardResolved],
+                            |_ctx, event| {
+                                vec![effects::choose_mode(json_as(json!({
+                                    "options": ["ok"],
+                                    "step": "answered",
+                                    "prompt": "a question",
+                                    "data": { "played": resolved_id(event) },
+                                })))]
+                            },
+                        )
+                        .with_when(permanent_resolved_by_opponent),
+                    ],
+                    resume: IndexMap::from([(
+                        "answered",
+                        hook(|ctx| {
+                            vec![effects::destroy(json_as(
+                                json!({ "target": { "of": "instance", "instanceId": data_string(ctx, "played") } }),
+                            ))]
+                        }),
+                    )]),
+                    ..Script::default()
+                },
+                None,
+            );
+            place_fixture(&mut s, "edge-r6-l7-asks-then-kills", P2, Row::Backrow, 1);
+            let reno = must(s.unit(P2, 1), "p2's Reno");
 
-        s.play(TEMPO_TIMMY, json!({}));
-        must(s.state().pending.clone(), "the first trap's question");
-        s.answer(json!("ok"));
+            s.play(TEMPO_TIMMY, json!({}));
+            must(s.state().pending.clone(), "the first trap's question");
+            s.answer(json!("ok"));
 
-        // The played Timmy died before #85 was offered the event: not in play, so #85 is not set off
-        // (R61, R99) and Timmy stays in p1's graveyard.
-        let timmy = must(
-            s.pile(P1, "graveyard")
-                .iter()
-                .find(|card| card.def_id == TEMPO_TIMMY)
-                .cloned(),
-            "Timmy in p1's graveyard",
-        );
-        s.expect_in_zone(&timmy.id, "graveyard");
-        assert_eq!(s.card(&reno.id).def_id, RENO);
-        assert_eq!(
-            s.backrow(P2, 2).map(|card| card.def_id.clone()),
-            Some(UNLICENSED_EXPERIMENTATION.to_string())
-        );
+            // The played Timmy died before #85 was offered the event: not in play, so #85 is not set off
+            // (R61, R99) and Timmy stays in p1's graveyard.
+            let timmy = must(
+                s.pile(P1, "graveyard")
+                    .iter()
+                    .find(|card| card.def_id == TEMPO_TIMMY)
+                    .cloned(),
+                "Timmy in p1's graveyard",
+            );
+            s.expect_in_zone(&timmy.id, "graveyard");
+            assert_eq!(s.card(&reno.id).def_id, RENO);
+            assert_eq!(
+                s.backrow(P2, 2).map(|card| card.def_id.clone()),
+                Some(UNLICENSED_EXPERIMENTATION.to_string())
+            );
+        });
     }
 }
 
@@ -1340,82 +1350,84 @@ mod r1_r118_r174_a_played_unit_a_trap_killed_at_step_4_does_not_cry_with_its_reb
     #[test]
     fn r118_a_trap_that_asks_and_then_destroys_the_played_reborn_unit_leaves_the_play_no_cry_to_resolve_r1_r174_10_5_step_5()
      {
-        register_all();
-        let mut s = scenario(json!({
-            "p1": { "hand": [RENO], "mana": 4 },
-            "p2": { "hand": [RENO] },
-        }));
-        let cries = Script {
-            cry: Some(hook(|_ctx| {
-                vec![effects::damage(json_as(
-                    json!({ "to": { "of": "enemyHero" }, "amount": 5 }),
-                ))]
-            })),
-            ..Script::default()
-        };
-        fixture_faces(
-            s.state_mut(),
-            "edge-r7-l7-crier",
-            "Unit",
-            CardScripts {
-                base: cries.clone(),
-                radiant: cries,
-            },
-            json!({ "keywords": [{ "kind": "Reborn" }] }),
-        );
-        let crier = new_instance(s.state_mut(), "edge-r7-l7-crier", P1, Zone::Hand { player: P1 });
-        s.state_mut().players.p1.hand.push(crier.clone());
-
-        let trap = Script {
-            triggers: vec![
-                TriggerDef::new(
-                    "edge-r7-l7-kill-on-play",
-                    &[GameEventType::CardPlayed],
-                    |_ctx, event| {
-                        vec![effects::choose_mode(json_as(json!({
-                            "options": ["ok"],
-                            "step": "ok",
-                            "prompt": "a question",
-                            "data": { "played": played_id(event) },
-                        })))]
-                    },
-                )
-                .with_when(played_by_opponent),
-            ],
-            resume: IndexMap::from([(
-                "ok",
-                hook(|ctx| {
-                    vec![effects::destroy(json_as(
-                        json!({ "target": { "of": "instance", "instanceId": data_string(ctx, "played") } }),
+        holding_off_turn(|| {
+            register_all();
+            let mut s = scenario(json!({
+                "p1": { "hand": [RENO], "mana": 4 },
+                "p2": { "hand": [RENO] },
+            }));
+            let cries = Script {
+                cry: Some(hook(|_ctx| {
+                    vec![effects::damage(json_as(
+                        json!({ "to": { "of": "enemyHero" }, "amount": 5 }),
                     ))]
-                }),
-            )]),
-            ..Script::default()
-        };
-        fixture_faces(
-            s.state_mut(),
-            "edge-r7-l7-kill-on-play",
-            "Trap",
-            CardScripts {
-                base: trap.clone(),
-                radiant: trap,
-            },
-            json!({}),
-        );
-        place_fixture(&mut s, "edge-r7-l7-kill-on-play", P2, Row::Backrow, 1);
+                })),
+                ..Script::default()
+            };
+            fixture_faces(
+                s.state_mut(),
+                "edge-r7-l7-crier",
+                "Unit",
+                CardScripts {
+                    base: cries.clone(),
+                    radiant: cries,
+                },
+                json!({ "keywords": [{ "kind": "Reborn" }] }),
+            );
+            let crier = new_instance(s.state_mut(), "edge-r7-l7-crier", P1, Zone::Hand { player: P1 });
+            s.state_mut().players.p1.hand.push(crier.clone());
 
-        s.play(&crier.id, json!({ "zone": 1 }));
-        assert_eq!(
-            must(s.state().pending.clone(), "the trap's question").player_id,
-            P2
-        );
-        s.answer(json!("ok"));
+            let trap = Script {
+                triggers: vec![
+                    TriggerDef::new(
+                        "edge-r7-l7-kill-on-play",
+                        &[GameEventType::CardPlayed],
+                        |_ctx, event| {
+                            vec![effects::choose_mode(json_as(json!({
+                                "options": ["ok"],
+                                "step": "ok",
+                                "prompt": "a question",
+                                "data": { "played": played_id(event) },
+                            })))]
+                        },
+                    )
+                    .with_when(played_by_opponent),
+                ],
+                resume: IndexMap::from([(
+                    "ok",
+                    hook(|ctx| {
+                        vec![effects::destroy(json_as(
+                            json!({ "target": { "of": "instance", "instanceId": data_string(ctx, "played") } }),
+                        ))]
+                    }),
+                )]),
+                ..Script::default()
+            };
+            fixture_faces(
+                s.state_mut(),
+                "edge-r7-l7-kill-on-play",
+                "Trap",
+                CardScripts {
+                    base: trap.clone(),
+                    radiant: trap,
+                },
+                json!({}),
+            );
+            place_fixture(&mut s, "edge-r7-l7-kill-on-play", P2, Row::Backrow, 1);
 
-        assert_eq!(s.card(&crier.id).reborn_spent, Some(true));
-        s.expect_in_zone(&crier.id, "field");
-        // R118: the Cry is lost, the trap took the card off the field. The body is a new arrival
-        // (R174, R83), and R1: Reborn never fires a Cry.
-        s.expect_health(P2, 30);
+            s.play(&crier.id, json!({ "zone": 1 }));
+            assert_eq!(
+                must(s.state().pending.clone(), "the trap's question").player_id,
+                P2
+            );
+            s.answer(json!("ok"));
+
+            assert_eq!(s.card(&crier.id).reborn_spent, Some(true));
+            s.expect_in_zone(&crier.id, "field");
+            // R118: the Cry is lost, the trap took the card off the field. The body is a new arrival
+            // (R174, R83), and R1: Reborn never fires a Cry.
+            s.expect_health(P2, 30);
+        });
     }
 }
 
@@ -1454,82 +1466,86 @@ mod r174_r17_sheepish_owed_the_play_behind_a_trap_that_took_the_unit_off_the_fie
     #[test]
     fn r174_a_unit_the_first_trap_s_answer_bounced_to_its_controller_s_hand_is_not_turned_into_a_sheep_token_card_there_r17_8_41()
      {
-        register_all();
-        let mut s = scenario(json!({
-            "p1": { "hand": [TEMPO_TIMMY, RENO], "mana": 4 },
-            "p2": { "backrow": [{ "def": SHEEPISH, "lane": 2 }], "hand": [RENO] },
-        }));
-        ask_then_on_played(&mut s, "edge-r7-l7-bounce-on-play", |played| {
-            effects::bounce(json_as(
-                json!({ "target": { "of": "instance", "instanceId": played } }),
-            ))
+        holding_off_turn(|| {
+            register_all();
+            let mut s = scenario(json!({
+                "p1": { "hand": [TEMPO_TIMMY, RENO], "mana": 4 },
+                "p2": { "backrow": [{ "def": SHEEPISH, "lane": 2 }], "hand": [RENO] },
+            }));
+            ask_then_on_played(&mut s, "edge-r7-l7-bounce-on-play", |played| {
+                effects::bounce(json_as(
+                    json!({ "target": { "of": "instance", "instanceId": played } }),
+                ))
+            });
+            let timmy = s.card(TEMPO_TIMMY).clone();
+
+            s.play(TEMPO_TIMMY, json!({ "zone": 1 }));
+            assert_eq!(
+                must(s.state().pending.clone(), "the first trap's question").player_id,
+                P2
+            );
+            s.answer(json!("ok"));
+
+            assert!(s.state().pending.is_none());
+            // R174: a trap answering a play meets it as no longer in play once an earlier trap took the
+            // card off the field. Sheepish transforms the played unit (§8 #41), never a card in hand.
+            assert!(
+                !s.hand(P1).iter().any(|card| card.def_id == SHEEP_TOKEN),
+                "a Sheep Token card in p1's hand"
+            );
+            s.expect_in_zone(&timmy.id, "hand");
         });
-        let timmy = s.card(TEMPO_TIMMY).clone();
-
-        s.play(TEMPO_TIMMY, json!({ "zone": 1 }));
-        assert_eq!(
-            must(s.state().pending.clone(), "the first trap's question").player_id,
-            P2
-        );
-        s.answer(json!("ok"));
-
-        assert!(s.state().pending.is_none());
-        // R174: a trap answering a play meets it as no longer in play once an earlier trap took the
-        // card off the field. Sheepish transforms the played unit (§8 #41), never a card in hand.
-        assert!(
-            !s.hand(P1).iter().any(|card| card.def_id == SHEEP_TOKEN),
-            "a Sheep Token card in p1's hand"
-        );
-        s.expect_in_zone(&timmy.id, "hand");
     }
 
     #[test]
     fn r174_a_unit_the_first_trap_s_answer_killed_and_reborn_brought_back_is_not_transformed_as_the_unit_that_was_played_r17_r83()
      {
-        register_all();
-        let mut s = scenario(json!({
-            "p1": { "hand": [RENO], "mana": 4 },
-            "p2": { "backrow": [{ "def": SHEEPISH, "lane": 2 }], "hand": [RENO] },
-        }));
-        let plain = Script::default();
-        fixture_faces(
-            s.state_mut(),
-            "edge-r7-l7-reborn-unit",
-            "Unit",
-            CardScripts {
-                base: plain.clone(),
-                radiant: plain,
-            },
-            json!({ "keywords": [{ "kind": "Reborn" }] }),
-        );
-        let unit = new_instance(
-            s.state_mut(),
-            "edge-r7-l7-reborn-unit",
-            P1,
-            Zone::Hand { player: P1 },
-        );
-        s.state_mut().players.p1.hand.push(unit.clone());
-        ask_then_on_played(&mut s, "edge-r7-l7-destroy-on-play", |played| {
-            effects::destroy(json_as(
-                json!({ "target": { "of": "instance", "instanceId": played } }),
-            ))
+        holding_off_turn(|| {
+            register_all();
+            let mut s = scenario(json!({
+                "p1": { "hand": [RENO], "mana": 4 },
+                "p2": { "backrow": [{ "def": SHEEPISH, "lane": 2 }], "hand": [RENO] },
+            }));
+            let plain = Script::default();
+            fixture_faces(
+                s.state_mut(),
+                "edge-r7-l7-reborn-unit",
+                "Unit",
+                CardScripts {
+                    base: plain.clone(),
+                    radiant: plain,
+                },
+                json!({ "keywords": [{ "kind": "Reborn" }] }),
+            );
+            let unit = new_instance(
+                s.state_mut(),
+                "edge-r7-l7-reborn-unit",
+                P1,
+                Zone::Hand { player: P1 },
+            );
+            s.state_mut().players.p1.hand.push(unit.clone());
+            ask_then_on_played(&mut s, "edge-r7-l7-destroy-on-play", |played| {
+                effects::destroy(json_as(
+                    json!({ "target": { "of": "instance", "instanceId": played } }),
+                ))
+            });
+
+            s.play(&unit.id, json!({ "zone": 1 }));
+            must(s.state().pending.clone(), "the first trap's question");
+            s.answer(json!("ok"));
+
+            assert!(s.events().iter().any(
+                |event| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == unit.id)
+            ));
+            let lane1 = s.unit(P1, 1);
+            assert_eq!(
+                lane1.as_ref().map(|card| card.def_id.as_str()),
+                Some("edge-r7-l7-reborn-unit"),
+                "lane 1 should hold the Reborn body, not a Sheep Token"
+            );
+            assert_eq!(lane1.as_ref().map(|card| card.id.clone()), Some(unit.id.clone()));
+            assert_eq!(lane1.as_ref().and_then(|card| card.reborn_spent), Some(true));
         });
-
-        s.play(&unit.id, json!({ "zone": 1 }));
-        must(s.state().pending.clone(), "the first trap's question");
-        s.answer(json!("ok"));
-
-        assert!(s.events().iter().any(
-            |event| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == unit.id)
-        ));
-        let lane1 = s.unit(P1, 1);
-        assert_eq!(
-            lane1.as_ref().map(|card| card.def_id.as_str()),
-            Some("edge-r7-l7-reborn-unit"),
-            "lane 1 should hold the Reborn body, not a Sheep Token"
-        );
-        assert_eq!(lane1.as_ref().map(|card| card.id.clone()), Some(unit.id.clone()));
-        assert_eq!(lane1.as_ref().and_then(|card| card.reborn_spent), Some(true));
     }
 }
 
@@ -1651,12 +1667,13 @@ mod r136_r113_a_list_a_prompt_split_still_reads_the_events_its_own_head_emitted 
     #[test]
     fn r136_the_rush_token_a_trap_s_list_summoned_before_its_prompt_is_still_one_of_they_that_attack_after_the_answer_r113_8_60()
      {
-        register_all();
-        let mut s = scenario(json!({
-            "p1": { "hand": [RENO, RENO], "mana": 4 },
-            "p2": { "hand": [RENO] },
-        }));
-        let trap = Script {
+        holding_off_turn(|| {
+            register_all();
+            let mut s = scenario(json!({
+                "p1": { "hand": [RENO, RENO], "mana": 4 },
+                "p2": { "hand": [RENO] },
+            }));
+            let trap = Script {
             triggers: vec![
                 TriggerDef::new("edge-r7-l7-honeypot-asks", &[GameEventType::CardResolved], |_ctx, event| {
                     vec![
@@ -1673,29 +1690,30 @@ mod r136_r113_a_list_a_prompt_split_still_reads_the_events_its_own_head_emitted 
             resume: IndexMap::from([("ok", hook(|_ctx| vec![]))]),
             ..Script::default()
         };
-        fixture_faces(
-            s.state_mut(),
-            "edge-r7-l7-honeypot-asks",
-            "Trap",
-            CardScripts {
-                base: trap.clone(),
-                radiant: trap,
-            },
-            json!({}),
-        );
-        place_fixture(&mut s, "edge-r7-l7-honeypot-asks", P2, Row::Backrow, 1);
+            fixture_faces(
+                s.state_mut(),
+                "edge-r7-l7-honeypot-asks",
+                "Trap",
+                CardScripts {
+                    base: trap.clone(),
+                    radiant: trap,
+                },
+                json!({}),
+            );
+            place_fixture(&mut s, "edge-r7-l7-honeypot-asks", P2, Row::Backrow, 1);
 
-        s.play(RENO, json!({ "zone": 1 }));
-        let reno = must(s.unit(P1, 1), "p1's Reno");
-        must(s.state().pending.clone(), "the trap's question");
-        let token = must(s.unit(P2, 1), "the Rush Token the trap summoned");
-        assert_eq!(token.def_id, RUSH_TOKEN);
-        s.answer(json!("ok"));
+            s.play(RENO, json!({ "zone": 1 }));
+            let reno = must(s.unit(P1, 1), "p1's Reno");
+            must(s.state().pending.clone(), "the trap's question");
+            let token = must(s.unit(P2, 1), "the Rush Token the trap summoned");
+            assert_eq!(token.def_id, RUSH_TOKEN);
+            s.answer(json!("ok"));
 
-        // R113: the list after the prompt is the same list and R136's "events its own script emitted"
-        // include the pre-prompt summon: the token hits Reno (3) and dies to Reno's 4.
-        assert_eq!(s.card(&reno.id).damage, 3);
-        s.expect_in_zone(&token.id, "gone");
+            // R113: the list after the prompt is the same list and R136's "events its own script emitted"
+            // include the pre-prompt summon: the token hits Reno (3) and dies to Reno's 4.
+            assert_eq!(s.card(&reno.id).damage, 3);
+            s.expect_in_zone(&token.id, "gone");
+        });
     }
 }
 
@@ -2015,80 +2033,83 @@ mod s10_3_r99_a_trap_that_declined_an_event_is_not_offered_it_again_because_a_la
     #[test]
     fn r99_the_lane_1_trap_that_declined_the_play_is_still_armed_after_the_lane_2_trap_s_question_is_answered_as_it_is_with_no_question_r113_10_3()
      {
-        register_all();
-        let mut control =
-            scenario(json!({ "p1": { "hand": [TEMPO_TIMMY], "mana": 4 }, "p2": { "hand": [RENO] } }));
-        let control_guard = conditional_trap(&mut control, "edge-r8-guard-control", 1);
-        fixture_faces(
-            control.state_mut(),
-            "edge-r8-pinger-now",
-            "Trap",
-            same(Script {
-                triggers: vec![
-                    TriggerDef::new(
-                        "edge-r8-pinger-now:pings",
-                        &[GameEventType::CardPlayed],
-                        |_ctx, _event| {
+        holding_off_turn(|| {
+            register_all();
+            let mut control =
+                scenario(json!({ "p1": { "hand": [TEMPO_TIMMY], "mana": 4 }, "p2": { "hand": [RENO] } }));
+            let control_guard = conditional_trap(&mut control, "edge-r8-guard-control", 1);
+            fixture_faces(
+                control.state_mut(),
+                "edge-r8-pinger-now",
+                "Trap",
+                same(Script {
+                    triggers: vec![
+                        TriggerDef::new(
+                            "edge-r8-pinger-now:pings",
+                            &[GameEventType::CardPlayed],
+                            |_ctx, _event| {
+                                vec![effects::damage(json_as(
+                                    json!({ "to": { "of": "enemyHero" }, "amount": 1 }),
+                                ))]
+                            },
+                        )
+                        .with_when(played_by_opponent),
+                    ],
+                    ..Script::default()
+                }),
+                json!({}),
+            );
+            place_fixture(&mut control, "edge-r8-pinger-now", P2, Row::Backrow, 2);
+            control.play(TEMPO_TIMMY, json!({ "zone": 1 }));
+            control.expect_health(P1, 29);
+            control.expect_in_zone(&control_guard.id, "field");
+
+            let mut s =
+                scenario(json!({ "p1": { "hand": [TEMPO_TIMMY], "mana": 4 }, "p2": { "hand": [RENO] } }));
+            let guard = conditional_trap(&mut s, "edge-r8-guard", 1);
+            fixture_faces(
+                s.state_mut(),
+                "edge-r8-pinger-asks",
+                "Trap",
+                same(Script {
+                    triggers: vec![
+                        TriggerDef::new(
+                            "edge-r8-pinger-asks:asks",
+                            &[GameEventType::CardPlayed],
+                            |_ctx, _event| {
+                                vec![effects::choose_mode(json_as(
+                                    json!({ "options": ["ok"], "step": "ok", "prompt": "a question" }),
+                                ))]
+                            },
+                        )
+                        .with_when(played_by_opponent),
+                    ],
+                    resume: IndexMap::from([(
+                        "ok",
+                        hook(|_ctx| {
                             vec![effects::damage(json_as(
                                 json!({ "to": { "of": "enemyHero" }, "amount": 1 }),
                             ))]
-                        },
-                    )
-                    .with_when(played_by_opponent),
-                ],
-                ..Script::default()
-            }),
-            json!({}),
-        );
-        place_fixture(&mut control, "edge-r8-pinger-now", P2, Row::Backrow, 2);
-        control.play(TEMPO_TIMMY, json!({ "zone": 1 }));
-        control.expect_health(P1, 29);
-        control.expect_in_zone(&control_guard.id, "field");
+                        }),
+                    )]),
+                    ..Script::default()
+                }),
+                json!({}),
+            );
+            place_fixture(&mut s, "edge-r8-pinger-asks", P2, Row::Backrow, 2);
+            s.play(TEMPO_TIMMY, json!({ "zone": 1 }));
+            assert_eq!(
+                must(s.state().pending.clone(), "the lane-2 trap's question").player_id,
+                P2
+            );
+            s.answer(json!("ok"));
 
-        let mut s = scenario(json!({ "p1": { "hand": [TEMPO_TIMMY], "mana": 4 }, "p2": { "hand": [RENO] } }));
-        let guard = conditional_trap(&mut s, "edge-r8-guard", 1);
-        fixture_faces(
-            s.state_mut(),
-            "edge-r8-pinger-asks",
-            "Trap",
-            same(Script {
-                triggers: vec![
-                    TriggerDef::new(
-                        "edge-r8-pinger-asks:asks",
-                        &[GameEventType::CardPlayed],
-                        |_ctx, _event| {
-                            vec![effects::choose_mode(json_as(
-                                json!({ "options": ["ok"], "step": "ok", "prompt": "a question" }),
-                            ))]
-                        },
-                    )
-                    .with_when(played_by_opponent),
-                ],
-                resume: IndexMap::from([(
-                    "ok",
-                    hook(|_ctx| {
-                        vec![effects::damage(json_as(
-                            json!({ "to": { "of": "enemyHero" }, "amount": 1 }),
-                        ))]
-                    }),
-                )]),
-                ..Script::default()
-            }),
-            json!({}),
-        );
-        place_fixture(&mut s, "edge-r8-pinger-asks", P2, Row::Backrow, 2);
-        s.play(TEMPO_TIMMY, json!({ "zone": 1 }));
-        assert_eq!(
-            must(s.state().pending.clone(), "the lane-2 trap's question").player_id,
-            P2
-        );
-        s.answer(json!("ok"));
-
-        // §10.3: traps check the event as dispatched, each once. The lane-1 trap declined the play
-        // before the lane-2 trap fired; the question only paused the dispatch (R113), so no second look.
-        s.expect_health(P1, 29);
-        s.expect_in_zone(&guard.id, "field");
-        assert!(!s.card(&guard.id).face_up.unwrap_or(false));
+            // §10.3: traps check the event as dispatched, each once. The lane-1 trap declined the play
+            // before the lane-2 trap fired; the question only paused the dispatch (R113), so no second look.
+            s.expect_health(P1, 29);
+            s.expect_in_zone(&guard.id, "field");
+            assert!(!s.card(&guard.id).face_up.unwrap_or(false));
+        });
     }
 }
 
@@ -2213,20 +2234,21 @@ mod r174_r113_an_effect_naming_a_card_by_id_after_a_prompt_meets_the_stay_the_ru
     #[test]
     fn r174_the_rush_token_a_trap_s_list_summoned_does_not_attack_the_reborn_body_of_the_played_unit_the_answer_sacrificed_r53_8_60()
      {
-        register_all();
-        let mut s = scenario(json!({
-            "p1": { "hand": [RENO], "mana": 4 },
-            "p2": { "hand": [RENO] },
-        }));
-        fixture_faces(
-            s.state_mut(),
-            "edge-r8-played-reborn",
-            "Unit",
-            same(Script::default()),
-            json!({ "keywords": [{ "kind": "Reborn" }] }),
-        );
-        let played = in_hand(&mut s, "edge-r8-played-reborn", P1);
-        fixture_faces(
+        holding_off_turn(|| {
+            register_all();
+            let mut s = scenario(json!({
+                "p1": { "hand": [RENO], "mana": 4 },
+                "p2": { "hand": [RENO] },
+            }));
+            fixture_faces(
+                s.state_mut(),
+                "edge-r8-played-reborn",
+                "Unit",
+                same(Script::default()),
+                json!({ "keywords": [{ "kind": "Reborn" }] }),
+            );
+            let played = in_hand(&mut s, "edge-r8-played-reborn", P1);
+            fixture_faces(
             s.state_mut(),
             "edge-r8-honeypot-sacrifices",
             "Trap",
@@ -2260,33 +2282,34 @@ mod r174_r113_an_effect_naming_a_card_by_id_after_a_prompt_meets_the_stay_the_ru
             }),
             json!({}),
         );
-        place_fixture(&mut s, "edge-r8-honeypot-sacrifices", P2, Row::Backrow, 1);
+            place_fixture(&mut s, "edge-r8-honeypot-sacrifices", P2, Row::Backrow, 1);
 
-        s.play(&played.id, json!({ "zone": 1 }));
-        must(s.state().pending.clone(), "the trap's question");
-        let token = must(s.unit(P2, 1), "the Rush Token the trap summoned");
-        s.answer(json!("ok"));
+            s.play(&played.id, json!({ "zone": 1 }));
+            must(s.state().pending.clone(), "the trap's question");
+            let token = must(s.unit(P2, 1), "the Rush Token the trap summoned");
+            s.answer(json!("ok"));
 
-        let events: Vec<GameEvent> = s.last_events().to_vec();
-        let died = find_index(
-            &events,
-            |event| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == played.id),
-        );
-        let reborn = find_index(
-            &events,
-            |event| matches!(event, GameEvent::Summoned { instance_id, .. } if *instance_id == played.id),
-        );
-        assert!(died >= 0, "the answer sacrificed the played unit");
-        assert!(reborn > died, "Reborn brought its body back");
-        // R174: "they attack it" is aimed at the played unit's stay, which the answer ended; the list
-        // is one run prompt or not (R113), so #60's tokens do not attack the Reborn body.
-        let attacked = events.iter().any(|event| {
+            let events: Vec<GameEvent> = s.last_events().to_vec();
+            let died = find_index(
+                &events,
+                |event| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == played.id),
+            );
+            let reborn = find_index(
+                &events,
+                |event| matches!(event, GameEvent::Summoned { instance_id, .. } if *instance_id == played.id),
+            );
+            assert!(died >= 0, "the answer sacrificed the played unit");
+            assert!(reborn > died, "Reborn brought its body back");
+            // R174: "they attack it" is aimed at the played unit's stay, which the answer ended; the list
+            // is one run prompt or not (R113), so #60's tokens do not attack the Reborn body.
+            let attacked = events.iter().any(|event| {
             matches!(event, GameEvent::AttackDeclared { forced, target_id, .. } if *forced && *target_id == played.id)
         });
-        assert!(!attacked, "the token was made to attack the Reborn body");
-        assert_eq!(s.card(&token.id).damage, 0);
-        s.expect_in_zone(&played.id, "field");
-        s.expect_stats(&played.id, json!({ "health": 1 }));
+            assert!(!attacked, "the token was made to attack the Reborn body");
+            assert_eq!(s.card(&token.id).damage, 0);
+            s.expect_in_zone(&played.id, "field");
+            s.expect_stats(&played.id, json!({ "health": 1 }));
+        });
     }
 
     #[test]

@@ -1,43 +1,41 @@
 //! FvH #100 Call to Chaos (Felinors vs. Humans Edition) (SPEC §8.14 row 100, FV2 #100; R28, R87, R423,
-//! R436, R5262000, R5235000, R3570005, R3869001).
+//! R436, R5262000, R5235000, R3570005, R3869001, R5700060).
 //! Core #95's subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_FVH_EFFECTS`,
 //! `subsystems/call_to_chaos_fvh.rs`): the roll, the announcement (R436), the chain cap counting every
 //! edition's casts (R28) and the Radiant's order (R423) are shared. The face is passed explicitly, as S+
 //! #142's file does. R5262000 reads the ten entries: the pools are the non-token cards of every set, held
-//! ones included; entry 3 reaches enemy Units only, entry 7 enemy Units and Field Spells off the field;
-//! entry 10 never draws this card (as R3570005). It carries the Call to Chaos tag, so the `call-to-chaos`
-//! pool draws it (R3869001). Its Golems are FvH #100.1 and #100.2.
+//! ones included; entry 3 reaches enemy Units only; entry 10 never draws this card (as R3570005). It carries
+//! the Call to Chaos tag, so the `call-to-chaos` pool draws it (R3869001). Its Golems are FvH #100.1 and
+//! #100.2. `script_before_5700` rolls the table before #5700 (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-100";
 
+/// R423: one of the ten; Radiant, three different ones in list order.
+fn rolling(table: &'static [subsystems::ChaosEffectDef]) -> CardScripts {
+    let face = |radiant: bool| Script {
+        cry: Some(hook(move |_ctx| {
+            vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
+                radiant: Some(radiant),
+                table: Some(table),
+            })]
+        })),
+        chaos_table: Some(table),
+        ..Script::default()
+    };
+    CardScripts {
+        base: face(false),
+        radiant: face(true),
+    }
+}
+
 pub fn script() -> CardScripts {
-    // "One random effect".
-    let base = Script {
-        cry: Some(hook(|_ctx| {
-            vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
-                radiant: Some(false),
-                table: Some(subsystems::CHAOS_FVH_EFFECTS),
-            })]
-        })),
-        chaos_table: Some(subsystems::CHAOS_FVH_EFFECTS),
-        ..Script::default()
-    };
+    rolling(subsystems::CHAOS_FVH_EFFECTS)
+}
 
-    // R423: three different random effects of the ten, resolved in the order listed.
-    let radiant = Script {
-        cry: Some(hook(|_ctx| {
-            vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
-                radiant: Some(true),
-                table: Some(subsystems::CHAOS_FVH_EFFECTS),
-            })]
-        })),
-        chaos_table: Some(subsystems::CHAOS_FVH_EFFECTS),
-        ..Script::default()
-    };
-
-    CardScripts { base, radiant }
+pub fn script_before_5700() -> CardScripts {
+    rolling(subsystems::CHAOS_FVH_EFFECTS_BEFORE_5700)
 }
 
 #[cfg(test)]
@@ -398,8 +396,72 @@ mod tests {
         }
 
         #[test]
-        fn r5262000_r3546002_entry_giga_makes_enemy_units_and_field_spells_off_the_field_giga() {
+        fn r5700060_entry_giga_makes_every_enemy_unit_and_field_spell_giga_for_the_rest_of_the_game() {
+            let mut s = chaos(
+                "giga",
+                side(false),
+                json!({
+                    "hand": [VANILLA, FIELD_SPELL, STOCKPILE],
+                    "field": [{ "def": BODY, "lane": 2 }, { "def": VANILLA, "lane": 3 }],
+                    "library": [VANILLA, VANILLA],
+                    "graveyard": [VANILLA],
+                }),
+            );
+            let giga = |s: &Scenario, card: &CardInstance| {
+                card_keywords(s.state(), card).iter().any(|keyword| keyword.kind() == KeywordKind::Giga)
+            };
+            let body = s.unit_at(P2, 2);
+            assert!(body.giga == Some(true), "it grows where it stands (R5359000)");
+            let bounced = s.hand(P2).into_iter().filter(|card| card.def_id == VANILLA).count();
+            assert_eq!(bounced, 2, "the Vanilla it covers is Bounced (R5359001)");
+            let mut held: Vec<CardInstance> = s.hand(P2);
+            held.extend(s.pile(P2, "library"));
+            held.extend(s.pile(P2, "graveyard"));
+            for card in nonempty(held, "an enemy card off the field") {
+                assert_eq!(giga(&s, &card), card.def_id != STOCKPILE, "{} {:?}", card.def_id, card.zone);
+            }
+            assert!(s.hand(P1).iter().all(|card| !giga(&s, card)), "the caster's are not");
+            let badge = &s.view(P2).you.modifiers;
+            assert!(js(badge).to_string().contains("Your Units and Field Spells are GIGA"));
+            s.end_turn();
+            let drawn = s.hand(P2).into_iter().filter(|card| card.def_id == VANILLA).count();
+            assert_eq!(drawn, bounced + 1);
+            s.play(VANILLA, json!({ "zone": 4 }));
+            let played: Vec<&CardInstance> =
+                s.state().players.p2.units.iter().flatten().flatten().filter(|card| card.def_id == VANILLA).collect();
+            assert!(!played.is_empty() && played.iter().all(|card| card.giga == Some(true)), "a later one enters GIGA");
+        }
+
+        #[test]
+        fn r5700061_entry_giga_grows_no_top_it_cannot_reach_nor_one_that_would_bounce_such_a_unit() {
+            const IMMUNE: &str = "stand-in (1) 2/3 Immune to Spells";
             let s = chaos(
+                "giga",
+                side(false),
+                json!({ "field": [
+                    { "def": IMMUNE, "lane": 1 },
+                    { "def": BODY, "lane": 2 },
+                    { "def": VANILLA, "lane": 3 },
+                ] }),
+            );
+            let immune = s.unit_at(P2, 1);
+            assert!(immune.def_id == IMMUNE && immune.giga != Some(true), "an immune top stays its size");
+            assert!(s.unit_at(P2, 2).giga == Some(true), "a top clear of it still grows (R5700060)");
+            assert!(s.hand(P2).iter().any(|card| card.def_id == VANILLA), "and Bounces what it covers");
+            let s = chaos(
+                "giga",
+                side(false),
+                json!({ "field": [{ "def": BODY, "lane": 2 }, { "def": IMMUNE, "lane": 3 }] }),
+            );
+            assert!(s.unit_at(P2, 2).giga != Some(true), "its growth would Bounce the immune Unit");
+            assert_eq!(s.unit_at(P2, 3).def_id, IMMUNE, "which stays where it stands");
+            assert!(s.hand(P2).iter().all(|card| card.def_id != IMMUNE));
+        }
+
+        #[test]
+        fn r767000_r5700060_the_kept_script_grants_giga_off_the_field_and_a_vending_machine_of_durability_3() {
+            crate::under_kept(ID, script_before_5700(), || {
+                let s = chaos(
                 "giga",
                 side(false),
                 json!({
@@ -443,6 +505,10 @@ mod tests {
                 .find(|card| card.def_id == STOCKPILE)
                 .expect("their Spell");
             assert!(!granted(&spell, KeywordKind::Giga), "a Spell is neither");
+                let s = chaos("vendingMachine", side(false), json!({ "hand": [VANILLA] }));
+                let machine = s.backrow(P1, 1).expect("the Vending Machine");
+                assert_eq!(subsystems::activate::durability_left(s.state(), &machine), Some(3));
+            });
         }
 
         #[test]
@@ -461,6 +527,8 @@ mod tests {
             assert!(s.card(machine.as_str()).radiant);
             assert_eq!(s.card(machine.as_str()).controller, P1);
             s.expect_in_zone(machine.as_str(), "field");
+            let machine = s.card(machine.as_str()).clone();
+            assert_eq!(subsystems::activate::durability_left(s.state(), &machine), Some(2), "R5700060");
         }
 
         #[test]
@@ -519,6 +587,8 @@ mod tests {
                 assert!(has(&s, &card, KeywordKind::Fragile), "{}", card.def_id);
             }
             assert!(summoned(&s).iter().any(|id| id == VENDING_MACHINE));
+            let machine = s.backrow(P1, 1).expect("the Vending Machine");
+            assert_eq!(subsystems::activate::durability_left(s.state(), &machine), Some(2), "R5700060");
             assert_eq!(s.unit_at(P1, 1).def_id, FELINOR_GOLEM);
             assert_eq!(s.unit_at(P1, 2).def_id, HUMAN_GOLEM);
             let order: Vec<&str> = subsystems::CHAOS_FVH_EFFECTS

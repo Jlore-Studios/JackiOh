@@ -133,12 +133,12 @@ mod tests {
             }
 
             #[test]
-            fn paid_they_cost_0() {
+            fn r5700001_paid_they_cost_1() {
                 let s = cast("intellect-paid", false, true);
                 let got = added(&s);
                 assert_eq!(got.len(), 3);
                 for card in &got {
-                    assert_eq!(card.cost_override, Some(0));
+                    assert_eq!(card.cost_override, Some(1));
                 }
             }
 
@@ -152,7 +152,7 @@ mod tests {
                     },
                     "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
                 }));
-                set_param(s.card_mut(INTELLECT), "setCost", 1);
+                set_param(s.card_mut(INTELLECT), "setCost", 2);
                 s.play(INTELLECT, json!({ "embiggen": true }));
                 s
             }
@@ -163,12 +163,12 @@ mod tests {
                 // one where all three arrive as added, searched for at run time (#848).
                 let seed = seed_where("intellect-paid-tuned", |seed| {
                     let got = added(&cast_tuned(seed));
-                    got.len() == 3 && got.iter().all(|card| card.cost_override == Some(1))
+                    got.len() == 3 && got.iter().all(|card| card.cost_override == Some(2))
                 });
                 let got = added(&cast_tuned(&seed));
                 assert_eq!(got.len(), 3);
                 for card in got {
-                    assert_eq!(card.cost_override, Some(1));
+                    assert_eq!(card.cost_override, Some(2));
                 }
             }
 
@@ -253,13 +253,13 @@ mod tests {
             }
 
             #[test]
-            fn paid_the_radiant_three_cost_0() {
+            fn r5700001_paid_the_radiant_three_cost_1() {
                 let s = cast("intellect-radiant-paid", true, true);
                 let got = added(&s);
                 assert_eq!(got.len(), 3);
                 for card in &got {
                     assert!(card.radiant);
-                    assert_eq!(card.cost_override, Some(0));
+                    assert_eq!(card.cost_override, Some(1));
                 }
             }
         }

@@ -28,17 +28,16 @@ enum Place {
     Graveyard(usize),
     Exile(usize),
     Resolving(usize),
-    /// A unit zone's pile (lane index, depth in the pile).
+    /// A unit zone's pile (lane, depth).
     Unit(usize, usize),
     Backrow(usize),
-    /// B5 E21: a backrow pile's dormant card (lane index, depth).
+    /// B5 E21: a backrow pile's dormant card (lane, depth).
     BackrowPile(usize, usize),
-    /// R446: a carrier's Unit (lane index).
+    /// R446: a carrier's Unit (lane).
     Carried(usize),
 }
 
-/// Every card instance the state holds in a pile, a lane or a Stack, in a fixed order (TS
-/// `everyInstance`), as places.
+/// Every card instance in a pile, a lane or a Stack, as places, in a fixed order (TS `everyInstance`).
 fn every_place(state: &GameState) -> Vec<(PlayerId, Place)> {
     let mut out: Vec<(PlayerId, Place)> = Vec::new();
     for player in PLAYER_IDS {
@@ -135,8 +134,8 @@ fn instance_number(id: &str) -> f64 {
     }
 }
 
-/// R73: whether `card` was minted for `player`'s opening deck. createGame mints c1..c{n1} for p1's deck
-/// and c{n1+1}..c{n1+n2} for p2's (R184's deck sizes).
+/// R73: whether `card` was minted for `player`'s opening deck: createGame mints c1..c{n1} for p1's and
+/// c{n1+1}..c{n1+n2} for p2's (R184's deck sizes).
 pub(crate) fn minted_for_deck_of(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {
     let n1 = f64::from(handicap_of(&state.players.p1).deck_size);
     let n2 = f64::from(handicap_of(&state.players.p2).deck_size);
@@ -169,17 +168,16 @@ fn by_instance_id(a: &CardInstance, b: &CardInstance) -> Ordering {
     }
 }
 
-/// §10.8, R33 and R686, by the rule `view_for` reads (`backrow_is_public`): a backrow Trap or Field
-/// Trap is readable by its current controller only until it flips face-up or is revealed; a Field
-/// Spell is public. A placeholder is never readable, and is asked first: the rule reads the card's
-/// definition, which a placeholder has none of.
+/// §10.8, R33, R686, by `view_for`'s rule (`backrow_is_public`): a backrow Trap or Field Trap is its
+/// controller's alone until it flips face-up or is revealed; a Field Spell is public. A placeholder, asked
+/// first since it has no definition for the rule to read, is never readable.
 fn backrow_hidden_from(state: &GameState, card: &CardInstance, seat: PlayerId) -> bool {
     find_def(Some(state), &card.def_id).is_none() || !backrow_is_public(state, card, seat)
 }
 
-/// R177, §10.8: a card `seat` sees only as a face-down card, by the rule `view_for` offers a prompt's
-/// card by (`is_face_down_to`): a backrow card the seat cannot read. The view offers one by its id
-/// alone, never what it is: an enemy face-down trap a target prompt reaches (the plague cards').
+/// R177, §10.8: a card `seat` sees only face-down, a backrow card it cannot read, by `view_for`'s rule for a
+/// prompt's card (`is_face_down_to`): offered by its id alone, as an enemy face-down trap a target prompt
+/// reaches (the plague cards').
 fn face_down_to(state: &GameState, card: &CardInstance, seat: PlayerId) -> bool {
     matches!(
         card.zone,
@@ -190,8 +188,7 @@ fn face_down_to(state: &GameState, card: &CardInstance, seat: PlayerId) -> bool 
     ) && backrow_hidden_from(state, card, seat)
 }
 
-/// §10.8, R265: the prompt whose options `view_for` shows `seat` in full: its own open prompt, or its
-/// own mulligan while both are open.
+/// §10.8, R265: the prompt `view_for` shows `seat` in full: its own, or its own mulligan while both are open.
 fn own_prompt(state: &GameState, seat: PlayerId) -> Option<&PendingChoice> {
     state
         .pending
@@ -234,8 +231,7 @@ pub fn hidden_instance_ids(state: &GameState, seat: PlayerId) -> IndexSet<String
     }
 
     for card in &state.players[seat].library {
-        // R5344009: a card of the opponent's deck the seat made its own (a steal, R12) and then put in
-        // openly is read as its record shows it, as the view lists it.
+        // R5344009: a stolen card (R12) of the opponent's deck put in openly reads as the view lists it.
         let made_its_own = card.owner == seat && card.known_as.is_some();
         if minted_for_deck_of(state, opp, card) && !made_its_own {
             hidden.insert(card.id.clone());
@@ -259,8 +255,8 @@ pub fn hidden_instance_ids(state: &GameState, seat: PlayerId) -> IndexSet<String
     hidden
 }
 
-/// Step 3: the card keeps its id, owner, controller, zone and backrow lane, and nothing else (a
-/// face-down backrow card's shown cost is put back by `redact`, R351).
+/// Step 3: the card keeps its id, owner, controller, zone and backrow lane only (`redact` puts back a
+/// face-down backrow card's shown cost, R351).
 fn to_placeholder(card: &mut CardInstance) {
     card.def_id = HIDDEN_DEF_ID.to_string();
     card.radiant = false;
@@ -270,12 +266,11 @@ fn to_placeholder(card: &mut CardInstance) {
     card.granted_keywords = Vec::new();
     // MD-B15, R923: a granted tag is read by rules, so a placeholder carries none.
     card.granted_tags = None;
-    // R1301, R1176000: whether the hidden card is in Chinese goes with its face, and a card in
-    // Chinese is CN, so a placeholder is not in Chinese.
+    // R1301, R1176000: being in Chinese (which makes a card CN) goes with the face.
     card.chinese = None;
     // ME-ALTPLAY, R1046: a placeholder names no face-down form.
     card.set_as = None;
-    // MD-B6, R943: whether the hidden card was minted after the deal goes with its face.
+    // MD-B6, R943: whether it was minted after the deal goes with its face.
     card.created = None;
     // R3536002, CLAUDE.md rule 7: a hidden card carries neither Evolve mark.
     card.evolved = None;
@@ -283,25 +278,25 @@ fn to_placeholder(card: &mut CardInstance) {
     card.buffs = AttackHealth { attack: 0, health: 0 };
     card.damage = 0;
     card.cost_override = None;
-    // R1181003: the price of the Embiggened version alone (Enormous Elderberry's (0)) goes with its face.
+    // R1181003: the Embiggened version's own price (Enormous Elderberry's (0)) goes with its face.
     card.embiggen_cost_override = None;
-    // R4350000: and so does its no-premium mark (Enormous Elderberry's no extra mana).
+    // R4350000: so does its no-premium mark (Enormous Elderberry's no extra mana).
     card.no_embiggen_premium = None;
     card.x = None;
     card.embiggened = None;
     card.return_to_hand_at_end_of_turn = None;
-    // R311: what the card's owner was shown of it going into their library names it too.
+    // R311: what its owner was shown of it going into their library names it too.
     card.known_as = None;
-    // R385, R386, B5 E39 (patch v0.2.0): its Brittle count, what Degrade, Upgrade and KY's Constant
-    // changed on it and the enchantments riding it are the card's as much as its face is.
+    // R385, R386, B5 E39: its Brittle count, its tuning (Degrade, Upgrade, KY's Constant) and the
+    // enchantments riding it go too.
     card.tuning = None;
     card.brittle = None;
     card.enchantments = None;
     card.started_in = None;
 }
 
-/// `to_placeholder` on a card held as loose JSON (setup's owed mulligan record), as TS ran it on a
-/// `JSON.parse(JSON.stringify(card))` copy.
+/// `to_placeholder`, which gives each field's reason, on a card held as loose JSON (setup's owed mulligan
+/// record).
 fn to_placeholder_json(card: &mut Value) {
     let Some(object) = card.as_object_mut() else {
         return;
@@ -319,28 +314,19 @@ fn to_placeholder_json(card: &mut Value) {
     object.insert("damage".to_string(), Value::from(0));
     for key in [
         "costOverride",
-        // R1181003: the Embiggened version's own price.
         "embiggenCostOverride",
-        // R4350000: and its no-premium mark.
         "noEmbiggenPremium",
         "x",
         "embiggened",
         "returnToHandAtEndOfTurn",
-        // R311: what the card's owner was shown of it going into their library names it too.
         "knownAs",
-        // R385, R386, B5 E39: its Brittle count, its tuning and its enchantments.
         "tuning",
         "brittle",
         "enchantments",
-        // MD-B15, R923: a granted tag is read by rules, so a placeholder carries none.
         "grantedTags",
-        // R1301, R1176000: nor is it in Chinese, which makes a card CN.
         "chinese",
-        // ME-ALTPLAY, R1046: a placeholder names no face-down form.
         "setAs",
-        // MD-B6, R943: whether the hidden card was minted after the deal goes with its face.
         "created",
-        // R3536002, CLAUDE.md rule 7: a hidden card carries neither Evolve mark.
         "evolved",
         "entersEvolved",
         // R4592002: deck of origin is hidden.
@@ -358,7 +344,7 @@ fn is_hidden_value(value: Option<&Value>, hidden: &IndexSet<String>) -> bool {
     is_hidden_id(value.and_then(Value::as_str), hidden)
 }
 
-/// Step 5: replaces hidden `defId` with placeholder and sanitizes redacted fields (R97, R177, R227, R448, R1046, R1180005).
+/// Step 5: hides a hidden card's `defId` and the redacted fields (R97, R177, R227, R448, R1046, R1180005).
 fn scrub_event_value(state: &GameState, seat: PlayerId, event: &mut Value, hidden: &IndexSet<String>) {
     let Some(copy) = event.as_object_mut() else {
         return;
@@ -384,8 +370,8 @@ fn scrub_event_value(state: &GameState, seat: PlayerId, event: &mut Value, hidde
         .unwrap_or_default()
         .to_string();
     match kind.as_str() {
-        // R1180005: the answering card lies in a hand or a deck; the seat reads which only in its own
-        // hand (a deck's would say its order, §9.1; the other hand is hidden).
+        // R1180005: the answering card is in a hand or a deck; the seat reads which only in its own hand (a
+        // deck's would give its order, §9.1).
         "cardResolved" => {
             let own_hand = copy
                 .get("answer")
@@ -400,8 +386,7 @@ fn scrub_event_value(state: &GameState, seat: PlayerId, event: &mut Value, hidde
                 copy.remove("radiant");
             }
         }
-        // The face a hidden card had is the card's too; R1853003: a card bought at the Marketplace is
-        // named as a card added to a hand is.
+        // A hidden card's former face is its own too; R1853003: a Marketplace buy is named as an add to hand.
         "destroyed" | "libraryOverflow" | "marketBought" => {
             if instance_hidden {
                 copy.remove("radiant");
@@ -428,8 +413,8 @@ fn scrub_event_value(state: &GameState, seat: PlayerId, event: &mut Value, hidde
                 copy.remove("formerId");
             }
         }
-        // R448, R97: the other seat's face-down set (its id may be gone already, R227) or a play of a
-        // card now hidden shows its zone alone: a Trap, its targets as as many sentinels.
+        // R448, R97: the other seat's face-down set (its id may be gone already, R227) or a play of a card
+        // now hidden shows its zone alone: a Trap, its targets as that many sentinels.
         "cardAnnounced" => {
             let face_down = copy.get("faceDown").and_then(Value::as_bool) == Some(true);
             let theirs = copy.get("player").and_then(Value::as_str) != Some(seat.as_str());
@@ -478,20 +463,18 @@ fn belongs_to_hidden(instance_id: Option<&str>, resume: Option<&Resume>, hidden:
     is_hidden_id(instance_id, hidden) || is_hidden_id(resume.and_then(|r| r.instance_id.as_deref()), hidden)
 }
 
-/// A kept continuation as `seat` may read it. Its captured event (a trigger's `resume.data.event`, or
-/// the event an interrupted trap firing keeps under `data.firing.event`) is scrubbed like a dispatch
-/// event, so a face-up card's trigger cannot carry a hidden card's identity through the queue; it holds
-/// no answer key (R465); and an in-flight play of a `secret_modes` card carries none of its modes in its
-/// run (R865).
+/// A kept continuation as `seat` may read it: its captured event (`resume.data.event`, or an interrupted
+/// trap firing's `data.firing.event`) is scrubbed like a dispatch event, so a face-up card's trigger carries
+/// no hidden identity through the queue; it holds no answer key (R465); an in-flight `secret_modes` play
+/// carries none of its modes in its run (R865).
 fn scrub_resume(state: &GameState, seat: PlayerId, resume: &mut Resume, hidden: &IndexSet<String>) {
     if let Some(event) = resume.data.get_mut("event")
         && event.is_object()
     {
         scrub_event_value(state, seat, event, hidden);
     }
-    // R113, R185: a trap firing that a prompt interrupted (`traps::owe_firing`, `@trapFiring`) keeps
-    // its event inside its payload, and `traps::run_owed_firing` hands that event to the trap's
-    // remaining triggers.
+    // R113, R185: a prompt-interrupted trap firing (`traps::owe_firing`, `@trapFiring`) keeps its event in
+    // its payload for `traps::run_owed_firing` to hand the trap's remaining triggers.
     if let Some(event) = resume
         .data
         .get_mut("firing")
@@ -504,10 +487,10 @@ fn scrub_resume(state: &GameState, seat: PlayerId, resume: &mut Resume, hidden: 
     jackioh_engine::secrets::scrub_secret_modes(state, resume, seat);
 }
 
-/// R465: a multiple-choice problem's key (`ANSWER_KEY`, Classic+ #42) rides in the resume data of the
-/// prompt that asks it, and of the tail a pause inside its answered step parks. It never leaves the
-/// engine, so the seat reads no key, its own prompt's included: it answers from what the prompt shows,
-/// as a human does, and a simulated answer is judged right by nothing (`answeredCorrectly`).
+/// R465: a multiple-choice problem's key (`ANSWER_KEY`, Classic+ #42) rides in its prompt's resume data and
+/// in the tail a pause inside its answered step parks. It never leaves the engine: the seat reads no key, its
+/// own prompt's included, answering from what the prompt shows as a human does, and nothing judges a
+/// simulated answer right (`answeredCorrectly`).
 fn without_answer_key(resume: &mut Resume) {
     resume.data.shift_remove(ANSWER_KEY);
 }
@@ -572,12 +555,11 @@ fn take_one<K: std::hash::Hash + Eq>(counts: &mut IndexMap<K, i32>, key: &K) {
     }
 }
 
-/// R4804000, R451: the opponent's play counts as the seat saw them. A card the seat cannot see on the
-/// opponent's backrow (its top or a pile beneath it, B5 E21) that they own is taken for a face-down
-/// play of theirs, which the seat saw only as a Trap being set (R33, R448): its tags and its
-/// single-player set come off their per-game counts, and a play of it this turn (its R227 id among
-/// `playedIds`) counts as a Trap. A card waiting in the resolving zone to be set has not been counted
-/// yet (§10.5 step 4). A placeholder (a state already redacted) has nothing left to take.
+/// R4804000, R451: the opponent's play counts as the seat saw them. A hidden card they own on their backrow
+/// (top or pile, B5 E21) is taken for a face-down play, seen only as a Trap being set (R33, R448): its tags
+/// and single-player set come off their per-game counts, and a play of it this turn (its R227 id in
+/// `playedIds`) counts as a Trap. A card in the resolving zone waiting to be set is not counted yet (§10.5
+/// step 4); a placeholder (an already redacted state) has nothing left to take.
 fn forget_face_down_plays(state: &GameState, next: &mut GameState, opp: PlayerId, hidden: &IndexSet<String>) {
     let side = &state.players[opp];
     let tops = side.backrow.iter().flatten();
@@ -622,8 +604,7 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
     let hidden = hidden_instance_ids(state, seat);
     let mut next = state.clone();
 
-    // Step 1: the seed, the cursor and the nonce log (which carries unredacted events); the id counter is
-    // step 8's.
+    // Step 1: the seed, the cursor and the nonce log (it holds unredacted events); the id counter is step 8.
     next.seed = "redacted".to_string();
     next.rng_cursor = 0;
     next.applied = Vec::new();
@@ -634,14 +615,12 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
             next.last_boards = None;
         }
     }
-    // R419: C+ #35 Rollback's history holds whole instances — face-down traps, cards since gone to a hand.
-    // maxi-tail: dropped whole, so the AI simulates a Rollback as restoring nothing; redact each snapshot's
-    // hidden cards instead if the AI should ever plan around one.
+    // R419: C+ #35 Rollback's history holds whole instances (face-down traps, cards since gone to a hand), so
+    // it goes whole and the AI simulates a Rollback as restoring nothing.
     next.board_history = None;
     // R3560000: the opponent's once-a-game marks (a hand arrival's among them) are theirs alone.
     next.players[opp].once_a_game = None;
-    // R3550007: a side snapshot on the opponent's cards is theirs alone (§10.8) — what their Bogos
-    // Binted's Cry saw never reaches the seat's simulation.
+    // R3550007: a side snapshot on the opponent's cards (their Bogos Binted's Cry's) is theirs alone (§10.8).
     for (player, place) in every_place(&next) {
         if player != opp {
             continue;
@@ -651,21 +630,19 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
                 .shift_remove(jackioh_engine::subsystems::board_history::SIDE_SNAPSHOT_KEY);
         }
     }
-    // R676, R678: the decks the match began with and the boards a Glitch may lay down are no seat's to
-    // read; dropped whole, so the AI simulates a Glitch reset as nothing and its boards as empty fields.
+    // R676, R678: the opening decks and a Glitch's boards are no seat's to read; dropped whole, the AI
+    // simulates a Glitch reset as nothing and its boards as empty fields.
     next.opening = None;
     next.glitch_boards = None;
-    // R1956001: the Created cards' generators dress a card for its owner's client and play no part
-    // in a game. The seat keeps its own cards', which its view names (B10); the opponent's, which
-    // would name what made a hidden card, go.
+    // R1956001: Created cards' generators only dress a card for its owner's client. The seat keeps its own
+    // cards' (its view names them, B10); the opponent's would name what made a hidden card, so they go.
     next.generators.retain(|id, _| {
         !hidden.contains(id) && find_instance(state, id).is_some_and(|card| card.owner == seat)
     });
-    // R4672001: the Created cards' makers are the game record's alone; they would name what made a
-    // hidden card, and no decision reads them, so all go.
+    // R4672001: the makers are the game record's alone: they would name what made a hidden card, and no
+    // decision reads them.
     next.makers.clear();
-    // R865: the opponent's unrevealed secret choices are no seat's to read either — the seat's own
-    // stay, and a revealed choice is public history both seats watched happen.
+    // R865: the opponent's unrevealed secret choices go; the seat's own and revealed (public) ones stay.
     if let Some(secrets) = next.secrets.as_mut() {
         for secret in secrets.iter_mut() {
             if secret.owner == opp && secret.revealed != Some(true) {
@@ -673,8 +650,8 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
             }
         }
     }
-    // R3558001, R3558002: a waiting meet and a lend are their side's hand order made legible — the
-    // seat keeps its own, the opponent's go, and an emptied list goes as `None`.
+    // R3558001, R3558002: a waiting meet or lend tells its side's hand order: the seat keeps its own, the
+    // opponent's go, an emptied list as `None`.
     if let Some(meets) = next.hand_meets.as_mut() {
         meets.retain(|meet| meet.player == seat);
         if meets.is_empty() {
@@ -699,8 +676,8 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
         if !hidden.contains(&card.id) {
             continue;
         }
-        // R447: only the card a backrow zone shows, its top, shows its cost; a card buried under a
-        // backrow pile (B5 E21) shows nothing of itself, so its placeholder keeps no price.
+        // R447: only a backrow zone's top card shows its cost; one buried in a pile (B5 E21) shows nothing,
+        // so its placeholder keeps no price.
         let shown_cost = if !matches!(place, Place::Backrow(_)) {
             None
         } else if card.def_id == HIDDEN_DEF_ID {
@@ -708,8 +685,8 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
         } else {
             Some(effective_cost(&next, card, CostOptions::default()))
         };
-        // R471: Plague Counters are public wherever they sit, a face-down backrow card's included,
-        // so its placeholder keeps the count the view shows (patch v0.3.10, #831, found them dropped).
+        // R471: Plague Counters are public wherever they sit, a face-down backrow card's included, so its
+        // placeholder keeps the count the view shows (#831).
         let plague = if matches!(place, Place::Backrow(_)) {
             card.counters.plague
         } else {
@@ -723,11 +700,11 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
             card.counters.plague = plague;
         }
     }
-    // R2691000 (R311, R386): every other card of the seat's own library reads as its owner's list shows
-    // it (R310): the definition and face its `knownAs` recorded as it went in and its Created mark
-    // (R943), and nothing a change made inside the library wrote on it (#28's or #42's Radiant, a Nerf, a
-    // discount). A card the seat's own open prompt offers is shown to it in full there (§10.8), so it
-    // stays as it is. Redacting twice is redacting once: the record is kept.
+    // R2691000 (R311, R386): every other card of the seat's library reads as its owner's list shows it
+    // (R310): the definition and face `knownAs` recorded as it went in, its Created mark (R943), and none of
+    // what a change inside the library wrote (#28's or #42's Radiant, a Nerf, a discount). One the seat's own
+    // open prompt offers is shown in full there (§10.8) and stays. The record is kept, so a second pass is a
+    // no-op.
     let offered: IndexSet<String> = own_prompt(state, seat)
         .map(|pending| {
             pending
@@ -754,19 +731,19 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
         card.known_as = Some(known);
         card.created = created;
     }
-    // R1853003, R2250002: the opponent's lots and what they bought are theirs alone (the view sends the
-    // viewer only the lots offered to them, indexed among themselves), so the seat reads none of it.
+    // R1853003, R2250002: the opponent's lots and buys are theirs alone (the view sends a viewer only its own
+    // lots, indexed among themselves).
     if let Some(market) = next.marketplace.as_mut() {
         market.offers.retain(|offer| offer.owner != Some(opp));
         for offer in market.offers.iter_mut() {
             offer.bought[opp] = 0;
         }
     }
-    // R1845000: no seat reads a hidden Nerf, the card's own owner included, and the seat's own hand is
-    // never a placeholder, so every card forgets them.
+    // R1845000: no seat reads a hidden Nerf, its owner included, and the seat's hand is never a placeholder,
+    // so every card forgets them.
     jackioh_engine::state::forget_hidden_nerfs(&mut next);
-    // R5238001: and believes what it is shown of a secret grant: the disguise's keywords on each card the
-    // seat does not control that wears one, with no mark left of which card is real.
+    // R5238001: and believes a secret grant's disguise: its keywords on each card the seat does not control
+    // that wears one, no mark left of which is real.
     jackioh_engine::effects::secret_grant::believe_secret_grants(&mut next, seat);
 
     // Step 4: erase the true order of the piles the seat cannot see into.
@@ -774,8 +751,7 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
     next.players[opp].library.sort_by(by_instance_id);
     next.players[seat].library.sort_by(by_instance_id);
 
-    // Step 5: queue entries of hidden cards go; events naming one lose the definition and what
-    // else the view hides of it.
+    // Step 5: hidden cards' queue entries go; events naming one lose what the view hides of it.
     next.trigger_queue
         .retain(|entry| !belongs_to_hidden(Some(entry.instance_id.as_str()), Some(&entry.resume), &hidden));
     for entry in next.trigger_queue.iter_mut() {
@@ -827,15 +803,14 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
             referenced.insert(subsystems::text_def_of(card).0.to_string());
         }
     }
-    // R1850003, R1865000: a card held beneath another is read by both seats while it waits, and comes
-    // back to the field or the exile by the definition it keeps.
+    // R1850003, R1865000: a card held beneath another is public while it waits, and returns to the field or
+    // the exile by the definition it keeps.
     for held in next.held.iter().flatten() {
         referenced.insert(held.card.def_id.clone());
     }
-    // R451, R185: the play records are public history, and the engine reads a definition by the id
-    // they keep: a copier's text is the last Spell's (R399), wherever the card that was played went
-    // since, and T-AI-5 adds a copy of a player's last face-up card. A fused card that went back into a
-    // hidden library or hand is still named by them, so its definition stays.
+    // R451, R185: the play records are public history, and the engine reads a definition by their ids: a
+    // copier takes the last Spell's text (R399) wherever that card went, and T-AI-5 copies a player's last
+    // face-up card. A fused card back in a hidden library or hand is still named, so its definition stays.
     if let Some(last) = &next.last_spell {
         referenced.insert(last.def_id.clone());
     }
@@ -847,17 +822,16 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
         {
             referenced.insert(record.def_id.clone());
         }
-        // R5224000: the recursion log (R4589000) is public history too: no view carries it, but it holds
-        // only face-up plays and Unit deaths, which both seats are shown as they happen. Its Recursion
-        // cards summon and copy by the ids it keeps, a fused Unit's that died among them, so a
-        // definition it names stays though no card shows it.
+        // R5224000: the recursion log (R4589000) is public history too: no view carries it, but it holds only
+        // face-up plays and Unit deaths, both shown to both seats. Recursion cards summon and copy by its
+        // ids, a dead fused Unit's among them, so a definition it names stays though no card shows it.
         if let Some(log) = &next.players[player].recursion {
             referenced.extend(log.played.iter().map(|play| play.def_id.clone()));
             referenced.extend(log.deaths.iter().map(|death| death.def_id.clone()));
         }
     }
-    // A kept continuation runs by the definition it names (`Resume.defId`), which outlives its card: a
-    // fused unit token's Death, its card gone (R11). One of a hidden card's own is not the seat's to read.
+    // A kept continuation runs by its `Resume.defId`, which outlives its card (a fused unit token's Death,
+    // R11); a hidden card's own is not the seat's to read.
     let resumes = next
         .trigger_queue
         .iter()
@@ -889,12 +863,11 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
     }
     next.transient_defs.retain(|def_id, _| transient.contains(def_id));
 
-    // R602: what a hidden card visibly does stays. A face-down trap's aura is live (R403), and a unit's
-    // Attack and Health are on the board for both players to read, so every unit keeps the stats it
-    // shows: the difference its placeholder made goes on the unit's buffs.
-    // R4803000: the difference is taken on the Attack the unit shows, floored at 0 (§10.4). A unit whose
-    // shown Attack the placeholders left alone keeps its raw Attack, below 0 included (R150), and one whose
-    // shown Attack they changed takes the shown value, never how far below 0 a hidden aura took it (R185).
+    // R602: what a hidden card visibly does stays: a face-down trap's aura is live (R403) and a unit's stats
+    // are public, so every unit keeps the stats it shows, the placeholders' difference going on its buffs.
+    // R4803000: taken on the shown Attack, floored at 0 (§10.4): a unit whose shown Attack they left alone
+    // keeps its raw Attack, below 0 included (R150); one they changed takes the shown value, never how far
+    // below 0 a hidden aura took it (R185).
     for player in PLAYER_IDS {
         let ids: Vec<String> = active_units_of(&next, player)
             .iter()
@@ -929,10 +902,9 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
         }
     }
 
-    // Step 7: the opponent's prompt shows that it is open and whose it is, nothing more (R81), but for
-    // the count of a card picker the seat's view shows (R2739000), kept as that many blank options. The
-    // same goes for its mulligan while both are open (R265, R266): that it has answered is public,
-    // and what it was offered and what it kept are not.
+    // Step 7: the opponent's prompt shows only that it is open and whose (R81), plus a card picker's count as
+    // the view shows it (R2739000), in blank options. So does its mulligan while both are open (R265, R266):
+    // that it has answered is public, not what it was offered or kept.
     if let Some(pending) = next.pending.as_mut()
         && pending.player_id == opp
     {
@@ -948,10 +920,9 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
         }
     }
 
-    // R177: an option of the seat's own prompt offering a card it may not read reads as the view shows
-    // it: the label the engine wrote from the card's name becomes the view's face-down wording, with no
-    // Radiant face. Its key and selection (the id it answers with) stay, and so does its cost, which a
-    // `pick` budget counts and a face-down card shows (R351).
+    // R177: the seat's own prompt's option of a card it may not read reads as the view shows it: the label
+    // becomes the view's face-down wording, with no Radiant face. Its key, its selection (the id it answers
+    // with) and its cost, which a `pick` budget counts and a face-down card shows (R351), stay.
     if let Some(pending) = next.pending.as_mut()
         && pending.player_id == seat
     {
@@ -965,16 +936,16 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
         }
     }
 
-    // Step 8, R4824000: the id counter, numbered from what the redaction still names, so no id minted
-    // where the seat cannot see moves it. Set last, on the redaction as it leaves, so a second pass keeps it.
+    // Step 8, R4824000: the id counter, from what the redaction still names, so no id minted out of the
+    // seat's sight moves it. Set last, so a second pass keeps it.
     next.next_id = first_unnamed_id(&next);
 
     next
 }
 
-/// R4824000: the prefixes of the ids `GameState.next_id` numbers that a state may name anywhere: instances
-/// (`c`), prompts (`q`) and secret choices (`secret-`). An Echo's waiting repeat is numbered from it too, as
-/// `e<n>`, and read on its queue alone, since `dispatch` numbers its own `e<n>` from `next_seq`.
+/// R4824000: prefixes of the ids `GameState.next_id` numbers that a state may name anywhere: instances
+/// (`c`), prompts (`q`), secret choices (`secret-`). An Echo's waiting repeat is numbered from it too, as
+/// `e<n>`, read on its queue alone, since `dispatch` numbers its own `e<n>` from `next_seq`.
 const MINTED_ID_PREFIXES: [&str; 3] = ["c", "q", "secret-"];
 const ECHO_ID_PREFIX: &str = "e";
 
@@ -987,9 +958,9 @@ fn number_after(text: &str, prefix: &str) -> Option<u32> {
     digits.parse::<u32>().ok()
 }
 
-/// R4824000, R185: one past the highest number of an id `state` names (in a string or a key anywhere in
-/// it, an Echo's on its queue), so an id a simulation mints from it is one nothing in it names. A state
-/// that does not serialize keeps its counter (none does: §10.1 keeps a state JSON-only).
+/// R4824000, R185: one past the highest id number `state` names (any string or key, an Echo's on its
+/// queue), so a simulation mints only unnamed ids. A state that fails to serialize (none does: §10.1)
+/// keeps its counter.
 fn first_unnamed_id(state: &GameState) -> u32 {
     fn note(text: &str, high: &mut u32) {
         for prefix in MINTED_ID_PREFIXES {
@@ -1036,8 +1007,8 @@ pub fn unanswered_draw_offer(state: &GameState, seat: PlayerId) -> bool {
         && offer.blocked_until.unwrap_or(0) <= side.turns_started
 }
 
-/// Whether `seat` owes an action: its prompt, its own mulligan while both are open (R265) — which it
-/// answers without waiting for the other seat's — its main phase, or an unanswered draw offer.
+/// Whether `seat` owes an action: its prompt, its own mulligan while both are open (R265, answered without
+/// waiting for the other's), its main phase, or an unanswered draw offer.
 pub fn ai_to_act(state: &GameState, seat: PlayerId) -> bool {
     if state.result.is_some() {
         return false;

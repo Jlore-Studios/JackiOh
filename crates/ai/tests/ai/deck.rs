@@ -1,11 +1,10 @@
 //! AI decks (SPEC §9.9 "Decks", R184; https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B22, B23).
 //!
-//! B22: `build_ai_deck(rng, size, options)` deals exactly `size` distinct non-token ids of every set (R380), every
-//! `include`d id and no banned one, and the same seed always deals the same deck. B23: over many
-//! seeds the cost curve sits within AI_DECK.curveTolerance of `curve_targets`, units make up at least
-//! AI_DECK.minUnitShare, and a Human-themed deck is at least AI_DECK.themeMinShare Human.
-//!
-//! Seeds are `create_rng("deck-test:<size>:<n>")`, n = 1..200, so a failing seed is reproducible.
+//! B22: `build_ai_deck(rng, size, options)` deals exactly `size` distinct non-token ids of every set (R380),
+//! every `include`d id and no banned one, the same deck for the same seed. B23: over many seeds the cost
+//! curve sits within AI_DECK.curveTolerance of `curve_targets`, units are at least AI_DECK.minUnitShare,
+//! and a Human-themed deck is at least AI_DECK.themeMinShare Human. Seeds are
+//! `create_rng("deck-test:<size>:<n>")`, n = 1..200, so a failing seed is reproducible.
 
 use std::panic::catch_unwind;
 
@@ -142,9 +141,9 @@ mod build_ai_deck_b22 {
     #[test]
     fn r380_b22_the_decks_reach_every_set_core_classic_classic_plus_meditative_meditative_plus_stinkyscape_training_grounds_and_stinkyscape_plus_alike()
      {
-        // The AI's soft gate is empty (#1885, again since #3574 and since #5223), so every set that ships
-        // is dealt: Meditative+ too, as #1186's sweep banned none of it (#1187), Training Grounds (#2204),
-        // Stinkyscape+ (R3574000) and Felinors vs Humans (R5223002).
+        // The AI's soft gate is empty (#1885, #3574, #5223), so every set that ships is dealt: Meditative+
+        // (#1186's sweep banned none of it, #1187), Training Grounds (#2204), Stinkyscape+ (R3574000) and
+        // Felinors vs Humans (R5223002).
         let dealt: IndexSet<String> = decks(30, &options(json!({})), "sets")
             .iter()
             .flatten()
@@ -219,7 +218,7 @@ mod build_ai_deck_b22 {
 
     #[test]
     fn b22_every_include_id_is_dealt_over_200_seeds() {
-        // Only unbanned ids may be forced in, so pick three the shadow ban leaves alone.
+        // Only unbanned ids may be forced in: three the shadow ban leaves alone.
         let include: Vec<&str> = [
             "core-019", "core-044", "core-072", "core-008", "core-011", "core-020", "core-025",
         ]
@@ -264,7 +263,7 @@ mod build_ai_deck_b22 {
             &options(json!({ "banned": [], "include": [target] })),
         );
         assert!(lifted.iter().any(|id| id == target));
-        // And with no ban at all, every dealt card is still a non-token card.
+        // With no ban, every dealt card is still a non-token card.
         let pool: IndexSet<String> = ai_pool().into_iter().collect();
         for deck in decks(30, &options(json!({ "banned": [] })), "lift") {
             for id in &deck {
@@ -557,8 +556,6 @@ mod the_curve_and_the_theme_b23 {
     }
 }
 
-// R1370: a deck that leans on a set
-
 mod r1370_a_deck_that_leans_on_a_set {
     use super::*;
     use jackioh_ai::{AI_DECK_GATED_SETS, build_ai_deck_traced, ungated_lean};
@@ -595,9 +592,9 @@ mod r1370_a_deck_that_leans_on_a_set {
             .count()
     }
 
-    /// The tags a theme may be (at least `minThemeSize` cards of the pool `banned` and the gate `gated`
-    /// leave), each with how many cards the pool holds of it, a Core card and its Legacy card counted
-    /// apart since a deck holds both (R2511001); never Quickdraw (R817000) or Legacy (R2511001).
+    /// The tags a theme may be (at least `minThemeSize` cards of the pool `banned` and `gated` leave), each
+    /// with its count in the pool, a Core card and its Legacy card counted apart since a deck holds both
+    /// (R2511001); never Quickdraw (R817000) or Legacy (R2511001).
     fn themes(banned: &[String], gated: &[SetName]) -> Vec<(String, usize)> {
         register_cards();
         let pool: Vec<CardDef> = query(&CatalogQueryArgs::default())
@@ -625,11 +622,10 @@ mod r1370_a_deck_that_leans_on_a_set {
         themes
     }
 
-    /// Over `seeds` seeds, with the deck leaning on `lean`, or on no set when `None` (R4784000): the
-    /// deck is whole and distinct, at least `leanMinShare` of it is of the set it leans on (`lean`, or
-    /// under the AI's soft gate the newest set that ships and is not gated, R1390), at least
-    /// `minUnitShare` of it are units, and a theme the pool holds enough cards of for its floor is at
-    /// least `themeMinShare` of it.
+    /// Over `seeds` seeds, leaning on `lean` (no set when `None`, R4784000): the deck is whole and distinct,
+    /// at least `leanMinShare` of it is of the leaned set (`lean`, or under the AI's soft gate the newest
+    /// ungated set that ships, R1390), at least `minUnitShare` are units, and a theme the pool holds enough
+    /// cards of for its floor is at least `themeMinShare` of it.
     fn every_floor_holds(
         size: i32,
         base: Value,
@@ -672,9 +668,9 @@ mod r1370_a_deck_that_leans_on_a_set {
             );
             if let Some((tag, in_pool)) = theme {
                 let needed = floor_of(size, AI_DECK.theme_min_share);
-                // R817000: a deck holding `maxQuickdraw` Quickdraw cards is dealt no more, so a theme's
-                // Quickdraw cards are out of reach once it does (#2204: a lean on the set deals TG #40
-                // Goetzmann Game Design, a Quickdraw card, which can fill the cap before C+ #37 is dealt).
+                // R817000: a deck holding `maxQuickdraw` Quickdraw cards is dealt no more, so then a theme's
+                // Quickdraw cards are out of reach (#2204: a lean on the set deals TG #40 Goetzmann Game
+                // Design, a Quickdraw card, which can fill the cap before C+ #37 is dealt).
                 let capped = deck
                     .iter()
                     .filter(|id| def_of(None, id).tags.contains(&Tag::Quickdraw))
@@ -708,23 +704,12 @@ mod r1370_a_deck_that_leans_on_a_set {
     #[test]
     fn r1370_without_a_lean_set_these_seeds_deal_the_decks_they_always_did_and_take_no_extra_rng_draw() {
         register_cards();
-        // Dealt by the deck builder before R1370, with the cursor its rng stopped at, and before Meditative
-        // and each set after it (#1187, #1884, #2204, #3573, #5222) was in any pool, so the literals gate
-        // them (R1390: a gate deals what the draw dealt before). A patch that moves the builder's curve or picks re-deals
-        // the pins, their seeds stopping at the same cursors (#831, #1149, #1194, #1704, #2179, #2657; #1151
-        // the themed pin only, #2521 the human and themed pins, #3042 the hard, human and themed pins, #3139 and
-        // #3138 the human, easy and hard pins: Living Bomb costs (2), Snom Bunny Mind Control (5) and a dozen
-        // Meditative and Classic+ cards move cost, which moves the curve's buckets; #3837 every pin:
-        // Speciesist costs (3), Spiteful Stab, Argusland and Wardrum one less, and Ivory Tower (1); #3951
-        // every pin: Wardrum, Jlarna, Jlockeed's Yamato Cannon and Cloaking Module cost one less; #3996
-        // the easy, hard and themed pins: Mana Well, Twinspell, Field of Dreams and Income Tax cost one
-        // less, Felinor Feelings and Heroic Power one more; #4154 the human pin: Living Bomb (3), Snom
-        // Bunny Mind Control (6), K-Pop Fanatic (3), Lockdown and Memory Leak (1), Field of Dreams (0) and others
-        // move cost; #4440's second part the human, easy and hard pins: Suppressive Aura costs (1), and the
-        // Toe Cracker, Professor Curvature and Wardrum change the deck builder's reads of them). #4784 adds
-        // the Book pin, a theme holding no Unit, dealt before R4784000 where it held the units' floor, so
-        // R4784000 leaves it as it was. #4783 the pins it re-deals: Mommy Barker 2/1, Outbreak (4), Chaos
-        // Machine (3), Yuma (1) and the other cost and stat moves of Stinkyscape+ Balance Changes VIII.
+        // Dealt by the deck builder before R1370, at the cursor its rng stopped at, and before Meditative and
+        // each later set (#1187, #1884, #2204, #3573, #5222) was in any pool, so the literals gate them
+        // (R1390: a gate deals what the draw dealt before). A patch that moves the builder's curve or picks
+        // re-deals the pins at the same cursors (#831, #1149, #1151, #1194, #1704, #2179, #2521, #2657,
+        // #3042, #3138, #3139, #3837, #3951, #3996, #4154, #4440, #4783). #4784 added the Book pin, a theme
+        // with no Unit whose deal already held the units' floor, so R4784000 leaves it as it was.
         let pins: [(&str, i32, Value, u32, &[&str]); 5] = [
             (
                 "r1370-pin:human",
@@ -882,11 +867,9 @@ mod r1370_a_deck_that_leans_on_a_set {
                 ],
             ),
         ];
-        // These pins are recorded deals, so they read the pools as they are, not as the pool probe (#3117)
-        // rotates them: `gatedSets` (R1390) and R1420 keep a later set out of the pool they name, and a
-        // set's release re-pins them by design, so a pool roll is not what they guard.
-        // Every pin is dealt before any is compared, so a patch that re-deals them reads every new deck and
-        // cursor in one failure.
+        // Recorded deals read the pools as they are, not as the pool probe (#3117) rotates them: `gatedSets`
+        // (R1390) and R1420 keep a later set out of their pool, and a set's release re-pins them by design.
+        // Every pin is dealt before any is compared, so one failure shows every new deck and cursor.
         with_pool_shift(0, || {
             let mut dealt = Vec::new();
             let mut pinned = Vec::new();
@@ -1011,8 +994,7 @@ mod r1370_a_deck_that_leans_on_a_set {
         let newest = newest_shipped_set();
         // 13 of a human's 25, rounded up from 12.5 (R1705000).
         assert_eq!(floor_of(DECK_SIZE, AI_DECK.lean_min_share), 13);
-        // A human's random deck (nothing banned and no gate, R1390), with a theme rolled (absent) and
-        // with none (null).
+        // A human's random deck (no ban, no gate, R1390), with a theme rolled (absent) and with none (null).
         every_floor_holds(
             DECK_SIZE,
             json!({ "banned": [], "gatedSets": [] }),
@@ -1050,9 +1032,9 @@ mod r1370_a_deck_that_leans_on_a_set {
      {
         let newest = newest_shipped_set();
         let banned: Vec<String> = SHADOW_BAN_IDS.iter().map(|id| id.to_string()).collect();
-        // The AI's own decks: its soft gate keeps their pool and their lean off a gated set (R1390),
-        // so a lean on the newest set lands on the newest set the gate leaves (the newest itself while
-        // the gate is empty, as it is since #732).
+        // The AI's own decks: its soft gate keeps their pool and lean off a gated set (R1390), so a lean on
+        // the newest set lands on the newest the gate leaves (the newest itself while the gate is empty,
+        // #732).
         for difficulty in [Difficulty::Medium, Difficulty::Hard] {
             let h = AI_DIFFICULTY[difficulty];
             let base = json!({ "manaCap": h.mana_cap });
@@ -1135,13 +1117,11 @@ mod r1370_a_deck_that_leans_on_a_set {
             })
             .cloned()
             .collect();
-        // Ban all but six of the set's cards, short of the 13 a 25-card deck owes. A player's deck, so
-        // the AI's soft gate (R1390) neither empties the set nor moves the lean elsewhere. The six kept
-        // must hold Units for every floor to stay in reach and the units' to be held (R1370, seed 7): the
-        // first six of Meditative+ (#1187) are all Spells, its last six hold two Units (M+ #21, #24). In
-        // Training Grounds (#2204) the Legacy cards (#41–#60, R2511000) and #40 Goetzmann Game Design, a
-        // Quickdraw card the cap may keep out (R817000), are left out: the six are TG #34–#39, two of
-        // them Units (#36, #38).
+        // Ban all but six of the set's cards, short of the 13 a 25-card deck owes. A player's deck, so the
+        // AI's soft gate (R1390) neither empties the set nor moves the lean. The six kept are the last
+        // printed, no Legacy card (R2511000) nor Quickdraw card the cap may keep out (R817000), and must
+        // hold Units for every floor to stay in reach and the units' to be held (R1370, seed 7; #1187,
+        // #2204).
         let kept: Vec<String> = printed[printed.len() - 6..].to_vec();
         assert!(
             kept.iter()
@@ -1168,8 +1148,8 @@ mod r1370_a_deck_that_leans_on_a_set {
                 "seed {n}"
             );
         }
-        // A set the pool holds none of (here the newest, every card of it banned) gives none: the floor
-        // narrows nothing and no card weighs more, so with no theme the deck is the one dealt without it.
+        // A set the pool holds none of (the newest, all banned) gives none: the floor narrows nothing and no
+        // card weighs more, so with no theme the deck is the one dealt without the lean.
         for n in 1..=50 {
             let plain = build_ai_deck(
                 &mut create_rng(&format!("r1370:none:{n}"), 0),
@@ -1189,9 +1169,9 @@ mod r1370_a_deck_that_leans_on_a_set {
     #[test]
     fn r1370_the_lean_boost_seldom_leaves_the_floor_to_force_a_card() {
         register_cards();
-        // `AI_DECK.leanBoost`'s measurement, at every tier's size: a human's 25 cards, Easy's 25 (the
-        // shadow ban kept out), Medium's 30 at cap 5 and Hard's 35 at cap 7 (R1705000), on every set that
-        // ships, not the newest alone (#1187): a small newest set and a big pool moved the boost.
+        // `AI_DECK.leanBoost`'s measurement at every tier's size: a human's 25, Easy's 25 (shadow ban out),
+        // Medium's 30 at cap 5 and Hard's 35 at cap 7 (R1705000), on every set that ships, since a small
+        // newest set moved the boost (#1187).
         let sizes: [(i32, Option<i32>, bool); 4] = [
             (25, None, true),
             (25, None, false),
@@ -1238,8 +1218,6 @@ mod r1370_a_deck_that_leans_on_a_set {
     }
 }
 
-// R1390: the AI's decks' soft gate
-
 mod r1390_the_ai_decks_soft_gate {
     use super::*;
     use jackioh_ai::{AI_DECK_GATED_SETS, ungated_lean};
@@ -1251,11 +1229,9 @@ mod r1390_the_ai_decks_soft_gate {
     /// A card of the Meditative set, which the sweep forces in by name.
     const FORCED_MEDITATIVE: &str = "meditative-002";
 
-    /// A gate the tests of the gate's mechanics deal under: Meditative, which the AI's decks were
-    /// dealt under from #551 until #732 lifted it, Stinkyscape+, which `AI_DECK_GATED_SETS` held from
-    /// its release (#3573) until fullsend 2 (#3574), and Felinors vs Humans, which it held from its
-    /// release (#5222, R5222000) until wave 2 (#5223, R5223002), so a lean on the first lands on the
-    /// newest set that is in none.
+    /// The gate the tests of its mechanics deal under: sets the AI's decks were once gated from (Meditative
+    /// #551 to #732; Stinkyscape+ #3573 to #3574; Felinors vs Humans #5222 to #5223, R5222000, R5223002),
+    /// so a lean on the first lands on the newest set in none.
     const GATE: &[SetName] = &[
         SetName::Meditative,
         SetName::StinkyscapePlus,
@@ -1348,9 +1324,8 @@ mod r1390_the_ai_decks_soft_gate {
     fn r1390_a_lean_on_meditative_leans_on_the_newest_shipped_set_that_is_not_gated() {
         register_cards();
         let gate = GATE;
-        // The newest set that ships, which this gate leaves, is Training Grounds (#2204; Stinkyscape #1884
-        // and Meditative+ #1187 before it; Stinkyscape+ #3573 and Felinors vs Humans #5222 are gated), so
-        // a lean on gated Meditative lands on it, not on Classic+.
+        // The newest shipped set this gate leaves is Training Grounds (#2204; Stinkyscape+ and Felinors vs
+        // Humans are gated), so a lean on gated Meditative lands on it, not on Classic+.
         assert_eq!(
             ungated_lean(Some(SetName::Meditative), gate),
             Some(SetName::TrainingGrounds)
@@ -1361,9 +1336,7 @@ mod r1390_the_ai_decks_soft_gate {
         );
         assert_eq!(ungated_lean(Some(SetName::Core), gate), Some(SetName::Core));
         assert_eq!(ungated_lean(None, gate), None);
-        // The walk back starts from the newest set that ships, not from the set the lean names, and
-        // skips every gated set: past Training Grounds, Stinkyscape, Meditative+ and Meditative, as it
-        // skips Classic+ here.
+        // The walk back starts from the newest shipped set, not the leaned one, and skips every gated set.
         assert_eq!(
             ungated_lean(
                 Some(SetName::Meditative),
@@ -1430,9 +1403,8 @@ mod r1390_the_ai_decks_soft_gate {
     #[test]
     fn r1390_an_empty_gate_deals_the_decks_dealt_before_it() {
         register_cards();
-        // The gate is a filter on the pool and nothing more: gating a set deals exactly the deck that
-        // banning its every card would, and leaves the rng at the same cursor, so an empty gate, which
-        // filters nothing, deals what the draw dealt before the gate.
+        // The gate only filters the pool: gating a set deals exactly the deck banning its every card would,
+        // at the same rng cursor, so an empty gate deals what the draw dealt before the gate.
         let gated_ids: Vec<String> = query(&CatalogQueryArgs::default())
             .into_iter()
             .filter(|def| GATE.contains(&def.set))
@@ -1460,8 +1432,7 @@ mod r1390_the_ai_decks_soft_gate {
                 assert_eq!(gated_rng.cursor(), empty_rng.cursor(), "{seed}");
             }
         }
-        // An empty gate deals the set as the draw did before the gate: AI decks hold its cards, and a
-        // lean on it holds R1370's floor of them.
+        // An empty gate deals the set: AI decks hold its cards, and a lean on it holds R1370's floor of them.
         let mut dealt = 0;
         for n in 1..=GATE_SEEDS {
             let seed = format!("r1390:empty:previewed:{n}");
@@ -1492,9 +1463,8 @@ mod r1390_the_ai_decks_soft_gate {
     #[test]
     fn r1390_the_gate_is_lifted_and_the_ai_decks_are_dealt_meditative_cards() {
         register_cards();
-        // Issue #732 measured the AI on the Meditative set and took it off the list (R1390): the AI's
-        // own decks are dealt from it. Fullsend 2 (#3574, R3574000) lifted the Stinkyscape+ set's gate,
-        // and wave 2 (#5223, R5223002) the Felinors vs Humans set's, which it held from its release.
+        // #732 measured the AI on Meditative and lifted its gate (R1390), as #3574 (R3574000) and #5223
+        // (R5223002) did for Stinkyscape+ and Felinors vs Humans: the AI's own decks are dealt from it.
         assert!(!AI_DECK_GATED_SETS.contains(&SetName::Meditative));
         assert_eq!(
             ungated_lean(Some(SetName::Meditative), AI_DECK_GATED_SETS),
@@ -1523,8 +1493,8 @@ mod r1390_the_ai_decks_soft_gate {
         }
     }
 
-    /// The gate holds no Stinkyscape card (#1884, `docs/stinkyscape-set.md` D8; #1885's sweep of record
-    /// measured the AI on it): the AI's own decks are dealt from it at every tier.
+    /// The gate holds no Stinkyscape card (#1884, `docs/stinkyscape-set.md` D8; #1885's sweep measured the
+    /// AI on it): the AI's own decks are dealt from it at every tier.
     #[test]
     fn r1390_the_gate_is_lifted_and_the_ai_decks_are_dealt_stinkyscape_cards() {
         register_cards();
@@ -1555,9 +1525,9 @@ mod r1390_the_ai_decks_soft_gate {
         );
     }
 
-    /// R3574000: fullsend 2's sweep of record measured the AI on the Stinkyscape+ set, so the gate holds
-    /// none of it: the AI's own decks are dealt from it at every tier, every card the shadow ban leaves
-    /// it, and a lean on it leans on it.
+    /// R3574000: fullsend 2's sweep measured the AI on Stinkyscape+, so the gate holds none of it: the AI's
+    /// own decks are dealt from it at every tier, every card of it the shadow ban leaves, and a lean on it
+    /// leans on it.
     #[test]
     fn r3574000_r1390_the_gate_is_lifted_and_the_ai_decks_are_dealt_stinkyscape_plus_cards() {
         register_cards();
@@ -1595,10 +1565,9 @@ mod r1390_the_ai_decks_soft_gate {
         }
     }
 
-    /// R5223002: wave 2's sweep of record measured the AI on the Felinors vs Humans set (#5223), which
-    /// wave 1's release had shipped gated (#5222, R5222000), so the gate holds none of it: the AI's own
-    /// decks are dealt from it at every tier, every card the shadow ban leaves it, and a lean on it leans
-    /// on it.
+    /// R5223002: wave 2's sweep measured the AI on Felinors vs Humans (#5223), shipped gated by wave 1
+    /// (#5222, R5222000), so the gate holds none of it: the AI's own decks are dealt from it at every tier,
+    /// every card of it the shadow ban leaves, and a lean on it leans on it.
     #[test]
     fn r5223002_r1390_the_gate_is_lifted_and_the_ai_decks_are_dealt_felinors_vs_humans_cards() {
         register_cards();
@@ -1646,9 +1615,8 @@ mod win_rate_strength {
         WinRateRow, WinRateSource, WinRateTable, clear_overrides, register_win_rates,
     };
 
-    /// The rated cards: the first `RATED` ids of the pool, alternately winners and losers. Re-pinned for
-    /// the Stinkyscape+ release (#3573) with the pool: 100 of its 800 cards, the share (an eighth) 80 of
-    /// 634 were, so the rated cards weigh in a deck as they did.
+    /// The rated cards: the first `RATED` ids of the pool, alternately winners and losers, an eighth of its
+    /// 800 cards at #3573.
     const RATED: usize = 100;
     /// Each rated row's games, well past `AI_WIN_RATE.min_games`.
     const GAMES: i32 = 80;
@@ -1782,12 +1750,9 @@ mod win_rate_strength {
     }
 }
 
-// R817000: a random deck holds at most two Quickdraw cards
-
 mod r817000_a_random_deck_holds_at_most_two_quickdraw_cards {
     use super::*;
 
-    /// How many Quickdraw cards `deck` holds.
     fn quickdraw_in(deck: &[String]) -> usize {
         defs_of(deck)
             .iter()
@@ -1888,7 +1853,7 @@ mod r817000_a_random_deck_holds_at_most_two_quickdraw_cards {
                 quickdraw_in(&deck) <= AI_DECK.max_quickdraw as usize,
                 "seed {n}: {deck:?}"
             );
-            // The theme's chance and one draw per card, and no draw to pick a theme.
+            // The theme's chance, one draw per card, none to pick a theme.
             assert_eq!(rng.cursor(), DECK_SIZE as u32 + 1, "seed {n}");
         }
     }
@@ -1920,18 +1885,18 @@ mod r817000_a_random_deck_holds_at_most_two_quickdraw_cards {
             let mut rng = create_rng(&format!("r2511001:theme:{n}"), 0);
             let deck = build_ai_deck(&mut rng, DECK_SIZE, &opts);
             assert_eq!(deck.len(), DECK_SIZE as usize, "seed {n}");
-            // The theme's chance and one draw per card, and no draw to pick a theme.
+            // The theme's chance, one draw per card, none to pick a theme.
             assert_eq!(rng.cursor(), DECK_SIZE as u32 + 1, "seed {n}");
         }
     }
 
     /// R5235002: Plagiarized marks the Felinors vs Humans set's frozen copies of Infinite Assault cards, a
-    /// provenance tag as Legacy is, so it is never a theme either: with the held set previewed, a pool whose one
-    /// theme-sized tag it is rolls none (a Plagiarized-themed deck would be a bag of reprints).
+    /// provenance tag like Legacy, so it is never a theme either: with the held set previewed, a pool whose
+    /// one theme-sized tag it is rolls none.
     #[test]
     fn r5235002_plagiarized_is_never_a_theme_so_a_pool_whose_one_theme_sized_tag_it_is_rolls_none() {
         register_cards();
-        // R1420's preview opens the held set on this thread exactly as shipping it does.
+        // R1420's preview opens the held set on this thread as shipping it does.
         let _preview = jackioh_engine::testkit::preview_every_set();
         let plagiarized: Vec<String> = query(&CatalogQueryArgs::default())
             .into_iter()
@@ -1969,7 +1934,7 @@ mod r817000_a_random_deck_holds_at_most_two_quickdraw_cards {
             let mut rng = create_rng(&format!("r5235002:theme:{n}"), 0);
             let deck = build_ai_deck(&mut rng, DECK_SIZE, &opts);
             assert_eq!(deck.len(), DECK_SIZE as usize, "seed {n}");
-            // The theme's chance and one draw per card, and no draw to pick a theme.
+            // The theme's chance, one draw per card, none to pick a theme.
             assert_eq!(rng.cursor(), DECK_SIZE as u32 + 1, "seed {n}");
             let held = defs_of(&deck)
                 .iter()

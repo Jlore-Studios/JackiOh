@@ -42,7 +42,7 @@ use jackioh_engine::{
     lasting_text_dormant, left_field_after, legal_actions, lost_refreshes_left, modifier_is_live,
     new_instance, outcome_for, owed_mana_of, own_cost, params_of, pays_credits_like_a_resource, pierces,
     pile_at, plague_on, playable_from_graveyard, query_cost, queue_hook, reborn_body_of, reset_instance,
-    riders_of, script_of, settle, slots_of, start_slumber_on_field, stats_with_buffs,
+    riders_of, script_of, settle, slots_of, start_slumber_on_field, stats_with_buffs, stays_sick,
     stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move, takes_strike_back, toxic_on,
     tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
     why_sandbox_refused, with_pool_hold, yard_at_turn_start,
@@ -167,11 +167,31 @@ fn plague_share(state: &GameState, card: &CardInstance, w: &EvalWeights) -> f64 
 }
 
 /// Whether the unit may attack at all: no "Can't attack", no E35 status bars it, not Frozen through its
-/// controller's next turn (R1174000: one thawing at this turn's cleanup swings next turn).
-pub(crate) fn can_swing(state: &GameState, unit: &CardInstance, view: &UnitView) -> bool {
+/// controller's next turn (R1174000: one thawing at this turn's cleanup swings next turn), and, with
+/// `w.kept_sick_read`, its own text does not keep it sick then without Rush or Charge (`kept_sick_bars`,
+/// R5745000).
+pub(crate) fn can_swing(state: &GameState, unit: &CardInstance, view: &UnitView, w: &EvalWeights) -> bool {
     !has_keyword(&view.keywords, KeywordKind::CantAttack)
         && !cannot_attack(state, unit)
         && !frozen_next_turn(state, unit)
+        && !kept_sick_bars(state, unit, view, w, false)
+}
+
+/// R5745000: with `w.kept_sick_read`, whether a Unit its own text keeps summoning sick (`stays_sick`,
+/// R5237004) is barred from an attack on its controller's next turn: any without Rush or Charge, and one at a
+/// hero (`at_hero`) with Rush alone (§6.1).
+pub(crate) fn kept_sick_bars(
+    state: &GameState,
+    unit: &CardInstance,
+    view: &UnitView,
+    w: &EvalWeights,
+    at_hero: bool,
+) -> bool {
+    if !w.kept_sick_read || !stays_sick(state, unit) {
+        return false;
+    }
+    !(has_keyword(&view.keywords, KeywordKind::Charge)
+        || (!at_hero && has_keyword(&view.keywords, KeywordKind::Rush)))
 }
 
 /// R845, §2.2: every turn start, an extra turn's too, numbers the next turn (`state.turn`). The player not
@@ -878,7 +898,7 @@ pub fn unit_worth(state: &GameState, unit: &CardInstance, w: &EvalWeights, price
     let view = unit_view(state, unit);
     let weights = &w.keyword;
     let mut value = w.health * f64::from(view.health) + w.armor_point * f64::from(view.armor);
-    let swings = can_swing(state, unit, &view);
+    let swings = can_swing(state, unit, &view, w);
     if swings {
         // §4.1: a Defense-Position unit strikes back in full but must spend a switch's exertion to attack, so
         // part of its attack counts; a Deft unit's all (R49, `deftDefenseAttacks`).
@@ -1928,8 +1948,9 @@ pub fn face_threat(state: &GameState, attacker: PlayerId) -> i32 {
 /// `giga_cleave_read` (R4257000), `gauntlet_bars_face_attacks` (The Gauntlet, R1849005),
 /// `brittle_crumbles_before_swing` (R3793000), `affliction_kills_before_swing` (R4065000),
 /// `static_attack_flags_read` (R3550001, R3560007), `pool_and_conversion_read` (§4.4 steps 3a and 3b,
-/// R4064000, R4064001), `strike_back_survival_read` (R4402000), `splash_trample_read` (R4805000) and
-/// `armor_wear_read` (`projected_hero_damage_worn`, R5228000, R5183000).
+/// R4064000, R4064001), `strike_back_survival_read` (R4402000), `splash_trample_read` (R4805000),
+/// `armor_wear_read` (`projected_hero_damage_worn`, R5228000, R5183000) and `kept_sick_read`
+/// (`kept_sick_bars`, R5745000).
 pub fn face_threat_with(state: &GameState, attacker: PlayerId, w: &EvalWeights) -> i32 {
     face_threat_from(state, attacker, w, false)
 }
@@ -1955,7 +1976,7 @@ fn face_threat_from(state: &GameState, attacker: PlayerId, w: &EvalWeights, on_t
         if view.attack <= 0 || !ready {
             continue;
         }
-        if !can_swing(state, unit, &view) {
+        if !can_swing(state, unit, &view, w) {
             continue;
         }
         // R3793000, #3793: a unit its own Brittle tick destroys first deals nothing.
@@ -1976,13 +1997,16 @@ fn face_threat_from(state: &GameState, attacker: PlayerId, w: &EvalWeights, on_t
         }
         let sick_off_hero =
             refused_now && is_sick(state, unit) && !has_keyword(&view.keywords, KeywordKind::Charge);
+        let kept_sick_off_hero = kept_sick_bars(state, unit, &view, w, true);
         // R636: the next turn resets its exertion, so a Windfury unit swings twice; at the turn's end it is
-        // not sick either, so only `may_hit_hero` keeps a swing off the hero (a side swinging this turn met
-        // sickness above). R3550001, #3909: an across-only unit never hits a hero; its flag is read first.
+        // not sick either but by its own text (R5745000), so only that and `may_hit_hero` keep a swing off
+        // the hero (a side swinging this turn met sickness above). R3550001, #3909: an across-only unit never
+        // hits a hero; its flag is read first.
         let across_only =
             w.static_attack_flags_read && flags_of(state, unit).attacks_only_across == Some(true);
-        let may_hit_hero =
-            !sick_off_hero && (!(gauntlet || across_only) || attack_restriction(state, unit, &hero).is_ok());
+        let may_hit_hero = !sick_off_hero
+            && !kept_sick_off_hero
+            && (!(gauntlet || across_only) || attack_restriction(state, unit, &hero).is_ok());
         for _ in 0..attacks_per_turn(state, unit) {
             attacks.push((unit, view.attack, may_hit_hero));
         }

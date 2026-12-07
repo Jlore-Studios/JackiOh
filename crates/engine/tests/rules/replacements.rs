@@ -8,9 +8,9 @@ use jackioh_engine::targeting::interceptor_for;
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::damage_combat::{
-    anime_armor, answer, argus, blood_moon, cancel_gambit, echo_gambit, echo_shadowstep, event_types, gambit,
+    anime_armor, argus, blood_moon, cancel_gambit, echo_gambit, echo_shadowstep, event_types, gambit,
     gambit_asker, grunt, husk, in_pile, joro, leech, mend, notes, phoenix, pile_on, playing, rattle,
-    recorder, replays_to, round_trip, second_wind, shadowstep, storm, vital_kill, voidwalker, wall, watcher,
+    recorder, replays_to, second_wind, shadowstep, storm, vital_kill, voidwalker, wall, watcher,
 };
 use crate::rules::fixtures::harness::{Bench, events_json, in_hand, input, live, live_mut, put, slot};
 use crate::rules::fixtures::scripts::anti_oneshot;
@@ -365,7 +365,7 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
     }
 
     #[test]
-    fn r113_a_follow_up_that_asks_pauses_after_the_replaced_event_survives_a_round_trip_and_replays() {
+    fn r113_r5710000_a_follow_up_that_asks_pauses_after_the_replaced_event_and_replays() {
         let mut state = playing("dc-gambit-pause");
         let attacker = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), Default::default());
         put(
@@ -380,15 +380,8 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
         game.play(input(
             json!({ "type": "attack", "attackerId": attacker.id, "targetId": "hero-p2", "playerId": "p1" }),
         ));
-        let paused = game.state().clone();
-        assert_eq!(hero(&paused, P1), 28);
-        assert_eq!(notes(&paused), strings(&["asker:before"]));
-        assert_eq!(paused.pending.as_ref().map(|p| p.player_id), Some(P2));
-        let work_again: Vec<WorkItem> =
-            serde_json::from_value(serde_json::to_value(&paused.work).unwrap()).unwrap();
-        assert_eq!(work_again, paused.work);
-
-        let resumed = answer(&round_trip(&paused)).state;
+        let resumed = game.state().clone();
+        assert_eq!(hero(&resumed, P1), 28);
         assert_eq!(
             notes(&resumed),
             strings(&["asker:before", "asker:answered", "asker:tail"])
@@ -396,13 +389,6 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
         assert_eq!(hero(&resumed, P2), 12);
         assert!(resumed.work.is_empty());
         assert!(resumed.pending.is_none());
-
-        // The live game answered it too; its log replays to the same state.
-        let pending = paused.pending.clone().expect("expected a prompt");
-        game.play(input(json!({
-            "type": "answer", "choiceId": pending.id, "selection": [{ "pick": "none" }], "playerId": "p2"
-        })));
-        assert_eq!(notes(game.state()), notes(&resumed));
         assert!(replays_to(&game.start, &game.log, game.state()));
     }
 

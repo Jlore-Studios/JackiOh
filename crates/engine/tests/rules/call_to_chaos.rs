@@ -6,7 +6,7 @@ use jackioh_engine::subsystems::call_to_chaos::{
     add_random_zero_cost_cards, call_to_chaos, cast_random_call_to_chaos, chaos_chain_cap_reached,
     chaos_chain_of, discount_hand_and_library, draw_library_and_gain_mana, heal_hero_thirty,
     make_hand_radiant, roll_chaos_effects, summon_chaos_golem, summon_random_backrow,
-    summon_random_three_cost_units, summon_rush_tokens,
+    summon_random_three_cost_units, summon_rush_tokens, summon_rush_tokens_before_5700,
 };
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
@@ -346,11 +346,11 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
     }
 
     #[test]
-    fn s7_summons_five_radiant_rush_tokens_whose_6_6_comes_from_the_catalog() {
+    fn s7_r5700053_the_kept_table_summons_five_radiant_rush_tokens_whose_6_6_comes_from_the_catalog() {
         let mut state = game("chaos-tokens", None);
         let mut events: Vec<GameEvent> = Vec::new();
         sink_events(&mut state, &mut events, |sink| {
-            run(sink, summon_rush_tokens(), None, P1);
+            run(sink, summon_rush_tokens_before_5700(), None, P1);
         });
 
         let summoned = events_of_type(&events, GameEventType::Summoned);
@@ -600,7 +600,7 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
             run(sink, call_to_chaos(CallToChaosArgs::default()), Some(&me), P1);
         });
 
-        assert_eq!(state.players.p1.hero.health, 60);
+        assert_eq!(state.players.p1.hero.health, 80);
         assert_eq!(
             field_of(&events, GameEventType::Summoned, "defId"),
             vec![json!(golem().id)]
@@ -690,7 +690,7 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
                 .iter()
                 .all(|label| CHAOS_EFFECTS.iter().any(|effect| effect.label == label.as_str()))
         );
-        assert!(expected.contains(&"Heal your hero 30".to_string()));
+        assert!(expected.contains(&"Heal your hero 50".to_string()));
 
         let mut base_state = game("chaos-announce-base", None);
         let mut base_events: Vec<GameEvent> = Vec::new();
@@ -884,7 +884,7 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
     }
 
     #[test]
-    fn r80_no_chaos_effect_creates_a_library_card_so_a_full_library_only_ever_shrinks() {
+    fn r80_r5700053_a_full_library_never_overflows_and_ends_as_the_draw_entry_s_new_deck() {
         let mut state = game("chaos-library-cap", None);
         let full: Vec<&str> = (0..LIBRARY_CAP).map(|_| "fx-1").collect();
         set_library(&mut state, P1, &full);
@@ -898,7 +898,10 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
                 assert!(sink.state.players.p1.library.len() as i32 <= LIBRARY_CAP);
             }
         });
-        assert!(state.players.p1.library.is_empty());
+        assert_eq!(
+            state.players.p1.library.len() as i32,
+            jackioh_engine::config::DECK_SIZE
+        );
     }
 
     #[test]
@@ -951,7 +954,7 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
         }); // lane 2 held by a Reborn unit
 
         sink_events(&mut state, &mut events, |sink| {
-            run(sink, summon_rush_tokens(), None, P1);
+            run(sink, summon_rush_tokens_before_5700(), None, P1);
         });
 
         assert_eq!(

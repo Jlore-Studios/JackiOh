@@ -32,7 +32,7 @@ mod tests {
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
     #[test]
-    fn r3555001_embiggened_it_is_giga_at_0_24() {
+    fn r3555001_r5700001_embiggened_it_is_giga_at_4_20_radiant_8_40() {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 &format!("s67-embiggened-{radiant}"),
@@ -41,13 +41,13 @@ mod tests {
             );
             s.play(ID, json!({ "zone": 1, "embiggen": true }));
             assert_eq!(s.card(ID).giga, Some(true), "radiant {radiant}");
-            let health = if radiant { 48 } else { 24 };
-            s.expect_stats(ID, json!({ "attack": 0, "maxHealth": health }));
+            let (attack, health) = if radiant { (8, 40) } else { (4, 20) };
+            s.expect_stats(ID, json!({ "attack": attack, "maxHealth": health }));
         }
     }
 
     #[test]
-    fn r3555001_normal_it_is_0_6() {
+    fn r3555001_r5700001_normal_it_is_1_5_radiant_2_10() {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 &format!("s67-normal-{radiant}"),
@@ -56,8 +56,8 @@ mod tests {
             );
             s.play(ID, json!({ "zone": 1 }));
             assert_eq!(s.card(ID).giga, None, "radiant {radiant}");
-            let health = if radiant { 12 } else { 6 };
-            s.expect_stats(ID, json!({ "attack": 0, "maxHealth": health }));
+            let (attack, health) = if radiant { (2, 10) } else { (1, 5) };
+            s.expect_stats(ID, json!({ "attack": attack, "maxHealth": health }));
         }
     }
 
@@ -81,8 +81,8 @@ mod tests {
         for radiant in [false, true] {
             let mut s = fixture::embiggened(ID, radiant, &format!("s67-set-{radiant}"));
             fixture::set_all(&mut s, 3, 3);
-            let health = if radiant { 48 } else { 24 };
-            s.expect_stats(ID, json!({ "attack": 0, "maxHealth": health }));
+            let (attack, health) = if radiant { (8, 40) } else { (4, 20) };
+            s.expect_stats(ID, json!({ "attack": attack, "maxHealth": health }));
         }
     }
 
@@ -91,8 +91,8 @@ mod tests {
         for radiant in [false, true] {
             let mut s = fixture::embiggened(ID, radiant, &format!("s67-buff-{radiant}"));
             fixture::tune(&mut s, ID, json!({ "health": 5 }));
-            let health = if radiant { 53 } else { 29 };
-            s.expect_stats(ID, json!({ "attack": 0, "maxHealth": health }));
+            let (attack, health) = if radiant { (8, 45) } else { (4, 25) };
+            s.expect_stats(ID, json!({ "attack": attack, "maxHealth": health }));
         }
     }
 

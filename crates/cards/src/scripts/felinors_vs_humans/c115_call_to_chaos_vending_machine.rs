@@ -1,8 +1,9 @@
-//! FvH #115 Call to Chaos Vending Machine (SPEC §8.14 row 115, §2.5, R384, R5236000, R5236001, R5236002, R5236003, R5236004, R3869001, R656, R28, R1748003).
-//! One Activate once a turn (R384), `cost.mana` 2 on the base face, none on the Radiant. Durability is the
-//! engine's keyword (R5236000-R5236004). The run: `cast_random` of one card from `call_to_chaos_editions()`,
-//! its base face on both faces, every choice random (R656), a link of the chain (R28). No edition casts it
-//! (no Call to Chaos tag). Its 2 and 3 are fixed (R1748003).
+//! FvH #115 Chaos Vending Machine (SPEC §8.14 row 115, §2.5, R384, R5236000, R5236001, R5236002, R5236003, R5236004, R3869001, R656, R28, R1748003, R5700051).
+//! One Activate once a turn (R384), `cost.mana` 2 on both faces. Durability is the engine's keyword
+//! (R5236000-R5236004). The run: `cast_random` of one card from `call_to_chaos_editions()`, its base face, the
+//! Radiant face's its Radiant one (R5700051), every choice random (R656), a link of the chain (R28). No
+//! edition casts it (no Call to Chaos tag). Its 2 and 3 are fixed (R1748003). Before #5700 the Radiant face
+//! paid nothing for a base edition (`script_before_5700`).
 
 use jackioh_engine::prelude::*;
 
@@ -12,16 +13,17 @@ const USES: i32 = 1;
 const PRICE: i32 = 2;
 const CASTS: i32 = 1;
 
-fn face(radiant: bool) -> Script {
+fn face(radiant: bool, now: bool) -> Script {
     let vend = ActivationDecl {
         id: "vend".to_string(),
-        label: if radiant {
-            "Cast a random Call to Chaos".to_string()
-        } else {
-            "Pay (2) to cast a random Call to Chaos".to_string()
-        },
+        label: match (radiant, now) {
+            (true, true) => "Pay (2) to cast a random Radiant Call to Chaos",
+            (true, false) => "Cast a random Call to Chaos",
+            (false, _) => "Pay (2) to cast a random Call to Chaos",
+        }
+        .to_string(),
         uses: ActivationUses::Count(USES),
-        cost: (!radiant).then(|| ActivationCost {
+        cost: (!radiant || now).then(|| ActivationCost {
             mana: Some(PRICE),
             ..ActivationCost::default()
         }),
@@ -29,12 +31,11 @@ fn face(radiant: bool) -> Script {
         modes: Vec::new(),
         can_activate: None,
         has: None,
-        run: hook(|_ctx| {
+        run: hook(move |_ctx| {
             vec![cast_random(CastRandomArgs {
                 query: crate::query::call_to_chaos_editions().into(),
                 count: Some(CastRandomCount::Fixed(CASTS)),
-                // The base face of the edition on either face: the Radiant text says no Radiant.
-                radiant: Some(false),
+                radiant: Some(radiant && now),
                 target_enemies: None,
                 afterward: None,
             })]
@@ -48,8 +49,15 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, true),
+        radiant: face(true, true),
+    }
+}
+
+pub fn script_before_5700() -> CardScripts {
+    CardScripts {
+        base: face(false, false),
+        radiant: face(true, false),
     }
 }
 
@@ -104,8 +112,9 @@ mod tests {
         })
     }
 
-    /// One use on `seed` cast one edition of the pool, on its base face, and spent 1 Durability.
-    fn vends_one_edition(seed: &str, radiant: bool, mana: i32) {
+    /// One use on `seed` cast one edition of the pool, Radiant when `cast_radiant`, and spent 1 Durability.
+    fn vends_one_edition(seed: &str, radiant: bool, mana: i32, cast_radiant: bool) {
+        crate::register_all();
         let pool = editions();
         assert!(!pool.iter().any(|id| id == ID), "it prints no Call to Chaos tag");
         let mut s = machine(seed, radiant, mana);
@@ -113,7 +122,7 @@ mod tests {
         s.activate(&card, json!({}));
         let (instance_id, def_id) = first_cast(&s).unwrap_or_else(|| panic!("{seed}: nothing was cast"));
         assert!(pool.contains(&def_id), "{seed}: {def_id} is no Call to Chaos");
-        assert!(!s.card(instance_id.as_str()).radiant, "{seed}: the edition's base face");
+        assert_eq!(s.card(instance_id.as_str()).radiant, cast_radiant, "{seed}: the edition's face");
         assert_eq!(durability_reported(&s, &card), Some(DURABILITY - 1), "{seed}");
     }
 
@@ -128,7 +137,7 @@ mod tests {
         #[test]
         fn r3869001_r5236000_it_pays_2_and_casts_a_random_call_to_chaos_spending_1_durability() {
             for n in 0..SEEDS {
-                vends_one_edition(&format!("fvh-115-base-{n}"), false, PRICE);
+                vends_one_edition(&format!("fvh-115-base-{n}"), false, PRICE, false);
             }
         }
 
@@ -145,10 +154,26 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r3869001_r5236000_with_no_mana_it_casts_a_random_call_to_chaos_on_its_base_face() {
+        fn r5700051_it_pays_2_and_casts_a_random_call_to_chaos_on_its_radiant_face() {
             for n in 0..SEEDS {
-                vends_one_edition(&format!("fvh-115-radiant-{n}"), true, 0);
+                vends_one_edition(&format!("fvh-115-radiant-{n}"), true, PRICE, true);
             }
+        }
+
+        #[test]
+        fn r5700051_with_less_than_2_mana_it_is_refused() {
+            let mut s = machine("fvh-115-radiant-poor", true, PRICE - 1);
+            s.expect_refused(|s| s.activate(ID, json!({})));
+            assert!(first_cast(&s).is_none());
+        }
+
+        #[test]
+        fn r767000_r5700051_the_script_kept_from_before_issue_5700_casts_a_base_edition_for_nothing() {
+            crate::under_kept(ID, script_before_5700(), || {
+                for n in 0..SEEDS {
+                    vends_one_edition(&format!("fvh-115-radiant-kept-{n}"), true, 0, false);
+                }
+            });
         }
     }
 }

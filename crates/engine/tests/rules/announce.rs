@@ -1,6 +1,5 @@
-//! The announce window and Counter (docs/classic-sets.md B5 E1, E2; R448): between §10.5 steps 3 and 4 the
-//! paid card waits in its resolving zone for Counters, traps first (Classic #4, #10, #17, #72, #87, AI
-//! Refusal).
+//! The announce window and Counter (B5 E1, E2; R448): between §10.5 steps 3 and 4 the paid card waits for
+//! Counters, traps first.
 
 use jackioh_engine::announce::open_announces;
 use jackioh_engine::testkit::*;
@@ -625,7 +624,9 @@ mod e2_a_counter_that_steals_the_card_goes_to_the_thiefs_hand_and_the_thief_owns
 mod r448_a_question_in_the_window_classic_4_palantirs_shape {
     use super::*;
 
-    fn paused(seed: &str) -> (GameState, CardInstance, CardInstance) {
+    const SEEDS_TRIED: u32 = 32;
+
+    fn ready(seed: &str) -> (GameState, CardInstance, CardInstance) {
         let mut state = game(seed);
         let palantir = put(
             &mut state,
@@ -634,58 +635,65 @@ mod r448_a_question_in_the_window_classic_4_palantirs_shape {
             Default::default(),
         );
         let bolt = hand(&mut state, PlayerId::P1, &PA.bolt.id);
-        let waiting = reduce_ok(
-            &state,
-            PlayerId::P1,
-            json!({ "type": "play", "instanceId": bolt.id, "targets": [{ "pick": "hero", "player": "p2" }] }),
-        )
-        .state;
-        (waiting, bolt, palantir)
+        (state, bolt, palantir)
     }
 
-    fn choice_id(state: &GameState) -> String {
-        state
-            .pending
-            .as_ref()
-            .map(|pending| pending.id.clone())
-            .unwrap_or_default()
+    fn play_bolt(bolt: &CardInstance) -> Action {
+        json_as(json!({
+            "type": "play", "instanceId": bolt.id, "targets": [{ "pick": "hero", "player": "p2" }],
+            "playerId": "p1", "nonce": "r448-bolt",
+        }))
+    }
+
+    /// p1 plays the bolt; p2's question is drawn inside the play (R5710000).
+    fn played(seed: &str) -> (ReduceResult, CardInstance, CardInstance) {
+        let (state, bolt, palantir) = ready(seed);
+        let result = reduce(&state, &play_bolt(&bolt));
+        assert_eq!(result.error, None);
+        (result, bolt, palantir)
+    }
+
+    fn stole(result: &ReduceResult, palantir: &CardInstance) -> bool {
+        ids(&result.state.players.p2.graveyard).contains(&palantir.id)
+    }
+
+    /// The first seed `<name>-<n>` whose answer steals, or passes.
+    fn drawn(name: &str, steal: bool) -> (ReduceResult, CardInstance, CardInstance) {
+        (0..SEEDS_TRIED)
+            .map(|n| played(&format!("{name}-{n}")))
+            .find(|(result, _, palantir)| stole(result, palantir) == steal)
+            .expect("a seed drawing the answer")
     }
 
     #[test]
-    fn r448_pauses_the_play_with_its_card_in_the_resolving_zone_and_the_rest_of_the_play_owed() {
-        let (state, bolt, _) = paused("r448-pause");
-        assert_eq!(
-            state.pending.as_ref().map(|pending| pending.player_id),
-            Some(PlayerId::P2)
-        );
-        assert_eq!(ids(&state.players.p1.resolving), vec![bolt.id.clone()]);
-        assert_eq!(
-            serde_json::to_value(&state.announcing).expect("the announces serialize"),
-            json!([{ "instanceId": bolt.id, "player": "p1" }])
-        );
+    fn r448_r5710000_the_question_in_the_window_is_drawn_at_random_inside_the_play_and_nothing_is_left_owed()
+    {
+        let (result, _, _) = played("r448-pause");
+        let after = &result.state;
+        let order = type_names(&result.events);
+        let announced = index_in(&order, "cardAnnounced");
+        let opened = index_in(&order, "promptOpened");
+        let answered = index_in(&order, "promptAnswered");
         assert!(
-            state
-                .work
-                .iter()
-                .any(|item| item.resume.hook == "play" && item.resume.step == "announce")
+            0 <= announced && announced < opened && opened < answered,
+            "{order:?}"
         );
-        // p1 may only wait; p2 answers.
-        let kinds: Vec<ActionType> = legal_actions(&state, PlayerId::P1)
-            .iter()
-            .map(|action| action.action_type())
-            .collect();
-        assert_eq!(kinds, vec![ActionType::Concede]);
-        assert_eq!(state.players.p2.hero.health, HERO_HEALTH);
+        assert!(result.events.iter().any(|event| matches!(
+            event,
+            GameEvent::PromptAnswered {
+                player: PlayerId::P2,
+                ..
+            }
+        )));
+        assert_eq!(after.pending, None);
+        assert_eq!(after.work, Vec::<WorkItem>::new());
+        assert_eq!(after.announcing, None);
+        assert_eq!(after.players.p1.resolving, Vec::<CardInstance>::new());
     }
 
     #[test]
-    fn r448_the_answer_steal_sacrifices_the_field_spell_and_takes_the_spell_which_never_resolves() {
-        let (state, bolt, palantir) = paused("r448-steal-answer");
-        let result = reduce_ok(
-            &state,
-            PlayerId::P2,
-            json!({ "type": "answer", "choiceId": choice_id(&state), "selection": [{ "pick": "mode", "option": "steal" }] }),
-        );
+    fn r448_r5710000_the_answer_steal_sacrifices_the_field_spell_and_takes_the_spell_which_never_resolves() {
+        let (result, bolt, palantir) = drawn("r448-steal-answer", true);
         let (after, events) = (&result.state, &result.events);
         assert_eq!(after.pending, None);
         assert!(ids(&after.players.p2.graveyard).contains(&palantir.id));
@@ -709,13 +717,8 @@ mod r448_a_question_in_the_window_classic_4_palantirs_shape {
     }
 
     #[test]
-    fn r448_the_answer_pass_lets_the_play_go_on_to_step_4_and_resolve() {
-        let (state, bolt, _) = paused("r448-pass");
-        let result = reduce_ok(
-            &state,
-            PlayerId::P2,
-            json!({ "type": "answer", "choiceId": choice_id(&state), "selection": [{ "pick": "mode", "option": "pass" }] }),
-        );
+    fn r448_r5710000_the_answer_pass_lets_the_play_go_on_to_step_4_and_resolve() {
+        let (result, bolt, _) = drawn("r448-pass", false);
         let (after, events) = (&result.state, &result.events);
         assert_eq!(
             pluck(events, GameEventType::CardPlayed, "instanceId"),
@@ -727,29 +730,21 @@ mod r448_a_question_in_the_window_classic_4_palantirs_shape {
     }
 
     #[test]
-    fn r448_the_paused_window_survives_json_parse_json_stringify_state_and_answers_the_same_way() {
-        let (state, _, _) = paused("r448-json");
+    fn r448_r5710000_the_play_and_its_random_answer_are_the_same_from_json_parse_json_stringify_state() {
+        let (state, bolt, _) = ready("r448-json");
         let round: GameState =
             serde_json::from_value(serde_json::to_value(&state).expect("a state serializes"))
                 .expect("and parses");
         assert_eq!(round, state);
-        assert_eq!(hash_state(&round), hash_state(&state));
-        let answer: Action = json_as(json!({
-            "type": "answer",
-            "choiceId": choice_id(&state),
-            "selection": [{ "pick": "mode", "option": "steal" }],
-            "playerId": "p2",
-            "nonce": "json-live",
-        }));
-        let live = reduce(&state, &answer);
-        let revived = reduce(&round, &answer);
+        let live = reduce(&state, &play_bolt(&bolt));
+        let revived = reduce(&round, &play_bolt(&bolt));
         assert_eq!(revived.error, None);
         assert_eq!(hash_state(&revived.state), hash_state(&live.state));
         assert_eq!(revived.events, live.events);
     }
 
     #[test]
-    fn r448_a_game_with_a_question_in_a_window_replays_from_its_log_to_the_same_hash() {
+    fn r448_r5710000_a_game_with_a_question_in_a_window_replays_from_its_log_to_the_same_hash() {
         let seed = "r448-fold";
         let deck_one: Vec<String> = std::iter::once(PA.q_bolt.id.clone())
             .chain(vanilla_deck(DECK_SIZE - 1, 1))
@@ -822,36 +817,14 @@ mod r448_a_question_in_the_window_classic_4_palantirs_shape {
             PlayerId::P1,
             json!({ "type": "play", "instanceId": bolt_id, "targets": [{ "pick": "hero", "player": "p2" }] }),
         );
-        assert_eq!(
-            state.pending.as_ref().map(|pending| pending.player_id),
-            Some(PlayerId::P2)
-        );
-        let paused_hash = hash_state(&state);
-        let choice = choice_id(&state);
-        step(
-            &mut state,
-            &mut log,
-            PlayerId::P2,
-            json!({ "type": "answer", "choiceId": choice, "selection": [{ "pick": "mode", "option": "steal" }] }),
-        );
-        assert!(
-            state
-                .players
-                .p2
-                .hand
-                .iter()
-                .any(|card| Some(&card.id) == bolt.as_ref().map(|held| &held.id))
-        );
+        assert_eq!(state.pending, None);
+        assert_eq!(log.last().map(|action| action.player_id), Some(PlayerId::P1));
 
         let replayed = fold(&json_as(
             json!({ "seed": seed, "decks": [deck_one, deck_two], "log": log }),
         ));
         assert!(replayed.errors.is_empty());
         assert_eq!(hash_state(&replayed.state), hash_state(&state));
-        let partial = fold(&json_as(
-            json!({ "seed": seed, "decks": [deck_one, deck_two], "log": &log[..log.len() - 1] }),
-        ));
-        assert_eq!(hash_state(&partial.state), paused_hash);
     }
 }
 
@@ -882,8 +855,12 @@ mod r448_r97_r227_a_card_being_set_face_down_is_its_players_alone_while_it_waits
         let (state, trap) = setting("r448-hidden", &PA.hidden_field_trap.id);
         assert_eq!(
             state.pending.as_ref().map(|pending| pending.player_id),
-            Some(PlayerId::P2)
+            Some(PlayerId::P1)
         );
+        let round: GameState =
+            serde_json::from_value(serde_json::to_value(&state).expect("a state serializes"))
+                .expect("and parses");
+        assert_eq!(round, state, "the waiting window survives a JSON round trip");
 
         let theirs = view_for(&state, PlayerId::P2);
         assert_eq!(
@@ -937,7 +914,7 @@ mod r448_r97_r227_a_card_being_set_face_down_is_its_players_alone_while_it_waits
             .unwrap_or_default();
         let after = reduce_ok(
             &state,
-            PlayerId::P2,
+            PlayerId::P1,
             json!({ "type": "answer", "choiceId": choice, "selection": [{ "pick": "mode", "option": "noted" }] }),
         )
         .state;

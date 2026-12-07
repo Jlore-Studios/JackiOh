@@ -251,7 +251,7 @@ mod r44_section_8_96_the_ai_answers_every_question_of_the_turn_it_plays {
     use super::*;
 
     #[test]
-    fn r117_r44_r113_a_card_the_ai_played_resolves_its_cry_on_that_turn_after_the_other_players_trap_asked_about_the_play()
+    fn r117_r44_r113_r5710000_a_card_the_ai_played_resolves_its_cry_on_that_turn_after_the_other_players_trap_asked_about_the_play()
      {
         jackioh_cards::register_all();
         // p2's My Pawn cancels p1's lethal Tempo Timmy and hands over to the AI (R44), which plays
@@ -268,22 +268,20 @@ mod r44_section_8_96_the_ai_answers_every_question_of_the_turn_it_plays {
         }));
         asking_trap(&mut s, "edge-r7-asker", None);
         place_fixture(&mut s, "edge-r7-asker", PlayerId::P2, Row::Backrow, 2);
-        let turn = s.state().turn;
 
         s.attack(TEMPO_TIMMY, "hero");
-        assert!(s.state().players.p1.ai_turn);
-        assert_eq!(
-            s.state().pending.as_ref().map(|pending| pending.prompt.as_str()),
-            Some("edge-r7-asker: asked"),
-            "p2's trap asks about the AI's Scarab"
-        );
-        assert_eq!(s.state().turn, turn);
 
-        s.answer(json!("ok"));
-
-        // §10.3: the trap resolves fully, then the play goes on to step 5 (§10.5) before anything owed
-        // behind it (R113, R117): the Discover opens before the AI turn ends.
+        // p2's trap's answer is drawn in the attack (R5710000); the play then goes on to step 5 (R113, R117).
         let events = s.last_events();
+        let p2_answered = find_index(events, |event| {
+            matches!(
+                event,
+                GameEvent::PromptAnswered {
+                    player: PlayerId::P2,
+                    ..
+                }
+            )
+        });
         let discover = find_index(events, |event| {
             matches!(
                 event,
@@ -294,7 +292,11 @@ mod r44_section_8_96_the_ai_answers_every_question_of_the_turn_it_plays {
             )
         });
         let ended = find_index(events, |event| event.event_type() == GameEventType::TurnEnded);
-        assert!(discover >= 0, "the Scarab's Discover opens once p2 has answered");
+        assert!(p2_answered >= 0, "p2's trap asked about the AI's Scarab");
+        assert!(
+            discover > p2_answered,
+            "the Scarab's Discover opens once p2's answer is drawn"
+        );
         assert!(
             ended == -1 || discover < ended,
             "the Scarab's Cry resolves before p1's turn ends"
@@ -309,7 +311,8 @@ mod r44_section_8_96_the_ai_answers_every_question_of_the_turn_it_plays {
     }
 
     #[test]
-    fn r44_r152_a_question_of_the_locked_out_players_that_opens_during_the_ai_turn_is_the_ais_to_answer() {
+    fn r44_r152_r5710000_a_question_of_the_locked_out_players_that_opens_during_the_ai_turn_is_the_ais_to_answer()
+     {
         jackioh_cards::register_all();
         let mut s = scenario(json!({
             "seed": "edge-r7-lock-b",
@@ -352,14 +355,6 @@ mod r44_section_8_96_the_ai_answers_every_question_of_the_turn_it_plays {
         place_fixture(&mut s, "edge-r7-killer", PlayerId::P2, Row::Backrow, 2);
 
         s.attack(TEMPO_TIMMY, "hero");
-        assert!(s.state().players.p1.ai_turn);
-        assert_eq!(
-            s.state().pending.as_ref().map(|pending| pending.prompt.as_str()),
-            Some("edge-r7-killer: asked"),
-            "p2's trap asks about the AI's Mr. Vanilla"
-        );
-
-        s.answer(json!("ok"));
         s.expect_in_zone(&dying, "graveyard");
 
         // §8 #96, §10.7, R44: the AI answers prompts from `legalActions` while p1 is locked out.

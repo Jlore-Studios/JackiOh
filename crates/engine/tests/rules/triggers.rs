@@ -7,7 +7,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{
     Bench, act, act_result, both, events_of_type, hand_ids, in_hand, new_game, put, round_trip, set_library,
-    slot,
+    slot, types_of,
 };
 use crate::rules::fixtures::scripts::double_edge;
 
@@ -344,10 +344,6 @@ fn cost_paid_of_plays(events: &[GameEvent]) -> Vec<i32> {
         .collect()
 }
 
-fn prompt_is_open(error: Option<&str>) -> bool {
-    error.is_some_and(|text| text.contains("a prompt is open"))
-}
-
 mod events_triggers_and_the_s10_3_resolution_loop_m3_t2 {
     use super::*;
 
@@ -607,7 +603,7 @@ mod events_triggers_and_the_s10_3_resolution_loop_m3_t2 {
     }
 
     #[test]
-    fn r118_pauses_the_opponents_action_until_the_traps_prompt_is_answered_without_eating_the_cry_s10_3() {
+    fn r118_r5710000_the_traps_prompt_is_drawn_inside_the_opponents_action_without_eating_the_cry_s10_3() {
         let mut state = playing("trap-prompt-blocks-action");
         put(
             &mut state,
@@ -628,37 +624,12 @@ mod events_triggers_and_the_s10_3_resolution_loop_m3_t2 {
         assert_eq!(played.error, None);
 
         // p2's trap pauses §10.5 between step 4's `summoned` and step 5's Cry, answering the play first
-        // (§10.3, R17).
-        let mut paused = played.state;
-        assert_eq!(paused.pending.as_ref().map(|p| p.player_id), Some(PlayerId::P2));
-        assert!(notes(&paused).is_empty());
-        assert!(prompt_is_open(
-            act_result(&paused, json!({ "type": "endTurn", "playerId": "p1" }))
-                .error
-                .as_deref()
-        ));
-        let another = hand_card(&mut paused, &crier().id, PlayerId::P1).id;
-        assert!(prompt_is_open(
-            act_result(
-                &paused,
-                json!({ "type": "play", "instanceId": another, "playerId": "p1" }),
-            )
-            .error
-            .as_deref()
-        ));
-
-        // Once p2 answers, the trap's continuation runs, then the play: the Cry fires once (§10.5 step 5, R1,
-        // R113).
-        let choice_id = paused.pending.as_ref().map(|p| p.id.clone()).unwrap_or_default();
-        let answered = act(
-            &paused,
-            json!({
-                "type": "answer",
-                "choiceId": choice_id,
-                "selection": [{ "pick": "none" }],
-                "playerId": "p2",
-            }),
-        );
+        // (§10.3, R17); p2's answer is drawn inside p1's play (R5710000).
+        // The trap's continuation, then the play: one Cry (§10.5, R113).
+        let order = types_of(&played.events);
+        let at = |kind: GameEventType| order.iter().position(|seen| *seen == kind);
+        assert!(at(GameEventType::Summoned) < at(GameEventType::PromptAnswered));
+        let answered = played.state;
         assert!(answered.pending.is_none());
         assert_eq!(notes(&answered), strings(&["answered", "cry"]));
         assert!(answered.work.is_empty());

@@ -336,3 +336,23 @@ describe("#5013 the game's words in the display face", () => {
     });
   }
 });
+
+/** #5748: iOS Safari zooms into a focused field under 16 px and stays zoomed, so the search fields a phone or a finger meets are --type-lg there. */
+const NO_ZOOM_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  "game/deckbuilder/deckbuilder.css": [".db-search", ".db-sort-select"],
+  "routes/stats.css": [".stats-search-input"],
+};
+
+describe("#5748 the search fields a touch screen focuses are 16 px, the size under which iOS zooms in", () => {
+  for (const [path, selectors] of Object.entries(NO_ZOOM_FIELDS)) {
+    it(`#5748 ${path} sets ${selectors.join(" and ")} to --type-lg under a coarse pointer`, () => {
+      const parsed = sheet(path);
+      for (const selector of selectors) {
+        const touch = parsed.rules.filter(
+          (rule) => rule.media?.includes("(pointer: coarse)") === true && rule.selectors.some((s) => normSelector(s) === selector),
+        );
+        expect(touch.map((rule) => rule.decls.get("font-size")), selector).toContain("var(--type-lg)");
+      }
+    });
+  }
+});

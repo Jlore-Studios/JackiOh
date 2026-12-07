@@ -502,6 +502,9 @@ pub struct EvalWeights {
     /// without Rush or Charge none, and one with Rush but no Charge none on the hero. `face_threat`'s
     /// end-of-turn read, `could_attack_next_turn`, `can_swing` and `unit_worth` are untouched.
     pub frozen_sick_before_swing: bool,
+    /// R5745000, #5745: whether `can_swing` and `face_threat` read a unit its own text keeps summoning sick
+    /// (`stays_sick`, R5237004) as sick on its controller's next turn too (`kept_sick_bars`).
+    pub kept_sick_read: bool,
     /// R3550001, R3560007, #3909: whether `face_threat` and `damage_past_taunts_with` read the two static
     /// attack flags the engine applies outside the plain Taunt walk. A unit that can only attack the Unit
     /// directly across (S+ #37 Scorch) never may hit a hero, so `face_threat` asks `attack_restriction` of
@@ -816,6 +819,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     brittle_crumbles_before_swing: true,
     affliction_kills_before_swing: true,
     frozen_sick_before_swing: true,
+    // #5745: unscreened (training/improve.md, A screen): only Old Grum is kept sick, so a deal screen would
+    // decide no deals; tests/ai/kept_sick.rs settles it.
+    kept_sick_read: true,
     static_attack_flags_read: true,
     best_attack_order_past_taunts: true,
     exile_on_damage_read: true,
@@ -1184,6 +1190,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     brittle_crumbles_before_swing: false,
     affliction_kills_before_swing: false,
     frozen_sick_before_swing: false,
+    kept_sick_read: false,
     static_attack_flags_read: false,
     best_attack_order_past_taunts: false,
     exile_on_damage_read: false,

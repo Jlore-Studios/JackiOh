@@ -2223,10 +2223,10 @@ fn the_liveness_checker_fails_a_game_waiting_on_the_ceiling_alone() {
 }
 
 /// Invariant 6's probe meets #4848's board: p1's Mr. Vanilla attacks into p2's face-down S #22 Gatinsir, whose
-/// two Phalanxes' Cries ask p2 four Discovers on p1's turn (R2176000). Silent, each has a clock of its own
-/// (R4848000), so the probe finds the table moving on; with one clock per seat, the second had none.
+/// two Phalanxes' Cries once asked p2 four Discovers on p1's turn (R2176000, R4848000). They are answered at
+/// random inside the attack now (R5710000), so the silent probe finds p1's turn moving on and p2 asked nothing.
 #[test]
-fn r4848000_the_silent_probe_passes_a_chain_of_questions_for_the_seat_not_on_turn() {
+fn r5710000_the_silent_probe_meets_a_board_that_once_asked_the_seat_not_on_turn_and_finds_nothing_asked() {
     use jackioh_engine::testkit::{cursor_where, json, scenario};
     const GATINSIR: &str = "stinkyscape-022";
     const MR_VANILLA: &str = "core-008";
@@ -2235,7 +2235,13 @@ fn r4848000_the_silent_probe_passes_a_chain_of_questions_for_the_seat_not_on_tur
     let mut built = scenario(json!({
         "seed": "host-fuzz-silent-probe",
         "active": "p1",
-        "p1": { "field": [{ "def": MR_VANILLA, "lane": 1 }], "library": filler },
+        "p1": {
+            "field": [{ "def": MR_VANILLA, "lane": 1 }],
+            // A card p1 can still play keeps its turn going past the attack (R82).
+            "hand": [MR_VANILLA],
+            "mana": 10,
+            "library": filler,
+        },
         "p2": { "backrow": [{ "def": GATINSIR, "lane": 5 }], "library": filler },
     }));
     // Gatinsir's 30% roll is the match rng's next draw: the cursor is put where it reveals.
@@ -2284,13 +2290,25 @@ fn r4848000_the_silent_probe_passes_a_chain_of_questions_for_the_seat_not_on_tur
     );
     play_out(&mut host, &mut timers, outputs, EPOCH);
     let game = host.game();
+    let phalanxes = game.players[P2]
+        .units
+        .iter()
+        .flatten()
+        .flatten()
+        // Its Weapons fuse into it (R77), so the Phalanx's definition is named inside the fused one.
+        .filter(|card| card.def_id.contains("stinkyscape-082"))
+        .count();
+    assert_eq!(
+        phalanxes, 2,
+        "PREMISE: Gatinsir revealed and summoned its Phalanxes"
+    );
     assert_eq!(
         (
             game.active,
             game.pending.as_ref().map(|pending| pending.player_id)
         ),
-        (P1, Some(P2)),
-        "PREMISE: Gatinsir revealed and its Phalanxes ask p2 on p1's turn"
+        (P1, None),
+        "R5710000: Gatinsir revealed and its Phalanxes asked p2 nothing on p1's turn"
     );
     assert_eq!(check_silent(&host, &timers, EPOCH), Ok(()));
 }

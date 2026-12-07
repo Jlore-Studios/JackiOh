@@ -1038,10 +1038,11 @@ async fn begin_game(
     host_id: String,
 ) -> Result<(Option<String>, Option<String>), ApiError> {
     let app = &app;
-    let others_word = if two_v_two(&lobby) {
-        "A player is playing another game right now."
-    } else {
-        "Your opponent is playing another game right now."
+    // The sentence a refusal for someone other than the host reads: a duel's other seat is the opponent, a co-op guest the teammate, a 2v2's others a player (R3730002, R3731000).
+    let others_word = match lobby.settings {
+        LobbySettings::Duel { .. } => "Your opponent is playing another game right now.",
+        LobbySettings::Coop { .. } => "Your teammate is playing another game right now.",
+        LobbySettings::TwoVTwo => "A player is playing another game right now.",
     };
     let refusal = |taken: &Taken| {
         if taken.profile == host_id {
