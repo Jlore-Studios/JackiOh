@@ -1148,3 +1148,27 @@ mod r190_rate_limit_address {
         );
     }
 }
+
+/// #2629 §3: the server's own answers carry `nosniff` and name no server software, a 404 and an
+/// answer from a route alike.
+#[tokio::test(start_paused = true)]
+async fn every_answer_says_nosniff_and_names_no_server() {
+    let server = server_from(&test_env()).await;
+    for path in ["/api/queue/population", "/api/no-such-route"] {
+        let response = server
+            .router
+            .clone()
+            .oneshot(request("GET", path, &[], Body::empty()))
+            .await
+            .expect("the router always answers");
+        assert_eq!(
+            response
+                .headers()
+                .get("x-content-type-options")
+                .map(HeaderValue::as_bytes),
+            Some(&b"nosniff"[..]),
+            "{path}"
+        );
+        assert!(response.headers().get("server").is_none(), "{path}");
+    }
+}

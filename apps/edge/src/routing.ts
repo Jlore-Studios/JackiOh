@@ -157,6 +157,9 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = Object.freeze(
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  // #2629: the static files' isolation from other sites' windows and pages.
+  "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+  "Cross-Origin-Resource-Policy": "same-origin",
 });
 
 /** #4297: sets `SECURITY_HEADERS` on a Worker-synthesized answer's headers. */
