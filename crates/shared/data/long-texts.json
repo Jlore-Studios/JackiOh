@@ -806,6 +806,267 @@
       "base": {
         "en": "X is the number this was summoned with; a copy of it has none. Its keywords read X, not its stats, and add up: with X at least 4, it has Rush; at least 8, also Divine Shield; at least 12, First Strike; at least 16, Cleave; at least 20, Lifesteal; at least 30, Indestructible."
       }
+    },
+    "stinkyscape-011-1": {
+      "base": {
+        "en": "Deal {damage} damage to any Unit or hero and Freeze it. A hero is never Frozen."
+      },
+      "radiant": {
+        "en": "Deal {damage} damage to any Unit or hero and to each Unit beside it on its side, then Freeze the target alone. A hero is never Frozen."
+      }
+    },
+    "stinkyscape-016": {
+      "base": {
+        "en": "Animated.\nThe first Unit you play onto this is Equipped into it.\nAt the end of each of your turns, this gains {keywords|random combat keyword|random combat keywords}.\nOnce it has 12 different keywords, it becomes Radiant."
+      },
+      "radiant": {
+        "en": "Indestructible, Animated.\nThe first Unit you play onto this is Equipped into it.\nAt the end of each of your turns, this gains {keywords|random combat keyword|random combat keywords}."
+      }
+    },
+    "stinkyscape-018-1": {
+      "base": {
+        "en": "Indestructible.\nAt the start of each of your turns, before you draw, this votes to remove you if your opponent has more Units than you. Once three different cards have voted to remove you in the same turn, you lose the game.\nActivate: Give each of your Units {keywords|random combat keyword|random combat keywords}."
+      }
+    },
+    "stinkyscape-018-2": {
+      "base": {
+        "en": "Indestructible.\nAt the start of each of your turns, before you draw, this votes to remove you if your hero has less than half its starting health. Once three different cards have voted to remove you in the same turn, you lose the game.\nActivate: Add a copy of the last card you played to your hand. It costs ({surcharge}) more. If you have played no card yet, nothing happens."
+      },
+      "radiant": {
+        "en": "Indestructible.\nAt the start of each of your turns, before you draw, this votes to remove you if your hero has less than half its starting health. Once three different cards have voted to remove you in the same turn, you lose the game.\nActivate: Add a Radiant copy of the last card you played to your hand. It costs ({surcharge}) more. If you have played no card yet, nothing happens."
+      }
+    },
+    "stinkyscape-018-3": {
+      "base": {
+        "en": "Indestructible.\nAt the start of each of your turns, before you draw, this votes to remove you if you Floated on your last turn. Once three different cards have voted to remove you in the same turn, you lose the game.\nActivate: Allure a random enemy Unit."
+      },
+      "radiant": {
+        "en": "Indestructible.\nAt the start of each of your turns, before you draw, this votes to remove you if you Floated on your last turn. Once three different cards have voted to remove you in the same turn, you lose the game.\nActivate: Allure a random enemy Unit and a random Unit card in your opponent's hand."
+      }
+    },
+    "stinkyscape-026": {
+      "base": {
+        "en": "Tribute 2.\nCry: Choose one: summon a University; or this gains \"At the end of each of your turns, summon 2 random Starship Pieces\" for as long as it stays on the field."
+      },
+      "radiant": {
+        "en": "Tribute 2.\nCry: Choose one: summon a Radiant University; or this gains \"At the end of each of your turns, summon 2 random Radiant Starship Pieces\" for as long as it stays on the field."
+      }
+    },
+    "stinkyscape-039": {
+      "base": {
+        "en": "Brittle 4.\nAt the end of each of your turns, add a Narcor to your hand.\nActivate: Discard a Narcor from your hand to lower this card's Brittle by 1. It is offered only while you hold a Narcor.\nDeath: If Brittle destroyed this, then for the rest of the game, at the end of each of your turns, starting with the turn it died on, add two Narcors to your hand."
+      },
+      "radiant": {
+        "en": "Brittle 4.\nAt the end of each of your turns, add a Red Narcor to your hand.\nActivate: Discard a Narcor or a Red Narcor from your hand to lower this card's Brittle by 1. It is offered only while you hold one.\nDeath: If Brittle destroyed this, then for the rest of the game, at the end of each of your turns, starting with the turn it died on, add two Red Narcors to your hand."
+      }
+    },
+    "stinkyscape-040": {
+      "base": {
+        "en": "Starship Piece.\nCry: Place {counters|Plague Counter|Plague Counters} on one permanent you choose, on either side, this one included. Only counters on this count for it.\nAt the end of each of your turns, deal {damage} damage for each Plague Counter on this to the enemy hero and to every enemy Unit, each as one hit."
+      }
+    },
+    "stinkyscape-043": {
+      "base": {
+        "en": "Starship Piece.\nAt the end of each of your turns, heal your hero and each of your Units, this one included, by {heal}."
+      }
+    },
+    "stinkyscape-046": {
+      "base": {
+        "en": "Aura: The AI plays the first 3 actions, plays and attacks, of each of your turns; then the turn is yours.\nAt the end of each of your turns, summon 1 or 2 Drone Interceptors: 2 one time in three, otherwise 1."
+      },
+      "radiant": {
+        "en": "Aura: The AI plays the first 3 actions, plays and attacks, of each of your turns; then the turn is yours.\nAt the end of each of your turns, summon 1 or 2 Radiant Drone Interceptors: 2 one time in three, otherwise 1."
+      }
+    },
+    "stinkyscape-047": {
+      "base": {
+        "en": "Brittle 3.\nAura: The AI plays each of your turns for you, from its start.\nAt the end of each of your turns, summon a Drone Corvette."
+      },
+      "radiant": {
+        "en": "Brittle 3.\nAura: The AI plays each of your turns for you, from its start.\nAt the end of each of your turns, summon a Radiant Drone Corvette."
+      }
+    },
+    "stinkyscape-050": {
+      "base": {
+        "en": "Starship Piece.\nActivate: Deal {damage} damage to an enemy Unit and to each Unit beside it (Cleave), ignoring their Armor (Pierce). After you use it, it can't be used on your next turn."
+      }
+    },
+    "stinkyscape-054": {
+      "base": {
+        "en": "Starship Piece.\nActivate: Deal {damage} damage to an enemy Unit and to each Unit beside it (Cleave), ignoring their Armor (Pierce). After you use it, it can't be used on your next turn."
+      }
+    },
+    "stinkyscape-058": {
+      "base": {
+        "en": "Starship Piece.\nActivate: Deal {damage} damage to an enemy Unit and to each Unit beside it (Cleave), ignoring their Armor (Pierce). After you use it, it can't be used on your next turn."
+      }
+    },
+    "stinkyscape-062": {
+      "base": {
+        "en": "Starship Piece.\nActivate: Add a random Stinkyscape Resource to your hand. After you use it, it can't be used on your next turn."
+      },
+      "radiant": {
+        "en": "Starship Piece.\nActivate: Add a random Radiant Stinkyscape Resource to your hand. After you use it, it can't be used on your next turn."
+      }
+    },
+    "stinkyscape-067": {
+      "base": {
+        "en": "Starship Piece.\nAt the start of each of your turns, before you draw, add a random Stinkyscape Resource to your hand."
+      },
+      "radiant": {
+        "en": "Starship Piece.\nAt the start of each of your turns, before you draw, add a random Radiant Stinkyscape Resource to your hand."
+      }
+    },
+    "stinkyscape-099": {
+      "base": {
+        "en": "Destroy a Unit on either side whose Attack is less than {per}X, where X is the mana you pay for this."
+      },
+      "radiant": {
+        "en": "Destroy a Unit on either side whose Attack is less than {per}X, where X is the mana you pay for this. The Units adjacent to it in its row die with it, whatever their Attack."
+      }
+    },
+    "stinkyscape-107": {
+      "base": {
+        "en": "Starship Piece, Ranged.\nAt the start of each of your turns, before you draw, this gains +{attackGain} Attack, for good."
+      }
+    },
+    "stinkyscape-109": {
+      "base": {
+        "en": "Tribute 3.\nEach time you Float while this is in your hand, its Tribute requirement goes down by 1, never below 0.\nCry: Cast a random BUSTED card for free, picked from every set, single-player sets and past versions included, never this card. Its targets and choices are random."
+      },
+      "radiant": {
+        "en": "Tribute 3.\nEach time you Float while this is in your hand, its Tribute requirement goes down by 1, never below 0.\nCry: Discover a Radiant BUSTED card, picked from every set, single-player sets and past versions included, never this card, and cast it for free, making its choices yourself."
+      }
+    },
+    "stinkyscape-110": {
+      "base": {
+        "en": "Cry: Duo with a permanent you control, face-up or face-down: at the start of your next turn it becomes Radiant, unless it has left the field by then."
+      },
+      "radiant": {
+        "en": "Cry: Squad with every permanent you control that is not Dormant: at the start of your next turn, each of them still on the field becomes Radiant."
+      }
+    },
+    "stinkyscape-112": {
+      "base": {
+        "en": "When this dies, it is summoned again from your graveyard at Stage 1, and its resume is exiled.\nStage 1, Upload Resume: Activate this to send a card from your hand in as your resume; it is set aside beneath this card. You hear back after 1 to 2 of your turns, and Stage 2 opens.\nStage 2, The Interview: one of three goals, drawn at random: play a card that costs the same as your resume; play 2 cards of different costs in one turn; or take or deal 8 or more damage in one hit. Reward: your resume returns to your hand, Buffed {buffs|time|times}, and costs (0); with a full hand, it burns.\nStage 3, The Offer: Activate this and choose one: accept the offer, and from your next turn on, while this stays on the field, add a Paycheck to your hand at the start of each of your turns; or send in another application, going back to Stage 1 with every reward tripled, up to nine times the first."
+      },
+      "radiant": {
+        "en": "Lucky 1: the wait is rolled twice and the shorter one is kept.\nWhen this dies, it is summoned again from your graveyard at Stage 1, and its resume is exiled.\nStage 1, Upload Resume: Activate this to send a card from your hand in as your resume; it is set aside beneath this card. You hear back after 1 to 2 of your turns, and Stage 2 opens.\nStage 2, The Interview: one of three goals, drawn at random: play a card that costs the same as your resume; play 2 cards of different costs in one turn; or take or deal 8 or more damage in one hit. Reward: your resume returns to your hand, Buffed {buffs|time|times}, and costs (0); with a full hand, it burns.\nStage 3, The Offer: Activate this and choose one: accept the offer, and from your next turn on, while this stays on the field, add a Paycheck to your hand at the start of each of your turns; or send in another application, going back to Stage 1 with every reward tripled, up to nine times the first."
+      }
+    },
+    "stinkyscape-120": {
+      "base": {
+        "en": "Units on both sides attack each other in random pairs, allies included, each attack its own combat, until one Unit or none is left, no Unit can attack another, or 20 attacks have been made. Heroes are never attacked.\nAt the start of your next turn, gain {mana} extra mana."
+      }
+    },
+    "stinkyscape-126": {
+      "base": {
+        "en": "For the rest of the game, whatever becomes of this card, at the start of each of your turns, before you draw, add {cards|random Starship Piece|random Starship Pieces} to your hand. With a full hand, they burn."
+      },
+      "radiant": {
+        "en": "For the rest of the game, whatever becomes of this card, at the start of each of your turns, before you draw, add {cards|random Radiant Starship Piece|random Radiant Starship Pieces} to your hand. Each costs ({discount}) less. With a full hand, they burn."
+      }
+    },
+    "stinkyscape-127": {
+      "base": {
+        "en": "At the end of each of your turns, this attacks a random enemy it is able to attack, the enemy hero or an enemy Unit, ignoring its position, summoning sickness and Taunt. The target strikes back.\nEmbiggened (+1): Starship Piece."
+      }
+    },
+    "stinkyscape-129": {
+      "base": {
+        "en": "At the end of each of your turns, deal damage equal to this Unit's Attack, split one point at a time among random enemies, the enemy hero and enemy Units.\nEmbiggened (+1): Starship Piece."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, deal damage equal to twice this Unit's Attack, split one point at a time among random enemies, the enemy hero and enemy Units.\nEmbiggened (+1): Starship Piece."
+      }
+    },
+    "stinkyscape-144": {
+      "base": {
+        "en": "Tradable, Flashback.\nReveals when one of your Starship Pieces dies and fuses into your Dormant Starship: your next Starship launch costs (0)."
+      },
+      "radiant": {
+        "en": "Tradable, Flashback.\nReveals when one of your Starship Pieces dies and fuses into your Dormant Starship: summon that Starship Piece from your graveyard, then your next Starship launch costs (0)."
+      }
+    },
+    "stinkyscape-147-2": {
+      "base": {
+        "en": "Aura: During each of your turns, an AI marks the cards in your hand it judges optimal to play.\nAt the start of each of your turns, before you draw, the AI picks the best card for you from every non-token card of every released set, other than Wardrum Blob, and casts it for free, with you making its choices."
+      },
+      "radiant": {
+        "en": "Aura: During each of your turns, an AI marks the cards in your hand it judges optimal to play.\nAt the start of each of your turns, before you draw, the AI picks the best Radiant card for you from every non-token card of every released set, other than Wardrum Blob, and casts it Radiant for free, with you making its choices."
+      }
+    },
+    "stinkyscape-154": {
+      "base": {
+        "en": "Roll a 100-sided die. If it lands on 67, add one of every Terminus card to your hand. They cost (0).\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns.\nEmbiggened (+1): This also gains Lucky +1 for good, counted in that roll."
+      },
+      "radiant": {
+        "en": "Roll an 80-sided die twice. If either lands on 67, add one of every Terminus card to your hand. They cost (0).\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns.\nEmbiggened (+1): This also gains Lucky +1 for good, counted in that roll."
+      }
+    },
+    "stinkyscape-169": {
+      "base": {
+        "en": "Can't attack, Can't Defend.\nWhen this dies, you gain {resources|random Stinkyscape Resource|random Stinkyscape Resources}, added to your hand.\nActivate: Your hero takes {selfDamage} damage, then you Tribute this, so it dies and you gain its Resources."
+      },
+      "radiant": {
+        "en": "Can't attack, Can't Defend.\nWhen this dies, you gain {resources|random Radiant Stinkyscape Resource|random Radiant Stinkyscape Resources}, added to your hand.\nActivate: Tribute this, so it dies and you gain its Resources. Your hero takes no damage."
+      }
+    },
+    "stinkyscape-170": {
+      "base": {
+        "en": "Can't attack, Can't Defend.\nWhen this dies, you gain {resources|random Stinkyscape Resource|random Stinkyscape Resources}, added to your hand.\nActivate: Your hero takes {selfDamage} damage, then you Tribute this, so it dies and you gain its Resources."
+      },
+      "radiant": {
+        "en": "Can't attack, Can't Defend.\nWhen this dies, you gain {resources|random Radiant Stinkyscape Resource|random Radiant Stinkyscape Resources}, added to your hand.\nActivate: Tribute this, so it dies and you gain its Resources. Your hero takes no damage."
+      }
+    },
+    "stinkyscape-171": {
+      "base": {
+        "en": "Can't attack, Can't Defend.\nWhen this dies, you gain {resources|random Stinkyscape Resource|random Stinkyscape Resources}, added to your hand.\nActivate: Your hero takes {selfDamage} damage, then you Tribute this, so it dies and you gain its Resources."
+      },
+      "radiant": {
+        "en": "Can't attack, Can't Defend.\nWhen this dies, you gain {resources|random Radiant Stinkyscape Resource|random Radiant Stinkyscape Resources}, added to your hand.\nActivate: Tribute this, so it dies and you gain its Resources. Your hero takes no damage."
+      }
+    },
+    "stinkyscape-172": {
+      "base": {
+        "en": "Can't attack, Can't Defend.\nWhen this dies, you gain {resources|random Stinkyscape Resource|random Stinkyscape Resources}, added to your hand.\nActivate: Your hero takes {selfDamage} damage, then you Tribute this, so it dies and you gain its Resources."
+      },
+      "radiant": {
+        "en": "Can't attack, Can't Defend.\nWhen this dies, you gain {resources|random Radiant Stinkyscape Resource|random Radiant Stinkyscape Resources}, added to your hand.\nActivate: Tribute this, so it dies and you gain its Resources. Your hero takes no damage."
+      }
+    },
+    "stinkyscape-173": {
+      "base": {
+        "en": "Can't attack, Can't Defend.\nWhen this dies, add {spices|Spice|Spices} to your hand; with a full hand, the rest burn.\nActivate: Your hero takes {selfDamage} damage, then you Tribute this, so it dies and its Spices are added to your hand."
+      },
+      "radiant": {
+        "en": "Can't attack, Can't Defend.\nWhen this dies, add {spices|Radiant Spice|Radiant Spices} to your hand; with a full hand, the rest burn.\nActivate: Your hero takes {selfDamage} damage, then you Tribute this, so it dies and its Spices are added to your hand."
+      }
+    },
+    "stinkyscape-t-meltdown-layer": {
+      "base": {
+        "en": "Brittle 3, Charge, Windfury, Flying, Ranged, First Strike.\nAt the end of each of your turns, this takes {selfDamage} damage."
+      },
+      "radiant": {
+        "en": "Brittle 6, Charge, Windfury, Flying, Ranged, First Strike.\nAt the end of each of your turns, this takes {selfDamage} damage."
+      }
+    },
+    "stinkyscape-t-ai-05": {
+      "base": {
+        "en": "Your next Starship launch costs (1); with no Starship yet, the price waits for one. Draw a card."
+      },
+      "radiant": {
+        "en": "Your next Starship launch costs (0); with no Starship yet, the price waits for one. Draw 2 cards."
+      }
+    },
+    "stinkyscape-t-ai-08": {
+      "base": {
+        "en": "At the end of each of your turns, summon a Drone Interceptor. It gains Starship Piece."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, summon a Radiant Drone Interceptor. It gains Starship Piece."
+      }
     }
   }
 }
