@@ -2039,9 +2039,15 @@ fn r5693000_the_file_keeps_the_catalogs_order_set_by_set() {
     let owned = |ids: &[&str]| ids.iter().map(|id| (*id).to_string()).collect::<Vec<_>>();
     let found = long_text_order_problems(&owned(&["core-024", "classic-006", "core-031"]), catalog);
     assert_eq!(found.len(), 1, "{found:?}");
-    assert!(found[0].starts_with("core-031: a card of Core filed after classic-006"), "{found:?}");
+    assert!(
+        found[0].starts_with("core-031: a card of Core filed after classic-006"),
+        "{found:?}"
+    );
     assert_eq!(
-        long_text_order_problems(&owned(&["core-024", "core-999", "core-031", "classic-006"]), catalog),
+        long_text_order_problems(
+            &owned(&["core-024", "core-999", "core-031", "classic-006"]),
+            catalog
+        ),
         Vec::<String>::new()
     );
     assert_eq!(written_ids("{ \"texts\": [] }"), None);
