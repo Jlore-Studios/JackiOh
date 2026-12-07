@@ -8259,9 +8259,13 @@
     "what": "suggestions (tests) on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-07T06:58:05Z",
+    "at": "2026-12-07T07:05:58Z",
     "notes": [
-      "delivered review #5739 on claude-6 (run 47765128674): approved"
+      "started suggest on claude-6 (run 47769323913)",
+      "started suggest on claude-1 (run 47769442060)",
+      "started suggest on claude-1 (run 47769566157)",
+      "nothing more to start: nothing is queued",
+      "pruned 6 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -8967,7 +8971,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T06:58:05Z",
+  "loop_tick": "2026-12-07T07:05:58Z",
   "machine_disk": {
     "issue": null,
     "reading": {
