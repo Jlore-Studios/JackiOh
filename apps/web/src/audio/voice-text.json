@@ -4590,14 +4590,26 @@
       "death": "Drifted off. Permanently."
     },
     "stinkyscapeplus-003": {
-      "play": "Behold, the next step!",
+      "play": [
+        "Behold, the next step!",
+        "Perfection is a process."
+      ],
       "attack": "Improve yourself!",
-      "death": "Natural selection, apparently."
+      "death": [
+        "Natural selection, apparently.",
+        "Merely a prototype."
+      ]
     },
     "stinkyscapeplus-004": {
-      "play": "Every pack needs an alpha. I'll step up.",
+      "play": [
+        "Every pack needs an alpha. I'll step up.",
+        "Class, take your seats."
+      ],
       "attack": "Mouse bit my sister!",
-      "death": "I'll never see the Northern Lights."
+      "death": [
+        "I'll never see the Northern Lights.",
+        "A sharper me returns."
+      ]
     },
     "stinkyscapeplus-004-1": {
       "play": "Class is back. Mice to the front!",
@@ -4605,14 +4617,21 @@
       "death": "Office hours are over."
     },
     "stinkyscapeplus-005": {
-      "play": "Fresh fruit, fresh scheme.",
+      "play": [
+        "Fresh fruit, fresh scheme.",
+        "Blend it, sell it!"
+      ],
       "attack": "Squash the competition!",
-      "death": "My fruit stand! No!"
+      "death": [
+        "My fruit stand! No!",
+        "Who'll buy my pulp?"
+      ]
     },
     "stinkyscapeplus-006": {
       "play": "Care for a vintage?",
       "attack": "Uncultured swine!",
-      "death": "Corked. I've been corked."
+      "death": "Corked. I've been corked.",
+      "startOfTurn": "Today's selection, served."
     },
     "stinkyscapeplus-006-1": {
       "cast": "Cheers. Now hold the wall."
@@ -4621,29 +4640,42 @@
       "cast": "Who smelt it? I did."
     },
     "stinkyscapeplus-007": {
-      "play": "We're all in this together!",
+      "play": [
+        "We're all in this together!",
+        "Tie the knot!"
+      ],
       "attack": "Share the pain!",
-      "death": "The knot comes undone."
+      "death": [
+        "The knot comes undone.",
+        "Loose ends, everywhere."
+      ]
     },
     "stinkyscapeplus-008": {
       "play": "Assembly line, go!",
       "attack": "Drones, deploy!",
-      "death": "Line stopped."
+      "death": "Line stopped.",
+      "activate": "Drone dispatched."
     },
     "stinkyscapeplus-009": {
       "play": "Version four, now with more drones.",
       "attack": "Launch the swarm!",
-      "death": "Rolling back to version three."
+      "death": "Rolling back to version three.",
+      "activate": "Another drone, coming up."
     },
     "stinkyscapeplus-010": {
-      "play": "Version five. Fully loaded.",
+      "play": [
+        "Version five. Fully loaded.",
+        "The union approves."
+      ],
       "attack": "Interceptor, away!",
-      "death": "Reverting. Please wait."
+      "death": "Reverting. Please wait.",
+      "activate": "Next drone, please."
     },
     "stinkyscapeplus-011": {
       "play": "Powering up! Again!",
       "attack": "Zap zap!",
-      "death": "Battery low."
+      "death": "Battery low.",
+      "activate": "Full battery, baby!"
     },
     "stinkyscapeplus-012": {
       "play": "Bubble up!",
@@ -4653,17 +4685,20 @@
     "stinkyscapeplus-013": {
       "play": "Shields up, again.",
       "attack": "Not today.",
-      "death": "Out of spare bubbles."
+      "death": "Out of spare bubbles.",
+      "endOfTurn": "Fresh bubble, done."
     },
     "stinkyscapeplus-014": {
       "play": "Patching the hull, as usual.",
       "attack": "Tape it up!",
-      "death": "Hull's on its own."
+      "death": "Hull's on its own.",
+      "endOfTurn": "More tape. Always."
     },
     "stinkyscapeplus-015": {
       "play": "Mark two, now with warranty.",
       "attack": "Patch and smash!",
-      "death": "Subscription expired."
+      "death": "Subscription expired.",
+      "endOfTurn": "Good as new, darling."
     },
     "stinkyscapeplus-016": {
       "play": "Servos spinning, fingers crossed.",
@@ -4671,40 +4706,63 @@
       "death": "Servo's seized."
     },
     "stinkyscapeplus-017": {
-      "cast": "Blend it, don't bend it."
+      "cast": "Blend it, don't bend it.",
+      "entersHand": "Ooh, what's inside?"
     },
     "stinkyscapeplus-018": {
-      "cast": "Large, thick and ready to go."
+      "cast": "Large, thick and ready to go.",
+      "entersHand": "Extra large, extra fruity."
     },
     "stinkyscapeplus-019": {
       "play": "Be normal. Be boring.",
       "attack": "Plain it is!",
-      "death": "Reverting to factory settings."
+      "death": "Reverting to factory settings.",
+      "activate": "Sparkle removed. Next."
     },
     "stinkyscapeplus-020": {
-      "cast": "Roll the dice, ship the patch."
+      "cast": [
+        "Roll the dice, ship the patch.",
+        "Heads or tails, folks!",
+        "Patch notes incoming!"
+      ]
     },
     "stinkyscapeplus-021": {
       "play": "Shredder twelve. Lunch is cancelled.",
       "attack": "Shred it!",
-      "death": "Budget cuts got me."
+      "death": "Budget cuts got me.",
+      "endOfTurn": "Shred, then shred again."
     },
     "stinkyscapeplus-022": {
-      "cast": "Chill out, and grow big."
+      "cast": [
+        "Chill out, and grow big.",
+        "Shh. Stay frosty."
+      ]
     },
     "stinkyscapeplus-023": {
-      "cast": "Go big or go home!"
+      "cast": [
+        "Go big or go home!",
+        "Bigger! Even bigger!",
+        "The room's too small!"
+      ]
     },
     "stinkyscapeplus-024": {
-      "cast": "Spread the word. Spread everything."
+      "cast": [
+        "Spread the word. Spread everything.",
+        "Copies, copies, copies.",
+        "One becomes many, dearie."
+      ]
     },
     "stinkyscapeplus-025": {
       "play": "Hi! I'm harmless!",
       "attack": "Boop!",
-      "death": "Thanks for the stuff!"
+      "death": [
+        "Thanks for the stuff!",
+        "Finders keepers!"
+      ]
     },
     "stinkyscapeplus-026": {
-      "cast": "War never ends. Neither do invoices."
+      "cast": "War never ends. Neither do invoices.",
+      "delayed": "Fresh boots, marching in."
     },
     "stinkyscapeplus-026-1": {
       "play": "Reporting for duty, again.",
@@ -4714,7 +4772,8 @@
     "stinkyscapeplus-027": {
       "play": "Gargantuar here. Make room!",
       "attack": "Smash!",
-      "death": "Timber! Watch the lawn!"
+      "death": "Timber! Watch the lawn!",
+      "afterAttack": "Brr. Need a nap."
     },
     "stinkyscapeplus-027-1": {
       "play": "Wheee!",
@@ -4722,26 +4781,46 @@
       "death": "Splat."
     },
     "stinkyscapeplus-028": {
-      "cast": "Pop goes the zombie!"
+      "cast": [
+        "Pop goes the zombie!",
+        "Hear the little tune?"
+      ]
     },
     "stinkyscapeplus-029": {
       "play": "Back in the grind.",
       "attack": "Grind them down!",
-      "death": "Finally, some rest."
+      "death": "Finally, some rest.",
+      "activate": "Old soldiers never quit."
     },
     "stinkyscapeplus-030": {
-      "cast": "Yeah, I'm a war hero."
+      "cast": [
+        "Yeah, I'm a war hero.",
+        "Did I mention medals?"
+      ]
     },
     "stinkyscapeplus-031": {
-      "cast": "I know what you're holding."
+      "cast": [
+        "I know what you're holding.",
+        "Thanks for sharing."
+      ]
     },
     "stinkyscapeplus-032": {
-      "cast": "Watchu know about the Z patch?"
+      "cast": [
+        "Watchu know about the Z patch?",
+        "Patch drop, no cap!",
+        "Up, then down, bestie."
+      ]
     },
     "stinkyscapeplus-033": {
-      "play": "Things were better before.",
+      "play": [
+        "Things were better before.",
+        "Back to the past!"
+      ],
       "attack": "Back in my day!",
-      "death": "Progress got me."
+      "death": [
+        "Progress got me.",
+        "Kids these days."
+      ]
     },
     "stinkyscapeplus-034": {
       "play": "Let's bring back the classics.",
@@ -4751,7 +4830,8 @@
     "stinkyscapeplus-035": {
       "play": "Scatter online.",
       "attack": "Spray!",
-      "death": "Out of scrap."
+      "death": "Out of scrap.",
+      "activate": "Spray and pray."
     },
     "stinkyscapeplus-036": {
       "play": "Two barrels, one plan.",
@@ -4766,72 +4846,132 @@
     "stinkyscapeplus-038": {
       "play": "Arc ready. Stand close.",
       "attack": "Zap!",
-      "death": "Short circuit."
+      "death": "Short circuit.",
+      "activate": "Pass it along."
     },
     "stinkyscapeplus-039": {
-      "cast": "Two worlds, one very weird crossing."
+      "cast": [
+        "Two worlds, one very weird crossing.",
+        "Who invited the factory?"
+      ]
     },
     "stinkyscapeplus-040": {
-      "cast": "Hold still, I'll fix it."
+      "cast": "Hold still, I'll fix it.",
+      "endOfTurn": "All patched up, sweetie."
     },
     "stinkyscapeplus-041": {
-      "cast": "Everyone's fixed. You're welcome."
+      "cast": "Everyone's fixed. You're welcome.",
+      "endOfTurn": "On your feet, team!"
     },
     "stinkyscapeplus-042": {
-      "cast": "Field up. Nobody gets through."
+      "cast": [
+        "Field up. Nobody gets through.",
+        "Hands off, please."
+      ]
     },
     "stinkyscapeplus-043": {
-      "cast": "Not through me."
+      "cast": [
+        "Not through me.",
+        "Halt right there."
+      ]
     },
     "stinkyscapeplus-044": {
-      "cast": "Light it and run."
+      "cast": [
+        "Light it and run.",
+        "Don't shake it!"
+      ]
     },
     "stinkyscapeplus-045": {
-      "cast": "Hold on tight!"
+      "cast": [
+        "Hold on tight!",
+        "Zoom zoom zoom!",
+        "Can't stop now!",
+        "Faster than fast!"
+      ]
     },
     "stinkyscapeplus-046": {
-      "cast": "Now you see me. Mostly."
+      "cast": [
+        "Now you see me. Mostly.",
+        "Half here, half there.",
+        "Rent is due, elsewhere."
+      ]
     },
     "stinkyscapeplus-047": {
-      "cast": "Tough now, bendy later."
+      "cast": [
+        "Tough now, bendy later.",
+        "Bend, do not break.",
+        "Fashion is irrelevant."
+      ]
     },
     "stinkyscapeplus-048": {
-      "cast": "Handle with tongs. Big tongs."
+      "cast": [
+        "Handle with tongs. Big tongs.",
+        "Glowing gently. Probably fine.",
+        "Mind the green glow."
+      ]
     },
     "stinkyscapeplus-049": {
-      "cast": "Crystal clear. Aim true!"
+      "cast": [
+        "Crystal clear. Aim true!",
+        "Mind the glass, darling."
+      ]
     },
     "stinkyscapeplus-050": {
-      "cast": "Sharpened and ready!"
+      "cast": [
+        "Sharpened and ready!",
+        "Point made."
+      ]
     },
     "stinkyscapeplus-051": {
-      "cast": "Chains, hold them tight!"
+      "cast": "Chains, hold them tight!",
+      "delayed": "Wake up, little one."
     },
     "stinkyscapeplus-052": {
-      "cast": "Drill, baby, drill!"
+      "cast": [
+        "Drill, baby, drill!",
+        "Dig dig dig!",
+        "Noise complaint incoming!"
+      ],
+      "endOfTurn": "Rocks for days!"
     },
     "stinkyscapeplus-053": {
-      "cast": "Pew pew, ore's due!"
+      "cast": [
+        "Pew pew, ore's due!",
+        "Rock, meet laser."
+      ],
+      "endOfTurn": "Ore delivered."
     },
     "stinkyscapeplus-054": {
-      "cast": "Rattle, rattle, rock!"
+      "cast": "Rattle, rattle, rock!",
+      "endOfTurn": "Fresh rocks, boss."
     },
     "stinkyscapeplus-055": {
-      "cast": "Everything is under control. Mostly."
+      "cast": "Everything is under control. Mostly.",
+      "startOfTurn": "Output nominal.",
+      "endOfTurn": "Checking the gauges."
     },
     "stinkyscapeplus-056": {
-      "cast": "Brace for impact. Everyone, brace!"
+      "cast": [
+        "Brace for impact. Everyone, brace!",
+        "Ladies and gentlemen, ignition!",
+        "Power levels rising!",
+        "Here it comes, folks!"
+      ]
     },
     "stinkyscapeplus-057": {
-      "cast": "Weaving the threads of tomorrow."
+      "cast": "Weaving the threads of tomorrow.",
+      "endOfTurn": "Another scarf, finished."
     },
     "stinkyscapeplus-058": {
       "play": "Parcels incoming, mind the belt!",
       "attack": "Belt up!",
-      "death": "Delivery cancelled, sadly."
+      "death": "Delivery cancelled, sadly.",
+      "startOfTurn": "Parcel for you."
     },
     "stinkyscapeplus-059": {
-      "cast": "Packages away! Hold your hats!"
+      "cast": "Packages away! Hold your hats!",
+      "activate": "Loading the catapult!",
+      "delayed": "Special delivery, incoming!"
     },
     "stinkyscapeplus-060": {
       "play": "Which weapon is the shiniest?",
@@ -4839,7 +4979,10 @@
       "death": "Dropped my sword."
     },
     "stinkyscapeplus-061": {
-      "play": "Lunch is served. Sit down!",
+      "play": [
+        "Lunch is served. Sit down!",
+        "Who's hungry?"
+      ],
       "attack": "Eat first!",
       "death": "Out of garlic sauce."
     },
@@ -4847,71 +4990,124 @@
       "cast": "Shawarma for everyone!"
     },
     "stinkyscapeplus-062": {
-      "cast": "Faster, everyone, faster!"
+      "cast": [
+        "Faster, everyone, faster!",
+        "Hurry. Hurry now.",
+        "Overdrive engaged."
+      ]
     },
     "stinkyscapeplus-063": {
-      "cast": "Under the dome, move!"
+      "cast": [
+        "Under the dome, move!",
+        "Turn up the heat!",
+        "Order up, double time!"
+      ]
     },
     "stinkyscapeplus-064": {
-      "play": "Stand clear. I'm humming.",
+      "play": [
+        "Stand clear. I'm humming.",
+        "Humming intensifies."
+      ],
       "attack": "Bzzt!",
-      "death": "Fuse blown."
+      "death": "Fuse blown.",
+      "endOfTurn": "Feel the hum."
     },
     "stinkyscapeplus-065": {
-      "play": "Nobody gets past me.",
+      "play": [
+        "Nobody gets past me.",
+        "Rent's due, tenants."
+      ],
       "attack": "Shove!",
       "death": "Cracked at last."
     },
     "stinkyscapeplus-066": {
       "play": "Plastic, but make it fantastic.",
       "attack": "Bonk!",
-      "death": "Plastic fantastic, shattered."
+      "death": "Plastic fantastic, shattered.",
+      "endOfTurn": "Still undented."
     },
     "stinkyscapeplus-067": {
-      "play": "Here. Or maybe not.",
+      "play": [
+        "Here. Or maybe not.",
+        "Try and find me."
+      ],
       "attack": "Boop!",
       "death": "Phased out, finally."
     },
     "stinkyscapeplus-068": {
-      "cast": "I foresee a good draw."
+      "cast": [
+        "I foresee a good draw.",
+        "Pick another deck."
+      ]
     },
     "stinkyscapeplus-069": {
-      "cast": "Yum! Unknown flavour, unlocked."
+      "cast": [
+        "Yum! Unknown flavour, unlocked.",
+        "Tastes like purple!",
+        "Pairs well with regret."
+      ]
     },
     "stinkyscapeplus-069-1": {
       "cast": "Sweetness spreads to the right."
     },
     "stinkyscapeplus-070": {
-      "cast": "Berry nice to meet you!"
+      "cast": [
+        "Berry nice to meet you!",
+        "Floating, floating, floating.",
+        "Zero gravity snack!"
+      ]
     },
     "stinkyscapeplus-071": {
-      "cast": "Sign here. And here. And there."
+      "cast": [
+        "Sign here. And here. And there.",
+        "Read the fine print."
+      ]
     },
     "stinkyscapeplus-072": {
-      "play": "I saw this coming.",
+      "play": [
+        "I saw this coming.",
+        "Destiny, delivered."
+      ],
       "attack": "Told you so!",
-      "death": "Nobody saw that coming."
+      "death": [
+        "Nobody saw that coming.",
+        "Unforeseen. Impossible."
+      ],
+      "whenever": "As foretold."
     },
     "stinkyscapeplus-073": {
       "play": "Easy now. Easy.",
       "attack": "Splash!",
-      "death": "Gone with the tide."
+      "death": "Gone with the tide.",
+      "whenever": "Something stirs the pond."
     },
     "stinkyscapeplus-074": {
-      "play": "Make way for the stars!",
+      "play": [
+        "Make way for the stars!",
+        "The parade begins!"
+      ],
       "attack": "Stellar strike!",
       "death": "Fading to starlight."
     },
     "stinkyscapeplus-075": {
-      "play": "Exploring! Don't look at me.",
+      "play": [
+        "Exploring! Don't look at me.",
+        "Packs for everyone!"
+      ],
       "attack": "Onward!",
-      "death": "Lost in space. Again."
+      "death": [
+        "Lost in space. Again.",
+        "Unwrap my legacy."
+      ]
     },
     "stinkyscapeplus-075-1": {
       "cast": "Unwrap the galaxy!"
     },
     "stinkyscapeplus-076": {
-      "cast": "Ayy! Take me to your memes!"
+      "cast": [
+        "Ayy! Take me to your memes!",
+        "Came for the memes."
+      ]
     },
     "stinkyscapeplus-076-1": {
       "play": "Ayy lmao.",
@@ -4919,24 +5115,61 @@
       "death": "Beam me home."
     },
     "stinkyscapeplus-077": {
-      "cast": "Everything must go. Into me."
+      "cast": [
+        "Everything must go. Into me.",
+        "So very hungry.",
+        "Come closer. Closer.",
+        "Nothing escapes.",
+        "Swallowed whole."
+      ]
     },
     "stinkyscapeplus-078": {
-      "cast": "Cut. Clean. Done."
+      "cast": [
+        "Cut. Clean. Done.",
+        "The dream bleeds.",
+        "One clean cut.",
+        "Torn in two.",
+        "Red, all red."
+      ]
     },
     "stinkyscapeplus-079": {
-      "cast": "Just wait. The sea remembers."
+      "cast": [
+        "Just wait. The sea remembers.",
+        "The tide is patient.",
+        "Count the waves.",
+        "Listen to the shore."
+      ],
+      "delayed": "The sea takes all."
     },
     "stinkyscapeplus-080": {
-      "cast": "All ships, last voyage. Sail!"
+      "cast": [
+        "All ships, last voyage. Sail!",
+        "No return ticket.",
+        "Raise the anchors!",
+        "Forget the way home."
+      ],
+      "delayed": "Launch the next!"
     },
     "stinkyscapeplus-081": {
-      "play": "The end is near!",
+      "play": [
+        "The end is near!",
+        "Repent! Or don't."
+      ],
       "attack": "Doom!",
-      "death": "I did say so."
+      "death": [
+        "I did say so.",
+        "Early again, sadly."
+      ],
+      "startOfTurn": "Today is the day!"
     },
     "stinkyscapeplus-082": {
-      "cast": "Into the endless unknown!"
+      "cast": [
+        "Into the endless unknown!",
+        "Pack nothing.",
+        "Onward, forever.",
+        "Who needs luggage?"
+      ],
+      "delayed": "Supplies from nowhere."
     },
     "stinkyscapeplus-083": {
       "play": "I brought a copy.",
@@ -4944,12 +5177,21 @@
       "death": "Copy that."
     },
     "stinkyscapeplus-084": {
-      "play": "Everybody hold still, snapshot!",
+      "play": [
+        "Everybody hold still, snapshot!",
+        "Say cheese!"
+      ],
       "attack": "Binted!",
-      "death": "Rewind everything!"
+      "death": [
+        "Rewind everything!",
+        "Back how it was!"
+      ]
     },
     "stinkyscapeplus-085": {
-      "cast": "Nice body. I'll take it."
+      "cast": [
+        "Nice body. I'll take it.",
+        "Fits like a glove."
+      ]
     },
     "stinkyscapeplus-086": {
       "play": "Nom nom stars.",
@@ -4957,7 +5199,10 @@
       "death": "Glowed too bright."
     },
     "stinkyscapeplus-087": {
-      "cast": "Growing on the frontier!"
+      "cast": [
+        "Growing on the frontier!",
+        "Something's sprouting!"
+      ]
     },
     "stinkyscapeplus-088": {
       "play": "Eyes on the colony.",
@@ -4965,12 +5210,22 @@
       "death": "Colony, I failed."
     },
     "stinkyscapeplus-089": {
-      "cast": "I've been waiting for this."
+      "cast": [
+        "I've been waiting for this.",
+        "Grudges keep.",
+        "Remember me?",
+        "From the very bottom.",
+        "Patience, finally rewarded."
+      ]
     },
     "stinkyscapeplus-090": {
-      "play": "Running a little hot!",
+      "play": [
+        "Running a little hot!",
+        "Who needs a manual?"
+      ],
       "attack": "Melting!",
-      "death": "Cooling down. Finally."
+      "death": "Cooling down. Finally.",
+      "whenAttacks": "Too hot to handle!"
     },
     "stinkyscapeplus-091": {
       "play": "Tide's coming in!",

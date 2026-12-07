@@ -201,6 +201,8 @@ export const SERVER_VARS = ["PUBLIC_ORIGINS", "SUPABASE_URL", "TRUSTED_PROXY_HOP
 /** The server's secrets, set with `wrangler secret put` (apps/edge/README.md); the first three are required. */
 export const SERVER_SECRETS = [
   "SUPABASE_SECRET_KEY",
+  // #5724: the HS256 secret Supabase signs sign-in tokens with, the key that holds if every curve is broken.
+  "SUPABASE_JWT_SECRET",
   "DATABASE_URL",
   "CODE_PEPPER",
   "CREATE_ISSUES_TOKEN",
