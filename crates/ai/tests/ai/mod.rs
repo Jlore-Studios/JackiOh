@@ -47,6 +47,7 @@ pub mod heavy_steps;
 pub mod held_plays;
 pub mod hidden_nerfs;
 pub mod infinite_mana;
+pub mod kept_sick;
 pub mod keyword_costs;
 pub mod ky_competition;
 pub mod last_resort;
