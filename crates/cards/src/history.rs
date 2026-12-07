@@ -2200,55 +2200,65 @@ pub(crate) fn yamato_cannon_before_5700() -> CardScripts {
 
 pub(crate) fn scape_before_5700() -> CardScripts {
     use crate::scripts::stinkyscape::c151_call_to_chaos_scape_edition::{build_anomaly, rolling};
-    use jackioh_engine::subsystems::{self, ChaosEffectDef};
+    use jackioh_engine::subsystems::{self, ChaosEffectDef, ChaosGroup};
     const TABLE: &[ChaosEffectDef] = &[
         ChaosEffectDef {
             name: "anomaly",
+            group: ChaosGroup::Unique,
             label: "Replace your side of the field with a random Anomaly, any of the ten",
             build: build_anomaly,
         },
         ChaosEffectDef {
             name: "corvettes",
+            group: ChaosGroup::Unique,
             label: "Summon 2 Drone Corvettes",
             build: subsystems::scape_corvettes_before_5700,
         },
         ChaosEffectDef {
             name: "battleship",
+            group: ChaosGroup::Unique,
             label: "Summon the Drone Battleship",
             build: subsystems::scape_battleship_before_5700,
         },
         ChaosEffectDef {
             name: "systems",
+            group: ChaosGroup::Unique,
             label: "Cast 2 different cards of Core System, Secure System, Unsecure System and Wild System, picked at random",
             build: subsystems::scape_systems_before_5700,
         },
         ChaosEffectDef {
             name: "pieces",
+            group: ChaosGroup::Unique,
             label: "Add 3 random Starship Pieces to your hand, which cost (0)",
             build: subsystems::scape_pieces,
         },
         ChaosEffectDef {
             name: "interceptors",
+            group: ChaosGroup::Unique,
             label: "Summon a Drone Interceptor into each of your unit zones, on top of any Unit there",
             build: subsystems::scape_interceptors_before_5700,
         },
         ChaosEffectDef {
             name: "launch",
+            group: ChaosGroup::Unique,
             label: "Fuse 3 random Starship Pieces into your Dormant Starship, then launch it",
             build: subsystems::scape_launch_before_5700,
         },
         ChaosEffectDef {
             name: "weapons",
+            group: ChaosGroup::Unique,
             label: "Add 2 random Radiant Weapons to your hand, which cost (0)",
             build: subsystems::scape_weapons_before_5700,
         },
         ChaosEffectDef {
             name: "market",
+            group: ChaosGroup::More,
             label: "For the rest of the game, the Marketplace offers you a Call to Chaos for 20 Credits each turn",
             build: subsystems::scape_market_before_5700,
         },
         ChaosEffectDef {
             name: "recast",
+            group: ChaosGroup::Other,
             label: "Cast a random Call to Chaos",
             build: subsystems::cast_random_call_to_chaos,
         },

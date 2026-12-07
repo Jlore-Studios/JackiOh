@@ -15,7 +15,7 @@ use crate::prelude::json_as;
 use crate::query::room_in;
 use crate::script::{Effect, EffectContext, EffectPart};
 use crate::state::CardInstance;
-use crate::subsystems::call_to_chaos::{CHAOS_TAG, ChaosEffectDef, cast_random_call_to_chaos};
+use crate::subsystems::call_to_chaos::{CHAOS_TAG, ChaosEffectDef, ChaosGroup, cast_random_call_to_chaos};
 use crate::wire::{CardDef, SetName};
 use crate::zones::OffFieldZone;
 
@@ -192,52 +192,62 @@ fn build_golem() -> Effect {
 pub const CHAOS_PLUS_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "fruits",
+        group: ChaosGroup::Unique,
         label: "Add 5 random Fruits to your hand, which cost (0)",
         build: build_fruits,
     },
     ChaosEffectDef {
         name: "books",
+        group: ChaosGroup::Unique,
         label: "Fill your hand with random Books, which cost (0)",
         build: build_books,
     },
     ChaosEffectDef {
         name: "destroy",
+        group: ChaosGroup::Unique,
         label: "Destroy all enemy permanents",
         build: build_destroy,
     },
     ChaosEffectDef {
         name: "classic",
+        group: ChaosGroup::Unique,
         label: "Add 3 random Classic cards to your hand, which cost (0)",
         build: build_classic,
     },
     ChaosEffectDef {
         name: "upgrade",
+        group: ChaosGroup::Unique,
         label: "Buff every card in your hand and deck twice",
         build: build_upgrade,
     },
     ChaosEffectDef {
         name: "fuse",
+        group: ChaosGroup::Unique,
         label: "Fuse a random card into each card in your deck, each keeping its cost",
         build: build_fuse,
     },
     ChaosEffectDef {
         name: "degrade",
+        group: ChaosGroup::Unique,
         label: "Nerf every card on your opponent's field and in their hand three times",
         build: build_degrade,
     },
     ChaosEffectDef {
         name: "golem",
+        group: ChaosGroup::Golem,
         label: "Summon a Classic Golem",
         build: build_golem,
     },
     ChaosEffectDef {
         name: "replace",
+        group: ChaosGroup::More,
         label: "Replace your deck with random Call to Chaos cards, which cost (0)",
         build: replace_deck_with_call_to_chaos,
     },
     // 10. Core's recursion over either edition's casts (R28, R87).
     ChaosEffectDef {
         name: "recast",
+        group: ChaosGroup::Other,
         label: "Cast a random Call to Chaos",
         build: cast_random_call_to_chaos,
     },
@@ -247,51 +257,61 @@ pub const CHAOS_PLUS_EFFECTS: &[ChaosEffectDef] = &[
 pub const CHAOS_PLUS_EFFECTS_BEFORE_5700: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "fruits",
+        group: ChaosGroup::Unique,
         label: "Add 5 random Fruits to your hand, which cost (0)",
         build: build_fruits,
     },
     ChaosEffectDef {
         name: "books",
+        group: ChaosGroup::Unique,
         label: "Add 3 random Books to your hand, which cost (0)",
         build: build_books_before_5700,
     },
     ChaosEffectDef {
         name: "destroy",
+        group: ChaosGroup::Unique,
         label: "Destroy all enemy permanents",
         build: build_destroy,
     },
     ChaosEffectDef {
         name: "classic",
+        group: ChaosGroup::Unique,
         label: "Add 3 random Classic cards to your hand, which cost (0)",
         build: build_classic,
     },
     ChaosEffectDef {
         name: "upgrade",
+        group: ChaosGroup::Unique,
         label: "Buff every card in your hand and deck twice",
         build: build_upgrade,
     },
     ChaosEffectDef {
         name: "fuse",
+        group: ChaosGroup::Unique,
         label: "Fuse a random card into each card in your deck, each keeping its cost",
         build: build_fuse,
     },
     ChaosEffectDef {
         name: "degrade",
+        group: ChaosGroup::Unique,
         label: "Nerf every card on your opponent's field and in their hand three times",
         build: build_degrade,
     },
     ChaosEffectDef {
         name: "golem",
+        group: ChaosGroup::Golem,
         label: "Summon a Classic Golem",
         build: build_golem,
     },
     ChaosEffectDef {
         name: "replace",
+        group: ChaosGroup::More,
         label: "Replace your deck with random Call to Chaos cards, which cost (0)",
         build: replace_deck_with_call_to_chaos,
     },
     ChaosEffectDef {
         name: "recast",
+        group: ChaosGroup::Other,
         label: "Cast a random Call to Chaos",
         build: cast_random_call_to_chaos,
     },

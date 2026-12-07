@@ -1226,6 +1226,8 @@ fn combine_objects(records: &[Script]) -> Script {
         // R865: modes stay secret when any ingredient's did.
         secret_modes: records.iter().any(|s| s.secret_modes),
         secret_option_counts: records.iter().any(|s| s.secret_option_counts),
+        // R5698000: a fusion rolls no one edition's table of its own.
+        chaos_table: None,
         condition_met: None,
         preview: eager_condition(records.iter().map(|s| s.preview.clone()).collect()),
         // R2321000: every ingredient's counts, in order.

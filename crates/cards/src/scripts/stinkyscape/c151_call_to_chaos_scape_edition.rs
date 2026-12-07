@@ -23,52 +23,62 @@ pub(crate) fn build_anomaly() -> Effect {
 pub const CHAOS_SCAPE_EFFECTS: &[subsystems::ChaosEffectDef] = &[
     subsystems::ChaosEffectDef {
         name: "anomaly",
+        group: subsystems::ChaosGroup::Unique,
         label: "Replace your side of the field with a random Anomaly, any of the ten",
         build: build_anomaly,
     },
     subsystems::ChaosEffectDef {
         name: "corvettes",
+        group: subsystems::ChaosGroup::Unique,
         label: "Summon a Drone Corvette and 2 Drone Interceptors",
         build: subsystems::scape_corvettes,
     },
     subsystems::ChaosEffectDef {
         name: "battleship",
+        group: subsystems::ChaosGroup::Unique,
         label: "Exile your board, then summon the Drone Battleship",
         build: subsystems::scape_battleship,
     },
     subsystems::ChaosEffectDef {
         name: "systems",
+        group: subsystems::ChaosGroup::Unique,
         label: "Cast 2 different Radiant cards of Core System, Secure System, Unsecure System and Wild System, picked at random",
         build: subsystems::scape_systems,
     },
     subsystems::ChaosEffectDef {
         name: "pieces",
+        group: subsystems::ChaosGroup::Unique,
         label: "Add 3 random Starship Pieces to your hand, which cost (0)",
         build: subsystems::scape_pieces,
     },
     subsystems::ChaosEffectDef {
         name: "interceptors",
+        group: subsystems::ChaosGroup::Unique,
         label: "Summon a Drone Interceptor into each of your zones, unit and backrow, on top of any card there",
         build: subsystems::scape_interceptors,
     },
     subsystems::ChaosEffectDef {
         name: "launch",
+        group: subsystems::ChaosGroup::Unique,
         label: "Fuse 2 random Starship Pieces into your Dormant Starship, then launch it",
         build: subsystems::scape_launch,
     },
     subsystems::ChaosEffectDef {
         name: "weapons",
+        group: subsystems::ChaosGroup::Unique,
         label: "Add 3 random Weapons to your hand, which cost (0)",
         build: subsystems::scape_weapons,
     },
     subsystems::ChaosEffectDef {
         name: "market",
+        group: subsystems::ChaosGroup::More,
         label: "For the rest of the game, the Marketplace offers you a Call to Chaos for 20 Credits each turn, and at the start of each of your turns you gain 20 Credits",
         build: subsystems::scape_market,
     },
     // 10. Core's recursion, the chain counting casts of every edition (R28, R87, R452).
     subsystems::ChaosEffectDef {
         name: "recast",
+        group: subsystems::ChaosGroup::Other,
         label: "Cast a random Call to Chaos",
         build: subsystems::cast_random_call_to_chaos,
     },
@@ -83,6 +93,7 @@ pub(crate) fn rolling(table: &'static [subsystems::ChaosEffectDef]) -> CardScrip
                 table: Some(table),
             })]
         })),
+        chaos_table: Some(table),
         ..Script::default()
     };
     CardScripts {
