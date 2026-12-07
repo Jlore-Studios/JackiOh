@@ -325,8 +325,7 @@ mod r278_the_catalog_s_tags_and_the_seed_s_tag_check {
         check_tags(&[entry_tagged(&["Losecon"])]).expect("the seed admits Losecon");
     }
 
-    /// R5680001: the engine names Miner right after Losecon, with Token still last, and the seed admits it
-    /// with no migration (R5435000), so `seed-catalog` writes S #62 to #66, which carry it.
+    /// R5680001: Miner sits after Losecon, Token still last, with no migration (R5435000).
     #[test]
     fn r5680001_the_engine_names_miner_after_losecon_and_the_seed_admits_it() {
         let at = |wanted: Tag| {
@@ -386,8 +385,7 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         }
     }
 
-    /// R5680000: `n` once the Stinkyscape++ set ships, and nothing before. The counts are its census
-    /// (`catalog check`, SPEC §8.15).
+    /// R5680000: `n` once the Stinkyscape++ set ships, else 0.
     fn stinkyscape_plus_plus(n: usize) -> usize {
         if set_ships(SetName::StinkyscapePlusPlus) {
             n
