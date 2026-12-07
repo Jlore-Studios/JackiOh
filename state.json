@@ -7506,15 +7506,8 @@
       "taken_asks": []
     },
     "5698": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47757729173",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-07T05:51:50Z",
-        "until": "2026-12-07T06:21:50Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -7526,10 +7519,9 @@
         "reason": "planned on opus",
         "trail": "\": \"git diff d80db58e3c origin/claude/5698-chaos-groups -- crates/server/ docs/ spec/\", \"description\": \"Show server, docs, spec diffs\"}\n- Bash: {\"command\": \"git diff d80db58e3c origin/claude/5698-chaos-groups -- crates/server/src crates/server/tests docs/ spec/pending spec/rulings/R4707001.md spec/rulings/R4707002.md; git diff --word-diff d8\u2026\n- Bash: {\"command\": \"git show origin/claude/5698-chaos-groups:spec/rulings/R5698000.md; git diff d80db58e3c origin/claude/5698-chaos-groups -- apps/web/src/net/api.ts apps/web/src/i18n/zh-CN.json\", \"descript\u2026\n- Bash: {\"command\": \"git diff d80db58e3c origin/claude/5698-chaos-groups -- apps/web/src/routes/stats.tsx\", \"description\": \"Show web stats route diff\"}\n- Bash: {\"command\": \"git diff d80db58e3c origin/claude/5698-chaos-groups -- apps/web/src/routes/stats.test.tsx\", \"description\": \"Show web stats test diff\"}\n- Bash: {\"command\": \"git log -1 --format='%H %ci %s' origin/claude/5698-chaos-groups; git merge-base --is-ancestor d80db58e3c origin/claude/5698-chaos-groups && echo ancestor; git diff d80db58e3c origin/clau\u2026\n- Bash: {\"command\": \"grep -n \\\"function ExtendedRowsSwitch\\\\|function HiddenRowsNote\\\\|type ExtendedRows\\\\|const \\\\[extendedRows\\\\|setExtendedRows\\\\|function RolledTable\\\\|drillDownRolled.map\\\" apps/web/src/\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5698/apps/web/src/routes/stats.tsx\", \"offset\": 380, \"limit\": 160}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5698/apps/web/src/routes/stats.tsx\", \"offset\": 2880, \"limit\": 35}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5698/apps/web/src/routes/stats.tsx\", \"offset\": 539, \"limit\": 125}\n- Bash: {\"command\": \"grep -rn \\\"register_all()\\\" crates/server/src | head; grep -n \\\"pub fn registered_entry\\\\|pub struct .*Scripts\\\\b\\\\|pub base:\\\" crates/engine/src/scripts.rs crates/engine/src/script.rs 2\u2026\n- Bash: {\"command\": \"git diff -U0 d80db58e3c origin/claude/5698-chaos-groups -- spec/09-architecture/9.11-card-statistics.md crates/server/README.md | grep '^[-+]' | grep -v '^+++\\\\|^---' | fold -w 400 | hea\u2026\n- Bash: {\"command\": \"git show --stat 67c3b7e2 | head -20; git show 67c3b7e2 | head -60; ls spec/pending | head\", \"description\": \"Show comment-trim commit and pending dir\"}\n- Bash: {\"command\": \"cat spec/pending/5697.md | cut -c1-600; echo; grep -n \\\"Adding a ruling\\\" -A25 spec/README.md | cut -c1-400 | head -40\", \"description\": \"Check pending paragraph format and ruling guide\"}\n- Bash: {\"command\": \"for f in crates/engine/src/subsystems/call_to_chaos_plus.rs crates/engine/src/subsystems/call_to_chaos_stinky.rs crates/engine/src/subsystems/call_to_chaos_mindustrial_swarm.rs crates/en\u2026\n- Bash: {\"command\": \"ls -d target target/debug 2>/dev/null; du -sh target 2>/dev/null | tail -1; nproc\", \"description\": \"Check for an existing cargo build\"}\n- Bash: {\"command\": \"sed -n '/^mod r4707001_rolled/,/^}/p' crates/server/tests/api/stats.rs | grep -nE \\\"const (CHAOS|CLASSIC_CHAOS|DOOM)|fn (games|effect|die|group|number)\\\\b\\\" | head; grep -nE \\\"const roll\u2026\n- Bash: {\"command\": \"grep -nE '^\\\\s+\\\"(Golem|More Call to Chaos|Other Call to Chaos|Unique \\\\{n\\\\} \\u2014 \\\\{words\\\\})\\\"' apps/web/src/i18n/zh-CN.json; ls apps/web/src/i18n/; grep -n '\\\"Rolled effects\\\"' app\u2026\n- Bash: {\"command\": \"grep -n -i \\\"kind.*app\\\\b\\\\|\\\\bApp\\\\b.*fragment\\\\|fragment.*\\\\bApp\\\\b\\\" docs/issues-and-patches.md | cut -c1-300 | head -8; ls patches/pending 2>/dev/null | head -5; git diff --stat d80d\u2026\n- Bash: {\"command\": \"sed -n 115,140p docs/issues-and-patches.md | cut -c1-500\", \"description\": \"Read patch fragment rules\"}\n- Bash: {\"command\": \"sed -n 10,40p crates/cards/src/scripts/meditative/c095_call_to_chaos_meditative_edition.rs\", \"description\": \"Check the Meditative rolling helper\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5698/.bot-plan.md\", \"content\": \"## Goal\\n\\nEach Call to Chaos table entry carries its statistics group (Golem, More Call to Chaos, Other Call to Chaos\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5698/crates/engine/src/wire/stats.rs\", \"offset\": 2982, \"limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5698/crates/server/src/api/stats.rs\", \"offset\": 1004, \"limit\": 22}\n- Bash: {\"command\": \"cat >> .bot-plan.md <<'EOF'\\n\\n## Steps\\n\\n0. Apply the reference. Run `git cat-file -e 4cca1c1a49360b589f0a78a54a1003bb04eaec3f && git diff d80db58e3c 4cca1c1a49360b589f0a78a54a1003bb04\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5698/.bot-plan.md\", \"content\": \"## Goal\\n\\nEach Call to Chaos table entry carries its statistics group (Golem, More Call to Chaos, Other Call to Chaos\u2026\n- Bash: {\"command\": \"ls crates/cards/tests/; grep -n \\\"mod cross\\\" crates/cards/tests/*.rs | head -3; grep -rn \\\"fn comments_density_stays_under_each_ceiling\\\" crates | head; ls crates/server/tests/*.rs | he\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"cargo test -p jackioh-cards --test cross chaos_groups\\ncargo test -p jackioh-cards --test cross comments_density\\\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5698/.bot-plan.md\", \"offset\": 1, \"limit\": 10}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5698/.bot-plan.md\", \"content\": \"## Goal\\n\\nEvery Call to Chaos table entry names its statistics group (Golem, More, Other, Unique) beside the table. T\u2026\n- Bash: {\"command\": \"wc -w .bot-plan.md; wc -c .bot-plan.md; git status --short\", \"description\": \"Count words and confirm worktree is clean\"}\n- Bash: {\"command\": \"python3 -c \\\"\\nimport re\\ns=open('.bot-plan.md').read()\\ns=re.sub(r'\\\\`\\\\`\\\\`.*?\\\\`\\\\`\\\\`','',s,flags=re.S)\\nw=[t for t in s.split() if re.search(r'[A-Za-z0-9]',t)]\\nprint(len(w))\\\"\", \"d\u2026\n- said: ## Goal Every Call to Chaos table entry names its statistics group (Golem, More, Other, Unique) beside the table. The engine tables and Scape's card script hold them. `rolled_figures` and `GET /api/stats/cards/:id`'s `rolled` rows send three new fields: - `relevant`: the row's table is the card's o\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-07T05:37:56Z",
       "owner_why": "it plans it",
@@ -7542,9 +7534,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-02T19:19:05Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47757729173",
+      "run_id": "pending:01e31132-1796622742",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-07T05:37:56Z",
+      "started_at": "2026-12-07T05:52:46Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -8183,9 +8175,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T05:37:56Z",
+    "at": "2026-12-07T05:52:46Z",
     "url": "",
-    "what": "plan #5698 on claude-7"
+    "what": "build #5698 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-07T05:44:19Z",
