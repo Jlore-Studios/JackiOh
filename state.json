@@ -9200,6 +9200,7 @@
     "5769": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-07T13:22:01Z",
         "difficulty": "medium",
