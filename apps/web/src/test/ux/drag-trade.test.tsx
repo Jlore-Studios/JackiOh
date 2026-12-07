@@ -114,7 +114,7 @@ describe("R5705000 dragging a Tradable card onto your Deck Trades it", () => {
     expect(el(TRADE_DROP_TESTID)).not.toHaveAttribute("data-glow");
     dropOn(...deck());
     // The Deck is no target of a plain play: a drop there is a free drop on the board, which casts it.
-    expect(onAction).not.toHaveBeenCalledWith(expect.objectContaining({ type: "trade" }));
+    expect(onAction.mock.calls).toEqual([[PLAY_P1]]);
   });
 
   it("R5705000 a Tradable card that also plays still plays when dropped on the board, the play unchanged", () => {
