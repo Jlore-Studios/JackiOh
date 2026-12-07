@@ -26,7 +26,8 @@ use crate::config::{
 };
 use crate::evaluate::{
     Prices, afflicted_before_swing, can_swing, crumbles_before_swing, dead_in_hand, deft_in_defense,
-    exiles_what_it_damages, face_threat, feng_shui_acts, feng_shui_verdict, plague_bomb_on_field,
+    exiles_what_it_damages, face_threat, feng_shui_acts, feng_shui_verdict, kept_sick_bars,
+    plague_bomb_on_field,
 };
 use crate::lethal::ready_gap;
 use crate::reply::{face_value, fight, trade_value};
@@ -1450,11 +1451,20 @@ pub fn wall_switches_priced(
 /// that turn, R1174000); its own Brittle tick does not destroy it first (`crumbles_before_swing`,
 /// R3793000, by `AI_EVAL`'s flag: only the search asks), nor the first tick of its own Burn and Toxic
 /// (`afflicted_before_swing`, R4065000, by `AI_EVAL`'s flag too); and no restriction bars it from `target` (a
-/// Dormant card, R1839000, or a Flying unit only a Flying or Ranged unit may attack, R783002).
+/// Dormant card, R1839000, or a Flying unit only a Flying or Ranged unit may attack, R783002). Its own text does
+/// not keep it sick then (`kept_sick_bars`, R5745000, by `AI_EVAL`'s flag): with Rush alone it could attack only
+/// a Unit.
 fn could_attack_next_turn(state: &GameState, enemy: &CardInstance, target: &AttackTarget) -> bool {
     let view = unit_view(state, enemy);
     (view.position == Position::Atk || deft_in_defense(&view))
-        && can_swing(state, enemy, &view)
+        && can_swing(state, enemy, &view, &AI_EVAL)
+        && !kept_sick_bars(
+            state,
+            enemy,
+            &view,
+            &AI_EVAL,
+            matches!(target, AttackTarget::Hero { .. }),
+        )
         && !(AI_EVAL.brittle_crumbles_before_swing && crumbles_before_swing(state, enemy, &view, false))
         && !(AI_EVAL.affliction_kills_before_swing
             && afflicted_before_swing(
@@ -2146,6 +2156,42 @@ mod tests {
         let attacker = s.card_mut(WRONG_HOUSE);
         attacker.counters.toxic = None;
         attacker.counters.burn = Some(5);
+        assert!(could(&s, &at_oomen));
+        assert!(could(&s, &hero));
+    }
+
+    /// FvH #37 Old Grum, a (2) 20/20 GIGA its own text keeps summoning sick until it is Reborn (R5237004).
+    const GRUM: &str = "felinorsvshumans-037";
+
+    /// R5745000: a never-Reborn Old Grum could attack no one on its next turn; Rush lets it at a Unit, Charge
+    /// at the hero too, and once it has come back by Reborn it could attack either.
+    #[test]
+    fn r5745000_a_kept_sick_grum_could_attack_next_turn_only_with_rush_or_charge() {
+        jackioh_cards::register_all();
+        let board = || {
+            scenario(json!({
+                "p1": { "field": [{ "def": OOMEN, "lane": 4 }] },
+                "p2": { "field": [{ "def": GRUM, "lane": 1 }] },
+            }))
+        };
+        let mut s = board();
+        let at_oomen = AttackTarget::Unit {
+            instance: s.card(OOMEN).clone(),
+        };
+        let hero = AttackTarget::Hero { player: PlayerId::P1 };
+        let could =
+            |s: &Scenario, target: &AttackTarget| could_attack_next_turn(s.state(), s.card(GRUM), target);
+        assert!(!could(&s, &at_oomen));
+        assert!(!could(&s, &hero));
+        s.card_mut(GRUM).granted_keywords.push(Keyword::Rush);
+        assert!(could(&s, &at_oomen));
+        assert!(!could(&s, &hero));
+        s.card_mut(GRUM).granted_keywords.push(Keyword::Charge);
+        assert!(could(&s, &at_oomen));
+        assert!(could(&s, &hero));
+
+        let mut s = board();
+        s.card_mut(GRUM).reborn_spent = Some(true);
         assert!(could(&s, &at_oomen));
         assert!(could(&s, &hero));
     }

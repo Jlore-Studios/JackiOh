@@ -279,8 +279,9 @@ pub fn is_sick(state: &GameState, unit: &CardInstance) -> bool {
     unit.summoned_turn == Some(state.turn) || stays_sick(state, unit)
 }
 
-/// R5237004 (FvH #37): its own text keeps it sick while `Script.stays_sick` holds, on the field.
-fn stays_sick(state: &GameState, unit: &CardInstance) -> bool {
+/// R5237004 (FvH #37): its own text keeps it sick while `Script.stays_sick` holds, on the field. Public so the
+/// AI reads it for a side's next turn (R5745000).
+pub fn stays_sick(state: &GameState, unit: &CardInstance) -> bool {
     if !matches!(unit.zone, crate::wire::Zone::Field { .. }) {
         return false;
     }
