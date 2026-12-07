@@ -1388,9 +1388,7 @@ pub fn router(app: Arc<App>) -> Router {
         .layer(axum::middleware::map_response(with_security_headers))
 }
 
-/// #2629 §3: every answer the server gives says `X-Content-Type-Options: nosniff`, as the site's own
-/// files do (`apps/web/public/_headers`), so a browser never reads an API body as a script or a page,
-/// and names no `Server` software. The site Worker passes the server's answers on as they are.
+/// #2629 §3: every answer says `nosniff` and names no `Server` (the site Worker passes it on as is).
 pub async fn with_security_headers(mut response: Response) -> Response {
     let headers = response.headers_mut();
     headers.insert(

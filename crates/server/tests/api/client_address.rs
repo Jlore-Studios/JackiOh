@@ -1132,8 +1132,7 @@ mod r190_rate_limit_address {
     }
 }
 
-/// #2629 §3: the server's own answers carry `nosniff` and name no server software, a 404 and an
-/// answer from a route alike.
+/// #2629 §3: a 404 and a route's answer alike say `nosniff` and name no server.
 #[tokio::test(start_paused = true)]
 async fn every_answer_says_nosniff_and_names_no_server() {
     let server = server_from(&test_env()).await;
