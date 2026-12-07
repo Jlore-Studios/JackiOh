@@ -11,7 +11,7 @@ use jackioh_server::config::{
     API_REQUESTS_PER_MINUTE, PRESENCE_TOUCH_EVERY_MS, PRESENCE_TTL_MS, TERMS_VERSION,
 };
 
-use crate::support::common::{api, app_with_accounts, millis, seeded};
+use crate::support::common::{api, api_expect, app_with_accounts, millis, seeded};
 use crate::support::deps::{call, empty_test_app};
 use crate::support::store::{Account, advance, befriend, fake, record_calls, stop_failing};
 
@@ -60,9 +60,7 @@ async fn challenge(app: &Arc<App>, from: &Account, to: &Account) {
 }
 
 async fn chat(app: &Arc<App>, from: &Account, to: &Account) {
-    let (status, body) =
-        api(app, "POST", &format!("/api/chat/{}", to.id), &from.token, json!({ "body": "hi" })).await;
-    assert_eq!(status, 201, "{body}");
+    api_expect(201, app, "POST", &format!("/api/chat/{}", to.id), &from.token, json!({ "body": "hi" })).await;
 }
 
 fn len(list: &Value) -> usize {
@@ -116,9 +114,7 @@ mod r3210000_the_social_read {
         befriend(&app, &ada, &bea).await;
         challenge(&app, &bea, &ada).await;
         chat(&app, &bea, &ada).await;
-        let (status, body) =
-            api(&app, "POST", "/api/blocks", &ada.token, json!({ "profileId": bea.id })).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &app, "POST", "/api/blocks", &ada.token, json!({ "profileId": bea.id })).await;
 
         for who in [&ada, &bea] {
             assert_eq!(read(&app, who, "/api/social").await, two_reads(&app, who).await, "{}", who.name);
@@ -204,8 +200,7 @@ mod r3210000_presence_on_every_request {
         for _ in 0..API_REQUESTS_PER_MINUTE {
             assert!(app.limiter.allow(&account_key(&bea.id), now_ms()));
         }
-        let (status, body) = api(&app, "GET", "/api/social", &bea.token, Value::Null).await;
-        assert_eq!(status, 429, "{body}");
+        api_expect(429, &app, "GET", "/api/social", &bea.token, Value::Null).await;
         assert_eq!(status_of(&app, &ada, &bea).await, "offline");
 
         let (status, _, body) = call(&app, "GET", "/api/social", Some("not-a-token"), Value::Null).await;
@@ -221,8 +216,7 @@ mod r3210000_presence_on_every_request {
 
         for who in [&pending, &banned] {
             api(&app, "GET", "/api/auth/me", &who.token, Value::Null).await;
-            let (status, body) = api(&app, "GET", "/api/social", &who.token, Value::Null).await;
-            assert_eq!(status, 403, "{body}");
+            api_expect(403, &app, "GET", "/api/social", &who.token, Value::Null).await;
         }
         let presence = fake(&app).lock().await.tables.social.presence.clone();
         assert!(!presence.contains_key(&pending.id), "{presence:?}");

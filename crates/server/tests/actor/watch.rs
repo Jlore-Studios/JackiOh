@@ -30,7 +30,7 @@ use super::duos::{
     PROMPTLY, Served, WsClient, assert_refused_for_its_sign_in, ms, offers_without_a_credential, serve,
     settle,
 };
-use crate::support::common::{api, block, count, default_seat_loadout, start_live_match};
+use crate::support::common::{api, api_expect, block, count, default_seat_loadout, start_live_match};
 use crate::support::deps::empty_test_app;
 use crate::support::engine::{fake_deck, install_test_cards};
 use crate::support::socket::{FakeSocket, create_fake_socket};
@@ -577,9 +577,8 @@ mod b50_b46_a_watch_ends_when_its_leave_does {
             let (w, _other, first, second) = two_watching().await;
             let (who, whom) = if friend_removes { (&w.friend, &w.watcher) } else { (&w.watcher, &w.friend) };
 
-            let (status, body) =
-                api(&w.app, "DELETE", &format!("/api/friends/{}", whom.id), &who.token, Value::Null).await;
-            assert_eq!(status, 204, "{body}");
+            api_expect(204, &w.app, "DELETE", &format!("/api/friends/{}", whom.id), &who.token, Value::Null)
+                .await;
             settle().await;
 
             assert_let_go(&first).await;
@@ -617,8 +616,7 @@ mod b50_b46_a_watch_ends_when_its_leave_does {
         w.p1.clear();
         w.p2.clear();
 
-        let (status, body) = api(&w.app, "DELETE", "/api/account", &w.watcher.token, Value::Null).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &w.app, "DELETE", "/api/account", &w.watcher.token, Value::Null).await;
         settle().await;
 
         assert_let_go(&watcher).await;
@@ -919,9 +917,8 @@ mod r1351000_a_block_mutes_the_players_emotes {
         settle().await;
         assert_eq!(w.p2.of_type("emote").len(), 1);
 
-        let (status, body) =
-            api(&w.app, "POST", "/api/blocks", &w.friend.token, json!({ "profileId": uuid(12) })).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &w.app, "POST", "/api/blocks", &w.friend.token, json!({ "profileId": uuid(12) }))
+            .await;
         settle().await;
 
         tokio::time::sleep(ms(EMOTE_WINDOW_MS)).await;
@@ -1306,9 +1303,8 @@ mod r2990000_a_watchers_emotes {
         let hand = hand_of(&sender);
         // The watcher blocks the rival (uuid 12) and the other watcher blocks the watcher; neither ends
         // a watch (B46 ends one only between the watcher and its friend).
-        let (status, body) =
-            api(&w.app, "POST", "/api/blocks", &w.watcher.token, json!({ "profileId": uuid(12) })).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &w.app, "POST", "/api/blocks", &w.watcher.token, json!({ "profileId": uuid(12) }))
+            .await;
         block(&w.app, &vic, &w.watcher).await;
         settle().await;
         w.p1.clear();

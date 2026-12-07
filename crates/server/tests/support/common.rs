@@ -30,6 +30,20 @@ pub async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Va
     (status, body)
 }
 
+/// `api`, asserting it answers `status`; answers the body.
+pub async fn api_expect(
+    status: u16,
+    app: &Arc<App>,
+    method: &str,
+    path: &str,
+    token: &str,
+    body: Value,
+) -> Value {
+    let (answered, body) = api(app, method, path, token, body).await;
+    assert_eq!(answered, status, "{method} {path}: {body}");
+    body
+}
+
 pub async fn everything(app: &App) -> Value {
     let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
     let state = json!({
@@ -96,8 +110,7 @@ pub fn json_rows<T: Serialize>(rows: &[T]) -> Vec<Value> {
 }
 
 pub async fn block(app: &Arc<App>, who: &Account, whom: &Account) {
-    let (status, body) = api(app, "POST", "/api/blocks", &who.token, json!({ "profileId": whom.id })).await;
-    assert_eq!(status, 204, "{body}");
+    api_expect(204, app, "POST", "/api/blocks", &who.token, json!({ "profileId": whom.id })).await;
 }
 
 pub fn event_of(entry: &Value) -> Option<&str> {

@@ -11,14 +11,13 @@ use jackioh_server::db::store::ChallengeState;
 
 use jackioh_server::social::challenges::sweep;
 
-use crate::support::common::{api, app_with_accounts, code_is, millis, start_live_match};
+use crate::support::common::{api, api_expect, app_with_accounts, code_is, millis, start_live_match};
 use crate::support::store::{Account, account, advance, befriend, fake, q, uuid};
 
 const HOUR_MS: u64 = 3_600_000;
 
 async fn heartbeat(app: &Arc<App>, who: &Account) {
-    let (status, body) = api(app, "POST", "/api/presence", &who.token, Value::Null).await;
-    assert_eq!(status, 204, "{body}");
+    api_expect(204, app, "POST", "/api/presence", &who.token, Value::Null).await;
 }
 
 fn random_room() -> Value {
@@ -36,8 +35,7 @@ async fn challenge(app: &Arc<App>, from: &Account, body: Value) -> (u16, Value) 
 }
 
 async fn listed(app: &Arc<App>, who: &Account) -> Value {
-    let (status, body) = api(app, "GET", "/api/challenges", &who.token, Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, app, "GET", "/api/challenges", &who.token, Value::Null).await;
     body
 }
 
@@ -504,8 +502,7 @@ mod r5352000_a_challenge_accept_outlives_its_request {
     }
 
     async fn current_match(p: &Pair, who: &Account) -> Value {
-        let (status, body) = api(&p.app, "GET", "/api/auth/me", &who.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        let body = api_expect(200, &p.app, "GET", "/api/auth/me", &who.token, Value::Null).await;
         body["currentMatchId"].clone()
     }
 
@@ -614,8 +611,7 @@ mod r1689000_a_challenge_lives_only_as_long_as_its_friendship {
         let (_, code) = p.challenged().await;
         let unknown = unknown_code(&p.app, &outsider).await;
 
-        let (status, body) = api(&p.app, "DELETE", "/api/account", &p.friend.token, Value::Null).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &p.app, "DELETE", "/api/account", &p.friend.token, Value::Null).await;
 
         assert!(!room_open(&p.app, &code).await);
         let (status, body) = join_room(&p.app, &outsider, &code, random_room()).await;

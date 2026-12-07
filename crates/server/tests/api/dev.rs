@@ -23,7 +23,7 @@ use jackioh_server::economy::store::{
 use jackioh_server::env::{SERVER_ONLY_ENV_VARS, load_env, parse_dev_profile_ids};
 use jackioh_shared::economy::math::total_xp_for_level;
 
-use crate::support::common::{api, record_store_calls};
+use crate::support::common::{api, api_expect, record_store_calls};
 use crate::support::deps::{TestAppOptions, add_user, env_with, test_app_with};
 use crate::support::store::fake;
 
@@ -535,8 +535,7 @@ async fn r3156001_unlocking_cosmetics_grants_what_the_fill_does_of_them_and_no_c
 #[tokio::test]
 async fn r3156001_a_non_dev_unlocking_cosmetics_gets_403_and_nothing_is_written() {
     let (app, _dev, other) = dev_app().await;
-    let (status, answer) = api(&app, "POST", "/api/dev/cosmetics", &other, json!({})).await;
-    assert_eq!(status, 403, "{answer}");
+    let answer = api_expect(403, &app, "POST", "/api/dev/cosmetics", &other, json!({})).await;
     assert_eq!(answer["error"]["code"], json!("forbidden"), "{answer}");
     assert_eq!(ledger(&app, OTHER).await, EconomyLedger::default());
 }
@@ -720,8 +719,7 @@ async fn r1300000_each_clear_removes_only_what_it_names() {
 #[tokio::test]
 async fn r1300000_clearing_everything_empties_all_five_and_a_bogus_part_is_no_clear() {
     let (app, dev) = stocked().await;
-    let (status, answer) = api(&app, "POST", "/api/dev/clear/bogus", &dev, json!({})).await;
-    assert_eq!(status, 404, "{answer}");
+    let answer = api_expect(404, &app, "POST", "/api/dev/clear/bogus", &dev, json!({})).await;
     assert_eq!(answer["error"]["code"], json!("not_found"));
 
     let ledger_before = ledger(&app, DEV).await;
@@ -848,8 +846,7 @@ async fn r1310003_filling_a_bar_pays_its_token_marked_dev() {
     assert!(marks.iter().all(|(_, dev_reason, dev)| *dev_reason && *dev), "{marks:?}");
 
     let before = ledger(&app, DEV).await;
-    let (status, answer) = api(&app, "POST", "/api/dev/bar/bogus", &dev, json!({})).await;
-    assert_eq!(status, 404, "{answer}");
+    let answer = api_expect(404, &app, "POST", "/api/dev/bar/bogus", &dev, json!({})).await;
     assert_eq!(answer["error"]["code"], json!("not_found"));
     assert_eq!(ledger(&app, DEV).await, before);
 }

@@ -31,7 +31,7 @@ use jackioh_server::economy::rewards::{GameMode, game_xp};
 use jackioh_server::economy::store::{JloreGrant, JloreReason};
 
 use super::ws_server::encode_query;
-use crate::support::common::{api, app_with_accounts, block, count};
+use crate::support::common::{api, api_expect, app_with_accounts, block, count};
 use crate::support::deps::{add_user, empty_test_app, record_logs};
 use crate::support::engine::{PANIC_TEXT, install_panicking_plays};
 use crate::support::store::{Account, account, fake, record_calls, uuid};
@@ -559,12 +559,11 @@ async fn duos_with(
         }
         None => json!({ "random": true }),
     };
-    let (status, created) = api(&app, "POST", "/api/duos/rooms", &host.token, room).await;
-    assert_eq!(status, 201, "{created}");
+    let created = api_expect(201, &app, "POST", "/api/duos/rooms", &host.token, room).await;
     let code = created["code"].as_str().expect("a room code").to_string();
-    let (status, joined) =
-        api(&app, "POST", &format!("/api/duos/rooms/{code}/join"), &guest.token, guest_choice).await;
-    assert_eq!(status, 200, "{joined}");
+    let joined =
+        api_expect(200, &app, "POST", &format!("/api/duos/rooms/{code}/join"), &guest.token, guest_choice)
+            .await;
     let match_id = joined["matchId"].as_str().expect("a match id").to_string();
     let served = serve(&app);
     Duos { app, served, host, guest, outsider, match_id }
@@ -636,8 +635,7 @@ impl Duos {
     }
 
     async fn live(&self, who: &Account) -> Value {
-        let (status, body) = api(&self.app, "GET", "/api/duos/live", &who.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        let body = api_expect(200, &self.app, "GET", "/api/duos/live", &who.token, Value::Null).await;
         body["matchId"].clone()
     }
 }
@@ -2723,9 +2721,15 @@ mod r2881000_watching_a_coop_game {
         assert_admitted(&first);
         assert_admitted(&second);
 
-        let (status, body) =
-            api(&h.app, "DELETE", &format!("/api/friends/{}", mutual.id), &h.guest.token, Value::Null).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(
+            204,
+            &h.app,
+            "DELETE",
+            &format!("/api/friends/{}", mutual.id),
+            &h.guest.token,
+            Value::Null,
+        )
+        .await;
         settle().await;
         assert!(second.close_code().is_none(), "an unfriend of the teammate ends no watch");
         assert_eq!(registry(&h.app).watcher_count(&h.match_id), 2);
@@ -2819,8 +2823,7 @@ mod r2881000_watching_a_coop_game {
         let third = watch(&h, &leaver, &h.host).await;
         assert_admitted(&third);
         assert_eq!(counts(&a1).last(), Some(&json!(1)));
-        let (status, body) = api(&h.app, "DELETE", "/api/account", &leaver.token, Value::Null).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &h.app, "DELETE", "/api/account", &leaver.token, Value::Null).await;
         settle().await;
         assert_let_go(&third).await;
         for seat in [&a1, &a2] {
@@ -3158,9 +3161,8 @@ mod two_v_two {
             lobby.push(account(&app, n, name).await);
         }
         let outsider = account(&app, 5, "Otto").await;
-        let (status, created) =
-            api(&app, "POST", "/api/lobbies", &lobby[0].token, json!({ "format": "2v2" })).await;
-        assert_eq!(status, 201, "{created}");
+        let created =
+            api_expect(201, &app, "POST", "/api/lobbies", &lobby[0].token, json!({ "format": "2v2" })).await;
         let code = created["code"].as_str().expect("a lobby code").to_string();
         for (n, who) in lobby.iter().enumerate() {
             let enter = (n > 0).then(|| ("enter", json!({})));
@@ -3174,9 +3176,8 @@ mod two_v_two {
             }
         }
         let path = format!("/api/lobbies/{code}/start");
-        let (status, started) =
-            api(&app, "POST", &path, &lobby[0].token, json!({ "seed": VERSUS_SEED })).await;
-        assert_eq!(status, 200, "{started}");
+        let started =
+            api_expect(200, &app, "POST", &path, &lobby[0].token, json!({ "seed": VERSUS_SEED })).await;
         let match_id = started["matchId"].as_str().expect("a match id").to_string();
         let mut t = app.db.begin(None).await.expect("a transaction");
         let row = t.duos_matches_get(&match_id).await.expect("the match").expect("the 2v2's row");

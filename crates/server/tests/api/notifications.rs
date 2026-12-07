@@ -13,7 +13,7 @@ use jackioh_server::daily::notify::sweep;
 use jackioh_server::db::store::ReplayShare;
 use jackioh_server::notifications::store::{NewNotification, NotificationKind, NotificationRow};
 
-use crate::support::common::{api, app_with_accounts};
+use crate::support::common::{api, api_expect, app_with_accounts};
 use crate::support::deps::call;
 use crate::support::store::{Account, feed, feed_kinds};
 
@@ -73,8 +73,7 @@ async fn r4039000_the_page_is_newest_first_and_pages_by_before() {
     write(&app, &bo, &ana, "bos-own", now).await;
 
     let page = feed(&app, &ana).await;
-    let (status, first_page) = api(&app, "GET", "/api/notifications", &ana.token, Value::Null).await;
-    assert_eq!(status, 200, "{first_page}");
+    let first_page = api_expect(200, &app, "GET", "/api/notifications", &ana.token, Value::Null).await;
     let listed = subjects(&first_page);
     assert_eq!(listed.len(), usize::try_from(NOTIFICATIONS_PAGE).expect("a page"), "{first_page}");
     assert_eq!(listed[0], format!("replay-{}", NOTIFICATIONS_PAGE + 2));

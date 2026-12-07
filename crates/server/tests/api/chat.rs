@@ -10,7 +10,7 @@ use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{CHAT_MAX_CHARS, CHAT_MESSAGES_PER_MINUTE, CHAT_PAGE, CHAT_RETENTION_DAYS};
 use jackioh_server::db::store::{ChatMessageRow, StoreError};
 
-use crate::support::common::{api, app_with_accounts, code_is, count};
+use crate::support::common::{api, api_expect, app_with_accounts, code_is, count};
 use crate::support::deps::empty_test_app;
 use crate::support::store::{Account, account, advance, befriend, fake};
 
@@ -51,8 +51,7 @@ async fn read(app: &Arc<App>, who: &Account, friend: &Account, before: Option<&s
         Some(cursor) => format!("/api/chat/{}?before={}", friend.id, encode_query(cursor)),
         None => format!("/api/chat/{}", friend.id),
     };
-    let (status, body) = api(app, "GET", &path, &who.token, Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, app, "GET", &path, &who.token, Value::Null).await;
     body
 }
 
@@ -74,8 +73,7 @@ fn bodies(messages: &[Value]) -> Vec<String> {
 }
 
 async fn unread_from(app: &Arc<App>, who: &Account, friend: &Account) -> i64 {
-    let (status, body) = api(app, "GET", "/api/chat/unread", &who.token, Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, app, "GET", "/api/chat/unread", &who.token, Value::Null).await;
     assert!(body["unread"].is_object(), "{body}");
     body["unread"][friend.id.as_str()].as_i64().unwrap_or(0)
 }
@@ -122,9 +120,7 @@ mod b53_sending {
     #[tokio::test]
     async fn b53_b46_a_block_stops_chat_in_both_directions() {
         let (app, ada, bea) = friends().await;
-        let (status, body) =
-            api(&app, "POST", "/api/blocks", &bea.token, json!({ "profileId": ada.id })).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &app, "POST", "/api/blocks", &bea.token, json!({ "profileId": ada.id })).await;
 
         assert_eq!(send(&app, &ada, &bea, "hello").await.0, 404);
         assert_eq!(send(&app, &bea, &ada, "hello").await.0, 404);
@@ -370,8 +366,7 @@ mod b53_retention_and_reports {
         let id = message["id"].as_str().expect("a message id").to_string();
         let path = format!("/api/chat/messages/{id}/report");
 
-        let (status, body) = api(&app, "POST", &path, &bea.token, json!({ "reason": "abuse" })).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &app, "POST", &path, &bea.token, json!({ "reason": "abuse" })).await;
 
         // Stored once per reporter: the second is not a new row, and not a server fault.
         let (status, body) = api(&app, "POST", &path, &bea.token, json!({ "reason": "abuse" })).await;
