@@ -18,7 +18,9 @@ import {
   CARD_POOL,
   DB_DETAIL_ADD,
   DB_FILTERS,
+  DB_SEARCH,
   DB_SIDEBAR,
+  DB_SORT,
   DECK_CARDS,
   DECK_COSMETICS_BUTTON,
   DECK_EDITOR,
@@ -30,6 +32,7 @@ import {
   WORKSHOP,
 } from "../../../apps/web/src/game/deckbuilder/testids.ts";
 import { NAV_BACK, deckRowId, poolCardId, ts } from "../../support/testids.ts";
+import { DESKTOP_FIELD_FONT_PX, expectFontPx, expectNoFocusZoom } from "../../support/focusZoom.ts";
 import {
   INSPECT_CLOSE,
   INSPECT_DETAIL,
@@ -424,6 +427,21 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
       expect(box.width, "its width").to.be.at.least(TOUCH_PX);
       expect(box.height, "its height").to.be.at.least(TOUCH_PX);
     });
+  });
+
+  // #5748: iOS Safari zooms into a focused field under 16 px and stays zoomed.
+  it("#5748 at 390x844 the pool's search and the sort menu are 16 px or larger", () => {
+    cy.viewport(390, 844);
+    cy.get(ts(DB_SEARCH)).should("be.visible");
+    cy.get(ts(DB_SORT)).should("be.visible");
+    expectNoFocusZoom(ts(DB_SEARCH));
+    expectNoFocusZoom(ts(DB_SORT));
+  });
+
+  it("#5748 at 1280x720 the pool's search and the sort menu keep their 14 px", () => {
+    cy.viewport(1280, 720);
+    expectFontPx(ts(DB_SEARCH), DESKTOP_FIELD_FONT_PX);
+    expectFontPx(ts(DB_SORT), DESKTOP_FIELD_FONT_PX);
   });
 
   // R2100000: the sidebar scrolls, so it clips what passes its sides; the history panel stays inside it.

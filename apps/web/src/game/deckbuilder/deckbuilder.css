@@ -1401,6 +1401,14 @@
   .db-search {
     min-height: 44px;
   }
+
+  /* iOS Safari zooms into a focused field under 16 px and stays zoomed (#5748). These inherit the wide shell's
+     --type-md (14 px), so a touch screen reads --type-lg, as workshop.css does for the name and import fields.
+     The Collection and the Almanac draw the same FilterBar, so they get it too. */
+  .db-search,
+  .db-sort-select {
+    font-size: var(--type-lg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
