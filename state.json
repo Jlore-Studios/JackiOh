@@ -9361,6 +9361,14 @@
           "claude": "strong"
         }
       }
+    },
+    "5772": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-07T13:04:36Z",
+      "issue": 5770,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
