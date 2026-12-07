@@ -9795,6 +9795,9 @@
       "started_at": "2026-12-07T18:16:28Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "5801": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -34193,6 +34196,13 @@
         "title": "Patch: the Hard AI searches Craft a Card through both Discovers to the fused Unit it makes, as it already does Half-True Craft a Card",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-07T19:03:43Z",
+        "number": 5801,
+        "title": "Patch: a private lobby whose friends list could not be read says so with Try again instead of telling the player to add friends, and a refused deck change puts Your deck back on the deck the server ho",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
