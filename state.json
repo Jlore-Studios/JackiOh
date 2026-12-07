@@ -7694,9 +7694,9 @@
       "provider": "muse",
       "queued_at": "2026-12-06T00:45:41Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47456143473",
+      "run_id": "pending:558e2007-1796606815",
       "runs_on": "night-vm-muse",
-      "started_at": "2026-12-05T00:40:59Z",
+      "started_at": "2026-12-07T01:27:25Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
@@ -8351,9 +8351,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T01:20:06Z",
+    "at": "2026-12-07T01:27:25Z",
     "url": "",
-    "what": "revise #5661 on claude-1"
+    "what": "plan #5692 on muse"
   },
   "last_sweep": {
     "at": "2026-12-07T01:18:53Z",
