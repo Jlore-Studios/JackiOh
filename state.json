@@ -9549,6 +9549,8 @@
       }
     },
     "5775": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-07T13:02:56Z",
@@ -9562,8 +9564,13 @@
         "trail": "ail -4\", \"description\": \"Wait up to ten mor\u2026\n- said: The crates leg has finished compiling and is now in `ai_slow`, which holds the tier games (about 20 minutes). Still waiting.\n- Bash: {\"command\": \"timeout 580 bash -c 'until grep -q \\\"^exit \\\" /tmp/crates-leg.log; do sleep 20; done'; grep -E \\\"Running|^test result|R290 tutorial\\\" /tmp/crates-leg.log | tail -5\", \"description\": \"Wait\u2026\n- Bash: {\"command\": \"grep -E \\\"^test result|R290 tutorial|FAILED|panicked\\\" /tmp/crates-leg.log | head -30\", \"description\": \"Summarize the crates leg so far\"}\n- said: The tier's daily run passed: `greedy won 4 of 13 against AI_TUTORIAL; 3 needed`, and all 15 `ai_slow` daily tests are ok. The leg is now on the run, server and shared crates.\n- Bash: {\"command\": \"timeout 580 bash -c 'until grep -q \\\"^exit \\\" /tmp/crates-leg.log; do sleep 20; done'; grep -E \\\"Running|^test result|FAILED|panicked\\\" /tmp/crates-leg.log | tail -6\", \"description\": \"Wa\u2026\n- Bash: {\"command\": \"tail -3 /tmp/crates-leg.log; echo; grep -cE \\\"^test result: ok\\\" /tmp/crates-leg.log; grep -E \\\"^test result: FAILED|FAILED|panicked|^error\\\" /tmp/crates-leg.log | head; grep -E \\\"^test \u2026\n- Bash: {\"command\": \"grep -E \\\"^test .* ok$|Running\\\" /tmp/crates-leg.log | grep -B1 \\\"^test \\\" | grep -v \\\"^--\\\" | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | cut -c1-160\", \"description\": \"List the daily tests that ran i\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"- Next: the crates leg once (CARGO_PROFILE_TEST_DEBUG=0 ... --exclude jackioh-tools --tests --no-fail-fast -- --igno\u2026\n- Bash: {\"command\": \"CARGO_PROFILE_TEST_DEBUG=0 cargo test -p jackioh-tools --test pool_probe --features jackioh-engine/testkit,jackioh-engine/ts -- --ignored every_ai_test_passes_with_every_random_pool_rota\u2026\n- Bash: {\"command\": \"git diff crates/ai/tests/ai/tutorial_tier.rs\", \"description\": \"Review the tutorial_tier diff\"}\n- Bash: {\"command\": \"timeout 580 bash -c 'until grep -q \\\"^exit \\\" /tmp/probe-ai.log; do sleep 20; done'; tail -c 400 /tmp/probe-ai.log\", \"description\": \"Wait up to ten minutes for the probe leg\", \"timeout\":\u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"^exit \\\" /tmp/probe-ai.log; do sleep 20; done'; tail -c 300 /tmp/probe-ai.log; ls target/pool-probe 2>/dev/null | head -3\", \"description\": \"Wait up t\u2026\n- said: The pool-probe AI leg passed (`every_ai_test_passes_with_every_random_pool_rotated ... ok`). Checking the tree is clean apart from my changes, then running classify.\n- Bash: {\"command\": \"git status --porcelain; git fetch --dry-run 2>&1 | head -2; git rev-parse --verify origin/main 2>&1 | head -1\", \"description\": \"Check status and origin/main availability\"}\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --claims 2>&1 | grep -v \\\"^\\\\s*\\\\(Compiling\\\\|Finished\\\\|Running\\\\)\\\" | tail -20\", \"description\": \"Run classify against the base as CI does\", \"t\u2026\n- Bash: {\"command\": \"cargo jackioh catalog check 2>&1 | tail -2; cargo jackioh patches check 2>&1 | tail -2\", \"description\": \"Run the catalog and patches checks\", \"timeout\": 600000}\n- Bash: {\"command\": \"grep -rn \\\"fn b29_b31_the_easy_ai_wins_against_the_greedy_baseline\\\" crates/tools/src | head -2\", \"description\": \"Locate the tools leg's failing test\"}\n- Bash: {\"command\": \"CARGO_PROFILE_TEST_DEBUG=0 cargo test -p jackioh-tools --bin jackioh --features jackioh-engine/testkit,jackioh-engine/ts b29_b31_the_easy_ai_wins_against_the_greedy_baseline -- --ignored\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"- Next: the pool-probe AI leg (tools' pool_probe every_ai_test_passes_with_every_random_pool_rotated), then write th\u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"^exit \\\" /tmp/b29.log; do sleep 20; done'; grep -E \\\"^test |test result|panicked|gate|wins|needed\\\" /tmp/b29.log | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | cut \u2026\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/b29.log | grep -v \\\"^\\\\s*\\\\(Compiling\\\\|Finished\\\\|Running\\\\)\\\" | grep -iv \\\"^$\\\" | tail -12 | cut -c1-300\", \"description\": \"Show the b29_b31 run's outpu\u2026\n- Bash: {\"command\": \"sed -n 380,420p .github/workflows/super.yml | grep -n \\\"cargo test\\\" -A3\", \"description\": \"Read the daily legs' cargo test command\"}\n- Bash: {\"command\": \"CARGO_PROFILE_TEST_DEBUG=0 cargo test -p jackioh-tools --tests --no-fail-fast --features jackioh-engine/testkit,jackioh-engine/ts -- --ignored --skip _passes_with_every_random_pool_rotat\u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"^exit \\\" /tmp/tools-leg.log; do sleep 20; done'; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/tools-leg.log | grep -E \\\"Running|^test result|FAILED|panicked\\\" | \u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"^exit \\\" /tmp/tools-leg.log; do sleep 20; done'; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/tools-leg.log | grep -E \\\"Running|^test result|FAILED|panicked\\\" | \u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"^exit \\\" /tmp/tools-leg.log; do sleep 20; done'; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/tools-leg.log | grep -E \\\"Running|^test result|FAILED|panicked|^tes\u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"^exit \\\" /tmp/tools-leg.log; do sleep 20; done'; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/tools-leg.log | grep -E \\\"Running|^test result|FAILED|panicked|^exi\u2026\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/tools-leg.log | grep -E \\\"^test result\\\" | grep -v \\\" 0 passed\\\"; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/tools-leg.log | grep -cE \\\"FAILED\\\"; git status --porc\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"- Next: b29_b31 (tools leg) re-run on this base for the report only (not to be fixed: needs a person per plan Open q\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: super run's report-only jobs failed\"} --> On this branch, which is based on `5ebd6d9533`, all three report-only jobs of super run 47785005608 pass, each run with the job's own command. My changes fix the pool-probe AI leg and both failures in the crates le\u2026"
       },
       "issue": 5761,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-07T16:00:46Z",
+      "run_id": "pending:f6fdcb0e-1796659209",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -9582,6 +9589,9 @@
         "provider": "claude-7",
         "run": "47826328721"
       },
+      "started_at": "2026-12-07T16:01:04Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -9595,9 +9605,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T15:51:24Z",
+    "at": "2026-12-07T16:01:04Z",
     "url": "",
-    "what": "review #5764 on claude-3"
+    "what": "review #5775 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-07T15:49:12Z",
