@@ -8260,6 +8260,13 @@
     "5744": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "47763773576",
+        "model": "sonnet",
+        "provider": "claude-4",
+        "since": "2026-12-07T06:47:07Z",
+        "until": "2026-12-07T07:17:07Z"
+      },
       "difficulty_by": {
         "at": "2026-12-07T06:46:55Z",
         "difficulty": "medium",
