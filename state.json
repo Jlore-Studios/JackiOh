@@ -10194,6 +10194,42 @@
         "sha": "4798a707c68e35eb109850cf67295d159107c2be",
         "tiers": {}
       }
+    },
+    "5816": {
+      "closeout": false,
+      "tree": {
+        "adopted": true,
+        "at": "2026-12-07T20:10:16Z",
+        "children": [
+          5817,
+          5818,
+          5819,
+          5820,
+          5821
+        ],
+        "mode": "fullsend",
+        "onto": "bot/issue-5816"
+      }
+    },
+    "5817": {
+      "onto": "bot/issue-5816",
+      "part_of": 5816
+    },
+    "5818": {
+      "onto": "bot/issue-5816",
+      "part_of": 5816
+    },
+    "5819": {
+      "onto": "bot/issue-5816",
+      "part_of": 5816
+    },
+    "5820": {
+      "onto": "bot/issue-5816",
+      "part_of": 5816
+    },
+    "5821": {
+      "onto": "bot/issue-5816",
+      "part_of": 5816
     }
   },
   "labels_synced": "e752b3263433d01e",
