@@ -33870,12 +33870,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5863": {
-        "at": "2026-12-07T22:11:43Z",
-        "why": "Confirmed on main: R5715000's scan reads crates/server/src (crates/tools/tests/acceptance.rs:4177, :4341) but runs only in the tools group, and scripts/ci-scope.sh:392 maps crates/server/* to rust_server alone. The marker grep (:466-470) and the removed-line rule (:472-480) miss an inserted log line with no comment, and ci-scope.test.ts:743 already pins that kind of diff as leaving the tools group"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-07T03:51:58Z",
       "2026-12-07T03:51:58Z",
@@ -33894,7 +33889,8 @@
       "2026-12-07T21:57:00Z",
       "2026-12-07T21:57:00Z",
       "2026-12-07T21:58:16Z",
-      "2026-12-07T22:10:52Z"
+      "2026-12-07T22:10:52Z",
+      "2026-12-07T22:11:46Z"
     ],
     "decided": [
       {
