@@ -748,14 +748,6 @@
         "reason": "`claude-6` stops mid-call: 5-hour usage is 70%, at or over its 70% cap; it resets at 2026-12-07T17:30:00Z",
         "trail": "- Write: {\"file_path\": \"/tmp/cx/patches/S5-23.patch\", \"content\": \"@@ 5-8\\n//! A bot is a seat kind of the match host's machine (`host/duel.rs`, `host/bot.rs`): the machine asks the\\n//! host for the AI's move\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317/crates/shared/src; python3 - <<'E'\\np='/tmp/cx/patches/S5-21.patch'\\ns=open(p).read()\\ns=s.replace(\\\"as the `cardLoadouts` frame and a replay pa\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317/crates/shared/src; python3 - <<'E'\\np='loadout.rs'\\ns=open(p).read()\\ns=s.replace(\\\"pub const DECK_SLOT_KINDS\\\",\\\"/// The kinds a deck carries a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317/crates/shared/src/bots; \\ncat > /tmp/cx/patches/S5-24.patch <<'E'\\n@@ 29\\n@@ 80\\n@@ 409-410\\n /// R1454: Luis is BOT_NAME_LUIS_SHARE of every bo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317/crates/shared/src/bots; \\npython3 - <<'E'\\ndef r(p,a,b):\\n s=open(p).read(); assert a in s; open(p,'w').write(s.replace(a,b))\\nr('/tmp/cx/patche\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; B=crates/shared/src/bots; /tmp/jackioh-5317 comments diff --base origin/main --paths crates/shared | grep -v comments-only; awk 'length>110{pri\u2026\n- said: Batch S5 is at the aim: comment bytes went from 55,556 to 30,494, a 45.1% cut against a target of at most 30,600. `comments diff` reports every file `comments-only`, and no line goes over 110 columns. I ran no cargo or rustfmt, as the brief says. | File | Before | After | |---|---|---| | `loadout.r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; Q=1 /tmp/cx/cb $(git ls-files 'crates/shared/*.rs'); Q=1 /tmp/cx/cb $(git ls-files 'crates/tools/*.rs'); for f in $(git diff --name-only origin\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; git diff origin/main -- crates/shared/src/loadout.rs | head -120\", \"description\": \"Spot-check the loadout.rs comment diff\"}\n- Bash: {\"command\": \"cat >> /tmp/cx/BRIEF.md <<'E'\\n\\n## Reaching the aim\\n\\nThe crate as a whole must lose 35% and earlier batches stopped near 35% when they aimed higher, so the aim\\nis firm: take a second\u2026\n- Agent: {\"description\": \"S2 shorten shared face-b and log\", \"subagent_type\": \"general-purpose\", \"model\": \"sonnet\", \"prompt\": \"Read `/tmp/cx/BRIEF.md` first and follow it exactly: it is your whole brief (the \u2026\n- Read: {\"file_path\": \"/tmp/cx/BRIEF.md\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; F=\\\"crates/shared/src/face/state.rs crates/shared/src/face/spans.rs crates/shared/src/face/quest.rs crates/shared/src/face/glossary.rs crates/s\u2026\n- Agent: {\"description\": \"S4 shorten shared econ-b, ranked, series\", \"subagent_type\": \"general-purpose\", \"model\": \"sonnet\", \"prompt\": \"Read `/tmp/cx/BRIEF.md` first and follow it exactly: it is your whole bri\u2026\n- said: Start with lines.rs.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; python3 /tmp/cx/view.py crates/shared/src/log/lines.rs\"}\n- Read: {\"file_path\": \"/tmp/cx/BRIEF.md\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; cd crates/shared/src; /tmp/cx/cb economy/boundary.rs economy/fleet.rs economy/ledger.rs economy/mod.rs economy/open.rs economy/test_support.rs \u2026\n- Agent: {\"description\": \"S6 shorten shared host tests\", \"subagent_type\": \"general-purpose\", \"model\": \"sonnet\", \"prompt\": \"Read `/tmp/cx/BRIEF.md` first and follow it exactly: it is your whole brief (the rule\u2026\n- said: Needs repo-root paths.\n- Read: {\"file_path\": \"/tmp/cx/BRIEF.md\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; P=crates/shared/src; F=\\\"$P/economy/boundary.rs $P/economy/fleet.rs $P/economy/ledger.rs $P/economy/mod.rs $P/economy/open.rs $P/economy/test_s\u2026\n- Agent: {\"description\": \"S7 shorten shared tests part 2\", \"subagent_type\": \"general-purpose\", \"model\": \"sonnet\", \"prompt\": \"Read `/tmp/cx/BRIEF.md` first and follow it exactly: it is your whole brief (the ru\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; F=\\\"crates/shared/tests/duel.rs crates/shared/tests/duos.rs crates/shared/tests/practice.rs crates/shared/tests/host_fuzz.rs crates/shared/test\u2026\n- said: Start with series.rs.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; python3 /tmp/cx/view.py crates/shared/src/series.rs 1 700\"}\n- Read: {\"file_path\": \"/tmp/cx/BRIEF.md\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; python3 /tmp/cx/view.py crates/shared/tests/duel.rs 1 800\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; python3 /tmp/cx/view.py crates/shared/src/series.rs 700 1329\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; /tmp/cx/cb crates/shared/tests/{face,bots_cosmetics,bots_decide,loadout_freeze,log,bots_boundary,daily_invariants,daily,bots_persona}.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; python3 /tmp/cx/view.py crates/shared/tests/duel.rs 801 3111\"}\n- Agent: {\"description\": \"T3 shorten classify and acceptance\", \"subagent_type\": \"general-purpose\", \"model\": \"sonnet\", \"prompt\": \"Read `/tmp/cx/BRIEF.md` first and follow it exactly: it is your whole brief (th\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; python3 /tmp/cx/view.py crates/shared/tests/face.rs\"}\n- Read: {\"file_path\": \"/tmp/cx/BRIEF.md\"}\n- Bash: {\"command\": \"/tmp/cx/cb crates/tools/src/classify.rs crates/tools/tests/acceptance.rs; wc -l crates/tools/src/classify.rs crates/tools/tests/acceptance.rs\"}\n- Agent: {\"description\": \"T4 shorten fork_screen, spec, carried\", \"subagent_type\": \"general-purpose\", \"model\": \"sonnet\", \"prompt\": \"Read `/tmp/cx/BRIEF.md` first and follow it exactly: it is your whole brief \u2026\n- Bash: {\"command\": \"python3 /tmp/cx/view.py crates/tools/src/classify.rs 1 700\"}\n- Read: {\"file_path\": \"/tmp/cx/BRIEF.md\"}\n- Bash: {\"command\": \"/tmp/cx/cb crates/tools/src/fork_screen.rs crates/tools/src/spec.rs crates/tools/src/carried.rs; wc -l crates/tools/src/{fork_screen,spec,carried}.rs\"}\n- tool error: Exit code 137"
       },
-      "hold": {
-        "ends": "2026-12-07T16:49:50Z",
-        "lifted": "2026-12-07T16:30:43Z",
-        "owner": "claude-6",
-        "since": "2026-12-07T14:49:50Z",
-        "until": "2026-12-07T16:30:00Z",
-        "why": "5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -778,7 +770,7 @@
       "queued_at": "2026-11-28T16:33:27Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "strong",
-      "run_id": "47841367358",
+      "run_id": "pending:c8c598b1-1796661017",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -797,7 +789,7 @@
         "provider": "claude-6",
         "run": "47841367358"
       },
-      "started_at": "2026-12-07T14:23:41Z",
+      "started_at": "2026-12-07T16:30:54Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -9792,9 +9784,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T16:29:59Z",
+    "at": "2026-12-07T16:30:54Z",
     "url": "",
-    "what": "revise #5775 on claude-4"
+    "what": "build #5317 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-07T16:17:22Z",
