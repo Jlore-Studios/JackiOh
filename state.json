@@ -32300,7 +32300,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5769": {
+        "at": "2026-12-07T12:50:08Z",
+        "why": "Confirmed: searchMatches only trims and lower-cases (apps/web/src/game/deckbuilder/filters.ts:330-341, haystackOf at :268-282), as do nameMatches (patches/history.ts:66-70) and the /stats search, while the shipped Stinkyscape+ set (catalog_types.rs:451, stage Shipped) names Jlockeed\u2019s Forever War, Yeah I\u2019m a War Hero and Edwin Van\u2019Spacechief with U+2019 and 59 other names use a straight apostrophe"
+      }
+    },
     "auto_approved": [
       "2026-12-07T03:51:58Z",
       "2026-12-07T03:51:58Z",
