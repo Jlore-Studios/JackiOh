@@ -9166,6 +9166,8 @@
       }
     },
     "5765": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-07T09:34:44Z",
@@ -9179,8 +9181,11 @@
         "trail": "\"\\\"## State\\n\\n- Build pass (run 3, opus). Earlier runs only planned; the plan below is followed as written.\\n- Done: plan\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5754/crates/engine/tests/rules/fixtures/hand_deck_fuse.rs\", \"old_string\": \"pub const TWICE: &str = \\\"e8-twice\\\";\\n\", \"new_string\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5754/crates/engine/tests/rules/fixtures/hand_deck_fuse.rs\", \"old_string\": \" ..Script::default()\\n }\\n}\\n\\nfn fruit_script() -> S\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5754/crates/engine/tests/rules/fixtures/hand_deck_fuse.rs\", \"old_string\": \" all.insert(TWICE.to_string(), both(twice()));\\n\", \"n\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5754/crates/engine/tests/rules/fixtures/hand_deck_fuse.rs\", \"old_string\": \" unit(35596, TWICE, \\\"Shadiris\\\", 1, 6, 26),\\n\", \"new\u2026\n- Bash: {\"command\": \"grep -rn 'pub fn register_catalog' -A8 crates/engine/src/ | head -20\", \"description\": \"Check how the testkit registers a catalog\"}\n- Bash: {\"command\": \"grep -n '\\\"pool\\\"\\\\|\\\"random\\\\|\\\"type\\\": \\\"Unit\\\"\\\\|\\\"of\\\": \\\\[\\\"unit\\\\|Core' crates/engine/tests/rules/hand_deck_fuse.rs crates/engine/tests/rules/fixtures/hand_deck_fuse.rs | head -20\"\u2026\n- Bash: {\"command\": \"sed -n 620,660p crates/engine/tests/rules/hand_deck_fuse.rs; grep -n 'smoothie()\\\\|fn smoothie' -A14 crates/engine/tests/rules/fixtures/hand_deck_fuse.rs | sed -n 1,16p\", \"description\": \u2026\n- said: Fixture is in, and it joins no existing random pool. Now the imports and the test.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5754/crates/engine/tests/rules/hand_deck_fuse.rs\", \"old_string\": \"use jackioh_engine::effects;\\n\", \"new_string\": \"use jackioh_en\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5754/crates/engine/tests/rules/hand_deck_fuse.rs\", \"old_string\": \" assert!(s.card(&right).radiant);\\n assert!(!s.card(&left).rad\u2026\n- said: Running the new test before the fix (step 4); it should fail on the opponent's-read assertion.\n- Bash: {\"command\": \"echo \\\"- run 3: fixture + test written; running the test before the fix (step 4).\\\" >> .bot-notes.md; cargo test -p jackioh-engine --features testkit --test rules r3558002_a_hand_the_opp\u2026\n- Bash: {\"command\": \"sed -n 252,256p crates/engine/tests/rules/hand_deck_fuse.rs; cargo test -p jackioh-engine --features testkit --test rules r3558002_a_hand_the_opponent_reads 2>&1 | grep -A3 panicked\", \"d\u2026\n- said: The test compiles and fails exactly where it should: the opponent's Ground Truth read shows the mark on `c5`. Applying the fix.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5754/crates/engine/src/view_for.rs\", \"old_string\": \" // R3558002: the meet mark, owner only, not in `marks_on`, so R1141's count\u2026\n- Bash: {\"command\": \"grep -n 'fn hand_card_view' -A6 crates/engine/src/view_for.rs; grep -n 'hand_card_view(' crates/engine/src/view_for.rs\", \"description\": \"Check hand_card_view's signature and callers\"}\n- Bash: {\"command\": \"grep -rn 'MEET_MARK\\\\|meets_partner' crates/ apps/web/src --include=*.rs --include=*.ts --include=*.tsx | grep -v '^crates/engine/tests/rules/hand_deck_fuse.rs' | head\", \"description\": \"\u2026\n- Bash: {\"command\": \"sed -n 1425,1460p crates/engine/src/view_for.rs\", \"description\": \"Read the own-hand branch of the side view\"}\n- said: Fix applied. Running the r3558002, r4592003 and view_for rules tests together.\n- Bash: {\"command\": \"echo \\\"- run 3: test failed pre-fix at the opponent's-read assert ('c5: no meet mark in the opponent's read'); fix applied; running rule tests.\\\" >> .bot-notes.md; cargo test -p jackioh-\u2026\n- said: All 40 pass. Now the whole `hand_deck_fuse` module (the fixture is shared), the card tests, and `cargo fmt --check`.\n- Bash: {\"command\": \"cargo fmt --check && echo FMT_OK; cargo test -p jackioh-engine --features testkit --test rules hand_deck_fuse 2>&1 | grep -E '^error|panicked|FAILED|test result' | head; ls crates/cards/\u2026\n- said: Only my new lines need formatting; applying `cargo fmt` and running the three card tests.\n- Bash: {\"command\": \"cargo fmt && cargo fmt --check && echo FMT_OK; git diff --stat; for t in c147_ground_truth c191_ground_truth c098_doomed_ship; do echo \\\"== $t\\\"; cargo test -p jackioh-cards $t 2>&1 | gr\u2026\n- said: Card tests pass and the formatting is clean. Next: `spec check` and the engine's clippy.\n- Bash: {\"command\": \"echo \\\"- run 3: r3558002/r4592003/view_for rule tests (40), hand_deck_fuse module (31), c147/c191 ground truth + c098 doomed ship card tests pass; fmt clean. Next: spec check, clippy.\\\" \u2026\n- said: `spec check` and clippy are clean. Running `patches check` and `classify --claims`, which a pull request's CI also runs.\n- Bash: {\"command\": \"cargo jackioh patches check 2>&1 | tail -3; cargo jackioh classify --base origin/main --claims 2>&1 | tail -15\", \"description\": \"Run patches check and change classify\", \"timeout\": 600000}\n- said: `classify` reports the change as `Internal`, so no patch fragment is needed. Final look at the diff and the tree's status.\n- Bash: {\"command\": \"git status --porcelain; git diff crates/engine/src/view_for.rs crates/engine/tests/rules/fixtures/hand_deck_fuse.rs\", \"description\": \"Show status and the source and fixture diff\"}\n- said: Everything is green and only the three planned files changed. Updating the notes' State for whoever comes next.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstart=s.index('## State'); end=s.index('## Log')\\nnew=\\\"\\\"\\\"## State\\n\\n- Build done (run 3, opus), following the plan with no dep\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a hand the opponent can read, through Ground Truth or once the game ends, shows the gold waiting-pair mark to its owner alone\"} --> ## What changed The gold `meet` mark now shows only to the player holding the hand. Before, it showed on the Doomed Ship \u2026"
       },
       "issue": 5754,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-07T10:44:37Z",
         "from_run": "47791410269",
         "gates": [
           {
@@ -9272,7 +9277,11 @@
         "source": "build",
         "until": "2026-12-07T11:12:52Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-07T10:42:52Z",
+      "run_id": "pending:76521879-1796640231",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -9291,6 +9300,9 @@
         "provider": "claude-4",
         "run": "47791410269"
       },
+      "started_at": "2026-12-07T10:44:37Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -9304,9 +9316,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T10:31:31Z",
+    "at": "2026-12-07T10:44:37Z",
     "url": "",
-    "what": "plan #5762 on claude-7"
+    "what": "review #5765 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-07T10:21:11Z",
