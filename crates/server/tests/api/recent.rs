@@ -12,7 +12,8 @@ use jackioh_server::app::App;
 use jackioh_server::config::{RECENT_OPPONENTS_MAX, RECENT_OPPONENTS_SCAN};
 use jackioh_server::db::store::{MatchActionRow, MatchRow, ResultRow};
 
-use crate::support::deps::{call, empty_test_app};
+use crate::support::common::app_with_accounts;
+use crate::support::deps::call;
 use crate::support::store::{Account, account, befriend, from, q, to_json};
 
 /// Unit conversion, not configuration.
@@ -78,12 +79,8 @@ fn ids(list: &[Value]) -> Vec<String> {
 
 #[tokio::test]
 async fn r3732000_lists_room_lobby_and_daily_opponents_and_never_a_queue_one() {
-    let app = empty_test_app().await;
-    let ada = account(&app, 1, "Ada").await;
-    let room = account(&app, 2, "Room").await;
-    let lobby = account(&app, 3, "Lobby").await;
-    let queue = account(&app, 4, "Queue").await;
-    let daily = account(&app, 5, "Daily").await;
+    let (app, [ada, room, lobby, queue, daily]) =
+        app_with_accounts(["Ada", "Room", "Lobby", "Queue", "Daily"]).await;
 
     finished(&app, "m-room", &ada, &room, false, 1).await;
     // A seat the other way round: the list reads the seat Ada did not begin in.
@@ -110,12 +107,8 @@ async fn r3732000_lists_room_lobby_and_daily_opponents_and_never_a_queue_one() {
 
 #[tokio::test]
 async fn r3732000_leaves_out_self_friends_and_blocks() {
-    let app = empty_test_app().await;
-    let ada = account(&app, 1, "Ada").await;
-    let friend = account(&app, 2, "Fay").await;
-    let blocked = account(&app, 3, "Blo").await;
-    let blocker = account(&app, 4, "Bla").await;
-    let stranger = account(&app, 5, "Sam").await;
+    let (app, [ada, friend, blocked, blocker, stranger]) =
+        app_with_accounts(["Ada", "Fay", "Blo", "Bla", "Sam"]).await;
 
     finished(&app, "m-friend", &ada, &friend, false, 1).await;
     finished(&app, "m-blocked", &ada, &blocked, false, 2).await;
@@ -135,10 +128,7 @@ async fn r3732000_leaves_out_self_friends_and_blocks() {
 
 #[tokio::test]
 async fn r3732000_lists_each_opponent_once_at_their_newest_game() {
-    let app = empty_test_app().await;
-    let ada = account(&app, 1, "Ada").await;
-    let bea = account(&app, 2, "Bea").await;
-    let cy = account(&app, 3, "Cy").await;
+    let (app, [ada, bea, cy]) = app_with_accounts(["Ada", "Bea", "Cy"]).await;
 
     finished(&app, "m-1", &ada, &bea, false, 1).await;
     finished(&app, "m-2", &ada, &cy, false, 2).await;
@@ -156,8 +146,7 @@ async fn r3732000_lists_each_opponent_once_at_their_newest_game() {
 
 #[tokio::test]
 async fn r3732000_caps_the_list_newest_first() {
-    let app = empty_test_app().await;
-    let ada = account(&app, 1, "Ada").await;
+    let (app, [ada]) = app_with_accounts(["Ada"]).await;
     let games = RECENT_OPPONENTS_MAX + 5;
     assert!(
         i64::try_from(games).expect("a small count") <= RECENT_OPPONENTS_SCAN,

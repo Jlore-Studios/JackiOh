@@ -23,7 +23,7 @@ use super::duos::{
     PROMPTLY, Served, WsClient, assert_refused_for_its_sign_in, ms, offers_without_a_credential, serve,
     settle,
 };
-use crate::support::common::api;
+use crate::support::common::{api, app_with_accounts};
 use crate::support::deps::{add_user, empty_test_app, fake_auth};
 use crate::support::store::{Account, account, befriend, fake, store, uuid};
 
@@ -111,8 +111,7 @@ mod r3214000_signing_in {
 
     #[tokio::test(start_paused = true)]
     async fn r3214000_a_socket_is_sent_its_own_social_read_and_only_jackioh_v1_is_echoed() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
+        let (app, [ana]) = app_with_accounts(["Ana"]).await;
         let served = serve(&app);
 
         let offered = bearer_protocol(&ana.token);
@@ -174,8 +173,7 @@ mod r3214000_signing_in {
 
     #[tokio::test(start_paused = true)]
     async fn r3214000_r2478000_an_upgrade_past_the_accounts_budget_is_closed_with_4429() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
+        let (app, [ana]) = app_with_accounts(["Ana"]).await;
         for _ in 0..API_REQUESTS_PER_MINUTE {
             assert!(app.limiter.allow(&account_key(&ana.id), now_ms()));
         }
@@ -328,11 +326,7 @@ mod r3214000_what_is_pushed {
 
     #[tokio::test(start_paused = true)]
     async fn r3214000_friends_list_changes_reach_both_and_a_block_of_a_stranger_tells_them_nothing() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
-        let bob = account(&app, 2, "Bob").await;
-        let cy = account(&app, 3, "Cy").await;
-        let dee = account(&app, 4, "Dee").await;
+        let (app, [ana, bob, cy, dee]) = app_with_accounts(["Ana", "Bob", "Cy", "Dee"]).await;
         befriend(&app, &ana, &bob).await;
         let served = serve(&app);
         let (ana_ws, bob_ws, cy_ws, dee_ws) = (
@@ -374,8 +368,7 @@ mod r3214000_what_is_pushed {
 
     #[tokio::test(start_paused = true)]
     async fn r3214000_a_hello_is_answered_with_a_social_read_and_junk_closes_past_the_budget() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
+        let (app, [ana]) = app_with_accounts(["Ana"]).await;
         let served = serve(&app);
         let ana_ws = connected(&served, &ana).await;
         let from = ana_ws.received();
@@ -406,8 +399,7 @@ mod r3214000_the_session_while_open {
     #[tokio::test(start_paused = true)]
     async fn r3214000_a_revoked_session_is_closed_within_the_r194_window() {
         const { assert!(SOCIAL_SESSION_CHECK_SECONDS <= AUTH_SESSION_LIVE_CACHE_SECONDS) };
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
+        let (app, [ana]) = app_with_accounts(["Ana"]).await;
         let served = serve(&app);
         let ana_ws = connected(&served, &ana).await;
 
@@ -421,8 +413,7 @@ mod r3214000_the_session_while_open {
 
     #[tokio::test(start_paused = true)]
     async fn r3214000_an_account_banned_while_open_is_closed_at_the_next_check() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
+        let (app, [ana]) = app_with_accounts(["Ana"]).await;
         let served = serve(&app);
         let ana_ws = connected(&served, &ana).await;
 
@@ -442,9 +433,7 @@ mod r3214000_the_connection_limits {
 
     #[tokio::test(start_paused = true)]
     async fn r3214000_an_account_holds_at_most_social_sockets_per_account() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
-        let bob = account(&app, 2, "Bob").await;
+        let (app, [ana, bob]) = app_with_accounts(["Ana", "Bob"]).await;
         let served = serve(&app);
         let mut held = Vec::new();
         for _ in 0..SOCIAL_SOCKETS_PER_ACCOUNT {
@@ -864,10 +853,7 @@ mod r4039000_frames {
 
     #[tokio::test(start_paused = true)]
     async fn r4039000_a_notification_reaches_every_socket_of_its_account_alone() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
-        let bob = account(&app, 2, "Bob").await;
-        let cy = account(&app, 3, "Cy").await;
+        let (app, [ana, bob, cy]) = app_with_accounts(["Ana", "Bob", "Cy"]).await;
         let served = serve(&app);
         let (bob_one, bob_two, ana_ws, cy_ws) = (
             connected(&served, &bob).await,
@@ -922,9 +908,7 @@ mod r4233000_push {
 
     #[tokio::test(start_paused = true)]
     async fn r4233000_a_mark_pushes_the_new_count() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
-        let bob = account(&app, 2, "Bob").await;
+        let (app, [ana, bob]) = app_with_accounts(["Ana", "Bob"]).await;
         let served = serve(&app);
         let (_ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
 
@@ -954,9 +938,7 @@ mod r4233000_push {
         use jackioh_server::config::NOTIFICATIONS_KEEP;
         use jackioh_server::notifications::store::{NewNotification, NotificationKind};
 
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
-        let bob = account(&app, 2, "Bob").await;
+        let (app, [ana, bob]) = app_with_accounts(["Ana", "Bob"]).await;
         befriend(&app, &ana, &bob).await;
 
         let (status, body) = api(
@@ -1021,9 +1003,7 @@ mod r4233000_push {
 
     #[tokio::test(start_paused = true)]
     async fn r4233000_a_mark_reaches_every_socket_of_its_account() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
-        let bob = account(&app, 2, "Bob").await;
+        let (app, [ana, bob]) = app_with_accounts(["Ana", "Bob"]).await;
         let served = serve(&app);
         let tabs = [connected(&served, &bob).await, connected(&served, &bob).await];
         let (status, body) =
@@ -1051,9 +1031,7 @@ mod r4233000_push {
     /// read, so their socket gets no `notification` frame for it; the other player's does.
     #[tokio::test(start_paused = true)]
     async fn r4233000_a_conceders_own_ended_row_sends_them_no_notification() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
-        let bob = account(&app, 2, "Bob").await;
+        let (app, [ana, bob]) = app_with_accounts(["Ana", "Bob"]).await;
         befriend(&app, &ana, &bob).await;
         let (status, body) = api(
             &app,
@@ -1122,10 +1100,7 @@ mod r4348000_block_push {
     /// and leaves a third party's row counted (#4550, docs/implicit-states.md §11 F30).
     #[tokio::test(start_paused = true)]
     async fn r4348000_a_block_that_removes_only_notifications_pushes_both_the_new_count() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
-        let bob = account(&app, 2, "Bob").await;
-        let cy = account(&app, 3, "Cy").await;
+        let (app, [ana, bob, cy]) = app_with_accounts(["Ana", "Bob", "Cy"]).await;
         befriend_and_unfriend(&app, &ana, &bob).await;
         befriend_and_unfriend(&app, &bob, &ana).await;
         let (status, body) =
@@ -1170,9 +1145,7 @@ mod r5535000_gone {
 
     #[tokio::test(start_paused = true)]
     async fn r5535000_a_friend_request_cancel_sends_notification_gone_then_the_new_count() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
-        let bob = account(&app, 2, "Bob").await;
+        let (app, [ana, bob]) = app_with_accounts(["Ana", "Bob"]).await;
         let served = serve(&app);
         let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
 
@@ -1210,9 +1183,7 @@ mod r5535000_gone {
 
     #[tokio::test(start_paused = true)]
     async fn r5535000_a_daily_challenge_cancel_sends_notification_gone_then_the_new_count() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
-        let bob = account(&app, 2, "Bob").await;
+        let (app, [ana, bob]) = app_with_accounts(["Ana", "Bob"]).await;
         befriend(&app, &ana, &bob).await;
         let served = serve(&app);
         let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
@@ -1309,10 +1280,7 @@ mod r5604000_gone {
 
     #[tokio::test(start_paused = true)]
     async fn r5604000_a_share_take_back_sends_notification_gone_then_the_new_count() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
-        let bob = account(&app, 2, "Bob").await;
-        let cy = account(&app, 3, "Cy").await;
+        let (app, [ana, bob, cy]) = app_with_accounts(["Ana", "Bob", "Cy"]).await;
         befriend(&app, &ana, &cy).await;
         let match_id = uuid(4242);
         seed_finished(&app, &match_id, (&ana.id, &bob.id)).await;

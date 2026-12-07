@@ -11,9 +11,9 @@ use jackioh_server::config::{
     API_REQUESTS_PER_MINUTE, PRESENCE_TOUCH_EVERY_MS, PRESENCE_TTL_MS, TERMS_VERSION,
 };
 
-use crate::support::common::{api, millis, seeded};
+use crate::support::common::{api, app_with_accounts, millis, seeded};
 use crate::support::deps::{call, empty_test_app};
-use crate::support::store::{Account, account, advance, befriend, fake, record_calls, stop_failing};
+use crate::support::store::{Account, advance, befriend, fake, record_calls, stop_failing};
 
 async fn read(app: &Arc<App>, who: &Account, path: &str) -> Value {
     let (status, body) = api(app, "GET", path, &who.token, Value::Null).await;
@@ -79,10 +79,7 @@ mod r3210000_the_social_read {
     #[tokio::test]
     async fn r3210000_the_social_read_answers_the_two_reads_for_the_caller_alone() {
         jackioh_cards::register_all();
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
-        let cyd = account(&app, 3, "Cyd").await;
+        let (app, [ada, bea, cyd]) = app_with_accounts(["Ada", "Bea", "Cyd"]).await;
         befriend(&app, &ada, &bea).await;
         befriend(&app, &ada, &cyd).await;
         befriend(&app, &bea, &cyd).await;
@@ -115,9 +112,7 @@ mod r3210000_the_social_read {
     #[tokio::test]
     async fn r3210000_a_blocked_pair_gets_from_the_social_read_what_the_two_reads_give_it() {
         jackioh_cards::register_all();
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         befriend(&app, &ada, &bea).await;
         challenge(&app, &bea, &ada).await;
         chat(&app, &bea, &ada).await;
@@ -163,9 +158,7 @@ mod r3210000_presence_on_every_request {
 
     #[tokio::test(start_paused = true)]
     async fn r3210000_any_signed_in_request_shows_the_caller_online_until_presence_ttl() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         befriend(&app, &ada, &bea).await;
         advance(millis(PRESENCE_TTL_MS) + 1).await;
         assert_eq!(status_of(&app, &ada, &bea).await, "offline");
@@ -182,8 +175,7 @@ mod r3210000_presence_on_every_request {
 
     #[tokio::test(start_paused = true)]
     async fn r3210000_presence_is_written_at_most_once_a_presence_touch_every_ms() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
+        let (app, [ada]) = app_with_accounts(["Ada"]).await;
         read(&app, &ada, "/api/social").await;
         let calls = record_calls(&app).await;
 
@@ -204,9 +196,7 @@ mod r3210000_presence_on_every_request {
 
     #[tokio::test(start_paused = true)]
     async fn r3210000_a_refused_request_refreshes_no_presence() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         befriend(&app, &ada, &bea).await;
         advance(millis(PRESENCE_TTL_MS) + 1).await;
 
@@ -241,9 +231,7 @@ mod r3210000_presence_on_every_request {
 
     #[tokio::test]
     async fn r3210000_no_request_counts_while_the_terms_are_owed_and_the_next_after_agreeing_does() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         // The terms changed since Bea agreed: she holds no agreement to the version in force.
         fake(&app).lock().await.tables.terms_acceptances.retain(|row| row.profile_id != bea.id);
         befriend(&app, &ada, &bea).await;

@@ -11,7 +11,7 @@ use jackioh_server::config::{
 };
 use serde_json::{Map, Value, json};
 
-use crate::support::common::wall_ms;
+use crate::support::common::{count, profile_id_of, wall_ms};
 use crate::support::deps::{call, test_app};
 use crate::support::store::from;
 
@@ -39,14 +39,6 @@ async fn setup() -> Fixture {
     Fixture { app, profile, other, pending }
 }
 
-fn count<T>(value: T) -> usize
-where
-    usize: TryFrom<T>,
-    <usize as TryFrom<T>>::Error: std::fmt::Debug,
-{
-    usize::try_from(value).expect("a count fits a usize")
-}
-
 fn object(entries: impl IntoIterator<Item = (String, Value)>) -> Value {
     Value::Object(entries.into_iter().collect::<Map<String, Value>>())
 }
@@ -62,17 +54,6 @@ fn is_match(actual: &Value, expected: &Value) -> bool {
         }
         _ => actual == expected,
     }
-}
-
-async fn profile_id_of(app: &App, user_id: &str) -> String {
-    let mut tx = app.db.begin(None).await.expect("a store transaction");
-    let profile = tx
-        .profiles_get_by_user_id(user_id)
-        .await
-        .expect("profiles.getByUserId")
-        .unwrap_or_else(|| panic!("the fixture account {user_id} has a profile"));
-    tx.commit().await.expect("commit");
-    profile.id
 }
 
 async fn set_status(app: &App, profile_id: &str, status: &str) {

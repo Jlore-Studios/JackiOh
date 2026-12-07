@@ -8,7 +8,7 @@ use jackioh_server::app::App;
 use jackioh_server::config::{TUTORIAL_LESSON_ID_MAX_LENGTH, TUTORIAL_LESSONS_MAX};
 use serde_json::{Value, json};
 
-use crate::support::common::wall_ms;
+use crate::support::common::{count, profile_id_of, wall_ms};
 use crate::support::deps::{call, test_app};
 use crate::support::store::from;
 
@@ -34,25 +34,6 @@ async fn setup() -> Fixture {
     let other = profile_id_of(&app, OTHER_USER).await;
     let pending = profile_id_of(&app, PENDING_USER).await;
     Fixture { app, profile, other, pending }
-}
-
-fn count<T>(value: T) -> usize
-where
-    usize: TryFrom<T>,
-    <usize as TryFrom<T>>::Error: std::fmt::Debug,
-{
-    usize::try_from(value).expect("a count fits a usize")
-}
-
-async fn profile_id_of(app: &App, user_id: &str) -> String {
-    let mut tx = app.db.begin(None).await.expect("a store transaction");
-    let profile = tx
-        .profiles_get_by_user_id(user_id)
-        .await
-        .expect("profiles.getByUserId")
-        .unwrap_or_else(|| panic!("the fixture account {user_id} has a profile"));
-    tx.commit().await.expect("commit");
-    profile.id
 }
 
 async fn set_status(app: &App, profile_id: &str, status: &str) {

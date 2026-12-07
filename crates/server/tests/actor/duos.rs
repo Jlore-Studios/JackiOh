@@ -31,7 +31,7 @@ use jackioh_server::economy::rewards::{GameMode, game_xp};
 use jackioh_server::economy::store::{JloreGrant, JloreReason};
 
 use super::ws_server::encode_query;
-use crate::support::common::{api, block};
+use crate::support::common::{api, app_with_accounts, block, count};
 use crate::support::deps::{add_user, empty_test_app, record_logs};
 use crate::support::engine::{PANIC_TEXT, install_panicking_plays};
 use crate::support::store::{Account, account, fake, record_calls, uuid};
@@ -75,14 +75,6 @@ where
     <i64 as TryFrom<T>>::Error: std::fmt::Debug,
 {
     i64::try_from(value).expect("a number fits an i64")
-}
-
-fn count<T>(value: T) -> usize
-where
-    usize: TryFrom<T>,
-    <usize as TryFrom<T>>::Error: std::fmt::Debug,
-{
-    usize::try_from(value).expect("a count fits a usize")
 }
 
 /// The server's clock (`app::now_ms`) at a past instant of the paused clock.
@@ -547,10 +539,7 @@ async fn duos_with(
     seed: Option<&str>,
 ) -> Duos {
     jackioh_cards::register_all();
-    let app = empty_test_app().await;
-    let host = account(&app, 1, "Hana").await;
-    let guest = account(&app, 2, "Gus").await;
-    let outsider = account(&app, 3, "Otto").await;
+    let (app, [host, guest, outsider]) = app_with_accounts(["Hana", "Gus", "Otto"]).await;
     let mut room = match &host_deck {
         Some(cards) => {
             let deck_id = uuid(800);
@@ -2423,8 +2412,7 @@ mod r2478000_co_op_and_watch_upgrades_count_against_the_accounts_budget {
 
     #[tokio::test(start_paused = true)]
     async fn r2478000_a_co_op_or_watch_upgrade_past_the_accounts_budget_is_closed_with_4429() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "ana").await;
+        let (app, [ana]) = app_with_accounts(["ana"]).await;
         for _ in 0..API_REQUESTS_PER_MINUTE {
             assert!(app.limiter.allow(&account_key(&ana.id), now_ms()));
         }

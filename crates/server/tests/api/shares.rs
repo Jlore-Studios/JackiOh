@@ -11,10 +11,9 @@ use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{REPLAY_SHARES_PER_HOUR, SHARED_REPLAYS_LIST_MAX};
 use jackioh_server::db::store::{MatchActionRow, MatchRow, ReplayShare, ResultRow, StoreError};
 
-use crate::support::common::api;
-use crate::support::deps::empty_test_app;
+use crate::support::common::{api, app_with_accounts};
 use crate::support::engine::{begun_game, decks_that_open_on_the_mulligans, install_test_cards, real_pool};
-use crate::support::store::{Account, account, befriend, fake, from, q, to_json, uuid};
+use crate::support::store::{Account, befriend, fake, from, q, to_json, uuid};
 
 const PLAYED_ACTIONS: usize = 8;
 const HOUR_MS: i64 = 3_600_000;
@@ -122,11 +121,7 @@ struct World {
 }
 
 async fn world(seed: &str) -> World {
-    let app = empty_test_app().await;
-    let a = account(&app, 1, "Ada").await;
-    let b = account(&app, 2, "Bea").await;
-    let c = account(&app, 3, "Cy").await;
-    let d = account(&app, 4, "Dee").await;
+    let (app, [a, b, c, d]) = app_with_accounts(["Ada", "Bea", "Cy", "Dee"]).await;
     befriend(&app, &a, &c).await;
     befriend(&app, &b, &c).await;
     let played = played_game(seed, PLAYED_ACTIONS);

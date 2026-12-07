@@ -11,8 +11,7 @@ use jackioh_server::config::{MAX_OPEN_ROOMS_PER_HOST, MAX_SAVED_DECKS, ROOM_CODE
 use jackioh_server::db::store::CollectionEntry;
 use jackioh_server::seats::Seat;
 
-use crate::support::common::api;
-use crate::support::deps::empty_test_app;
+use crate::support::common::{api, app_with_accounts};
 use crate::support::engine::playable;
 use crate::support::store::{Account, account, advance, befriend, from, store, uuid};
 
@@ -31,10 +30,7 @@ struct Three {
 
 async fn three() -> Three {
     jackioh_cards::register_all();
-    let app = empty_test_app().await;
-    let host = account(&app, 1, "Ana").await;
-    let guest = account(&app, 2, "Bo").await;
-    let third = account(&app, 3, "Cy").await;
+    let (app, [host, guest, third]) = app_with_accounts(["Ana", "Bo", "Cy"]).await;
     Three { app, host, guest, third }
 }
 

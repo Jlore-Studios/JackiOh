@@ -17,6 +17,7 @@ use jackioh_server::config::{
     CODE_TRY_WINDOW_MS, FRIEND_REQUESTS_PER_ADDRESS_PER_HOUR, FRIEND_REQUESTS_PER_HOUR, ROOM_CODE_LENGTH,
 };
 
+use crate::support::common::app_with_accounts;
 use crate::support::deps::{add_user, empty_test_app, json_request, send, test_app};
 use crate::support::store::{Account, account, advance, fake, fake_ref, uuid};
 
@@ -83,9 +84,7 @@ const DOORS: usize = 7;
 
 #[tokio::test(start_paused = true)]
 async fn r4008000_a_wrong_room_code_past_the_accounts_allowance_is_refused_for_every_code() {
-    let app = empty_test_app().await;
-    let host = account(&app, 1, "Host").await;
-    let guest = account(&app, 2, "Guest").await;
+    let (app, [host, guest]) = app_with_accounts(["Host", "Guest"]).await;
     let (status, room) =
         from_ip(&app, "POST", "/api/rooms", &host.token, IP, json!({ "mode": "random" })).await;
     assert_eq!(status, 200, "{room}");
@@ -123,8 +122,7 @@ async fn r4008000_a_wrong_room_code_past_the_accounts_allowance_is_refused_for_e
 
 #[tokio::test(start_paused = true)]
 async fn r4008000_a_wrong_code_sent_again_counts_once_and_a_malformed_one_never() {
-    let app = empty_test_app().await;
-    let who = account(&app, 1, "Pal").await;
+    let (app, [who]) = app_with_accounts(["Pal"]).await;
     let again = unheld_code(1);
     for _ in 0..CODE_TRIES_PER_ACCOUNT_PER_HOUR + 5 {
         assert_eq!(duos_get(&app, &who, IP, &again).await.0, 404);
@@ -162,8 +160,7 @@ async fn join_all<F: Future>(futures: Vec<F>, release: impl FnOnce()) -> Vec<F::
 
 #[tokio::test(start_paused = true)]
 async fn r4008000_requests_sent_at_once_cannot_try_more_codes_than_the_allowance() {
-    let app = empty_test_app().await;
-    let who = account(&app, 1, "Pal").await;
+    let (app, [who]) = app_with_accounts(["Pal"]).await;
     // The store is held while every request starts, so each stops inside its lookup; once all wait there
     // the store is freed and they finish one after another, none having counted before the others began.
     let store = fake_ref(&app).lock().await;
@@ -183,8 +180,7 @@ async fn r4008000_requests_sent_at_once_cannot_try_more_codes_than_the_allowance
 
 #[tokio::test(start_paused = true)]
 async fn r4008000_a_right_code_counts_as_a_guess_as_a_wrong_one_does() {
-    let app = empty_test_app().await;
-    let guesser = account(&app, 1, "Pal").await;
+    let (app, [guesser]) = app_with_accounts(["Pal"]).await;
     // Co-op rooms nobody has joined are readable by a stranger; each is a code the guesser got right.
     for n in 0..CODE_TRIES_PER_ACCOUNT_PER_HOUR {
         let host = account(&app, 100 + n as u32, "Host").await;
@@ -207,8 +203,7 @@ async fn r4008000_a_right_code_counts_as_a_guess_as_a_wrong_one_does() {
 
 #[tokio::test(start_paused = true)]
 async fn r4008000_every_door_of_a_code_shares_one_allowance() {
-    let app = empty_test_app().await;
-    let who = account(&app, 1, "Pal").await;
+    let (app, [who]) = app_with_accounts(["Pal"]).await;
     for n in 0..CODE_TRIES_PER_ACCOUNT_PER_HOUR {
         let which = n % DOORS;
         let (status, body) = door(&app, which, &who, IP, &unheld_code(n)).await;
@@ -245,8 +240,7 @@ async fn r4008000_the_address_holds_its_own_allowance_across_accounts() {
 
 #[tokio::test(start_paused = true)]
 async fn r4008000_the_people_of_a_lobby_and_a_room_use_their_own_with_the_allowance_spent() {
-    let app = empty_test_app().await;
-    let host = account(&app, 1, "Host").await;
+    let (app, [host]) = app_with_accounts(["Host"]).await;
     let (status, lobby) =
         from_ip(&app, "POST", "/api/lobbies", &host.token, IP, json!({ "format": "duel", "mode": "random" }))
             .await;
@@ -308,8 +302,7 @@ async fn r4008001_friend_requests_past_the_addresss_hourly_allowance_are_refused
 
 #[tokio::test(start_paused = true)]
 async fn r4008001_a_friend_request_carries_one_name() {
-    let app = empty_test_app().await;
-    let who = account(&app, 1, "Pal").await;
+    let (app, [who]) = app_with_accounts(["Pal"]).await;
     let (status, body) =
         from_ip(&app, "POST", "/api/friends/requests", &who.token, IP, json!({ "username": ["A#1", "B#2"] }))
             .await;
@@ -417,8 +410,7 @@ async fn r4008000_the_unsubscribe_link_is_held_to_the_addresss_request_allowance
 
 #[tokio::test(start_paused = true)]
 async fn r4008000_an_unsubscribe_request_reads_one_token() {
-    let app = empty_test_app().await;
-    let ada = account(&app, 1, "Ada").await;
+    let (app, [ada]) = app_with_accounts(["Ada"]).await;
     let (status, settings) = from_ip(&app, "GET", "/api/daily/settings", &ada.token, IP, Value::Null).await;
     assert_eq!(status, 200, "{settings}");
     let row = {

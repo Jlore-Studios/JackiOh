@@ -10,7 +10,7 @@ use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{CHAT_MAX_CHARS, CHAT_MESSAGES_PER_MINUTE, CHAT_PAGE, CHAT_RETENTION_DAYS};
 use jackioh_server::db::store::{ChatMessageRow, StoreError};
 
-use crate::support::common::{api, code_is};
+use crate::support::common::{api, app_with_accounts, code_is, count};
 use crate::support::deps::empty_test_app;
 use crate::support::store::{Account, account, advance, befriend, fake};
 
@@ -20,14 +20,6 @@ const BETWEEN_MESSAGES_MS: u64 = 10;
 const PAST_THE_PAGE: usize = 5;
 
 const SETTLE_YIELDS: usize = 256;
-
-fn count<T>(value: T) -> usize
-where
-    usize: TryFrom<T>,
-    <usize as TryFrom<T>>::Error: std::fmt::Debug,
-{
-    usize::try_from(value).expect("a count fits a usize")
-}
 
 async fn settle() {
     for _ in 0..SETTLE_YIELDS {
@@ -89,9 +81,7 @@ async fn unread_from(app: &Arc<App>, who: &Account, friend: &Account) -> i64 {
 }
 
 async fn friends() -> (Arc<App>, Account, Account) {
-    let app = empty_test_app().await;
-    let ada = account(&app, 1, "Ada").await;
-    let bea = account(&app, 2, "Bea").await;
+    let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
     befriend(&app, &ada, &bea).await;
     (app, ada, bea)
 }
@@ -261,10 +251,7 @@ mod b53_reading {
 
     #[tokio::test]
     async fn b53_unread_counts_each_friends_messages_apart() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
-        let cy = account(&app, 3, "Cy").await;
+        let (app, [ada, bea, cy]) = app_with_accounts(["Ada", "Bea", "Cy"]).await;
         befriend(&app, &ada, &bea).await;
         befriend(&app, &cy, &bea).await;
         sent(&app, &ada, &bea, "from ada").await;

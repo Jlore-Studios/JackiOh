@@ -784,7 +784,7 @@ async fn fill_and_every_clear_take_the_accounts_economy_lock_before_they_read() 
 
 // A bar filled (R1310003)
 
-async fn held(app: &App, profile_id: &str, item: InventoryItem, key: &str) -> i64 {
+async fn held_by(app: &App, profile_id: &str, item: InventoryItem, key: &str) -> i64 {
     let mut tx = app.db.begin(Some(profile_id)).await.expect("begin");
     let inventory = tx.economy_inventory_get(profile_id).await.expect("the inventory");
     tx.commit().await.expect("commit");
@@ -824,23 +824,23 @@ async fn r1310003_filling_a_bar_pays_its_token_marked_dev() {
     let before = ledger(&app, DEV).await;
     let answer = ok(&app, "/api/dev/bar/card", &dev, json!({})).await;
     assert_eq!(answer, json!({ "written": 2 }));
-    assert_eq!(held(&app, DEV, InventoryItem::CardToken, "").await, 1);
+    assert_eq!(held_by(&app, DEV, InventoryItem::CardToken, "").await, 1);
     assert_eq!(counter_of(&app, DEV, Counter::CardTokenBar).await, 0);
     let marks = new_marks(&before, &ledger(&app, DEV).await);
     assert_eq!(marks, vec![("inventory", true, true), ("counters", true, true)]);
 
     ok(&app, "/api/dev/bar/card", &dev, json!({})).await;
-    assert_eq!(held(&app, DEV, InventoryItem::CardToken, "").await, 2);
+    assert_eq!(held_by(&app, DEV, InventoryItem::CardToken, "").await, 2);
 
     // The cosmetic bar pays the cycle's steps in order (§14.5): a Rare token, then an Epic one.
     let before = ledger(&app, DEV).await;
     ok(&app, "/api/dev/bar/cosmetic", &dev, json!({})).await;
-    assert_eq!(held(&app, DEV, InventoryItem::CosmeticToken, "Rare").await, 1);
-    assert_eq!(held(&app, DEV, InventoryItem::CosmeticToken, "Epic").await, 0);
+    assert_eq!(held_by(&app, DEV, InventoryItem::CosmeticToken, "Rare").await, 1);
+    assert_eq!(held_by(&app, DEV, InventoryItem::CosmeticToken, "Epic").await, 0);
     assert_eq!(counter_of(&app, DEV, Counter::CosmeticTokenCycle).await, 1);
     ok(&app, "/api/dev/bar/cosmetic", &dev, json!({})).await;
-    assert_eq!(held(&app, DEV, InventoryItem::CosmeticToken, "Rare").await, 1);
-    assert_eq!(held(&app, DEV, InventoryItem::CosmeticToken, "Epic").await, 1);
+    assert_eq!(held_by(&app, DEV, InventoryItem::CosmeticToken, "Rare").await, 1);
+    assert_eq!(held_by(&app, DEV, InventoryItem::CosmeticToken, "Epic").await, 1);
     assert_eq!(counter_of(&app, DEV, Counter::CosmeticTokenCycle).await, 2);
     assert_eq!(counter_of(&app, DEV, Counter::CosmeticTokenBar).await, 0);
     let marks = new_marks(&before, &ledger(&app, DEV).await);
@@ -883,14 +883,14 @@ async fn r2728000_a_dev_fill_fills_the_cosmetic_bar_to_its_current_step_s_size()
     grant_counter_of(&app, Counter::CosmeticTokenBar, 30).await;
     let answer = ok(&app, "/api/dev/bar/cosmetic", &dev, json!({})).await;
     assert_eq!(answer, json!({ "written": 3 }));
-    assert_eq!(held(&app, DEV, InventoryItem::CosmeticToken, "Legendary").await, 1);
+    assert_eq!(held_by(&app, DEV, InventoryItem::CosmeticToken, "Legendary").await, 1);
     assert_eq!(counter_of(&app, DEV, Counter::CosmeticTokenBar).await, 0);
     assert_eq!(counter_of(&app, DEV, Counter::CosmeticTokenCycle).await, 3);
 
     // The next step is the second lap's Rare: an empty bar fills whole to it, its points needing no row.
     let answer = ok(&app, "/api/dev/bar/cosmetic", &dev, json!({})).await;
     assert_eq!(answer, json!({ "written": 2 }));
-    assert_eq!(held(&app, DEV, InventoryItem::CosmeticToken, "Rare").await, 1);
+    assert_eq!(held_by(&app, DEV, InventoryItem::CosmeticToken, "Rare").await, 1);
     assert_eq!(counter_of(&app, DEV, Counter::CosmeticTokenBar).await, 0);
     assert_eq!(counter_of(&app, DEV, Counter::CosmeticTokenCycle).await, 4);
 
@@ -900,9 +900,9 @@ async fn r2728000_a_dev_fill_fills_the_cosmetic_bar_to_its_current_step_s_size()
     grant_counter_of(&app, Counter::CosmeticTokenBar, 199).await;
     let answer = ok(&app, "/api/dev/bar/cosmetic", &dev, json!({})).await;
     assert_eq!(answer, json!({ "written": 5 }));
-    assert_eq!(held(&app, DEV, InventoryItem::CosmeticToken, "Epic").await, 1);
-    assert_eq!(held(&app, DEV, InventoryItem::CosmeticPack, "").await, 1);
-    assert_eq!(held(&app, DEV, InventoryItem::CosmeticToken, "Rare").await, 2);
+    assert_eq!(held_by(&app, DEV, InventoryItem::CosmeticToken, "Epic").await, 1);
+    assert_eq!(held_by(&app, DEV, InventoryItem::CosmeticPack, "").await, 1);
+    assert_eq!(held_by(&app, DEV, InventoryItem::CosmeticToken, "Rare").await, 2);
     assert_eq!(counter_of(&app, DEV, Counter::CosmeticTokenBar).await, 0);
     assert_eq!(counter_of(&app, DEV, Counter::CosmeticTokenCycle).await, 7);
 }

@@ -13,9 +13,9 @@ use jackioh_server::daily::notify::sweep;
 use jackioh_server::db::store::ReplayShare;
 use jackioh_server::notifications::store::{NewNotification, NotificationKind, NotificationRow};
 
-use crate::support::common::api;
-use crate::support::deps::{call, empty_test_app};
-use crate::support::store::{Account, account, feed, feed_kinds};
+use crate::support::common::{api, app_with_accounts};
+use crate::support::deps::call;
+use crate::support::store::{Account, feed, feed_kinds};
 
 /// Writes a `replayShared` row for `to` by `actor` about `subject`, written at `at`, and holds the share
 /// it names (R5604000: only a held share counts as unread).
@@ -58,9 +58,7 @@ fn subjects(body: &Value) -> Vec<String> {
 }
 
 async fn two_people() -> (Arc<App>, Account, Account) {
-    let app = empty_test_app().await;
-    let ana = account(&app, 1, "Ana").await;
-    let bo = account(&app, 2, "Bo").await;
+    let (app, [ana, bo]) = app_with_accounts(["Ana", "Bo"]).await;
     (app, ana, bo)
 }
 
