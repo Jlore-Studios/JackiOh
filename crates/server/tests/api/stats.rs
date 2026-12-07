@@ -5565,7 +5565,7 @@ mod r4707001_rolled {
             5,
             10,
         ));
-        // The recast's Classic+ cast rolled that edition's entry 8, which brings more Calls to Chaos (R4707000).
+        // The recast's Classic+ cast rolled its entry 8, more Calls to Chaos (R4707000).
         records.extend(games(
             "chain",
             CHAOS,

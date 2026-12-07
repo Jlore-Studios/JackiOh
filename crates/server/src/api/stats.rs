@@ -765,11 +765,9 @@ pub struct PublicRolledRow {
     pub adjusted_high: Option<f64>,
     pub tier: Option<CardTier>,
     pub has_enough_games: bool,
-    /// R5698000: whether Relevant only shows it: the card's own table's, coins' or dice's, not an edition's its
-    /// Recursion cast.
+    /// R5698000: under Relevant only: its own table's, coins' or dice's, not a Recursion-cast edition's.
     pub relevant: bool,
-    /// R5698000: a Call to Chaos entry's group (`golem`, `more`, `other`, `unique`) and a Unique entry's number,
-    /// absent for any other outcome.
+    /// R5698000: a Call to Chaos entry's group and a Unique entry's number; absent for other outcomes.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub group: Option<ChaosGroup>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -916,7 +914,7 @@ fn card_rolled(app: &App, report: &WindowedReport, id: &str, face: StatsFace) ->
         face,
         floor,
     );
-    // R5698000: an edition's table is its script's, which the registry holds once the cards are registered.
+    // R5698000: an edition's table is its script's, in the registry.
     jackioh_cards::register_all();
     let rows = rolled_figures(id, choices, face, &field, chaos_table_of);
     RolledKind::ALL
