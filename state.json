@@ -32322,16 +32322,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5769": {
-        "at": "2026-12-07T12:50:08Z",
-        "why": "Confirmed: searchMatches only trims and lower-cases (apps/web/src/game/deckbuilder/filters.ts:330-341, haystackOf at :268-282), as do nameMatches (patches/history.ts:66-70) and the /stats search, while the shipped Stinkyscape+ set (catalog_types.rs:451, stage Shipped) names Jlockeed\u2019s Forever War, Yeah I\u2019m a War Hero and Edwin Van\u2019Spacechief with U+2019 and 59 other names use a straight apostrophe"
-      },
-      "5770": {
-        "at": "2026-12-07T12:50:10Z",
-        "why": "Confirmed: endTurnState (apps/web/src/game/Board.tsx:662-664) singles out only a finished game, and every game is built with active P1 through setup and the mulligan (crates/engine/src/state.rs:3004, setup.rs:101), so the second seat's End turn reads Enemy turn while the plate above it (Board.tsx:837-838) and the banner (Game.tsx:177) read Mulligan; no ruling chose this, and R4734000 fixed the sam"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-07T03:51:58Z",
       "2026-12-07T03:51:58Z",
@@ -32342,7 +32333,9 @@
       "2026-12-07T08:35:13Z",
       "2026-12-07T08:46:18Z",
       "2026-12-07T10:08:45Z",
-      "2026-12-07T10:23:37Z"
+      "2026-12-07T10:23:37Z",
+      "2026-12-07T12:50:12Z",
+      "2026-12-07T12:50:12Z"
     ],
     "decided": [
       {
