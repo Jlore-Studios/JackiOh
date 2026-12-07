@@ -16,7 +16,10 @@
 //! number as its `{key}`, every one its face prints (the check below holds it to that); `\n` between paragraphs.
 //! The facts are the card's §8 row's, and its script's where the row is silent.
 
+use std::fmt;
+
 use jackioh_engine::CardDefs;
+use serde::de::{DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 
 use super::data::{LONG_TEXTS, LongPair, LongWords, find};
 use super::tuning::placeholder_keys;
@@ -81,4 +84,97 @@ pub fn long_text_problems(table: &[(&str, LongPair)], catalog: &CardDefs) -> Vec
         }
     }
     problems
+}
+
+/// The long descriptions' file as written, for `repeated_keys`: a JSON object keeps the last of two equal keys,
+/// so a card written twice would lose its first words without a word from `build.rs`.
+pub const LONG_TEXTS_JSON: &str = include_str!("../../data/long-texts.json");
+
+/// Every key an object of `json` repeats, by its path (`texts.core-024`), in the order met; `None` when `json` is
+/// not JSON.
+pub fn repeated_keys(json: &str) -> Option<Vec<String>> {
+    let mut found = Vec::new();
+    let mut reader = serde_json::Deserializer::from_str(json);
+    Walk {
+        path: String::new(),
+        found: &mut found,
+    }
+    .deserialize(&mut reader)
+    .ok()?;
+    reader.end().ok()?;
+    Some(found)
+}
+
+/// One value of `repeated_keys`'s walk, at `path`.
+struct Walk<'f> {
+    path: String,
+    found: &'f mut Vec<String>,
+}
+
+impl<'de> DeserializeSeed<'de> for Walk<'_> {
+    type Value = ();
+
+    fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<(), D::Error> {
+        deserializer.deserialize_any(self)
+    }
+}
+
+impl<'de> Visitor<'de> for Walk<'_> {
+    type Value = ();
+
+    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("JSON")
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<(), A::Error> {
+        let mut seen: Vec<String> = Vec::new();
+        while let Some(key) = map.next_key::<String>()? {
+            let path = format!("{}{key}", self.path);
+            if seen.contains(&key) {
+                self.found.push(path.clone());
+            } else {
+                seen.push(key);
+            }
+            map.next_value_seed(Walk {
+                path: format!("{path}."),
+                found: &mut *self.found,
+            })?;
+        }
+        Ok(())
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<(), A::Error> {
+        while seq
+            .next_element_seed(Walk {
+                path: self.path.clone(),
+                found: &mut *self.found,
+            })?
+            .is_some()
+        {}
+        Ok(())
+    }
+
+    fn visit_str<E>(self, _: &str) -> Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_bool<E>(self, _: bool) -> Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_i64<E>(self, _: i64) -> Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_u64<E>(self, _: u64) -> Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_f64<E>(self, _: f64) -> Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_unit<E>(self) -> Result<(), E> {
+        Ok(())
+    }
 }

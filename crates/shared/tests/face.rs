@@ -1980,3 +1980,18 @@ fn r5693000_the_check_names_an_unknown_card_and_a_wrong_or_missing_number() {
         Vec::<String>::new()
     );
 }
+
+#[test]
+fn r5693000_no_card_or_face_is_written_twice() {
+    use jackioh_shared::face::long::{LONG_TEXTS_JSON, repeated_keys};
+    assert_eq!(repeated_keys(LONG_TEXTS_JSON), Some(Vec::new()));
+    let twice = r#"{ "texts": { "core-024": { "base": { "en": "a" } }, "core-024": { "base": { "en": "b", "en": "c" } } } }"#;
+    assert_eq!(
+        repeated_keys(twice),
+        Some(vec![
+            "texts.core-024".to_string(),
+            "texts.core-024.base.en".to_string()
+        ])
+    );
+    assert_eq!(repeated_keys("{ not json"), None);
+}

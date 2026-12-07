@@ -204,7 +204,8 @@ never state, so a hidden card cannot be named by it.
 - **A long description** (`long`, R5693000) is a shorthand card's rules in whole sentences, for the detail view:
   `data/long-texts.json` by card id, filled and marked as `text` is, on a collection face printing the build's
   catalog text only (`face/long.rs`, which says how to write one). `long_text_problems` is its check: an unknown
-  id, a `{key}` the card does not declare, a number its face prints left out, differing faces without Radiant words.
+  id, a `{key}` the card does not declare, a number its face prints left out, differing faces without Radiant words;
+  `repeated_keys` fails on a card or face written twice.
 - **A Starship's name** is the hull's (R3045000): the engine joins a fused card's names ("Dormant Starship +
   Miner mk1"), and the face prints the name the Starship launched under, else the Dormant Starship's, in Chinese
   on a Chinese face, whenever the view says the unit is a Starship or the definition holds the hull among its
