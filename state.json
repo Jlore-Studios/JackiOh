@@ -9746,7 +9746,7 @@
       "started_at": "2026-12-07T19:31:02Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "5801": {
       "action": "build",
