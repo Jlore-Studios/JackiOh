@@ -10197,6 +10197,14 @@
     },
     "5816": {
       "closeout": false,
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2026-12-07T20:10:43Z",
+      "requested_by": "MaxGoetzmann",
+      "stop_requested": false,
       "tree": {
         "adopted": true,
         "at": "2026-12-07T20:10:16Z",
