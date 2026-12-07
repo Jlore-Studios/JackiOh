@@ -32875,6 +32875,14 @@
         "title": "Patch: a co-op lobby's Start refused for a busy friend calls them your teammate, not your opponent, and the lobby's busy refusals read in Chinese",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-07T08:46:12Z",
+        "number": 5753,
+        "reason": "The gates are redundant as claimed (Rng::lucky at X = 0 is one plain roll, crates/engine/src/rng.rs:101-112), but the refactor would not prevent the bug it cites: once #5744 lands, every remaining gate is != 0 or == 0, which matches Rng::lucky for every X; it adds no scan, so a new script can still write Fortify Flesh's `if total > 0` (c145_fortify_flesh.rs:22); and the helper wraps luck_of, which",
+        "title": "Patch: every luck roll reads a card's luck through one engine helper and calls the Lucky roll even at no luck, so a change to how luck works lands in one place",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -33812,6 +33820,13 @@
         "number": 5738,
         "reason": "The low cast rates are real (Hard cast each Reconstructor once in 13 to 18 playable turns, training/history/sweep-2026-11-29-2.md:675-679, and all three are on SHADOW_WATCH, crates/ai/src/shadow_ban.rs:1374-1382), but the claim that decides the case, that the one-firing turn-hook price keeps them in hand, is untested (its own step 1 is to find out), its comparison point is wrong (the +8.0 it cites",
         "title": "Patch: the AI prices a Field Spell's turn text over the turns it keeps firing, so Hard casts Tetrative and Exponential Reconstructor",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-07T08:46:12Z",
+        "number": 5753,
+        "reason": "The gates are redundant as claimed (Rng::lucky at X = 0 is one plain roll, crates/engine/src/rng.rs:101-112), but the refactor would not prevent the bug it cites: once #5744 lands, every remaining gate is != 0 or == 0, which matches Rng::lucky for every X; it adds no scan, so a new script can still write Fortify Flesh's `if total > 0` (c145_fortify_flesh.rs:22); and the helper wraps luck_of, which",
+        "title": "Patch: every luck roll reads a card's luck through one engine helper and calls the Lucky roll even at no luck, so a change to how luck works lands in one place",
         "why": "rejected by the judge"
       }
     ],
