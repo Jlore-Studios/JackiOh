@@ -9798,15 +9798,8 @@
       "verdict_rounds": 0
     },
     "5804": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47908023922",
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-07T21:06:46Z",
-        "until": "2026-12-07T21:36:46Z"
-      },
       "difficulty_by": {
         "at": "2026-12-07T21:06:36Z",
         "difficulty": "hard",
@@ -9825,10 +9818,9 @@
         "reason": "planned on opus",
         "trail": "\"rules_changed\\\" crates/engine/src/duos/*.rs | head -5\", \"description\": \"Check e2e fixtures and Du\u2026\n- Bash: {\"command\": \"sleep 60; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-5804/031817d5-5741-40fe-84ab-1ac3fa5196dc/tasks/bkdyorl5d.output; ls /tmp/scratch-5804-target/debug/deps 2>/dev/null \u2026\n- tool error: <tool_use_error>Blocked: sleep 60 followed by: tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-5804/031817d5-5741-40fe-84ab-1ac3fa5196dc/tasks/bkdyorl5d.output ls /tmp/scratch-5804-target/\u2026\n- Bash: {\"command\": \"cat rustfmt.toml; grep -n \\\"R456\\\\b\\\" spec/rulings/R0456.md | head -3; ls spec/rulings/R0082.md spec/rulings/R0456.md\", \"description\": \"Check rustfmt width and ruling notes exist\"}\n- Read: {\"file_path\": \"/tmp/claude-1001/-home-runner-work--temp-work-item-5804/031817d5-5741-40fe-84ab-1ac3fa5196dc/tasks/bkdyorl5d.output\"}\n- Bash: {\"command\": \"mkdir -p /tmp/scratch-5804-patches && cat > /tmp/scratch-5804-patches/apply.py <<'EOF'\\nimport sys\\np = sys.argv[1]\\ns = open(p).read()\\nold = ''' for _pass in 0..DUOS_SETTLE_CAP {\\n if \u2026\n- Bash: {\"command\": \"pgrep -fa \\\"rustc|cargo\\\" | grep -c scratch; ls /tmp/scratch-5804-target/debug/deps 2>/dev/null | wc -l\", \"description\": \"Check that the scratch build is running\"}\n- Bash: {\"command\": \"sed -n 1381,1446p crates/engine/tests/rules/duos.rs\", \"description\": \"Read B9 idle round seat tests\"}\n- Grep: {\"pattern\": \"round.{0,40}clos|judge\", \"path\": \"/home/runner/work/_temp/work/item-5804/docs/v0.3.0/SURFACE.md\", \"output_mode\": \"content\", \"-i\": true, \"head_limit\": 10}\n- Bash: {\"command\": \"timeout 1200 bash -c 'while pgrep -f \\\"scratch-5804-target\\\" >/dev/null; do sleep 10; done'; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5804/031817d5-5741-40fe-84ab-1ac3fa519\u2026\n- Bash: {\"command\": \"tail -40 /tmp/claude-1001/-home-runner-work--temp-work-item-5804/031817d5-5741-40fe-84ab-1ac3fa5196dc/tasks/bkdyorl5d.output\", \"description\": \"Read the test run's output\"}\n- said: Both new tests fail on unchanged code at the expected assertions. Now applying the planned `settle` change in the scratch copy and running the whole Duos suite.\n- Bash: {\"command\": \"cd /tmp/scratch-5804 && python3 /tmp/scratch-5804-patches/apply.py crates/engine/src/duos/reduce.rs && sed -n 209,245p crates/engine/src/duos/reduce.rs\", \"description\": \"Apply the settle\u2026\n- Bash: {\"command\": \"cd /tmp/scratch-5804 && CARGO_TARGET_DIR=/tmp/scratch-5804-target timeout 1500 cargo test -p jackioh-engine --features testkit --test 'rules*' duos 2>&1 | grep -E \\\"^test result|FAILED|p\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5804/.bot-plan.md\", \"content\": \"# Draft plan #5804 (opus planner, run 2)\\n\\nStatus: verified the earlier sonnet plan against the code and by experimen\u2026\n- Bash: {\"command\": \"grep -n \\\"pub ended\\\\|pub end_applied\\\\|pub round_turns\\\" crates/engine/src/duos/state.rs\", \"description\": \"Check the types of ended and end_applied\"}\n- Bash: {\"command\": \"timeout 1500 bash -c 'while pgrep -f \\\"scratch-5804-target\\\" >/dev/null; do sleep 10; done'; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5804/031817d5-5741-40fe-84ab-1ac3fa519\u2026\n- Bash: {\"command\": \"sed -n 253,262p crates/engine/README.md | cat -A | cut -c1-120 | sed 's/\\\\$$//' | awk '{print length($0) \\\": \\\" $0}'\", \"description\": \"Measure the engine README round bullet lines\"}\n- said: Still waiting on the scratch Duos suite. The plan is otherwise settled: the earlier plan's `settle` change holds against the code, and I'm writing the exact README and spec wording.\n- Bash: {\"command\": \"timeout 590 bash -c 'while pgrep -f \\\"scratch-5804-target\\\" >/dev/null; do sleep 10; done'; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5804/031817d5-5741-40fe-84ab-1ac3fa5196\u2026\n- said: All 89 Duos tests pass with the fix, the two new ones included. Next I'm running rustfmt and clippy on the scratch copy.\n- Bash: {\"command\": \"cd /tmp/scratch-5804 && cargo fmt --check -p jackioh-engine 2>&1 | head -40\", \"description\": \"Check formatting of the scratch engine changes\"}\n- Bash: {\"command\": \"cd /tmp/scratch-5804 && cargo fmt -p jackioh-engine && CARGO_TARGET_DIR=/tmp/scratch-5804-target timeout 1400 cargo clippy -p jackioh-engine --features testkit --all-targets -- -D warnin\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5804/.bot-plan.md\", \"content\": \"# Draft plan #5804 (opus planner, run 2)\\n\\nStatus: verified the earlier sonnet plan against the code and by experimen\u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'while pgrep -f \\\"scratch-5804-target\\\" >/dev/null; do sleep 10; done'; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5804/031817d5-5741-40fe-84ab-1ac3fa5196\u2026\n- said: Clippy is clean on the engine with the fix. I'm taking the rustfmt'd test code from the scratch copy so the plan can quote it exactly.\n- Bash: {\"command\": \"cd /tmp/scratch-5804 && sed -n 1987,2070p crates/engine/tests/rules/duos.rs\", \"description\": \"Print the formatted new tests from scratch\"}\n- Bash: {\"command\": \"rm -rf /tmp/scratch-5804 /tmp/scratch-5804-target /tmp/scratch-5804-patches && git status --porcelain | head\", \"description\": \"Remove the scratch copy and confirm the worktree is clean\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5804/.bot-plan.md\", \"content\": \"# Draft plan #5804 (opus planner, run 2) \\u2014 DONE, final plan is the final message\\n\\nVerified in a scratch copy (r\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule line 1, engine rules: it changes the Duos resolution loop (`settle` in crates/engine/src/duos/reduce.rs)\"} --> ## Goal A Duos round can close because a card ends the last open turn (Tranquility, Jogg's Box, the `fx-duos-tempo` fixture). That round is no\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule line 1, engine rules: it changes the Duos resolution loop (`settle` in crates/engine/src/duos/reduce.rs)\"} --> ## Goal A Duos round can close because a card ends the last open turn (Tranquility, Jogg's Box, the `fx-duos-tempo` fixture). That round is no\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-07T19:20:40Z",
       "owner_why": "it plans it",
@@ -9841,9 +9833,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-07T19:16:00Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "47908023922",
+      "run_id": "pending:eb0ce627-1796677829",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-07T20:09:14Z",
+      "started_at": "2026-12-07T21:11:20Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -10649,9 +10641,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T21:10:14Z",
+    "at": "2026-12-07T21:11:20Z",
     "url": "",
-    "what": "review #5845 on claude-8"
+    "what": "build #5804 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-07T20:52:35Z",
