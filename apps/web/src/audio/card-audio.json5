@@ -5,11 +5,14 @@
 // so comments and trailing commas are safe. A mistake fails the load and the tests, naming its path.
 //
 // Four sections, in this order:
-//   voices   the voices a line can be spoken in, by name in alphabetical order. A macOS `say` voice
-//            gives say, rate (90-360), pbas and pmod (0-127); backend: "sapi" is a Windows SAPI one
-//            instead, with voice, rate (-50-100), semitones (-12-12) and an ffmpeg filter chain. web
-//            is the browser's fallback pitch (0-2) and rate (0.1-10), gain a trim on the rendered
-//            files (0-2).
+//   voices   the voices a line can be spoken in, by name in alphabetical order. Every one is
+//            backend: "kokoro" (R5526000), a Kokoro-82M recipe: a blend of at least two of its English
+//            voice packs by whole weights summing to 100 (never one pack alone, never af_sky), an
+//            accent ("us" or "uk"), a speed (0.5-2), semitones (-12-12) and an ffmpeg filter chain
+//            ("" for none). The renderer's older backends remain: a macOS `say` voice (no backend)
+//            gives say, rate (90-360), pbas and pmod (0-127), and backend: "sapi" a Windows SAPI one,
+//            voice, rate (-50-100), semitones and filter. web is the browser's fallback pitch (0-2)
+//            and rate (0.1-10), gain a trim on the rendered files (0-2).
 //   effects  the sound effects a card can play. sfx names one of the procedural recipes in sfx.ts
 //            (SFX_IDS); pitch shifts it (1 as written, 0.5 an octave down, 2 an octave up, 0.25-4),
 //            gain trims it (0-2), and params passes the recipe its own options (amount, timbre, element,
@@ -62,9 +65,10 @@
 // To add a card: copy a neighbour's entry to where the catalog puts the card, change the id, and give
 // a Unit a play, an attack and a death voice (R1448), anything else a cast voice, writing the lines in
 // the card's card-text.yaml entry; `cargo jackioh names` then writes the name comment. A new or
-// changed line, or a line's new voice, has to be rendered: `pnpm --filter @jackioh/web gen:voice` on
-// macOS, or on Windows (or WSL) for a SAPI voice, or a push whose commit message holds `[gen:voice]`,
-// which renders both on GitHub's runners (.github/workflows/voice.yml). Effects render nothing.
+// changed line, or a line's new voice, has to be rendered: `pnpm --filter @jackioh/web gen:voice`
+// with ffmpeg and a Python that has apps/web/scripts/kokoro-requirements.txt, on any OS, or a push
+// whose commit message holds `[gen:voice]`, which renders it on GitHub's runners
+// (.github/workflows/voice.yml). Effects render nothing.
 //
 // The spell verbs' effects (#5190), for the card parts (#5187) to pick a Spell, Field Spell, Trap or
 // Field Trap's wind-up, release and tail from. Each is named for what it sounds like; the cards per
@@ -91,57 +95,57 @@
 //
 {
   voices: {
-    alien: { say: "Trinoids", rate: 170, pbas: 45, pmod: 20, web: { pitch: 0.5, rate: 0.9 }, gain: 1.66 },
+    alien: { backend: "kokoro", blend: { am_echo: 50, af_alloy: 50 }, accent: "us", speed: 1, semitones: 2, filter: "afreqshift=shift=-100,chorus=0.6:0.9:25|40:0.5|0.4:0.3|0.5:2|3", web: { pitch: 0.5, rate: 0.9 } },
     // Ceaseless Void's own pitch and pace.
-    "alien-void": { say: "Trinoids", rate: 150, pbas: 25, pmod: 20, web: { pitch: 0.5, rate: 0.9 }, gain: 1.66 },
-    announcer: { say: "Superstar", rate: 190, pbas: 50, pmod: 50, web: { pitch: 1.2, rate: 1.1 } },
-    brute: { say: "Fred", rate: 165, pbas: 28, pmod: 15, web: { pitch: 0.5, rate: 0.9 }, gain: 1.71 },
+    "alien-void": { backend: "kokoro", blend: { am_echo: 50, am_onyx: 50 }, accent: "us", speed: 0.85, semitones: -2, filter: "afreqshift=shift=-100,chorus=0.6:0.9:25|40:0.5|0.4:0.3|0.5:2|3,aecho=0.8:0.7:90:0.35", web: { pitch: 0.5, rate: 0.9 } },
+    announcer: { backend: "kokoro", blend: { am_puck: 60, am_eric: 40 }, accent: "us", speed: 1.15, semitones: 2, filter: "", web: { pitch: 1.2, rate: 1.1 } },
+    brute: { backend: "kokoro", blend: { am_onyx: 60, am_fenrir: 40 }, accent: "us", speed: 0.95, semitones: -3, filter: "", web: { pitch: 0.5, rate: 0.9 } },
     // Chaos Golem's own pitch and pace.
-    "brute-golem": { say: "Fred", rate: 165, pbas: 20, pmod: 15, web: { pitch: 0.5, rate: 0.9 }, gain: 1.71 },
-    bubbles: { say: "Bubbles", rate: 180, pbas: 45, pmod: 30, web: { pitch: 1, rate: 1 }, gain: 1.55 },
-    cat: { say: "Kathy", rate: 210, pbas: 70, pmod: 70, web: { pitch: 1.8, rate: 1.2 }, gain: 0.83 },
-    crone: { say: "Grandma (English (US))", rate: 170, pbas: 50, pmod: 40, web: { pitch: 1.1, rate: 0.9 } },
-    digger: { say: "Karen", rate: 185, pbas: 45, pmod: 35, web: { pitch: 1, rate: 1 }, gain: 0.62 },
-    diva: { say: "Samantha", rate: 185, pbas: 55, pmod: 60, web: { pitch: 1.2, rate: 1 }, gain: 0.61 },
-    elder: { say: "Grandpa (English (UK))", rate: 165, pbas: 35, pmod: 30, web: { pitch: 0.8, rate: 0.9 }, gain: 1.56 },
-    goof: { say: "Boing", rate: 190, pbas: 50, pmod: 40, web: { pitch: 1.3, rate: 1.1 }, gain: 2 },
-    guard: { say: "Ralph", rate: 175, pbas: 38, pmod: 20, web: { pitch: 0.8, rate: 0.95 }, gain: 1.53 },
-    hero: { say: "Reed (English (US))", rate: 190, pbas: 45, pmod: 35, web: { pitch: 1, rate: 1 }, gain: 1.16 },
-    hustler: { say: "Rocko (English (US))", rate: 215, pbas: 50, pmod: 45, web: { pitch: 1, rate: 1.15 }, gain: 1.22 },
+    "brute-golem": { backend: "kokoro", blend: { am_onyx: 70, am_santa: 30 }, accent: "us", speed: 0.9, semitones: -5, filter: "lowpass=f=3000", web: { pitch: 0.5, rate: 0.9 } },
+    bubbles: { backend: "kokoro", blend: { af_alloy: 60, af_nova: 40 }, accent: "us", speed: 1, semitones: 2, filter: "vibrato=f=10:d=0.6,aecho=0.8:0.5:25:0.4,lowpass=f=3000", web: { pitch: 1, rate: 1 } },
+    cat: { backend: "kokoro", blend: { af_bella: 60, af_heart: 40 }, accent: "us", speed: 1.1, semitones: 2, filter: "", web: { pitch: 1.8, rate: 1.2 } },
+    crone: { backend: "kokoro", blend: { bf_isabella: 60, bf_lily: 40 }, accent: "uk", speed: 0.85, semitones: -2, filter: "vibrato=f=6:d=0.12", web: { pitch: 1.1, rate: 0.9 } },
+    digger: { backend: "kokoro", blend: { af_sarah: 60, af_kore: 40 }, accent: "us", speed: 1.05, semitones: 0, filter: "", web: { pitch: 1, rate: 1 } },
+    diva: { backend: "kokoro", blend: { af_heart: 60, af_nicole: 40 }, accent: "us", speed: 1, semitones: 1, filter: "", web: { pitch: 1.2, rate: 1 } },
+    elder: { backend: "kokoro", blend: { bm_lewis: 60, bm_george: 40 }, accent: "uk", speed: 0.85, semitones: -1, filter: "vibrato=f=5:d=0.08", web: { pitch: 0.8, rate: 0.9 } },
+    goof: { backend: "kokoro", blend: { am_puck: 60, af_jessica: 40 }, accent: "us", speed: 1.1, semitones: 4, filter: "vibrato=f=8:d=0.3", web: { pitch: 1.3, rate: 1.1 } },
+    guard: { backend: "kokoro", blend: { am_fenrir: 60, am_onyx: 40 }, accent: "us", speed: 0.95, semitones: -2, filter: "", web: { pitch: 0.8, rate: 0.95 } },
+    hero: { backend: "kokoro", blend: { am_eric: 60, am_michael: 40 }, accent: "us", speed: 1.05, semitones: 0, filter: "", web: { pitch: 1, rate: 1 } },
+    hustler: { backend: "kokoro", blend: { am_puck: 60, am_liam: 40 }, accent: "us", speed: 1.2, semitones: 0, filter: "", web: { pitch: 1, rate: 1.15 } },
     // Hit Job's own pitch and pace.
-    "hustler-hitman": { say: "Rocko (English (US))", rate: 170, pbas: 32, pmod: 45, web: { pitch: 1, rate: 1.15 }, gain: 1.22 },
-    kid: { say: "Junior", rate: 225, pbas: 62, pmod: 50, web: { pitch: 1.4, rate: 1.2 }, gain: 0.55 },
-    narrator: { say: "Eddy (English (UK))", rate: 185, pbas: 45, pmod: 35, web: { pitch: 1, rate: 1 } },
-    plain: { say: "Eddy (English (US))", rate: 170, pbas: 40, pmod: 0, web: { pitch: 1, rate: 0.9 }, gain: 1.16 },
-    posh: { say: "Shelley (English (UK))", rate: 185, pbas: 52, pmod: 45, web: { pitch: 1.2, rate: 1 }, gain: 0.84 },
-    prof: { say: "Daniel", rate: 180, pbas: 42, pmod: 30, web: { pitch: 0.9, rate: 1 } },
-    robot: { say: "Zarvox", rate: 185, pbas: 40, pmod: 10, web: { pitch: 0.6, rate: 1 }, gain: 1.72 },
-    "sapi-announcer": { backend: "sapi", voice: "Microsoft David Desktop", rate: 15, semitones: 2, filter: "", web: { pitch: 1.2, rate: 1.2 } },
-    "sapi-bureaucrat": { backend: "sapi", voice: "Microsoft David Desktop", rate: 5, semitones: -1, filter: "highpass=f=300,lowpass=f=3400", web: { pitch: 0.9, rate: 1.1 } },
-    "sapi-cat": { backend: "sapi", voice: "Microsoft Zira Desktop", rate: 15, semitones: 5, filter: "vibrato=f=6:d=0.15", web: { pitch: 1.7, rate: 1.15 } },
-    "sapi-cook": { backend: "sapi", voice: "Microsoft David Desktop", rate: 10, semitones: 1, filter: "", web: { pitch: 1, rate: 1.1 } },
-    "sapi-critter": { backend: "sapi", voice: "Microsoft Zira Desktop", rate: 20, semitones: 7, filter: "", web: { pitch: 1.8, rate: 1.25 } },
-    "sapi-diner": { backend: "sapi", voice: "Microsoft Zira Desktop", rate: 10, semitones: 1, filter: "", web: { pitch: 1.2, rate: 1.1 } },
-    "sapi-fruit": { backend: "sapi", voice: "Microsoft Zira Desktop", rate: 10, semitones: 3, filter: "", web: { pitch: 1.4, rate: 1.1 } },
-    "sapi-ghost": { backend: "sapi", voice: "Microsoft Zira Desktop", rate: -20, semitones: -2, filter: "aecho=0.8:0.7:120:0.4,highpass=f=300", web: { pitch: 0.8, rate: 0.8 } },
-    "sapi-giant": { backend: "sapi", voice: "Microsoft David Desktop", rate: -15, semitones: -7, filter: "lowpass=f=3500", web: { pitch: 0.3, rate: 0.85 } },
-    "sapi-hero": { backend: "sapi", voice: "Microsoft David Desktop", rate: 5, semitones: 0, filter: "", web: { pitch: 1, rate: 1.05 } },
-    "sapi-heroine": { backend: "sapi", voice: "Microsoft Zira Desktop", rate: 5, semitones: 0, filter: "", web: { pitch: 1.1, rate: 1.05 } },
-    "sapi-librarian": { backend: "sapi", voice: "Microsoft Zira Desktop", rate: -5, semitones: -2, filter: "aecho=0.8:0.5:35:0.2", web: { pitch: 0.9, rate: 0.9 } },
-    "sapi-mystic": { backend: "sapi", voice: "Microsoft Zira Desktop", rate: -10, semitones: -1, filter: "aecho=0.8:0.6:80:0.3,vibrato=f=5:d=0.1", web: { pitch: 0.9, rate: 0.9 } },
-    "sapi-rasp": { backend: "sapi", voice: "Microsoft David Desktop", rate: -10, semitones: -4, filter: "highpass=f=250,aecho=0.6:0.4:20:0.3", web: { pitch: 0.6, rate: 0.9 } },
-    "sapi-synth": { backend: "sapi", voice: "Microsoft Zira Desktop", rate: 5, semitones: 0, filter: "acrusher=bits=8:mix=0.35,flanger=delay=2:depth=2", web: { pitch: 1, rate: 1 } },
-    "sapi-synth-deep": { backend: "sapi", voice: "Microsoft David Desktop", rate: 0, semitones: -2, filter: "acrusher=bits=8:mix=0.3,flanger=delay=3:depth=2", web: { pitch: 0.6, rate: 1 } },
-    "sapi-teacher": { backend: "sapi", voice: "Microsoft David Desktop", rate: 0, semitones: -1, filter: "", web: { pitch: 0.9, rate: 1 } },
-    "sapi-trickster": { backend: "sapi", voice: "Microsoft David Desktop", rate: 15, semitones: 3, filter: "", web: { pitch: 1.3, rate: 1.15 } },
-    "sapi-villain": { backend: "sapi", voice: "Microsoft David Desktop", rate: -10, semitones: -3, filter: "aecho=0.7:0.5:60:0.25", web: { pitch: 0.7, rate: 0.9 } },
-    "sapi-wizard": { backend: "sapi", voice: "Microsoft David Desktop", rate: -5, semitones: -2, filter: "aecho=0.8:0.5:50:0.25", web: { pitch: 0.8, rate: 0.95 } },
-    sheep: { say: "Bahh", rate: 180, pbas: 55, pmod: 40, web: { pitch: 1.5, rate: 1 }, gain: 1.13 },
-    snob: { say: "Albert", rate: 170, pbas: 40, pmod: 30, web: { pitch: 0.8, rate: 0.9 }, gain: 1.32 },
-    storyteller: { say: "Moira", rate: 180, pbas: 50, pmod: 40, web: { pitch: 1.1, rate: 0.95 }, gain: 0.67 },
-    whisper: { say: "Whisper", rate: 160, pbas: 40, pmod: 20, web: { pitch: 0.9, rate: 0.85 }, gain: 1.46 },
-    wobble: { say: "Wobble", rate: 180, pbas: 45, pmod: 40, web: { pitch: 1.2, rate: 1 }, gain: 1.26 },
-    zoomer: { say: "Flo (English (US))", rate: 205, pbas: 55, pmod: 50, web: { pitch: 1.3, rate: 1.15 }, gain: 0.87 },
+    "hustler-hitman": { backend: "kokoro", blend: { am_puck: 50, am_onyx: 50 }, accent: "us", speed: 0.95, semitones: -3, filter: "", web: { pitch: 1, rate: 1.15 } },
+    kid: { backend: "kokoro", blend: { af_jessica: 50, am_puck: 50 }, accent: "us", speed: 1.15, semitones: 3, filter: "", web: { pitch: 1.4, rate: 1.2 } },
+    narrator: { backend: "kokoro", blend: { bm_george: 60, bm_fable: 40 }, accent: "uk", speed: 1, semitones: 0, filter: "", web: { pitch: 1, rate: 1 } },
+    plain: { backend: "kokoro", blend: { am_michael: 60, am_adam: 40 }, accent: "us", speed: 0.95, semitones: 0, filter: "", web: { pitch: 1, rate: 0.9 } },
+    posh: { backend: "kokoro", blend: { bf_emma: 60, bf_alice: 40 }, accent: "uk", speed: 1, semitones: 0, filter: "", web: { pitch: 1.2, rate: 1 } },
+    prof: { backend: "kokoro", blend: { bm_fable: 60, bm_daniel: 40 }, accent: "uk", speed: 1, semitones: 0, filter: "", web: { pitch: 0.9, rate: 1 } },
+    robot: { backend: "kokoro", blend: { am_echo: 60, am_michael: 40 }, accent: "us", speed: 1, semitones: -1, filter: "tremolo=f=40:d=0.8,aecho=0.8:0.7:5:0.5", web: { pitch: 0.6, rate: 1 } },
+    "sapi-announcer": { backend: "kokoro", blend: { am_eric: 60, am_puck: 40 }, accent: "us", speed: 1.2, semitones: 2, filter: "", web: { pitch: 1.2, rate: 1.2 } },
+    "sapi-bureaucrat": { backend: "kokoro", blend: { bm_daniel: 60, bm_lewis: 40 }, accent: "uk", speed: 1.05, semitones: -1, filter: "highpass=f=300,lowpass=f=3400", web: { pitch: 0.9, rate: 1.1 } },
+    "sapi-cat": { backend: "kokoro", blend: { af_nova: 50, af_jessica: 50 }, accent: "us", speed: 1.1, semitones: 4, filter: "vibrato=f=6:d=0.15", web: { pitch: 1.7, rate: 1.15 } },
+    "sapi-cook": { backend: "kokoro", blend: { am_santa: 60, am_eric: 40 }, accent: "us", speed: 1.1, semitones: 1, filter: "", web: { pitch: 1, rate: 1.1 } },
+    "sapi-critter": { backend: "kokoro", blend: { af_jessica: 60, af_river: 40 }, accent: "us", speed: 1.2, semitones: 6, filter: "", web: { pitch: 1.8, rate: 1.25 } },
+    "sapi-diner": { backend: "kokoro", blend: { af_kore: 60, af_sarah: 40 }, accent: "us", speed: 1.1, semitones: 1, filter: "", web: { pitch: 1.2, rate: 1.1 } },
+    "sapi-fruit": { backend: "kokoro", blend: { af_nova: 60, af_alloy: 40 }, accent: "us", speed: 1.1, semitones: 3, filter: "", web: { pitch: 1.4, rate: 1.1 } },
+    "sapi-ghost": { backend: "kokoro", blend: { af_nicole: 60, bf_isabella: 40 }, accent: "us", speed: 0.85, semitones: -2, filter: "aecho=0.8:0.7:120:0.4,highpass=f=300", web: { pitch: 0.8, rate: 0.8 } },
+    "sapi-giant": { backend: "kokoro", blend: { am_onyx: 60, am_santa: 40 }, accent: "us", speed: 0.85, semitones: -7, filter: "lowpass=f=3500", web: { pitch: 0.3, rate: 0.85 } },
+    "sapi-hero": { backend: "kokoro", blend: { am_liam: 60, am_fenrir: 40 }, accent: "us", speed: 1.05, semitones: 0, filter: "", web: { pitch: 1, rate: 1.05 } },
+    "sapi-heroine": { backend: "kokoro", blend: { af_aoede: 60, af_heart: 40 }, accent: "us", speed: 1, semitones: 0, filter: "", web: { pitch: 1.1, rate: 1.05 } },
+    "sapi-librarian": { backend: "kokoro", blend: { bf_alice: 60, bf_emma: 40 }, accent: "uk", speed: 0.95, semitones: -1, filter: "aecho=0.8:0.5:35:0.2", web: { pitch: 0.9, rate: 0.9 } },
+    "sapi-mystic": { backend: "kokoro", blend: { bf_isabella: 50, af_aoede: 50 }, accent: "uk", speed: 0.9, semitones: 0, filter: "aecho=0.8:0.6:80:0.3,vibrato=f=5:d=0.1", web: { pitch: 0.9, rate: 0.9 } },
+    "sapi-rasp": { backend: "kokoro", blend: { am_adam: 60, am_onyx: 40 }, accent: "us", speed: 0.9, semitones: -4, filter: "highpass=f=250,aecho=0.6:0.4:20:0.3", web: { pitch: 0.6, rate: 0.9 } },
+    "sapi-synth": { backend: "kokoro", blend: { af_river: 60, af_alloy: 40 }, accent: "us", speed: 1, semitones: 0, filter: "acrusher=bits=8:mix=0.35,flanger=delay=2:depth=2", web: { pitch: 1, rate: 1 } },
+    "sapi-synth-deep": { backend: "kokoro", blend: { am_liam: 60, am_echo: 40 }, accent: "us", speed: 1, semitones: -3, filter: "acrusher=bits=8:mix=0.3,flanger=delay=3:depth=2", web: { pitch: 0.6, rate: 1 } },
+    "sapi-teacher": { backend: "kokoro", blend: { bm_lewis: 60, am_michael: 40 }, accent: "uk", speed: 1, semitones: 0, filter: "", web: { pitch: 0.9, rate: 1 } },
+    "sapi-trickster": { backend: "kokoro", blend: { am_echo: 60, am_puck: 40 }, accent: "us", speed: 1.15, semitones: 3, filter: "", web: { pitch: 1.3, rate: 1.15 } },
+    "sapi-villain": { backend: "kokoro", blend: { bm_george: 60, am_onyx: 40 }, accent: "uk", speed: 0.9, semitones: -3, filter: "aecho=0.7:0.5:60:0.25", web: { pitch: 0.7, rate: 0.9 } },
+    "sapi-wizard": { backend: "kokoro", blend: { bm_fable: 60, bm_george: 40 }, accent: "uk", speed: 0.9, semitones: -2, filter: "aecho=0.8:0.5:50:0.25", web: { pitch: 0.8, rate: 0.95 } },
+    sheep: { backend: "kokoro", blend: { af_alloy: 50, af_jessica: 50 }, accent: "us", speed: 1, semitones: 2, filter: "vibrato=f=12:d=0.7", web: { pitch: 1.5, rate: 1 } },
+    snob: { backend: "kokoro", blend: { bm_daniel: 70, bf_alice: 30 }, accent: "uk", speed: 0.95, semitones: 1, filter: "highpass=f=350", web: { pitch: 0.8, rate: 0.9 } },
+    storyteller: { backend: "kokoro", blend: { bf_lily: 60, bf_emma: 40 }, accent: "uk", speed: 1, semitones: 0, filter: "", web: { pitch: 1.1, rate: 0.95 } },
+    whisper: { backend: "kokoro", blend: { af_nicole: 70, af_heart: 30 }, accent: "us", speed: 0.95, semitones: 0, filter: "highpass=f=500", web: { pitch: 0.9, rate: 0.85 } },
+    wobble: { backend: "kokoro", blend: { af_kore: 60, af_nova: 40 }, accent: "us", speed: 1, semitones: 1, filter: "vibrato=f=4:d=0.5", web: { pitch: 1.2, rate: 1 } },
+    zoomer: { backend: "kokoro", blend: { af_river: 60, af_jessica: 40 }, accent: "us", speed: 1.15, semitones: 1, filter: "", web: { pitch: 1.3, rate: 1.15 } },
   },
 
   effects: {

@@ -3409,7 +3409,7 @@ meditative-009: # Joint Filing
   voice:
     cast:
       - Filed twice, just to be sure.
-      - Sign here, and here.
+      - Initial every page.
     activate: Another form, please.
   zh:
     name: 联合报税
@@ -4077,7 +4077,7 @@ meditative-058: # Permanent Underclassman
     play: First year! Best year! Only year!
     attack: Freshman energy!
     death: Held back. Again.
-    hurt: Bruh, that hurt.
+    hurt: Ow, my backpack!
   zh:
     name: 永久低年级生
     base: 战吼：随机召唤一个法力值消耗为(1)的单位。它获得“亡语：将{books}张随机之书加入你的手牌。”
@@ -4575,8 +4575,8 @@ meditative-095: # Call to Chaos (Meditative Edition)
   voice:
     cast:
       - Breathe in. Now roll the dice!
-      - Spin the wheel!
-      - Anything can happen!
+      - Namaste, chaos!
+      - Om, then mayhem!
       - Chaos reigns, folks!
   zh:
     name: 混沌召唤（冥想版）

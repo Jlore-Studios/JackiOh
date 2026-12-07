@@ -1819,7 +1819,7 @@
     "meditative-009": {
       "cast": [
         "Filed twice, just to be sure.",
-        "Sign here, and here."
+        "Initial every page."
       ],
       "activate": "Another form, please."
     },
@@ -2209,7 +2209,7 @@
       "play": "First year! Best year! Only year!",
       "attack": "Freshman energy!",
       "death": "Held back. Again.",
-      "hurt": "Bruh, that hurt."
+      "hurt": "Ow, my backpack!"
     },
     "meditative-059": {
       "play": "Seniors rule. Permanently.",
@@ -2522,8 +2522,8 @@
     "meditative-095": {
       "cast": [
         "Breathe in. Now roll the dice!",
-        "Spin the wheel!",
-        "Anything can happen!",
+        "Namaste, chaos!",
+        "Om, then mayhem!",
         "Chaos reigns, folks!"
       ]
     },
