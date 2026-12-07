@@ -8336,15 +8336,27 @@
       "taken_asks": []
     },
     "5736": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
+      "owner": "muse",
+      "owner_since": "2026-12-07T03:53:36Z",
+      "owner_why": "it plans it",
       "pending_request": false,
+      "provider": "muse",
       "queued_at": "2026-12-07T03:52:04Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:b97f2893-1796615587",
+      "runs_on": "night-vm-muse",
+      "started_at": "2026-12-07T03:53:36Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     },
     "5737": {
       "failures": 0,
@@ -8360,9 +8372,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T03:29:10Z",
+    "at": "2026-12-07T03:53:36Z",
     "url": "",
-    "what": "suggestions (tests) on claude-3"
+    "what": "plan #5736 on muse"
   },
   "last_sweep": {
     "at": "2026-12-07T03:42:58Z",
