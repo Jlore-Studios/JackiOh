@@ -9207,15 +9207,13 @@
     "what": "build #5317 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-07T12:24:18Z",
+    "at": "2026-12-07T12:33:38Z",
     "notes": [
-      "#5317 is held for `claude-8` until 06:30 (5-hour usage is 86%, too close to its 85% cap to start a long run (it starts under 80%))",
-      "delivered suggest on claude-6 (run 47817397079): suggested",
-      "delivered suggest on claude-6 (run 47817256618): suggested",
-      "started suggest on claude-6 (run 47820088266)",
-      "started suggest on claude-6 (run 47820213513)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` 5-hour usage is 86%, too close to its 85% cap to start a long run (it starts under 80%); it resets at 2026-12-07T13:30:00Z; it can start a build or a plan again in 2m; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is busy; `agy` is busy; `gpt` is busy; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5317 held for `claude-8` until 06:30 (5-hour usage is 86%, too close to its 85% cap to start a long run (it starts under 80%))",
-      "pruned 3 plan file(s) older than 7 days"
+      "#5317: `claude-8` can start again, so its hold is lifted",
+      "delivered plan #5762 on claude-7 (run 47804987021): failed",
+      "started build #5317 on claude-8 (run 47821704131)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is busy; `agy` is busy; `gpt` is busy; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5762 held for `claude-7` until 07:09 (5-hour usage is 54% of its 70% cap, and a hard plan and build spends about 38% of a 5-hour window over 121 minutes, 26% of it before the reset (its window resets at 2026-12-07T14:00:00Z): it would be cut off at the cap)",
+      "#5763: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -9921,7 +9919,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T12:24:18Z",
+  "loop_tick": "2026-12-07T12:33:38Z",
   "machine_disk": {
     "issue": null,
     "reading": {
