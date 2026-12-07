@@ -8344,12 +8344,8 @@
     "what": "build #5748 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-07T07:56:12Z",
-    "notes": [
-      "delivered plan #5748 on claude-7 (run 47772453037): planned",
-      "started build #5748 on claude-7 (run 47776257463)",
-      "nothing more to start: nothing is queued"
-    ],
+    "at": "2026-12-07T08:05:46Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -9054,7 +9050,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T07:56:12Z",
+  "loop_tick": "2026-12-07T08:05:46Z",
   "machine_disk": {
     "issue": null,
     "reading": {
