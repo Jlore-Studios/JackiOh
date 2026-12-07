@@ -8493,6 +8493,13 @@
     "5752": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-07T08:45:11Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "Not engine, AI, a migration or ~40 files: one match in one server function, three zh-CN entries and two server tests; no cross-crate contract moves."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
