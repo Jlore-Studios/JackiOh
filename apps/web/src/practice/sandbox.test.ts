@@ -54,6 +54,13 @@ describe("R923001 the sandbox's card search", () => {
     expect(threes.filter((def) => def.type === "Unit").every((def) => unitThrees.includes(def))).toBe(true);
     expect(searchCards(pool, "no-card-is-called-this", pool.length)).toEqual([]);
   });
+
+  it("#5769 the card search finds a name whichever apostrophe or accent it is typed with", () => {
+    const straight = searchCards(pool, "jlockeed's", pool.length);
+    expect(straight.length).toBeGreaterThan(0);
+    expect(searchCards(pool, "jlockeed\u2019s", pool.length)).toEqual(straight);
+    expect(searchCards(pool, "montana", pool.length).map((def) => def.id)).toContain("meditative-074");
+  });
 });
 
 describe("R923003 the cards the sandbox's tools can name", () => {

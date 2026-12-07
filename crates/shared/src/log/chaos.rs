@@ -59,8 +59,8 @@ mod tests {
     #[test]
     fn a_clause_reads_by_its_editions_words() {
         assert_eq!(
-            chaos_effect_name("core-095", "Heal your hero 30"),
-            "Heal the caster's hero 30"
+            chaos_effect_name("core-095", "Heal your hero 50"),
+            "Heal the caster's hero 50"
         );
         assert_eq!(
             chaos_effect_name("meditative-095", "Summon a Jade Beauty"),
@@ -76,8 +76,8 @@ mod tests {
         );
         // Only one edition has this clause, so its words are the only spelling.
         assert_eq!(
-            chaos_effect_name("hidden", "Heal your hero 30"),
-            "Heal the caster's hero 30"
+            chaos_effect_name("hidden", "Heal your hero 50"),
+            "Heal the caster's hero 50"
         );
     }
 

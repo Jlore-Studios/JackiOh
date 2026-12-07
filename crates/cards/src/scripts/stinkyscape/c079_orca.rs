@@ -137,9 +137,9 @@ mod tests {
     }
 
     #[test]
-    fn r1872002_r1175000_embiggened_at_5_the_miners_offered_are_radiant() {
+    fn r1872002_r1175000_r5700001_embiggened_at_6_the_miners_offered_are_radiant() {
         let (mut s, host) = played(false, true);
-        assert_eq!(s.state().players[P1].mana.current, 10 - 5);
+        assert_eq!(s.state().players[P1].mana.current, 10 - 6);
         answers(&mut s, &host, 1, true);
     }
 

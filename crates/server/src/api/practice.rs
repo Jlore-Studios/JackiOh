@@ -1,12 +1,12 @@
-//! Practice earning (SPEC §14.8, §9.9, #1303): a practice game pays half rates once the server has
-//! checked it, on a seed the server issued for it.
+//! Practice earning (SPEC §14.8, §9.9): a practice game pays half rates once the server has checked
+//! it, on a seed the server issued for it.
 //!
-//! - **An issue** first deals the game its claim would deal and refuses a deck that could never be
-//!   played, writing nothing ([[R4317000]]). It then keeps the seed with the profile, the game's setup
-//!   and the human's last board ([[R1303003]]), prunes seeds older than `PRACTICE_SEED_TTL_SECONDS`
-//!   ([[R1303001]]) and refuses past `PRACTICE_SEEDS_OPEN_MAX` seeds unclaimed or claimed and not yet
-//!   settled, counted under the account's economy lock ([[R1483000]], [[R3500001]]). The retention
-//!   loop prunes every account's lapsed seeds too ([[R4317001]], `purge_lapsed`).
+//! - **An issue** deals the game its claim would deal first, refusing a deck that could never be
+//!   played and writing nothing ([[R4317000]]); it keeps the seed with the profile, the setup and the
+//!   human's last board ([[R1303003]]), prunes seeds older than `PRACTICE_SEED_TTL_SECONDS`
+//!   ([[R1303001]]) and refuses past `PRACTICE_SEEDS_OPEN_MAX` open seeds, counted under the account's
+//!   economy lock ([[R1483000]], [[R3500001]]). The retention loop prunes every account's lapsed seeds
+//!   too ([[R4317001]], `purge_lapsed`).
 //! - **A release** gives an unclaimed seed's place back ([[R2379000]]).
 //! - **A claim** burns its seed first, in its own transaction, so it pays once whatever the check
 //!   answers ([[R1303001]]); `economy::practice::verify` folds the log off the runtime, re-running no
@@ -14,13 +14,13 @@
 //!   its board, in a task that outlives the caller, the pay tried up to `PRACTICE_PAY_ATTEMPTS` times
 //!   ([[R1688000]]). No transaction stays open across a check.
 //! - **A settle, once** ([[R2422000]]): the pay marks the seed `paid` only where unmarked, a refusal
-//!   `refused`. The shutdown drain waits for running settles, and the retention loop settles a claim
-//!   left past `PRACTICE_SETTLE_GRACE_SECONDS` (`sweep_unsettled`), skipping one this process still
+//!   `refused`. The shutdown drain waits for running settles; the retention loop settles a claim left
+//!   past `PRACTICE_SETTLE_GRACE_SECONDS` (`sweep_unsettled`), skipping one this process still
 //!   settles ([[R3500001]]).
-//! - **A count** (#2884): each claim's outcome adds one to its day's `ClaimBucket` (migration
-//!   0078), as the last statement of the transaction that decided it: the settle that marked the
-//!   seed paid or refused, or a refusal before the burn, which counts best effort. Each refusal also
-//!   logs `practice.claim.refused` with its seed and reason, and no account.
+//! - **A count**: each claim's outcome adds one to its day's `ClaimBucket`, as the last statement of
+//!   the transaction that decided it (the settle that marked the seed, or a refusal before the burn,
+//!   counted best effort). Each refusal also logs `practice.claim.refused` with its seed and reason,
+//!   and no account.
 //!
 //! The issue and the claim answer only while the economy is on ([[R1302006]]): an issue is a 409, a
 //! claim `economy_off`; a release, paying nothing, answers either way. The page asks for a seed only
@@ -55,10 +55,8 @@ use crate::economy::store::{PracticeClaim, PracticeDeck, PracticeOutcome, Practi
 /// An issue's status: the seed is a new resource.
 const CREATED: u16 = 201;
 
-/// How long a seed waits to be claimed, in milliseconds.
 const SEED_TTL_MS: i64 = PRACTICE_SEED_TTL_SECONDS * MS_PER_SECOND;
 
-/// How long a claim waits unsettled before the sweep settles it, in milliseconds (R2422000).
 const SETTLE_GRACE_MS: i64 = PRACTICE_SETTLE_GRACE_SECONDS * MS_PER_SECOND;
 
 /// An issue's body.
@@ -87,7 +85,7 @@ fn refused(reason: ClaimRefusal) -> ApiResult {
     Ok(json_response(200, json!({ "paid": false, "reason": reason })))
 }
 
-/// #2884: one line per refusal, for looking a claim up: its seed and reason, no account.
+/// One line per refusal, for looking a claim up: its seed and reason, no account.
 fn log_refused(seed: &str, reason: ClaimRefusal) {
     log_info(
         "practice.claim.refused",
@@ -95,8 +93,8 @@ fn log_refused(seed: &str, reason: ClaimRefusal) {
     );
 }
 
-/// #2884: a refusal made before the burn, counted in `tx` (which wrote nothing else) and committed,
-/// then logged and answered. A failed count is only logged: the answer is as before.
+/// A refusal before the burn, counted in `tx` (which wrote nothing else) and committed, then logged
+/// and answered. A failed count is only logged: the answer stands.
 async fn refuse_unburned(tx: StoreResult<Tx<'_>>, seed: &str, reason: ClaimRefusal) -> ApiResult {
     let counted: StoreResult<()> = async move {
         let mut tx = tx?;
@@ -116,11 +114,10 @@ async fn refuse_unburned(tx: StoreResult<Tx<'_>>, seed: &str, reason: ClaimRefus
 }
 
 /// `POST /api/practice/seeds` with `{ difficulty, humanSeat, deck, catalog }` (`AuthLevel::Active`).
-/// 201 `{ seed, lastBoard, expiresAt }`; a 409 while the economy is off, for a catalog version
-/// this build cannot fold (R767000), or while the account holds `PRACTICE_SEEDS_OPEN_MAX` seeds
-/// unclaimed or claimed and not yet settled (R1483000, R3500001); a 400 for a deck its claim's deal
-/// would refuse, checked before anything is written (R4317000). It runs in the account's economy turn;
-/// past the requests waiting theirs it is 429 `rate_limited` (R2378000).
+/// 201 `{ seed, lastBoard, expiresAt }`; a 409 while the economy is off, for a catalog version this
+/// build cannot fold (R767000), or at `PRACTICE_SEEDS_OPEN_MAX` open seeds (R1483000, R3500001); a 400
+/// for a deck its claim's deal would refuse, before anything is written (R4317000). It runs in the
+/// account's economy turn; past the requests waiting theirs it is 429 `rate_limited` (R2378000).
 pub async fn post_seed(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let request: SeedRequest = body_of(&req.body, "a practice game's setup")?;
@@ -136,13 +133,12 @@ pub async fn post_seed(app: &Arc<App>, req: Req) -> ApiResult {
             "This game's cards are from a version the server cannot check; reload the page.",
         ));
     };
-    // R2378000: the account's turn first, so a burst waits here holding no database
-    // connection, not on the economy lock below.
+    // R2378000: the account's turn first, so a burst waits here holding no database connection, not
+    // on the economy lock below.
     let _turn = app.spends.claim(&profile.id).await?;
     let now = now_ms();
     let seed = crate::api::queue::new_seed();
-    // R4317000: the game this seed's claim would deal, dealt now, before a connection, the lock or a
-    // count: a deck that could never be played writes nothing and holds no place.
+    // R4317000: dealt before a connection, the lock or a count, so an unplayable deck holds no place.
     let mut setup = PracticeSetup {
         difficulty: request.difficulty,
         human_seat: request.human_seat,
@@ -189,8 +185,8 @@ pub async fn post_seed(app: &Arc<App>, req: Req) -> ApiResult {
 }
 
 /// R4317000: `Ok` when the game `setup` asks for can be dealt on `seed`, else a 400 naming the engine's
-/// reason. Off the runtime, as the claim's check is. A panic (a setup the engine cannot create) is logged
-/// `practice.seed.panicked` and refused too, as the claim refuses it `does_not_fold`.
+/// reason. Off the runtime, as the claim's check is. A panic (a setup the engine cannot create) is
+/// logged `practice.seed.panicked` and refused too, as the claim refuses it `does_not_fold`.
 async fn refuse_undealable(
     app: &Arc<App>,
     pinned: Pinned,
@@ -211,15 +207,13 @@ async fn refuse_undealable(
 }
 
 /// `DELETE /api/practice/seeds/:seed` (`AuthLevel::Active`, [[R2379000]]): the caller's unclaimed seed
-/// given back, deleted under the account's economy lock (R1483000's count takes it too), so its
-/// place is free for the next issue. 200 `{ released: true }`; a 404, changing nothing, for a seed
-/// that is not the caller's, was claimed, or was never issued. It runs in the account's economy
-/// turn; past the requests waiting theirs it is 429 `rate_limited` (R2378000).
+/// deleted under the account's economy lock (R1483000's count takes it too), freeing its place. 200
+/// `{ released: true }`; a 404, changing nothing, for a seed that is not the caller's, was claimed or
+/// was never issued. In the account's economy turn, as `post_seed` (R2378000).
 pub async fn delete_seed(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let seed = req.params.get("seed").cloned().unwrap_or_default();
-    // R2378000: the account's turn first, so a burst waits here holding no database
-    // connection, not on the economy lock below.
+    // The turn first, as in `post_seed`.
     let _turn = app.spends.claim(&profile.id).await?;
     let mut tx = app.db.begin(Some(&profile.id)).await?;
     tx.economy_lock_account(&profile.id).await?;
@@ -234,12 +228,12 @@ pub async fn delete_seed(app: &Arc<App>, req: Req) -> ApiResult {
 }
 
 /// `POST /api/practice/claims` with `{ seed, result, log }` (`AuthLevel::Active`). 200
-/// `{ paid: true, jlore, xp, jloreCapped, tracks, quests }` for a game that passed, the game's own
-/// pay, its Jlore short of the game's rate when the day's cap held some back (R1483000), each track
-/// it moved and each quest it completed (`economy::rewards::GameEconomy`, #1657); 200
-/// `{ paid: false, reason }` for every refusal, `already_claimed` too when another settle of the
-/// claim, the retention loop's, settled it first (R2422000); a 500 when every try at the pay fails,
-/// the seed burned all the same (R1688000) and its claim kept for the sweep to pay (R2422000).
+/// `{ paid: true, jlore, xp, jloreCapped, tracks, quests }` for a pass: the game's own pay, its Jlore
+/// short of the game's rate when the day's cap held some back (R1483000), each track it moved and
+/// quest it completed (`economy::rewards::GameEconomy`); 200 `{ paid: false, reason }` for every
+/// refusal, `already_claimed` too when the retention loop's settle of the claim came first
+/// (R2422000); a 500 when every try at the pay fails, the seed burned all the same (R1688000) and its
+/// claim kept for the sweep to pay.
 pub async fn post_claim(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let claim: ClaimRequest = body_of(&req.body, "a practice game's claim")?;
@@ -247,8 +241,8 @@ pub async fn post_claim(app: &Arc<App>, req: Req) -> ApiResult {
         return refuse_unburned(app.db.begin(None).await, &claim.seed, ClaimRefusal::EconomyOff).await;
     }
 
-    // The seed, burned before the check, so a claim pays once whatever happens after; the claim
-    // kept with it until it settles, so one whose server goes away is settled later (R2422000).
+    // The seed, burned before the check, so a claim pays once whatever happens after; the claim kept
+    // with it until it settles, so one whose server goes away is settled later (R2422000).
     let now = now_ms();
     let claimed = PracticeClaim {
         result: claim.result,
@@ -278,8 +272,7 @@ pub async fn post_claim(app: &Arc<App>, req: Req) -> ApiResult {
         log_refused(&claim.seed, ClaimRefusal::AlreadyClaimed);
         return refused(ClaimRefusal::AlreadyClaimed);
     };
-    // The check and the pay run as a task of their own, so a caller that stops waiting (a request
-    // timeout, a closed tab) leaves its burned seed checked and paid all the same.
+    // A task of its own, which outlives a caller that stops waiting (a timeout, a closed tab).
     let settled = spawn_settle(app, settling, held, claimed, now, true)
         .await
         .map_err(|error| ApiError::internal(format!("the practice claim's check failed: {error}")))??;
@@ -296,7 +289,7 @@ pub async fn post_claim(app: &Arc<App>, req: Req) -> ApiResult {
             }),
         )),
         Settlement::Refused(reason) => refused(reason),
-        // #2884: the settle that marked the seed first counted the claim, so this counts nothing.
+        // The settle that marked the seed first counted the claim.
         Settlement::Already => {
             log_refused(&claim.seed, ClaimRefusal::AlreadyClaimed);
             refused(ClaimRefusal::AlreadyClaimed)
@@ -346,8 +339,7 @@ enum Settlement {
     Already,
 }
 
-/// [`settle`] as a task of its own, counted (`settling`, [`Settling::enter`]) from before it is
-/// spawned: a caller that stops waiting leaves it to finish, and a shutdown waits for it.
+/// [`settle`] as its own task, counted ([`Settling`]) from before it is spawned.
 fn spawn_settle(
     app: &Arc<App>,
     settling: Settling,
@@ -363,9 +355,9 @@ fn spawn_settle(
     })
 }
 
-/// A burned seed's claim checked, then marked refused, or paid at `at` and, for a `live` claim,
-/// its board kept ([[R1303003]]). A swept claim keeps no board: the account may have played a
-/// newer game since, whose board it would replace ([[R2422000]]).
+/// A burned seed's claim checked, then marked refused, or paid at `at` and, for a `live` claim, its
+/// board kept ([[R1303003]]). A swept claim keeps no board: the account may have played a newer game
+/// since, whose board it would replace ([[R2422000]]).
 async fn settle(
     app: &Arc<App>,
     held: PracticeSeed,
@@ -405,9 +397,8 @@ async fn settle(
     })
 }
 
-/// [[R2422000]]: a refused claim's seed marked `refused`, in a transaction of its own, and counted
-/// under `reason` only when this marked it (#2884). A failure is only logged: the claim stays
-/// unsettled for the sweep to refuse.
+/// [[R2422000]]: a refused claim's seed marked `refused` in its own transaction, and counted under
+/// `reason` only when this marked it. A failure is only logged: the claim stays for the sweep.
 async fn mark_refused(app: &App, profile_id: &str, seed: &str, reason: ClaimRefusal) {
     let marked: StoreResult<()> = async {
         let mut tx = app.db.begin(Some(profile_id)).await?;
@@ -430,10 +421,9 @@ async fn mark_refused(app: &App, profile_id: &str, seed: &str, reason: ClaimRefu
     }
 }
 
-/// One try at a passed claim's pay ([[R1688000]]): the seed marked `paid` ([[R2422000]]), its
-/// rewards and, when `board` is given, its board, in one transaction, which a failure rolls back
-/// whole, the mark with it, so the try after it pays once. `None`, paying nothing, when the seed
-/// was settled already: another settle of the claim paid or refused it first.
+/// One try at a passed claim's pay ([[R1688000]]): the seed marked `paid` ([[R2422000]]), its rewards
+/// and, given `board`, its board, in one transaction, which a failure rolls back whole, the mark with
+/// it, so the next try pays once. `None`, paying nothing, when another settle paid or refused it first.
 async fn pay(
     app: &Arc<App>,
     seed: &str,
@@ -454,15 +444,15 @@ async fn pay(
         tx.last_boards_put(&summary.profile_id, LastBoardKind::Practice, board, summary.at)
             .await?;
     }
-    // #2884: the count last, so the day's row, which every claim shares, is taken after the
-    // account's lock and held only until the commit.
+    // The count last, so the day's row, which every claim shares, is taken after the account's lock
+    // and held only until the commit.
     tx.economy_practice_claim_count(ClaimBucket::Paid, at).await?;
     tx.commit().await?;
     Ok(Some(paid))
 }
 
 /// [[R1688000]]: [`pay`], tried up to `PRACTICE_PAY_ATTEMPTS` times, the first wait
-/// `PRACTICE_PAY_BACKOFF_MS` and each next one twice the last, as the match actor tries a result
+/// `PRACTICE_PAY_BACKOFF_MS` and each next twice the last, as the match actor tries a result
 /// ([[R1437]]). Answers the last try's error when none lands; the seed stays burned, its claim kept
 /// for the sweep ([[R2422000]]).
 async fn pay_with_retries(
@@ -499,11 +489,10 @@ pub struct Swept {
 }
 
 /// [[R2422000]]: settles every claim unsettled `PRACTICE_SETTLE_GRACE_SECONDS` after its burn, oldest
-/// first, each as a counted task: checked again, then paid with no board or marked refused. A claim
-/// a settle of this process still runs is skipped, not folded a second time ([[R3500001]]): one
-/// still waiting for a verification permit is no lapsed claim. Nothing while the economy is off
-/// ([[R1302006]]); a failed settle, or a skipped one, waits for the next sweep. Run by the retention
-/// loop (`api::retention::run_purge`).
+/// first, each as a counted task: checked again, then paid with no board or marked refused. One a
+/// settle of this process still runs is skipped ([[R3500001]]): waiting for a verification permit is
+/// not lapsing. Nothing while the economy is off ([[R1302006]]); a failed or skipped settle waits for
+/// the next sweep. Run by the retention loop (`api::retention::run_purge`).
 pub async fn sweep_unsettled(app: &Arc<App>) -> StoreResult<Swept> {
     let mut swept = Swept::default();
     if !app.economy_live {
@@ -544,9 +533,9 @@ pub async fn sweep_unsettled(app: &Arc<App>) -> StoreResult<Swept> {
 }
 
 /// [[R4317001]]: deletes every account's seeds issued over `PRACTICE_SEED_TTL_SECONDS` ago that are
-/// unclaimed or settled, not only the ones whose account asks for another seed ([[R1303001]]); a claim not
-/// yet settled stays for `sweep_unsettled` ([[R2422000]]). Answers how many. Run by the retention loop
-/// every pass, the economy on or off: deleting a lapsed row pays nothing.
+/// unclaimed or settled, not only those of an account asking for another seed ([[R1303001]]); an
+/// unsettled claim stays for `sweep_unsettled` ([[R2422000]]). Answers how many. Run by the retention
+/// loop every pass, the economy on or off: deleting a lapsed row pays nothing.
 pub async fn purge_lapsed(app: &App) -> StoreResult<u64> {
     let mut tx = app.db.begin(None).await?;
     let purged = tx.economy_practice_seeds_purge(now_ms() - SEED_TTL_MS).await?;

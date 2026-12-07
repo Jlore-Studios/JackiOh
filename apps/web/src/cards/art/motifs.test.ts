@@ -234,7 +234,7 @@ describe("R503 a card's motif comes from its name", () => {
       ["classic-085", "crown"], // King Wagtoggle
       ["classic-079", "dice"], // Risky Die
       ["classic-052", "dice"], // Final Gambit
-      ["classicplus-073", "dice"], // Call to Chaos (Classic+ Edition)
+      ["classicplus-073", "dice"], // Call to Chaos (Classic Edition)
       ["classic-054", "clock"], // Rewind
       ["classicplus-035", "clock"], // Rollback
       ["classicplus-026", "clock"], // Tommy Tempo

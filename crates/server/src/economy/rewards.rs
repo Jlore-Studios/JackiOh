@@ -1,19 +1,18 @@
-//! The one reward hook (SPEC §14.8, #1302): a finished game's summary in, ledger rows out. The store's half.
+//! The one reward hook (SPEC §14.8): a finished game's summary in, ledger rows out; the store's half.
 //!
-//! What a game pays, and every rule that decides it, is `jackioh_shared::economy::rewards` since #3104: the
-//! game's Jlore at its mode's rate held to the daily cap (R1483000), its XP on every active set track
-//! (§14.7), the levels it reaches and the quests it moves (§14.9, R1304001) are one decision,
-//! `pay_game(records, summary, seed) -> outcome`, over what this module reads from the store, and a new
-//! account's starting rewards (R1310000) another. This module reads those records under the account's
-//! economy lock (R1301003), calls the decision and writes its grants in the caller's transaction, and decides
-//! nothing. It owns no transaction: each caller pays in the transaction that records its game, so a failure
-//! rolls the game back with it.
+//! What a game pays is one `jackioh_shared::economy::rewards` decision,
+//! `pay_game(records, summary, seed) -> outcome`: its Jlore at its mode's rate held to the daily cap
+//! (R1483000), its XP on every active set track (§14.7), the levels it reaches and the quests it moves
+//! (§14.9, R1304001); a new account's starting rewards (R1310000) are another. This module reads the
+//! records under the account's economy lock (R1301003), calls the decision and writes its grants in the
+//! caller's transaction, deciding nothing. It owns no transaction: each caller pays in the one that
+//! records its game, so a failure rolls the game back with it.
 //!
-//! - Where the server ran the match, it counts the actions from its own log; the client reports
-//!   nothing. `api::results`'s write pays every 1v1 match it records (ladder, unranked and Conquest),
-//!   and `duos::finish_match` a co-op game, counting each person's own moves ([[R1502000]]).
-//! - A ladder, unranked or Conquest game also counts the cards each seat played toward its proficiency
-//!   (§14.14, `proficiency::add_plays`, [[R3013000]]), and pays the Fleet track what the seat did with
+//! - The server counts the actions from its own log; the client reports nothing. `api::results`'s
+//!   write pays every 1v1 match it records (ladder, unranked and Conquest), and `duos::finish_match` a
+//!   co-op game, counting each person's own moves ([[R1502000]]).
+//! - A ladder, unranked or Conquest game also counts each seat's played cards toward proficiency
+//!   (§14.14, `proficiency::add_plays`, [[R3013000]]) and pays the Fleet track what the seat did with
 //!   Stinkyscape (§14.15, `jackioh_shared::economy::fleet`, [[R3335001]]).
 //!
 //! Nothing here checks `ECONOMY_LIVE` (§14.12): a caller pays only while it is on (the two above, and
@@ -32,16 +31,15 @@ use super::proficiency::{add_plays, counts_proficiency};
 use super::quests::fresh_seed;
 use crate::db::store::{StoreResult, Tx};
 
-/// Pays one finished game's rewards in the caller's transaction: its Jlore, held to the account's
-/// daily cap ([[R1483000]]), its XP on every active set track, and then moves its quests, which may pay
-/// too ([[R1304001]]). A bot's side writes nothing. Answers what it paid, each track's gain read
-/// off the tracks before and after the whole payout, so a completed quest's XP is in it.
+/// Pays one finished game's rewards in the caller's transaction ([[R1483000]], [[R1304001]]); a bot's
+/// side writes nothing. Answers what it paid, each track's gain read off the tracks before and after
+/// the whole payout, so a completed quest's XP is in it.
 pub async fn pay_game_rewards(tx: &mut Tx<'_>, summary: &GameSummary) -> StoreResult<GameEconomy> {
     if summary.bot {
         return Ok(GameEconomy::default());
     }
-    // [[R1301003]]: one account's payouts run one after the other, as its openings do: the
-    // account's economy lock, taken before any track or quest is read.
+    // [[R1301003]]: one account's payouts run one after the other, as its openings do, the lock taken
+    // before any track or quest is read.
     tx.economy_lock_account(&summary.profile_id).await?;
     let (from, until) = utc_day_bounds(summary.at);
     let records = GameRecords {
@@ -71,8 +69,8 @@ pub async fn pay_game_rewards(tx: &mut Tx<'_>, summary: &GameSummary) -> StoreRe
 
 /// A new account's tracks' first rewards (§14.12, [[R1310000]]), in the caller's transaction: the
 /// newest set's track, active from the start, is marked paid through its first level and that level's
-/// reward is paid, as a payout reaching it would. A track already paid through its first level writes
-/// nothing, so it pays once.
+/// reward paid, as a payout reaching it would. A track already paid that far writes nothing, so it pays
+/// once.
 pub async fn pay_starting_rewards(tx: &mut Tx<'_>, profile_id: &str, at: i64) -> StoreResult<()> {
     // [[R1301003]]: the account's economy lock, as every payout takes.
     tx.economy_lock_account(profile_id).await?;

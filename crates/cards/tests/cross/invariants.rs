@@ -2771,7 +2771,7 @@ mod r1869002_i2_a_kill_credit {
 
     #[test]
     fn r1869002_a_kill_an_ambush_s_prompt_delayed_still_credits_the_attack_it_paused() {
-        // An ambush's Discover (S #22) pauses the combat and the kill lands in the answer's action: the attack still open is the one resolving, so the kill frees Tmack Trav.
+        // A question in the combat pauses it and the kill lands in the answer's action: the attack still open is the one resolving, so the kill frees Tmack Trav.
         let g = scenario(json!({
             "p1": { "field": [{ "def": TMACK_TRAV, "lane": 1 }] },
             "p2": { "field": [{ "def": VANILLA, "lane": 1 }] },
@@ -2782,7 +2782,7 @@ mod r1869002_i2_a_kill_credit {
         monitor.before(g.state(), PlayerId::P1, &ActionBody::EndTurn);
         let mut paused = g.state().clone();
         paused.pending = Some(json_as(json!({
-            "id": "q1", "playerId": "p2", "kind": "discover", "prompt": "Discover", "options": [],
+            "id": "q1", "playerId": "p1", "kind": "discover", "prompt": "Discover", "options": [],
             "min": 1, "max": 1,
             "resume": { "defId": "stinkyscape-022", "hook": "trap", "step": "discover", "radiant": false, "data": {} },
         })));
@@ -3048,7 +3048,7 @@ mod r1279000_opponent_held_prompt_off_turn {
     }
 
     #[test]
-    fn r1279000_i10_a_fixture_card_asking_the_opponent_at_once_on_its_controller_s_turn_fails() {
+    fn r1279000_r5710000_i10_a_fixture_card_asking_the_opponent_at_once_on_its_controller_s_turn_fails() {
         let mut g = scenario(json!({
             "p1": { "hand": [] },
             "p2": { "hand": [] },
@@ -3073,19 +3073,29 @@ mod r1279000_opponent_held_prompt_off_turn {
         );
         let card = in_hand(&mut g, FIXTURE_ASKER, PlayerId::P1);
         let mut monitor = create_invariant_monitor(g.state());
-        g.play(&card.id, json!({}));
+        // Played: drawn at once (R5710000).
+        let play = legal_actions(g.state(), PlayerId::P1)
+            .into_iter()
+            .find(|action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == card.id))
+            .expect("the fixture's play");
+        let drawn = reduce(g.state(), &Action::new(play, PlayerId::P1, "drawn"));
+        assert_eq!(drawn.error, None);
+        assert!(drawn.state.pending.is_none());
+        assert_eq!(
+            monitor.clone().after(&drawn.events, &drawn.state),
+            Vec::<String>::new()
+        );
+        holding_off_turn(|| {
+            g.play(&card.id, json!({}));
+        });
 
-        // p1 is active and the question is p2's: the state the three cards left open until v0.3.16.
+        // Held: p2's question on p1's turn.
         let pending = must(g.state().pending.clone(), "the question");
         assert_eq!(g.state().active, PlayerId::P1);
         assert_eq!(pending.player_id, PlayerId::P2);
         let found = monitor.after(g.last_events(), g.state());
         assert_eq!(found.len(), 1, "{found:?}");
-        assert!(
-            found[0].starts_with("I10 opponent prompt off turn:"),
-            "{}",
-            found[0]
-        );
+        assert!(found[0].starts_with("I10 prompt off turn:"), "{}", found[0]);
         assert!(found[0].contains(&card.id), "names the card: {}", found[0]);
         assert!(
             found[0].contains(FIXTURE_ASKER),
@@ -3098,7 +3108,7 @@ mod r1279000_opponent_held_prompt_off_turn {
             found[0]
         );
         assert!(
-            found[0].contains("(§10.6, R1279000)"),
+            found[0].contains("(§10.6, R1279000, R5710000)"),
             "cites the ruling: {}",
             found[0]
         );
@@ -3106,57 +3116,56 @@ mod r1279000_opponent_held_prompt_off_turn {
 
     fn assert_one_i10(w: &Watched, def_id: &str) {
         assert_eq!(w.found.len(), 1, "{:?}", w.found);
-        assert!(
-            w.found[0].starts_with("I10 opponent prompt off turn:"),
-            "{}",
-            w.found[0]
-        );
+        assert!(w.found[0].starts_with("I10 prompt off turn:"), "{}", w.found[0]);
         assert!(w.found[0].contains(def_id), "{}", w.found[0]);
     }
 
-    /// The monitor finds what the three cards did through v0.3.16: their kept scripts, in the v0.4.0 catalog, ask at once.
+    /// The monitor finds what the three cards did through v0.3.16, held open: their kept scripts ask at once.
     #[test]
     fn r1279000_i10_finds_the_three_cards_as_they_asked_at_once_through_v0_3_16() {
         jackioh_cards::register_all();
         let shipped = jackioh_cards::shipped_catalog("v0.4.0").expect("v0.4.0 is carried");
         jackioh_engine::with_shipped(Some(shipped), || {
-            let mut w = Watched::new(pickle_board(PlayerId::P1));
-            w.act(|g| {
-                g.play(PICKLE, json!({}));
-            });
-            assert_eq!(w.holder(), Some(PlayerId::P2));
-            assert_one_i10(&w, PICKLE);
+            holding_off_turn(|| {
+                let mut w = Watched::new(pickle_board(PlayerId::P1));
+                w.act(|g| {
+                    g.play(PICKLE, json!({}));
+                });
+                assert_eq!(w.holder(), Some(PlayerId::P2));
+                assert_one_i10(&w, PICKLE);
 
-            let mut w = Watched::new(palantir_board(
-                json!({ "hand": [VANILLA, MENACE], "library": [FELINORS, SEVEN, TIMMY] }),
-                json!({
-                    "hand": [STOCKPILE, VANILLA],
-                    "backrow": [{ "def": INCOME_TAX, "faceUp": false }],
-                    "library": [VANILLA, VANILLA],
-                }),
-            ));
-            w.act(|g| {
-                g.play(STOCKPILE, json!({}));
-            });
-            assert_eq!(w.holder(), Some(PlayerId::P1));
-            assert_one_i10(&w, INCOME_TAX);
+                let mut w = Watched::new(palantir_board(
+                    json!({ "hand": [VANILLA, MENACE], "library": [FELINORS, SEVEN, TIMMY] }),
+                    json!({
+                        "hand": [STOCKPILE, VANILLA],
+                        "backrow": [{ "def": INCOME_TAX, "faceUp": false }],
+                        "library": [VANILLA, VANILLA],
+                    }),
+                ));
+                w.act(|g| {
+                    g.play(STOCKPILE, json!({}));
+                });
+                assert_eq!(w.holder(), Some(PlayerId::P1));
+                assert_one_i10(&w, INCOME_TAX);
 
-            let mut w = Watched::new(deep_board(PlayerId::P1, 18));
-            w.act(|g| {
-                g.play(CURSE, json!({}));
-            });
-            assert!(w.is_clean(), "the reward choice is p1's own: {:?}", w.found);
-            w.act(|g| {
-                g.answer(json!("G"));
-            });
-            assert_eq!(w.holder(), Some(PlayerId::P2));
-            assert_one_i10(&w, IN_TOO_DEEP);
+                let mut w = Watched::new(deep_board(PlayerId::P1, 18));
+                w.act(|g| {
+                    g.play(CURSE, json!({}));
+                });
+                assert!(w.is_clean(), "the reward choice is p1's own: {:?}", w.found);
+                w.act(|g| {
+                    g.answer(json!("G"));
+                });
+                assert_eq!(w.holder(), Some(PlayerId::P2));
+                assert_one_i10(&w, IN_TOO_DEEP);
+            })
         });
     }
 
     #[test]
-    fn r1279000_i10_a_prompt_the_asking_card_s_controller_holds_passes_on_the_opponent_s_turn() {
-        // The strike back is p1's cards dealing In Too Deep's last point, so p1's reward choice opens while p2 is active.
+    fn r1279000_r5710000_i10_a_reward_the_asking_card_s_controller_earns_on_the_opponent_s_turn_is_drawn_and_passes()
+     {
+        // p1's reward choice opens on p2's turn and is drawn inside the attack (R5710000).
         let mut w = Watched::new(deep_board(PlayerId::P2, 17));
         let timmy = w.g.unit_at(PlayerId::P2, 1);
         let vanilla = w.g.unit_at(PlayerId::P1, 1);
@@ -3164,17 +3173,19 @@ mod r1279000_opponent_held_prompt_off_turn {
             g.attack(&timmy, &vanilla);
         });
         assert_eq!(w.g.state().active, PlayerId::P2);
-        assert_eq!(
-            w.holder(),
-            Some(PlayerId::P1),
-            "the reward choice is p1's, held on p2's turn"
+        assert_ne!(w.holder(), Some(PlayerId::P1), "p1 is asked nothing on p2's turn");
+        assert!(
+            w.g.last_events().iter().any(|event| matches!(
+                event,
+                GameEvent::PromptAnswered {
+                    player: PlayerId::P1,
+                    ..
+                }
+            )),
+            "the reward was drawn for p1: {:?}",
+            w.g.last_events()
         );
-        assert_eq!(w.off_turn_prompts, 1);
-        assert!(w.is_clean(), "{:?}", w.found);
-        w.act(|g| {
-            g.answer(json!("G"));
-        });
-        assert_eq!(w.holder(), Some(PlayerId::P2));
+        assert_eq!(w.off_turn_prompts, 0);
         w.answer_all();
         assert!(w.is_clean(), "{:?}", w.found);
     }

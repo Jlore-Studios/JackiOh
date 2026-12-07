@@ -523,7 +523,7 @@ mod tests {
                 .find(|card| card.def_id == EATER)
                 .expect("Corpse Eater in hand");
 
-            g.play(SUPPRESSIVE_AURA, json!({ "embiggen": true })); // paid 4, −2/−2: Gary is −1/−1 and dies at the state check (§4.5)
+            g.play(SUPPRESSIVE_AURA, json!({ "embiggen": true })); // paid 3, −3/−3: Gary is −2/−2 and dies at the state check (§4.5)
             g.expect_in_zone(GARY, "graveyard");
             let died = g
                 .events()
@@ -532,10 +532,10 @@ mod tests {
                 .cloned();
             assert!(matches_object(
                 &js(&died),
-                &json!({ "attack": 0, "maxHealth": -1 })
+                &json!({ "attack": 0, "maxHealth": -2 })
             ));
 
-            // No attack or max health to give: no shrink by the aura's -1.
+            // No attack or max health to give: no shrink by the aura's -2.
             assert_eq!(js(&g.card(&eater).buffs), json!({ "attack": 0, "health": 0 }));
         }
     }

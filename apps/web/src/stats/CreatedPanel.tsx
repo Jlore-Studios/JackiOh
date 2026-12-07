@@ -18,6 +18,7 @@ import { TableScroll } from "./TableScroll.tsx";
 import { statsTestid } from "./testids.ts";
 import { TierChip, adjustedText, decisivenessText, tierRank } from "./TierChip.tsx";
 import { cardTierFit, type TierFitCard } from "./tierFit.ts";
+import { costBadge } from "./traits.ts";
 
 /** Unit conversion, not configuration: a share of 0..1 as a percentage. */
 const PERCENT = 100;
@@ -320,7 +321,7 @@ export function CreatedPanel({
                     {visibleThumbnail && (
                       <td className="stats-td stats-td--thumb">
                         <span className="stats-card-thumb-badge" data-rarity={card.rarity}>
-                          {card.cost}
+                          {costBadge(card)}
                         </span>
                       </td>
                     )}

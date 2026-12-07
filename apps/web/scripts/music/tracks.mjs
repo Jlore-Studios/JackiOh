@@ -1685,7 +1685,7 @@ const INTRO_CARDS = [
     // A grape gone prismatic: marimba and kalimba in lydian under the Mythic shimmer.
     tune: { tonic: "D", mode: "lydian", bpm: 112 },
   },
-  { card: "classicplus-073", name: "Call to Chaos (Classic+ Edition)", set: "Classic+", type: "Spell", tags: ["Call to Chaos"], rarity: "Legendary",
+  { card: "classicplus-073", name: "Call to Chaos (Classic Edition)", set: "Classic+", type: "Spell", tags: ["Call to Chaos"], rarity: "Legendary",
     // Its own slot machine, on a square wave in harmonic minor.
     tune: {
       palette: { lead: GM.square, extra: GM.bells },
@@ -2119,7 +2119,7 @@ const INTRO_CARDS = [
   { card: "felinorsvshumans-112-12", name: "Debuff Module", set: "Felinors vs Humans", type: "Unit", tags: ["Token"], rarity: "Mythic" },
   { card: "felinorsvshumans-112-13", name: "Indestructible Module", set: "Felinors vs Humans", type: "Unit", tags: ["Token"], rarity: "Mythic" },
   { card: "felinorsvshumans-114", name: "Kethspiracy", set: "Felinors vs Humans", type: "Spell", tags: [], rarity: "Legendary" },
-  { card: "felinorsvshumans-115", name: "Call to Chaos Vending Machine", set: "Felinors vs Humans", type: "Field Spell", tags: [], rarity: "Legendary" },
+  { card: "felinorsvshumans-115", name: "Chaos Vending Machine", set: "Felinors vs Humans", type: "Field Spell", tags: [], rarity: "Legendary" },
   { card: "felinorsvshumans-147", name: "Plagiarized: Ground Truth", set: "Felinors vs Humans", type: "Unit", tags: ["Plagiarized"], rarity: "Legendary" },
   { card: "felinorsvshumans-167", name: "Plagiarized: Thermal Throttler", set: "Felinors vs Humans", type: "Unit", tags: ["Plagiarized"], rarity: "Legendary" },
   { card: "felinorsvshumans-173", name: "Plagiarized: Ego Death", set: "Felinors vs Humans", type: "Spell", tags: ["Plagiarized"], rarity: "Mythic" },

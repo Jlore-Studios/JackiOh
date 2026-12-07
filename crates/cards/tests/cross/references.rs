@@ -623,7 +623,7 @@ mod r279_the_reference_map_spec_5_7_10_10 {
             "Call to Chaos"
         );
         assert_eq!(
-            without_parenthetical("Call to Chaos (Classic+ Edition)"),
+            without_parenthetical("Call to Chaos (Classic Edition)"),
             "Call to Chaos"
         );
         assert_eq!(without_parenthetical("Mr. Vanilla"), "Mr. Vanilla");

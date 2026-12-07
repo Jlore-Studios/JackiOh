@@ -57,8 +57,8 @@ mod tests {
     const FILLER: &str = "core-005"; // Stockpile
     /// A sturdy Unit that strikes back; a test gives it a tag.
     const WALL: &str = "stand-in (1) 3/9";
-    const HEALTH: i32 = 5;
-    const RADIANT_HEALTH: i32 = 10;
+    const HEALTH: i32 = 4;
+    const RADIANT_HEALTH: i32 = 8;
 
     /// p1 holds the Golem in lane 2; p2 `defenders` in lanes 1 to 3; `active` moves first.
     fn board(radiant: bool, defenders: Value, active: &str) -> Scenario {

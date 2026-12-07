@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::catalog::def_id_by_index;
 use crate::config::{
-    CHAOS_MS_CARD_COST, CHAOS_MS_GIGA_UNITS, CHAOS_MS_LAUNCH_WATCH_ANSWERS_PER_TURN,
+    CHAOS_MS_CARD_COST, CHAOS_MS_GIGA_MIN_COST, CHAOS_MS_GIGA_UNITS, CHAOS_MS_LAUNCH_WATCH_ANSWERS_PER_TURN,
     CHAOS_MS_LAUNCH_WATCH_CAP, CHAOS_MS_PAPERCLIP_REPLENISH, CHAOS_MS_TERMINUS_REPLENISH,
     CHAOS_MS_WEAPON_COST,
 };
@@ -112,13 +112,13 @@ fn build_swarm() -> Effect {
 }
 
 /// 3. R3570000, R3570002: Radiant Units of any set (R380) summoned GIGA, drawn only when four open zones fit
-///    one (R129, R3546000).
-fn build_giga() -> Effect {
-    entry("giga", |_ctx| {
+///    one (R129, R3546000); since #5700 of a printed cost of at least `min_cost` (R5700056).
+fn giga(min_cost: Option<i32>) -> Effect {
+    entry("giga", move |_ctx| {
         (0..CHAOS_MS_GIGA_UNITS)
             .map(|_| {
                 crate::effects::summon_random_with(json_as(json!({
-                    "query": { "type": "Unit" },
+                    "query": { "type": "Unit", "costRange": { "min": min_cost } },
                     "radiant": true,
                     "giga": true,
                 })))
@@ -260,15 +260,87 @@ fn build_golems() -> Effect {
     })
 }
 
+fn build_giga() -> Effect {
+    giga(Some(CHAOS_MS_GIGA_MIN_COST))
+}
+
+fn build_giga_before_5700() -> Effect {
+    giga(None)
+}
+
 /// 10. R3570005: Core's recursion over every edition's casts (R28, R87), never drawing this card.
 fn build_recast() -> Effect {
     cast_random_other_call_to_chaos()
 }
 
 /// §8.12 row 142's entries in print order; `chaosRolled` names each `label` to both players (R436), unchanged
-/// by a tuned `param` (R3570000). Cut by #3996 (R3996200), #4154 (R4154303) and #4783 (R4783032), each a
-/// declared number, so a replay reads its own catalog's.
+/// by a tuned `param` (R3570000). Cut by #3996 (R3996200), #4154 (R4154303), #4783 (R4783032) and #5700
+/// (R5700056), declared numbers a replay reads from its own catalog, but for #5700's GIGA cost.
 pub const CHAOS_MS_EFFECTS: &[ChaosEffectDef] = &[
+    ChaosEffectDef {
+        name: "paperclips",
+        group: ChaosGroup::Unique,
+        label: "Add 1 random Paperclip card to your hand, they cost (0), replenish 2 mana",
+        build: build_paperclips,
+    },
+    ChaosEffectDef {
+        name: "swarm",
+        group: ChaosGroup::Unique,
+        label: "Add 3 random Evolved Swarm cards to your hand, they cost (0)",
+        build: build_swarm,
+    },
+    ChaosEffectDef {
+        name: "giga",
+        group: ChaosGroup::Unique,
+        label: "Summon two random Radiant Units that cost (3) or more, make them GIGA",
+        build: build_giga,
+    },
+    ChaosEffectDef {
+        name: "jlockeed",
+        group: ChaosGroup::Unique,
+        label: "Summon or cast 3 random Jlockeed cards",
+        build: build_jlockeed,
+    },
+    ChaosEffectDef {
+        name: "terminus",
+        group: ChaosGroup::Unique,
+        label: "Add 2 random Terminus cards to your hand, replenish 3 mana",
+        build: build_terminus,
+    },
+    ChaosEffectDef {
+        name: "toxopid",
+        group: ChaosGroup::Unique,
+        label: "Add the Toxopid to your hand, it costs (2)",
+        build: build_toxopid,
+    },
+    ChaosEffectDef {
+        name: "afflict",
+        group: ChaosGroup::Unique,
+        label: "Toxic 3 and Burn 1 all enemies",
+        build: build_afflict,
+    },
+    ChaosEffectDef {
+        name: "launchWatch",
+        group: ChaosGroup::More,
+        label: CHAOS_MS_LAUNCH_WATCH_LABEL,
+        build: build_launch_watch,
+    },
+    ChaosEffectDef {
+        name: "golems",
+        group: ChaosGroup::Golem,
+        label: "Summon a Mindustrial Golem and a Swarm Golem",
+        build: build_golems,
+    },
+    ChaosEffectDef {
+        name: "recast",
+        group: ChaosGroup::Other,
+        label: "Cast a random Call to Chaos",
+        build: build_recast,
+    },
+];
+
+/// R5700056, R767000: the entries before issue #5700, for `script_before_5700`'s replays.
+pub const CHAOS_MS_EFFECTS_BEFORE_5700: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "paperclips",
         group: ChaosGroup::Unique,
@@ -285,7 +357,7 @@ pub const CHAOS_MS_EFFECTS: &[ChaosEffectDef] = &[
         name: "giga",
         group: ChaosGroup::Unique,
         label: "Summon two random Radiant Units, make them GIGA",
-        build: build_giga,
+        build: build_giga_before_5700,
     },
     ChaosEffectDef {
         name: "jlockeed",

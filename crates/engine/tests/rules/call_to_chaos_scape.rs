@@ -1,14 +1,16 @@
 //! Stinkyscape #151's entry builders (`subsystems/call_to_chaos_scape.rs`; the table is the cards crate's
 //! data) summoning or adding the set's cards, on `fixtures::call_to_chaos_stinkyscape`: the Corvettes, the
 //! Drone Battleship's pile (R1842000), the Interceptor in every zone (R1882007), the Starship Pieces
-//! (R1878000), the Weapons, three numbers tuned down (R3135001).
+//! (R1878000), the Weapons, numbers tuned (R3135001, R5700058); each `_before_5700` builder as before #5700.
 
 use jackioh_engine::config::{
-    CHAOS_SCAPE_CORVETTES, CHAOS_SCAPE_FUSED_PIECES, CHAOS_SCAPE_HAND_PIECES, CHAOS_SCAPE_LOT_PRICE,
-    CHAOS_SCAPE_SYSTEMS, CHAOS_SCAPE_WEAPONS, CHAOS_STINKYSCAPE_COST, UNIT_ZONES,
+    BACKROW_ZONES, CHAOS_SCAPE_CORVETTE_INTERCEPTORS, CHAOS_SCAPE_CORVETTES, CHAOS_SCAPE_CREDITS,
+    CHAOS_SCAPE_FUSED_PIECES, CHAOS_SCAPE_HAND_PIECES, CHAOS_SCAPE_LOT_PRICE, CHAOS_SCAPE_SYSTEMS,
+    CHAOS_SCAPE_WEAPONS, CHAOS_STINKYSCAPE_COST, UNIT_ZONES,
 };
 use jackioh_engine::subsystems::call_to_chaos_scape::{
-    scape_battleship, scape_corvettes, scape_interceptors, scape_pieces, scape_weapons,
+    scape_battleship, scape_corvettes, scape_corvettes_before_5700, scape_interceptors,
+    scape_interceptors_before_5700, scape_pieces, scape_weapons, scape_weapons_before_5700,
 };
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::P1;
@@ -50,28 +52,44 @@ fn piles(state: &GameState) -> Vec<Vec<String>> {
         .collect()
 }
 
+/// p1's backrow, each zone's top.
+fn backrow_tops(state: &GameState) -> Vec<Option<String>> {
+    (1..=BACKROW_ZONES)
+        .map(|lane| card_at(state, slot(P1, Row::Backrow, lane)).map(|card| card.def_id.clone()))
+        .collect()
+}
+
 #[test]
-fn r3135001_the_three_tuned_numbers_and_the_modes_left_alone() {
+fn r3135001_r5700058_the_tuned_numbers_and_the_modes_left_alone() {
     assert_eq!(
         (
             CHAOS_SCAPE_CORVETTES,
+            CHAOS_SCAPE_CORVETTE_INTERCEPTORS,
             CHAOS_SCAPE_HAND_PIECES,
             CHAOS_SCAPE_FUSED_PIECES
         ),
-        (2, 3, 3)
+        (1, 2, 3, 2)
     );
     assert_eq!(
-        (CHAOS_SCAPE_SYSTEMS, CHAOS_SCAPE_WEAPONS, CHAOS_SCAPE_LOT_PRICE),
-        (2, 2, 20)
+        (
+            CHAOS_SCAPE_SYSTEMS,
+            CHAOS_SCAPE_WEAPONS,
+            CHAOS_SCAPE_LOT_PRICE,
+            CHAOS_SCAPE_CREDITS
+        ),
+        (2, 3, 20, 20)
     );
 }
 
 #[test]
-fn r3135001_the_corvettes_entry_summons_two_drone_corvettes() {
+fn r5700058_the_corvettes_entry_summons_a_drone_corvette_and_two_interceptors_before_5700_two_corvettes() {
     let mut state = game("scape-corvettes");
     run(&mut state, scape_corvettes());
-    let corvettes = piles(&state).concat();
-    assert_eq!(corvettes, vec![CORVETTE.to_string(); 2]);
+    let drones = piles(&state).concat();
+    assert_eq!(drones, vec![CORVETTE, INTERCEPTOR, INTERCEPTOR]);
+    let mut state = game("scape-corvettes");
+    run(&mut state, scape_corvettes_before_5700());
+    assert_eq!(piles(&state).concat(), vec![CORVETTE.to_string(); 2]);
 }
 
 #[test]
@@ -90,6 +108,25 @@ fn r1842000_the_battleship_entry_summons_its_three_layers_as_one_pile_the_shield
             MELTDOWN.to_string()
         ]]
     );
+}
+
+#[test]
+fn r5700059_the_interceptors_entry_tops_every_backrow_zone_too_before_5700_only_the_unit_zones() {
+    let mut state = game("scape-interceptors-backrow");
+    put(&mut state, INTERCEPTOR, slot(P1, Row::Backrow, 2), json!({}));
+    run(&mut state, scape_interceptors());
+    assert_eq!(
+        backrow_tops(&state),
+        vec![Some(INTERCEPTOR.to_string()); BACKROW_ZONES as usize]
+    );
+    let beneath: Vec<&str> = beneath_at(&state, slot(P1, Row::Backrow, 2))
+        .iter()
+        .map(|card| card.def_id.as_str())
+        .collect();
+    assert_eq!(beneath, vec![INTERCEPTOR]);
+    let mut state = game("scape-interceptors-backrow");
+    run(&mut state, scape_interceptors_before_5700());
+    assert_eq!(backrow_tops(&state), vec![None; BACKROW_ZONES as usize]);
 }
 
 #[test]
@@ -123,14 +160,19 @@ fn r1878000_r3135001_the_pieces_entry_adds_three_starship_pieces_at_zero() {
 }
 
 #[test]
-fn the_weapons_entry_adds_two_radiant_weapons_at_zero() {
-    let mut state = game("scape-weapons");
-    run(&mut state, scape_weapons());
-    let hand = &state.players.p1.hand;
-    assert_eq!(hand.len(), CHAOS_SCAPE_WEAPONS as usize);
-    for card in hand {
-        assert!(WEAPONS.contains(&card.def_id.as_str()), "{}", card.def_id);
-        assert!(card.radiant);
-        assert_eq!(card.cost_override, Some(CHAOS_STINKYSCAPE_COST));
+fn r5700058_the_weapons_entry_adds_three_base_weapons_at_zero_before_5700_two_radiant_ones() {
+    for (effect, count, radiant) in [
+        (scape_weapons(), CHAOS_SCAPE_WEAPONS, false),
+        (scape_weapons_before_5700(), 2, true),
+    ] {
+        let mut state = game("scape-weapons");
+        run(&mut state, effect);
+        let hand = &state.players.p1.hand;
+        assert_eq!(hand.len() as i32, count);
+        for card in hand {
+            assert!(WEAPONS.contains(&card.def_id.as_str()), "{}", card.def_id);
+            assert_eq!(card.radiant, radiant);
+            assert_eq!(card.cost_override, Some(CHAOS_STINKYSCAPE_COST));
+        }
     }
 }

@@ -1,5 +1,5 @@
 //! Player settings on account (`src/api/settings.rs`, SPEC §9.1, R633, R634).
-//! Covers authorization, request validation, monotonic updates, and clock handling.
+//! Authorization, request validation, monotonic updates, and clock handling.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -14,20 +14,15 @@ use serde_json::{Map, Value, json};
 use crate::support::deps::{call, test_app};
 use crate::support::store::from;
 
-/// The caller's bearer token and managed-auth user id (`e2e/support/config.ts`'s `e2e-p1`).
 const TOKEN: &str = "e2e-token-p1";
 const USER: &str = "e2e-p1";
-/// The other active account (`e2e-p2`).
 const OTHER_TOKEN: &str = "e2e-token-p2";
 const OTHER_USER: &str = "e2e-p2";
-/// The pending account (`e2e-pending`).
 const PENDING_TOKEN: &str = "e2e-token-pending";
 const PENDING_USER: &str = "e2e-pending";
 
-/// `Number.MAX_SAFE_INTEGER + 2`: past the largest whole number a client can send exactly.
 const PAST_SAFE_INTEGER: i64 = 9_007_199_254_740_993;
 
-/// A fresh app, and the profile ids of the three fixture accounts.
 struct Fixture {
     app: Arc<App>,
     profile: String,
@@ -48,7 +43,6 @@ async fn setup() -> Fixture {
     }
 }
 
-/// A config count as a `usize`, whichever integer type `config.rs` gives it.
 fn count<T>(value: T) -> usize
 where
     usize: TryFrom<T>,
@@ -57,18 +51,14 @@ where
     usize::try_from(value).expect("a count fits a usize")
 }
 
-/// The clock the server reads (`app::now_ms`), in epoch milliseconds: the wall clock as the server
-/// anchored it, moved by tokio's.
 fn wall_ms() -> i64 {
     jackioh_server::app::now_ms()
 }
 
-/// An object with computed keys.
 fn object(entries: impl IntoIterator<Item = (String, Value)>) -> Value {
     Value::Object(entries.into_iter().collect::<Map<String, Value>>())
 }
 
-/// Every key `expected` names is in `actual` and matches, recursively.
 fn is_match(actual: &Value, expected: &Value) -> bool {
     match (actual, expected) {
         (Value::Object(actual), Value::Object(expected)) => expected
@@ -104,7 +94,6 @@ async fn set_status(app: &App, profile_id: &str, status: &str) {
     tx.commit().await.expect("commit");
 }
 
-/// The profiles, of the three fixture accounts, that hold a settings row.
 async fn stored(fixture: &Fixture) -> Vec<String> {
     let mut held = Vec::new();
     for profile_id in [&fixture.profile, &fixture.other, &fixture.pending] {
@@ -142,8 +131,8 @@ mod r633_the_routes_an_active_account_and_only_about_itself {
 
     #[tokio::test]
     async fn r633_declares_get_and_put_api_settings_both_active() {
-        // GET and PUT exist, every other method on the path is the router's 404, and both turn a
-        // pending account away, which a `user` route would not.
+        // GET and PUT exist, every other method on the path is the router's 404, and both turn a pending
+        // account away, which a `user` route would not.
         let f = setup().await;
         assert_eq!(get(&f.app, TOKEN).await.0, 200);
         assert_eq!(put(&f.app, json!({ "groups": {} }), TOKEN).await.0, 200);
@@ -180,7 +169,7 @@ mod r633_the_routes_an_active_account_and_only_about_itself {
         assert_eq!(settings_of(get(&f.app, TOKEN).await), json!({ "groups": {} }));
 
         // A body naming another profile changes nothing about whose row is written: the profile is the
-        // verified token's, never a field of the request.
+        // verified token's.
         settings_of(
             put(
                 &f.app,
@@ -231,7 +220,6 @@ mod r634_a_write_replaces_a_group_only_with_a_strictly_later_one {
             json!({ "at": t + 1000, "values": { "master": 0.9 } })
         );
 
-        // A device that last changed the audio before that, and one that did so at the same moment.
         let older = settings_of(
             put(
                 &f.app,
@@ -293,7 +281,6 @@ mod r634_a_write_replaces_a_group_only_with_a_strictly_later_one {
             merged["groups"]["gameplay"],
             json!({ "at": t + 100, "values": { "dragToPlay": false } })
         );
-        // And a write that names neither leaves both.
         let with_fx = settings_of(
             put(
                 &f.app,
@@ -338,7 +325,6 @@ mod r634_a_write_replaces_a_group_only_with_a_strictly_later_one {
             json!({ "at": now, "values": { "master": 0.1 } })
         );
 
-        // A moment later, a change from a device whose clock is right wins over it.
         while wall_ms() <= now {
             tokio::time::sleep(Duration::from_millis(1)).await;
         }
@@ -471,7 +457,6 @@ mod r633_the_body_is_checked_before_anything_is_stored {
             )
             .await;
         }
-        // JSON cannot carry NaN or Infinity, so a number the parser keeps is finite; the longest text is fine.
         let longest = "x".repeat(count(PLAYER_SETTINGS_TEXT_MAX_LENGTH));
         let answer = settings_of(
             put(
@@ -532,7 +517,6 @@ mod r633_the_body_is_checked_before_anything_is_stored {
     #[tokio::test]
     async fn r633_answers_a_result_past_the_accounts_caps_with_409_and_writes_nothing() {
         let f = setup().await;
-        // Groups: fill the account to its group cap, then name one more.
         let filled = object((0..count(PLAYER_SETTINGS_GROUPS_MAX)).map(|at| {
             (
                 format!("group-{at}"),
@@ -563,7 +547,6 @@ mod r633_the_body_is_checked_before_anything_is_stored {
         let wide = |prefix: &str| {
             object((0..count(PLAYER_SETTINGS_KEYS_MAX)).map(|at| (format!("{prefix}{at}"), json!(text))))
         };
-        // Each of these groups is about 1.7 kB of text, so the third pushes the account past 4 kB.
         settings_of(
             put(
                 &f.app,
@@ -590,7 +573,6 @@ mod r633_the_body_is_checked_before_anything_is_stored {
             .0,
             409
         );
-        // Replacing a held group with a smaller one is fine.
         let shrunk = settings_of(
             put(
                 &f.app,
@@ -606,13 +588,12 @@ mod r633_the_body_is_checked_before_anything_is_stored {
     }
 }
 
-/// R1834001, #1833, R1833000: cosmetics group's picks must be owned ids of their kinds.
+/// R1834001, R1833000: cosmetics group's picks must be owned ids of their kinds.
 mod r1834001_the_cosmetics_group_holds_owned_ids_of_their_kinds {
     use super::*;
 
     use jackioh_server::economy::store::{CosmeticGrant, EconomyReason};
 
-    /// `profile` holds `id` on `card` (on the account, `None`), as a pack's drop would leave it.
     async fn own(app: &App, profile: &str, card: Option<&str>, id: &str) {
         let mut tx = app.db.begin(Some(profile)).await.expect("a transaction");
         let granted = tx
@@ -635,9 +616,8 @@ mod r1834001_the_cosmetics_group_holds_owned_ids_of_their_kinds {
     #[tokio::test]
     async fn r1834001_the_cosmetics_group_refuses_an_unowned_pick() {
         let f = setup().await;
-        // R4403000: a pick the account does not own is never stored, while the rest of the write
-        // merges. A per-card cosmetic owned on one card is no account-wide pick, and an account
-        // cosmetic the account does not hold is left out, as is one only another account holds.
+        // R4403000: a pick the account does not own is never stored, while the rest of the write merges. A
+        // per-card cosmetic owned on one card is no account-wide pick, nor is one only another account holds.
         own(&f.app, &f.profile, Some("core-002"), "foil-glitter").await;
         own(&f.app, &f.other, None, "table-marble").await;
         let t = wall_ms() - 60_000;
@@ -657,8 +637,7 @@ mod r1834001_the_cosmetics_group_holds_owned_ids_of_their_kinds {
         assert!(values.get("foil").is_none(), "{values}");
         assert!(values.get("table").is_none(), "{values}");
 
-        // Once the account holds the table, the same write keeps it, while the foil it still
-        // does not own is never stored.
+        // Once the account holds the table, the same write keeps it; the foil it does not own is not stored.
         own(&f.app, &f.profile, None, "table-marble").await;
         let answer = settings_of(
             put(
@@ -679,7 +658,6 @@ mod r1834001_the_cosmetics_group_holds_owned_ids_of_their_kinds {
     #[tokio::test]
     async fn r4403000_an_unowned_table_is_left_out_while_the_rest_of_the_write_merges() {
         let f = setup().await;
-        // `card-back-starfield` is a starter every account owns; `table-marble` is owned by none.
         let t = wall_ms() - 60_000;
         let (status, body) = put(
             &f.app,
@@ -699,7 +677,6 @@ mod r1834001_the_cosmetics_group_holds_owned_ids_of_their_kinds {
             body["settings"]["groups"]["cosmetics"]["values"],
             json!({ "cardBack": "card-back-starfield" })
         );
-        // The follow-up read agrees: no `table` is stored.
         let held = settings_of(get(&f.app, TOKEN).await);
         assert_eq!(
             held["groups"]["cosmetics"]["values"],
@@ -724,8 +701,7 @@ mod r1834001_the_cosmetics_group_holds_owned_ids_of_their_kinds {
             )
             .await,
         );
-        // A later write naming a table of its kind the account does not own keeps the stored
-        // one, with the group at the new time.
+        // A later write naming a table the account does not own keeps the stored one, at the new time.
         let answer = settings_of(
             put(
                 &f.app,
@@ -766,8 +742,8 @@ mod r1834001_the_cosmetics_group_holds_owned_ids_of_their_kinds {
         }
         assert!(stored(&f).await.is_empty());
 
-        // Owned ids of their kinds are kept, beside any other key the client keeps there, and
-        // another group is not checked for picks.
+        // Owned ids of their kinds are kept, beside any other key the client keeps there; another group is
+        // not checked for picks.
         let values = json!({
             "foil": "foil-rainbow",
             "finish": "finish-plain",

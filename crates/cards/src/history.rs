@@ -2020,7 +2020,257 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:felinors-vs-humans-balance-changes-iii",
         efficiency_dividend_before_5691,
     ),
+    // #5700 (R5700000, R5700002 to R5700014).
+    (
+        c040_appropriations::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        c040_appropriations::script_before_5700,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c171_deep_crawler::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::felinors_vs_humans::c171_deep_crawler::script_before_5700,
+    ),
+    (
+        c061_flak_v5::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        c061_flak_v5::script_before_5700,
+    ),
+    (
+        c026_zolarketh::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        c026_zolarketh::script_before_5700,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c091_kys_log_exp_of_the_fft::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::felinors_vs_humans::c091_kys_log_exp_of_the_fft::script_before_5700,
+    ),
+    (
+        crate::scripts::meditative::c021_api_key_fishing::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::meditative::c021_api_key_fishing::script_before_5700,
+    ),
+    (
+        crate::scripts::stinkyscape::c128_jlockeeds_yamato_cannon::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        yamato_cannon_before_5700,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c065_thorium_wall::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        thorium_wall_before_5700,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c066_plastanium_wall::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        plastanium_wall_before_5700,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c139_operation_omega::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::stinkyscape_plus::c139_operation_omega::script_before_5700,
+    ),
+    (
+        crate::scripts::classic::c077_anti_magic_monkey::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        anti_magic_monkey_before_5700,
+    ),
+    (
+        crate::scripts::core::c029_giga_glowy_jelly_bean::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::core::c029_giga_glowy_jelly_bean::script_before_5700,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c060_2_tools_of_cremation::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::felinors_vs_humans::c060_2_tools_of_cremation::script_before_5700,
+    ),
+    (
+        crate::scripts::meditative::c049_1_yilegpt_unleashed::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::meditative::c049_1_yilegpt_unleashed::script_before_5700,
+    ),
+    // #5700 (R5700050 to R5700060).
+    (
+        c073_1_classic_golem::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        c073_1_classic_golem::script_before_5700,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c115_call_to_chaos_vending_machine::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::felinors_vs_humans::c115_call_to_chaos_vending_machine::script_before_5700,
+    ),
+    (
+        crate::scripts::classic_plus::c073_call_to_chaos_classic_edition::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::classic_plus::c073_call_to_chaos_classic_edition::script_before_5700,
+    ),
+    (
+        crate::scripts::core::c095_call_to_chaos::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::core::c095_call_to_chaos::script_before_5700,
+    ),
+    (
+        crate::scripts::meditative::c095_call_to_chaos_meditative_edition::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::meditative::c095_call_to_chaos_meditative_edition::script_before_5700,
+    ),
+    (
+        crate::scripts::training_grounds::c039_call_to_chaos_training_grounds_edition::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::training_grounds::c039_call_to_chaos_training_grounds_edition::script_before_5700,
+    ),
+    // R4783032: before v0.6.14i's numbers.
+    (
+        crate::scripts::stinkyscape_plus::c142_call_to_chaos_mindustrial_swarm_edition::ID,
+        "v0.6.14h",
+        crate::scripts::stinkyscape_plus::c142_call_to_chaos_mindustrial_swarm_edition::script_before_5700,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c142_call_to_chaos_mindustrial_swarm_edition::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::stinkyscape_plus::c142_call_to_chaos_mindustrial_swarm_edition::script_before_5700,
+    ),
+    (
+        crate::scripts::stinkyscape::c150_call_to_chaos_stinky_edition::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::stinkyscape::c150_call_to_chaos_stinky_edition::script_before_5700,
+    ),
+    (
+        crate::scripts::stinkyscape::c151_call_to_chaos_scape_edition::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        scape_before_5700,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c100_call_to_chaos_felinors_vs_humans_edition::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::felinors_vs_humans::c100_call_to_chaos_felinors_vs_humans_edition::script_before_5700,
+    ),
+    // #5744 (R5744000): Fortify Flesh's roll took one plain draw at a net below 0.
+    (
+        crate::scripts::stinkyscape::c145_fortify_flesh::ID,
+        "fragment:a-nerfed-fortify-flesh-s-unlucky-rolls-its-armor-twice-and",
+        crate::scripts::stinkyscape::c145_fortify_flesh::script_kept_5744,
+    ),
 ];
+
+pub(crate) fn anti_magic_monkey_before_5700() -> CardScripts {
+    use jackioh_engine::prelude::{CostAura, CostAuraWhose, CostRule, read_hook};
+    let base = Script {
+        cost_aura: Some(read_hook(|args| {
+            vec![CostAura {
+                rule: CostRule {
+                    types: Some(vec![CardType::Spell]),
+                    amount: Some(param(&args, "surcharge")),
+                    ..CostRule::default()
+                },
+                whose: CostAuraWhose::All,
+                ban: None,
+            }]
+        })),
+        ..Script::default()
+    };
+    CardScripts {
+        radiant: base.clone(),
+        base,
+    }
+}
+
+pub(crate) fn plastanium_wall_before_5700() -> CardScripts {
+    use crate::scripts::stinkyscape_plus::{
+        c065_thorium_wall::embiggened_wall, c066_plastanium_wall::plastanium_wall,
+    };
+    CardScripts {
+        base: plastanium_wall(embiggened_wall(), false),
+        radiant: plastanium_wall(embiggened_wall(), false),
+    }
+}
+
+pub(crate) fn thorium_wall_before_5700() -> CardScripts {
+    use crate::scripts::stinkyscape_plus::c065_thorium_wall::embiggened_wall;
+    CardScripts {
+        base: embiggened_wall(),
+        radiant: embiggened_wall(),
+    }
+}
+
+pub(crate) fn yamato_cannon_before_5700() -> CardScripts {
+    use crate::scripts::stinkyscape::c128_jlockeeds_yamato_cannon::cannon;
+    CardScripts {
+        base: cannon(0),
+        radiant: cannon(0),
+    }
+}
+
+pub(crate) fn scape_before_5700() -> CardScripts {
+    use crate::scripts::stinkyscape::c151_call_to_chaos_scape_edition::{build_anomaly, rolling};
+    use jackioh_engine::subsystems::{self, ChaosEffectDef, ChaosGroup};
+    const TABLE: &[ChaosEffectDef] = &[
+        ChaosEffectDef {
+            name: "anomaly",
+            group: ChaosGroup::Unique,
+            label: "Replace your side of the field with a random Anomaly, any of the ten",
+            build: build_anomaly,
+        },
+        ChaosEffectDef {
+            name: "corvettes",
+            group: ChaosGroup::Unique,
+            label: "Summon 2 Drone Corvettes",
+            build: subsystems::scape_corvettes_before_5700,
+        },
+        ChaosEffectDef {
+            name: "battleship",
+            group: ChaosGroup::Unique,
+            label: "Summon the Drone Battleship",
+            build: subsystems::scape_battleship_before_5700,
+        },
+        ChaosEffectDef {
+            name: "systems",
+            group: ChaosGroup::Unique,
+            label: "Cast 2 different cards of Core System, Secure System, Unsecure System and Wild System, picked at random",
+            build: subsystems::scape_systems_before_5700,
+        },
+        ChaosEffectDef {
+            name: "pieces",
+            group: ChaosGroup::Unique,
+            label: "Add 3 random Starship Pieces to your hand, which cost (0)",
+            build: subsystems::scape_pieces,
+        },
+        ChaosEffectDef {
+            name: "interceptors",
+            group: ChaosGroup::Unique,
+            label: "Summon a Drone Interceptor into each of your unit zones, on top of any Unit there",
+            build: subsystems::scape_interceptors_before_5700,
+        },
+        ChaosEffectDef {
+            name: "launch",
+            group: ChaosGroup::Unique,
+            label: "Fuse 3 random Starship Pieces into your Dormant Starship, then launch it",
+            build: subsystems::scape_launch_before_5700,
+        },
+        ChaosEffectDef {
+            name: "weapons",
+            group: ChaosGroup::Unique,
+            label: "Add 2 random Radiant Weapons to your hand, which cost (0)",
+            build: subsystems::scape_weapons_before_5700,
+        },
+        ChaosEffectDef {
+            name: "market",
+            group: ChaosGroup::More,
+            label: "For the rest of the game, the Marketplace offers you a Call to Chaos for 20 Credits each turn",
+            build: subsystems::scape_market_before_5700,
+        },
+        ChaosEffectDef {
+            name: "recast",
+            group: ChaosGroup::Other,
+            label: "Cast a random Call to Chaos",
+            build: subsystems::cast_random_call_to_chaos,
+        },
+    ];
+    rolling(TABLE)
+}
 
 /// R767000, R5691000: S+ #8 before #5691, built here to keep its code level (R5558000).
 pub(crate) fn drone_assembler_v3_before_5691() -> CardScripts {

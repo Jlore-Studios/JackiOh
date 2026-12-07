@@ -15,6 +15,7 @@ use crate::enchantments::add_enchantment;
 use crate::faces::card_type_of;
 use crate::layers::unit_view;
 use crate::prelude::json_as;
+use crate::query::lucky_on;
 use crate::script::{Effect, EffectContext};
 use crate::state::{CardInstance, GameState, find_instance, find_instance_mut, new_instance};
 use crate::temporary::is_temporary_card;
@@ -426,6 +427,9 @@ pub struct TransformRandomArgs {
     /// MD-B18, R925: a hand replacement runs its arrival hooks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub arrives: Option<bool>,
+    /// R5700050: the running card's Lucky (§6.1) rolls that many more, keeping the lowest Attack + Health.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lucky_lower_stats: Option<bool>,
 }
 
 /// E24, Classic+ #73.1 Classic Golem (R2285002): a §6.3 Transform into a `query` draw with `ctx.rng` (§5.1,
@@ -485,9 +489,18 @@ pub fn transform_random(args: TransformRandomArgs) -> Effect {
         if args.same == Some(true) && shared.is_none() {
             return;
         }
+        let lucky = match args.lucky_lower_stats {
+            Some(true) => ctx.live_self().map_or(0, |card| lucky_on(&*ctx.sink.state, card)),
+            _ => 0,
+        };
         for old in &olds {
             // R673: Glitch only in a hand or deck; it is only ever played.
             let held = matches!(old.zone, Zone::Hand { .. } | Zone::Library { .. });
+            let radiant = match args.radiant {
+                Some(TransformRadiant::Keep(_)) => old.radiant,
+                Some(TransformRadiant::Flag(flag)) => flag,
+                None => false,
+            };
             let def: Option<CardDef> = match &shared {
                 Some(shared) if held => Some(glitch_or_not(ctx.sink.rng, shared, &*ctx.sink.state).clone()),
                 Some(shared) => Some(shared.clone()),
@@ -497,17 +510,26 @@ pub fn transform_random(args: TransformRandomArgs) -> Effect {
                         .filter(|def| can_replace(&*ctx.state, old, def))
                         .collect();
                     let glitch: Option<&GameState> = if held { Some(&*ctx.sink.state) } else { None };
+                    let tally = &mut ctx.draw_tally;
+                    let total = |def: Option<&CardDef>| {
+                        def.map_or(i32::MAX, |def| {
+                            let face = if radiant { &def.radiant } else { &def.base };
+                            face.attack.unwrap_or(0) + face.health.unwrap_or(0)
+                        })
+                    };
                     // R3563000: unique while the tally holds.
-                    pick_generated_unique(ctx.sink.rng, &pool, glitch, &mut ctx.draw_tally).cloned()
+                    ctx.sink
+                        .rng
+                        .lucky(
+                            lucky,
+                            |rng| pick_generated_unique(rng, &pool, glitch, tally),
+                            |kept, next| if total(next) < total(kept) { next } else { kept },
+                        )
+                        .cloned()
                 }
             };
             let Some(def) = def else {
                 continue;
-            };
-            let radiant = match args.radiant {
-                Some(TransformRadiant::Keep(_)) => old.radiant,
-                Some(TransformRadiant::Flag(flag)) => flag,
-                None => false,
             };
             let replacement = replace_card(ctx, old, &def, radiant);
             let Some(replacement) = replacement else {

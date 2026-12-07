@@ -1,9 +1,8 @@
-//! #4006 and #4007 (#3897, parts 15 and 18): no crate the workspace locks encrypts with a bare block
-//! mode such as CBC, whose padding errors let a caller decrypt a ciphertext byte by byte (a padding
-//! oracle), and none parses XML, whose external entities can make a parser read a local file (XXE).
-//! The server's one encryption is Web Push's `aes128gcm`, an AEAD through `ring`
-//! (`src/daily/webpush.rs`); TLS is rustls's and Cloudflare's; and nothing reads XML. A change that
-//! needs one of these crates says why here, and follows README.md's Conventions.
+//! #4006 and #4007 (#3897, parts 15 and 18): no crate the workspace locks encrypts with a bare block mode
+//! such as CBC (padding errors let a caller decrypt byte by byte), and none parses XML (external entities
+//! can make a parser read a local file, XXE). The server's one encryption is Web Push's `aes128gcm`, an AEAD
+//! through `ring` (`src/daily/webpush.rs`); TLS is rustls's and Cloudflare's. A change that needs one of
+//! these crates says why here, and follows README.md's Conventions.
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -20,7 +19,6 @@ const BLOCK_MODE_CRATES: &[&str] = &[
     "openssl-sys",
 ];
 
-/// Crates that parse XML.
 const XML_CRATES: &[&str] = &[
     "libxml",
     "minidom",
@@ -34,7 +32,6 @@ const XML_CRATES: &[&str] = &[
     "yaserde",
 ];
 
-/// Every package name in the workspace's `Cargo.lock`.
 fn locked_crates() -> BTreeSet<String> {
     let lock = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../Cargo.lock");
     let text = std::fs::read_to_string(&lock).expect("the workspace's Cargo.lock");

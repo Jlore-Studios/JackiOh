@@ -74,14 +74,14 @@ mod tests {
             let postdoc = enemy_of(&s);
             s.attack(&golem, &postdoc);
 
-            // §4.3: its 10 lands first and kills the 2/4, which never strikes back.
+            // §4.3: its 8 lands first and kills the 2/4, which never strikes back.
             s.expect_in_zone(&postdoc, "graveyard");
-            s.expect_stats(&golem, json!({ "health": 10 }));
+            s.expect_stats(&golem, json!({ "health": 8 }));
             assert!(s.card(&golem).divine_shield_spent.is_none());
         }
 
         #[test]
-        fn s4_4_divine_shield_negates_the_hit_back_and_lifesteal_heals_the_10_it_dealt() {
+        fn s4_4_divine_shield_negates_the_hit_back_and_lifesteal_heals_the_8_it_dealt() {
             let mut s = scenario(json!({
                 "p1": { "field": [GOLEM], "hand": [ANCHOR], "health": 15 },
                 "p2": { "field": [{ "def": FAUCI, "radiant": true }] },
@@ -91,10 +91,10 @@ mod tests {
 
             s.attack(&golem, &fauci);
 
-            s.expect_stats(&fauci, json!({ "health": 2 })); // 12 − 10
-            s.expect_stats(&golem, json!({ "health": 10 })); // the 2 back, negated whole
+            s.expect_stats(&fauci, json!({ "health": 4 })); // 12 − 8
+            s.expect_stats(&golem, json!({ "health": 8 })); // the 2 back, negated whole
             assert_eq!(s.card(&golem).divine_shield_spent, Some(true));
-            s.expect_health(P1, 25); // 15 + the 10 dealt
+            s.expect_health(P1, 23); // 15 + the 8 dealt
         }
     }
 
@@ -102,13 +102,13 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r275_a_20_20_with_charge_in_rush_s_place() {
+        fn r275_a_16_16_with_charge_in_rush_s_place() {
             let mut s = scenario(json!({
                 "p1": { "field": [{ "def": GOLEM, "radiant": true }], "hand": [ANCHOR] },
             }));
             let golem = golem_of(&s);
 
-            s.expect_stats(&golem, json!({ "attack": 20, "health": 20, "maxHealth": 20 }));
+            s.expect_stats(&golem, json!({ "attack": 16, "health": 16, "maxHealth": 16 }));
             assert_eq!(
                 keywords_of(&s, &golem),
                 vec!["Charge", "Divine Shield", "First Strike", "Lifesteal"]
@@ -116,7 +116,7 @@ mod tests {
         }
 
         #[test]
-        fn r275_charge_on_the_turn_it_arrives_it_may_hit_the_hero_and_lifesteal_heals_the_20() {
+        fn r275_charge_on_the_turn_it_arrives_it_may_hit_the_hero_and_lifesteal_heals_the_16() {
             let mut s = scenario(json!({
                 "p1": { "field": [{ "def": GOLEM, "radiant": true }], "hand": [ANCHOR], "health": 5 },
             }));
@@ -125,8 +125,8 @@ mod tests {
 
             s.attack(&golem, "hero");
 
-            s.expect_health(P2, 10); // 30 − 20
-            s.expect_health(P1, 25); // 5 + the 20 dealt
+            s.expect_health(P2, 14); // 30 − 16
+            s.expect_health(P1, 21); // 5 + the 16 dealt
         }
     }
 }

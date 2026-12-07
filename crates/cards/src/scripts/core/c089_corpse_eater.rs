@@ -703,16 +703,16 @@ mod tests {
                 .find(|card| card.def_id == EATER)
                 .expect("Corpse Eater in hand");
 
-            g.play(SUPPRESSIVE_AURA, json!({ "embiggen": true })); // paid 4, −2/−2: Gary is −1/−1 and dies at the state check (§4.5)
+            g.play(SUPPRESSIVE_AURA, json!({ "embiggen": true })); // paid 3, −3/−3: Gary is −2/−2 and dies at the state check (§4.5)
             g.expect_in_zone(GARY, "graveyard");
             let died = g
                 .events()
                 .iter()
                 .find(|event| matches!(event, GameEvent::Destroyed { .. }))
                 .cloned();
-            assert!(matches_object(&js(&died), &json!({ "attack": 0, "maxHealth": -1 })));
+            assert!(matches_object(&js(&died), &json!({ "attack": 0, "maxHealth": -2 })));
 
-            // The unit had no attack or max health to give, so the −1 max health does not shrink the Eater.
+            // The unit had no attack or max health to give, so the −2 max health does not shrink the Eater.
             assert_eq!(js(&g.card(&eater).buffs), json!({ "attack": 0, "health": 0 }));
         }
     }

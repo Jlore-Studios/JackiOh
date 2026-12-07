@@ -353,8 +353,8 @@ mod r77_5_2_a_keyword_a_fuse_newly_prints_applies_at_once {
 const MANA_WELL: &str = "core-006";
 const POINTMASTER: &str = "core-020";
 const SEVEN_SEVEN: &str = "core-025"; // 4-mana 7/7: Armor 7
-fn radiant_duelist() -> Value {
-    json!({ "def": "core-045", "radiant": true })
+fn radiant_moths() -> Value {
+    json!({ "def": "core-009", "radiant": true })
 }
 const TWINSPELL: &str = "core-079";
 const HEROIC_POWER: &str = "core-098";
@@ -397,10 +397,10 @@ mod r102_what_a_fused_cards_ingredients_leave_behind_is_each_their_own {
     #[test]
     fn r102_r77_a_fuse_of_two_armor_7_units_prints_armor_14_as_armor_7_and_armor_1_print_armor_8_6_1_armor_stacks()
      {
-        // Different Armors add: the kept Duelist is Radiant, so the fused card runs its Radiant face (R77): 8 + 14 attack.
-        let (duelist_g, duelist_kept) = fuse_seven_seven_onto(radiant_duelist());
-        assert_eq!(duelist_g.stats(&duelist_kept.id).attack, 22);
-        assert_eq!(duelist_g.stats(&duelist_kept.id).armor, 8);
+        // Different Armors add: the kept Moths is Radiant, so the fused card runs its Radiant face (R77): 2 + 14 attack.
+        let (moths_g, moths_kept) = fuse_seven_seven_onto(radiant_moths());
+        assert_eq!(moths_g.stats(&moths_kept.id).attack, 16);
+        assert_eq!(moths_g.stats(&moths_kept.id).armor, 8);
 
         // Equal ones add too: Armor stacks from every source (§6.1, §10.4); stats sum to 14/14 (R77).
         let (twin_g, twin_kept) = fuse_seven_seven_onto(json!(SEVEN_SEVEN));
@@ -634,7 +634,7 @@ mod r43_r151_r77_a_heroic_powers_text_fused_onto_another_permanent_has_a_power {
     }
 }
 
-const SUPPRESSIVE_AURA: &str = "core-046"; // Suppressive Aura: embiggen 4
+const SUPPRESSIVE_AURA: &str = "core-046"; // Suppressive Aura: embiggen 3
 const GOING_LONG: &str = "core-084"; // Going Long: embiggen 4, Quickdraw — hero Armor 2 (paid 4: 5)
 const BIG_FELINOR: &str = "core-043"; // Big Felinor
 const PILLOW: &str = "core-065-1"; // Spikey Pillow: Unit token, the −2 attack aura
@@ -696,8 +696,8 @@ mod r102_a_fused_cards_layers_are_each_ingredients {
     }
 
     #[test]
-    fn r102_r65_a_suppressive_aura_paid_4_fused_onto_a_mana_well_keeps_its_2_2_6_3_embiggen() {
-        // The fused cost reads the ingredient at the price it was played for (R77, R65), and §6.3 Embiggen has read the stored choice: the aura stays −2/−2.
+    fn r102_r65_a_suppressive_aura_paid_3_fused_onto_a_mana_well_keeps_its_3_3_6_3_embiggen() {
+        // The fused cost reads the ingredient at the price it was played for (R77, R65), and §6.3 Embiggen has read the stored choice: the aura stays −3/−3.
         let mut g = scenario(json!({
             "active": "p2",
             "p1": {
@@ -718,7 +718,7 @@ mod r102_a_fused_cards_layers_are_each_ingredients {
         );
         assert!(is_fused_id(&backrow_at(&g, P1, 1).def_id, "core-046+core-006"));
 
-        g.expect_stats(&felinor.id, json!({ "attack": 1, "maxHealth": 8 }));
+        g.expect_stats(&felinor.id, json!({ "attack": 0, "maxHealth": 7 }));
     }
 
     #[test]

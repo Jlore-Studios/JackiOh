@@ -1316,3 +1316,61 @@ describe("searchMatches stat terms (#4203)", () => {
     expect(searchMatches(fiveFiveText, "5/5")).toBe(true);
   });
 });
+
+describe("searchMatches apostrophes and accents (#5769)", () => {
+  afterEach(resetLocaleForTests);
+  const foundInCatalog = (query: string): string[] =>
+    Object.values(CORE_CATALOG)
+      .filter((def) => searchMatches(def, query))
+      .map((def) => def.id);
+
+  it("#5769 a straight and a curly apostrophe find the same cards, Jlockeed’s Forever War among them", () => {
+    const straight = foundInCatalog("jlockeed's");
+    expect(foundInCatalog("jlockeed\u2019s")).toEqual(straight);
+    expect(straight).toEqual(
+      expect.arrayContaining(["stinkyscapeplus-026", "meditative-097", "meditative-097-9", "classicplus-048", "classicplus-051"]),
+    );
+  });
+
+  it("#5769 ky’s finds every KY's card", () => {
+    const kys = Object.values(CORE_CATALOG)
+      .filter((def) => def.name.startsWith("KY's"))
+      .map((def) => def.id);
+    expect(kys.length).toBeGreaterThan(0);
+    const curly = foundInCatalog("ky\u2019s");
+    expect(curly).toEqual(expect.arrayContaining(kys));
+    expect(curly).toEqual(foundInCatalog("ky's"));
+  });
+
+  it("#5769 a name with a curly apostrophe is found by a straight one", () => {
+    expect(foundInCatalog("yeah i'm")).toContain("stinkyscapeplus-030");
+    expect(foundInCatalog("YEAH I\u2019M")).toContain("stinkyscapeplus-030");
+    expect(foundInCatalog("van'spacechief")).toContain("stinkyscapeplus-162");
+  });
+
+  it("#5769 montana and montaña both find Montaña Giant", () => {
+    for (const query of ["montana", "monta\u00F1a", "MONTA\u00D1A", "montan\u0303a"]) {
+      expect(foundInCatalog(query), query).toContain("meditative-074");
+    }
+  });
+
+  it("#5769 every apostrophe mark finds what the straight one finds", () => {
+    const straight = foundInCatalog("jlockeed's");
+    for (const mark of ["\u2018", "\u02BC", "\u2032", "\u00B4", "\uFF07"]) {
+      expect(foundInCatalog(`jlockeed${mark}s`), `U+${mark.codePointAt(0)?.toString(16)}`).toEqual(straight);
+    }
+  });
+
+  it("#5769 the filter reads the same fold", () => {
+    const forever = CORE_CATALOG["stinkyscapeplus-026"];
+    if (forever === undefined) throw new Error("the catalog has no stinkyscapeplus-026");
+    expect(matchesFilter(forever, filter({ search: "jlockeed's" }))).toBe(true);
+    expect(matchesFilter(forever, filter({ search: "jlockeed\u2019s" }))).toBe(true);
+  });
+
+  it("#5769 under zh-CN the English apostrophe fold still holds", async () => {
+    await setLocale("zh-CN");
+    expect(foundInCatalog("jlockeed\u2019s")).toContain("stinkyscapeplus-026");
+    expect(foundInCatalog("jlockeed's")).toContain("stinkyscapeplus-026");
+  });
+});

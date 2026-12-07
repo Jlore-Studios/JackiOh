@@ -1731,7 +1731,7 @@ mod m_n49_2_yiles_virus {
     /// p1's Virus on its field with three spares in hand, so a discard leaves R82's auto-end away.
     fn infected(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "field": [on(YILES_VIRUS, radiant)], "hand": [STOCKPILE, FILLER, FILLER], "library": [X, X] },
+            "p1": { "field": [on(YILES_VIRUS, radiant)], "hand": [STOCKPILE, FILLER, FILLER, FILLER, FILLER], "library": [X, X] },
             "p2": { "hand": [FILLER], "library": [X, X] },
         }))
     }
@@ -1744,20 +1744,20 @@ mod m_n49_2_yiles_virus {
     }
 
     #[test]
-    fn r384_base_activate_destroys_it_and_its_death_discards_1() {
+    fn r384_r5700001_base_activate_destroys_it_and_its_death_discards_2() {
         let mut s = infected(false);
         let events = activate_listed(&mut s, YILES_VIRUS, any);
         assert!(units(&s, P1).is_empty(), "the Virus destroyed itself");
-        assert_eq!(discards_of(&events), 1);
-        assert_eq!(s.hand(P1).len(), 2);
+        assert_eq!(discards_of(&events), 2);
+        assert_eq!(s.hand(P1).len(), 3);
     }
 
     #[test]
-    fn r384_radiant_activate_destroys_it_and_its_death_discards_2() {
+    fn r384_r5700001_radiant_activate_destroys_it_and_its_death_discards_4() {
         let mut s = infected(true);
         let events = activate_listed(&mut s, YILES_VIRUS, any);
         assert!(units(&s, P1).is_empty(), "the Virus destroyed itself");
-        assert_eq!(discards_of(&events), 2);
+        assert_eq!(discards_of(&events), 4);
         assert_eq!(s.hand(P1).len(), 1);
     }
 }
@@ -2128,8 +2128,12 @@ mod stinkyscape {
         radiant
     ));
     both_faces!(s_n60_cannon_v5, |radiant| shoots_one("stinkyscape-060", radiant));
-    // R5691006: two rounds since issue #5691.
-    both_faces!(s_n61_flak_v5, |radiant| shoots_all("stinkyscape-061", radiant, 2));
+    // R5691006: two rounds; Radiant three (R5700003).
+    both_faces!(s_n61_flak_v5, |radiant| shoots_all(
+        "stinkyscape-061",
+        radiant,
+        if radiant { 3 } else { 2 }
+    ));
     both_faces!(s_n62_miner_v1, |radiant| mines("stinkyscape-062", radiant));
     both_faces!(s_n63_miner_v2, |radiant| mines("stinkyscape-063", radiant));
     both_faces!(s_n64_miner_v3, |radiant| mines("stinkyscape-064", radiant));

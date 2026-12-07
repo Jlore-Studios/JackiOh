@@ -1,17 +1,15 @@
-//! Admin script: the action logs still held, folded into the play telemetry's action timings (SPEC
-//! §9.11, R1442).
+//! Admin script: the action logs still held, folded into the play telemetry's action timings (SPEC §9.11,
+//! R1442).
 //!
 //! ```text
 //! jackioh-server timing-backfill
 //! ```
 //!
-//! Every finished match whose log `public.match_actions` still holds and that has no action timing
-//! yet is folded by `actor::telemetry::replay`, as a rebuilt actor folds it, and its rows are written
-//! as the live path writes them, one transaction per match. The log's `at` stamps stand in for the
-//! pushes, so the rows carry no clock and no rank bucket. The store leaves out the moves of an account
-//! deleted since (R1442: a deletion is never undone). Emotes and signals never reached the log, so
-//! nothing else is backfilled. A match the engine does not fold whole is skipped, since its rows would
-//! describe another game, and so is one in which no person made a move.
+//! Every finished match whose log `public.match_actions` still holds and that has no action timing yet is
+//! folded by `actor::telemetry::replay`, and its rows are written as the live path writes them, one
+//! transaction per match. The log's `at` stamps stand in for the pushes, so the rows carry no clock and no
+//! rank bucket. The store leaves out the moves of an account deleted since (R1442). A match the engine does
+//! not fold whole is skipped, and so is one in which no person made a move.
 
 use anyhow::bail;
 
@@ -29,11 +27,8 @@ const USAGE: &str = "Usage: jackioh-server timing-backfill
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct BackfillOutcome {
-    /// Matches folded and written (one no person made a move in writes no row).
     pub matches: usize,
-    /// The action timings written (none for the seat of an account since deleted).
     pub rows: usize,
-    /// Matches today's engine does not fold whole.
     pub skipped: usize,
 }
 
@@ -50,8 +45,7 @@ pub async fn backfill(db: &Db) -> Result<BackfillOutcome, StoreError> {
         };
         let log = tx.matches_actions(&match_id).await?;
         let mode = tx.matches_mode_of(&match_id).await?;
-        // R258: the deal the registry folds the match with, or the fold is another game. #1035: off the
-        // runtime, as a rebuild folds.
+        // R258: the deal the registry folds the match with, or the fold is another game.
         let replayed = off_runtime(registered_thread, move || {
             replay(pinned_for(&match_row), &match_row, &log, dealt_for(mode))
         })
@@ -74,7 +68,6 @@ pub async fn backfill(db: &Db) -> Result<BackfillOutcome, StoreError> {
             ..PlayTelemetry::default()
         };
         tx.play_telemetry_insert(&telemetry).await?;
-        // What the store kept: it leaves out the seat of an account since deleted.
         let written = tx.play_telemetry_of(&match_id).await?.action_timings.len();
         tx.commit().await?;
         outcome.matches += 1;

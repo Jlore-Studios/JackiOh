@@ -161,3 +161,14 @@
     border-radius: var(--radius-md) var(--radius-md) 0 0;
   }
 }
+
+/* iOS Safari zooms into a focused field under 16 px and stays zoomed (#5759). Every field is `font: inherit` of the
+   panel's 14 px, and on a phone the panel is a full-width sheet over the board, so a touch screen reads --type-lg. The
+   buttons and the close share the `font: inherit` rule but are not fields, so they stay as they are. */
+@media (pointer: coarse), (max-width: 600px) {
+  .sandbox-panel__input,
+  .sandbox-panel__select,
+  .sandbox-panel__number {
+    font-size: var(--type-lg);
+  }
+}

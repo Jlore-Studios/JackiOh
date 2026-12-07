@@ -1173,7 +1173,7 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
         "stinkyscapeplus-060",
         "stinkyscapeplus-115",
     ];
-    /// Felinors vs Humans' printed 1/1 Units, #112.1 after its card (R5482008).
+    /// Felinors vs Humans' printed 1/1 Units, #112's after its card (R5482008).
     const FELINORS_VS_HUMANS_ONE_ONES: &[&str] = &[
         "felinorsvshumans-011",
         "felinorsvshumans-035",
@@ -1182,6 +1182,8 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
         "felinorsvshumans-097",
         "felinorsvshumans-101",
         "felinorsvshumans-112-1",
+        "felinorsvshumans-112-5",
+        "felinorsvshumans-112-9",
         "felinorsvshumans-113",
     ];
 

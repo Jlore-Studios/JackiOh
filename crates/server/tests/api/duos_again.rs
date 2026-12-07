@@ -53,14 +53,12 @@ async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value)
     (status, body)
 }
 
-/// Lets the actors run what the last step queued for them.
 async fn settle() {
     for _ in 0..50 {
         tokio::time::sleep(Duration::from_millis(1)).await;
     }
 }
 
-/// The server, with its cards registered and two active accounts on it.
 async fn app_with_pair() -> (Arc<App>, Account, Account) {
     jackioh_cards::register_all();
     let app = empty_test_app().await;
@@ -69,14 +67,12 @@ async fn app_with_pair() -> (Arc<App>, Account, Account) {
     (app, a1, a2)
 }
 
-/// The first `DECK_SIZE` playable ids: a legal deck.
 fn deck() -> Vec<String> {
     let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");
     playable()[..size].to_vec()
 }
 
-/// The finished row's `options` by default: `a1` frozen from a legal deck, `a2` dealt, under the
-/// server's catalog version.
+/// The finished row's `options` by default: `a1` frozen from a legal deck, `a2` dealt.
 fn default_options(app: &App) -> Value {
     let cards = deck();
     json!({
@@ -88,7 +84,6 @@ fn default_options(app: &App) -> Value {
     })
 }
 
-/// Seeds a finished co-op match row directly into the store with optional `extra` overrides.
 async fn finished_row(app: &Arc<App>, id: &str, a1: &str, a2: &str, extra: Value) -> Value {
     let now = now_ms();
     let mut row = json!({
@@ -153,7 +148,6 @@ async fn new_match(app: &Arc<App>, id: &str) -> DuosMatch {
         .expect("the new match"))
 }
 
-/// An Easy room the host holds, dealt at random; answers its code.
 async fn room(app: &Arc<App>, host: &Account) -> String {
     let (status, body) = api(
         app,
@@ -208,7 +202,6 @@ async fn r2092000_both_seats_offering_starts_one_match_with_the_same_seats_diffi
     assert_ne!(new.seed, finished["seed"].as_str().expect("a seed"));
     assert_eq!(new.options.catalog_version, app.catalog.version);
 
-    // Exactly one live co-op match, started on the registry, and a late poller still finds it.
     assert_eq!(live_duos(&app).await, vec![new_id.clone()]);
     assert!(registry(&app).has(&new_id));
     assert_eq!(
@@ -247,7 +240,6 @@ async fn r2092000_one_offer_answers_null_and_each_side_sees_its_own_offer() {
 async fn r2092000_a_saved_deck_seat_replays_its_frozen_deck() {
     let (app, a1, a2) = app_with_pair().await;
     let finished_id = uuid(102);
-    // By default `a1` played a saved deck and `a2` was dealt.
     let finished = finished_row(&app, &finished_id, &a1.id, &a2.id, json!({})).await;
 
     offer(&app, &a1.token, &finished_id, json!({})).await;
@@ -287,7 +279,6 @@ async fn r2092000_a_stranger_an_unknown_id_and_a_live_match_get_the_replay_answe
     let finished_id = uuid(104);
     finished_row(&app, &finished_id, &a1.id, &a2.id, json!({})).await;
 
-    // A stranger learns nothing beyond what an unknown id answers, on both endpoints.
     let unknown_id = uuid(904);
     for (token, id) in [
         (&third.token, finished_id.as_str()),
@@ -301,7 +292,6 @@ async fn r2092000_a_stranger_an_unknown_id_and_a_live_match_get_the_replay_answe
         assert_eq!(read["error"]["message"], "no such co-op match");
     }
 
-    // A live match has no Play again until it ends, as it has no replay.
     let code = room(&app, &a1).await;
     let (_, joined) = join(&app, &a2, &code).await;
     let live_id = joined["matchId"].as_str().expect("a match id").to_string();
@@ -319,8 +309,7 @@ async fn r2092000_an_offer_past_the_window_makes_nothing_and_answers_null() {
     let finished_id = uuid(105);
     finished_row(&app, &finished_id, &a1.id, &a2.id, json!({})).await;
 
-    // `a1`'s offer lapses with the window: past it nothing is recorded, so `a2`'s offer finds no
-    // pair and answers null, and the entry is gone.
+    // `a1`'s offer lapses with the window: `a2`'s later offer finds no pair and answers null.
     offer(&app, &a1.token, &finished_id, json!({})).await;
     advance(millis(REMATCH_OFFER_TTL_MS) + 1).await;
     assert_eq!(
@@ -333,8 +322,7 @@ async fn r2092000_an_offer_past_the_window_makes_nothing_and_answers_null() {
     assert_eq!(seen["teammateOffered"], false);
     assert_eq!(seen["matchId"], Value::Null);
 
-    // An entry that made a game keeps its id past the window, so the seat that polls late still
-    // learns where to go.
+    // An entry that made a game keeps its id past the window, so a late poller still learns where to go.
     let late_id = uuid(106);
     finished_row(&app, &late_id, &a1.id, &a2.id, json!({})).await;
     offer(&app, &a1.token, &late_id, json!({})).await;
@@ -359,7 +347,6 @@ async fn r2092000_a_stale_catalog_answers_update_required_and_makes_nothing() {
     options["catalogVersion"] = json!("0.0.0-stale");
     finished_row(&app, &finished_id, &a1.id, &a2.id, json!({ "options": options })).await;
 
-    // Refused before anything is recorded, so the second offer is refused the same way.
     for token in [&a1.token, &a2.token] {
         let (code, refused) = offer(&app, token, &finished_id, json!({})).await;
         assert_eq!(code, 409, "{refused}");
@@ -391,8 +378,8 @@ async fn r2092000_a_seat_in_another_game_is_refused_with_no_details() {
         .expect("premise: the seat reserves")
         .commit();
 
-    // R1065000: the refusal names no game, since it may be the teammate's. `a2`, whose offer
-    // completes the pair, never learns where `a1` plays, and `a1`'s own re-offer is told no more.
+    // R1065000: the refusal names no game, since it may be the teammate's: `a2`, whose offer completes the
+    // pair, never learns where `a1` plays, and `a1`'s own re-offer is told no more.
     offer(&app, &a1.token, &finished_id, json!({})).await;
     for who in [&a2, &a1] {
         let (code, refused) = offer(&app, &who.token, &finished_id, json!({})).await;
@@ -429,7 +416,6 @@ async fn r2092000_two_offers_racing_make_exactly_one_match() {
     let finished_id = uuid(110);
     finished_row(&app, &finished_id, &a1.id, &a2.id, json!({})).await;
 
-    // Concurrent offers make exactly one match under lock; retry reads created match id.
     assert_eq!(
         offer(&app, &a1.token, &finished_id, json!({})).await.1["matchId"],
         Value::Null
@@ -499,7 +485,6 @@ async fn r2092000_an_emptied_seat_refuses_the_remaining_seats_offer() {
 #[tokio::test(start_paused = true)]
 async fn r2092000_status_on_an_emptied_seat_answers_conflict_and_makes_no_game() {
     let (app, a1, a2) = app_with_pair().await;
-    // R1497000: the deleted account's seat emptied when the game was over.
     for (empty_a1, empty_a2, who) in [("", a2.id.as_str(), &a2), (a1.id.as_str(), "", &a1)] {
         let finished_id = uuid(if empty_a1.is_empty() { 112 } else { 113 });
         finished_row(&app, &finished_id, empty_a1, empty_a2, json!({})).await;
