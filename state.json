@@ -8870,6 +8870,9 @@
         "sha": "2095395bb9614e57f689cc2c2e761128a76d3769",
         "tiers": {}
       }
+    },
+    "5762": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -33236,6 +33239,13 @@
         "at": "2026-12-07T10:08:50Z",
         "number": 5759,
         "title": "Patch: tapping the chat box, a friend challenge's or a daily challenge's menus, Join by code, the practice sandbox's fields or the dungeon seed on a phone no longer zooms the page in",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-07T10:23:41Z",
+        "number": 5762,
+        "title": "Patch: a target pick drawn on the opponent's turn counts as harmful when its card names no aim, so In Too Deep's Deal 3 damage reward never lands on its holder's side",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
