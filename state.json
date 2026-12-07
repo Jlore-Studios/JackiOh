@@ -8540,6 +8540,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "5754": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -32888,6 +32891,13 @@
         "title": "Patch: every luck roll reads a card's luck through one engine helper and calls the Lucky roll even at no luck, so a change to how luck works lands in one place",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-07T08:46:21Z",
+        "number": 5754,
+        "title": "Patch: a hand the opponent can read, through Ground Truth or once the game ends, shows the gold waiting-pair mark to its owner alone",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
