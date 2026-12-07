@@ -379,6 +379,22 @@ mod tests {
         }
 
         #[test]
+        fn r2521008_alteran_reach_comes_with_a_star_chart_and_no_second_prompt() {
+            let mut s = casting_offering(ALTERAN_REACH, false, 1);
+            s.answer(pick::mode(ALTERAN_REACH));
+            assert!(s.state().pending.is_none());
+            assert_eq!(def_ids(&added(&s)), vec![ALTERAN_REACH, STAR_CHART]);
+        }
+
+        #[test]
+        fn r3569006_a_glimpse_into_the_endless_sea_comes_with_infinite_reserves() {
+            let mut s = casting_offering(GLIMPSE, false, 1);
+            s.answer(pick::mode(GLIMPSE));
+            assert!(s.state().pending.is_none(), "one plan: no Discover");
+            assert_eq!(def_ids(&added(&s)), vec![GLIMPSE, INFINITE_RESERVES]);
+        }
+
+        #[test]
         fn r1563003_aestheticize_the_game_still_discovers_one_of_its_three_helpers() {
             for plan in [SPA_DAY, GARAGE_SALE, LEG_DAY] {
                 let mut s = casting_offering(AESTHETICIZE, false, 1);

@@ -1130,9 +1130,8 @@ fn b31_reach_the_summit_keeps_its_base_camp_and_gets_no_star_chart() {
 #[test]
 fn b31_aestheticize_the_game_keeps_its_discover_and_gets_no_star_chart() {
     // Aestheticize the Game chosen, its helpers' Discover open (R1563003).
-    let discovering = |s: &Scenario| {
-        !hand_of(s, AESTHETICIZE_THE_GAME).is_empty() && s.state().pending.is_some()
-    };
+    let discovering =
+        |s: &Scenario| !hand_of(s, AESTHETICIZE_THE_GAME).is_empty() && s.state().pending.is_some();
     let seed = seed_where("b31-aestheticize", |seed| {
         discovering(&bobs_plan(seed, false, AESTHETICIZE_THE_GAME))
     });
