@@ -8880,6 +8880,23 @@
       "round_tier": "",
       "run_id": "47804987021",
       "runs_on": "ubuntu-latest",
+      "session": {
+        "action": "plan",
+        "artifact": 16059168179,
+        "artifact_bytes": 594536,
+        "artifact_name": "work",
+        "at": "2026-12-07T12:34:39Z",
+        "bytes": 772636,
+        "cwd": "/home/runner/work/_temp/work/item-5762",
+        "ended": "failed: RuntimeError: the planner on opus wrote no plan: claude exited 1",
+        "head": "f9e65eec84d5d8e01014b8fa0e168a398e6abaae",
+        "id": "9462c5e6-c53c-4f1f-bfad-b8c7864ac904",
+        "kind": "plan",
+        "model": "opus",
+        "project": "-home-runner-work--temp-work-item-5762",
+        "provider": "claude-7",
+        "run": "47804987021"
+      },
       "started_at": "2026-12-07T10:55:44Z",
       "stop_requested": false,
       "strike_log": [
