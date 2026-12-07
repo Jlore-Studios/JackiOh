@@ -1571,6 +1571,283 @@
       "radiant": {
         "en": "Gain Credits equal to twice the Warhero Tokens' worth. Every Warhero Token shares one worth for the whole game: it starts at 0 when the first Warhero Token is made and grows by a random 0 to 10 at the end of every turn after that."
       }
+    },
+    "felinorsvshumans-001": {
+      "base": {
+        "en": "At the end of each of your turns, Nerf this."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, Nerf this."
+      }
+    },
+    "felinorsvshumans-007": {
+      "base": {
+        "en": "Give a Unit on either side Immune to Spells and Indestructible. They last until you have started {turns|more turn|more turns}, so they also cover your opponent's turn in between."
+      }
+    },
+    "felinorsvshumans-008": {
+      "base": {
+        "en": "Give a Unit on either side Cleave, Lifesteal and Pierce. They last until you have started {turns|more turn|more turns}, so they also cover your opponent's turn in between."
+      }
+    },
+    "felinorsvshumans-016-1": {
+      "base": {
+        "en": "When you play this, and when it is discarded in any way, Temporary's discard included: gain {mana} extra mana at the start of your next turn, gain {credits} Credits and summon a Living Travertine. With no open unit zone, no Living Travertine is summoned."
+      },
+      "radiant": {
+        "en": "When you play this, and when it is discarded in any way, Temporary's discard included: gain {mana} extra mana at the start of your next turn, gain {credits} Credits and summon a Radiant Living Travertine. With no open unit zone, no Living Travertine is summoned."
+      }
+    },
+    "felinorsvshumans-016-2": {
+      "base": {
+        "en": "Taunt.\nThis has Attack and Armor equal to your Float on your last turn, the mana you left unspent at the end of it, at most {cap}. Before you have ended a turn, that is 0."
+      },
+      "radiant": {
+        "en": "Taunt.\nThis has Attack and Armor equal to three times your Float on your last turn, the mana you left unspent at the end of it, at most {cap}; the cap applies after the tripling. Before you have ended a turn, that is 0."
+      }
+    },
+    "felinorsvshumans-017": {
+      "base": {
+        "en": "Float reduces cost.\nAt the end of each of your turns, deal {damage} damage to every enemy Unit and then to the enemy hero, four times over. Each pass picks its targets afresh."
+      },
+      "radiant": {
+        "en": "Pierce.\nFloat reduces cost.\nAt the end of each of your turns, deal {damage} damage to every enemy Unit and then to the enemy hero, ignoring their Armor, four times over. Each pass picks its targets afresh."
+      }
+    },
+    "felinorsvshumans-036": {
+      "base": {
+        "en": "At the end of each of your turns, if you have no mana left unspent (a turn with no mana to spend counts), summon a random Asteroid into your leftmost open unit zone. The pool grows by one with each trigger, in size order: the first summons a Tiny Asteroid, the second a Tiny Asteroid or a Medium Asteroid, the third adds the Large Asteroid and the fourth and later add the Huge Asteroid. A trigger with no open zone still counts, and leaving the field resets the count."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, if you have no mana left unspent (a turn with no mana to spend counts), summon a random Radiant Asteroid into your leftmost open unit zone. The pool grows by one with each trigger, in size order: the first summons a Tiny Asteroid, the second a Tiny Asteroid or a Medium Asteroid, the third adds the Large Asteroid and the fourth and later add the Huge Asteroid. A trigger with no open zone still counts, and leaving the field resets the count."
+      }
+    },
+    "felinorsvshumans-043": {
+      "base": {
+        "en": "At the end of each of your turns, deal {damage} damage to a random enemy: the enemy hero or an enemy Unit."
+      },
+      "radiant": {
+        "en": "Pierce.\nAt the end of each of your turns, deal {damage} damage to a random enemy, the enemy hero or an enemy Unit, ignoring its Armor, and then do it again. Each hit picks its own target, so one enemy can take both, but a destroyed Unit is not picked again."
+      }
+    },
+    "felinorsvshumans-053": {
+      "base": {
+        "en": "Once each turn, pay (1) mana to deal {damage} damage to any Unit or hero, ignoring its Armor. You can do this on the turn this is summoned."
+      }
+    },
+    "felinorsvshumans-054": {
+      "base": {
+        "en": "The first time you play a Spell while this is on the field, this gains +{attack} Attack and Divine Shield. Casting a Spell counts. It can happen again only after this leaves the field and returns."
+      },
+      "radiant": {
+        "en": "After you play a Spell, this gains +{attack} Attack and Divine Shield, every time. Casting a Spell counts."
+      }
+    },
+    "felinorsvshumans-057-1": {
+      "base": {
+        "en": "Deal {damage} damage to any Unit or hero, or {felinorDamage} damage instead if you control a Felinor Unit on the field as this resolves."
+      }
+    },
+    "felinorsvshumans-059": {
+      "base": {
+        "en": "At the end of each of your turns, draw cards until you have {cards|card|cards} in your hand. A draw that adds no card stops it, so an empty deck costs you one fatigue draw at most."
+      },
+      "radiant": {
+        "en": "Divine Shield.\nAt the end of each of your turns, draw cards until you have {cards|card|cards} in your hand. A draw that adds no card stops it, so an empty deck costs you one fatigue draw at most."
+      }
+    },
+    "felinorsvshumans-071": {
+      "base": {
+        "en": "At the end of each of your turns, summon a random Felinor Unit from your graveyard into your leftmost open unit zone, without its Cry. With no open unit zone, it stays in your graveyard."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, summon a random Felinor Unit from your graveyard into your leftmost open unit zone, without its Cry, and make it Radiant. With no open unit zone, it stays in your graveyard. If your graveyard holds no Felinor Unit, summon a random Radiant Felinor Unit instead."
+      }
+    },
+    "felinorsvshumans-079": {
+      "base": {
+        "en": "Can't attack.\nCry: Give another Human Unit, on either side, the Felinor tag and this ability: \"At the end of each of its controller's turns, Allure a random Unit of that player's opponent.\" On an enemy Human, it works against you. The Unit loses the ability when it leaves the field."
+      },
+      "radiant": {
+        "en": "Can't attack.\nCry: Give another Human Unit, on either side, the Felinor tag and this ability: \"At the end of each of its controller's turns, steal a random Unit of that player's opponent.\" A stolen Unit with no room on its new side is destroyed. On an enemy Human, it works against you. The Unit loses the ability when it leaves the field."
+      }
+    },
+    "felinorsvshumans-091": {
+      "base": {
+        "en": "X is the mana you pay for this. Deal X√(log₂X) damage, rounded down, to an enemy Unit or the enemy hero. If X is a power of 2, the damage has Cleave."
+      },
+      "radiant": {
+        "en": "X is the mana you pay for this, rounded up to a power of 2, at least 2. Deal X√(log₂X) damage, rounded down, to an enemy Unit or the enemy hero, with Cleave."
+      }
+    },
+    "felinorsvshumans-101": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, transform this into a random Unit that costs (4). The new Unit cannot attack that turn."
+      },
+      "radiant": {
+        "en": "Divine Shield.\nAt the start of each of your turns, before you draw, transform this into a random Radiant Unit that costs (4). The new Unit cannot attack that turn."
+      }
+    },
+    "felinorsvshumans-108": {
+      "base": {
+        "en": "At the end of each of your turns, summon {tokens|Rush Token|Rush Tokens}. Then each of them attacks a random enemy it can attack, the enemy hero included, drawn as its attack begins, so both may pick the same one. A token with no empty zone is not summoned."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, summon {tokens|Radiant Rush Token|Radiant Rush Tokens}. Then each of them attacks a random enemy it can attack, the enemy hero included, drawn as its attack begins, so both may pick the same one. A token with no empty zone is not summoned."
+      }
+    },
+    "felinorsvshumans-112": {
+      "base": {
+        "en": "X is the mana you pay for this, and it can be 0.\nCry: Discover a Module that costs (X) or less: you choose among the four most expensive such Modules, a tie at the cut drawn at random. Then Discover a second Module the same way, never the first one again. Equip both into this, fusing them into it. If no second Module is left, the one you picked is equipped alone.\nThe Modules: Recursion Module, Durability Module, Haywire Module, Starpiece Module, Pylon Module, Power Module, Heavy Module, Utility Module, Twin Module, Viral Module, Perfect Module, Debuff Module and Indestructible Module."
+      },
+      "radiant": {
+        "en": "X is the mana you pay for this, and it can be 0.\nCry: Discover a Radiant Module that costs (X) or less: you choose among the four most expensive such Modules, a tie at the cut drawn at random. Then Discover a second Radiant Module the same way, never the first one again. Equip both into this, fusing them into it. If no second Module is left, the one you picked is equipped alone.\nThe Modules: Recursion Module, Durability Module, Haywire Module, Starpiece Module, Pylon Module, Power Module, Heavy Module, Utility Module, Twin Module, Viral Module, Perfect Module, Debuff Module and Indestructible Module."
+      }
+    },
+    "felinorsvshumans-112-3": {
+      "base": {
+        "en": "At the end of each of your turns, deal {damage} damage to your own hero."
+      }
+    },
+    "felinorsvshumans-112-6": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, this doubles its Attack."
+      }
+    },
+    "felinorsvshumans-112-12": {
+      "base": {
+        "en": "Each time this deals damage, the target, if it survives the hit, also gets Burn equal to the damage dealt. A hit that deals no damage adds none."
+      },
+      "radiant": {
+        "en": "Each time this deals damage, the target, if it survives the hit, also gets Toxic equal to the damage dealt. A hit that deals no damage adds none."
+      }
+    },
+    "felinorsvshumans-121": {
+      "base": {
+        "en": "At the end of each of your turns, the most expensive card in your hand costs ({discount}) less for the rest of the game. A tie is broken at random. With an empty hand, or if that card already costs (0), nothing happens."
+      }
+    },
+    "felinorsvshumans-122": {
+      "base": {
+        "en": "Discover a card from your opponent's deck: look at three cards from it and add a copy of the one you choose to your hand. The card itself stays in their deck."
+      },
+      "radiant": {
+        "en": "Twice, one after the other, Discover a card from your opponent's deck: look at three cards from it and add a copy of the one you choose to your hand. The cards themselves stay in their deck."
+      }
+    },
+    "felinorsvshumans-135": {
+      "base": {
+        "en": "At the end of each of your turns, this gains +{buff}/+{buff}."
+      }
+    },
+    "felinorsvshumans-137": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, your Units gain +{buff}/+{buff}."
+      }
+    },
+    "felinorsvshumans-138": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, deal {damage} damage to your own hero, then gain {mana} mana that lasts only that turn."
+      }
+    },
+    "felinorsvshumans-144": {
+      "base": {
+        "en": "Can't attack.\nWhen this arrives on the field, played or summoned, a countdown of {turns|turn|turns} starts, counted in the turns you start. When it runs out, at the start of your turn, before you draw, deal {damage} damage to the enemy hero. If this leaves the field first, the countdown stops."
+      }
+    },
+    "felinorsvshumans-149": {
+      "base": {
+        "en": "At the end of each of your turns, your Units gain +{buff}/+{buff} for each of your turns this has been on the field, this one included. If this leaves the field, its count starts again."
+      }
+    },
+    "felinorsvshumans-151": {
+      "base": {
+        "en": "Can't attack.\nWhen this arrives on the field, played or summoned, a countdown of {turns|turn|turns} starts, counted in the turns you start. When it runs out, at the start of your turn, before you draw, destroy every enemy Unit. If this leaves the field first, the countdown stops."
+      }
+    },
+    "felinorsvshumans-153": {
+      "base": {
+        "en": "Aura: Your Spells cost ({discount}) less.\nAt the end of each of your turns, deal {damage} damage to your own hero."
+      },
+      "radiant": {
+        "en": "Aura: Your Spells cost ({discount}) less and your Units, this one included, have +{attack} Attack.\nAt the end of each of your turns, deal {damage} damage to your own hero."
+      }
+    },
+    "felinorsvshumans-158": {
+      "base": {
+        "en": "Ranged.\nAt the start of each of your turns, before you draw, deal {damage} damage to a random enemy, the enemy hero or an enemy Unit, once for each Created card in your hand, each hit drawn on its own."
+      }
+    },
+    "felinorsvshumans-161": {
+      "base": {
+        "en": "At the end of each of your turns, summon a copy of your cheapest Unit on the field and give the copy Brittle 1. A tie is broken at random. With no Unit, nothing happens."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, summon a copy of your cheapest Unit on the field. A tie is broken at random. With no Unit, nothing happens."
+      }
+    },
+    "felinorsvshumans-164": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, add to your hand a copy of a random card your opponent played during their last turn. If they played none, nothing happens."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, add to your hand two copies of one random card your opponent played during their last turn. If they played none, nothing happens."
+      }
+    },
+    "felinorsvshumans-167": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, gain {mana} mana for each full {health} Health your hero is below its starting Health. The mana lasts only that turn."
+      }
+    },
+    "felinorsvshumans-170": {
+      "base": {
+        "en": "At the end of each of your turns, remember your hero's Health as it is then; each snapshot replaces the one before.\nDeath: Set your hero's Health to the last snapshot, even if that lowers it. With no snapshot, nothing happens."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, remember your hero's Health as it is then; each snapshot replaces the one before.\nDeath: Set your hero's Health to the last snapshot, even if that lowers it, and your hero gains {armor} Armor. With no snapshot, your hero still gains the Armor."
+      }
+    },
+    "felinorsvshumans-171": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, Discover a card from your opponent's deck: look at three cards from it and add a copy of the one you choose to your hand. The card itself stays in their deck."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, three times, one after the other, Discover a card from your opponent's deck: look at three cards from it and add a copy of the one you choose to your hand. The cards themselves stay in their deck."
+      }
+    },
+    "felinorsvshumans-172": {
+      "base": {
+        "en": "Divine Shield.\nAt the start of each of your turns, before you draw, this doubles its Attack."
+      },
+      "radiant": {
+        "en": "Divine Shield.\nAt the start of each of your turns, before you draw, this doubles its Attack and Health."
+      }
+    },
+    "felinorsvshumans-186": {
+      "base": {
+        "en": "At the end of each of your turns, summon for yourself a copy of a random enemy Unit on the field and give the copy Brittle 2. With no enemy Unit, nothing happens."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, summon for yourself a copy of a random enemy Unit on the field. With no enemy Unit, nothing happens."
+      }
+    },
+    "felinorsvshumans-189": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, this gains +{buff}/+{buff} for each card you played during your previous turn, this card included if you played it then. It counts only a turn that ended with this on the field, so one that arrived during your opponent's turn gains nothing at its first start."
+      }
+    },
+    "felinorsvshumans-194": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, Nerf every enemy Unit on the field and every card in your opponent's hand."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, Nerf every enemy Unit on the field and every card in your opponent's hand, twice each."
+      }
+    },
+    "felinorsvshumans-196": {
+      "base": {
+        "en": "Immutable, Can't attack, Taunt.\nWhen this arrives on the field, played or summoned, a countdown of {turns|turn|turns} starts, counted in the turns you start. When it runs out, at the start of your turn, before you draw, if this is still on the field, you win the game. If this leaves the field first, the countdown stops."
+      }
     }
   }
 }
