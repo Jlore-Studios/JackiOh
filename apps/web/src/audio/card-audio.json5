@@ -4343,7 +4343,7 @@
     "stinkyscapeplus-061": { // Jayaad
       play: { voice: "storyteller", effect: "summonRelease" },
       attack: { voice: "storyteller" },
-      death: { voice: "storyteller" },
+      death: { voice: "storyteller", effect: "crumble" },
       hurt: { effect: "physicalTail" },
       hit: { effect: "heavySwing" },
     },
@@ -4388,7 +4388,7 @@
     "stinkyscapeplus-068": { // Shadiris Visions
       cast: { voice: "crone", effect: "revealRelease" },
     },
-    "stinkyscapeplus-069": { // Exotic Jellybean
+    "stinkyscapeplus-069": { // Exotic Jelly Bean
       cast: { voice: "bubbles", effect: ["calmWind", "drawRelease", "sparkleTail"] },
     },
     "stinkyscapeplus-069-1": { // Sweet Essence
@@ -4944,9 +4944,9 @@
       trigger: { voice: "narrator" },
     },
     "stinkyscapeplus-156": { // Horizon Breaker
-      play: { voice: "hero" },
+      play: { voice: "hero", effect: "engineRev" },
       attack: { voice: "hero" },
-      death: { voice: "hero" },
+      death: { voice: "hero", effect: "powerDown" },
       hurt: { voice: "hero", effect: "metalClank" },
       hit: { voice: "hero", effect: "explosion" },
     },

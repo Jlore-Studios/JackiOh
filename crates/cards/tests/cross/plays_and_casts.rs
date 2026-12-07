@@ -17,6 +17,8 @@ const VANILLA: &str = "core-008";
 const TIMMY: &str = "core-011";
 const HINDER: &str = "core-021";
 const DIVIDEND: &str = "core-024";
+/// A Unit for Efficiency Dividend's damage to name (R5691009).
+const WALL: &str = "stand-in (1) 1/30";
 const BLOOD_RIDDEN: &str = "core-027";
 const CLONE_MACHINE: &str = "core-033";
 const QUICKSTRIKER: &str = "core-038";
@@ -294,12 +296,14 @@ mod r65_x_is_chosen_for_one_play {
         register_all();
         let mut g = scenario(json!({
             "p1": { "hand": [DIVIDEND, VANILLA], "library": LIBRARY },
-            "p2": { "hand": [VANILLA], "library": LIBRARY },
+            "p2": { "hand": [VANILLA], "field": [WALL], "library": LIBRARY },
         }));
         let dividend = g.card(DIVIDEND).clone();
+        // R5691009: the damage names a Unit.
+        let wall = g.card(WALL).id.clone();
         g.play(
             DIVIDEND,
-            json!({ "x": 3, "modes": ["damage"], "targets": [{ "pick": "hero", "player": "p2" }] }),
+            json!({ "x": 3, "modes": ["damage"], "targets": [{ "pick": "instance", "instanceId": wall }] }),
         );
         g.end_turn();
         g.expect_in_zone(&dividend.id, "hand");

@@ -581,14 +581,15 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         // ships, on the Stinkyscape set's #4.1 to #4.6 (Terminus), two Quests (#7, #112), three
         // Otherworldlies (#10 to #12) and their nine spells (Other-Origins), and the Training Grounds set's
         // #27 and #50, a Legacy card (R2195003), and the Stinkyscape+ set's nine Terminus (#77 to #80
-        // and #89, with the four `#Token`s) and two Jelly Beans, and the Felinors vs Humans set's one
+        // and #89, with the four `#Token`s) and one Jelly Bean (#69; #69.1 Sweet Essence lost the tag in issue
+        // #5691, R5691005), and the Felinors vs Humans set's one
         // Terminus (#82), two Otherworldlies (#57, #72) and their nine tokens (Other-Origins).
         for (tag, count, stinky, grounds, stinky_plus, fvh) in [
             ("Terminus", 1, 6, 0, 9, 1),
             ("Quest", 1, 2, 0, 0, 0),
             ("Otherworldly", 1, 3, 0, 0, 2),
             ("Other-Origins", 3, 9, 0, 0, 9),
-            ("Jelly Bean", 4, 0, 2, 2, 0),
+            ("Jelly Bean", 4, 0, 2, 1, 0),
         ] {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
             assert_eq!(

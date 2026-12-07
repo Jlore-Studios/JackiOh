@@ -488,8 +488,9 @@ mod tests {
     use super::*;
     use crate::arena::TEST_BUDGET;
 
-    /// The days, from `DEFAULT_FROM`, whose fights the bands play.
-    const BAND_DAYS: u32 = 6;
+    /// The days, from `DEFAULT_FROM`, whose fights the bands play: 8 since issue #5691, whose catalog left
+    /// six days' rank-1 margins a point apart.
+    const BAND_DAYS: u32 = 8;
     /// R4583000: the fewest level-1 fights, in percent, the day's Assault deck may win before level 1 is
     /// no longer clearly winnable (measured at `TEST_BUDGET` from `DEFAULT_FROM` on the set's real cards
     /// since the release, R4597002: 6 of 6; on the placeholder before it, 3 of 6).

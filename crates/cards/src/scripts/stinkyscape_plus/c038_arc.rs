@@ -71,8 +71,10 @@ mod tests {
     const TOUGH: &str = "stand-in (1) 0/40";
     const FLYING: &str = "stand-in (1) 0/40 Flying";
 
-    const DAMAGE: i32 = 2;
-    const RADIANT_HEALTH: i32 = 8;
+    /// R5691005.
+    const DAMAGE: i32 = 1;
+    const RADIANT_DAMAGE: i32 = 2;
+    const RADIANT_HEALTH: i32 = 4;
     const SEEDS: usize = 20;
 
     fn at(target: &str) -> Value {
@@ -209,7 +211,7 @@ mod tests {
             }
             assert_eq!(offers(&s), 0);
             s.expect_refused(|s| s.activate(ID, at(&enemy)));
-            assert_eq!(damage(&s, &enemy), RADIANT_USES * DAMAGE);
+            assert_eq!(damage(&s, &enemy), RADIANT_USES * RADIANT_DAMAGE);
         }
 
         #[test]
@@ -224,7 +226,7 @@ mod tests {
             let lanes: Vec<String> = (1..=3).map(|lane| s.unit_at(P2, lane).id).collect();
             s.activate(ID, at(&lanes[0]));
             for id in &lanes {
-                assert_eq!(damage(&s, id), DAMAGE);
+                assert_eq!(damage(&s, id), RADIANT_DAMAGE);
             }
         }
 
