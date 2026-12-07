@@ -9789,15 +9789,8 @@
     "what": "build #5317 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-07T16:27:27Z",
-    "notes": [
-      "CI on #5775: #5775: queued a CI fix",
-      "#5317 is held for `claude-6` until 10:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
-      "delivered review #5773 on claude-4 (run 47863150410): approved",
-      "started revise #5775 on claude-4 (run 47867209572)",
-      "started build #5317 on claude-6 (run 47867407252)",
-      "nothing more to start: nothing is queued"
-    ],
+    "at": "2026-12-07T16:37:40Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -10502,7 +10495,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T16:27:27Z",
+  "loop_tick": "2026-12-07T16:37:40Z",
   "machine_disk": {
     "issue": null,
     "reading": {
