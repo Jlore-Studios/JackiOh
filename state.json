@@ -8525,13 +8525,9 @@
     "what": "review #5739 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-07T04:07:30Z",
+    "at": "2026-12-07T04:12:44Z",
     "notes": [
-      "delivered build #5723 on claude-6 (run 47740346614): built",
-      "started review #5739 on claude-6 (run 47747265317)",
-      "nothing more to start: nothing is queued",
-      "pruned 5 plan file(s) older than 7 days",
-      "runner gate: started 0 of 5 waiting run(s); 5 wait for a slot"
+      "runner gate: started 0 of 4 waiting run(s); 4 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
