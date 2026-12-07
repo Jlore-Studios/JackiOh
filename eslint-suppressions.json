@@ -72,6 +72,16 @@
       "count": 2
     }
   },
+  "apps/web/src/collection/CardCosmeticsView.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/web/src/collection/OwnedCards.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
   "apps/web/src/daily/DailyBoard.tsx": {
     "react-hooks/refs": {
       "count": 1
@@ -284,6 +294,16 @@
     }
   },
   "apps/web/src/patches/context.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/web/src/practice/DeckPreview.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/web/src/practice/SandboxPanel.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 1
     }

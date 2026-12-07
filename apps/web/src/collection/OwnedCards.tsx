@@ -221,11 +221,11 @@ export default function OwnedCards({
     [collected],
   );
   const shelf = useMemo(() => collected.map((def) => def.id), [collected]);
-  const ids = useMemo(() => {
+  const ids = useMemo(
+    () => collectionPool(shelf, catalog, owned, ownership, filter, sort),
     // The locale: names and Chinese card words are what a search and the name sort read.
-    void locale;
-    return collectionPool(shelf, catalog, owned, ownership, filter, sort);
-  }, [shelf, catalog, owned, ownership, filter, sort, locale]);
+    [shelf, catalog, owned, ownership, filter, sort, locale],
+  );
   const ownedTotal = completions.reduce((sum, set) => sum + set.owned, 0);
   const total = completions.reduce((sum, set) => sum + set.total, 0);
   const activeFilters =

@@ -78,10 +78,7 @@ function SeatPicker({ value, onChange, testid }: { value: Seat; onChange(seat: S
 function ResultCard({ def, radiant, picked, onPick }: { def: CardDef; radiant: boolean; picked: boolean; onPick(): void }): ReactElement {
   // A face is worded in the reader's language, so a switch of language makes it again.
   const locale = useLocale();
-  const face = useMemo(() => {
-    void locale;
-    return faceModel({ defId: def.id, def, radiant });
-  }, [def, radiant, locale]);
+  const face = useMemo(() => faceModel({ defId: def.id, def, radiant }), [def, radiant, locale]);
   return (
     <li className="sandbox-panel__result">
       <button

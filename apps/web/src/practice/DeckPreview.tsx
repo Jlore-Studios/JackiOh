@@ -109,12 +109,11 @@ export function DeckPreview({ title, identity, cards, defs, defsFailed, onRetry 
 /** One card of the list: hover and long-press inspect it as the deck builder's list does (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md). */
 function PreviewRow({ card }: { card: PreviewCard }): ReactElement {
   const def = card.def;
-  // A face is worded in the reader's language, so a switch of language makes it again.
   const locale = useLocale();
-  const face = useMemo(() => {
-    void locale;
-    return def === undefined ? null : faceModel({ defId: card.id, def, radiant: false });
-  }, [card.id, def, locale]);
+  const face = useMemo(
+    () => (def === undefined ? null : faceModel({ defId: card.id, def, radiant: false })),
+    [card.id, def, locale],
+  );
   const inspect = useInspectTrigger(face === null ? null : { key: `deck-preview-${card.id}`, face });
   return (
     <li
