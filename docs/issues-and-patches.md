@@ -64,7 +64,7 @@ The bots put these on for a person to act on; both bots share them (no `squishy:
 The types can combine. A major version that changes the game is `major version` and `patch`, and a
 patch whose work is all tooling (the codebase pass) is `patch` and `architecture`. The
 `difficulty:*` labels (`medium`, `hard`: the weakest model tier that may plan, build and approve
-it; `hard` is Claude Opus's alone; `easy` was retired in #2748, and the sweep moved it to `medium`), `human` (people do it, such as a decision or any change to `bot/`,
+it; `hard` is Claude Opus's alone), `human` (people do it, such as a decision or any change to `bot/`,
 `.harness/` or `.github/`; the bot never queues, plans, builds or labels it), the `priority:*`
 labels (the bot's pickup order) and the `bot:*` labels (the queue's, the live labels of a run
 that holds an item, `bot:merging`, `bot:waiting`, `bot:waiting-turn` and the rest) are separate. Never add `bot:build` while
@@ -72,9 +72,8 @@ retitling or relabeling, because it queues a build.
 
 Every label, with its color and description, is listed once, in `bot/go/internal/config`'s
 `Labels`: the sweep creates one the repository lacks and deletes one it retired
-(`RetiredLabels`), first moving a retired label whose meaning another carries to that one on every
-open thread (`Relabelled`: the retired easy label to `difficulty:medium`; and the retired working
-label to the live label of the run that holds the thread, on closed threads too), and `harness setup` also
+(`RetiredLabels`), first moving the retired working label to the live label of the run that holds
+the thread, on every thread, and `harness setup` also
 restores a changed one.
 
 **Who does an issue: one label each.** `bot:build` hands an issue to the night bot, which queues it;
