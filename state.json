@@ -9829,7 +9829,7 @@
       "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "claude-4",
-      "run_id": "pending:3bb66995-1796671815",
+      "run_id": "47900925146",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-07T19:31:02Z",
       "stop_requested": false,
