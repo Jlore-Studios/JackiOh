@@ -1589,12 +1589,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const drillDownDef = cardDrillDownId ? catalog()[cardDrillDownId] : undefined;
   // #4511: built once per card, so a keystroke elsewhere on the page never rebuilds the open drill-down's faces.
   const drillDownFace = useMemo(
-    () => (drillDownDef ? faceModel({ defId: drillDownDef.id, def: drillDownDef, radiant: false }) : null),
+    () => (drillDownDef ? faceModel({ defId: drillDownDef.id, def: drillDownDef, radiant: false }, locale) : null),
     [drillDownDef, locale],
   );
   const drillDownRadiantFace = useMemo(
     () =>
-      drillDownDef && drillDownRadiant ? faceModel({ defId: drillDownDef.id, def: drillDownDef, radiant: true }) : null,
+      drillDownDef && drillDownRadiant ? faceModel({ defId: drillDownDef.id, def: drillDownDef, radiant: true }, locale) : null,
     [drillDownDef, drillDownRadiant, locale],
   );
   // R4673001: the open card's face line, never the card before's while its details load or after they fail;

@@ -500,8 +500,9 @@ export function almanacPool(
   filter: PoolFilter,
   sort: PoolSort,
   winRates?: ReadonlyMap<string, CardWinRateInfo>,
+  locale: Locale = getLocale(),
 ): readonly string[] {
-  return filteredAndSorted(almanacShelf(catalog.cards), catalog, filter, sort, winRates);
+  return filteredAndSorted(almanacShelf(catalog.cards), catalog, filter, sort, winRates, locale);
 }
 
 /**
@@ -516,8 +517,9 @@ export function collectionPool(
   ownership: Ownership,
   filter: PoolFilter,
   sort: PoolSort,
+  locale: Locale = getLocale(),
 ): readonly string[] {
-  const ids = filteredAndSorted(shelf, catalog, filter, sort);
+  const ids = filteredAndSorted(shelf, catalog, filter, sort, undefined, locale);
   if (ownership === "all") return ids;
   return ids.filter((id) => owned.has(id) === (ownership === "owned"));
 }

@@ -111,7 +111,7 @@ function PreviewRow({ card }: { card: PreviewCard }): ReactElement {
   const def = card.def;
   const locale = useLocale();
   const face = useMemo(
-    () => (def === undefined ? null : faceModel({ defId: card.id, def, radiant: false })),
+    () => (def === undefined ? null : faceModel({ defId: card.id, def, radiant: false }, locale)),
     [card.id, def, locale],
   );
   const inspect = useInspectTrigger(face === null ? null : { key: `deck-preview-${card.id}`, face });
