@@ -10182,15 +10182,15 @@
     "what": "review #5814 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-07T19:39:15Z",
+    "at": "2026-12-07T19:53:15Z",
     "notes": [
-      "delivered build #5781 on claude-7 (run 47890610501): built",
-      "found the run of #5787: 47900925146",
-      "started review #5805 on claude-1 (run 47902418770)",
-      "started review #5807 on claude-7 (run 47902589426)",
-      "started build #5801 on claude-8 (run 47902801673)",
-      "started plan #5804 on claude-4 (run 47903063113)",
-      "nothing more to start: nothing is queued"
+      "delivered review #5807 on claude-7 (run 47902589426): approved",
+      "delivered review #5805 on claude-1 (run 47902418770): approved",
+      "delivered build #5317 on claude-6 (run 47879651439): built",
+      "started review #5814 on claude-6 (run 47905926273)",
+      "nothing more to start: nothing is queued",
+      "pruned 2 plan file(s) older than 7 days",
+      "runner gate: started 0 of 8 waiting run(s); 8 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -10896,7 +10896,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T19:39:15Z",
+  "loop_tick": "2026-12-07T19:53:15Z",
   "machine_disk": {
     "issue": null,
     "reading": {
