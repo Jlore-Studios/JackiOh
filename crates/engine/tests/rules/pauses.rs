@@ -19,8 +19,6 @@ use crate::rules::fixtures::harness::{
     Bench, both, events_of_type, json_of, matches_object, new_game, put_at, sink_for, slot, spread,
 };
 
-// The engine's handlers, registered here too
-
 /// A fixture sequence of three steps, the middle asking (see `drive_sequence`).
 const SEQUENCE_HOOK: &str = "__pausesTestSequence";
 /// The cursor's key in `resume.data`, as a play run's (§10.5).
@@ -120,8 +118,6 @@ fn drive_sequence(sink: &mut EngineSink<'_>, run: SequenceRun) {
 fn sequence_handler(sink: &mut EngineSink<'_>, item: &WorkItem) {
     drive_sequence(sink, sequence_run_of(item));
 }
-
-// The cards
 
 /// Fixture defs are indexed from 1400.
 fn def(name: &str, type_: &str, index: u32, extra: Value) -> CardDef {

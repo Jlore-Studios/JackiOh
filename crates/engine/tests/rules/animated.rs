@@ -64,7 +64,6 @@ struct Played {
     unit: String,
 }
 
-/// p1 plays a fresh plain 3/3 into `lane`'s unit zone.
 fn play_plain(state: &mut GameState, lane: i32) -> Played {
     let card = in_hand(state, &plain.id, P1, 1)
         .into_iter()
@@ -1280,7 +1279,6 @@ mod r446_r1728000_a_unit_in_a_backrow_zone_is_a_unit_already {
 mod r3542000_a_card_whose_text_gives_it_stats_by_its_plague_counters {
     use super::*;
 
-    /// `place_plague` of `amount` on `id`, as p1's verb.
     fn place(sink: &mut EngineSink<'_>, id: &str, amount: i32) {
         (place_plague(json_as(json!({
             "amount": amount,

@@ -92,7 +92,6 @@ fn up_to_three() -> CardDef {
     def("up-to-three", "Spell", 1114, json!({}))
 }
 
-// Hand candidates for the filters.
 fn spell_candidate() -> CardDef {
     def("spell-candidate", "Spell", 1115, json!({}))
 }
@@ -105,7 +104,6 @@ fn felinor_only() -> CardDef {
 fn felinor_cn() -> CardDef {
     unit("felinor-cn", 1118, json!({ "tags": ["Felinor", "KY", "CN"] }))
 }
-// Backrow candidates.
 fn trap_card() -> CardDef {
     def("trap", "Trap", 1119, json!({}))
 }
@@ -113,7 +111,6 @@ fn field_spell_card() -> CardDef {
     def("field-spell", "Field Spell", 1120, json!({}))
 }
 
-/// A script's `targets`, written as JSON.
 fn decls(list: Value) -> Vec<TargetDecl> {
     json_as(list)
 }
@@ -359,7 +356,6 @@ fn first<T>(items: Vec<T>) -> T {
     items.into_iter().next().expect("expected at least one item")
 }
 
-/// `result.error` as text, empty when the action went through.
 fn error_of(result: &ReduceResult) -> String {
     result.error.clone().unwrap_or_default()
 }
@@ -670,7 +666,7 @@ mod r81_r90_play_choice_declarations_and_filters {
 
         let decl = first_decl(&state, &card);
         let offered = selection_ids(&legal(&state, &card, &decl));
-        assert_eq!(offered, vec![wanted.id.clone()]); // every tag matches, and the excluded tag is absent
+        assert_eq!(offered, vec![wanted.id.clone()]);
 
         assert_eq!(
             act_result(&state, targeting(&card.id, vec![on_instance(&wanted.id)])).error,
@@ -1173,8 +1169,7 @@ mod r81_r90_play_choice_declarations_and_filters {
             put_at(&mut state, &plain.id, slot(P2, Row::Units, lane));
         }
         let card = first(in_hand(&mut state, &up_to_three().id, P1, 1));
-        // "Up to 3" of seven units: the empty pick, 7 singles, 21 pairs and 35 triples make exactly 64, the
-        // bound.
+        // "Up to 3" of seven units: the empty pick, 7 singles, 21 pairs and 35 triples make 64, the bound.
         let declared = play_choices::DeclaredChoices {
             targets: vec![json_as(
                 json!({ "kind": "target", "min": 0, "max": 3, "filter": { "side": "any", "of": ["unit"] } }),

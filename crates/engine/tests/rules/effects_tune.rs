@@ -1709,7 +1709,6 @@ mod r1160_tune_multiplier {
             .find(|item| item.param.key == "huge")
             .expect("huge is steppable");
         assert_eq!((huge.steps, huge.delta), (1, 4));
-        // Times 1: the unmultiplied walk.
         let fresh = live(&state, &spell.id);
         assert_eq!(
             steppable_params_times(&state, &fresh, TuneDirection::Upgrade, 1),

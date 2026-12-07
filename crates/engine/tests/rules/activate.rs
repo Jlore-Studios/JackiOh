@@ -71,7 +71,6 @@ fn activate(player: PlayerId, instance_id: &str, extra: Value) -> ActionInput {
     input(body)
 }
 
-/// Answer the open prompt's first option, whoever holds it.
 fn answer(state: &GameState) -> (GameState, Vec<GameEvent>) {
     let pending = state.pending.as_ref().expect("expected a prompt");
     let option = pending.options.first().expect("the prompt offers nothing");
@@ -404,7 +403,6 @@ mod r384_b3_2_rules_1_3_7_9_how_many_uses {
         assert_eq!(uses_allowed(&live(&state, &twice.id), &surge_decl), 1);
         live_mut(&mut state, &twice.id).tuning = Some(json_as(json!({ "x": { "Activate": -5 } })));
         assert_eq!(uses_allowed(&live(&state, &twice.id), &surge_decl), 1);
-        // KY's Constant sets the number outright.
         live_mut(&mut state, &twice.id).tuning = Some(json_as(json!({ "set": { "Activate": 3 } })));
         assert_eq!(uses_allowed(&live(&state, &twice.id), &surge_decl), 3);
         // ♾️ has no number to move.
@@ -1372,7 +1370,6 @@ mod r384_r97_b3_2_and_s10_8_what_each_player_sees {
             &mine["you"]["units"][0],
             &json!({ "activations": [{ "ability": "surge", "usesLeft": 2, "usable": true }] })
         ));
-        // A card without abilities carries no key.
         assert!(lacks(
             &mine["opponent"]["backrow"][(LOG_LANE - 1) as usize],
             "activations"
@@ -2103,7 +2100,6 @@ mod r3061000_an_activate_that_is_not_listed_says_why {
         (state, pairer_card.id, ghost_ids)
     }
 
-    /// The pairer's one ability as p1's view shows it.
     fn pair_view(state: &GameState, id: &str) -> ActivationView {
         let views = activation_views_for(state, P1, &live(state, id)).expect("the pairer shows its ability");
         assert_eq!(views.len(), 1, "{views:?}");
@@ -2146,7 +2142,6 @@ mod r3061000_an_activate_that_is_not_listed_says_why {
         let view = pair_view(&state, &id);
         assert!(!view.usable, "{view:?}");
         assert_eq!(view.reason.as_deref(), Some(said));
-        // The reducer refuses it in the same words.
         assert_eq!(
             act_result(&state, activate(P1, &id, json!({ "ability": "pair" })))
                 .error

@@ -58,7 +58,6 @@ fn forced_attackers(events: &[GameEvent]) -> Vec<String> {
     )
 }
 
-/// The target ids offered to one attacker.
 fn attack_targets_offered(s: &Scenario, attacker: &str) -> Vec<String> {
     let player = s.card(attacker).controller;
     legal_actions(s.state(), player)
@@ -1017,9 +1016,8 @@ mod r3550008_a_secret_pick_from_the_opponents_hand {
         let s = reading("r3550008-options");
         let seen = hand_ids(s.state(), P2);
         assert_eq!(seen.len(), 2);
-        // Its owner sees the opponent's hand as options...
+        // Its owner sees the opponent's hand as options.
         assert_eq!(option_ids(&s.view(P1)), seen);
-        // ...and only it: p2's view names none.
         assert!(option_ids(&s.view(P2)).is_empty());
         // Every option is legal for the owner; p2 may only concede.
         let answers = legal_actions(s.state(), P1)
@@ -1028,7 +1026,6 @@ mod r3550008_a_secret_pick_from_the_opponents_hand {
             .count();
         assert_eq!(answers, seen.len());
         assert_eq!(legal_actions(s.state(), P2), vec![ActionBody::Concede]);
-        // The AI policy answers the pick too.
         let policy = subsystems::ai_policy::policy_actions(s.state(), P1, Default::default());
         assert_eq!(
             policy
@@ -1098,8 +1095,8 @@ mod r3550008_a_secret_pick_from_the_opponents_hand {
         );
     }
 
-    /// `play_random_game` with this file's catalog: `new_game` resets the thread-local catalog to the base
-    /// one (no `e6-` def), so this runs that loop with the fixtures kept.
+    /// `play_random_game` keeping the fixtures: `new_game` resets the thread-local catalog to the base one
+    /// (no `e6-` def).
     fn e6_random_game(seed: &str, decks: (Vec<String>, Vec<String>)) -> RandomGame {
         register_e6_fixtures();
         let catalog = registered_catalog().clone();
