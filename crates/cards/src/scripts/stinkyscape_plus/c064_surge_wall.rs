@@ -77,7 +77,7 @@ mod tests {
 
     #[test]
     fn r3935000_a_buff_counts_once() {
-        super::super::c065_thorium_wall::fixture::assert_a_buff_counts_once(ID, [6, 12]);
+        super::super::c065_thorium_wall::fixture::assert_a_buff_counts_once(ID, [5, 10]);
     }
 
     mod base {
@@ -93,13 +93,13 @@ mod tests {
         }
 
         #[test]
-        fn r3555001_embiggened_it_deals_2() {
+        fn r3555001_r5700001_embiggened_it_is_0_20_and_deals_3() {
             let mut s = holding(false, "s64-embiggened");
             s.play(ID, json!({ "zone": 1, "embiggen": true }));
             assert_eq!(s.card(ID).giga, Some(true));
-            s.expect_stats(ID, json!({ "attack": 0, "maxHealth": 24 }));
+            s.expect_stats(ID, json!({ "attack": 0, "maxHealth": 20 }));
             s.end_turn();
-            s.expect_health(P2, 30 - 2);
+            s.expect_health(P2, 30 - 3);
         }
 
         #[test]
@@ -123,13 +123,13 @@ mod tests {
         }
 
         #[test]
-        fn r3555001_embiggened_it_deals_4() {
+        fn r3555001_r5700001_embiggened_it_is_0_40_and_deals_6() {
             let mut s = holding(true, "s64-radiant-embiggened");
             s.play(ID, json!({ "zone": 1, "embiggen": true }));
             assert_eq!(s.card(ID).giga, Some(true));
-            s.expect_stats(ID, json!({ "attack": 0, "maxHealth": 48 }));
+            s.expect_stats(ID, json!({ "attack": 0, "maxHealth": 40 }));
             s.end_turn();
-            s.expect_health(P2, 30 - 4);
+            s.expect_health(P2, 30 - 6);
         }
 
         #[test]

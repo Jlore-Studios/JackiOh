@@ -281,7 +281,6 @@ describe("R277: a Radiant face prints its whole text and marks what differs from
       "classic-060",
       "classicplus-005",
       "classicplus-034",
-      "classicplus-073-1",
       "meditative-022-1",
       "meditative-047",
       "meditative-089",
@@ -299,7 +298,6 @@ describe("R277: a Radiant face prints its whole text and marks what differs from
       "felinorsvshumans-085",
       "felinorsvshumans-086",
       "felinorsvshumans-112-1",
-      "felinorsvshumans-115",
       "felinorsvshumans-143",
       "felinorsvshumans-161",
       "felinorsvshumans-186",
@@ -357,7 +355,7 @@ describe("B8: faceModel cost", () => {
   });
 
   it("R1848003 an X card whose X is set prints the set X on its gem", () => {
-    // Stinkyscape #102 Book of Nono-Words' copies: the view's `fixedX` is the price.
+    // Stinkyscape #102 Book of No-No Words' copies: the view's `fixedX` is the price.
     for (const fixedX of [1, 2, 3, 4]) {
       expect(face("core-024", false, { liveCost: fixedX, fixedX }).cost, `X set at ${fixedX}`).toEqual({
         text: String(fixedX),

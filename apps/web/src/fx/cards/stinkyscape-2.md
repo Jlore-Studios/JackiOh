@@ -37,7 +37,7 @@ adds a rider) and #145 Fortify Flesh (a hero's Armor gain sends no event).
 | `stinkyscape-099` | No-No Words | Spell | cast bolt Dark/curse | 1.24 | bolt | cast: the census agrees (bolt); Dark/curse for its hex |
 | `stinkyscape-100` | AP Rounds | Unit | none: vanilla | — | none: no motif reads fused | keywords only (Pierce; Equip too through v0.6.7k); the census's fused is other pieces' fuse, the Starship part's |
 | `stinkyscape-101` | Overdrive Module | Unit | none: vanilla | — | none: vanilla | the census agrees: keywords only (Brittle, Reborn; Equip too through v0.6.7k) |
-| `stinkyscape-102` | Book of Nono-Words | Spell | cast send Nerd/ink | 1.35 | bolt | cast: the census's bolt is one damage in its window; its own effect is addedToHand, which send reads; Nerd/ink for its book |
+| `stinkyscape-102` | Book of No-No Words | Spell | cast send Nerd/ink | 1.35 | bolt | cast: the census's bolt is one damage in its window; its own effect is addedToHand, which send reads; Nerd/ink for its book |
 | `stinkyscape-103` | Vxyl | Unit | cry send | 1.28 | none: no motif reads addedToHand | cry: no census family reads addedToHand and shuffledIn, which send (#2793) reads |
 | `stinkyscape-104` | Reflective Plating | Unit | none: its reflection is standing, with no moment of its own; the damage rows draw the hits | — | none: no motif reads questProgressed | the census's questProgressed is another card's; its reflected damage is another hit's row |
 | `stinkyscape-105` | Disintegrex | Unit | none: its Aura is standing, with no moment to draw; each exile it causes is its own row | — | none: vanilla | the census agrees (none: vanilla) |

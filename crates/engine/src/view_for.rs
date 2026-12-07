@@ -1228,6 +1228,8 @@ fn modifier_label(state: &GameState, player: PlayerId, modifier: &PlayerModifier
         ModifierKind::UnitsImmune => "Your Units are immune to damage until your next turn".to_string(),
         // R4353020: S+ #79's, for the rest of the game.
         ModifierKind::FatigueImmune => "You are immune to fatigue damage".to_string(),
+        // R5700060: FvH #100's, read from the affected side.
+        ModifierKind::GigaUnitsAndFieldSpells => "Your Units and Field Spells are GIGA".to_string(),
         // R449: Classic #23's replacement, named as the card every play becomes.
         ModifierKind::ReplacePlays { def_id, radiant } => {
             let name = find_def_in(state, def_id).map_or_else(|| def_id.clone(), |def| def.name.clone());

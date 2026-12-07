@@ -224,14 +224,14 @@ mod tests {
     }
 
     #[test]
-    fn its_stats_are_2_2_and_radiant_4_4_and_it_embiggens_at_3() {
+    fn r5700001_its_stats_are_2_2_and_radiant_4_4_and_it_embiggens_at_2() {
         let mut s = standing(false);
         s.expect_stats(pod(&s).as_str(), json!({ "attack": 2, "health": 2 }));
         let mut s = standing(true);
         s.expect_stats(pod(&s).as_str(), json!({ "attack": 4, "health": 4 }));
         assert_eq!(
             crate::card_def(POD).cost,
-            CardCost::Embiggen { base: 1, embiggen: 3 }
+            CardCost::Embiggen { base: 1, embiggen: 2 }
         );
     }
 

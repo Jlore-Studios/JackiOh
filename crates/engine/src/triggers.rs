@@ -1131,8 +1131,12 @@ fn offer_to_death_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<Q
     let mut answers: Vec<(String, Resume)> = Vec::new();
     for holder in order {
         for modifier in &sink.state.players[holder].mods {
+            // R5700057: a watcher marked `own` answers only its holder's cards.
             if let crate::state::ModifierKind::DeathWatch { tag, resume, .. } = &modifier.kind
                 && tags.contains(tag)
+                && (holder == *controller
+                    || resume.data.get(crate::subsystems::CHAOS_DEATH_WATCH_OWN_KEY)
+                        != Some(&Value::Bool(true)))
             {
                 answers.push((modifier.id.clone(), resume.clone()));
             }

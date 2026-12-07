@@ -51,16 +51,16 @@ mod tests {
     fn rush_it_attacks_a_unit_the_turn_it_lands_and_ranged_takes_no_strike_back() {
         let mut s = scenario(json!({
             "p1": { "field": [ID], "hand": [ANCHOR] },
-            "p2": { "field": [MENACE] },
+            "p2": { "field": ["stand-in (1) 4/4"] },
         }));
         let golem = golem_of(&s, P1);
         let turn = s.state().turn;
         s.card_mut(&golem).summoned_turn = Some(turn);
         s.expect_refused(|s| s.attack(&golem, "hero"));
-        let menace = s.unit(P2, 1).expect("p2's Menace");
-        s.attack(&golem, &menace);
-        s.expect_in_zone(&menace, "graveyard");
-        s.expect_stats(&golem, json!({ "health": 10 }));
+        let foe = s.unit(P2, 1).expect("p2's stand-in");
+        s.attack(&golem, &foe);
+        s.expect_in_zone(&foe, "graveyard");
+        s.expect_stats(&golem, json!({ "health": 8 }));
     }
 
     #[test]
@@ -107,22 +107,22 @@ mod tests {
     }
 
     #[test]
-    fn base_a_10_10_with_flying_ranged_and_rush() {
+    fn base_an_8_8_with_flying_ranged_and_rush() {
         let mut s = scenario(json!({
             "p1": { "field": [ID], "hand": [ANCHOR] },
         }));
         let golem = golem_of(&s, P1);
-        s.expect_stats(&golem, json!({ "attack": 10, "health": 10, "maxHealth": 10 }));
+        s.expect_stats(&golem, json!({ "attack": 8, "health": 8, "maxHealth": 8 }));
         assert_eq!(keywords_of(&s, &golem), vec!["Flying", "Ranged", "Rush"]);
     }
 
     #[test]
-    fn radiant_a_20_20_with_the_same_keywords() {
+    fn radiant_a_16_16_with_the_same_keywords() {
         let mut s = scenario(json!({
             "p1": { "field": [{ "def": ID, "radiant": true }], "hand": [ANCHOR] },
         }));
         let golem = golem_of(&s, P1);
-        s.expect_stats(&golem, json!({ "attack": 20, "health": 20, "maxHealth": 20 }));
+        s.expect_stats(&golem, json!({ "attack": 16, "health": 16, "maxHealth": 16 }));
         assert_eq!(keywords_of(&s, &golem), vec!["Flying", "Ranged", "Rush"]);
     }
 }

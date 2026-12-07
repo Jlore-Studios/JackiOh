@@ -1,18 +1,18 @@
 //! Training Grounds #39 Call to Chaos (SPEC §8.11 row 39, R28, R87, R423, R436, R2200000–R2200004, R3135000):
 //! its ten effects, which Core #95's `call_to_chaos.rs` rolls and resolves, each built as it resolves
-//! (`lazy_part`, R87, R113). `CHAOS_TG_EFFECTS_V0_6_6H` is the table before #4154 (R4154304), for the kept
-//! script's replays (R767000).
+//! (`lazy_part`, R87, R113). `CHAOS_TG_EFFECTS_V0_6_6H`, `_BEFORE_5347` and `_BEFORE_5700` are the tables
+//! before #4154 (R4154304), #5347 and #5700 (R5700055), for the kept scripts' replays (R767000).
 
 use indexmap::IndexMap;
 use serde_json::{Value, json};
 
 use crate::config::{
-    CHAOS_TG_ALTERNATE_CAP, CHAOS_TG_ARMY_TOKENS, CHAOS_TG_ARMY_TOKENS_V0_6_6H, CHAOS_TG_CARD_COST,
-    CHAOS_TG_CARDS, CHAOS_TG_CARDS_MANA, CHAOS_TG_CARDS_V0_6_6H, CHAOS_TG_DRAW, CHAOS_TG_EVERY,
-    CHAOS_TG_MANA, CHAOS_TG_MANA_BEFORE_5347, CHAOS_TG_MANA_V0_6_6H, CHAOS_TG_PERMANENTS,
-    CHAOS_TG_PERMANENTS_BEFORE_5347, CHAOS_TG_PERMANENTS_V0_6_6H, CHAOS_TG_RADIANT_CARDS,
-    CHAOS_TG_RADIANT_MANA, CHAOS_TG_REFRESH, CHAOS_TG_REFRESH_V0_6_6H, CHAOS_TG_RUSH_TOKENS,
-    CHAOS_TG_RUSH_TOKENS_V0_6_6H,
+    CHAOS_TG_ALTERNATE_CAP, CHAOS_TG_ARMY_TOKENS, CHAOS_TG_ARMY_TOKENS_BEFORE_5700,
+    CHAOS_TG_ARMY_TOKENS_V0_6_6H, CHAOS_TG_CARD_COST, CHAOS_TG_CARDS, CHAOS_TG_CARDS_MANA,
+    CHAOS_TG_CARDS_V0_6_6H, CHAOS_TG_DRAW, CHAOS_TG_EVERY, CHAOS_TG_MANA, CHAOS_TG_MANA_BEFORE_5347,
+    CHAOS_TG_MANA_V0_6_6H, CHAOS_TG_PERMANENTS, CHAOS_TG_PERMANENTS_BEFORE_5347, CHAOS_TG_PERMANENTS_V0_6_6H,
+    CHAOS_TG_RADIANT_CARDS, CHAOS_TG_RADIANT_MANA, CHAOS_TG_REFRESH, CHAOS_TG_REFRESH_V0_6_6H,
+    CHAOS_TG_RUSH_TOKENS, CHAOS_TG_RUSH_TOKENS_V0_6_6H,
 };
 use crate::effects::add_to_hand::AddToHandArgs;
 use crate::effects::delay::ForRestOfGameArgs;
@@ -34,10 +34,13 @@ const GOLEM_INDEX: &str = "39.1";
 /// R2200002, R3135000, R458: entry 9's hook; `work::script_step_for` answers it with `alternate_step`.
 pub const CHAOS_TG_ALTERNATE_HOOK: &str = "@chaosTgAlternate";
 const CHAOS_TG_ALTERNATE_STEP: &str = "chaosTgAlternate";
-/// Entry 9's data: the caster's `turns_started` when made.
+/// Entry 9's data: the caster's `turns_started` when made, and whether its Calls are Radiant (R5700055).
 const FROM_KEY: &str = "fromTurn";
+const RADIANT_KEY: &str = "radiant";
 /// R169, R3135000: entry 9's clause and badge.
-pub const CHAOS_TG_ALTERNATE_LABEL: &str =
+pub const CHAOS_TG_ALTERNATE_LABEL: &str = "At the start of every turn of yours for the rest of the game, add a random Radiant Call to Chaos to your hand";
+/// R5700055: entry 9's clause before #5700, its Calls base.
+pub const CHAOS_TG_ALTERNATE_LABEL_BEFORE_5700: &str =
     "At the start of every turn of yours for the rest of the game, add a random Call to Chaos to your hand";
 
 /// An effect's kind is a static name.
@@ -99,8 +102,8 @@ fn add_cards(name: &'static str, count: i32, radiant: bool, mana: i32) -> Effect
 
 /// R2200002, R2200004, R3135000: one random shipped Call to Chaos (R380, R1420), this one once its set ships
 /// (R387), at its printed price; a full hand burns it (§2.4). R673, R4845000: it may be Glitch.
-fn add_random_call() -> Effect {
-    Effect::new("callToChaosTrainingGrounds:addCall", |ctx| {
+fn add_random_call(radiant: bool) -> Effect {
+    Effect::new("callToChaosTrainingGrounds:addCall", move |ctx| {
         let pool = crate::catalog::query(&json_as(json!({ "tags": [CHAOS_TAG] })));
         // R3563000: drawn through the run's tally. R673, R4845000: Glitch odds are `catalog::GlitchOdds`.
         let Some(def_id) = crate::catalog::pick_generated_unique(
@@ -114,6 +117,7 @@ fn add_random_call() -> Effect {
         };
         let add = crate::effects::add_to_hand::add_to_hand(AddToHandArgs {
             def_id: Some(def_id),
+            radiant: Some(radiant),
             ..AddToHandArgs::default()
         });
         (add.apply)(ctx);
@@ -150,7 +154,7 @@ pub fn alternate_step() -> Hook {
             .map_or(now, |from| from as i32);
         let since = now - from;
         if since > 0 && since % CHAOS_TG_EVERY == 0 {
-            vec![add_random_call()]
+            vec![add_random_call(ctx.data.get(RADIANT_KEY) == Some(&json!(true)))]
         } else {
             vec![]
         }
@@ -226,12 +230,12 @@ fn build_radiant() -> Effect {
     add_cards("radiant", CHAOS_TG_RADIANT_CARDS, true, CHAOS_TG_RADIANT_MANA)
 }
 
-/// 7. R2200003, R3135000, R4154304: Rush Tokens, then three `unitsHaveKeyword` modifiers on the caster
-///    (R1859007), so later Units have them too.
-fn army(tokens: i32) -> Effect {
+/// 7. R2200003, R3135000, R4154304: Rush Tokens, then a `unitsHaveKeyword` modifier on the caster per
+///    keyword (R1859007), so later Units have them too; Trample until #5700 (R5700055).
+fn army(tokens: i32, kinds: &'static [&'static str]) -> Effect {
     entry("army", move |_ctx| {
         let mut effects = summon_many(SetName::Core, RUSH_TOKEN_INDEX, tokens);
-        for kind in ["Rush", "Trample", "Pierce"] {
+        for kind in kinds {
             effects.push(crate::effects::player_mods::give_units_keyword(json_as(
                 json!({ "keyword": { "kind": kind } }),
             )));
@@ -249,8 +253,8 @@ fn build_golem() -> Effect {
 
 /// 9. R2200002, R3135000: a rest-of-game Call each turn of the caster's, none now, stacking to
 ///    `CHAOS_TG_ALTERNATE_CAP`; at the cap it is nothing, no re-roll (R87's shape, as R1241).
-fn build_alternate() -> Effect {
-    entry("alternate", |ctx| {
+fn alternate(radiant: bool) -> Effect {
+    entry("alternate", move |ctx| {
         if alternate_effects_held(ctx.state, ctx.controller) >= CHAOS_TG_ALTERNATE_CAP {
             return vec![];
         }
@@ -259,9 +263,17 @@ fn build_alternate() -> Effect {
             FROM_KEY.to_string(),
             json!(ctx.state.players[ctx.controller].turns_started),
         );
+        if radiant {
+            data.insert(RADIANT_KEY.to_string(), json!(true));
+        }
+        let label = if radiant {
+            CHAOS_TG_ALTERNATE_LABEL
+        } else {
+            CHAOS_TG_ALTERNATE_LABEL_BEFORE_5700
+        };
         vec![crate::effects::delay::for_rest_of_game(ForRestOfGameArgs {
             step: CHAOS_TG_ALTERNATE_STEP.into(),
-            label: CHAOS_TG_ALTERNATE_LABEL.into(),
+            label: label.into(),
             hook: Some(CHAOS_TG_ALTERNATE_HOOK.into()),
             data: Some(data),
             player: None,
@@ -321,16 +333,30 @@ fn build_permanents_v0_6_6h() -> Effect {
     permanents(CHAOS_TG_PERMANENTS_V0_6_6H)
 }
 
+const ARMY_BEFORE_5700: &[&str] = &["Rush", "Trample", "Pierce"];
+
 fn build_army() -> Effect {
-    army(CHAOS_TG_ARMY_TOKENS)
+    army(CHAOS_TG_ARMY_TOKENS, &["Rush", "Pierce"])
+}
+
+fn build_army_before_5700() -> Effect {
+    army(CHAOS_TG_ARMY_TOKENS_BEFORE_5700, ARMY_BEFORE_5700)
 }
 
 fn build_army_v0_6_6h() -> Effect {
-    army(CHAOS_TG_ARMY_TOKENS_V0_6_6H)
+    army(CHAOS_TG_ARMY_TOKENS_V0_6_6H, ARMY_BEFORE_5700)
+}
+
+fn build_alternate() -> Effect {
+    alternate(true)
+}
+
+fn build_alternate_before_5700() -> Effect {
+    alternate(false)
 }
 
 /// §8.11 row 39's entries in print order; each `label` is what `chaosRolled` names to both players (R436).
-/// Cut by issues #4154 (R4154304) and #5347 (R5347013).
+/// Cut by issues #4154 (R4154304), #5347 (R5347013) and #5700 (R5700055).
 pub const CHAOS_TG_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "fortify",
@@ -371,7 +397,7 @@ pub const CHAOS_TG_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "army",
         group: ChaosGroup::Unique,
-        label: "Summon 2 Rush Tokens, and for the rest of the game your Units have Rush, Trample and Pierce",
+        label: "Summon 3 Rush Tokens, and for the rest of the game your Units have Rush and Pierce",
         build: build_army,
     },
     ChaosEffectDef {
@@ -387,6 +413,70 @@ pub const CHAOS_TG_EFFECTS: &[ChaosEffectDef] = &[
         build: build_alternate,
     },
     // 10. Core's recursion, counting every edition's casts (R28, R87).
+    ChaosEffectDef {
+        name: "recast",
+        group: ChaosGroup::Other,
+        label: "Cast a random Call to Chaos",
+        build: cast_random_call_to_chaos,
+    },
+];
+
+/// R5700055, R767000: the entries before issue #5700, for `script_before_5700`'s replays.
+pub const CHAOS_TG_EFFECTS_BEFORE_5700: &[ChaosEffectDef] = &[
+    ChaosEffectDef {
+        name: "fortify",
+        group: ChaosGroup::Unique,
+        label: "Summon 2 Rush Tokens, then give your Units on the field, in your hand and in your deck Taunt and Divine Shield",
+        build: build_fortify,
+    },
+    ChaosEffectDef {
+        name: "designs",
+        group: ChaosGroup::Unique,
+        label: "Fill your hand with Goetzmann Game Designs and replenish 2 mana",
+        build: build_designs,
+    },
+    ChaosEffectDef {
+        name: "cards",
+        group: ChaosGroup::Unique,
+        label: "Add 3 random Training Grounds cards to your hand, which cost (1), and gain 2 mana",
+        build: build_cards,
+    },
+    ChaosEffectDef {
+        name: "mana",
+        group: ChaosGroup::Unique,
+        label: "Gain 4 mana and draw 2 cards",
+        build: build_mana,
+    },
+    ChaosEffectDef {
+        name: "permanents",
+        group: ChaosGroup::Unique,
+        label: "Summon 3 random Training Grounds permanents",
+        build: build_permanents,
+    },
+    ChaosEffectDef {
+        name: "radiant",
+        group: ChaosGroup::Unique,
+        label: "Add 2 random Radiant Training Grounds cards to your hand, which cost (1), and gain 1 mana",
+        build: build_radiant,
+    },
+    ChaosEffectDef {
+        name: "army",
+        group: ChaosGroup::Unique,
+        label: "Summon 2 Rush Tokens, and for the rest of the game your Units have Rush, Trample and Pierce",
+        build: build_army_before_5700,
+    },
+    ChaosEffectDef {
+        name: "golem",
+        group: ChaosGroup::Golem,
+        label: "Summon a Training-Grounds Golem",
+        build: build_golem,
+    },
+    ChaosEffectDef {
+        name: "alternate",
+        group: ChaosGroup::More,
+        label: CHAOS_TG_ALTERNATE_LABEL_BEFORE_5700,
+        build: build_alternate_before_5700,
+    },
     ChaosEffectDef {
         name: "recast",
         group: ChaosGroup::Other,
@@ -438,7 +528,7 @@ pub const CHAOS_TG_EFFECTS_BEFORE_5347: &[ChaosEffectDef] = &[
         name: "army",
         group: ChaosGroup::Unique,
         label: "Summon 2 Rush Tokens, and for the rest of the game your Units have Rush, Trample and Pierce",
-        build: build_army,
+        build: build_army_before_5700,
     },
     ChaosEffectDef {
         name: "golem",
@@ -449,8 +539,8 @@ pub const CHAOS_TG_EFFECTS_BEFORE_5347: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "alternate",
         group: ChaosGroup::More,
-        label: CHAOS_TG_ALTERNATE_LABEL,
-        build: build_alternate,
+        label: CHAOS_TG_ALTERNATE_LABEL_BEFORE_5700,
+        build: build_alternate_before_5700,
     },
     ChaosEffectDef {
         name: "recast",
@@ -514,8 +604,8 @@ pub const CHAOS_TG_EFFECTS_V0_6_6H: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "alternate",
         group: ChaosGroup::More,
-        label: CHAOS_TG_ALTERNATE_LABEL,
-        build: build_alternate,
+        label: CHAOS_TG_ALTERNATE_LABEL_BEFORE_5700,
+        build: build_alternate_before_5700,
     },
     ChaosEffectDef {
         name: "recast",

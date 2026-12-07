@@ -327,7 +327,7 @@ core-029: # GIGA Glowy Jelly Bean
   zh:
     name: 巨无霸发光软糖豆
     base: "使你手牌中的每张牌都变为光辉。\n结余减费。"
-    radiant: "使你手牌中的每张牌和你控制的每个永久物都变为光辉。\n结余减费。"
+    radiant: "使你手牌、牌库、墓地和放逐区中的每张牌和你控制的每个永久物都变为光辉。\n结余减费。"
 core-030: # Archivist
   flavour: Shelved by size, then by weight, then by how loudly it thuds.
   voice:
@@ -496,7 +496,7 @@ core-045: # Deft Duelist
   zh:
     name: 灵巧决斗者
     base: 冲锋，灵巧
-    radiant: 冲锋，灵巧，护甲1
+    radiant: 冲锋，风怒，灵巧
 core-046: # Suppressive Aura
   flavour: A heavy hush lies over the lanes. Everyone feels a bit smaller in it.
   voice:
@@ -1059,8 +1059,8 @@ core-095: # Call to Chaos (Core Edition)
       - Look who showed up!
   zh:
     name: 混沌召唤（核心版）
-    base: 一个随机效果：召唤3个法力值消耗为(3)的随机单位；为你的英雄恢复30点生命值；抽出你的整个牌库并获得4点法力值；将3张随机牌置入你的手牌，其法力值消耗为(0)；使你的手牌变为光辉；召唤5个光辉突袭衍生物；你的手牌和牌库中的牌的法力值消耗减少(2)点；召唤一个混沌魔像；将5张随机场地法术或陷阱召唤到你的后场，陷阱为里侧表示；施放一张随机混沌召唤。
-    radiant: 三个不同的随机效果，按所列顺序结算：召唤3个法力值消耗为(3)的随机单位；为你的英雄恢复30点生命值；抽出你的整个牌库并获得4点法力值；将3张随机牌置入你的手牌，其法力值消耗为(0)；使你的手牌变为光辉；召唤5个光辉突袭衍生物；你的手牌和牌库中的牌的法力值消耗减少(2)点；召唤一个混沌魔像；将5张随机场地法术或陷阱召唤到你的后场，陷阱为里侧表示；施放一张随机混沌召唤。
+    base: 一个随机效果：召唤3个法力值消耗为(3)的随机单位；为你的英雄恢复50点生命值；抽出你的整个牌库并获得4点法力值，然后将25张随机核心牌洗入你的牌库；将3张随机牌置入你的手牌，其法力值消耗为(0)；使你的手牌变为光辉；召唤3个光辉突袭衍生物；你的手牌和牌库中的牌的法力值消耗减少(2)点；召唤一个混沌魔像；将5张随机场地法术或陷阱召唤到你的后场，陷阱为里侧表示；施放一张随机混沌召唤。
+    radiant: 三个不同的随机效果，按所列顺序结算：召唤3个法力值消耗为(3)的随机单位；为你的英雄恢复50点生命值；抽出你的整个牌库并获得4点法力值，然后将25张随机核心牌洗入你的牌库；将3张随机牌置入你的手牌，其法力值消耗为(0)；使你的手牌变为光辉；召唤3个光辉突袭衍生物；你的手牌和牌库中的牌的法力值消耗减少(2)点；召唤一个混沌魔像；将5张随机场地法术或陷阱召唤到你的后场，陷阱为里侧表示；施放一张随机混沌召唤。
 core-095-1: # Chaos Golem
   flavour: Made of leftovers from a very loud afternoon.
   voice:
@@ -1987,7 +1987,7 @@ classic-077: # Anti-Magic Monkey
   zh:
     name: 反魔法猴
     base: "堆叠\n光环：法术的法力值消耗增加({surcharge})点。"
-    radiant: "堆叠\n光环：法术的法力值消耗增加({surcharge})点。"
+    radiant: "堆叠\n光环：你的对手的法术的法力值消耗增加({surcharge})点。"
 classic-078: # Mutate Spell
   flavour: Shape the sickness, and the sickness shapes them.
   voice:
@@ -3117,7 +3117,7 @@ classicplus-072: # Book of Nerf
     name: 削弱之书
     base: 削弱一个永久物{times}次。
     radiant: 削弱一张牌{times}次。它可以是你手牌中的牌。
-classicplus-073: # Call to Chaos (Classic+ Edition)
+classicplus-073: # Call to Chaos (Classic Edition)
   flavour: Pull the lever. The orchard and the library both answer.
   voice:
     cast:
@@ -3126,9 +3126,9 @@ classicplus-073: # Call to Chaos (Classic+ Edition)
       - Orchard or library?
       - Anything can happen!
   zh:
-    name: 混沌召唤（经典+版）
-    base: 随机一种效果：将5张随机水果牌置入你的手牌，它们的法力值消耗为(0)；将3张随机书牌置入你的手牌，它们的法力值消耗为(0)；消灭所有敌方永久物；将3张随机经典牌置入你的手牌，它们的法力值消耗为(0)；强化你手牌和牌库中的每张牌两次；向你牌库中的每张牌融合一张随机牌，每张牌保持其法力值消耗不变；削弱你对手场上和手牌中的每张牌三次；召唤一个经典魔像；将你的牌库替换为随机混沌召唤牌，它们的法力值消耗为(0)；随机施放一张混沌召唤或混沌召唤。
-    radiant: 随机三种不同的效果，按所列顺序结算：将5张随机水果牌置入你的手牌，它们的法力值消耗为(0)；将3张随机书牌置入你的手牌，它们的法力值消耗为(0)；消灭所有敌方永久物；将3张随机经典牌置入你的手牌，它们的法力值消耗为(0)；强化你手牌和牌库中的每张牌两次；向你牌库中的每张牌融合一张随机牌，每张牌保持其法力值消耗不变；削弱你对手场上和手牌中的每张牌三次；召唤一个经典魔像；将你的牌库替换为随机混沌召唤牌，它们的法力值消耗为(0)；随机施放一张混沌召唤或混沌召唤。
+    name: 混沌召唤（经典版）
+    base: 随机一种效果：将5张随机水果牌置入你的手牌，它们的法力值消耗为(0)；用随机书牌填满你的手牌，它们的法力值消耗为(0)；消灭所有敌方永久物；将3张随机经典牌置入你的手牌，它们的法力值消耗为(0)；强化你手牌和牌库中的每张牌两次；向你牌库中的每张牌融合一张随机牌，每张牌保持其法力值消耗不变；削弱你对手场上和手牌中的每张牌三次；召唤一个经典魔像；将你的牌库替换为随机混沌召唤牌，它们的法力值消耗为(0)；随机施放一张混沌召唤或混沌召唤。
+    radiant: 随机三种不同的效果，按所列顺序结算：将5张随机水果牌置入你的手牌，它们的法力值消耗为(0)；用随机书牌填满你的手牌，它们的法力值消耗为(0)；消灭所有敌方永久物；将3张随机经典牌置入你的手牌，它们的法力值消耗为(0)；强化你手牌和牌库中的每张牌两次；向你牌库中的每张牌融合一张随机牌，每张牌保持其法力值消耗不变；削弱你对手场上和手牌中的每张牌三次；召唤一个经典魔像；将你的牌库替换为随机混沌召唤牌，它们的法力值消耗为(0)；随机施放一张混沌召唤或混沌召唤。
 classicplus-073-1: # Classic Golem
   flavour: It never stays the same shape for long.
   voice:
@@ -3137,8 +3137,8 @@ classicplus-073-1: # Classic Golem
     death: Crumbled, classically.
   zh:
     name: 经典魔像
-    base: "突袭，暴怒，先攻，践踏\n当此单位攻击一个单位时，那个单位变形成为一个随机光辉经典或经典+单位。"
-    radiant: "突袭，暴怒，先攻，践踏\n当此单位攻击一个单位时，那个单位变形成为一个随机经典或经典+单位。"
+    base: "突袭，暴怒，先攻，践踏\n当此单位攻击一个单位时，那个单位变形成为一个随机经典或经典+单位。"
+    radiant: "幸运1，突袭，暴怒，先攻，践踏\n当此单位攻击一个单位时，那个单位变形成为一个随机经典或经典+单位。幸运保留攻击力与生命值之和较低的那个。"
 classicplus-074: # Twice Forward One Step Backwards
   flavour: Two steps forward, one step back, and a lot of glue.
   voice:
@@ -3559,8 +3559,8 @@ meditative-021: # API Key Fishing
     endOfTurn: Casting another line.
   zh:
     name: API密钥钓鱼
-    base: "有{chance}%的几率：夺取你对手的手牌。\n加码(+1)：改为{paidChance}%的几率。\n回合结束时：将一张API密钥钓鱼置入你的手牌。"
-    radiant: "有{chance}%的几率：夺取你对手的手牌。\n加码(+1)：改为{paidChance}%的几率。\n回合结束时：将一张光辉API密钥钓鱼置入你的手牌。"
+    base: "有{chance}%的几率：夺取你对手的手牌。\n加码(+1)：幸运2。\n回合结束时：将一张API密钥钓鱼置入你的手牌。"
+    radiant: "有{chance}%的几率：夺取你对手的手牌。\n加码(+1)：幸运2。\n回合结束时：将一张光辉API密钥钓鱼置入你的手牌。"
 meditative-022: # Mind Games
   flavour: Rock, paper, scissors, but the scissors are a fireball.
   voice:
@@ -3909,8 +3909,8 @@ meditative-046: # Conjure Intellect
       - Study hard, children.
   zh:
     name: 聚智术
-    base: "将一张随机KY牌、一张随机中国牌和一本随机典籍置入你的手牌。\n加码(+2)：其法力值消耗为({setCost})。"
-    radiant: "将一张随机光辉KY牌、一张随机光辉中国牌和一本随机光辉典籍置入你的手牌。\n加码(+2)：其法力值消耗为({setCost})。"
+    base: "将一张随机KY牌、一张随机中国牌和一本随机典籍置入你的手牌。\n加码(+1)：其法力值消耗为({setCost})。"
+    radiant: "将一张随机光辉KY牌、一张随机光辉中国牌和一本随机光辉典籍置入你的手牌。\n加码(+1)：其法力值消耗为({setCost})。"
 meditative-047: # 饕餮
   flavour: Ancient hunger, modern portions.
   voice:
@@ -3961,7 +3961,7 @@ meditative-049-1: # YileGPT Prime
     death: You cannot uninstall me.
   zh:
     name: 至尊YileGPT
-    base: "结余减费。\n战吼：过载({mana})。随机执行以下{picks}项：召唤{datacenters}个Claude的数据中心；将{glitches}张光辉系统故障牌置入你的手牌，其法力值消耗为({setCost})；召唤一个AI女友；用义乐病毒填满你对手的场地；削弱你对手场上、手牌和牌库中的每张牌{nerfs}次。"
+    base: "结余减费。\n战吼：过载({mana})。随机执行以下{picks}项：召唤{datacenters}个Claude的数据中心；将{glitches}张光辉系统故障牌置入你的手牌，其法力值消耗为({setCost})；召唤一个AI女友；为你的对手召唤{viruses}个光辉义乐病毒；削弱你对手场上、手牌和牌库中的每张牌{nerfs}次。"
     radiant: "结余减费。\n战吼：过载({mana})。召唤{datacenters}个Claude的数据中心。将{glitches}张光辉系统故障牌置入你的手牌；其法力值消耗为({setCost})。召唤一个AI女友。为你的对手召唤{viruses}个光辉义乐病毒。削弱你对手场上、手牌和牌库中的每张牌{nerfs}次。"
 meditative-049-2: # Yile's Virus
   flavour: Have you tried turning it off and on?
@@ -4580,8 +4580,8 @@ meditative-095: # Call to Chaos (Meditative Edition)
       - Chaos reigns, folks!
   zh:
     name: 混沌召唤（冥想版）
-    base: 一个随机效果：将你的手牌融合为一张牌，并将它的1张复制置入你的手牌，这两张牌的法力值消耗均为(1)；将2张随机中国牌置入你的手牌，它们的法力值消耗为(1)；将2张随机至尊牌置入你的手牌，它们的法力值消耗为(1)；你的英雄获得3点护甲，并为其恢复3点生命值；召唤一个玉美人；召唤2张随机赞誉牌；弹回所有敌方永久物，然后削弱每张被弹回的牌；召唤一个中国魔像；在本局对战的剩余时间内，在你的每个回合开始时，施放一张随机混沌召唤；施放一张随机混沌召唤。
-    radiant: 三个不同的随机效果，按所列顺序结算：将你的手牌融合为一张牌，并将它的1张复制置入你的手牌，这两张牌的法力值消耗均为(1)；将2张随机中国牌置入你的手牌，它们的法力值消耗为(1)；将2张随机至尊牌置入你的手牌，它们的法力值消耗为(1)；你的英雄获得3点护甲，并为其恢复3点生命值；召唤一个玉美人；召唤2张随机赞誉牌；弹回所有敌方永久物，然后削弱每张被弹回的牌；召唤一个中国魔像；在本局对战的剩余时间内，在你的每个回合开始时，施放一张随机混沌召唤；施放一张随机混沌召唤。
+    base: 一个随机效果：将你的手牌融合为一张牌，并将它的1张复制置入你的手牌，这两张牌的法力值消耗均为(1)；将2张随机中国牌置入你的手牌，它们的法力值消耗为(0)；将2张随机至尊牌置入你的手牌；你的英雄获得10点护甲；召唤一个玉美人；召唤2张随机赞誉牌；弹回所有敌方永久物，然后削弱每张被弹回的牌；召唤一个中国魔像；在本局对战的剩余时间内，在你的每个回合开始时，施放一张随机混沌召唤；施放一张随机混沌召唤。
+    radiant: 三个不同的随机效果，按所列顺序结算：将你的手牌融合为一张牌，并将它的1张复制置入你的手牌，这两张牌的法力值消耗均为(1)；将2张随机中国牌置入你的手牌，它们的法力值消耗为(0)；将2张随机至尊牌置入你的手牌；你的英雄获得10点护甲；召唤一个玉美人；召唤2张随机赞誉牌；弹回所有敌方永久物，然后削弱每张被弹回的牌；召唤一个中国魔像；在本局对战的剩余时间内，在你的每个回合开始时，施放一张随机混沌召唤；施放一张随机混沌召唤。
 meditative-095-1: # CN Golem
   flavour: Assembled overnight, smashing by noon.
   voice:
@@ -4895,8 +4895,8 @@ meditativeplus-009: # Magic Amplifier
     cast: Volume up. Everyone gets louder magic.
   zh:
     name: 魔法增幅器
-    base: "光环：双方玩家拥有法术伤害+{spellDamage}。\n加码(+1)：此牌还拥有“战吼：将一张随机的造成伤害的法术或场地法术置入你的手牌。”"
-    radiant: "光环：双方玩家拥有法术伤害+{spellDamage}。\n加码(+1)：此牌还拥有“战吼：将一张随机的造成伤害的光辉法术或场地法术置入你的手牌。”"
+    base: "光环：双方玩家拥有法术伤害+{spellDamage}。\n加码(+2)：此牌还拥有“战吼：将一张随机的造成伤害的法术或场地法术置入你的手牌。”"
+    radiant: "光环：双方玩家拥有法术伤害+{spellDamage}。\n加码(+2)：此牌还拥有“战吼：将一张随机的造成伤害的光辉法术或场地法术置入你的手牌。”"
 meditativeplus-010: # Medina Grifter
   flavour: Your pockets were empty when he arrived. Funny, that.
   voice:
@@ -5545,8 +5545,8 @@ stinkyscape-026: # ZolarKeth
       - Grade me kindly.
   zh:
     name: ZolarKeth
-    base: "献祭2\n战吼：抉择：召唤一个大学；或此单位获得“回合结束时：随机召唤一个星舰部件。”"
-    radiant: "献祭2\n战吼：抉择：召唤一个光辉大学；或此单位获得“回合结束时：随机召唤一个光辉星舰部件。”"
+    base: "献祭2\n战吼：抉择：召唤一个大学；或此单位获得“回合结束时：随机召唤两个星舰部件。”"
+    radiant: "献祭2\n战吼：抉择：召唤一个光辉大学；或此单位获得“回合结束时：随机召唤两个光辉星舰部件。”"
 stinkyscape-027: # Drone Core I
   flavour: The cheapest core on the market. It eats a card, but the drone works fine.
   voice:
@@ -5954,7 +5954,7 @@ stinkyscape-061: # Flak mk5
   zh:
     name: 高射炮mk5
     base: "幸运2，星舰部件\n激活：对每个敌方单位造成随机{least}到{most}点伤害，重复两次。"
-    radiant: "幸运4，星舰部件\n激活3：对每个敌方单位造成随机{least}到{most}点伤害，重复两次。"
+    radiant: "幸运4，星舰部件\n激活3：对每个敌方单位造成随机{least}到{most}点伤害，重复三次。"
 stinkyscape-062: # Miner mk1
   flavour: Pocket-sized, solar-powered, and convinced every rock is worth something.
   voice:
@@ -6181,8 +6181,8 @@ stinkyscape-079: # Orca
     hurt: Thick hide. Ow.
   zh:
     name: 虎鲸
-    base: "飞行\n战吼：从2张采矿机中选择一张，装备到此单位上。\n加码(+1)：提供的采矿机为光辉。"
-    radiant: "飞行\n战吼：从2张采矿机中选择一张，装备到此单位上，重复两次。\n加码(+1)：提供的采矿机为光辉。"
+    base: "飞行\n战吼：从2张采矿机中选择一张，装备到此单位上。\n加码(+2)：提供的采矿机为光辉。"
+    radiant: "飞行\n战吼：从2张采矿机中选择一张，装备到此单位上，重复两次。\n加码(+2)：提供的采矿机为光辉。"
 stinkyscape-080: # Galaxy
   flavour: A flagship with a mine shaft in its belly and a stock market in its bridge.
   voice:
@@ -6455,7 +6455,7 @@ stinkyscape-101: # Overdrive Module
     name: 超载模块
     base: 易碎2，星舰部件，复生
     radiant: 易碎4，星舰部件，复生
-stinkyscape-102: # Book of Nono-Words
+stinkyscape-102: # Book of No-No Words
   flavour: A pocket dictionary of things you must never say, sorted by how much they hurt.
   voice:
     cast:
@@ -6777,8 +6777,8 @@ stinkyscape-128: # Jlockeed's Yamato Cannon
     hit: Direct hit, Captain!
   zh:
     name: Jlockeed的大和炮
-    base: "远程，顺劈\n加码(+1)：星舰部件。"
-    radiant: "突袭，远程，顺劈\n加码(+1)：星舰部件。"
+    base: "突袭，远程，顺劈\n加码(+1)：星舰部件，+1攻击力。"
+    radiant: "突袭，远程，穿透，顺劈\n加码(+1)：星舰部件，+4攻击力。"
 stinkyscape-129: # Jlockeed's Missile Pod
   flavour: Small enough to bolt onto anything. Loud enough to wake the whole sector.
   voice:
@@ -6788,8 +6788,8 @@ stinkyscape-129: # Jlockeed's Missile Pod
     endOfTurn: Volley inbound!
   zh:
     name: Jlockeed的导弹舱
-    base: "回合结束时：造成等同于此单位攻击力的伤害，随机分配到所有敌人身上。\n加码(+2)：星舰部件。"
-    radiant: "回合结束时：造成等同于此单位攻击力两倍的伤害，随机分配到所有敌人身上。\n加码(+2)：星舰部件。"
+    base: "回合结束时：造成等同于此单位攻击力的伤害，随机分配到所有敌人身上。\n加码(+1)：星舰部件。"
+    radiant: "回合结束时：造成等同于此单位攻击力两倍的伤害，随机分配到所有敌人身上。\n加码(+1)：星舰部件。"
 stinkyscape-130: # Jlockeed's Starship Retrofitting Program
   flavour: New fins, new paint, the same invoice. Now with a launch clause.
   voice:
@@ -7087,8 +7087,8 @@ stinkyscape-150: # Call to Chaos (Stinky Edition)
       - Stink of destiny!
   zh:
     name: 混沌召唤（臭臭版）
-    base: 一个随机效果：将一张光辉阵营：伦理会和一张光辉阵营：先锋联盟置入你的手牌；将一位非常时髦的小伙和一张北极堡垒置入你的手牌，它们的法力值消耗为(0)；将3张随机任务或胜利条件场地法术召唤到你的后场；将一张随机赞誉臭臭星景单位牌置入你的手牌，并复原等同于其法力值消耗的法力值；将所有敌方单位切换为攻击表示并冻结它们；用随机人类臭臭星景单位填满你的单位区；迷惑所有敌方单位；在本局对战的剩余时间内，每当一张赞誉牌死亡时，其控制者施放一张随机混沌召唤；召唤一个臭臭星景魔像；施放一张随机混沌召唤。
-    radiant: 三个不同的随机效果，按所列顺序结算：将一张光辉阵营：伦理会和一张光辉阵营：先锋联盟置入你的手牌；将一位非常时髦的小伙和一张北极堡垒置入你的手牌，它们的法力值消耗为(0)；将3张随机任务或胜利条件场地法术召唤到你的后场；将一张随机赞誉臭臭星景单位牌置入你的手牌，并复原等同于其法力值消耗的法力值；将所有敌方单位切换为攻击表示并冻结它们；用随机人类臭臭星景单位填满你的单位区；迷惑所有敌方单位；在本局对战的剩余时间内，每当一张赞誉牌死亡时，其控制者施放一张随机混沌召唤；召唤一个臭臭星景魔像；施放一张随机混沌召唤。
+    base: 一个随机效果：将一张光辉阵营：伦理会和一张光辉阵营：先锋联盟置入你的手牌；召唤一位非常时髦的小伙，并将一张北极堡垒置入你的手牌；将3张随机任务或胜利条件场地法术召唤到你的后场；将一张随机赞誉臭臭星景单位牌置入你的手牌，并复原等同于其法力值消耗的法力值；将所有敌方单位切换为攻击表示并冻结它们；召唤5个随机人类臭臭星景单位；迷惑所有敌方单位；召唤两个Siva 1；在本局对战的剩余时间内，每当一张由你控制的赞誉牌死亡时，施放一张随机混沌召唤；召唤一个臭臭星景魔像；施放一张随机混沌召唤。
+    radiant: 三个不同的随机效果，按所列顺序结算：将一张光辉阵营：伦理会和一张光辉阵营：先锋联盟置入你的手牌；召唤一位非常时髦的小伙，并将一张北极堡垒置入你的手牌；将3张随机任务或胜利条件场地法术召唤到你的后场；将一张随机赞誉臭臭星景单位牌置入你的手牌，并复原等同于其法力值消耗的法力值；将所有敌方单位切换为攻击表示并冻结它们；召唤5个随机人类臭臭星景单位；迷惑所有敌方单位；召唤两个Siva 1；在本局对战的剩余时间内，每当一张由你控制的赞誉牌死亡时，施放一张随机混沌召唤；召唤一个臭臭星景魔像；施放一张随机混沌召唤。
 stinkyscape-150-1: # Stinkyscape Golem
   flavour: Built from whatever the stars left lying around, and it smells like it.
   voice:
@@ -7109,8 +7109,8 @@ stinkyscape-151: # Call to Chaos (Scape Edition)
       - Spin the galaxy!
   zh:
     name: 混沌召唤（星景版）
-    base: 一个随机效果：将你这一侧的场面替换为一个随机异常，十种中任意一种；召唤2个无人护卫舰；召唤无人战列舰；从核心系统、安全系统、不安全系统和狂野系统中随机施放2张不同的牌；将3张随机星舰部件牌置入你的手牌，它们的法力值消耗为(0)；在你的每个单位区召唤一个无人截击机，堆叠在其中已有的单位之上；将3张随机星舰部件牌融合进你的休眠星舰，然后将其发射；将2张随机光辉武器牌置入你的手牌，它们的法力值消耗为(0)；在本局对战的剩余时间内，市场每回合都会以20信用点向你出售一张混沌召唤；施放一张随机混沌召唤。
-    radiant: 三个不同的随机效果，按所列顺序结算：将你这一侧的场面替换为一个随机异常，十种中任意一种；召唤2个无人护卫舰；召唤无人战列舰；从核心系统、安全系统、不安全系统和狂野系统中随机施放2张不同的牌；将3张随机星舰部件牌置入你的手牌，它们的法力值消耗为(0)；在你的每个单位区召唤一个无人截击机，堆叠在其中已有的单位之上；将3张随机星舰部件牌融合进你的休眠星舰，然后将其发射；将2张随机光辉武器牌置入你的手牌，它们的法力值消耗为(0)；在本局对战的剩余时间内，市场每回合都会以20信用点向你出售一张混沌召唤；施放一张随机混沌召唤。
+    base: 一个随机效果：将你这一侧的场面替换为一个随机异常，十种中任意一种；召唤1个无人护卫舰和2个无人截击机；放逐你的场上，然后召唤无人战列舰；从核心系统、安全系统、不安全系统和狂野系统中随机施放2张不同的光辉牌；将3张随机星舰部件牌置入你的手牌，它们的法力值消耗为(0)；在你的每个单位区和后场区召唤一个无人截击机，堆叠在其中已有的牌之上；将2张随机星舰部件牌融合进你的休眠星舰，然后将其发射；将3张随机武器牌置入你的手牌，它们的法力值消耗为(0)；在本局对战的剩余时间内，市场每回合都会以20信用点向你出售一张混沌召唤，并且在你的每个回合开始时，你获得20信用点；施放一张随机混沌召唤。
+    radiant: 三个不同的随机效果，按所列顺序结算：将你这一侧的场面替换为一个随机异常，十种中任意一种；召唤1个无人护卫舰和2个无人截击机；放逐你的场上，然后召唤无人战列舰；从核心系统、安全系统、不安全系统和狂野系统中随机施放2张不同的光辉牌；将3张随机星舰部件牌置入你的手牌，它们的法力值消耗为(0)；在你的每个单位区和后场区召唤一个无人截击机，堆叠在其中已有的牌之上；将2张随机星舰部件牌融合进你的休眠星舰，然后将其发射；将3张随机武器牌置入你的手牌，它们的法力值消耗为(0)；在本局对战的剩余时间内，市场每回合都会以20信用点向你出售一张混沌召唤，并且在你的每个回合开始时，你获得20信用点；施放一张随机混沌召唤。
 stinkyscape-152: # Sanctum
   flavour: Nothing in here is ever truly finished.
   voice:
@@ -8001,8 +8001,8 @@ traininggrounds-039: # Call to Chaos (Training-Grounds Edition)
       - Chaos, class edition!
   zh:
     name: 混沌召唤（训练场版）
-    base: 一个随机效果：召唤2个突袭衍生物，然后使你场上、手牌中和牌库中的单位获得嘲讽和圣盾；用高兹曼游戏设计填满你的手牌，并复原2点法力值；将3张随机训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得2点法力值；获得4点法力值并抽2张牌；召唤3个随机训练场永久物；将2张随机光辉训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得1点法力值；召唤2个突袭衍生物，并在本局对战的剩余时间内使你的单位拥有突袭、践踏和穿透；召唤一个训练场魔像；在本局对战的剩余时间内，你的每个回合开始时，将一张随机混沌召唤置入你的手牌；施放一张随机混沌召唤。
-    radiant: 三个不同的随机效果，按所列顺序结算：召唤2个突袭衍生物，然后使你场上、手牌中和牌库中的单位获得嘲讽和圣盾；用高兹曼游戏设计填满你的手牌，并复原2点法力值；将3张随机训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得2点法力值；获得4点法力值并抽2张牌；召唤3个随机训练场永久物；将2张随机光辉训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得1点法力值；召唤2个突袭衍生物，并在本局对战的剩余时间内使你的单位拥有突袭、践踏和穿透；召唤一个训练场魔像；在本局对战的剩余时间内，你的每个回合开始时，将一张随机混沌召唤置入你的手牌；施放一张随机混沌召唤。
+    base: 一个随机效果：召唤2个突袭衍生物，然后使你场上、手牌中和牌库中的单位获得嘲讽和圣盾；用高兹曼游戏设计填满你的手牌，并复原2点法力值；将3张随机训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得2点法力值；获得4点法力值并抽2张牌；召唤3个随机训练场永久物；将2张随机光辉训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得1点法力值；召唤3个突袭衍生物，并在本局对战的剩余时间内使你的单位拥有突袭和穿透；召唤一个训练场魔像；在本局对战的剩余时间内，你的每个回合开始时，将一张随机光辉混沌召唤置入你的手牌；施放一张随机混沌召唤。
+    radiant: 三个不同的随机效果，按所列顺序结算：召唤2个突袭衍生物，然后使你场上、手牌中和牌库中的单位获得嘲讽和圣盾；用高兹曼游戏设计填满你的手牌，并复原2点法力值；将3张随机训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得2点法力值；获得4点法力值并抽2张牌；召唤3个随机训练场永久物；将2张随机光辉训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得1点法力值；召唤3个突袭衍生物，并在本局对战的剩余时间内使你的单位拥有突袭和穿透；召唤一个训练场魔像；在本局对战的剩余时间内，你的每个回合开始时，将一张随机光辉混沌召唤置入你的手牌；施放一张随机混沌召唤。
 traininggrounds-039-1: # Training-Grounds Golem
   flavour: Built to be hit in training. Nobody told it to stop hitting back.
   voice:
@@ -8968,8 +8968,8 @@ stinkyscapeplus-064: # Surge Wall
     endOfTurn: Feel the hum.
   zh:
     name: 浪涌墙
-    base: "无法攻击，嘲讽\n回合结束时：对所有敌人造成{damage}点伤害。\n加码(+3)：改为对所有敌人造成{embiggenedDamage}点伤害。巨型，0/24。"
-    radiant: "无法攻击，嘲讽\n回合结束时：对所有敌人造成{damage}点伤害。\n加码(+3)：改为对所有敌人造成{embiggenedDamage}点伤害。巨型，0/48。"
+    base: "无法攻击，嘲讽\n回合结束时：对所有敌人造成{damage}点伤害。\n加码(+3)：改为对所有敌人造成{embiggenedDamage}点伤害。巨型，0/20。"
+    radiant: "无法攻击，嘲讽\n回合结束时：对所有敌人造成{damage}点伤害。\n加码(+3)：改为对所有敌人造成{embiggenedDamage}点伤害。巨型，0/40。"
 stinkyscapeplus-065: # Thorium Wall
   flavour: Dense, warm and unbothered. Practically a landlord.
   voice:
@@ -8980,8 +8980,8 @@ stinkyscapeplus-065: # Thorium Wall
     death: Cracked at last.
   zh:
     name: 钍墙
-    base: "无法攻击，嘲讽\n加码(+3)：巨型，0/40。"
-    radiant: "无法攻击，嘲讽，护甲2\n加码(+3)：巨型，0/80。"
+    base: "无法攻击，嘲讽，护甲1\n加码(+3)：巨型，0/40，护甲4。"
+    radiant: "无法攻击，嘲讽，护甲2\n加码(+3)：巨型，0/80，护甲8。"
 stinkyscapeplus-066: # Plastanium Wall
   flavour: Built from a material nobody can pronounce and nobody can dent.
   voice:
@@ -8991,8 +8991,8 @@ stinkyscapeplus-066: # Plastanium Wall
     endOfTurn: Still undented.
   zh:
     name: 塑钢墙
-    base: "无法攻击，嘲讽\n回合结束时：获得圣盾。\n加码(+3)：巨型，0/16。"
-    radiant: "无法攻击，嘲讽，护甲2\n回合结束时：获得圣盾。\n加码(+3)：巨型，0/32。"
+    base: "无法攻击，嘲讽\n回合结束时：获得圣盾。\n加码(+3)：巨型，0/16。每当此单位在一次攻击中存活下来时，它获得圣盾。"
+    radiant: "无法攻击，嘲讽，护甲2\n回合结束时：获得圣盾。\n加码(+3)：巨型，0/32。每当此单位在一次攻击中存活下来时，它获得圣盾。"
 stinkyscapeplus-067: # Phase Wall
   flavour: Sometimes there. Sometimes not. Always smug about it.
   voice:
@@ -9003,8 +9003,8 @@ stinkyscapeplus-067: # Phase Wall
     death: Phased out, finally.
   zh:
     name: 相位墙
-    base: "不可变，法术免疫，无法攻击，嘲讽\n加码(+3)：巨型，0/24。"
-    radiant: "不可变，法术免疫，无法攻击，嘲讽，护甲2\n加码(+3)：巨型，0/48。"
+    base: "不可变，法术免疫，无法攻击，嘲讽\n加码(+3)：巨型，4/20。"
+    radiant: "不可变，法术免疫，无法攻击，嘲讽，护甲2\n加码(+3)：巨型，8/40。"
 stinkyscapeplus-068: # Shadiris Visions
   flavour: She sees your future and, frankly, she would pick a different deck.
   voice:
@@ -9368,8 +9368,8 @@ stinkyscapeplus-096: # Open Enrollment
       - Doors wide open!
   zh:
     name: 开放招生
-    base: "将你的手牌填满随机F级牌，若无则为D级牌。\n加码(+2)：它们的法力值消耗减少(1)点。"
-    radiant: "将你的手牌填满随机光辉F级牌，若无则为D级牌。\n加码(+2)：它们的法力值消耗为(0)。"
+    base: "将你的手牌填满随机F级牌，若无则为D级牌。\n加码(+3)：它们的法力值消耗减少(1)点。"
+    radiant: "将你的手牌填满随机光辉F级牌，若无则为D级牌。\n加码(+3)：它们的法力值消耗为(0)。"
 stinkyscapeplus-097: # Selective Enrollment
   flavour: The waiting list is a rumour and the interview is a fight.
   voice:
@@ -9924,8 +9924,8 @@ stinkyscapeplus-139: # Operation Omega
       - Final slide, people.
   zh:
     name: "Ω行动"
-    base: "将{automa}张自动机-Ω牌置入你的手牌。\n加码(+2)：它们没有献祭消耗。"
-    radiant: "将{automa}张光辉自动机-Ω牌置入你的手牌。\n加码(+2)：它们没有献祭消耗。"
+    base: "将{automa}张自动机-Ω牌置入你的手牌。\n加码(+2)：它们的献祭消耗减少1。"
+    radiant: "将{automa}张光辉自动机-Ω牌置入你的手牌。\n加码(+2)：它们的献祭消耗减少1。"
 stinkyscapeplus-140: # Automa Reintegration Plan
   flavour: The robots are back in the building, and HR insists it was a voluntary return.
   voice:
@@ -9956,8 +9956,8 @@ stinkyscapeplus-142: # Call to Chaos (Mindustrial-Swarm Edition)
       - Who knows? Not me!
   zh:
     name: 混沌召唤（智工虫群版）
-    base: 一个随机效果：将{card}张随机回形针牌置入你的手牌，它们的法力值消耗为(0)，回复2点法力值；将{card2}张随机已进化的虫群牌置入你的手牌，它们的法力值消耗为(0)；召唤2个随机光辉单位，使其获得巨型；召唤或施放{card3}张随机Jlockeed牌；将{card4}张随机终点牌置入你的手牌，回复{replenish}点法力值；将巨毒蛛置入你的手牌，其法力值消耗为({toxopidCost})；对所有敌人施加毒素{toxic}和燃烧{burn}；在本局对战的剩余时间内，每当你发射一艘星舰时，施放一张随机混沌召唤并召唤一把随机法力值消耗为(2)的武器；召唤一个智工魔像和一个虫群魔像；施放一张随机混沌召唤。
-    radiant: 三个不同的随机效果，按所列顺序结算：将{card}张随机回形针牌置入你的手牌，它们的法力值消耗为(0)，回复2点法力值；将{card2}张随机已进化的虫群牌置入你的手牌，它们的法力值消耗为(0)；召唤2个随机光辉单位，使其获得巨型；召唤或施放{card3}张随机Jlockeed牌；将{card4}张随机终点牌置入你的手牌，回复{replenish}点法力值；将巨毒蛛置入你的手牌，其法力值消耗为({toxopidCost})；对所有敌人施加毒素{toxic}和燃烧{burn}；在本局对战的剩余时间内，每当你发射一艘星舰时，施放一张随机混沌召唤并召唤一把随机法力值消耗为(2)的武器；召唤一个智工魔像和一个虫群魔像；施放一张随机混沌召唤。
+    base: 一个随机效果：将{card}张随机回形针牌置入你的手牌，它们的法力值消耗为(0)，回复2点法力值；将{card2}张随机已进化的虫群牌置入你的手牌，它们的法力值消耗为(0)；召唤2个法力值消耗为(3)或以上的随机光辉单位，使其获得巨型；召唤或施放{card3}张随机Jlockeed牌；将{card4}张随机终点牌置入你的手牌，回复{replenish}点法力值；将巨毒蛛置入你的手牌，其法力值消耗为({toxopidCost})；对所有敌人施加毒素{toxic}和燃烧{burn}；在本局对战的剩余时间内，每当你发射一艘星舰时，施放一张随机混沌召唤并召唤一把随机法力值消耗为(2)的武器；召唤一个智工魔像和一个虫群魔像；施放一张随机混沌召唤。
+    radiant: 三个不同的随机效果，按所列顺序结算：将{card}张随机回形针牌置入你的手牌，它们的法力值消耗为(0)，回复2点法力值；将{card2}张随机已进化的虫群牌置入你的手牌，它们的法力值消耗为(0)；召唤2个法力值消耗为(3)或以上的随机光辉单位，使其获得巨型；召唤或施放{card3}张随机Jlockeed牌；将{card4}张随机终点牌置入你的手牌，回复{replenish}点法力值；将巨毒蛛置入你的手牌，其法力值消耗为({toxopidCost})；对所有敌人施加毒素{toxic}和燃烧{burn}；在本局对战的剩余时间内，每当你发射一艘星舰时，施放一张随机混沌召唤并召唤一把随机法力值消耗为(2)的武器；召唤一个智工魔像和一个虫群魔像；施放一张随机混沌召唤。
 stinkyscapeplus-142-1: # Mindustrial Golem
   flavour: Built by committee, so it walks in three directions at once.
   voice:
@@ -11133,8 +11133,8 @@ felinorsvshumans-060-2: # Tools of Cremation
     cast: Behold the tools of cremation
   zh:
     name: 火化之具
-    base: 在你打出你手牌中最左侧的牌后，使你墓地中的{cards}张随机牌获得闪回。
-    radiant: 在你打出你手牌中最左侧的牌后，使你墓地中的{cards}张随机牌获得闪回。
+    base: 在你打出你手牌中最左侧的牌后，使你墓地中的{cards}张随机牌获得闪回，并强化它们。
+    radiant: 在你打出你手牌中最左侧的牌后，使你墓地中的{cards}张随机牌获得闪回，并强化它们。
 felinorsvshumans-061: # Devolve
   flavour: Evolution, run backwards and much faster than anyone expected.
   voice:
@@ -11473,8 +11473,8 @@ felinorsvshumans-091: # KY's Log Exp of the FFT
     cast: Transform, log, root. Simple.
   zh:
     name: KY的FFT对数指数
-    base: 对一个敌人造成X√(log₂X)点伤害，向下取整。如果X是2的幂，改为对每个敌人造成该伤害。
-    radiant: X向上取整为2的幂，至少为2。对每个敌人造成X√(log₂X)点伤害，向下取整。
+    base: 对一个敌人造成X√(log₂X)点伤害，向下取整。如果X是2的幂，它具有顺劈。
+    radiant: X向上取整为2的幂，至少为2。对一个敌人造成X√(log₂X)点伤害，向下取整，具有顺劈。
     previews:
       X√(log₂X): X√(log₂X)
 felinorsvshumans-092: # KY's Patented Log 2 Utility
@@ -11579,8 +11579,8 @@ felinorsvshumans-100: # Call to Chaos (Felinors vs. Humans Edition)
     cast: Claws or crowns? Roll the dice!
   zh:
     name: 混沌召唤（猫族大战人类版）
-    base: 一个随机效果：召唤{felinors}个具有亡语或复生的随机猫族；召唤{humans}个具有光环的随机人类；使场上、对手手牌和对手牌库中的敌方单位获得脆弱；施放{plagiarized}张随机抄袭牌；用随机光辉猫族填满你的单位区，并用随机人类填满你对手的单位区；用随机光辉人类填满你的单位区，并用随机猫族填满你对手的单位区；使对手手牌、牌库和墓地中的敌方单位和场地法术获得巨型；召唤一个光辉混沌召唤自动售货机；召唤一个猫族魔像和一个人类魔像；施放一张随机混沌召唤。
-    radiant: 三个不同的随机效果，按所列顺序结算：召唤{felinors}个具有亡语或复生的随机猫族；召唤{humans}个具有光环的随机人类；使场上、对手手牌和对手牌库中的敌方单位获得脆弱；施放{plagiarized}张随机抄袭牌；用随机光辉猫族填满你的单位区，并用随机人类填满你对手的单位区；用随机光辉人类填满你的单位区，并用随机猫族填满你对手的单位区；使对手手牌、牌库和墓地中的敌方单位和场地法术获得巨型；召唤一个光辉混沌召唤自动售货机；召唤一个猫族魔像和一个人类魔像；施放一张随机混沌召唤。
+    base: 一个随机效果：召唤{felinors}个具有亡语或复生的随机猫族；召唤{humans}个具有光环的随机人类；使场上、对手手牌和对手牌库中的敌方单位获得脆弱；施放{plagiarized}张随机抄袭牌；用随机光辉猫族填满你的单位区，并用随机人类填满你对手的单位区；用随机光辉人类填满你的单位区，并用随机猫族填满你对手的单位区；在本局对战的剩余时间内，场上、对手手牌、牌库和墓地中的敌方单位和场地法术均为巨型；召唤一个耐久为{durability}的光辉混沌自动售货机；召唤一个猫族魔像和一个人类魔像；施放一张随机混沌召唤。
+    radiant: 三个不同的随机效果，按所列顺序结算：召唤{felinors}个具有亡语或复生的随机猫族；召唤{humans}个具有光环的随机人类；使场上、对手手牌和对手牌库中的敌方单位获得脆弱；施放{plagiarized}张随机抄袭牌；用随机光辉猫族填满你的单位区，并用随机人类填满你对手的单位区；用随机光辉人类填满你的单位区，并用随机猫族填满你对手的单位区；在本局对战的剩余时间内，场上、对手手牌、牌库和墓地中的敌方单位和场地法术均为巨型；召唤一个耐久为{durability}的光辉混沌自动售货机；召唤一个猫族魔像和一个人类魔像；施放一张随机混沌召唤。
 felinorsvshumans-100-1: # Felinor Golem
   flavour: Built from whiskers, yarn and grudges, it simply refuses to notice humans.
   voice:
@@ -11867,14 +11867,14 @@ felinorsvshumans-114: # Kethspiracy
     name: 凯斯阴谋论
     base: 使你场上、手牌中和牌库中的每张简单的人类和猫族牌获得星舰部件。
     radiant: 使你场上、手牌中和牌库中的每张简单的人类和猫族牌获得星舰部件。它们的法力值消耗减少({discount})点。
-felinorsvshumans-115: # Call to Chaos Vending Machine
+felinorsvshumans-115: # Chaos Vending Machine
   flavour: Insert coin, receive chaos. No refunds, no exchanges and no guarantees.
   voice:
     cast: Insert coin. Receive chaos!
   zh:
-    name: 混沌召唤自动售货机
+    name: 混沌自动售货机
     base: "耐久3\n激活：支付(2)以施放一张随机混沌召唤。"
-    radiant: "耐久3\n激活：施放一张随机混沌召唤。"
+    radiant: "耐久3\n激活：支付(2)以施放一张随机光辉混沌召唤。"
 felinorsvshumans-116: # Plagiarized: Spark Plug
   flavour: Boot log line 49. It sparked once, then filed for overtime.
   voice:
@@ -12378,7 +12378,7 @@ felinorsvshumans-171: # Plagiarized: Deep Crawler
   zh:
     name: 抄袭：深层爬虫
     base: 回合开始时：发现你的对手牌库中的一张牌。
-    radiant: 回合开始时：发现你的对手牌库中的一张牌，重复两次。
+    radiant: 回合开始时：发现你的对手牌库中的一张牌，重复三次。
 felinorsvshumans-172: # Plagiarized: Exponent
   flavour: Yesterday it was a two two. Compound interest disagrees.
   voice:

@@ -1,4 +1,4 @@
-//! S #102 Book of Nono-Words (SPEC §8.10 row S 102; §2.4, R65, R766, R1748003, R1848003).
+//! S #102 Book of No-No Words (SPEC §8.10 row S 102; §2.4, R65, R766, R1748003, R1848003).
 //! Four `add_to_hand` of S #99 in order, each with its `fixedX`: played for that X at exactly that price,
 //! which no modifier reaches (R65); a full hand burns the rest; a Bounce keeps the X, a graveyard drops it.
 
