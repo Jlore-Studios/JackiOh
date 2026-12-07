@@ -175,14 +175,19 @@ const RULING_BODY_MAX_BYTES: usize = 4 * 1024;
 /// them. Any but `Decision` is left out when it would be empty.
 const TEMPLATE_LABELS: &[&str] = &["Decision", "Why", "Covers", "Example", "Leaves alone"];
 
-/// The ruling notes not yet rewritten on the template, one file name a line (`R0113.md`), from the
-/// repository root; rule 10 leaves them alone. A batch removes the notes it rewrites, and the file goes
+/// The ruling notes not yet rewritten on the template, a line each holding the file name and the bytes
+/// its body had when listed (`R0113.md 1180`), from the repository root; rule 10 leaves them alone but
+/// for growth: a listed body may not pass the larger of those bytes and `RULING_BODY_MAX_BYTES`. A batch removes the notes it rewrites, and the file goes
 /// with the last one. With no file, no note is left alone.
 const UNREWRITTEN_PATH: &str = "crates/tools/ruling-notes-unrewritten.txt";
 
 /// The most notes `UNREWRITTEN_PATH` may list, so the list only shrinks (rule 15): a batch lowers it to
 /// what it leaves, and a new note is written on the template from the start.
 const UNREWRITTEN_MAX: usize = 2865;
+
+/// The newest ruling `UNREWRITTEN_PATH` may list: the highest id when it was written. A note numbered
+/// after it is new and is written on the template, so swapping a rewritten name for a new one fails too.
+const UNREWRITTEN_NEWEST: u64 = 5_770_000;
 
 /* notes */
 
@@ -1930,35 +1935,56 @@ fn off_template(path: &str, body: &str) -> Vec<String> {
 /// text: each ruling note it does not list that is off the template, each name it lists that is no
 /// note or is already on the template (stale: take it out), and a list longer than `UNREWRITTEN_MAX`.
 fn template_problems(texts: &[(String, String)], unrewritten: &str) -> Vec<String> {
-    let listed: Vec<&str> = unrewritten
-        .lines()
-        .map(str::trim)
-        .filter(|line| !line.is_empty())
-        .collect();
     let mut found = Vec::new();
+    // Each line is a note's file name and the bytes its body had when it was listed.
+    let mut listed: BTreeMap<&str, usize> = BTreeMap::new();
+    for line in unrewritten.lines().map(str::trim).filter(|line| !line.is_empty()) {
+        let (name, bytes) = line.split_once(' ').unwrap_or((line, ""));
+        let Ok(bytes) = bytes.trim().parse::<usize>() else {
+            found.push(format!(
+                "{UNREWRITTEN_PATH}: `{line}` is not `<note> <body bytes>` (R5324000)"
+            ));
+            continue;
+        };
+        if name
+            .strip_suffix(".md")
+            .and_then(ruling_number)
+            .is_none_or(|number| number > UNREWRITTEN_NEWEST)
+        {
+            found.push(format!(
+                "{UNREWRITTEN_PATH}: {name} is newer than the list (R{UNREWRITTEN_NEWEST}): a new note is written on the template, never listed (R5324000)"
+            ));
+        }
+        listed.insert(name, bytes);
+    }
     if listed.len() > UNREWRITTEN_MAX {
         found.push(format!(
             "{UNREWRITTEN_PATH}: {} notes, and it may list {UNREWRITTEN_MAX} at most: it only shrinks, so write a new note on the template (R5324000)",
             listed.len()
         ));
     }
-    let listed_set: BTreeSet<&str> = listed.iter().copied().collect();
     let mut notes: BTreeSet<&str> = BTreeSet::new();
     for (path, text) in texts {
         let Some(name) = path.strip_prefix("spec/rulings/") else {
             continue;
         };
         notes.insert(name);
-        let off = off_template(path, note_body(text));
-        if !listed_set.contains(name) {
-            found.extend(off);
-        } else if off.is_empty() {
-            found.push(format!(
+        let body = note_body(text);
+        let off = off_template(path, body);
+        match listed.get(name) {
+            None => found.extend(off),
+            Some(_) if off.is_empty() => found.push(format!(
                 "{UNREWRITTEN_PATH}: {name} is on the template now: take it off the list (R5324000)"
-            ));
+            )),
+            Some(&was) if body.len() > was.max(RULING_BODY_MAX_BYTES) => found.push(format!(
+                "{path}: its body grew to {} bytes, past {} (listed at {was}, the cap {RULING_BODY_MAX_BYTES}): rewrite it on the template and take it off the list (R5324000)",
+                body.len(),
+                was.max(RULING_BODY_MAX_BYTES)
+            )),
+            Some(_) => {}
         }
     }
-    for name in &listed {
+    for name in listed.keys() {
         if !notes.contains(name) {
             found.push(format!("{UNREWRITTEN_PATH}: {name} is no note in spec/rulings/"));
         }
@@ -2601,26 +2627,52 @@ mod tests {
         let old = [note("Nth empty draw deals N damage.\n")];
         let new = [note("**Decision.** Nth empty draw deals N damage.\n")];
         assert_eq!(template_problems(&old, "").len(), 1);
-        assert_eq!(template_problems(&old, "R0003.md\n"), Vec::<String>::new());
+        assert_eq!(template_problems(&old, "R0003.md 31\n"), Vec::<String>::new());
         assert_eq!(template_problems(&new, ""), Vec::<String>::new());
         assert_eq!(
-            template_problems(&new, "R0003.md\n"),
+            template_problems(&new, "R0003.md 31\n"),
             vec![format!(
                 "{UNREWRITTEN_PATH}: R0003.md is on the template now: take it off the list (R5324000)"
             )]
         );
         assert_eq!(
-            template_problems(&new, "R0004.md\n"),
+            template_problems(&new, "R0004.md 31\n"),
             vec![format!(
                 "{UNREWRITTEN_PATH}: R0004.md is no note in spec/rulings/"
             )]
         );
-        let grown: String = (0..=UNREWRITTEN_MAX).map(|n| format!("R{n:04}.md\n")).collect();
+        let grown: String = (0..=UNREWRITTEN_MAX).map(|n| format!("R{n:04}.md 1\n")).collect();
         assert!(
             template_problems(&old, &grown)[0].contains("it only shrinks"),
             "{:?}",
             template_problems(&old, &grown)[0]
         );
+
+        // A listed note may grow to the cap, or to its listed size when over it, and no further.
+        let long = |bytes: usize| [note(&"x".repeat(bytes))];
+        assert_eq!(
+            template_problems(&long(RULING_BODY_MAX_BYTES), "R0003.md 31\n"),
+            Vec::<String>::new()
+        );
+        let grew = template_problems(&long(RULING_BODY_MAX_BYTES + 1), "R0003.md 31\n");
+        assert_eq!(grew.len(), 1, "{grew:?}");
+        assert!(grew[0].contains("its body grew to 4097 bytes"), "{grew:?}");
+        assert_eq!(
+            template_problems(&long(9000), "R0003.md 9000\n"),
+            Vec::<String>::new()
+        );
+        assert_eq!(template_problems(&long(9001), "R0003.md 9000\n").len(), 1);
+        assert!(template_problems(&old, "R0003.md\n")[0].contains("is not `<note> <body bytes>`"));
+
+        // A note newer than the list is never listed, even in a rewritten note's place.
+        let newer = format!("R{}", UNREWRITTEN_NEWEST + 1);
+        let fresh = [(
+            format!("spec/rulings/{newer}.md"),
+            "---\nid: X\n---\nOld style.\n".to_string(),
+        )];
+        let refused = template_problems(&fresh, &format!("{newer}.md 11\n"));
+        assert_eq!(refused.len(), 1, "{refused:?}");
+        assert!(refused[0].contains("is newer than the list"), "{refused:?}");
 
         // `check` reads the list from the repository root.
         let root = passing_tree(&format!("jackioh-spec-template-{}", std::process::id()));
@@ -2632,7 +2684,7 @@ mod tests {
         fs::write(&rulings, text).unwrap();
         assert_eq!(problems(&root).unwrap().0.len(), 1);
         fs::create_dir_all(root.join("crates").join("tools")).unwrap();
-        fs::write(root.join(UNREWRITTEN_PATH), "R0003.md\n").unwrap();
+        fs::write(root.join(UNREWRITTEN_PATH), "R0003.md 43\n").unwrap();
         assert_eq!(problems(&root).unwrap().0, Vec::<String>::new());
         let _ = fs::remove_dir_all(&root);
     }

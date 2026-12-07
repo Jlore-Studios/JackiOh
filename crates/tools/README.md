@@ -97,7 +97,8 @@ marker in the notes of §2 to §10, a `(ruling)` or a `Ruling:`, links its rulin
 before its sentence ends (REVIEW A2.3, #2048); and every ruling note's body is on the template
 (`**Decision.**` first, then any of `**Why.**`, `**Covers.**`, `**Example.**`, `**Leaves alone.**` in
 that order) and at most `RULING_BODY_MAX_BYTES` (4 KB), but the notes `ruling-notes-unrewritten.txt`
-lists, a list that only shrinks: it holds `UNREWRITTEN_MAX` notes at most, and a name on it that is
-already on the template, or is no note, fails (R5324000). It reads ids, file names, test names and the
+lists (each with its body's bytes, past which, or past the cap if larger, it may not grow), a list
+that only shrinks: it holds `UNREWRITTEN_MAX` notes at most, none after `UNREWRITTEN_NEWEST`, and a
+name on it that is already on the template, or is no note, fails (R5324000). It reads ids, file names, test names and the
 references in `cards`, and of the wording only those two phrases, the ruling markers and the
 template's labels.

@@ -26,7 +26,8 @@ is the only source of rules, cards and engine design. Re-read the spec section a
 before changing code. The rules people most often miss:
 
 - A rules decision the spec does not make follows Hearthstone semantics and gets a new ruling: a
-  note `spec/rulings/R<nnnn>.md` with the next free number, a test named after it (`fn r<n>_…` in
+  note `spec/rulings/R<nnnn>.md` with the next free number, its body on the template of `spec/README.md`'s
+  Note format (`**Decision.**` first, 4 KB at most; R5324000), a test named after it (`fn r<n>_…` in
   Rust, `it("R<n> …")` in the web's TypeScript) listed in the note's `proven_in`, and its §11
   paragraph in `spec/pending/<issue>.md`, never at the end of `spec/11-rulings.md`; never run
   `cargo jackioh spec index`, which a daily job does on `main` (CLAUDE.md rule 3; `spec/README.md`,
