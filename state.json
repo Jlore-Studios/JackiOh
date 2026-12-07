@@ -9745,15 +9745,8 @@
       "taken_asks": []
     },
     "5781": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47886540248",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-07T18:24:46Z",
-        "until": "2026-12-07T18:54:46Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -9765,10 +9758,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: I'll start by reading REVIEW.md and finding who cites it.\n- Bash: {\"command\": \"wc -l REVIEW.md && grep -nE 'BUILD M[0-9]|milestone|Milestone|paste-in|paste in' REVIEW.md CLAUDE.md\"}\n- Bash: {\"command\": \"grep -rnE 'REVIEW(\\\\.md)?' --include='*.rs' --include='*.ts' --include='*.tsx' --include='*.go' --include='*.py' --include='*.sh' --include='*.toml' --include='*.json' crates apps e2e sc\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5781/REVIEW.md\"}\n- Bash: {\"command\": \"sed -n 60,100p CLAUDE.md\"}\n- Bash: {\"command\": \"grep -rnIE 'paste-in|paste in|milestone' --exclude-dir=node_modules --exclude-dir=target --exclude-dir=.git . 2>/dev/null | grep -vE '^\\\\./(spec/history|spec/rulings|crates/cards/patches\u2026\n- Bash: {\"command\": \"grep -rnIE 'REVIEW\\\\.md|REVIEW (A|B)[0-9]|REVIEW, |REVIEW Part|REVIEW Part' --exclude-dir=node_modules --exclude-dir=target --exclude-dir=.git . 2>/dev/null | grep -vE '^\\\\./(spec/histor\u2026\n- Bash: {\"command\": \"grep -rnoE '\\\\bB[0-9]+(\\\\.[0-9]+)? ?(E[0-9]+|rule [0-9]+)?|A2\\\\.[0-9]+' crates/ --include='*.rs' --include='*.md' --include='*.toml' | grep -vE 'patches\\\\.json' | awk -F: '{print $3}' | \u2026\n- Bash: {\"command\": \"grep -rnE 'B5 E21|B3\\\\.2 rule 8|B3\\\\.2' --exclude-dir=node_modules --exclude-dir=target --exclude-dir=.git . 2>/dev/null | cut -c1-260 | head\"}\n- Bash: {\"command\": \"grep -rnE 'B3\\\\.2 rule|B5 E21' spec/*.md BUILD.md docs/*.md 2>/dev/null | cut -c1-240 | head -8; echo ---; grep -rnE 'B[0-9]\\\\.[0-9]|\\\\bB[0-9]\\\\b' crates/tools/src/spec.rs | cut -c1-200 \u2026\n- Bash: {\"command\": \"sed -n 225,240p apps/web/src/net/ci-scope.test.ts; sed -n 470,482p apps/web/src/net/ci-scope.test.ts; sed -n 428,460p scripts/ci-scope.sh\"}\n- Bash: {\"command\": \"grep -rnIlE 'CLAUDE\\\\.md' --include='*.rs' --include='*.ts' --include='*.go' --include='*.py' --include='*.sh' crates apps e2e scripts bot 2>/dev/null | grep -v node_modules | head -30\"}\n- Bash: {\"command\": \"grep -rnE 'rule 8\\\\b|[Rr]ule 8[^0-9]' --exclude-dir=node_modules --exclude-dir=target --exclude-dir=.git --include='*.md' --include='*.rs' --include='*.ts' --include='*.go' --include='*.\u2026\n- Bash: {\"command\": \"grep -nE 'CLAUDE\\\\.md' crates/tools/tests/acceptance.rs crates/tools/src/spec.rs crates/tools/src/patches.rs | cut -c1-240 | head -30; echo ---; grep -rnE 'CLAUDE\\\\.md|REVIEW' bot/go/*.g\u2026\n- Bash: {\"command\": \"grep -nE 'tier:major|tier:minor|tier:' docs/issues-and-patches.md | cut -c1-260 | head -20; grep -n 'History' BUILD.md | head -5; sed -n 1,30p BUILD.md | cut -c1-200\"}\n- Bash: {\"command\": \"grep -nE '^#{1,4} |^\\\\| M[0-9]+-T[0-9]+' BUILD.md | cut -c1-170 | head -90; ls docs/v0.3.0/ | head\"}\n- Bash: {\"command\": \"sed -n 215,232p BUILD.md | cut -c1-700; sed -n 247,250p BUILD.md | cut -c1-600; sed -n 282,300p BUILD.md | cut -c1-400\"}\n- Bash: {\"command\": \"sed -n 231,246p BUILD.md | cut -c1-500; grep -n 'M4-T4\\\\|M4-T1' BUILD.md | cut -c1-200 | head; grep -n 'M[0-9]-T[0-9]' docs/v0.3.0/*.md | cut -c1-160 | head\"}\n- Bash: {\"command\": \"ls crates/engine/tests/ crates/engine/tests/rules | head -80; grep -rlE 'nonce' crates/engine/tests crates/server/tests 2>/dev/null | head; \"}\n- Bash: {\"command\": \"ls e2e e2e/cypress/e2e | head -70; grep -n -iE 'spec' e2e/README.md | head -20; ls crates/engine/src/subsystems/ | head -40\"}\n- Bash: {\"command\": \"git show --stat --format='%s' c279137907 | head -20; git show --stat --format='%s' 9329c6ad1a | head -12; grep -nE '\\\\bM[0-9]+(-T[0-9]+)?\\\\b' REVIEW.md | cut -c1-80; grep -n 'BUILD' REVI\u2026\n- Bash: {\"command\": \"sed -n 40,60p docs/issues-and-patches.md | cut -c1-240; sed -n 150,160p docs/issues-and-patches.md | cut -c1-260; ls crates/cards/patches/pending 2>/dev/null | head\"}\n- Bash: {\"command\": \"grep -n 'golden' crates/tools/README.md | head -5; sed -n 67p REVIEW.md; sed -n 88p REVIEW.md\"}\n- Bash: {\"command\": \"grep -nE 'prettier|markdownlint|remark' package.json apps/web/package.json 2>/dev/null | head -3; ls .github/workflows | head -30; grep -rn 'REVIEW.md\\\\|CLAUDE.md' .github/workflows/*.ym\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5781/.bot-plan.md\", \"content\": \"# Draft plan #5781 (planner notes)\\n\\nFound: only REVIEW.md and CLAUDE.md (rule 8, lines 76-77) change. No code/test/w\u2026\n- said: **Goal.** Rule 8 of `CLAUDE.md` binds only what is still true: before a set ships (`tier:major`), a separate session runs `REVIEW.md` and its report is attached to the pull request. The words \"milestone\" and \"paste-in prompt\" are gone, and the rule keeps its number. `REVIEW.md` loses its milestone \u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-07T18:05:34Z",
       "owner_why": "it plans it",
@@ -9781,9 +9773,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-07T17:57:01Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "47886540248",
+      "run_id": "pending:4e90cf23-1796667933",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-07T18:05:34Z",
+      "started_at": "2026-12-07T18:26:12Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -9807,9 +9799,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T18:16:28Z",
+    "at": "2026-12-07T18:26:12Z",
     "url": "",
-    "what": "plan #5787 on claude-7"
+    "what": "build #5781 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-07T18:12:55Z",
