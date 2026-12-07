@@ -9710,15 +9710,8 @@
       }
     },
     "5780": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47886340082",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-07T18:14:04Z",
-        "until": "2026-12-07T18:44:04Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -9730,10 +9723,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"How to work here|Finish the work|Mind the usage limit|This codebase is yours|Be persistent|Spend on what moves|Keep the work resumable|usage limit is about\", \"glob\": \"!{spec/history,targ\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5780/CLAUDE.md\", \"limit\": 40}\n- Grep: {\"pattern\": \"Finish the work|Mind the usage limit|codebase is yours|moves the work|Keep the work resumable|How to work here|be persistent|Be persistent\", \"glob\": \"{bot,.claude,.github,.harness,.squis\u2026\n- Grep: {\"pattern\": \"CLAUDE\\\\.md\", \"path\": \"/home/runner/work/_temp/work/item-5780/bot/go\", \"glob\": \"*_test.go\", \"output_mode\": \"content\", \"-n\": true, \"head_limit\": 40}\n- Bash: {\"command\": \"ls spec/pending 2>/dev/null | head; ls patches* docs 2>/dev/null | head -30; grep -n -i \\\"CLAUDE.md\\\\|no fragment\\\\|internal\\\" docs/issues-and-patches.md | head -30; wc -c CLAUDE.md\"}\n- Bash: {\"command\": \"git show --stat HEAD | head -20; git show --stat 57486be773 | head -20; sed -n 440,470p docs/issues-and-patches.md; ls spec/pending | wc -l\"}\n- Bash: {\"command\": \"grep -rn \\\"CLAUDE.md\\\" bot crates/tools scripts --include=* -l 2>/dev/null | head -20; grep -rn \\\"Running a subset\\\\|usage limit\\\\|5-hour\\\" bot/prompts .claude/skills 2>/dev/null | head\"}\n- Bash: {\"command\": \"grep -n \\\"CLAUDE\\\" bot/tests/test_hygiene.py | head; grep -rn \\\"CLAUDE.md\\\" bot/README.md bot/go/README.md bot/prompts bot/go/internal/usage/suggest.go .claude/skills | grep -i \\\"work he\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5780/.bot-plan.md\", \"content\": \"Draft: only CLAUDE.md lines 8-27 change. No file in bot/prompts, .claude/skills, bot/go tests or bot/tests quotes a cu\u2026\n- said: ## Goal Trim \"How to work here\" in `CLAUDE.md` to what this repo adds, in three parts: 1. **\"This codebase is yours\"** shrinks to its one rule: a spec change goes in the same PR. 2. **\"Finish the work\"** shrinks to when to stop and hand off. That means a decision, account or access only a person ca\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-07T18:04:35Z",
       "owner_why": "it plans it",
@@ -9746,9 +9738,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-07T17:56:59Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "47886340082",
+      "run_id": "pending:d3aff181-1796667291",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-07T18:04:35Z",
+      "started_at": "2026-12-07T18:15:31Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -9777,9 +9769,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T18:05:34Z",
+    "at": "2026-12-07T18:15:31Z",
     "url": "",
-    "what": "plan #5781 on claude-7"
+    "what": "build #5780 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-07T18:02:08Z",
