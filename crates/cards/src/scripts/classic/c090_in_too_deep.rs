@@ -449,7 +449,7 @@ pub fn script_v0_3_16() -> CardScripts {
 // R404, R540, R543: the tree, each quest and reward, both faces; `line` sets up deep quest states.
 #[cfg(test)]
 mod tests {
-    use super::{QUESTS, script};
+    use super::{QUESTS, REWARD_DAMAGE, script};
     use crate::def_ids;
     use jackioh_engine::testkit::*;
 
@@ -472,6 +472,7 @@ mod tests {
     const MAGIC_JAMMED: &str = "core-036";
     const SELECTIVE_BREEDING: &str = "core-042";
     const VANILLA: &str = "core-008";
+    const SHEEOPLE: &str = "classic-082";
     const TIMMY: &str = "core-011";
     const MENACE: &str = "core-019";
     const TOKEN_MAKER: &str = "core-015";
@@ -1850,6 +1851,62 @@ mod tests {
                 assert_eq!(reward_keys(&s, P1), vec!["mode:M"]);
                 s.answer(json!("M"));
                 expect_line_matches(&s, json!({ "active": [], "auras": ["M"], "done": ["10"] }));
+            }
+
+            /// R5762000: B's target pick names no aim, so drawn on p2's turn it lands on p2's side.
+            #[test]
+            fn r5762000_r5710000_reward_b_drawn_off_turn_deals_its_3_damage_to_an_enemy_never_to_its_holder_s_side() {
+                const CURSORS_TRIED: u32 = 64;
+                let mut drawn_b = 0;
+                for offset in 0..CURSORS_TRIED {
+                    let mut s = scenario(json!({
+                        "active": "p2",
+                        "p1": {
+                            "backrow": [ITD],
+                            "field": [
+                                { "def": SHEEOPLE, "lane": 1 },
+                                { "def": VANILLA, "lane": 2 },
+                                { "def": VANILLA, "lane": 3 },
+                            ],
+                            "hand": SPARE_HAND,
+                            "library": SPARE_LIBRARY,
+                        },
+                        "p2": {
+                            "field": [{ "def": VANILLA, "lane": 1 }, { "def": VANILLA, "lane": 2 }],
+                            "hand": [HIT_JOB, STOCKPILE],
+                            "library": SPARE_LIBRARY,
+                        },
+                    }));
+                    on_quest(&mut s, "1", QUESTS.draws - 1, json!({}));
+                    s.state_mut().rng_cursor += offset;
+                    let sheeople = must(s.unit(P1, 1), "Sheeople");
+                    let enemy_side = [
+                        "hero-p2".to_string(),
+                        must(s.unit(P2, 1), "p2's lane 1").id,
+                        must(s.unit(P2, 2), "p2's lane 2").id,
+                    ];
+                    s.play(HIT_JOB, json!({ "targets": [instance_pick(&sheeople.id)] }));
+                    assert!(s.state().pending.is_none(), "cursor +{offset}: nothing waits on p1 on p2's turn");
+                    // Quest 3 opens on reward B alone (A opens 2).
+                    if active_of(&s) != strings(&["3"]) {
+                        continue;
+                    }
+                    drawn_b += 1;
+                    let hits: Vec<(String, i32)> = s
+                        .last_events()
+                        .iter()
+                        .filter_map(|event| match event {
+                            GameEvent::Damage { target_id, amount, .. } => Some((target_id.clone(), *amount)),
+                            _ => None,
+                        })
+                        .collect();
+                    let [(target, amount)] = hits.as_slice() else {
+                        panic!("cursor +{offset}: B deals one hit, not {hits:?}");
+                    };
+                    assert_eq!(*amount, REWARD_DAMAGE, "cursor +{offset}");
+                    assert!(enemy_side.contains(target), "cursor +{offset}: B hit {target}, on p1's side");
+                }
+                assert!(drawn_b > 0, "some cursor draws reward B");
             }
 
             #[test]

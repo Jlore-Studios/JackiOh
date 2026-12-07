@@ -46,6 +46,11 @@ const ASK_UNIT_TARGET: &str = "pbc-ask-unit-target";
 // R5710000, R656: Spells asking the other player to aim 1 damage.
 const OFF_TURN_HELP: &str = "pbc-off-turn-help";
 const OFF_TURN_HARM: &str = "pbc-off-turn-harm";
+const OFF_TURN_UNAIMED: &str = "pbc-off-turn-unaimed";
+// R5762000: a Spell running the Cry of p2's first Unit for p2, and two such Units.
+const THEIR_CRY: &str = "pbc-their-cry";
+const OFF_TURN_CRY_HELP: &str = "pbc-off-turn-cry-help";
+const OFF_TURN_CRY_UNAIMED: &str = "pbc-off-turn-cry-unaimed";
 
 fn inline_defs() -> Vec<CardDef> {
     vec![
@@ -58,11 +63,25 @@ fn inline_defs() -> Vec<CardDef> {
         spell("ask-unit-target", 4607),
         spell("off-turn-help", 4608),
         spell("off-turn-harm", 4609),
+        spell("off-turn-unaimed", 4610),
+        spell("their-cry", 4611),
         json_as(json!({
             "id": CRY_ANY, "index": "4690", "name": "cry-any (casts)", "set": "Core", "type": "Unit",
             "tags": [], "rarity": "Common", "token": false, "cost": 1,
             "base": { "attack": 1, "health": 3, "keywords": [], "text": "cry-any" },
             "radiant": { "attack": 2, "health": 6, "keywords": [], "text": "cry-any" },
+        })),
+        json_as(json!({
+            "id": OFF_TURN_CRY_HELP, "index": "4691", "name": "off-turn-cry-help (casts)", "set": "Core",
+            "type": "Unit", "tags": [], "rarity": "Common", "token": false, "cost": 1,
+            "base": { "attack": 1, "health": 3, "keywords": [], "text": "off-turn-cry-help" },
+            "radiant": { "attack": 2, "health": 6, "keywords": [], "text": "off-turn-cry-help" },
+        })),
+        json_as(json!({
+            "id": OFF_TURN_CRY_UNAIMED, "index": "4692", "name": "off-turn-cry-unaimed (casts)", "set": "Core",
+            "type": "Unit", "tags": [], "rarity": "Common", "token": false, "cost": 1,
+            "base": { "attack": 1, "health": 3, "keywords": [], "text": "off-turn-cry-unaimed" },
+            "radiant": { "attack": 2, "health": 6, "keywords": [], "text": "off-turn-cry-unaimed" },
         })),
     ]
 }
@@ -172,7 +191,11 @@ fn inline_scripts() -> IndexMap<String, CardScripts> {
             ..Script::default()
         }),
     );
-    for (id, aim) in [(OFF_TURN_HELP, TargetAim::Help), (OFF_TURN_HARM, TargetAim::Harm)] {
+    for (id, aim) in [
+        (OFF_TURN_HELP, Some(TargetAim::Help)),
+        (OFF_TURN_HARM, Some(TargetAim::Harm)),
+        (OFF_TURN_UNAIMED, None),
+    ] {
         scripts.insert(
             id.to_string(),
             both(Script {
@@ -185,11 +208,51 @@ fn inline_scripts() -> IndexMap<String, CardScripts> {
             }),
         );
     }
+    for (id, aim) in [
+        (OFF_TURN_CRY_HELP, json!("help")),
+        (OFF_TURN_CRY_UNAIMED, Value::Null),
+    ] {
+        let mut decl =
+            json!({ "kind": "target", "min": 1, "max": 1, "filter": { "side": "any", "of": ["hero"] } });
+        if !aim.is_null() {
+            decl["aim"] = aim;
+        }
+        scripts.insert(
+            id.to_string(),
+            both(Script {
+                targets: vec![json_as(decl)],
+                cry: Some(hook(|_ctx| {
+                    vec![damage(json_as(json!({ "to": { "of": "chosen" }, "amount": 1 })))]
+                })),
+                ..Script::default()
+            }),
+        );
+    }
+    scripts.insert(
+        THEIR_CRY.to_string(),
+        both(Script {
+            cry: Some(hook(|_ctx| vec![run_the_cry_of_their_first_unit()])),
+            ..Script::default()
+        }),
+    );
     scripts
 }
 
+/// R5762000: the Cry of p2's first Unit, run for p2 on p1's turn.
+fn run_the_cry_of_their_first_unit() -> Effect {
+    Effect::new("pbc:runTheCryOfTheirFirstUnit", |ctx| {
+        let unit = units_on_field_of(&*ctx.state, PlayerId::P2)
+            .into_iter()
+            .next()
+            .cloned();
+        if let Some(unit) = unit {
+            trigger_cry_of(ctx, &unit, PlayerId::P2);
+        }
+    })
+}
+
 /// R5710000: the other player's hero pick, aimed by `aim` (R656).
-fn ask_the_other_player_for_a_hero(aim: TargetAim) -> Effect {
+fn ask_the_other_player_for_a_hero(aim: Option<TargetAim>) -> Effect {
     Effect::new("pbc:askTheOtherPlayerForAHero", move |ctx| {
         let options = [PlayerId::P1, PlayerId::P2]
             .into_iter()
@@ -208,7 +271,7 @@ fn ask_the_other_player_for_a_hero(aim: TargetAim) -> Effect {
             OpenPromptArgs {
                 player,
                 kind: PromptKind::Target,
-                aim: Some(aim),
+                aim,
                 prompt: "Pick a hero".into(),
                 options,
                 min: None,
@@ -839,6 +902,46 @@ mod e12_random_casts_r452 {
                     "{def_id}: p2 is not asked on p1's turn"
                 );
                 assert_eq!(damage_targets(&result.events), [hit], "{def_id} on {seed}");
+            }
+        }
+    }
+
+    /// R5762000: a target pick that names no aim harms, so p2's lands on p1's hero.
+    #[test]
+    fn r5762000_an_off_turn_target_pick_that_names_no_aim_is_harmful_and_lands_on_the_enemy_hero() {
+        for n in 1..=8 {
+            let seed = format!("r5762000-none-{n}");
+            let mut state = playing(&seed);
+            let card = only(in_hand(&mut state, OFF_TURN_UNAIMED, PlayerId::P1, 1));
+            let result = act_result(
+                &state,
+                json!({ "type": "play", "instanceId": card.id, "playerId": "p1" }),
+            );
+            assert_eq!(result.error, None);
+            assert!(result.state.pending.is_none(), "p2 is not asked on p1's turn");
+            assert_eq!(damage_targets(&result.events), ["hero-p1"], "on {seed}");
+        }
+    }
+
+    /// R5762000: a Cry run for p2 on p1's turn aims its pick by its declaration.
+    #[test]
+    fn r5762000_a_cry_triggered_for_the_player_not_on_turn_takes_its_declared_aim_and_one_with_none_harms() {
+        for n in 1..=8 {
+            let seed = format!("r5762000-cry-{n}");
+            for (unit, hit) in [(OFF_TURN_CRY_HELP, "hero-p2"), (OFF_TURN_CRY_UNAIMED, "hero-p1")] {
+                let mut state = playing(&seed);
+                put(&mut state, unit, slot(PlayerId::P2, Row::Units, 1), json!({}));
+                let card = only(in_hand(&mut state, THEIR_CRY, PlayerId::P1, 1));
+                let result = act_result(
+                    &state,
+                    json!({ "type": "play", "instanceId": card.id, "playerId": "p1" }),
+                );
+                assert_eq!(result.error, None);
+                assert!(
+                    result.state.pending.is_none(),
+                    "{unit}: p2 is not asked on p1's turn"
+                );
+                assert_eq!(damage_targets(&result.events), [hit], "{unit} on {seed}");
             }
         }
     }
