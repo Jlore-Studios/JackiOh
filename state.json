@@ -8211,11 +8211,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-07T06:46:07Z",
+        "at": "2026-12-07T07:18:13Z",
         "difficulty": "hard",
         "provider": "claude-6",
-        "tier": "medium",
-        "why": "Rule 2: changes the AI's evaluation (`can_swing`, `face_threat_from` in crates/ai/src/), which feeds its search decisions, and it makes one engine function public."
+        "tier": "strong",
+        "why": "Rule 2 (the AI): it changes the evaluation and stand-down reads in crates/ai/src, and it also makes an engine read public"
       },
       "failures": 0,
       "forced": false,
