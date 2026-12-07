@@ -142,11 +142,15 @@ export const statsTestid = {
   extendedChoicesTab: "stats-extended-choices-tab",
   extendedFacesTab: "stats-extended-faces-tab",
   extendedChoices: "stats-extended-choices",
+  /** R5695000: what a choice's tier is read against. */
+  extendedChoicesNote: "stats-extended-choices-note",
   extendedKind: "stats-extended-kind",
   extendedRow: "stats-extended-row",
   extendedTier: "stats-extended-tier",
   // R4679001: the panel's Outputs: its segment, its table and each row, which opens that output.
   extendedOutputsTab: "stats-extended-outputs-tab",
+  /** R5692000: the Outcomes segment. */
+  extendedOutcomesTab: "stats-extended-outcomes-tab",
   extendedOutputs: "stats-extended-outputs",
   extendedOutputRow: "stats-extended-output-row",
   // R4707002: the Outputs segment's rolled outcomes: a table per kind (its `data-kind`) and each row.
