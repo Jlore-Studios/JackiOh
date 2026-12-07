@@ -543,9 +543,9 @@ mod m6_t4_crash_recovery {
         assert_eq!(before_p1["pending"]["forYou"], json!(true));
         assert_eq!(before_p2["pending"]["forYou"], json!(false));
         assert_eq!(before_p2["pending"]["pendingFor"], "p1");
-        // R79: the view carries a clock: p1's own turn clock runs over its own prompt.
+        // R79: the view carries its viewer's clock: p1's turn clock runs over its own prompt; p2 has none.
         assert_eq!(before_p1["clockMs"], json!(TURN_CLOCK_SECONDS * 1000));
-        assert_eq!(before_p2["clockMs"], json!(TURN_CLOCK_SECONDS * 1000));
+        assert_eq!(before_p2["clockMs"], Value::Null);
         let before_snapshot = actor.snapshot();
         let before_hash = jackioh_engine::hash_state(&actor.engine_state());
 

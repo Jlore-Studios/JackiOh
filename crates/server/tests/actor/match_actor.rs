@@ -946,11 +946,11 @@ mod m6_t4_the_match_actor {
         );
         assert_eq!(
             acks(&h.p1).iter().map(seq_of).collect::<Vec<i64>>(),
-            vec![base + 1, base + 2, base + 3, base + 5]
+            vec![base + 1, base + 2, base + 3]
         );
         assert_eq!(
             acks(&h.p2).iter().map(seq_of).collect::<Vec<i64>>(),
-            vec![base + 4, base + 6]
+            vec![base + 4, base + 5]
         );
 
         // §9.5: every ending records exactly one result.
