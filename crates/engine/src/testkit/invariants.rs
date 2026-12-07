@@ -29,7 +29,7 @@
 //!      `answer` (R90); a target under a Mayor (R1200).
 //!   I9 the wire tells the truth (§10.3, §10.10): `turnEnded` (§2.2), `fatigue` as `FATIGUE_DAMAGE(count)`
 //!      (§2.4, R3, R315), the last `manaChanged` (§2.3), and every 1v1 hero health move (R2201000).
-//!   I10 no opponent-held prompt on its holder's off turn (§10.6, R1279000).
+//!   I10 no prompt open for a player who is not the active player (§10.6, R1279000, R5710000).
 //!   I11 no Unit token, by definition, in a graveyard, exile pile or `held` (§3, §3.2, R11).
 //!   I12 a chosen switch and a declared attack share no turn and stint without layered Deft (R49), nor two
 //!      switches; effects (R20) and forced attacks (R53) spend nothing, Windfury's first attack spends the
@@ -929,13 +929,12 @@ fn orphaned_work_findings(state: &GameState) -> Vec<String> {
     found
 }
 
-/// I10: no prompt held by the opponent while its holder is not the active player (§10.6, R1279000).
+/// I10: no prompt open off turn once an action settles (§10.6, R1279000, R5710000).
 fn opponent_prompt_findings(state: &GameState) -> Vec<String> {
     let mut found = Vec::new();
     if state.result.is_none()
         && let Some(pending) = &state.pending
-        && pending.player_id != state.active
-        && prompt_owner_of(pending) != pending.player_id
+        && crate::prompts::asked_off_turn(state, pending.player_id)
     {
         let asked_by = pending.resume.instance_id.as_deref();
         let asker = match asked_by.and_then(|id| find_instance(state, id)) {
@@ -947,8 +946,8 @@ fn opponent_prompt_findings(state: &GameState) -> Vec<String> {
             ),
         };
         found.push(format!(
-            "I10 opponent prompt off turn: {asker} opened prompt {} for {}, held for {}, on turn {} while {} \
-             is the active player (§10.6, R1279000)",
+            "I10 prompt off turn: {asker} opened prompt {} for {}, held for {}, on turn {} while {} \
+             is the active player (§10.6, R1279000, R5710000)",
             pending.id,
             pending.player_id,
             prompt_owner_of(pending),

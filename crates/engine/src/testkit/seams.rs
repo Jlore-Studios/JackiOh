@@ -1,5 +1,6 @@
 //! Test seams under the `testkit` feature alone, in the spirit of SURFACE §8's registry override:
 //! thread-locals the engine reads only under that feature (each `#[test]` is its own thread, so none leaks).
+//! `holding_off_turn` keeps an off-turn prompt open (R5710000).
 //! `register_work_handler` adds a test-made sequence `work.rs` consults, before a card's own continuation,
 //! when no built-in one owns the hook; the `mock_` functions double `turn.rs`'s three stages.
 //!
@@ -35,6 +36,20 @@ thread_local! {
     static RECORDING: Cell<bool> = const { Cell::new(false) };
     static RUNS: Cell<Option<RunRecord>> = const { Cell::new(None) };
     static HOOK_RUNS: Cell<Option<Vec<HookRun>>> = const { Cell::new(None) };
+    static OFF_TURN_HELD: Cell<bool> = const { Cell::new(false) };
+}
+
+/// R5710000: runs `run` with the off-turn answer held back. Play never sets it.
+pub fn holding_off_turn<T>(run: impl FnOnce() -> T) -> T {
+    let was = OFF_TURN_HELD.replace(true);
+    let out = run();
+    OFF_TURN_HELD.set(was);
+    out
+}
+
+/// Whether `holding_off_turn` runs.
+pub fn off_turn_held() -> bool {
+    OFF_TURN_HELD.get()
 }
 
 /// What drew a random `target` pick with nobody asked: a random cast (R452) or a Mayor (R1200).

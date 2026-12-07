@@ -18,7 +18,7 @@ use crate::state::{
     CardInstance, EngineError, GameState, PendingChoice, PromptOption, Resume, find_instance,
 };
 use crate::wire::{
-    ActionBody, GameEvent, HookKind, PlayerId, PromptKind, Row, Selection, TargetAim, ZoneName,
+    ActionBody, GameEvent, HookKind, Phase, PlayerId, PromptKind, Row, Selection, TargetAim, ZoneName,
 };
 use crate::work::{
     PausedStep, RUN_MARKS_KEY, RunMarks, WorkPlan, begin_work_cascade, card_data, drain_work, park_work,
@@ -297,6 +297,30 @@ fn clamp(value: i32, low: i32, high: i32) -> i32 {
     low.max(high.min(value))
 }
 
+/// R5710000: `holder` is asked off turn: not active, and setup is over (R265, R224).
+pub fn asked_off_turn(state: &GameState, holder: PlayerId) -> bool {
+    holder != state.active && !matches!(state.phase, Phase::Setup | Phase::Mulligan)
+}
+
+/// R5710000, R656: an off-turn aimed pick favors its holder.
+fn off_turn_aimed(state: &GameState, args: &OpenPromptArgs, options: Vec<PromptOption>) -> Vec<PromptOption> {
+    if !asked_off_turn(state, args.player) {
+        return options;
+    }
+    let max = clamp(args.max.unwrap_or(1), 0, options.len() as i32);
+    let required = clamp(args.min.unwrap_or(1), 0, max);
+    let selection_of = |option: &PromptOption| option.selection.clone();
+    match args.aim {
+        Some(TargetAim::Help) => {
+            crate::random_cast::prefer_friends(state, args.player, &options, selection_of, required)
+        }
+        Some(TargetAim::Harm) => {
+            crate::random_cast::prefer_enemies(state, args.player, &options, selection_of, required)
+        }
+        None => options,
+    }
+}
+
 /// Open §10.1's one prompt; `None` with no options (it fizzles, §6.3) or one open (never overwritten).
 pub fn open_prompt(sink: &mut EngineSink<'_>, args: OpenPromptArgs) -> Option<PendingChoice> {
     if sink.state.pending.is_some() {
@@ -312,6 +336,7 @@ pub fn open_prompt(sink: &mut EngineSink<'_>, args: OpenPromptArgs) -> Option<Pe
     if options.is_empty() {
         return None;
     }
+    let options = off_turn_aimed(sink.state, &args, options);
 
     let max = clamp(args.max.unwrap_or(1), 0, options.len() as i32);
     let owned = args.owner.is_some_and(|owner| owner != args.player);

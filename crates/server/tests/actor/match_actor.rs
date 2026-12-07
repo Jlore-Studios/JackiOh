@@ -19,9 +19,9 @@ use jackioh_server::actor::ws_server::{
 use jackioh_server::app::{App, router};
 use jackioh_server::config::{
     DISCONNECT_GRACE_SECONDS, MALFORMED_FRAMES_PER_WINDOW, MATCH_ACTIONS_PER_SECOND, MATCH_CEILING_MINUTES,
-    MULLIGAN_CLOCK_SECONDS, PLAYER_SETTINGS_BYTES_MAX, PLAYER_SETTINGS_GROUPS_MAX, PROMPT_CLOCK_SECONDS,
-    RATING_DEVIATION_START, RATING_VOLATILITY_START, REJECTION_ALERT_THRESHOLD, REMATCH_OFFER_TTL_MS,
-    SEAT_TAKEN_CLOSE_CODE, SEAT_TAKEN_CLOSE_REASON, TURN_CLOCK_SECONDS,
+    MULLIGAN_CLOCK_SECONDS, PLAYER_SETTINGS_BYTES_MAX, PLAYER_SETTINGS_GROUPS_MAX, RATING_DEVIATION_START,
+    RATING_VOLATILITY_START, REJECTION_ALERT_THRESHOLD, REMATCH_OFFER_TTL_MS, SEAT_TAKEN_CLOSE_CODE,
+    SEAT_TAKEN_CLOSE_REASON, TURN_CLOCK_SECONDS,
 };
 use jackioh_server::db::store::{
     Db, MatchRow, PlayerSettingsLimits, PlayerSettingsMergeInput, StartMatchInput,
@@ -70,10 +70,6 @@ fn float(value: impl Into<f64>) -> f64 {
 
 fn turn_ms() -> i64 {
     int(TURN_CLOCK_SECONDS) * SECOND
-}
-
-fn prompt_ms() -> i64 {
-    int(PROMPT_CLOCK_SECONDS) * SECOND
 }
 
 fn mulligan_ms() -> i64 {
@@ -879,8 +875,7 @@ mod m6_t4_the_match_actor {
         send(&h, &h.p1, "n3", json!({ "type": "endTurn" })).await;
         assert_eq!(last_view(&h.p2)["active"], json!("p2"));
 
-        // p2 plays a card that opens a prompt for p1 (a trap firing on your turn, R79); p1 answers,
-        // p2 plays lethal.
+        // p2's card asks p1 off turn, drawn in the play (R5710000); p2 plays lethal.
         send(
             &h,
             &h.p2,
@@ -888,12 +883,11 @@ mod m6_t4_the_match_actor {
             json!({ "type": "play", "instanceId": in_hand(&h.p2, "test-prompt-enemy") }),
         )
         .await;
-        assert_match(&last_view(&h.p1)["pending"], &json!({ "forYou": true }));
-        send(&h, &h.p1, "n5", answer_of(&h.p1)).await;
+        assert_eq!(h.actor.snapshot().pending_for, None);
         send(
             &h,
             &h.p2,
-            "n6",
+            "n5",
             json!({ "type": "play", "instanceId": in_hand(&h.p2, "test-lethal") }),
         )
         .await;
@@ -911,26 +905,19 @@ mod m6_t4_the_match_actor {
         let base = i64::try_from(h.base).expect("a small base");
         let log = h.rows().await;
         let seqs: Vec<i64> = log.iter().map(seq_of).collect();
-        assert_eq!(seqs, (1..=6).map(|n| base + n).collect::<Vec<i64>>());
+        assert_eq!(seqs, (1..=5).map(|n| base + n).collect::<Vec<i64>>());
         let nonces: Vec<Value> = log.iter().map(|row| row["action"]["nonce"].clone()).collect();
         assert_eq!(
             nonces,
-            vec![
-                json!("n1"),
-                json!("n2"),
-                json!("n3"),
-                json!("n4"),
-                json!("n5"),
-                json!("n6")
-            ]
+            vec![json!("n1"), json!("n2"), json!("n3"), json!("n4"), json!("n5")]
         );
         assert_eq!(
             acks(&h.p1).iter().map(seq_of).collect::<Vec<i64>>(),
-            vec![base + 1, base + 2, base + 3, base + 5]
+            vec![base + 1, base + 2, base + 3]
         );
         assert_eq!(
             acks(&h.p2).iter().map(seq_of).collect::<Vec<i64>>(),
-            vec![base + 4, base + 6]
+            vec![base + 4, base + 5]
         );
 
         let result = result_row(&h.app, MATCH_ID).await.expect("the result row");
@@ -1363,7 +1350,8 @@ mod m6_t4_the_match_actor {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn r79_r146_dispatches_every_clock_expiry_as_a_logged_server_action_each_stamped_per_r146() {
+    async fn r79_r146_r5710000_dispatches_each_clock_expiry_as_a_logged_server_action_each_stamped_per_r146()
+    {
         let h = harness(Options::default()).await;
 
         sleep_settled(turn_ms()).await;
@@ -1381,14 +1369,8 @@ mod m6_t4_the_match_actor {
             json!({ "type": "play", "instanceId": in_hand(&h.p2, "test-prompt-enemy") }),
         )
         .await;
-        assert_eq!(h.actor.snapshot().pending_for, Some(P1));
-        sleep_settled(prompt_ms()).await;
-        h.idle().await;
-        assert_match(
-            &h.last_row().await["action"],
-            &json!({ "type": "timeout", "playerId": "p1" }),
-        );
         assert_eq!(h.actor.snapshot().pending_for, None);
+        assert!(h.clocks().await["promptDeadline"].is_null());
         assert_eq!(h.actor.snapshot().active, P2);
 
         h.p1.drop_transport();
@@ -1416,7 +1398,7 @@ mod m6_t4_the_match_actor {
 
         let base = i64::try_from(h.base).expect("a small base");
         let seqs: Vec<i64> = h.rows().await.iter().map(seq_of).collect();
-        assert_eq!(seqs, vec![base + 1, base + 2, base + 3, base + 4]);
+        assert_eq!(seqs, vec![base + 1, base + 2, base + 3]);
     }
 
     #[tokio::test(start_paused = true)]
@@ -2441,9 +2423,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
     }
 }
 
-/// R1127: an emote passing the gate runs behind queued actions (MD-D29); with `hears_emotes` active the
-/// actor mints an `Emote` action (nonce `srv-emote-*`, R270). Otherwise it stays R643's cosmetic relay or
-/// refusal.
+/// R1127: a heard emote becomes an `Emote` action behind queued actions (R270); else R643's relay or refusal.
 mod r1127_emotes_become_actions_while_heard {
     use super::*;
     use crate::support::engine::TEST_HEARS_EMOTES;
@@ -3117,8 +3097,7 @@ mod m6_t4_acceptance_4_with_the_real_engine_10_8_claude_md_rule_7 {
                 .collect();
             assert_eq!(option_defs, hand_defs);
 
-            // §10.6, R81: the other seat is shown its own prompt, never this one — not the choiceId, not
-            // an option, not a card.
+            // §10.6, R81: the other seat sees none of this prompt's choiceId, options or cards.
             let theirs = last_view(opponent)["pending"].clone();
             assert_match(&theirs, &json!({ "forYou": true, "kind": "mulligan" }));
             assert_ne!(theirs["choiceId"], pending["choiceId"]);
@@ -3272,7 +3251,7 @@ mod the_concurrent_mulligan_through_the_actor_r265_r266_r268 {
             );
             assert_eq!(h.clocks().await["promptDeadline"], deadline);
 
-            // The second answer begins the game (R265, §2.1). A turn with nothing to do ends itself (§2.5, R82).
+            // The second answer begins the game (R265); an empty turn ends itself (R82).
             let keep = ids(h.socket(second));
             send(
                 &h,
@@ -3507,7 +3486,7 @@ mod the_concurrent_mulligan_through_the_actor_r265_r266_r268 {
             &json!({ "type": "timeout", "playerId": "p2", "nonce": "srv-mulligan-2" }),
         );
         assert_eq!(log.iter().map(seq_of).collect::<Vec<i64>>(), vec![1, 2]);
-        // Both kept everything (R268); the rest of each hand is turn 1's draw (R10) and The Coin (R244).
+        // Both kept all (R268), then turn 1's draw (R10) and The Coin (R244).
         for id in &hands.0 {
             assert!(ids(&h.p1).contains(id));
         }
@@ -4973,7 +4952,7 @@ mod r1834003_the_loadouts_frames {
             ..Options::default()
         })
         .await;
-        // The playmat is worn; its foil is not, a card with no pick wearing its kind's default (R1953001).
+        // The playmat is worn; the foil is its kind's default (R1953001).
         let mut p1_seat = defaults();
         p1_seat["table"] = json!("table-felt");
         let frame = json!({ "type": "loadouts", "p1": p1_seat, "p2": defaults() });
