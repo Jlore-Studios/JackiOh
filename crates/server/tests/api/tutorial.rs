@@ -1,5 +1,5 @@
 //! Tutorial progress on account (`src/api/tutorial.rs`, SPEC §9.10, R320).
-//! Covers authorization, request validation, union merges, and clock handling.
+//! Authorization, request validation, union merges, and clock handling.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -11,20 +11,15 @@ use serde_json::{Value, json};
 use crate::support::deps::{call, test_app};
 use crate::support::store::from;
 
-/// The caller's bearer token and managed-auth user id (`e2e/support/config.ts`'s `e2e-p1`).
 const TOKEN: &str = "e2e-token-p1";
 const USER: &str = "e2e-p1";
-/// The other active account (`e2e-p2`).
 const OTHER_TOKEN: &str = "e2e-token-p2";
 const OTHER_USER: &str = "e2e-p2";
-/// The pending account (`e2e-pending`).
 const PENDING_TOKEN: &str = "e2e-token-pending";
 const PENDING_USER: &str = "e2e-pending";
 
-/// JS's `Number.MAX_SAFE_INTEGER + 2`: past the largest whole number a client can send exactly.
 const PAST_SAFE_INTEGER: i64 = 9_007_199_254_740_993;
 
-/// A fresh app, and the profile ids of the three fixture accounts.
 struct Fixture {
     app: Arc<App>,
     profile: String,
@@ -45,7 +40,6 @@ async fn setup() -> Fixture {
     }
 }
 
-/// A config count as a `usize`, whichever integer type `config.rs` gives it.
 fn count<T>(value: T) -> usize
 where
     usize: TryFrom<T>,
@@ -54,8 +48,6 @@ where
     usize::try_from(value).expect("a count fits a usize")
 }
 
-/// The clock the server reads (`app::now_ms`), in epoch milliseconds: the wall clock as the server
-/// anchored it, moved by tokio's.
 fn wall_ms() -> i64 {
     jackioh_server::app::now_ms()
 }
@@ -79,7 +71,6 @@ async fn set_status(app: &App, profile_id: &str, status: &str) {
     tx.commit().await.expect("commit");
 }
 
-/// The profiles, of the three fixture accounts, that hold a tutorial row.
 async fn stored(fixture: &Fixture) -> Vec<String> {
     let mut held = Vec::new();
     for profile_id in [&fixture.profile, &fixture.other, &fixture.pending] {
@@ -109,7 +100,6 @@ fn progress_of(response: (u16, Value)) -> Value {
     body["progress"].clone()
 }
 
-/// The `completed` list of a progress answer.
 fn completed_of(progress: &Value) -> Vec<String> {
     progress["completed"]
         .as_array()
@@ -124,7 +114,6 @@ mod r320_the_routes_an_active_account_and_only_about_itself {
 
     #[tokio::test]
     async fn r320_declares_get_and_put_api_tutorial_both_active() {
-        // GET and PUT active; pending account turned away.
         let f = setup().await;
         assert_eq!(get(&f.app, TOKEN).await.0, 200);
         assert_eq!(put(&f.app, json!({ "completed": [] }), TOKEN).await.0, 200);
@@ -165,7 +154,6 @@ mod r320_the_routes_an_active_account_and_only_about_itself {
             json!({ "completed": [], "hiddenChoice": null })
         );
 
-        // Profile written is verified token's, ignoring body field.
         progress_of(
             put(
                 &f.app,
@@ -198,7 +186,6 @@ mod r320_a_write_merges_into_the_account_and_never_takes_anything_away {
             completed_of(&progress_of(put_completed(json!(["spells", "basics"])).await)),
             ["basics", "spells"]
         );
-        // A device that has won only lesson 1, or nothing at all.
         assert_eq!(
             completed_of(&progress_of(put_completed(json!(["basics"])).await)),
             ["basics", "spells"]
@@ -207,7 +194,6 @@ mod r320_a_write_merges_into_the_account_and_never_takes_anything_away {
             completed_of(&progress_of(put_completed(json!([])).await)),
             ["basics", "spells"]
         );
-        // Another device's lesson joins them; the same write again is the same answer.
         let merged = progress_of(put_completed(json!(["traps", "traps"])).await);
         assert_eq!(completed_of(&merged), ["basics", "spells", "traps"]);
         assert_eq!(progress_of(put_completed(json!(["traps"])).await), merged);
@@ -241,7 +227,6 @@ mod r320_a_write_merges_into_the_account_and_never_takes_anything_away {
             json!({ "hidden": false, "at": t0 + 30_000 })
         );
 
-        // The first device, still holding its older Hide, writes again.
         let stale = progress_of(
             put(
                 &f.app,
@@ -255,7 +240,6 @@ mod r320_a_write_merges_into_the_account_and_never_takes_anything_away {
             json!({ "completed": ["basics"], "hiddenChoice": { "hidden": false, "at": t0 + 30_000 } })
         );
 
-        // A write with no choice (absent or null) leaves the stored one alone.
         assert_eq!(
             progress_of(put(&f.app, json!({ "completed": [] }), TOKEN).await)["hiddenChoice"],
             json!({ "hidden": false, "at": t0 + 30_000 })
@@ -287,8 +271,7 @@ mod r320_a_write_merges_into_the_account_and_never_takes_anything_away {
         );
         assert_eq!(ahead["hiddenChoice"], json!({ "hidden": true, "at": now }));
 
-        // A moment later, a choice from a device whose clock is right wins over it: wait until the
-        // wall clock has moved past `now`.
+        // A moment later, a choice from a device whose clock is right wins over it.
         while wall_ms() <= now {
             tokio::time::sleep(Duration::from_millis(1)).await;
         }
@@ -339,7 +322,6 @@ mod r320_the_body_is_checked_before_anything_is_stored {
             };
             assert_eq!(refused(&f.app, body).await["error"]["code"], "bad_request");
         }
-        // The longest id allowed is fine.
         let longest = "a".repeat(count(TUTORIAL_LESSON_ID_MAX_LENGTH));
         assert_eq!(
             completed_of(&progress_of(

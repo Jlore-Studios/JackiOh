@@ -1,9 +1,6 @@
-//! Player settings persistence and merge (SPEC §9.1, R633, R634).
-//!
-//! `GET /api/settings` and `PUT /api/settings` (`AuthLevel::Active`, §9.4).
-//! PUT merges groups by timestamp rather than replacing (R634).
-//! Validates cosmetic slot picks against owned registry items (R1834001, R4403000,
-//! `PLAYER_SETTINGS_*`).
+//! Player settings persistence and merge (SPEC §9.1, R633, R634): `GET /api/settings` and `PUT
+//! /api/settings` (`AuthLevel::Active`, §9.4). PUT merges groups by timestamp rather than replacing (R634)
+//! and validates cosmetic slot picks against owned registry items (R1834001, R4403000, `PLAYER_SETTINGS_*`).
 
 use std::sync::Arc;
 
@@ -29,7 +26,6 @@ use crate::db::store::{
 use crate::economy::store::OwnedCosmetics;
 use crate::loadout::{CARD_SLOT_KINDS, COSMETICS_GROUP, DECK_SLOT_KINDS, STARSHIP_SLOT_KINDS, setting_key};
 
-/// R633: a group id is a lower-case slug (`gameplay`, `audio`, `fx`, `cards`).
 fn is_group_id_shape(id: &str) -> bool {
     let mut words = id.split('-');
     let Some(head) = words.next() else {
@@ -50,13 +46,11 @@ fn is_group_id_shape(id: &str) -> bool {
     })
 }
 
-/// R633: a setting's name is a camelCase or lower-case word (`dragToPlay`, `master`).
 fn is_setting_name_shape(name: &str) -> bool {
     let mut chars = name.chars();
     chars.next().is_some_and(|ch| ch.is_ascii_alphabetic()) && chars.all(|ch| ch.is_ascii_alphanumeric())
 }
 
-/// Client settings view representation.
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayerSettingsView {
@@ -86,7 +80,6 @@ fn settings_view(row: Option<&PlayerSettingsRow>) -> PlayerSettingsView {
     }
 }
 
-/// A setting's value: a boolean, a finite number or a short text, as the store keeps it.
 fn read_value(group: &str, name: &str, value: &Value) -> Result<PlayerSettingValue, ApiError> {
     let accepted = match value {
         Value::Bool(_) => true,
@@ -102,8 +95,8 @@ fn read_value(group: &str, name: &str, value: &Value) -> Result<PlayerSettingVal
     Ok(serde_json::from_value(value.clone())?)
 }
 
-/// R633, R634: reads groups map (`PLAYER_SETTINGS_GROUPS_MAX`, `PLAYER_SETTINGS_KEYS_MAX`).
-/// Clamps future timestamps to server now (R320).
+/// R633, R634: reads the groups map (`PLAYER_SETTINGS_GROUPS_MAX`, `PLAYER_SETTINGS_KEYS_MAX`), clamping
+/// future timestamps to server now (R320).
 pub fn read_groups(body: &Value, now: i64) -> Result<IndexMap<String, PlayerSettingsGroup>, ApiError> {
     let Some(raw) = body
         .get("groups")
@@ -167,9 +160,9 @@ pub fn read_groups(body: &Value, now: i64) -> Result<IndexMap<String, PlayerSett
     Ok(groups)
 }
 
-/// R4403000 (amending R1834001): a pick the account does not own is left out of the write,
-/// keeping the stored pick for that key when the account's held `cosmetics` group has one, and any
-/// other refusal is still 400. R3335000: the four Starship picks too.
+/// R4403000 (amending R1834001): a pick the account does not own is left out of the write, keeping the
+/// stored pick when the held `cosmetics` group has one; any other refusal is still 400. R3335000: the four
+/// Starship picks too.
 fn filter_cosmetics_group(
     group: &mut PlayerSettingsGroup,
     held: Option<&PlayerSettingsGroup>,
@@ -208,9 +201,6 @@ fn filter_cosmetics_group(
     Ok(refused)
 }
 
-// Both routes require AuthLevel::Active (§9.4).
-
-/// `GET /api/settings`.
 pub async fn get_settings(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let mut tx = app.db.begin(Some(&profile.id)).await?;
@@ -219,9 +209,8 @@ pub async fn get_settings(app: &Arc<App>, req: Req) -> ApiResult {
     ok_of(&settings_answer(settings_view(row.as_ref())))
 }
 
-/// `PUT /api/settings`: the groups sent, merged into the account's (R634). An `allowSpectators` beside
-/// them, which a client from before R2615000 may still send, is read as any other key the body holds
-/// past `groups`: not at all.
+/// `PUT /api/settings`: the groups sent, merged into the account's (R634). An `allowSpectators` a client
+/// from before R2615000 may still send is read as any other key past `groups`: not at all.
 pub async fn put_settings(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let now = now_ms();
@@ -231,8 +220,8 @@ pub async fn put_settings(app: &Arc<App>, req: Req) -> ApiResult {
     let mut tx = app.db.begin(Some(&profile.id)).await?;
     let refused = if let Some(picks) = groups.get_mut(COSMETICS_GROUP) {
         let owned = tx.economy_cosmetics_get(&profile.id).await?;
-        // R4403000 (#4418): read the held cosmetics under the row lock the merge takes, so a
-        // concurrent device's committed write is seen here, never reverted by the filter below.
+        // R4403000 (#4418): the held cosmetics are read under the row lock the merge takes, so a concurrent
+        // device's committed write is seen, never reverted by the filter below.
         let held = tx.player_settings_get_for_update(&profile.id).await?;
         let held_group = held.as_ref().and_then(|row| row.groups.get(COSMETICS_GROUP));
         filter_cosmetics_group(picks, held_group, &owned)?
@@ -278,8 +267,8 @@ pub async fn put_settings(app: &Arc<App>, req: Req) -> ApiResult {
     ok_of(&settings_answer(settings_view(Some(&settings))))
 }
 
-/// Both routes answer `{ settings: { groups } }`. The account's `allowSpectators` they once carried
-/// beside the groups is gone with the setting (R2615000): friends may always watch.
+/// Both routes answer `{ settings: { groups } }`; `allowSpectators` is gone (R2615000): friends may always
+/// watch.
 fn settings_answer(view: PlayerSettingsView) -> Value {
     json!({ "settings": view })
 }

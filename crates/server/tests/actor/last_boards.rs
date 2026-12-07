@@ -19,10 +19,8 @@ use crate::support::store::{fail_on, fake, from, stop_failing, store, to_json};
 const P1: &str = "profile-1";
 const P2: &str = "profile-2";
 
-/// The epoch-ms stamp the rows below are written at; the results writer only stores it.
 const AT: i64 = 1_700_000_000_000;
 
-/// A seat's own hand, as its view lists it.
 fn hand_of(view: &Value) -> Vec<Value> {
     view["you"]["hand"]
         .as_array()
@@ -30,7 +28,6 @@ fn hand_of(view: &Value) -> Vec<Value> {
         .unwrap_or_else(|| panic!("a seat's own hand is a list"))
 }
 
-/// What a seat's own view shows of the field, p1's side then p2's, in board order (R417).
 fn shown_field(view: &Value) -> Vec<Value> {
     let mut sides = vec![&view["you"], &view["opponent"]];
     sides.sort_by(|a, b| a["player"].as_str().cmp(&b["player"].as_str()));
@@ -54,7 +51,6 @@ fn shown_field(view: &Value) -> Vec<Value> {
     field
 }
 
-/// The test app with both profiles seeded.
 async fn world() -> Arc<App> {
     let app = test_app().await;
     let data = fake(&app);
@@ -88,7 +84,6 @@ async fn view_of(actor: &MatchActor, player: PlayerId) -> Value {
     to_json(&actor.view_for(player))
 }
 
-/// One action as `player`, under the next `lb-<n>` nonce; a refusal fails the test.
 struct Submitter {
     actor: MatchActor,
     n: u32,
@@ -111,8 +106,6 @@ impl Submitter {
 
 const DECK_SIZE: usize = ENGINE_DECK_SIZE as usize;
 
-/// Cheap Traps that fire only on what the walk below never does — a lethal attack, a death of p1's
-/// Unit, a hit to 0, a heal, a Spell — so the one p1 sets stays face-down to the end.
 const QUIET_TRAPS: [&str; 5] = [
     "core-096",
     "classic-014",
@@ -172,7 +165,6 @@ mod r417_r565_last_boards_through_a_real_match {
             walk.submit(player, json!({ "type": "mulligan", "keep": keep }))
                 .await;
         }
-        // p1 sets a quiet Trap, p2 plays a Unit; everything else ends the turn or answers the prompt.
         let mut step = 0;
         loop {
             if step > 80 {
@@ -369,7 +361,6 @@ mod r565_the_results_writer_and_the_boards {
             .expect("the result lands");
         assert_eq!(board_of(&app, P1).await, Some(board_1()));
         assert_eq!(board_of(&app, P2).await, Some(board_2()));
-        // A second write of the same ending is the first one's row and touches no board.
         let empty: Vec<LastBoardEntry> = Vec::new();
         store!(app, t => t.last_boards_put(P1, from(json!("server")), &empty, AT as _).await.expect("lastBoards.put"));
         record_result(&app, from(input("m-tx", AT)))

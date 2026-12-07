@@ -1,5 +1,4 @@
-//! Play telemetry through the actor (SPEC §9.11, R1442).
-//! Surface contract: docs/v0.3.0/SURFACE.md §11.2, §11.3.
+//! Play telemetry through the actor (SPEC §9.11, R1442; SURFACE.md §11.2, §11.3).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -23,7 +22,6 @@ const P1: &str = "profile-1";
 const P2: &str = "profile-2";
 const SEED: &str = "telemetry-real";
 
-/// The test app with both profiles seeded.
 async fn world() -> Arc<App> {
     let app = test_app().await;
     let data = fake(&app);
@@ -34,7 +32,6 @@ async fn world() -> Arc<App> {
     app
 }
 
-/// Two decks of real Core cards.
 fn decks() -> (Vec<String>, Vec<String>) {
     jackioh_cards::register_all();
     let core: Vec<String> = jackioh_cards::CATALOG
@@ -46,8 +43,7 @@ fn decks() -> (Vec<String>, Vec<String>) {
     (core[..size].to_vec(), core[size..2 * size].to_vec())
 }
 
-/// Starts the match on the real registry and attaches both accounts' sockets at once (R744: an
-/// account never attached would be away from the first attach on).
+/// Attaches both sockets at once (R744: one never attached is away from the first attach on).
 async fn start(app: &Arc<App>, match_id: &str) -> (MatchActor, FakeSocket, FakeSocket) {
     let decks = decks();
     app.matches
@@ -88,14 +84,12 @@ async fn sleep_ms(ms: u64) {
     tokio::time::sleep(Duration::from_millis(ms)).await;
 }
 
-/// What the test saw of each move as it made it.
 struct Move {
     seat: PlayerId,
     legal: usize,
 }
 
-/// One action as `player`, under the next `tel-<n>` nonce; a refusal fails the test. Answers the
-/// move as the test saw it, and the state it was made on.
+/// Submits under the next `tel-<n>` nonce; a refusal fails the test.
 struct Submitter {
     actor: MatchActor,
     n: u32,
@@ -130,14 +124,13 @@ fn keep_all(actor: &MatchActor, player: PlayerId) -> Value {
     json!({ "type": "mulligan", "keep": keep })
 }
 
-/// The match as both accounts play it: p1 mulligans after 1 s, p2 after 3 s, the seat that then
-/// owes a move ends its turn after half a second, the other emotes and concedes.
+/// p1 mulligans at 1 s, p2 at 3 s, the seat then owing a move ends its turn 0.5 s on, the other
+/// emotes and concedes.
 struct Played {
     moves: Vec<Move>,
-    /// The seat that ended its turn, and the one that conceded.
     ender: PlayerId,
     conceder: PlayerId,
-    /// The last event the turn's end produced, and the state the concede was made on.
+    /// The turn end's last event, and the state conceded on.
     end_event: Option<GameEventType>,
     concede_state: jackioh_engine::GameState,
 }
@@ -172,7 +165,7 @@ async fn play(app: &Arc<App>, match_id: &str) -> Played {
     let conceder = ender.opponent();
     assert_eq!(actor.snapshot().active, conceder);
 
-    // 200 ms on, the seat that ended its turn emotes; 500 ms after that its opponent answers.
+    // 200 ms on, the ender emotes; 500 ms later its opponent answers.
     let socket = |home: PlayerId| if home == PlayerId::P1 { &one } else { &two };
     sleep_ms(200).await;
     socket(ender).receive_json(json!({ "type": "emote", "emote": deal_emote_hand(SEED, ender)[0] }));
@@ -207,8 +200,8 @@ mod r1442_play_telemetry_through_the_actor {
         let played = play(&app, "m-tel-1").await;
         let written = to_json(&telemetry_of(&app, "m-tel-1").await);
 
-        // p1 owed its mulligan from the match's creation, p2 too, the seat whose turn began from the
-        // push of p2's mulligan, and the conceder from the push of the turn's end.
+        // Mulligans count from the match's creation, the new turn's move from p2's mulligan's push, the
+        // concede from the turn end's push.
         let think: Vec<i64> = vec![1_000, 3_000, 500, 1_000];
         let clock_left: Vec<i64> = vec![
             MULLIGAN_CLOCK_MS - 1_000,
@@ -318,7 +311,7 @@ mod r1442_play_telemetry_through_the_actor {
         walk.submit(PlayerId::P2, keep_all(&actor, PlayerId::P2)).await;
         actor.idle().await;
 
-        // The server restarts; the next socket rebuilds the actor from the log.
+        // A restart: the next socket rebuilds the actor from the log.
         app.matches.stop("m-tel-4").await;
         let revived = app
             .matches
@@ -344,8 +337,8 @@ mod r1442_play_telemetry_through_the_actor {
         walk.submit(ender.opponent(), json!({ "type": "concede" })).await;
         revived.idle().await;
 
-        // The moves before the restart come from the log, with no clock; the turn's end counts from
-        // the last logged move, and the concede from the push of the turn's end.
+        // Pre-restart moves come from the log, with no clock; the turn's end counts from the last logged
+        // move, the concede from the turn end's push.
         let timings = to_json(&telemetry_of(&app, "m-tel-4").await.action_timings);
         let seen: Vec<Value> = timings
             .as_array()
@@ -402,19 +395,17 @@ mod r1442_play_telemetry_through_the_actor {
             })
             .collect();
         assert_eq!(to_json(&folded.action_timings), json!(expected));
-        // Nothing but the timings is folded, and what the live path wrote of the rest is untouched.
+        // Only the timings fold; the rest stays as the live path wrote it.
         assert_eq!(folded.emote_events, live.emote_events);
         assert_eq!(folded.match_signals, live.match_signals);
 
-        // A match with its timings is not folded again.
+        // Not folded twice.
         assert_eq!(
             backfill(&app.db).await.expect("the backfill runs again"),
             BackfillOutcome::default()
         );
     }
 
-    /// The reaper drops a finished match's actor; the backfill and a rebuild fold its log, not the
-    /// actor.
     #[tokio::test(start_paused = true)]
     async fn r1442_the_backfill_and_a_rebuild_fold_a_finished_match_after_the_reaper_dropped_its_actor() {
         let app = world().await;
@@ -445,7 +436,7 @@ mod r1442_play_telemetry_through_the_actor {
             live.action_timings.len()
         );
 
-        // A socket that comes back folds the actor again, whose window opens at the rebuild.
+        // A returning socket rebuilds the actor, whose window opens at the rebuild.
         sleep_ms(u64::try_from(REMATCH_OFFER_TTL_MS + 1).expect("a ttl")).await;
         let rebuilt = app
             .matches

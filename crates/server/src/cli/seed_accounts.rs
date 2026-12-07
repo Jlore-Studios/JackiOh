@@ -1,24 +1,13 @@
-//! Admin script: creates ready-to-play test accounts. `jackioh-server seed-accounts [count]` (TS
-//! `db:seed-accounts`), the port of `apps/server/src/db/seed-accounts.ts`.
+//! Admin script: creates ready-to-play test accounts. `jackioh-server seed-accounts [count]`.
 //!
-//! Not part of BUILD. It exists because the ordinary path to a playable account has three manual
-//! steps -- sign up, click a confirmation link in a real inbox, redeem an invite code -- and none
-//! of them is what you want when you are testing the game itself.
+//! Not part of BUILD. It skips the inbox: `POST /auth/v1/admin/users` with `email_confirm: true` creates an
+//! account whose email is already verified (§9.4 step 1) without an email, and sidesteps Supabase's Site URL.
 //!
-//! It skips the inbox on purpose. `POST /auth/v1/admin/users` with `email_confirm: true` creates an
-//! account whose email is already verified, which satisfies §9.4 step 1 ("reject unless the account
-//! is pending with a verified email") without an email ever being sent. That also sidesteps
-//! Supabase's Site URL entirely -- a project whose Site URL still points at localhost mails a
-//! confirmation link nobody on a deployed site can use.
-//!
-//! It then flips `profiles.status` to 'active'. That is a real activation, not a shortcut around
-//! one: migration 0002's `profiles_grant_launch_collection` trigger fires on exactly that
-//! transition and calls `app.grant_launch_collection`, so the account ends up with the same
-//! entitlement ledger a redeemed invite code would have produced, the starter cards (R1310000).
-//! What it skips is the invite gate (§9.4's six-step redemption), which is the point -- that path
-//! has its own tests. Since a seeded account is for testing the game, not the economy, it is then
-//! granted every other card of the current version too (reason `admin`), so the decks saved for it
-//! below can be queued.
+//! It then flips `profiles.status` to 'active', a real activation: migration 0002's
+//! `profiles_grant_launch_collection` trigger fires on it and calls `app.grant_launch_collection`, so the
+//! account gets the starter cards (R1310000). It skips the invite gate (§9.4's six-step redemption), which
+//! has its own tests, and grants every other card of the current version (reason `admin`), so the decks
+//! saved for it below can be queued.
 //!
 //! These accounts skip the invite gate, so the script refuses to run unless you opt in for one
 //! named project, and the password comes from your environment, never from this file:
@@ -54,17 +43,14 @@ const DEFAULT_COUNT: i64 = 2;
 const EMAIL_DOMAIN: &str = "example.com";
 /// The most accounts one run makes.
 const MAX_COUNT: i64 = 20;
-/// How many times, and how far apart, the profile row `app.handle_new_user` writes is looked for.
+/// Attempts at finding the profile row `app.handle_new_user` writes.
 const PROFILE_POLL_ATTEMPTS: usize = 20;
 const PROFILE_POLL_INTERVAL: Duration = Duration::from_millis(250);
-/// R1435: the base of every seeded account's fixed username, numbered like its email.
 const FIXTURE_USERNAME_BASE: &str = "Fixture";
-/// The admin listing's first page, which the search for an existing account reads.
 const ADMIN_USERS_PER_PAGE: usize = 200;
 
 /// The opt-in: the host of the one Supabase project this run may seed.
 pub const SEED_PROJECT_VAR: &str = "SEED_ACCOUNTS_PROJECT";
-/// The password every seeded account gets. Read from the environment only.
 pub const SEED_PASSWORD_VAR: &str = "SEED_ACCOUNTS_PASSWORD";
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -75,7 +61,6 @@ pub struct SeededAccount {
     pub created: bool,
 }
 
-/// What the gate hands back: the password, once every check has passed.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SeedAccountsSettings {
@@ -83,8 +68,7 @@ pub struct SeedAccountsSettings {
 }
 
 /// Checks the opt-in and reads the password, or fails with one error listing every problem. Pure,
-/// so a test can drive it without a project. TS's `env: Pick<ServerEnv, "SUPABASE_URL" |
-/// "NODE_ENV">` is its two values.
+/// so a test can drive it without a project.
 pub fn seed_accounts_settings(
     source: &IndexMap<String, String>,
     supabase_url: &str,
@@ -116,7 +100,7 @@ pub fn seed_accounts_settings(
     }
 
     let secret = source.get(SEED_PASSWORD_VAR).cloned().unwrap_or_default();
-    // `.length` in TS counts UTF-16 code units; the upper bound is in bytes, as TextEncoder counts.
+    // The upper bound is in bytes, the lower in UTF-16 code units.
     let units = secret.encode_utf16().count();
     if units < AUTH_PASSWORD_MIN_LENGTH {
         problems.push(format!(
@@ -137,17 +121,14 @@ pub fn seed_accounts_settings(
     Ok(SeedAccountsSettings { password: secret })
 }
 
-/// R1435: the `index`-th seeded account's username, `Fixture1` and up.
 fn fixture_username(index: i64) -> String {
     format!("{FIXTURE_USERNAME_BASE}{index}")
 }
 
 /// R1435: gives the `index`-th seeded account its fixed username, `Fixture<index>` bare, with the
-/// prompt after activation already answered and no cooldown running, so it goes straight to the
-/// game and can still be renamed. A second run writes the same name over itself. The key is the
-/// server's own (`username::username_key`), written under the lock every claim of it takes
-/// (`db::pg::USERNAME_LOCK_SQL`, R1434); if another account holds the name bare, the unique index
-/// refuses the write and the seed stops there.
+/// prompt after activation answered and no cooldown running. A second run writes the same name over
+/// itself. The key is written under the lock every claim of it takes (`db::pg::USERNAME_LOCK_SQL`, R1434);
+/// if another account holds the name bare, the unique index refuses the write and the seed stops.
 pub async fn name_seeded_account(client: &mut PgConnection, profile_id: &str, index: i64) -> Result<()> {
     let username = fixture_username(index);
     let key = username_key(&username);
@@ -170,8 +151,7 @@ pub async fn name_seeded_account(client: &mut PgConnection, profile_id: &str, in
 }
 
 /// R757000, R757001: a seeded account counts as having passed the age screen and agreed to the
-/// terms in force at sign-up, as an account that signed up through the form has, so it meets no
-/// consent screen. Rows already there stay as they are.
+/// terms in force at sign-up, so it meets no consent screen. Rows already there stay as they are.
 pub async fn record_seeded_consent(client: &mut PgConnection, profile_id: &str) -> Result<()> {
     let id = uuid_of(profile_id)?;
     let mut tx = client.begin().await?;
@@ -196,14 +176,13 @@ fn email_for(index: i64) -> String {
     format!("player{index}@{EMAIL_DOMAIN}")
 }
 
-/// The part of `ServerEnv` the Supabase admin calls need.
 struct AdminEnv<'a> {
     supabase_url: &'a str,
     supabase_secret_key: &'a str,
 }
 
 /// Creates one already-confirmed account, or returns the existing one. Supabase answers a duplicate
-/// with 422 `email_exists`, which is not a failure here: the script is meant to be re-runnable.
+/// with 422 `email_exists`, which is not a failure: the script is re-runnable.
 async fn create_or_find_user(
     http: &reqwest::Client,
     env: &AdminEnv<'_>,
@@ -230,7 +209,6 @@ async fn create_or_find_user(
         return Ok((id.to_string(), true));
     }
 
-    // Already there: find it by email so a re-run is a no-op rather than an error.
     let listed = admin(http.get(format!(
         "{}/auth/v1/admin/users?page=1&per_page={ADMIN_USERS_PER_PAGE}",
         env.supabase_url
@@ -253,38 +231,29 @@ async fn create_or_find_user(
     ))
 }
 
-/// A profile id as the `uuid` it is in Postgres. `pg` sent every parameter untyped and let the
-/// column decide; sqlx sends a `String` as `text`, which `uuid = text` refuses, so the SQL is kept
-/// as TS wrote it and the id is bound as a `uuid` instead.
+/// A profile id as the `uuid` it is in Postgres: sqlx sends a `String` as `text`, which `uuid = text`
+/// refuses, so the id is bound as a `uuid`.
 fn uuid_of(id: &str) -> Result<uuid::Uuid> {
     uuid::Uuid::parse_str(id).map_err(|error| anyhow!("{} is not a uuid: {error}", quoted(id)))
 }
 
-/// A row's one column as text, or `None` for SQL NULL.
 fn text_at(row: &PgRow, column: &str) -> Result<Option<String>> {
     Ok(row.try_get::<Option<String>, _>(column)?)
 }
 
-/// Three legal decks and a trio of them, so a seeded account can queue immediately in any mode —
-/// Best of 1 with any of the decks, Conquest with the trio (SPEC §9.5, R257) — instead of building
-/// 75 cards by hand before it can play once.
+/// Three legal decks and a trio of them, so a seeded account can queue in any mode (SPEC §9.5, R257).
 ///
-/// Saved through `app.upsert_deck` and `app.upsert_trio` (migration 0007) rather than by writing
-/// `public.decks` and `public.trios` directly, because those functions are the one write path the
-/// server uses too: they take the profile lock, apply the caps and refuse a shape the builder could
-/// not have produced. A saved deck is only a draft (R250), so the legality that matters here is the
-/// queue's (R253): `DECK_SIZE` cards each, and — for the trio — no card in two decks.
+/// Saved through `app.upsert_deck` and `app.upsert_trio` (migration 0007), the server's own write path:
+/// they take the profile lock, apply the caps and refuse a shape the builder could not have produced. A
+/// saved deck is only a draft (R250), so the legality that matters is the queue's (R253): `DECK_SIZE`
+/// cards each, and for the trio no card in two decks.
 ///
-/// `MAX_COPIES` is 1, so the format is singleton and the three decks need `TRIO_DECKS` ×
-/// `DECK_SIZE`, 75 DISTINCT non-token cards (R1705000). `grant_every_card` gives the account every
-/// one of them, so ordering by id and slicing is enough; no deck here is trying to be good, only
-/// legal.
+/// `MAX_COPIES` is 1, so the three decks need `TRIO_DECKS` × `DECK_SIZE`, 75 DISTINCT non-token cards
+/// (R1705000), all granted by `grant_every_card`.
 ///
-/// Re-runnable: a profile that already holds a deck or a trio is left alone, so a second run neither
-/// piles up starters nor touches decks a tester has built since.
+/// Re-runnable: a profile that already holds a deck or a trio is left alone.
 /// Every non-token card of the current version the account does not own yet, the launch quantity
-/// each (reason `admin`): the activation granted the starter cards alone (R1310000), and a seeded
-/// account plays any card, as a person's did before the economy went live.
+/// each (reason `admin`).
 async fn grant_every_card(client: &mut PgConnection, profile_id: &str) -> Result<()> {
     sqlx::query(
         "select app.grant_cards($1, coalesce((
@@ -332,9 +301,8 @@ async fn save_starter_decks(
         ids.push(row.try_get::<String, _>("id")?);
     }
 
-    // The database's own copy of `DECK_SIZE` (migration 0003, moved by 0055), which
-    // `app.upsert_deck` checks a deck against: read rather than taken from the engine, so the seed
-    // fills exactly what the database will accept.
+    // The database's own copy of `DECK_SIZE` (migration 0003, moved by 0055): read, so the seed fills
+    // exactly what `app.upsert_deck` accepts.
     let sizes = sqlx::query("select (app.setting('deck_size'))::text::int as deck_size")
         .fetch_all(&mut *client)
         .await?;
@@ -442,8 +410,7 @@ async fn seed_with(
         let email = email_for(i);
         let (id, created) = create_or_find_user(&http, &admin, &email, secret).await?;
 
-        // `app.handle_new_user` inserts the profile from an auth.users trigger; that runs in
-        // Supabase's transaction, not ours, so the row can lag a beat behind the API response.
+        // The profile row can lag the API response (written in Supabase's transaction).
         let mut profile_exists = false;
         let mut attempt = 0;
         while attempt < PROFILE_POLL_ATTEMPTS && !profile_exists {
@@ -463,7 +430,6 @@ async fn seed_with(
             ));
         }
 
-        // The real activation: this UPDATE is what `profiles_grant_launch_collection` watches.
         sqlx::query(
             "update public.profiles set status = 'active', activated_at = coalesce(activated_at, now()) \
              where id = $1 and status <> 'active'",
@@ -487,7 +453,6 @@ async fn seed_with(
     Ok(out)
 }
 
-/// TS `main()`: the one optional argument is how many accounts, 1 to 20.
 pub async fn run(args: Vec<String>) -> Result<()> {
     let arg = args.first();
     let count = match arg {

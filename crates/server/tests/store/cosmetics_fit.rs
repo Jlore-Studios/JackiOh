@@ -12,14 +12,11 @@ use jackioh_server::db::store::LoadoutSample;
 use jackioh_server::economy::store::{CardCosmetic, CardPicks, OwnedCosmetics};
 use jackioh_server::loadout::{Loadout, SeatLoadout};
 
-/// Unit conversion, not configuration: a day in milliseconds.
 const DAY: i64 = 86_400_000;
-/// When the samples' first account was made, epoch ms: any fixed time does.
 const T0: i64 = 1_000 * DAY;
-/// How close two fitted numbers must be: well under the printed four decimals.
 const EPSILON: f64 = 1e-9;
 
-/// The people of the samples, by profile id. None of these may reach what the fit prints.
+/// The people of the samples, by profile id; none may reach what the fit prints.
 const ANNA: &str = "a1834006-0000-4000-8000-000000000001";
 const BORIS: &str = "a1834006-0000-4000-8000-000000000002";
 const CLEO: &str = "a1834006-0000-4000-8000-000000000003";
@@ -28,7 +25,6 @@ fn ids(cards: &[&str]) -> Vec<String> {
     cards.iter().map(|card| (*card).to_string()).collect()
 }
 
-/// A seat wearing every default but what `over` sets, by kind's camel-case key.
 fn seat(over: &[(&str, &str)]) -> SeatLoadout {
     let mut seat = serde_json::to_value(SeatLoadout::defaults_of(registry())).expect("a seat loadout");
     for (key, id) in over {
@@ -58,7 +54,6 @@ fn sample(
     }
 }
 
-/// Four seats across varying account ages and cosmetic loadouts as read by `matches_loadout_samples`.
 fn samples() -> Vec<LoadoutSample> {
     vec![
         sample(
@@ -116,7 +111,6 @@ fn samples() -> Vec<LoadoutSample> {
     ]
 }
 
-/// Owned cosmetics map for Anna and Boris across full arts and foils.
 fn owned() -> BTreeMap<String, OwnedCosmetics> {
     let on = |cosmetic_id: &str, card_id: &str| CardCosmetic {
         card_id: card_id.to_string(),
@@ -153,7 +147,6 @@ fn pairs(list: &[(&str, f64)]) -> Vec<(String, f64)> {
         .collect()
 }
 
-/// Every kind's default at `share` of the seats, in the registry's order.
 fn defaults_at(share: f64) -> Vec<(String, f64)> {
     pairs(&[
         ("foil-none", share),
@@ -165,8 +158,8 @@ fn defaults_at(share: f64) -> Vec<(String, f64)> {
     ])
 }
 
-/// The four seats' rows: the 7-day bucket (Anna's first seat and Boris's), the 30-day (Anna's
-/// second), no 90-day row (no seat), and the one past every bound (Cleo's).
+/// The four seats' rows: the 7-day bucket (Anna's first seat and Boris's), the 30-day (Anna's second),
+/// no 90-day row, and the one past every bound (Cleo's).
 fn expected_rows() -> Vec<BucketCosmetics> {
     vec![
         BucketCosmetics {
@@ -185,15 +178,14 @@ fn expected_rows() -> Vec<BucketCosmetics> {
             ]),
             per_card_share: 1.0,
             cards_per_deck_mean: 1.5,
-            // Anna's two starters, core-002's foil and core-005's border; Boris's earned Glitter is
-            // no share of them, but its wear on core-003, where he owns it.
+            // Anna's two starters, core-002's foil and core-005's border; Boris's earned Glitter is no
+            // share of them, but its wear on core-003, where he owns it.
             card_picks: pairs(&[("foil-rainbow", 0.5), ("border-wood", 0.5)]),
             earned_wear: vec![
                 ("foil-glitter".to_string(), "core-003".to_string(), 1.0),
                 ("foil-glitter".to_string(), "core-005".to_string(), 0.0),
             ],
             full_art_wear: pairs(&[("full-art-big-d-fender", 0.5)]),
-            // Boris alone: Anna's latest match is in the next bucket.
             ownership: vec![
                 ("foil-glitter".to_string(), Some("core-003".to_string()), 1.0),
                 (
@@ -292,7 +284,6 @@ fn r1834006_people_only_rows() {
          \x20   CosmeticFit { max_age_days: Some(30), samples: 1, slots: &[(\"foil-none\", 1.0000), (\"finish-plain\", 1.0000), (\"border-standard\", 1.0000), (\"table-tavern\", 1.0000), (\"field-none\", 1.0000), (\"card-back-standard\", 1.0000)], per_card_share: 0.0000, cards_per_deck_mean: 0.0000, card_picks: &[], earned_wear: &[], full_art_wear: &[(\"full-art-gary-the-gambler\", 0.0000)], ownership: &[CosmeticOwnership { cosmetic: \"foil-glitter\", card: Some(\"core-005\"), share: 1.0000 }, CosmeticOwnership { cosmetic: \"full-art-big-d-fender\", card: Some(\"core-001\"), share: 1.0000 }, CosmeticOwnership { cosmetic: \"full-art-gary-the-gambler\", card: Some(\"core-004\"), share: 1.0000 }] },\n\
          \x20   CosmeticFit { max_age_days: None, samples: 1, slots: &[(\"foil-none\", 1.0000), (\"finish-plain\", 1.0000), (\"border-standard\", 1.0000), (\"table-tavern\", 1.0000), (\"field-none\", 1.0000), (\"card-back-standard\", 1.0000)], per_card_share: 0.0000, cards_per_deck_mean: 0.0000, card_picks: &[], earned_wear: &[], full_art_wear: &[], ownership: &[] },\n"
     );
-    // Aggregates only: no person's id, whole or in part, and no username field.
     for person in [ANNA, BORIS, CLEO] {
         assert!(!printed.contains(person), "{person} is in the output");
         assert!(!printed.contains(&person[..8]), "{person} is in the output");
@@ -302,7 +293,6 @@ fn r1834006_people_only_rows() {
         "{printed}"
     );
 
-    // Nothing sampled prints the header alone.
     assert!(fit_cosmetics(registry(), &[], &BTreeMap::new()).is_empty());
     assert_eq!(
         render_cosmetic_fits(&[], BOT_COSMETIC_FIT_MIN_SAMPLES),
@@ -310,8 +300,8 @@ fn r1834006_people_only_rows() {
     );
 }
 
-/// A row for accounts up to a week old, one seat short of the minimum, and one for accounts up to
-/// a month old at it, as they would be pasted.
+/// A row for accounts up to a week old, one seat short of the minimum, and one for up to a month old
+/// at it, as pasted.
 static PASTED: [CosmeticFit; 2] = [
     CosmeticFit {
         max_age_days: Some(7),
@@ -355,7 +345,6 @@ fn r1834006_under_the_minimum_keeps_the_prior() {
             "    // accounts older than 90 days: 1 seats, under BOT_COSMETIC_FIT_MIN_SAMPLES; keep the prior",
         ]
     );
-    // Under the real minimum, every bucket keeps the prior and no row is printed.
     let printed = render_cosmetic_fits(&rows, BOT_COSMETIC_FIT_MIN_SAMPLES);
     assert!(!printed.contains("CosmeticFit {"), "{printed}");
     assert_eq!(
@@ -366,8 +355,8 @@ fn r1834006_under_the_minimum_keeps_the_prior() {
         3
     );
 
-    // A pasted row under the minimum is passed over for the prior; one at it is drawn from; an age
-    // no row covers draws from the prior, as every age does while `BOT_COSMETIC_FITS` is empty.
+    // A pasted row under the minimum is passed over for the prior, one at it is drawn from; an age no
+    // row covers draws from the prior, as every age does while `BOT_COSMETIC_FITS` is empty.
     assert_eq!(fit_for(&PASTED, 3), &BOT_COSMETIC_PRIOR);
     assert_eq!(fit_for(&PASTED, 20), &PASTED[1]);
     assert_eq!(fit_for(&PASTED, 60), &BOT_COSMETIC_PRIOR);

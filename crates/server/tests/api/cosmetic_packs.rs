@@ -69,17 +69,14 @@ async fn buy_chase(
         .map(|_| ())
 }
 
-// A cosmetic pack has a slot for each of the two full arts a test below fixes.
 const _: () = assert!(COSMETIC_PACK_SLOTS >= 2);
 
-/// The three routes, as `(method, path)`.
 const ROUTES: [(&str, &str); 3] = [
     ("GET", "/api/cosmetic-packs"),
     ("POST", "/api/cosmetic-packs/open"),
     ("POST", "/api/cosmetic-packs/chase"),
 ];
 
-/// An empty app with the active `p1` and its Bearer [REDACTED]
 async fn setup() -> (Arc<App>, String) {
     let app = empty_test_app().await;
     fake(&app)
@@ -90,7 +87,6 @@ async fn setup() -> (Arc<App>, String) {
     (app, token)
 }
 
-/// A store value as JSON.
 fn to<T: serde::Serialize>(value: &T) -> Value {
     serde_json::to_value(value).expect("a store value serializes")
 }
@@ -111,7 +107,6 @@ async fn everything(app: &App) -> Value {
     json!({ "state": state, "collectionGrants": grants })
 }
 
-/// `p1`'s count of one counter (0 when never written).
 async fn counter_of(app: &App, counter: Counter) -> i64 {
     let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
     let counters = tx.economy_counters_get(PROFILE).await.expect("the counters");
@@ -122,7 +117,6 @@ async fn counter_of(app: &App, counter: Counter) -> i64 {
         .map_or(0, |entry| entry.value)
 }
 
-/// Sets one counter to `value`, as if earlier openings had left it there.
 async fn set_counter(app: &App, counter: Counter, value: i64) {
     let current = counter_of(app, counter).await;
     if current == value {
@@ -145,7 +139,6 @@ async fn set_counter(app: &App, counter: Counter, value: i64) {
     tx.commit().await.expect("the commit");
 }
 
-/// Grants `delta` of one inventory item, as if a bar had paid it.
 async fn grant_item(app: &App, item: InventoryItem, key: &str, delta: i64) {
     let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
     tx.economy_inventory_grant(&InventoryGrant {
@@ -181,7 +174,6 @@ async fn ledger(app: &App) -> EconomyLedger {
     ledger
 }
 
-/// `p1`'s holdings as an opening reads them.
 async fn holdings(app: &App) -> CosmeticHoldings {
     let owned = owned_map(app, PROFILE).await.expect("the collection");
     let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
@@ -190,7 +182,6 @@ async fn holdings(app: &App) -> CosmeticHoldings {
     CosmeticHoldings::of(owned, &cosmetics)
 }
 
-/// The first three non-token cards of the catalog.
 fn three_cards(app: &App) -> Vec<String> {
     app.catalog
         .card_ids
@@ -201,7 +192,6 @@ fn three_cards(app: &App) -> Vec<String> {
         .collect()
 }
 
-/// Owns `cards` of `p1`, as a reward would.
 async fn own(app: &App, cards: &[String]) {
     grant_cards(
         app,
@@ -221,7 +211,6 @@ async fn own(app: &App, cards: &[String]) {
     .expect("a grant");
 }
 
-/// Owns `cosmetic_id` on `card_id` (or on the account), as an earlier opening would have.
 async fn give(app: &App, card_id: Option<&str>, cosmetic_id: &str) {
     let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
     let granted = tx
@@ -241,7 +230,6 @@ async fn give(app: &App, card_id: Option<&str>, cosmetic_id: &str) {
     tx.commit().await.expect("the commit");
 }
 
-/// `p1` owns `cosmetic_id` on `card_id` (or on the account).
 async fn owns_cosmetic(app: &App, card_id: Option<&str>, cosmetic_id: &str) -> bool {
     let held = holdings(app).await;
     match card_id {
@@ -252,12 +240,10 @@ async fn owns_cosmetic(app: &App, card_id: Option<&str>, cosmetic_id: &str) -> b
     }
 }
 
-/// An opening answered by the route, read back as the type the route serializes.
 fn opened(body: &Value) -> OpenedCosmeticPack {
     serde_json::from_value(body.clone()).unwrap_or_else(|error| panic!("{error}: {body}"))
 }
 
-/// The points an opening's slots added to each bar (R1953000, R1999000).
 fn points(pack: &OpenedCosmeticPack) -> i64 {
     pack.bars.slot_points.iter().sum()
 }
@@ -286,8 +272,7 @@ fn foil(id: &str, rarity: CosmeticRarity) -> Cosmetic {
     cosmetic(id, CosmeticKind::Foil, rarity)
 }
 
-/// A version offered on `card_id` alone (R2725001): a per-card cosmetic of one card, as the retired full
-/// arts were.
+/// A version offered on `card_id` alone (R2725001): a per-card cosmetic of one card.
 fn version(id: &str, rarity: CosmeticRarity, card_id: &str) -> Cosmetic {
     Cosmetic {
         offer: vec![OfferClause {
@@ -298,7 +283,6 @@ fn version(id: &str, rarity: CosmeticRarity, card_id: &str) -> Cosmetic {
     }
 }
 
-/// What a Chase Shard purchase's tests choose from.
 fn registry(card_id: &str) -> Vec<Cosmetic> {
     vec![
         foil("foil-fixture-common", CosmeticRarity::Common),
@@ -323,12 +307,10 @@ fn registry(card_id: &str) -> Vec<Cosmetic> {
     ]
 }
 
-/// A full bar's worth of openings short of full, as earlier packs left it.
 async fn nearly_full(app: &App) {
     set_counter(app, Counter::ChaseShardBar, CHASE_SHARD_PACKS - 1).await;
 }
 
-/// The rows an opening wrote past `before`, as `(inventory, counters, cosmetics)` references.
 fn new_references(before: &EconomyLedger, after: &EconomyLedger) -> Vec<Option<String>> {
     after.inventory[before.inventory.len()..]
         .iter()
@@ -371,7 +353,6 @@ async fn r1306000_a_cosmetic_pack_opens_its_slots_one_epic_or_better() {
     );
     assert_eq!(pack.unopened, 1);
     assert_eq!(held(&app, InventoryItem::CosmeticPack, "").await, 1);
-    // The first slot's cosmetic is Epic or better, whatever the registry still held.
     match &pack.slots[0].grant {
         CosmeticSlotGrant::Cosmetic { cosmetic_rarity, .. } => {
             assert!(*cosmetic_rarity >= CosmeticRarity::Epic, "{:?}", pack.slots[0]);
@@ -381,9 +362,8 @@ async fn r1306000_a_cosmetic_pack_opens_its_slots_one_epic_or_better() {
             pack.slots[0]
         ),
     }
-    // Every cosmetic granted is owned, on its card when its kind is a card's (a full art, a foil,
-    // a finish or a border) and on the account otherwise (a portrait, R1827000; a playmat, a
-    // backdrop or a card back, R1833000).
+    // Every cosmetic granted is owned, on its card when its kind is a card's and on the account
+    // otherwise (a portrait, R1827000; a playmat, a backdrop or a card back, R1833000).
     let registry = shipped().expect("the shipped registry");
     for slot in &pack.slots {
         if let CosmeticSlotGrant::Cosmetic {
@@ -405,7 +385,6 @@ async fn r1306000_a_cosmetic_pack_opens_its_slots_one_epic_or_better() {
             );
         }
     }
-    // The pack's bar moved by one.
     assert_eq!(pack.shard_bar.points, 1);
     assert_eq!(pack.shard_bar.size, CHASE_SHARD_PACKS);
     assert_eq!(counter_of(&app, Counter::ChaseShardBar).await, 1);
@@ -457,7 +436,6 @@ async fn r1306000_common_cosmetics_come_from_a_cosmetic_pack() {
         }
     }
     assert!(cards > 0, "no Common card cosmetic in {granted:?}");
-    // The account cosmetic is one, owned once, and the pool has no card left for the rest.
     assert_eq!(account, 1, "{granted:?}");
 }
 
@@ -465,7 +443,6 @@ async fn r1306000_common_cosmetics_come_from_a_cosmetic_pack() {
 async fn r1306000_an_unowned_card_s_cosmetic_also_grants_the_card() {
     let (app, _) = setup().await;
     let cards = three_cards(&app);
-    // `cards[1]` is owned already, `cards[0]` is not.
     own(&app, &cards[1..2]).await;
     let registry = vec![
         version("version-fixture-unowned", CosmeticRarity::Epic, &cards[0]),
@@ -509,7 +486,7 @@ async fn r1306000_an_unowned_card_s_cosmetic_also_grants_the_card() {
 #[tokio::test]
 async fn r1306001_a_legendary_or_mythic_roll_falls_to_the_highest_tier_with_something_unowned() {
     let (app, _) = setup().await;
-    // #1833, R1833000: rolls fall back to Epic when no Legendary/Mythic in registry.
+    // R1833000: rolls fall back to Epic when the registry has no Legendary/Mythic.
     let registry: Vec<Cosmetic> = shipped()
         .expect("the shipped registry")
         .into_iter()
@@ -546,8 +523,8 @@ async fn r1306001_a_legendary_or_mythic_roll_falls_to_the_highest_tier_with_some
 
 #[tokio::test]
 async fn r1833000_a_legendary_or_mythic_slot_grants_a_new_chase() {
-    // The shipped registry's chases since #1833 can drop: a seed whose first slot rolls Legendary,
-    // and one whose first slot rolls Mythic, each grant a chase of that tier instead of falling.
+    // The shipped registry's chases can drop: a seed whose first slot rolls Legendary, and one that
+    // rolls Mythic, each grant a chase of that tier instead of falling.
     let registry = shipped().expect("the shipped registry");
     let (app, _) = setup().await;
     let pool = pack_pool(&app.catalog.defs, PackKind::Global);
@@ -589,7 +566,6 @@ async fn r1833000_a_legendary_or_mythic_slot_grants_a_new_chase() {
 async fn r1306001_nothing_unowned_pays_bar_points() {
     let (app, _) = setup().await;
     grant_item(&app, InventoryItem::CosmeticPack, "", 1).await;
-    // An empty registry drops nothing: every slot is spent.
     let pack = open_cosmetic_pack(&app, PROFILE, &[], "r1306001")
         .await
         .expect("the opening");
@@ -601,7 +577,6 @@ async fn r1306001_nothing_unowned_pays_bar_points() {
     let gain = points(&pack);
     assert_eq!(counter_of(&app, Counter::CardTokenBar).await, gain);
     assert_eq!(counter_of(&app, Counter::CosmeticTokenBar).await, gain);
-    // The spent slots still count as one pack for the Chase Shard bar.
     assert_eq!(counter_of(&app, Counter::ChaseShardBar).await, 1);
     // One row per bar, carrying the opening's log.
     let ledger = ledger(&app).await;
@@ -619,12 +594,11 @@ async fn r1306001_nothing_unowned_pays_bar_points() {
 }
 
 /// R1953000: a cosmetic pack's spent slot, with nothing left unowned (R1306001), adds its rolled
-/// cosmetic rarity's points to each bar, each slot's in the answer in slot order.
+/// rarity's points to each bar, each slot's in the answer in slot order.
 #[tokio::test]
 async fn r1953000_a_spent_cosmetic_slot_adds_its_rolled_rarity_s_points() {
     let (app, token) = setup().await;
     grant_item(&app, InventoryItem::CosmeticPack, "", 1).await;
-    // An empty registry drops nothing: every slot is spent.
     let pack = open_cosmetic_pack(&app, PROFILE, &[], "r1953000")
         .await
         .expect("the opening");
@@ -643,7 +617,6 @@ async fn r1953000_a_spent_cosmetic_slot_adds_its_rolled_rarity_s_points() {
     assert_eq!(counter_of(&app, Counter::CardTokenBar).await, gain);
     assert_eq!(counter_of(&app, Counter::CosmeticTokenBar).await, gain);
 
-    // On the wire each slot's points are `bars.slotPoints`.
     grant_item(&app, InventoryItem::CosmeticPack, "", 1).await;
     let (status, _, body) = call(
         &app,
@@ -694,7 +667,6 @@ async fn a_cosmetic_pack_s_spent_slots_answer_each_bar_before_and_after() {
             slot_points: pack.bars.slot_points.clone(),
         }
     );
-    // What it answers is what it left.
     assert_eq!(
         counter_of(&app, Counter::CardTokenBar).await,
         pack.bars.card.after
@@ -705,7 +677,6 @@ async fn a_cosmetic_pack_s_spent_slots_answer_each_bar_before_and_after() {
     );
     assert_eq!(held(&app, InventoryItem::CardToken, "").await, 1);
 
-    // On the wire the answer is `bars` in camelCase, the cosmetic bar's paid list empty.
     grant_item(&app, InventoryItem::CosmeticPack, "", 1).await;
     let (status, _, body) = call(
         &app,
@@ -727,9 +698,9 @@ async fn a_cosmetic_pack_s_spent_slots_answer_each_bar_before_and_after() {
 async fn a_cosmetic_pack_answers_the_cycle_s_next_step_when_its_cosmetic_bar_pays() {
     let (app, _) = setup().await;
     grant_item(&app, InventoryItem::CosmeticPack, "", 1).await;
-    // One step into the cycle, so the next is its second (an Epic token), and the bar one point
-    // short of that step's size: the spent slots add at least that and less than the next step's
-    // size (R1953000, R2728000), so the bar rests on the Legendary step.
+    // One step into the cycle, so the next is its second (an Epic token), and the bar one point short
+    // of that step's size: the spent slots add more than that and less than the next step's (R1953000,
+    // R2728000), so the bar rests on the Legendary step.
     set_counter(&app, Counter::CosmeticTokenCycle, 1).await;
     set_counter(&app, Counter::CosmeticTokenBar, COSMETIC_TOKEN_BAR_SIZE_EPIC - 1).await;
     let pack = open_cosmetic_pack(&app, PROFILE, &[], "bars-cycle")
@@ -757,7 +728,6 @@ async fn a_cosmetic_pack_answers_the_cycle_s_next_step_when_its_cosmetic_bar_pay
     );
     assert_eq!(held(&app, InventoryItem::CosmeticToken, "Epic").await, 1);
     assert_eq!(counter_of(&app, Counter::CosmeticTokenCycle).await, 2);
-    // The card bar only gained.
     assert_eq!(pack.bars.card.pays, 0);
 }
 
@@ -765,9 +735,9 @@ async fn a_cosmetic_pack_answers_the_cycle_s_next_step_when_its_cosmetic_bar_pay
 async fn a_cosmetic_pack_whose_bar_pays_a_cosmetic_pack_answers_the_packs_still_held() {
     let (app, token) = setup().await;
     grant_item(&app, InventoryItem::CosmeticPack, "", 1).await;
-    // Step 5 of the cycle is the Cosmetic Pack step (size 100), and the bar one point short
-    // of that step's size: the slots add at least 7 points (R1953000, R2728000), so the bar
-    // pays a cosmetic pack and rests on the Rare step (size 50, cycle step 6 == step 0).
+    // Step 5 of the cycle is the Cosmetic Pack step (size 100), the bar one point short of it: the
+    // slots add at least 7 points (R1953000, R2728000), so the bar pays a cosmetic pack and rests on
+    // the Rare step (size 50, cycle step 6 == step 0).
     set_counter(&app, Counter::CosmeticTokenCycle, 5).await;
     set_counter(&app, Counter::CosmeticTokenBar, COSMETIC_TOKEN_BAR_SIZE_PACK - 1).await;
     let (status, _, body) = call_with_key(
@@ -818,9 +788,8 @@ async fn a_cosmetic_pack_whose_bar_pays_a_cosmetic_pack_answers_the_packs_still_
     assert_eq!(opened(&replay_body).unopened, 1);
 }
 
-/// R1999000: a slot that grants a new cosmetic still adds its rolled cosmetic rarity's points to
-/// both bars, so an opening of new cosmetics alone moves both, and the answer carries every slot's
-/// points.
+/// R1999000: a slot that grants a new cosmetic still adds its rolled rarity's points to both bars,
+/// and the answer carries every slot's points.
 #[tokio::test]
 async fn r1999000_a_cosmetic_pack_of_new_cosmetics_adds_every_slot_s_points_to_both_bars() {
     let (app, token) = setup().await;
@@ -873,7 +842,6 @@ async fn r1999000_a_cosmetic_pack_of_new_cosmetics_adds_every_slot_s_points_to_b
     assert_eq!(counter_of(&app, Counter::CardTokenBar).await, 7 + gained);
     assert_eq!(counter_of(&app, Counter::CosmeticTokenBar).await, 11 + gained);
 
-    // On the wire, through the route, every slot's points are `bars.slotPoints`.
     let (status, _, body) = call(
         &app,
         "POST",
@@ -967,7 +935,6 @@ async fn r1306002_the_shard_bar_counts_one_per_pack_pays_when_full_and_empties()
     own(&app, &cards).await;
     grant_item(&app, InventoryItem::CosmeticPack, "", 4).await;
 
-    // Two openings read 2.
     for at in 0..2 {
         open_cosmetic_pack(&app, PROFILE, &[], &format!("r1306002-{at}"))
             .await
@@ -980,12 +947,11 @@ async fn r1306002_the_shard_bar_counts_one_per_pack_pays_when_full_and_empties()
         json!({ "points": 2, "size": CHASE_SHARD_PACKS })
     );
 
-    // One short of full, one opening fills it.
     nearly_full(&app).await;
     let pack = open_cosmetic_pack(&app, PROFILE, &[], "r1306002-full")
         .await
         .expect("the opening");
-    // The answer names the points it found, for the client to fill the bar from (#1667).
+    // The answer names the points it found, for the client to fill the bar from.
     assert_eq!(pack.shard_before, CHASE_SHARD_PACKS - 1);
     assert_eq!(pack.shard_bar.points, CHASE_SHARD_PACKS);
     assert_eq!(counter_of(&app, Counter::ChaseShardBar).await, CHASE_SHARD_PACKS);
@@ -1026,14 +992,12 @@ async fn r1306002_the_shard_bar_counts_one_per_pack_pays_when_full_and_empties()
     assert_eq!(emptied.len(), 1);
     assert_eq!(emptied[0].delta, -CHASE_SHARD_PACKS);
 
-    // The next opening starts the bar again at 1.
     let pack = open_cosmetic_pack(&app, PROFILE, &[], "r1306002-again")
         .await
         .expect("the opening");
     assert_eq!(pack.shard_before, 0);
     assert_eq!(pack.shard_bar.points, 1);
 
-    // An account Mythic cosmetic, with no card, is bought the same way.
     set_counter(&app, Counter::ChaseShardBar, CHASE_SHARD_PACKS).await;
     let before = holdings(&app).await;
     assert!(!before.account_cosmetics.contains("table-fixture-mythic"));
@@ -1096,7 +1060,7 @@ async fn r1306002_a_chase_cosmetic_is_allowed_and_the_route_buys_the_shipped_reg
         assert_eq!(got, status, "{body}: {answer}");
     }
     assert_eq!(everything(&app).await, before);
-    // #1833's chases are no starters (R1833000): the route buys one on a card the account owns.
+    // R1833000's chases are no starters: the route buys one on a card the account owns.
     let (status, _, answer) = call(
         &app,
         "POST",
@@ -1125,7 +1089,6 @@ async fn r1306002_buying_refuses_an_owned_cosmetic_and_anything_below_legendary(
     assert_eq!(counter_of(&app, Counter::ChaseShardBar).await, CHASE_SHARD_PACKS);
 
     let refusals: [(&str, Option<&str>); 8] = [
-        // Below Legendary.
         ("foil-fixture-common", Some(&cards[0])),
         ("foil-fixture-rare", Some(&cards[0])),
         ("foil-fixture-epic", Some(&cards[0])),
@@ -1154,7 +1117,6 @@ async fn r1306002_buying_refuses_an_owned_cosmetic_and_anything_below_legendary(
     .await;
     assert_eq!(refused.expect_err("not offered").status(), 400);
     assert_eq!(everything(&app).await, before);
-    // An unknown cosmetic is 400.
     let refused = buy_chase(&app, PROFILE, &registry, "no-such-cosmetic", Some(&cards[0])).await;
     assert_eq!(refused.expect_err("unknown").status(), 400);
     assert_eq!(everything(&app).await, before);
@@ -1173,7 +1135,6 @@ async fn r1306002_buying_refuses_an_owned_cosmetic_and_anything_below_legendary(
     assert_eq!(refused.expect_err("a bar not full").status(), 409);
     assert_eq!(everything(&app).await, before);
 
-    // The same choice buys once the bar is full, and a version on the card it is offered too.
     set_counter(&app, Counter::ChaseShardBar, CHASE_SHARD_PACKS).await;
     buy_chase(
         &app,
@@ -1239,7 +1200,8 @@ async fn r1306002_a_full_bar_holds_full_and_buys_no_starter() {
 #[tokio::test]
 async fn r1306002_get_reads_the_shard_bar_and_unopened_packs() {
     let (app, token) = setup().await;
-    // One roll's odds on the cosmetic table, a slot's and the floored slot's (R1339000), and (R3015003) the chance
+    // One roll's odds on the cosmetic table, a slot's and the floored slot's (R1339000), and (R3015003) the
+    // chance
     // a slot that finds a level open past the next takes it.
     let odds = json!({
         "slot": cosmetic_odds(None),
@@ -1262,7 +1224,6 @@ async fn r1306002_get_reads_the_shard_bar_and_unopened_packs() {
         json!({ "shardBar": { "points": 4, "size": CHASE_SHARD_PACKS }, "unopened": 3, "odds": odds })
     );
 
-    // An opening moves both.
     let (status, _, body) = call(
         &app,
         "POST",
@@ -1282,7 +1243,6 @@ async fn r1306002_get_reads_the_shard_bar_and_unopened_packs() {
 
 // The log and the lock (R1306003)
 
-/// Checks opening rows from `before` against log: rolls match catalog pool and seed.
 async fn assert_replays(
     app: &App,
     before: &EconomyLedger,
@@ -1324,7 +1284,6 @@ async fn r1306003_an_opening_replays_from_its_stored_seed() {
     own(&app, &cards[..1]).await;
     grant_item(&app, InventoryItem::CosmeticPack, "", 2).await;
 
-    // Through the route, over the shipped registry and a fresh seed.
     let (before_ledger, before_holdings) = (ledger(&app).await, holdings(&app).await);
     let (status, _, body) = call(
         &app,
@@ -1337,7 +1296,6 @@ async fn r1306003_an_opening_replays_from_its_stored_seed() {
     assert_eq!(status, 200, "{body}");
     assert_replays(&app, &before_ledger, &before_holdings, &opened(&body)).await;
 
-    // Again over a fixture registry, whose Common cosmetics fall on cards and on the account.
     let registry = vec![
         foil("foil-fixture-common", CosmeticRarity::Common),
         foil("foil-fixture-epic", CosmeticRarity::Epic),
@@ -1349,7 +1307,6 @@ async fn r1306003_an_opening_replays_from_its_stored_seed() {
         .await
         .expect("the opening");
     assert_replays(&app, &before_ledger, &before_holdings, &pack).await;
-    // The seed is the one given, and a second opening of it over the same holdings is the same.
     let again = roll_cosmetic_pack(
         &pack_pool(&app.catalog.defs, PackKind::Global),
         &before_holdings,
@@ -1365,8 +1322,8 @@ async fn r1833000_a_full_shard_bar_buys_a_new_chase_and_the_openings_replay() {
     grant_item(&app, InventoryItem::CosmeticPack, "", 1).await;
     nearly_full(&app).await;
 
-    // The opening that fills the bar, through the route over the shipped registry, replays from
-    // its log as every opening does (R1306003), its chases among the cosmetics it logged.
+    // The opening that fills the bar replays from its log as every opening does (R1306003), its
+    // chases among the cosmetics it logged.
     let (before_ledger, before_holdings) = (ledger(&app).await, holdings(&app).await);
     let (status, _, body) = call(
         &app,
@@ -1521,7 +1478,6 @@ async fn opening_without_a_cosmetic_pack_is_refused() {
     assert_eq!(refused.expect_err("no pack held").status(), 409);
     assert_eq!(everything(&app).await, before);
 
-    // A card pack is not a cosmetic pack.
     grant_item(&app, InventoryItem::GlobalPack, "", 1).await;
     let before = everything(&app).await;
     let (status, _, body) = call(
@@ -1673,10 +1629,8 @@ async fn r2124000_the_same_key_twice_buys_one_chase() {
 
 // R2378000: an account runs one spend at a time, the rest waiting their turn
 
-/// How many times `until_claims` lets the spawned spends run before it gives up.
 const YIELDS: usize = 1_000;
 
-/// Lets the spawned spends run until `profile_id` has `claims` spends running or waiting.
 async fn until_claims(app: &App, profile_id: &str, claims: usize) {
     for _ in 0..YIELDS {
         if app.spends.claims(profile_id) == claims {
@@ -1690,15 +1644,13 @@ async fn until_claims(app: &App, profile_id: &str, claims: usize) {
     );
 }
 
-/// `count` spends of `profile_id`'s own, running or waiting their turn, each held until the
-/// sender this answers is dropped.
+/// `count` spends of `profile_id`'s own, running or waiting, each held until the sender is dropped.
 async fn hold_turns(app: &Arc<App>, profile_id: &'static str, count: usize) -> watch::Sender<()> {
     let (release, held) = watch::channel(());
     for _ in 0..count {
         let (app, mut held) = (Arc::clone(app), held.clone());
         tokio::spawn(async move {
             let _turn = app.spends.claim(profile_id).await;
-            // Errs once the sender is dropped.
             held.changed().await.ok();
         });
     }
@@ -1706,12 +1658,10 @@ async fn hold_turns(app: &Arc<App>, profile_id: &'static str, count: usize) -> w
     release
 }
 
-/// As many spends as an account runs and keeps waiting at once.
 fn full() -> usize {
     ECONOMY_SPENDS_RUNNING_MAX + ECONOMY_SPENDS_WAITING_MAX
 }
 
-/// The refusal of a spend sent past the waiting ones.
 fn assert_busy(status: u16, body: &Value) {
     assert_eq!(status, 429, "{body}");
     assert_eq!(body["error"]["code"], json!("rate_limited"), "{body}");
@@ -1770,15 +1720,14 @@ async fn r2655000_r2725001_the_chase_refuses_an_unoffered_card_and_a_retired_ful
             (status, answer)
         }
     };
-    // With no Gary the Gambler of its own, the account has nowhere to wear the Full art version.
     let version = json!({ "cosmeticId": VERSION_FULL_ART_ID, "cardId": card });
     let before = everything(&app).await;
     let (status, answer) = chase(version.clone()).await;
     assert_eq!(status, 409, "{answer}");
     assert_eq!(everything(&app).await, before);
 
-    // Owning both cards: its retired signed full art is sold no more, the version on Speciesist is not offered,
-    // and (R3015000) the Animated augment is retired too, each a 400. Nothing is written.
+    // Owning both: its retired signed full art is sold no more, the version on Speciesist is not
+    // offered, and (R3015000) the Animated augment is retired too, each a 400. Nothing is written.
     own(&app, &[card.clone(), bare.clone()]).await;
     let before = everything(&app).await;
     for (body, status, message) in [
@@ -1805,8 +1754,7 @@ async fn r2655000_r2725001_the_chase_refuses_an_unoffered_card_and_a_retired_ful
         }
     }
     assert_eq!(everything(&app).await, before);
-    // The version, a chase no account is granted (R2725000), is bought on the card it is offered, and the bar
-    // empties.
+    // The version, a chase no account is granted (R2725000), is bought on its card; the bar empties.
     let (status, answer) = chase(version).await;
     assert_eq!(status, 200, "{answer}");
     assert!(owns_cosmetic(&app, Some(&card), VERSION_FULL_ART_ID).await);
@@ -1817,7 +1765,8 @@ async fn r2655000_r2725001_the_chase_refuses_an_unoffered_card_and_a_retired_ful
 #[tokio::test]
 async fn r2940000_the_chase_refuses_alt_full_art_where_it_is_not_offered() {
     let (app, token) = setup().await;
-    // Transmogulate, a Legendary Spell, is offered Alt full art; Speciesist, a Common Unit, none of #2940's versions.
+    // Transmogulate, a Legendary Spell, is offered Alt full art; Speciesist, a Common Unit, none of #2940's
+    // versions.
     let card = "core-083".to_string();
     let bare = "core-002".to_string();
     set_counter(&app, Counter::ChaseShardBar, CHASE_SHARD_PACKS).await;
@@ -1830,8 +1779,8 @@ async fn r2940000_the_chase_refuses_alt_full_art_where_it_is_not_offered() {
             (status, answer)
         }
     };
-    // Alt full art, a Legendary chase, on the card it is not offered: a 400. Alt art and the Sketch, Rares and no
-    // chase, are refused there for not being offered before their tier is read. Nothing is written, the bar full.
+    // Alt full art, a Legendary chase, on the card it is not offered: a 400. Alt art and the Sketch
+    // are refused there for not being offered before their tier is read. Nothing is written.
     let before = everything(&app).await;
     for cosmetic in [VERSION_ALT_FULL_ART_ID, VERSION_ALT_ART_ID, VERSION_SKETCH_ID] {
         let (status, answer) = chase(json!({ "cosmeticId": cosmetic, "cardId": bare })).await;
@@ -1864,7 +1813,8 @@ async fn r2940000_the_chase_refuses_alt_full_art_where_it_is_not_offered() {
 #[tokio::test]
 async fn r2942000_the_chase_refuses_part_three_versions() {
     let (app, token) = setup().await;
-    // Scratch Pad, a Mythic Spell, is offered all three of #2942's versions (R3343000: a Legendary's Default draws
+    // Scratch Pad, a Mythic Spell, is offered all three of #2942's versions (R3343000: a Legendary's Default
+    // draws
     // Extended art, offered it nowhere); Speciesist, a Common Unit, none.
     let card = "meditativeplus-026".to_string();
     let bare = "core-002".to_string();
@@ -1908,7 +1858,8 @@ async fn r2942000_the_chase_refuses_part_three_versions() {
 #[tokio::test]
 async fn r2943000_the_chase_buys_part_four_versions_only_where_offered() {
     let (app, token) = setup().await;
-    // BOOM! Big Max, a Legendary Unit, is offered both of #2943's versions; Speciesist, a Common Unit, neither.
+    // BOOM! Big Max, a Legendary Unit, is offered both of #2943's versions; Speciesist, a Common Unit,
+    // neither.
     let card = "classic-080".to_string();
     let bare = "core-002".to_string();
     set_counter(&app, Counter::ChaseShardBar, CHASE_SHARD_PACKS).await;
@@ -1922,7 +1873,7 @@ async fn r2943000_the_chase_buys_part_four_versions_only_where_offered() {
         }
     };
     let part_four = [VERSION_SET_SHOWCASE_ID, VERSION_OUT_OF_FRAME_ID];
-    // Each, a Legendary chase, on the card it is not offered: a 400. Nothing is written, and the bar stays full.
+    // Each, a Legendary chase, on the card it is not offered: a 400, nothing written.
     let before = everything(&app).await;
     for cosmetic in part_four {
         let (status, answer) = chase(json!({ "cosmeticId": cosmetic, "cardId": bare })).await;
@@ -1964,7 +1915,7 @@ async fn r2944000_the_chase_buys_part_five_versions_only_where_offered() {
         }
     };
     let part_five = [VERSION_IMMERSIVE_ID, VERSION_PRISMATIC_ID];
-    // Each, a Mythic chase, on the card it is not offered: a 400. Nothing is written, and the bar stays full.
+    // Each, a Mythic chase, on the card it is not offered: a 400, nothing written.
     let before = everything(&app).await;
     for cosmetic in part_five {
         let (status, answer) = chase(json!({ "cosmeticId": cosmetic, "cardId": bare })).await;
@@ -1992,8 +1943,10 @@ async fn r2944000_the_chase_buys_part_five_versions_only_where_offered() {
 #[tokio::test]
 async fn r3017000_the_chase_buys_a_part_six_legendary_level_only_where_offered() {
     let (app, token) = setup().await;
-    // Scratch Pad, a Mythic Spell, is offered Tarot card; Speciesist, a Common Unit, Woodcut, its partner, instead
-    // (R3017001). Tarot card's first level is owned on both, on Speciesist by a write nothing offered would make, so
+    // Scratch Pad, a Mythic Spell, is offered Tarot card; Speciesist, a Common Unit, Woodcut, its partner,
+    // instead
+    // (R3017001). Tarot card's first level is owned on both, on Speciesist by a write nothing offered would
+    // make, so
     // only the offer stands between the bar and its Legendary animated level there.
     let card = "meditativeplus-026".to_string();
     let bare = "core-002".to_string();
@@ -2010,7 +1963,7 @@ async fn r3017000_the_chase_buys_a_part_six_legendary_level_only_where_offered()
             (status, answer)
         }
     };
-    // On the card it is not offered: a 400. Nothing is written, and the bar stays full.
+    // On the card it is not offered: a 400, nothing written.
     let before = everything(&app).await;
     let (status, answer) = chase(json!({ "cosmeticId": animated, "cardId": bare })).await;
     assert_eq!(
@@ -2021,7 +1974,8 @@ async fn r3017000_the_chase_buys_a_part_six_legendary_level_only_where_offered()
     assert_eq!(everything(&app).await, before);
     assert!(!owns_cosmetic(&app, Some(&bare), animated).await);
     assert_eq!(counter_of(&app, Counter::ChaseShardBar).await, CHASE_SHARD_PACKS);
-    // On the card it is offered, the full bar buys it and empties; no account was granted it before (R3017000).
+    // On the card it is offered, the full bar buys it and empties; no account was granted it before
+    // (R3017000).
     assert!(!owns_cosmetic(&app, Some(&card), animated).await);
     let (status, answer) = chase(json!({ "cosmeticId": animated, "cardId": card })).await;
     assert_eq!(status, 200, "{answer}");
@@ -2056,7 +2010,8 @@ async fn r2715000_r2725000_the_chase_shard_bar_refuses_an_animated_art() {
 #[tokio::test]
 async fn r3015004_the_chase_shard_buys_only_the_next_level() {
     let (app, token) = setup().await;
-    // Gary the Gambler, one of the 21 full-art cards, is offered Full art's ladder: Legendary, Mythic, Mythic.
+    // Gary the Gambler, one of the 21 full-art cards, is offered Full art's ladder: Legendary, Mythic,
+    // Mythic.
     let card = "core-004".to_string();
     own(&app, std::slice::from_ref(&card)).await;
     let chase = |id: &str| {
@@ -2100,8 +2055,10 @@ async fn r3015004_the_chase_shard_buys_only_the_next_level() {
 #[tokio::test]
 async fn r3343000_the_chase_refuses_a_default_look_and_buys_the_level_above_it_with_nothing_owned() {
     let (app, token) = setup().await;
-    // R3343000: Ceaseless Void, a Mythic Unit, is offered Full art's ladder, but its Default draws the first level:
-    // offered it nowhere, and owned there by every account with no row, so its animated level is the next one.
+    // R3343000: Ceaseless Void, a Mythic Unit, is offered Full art's ladder, but its Default draws the first
+    // level:
+    // offered it nowhere, and owned there by every account with no row, so its animated level is the next
+    // one.
     let card = "core-100".to_string();
     set_counter(&app, Counter::ChaseShardBar, CHASE_SHARD_PACKS).await;
     own(&app, std::slice::from_ref(&card)).await;
@@ -2114,7 +2071,7 @@ async fn r3343000_the_chase_refuses_a_default_look_and_buys_the_level_above_it_w
             (status, answer)
         }
     };
-    // The default look, a Legendary chase: a 400. Nothing is written, and the bar stays full.
+    // The default look, a Legendary chase: a 400, nothing written.
     let before = everything(&app).await;
     let (status, answer) = chase(VERSION_FULL_ART_ID).await;
     assert_eq!(
@@ -2125,7 +2082,8 @@ async fn r3343000_the_chase_refuses_a_default_look_and_buys_the_level_above_it_w
     assert_eq!(everything(&app).await, before);
     assert_eq!(counter_of(&app, Counter::ChaseShardBar).await, CHASE_SHARD_PACKS);
     assert!(ledger(&app).await.cosmetics.is_empty());
-    // With nothing owned on the card, the full bar buys the level above it, a Mythic chase, and empties, writing that
+    // With nothing owned on the card, the full bar buys the level above it, a Mythic chase, and empties,
+    // writing that
     // row alone: no row of the default look.
     let (status, answer) = chase(VERSION_FULL_ART_ANIMATED_ID).await;
     assert_eq!(status, 200, "{answer}");

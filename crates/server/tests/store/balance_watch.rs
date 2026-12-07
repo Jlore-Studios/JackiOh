@@ -1,5 +1,5 @@
-//! `cli/balance_watch.rs` (balance-watch) advisory outlier watch (SPEC §9.11, #699, R1451).
-//! Verifies high/low win rate flagging, played delta alerts, sample gating, and `--file` reports.
+//! `cli/balance_watch.rs` (balance-watch) advisory outlier watch (SPEC §9.11, #699, R1451): high and
+//! low win rate flags, played delta alerts, sample gating, `--file` reports.
 
 use std::path::PathBuf;
 
@@ -16,7 +16,6 @@ use jackioh_server::db::store::Db;
 
 const PATCH: &str = "v0.3.0b";
 
-/// `{ ...base, ...partial }` on two JSON objects.
 fn spread(mut base: Value, partial: Value) -> Value {
     if let (Value::Object(into), Value::Object(from)) = (&mut base, partial) {
         for (key, value) in from {
@@ -57,7 +56,6 @@ fn record_of(value: Value) -> GameRecord {
     serde_json::from_value(value).expect("a well-formed game record")
 }
 
-/// One game with fixed seats and variable winner to isolate card win rate.
 fn fixed(
     id: &str,
     source: &str,
@@ -176,8 +174,8 @@ mod z_score_cases {
 mod balance_watch_report_cases {
     use super::*;
 
-    /// Forty development games where p1's card wins 32 (80%) and forty where p1's card wins 20
-    /// (50%). Each game's other seat holds a card seen once only, so no filler gathers games.
+    /// Forty development games where p1's card wins 32 (80%) and forty where it wins 20 (50%). Each
+    /// game's other seat holds a card seen once only, so no filler gathers games.
     async fn planted() -> Db {
         let mut records = Vec::new();
         for n in 0..40 {
@@ -241,7 +239,7 @@ mod balance_watch_report_cases {
 
     #[tokio::test]
     async fn flags_a_large_played_delta_at_a_flat_in_deck_rate() {
-        // Delta flags when played rate diverges from in-deck baseline.
+        // Delta flags when the played rate diverges from the in-deck baseline.
         let mut records = Vec::new();
         for n in 0..40 {
             records.push(dev_game(
@@ -323,7 +321,6 @@ mod balance_watch_report_cases {
 
     #[tokio::test]
     async fn counts_seats_like_the_public_endpoint() {
-        // R1451: a live human-vs-bot game counts the human seat only, a development game both.
         let mut records = Vec::new();
         for n in 0..20 {
             records.push(fixed(
@@ -342,8 +339,8 @@ mod balance_watch_report_cases {
         let report = balance_watch_report(&db, &options(&["--patch=v0.3.0b"]))
             .await
             .expect("a report");
-        // Twenty human seats at 100%: watched (20–39 games), never flagged — both seats would be
-        // forty games and flag high.
+        // Twenty human seats at 100%: watched (20–39 games), never flagged (both seats would be forty
+        // games and flag high).
         let human = report
             .watched
             .iter()
@@ -351,7 +348,6 @@ mod balance_watch_report_cases {
             .expect("bw-human is watched");
         assert_eq!((human.games, human.win_rate), (20, 1.0));
         assert!(!cards(&report.high).contains(&"bw-human"));
-        // Ten development games at 100% over both seats: twenty games, ten wins.
         let dev = report
             .watched
             .iter()
@@ -365,8 +361,8 @@ mod balance_watch_report_cases {
 mod balance_watch_file_cases {
     use super::*;
 
-    /// Forty games of the strong card (32 wins) and of the tricky card (the played-delta fixture),
-    /// one live game, and one game of another patch.
+    /// Forty games of the strong card (32 wins) and of the tricky card (the played-delta fixture), one
+    /// live game, and one game of another patch.
     fn fixture() -> Vec<GameRecord> {
         let mut records = Vec::new();
         for n in 0..40 {
@@ -407,7 +403,6 @@ mod balance_watch_file_cases {
         let db = seed(&records).await;
         let dir = temp_dir();
         std::fs::create_dir_all(&dir).expect("a temp directory");
-        // The second file repeats three records of the first: one record per id.
         let first = dir.join("a.jsonl");
         let second = dir.join("b.jsonl");
         std::fs::write(&first, render_records(&records[..41]).unwrap()).expect("the first file");

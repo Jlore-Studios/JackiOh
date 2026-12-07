@@ -1,11 +1,11 @@
-//! `loops::FailingStreak` and the sweeps that feed it (#3770): a step that fails on every pass for
+//! `loops::FailingStreak` and the sweeps that feed it: a step that fails on every pass for
 //! `LOOP_FAILING_ALERT_MS` and `LOOP_FAILING_ALERT_PASSES` passes in a row raises one `<step>.failing`
 //! alert, logs `<step>.recovered` on its next success, and alerts again on a new streak. The store's
-//! failure switches (`fail_on`, `stop_failing`) and tokio's paused clock drive each loop; every
-//! reading falls half an interval after a pass, so it never races the next one. The same file holds
-//! the open-room reap's and the co-op sweeper's wedge (#3826), and the routes' own run of internal
-//! errors (`api::http::RouteHealth`, #3826): `api.route.failing` once a route has answered
-//! `ROUTE_FAILING_ALERT_COUNT` internal errors in a row over `ROUTE_FAILING_ALERT_MS`.
+//! failure switches (`fail_on`, `stop_failing`) and tokio's paused clock drive each loop; every reading
+//! falls half an interval after a pass, so it never races the next one. The same file holds the
+//! open-room reap's and the co-op sweeper's wedge, and the routes' own run of internal errors
+//! (`api::http::RouteHealth`): `api.route.failing` once a route has answered `ROUTE_FAILING_ALERT_COUNT`
+//! internal errors in a row over `ROUTE_FAILING_ALERT_MS`.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -34,12 +34,10 @@ use crate::support::store::{
     account, advance, fail_on, fake_lock, fake_read, from, sleep_settled, stop_failing, to_json,
 };
 
-/// One minute, in the milliseconds the clock counts.
 const MINUTE_MS: i64 = 60 * MS_PER_SECOND;
 
-/// The pass (counting from 1, one every `interval_ms`) a streak that began on pass 1 alerts on:
-/// the first with `LOOP_FAILING_ALERT_PASSES` passes behind it and `LOOP_FAILING_ALERT_MS` elapsed
-/// since pass 1.
+/// The pass (counting from 1, one every `interval_ms`) a streak that began on pass 1 alerts on: the first
+/// with `LOOP_FAILING_ALERT_PASSES` passes behind it and `LOOP_FAILING_ALERT_MS` elapsed.
 fn alerting_pass(interval_ms: i64) -> i64 {
     let mut pass = i64::from(LOOP_FAILING_ALERT_PASSES);
     while (pass - 1) * interval_ms < LOOP_FAILING_ALERT_MS {
@@ -48,15 +46,13 @@ fn alerting_pass(interval_ms: i64) -> i64 {
     pass
 }
 
-/// How many alerts a loop whose streak alerts on pass `alerting` has raised after each of `passes`
-/// passes, counted from the streak's start: none before, one from then on.
+/// How many alerts a loop whose streak alerts on pass `alerting` has raised after each of `passes`.
 fn expected_alerts(alerting: i64, passes: i64) -> Vec<usize> {
     (1..=passes).map(|pass| usize::from(pass >= alerting)).collect()
 }
 
-/// The `event` lines logged after each of `passes` passes of a loop that began just now, counted
-/// from the lines there already were. The first reading is `first_wait_ms` on, the rest one
-/// `interval_ms` apart.
+/// The `event` lines logged after each of `passes` passes of a loop that began just now. The first reading
+/// is `first_wait_ms` on, the rest one `interval_ms` apart.
 async fn alerts_after_each_pass(
     logs: &RecordingLogger,
     event: &str,
@@ -75,7 +71,6 @@ async fn alerts_after_each_pass(
     counts
 }
 
-/// The names of the `.failing` events logged as alerts, in order.
 fn failing_alerts(logs: &RecordingLogger) -> Vec<String> {
     logs.entries()
         .into_iter()
@@ -84,12 +79,10 @@ fn failing_alerts(logs: &RecordingLogger) -> Vec<String> {
         .collect()
 }
 
-/// A loop's cadence, from a config constant in seconds, in milliseconds.
 fn ms(seconds: i64) -> i64 {
     seconds * MS_PER_SECOND
 }
 
-/// The daily sweep's cadence, `DAILY_SWEEP_MINUTES`, in milliseconds.
 fn daily_sweep_ms() -> i64 {
     ms(i64::try_from(DAILY_SWEEP_MINUTES * 60).unwrap_or(i64::MAX))
 }
@@ -99,7 +92,6 @@ async fn a_streak_alerts_once_after_enough_passes_and_enough_time() {
     let logs = record_logs();
     let mut streak = FailingStreak::new("test.step");
 
-    // Enough passes, not enough time: nothing, to the last millisecond.
     for _ in 0..LOOP_FAILING_ALERT_PASSES + 2 {
         streak.failed("down");
     }
@@ -119,7 +111,6 @@ async fn a_streak_alerts_once_after_enough_passes_and_enough_time() {
     }
     assert_eq!(logs.named("test.step.failing").len(), 1);
 
-    // The next success closes the streak, once.
     streak.ok();
     let recovered = logs.named("test.step.recovered");
     assert_eq!(recovered.len(), 1);
@@ -127,7 +118,6 @@ async fn a_streak_alerts_once_after_enough_passes_and_enough_time() {
     streak.ok();
     assert_eq!(logs.named("test.step.recovered").len(), 1);
 
-    // Enough time, not enough passes: nothing; one pass more alerts again.
     streak.failed("down again");
     advance(LOOP_FAILING_ALERT_MS).await;
     for _ in 1..LOOP_FAILING_ALERT_PASSES - 1 {
@@ -141,7 +131,6 @@ async fn a_streak_alerts_once_after_enough_passes_and_enough_time() {
     streak.ok();
     assert_eq!(logs.named("test.step.recovered").len(), 2);
 
-    // A blip adds neither an alert nor a recovery.
     streak.failed("blip");
     streak.ok();
     assert_eq!(logs.named("test.step.failing").len(), 2);
@@ -183,7 +172,6 @@ async fn the_reaper_alerts_once_while_the_store_keeps_failing_and_again_after_a_
         "every failed pass keeps its warning"
     );
 
-    // The first good pass says so, once.
     stop_failing(&app).await;
     sleep_settled(interval).await;
     let recovered = logs.named("matches.reaper.recovered");
@@ -192,7 +180,6 @@ async fn the_reaper_alerts_once_while_the_store_keeps_failing_and_again_after_a_
     sleep_settled(3 * interval).await;
     assert_eq!(logs.named("matches.reaper.recovered").len(), 1);
 
-    // A new streak alerts again.
     fail_on(&app, "matches.pastCeiling", "the live matches cannot be read").await;
     let passes = alerting + 2;
     assert_eq!(
@@ -232,8 +219,7 @@ async fn the_matchmaker_alerts_when_the_queue_cannot_be_read() {
     matchmaker.abort();
 }
 
-/// A live match of `players`, started past the ceiling and not answering, as a crashed actor leaves
-/// it, with both players' profiles in it.
+/// A live match of `players`, started past the ceiling and not answering, as a crashed actor leaves it.
 async fn stuck_match(app: &Arc<App>, id: &str, players: (&str, &str)) {
     for player in [players.0, players.1] {
         fake_lock(app)
@@ -258,8 +244,8 @@ async fn stuck_match(app: &Arc<App>, id: &str, players: (&str, &str)) {
     tx.commit().await.expect("the store commits");
 }
 
-/// Makes the first `write` after each read of `live` fail, so the first match of every pass will
-/// not end and the rest do: the reaper's (`matches.pastCeiling`, `results.insert`) or the co-op sweeper's
+/// Makes the first `write` after each read of `live` fail, so the first match of every pass will not end
+/// and the rest do: the reaper's (`matches.pastCeiling`, `results.insert`) or the co-op sweeper's
 /// (`duos.matches.live`, `duos.matches.finish`).
 async fn wedge_first_match(app: &Arc<App>, live: &'static str, write: &'static str) {
     let writes = Arc::new(AtomicUsize::new(0));
@@ -278,7 +264,6 @@ async fn the_reaper_alerts_for_one_wedged_match_among_healthy_ones() {
     let logs = record_logs();
     install_test_cards();
     let app = empty_test_app().await;
-    // The wedged match is the first the pass reaps: the fake lists live matches in the order made.
     stuck_match(&app, "match-wedged", ("profile-a", "profile-b")).await;
     stuck_match(&app, "match-healthy", ("profile-c", "profile-d")).await;
     wedge_first_match(&app, "matches.pastCeiling", "results.insert").await;
@@ -350,7 +335,6 @@ async fn the_open_room_reap_alerts_once_while_the_store_keeps_failing_and_again_
         "every failed pass keeps its warning"
     );
 
-    // The first good pass says so, once.
     stop_failing(&app).await;
     sleep_settled(interval).await;
     let recovered = logs.named("matches.open_reaper.recovered");
@@ -362,7 +346,7 @@ async fn the_open_room_reap_alerts_once_while_the_store_keeps_failing_and_again_
 }
 
 /// A live co-op match of `people`, started past its ceiling, whose log has a row the fold cannot read
-/// (R1047001), so no actor can be rebuilt for it and the sweep must end it itself.
+/// (R1047001), so the sweep must end it itself.
 async fn stuck_duos_match(app: &Arc<App>, id: &str, people: (&str, &str)) {
     let created_at = now_ms() - MATCH_CEILING_MS - MS_PER_SECOND;
     let cards =
@@ -401,7 +385,6 @@ async fn stuck_duos_match(app: &Arc<App>, id: &str, people: (&str, &str)) {
     tx.commit().await.expect("the store commits");
 }
 
-/// Whether co-op match `id` has ended, as the store has it.
 async fn duos_match_ended(app: &Arc<App>, id: &str) -> bool {
     let id = id.to_string();
     fake_read(app, move |data| {
@@ -428,7 +411,6 @@ async fn the_co_op_sweeper_alerts_once_for_one_wedged_match_among_healthy_ones()
         account(&app, 3, "Cy").await.id,
         account(&app, 4, "Di").await.id,
     ];
-    // The wedged match is the first the sweep ends: the fake lists live matches in the order made.
     stuck_duos_match(&app, "duos-1-wedged", (&people[0], &people[1])).await;
     stuck_duos_match(&app, "duos-2-healthy", (&people[2], &people[3])).await;
     wedge_first_match(&app, "duos.matches.live", "duos.matches.finish").await;
@@ -479,7 +461,6 @@ async fn the_co_op_sweeper_alerts_once_for_one_wedged_match_among_healthy_ones()
         "the sweep itself answered"
     );
 
-    // A good pass says so, once.
     stop_failing(&app).await;
     sleep_settled(interval).await;
     let recovered = logs.named("duos.sweeper.recovered");
@@ -501,7 +482,6 @@ async fn the_hourly_purge_alerts_once_its_failed_passes_reach_the_threshold() {
     let interval = ms(RETENTION_PURGE_INTERVAL_SECONDS);
     let alerting = alerting_pass(interval);
     fail_on(&app, "purgeExpired", "the purge cannot run").await;
-    // The purge runs first, then waits: readings fall half an hour after each pass.
     let purge = tokio::spawn(retention::run_purge(app.clone()));
 
     let passes = alerting + 2;
@@ -520,7 +500,6 @@ async fn r4317001_a_practice_prune_that_keeps_failing_alerts_on_its_own_streak()
     let interval = ms(RETENTION_PURGE_INTERVAL_SECONDS);
     let alerting = alerting_pass(interval);
     fail_on(&app, "economy.practiceSeeds.purge", "the prune cannot run").await;
-    // The purge's other steps answer: only the practice seeds' own streak fails.
     let purge = tokio::spawn(retention::run_purge(app.clone()));
 
     let passes = alerting + 2;
@@ -532,8 +511,8 @@ async fn r4317001_a_practice_prune_that_keeps_failing_alerts_on_its_own_streak()
     purge.abort();
 }
 
-/// R5368000: the card totals' roll-up is a step of the retention loop with a streak of its own: one that keeps
-/// failing alerts as itself, and the purge's other steps still run.
+/// R5368000: the card totals' roll-up is a step of the retention loop with a streak of its own: one that
+/// keeps failing alerts as itself, and the purge's other steps still run.
 #[tokio::test(start_paused = true)]
 async fn r5368000_a_roll_up_that_keeps_failing_alerts_on_its_own_streak() {
     let logs = record_logs();
@@ -564,7 +543,6 @@ async fn r4390001_a_share_purge_that_keeps_failing_alerts_on_its_own_streak_and_
     let interval = ms(RETENTION_PURGE_INTERVAL_SECONDS);
     let alerting = alerting_pass(interval);
     fail_on(&app, "shares.purgeOrphaned", "the share purge cannot run").await;
-    // The idempotency step runs after the share step: a key past its time shows it still ran.
     {
         let key: IdempotencyRow = from(json!({
             "profileId": "p1",
@@ -604,7 +582,6 @@ async fn r4446000_a_ticket_purge_that_keeps_failing_alerts_on_its_own_streak_and
     let interval = ms(RETENTION_PURGE_INTERVAL_SECONDS);
     let alerting = alerting_pass(interval);
     fail_on(&app, "tickets.purge", "the ticket purge cannot run").await;
-    // The idempotency step runs after the ticket step: a key past its time shows it still ran.
     {
         let key: IdempotencyRow = from(json!({
             "profileId": "p1",
@@ -641,8 +618,8 @@ async fn r4446000_a_ticket_purge_that_keeps_failing_alerts_on_its_own_streak_and
     purge.abort();
 }
 
-/// One sweep loop: the alert its store failure raises, the store method to fail, when its first pass
-/// falls after it starts, how far apart its passes are, and how it is started.
+/// One sweep loop: the alert its store failure raises, the store method to fail, when its first pass falls,
+/// how far apart its passes are, and how it is started.
 struct Sweep {
     event: &'static str,
     method: &'static str,
@@ -714,12 +691,10 @@ async fn every_other_sweep_alerts_when_its_store_keeps_failing() {
     }
 }
 
-/// The status of `GET /api/tutorial` as `token`'s account.
 async fn get_tutorial(app: &Arc<App>, token: &str) -> u16 {
     call(app, "GET", "/api/tutorial", Some(token), json!({})).await.0
 }
 
-/// How many `api.route.failing` alerts there are.
 fn route_alerts(logs: &RecordingLogger) -> usize {
     logs.named("api.route.failing").len()
 }
@@ -733,15 +708,13 @@ async fn a_route_that_throws_on_every_request_alerts_once_past_the_count_and_the
     let count = usize::try_from(ROUTE_FAILING_ALERT_COUNT).expect("a count");
     let mut failures = 0;
 
-    // Enough failures, not enough time: nothing, to the last millisecond.
     for _ in 0..count + 2 {
         assert_eq!(get_tutorial(&app, &ana.token).await, 500);
         failures += 1;
     }
     assert_eq!(route_alerts(&logs), 0);
     advance(ROUTE_FAILING_ALERT_MS - 1).await;
-    // Another method of the same pattern answers a refusal: it is another route, and it ends no run
-    // of `GET`'s.
+    // Another method of the same pattern is another route, and it ends no run of `GET`'s.
     let (refused, _, _) = call(
         &app,
         "PUT",
@@ -788,7 +761,6 @@ async fn a_route_that_throws_on_every_request_alerts_once_past_the_count_and_the
         "the alert names no profile: {alerts:?}"
     );
 
-    // The run goes on without a second alert, and every failure keeps its warning.
     for _ in 0..5 {
         assert_eq!(get_tutorial(&app, &ana.token).await, 500);
         failures += 1;
@@ -796,7 +768,6 @@ async fn a_route_that_throws_on_every_request_alerts_once_past_the_count_and_the
     assert_eq!(route_alerts(&logs), 1);
     assert_eq!(logs.named("handler.threw").len(), failures);
 
-    // The first good answer says so, once, and the route's run is gone.
     stop_failing(&app).await;
     assert_eq!(get_tutorial(&app, &ana.token).await, 200);
     let recovered = logs.named("api.route.recovered");
@@ -807,7 +778,6 @@ async fn a_route_that_throws_on_every_request_alerts_once_past_the_count_and_the
     assert_eq!(logs.named("api.route.recovered").len(), 1);
     assert_eq!(app.route_health.failing_routes(), 0);
 
-    // A new run alerts again.
     fail_on(&app, "tutorial.get", "the tutorial cannot be read").await;
     for _ in 0..count {
         assert_eq!(get_tutorial(&app, &ana.token).await, 500);
@@ -845,7 +815,6 @@ async fn a_refusal_never_counts_and_ends_a_run() {
     let app = empty_test_app().await;
     let ana = account(&app, 1, "Ana").await;
 
-    // Refusals alone, however many and however long, are no failure.
     for _ in 0..ROUTE_FAILING_ALERT_COUNT + 3 {
         let (status, _, _) = call(&app, "GET", "/api/tutorial", None, json!({})).await;
         assert_eq!(status, 401);
@@ -854,7 +823,6 @@ async fn a_refusal_never_counts_and_ends_a_run() {
     assert_eq!(route_alerts(&logs), 0);
     assert_eq!(app.route_health.failing_routes(), 0);
 
-    // One between two halves of a run ends it: neither half is enough.
     fail_on(&app, "tutorial.get", "the tutorial cannot be read").await;
     for _ in 0..ROUTE_FAILING_ALERT_COUNT - 1 {
         assert_eq!(get_tutorial(&app, &ana.token).await, 500);

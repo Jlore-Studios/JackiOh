@@ -1,4 +1,4 @@
-//! Replay sharing with friends (B52, #936): share, access, unshare, unfriend, and block behavior.
+//! Replay sharing with friends (B52): share, access, unshare, unfriend, and block behavior.
 
 use std::sync::Arc;
 
@@ -15,19 +15,13 @@ use crate::support::deps::{call, empty_test_app};
 use crate::support::engine::{begun_game, decks_that_open_on_the_mulligans, install_test_cards, real_pool};
 use crate::support::store::{Account, account, befriend, fake, from, q, to_json, uuid};
 
-/// How many log actions a game runs before its seat to act concedes: one page of steps.
 const PLAYED_ACTIONS: usize = 8;
-/// An hour, in milliseconds: how long before its end a seeded match began.
 const HOUR_MS: i64 = 3_600_000;
-
-// Plumbing
 
 async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
     let (status, _headers, body) = call(app, method, path, Some(token), body).await;
     (status, body)
 }
-
-// A finished match (as `tests/api/replays.rs` writes one)
 
 struct Played {
     seed: String,
@@ -46,8 +40,6 @@ fn act(state: &GameState, log: &mut Vec<Action>, seat: PlayerId, body: ActionBod
     result.state
 }
 
-/// The seat to act ends its turn when it may and otherwise takes its first legal action, until the
-/// game ends or the log holds `max` actions; then the seat to act concedes.
 fn played_game(seed: &str, max: usize) -> Played {
     install_test_cards();
     let decks = decks_that_open_on_the_mulligans(&real_pool(), seed);
@@ -75,8 +67,6 @@ fn played_game(seed: &str, max: usize) -> Played {
     }
 }
 
-/// A finished match between `players` (p1, p2), written as the actor and the results writer leave
-/// one.
 async fn seed_finished(app: &Arc<App>, id: &str, players: (&str, &str), played: &Played) {
     let ended_at = now_ms();
     let created_at = ended_at - HOUR_MS;
@@ -104,7 +94,7 @@ async fn seed_finished(app: &Arc<App>, id: &str, players: (&str, &str), played: 
         })
         .collect();
     q!(app, matches_append_actions(&rows));
-    // The results row names the seats as the game ended (a Glitch's swap crosses them, R677).
+    // The results row names the seats as the game ended (R677).
     let (first, second) = if seat_played_by(&played.last, PlayerId::P1) == PlayerId::P1 {
         players
     } else {
@@ -131,7 +121,6 @@ async fn seed_finished(app: &Arc<App>, id: &str, players: (&str, &str), played: 
     q!(app, matches_record_final_hash(id, &hash_state(&played.last)));
 }
 
-/// A, B seated in a finished match; C friends with both; D a stranger.
 struct World {
     app: Arc<App>,
     match_id: String,
@@ -178,7 +167,6 @@ impl World {
         .await
     }
 
-    /// The first page of `who`'s `GET /api/replays/:matchId`.
     async fn replay(&self, who: &Account) -> (u16, Value) {
         api(
             &self.app,
@@ -190,7 +178,6 @@ impl World {
         .await
     }
 
-    /// What `who` gets for a match id nobody ever played.
     async fn unknown(&self, who: &Account) -> (u16, Value) {
         api(
             &self.app,
@@ -208,7 +195,6 @@ impl World {
         body["shared"].as_array().expect("a shared list").clone()
     }
 
-    /// `who` gets exactly what an unknown id gets.
     async fn assert_unknown_to(&self, who: &Account) {
         let held = self.replay(who).await;
         let unknown = self.unknown(who).await;
@@ -217,7 +203,7 @@ impl World {
     }
 }
 
-// B52
+// ---- B52 ----
 
 mod b52_sharing_a_replay {
     use super::*;
@@ -292,7 +278,6 @@ mod b52_sharing_a_replay {
         assert_eq!(status, 204, "{body}");
         w.assert_unknown_to(&w.c).await;
         assert!(w.shared_with(&w.c).await.is_empty());
-        // The sharer still reads their own seat.
         assert_eq!(w.replay(&w.a).await.0, 200);
     }
 
@@ -336,7 +321,6 @@ mod b52_sharing_a_replay {
         w.assert_unknown_to(&w.c).await;
     }
 
-    /// A second finished match, between C and D, which C shares with A: a share the other way.
     async fn shared_back(w: &World) -> String {
         let played = played_game("share-back", PLAYED_ACTIONS);
         let match_id = uuid(701);
@@ -346,7 +330,6 @@ mod b52_sharing_a_replay {
         match_id
     }
 
-    /// No share left between A and C, either way: their rows are gone, not merely unread.
     async fn assert_no_share_between_a_and_c(w: &World, back: &str) {
         let left: Vec<Value> = fake(&w.app)
             .lock()
@@ -471,7 +454,6 @@ mod b52_sharing_a_replay {
     async fn b52_sharing_a_match_the_caller_held_no_seat_in_is_404() {
         let w = world("share-8").await;
 
-        // C is A's friend but held no seat.
         let (status, body) = w.share(&w.c, &w.a).await;
 
         assert_eq!(status, 404, "{body}");
@@ -494,7 +476,6 @@ mod b52_sharing_a_replay {
         assert_eq!(w.share(&w.a, &w.c).await.0, 204);
         assert_eq!(w.shared_with(&w.c).await.len(), 1);
 
-        // The retention purge takes the log; the share row itself stays.
         fake(&w.app)
             .lock()
             .await
@@ -502,13 +483,12 @@ mod b52_sharing_a_replay {
             .match_actions
             .retain(|row| row.match_id != w.match_id);
 
-        // Sharing again answers what a match the caller held no seat in answers.
         let (status, body) = w.share(&w.a, &w.c).await;
         let (_, unknown_body) = w.share_match(&uuid(798), &w.a, &w.c).await;
         assert_eq!(status, 404, "{body}");
         assert_eq!(body, unknown_body);
-        // The friend's list leaves the match out, and its replay route answers what an
-        // unknown id answers, while the seat holder's own replay is gone (410), as before.
+        // The friend's list leaves the match out, and its replay route answers what an unknown id answers,
+        // while the seat holder's own replay is gone (410).
         assert!(w.shared_with(&w.c).await.is_empty());
         w.assert_unknown_to(&w.c).await;
         let (status, body) = w.replay(&w.a).await;
@@ -518,7 +498,7 @@ mod b52_sharing_a_replay {
     #[tokio::test]
     async fn b52_sharing_reads_no_action_log() {
         let w = world("share-no-log").await;
-        // The emptiness check is asked of the store without reading the log (#1825).
+        // The emptiness check is asked of the store without reading the log.
         fake(&w.app).lock().await.on_call = Some(Arc::new(|called: &str| {
             if called == "matches.actions" {
                 Err(StoreError::Other("sharing read a log".to_string()))
@@ -568,7 +548,6 @@ mod b52_sharing_a_replay {
 mod r1435000_the_sharer_reads_its_shares {
     use super::*;
 
-    /// `who`'s `GET /api/replays/:matchId/shares`.
     async fn shares_of(w: &World, match_id: &str, who: &Account) -> (u16, Value) {
         api(
             &w.app,
@@ -592,7 +571,6 @@ mod r1435000_the_sharer_reads_its_shares {
         assert_eq!(friend_ids(&w, &w.a).await, json!([]));
 
         assert_eq!(w.share(&w.a, &w.c).await.0, 204);
-        // The other seat's share with the same friend is that seat's, not this one's.
         assert_eq!(w.share(&w.b, &w.c).await.0, 204);
 
         assert_eq!(friend_ids(&w, &w.a).await, json!([w.c.id]));
@@ -636,10 +614,8 @@ mod r1435000_the_sharer_reads_its_shares {
 
         let unknown = shares_of(&w, &uuid(797), &w.a).await;
         assert_eq!(unknown.0, 404, "{}", unknown.1);
-        // The friend it was shared with and a stranger held no seat: neither learns anything.
         assert_eq!(shares_of(&w, &w.match_id, &w.c).await, unknown);
         assert_eq!(shares_of(&w, &w.match_id, &w.d).await, unknown);
-        // And a seat holder's answer for a match id that is no UUID is the same.
         assert_eq!(shares_of(&w, "not-a-match", &w.a).await, unknown);
     }
 }
@@ -650,7 +626,6 @@ mod r4039000_the_share_feed {
     use super::*;
     use crate::support::store::feed;
 
-    /// `who`'s `replayShared` rows as `(actor, subject)`, newest first.
     async fn shares_told(w: &World, who: &Account) -> Vec<(Value, Value)> {
         feed(&w.app, who).await["notifications"]
             .as_array()
@@ -673,7 +648,6 @@ mod r4039000_the_share_feed {
         for who in [&w.a, &w.b, &w.d] {
             assert_eq!(shares_told(&w, who).await, Vec::new(), "{}", who.name);
         }
-        // A share refused (a stranger) tells nobody.
         let (status, _) = w.share(&w.a, &w.d).await;
         assert_eq!(status, 404);
         assert_eq!(shares_told(&w, &w.d).await, Vec::new());
@@ -681,8 +655,7 @@ mod r4039000_the_share_feed {
 }
 
 mod r4233000_read_on_open {
-    //! R4233000 (#4233): a friend's read of a replay shared with them marks its `replayShared`
-    //! row read.
+    //! R4233000: a friend's read of a replay shared with them marks its `replayShared` row read.
     use super::*;
     use crate::support::store::feed;
 
@@ -696,7 +669,6 @@ mod r4233000_read_on_open {
         assert_eq!(rows["notifications"][0]["kind"], "replayShared", "{rows}");
         assert_eq!(rows["notifications"][0]["read"], false, "{rows}");
 
-        // Opening the shared replay marks its row read; the row stays listed.
         let (status, body) = w.replay(&w.c).await;
         assert_eq!(status, 200, "{body}");
         let rows = feed(&w.app, &w.c).await;
@@ -704,15 +676,14 @@ mod r4233000_read_on_open {
         assert_eq!(rows["notifications"][0]["kind"], "replayShared", "{rows}");
         assert_eq!(rows["notifications"][0]["read"], true, "{rows}");
 
-        // The sharer's own opens mark nothing: their count stands as it was.
         let before = feed(&w.app, &w.a).await["unread"].clone();
         let (status, _) = w.replay(&w.a).await;
         assert_eq!(status, 200);
         assert_eq!(feed(&w.app, &w.a).await["unread"], before);
     }
 
-    /// #4291 (F10): a seat may share the match with the other seat, a friend of theirs; that friend's
-    /// read is a read of a replay shared with them too, though they read it as their own seat.
+    /// A seat may share the match with the other seat, a friend of theirs; that friend's read is a read of
+    /// a replay shared with them too, though they read it as their own seat.
     #[tokio::test]
     async fn r4233000_a_seated_friends_read_of_a_replay_shared_with_them_marks_its_row() {
         let w = world("share-read-seated").await;
@@ -733,8 +704,7 @@ mod r4233000_read_on_open {
         assert_eq!(rows["notifications"][0]["read"], true, "{rows}");
     }
 
-    /// #4291 (F11): both seats share the match with one friend, two rows on one subject; the friend's
-    /// one read marks both.
+    /// Both seats share the match with one friend, two rows on one subject; the friend's one read marks both.
     #[tokio::test]
     async fn r4233000_one_read_marks_every_sharers_row_for_the_match() {
         let w = world("share-read-twice").await;
@@ -772,8 +742,8 @@ mod r4233000_read_on_open {
 }
 
 mod r4391000_share_limits {
-    //! R4391000 (#4391): a share already held tells the friend nothing again, and an account's
-    //! shares count against an hourly limit.
+    //! R4391000: a share already held tells the friend nothing again, and an account's shares count against
+    //! an hourly limit.
     use super::*;
     use crate::support::store::{advance, feed};
 
@@ -797,14 +767,12 @@ mod r4391000_share_limits {
         let first = feed(&w.app, &w.c).await;
         assert_eq!(first["unread"], 1, "{first}");
         assert_eq!(first["notifications"][0]["kind"], "replayShared", "{first}");
-        // The friend reads it.
         let (status, body) = w.replay(&w.c).await;
         assert_eq!(status, 200, "{body}");
         let read = feed(&w.app, &w.c).await;
         assert_eq!(read["unread"], 0, "{read}");
         assert_eq!(read["notifications"][0]["read"], true, "{read}");
 
-        // Sharing it again answers 204 and changes nothing.
         let (status, body) = w.share(&w.a, &w.c).await;
         assert_eq!(status, 204, "{body}");
         let again = feed(&w.app, &w.c).await;
@@ -812,7 +780,6 @@ mod r4391000_share_limits {
         assert_eq!(again["notifications"], read["notifications"], "{again}");
         assert_eq!(w.shared_with(&w.c).await.len(), 1);
 
-        // Unsharing, then sharing, writes a fresh row and tells again.
         unshare(&w, &w.a, &w.c).await;
         let (status, body) = w.share(&w.a, &w.c).await;
         assert_eq!(status, 204, "{body}");
@@ -843,7 +810,6 @@ mod r4391000_share_limits {
         );
         assert_eq!(feed(&w.app, &w.c).await["unread"], before["unread"]);
 
-        // Another account's allowance is its own.
         let (status, body) = w.share(&w.b, &w.c).await;
         assert_eq!(status, 204, "{body}");
 
@@ -866,13 +832,11 @@ mod r4391000_share_limits {
 }
 
 mod r5604000_take_back {
-    //! R5604000 (#5604): a share taken back, or ended by an unfriending, stops counting toward
-    //! the friend's unread bell, while its row stays listed under Recent, unread; sharing again
-    //! writes a fresh row that counts.
+    //! R5604000: a share taken back, or ended by an unfriending, stops counting toward the friend's unread
+    //! bell, while its row stays listed under Recent, unread; sharing again writes a fresh row that counts.
     use super::*;
     use crate::support::store::feed;
 
-    /// C's `replayShared` rows, newest first (the feed also holds the befriending rows).
     fn shared_rows(body: &Value) -> Vec<Value> {
         body["notifications"]
             .as_array()
@@ -883,7 +847,6 @@ mod r5604000_take_back {
             .collect()
     }
 
-    /// The sharer's take-back of a share with a friend: 204.
     async fn unshare(w: &World, sharer: &Account, friend: &Account) {
         let (status, body) = api(
             &w.app,
@@ -912,7 +875,6 @@ mod r5604000_take_back {
         assert_eq!(shared_rows(&gone)[0]["read"], false, "{gone}");
         assert!(w.shared_with(&w.c).await.is_empty());
 
-        // Sharing again writes a fresh row that counts.
         assert_eq!(w.share(&w.a, &w.c).await.0, 204);
         let fresh = feed(&w.app, &w.c).await;
         assert_eq!(fresh["unread"], 1, "{fresh}");

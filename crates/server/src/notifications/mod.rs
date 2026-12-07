@@ -1,28 +1,17 @@
-//! The in-game notification feed (SPEC §9.4, §9.13; R4039000; issue #4039): what happened to an
-//! account, kept until it has seen it, in place of email. One row per event for one account
+//! The in-game notification feed (SPEC §9.4, §9.13; R4039000; issue #4039): what happened to an account,
+//! kept until it has seen it, in place of email. One row per event for one account
 //! (`public.notifications`, migration 0093; `store`), written by the code that already handles the
-//! event, after that code's own commit (`notify`):
-//!
-//! - `dailyMove`: a daily game began waiting on its recipient's move (`daily::games`, `daily::invites`'s
-//!   seek); `dailyEnded`: a daily game ended, on time and by concession included, told to both players
-//!   with the result each sees (`daily::games`);
-//! - `dailyChallenge`, `dailyAnswered`: a daily challenge sent, and accepted or declined (`daily::invites`);
-//! - `friendRequest`, `friendAccepted`: a friend request sent, and accepted (`social::friends`);
-//! - `lobbyInvite`: a friend's lobby invite (`lobby`), listed while its lobby is open and unstarted;
-//! - `replayShared`: a friend shared a replay (`social::shares`).
+//! event, after that code's own commit (`notify`). A daily game's end tells both players the result as
+//! each sees it.
 //!
 //! A row replaces its recipient's unread row of the same kind, actor and subject, so a daily game's
-//! newer move never stacks; nobody is told of their own act, and a block either way writes nothing
-//! and deletes the rows between the two, either way (R4348000).
-//! Each account keeps its newest `NOTIFICATIONS_KEEP` rows, and the daily sweep deletes rows older than
-//! `NOTIFICATIONS_KEEP_DAYS` (`daily::notify::sweep`).
+//! newer move never stacks; nobody is told of their own act, and a block either way writes nothing and
+//! deletes the rows between the two (R4348000). Each account keeps its newest `NOTIFICATIONS_KEEP` rows,
+//! and the daily sweep deletes rows older than `NOTIFICATIONS_KEEP_DAYS` (`daily::notify::sweep`).
 //!
-//! - `GET /api/notifications?before=<id>&limit=<n>`: `{notifications, nextBefore, unread}`, the caller's
-//!   own rows, newest first, a page at a time.
-//! - `POST /api/notifications/read` `{upTo?}`: marks the caller's rows up to that id (inclusive), or all
-//!   of them, read: `{unread}`.
+//! - `GET /api/notifications` and `POST /api/notifications/read` list and mark the caller's own rows.
 //! - `/ws/social` sends each new row to its recipient's tabs as a `notification` frame
-//!   (`social::live::send_notification`), and the social read counts them as `notificationsUnread`.
+//!   (`social::live::send_notification`); the social read counts them as `notificationsUnread`.
 
 pub mod store;
 
@@ -38,19 +27,16 @@ use crate::social::live::{push_social, send_notification};
 use crate::social::{PlayerRef, profiles_by_id};
 use store::{NewNotification, NotificationKind, NotificationRow};
 
-/// One event to tell one account of: `to` is told, `actor` did it, `subject` is what it is about.
 pub struct Notice {
     pub to: String,
     pub kind: NotificationKind,
     pub actor: Option<String>,
     pub subject: Option<String>,
     pub payload: Value,
-    /// R4233000: written already read (nobody's dot lights for their own act).
     pub read: bool,
 }
 
 impl Notice {
-    /// `kind`, done by `actor` to `to`, about `subject`, with no words of its own.
     pub fn new(kind: NotificationKind, to: &str, actor: &str, subject: &str) -> Notice {
         Notice {
             to: to.to_string(),
@@ -62,22 +48,19 @@ impl Notice {
         }
     }
 
-    /// The notice with `payload` for its words.
     pub fn with(self, payload: Value) -> Notice {
         Notice { payload, ..self }
     }
 
-    /// The notice written already read: listed under Recent, never a toast, never unread.
     pub fn read(self) -> Notice {
         Notice { read: true, ..self }
     }
 }
 
-/// R4039000: writes `notices` in one transaction of their own, then sends each row written to its
-/// recipient's social sockets and their social read again. A notice its own actor would get, or one
-/// between two accounts a block stands between (either way), writes nothing. Called after the event's
-/// own commit, on its success path only; a failure is logged and the notices are lost, never the
-/// event's failure.
+/// R4039000: writes `notices` in one transaction of their own, then sends each row to its recipient's
+/// social sockets and pushes their social read. A notice to its own actor, or between two accounts with
+/// a block between them, writes nothing. Called after the event's own commit, on its success path only;
+/// a failure is logged and never the event's failure.
 pub async fn notify(app: &App, notices: Vec<Notice>) {
     if notices.is_empty() {
         return;
@@ -85,7 +68,6 @@ pub async fn notify(app: &App, notices: Vec<Notice>) {
     match write(app, notices).await {
         Ok(written) => {
             for (row, frame) in &written {
-                // R4233000: a row written already read is history, not news: no toast for it.
                 if row.read_at.is_none() {
                     send_notification(app, &row.profile_id, frame);
                 }
@@ -101,10 +83,9 @@ pub async fn notify(app: &App, notices: Vec<Notice>) {
     }
 }
 
-/// R4233000: marks the caller's unread rows of `kinds` about `subject` (by `actor` when
-/// `Some`) read, after the act that dealt with them committed and in a transaction of its own.
-/// A mark that changed any row pushes the caller's social frame, so every one of their tabs drops
-/// the dot. A failure is logged, as `notify`'s is, and never fails the caller.
+/// R4233000: marks the caller's unread rows of `kinds` about `subject` (by `actor` when `Some`) read,
+/// after the act that dealt with them committed, in a transaction of its own. A mark that changed any
+/// row pushes the caller's social frame. A failure is logged and never fails the caller.
 pub async fn mark_subject(
     app: &App,
     profile_id: &str,
@@ -130,7 +111,6 @@ pub async fn mark_subject(
     }
 }
 
-/// `notify`'s writes: each row written, with its JSON as its recipient reads it.
 async fn write(app: &App, notices: Vec<Notice>) -> Result<Vec<(NotificationRow, Value)>, ApiError> {
     let now = now_ms();
     let mut tx = app.db.begin(None).await?;
@@ -169,9 +149,8 @@ async fn write(app: &App, notices: Vec<Notice>) -> Result<Vec<(NotificationRow, 
         .collect())
 }
 
-/// One row as its recipient reads it: `{id, kind, actor: {profileId, username} | null, subject,
-/// payload, createdAt, read}`. Nothing in it is anyone's hidden information: the actor is a
-/// `PlayerRef`, and the payload holds only what its recipient may already read (a result, a format).
+/// One row as its recipient reads it. Nothing in it is hidden information: the actor is a `PlayerRef`
+/// and the payload holds only what its recipient may already read.
 pub fn notification_json(row: &NotificationRow, actor: Option<&PlayerRef>) -> Value {
     json!({
         "id": row.id,
@@ -184,7 +163,6 @@ pub fn notification_json(row: &NotificationRow, actor: Option<&PlayerRef>) -> Va
     })
 }
 
-/// A query parameter that, when present, must be a whole number in `min..=max`.
 fn query_number(req: &Req, name: &str, min: i64, max: i64) -> Result<Option<i64>, ApiError> {
     let Some(text) = req.query.get(name) else {
         return Ok(None);
@@ -196,11 +174,9 @@ fn query_number(req: &Req, name: &str, min: i64, max: i64) -> Result<Option<i64>
         .ok_or_else(|| bad_request(format!("\"{name}\" must be a whole number from {min} to {max}")))
 }
 
-/// `GET /api/notifications?before=<id>&limit=<n>`: `200 {notifications, nextBefore, unread}`, the
-/// caller's rows with an id below `before` (the newest without it), newest first, `limit` of them
-/// (`NOTIFICATIONS_PAGE` without it, at most `NOTIFICATIONS_PAGE_MAX`); `nextBefore` is the `before` of
-/// the page after, null on the last. R4039000: a `lobbyInvite` whose lobby is gone, started or expired
-/// is deleted as it is read, never listed.
+/// `GET /api/notifications?before=<id>&limit=<n>`: `200 {notifications, nextBefore, unread}`, newest
+/// first, `limit` of them (`NOTIFICATIONS_PAGE` by default, at most `NOTIFICATIONS_PAGE_MAX`).
+/// R4039000: a `lobbyInvite` whose lobby is gone, started or expired is deleted as it is read.
 pub async fn list(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let before = query_number(&req, "before", 1, i64::MAX)?;
@@ -239,7 +215,6 @@ pub async fn list(app: &Arc<App>, req: Req) -> ApiResult {
     let people = profiles_by_id(&mut tx, &actors).await?;
     tx.commit().await?;
     if !closed.is_empty() {
-        // A dropped invite may have been the only unread row: the bell's dot follows the count again.
         push_social(app, &[&me]).await;
     }
     let notifications: Vec<Value> = rows
@@ -260,9 +235,8 @@ pub async fn list(app: &Arc<App>, req: Req) -> ApiResult {
     })))
 }
 
-/// `POST /api/notifications/read` `{upTo?}`: `200 {unread}`. Marks the caller's unread rows with an id
-/// up to `upTo`, inclusive (every one when it is absent or null), read; nobody else's. The caller's
-/// other tabs hear the count through their social read.
+/// `POST /api/notifications/read` `{upTo?}`: `200 {unread}`. Marks the caller's unread rows up to `upTo`
+/// inclusive (all when absent), read; nobody else's.
 pub async fn mark_read(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let up_to = match req.body.get("upTo") {
