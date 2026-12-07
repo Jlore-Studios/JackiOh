@@ -34111,6 +34111,14 @@
         "title": "Patch: End turn reads Mulligan for both players during the mulligan, not Enemy turn for the one going second",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-07T18:03:18Z",
+        "number": 5786,
+        "reason": "The case depends on listing having worked for Half-True Craft a Card, and the records don't show that: the sweep of record taken after Half-True was listed (training/history/sweep-2026-11-29-2.md:208-209, main at b07645f) has Hard casting it 1 time in 30 playable turns on its base face and 2 in 26 on its Radiant face, about the same as unlisted Craft a Card's 5 in 242 (sweep-2026-11-29.md:218, whi",
+        "title": "Patch: the Hard AI searches Craft a Card through both Discovers to the fused Unit it makes, as it already does Half-True Craft a Card",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -35062,6 +35070,13 @@
         "number": 5768,
         "reason": "The code facts hold: upgrade_token still reads ?token= when no jackioh.bearer. protocol is offered (crates/server/src/actor/ws_server.rs:400-408), and all four doors share it through admit (:764), against \u00a79.1 and \u00a79.2; every in-tree client offers the subprotocol, and production has carried that change since 35a3320a2b, with its last promotion f8b82f2ff6 on 2026-11-30; but this disables a way into",
         "title": "Patch: a socket signs in only through the credential its handshake offers, so a sign-in token in a socket's address opens nothing",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-07T18:03:18Z",
+        "number": 5786,
+        "reason": "The case depends on listing having worked for Half-True Craft a Card, and the records don't show that: the sweep of record taken after Half-True was listed (training/history/sweep-2026-11-29-2.md:208-209, main at b07645f) has Hard casting it 1 time in 30 playable turns on its base face and 2 in 26 on its Radiant face, about the same as unlisted Craft a Card's 5 in 242 (sweep-2026-11-29.md:218, whi",
+        "title": "Patch: the Hard AI searches Craft a Card through both Discovers to the fused Unit it makes, as it already does Half-True Craft a Card",
         "why": "rejected by the judge"
       }
     ],
