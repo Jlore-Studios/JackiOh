@@ -8208,15 +8208,8 @@
       "taken_asks": []
     },
     "5745": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47767084857",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-07T07:18:25Z",
-        "until": "2026-12-07T07:48:25Z"
-      },
       "difficulty_by": {
         "at": "2026-12-07T07:18:13Z",
         "difficulty": "hard",
@@ -8235,10 +8228,9 @@
         "reason": "planned on opus",
         "trail": "ry probe test on main\", \"timeout\u2026\n- Bash: {\"command\": \"sed -i 's/ returned_by_reborn(back),/ jackioh_engine::prelude::returned_by_reborn(back),/' crates/ai/tests/zz_probe_5745.rs && cargo test -p jackioh-ai --test zz_probe_5745 -- --nocaptur\u2026\n- Bash: {\"command\": \"rm crates/ai/tests/zz_probe_5745.rs; git status --porcelain; sed -n '1,58p' crates/ai/tests/ai/held_plays.rs | grep -v '^$' | head -60\", \"description\": \"Delete probe and read held_plays \u2026\n- Bash: {\"command\": \"grep -rln 'felinorsvshumans-037' crates apps/web/src e2e 2>/dev/null | grep -v 'catalog.json' | head -20; grep -rn 'stays_sick' crates --include=*.rs | grep -v '^crates/cards/src/scripts\u2026\n- Bash: {\"command\": \"grep -rln 'hash_state\\\\|fnv1a\\\\|golden' crates/ai/tests/ai/*.rs crates/ai/tests/*.rs | head; grep -rn 'GREEDY_EVAL' crates/ai/tests/ai/*.rs | wc -l; grep -rn 'baseline' crates/ai/src/bas\u2026\n- Bash: {\"command\": \"grep -rn 'hash' crates/ai/tests/ai/replays.rs | head -10\", \"description\": \"Check replays.rs hash pinning\"}\n- Bash: {\"command\": \"sed -n '1,30p' crates/ai/tests/ai/pinned.rs | head -30\", \"description\": \"Read pinned.rs header\"}\n- Bash: {\"command\": \"grep -l 'felinorsvshumans-037' crates/ai/tests/fixtures/* crates/tools/tests/fixtures/* 2>/dev/null | head; ls crates/tools/tests/ | head -30\", \"description\": \"Check fixtures for Grum\"}\n- Bash: {\"command\": \"grep -n '`classify' crates/tools/README.md | cut -c1-2500\", \"description\": \"Read classify command documentation\"}\n- Bash: {\"command\": \"grep -n 'kind:ai\\\\|kind: AI\\\\|`AI`\\\\|AI change\\\\|an AI' docs/issues-and-patches.md | cut -c1-400 | head -10\", \"description\": \"Check patch rules for AI-kind changes\"}\n- Bash: {\"command\": \"sed -n '30,60p' docs/issues-and-patches.md | cut -c1-500; grep -n 'fragment' docs/issues-and-patches.md | cut -c1-300 | head -10\", \"description\": \"Read labels and fragment rules in issue\u2026\n- Bash: {\"command\": \"sed -n '120,130p;176,184p' docs/issues-and-patches.md | cut -c1-700\", \"description\": \"Read whether AI changes need fragments\"}\n- Bash: {\"command\": \"grep -n 'GREEDY_EVAL\\\\|AI_EVAL\\\\|unscreened\\\\|Unscreened\\\\|screen' crates/tools/tests/acceptance.rs | head -20; grep -rn 'fn .*greedy' crates/ai/src/*.rs crates/ai/tests/ai/*.rs | head -\u2026\n- Bash: {\"command\": \"sed -n '315,340p' crates/ai/tests/ai/armor_wear.rs\", \"description\": \"Read flag on/off test pattern\"}\n- Bash: {\"command\": \"sed -n '308,322p' crates/ai/src/config.rs; sed -n '928,938p' crates/ai/src/config.rs; grep -n 'A screen' training/improve.md | head -5\", \"description\": \"Read unscreened comment patterns \u2026\n- Bash: {\"command\": \"sed -n '48,80p' training/improve.md | cut -c1-600\", \"description\": \"Read improve.md A screen section\"}\n- Bash: {\"command\": \"sed -n '215,260p' crates/ai/src/lethal.rs; grep -n 'pub fn ready_gap' -A30 crates/ai/src/lethal.rs | grep -n 'face_threat\\\\|damage_past_taunts\\\\|can_swing\\\\|LETHAL_WALK' \", \"description\"\u2026\n- Bash: {\"command\": \"sed -n '2110,2150p' crates/ai/src/candidates.rs\", \"description\": \"Read could_attack_next_turn unit tests\"}\n- Bash: {\"command\": \"grep -n 'pub fn script_of' -A25 crates/engine/src/scripts.rs | head -40\", \"description\": \"Check cost of script_of lookup\"}\n- Bash: {\"command\": \"sed -n '4840,4930p' crates/ai/src/evaluate.rs\", \"description\": \"Read rest of evaluate_priced\"}\n- Bash: {\"command\": \"grep -n 'mutants' .github/workflows/*.yml | head -5\", \"description\": \"Check whether CI runs cargo-mutants\"}\n- Bash: {\"command\": \"sed -n '1474,1530p' crates/ai/src/candidates.rs; grep -n 'const OOMEN\\\\|const VANILLA\\\\|const WRONG_HOUSE' crates/ai/src/candidates.rs\", \"description\": \"Read candidates.rs test module im\u2026\n- Bash: {\"command\": \"grep -n 'GRUM\\\\|felinorsvshumans-037\\\\|PlayerId' crates/ai/src/candidates.rs | head; grep -n 'Keyword\\\\b' crates/ai/src/candidates.rs | head -3; grep -n 'is_sick\\\\|is_asleep\\\\|has_keywor\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport re,glob\\nfor f in glob.glob('crates/**/*.rs', recursive=True):\\n src=open(f).read()\\n for m in re.finditer(r'EvalWeights \\\\{', src):\\n i=m.end(); depth=1; j=\u2026\n- Bash: {\"command\": \"grep -rl 'frozenSickBeforeSwing\\\\|frozen_sick_before_swing' --exclude-dir=target --exclude-dir=node_modules . 2>/dev/null | head\", \"description\": \"Find serialized references to an existi\u2026\n- Bash: {\"command\": \"grep -n '^| `riders_of\\\\|^| `validator\\\\|^| `reborn_body_of' crates/engine/README.md | cut -c1-80; tail -5 docs/v0.3.0/SURFACE.md | cut -c1-200\", \"description\": \"Locate rows in engine RE\u2026\n- Bash: {\"command\": \"sed -n '140,205p' crates/ai/tests/ai/held_plays.rs; grep -n 'pub fn turn_plays\\\\|pub fn offered\\\\|pub fn plays' -A8 crates/ai/tests/ai/last_resort.rs | head -40\", \"description\": \"Check h\u2026\n- Bash: {\"command\": \"cat crates/ai/clippy.toml | grep -v '^\\\\s*#' | grep -i 'threshold\\\\|arguments\\\\|lines' ; grep -n 'too_many\\\\|fn_params' Cargo.toml\", \"description\": \"Check clippy thresholds for the AI cr\u2026\n- Bash: {\"command\": \"grep -rn 'HERO_HEALTH\\\\|pub use crate::config\\\\|unit_view\\\\|Position\\\\b' crates/engine/src/testkit/mod.rs | head -5; grep -n 'max_width\\\\|wrap_comments' rustfmt.toml\", \"description\": \"Ch\u2026\n- Bash: {\"command\": \"ls crates/engine/src/testkit* -d; grep -rln 'HERO_HEALTH' crates/ai/tests/ai/*.rs | head -3; grep -n 'HERO_HEALTH' crates/ai/tests/ai/freeze.rs crates/ai/tests/ai/armor_wear.rs | head -3\u2026\n- Bash: {\"command\": \"grep -n 'HERO_HEALTH' crates/ai/tests/ai/last_resort.rs | head -3; grep -n '^use\\\\|^ [a-zA-Z_:]*HERO' crates/ai/tests/ai/last_resort.rs | head\", \"description\": \"See HERO_HEALTH import in\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5745/.bot-plan.md\", \"content\": \"# Draft plan #5745 (opus planner, run 2) \\u2014 final text is the run's final message\\n\\nVerified on base 1064e66e38 w\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (the AI): it changes the evaluation and stand-down reads in crates/ai/src, and it also makes an engine read public\"} --> ## Goal The AI reads a unit whose own text keeps it summoning sick as still sick on its controller's next turn. That is the engine\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-07T06:37:28Z",
       "owner_why": "it plans it",
@@ -8251,9 +8243,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-07T06:34:34Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "47767084857",
+      "run_id": "pending:45b49710-1796627986",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-07T06:51:10Z",
+      "started_at": "2026-12-07T07:20:25Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -8261,9 +8253,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T07:09:34Z",
+    "at": "2026-12-07T07:20:25Z",
     "url": "",
-    "what": "suggestions (tests) on claude-1"
+    "what": "build #5745 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-07T07:05:58Z",
