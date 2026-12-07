@@ -5607,16 +5607,26 @@
         ],
         "builder": "claude",
         "built_by": "claude-3",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/audio/voice-lines.test.ts",
+            "apps/web/src/audio/voice-text.json",
+            "crates/cards/card-text.yaml"
+          ],
+          "from": "519d597ce3c6eb6ccd6eb70088f9f77fca57bc59",
+          "main": "9dd6d1a6c614b27289c992033745ccfb3dd3ea23"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-3",
-            "run": "47859196290",
+            "run": "47924376298",
             "tier": "strong"
           }
         ],
-        "sha": "519d597ce3c6eb6ccd6eb70088f9f77fca57bc59",
+        "sha": "0719ea34341673ee9eb5e82f5aec2292f1d152d7",
         "tiers": {
           "claude": "strong"
         }
