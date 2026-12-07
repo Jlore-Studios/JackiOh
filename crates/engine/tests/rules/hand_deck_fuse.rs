@@ -2,6 +2,8 @@
 //! a card uses them, so the engine never imports `crates/cards`; the cards' tests play the real scripts.
 
 use jackioh_engine::effects;
+use jackioh_engine::hand_order::{MEET_MARK, MEET_MARK_COLOR};
+use jackioh_engine::revealed_hand::hand_revealed_to;
 use jackioh_engine::subsystems::fuse::fused_ingredients;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -199,6 +201,97 @@ fn r3558002_leaving_the_hand_ends_the_meeting_and_only_the_owner_sees_the_mark()
     assert_eq!(s.card(&right).cost_override, None);
     assert!(s.card(&right).radiant);
     assert!(!s.card(&left).radiant);
+}
+
+/// The marks on card `id` while `hand` lists its cards; `None` while it is a count or lacks the card.
+fn listed_marks(hand: &HandView, id: &str) -> Option<Vec<CardMark>> {
+    match hand {
+        HandView::Cards(cards) => cards
+            .iter()
+            .find(|card| card.instance_id == id)
+            .map(|card| card.marks.clone().unwrap_or_default()),
+        HandView::Count { .. } => None,
+    }
+}
+
+/// Whether `marks` hold R3558002's gold meet mark.
+fn wears_meet(marks: &[CardMark]) -> bool {
+    marks
+        .iter()
+        .any(|mark| mark.mark == MEET_MARK && mark.color == MEET_MARK_COLOR)
+}
+
+/// R3558002, R4592003: a hand the opponent reads, through Ground Truth or once the game ends, lists its
+/// cards without the meet mark; its owner's own view still marks the waiting pair gold.
+#[test]
+fn r3558002_a_hand_the_opponent_reads_shows_no_meet_mark() {
+    let mut s = board(
+        json!({ "hand": [ESSENCE, SHIP], "mana": 10 }),
+        json!({ "hand": [BOLT], "field": [GROUND_TRUTH] }),
+    );
+    s.play(SHIP, json!({}));
+    // P2 waits on a pair of its own, for P1 to read once the game ends (`apply_now`'s controller is P1).
+    apply_now(
+        s.state_mut(),
+        effects::add_meeting_pair(json_as(
+            json!({ "left": PAIR_L, "right": PAIR_R, "player": "enemy" }),
+        )),
+    );
+    let p1_hand = hand_ids(s.state(), P1);
+    let p2_hand = hand_ids(s.state(), P2);
+    assert_eq!(p1_hand.len(), 3);
+    assert_eq!(p2_hand.len(), 3);
+    assert_eq!(
+        s.state().hand_meets.as_ref().map(Vec::len),
+        Some(2),
+        "both pairs wait"
+    );
+
+    // Ground Truth lists P1's hand to P2 in full, the pair unmarked; P1 still sees its pair gold.
+    assert!(hand_revealed_to(s.state(), P1, P2));
+    let read = s.view(P2).opponent.hand;
+    let HandView::Cards(cards) = &read else {
+        panic!("Ground Truth lists P1's hand to P2");
+    };
+    let shown: Vec<&str> = cards.iter().map(|card| card.def_id.as_str()).collect();
+    assert_eq!(shown, [PAIR_L, ESSENCE, PAIR_R]);
+    for id in &p1_hand {
+        let marks = listed_marks(&read, id).expect("listed");
+        assert!(!wears_meet(&marks), "{id}: no meet mark in the opponent's read");
+    }
+    let own = s.view(P1).you.hand;
+    for id in [&p1_hand[0], &p1_hand[2]] {
+        assert!(
+            wears_meet(&listed_marks(&own, id).expect("P1 reads its own hand")),
+            "{id}"
+        );
+    }
+
+    // Ground Truth gone, P1's hand is a count again.
+    assert_eq!(
+        s.unit(P2, 1).map(|unit| unit.def_id),
+        Some(GROUND_TRUTH.to_string())
+    );
+    s.state_mut().players[P2].units[0] = None;
+    assert!(!hand_revealed_to(s.state(), P1, P2));
+    assert!(matches!(s.view(P2).opponent.hand, HandView::Count { count: 3 }));
+
+    // Once the game ends both hands are listed to both seats, neither with the mark; each owner keeps its own.
+    s.state_mut().result = Some(GameResult {
+        winner: Winner::P1,
+        reason: GameOverReason::HeroDeath,
+    });
+    for (viewer, owner, ids) in [(P2, P1, &p1_hand), (P1, P2, &p2_hand)] {
+        let read = s.view(viewer).opponent.hand;
+        for id in ids {
+            let marks = listed_marks(&read, id).expect("a finished game lists both hands");
+            assert!(!wears_meet(&marks), "{id}: no meet mark for {}", viewer.as_str());
+        }
+        let own = s.view(owner).you.hand;
+        for id in [&ids[0], &ids[2]] {
+            assert!(wears_meet(&listed_marks(&own, id).expect("own hand")), "{id}");
+        }
+    }
 }
 
 /// R3558003: a Smoothie is filled on arrival, its instance and cost kept.
