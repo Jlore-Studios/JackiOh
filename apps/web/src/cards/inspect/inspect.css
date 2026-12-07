@@ -507,8 +507,6 @@
   color: var(--text-dim, var(--pal-slate-400));
   font-size: var(--type-xs);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .inspect-rules-line,
