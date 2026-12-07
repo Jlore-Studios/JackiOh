@@ -1,35 +1,68 @@
 # Voice line sources
 
-Where every spoken card line the client plays came from (issue #2631, R2631000), beside the music's
-`assets/music/LICENSES.md`. The lines are computer text-to-speech; this is the record of how they are made.
+Where every spoken card line and hero emote line the client plays came from (issue #2631, R2631000;
+since PR #5526, R5526000), beside the music's `assets/music/LICENSES.md`. The lines are
+computer-generated text-to-speech; this is the record of how they are made and under what licences.
 
 ## How the lines are made
 
 - **The words** are each card's voice line in `crates/cards/card-text.yaml`, exported to
   `apps/web/src/audio/voice-text.json` (`cargo test -p jackioh-tools --test export_card_text`).
-- **The voices** are named in the voices bank of `apps/web/src/audio/card-audio.json5`, each with its
-  synthesizer, rate and pitch.
+- **The voices** are the voices bank of `apps/web/src/audio/card-audio.json5`. Every voice is a
+  Kokoro recipe: a blend of Kokoro-82M voice packs with a whole weight each (`blend: { am_puck: 60,
+  am_liam: 40 }`), an accent (the American or British English phonemizer), a speed, a pitch shift in
+  semitones and, for the novelty voices, an ffmpeg filter chain.
 - **The rendering** is `apps/web/scripts/gen-voice.mjs` (`pnpm --filter @jackioh/web gen:voice`, or
-  the `voice` workflow on GitHub's macOS and Windows runners for a commit holding `[gen:voice]`). It
-  speaks each line with one of two operating-system text-to-speech engines and encodes it to AAC in
-  `apps/web/public/audio/voice/<card id>-<hook>.m4a`; `voice-manifest.json` records each file's hash
-  of its voice and text, and its size.
-  - **macOS `say`**, encoded by `afconvert`, with Apple's system voices: Albert, Bahh, Boing, Bubbles,
-    Daniel, Fred, Junior, Karen, Kathy, Moira, Ralph, Samantha, Superstar, Trinoids, Whisper, Wobble
-    and Zarvox.
-  - **Windows SAPI** (`System.Speech`), then trimmed, pitch-shifted and filtered by `ffmpeg`, with
-    Microsoft's desktop voices: Microsoft David Desktop and Microsoft Zira Desktop.
+  the `voice` workflow on GitHub's runners for a commit holding `[gen:voice]`). Its Kokoro backend
+  speaks each line with `apps/web/scripts/kokoro-speak.py`, then trims, pitches, filters and levels it
+  with ffmpeg and encodes it to AAC in `apps/web/public/audio/voice/<card id>-<hook>.m4a`;
+  `voice-manifest.json` records each file's hash of its voice and text, its size and its length.
+  `--masters <dir>` also writes each line it renders as a 16-bit 24 kHz WAV there; those are not
+  committed. A few sound words the phonemizer would spell out letter by letter ("Bzzt", "Shh") are
+  spoken as the phonemes `apps/web/scripts/kokoro-spoken.json5` gives them; the text players read is
+  unchanged.
 
-No line is a recording of a person, and no voice was cloned from one: each is a stock voice that
-ships with the operating system.
+No line is a recording of a person, and no voice was cloned from one.
 
-## Licence: the owner's to confirm
+## Every voice is a blend
 
-Unlike the music, these files use voices that belong to Apple and Microsoft, and each operating
-system's licence sets what may be done with what its voices say. Apple's macOS licence, as we read it,
-allows its system voices for personal, non-commercial use; publishing their output in a game on a
-public website may need Apple's permission or a different voice. Microsoft's terms for the Windows
-desktop voices need the same reading. Until the owner (and the lawyer in `docs/compliance.md`)
-confirms both, treat these files as not cleared for commercial use. If they are not, re-render every
-line with a voice licensed for distribution: change the voices bank and run `gen:voice`, and the
-manifest and the asset tests follow.
+Each voice in the bank averages at least two of Kokoro-82M's voice packs by weight, so no line is
+spoken in any single pack's voice, and each adds its own speed, pitch and filters on top. The pack
+`af_sky` is never used. `gen-voice.mjs`, the client's parser and the voice tests all refuse a voice
+of one pack, an excluded pack, or weights that do not sum to 100.
+
+## Kokoro-82M
+
+- **The model**: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) by hexgrad, its weights
+  at the Hugging Face commit `f3ff3571791e39611d31c381e3a41a3af07b4987`, which the renderer pins.
+  Licence: Apache-2.0.
+- **The code**: the `kokoro` Python package ([github.com/hexgrad/kokoro](https://github.com/hexgrad/kokoro))
+  and its phonemizer `misaki` ([github.com/hexgrad/misaki](https://github.com/hexgrad/misaki)), both
+  Apache-2.0. `apps/web/scripts/kokoro-requirements.txt` pins the versions the lines were rendered with.
+- **Its training data, as its model card states it**: Kokoro "was trained exclusively on
+  permissive/non-copyrighted audio data and IPA phoneme labels": public domain audio, audio licensed
+  under Apache, MIT and the like, and synthetic audio generated by closed text-to-speech models from
+  large providers (the card adds: none from open models or custom voice clones). It names two
+  Creative Commons Attribution sets as part of its v1.0 training data, credited below.
+- **Tools that run only while rendering**, never shipped with the game: espeak-ng (GPL-3.0, through
+  the `espeakng-loader` package), `phonemizer-fork` (GPL-3.0), `num2words` (LGPL), PyTorch (BSD) and
+  ffmpeg (LGPL/GPL). Each runs on the machine that renders the lines; only the rendered audio is
+  committed.
+
+## Credits
+
+Kokoro-82M's training data includes these Creative Commons Attribution sets, credited as its model
+card credits them:
+
+- **Koniwa** (`tnc`), [github.com/koniwa/koniwa](https://github.com/koniwa/koniwa), under
+  [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+- **SIWIS**, the SIWIS French Speech Synthesis Database,
+  [datashare.ed.ac.uk/handle/10283/2353](https://datashare.ed.ac.uk/handle/10283/2353), under
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+## The older backends
+
+`gen-voice.mjs` still has its first two backends, macOS `say` (Apple's system voices) and Windows SAPI
+(Microsoft's desktop voices) shaped by ffmpeg, and the `voice` workflow still runs them, but no voice
+in the bank uses either since R5526000. Their voices' licences were never cleared for publishing
+what they say, so a voice should not move back to them before the owner clears that.

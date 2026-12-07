@@ -56,7 +56,7 @@ export const subsystems = {
   get CHAOS_EFFECTS(): EngineTables["chaosEffects"] {
     return engineTables().chaosEffects;
   },
-  /** R423: Call to Chaos (Classic+ Edition)'s table. */
+  /** R423: Call to Chaos (Classic Edition)'s table. */
   get CHAOS_PLUS_EFFECTS(): EngineTables["chaosPlusEffects"] {
     return engineTables().chaosPlusEffects;
   },

@@ -198,7 +198,7 @@ staging -> Run workflow moves it now (to its `sha`, or main's newest green commi
 | Where | What | Used by |
 | --- | --- | --- |
 | Cloudflare | the Workers Paid plan (Containers need it) | both Workers |
-| Cloudflare | each Worker's secrets: `SUPABASE_SECRET_KEY`, `DATABASE_URL`, `CODE_PEPPER`, and optionally `CREATE_ISSUES_TOKEN`, `DEV_PROFILE_IDS`, `ALERT_RESEND_API_KEY`, `ALERT_EMAILS` (`apps/edge/README.md`, Settings) | the servers |
+| Cloudflare | each Worker's secrets: `SUPABASE_SECRET_KEY`, `DATABASE_URL`, `CODE_PEPPER`, `SUPABASE_JWT_SECRET` (#5724), and optionally `CREATE_ISSUES_TOKEN`, `DEV_PROFILE_IDS`, `ALERT_RESEND_API_KEY`, `ALERT_EMAILS` (`apps/edge/README.md`, Settings) | the servers |
 | Resend | a sending-only API key for jackioh.com, the Worker secret `ALERT_RESEND_API_KEY`, beside the sign-in mail's (section 8) | the server's alert emails (`crates/server/README.md`, Alerts) |
 | Resend | another sending-only key for jackioh.com, the Worker secret `PLAYER_RESEND_API_KEY`; unset, no player is emailed. The free plan's 100 a day are shared with the alerts and the sign-in mail, so the server sends at most `DAILY_PLAYER_EMAILS_PER_DAY` (50) of these a UTC day, half the plan, and push still goes past it (#3843) | the daily games' "your move" emails (`crates/server/README.md`, Daily games; #3727) |
 | Cloudflare | the Worker secrets `VAPID_PRIVATE_KEY` and `VAPID_PUBLIC_KEY`, one pair per Worker, generated once: `openssl ecparam -name prime256v1 -genkey -noout -out vapid.pem`, then the raw private scalar (`openssl ec -in vapid.pem -outform DER \| tail -c +8 \| head -c 32 \| basenc --base64url \| tr -d '=\n'`) and the raw public point (`openssl ec -in vapid.pem -pubout -outform DER \| tail -c 65 \| basenc --base64url \| tr -d '=\n'`); unset, no push is sent. A new pair orphans every device's subscription, each player turning push on again | the daily games' Web Push (`crates/server/README.md`, Daily games; #3727) |
@@ -240,13 +240,14 @@ For each Worker (`--env staging`, or `--env=""` for production), from `apps/edge
 pnpm exec wrangler secret put SUPABASE_SECRET_KEY --config ../../wrangler.jsonc --env staging
 pnpm exec wrangler secret put DATABASE_URL --config ../../wrangler.jsonc --env staging
 pnpm exec wrangler secret put CODE_PEPPER --config ../../wrangler.jsonc --env staging
+pnpm exec wrangler secret put SUPABASE_JWT_SECRET --config ../../wrangler.jsonc --env staging
 ```
 
 `SUPABASE_SECRET_KEY` and `DATABASE_URL` come from the Worker's own project (section 8): its secret
 key (Project Settings -> API Keys), and its **session pooler** URI (Connect -> Session pooler), which
 works over IPv4. The direct host is IPv6-only, and a container's outbound IPv6 is not something to
 depend on. `CODE_PEPPER` is the repository secret of that name (section 3), the same on both Workers,
-since every invite code's hash depends on it. A secret reaches a container when it starts, so after
+since every invite code's hash depends on it. `SUPABASE_JWT_SECRET` is the Worker's own project's HS256 JWT secret (Project Settings -> JWT Keys), which that project signs sign-in tokens with: HMAC holds if every elliptic curve and RSA is broken, and a published public key does not (#5714, #5724). Whoever holds it can sign in as anyone, so it goes nowhere but the Worker. A secret reaches a container when it starts, so after
 setting one, run **deploy staging** by hand, or **promote production** with **redeploy** ticked.
 
 ### Staging's Access
@@ -457,7 +458,7 @@ Each site has a Supabase project of its own, both in the jlore-studios organizat
 | --- | --- | --- |
 | Project | JackiOh-Staging, `exmjdaswedxhnzmpzqrq`: the original project, which production used until the move | JackiOh-Production, `fuzpvmjdejvbjcarypyi`, made on 2026-11-01 |
 | Named in | `apps/web/.env.staging`, `wrangler.jsonc` `env.staging`, `infra/supabase.tf` | `apps/web/.env.production`, `wrangler.jsonc`'s top level, `infra/supabase.tf` |
-| Card statistics | the development lane's (`gather-production.yml`, a finished day once a day through `STATS_IMPORT_DATABASE_URL`, R5363000) and staging's own games | the same development lane's, filed the same way through `PRODUCTION_STATS_IMPORT_DATABASE_URL`, and players' games (R1933001) |
+| Card statistics | the development lane's (`gather-production.yml`, each finished day as it closes through `STATS_IMPORT_DATABASE_URL`, R5363000, R5664000) and staging's own games | the same development lane's, filed the same way through `PRODUCTION_STATS_IMPORT_DATABASE_URL`, and players' games (R1933001) |
 | Read by | `db-size.yml` through `STATS_IMPORT_DATABASE_URL` | `winrates-refresh.yml` and `db-size.yml` through `STATS_DATABASE_URL`, the read-only login `stats_reader` |
 
 `apps/web/src/net/env-production.test.ts` fails when the two builds name one project, or when a

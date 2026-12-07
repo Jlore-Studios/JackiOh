@@ -403,12 +403,10 @@ mod e19_a_placement_prompt_held_by_the_player_who_is_not_taking_the_turn {
     use super::*;
 
     #[test]
-    fn r471_the_placer_is_the_placing_cards_controller_whose_prompt_it_is_on_either_players_turn_c_90s_reward_d()
+    fn r471_r5762000_the_placer_is_the_placing_cards_controller_whose_prompt_it_is_on_either_players_turn_c_90s_reward_d()
      {
         let Board {
-            run: mut start,
-            theirs,
-            ..
+            run: mut start, mine, ..
         } = board("plague-off-turn");
         {
             // p2's card places on p1's turn: the prompt is p2's alone.
@@ -430,14 +428,17 @@ mod e19_a_placement_prompt_held_by_the_player_who_is_not_taking_the_turn {
         );
         let mut run1 = frozen(&start);
         let pending = run1.state.pending.clone().expect("a prompt");
+        // R5762000: a placement names no aim, so p2's off-turn pick keeps p1's side.
+        let keys: Vec<String> = pending.options.iter().map(|option| option.key.clone()).collect();
+        assert_eq!(keys, vec![format!("instance:{}", mine.id)]);
         let refused = refusal(
             &run1,
-            json!({ "type": "answer", "choiceId": pending.id, "selection": [pick(&theirs)], "playerId": "p1" }),
+            json!({ "type": "answer", "choiceId": pending.id, "selection": [pick(&mine)], "playerId": "p1" }),
         );
         assert!(refused.is_some_and(|error| error.contains("other player")));
-        run1 = answer(&run1, pick(&theirs), Some(PlayerId::P2));
+        run1 = answer(&run1, pick(&mine), Some(PlayerId::P2));
         assert!(run1.state.pending.is_none());
-        assert_eq!(top_of(&run1.state, PlayerId::P2, 2).map(plague_on), Some(2));
+        assert_eq!(top_of(&run1.state, PlayerId::P1, 1).map(plague_on), Some(2));
         assert_eq!(hash_state(&replayed(&run1)), hash_state(&run1.state));
     }
 }

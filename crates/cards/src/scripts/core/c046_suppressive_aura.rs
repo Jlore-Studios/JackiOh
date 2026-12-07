@@ -156,10 +156,10 @@ mod tests {
         }
 
         #[test]
-        fn r81_r65_base_paid_3_the_price_chosen_with_the_play_makes_it_minus_2_minus_2() {
+        fn r81_r65_r5700001_base_paid_3_the_price_chosen_with_the_play_makes_it_minus_3_minus_3() {
             let mut g = scenario(json!({
                 "p1": { "hand": [AURA], "field": [{ "def": SEVEN_SEVEN, "lane": 1 }] },
-                "p2": { "field": [{ "def": JILLIAX, "lane": 1 }, { "def": DUELIST, "lane": 2 }] },
+                "p2": { "field": [{ "def": JILLIAX, "lane": 1 }, { "def": SEVEN_SEVEN, "lane": 2 }] },
             }));
             let mine = unit_id(&g, PlayerId::P1, 1, "setup: the units should be there");
             let doomed = unit_id(&g, PlayerId::P2, 1, "setup: the units should be there");
@@ -169,9 +169,9 @@ mod tests {
             g.play(AURA, json!({ "embiggen": true }));
 
             g.expect_mana(PlayerId::P1, 1);
-            g.expect_stats(&mine, json!({ "attack": 5, "maxHealth": 5 }));
+            g.expect_stats(&mine, json!({ "attack": 4, "maxHealth": 4 }));
             g.expect_in_zone(&doomed, "graveyard");
-            g.expect_stats(&survivor, json!({ "attack": 2, "maxHealth": 1 }));
+            g.expect_stats(&survivor, json!({ "attack": 4, "maxHealth": 4 }));
             assert!(g.state().pending.is_none());
         }
 
@@ -198,7 +198,7 @@ mod tests {
         }
 
         #[test]
-        fn r81_radiant_paid_3_enemy_units_are_minus_4_minus_4() {
+        fn r81_r5700001_radiant_paid_3_enemy_units_are_minus_6_minus_6() {
             let mut g = scenario(json!({
                 "p1": { "hand": [radiant_aura()], "field": [{ "def": SEVEN_SEVEN, "lane": 1 }] },
                 "p2": { "field": [{ "def": SEVEN_SEVEN, "lane": 1 }] },
@@ -208,7 +208,7 @@ mod tests {
             g.play(AURA, json!({ "embiggen": true }));
 
             g.expect_mana(PlayerId::P1, 1);
-            g.expect_stats(&theirs, json!({ "attack": 3, "maxHealth": 3, "health": 3 }));
+            g.expect_stats(&theirs, json!({ "attack": 1, "maxHealth": 1, "health": 1 }));
             g.expect_stats(SEVEN_SEVEN, json!({ "attack": 7, "maxHealth": 7 }));
         }
 
@@ -294,8 +294,8 @@ mod tests {
         }
 
         #[test]
-        fn r386_an_upgrade_makes_the_paid_price_3_3_and_a_degrade_1_1() {
-            for (upgrade, debuff) in [(true, 3), (false, 1)] {
+        fn r386_an_upgrade_makes_the_paid_price_4_4_and_a_degrade_2_2() {
+            for (upgrade, debuff) in [(true, 4), (false, 2)] {
                 let mut g = scenario(json!({
                     "p1": { "hand": [AURA] },
                     "p2": { "field": [{ "def": SEVEN_SEVEN, "lane": 1 }] },

@@ -942,6 +942,12 @@
   .stats-tr {
     height: var(--hit-min);
   }
+
+  /* iOS Safari zooms into a focused field under 16 px and stays zoomed (#5748): the card, player and patch
+     searches are --type-md (14 px) everywhere else. */
+  .stats-search-input {
+    font-size: var(--type-lg);
+  }
 }
 
 /* R4279001, R4335000: the page's views (Cards, Tokens, Sets, Players) as raised buttons showing their names alone, the

@@ -570,6 +570,12 @@ describe("scripts/ci-scope.sh", () => {
     expect(onFor("scripts/ci-shards.toml")).toContain("rust_tools_wasm");
   });
 
+  it("#5723 runs the tools' tests for the comment scanners `comments diff` runs", () => {
+    expect(onFor("scripts/comments-go.go")).toEqual(["full", "rust_tools_wasm"]);
+    expect(onFor("scripts/comments-ts.mjs")).toContain("rust_tools_wasm");
+    expect(onFor("scripts/comments-ts.mjs")).toContain("web");
+  });
+
   it("#4371 leaves e2e off for a dashboard-only diff but on for the dashboard's test ids", () => {
     expect(onFor("apps/admin/src/Dashboard.tsx")).toEqual(["full", "web"]);
     expect(onFor("apps/admin/src/testids.ts")).toEqual(["full", "web", "e2e"]);
@@ -679,6 +685,8 @@ describe("scripts/ci-scope.sh", () => {
     ["apps/web/src/audio/voice-manifest.json", ["rust_tools_wasm"]],
     // The tools' export_card_text.rs writes it from crates/cards/card-text.yaml (#2498).
     ["apps/web/src/audio/voice-text.json", ["rust_tools_wasm"]],
+    // R5194002: the same test holds its whenever sounds to the scripts' trigger conditions.
+    ["apps/web/src/audio/card-audio.json5", ["rust_tools_wasm"]],
     // The tools' export_card_modes.rs writes it from the card scripts (#2646).
     ["apps/web/src/game/cardModes.json", ["rust_tools_wasm"]],
     // The tools' acceptance.rs holds §15's table of constants to the run's config.rs, and the map to §15 (B33).

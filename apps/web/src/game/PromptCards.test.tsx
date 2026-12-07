@@ -509,16 +509,16 @@ describe("#492 one card picker, front and center, for every short choice", () =>
     expect(onAction).toHaveBeenCalledWith({ type: "play", instanceId: "h1", x: 3 });
   });
 
-  it("R3135002 R4154105 R4666000 Appropriations' four options read their reach and numbers on both faces: field and hand at 2X−2, ⌊5X/3⌋−2 Books, 6X% and 2X−2, then 4X−3, ⌊17X/5⌋−2, 16X% and 5X−1", () => {
+  it("R3135002 R4154105 R4666000 R5700000 Appropriations' four options read their reach and numbers on both faces: field and hand at X−1, ⌊5X/3⌋−2 Books, 8X% and 2X−2, then 3X−3, ⌊17X/5⌋−2, 20X% and 5X−1", () => {
     const detail = (option: string, radiant: boolean): string | undefined => modeText(APPROPRIATIONS, option, radiant).detail;
     const where = "Your Units on the field and in your hand get";
-    expect(detail("Military", false)).toBe(`${where} +(2X−2) Attack and Rush.`);
+    expect(detail("Military", false)).toBe(`${where} +(X−1) Attack and Rush.`);
     expect(detail("Education", false)).toBe("Shuffle ⌊5X/3⌋−2 random Radiant Books into your deck. They have Cast on draw.");
-    expect(detail("Culture", false)).toBe("Each card on your field, in your hand and in your deck has a 6X% chance to become Radiant.");
+    expect(detail("Culture", false)).toBe("Each card on your field, in your hand and in your deck has an 8X% chance to become Radiant.");
     expect(detail("Healthcare", false)).toBe(`${where} +(2X−2) Health and Armor X.`);
-    expect(detail("Military", true)).toBe(`${where} +(4X−3) Attack and Rush.`);
+    expect(detail("Military", true)).toBe(`${where} +(3X−3) Attack and Rush.`);
     expect(detail("Education", true)).toBe("Shuffle ⌊17X/5⌋−2 random Radiant Books into your deck. They have Cast on draw.");
-    expect(detail("Culture", true)).toBe("Each card on your field, in your hand and in your deck has a 16X% chance to become Radiant.");
+    expect(detail("Culture", true)).toBe("Each card on your field, in your hand and in your deck has a 20X% chance to become Radiant.");
     expect(detail("Healthcare", true)).toBe(`${where} +(5X−1) Health and Armor 2X.`);
   });
 

@@ -2462,6 +2462,30 @@
       "loopEnd": null,
       "handoff": 4.897959
     },
+    "intro-stinkyscapeplus-061": {
+      "hash": "5892ec96cedadf32",
+      "bytes": 74045,
+      "bpm": 120,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 6,
+      "duration": 7.2,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 6
+    },
+    "intro-stinkyscapeplus-061-1": {
+      "hash": "8c636ccef6e0bf4a",
+      "bytes": 71116,
+      "bpm": 126,
+      "beatsPerBar": 3,
+      "loop": false,
+      "intro": 5.714286,
+      "duration": 6.914286,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.714286
+    },
     "intro-stinkyscapeplus-064": {
       "hash": "c6a5698b0066edab",
       "bytes": 63804,
@@ -2869,6 +2893,18 @@
       "loopStart": null,
       "loopEnd": null,
       "handoff": 9.52381
+    },
+    "intro-stinkyscapeplus-156": {
+      "hash": "ca60a9db1d9c9c28",
+      "bytes": 95920,
+      "bpm": 118,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 8.135593,
+      "duration": 9.335593,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 8.135593
     },
     "intro-stinkyscapeplus-157": {
       "hash": "a9ae44a96f583539",

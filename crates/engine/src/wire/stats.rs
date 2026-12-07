@@ -16,6 +16,7 @@ use crate::config::{
     STATS_SHARE_PRECISION, TIER_A_FROM, TIER_BAND_HIGH, TIER_BAND_LOW, TIER_C_FROM, VARIANT_X_GROUP_FROM,
 };
 use crate::state::EngineError;
+use crate::subsystems::{ChaosEffectDef, ChaosGroup};
 use crate::wire::catalog_types::{PLAYER_IDS, PerPlayer, PlayerId};
 use crate::wire::codes::utf16_len;
 use crate::wire::events::{GameOverReason, RollHit, Winner};
@@ -226,6 +227,46 @@ pub struct PlayVariant {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<RolledOutcome>>", optional))]
     pub rolled: Vec<RolledOutcome>,
+}
+
+string_union! {
+    /// R5694001: a trait the Traits filter picks (`PublicCardStat.traits`), in its order.
+    pub enum CardTrait {
+        XCost = "xCost",
+        Embiggen = "embiggen",
+        ChooseOne = "chooseOne",
+        CallToChaos = "callToChaos",
+        DiceAndCoins = "diceAndCoins",
+        MultipleOutcomes = "multipleOutcomes",
+        OneOutcome = "oneOutcome",
+        Choices = "choices",
+        Outputs = "outputs",
+        Outcomes = "outcomes",
+    }
+}
+
+/// R5694001: the traits a card's definition holds, Multiple outcomes or One outcome among them.
+pub fn card_traits(def: &crate::CardDef) -> Vec<CardTrait> {
+    use crate::catalog::{
+        casts_call_to_chaos, has_several_outcomes, is_choose_one_card, is_embiggen_card, is_x_cost_card,
+        rolls_dice_or_coins,
+    };
+    let held = [
+        (CardTrait::XCost, is_x_cost_card(def)),
+        (CardTrait::Embiggen, is_embiggen_card(def)),
+        (CardTrait::ChooseOne, is_choose_one_card(def)),
+        (CardTrait::CallToChaos, casts_call_to_chaos(def)),
+        (CardTrait::DiceAndCoins, rolls_dice_or_coins(def)),
+    ];
+    let several = if has_several_outcomes(def) {
+        CardTrait::MultipleOutcomes
+    } else {
+        CardTrait::OneOutcome
+    };
+    held.into_iter()
+        .filter_map(|(kept, holds)| holds.then_some(kept))
+        .chain([several])
+        .collect()
 }
 
 string_union! {
@@ -2715,26 +2756,43 @@ pub fn variant_rows(choices: &CardChoices) -> Vec<VariantRow> {
     rows
 }
 
-/// R4676000: a variant's field over every card's `variant_rows`, each against its card's baseline; its
-/// centre is a typical choice's worth, so an even variant plays as typical.
+/// R4676000, R5695000: each of `rows` on `face` with its siblings, `(seen, siblings)`: the seats that played
+/// the card with another choice of the row's kind, every row of the kind added less its own, as `output_sides`
+/// reads an output.
+pub fn variant_sides(rows: &[VariantRow], face: StatsFace) -> Vec<(Tally, Tally)> {
+    rows.iter()
+        .map(|row| {
+            let mut total = Tally::default();
+            for kin in rows.iter().filter(|kin| kin.kind == row.kind) {
+                add_tally(&mut total, &kin.games.on(face));
+            }
+            let seen = row.games.on(face);
+            let siblings = Tally {
+                games: total.games - seen.games,
+                wins: total.wins - seen.wins,
+                draws: total.draws - seen.draws,
+            };
+            (seen, siblings)
+        })
+        .collect()
+}
+
+/// R4676000, R5695000: a variant's field over every card's `variant_rows`, each against its siblings
+/// (`variant_sides`); its centre is how far a typical choice reads from the card's other choices, so one
+/// card's choices sit on one scale.
 pub fn variant_field<'a>(
-    cards: impl IntoIterator<Item = (&'a CardChoices, Tally)>,
+    cards: impl IntoIterator<Item = &'a CardChoices>,
     face: StatsFace,
     drawn_floor: i32,
 ) -> StatsField {
     let drawn_floor = drawn_floor.max(1);
     let lifts: Vec<(f64, f64)> = cards
         .into_iter()
-        .filter(|(_, never)| never.games >= drawn_floor)
-        .flat_map(|(choices, never)| {
-            variant_rows(choices).into_iter().filter_map(move |row| {
-                let seen = row.games.on(face);
-                if seen.games < drawn_floor {
-                    return None;
-                }
-                let delta = win_rate(&seen)? - win_rate(&never)?;
-                Some((delta, delta_noise(&seen, &never)))
-            })
+        .flat_map(|choices| variant_sides(&variant_rows(choices), face))
+        .filter(|(seen, siblings)| seen.games >= drawn_floor && siblings.games >= drawn_floor)
+        .filter_map(|(seen, siblings)| {
+            let delta = win_rate(&seen)? - win_rate(&siblings)?;
+            Some((delta, delta_noise(&seen, &siblings)))
         })
         .collect();
     field_of_lifts(&lifts, ADJUSTED_WIN_RATE_CENTER, drawn_floor)
@@ -2751,12 +2809,18 @@ pub struct VariantFigures {
     pub has_enough_games: bool,
 }
 
-/// R4676000: a variant's figures, `seen` against `never` as R2777000 in `field`, tiered in `StatsFace::band`;
-/// no rate under `field.drawn_floor` baseline games, no tier under as many of its own (R654).
-pub fn variant_figures(seen: &Tally, never: &Tally, face: StatsFace, field: &StatsField) -> VariantFigures {
+/// R4676000: a row's figures, `seen` against its `siblings` (R5695000, R4679000, R4707001) as R2777000 in
+/// `field`, tiered in `StatsFace::band`; no rate under `field.drawn_floor` sibling games, no tier under as many
+/// of its own (R654).
+pub fn variant_figures(
+    seen: &Tally,
+    siblings: &Tally,
+    face: StatsFace,
+    field: &StatsField,
+) -> VariantFigures {
     let has_enough_games = seen.games >= field.drawn_floor.max(1);
-    let adjusted = (never.games >= field.drawn_floor.max(1))
-        .then(|| lift_posterior(seen, never, field))
+    let adjusted = (siblings.games >= field.drawn_floor.max(1))
+        .then(|| lift_posterior(seen, siblings, field))
         .flatten()
         .map(|(mean, variance)| {
             let half = STATS_INTERVAL_Z * variance.sqrt();
@@ -2829,6 +2893,8 @@ pub struct OutputFigures {
     pub offered: Option<i32>,
     /// Picked over offered; `None` when it was never offered on the face.
     pub pick_rate: Option<f64>,
+    /// R5697000: whether Relevant only shows it: enough games of its own, or offered in as many seat-games.
+    pub relevant: bool,
 }
 
 /// R4679000: a source's outputs and offers on `face` in `field`, empty ones out; best adjusted rate first,
@@ -2872,6 +2938,7 @@ pub fn output_figures(choices: &CardChoices, face: StatsFace, field: &StatsField
                 pick_rate: offered
                     .filter(|&offered| offered > 0)
                     .map(|offered| round_share(f64::from(picked) / f64::from(offered))),
+                relevant: figures.has_enough_games || offered.unwrap_or(0) >= field.drawn_floor.max(1),
             })
         })
         .collect();
@@ -2951,11 +3018,44 @@ pub struct RolledFigures {
     /// R3022000: null below the floor, as the rate is shown.
     pub tier: Option<CardTier>,
     pub has_enough_games: bool,
+    /// R5698000: whether Relevant only shows it: an outcome of the card's own table, coins or dice, not one an
+    /// edition its Recursion cast rolled (R4707000's chain).
+    pub relevant: bool,
+    /// R5698000: a Call to Chaos entry's group in its edition's current table, read by its place.
+    pub group: Option<ChaosGroup>,
+    /// R5698000: a Unique entry's number among its table's Unique entries, 1 first, in list order.
+    pub unique: Option<i32>,
 }
 
-/// R4707001: a card's rolled outcomes on `face` in `field`, sorted as `output_figures` (then by table
-/// and key): every worded outcome its rolls could or did come up with.
-pub fn rolled_figures(choices: &CardChoices, face: StatsFace, field: &StatsField) -> Vec<RolledFigures> {
+/// R5698000: a table entry's group and, for a Unique one, its number, by its place (`key`), or none when the
+/// table is no Call to Chaos's or holds no such place.
+fn chaos_entry(table: Option<&[ChaosEffectDef]>, key: &str) -> (Option<ChaosGroup>, Option<i32>) {
+    let Some((table, at)) = table.zip(key.parse::<usize>().ok()) else {
+        return (None, None);
+    };
+    let Some(entry) = table.get(at) else {
+        return (None, None);
+    };
+    let unique = (entry.group == ChaosGroup::Unique).then(|| {
+        let before = table[..at]
+            .iter()
+            .filter(|earlier| earlier.group == ChaosGroup::Unique)
+            .count();
+        i32::try_from(before + 1).unwrap_or(i32::MAX)
+    });
+    (Some(entry.group), unique)
+}
+
+/// R4707001: `card`'s rolled outcomes on `face` in `field`, sorted as `output_figures` (then by table
+/// and key): every worded outcome its rolls could or did come up with. R5698000: each says whether it is the
+/// card's own and, from `table_of` (an edition's Call to Chaos table by its id), its entry's group.
+pub fn rolled_figures(
+    card: &str,
+    choices: &CardChoices,
+    face: StatsFace,
+    field: &StatsField,
+    table_of: impl Fn(&str) -> Option<&'static [ChaosEffectDef]>,
+) -> Vec<RolledFigures> {
     let sides = rolled_sides(choices, face);
     let mut rows: Vec<RolledFigures> = Vec::new();
     for &(group, key, ref seen, ref siblings) in &sides {
@@ -2977,6 +3077,10 @@ pub fn rolled_figures(choices: &CardChoices, face: StatsFace, field: &StatsField
             continue;
         };
         let figures = variant_figures(seen, siblings, face, field);
+        let (group, unique) = match kind {
+            RolledKind::Effect => chaos_entry(table_of(table), key),
+            RolledKind::Coin | RolledKind::Die => (None, None),
+        };
         rows.push(RolledFigures {
             kind,
             table: table.to_string(),
@@ -2988,6 +3092,9 @@ pub fn rolled_figures(choices: &CardChoices, face: StatsFace, field: &StatsField
             adjusted: figures.adjusted,
             tier: figures.tier,
             has_enough_games: figures.has_enough_games,
+            relevant: table == card,
+            group,
+            unique,
         });
     }
     let rate = |row: &RolledFigures| {
@@ -7310,21 +7417,22 @@ mod tests {
 
         #[test]
         fn r4676000_a_variant_that_wins_more_than_its_sibling_reads_above_it() {
-            let never = won(400, 0.45);
             let card = choices(&[
                 ("bounce all units", won(200, 0.60), Tally::default()),
                 ("destroy all enemy units", won(200, 0.50), Tally::default()),
             ]);
-            let field = variant_field([(&card, never)], StatsFace::All, 20);
+            let field = variant_field([&card], StatsFace::All, 20);
             // Too few rows for a field of its own: the prior's centre and spread.
             assert_eq!(field.cards, 0);
-            let rows = variant_rows(&card);
+            let sides = variant_sides(&variant_rows(&card), StatsFace::All);
             let read = |at: usize| {
-                variant_figures(&rows[at].games.on(StatsFace::All), &never, StatsFace::All, &field)
+                let (seen, siblings) = sides[at];
+                variant_figures(&seen, &siblings, StatsFace::All, &field)
             };
             let (better, worse) = (read(0), read(1));
             assert!(better.has_enough_games && worse.has_enough_games);
-            assert!(better.adjusted.unwrap().0 > worse.adjusted.unwrap().0);
+            assert!(better.adjusted.unwrap().0 > ADJUSTED_WIN_RATE_CENTER);
+            assert!(worse.adjusted.unwrap().0 < ADJUSTED_WIN_RATE_CENTER);
             assert!(
                 better.tier.unwrap() <= worse.tier.unwrap(),
                 "{better:?} {worse:?}"
@@ -7333,8 +7441,7 @@ mod tests {
 
         #[test]
         fn r4676000_the_field_is_read_over_every_cards_variants() {
-            // Forty cards, two options each at +4 and +8: the centre is a typical play's 6, so 6 reads even.
-            let never = won(1000, 0.50);
+            // Forty cards, two options each at 54% and 58%: each reads 4 points from its sibling, the centre 0.
             let cards: Vec<CardChoices> = (0..40)
                 .map(|_| {
                     choices(&[
@@ -7343,47 +7450,92 @@ mod tests {
                     ])
                 })
                 .collect();
-            let field = variant_field(cards.iter().map(|card| (card, never)), StatsFace::All, 20);
+            let field = variant_field(&cards, StatsFace::All, 20);
             assert_eq!(field.cards, 80);
-            assert!(close(field.center, 0.06), "{}", field.center);
-            let typical = variant_figures(&won(1000, 0.56), &never, StatsFace::All, &field);
+            assert!(close(field.center, 0.0), "{}", field.center);
+            assert!(field.spread > ADJUSTED_FIELD_SPREAD_FLOOR, "{}", field.spread);
+            let typical = variant_figures(&won(1000, 0.56), &won(1000, 0.56), StatsFace::All, &field);
             assert!(close(typical.adjusted.unwrap().0, ADJUSTED_WIN_RATE_CENTER));
-            // A card with too few never-drawn games gives the field nothing.
-            let short = variant_field(cards.iter().map(|card| (card, won(19, 0.5))), StatsFace::All, 20);
-            assert_eq!(short.cards, 0);
+            // A card with one choice has no sibling, and gives the field nothing.
+            let lone: Vec<CardChoices> = (0..40)
+                .map(|_| choices(&[("a", won(1000, 0.54), Tally::default())]))
+                .collect();
+            assert_eq!(variant_field(&lone, StatsFace::All, 20).cards, 0);
         }
 
         #[test]
         fn r4676000_a_variant_below_the_floor_reads_none_and_faces_split_them() {
-            let never = won(400, 0.5);
-            let card = choices(&[("a", won(30, 0.6), won(10, 0.4))]);
-            let field = variant_field([(&card, never)], StatsFace::All, 20);
-            let row = &variant_rows(&card)[0];
+            let card = choices(&[
+                ("a", won(30, 0.6), won(10, 0.4)),
+                ("b", won(40, 0.5), won(40, 0.5)),
+            ]);
+            let field = variant_field([&card], StatsFace::All, 20);
+            let rows = variant_rows(&card);
+            let read = |face: StatsFace| {
+                let (seen, siblings) = variant_sides(&rows, face)[0];
+                variant_figures(&seen, &siblings, face, &field)
+            };
             // All reads both faces' 40 seats; Normal its 10, below the floor: no tier.
-            let all = variant_figures(&row.games.on(StatsFace::All), &never, StatsFace::All, &field);
+            let all = read(StatsFace::All);
             assert_eq!(all.games, 40);
             assert!(all.has_enough_games && all.tier.is_some());
-            let normal = variant_figures(
-                &row.games.on(StatsFace::Normal),
-                &never,
-                StatsFace::Normal,
-                &field,
-            );
+            let normal = read(StatsFace::Normal);
             assert_eq!(normal.games, 10);
             assert!(!normal.has_enough_games);
             assert_eq!(normal.tier, None);
-            let radiant = variant_figures(
-                &row.games.on(StatsFace::Radiant),
-                &never,
-                StatsFace::Radiant,
-                &field,
-            );
+            let radiant = read(StatsFace::Radiant);
             assert_eq!(radiant.games, 30);
             assert!(radiant.adjusted.unwrap().0 > normal.adjusted.unwrap().0);
-            // A card with too few never-drawn games reads no rate at all.
+            // A row with too few sibling games reads no rate at all.
             let short = variant_figures(&won(30, 0.6), &won(19, 0.5), StatsFace::All, &field);
             assert_eq!(short.adjusted, None);
             assert_eq!(short.tier, None);
+        }
+
+        #[test]
+        fn r5695000_a_card_that_wins_whenever_it_is_played_reads_its_choices_against_each_other() {
+            // Travertine's case: every play wins far more than a game it is never drawn in, Embiggened or not.
+            // Read against the never-drawn games each option read S; against each other the even pair reads
+            // even, and an option ahead of its sibling reads above it and the sibling below.
+            let even = choices(&[
+                ("Embiggened", won(400, 0.70), Tally::default()),
+                ("Not Embiggened", won(400, 0.70), Tally::default()),
+            ]);
+            let lopsided = choices(&[
+                ("Embiggened", won(400, 0.78), Tally::default()),
+                ("Not Embiggened", won(400, 0.62), Tally::default()),
+            ]);
+            let mut cards = vec![even.clone(), lopsided.clone()];
+            cards.extend((0..40).map(|_| {
+                choices(&[
+                    ("Embiggened", won(400, 0.53), Tally::default()),
+                    ("Not Embiggened", won(400, 0.47), Tally::default()),
+                ])
+            }));
+            let field = variant_field(&cards, StatsFace::All, 20);
+            assert!(field.cards >= ADJUSTED_FIELD_MIN_CARDS);
+            let read = |card: &CardChoices| -> Vec<VariantFigures> {
+                variant_sides(&variant_rows(card), StatsFace::All)
+                    .iter()
+                    .map(|(seen, siblings)| variant_figures(seen, siblings, StatsFace::All, &field))
+                    .collect()
+            };
+            for row in read(&even) {
+                assert!(
+                    close(row.adjusted.unwrap().0, ADJUSTED_WIN_RATE_CENTER),
+                    "{row:?}"
+                );
+                assert!(matches!(row.tier, Some(CardTier::B | CardTier::C)), "{row:?}");
+            }
+            let lopsided = read(&lopsided);
+            let (embiggened, not) = (lopsided[0].adjusted.unwrap(), lopsided[1].adjusted.unwrap());
+            assert!(embiggened.0 > ADJUSTED_WIN_RATE_CENTER && not.0 < ADJUSTED_WIN_RATE_CENTER);
+            assert!(close(
+                embiggened.0 - ADJUSTED_WIN_RATE_CENTER,
+                ADJUSTED_WIN_RATE_CENTER - not.0
+            ));
+            assert_eq!(lopsided[0].tier, Some(CardTier::S));
+            assert_eq!(lopsided[1].tier, Some(CardTier::F));
         }
     }
 
@@ -7570,6 +7722,47 @@ mod tests {
             let only = output_figures(&asked, StatsFace::All, &field);
             assert_eq!(keys(&only), ["z"]);
             assert!(close(only[0].share, 0.0) && only[0].pick_rate == Some(0.2));
+        }
+
+        #[test]
+        fn r5697000_a_row_is_relevant_with_enough_games_or_offered_in_as_many_seat_games() {
+            let offer = |offered: i32| OfferTally {
+                offered: normal(tally(offered, 0, 0)),
+                picked: normal(tally(0, 0, 0)),
+            };
+            // Drone Assembler mk4's case: a real output, and a 6-game stray no offer keeps.
+            let maker = CardChoices {
+                outputs: [("interceptor", won(1869, 0.5)), ("hat", won(6, 0.5))]
+                    .into_iter()
+                    .map(|(card, games)| (card.to_string(), normal(games)))
+                    .collect(),
+                ..CardChoices::default()
+            };
+            let field = output_field([&maker], StatsFace::All, 20);
+            let relevant = |rows: &[OutputFigures]| -> Vec<(String, bool)> {
+                rows.iter().map(|row| (row.card.clone(), row.relevant)).collect()
+            };
+            let rows = output_figures(&maker, StatsFace::All, &field);
+            assert_eq!(
+                relevant(&rows),
+                [("interceptor".to_string(), true), ("hat".to_string(), false)]
+            );
+            // A Discover's offer keeps a row offered in the floor's seat-games, made in none or a few.
+            let discover = CardChoices {
+                outputs: [("made", won(20, 0.5)), ("few", won(3, 0.5))]
+                    .into_iter()
+                    .map(|(card, games)| (card.to_string(), normal(games)))
+                    .collect(),
+                offers: [("few", offer(20)), ("never", offer(20)), ("rare", offer(19))]
+                    .into_iter()
+                    .map(|(card, offer)| (card.to_string(), offer))
+                    .collect(),
+                ..CardChoices::default()
+            };
+            let rows = output_figures(&discover, StatsFace::All, &field);
+            let flag = |card: &str| row(&rows, card).relevant;
+            assert!(flag("made") && flag("few") && flag("never"));
+            assert!(!flag("rare"));
         }
 
         #[test]
@@ -7794,7 +7987,7 @@ mod tests {
                 .find(|row| row.card == "gary")
                 .unwrap()
                 .choices;
-            let rows = rolled_figures(choices, StatsFace::All, &StatsField::PRIOR);
+            let rows = rolled_figures("gary", choices, StatsFace::All, &StatsField::PRIOR, |_| None);
             let three = rows.iter().find(|row| row.key == "3/6").unwrap();
             assert_eq!(
                 (three.share, three.expected, three.kind, three.table.as_str()),
@@ -7863,7 +8056,7 @@ mod tests {
             };
             let field = rolled_field([&choices], StatsFace::All, 20);
             assert_eq!(field.cards, 0);
-            let rows = rolled_figures(&choices, StatsFace::All, &field);
+            let rows = rolled_figures("chaos", &choices, StatsFace::All, &field, |_| None);
             let keys: Vec<(&str, &str)> = rows
                 .iter()
                 .map(|row| (row.table.as_str(), row.key.as_str()))
@@ -7895,12 +8088,75 @@ mod tests {
             let hit = &rows[3];
             assert_eq!((hit.share, hit.expected), (0.033, 0.01));
             assert!(!hit.has_enough_games && hit.tier.is_none());
-            assert!(rolled_figures(&choices, StatsFace::Radiant, &field).is_empty());
+            assert!(rolled_figures("chaos", &choices, StatsFace::Radiant, &field, |_| None).is_empty());
             assert_eq!(
                 rolled_group("effect:core-095"),
                 Some((RolledKind::Effect, "core-095"))
             );
             assert_eq!(rolled_group("dice"), None);
+        }
+
+        #[test]
+        fn r5698000_a_call_to_chaos_reads_its_own_entries_by_group_and_its_chain_as_not_relevant() {
+            use crate::subsystems::{CHAOS_EFFECTS, CHAOS_PLUS_EFFECTS};
+            let played = |games: i32| RolledTally {
+                games: FaceTally {
+                    radiant: Tally::default(),
+                    normal: tally(games, games / 2, 0),
+                },
+                rolled: count(0, i64::from(games)),
+                expected: count(0, i64::from(games) * ROLL_EXPECTED_SCALE),
+                label: Some(format!("{games} games")),
+            };
+            let table = |places: &[(&str, i32)]| RollTally {
+                rolls: count(0, places.iter().map(|(_, games)| i64::from(*games)).sum()),
+                outcomes: places
+                    .iter()
+                    .map(|(at, games)| ((*at).to_string(), played(*games)))
+                    .collect(),
+            };
+            // Core #95 rolled its Golem (7), its recast (9) and two of its own (0, 8); the recast's Classic+
+            // cast rolled that edition's entry 2, kept under the Core play (R4707000). And a coin of its own.
+            let choices = CardChoices {
+                rolled: IndexMap::from([
+                    (
+                        "effect:core-095".to_string(),
+                        table(&[("0", 10), ("7", 11), ("8", 12), ("9", 13), ("12", 1)]),
+                    ),
+                    ("effect:classicplus-073".to_string(), table(&[("2", 13)])),
+                    ("coin:core-095".to_string(), table(&[("1/1", 5)])),
+                ]),
+                ..CardChoices::default()
+            };
+            let table_of = |id: &str| match id {
+                "core-095" => Some(CHAOS_EFFECTS),
+                "classicplus-073" => Some(CHAOS_PLUS_EFFECTS),
+                _ => None,
+            };
+            let rows = rolled_figures("core-095", &choices, StatsFace::All, &StatsField::PRIOR, table_of);
+            let read = |table: &str, key: &str| {
+                let row = rows
+                    .iter()
+                    .find(|row| row.table == table && row.key == key)
+                    .unwrap_or_else(|| panic!("{table}:{key}"));
+                (row.relevant, row.group, row.unique)
+            };
+            use ChaosGroup::{Golem, Other, Unique};
+            assert_eq!(read("core-095", "7"), (true, Some(Golem), None));
+            assert_eq!(read("core-095", "9"), (true, Some(Other), None));
+            // Core has no More entry: its eight others are Unique 1 to 8, the Golem's place skipped.
+            assert_eq!(read("core-095", "0"), (true, Some(Unique), Some(1)));
+            assert_eq!(read("core-095", "8"), (true, Some(Unique), Some(8)));
+            // A place its current table lacks has no group.
+            assert_eq!(read("core-095", "12"), (true, None, None));
+            // The chain's row is the cast edition's entry, read from that edition's table, and not relevant.
+            assert_eq!(read("classicplus-073", "2"), (false, Some(Unique), Some(3)));
+            // A coin of the card's own is relevant and no table's entry.
+            assert_eq!(read("core-095", "1/1"), (true, None, None));
+            // With no table to read, no row has a group.
+            let bare = rolled_figures("core-095", &choices, StatsFace::All, &StatsField::PRIOR, |_| None);
+            assert!(bare.iter().all(|row| row.group.is_none() && row.unique.is_none()));
+            assert_eq!(bare.iter().filter(|row| !row.relevant).count(), 1);
         }
 
         #[test]

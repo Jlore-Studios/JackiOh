@@ -539,6 +539,9 @@ pub struct EvalWeights {
     /// none, and one with Rush but no Charge none on the hero. `face_threat`'s end-of-turn read,
     /// `could_attack_next_turn`, `can_swing` and `unit_worth` are untouched. Off, such a unit counts as before.
     pub frozen_sick_before_swing: bool,
+    /// R5745000, #5745: whether `can_swing` and `face_threat` read a unit its own text keeps summoning sick
+    /// (`stays_sick`, R5237004) as sick on its controller's next turn too (`kept_sick_bars`).
+    pub kept_sick_read: bool,
     /// R3550001, R3560007, #3909: whether `face_threat` and `damage_past_taunts_with` read the two static
     /// attack flags the engine applies outside the plain Taunt walk. A unit that can only attack the Unit
     /// directly across (S+ #37 Scorch) never may hit a hero, so `face_threat` asks `attack_restriction` of
@@ -857,6 +860,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     brittle_crumbles_before_swing: true,
     affliction_kills_before_swing: true,
     frozen_sick_before_swing: true,
+    // #5745: unscreened (training/improve.md, A screen): only Old Grum is kept sick, so a deal screen would
+    // decide no deals; tests/ai/kept_sick.rs settles it.
+    kept_sick_read: true,
     static_attack_flags_read: true,
     best_attack_order_past_taunts: true,
     exile_on_damage_read: true,
@@ -1194,6 +1200,19 @@ pub const AI_LAST_RESORT_REFILLED: &[&str] = &["stinkyscapeplus-079"];
 /// third of a hero's starting `HERO_HEALTH`: one Feng Shui punishment (`FENG_SHUI_DAMAGE`) from dead.
 pub const AI_LAST_RESORT_DIRE_LIFE: i32 = HERO_HEALTH / 3;
 
+/// R5691020: the cards whose start-of-turn text Tributes them unless a condition holds, and whose field glow
+/// (R195, the script's `conditionMet` on the field) lights while it fails (issue #5691): Classic+ #18
+/// Gullible Treatler, Tributed at its controller's start of turn unless they control a Field Spell or Trap,
+/// on its Radiant face unless any player does. A play of one is a candidate only while that glow, read as if
+/// the card stood on the seat's field now, is off (`candidates::hold_doomed`); its Trade stays one.
+pub const AI_HELD_WHILE_DOOMED: &[&str] = &["classicplus-018"];
+
+/// R5691021: the cards the AI holds back unless a card of its hand would give a Unit Taunt or more stats
+/// (`candidates::supports_in_hand`) or it has no other card to play (issue #5691): Felinors vs Humans #37
+/// Old Grum, a 20/20 GIGA that never takes Defense Position and is summoning sick until it is Reborn, so
+/// alone it neither attacks nor draws an attack (`candidates::hold_unsupported`).
+pub const AI_HELD_UNSUPPORTED: &[&str] = &["felinorsvshumans-037"];
+
 /// R4783041: the card a Feng Shui's Activate adds to its controller's hand, Meditative #39.1 Auspicious Rock
 /// (水), Radiant on the Radiant face. While a Feng Shui of the seat's own acts, the one its next turn's
 /// Activate adds is a card its next play may be (`evaluate::feng_shui_outlook`), and a play that leaves an
@@ -1273,7 +1292,7 @@ pub const AI_TRIGGER_PROBE_DAMAGE: i32 = 1;
 /// its yardstick. Every term and keyword AI_EVAL gained after that (R346, #1602, #1886, …) is 0 here, and
 /// each flag that opts into a later reading (`defense_own_taunt_kept`, `deft_defense_attacks`,
 /// `gauntlet_bars_face_attacks`, `standing_unit_priced_once`, `brittle_crumbles_before_swing`,
-/// `affliction_kills_before_swing`, `frozen_sick_before_swing`, `static_attack_flags_read`,
+/// `affliction_kills_before_swing`, `frozen_sick_before_swing`, `kept_sick_read`, `static_attack_flags_read`,
 /// `best_attack_order_past_taunts`, `exile_on_damage_read`, `pool_and_conversion_read`,
 /// `giga_cleave_read`, `strike_back_survival_read`, `splash_trample_read`, `reborn_body_read`,
 /// `armor_wear_read`, `damage_rider_read`) is off.
@@ -1292,6 +1311,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     brittle_crumbles_before_swing: false,
     affliction_kills_before_swing: false,
     frozen_sick_before_swing: false,
+    kept_sick_read: false,
     static_attack_flags_read: false,
     best_attack_order_past_taunts: false,
     exile_on_damage_read: false,

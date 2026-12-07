@@ -3,16 +3,13 @@
 use jsonwebtoken::{Algorithm, EncodingKey, Header};
 use serde_json::{Value, json};
 
-/// The key id the scripted JWKS serves this key under.
 pub(crate) const TEST_ONLY_ES256_KID: &str = "es256-test-only";
 /// A second key id for the same test-only key, served when a refetch must drop the first.
 pub(crate) const TEST_ONLY_ES256_KID_B: &str = "es256-test-only-b";
 
-/// The test-only P-256 public coordinates, base64url without padding.
 pub(crate) const TEST_ONLY_ES256_JWK_X: &str = "jB3U_IHJY2YVmRvAKkZJnvt1RyNNohO0H6VASEY0CrM";
 pub(crate) const TEST_ONLY_ES256_JWK_Y: &str = "5O_hz_nvh6l9s7daTyLfbWiAr6S5Q3DE9MKqMVMv9ls";
 
-/// The test-only P-256 private key (PKCS#8), signing test tokens only.
 const TEST_ONLY_ES256_PRIVATE_PEM: &str = "\
 -----BEGIN PRIVATE KEY-----\n\
 MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgxdo/etUErIa0KPP7\n\
@@ -20,7 +17,6 @@ OVCV/bAGwwuSxpMxmEUqnWZRCCWhRANCAASMHdT8gcljZhWZG8AqRkme+3VHI02i\n\
 E7QfpUBIRjQKs+Tv4c/574epfbO3Wk8i321ogK+kuUNwxPTCqjFTL/Zb\n\
 -----END PRIVATE KEY-----\n";
 
-/// The scripted JWKS body serving the test-only key under `kid`.
 fn jwks_body_for_kid(kid: &str) -> Value {
     json!({ "keys": [{
         "kty": "EC",
@@ -33,13 +29,11 @@ fn jwks_body_for_kid(kid: &str) -> Value {
     }] })
 }
 
-/// The scripted JWKS body serving the test-only key.
 pub(crate) fn jwks_body() -> Value {
     jwks_body_for_kid(TEST_ONLY_ES256_KID)
 }
 
-/// The scripted JWKS body serving the test-only key under a new id, as a rotation that dropped
-/// the old one reads.
+/// The scripted JWKS body serving the test-only key under a new id, as a rotation that dropped the old one.
 pub(crate) fn jwks_body_b() -> Value {
     jwks_body_for_kid(TEST_ONLY_ES256_KID_B)
 }
@@ -50,7 +44,6 @@ pub(crate) fn sign_with_kid(kid: &str, issuer: &str, user_id: &str, claims: Valu
     sign_with_kid_at(kid, issuer, user_id, claims, super::auth::FAR_FUTURE)
 }
 
-/// `sign_with_kid`, expiring at `exp` (epoch seconds).
 pub(crate) fn sign_with_kid_at(
     kid: &str,
     issuer: &str,
@@ -69,7 +62,6 @@ pub(crate) fn sign_with_kid_at(
     jsonwebtoken::encode(&header, &claims, &key).expect("a test-only ES256 token")
 }
 
-/// An ES256 token over `claims` for `user_id`, signed by the test-only key.
 pub(crate) fn sign(issuer: &str, user_id: &str, claims: Value) -> String {
     sign_with_kid(TEST_ONLY_ES256_KID, issuer, user_id, claims)
 }

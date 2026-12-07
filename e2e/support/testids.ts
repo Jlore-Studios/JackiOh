@@ -518,8 +518,9 @@ export function packSlotId(index: number): string {
   return `pack-slot-${String(index)}`;
 }
 
-export function packSlotOutcomeId(index: number): string {
-  return `pack-slot-${String(index)}-outcome`;
+/** R5571000: a new card's NEW stamp on its flipped slot, labelled "New card". */
+export function packSlotStampId(index: number): string {
+  return `pack-slot-${String(index)}-stamp`;
 }
 
 /** §14.9: one held quest (`data-quest-id`), on `/collection`. */

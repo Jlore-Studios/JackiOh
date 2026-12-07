@@ -2,7 +2,8 @@
 //! first (SPEC §14.11, R2378000, issue #2610): `PUT /api/card-picks`, `POST /api/card-picks/upload`,
 //! `POST /api/practice/seeds`, `DELETE /api/practice/seeds/:seed`,
 //! `POST /api/quests/:questId/replace`, `POST /api/news/:newsId/claim` (R2875000),
-//! `POST /api/news/claim-all` (R3191000) and `PUT /api/proficiency/stamp` (R3013001). The tests hold the turns with claims of their own, as
+//! `POST /api/news/claim-all` (R3191000) and `PUT /api/proficiency/stamp` (R3013001). The tests hold the
+//! turns with claims of their own, as
 //! `tests/api/tokens.rs` does. A fake transaction holds the fake store's mutex, so a free mutex while
 //! a request waits shows it holds no transaction.
 
@@ -20,10 +21,8 @@ use jackioh_server::economy::spend_slots::SPEND_BUSY_MESSAGE;
 use crate::support::deps::{call, test_app as built_app};
 use crate::support::store::{fake_lock, fake_ref};
 
-/// The caller's bearer token and managed-auth user id (`e2e-p1`).
 const TOKEN: &str = "e2e-token-p1";
 const USER: &str = "e2e-p1";
-/// How many times `until_claims` lets the spawned requests run before it gives up.
 const YIELDS: usize = 1_000;
 
 /// The test app with the economy on (R1302006), and the caller's profile id.
@@ -55,7 +54,6 @@ async fn issue_seed(app: &Arc<App>) -> String {
     body["seed"].as_str().expect("a seed").to_string()
 }
 
-/// The eight routes: method, path, body and the status each answers once it runs.
 fn routes(seed: &str) -> Vec<(&'static str, String, Value, u16)> {
     vec![
         (
@@ -93,7 +91,6 @@ fn routes(seed: &str) -> Vec<(&'static str, String, Value, u16)> {
     ]
 }
 
-/// Yields until `profile_id` has `claims` requests running or waiting.
 async fn until_claims(app: &App, profile_id: &str, claims: usize) {
     for _ in 0..YIELDS {
         if app.spends.claims(profile_id) == claims {
@@ -107,14 +104,12 @@ async fn until_claims(app: &App, profile_id: &str, claims: usize) {
     );
 }
 
-/// `count` turns of `profile_id`'s own, each held until the returned sender is dropped.
 async fn hold_turns(app: &Arc<App>, profile_id: &str, count: usize) -> watch::Sender<()> {
     let (release, held) = watch::channel(());
     for _ in 0..count {
         let (app, mut held, profile_id) = (Arc::clone(app), held.clone(), profile_id.to_owned());
         tokio::spawn(async move {
             let _turn = app.spends.claim(&profile_id).await;
-            // Errs once the sender is dropped.
             held.changed().await.ok();
         });
     }
@@ -122,12 +117,10 @@ async fn hold_turns(app: &Arc<App>, profile_id: &str, count: usize) -> watch::Se
     release
 }
 
-/// As many requests as an account runs and keeps waiting at once.
 fn full() -> usize {
     ECONOMY_SPENDS_RUNNING_MAX + ECONOMY_SPENDS_WAITING_MAX
 }
 
-/// The refusal of a request sent past the waiting ones.
 fn assert_busy(what: &str, status: u16, body: &Value) {
     assert_eq!(status, 429, "{what}: {body}");
     assert_eq!(body["error"]["code"], json!("rate_limited"), "{what}: {body}");

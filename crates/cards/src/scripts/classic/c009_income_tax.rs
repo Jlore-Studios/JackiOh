@@ -386,11 +386,11 @@ mod tests {
         }
 
         #[test]
-        fn r1279000_r767000_a_game_on_v0_3_15_folds_under_the_kept_script_the_keep_opening_at_once_off_turn() {
+        fn r1279000_r5710000_r767000_a_game_on_v0_3_15_folds_under_the_kept_script_the_keep_drawn_at_random_off_turn() {
             crate::register_all();
             let shipped = crate::shipped_catalog("v0.4.0").expect("v0.4.0 is carried");
             jackioh_engine::with_shipped(Some(shipped), || {
-                // p1's Palantir casts p2's Stockpile (R831001); the old script asked at once.
+                // p1's Palantir casts p2's Stockpile (R831001); the old script's keep is drawn (R5710000).
                 let mut s = scenario(json!({
                     "active": "p2",
                     "p1": {
@@ -407,12 +407,15 @@ mod tests {
                 s.play(STOCKPILE, json!({}));
                 assert_eq!(drawn_by(s.events(), P1), 2);
                 assert_eq!(s.state().active, P2);
-                let keep = open(&s);
-                assert_eq!(keep.player_id, P1);
-                assert_eq!(keep.resume.def_id, TAX);
-                answer_with(&mut s, MENACE);
+                assert!(s.state().pending.is_none(), "R5710000: p1 is not asked on p2's turn");
+                assert!(
+                    s.last_events().iter().any(|event| matches!(event, GameEvent::PromptAnswered { player: P1, .. })),
+                    "the keep was asked and answered inside p2's action"
+                );
                 s.expect_in_zone(TAX, "graveyard");
-                assert_eq!(def_ids(&s.hand(P1)), [MENACE]);
+                let kept = def_ids(&s.hand(P1));
+                assert_eq!(kept.len(), 1, "one card kept: {kept:?}");
+                assert!([VANILLA, MENACE, FELINORS, SEVEN].contains(&kept[0].as_str()));
             });
         }
 

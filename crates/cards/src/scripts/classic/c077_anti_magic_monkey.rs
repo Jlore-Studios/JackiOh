@@ -1,9 +1,12 @@
-//! C #77 Anti-Magic Monkey (SPEC §8.6 row 77; §6.2, §6.3, §10.4, §10.5, §3.2; R13, R65, R70, R386, B2.7).
-//! The aura is B5 E15's price rule (`Script.costAura`): a flat rung of the declared surcharge (`param`, R386) on every player's cards of the Spell type (the running face's, B2.7, not Field Spells), read by R65's `effectiveCost` where a play takes them from (a hand, or a graveyard a permission lets its owner play from, §10.5); a cast pays nothing (R70); an X-cost Spell costs exactly its X and takes no rule (R65). Laid only while the Monkey acts on the field: dormant under a Stack pile it is off (§3.2, R13), gone the moment it leaves. Stack is printed on both faces (§10.4 layer 1), so it may be played onto an occupied unit zone (§6.2).
+//! C #77 Anti-Magic Monkey (SPEC §8.6 row 77; §6.2, §6.3, §10.4, §10.5, §3.2; R13, R65, R70, R386, B2.7,
+//! R5700011).
+//! The aura is B5 E15's price rule (`Script.costAura`): a flat rung of the declared surcharge (`param`, R386) on every player's (Radiant: the opponent's) cards of the Spell type (the running face's, B2.7, not Field Spells), read by R65's `effectiveCost` where a play takes them from (a hand, or a graveyard a permission lets its owner play from, §10.5); a cast pays nothing (R70); an X-cost Spell costs exactly its X and takes no rule (R65). Laid only while the Monkey acts on the field: dormant under a Stack pile it is off (§3.2, R13), gone the moment it leaves. Stack is printed on both faces (§10.4 layer 1), so it may be played onto an occupied unit zone (§6.2).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-077";
+
+const WHOSE: [CostAuraWhose; 2] = [CostAuraWhose::All, CostAuraWhose::Opponents];
 
 pub fn script() -> CardScripts {
     let base = Script {
@@ -14,7 +17,7 @@ pub fn script() -> CardScripts {
                     amount: Some(param(&args, "surcharge")),
                     ..CostRule::default()
                 },
-                whose: CostAuraWhose::All,
+                whose: WHOSE[usize::from(args.radiant)],
                 ban: None,
             }]
         })),
@@ -29,9 +32,8 @@ pub fn script() -> CardScripts {
 // C #77 (R177, B5): off while dormant under Stack, gone when leaving. Graveyard plays via C #28 Second Wind are sent to `reduce` since the harness's `play` takes a hand card.
 #[cfg(test)]
 mod tests {
-    use super::{ID, script};
+    use super::ID;
     use jackioh_engine::testkit::*;
-    use std::sync::Arc;
 
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
@@ -86,13 +88,8 @@ mod tests {
         assert_eq!(js(&def().radiant.keywords), json!([{ "kind": "Stack" }]));
         assert_eq!(
             js(&def().params),
-            json!([{ "key": "surcharge", "base": 1, "radiant": 2, "better": "up", "step": 1, "min": 1 }])
+            json!([{ "key": "surcharge", "base": 1, "radiant": 1, "better": "up", "step": 1, "min": 1 }])
         );
-        let scripts = script();
-        assert!(Arc::ptr_eq(
-            scripts.base.cost_aura.as_ref().expect("a cost aura"),
-            scripts.radiant.cost_aura.as_ref().expect("a cost aura")
-        ));
     }
 
     mod base {
@@ -159,8 +156,7 @@ mod tests {
                 .map(|action| action["x"].as_i64().unwrap_or(0))
                 .collect();
             assert_eq!(xs.iter().copied().max(), Some(4));
-            s.play(DIVIDEND, json!({ "x": 4, "modes": ["damage"], "targets": [{ "pick": "hero", "player": "p2" }] }))
-                .expect_mana(P1, 0);
+            s.play(DIVIDEND, json!({ "x": 4, "modes": ["mana"] })).expect_mana(P1, 0);
         }
 
         #[test]
@@ -268,25 +264,36 @@ mod tests {
             assert_eq!(json!(kinds), json!(["Stack"]));
         }
 
-        #[test]
-        fn every_spell_in_either_player_s_hand_costs_2_more() {
-            let s = scenario(json!({
+        fn radiant_board() -> Scenario {
+            scenario(json!({
                 "p1": { "hand": [STOCKPILE], "field": [{ "def": MONKEY, "radiant": true }] },
                 "p2": { "hand": [ECLIPSE, ARMOR] }
-            }));
-            assert_eq!(hand_cost(&s, P1, STOCKPILE), Some(3));
-            assert_eq!(hand_cost(&s, P2, ECLIPSE), Some(3));
+            }))
+        }
+
+        #[test]
+        fn r5700011_only_your_opponent_s_spells_cost_1_more() {
+            let s = radiant_board();
+            assert_eq!(hand_cost(&s, P1, STOCKPILE), Some(1));
+            assert_eq!(hand_cost(&s, P2, ECLIPSE), Some(2));
             assert_eq!(hand_cost(&s, P2, ARMOR), Some(2));
         }
 
         #[test]
-        fn r386_its_declared_surcharge_steps_from_2_an_upgrade_makes_it_3_a_degrade_1() {
-            let mut up = scenario(json!({ "p1": { "hand": [STOCKPILE], "field": [{ "def": MONKEY, "radiant": true }] } }));
+        fn r5700011_r767000_before_5700_every_spell_in_either_player_s_hand_cost_more() {
+            crate::under_kept(ID, crate::history::anti_magic_monkey_before_5700(), || {
+                let s = radiant_board();
+                assert_eq!(hand_cost(&s, P1, STOCKPILE), Some(2));
+                assert_eq!(hand_cost(&s, P2, ECLIPSE), Some(2));
+            });
+        }
+
+        #[test]
+        fn r386_its_declared_surcharge_steps_from_1_an_upgrade_makes_it_2() {
+            let mut up = radiant_board();
             step_param(up.card_mut(MONKEY), "surcharge", 1);
-            assert_eq!(hand_cost(&up, P1, STOCKPILE), Some(4));
-            let mut down = scenario(json!({ "p1": { "hand": [STOCKPILE], "field": [{ "def": MONKEY, "radiant": true }] } }));
-            step_param(down.card_mut(MONKEY), "surcharge", -1);
-            assert_eq!(hand_cost(&down, P1, STOCKPILE), Some(2));
+            assert_eq!(hand_cost(&up, P2, ECLIPSE), Some(3));
+            assert_eq!(hand_cost(&up, P1, STOCKPILE), Some(1));
         }
 
         #[test]

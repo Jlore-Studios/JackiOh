@@ -29,16 +29,17 @@ pub fn record_generator_of(state: &mut GameState, maker: &CardInstance, card: &C
 }
 
 /// R4672001: the card running `ctx`'s script (R127), on its face, made `card_id`. The first record stands.
+/// R5696000: under a granted ability, the card that granted it, on the grant's face.
 pub fn record_maker(ctx: &mut EffectContext<'_>, card_id: &str) {
-    let Some(card) = ctx
-        .self_
-        .as_ref()
-        .map(|maker| maker.def_id.clone())
-        .or_else(|| ctx.def_id.clone())
-    else {
+    let Some((card, radiant)) = crate::grants::granter_of(ctx).or_else(|| {
+        ctx.self_
+            .as_ref()
+            .map(|maker| maker.def_id.clone())
+            .or_else(|| ctx.def_id.clone())
+            .map(|card| (card, ctx.radiant))
+    }) else {
         return;
     };
-    let radiant = ctx.radiant;
     ctx.state
         .makers
         .entry(card_id.to_string())

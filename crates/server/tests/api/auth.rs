@@ -33,20 +33,16 @@ pub(crate) const JWT_SECRET: &str = "hs256-secret-used-only-by-this-test";
 const ALICE: &str = "a11ce000-0000-4000-8000-000000000001";
 const BOB: &str = "b0b00000-0000-4000-8000-000000000002";
 
-/// 2100-01-01: an expiry no test run reaches.
 pub(crate) const FAR_FUTURE: i64 = 4_102_444_800;
 
-/// `EMAIL_CONFIRMED_CACHE_TTL_MS` in the provider. R159 says only "briefly", so it is read as an
-/// order of magnitude: the tests check that *some* window exists and that it *ends* (ten windows on).
+/// `EMAIL_CONFIRMED_CACHE_TTL_MS` in the provider. R159 says only "briefly", so it is read as an order of
+/// magnitude: the tests check that *some* window exists and that it *ends* (ten windows on).
 const CACHE_TTL_MS: i64 = 30_000;
 
-/// `AUTH_SESSION_LIVE_CACHE_SECONDS`, read as an order of magnitude (like `CACHE_TTL_MS`).
 const LIVE_TTL_MS: i64 = AUTH_SESSION_LIVE_CACHE_SECONDS * 1000;
 
-/// `AUTH_SESSION_OUTAGE_CACHE_SECONDS`: how long a silence about one session is remembered (R3209000).
 const OUTAGE_TTL_MS: i64 = AUTH_SESSION_OUTAGE_CACHE_SECONDS * 1000;
 
-/// A confirmed GoTrue user: `email_confirmed_at` is the only field §9.4 step 1 reads.
 pub(crate) fn confirmed_user(user_id: &str) -> Value {
     json!({
         "id": user_id,
@@ -62,8 +58,8 @@ fn unconfirmed_user(user_id: &str) -> Value {
     user
 }
 
-/// GoTrue's user with these factors (`(status, factor_type)`), as `/auth/v1/user` and the admin
-/// lookup both send it.
+/// GoTrue's user with these factors (`(status, factor_type)`), as `/auth/v1/user` and the admin lookup
+/// both send it.
 fn user_with_factors(user_id: &str, factors: &[(&str, &str)]) -> Value {
     let mut user = confirmed_user(user_id);
     user["factors"] = factors
@@ -76,12 +72,10 @@ fn user_with_factors(user_id: &str, factors: &[(&str, &str)]) -> Value {
     user
 }
 
-/// A confirmed user whose authenticator app is verified.
 fn enrolled_user(user_id: &str) -> Value {
     user_with_factors(user_id, &[("verified", "totp")])
 }
 
-/// `{ userId: count }`, for comparing with [`GoTrue::lookups`].
 fn counts(entries: &[(&str, u32)]) -> IndexMap<String, u32> {
     entries
         .iter()
@@ -89,7 +83,6 @@ fn counts(entries: &[(&str, u32)]) -> IndexMap<String, u32> {
         .collect()
 }
 
-/// Epoch ms that move only when a test says so, read by provider caches.
 #[derive(Clone)]
 pub(crate) struct Clock(Arc<AtomicI64>);
 
@@ -102,13 +95,10 @@ impl Clock {
         self.0.load(Ordering::SeqCst)
     }
 
-    /// Advances the clock by `ms`, as work would.
     pub(crate) async fn charge(&self, ms: i64) {
         self.0.fetch_add(ms.max(0), Ordering::SeqCst);
     }
 }
-
-// A scripted GoTrue
 
 pub(crate) enum AdminReply {
     Ok(Value),
@@ -130,7 +120,6 @@ pub(crate) enum DeletionReply {
     Unavailable,
 }
 
-/// R1443 password grant responses.
 #[derive(Clone)]
 pub(crate) enum GrantReply {
     Tokens(Value),
@@ -161,11 +150,9 @@ struct GoTrueState {
     /// Users a delete removed: every later admin lookup answers 404 for them, as GoTrue does.
     gone: IndexSet<String>,
     grant: GrantReply,
-    /// Every password grant asked for: its query and its body.
     grants: Vec<(Option<String>, Value)>,
 }
 
-/// GoTrue on `127.0.0.1:<port>`, scripted per test and counting what it is asked.
 #[derive(Clone)]
 pub(crate) struct GoTrue {
     pub(crate) url: String,
@@ -311,8 +298,8 @@ async fn token(
 }
 
 impl GoTrue {
-    /// Starts one. The admin lookup answers a confirmed user, deletes succeed, `/auth/v1/user`
-    /// answers as unreachable and a password grant is refused until a test scripts them.
+    /// Starts one. The admin lookup answers a confirmed user, deletes succeed, `/auth/v1/user` answers as
+    /// unreachable and a password grant is refused until a test scripts them.
     pub(crate) async fn start() -> GoTrue {
         let state = Arc::new(Mutex::new(GoTrueState {
             admin: Arc::new(|user_id: &str| AdminReply::Ok(confirmed_user(user_id))),
@@ -345,7 +332,6 @@ impl GoTrue {
         GoTrue { url, state }
     }
 
-    /// The issuer the provider expects: `${SUPABASE_URL}/auth/v1`.
     pub(crate) fn issuer(&self) -> String {
         format!("{}/auth/v1", self.url)
     }
@@ -366,7 +352,6 @@ impl GoTrue {
         self.state.lock().expect("GoTrue state").deletion = reply;
     }
 
-    /// How many times the auth server was actually asked, per user id.
     fn lookups(&self) -> IndexMap<String, u32> {
         self.state.lock().expect("GoTrue state").lookups.clone()
     }
@@ -379,7 +364,6 @@ impl GoTrue {
         self.state.lock().expect("GoTrue state").user_calls
     }
 
-    /// How many times the key set was actually fetched.
     fn jwks_calls(&self) -> u32 {
         self.state.lock().expect("GoTrue state").jwks_calls
     }
@@ -392,13 +376,11 @@ impl GoTrue {
         self.state.lock().expect("GoTrue state").grant = reply;
     }
 
-    /// Every password grant asked for, in order: its query and its body.
     fn grants(&self) -> Vec<(Option<String>, Value)> {
         self.state.lock().expect("GoTrue state").grants.clone()
     }
 }
 
-/// The Supabase provider under test, pointed at `gotrue`, with its caches on `clock`.
 pub(crate) fn supabase_auth(gotrue: &GoTrue, clock: &Clock) -> Auth {
     let clock = clock.clone();
     Auth::Supabase(SupabaseAuth::new(SupabaseAuthInput {
@@ -410,8 +392,8 @@ pub(crate) fn supabase_auth(gotrue: &GoTrue, clock: &Clock) -> Auth {
     }))
 }
 
-/// The Supabase provider under test with no shared secret, so tier 1 (the published key set) is
-/// the only local tier (R1144000).
+/// The Supabase provider under test with no shared secret, so tier 1 (the published key set) is the only
+/// local tier (R1144000).
 pub(crate) fn supabase_auth_no_secret(gotrue: &GoTrue, clock: &Clock) -> Auth {
     let clock = clock.clone();
     Auth::Supabase(SupabaseAuth::new(SupabaseAuthInput {
@@ -428,7 +410,6 @@ pub(crate) fn sign(gotrue: &GoTrue, user_id: &str, claims: Value) -> String {
     sign_at(gotrue, user_id, claims, FAR_FUTURE)
 }
 
-/// `sign`, expiring at `exp` (epoch seconds).
 pub(crate) fn sign_at(gotrue: &GoTrue, user_id: &str, mut claims: Value, exp: i64) -> String {
     claims["sub"] = json!(user_id);
     claims["iss"] = json!(gotrue.issuer());
@@ -442,7 +423,6 @@ pub(crate) fn sign_at(gotrue: &GoTrue, user_id: &str, mut claims: Value, exp: i6
     .expect("an HS256 token")
 }
 
-/// The provider, its GoTrue and its clock.
 pub(crate) struct Harness {
     pub(crate) gotrue: GoTrue,
     pub(crate) clock: Clock,
@@ -466,7 +446,7 @@ impl Harness {
         )
     }
 
-    /// A tier-2 token that names its provider session, as every Supabase access token does.
+    /// A tier-2 token naming its provider session, as every Supabase access token does.
     fn session_token_for(&self, user_id: &str, session_id: &str) -> String {
         sign(
             &self.gotrue,
@@ -479,7 +459,6 @@ impl Harness {
         )
     }
 
-    /// A tier-2 token at an assurance level, optionally naming its provider session.
     fn token_at(&self, user_id: &str, aal: &str, session_id: Option<&str>) -> String {
         let mut claims = json!({
             "email": format!("{user_id}@example.test"),
@@ -492,15 +471,12 @@ impl Harness {
         sign(&self.gotrue, user_id, claims)
     }
 
-    /// The suite's server with this harness's GoTrue behind a provider of its own (same GoTrue,
-    /// same clock).
     pub(crate) async fn app(&self) -> Arc<App> {
         app_with(supabase_auth(&self.gotrue, &self.clock)).await
     }
 }
 
-/// `support::deps::test_app()` (the fake store, the E2E fixtures) with `auth` in place of the
-/// fixture auth. The App is fresh, so nothing else holds it yet.
+/// `support::deps::test_app()` with `auth` in place of the fixture auth.
 pub(crate) async fn app_with(auth: Auth) -> Arc<App> {
     let Ok(mut app) = Arc::try_unwrap(test_app().await) else {
         panic!("support::deps::test_app() keeps a second handle on its App");
@@ -509,8 +485,8 @@ pub(crate) async fn app_with(auth: Auth) -> Arc<App> {
     Arc::new(app)
 }
 
-/// One request through the real router, answered with its status and its exact body bytes (R145's
-/// and R160's comparisons are byte for byte), written as `support::deps::call` writes a request.
+/// One request through the real router: its status and exact body bytes (R145's and R160's comparisons
+/// are byte for byte).
 pub(crate) async fn raw(
     app: &Arc<App>,
     method: &str,
@@ -521,8 +497,8 @@ pub(crate) async fn raw(
     raw_from(app, "203.0.113.7", method, path, token, body).await
 }
 
-/// `raw` from the client address `address` (the suite trusts one proxy hop, so the last
-/// `X-Forwarded-For` entry is the client's, R190).
+/// `raw` from the client address `address` (the suite trusts one proxy hop, so the last `X-Forwarded-For`
+/// entry is the client's, R190).
 pub(crate) async fn raw_from(
     app: &Arc<App>,
     address: &str,
@@ -557,12 +533,10 @@ pub(crate) async fn raw_from(
     (status, String::from_utf8(bytes.to_vec()).expect("a UTF-8 body"))
 }
 
-/// A store row from its JSON (camelCase).
 pub(crate) fn row<T: serde::de::DeserializeOwned>(value: Value) -> T {
     serde_json::from_value(value).expect("a store row")
 }
 
-/// The fake store behind `app`.
 pub(crate) fn fake_of(app: &App) -> &Arc<tokio::sync::Mutex<jackioh_server::db::fake::FakeData>> {
     let Db::Fake(data) = &app.db else {
         panic!("support::deps::test_app() runs on the fake store");
@@ -570,7 +544,6 @@ pub(crate) fn fake_of(app: &App) -> &Arc<tokio::sync::Mutex<jackioh_server::db::
     data
 }
 
-/// The fixture profile a user id resolves to (`e2e-p1`, …).
 async fn profile_of(app: &Arc<App>, user_id: &str) -> Profile {
     let mut tx = app.db.begin(None).await.expect("a transaction");
     let profile = tx
@@ -582,7 +555,6 @@ async fn profile_of(app: &Arc<App>, user_id: &str) -> Profile {
     profile
 }
 
-/// A writer `tracing` can log into, so a test can read the lines a request wrote.
 #[derive(Clone, Default)]
 pub(crate) struct Captured(Arc<Mutex<Vec<u8>>>);
 
@@ -598,13 +570,12 @@ impl io::Write for Captured {
 }
 
 impl Captured {
-    /// Every line logged so far.
     pub(crate) fn text(&self) -> String {
         String::from_utf8_lossy(&self.0.lock().expect("captured log")).into_owned()
     }
 
-    /// Routes this thread's `tracing` output here until the guard drops (`#[tokio::test]` runs the
-    /// test and every task it spawns on this one thread).
+    /// Routes this thread's `tracing` output here until the guard drops (`#[tokio::test]` runs the test and
+    /// every task it spawns on this one thread).
     pub(crate) fn install(&self) -> tracing::subscriber::DefaultGuard {
         let writer = self.clone();
         let subscriber = tracing_subscriber::fmt()
@@ -614,8 +585,6 @@ impl Captured {
         crate::support::deps::set_log_default(subscriber)
     }
 }
-
-// R159
 
 /// R159 — how long a verified email stays verified (§9.2, §9.4).
 mod r159_how_long_a_verified_email_stays_verified {
@@ -643,11 +612,10 @@ mod r159_how_long_a_verified_email_stays_verified {
         );
         assert_eq!(h.gotrue.lookups(), counts(&[(ALICE, 1)]));
 
-        // Per user id: Alice's yes says nothing about Bob, who is asked for on his own.
+        // Per user id: Alice's yes says nothing about Bob.
         assert!(h.auth.verify(&bob).await.expect("bob verifies").email_verified);
         assert_eq!(h.gotrue.lookups(), counts(&[(ALICE, 1), (BOB, 1)]));
 
-        // …and the window ends. Ten times the constant is past any reading of "briefly".
         h.clock.charge(CACHE_TTL_MS * 10).await;
         assert!(
             h.auth
@@ -672,14 +640,13 @@ mod r159_how_long_a_verified_email_stays_verified {
         h.auth.verify(&h.token_for(BOB)).await.expect("bob verifies");
         assert_eq!(provider.confirmed_count(), 2);
 
-        // Alice's entry is now a full window old: the next insert drops it, and Bob's stays.
         h.clock.charge(1).await;
         h.auth.verify(&h.token_for(carol)).await.expect("carol verifies");
         assert_eq!(provider.confirmed_count(), 2);
     }
 
     /// R159: a remembered yes answers up to a full window and not at it, where the provider is asked
-    /// again (#3836: the read's `<` taken as `<=` lived).
+    /// again (#3836).
     #[tokio::test]
     async fn r159_a_remembered_email_answers_up_to_its_window_and_is_asked_again_at_it() {
         let h = Harness::new().await;
@@ -726,7 +693,7 @@ mod r159_how_long_a_verified_email_stays_verified {
         assert!(!before.email_verified);
         assert_eq!(h.gotrue.total(), 1);
 
-        // Asked again immediately: a negative is never remembered, so the provider is consulted afresh.
+        // A negative is never remembered, so the provider is asked afresh.
         assert!(
             !h.auth
                 .verify(&alice)
@@ -736,8 +703,8 @@ mod r159_how_long_a_verified_email_stays_verified {
         );
         assert_eq!(h.gotrue.total(), 2);
 
-        // The link is clicked. The clock does NOT move: R159's whole point is that the code screen
-        // unlocks now rather than after a cache window.
+        // The link is clicked. The clock does NOT move: R159's whole point is that the code screen unlocks
+        // now rather than after a cache window.
         h.gotrue
             .answer_admin(|user_id| AdminReply::Ok(confirmed_user(user_id)));
         assert!(
@@ -771,8 +738,8 @@ mod r159_how_long_a_verified_email_stays_verified {
         assert!(!outage.email_verified);
         assert_eq!(h.gotrue.total(), 1);
 
-        // An outage caches nothing either, in either direction: the next call asks again and the
-        // recovered provider is believed immediately, with no clock movement.
+        // An outage caches nothing either, in either direction: the next call asks again and the recovered
+        // provider is believed immediately.
         h.gotrue
             .answer_admin(|user_id| AdminReply::Ok(confirmed_user(user_id)));
         assert!(
@@ -791,17 +758,14 @@ mod r159_how_long_a_verified_email_stays_verified {
         h.gotrue.answer_admin(|_| AdminReply::Missing);
         let alice = h.token_for(ALICE);
 
-        // "The cache can only ever shorten the path to a yes the provider already gave" — a `missing`
-        // is not a yes, so it writes nothing and the token is simply not honored.
+        // "The cache can only ever shorten the path to a yes the provider already gave": a `missing` is not
+        // a yes, so it writes nothing and the token is not honored.
         assert!(h.auth.verify(&alice).await.is_err());
         assert!(h.auth.verify(&alice).await.is_err());
         assert_eq!(h.gotrue.total(), 2);
     }
 }
 
-// R194: a session the provider has ended is not honored here either
-
-/// The provider with `/auth/v1/user` scripted (R194's session check) and the admin lookup counted.
 async fn with_sessions(user: impl Fn(&str) -> UserReply + Send + Sync + 'static) -> Harness {
     let h = Harness::new().await;
     h.gotrue.answer_user(user);
@@ -928,8 +892,6 @@ mod r194_an_ended_sessions_access_token_is_refused_here_too {
     }
 }
 
-// R160
-
 /// R160: identical sign-up and sign-in error (§9.2, §9.4, §9.8, R145, SURFACE §11.3, R1443).
 mod r160_r145_the_identical_sign_up_and_sign_in_error {
     use super::*;
@@ -965,8 +927,8 @@ mod r160_r145_the_identical_sign_up_and_sign_in_error {
 
     #[tokio::test]
     async fn r160_brokers_no_sign_up_so_an_address_that_has_an_account_looks_exactly_like_a_new_one() {
-        // The route is gone (sign-up is the browser's, against Supabase Auth, §9.2), so every
-        // address gets the router's one "no such endpoint".
+        // The route is gone (sign-up is the browser's, against Supabase Auth, §9.2), so every address gets
+        // the router's one "no such endpoint".
         let app = test_app().await;
         let body = |email: &str| json!({ "email": email, "password": "hunter2" });
         let taken = raw(
@@ -1014,8 +976,8 @@ mod r160_r145_the_identical_sign_up_and_sign_in_error {
         assert_eq!(malformed.0, 400);
         assert_ne!(malformed.1, refused.1);
 
-        // A provider that brokers no password (every Supabase deployment): 503, saying where
-        // sign-in happens (§9.2).
+        // A provider that brokers no password (every Supabase deployment): 503, saying where sign-in happens
+        // (§9.2).
         let h = Harness::new().await;
         let disabled = sign_in(&h.app().await, "x@y.test", "p").await;
         assert_eq!(disabled.0, 503);
@@ -1057,7 +1019,6 @@ mod r1443_username_sign_in {
     use super::*;
     use jackioh_server::config::{USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW, USERNAME_SIGN_IN_WINDOW_MS};
 
-    /// The address `raw` sends from.
     const ADDRESS: &str = "203.0.113.7";
 
     async fn sign_in_from(app: &Arc<App>, address: &str, username: &str, password: &str) -> (u16, String) {
@@ -1161,7 +1122,6 @@ mod r1443_username_sign_in {
         assert_eq!(missing.0, 400);
     }
 
-    /// The email door's refusal, for telling the two apart.
     async fn sign_in_email_refusal(app: &Arc<App>) -> String {
         raw(
             app,
@@ -1236,7 +1196,6 @@ mod r1443_username_sign_in {
         );
     }
 
-    /// A lifetime the provider gives as zero seconds is no lifetime: the session answers none.
     #[tokio::test]
     async fn r1443_a_zero_second_lifetime_from_the_provider_answers_no_lifetime() {
         let h = Harness::new().await;
@@ -1286,8 +1245,7 @@ mod r1443_username_sign_in {
         let log = Captured::default();
         let _guard = log.install();
 
-        // A refusal (the scripted GoTrue's default) reads as no such name does, and no such name
-        // never reaches the provider.
+        // A refusal reads as no such name does, and no such name never reaches the provider.
         let refused = sign_in(&app, "e2e_p1", "pw-never-logged").await;
         let ghost = sign_in(&app, "ghost", "pw-never-logged").await;
         assert_eq!(refused.0, 401);
@@ -1311,8 +1269,8 @@ mod r1443_username_sign_in {
         h.gotrue.answer_grant(GrantReply::Unavailable);
         assert_eq!(sign_in(&app, "e2e_p1", "pw").await.0, 503);
 
-        // An answer that is not a session is no session: no token, or an authenticator app the
-        // session could never be raised past (R665) for want of its id.
+        // An answer that is not a session is no session: no token, or an authenticator app the session
+        // could never be raised past (R665) for want of its id.
         for answer in [
             json!({ "refresh_token": "refresh-1" }),
             json!({
@@ -1325,8 +1283,6 @@ mod r1443_username_sign_in {
         }
     }
 }
-
-// `currentMatchId` on /api/auth/me (§9.5)
 
 /// Match reachability via `currentMatchId` on `/api/auth/me` (§9.5).
 mod api_auth_me_reports_the_callers_own_current_match {
@@ -1384,8 +1340,8 @@ mod api_auth_me_reports_the_callers_own_current_match {
             "premise: in no series"
         );
 
-        // Between the games of a series nobody is in a match, and this is how the player who waited
-        // learns there is a deck to pick.
+        // Between the games of a series nobody is in a match; this is how the player who waited learns there
+        // is a deck to pick.
         let trio = json!({
             "name": "t",
             "decks": [{ "name": "a", "cards": [] }, { "name": "b", "cards": [] }, { "name": "c", "cards": [] }],
@@ -1420,7 +1376,6 @@ mod api_auth_me_reports_the_callers_own_current_match {
         assert_eq!(during["currentSeriesId"], json!("series-7"));
         assert_eq!(during["currentMatchId"], Value::Null);
 
-        // Over, it is nobody's current series.
         let mut over = series;
         over["status"] = json!("over");
         over["version"] = json!(2);
@@ -1433,8 +1388,6 @@ mod api_auth_me_reports_the_callers_own_current_match {
         assert_eq!(read().await["currentSeriesId"], Value::Null);
     }
 }
-
-// GET /api/profile (§9.5) — the account screen's read
 
 /// `/api/profile` reports identity and the ladder record. The caller is the active fixture `e2e-p1`.
 mod api_profile_reports_identity_and_the_ladder_record {
@@ -1451,7 +1404,6 @@ mod api_profile_reports_identity_and_the_ladder_record {
         assert_eq!(body["status"], json!("active"));
     }
 
-    /// Nothing played is not the same claim as a 0% win rate, so it is null rather than 0.
     #[tokio::test]
     async fn is_a_null_win_rate_not_zero_before_any_match_is_finished() {
         let app = test_app().await;
@@ -1469,9 +1421,9 @@ mod api_profile_reports_identity_and_the_ladder_record {
         assert!(matches!(made, Some(n) if n > 0), "createdAt was {made:?}");
     }
 
-    /// A winnerless row is a DRAW (§9.5 makes the ceiling, a mutual hero death and an accepted draw
-    /// all winnerless), and a draw counts as played while being neither a win nor a loss — so one
-    /// win, one loss and one draw is a third, not a half.
+    /// A winnerless row is a DRAW (§9.5 makes the ceiling, a mutual hero death and an accepted draw all
+    /// winnerless), and a draw counts as played while being neither a win nor a loss: one win, one loss
+    /// and one draw is a third, not a half.
     #[tokio::test]
     async fn counts_wins_losses_and_draws_from_results_and_rates_on_all_three() {
         let app = test_app().await;
@@ -1520,8 +1472,6 @@ mod api_profile_reports_identity_and_the_ladder_record {
         }
     }
 }
-
-// R665: an account with an authenticator app is honored only at `aal2`
 
 /// R665 — two-step sign-in: an account with an authenticator app needs an aal2 token.
 mod r665_two_step_sign_in_an_account_with_an_authenticator_app_needs_an_aal2_token {
@@ -1573,8 +1523,8 @@ mod r665_two_step_sign_in_an_account_with_an_authenticator_app_needs_an_aal2_tok
     }
 
     /// R3074000: a verified token's `aal2` is its session's proof of the second factor, which a strict
-    /// server's admin routes ask for; `aal1`, or no `aal` claim, proves none. The same whether the
-    /// provider's session check or its admin lookup answers.
+    /// server's admin routes ask for; `aal1`, or no `aal` claim, proves none, whether the provider's
+    /// session check or its admin lookup answers.
     #[tokio::test]
     async fn r665_only_an_aal2_token_says_its_session_proved_the_second_factor() {
         let looked_up = Harness::new().await;
@@ -1699,7 +1649,6 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
     use std::pin::Pin;
     use std::task::Poll;
 
-    /// The provider with no shared secret, so tier 1 is the only local tier.
     async fn no_secret() -> (GoTrue, Clock, Auth) {
         let gotrue = GoTrue::start().await;
         let clock = Clock::new();
@@ -1707,7 +1656,6 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
         (gotrue, clock, auth)
     }
 
-    /// A tier-1 token for `user_id` under `kid`, with §9.2's issuer and audience.
     fn token_for_as(gotrue: &GoTrue, user_id: &str, kid: &str) -> String {
         es256::sign_with_kid(
             kid,
@@ -1720,7 +1668,7 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
         )
     }
 
-    /// A tier-1 token for `user_id`: ES256, signed by the test-only key.
+    /// A tier-1 token: ES256, signed by the test-only key.
     fn token_for(gotrue: &GoTrue, user_id: &str) -> String {
         es256::sign(
             &gotrue.issuer(),
@@ -1732,7 +1680,6 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
         )
     }
 
-    /// Every future started before any is awaited (`join_all`); the answers in order.
     pub(super) async fn join_all<F: Future>(futures: Vec<F>) -> Vec<F::Output> {
         let mut futures: Vec<Pin<Box<F>>> = futures.into_iter().map(Box::pin).collect();
         let mut outputs: Vec<Option<F::Output>> = futures.iter().map(|_| None).collect();
@@ -1813,9 +1760,8 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
         assert_eq!(gotrue.jwks_calls(), before + 1);
     }
 
-    /// R1144000: inside a failed refetch's cooldown the stale set answers up to its cap and not on it:
-    /// at `JWKS_CACHE_MAX_AGE_MS + JWKS_STALE_MAX_MS` it is refused, and the cooldown fetches nothing
-    /// (#3836: the cap's `<` taken as `<=`, its `+` as `*`, or its `&&` as `||` lived).
+    /// R1144000: inside a failed refetch's cooldown the stale set answers up to its cap and not on it: at
+    /// `JWKS_CACHE_MAX_AGE_MS + JWKS_STALE_MAX_MS` it is refused, and the cooldown fetches nothing (#3836).
     #[tokio::test]
     async fn r1144000_inside_the_cooldown_the_stale_set_ends_at_its_cap() {
         let (gotrue, clock, auth) = no_secret().await;
@@ -1835,8 +1781,8 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
         assert_eq!(gotrue.jwks_calls(), 2);
     }
 
-    /// R1144000: a refetch that fails on the cap refuses the stale set: once no fetch is running the
-    /// cache serves it up to its cap and not on it (#3836: `served`'s `<` taken as `<=` lived).
+    /// R1144000: a refetch that fails on the cap refuses the stale set: once no fetch is running the cache
+    /// serves it up to its cap and not on it (#3836).
     #[tokio::test]
     async fn r1144000_a_refetch_failing_on_the_cap_refuses_the_stale_set() {
         let (gotrue, clock, auth) = no_secret().await;
@@ -1856,8 +1802,8 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
         gotrue.answer_jwks(JwksReply::Hang);
         let token = token_for(&gotrue, ALICE);
 
-        // One fetch in flight, not ten serialized ones: all finish inside three fetch timeouts,
-        // and each waits at most the one fetch's own timeout.
+        // One fetch in flight, not ten serialized ones: all finish inside three fetch timeouts, and each
+        // waits at most the one fetch's own timeout.
         let bound = Duration::from_millis((JWKS_FETCH_TIMEOUT_MS * 3) as u64);
         let results = tokio::time::timeout(bound, join_all((0..10).map(|_| auth.verify(&token)).collect()))
             .await
@@ -1875,8 +1821,8 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
         gotrue.answer_jwks(JwksReply::Hang);
         let token = token_for(&gotrue, ALICE);
 
-        // The fetching request hangs up mid-fetch (a client that disconnects) while a second
-        // request waits on it. The endpoint recovers meanwhile.
+        // The fetching request hangs up mid-fetch (a client that disconnects) while a second request waits
+        // on it. The endpoint recovers meanwhile.
         let fetching = tokio::time::timeout(Duration::from_millis(300), auth.verify(&token));
         let waiting = async {
             // The hanging fetch has reached the route before it recovers.
@@ -1892,7 +1838,6 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
         };
         let (fetching, waiting) = tokio::join!(fetching, waiting);
         assert!(fetching.is_err(), "the fetching request was dropped");
-        // The waiter took over the fetch instead of waiting forever.
         assert_eq!(
             waiting
                 .expect("the waiter is not wedged")
@@ -1902,7 +1847,6 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
         );
         assert_eq!(gotrue.jwks_calls(), 2);
 
-        // A later request reads the cache.
         assert!(auth.verify(&token).await.is_ok());
         assert_eq!(gotrue.jwks_calls(), 2);
     }
@@ -2048,14 +1992,14 @@ mod r3209000_requests_that_arrive_together_share_one_provider_check {
     #[tokio::test]
     async fn r3209000_the_session_check_gives_up_after_its_own_timeout_not_the_providers() {
         const { assert!(AUTH_SESSION_CHECK_TIMEOUT_SECONDS < AUTH_PROVIDER_TIMEOUT_SECONDS) };
-        // In real time first: a live answer leaves Alice's confirmed email remembered, so the request
-        // below makes no admin lookup and waits on the session check alone.
+        // In real time first: a live answer leaves Alice's confirmed email remembered, so the request below
+        // makes no admin lookup and waits on the session check alone.
         let h = with_sessions(|_| UserReply::Live(confirmed_user(ALICE))).await;
         let warm = h.session_token_for(ALICE, "session-warm");
         h.auth.verify(&warm).await.expect("a live session");
 
-        // Another session, which the provider never answers about. The clock is paused so the wait
-        // costs no real time: it moves on to the first timer due, which is the session check's own.
+        // Another session, which the provider never answers about. The clock is paused so the wait costs no
+        // real time: it moves on to the first timer due, which is the session check's own.
         h.gotrue.answer_user(|_| UserReply::Hang);
         tokio::time::pause();
         let started = tokio::time::Instant::now();
@@ -2076,8 +2020,8 @@ mod r3209000_requests_that_arrive_together_share_one_provider_check {
         let token = h.session_token_for(ALICE, "session-a");
         let hang_up = Duration::from_millis(300);
 
-        // The checking request hangs up mid-check (a client that disconnects) while a second request
-        // for the same session waits on it. The provider recovers meanwhile.
+        // The checking request hangs up mid-check (a client that disconnects) while a second request for the
+        // same session waits on it. The provider recovers meanwhile.
         let checking = tokio::time::timeout(hang_up, h.auth.verify(&token));
         let waiting = async {
             // The hanging check has reached the provider before the second request joins it.
@@ -2095,7 +2039,6 @@ mod r3209000_requests_that_arrive_together_share_one_provider_check {
         };
         let (checking, (waiting, waited)) = tokio::join!(checking, waiting);
         assert!(checking.is_err(), "the checking request was dropped");
-        // The waiter took the check over once the first was dropped, instead of waiting forever.
         assert!(
             waiting
                 .expect("the waiter is not wedged")
@@ -2108,7 +2051,6 @@ mod r3209000_requests_that_arrive_together_share_one_provider_check {
         );
         assert_eq!(h.gotrue.user_calls(), 2);
 
-        // Its answer is remembered: a later request makes no call.
         assert!(h.auth.verify(&token).await.is_ok());
         assert_eq!(h.gotrue.user_calls(), 2);
     }
@@ -2224,10 +2166,8 @@ mod an_expired_token_is_refused {
     use super::*;
     use crate::api::es256_test_only as es256;
 
-    /// 2001-09-09: an expiry every run of this suite is past.
     const LONG_PAST: i64 = 1_000_000_000;
 
-    /// The claims `Harness::token_for` signs.
     fn claims(user_id: &str) -> Value {
         json!({ "email": format!("{user_id}@example.test"), "app_metadata": { "provider": "email" } })
     }
@@ -2311,13 +2251,11 @@ mod jwt_forgeries_are_refused_over_rest_and_the_socket {
     use crate::support::socket::{create_fake_socket, settle};
     use jackioh_server::actor::ws_server::{WS_CLOSE, handle_match_socket};
 
-    /// `GET /api/auth/me` through the real router: its status for `token`.
     async fn rest_status(app: &Arc<App>, token: &str) -> u16 {
         let (status, _, _) = call(app, "GET", "/api/auth/me", Some(token), Value::Null).await;
         status
     }
 
-    /// The match-socket upgrade's close code for `token`, once the upgrade has settled.
     async fn socket_close(app: &Arc<App>, token: &str) -> Option<u16> {
         let fake = create_fake_socket();
         let half = fake.socket();
@@ -2335,7 +2273,6 @@ mod jwt_forgeries_are_refused_over_rest_and_the_socket {
             .seed_profile(json!({"id": "profile-alice", "userId": ALICE, "status": "active"}));
     }
 
-    /// Both doors refuse `token`: 401 over REST, 4401 on the socket.
     async fn refused_everywhere(app: &Arc<App>, token: &str) {
         assert_eq!(rest_status(app, token).await, 401, "REST refuses {token}");
         assert_eq!(
@@ -2350,8 +2287,8 @@ mod jwt_forgeries_are_refused_over_rest_and_the_socket {
         URL_SAFE_NO_PAD.encode(bytes)
     }
 
-    /// An HS256 token over `claims` with `secret`, setting only `sub` and `exp`: the caller
-    /// sets `iss` and `aud` itself, unlike `sign` which always sets the honest ones.
+    /// An HS256 token over `claims` with `secret`, setting only `sub` and `exp`: the caller sets `iss` and
+    /// `aud` itself, unlike `sign` which always sets the honest ones.
     fn hs256_with_secret(user_id: &str, claims: Value, secret: &[u8]) -> String {
         let mut claims = claims;
         claims["sub"] = json!(user_id);
@@ -2505,7 +2442,7 @@ mod jwt_forgeries_are_refused_over_rest_and_the_socket {
         let auth = supabase_auth_no_secret(&gotrue, &clock);
         gotrue.answer_jwks(JwksReply::Serve(es256::jwks_body()));
         let app = app_with(auth).await;
-        // Premise: the published key verifies through the same set.
+        // PREMISE: the published key verifies through the same set.
         let known = es256::sign(
             &gotrue.issuer(),
             ALICE,

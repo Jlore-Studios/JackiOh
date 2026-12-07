@@ -204,10 +204,7 @@ mod tests {
 
             // R65: an X card ignores the discount — played for 2, it costs exactly 2.
             s.state_mut().players.p1.mana.current = 4;
-            s.play(
-                DIVIDEND,
-                json!({ "x": 2, "modes": ["damage"], "targets": [{ "pick": "hero", "player": "p2" }] }),
-            );
+            s.play(DIVIDEND, json!({ "x": 2, "modes": ["mana"] }));
             s.expect_mana(P1, 2);
         }
 

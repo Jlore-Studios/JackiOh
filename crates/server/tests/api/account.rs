@@ -13,14 +13,12 @@ use crate::support::deps::{call, test_app};
 const PROFILE: &str = "p-leaving";
 const OTHER: &str = "p-staying";
 
-/// The suite's server on a scripted GoTrue, with two active accounts.
 struct Setup {
     h: Harness,
     app: Arc<App>,
     token: String,
 }
 
-/// The GoTrue user id behind a profile: the admin client asks for a UUID, so the id is one,
 /// derived from the profile id (FNV-1a) so each profile keeps its own.
 fn user_of(id: &str) -> String {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
@@ -31,10 +29,8 @@ fn user_of(id: &str) -> String {
     format!("00000000-0000-4000-8000-{:012x}", hash & 0xffff_ffff_ffff)
 }
 
-/// GoTrue's id for the first user.
 const USER_A: &str = "aaaaaaaa-0000-4000-8000-000000000001";
 
-/// A profile row seeded with the profile's user id and a token that verifies as it.
 async fn profile_with(h: &Harness, app: &Arc<App>, id: &str, status: &str) -> String {
     let user_id = user_of(id);
     fake_of(app)
@@ -52,12 +48,10 @@ async fn setup() -> Setup {
     Setup { h, app, token }
 }
 
-/// `DELETE /api/account` with `bearer`, answered with its status and its exact body.
 async fn remove(app: &Arc<App>, bearer: Option<&str>) -> (u16, String) {
     raw(app, "DELETE", "/api/account", bearer, None).await
 }
 
-/// The `{ error: { code, message } }` of an answer.
 fn error_of(body: &str) -> Value {
     serde_json::from_str::<Value>(body).expect("a JSON error")["error"].clone()
 }
@@ -69,14 +63,12 @@ async fn profile_exists(app: &Arc<App>, profile_id: &str) -> bool {
     profile.is_some()
 }
 
-/// `DELETE /api/account`.
 mod delete_api_account {
     use super::*;
 
     #[tokio::test]
     async fn is_declared_user_beside_the_other_account_routes() {
-        // The declaration shows in what the route lets through: a pending account (which an
-        // `active` route refuses with 403) is let in.
+        // A pending account (which an `active` route refuses with 403) is let in: the route's declaration.
         let setup = setup().await;
         let pending = profile_with(&setup.h, &setup.app, "p-pending", "pending").await;
         let (status, _) = remove(&setup.app, Some(&pending)).await;
@@ -149,7 +141,6 @@ mod delete_api_account {
         tx.commit().await.expect("a commit");
         assert!(app.auth.verify(&setup.token).await.is_err());
 
-        // The same token is refused from now on, as any unknown token is.
         let (again, _) = remove(app, Some(&setup.token)).await;
         assert_eq!(again, 401);
         assert!(log.text().contains("account.deleted"));
@@ -222,9 +213,8 @@ mod delete_api_account {
         assert!(app.auth.verify(&setup.token).await.is_ok());
     }
 
-    /// Duos co-op (#946): a live co-op match is refused as a live 1v1 is, so the teammate's match
-    /// is never taken from under them (R1497000); once it has ended, the account may go and the
-    /// teammate keeps the match with the deleted seat empty.
+    /// Duos co-op (#946): a live co-op match is refused as a live 1v1 is (R1497000); once it has ended, the
+    /// account may go and the teammate keeps the match with the deleted seat empty.
     #[tokio::test]
     async fn refuses_a_player_in_a_live_co_op_match_with_409_and_deletes_nothing() {
         let setup = setup().await;
@@ -348,7 +338,6 @@ mod delete_api_account {
         assert_eq!(failed, 503);
         assert!(!profile_exists(app, PROFILE).await);
 
-        // The sign-in still works, so the next call gets a fresh pending profile and removes that.
         setup.h.gotrue.answer_deletion(DeletionReply::Deleted);
         assert_eq!(remove(app, Some(&setup.token)).await.0, 204);
         let mut tx = app.db.begin(None).await.expect("a transaction");
@@ -363,11 +352,9 @@ mod delete_api_account {
     }
 }
 
-/// The Supabase provider's `delete_user`.
 mod the_supabase_providers_delete_user {
     use super::*;
 
-    /// The admin lookup answers `USER_A`, confirmed.
     async fn provider(deletion: DeletionReply) -> Harness {
         let h = Harness::new().await;
         h.gotrue

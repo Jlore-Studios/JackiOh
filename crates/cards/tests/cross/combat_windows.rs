@@ -721,7 +721,7 @@ mod r220_s4_2_step_5_resolves_the_attack_only_as_it_was_declared {
     }
 
     #[test]
-    fn r220_r113_r173_an_attacker_the_windows_trap_stole_after_a_question_never_strikes_its_new_controllers_hero()
+    fn r220_r113_r173_r5710000_an_attacker_the_windows_trap_stole_after_a_question_never_strikes_its_new_controllers_hero()
      {
         let mut s = setup(json!({
             "p1": { "field": [TIMMY], "hand": [RENO] },
@@ -732,11 +732,7 @@ mod r220_s4_2_step_5_resolves_the_attack_only_as_it_was_declared {
         let timmy = must(s.unit("p1", 1), "p1's Tempo Timmy");
 
         s.attack(&timmy, "hero");
-        assert_eq!(
-            must(s.state().pending.as_ref(), "the window trap's question").player_id,
-            PlayerId::P2
-        );
-        s.answer(json!("ok"));
+        assert!(s.state().pending.is_none());
 
         // The window's trap took Timmy, so the attack would be p2's unit hitting p2's hero; every attack is made
         // on an enemy (§4.2 step 2, R173).
@@ -745,7 +741,7 @@ mod r220_s4_2_step_5_resolves_the_attack_only_as_it_was_declared {
     }
 
     #[test]
-    fn r220_r174_r83_r113_an_attacker_the_windows_trap_killed_after_a_question_does_not_attack_with_its_reborn_body()
+    fn r220_r174_r83_r113_r5710000_an_attacker_the_windows_trap_killed_after_a_question_does_not_attack_with_its_reborn_body()
      {
         let mut s = setup(json!({
             "p1": { "field": [RIGHT_HOUSE], "hand": [RENO] },
@@ -756,7 +752,7 @@ mod r220_s4_2_step_5_resolves_the_attack_only_as_it_was_declared {
         let defender = must(s.unit("p1", 1), "p1's Right-house defender");
 
         s.attack(&defender, "hero");
-        s.answer(json!("ok"));
+        assert!(s.state().pending.is_none(), "drawn inside the attack (R5710000)");
 
         // The attacker died in the window and came back through Reborn: a new arrival, sick this turn (R83),
         // not the stay that declared the attack (R174). Nothing hits p2's hero.
@@ -1118,7 +1114,7 @@ mod r220_s10_3_a_trap_answers_what_a_trap_in_the_attacks_window_did_before_the_c
     }
 
     #[test]
-    fn r220_r113_r122_after_a_window_traps_question_a_trap_answering_its_hit_on_the_attacker_still_fires_before_step_5_s10_3()
+    fn r220_r113_r122_r5710000_after_a_window_traps_question_a_trap_answering_its_hit_on_the_attacker_still_fires_before_step_5_s10_3()
      {
         // The same two traps, but the first asks p2 a question before its 1 damage: the window pauses and step 5
         // is owed to the answer (R113); the second trap then responds to the hit before the declared combat.
@@ -1134,11 +1130,7 @@ mod r220_s10_3_a_trap_answers_what_a_trap_in_the_attacks_window_did_before_the_c
         let sorcerer = must(s.unit("p1", 1), "p1's Twisted Sorcerer");
 
         s.attack(&sorcerer, "hero");
-        assert_eq!(
-            must(s.state().pending.as_ref(), "the window trap's question").player_id,
-            PlayerId::P2
-        );
-        s.answer(json!("ok"));
+        assert!(s.state().pending.is_none());
 
         s.expect_in_zone(&sorcerer, "graveyard");
         s.expect_health("p2", 30);

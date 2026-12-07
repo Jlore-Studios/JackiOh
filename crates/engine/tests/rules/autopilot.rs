@@ -150,26 +150,15 @@ mod r1183002_the_autopilot {
     }
 
     #[test]
-    fn r1183002_the_seat_waits_locked_out_while_the_other_player_answers() {
+    fn r1183002_r5710000_the_other_player_s_question_is_drawn_at_random_and_the_autopilot_ends_the_turn() {
         let mut s = board("od-auto-wait", json!([offload.id, ask_enemy.id]));
         s.play(offload.id.as_str(), json!({}));
-        // The autopilot played the question; it waits on p2's answer.
-        let pending = s.state().pending.clone().expect("p2's question is open");
-        assert_eq!(pending.player_id, P2);
-        assert_eq!(s.state().active, P1);
-        assert!(s.state().players[P1].autopilot.is_some());
-        // p1 may not act meanwhile, not even end turn.
-        s.expect_refused_with(|s| s.end_turn(), "prompt");
-        assert_eq!(
-            legal_actions(s.state(), P1)
+        assert!(
+            s.last_events()
                 .iter()
-                .filter(|action| action.action_type() != ActionType::Concede)
-                .count(),
-            0,
-            "p1 may only concede"
+                .any(|event| matches!(event, GameEvent::PromptAnswered { player: P2, .. }))
         );
-        // After p2's answer the autopilot ends the turn.
-        s.answer(json!("left"));
+        assert!(s.state().pending.is_none());
         assert_eq!(s.state().active, P2);
         assert_eq!(s.state().players[P1].autopilot, None);
     }

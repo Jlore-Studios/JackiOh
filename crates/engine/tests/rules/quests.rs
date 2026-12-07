@@ -703,7 +703,8 @@ mod e33_quests_the_tree_base_face_a_reward_prompt {
     }
 
     #[test]
-    fn r404_completion_is_noticed_on_the_other_players_turn_and_the_prompt_is_the_cards_controllers() {
+    fn r404_r5710000_completion_is_noticed_on_the_other_players_turn_and_its_controllers_reward_drawn_at_random()
+     {
         let (mut state, _card) = tree_after_first_quest("t-their-turn");
         answer_keys(&mut state, &["mode:heal"]);
         in_hand(&mut state, &plain.id, P1, 1);
@@ -712,11 +713,21 @@ mod e33_quests_the_tree_base_face_a_reward_prompt {
         assert_eq!(turn.state.active, P2);
         // p2 destroys its own unit: an enemy permanent of p1's, by anything.
         let killed = play_new(&mut turn.state, &slay().id, P2, &[their_unit.id.as_str()]);
-        let pending = open_as(&killed.state, PromptKind::Reward, P1);
-        assert_eq!(
-            pending.options.iter().map(|o| o.key.clone()).collect::<Vec<_>>(),
-            ["mode:both"]
+        assert!(killed.events.iter().any(|event| matches!(
+            event,
+            GameEvent::PromptOpened {
+                player: P1,
+                kind: Some(PromptKind::Reward),
+                ..
+            }
+        )));
+        assert!(
+            killed
+                .events
+                .iter()
+                .any(|event| matches!(event, GameEvent::PromptAnswered { player: P1, .. }))
         );
+        assert!(killed.state.pending.is_none());
         assert_eq!(killed.state.active, P2);
     }
 

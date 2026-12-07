@@ -91,11 +91,6 @@
         "en": "Tradable\nChoose one. You also win while it holds: hero {health}+ Health; graveyard {graveyard}+ cards; or Units {board}+/{board}+. Draw {draw}."
       }
     },
-    "meditative-021": {
-      "radiant": {
-        "en": "{chance}% chance: Steal your opponent's hand.\nEmbiggened (+1): {paidChance}% instead.\nEnd of turn: Add a Radiant API Key Fishing to hand."
-      }
-    },
     "meditative-022": {
       "base": 1,
       "radiant": 1
@@ -411,6 +406,12 @@
         "en": "Taunt\nEnd of turn: A random hand card costs ({discount}) less.\nEvolves at {zeroes|(0) Cost card|(0) Cost cards} in hand.\nEvolve: Poisonous."
       }
     },
+    "classicplus-073-1": {
+      "radiant": {
+        "en": "Lucky 1, Rush, Frenzy, First Strike, Trample\nAttacking a Unit transforms it into a random Classic or Classic+ Unit; Lucky keeps the weaker.",
+        "zh": "幸运1，突袭，暴怒，先攻，践踏\n攻击一个单位时使其变形成为一个随机经典或经典+单位；幸运保留较弱的那个。"
+      }
+    },
     "stinkyscapeplus-007": {
       "base": {
         "en": "Tribute 1, Armor 4\nCry: Choose one: chain enemy Units, so damage to one hits all; or chain friendly Units, so damage is split among them."
@@ -443,20 +444,22 @@
         "en": "Lucky 1\nStart of turn: Gain {mana} mana, draw {card|card|cards}.\nEnd of turn: {chance}% to blow up, {damage} to your hero. Activate: Discard a Thorium: skip it."
       }
     },
-    "stinkyscapeplus-009": {
-      "base": {
-        "en": "Starship Piece\nActivate: A Drone Interceptor attacks an enemy. Extra turn cooldown.\nActivate: The same, no cooldown."
-      },
-      "radiant": {
-        "en": "Starship Piece\nActivate: A Radiant Drone Interceptor attacks an enemy. Extra turn cooldown.\nActivate: The same, no cooldown."
-      }
-    },
     "stinkyscapeplus-061-1": {
       "base": {
         "en": "Brittle 4\nEnd of turn: Every Unit eats a Shawarma: 1st, +{health} Health; 2nd, Can't attack; 3rd, Can't Defend and Brittle {brittle2}; no more."
       },
       "radiant": {
         "en": "Brittle 4\nEnd of turn: Shawarmas: +{health} Health; Can't attack; Can't Defend, Brittle {brittle2}; no more. Yours eat one.\nActivate: Tribute this."
+      }
+    },
+    "stinkyscapeplus-066": {
+      "base": {
+        "en": "Can't attack, Taunt\nEnd of turn: Gain Divine Shield.\nEmbiggened (+3): GIGA, 0/16; gains Divine Shield on surviving an attack.",
+        "zh": "无法攻击，嘲讽\n回合结束时：获得圣盾。\n加码(+3)：巨型，0/16；在一次攻击中存活时获得圣盾。"
+      },
+      "radiant": {
+        "en": "Can't attack, Taunt, Armor 2\nEnd of turn: Gain Divine Shield.\nEmbiggened (+3): GIGA, 0/32; gains Divine Shield on surviving an attack.",
+        "zh": "无法攻击，嘲讽，护甲2\n回合结束时：获得圣盾。\n加码(+3)：巨型，0/32；在一次攻击中存活时获得圣盾。"
       }
     },
     "stinkyscapeplus-072": {
@@ -469,10 +472,10 @@
     },
     "stinkyscapeplus-080": {
       "base": {
-        "en": "Exile your hand, deck and board. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch one now and at the start of each turn."
+        "en": "Exile your hand, deck, graveyard and board. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch one now and at the start of each turn."
       },
       "radiant": {
-        "en": "Exile your hand, deck and both boards. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch one now and each turn end."
+        "en": "Exile your hand, deck, graveyard and both boards. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch one now and each turn end."
       }
     },
     "stinkyscapeplus-087": {

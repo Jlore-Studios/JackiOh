@@ -1,7 +1,6 @@
-//! The abuse guards a person's socket stands behind (SPEC §9.8): `SeatGuard`, one per human seat of
-//! the 1v1 and co-op actors (§13.9; R137, R835000, R835002, R2686000) and one per watcher's socket
-//! (R2609000), and `HelloGate`, which `/ws/duos` and `/ws/watch` hold a socket behind until it says
-//! its hello (R835002). Every number is in `crate::config`.
+//! The abuse guards a person's socket stands behind (SPEC §9.8): `SeatGuard`, one per human seat of the 1v1
+//! and co-op actors (§13.9; R137, R835000, R835002, R2686000) and per watcher (R2609000), and `HelloGate`,
+//! which `/ws/duos` and `/ws/watch` hold a socket behind until its hello (R835002). Numbers: `crate::config`.
 
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex, Weak};
@@ -23,9 +22,8 @@ use crate::config::{
 /// §9.8: the action flood limit, measured over this window.
 pub const FLOOD_WINDOW_MS: i64 = 1000;
 
-/// R835002 (CLAUDE.md rule 9: the malformed budget itself is `MALFORMED_FRAMES_PER_WINDOW` in
-/// `config.rs`; this close code is wire vocabulary, not a tuned number): RFC 6455's policy
-/// violation, sent when a seat's malformed frames cross the budget.
+/// R835002 (CLAUDE.md rule 9: wire vocabulary, not a tuned number): RFC 6455's policy violation, sent when
+/// a seat's malformed frames cross `MALFORMED_FRAMES_PER_WINDOW`.
 pub const CLOSE_POLICY_VIOLATED: u16 = 1008;
 
 fn prune(window: &mut VecDeque<i64>, now: i64, span: i64) {
@@ -34,24 +32,20 @@ fn prune(window: &mut VecDeque<i64>, now: i64, span: i64) {
     }
 }
 
-/// One seat's three windows (its actions, its refusals and its malformed frames) and when a socket's
-/// last hello was answered, with that socket's generation (R2609000, R2686000).
 #[derive(Default)]
 pub struct SeatGuard {
     actions: VecDeque<i64>,
     rejections: VecDeque<i64>,
     alerted: bool,
     malformed: VecDeque<i64>,
-    /// R2609000, R2686000: the socket generation a hello was last answered for and when. A watcher's
-    /// socket passes its id, which never changes; a seat passes its attach count, so a reattach is a
-    /// new generation.
+    /// R2609000, R2686000: the generation a hello was last answered for, and when (a watcher's id, or a
+    /// seat's attach count).
     hello_answered: Option<(u64, i64)>,
 }
 
 impl SeatGuard {
-    /// §9.8 action flood limit (R109), held as one window per seat (SPEC §11 R137, §5.1): counter is
-    /// per seat so a flooder cannot spend the opponent's budget.
-    /// R157 applies the same per-account reasoning in `api/http.rs`.
+    /// §9.8 action flood limit (R109), one window per seat (SPEC §11 R137, §5.1), so a flooder cannot spend
+    /// the opponent's budget. R157 does the same per account in `api/http.rs`.
     pub fn action_allowed(&mut self, now: i64) -> bool {
         prune(&mut self.actions, now, FLOOD_WINDOW_MS);
         if self.actions.len() >= MATCH_ACTIONS_PER_SECOND {
@@ -61,8 +55,7 @@ impl SeatGuard {
         true
     }
 
-    /// R835000: counts a refused action; returns count the first time seat crosses
-    /// `REJECTION_ALERT_THRESHOLD` within `REJECTION_ALERT_WINDOW_MS` (one alert per seat).
+    /// R835000: counts a refused action; returns the count when the seat first crosses the alert threshold.
     pub fn note_rejection(&mut self, now: i64) -> Option<usize> {
         prune(&mut self.rejections, now, REJECTION_ALERT_WINDOW_MS);
         self.rejections.push_back(now);
@@ -74,18 +67,16 @@ impl SeatGuard {
         }
     }
 
-    /// R835002: counts one malformed frame; `true` once the window holds more than
-    /// `MALFORMED_FRAMES_PER_WINDOW`, so the seat is a flooder, not a stale client.
+    /// R835002: counts a malformed frame; `true` once past `MALFORMED_FRAMES_PER_WINDOW`: a flooder.
     pub fn note_malformed(&mut self, now: i64) -> bool {
         prune(&mut self.malformed, now, REJECTION_ALERT_WINDOW_MS);
         self.malformed.push_back(now);
         self.malformed.len() > MALFORMED_FRAMES_PER_WINDOW
     }
 
-    /// R2609000, R2686000: `true`, and `now` kept, unless a hello of this socket `generation` was
-    /// answered less than `WATCH_HELLO_INTERVAL_MS` before `now`, so a flood costs one view per
-    /// interval; a generation not answered last (a reattach's first) starts its own. A seat's hellos
-    /// that find one queued coalesce first (R835001) and never ask this.
+    /// R2609000, R2686000: `true`, and `now` kept, unless a hello of this `generation` was answered less than
+    /// `WATCH_HELLO_INTERVAL_MS` ago, so a flood costs one view per interval. A seat's queued hellos coalesce
+    /// first (R835001).
     pub fn hello_answer_allowed(&mut self, generation: u64, now: i64) -> bool {
         if self
             .hello_answered
@@ -98,8 +89,7 @@ impl SeatGuard {
     }
 }
 
-/// R835000: raises `match.rejections.unusual` (§9.8) for `profile_id`'s `rejected` refusals in the
-/// last `REJECTION_ALERT_WINDOW_MS` of `match_id`.
+/// R835000: raises `match.rejections.unusual` (§9.8) for `profile_id`'s `rejected` refusals.
 pub fn alert_unusual_rejections(match_id: &str, profile_id: &str, rejected: usize) {
     log_alert(
         "match.rejections.unusual",
@@ -123,14 +113,13 @@ struct Gate<H> {
     state: Mutex<GateState<H>>,
     heard: Notify,
     socket: Socket,
-    /// The socket's hello grammar: the hello, or the reason a `malformed` frame gives.
     parse: fn(&str) -> Result<H, String>,
 }
 
 impl<H> Gate<H> {
     fn receive(&self, text: &str) {
         let mut state = lock(&self.state);
-        // B50: after the hello nothing the socket sends is read, and a closed socket is not heard.
+        // B50: after the hello nothing the socket sends is read.
         if state.hello.is_some() || state.closed {
             return;
         }
@@ -160,17 +149,14 @@ impl<H> Gate<H> {
     }
 }
 
-/// The socket's handlers until its owner attaches it: they keep the first hello and answer every
-/// frame that is not one `malformed`, closing the socket with 1008 past `MALFORMED_FRAMES_PER_WINDOW`
-/// of them (R835002). Its handlers hold the gate weakly, so a socket that closes before its hello
-/// leaves nothing behind.
+/// The socket's handlers until its owner attaches it: they keep the first hello and answer every other frame
+/// `malformed`, closing with 1008 past `MALFORMED_FRAMES_PER_WINDOW` (R835002). They hold the gate weakly.
 pub struct HelloGate<H> {
     gate: Arc<Gate<H>>,
 }
 
 impl<H: Clone + Send + 'static> HelloGate<H> {
-    /// Installs the gate's handlers on `socket`, `parse` being what makes a frame its hello. Call it
-    /// before the transport delivers any frame.
+    /// Installs the gate's handlers on `socket`; call before the transport delivers any frame.
     pub fn install(socket: &Socket, parse: fn(&str) -> Result<H, String>) -> HelloGate<H> {
         let gate = Arc::new(Gate {
             state: Mutex::new(GateState {
@@ -199,8 +185,6 @@ impl<H: Clone + Send + 'static> HelloGate<H> {
         HelloGate { gate }
     }
 
-    /// The hello once one came; `None` when the socket closed first or said nothing for
-    /// `WS_IDLE_TIMEOUT_SECONDS`.
     pub async fn wait(&self) -> Option<H> {
         let limit = Duration::from_secs(u64::try_from(WS_IDLE_TIMEOUT_SECONDS).unwrap_or(0));
         let heard = tokio::time::timeout(limit, async {

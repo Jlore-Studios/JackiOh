@@ -1,11 +1,10 @@
 //! SPEC §8.11 TG #39 Call to Chaos (Training-Grounds Edition) (R28, R87, R423, R436, R767000, R1420, R2194000,
-//! R2200000–R2200004, R3135000, R4154304, R5347013).
+//! R2200000–R2200004, R3135000, R4154304, R5347013, R5700055).
 //! Core #95's subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_TG_EFFECTS`,
 //! `subsystems/call_to_chaos_training_grounds.rs`): the roll, the announcement (R436), the chain cap (R28) and
 //! the Radiant's order (R423) are shared by every edition. The face is passed explicitly, as C+ #73's file
 //! does. The numbers are the engine's (`config.rs`), so no old script for before v0.5.11r (R3135000, R767000).
-//! `script_v0_6_6h` (R4154304) and `script_kept_5347` (R5347013) roll the engine's older tables
-//! (`CHAOS_TG_EFFECTS_V0_6_6H`, `CHAOS_TG_EFFECTS_BEFORE_5347`) for those replays.
+//! `script_v0_6_6h`, `script_kept_5347` and `script_before_5700` roll the engine's older tables for those replays.
 
 use jackioh_engine::prelude::*;
 
@@ -21,6 +20,7 @@ fn rolling(table: &'static [subsystems::ChaosEffectDef]) -> CardScripts {
                 table: Some(table),
             })]
         })),
+        chaos_table: Some(table),
         ..Script::default()
     };
     CardScripts {
@@ -31,6 +31,10 @@ fn rolling(table: &'static [subsystems::ChaosEffectDef]) -> CardScripts {
 
 pub fn script() -> CardScripts {
     rolling(subsystems::CHAOS_TG_EFFECTS)
+}
+
+pub fn script_before_5700() -> CardScripts {
+    rolling(subsystems::CHAOS_TG_EFFECTS_BEFORE_5700)
 }
 
 /// R767000, R5347013: what it rolled before entries 4 and 5 were cut; `KEPT_SCRIPTS` folds those replays under it.
@@ -198,15 +202,15 @@ mod tests {
                 "Gain 4 mana and draw 2 cards",
                 "Summon 3 random Training Grounds permanents",
                 "Add 2 random Radiant Training Grounds cards to your hand, which cost (1), and gain 1 mana",
-                "Summon 2 Rush Tokens, and for the rest of the game your Units have Rush, Trample and Pierce",
+                "Summon 3 Rush Tokens, and for the rest of the game your Units have Rush and Pierce",
                 "Summon a Training-Grounds Golem",
-                "At the start of every turn of yours for the rest of the game, add a random Call to Chaos to your hand",
+                "At the start of every turn of yours for the rest of the game, add a random Radiant Call to Chaos to your hand",
                 "Cast a random Call to Chaos",
             ]
         );
         assert_eq!(
             (CHAOS_TG_RUSH_TOKENS, CHAOS_TG_REFRESH, CHAOS_TG_CARDS, CHAOS_TG_MANA, CHAOS_TG_PERMANENTS, CHAOS_TG_ARMY_TOKENS),
-            (2, 2, 3, 4, 3, 2)
+            (2, 2, 3, 4, 3, 3)
         );
         crate::register_all();
         let def = crate::card_def(ID);
@@ -220,7 +224,7 @@ mod tests {
     fn r767000_r5347013_the_kept_script_rolls_the_table_before_issue_5347() {
         let labels = |table: &[subsystems::ChaosEffectDef]| -> Vec<&str> { table.iter().map(|entry| entry.label).collect() };
         let kept = labels(subsystems::CHAOS_TG_EFFECTS_BEFORE_5347);
-        let now = labels(subsystems::CHAOS_TG_EFFECTS);
+        let now = labels(subsystems::CHAOS_TG_EFFECTS_BEFORE_5700);
         assert_eq!(kept[3], "Gain 5 mana and draw 2 cards");
         assert_eq!(kept[4], "Summon 4 random Training Grounds permanents");
         assert_eq!((now[3], now[4]), ("Gain 4 mana and draw 2 cards", "Summon 3 random Training Grounds permanents"));
@@ -230,6 +234,29 @@ mod tests {
         crate::under_kept(ID, script_kept_5347(), || {
             let s = chaos("mana", side(false, json!([])), json!({ "hand": [VANILLA] }));
             assert_eq!(s.state().players.p1.mana.current, 10 - CALL_PRICE + 5);
+        });
+    }
+
+    #[test]
+    fn r767000_r5700055_the_kept_script_summons_two_tokens_with_trample_and_adds_base_calls() {
+        let labels = |table: &[subsystems::ChaosEffectDef]| -> Vec<&str> { table.iter().map(|entry| entry.label).collect() };
+        let (kept, now) = (labels(subsystems::CHAOS_TG_EFFECTS_BEFORE_5700), labels(subsystems::CHAOS_TG_EFFECTS));
+        assert_eq!(kept[6], "Summon 2 Rush Tokens, and for the rest of the game your Units have Rush, Trample and Pierce");
+        assert_eq!(kept[8], subsystems::CHAOS_TG_ALTERNATE_LABEL_BEFORE_5700);
+        for at in [0, 1, 2, 3, 4, 5, 7, 9] {
+            assert_eq!(kept[at], now[at], "entry {}", at + 1);
+        }
+        crate::under_kept(ID, script_before_5700(), || {
+            let s = chaos("army", side(false, json!([])), json!({ "hand": [VANILLA] }));
+            assert!(s.unit(P1, CHAOS_TG_ARMY_TOKENS_BEFORE_5700 + 1).is_none());
+            assert!(has(&s, &s.unit(P1, 1).expect("a token"), KeywordKind::Trample));
+            let mut s = chaos("alternate", side(false, json!([])), json!({ "hand": [VANILLA] }));
+            s.state_mut().players.p1.auto_end_turn = Some(false);
+            s.state_mut().players.p2.auto_end_turn = Some(false);
+            s.end_turn();
+            s.end_turn();
+            assert!(added_calls(&s).iter().all(|card| !card.radiant));
+            assert_eq!(added_calls(&s).len(), 1);
         });
     }
 
@@ -463,13 +490,13 @@ mod tests {
         }
 
         #[test]
-        fn r2200003_r4154304_entry_army_summons_two_tokens_and_every_unit_has_rush_trample_and_pierce_for_good() {
+        fn r2200003_r5700055_entry_army_summons_three_tokens_and_every_unit_has_rush_and_pierce_for_good() {
             let mut s = chaos("army", side(false, json!([])), json!({ "hand": [VANILLA] }));
-            assert_eq!(CHAOS_TG_ARMY_TOKENS, 2);
-            for lane in 1..=2 {
+            assert_eq!(CHAOS_TG_ARMY_TOKENS, 3);
+            for lane in 1..=3 {
                 assert_eq!(s.unit(P1, lane).map(|unit| unit.def_id), Some(RUSH_TOKEN.to_string()));
             }
-            assert!(s.unit(P1, 3).is_none());
+            assert!(s.unit(P1, 4).is_none());
             let lent: Vec<Keyword> = s
                 .state()
                 .players
@@ -482,18 +509,19 @@ mod tests {
                 })
                 .collect();
             let kinds: Vec<KeywordKind> = lent.iter().map(Keyword::kind).collect();
-            assert_eq!(kinds, vec![KeywordKind::Rush, KeywordKind::Trample, KeywordKind::Pierce]);
+            assert_eq!(kinds, vec![KeywordKind::Rush, KeywordKind::Pierce]);
             s.state_mut().players.p1.auto_end_turn = Some(false);
             s.state_mut().players.p2.auto_end_turn = Some(false);
             s.end_turn();
             s.end_turn();
-            // The leftmost open zone, beside the two tokens (R64).
+            // The leftmost open zone, beside the three tokens (R64).
             s.play(VANILLA, json!({}));
-            let vanilla = s.unit(P1, 3).expect("the Vanilla");
+            let vanilla = s.unit(P1, 4).expect("the Vanilla");
             assert_eq!(vanilla.def_id, VANILLA);
-            for kind in [KeywordKind::Rush, KeywordKind::Trample, KeywordKind::Pierce] {
+            for kind in [KeywordKind::Rush, KeywordKind::Pierce] {
                 assert!(has(&s, &vanilla, kind), "{kind:?}");
             }
+            assert!(!has(&s, &vanilla, KeywordKind::Trample));
             assert!(s.unit(P2, 1).is_none_or(|unit| !has(&s, &unit, KeywordKind::Rush)));
         }
 
@@ -516,7 +544,7 @@ mod tests {
             // R169: its badge both players read, in the designer's words.
             assert_eq!(
                 subsystems::CHAOS_TG_ALTERNATE_LABEL,
-                "At the start of every turn of yours for the rest of the game, add a random Call to Chaos to your hand"
+                "At the start of every turn of yours for the rest of the game, add a random Radiant Call to Chaos to your hand"
             );
             assert!(
                 js(&s.view(P2))["opponent"]["modifiers"]
@@ -560,7 +588,7 @@ mod tests {
             assert_eq!(added[0].cost_override, None);
             assert_eq!(cost_of(&s, &added[0]), CALL_PRICE);
             assert_eq!(js(&crate::card_def(&added[0].def_id).cost), json!(CALL_PRICE));
-            assert!(!added[0].radiant);
+            assert!(added[0].radiant, "R5700055");
         }
 
         #[test]
@@ -750,6 +778,26 @@ mod tests {
             // 10 less this card's 4, then +2, +4 (R5347013) and +1 in list order.
             assert_eq!(s.state().players.p1.mana.current, 10 - CALL_PRICE + 2 + 4 + 1);
             assert_eq!(s.state().players.p1.library.len(), 6 - 2);
+        }
+
+        #[test]
+        fn r5700055_the_radiant_face_s_army_and_alternate_give_three_tokens_rush_and_pierce_and_radiant_calls() {
+            let cursor = cursor_where(SEED, |at| {
+                let names = rolled_names(SEED, at, true);
+                names[1..] == ["army", "alternate"] && ["cards", "mana", "radiant"].contains(&names[0])
+            });
+            let mut s = chaos_in(SEED, cursor, side(true, json!([])), json!({ "hand": [VANILLA] }));
+            for lane in 1..=CHAOS_TG_ARMY_TOKENS {
+                let token = s.unit(P1, lane).expect("a token");
+                assert!(has(&s, &token, KeywordKind::Pierce) && !has(&s, &token, KeywordKind::Trample));
+            }
+            s.state_mut().players.p1.auto_end_turn = Some(false);
+            s.state_mut().players.p2.auto_end_turn = Some(false);
+            s.end_turn();
+            s.end_turn();
+            let calls = added_calls(&s);
+            assert_eq!(calls.len(), 1);
+            assert!(calls[0].radiant);
         }
 
         const ANSWER_BOUND: usize = 200;

@@ -2,24 +2,21 @@
 //! `env.e2e`, so a real token cannot reach the fixture provider nor a fixture token the real one.
 //! Surface contract: docs/v0.3.0/SURFACE.md §11.2, §11.3.
 //!
-//! Managed auth (SPEC §9.4) over Supabase Auth. Per §9.2 the browser signs in against Supabase
-//! directly; this server only verifies the bearer token, so `verify` is the load-bearing method. Its
-//! one password path is R1443's sign-in by username (`password_grant`), which asks the provider for the
-//! session with the address only the server may read. It never signs anyone up: a service-role sign-up
-//! would bypass the provider's rate limits and email confirmation, which §9.4's invite gate relies on.
+//! Managed auth (SPEC §9.4). Per §9.2 the browser signs in against Supabase; this server verifies the
+//! bearer token (`verify`). Its one password path is R1443's sign-in by username (`password_grant`), as
+//! only the server may read the address. It never signs anyone up: a service-role sign-up would bypass
+//! the provider's rate limits and email confirmation, which §9.4's invite gate relies on.
 //!
 //! Security notes (§9.8's "Invite code brute force" row lists "verified email"):
-//!  - `email_verified` NEVER comes from the token's `user_metadata` (users can edit it, which would
-//!    skip §9.4 step 1). It is read from the auth server's `email_confirmed_at`.
-//!  - The secret key never leaves this struct: not returned, logged or put in a body.
-//!  - Deleting a user does not invalidate issued tokens: the admin lookup turns "no such user" into a
-//!    failed verification, and `profiles.status` (§9.4) stays the authority on what an account may do.
-//!  - Nor does ending a SESSION (R194): a token naming its session (`session_id`) is checked against
-//!    `GET /auth/v1/user` (`check_session`). Requests that arrive together share one check per session
-//!    of one user, and a silence is remembered for `AUTH_SESSION_OUTAGE_CACHE_SECONDS` (R3209000).
-//!  - TWO-STEP SIGN-IN (R665): an account with a verified TOTP factor is honored only with an `aal2`
-//!    token. Whether it has a factor comes from the provider's user, never the token, and the last
-//!    answer is remembered per user so an outage cannot lower the bar (`mfa_enrolled`).
+//!  - `email_verified` comes from the auth server's `email_confirmed_at`, NEVER the token's user-editable
+//!    `user_metadata` (that would skip §9.4 step 1).
+//!  - The secret key is never returned, logged or put in a body.
+//!  - Issued tokens outlive a deleted user: the admin lookup turns "no such user" into a failed
+//!    verification, and `profiles.status` (§9.4) stays the authority on what an account may do.
+//!  - And an ended SESSION (R194): `check_session` asks `GET /auth/v1/user` of a token naming its
+//!    `session_id`, one call per session of one user, and remembers a silence (R3209000).
+//!  - TWO-STEP SIGN-IN (R665): an account with a verified TOTP factor needs an `aal2` token. The factor
+//!    comes from the provider's user, never the token, and is remembered so an outage cannot lower the bar.
 
 use std::hash::Hash;
 use std::sync::{Arc, Mutex};
@@ -44,12 +41,11 @@ pub struct AuthUser {
     pub user_id: String,
     pub email: Option<String>,
     pub email_verified: bool,
-    /// Provider-controlled claims only. Never read user-controlled metadata for an authorization
-    /// decision: in Supabase `user_metadata` is user-editable, `app_metadata` is not.
+    /// Provider-controlled claims only: Supabase's `user_metadata` is user-editable, this is not, so
+    /// no authorization decision reads `user_metadata`.
     pub app_metadata: IndexMap<String, Value>,
-    /// R3074000: the verified token's own level is `aal2`: its session proved the account's second
-    /// factor (R665). Read off the token whose signature was checked, never off the user; the dev
-    /// dashboard's strict routes need it.
+    /// R3074000: the token's level is `aal2` (R665), read off the signature-checked token, never the
+    /// user; the dev dashboard's strict routes need it.
     #[serde(default)]
     pub second_factor: bool,
 }
@@ -60,7 +56,7 @@ pub struct AuthUser {
 pub struct Session {
     pub access_token: String,
     pub refresh_token: Option<String>,
-    /// Epoch milliseconds, matching the server's clock (`app::now_ms`), or null.
+    /// Epoch ms, as `app::now_ms`, or null.
     pub expires_at: Option<i64>,
     pub user: AuthUser,
 }
@@ -70,7 +66,7 @@ pub struct Session {
 pub struct PasswordGrant {
     pub access_token: String,
     pub refresh_token: Option<String>,
-    /// Seconds the access token lives, when the provider says.
+    /// The access token's lifetime in seconds, if the provider says.
     pub expires_in: Option<i64>,
     /// The provider's `email_confirmed_at` is set. Screen wording only: §9.4's gate reads its own.
     pub email_verified: bool,
@@ -82,8 +78,8 @@ pub struct PasswordGrant {
 #[derive(Clone, Debug, PartialEq)]
 pub enum PasswordGrantOutcome {
     Granted(PasswordGrant),
-    /// Any refusal but a rate limit: a wrong password, an unconfirmed address, a banned user. One
-    /// outcome, so the route cannot tell them apart (R160).
+    /// Any refusal but a rate limit (wrong password, unconfirmed address, banned user): one outcome, so
+    /// the route cannot tell them apart (R160).
     Refused,
     /// The provider's own limit (R192), which counts this server's address.
     RateLimited,
@@ -91,11 +87,8 @@ pub enum PasswordGrantOutcome {
     Unavailable,
 }
 
-/// Why a provider call did not produce what was asked.
-///
-/// - `Rejected`: a provider's plain error (a wrong password). The routes turn it into the one
-///   identical 401 (`api::auth::call_provider`); its text is logged, never sent.
-/// - `Unavailable`: passed through to the client as 503 with this message.
+/// Why a provider call failed. `Rejected` (a wrong password) becomes the one 401
+/// (`api::auth::call_provider`), its text logged, never sent; `Unavailable` is a 503 with its message.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum AuthError {
     #[error("the token is not currently valid")]
@@ -106,15 +99,15 @@ pub enum AuthError {
     Unavailable(String),
 }
 
-/// Supabase issues project JWTs with this audience for a signed-in user.
+/// The audience of Supabase's project JWTs for a signed-in user.
 const AUTHENTICATED_AUDIENCE: &str = "authenticated";
 
-// Not in SPEC, no R-row: wording only. §9.2 puts sign-in in the browser, so a server with no
-// publishable key is the normal deployment; this is an operator diagnostic. Nothing branches on it.
+// Not in SPEC: wording only, an operator diagnostic (§9.2 puts sign-in in the browser, so a server with
+// no publishable key is normal).
 pub const PASSWORD_PATH_DISABLED_MESSAGE: &str =
     "This server does not broker passwords: sign up and sign in against Supabase Auth from the client.";
 
-// Not in SPEC, and no R-row: wording only, for `DELETE /api/account`.
+// Not in SPEC: wording only, for `DELETE /api/account`.
 pub const ACCOUNT_DELETION_UNAVAILABLE_MESSAGE: &str = "Account deletion is not available on this server.";
 pub const ACCOUNT_DELETION_RETRY_MESSAGE: &str =
     "Your account could not be deleted just now. Try again in a minute.";
@@ -122,25 +115,24 @@ pub const ACCOUNT_DELETION_RETRY_MESSAGE: &str =
 /// The level a token claims to be (`aal`): `aal2` once a second factor was proved (R665).
 const SECOND_FACTOR_LEVEL: &str = "aal2";
 
-/// GoTrue's user object, narrowed to the fields §9.4 needs. `user_metadata` is deliberately absent:
-/// it is user-editable, so this file has no way to read it by accident.
+/// GoTrue's user object, narrowed to §9.4's fields; never the user-editable `user_metadata`.
 #[derive(Clone, Debug, PartialEq, Default)]
 pub struct AuthApiUser {
     pub id: String,
     pub email: Option<String>,
-    /// The auth server's own verification timestamp; None until the link is clicked.
+    /// The auth server's verification timestamp; None until the link is clicked.
     pub email_confirmed_at: Option<String>,
-    /// Provider-controlled claims (`app_metadata`), safe for authorization.
+    /// Provider-controlled, safe for authorization.
     pub app_metadata: IndexMap<String, Value>,
-    /// R665: whether the account has a VERIFIED TOTP factor (GoTrue's `factors`, `status: "verified"`).
-    /// An unverified factor (an enrolment never finished) does not count.
+    /// R665: a VERIFIED TOTP factor (GoTrue's `factors`, `status: "verified"`); an unfinished one does
+    /// not count.
     pub mfa_enrolled: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum AdminLookup {
     Ok(AuthApiUser),
-    /// The auth server has no such user any more (deleted); the token must not be honored.
+    /// The auth server has no such user (deleted): the token must not be honored.
     Missing,
     /// Nobody answered. The identity stands, but the email counts as unverified (fail closed).
     Unavailable,
@@ -196,8 +188,7 @@ fn has_verified_totp(factors: Option<&Value>) -> bool {
     })
 }
 
-/// R665: the id of the first verified TOTP factor in GoTrue's `factors` list, as `has_verified_totp`
-/// finds one.
+/// R665: the id of the first verified TOTP factor in GoTrue's `factors` (as `has_verified_totp`).
 fn verified_totp_id(factors: Option<&Value>) -> Option<String> {
     let Some(Value::Array(factors)) = factors else {
         return None;
@@ -217,9 +208,8 @@ fn verified_totp_id(factors: Option<&Value>) -> Option<String> {
         .map(str::to_string)
 }
 
-/// R1443: GoTrue's token answer as a `PasswordGrant`, or None when it holds no access token. An
-/// account with a verified authenticator app whose id is missing is no answer either: a session it
-/// could not raise to `aal2` would be refused at once (R665).
+/// R1443: GoTrue's token answer, or None without an access token or for a verified authenticator app
+/// whose id is missing: a session it could not raise to `aal2` would be refused at once (R665).
 fn password_grant_of(body: &Value) -> Option<PasswordGrant> {
     let text = |value: Option<&Value>| {
         value
@@ -265,7 +255,7 @@ fn trim_trailing_slash(url: &str) -> String {
     url.trim_end_matches('/').to_string()
 }
 
-/// ISO-8601 of `ms`: only ever asked whether it is set, never shown.
+/// ISO-8601 of `ms`, only ever tested for being set.
 fn iso_of(ms: i64) -> String {
     time::OffsetDateTime::from_unix_timestamp_nanos(i128::from(ms) * NANOS_PER_MS)
         .ok()
@@ -273,14 +263,13 @@ fn iso_of(ms: i64) -> String {
         .unwrap_or_else(|| ms.to_string())
 }
 
-/// True when the token parses as a JWT whose header names HS256 (a legacy shared-secret token).
+/// The token is a JWT whose header names HS256 (a legacy shared-secret token).
 fn signed_with_shared_secret(token: &str) -> bool {
     matches!(jsonwebtoken::decode_header(token), Ok(header) if header.alg == Algorithm::HS256)
 }
 
-/// An id that is not a UUID is refused before any request and counts as "unavailable".
-/// #4838: accepts only the 36-character hyphenated hex form. URN prefixes (`urn:uuid:...`),
-/// braces (`{...}`), and hyphenless spellings are refused so PostgreSQL casts cannot error.
+/// A non-UUID id is refused before any request, as "unavailable". Only the 36-character hyphenated hex
+/// form passes (#4838): other spellings make PostgreSQL casts error.
 pub(crate) fn is_uuid(raw: &str) -> bool {
     let bytes = raw.as_bytes();
     bytes.len() == 36
@@ -328,7 +317,7 @@ impl AdminAuthClient {
         };
         let status = response.status().as_u16();
         if !response.status().is_success() {
-            // 404 is the auth server stating the user does not exist; anything else is a fault.
+            // 404: no such user; anything else is a fault.
             return if status == 404 {
                 AdminLookup::Missing
             } else {
@@ -385,8 +374,7 @@ pub struct SupabaseAuthClientInput {
     pub secret_key: String,
 }
 
-/// No session is persisted and nothing is refreshed in the background: this process holds no user
-/// session of its own.
+/// Persists and refreshes no session: this process holds no user session.
 pub fn create_real_clients(input: &SupabaseAuthClientInput, http: &reqwest::Client) -> SupabaseAuthClients {
     SupabaseAuthClients {
         admin: Some(AdminAuthClient {
@@ -403,20 +391,18 @@ pub struct SupabaseAuthInput {
     pub url: String,
     /// `env.supabase_secret_key`. Server-only; bypasses RLS; never leaves this module.
     pub secret_key: String,
-    /// `env.supabase_jwks_url`; defaults to the project's own well-known endpoint.
+    /// `env.supabase_jwks_url`, default the project's well-known endpoint.
     pub jwks_url: Option<String>,
-    /// `env.supabase_jwt_secret`: the legacy HS256 shared secret, if the project still signs with one.
+    /// `env.supabase_jwt_secret`: the legacy HS256 shared secret, if any.
     pub jwt_secret: Option<String>,
-    /// Not in SPEC, and no R-row: test seam for the JWKS. Production leaves it unset and fetches
-    /// `jwks_url`; a test hands it a local key set instead.
+    /// Not in SPEC: test seam; production fetches `jwks_url`.
     pub key_set: Option<JwkSet>,
-    /// Not in SPEC, and no R-row: test seam for the caches' clock, default `app::now_ms`. Tests drive the
-    /// caches with it: tokio's paused clock would jump to the requests' timeouts whenever the runtime
-    /// waits on the socket.
+    /// Not in SPEC: test seam for the caches' clock, default `app::now_ms` (tokio's paused clock jumps
+    /// to the requests' timeouts when the runtime waits on the socket).
     pub now: Option<ProviderClock>,
 }
 
-/// The clock `SupabaseAuthInput.now` hands the provider: epoch milliseconds.
+/// What `SupabaseAuthInput.now` hands the provider: epoch ms.
 pub type ProviderClock = Arc<dyn Fn() -> i64 + Send + Sync>;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -431,32 +417,32 @@ struct LocalClaims {
 /// What the provider said about a verified token's session (R194).
 #[derive(Clone, Debug, PartialEq)]
 enum SessionCheck {
-    /// It was live a moment ago (remembered); nothing new was learned about the user.
+    /// Live a moment ago (remembered); nothing new learned about the user.
     Remembered,
     /// Asked just now: live, and this is the authoritative user.
     Live(AuthApiUser),
-    /// The provider has ended the session (or the user): the token must not be honored.
+    /// The provider ended the session (or the user): the token must not be honored.
     Ended,
-    /// Nobody answered. The identity stands, as for R159's outage; see `verify_access_token`.
+    /// Nobody answered: the identity stands, as for R159's outage.
     Unavailable,
 }
 
 /// (user id, session id): one user's answers never serve another's (R3209000).
 type SessionKey = (String, String);
 
-/// What the provider last said of one session (R194), kept while `holds`. An ended session is never
-/// kept: the next check asks again.
+/// What the provider last said of one session (R194), kept while `holds`; never an ended one, so the
+/// next check asks again.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum SessionMemo {
-    /// The epoch ms at which the provider said the session is live.
+    /// When the provider said the session is live (epoch ms).
     Live(i64),
-    /// The epoch ms at which the provider did not answer (R3209000).
+    /// When the provider did not answer (epoch ms, R3209000).
     Unavailable(i64),
 }
 
 impl SessionMemo {
-    /// Still to be believed at `now`: a live answer for `AUTH_SESSION_LIVE_CACHE_SECONDS`, a silence
-    /// for `AUTH_SESSION_OUTAGE_CACHE_SECONDS`.
+    /// Believed at `now`: a live answer for `AUTH_SESSION_LIVE_CACHE_SECONDS`, a silence for
+    /// `AUTH_SESSION_OUTAGE_CACHE_SECONDS`.
     fn holds(self, now: i64) -> bool {
         match self {
             SessionMemo::Live(at) => now - at < AUTH_SESSION_LIVE_CACHE_SECONDS * MS_PER_SECOND,
@@ -474,8 +460,7 @@ struct Confirmed {
     email: Option<String>,
 }
 
-/// One published key, decoded once when its set lands (R3209000), with what `candidates` matches a
-/// token's header against.
+/// One published key, decoded once as its set lands (R3209000), with what `candidates` matches against.
 #[derive(Clone, Debug)]
 struct PublishedKey {
     kid: Option<String>,
@@ -483,7 +468,7 @@ struct PublishedKey {
     key: DecodingKey,
 }
 
-/// The key set as last fetched (or as a test handed it in, which is never refetched), decoded.
+/// The key set as last fetched (a test's is never refetched), decoded.
 #[derive(Debug, Default)]
 struct KeyCache {
     keys: Option<Vec<PublishedKey>>,
@@ -500,9 +485,8 @@ enum Next<'a> {
     Fetch(FetchGuard<'a>),
 }
 
-/// Holds the right to fetch the key set. Dropping it, when the fetch lands or when the request
-/// fetching is dropped mid-fetch (a client that hangs up), frees the slot and wakes the waiters,
-/// so no waiter is stuck behind a fetch that will never finish.
+/// The right to fetch the key set. Dropping it (the fetch landed, or a client hung up mid-fetch) frees
+/// the slot and wakes the waiters, so none waits on a fetch that never ends.
 struct FetchGuard<'a> {
     inflight: &'a Mutex<Option<Arc<tokio::sync::Notify>>>,
     mine: Arc<tokio::sync::Notify>,
@@ -519,8 +503,7 @@ impl Drop for FetchGuard<'_> {
     }
 }
 
-/// Why a key-set refetch did not produce a set. Fixed wording only: the cause is logged, never
-/// error internals, tokens or keys.
+/// Why a key-set refetch failed, in fixed wording: the cause is logged, never internals, tokens or keys.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum JwksFetchError {
     /// The request never answered (the fetch timeout included).
@@ -541,11 +524,10 @@ impl std::fmt::Display for JwksFetchError {
     }
 }
 
-/// R3209000: the provider calls in flight, one per key. The first caller for a key makes the call and
-/// the callers that arrive while it is out await its answer. A caller dropped mid-call (a client that
-/// hangs up) hands the call to one still waiting, since `OnceCell::get_or_init` is cancel-safe. A key's
-/// entry leaves once its call lands or its last caller is gone, so a flight remembers nothing: what
-/// outlives the call is the caller's own memo.
+/// R3209000: the provider calls in flight, one per key: the first caller makes it, later ones await its
+/// answer. A caller dropped mid-call hands it to one still waiting (`OnceCell::get_or_init` is
+/// cancel-safe). An entry leaves once its call lands or its last caller is gone: a flight remembers
+/// nothing, only the caller's own memo outlives it.
 struct Flights<K, T> {
     inflight: Mutex<IndexMap<K, Arc<tokio::sync::OnceCell<T>>>>,
 }
@@ -557,7 +539,7 @@ impl<K: Hash + Eq + Clone, T: Clone> Flights<K, T> {
         }
     }
 
-    /// `call`'s answer for `key`, or the answer of the call for `key` already in flight.
+    /// `call`'s answer for `key`, or that of the `key` call already in flight.
     async fn run<F, Fut>(&self, key: K, call: F) -> T
     where
         F: FnOnce() -> Fut,
@@ -583,8 +565,8 @@ impl<K: Hash + Eq + Clone, T: Clone> Flights<K, T> {
     }
 }
 
-/// Takes a flight off the board when one of its callers leaves, landed or dropped: at once if the call
-/// landed, or if this was its last caller (`strong_count == 2` is the board's handle and this one's).
+/// Takes a flight off the board when a caller leaves, landed or dropped: at once if the call landed, or
+/// if this was its last caller (`strong_count == 2` is the board's handle and this one's).
 struct LeaveFlight<'a, K: Hash + Eq, T> {
     flights: &'a Flights<K, T>,
     key: K,
@@ -614,23 +596,20 @@ pub struct SupabaseAuth {
     secret_key: String,
     http: reqwest::Client,
     clients: SupabaseAuthClients,
-    /// The JWKS, decoded. Fetched on first use so constructing the provider does no I/O. Never held
-    /// across an await: a fetch runs outside it (`keys_for`).
+    /// The JWKS, decoded, fetched on first use (construction does no I/O). Never held across an await.
     key_set: Mutex<KeyCache>,
-    /// The key-set fetch in flight while others wait (R1144000); cleared by its `FetchGuard`, so at most
-    /// one runs.
+    /// The key-set fetch in flight (R1144000), cleared by its `FetchGuard`: at most one runs.
     inflight: Mutex<Option<Arc<tokio::sync::Notify>>>,
-    // The shared secret is discouraged: a leaked one lets an attacker mint any `sub`. It is only
-    // tried when the JWKS path has already failed, and only if configured.
+    // The shared secret is discouraged (a leaked one mints any `sub`): tried only after the JWKS path
+    // failed, and only if configured.
     hs_key: Option<Vec<u8>>,
     /// userId -> when its *confirmed* email was last read from the auth server.
     confirmed: Mutex<IndexMap<String, Confirmed>>,
-    /// R665: the users the provider last said have a verified authenticator app (positives only; a later
-    /// answer without one removes the entry), so an `aal1` token for such an account is refused even while
-    /// the provider cannot be reached or `confirmed` serves the answer.
+    /// R665: users the provider last said have a verified authenticator app (a later answer without one
+    /// removes them), so their `aal1` tokens are refused even on an outage or a `confirmed` hit.
     mfa_enrolled: Mutex<IndexSet<String>>,
-    /// (user id, session id) -> what the provider last said of that session (R194, R3209000): live, or
-    /// no answer. Never "ended", so an ended session is asked about again.
+    /// The provider's last word on each session (R194, R3209000): live or silent, never "ended", so an
+    /// ended session is asked again.
     sessions: Mutex<IndexMap<SessionKey, SessionMemo>>,
     /// R3209000: the session checks in flight, one per session of one user.
     session_flights: Flights<SessionKey, SessionCheck>,
@@ -723,7 +702,7 @@ impl SupabaseAuth {
         confirmed.insert(user_id.to_string(), Confirmed { at, email });
     }
 
-    /// For the tests; nothing in `src/` calls it.
+    /// For the tests; no `src/` caller.
     pub fn confirmed_count(&self) -> usize {
         self.confirmed
             .lock()
@@ -731,8 +710,8 @@ impl SupabaseAuth {
             .len()
     }
 
-    /// Verification options: issuer `${SUPABASE_URL}/auth/v1`, audience `authenticated`, both required;
-    /// `exp` and `nbf` checked when present, with no clock tolerance.
+    /// Issuer `${SUPABASE_URL}/auth/v1` and audience `authenticated`, both required; `exp` and `nbf`
+    /// checked when present, with no clock tolerance.
     fn verify_options(&self, algorithms: Vec<Algorithm>) -> Validation {
         let mut validation = Validation::new(Algorithm::HS256);
         validation.algorithms = algorithms;
@@ -778,9 +757,8 @@ impl SupabaseAuth {
         response.json::<JwkSet>().await.map_err(|_| JwksFetchError::Body)
     }
 
-    /// R3209000: a fetched set's signing keys, decoded once as it lands. What does not depend on a
-    /// token's header is settled here: a key published for encryption, one that does not decode and a
-    /// shared secret (an `oct` key) are dropped.
+    /// R3209000: a fetched set's signing keys, decoded once as it lands. Encryption keys, undecodable keys
+    /// and shared secrets (`oct`) are dropped here, as no token header bears on them.
     fn decode_set(keys: &JwkSet) -> Vec<PublishedKey> {
         keys.keys
             .iter()
@@ -804,8 +782,8 @@ impl SupabaseAuth {
             .collect()
     }
 
-    /// The decoded keys that could have signed a token with `header`: its `kid` when it names one, its
-    /// algorithm when the key states one, and its algorithm's family.
+    /// The decoded keys that could have signed a `header`'s token: its `kid` if named, its algorithm when
+    /// the key states one, and its algorithm's family.
     fn candidates(keys: &[PublishedKey], header: &Header) -> Vec<DecodingKey> {
         keys.iter()
             .filter(|published| match &header.kid {
@@ -821,10 +799,9 @@ impl SupabaseAuth {
             .collect()
     }
 
-    /// The key set: fetched on first use, refetched once old, and on a key miss (at most once per
-    /// cooldown). The mutex is never held across a fetch: one request fetches while the others wait on
-    /// its `Notify`. A failed refetch keeps serving the last good set for at most `JWKS_STALE_MAX_MS`
-    /// past its age (R1144000), so a down key endpoint signs nobody out.
+    /// Fetched on first use, refetched once old and on a key miss (once per cooldown at most), one request
+    /// fetching while others wait on its `Notify`, never under the mutex. A failed refetch serves the last
+    /// good set up to `JWKS_STALE_MAX_MS` past its age (R1144000): a down key endpoint signs nobody out.
     async fn keys_for(&self, header: &Header) -> Vec<DecodingKey> {
         loop {
             let now = (self.now)();
@@ -849,14 +826,12 @@ impl SupabaseAuth {
                 let stale = age >= JWKS_CACHE_MAX_AGE_MS;
                 let within_cap = cache.keys.is_some() && age < JWKS_CACHE_MAX_AGE_MS + JWKS_STALE_MAX_MS;
                 let cooling = matches!(cache.last_failed_at, Some(at) if now - at < JWKS_COOLDOWN_MS);
-                // Refetch when the set is stale, or on a key miss past the cooldown (a rotation
-                // may have dropped the key). A miss on a just-fetched set is answered from the
-                // cache, or every unknown key would fetch.
+                // Refetch when stale, or on a miss past the cooldown (a rotation may have dropped the
+                // key); a miss on a fresh set is served from the cache, or every unknown key would fetch.
                 if !stale && !(found.is_empty() && age >= JWKS_COOLDOWN_MS) {
                     Next::Serve(found)
                 } else if cooling {
-                    // A refetch failed a moment ago: serve the stale set while it is inside the
-                    // cap rather than fetching on every request.
+                    // A refetch just failed: serve the stale set inside the cap, not fetch per request.
                     Next::Serve(if within_cap { found } else { Vec::new() })
                 } else {
                     self.join_or_start_fetch()
@@ -867,8 +842,7 @@ impl SupabaseAuth {
                 // The fetch landed, failed or was dropped: decide again from the cache.
                 Next::Wait(wait) => wait.await,
                 Next::Fetch(guard) => {
-                    // Decoded before the lock is taken: a request waiting on the cache never waits
-                    // on the decoding too.
+                    // Decoded before taking the lock, so cache waiters never wait on the decoding.
                     let outcome = self.fetch_key_set().await.map(|keys| Self::decode_set(&keys));
                     let mut cache = self
                         .key_set
@@ -893,9 +867,9 @@ impl SupabaseAuth {
         }
     }
 
-    /// Joins the fetch in flight, or claims the right to start one. The wait is registered
-    /// (`enable`) under the slot's lock, which `FetchGuard::drop` takes before it wakes anyone, so
-    /// a fetch that ends in that window cannot be missed.
+    /// Joins the fetch in flight, or claims the right to start one. The wait is registered (`enable`)
+    /// under the slot's lock, which `FetchGuard::drop` takes before it wakes anyone, so a fetch that ends
+    /// in that window cannot be missed.
     fn join_or_start_fetch(&self) -> Next<'_> {
         let mut slot = self.inflight.lock().unwrap_or_else(|p| p.into_inner());
         match slot.as_ref() {
@@ -915,8 +889,8 @@ impl SupabaseAuth {
         }
     }
 
-    /// What the cache answers once no fetch is running: the set while inside the stale cap, nothing past
-    /// it, so a key a successful refetch dropped is refused at once.
+    /// Once no fetch runs: the set inside the stale cap, nothing past it, so a key a successful refetch
+    /// dropped is refused at once.
     fn served(cache: &KeyCache, header: &Header, now: i64) -> Vec<DecodingKey> {
         let age = now - cache.fetched_at;
         if cache.keys.is_some() && age < JWKS_CACHE_MAX_AGE_MS + JWKS_STALE_MAX_MS {
@@ -930,9 +904,8 @@ impl SupabaseAuth {
         }
     }
 
-    // Both verifiers swallow their error: it covers a forged or expired token, a project that
-    // signs symmetrically (the JWKS then publishes no matching key) and a key set past R1144000's
-    // stale cap while the endpoint is down. The caller falls through to the next tier.
+    // Both verifiers swallow their error (a forged or expired token, a symmetric-signing project whose
+    // JWKS has no matching key, a set past R1144000's stale cap): the caller tries the next tier.
     async fn verify_against_jwks(&self, token: &str) -> Option<LocalClaims> {
         let header = jsonwebtoken::decode_header(token).ok()?;
         if header.alg.family() == AlgorithmFamily::Hmac {
@@ -953,8 +926,8 @@ impl SupabaseAuth {
         Self::claims_from(&data.claims)
     }
 
-    /// Ask the auth server who a token belongs to (tier 3 and `check_session`). The `apikey` header
-    /// is the secret key, Supabase's own credential, never echoed back to a caller.
+    /// Asks the auth server whose a token is (tier 3, `check_session`) with the secret key as `apikey`,
+    /// never echoed to a caller.
     async fn fetch_user_by_token(&self, token: &str) -> AdminLookup {
         let response = match self
             .http
@@ -962,9 +935,8 @@ impl SupabaseAuth {
             .header("apikey", &self.secret_key)
             .header("authorization", format!("Bearer {token}"))
             .header("accept", "application/json")
-            // The session check (R194) sits in front of API requests: a provider that hangs must cost
-            // them a bounded wait, `AUTH_SESSION_CHECK_TIMEOUT_SECONDS` and not the sign-in grant's
-            // longer one, after which the answer is "unavailable" and the identity stands (R3209000).
+            // The session check (R194) fronts API requests: a hung provider costs them this short wait,
+            // not the sign-in grant's, then the answer is "unavailable" and the identity stands (R3209000).
             .timeout(Duration::from_secs(AUTH_SESSION_CHECK_TIMEOUT_SECONDS as u64))
             .send()
             .await
@@ -1021,7 +993,7 @@ impl SupabaseAuth {
         let Some(admin) = self.clients.admin.as_ref() else {
             return AdminLookup::Unavailable;
         };
-        // R3209000: misses that arrive together for one user share one lookup and its answer.
+        // R3209000: concurrent misses for one user share one lookup and its answer.
         self.admin_flights
             .run(user_id.to_string(), || async move {
                 let lookup = admin.get_user_by_id(user_id).await;
@@ -1036,12 +1008,9 @@ impl SupabaseAuth {
             .await
     }
 
-    /// R194: is the session this token names still live at the provider? Asked of `GET /auth/v1/user`
-    /// with the token itself, which the provider refuses once the session (or user) is gone. A live
-    /// answer is kept for `AUTH_SESSION_LIVE_CACHE_SECONDS` and a silence for
-    /// `AUTH_SESSION_OUTAGE_CACHE_SECONDS`, per session of one user; an ended answer is never kept, so
-    /// an ended session is refused within the live window. Checks that arrive together share one call
-    /// (R3209000).
+    /// R194: is the token's session still live? Asks `GET /auth/v1/user` with the token, refused once the
+    /// session (or user) is gone. Kept per session of one user (`SessionMemo::holds`) unless ended, so an
+    /// ended session is refused within the live window; concurrent checks share one call (R3209000).
     async fn check_session(&self, session_id: &str, sub: &str, token: &str) -> SessionCheck {
         let key = (sub.to_string(), session_id.to_string());
         let memo = {
@@ -1064,8 +1033,7 @@ impl SupabaseAuth {
             .await
     }
 
-    /// One flight's call to the provider for `check_session`. It runs once per flight, and writes the
-    /// memo before the flight lands, so a caller that comes after reads the memo instead of calling.
+    /// One flight's call for `check_session`; it writes the memo before landing, for later callers.
     async fn ask_session(&self, key: &SessionKey, sub: &str, token: &str) -> SessionCheck {
         let answer = self.fetch_user_by_token(token).await;
         let checked_at = (self.now)();
@@ -1074,8 +1042,7 @@ impl SupabaseAuth {
                 self.remember_session(key, SessionMemo::Unavailable(checked_at), checked_at);
                 return SessionCheck::Unavailable;
             }
-            // `/user` answers for the token's own user; any other id is the provider misbehaving, and a
-            // token is never honored on someone else's answer.
+            // `/user` answers for the token's user; never honor a token on another's answer.
             AdminLookup::Ok(user) if user.id == sub => user,
             AdminLookup::Ok(_) | AdminLookup::Missing => {
                 let mut sessions = self
@@ -1089,8 +1056,7 @@ impl SupabaseAuth {
 
         self.remember_session(key, SessionMemo::Live(checked_at), checked_at);
         self.learn_mfa(&user);
-        // The same answer is R159's authoritative user: a confirmed email is remembered as the admin
-        // lookup's would be.
+        // Also R159's authoritative user: remember a confirmed email as the lookup does.
         if is_email_confirmed(&user) {
             self.remember_confirmed(sub, checked_at, user.email.clone());
         }
@@ -1113,8 +1079,8 @@ impl SupabaseAuth {
             return None;
         }
 
-        // Tier 1: the project's published asymmetric keys, its issuer and the `authenticated`
-        // audience — no round trip, which is why §9.2's browser-to-auth arrow can stay separate.
+        // Tier 1: the published asymmetric keys, issuer and `authenticated` audience: no round trip, so
+        // §9.2's browser-to-auth arrow can stay separate.
         let mut claims = self.verify_against_jwks(token).await;
         // Tier 2: the legacy HS256 shared secret, when the deployment has one.
         if claims.is_none()
@@ -1126,7 +1092,7 @@ impl SupabaseAuth {
         if let Some(claims) = claims {
             if let Some(session_id) = claims.session_id.as_deref() {
                 match self.check_session(session_id, &claims.sub, token).await {
-                    // Ended at the provider (a sign-out, a dropped link, a reset elsewhere): not valid.
+                    // Ended at the provider (a sign-out, a dropped link, a reset elsewhere).
                     SessionCheck::Ended => return None,
                     SessionCheck::Live(user) => {
                         // R665: an account with an authenticator app needs the code's level.
@@ -1142,9 +1108,8 @@ impl SupabaseAuth {
                             second_factor: is_second_factor(claims.aal.as_deref()),
                         });
                     }
-                    // `Remembered` or `Unavailable`: the admin lookup below decides the email. A provider
-                    // that cannot be reached does not sign every player out (sign-in is down with it); the
-                    // identity stands, and the email counts as unverified unless it was already known (R159).
+                    // The admin lookup below decides the email. An unreachable provider signs nobody
+                    // out (sign-in is down too); the email is unverified unless known (R159).
                     SessionCheck::Remembered | SessionCheck::Unavailable => {}
                 }
             }
@@ -1164,13 +1129,12 @@ impl SupabaseAuth {
                         user_id: claims.sub,
                         email: authoritative.email.or(claims.email),
                         email_verified: authoritative.email_verified,
-                        // From the verified token's provider-controlled claim, not from the lookup.
+                        // From the verified token's provider-controlled claim, not the lookup.
                         app_metadata: claims.app_metadata,
                         second_factor,
                     })
                 }
-                // Fail closed on the security-relevant field: the signature proved who this is, but
-                // nothing proved the email is confirmed, so §9.4 step 1 must not pass.
+                // Fail closed: the signature proved who, not a confirmed email, so §9.4 step 1 fails.
                 AdminLookup::Unavailable | AdminLookup::Missing => Some(AuthUser {
                     user_id: claims.sub,
                     email: claims.email,
@@ -1181,10 +1145,9 @@ impl SupabaseAuth {
             };
         }
 
-        // Tier 3: unverifiable locally — ask the auth server, which is the authority either way. Only for
-        // the one token this server could not have checked itself: a legacy HS256 token while no shared
-        // secret is configured. Anything else that failed tiers 1 and 2 is forged, expired or not a JWT,
-        // and asking the provider would let any caller make this server send a request upstream per request.
+        // Tier 3: ask the auth server, the authority, but only for the one token this server cannot
+        // check: legacy HS256 with no shared secret set. Anything else that failed tiers 1 and 2 is
+        // forged, expired or not a JWT, and asking would let any caller cause an upstream request each.
         if self.hs_key.is_some() || !signed_with_shared_secret(token) {
             return None;
         }
@@ -1192,7 +1155,7 @@ impl SupabaseAuth {
             return None;
         };
         self.learn_mfa(&user);
-        // R665. The provider has just accepted this token, so its payload is the provider's own.
+        // R665. The provider just accepted this token, so its payload is its own.
         let payload: Value = jsonwebtoken::dangerous::insecure_decode_claims(token).ok()?;
         let aal = payload.get("aal").and_then(Value::as_str);
         if self.missing_second_factor(&user.id, aal) {
@@ -1204,15 +1167,14 @@ impl SupabaseAuth {
         })
     }
 
-    /// No sign-in by email here (`/api/auth/signin`): every caller is told where sign-in actually
-    /// happens. A sign-in by username is `password_grant` (R1443).
+    /// No sign-in by email (`/api/auth/signin`): callers are told where sign-in happens. By username it is
+    /// `password_grant` (R1443).
     pub async fn sign_in_with_password(&self, _email: &str, _password: &str) -> Result<Session, AuthError> {
         Err(AuthError::Unavailable(PASSWORD_PATH_DISABLED_MESSAGE.to_string()))
     }
 
-    /// R1443: GoTrue's password grant (`POST /auth/v1/token?grant_type=password`) for the address a
-    /// username names, the one password this server ever passes on. The provider's text is never
-    /// read: its status alone says refused, rate-limited or unavailable.
+    /// R1443: GoTrue's password grant (`POST /auth/v1/token?grant_type=password`) for a username's
+    /// address, the one password this server passes on. Only the status is read.
     pub async fn password_grant(&self, email: &str, password: &str) -> PasswordGrantOutcome {
         let response = match self
             .http
@@ -1250,10 +1212,9 @@ impl SupabaseAuth {
         }
     }
 
-    // Deleting a user ends its sessions and refresh tokens at the provider, but an access token
-    // already issued stays well-signed until it expires. It stops working here at once all the
-    // same: the confirmed-email memory is dropped below, so the next verification asks the
-    // provider, which answers "no such user" (see `verify_access_token`).
+    // Deleting a user ends its sessions and refresh tokens at the provider, but not an issued access
+    // token's signature. Dropping the confirmed-email memory below makes the next verification ask the
+    // provider, which answers "no such user".
     pub async fn delete_user(&self, user_id: &str) -> Result<(), AuthError> {
         let Some(admin) = self.clients.admin.as_ref() else {
             return Err(AuthError::Unavailable(
@@ -1279,16 +1240,16 @@ impl SupabaseAuth {
     }
 }
 
-/// The plain error a fixture sign-in fails with; `api::auth::call_provider` turns it into the one
-/// 401 whose wording never distinguishes "no such account" from "wrong password".
+/// A fixture sign-in's plain error; `api::auth::call_provider` makes it the one 401, which never tells
+/// "no such account" from "wrong password".
 const INVALID_LOGIN_CREDENTIALS: &str = "invalid login credentials";
 
 /// What `delete_user` does on this provider.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum E2eDeletion {
-    /// Not supported, so `DELETE /api/account` answers 503 (the default under `E2E=1`).
+    /// `DELETE /api/account` answers 503 (the default under `E2E=1`).
     Unsupported,
-    /// The test double's: the user and every token of theirs stop verifying.
+    /// The test double's: the user and all their tokens stop verifying.
     Deletes,
 }
 
@@ -1304,16 +1265,15 @@ struct E2eState {
     users: IndexMap<String, E2eUser>,
     /// bearer token -> userId.
     tokens: IndexMap<String, String>,
-    /// R3074000: the tokens whose session proved a second factor (`aal2`), which a test mints with
-    /// `add_second_factor_token`. No fixture account's token is one.
+    /// R3074000: tokens whose session proved a second factor (`aal2`), from `add_second_factor_token`;
+    /// never a fixture account's.
     second_factor_tokens: IndexSet<String>,
     deletion: E2eDeletion,
 }
 
-/// The provider BUILD M8's fixture accounts sign in with, and the test double (`tests/support/deps.rs`
-/// registers users on it with `add_user`). §9.4 makes a verified email a precondition of redemption,
-/// and spec 10 asserts it on the pending account, so every fixture is verified and `profiles.status`
-/// tells them apart. `app_metadata` stays empty: nothing here is an authorization claim.
+/// BUILD M8's fixture accounts' provider and the test double (`tests/support/deps.rs`'s `add_user`).
+/// §9.4 needs a verified email to redeem and spec 10 asserts it on the pending account, so every fixture
+/// is verified and `profiles.status` tells them apart. Empty `app_metadata`: no authorization claim here.
 #[derive(Debug)]
 pub struct E2eAuth {
     state: Mutex<E2eState>,
@@ -1336,7 +1296,7 @@ impl E2eAuth {
                 deletion: E2eDeletion::Unsupported,
             }),
         };
-        // The fixture accounts (`e2e/support/config.ts`, `accounts`), whose reseed `api::e2e` owns.
+        // `e2e/support/config.ts`'s `accounts`; `api::e2e` owns their reseed.
         for account in crate::api::e2e::E2E_ACCOUNTS {
             auth.register(
                 account.user_id,
@@ -1385,8 +1345,8 @@ impl E2eAuth {
         token
     }
 
-    /// R3074000: a second bearer token for `user_id`, a registered user, whose session proved a second
-    /// factor (`aal2`), as a token after the authenticator app's code is. None for an unknown user.
+    /// R3074000: a second token for registered `user_id`, its session past a second factor (`aal2`).
+    /// None for an unknown user.
     pub fn add_second_factor_token(&self, user_id: &str) -> Option<String> {
         let mut state = self.lock();
         if !state.users.contains_key(user_id) {
@@ -1405,7 +1365,7 @@ impl E2eAuth {
         state.second_factor_tokens.shift_remove(token);
     }
 
-    /// Chooses what `delete_user` does (see `E2eDeletion`).
+    /// Chooses what `delete_user` does.
     pub fn set_deletion(&self, deletion: E2eDeletion) {
         self.lock().deletion = deletion;
     }
@@ -1450,8 +1410,8 @@ impl E2eAuth {
         })
     }
 
-    /// R1443's password grant on the fixtures: `sign_in_with_password`, any refusal `Refused`. No
-    /// fixture has an authenticator app.
+    /// R1443 on the fixtures: `sign_in_with_password`, any refusal `Refused`; no fixture has an
+    /// authenticator app.
     pub fn password_grant(&self, email: &str, password: &str) -> PasswordGrantOutcome {
         match self.sign_in_with_password(email, password) {
             Ok(session) => PasswordGrantOutcome::Granted(PasswordGrant {
@@ -1493,8 +1453,7 @@ pub enum Auth {
 }
 
 impl Auth {
-    /// Verify a bearer token: the user it names, or `AuthError::Invalid` for anything not currently
-    /// valid.
+    /// The user a bearer token names, or `AuthError::Invalid` for anything not currently valid.
     pub async fn verify(&self, token: &str) -> Result<AuthUser, AuthError> {
         let user = match self {
             Auth::Supabase(auth) => auth.verify_access_token(token).await,
@@ -1511,8 +1470,8 @@ impl Auth {
         }
     }
 
-    /// R1443: the session for an account's address and password, asked of the provider for a
-    /// sign-in by username. The address never goes back to the caller.
+    /// R1443: the session for an address and password (a sign-in by username); the address never
+    /// reaches the caller.
     pub async fn password_grant(&self, email: &str, password: &str) -> PasswordGrantOutcome {
         match self {
             Auth::Supabase(auth) => auth.password_grant(email, password).await,
@@ -1520,9 +1479,8 @@ impl Auth {
         }
     }
 
-    /// Deletes the provider's user for good (`DELETE /api/account`). A user that is already gone
-    /// counts as deleted. `AuthError::Unavailable` when the provider cannot be reached or cannot
-    /// delete users.
+    /// Deletes the provider's user for good (`DELETE /api/account`), one already gone counting;
+    /// `AuthError::Unavailable` if the provider is unreachable or cannot.
     pub async fn delete_user(&self, user_id: &str) -> Result<(), AuthError> {
         match self {
             Auth::Supabase(auth) => auth.delete_user(user_id).await,
@@ -1530,8 +1488,7 @@ impl Auth {
         }
     }
 
-    /// Whether this provider can delete users at all, which `DELETE /api/account` asks before it
-    /// touches anything.
+    /// Whether this provider can delete users, which `DELETE /api/account` asks before touching anything.
     pub fn can_delete_users(&self) -> bool {
         match self {
             Auth::Supabase(_) => true,
@@ -1547,9 +1504,8 @@ mod tests {
 
     use super::{Flights, LeaveFlight, iso_of};
 
-    /// The cached confirmation's `email_confirmed_at` (`authoritative_user`): RFC 3339 of its epoch
-    /// ms, and the ms themselves for an instant no date holds, so it is never empty, which is all
-    /// `is_email_confirmed` asks of it.
+    /// The cached `email_confirmed_at`: RFC 3339 of its epoch ms, or the ms when no date holds them, so
+    /// never empty, all `is_email_confirmed` asks.
     #[test]
     fn iso_of_writes_epoch_ms_as_rfc_3339_and_never_an_empty_text() {
         assert_eq!(iso_of(1_700_000_000_123), "2023-11-14T22:13:20.123Z");
@@ -1561,8 +1517,8 @@ mod tests {
         flights.inflight.lock().expect("the board").len()
     }
 
-    /// R3209000: a flight leaves the board as soon as its call lands, though another holder still has
-    /// its cell, so the next call for the key is a new one and never the landed answer.
+    /// R3209000: a flight leaves the board once its call lands, though another holder has its cell, so
+    /// the next call for the key is new.
     #[tokio::test]
     async fn r3209000_a_flight_that_landed_leaves_the_board_at_once() {
         let flights: Flights<&'static str, u32> = Flights::new();
@@ -1584,15 +1540,15 @@ mod tests {
         assert_eq!(on_board(&flights), 0);
     }
 
-    /// R3209000: a caller dropped before its call lands keeps the flight on the board while another
-    /// caller still waits on it, so a third caller joins it rather than making a second call.
+    /// R3209000: a caller dropped before the call lands leaves the flight up while another waits, so a
+    /// third joins rather than making a second call.
     #[tokio::test]
     async fn r3209000_a_caller_dropped_mid_call_leaves_the_flight_to_the_one_still_waiting() {
         let flights: Flights<&'static str, u32> = Flights::new();
         let (_never, unanswered) = tokio::sync::oneshot::channel::<u32>();
         let mut first = Box::pin(flights.run("k", || async move { unanswered.await.unwrap_or(0) }));
         let mut second = Box::pin(flights.run("k", || async { 9 }));
-        // One poll each: the first puts the flight on the board and starts its call; the second joins.
+        // One poll each: the first boards the flight and calls; the second joins.
         assert!(tokio::time::timeout(Duration::ZERO, &mut first).await.is_err());
         assert!(tokio::time::timeout(Duration::ZERO, &mut second).await.is_err());
         drop(first);
@@ -1601,8 +1557,8 @@ mod tests {
         assert_eq!(on_board(&flights), 0);
     }
 
-    /// R3209000: a caller leaving a flight that already left the board takes nothing off it, even a
-    /// newer flight for the same key.
+    /// R3209000: a caller leaving a flight already off the board takes nothing off it, even a newer
+    /// flight for the same key.
     #[test]
     fn r3209000_leaving_an_old_flight_leaves_a_newer_one_for_the_key_on_the_board() {
         let flights: Flights<&'static str, u32> = Flights::new();

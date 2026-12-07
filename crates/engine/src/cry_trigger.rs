@@ -391,7 +391,7 @@ fn ask_targets(sink: &mut EngineSink, run: &mut CryRun, card: &CardInstance) -> 
             OpenPromptArgs {
                 player: run.controller,
                 kind: decl.kind,
-                aim: None,
+                aim: decl.aim,
                 prompt: title.clone(),
                 options: prompt_options,
                 min: Some(decl.min),

@@ -295,3 +295,14 @@
     padding: var(--space-6);
   }
 }
+
+/* iOS Safari zooms into a focused field under 16 px and stays zoomed (#5759). The Join by code box gets only
+   `.lobby-panel__row input`, which sets no font, so it takes the browser's own form-control size (about 13 px); the
+   room link's deck and trio menus are `.lobby-select` outside `.lobby` (the join card is its own page card), so they do
+   too. A touch screen reads --type-lg. */
+@media (pointer: coarse), (max-width: 600px) {
+  .lobby-panel__row input,
+  .lobby-join-card .lobby-select {
+    font-size: var(--type-lg);
+  }
+}

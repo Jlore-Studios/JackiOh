@@ -8,29 +8,30 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-150";
 
+/// R423: one of the ten; Radiant, three different ones in list order.
+fn rolling(table: &'static [subsystems::ChaosEffectDef]) -> CardScripts {
+    let face = |radiant: bool| Script {
+        cry: Some(hook(move |_ctx| {
+            vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
+                radiant: Some(radiant),
+                table: Some(table),
+            })]
+        })),
+        chaos_table: Some(table),
+        ..Script::default()
+    };
+    CardScripts {
+        base: face(false),
+        radiant: face(true),
+    }
+}
+
 pub fn script() -> CardScripts {
-    let base = Script {
-        cry: Some(hook(|_ctx| {
-            vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
-                radiant: Some(false),
-                table: Some(subsystems::CHAOS_STINKY_EFFECTS),
-            })]
-        })),
-        ..Script::default()
-    };
+    rolling(subsystems::CHAOS_STINKY_EFFECTS)
+}
 
-    // R423: three different random effects of the ten, resolved in the order the list writes them.
-    let radiant = Script {
-        cry: Some(hook(|_ctx| {
-            vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
-                radiant: Some(true),
-                table: Some(subsystems::CHAOS_STINKY_EFFECTS),
-            })]
-        })),
-        ..Script::default()
-    };
-
-    CardScripts { base, radiant }
+pub fn script_before_5700() -> CardScripts {
+    rolling(subsystems::CHAOS_STINKY_EFFECTS_BEFORE_5700)
 }
 
 #[cfg(test)]
@@ -163,6 +164,40 @@ mod tests {
             .collect()
     }
 
+    fn assert_lad_and_citadel(s: &Scenario) {
+        let lad = s.unit(P1, 1).expect("the Lad");
+        assert!(lad.def_id == DANDY_LAD && !lad.radiant);
+        let citadel = added_to(s, P1).into_iter().find(|card| card.def_id == ARCTIC_CITADEL).expect("the Citadel");
+        assert_eq!((citadel.cost_override, cost_of(s, &citadel)), (None, 4));
+    }
+
+    fn five_humans(s: &Scenario) -> bool {
+        (1..=5).all(|lane| {
+            s.unit(P1, lane).is_some_and(|unit| {
+                let def = crate::card_def(&unit.def_id);
+                def.tags.contains(&Tag::Human) && def.set == SetName::Stinkyscape && def.type_ == CardType::Unit && !def.token
+            })
+        })
+    }
+
+    #[test]
+    fn r767000_r5700057_the_kept_script_adds_both_at_zero_and_an_enemy_acclaimed_death_casts_for_its_controller() {
+        crate::under_kept(ID, script_before_5700(), || {
+            let s = chaos("dandy", side(false, json!([])), json!({ "hand": [VANILLA] }));
+            let ids: Vec<String> = added_to(&s, P1).iter().map(|card| card.def_id.clone()).collect();
+            assert_eq!(ids, vec![DANDY_LAD, ARCTIC_CITADEL]);
+            assert!(added_to(&s, P1).iter().all(|card| cost_of(&s, card) == CHAOS_STINKYSCAPE_COST));
+            let mut p1 = side(false, json!([]));
+            p1["field"] = json!([{ "def": MENACE, "lane": 1 }]);
+            let mut s = chaos("deathWatch", p1, json!({ "hand": [VANILLA], "field": [{ "def": SIVA, "lane": 1 }] }));
+            assert!(s.unit(P1, 2).is_none(), "no Siva 1 summoned");
+            let mine = s.unit(P1, 1).expect("p1's Menace").id.clone();
+            let prey = s.unit(P2, 1).expect("p2's Siva").id.clone();
+            s.attack(mine, prey);
+            assert_eq!(casts(&s).first().map(|cast| cast.0.as_str()), Some("p2"));
+        });
+    }
+
     #[test]
     fn r436_each_entry_s_label_is_a_clause_of_the_card_s_printed_list_in_the_printed_order() {
         crate::register_all();
@@ -228,15 +263,9 @@ mod tests {
         }
 
         #[test]
-        fn entry_dandy_adds_a_very_dandy_lad_and_an_arctic_citadel_at_zero() {
+        fn r5700057_entry_dandy_summons_a_very_dandy_lad_and_adds_an_arctic_citadel_at_its_printed_cost() {
             let s = chaos("dandy", side(false, json!([])), json!({ "hand": [VANILLA] }));
-            let added = added_to(&s, P1);
-            let ids: Vec<&str> = added.iter().map(|card| card.def_id.as_str()).collect();
-            assert_eq!(ids, vec![DANDY_LAD, ARCTIC_CITADEL]);
-            for card in &added {
-                assert!(!card.radiant);
-                assert_eq!(cost_of(&s, card), CHAOS_STINKYSCAPE_COST);
-            }
+            assert_lad_and_citadel(&s);
         }
 
         #[test]
@@ -401,29 +430,17 @@ mod tests {
         }
 
         #[test]
-        fn entry_humans_fills_the_board_with_human_stinkyscape_units() {
-            // A Human may move or end a unit as it arrives, and which Humans arrive moves with the pool
-            // (#848): the seed is one whose Humans leave the board as they filled it.
-            let humans = |seed: &str| {
-                let mut p1 = side(false, json!([]));
-                p1["field"] = json!([{ "def": VANILLA, "lane": 2 }]);
-                chaos_in(seed, cursor_in(seed, "humans"), p1, json!({ "hand": [VANILLA] }))
-            };
-            let seed = seed_where("chaos-stinky-humans", |seed| {
-                let s = humans(seed);
-                s.unit(P1, 2).is_some_and(|unit| unit.def_id == VANILLA)
-                    && [1, 3, 4, 5].into_iter().all(|lane| s.unit(P1, lane).is_some())
-            });
-            let s = humans(&seed);
-            assert_eq!(s.unit(P1, 2).map(|unit| unit.def_id), Some(VANILLA.to_string()));
-            for lane in [1, 3, 4, 5] {
-                let unit = s.unit(P1, lane).expect("a Human");
-                let def = crate::card_def(&unit.def_id);
-                assert!(def.tags.contains(&Tag::Human), "{}", unit.def_id);
-                assert_eq!(def.set, SetName::Stinkyscape);
-                assert_eq!(def.type_, CardType::Unit);
-                assert!(!def.token);
-            }
+        fn r5700057_entry_humans_summons_five_human_stinkyscape_units() {
+            assert_eq!(CHAOS_STINKY_HUMANS, 5);
+            // A Human may move or end a unit as it arrives (#848): the seed is one whose five stay.
+            let humans = |seed: &str| chaos_in(seed, cursor_in(seed, "humans"), side(false, json!([])), json!({ "hand": [VANILLA] }));
+            let seed = seed_where("chaos-stinky-humans", |seed| five_humans(&humans(seed)));
+            assert_eq!(last_of(&humans(&seed), "summoned").len() as i32, CHAOS_STINKY_HUMANS);
+            // With one zone taken, the fifth finds none (R129).
+            let mut p1 = side(false, json!([]));
+            p1["field"] = json!([{ "def": VANILLA, "lane": 2 }]);
+            let s = chaos_in(&seed, cursor_in(&seed, "humans"), p1, json!({ "hand": [VANILLA] }));
+            assert!(last_of(&s, "summoned").len() < 5);
         }
 
         #[test]
@@ -459,32 +476,39 @@ mod tests {
         }
 
         #[test]
-        fn r1882004_entry_death_watch_an_enemy_acclaimed_death_casts_for_its_controller() {
+        fn r5700057_entry_death_watch_summons_two_base_siva_1s_and_an_enemy_acclaimed_death_casts_nothing() {
             let mut s = death_rule();
             assert_eq!(subsystems::death_watches_held(s.state(), P1), 1);
+            for lane in 3..=4 {
+                let siva = s.unit(P1, lane).expect("a summoned Siva 1");
+                assert!(siva.def_id == SIVA && !siva.radiant);
+            }
             // R169: its badge, in the card's own words.
             let view = serde_json::to_string(&s.view(P1)).unwrap_or_default();
             assert!(view.contains(subsystems::CHAOS_DEATH_WATCH_LABEL));
             let mine = s.unit(P1, 1).expect("p1's Menace").id.clone();
             let prey = s.unit(P2, 1).expect("p2's Siva").id.clone();
-            s.attack(mine, prey);
-            let cast = casts(&s);
-            assert_eq!(cast.len(), 1, "{cast:?}");
-            assert_eq!(cast[0].0, "p2");
-            assert!(SHIPPED_EDITIONS.contains(&cast[0].1.as_str()), "{}", cast[0].1);
-            assert_eq!(last_of(&s, "cardPlayed")[0]["costPaid"], json!(0));
+            s.attack(mine, prey.clone());
+            s.expect_in_zone(prey.as_str(), "graveyard");
+            assert!(casts(&s).is_empty(), "{:?}", casts(&s));
+        }
+
+        fn own_siva_dies(s: &mut Scenario) {
+            let siva = s.unit(P1, 2).expect("p1's Siva").id.clone();
+            let vanilla = s.unit(P2, 2).expect("p2's Vanilla").id.clone();
+            s.attack(siva.clone(), vanilla);
+            s.expect_in_zone(siva.as_str(), "graveyard");
         }
 
         #[test]
-        fn r1882004_entry_death_watch_its_caster_s_own_acclaimed_death_casts_for_them() {
+        fn r1882004_r5700057_entry_death_watch_its_caster_s_own_acclaimed_death_casts_for_them() {
             let mut s = death_rule();
-            let siva = s.unit(P1, 2).expect("p1's Siva").id.clone();
-            let vanilla = s.unit(P2, 2).expect("p2's Vanilla").id.clone();
-            s.attack(siva, vanilla);
+            own_siva_dies(&mut s);
             let cast = casts(&s);
             assert_eq!(cast.len(), 1, "{cast:?}");
             assert_eq!(cast[0].0, "p1");
             assert!(SHIPPED_EDITIONS.contains(&cast[0].1.as_str()));
+            assert_eq!(last_of(&s, "cardPlayed")[0]["costPaid"], json!(0));
         }
 
         #[test]
@@ -534,32 +558,20 @@ mod tests {
         fn r2176001_a_player_the_watch_has_cast_for_its_bound_this_turn_casts_nothing_more() {
             let mut s = death_rule();
             let turn = s.state().turn;
-            watch_casts(&mut s, P2, turn, CHAOS_STINKY_DEATH_WATCH_CASTS_PER_TURN);
-            let mine = s.unit(P1, 1).expect("p1's Menace").id.clone();
-            let prey = s.unit(P2, 1).expect("p2's Siva").id.clone();
-            s.attack(mine, prey.clone());
-            s.expect_in_zone(prey.as_str(), "graveyard");
+            watch_casts(&mut s, P1, turn, CHAOS_STINKY_DEATH_WATCH_CASTS_PER_TURN);
+            own_siva_dies(&mut s);
             assert!(casts(&s).is_empty(), "{:?}", casts(&s));
-            let siva = s.unit(P1, 2).expect("p1's Siva").id.clone();
-            let vanilla = s.unit(P2, 2).expect("p2's Vanilla").id.clone();
-            s.attack(siva, vanilla);
-            let cast = casts(&s);
-            assert_eq!(cast.len(), 1, "{cast:?}");
-            assert_eq!(cast[0].0, "p1");
-            assert_eq!(subsystems::death_watch_casts_this_turn(s.state(), P1), 1);
         }
 
         #[test]
         fn r2176001_one_cast_short_of_the_bound_still_casts_and_reaches_it() {
             let mut s = death_rule();
             let turn = s.state().turn;
-            watch_casts(&mut s, P2, turn, CHAOS_STINKY_DEATH_WATCH_CASTS_PER_TURN - 1);
-            let mine = s.unit(P1, 1).expect("p1's Menace").id.clone();
-            let prey = s.unit(P2, 1).expect("p2's Siva").id.clone();
-            s.attack(mine, prey);
+            watch_casts(&mut s, P1, turn, CHAOS_STINKY_DEATH_WATCH_CASTS_PER_TURN - 1);
+            own_siva_dies(&mut s);
             assert_eq!(casts(&s).len(), 1);
             assert_eq!(
-                subsystems::death_watch_casts_this_turn(s.state(), P2),
+                subsystems::death_watch_casts_this_turn(s.state(), P1),
                 CHAOS_STINKY_DEATH_WATCH_CASTS_PER_TURN
             );
         }
@@ -568,13 +580,11 @@ mod tests {
         fn r2176001_a_count_kept_on_an_earlier_turn_reads_as_none() {
             let mut s = death_rule();
             let turn = s.state().turn;
-            watch_casts(&mut s, P2, turn - 1, CHAOS_STINKY_DEATH_WATCH_CASTS_PER_TURN);
-            assert_eq!(subsystems::death_watch_casts_this_turn(s.state(), P2), 0);
-            let mine = s.unit(P1, 1).expect("p1's Menace").id.clone();
-            let prey = s.unit(P2, 1).expect("p2's Siva").id.clone();
-            s.attack(mine, prey);
+            watch_casts(&mut s, P1, turn - 1, CHAOS_STINKY_DEATH_WATCH_CASTS_PER_TURN);
+            assert_eq!(subsystems::death_watch_casts_this_turn(s.state(), P1), 0);
+            own_siva_dies(&mut s);
             assert_eq!(casts(&s).len(), 1);
-            assert_eq!(subsystems::death_watch_casts_this_turn(s.state(), P2), 1);
+            assert_eq!(subsystems::death_watch_casts_this_turn(s.state(), P1), 1);
         }
 
         #[test]
@@ -583,7 +593,7 @@ mod tests {
             let golem = s.unit(P1, 1).expect("a Golem");
             assert_eq!(golem.def_id, GOLEM);
             assert!(!golem.radiant);
-            s.expect_stats(golem.id.as_str(), json!({ "attack": 10, "health": 10 }));
+            s.expect_stats(golem.id.as_str(), json!({ "attack": 8, "health": 8 }));
         }
 
         #[test]
@@ -609,8 +619,9 @@ mod tests {
                 json!([label_of("ethics"), label_of("dandy"), label_of("golem")])
             );
             let ids: Vec<String> = added_to(&s, P1).iter().map(|card| card.def_id.clone()).collect();
-            assert_eq!(ids, vec![ETHICS, VANGUARD, DANDY_LAD, ARCTIC_CITADEL]);
-            assert_eq!(s.unit(P1, 1).map(|unit| unit.def_id), Some(GOLEM.to_string()));
+            assert_eq!(ids, vec![ETHICS, VANGUARD, ARCTIC_CITADEL]);
+            assert_lad_and_citadel(&s);
+            assert_eq!(s.unit(P1, 2).map(|unit| unit.def_id), Some(GOLEM.to_string()));
             let order: Vec<&str> = subsystems::CHAOS_STINKY_EFFECTS.iter().map(|entry| entry.name).collect();
             for at in 0..SWEEP {
                 let names = rolled_names(SEED, at, true);
@@ -621,6 +632,22 @@ mod tests {
                     .collect();
                 assert!(places.windows(2).all(|pair| pair[0] < pair[1]), "{names:?}");
             }
+        }
+
+        #[test]
+        fn r5700057_the_radiant_face_s_death_watch_summons_base_siva_1s_and_its_humans_are_five() {
+            let cursor = cursor_where(SEED, |at| rolled_names(SEED, at, true) == ["freeze", "deathWatch", "golem"]);
+            let s = chaos_in(SEED, cursor, side(true, json!([])), json!({ "hand": [VANILLA] }));
+            for lane in 1..=2 {
+                assert!(s.unit(P1, lane).is_some_and(|siva| siva.def_id == SIVA && !siva.radiant));
+            }
+            assert_eq!(subsystems::death_watches_held(s.state(), P1), 1);
+            let humans = |seed: &str| {
+                let at = cursor_where(seed, |at| rolled_names(seed, at, true) == ["ethics", "humans", "allure"]);
+                chaos_in(seed, at, side(true, json!([])), json!({ "hand": [VANILLA] }))
+            };
+            let seed = seed_where("chaos-stinky-radiant-humans", |seed| five_humans(&humans(seed)));
+            assert!(five_humans(&humans(&seed)));
         }
     }
 }
