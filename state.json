@@ -9806,6 +9806,13 @@
     "5801": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "47898382762",
+        "model": "sonnet",
+        "provider": "claude-8",
+        "since": "2026-12-07T19:14:55Z",
+        "until": "2026-12-07T19:44:55Z"
+      },
       "difficulty_by": {
         "at": "2026-12-07T19:14:42Z",
         "difficulty": "medium",
