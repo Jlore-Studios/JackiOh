@@ -995,6 +995,15 @@ mod r5678001 {
 
     const SPLICING_MATRIX: &str = "stinkyscapeplusplus-037";
     const CHANCEMAKER: &str = "stinkyscapeplusplus-038";
+    const MAGIC_MODULE: &str = "stinkyscape-136";
+
+    /// A piece that answers its launch but is not listed, S #136 Magic Module, runs no launch probe:
+    /// the run's elite fights moved past their band when it did (`run_sim`'s tiers test).
+    #[test]
+    fn r5678001_an_unlisted_piece_is_priced_without_its_launch() {
+        let used = |piece: &str| priced(&board("ai-launch-unlisted", json!([]), json!([piece]), json!([]))).1;
+        assert_eq!(used(MAGIC_MODULE), used(PADDING));
+    }
 
     #[test]
     fn r5678001_a_piece_that_answers_its_launch_is_priced_over_a_textless_piece_of_its_stats() {

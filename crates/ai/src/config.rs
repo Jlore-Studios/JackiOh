@@ -184,6 +184,9 @@ pub struct AiSearch {
     /// R5679001: cards worth their Activate's use the turn they land (S++ #13, #14, #16 Miners): a line
     /// that played one is kept as a `discount_def_ids` card's is, its own prompts' answers too.
     pub activation_line_def_ids: &'static [&'static str],
+    /// R5678001: Starship Pieces whose Death price reads their "When launched" (S++ #37, #38); a shipped
+    /// piece is not listed, so it is priced as before.
+    pub launch_death_def_ids: &'static [&'static str],
     /// R5419001: how many children of a `discount_lines` line whose step answered the seat's own prompt
     /// of a `discount_def_ids` card (the prompt's `resume.def_id`) the beam keeps past its width at each
     /// depth, best first, beside `discount_lines`' own, so that each pick of Half-True Craft a Card's
@@ -325,6 +328,7 @@ pub const AI_SEARCH: AiSearch = AiSearch {
         "stinkyscapeplusplus-014",
         "stinkyscapeplusplus-016",
     ],
+    launch_death_def_ids: &["stinkyscapeplusplus-037", "stinkyscapeplusplus-038"],
     // R5419001: unscreened (training/improve.md, A screen): only a listed card's line that answers its own
     // prompts changes, and discount_lines.rs's r5419001_ test settles it.
     discount_answer_lines: 9,

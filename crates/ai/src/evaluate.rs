@@ -68,7 +68,7 @@ use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES,
     AI_DEATH_PROBE_NODES, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK, AI_FRAGILE_KEPT_HEALTH,
     AI_HAND_ACTIVATION_PROBE_NODES, AI_INFINITE_MANA_MIN_FREED, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES,
-    AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_TAXED_PLAYS, AI_TRIGGER_PROBE_DAMAGE,
+    AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_TAXED_PLAYS, AI_TRIGGER_PROBE_DAMAGE,
     AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES,
     EvalWeights,
 };
@@ -3025,12 +3025,14 @@ fn death_probe(
     ))
 }
 
-/// R5678001: whether `card`'s face has a "When launched" (`starshipLaunched`, R1852003): S++ #37, #38.
+/// R5678001: whether `card` is a `launch_death_def_ids` piece whose face has a "When launched"
+/// (`starshipLaunched`, R1852003).
 fn answers_launch(state: &GameState, card: &CardInstance) -> bool {
-    script_of(state, card)
-        .triggers
-        .iter()
-        .any(|trigger| trigger.on.contains(&GameEventType::StarshipLaunched))
+    AI_SEARCH.launch_death_def_ids.contains(&card.def_id.as_str())
+        && script_of(state, card)
+            .triggers
+            .iter()
+            .any(|trigger| trigger.on.contains(&GameEventType::StarshipLaunched))
 }
 
 /// R5678001: what launching `owner`'s Dormant Starships gives through their text, each against its hookless
