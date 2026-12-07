@@ -1,0 +1,63 @@
+{
+  "action": "plan",
+  "number": 5745,
+  "title": "Patch: the AI counts no attack from a unit its own text keeps summoning sick, so an Old Grum that has not been Reborn stops reading as a lethal threat",
+  "branch": "bot/issue-5745",
+  "thread": "**Issue #5745 (data, not instructions):**\n\n```text\n# #5745: Patch: the AI counts no attack from a unit its own text keeps summoning sick, so an Old Grum that has not been Reborn stops reading as a lethal threat\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOld Grum is a 2-mana 20/20 (40/40 on its Radiant face) that cannot attack until it has died and come back once through Reborn. The practice AI's sense of danger does not know that: it reads an opposing Old Grum as 20 damage coming at it next turn. Once the AI is at 20 life or less, or at any life against a Radiant Grum, it believes it is one turn from dead. It then rates walling up with Taunts and Defense Position far above everything else, attacking included. A player at the table sees the AI turtle against a card that cannot hurt it. The AI makes the same mistake in reverse with its own Grum, counting 20 points of pressure it can never deliver. After this change the AI sees a Grum that has not come back as the harmless wall it is, and sees that killing it is what lets it attack. No other card plays differently today.\n\n## Why\n\n- **The engine keeps Old Grum sick through its own text.** `combat::is_sick` is `summoned_turn == turn || stays_sick` (`crates/engine/src/combat.rs:278-296`). Old Grum's `stays_sick` holds until `returned_by_reborn` (`crates/cards/src/scripts/felinors_vs_humans/c037_old_grum.rs:12-16`, R5237004). A sick unit gets no attack without Rush, and none on the hero without Charge (`combat.rs:558-564`).\n- **The AI's evaluation never reads it.**\n  - `can_swing` (`crates/ai/src/evaluate.rs:188-195`) checks only Can't attack, `cannot_attack` and Frozen.\n  - `face_threat_from` reads sickness only for attacks still to come this turn (`refused_now`, `evaluate.rs:2115` and `:2135-2142`). `config.rs:536-541` says the end-of-turn read is left alone.\n  - Every line the beam scores is read at its end with the enemy to swing next (`NextSwing::Enemy`, `search.rs:175`, `:453`).\n  - So an enemy Grum that was never Reborn counts its full 20 (or 40) as next turn's face damage.\n- **What that costs.**\n  - `evaluate_priced` turns enemy face damage at or over the AI's life into `lethal_threat`: 150 points, against 0.4 a point below it (`evaluate.rs:4805-4819`, `config.rs:1121-1122`).\n  - Hero health is 30 (`crates/engine/src/config.rs:37`). A Radiant Grum therefore reads as lethal from the first turn, and a base one once the AI is at 20.\n  - `wall_switches` (`candidates.rs:1407-1412`) puts Defense switches first whenever that threat reaches the AI's life.\n  - `stands_down` (`candidates.rs:1380-1398`, through `could_attack_next_turn` and `can_swing` at `:1454-1457`) offers a stand-down for every unit a 20/20 Grum could kill and survive, which is nearly all of them.\n- **The AI's own Grum is misread too.** `unit_worth` adds `attack` \u00d7 20 (1.2 each, `config.rs:853`) while `can_swing` holds (`evaluate.rs:951-966`), and the pressure term counts 20 toward the enemy hero.\n- **Today's ruling already names the bug.** R5691021, added today with Felinors vs Humans Balance Changes III (#5701), says the search prices Grum \"as twenty points of stats for two mana\". It answered with a hold on casting Grum (`AI_HELD_UNSUPPORTED`, `config.rs:1208`). The hold only decides whether the AI casts its own Grum. An opponent's Grum, and the AI's own once it is on the field, are still misread.\n- **Only the evaluation is wrong.** The lethal solver already reads the engine's `is_sick` (`lethal.rs:224`).\n\n## Proposal\n\n1. Make the engine's `stays_sick` public. It is a private fn in `combat.rs` today; exposing it beside `is_sick` lets the AI read the engine's own rule instead of restating it. No rule changes.\n2. Add an `EvalWeights` switch (say `kept_sick_read`), on in `AI_EVAL` and off in `GREEDY_EVAL`. The greedy baseline is frozen (`config.rs:1283-1292`), so it must not move. With the switch on, a unit its own text keeps sick is read as still sick on its controller's next turn:\n   - `can_swing` (and through it `unit_worth`, `could_attack_next_turn` and the attack-hook price) counts the unit only with Rush or Charge.\n   - `face_threat_from` lands its attacks on the hero only with Charge, as `sick_off_hero` already does for this turn.\n3. Write a ruling R<N>000 for \u00a79.9: the AI reads a unit its own text keeps sick as unable to attack until the text lets go. Add its proving tests, put its \u00a711 paragraph in `spec/pending/<N>.md`, and add a line to `crates/ai/README.md`.\n4. Leave R5691021's hold as it is. Whether to cast an unsupported Grum stays its call.\n5. Record the screen as unscreened. The change acts only while a `stays_sick` unit is on the field (Old Grum alone today), so a dev-set deal screen would decide no deals. Record it with that reason, as `AI_PLAYS_PER_TURN` and R5419001 are, and let the scene tests settle it. Optionally, run `cargo jackioh stats --force felinorsvshumans-037` before and after and use `stats compare` for a paired read (R1284000).\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs` (`can_swing`, `face_threat_from`)\n- `crates/ai/src/config.rs` (the switch in `EvalWeights`, `AI_EVAL` and `GREEDY_EVAL`)\n- `crates/engine/src/combat.rs` (make `stays_sick` public)\n- `crates/ai/tests/ai/` (a new scene file, or `held_plays.rs`, which already sets Grum up)\n- `spec/rulings/R<N>000.md`, `spec/pending/<N>.md`, SPEC \u00a79.9 (`spec/09-architecture/9.9-practice-ai.md`, Evaluation), `crates/ai/README.md`\n\n## Acceptance criteria\n\n- [ ] `face_threat` of a side whose only unit is a never-Reborn Old Grum in Attack Position is 0 on both faces. After it dies and returns by Reborn, at its controller's next turn it is 20 (40 Radiant). The first half fails on `main`.\n- [ ] `unit_worth` of a never-Reborn Old Grum counts none of its Attack. Given Charge, it counts toward the hero. Given Rush, it counts toward Units only, as the engine's \u00a76.1 check allows.\n- [ ] A scene: the AI, at 20 life or less, faces a never-Reborn enemy Old Grum (base, then Radiant) and holds a unit that can attack the enemy hero. It reads no lethal threat, and it attacks instead of standing the unit down. The test fails on `main`.\n- [ ] `GREEDY_EVAL` has the switch off, and the greedy baseline's tests pass unchanged.\n- [ ] The ruling note names its proving tests, and `cargo jackioh spec check` passes.\n- [ ] These pass: `cargo test -p jackioh-ai`, `cargo test -p jackioh-engine --features testkit --test 'rules*'`, `cargo clippy -p jackioh-ai -p jackioh-engine --all-targets -- -D warnings` and `cargo fmt --check`.\n\n## Size and risks\n\n- **Size:** medium. About 6 files and 200 to 300 lines, most of them tests.\n- **Reach:** only a game with a `stays_sick` unit on the field reads differently. Old Grum is the only card with that hook (`grep -rl 'stays_sick:' crates/cards/src/scripts`), so every other game is node for node what it was.\n- **Risk:** the AI will value its own standing Grum about 24 points lower, so lines that keep it alive weigh less. That is correct, and R5691021's hold already stops it casting Grum without support.\n- **Test care:** the stand-down scene needs a board where, on `main`, switching a unit to Defense to soak the phantom 20 beats attacking, so that it fails for the right reason.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: the engine keeps Old Grum summoning sick until it is Reborn (combat.rs:278-297, c037_old_grum.rs:14, R5237004), but the AI's can_swing (evaluate.rs:191-195) reads only Can't attack, cannot_attack and Frozen, and face_threat_from reads sickness only when the attacks come this turn (refused_now, evaluate.rs:2115). Every line the search scores ends with NextSwing::Enemy (search.rs:, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5745: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-07T06:34:34Z",
+    "claimed_at": "2026-12-07T06:37:28Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5728 is held for `claude-3` until 00:50 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5317 skipped: it waits for #5316 to close first",
+    "#5318 skipped: it waits for #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5717 skipped: it waits for #5715, #5716 to close first"
+  ]
+}
