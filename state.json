@@ -7059,9 +7059,11 @@
         "by": "`muse` (medium)",
         "sha": "df3e52921d98315e5593afd32b3a43c04c64c9ff"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-02T04:28:06Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-02T05:03:54Z",
         "family": "muse",
@@ -7076,6 +7078,7 @@
         "by": "squishy-squooby",
         "to": "human"
       },
+      "interruptions": 0,
       "issue": 5657,
       "kind": "revise",
       "live": "resolving",
