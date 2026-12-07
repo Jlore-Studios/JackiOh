@@ -43,17 +43,8 @@ use crate::support::store::{
 };
 
 async fn app_with_bots(on: bool) -> Arc<App> {
-    let env = if on {
-        vec![("LADDER_BOTS".to_string(), "on".to_string())]
-    } else {
-        Vec::new()
-    };
-    test_app_with(TestAppOptions {
-        env,
-        skip_fixtures: true,
-        ..TestAppOptions::default()
-    })
-    .await
+    let env = if on { vec![("LADDER_BOTS".to_string(), "on".to_string())] } else { Vec::new() };
+    test_app_with(TestAppOptions { env, skip_fixtures: true, ..TestAppOptions::default() }).await
 }
 
 const MS_PER_SECOND: i64 = 1000;
@@ -87,11 +78,7 @@ struct BotSpec {
 
 impl BotSpec {
     fn rated(rating: f64) -> BotSpec {
-        BotSpec {
-            rating,
-            schedule: None,
-            decks: true,
-        }
+        BotSpec { rating, schedule: None, decks: true }
     }
 }
 
@@ -179,14 +166,8 @@ async fn conquest_ticket(app: &App, profile_id: &str, rating: f64, waited_ms: i6
 }
 
 async fn series_post(app: &Arc<App>, series_id: &str, action: &str, token: &str, body: Value) -> Value {
-    let (status, _, view) = call(
-        app,
-        "POST",
-        &format!("/api/series/{series_id}/{action}"),
-        Some(token),
-        body,
-    )
-    .await;
+    let (status, _, view) =
+        call(app, "POST", &format!("/api/series/{series_id}/{action}"), Some(token), body).await;
     assert_eq!(status, 200, "{action}: {view}");
     view
 }
@@ -201,16 +182,9 @@ async fn series_in_game_1(app: &Arc<App>) -> (String, String, String, String) {
     assert_eq!(try_pair(app).await.expect("a sweep").made, 1);
     let opened = fake_lock(app).await.tables.series[0].clone();
     series_post(app, &opened.id, "pick", &token, json!({ "slot": 0, "gameNo": 1 })).await;
-    let bot_player = if opened.sides.0.profile_id == bot {
-        PlayerId::P1
-    } else {
-        PlayerId::P2
-    };
+    let bot_player = if opened.sides.0.profile_id == bot { PlayerId::P1 } else { PlayerId::P2 };
     let due = pick_due_at(&opened, bot_player).expect("a pick phase");
-    tokio::time::advance(Duration::from_millis(
-        u64::try_from(due - now_ms()).expect("a wait"),
-    ))
-    .await;
+    tokio::time::advance(Duration::from_millis(u64::try_from(due - now_ms()).expect("a wait"))).await;
     let swept = sweep_series(app).await.expect("a sweep");
     assert_eq!(swept.bot_picked, vec![opened.id.clone()]);
     (person, token, bot, opened.id)
@@ -221,13 +195,7 @@ fn past_any_fallback() -> i64 {
 }
 
 async fn matches(app: &App) -> Vec<(String, String)> {
-    fake_lock(app)
-        .await
-        .tables
-        .matches
-        .iter()
-        .map(|row| row.players.clone())
-        .collect()
+    fake_lock(app).await.tables.matches.iter().map(|row| row.players.clone()).collect()
 }
 
 async fn seated(app: &App, bots: &[&str]) -> Vec<String> {
@@ -241,31 +209,11 @@ async fn seated(app: &App, bots: &[&str]) -> Vec<String> {
 
 /// A finished bot match: the person concedes at once. Answers `(match id, the person's seat)`.
 async fn concede_bot_match(app: &Arc<App>, person_id: &str) -> (String, PlayerId) {
-    let row = fake_lock(app)
-        .await
-        .tables
-        .matches
-        .last()
-        .cloned()
-        .expect("a bot match was started");
-    let seat = if row.players.0 == person_id {
-        PlayerId::P1
-    } else {
-        PlayerId::P2
-    };
-    let actor = app
-        .matches
-        .actor_for(app, &row.id)
-        .await
-        .expect("the match's actor");
-    let reply = actor
-        .submit(seat, "concede-1".to_string(), from(json!({ "type": "concede" })))
-        .await;
-    assert_eq!(
-        serde_json::to_value(&reply).expect("a reply")["type"],
-        "ack",
-        "the concession was refused"
-    );
+    let row = fake_lock(app).await.tables.matches.last().cloned().expect("a bot match was started");
+    let seat = if row.players.0 == person_id { PlayerId::P1 } else { PlayerId::P2 };
+    let actor = app.matches.actor_for(app, &row.id).await.expect("the match's actor");
+    let reply = actor.submit(seat, "concede-1".to_string(), from(json!({ "type": "concede" }))).await;
+    assert_eq!(serde_json::to_value(&reply).expect("a reply")["type"], "ack", "the concession was refused");
     for _ in 0..10 {
         actor.idle().await;
         tokio::task::yield_now().await;
@@ -311,14 +259,8 @@ async fn bot_match_on(app: &Arc<App>, person: &str, bot: &str, seed: &str) -> St
 }
 
 async fn rematch_status(app: &Arc<App>, match_id: &str, token: &str) -> Value {
-    let (status, _, body) = call(
-        app,
-        "GET",
-        &format!("/api/matches/{match_id}/rematch"),
-        Some(token),
-        Value::Null,
-    )
-    .await;
+    let (status, _, body) =
+        call(app, "GET", &format!("/api/matches/{match_id}/rematch"), Some(token), Value::Null).await;
     assert_eq!(status, 200, "{body}");
     body
 }
@@ -361,19 +303,10 @@ fn r1453_no_client_can_work_out_the_fallback_time() {
         BOT_FALLBACK_MIN_SECONDS
             + i64::from(jackioh_engine::Rng::new(&format!("{id}:bot-fallback"), 0).int(span))
     };
-    let ids: Vec<String> = (0..2_000)
-        .map(|k| format!("00000000-0000-4000-8000-{k:012}"))
-        .collect();
-    let guessed = ids
-        .iter()
-        .filter(|id| fallback_seconds(id) == from_the_id_alone(id))
-        .count();
+    let ids: Vec<String> = (0..2_000).map(|k| format!("00000000-0000-4000-8000-{k:012}")).collect();
+    let guessed = ids.iter().filter(|id| fallback_seconds(id) == from_the_id_alone(id)).count();
     // A guess agrees about one time in 26 by chance; anything near every time is a leak.
-    assert!(
-        guessed < ids.len() / 4,
-        "{guessed} of {} guessed from the id alone",
-        ids.len()
-    );
+    assert!(guessed < ids.len() / 4, "{guessed} of {} guessed from the id alone", ids.len());
     // The server's key is what the time turns on.
     let differs = ids
         .iter()
@@ -427,10 +360,7 @@ async fn r897000_a_stale_ticket_seats_no_ladder_bot() {
 
     assert_eq!(try_pair(&app).await.expect("a sweep").made, 0);
     let held = q!(app, tickets_get(&waiting.id)).expect("the ticket");
-    assert_eq!(
-        serde_json::to_value(&held).expect("a ticket")["status"],
-        "cancelled"
-    );
+    assert_eq!(serde_json::to_value(&held).expect("a ticket")["status"], "cancelled");
     assert!(matches(&app).await.is_empty());
     assert!(seated(&app, &[&bot]).await.is_empty());
 }
@@ -530,28 +460,19 @@ async fn r1453_the_closest_free_scheduled_bot_pairs() {
     let waiting = ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
 
     assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
-    assert_eq!(
-        seated(&app, &[&far_below, &closest, &far_above]).await,
-        vec![closest.clone()]
-    );
+    assert_eq!(seated(&app, &[&far_below, &closest, &far_above]).await, vec![closest.clone()]);
 
     let row = fake_lock(&app).await.tables.matches[0].clone();
     let held = q!(app, tickets_get(&waiting.id)).expect("the ticket");
-    assert_eq!(
-        serde_json::to_value(&held).expect("a ticket")["status"],
-        "matched"
-    );
+    assert_eq!(serde_json::to_value(&held).expect("a ticket")["status"], "matched");
     assert_eq!(held.match_id.as_deref(), Some(row.id.as_str()));
     assert_eq!(row.ranked, Some(true));
     for id in [&person, &closest] {
         let profile = q!(app, profiles_get_by_id(id)).expect("the profile");
         assert_eq!(profile.in_match_id.as_deref(), Some(row.id.as_str()));
     }
-    let (person_deck, bot_deck) = if row.players.0 == person {
-        (&row.decks.0, &row.decks.1)
-    } else {
-        (&row.decks.1, &row.decks.0)
-    };
+    let (person_deck, bot_deck) =
+        if row.players.0 == person { (&row.decks.0, &row.decks.1) } else { (&row.decks.1, &row.decks.0) };
     assert_eq!(person_deck, &deck(0));
     assert_eq!(bot_deck, &deck(1));
 }
@@ -571,10 +492,7 @@ async fn r2778000_an_all_random_ticket_meets_the_bot_closest_on_the_all_random_l
     let (person, _) = new_person(&app, 1000.0).await;
     ticket(&app, &person, 1000.0, past_any_fallback(), "random").await;
     assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
-    assert_eq!(
-        seated(&app, &[&close_on_random, &close_on_constructed]).await,
-        vec![close_on_random.clone()]
-    );
+    assert_eq!(seated(&app, &[&close_on_random, &close_on_constructed]).await, vec![close_on_random.clone()]);
 
     let app = app_with_bots(true).await;
     let close_on_random = new_bot(&app, BotSpec::rated(1400.0)).await;
@@ -617,19 +535,10 @@ async fn r1989000_the_seed_coin_seats_the_person_and_the_bot() {
         let mode = if round % 2 == 0 { "bo1" } else { "random" };
         ticket(&app, &person, 1000.0, past_any_fallback(), mode).await;
         assert_eq!(try_pair(&app).await.expect("a sweep").made, 1, "round {round}");
-        let row = fake_lock(&app)
-            .await
-            .tables
-            .matches
-            .last()
-            .cloned()
-            .expect("a match");
+        let row = fake_lock(&app).await.tables.matches.last().cloned().expect("a match");
         let person_is_p1 = seat_coin_p1_first(&row.seed);
-        let expected = if person_is_p1 {
-            (person.clone(), bot.clone())
-        } else {
-            (bot.clone(), person.clone())
-        };
+        let expected =
+            if person_is_p1 { (person.clone(), bot.clone()) } else { (bot.clone(), person.clone()) };
         assert_eq!(row.players, expected, "round {round} ({mode})");
         // A Best-of-1 seat plays its own deck, whichever seat the coin gave it. (An All Random seat
         // plays a dealt deck, as R258's tests cover.)
@@ -669,10 +578,7 @@ async fn r641000_a_conquest_ticket_pairs_with_a_bot_holding_a_trio() {
     let (person, _) = new_person(&app, 1000.0).await;
     let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
     let conquest = conquest_ticket(&app, &person, 1000.0, past_any_fallback()).await;
-    assert!(
-        fallback_due(&conquest, now_ms()),
-        "a Conquest ticket falls back too"
-    );
+    assert!(fallback_due(&conquest, now_ms()), "a Conquest ticket falls back too");
     // A bot with no trio dealt for this catalog plays no Conquest.
     assert_eq!(try_pair(&app).await.expect("a sweep").made, 0);
     assert!(fake_lock(&app).await.tables.series.is_empty());
@@ -685,11 +591,7 @@ async fn r641000_a_conquest_ticket_pairs_with_a_bot_holding_a_trio() {
     // R1989000: sides index 0 is the coin winner on the seed base; each side carries its own profile's
     // trio. Ranked (R604), opens on game 1's pick phase.
     let person_is_p1 = seat_coin_p1_first(&series.seed_base);
-    let (p1, p2) = if person_is_p1 {
-        (person.clone(), bot.clone())
-    } else {
-        (bot.clone(), person.clone())
-    };
+    let (p1, p2) = if person_is_p1 { (person.clone(), bot.clone()) } else { (bot.clone(), person.clone()) };
     assert_eq!(series.sides.0.profile_id, p1);
     assert_eq!(series.sides.1.profile_id, p2);
     let (p1_trio, p2_trio) = if person_is_p1 {
@@ -702,15 +604,9 @@ async fn r641000_a_conquest_ticket_pairs_with_a_bot_holding_a_trio() {
     assert_eq!(series.ranked, Some(true));
     assert_eq!(series.status, SeriesStatus::Picking);
     assert!(series.games.is_empty());
-    assert!(
-        matches(&app).await.is_empty(),
-        "no game starts before both have picked"
-    );
+    assert!(matches(&app).await.is_empty(), "no game starts before both have picked");
     let held = q!(app, tickets_get(&conquest.id)).expect("the ticket");
-    assert_eq!(
-        serde_json::to_value(&held).expect("a ticket")["status"],
-        "matched"
-    );
+    assert_eq!(serde_json::to_value(&held).expect("a ticket")["status"], "matched");
     assert_eq!(held.match_id.as_deref(), Some(series.next_match_id.as_str()));
     for id in [&person, &bot] {
         let profile = q!(app, profiles_get_by_id(id)).expect("the profile");
@@ -743,19 +639,9 @@ async fn r641000_a_bot_in_a_series_is_seated_nowhere_else_until_it_ends() {
 
     series_post(&app, &series_id, "forfeit", &token, json!({})).await;
     assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
-    let row = fake_lock(&app)
-        .await
-        .tables
-        .matches
-        .last()
-        .cloned()
-        .expect("a match");
+    let row = fake_lock(&app).await.tables.matches.last().cloned().expect("a match");
     let other_is_p1 = seat_coin_p1_first(&row.seed);
-    let expected = if other_is_p1 {
-        (other.clone(), bot.clone())
-    } else {
-        (bot.clone(), other.clone())
-    };
+    let expected = if other_is_p1 { (other.clone(), bot.clone()) } else { (bot.clone(), other.clone()) };
     assert_eq!(matches(&app).await, vec![expected]);
 }
 
@@ -771,36 +657,18 @@ async fn r641000_the_sweeper_makes_the_bot_s_pick_after_its_delay() {
 
     // The person picks through the route; the bot's pick is not in yet. R1989000: the coin may have
     // seated the bot as series p1, so its delay, pick and slot read its own seat.
-    let bot_player = if opened.sides.0.profile_id == bot {
-        PlayerId::P1
-    } else {
-        PlayerId::P2
-    };
-    let view = series_post(
-        &app,
-        &opened.id,
-        "pick",
-        &token,
-        json!({ "slot": 0, "gameNo": 1 }),
-    )
-    .await;
+    let bot_player = if opened.sides.0.profile_id == bot { PlayerId::P1 } else { PlayerId::P2 };
+    let view = series_post(&app, &opened.id, "pick", &token, json!({ "slot": 0, "gameNo": 1 })).await;
     assert_eq!(view["opponent"]["picked"], json!(false), "{view}");
     let due = pick_due_at(&opened, bot_player).expect("a pick phase");
     let wanted = pick_slot(&opened, bot_player, &app.catalog.defs).expect("a pick");
 
-    tokio::time::advance(Duration::from_millis(
-        u64::try_from(due - 1 - now_ms()).expect("a wait"),
-    ))
-    .await;
+    tokio::time::advance(Duration::from_millis(u64::try_from(due - 1 - now_ms()).expect("a wait"))).await;
     let swept = sweep_series(&app).await.expect("a sweep");
     assert!(swept.bot_picked.is_empty(), "{swept:?}");
     let waiting = q!(app, series_get(&opened.id)).expect("the series");
     assert_eq!(waiting.status, SeriesStatus::Picking);
-    let bot_pick = if bot_player == PlayerId::P1 {
-        waiting.sides.0.pick
-    } else {
-        waiting.sides.1.pick
-    };
+    let bot_pick = if bot_player == PlayerId::P1 { waiting.sides.0.pick } else { waiting.sides.1.pick };
     assert_eq!(bot_pick, None);
 
     tokio::time::advance(Duration::from_millis(1)).await;
@@ -809,31 +677,14 @@ async fn r641000_the_sweeper_makes_the_bot_s_pick_after_its_delay() {
     let begun = q!(app, series_get(&opened.id)).expect("the series");
     assert_eq!(begun.status, SeriesStatus::Playing);
     let wanted_slot = i64::try_from(wanted).expect("a slot");
-    let expected_slots = if begun.sides.0.profile_id == person {
-        (0, wanted_slot)
-    } else {
-        (wanted_slot, 0)
-    };
+    let expected_slots = if begun.sides.0.profile_id == person { (0, wanted_slot) } else { (wanted_slot, 0) };
     assert_eq!(begun.games[0].slots, expected_slots);
     // Game 1 is started: R335's alternation puts series p1 first, whoever the coin seated there.
-    let row = fake_lock(&app)
-        .await
-        .tables
-        .matches
-        .last()
-        .cloned()
-        .expect("game 1 started");
+    let row = fake_lock(&app).await.tables.matches.last().cloned().expect("game 1 started");
     assert_eq!(row.id, begun.next_match_id);
-    assert_eq!(
-        row.players,
-        (begun.sides.0.profile_id.clone(), begun.sides.1.profile_id.clone())
-    );
+    assert_eq!(row.players, (begun.sides.0.profile_id.clone(), begun.sides.1.profile_id.clone()));
     let decks = [&trio.decks.0, &trio.decks.1, &trio.decks.2];
-    let bot_deck = if bot_player == PlayerId::P1 {
-        &row.decks.0
-    } else {
-        &row.decks.1
-    };
+    let bot_deck = if bot_player == PlayerId::P1 { &row.decks.0 } else { &row.decks.1 };
     assert_eq!(bot_deck, &decks[wanted].cards);
     assert_eq!(row.ranked, Some(true));
 }
@@ -847,27 +698,15 @@ async fn r641000_a_ranked_series_against_a_bot_is_rated_once_when_it_ends() {
 
     // The person concedes game 1: recorded, rates nothing (R262).
     let (game_1, _) = concede_bot_match(&app, &person).await;
-    assert!(
-        fake_lock(&app).await.tables.rated_games.is_empty(),
-        "a series game is not rated"
-    );
+    assert!(fake_lock(&app).await.tables.rated_games.is_empty(), "a series game is not rated");
     let result = q!(app, results_get_by_match(&game_1)).expect("game 1's result");
     assert_eq!(result.rating_before, result.rating_after);
-    assert_eq!(
-        q!(app, profiles_get_by_id(&person)).expect("the person").rating,
-        person_before
-    );
-    assert_eq!(
-        q!(app, ranked_bot(&bot, Ladder::Constructed)),
-        Some(bot_before.clone())
-    );
+    assert_eq!(q!(app, profiles_get_by_id(&person)).expect("the person").rating, person_before);
+    assert_eq!(q!(app, ranked_bot(&bot, Ladder::Constructed)), Some(bot_before.clone()));
     let between = q!(app, series_get(&series_id)).expect("the series");
     assert_eq!(between.status, SeriesStatus::Picking, "game 2's pick phase");
-    let bot_wins = if between.sides.0.profile_id == bot {
-        between.sides.0.wins
-    } else {
-        between.sides.1.wins
-    };
+    let bot_wins =
+        if between.sides.0.profile_id == bot { between.sides.0.wins } else { between.sides.1.wins };
     assert_eq!(bot_wins, 1);
 
     // The person forfeits between games: the series is rated once, as one game (R262, R604), the
@@ -888,10 +727,7 @@ async fn r641000_a_ranked_series_against_a_bot_is_rated_once_when_it_ends() {
     assert_eq!(game["sides"][bot_side]["pilot"], "ai", "{game}");
     let bot_after = q!(app, ranked_bot(&bot, Ladder::Constructed)).expect("the bot's rating");
     assert_eq!(bot_after.games, bot_before.games + 1);
-    assert!(
-        bot_after.glicko.rating > bot_before.glicko.rating,
-        "the bot took the series"
-    );
+    assert!(bot_after.glicko.rating > bot_before.glicko.rating, "the bot took the series");
     assert!(
         q!(app, profiles_get_by_id(&person)).expect("the person").rating < person_before,
         "the person lost it"
@@ -907,27 +743,10 @@ async fn r641000_a_ranked_series_against_a_bot_is_rated_once_when_it_ends() {
 async fn r641000_a_series_game_s_bot_draws_no_rematch_plan() {
     let app = app_with_bots(true).await;
     let (person, _, bot, _) = series_in_game_1(&app).await;
-    let game_1 = fake_lock(&app)
-        .await
-        .tables
-        .matches
-        .last()
-        .cloned()
-        .expect("game 1 started");
-    let bot_player = if game_1.players.0 == bot {
-        PlayerId::P1
-    } else {
-        PlayerId::P2
-    };
-    let actor = app
-        .matches
-        .actor_for(&app, &game_1.id)
-        .await
-        .expect("game 1's actor");
-    assert!(
-        actor.presence()[bot_player],
-        "the bot is on its game while it goes on"
-    );
+    let game_1 = fake_lock(&app).await.tables.matches.last().cloned().expect("game 1 started");
+    let bot_player = if game_1.players.0 == bot { PlayerId::P1 } else { PlayerId::P2 };
+    let actor = app.matches.actor_for(&app, &game_1.id).await.expect("game 1's actor");
+    assert!(actor.presence()[bot_player], "the bot is on its game while it goes on");
 
     // A series game offers no rematch (R672), so the bot stays for none: the series' next pick
     // phase is what comes next.
@@ -946,23 +765,11 @@ async fn r1453_recent_retired_off_schedule_and_busy_bots_are_skipped() {
     let retired = new_bot(&app, BotSpec::rated(1001.0)).await;
     let off_schedule = new_bot(
         &app,
-        BotSpec {
-            rating: 1002.0,
-            schedule: Some(((hour + 2).rem_euclid(24), 20)),
-            decks: true,
-        },
+        BotSpec { rating: 1002.0, schedule: Some(((hour + 2).rem_euclid(24), 20)), decks: true },
     )
     .await;
     let busy = new_bot(&app, BotSpec::rated(1003.0)).await;
-    let deckless = new_bot(
-        &app,
-        BotSpec {
-            rating: 1004.0,
-            schedule: None,
-            decks: false,
-        },
-    )
-    .await;
+    let deckless = new_bot(&app, BotSpec { rating: 1004.0, schedule: None, decks: false }).await;
     // R1454: decks dealt for a catalog this server no longer plays seat it in no Best of 1.
     let stale_decks = new_bot(&app, BotSpec::rated(1005.0)).await;
     let older: Vec<BotDeck> = vec![from(json!({ "cards": deck(1), "portrait": "vanilla" }))];
@@ -990,19 +797,7 @@ async fn r1453_recent_retired_off_schedule_and_busy_bots_are_skipped() {
     ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
     assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
     assert_eq!(
-        seated(
-            &app,
-            &[
-                &recent,
-                &retired,
-                &off_schedule,
-                &busy,
-                &deckless,
-                &stale_decks,
-                &far
-            ]
-        )
-        .await,
+        seated(&app, &[&recent, &retired, &off_schedule, &busy, &deckless, &stale_decks, &far]).await,
         vec![far.clone()]
     );
 }
@@ -1025,10 +820,7 @@ async fn r1453_a_start_that_fails_lets_the_bot_go() {
     let report = try_pair(&app).await.expect("a sweep carries on");
     assert_eq!(report.made, 0);
     assert_eq!(report.failed.len(), 1);
-    assert!(
-        refused.load(Ordering::SeqCst),
-        "the write after the claim was refused"
-    );
+    assert!(refused.load(Ordering::SeqCst), "the write after the claim was refused");
     fake_lock(&app).await.on_call = None;
 
     let bots = q!(app, bots_list());
@@ -1053,12 +845,7 @@ async fn r5351000_a_queued_player_paired_with_a_ladder_bot_is_not_flagged_while_
 
     assert_eq!(
         sample.lock().expect("the sample").clone(),
-        Some(LoadSample {
-            open_tickets: 1,
-            flagged: 0,
-            seated: 0,
-            claimed_rooms: 0,
-        }),
+        Some(LoadSample { open_tickets: 1, flagged: 0, seated: 0, claimed_rooms: 0 }),
         "at the load's first read the ticket is open and neither seat is flagged or held",
     );
     assert_eq!(report.made, 1);
@@ -1100,10 +887,7 @@ async fn seeded_pool(app: &App) -> Vec<String> {
 #[tokio::test(start_paused = true)]
 async fn r748000_the_strongest_seed_is_the_ceiling() {
     let top = BOT_SEED_RATINGS.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-    let strongest = BOT_SEED_RATINGS
-        .iter()
-        .position(|seed| *seed == top)
-        .expect("a highest seed");
+    let strongest = BOT_SEED_RATINGS.iter().position(|seed| *seed == top).expect("a highest seed");
 
     let app = app_with_bots(true).await;
     seeded_pool(&app).await;
@@ -1236,19 +1020,10 @@ async fn r807000_public_stats_split_human_bot_and_merged_and_display_merged() {
     let (status, _, card) = call(&app, "GET", "/api/stats/cards/core-003", None, Value::Null).await;
     assert_eq!(status, 200);
     assert!(card.to_string().contains("\"games\":1"), "{card}");
-    let (status, _, card) = call(
-        &app,
-        "GET",
-        "/api/stats/cards/core-003?pilot=human",
-        None,
-        Value::Null,
-    )
-    .await;
+    let (status, _, card) =
+        call(&app, "GET", "/api/stats/cards/core-003?pilot=human", None, Value::Null).await;
     assert_eq!(status, 200);
-    assert!(
-        !card.to_string().contains("\"games\":1"),
-        "the bot's card drew a human-side game: {card}"
-    );
+    assert!(!card.to_string().contains("\"games\":1"), "the bot's card drew a human-side game: {card}");
 }
 
 #[tokio::test(start_paused = true)]
@@ -1260,26 +1035,13 @@ async fn r1452_no_read_tells_a_bot_seat() {
     assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
     let row = fake_lock(&app).await.tables.matches[0].clone();
 
-    let (status, _, ranks) = call(
-        &app,
-        "GET",
-        &format!("/api/matches/{}/ranks", row.id),
-        Some(&token),
-        Value::Null,
-    )
-    .await;
+    let (status, _, ranks) =
+        call(&app, "GET", &format!("/api/matches/{}/ranks", row.id), Some(&token), Value::Null).await;
     assert_eq!(status, 200, "{ranks}");
-    let (bot_seat, person_seat) = if row.players.0 == bot {
-        ("p1", "p2")
-    } else {
-        ("p2", "p1")
-    };
+    let (bot_seat, person_seat) = if row.players.0 == bot { ("p1", "p2") } else { ("p2", "p1") };
     let shown = &ranks["seats"][bot_seat];
     assert_eq!(shown["profileId"], bot.as_str());
-    assert!(
-        shown["username"].is_string(),
-        "the bot has a username like anyone: {shown}"
-    );
+    assert!(shown["username"].is_string(), "the bot has a username like anyone: {shown}");
     assert_eq!(shown["rank"], ranks["seats"][person_seat]["rank"], "{ranks}");
 
     // R672: while the game goes on the bot is on the match, as a person playing it is, with no socket.
@@ -1289,12 +1051,7 @@ async fn r1452_no_read_tells_a_bot_seat() {
     assert_eq!(rematch["opponentHere"], json!(true), "{rematch}");
 
     let mut bodies = vec![ranks, rematch];
-    for path in [
-        "/api/ranked",
-        "/api/leaderboard",
-        "/api/stats/cards",
-        "/api/auth/me",
-    ] {
+    for path in ["/api/ranked", "/api/leaderboard", "/api/stats/cards", "/api/auth/me"] {
         let (status, _, body) = call(&app, "GET", path, Some(&token), Value::Null).await;
         assert_eq!(status, 200, "{path}: {body}");
         bodies.push(body);
@@ -1303,14 +1060,8 @@ async fn r1452_no_read_tells_a_bot_seat() {
         let text = body.to_string();
         // R807000: the stats reads name their merged split, which is the same whatever the seat
         // is; a split value here would be the tell, so those stay banned.
-        for tell in [
-            "\"kind\"",
-            "\"pilot\":\"ai\"",
-            "\"pilot\":\"human\"",
-            "srv-bot",
-            "\"bot\"",
-            "ladderBot",
-        ] {
+        for tell in ["\"kind\"", "\"pilot\":\"ai\"", "\"pilot\":\"human\"", "srv-bot", "\"bot\"", "ladderBot"]
+        {
             assert!(!text.contains(tell), "{tell} in {text}");
         }
     }
@@ -1347,9 +1098,7 @@ async fn r640000_a_bot_in_mythic_shows_mythic_grape_while_jlorious_has_room() {
     let mut people = Vec::new();
     for _ in 0..PEOPLE_IN_MYTHIC {
         let id = next_id("mythic");
-        fake_lock(&app)
-            .await
-            .seed_profile(json!({ "id": id, "status": "active", "rating": 1000 }));
+        fake_lock(&app).await.seed_profile(json!({ "id": id, "status": "active", "rating": 1000 }));
         q!(app, ranked_put_rank(&mythic_row(&id)));
         people.push(id);
     }
@@ -1362,14 +1111,8 @@ async fn r640000_a_bot_in_mythic_shows_mythic_grape_while_jlorious_has_room() {
     ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
     assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
     let row = fake_lock(&app).await.tables.matches[0].clone();
-    let (status, _, ranks) = call(
-        &app,
-        "GET",
-        &format!("/api/matches/{}/ranks", row.id),
-        Some(&token),
-        Value::Null,
-    )
-    .await;
+    let (status, _, ranks) =
+        call(&app, "GET", &format!("/api/matches/{}/ranks", row.id), Some(&token), Value::Null).await;
     assert_eq!(status, 200, "{ranks}");
     let bot_seat = if row.players.0 == bot { "p1" } else { "p2" };
     assert_eq!(ranks["seats"][bot_seat]["rank"]["tier"], "mythic", "{ranks}");
@@ -1382,11 +1125,7 @@ async fn r640000_a_bot_in_mythic_shows_mythic_grape_while_jlorious_has_room() {
         .iter()
         .map(|place| place["profileId"].clone())
         .collect();
-    assert_eq!(
-        jlorious,
-        people.iter().map(|id| json!(id)).collect::<Vec<_>>(),
-        "{listed}"
-    );
+    assert_eq!(jlorious, people.iter().map(|id| json!(id)).collect::<Vec<_>>(), "{listed}");
 }
 
 #[tokio::test(start_paused = true)]
@@ -1407,19 +1146,9 @@ async fn r640001_past_the_gap_a_far_person_is_not_paired_and_the_near_one_gets_a
     let waiting = ticket(&app, &far, 1500.0, WAITED_MS, "bo1").await;
 
     assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
-    let row = fake_lock(&app)
-        .await
-        .tables
-        .matches
-        .last()
-        .cloned()
-        .expect("a match");
+    let row = fake_lock(&app).await.tables.matches.last().cloned().expect("a match");
     let near_is_p1 = seat_coin_p1_first(&row.seed);
-    let expected = if near_is_p1 {
-        (near.clone(), bot.clone())
-    } else {
-        (bot.clone(), near.clone())
-    };
+    let expected = if near_is_p1 { (near.clone(), bot.clone()) } else { (bot.clone(), near.clone()) };
     assert_eq!(matches(&app).await, vec![expected]);
     let held = q!(app, tickets_get(&waiting.id)).expect("the ticket");
     assert_eq!(serde_json::to_value(&held).expect("a ticket")["status"], "open");
@@ -1443,10 +1172,7 @@ async fn r639000_a_bot_accepts_a_rematch_when_its_plan_says_and_plays_it() {
     assert!(waiting["opponentOffer"].is_null(), "{waiting}");
     pass(1).await;
     let made = rematch_status(&app, &finished, &token).await;
-    let rematch = made["matchId"]
-        .as_str()
-        .expect("the rematch was made")
-        .to_string();
+    let rematch = made["matchId"].as_str().expect("the rematch was made").to_string();
     assert_eq!(made["opponentOffer"], json!(STAKE_NORMAL), "{made}");
 
     // R1989000: the rematch swaps the seats (bot p1 with its deck, person p2), ranked as the
@@ -1463,11 +1189,7 @@ async fn r639000_a_bot_accepts_a_rematch_when_its_plan_says_and_plays_it() {
     assert_eq!(row.ranked, Some(true));
     let bots = q!(app, bots_list());
     assert_eq!(bots[0].in_match_id.as_deref(), Some(rematch.as_str()));
-    let actor = app
-        .matches
-        .actor_for(&app, &rematch)
-        .await
-        .expect("the rematch's actor");
+    let actor = app.matches.actor_for(&app, &rematch).await.expect("the rematch's actor");
     let mut mulliganed = false;
     for _ in 0..200 {
         actor.idle().await;
@@ -1504,11 +1226,7 @@ async fn r639000_a_bot_that_declines_lets_the_offer_lapse() {
     let status = rematch_status(&app, &finished, &token).await;
     assert_eq!(status["opponentHere"], json!(false), "{status}");
     assert!(status["matchId"].is_null(), "{status}");
-    assert_eq!(
-        fake_lock(&app).await.tables.matches.len(),
-        1,
-        "no rematch was made"
-    );
+    assert_eq!(fake_lock(&app).await.tables.matches.len(), 1, "no rematch was made");
 
     let (late, late_token) = new_person(&app, 1000.0).await;
     let seed = seed_where(|plan| plan.accepts && !plan.offers);
@@ -1520,11 +1238,7 @@ async fn r639000_a_bot_that_declines_lets_the_offer_lapse() {
     let status = rematch_status(&app, &finished, &late_token).await;
     assert!(status["opponentOffer"].is_null(), "{status}");
     assert!(status["matchId"].is_null(), "{status}");
-    assert_eq!(
-        fake_lock(&app).await.tables.matches.len(),
-        2,
-        "no rematch was made"
-    );
+    assert_eq!(fake_lock(&app).await.tables.matches.len(), 2, "no rematch was made");
 }
 
 #[tokio::test(start_paused = true)]
@@ -1549,10 +1263,7 @@ async fn r639000_a_bot_offers_a_rematch_when_its_plan_says() {
     let signals = serde_json::to_value(&fake_lock(&app).await.tables.match_signals).expect("the signals");
     let bot_row = signals
         .as_array()
-        .and_then(|rows| {
-            rows.iter()
-                .find(|row| row["matchId"] == finished.as_str() && row["seat"] == "p2")
-        })
+        .and_then(|rows| rows.iter().find(|row| row["matchId"] == finished.as_str() && row["seat"] == "p2"))
         .cloned()
         .expect("the bot's signals row");
     assert_eq!(bot_row["rematchOffered"], json!(true), "{bot_row}");
@@ -1568,19 +1279,13 @@ async fn r639000_a_bot_stays_on_the_match_while_its_result_is_written() {
     let (person, token) = new_person(&app, 1000.0).await;
     let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
     let finished = bot_match_on(&app, &person, &bot, "seed-present").await;
-    let actor = app
-        .matches
-        .actor_for(&app, &finished)
-        .await
-        .expect("the match's actor");
+    let actor = app.matches.actor_for(&app, &finished).await.expect("the match's actor");
     let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
     {
         let (actor, seen) = (actor.clone(), Arc::clone(&seen));
         fake_lock(&app).await.on_call = Some(Arc::new(move |method: &str| {
             if method == "results.insert" {
-                seen.lock()
-                    .expect("the presence seen")
-                    .push(actor.presence()[PlayerId::P2]);
+                seen.lock().expect("the presence seen").push(actor.presence()[PlayerId::P2]);
             }
             Ok(())
         }));
@@ -1631,26 +1336,13 @@ async fn grinder(app: &App, rating: f64) -> String {
 }
 
 async fn bot_row(app: &App, id: &str) -> BotRow {
-    q!(app, bots_list())
-        .into_iter()
-        .find(|bot| bot.profile_id == id)
-        .expect("the bot")
+    q!(app, bots_list()).into_iter().find(|bot| bot.profile_id == id).expect("the bot")
 }
 
 async fn end_bot_match(app: &Arc<App>, match_id: &str, seat: PlayerId) {
-    let actor = app
-        .matches
-        .actor_for(app, match_id)
-        .await
-        .expect("the match's actor");
-    let reply = actor
-        .submit(seat, "concede-1".to_string(), from(json!({ "type": "concede" })))
-        .await;
-    assert_eq!(
-        serde_json::to_value(&reply).expect("a reply")["type"],
-        "ack",
-        "the concession was refused"
-    );
+    let actor = app.matches.actor_for(app, match_id).await.expect("the match's actor");
+    let reply = actor.submit(seat, "concede-1".to_string(), from(json!({ "type": "concede" }))).await;
+    assert_eq!(serde_json::to_value(&reply).expect("a reply")["type"], "ack", "the concession was refused");
     for _ in 0..10 {
         actor.idle().await;
         tokio::task::yield_now().await;
@@ -1684,13 +1376,7 @@ async fn r1555000_above_every_bot_the_closest_free_grinder_in_the_gap_pairs() {
         seated(&app, &[&not_grinding, &busy, &at_the_gap, &past_the_gap]).await,
         vec![at_the_gap.clone()]
     );
-    let row = fake_lock(&app)
-        .await
-        .tables
-        .matches
-        .last()
-        .cloned()
-        .expect("a match");
+    let row = fake_lock(&app).await.tables.matches.last().cloned().expect("a match");
     let person_is_p1 = seat_coin_p1_first(&row.seed);
     let expected = if person_is_p1 {
         (person.clone(), at_the_gap.clone())
@@ -1729,24 +1415,8 @@ async fn r1555000_a_grinder_is_seated_in_its_widened_hours() {
     let app = app_with_bots(true).await;
     let (person, _) = new_person(&app, 1000.0).await;
     let schedule = Some(((hour_of(now_ms()) - 10).rem_euclid(24), 8));
-    let off = new_bot(
-        &app,
-        BotSpec {
-            rating: 1000.0,
-            schedule,
-            decks: true,
-        },
-    )
-    .await;
-    let widened = new_bot(
-        &app,
-        BotSpec {
-            rating: 1100.0,
-            schedule,
-            decks: true,
-        },
-    )
-    .await;
+    let off = new_bot(&app, BotSpec { rating: 1000.0, schedule, decks: true }).await;
+    let widened = new_bot(&app, BotSpec { rating: 1100.0, schedule, decks: true }).await;
     q!(app, bots_set_grinding(&widened, true));
     ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
     assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
@@ -1840,26 +1510,17 @@ async fn r1555000_an_empty_queue_starts_one_bot_match_for_the_lowest_grinder() {
     let high = grinder(&app, 1260.0).await;
     let closest = new_bot(&app, BotSpec::rated(1180.0)).await;
 
-    let started = kick_off_bot_match(&app, now_ms())
-        .await
-        .expect("a kickoff")
-        .expect("a match between two bots");
+    let started =
+        kick_off_bot_match(&app, now_ms()).await.expect("a kickoff").expect("a match between two bots");
     let row = match_row(&app, &started).await;
     let low_is_p1 = seat_coin_p1_first(&row.seed);
-    let expected = if low_is_p1 {
-        (low.clone(), closest.clone())
-    } else {
-        (closest.clone(), low.clone())
-    };
+    let expected = if low_is_p1 { (low.clone(), closest.clone()) } else { (closest.clone(), low.clone()) };
     assert_eq!(row.players, expected);
     assert_eq!(row.ranked, Some(true));
     assert_eq!(row.mode, Some(QueueMode::Bo1));
     assert_eq!(row.decks, (deck(1), deck(1)), "each plays its own deck");
     for id in [&low, &closest] {
-        assert_eq!(
-            bot_row(&app, id).await.in_match_id.as_deref(),
-            Some(started.as_str())
-        );
+        assert_eq!(bot_row(&app, id).await.in_match_id.as_deref(), Some(started.as_str()));
     }
     assert_eq!(bot_row(&app, &high).await.in_match_id, None);
 
@@ -1885,12 +1546,7 @@ async fn r1555000_a_bot_match_whose_start_fails_lets_both_bots_go() {
         assert_eq!(bot_row(&app, id).await.in_match_id, None, "{id} is free again");
     }
     assert!(matches(&app).await.is_empty(), "no match started");
-    assert!(
-        kick_off_bot_match(&app, now_ms())
-            .await
-            .expect("a kickoff")
-            .is_some()
-    );
+    assert!(kick_off_bot_match(&app, now_ms()).await.expect("a kickoff").is_some());
 }
 
 #[tokio::test(start_paused = true)]
@@ -1898,29 +1554,16 @@ async fn r1555000_no_bot_match_with_a_ticket_queued_or_grinding_off() {
     let app = app_with_bots(true).await;
     let one = new_bot(&app, BotSpec::rated(1200.0)).await;
     new_bot(&app, BotSpec::rated(1190.0)).await;
-    assert_eq!(
-        kick_off_bot_match(&app, now_ms()).await.expect("a kickoff"),
-        None,
-        "no bot grinds"
-    );
+    assert_eq!(kick_off_bot_match(&app, now_ms()).await.expect("a kickoff"), None, "no bot grinds");
 
     q!(app, bots_set_grinding(&one, true));
     let (person, _) = new_person(&app, 1000.0).await;
     let waiting = ticket(&app, &person, 1000.0, 0, "bo1").await;
-    assert_eq!(
-        kick_off_bot_match(&app, now_ms()).await.expect("a kickoff"),
-        None,
-        "someone is queued"
-    );
+    assert_eq!(kick_off_bot_match(&app, now_ms()).await.expect("a kickoff"), None, "someone is queued");
     assert!(matches(&app).await.is_empty());
 
     q!(app, tickets_cancel(&waiting.id, now_ms()));
-    assert!(
-        kick_off_bot_match(&app, now_ms())
-            .await
-            .expect("a kickoff")
-            .is_some()
-    );
+    assert!(kick_off_bot_match(&app, now_ms()).await.expect("a kickoff").is_some());
 }
 
 #[tokio::test(start_paused = true)]
@@ -1946,19 +1589,13 @@ async fn r1555000_a_bot_match_plays_with_no_person_and_rates_both_bots() {
     };
     let (winner_before, loser_before) = (before(&winner).await, before(&loser).await);
 
-    let started = kick_off_bot_match(&app, now_ms())
-        .await
-        .expect("a kickoff")
-        .expect("a match between two bots");
+    let started =
+        kick_off_bot_match(&app, now_ms()).await.expect("a kickoff").expect("a match between two bots");
     let row = match_row(&app, &started).await;
     let winner_is_p1 = row.players.0 == winner;
     assert_eq!(
         row.players,
-        if winner_is_p1 {
-            (winner.clone(), loser.clone())
-        } else {
-            (loser.clone(), winner.clone())
-        }
+        if winner_is_p1 { (winner.clone(), loser.clone()) } else { (loser.clone(), winner.clone()) }
     );
     let actor = app.matches.actor_for(&app, &started).await.expect("its actor");
     let mut mulliganed = [false, false];
@@ -2006,9 +1643,7 @@ async fn r1555000_a_bot_match_plays_with_no_person_and_rates_both_bots() {
     assert_eq!(rated.winner_side, Some(winner_side));
     for id in [&winner, &loser] {
         assert_eq!(
-            q!(app, ranked_rank(&season, id, Ladder::Constructed))
-                .expect("a season row")
-                .games,
+            q!(app, ranked_rank(&season, id, Ladder::Constructed)).expect("a season row").games,
             1,
             "{id}"
         );
@@ -2025,10 +1660,7 @@ async fn r1555000_a_bot_match_plays_with_no_person_and_rates_both_bots() {
     assert_eq!(games.len(), 1);
     let bots = q!(app, bots_list());
     for strength in 0..BOT_STRENGTHS.len() {
-        assert!(
-            reference_observations(&games, &bots, strength).is_empty(),
-            "strength {strength}"
-        );
+        assert!(reference_observations(&games, &bots, strength).is_empty(), "strength {strength}");
     }
     let (_, token) = new_person(&app, 1000.0).await;
     let (status, _, listed) = call(&app, "GET", "/api/leaderboard", Some(&token), Value::Null).await;
@@ -2051,47 +1683,26 @@ async fn r1555000_a_bot_match_waits_out_the_gap_and_the_grinder_s_recent_opponen
     let climbing = grinder(&app, 1200.0).await;
     let near = new_bot(&app, BotSpec::rated(1190.0)).await;
     let far = new_bot(&app, BotSpec::rated(1000.0)).await;
-    let first = kick_off_bot_match(&app, now_ms())
-        .await
-        .expect("a kickoff")
-        .expect("a match between two bots");
+    let first =
+        kick_off_bot_match(&app, now_ms()).await.expect("a kickoff").expect("a match between two bots");
     let first_row = match_row(&app, &first).await;
     let climbing_is_p1 = seat_coin_p1_first(&first_row.seed);
     assert_eq!(
         first_row.players,
-        if climbing_is_p1 {
-            (climbing.clone(), near.clone())
-        } else {
-            (near.clone(), climbing.clone())
-        }
+        if climbing_is_p1 { (climbing.clone(), near.clone()) } else { (near.clone(), climbing.clone()) }
     );
     end_bot_match(&app, &first, PlayerId::P2).await;
     let ended = q!(app, ranked_game(&first)).expect("the rated game").ended_at;
 
     let gap = BOT_VS_BOT_MIN_GAP_SECONDS * MS_PER_SECOND;
     assert_eq!(kick_off_bot_match(&app, now_ms()).await.expect("a kickoff"), None);
-    assert_eq!(
-        kick_off_bot_match(&app, ended + gap - 1)
-            .await
-            .expect("a kickoff"),
-        None
-    );
-    let second = kick_off_bot_match(&app, ended + gap)
-        .await
-        .expect("a kickoff")
-        .expect("a second match");
+    assert_eq!(kick_off_bot_match(&app, ended + gap - 1).await.expect("a kickoff"), None);
+    let second = kick_off_bot_match(&app, ended + gap).await.expect("a kickoff").expect("a second match");
     // The bot it just played is among its recent opponents: the next closest plays it, seated
     // by the new match seed's coin.
     let second_row = match_row(&app, &second).await;
     let climbing_is_p1 = seat_coin_p1_first(&second_row.seed);
-    assert_eq!(
-        second_row.players,
-        if climbing_is_p1 {
-            (climbing, far)
-        } else {
-            (far, climbing)
-        }
-    );
+    assert_eq!(second_row.players, if climbing_is_p1 { (climbing, far) } else { (far, climbing) });
 }
 
 /// R639000, R1555000: a seed on which both seats' bots plan to offer a rematch and to accept one.
@@ -2133,16 +1744,10 @@ async fn r1555000_two_bots_offer_each_other_no_rematch() {
     end_bot_match(&app, &match_id, PlayerId::P1).await;
 
     pass(BOT_REMATCH_LINGER_MAX_MS + BOT_REMATCH_DELAY_MAX_MS).await;
-    assert_eq!(
-        fake_lock(&app).await.tables.matches.len(),
-        1,
-        "no rematch was made"
-    );
+    assert_eq!(fake_lock(&app).await.tables.matches.len(), 1, "no rematch was made");
     let signals = serde_json::to_value(&fake_lock(&app).await.tables.match_signals).expect("the signals");
     assert!(
-        signals
-            .as_array()
-            .is_none_or(|rows| rows.iter().all(|row| row["rematchOffered"] != json!(true))),
+        signals.as_array().is_none_or(|rows| rows.iter().all(|row| row["rematchOffered"] != json!(true))),
         "{signals}"
     );
 }
@@ -2153,10 +1758,7 @@ async fn r1555000_a_person_queued_during_a_bot_match_meets_a_bot_outside_it() {
     let playing = grinder(&app, 1200.0).await;
     let opponent = new_bot(&app, BotSpec::rated(1190.0)).await;
     let outside = new_bot(&app, BotSpec::rated(1000.0)).await;
-    kick_off_bot_match(&app, now_ms())
-        .await
-        .expect("a kickoff")
-        .expect("a match between two bots");
+    kick_off_bot_match(&app, now_ms()).await.expect("a kickoff").expect("a match between two bots");
 
     // The match plays on once someone queues; they meet the bot it does not hold. Table order is
     // creation order: the kickoff first, then the fallback's.
@@ -2166,37 +1768,15 @@ async fn r1555000_a_person_queued_during_a_bot_match_meets_a_bot_outside_it() {
     let rows = fake_lock(&app).await.tables.matches.clone();
     assert_eq!(rows.len(), 2);
     // R1989000: each match seats its pair by its own seed's coin.
-    let kickoff_first = if seat_coin_p1_first(&rows[0].seed) {
-        &playing
-    } else {
-        &opponent
-    };
+    let kickoff_first = if seat_coin_p1_first(&rows[0].seed) { &playing } else { &opponent };
     assert_eq!(
         (&rows[0].players.0, &rows[0].players.1),
-        (
-            kickoff_first,
-            if kickoff_first == &playing {
-                &opponent
-            } else {
-                &playing
-            }
-        )
+        (kickoff_first, if kickoff_first == &playing { &opponent } else { &playing })
     );
-    let fallback_first = if seat_coin_p1_first(&rows[1].seed) {
-        &person
-    } else {
-        &outside
-    };
+    let fallback_first = if seat_coin_p1_first(&rows[1].seed) { &person } else { &outside };
     assert_eq!(
         (&rows[1].players.0, &rows[1].players.1),
-        (
-            fallback_first,
-            if fallback_first == &person {
-                &outside
-            } else {
-                &person
-            }
-        )
+        (fallback_first, if fallback_first == &person { &outside } else { &person })
     );
 }
 
@@ -2205,10 +1785,8 @@ async fn r1555000_a_bot_match_cut_off_by_a_restart_is_resumed() {
     let app = app_with_bots(true).await;
     grinder(&app, 1200.0).await;
     new_bot(&app, BotSpec::rated(1190.0)).await;
-    let started = kick_off_bot_match(&app, now_ms())
-        .await
-        .expect("a kickoff")
-        .expect("a match between two bots");
+    let started =
+        kick_off_bot_match(&app, now_ms()).await.expect("a kickoff").expect("a match between two bots");
     app.matches.stop(&started).await;
     assert!(!app.matches.has(&started), "PREMISE: the actor is gone");
 
@@ -2219,10 +1797,7 @@ async fn r1555000_a_bot_match_cut_off_by_a_restart_is_resumed() {
 
 fn bot_list_reads(calls: &std::sync::Mutex<Vec<String>>) -> usize {
     let calls = calls.lock().expect("call log");
-    calls
-        .iter()
-        .filter(|called| called.as_str() == "bots.list")
-        .count()
+    calls.iter().filter(|called| called.as_str() == "bots.list").count()
 }
 
 #[tokio::test(start_paused = true)]
@@ -2235,41 +1810,24 @@ async fn r1555000_a_sweep_that_stops_early_loads_no_bots() {
     new_bot(&app, BotSpec::rated(1000.0)).await;
 
     let calls = record_calls(&app).await;
-    assert_eq!(
-        kick_off_bot_match(&app, now_ms()).await.expect("a kickoff"),
-        None,
-        "no bot grinds"
-    );
+    assert_eq!(kick_off_bot_match(&app, now_ms()).await.expect("a kickoff"), None, "no bot grinds");
     assert_eq!(bot_list_reads(&calls), 0, "no bot grinds");
 
     q!(app, bots_set_grinding(&one, true));
     let (person, _) = new_person(&app, 1000.0).await;
     let waiting = ticket(&app, &person, 1000.0, 0, "bo1").await;
     let calls = record_calls(&app).await;
-    assert_eq!(
-        kick_off_bot_match(&app, now_ms()).await.expect("a kickoff"),
-        None,
-        "someone is queued"
-    );
+    assert_eq!(kick_off_bot_match(&app, now_ms()).await.expect("a kickoff"), None, "someone is queued");
     assert_eq!(bot_list_reads(&calls), 0, "someone is queued");
     q!(app, tickets_cancel(&waiting.id, now_ms()));
 
     let calls = record_calls(&app).await;
-    let started = kick_off_bot_match(&app, now_ms())
-        .await
-        .expect("a kickoff")
-        .expect("a match between two bots");
-    assert!(
-        bot_list_reads(&calls) > 0,
-        "PREMISE: a sweep that starts a match loads the bots"
-    );
+    let started =
+        kick_off_bot_match(&app, now_ms()).await.expect("a kickoff").expect("a match between two bots");
+    assert!(bot_list_reads(&calls) > 0, "PREMISE: a sweep that starts a match loads the bots");
 
     let calls = record_calls(&app).await;
-    assert_eq!(
-        kick_off_bot_match(&app, now_ms()).await.expect("a kickoff"),
-        None,
-        "a bot match is live"
-    );
+    assert_eq!(kick_off_bot_match(&app, now_ms()).await.expect("a kickoff"), None, "a bot match is live");
     assert_eq!(bot_list_reads(&calls), 0, "a bot match is live");
 
     end_bot_match(&app, &started, PlayerId::P2).await;
@@ -2277,9 +1835,7 @@ async fn r1555000_a_sweep_that_stops_early_loads_no_bots() {
     let gap = BOT_VS_BOT_MIN_GAP_SECONDS * MS_PER_SECOND;
     let calls = record_calls(&app).await;
     assert_eq!(
-        kick_off_bot_match(&app, ended + gap - 1)
-            .await
-            .expect("a kickoff"),
+        kick_off_bot_match(&app, ended + gap - 1).await.expect("a kickoff"),
         None,
         "the gap has not passed"
     );
@@ -2298,10 +1854,8 @@ async fn r1555000_a_cut_off_bot_match_is_resumed_with_a_ticket_open() {
     let app = app_with_bots(true).await;
     grinder(&app, 1200.0).await;
     new_bot(&app, BotSpec::rated(1190.0)).await;
-    let started = kick_off_bot_match(&app, now_ms())
-        .await
-        .expect("a kickoff")
-        .expect("a match between two bots");
+    let started =
+        kick_off_bot_match(&app, now_ms()).await.expect("a kickoff").expect("a match between two bots");
     app.matches.stop(&started).await;
     assert!(!app.matches.has(&started), "PREMISE: the actor is gone");
 
@@ -2316,16 +1870,9 @@ async fn r1555000_a_cut_off_bot_match_is_resumed_with_a_ticket_open() {
 
 async fn assert_no_bot_match(app: &App, bots: &[&str], why: &str) {
     assert!(matches(app).await.is_empty(), "{why}: no match");
-    assert!(
-        fake_lock(app).await.tables.reserved.is_empty(),
-        "{why}: no skeleton"
-    );
+    assert!(fake_lock(app).await.tables.reserved.is_empty(), "{why}: no skeleton");
     for id in bots {
-        assert_eq!(
-            bot_row(app, id).await.in_match_id,
-            None,
-            "{why}: {id} has no flag"
-        );
+        assert_eq!(bot_row(app, id).await.in_match_id, None, "{why}: {id} has no flag");
         assert_eq!(app.seats.of(id), None, "{why}: {id} holds no seat");
     }
 }
@@ -2335,26 +1882,16 @@ async fn r1523000_a_match_between_two_bots_holds_both_bots_seats_until_it_ends()
     let app = app_with_bots(true).await;
     let one = grinder(&app, 1200.0).await;
     let other = new_bot(&app, BotSpec::rated(1190.0)).await;
-    let started = kick_off_bot_match(&app, now_ms())
-        .await
-        .expect("a kickoff")
-        .expect("a match between two bots");
+    let started =
+        kick_off_bot_match(&app, now_ms()).await.expect("a kickoff").expect("a match between two bots");
     for id in [&one, &other] {
         assert_eq!(app.seats.of(id), Some(Seat::Match(started.clone())), "{id}");
     }
 
     end_bot_match(&app, &started, PlayerId::P2).await;
     for id in [&one, &other] {
-        assert_eq!(
-            bot_row(&app, id).await.in_match_id,
-            None,
-            "PREMISE: {id} was let go"
-        );
-        assert_eq!(
-            app.seats.of(id),
-            None,
-            "{id} leaves the ledger as its flag clears"
-        );
+        assert_eq!(bot_row(&app, id).await.in_match_id, None, "PREMISE: {id} was let go");
+        assert_eq!(app.seats.of(id), None, "{id} leaves the ledger as its flag clears");
     }
 }
 
@@ -2365,10 +1902,8 @@ async fn r1523000_a_bot_another_door_holds_or_an_old_epoch_starts_no_bot_match()
     let other = new_bot(&app, BotSpec::rated(1190.0)).await;
 
     // Another door holds the bot's seat, its claim still in flight: the kickoff's claim loses.
-    let rival = app
-        .seats
-        .reserve(&[&other], Seat::Match("rival-match".to_string()))
-        .expect("the rival's seat");
+    let rival =
+        app.seats.reserve(&[&other], Seat::Match("rival-match".to_string())).expect("the rival's seat");
     assert_eq!(kick_off_bot_match(&app, now_ms()).await.expect("a kickoff"), None);
     assert_eq!(app.seats.of(&one), None, "the grinder holds no seat");
     drop(rival);
@@ -2376,20 +1911,13 @@ async fn r1523000_a_bot_another_door_holds_or_an_old_epoch_starts_no_bot_match()
 
     // A newer server has booted: this one's claim is fenced, answers 503 and writes nothing.
     fake_lock(&app).await.tables.seat_epoch += 1;
-    let fenced = kick_off_bot_match(&app, now_ms())
-        .await
-        .expect_err("a fenced claim");
+    let fenced = kick_off_bot_match(&app, now_ms()).await.expect_err("a fenced claim");
     assert_eq!(fenced.code.as_str(), "unavailable", "{}", fenced.message);
     assert_no_bot_match(&app, &[&one, &other], "an old epoch").await;
 
     let epoch = fake_lock(&app).await.tables.seat_epoch;
     app.seats.set_epoch(epoch);
-    assert!(
-        kick_off_bot_match(&app, now_ms())
-            .await
-            .expect("a kickoff")
-            .is_some()
-    );
+    assert!(kick_off_bot_match(&app, now_ms()).await.expect("a kickoff").is_some());
 }
 
 // R1989000 — the match seed's coin seats the person and the bot
@@ -2424,9 +1952,7 @@ mod r1989000_the_seed_coin_seats_the_bot {
         seat: Option<&str>,
     ) -> (jackioh_server::db::store::MatchRow, String) {
         let (person, token) = new_person(app, 1000.0).await;
-        grant_entire_catalog(app, &person, None)
-            .await
-            .expect("a launch grant");
+        grant_entire_catalog(app, &person, None).await.expect("a launch grant");
         // R256: a saved deck's id is a UUID the client mints.
         let deck_id = uuid(NEXT_ID.fetch_add(1, Ordering::SeqCst) + 1);
         let now = now_ms();
@@ -2459,13 +1985,7 @@ mod r1989000_the_seed_coin_seats_the_bot {
         let (status, _, _) = call(app, "GET", "/api/queue/population", Some(&token), json!({})).await;
         assert_eq!(status, 200);
         assert_eq!(try_pair(app).await.expect("a sweep").made, 1);
-        let row = fake_lock(app)
-            .await
-            .tables
-            .matches
-            .last()
-            .cloned()
-            .expect("a match");
+        let row = fake_lock(app).await.tables.matches.last().cloned().expect("a match");
         (row, person)
     }
 
@@ -2481,27 +2001,18 @@ mod r1989000_the_seed_coin_seats_the_bot {
             let (row, person) = bot_pair_on(&app, &format!("coin-{index}"), seed, None).await;
             assert_eq!(row.seed, seed);
             let person_is_p1 = seat_coin_p1_first(seed);
-            let expected = if person_is_p1 {
-                (person.clone(), bot.clone())
-            } else {
-                (bot.clone(), person.clone())
-            };
+            let expected =
+                if person_is_p1 { (person.clone(), bot.clone()) } else { (bot.clone(), person.clone()) };
             assert_eq!(row.players, expected, "seed {seed}");
             seen_person_first |= person_is_p1;
             seen_bot_first |= !person_is_p1;
             let bot = new_bot(&app, BotSpec::rated(1000.0)).await;
             let (again, person) = bot_pair_on(&app, &format!("again-{index}"), seed, None).await;
-            let expected = if person_is_p1 {
-                (person.clone(), bot.clone())
-            } else {
-                (bot.clone(), person.clone())
-            };
+            let expected =
+                if person_is_p1 { (person.clone(), bot.clone()) } else { (bot.clone(), person.clone()) };
             assert_eq!(again.players, expected, "seed {seed} again");
         }
-        assert!(
-            seen_person_first && seen_bot_first,
-            "the fixed set must deal both seat orders"
-        );
+        assert!(seen_person_first && seen_bot_first, "the fixed set must deal both seat orders");
     }
 
     #[tokio::test(start_paused = true)]

@@ -32,11 +32,7 @@ async fn seeded(app: &Arc<App>, n: u32, base: &str, status: &str) -> Account {
         "usernamePrompted": true,
     }));
     let token = add_user(app, &user_id, &format!("{user_id}@example.test"), true);
-    Account {
-        id,
-        name: format!("{base}#{tag}"),
-        token,
-    }
+    Account { id, name: format!("{base}#{tag}"), token }
 }
 
 async fn read(app: &Arc<App>, who: &Account, path: &str) -> Value {
@@ -77,26 +73,15 @@ async fn status_of(app: &Arc<App>, viewer: &Account, friend: &Account) -> String
 }
 
 async fn challenge(app: &Arc<App>, from: &Account, to: &Account) {
-    let (status, body) = api(
-        app,
-        "POST",
-        "/api/challenges",
-        &from.token,
-        json!({ "mode": "random", "friendId": to.id }),
-    )
-    .await;
+    let (status, body) =
+        api(app, "POST", "/api/challenges", &from.token, json!({ "mode": "random", "friendId": to.id }))
+            .await;
     assert_eq!(status, 201, "{body}");
 }
 
 async fn chat(app: &Arc<App>, from: &Account, to: &Account) {
-    let (status, body) = api(
-        app,
-        "POST",
-        &format!("/api/chat/{}", to.id),
-        &from.token,
-        json!({ "body": "hi" }),
-    )
-    .await;
+    let (status, body) =
+        api(app, "POST", &format!("/api/chat/{}", to.id), &from.token, json!({ "body": "hi" })).await;
     assert_eq!(status, 201, "{body}");
 }
 
@@ -113,12 +98,7 @@ where
 }
 
 fn calls_to(calls: &std::sync::Mutex<Vec<String>>, method: &str) -> usize {
-    calls
-        .lock()
-        .expect("the call log")
-        .iter()
-        .filter(|called| *called == method)
-        .count()
+    calls.lock().expect("the call log").iter().filter(|called| *called == method).count()
 }
 
 mod r3210000_the_social_read {
@@ -169,23 +149,12 @@ mod r3210000_the_social_read {
         befriend(&app, &ada, &bea).await;
         challenge(&app, &bea, &ada).await;
         chat(&app, &bea, &ada).await;
-        let (status, body) = api(
-            &app,
-            "POST",
-            "/api/blocks",
-            &ada.token,
-            json!({ "profileId": bea.id }),
-        )
-        .await;
+        let (status, body) =
+            api(&app, "POST", "/api/blocks", &ada.token, json!({ "profileId": bea.id })).await;
         assert_eq!(status, 204, "{body}");
 
         for who in [&ada, &bea] {
-            assert_eq!(
-                read(&app, who, "/api/social").await,
-                two_reads(&app, who).await,
-                "{}",
-                who.name
-            );
+            assert_eq!(read(&app, who, "/api/social").await, two_reads(&app, who).await, "{}", who.name);
         }
         let adas = read(&app, &ada, "/api/social").await;
         assert_eq!(len(&adas["incoming"]), 0, "{adas}");
@@ -304,34 +273,16 @@ mod r3210000_presence_on_every_request {
         let ada = account(&app, 1, "Ada").await;
         let bea = account(&app, 2, "Bea").await;
         // The terms changed since Bea agreed: she holds no agreement to the version in force.
-        fake(&app)
-            .lock()
-            .await
-            .tables
-            .terms_acceptances
-            .retain(|row| row.profile_id != bea.id);
+        fake(&app).lock().await.tables.terms_acceptances.retain(|row| row.profile_id != bea.id);
         befriend(&app, &ada, &bea).await;
 
         read(&app, &bea, "/api/social").await;
         assert_eq!(status_of(&app, &ada, &bea).await, "offline");
-        assert!(
-            !fake(&app)
-                .lock()
-                .await
-                .tables
-                .social
-                .presence
-                .contains_key(&bea.id)
-        );
+        assert!(!fake(&app).lock().await.tables.social.presence.contains_key(&bea.id));
 
-        let (status, body) = api(
-            &app,
-            "POST",
-            "/api/account/consent",
-            &bea.token,
-            json!({ "termsVersion": TERMS_VERSION }),
-        )
-        .await;
+        let (status, body) =
+            api(&app, "POST", "/api/account/consent", &bea.token, json!({ "termsVersion": TERMS_VERSION }))
+                .await;
         assert_eq!(status, 200, "{body}");
         read(&app, &bea, "/api/social").await;
         assert_eq!(status_of(&app, &ada, &bea).await, "online");

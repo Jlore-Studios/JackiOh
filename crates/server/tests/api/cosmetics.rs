@@ -87,14 +87,8 @@ async fn r1313000_get_api_cosmetics_answers_the_callers_own_and_nobody_elses() {
         )
     );
     // A query naming another profile changes nothing: the profile is the verified token's.
-    let (status, _, body) = call(
-        &app,
-        "GET",
-        &format!("/api/cosmetics?profileId={other}"),
-        Some(TOKEN),
-        Value::Null,
-    )
-    .await;
+    let (status, _, body) =
+        call(&app, "GET", &format!("/api/cosmetics?profileId={other}"), Some(TOKEN), Value::Null).await;
     assert_eq!(status, 200);
     assert_eq!(body["cards"][0]["cosmeticId"], "full-art-mr-vanilla");
 }
@@ -106,10 +100,7 @@ async fn r1313000_get_api_cosmetics_refuses_a_signed_out_caller() {
     assert_eq!(status, 401, "{body}");
     // An active account that owns nothing past the starter cosmetics reads two empty lists, and a
     // pending one is turned away like every active route turns it.
-    assert_eq!(
-        get(&app, Some(TOKEN)).await,
-        (200, json!({ "cards": [], "account": [] }))
-    );
+    assert_eq!(get(&app, Some(TOKEN)).await, (200, json!({ "cards": [], "account": [] })));
     assert_eq!(get(&app, Some(PENDING_TOKEN)).await.0, 403);
 }
 

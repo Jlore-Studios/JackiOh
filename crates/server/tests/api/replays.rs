@@ -76,15 +76,7 @@ impl Played {
     fn state_at(&self, k: usize) -> GameState {
         let folded = fold(
             Pinned::default(),
-            &fold_args(
-                &self.seed,
-                &self.decks,
-                self.log[..k].to_vec(),
-                None,
-                None,
-                None,
-                None,
-            ),
+            &fold_args(&self.seed, &self.decks, self.log[..k].to_vec(), None, None, None, None),
         );
         assert!(folded.errors.is_empty(), "step {k}: {:?}", folded.errors);
         folded.state
@@ -127,12 +119,7 @@ fn played_game(seed: &str, max: usize) -> Played {
     install_test_cards();
     let decks = decks_that_open_on_the_mulligans(&real_pool(), seed);
     let (last, log) = play_out(begun_game(seed, decks.clone()), Vec::new(), max);
-    Played {
-        seed: seed.to_string(),
-        decks,
-        log,
-        last,
-    }
+    Played { seed: seed.to_string(), decks, log, last }
 }
 
 struct Finish<'a> {
@@ -214,16 +201,7 @@ fn result_row(finish: &Finish<'_>, played: &Played) -> ResultRow {
 
 async fn seed_finished(app: &Arc<App>, finish: Finish<'_>, played: &Played) {
     let created_at = finish.ended_at - DAY_MS / 24;
-    q!(
-        app,
-        matches_create(&match_row(
-            finish.id,
-            finish.players,
-            played,
-            created_at,
-            &finish.row
-        ))
-    );
+    q!(app, matches_create(&match_row(finish.id, finish.players, played, created_at, &finish.row)));
     let rows: Vec<MatchActionRow> = played
         .log
         .iter()
@@ -246,28 +224,12 @@ async fn seed_finished(app: &Arc<App>, finish: Finish<'_>, played: &Played) {
 async fn all_steps(app: &Arc<App>, match_id: &str, token: &str) -> Vec<Value> {
     let mut steps: Vec<Value> = Vec::new();
     loop {
-        let (status, body) = get(
-            app,
-            &format!("/api/replays/{match_id}?from={}", steps.len()),
-            token,
-        )
-        .await;
+        let (status, body) = get(app, &format!("/api/replays/{match_id}?from={}", steps.len()), token).await;
         assert_eq!(status, 200, "{body}");
         let keys: Vec<&String> = body.as_object().expect("an object").keys().collect();
         // R1834002, R1834003, R3976000: the seats' loadouts, the page's card picks and the seats' portraits
         // ride beside the steps.
-        assert_eq!(
-            keys,
-            vec![
-                "cardLoadouts",
-                "from",
-                "loadouts",
-                "matchId",
-                "portraits",
-                "steps",
-                "total"
-            ]
-        );
+        assert_eq!(keys, vec!["cardLoadouts", "from", "loadouts", "matchId", "portraits", "steps", "total"]);
         assert_eq!(body["matchId"], match_id);
         assert_eq!(body["from"], steps.len());
         let page = body["steps"].as_array().expect("steps").clone();
@@ -298,10 +260,7 @@ mod r768_the_steps {
     async fn r768_both_seats_steps_equal_view_for_after_a_fresh_fold_of_every_prefix() {
         let (app, tokens) = app_with_players().await;
         let played = played_game("replay-route-1", PLAYED_ACTIONS);
-        assert!(
-            played.steps() > 2 * REPLAY_PAGE_STEPS,
-            "the game spans three pages"
-        );
+        assert!(played.steps() > 2 * REPLAY_PAGE_STEPS, "the game spans three pages");
         seed_finished(&app, Finish::new("m-1", &played, now_ms()), &played).await;
 
         for (token, seat) in [(&tokens.a, PlayerId::P1), (&tokens.b, PlayerId::P2)] {
@@ -337,27 +296,13 @@ mod r768_the_steps {
         let mut state = begun_game(&seed, decks.clone());
         let mut log = Vec::new();
         for seat in [PlayerId::P1, PlayerId::P2] {
-            let keep = state.players[seat]
-                .hand
-                .iter()
-                .map(|card| card.id.clone())
-                .collect();
+            let keep = state.players[seat].hand.iter().map(|card| card.id.clone()).collect();
             state = act(&state, &mut log, seat, ActionBody::Mulligan { keep });
         }
         let card = hand_card(&state, PlayerId::P1, TEST_GLITCH_SWAP).expect("the swap in hand");
-        state = act(
-            &state,
-            &mut log,
-            PlayerId::P1,
-            from(json!({ "type": "play", "instanceId": card })),
-        );
+        state = act(&state, &mut log, PlayerId::P1, from(json!({ "type": "play", "instanceId": card })));
         let (last, log) = play_out(state, log, 5);
-        let played = Played {
-            seed,
-            decks,
-            log,
-            last,
-        };
+        let played = Played { seed, decks, log, last };
         assert_eq!(seat_played_by(&played.last, PlayerId::P1), PlayerId::P2);
         seed_finished(&app, Finish::new("m-glitch", &played, now_ms()), &played).await;
 
@@ -390,19 +335,13 @@ mod r768_the_steps {
         assert_eq!(status, 200, "{body}");
         assert_eq!(
             body["steps"],
-            json!([
-                step_of(&played, 3, PlayerId::P1),
-                step_of(&played, 4, PlayerId::P1)
-            ])
+            json!([step_of(&played, 3, PlayerId::P1), step_of(&played, 4, PlayerId::P1)])
         );
 
         let total = played.steps();
-        for query in [
-            "count=0".to_string(),
-            format!("from={total}"),
-            "from=x".to_string(),
-            "count=-1".to_string(),
-        ] {
+        for query in
+            ["count=0".to_string(), format!("from={total}"), "from=x".to_string(), "count=-1".to_string()]
+        {
             let (status, body) = get(&app, &format!("/api/replays/m-cap?{query}"), &tokens.a).await;
             assert_eq!(status, 400, "{query}: {body}");
         }
@@ -430,10 +369,7 @@ mod r768_the_refusals {
     async fn r768_refuses_an_open_or_live_match() {
         let (app, tokens) = app_with_players().await;
         let played = played_game("replay-route-4", 4);
-        q!(
-            app,
-            matches_create(&match_row("m-live", (A, B), &played, now_ms(), &json!({})))
-        );
+        q!(app, matches_create(&match_row("m-live", (A, B), &played, now_ms(), &json!({}))));
         let (status, body) = get(&app, "/api/replays/m-live", &tokens.a).await;
         assert_eq!(status, 409, "{body}");
         assert_eq!(error_code(&body), "conflict");
@@ -488,17 +424,11 @@ mod r768_the_refusals {
         // emptied (migration 0012); B begins in the winning seat for that case.
         let winner = played.last.result.as_ref().expect("a finished game").winner;
         assert_ne!(winner, Winner::Draw, "the game is conceded");
-        let (b_won, emptied) = if winner == Winner::P1 {
-            ((B, A), json!(["", A]))
-        } else {
-            ((A, B), json!([A, ""]))
-        };
+        let (b_won, emptied) =
+            if winner == Winner::P1 { ((B, A), json!(["", A])) } else { ((A, B), json!([A, ""])) };
         let cases: Vec<(Finish<'_>, Option<&str>)> = vec![
             (
-                Finish {
-                    hash: Some("not-the-hash".to_string()),
-                    ..Finish::new("m-bad-hash", &played, now)
-                },
+                Finish { hash: Some("not-the-hash".to_string()), ..Finish::new("m-bad-hash", &played, now) },
                 Some("rules_changed"),
             ),
             (
@@ -509,13 +439,7 @@ mod r768_the_refusals {
                 },
                 Some("rules_changed"),
             ),
-            (
-                Finish {
-                    hash: None,
-                    ..Finish::new("m-legacy", &played, now)
-                },
-                None,
-            ),
+            (Finish { hash: None, ..Finish::new("m-legacy", &played, now) }, None),
             (
                 Finish {
                     players: b_won,
@@ -535,11 +459,7 @@ mod r768_the_refusals {
         ];
         for (finish, refusal) in cases {
             let id = finish.id.to_string();
-            let home = if finish.players.0 == A {
-                PlayerId::P1
-            } else {
-                PlayerId::P2
-            };
+            let home = if finish.players.0 == A { PlayerId::P1 } else { PlayerId::P2 };
             seed_finished(&app, finish, &played).await;
             let (status, body) = get(&app, &format!("/api/replays/{id}"), &tokens.a).await;
             match refusal {
@@ -570,10 +490,7 @@ mod r768_the_list {
         seed_finished(&app, Finish::new("m-plain", &played, now - 4_000), &played).await;
         seed_finished(
             &app,
-            Finish {
-                row: json!({ "mode": "bo1" }),
-                ..Finish::new("m-bo1", &played, now - 3_000)
-            },
+            Finish { row: json!({ "mode": "bo1" }), ..Finish::new("m-bo1", &played, now - 3_000) },
             &played,
         )
         .await;
@@ -596,19 +513,9 @@ mod r768_the_list {
             &played,
         )
         .await;
-        q!(
-            app,
-            matches_create(&match_row("m-live", (A, B), &played, now, &json!({})))
-        );
-        seed_finished(
-            &app,
-            Finish {
-                players: (B, C),
-                ..Finish::new("m-others", &played, now)
-            },
-            &played,
-        )
-        .await;
+        q!(app, matches_create(&match_row("m-live", (A, B), &played, now, &json!({}))));
+        seed_finished(&app, Finish { players: (B, C), ..Finish::new("m-others", &played, now) }, &played)
+            .await;
 
         // The list folds nothing: it says `rules_changed` once an opening has found it.
         let (status, opened) = get(&app, "/api/replays/m-bad-hash", &tokens.a).await;
@@ -644,13 +551,7 @@ mod r768_the_list {
                 "opponent": { "profileId": B, "username": B_NAME },
             })
         };
-        let mut bad_hash = entry(
-            "m-bad-hash",
-            now - 1_000,
-            "p1",
-            Value::Null,
-            ["vanilla", "vanilla"],
-        );
+        let mut bad_hash = entry("m-bad-hash", now - 1_000, "p1", Value::Null, ["vanilla", "vanilla"]);
         bad_hash["unavailable"] = json!("rules_changed");
         assert_eq!(
             body["replays"],
@@ -667,10 +568,7 @@ mod r768_the_list {
 
         let (_, others) = get(&app, "/api/replays", &tokens.c).await;
         assert_eq!(others["replays"][0]["matchId"], "m-others");
-        assert_eq!(
-            others["replays"][0]["opponent"],
-            json!({ "profileId": B, "username": B_NAME })
-        );
+        assert_eq!(others["replays"][0]["opponent"], json!({ "profileId": B, "username": B_NAME }));
 
         // R1436: the username is read as the list is, so a rename shows on past games too.
         {
@@ -746,18 +644,12 @@ mod r768_the_list {
         assert_eq!(first["replays"][0]["unavailable"], "earlier_patch");
         assert_eq!(first["nextOffset"], json!(REPLAY_LIST_PAGE));
 
-        let (status, second) = get(
-            &app,
-            &format!("/api/replays?offset={REPLAY_LIST_PAGE}"),
-            &tokens.a,
-        )
-        .await;
+        let (status, second) = get(&app, &format!("/api/replays?offset={REPLAY_LIST_PAGE}"), &tokens.a).await;
         assert_eq!(status, 200, "{second}");
         assert_eq!(
-            second["replays"].as_array().map(|entries| entries
-                .iter()
-                .map(|entry| entry["matchId"].clone())
-                .collect::<Vec<_>>()),
+            second["replays"]
+                .as_array()
+                .map(|entries| entries.iter().map(|entry| entry["matchId"].clone()).collect::<Vec<_>>()),
             Some(vec![json!(format!("m-page-{REPLAY_LIST_PAGE:02}"))])
         );
         assert!(second["nextOffset"].is_null());
@@ -788,24 +680,13 @@ mod r768_the_list {
                 json!({ "players": [A, ""], "winnerProfileId": null, "reason": "won-by-effect" }),
                 "loss",
             ),
-            (
-                "m-alt-draw",
-                json!({ "winnerProfileId": null, "reason": "alt-win" }),
-                "draw",
-            ),
-            (
-                "m-turn-cap",
-                json!({ "winnerProfileId": null, "reason": "turn-cap" }),
-                "draw",
-            ),
+            ("m-alt-draw", json!({ "winnerProfileId": null, "reason": "alt-win" }), "draw"),
+            ("m-turn-cap", json!({ "winnerProfileId": null, "reason": "turn-cap" }), "draw"),
         ];
         for (n, (id, result, _)) in cases.iter().enumerate() {
             seed_finished(
                 &app,
-                Finish {
-                    result: result.clone(),
-                    ..Finish::new(id, &played, now - n as i64)
-                },
+                Finish { result: result.clone(), ..Finish::new(id, &played, now - n as i64) },
                 &played,
             )
             .await;
@@ -816,12 +697,7 @@ mod r768_the_list {
             .as_array()
             .expect("replays")
             .iter()
-            .map(|entry| {
-                (
-                    entry["matchId"].as_str().unwrap_or(""),
-                    entry["result"].as_str().unwrap_or(""),
-                )
-            })
+            .map(|entry| (entry["matchId"].as_str().unwrap_or(""), entry["result"].as_str().unwrap_or("")))
             .collect();
         let expected: Vec<(&str, &str)> = cases.iter().map(|(id, _, result)| (*id, *result)).collect();
         assert_eq!(listed, expected);
@@ -862,10 +738,7 @@ mod r768_the_list {
 
         fake_lock(&app).await.on_call = None;
 
-        assert_eq!(
-            first, second,
-            "the page costs the same calls however many rows it holds"
-        );
+        assert_eq!(first, second, "the page costs the same calls however many rows it holds");
         // `profiles.getByUserId` is the request's own sign-in, not the page.
         assert_eq!(
             first,
@@ -888,14 +761,8 @@ mod r768_bounded_cost {
             let (status, body) = get(&app, "/api/replays", &tokens.a).await;
             assert_eq!(status, 200, "request {n}: {body}");
         }
-        let (status, headers, body) = call(
-            &app,
-            "GET",
-            "/api/replays/no-such-match",
-            Some(&tokens.a),
-            Value::Null,
-        )
-        .await;
+        let (status, headers, body) =
+            call(&app, "GET", "/api/replays/no-such-match", Some(&tokens.a), Value::Null).await;
         assert_eq!(status, 429, "{body}");
         assert_eq!(error_code(&body), "rate_limited");
         assert!(headers.contains_key("retry-after"));
@@ -903,9 +770,7 @@ mod r768_bounded_cost {
     }
 
     fn refused() -> Arc<ReplayOpen> {
-        Arc::new(ReplayOpen::Refused {
-            reason: ReplayRefusal::EarlierPatch,
-        })
+        Arc::new(ReplayOpen::Refused { reason: ReplayRefusal::EarlierPatch })
     }
 
     #[test]
@@ -977,12 +842,7 @@ mod r767000_the_versions {
             let seat = seat_to_act(&state).expect("a seat to act");
             state = act(&state, &mut log, seat, ActionBody::Concede);
         }
-        Played {
-            seed: seed.to_string(),
-            decks,
-            log,
-            last: state,
-        }
+        Played { seed: seed.to_string(), decks, log, last: state }
     }
 
     fn patched_unit(played: &Played, catalog: &CardDefs) -> Option<CardDefs> {
@@ -1007,11 +867,8 @@ mod r767000_the_versions {
             let Some(patched) = patched_unit(&played, &original) else {
                 continue;
             };
-            let shown = [PlayerId::P1, PlayerId::P2].map(|seat| {
-                (0..played.steps())
-                    .map(|k| step_of(&played, k, seat))
-                    .collect::<Vec<_>>()
-            });
+            let shown = [PlayerId::P1, PlayerId::P2]
+                .map(|seat| (0..played.steps()).map(|k| step_of(&played, k, seat)).collect::<Vec<_>>());
             // It shipped with the table the game was played with (R1266000).
             register_shipped(vec![
                 ShippedCatalog::new(PLAYED_ON, original, IndexMap::new())
@@ -1020,15 +877,7 @@ mod r767000_the_versions {
             register_catalog_as(patched, "test");
             let refolded = fold(
                 Pinned::default(),
-                &fold_args(
-                    &played.seed,
-                    &played.decks,
-                    played.log.clone(),
-                    None,
-                    None,
-                    None,
-                    None,
-                ),
+                &fold_args(&played.seed, &played.decks, played.log.clone(), None, None, None, None),
             );
             if hash_state(&refolded.state) != hash_state(&played.last) {
                 return (played, shown);
@@ -1095,12 +944,8 @@ mod off_the_runtime {
         let seed = (0..SEED_SEARCH)
             .map(|k| format!("replay-gate-{k}"))
             .find(|seed| {
-                hand_card(
-                    &past_the_mulligans(&begun_game(seed, decks.clone())),
-                    PlayerId::P1,
-                    TEST_FOLD_GATE,
-                )
-                .is_some()
+                hand_card(&past_the_mulligans(&begun_game(seed, decks.clone())), PlayerId::P1, TEST_FOLD_GATE)
+                    .is_some()
             })
             .expect("a seed that deals the gate to p1");
         let mut state = begun_game(&seed, decks.clone());
@@ -1110,19 +955,9 @@ mod off_the_runtime {
             state = act(&state, &mut log, seat, keep.body);
         }
         let card = hand_card(&state, PlayerId::P1, TEST_FOLD_GATE).expect("the gate in hand");
-        state = act(
-            &state,
-            &mut log,
-            PlayerId::P1,
-            from(json!({ "type": "play", "instanceId": card })),
-        );
+        state = act(&state, &mut log, PlayerId::P1, from(json!({ "type": "play", "instanceId": card })));
         let (last, log) = play_out(state, log, GATE_ACTIONS);
-        Played {
-            seed,
-            decks,
-            log,
-            last,
-        }
+        Played { seed, decks, log, last }
     }
 
     #[tokio::test]
@@ -1214,9 +1049,8 @@ mod r3500000_the_fold_cap {
 
     async fn counting_app() -> (Arc<App>, Tokens) {
         let (mut app, tokens) = app_with_players().await;
-        Arc::get_mut(&mut app)
-            .expect("the test app has no second handle yet")
-            .engine_thread = counting_thread;
+        Arc::get_mut(&mut app).expect("the test app has no second handle yet").engine_thread =
+            counting_thread;
         (app, tokens)
     }
 
@@ -1227,26 +1061,14 @@ mod r3500000_the_fold_cap {
         let (app, tokens) = counting_app().await;
         let played = played_game("replay-folds-1", PLAYED_ACTIONS);
         for n in 0..BURST {
-            seed_finished(
-                &app,
-                Finish::new(&format!("m-fold-{n}"), &played, now_ms()),
-                &played,
-            )
-            .await;
+            seed_finished(&app, Finish::new(&format!("m-fold-{n}"), &played, now_ms()), &played).await;
         }
 
         let opens: Vec<_> = (0..BURST)
             .map(|n| {
                 let (app, token) = (Arc::clone(&app), tokens.a.clone());
                 tokio::spawn(async move {
-                    call(
-                        &app,
-                        "GET",
-                        &format!("/api/replays/m-fold-{n}"),
-                        Some(&token),
-                        Value::Null,
-                    )
-                    .await
+                    call(&app, "GET", &format!("/api/replays/m-fold-{n}"), Some(&token), Value::Null).await
                 })
             })
             .collect();
@@ -1268,10 +1090,7 @@ mod r3500000_the_fold_cap {
         assert!(opened >= 2, "{opened} of {BURST} opens were answered");
         assert_eq!(STARTED.load(Ordering::SeqCst), opened);
         let peak = PEAK.load(Ordering::SeqCst);
-        assert!(
-            (1..=REPLAY_FOLDS_RUNNING_MAX).contains(&peak),
-            "{peak} folds ran at once"
-        );
+        assert!((1..=REPLAY_FOLDS_RUNNING_MAX).contains(&peak), "{peak} folds ran at once");
         assert_eq!(RUNNING.load(Ordering::SeqCst), 0);
     }
 
@@ -1307,21 +1126,12 @@ mod r3500000_the_fold_cap {
             .expect("the permits are free");
 
         let started = tokio::time::Instant::now();
-        let (status, headers, body) = call(
-            &app,
-            "GET",
-            "/api/replays/m-fold-wait",
-            Some(&tokens.a),
-            Value::Null,
-        )
-        .await;
+        let (status, headers, body) =
+            call(&app, "GET", "/api/replays/m-fold-wait", Some(&tokens.a), Value::Null).await;
         assert_eq!(status, 429, "{body}");
         assert_eq!(error_code(&body), "rate_limited");
         assert_eq!(body["error"]["message"], REPLAY_BUSY_MESSAGE);
-        assert_eq!(
-            body["error"]["details"]["retryAfterMs"],
-            REPLAY_FOLD_RETRY_AFTER_MS
-        );
+        assert_eq!(body["error"]["details"]["retryAfterMs"], REPLAY_FOLD_RETRY_AFTER_MS);
         assert!(headers.contains_key("retry-after"));
         assert!(started.elapsed() >= Duration::from_millis(REPLAY_FOLD_WAIT_MS));
         assert_eq!(STARTED.load(Ordering::SeqCst), 0);
@@ -1477,12 +1287,7 @@ mod r3976000_a_replays_pages_carry_the_portraits {
             assert!(pages > 1, "the replay spans more than one page");
         }
 
-        seed_finished(
-            &app,
-            Finish::new("replay-unportrayed", &played, now_ms()),
-            &played,
-        )
-        .await;
+        seed_finished(&app, Finish::new("replay-unportrayed", &played, now_ms()), &played).await;
         let (status, body) = get(&app, "/api/replays/replay-unportrayed?from=0", &tokens.a).await;
         assert_eq!(status, 200, "{body}");
         assert_eq!(body["portraits"], json!({ "p1": "vanilla", "p2": "vanilla" }));

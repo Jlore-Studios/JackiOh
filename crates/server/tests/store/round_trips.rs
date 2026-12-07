@@ -84,12 +84,7 @@ impl Proxy {
                 });
             }
         });
-        Proxy {
-            port,
-            opened,
-            ready,
-            accepting,
-        }
+        Proxy { port, opened, ready, accepting }
     }
 
     /// The database's options through the proxy, TLS off so the stream is framed from its first byte.
@@ -145,11 +140,7 @@ async fn settle(pool: &PgPool) {
         }
         tokio::time::sleep(Duration::from_millis(SETTLE_POLL_MS)).await;
     }
-    panic!(
-        "the pool never settled: {} idle of {}",
-        pool.num_idle(),
-        pool.size()
-    );
+    panic!("the pool never settled: {} idle of {}", pool.num_idle(), pool.size());
 }
 
 async fn admin(url: &str) -> PgPool {
@@ -171,11 +162,7 @@ fn store_pool(proxy: &Proxy, url: &str) -> PgPool {
 }
 
 async fn app_over(pool: &PgPool) -> Arc<jackioh_server::app::App> {
-    test_app_with(TestAppOptions {
-        db: Some(Db::Pg(pool.clone())),
-        ..TestAppOptions::default()
-    })
-    .await
+    test_app_with(TestAppOptions { db: Some(Db::Pg(pool.clone())), ..TestAppOptions::default() }).await
 }
 
 /// An active account the fixture auth signs in: its auth user, profile and bearer token.
@@ -187,10 +174,7 @@ async fn active_user(admin: &PgPool, app: &jackioh_server::app::App) -> (String,
             .fetch_one(admin)
             .await
             .expect("insert the auth user");
-    let id = row
-        .try_get::<uuid::Uuid, _>("id")
-        .expect("the auth user's id")
-        .to_string();
+    let id = row.try_get::<uuid::Uuid, _>("id").expect("the auth user's id").to_string();
     sqlx::query("update public.profiles set status = 'active' where id = $1::uuid")
         .bind(&id)
         .execute(admin)
@@ -216,14 +200,9 @@ async fn get(app: &Arc<jackioh_server::app::App>, path: &str, token: &str) -> (u
         .await
         .unwrap_or_else(|error: std::convert::Infallible| match error {});
     let status = response.status().as_u16();
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-        .await
-        .expect("a response body");
-    let body = if bytes.is_empty() {
-        Value::Null
-    } else {
-        serde_json::from_slice(&bytes).unwrap_or(Value::Null)
-    };
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("a response body");
+    let body =
+        if bytes.is_empty() { Value::Null } else { serde_json::from_slice(&bytes).unwrap_or(Value::Null) };
     (status, body)
 }
 
@@ -263,12 +242,8 @@ async fn pins_a_two_method_transaction() {
         settle(&pool).await;
         let ready = proxy.ready();
         let mut tx = app.db.begin(Some(&profile_id)).await.expect("begin");
-        tx.profiles_get_by_id(&profile_id)
-            .await
-            .expect("profiles_get_by_id");
-        tx.player_settings_get(&profile_id)
-            .await
-            .expect("player_settings_get");
+        tx.profiles_get_by_id(&profile_id).await.expect("profiles_get_by_id");
+        tx.player_settings_get(&profile_id).await.expect("player_settings_get");
         tx.commit().await.expect("commit");
         settle(&pool).await;
         counted.push(proxy.ready() - ready);
@@ -290,22 +265,14 @@ async fn pings_a_connection_idle_past_the_threshold_and_not_one_checked_out_at_o
 
     let ready = proxy.ready();
     let conn = pool.acquire().await.expect("checked out at once");
-    assert_eq!(
-        proxy.ready() - ready,
-        0,
-        "a connection idle under the threshold is not pinged"
-    );
+    assert_eq!(proxy.ready() - ready, 0, "a connection idle under the threshold is not pinged");
     drop(conn);
     settle(&pool).await;
 
     tokio::time::sleep(threshold * 2).await;
     let ready = proxy.ready();
     let conn = pool.acquire().await.expect("checked out after idling");
-    assert_eq!(
-        proxy.ready() - ready,
-        1,
-        "a connection idle past the threshold is pinged"
-    );
+    assert_eq!(proxy.ready() - ready, 1, "a connection idle past the threshold is pinged");
     drop(conn);
     settle(&pool).await;
     assert_eq!(proxy.opened(), 1, "the same connection throughout");
@@ -384,10 +351,7 @@ end $$";
 async fn a_begin_whose_session_statement_fails_leaves_its_connection_out_of_any_transaction() {
     let Some(url) = database_url() else { return };
     let superuser = PgPool::connect(&url).await.expect("the superuser connection");
-    sqlx::raw_sql(OUTSIDER_SETUP)
-        .execute(&superuser)
-        .await
-        .expect("the outsider role");
+    sqlx::raw_sql(OUTSIDER_SETUP).execute(&superuser).await.expect("the outsider role");
     superuser.close().await;
     let options = PgConnectOptions::from_str(&url)
         .expect("DATABASE_URL parses")
@@ -395,10 +359,8 @@ async fn a_begin_whose_session_statement_fails_leaves_its_connection_out_of_any_
         .password(OUTSIDER_PASSWORD);
     let pool = pg::pool_options(1, ping_after_idle()).connect_lazy_with(options);
     let backend = |row: &sqlx::postgres::PgRow| row.try_get::<i32, _>("pid").expect("pid");
-    let before = sqlx::query("select pg_backend_pid() as pid")
-        .fetch_one(&pool)
-        .await
-        .expect("the outsider connects");
+    let before =
+        sqlx::query("select pg_backend_pid() as pid").fetch_one(&pool).await.expect("the outsider connects");
     let before = backend(&before);
     settle(&pool).await;
 

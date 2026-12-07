@@ -25,10 +25,7 @@ const SKIPPED: &[&str] = &["db/fake.rs"];
 /// A file's suffix and a substring of a line it may hold: a comparison of a name that holds no secret.
 const ALLOWED: &[(&str, &str)] = &[
     // An FNV-1a checksum of the server's own stored row (`actor/checkpoint.rs`), kept to see a torn write.
-    (
-        "actor/checkpoint.rs",
-        "fnv1a32_utf16(&checkpoint.body) != checkpoint.body_hash",
-    ),
+    ("actor/checkpoint.rs", "fnv1a32_utf16(&checkpoint.body) != checkpoint.body_hash"),
 ];
 
 fn compares(line: &str, name: &str) -> bool {
@@ -55,16 +52,10 @@ fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
 
 #[test]
 fn the_scan_finds_a_comparison_and_passes_a_constant_time_one() {
-    assert!(compares(
-        "if row.route != request.route || row.body_hash != request.body_hash {",
-        "body_hash"
-    ));
+    assert!(compares("if row.route != request.route || row.body_hash != request.body_hash {", "body_hash"));
     assert!(compares("if x == &row.body_hash {", "body_hash"));
     assert!(compares("a.code_hash == b", "code_hash"));
-    assert!(!compares(
-        "if !constant_time_eq(&row.body_hash, &request.body_hash) {",
-        "body_hash"
-    ));
+    assert!(!compares("if !constant_time_eq(&row.body_hash, &request.body_hash) {", "body_hash"));
     assert!(!compares("row.body_hash.len() == 64", "body_hash"));
 }
 
@@ -73,19 +64,11 @@ fn no_secret_in_the_server_is_compared_with_an_equality_operator() {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut files = Vec::new();
     rust_files(&source, &mut files);
-    assert!(
-        files.len() > 50,
-        "read {} files under {}",
-        files.len(),
-        source.display()
-    );
+    assert!(files.len() > 50, "read {} files under {}", files.len(), source.display());
     let mut found = Vec::new();
     for file in &files {
-        let relative = file
-            .strip_prefix(&source)
-            .expect("a file under src")
-            .to_string_lossy()
-            .replace('\\', "/");
+        let relative =
+            file.strip_prefix(&source).expect("a file under src").to_string_lossy().replace('\\', "/");
         if SKIPPED.iter().any(|skipped| relative.ends_with(skipped)) {
             continue;
         }
@@ -95,9 +78,8 @@ fn no_secret_in_the_server_is_compared_with_an_equality_operator() {
             if line.starts_with("//") {
                 continue;
             }
-            let allowed = ALLOWED
-                .iter()
-                .any(|(suffix, part)| relative.ends_with(suffix) && line.contains(part));
+            let allowed =
+                ALLOWED.iter().any(|(suffix, part)| relative.ends_with(suffix) && line.contains(part));
             if !allowed && SECRET_NAMES.iter().any(|name| compares(line, name)) {
                 found.push(format!("{relative}:{}: {line}", index + 1));
             }

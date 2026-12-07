@@ -42,11 +42,8 @@ const WAIT_STEP_MS: u64 = 250;
 
 fn decks() -> (Vec<String>, Vec<String>) {
     jackioh_cards::register_all();
-    let pool: Vec<String> = jackioh_cards::CATALOG
-        .values()
-        .filter(|def| !def.token)
-        .map(|def| def.id.clone())
-        .collect();
+    let pool: Vec<String> =
+        jackioh_cards::CATALOG.values().filter(|def| !def.token).map(|def| def.id.clone()).collect();
     let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");
     (pool[..size].to_vec(), pool[size..size * 2].to_vec())
 }
@@ -84,13 +81,7 @@ async fn bot_match_with(
     let socket = create_fake_socket();
     actor.attach(person, socket.socket());
     actor.idle().await;
-    BotMatch {
-        app,
-        actor,
-        socket,
-        person,
-        seed: seed.to_string(),
-    }
+    BotMatch { app, actor, socket, person, seed: seed.to_string() }
 }
 
 async fn unopened_bot_match(
@@ -113,15 +104,8 @@ async fn started_bot_match(
     extra: &[&str],
     dressed: bool,
 ) -> (Arc<App>, MatchActor) {
-    let app = test_app_with(TestAppOptions {
-        skip_fixtures: true,
-        ..TestAppOptions::default()
-    })
-    .await;
-    fake(&app)
-        .lock()
-        .await
-        .seed_profile(json!({ "id": PERSON, "rating": 1000 }));
+    let app = test_app_with(TestAppOptions { skip_fixtures: true, ..TestAppOptions::default() }).await;
+    fake(&app).lock().await.seed_profile(json!({ "id": PERSON, "rating": 1000 }));
     let bot: NewBot = from(json!({
         "profileId": BOT,
         // The strongest row: R747000's weaker rows hand some decisions to the skill miss, and these
@@ -148,25 +132,15 @@ async fn started_bot_match(
     let seat = |profile: &str, player: PlayerId, deck: &[String]| {
         let mut seat = json!({ "profileId": profile, "player": player.as_str(), "deck": deck });
         if dressed {
-            let back = if profile == BOT {
-                "card-back-lacquer"
-            } else {
-                "card-back-starfield"
-            };
+            let back = if profile == BOT { "card-back-lacquer" } else { "card-back-starfield" };
             seat["deckSlots"] = json!({ "cardBack": back });
         }
         seat
     };
     let seats = if person == PlayerId::P1 {
-        [
-            seat(PERSON, PlayerId::P1, &person_deck),
-            seat(BOT, PlayerId::P2, &bot_deck),
-        ]
+        [seat(PERSON, PlayerId::P1, &person_deck), seat(BOT, PlayerId::P2, &bot_deck)]
     } else {
-        [
-            seat(BOT, PlayerId::P1, &bot_deck),
-            seat(PERSON, PlayerId::P2, &person_deck),
-        ]
+        [seat(BOT, PlayerId::P1, &bot_deck), seat(PERSON, PlayerId::P2, &person_deck)]
     };
     app.matches
         .start(
@@ -181,11 +155,7 @@ async fn started_bot_match(
         )
         .await
         .expect("the registry starts the match");
-    let actor = app
-        .matches
-        .actor_for(&app, MATCH_ID)
-        .await
-        .expect("the match's actor");
+    let actor = app.matches.actor_for(&app, MATCH_ID).await.expect("the match's actor");
     (app, actor)
 }
 
@@ -193,10 +163,7 @@ async fn dress(app: &App, person_deck: &[String], bot_deck: &[String]) {
     let entries = |deck: &[String], border: &str| -> Value {
         let cards: std::collections::BTreeSet<&String> = deck.iter().collect();
         json!(
-            cards
-                .into_iter()
-                .map(|card| json!({ "cardId": card, "border": border }))
-                .collect::<Vec<Value>>()
+            cards.into_iter().map(|card| json!({ "cardId": card, "border": border })).collect::<Vec<Value>>()
         )
     };
     let cosmetics: BotCosmetics = from(json!({
@@ -206,9 +173,7 @@ async fn dress(app: &App, person_deck: &[String], bot_deck: &[String]) {
         "drawnAt": now_ms(),
     }));
     let mut tx = app.db.begin(None).await.expect("a store transaction");
-    tx.bots_set_cosmetics(BOT, &cosmetics)
-        .await
-        .expect("bots.setCosmetics");
+    tx.bots_set_cosmetics(BOT, &cosmetics).await.expect("bots.setCosmetics");
     let settings: PlayerSettingsMergeInput = from(json!({
         "profileId": PERSON,
         "groups": { "cosmetics": { "at": 1, "values": { "table": "table-wood", "foil": "foil-holo-sweep" } } },
@@ -218,13 +183,9 @@ async fn dress(app: &App, person_deck: &[String], bot_deck: &[String]) {
         max_groups: i64::try_from(PLAYER_SETTINGS_GROUPS_MAX).expect("a cap"),
         max_bytes: i64::try_from(PLAYER_SETTINGS_BYTES_MAX).expect("a cap"),
     };
-    tx.player_settings_merge(&settings, &limits)
-        .await
-        .expect("playerSettings.merge");
+    tx.player_settings_merge(&settings, &limits).await.expect("playerSettings.merge");
     let picks: Vec<CardPicks> = from(entries(person_deck, "border-circuit"));
-    tx.economy_card_picks_upload(PERSON, &picks, 1)
-        .await
-        .expect("economy.cardPicks.upload");
+    tx.economy_card_picks_upload(PERSON, &picks, 1).await.expect("economy.cardPicks.upload");
     tx.commit().await.expect("commit");
 }
 
@@ -268,28 +229,15 @@ async fn person_mulligans(m: &BotMatch) {
         .collect();
     let reply = m
         .actor
-        .submit(
-            m.person,
-            "person-keep".to_string(),
-            from(json!({ "type": "mulligan", "keep": keep })),
-        )
+        .submit(m.person, "person-keep".to_string(), from(json!({ "type": "mulligan", "keep": keep })))
         .await;
-    assert_eq!(
-        to_json(&reply)["type"],
-        "ack",
-        "the person's mulligan was refused"
-    );
+    assert_eq!(to_json(&reply)["type"], "ack", "the person's mulligan was refused");
 }
 
 async fn submit(m: &BotMatch, nonce: &str, body: Value) {
     let body: ActionBody = from(body);
     let reply = m.actor.submit(m.person, nonce.to_string(), body).await;
-    assert_eq!(
-        to_json(&reply)["type"],
-        "ack",
-        "{nonce} was refused: {}",
-        to_json(&reply)
-    );
+    assert_eq!(to_json(&reply)["type"], "ack", "{nonce} was refused: {}", to_json(&reply));
 }
 
 async fn to_the_persons_turn(m: &BotMatch) {
@@ -326,14 +274,8 @@ async fn r1452_bot_mulligans_and_plays_without_a_socket() {
     let log = log_of(&m.app).await;
     let bot = m.bot().as_str().to_string();
     let bots: Vec<&(String, String, String)> = log.iter().filter(|(seat, _, _)| *seat == bot).collect();
-    assert!(
-        bots.iter().any(|(_, _, kind)| kind == "mulligan"),
-        "the bot kept a hand: {log:?}"
-    );
-    assert!(
-        bots.iter().any(|(_, _, kind)| kind != "mulligan"),
-        "the bot moved in its turn: {log:?}"
-    );
+    assert!(bots.iter().any(|(_, _, kind)| kind == "mulligan"), "the bot kept a hand: {log:?}");
+    assert!(bots.iter().any(|(_, _, kind)| kind != "mulligan"), "the bot moved in its turn: {log:?}");
     for (seat, nonce, _) in &log {
         assert_eq!(bot_nonce(nonce), *seat == bot, "{seat} {nonce}");
     }
@@ -366,9 +308,7 @@ async fn r1452_a_move_whose_write_failed_is_decided_again_not_traded_for_the_fal
     for _ in 0..WAIT_STEPS {
         m.actor.idle().await;
         if refused.load(Ordering::SeqCst)
-            && log_of(&app).await[before..]
-                .iter()
-                .any(|(seat, nonce, _)| *seat == bot && bot_nonce(nonce))
+            && log_of(&app).await[before..].iter().any(|(seat, nonce, _)| *seat == bot && bot_nonce(nonce))
         {
             break;
         }
@@ -376,15 +316,10 @@ async fn r1452_a_move_whose_write_failed_is_decided_again_not_traded_for_the_fal
     }
     assert!(refused.load(Ordering::SeqCst), "the bot's write was refused");
     let log = log_of(&m.app).await;
-    let moves: Vec<&(String, String, String)> = log[before..]
-        .iter()
-        .filter(|(seat, nonce, _)| *seat == bot && bot_nonce(nonce))
-        .collect();
+    let moves: Vec<&(String, String, String)> =
+        log[before..].iter().filter(|(seat, nonce, _)| *seat == bot && bot_nonce(nonce)).collect();
     assert!(!moves.is_empty(), "the bot moved after all: {log:?}");
-    assert!(
-        moves.iter().all(|(_, nonce, _)| !nonce.ends_with("-r")),
-        "{log:?}"
-    );
+    assert!(moves.iter().all(|(_, nonce, _)| !nonce.ends_with("-r")), "{log:?}");
 }
 
 #[tokio::test(start_paused = true)]
@@ -403,10 +338,7 @@ async fn r1452_the_persons_actions_never_hold_the_bots_move_back() {
         let flip = json!({ "type": "setAutoEndTurn", "enabled": at % 2 == 1 });
         submit(&m, &format!("person-flip-{at}"), flip).await;
         let log = log_of(&m.app).await;
-        if log[before..]
-            .iter()
-            .any(|(seat, nonce, _)| *seat == bot && bot_nonce(nonce))
-        {
+        if log[before..].iter().any(|(seat, nonce, _)| *seat == bot && bot_nonce(nonce)) {
             moved = true;
             break;
         }
@@ -453,20 +385,13 @@ async fn r1452_r744_a_person_who_never_opens_a_bot_match_loses_after_the_grace()
     assert!(grace["p2"].is_i64(), "the person is away: {grace}");
     assert!(grace["p1"].is_null(), "the bot never is: {grace}");
 
-    wait_until(&actor, "the match's end", |actor| {
-        actor.snapshot().result.is_some()
-    })
-    .await;
+    wait_until(&actor, "the match's end", |actor| actor.snapshot().result.is_some()).await;
     // #2213: the game ends before its result is written, and the write folds the log off the
     // runtime first, so an `idle` queued behind the ending waits for the result's row.
     actor.idle().await;
     let log = log_of(&app).await;
     let last = log.last().expect("a logged action");
-    assert_eq!(
-        (last.0.as_str(), last.2.as_str()),
-        ("p2", "disconnectExpired"),
-        "{log:?}"
-    );
+    assert_eq!((last.0.as_str(), last.2.as_str()), ("p2", "disconnectExpired"), "{log:?}");
     // R1437: the snapshot's result is set before the queue writes the row, so wait for the row.
     let mut written = None;
     for _ in 0..WAIT_STEPS {
@@ -521,18 +446,9 @@ async fn r1452_bot_match_replays_from_seed_and_log() {
     .await;
 
     let row = q!(m.app, matches_get(MATCH_ID)).expect("the match row");
-    assert!(
-        row.last_boards.is_none() && row.glitch_boards.is_none(),
-        "PREMISE: a plain opening"
-    );
-    let log: Vec<_> = q!(m.app, matches_actions(MATCH_ID))
-        .into_iter()
-        .map(|entry| entry.action)
-        .collect();
-    assert!(
-        log.iter().any(|action| bot_nonce(&action.nonce)),
-        "PREMISE: the bot moved"
-    );
+    assert!(row.last_boards.is_none() && row.glitch_boards.is_none(), "PREMISE: a plain opening");
+    let log: Vec<_> = q!(m.app, matches_actions(MATCH_ID)).into_iter().map(|entry| entry.action).collect();
+    assert!(log.iter().any(|action| bot_nonce(&action.nonce)), "PREMISE: the bot moved");
     let folded = fold(
         Pinned::default(),
         &fold_args(&m.seed, &row.decks, log, None, None, None, row.win_rates.clone()),
@@ -547,12 +463,7 @@ async fn r1452_restart_resumes_the_bot_seat() {
     m.app.matches.stop(MATCH_ID).await;
     assert!(log_of(&m.app).await.is_empty());
 
-    let revived = m
-        .app
-        .matches
-        .actor_for(&m.app, MATCH_ID)
-        .await
-        .expect("the rebuilt actor");
+    let revived = m.app.matches.actor_for(&m.app, MATCH_ID).await.expect("the rebuilt actor");
     let socket = create_fake_socket();
     revived.attach(m.person, socket.socket());
     revived.idle().await;
@@ -566,10 +477,8 @@ async fn r1452_restart_resumes_the_bot_seat() {
         revived.idle().await;
     }
     let log = log_of(&m.app).await;
-    let mulligans: Vec<_> = log
-        .iter()
-        .filter(|(seat, _, kind)| *seat == bot.as_str() && kind == "mulligan")
-        .collect();
+    let mulligans: Vec<_> =
+        log.iter().filter(|(seat, _, kind)| *seat == bot.as_str() && kind == "mulligan").collect();
     assert_eq!(mulligans.len(), 1, "{log:?}");
     assert!(bot_nonce(&mulligans[0].1));
 }
@@ -585,21 +494,12 @@ async fn r1452_a_restart_mid_game_resumes_the_bot_on_its_next_turn() {
     m.app.matches.stop(MATCH_ID).await;
     let before = log_of(&m.app).await.len();
 
-    let revived = m
-        .app
-        .matches
-        .actor_for(&m.app, MATCH_ID)
-        .await
-        .expect("the rebuilt actor");
+    let revived = m.app.matches.actor_for(&m.app, MATCH_ID).await.expect("the rebuilt actor");
     let socket = create_fake_socket();
     revived.attach(m.person, socket.socket());
     revived.idle().await;
     let reply = revived
-        .submit(
-            m.person,
-            "person-end-after-restart".to_string(),
-            from(json!({ "type": "endTurn" })),
-        )
+        .submit(m.person, "person-end-after-restart".to_string(), from(json!({ "type": "endTurn" })))
         .await;
     assert_eq!(to_json(&reply)["type"], "ack", "{}", to_json(&reply));
     let person = m.person;
@@ -611,28 +511,13 @@ async fn r1452_a_restart_mid_game_resumes_the_bot_on_its_next_turn() {
 
     let log = log_of(&m.app).await;
     let bot = m.bot().as_str().to_string();
-    assert!(
-        log[before..]
-            .iter()
-            .any(|(seat, nonce, _)| *seat == bot && bot_nonce(nonce)),
-        "{log:?}"
-    );
+    assert!(log[before..].iter().any(|(seat, nonce, _)| *seat == bot && bot_nonce(nonce)), "{log:?}");
     let row = q!(m.app, matches_get(MATCH_ID)).expect("the match row");
-    let actions: Vec<_> = q!(m.app, matches_actions(MATCH_ID))
-        .into_iter()
-        .map(|entry| entry.action)
-        .collect();
+    let actions: Vec<_> =
+        q!(m.app, matches_actions(MATCH_ID)).into_iter().map(|entry| entry.action).collect();
     let folded = fold(
         Pinned::default(),
-        &fold_args(
-            &m.seed,
-            &row.decks,
-            actions,
-            None,
-            None,
-            None,
-            row.win_rates.clone(),
-        ),
+        &fold_args(&m.seed, &row.decks, actions, None, None, None, row.win_rates.clone()),
     );
     assert!(folded.errors.is_empty(), "{:?}", folded.errors);
     assert_eq!(hash_state(&folded.state), hash_state(&revived.engine_state()));
@@ -658,12 +543,7 @@ fn drawn_think_ms(
 ) -> i64 {
     think_ms(
         &mut Rng::new(&format!("{seed}:bot-timing:{home}"), cursor),
-        &ThinkFor {
-            action_kind,
-            first_in_turn,
-            legal_count,
-            lethal: false,
-        },
+        &ThinkFor { action_kind, first_in_turn, legal_count, lethal: false },
         &THINK_MODEL,
         1.0,
         clock_left_ms,
@@ -680,31 +560,19 @@ async fn r639000_a_bot_answers_a_draw_offer_at_its_fitted_pace() {
     let app = Arc::clone(&m.app);
     for _ in 0..WAIT_STEPS {
         m.actor.idle().await;
-        if log_of(&app)
-            .await
-            .iter()
-            .any(|(seat, _, kind)| *seat == bot.as_str() && kind == "answerDraw")
-        {
+        if log_of(&app).await.iter().any(|(seat, _, kind)| *seat == bot.as_str() && kind == "answerDraw") {
             break;
         }
         tokio::time::sleep(Duration::from_millis(WAIT_STEP_MS)).await;
     }
     let rows = rows_of(&m.app).await;
-    let offer = rows
-        .iter()
-        .find(|(_, action, _)| action["type"] == "offerDraw")
-        .expect("the person's offer");
-    let answers: Vec<&(i64, Value, i64)> = rows
-        .iter()
-        .filter(|(_, action, _)| action["type"] == "answerDraw")
-        .collect();
+    let offer = rows.iter().find(|(_, action, _)| action["type"] == "offerDraw").expect("the person's offer");
+    let answers: Vec<&(i64, Value, i64)> =
+        rows.iter().filter(|(_, action, _)| action["type"] == "answerDraw").collect();
     assert_eq!(answers.len(), 1, "{rows:?}");
     let (_, answer, answered_at) = answers[0];
     assert_eq!(answer["playerId"], bot.as_str());
-    assert!(
-        bot_nonce(answer["nonce"].as_str().unwrap_or_default()),
-        "{answer}"
-    );
+    assert!(bot_nonce(answer["nonce"].as_str().unwrap_or_default()), "{answer}");
     // Not at once: a person's think over an offer (`answerDraw` prior), drawn on the bot's timing
     // stream after its mulligan's two draws, on the person's turn, when no clock runs for the bot.
     let expected = drawn_think_ms(
@@ -717,13 +585,8 @@ async fn r639000_a_bot_answers_a_draw_offer_at_its_fitted_pace() {
         None,
     );
     assert_eq!(answered_at - offer.2, expected, "{rows:?}");
-    let accept = accepts_draw(
-        &m.seed,
-        bot,
-        state.turn,
-        &standing(&state, bot, &m.seed, bot),
-        &BOT_DRAW_ANSWER_FIT,
-    );
+    let accept =
+        accepts_draw(&m.seed, bot, state.turn, &standing(&state, bot, &m.seed, bot), &BOT_DRAW_ANSWER_FIT);
     assert_eq!(answer["accept"], json!(accept), "{rows:?}");
     assert_eq!(m.actor.snapshot().result.is_some(), accept);
 }
@@ -774,15 +637,11 @@ async fn r639000_a_seeded_bot_game_draws_its_mulligan_and_idle_turn_from_the_fit
     let end_at = rows[ended - 1].2;
     let since: Vec<&(i64, Value, i64)> = rows[ended..].iter().collect();
     assert!(
-        since
-            .iter()
-            .all(|(_, action, _)| !bot_nonce(action["nonce"].as_str().unwrap_or_default())),
+        since.iter().all(|(_, action, _)| !bot_nonce(action["nonce"].as_str().unwrap_or_default())),
         "the bot moved on its idle turn: {rows:?}"
     );
-    let timeouts: Vec<&&(i64, Value, i64)> = since
-        .iter()
-        .filter(|(_, action, _)| action["type"] == "timeout")
-        .collect();
+    let timeouts: Vec<&&(i64, Value, i64)> =
+        since.iter().filter(|(_, action, _)| action["type"] == "timeout").collect();
     assert_eq!(timeouts.len(), 1, "{rows:?}");
     assert_eq!(timeouts[0].1["playerId"], bot.as_str());
     assert_eq!(timeouts[0].2 - end_at, TURN_CLOCK_MS, "{rows:?}");
@@ -803,11 +662,7 @@ async fn r639000_a_bot_aims_a_beat_before_a_targeted_attack() {
         })
     };
     let frames = |m: &BotMatch| -> Vec<Value> {
-        m.socket
-            .sent()
-            .iter()
-            .map(|text| serde_json::from_str(text).expect("every frame is JSON"))
-            .collect()
+        m.socket.sent().iter().map(|text| serde_json::from_str(text).expect("every frame is JSON")).collect()
     };
     for at in 0..8 {
         if attacked(&frames(&m)).is_some() || m.actor.snapshot().result.is_some() {
@@ -823,28 +678,14 @@ async fn r639000_a_bot_aims_a_beat_before_a_targeted_attack() {
     }
     let frames = frames(&m);
     let at = attacked(&frames).expect("the bot attacked");
-    let aims: Vec<(usize, &Value)> = frames
-        .iter()
-        .enumerate()
-        .filter(|(_, frame)| frame["type"] == "aim")
-        .collect();
-    assert!(
-        aims.iter().all(|(_, frame)| frame["from"] == bot.as_str()),
-        "{aims:?}"
-    );
-    let (_, before) = aims
-        .iter()
-        .rev()
-        .find(|(index, _)| *index < at)
-        .expect("an aim before the attack");
+    let aims: Vec<(usize, &Value)> =
+        frames.iter().enumerate().filter(|(_, frame)| frame["type"] == "aim").collect();
+    assert!(aims.iter().all(|(_, frame)| frame["from"] == bot.as_str()), "{aims:?}");
+    let (_, before) = aims.iter().rev().find(|(index, _)| *index < at).expect("an aim before the attack");
     assert_eq!(before["aim"]["source"]["at"], "zone", "{before}");
     assert_eq!(before["aim"]["source"]["player"], bot.as_str(), "{before}");
     assert!(!before["aim"]["target"].is_null(), "{before}");
-    assert!(
-        aims.iter()
-            .any(|(index, frame)| *index > at && frame["aim"].is_null()),
-        "{aims:?}"
-    );
+    assert!(aims.iter().any(|(index, frame)| *index > at && frame["aim"].is_null()), "{aims:?}");
 }
 
 #[tokio::test(start_paused = true)]
@@ -911,25 +752,10 @@ async fn r1452_r1127_a_card_that_hears_emotes_hears_the_bots() {
         })
         .expect("a seed whose bot holds a greeting");
 
-    let m = bot_match_with(
-        &seed,
-        PlayerId::P1,
-        PersonaName::Balanced,
-        false,
-        &[TEST_HEARS_EMOTES],
-    )
-    .await;
+    let m = bot_match_with(&seed, PlayerId::P1, PersonaName::Balanced, false, &[TEST_HEARS_EMOTES]).await;
     to_the_persons_turn(&m).await;
-    assert!(
-        m.socket.of_type("emote").is_empty(),
-        "PREMISE: the bot greeted already"
-    );
-    submit(
-        &m,
-        "person-stay",
-        json!({ "type": "setAutoEndTurn", "enabled": false }),
-    )
-    .await;
+    assert!(m.socket.of_type("emote").is_empty(), "PREMISE: the bot greeted already");
+    submit(&m, "person-stay", json!({ "type": "setAutoEndTurn", "enabled": false })).await;
     let card = to_json(&m.actor.view_for(m.person))["you"]["hand"]
         .as_array()
         .cloned()
@@ -984,27 +810,12 @@ async fn r1351000_a_blocked_bots_emote_reaches_no_one_and_a_card_still_hears_it(
         })
         .expect("a seed whose bot holds a greeting");
 
-    let m = bot_match_with(
-        &seed,
-        PlayerId::P1,
-        PersonaName::Balanced,
-        false,
-        &[TEST_HEARS_EMOTES],
-    )
-    .await;
+    let m = bot_match_with(&seed, PlayerId::P1, PersonaName::Balanced, false, &[TEST_HEARS_EMOTES]).await;
     // R1351000: the person and the bot are blocked, as the block API says.
     assert!(m.actor.mute_emotes_between(PERSON, BOT));
     to_the_persons_turn(&m).await;
-    assert!(
-        m.socket.of_type("emote").is_empty(),
-        "PREMISE: the bot greeted already"
-    );
-    submit(
-        &m,
-        "person-stay",
-        json!({ "type": "setAutoEndTurn", "enabled": false }),
-    )
-    .await;
+    assert!(m.socket.of_type("emote").is_empty(), "PREMISE: the bot greeted already");
+    submit(&m, "person-stay", json!({ "type": "setAutoEndTurn", "enabled": false })).await;
     let card = to_json(&m.actor.view_for(m.person))["you"]["hand"]
         .as_array()
         .cloned()
@@ -1059,21 +870,9 @@ async fn r2990000_a_watchers_emote_in_a_bot_match_reaches_the_person_and_neither
             greeting.pool.iter().any(|emote| hand.contains(emote))
         })
         .expect("a seed whose bot holds a greeting");
-    let m = bot_match_with(
-        &seed,
-        PlayerId::P1,
-        PersonaName::Balanced,
-        false,
-        &[TEST_HEARS_EMOTES],
-    )
-    .await;
+    let m = bot_match_with(&seed, PlayerId::P1, PersonaName::Balanced, false, &[TEST_HEARS_EMOTES]).await;
     to_the_persons_turn(&m).await;
-    submit(
-        &m,
-        "person-stay",
-        json!({ "type": "setAutoEndTurn", "enabled": false }),
-    )
-    .await;
+    submit(&m, "person-stay", json!({ "type": "setAutoEndTurn", "enabled": false })).await;
     let card = to_json(&m.actor.view_for(m.person))["you"]["hand"]
         .as_array()
         .cloned()
@@ -1116,11 +915,7 @@ async fn r2990000_a_watchers_emote_in_a_bot_match_reaches_the_person_and_neither
         m.socket.of_type("spectatorEmote"),
         vec![json!({ "type": "spectatorEmote", "watcher": "Wes#13", "emote": hand[0] })]
     );
-    assert_eq!(
-        m.socket.of_type("emote").len(),
-        bot_emotes,
-        "the persona never answered it"
-    );
+    assert_eq!(m.socket.of_type("emote").len(), bot_emotes, "the persona never answered it");
     assert_eq!(minted(&log_of(&m.app).await), before, "no card heard it");
     assert!(watcher.of_type("spectatorEmote").is_empty(), "no echo");
 }
@@ -1139,8 +934,7 @@ async fn r1452_bot_telemetry_is_ai() {
         signals
             .as_array()
             .and_then(|rows| {
-                rows.iter()
-                    .find(|row| row["matchId"] == MATCH_ID && row["seat"] == seat.as_str())
+                rows.iter().find(|row| row["matchId"] == MATCH_ID && row["seat"] == seat.as_str())
             })
             .map(|row| row["pilot"].clone())
     };
@@ -1149,9 +943,7 @@ async fn r1452_bot_telemetry_is_ai() {
     // R1442: a server action leaves no think time, so the bot has no timing row.
     let timings = to_json(&data.tables.action_timings);
     assert!(
-        timings
-            .as_array()
-            .is_none_or(|rows| rows.iter().all(|row| row["seat"] != m.bot().as_str())),
+        timings.as_array().is_none_or(|rows| rows.iter().all(|row| row["seat"] != m.bot().as_str())),
         "{timings}"
     );
 }
@@ -1167,10 +959,8 @@ async fn r639000_a_restart_mid_turn_does_not_begin_the_bots_turn_again() {
     for _ in 0..WAIT_STEPS {
         m.actor.idle().await;
         let log = log_of(&app).await;
-        let ended = log
-            .iter()
-            .position(|(_, nonce, _)| nonce == "person-end-mid")
-            .expect("the person's end of turn");
+        let ended =
+            log.iter().position(|(_, nonce, _)| nonce == "person-end-mid").expect("the person's end of turn");
         if log[ended + 1..].iter().any(|(_, nonce, _)| bot_nonce(nonce)) {
             moved = true;
             break;
@@ -1197,12 +987,7 @@ async fn r639000_a_restart_mid_turn_does_not_begin_the_bots_turn_again() {
     );
 
     let rebuilt_at = now_ms();
-    let revived = m
-        .app
-        .matches
-        .actor_for(&m.app, MATCH_ID)
-        .await
-        .expect("the rebuilt actor");
+    let revived = m.app.matches.actor_for(&m.app, MATCH_ID).await.expect("the rebuilt actor");
     let state = revived.engine_state();
     let socket = create_fake_socket();
     revived.attach(m.person, socket.socket());
@@ -1210,10 +995,7 @@ async fn r639000_a_restart_mid_turn_does_not_begin_the_bots_turn_again() {
     for _ in 0..WAIT_STEPS {
         revived.idle().await;
         let rows = rows_of(&app).await;
-        if let Some(found) = rows[before..]
-            .iter()
-            .find(|(_, action, _)| action["playerId"] == bot.as_str())
-        {
+        if let Some(found) = rows[before..].iter().find(|(_, action, _)| action["playerId"] == bot.as_str()) {
             next = Some(found.clone());
             break;
         }
@@ -1233,25 +1015,12 @@ const DRESSED_TURNS: usize = 6;
 /// R1834005, R1452: the bot seat freezes its loadout as a human does; frames match in shape and rules.
 #[tokio::test(start_paused = true)]
 async fn r1834005_a_bot_seats_frames_look_like_a_persons() {
-    let (app, actor) = started_bot_match(
-        "seed-bot-dressed",
-        PlayerId::P1,
-        PersonaName::Silent,
-        false,
-        &[],
-        true,
-    )
-    .await;
+    let (app, actor) =
+        started_bot_match("seed-bot-dressed", PlayerId::P1, PersonaName::Silent, false, &[], true).await;
     let socket = create_fake_socket();
     actor.attach(PlayerId::P1, socket.socket());
     actor.idle().await;
-    let m = BotMatch {
-        app,
-        actor,
-        socket,
-        person: PlayerId::P1,
-        seed: "seed-bot-dressed".to_string(),
-    };
+    let m = BotMatch { app, actor, socket, person: PlayerId::P1, seed: "seed-bot-dressed".to_string() };
     // Foils are left at the default: a card with no pick wears its kind's default, never the
     // account's (R1953001), for a bot as for a person.
     let seat = |table: &str, card_back: &str| {
@@ -1285,10 +1054,7 @@ async fn r1834005_a_bot_seats_frames_look_like_a_persons() {
         })
         .collect();
     let at = |kind: &str| {
-        types
-            .iter()
-            .position(|sent| sent == kind)
-            .unwrap_or_else(|| panic!("no {kind} frame: {types:?}"))
+        types.iter().position(|sent| sent == kind).unwrap_or_else(|| panic!("no {kind} frame: {types:?}"))
     };
     assert!(at("loadouts") < at("view"), "{types:?}");
     let row = to_json(&q!(m.app, matches_get(MATCH_ID)));
@@ -1308,11 +1074,7 @@ async fn r1834005_a_bot_seats_frames_look_like_a_persons() {
     to_the_persons_turn(&m).await;
     let person = m.person;
     let shown_bot_cards = |socket: &FakeSocket| {
-        socket
-            .of_type("cardLoadouts")
-            .iter()
-            .filter(|frame| frame["seat"] == "p2")
-            .count()
+        socket.of_type("cardLoadouts").iter().filter(|frame| frame["seat"] == "p2").count()
     };
     for turn in 0..DRESSED_TURNS {
         if shown_bot_cards(&m.socket) > 0 || m.actor.snapshot().result.is_some() {
@@ -1329,10 +1091,7 @@ async fn r1834005_a_bot_seats_frames_look_like_a_persons() {
 
     // Every card's picks followed a view showing that card of that seat's deck, exactly as frozen,
     // once; the bot's frames are shaped as the person's.
-    let opening = create_game(
-        Pinned::default(),
-        &create_game_args(&m.seed, &both, None, None, None, None),
-    );
+    let opening = create_game(Pinned::default(), &create_game_args(&m.seed, &both, None, None, None, None));
     let dealt = dealt_cards(&begin_game(Pinned::default(), &opening).state);
     let mut view: Option<Value> = None;
     let mut sent: Vec<(String, String)> = Vec::new();
@@ -1362,48 +1121,25 @@ async fn r1834005_a_bot_seats_frames_look_like_a_persons() {
                         .cloned()
                         .unwrap_or(Value::Null);
                     assert_eq!(*entry, frozen);
-                    assert!(
-                        !sent.contains(&(from.clone(), card.clone())),
-                        "{from}'s {card} twice"
-                    );
+                    assert!(!sent.contains(&(from.clone(), card.clone())), "{from}'s {card} twice");
                     sent.push((from.clone(), card));
-                    let mut keys: Vec<String> = entry
-                        .as_object()
-                        .into_iter()
-                        .flatten()
-                        .map(|(key, _)| key.clone())
-                        .collect();
+                    let mut keys: Vec<String> =
+                        entry.as_object().into_iter().flatten().map(|(key, _)| key.clone()).collect();
                     keys.sort();
                     shapes.push((from.clone(), keys));
                 }
-                let mut keys: Vec<&String> = message
-                    .as_object()
-                    .into_iter()
-                    .flatten()
-                    .map(|(key, _)| key)
-                    .collect();
+                let mut keys: Vec<&String> =
+                    message.as_object().into_iter().flatten().map(|(key, _)| key).collect();
                 keys.sort();
                 assert_eq!(keys, vec!["cards", "seat", "type"]);
             }
             _ => {}
         }
     }
-    assert!(
-        sent.iter().any(|(seat, _)| seat == "p1"),
-        "the person's own cards' picks"
-    );
-    assert!(
-        sent.iter().any(|(seat, _)| seat == "p2"),
-        "the bot showed no card in {DRESSED_TURNS} turns"
-    );
-    let person_shape = shapes
-        .iter()
-        .find(|(seat, _)| seat == "p1")
-        .map(|(_, keys)| keys.clone());
-    let bot_shape = shapes
-        .iter()
-        .find(|(seat, _)| seat == "p2")
-        .map(|(_, keys)| keys.clone());
+    assert!(sent.iter().any(|(seat, _)| seat == "p1"), "the person's own cards' picks");
+    assert!(sent.iter().any(|(seat, _)| seat == "p2"), "the bot showed no card in {DRESSED_TURNS} turns");
+    let person_shape = shapes.iter().find(|(seat, _)| seat == "p1").map(|(_, keys)| keys.clone());
+    let bot_shape = shapes.iter().find(|(seat, _)| seat == "p2").map(|(_, keys)| keys.clone());
     assert_eq!(person_shape, bot_shape);
 }
 
@@ -1426,10 +1162,7 @@ async fn r3213000_a_bots_linger_ending_pushes_the_person_its_absence() {
     assert!(m.actor.presence()[bot], "the bot lingers");
     m.socket.clear();
 
-    wait_until(&m.actor, "the bot's absence to be told", |_| {
-        !m.socket.of_type("rematch").is_empty()
-    })
-    .await;
+    wait_until(&m.actor, "the bot's absence to be told", |_| !m.socket.of_type("rematch").is_empty()).await;
     assert!(!m.actor.presence()[bot]);
     let frames = m.socket.of_type("rematch");
     assert_eq!(frames.len(), 1, "{frames:?}");

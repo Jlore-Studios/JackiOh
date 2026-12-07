@@ -97,31 +97,17 @@ fn make_game_record(id: &str, options: RecordOptions) -> Value {
     let source = options.source.unwrap_or("live");
     let patch = options.patch.unwrap_or_else(current_patch);
     let record_id = if source == "dev" {
-        if id.starts_with("dev:") {
-            id.to_string()
-        } else {
-            format!("dev:{patch}:{id}")
-        }
+        if id.starts_with("dev:") { id.to_string() } else { format!("dev:{patch}:{id}") }
     } else {
         id.to_string()
     };
 
-    let p1_played = options
-        .p1_played
-        .unwrap_or_else(|| p1_deck.iter().take(2).copied().collect());
-    let p2_played = options
-        .p2_played
-        .unwrap_or_else(|| p2_deck.iter().take(2).copied().collect());
+    let p1_played = options.p1_played.unwrap_or_else(|| p1_deck.iter().take(2).copied().collect());
+    let p2_played = options.p2_played.unwrap_or_else(|| p2_deck.iter().take(2).copied().collect());
     let pilot = if source == "dev" { "ai" } else { "human" };
     let [p1_pilot, p2_pilot] = options.pilots.unwrap_or([pilot, pilot]);
     let p1_hand = options.p1_hand.unwrap_or_else(|| p1_deck.clone());
-    let mut p1 = seat(
-        &p1_deck,
-        &p1_hand,
-        &p1_played,
-        options.p1_played_turns,
-        options.p1_played_radiant,
-    );
+    let mut p1 = seat(&p1_deck, &p1_hand, &p1_played, options.p1_played_turns, options.p1_played_radiant);
     if let Some(used) = options.p1_created_used {
         p1["createdUsed"] = used;
     }
@@ -160,19 +146,14 @@ fn make_game_record(id: &str, options: RecordOptions) -> Value {
 async fn insert_records(app: &App, records: Vec<Value>) {
     let mut tx = app.db.begin(None).await.expect("a store transaction");
     for record in records {
-        tx.game_records_insert(&from(record))
-            .await
-            .expect("gameRecords.insert");
+        tx.game_records_insert(&from(record)).await.expect("gameRecords.insert");
     }
     tx.commit().await.expect("commit");
 }
 
 async fn kept_answer(app: &App, key: &str) -> Option<StatsAnswerRow> {
     let mut tx = app.db.begin(None).await.expect("a store transaction");
-    let row = tx
-        .stats_answers_get(key, &current_patch())
-        .await
-        .expect("statsAnswers.get");
+    let row = tx.stats_answers_get(key, &current_patch()).await.expect("statsAnswers.get");
     tx.commit().await.expect("commit");
     row
 }
@@ -188,9 +169,7 @@ async fn seed_profile(app: &App, user_id: &str, username: &str) -> String {
         })))
         .await
         .expect("profiles.create");
-    tx.profiles_set_status(&profile.id, from(json!("active")))
-        .await
-        .expect("profiles.setStatus");
+    tx.profiles_set_status(&profile.id, from(json!("active"))).await.expect("profiles.setStatus");
     tx.commit().await.expect("commit");
     claim_username(app, &profile.id, username, 0).await;
     profile.id
@@ -216,9 +195,7 @@ async fn claim_username(app: &App, profile_id: &str, base: &str, at: i64) {
 
 async fn put_player_stats(app: &App, profile_id: &str, stats: Value, is_private: bool, at: i64) {
     let mut tx = app.db.begin(None).await.expect("a store transaction");
-    tx.player_stats_put(profile_id, &from(stats), is_private, at)
-        .await
-        .expect("playerStats.put");
+    tx.player_stats_put(profile_id, &from(stats), is_private, at).await.expect("playerStats.put");
     tx.commit().await.expect("commit");
 }
 
@@ -266,8 +243,7 @@ fn cache_control(headers: &HeaderMap) -> Option<&str> {
 }
 
 fn find<'a>(list: &'a Value, key: &str, value: &Value) -> Option<&'a Value> {
-    list.as_array()
-        .and_then(|entries| entries.iter().find(|entry| &entry[key] == value))
+    list.as_array().and_then(|entries| entries.iter().find(|entry| &entry[key] == value))
 }
 
 fn ids_of(data: &Value) -> Vec<String> {
@@ -284,10 +260,7 @@ fn ids_of(data: &Value) -> Vec<String> {
 fn deckable() -> Map<String, Value> {
     let catalog: Map<String, Value> =
         serde_json::from_str(jackioh_cards::catalog_json()).expect("catalog.json");
-    catalog
-        .into_iter()
-        .filter(|(_, def)| def["token"] != json!(true) && ships(def))
-        .collect()
+    catalog.into_iter().filter(|(_, def)| def["token"] != json!(true) && ships(def)).collect()
 }
 
 /// R1420: whether an entry's set ships.
@@ -297,11 +270,8 @@ fn ships(def: &Value) -> bool {
 }
 
 fn deckable_ids(keep: impl Fn(&Value) -> bool) -> Vec<String> {
-    let mut ids: Vec<String> = deckable()
-        .into_iter()
-        .filter(|(_, def)| keep(def))
-        .map(|(id, _)| id)
-        .collect();
+    let mut ids: Vec<String> =
+        deckable().into_iter().filter(|(_, def)| keep(def)).map(|(id, _)| id).collect();
     ids.sort();
     ids
 }
@@ -451,10 +421,7 @@ mod r654_public_card_and_player_stats {
         // under 20 games.
         assert_eq!(data["summary"]["bestCard"]["id"], "core-002");
         assert_eq!(data["summary"]["bestCard"]["winRate"].as_f64(), Some(15.0 / 25.0));
-        assert_eq!(
-            data["summary"]["worstCard"]["winRate"].as_f64(),
-            Some(10.0 / 44.0)
-        );
+        assert_eq!(data["summary"]["worstCard"]["winRate"].as_f64(), Some(10.0 / 44.0));
     }
 
     #[tokio::test]
@@ -467,10 +434,7 @@ mod r654_public_card_and_player_stats {
         assert_eq!(ids_of(&set_cards), deckable_ids(|def| def["set"] == "Core"));
 
         let (_, _, rarity_cards) = get_public(&app, "/api/stats/cards?rarity=Legendary").await;
-        assert_eq!(
-            ids_of(&rarity_cards),
-            deckable_ids(|def| def["rarity"] == "Legendary")
-        );
+        assert_eq!(ids_of(&rarity_cards), deckable_ids(|def| def["rarity"] == "Legendary"));
 
         let (_, _, cost_cards) = get_public(&app, "/api/stats/cards?cost=3").await;
         assert_eq!(ids_of(&cost_cards), deckable_ids(|def| numeric_cost(def) == 3));
@@ -495,10 +459,7 @@ mod r654_public_card_and_player_stats {
 
         let (_, _, provisional_stats) = get_public(&app, "/api/stats/cards?source=provisional").await;
         assert_eq!(provisional_stats["source"], "provisional");
-        assert_eq!(
-            provisional_stats["sourceLabel"],
-            "AI games + live games (provisional)"
-        );
+        assert_eq!(provisional_stats["sourceLabel"], "AI games + live games (provisional)");
     }
 
     #[tokio::test]
@@ -628,12 +589,7 @@ mod r654_public_card_and_player_stats {
         // Every row carries these keys and no others: no breakdown, no played or drawn delta, which no client
         // reads.
         for row in data["cards"].as_array().expect("the cards") {
-            let mut keys: Vec<&str> = row
-                .as_object()
-                .expect("a row")
-                .keys()
-                .map(String::as_str)
-                .collect();
+            let mut keys: Vec<&str> = row.as_object().expect("a row").keys().map(String::as_str).collect();
             keys.sort_unstable();
             assert_eq!(
                 keys,
@@ -715,9 +671,7 @@ mod r654_public_card_and_player_stats {
         assert!((rate - adjusted(20.0, 20.0, 1.0)).abs() < 1e-9, "{rate}");
         assert_eq!(six["tier"], json!("A"));
         let seven = card("core-007");
-        let rate = seven["adjustedWinRate"]
-            .as_f64()
-            .expect("core-007 has both sides");
+        let rate = seven["adjustedWinRate"].as_f64().expect("core-007 has both sides");
         assert!((rate - adjusted(19.0, 21.0, -20.0 / 21.0)).abs() < 1e-9, "{rate}");
         assert_eq!(seven["tier"], json!("D"));
         // R3185000: none of the tallies they were read from is sent.
@@ -733,14 +687,8 @@ mod r654_public_card_and_player_stats {
         let app = test_app().await;
         let (unauth_get, _, _) = request(&app, "GET", "/api/stats/player", None, None).await;
         assert_eq!(unauth_get, 401);
-        let (unauth_put, _, _) = request(
-            &app,
-            "PUT",
-            "/api/stats/player",
-            None,
-            Some(json!({ "stats": {} })),
-        )
-        .await;
+        let (unauth_put, _, _) =
+            request(&app, "PUT", "/api/stats/player", None, Some(json!({ "stats": {} }))).await;
         assert_eq!(unauth_put, 401);
 
         let (pending_get, _, _) = request(&app, "GET", "/api/stats/player", Some(PENDING_TOKEN), None).await;
@@ -777,14 +725,9 @@ mod r654_public_card_and_player_stats {
         assert_eq!(after_data["isPrivate"], json!(true));
 
         let huge_stats = json!({ "data": "x".repeat(count(PLAYER_STATS_BYTES_MAX) + 10) });
-        let (huge_status, _, _) = request(
-            &app,
-            "PUT",
-            "/api/stats/player",
-            Some(USER_TOKEN),
-            Some(json!({ "stats": huge_stats })),
-        )
-        .await;
+        let (huge_status, _, _) =
+            request(&app, "PUT", "/api/stats/player", Some(USER_TOKEN), Some(json!({ "stats": huge_stats })))
+                .await;
         assert_eq!(huge_status, 400);
     }
 
@@ -823,19 +766,10 @@ mod r654_public_card_and_player_stats {
 
         let over_body_str = format!("{base_prefix}{}{base_suffix}", "a".repeat(pad_len + 1));
         let over_body: Value = serde_json::from_str(&over_body_str).expect("valid JSON");
-        assert_eq!(
-            over_body.to_string().encode_utf16().count(),
-            PLAYER_STATS_BYTES_MAX + 1
-        );
+        assert_eq!(over_body.to_string().encode_utf16().count(), PLAYER_STATS_BYTES_MAX + 1);
 
-        let (over_status, _, _) = request(
-            &app,
-            "PUT",
-            "/api/stats/player",
-            Some(USER_TOKEN),
-            Some(over_body),
-        )
-        .await;
+        let (over_status, _, _) =
+            request(&app, "PUT", "/api/stats/player", Some(USER_TOKEN), Some(over_body)).await;
         assert_eq!(over_status, 400);
     }
 
@@ -865,23 +799,9 @@ mod r654_public_card_and_player_stats {
         )
         .await;
 
-        put_player_stats(
-            &app,
-            &bob_id,
-            json!({ "games": 100, "wins": 70, "losses": 30 }),
-            false,
-            2000,
-        )
-        .await;
+        put_player_stats(&app, &bob_id, json!({ "games": 100, "wins": 70, "losses": 30 }), false, 2000).await;
 
-        put_player_stats(
-            &app,
-            &charlie_id,
-            json!({ "games": 200, "wins": 150 }),
-            true,
-            3000,
-        )
-        .await;
+        put_player_stats(&app, &charlie_id, json!({ "games": 200, "wins": 150 }), true, 3000).await;
 
         let (status, headers, data) = get_public(&app, "/api/stats/players").await;
         assert_eq!(status, 200);
@@ -891,10 +811,8 @@ mod r654_public_card_and_player_stats {
         );
 
         let players = data["players"].as_array().expect("players is a list");
-        let ids: Vec<&str> = players
-            .iter()
-            .map(|player| player["profileId"].as_str().unwrap_or_default())
-            .collect();
+        let ids: Vec<&str> =
+            players.iter().map(|player| player["profileId"].as_str().unwrap_or_default()).collect();
         assert_eq!(ids, [bob_id.as_str(), alice_id.as_str()]);
         let (bob, alice) = (&players[0], &players[1]);
         assert_eq!(bob["username"], "Bob_Builder");
@@ -933,22 +851,8 @@ mod r654_public_card_and_player_stats {
         let app = test_app().await;
         let alice_id = seed_profile(&app, "u-alice", "Alice").await;
         let bob_id = seed_profile(&app, "u-bob", "Bob").await;
-        put_player_stats(
-            &app,
-            &alice_id,
-            json!({ "games": 5, "wins": 3, "losses": 2 }),
-            false,
-            1000,
-        )
-        .await;
-        put_player_stats(
-            &app,
-            &bob_id,
-            json!({ "games": 9, "wins": 4, "losses": 5 }),
-            false,
-            2000,
-        )
-        .await;
+        put_player_stats(&app, &alice_id, json!({ "games": 5, "wins": 3, "losses": 2 }), false, 1000).await;
+        put_player_stats(&app, &bob_id, json!({ "games": 9, "wins": 4, "losses": 5 }), false, 2000).await;
         let rows = |data: &Value| -> Vec<Value> {
             data["players"]
                 .as_array()
@@ -958,18 +862,12 @@ mod r654_public_card_and_player_stats {
                 .collect()
         };
         let (_, _, before) = get_public(&app, "/api/stats/players").await;
-        assert_eq!(
-            rows(&before),
-            vec![json!([bob_id, "Bob", 2000]), json!([alice_id, "Alice", 1000])]
-        );
+        assert_eq!(rows(&before), vec![json!([bob_id, "Bob", 2000]), json!([alice_id, "Alice", 1000])]);
 
         claim_username(&app, &alice_id, "Alicia", USERNAME_CHANGE_COOLDOWN_MS).await;
 
         let (_, _, after) = get_public(&app, "/api/stats/players").await;
-        assert_eq!(
-            rows(&after),
-            vec![json!([bob_id, "Bob", 2000]), json!([alice_id, "Alicia", 1000])]
-        );
+        assert_eq!(rows(&after), vec![json!([bob_id, "Bob", 2000]), json!([alice_id, "Alicia", 1000])]);
         let (_, _, found) = get_public(&app, "/api/stats/players?search=alicia").await;
         assert_eq!(rows(&found), vec![json!([alice_id, "Alicia", 1000])]);
     }
@@ -997,9 +895,7 @@ mod r654_public_card_and_player_stats {
 
         {
             let mut tx = app.db.begin(Some(&alice_id)).await.expect("tx");
-            tx.profiles_set_status(&alice_id, from(json!("banned")))
-                .await
-                .expect("set banned");
+            tx.profiles_set_status(&alice_id, from(json!("banned"))).await.expect("set banned");
             tx.commit().await.expect("commit");
         }
 
@@ -1017,9 +913,7 @@ mod r654_public_card_and_player_stats {
 
         {
             let mut tx = app.db.begin(Some(&alice_id)).await.expect("tx");
-            tx.profiles_set_status(&alice_id, from(json!("active")))
-                .await
-                .expect("set active");
+            tx.profiles_set_status(&alice_id, from(json!("active"))).await.expect("set active");
             tx.commit().await.expect("commit");
         }
 
@@ -1082,10 +976,7 @@ mod r1771000_player_stats_account_copy {
         assert_eq!(player["wins"], json!(0));
         assert_eq!(player["losses"], json!(0));
         assert_eq!(player["draws"], json!(2));
-        assert_eq!(
-            player["favouriteCards"],
-            json!([{ "id": "core-001", "count": 9 }])
-        );
+        assert_eq!(player["favouriteCards"], json!([{ "id": "core-001", "count": 9 }]));
         assert_eq!(
             player["funStats"],
             json!({ "nemesisCardId": "core-003", "totalDestroyed": 1, "totalDefeated": 0 })
@@ -1141,13 +1032,7 @@ mod r5274000_fetch_live {
     }
 
     fn live_game(id: &str) -> Value {
-        make_game_record(
-            id,
-            RecordOptions {
-                source: Some("live"),
-                ..RecordOptions::default()
-            },
-        )
+        make_game_record(id, RecordOptions { source: Some("live"), ..RecordOptions::default() })
     }
 
     /// R5274000: the figures are kept six hours, so a game filed meanwhile waits; a dev account's Fetch live
@@ -1213,27 +1098,18 @@ mod r5274000_fetch_live {
         insert_records(&app, vec![live_game("live-1")]).await;
         let (status, _, _) = get_public(&app, "/api/stats/cards?mode=all").await;
         assert_eq!(status, 200);
-        assert!(
-            kept_answer(&app, KEY).await.is_some(),
-            "PREMISE: the load kept its answer"
-        );
+        assert!(kept_answer(&app, KEY).await.is_some(), "PREMISE: the load kept its answer");
 
         insert_records(&app, vec![live_game("live-2")]).await;
         let (status, _, loading) = request(&app, "POST", "/api/dev/stats-refresh", Some(&dev), None).await;
         assert_eq!(status, 200, "{loading}");
-        assert_eq!(
-            kept_answer(&app, KEY).await,
-            None,
-            "Fetch live left the kept answer"
-        );
+        assert_eq!(kept_answer(&app, KEY).await, None, "Fetch live left the kept answer");
         assert!(fake(&app).lock().await.tables.stats_answers.is_empty());
 
         let (status, _, live) = get_public(&app, "/api/stats/cards?mode=all").await;
         assert_eq!(status, 200);
         assert_eq!(live["totalGames"], json!(2));
-        let kept = kept_answer(&app, KEY)
-            .await
-            .expect("the next load kept its answer");
+        let kept = kept_answer(&app, KEY).await.expect("the next load kept its answer");
         let kept: Value = serde_json::from_slice(&kept.body).expect("the kept answer is JSON");
         assert_eq!(kept, live);
     }
@@ -1260,19 +1136,13 @@ mod r978000_kept_card_stats {
     }
 
     fn games_of(data: &Value, card: &str) -> Value {
-        find(&data["cards"], "id", &json!(card))
-            .map(|stat| stat["games"].clone())
-            .unwrap_or(json!(0))
+        find(&data["cards"], "id", &json!(card)).map(|stat| stat["games"].clone()).unwrap_or(json!(0))
     }
 
     #[tokio::test(start_paused = true)]
     async fn r978000_card_stats_are_kept_for_the_ttl_then_computed_again() {
         let app = test_app().await;
-        insert_records(
-            &app,
-            vec![live_game("kept-1", vec!["core-001", "core-002"], None)],
-        )
-        .await;
+        insert_records(&app, vec![live_game("kept-1", vec!["core-001", "core-002"], None)]).await;
 
         let (status, headers, first) = get_public(&app, "/api/stats/cards").await;
         assert_eq!(status, 200);
@@ -1284,11 +1154,7 @@ mod r978000_kept_card_stats {
         assert_eq!(first["gate"]["liveGames"], json!(1));
         assert_eq!(games_of(&first, "core-001"), json!(1));
 
-        insert_records(
-            &app,
-            vec![live_game("kept-2", vec!["core-001", "core-002"], None)],
-        )
-        .await;
+        insert_records(&app, vec![live_game("kept-2", vec!["core-001", "core-002"], None)]).await;
         let (_, _, again) = get_public(&app, "/api/stats/cards").await;
         assert_eq!(again, first);
         let (_, _, core_only) = get_public(&app, "/api/stats/cards?set=Core").await;
@@ -1328,11 +1194,7 @@ mod r978000_kept_card_stats {
             json!(gate)
         );
 
-        insert_records(
-            &app,
-            vec![live_game("kept-drill-late", vec!["core-002", "core-005"], None)],
-        )
-        .await;
+        insert_records(&app, vec![live_game("kept-drill-late", vec!["core-002", "core-005"], None)]).await;
         let (_, _, kept) = get_public(&app, "/api/stats/cards/core-002").await;
         assert_eq!(
             find(&kept["patches"], "patch", &patch).expect("the current patch is listed")["games"],
@@ -1365,11 +1227,7 @@ mod r978000_kept_card_stats {
     async fn r978000_a_patch_the_server_does_not_ship_is_never_kept() {
         let app = test_app().await;
         let patch = "v0.0.0-not-shipped";
-        insert_records(
-            &app,
-            vec![live_game("kept-odd-1", vec!["core-001", "core-002"], Some(patch))],
-        )
-        .await;
+        insert_records(&app, vec![live_game("kept-odd-1", vec!["core-001", "core-002"], Some(patch))]).await;
 
         let path = format!("/api/stats/cards?patch={patch}");
         let (status, _, first) = get_public(&app, &path).await;
@@ -1377,11 +1235,7 @@ mod r978000_kept_card_stats {
         assert_eq!(first["patch"], json!(patch));
         assert_eq!(first["totalGames"], json!(1));
 
-        insert_records(
-            &app,
-            vec![live_game("kept-odd-2", vec!["core-001", "core-002"], Some(patch))],
-        )
-        .await;
+        insert_records(&app, vec![live_game("kept-odd-2", vec!["core-001", "core-002"], Some(patch))]).await;
         let (_, _, second) = get_public(&app, &path).await;
         assert_eq!(second["totalGames"], json!(2));
     }
@@ -1431,10 +1285,7 @@ mod r2491000_kept_card_history {
         let (status, _, _) = get_public(app, path).await;
         assert_eq!(status, 200, "{path}");
         settle().await;
-        (
-            loads.all.swap(0, Ordering::SeqCst),
-            loads.full.swap(0, Ordering::SeqCst),
-        )
+        (loads.all.swap(0, Ordering::SeqCst), loads.full.swap(0, Ordering::SeqCst))
     }
 
     async fn loads_of(app: &Arc<App>, loads: &Loads, path: &str) -> usize {
@@ -1488,9 +1339,8 @@ mod r2491000_kept_card_history {
         let short = past.next().expect("a past patch").clone();
         let old = past.next().expect("a second past patch").clone();
 
-        let mut records: Vec<Value> = (0..gate)
-            .map(|i| game(format!("hist-old-{i}"), &old, "bo1", "p1"))
-            .collect();
+        let mut records: Vec<Value> =
+            (0..gate).map(|i| game(format!("hist-old-{i}"), &old, "bo1", "p1")).collect();
         records.push(game("hist-short-0".to_string(), &short, "bo1", "p1"));
         records.extend((0..gate).map(|i| game(format!("hist-now-{i}"), &current, "bo3", "p2")));
         insert_records(&app, records).await;
@@ -1498,23 +1348,14 @@ mod r2491000_kept_card_history {
         let row = |patch: &str, games: usize, rate: Value| json!({ "patch": patch, "games": games, "winRate": rate });
 
         let (_, _, all) = get_public(&app, "/api/stats/cards/core-001").await;
-        assert_eq!(
-            all["patches"],
-            json!([row(&old, gate, json!(1.0)), row(&current, gate, json!(0.0))])
-        );
+        assert_eq!(all["patches"], json!([row(&old, gate, json!(1.0)), row(&current, gate, json!(0.0))]));
 
         // The gate counts every mode, so a patch whose games are all of another mode is listed with no games.
         let (_, _, bo1) = get_public(&app, "/api/stats/cards/core-001?mode=bo1").await;
-        assert_eq!(
-            bo1["patches"],
-            json!([row(&old, gate, json!(1.0)), row(&current, 0, Value::Null)])
-        );
+        assert_eq!(bo1["patches"], json!([row(&old, gate, json!(1.0)), row(&current, 0, Value::Null)]));
 
         let (_, _, unheld) = get_public(&app, "/api/stats/cards/core-005").await;
-        assert_eq!(
-            unheld["patches"],
-            json!([row(&old, 0, Value::Null), row(&current, 0, Value::Null)])
-        );
+        assert_eq!(unheld["patches"], json!([row(&old, 0, Value::Null), row(&current, 0, Value::Null)]));
     }
 
     fn ttl_ms() -> u64 {
@@ -1536,18 +1377,13 @@ mod r2491000_kept_card_history {
     /// R3067000 test reads under every key.
     fn mixed_records(past: &str) -> Vec<Value> {
         let current = current_patch();
-        let mut records: Vec<Value> = (0..3)
-            .map(|i| game(format!("mix-now-{i}"), &current, "bo1", "p1"))
-            .collect();
+        let mut records: Vec<Value> =
+            (0..3).map(|i| game(format!("mix-now-{i}"), &current, "bo1", "p1")).collect();
         records.push(game("mix-now-bo3".to_string(), &current, "bo3", "p2"));
         records.push(game("mix-now-random".to_string(), &current, "random", "p1"));
         records.push(make_game_record(
             "mix-now-dev",
-            RecordOptions {
-                source: Some("dev"),
-                patch: Some(current),
-                ..RecordOptions::default()
-            },
+            RecordOptions { source: Some("dev"), patch: Some(current), ..RecordOptions::default() },
         ));
         records.extend((0..2).map(|i| game(format!("mix-old-{i}"), past, "bo1", "p2")));
         records
@@ -1564,9 +1400,7 @@ mod r2491000_kept_card_history {
         for source in ["all", "live", "dev"] {
             for pilot in ["merged", "human", "ai"] {
                 for mode in ["all", "bo1", "bo3", "random", "constructed"] {
-                    paths.push(format!(
-                        "/api/stats/cards?source={source}&pilot={pilot}&mode={mode}"
-                    ));
+                    paths.push(format!("/api/stats/cards?source={source}&pilot={pilot}&mode={mode}"));
                 }
             }
         }
@@ -1589,19 +1423,13 @@ mod r2491000_kept_card_history {
             bodies.push(body);
         }
         assert_eq!(
-            (
-                loads.all.load(Ordering::SeqCst),
-                loads.full.load(Ordering::SeqCst)
-            ),
+            (loads.all.load(Ordering::SeqCst), loads.full.load(Ordering::SeqCst)),
             (0, 0),
             "{} keys",
             paths.len()
         );
 
-        for path in [
-            "/api/stats/cards/core-001",
-            "/api/stats/cards/core-001?mode=bo1&pilot=ai",
-        ] {
+        for path in ["/api/stats/cards/core-001", "/api/stats/cards/core-001?mode=bo1&pilot=ai"] {
             assert_eq!(reads_of(&app, &loads, path).await, (1, 0), "{path}");
         }
 
@@ -1636,22 +1464,14 @@ mod r2491000_kept_card_history {
     #[tokio::test(start_paused = true)]
     async fn r5174000_only_the_play_versions_read_every_versions_card_totals() {
         let past = past_patch().await;
-        let oldest = load_patch_versions()
-            .await
-            .into_iter()
-            .next()
-            .expect("a first patch");
+        let oldest = load_patch_versions().await.into_iter().next().expect("a first patch");
         let mut records = mixed_records(&past);
         records.extend((0..2).map(|i| game(format!("mix-oldest-{i}"), &oldest, "bo1", "p1")));
         let app = test_app().await;
         insert_records(&app, records.clone()).await;
         let loads = count_loads(&app).await;
 
-        for path in [
-            "/api/stats/cards?mode=all",
-            "/api/stats/games?mode=all",
-            "/api/stats/cards/core-001",
-        ] {
+        for path in ["/api/stats/cards?mode=all", "/api/stats/games?mode=all", "/api/stats/cards/core-001"] {
             let (status, _, _) = get_public(&app, path).await;
             assert_eq!(status, 200, "{path}");
         }
@@ -1711,15 +1531,11 @@ mod r2491000_kept_card_history {
         let reference = test_app().await;
         insert_records(&reference, records).await;
 
-        let rolled = jackioh_server::api::stats::roll_up_totals(&app)
-            .await
-            .expect("a roll-up");
+        let rolled = jackioh_server::api::stats::roll_up_totals(&app).await.expect("a roll-up");
         assert!(rolled.versions >= 2, "{rolled:?}");
         assert!(rolled.rows > 0, "{rolled:?}");
         assert_eq!(
-            jackioh_server::api::stats::roll_up_totals(&app)
-                .await
-                .expect("a second roll-up"),
+            jackioh_server::api::stats::roll_up_totals(&app).await.expect("a second roll-up"),
             jackioh_server::api::stats::RolledUp::default()
         );
         for path in [
@@ -1775,10 +1591,7 @@ mod r2491000_kept_card_history {
         insert_records(&app, mixed_records(&past)).await;
         let loads = count_loads(&app).await;
 
-        assert_eq!(
-            reads_of(&app, &loads, "/api/stats/versions?scope=major").await,
-            (1, 1)
-        );
+        assert_eq!(reads_of(&app, &loads, "/api/stats/versions?scope=major").await, (1, 1));
         for path in [
             "/api/stats/versions?scope=major",
             "/api/stats/versions",
@@ -1817,21 +1630,12 @@ mod r2491000_kept_card_history {
             assert_eq!(body["totalGames"], json!(1), "{path}");
             assert_eq!(body["summary"]["activePatch"], json!(patch));
             let expected = if i == 0 { (2, 1) } else { (1, 0) };
-            let made = (
-                loads.all.swap(0, Ordering::SeqCst),
-                loads.full.swap(0, Ordering::SeqCst),
-            );
+            let made = (loads.all.swap(0, Ordering::SeqCst), loads.full.swap(0, Ordering::SeqCst));
             assert_eq!(made, expected, "{path}");
         }
         let (_, _, games) = get_public(&app, &format!("/api/stats/games?patch={}", made_up(3))).await;
         assert_eq!(games["totalGames"], json!(1));
-        assert_eq!(
-            (
-                loads.all.swap(0, Ordering::SeqCst),
-                loads.full.swap(0, Ordering::SeqCst)
-            ),
-            (1, 0)
-        );
+        assert_eq!((loads.all.swap(0, Ordering::SeqCst), loads.full.swap(0, Ordering::SeqCst)), (1, 0));
 
         assert_eq!(reads_of(&app, &loads, "/api/stats/cards").await, (0, 0));
 
@@ -1983,10 +1787,7 @@ mod r1367000_card_stats_by_window {
             if history[micro].tier != PatchTier::Micro {
                 continue;
             }
-            let Some(x) = history[..micro]
-                .iter()
-                .rposition(|step| step.tier != PatchTier::Micro)
-            else {
+            let Some(x) = history[..micro].iter().rposition(|step| step.tier != PatchTier::Micro) else {
                 continue;
             };
             for card in &history[micro].plays {
@@ -2098,25 +1899,16 @@ mod r1367000_card_stats_by_window {
                 .collect()
         };
         assert_eq!(versions(&patches[0]).last(), Some(newest));
-        let held = patches
-            .iter()
-            .find(|window| versions(window)[0] == x)
-            .expect("X opens a window");
+        let held = patches.iter().find(|window| versions(window)[0] == x).expect("X opens a window");
         assert_eq!((&held["games"], &held["liveGames"]), (&json!(8), &json!(5)));
         assert!(versions(held).contains(&micro));
         // R1973001: no other patch had a game, so each folds into the window before it, and only a major, X or
         // (R3526000) the newest patch opens one.
-        let newest_patch = &history
-            .iter()
-            .rfind(|step| step.tier != PatchTier::Micro)
-            .expect("a major has shipped")
-            .version;
+        let newest_patch =
+            &history.iter().rfind(|step| step.tier != PatchTier::Micro).expect("a major has shipped").version;
         for window in patches {
             let first = &versions(window)[0];
-            let step = history
-                .iter()
-                .find(|step| &step.version == first)
-                .expect("a shipped version");
+            let step = history.iter().find(|step| &step.version == first).expect("a shipped version");
             assert!(
                 step.tier == PatchTier::Major || *first == x || first == newest_patch,
                 "{first} opens a window with no game played on it"
@@ -2142,25 +1934,17 @@ mod r1367000_card_stats_by_window {
             .expect("a replaced patch has a micro after it");
         let (patch, micro) = (&history[at].version, &history[at + 1].version);
         let app = test_app().await;
-        let records: Vec<Value> = (0..4)
-            .map(|n| live(format!("micro-{n}"), micro, "core-002"))
-            .collect();
+        let records: Vec<Value> = (0..4).map(|n| live(format!("micro-{n}"), micro, "core-002")).collect();
         insert_records(&app, records).await;
         let (status, _, data) = get_public(&app, "/api/stats/cards").await;
         assert_eq!(status, 200);
         let patches = data["patches"].as_array().expect("the patches are a list");
         let first = |window: &Value| window["versions"][0].as_str().expect("a version").to_string();
-        let held = patches
-            .iter()
-            .find(|window| first(window) == *patch)
-            .expect("the patch opens a window");
+        let held = patches.iter().find(|window| first(window) == *patch).expect("the patch opens a window");
         assert_eq!((&held["games"], &held["liveGames"]), (&json!(4), &json!(4)));
         assert_eq!(held["versions"][1], json!(micro));
-        let newest_patch = &history
-            .iter()
-            .rfind(|step| step.tier != PatchTier::Micro)
-            .expect("a major has shipped")
-            .version;
+        let newest_patch =
+            &history.iter().rfind(|step| step.tier != PatchTier::Micro).expect("a major has shipped").version;
         assert_eq!(first(&patches[0]), *newest_patch);
     }
 }
@@ -2207,11 +1991,7 @@ mod r4677000_patches_by_reader {
     }
 
     fn window(name: &str) -> PatchWindow {
-        PatchWindow {
-            versions: vec![name.to_string()],
-            games: 0,
-            live_games: 0,
-        }
+        PatchWindow { versions: vec![name.to_string()], games: 0, live_games: 0 }
     }
 
     fn windows(names: &[&str]) -> Vec<PatchWindow> {
@@ -2229,11 +2009,8 @@ mod r4677000_patches_by_reader {
             .map(|step| step.version.clone())
             .collect();
         let newest = line(&opening[0]);
-        let current: Vec<String> = opening
-            .iter()
-            .take_while(|version| line(version) == newest)
-            .cloned()
-            .collect();
+        let current: Vec<String> =
+            opening.iter().take_while(|version| line(version) == newest).cloned().collect();
         let before_line = line(&opening[current.len()]);
         let before: Vec<String> = opening[current.len()..]
             .iter()
@@ -2245,27 +2022,18 @@ mod r4677000_patches_by_reader {
 
     #[test]
     fn r4677000_the_longer_run_of_the_newest_line_with_two_of_the_line_before_or_the_five_newest() {
-        let after_a_major = windows(&[
-            "v0.7.0", "v0.6.3", "v0.6.2", "v0.6.1", "v0.6.0", "v0.5.1", "v0.5.0",
-        ]);
+        let after_a_major = windows(&["v0.7.0", "v0.6.3", "v0.6.2", "v0.6.1", "v0.6.0", "v0.5.1", "v0.5.0"]);
         assert_eq!(1 + PUBLIC_STATS_PATCHES_LINE_BEFORE, 3);
         assert_eq!(public_patch_count(&after_a_major), PUBLIC_STATS_PATCHES_NEWEST);
-        let long_line = windows(&[
-            "v0.6.3", "v0.6.2", "v0.6.1", "v0.6.0", "v0.5.9", "v0.5.8", "v0.5.7", "v0.4.0",
-        ]);
-        assert_eq!(
-            public_patch_count(&long_line),
-            4 + PUBLIC_STATS_PATCHES_LINE_BEFORE
-        );
-        let thin_before = windows(&[
-            "v0.6.5", "v0.6.4", "v0.6.3", "v0.6.2", "v0.6.1", "v0.6.0", "v0.5.0", "v0.4.0",
-        ]);
+        let long_line =
+            windows(&["v0.6.3", "v0.6.2", "v0.6.1", "v0.6.0", "v0.5.9", "v0.5.8", "v0.5.7", "v0.4.0"]);
+        assert_eq!(public_patch_count(&long_line), 4 + PUBLIC_STATS_PATCHES_LINE_BEFORE);
+        let thin_before =
+            windows(&["v0.6.5", "v0.6.4", "v0.6.3", "v0.6.2", "v0.6.1", "v0.6.0", "v0.5.0", "v0.4.0"]);
         assert_eq!(public_patch_count(&thin_before), 7);
         assert_eq!(public_patch_count(&windows(&["v0.1.1", "v0.1.0"])), 2);
         assert_eq!(public_patch_count(&[]), 0);
-        let tenth = windows(&[
-            "v0.10.2", "v0.10.1", "v0.10.0", "v0.1.9", "v0.1.8", "v0.1.7", "v0.1.6",
-        ]);
+        let tenth = windows(&["v0.10.2", "v0.10.1", "v0.10.0", "v0.1.9", "v0.1.8", "v0.1.7", "v0.1.6"]);
         assert_eq!(public_patch_count(&tenth), 3 + PUBLIC_STATS_PATCHES_LINE_BEFORE);
     }
 
@@ -2299,10 +2067,7 @@ mod r4677000_patches_by_reader {
         }
         let next = &every[readable];
         let (status, _, refused) = get_public(&app, &format!("/api/stats/cards?patch={next}")).await;
-        assert_eq!(
-            (status, refused["error"]["code"].clone()),
-            (403, json!("patch_dev_only"))
-        );
+        assert_eq!((status, refused["error"]["code"].clone()), (403, json!("patch_dev_only")));
     }
 
     #[tokio::test]
@@ -2318,10 +2083,7 @@ mod r4677000_patches_by_reader {
         let app = test_app().await;
         let (_, _, all) = get_as(&app, "/api/stats/cards", Some(DEV_TOKEN)).await;
         let every = names(&all);
-        let newest_line = every
-            .iter()
-            .take_while(|name| line(name) == line(&every[0]))
-            .count();
+        let newest_line = every.iter().take_while(|name| line(name) == line(&every[0])).count();
         assert_eq!(newest_line, newest_line_windows);
         assert!(newest_line + 1 < PUBLIC_STATS_PATCHES_NEWEST);
         assert!(every.len() > PUBLIC_STATS_PATCHES_NEWEST);
@@ -2354,10 +2116,7 @@ mod r4677000_patches_by_reader {
         assert_eq!(versions, shipped);
         assert_eq!(data["olderPatchesForDevs"], json!(false));
         assert_eq!(cache_control(&headers), Some("private, no-store"));
-        for path in [
-            format!("/api/stats/cards?patch={first}"),
-            format!("/api/stats/games?patch={first}"),
-        ] {
+        for path in [format!("/api/stats/cards?patch={first}"), format!("/api/stats/games?patch={first}")] {
             let (status, _, body) = get_as(&app, &path, Some(DEV_TOKEN)).await;
             assert_eq!(status, 200, "{path}");
             assert_eq!(body["totalGames"], json!(1), "{path}");
@@ -2378,12 +2137,8 @@ mod r4677000_patches_by_reader {
             "usernamePrompted": true,
         }));
         let token = add_user(&listed_app, "user-4677", "user-4677@example.test", true);
-        let (status, _, body) = get_as(
-            &listed_app,
-            &format!("/api/stats/cards?patch={first}"),
-            Some(&token),
-        )
-        .await;
+        let (status, _, body) =
+            get_as(&listed_app, &format!("/api/stats/cards?patch={first}"), Some(&token)).await;
         assert_eq!(status, 200);
         assert_eq!(body["olderPatchesForDevs"], json!(false));
     }
@@ -2392,11 +2147,8 @@ mod r4677000_patches_by_reader {
     async fn r4677000_a_patch_past_the_callers_is_403_patch_dev_only_on_both_routes() {
         let history = jackioh_cards::patch_history();
         let first = &history[0].version;
-        let micro = &history
-            .iter()
-            .find(|step| step.tier == PatchTier::Micro)
-            .expect("a micro has shipped")
-            .version;
+        let micro =
+            &history.iter().find(|step| step.tier == PatchTier::Micro).expect("a micro has shipped").version;
         let app = test_app().await;
         for token in [None, Some(USER_TOKEN)] {
             for patch in [first, micro] {
@@ -2411,12 +2163,8 @@ mod r4677000_patches_by_reader {
         // A token that does not verify is read as no token: the route stays open, and the limit holds.
         let (status, _, _) = get_as(&app, "/api/stats/cards", Some("not-a-token")).await;
         assert_eq!(status, 200);
-        let (status, _, _) = get_as(
-            &app,
-            &format!("/api/stats/cards?patch={first}"),
-            Some("not-a-token"),
-        )
-        .await;
+        let (status, _, _) =
+            get_as(&app, &format!("/api/stats/cards?patch={first}"), Some("not-a-token")).await;
         assert_eq!(status, 403);
         let (status, _, _) = get_public(&app, &format!("/api/stats/cards?patch={}", current_patch())).await;
         assert_eq!(status, 200);
@@ -2504,29 +2252,18 @@ mod r4677000_patches_by_reader {
             cache_control(&anyone_headers),
             Some(format!("public, max-age={CARD_STATS_MAX_AGE_SECONDS}").as_str())
         );
-        for path in [
-            "/api/stats/cards",
-            "/api/stats/games",
-            "/api/stats/cards/core-001",
-        ] {
+        for path in ["/api/stats/cards", "/api/stats/games", "/api/stats/cards/core-001"] {
             for token in [None, Some(DEV_TOKEN)] {
                 let (status, headers, _) = get_as(&app, path, token).await;
                 assert_eq!(status, 200, "{path}");
-                let vary = headers
-                    .get("vary")
-                    .and_then(|value| value.to_str().ok())
-                    .unwrap_or("");
+                let vary = headers.get("vary").and_then(|value| value.to_str().ok()).unwrap_or("");
                 assert!(vary.contains("Authorization"), "{path} {token:?}: {vary}");
                 let expected = if token.is_some() {
                     "private, no-store".to_string()
                 } else {
                     format!("public, max-age={CARD_STATS_MAX_AGE_SECONDS}")
                 };
-                assert_eq!(
-                    cache_control(&headers),
-                    Some(expected.as_str()),
-                    "{path} {token:?}"
-                );
+                assert_eq!(cache_control(&headers), Some(expected.as_str()), "{path} {token:?}");
             }
         }
     }
@@ -2546,9 +2283,8 @@ mod r4675001_play_versions {
     async fn r4675001_the_route_lists_every_play_version_and_an_old_one_with_no_totals() {
         let app = test_app().await;
         let floor = count(CARD_STATS_MIN_SAMPLE);
-        let records: Vec<Value> = (0..floor)
-            .map(|i| make_game_record(&format!("pv-{i}"), RecordOptions::default()))
-            .collect();
+        let records: Vec<Value> =
+            (0..floor).map(|i| make_game_record(&format!("pv-{i}"), RecordOptions::default())).collect();
         insert_records(&app, records).await;
 
         let (status, headers, data) = get_public(&app, "/api/stats/versions").await;
@@ -2558,16 +2294,7 @@ mod r4675001_play_versions {
         // Figures only, and no source (R661).
         assert_eq!(
             keys(&data),
-            [
-                "bandHigh",
-                "bandLow",
-                "decisiveness",
-                "field",
-                "minSample",
-                "mode",
-                "pilot",
-                "versions"
-            ]
+            ["bandHigh", "bandLow", "decisiveness", "field", "minSample", "mode", "pilot", "versions"]
         );
         assert_eq!((&data["pilot"], &data["mode"]), (&json!("merged"), &json!("all")));
         assert_eq!(data["minSample"], json!(CARD_STATS_MIN_SAMPLE));
@@ -2605,10 +2332,7 @@ mod r4675001_play_versions {
             assert_eq!(row["iterationSort"], json!(version.iteration_sort_key()));
         }
 
-        let core: Vec<&Value> = rows
-            .iter()
-            .filter(|row| row["card"] == json!("core-001"))
-            .collect();
+        let core: Vec<&Value> = rows.iter().filter(|row| row["card"] == json!("core-001")).collect();
         let live = core.last().expect("core-001 has play versions");
         assert_eq!(live["live"], json!(true));
         assert_eq!(live["last"], json!(current_patch()));
@@ -2617,16 +2341,10 @@ mod r4675001_play_versions {
         assert!(live["tier"].is_string(), "{live}");
         assert!(live["adjustedWinRate"].is_number(), "{live}");
         // R4678001: the patches its versions reach.
-        assert!(
-            live["patches"].as_u64().is_some_and(|patches| patches >= 1),
-            "{live}"
-        );
+        assert!(live["patches"].as_u64().is_some_and(|patches| patches >= 1), "{live}");
         let shipped = jackioh_cards::shipped_versions();
         let first = live["first"].as_str().expect("first is a version");
-        assert_eq!(
-            live["firstShipped"],
-            json!(shipped.iter().position(|version| *version == first))
-        );
+        assert_eq!(live["firstShipped"], json!(shipped.iter().position(|version| *version == first)));
 
         let oldest = core[0];
         assert_eq!(oldest["first"], json!(jackioh_cards::shipped_versions()[0]));
@@ -2636,31 +2354,18 @@ mod r4675001_play_versions {
             .iter()
             .find(|version| oldest["id"] == json!(version.id))
             .expect("the oldest core-001 play version");
-        assert_eq!(
-            oldest["iterationSort"],
-            json!(oldest_version.iteration_sort_key())
-        );
+        assert_eq!(oldest["iterationSort"], json!(oldest_version.iteration_sort_key()));
         assert_eq!(oldest["live"], json!(false));
         assert_eq!(oldest["games"], json!(0));
         assert_eq!(oldest["hasEnoughGames"], json!(false));
-        for figure in [
-            "adjustedWinRate",
-            "adjustedLow",
-            "adjustedHigh",
-            "tier",
-            "winRate",
-            "playRate",
-        ] {
+        for figure in ["adjustedWinRate", "adjustedLow", "adjustedHigh", "tier", "winRate", "playRate"] {
             assert_eq!(oldest[figure], Value::Null, "{figure}");
         }
         // R5036000: nor a Decisiveness, sent as null.
         assert_eq!(oldest["decisiveness"], Value::Null);
 
         let (_, _, conquest) = get_public(&app, "/api/stats/versions?mode=bo3&pilot=human").await;
-        assert_eq!(
-            (&conquest["pilot"], &conquest["mode"]),
-            (&json!("human"), &json!("bo3"))
-        );
+        assert_eq!((&conquest["pilot"], &conquest["mode"]), (&json!("human"), &json!("bo3")));
         let row = find(&conquest["versions"], "id", &live["id"]).expect("the live row");
         assert_eq!(row["games"], json!(0));
         // R5035000: a match type moves no number.
@@ -2675,10 +2380,8 @@ mod r4675001_play_versions {
     async fn r5040000_scope_major_answers_the_live_play_versions_cut_to_the_newest_major_and_no_scope_answers_as_before()
      {
         let history = jackioh_cards::patch_history();
-        let major = history
-            .iter()
-            .rposition(|step| step.tier == PatchTier::Major)
-            .expect("a major has shipped");
+        let major =
+            history.iter().rposition(|step| step.tier == PatchTier::Major).expect("a major has shipped");
         assert!(major > 0, "a version shipped before the newest major");
         let before = history[major - 1].version.clone();
         let plays = jackioh_cards::deck_play_versions();
@@ -2711,11 +2414,7 @@ mod r4675001_play_versions {
             })
         };
         let app = test_app().await;
-        insert_records(
-            &app,
-            on(before.clone(), 0).chain(on(current_patch(), floor)).collect(),
-        )
-        .await;
+        insert_records(&app, on(before.clone(), 0).chain(on(current_patch(), floor)).collect()).await;
 
         let (_, _, whole) = get_public(&app, "/api/stats/versions").await;
         let (status, headers, cut) = get_public(&app, "/api/stats/versions?scope=major").await;
@@ -2724,14 +2423,9 @@ mod r4675001_play_versions {
         assert_eq!(cache_control(&headers), Some(ttl.as_str()));
         assert_eq!(keys(&cut), keys(&whole));
         let rows = cut["versions"].as_array().expect("versions is a list");
-        let expected: Vec<Value> = major_line_versions(&plays, &history)
-            .iter()
-            .map(|play| json!(play.id))
-            .collect();
-        assert_eq!(
-            rows.iter().map(|row| row["id"].clone()).collect::<Vec<_>>(),
-            expected
-        );
+        let expected: Vec<Value> =
+            major_line_versions(&plays, &history).iter().map(|play| json!(play.id)).collect();
+        assert_eq!(rows.iter().map(|row| row["id"].clone()).collect::<Vec<_>>(), expected);
         assert!(!rows.is_empty());
         assert!(rows.len() < plays.len(), "the closed play versions have no row");
         let line: Vec<Value> = history[major..].iter().map(|step| json!(step.version)).collect();
@@ -2980,28 +2674,21 @@ mod r3070000_every_card {
         let spread = tiers["spread"].as_f64().expect("the field's spread");
         let baseline = tiers["baseline"].as_f64().expect("the average deck's win rate");
         // The average deck: p1's 41 cards won 72 of 120 decks each, and p2's core-100 48 of 120.
-        assert!(
-            (baseline - (41.0 * 72.0 + 48.0) / (42.0 * 120.0)).abs() < 1e-9,
-            "{tiers}"
-        );
+        assert!((baseline - (41.0 * 72.0 + 48.0) / (42.0 * 120.0)).abs() < 1e-9, "{tiers}");
         let held = |rate: f64, games: f64| {
             let noise = 0.25 / games;
             0.5 + spread * spread / (spread * spread + noise) * (rate - baseline)
         };
 
         let always = card(&page, "core-041");
-        let rate = always["adjustedWinRate"]
-            .as_f64()
-            .expect("read against the average deck");
+        let rate = always["adjustedWinRate"].as_f64().expect("read against the average deck");
         assert!((rate - held(0.6, 120.0)).abs() < 1e-9, "{always}");
         assert!(always["tier"].is_string(), "{always}");
 
         let starship = card(&page, "stinkyscape-t-dormant-starship");
         assert_eq!(starship["games"], json!(48));
         assert_eq!(starship["winRate"].as_f64(), Some(1.0));
-        let made = starship["adjustedWinRate"]
-            .as_f64()
-            .expect("read against the average deck");
+        let made = starship["adjustedWinRate"].as_f64().expect("read against the average deck");
         assert!((made - held(1.0, 48.0)).abs() < 1e-9, "{starship}");
         assert!(starship["adjustedLow"].as_f64().is_some());
         assert_eq!(starship["hasEnoughGames"], json!(true));
@@ -3026,10 +2713,8 @@ mod r4082000_created_tiers {
     fn games(tag: &str, made: &[&str], won: usize, count: usize) -> Vec<Value> {
         (0..count)
             .map(|i| {
-                let used: Vec<Value> = made
-                    .iter()
-                    .map(|card| json!({ "card": card, "turn": 5, "radiant": false }))
-                    .collect();
+                let used: Vec<Value> =
+                    made.iter().map(|card| json!({ "card": card, "turn": 5, "radiant": false })).collect();
                 make_game_record(
                     &format!("created-{tag}-{i}"),
                     RecordOptions {
@@ -3058,9 +2743,7 @@ mod r4082000_created_tiers {
         assert_eq!(status, 200);
         let close = |a: f64, b: f64| (a - b).abs() < 1e-9;
         // The average deck: p1's two cards won 60 of 100 decks each, and p2's two 40.
-        let deck = page["tiers"]["baseline"]
-            .as_f64()
-            .expect("the average deck's win rate");
+        let deck = page["tiers"]["baseline"].as_f64().expect("the average deck's win rate");
         assert!(close(deck, 0.5), "{}", page["tiers"]);
         // The Created cards' seats won 70% and 50%, 50 games each: their centre is the mean lift over the
         // average deck, their spread their lifts' variance less the noise.
@@ -3073,11 +2756,8 @@ mod r4082000_created_tiers {
         assert!(close(field["baseline"].as_f64().unwrap(), 0.6), "{field}");
 
         let weight = spread * spread / (spread * spread + noise);
-        let row = |id: &str| {
-            find(&page["created"], "id", &json!(id))
-                .expect("the Created card is listed")
-                .clone()
-        };
+        let row =
+            |id: &str| find(&page["created"], "id", &json!(id)).expect("the Created card is listed").clone();
         // 70% over the 60% an average Created card's seats win: kept as far as the spread lets it, A, as its
         // range still reaches an even game; 50%, as far below, D.
         let high = row("core-050");
@@ -3085,33 +2765,18 @@ mod r4082000_created_tiers {
         let rate = high["adjustedWinRate"].as_f64().expect("an adjusted rate");
         assert!(close(rate, 0.5 + weight * 0.1), "{high}");
         let half = jackioh_engine::config::STATS_INTERVAL_Z * (weight * noise).sqrt();
-        assert!(
-            close(high["adjustedLow"].as_f64().unwrap(), rate - half),
-            "{high}"
-        );
-        assert!(
-            close(high["adjustedHigh"].as_f64().unwrap(), rate + half),
-            "{high}"
-        );
+        assert!(close(high["adjustedLow"].as_f64().unwrap(), rate - half), "{high}");
+        assert!(close(high["adjustedHigh"].as_f64().unwrap(), rate + half), "{high}");
         assert_eq!(high["tier"], json!("A"));
         let low = row("core-081");
-        assert!(
-            close(low["adjustedWinRate"].as_f64().unwrap(), 0.5 - weight * 0.1),
-            "{low}"
-        );
+        assert!(close(low["adjustedWinRate"].as_f64().unwrap(), 0.5 - weight * 0.1), "{low}");
         assert_eq!(low["tier"], json!("D"));
 
         // The Coin, made in every game before any play, is read against the average deck: 60% of 100.
         let coin = row("core-t-coin");
         let deck_spread = page["tiers"]["spread"].as_f64().unwrap();
         let kept = deck_spread * deck_spread / (deck_spread * deck_spread + 0.25 / 100.0);
-        assert!(
-            close(
-                coin["adjustedWinRate"].as_f64().unwrap(),
-                0.5 + kept * (0.6 - deck)
-            ),
-            "{coin}"
-        );
+        assert!(close(coin["adjustedWinRate"].as_f64().unwrap(), 0.5 + kept * (0.6 - deck)), "{coin}");
         assert!(coin["tier"].is_string(), "{coin}");
     }
 
@@ -3194,38 +2859,20 @@ mod r3022000_tiers {
         let tiers = &page["tiers"];
         assert_eq!(tiers["cards"], json!(40));
         assert!(close(tiers["center"].as_f64().unwrap(), 0.2), "{tiers}");
-        assert!(
-            close(tiers["spread"].as_f64().unwrap(), spread_squared.sqrt()),
-            "{tiers}"
-        );
-        assert_eq!(
-            (tiers["bandLow"].as_f64(), tiers["bandHigh"].as_f64()),
-            (Some(0.45), Some(0.55))
-        );
+        assert!(close(tiers["spread"].as_f64().unwrap(), spread_squared.sqrt()), "{tiers}");
+        assert_eq!((tiers["bandLow"].as_f64(), tiers["bandHigh"].as_f64()), (Some(0.45), Some(0.55)));
 
         // Each half keeps its 30 points from the centre as far as its games back it: the top is S, the bottom
         // F, though a raw −10 points would have read C under R2777000's centre of 0.
         let weight = spread_squared / (spread_squared + noise);
         let first = card(&page, "core-001");
         let last = card(&page, "core-040");
-        assert!(
-            close(first["adjustedWinRate"].as_f64().unwrap(), 0.5 + weight * 0.3),
-            "{first}"
-        );
-        assert!(
-            close(last["adjustedWinRate"].as_f64().unwrap(), 0.5 - weight * 0.3),
-            "{last}"
-        );
-        assert_eq!(
-            (first["tier"].clone(), last["tier"].clone()),
-            (json!("S"), json!("F"))
-        );
+        assert!(close(first["adjustedWinRate"].as_f64().unwrap(), 0.5 + weight * 0.3), "{first}");
+        assert!(close(last["adjustedWinRate"].as_f64().unwrap(), 0.5 - weight * 0.3), "{last}");
+        assert_eq!((first["tier"].clone(), last["tier"].clone()), (json!("S"), json!("F")));
         // R3070000: p2's card, seen in every game, is read against the average deck: its decks won 48 of 180
         // against the average card's 40 · 132 + 48 of 41 · 180, so F.
-        assert!(
-            (tiers["baseline"].as_f64().unwrap() - 5328.0 / 7380.0).abs() < 1e-9,
-            "{tiers}"
-        );
+        assert!((tiers["baseline"].as_f64().unwrap() - 5328.0 / 7380.0).abs() < 1e-9, "{tiers}");
         assert_eq!(card(&page, "core-100")["tier"], json!("F"));
 
         let (_, _, one) = get_public(&app, "/api/stats/cards?source=live&mode=bo1&card=core-040").await;
@@ -3462,10 +3109,7 @@ mod r2777000_adjusted_and_split_card_stats {
         let always = card(&constructed, "core-002")["adjustedWinRate"]
             .as_f64()
             .expect("read against the average deck");
-        assert!(
-            (always - (0.5 + held * (0.65 - 354.0 / 600.0))).abs() < 1e-9,
-            "{always}"
-        );
+        assert!((always - (0.5 + held * (0.65 - 354.0 / 600.0))).abs() < 1e-9, "{always}");
         let order = ids_of(&constructed);
         let at = |id: &str| order.iter().position(|listed| listed == id);
         assert!(at("core-001") < at("core-002"), "{order:?}");
@@ -3524,9 +3168,7 @@ mod r2777000_adjusted_and_split_card_stats {
         // at all, neither range.
         let b = card(&constructed, "core-002");
         assert!(b["winRateLow"].as_f64().is_some());
-        let always = b["adjustedWinRate"]
-            .as_f64()
-            .expect("read against the average deck");
+        let always = b["adjustedWinRate"].as_f64().expect("read against the average deck");
         let held_noise = 0.25 / 120.0;
         let held_half = 1.96 * (prior / (prior + held_noise) * held_noise).sqrt();
         let (from, to) = range(b, "adjustedLow", "adjustedHigh");
@@ -3539,10 +3181,7 @@ mod r2777000_adjusted_and_split_card_stats {
         // R2777002: under All Random the win rate's range counts only the seen games, as the rate does.
         let (_, _, random) = get_public(&app, "/api/stats/cards?source=live&mode=random").await;
         let (low, high) = wilson_interval(10, 10);
-        assert_eq!(
-            range(card(&random, "core-001"), "winRateLow", "winRateHigh"),
-            (Some(low), Some(high))
-        );
+        assert_eq!(range(card(&random, "core-001"), "winRateLow", "winRateHigh"), (Some(low), Some(high)));
     }
 }
 
@@ -3606,21 +3245,11 @@ mod r1583000_play_rates {
             .as_array()
             .expect("cards is a list")
             .iter()
-            .map(|card| {
-                (
-                    card["id"].as_str().expect("a card id"),
-                    card["rate"].as_f64().expect("a rate"),
-                )
-            })
+            .map(|card| (card["id"].as_str().expect("a card id"), card["rate"].as_f64().expect("a rate")))
             .collect();
         assert_eq!(
             listed,
-            vec![
-                ("core-001", 0.25),
-                ("core-002", 0.0),
-                ("core-003", 0.5),
-                ("core-004", 0.5),
-            ]
+            vec![("core-001", 0.25), ("core-002", 0.0), ("core-003", 0.5), ("core-004", 0.5),]
         );
 
         let keys = |value: &Value| {
@@ -3680,9 +3309,7 @@ mod r1583000_play_rates {
         assert_eq!(empty, json!({ "decks": 0, "cards": [] }));
 
         tokio::time::advance(Duration::from_millis(refresh_ms())).await;
-        let records = (0..n - 1)
-            .map(|i| game(&format!("pr-short-{i}"), vec!["core-001"], vec![]))
-            .collect();
+        let records = (0..n - 1).map(|i| game(&format!("pr-short-{i}"), vec!["core-001"], vec![])).collect();
         insert_records(&app, records).await;
         let short = refreshed(&app, PATH).await;
         assert_eq!(short["decks"], json!(2 * (n - 1)));
@@ -3691,10 +3318,7 @@ mod r1583000_play_rates {
         tokio::time::advance(Duration::from_millis(refresh_ms())).await;
         insert_records(&app, vec![game("pr-short-last", vec!["core-001"], vec![])]).await;
         let held = refreshed(&app, PATH).await;
-        assert_eq!(
-            ids_of(&held),
-            vec!["core-001", "core-002", "core-003", "core-004"]
-        );
+        assert_eq!(ids_of(&held), vec!["core-001", "core-002", "core-003", "core-004"]);
         assert_eq!(rate_of(&held, "core-001"), Some(0.5));
     }
 
@@ -3932,12 +3556,7 @@ mod r2089000_created_card_stats {
         let created = data["created"].as_array().expect("a Created table");
         assert_eq!(created.len(), 2);
         for row in created {
-            let mut keys: Vec<&str> = row
-                .as_object()
-                .expect("a row")
-                .keys()
-                .map(String::as_str)
-                .collect();
+            let mut keys: Vec<&str> = row.as_object().expect("a row").keys().map(String::as_str).collect();
             keys.sort_unstable();
             assert_eq!(
                 keys,
@@ -4005,16 +3624,9 @@ mod r3049000_the_win_rate_snapshot {
         insert_records(&app, records("live", "live", 30)).await;
         let snapshot = win_rate_snapshot(&app).await;
         assert_eq!(snapshot.patch, current_patch());
-        let row = snapshot
-            .cards
-            .iter()
-            .find(|row| row.id == "core-001")
-            .expect("core-001's row");
+        let row = snapshot.cards.iter().find(|row| row.id == "core-001").expect("core-001's row");
         assert_eq!((row.wins, row.games), (15, 30));
-        assert!(
-            snapshot.cards.windows(2).all(|pair| pair[0].id < pair[1].id),
-            "sorted by id"
-        );
+        assert!(snapshot.cards.windows(2).all(|pair| pair[0].id < pair[1].id), "sorted by id");
         assert!(snapshot.cards.iter().all(|row| row.games > 0));
         let (status, _, data) = get_public(&app, "/api/stats/cards").await;
         assert_eq!(status, 200);
@@ -4034,15 +3646,8 @@ mod r3049000_the_win_rate_snapshot {
         both.extend(records("dev", "dev", 20));
         insert_records(&app, both).await;
         let snapshot = win_rate_snapshot(&app).await;
-        let row = snapshot
-            .cards
-            .iter()
-            .find(|row| row.id == "core-001")
-            .expect("core-001's row");
-        assert_eq!(
-            row.games, 50,
-            "the live games and the development games that pad them"
-        );
+        let row = snapshot.cards.iter().find(|row| row.id == "core-001").expect("core-001's row");
+        assert_eq!(row.games, 50, "the live games and the development games that pad them");
         assert_eq!(snapshot.source, WinRateSource::Provisional);
         let (_, _, data) = get_public(&app, "/api/stats/cards").await;
         assert_eq!(data["source"], "provisional");
@@ -4079,11 +3684,8 @@ mod cache_poisoning {
     /// The same `path` seven ways: bare, signed in, another language, a cookie, forged forward/rewrite
     /// headers, an unknown query parameter, and all of those at once.
     async fn seven_ways(app: &Arc<App>, path: &str) -> Vec<(u16, HeaderMap, Value)> {
-        let poisoned = if path.contains('?') {
-            format!("{path}&poison=1")
-        } else {
-            format!("{path}?poison=1")
-        };
+        let poisoned =
+            if path.contains('?') { format!("{path}&poison=1") } else { format!("{path}?poison=1") };
         let forwarded = [
             ("x-forwarded-host", "evil.example"),
             ("x-forwarded-for", "203.0.113.9"),
@@ -4162,14 +3764,8 @@ mod cache_poisoning {
     async fn cache_poisoning_players_same_bytes_whatever_the_caller_carries() {
         let app = test_app().await;
         let alice_id = seed_profile(&app, "u-alice", "Alice_Wonder").await;
-        put_player_stats(
-            &app,
-            &alice_id,
-            json!({ "games": 50, "wins": 30, "losses": 20 }),
-            false,
-            1000,
-        )
-        .await;
+        put_player_stats(&app, &alice_id, json!({ "games": 50, "wins": 30, "losses": 20 }), false, 1000)
+            .await;
         let responses = seven_ways(&app, "/api/stats/players").await;
         assert_same_bytes(&responses, PLAYER_STATS_CACHE_TTL_SECONDS);
     }
@@ -4261,17 +3857,10 @@ mod r4673000_card_faces {
             assert_eq!(tiers["baseline"], all["tiers"]["baseline"]);
         }
         assert_eq!(
-            (
-                radiant["tiers"]["bandLow"].as_f64(),
-                radiant["tiers"]["bandHigh"].as_f64()
-            ),
+            (radiant["tiers"]["bandLow"].as_f64(), radiant["tiers"]["bandHigh"].as_f64()),
             (Some(RADIANT_TIER_BAND_LOW), Some(RADIANT_TIER_BAND_HIGH))
         );
-        assert!(
-            close(all["tiers"]["center"].as_f64().unwrap(), 0.3),
-            "{}",
-            all["tiers"]
-        );
+        assert!(close(all["tiers"]["center"].as_f64().unwrap(), 0.3), "{}", all["tiers"]);
 
         // Each card reads an even game on each face, over that face's 30 games, its win rate and range that
         // face's; its play rate is All's.
@@ -4285,10 +3874,7 @@ mod r4673000_card_faces {
             assert!(close(row["winRate"].as_f64().unwrap(), rate), "{row}");
             let adjusted = row["adjustedWinRate"].as_f64().unwrap();
             assert!(close(adjusted, 0.5), "{row}");
-            assert!(
-                close(row["adjustedHigh"].as_f64().unwrap(), adjusted + half),
-                "{row}"
-            );
+            assert!(close(row["adjustedHigh"].as_f64().unwrap(), adjusted + half), "{row}");
             assert_eq!(row["tier"], json!(if adjusted >= 0.5 { "B" } else { "C" }));
             assert_eq!(row["playRate"], card(&all, "core-001")["playRate"]);
         }
@@ -4301,18 +3887,12 @@ mod r4673000_card_faces {
             assert_eq!(unplayed["hasEnoughGames"], json!(false));
         }
 
-        let created = |page: &Value| {
-            find(&page["created"], "id", &json!("core-050"))
-                .expect("listed")
-                .clone()
-        };
+        let created =
+            |page: &Value| find(&page["created"], "id", &json!("core-050")).expect("listed").clone();
         assert_eq!(created(&all)["games"], json!(60));
         assert_eq!(created(&radiant)["games"], json!(30));
         assert_eq!(created(&normal)["games"], json!(30));
-        assert_ne!(
-            created(&radiant)["adjustedWinRate"],
-            created(&normal)["adjustedWinRate"]
-        );
+        assert_ne!(created(&radiant)["adjustedWinRate"], created(&normal)["adjustedWinRate"]);
     }
 
     #[tokio::test]
@@ -4348,10 +3928,7 @@ mod r4673000_card_faces {
         let held = card(&radiant, "core-001");
         let typical = card(&radiant, "core-002");
         // Its Radiant face is its 60 seen games at 40%, not its 30 plays at 80%, as every other card's plays are.
-        assert_eq!(
-            (held["games"].clone(), typical["games"].clone()),
-            (json!(60), json!(30))
-        );
+        assert_eq!((held["games"].clone(), typical["games"].clone()), (json!(60), json!(30)));
         assert!(close(held["winRate"].as_f64().unwrap(), 0.4), "{held}");
         assert!(close(typical["winRate"].as_f64().unwrap(), 0.8), "{typical}");
         assert!(
@@ -4369,10 +3946,7 @@ mod r4673000_card_faces {
         records.extend(games("unseen", Met::Unseen, 12, 30));
         insert_records(&app, records).await;
 
-        for base in [
-            "/api/stats/cards?source=live&mode=bo1",
-            "/api/stats/cards/core-001?mode=bo1",
-        ] {
+        for base in ["/api/stats/cards?source=live&mode=bo1", "/api/stats/cards/core-001?mode=bo1"] {
             let (_, _, plain) = get_public(&app, base).await;
             for face in ["all", "ALL", "sideways", ""] {
                 let (status, _, asked) = get_public(&app, &format!("{base}&face={face}")).await;
@@ -4386,10 +3960,7 @@ mod r4673000_card_faces {
         }
         let (_, _, page) = get_public(&app, "/api/stats/cards?source=live&mode=bo1").await;
         let keys: Vec<&String> = card(&page, "core-001").as_object().unwrap().keys().collect();
-        assert!(
-            !keys.iter().any(|key| key.to_lowercase().contains("face")),
-            "{keys:?}"
-        );
+        assert!(!keys.iter().any(|key| key.to_lowercase().contains("face")), "{keys:?}");
         assert!(page.get("face").is_none());
         let (_, _, drill) = get_public(&app, "/api/stats/cards/core-001").await;
         assert_eq!(drill["face"], json!("all"));
@@ -4415,9 +3986,8 @@ mod r4673000_card_faces {
         };
         // p1 plays core-001 and core-002: Radiant on turn 2 and wins, normal on turn 3 and loses, or with no
         // face flags on turn 4 and wins. p2's plays of core-003 and core-004 carry no flags.
-        let mut records: Vec<Value> = (0..radiant_games)
-            .map(|i| played(format!("drill-radiant-{i}"), 2, Some(true), "p1"))
-            .collect();
+        let mut records: Vec<Value> =
+            (0..radiant_games).map(|i| played(format!("drill-radiant-{i}"), 2, Some(true), "p1")).collect();
         records.extend((0..normal_games).map(|i| played(format!("drill-normal-{i}"), 3, Some(false), "p2")));
         records.extend((0..10).map(|i| played(format!("drill-flagless-{i}"), 4, None, "p1")));
         insert_records(&app, records).await;
@@ -4449,17 +4019,10 @@ mod r4673000_card_faces {
         assert_eq!(all["patches"][0]["games"], json!(every));
         assert_eq!(
             all["byTurn"],
-            json!([
-                turn(2, radiant_games, 1.0),
-                turn(3, normal_games, 0.0),
-                turn(4, 10, 1.0)
-            ])
+            json!([turn(2, radiant_games, 1.0), turn(3, normal_games, 0.0), turn(4, 10, 1.0)])
         );
         assert_eq!(all["coPlayed"][0]["games"], json!(every));
-        assert!(close(
-            all["coPlayed"][0]["winRate"].as_f64().unwrap(),
-            won as f64 / every as f64
-        ));
+        assert!(close(all["coPlayed"][0]["winRate"].as_f64().unwrap(), won as f64 / every as f64));
 
         let (_, _, unsplit) = get_public(&app, "/api/stats/cards/core-003?face=radiant").await;
         assert_eq!(unsplit["byTurn"], json!([]));
@@ -4494,14 +4057,7 @@ mod r4673000_card_faces {
         let faces = &drill["faces"];
         for (face, page) in [("radiant", &radiant), ("normal", &normal)] {
             let row = card(page, "core-001");
-            for key in [
-                "games",
-                "adjustedWinRate",
-                "adjustedLow",
-                "adjustedHigh",
-                "tier",
-                "hasEnoughGames",
-            ] {
+            for key in ["games", "adjustedWinRate", "adjustedLow", "adjustedHigh", "tier", "hasEnoughGames"] {
                 assert_eq!(faces[face][key], row[key], "{face} {key}");
             }
         }
@@ -4542,11 +4098,7 @@ mod r4673000_card_faces {
         let path = format!("/api/stats/cards/core-001?patch={first}");
         for token in [None, Some(USER_TOKEN)] {
             let (status, _, body) = request(&app, "GET", &path, token, None).await;
-            assert_eq!(
-                (status, body["error"]["code"].clone()),
-                (403, json!("patch_dev_only")),
-                "{token:?}"
-            );
+            assert_eq!((status, body["error"]["code"].clone()), (403, json!("patch_dev_only")), "{token:?}");
         }
         let (status, _, dev) = request(&app, "GET", &path, Some(DEV_TOKEN), None).await;
         assert_eq!(status, 200);
@@ -4604,10 +4156,7 @@ mod r4673000_card_faces {
             assert_eq!(card(&data, "core-001")["games"], json!(20), "{face}");
             assert_eq!(card(&data, "core-001")["decisiveness"], decisive, "{face}");
             assert_eq!(token(&data), token(&all), "{face}");
-            assert_eq!(
-                data["tiers"]["decisiveness"], all["tiers"]["decisiveness"],
-                "{face}"
-            );
+            assert_eq!(data["tiers"]["decisiveness"], all["tiers"]["decisiveness"], "{face}");
             assert_eq!(
                 data["tiers"]["created"]["decisiveness"], all["tiers"]["created"]["decisiveness"],
                 "{face}"
@@ -4676,24 +4225,13 @@ mod r4552003_decisiveness {
         assert!(decisive > 0.0 && decisive <= 1.0, "{decisive}");
         let quiet = find(&data["cards"], "id", &json!("core-002")).expect("core-002 is listed");
         assert_eq!(quiet["decisiveness"], Value::Null);
-        assert!(
-            data["tiers"]["decisiveness"]
-                .as_f64()
-                .is_some_and(|typical| typical > 0.0)
-        );
-        assert!(
-            data["tiers"]["created"]["decisiveness"]
-                .as_f64()
-                .is_some_and(|typical| typical > 0.0)
-        );
+        assert!(data["tiers"]["decisiveness"].as_f64().is_some_and(|typical| typical > 0.0));
+        assert!(data["tiers"]["created"]["decisiveness"].as_f64().is_some_and(|typical| typical > 0.0));
         let token = find(&data["created"], "id", &json!("core-t-rush")).expect("the Rush Token is listed");
         assert!(token["decisiveness"].as_f64().is_some(), "{token}");
         let mut keys = Vec::new();
         keys_of(&data, &mut keys);
-        assert!(
-            keys.iter().all(|key| !key.to_lowercase().contains("swing")),
-            "{keys:?}"
-        );
+        assert!(keys.iter().all(|key| !key.to_lowercase().contains("swing")), "{keys:?}");
     }
 
     // R5036000: every record is on one patch, so a live play version's span and the Cards tab's window count
@@ -4731,31 +4269,19 @@ mod r4552003_decisiveness {
 
         let (status, _, body) = get_public(&app, "/api/stats/players?search=%00").await;
         assert_eq!(status, 400);
-        assert_eq!(
-            body["error"]["message"],
-            "a query parameter may not contain a NUL character"
-        );
+        assert_eq!(body["error"]["message"], "a query parameter may not contain a NUL character");
 
         let (status, _, body) = get_public(&app, "/api/stats/cards?patch=%00").await;
         assert_eq!(status, 400);
-        assert_eq!(
-            body["error"]["message"],
-            "a query parameter may not contain a NUL character"
-        );
+        assert_eq!(body["error"]["message"], "a query parameter may not contain a NUL character");
 
         let (status, _, body) = get_public(&app, "/api/stats/cards/core-001?patch=%00").await;
         assert_eq!(status, 400);
-        assert_eq!(
-            body["error"]["message"],
-            "a query parameter may not contain a NUL character"
-        );
+        assert_eq!(body["error"]["message"], "a query parameter may not contain a NUL character");
 
         let (status, _, body) = get_public(&app, "/api/stats/games?patch=%00").await;
         assert_eq!(status, 400);
-        assert_eq!(
-            body["error"]["message"],
-            "a query parameter may not contain a NUL character"
-        );
+        assert_eq!(body["error"]["message"], "a query parameter may not contain a NUL character");
     }
 }
 
@@ -4805,10 +4331,7 @@ mod r4681001_hall_of_fame {
         let (status, _, _) = get_public(app, path).await;
         assert_eq!(status, 200, "{path}");
         settle().await;
-        (
-            loads.all.swap(0, Ordering::SeqCst),
-            loads.full.swap(0, Ordering::SeqCst),
-        )
+        (loads.all.swap(0, Ordering::SeqCst), loads.full.swap(0, Ordering::SeqCst))
     }
 
     fn game(id: String, patch: &str, winner: &'static str) -> Value {
@@ -4861,10 +4384,7 @@ mod r4681001_hall_of_fame {
         for key in ["beforeDate", "afterDate"] {
             assert!(entry[key].is_null() || entry[key].is_string(), "{key} of {entry}");
         }
-        assert!(
-            entry["balance"].is_null() || entry["balance"].is_string(),
-            "balance of {entry}"
-        );
+        assert!(entry["balance"].is_null() || entry["balance"].is_string(), "balance of {entry}");
         if entry["before"]["id"] == entry["after"]["id"] {
             assert_eq!(entry["balance"], Value::Null, "one face needs no line: {entry}");
         }
@@ -4882,9 +4402,8 @@ mod r4681001_hall_of_fame {
         // The floor's games on the past patch, all won, and on the current one, all lost: the live versions
         // read both spans, and versions closed before today read the past one's.
         let floor = count(CARD_STATS_MIN_SAMPLE);
-        let mut records: Vec<Value> = (0..floor)
-            .map(|i| game(format!("hall-old-{i}"), &past, "p1"))
-            .collect();
+        let mut records: Vec<Value> =
+            (0..floor).map(|i| game(format!("hall-old-{i}"), &past, "p1")).collect();
         records.extend((0..floor).map(|i| game(format!("hall-now-{i}"), &current, "p2")));
         insert_records(&app, records).await;
         let loads = count_loads(&app).await;
@@ -4912,27 +4431,19 @@ mod r4681001_hall_of_fame {
         assert!(!data["changed"].as_array().expect("a list").is_empty());
         let broken = data["broken"].as_array().expect("a list");
         assert_eq!(broken[0]["before"]["hasEnoughGames"], json!(true));
-        let lows: Vec<f64> = broken
-            .iter()
-            .map(|entry| entry["before"]["adjustedLow"].as_f64().expect("a bound"))
-            .collect();
+        let lows: Vec<f64> =
+            broken.iter().map(|entry| entry["before"]["adjustedLow"].as_f64().expect("a bound")).collect();
         let mut ordered = lows.clone();
         ordered.sort_by(|a, b| b.partial_cmp(a).expect("no NaN"));
         assert_eq!(lows, ordered, "Most broken ranks by the lower bound");
         for entry in data["nerfed"].as_array().expect("a list") {
             let (before, after) = (&entry["before"], &entry["after"]);
-            assert!(
-                rate(before).expect("a rate") > rate(after).expect("a rate"),
-                "{entry}"
-            );
+            assert!(rate(before).expect("a rate") > rate(after).expect("a rate"), "{entry}");
             assert_eq!(entry["changesBetween"], Value::Null);
         }
         for entry in data["buffed"].as_array().expect("a list") {
             let (before, after) = (&entry["before"], &entry["after"]);
-            assert!(
-                rate(after).expect("a rate") > rate(before).expect("a rate"),
-                "{entry}"
-            );
+            assert!(rate(after).expect("a rate") > rate(before).expect("a rate"), "{entry}");
             assert_eq!(entry["changesBetween"], Value::Null);
         }
         for entry in data["changed"].as_array().expect("a list") {
@@ -4945,10 +4456,7 @@ mod r4681001_hall_of_fame {
         // Within the TTL a repeat read folds nothing new, whatever its key: the Hall of Fame's table is the
         // versions' table.
         assert_eq!(reads_of(&app, &loads, "/api/stats/hall-of-fame").await, (0, 0));
-        assert_eq!(
-            reads_of(&app, &loads, "/api/stats/hall-of-fame?mode=bo1").await,
-            (0, 0)
-        );
+        assert_eq!(reads_of(&app, &loads, "/api/stats/hall-of-fame?mode=bo1").await, (0, 0));
         assert_eq!(reads_of(&app, &loads, "/api/stats/versions").await, (0, 0));
         tokio::time::advance(Duration::from_millis(ttl_ms())).await;
         assert_eq!(reads_of(&app, &loads, "/api/stats/hall-of-fame").await, (1, 1));
@@ -5058,9 +4566,7 @@ mod r4676000_extended_stats {
     }
 
     fn keys(rows: &[Value]) -> Vec<&str> {
-        rows.iter()
-            .map(|row| row["key"].as_str().expect("a key"))
-            .collect()
+        rows.iter().map(|row| row["key"].as_str().expect("a key")).collect()
     }
 
     #[tokio::test]
@@ -5070,14 +4576,7 @@ mod r4676000_extended_stats {
         assert_eq!(status, 200);
         assert_eq!(kinds(&drill), ["mode"]);
         let modes = rows(&drill, "mode");
-        assert_eq!(
-            keys(modes),
-            [
-                "bounce all units",
-                "destroy all enemy units",
-                "bounce all enemy units"
-            ]
-        );
+        assert_eq!(keys(modes), ["bounce all units", "destroy all enemy units", "bounce all enemy units"]);
         assert_eq!(modes[0]["label"], json!("bounce all units"));
         assert_eq!(modes[0]["options"], json!(["bounce all units"]));
         assert_eq!(modes[0]["games"], json!(30));
@@ -5128,10 +4627,7 @@ mod r4676000_extended_stats {
         assert_eq!(modes[0]["share"], json!(1.0));
         let (_, _, normal) =
             get_public(&app, &format!("/api/stats/cards/{FLOOD}?mode=bo1&face=normal")).await;
-        assert_eq!(
-            keys(rows(&normal, "mode")),
-            ["destroy all enemy units", "bounce all enemy units"]
-        );
+        assert_eq!(keys(rows(&normal, "mode")), ["destroy all enemy units", "bounce all enemy units"]);
         let (_, _, page) = get_public(&app, "/api/stats/cards").await;
         let past = page["patches"][1]["versions"]
             .as_array()
@@ -5194,9 +4690,7 @@ mod r4679000_outputs {
     }
 
     fn keys(rows: &[Value]) -> Vec<&str> {
-        rows.iter()
-            .map(|row| row["key"].as_str().expect("a key"))
-            .collect()
+        rows.iter().map(|row| row["key"].as_str().expect("a key")).collect()
     }
 
     fn rate(row: &Value) -> f64 {
@@ -5207,30 +4701,9 @@ mod r4679000_outputs {
     async fn r4679000_a_random_output_card_answers_each_output_against_its_siblings() {
         let app = test_app().await;
         let pancake = |n: u8| format!("{PANCAKE}-{n}");
-        let mut records = games(
-            "a",
-            PANCAKE,
-            json!([made(&pancake(1), PANCAKE, true)]),
-            None,
-            24,
-            30,
-        );
-        records.extend(games(
-            "b",
-            PANCAKE,
-            json!([made(&pancake(2), PANCAKE, false)]),
-            None,
-            12,
-            30,
-        ));
-        records.extend(games(
-            "c",
-            PANCAKE,
-            json!([made(&pancake(3), PANCAKE, false)]),
-            None,
-            5,
-            10,
-        ));
+        let mut records = games("a", PANCAKE, json!([made(&pancake(1), PANCAKE, true)]), None, 24, 30);
+        records.extend(games("b", PANCAKE, json!([made(&pancake(2), PANCAKE, false)]), None, 12, 30));
+        records.extend(games("c", PANCAKE, json!([made(&pancake(3), PANCAKE, false)]), None, 5, 10));
         insert_records(&app, records).await;
 
         let (status, _, drill) = get_public(&app, &format!("/api/stats/cards/{PANCAKE}?mode=bo1")).await;
@@ -5251,10 +4724,7 @@ mod r4679000_outputs {
         assert!(rate(devour) > rate(&rows[1]));
         assert_eq!(rows[2]["hasEnoughGames"], json!(false));
         assert_eq!(rows[2]["tier"], Value::Null);
-        assert!(
-            rows.iter()
-                .all(|row| row.get("offered").is_none() && row.get("pickRate").is_none())
-        );
+        assert!(rows.iter().all(|row| row.get("offered").is_none() && row.get("pickRate").is_none()));
 
         // Devour was made only by a Radiant Mother Pancake: on Radiant it is every output, with no sibling.
         let (_, _, radiant) =
@@ -5369,14 +4839,7 @@ mod r4679000_outputs {
             5,
         ));
         // A stray: unoffered in 5 games, like mk4's Top Hat.
-        records.extend(games(
-            "c",
-            BLUEPRINTS,
-            json!([made(&building(4), BLUEPRINTS, false)]),
-            None,
-            2,
-            5,
-        ));
+        records.extend(games("c", BLUEPRINTS, json!([made(&building(4), BLUEPRINTS, false)]), None, 2, 5));
         insert_records(&app, records).await;
 
         let (status, _, drill) = get_public(&app, &format!("/api/stats/cards/{BLUEPRINTS}?mode=bo1")).await;
@@ -5447,9 +4910,7 @@ mod r4707001_rolled {
     }
 
     fn keys(rows: &[Value]) -> Vec<&str> {
-        rows.iter()
-            .map(|row| row["key"].as_str().expect("a key"))
-            .collect()
+        rows.iter().map(|row| row["key"].as_str().expect("a key")).collect()
     }
 
     fn number(row: &Value, field: &str) -> f64 {
@@ -5459,21 +4920,11 @@ mod r4707001_rolled {
     #[tokio::test]
     async fn r4707001_a_call_to_chaos_answers_each_rolled_effect_with_its_expected_share() {
         let app = test_app().await;
-        let mut records = games(
-            "heal",
-            CHAOS,
-            json!([effect(CHAOS, 1, "Heal your hero 30")]),
-            24,
-            30,
-        );
+        let mut records = games("heal", CHAOS, json!([effect(CHAOS, 1, "Heal your hero 30")]), 24, 30);
         records.extend(games(
             "add",
             CHAOS,
-            json!([effect(
-                CHAOS,
-                3,
-                "Add 3 random cards to your hand, which cost (0)"
-            )]),
+            json!([effect(CHAOS, 3, "Add 3 random cards to your hand, which cost (0)")]),
             32,
             60,
         ));
@@ -5514,10 +4965,7 @@ mod r4707001_rolled {
         assert!(number(heal, "adjustedLow") < number(heal, "adjustedWinRate"));
         assert!(number(heal, "adjustedHigh") > number(heal, "adjustedWinRate"));
         let chain = &rows[2];
-        assert_eq!(
-            chain["label"],
-            json!("Call to Chaos (Classic Edition): Gain 5 mana")
-        );
+        assert_eq!(chain["label"], json!("Call to Chaos (Classic Edition): Gain 5 mana"));
         assert_eq!(chain["share"], json!(1.0));
         assert_eq!(chain["adjustedWinRate"], Value::Null);
         assert_eq!(chain["hasEnoughGames"], json!(false));
@@ -5553,31 +5001,15 @@ mod r4707001_rolled {
     #[tokio::test]
     async fn r5698000_each_rolled_row_says_whether_it_is_the_cards_own_and_its_entrys_group() {
         let app = test_app().await;
-        let mut records = games(
-            "golem",
-            CHAOS,
-            json!([effect(CHAOS, 7, "Summon a Chaos Golem")]),
-            10,
-            20,
-        );
-        records.extend(games(
-            "heal",
-            CHAOS,
-            json!([effect(CHAOS, 1, "Heal your hero 30")]),
-            5,
-            10,
-        ));
+        let mut records = games("golem", CHAOS, json!([effect(CHAOS, 7, "Summon a Chaos Golem")]), 10, 20);
+        records.extend(games("heal", CHAOS, json!([effect(CHAOS, 1, "Heal your hero 30")]), 5, 10));
         // The recast's Classic+ cast rolled its entry 8, more Calls to Chaos (R4707000).
         records.extend(games(
             "chain",
             CHAOS,
             json!([
                 effect(CHAOS, 9, "Cast a random Call to Chaos"),
-                effect(
-                    CLASSIC_CHAOS,
-                    8,
-                    "Replace your deck with random Call to Chaos cards, which cost (0)"
-                ),
+                effect(CLASSIC_CHAOS, 8, "Replace your deck with random Call to Chaos cards, which cost (0)"),
             ]),
             5,
             10,
@@ -5589,26 +5021,13 @@ mod r4707001_rolled {
         assert_eq!(status, 200);
         let rows = group(&drill, "effect");
         let read = |key: &str| {
-            let row = rows
-                .iter()
-                .find(|row| row["key"] == json!(key))
-                .unwrap_or_else(|| panic!("{key}"));
-            (
-                row["relevant"].clone(),
-                row.get("group").cloned(),
-                row.get("unique").cloned(),
-            )
+            let row = rows.iter().find(|row| row["key"] == json!(key)).unwrap_or_else(|| panic!("{key}"));
+            (row["relevant"].clone(), row.get("group").cloned(), row.get("unique").cloned())
         };
         assert_eq!(read("core-095:7"), (json!(true), Some(json!("golem")), None));
         assert_eq!(read("core-095:9"), (json!(true), Some(json!("other")), None));
-        assert_eq!(
-            read("core-095:1"),
-            (json!(true), Some(json!("unique")), Some(json!(2)))
-        );
-        assert_eq!(
-            read("classicplus-073:8"),
-            (json!(false), Some(json!("more")), None)
-        );
+        assert_eq!(read("core-095:1"), (json!(true), Some(json!("unique")), Some(json!(2))));
+        assert_eq!(read("classicplus-073:8"), (json!(false), Some(json!("more")), None));
 
         // A die is the card's own and no table's entry.
         let (_, _, doom) = get_public(&app, &format!("/api/stats/cards/{DOOM}?mode=bo1")).await;
@@ -5661,17 +5080,10 @@ mod r4965000_bounded_snapshot {
     /// play version there), with a card no deck can hold among them.
     fn every_version_totals(history: &[PatchStep], plays: &[PlayVersion]) -> StatsTotals {
         let first = history[0].version.as_str();
-        let mut cards: Vec<&str> = plays
-            .iter()
-            .filter(|play| play.first() == first)
-            .map(|play| play.card.as_str())
-            .collect();
+        let mut cards: Vec<&str> =
+            plays.iter().filter(|play| play.first() == first).map(|play| play.card.as_str()).collect();
         cards.dedup();
-        assert!(
-            cards.len() >= 8,
-            "{} deck cards from the first version",
-            cards.len()
-        );
+        assert!(cards.len() >= 8, "{} deck cards from the first version", cards.len());
         let mut totals = StatsTotals::default();
         for (at, step) in history.iter().enumerate() {
             for turn in 0..2 {
@@ -5685,11 +5097,7 @@ mod r4965000_bounded_snapshot {
     }
 
     fn windows_of(history: &[PatchStep], totals: &StatsTotals) -> Vec<PatchWindow> {
-        patch_windows(
-            history,
-            |version| totals.games(version),
-            |version| totals.live_games(version),
-        )
+        patch_windows(history, |version| totals.games(version), |version| totals.live_games(version))
     }
 
     fn same_play_versions(
@@ -5725,13 +5133,7 @@ mod r4965000_bounded_snapshot {
     fn same_windows(filed: &StatsTotals, whole: &StatsTotals, history: &[PatchStep], at: &str) {
         for live_pilot in [PilotFilter::Unified, PilotFilter::Human] {
             for mode in [ModeFilter::All, ModeFilter::Only(GameMode::Bo3)] {
-                let query = WindowQuery {
-                    history,
-                    at,
-                    live_pilot,
-                    mode,
-                    request: WindowRequest::Gated,
-                };
+                let query = WindowQuery { history, at, live_pilot, mode, request: WindowRequest::Gated };
                 assert_eq!(
                     windowed_card_stats(filed, &query),
                     windowed_card_stats(whole, &query),
@@ -5752,10 +5154,7 @@ mod r4965000_bounded_snapshot {
         let windows = windows_of(&history, &whole);
         let public = public_patch_count(&windows);
         assert!(public + 1 < windows.len(), "patches older than the reach");
-        assert_eq!(
-            filing.versions.get_index_of(&windows[public].versions[0]),
-            Some(filing.kept_from)
-        );
+        assert_eq!(filing.versions.get_index_of(&windows[public].versions[0]), Some(filing.kept_from));
         assert_eq!(filing.kept_to, history.len() - 1);
         let place = |patch: &str| filing.versions.get_index_of(patch).unwrap_or(usize::MAX);
 
@@ -5767,10 +5166,8 @@ mod r4965000_bounded_snapshot {
 
         // Before it, a deck card's totals are one per play version and key, under the play version's first
         // version, and no other card's are kept.
-        let firsts: IndexSet<(&str, &str)> = plays
-            .iter()
-            .map(|play| (play.card.as_str(), play.first()))
-            .collect();
+        let firsts: IndexSet<(&str, &str)> =
+            plays.iter().map(|play| (play.card.as_str(), play.first())).collect();
         let rows_before = |totals: &StatsTotals| -> usize {
             totals
                 .cards
@@ -5782,22 +5179,12 @@ mod r4965000_bounded_snapshot {
         for (key, cards) in &filed.cards {
             if place(&key.patch) < filing.kept_from {
                 for card in cards.keys() {
-                    assert!(
-                        firsts.contains(&(card.as_str(), key.patch.as_str())),
-                        "{card} under {key:?}"
-                    );
+                    assert!(firsts.contains(&(card.as_str(), key.patch.as_str())), "{card} under {key:?}");
                 }
             }
         }
-        let keys: IndexSet<_> = whole
-            .cards
-            .keys()
-            .map(|key| (key.source, key.mode, key.pilot))
-            .collect();
-        let play_versions_before = plays
-            .iter()
-            .filter(|play| place(play.first()) < filing.kept_from)
-            .count();
+        let keys: IndexSet<_> = whole.cards.keys().map(|key| (key.source, key.mode, key.pilot)).collect();
+        let play_versions_before = plays.iter().filter(|play| place(play.first()) < filing.kept_from).count();
         assert!(rows_before(&filed) <= play_versions_before * keys.len());
         assert!(
             rows_before(&filed) * 4 < rows_before(&whole),
@@ -5837,10 +5224,7 @@ mod r4965000_bounded_snapshot {
             });
             let own = file_card_totals(whole.clone(), &rows);
             for key in own.cards.keys() {
-                let place = filing
-                    .versions
-                    .get_index_of(&key.patch)
-                    .expect("a shipped version");
+                let place = filing.versions.get_index_of(&key.patch).expect("a shipped version");
                 assert!((from..=to).contains(&place), "{key:?} outside {at}'s reach");
             }
             assert_eq!(own.records, whole.records);
@@ -5912,11 +5296,7 @@ mod r5186000_load_progress {
         read.abort();
         assert!(read.await.is_err(), "the read was not cut short");
         let during = app.card_stats.loading(now_ms());
-        assert_eq!(
-            (during.loading, during.step, during.steps),
-            (true, 1, 3),
-            "{during:?}"
-        );
+        assert_eq!((during.loading, during.step, during.steps), (true, 1, 3), "{during:?}");
 
         release.send(()).expect("the load waits on the test");
         let deadline = Instant::now() + STUCK;
@@ -5925,10 +5305,7 @@ mod r5186000_load_progress {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
         let after = app.card_stats.loading(now_ms());
-        assert!(
-            after.expected_ms.is_some(),
-            "the load that was left did not finish: {after:?}"
-        );
+        assert!(after.expected_ms.is_some(), "the load that was left did not finish: {after:?}");
         assert_eq!(whole_loads.load(Ordering::SeqCst), 1);
         let (status, _, _) = get_public(&app, "/api/stats/cards?mode=all").await;
         assert_eq!(status, 200);
@@ -5971,11 +5348,7 @@ mod r5186000_load_progress {
             }
             Db::Pg(_) => panic!("the API tests run on the fake store"),
         }
-        Held {
-            entered,
-            release,
-            whole_loads,
-        }
+        Held { entered, release, whole_loads }
     }
 
     /// What `hold_once` hands the test: the held calls' names, the key that lets each go on, and the count of
@@ -6007,16 +5380,11 @@ mod r5186000_load_progress {
             })
             .collect();
         assert_eq!(
-            held.entered
-                .recv_timeout(STUCK)
-                .expect("the load reached the store"),
+            held.entered.recv_timeout(STUCK).expect("the load reached the store"),
             "statsTotals.loadRecords"
         );
         tokio::time::sleep(Duration::from_millis(50)).await;
-        assert!(
-            reads.iter().all(|read| !read.is_finished()),
-            "a read answered before the load it missed"
-        );
+        assert!(reads.iter().all(|read| !read.is_finished()), "a read answered before the load it missed");
 
         held.release.send(()).expect("the load waits on the test");
         for (path, read) in PATHS.iter().zip(reads) {
@@ -6040,24 +5408,14 @@ mod r5186000_load_progress {
         let read = tokio::spawn(async move { get_public(&reader, "/api/stats/cards?mode=all").await });
 
         for (step, method) in [(1, "statsTotals.loadRecords"), (2, "statsTotals.loadAllPatches")] {
-            assert_eq!(
-                held.entered
-                    .recv_timeout(STUCK)
-                    .expect("the load reached the store"),
-                method
-            );
+            assert_eq!(held.entered.recv_timeout(STUCK).expect("the load reached the store"), method);
             let (status, headers, body) = tokio::time::timeout(STUCK, get_public(&app, "/api/stats/loading"))
                 .await
                 .expect("the loading route waited on the load");
             assert_eq!(status, 200, "{body}");
             assert_eq!(cache_control(&headers), Some("no-store"));
             assert_eq!(
-                (
-                    &body["loading"],
-                    &body["step"],
-                    &body["steps"],
-                    &body["expectedMs"]
-                ),
+                (&body["loading"], &body["step"], &body["steps"], &body["expectedMs"]),
                 (&json!(true), &json!(step), &json!(3), &Value::Null),
                 "{body}"
             );
@@ -6067,11 +5425,7 @@ mod r5186000_load_progress {
         let (status, _, _) = read.await.expect("the read ran");
         assert_eq!(status, 200);
         let (_, _, body) = get_public(&app, "/api/stats/loading").await;
-        assert_eq!(
-            (&body["loading"], &body["step"]),
-            (&json!(false), &json!(0)),
-            "{body}"
-        );
+        assert_eq!((&body["loading"], &body["step"]), (&json!(false), &json!(0)), "{body}");
         assert!(body["expectedMs"].as_i64().is_some_and(|ms| ms >= 0), "{body}");
     }
 }
@@ -6149,11 +5503,7 @@ mod r5245000_kept_while_they_refresh {
         let fresh = refreshed(&app, PATH).await;
         assert_eq!(fresh["totalGames"], json!(2));
         let table = jackioh_server::api::stats::win_rate_snapshot(&app).await;
-        let row = table
-            .cards
-            .iter()
-            .find(|row| row.id == "core-001")
-            .expect("core-001's row");
+        let row = table.cards.iter().find(|row| row.id == "core-001").expect("core-001's row");
         assert_eq!(row.games, 2);
         assert_eq!(loads.load(Ordering::SeqCst), 1);
     }
@@ -6225,11 +5575,7 @@ mod r5245000_kept_while_they_refresh {
         .await;
         let (status, _, after_idle) = get_public(&app, PATH).await;
         assert_eq!(status, 200);
-        assert_eq!(
-            after_idle["totalGames"],
-            json!(2),
-            "a figure let go past its idle time was answered"
-        );
+        assert_eq!(after_idle["totalGames"], json!(2), "a figure let go past its idle time was answered");
     }
 }
 
@@ -6252,13 +5598,7 @@ mod r5364000_stored_answers {
     const LOADS: [&str; 2] = ["statsTotals.loadRecords", "statsTotals.load"];
 
     fn live_game(id: &str) -> Value {
-        make_game_record(
-            id,
-            RecordOptions {
-                source: Some("live"),
-                ..RecordOptions::default()
-            },
-        )
+        make_game_record(id, RecordOptions { source: Some("live"), ..RecordOptions::default() })
     }
 
     async fn get_bytes(app: &Arc<App>, path: &str, token: Option<&str>) -> (u16, HeaderMap, Vec<u8>) {
@@ -6268,9 +5608,7 @@ mod r5364000_stored_answers {
             .unwrap_or_else(|error: std::convert::Infallible| match error {});
         let status = response.status().as_u16();
         let headers = response.headers().clone();
-        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
-            .await
-            .expect("a response body");
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("a response body");
         (status, headers, body.to_vec())
     }
 
@@ -6301,26 +5639,14 @@ mod r5364000_stored_answers {
     /// A server booted over `app`'s store with `env` beside its dev account, holding no figures, as a deploy
     /// or a wake from sleep boots one.
     async fn boot(app: &Arc<App>, env: &[(&str, &str)]) -> Arc<App> {
-        let mut env: Vec<(String, String)> = env
-            .iter()
-            .map(|(name, value)| ((*name).to_string(), (*value).to_string()))
-            .collect();
+        let mut env: Vec<(String, String)> =
+            env.iter().map(|(name, value)| ((*name).to_string(), (*value).to_string())).collect();
         env.push(("DEV_PROFILE_IDS".to_string(), DEV_ID.to_string()));
-        test_app_with(TestAppOptions {
-            db: Some(app.db.clone()),
-            env,
-            ..TestAppOptions::default()
-        })
-        .await
+        test_app_with(TestAppOptions { db: Some(app.db.clone()), env, ..TestAppOptions::default() }).await
     }
 
     fn calls_of(calls: &std::sync::Mutex<Vec<String>>, names: &[&str]) -> usize {
-        calls
-            .lock()
-            .expect("the call log")
-            .iter()
-            .filter(|call| names.contains(&call.as_str()))
-            .count()
+        calls.lock().expect("the call log").iter().filter(|call| names.contains(&call.as_str())).count()
     }
 
     async fn generation(app: &App) -> i64 {
@@ -6354,10 +5680,7 @@ mod r5364000_stored_answers {
         for (path, _, headers, body) in &sent {
             let (status, again_headers, again) = get_bytes(&booted, path, None).await;
             assert_eq!(status, 200, "{path}");
-            assert_eq!(
-                &again, body,
-                "{path}: the kept answer is not what the load answered"
-            );
+            assert_eq!(&again, body, "{path}: the kept answer is not what the load answered");
             assert_eq!(cache_headers(&again_headers), cache_headers(headers), "{path}");
             assert_eq!(
                 cache_control(&again_headers),
@@ -6377,9 +5700,7 @@ mod r5364000_stored_answers {
         let (_, _, cards) = get_bytes(&first, CARDS, None).await;
         insert_records(&first, vec![live_game("kept-2")]).await;
         let moved = generation(&first).await;
-        let kept = kept_answer(&first, CARDS_KEY)
-            .await
-            .expect("the load kept the answer");
+        let kept = kept_answer(&first, CARDS_KEY).await.expect("the load kept the answer");
         assert!(kept.generation < moved, "PREMISE: the totals moved since");
 
         let booted = boot(&first, &[]).await;
@@ -6390,9 +5711,7 @@ mod r5364000_stored_answers {
         settle().await;
         assert_eq!(calls_of(&calls, &["statsTotals.loadRecords"]), 1);
 
-        let kept = kept_answer(&first, CARDS_KEY)
-            .await
-            .expect("the refresh kept its answer");
+        let kept = kept_answer(&first, CARDS_KEY).await.expect("the refresh kept its answer");
         assert_eq!(kept.generation, moved);
         let (status, _, fresh) = get_bytes(&booted, CARDS, None).await;
         assert_eq!(status, 200);
@@ -6404,9 +5723,7 @@ mod r5364000_stored_answers {
             1,
             "the read after the refresh loaded again"
         );
-        let kept_games = kept_answer(&first, GAMES_KEY)
-            .await
-            .expect("the refresh kept the game figures");
+        let kept_games = kept_answer(&first, GAMES_KEY).await.expect("the refresh kept the game figures");
         assert_eq!(kept_games.generation, moved);
     }
 
@@ -6433,35 +5750,18 @@ mod r5364000_stored_answers {
             let calls = record_calls(&booted).await;
             let (status, _, _) = get_bytes(&booted, path, token.as_deref()).await;
             assert_eq!(status, 200, "{path} dev={dev}");
-            assert_eq!(
-                calls_of(&calls, &["statsTotals.loadRecords"]),
-                1,
-                "{path} dev={dev}: no load"
-            );
+            assert_eq!(calls_of(&calls, &["statsTotals.loadRecords"]), 1, "{path} dev={dev}: no load");
         }
 
-        let mut kept = kept_answer(&first, CARDS_KEY)
-            .await
-            .expect("PREMISE: an answer is kept");
+        let mut kept = kept_answer(&first, CARDS_KEY).await.expect("PREMISE: an answer is kept");
         kept.catalog_version = "v0.0.1-another".to_string();
-        fake(&first)
-            .lock()
-            .await
-            .tables
-            .stats_answers
-            .insert(CARDS_KEY.to_string(), kept);
+        fake(&first).lock().await.tables.stats_answers.insert(CARDS_KEY.to_string(), kept);
         let booted = boot(&first, &[]).await;
         let calls = record_calls(&booted).await;
         let (status, _, body) = get_bytes(&booted, CARDS, None).await;
         assert_eq!(status, 200);
-        assert_eq!(
-            calls_of(&calls, &["statsTotals.loadRecords"]),
-            1,
-            "another catalog's answer was read"
-        );
-        let kept = kept_answer(&first, CARDS_KEY)
-            .await
-            .expect("the load kept its answer again");
+        assert_eq!(calls_of(&calls, &["statsTotals.loadRecords"]), 1, "another catalog's answer was read");
+        let kept = kept_answer(&first, CARDS_KEY).await.expect("the load kept its answer again");
         assert_eq!(kept.catalog_version, current_patch());
         assert_eq!(kept.body, body);
     }
@@ -6485,9 +5785,7 @@ mod r5364000_stored_answers {
         assert_eq!(at_once, cards);
         settle().await;
         assert_eq!(calls_of(&calls, &["statsTotals.loadRecords"]), 1);
-        let kept = kept_answer(&first, CARDS_KEY)
-            .await
-            .expect("the refresh kept its answer");
+        let kept = kept_answer(&first, CARDS_KEY).await.expect("the refresh kept its answer");
         assert_eq!(kept.build, Some(commit));
     }
 
@@ -6506,11 +5804,7 @@ mod r5364000_stored_answers {
             assert_eq!(status, 200, "{path}");
             sent.push((path, headers, body));
         }
-        for key in [
-            "versions?mode=all&scope=major",
-            "versions?mode=all&scope=all",
-            "play-rates",
-        ] {
+        for key in ["versions?mode=all&scope=major", "versions?mode=all&scope=all", "play-rates"] {
             assert!(kept_answer(&first, key).await.is_some(), "{key} was not kept");
         }
 
@@ -6614,13 +5908,7 @@ mod r5694000_traits {
     async fn r5694001_choices_outputs_and_outcomes_are_the_sections_the_drill_down_shows() {
         let app = test_app().await;
         let building = format!("{BLUEPRINTS}-1");
-        let mut records = games(
-            "flood",
-            FLOOD,
-            json!({ "modes": ["bounce all units"] }),
-            json!([]),
-            25,
-        );
+        let mut records = games("flood", FLOOD, json!({ "modes": ["bounce all units"] }), json!([]), 25);
         records.extend(games(
             "chaos",
             CHAOS,
@@ -6628,13 +5916,7 @@ mod r5694000_traits {
             json!([]),
             25,
         ));
-        records.extend(games(
-            "blueprints",
-            BLUEPRINTS,
-            Value::Null,
-            made(&building, BLUEPRINTS),
-            25,
-        ));
+        records.extend(games("blueprints", BLUEPRINTS, Value::Null, made(&building, BLUEPRINTS), 25));
         // A stray: unoffered in 5 games, like mk4's Top Hat.
         records.extend(games("stray", STRAY, Value::Null, made(&building, STRAY), 5));
         records.extend(games("plain", PLAIN, Value::Null, json!([]), 25));

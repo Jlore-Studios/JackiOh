@@ -20,14 +20,7 @@ const REAL_CATALOG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../cards/catalo
 
 /// A card that satisfies the M4-T1 subset `is_entry` checks.
 fn card(id: &str) -> Value {
-    let index: String = id
-        .chars()
-        .rev()
-        .take(3)
-        .collect::<Vec<_>>()
-        .into_iter()
-        .rev()
-        .collect();
+    let index: String = id.chars().rev().take(3).collect::<Vec<_>>().into_iter().rev().collect();
     json!({
         "id": id,
         "index": index,
@@ -58,10 +51,7 @@ fn file_holding(contents: &Value) -> String {
 }
 
 async fn refusal(path: &str) -> String {
-    read_catalog(path)
-        .await
-        .expect_err("the file is refused")
-        .to_string()
+    read_catalog(path).await.expect_err("the file is refused").to_string()
 }
 
 mod read_catalog_ {
@@ -77,36 +67,23 @@ mod read_catalog_ {
             serde_json::from_value::<jackioh_engine::SetName>(entry["set"].clone())
                 .map_or(true, jackioh_engine::set_ships)
         });
-        let entries = read_catalog(REAL_CATALOG)
-            .await
-            .expect("the real catalog is read");
+        let entries = read_catalog(REAL_CATALOG).await.expect("the real catalog is read");
         assert_eq!(entries.len(), raw.len());
         assert_eq!(
             entries.iter().filter(|entry| entry.token).count(),
             raw.values().filter(|entry| entry["token"] == json!(true)).count()
         );
         assert!(entries.iter().any(|entry| entry.id == "core-001"));
-        let sets: Vec<String> = entries
-            .iter()
-            .map(|entry| entry.set.clone())
-            .collect::<IndexSet<_>>()
-            .into_iter()
-            .collect();
+        let sets: Vec<String> =
+            entries.iter().map(|entry| entry.set.clone()).collect::<IndexSet<_>>().into_iter().collect();
         // R1420: the sets that ship, in catalog order (Meditative+ R1178000, Stinkyscape R1857000).
-        assert_eq!(
-            sets,
-            SHIPPED_SETS
-                .iter()
-                .map(|set| set.as_str().to_owned())
-                .collect::<Vec<_>>()
-        );
+        assert_eq!(sets, SHIPPED_SETS.iter().map(|set| set.as_str().to_owned()).collect::<Vec<_>>());
     }
 
     #[tokio::test]
     async fn accepts_a_bare_array_and_a_cards_wrapper_too() {
-        let bare = read_catalog(&file_holding(&json!([card("core-001")])))
-            .await
-            .expect("a bare array is read");
+        let bare =
+            read_catalog(&file_holding(&json!([card("core-001")]))).await.expect("a bare array is read");
         assert_eq!(bare.len(), 1);
         let wrapped = read_catalog(&file_holding(&json!({ "cards": [card("core-001")] })))
             .await
@@ -119,35 +96,20 @@ mod read_catalog_ {
         let entries = read_catalog(&file_holding(&json!({ "core-001": card("core-001") })))
             .await
             .expect("a record keyed by id is read");
-        assert_eq!(
-            entries.iter().map(|entry| entry.id.clone()).collect::<Vec<_>>(),
-            vec!["core-001"]
-        );
+        assert_eq!(entries.iter().map(|entry| entry.id.clone()).collect::<Vec<_>>(), vec!["core-001"]);
     }
 
     /// `seed_catalog` inserts `card.id`, so a key that disagrees would seed the wrong row.
     #[tokio::test]
     async fn refuses_a_record_whose_key_disagrees_with_the_entry_s_own_id() {
         let path = file_holding(&json!({ "core-002": card("core-001") }));
-        assert!(
-            refusal(&path)
-                .await
-                .contains("keyed \"core-002\" carries id \"core-001\"")
-        );
+        assert!(refusal(&path).await.contains("keyed \"core-002\" carries id \"core-001\""));
     }
 
     #[tokio::test]
     async fn still_refuses_a_shape_that_is_none_of_the_three() {
-        assert!(
-            refusal(&file_holding(&json!({})))
-                .await
-                .contains("expected an array of cards")
-        );
-        assert!(
-            refusal(&file_holding(&json!(7)))
-                .await
-                .contains("expected an array of cards")
-        );
+        assert!(refusal(&file_holding(&json!({}))).await.contains("expected an array of cards"));
+        assert!(refusal(&file_holding(&json!(7))).await.contains("expected an array of cards"));
     }
 
     #[tokio::test]
@@ -164,9 +126,7 @@ mod r278_the_catalog_s_tags_and_the_seed_s_tag_check {
     #[tokio::test]
     async fn r278_every_tag_the_real_catalog_carries_jlockeed_book_pancake_ai_plague_catalyst_prime_and_acclaimed_included_is_one_the_seed_admits()
      {
-        let entries = read_catalog(REAL_CATALOG)
-            .await
-            .expect("the real catalog is read");
+        let entries = read_catalog(REAL_CATALOG).await.expect("the real catalog is read");
         let mut carried: Vec<String> = entries
             .iter()
             .flat_map(|entry| entry.tags.iter().cloned())
@@ -175,25 +135,11 @@ mod r278_the_catalog_s_tags_and_the_seed_s_tag_check {
             .collect();
         carried.sort();
         assert!(carried.iter().any(|tag| tag == "Jlockeed"));
-        for tag in [
-            "Book",
-            "Pancake",
-            "AI",
-            "Plague",
-            "Catalyst",
-            "Prime",
-            "Acclaimed",
-        ] {
-            assert!(
-                carried.iter().any(|carried| carried == tag),
-                "the catalog carries {tag}"
-            );
+        for tag in ["Book", "Pancake", "AI", "Plague", "Catalyst", "Prime", "Acclaimed"] {
+            assert!(carried.iter().any(|carried| carried == tag), "the catalog carries {tag}");
         }
         // R1178000: and Potion, once the Meditative+ set ships.
-        assert_eq!(
-            carried.iter().any(|carried| carried == "Potion"),
-            set_ships(SetName::MeditativePlus)
-        );
+        assert_eq!(carried.iter().any(|carried| carried == "Potion"), set_ships(SetName::MeditativePlus));
         // R1837000: and the five tags on shipped cards, Resource and Faction, and R3038000's Starship.
         for tag in [
             "Terminus",
@@ -205,10 +151,7 @@ mod r278_the_catalog_s_tags_and_the_seed_s_tag_check {
             "Faction",
             "Starship",
         ] {
-            assert!(
-                carried.iter().any(|carried| carried == tag),
-                "the catalog carries {tag}"
-            );
+            assert!(carried.iter().any(|carried| carried == tag), "the catalog carries {tag}");
         }
         check_tags(&entries).expect("every tag the shipped catalog carries is one the engine names");
     }
@@ -255,10 +198,7 @@ mod r278_the_catalog_s_tags_and_the_seed_s_tag_check {
             "Paperclip",
         ];
         for tag in tags {
-            assert!(
-                Tag::ALL.iter().any(|each| each.as_str() == tag),
-                "{tag} is one of the engine's tags"
-            );
+            assert!(Tag::ALL.iter().any(|each| each.as_str() == tag), "{tag} is one of the engine's tags");
         }
         check_tags(&[entry_tagged(&tags)]).expect("the seed admits the Stinkyscape+ tags");
     }
@@ -278,10 +218,7 @@ mod r278_the_catalog_s_tags_and_the_seed_s_tag_check {
             "Commander",
         ];
         for tag in tags {
-            assert!(
-                Tag::ALL.iter().any(|each| each.as_str() == tag),
-                "{tag} is one of the engine's tags"
-            );
+            assert!(Tag::ALL.iter().any(|each| each.as_str() == tag), "{tag} is one of the engine's tags");
         }
         check_tags(&[entry_tagged(&tags)]).expect("the seed admits the Infinite Assault tags");
     }
@@ -290,20 +227,13 @@ mod r278_the_catalog_s_tags_and_the_seed_s_tag_check {
     /// (R5222000).
     #[test]
     fn r5235002_the_engine_names_the_felinors_vs_humans_tags_after_commander_and_the_seed_admits_them() {
-        let commander = Tag::ALL
-            .iter()
-            .position(|tag| *tag == Tag::Commander)
-            .expect("the engine names Commander");
-        assert_eq!(
-            Tag::ALL[commander + 1..commander + 4],
-            [Tag::Plagiarized, Tag::RobloxTool, Tag::Golem]
-        );
+        let commander =
+            Tag::ALL.iter().position(|tag| *tag == Tag::Commander).expect("the engine names Commander");
+        assert_eq!(Tag::ALL[commander + 1..commander + 4], [Tag::Plagiarized, Tag::RobloxTool, Tag::Golem]);
         assert_eq!(Tag::ALL.last(), Some(&Tag::Token));
-        for (tag, name) in [
-            (Tag::Plagiarized, "Plagiarized"),
-            (Tag::RobloxTool, "Roblox-Tool"),
-            (Tag::Golem, "Golem"),
-        ] {
+        for (tag, name) in
+            [(Tag::Plagiarized, "Plagiarized"), (Tag::RobloxTool, "Roblox-Tool"), (Tag::Golem, "Golem")]
+        {
             assert_eq!(tag.as_str(), name);
         }
         check_tags(&[entry_tagged(&["Plagiarized", "Roblox-Tool", "Golem"])])
@@ -363,11 +293,7 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
 
     /// R5222000: as `meditative`, for Felinors vs Humans (SPEC §8.14, R5235002).
     fn felinors_vs_humans(n: usize) -> usize {
-        if set_ships(SetName::FelinorsVsHumans) {
-            n
-        } else {
-            0
-        }
+        if set_ships(SetName::FelinorsVsHumans) { n } else { 0 }
     }
 
     /// The harness's truncate: every table but `public.cards`, including the three that reference it.
@@ -411,14 +337,8 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
 
     /// Puts the fixture rows back for the next file, whose launch grant gives starter cards (R1310000).
     async fn restore_fixture_catalog(admin: &PgPool) {
-        sqlx::query(TRUNCATE)
-            .execute(admin)
-            .await
-            .expect("the tables are emptied");
-        sqlx::query("delete from public.cards")
-            .execute(admin)
-            .await
-            .expect("the real catalog is removed");
+        sqlx::query(TRUNCATE).execute(admin).await.expect("the tables are emptied");
+        sqlx::query("delete from public.cards").execute(admin).await.expect("the real catalog is removed");
         seed_cards(admin).await;
     }
 
@@ -426,12 +346,8 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         url: &str,
         admin: &PgPool,
     ) {
-        let entries = read_catalog(REAL_CATALOG)
-            .await
-            .expect("the real catalog is read");
-        let written = seed_catalog(url, CATALOG_VERSION, &entries)
-            .await
-            .expect("the catalog is seeded");
+        let entries = read_catalog(REAL_CATALOG).await.expect("the real catalog is read");
+        let written = seed_catalog(url, CATALOG_VERSION, &entries).await.expect("the catalog is seeded");
         assert_eq!(written, entries.len());
 
         let ids: Vec<String> = entries.iter().map(|entry| entry.id.clone()).collect();
@@ -488,10 +404,7 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         }
         // R5222000: once Felinors vs Humans ships (its ids sort before the Meditative sets').
         if set_ships(SetName::FelinorsVsHumans) {
-            let at = expected
-                .iter()
-                .position(|id| id.starts_with("meditative"))
-                .unwrap_or(expected.len());
+            let at = expected.iter().position(|id| id.starts_with("meditative")).unwrap_or(expected.len());
             expected.splice(at..at, ["felinorsvshumans-017", "felinorsvshumans-080"]);
         }
         // R2204000: once Training Grounds ships, the Legacy cards of Core #14 and #13 (R2195003).
@@ -499,27 +412,17 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
             expected.extend(["traininggrounds-045", "traininggrounds-048"]);
         }
         assert_eq!(jlockeed, expected);
-        let tagged = |tag: &str| {
-            entries
-                .iter()
-                .filter(|entry| entry.tags.iter().any(|t| t == tag))
-                .count()
-        };
-        let rows_tagged = |tag: &str| {
-            rows.iter()
-                .filter(|(_, tags, _)| tags.iter().any(|t| t == tag))
-                .count()
-        };
+        let tagged = |tag: &str| entries.iter().filter(|entry| entry.tags.iter().any(|t| t == tag)).count();
+        let rows_tagged =
+            |tag: &str| rows.iter().filter(|(_, tags, _)| tags.iter().any(|t| t == tag)).count();
         for tag in ["Book", "Pancake", "AI", "Plague"] {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
         }
         assert_eq!(tagged("Plague"), 19 + meditative(2) + stinkyscape(1));
         // Meditative #49 is a Catalyst and #49.1 a Prime, beside #45 and #91 and their tokens.
-        for (tag, theirs, plus, stinky, stinky_plus, fvh) in [
-            ("Catalyst", 3, 1, 1, 1, 3),
-            ("Prime", 3, 1, 1, 1, 3),
-            ("Acclaimed", 2, 0, 9, 4, 3),
-        ] {
+        for (tag, theirs, plus, stinky, stinky_plus, fvh) in
+            [("Catalyst", 3, 1, 1, 1, 3), ("Prime", 3, 1, 1, 1, 3), ("Acclaimed", 2, 0, 9, 4, 3)]
+        {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
             assert_eq!(
                 tagged(tag),
@@ -580,11 +483,7 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         // Resource: Stinkyscape's six tokens and S #89 Spice (R5524000), and Stinkyscape+'s Warhero Token.
         for (tag, count, stinky_plus) in [("Resource", 7, 1), ("Faction", 5, 0)] {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
-            assert_eq!(
-                tagged(tag),
-                stinkyscape(count) + stinkyscape_plus(stinky_plus),
-                "{tag}"
-            );
+            assert_eq!(tagged(tag), stinkyscape(count) + stinkyscape_plus(stinky_plus), "{tag}");
         }
         // R3038000: Stinkyscape's Dormant Starship and Stinkyscape+'s ten Terminus Starships.
         assert_eq!(rows_tagged("Starship"), tagged("Starship"));
@@ -602,11 +501,7 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
             ("Paperclip", 1, 2),
         ] {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
-            assert_eq!(
-                tagged(tag),
-                stinkyscape(stinky) + stinkyscape_plus(count),
-                "{tag}"
-            );
+            assert_eq!(tagged(tag), stinkyscape(stinky) + stinkyscape_plus(count), "{tag}");
         }
         // R5235002: FvH's 82 Plagiarized reprints and its #19 and #20 (SPEC §8.14).
         for (tag, count) in [("Plagiarized", 82), ("Roblox-Tool", 2)] {
@@ -661,10 +556,8 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
             assert!(tagged(tag) >= stinkyscape_plus(theirs), "{tag}");
         }
         // Each row's tags are the catalog's, so the check admitted them and nothing rewrote them.
-        let by_id: IndexMap<&str, &Vec<String>> = entries
-            .iter()
-            .map(|entry| (entry.id.as_str(), &entry.tags))
-            .collect();
+        let by_id: IndexMap<&str, &Vec<String>> =
+            entries.iter().map(|entry| (entry.id.as_str(), &entry.tags)).collect();
         for (id, tags, _) in &rows {
             assert_eq!(Some(&tags), by_id.get(id.as_str()), "{id}");
         }
@@ -674,20 +567,15 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         url: &str,
         admin: &PgPool,
     ) {
-        let entries = read_catalog(REAL_CATALOG)
-            .await
-            .expect("the real catalog is read");
-        let again = seed_catalog(url, CATALOG_VERSION, &entries)
-            .await
-            .expect("a second seed succeeds");
+        let entries = read_catalog(REAL_CATALOG).await.expect("the real catalog is read");
+        let again = seed_catalog(url, CATALOG_VERSION, &entries).await.expect("a second seed succeeds");
         assert_eq!(again, entries.len());
 
         let first = entries.first().expect("the catalog is not empty").clone();
         let mut misspelt = first.clone();
         misspelt.tags = vec!["Jlocked".to_owned()];
-        let refused = seed_catalog(url, CATALOG_VERSION, &[misspelt])
-            .await
-            .expect_err("the unknown tag is refused");
+        let refused =
+            seed_catalog(url, CATALOG_VERSION, &[misspelt]).await.expect_err("the unknown tag is refused");
         let refused = format!("{refused:#}");
         assert!(refused.contains(&format!("card \"{}\"", first.id)), "{refused}");
         assert!(refused.contains("\"Jlocked\""), "{refused}");
@@ -715,10 +603,7 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
             .connect(&url)
             .await
             .expect("the admin connection opens");
-        sqlx::query(TRUNCATE)
-            .execute(&admin)
-            .await
-            .expect("the tables are emptied");
+        sqlx::query(TRUNCATE).execute(&admin).await.expect("the tables are emptied");
 
         r278_seeds_every_entry_of_the_shipped_sets_with_the_jlockeed_cards_tagged_and_no_other_row(
             &url, &admin,
@@ -745,12 +630,7 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
     /// The ids whose row was written between two reads of `xmins`.
     fn written(before: &[(String, String)], after: &[(String, String)]) -> Vec<String> {
         assert_eq!(before.len(), after.len());
-        before
-            .iter()
-            .zip(after)
-            .filter(|(was, now)| was != now)
-            .map(|((id, _), _)| id.clone())
-            .collect()
+        before.iter().zip(after).filter(|(was, now)| was != now).map(|((id, _), _)| id.clone()).collect()
     }
 
     /// A wake with nothing new writes no card: one statement seeds the catalog, and leaves a row that
@@ -769,32 +649,14 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
             .connect(&url)
             .await
             .expect("the admin connection opens");
-        sqlx::query(TRUNCATE)
-            .execute(&admin)
-            .await
-            .expect("the tables are emptied");
-        let entries = read_catalog(REAL_CATALOG)
-            .await
-            .expect("the real catalog is read");
+        sqlx::query(TRUNCATE).execute(&admin).await.expect("the tables are emptied");
+        let entries = read_catalog(REAL_CATALOG).await.expect("the real catalog is read");
         assert!(entries.len() > 3, "the catalog has cards to edit");
         let ids: Vec<String> = entries.iter().map(|entry| entry.id.clone()).collect();
 
         // The first seed writes each row as its entry has it, a cost of any shape as it came.
-        seed_catalog(&url, CATALOG_VERSION, &entries)
-            .await
-            .expect("the catalog is seeded");
-        type Row = (
-            String,
-            String,
-            String,
-            String,
-            String,
-            Vec<String>,
-            String,
-            bool,
-            Value,
-            String,
-        );
+        seed_catalog(&url, CATALOG_VERSION, &entries).await.expect("the catalog is seeded");
+        type Row = (String, String, String, String, String, Vec<String>, String, bool, Value, String);
         let rows: Vec<Row> = sqlx::query_as(
             "select id, card_index, name, set_id, type, tags, rarity, token, cost, catalog_version
                from public.cards where id = any($1::text[]) order by id",
@@ -827,18 +689,14 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
 
         // A second seed of the same catalog writes no row.
         let first_seed = xmins(&admin, &ids).await;
-        seed_catalog(&url, CATALOG_VERSION, &entries)
-            .await
-            .expect("a second seed succeeds");
+        seed_catalog(&url, CATALOG_VERSION, &entries).await.expect("a second seed succeeds");
         let second_seed = xmins(&admin, &ids).await;
         assert_eq!(written(&first_seed, &second_seed), Vec::<String>::new());
 
         // A card whose entry changed is written, and it alone.
         let mut edited = entries.clone();
         edited[0].name = format!("{} (edited)", edited[0].name);
-        seed_catalog(&url, CATALOG_VERSION, &edited)
-            .await
-            .expect("an edited entry is seeded");
+        seed_catalog(&url, CATALOG_VERSION, &edited).await.expect("an edited entry is seeded");
         let third_seed = xmins(&admin, &ids).await;
         assert_eq!(written(&second_seed, &third_seed), vec![ids[0].clone()]);
         let (name,): (String,) = sqlx::query_as("select name from public.cards where id = $1")
@@ -854,14 +712,9 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
             .execute(&admin)
             .await
             .expect("a row is stamped by hand");
-        seed_catalog(&url, CATALOG_VERSION, &entries)
-            .await
-            .expect("the catalog is seeded again");
+        seed_catalog(&url, CATALOG_VERSION, &entries).await.expect("the catalog is seeded again");
         let fourth_seed = xmins(&admin, &ids).await;
-        assert_eq!(
-            written(&third_seed, &fourth_seed),
-            vec![ids[0].clone(), ids[1].clone()]
-        );
+        assert_eq!(written(&third_seed, &fourth_seed), vec![ids[0].clone(), ids[1].clone()]);
         let stamped: Vec<(String, String)> = sqlx::query_as(
             "select name, catalog_version from public.cards where id = any($1::text[]) order by id",
         )
@@ -953,13 +806,10 @@ mod r5435000_the_cards_table_keeps_no_tag_list {
     /// Nothing listens at the address, so a refusal after connecting would be a connection error.
     #[tokio::test]
     async fn r5435000_seed_catalog_refuses_an_unknown_tag_before_it_connects() {
-        let refused = seed_catalog(
-            "postgres://nobody@127.0.0.1:1/none",
-            "core-1",
-            &[entry_tagged(&["Jlocked"])],
-        )
-        .await
-        .expect_err("the unknown tag is refused");
+        let refused =
+            seed_catalog("postgres://nobody@127.0.0.1:1/none", "core-1", &[entry_tagged(&["Jlocked"])])
+                .await
+                .expect_err("the unknown tag is refused");
         let refused = format!("{refused:#}");
         assert!(refused.contains("\"Jlocked\""), "{refused}");
         assert!(refused.contains("nothing was written"), "{refused}");
@@ -1071,9 +921,7 @@ mod db_seed_catalog_writes_the_cosmetics_registry {
             })
             .collect();
 
-        seed_catalog(&url, CATALOG_VERSION, &[])
-            .await
-            .expect("the registry is seeded");
+        seed_catalog(&url, CATALOG_VERSION, &[]).await.expect("the registry is seeded");
         assert_eq!(registry_rows(&admin, &ids).await, expected);
 
         // One transaction: a catalog the rarity check refuses writes no cosmetic either.
@@ -1089,10 +937,7 @@ mod db_seed_catalog_writes_the_cosmetics_registry {
         let refused = seed_catalog(&url, CATALOG_VERSION, &[misspelt])
             .await
             .expect_err("the unknown rarity is refused");
-        assert!(
-            format!("{refused:#}").contains("cards_rarity_check"),
-            "{refused:#}"
-        );
+        assert!(format!("{refused:#}").contains("cards_rarity_check"), "{refused:#}");
         let (name,): (String,) = sqlx::query_as("select name from public.cosmetics where id = $1")
             .bind(first)
             .fetch_one(&admin)
@@ -1101,9 +946,7 @@ mod db_seed_catalog_writes_the_cosmetics_registry {
         assert_eq!(name, "Stale");
 
         // A reseed puts every row back as the registry has it.
-        seed_catalog(&url, CATALOG_VERSION, &[])
-            .await
-            .expect("the registry is reseeded");
+        seed_catalog(&url, CATALOG_VERSION, &[]).await.expect("the registry is reseeded");
         assert_eq!(registry_rows(&admin, &ids).await, expected);
         admin.close().await;
     }
@@ -1175,17 +1018,12 @@ mod r1310001_r1300001_db_a_new_version_grants_nobody {
             .expect("the tables are emptied");
         active_person(&admin, DEV).await;
         active_person(&admin, PLAYER).await;
-        assert!(
-            STARTER_CARDS.contains(&NEW_CARD),
-            "the new card is a starter card"
-        );
+        assert!(STARTER_CARDS.contains(&NEW_CARD), "the new card is a starter card");
 
         let mut entry = card(NEW_CARD);
         entry["tags"] = json!([]);
         let entry: CatalogEntry = serde_json::from_value(entry).expect("an entry");
-        seed_catalog(&url, NEW_VERSION, &[entry])
-            .await
-            .expect("the new version is seeded");
+        seed_catalog(&url, NEW_VERSION, &[entry]).await.expect("the new version is seeded");
         let stamped = (grants(&admin, PLAYER).await, grants(&admin, DEV).await);
         let starters: Value =
             sqlx::query_scalar("select value from app.settings where key = 'starter_cards'")
@@ -1212,19 +1050,8 @@ mod r1310001_r1300001_db_a_new_version_grants_nobody {
             .expect("the stamp is put back");
         admin.close().await;
 
-        assert_eq!(
-            stamped,
-            (0, 0),
-            "(the player's, the dev account's) grants of the new card"
-        );
-        assert_eq!(
-            starters,
-            json!(STARTER_CARDS),
-            "seed-catalog writes the starter cards"
-        );
-        assert_eq!(
-            later, 1,
-            "an account activated after the stamp is granted the starter card"
-        );
+        assert_eq!(stamped, (0, 0), "(the player's, the dev account's) grants of the new card");
+        assert_eq!(starters, json!(STARTER_CARDS), "seed-catalog writes the starter cards");
+        assert_eq!(later, 1, "an account activated after the stamp is granted the starter card");
     }
 }

@@ -102,9 +102,7 @@ async fn write_match(app: &App, row: &MatchRow) {
 
 async fn append(app: &App, rows: &[MatchActionRow]) {
     let mut tx = app.db.begin(None).await.expect("begin");
-    tx.matches_append_actions(rows)
-        .await
-        .expect("matches_append_actions");
+    tx.matches_append_actions(rows).await.expect("matches_append_actions");
     tx.commit().await.expect("commit");
 }
 
@@ -124,10 +122,7 @@ async fn logged(app: &App) -> Vec<MatchActionRow> {
 }
 
 async fn actor_of(app: &std::sync::Arc<App>) -> MatchActor {
-    app.matches
-        .actor_for(app, MATCH_ID)
-        .await
-        .expect("the rebuilt actor")
+    app.matches.actor_for(app, MATCH_ID).await.expect("the rebuilt actor")
 }
 
 fn from_seq(logs: &RecordingLogger) -> Value {
@@ -148,11 +143,7 @@ struct Seen {
 /// whole-log fold in exactly that field.
 fn telemetry_without_clocks(actor: &MatchActor) -> Value {
     let mut value = to_json(&actor.telemetry());
-    for timing in value
-        .get_mut("actionTimings")
-        .and_then(Value::as_array_mut)
-        .expect("action timings")
-    {
+    for timing in value.get_mut("actionTimings").and_then(Value::as_array_mut).expect("action timings") {
         timing.as_object_mut().expect("an object").remove("clockLeftMs");
     }
     value
@@ -164,10 +155,7 @@ async fn seen(actor: &MatchActor) -> Seen {
     Seen {
         state: to_json(&state),
         hash: hash_state(&state),
-        views: (
-            to_json(&actor.view_for(PlayerId::P1)),
-            to_json(&actor.view_for(PlayerId::P2)),
-        ),
+        views: (to_json(&actor.view_for(PlayerId::P1)), to_json(&actor.view_for(PlayerId::P2))),
         clocks: to_json(&actor.clocks()),
         telemetry: to_json(&actor.telemetry()),
     }
@@ -176,25 +164,13 @@ async fn seen(actor: &MatchActor) -> Seen {
 fn folded(row: &MatchRow, actions: &[Action]) -> EngineState {
     fold(
         Pinned::default(),
-        &fold_args(
-            &row.seed,
-            &row.decks,
-            actions.to_vec(),
-            None,
-            None,
-            None,
-            row.win_rates.clone(),
-        ),
+        &fold_args(&row.seed, &row.decks, actions.to_vec(), None, None, None, row.win_rates.clone()),
     )
     .state
 }
 
 async fn ack_of(actor: &MatchActor, nonce: &str) -> Value {
-    to_json(
-        &actor
-            .submit(PlayerId::P1, nonce.to_string(), ActionBody::EndTurn)
-            .await,
-    )
+    to_json(&actor.submit(PlayerId::P1, nonce.to_string(), ActionBody::EndTurn).await)
 }
 
 async fn drained(app: &std::sync::Arc<App>) -> (MatchRow, Vec<Action>) {
@@ -238,22 +214,13 @@ async fn a_drained_match_rebuilds_from_its_checkpoint_as_a_full_fold_rebuilds_it
     let from_the_log = seen(&whole).await;
 
     assert_eq!(from_checkpoint, from_the_log);
-    assert_eq!(
-        from_checkpoint.hash,
-        hash_state(&folded(&row, &actions[..LOGGED + TAIL]))
-    );
+    assert_eq!(from_checkpoint.hash, hash_state(&folded(&row, &actions[..LOGGED + TAIL])));
     assert!(logs.named("match.checkpoint.refused").is_empty());
     assert!(logs.named("match.fold.errors").is_empty());
     for actor in [&resumed, &whole] {
-        assert_eq!(
-            ack_of(actor, "cp-1").await,
-            json!({ "type": "ack", "nonce": "cp-1", "seq": 1 })
-        );
+        assert_eq!(ack_of(actor, "cp-1").await, json!({ "type": "ack", "nonce": "cp-1", "seq": 1 }));
         let last = format!("cp-{}", LOGGED + TAIL);
-        assert_eq!(
-            ack_of(actor, &last).await,
-            json!({ "type": "ack", "nonce": last, "seq": LOGGED + TAIL })
-        );
+        assert_eq!(ack_of(actor, &last).await, json!({ "type": "ack", "nonce": last, "seq": LOGGED + TAIL }));
     }
     assert_eq!(logged(&app).await.len(), LOGGED + TAIL);
 }
@@ -275,11 +242,7 @@ async fn a_live_match_checkpoints_every_min_actions_rows_as_it_is_played_and_a_c
     for (n, action) in actions[..LOGGED].iter().enumerate() {
         let seq = n + 1;
         assert_eq!(
-            to_json(
-                &actor
-                    .submit(action.player_id, action.nonce.clone(), action.body.clone())
-                    .await
-            ),
+            to_json(&actor.submit(action.player_id, action.nonce.clone(), action.body.clone()).await),
             json!({ "type": "ack", "nonce": action.nonce, "seq": seq }),
             "at seq {seq}"
         );
@@ -298,10 +261,7 @@ async fn a_live_match_checkpoints_every_min_actions_rows_as_it_is_played_and_a_c
     actor.idle().await;
     let stored = checkpoints(&app).await;
     assert_eq!(stored.len(), 1);
-    assert_eq!(
-        stored[0].seq, MATCH_CHECKPOINT_MIN_ACTIONS,
-        "the next is due at twice the interval"
-    );
+    assert_eq!(stored[0].seq, MATCH_CHECKPOINT_MIN_ACTIONS, "the next is due at twice the interval");
     assert_eq!(logs.named("match.checkpoint.written").len(), 1);
 
     app.matches.stop(MATCH_ID).await;
@@ -319,11 +279,7 @@ async fn a_live_match_checkpoints_every_min_actions_rows_as_it_is_played_and_a_c
     assert_eq!(resumed.state, from_the_log.state, "state");
     assert_eq!(resumed.views, from_the_log.views, "views");
     assert_eq!(resumed.clocks, from_the_log.clocks, "clocks");
-    assert_eq!(
-        telemetry_without_clocks(&rebuilt),
-        telemetry_without_clocks(&whole),
-        "telemetry"
-    );
+    assert_eq!(telemetry_without_clocks(&rebuilt), telemetry_without_clocks(&whole), "telemetry");
     assert_eq!(resumed.hash, hash_state(&folded(&row, &actions[..LOGGED])));
     assert!(logs.named("match.checkpoint.refused").is_empty());
     assert!(logs.named("match.fold.errors").is_empty());
@@ -334,22 +290,14 @@ async fn a_live_match_checkpoints_every_min_actions_rows_as_it_is_played_and_a_c
         for seq in [1, LOGGED] {
             let action = &actions[seq - 1];
             assert_eq!(
-                to_json(
-                    &actor
-                        .submit(action.player_id, action.nonce.clone(), ActionBody::EndTurn)
-                        .await
-                ),
+                to_json(&actor.submit(action.player_id, action.nonce.clone(), ActionBody::EndTurn).await),
                 json!({ "type": "ack", "nonce": action.nonce, "seq": seq })
             );
         }
     }
     let next = &actions[LOGGED];
     assert_eq!(
-        to_json(
-            &rebuilt
-                .submit(next.player_id, next.nonce.clone(), next.body.clone())
-                .await
-        ),
+        to_json(&rebuilt.submit(next.player_id, next.nonce.clone(), next.body.clone()).await),
         json!({ "type": "ack", "nonce": next.nonce, "seq": LOGGED + 1 })
     );
     assert_eq!(logged(&app).await.len(), LOGGED + 1);
@@ -357,13 +305,8 @@ async fn a_live_match_checkpoints_every_min_actions_rows_as_it_is_played_and_a_c
     // Conceding ends the match, which drops the periodic checkpoint; the drain's on a finished match
     // writes none.
     let seat = seat_to_act(&rebuilt.engine_state()).expect("a seat to act");
-    let conceded = rebuilt
-        .submit(seat, "cp-concede".to_string(), ActionBody::Concede)
-        .await;
-    assert_eq!(
-        to_json(&conceded),
-        json!({ "type": "ack", "nonce": "cp-concede", "seq": LOGGED + 2 })
-    );
+    let conceded = rebuilt.submit(seat, "cp-concede".to_string(), ActionBody::Concede).await;
+    assert_eq!(to_json(&conceded), json!({ "type": "ack", "nonce": "cp-concede", "seq": LOGGED + 2 }));
     rebuilt.idle().await;
     assert!(rebuilt.engine_state().result.is_some());
     assert!(checkpoints(&app).await.is_empty(), "the ending drops it");
@@ -375,11 +318,7 @@ async fn play(actor: &MatchActor, first: usize, actions: &[Action]) {
     for (n, action) in actions.iter().enumerate() {
         let seq = first + n;
         assert_eq!(
-            to_json(
-                &actor
-                    .submit(action.player_id, action.nonce.clone(), action.body.clone())
-                    .await
-            ),
+            to_json(&actor.submit(action.player_id, action.nonce.clone(), action.body.clone()).await),
             json!({ "type": "ack", "nonce": action.nonce, "seq": seq }),
             "at seq {seq}"
         );
@@ -417,18 +356,12 @@ async fn a_periodic_checkpoint_replaces_an_older_one_and_a_crash_resumes_from_it
     play(&actor, LOGGED + 1, &actions[LOGGED..head]).await;
     let stored = checkpoints(&app).await;
     assert_eq!(stored.len(), 1);
-    assert_eq!(
-        stored[0].seq, head as i64,
-        "the periodic one replaced the drain's"
-    );
+    assert_eq!(stored[0].seq, head as i64, "the periodic one replaced the drain's");
 
     app.matches.stop(MATCH_ID).await;
     let rebuilt = actor_of(&app).await;
     assert_eq!(from_seq(&logs), json!(head));
-    assert_eq!(
-        hash_state(&rebuilt.engine_state()),
-        hash_state(&folded(&row, &actions[..head]))
-    );
+    assert_eq!(hash_state(&rebuilt.engine_state()), hash_state(&folded(&row, &actions[..head])));
     assert!(logs.named("match.checkpoint.refused").is_empty());
 }
 
@@ -472,14 +405,8 @@ async fn a_match_finishing_while_its_periodic_checkpoint_is_queued_writes_none()
         actor.submit(due.player_id, due.nonce.clone(), due.body.clone()),
         actor.submit(seat, "cp-concede".to_string(), ActionBody::Concede),
     );
-    assert_eq!(
-        to_json(&acked),
-        json!({ "type": "ack", "nonce": due.nonce, "seq": every })
-    );
-    assert_eq!(
-        to_json(&conceded),
-        json!({ "type": "ack", "nonce": "cp-concede", "seq": every + 1 })
-    );
+    assert_eq!(to_json(&acked), json!({ "type": "ack", "nonce": due.nonce, "seq": every }));
+    assert_eq!(to_json(&conceded), json!({ "type": "ack", "nonce": "cp-concede", "seq": every + 1 }));
     actor.idle().await;
     assert!(actor.engine_state().result.is_some());
     assert!(checkpoints(&app).await.is_empty());
@@ -542,10 +469,7 @@ async fn a_checkpoint_the_store_fails_is_logged_and_the_rebuild_folds_from_the_l
     app.matches.stop(MATCH_ID).await;
     let rebuilt = actor_of(&app).await;
     assert_eq!(from_seq(&logs), json!(0));
-    assert_eq!(
-        hash_state(&rebuilt.engine_state()),
-        hash_state(&folded(&row, &actions[..LOGGED]))
-    );
+    assert_eq!(hash_state(&rebuilt.engine_state()), hash_state(&folded(&row, &actions[..LOGGED])));
 }
 
 async fn yield_a_while() {
@@ -591,10 +515,7 @@ async fn a_periodic_checkpoint_queued_when_the_actor_is_stopped_writes_none() {
     assert_eq!(checkpoint_lines(&logs), Vec::<String>::new());
     let rebuilt = actor_of(&app).await;
     assert_eq!(from_seq(&logs), json!(0));
-    assert_eq!(
-        hash_state(&rebuilt.engine_state()),
-        hash_state(&folded(&row, &actions[..every]))
-    );
+    assert_eq!(hash_state(&rebuilt.engine_state()), hash_state(&folded(&row, &actions[..every])));
 }
 
 /// #4291 (C10′, unspecified): `stop` lands once the periodic checkpoint has passed its check and its
@@ -665,24 +586,16 @@ async fn a_periodic_checkpoint_in_flight_when_the_actor_is_stopped_is_written() 
     fake_ref(&app).lock().await.before_call = None;
 
     let calls = calls.lock().expect("the calls").clone();
-    let appended = calls
-        .iter()
-        .rposition(|method| method == "matches.appendActions")
-        .expect("the due row's write");
+    let appended =
+        calls.iter().rposition(|method| method == "matches.appendActions").expect("the due row's write");
     assert_eq!(calls[appended + 1..], ["matches.putCheckpoint".to_string()]);
     let stored = checkpoints(&app).await;
     assert_eq!(stored.len(), 1);
     assert_eq!(stored[0].seq, every as i64);
-    assert_eq!(
-        checkpoint_lines(&logs),
-        vec!["match.checkpoint.written".to_string()]
-    );
+    assert_eq!(checkpoint_lines(&logs), vec!["match.checkpoint.written".to_string()]);
     let rebuilt = actor_of(&app).await;
     assert_eq!(from_seq(&logs), json!(every));
-    assert_eq!(
-        hash_state(&rebuilt.engine_state()),
-        hash_state(&folded(&row, &actions[..every]))
-    );
+    assert_eq!(hash_state(&rebuilt.engine_state()), hash_state(&folded(&row, &actions[..every])));
 }
 
 /// #4291 (C16, unspecified): a checkpoint the rebuild refuses, at the log's head, is not replaced by
@@ -695,10 +608,7 @@ async fn a_refused_checkpoint_at_the_logs_head_outlasts_the_drains_good_one() {
     let app = empty_test_app().await;
     let (_row, _actions) = drained(&app).await;
     let good = checkpoints(&app).await.pop().expect("the drained checkpoint");
-    let poison = MatchCheckpointRow {
-        rules: "0000000000000000".to_string(),
-        ..good.clone()
-    };
+    let poison = MatchCheckpointRow { rules: "0000000000000000".to_string(), ..good.clone() };
     set_checkpoint(&app, Some(poison.clone())).await;
 
     actor_of(&app).await;
@@ -727,11 +637,7 @@ async fn a_rebuilt_match_carries_its_sequence_on_and_the_next_drain_moves_its_ch
     let next = &actions[LOGGED + TAIL];
     let seq = LOGGED + TAIL + 1;
     assert_eq!(
-        to_json(
-            &resumed
-                .submit(next.player_id, next.nonce.clone(), next.body.clone())
-                .await
-        ),
+        to_json(&resumed.submit(next.player_id, next.nonce.clone(), next.body.clone()).await),
         json!({ "type": "ack", "nonce": next.nonce, "seq": seq })
     );
     assert_eq!(app.matches.stop_all().await, 1);
@@ -742,10 +648,7 @@ async fn a_rebuilt_match_carries_its_sequence_on_and_the_next_drain_moves_its_ch
 
     let again = actor_of(&app).await;
     assert_eq!(from_seq(&logs), json!(seq));
-    assert_eq!(
-        hash_state(&again.engine_state()),
-        hash_state(&folded(&row, &actions[..seq]))
-    );
+    assert_eq!(hash_state(&again.engine_state()), hash_state(&folded(&row, &actions[..seq])));
 }
 
 #[tokio::test(start_paused = true)]
@@ -760,54 +663,15 @@ async fn a_checkpoint_that_fails_a_check_is_refused_and_the_whole_log_is_folded(
     let reference = seen(&actor_of(&app).await).await;
     assert_eq!(from_seq(&logs), json!(0));
 
-    let rehashed = |body: String| MatchCheckpointRow {
-        body_hash: fnv1a32_utf16(&body),
-        body,
-        ..good.clone()
-    };
+    let rehashed =
+        |body: String| MatchCheckpointRow { body_hash: fnv1a32_utf16(&body), body, ..good.clone() };
     let poisons: Vec<(&str, MatchCheckpointRow)> = vec![
-        (
-            "version",
-            MatchCheckpointRow {
-                checkpoint_version: MATCH_CHECKPOINT_VERSION + 1,
-                ..good.clone()
-            },
-        ),
-        (
-            "rules",
-            MatchCheckpointRow {
-                rules: "0000000000000000".to_string(),
-                ..good.clone()
-            },
-        ),
-        (
-            "catalog",
-            MatchCheckpointRow {
-                catalog_version: "v0.0.1-old".to_string(),
-                ..good.clone()
-            },
-        ),
-        (
-            "seq",
-            MatchCheckpointRow {
-                seq: LOGGED as i64 + 5,
-                ..good.clone()
-            },
-        ),
-        (
-            "nonce",
-            MatchCheckpointRow {
-                nonce: "not-logged".to_string(),
-                ..good.clone()
-            },
-        ),
-        (
-            "hash",
-            MatchCheckpointRow {
-                body_hash: "00000000".to_string(),
-                ..good.clone()
-            },
-        ),
+        ("version", MatchCheckpointRow { checkpoint_version: MATCH_CHECKPOINT_VERSION + 1, ..good.clone() }),
+        ("rules", MatchCheckpointRow { rules: "0000000000000000".to_string(), ..good.clone() }),
+        ("catalog", MatchCheckpointRow { catalog_version: "v0.0.1-old".to_string(), ..good.clone() }),
+        ("seq", MatchCheckpointRow { seq: LOGGED as i64 + 5, ..good.clone() }),
+        ("nonce", MatchCheckpointRow { nonce: "not-logged".to_string(), ..good.clone() }),
+        ("hash", MatchCheckpointRow { body_hash: "00000000".to_string(), ..good.clone() }),
         ("body", rehashed("{".to_string())),
         ("shape", rehashed(good.body.replacen('{', "{\"stale\":1,", 1))),
     ];
@@ -857,13 +721,8 @@ async fn a_match_ending_after_a_checkpoint_rebuild_drops_it_and_its_replay_folds
     assert_eq!(from_seq(&logs), json!(LOGGED));
 
     let seat = seat_to_act(&resumed.engine_state()).expect("a seat to act");
-    let conceded = resumed
-        .submit(seat, "cp-concede".to_string(), ActionBody::Concede)
-        .await;
-    assert_eq!(
-        to_json(&conceded),
-        json!({ "type": "ack", "nonce": "cp-concede", "seq": LOGGED + TAIL + 1 })
-    );
+    let conceded = resumed.submit(seat, "cp-concede".to_string(), ActionBody::Concede).await;
+    assert_eq!(to_json(&conceded), json!({ "type": "ack", "nonce": "cp-concede", "seq": LOGGED + TAIL + 1 }));
     resumed.idle().await;
     assert!(resumed.engine_state().result.is_some());
     assert!(checkpoints(&app).await.is_empty(), "the ending drops it");
@@ -871,14 +730,8 @@ async fn a_match_ending_after_a_checkpoint_rebuild_drops_it_and_its_replay_folds
     assert_eq!(seqs, (1..=(LOGGED + TAIL + 1) as i64).collect::<Vec<i64>>());
 
     let token = add_user(&app, "user-1", "user-1@example.test", true);
-    let (status, _headers, body) = call(
-        &app,
-        "GET",
-        &format!("/api/replays/{MATCH_ID}"),
-        Some(&token),
-        Value::Null,
-    )
-    .await;
+    let (status, _headers, body) =
+        call(&app, "GET", &format!("/api/replays/{MATCH_ID}"), Some(&token), Value::Null).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(body["total"], json!(LOGGED + TAIL + 2), "{body}");
 }
@@ -896,19 +749,11 @@ async fn a_recorder_read_back_from_a_checkpoint_carries_on_as_replaying_the_whol
         &serde_json::to_string(&replay(Pinned::default(), &row, &rows[..at], None).0).expect("serializes"),
     )
     .expect("reads back");
-    let resumed = replay_from(
-        Pinned::default(),
-        saved,
-        folded(&row, &actions[..at]),
-        &rows[at..],
-    );
+    let resumed = replay_from(Pinned::default(), saved, folded(&row, &actions[..at]), &rows[at..]);
     let whole = replay(Pinned::default(), &row, &rows, None);
     assert_eq!(resumed.1, 0);
     assert_eq!(whole.1, 0);
-    assert_eq!(
-        resumed.0.finish(&LIVE_PILOTS, None),
-        whole.0.finish(&LIVE_PILOTS, None)
-    );
+    assert_eq!(resumed.0.finish(&LIVE_PILOTS, None), whole.0.finish(&LIVE_PILOTS, None));
     assert!(!whole.0.finish(&LIVE_PILOTS, None).action_timings.is_empty());
 }
 
@@ -923,10 +768,7 @@ async fn bot_turns_carried_on_from_a_checkpoint_equal_the_whole_logs() {
         .into_iter()
         .enumerate()
         .map(|(n, action)| match action.player_id {
-            PlayerId::P2 => Action {
-                nonce: format!("{SERVER_NONCE_PREFIX}bot-{}", n + 1),
-                ..action
-            },
+            PlayerId::P2 => Action { nonce: format!("{SERVER_NONCE_PREFIX}bot-{}", n + 1), ..action },
             PlayerId::P1 => action,
         })
         .collect();
@@ -934,12 +776,7 @@ async fn bot_turns_carried_on_from_a_checkpoint_equal_the_whole_logs() {
     let at = 20;
 
     let saved = bot_moved_turns(Pinned::default(), &row, &rows[..at], None);
-    let resumed = bot_moved_turns_from(
-        Pinned::default(),
-        folded(&row, &actions[..at]),
-        &rows[at..],
-        saved,
-    );
+    let resumed = bot_moved_turns_from(Pinned::default(), folded(&row, &actions[..at]), &rows[at..], saved);
     let whole = bot_moved_turns(Pinned::default(), &row, &rows, None);
     assert_eq!(resumed, whole);
     assert!(whole.p2.is_some());
@@ -994,22 +831,13 @@ fn the_rules_fingerprints_roots_all_exist() {
         .and_then(|(_, rest)| rest.split_once("];"))
         .map(|(list, _)| list)
         .expect("build.rs declares RULES");
-    let roots: Vec<&str> = list
-        .lines()
-        .filter_map(|line| line.trim().strip_prefix('"')?.split('"').next())
-        .collect();
-    assert!(
-        roots.contains(&"../engine/src"),
-        "the scan found no root: {roots:?}"
-    );
+    let roots: Vec<&str> =
+        list.lines().filter_map(|line| line.trim().strip_prefix('"')?.split('"').next()).collect();
+    assert!(roots.contains(&"../engine/src"), "the scan found no root: {roots:?}");
     let missing: Vec<&str> = roots
         .iter()
         .copied()
-        .filter(|root| {
-            !std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join(root)
-                .exists()
-        })
+        .filter(|root| !std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(root).exists())
         .collect();
     assert!(
         missing.is_empty(),

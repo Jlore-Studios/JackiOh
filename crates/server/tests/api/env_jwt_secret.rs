@@ -21,11 +21,8 @@ fn takes_a_secret_of_thirty_two_characters_and_keeps_it_out_of_the_debug_print()
 
 #[test]
 fn refuses_to_boot_on_a_secret_shorter_than_thirty_two_characters() {
-    let problems = load_env(&env_with(&[(
-        "SUPABASE_JWT_SECRET",
-        "a-jwt-secret-of-only-31-chars!!",
-    )]))
-    .expect_err("a short HMAC key fails at boot");
+    let problems = load_env(&env_with(&[("SUPABASE_JWT_SECRET", "a-jwt-secret-of-only-31-chars!!")]))
+        .expect_err("a short HMAC key fails at boot");
     let message = format!("{problems:?}");
     assert!(message.contains("SUPABASE_JWT_SECRET"), "{message}");
     assert!(message.contains("length 31"), "{message}");

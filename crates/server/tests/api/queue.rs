@@ -78,11 +78,7 @@ fn pool() -> Vec<String> {
 fn decks_from() -> [Vec<String>; 3] {
     let pool = pool();
     let size = deck_size();
-    [
-        pool[..size].to_vec(),
-        pool[size..size * 2].to_vec(),
-        pool[size * 2..size * 3].to_vec(),
-    ]
+    [pool[..size].to_vec(), pool[size..size * 2].to_vec(), pool[size * 2..size * 3].to_vec()]
 }
 
 async fn active_profile(app: &App, id: &str, rating: f64) -> String {
@@ -90,20 +86,14 @@ async fn active_profile(app: &App, id: &str, rating: f64) -> String {
     fake_lock(app)
         .await
         .seed_profile(json!({ "id": id, "userId": user_id, "status": "active", "rating": rating }));
-    grant_entire_catalog(app, id, None)
-        .await
-        .expect("the launch grant");
+    grant_entire_catalog(app, id, None).await.expect("the launch grant");
     add_user(app, &user_id, &format!("{id}@example.test"), true)
 }
 
 async fn pending_profile(app: &App, id: &str) -> String {
     let user_id = format!("user-{id}");
-    fake_lock(app)
-        .await
-        .seed_profile(json!({ "id": id, "userId": user_id, "status": "pending" }));
-    grant_entire_catalog(app, id, None)
-        .await
-        .expect("the launch grant");
+    fake_lock(app).await.seed_profile(json!({ "id": id, "userId": user_id, "status": "pending" }));
+    grant_entire_catalog(app, id, None).await.expect("the launch grant");
     add_user(app, &user_id, &format!("{id}@example.test"), true)
 }
 
@@ -185,30 +175,19 @@ async fn open_count(app: &App) -> i64 {
 }
 
 async fn ticket(app: &App, id: &str) -> Value {
-    q!(app, tickets_get(id))
-        .map(|row| to_json(&row))
-        .unwrap_or(Value::Null)
+    q!(app, tickets_get(id)).map(|row| to_json(&row)).unwrap_or(Value::Null)
 }
 
 async fn tickets_table(app: &App) -> Vec<Value> {
-    to_json(&fake_lock(app).await.tables.tickets)
-        .as_array()
-        .cloned()
-        .unwrap_or_default()
+    to_json(&fake_lock(app).await.tables.tickets).as_array().cloned().unwrap_or_default()
 }
 
 async fn matches_table(app: &App) -> Vec<Value> {
-    to_json(&fake_lock(app).await.tables.matches)
-        .as_array()
-        .cloned()
-        .unwrap_or_default()
+    to_json(&fake_lock(app).await.tables.matches).as_array().cloned().unwrap_or_default()
 }
 
 async fn series_table(app: &App) -> Vec<Value> {
-    to_json(&fake_lock(app).await.tables.series)
-        .as_array()
-        .cloned()
-        .unwrap_or_default()
+    to_json(&fake_lock(app).await.tables.series).as_array().cloned().unwrap_or_default()
 }
 
 async fn in_match_of(app: &App, profile_id: &str) -> Value {
@@ -222,12 +201,8 @@ fn nullable(row: &Value, key: &str) -> Value {
 }
 
 async fn seat_deck(app: &App, match_id: &str, profile_id: &str) -> Value {
-    let row = q!(app, matches_get(match_id))
-        .map(|row| to_json(&row))
-        .unwrap_or(Value::Null);
-    let seat = row["players"]
-        .as_array()
-        .and_then(|players| players.iter().position(|id| id == profile_id));
+    let row = q!(app, matches_get(match_id)).map(|row| to_json(&row)).unwrap_or(Value::Null);
+    let seat = row["players"].as_array().and_then(|players| players.iter().position(|id| id == profile_id));
     match seat {
         Some(seat) => row["decks"][seat].clone(),
         None => Value::Null,
@@ -252,16 +227,8 @@ async fn seed_ticket_stamped(app: &App, input: SeedTicket<'_>, catalog_version: 
         .await
         .seed_profile(json!({ "id": input.profile_id, "status": "active", "rating": input.rating }));
     let [deck, ..] = decks_from();
-    let deck = if input.mode == "bo1" {
-        json!(deck)
-    } else {
-        json!([])
-    };
-    let trio = if input.mode == "bo3" {
-        trio_named(input.profile_id)
-    } else {
-        Value::Null
-    };
+    let deck = if input.mode == "bo1" { json!(deck) } else { json!([]) };
+    let trio = if input.mode == "bo3" { trio_named(input.profile_id) } else { Value::Null };
     let ticket = json!({
         "id": input.id,
         "profileId": input.profile_id,
@@ -283,12 +250,7 @@ pub(crate) const OLDER_CATALOG: &str = "v-before-the-patch";
 
 pub(crate) async fn restamp_older(app: &App, ticket_id: &str) {
     let mut data = fake_lock(app).await;
-    let row = data
-        .tables
-        .tickets
-        .iter_mut()
-        .find(|row| row.id == ticket_id)
-        .expect("the ticket");
+    let row = data.tables.tickets.iter_mut().find(|row| row.id == ticket_id).expect("the ticket");
     row.catalog_version = OLDER_CATALOG.to_string();
 }
 
@@ -350,9 +312,7 @@ async fn save(app: &Arc<App>, token: &str, deck_id: &str, cards: &[String], port
     if let Some(portrait) = portrait {
         body["portrait"] = json!(portrait);
     }
-    request(app, "PUT", &format!("/api/decks/{deck_id}"), token, Some(body))
-        .await
-        .0
+    request(app, "PUT", &format!("/api/decks/{deck_id}"), token, Some(body)).await.0
 }
 
 /// R1827000: `profile_id` owns `portraits`, as a pack's drop leaves them, so a deck's save may name them.
@@ -483,26 +443,13 @@ mod r166_r108_which_qualifying_opponent_a_sweep_pairs {
             ("t-3", "third", 1020, 20_000),
             ("t-4", "fourth", 1030, 10_000),
         ] {
-            seed_ticket(
-                &app,
-                SeedTicket {
-                    id,
-                    profile_id,
-                    rating,
-                    waited_ms,
-                    mode: "bo1",
-                },
-            )
-            .await;
+            seed_ticket(&app, SeedTicket { id, profile_id, rating, waited_ms, mode: "bo1" }).await;
         }
 
         let made = try_pair(&app).await.expect("a sweep").made;
 
         assert_eq!(made, 2);
-        assert_eq!(
-            paired_profiles(&app).await,
-            vec![json!(["first", "second"]), json!(["fourth", "third"])]
-        );
+        assert_eq!(paired_profiles(&app).await, vec![json!(["first", "second"]), json!(["fourth", "third"])]);
         assert_eq!(open_count(&app).await, 0);
     }
 
@@ -545,24 +492,12 @@ mod r166_r108_which_qualifying_opponent_a_sweep_pairs {
         let app = test_app().await;
         seed_ticket(
             &app,
-            SeedTicket {
-                id: "t-low",
-                profile_id: "low",
-                rating: 1000,
-                waited_ms: 1_000,
-                mode: "bo1",
-            },
+            SeedTicket { id: "t-low", profile_id: "low", rating: 1000, waited_ms: 1_000, mode: "bo1" },
         )
         .await;
         seed_ticket(
             &app,
-            SeedTicket {
-                id: "t-high",
-                profile_id: "high",
-                rating: 1300,
-                waited_ms: 500,
-                mode: "bo1",
-            },
+            SeedTicket { id: "t-high", profile_id: "high", rating: 1300, waited_ms: 500, mode: "bo1" },
         )
         .await;
 
@@ -591,17 +526,7 @@ mod r897000_an_abandoned_ticket_expires_before_it_seats_anyone {
     async fn r897000_stale_tickets_are_canceled_by_the_sweep_and_pair_nobody() {
         let app = test_app().await;
         for (id, profile_id) in [("t-gone-1", "gone-1"), ("t-gone-2", "gone-2")] {
-            seed_ticket(
-                &app,
-                SeedTicket {
-                    id,
-                    profile_id,
-                    rating: 1000,
-                    waited_ms: 0,
-                    mode: "bo1",
-                },
-            )
-            .await;
+            seed_ticket(&app, SeedTicket { id, profile_id, rating: 1000, waited_ms: 0, mode: "bo1" }).await;
         }
         tokio::time::advance(Duration::from_millis((QUEUE_TICKET_STALE_MS + 1) as u64)).await;
 
@@ -619,17 +544,7 @@ mod r897000_an_abandoned_ticket_expires_before_it_seats_anyone {
     async fn r897000_a_ticket_that_keeps_being_touched_never_expires() {
         let app = test_app().await;
         for (id, profile_id) in [("t-kept-1", "kept-1"), ("t-kept-2", "kept-2")] {
-            seed_ticket(
-                &app,
-                SeedTicket {
-                    id,
-                    profile_id,
-                    rating: 1000,
-                    waited_ms: 0,
-                    mode: "bo1",
-                },
-            )
-            .await;
+            seed_ticket(&app, SeedTicket { id, profile_id, rating: 1000, waited_ms: 0, mode: "bo1" }).await;
         }
         for _ in 0..3 {
             tokio::time::advance(Duration::from_millis(6_000)).await;
@@ -649,13 +564,7 @@ mod r897000_an_abandoned_ticket_expires_before_it_seats_anyone {
         let token = active_profile(&app, "polling", 1000.0).await;
         seed_ticket(
             &app,
-            SeedTicket {
-                id: "t-polling",
-                profile_id: "polling",
-                rating: 1000,
-                waited_ms: 0,
-                mode: "bo1",
-            },
+            SeedTicket { id: "t-polling", profile_id: "polling", rating: 1000, waited_ms: 0, mode: "bo1" },
         )
         .await;
         tokio::time::advance(Duration::from_millis((QUEUE_TICKET_STALE_MS - 1_000) as u64)).await;
@@ -694,28 +603,14 @@ mod r897000_an_abandoned_ticket_expires_before_it_seats_anyone {
 
     async fn seed_far_apart(app: &App, ids: [(&str, &str, i64); 2]) {
         for (id, profile_id, rating) in ids {
-            seed_ticket(
-                app,
-                SeedTicket {
-                    id,
-                    profile_id,
-                    rating,
-                    waited_ms: 0,
-                    mode: "bo1",
-                },
-            )
-            .await;
+            seed_ticket(app, SeedTicket { id, profile_id, rating, waited_ms: 0, mode: "bo1" }).await;
         }
     }
 
     #[tokio::test(start_paused = true)]
     async fn r897000_two_heard_tickets_wait_out_the_rating_window_past_the_ttl() {
         let app = test_app().await;
-        seed_far_apart(
-            &app,
-            [("t-near", "near", 1000), ("t-far", "far", 1000 + WINDOW_GAP)],
-        )
-        .await;
+        seed_far_apart(&app, [("t-near", "near", 1000), ("t-far", "far", 1000 + WINDOW_GAP)]).await;
 
         let paired_after = sweep_every_poll(&app, &["near", "far"]).await;
 
@@ -726,11 +621,7 @@ mod r897000_an_abandoned_ticket_expires_before_it_seats_anyone {
     #[tokio::test(start_paused = true)]
     async fn r897000_a_silent_ticket_does_not_outwait_the_rating_window() {
         let app = test_app().await;
-        seed_far_apart(
-            &app,
-            [("t-near", "near", 1000), ("t-far", "far", 1000 + WINDOW_GAP)],
-        )
-        .await;
+        seed_far_apart(&app, [("t-near", "near", 1000), ("t-far", "far", 1000 + WINDOW_GAP)]).await;
 
         let paired_after = sweep_every_poll(&app, &["near"]).await;
 
@@ -759,17 +650,10 @@ mod r897000_an_abandoned_ticket_expires_before_it_seats_anyone {
         tokio::time::advance(Duration::from_millis((QUEUE_TICKET_STALE_MS + 1) as u64)).await;
         seed_ticket(
             &app,
-            SeedTicket {
-                id: "t-unheard",
-                profile_id: "unheard",
-                rating: 1000,
-                waited_ms: 0,
-                mode: "bo1",
-            },
+            SeedTicket { id: "t-unheard", profile_id: "unheard", rating: 1000, waited_ms: 0, mode: "bo1" },
         )
         .await;
-        app.queue_presence
-            .touch("unheard", now_ms() - QUEUE_TICKET_STALE_MS - 1);
+        app.queue_presence.touch("unheard", now_ms() - QUEUE_TICKET_STALE_MS - 1);
 
         try_pair(&app).await.expect("a sweep");
 
@@ -846,13 +730,7 @@ mod r5159000_a_ticket_from_before_a_patch_ends_at_the_next_sweep {
     async fn older_and_current_ticket_of(mode: &str) {
         let app = test_app().await;
         assert_inside_the_listening_window(&app);
-        let seed = |id, profile_id| SeedTicket {
-            id,
-            profile_id,
-            rating: 1000,
-            waited_ms: 0,
-            mode,
-        };
+        let seed = |id, profile_id| SeedTicket { id, profile_id, rating: 1000, waited_ms: 0, mode };
         seed_ticket_stamped(&app, seed("t-older", "older"), OLDER_CATALOG).await;
         seed_ticket(&app, seed("t-current", "current")).await;
 
@@ -913,13 +791,7 @@ mod r5159000_a_ticket_from_before_a_patch_ends_at_the_next_sweep {
     async fn r5159000_the_sweep_goes_on_to_pair_the_current_tickets_after_a_cancel() {
         let app = test_app().await;
         assert_inside_the_listening_window(&app);
-        let seed = |id, profile_id| SeedTicket {
-            id,
-            profile_id,
-            rating: 1000,
-            waited_ms: 0,
-            mode: "bo1",
-        };
+        let seed = |id, profile_id| SeedTicket { id, profile_id, rating: 1000, waited_ms: 0, mode: "bo1" };
         seed_ticket_stamped(&app, seed("t-older", "older"), OLDER_CATALOG).await;
         seed_ticket(&app, seed("t-c1", "c1")).await;
         seed_ticket(&app, seed("t-c2", "c2")).await;
@@ -937,13 +809,7 @@ mod r5159000_a_ticket_from_before_a_patch_ends_at_the_next_sweep {
         let app = test_app().await;
         seed_ticket_stamped(
             &app,
-            SeedTicket {
-                id: "t-older",
-                profile_id: "older",
-                rating: 1000,
-                waited_ms: 0,
-                mode: "bo1",
-            },
+            SeedTicket { id: "t-older", profile_id: "older", rating: 1000, waited_ms: 0, mode: "bo1" },
             OLDER_CATALOG,
         )
         .await;
@@ -997,10 +863,8 @@ mod r167_r108_r143_how_a_player_leaves_the_queue {
         let [deck, ..] = decks_from();
         let deck_id = save_deck_for(&app, "twice", &deck, "twice's deck").await;
 
-        let ticket_id = enqueue(&app, &token, &deck_id).await.1["ticketId"]
-            .as_str()
-            .unwrap_or("")
-            .to_string();
+        let ticket_id =
+            enqueue(&app, &token, &deck_id).await.1["ticketId"].as_str().unwrap_or("").to_string();
         assert_eq!(cancel(&app, &token).await.1["cancelled"], true);
 
         let (status, second) = cancel(&app, &token).await;
@@ -1020,10 +884,8 @@ mod r167_r108_r143_how_a_player_leaves_the_queue {
         let deck_one = save_deck_for(&app, "p-one", &first_deck, "p-one's deck").await;
         let deck_two = save_deck_for(&app, "p-two", &second_deck, "p-two's deck").await;
 
-        let first_ticket = enqueue(&app, &one, &deck_one).await.1["ticketId"]
-            .as_str()
-            .unwrap_or("")
-            .to_string();
+        let first_ticket =
+            enqueue(&app, &one, &deck_one).await.1["ticketId"].as_str().unwrap_or("").to_string();
         let (_, paired) = enqueue(&app, &two, &deck_two).await;
 
         // PREMISE: R167's race happened: the sweeper on enqueue paired them.
@@ -1078,10 +940,7 @@ mod section_94s_gate_on_the_queue {
             .map(|route| (route.0.to_string(), matches!(route.2, AuthLevel::Active)))
             .collect();
         // `src/api/queue.rs` leaves the 403 to §9.4's gate, which holds only while these say `Active`.
-        assert_eq!(
-            declared,
-            vec![("POST".to_string(), true), ("DELETE".to_string(), true)]
-        );
+        assert_eq!(declared, vec![("POST".to_string(), true), ("DELETE".to_string(), true)]);
     }
 
     #[tokio::test(start_paused = true)]
@@ -1140,9 +999,7 @@ mod section_98_decks_are_frozen_into_the_queue_ticket {
         assert_eq!(ticket(&app, &ticket_id).await["deck"], json!(frozen));
 
         assert_eq!(save(&app, &swapper, &deck_id, &substitute, None).await, 200);
-        let saved = q!(app, decks_get(&deck_id))
-            .map(|deck| to_json(&deck))
-            .unwrap_or(Value::Null);
+        let saved = q!(app, decks_get(&deck_id)).map(|deck| to_json(&deck)).unwrap_or(Value::Null);
         assert_eq!(saved["cards"], json!(substitute));
         assert_eq!(ticket(&app, &ticket_id).await["deck"], json!(frozen));
 
@@ -1151,14 +1008,8 @@ mod section_98_decks_are_frozen_into_the_queue_ticket {
         let match_id = paired["matchId"].as_str().expect("a match id").to_string();
 
         assert_eq!(seat_deck(&app, &match_id, "swapper").await, json!(frozen));
-        let row = q!(app, matches_get(&match_id))
-            .map(|row| to_json(&row))
-            .unwrap_or(Value::Null);
-        assert!(
-            !row["decks"]
-                .to_string()
-                .contains(&format!("\"{}\"", substitute[0]))
-        );
+        let row = q!(app, matches_get(&match_id)).map(|row| to_json(&row)).unwrap_or(Value::Null);
+        assert!(!row["decks"].to_string().contains(&format!("\"{}\"", substitute[0])));
     }
 
     #[tokio::test(start_paused = true)]
@@ -1175,10 +1026,7 @@ mod section_98_decks_are_frozen_into_the_queue_ticket {
         assert_eq!(save(&app, &swapper, &deck_id, &substitute, None).await, 200);
 
         let (_, queued) = enqueue_with(&app, &swapper, json!({ "mode": "bo1", "deckId": deck_id })).await;
-        assert_eq!(
-            ticket(&app, queued["ticketId"].as_str().unwrap_or("")).await["deck"],
-            json!(substitute)
-        );
+        assert_eq!(ticket(&app, queued["ticketId"].as_str().unwrap_or("")).await["deck"], json!(substitute));
 
         let (_, paired) = enqueue_with(&app, &rival, json!({ "mode": "bo1", "deckId": rival_deck })).await;
         assert_eq!(paired["status"], "matched");
@@ -1218,13 +1066,8 @@ mod r257_queue_modes {
         assert_eq!(second["mode"], "bo1");
         assert_eq!(second["seriesId"], Value::Null);
         let match_id = second["matchId"].as_str().expect("a match id").to_string();
-        assert_eq!(
-            matches_table(&app).await.first().map(|row| row["id"].clone()),
-            Some(json!(match_id))
-        );
-        let row = q!(app, matches_get(&match_id))
-            .map(|row| to_json(&row))
-            .unwrap_or(Value::Null);
+        assert_eq!(matches_table(&app).await.first().map(|row| row["id"].clone()), Some(json!(match_id)));
+        let row = q!(app, matches_get(&match_id)).map(|row| to_json(&row)).unwrap_or(Value::Null);
         // R604: a match the queue paired is ranked; R376: its mode is read off the tickets.
         assert_eq!(row["ranked"], true);
         assert_eq!(to_json(&q!(app, matches_mode_of(&match_id))), json!("bo1"));
@@ -1241,35 +1084,17 @@ mod r257_queue_modes {
         let app = test_app().await;
         seed_ticket(
             &app,
-            SeedTicket {
-                id: "t-bo1",
-                profile_id: "one",
-                rating: 1000,
-                waited_ms: 90_000,
-                mode: "bo1",
-            },
+            SeedTicket { id: "t-bo1", profile_id: "one", rating: 1000, waited_ms: 90_000, mode: "bo1" },
         )
         .await;
         seed_ticket(
             &app,
-            SeedTicket {
-                id: "t-bo3",
-                profile_id: "three",
-                rating: 1000,
-                waited_ms: 80_000,
-                mode: "bo3",
-            },
+            SeedTicket { id: "t-bo3", profile_id: "three", rating: 1000, waited_ms: 80_000, mode: "bo3" },
         )
         .await;
         seed_ticket(
             &app,
-            SeedTicket {
-                id: "t-rnd",
-                profile_id: "random",
-                rating: 1000,
-                waited_ms: 70_000,
-                mode: "random",
-            },
+            SeedTicket { id: "t-rnd", profile_id: "random", rating: 1000, waited_ms: 70_000, mode: "random" },
         )
         .await;
 
@@ -1306,12 +1131,9 @@ mod r257_queue_modes {
         let older_trio = save_trio_for(&app, "older", None, "older's trio").await;
         let younger_trio = save_trio_for(&app, "younger", None, "younger's trio").await;
 
-        let (_, first) = enqueue_with(
-            &app,
-            &older,
-            json!({ "mode": "bo3", "trioId": older_trio, "seed": "series-seed" }),
-        )
-        .await;
+        let (_, first) =
+            enqueue_with(&app, &older, json!({ "mode": "bo3", "trioId": older_trio, "seed": "series-seed" }))
+                .await;
         assert_eq!(first["status"], "open");
         assert_eq!(first["mode"], "bo3");
         assert_eq!(first["seriesId"], Value::Null);
@@ -1322,10 +1144,7 @@ mod r257_queue_modes {
             .as_array()
             .map(|decks| decks.iter().map(|deck| deck["name"].clone()).collect())
             .unwrap_or_default();
-        assert_eq!(
-            names,
-            vec![json!("older one"), json!("older two"), json!("older three")]
-        );
+        assert_eq!(names, vec![json!("older one"), json!("older two"), json!("older three")]);
 
         tokio::time::advance(Duration::from_millis(1_000)).await;
         let (_, second) =
@@ -1345,11 +1164,7 @@ mod r257_queue_modes {
         // R263: game 1's match id is the one the claim reserved. R1989000: sides index 0 is the coin winner
         // on the seed base, not the older ticket.
         let older_is_p1 = seat_coin_p1_first("series-seed");
-        let (first, second) = if older_is_p1 {
-            ("older", "younger")
-        } else {
-            ("younger", "older")
-        };
+        let (first, second) = if older_is_p1 { ("older", "younger") } else { ("younger", "older") };
         assert_eq!(sides, vec![json!(first), json!(second)]);
         if older_is_p1 {
             assert_eq!(series["sides"][0]["trio"], frozen["trio"]);
@@ -1358,17 +1173,10 @@ mod r257_queue_modes {
             assert_eq!(series["sides"][0]["trio"]["name"], "younger's trio");
             assert_eq!(series["sides"][1]["trio"], frozen["trio"]);
         }
-        assert_eq!(
-            series["nextMatchId"],
-            ticket(&app, &first_ticket).await["matchId"]
-        );
+        assert_eq!(series["nextMatchId"], ticket(&app, &first_ticket).await["matchId"]);
         assert_eq!(series["seedBase"], "series-seed");
         assert_eq!(e2e_seed_count(), 0);
-        assert!(
-            to_json(&q!(app, matches_live()))
-                .as_array()
-                .is_some_and(Vec::is_empty)
-        );
+        assert!(to_json(&q!(app, matches_live())).as_array().is_some_and(Vec::is_empty));
         let profiles = to_json(&fake_lock(&app).await.tables.profiles);
         assert!(
             profiles
@@ -1388,10 +1196,7 @@ mod r640001_the_window_stops_at_max_fair_gap {
         let step = RATING_WINDOW_WIDEN_EVERY_SECONDS as f64;
         let full = RATING_WINDOW_FULL_AFTER_SECONDS as f64;
         assert_eq!(rating_window(0.0), RATING_WINDOW_START as f64);
-        assert_eq!(
-            rating_window(step),
-            (RATING_WINDOW_START + RATING_WINDOW_WIDEN_BY) as f64
-        );
+        assert_eq!(rating_window(step), (RATING_WINDOW_START + RATING_WINDOW_WIDEN_BY) as f64);
         assert!(rating_window(full - step) < MAX_FAIR_GAP as f64);
         assert_eq!(rating_window(full), MAX_FAIR_GAP as f64);
         assert_eq!(rating_window(86_400.0), MAX_FAIR_GAP as f64);
@@ -1401,28 +1206,15 @@ mod r640001_the_window_stops_at_max_fair_gap {
     async fn r640001_never_pairs_two_people_further_apart_than_max_fair_gap_however_long_they_wait() {
         const HOUR_MS: i64 = 3_600_000;
         let app = test_app().await;
-        let t = |id, profile_id, rating, waited_ms| SeedTicket {
-            id,
-            profile_id,
-            rating,
-            waited_ms,
-            mode: "bo1",
-        };
+        let t =
+            |id, profile_id, rating, waited_ms| SeedTicket { id, profile_id, rating, waited_ms, mode: "bo1" };
         seed_ticket(&app, t("t-low", "low", 1000, HOUR_MS + 1_000)).await;
         seed_ticket(&app, t("t-far", "far", 1000 + MAX_FAIR_GAP + 1, HOUR_MS)).await;
         assert_eq!(try_pair(&app).await.expect("a sweep").made, 0);
         assert!(matches_table(&app).await.is_empty());
 
-        seed_ticket(
-            &app,
-            t(
-                "t-edge",
-                "edge",
-                1000 + MAX_FAIR_GAP,
-                RATING_WINDOW_FULL_AFTER_SECONDS * 1000,
-            ),
-        )
-        .await;
+        seed_ticket(&app, t("t-edge", "edge", 1000 + MAX_FAIR_GAP, RATING_WINDOW_FULL_AFTER_SECONDS * 1000))
+            .await;
         expect_qualifies(
             (1000, HOUR_MS + 1_000),
             (1000 + MAX_FAIR_GAP, RATING_WINDOW_FULL_AFTER_SECONDS * 1000),
@@ -1440,17 +1232,7 @@ mod r640002_the_queue_readout {
 
     async fn claimed_pair(app: &App, ids: [&str; 2], mode: &str, waits_ms: [i64; 2]) {
         for (id, waited_ms) in ids.into_iter().zip(waits_ms) {
-            seed_ticket(
-                app,
-                SeedTicket {
-                    id,
-                    profile_id: id,
-                    rating: 1000,
-                    waited_ms,
-                    mode,
-                },
-            )
-            .await;
+            seed_ticket(app, SeedTicket { id, profile_id: id, rating: 1000, waited_ms, mode }).await;
         }
         let match_id = format!("match-{}", ids[0]);
         assert!(q!(app, tickets_claim_pair(ids[0], ids[1], &match_id, now_ms())));
@@ -1503,20 +1285,12 @@ mod r640002_the_queue_readout {
         for id in ["t-open", "t-gone"] {
             seed_ticket(
                 &app,
-                SeedTicket {
-                    id,
-                    profile_id: id,
-                    rating: 1000,
-                    waited_ms: 5_000,
-                    mode: "random",
-                },
+                SeedTicket { id, profile_id: id, rating: 1000, waited_ms: 5_000, mode: "random" },
             )
             .await;
         }
         q!(app, tickets_cancel("t-gone", now_ms()));
-        fake_lock(&app)
-            .await
-            .seed_profile(json!({ "id": "a-bot", "kind": "bot" }));
+        fake_lock(&app).await.seed_profile(json!({ "id": "a-bot", "kind": "bot" }));
         ended(&app, "m-1", ["t-1", "t-2"]).await;
         ended(&app, "m-2", ["t-3", "t-4"]).await;
         ended(&app, "m-3", ["t-5", "a-bot"]).await;
@@ -1587,12 +1361,7 @@ mod r640002_the_queue_readout {
         let deck_id = save_deck_for(&app, "lone", &one, "lone's deck").await;
         let (status, body) = enqueue(&app, &token, &deck_id).await;
         assert_eq!(status, 200, "{body}");
-        let mut keys: Vec<&str> = body
-            .as_object()
-            .expect("an object")
-            .keys()
-            .map(String::as_str)
-            .collect();
+        let mut keys: Vec<&str> = body.as_object().expect("an object").keys().map(String::as_str).collect();
         keys.sort_unstable();
         assert_eq!(keys, vec!["matchId", "mode", "seriesId", "status", "ticketId"]);
     }
@@ -1609,20 +1378,13 @@ mod r258_all_random {
         let one = active_profile(&app, "rng-one", 1000.0).await;
         let two = active_profile(&app, "rng-two", 1000.0).await;
         for id in ["rng-one", "rng-two"] {
-            assert!(
-                to_json(&q!(app, decks_list(id)))
-                    .as_array()
-                    .is_some_and(Vec::is_empty)
-            );
+            assert!(to_json(&q!(app, decks_list(id))).as_array().is_some_and(Vec::is_empty));
         }
 
         let (_, first) = enqueue_with(&app, &one, json!({ "mode": "random" })).await;
         assert_eq!(first["status"], "open");
         assert_eq!(first["mode"], "random");
-        assert_eq!(
-            ticket(&app, first["ticketId"].as_str().unwrap_or("")).await["deck"],
-            json!([])
-        );
+        assert_eq!(ticket(&app, first["ticketId"].as_str().unwrap_or("")).await["deck"], json!([]));
         // R1989000's coin seats the older ticket (R166), so the first enqueue is aged 1 ms.
         tokio::time::advance(Duration::from_millis(1)).await;
 
@@ -1632,9 +1394,7 @@ mod r258_all_random {
         assert_eq!(second["seriesId"], Value::Null);
 
         let match_id = second["matchId"].as_str().expect("a match id").to_string();
-        let row = q!(app, matches_get(&match_id))
-            .map(|row| to_json(&row))
-            .expect("the match row");
+        let row = q!(app, matches_get(&match_id)).map(|row| to_json(&row)).expect("the match row");
         assert_eq!(row["ranked"], true);
         assert_eq!(to_json(&q!(app, matches_mode_of(&match_id))), json!("random"));
         let seed = row["seed"].as_str().expect("a seed").to_string();
@@ -1643,11 +1403,8 @@ mod r258_all_random {
         // R1989000: the coin on the match seed seats the older ticket; each seat's deal leans on its own
         // ticket's pick.
         let one_is_p1 = seat_coin_p1_first(&seed);
-        let (one_deck, two_deck) = if one_is_p1 {
-            (p1_deck.clone(), p2_deck.clone())
-        } else {
-            (p2_deck.clone(), p1_deck.clone())
-        };
+        let (one_deck, two_deck) =
+            if one_is_p1 { (p1_deck.clone(), p2_deck.clone()) } else { (p2_deck.clone(), p1_deck.clone()) };
         assert_eq!(seat_deck(&app, &match_id, "rng-one").await, one_deck);
         assert_eq!(seat_deck(&app, &match_id, "rng-two").await, two_deck);
         assert_ne!(p1_deck, p2_deck);
@@ -1667,9 +1424,7 @@ mod r258_all_random {
         let (_, paired) = enqueue_with(&app, &two, json!({ "mode": "random" })).await;
         let match_id = paired["matchId"].as_str().expect("a match id").to_string();
 
-        let row = q!(app, matches_get(&match_id))
-            .map(|row| to_json(&row))
-            .expect("the match row");
+        let row = q!(app, matches_get(&match_id)).map(|row| to_json(&row)).expect("the match row");
         assert_eq!(row["seed"], "spec-seed");
         let one_is_p1 = seat_coin_p1_first("spec-seed");
         let (one_stream, two_stream) = if one_is_p1 {
@@ -1677,14 +1432,8 @@ mod r258_all_random {
         } else {
             ("spec-seed:p2-deck", "spec-seed:p1-deck")
         };
-        assert_eq!(
-            seat_deck(&app, &match_id, "pin-one").await,
-            json!(deal_random_deck(one_stream, None))
-        );
-        assert_eq!(
-            seat_deck(&app, &match_id, "pin-two").await,
-            json!(deal_random_deck(two_stream, None))
-        );
+        assert_eq!(seat_deck(&app, &match_id, "pin-one").await, json!(deal_random_deck(one_stream, None)));
+        assert_eq!(seat_deck(&app, &match_id, "pin-two").await, json!(deal_random_deck(two_stream, None)));
     }
 }
 
@@ -1719,50 +1468,30 @@ mod r1372_more_cards_from_the_newest_set {
         assert_eq!(status, 200, "{first}");
         // The ask waits in the ticket as a Best-of-1 deck would (migration 0036's column, R924000: an older
         // client's `leanNewest: true` is the pick "newest").
-        assert_eq!(
-            ticket(&app, first["ticketId"].as_str().unwrap_or("")).await["leanSet"],
-            "newest"
-        );
+        assert_eq!(ticket(&app, first["ticketId"].as_str().unwrap_or("")).await["leanSet"], "newest");
         tokio::time::advance(Duration::from_millis(1)).await;
         let (_, second) = enqueue_with(&app, &two, json!({ "mode": "random" })).await;
-        assert_eq!(
-            second["status"], "matched",
-            "a ticket that leans pairs with one that does not"
-        );
+        assert_eq!(second["status"], "matched", "a ticket that leans pairs with one that does not");
 
         let match_id = second["matchId"].as_str().expect("a match id").to_string();
-        let row = q!(app, matches_get(&match_id))
-            .map(|row| to_json(&row))
-            .expect("the match row");
+        let row = q!(app, matches_get(&match_id)).map(|row| to_json(&row)).expect("the match row");
         let seed = row["seed"].as_str().expect("a seed").to_string();
         // R1989000: the coin seats the older ticket; each seat's deal leans on its own ticket's pick.
         let one_is_p1 = seat_coin_p1_first(&seed);
-        let (one_stream, two_stream) = if one_is_p1 {
-            ("p1-deck", "p2-deck")
-        } else {
-            ("p2-deck", "p1-deck")
-        };
-        let leaned = json!(deal_random_deck(
-            &format!("{seed}:{one_stream}"),
-            Some(newest_shipped_set())
-        ));
+        let (one_stream, two_stream) =
+            if one_is_p1 { ("p1-deck", "p2-deck") } else { ("p2-deck", "p1-deck") };
+        let leaned = json!(deal_random_deck(&format!("{seed}:{one_stream}"), Some(newest_shipped_set())));
         let plain = json!(deal_random_deck(&format!("{seed}:{two_stream}"), None));
         assert_eq!(seat_deck(&app, &match_id, "lean-one").await, leaned);
         assert_eq!(seat_deck(&app, &match_id, "lean-two").await, plain);
-        let (p1_deck, p2_deck) = if one_is_p1 {
-            (leaned.clone(), plain.clone())
-        } else {
-            (plain.clone(), leaned.clone())
-        };
+        let (p1_deck, p2_deck) =
+            if one_is_p1 { (leaned.clone(), plain.clone()) } else { (plain.clone(), leaned.clone()) };
         assert_eq!(row["decks"], json!([p1_deck, p2_deck]));
         // R1370: at least half of the asking seat's deck is of the newest set (R1371).
         let floor =
             (f64::from(jackioh_engine::config::DECK_SIZE) * jackioh_ai::AI_DECK.lean_min_share).ceil();
         assert!(newest_in(&leaned) as f64 >= floor, "{leaned}");
-        assert_ne!(
-            leaned,
-            json!(deal_random_deck(&format!("{seed}:{one_stream}"), None))
-        );
+        assert_ne!(leaned, json!(deal_random_deck(&format!("{seed}:{one_stream}"), None)));
     }
 
     #[tokio::test(start_paused = true)]
@@ -1775,10 +1504,7 @@ mod r1372_more_cards_from_the_newest_set {
 
         let (status, queued) = enqueue_with(&app, &one, json!({ "mode": "random" })).await;
         assert_eq!(status, 200, "{queued}");
-        assert_eq!(
-            ticket(&app, queued["ticketId"].as_str().unwrap_or("")).await["leanSet"],
-            Value::Null
-        );
+        assert_eq!(ticket(&app, queued["ticketId"].as_str().unwrap_or("")).await["leanSet"], Value::Null);
     }
 
     fn of_set(deck: &Value, set: jackioh_engine::SetName) -> usize {
@@ -1805,33 +1531,19 @@ mod r1372_more_cards_from_the_newest_set {
         let (status, first) =
             enqueue_with(&app, &one, json!({ "mode": "random", "leanSet": "Classic" })).await;
         assert_eq!(status, 200, "{first}");
-        assert_eq!(
-            ticket(&app, first["ticketId"].as_str().unwrap_or("")).await["leanSet"],
-            "Classic"
-        );
+        assert_eq!(ticket(&app, first["ticketId"].as_str().unwrap_or("")).await["leanSet"], "Classic");
         tokio::time::advance(Duration::from_millis(1)).await;
         let (_, second) = enqueue_with(&app, &two, json!({ "mode": "random", "leanSet": "newest" })).await;
         assert_eq!(second["status"], "matched", "{second}");
 
         let match_id = second["matchId"].as_str().expect("a match id").to_string();
-        let row = q!(app, matches_get(&match_id))
-            .map(|row| to_json(&row))
-            .expect("the match row");
+        let row = q!(app, matches_get(&match_id)).map(|row| to_json(&row)).expect("the match row");
         let seed = row["seed"].as_str().expect("a seed").to_string();
         let one_is_p1 = seat_coin_p1_first(&seed);
-        let (one_stream, two_stream) = if one_is_p1 {
-            ("p1-deck", "p2-deck")
-        } else {
-            ("p2-deck", "p1-deck")
-        };
-        let classic = json!(deal_random_deck(
-            &format!("{seed}:{one_stream}"),
-            Some(SetName::Classic)
-        ));
-        let newest = json!(deal_random_deck(
-            &format!("{seed}:{two_stream}"),
-            Some(newest_shipped_set())
-        ));
+        let (one_stream, two_stream) =
+            if one_is_p1 { ("p1-deck", "p2-deck") } else { ("p2-deck", "p1-deck") };
+        let classic = json!(deal_random_deck(&format!("{seed}:{one_stream}"), Some(SetName::Classic)));
+        let newest = json!(deal_random_deck(&format!("{seed}:{two_stream}"), Some(newest_shipped_set())));
         assert_eq!(seat_deck(&app, &match_id, "pick-one").await, classic);
         assert_eq!(seat_deck(&app, &match_id, "pick-two").await, newest);
         let floor =
@@ -1844,29 +1556,17 @@ mod r1372_more_cards_from_the_newest_set {
     async fn r924000_a_lean_on_a_set_that_does_not_ship_or_on_nothing_known_is_refused() {
         let app = test_app().await;
         let one = active_profile(&app, "pick-bad", 1000.0).await;
-        for lean in [
-            json!("Boss"),
-            json!("Classic+ "),
-            json!("classic"),
-            json!(true),
-            json!(3),
-        ] {
+        for lean in [json!("Boss"), json!("Classic+ "), json!("classic"), json!(true), json!(3)] {
             let (status, refused) =
                 enqueue_with(&app, &one, json!({ "mode": "random", "leanSet": lean })).await;
             assert_eq!(status, 400, "{lean}: {refused}");
         }
         assert!(tickets_table(&app).await.is_empty());
-        let (status, queued) = enqueue_with(
-            &app,
-            &one,
-            json!({ "mode": "random", "leanSet": "Core", "leanNewest": true }),
-        )
-        .await;
+        let (status, queued) =
+            enqueue_with(&app, &one, json!({ "mode": "random", "leanSet": "Core", "leanNewest": true }))
+                .await;
         assert_eq!(status, 200, "{queued}");
-        assert_eq!(
-            ticket(&app, queued["ticketId"].as_str().unwrap_or("")).await["leanSet"],
-            "Core"
-        );
+        assert_eq!(ticket(&app, queued["ticketId"].as_str().unwrap_or("")).await["leanSet"], "Core");
     }
 }
 
@@ -1887,25 +1587,12 @@ mod a_paired_match_whose_start_fails {
         enqueue_with(&app, &one, json!({ "mode": "bo1", "deckId": deck_a })).await;
         // The registry writes the match row only once the game has begun; refusing that write is a start
         // that fails after the claim.
-        let calls = record_calls(&mut *fake_lock(&app).await, |_, method| {
-            method == "matches.create"
-        });
+        let calls = record_calls(&mut *fake_lock(&app).await, |_, method| method == "matches.create");
 
         // The claim won, the in-match transaction committed, then the start failed: what must NOT be lost
         // is the players.
-        assert_eq!(
-            enqueue_with(&app, &two, json!({ "mode": "bo1", "deckId": deck_b }))
-                .await
-                .0,
-            500
-        );
-        assert!(
-            calls
-                .lock()
-                .expect("calls")
-                .iter()
-                .any(|method| method == "matches.discardOpen")
-        );
+        assert_eq!(enqueue_with(&app, &two, json!({ "mode": "bo1", "deckId": deck_b })).await.0, 500);
+        assert!(calls.lock().expect("calls").iter().any(|method| method == "matches.discardOpen"));
         for id in ["starter-a", "starter-b"] {
             assert_eq!(in_match_of(&app, id).await, Value::Null);
         }
@@ -1932,12 +1619,7 @@ mod a_paired_match_whose_start_fails {
                     && seen.iter().any(|previous| previous == "matches.create"))
         });
 
-        assert_eq!(
-            enqueue_with(&app, &two, json!({ "mode": "bo1", "deckId": deck_b }))
-                .await
-                .0,
-            500
-        );
+        assert_eq!(enqueue_with(&app, &two, json!({ "mode": "bo1", "deckId": deck_b })).await.0, 500);
         fake_lock(&app).await.on_call = None;
 
         let stranded_a = in_match_of(&app, "stranded-a").await;
@@ -1945,12 +1627,7 @@ mod a_paired_match_whose_start_fails {
         assert!(stranded_a.is_string());
         assert_eq!(stranded_a, stranded_b);
 
-        assert_eq!(
-            enqueue_with(&app, &one, json!({ "mode": "bo1", "deckId": deck_a }))
-                .await
-                .0,
-            409
-        );
+        assert_eq!(enqueue_with(&app, &one, json!({ "mode": "bo1", "deckId": deck_a })).await.0, 409);
 
         tokio::time::advance(Duration::from_secs((OPEN_MATCH_REAP_GRACE_SECONDS - 10) as u64)).await;
         assert_eq!(reap_open_matches(&app).await.unwrap(), 0);
@@ -1981,21 +1658,10 @@ mod a_paired_match_whose_start_fails {
             seen.last().is_some_and(|previous| previous == "series.create")
         });
 
-        assert_eq!(
-            enqueue_with(&app, &two, json!({ "mode": "bo3", "trioId": trio_b }))
-                .await
-                .0,
-            500
-        );
+        assert_eq!(enqueue_with(&app, &two, json!({ "mode": "bo3", "trioId": trio_b })).await.0, 500);
         let seen = calls.lock().expect("calls").clone();
-        assert!(
-            seen.iter().any(|method| method == "series.create"),
-            "calls: {seen:?}"
-        );
-        assert!(
-            seen.iter().any(|method| method == "matches.discardOpen"),
-            "calls: {seen:?}"
-        );
+        assert!(seen.iter().any(|method| method == "series.create"), "calls: {seen:?}");
+        assert!(seen.iter().any(|method| method == "matches.discardOpen"), "calls: {seen:?}");
         fake_lock(&app).await.on_call = None;
         assert!(series_table(&app).await.is_empty());
         for id in ["series-a", "series-b"] {
@@ -2034,11 +1700,7 @@ mod r5418000_an_enqueue_sweep_outlives_its_request {
                 flags.fetch_add(1, Ordering::SeqCst);
             } else if flags.load(Ordering::SeqCst) >= 2 && !held.swap(true, Ordering::SeqCst) {
                 entered_tx.send(()).ok();
-                release_rx
-                    .lock()
-                    .unwrap_or_else(|poisoned| poisoned.into_inner())
-                    .recv_timeout(STUCK)
-                    .ok();
+                release_rx.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).recv_timeout(STUCK).ok();
                 if fail {
                     return Err(StoreError::Other("the database hiccuped".to_string()));
                 }
@@ -2054,9 +1716,7 @@ mod r5418000_an_enqueue_sweep_outlives_its_request {
         request.abort();
         assert!(request.await.is_err(), "the request was not cut off");
         release.send(()).expect("the sweep waits on the test");
-        tokio::time::timeout(STUCK, all_started(app))
-            .await
-            .expect("the sweep ran to its end");
+        tokio::time::timeout(STUCK, all_started(app)).await.expect("the sweep ran to its end");
         fake_lock(app).await.on_call = None;
     }
 
@@ -2126,13 +1786,7 @@ mod r5418000_an_enqueue_sweep_outlives_its_request {
         for (id, profile) in [("t-x", "other-x"), ("t-y", "other-y")] {
             seed_ticket(
                 &app,
-                SeedTicket {
-                    id,
-                    profile_id: profile,
-                    rating: 1000,
-                    waited_ms: 5_000,
-                    mode: "bo1",
-                },
+                SeedTicket { id, profile_id: profile, rating: 1000, waited_ms: 5_000, mode: "bo1" },
             )
             .await;
         }
@@ -2169,13 +1823,8 @@ mod a_failed_start_does_not_end_the_sweep {
     #[tokio::test(start_paused = true)]
     async fn older_bo1_pair_fails_younger_random_pair_still_starts() {
         let app = test_app().await;
-        let t = |id, profile_id, rating, waited_ms, mode| SeedTicket {
-            id,
-            profile_id,
-            rating,
-            waited_ms,
-            mode,
-        };
+        let t =
+            |id, profile_id, rating, waited_ms, mode| SeedTicket { id, profile_id, rating, waited_ms, mode };
         seed_ticket(&app, t("t-bo1-a", "bo1-a", 1000, 3_000, "bo1")).await;
         seed_ticket(&app, t("t-bo1-b", "bo1-b", 1000, 2_000, "bo1")).await;
         seed_ticket(&app, t("t-rnd-c", "rnd-c", 1000, 1_000, "random")).await;
@@ -2208,30 +1857,16 @@ mod a_failed_start_does_not_end_the_sweep {
         let app = test_app().await;
         seed_ticket(
             &app,
-            SeedTicket {
-                id: "t-a",
-                profile_id: "pair-a",
-                rating: 1000,
-                waited_ms: 1_000,
-                mode: "bo1",
-            },
+            SeedTicket { id: "t-a", profile_id: "pair-a", rating: 1000, waited_ms: 1_000, mode: "bo1" },
         )
         .await;
         seed_ticket(
             &app,
-            SeedTicket {
-                id: "t-b",
-                profile_id: "pair-b",
-                rating: 1000,
-                waited_ms: 900,
-                mode: "bo1",
-            },
+            SeedTicket { id: "t-b", profile_id: "pair-b", rating: 1000, waited_ms: 900, mode: "bo1" },
         )
         .await;
         // Every `matches.create` fails: the seeded pair's start fails during the third player's sweep.
-        let _calls = record_calls(&mut *fake_lock(&app).await, |_, method| {
-            method == "matches.create"
-        });
+        let _calls = record_calls(&mut *fake_lock(&app).await, |_, method| method == "matches.create");
 
         let third = active_profile(&app, "third", 1600.0).await;
         let [_, _, lone] = decks_from();
@@ -2283,13 +1918,8 @@ mod a_failed_start_does_not_end_the_sweep {
 
         // Two people who pair (and fail) first, plus one lone ticket past its fallback time.
         let past = past_any_fallback();
-        let t = |id, profile_id, waited_ms| SeedTicket {
-            id,
-            profile_id,
-            rating: 1000,
-            waited_ms,
-            mode: "bo1",
-        };
+        let t =
+            |id, profile_id, waited_ms| SeedTicket { id, profile_id, rating: 1000, waited_ms, mode: "bo1" };
         seed_ticket(&app, t("t-p1", "pair-one", past + 60_000)).await;
         seed_ticket(&app, t("t-p2", "pair-two", past + 50_000)).await;
         seed_ticket(&app, t("t-lone", "lone", past)).await;
@@ -2329,10 +1959,7 @@ mod r642_the_portrait_the_ticket_freezes_and_the_seed_deals {
         own_portraits(&app, "swapper", &[PortraitId::Gary, PortraitId::Timmy]).await;
         own_portraits(&app, "rival", &[PortraitId::Shredder]).await;
         assert_eq!(save(&app, &swapper, &deck_id, &mine, Some("gary")).await, 200);
-        assert_eq!(
-            save(&app, &rival, &rival_deck_id, &theirs, Some("shredder")).await,
-            200
-        );
+        assert_eq!(save(&app, &rival, &rival_deck_id, &theirs, Some("shredder")).await, 200);
 
         let (_, queued) = enqueue_with(&app, &swapper, json!({ "mode": "bo1", "deckId": deck_id })).await;
         let ticket_id = queued["ticketId"].as_str().unwrap_or("").to_string();
@@ -2340,9 +1967,7 @@ mod r642_the_portrait_the_ticket_freezes_and_the_seed_deals {
         assert_eq!(ticket(&app, &ticket_id).await["portrait"], "gary");
 
         assert_eq!(save(&app, &swapper, &deck_id, &mine, Some("timmy")).await, 200);
-        let deck = q!(app, decks_get(&deck_id))
-            .map(|deck| to_json(&deck))
-            .unwrap_or(Value::Null);
+        let deck = q!(app, decks_get(&deck_id)).map(|deck| to_json(&deck)).unwrap_or(Value::Null);
         assert_eq!(deck["portrait"], "timmy");
         assert_eq!(ticket(&app, &ticket_id).await["portrait"], "gary");
         // The first enqueue pairs first (R166: oldest first, ties on the ticket id; the server's ids are
@@ -2377,11 +2002,8 @@ mod r642_the_portrait_the_ticket_freezes_and_the_seed_deals {
         let (_, paired) = enqueue_with(&app, &two, json!({ "mode": "bo1", "deckId": b })).await;
         assert_eq!(paired["status"], "matched");
 
-        let portraits: Vec<Value> = tickets_table(&app)
-            .await
-            .iter()
-            .map(|row| nullable(row, "portrait"))
-            .collect();
+        let portraits: Vec<Value> =
+            tickets_table(&app).await.iter().map(|row| nullable(row, "portrait")).collect();
         assert_eq!(portraits, vec![Value::Null, Value::Null]);
         let row = matches_table(&app).await.last().cloned().expect("the match row");
         assert_eq!(row["portraits"], json!([DEFAULT_PORTRAIT, DEFAULT_PORTRAIT]));
@@ -2399,22 +2021,15 @@ mod r642_the_portrait_the_ticket_freezes_and_the_seed_deals {
         let (_, paired) = enqueue_with(&app, &two, json!({ "mode": "random" })).await;
         assert_eq!(paired["status"], "matched");
 
-        let portraits: Vec<Value> = tickets_table(&app)
-            .await
-            .iter()
-            .map(|row| nullable(row, "portrait"))
-            .collect();
+        let portraits: Vec<Value> =
+            tickets_table(&app).await.iter().map(|row| nullable(row, "portrait")).collect();
         assert_eq!(portraits, vec![Value::Null, Value::Null]);
 
         let row = matches_table(&app).await.last().cloned().expect("the match row");
         // PREMISE: the seed is the one the enqueue supplied (R143); R1989000's coin on it seats the older.
         assert_eq!(row["seed"], "portrait-seed");
         let one_is_p1 = seat_coin_p1_first("portrait-seed");
-        let (first, second) = if one_is_p1 {
-            ("rng-p1", "rng-p2")
-        } else {
-            ("rng-p2", "rng-p1")
-        };
+        let (first, second) = if one_is_p1 { ("rng-p1", "rng-p2") } else { ("rng-p2", "rng-p1") };
         assert_eq!(row["players"], json!([first, second]));
         let expected = json!([
             pick_portrait_from_seed("portrait-seed:portrait:p1"),
@@ -2486,9 +2101,7 @@ mod r1834002_the_loadout_the_ticket_freezes {
             .find(|card| full_art_of(registry(), card).is_some())
             .cloned()
             .expect("a deck card with a full art");
-        let full_art = full_art_of(registry(), &full_art_card)
-            .map(|c| c.id.clone())
-            .unwrap_or_default();
+        let full_art = full_art_of(registry(), &full_art_card).map(|c| c.id.clone()).unwrap_or_default();
         let plain_card = mine
             .iter()
             .find(|card| full_art_of(registry(), card).is_none())
@@ -2505,26 +2118,12 @@ mod r1834002_the_loadout_the_ticket_freezes {
             json!({ "tableCosmetic": "table-felt", "cardBackCosmetic": "card-back-lacquer" }),
         )
         .await;
-        wear(
-            &app,
-            &swapper,
-            json!({ "table": "table-wood", "field": "field-rain", "foil": "foil-rainbow" }),
-        )
-        .await;
+        wear(&app, &swapper, json!({ "table": "table-wood", "field": "field-rain", "foil": "foil-rainbow" }))
+            .await;
         // A card of the deck picks a border (one outside it too, which never freezes); the full art the
         // account owns prints by the account's Full-art switch, on by default.
-        pick(
-            &app,
-            &swapper,
-            json!({ "cardId": plain_card, "border": "border-bone" }),
-        )
-        .await;
-        pick(
-            &app,
-            &swapper,
-            json!({ "cardId": theirs[0], "border": "border-bone" }),
-        )
-        .await;
+        pick(&app, &swapper, json!({ "cardId": plain_card, "border": "border-bone" })).await;
+        pick(&app, &swapper, json!({ "cardId": theirs[0], "border": "border-bone" })).await;
         let mut tx = app.db.begin(None).await.expect("begin");
         tx.economy_cosmetics_grant(&CosmeticGrant {
             profile_id: "dresser".to_string(),
@@ -2561,14 +2160,7 @@ mod r1834002_the_loadout_the_ticket_freezes {
             ticket(&app, &ticket_id).await["deckSlots"],
             json!({ "table": "table-felt", "cardBack": "card-back-lacquer" })
         );
-        save_with_slots(
-            &app,
-            &swapper,
-            &deck_id,
-            &mine,
-            json!({ "tableCosmetic": "table-neon-grid" }),
-        )
-        .await;
+        save_with_slots(&app, &swapper, &deck_id, &mine, json!({ "tableCosmetic": "table-neon-grid" })).await;
         assert_eq!(
             ticket(&app, &ticket_id).await["deckSlots"],
             json!({ "table": "table-felt", "cardBack": "card-back-lacquer" })
@@ -2581,11 +2173,7 @@ mod r1834002_the_loadout_the_ticket_freezes {
         // R1989000: the coin on the match seed seats the pair; each seat's loadout travels with its profile.
         let seed = row["seed"].as_str().unwrap_or_default().to_string();
         let dresser_is_p1 = seat_coin_p1_first(&seed);
-        let (first, second) = if dresser_is_p1 {
-            ("dresser", "plain")
-        } else {
-            ("plain", "dresser")
-        };
+        let (first, second) = if dresser_is_p1 { ("dresser", "plain") } else { ("plain", "dresser") };
         assert_eq!(row["players"], json!([first, second]));
         // R3015005: the setting's full art frozen as the level it prints, Full art's first.
         // Deck and account cosmetic slot overrides; unpicked cards wear default (R1953001).
@@ -2610,11 +2198,8 @@ mod r1834002_the_loadout_the_ticket_freezes {
             "cards": cards,
         });
         let plain_loadout = json!({ "seat": defaults(), "cards": [] });
-        let (first_loadout, second_loadout) = if dresser_is_p1 {
-            (dresser_loadout, plain_loadout)
-        } else {
-            (plain_loadout, dresser_loadout)
-        };
+        let (first_loadout, second_loadout) =
+            if dresser_is_p1 { (dresser_loadout, plain_loadout) } else { (plain_loadout, dresser_loadout) };
         assert_eq!(row["loadouts"], json!([first_loadout, second_loadout]));
     }
 
@@ -2624,24 +2209,11 @@ mod r1834002_the_loadout_the_ticket_freezes {
         let app = test_app().await;
         let one = active_profile(&app, "random-dresser", 1000.0).await;
         let two = active_profile(&app, "random-plain", 1000.0).await;
-        wear(
-            &app,
-            &one,
-            json!({ "table": "table-wood", "cardBack": "card-back-starfield" }),
-        )
-        .await;
-        let picks: Vec<Value> = pool()
-            .iter()
-            .map(|card| json!({ "cardId": card, "border": "border-wood" }))
-            .collect();
-        let (status, body) = request(
-            &app,
-            "POST",
-            "/api/card-picks/upload",
-            &one,
-            Some(json!({ "cards": picks })),
-        )
-        .await;
+        wear(&app, &one, json!({ "table": "table-wood", "cardBack": "card-back-starfield" })).await;
+        let picks: Vec<Value> =
+            pool().iter().map(|card| json!({ "cardId": card, "border": "border-wood" })).collect();
+        let (status, body) =
+            request(&app, "POST", "/api/card-picks/upload", &one, Some(json!({ "cards": picks }))).await;
         assert_eq!(status, 200, "{body}");
 
         enqueue_with(&app, &one, json!({ "mode": "random", "seed": "loadout-seed" })).await;
@@ -2676,16 +2248,11 @@ mod r1834002_the_loadout_the_ticket_freezes {
             .collect();
         dealt.sort();
         dealt.dedup();
-        let frozen: Vec<Value> = dealt
-            .iter()
-            .map(|card| json!({ "cardId": card, "border": "border-wood" }))
-            .collect();
+        let frozen: Vec<Value> =
+            dealt.iter().map(|card| json!({ "cardId": card, "border": "border-wood" })).collect();
         assert!(!frozen.is_empty());
         assert_eq!(row["loadouts"][dresser_seat]["cards"], Value::Array(frozen));
-        assert_eq!(
-            row["loadouts"][1 - dresser_seat],
-            json!({ "seat": defaults(), "cards": [] })
-        );
+        assert_eq!(row["loadouts"][1 - dresser_seat], json!({ "seat": defaults(), "cards": [] }));
     }
 }
 
@@ -2701,32 +2268,22 @@ mod r264_a_series_that_is_not_over_holds_its_players_out_of_the_queue {
         active_profile(&app, "opponent", 1000.0).await;
         let [deck, ..] = decks_from();
         let deck_id = save_deck_for(&app, "mid-series", &deck, "mid-series's deck").await;
-        q!(
-            app,
-            series_create(&from(series_with(&app, "mid-series", "opponent", "picking")))
-        );
+        q!(app, series_create(&from(series_with(&app, "mid-series", "opponent", "picking"))));
         // R1523000: the seat written straight into the store, read as a restart would read it.
-        jackioh_server::seats::hydrate(&app)
-            .await
-            .expect("the ledger reads the store");
+        jackioh_server::seats::hydrate(&app).await.expect("the ledger reads the store");
 
         let (status, body) = enqueue(&app, &token, &deck_id).await;
 
         assert_eq!(status, 409);
         assert_eq!(body["error"]["code"], "already_in_match");
         assert_eq!(body["error"]["message"], "Finish your Conquest series first.");
-        assert_eq!(
-            body["error"]["details"],
-            json!({ "seriesId": "series-of-mid-series" })
-        );
+        assert_eq!(body["error"]["details"], json!({ "seriesId": "series-of-mid-series" }));
         assert!(tickets_table(&app).await.is_empty());
 
         let mut over = series_with(&app, "mid-series", "opponent", "over");
         over["version"] = json!(2);
         assert!(q!(app, series_update(&from(over))));
-        jackioh_server::seats::hydrate(&app)
-            .await
-            .expect("the ledger reads the store");
+        jackioh_server::seats::hydrate(&app).await.expect("the ledger reads the store");
         assert_eq!(enqueue(&app, &token, &deck_id).await.0, 200);
     }
 
@@ -2735,31 +2292,16 @@ mod r264_a_series_that_is_not_over_holds_its_players_out_of_the_queue {
         let app = test_app().await;
         seed_ticket(
             &app,
-            SeedTicket {
-                id: "t-left",
-                profile_id: "left",
-                rating: 1000,
-                waited_ms: 5_000,
-                mode: "bo1",
-            },
+            SeedTicket { id: "t-left", profile_id: "left", rating: 1000, waited_ms: 5_000, mode: "bo1" },
         )
         .await;
         seed_ticket(
             &app,
-            SeedTicket {
-                id: "t-right",
-                profile_id: "right",
-                rating: 1000,
-                waited_ms: 4_000,
-                mode: "bo1",
-            },
+            SeedTicket { id: "t-right", profile_id: "right", rating: 1000, waited_ms: 4_000, mode: "bo1" },
         )
         .await;
         active_profile(&app, "room-rival", 1000.0).await;
-        q!(
-            app,
-            series_create(&from(series_with(&app, "left", "room-rival", "picking")))
-        );
+        q!(app, series_create(&from(series_with(&app, "left", "room-rival", "picking"))));
 
         assert_eq!(try_pair(&app).await.expect("a sweep").made, 0);
         assert_eq!(ticket(&app, "t-right").await["status"], "open");
@@ -2783,31 +2325,16 @@ mod r253_what_may_be_queued_through_the_real_validator {
     async fn real_wiring() -> Real {
         let app = test_app().await;
         let token = active_profile(&app, "real", 1000.0).await;
-        Real {
-            app,
-            token,
-            pool: pool(),
-            size: deck_size(),
-        }
+        Real { app, token, pool: pool(), size: deck_size() }
     }
 
     async fn expect_refused(w: &Real, body: Value, rule: &str) -> Value {
         let (status, refused) = enqueue_with(&w.app, &w.token, body).await;
         assert_eq!(status, 422, "{refused}");
         assert_eq!(refused["error"]["code"], "loadout_invalid");
-        let details = refused["error"]["details"]
-            .as_array()
-            .cloned()
-            .unwrap_or_default();
-        assert_eq!(
-            details.first().map(|issue| issue["rule"].clone()),
-            Some(json!(rule)),
-            "{refused}"
-        );
-        assert_eq!(
-            Some(&refused["error"]["message"]),
-            details.first().map(|issue| &issue["message"])
-        );
+        let details = refused["error"]["details"].as_array().cloned().unwrap_or_default();
+        assert_eq!(details.first().map(|issue| issue["rule"].clone()), Some(json!(rule)), "{refused}");
+        assert_eq!(Some(&refused["error"]["message"]), details.first().map(|issue| &issue["message"]));
         assert!(tickets_table(&w.app).await.is_empty());
         refused
     }
@@ -2819,10 +2346,7 @@ mod r253_what_may_be_queued_through_the_real_validator {
         let deck_id = save_deck_for(&w.app, "real", &deck, "Midrange").await;
         let (status, _) = enqueue_with(&w.app, &w.token, json!({ "mode": "bo1", "deckId": deck_id })).await;
         assert_eq!(status, 200);
-        assert_eq!(
-            tickets_table(&w.app).await.first().map(|row| row["deck"].clone()),
-            Some(json!(deck))
-        );
+        assert_eq!(tickets_table(&w.app).await.first().map(|row| row["deck"].clone()), Some(json!(deck)));
     }
 
     /// The test app over a store that carries R111's activation grant over the real catalog, as
@@ -2853,12 +2377,7 @@ mod r253_what_may_be_queued_through_the_real_validator {
             .seed_profile(json!({ "id": "starter", "userId": "user-starter", "status": "pending" }));
         q!(app, profiles_set_status("starter", ProfileStatus::Active));
         let token = add_user(&app, "user-starter", "starter@example.test", true);
-        let w = Real {
-            app,
-            token,
-            pool: pool(),
-            size: deck_size(),
-        };
+        let w = Real { app, token, pool: pool(), size: deck_size() };
         let starters: Vec<String> = STARTER_CARDS[..w.size].iter().map(ToString::to_string).collect();
         let unowned = w
             .pool
@@ -2871,20 +2390,13 @@ mod r253_what_may_be_queued_through_the_real_validator {
         over.push(unowned.clone());
         let over_id = save_deck_for(&w.app, "starter", &over, "Reach").await;
         let refused = expect_refused(&w, json!({ "mode": "bo1", "deckId": over_id }), "L5").await;
-        assert_eq!(
-            refused["error"]["details"][0]["cardId"],
-            json!(unowned),
-            "{refused}"
-        );
+        assert_eq!(refused["error"]["details"][0]["cardId"], json!(unowned), "{refused}");
 
         let deck_id = save_deck_for(&w.app, "starter", &starters, "Starter").await;
         let (status, body) =
             enqueue_with(&w.app, &w.token, json!({ "mode": "bo1", "deckId": deck_id })).await;
         assert_eq!(status, 200, "{body}");
-        assert_eq!(
-            tickets_table(&w.app).await.first().map(|row| row["deck"].clone()),
-            Some(json!(starters))
-        );
+        assert_eq!(tickets_table(&w.app).await.first().map(|row| row["deck"].clone()), Some(json!(starters)));
     }
 
     #[tokio::test(start_paused = true)]
@@ -2895,12 +2407,7 @@ mod r253_what_may_be_queued_through_the_real_validator {
         let deck_id = save_deck_for(&w.app, "real", &short, "Midrange").await;
 
         let refused = expect_refused(&w, json!({ "mode": "bo1", "deckId": deck_id }), "L2").await;
-        assert!(
-            refused["error"]["message"]
-                .as_str()
-                .unwrap_or("")
-                .contains("Midrange")
-        );
+        assert!(refused["error"]["message"].as_str().unwrap_or("").contains("Midrange"));
     }
 
     /// R1705001: a deck saved at `EARLIER_DECK_SIZE` cards is a draft: saving keeps it (D2 is "at most"),
@@ -2924,10 +2431,7 @@ mod r253_what_may_be_queued_through_the_real_validator {
         };
         let deck_id = "a1705001-0000-4000-8000-000000000001";
         save_deck_as(&w.app, deck_id, "real", &w.pool[..earlier], "Old Faithful").await;
-        let again = q!(
-            w.app,
-            decks_upsert(&resave(&w.pool[..earlier]), MAX_SAVED_DECKS as i64)
-        );
+        let again = q!(w.app, decks_upsert(&resave(&w.pool[..earlier]), MAX_SAVED_DECKS as i64));
         assert_eq!(to_json(&again), json!("updated"));
 
         let refused = expect_refused(&w, json!({ "mode": "bo1", "deckId": deck_id }), "L2").await;
@@ -2935,10 +2439,7 @@ mod r253_what_may_be_queued_through_the_real_validator {
         assert!(message.contains("Old Faithful"), "{message}");
         assert!(message.contains(&w.size.to_string()), "{message}");
 
-        let full = q!(
-            w.app,
-            decks_upsert(&resave(&w.pool[..w.size]), MAX_SAVED_DECKS as i64)
-        );
+        let full = q!(w.app, decks_upsert(&resave(&w.pool[..w.size]), MAX_SAVED_DECKS as i64));
         assert_eq!(to_json(&full), json!("updated"));
         let (status, body) =
             enqueue_with(&w.app, &w.token, json!({ "mode": "bo1", "deckId": deck_id })).await;
@@ -2957,18 +2458,10 @@ mod r253_what_may_be_queued_through_the_real_validator {
         let (core, legacy) = ("core-002", "traininggrounds-041");
         assert!(w.pool.iter().any(|id| id == legacy), "the Legacy card ships");
         assert!(w.pool.iter().any(|id| id == core), "the Core card ships");
-        let rest: Vec<String> = w
-            .pool
-            .iter()
-            .filter(|id| *id != core && *id != legacy)
-            .take(w.size - 2)
-            .cloned()
-            .collect();
-        let both: Vec<String> = [core, legacy]
-            .iter()
-            .map(|id| (*id).to_string())
-            .chain(rest.iter().cloned())
-            .collect();
+        let rest: Vec<String> =
+            w.pool.iter().filter(|id| *id != core && *id != legacy).take(w.size - 2).cloned().collect();
+        let both: Vec<String> =
+            [core, legacy].iter().map(|id| (*id).to_string()).chain(rest.iter().cloned()).collect();
         let both_deck = save_deck_for(&w.app, "real", &both, "Twins").await;
         let (status, body) =
             enqueue_with(&w.app, &w.token, json!({ "mode": "bo1", "deckId": both_deck })).await;
@@ -2980,21 +2473,11 @@ mod r253_what_may_be_queued_through_the_real_validator {
     #[tokio::test(start_paused = true)]
     async fn r1420_a_stinkyscape_plus_deck_queues_since_it_shipped() {
         let w = real_wiring().await;
-        let set_cards: Vec<String> = w
-            .pool
-            .iter()
-            .filter(|id| id.starts_with("stinkyscapeplus-"))
-            .take(3)
-            .cloned()
-            .collect();
+        let set_cards: Vec<String> =
+            w.pool.iter().filter(|id| id.starts_with("stinkyscapeplus-")).take(3).cloned().collect();
         assert_eq!(set_cards.len(), 3, "the set ships: {:?}", w.pool.len());
-        let rest: Vec<String> = w
-            .pool
-            .iter()
-            .filter(|id| !set_cards.contains(id))
-            .take(w.size - 3)
-            .cloned()
-            .collect();
+        let rest: Vec<String> =
+            w.pool.iter().filter(|id| !set_cards.contains(id)).take(w.size - 3).cloned().collect();
         let deck: Vec<String> = set_cards.iter().cloned().chain(rest).collect();
         let deck_id = save_deck_for(&w.app, "real", &deck, "Plus").await;
         let (status, body) =
@@ -3020,12 +2503,7 @@ mod r253_what_may_be_queued_through_the_real_validator {
         let legal = save_deck_for(&w.app, "real", &w.pool[..w.size], "Legal").await;
         fake_lock(&w.app).await.tables.collection.clear();
         let refused = expect_refused(&w, json!({ "mode": "bo1", "deckId": legal }), "L5").await;
-        assert!(
-            refused["error"]["message"]
-                .as_str()
-                .unwrap_or("")
-                .contains("Legal")
-        );
+        assert!(refused["error"]["message"].as_str().unwrap_or("").contains("Legal"));
     }
 
     #[tokio::test(start_paused = true)]
@@ -3072,9 +2550,7 @@ mod r253_what_may_be_queued_through_the_real_validator {
     async fn r253_queues_a_legal_trio_of_real_cards_freezing_its_three_decks_with_their_names() {
         let w = real_wiring().await;
         let size = w.size;
-        let decks: Vec<Vec<String>> = (0..3)
-            .map(|n| w.pool[size * n..size * (n + 1)].to_vec())
-            .collect();
+        let decks: Vec<Vec<String>> = (0..3).map(|n| w.pool[size * n..size * (n + 1)].to_vec()).collect();
         let ids = [
             Some(save_deck_for(&w.app, "real", &decks[0], "Aggro").await),
             Some(save_deck_for(&w.app, "real", &decks[1], "Control").await),
@@ -3085,11 +2561,7 @@ mod r253_what_may_be_queued_through_the_real_validator {
         let (status, _) = enqueue_with(&w.app, &w.token, json!({ "mode": "bo3", "trioId": trio_id })).await;
 
         assert_eq!(status, 200);
-        let trio = tickets_table(&w.app)
-            .await
-            .first()
-            .map(|row| row["trio"].clone())
-            .unwrap_or(Value::Null);
+        let trio = tickets_table(&w.app).await.first().map(|row| row["trio"].clone()).unwrap_or(Value::Null);
         assert_eq!(trio["name"], "Main");
         for (n, name) in ["Aggro", "Control", "Tempo"].iter().enumerate() {
             let deck = &trio["decks"][n];
@@ -3108,13 +2580,7 @@ mod r890000_a_room_join_between_the_sweep_read_and_the_claim {
     #[tokio::test(start_paused = true)]
     async fn r890000_room_join_between_sweep_read_and_claim_leaves_one_match() {
         let app = test_app().await;
-        let t = |id, profile_id| SeedTicket {
-            id,
-            profile_id,
-            rating: 1000,
-            waited_ms: 1_000,
-            mode: "bo1",
-        };
+        let t = |id, profile_id| SeedTicket { id, profile_id, rating: 1000, waited_ms: 1_000, mode: "bo1" };
         seed_ticket(&app, t("t-r89-a", "r89-a")).await;
         seed_ticket(&app, t("t-r89-b", "r89-b")).await;
 
@@ -3183,9 +2649,7 @@ mod r1989000_the_seed_coin_seats_the_pair {
         let (_, paired) = enqueue_with(app, &token_two, json!({ "mode": "bo1", "deckId": deck_two })).await;
         assert_eq!(paired["status"], "matched", "{paired}");
         let match_id = paired["matchId"].as_str().expect("a match id").to_string();
-        q!(app, matches_get(&match_id))
-            .map(|row| to_json(&row))
-            .expect("the match row")
+        q!(app, matches_get(&match_id)).map(|row| to_json(&row)).expect("the match row")
     }
 
     #[tokio::test(start_paused = true)]
@@ -3195,14 +2659,8 @@ mod r1989000_the_seed_coin_seats_the_pair {
         let mut seen_p1_first = false;
         let mut seen_p2_first = false;
         for (index, seed) in SEEDS.into_iter().enumerate() {
-            let row = paired_on(
-                &app,
-                &format!("coin-a-{index}"),
-                &format!("coin-b-{index}"),
-                seed,
-                None,
-            )
-            .await;
+            let row =
+                paired_on(&app, &format!("coin-a-{index}"), &format!("coin-b-{index}"), seed, None).await;
             assert_eq!(row["seed"], seed);
             let older_is_p1 = seat_coin_p1_first(seed);
             let (first, second) = if older_is_p1 {
@@ -3213,14 +2671,8 @@ mod r1989000_the_seed_coin_seats_the_pair {
             assert_eq!(row["players"], json!([first, second]), "seed {seed}");
             seen_p1_first |= older_is_p1;
             seen_p2_first |= !older_is_p1;
-            let again = paired_on(
-                &app,
-                &format!("coin-c-{index}"),
-                &format!("coin-d-{index}"),
-                seed,
-                None,
-            )
-            .await;
+            let again =
+                paired_on(&app, &format!("coin-c-{index}"), &format!("coin-d-{index}"), seed, None).await;
             let (first, second) = if older_is_p1 {
                 (format!("coin-c-{index}"), format!("coin-d-{index}"))
             } else {
@@ -3228,10 +2680,7 @@ mod r1989000_the_seed_coin_seats_the_pair {
             };
             assert_eq!(again["players"], json!([first, second]), "seed {seed} again");
         }
-        assert!(
-            seen_p1_first && seen_p2_first,
-            "the fixed set must deal both seat orders"
-        );
+        assert!(seen_p1_first && seen_p2_first, "the fixed set must deal both seat orders");
         assert_eq!(e2e_seed_count(), 0);
         assert_eq!(e2e_seat_count(), 0);
     }
@@ -3243,14 +2692,9 @@ mod r1989000_the_seed_coin_seats_the_pair {
         // A pin against the coin proves the pin skipped it: the older takes the pinned seat either way.
         for seed in SEEDS {
             let older_pin = if seat_coin_p1_first(seed) { "p2" } else { "p1" };
-            let row = paired_on(
-                &app,
-                &format!("pin-a-{seed}"),
-                &format!("pin-b-{seed}"),
-                seed,
-                Some(older_pin),
-            )
-            .await;
+            let row =
+                paired_on(&app, &format!("pin-a-{seed}"), &format!("pin-b-{seed}"), seed, Some(older_pin))
+                    .await;
             let (first, second) = if older_pin == "p1" {
                 (format!("pin-a-{seed}"), format!("pin-b-{seed}"))
             } else {
@@ -3274,17 +2718,11 @@ mod r1989000_the_seed_coin_seats_the_pair {
         let (_, queued) = enqueue_with(&app, &token_old, json!({ "mode": "bo1", "deckId": deck_one })).await;
         assert_eq!(queued["status"], "open");
         tokio::time::advance(Duration::from_millis(1)).await;
-        let (_, paired) = enqueue_with(
-            &app,
-            &token_new,
-            json!({ "mode": "bo1", "deckId": deck_two, "seat": "p1" }),
-        )
-        .await;
+        let (_, paired) =
+            enqueue_with(&app, &token_new, json!({ "mode": "bo1", "deckId": deck_two, "seat": "p1" })).await;
         assert_eq!(paired["status"], "matched", "{paired}");
         let match_id = paired["matchId"].as_str().expect("a match id").to_string();
-        let row = q!(app, matches_get(&match_id))
-            .map(|row| to_json(&row))
-            .expect("the match row");
+        let row = q!(app, matches_get(&match_id)).map(|row| to_json(&row)).expect("the match row");
         assert_eq!(row["players"], json!(["young-new", "young-old"]));
         assert_eq!(e2e_seat_count(), 0);
     }
@@ -3296,12 +2734,8 @@ mod r1989000_the_seed_coin_seats_the_pair {
         let token = active_profile(&app, "pin-cancel", 1000.0).await;
         let [one, ..] = decks_from();
         let deck_id = save_deck_for(&app, "pin-cancel", &one, "pin-cancel's deck").await;
-        let (status, queued) = enqueue_with(
-            &app,
-            &token,
-            json!({ "mode": "bo1", "deckId": deck_id, "seat": "p1" }),
-        )
-        .await;
+        let (status, queued) =
+            enqueue_with(&app, &token, json!({ "mode": "bo1", "deckId": deck_id, "seat": "p1" })).await;
         assert_eq!(status, 200, "{queued}");
         assert_eq!(e2e_seat_count(), 1);
         let (status, body) = cancel(&app, &token).await;
@@ -3312,29 +2746,16 @@ mod r1989000_the_seed_coin_seats_the_pair {
     #[tokio::test(start_paused = true)]
     async fn r1989000_seat_is_refused_outside_end_to_end_mode() {
         let _seeds = SEED_MAP.lock().await;
-        let app = test_app_with(TestAppOptions {
-            e2e: false,
-            skip_fixtures: true,
-            ..TestAppOptions::default()
-        })
-        .await;
+        let app =
+            test_app_with(TestAppOptions { e2e: false, skip_fixtures: true, ..TestAppOptions::default() })
+                .await;
         let token = active_profile(&app, "prod-seat", 1000.0).await;
         let [one, ..] = decks_from();
         let deck_id = save_deck_for(&app, "prod-seat", &one, "prod-seat's deck").await;
-        let (status, refused) = enqueue_with(
-            &app,
-            &token,
-            json!({ "mode": "bo1", "deckId": deck_id, "seat": "p1" }),
-        )
-        .await;
+        let (status, refused) =
+            enqueue_with(&app, &token, json!({ "mode": "bo1", "deckId": deck_id, "seat": "p1" })).await;
         assert_eq!(status, 400, "{refused}");
-        assert!(
-            refused["error"]["message"]
-                .as_str()
-                .unwrap_or_default()
-                .contains("seat"),
-            "{refused}"
-        );
+        assert!(refused["error"]["message"].as_str().unwrap_or_default().contains("seat"), "{refused}");
         assert!(tickets_table(&app).await.is_empty());
         assert_eq!(e2e_seat_count(), 0);
     }
@@ -3373,13 +2794,7 @@ mod r5351000_a_pair_waits_for_the_statistics_before_it_claims {
     use super::*;
 
     fn bo1(id: &'static str, profile_id: &'static str) -> SeedTicket<'static> {
-        SeedTicket {
-            id,
-            profile_id,
-            rating: 1000,
-            waited_ms: 1_000,
-            mode: "bo1",
-        }
+        SeedTicket { id, profile_id, rating: 1000, waited_ms: 1_000, mode: "bo1" }
     }
 
     #[tokio::test(start_paused = true)]
@@ -3394,12 +2809,7 @@ mod r5351000_a_pair_waits_for_the_statistics_before_it_claims {
 
         assert_eq!(
             sample.lock().expect("the sample").clone(),
-            Some(LoadSample {
-                open_tickets: 2,
-                flagged: 0,
-                seated: 0,
-                claimed_rooms: 0,
-            }),
+            Some(LoadSample { open_tickets: 2, flagged: 0, seated: 0, claimed_rooms: 0 }),
             "at the load's first read both tickets are open, nobody is flagged or seated",
         );
         assert_eq!(made, 1);
@@ -3432,11 +2842,7 @@ mod r5351000_a_pair_waits_for_the_statistics_before_it_claims {
         let made = try_pair(&app).await.expect("a sweep").made;
         stop_sampling(&app).await;
 
-        assert_eq!(
-            reached.load(Ordering::SeqCst),
-            1,
-            "the statistics were loaded once"
-        );
+        assert_eq!(reached.load(Ordering::SeqCst), 1, "the statistics were loaded once");
         assert_eq!(made, 0);
         assert!(matches_table(&app).await.is_empty());
         assert_eq!(in_match_of(&app, "player-a").await, Value::Null);

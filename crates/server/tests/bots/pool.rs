@@ -131,9 +131,7 @@ fn scored(id: &str, deck: &[String], patch: &str, won: bool) -> GameRecord {
 }
 
 fn games_of(name: &str, deck: &[String], patch: &str, wins: usize, games: usize) -> Vec<GameRecord> {
-    (0..games)
-        .map(|n| scored(&format!("{name}-{n}"), deck, patch, n < wins))
-        .collect()
+    (0..games).map(|n| scored(&format!("{name}-{n}"), deck, patch, n < wins)).collect()
 }
 
 /// R1044000: the patch's live Best-of-1 human decklists in `records`, as the store's totals hold them.
@@ -165,21 +163,11 @@ fn r2778001_the_pool_holds_enough_bots_on_at_any_hour_to_grind_against() {
 /// The server's bot row reads through `BotRecord` as its own fields, each ladder's rating its own (R2778000).
 #[test]
 fn a_bot_row_reads_through_bot_record_as_its_fields() {
-    let deck = BotDeck {
-        cards: playable()[..deck_size()].to_vec(),
-        portrait: "vanilla".to_string(),
-        slots: None,
-    };
-    let frozen = |name: &str| FrozenDeck {
-        name: name.to_string(),
-        cards: Vec::new(),
-        portrait: None,
-        slots: None,
-    };
-    let trio = FrozenTrio {
-        name: "trio".to_string(),
-        decks: (frozen("a"), frozen("b"), frozen("c")),
-    };
+    let deck =
+        BotDeck { cards: playable()[..deck_size()].to_vec(), portrait: "vanilla".to_string(), slots: None };
+    let frozen =
+        |name: &str| FrozenDeck { name: name.to_string(), cards: Vec::new(), portrait: None, slots: None };
+    let trio = FrozenTrio { name: "trio".to_string(), decks: (frozen("a"), frozen("b"), frozen("c")) };
     let cosmetics = BotCosmetics {
         wardrobe: OwnedCosmetics::default(),
         account: AccountPicks::default(),
@@ -233,10 +221,7 @@ fn r1454_pool_target_clamps() {
     assert_eq!(pool_target(i64::from(u32::MAX)), BOT_POOL_MAX);
     let weekly = 100;
     let scaled = (weekly as f64 * BOT_POOL_PER_WEEKLY_ACTIVE).round() as usize;
-    assert!(
-        (BOT_POOL_MIN..=BOT_POOL_MAX).contains(&scaled),
-        "PREMISE: 100 people land inside the clamp"
-    );
+    assert!((BOT_POOL_MIN..=BOT_POOL_MAX).contains(&scaled), "PREMISE: 100 people land inside the clamp");
     assert_eq!(pool_target(weekly), scaled);
 }
 
@@ -252,20 +237,12 @@ fn r1454_plan_pool_retires_newest_reinstates_first() {
 
     assert_eq!(
         plan_pool(&bots, 1),
-        PoolChange {
-            retire: vec!["b".to_string(), "c".to_string()],
-            reinstate: Vec::new(),
-            create: 0,
-        }
+        PoolChange { retire: vec!["b".to_string(), "c".to_string()], reinstate: Vec::new(), create: 0 }
     );
     assert_eq!(plan_pool(&bots, 3), PoolChange::default());
     assert_eq!(
         plan_pool(&bots, 4),
-        PoolChange {
-            retire: Vec::new(),
-            reinstate: vec!["new-retired".to_string()],
-            create: 0,
-        }
+        PoolChange { retire: Vec::new(), reinstate: vec!["new-retired".to_string()], create: 0 }
     );
     assert_eq!(
         plan_pool(&bots, 7),
@@ -291,11 +268,7 @@ fn r1454_drawn_bots_in_range_valid_names() {
         assert_eq!(drawn.profile_id, "bot-id");
         assert!(drawn.strength < BOT_STRENGTHS.len());
         assert_eq!(drawn.seed_rating, BOT_STRENGTHS[drawn.strength].seed_rating);
-        assert!(
-            (BOT_SPEED_MIN..=BOT_SPEED_MAX).contains(&drawn.speed),
-            "{}",
-            drawn.speed
-        );
+        assert!((BOT_SPEED_MIN..=BOT_SPEED_MAX).contains(&drawn.speed), "{}", drawn.speed);
         assert!((0..24).contains(&drawn.active_from_hour));
         assert!((BOT_ACTIVE_HOURS_MIN..=BOT_ACTIVE_HOURS_MAX).contains(&drawn.active_hours));
         let age = now - drawn.created_at;
@@ -307,10 +280,7 @@ fn r1454_drawn_bots_in_range_valid_names() {
         match name {
             Some(name) => {
                 named += 1;
-                assert!(
-                    normalize_username(&name).is_ok(),
-                    "{name} is not a valid username"
-                );
+                assert!(normalize_username(&name).is_ok(), "{name} is not a valid username");
             }
             None => defaults += 1,
         }
@@ -333,14 +303,7 @@ async fn r1454_decks_prefer_human_bo1_lists_legal() {
     let patch = app.catalog.version.clone();
     let records = vec![
         record("live-1", "live", "bo1", "human", &human, &patch),
-        record(
-            "live-2",
-            "live",
-            "bo1",
-            "human",
-            &human.iter().rev().cloned().collect::<Vec<_>>(),
-            &patch,
-        ),
+        record("live-2", "live", "bo1", "human", &human.iter().rev().cloned().collect::<Vec<_>>(), &patch),
         // A bot's side, a development run's and an All Random deal are no human Best-of-1 list.
         record("live-3", "live", "bo1", "ai", &ai_piloted, &patch),
         record("dev-1", "dev", "bo1", "human", &dev_list, &patch),
@@ -355,21 +318,14 @@ async fn r1454_decks_prefer_human_bo1_lists_legal() {
             decks,
             "the same seed deals the same decks"
         );
-        assert!(
-            (BOT_DECKS_MIN..=BOT_DECKS_MAX).contains(&decks.len()),
-            "{} decks",
-            decks.len()
-        );
+        assert!((BOT_DECKS_MIN..=BOT_DECKS_MAX).contains(&decks.len()), "{} decks", decks.len());
         assert_eq!(decks[0].cards, human);
         for deck in &decks[1..] {
             assert_ne!(deck.cards, ai_piloted);
             assert_ne!(deck.cards, dev_list);
             assert_eq!(deck.cards.len(), size);
         }
-        assert!(
-            decks.iter().all(|deck| !deck.portrait.is_empty()),
-            "every deck has its portrait"
-        );
+        assert!(decks.iter().all(|deck| !deck.portrait.is_empty()), "every deck has its portrait");
     }
 
     // With no human list at all, every deck is one All Random would deal a player (R1453: no shadow ban and
@@ -380,10 +336,7 @@ async fn r1454_decks_prefer_human_bo1_lists_legal() {
     let dealt: Vec<Vec<String>> = (0..BOT_DECK_DRAW_ATTEMPTS)
         .map(|index| deal_random_deck(&format!("decks-none:deck:{index}"), None))
         .collect();
-    assert!(
-        decks.iter().all(|deck| dealt.contains(&deck.cards)),
-        "every deck is a player's random deal"
-    );
+    assert!(decks.iter().all(|deck| dealt.contains(&deck.cards)), "every deck is a player's random deal");
 }
 
 /// Whether a player owning exactly `cards` could queue them for Best of 1: §9.4's validator.
@@ -393,10 +346,7 @@ fn queueable(catalog: &Catalog, cards: &[String]) -> bool {
         *owned.entry(card.clone()).or_insert(0) += 1;
     }
     validate_deck(&DeckInput {
-        deck: LoadoutDeck {
-            name: None,
-            cards: cards.to_vec(),
-        },
+        deck: LoadoutDeck { name: None, cards: cards.to_vec() },
         catalog: CatalogSnapshot {
             version: catalog.version.clone(),
             cards: catalog.defs.clone(),
@@ -432,26 +382,13 @@ async fn r1454_decks_skip_a_list_no_player_could_queue() {
     records.push(record("live-good", "live", "bo1", "human", &legal, &patch));
 
     for k in 0..10 {
-        let decks = draw_decks(
-            &format!("decks-legal-{k}"),
-            &lists_of(&records, &patch),
-            &app.catalog,
-            0.0,
-            None,
-        );
-        assert!(
-            (BOT_DECKS_MIN..=BOT_DECKS_MAX).contains(&decks.len()),
-            "{} decks",
-            decks.len()
-        );
+        let decks =
+            draw_decks(&format!("decks-legal-{k}"), &lists_of(&records, &patch), &app.catalog, 0.0, None);
+        assert!((BOT_DECKS_MIN..=BOT_DECKS_MAX).contains(&decks.len()), "{} decks", decks.len());
         assert!(decks.iter().any(|deck| deck.cards == legal), "seed {k}");
         for deck in &decks {
             assert!(!illegal.contains(&deck.cards), "seed {k} dealt {:?}", deck.cards);
-            assert!(
-                queueable(&app.catalog, &deck.cards),
-                "seed {k} dealt {:?}",
-                deck.cards
-            );
+            assert!(queueable(&app.catalog, &deck.cards), "seed {k} dealt {:?}", deck.cards);
         }
     }
 }
@@ -474,20 +411,14 @@ async fn r1454_refresh_seeds_ratings_no_collection() {
         assert_eq!(bot.rating, rating.glicko.rating);
         assert!(bot.retired_at.is_none());
         assert!((BOT_DECKS_MIN..=BOT_DECKS_MAX).contains(&bot.decks.len()));
-        assert_eq!(
-            bot.decks_catalog_version.as_deref(),
-            Some(app.catalog.version.as_str())
-        );
+        assert_eq!(bot.decks_catalog_version.as_deref(), Some(app.catalog.version.as_str()));
         assert!(q!(app, collection_get(&bot.profile_id)).is_empty());
         let profile = q!(app, profiles_get_by_id(&bot.profile_id)).expect("its profile");
         assert!(profile.created_at < now);
     }
 
     let again = refresh_pool(&app, "refresh-2", now).await.expect("a refresh");
-    assert_eq!(
-        (again.created, again.retired, again.reinstated, again.dealt),
-        (0, 0, 0, 0)
-    );
+    assert_eq!((again.created, again.retired, again.reinstated, again.dealt), (0, 0, 0, 0));
     assert_eq!(q!(app, bots_list()), bots);
 }
 
@@ -506,10 +437,7 @@ async fn r1454_new_catalog_redraws_decks() {
     let done = refresh_pool(&app, "catalog-2", now).await.expect("a refresh");
     assert_eq!((done.reinstated, done.created, done.dealt), (1, 0, 2));
     for bot in q!(app, bots_list()) {
-        assert_eq!(
-            bot.decks_catalog_version.as_deref(),
-            Some(app.catalog.version.as_str())
-        );
+        assert_eq!(bot.decks_catalog_version.as_deref(), Some(app.catalog.version.as_str()));
     }
 }
 
@@ -525,39 +453,20 @@ async fn r1705001_a_bot_holding_a_twenty_card_deck_is_dealt_again() {
     let decks: Vec<BotDeck> = shrunk
         .decks
         .iter()
-        .map(|deck| BotDeck {
-            cards: deck.cards[..earlier].to_vec(),
-            ..deck.clone()
-        })
+        .map(|deck| BotDeck { cards: deck.cards[..earlier].to_vec(), ..deck.clone() })
         .collect();
-    q!(
-        app,
-        bots_set_decks(&shrunk.profile_id, &decks, &app.catalog.version)
-    );
+    q!(app, bots_set_decks(&shrunk.profile_id, &decks, &app.catalog.version));
     let mut trio = bots[1].trio.clone().expect("a trio");
     trio.decks.1.cards.truncate(earlier);
-    q!(
-        app,
-        bots_set_trio(&bots[1].profile_id, &trio, &app.catalog.version)
-    );
+    q!(app, bots_set_trio(&bots[1].profile_id, &trio, &app.catalog.version));
 
-    let done = refresh_pool(&app, "earlier-size-2", now)
-        .await
-        .expect("a refresh");
+    let done = refresh_pool(&app, "earlier-size-2", now).await.expect("a refresh");
     assert_eq!((done.dealt, done.trios), (1, 1));
     for bot in q!(app, bots_list()) {
-        assert!(
-            bot.decks.iter().all(|deck| deck.cards.len() == deck_size()),
-            "{}'s decks",
-            bot.profile_id
-        );
+        assert!(bot.decks.iter().all(|deck| deck.cards.len() == deck_size()), "{}'s decks", bot.profile_id);
         let trio = bot.trio.expect("a trio");
         let (a, b, c) = &trio.decks;
-        assert!(
-            [a, b, c].iter().all(|deck| deck.cards.len() == deck_size()),
-            "{}'s trio",
-            bot.profile_id
-        );
+        assert!([a, b, c].iter().all(|deck| deck.cards.len() == deck_size()), "{}'s trio", bot.profile_id);
     }
 }
 
@@ -579,22 +488,10 @@ async fn r1705001_twenty_card_lists_never_crowd_out_a_bots_decks() {
     records.push(record("current", "live", "bo1", "human", &current, &patch));
 
     for k in 0..10 {
-        let decks = draw_decks(
-            &format!("earlier-lists-{k}"),
-            &lists_of(&records, &patch),
-            &app.catalog,
-            0.0,
-            None,
-        );
-        assert!(
-            (BOT_DECKS_MIN..=BOT_DECKS_MAX).contains(&decks.len()),
-            "{} decks",
-            decks.len()
-        );
-        assert_eq!(
-            decks[0].cards, current,
-            "the one list of today's size comes first"
-        );
+        let decks =
+            draw_decks(&format!("earlier-lists-{k}"), &lists_of(&records, &patch), &app.catalog, 0.0, None);
+        assert!((BOT_DECKS_MIN..=BOT_DECKS_MAX).contains(&decks.len()), "{} decks", decks.len());
+        assert_eq!(decks[0].cards, current, "the one list of today's size comes first");
         assert!(decks.iter().all(|deck| queueable(&app.catalog, &deck.cards)));
     }
 }
@@ -627,21 +524,14 @@ async fn r1454_a_bot_whose_start_was_cut_off_is_let_go() {
         .expect("a ticket");
         q!(app, tickets_insert(&ticket));
         let match_id = format!("match-{}", bot.profile_id);
-        assert!(q!(
-            app,
-            tickets_claim_for_bot(&ticket.id, &bot.profile_id, &match_id, at)
-        ));
+        assert!(q!(app, tickets_claim_for_bot(&ticket.id, &bot.profile_id, &match_id, at)));
         claimed.push(match_id);
     }
 
     assert_eq!(release_stale_starts(&app, later + 1).await.expect("a release"), 1);
     let after = q!(app, bots_list());
-    let in_match = |id: &str| {
-        after
-            .iter()
-            .find(|bot| bot.profile_id == id)
-            .and_then(|bot| bot.in_match_id.clone())
-    };
+    let in_match =
+        |id: &str| after.iter().find(|bot| bot.profile_id == id).and_then(|bot| bot.in_match_id.clone());
     assert_eq!(in_match(&cut.profile_id), None, "the cut-off start's bot is free");
     assert_eq!(in_match(&going.profile_id), Some(claimed[1].clone()));
     assert_eq!(release_stale_starts(&app, later + 1).await.expect("a release"), 0);
@@ -671,10 +561,7 @@ async fn r1454_the_sweeper_lets_a_cut_off_start_go_with_the_bots_off() {
     }))
     .expect("a ticket");
     q!(app, tickets_insert(&ticket));
-    assert!(q!(
-        app,
-        tickets_claim_for_bot(&ticket.id, &bot.profile_id, "match-cut-off", now)
-    ));
+    assert!(q!(app, tickets_claim_for_bot(&ticket.id, &bot.profile_id, "match-cut-off", now)));
 
     let sweeper = tokio::spawn(run_matchmaker(Arc::clone(&app)));
     let wait = BOT_STALE_START_SECONDS + 2 * MATCHMAKER_SWEEP_INTERVAL_SECONDS;
@@ -700,10 +587,7 @@ fn queueable_trio(catalog: &Catalog, trio: &FrozenTrio) -> bool {
     validate_trio(&LoadoutInput {
         decks: trio_cards(trio)
             .into_iter()
-            .map(|cards| LoadoutDeck {
-                name: None,
-                cards: cards.clone(),
-            })
+            .map(|cards| LoadoutDeck { name: None, cards: cards.clone() })
             .collect(),
         catalog: CatalogSnapshot {
             version: catalog.version.clone(),
@@ -727,16 +611,9 @@ fn r641000_a_dealt_deck_leaves_out_the_cards_it_is_told_to() {
             dealt.iter().all(|card| !excluded.contains(card)),
             "seed {k} dealt an excluded card: {dealt:?}"
         );
-        assert_eq!(
-            deal_bot_deck(&seed, Some(&excluded), 0.0, None),
-            dealt,
-            "the same seed, the same deck"
-        );
+        assert_eq!(deal_bot_deck(&seed, Some(&excluded), 0.0, None), dealt, "the same seed, the same deck");
         // Leaving nothing out is a player's All Random deal with no lean (R258).
-        assert_eq!(
-            deal_bot_deck(&seed, Some(&[]), 0.0, None),
-            deal_random_deck(&seed, None)
-        );
+        assert_eq!(deal_bot_deck(&seed, Some(&[]), 0.0, None), deal_random_deck(&seed, None));
     }
 }
 
@@ -750,17 +627,10 @@ async fn r641000_a_trio_takes_the_bot_s_own_disjoint_decks_first() {
         portrait: portrait.to_string(),
         slots: None,
     };
-    let (a, b, c) = (
-        own_deck(0, "portrait-a"),
-        own_deck(size / 2, "portrait-b"),
-        own_deck(2 * size, "portrait-c"),
-    );
+    let (a, b, c) =
+        (own_deck(0, "portrait-a"), own_deck(size / 2, "portrait-b"), own_deck(2 * size, "portrait-c"));
     for deck in [&a, &b, &c] {
-        assert!(
-            queueable(&app.catalog, &deck.cards),
-            "PREMISE: {:?} queues",
-            deck.cards
-        );
+        assert!(queueable(&app.catalog, &deck.cards), "PREMISE: {:?} queues", deck.cards);
     }
     let own = vec![a.clone(), b.clone(), c.clone()];
 
@@ -778,33 +648,20 @@ async fn r641000_a_trio_takes_the_bot_s_own_disjoint_decks_first() {
         assert_eq!(trio.decks.1.portrait, Some(Some(c.portrait.clone())));
         let third = &trio.decks.2;
         assert!(
-            third
-                .cards
-                .iter()
-                .all(|card| !a.cards.contains(card) && !c.cards.contains(card)),
+            third.cards.iter().all(|card| !a.cards.contains(card) && !c.cards.contains(card)),
             "seed {k}: the dealt deck shares a card: {:?}",
             third.cards
         );
         assert!(matches!(&third.portrait, Some(Some(portrait)) if !portrait.is_empty()));
         for cards in trio_cards(&trio) {
-            assert!(
-                queueable(&app.catalog, cards),
-                "seed {k}: {cards:?} does not queue"
-            );
+            assert!(queueable(&app.catalog, cards), "seed {k}: {cards:?} does not queue");
         }
-        assert!(
-            queueable_trio(&app.catalog, &trio),
-            "seed {k}: the trio does not queue"
-        );
+        assert!(queueable_trio(&app.catalog, &trio), "seed {k}: the trio does not queue");
     }
 
     let trio = draw_trio("trio-none", &[], &app.catalog, 0.0, None).expect("a trio");
     let [first, second, third] = trio_cards(&trio);
-    assert!(
-        first
-            .iter()
-            .all(|card| !second.contains(card) && !third.contains(card))
-    );
+    assert!(first.iter().all(|card| !second.contains(card) && !third.contains(card)));
     assert!(second.iter().all(|card| !third.contains(card)));
     assert!(queueable_trio(&app.catalog, &trio));
 }
@@ -818,15 +675,8 @@ async fn r641000_refresh_deals_every_active_bot_a_trio_once_per_catalog() {
     let bots = q!(app, bots_list());
     for bot in &bots {
         let trio = bot.trio.as_ref().expect("a trio");
-        assert_eq!(
-            bot.trio_catalog_version.as_deref(),
-            Some(app.catalog.version.as_str())
-        );
-        assert!(
-            queueable_trio(&app.catalog, trio),
-            "{}'s trio does not queue",
-            bot.profile_id
-        );
+        assert_eq!(bot.trio_catalog_version.as_deref(), Some(app.catalog.version.as_str()));
+        assert!(queueable_trio(&app.catalog, trio), "{}'s trio does not queue", bot.profile_id);
     }
 
     let again = refresh_pool(&app, "trios-2", now).await.expect("a refresh");
@@ -838,30 +688,18 @@ async fn r641000_refresh_deals_every_active_bot_a_trio_once_per_catalog() {
     q!(app, bots_set_trio(&stale.profile_id, &old_trio, "v0.0.1"));
     let done = refresh_pool(&app, "trios-3", now).await.expect("a refresh");
     assert_eq!(done.trios, 1);
-    let dealt = q!(app, bots_list())
-        .into_iter()
-        .find(|bot| bot.profile_id == stale.profile_id)
-        .expect("the bot");
-    assert_eq!(
-        dealt.trio_catalog_version.as_deref(),
-        Some(app.catalog.version.as_str())
-    );
+    let dealt =
+        q!(app, bots_list()).into_iter().find(|bot| bot.profile_id == stale.profile_id).expect("the bot");
+    assert_eq!(dealt.trio_catalog_version.as_deref(), Some(app.catalog.version.as_str()));
 }
 
 #[test]
 fn r750000_bot_target_strength_runs_from_the_weakest_to_the_strongest() {
     assert_eq!(bot_target_strength(0), 0.0);
     assert_eq!(bot_target_strength(BOT_STRENGTHS.len() - 1), 1.0);
-    assert_eq!(
-        bot_target_strength(BOT_STRENGTHS.len()),
-        0.0,
-        "an index no strength holds"
-    );
+    assert_eq!(bot_target_strength(BOT_STRENGTHS.len()), 0.0, "an index no strength holds");
     let shares: Vec<f64> = (0..BOT_STRENGTHS.len()).map(bot_target_strength).collect();
-    assert!(
-        shares.windows(2).all(|pair| pair[0] <= pair[1]),
-        "a stronger bot never leans less: {shares:?}"
-    );
+    assert!(shares.windows(2).all(|pair| pair[0] <= pair[1]), "a stronger bot never leans less: {shares:?}");
 }
 
 #[tokio::test]
@@ -880,13 +718,8 @@ async fn r750000_ranked_lists_deal_in_the_order_of_the_bots_strength() {
     records.extend(games_of("best", &best, &patch, 25, 30));
     for (strength, first, second) in [(1.0, &best, &worse), (0.0, &worse, &best)] {
         for k in 0..10 {
-            let decks = draw_decks(
-                &format!("ranked-{k}"),
-                &lists_of(&records, &patch),
-                &app.catalog,
-                strength,
-                None,
-            );
+            let decks =
+                draw_decks(&format!("ranked-{k}"), &lists_of(&records, &patch), &app.catalog, strength, None);
             assert_eq!(&decks[0].cards, first, "strength {strength}, seed {k}");
             assert_eq!(&decks[1].cards, second, "strength {strength}, seed {k}");
             if let Some(third) = decks.get(2) {
@@ -909,13 +742,8 @@ async fn r750000_below_threshold_lists_fall_back_to_the_shuffle() {
     records.extend(games_of("second", &second, &patch, 0, 19));
     let mut led: IndexSet<Vec<String>> = IndexSet::new();
     for k in 0..10 {
-        let decks = draw_decks(
-            &format!("unranked-{k}"),
-            &lists_of(&records, &patch),
-            &app.catalog,
-            1.0,
-            None,
-        );
+        let decks =
+            draw_decks(&format!("unranked-{k}"), &lists_of(&records, &patch), &app.catalog, 1.0, None);
         assert!(decks[..2].iter().any(|deck| deck.cards == first), "seed {k}");
         assert!(decks[..2].iter().any(|deck| deck.cards == second), "seed {k}");
         led.insert(decks[0].cards.clone());
@@ -926,11 +754,7 @@ async fn r750000_below_threshold_lists_fall_back_to_the_shuffle() {
 const MS_PER_SECOND: i64 = 1000;
 
 fn rated_bot(id: &str, rating: f64, grinding: bool) -> BotRow {
-    BotRow {
-        rating,
-        grinding,
-        ..bot(id, 0, None)
-    }
+    BotRow { rating, grinding, ..bot(id, 0, None) }
 }
 
 const AT_THE_GAP: f64 = 1200.0 + BOT_GRIND_GAP;
@@ -966,26 +790,12 @@ fn r1555000_grinding_starts_past_the_gap_for_the_top_bots_alone() {
     ];
     let people = [AT_THE_GAP + 50.0, 900.0, AT_THE_GAP + 40.0, AT_THE_GAP + 1.0];
     const { assert!(BOT_GRIND_REFERENCE_RANK == 3 && BOT_GRINDERS <= 4) };
-    let top: Vec<String> = ["a", "b", "c", "d"][..BOT_GRINDERS]
-        .iter()
-        .map(|id| id.to_string())
-        .collect();
-    assert_eq!(
-        plan_grind(&bots, &people, Ladder::Constructed),
-        top,
-        "the highest first, ties on id"
-    );
+    let top: Vec<String> = ["a", "b", "c", "d"][..BOT_GRINDERS].iter().map(|id| id.to_string()).collect();
+    assert_eq!(plan_grind(&bots, &people, Ladder::Constructed), top, "the highest first, ties on id");
 
     let at = [AT_THE_GAP + 50.0, AT_THE_GAP + 40.0, AT_THE_GAP];
     assert!(plan_grind(&bots, &at, Ladder::Constructed).is_empty());
-    assert!(
-        plan_grind(
-            &bots,
-            &[AT_THE_GAP + 500.0, AT_THE_GAP + 400.0],
-            Ladder::Constructed
-        )
-        .is_empty()
-    );
+    assert!(plan_grind(&bots, &[AT_THE_GAP + 500.0, AT_THE_GAP + 400.0], Ladder::Constructed).is_empty());
     let mut all_retired = bots.clone();
     for bot in &mut all_retired {
         bot.retired_at = Some(1);
@@ -1004,10 +814,7 @@ fn r1555000_grinding_stops_only_past_the_hysteresis() {
         rated_bot("c", 1100.0, true),
         rated_bot("d", 1000.0, false),
     ];
-    let top: Vec<String> = ["a", "b", "c", "d"][..BOT_GRINDERS]
-        .iter()
-        .map(|id| id.to_string())
-        .collect();
+    let top: Vec<String> = ["a", "b", "c", "d"][..BOT_GRINDERS].iter().map(|id| id.to_string()).collect();
     assert_eq!(plan_grind(&grinding, &people_at(stays), Ladder::Constructed), top);
     assert!(plan_grind(&grinding, &people_at(stops), Ladder::Constructed).is_empty());
 
@@ -1018,13 +825,7 @@ fn r1555000_grinding_stops_only_past_the_hysteresis() {
     handed[3].grinding = true;
     assert_eq!(plan_grind(&handed, &people_at(stays), Ladder::Constructed), top);
 
-    let idle: Vec<BotRow> = grinding
-        .iter()
-        .map(|bot| BotRow {
-            grinding: false,
-            ..bot.clone()
-        })
-        .collect();
+    let idle: Vec<BotRow> = grinding.iter().map(|bot| BotRow { grinding: false, ..bot.clone() }).collect();
     assert!(plan_grind(&idle, &people_at(stays), Ladder::Constructed).is_empty());
 }
 
@@ -1051,30 +852,16 @@ fn r1555000_a_grinder_s_schedule_widens_and_its_own_comes_back() {
     let mut late = bot("late", 0, None);
     late.active_from_hour = 22;
     late.active_hours = 8;
-    let hours_on = |bot: &BotRow| {
-        (0..BOT_HOURS_PER_DAY)
-            .filter(|hour| on_schedule(bot, *hour))
-            .count()
-    };
-    let own: Vec<i32> = (0..BOT_HOURS_PER_DAY)
-        .filter(|hour| on_schedule(&late, *hour))
-        .collect();
+    let hours_on = |bot: &BotRow| (0..BOT_HOURS_PER_DAY).filter(|hour| on_schedule(bot, *hour)).count();
+    let own: Vec<i32> = (0..BOT_HOURS_PER_DAY).filter(|hour| on_schedule(&late, *hour)).collect();
     assert_eq!(own, vec![0, 1, 2, 3, 4, 5, 22, 23], "on from 22:00 for 8 hours");
 
     late.grinding = true;
-    assert_eq!(
-        hours_on(&late),
-        usize::try_from(BOT_GRIND_ACTIVE_HOURS).expect("hours")
-    );
-    assert!(
-        own.iter().all(|hour| on_schedule(&late, *hour)),
-        "widened from its own start, never moved"
-    );
+    assert_eq!(hours_on(&late), usize::try_from(BOT_GRIND_ACTIVE_HOURS).expect("hours"));
+    assert!(own.iter().all(|hour| on_schedule(&late, *hour)), "widened from its own start, never moved");
 
     late.grinding = false;
-    let back: Vec<i32> = (0..BOT_HOURS_PER_DAY)
-        .filter(|hour| on_schedule(&late, *hour))
-        .collect();
+    let back: Vec<i32> = (0..BOT_HOURS_PER_DAY).filter(|hour| on_schedule(&late, *hour)).collect();
     assert_eq!(back, own, "its own schedule comes back");
 }
 
@@ -1143,24 +930,17 @@ fn r1555000_the_bot_pair_is_the_lowest_grinder_and_its_closest_ready_bot() {
     busy.insert("n2".to_string());
     assert_eq!(pair(&pool, &none_recent, &busy), named("g1", "g2"), "busy");
     let unready: [(&str, Unready); 4] = [
-        ("in a match", |bot| {
-            bot.in_match_id = Some("elsewhere".to_string())
-        }),
+        ("in a match", |bot| bot.in_match_id = Some("elsewhere".to_string())),
         ("retired", |bot| bot.retired_at = Some(1)),
         ("off schedule", |bot| {
             bot.active_from_hour = 13;
             bot.active_hours = 8;
         }),
-        ("another catalog", |bot| {
-            bot.decks_catalog_version = Some("old".to_string())
-        }),
+        ("another catalog", |bot| bot.decks_catalog_version = Some("old".to_string())),
     ];
     for (why, make) in unready {
         let mut bots = pool.clone();
-        for bot in bots
-            .iter_mut()
-            .filter(|bot| ["n1", "n2"].contains(&bot.profile_id.as_str()))
-        {
+        for bot in bots.iter_mut().filter(|bot| ["n1", "n2"].contains(&bot.profile_id.as_str())) {
             make(bot);
         }
         assert_eq!(pair(&bots, &none_recent, &none_busy), named("g1", "g2"), "{why}");
@@ -1169,13 +949,7 @@ fn r1555000_the_bot_pair_is_the_lowest_grinder_and_its_closest_ready_bot() {
     let mut bots = pool.clone();
     bots[3].in_match_id = Some("elsewhere".to_string());
     assert_eq!(pair(&bots, &none_recent, &none_busy), named("g2", "n2"));
-    let idle: Vec<BotRow> = pool
-        .iter()
-        .map(|bot| BotRow {
-            grinding: false,
-            ..bot.clone()
-        })
-        .collect();
+    let idle: Vec<BotRow> = pool.iter().map(|bot| BotRow { grinding: false, ..bot.clone() }).collect();
     assert_eq!(pair(&idle, &none_recent, &none_busy), None);
 
     let mut held = pool.clone();
@@ -1198,9 +972,7 @@ fn r1555000_the_bot_pair_is_the_lowest_grinder_and_its_closest_ready_bot() {
 }
 
 async fn season_person(app: &App, id: &str, rating: f64, placed: bool) {
-    fake_lock(app)
-        .await
-        .seed_profile(json!({ "id": id, "status": "active", "rating": rating }));
+    fake_lock(app).await.seed_profile(json!({ "id": id, "status": "active", "rating": rating }));
     let mut rank = fresh_rank(&season_id_of(jackioh_cards::catalog_version()), id, 0);
     if placed {
         rank.ladder = Some(0);
@@ -1215,21 +987,11 @@ async fn r1555000_a_refresh_marks_the_top_bots_grinding_and_clears_them() {
     let refreshed = refresh_pool(&app, "grind", now).await.expect("a refresh");
     assert_eq!(refreshed.grinding, 0, "nobody has played");
     let bots = q!(app, bots_list());
-    let top = bots
-        .iter()
-        .map(|bot| bot.rating)
-        .fold(f64::NEG_INFINITY, f64::max);
+    let top = bots.iter().map(|bot| bot.rating).fold(f64::NEG_INFINITY, f64::max);
     let mut by_rating = bots.clone();
-    by_rating.sort_by(|a, b| {
-        b.rating
-            .total_cmp(&a.rating)
-            .then_with(|| a.profile_id.cmp(&b.profile_id))
-    });
-    let expected: Vec<String> = by_rating
-        .iter()
-        .take(BOT_GRINDERS)
-        .map(|bot| bot.profile_id.clone())
-        .collect();
+    by_rating.sort_by(|a, b| b.rating.total_cmp(&a.rating).then_with(|| a.profile_id.cmp(&b.profile_id)));
+    let expected: Vec<String> =
+        by_rating.iter().take(BOT_GRINDERS).map(|bot| bot.profile_id.clone()).collect();
 
     let season = season_id_of(jackioh_cards::catalog_version());
     season_person(&app, "grind-person-1", top + BOT_GRIND_GAP + 50.0, true).await;
@@ -1262,20 +1024,14 @@ async fn r1555000_a_refresh_marks_the_top_bots_grinding_and_clears_them() {
     let refreshed = refresh_pool(&app, "grind-3", now).await.expect("a refresh");
     assert_eq!(refreshed.grinding, BOT_GRINDERS);
     let after = q!(app, bots_list());
-    let mut grinding: Vec<String> = after
-        .iter()
-        .filter(|bot| bot.grinding)
-        .map(|bot| bot.profile_id.clone())
-        .collect();
+    let mut grinding: Vec<String> =
+        after.iter().filter(|bot| bot.grinding).map(|bot| bot.profile_id.clone()).collect();
     grinding.sort();
     let mut wanted = expected.clone();
     wanted.sort();
     assert_eq!(grinding, wanted);
     for before in &bots {
-        let now_row = after
-            .iter()
-            .find(|bot| bot.profile_id == before.profile_id)
-            .expect("the bot after");
+        let now_row = after.iter().find(|bot| bot.profile_id == before.profile_id).expect("the bot after");
         assert_eq!(
             (now_row.active_from_hour, now_row.active_hours, now_row.strength),
             (before.active_from_hour, before.active_hours, before.strength)
@@ -1288,9 +1044,5 @@ async fn r1555000_a_refresh_marks_the_top_bots_grinding_and_clears_them() {
     q!(app, ranked_put_bot(&rating));
     let refreshed = refresh_pool(&app, "grind-4", now).await.expect("a refresh");
     assert_eq!(refreshed.grinding, 0);
-    assert!(
-        q!(app, bots_list())
-            .iter()
-            .all(|bot| !bot.grinding && bot.grind_wins == 0)
-    );
+    assert!(q!(app, bots_list()).iter().all(|bot| !bot.grinding && bot.grind_wins == 0));
 }

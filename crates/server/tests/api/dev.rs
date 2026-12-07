@@ -130,13 +130,7 @@ async fn holdings(app: &App, profile_id: &str) -> Holdings {
     let mut tracks = tx.economy_tracks_get(profile_id).await.expect("the tracks");
     tracks.retain(|track| (track.xp, track.level, track.rewards_claimed) != (0, SET_TRACK_FIRST_LEVEL, 0));
     tx.commit().await.expect("commit");
-    Holdings {
-        cards,
-        cosmetics,
-        jlore,
-        counters,
-        tracks,
-    }
+    Holdings { cards, cosmetics, jlore, counters, tracks }
 }
 
 async fn ledger(app: &App, profile_id: &str) -> EconomyLedger {
@@ -208,11 +202,7 @@ fn collectable(app: &App) -> Vec<String> {
         .filter(|card_id| {
             !app.catalog.is_token(card_id)
                 && !app.catalog.is_banned(card_id)
-                && app
-                    .catalog
-                    .defs
-                    .get(*card_id)
-                    .is_some_and(|def| set_ships(def.set))
+                && app.catalog.defs.get(*card_id).is_some_and(|def| set_ships(def.set))
         })
         .cloned()
         .collect()
@@ -241,11 +231,7 @@ fn r1300000_parses_a_comma_separated_list_to_canonical_ids() {
     let env = load_env(&env_with(&[("DEV_PROFILE_IDS", &listed)])).expect("a valid environment");
     assert_eq!(
         env.dev_profile_ids,
-        vec![
-            DEV.to_string(),
-            OTHER.to_string(),
-            "d0000000-0000-4000-8000-000000001302".to_string()
-        ]
+        vec![DEV.to_string(), OTHER.to_string(), "d0000000-0000-4000-8000-000000001302".to_string()]
     );
     // The ids are account secret IDs: a debug print says how many, never which.
     let printed = format!("{env:?}");
@@ -266,10 +252,7 @@ fn r1300000_a_malformed_id_fails_the_boot_naming_it() {
     source.insert("E2E".to_string(), "1".to_string());
     let refused = app::load_server_env(&source).expect_err("the end-to-end server refuses it too");
     let message = format!("{refused:#}");
-    assert!(
-        message.contains("DEV_PROFILE_IDS") && message.contains("\"not-a-uuid\""),
-        "{message}"
-    );
+    assert!(message.contains("DEV_PROFILE_IDS") && message.contains("\"not-a-uuid\""), "{message}");
 }
 
 #[test]
@@ -317,11 +300,7 @@ async fn r1300000_a_non_dev_gets_403_on_every_dev_route_and_nothing_is_written()
         let body = json!({ "setId": "Core", "xp": 100, "jlore": 50 });
         let (status, answer) = api(&app, method, path, &other, body).await;
         assert_eq!(status, 403, "{method} {path}: {answer}");
-        assert_eq!(
-            answer["error"]["code"],
-            json!("forbidden"),
-            "{method} {path}: {answer}"
-        );
+        assert_eq!(answer["error"]["code"], json!("forbidden"), "{method} {path}: {answer}");
     }
     assert_eq!(ledger(&app, OTHER).await, EconomyLedger::default());
     assert_eq!(card_grants(&app, OTHER).await, Vec::<CollectionGrant>::new());
@@ -333,47 +312,22 @@ async fn r1300000_a_non_dev_gets_403_on_every_dev_route_and_nothing_is_written()
 async fn r1300000_giving_xp_moves_the_track_through_the_level_curve_marked_dev() {
     let (app, dev, _other) = dev_app().await;
     let to_ten = total_xp_for_level(10);
-    let answer = ok(
-        &app,
-        "/api/dev/xp",
-        &dev,
-        json!({ "setId": "Core", "xp": to_ten }),
-    )
-    .await;
-    assert_eq!(
-        answer["track"],
-        json!({ "setId": "Core", "xp": to_ten, "level": 10, "rewardsClaimed": 0 })
-    );
+    let answer = ok(&app, "/api/dev/xp", &dev, json!({ "setId": "Core", "xp": to_ten })).await;
+    assert_eq!(answer["track"], json!({ "setId": "Core", "xp": to_ten, "level": 10, "rewardsClaimed": 0 }));
     let tracks = ledger(&app, DEV).await.tracks;
     assert_eq!(tracks.len(), 1);
     let row = &tracks[0];
     assert_eq!(
-        (
-            row.set_id.as_str(),
-            row.xp,
-            row.levels,
-            row.rewards,
-            row.reason,
-            row.dev
-        ),
+        (row.set_id.as_str(), row.xp, row.levels, row.rewards, row.reason, row.dev),
         ("Core", to_ten, 9, 0, EconomyReason::Dev, true)
     );
 
     // §14.7: a track has `SET_TRACK_LEVELS` levels, however much XP it holds.
     let past_the_last = total_xp_for_level(SET_TRACK_LEVELS + 1);
-    let answer = ok(
-        &app,
-        "/api/dev/xp",
-        &dev,
-        json!({ "setId": "Core", "xp": past_the_last }),
-    )
-    .await;
+    let answer = ok(&app, "/api/dev/xp", &dev, json!({ "setId": "Core", "xp": past_the_last })).await;
     assert_eq!(answer["track"]["level"], json!(SET_TRACK_LEVELS));
     assert_eq!(answer["track"]["xp"], json!(to_ten + past_the_last));
-    assert_eq!(
-        ledger(&app, DEV).await.tracks[1].levels,
-        i64::from(SET_TRACK_LEVELS) - 10
-    );
+    assert_eq!(ledger(&app, DEV).await.tracks[1].levels, i64::from(SET_TRACK_LEVELS) - 10);
 
     // positive whole number write nothing.
     for body in [
@@ -394,29 +348,12 @@ async fn r1300000_giving_xp_moves_the_track_through_the_level_curve_marked_dev()
 #[tokio::test]
 async fn r1300000_giving_jlore_adds_it_marked_dev() {
     let (app, dev, _other) = dev_app().await;
-    assert_eq!(
-        ok(&app, "/api/dev/jlore", &dev, json!({ "jlore": 50 })).await,
-        json!({ "jlore": 50 })
-    );
-    assert_eq!(
-        ok(&app, "/api/dev/jlore", &dev, json!({ "jlore": 25 })).await,
-        json!({ "jlore": 75 })
-    );
-    let rows: Vec<(i64, JloreReason, bool)> = ledger(&app, DEV)
-        .await
-        .jlore
-        .iter()
-        .map(|row| (row.delta, row.reason, row.dev))
-        .collect();
-    assert_eq!(
-        rows,
-        vec![(50, JloreReason::Dev, true), (25, JloreReason::Dev, true)]
-    );
-    for body in [
-        json!({ "jlore": 0 }),
-        json!({ "jlore": 2.5 }),
-        json!({ "jlore": "50" }),
-    ] {
+    assert_eq!(ok(&app, "/api/dev/jlore", &dev, json!({ "jlore": 50 })).await, json!({ "jlore": 50 }));
+    assert_eq!(ok(&app, "/api/dev/jlore", &dev, json!({ "jlore": 25 })).await, json!({ "jlore": 75 }));
+    let rows: Vec<(i64, JloreReason, bool)> =
+        ledger(&app, DEV).await.jlore.iter().map(|row| (row.delta, row.reason, row.dev)).collect();
+    assert_eq!(rows, vec![(50, JloreReason::Dev, true), (25, JloreReason::Dev, true)]);
+    for body in [json!({ "jlore": 0 }), json!({ "jlore": 2.5 }), json!({ "jlore": "50" })] {
         let (status, answer) = api(&app, "POST", "/api/dev/jlore", &dev, body.clone()).await;
         assert_eq!(status, 400, "{body}: {answer}");
     }
@@ -445,17 +382,9 @@ async fn r2725001_r3017000_dev_fill_grants_each_version_on_every_offered_card() 
     let registry = shipped().expect("the registry parses");
     let expected = offered_pairs(&registry, &cards);
     for cosmetic in registry.iter().filter(|cosmetic| cosmetic.kind.is_offered()) {
-        let on: Vec<&str> = expected
-            .iter()
-            .filter(|(_, id)| *id == cosmetic.id)
-            .map(|(card, _)| *card)
-            .collect();
-        assert!(
-            !on.is_empty() && on.len() < cards.len(),
-            "{}: {}",
-            cosmetic.id,
-            on.len()
-        );
+        let on: Vec<&str> =
+            expected.iter().filter(|(_, id)| *id == cosmetic.id).map(|(card, _)| *card).collect();
+        assert!(!on.is_empty() && on.len() < cards.len(), "{}: {}", cosmetic.id, on.len());
     }
     ok(&app, "/api/dev/fill", &dev, json!({})).await;
     let held = holdings(&app, DEV).await;
@@ -479,12 +408,8 @@ async fn r1300000_r2755000_fill_grants_every_card_and_every_cosmetic_but_the_jlo
     let (app, dev, _other) = dev_app().await;
     let cards = collectable(&app);
     let registry = shipped().expect("the registry parses");
-    let per_card = |kind: CosmeticKind| {
-        matches!(
-            kind,
-            CosmeticKind::Foil | CosmeticKind::Finish | CosmeticKind::Border
-        )
-    };
+    let per_card =
+        |kind: CosmeticKind| matches!(kind, CosmeticKind::Foil | CosmeticKind::Finish | CosmeticKind::Border);
     let card_cosmetics: Vec<&str> = registry
         .iter()
         .filter(|cosmetic| !cosmetic.default && per_card(cosmetic.kind))
@@ -529,18 +454,8 @@ async fn r1300000_r2755000_fill_grants_every_card_and_every_cosmetic_but_the_jlo
     let held = holdings(&app, DEV).await;
     let mut expected_cards = cards.clone();
     expected_cards.sort();
-    assert_eq!(
-        held.cards
-            .iter()
-            .map(|entry| entry.card_id.clone())
-            .collect::<Vec<_>>(),
-        expected_cards
-    );
-    assert!(
-        held.cards
-            .iter()
-            .all(|entry| entry.quantity == i64::from(MAX_COPIES))
-    );
+    assert_eq!(held.cards.iter().map(|entry| entry.card_id.clone()).collect::<Vec<_>>(), expected_cards);
+    assert!(held.cards.iter().all(|entry| entry.quantity == i64::from(MAX_COPIES)));
     assert_eq!(held.cosmetics.cards.len(), on_cards);
     assert_eq!(held.cosmetics.account, account_cosmetics);
     assert!(!held.cosmetics.account.iter().any(|id| id == JLORIOUS_CARD_BACK));
@@ -552,32 +467,20 @@ async fn r1300000_r2755000_fill_grants_every_card_and_every_cosmetic_but_the_jlo
         "a default or unknown cosmetic was granted, or a full art on another card"
     );
     assert!(full_arts.iter().all(|(card, full_art)| {
-        held.cosmetics
-            .cards
-            .iter()
-            .any(|owned| owned.card_id == *card && owned.cosmetic_id == *full_art)
+        held.cosmetics.cards.iter().any(|owned| owned.card_id == *card && owned.cosmetic_id == *full_art)
     }));
 
     let grants = card_grants(&app, DEV).await;
     assert_eq!(grants.len(), cards.len());
     assert!(
-        grants
-            .iter()
-            .all(|grant| grant.reason == "dev" && grant.dev && grant.delta == i64::from(MAX_COPIES))
+        grants.iter().all(|grant| grant.reason == "dev" && grant.dev && grant.delta == i64::from(MAX_COPIES))
     );
     let after = ledger(&app, DEV).await;
     let marks = new_marks(&EconomyLedger::default(), &after);
     assert_eq!(marks.len(), on_cards + account_cosmetics.len());
-    assert!(
-        marks
-            .iter()
-            .all(|(table, dev_reason, dev)| *table == "cosmetics" && *dev_reason && *dev)
-    );
+    assert!(marks.iter().all(|(table, dev_reason, dev)| *table == "cosmetics" && *dev_reason && *dev));
 
-    assert_eq!(
-        ok(&app, "/api/dev/fill", &dev, json!({})).await,
-        json!({ "cards": 0, "cosmetics": 0 })
-    );
+    assert_eq!(ok(&app, "/api/dev/fill", &dev, json!({})).await, json!({ "cards": 0, "cosmetics": 0 }));
     assert_eq!(card_grants(&app, DEV).await.len(), cards.len());
     assert_eq!(ledger(&app, DEV).await, after);
 }
@@ -628,38 +531,22 @@ async fn r3156001_unlocking_cosmetics_grants_what_the_fill_does_of_them_and_no_c
     assert_eq!(held.cards, cards_before);
     assert_eq!(card_grants(&app, DEV).await, Vec::<CollectionGrant>::new());
     let mut tx = app.db.begin(Some(DEV)).await.expect("begin");
-    let proficiency = tx
-        .economy_card_proficiency_get(DEV)
-        .await
-        .expect("the proficiency");
+    let proficiency = tx.economy_card_proficiency_get(DEV).await.expect("the proficiency");
     tx.commit().await.expect("commit");
     assert!(proficiency.is_empty(), "{proficiency:?}");
     assert!(!held.cosmetics.account.iter().any(|id| id == JLORIOUS_CARD_BACK));
     let after = ledger(&app, DEV).await;
     let marks = new_marks(&before, &after);
     assert_eq!(marks.len(), usize::try_from(written).expect("a count"));
-    assert!(
-        marks
-            .iter()
-            .all(|(table, dev_reason, dev)| *table == "cosmetics" && *dev_reason && *dev)
-    );
+    assert!(marks.iter().all(|(table, dev_reason, dev)| *table == "cosmetics" && *dev_reason && *dev));
 
-    assert_eq!(
-        ok(&app, "/api/dev/cosmetics", &dev, json!({})).await,
-        json!({ "cosmetics": 0 })
-    );
+    assert_eq!(ok(&app, "/api/dev/cosmetics", &dev, json!({})).await, json!({ "cosmetics": 0 }));
     assert_eq!(ledger(&app, DEV).await, after);
 
     // account's fill grants as many.
-    assert_eq!(
-        ok(&app, "/api/dev/fill", &dev, json!({})).await["cosmetics"],
-        json!(0)
-    );
+    assert_eq!(ok(&app, "/api/dev/fill", &dev, json!({})).await["cosmetics"], json!(0));
     let (fresh, fresh_dev, _) = dev_app().await;
-    assert_eq!(
-        ok(&fresh, "/api/dev/fill", &fresh_dev, json!({})).await["cosmetics"],
-        json!(written)
-    );
+    assert_eq!(ok(&fresh, "/api/dev/fill", &fresh_dev, json!({})).await["cosmetics"], json!(written));
 }
 
 #[tokio::test]
@@ -715,12 +602,8 @@ async fn r2715000_fill_grants_each_full_art_card_its_animated_art() {
 async fn r3343000_dev_fill_writes_no_default_look_and_owns_it_by_rule() {
     let (app, dev, _other) = dev_app().await;
     let registry = shipped().expect("the registry parses");
-    let by_id = |id: &str| {
-        registry
-            .iter()
-            .find(|cosmetic| cosmetic.id == id)
-            .unwrap_or_else(|| panic!("{id} ships"))
-    };
+    let by_id =
+        |id: &str| registry.iter().find(|cosmetic| cosmetic.id == id).unwrap_or_else(|| panic!("{id} ships"));
     let (full_art, extended) = (by_id(VERSION_FULL_ART_ID), by_id(VERSION_EXTENDED_ART_ID));
     let rarity = |card: &str| app.catalog.defs.get(card).map(|def| def.rarity);
     assert_eq!(rarity("core-100"), Some(Rarity::Mythic));
@@ -728,10 +611,7 @@ async fn r3343000_dev_fill_writes_no_default_look_and_owns_it_by_rule() {
     ok(&app, "/api/dev/fill", &dev, json!({})).await;
     let held = holdings(&app, DEV).await;
     let row = |card: &str, id: &str| {
-        held.cosmetics
-            .cards
-            .iter()
-            .any(|owned| owned.card_id == card && owned.cosmetic_id == id)
+        held.cosmetics.cards.iter().any(|owned| owned.card_id == card && owned.cosmetic_id == id)
     };
     // R3343000: a Mythic's Default draws Full art's first level and a Legendary's Extended art's, so the fill
     // writes neither there, nor any other card's default look.
@@ -779,13 +659,7 @@ async fn stocked() -> (Arc<App>, String) {
     let (app, dev, _other) = dev_app().await;
     ok(&app, "/api/dev/fill", &dev, json!({})).await;
     ok(&app, "/api/dev/jlore", &dev, json!({ "jlore": 500 })).await;
-    ok(
-        &app,
-        "/api/dev/xp",
-        &dev,
-        json!({ "setId": "Core", "xp": total_xp_for_level(10) }),
-    )
-    .await;
+    ok(&app, "/api/dev/xp", &dev, json!({ "setId": "Core", "xp": total_xp_for_level(10) })).await;
     let mut tx = app.db.begin(Some(DEV)).await.expect("begin");
     tx.economy_counters_grant(&CounterGrant {
         profile_id: DEV.to_string(),
@@ -834,31 +708,16 @@ async fn r1300000_each_clear_removes_only_what_it_names() {
         assert!(emptied(&after), "{part}: {after:?}");
         let named = |name: &str| name == part;
         assert!(named("cards") || after.cards == before.cards, "{part}: the cards");
-        assert!(
-            named("cosmetics") || after.cosmetics == before.cosmetics,
-            "{part}: the cosmetics"
-        );
+        assert!(named("cosmetics") || after.cosmetics == before.cosmetics, "{part}: the cosmetics");
         assert!(named("jlore") || after.jlore == before.jlore, "{part}: the Jlore");
-        assert!(
-            named("counters") || after.counters == before.counters,
-            "{part}: the counters"
-        );
-        assert!(
-            named("tracks") || after.tracks == before.tracks,
-            "{part}: the tracks"
-        );
+        assert!(named("counters") || after.counters == before.counters, "{part}: the counters");
+        assert!(named("tracks") || after.tracks == before.tracks, "{part}: the tracks");
 
         let grants = card_grants(&app, DEV).await;
         let new_grants = &grants[grants_before..];
-        assert!(
-            new_grants.iter().all(|grant| grant.reason == "dev" && grant.dev),
-            "{part}"
-        );
+        assert!(new_grants.iter().all(|grant| grant.reason == "dev" && grant.dev), "{part}");
         let marks = new_marks(&ledger_before, &ledger(&app, DEV).await);
-        assert!(
-            marks.iter().all(|(_, dev_reason, dev)| *dev_reason && *dev),
-            "{part}: {marks:?}"
-        );
+        assert!(marks.iter().all(|(_, dev_reason, dev)| *dev_reason && *dev), "{part}: {marks:?}");
         let written = new_grants.len() + marks.len();
         assert!(written > 0, "{part}");
         assert_eq!(answer, json!({ "written": written }), "{part}");
@@ -870,11 +729,7 @@ async fn r1300000_each_clear_removes_only_what_it_names() {
         );
         if part == "cards" {
             let (status, collection) = api(&app, "GET", "/api/collection", &dev, Value::Null).await;
-            assert_eq!(
-                (status, &collection["entries"]),
-                (200, &json!([])),
-                "{collection}"
-            );
+            assert_eq!((status, &collection["entries"]), (200, &json!([])), "{collection}");
         }
     }
 }
@@ -899,10 +754,7 @@ async fn r1300000_clearing_everything_empties_all_five_and_a_bogus_part_is_no_cl
     );
     let marks = new_marks(&ledger_before, &ledger(&app, DEV).await);
     for table in ["jlore", "counters", "tracks", "cosmetics"] {
-        assert!(
-            marks.iter().any(|(written, _, _)| *written == table),
-            "{table}: {marks:?}"
-        );
+        assert!(marks.iter().any(|(written, _, _)| *written == table), "{table}: {marks:?}");
     }
     assert!(marks.iter().all(|(_, dev_reason, dev)| *dev_reason && *dev));
     // Its tracks are back at their start: the first level, no XP, nothing paid (§14.7).
@@ -953,11 +805,7 @@ async fn held(app: &App, profile_id: &str, item: InventoryItem, key: &str) -> i6
     let mut tx = app.db.begin(Some(profile_id)).await.expect("begin");
     let inventory = tx.economy_inventory_get(profile_id).await.expect("the inventory");
     tx.commit().await.expect("commit");
-    inventory
-        .iter()
-        .filter(|entry| entry.item == item && entry.key == key)
-        .map(|entry| entry.count)
-        .sum()
+    inventory.iter().filter(|entry| entry.item == item && entry.key == key).map(|entry| entry.count).sum()
 }
 
 async fn counter_of(app: &App, profile_id: &str, counter: Counter) -> i64 {
@@ -1014,10 +862,7 @@ async fn r1310003_filling_a_bar_pays_its_token_marked_dev() {
     assert_eq!(counter_of(&app, DEV, Counter::CosmeticTokenBar).await, 0);
     let marks = new_marks(&before, &ledger(&app, DEV).await);
     assert_eq!(marks.len(), 4, "{marks:?}");
-    assert!(
-        marks.iter().all(|(_, dev_reason, dev)| *dev_reason && *dev),
-        "{marks:?}"
-    );
+    assert!(marks.iter().all(|(_, dev_reason, dev)| *dev_reason && *dev), "{marks:?}");
 
     let before = ledger(&app, DEV).await;
     let (status, answer) = api(&app, "POST", "/api/dev/bar/bogus", &dev, json!({})).await;
@@ -1055,10 +900,7 @@ async fn r2728000_a_dev_fill_fills_the_cosmetic_bar_to_its_current_step_s_size()
     grant_counter_of(&app, Counter::CosmeticTokenBar, 30).await;
     let answer = ok(&app, "/api/dev/bar/cosmetic", &dev, json!({})).await;
     assert_eq!(answer, json!({ "written": 3 }));
-    assert_eq!(
-        held(&app, DEV, InventoryItem::CosmeticToken, "Legendary").await,
-        1
-    );
+    assert_eq!(held(&app, DEV, InventoryItem::CosmeticToken, "Legendary").await, 1);
     assert_eq!(counter_of(&app, DEV, Counter::CosmeticTokenBar).await, 0);
     assert_eq!(counter_of(&app, DEV, Counter::CosmeticTokenCycle).await, 3);
 

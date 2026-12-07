@@ -77,11 +77,8 @@ pub(super) async fn seed_matches(matches: usize) -> (Arc<App>, Vec<String>) {
                 "status": "active",
                 "inMatchId": match_id,
             }));
-            let deck: Vec<String> = if seat == "p1" {
-                pool[..size].to_vec()
-            } else {
-                pool[size..size * 2].to_vec()
-            };
+            let deck: Vec<String> =
+                if seat == "p1" { pool[..size].to_vec() } else { pool[size..size * 2].to_vec() };
             seats.push(json!({ "profileId": profile_id, "player": seat, "deck": deck }));
         }
         app.matches
@@ -149,9 +146,7 @@ struct Client {
 }
 
 async fn open(port: u16, query: &str, protocols: &[&str]) -> Opened {
-    let mut stream = TcpStream::connect(("127.0.0.1", port))
-        .await
-        .expect("the listener accepts");
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).await.expect("the listener accepts");
     let mut request = format!(
         "GET {WS_PATH}?{query} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
          Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n"
@@ -160,10 +155,7 @@ async fn open(port: u16, query: &str, protocols: &[&str]) -> Opened {
         request.push_str(&format!("Sec-WebSocket-Protocol: {}\r\n", protocols.join(", ")));
     }
     request.push_str("\r\n");
-    stream
-        .write_all(request.as_bytes())
-        .await
-        .expect("the handshake is written");
+    stream.write_all(request.as_bytes()).await.expect("the handshake is written");
 
     let mut head = Vec::new();
     let mut byte = [0u8; 1];
@@ -178,19 +170,13 @@ async fn open(port: u16, query: &str, protocols: &[&str]) -> Opened {
         head.push(byte[0]);
     }
     let text = String::from_utf8_lossy(&head).to_string();
-    let status: u16 = text
-        .split_whitespace()
-        .nth(1)
-        .and_then(|code| code.parse().ok())
-        .unwrap_or(0);
+    let status: u16 = text.split_whitespace().nth(1).and_then(|code| code.parse().ok()).unwrap_or(0);
     if status != 101 {
         return Opened::Refused(status);
     }
     let protocol = text.lines().find_map(|line| {
         let (name, value) = line.split_once(':')?;
-        name.trim()
-            .eq_ignore_ascii_case("sec-websocket-protocol")
-            .then(|| value.trim().to_string())
+        name.trim().eq_ignore_ascii_case("sec-websocket-protocol").then(|| value.trim().to_string())
     });
     Opened::Open(Client { stream, protocol })
 }
@@ -273,10 +259,7 @@ impl Client {
 
     async fn first_view(&mut self) -> Value {
         loop {
-            let message = self
-                .next_message(READ_TIMEOUT)
-                .await
-                .expect("a view frame after the attach");
+            let message = self.next_message(READ_TIMEOUT).await.expect("a view frame after the attach");
             if message["type"] == "view" {
                 return message["view"].clone();
             }
@@ -286,10 +269,8 @@ impl Client {
     /// The next message of `kind`, the others skipped: a hello's reply is several frames.
     async fn next_of_type(&mut self, kind: &str) -> Value {
         loop {
-            let message = self
-                .next_message(READ_TIMEOUT)
-                .await
-                .unwrap_or_else(|| panic!("no `{kind}` frame arrived"));
+            let message =
+                self.next_message(READ_TIMEOUT).await.unwrap_or_else(|| panic!("no `{kind}` frame arrived"));
             if message["type"] == kind {
                 return message;
             }
@@ -432,10 +413,7 @@ mod r1379000_the_credential_on_the_handshake {
     /// the token nowhere in it, then 4401.
     // R1379000, R148, R1115000: sign-in refusals and the renewed token.
     async fn assert_refused_for_its_sign_in(client: &mut Client, token: &str) {
-        let refusal = client
-            .next_message(READ_TIMEOUT)
-            .await
-            .expect("an error frame before the close");
+        let refusal = client.next_message(READ_TIMEOUT).await.expect("an error frame before the close");
         assert_eq!(refusal["type"], "error");
         assert_eq!(refusal["code"], "forbidden");
         assert_eq!(refusal["message"], "sign in first");
@@ -487,9 +465,7 @@ mod r1379000_the_credential_on_the_handshake {
         let _serial = SERIAL.lock().await;
         let (listening, token) = listen().await;
         let address = format!("{}&token={}", query("match-1"), encode_query(&token));
-        let mut client = open(listening.port, &address, &[WS_SUBPROTOCOL, "jackioh.bearer.!!!"])
-            .await
-            .open();
+        let mut client = open(listening.port, &address, &[WS_SUBPROTOCOL, "jackioh.bearer.!!!"]).await.open();
         assert_refused_for_its_sign_in(&mut client, &token).await;
     }
 
@@ -591,16 +567,10 @@ mod a_finished_matchs_seats_may_reopen_its_socket {
         }));
         let mut tx = app.db.begin(None).await.expect("begin");
         tx.matches_create(&row).await.expect("matches_create");
-        tx.matches_append_actions(&[conceded])
-            .await
-            .expect("matches_append_actions");
+        tx.matches_append_actions(&[conceded]).await.expect("matches_append_actions");
         tx.commit().await.expect("commit");
         let mut tokens = tokens.into_iter();
-        (
-            app,
-            tokens.next().expect("seat one's token"),
-            tokens.next().expect("seat two's token"),
-        )
+        (app, tokens.next().expect("seat one's token"), tokens.next().expect("seat two's token"))
     }
 
     async fn serve_finished(app: Arc<App>) -> Listening {
@@ -635,10 +605,7 @@ mod a_finished_matchs_seats_may_reopen_its_socket {
         }));
         let listening = serve_finished(app).await;
         let mut client = open_as(listening.port, "match-reopened", &token).await.open();
-        let refusal = client
-            .next_message(READ_TIMEOUT)
-            .await
-            .expect("an error frame before the close");
+        let refusal = client.next_message(READ_TIMEOUT).await.expect("an error frame before the close");
         assert_eq!(refusal["type"], "error");
         assert_eq!(client.close_code().await, 4403);
     }
@@ -649,10 +616,7 @@ mod a_finished_matchs_seats_may_reopen_its_socket {
         let (app, _p1, p2) = seed_finished_seats(REMATCH_OFFER_TTL_MS + 1).await;
         let listening = serve_finished(Arc::clone(&app)).await;
         let mut client = open_as(listening.port, "match-reopened", &p2).await.open();
-        let refusal = client
-            .next_message(READ_TIMEOUT)
-            .await
-            .expect("an error frame before the close");
+        let refusal = client.next_message(READ_TIMEOUT).await.expect("an error frame before the close");
         assert_eq!(refusal["type"], "error");
         assert_eq!(refusal["message"], "you are not in that match");
         assert_eq!(client.close_code().await, 4403);
@@ -667,10 +631,7 @@ mod a_finished_matchs_seats_may_reopen_its_socket {
         fake(&app).lock().await.tables.match_actions.clear();
         let listening = serve_finished(Arc::clone(&app)).await;
         let mut client = open_as(listening.port, "match-reopened", &p2).await.open();
-        let refusal = client
-            .next_message(READ_TIMEOUT)
-            .await
-            .expect("an error frame before the close");
+        let refusal = client.next_message(READ_TIMEOUT).await.expect("an error frame before the close");
         assert_eq!(refusal["type"], "error");
         assert_eq!(client.close_code().await, 4404);
         assert!(!app.matches.has("match-reopened"));
@@ -730,9 +691,7 @@ mod banned_profiles_are_refused_the_match_socket {
 
     async fn set_status(app: &Arc<App>, profile_id: &str, status: ProfileStatus) {
         let mut tx = app.db.begin(Some(profile_id)).await.expect("a transaction opens");
-        tx.profiles_set_status(profile_id, status)
-            .await
-            .expect("the status is set");
+        tx.profiles_set_status(profile_id, status).await.expect("the status is set");
         tx.commit().await.expect("the transaction commits");
     }
 
@@ -743,10 +702,7 @@ mod banned_profiles_are_refused_the_match_socket {
 
         set_status(&app, "profile-1", ProfileStatus::Banned).await;
         let mut refused = open_as(listening.port, "match-1", &token).await.open();
-        let refusal = refused
-            .next_message(READ_TIMEOUT)
-            .await
-            .expect("an error frame before the close");
+        let refusal = refused.next_message(READ_TIMEOUT).await.expect("an error frame before the close");
         assert_eq!(refusal["type"], "error");
         assert_eq!(refused.close_code().await, 4403);
 
@@ -774,10 +730,7 @@ mod r2478000_upgrades_count_against_the_accounts_budget {
 
         for _ in 0..5 {
             let mut client = open_as(listening.port, "match-1", &tokens[0]).await.open();
-            let refusal = client
-                .next_message(READ_TIMEOUT)
-                .await
-                .expect("an error frame before the close");
+            let refusal = client.next_message(READ_TIMEOUT).await.expect("an error frame before the close");
             assert_eq!(refusal["type"], "error");
             assert_eq!(refusal["code"], "forbidden");
             assert_eq!(refusal["message"], "too many requests; slow down");
@@ -818,9 +771,7 @@ mod the_graceful_shutdown {
     use crate::support::deps::record_logs;
 
     async fn request(port: u16, path: &str) -> TcpStream {
-        let mut stream = TcpStream::connect(("127.0.0.1", port))
-            .await
-            .expect("the listener accepts");
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).await.expect("the listener accepts");
         stream
             .write_all(
                 format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n")
@@ -967,9 +918,7 @@ mod the_graceful_shutdown {
 
         stop.send(()).expect("serve_until waits for the shutdown");
         assert!(
-            tokio::time::timeout(Duration::from_millis(500), &mut server)
-                .await
-                .is_err(),
+            tokio::time::timeout(Duration::from_millis(500), &mut server).await.is_err(),
             "the drain ended while a start ran"
         );
         assert!(logs.named("server.stopped").is_empty());
@@ -1001,10 +950,7 @@ mod r2686000_player_hello_limit {
     }
 
     fn views(messages: &[Value]) -> usize {
-        messages
-            .iter()
-            .filter(|message| message["type"] == "view")
-            .count()
+        messages.iter().filter(|message| message["type"] == "view").count()
     }
 
     #[tokio::test]
@@ -1052,20 +998,13 @@ mod r2686000_player_hello_limit {
         tokio::time::sleep(interval).await;
         client.send_text(&hello()).await;
         client.next_of_type("view").await;
-        assert_eq!(
-            views(&client.messages_until_silent(HELLO_SETTLE).await),
-            0,
-            "one view answers one hello"
-        );
+        assert_eq!(views(&client.messages_until_silent(HELLO_SETTLE).await), 0, "one view answers one hello");
 
         // A reattach is a new socket generation: its first hello is answered at once, however recent
         // the old socket's last answer; the old socket is not closed by the limit.
-        let mut revived = open_when_free(
-            listening.port,
-            &query("match-1"),
-            &[WS_SUBPROTOCOL, &bearer_protocol(&token)],
-        )
-        .await;
+        let mut revived =
+            open_when_free(listening.port, &query("match-1"), &[WS_SUBPROTOCOL, &bearer_protocol(&token)])
+                .await;
         revived.first_view().await;
         revived.messages_until_silent(HELLO_SETTLE).await;
         revived.send_text(&hello()).await;

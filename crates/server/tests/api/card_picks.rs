@@ -60,14 +60,8 @@ async fn put(app: &Arc<App>, bearer: &str, body: Value) -> (u16, Value) {
 }
 
 async fn upload(app: &Arc<App>, bearer: &str, cards: Value) -> (u16, Value) {
-    let (status, _, body) = call(
-        app,
-        "POST",
-        "/api/card-picks/upload",
-        Some(bearer),
-        json!({ "cards": cards }),
-    )
-    .await;
+    let (status, _, body) =
+        call(app, "POST", "/api/card-picks/upload", Some(bearer), json!({ "cards": cards })).await;
     (status, body)
 }
 
@@ -121,16 +115,7 @@ async fn r1834000_routes_are_active_only() {
     let app = test_app().await;
     assert_eq!(get(&app, None).await.0, 401);
     assert_eq!(get(&app, Some(PENDING_TOKEN)).await.0, 403);
-    assert_eq!(
-        put(
-            &app,
-            PENDING_TOKEN,
-            json!({ "cardId": CARD, "foil": "foil-rainbow" })
-        )
-        .await
-        .0,
-        403
-    );
+    assert_eq!(put(&app, PENDING_TOKEN, json!({ "cardId": CARD, "foil": "foil-rainbow" })).await.0, 403);
     assert_eq!(upload(&app, PENDING_TOKEN, json!([])).await.0, 403);
     assert_eq!(get(&app, Some(TOKEN)).await, (200, json!({ "cards": [] })));
 }
@@ -138,36 +123,23 @@ async fn r1834000_routes_are_active_only() {
 #[tokio::test]
 async fn r1834000_a_put_changes_only_the_callers_card_and_only_the_keys_it_names() {
     let app = test_app().await;
-    let (status, body) = put(
-        &app,
-        TOKEN,
-        json!({ "cardId": CARD, "foil": "foil-rainbow", "border": "border-wood" }),
-    )
-    .await;
+    let (status, body) =
+        put(&app, TOKEN, json!({ "cardId": CARD, "foil": "foil-rainbow", "border": "border-wood" })).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(
         body,
         json!({ "cards": [{ "cardId": CARD, "foil": "foil-rainbow", "border": "border-wood" }] })
     );
     // A key left out keeps its pick; `null` clears one.
-    let (status, body) = put(
-        &app,
-        TOKEN,
-        json!({ "cardId": CARD, "finish": "finish-linen", "border": null }),
-    )
-    .await;
+    let (status, body) =
+        put(&app, TOKEN, json!({ "cardId": CARD, "finish": "finish-linen", "border": null })).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(
         body,
         json!({ "cards": [{ "cardId": CARD, "foil": "foil-rainbow", "finish": "finish-linen" }] })
     );
     assert_eq!(get(&app, Some(OTHER_TOKEN)).await, (200, json!({ "cards": [] })));
-    let (status, body) = put(
-        &app,
-        TOKEN,
-        json!({ "cardId": CARD, "foil": null, "finish": null }),
-    )
-    .await;
+    let (status, body) = put(&app, TOKEN, json!({ "cardId": CARD, "foil": null, "finish": null })).await;
     assert_eq!((status, body), (200, json!({ "cards": [] })));
 }
 
@@ -176,55 +148,30 @@ async fn r1834001_refuses_another_kind_and_an_unowned_full_art() {
     let app = test_app().await;
     let profile = profile_id_of(&app, USER).await;
     for (body, message) in [
-        (
-            json!({ "cardId": CARD, "foil": "border-wood" }),
-            "\"foil\" is not a cosmetic id of its kind",
-        ),
+        (json!({ "cardId": CARD, "foil": "border-wood" }), "\"foil\" is not a cosmetic id of its kind"),
         (
             json!({ "cardId": CARD, "finish": "finish-from-the-future" }),
             "\"finish\" is not a cosmetic id of its kind",
         ),
-        (
-            json!({ "cardId": CARD, "border": FULL_ART }),
-            "\"border\" is not a cosmetic id of its kind",
-        ),
-        (
-            json!({ "cardId": PLAIN_CARD, "fullArt": true }),
-            "\"fullArt\" is not a cosmetic id of its kind",
-        ),
-        (
-            json!({ "cardId": CARD, "fullArt": true }),
-            "\"fullArt\" is a cosmetic this account does not own",
-        ),
+        (json!({ "cardId": CARD, "border": FULL_ART }), "\"border\" is not a cosmetic id of its kind"),
+        (json!({ "cardId": PLAIN_CARD, "fullArt": true }), "\"fullArt\" is not a cosmetic id of its kind"),
+        (json!({ "cardId": CARD, "fullArt": true }), "\"fullArt\" is a cosmetic this account does not own"),
     ] {
         assert_eq!(refusal(put(&app, TOKEN, body.clone()).await), message, "{body}");
     }
     let both = json!({ "cardId": CARD, "foil": "foil-rainbow", "fullArt": true });
     refusal(put(&app, TOKEN, both.clone()).await);
     assert_eq!(get(&app, Some(TOKEN)).await, (200, json!({ "cards": [] })));
-    refusal(
-        put(
-            &app,
-            TOKEN,
-            json!({ "cardId": "core-999", "foil": "foil-rainbow" }),
-        )
-        .await,
-    );
+    refusal(put(&app, TOKEN, json!({ "cardId": "core-999", "foil": "foil-rainbow" })).await);
     refusal(put(&app, TOKEN, json!({ "cardId": CARD, "foil": 7 })).await);
 
     own(&app, &profile, CARD, FULL_ART).await;
     let (status, body) = put(&app, TOKEN, both).await;
     assert_eq!(status, 200, "{body}");
-    assert_eq!(
-        body,
-        json!({ "cards": [{ "cardId": CARD, "foil": "foil-rainbow", "fullArt": true }] })
-    );
+    assert_eq!(body, json!({ "cards": [{ "cardId": CARD, "foil": "foil-rainbow", "fullArt": true }] }));
     let (status, body) = put(&app, TOKEN, json!({ "cardId": PLAIN_CARD, "fullArt": false })).await;
     assert_eq!(status, 200, "{body}");
-    assert_eq!(
-        body["cards"][0],
-        json!({ "cardId": PLAIN_CARD, "fullArt": false })
-    );
+    assert_eq!(body["cards"][0], json!({ "cardId": PLAIN_CARD, "fullArt": false }));
 
     // R1833000's foils are no starters: one owned on another card is not owned on this one, and
     // owned here it is taken.
@@ -274,12 +221,7 @@ async fn r1834000_upload_keeps_an_unknown_id_and_never_overwrites() {
     ] });
     assert_eq!(body, expected);
     assert_eq!(get(&app, Some(TOKEN)).await, (200, expected.clone()));
-    let (status, body) = upload(
-        &app,
-        TOKEN,
-        json!([{ "cardId": PLAIN_CARD, "foil": "foil-rainbow" }]),
-    )
-    .await;
+    let (status, body) = upload(&app, TOKEN, json!([{ "cardId": PLAIN_CARD, "foil": "foil-rainbow" }])).await;
     assert_eq!((status, body), (200, expected));
     assert_eq!(get(&app, Some(OTHER_TOKEN)).await, (200, json!({ "cards": [] })));
 }
@@ -295,19 +237,12 @@ async fn r1834000_an_upload_is_checked_for_shape_before_anything_is_stored() {
         json!([{ "cardId": CARD, "fullArt": "yes" }]),
         json!([{ "cardId": CARD, "foil": "x".repeat(41) }]),
     ] {
-        let (status, _, body) = call(
-            &app,
-            "POST",
-            "/api/card-picks/upload",
-            Some(TOKEN),
-            json!({ "cards": cards }),
-        )
-        .await;
+        let (status, _, body) =
+            call(&app, "POST", "/api/card-picks/upload", Some(TOKEN), json!({ "cards": cards })).await;
         assert_eq!(status, 400, "{cards}: {body}");
     }
-    let many: Vec<Value> = (0..=app.catalog.card_ids.len())
-        .map(|_| json!({ "cardId": CARD, "foil": "foil-rainbow" }))
-        .collect();
+    let many: Vec<Value> =
+        (0..=app.catalog.card_ids.len()).map(|_| json!({ "cardId": CARD, "foil": "foil-rainbow" })).collect();
     assert_eq!(upload(&app, TOKEN, Value::Array(many)).await.0, 400);
     assert_eq!(get(&app, Some(TOKEN)).await, (200, json!({ "cards": [] })));
 }
@@ -321,35 +256,17 @@ async fn a_put_and_an_upload_each_take_the_accounts_economy_lock_before_they_rea
     fake(&app).lock().await.on_call = None;
     assert_eq!(status, 200, "{body}");
     let asked = economy_calls(&calls);
-    assert_eq!(
-        asked.first().map(String::as_str),
-        Some("economy.lock"),
-        "{asked:?}"
-    );
-    assert!(
-        asked.iter().any(|method| method == "economy.cardPicks.put"),
-        "{asked:?}"
-    );
+    assert_eq!(asked.first().map(String::as_str), Some("economy.lock"), "{asked:?}");
+    assert!(asked.iter().any(|method| method == "economy.cardPicks.put"), "{asked:?}");
 
     let calls = record_store_calls(&app).await;
-    let (status, body) = upload(
-        &app,
-        TOKEN,
-        json!([{ "cardId": PLAIN_CARD, "border": "border-wood" }]),
-    )
-    .await;
+    let (status, body) =
+        upload(&app, TOKEN, json!([{ "cardId": PLAIN_CARD, "border": "border-wood" }])).await;
     fake(&app).lock().await.on_call = None;
     assert_eq!(status, 200, "{body}");
     let asked = economy_calls(&calls);
-    assert_eq!(
-        asked.first().map(String::as_str),
-        Some("economy.lock"),
-        "{asked:?}"
-    );
-    assert!(
-        asked.iter().any(|method| method == "economy.cardPicks.upload"),
-        "{asked:?}"
-    );
+    assert_eq!(asked.first().map(String::as_str), Some("economy.lock"), "{asked:?}");
+    assert!(asked.iter().any(|method| method == "economy.cardPicks.upload"), "{asked:?}");
 }
 
 const NOT_OWNED: &str = "\"fullArt\" is a cosmetic this account does not own";
@@ -366,10 +283,7 @@ async fn r2655000_r3015005_a_retired_full_art_is_no_pick_and_true_needs_full_art
     // pick.
     for (body, message) in [
         (json!({ "cardId": CARD, "fullArt": signed }), RETIRED),
-        (
-            json!({ "cardId": CARD, "fullArt": "full-art-gary-the-gambler-signed" }),
-            RETIRED,
-        ),
+        (json!({ "cardId": CARD, "fullArt": "full-art-gary-the-gambler-signed" }), RETIRED),
         (
             json!({ "cardId": CARD, "fullArt": "foil-rainbow" }),
             "\"fullArt\" must be a boolean or a full-art id or null",
@@ -380,35 +294,18 @@ async fn r2655000_r3015005_a_retired_full_art_is_no_pick_and_true_needs_full_art
     }
     own(&app, &profile, CARD, FULL_ART).await;
     assert_eq!(
-        refusal(
-            put(
-                &app,
-                TOKEN,
-                json!({ "cardId": CARD, "fullArt": "version-full-art-animated" })
-            )
-            .await
-        ),
+        refusal(put(&app, TOKEN, json!({ "cardId": CARD, "fullArt": "version-full-art-animated" })).await),
         NOT_OWNED
     );
-    assert_eq!(
-        refusal(put(&app, TOKEN, json!({ "cardId": CARD, "fullArt": signed })).await),
-        RETIRED
-    );
+    assert_eq!(refusal(put(&app, TOKEN, json!({ "cardId": CARD, "fullArt": signed })).await), RETIRED);
     let (status, body) = put(&app, TOKEN, json!({ "cardId": CARD, "fullArt": true })).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(body, json!({ "cards": [{ "cardId": CARD, "fullArt": true }] }));
     own(&app, &profile, CARD, signed).await;
-    let (status, body) = put(
-        &app,
-        TOKEN,
-        json!({ "cardId": CARD, "fullArt": "version-full-art-signed" }),
-    )
-    .await;
+    let (status, body) =
+        put(&app, TOKEN, json!({ "cardId": CARD, "fullArt": "version-full-art-signed" })).await;
     assert_eq!(status, 200, "{body}");
-    assert_eq!(
-        body,
-        json!({ "cards": [{ "cardId": CARD, "fullArt": "version-full-art-signed" }] })
-    );
+    assert_eq!(body, json!({ "cards": [{ "cardId": CARD, "fullArt": "version-full-art-signed" }] }));
     assert_eq!(get(&app, Some(TOKEN)).await, (200, body));
     own(&app, &profile, "core-004", "full-art-gary-the-gambler-animated").await;
     let (status, body) = upload(
@@ -440,38 +337,21 @@ async fn r2715000_r3015005_an_animated_art_is_no_pick_and_maps_to_the_default_an
     own(&app, &profile, CARD, FULL_ART).await;
     own(&app, &profile, "core-004", "animated-gary-the-gambler").await;
     for (body, message) in [
-        (
-            json!({ "cardId": CARD, "fullArt": "animated-mr-vanilla" }),
-            RETIRED,
-        ),
-        (
-            json!({ "cardId": CARD, "fullArt": "animated-gary-the-gambler" }),
-            RETIRED,
-        ),
+        (json!({ "cardId": CARD, "fullArt": "animated-mr-vanilla" }), RETIRED),
+        (json!({ "cardId": CARD, "fullArt": "animated-gary-the-gambler" }), RETIRED),
         (
             json!({ "cardId": CARD, "fullArt": "animated-Mr" }),
             "\"fullArt\" must be a boolean or a full-art id or null",
         ),
-        (
-            json!({ "cardId": CARD, "fullArt": "version-animated" }),
-            NOT_OWNED,
-        ),
+        (json!({ "cardId": CARD, "fullArt": "version-animated" }), NOT_OWNED),
     ] {
         assert_eq!(refusal(put(&app, TOKEN, body.clone()).await), message, "{body}");
         assert_eq!(get(&app, Some(TOKEN)).await, (200, nothing.clone()), "{body}");
     }
     own(&app, &profile, CARD, "animated-mr-vanilla").await;
-    let (status, body) = put(
-        &app,
-        TOKEN,
-        json!({ "cardId": CARD, "fullArt": "version-animated" }),
-    )
-    .await;
+    let (status, body) = put(&app, TOKEN, json!({ "cardId": CARD, "fullArt": "version-animated" })).await;
     assert_eq!(status, 200, "{body}");
-    assert_eq!(
-        body,
-        json!({ "cards": [{ "cardId": CARD, "fullArt": "version-animated" }] })
-    );
+    assert_eq!(body, json!({ "cards": [{ "cardId": CARD, "fullArt": "version-animated" }] }));
     assert_eq!(get(&app, Some(TOKEN)).await, (200, body));
     // `true` is Full art's first level, the still Epic's look; an upload keeps an owned Animated art as the
     // level it maps to.
@@ -507,39 +387,17 @@ async fn r2725001_a_pick_not_offered_is_400_and_writes_nothing() {
     let app = test_app().await;
     let profile = profile_id_of(&app, USER).await;
     let nothing = json!({ "cards": [] });
-    for id in [
-        "version-full-art",
-        "version-full-art-animated",
-        "augment-animated",
-    ] {
+    for id in ["version-full-art", "version-full-art-animated", "augment-animated"] {
         own(&app, &profile, BARE, id).await;
     }
     let calls = record_store_calls(&app).await;
     for (body, message) in [
-        (
-            json!({ "cardId": BARE, "fullArt": "version-full-art" }),
-            NOT_OFFERED,
-        ),
-        (
-            json!({ "cardId": BARE, "fullArt": "version-full-art-animated" }),
-            NOT_OFFERED,
-        ),
-        (
-            json!({ "cardId": OFFERED, "fullArt": "version-full-art" }),
-            NOT_OWNED,
-        ),
-        (
-            json!({ "cardId": BARE, "augments": ["augment-animated"] }),
-            AUGMENTS,
-        ),
-        (
-            json!({ "cardId": BARE, "foil": "foil-rainbow", "augments": ["augment-signature"] }),
-            AUGMENTS,
-        ),
-        (
-            json!({ "cardId": OFFERED, "augments": ["augment-sparkles"] }),
-            AUGMENTS,
-        ),
+        (json!({ "cardId": BARE, "fullArt": "version-full-art" }), NOT_OFFERED),
+        (json!({ "cardId": BARE, "fullArt": "version-full-art-animated" }), NOT_OFFERED),
+        (json!({ "cardId": OFFERED, "fullArt": "version-full-art" }), NOT_OWNED),
+        (json!({ "cardId": BARE, "augments": ["augment-animated"] }), AUGMENTS),
+        (json!({ "cardId": BARE, "foil": "foil-rainbow", "augments": ["augment-signature"] }), AUGMENTS),
+        (json!({ "cardId": OFFERED, "augments": ["augment-sparkles"] }), AUGMENTS),
         (
             json!({ "cardId": OFFERED, "augments": "augment-animated" }),
             "\"augments\" must be an array of augment ids or null",
@@ -561,9 +419,7 @@ async fn r2725001_a_pick_not_offered_is_400_and_writes_nothing() {
         assert_eq!(get(&app, Some(TOKEN)).await, (200, nothing.clone()), "{body}");
     }
     assert!(
-        economy_calls(&calls)
-            .iter()
-            .all(|call| call != "economy.cardPicks.put"),
+        economy_calls(&calls).iter().all(|call| call != "economy.cardPicks.put"),
         "{:?}",
         economy_calls(&calls)
     );
@@ -589,58 +445,30 @@ async fn r2725000_r3015005_an_owned_level_round_trips_and_reaches_the_other_seat
     use jackioh_server::loadout::{AccountPicks, freeze_loadout};
     let app = test_app().await;
     let profile = profile_id_of(&app, USER).await;
-    for id in [
-        "version-full-art",
-        "version-full-art-animated",
-        "version-full-art-signed",
-    ] {
+    for id in ["version-full-art", "version-full-art-animated", "version-full-art-signed"] {
         own(&app, &profile, OFFERED, id).await;
     }
-    let (status, body) = put(
-        &app,
-        TOKEN,
-        json!({ "cardId": OFFERED, "fullArt": "version-full-art-signed" }),
-    )
-    .await;
+    let (status, body) =
+        put(&app, TOKEN, json!({ "cardId": OFFERED, "fullArt": "version-full-art-signed" })).await;
     assert_eq!(status, 200, "{body}");
     let written = json!({ "cards": [{ "cardId": OFFERED, "fullArt": "version-full-art-signed" }] });
     assert_eq!(body, written);
     assert_eq!(get(&app, Some(TOKEN)).await, (200, written));
     let (status, body) = put(&app, TOKEN, json!({ "cardId": OFFERED, "fullArt": false })).await;
     assert_eq!(status, 200, "{body}");
-    assert_eq!(
-        body,
-        json!({ "cards": [{ "cardId": OFFERED, "fullArt": false }] })
-    );
+    assert_eq!(body, json!({ "cards": [{ "cardId": OFFERED, "fullArt": false }] }));
     // R1834002, R1834004: what the match freezes is what the other seat, a watcher and a replay are shown:
     // the
     // level, by its id, with no augment.
     let freeze = |owned: &jackioh_server::economy::store::OwnedCosmetics, picks: &[CardPicks]| {
-        freeze_loadout(
-            registry(),
-            owned,
-            &AccountPicks::default(),
-            None,
-            picks,
-            &[OFFERED.to_string()],
-        )
+        freeze_loadout(registry(), owned, &AccountPicks::default(), None, picks, &[OFFERED.to_string()])
     };
-    let (status, _) = put(
-        &app,
-        TOKEN,
-        json!({ "cardId": OFFERED, "fullArt": "version-full-art-animated" }),
-    )
-    .await;
+    let (status, _) =
+        put(&app, TOKEN, json!({ "cardId": OFFERED, "fullArt": "version-full-art-animated" })).await;
     assert_eq!(status, 200);
     let mut tx = app.db.begin(Some(&profile)).await.expect("a store transaction");
-    let owned = tx
-        .economy_cosmetics_get(&profile)
-        .await
-        .expect("economy.cosmetics.get");
-    let picks = tx
-        .economy_card_picks_get(&profile)
-        .await
-        .expect("economy.cardPicks.get");
+    let owned = tx.economy_cosmetics_get(&profile).await.expect("economy.cosmetics.get");
+    let picks = tx.economy_card_picks_get(&profile).await.expect("economy.cardPicks.get");
     tx.commit().await.expect("commit");
     let loadout = freeze(&owned, &picks);
     assert_eq!(
@@ -665,9 +493,7 @@ async fn r2725000_r3015005_an_owned_level_round_trips_and_reaches_the_other_seat
         ..CardPicks::default()
     };
     let mut tx = app.db.begin(Some(&profile)).await.expect("a store transaction");
-    tx.economy_card_picks_put(&profile, &before, app::now_ms())
-        .await
-        .expect("economy.cardPicks.put");
+    tx.economy_card_picks_put(&profile, &before, app::now_ms()).await.expect("economy.cardPicks.put");
     tx.commit().await.expect("commit");
     assert_eq!(
         get(&app, Some(TOKEN)).await,
@@ -681,17 +507,12 @@ async fn r2725000_r3015005_an_owned_level_round_trips_and_reaches_the_other_seat
         )
     );
     assert_eq!(
-        freeze(&owned, &[before])
-            .card(OFFERED)
-            .and_then(|card| card.full_art.clone()),
+        freeze(&owned, &[before]).card(OFFERED).and_then(|card| card.full_art.clone()),
         Some(FullArtPick::Id("version-full-art-signed".to_string()))
     );
     let (status, body) = put(&app, TOKEN, json!({ "cardId": OFFERED, "augments": null })).await;
     assert_eq!(status, 200, "{body}");
-    assert_eq!(
-        body,
-        json!({ "cards": [{ "cardId": OFFERED, "fullArt": "version-full-art" }] })
-    );
+    assert_eq!(body, json!({ "cards": [{ "cardId": OFFERED, "fullArt": "version-full-art" }] }));
 }
 
 #[tokio::test]
@@ -714,35 +535,19 @@ async fn r2949000_r3015005_a_pick_listing_an_augment_is_400_and_writes_nothing()
         assert_eq!(get(&app, Some(TOKEN)).await, (200, nothing.clone()), "{body}");
     }
     assert!(
-        economy_calls(&calls)
-            .iter()
-            .all(|call| call != "economy.cardPicks.put"),
+        economy_calls(&calls).iter().all(|call| call != "economy.cardPicks.put"),
         "{:?}",
         economy_calls(&calls)
     );
     // An empty list clears, so a level written with it passes, and the signed level is a level of its own,
     // which
     // the account does not own.
-    let (status, body) = put(
-        &app,
-        TOKEN,
-        json!({ "cardId": OFFERED, "fullArt": "version-full-art", "augments": [] }),
-    )
-    .await;
+    let (status, body) =
+        put(&app, TOKEN, json!({ "cardId": OFFERED, "fullArt": "version-full-art", "augments": [] })).await;
     assert_eq!(status, 200, "{body}");
+    assert_eq!(body, json!({ "cards": [{ "cardId": OFFERED, "fullArt": "version-full-art" }] }));
     assert_eq!(
-        body,
-        json!({ "cards": [{ "cardId": OFFERED, "fullArt": "version-full-art" }] })
-    );
-    assert_eq!(
-        refusal(
-            put(
-                &app,
-                TOKEN,
-                json!({ "cardId": OFFERED, "fullArt": "version-full-art-signed" })
-            )
-            .await
-        ),
+        refusal(put(&app, TOKEN, json!({ "cardId": OFFERED, "fullArt": "version-full-art-signed" })).await),
         NOT_OWNED
     );
 }
@@ -790,9 +595,7 @@ async fn a_part_s_versions(
         assert_eq!(get(&app, Some(TOKEN)).await, (200, nothing.clone()), "{body}");
     }
     assert!(
-        economy_calls(&calls)
-            .iter()
-            .all(|call| call != "economy.cardPicks.put"),
+        economy_calls(&calls).iter().all(|call| call != "economy.cardPicks.put"),
         "{:?}",
         economy_calls(&calls)
     );
@@ -802,14 +605,7 @@ async fn a_part_s_versions(
         let (status, body) = put(&app, TOKEN, json!({ "cardId": card, "fullArt": id })).await;
         assert_eq!((status, body), (200, worn.clone()), "{id}");
         assert_eq!(
-            refusal(
-                put(
-                    &app,
-                    TOKEN,
-                    json!({ "cardId": card, "augments": ["augment-animated"] })
-                )
-                .await
-            ),
+            refusal(put(&app, TOKEN, json!({ "cardId": card, "augments": ["augment-animated"] })).await),
             AUGMENTS,
             "{id}"
         );
@@ -925,19 +721,11 @@ async fn r2725002_r3015006_a_signed_full_art_owner_picks_full_art_s_signed_level
     // variant's animated level; its Animated art counts as that level on Gary the Gambler.
     own(&app, &profile, CARD, "full-art-mr-vanilla-signed").await;
     own(&app, &profile, "core-004", "animated-gary-the-gambler").await;
-    let (status, body) = put(
-        &app,
-        TOKEN,
-        json!({ "cardId": CARD, "fullArt": "version-full-art-signed" }),
-    )
-    .await;
+    let (status, body) =
+        put(&app, TOKEN, json!({ "cardId": CARD, "fullArt": "version-full-art-signed" })).await;
     assert_eq!(status, 200, "{body}");
-    let (status, body) = put(
-        &app,
-        TOKEN,
-        json!({ "cardId": "core-004", "fullArt": "version-animated" }),
-    )
-    .await;
+    let (status, body) =
+        put(&app, TOKEN, json!({ "cardId": "core-004", "fullArt": "version-animated" })).await;
     assert_eq!(status, 200, "{body}");
     // But the Animated art owns no level of Full art's, and the signed full art owns nothing elsewhere.
     for body in [
@@ -973,18 +761,9 @@ async fn r3015005_a_pick_names_one_owned_offered_level() {
     }
     let nothing = json!({ "cards": [] });
     for (body, message) in [
-        (
-            json!({ "cardId": OFFERED, "fullArt": "version-full-art-signed" }),
-            NOT_OWNED,
-        ),
-        (
-            json!({ "cardId": BARE, "fullArt": "version-full-art-animated" }),
-            NOT_OFFERED,
-        ),
-        (
-            json!({ "cardId": OFFERED, "fullArt": "full-art-mr-vanilla" }),
-            RETIRED,
-        ),
+        (json!({ "cardId": OFFERED, "fullArt": "version-full-art-signed" }), NOT_OWNED),
+        (json!({ "cardId": BARE, "fullArt": "version-full-art-animated" }), NOT_OFFERED),
+        (json!({ "cardId": OFFERED, "fullArt": "full-art-mr-vanilla" }), RETIRED),
         (
             json!({ "cardId": OFFERED, "fullArt": "version-full-art-animated", "augments": ["augment-signature"] }),
             AUGMENTS,
@@ -997,22 +776,12 @@ async fn r3015005_a_pick_names_one_owned_offered_level() {
         assert_eq!(refusal(put(&app, TOKEN, body.clone()).await), message, "{body}");
         assert_eq!(get(&app, Some(TOKEN)).await, (200, nothing.clone()), "{body}");
     }
-    let (status, body) = put(
-        &app,
-        TOKEN,
-        json!({ "cardId": OFFERED, "fullArt": "version-full-art-animated" }),
-    )
-    .await;
+    let (status, body) =
+        put(&app, TOKEN, json!({ "cardId": OFFERED, "fullArt": "version-full-art-animated" })).await;
     assert_eq!(status, 200, "{body}");
     let mut tx = app.db.begin(Some(&profile)).await.expect("a store transaction");
-    let owned = tx
-        .economy_cosmetics_get(&profile)
-        .await
-        .expect("economy.cosmetics.get");
-    let picks = tx
-        .economy_card_picks_get(&profile)
-        .await
-        .expect("economy.cardPicks.get");
+    let owned = tx.economy_cosmetics_get(&profile).await.expect("economy.cosmetics.get");
+    let picks = tx.economy_card_picks_get(&profile).await.expect("economy.cardPicks.get");
     tx.commit().await.expect("commit");
     let loadout = freeze_loadout(
         registry(),
@@ -1054,11 +823,7 @@ async fn r3343000_a_default_look_is_no_pick_and_its_owners_keep_their_rows() {
         json!({ "cardId": LEGENDARY, "fullArt": "version-extended-art" }),
         json!({ "cardId": MYTHIC_FULL_ART_CARD, "fullArt": true }),
     ] {
-        assert_eq!(
-            refusal(put(&app, TOKEN, body.clone()).await),
-            NOT_OFFERED,
-            "{body}"
-        );
+        assert_eq!(refusal(put(&app, TOKEN, body.clone()).await), NOT_OFFERED, "{body}");
         assert_eq!(get(&app, Some(TOKEN)).await, (200, nothing.clone()), "{body}");
     }
     // Their rows stand, and the account reads them as it did (R1313000).
@@ -1080,9 +845,6 @@ async fn r3343000_a_default_look_is_no_pick_and_its_owners_keep_their_rows() {
     own(&app, &profile, MYTHIC, "version-full-art-animated").await;
     let (status, body) = put(&app, TOKEN, animated).await;
     assert_eq!(status, 200, "{body}");
-    assert_eq!(
-        body,
-        json!({ "cards": [{ "cardId": MYTHIC, "fullArt": "version-full-art-animated" }] })
-    );
+    assert_eq!(body, json!({ "cards": [{ "cardId": MYTHIC, "fullArt": "version-full-art-animated" }] }));
     assert_eq!(get(&app, Some(TOKEN)).await, (200, body));
 }

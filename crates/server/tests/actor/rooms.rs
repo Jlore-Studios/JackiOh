@@ -83,20 +83,14 @@ async fn save_deck(app: &Arc<App>, profile_id: &str, id: &str, cards: &[String],
 
 /// So the real validator's L5 passes.
 async fn own_everything(app: &Arc<App>, profile_id: &str) {
-    let rows: Vec<Value> = playable()
-        .iter()
-        .map(|id| json!({ "cardId": id, "quantity": 1 }))
-        .collect();
+    let rows: Vec<Value> = playable().iter().map(|id| json!({ "cardId": id, "quantity": 1 })).collect();
     let entries: Vec<CollectionEntry> = from(Value::Array(rows));
     store!(app, t => t.collection_upsert_quantities(profile_id, &entries).await.expect("collection.upsertQuantities"));
 }
 
 async fn player(app: &Arc<App>, profile_id: &str, user_id: &str, email: &str) -> String {
     let token = add_user(app, user_id, email, true);
-    fake(app)
-        .lock()
-        .await
-        .seed_profile(json!({ "id": profile_id, "userId": user_id, "status": "active" }));
+    fake(app).lock().await.seed_profile(json!({ "id": profile_id, "userId": user_id, "status": "active" }));
     own_everything(app, profile_id).await;
     token
 }
@@ -109,12 +103,7 @@ struct Harness {
 }
 
 async fn harness(e2e: bool) -> Harness {
-    let app = test_app_with(TestAppOptions {
-        e2e,
-        skip_fixtures: true,
-        ..TestAppOptions::default()
-    })
-    .await;
+    let app = test_app_with(TestAppOptions { e2e, skip_fixtures: true, ..TestAppOptions::default() }).await;
     let host = player(&app, HOST, "user-host", "host@example.test").await;
     let guest = player(&app, GUEST, "user-guest", "guest@example.test").await;
     save_deck(&app, HOST, &uuid(1), &deck(), "host's deck").await;
@@ -168,14 +157,8 @@ async fn join(app: &Arc<App>, token: &str, code: &str, body: Value) -> (u16, Val
 }
 
 async fn cancel(app: &Arc<App>, token: &str, code: &str) -> (u16, Value) {
-    let (status, _headers, answer) = call(
-        app,
-        "DELETE",
-        &format!("/api/rooms/{code}"),
-        Some(token),
-        Value::Null,
-    )
-    .await;
+    let (status, _headers, answer) =
+        call(app, "DELETE", &format!("/api/rooms/{code}"), Some(token), Value::Null).await;
     (status, answer)
 }
 
@@ -258,13 +241,7 @@ mod r143_the_optional_seed_on_the_room_endpoints {
 
         assert_eq!(status, 400);
         assert_eq!(body["error"]["code"], "bad_request");
-        assert!(
-            body["error"]["message"]
-                .as_str()
-                .unwrap_or_default()
-                .contains("seed"),
-            "{body}"
-        );
+        assert!(body["error"]["message"].as_str().unwrap_or_default().contains("seed"), "{body}");
         // Refused, never ignored.
         assert!(h.rooms().await.is_empty());
     }
@@ -279,13 +256,7 @@ mod r143_the_optional_seed_on_the_room_endpoints {
         let (status, body) = h.join(&code, json!({ "seed": "05-reconnect" })).await;
 
         assert_eq!(status, 400);
-        assert!(
-            body["error"]["message"]
-                .as_str()
-                .unwrap_or_default()
-                .contains("seed"),
-            "{body}"
-        );
+        assert!(body["error"]["message"].as_str().unwrap_or_default().contains("seed"), "{body}");
         assert!(started(&h.app).await.is_empty());
     }
 
@@ -306,22 +277,16 @@ mod r143_the_optional_seed_on_the_room_endpoints {
         let _turn = ROOMS.lock().await;
         let joiner_only = harness(true).await;
         assert_eq!(
-            play_through(&joiner_only, json!({}), json!({ "seed": "from-the-joiner" }))
-                .await
-                .1,
+            play_through(&joiner_only, json!({}), json!({ "seed": "from-the-joiner" })).await.1,
             "from-the-joiner"
         );
 
         // Both: the room came first, so its seed wins.
         let both = harness(true).await;
         assert_eq!(
-            play_through(
-                &both,
-                json!({ "seed": "from-the-host" }),
-                json!({ "seed": "from-the-joiner" })
-            )
-            .await
-            .1,
+            play_through(&both, json!({ "seed": "from-the-host" }), json!({ "seed": "from-the-joiner" }))
+                .await
+                .1,
             "from-the-host"
         );
         assert_eq!(e2e_room_seed_count() as i64, 0);
@@ -363,10 +328,7 @@ mod r143_the_optional_seed_on_the_room_endpoints {
         let code = live["code"].as_str().expect("a code").to_string();
         let (status, joined) = h.join(&code, json!({})).await;
         assert_eq!(status, 200, "{joined}");
-        assert_eq!(
-            started(&h.app).await.pop().expect("a started match")["seed"],
-            "the-live-one"
-        );
+        assert_eq!(started(&h.app).await.pop().expect("a started match")["seed"], "the-live-one");
     }
 }
 
@@ -403,10 +365,7 @@ mod r149_the_bounded_room_code_mint {
         assert_eq!(status, 503);
         assert_eq!(body["error"]["code"], "unavailable");
         assert!(
-            body["error"]["message"]
-                .as_str()
-                .unwrap_or_default()
-                .contains("could not allocate a room code"),
+            body["error"]["message"].as_str().unwrap_or_default().contains("could not allocate a room code"),
             "{body}"
         );
         // Loud: an exhausted code space is an operator's problem, not a retry loop.
@@ -444,12 +403,7 @@ mod the_hosts_deck_is_frozen_into_the_room {
         let app = test_app().await;
         let host = player(&app, HOST, "user-host", "host@example.test").await;
         let guest = player(&app, GUEST, "user-guest", "guest@example.test").await;
-        Freeze {
-            app,
-            host,
-            guest,
-            decks: decks_of(),
-        }
+        Freeze { app, host, guest, decks: decks_of() }
     }
 
     async fn save(h: &Freeze, token: &str, deck_id: &str, cards: &[String]) -> u16 {
@@ -466,10 +420,7 @@ mod the_hosts_deck_is_frozen_into_the_room {
 
     async fn deck_in_match_for(h: &Freeze, profile_id: &str) -> Option<Value> {
         let row = started(&h.app).await.pop()?;
-        let seat = row["players"]
-            .as_array()?
-            .iter()
-            .position(|player| player == profile_id)?;
+        let seat = row["players"].as_array()?.iter().position(|player| player == profile_id)?;
         Some(row["decks"][seat].clone())
     }
 
@@ -501,13 +452,8 @@ mod the_hosts_deck_is_frozen_into_the_room {
         let rooms = table(&h.app, |data| json!(data.tables.rooms)).await;
         assert_eq!(rooms.last().expect("the room")["hostDeck"], json!(a));
 
-        let (status, joined) = join(
-            &h.app,
-            &h.guest,
-            &code,
-            json!({ "mode": "bo1", "deckId": guest_deck() }),
-        )
-        .await;
+        let (status, joined) =
+            join(&h.app, &h.guest, &code, json!({ "mode": "bo1", "deckId": guest_deck() })).await;
         assert_eq!(status, 200, "{joined}");
 
         assert_eq!(deck_in_match_for(&h, HOST).await, Some(json!(a)));
@@ -532,13 +478,8 @@ mod the_hosts_deck_is_frozen_into_the_room {
         let rooms = table(&h.app, |data| json!(data.tables.rooms)).await;
         assert_eq!(rooms.last().expect("the room")["hostDeck"], json!(c));
 
-        let (status, _) = join(
-            &h.app,
-            &h.guest,
-            &code,
-            json!({ "mode": "bo1", "deckId": guest_deck() }),
-        )
-        .await;
+        let (status, _) =
+            join(&h.app, &h.guest, &code, json!({ "mode": "bo1", "deckId": guest_deck() })).await;
         assert_eq!(status, 200);
         assert_eq!(deck_in_match_for(&h, HOST).await, Some(json!(c)));
     }
@@ -552,14 +493,7 @@ mod r264_rooms_carry_a_mode {
     pub(super) async fn save_trio(app: &Arc<App>, profile_id: &str, base: u32) -> String {
         let ids = [uuid(base), uuid(base + 1), uuid(base + 2)];
         for (index, id) in ids.iter().enumerate() {
-            save_deck(
-                app,
-                profile_id,
-                id,
-                &deck_at(index),
-                &format!("{profile_id} {}", index + 1),
-            )
-            .await;
+            save_deck(app, profile_id, id, &deck_at(index), &format!("{profile_id} {}", index + 1)).await;
         }
         let trio_id = uuid(base + 3);
         let outcome = store!(app, t => t
@@ -596,10 +530,7 @@ mod r264_rooms_carry_a_mode {
         let h = harness(false).await;
         let (_, body) = create(&h.app, &h.host, json!({ "mode": "bo1", "deckId": uuid(1) })).await;
         let room = h.rooms().await.remove(0);
-        assert_eq!(
-            body,
-            json!({ "code": room["code"], "expiresAt": room["expiresAt"], "mode": "bo1" })
-        );
+        assert_eq!(body, json!({ "code": room["code"], "expiresAt": room["expiresAt"], "mode": "bo1" }));
         assert_eq!(room["mode"], "bo1");
         assert_eq!(room["hostDeck"], json!(deck()));
         assert_eq!(room["hostTrio"], Value::Null);
@@ -612,17 +543,11 @@ mod r264_rooms_carry_a_mode {
         let host_trio = save_trio(&h.app, HOST, 20).await;
         let code = create_in(&h, json!({ "mode": "bo3", "trioId": host_trio })).await;
 
-        for body in [
-            json!({ "mode": "bo1", "deckId": uuid(2) }),
-            json!({ "mode": "random" }),
-        ] {
+        for body in [json!({ "mode": "bo1", "deckId": uuid(2) }), json!({ "mode": "random" })] {
             let (status, refused) = join_with(&h, &code, body).await;
             assert_eq!(status, 409);
             assert_eq!(refused["error"]["code"], "conflict");
-            assert_eq!(
-                refused["error"]["message"],
-                "This room plays Conquest: pick one of your trios."
-            );
+            assert_eq!(refused["error"]["message"], "This room plays Conquest: pick one of your trios.");
             assert_eq!(refused["error"]["details"], json!({ "mode": "bo3" }));
         }
         // Refused before any claim: the room stays open.
@@ -641,11 +566,7 @@ mod r264_rooms_carry_a_mode {
         let h = harness(true).await;
         let host_trio = save_trio(&h.app, HOST, 20).await;
         let guest_trio = save_trio(&h.app, GUEST, 30).await;
-        let code = create_in(
-            &h,
-            json!({ "mode": "bo3", "trioId": host_trio, "seed": "room-series" }),
-        )
-        .await;
+        let code = create_in(&h, json!({ "mode": "bo3", "trioId": host_trio, "seed": "room-series" })).await;
         let room = h.rooms().await.remove(0);
         assert_eq!(room["mode"], "bo3");
         assert_eq!(room["hostDeck"], json!([]));
@@ -671,10 +592,7 @@ mod r264_rooms_carry_a_mode {
         let sides = series["sides"].as_array().cloned().unwrap_or_default();
         let (first, second) = if host_is_p1 { (HOST, GUEST) } else { (GUEST, HOST) };
         assert_eq!(
-            sides
-                .iter()
-                .map(|side| side["profileId"].clone())
-                .collect::<Vec<_>>(),
+            sides.iter().map(|side| side["profileId"].clone()).collect::<Vec<_>>(),
             vec![json!(first), json!(second)]
         );
         if host_is_p1 {
@@ -771,11 +689,8 @@ mod r264_rooms_carry_a_mode {
         let newest = Some(newest_shipped_set());
         // R1989000: the host's lean rides the host's seat.
         let host_is_p1 = seat_coin_p1_first(&seed);
-        let (host_stream, guest_stream) = if host_is_p1 {
-            ("p1-deck", "p2-deck")
-        } else {
-            ("p2-deck", "p1-deck")
-        };
+        let (host_stream, guest_stream) =
+            if host_is_p1 { ("p1-deck", "p2-deck") } else { ("p2-deck", "p1-deck") };
         let host_deck = json!(deal_random_deck(&format!("{seed}:{host_stream}"), newest));
         let guest_deck = json!(deal_random_deck(&format!("{seed}:{guest_stream}"), None));
         let (p1_deck, p2_deck) = if host_is_p1 {
@@ -785,11 +700,7 @@ mod r264_rooms_carry_a_mode {
         };
         assert_eq!(row["decks"], json!([p1_deck, p2_deck]));
         let host_seat = usize::from(!host_is_p1);
-        assert!(
-            newest_in(&row["decks"][host_seat]) >= lean_floor(),
-            "{}",
-            row["decks"][host_seat]
-        );
+        assert!(newest_in(&row["decks"][host_seat]) >= lean_floor(), "{}", row["decks"][host_seat]);
     }
 
     #[tokio::test]
@@ -806,11 +717,8 @@ mod r264_rooms_carry_a_mode {
         let newest = Some(newest_shipped_set());
         // R1989000: the joiner's lean rides the joiner's seat.
         let guest_is_p1 = !seat_coin_p1_first(&seed);
-        let (guest_stream, host_stream) = if guest_is_p1 {
-            ("p1-deck", "p2-deck")
-        } else {
-            ("p2-deck", "p1-deck")
-        };
+        let (guest_stream, host_stream) =
+            if guest_is_p1 { ("p1-deck", "p2-deck") } else { ("p2-deck", "p1-deck") };
         let guest_deck = json!(deal_random_deck(&format!("{seed}:{guest_stream}"), newest));
         let host_deck = json!(deal_random_deck(&format!("{seed}:{host_stream}"), None));
         let (p1_deck, p2_deck) = if guest_is_p1 {
@@ -820,11 +728,7 @@ mod r264_rooms_carry_a_mode {
         };
         assert_eq!(row["decks"], json!([p1_deck, p2_deck]));
         let guest_seat = usize::from(!guest_is_p1);
-        assert!(
-            newest_in(&row["decks"][guest_seat]) >= lean_floor(),
-            "{}",
-            row["decks"][guest_seat]
-        );
+        assert!(newest_in(&row["decks"][guest_seat]) >= lean_floor(), "{}", row["decks"][guest_seat]);
         // Without the lean the same seed deals the joiner another deck.
         assert_ne!(
             row["decks"][guest_seat],
@@ -859,24 +763,12 @@ mod r264_rooms_carry_a_mode {
         let seed = row["seed"].as_str().unwrap_or_default().to_string();
         // R1989000: each seat's deal leans on its own player's set.
         let host_is_p1 = seat_coin_p1_first(&seed);
-        let (host_stream, guest_stream) = if host_is_p1 {
-            ("p1-deck", "p2-deck")
-        } else {
-            ("p2-deck", "p1-deck")
-        };
-        let host_deck = json!(deal_random_deck(
-            &format!("{seed}:{host_stream}"),
-            Some(SetName::Core)
-        ));
-        let guest_deck = json!(deal_random_deck(
-            &format!("{seed}:{guest_stream}"),
-            Some(SetName::ClassicPlus)
-        ));
-        let (p1_deck, p2_deck) = if host_is_p1 {
-            (host_deck, guest_deck)
-        } else {
-            (guest_deck, host_deck)
-        };
+        let (host_stream, guest_stream) =
+            if host_is_p1 { ("p1-deck", "p2-deck") } else { ("p2-deck", "p1-deck") };
+        let host_deck = json!(deal_random_deck(&format!("{seed}:{host_stream}"), Some(SetName::Core)));
+        let guest_deck =
+            json!(deal_random_deck(&format!("{seed}:{guest_stream}"), Some(SetName::ClassicPlus)));
+        let (p1_deck, p2_deck) = if host_is_p1 { (host_deck, guest_deck) } else { (guest_deck, host_deck) };
         assert_eq!(row["decks"], json!([p1_deck, p2_deck]));
     }
 
@@ -920,9 +812,7 @@ mod r264_rooms_carry_a_mode {
         }));
         store!(h.app, t => t.series_create(&series).await.expect("series.create"));
         // R1523000: reread as a restart does.
-        jackioh_server::seats::hydrate(&h.app)
-            .await
-            .expect("the ledger reads the store");
+        jackioh_server::seats::hydrate(&h.app).await.expect("the ledger reads the store");
 
         let (status, body) = h.join(&code, json!({})).await;
         assert_eq!(status, 409);
@@ -945,13 +835,8 @@ mod r264_rooms_carry_a_mode {
         save_deck(&h.app, "third", &uuid(90), &deck(), "third's deck").await;
 
         // The guest queues for Best of 1, then takes a Best-of-3 challenge.
-        let (status, queued) = post(
-            &h.app,
-            &h.guest,
-            "/api/queue",
-            Some(json!({ "mode": "bo1", "deckId": uuid(2) })),
-        )
-        .await;
+        let (status, queued) =
+            post(&h.app, &h.guest, "/api/queue", Some(json!({ "mode": "bo1", "deckId": uuid(2) }))).await;
         assert_eq!(status, 200, "{queued}");
         let host_trio = save_trio(&h.app, HOST, 20).await;
         let guest_trio = save_trio(&h.app, GUEST, 30).await;
@@ -961,23 +846,13 @@ mod r264_rooms_carry_a_mode {
         let series_id = joined["seriesId"].as_str().expect("a series id").to_string();
 
         // The guest forfeits at the pick, before game 1.
-        let (status, forfeited) = post(
-            &h.app,
-            &h.guest,
-            &format!("/api/series/{series_id}/forfeit"),
-            None,
-        )
-        .await;
+        let (status, forfeited) =
+            post(&h.app, &h.guest, &format!("/api/series/{series_id}/forfeit"), None).await;
         assert_eq!(status, 200, "{forfeited}");
 
         // The guest's old ticket must not pair with a new Best-of-1 queuer.
-        let (status, other) = post(
-            &h.app,
-            &third,
-            "/api/queue",
-            Some(json!({ "mode": "bo1", "deckId": uuid(90) })),
-        )
-        .await;
+        let (status, other) =
+            post(&h.app, &third, "/api/queue", Some(json!({ "mode": "bo1", "deckId": uuid(90) }))).await;
         assert_eq!(status, 200, "{other}");
         assert_eq!(other["status"], "open");
         assert_eq!(other["matchId"], Value::Null);
@@ -996,9 +871,7 @@ mod r264_rooms_carry_a_mode {
         let code = create_in(&h, json!({ "mode": "bo1", "deckId": uuid(1) })).await;
         store!(h.app, t => t.profiles_set_in_match(HOST, Some("elsewhere")).await.expect("profiles.setInMatch"));
         // R1523000: reread as a restart does.
-        jackioh_server::seats::hydrate(&h.app)
-            .await
-            .expect("the ledger reads the store");
+        jackioh_server::seats::hydrate(&h.app).await.expect("the ledger reads the store");
 
         let (status, refused) = h.join(&code, json!({})).await;
         assert_eq!(status, 409);
@@ -1008,9 +881,7 @@ mod r264_rooms_carry_a_mode {
 
         // The control: a free host's join goes through.
         store!(h.app, t => t.profiles_set_in_match(HOST, None).await.expect("profiles.setInMatch"));
-        jackioh_server::seats::hydrate(&h.app)
-            .await
-            .expect("the ledger reads the store");
+        jackioh_server::seats::hydrate(&h.app).await.expect("the ledger reads the store");
         assert_eq!(h.join(&code, json!({})).await.0, 200);
     }
 }
@@ -1023,9 +894,7 @@ mod r642_the_portraits_on_a_rooms_match {
     async fn r642_deals_an_all_random_rooms_portraits_from_the_seed_seat_by_seat_like_the_decks() {
         let _turn = ROOMS.lock().await;
         let h = harness(true).await;
-        let (status, created) = h
-            .create(json!({ "mode": "random", "seed": "room-portraits" }))
-            .await;
+        let (status, created) = h.create(json!({ "mode": "random", "seed": "room-portraits" })).await;
         assert_eq!(status, 200, "{created}");
         let code = created["code"].as_str().expect("a code").to_string();
 
@@ -1090,11 +959,8 @@ mod r642_the_portraits_on_a_rooms_match {
         // The host's seat has the frozen one, not "timmy"; the guest's what the join froze.
         let row = started(&h.app).await.remove(0);
         let seed = row["seed"].as_str().unwrap_or_default().to_string();
-        let (first_portrait, second_portrait) = if seat_coin_p1_first(&seed) {
-            ("gary", "shredder")
-        } else {
-            ("shredder", "gary")
-        };
+        let (first_portrait, second_portrait) =
+            if seat_coin_p1_first(&seed) { ("gary", "shredder") } else { ("shredder", "gary") };
         assert_eq!(row["portraits"], json!([first_portrait, second_portrait]));
     }
 
@@ -1106,10 +972,7 @@ mod r642_the_portraits_on_a_rooms_match {
         play_through(&h, json!({}), json!({})).await;
 
         assert_eq!(h.rooms().await[0]["hostPortrait"], Value::Null);
-        assert_eq!(
-            started(&h.app).await.remove(0)["portraits"],
-            json!([DEFAULT_PORTRAIT, DEFAULT_PORTRAIT])
-        );
+        assert_eq!(started(&h.app).await.remove(0)["portraits"], json!([DEFAULT_PORTRAIT, DEFAULT_PORTRAIT]));
     }
 }
 
@@ -1144,30 +1007,11 @@ mod r1834002_the_loadouts_on_a_rooms_match {
                 if let (Some(body), Some(slots)) = (body.as_object_mut(), slots.as_object()) {
                     body.extend(slots.clone());
                 }
-                call(
-                    &app,
-                    "PUT",
-                    &format!("/api/decks/{deck_id}"),
-                    Some(token.as_str()),
-                    body,
-                )
-                .await
-                .0
+                call(&app, "PUT", &format!("/api/decks/{deck_id}"), Some(token.as_str()), body).await.0
             }
         };
-        assert_eq!(
-            put_deck(h.host.clone(), uuid(1), json!({ "tableCosmetic": "table-felt" })).await,
-            200
-        );
-        assert_eq!(
-            put_deck(
-                h.guest.clone(),
-                uuid(2),
-                json!({ "fieldCosmetic": "field-embers" })
-            )
-            .await,
-            200
-        );
+        assert_eq!(put_deck(h.host.clone(), uuid(1), json!({ "tableCosmetic": "table-felt" })).await, 200);
+        assert_eq!(put_deck(h.guest.clone(), uuid(2), json!({ "fieldCosmetic": "field-embers" })).await, 200);
         // The guest's account picks a card back its deck leaves to it.
         let (status, _, body) = call(
             &h.app,
@@ -1182,19 +1026,10 @@ mod r1834002_the_loadouts_on_a_rooms_match {
         let (status, created) = h.create(json!({ "mode": "bo1", "deckId": uuid(1) })).await;
         assert_eq!(status, 200, "{created}");
         let code = created["code"].as_str().expect("a code").to_string();
-        assert_eq!(
-            h.rooms().await[0]["hostDeckSlots"],
-            json!({ "table": "table-felt" })
-        );
+        assert_eq!(h.rooms().await[0]["hostDeckSlots"], json!({ "table": "table-felt" }));
         // A re-save while the room waits misses it.
-        assert_eq!(
-            put_deck(h.host.clone(), uuid(1), json!({ "tableCosmetic": "table-wood" })).await,
-            200
-        );
-        assert_eq!(
-            h.rooms().await[0]["hostDeckSlots"],
-            json!({ "table": "table-felt" })
-        );
+        assert_eq!(put_deck(h.host.clone(), uuid(1), json!({ "tableCosmetic": "table-wood" })).await, 200);
+        assert_eq!(h.rooms().await[0]["hostDeckSlots"], json!({ "table": "table-felt" }));
 
         let (status, joined) = h.join(&code, json!({ "mode": "bo1", "deckId": uuid(2) })).await;
         assert_eq!(status, 200, "{joined}");
@@ -1297,12 +1132,7 @@ mod r890000_a_match_seat_is_claimed_atomically {
         assert_eq!(status, 200, "{joined}");
         assert_eq!(
             sample.lock().expect("the sample").clone(),
-            Some(LoadSample {
-                open_tickets: 0,
-                flagged: 0,
-                seated: 0,
-                claimed_rooms: 0,
-            }),
+            Some(LoadSample { open_tickets: 0, flagged: 0, seated: 0, claimed_rooms: 0 }),
             "at the load's first read the room is open, nobody is flagged or seated",
         );
         let match_id = joined["matchId"].as_str().expect("a match id").to_string();
@@ -1395,10 +1225,7 @@ mod r1075000_a_host_cancels_and_finds_their_room {
         let _turn = ROOMS.lock().await;
         let h = harness(false).await;
         let code = host_room(&h).await;
-        assert_eq!(
-            cancel(&h.app, &h.host, &code).await.1,
-            json!({ "cancelled": true })
-        );
+        assert_eq!(cancel(&h.app, &h.host, &code).await.1, json!({ "cancelled": true }));
 
         let (status, again) = cancel(&h.app, &h.host, &code).await;
         assert_eq!((status, again), (200, json!({ "cancelled": false })));
@@ -1416,25 +1243,12 @@ mod r1075000_a_host_cancels_and_finds_their_room {
         let (status, refused) = cancel(&h.app, &h.host, "%00").await;
         assert_eq!(status, 404, "{refused}");
         assert_eq!(refused["error"]["code"], "not_found");
-        assert!(
-            !calls
-                .lock()
-                .expect("call log")
-                .iter()
-                .any(|call| call == "rooms.get"),
-            "the room was read"
-        );
+        assert!(!calls.lock().expect("call log").iter().any(|call| call == "rooms.get"), "the room was read");
         assert_eq!(h.app.route_health.failing_routes(), 0);
 
         let (status, unknown) = cancel(&h.app, &h.host, "ZZZ%39%39%39").await;
         assert_eq!((status, unknown), (200, json!({ "cancelled": false })));
-        assert!(
-            calls
-                .lock()
-                .expect("call log")
-                .iter()
-                .any(|call| call == "rooms.get")
-        );
+        assert!(calls.lock().expect("call log").iter().any(|call| call == "rooms.get"));
     }
 
     #[tokio::test]
@@ -1477,10 +1291,7 @@ mod r1075000_a_host_cancels_and_finds_their_room {
         host_room(&h).await;
         assert_eq!(h.create(json!({})).await.0, 409);
 
-        assert_eq!(
-            cancel(&h.app, &h.host, &first).await.1,
-            json!({ "cancelled": true })
-        );
+        assert_eq!(cancel(&h.app, &h.host, &first).await.1, json!({ "cancelled": true }));
 
         let (status, created) = h.create(json!({})).await;
         assert_eq!(status, 200, "{created}");
@@ -1495,10 +1306,7 @@ mod r1075000_a_host_cancels_and_finds_their_room {
         let code = created["code"].as_str().expect("a code").to_string();
         assert_eq!(e2e_room_seed_count() as i64, 1);
 
-        assert_eq!(
-            cancel(&h.app, &h.host, &code).await.1,
-            json!({ "cancelled": true })
-        );
+        assert_eq!(cancel(&h.app, &h.host, &code).await.1, json!({ "cancelled": true }));
 
         assert_eq!(e2e_room_seed_count() as i64, 0);
     }
@@ -1610,10 +1418,7 @@ mod r1989000_the_seed_coin_seats_the_room {
             assert_eq!(again["players"], json!([first, second]), "seed {seed} again");
             assert_eq!(again_joined["seat"], joiner_seat, "seed {seed} again");
         }
-        assert!(
-            seen_host_first && seen_guest_first,
-            "the fixed set must deal both seat orders"
-        );
+        assert!(seen_host_first && seen_guest_first, "the fixed set must deal both seat orders");
         assert_eq!(e2e_room_seed_count() as i64, 0);
     }
 
@@ -1625,17 +1430,10 @@ mod r1989000_the_seed_coin_seats_the_room {
             let h = harness(true).await;
             let host_pin = if seat_coin_p1_first(seed) { "p2" } else { "p1" };
             let joiner_pin = if host_pin == "p1" { "p2" } else { "p1" };
-            let (joined, row) = played(
-                &h,
-                json!({ "seed": seed, "seat": host_pin }),
-                json!({ "seat": joiner_pin }),
-            )
-            .await;
-            let (first, second, joiner_seat) = if host_pin == "p1" {
-                (HOST, GUEST, "p2")
-            } else {
-                (GUEST, HOST, "p1")
-            };
+            let (joined, row) =
+                played(&h, json!({ "seed": seed, "seat": host_pin }), json!({ "seat": joiner_pin })).await;
+            let (first, second, joiner_seat) =
+                if host_pin == "p1" { (HOST, GUEST, "p2") } else { (GUEST, HOST, "p1") };
             assert_eq!(row["players"], json!([first, second]), "seed {seed}");
             assert_eq!(joined["seat"], joiner_seat, "seed {seed}");
         }
@@ -1669,13 +1467,7 @@ mod r1989000_the_seed_coin_seats_the_room {
         let h = harness(false).await;
         let (status, refused) = h.create(json!({ "seat": "p1" })).await;
         assert_eq!(status, 400, "{refused}");
-        assert!(
-            refused["error"]["message"]
-                .as_str()
-                .unwrap_or_default()
-                .contains("seat"),
-            "{refused}"
-        );
+        assert!(refused["error"]["message"].as_str().unwrap_or_default().contains("seat"), "{refused}");
         assert!(h.rooms().await.is_empty());
 
         let code = {
@@ -1685,13 +1477,7 @@ mod r1989000_the_seed_coin_seats_the_room {
         };
         let (status, refused) = h.join(&code, json!({ "seat": "p1" })).await;
         assert_eq!(status, 400, "{refused}");
-        assert!(
-            refused["error"]["message"]
-                .as_str()
-                .unwrap_or_default()
-                .contains("seat"),
-            "{refused}"
-        );
+        assert!(refused["error"]["message"].as_str().unwrap_or_default().contains("seat"), "{refused}");
         assert!(started(&h.app).await.is_empty());
         assert_eq!(e2e_room_seed_count() as i64, 0);
     }
@@ -1727,11 +1513,7 @@ mod r5352000_a_join_outlives_its_request {
             // The claim's own transaction fences first.
             if called == "seats.fence" && fences.fetch_add(1, Ordering::SeqCst) == 1 {
                 entered_tx.send(()).ok();
-                release_rx
-                    .lock()
-                    .unwrap_or_else(|poisoned| poisoned.into_inner())
-                    .recv_timeout(STUCK)
-                    .ok();
+                release_rx.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).recv_timeout(STUCK).ok();
                 if fail {
                     return Err(StoreError::Other("the database hiccuped".to_string()));
                 }
@@ -1746,9 +1528,7 @@ mod r5352000_a_join_outlives_its_request {
         request.abort();
         assert!(request.await.is_err(), "the request was not cut off");
         release.send(()).expect("the join waits on the test");
-        tokio::time::timeout(STUCK, all_started(&h.app))
-            .await
-            .expect("the join ran to its end");
+        tokio::time::timeout(STUCK, all_started(&h.app)).await.expect("the join ran to its end");
         fake_lock(&h.app).await.on_call = None;
         code
     }
@@ -1811,13 +1591,7 @@ mod r5352000_a_join_outlives_its_request {
         assert_eq!(series.len(), 1, "{series:?}");
         let id = series[0]["id"].as_str().expect("a series id").to_string();
         for who in [HOST, GUEST] {
-            assert_eq!(
-                h.app.seats.of(who),
-                Some(Seat::Series {
-                    id: id.clone(),
-                    game: None
-                })
-            );
+            assert_eq!(h.app.seats.of(who), Some(Seat::Series { id: id.clone(), game: None }));
         }
     }
 }

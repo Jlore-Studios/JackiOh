@@ -14,25 +14,18 @@ fn password() -> String {
 }
 
 fn source(pairs: &[(&str, &str)]) -> IndexMap<String, String> {
-    pairs
-        .iter()
-        .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
-        .collect()
+    pairs.iter().map(|(key, value)| ((*key).to_owned(), (*value).to_owned())).collect()
 }
 
 fn refusal(source: &IndexMap<String, String>, node_env: &str) -> String {
-    seed_accounts_settings(source, SUPABASE_URL, node_env)
-        .expect_err("the gate refuses")
-        .to_string()
+    seed_accounts_settings(source, SUPABASE_URL, node_env).expect_err("the gate refuses").to_string()
 }
 
 #[test]
 fn reads_the_password_from_the_environment_once_the_named_project_matches() {
     let password = password();
-    let source = source(&[
-        (SEED_PROJECT_VAR, "dev-project.supabase.co"),
-        (SEED_PASSWORD_VAR, password.as_str()),
-    ]);
+    let source =
+        source(&[(SEED_PROJECT_VAR, "dev-project.supabase.co"), (SEED_PASSWORD_VAR, password.as_str())]);
     let settings = seed_accounts_settings(&source, SUPABASE_URL, NODE_ENV).expect("the gate opens");
     assert_eq!(settings.password, password);
 }
@@ -49,39 +42,29 @@ fn refuses_without_the_opt_in_and_names_the_host_it_expects() {
 #[test]
 fn refuses_when_the_opt_in_names_a_different_project_than_supabase_url() {
     let password = password();
-    let source = source(&[
-        (SEED_PROJECT_VAR, "prod-project.supabase.co"),
-        (SEED_PASSWORD_VAR, password.as_str()),
-    ]);
+    let source =
+        source(&[(SEED_PROJECT_VAR, "prod-project.supabase.co"), (SEED_PASSWORD_VAR, password.as_str())]);
     assert!(refusal(&source, NODE_ENV).contains("it is \"prod-project.supabase.co\""));
 }
 
 #[test]
 fn refuses_a_missing_or_short_password() {
-    let missing = refusal(
-        &source(&[(SEED_PROJECT_VAR, "dev-project.supabase.co")]),
-        NODE_ENV,
-    );
+    let missing = refusal(&source(&[(SEED_PROJECT_VAR, "dev-project.supabase.co")]), NODE_ENV);
     assert!(missing.lines().any(|line| {
-        line.find("SEED_ACCOUNTS_PASSWORD ")
-            .is_some_and(|at| line[at..].contains("it is not set"))
+        line.find("SEED_ACCOUNTS_PASSWORD ").is_some_and(|at| line[at..].contains("it is not set"))
     }));
 
     let short = "p".repeat(AUTH_PASSWORD_MIN_LENGTH - 1);
-    let source = source(&[
-        (SEED_PROJECT_VAR, "dev-project.supabase.co"),
-        (SEED_PASSWORD_VAR, short.as_str()),
-    ]);
+    let source =
+        source(&[(SEED_PROJECT_VAR, "dev-project.supabase.co"), (SEED_PASSWORD_VAR, short.as_str())]);
     assert!(refusal(&source, NODE_ENV).contains("at least 12 characters"));
 }
 
 #[test]
 fn refuses_under_node_env_production_even_with_the_opt_in() {
     let password = password();
-    let source = source(&[
-        (SEED_PROJECT_VAR, "dev-project.supabase.co"),
-        (SEED_PASSWORD_VAR, password.as_str()),
-    ]);
+    let source =
+        source(&[(SEED_PROJECT_VAR, "dev-project.supabase.co"), (SEED_PASSWORD_VAR, password.as_str())]);
     assert!(refusal(&source, "production").contains("NODE_ENV is production"));
 }
 

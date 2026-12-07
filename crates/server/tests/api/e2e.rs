@@ -52,31 +52,17 @@ fn grant_catalog() -> FakeCatalog {
 }
 
 fn starters() -> Vec<&'static str> {
-    let starters: Vec<&str> = PLAYABLE
-        .into_iter()
-        .filter(|id| STARTER_CARDS.contains(id))
-        .collect();
-    assert!(
-        !starters.is_empty() && starters.len() < PLAYABLE.len(),
-        "{starters:?}"
-    );
+    let starters: Vec<&str> = PLAYABLE.into_iter().filter(|id| STARTER_CARDS.contains(id)).collect();
+    assert!(!starters.is_empty() && starters.len() < PLAYABLE.len(), "{starters:?}");
     starters
 }
 
 fn every_card(app: &App) -> usize {
-    app.catalog
-        .card_ids
-        .iter()
-        .filter(|id| !app.catalog.is_token(id) && !app.catalog.is_banned(id))
-        .count()
+    app.catalog.card_ids.iter().filter(|id| !app.catalog.is_token(id) && !app.catalog.is_banned(id)).count()
 }
 
 fn e2e_store() -> Db {
-    create_e2e_store(E2eStoreOptions {
-        catalog: grant_catalog(),
-        now: Arc::new(now_ms),
-        redemption: None,
-    })
+    create_e2e_store(E2eStoreOptions { catalog: grant_catalog(), now: Arc::new(now_ms), redemption: None })
 }
 
 // Harness (a private copy per file, SURFACE rule 5)
@@ -99,10 +85,7 @@ async fn bare_app() -> App {
 
 async fn harness() -> Arc<App> {
     let app = bare_app().await;
-    Arc::new(App {
-        db: e2e_store(),
-        ..app
-    })
+    Arc::new(App { db: e2e_store(), ..app })
 }
 
 /// §9.4's code hash as the server takes it, peppered `${CODE_PEPPER}:code`: HMAC-SHA256 of the normalized
@@ -118,9 +101,7 @@ impl Hashes {
 }
 
 fn hashes(app: &App) -> Hashes {
-    Hashes {
-        pepper: app.env.code_pepper.clone(),
-    }
+    Hashes { pepper: app.env.code_pepper.clone() }
 }
 
 fn account(user_id: &str) -> &'static E2EAccount {
@@ -142,14 +123,8 @@ fn production_source() -> IndexMap<String, String> {
     let mut source = IndexMap::new();
     for (name, value) in [
         ("SUPABASE_URL", "https://project.supabase.test"),
-        (
-            "SUPABASE_SECRET_KEY",
-            "sb_secret_0123456789abcdefghijklmnopqrstuv",
-        ),
-        (
-            "DATABASE_URL",
-            "postgres://postgres:postgres@localhost:5432/jackioh",
-        ),
+        ("SUPABASE_SECRET_KEY", "sb_secret_0123456789abcdefghijklmnopqrstuv"),
+        ("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/jackioh"),
         ("CODE_PEPPER", "a-pepper-of-at-least-thirty-two-characters"),
         ("PUBLIC_ORIGINS", "https://play.jackioh.test"),
         ("NODE_ENV", "production"),
@@ -161,13 +136,7 @@ fn production_source() -> IndexMap<String, String> {
 
 async fn grants_for(db: &Db, profile_id: &str) -> Vec<Value> {
     match db {
-        Db::Fake(data) => data
-            .lock()
-            .await
-            .grants_for(profile_id)
-            .iter()
-            .map(to_json)
-            .collect(),
+        Db::Fake(data) => data.lock().await.grants_for(profile_id).iter().map(to_json).collect(),
         Db::Pg(_) => panic!("the API tests run on the fake store"),
     }
 }
@@ -192,14 +161,8 @@ async fn set_status(db: &Db, profile_id: &str, status: &str) {
 }
 
 async fn redeem(app: &Arc<App>, code: &str) -> (u16, Value) {
-    let (status, _headers, body) = call(
-        app,
-        "POST",
-        "/api/codes/redeem",
-        Some(pending().token),
-        json!({ "code": code }),
-    )
-    .await;
+    let (status, _headers, body) =
+        call(app, "POST", "/api/codes/redeem", Some(pending().token), json!({ "code": code })).await;
     (status, body)
 }
 
@@ -210,9 +173,7 @@ struct Reply {
 
 impl Reply {
     fn header(&self, name: &str) -> Option<&str> {
-        self.headers
-            .get(name)
-            .map(|value| value.to_str().expect("an ASCII header"))
+        self.headers.get(name).map(|value| value.to_str().expect("an ASCII header"))
     }
 }
 
@@ -225,10 +186,7 @@ async fn send(app: &Arc<App>, method: &str, path: &str, headers: &[(&str, &str)]
         .oneshot(request.body(Body::empty()).expect("request"))
         .await
         .expect("the router answers");
-    Reply {
-        status: response.status().as_u16(),
-        headers: response.headers().clone(),
-    }
+    Reply { status: response.status().as_u16(), headers: response.headers().clone() }
 }
 
 // The store
@@ -244,13 +202,9 @@ mod the_end_to_end_store {
 
         {
             let mut t = db.begin(None).await.expect("begin");
-            t.profiles_set_in_match(&id, Some("match-1"))
-                .await
-                .expect("profiles.setInMatch");
+            t.profiles_set_in_match(&id, Some("match-1")).await.expect("profiles.setInMatch");
             let entries: Vec<CollectionEntry> = from(json!([{ "cardId": "core-001", "quantity": 3 }]));
-            t.collection_upsert_quantities(&id, &entries)
-                .await
-                .expect("collection.upsertQuantities");
+            t.collection_upsert_quantities(&id, &entries).await.expect("collection.upsertQuantities");
             // The second write failed: the transaction is dropped without a commit, which is the store's
             // rollback (SURFACE §11.2).
             drop(t);
@@ -268,25 +222,15 @@ mod the_end_to_end_store {
 
         async fn inner(t: &mut Tx<'_>, id: &str) {
             let entries: Vec<CollectionEntry> = from(json!([{ "cardId": "core-001", "quantity": 2 }]));
-            t.collection_upsert_quantities(id, &entries)
-                .await
-                .expect("collection.upsertQuantities");
+            t.collection_upsert_quantities(id, &entries).await.expect("collection.upsertQuantities");
         }
         let mut t = db.begin(None).await.expect("begin");
-        t.profiles_set_in_match(&id, Some("match-1"))
-            .await
-            .expect("profiles.setInMatch");
+        t.profiles_set_in_match(&id, Some("match-1")).await.expect("profiles.setInMatch");
         inner(&mut t, &id).await;
         t.commit().await.expect("commit");
 
-        assert_eq!(
-            to_json(&store!(db, profiles_get_by_id(&id)))["inMatchId"],
-            json!("match-1")
-        );
-        assert_eq!(
-            collection_of(&db, &id).await,
-            json!([{ "cardId": "core-001", "quantity": 2 }])
-        );
+        assert_eq!(to_json(&store!(db, profiles_get_by_id(&id)))["inMatchId"], json!("match-1"));
+        assert_eq!(collection_of(&db, &id).await, json!([{ "cardId": "core-001", "quantity": 2 }]));
     }
 
     #[tokio::test(start_paused = true)]
@@ -305,10 +249,7 @@ mod the_end_to_end_store {
         let claim = || async { store!(db, codes_claim("code-1", 10)) };
         let (first, second) = tokio::join!(claim(), claim());
         assert_eq!([first, second].iter().filter(|won| **won).count(), 1);
-        assert_eq!(
-            to_json(&store!(db, codes_find_by_hash("hash-1")))["uses"],
-            json!(1)
-        );
+        assert_eq!(to_json(&store!(db, codes_find_by_hash("hash-1")))["uses"], json!(1));
     }
 
     #[tokio::test(start_paused = true)]
@@ -402,10 +343,8 @@ mod r111_the_launch_grant_on_pending_active {
 
         let entries = collection_of(&db, &id).await;
         let entries = entries.as_array().expect("a list");
-        let mut ids: Vec<&str> = entries
-            .iter()
-            .map(|entry| entry["cardId"].as_str().expect("an id"))
-            .collect();
+        let mut ids: Vec<&str> =
+            entries.iter().map(|entry| entry["cardId"].as_str().expect("an id")).collect();
         ids.sort();
         // R1310000: the starter cards and nothing else, never the Token or the banned card.
         assert_eq!(ids, starters());
@@ -470,17 +409,8 @@ mod r144_the_reseed_at_boot {
             let owned = collection_of(&app.db, profile["id"].as_str().unwrap_or("")).await;
             // A6: `e2e-p1` and `e2e-p2` "own every card" (R1310004); `e2e-pending` and `e2e-econ` own
             // nothing until they redeem.
-            let expected = if profile["status"] == json!("active") {
-                every_card(&app)
-            } else {
-                0
-            };
-            assert_eq!(
-                owned.as_array().map_or(0, Vec::len),
-                expected,
-                "{}",
-                fixture.user_id
-            );
+            let expected = if profile["status"] == json!("active") { every_card(&app) } else { 0 };
+            assert_eq!(owned.as_array().map_or(0, Vec::len), expected, "{}", fixture.user_id);
         }
     }
 
@@ -523,10 +453,7 @@ mod r144_the_reseed_at_boot {
         assert_eq!(status, 200);
         let id = me["profile"]["id"].as_str().unwrap_or_default().to_string();
         let seen = store!(app.db, presence_last_seen(std::slice::from_ref(&id)));
-        assert!(
-            seen.contains_key(&id),
-            "the request after the reseed wrote {id}'s presence: {seen:?}"
-        );
+        assert!(seen.contains_key(&id), "the request after the reseed wrote {id}'s presence: {seen:?}");
     }
 
     #[tokio::test(start_paused = true)]
@@ -564,19 +491,11 @@ mod r144_the_reseed_at_boot {
         assert_eq!(first.granted_cards as usize, every_card(&app));
 
         let pending_profile = to_json(&store!(app.db, profiles_get_by_user_id(&pending().user_id)));
-        assert_eq!(
-            pending_profile["status"],
-            json!("pending"),
-            "the reseed put it back to pending"
-        );
+        assert_eq!(pending_profile["status"], json!("pending"), "the reseed put it back to pending");
 
         // Spec 10's three failure kinds first; with one success that is four logged attempts, within
         // §9.4's per-profile attempt budget.
-        for code in [
-            E2E_INVITE_CODES.missing,
-            E2E_INVITE_CODES.expired,
-            E2E_INVITE_CODES.exhausted,
-        ] {
+        for code in [E2E_INVITE_CODES.missing, E2E_INVITE_CODES.expired, E2E_INVITE_CODES.exhausted] {
             let (status, body) = redeem(&app, code).await;
             assert_eq!(status, 400, "{code}");
             assert_eq!(body["error"]["code"], json!("invalid_code"));
@@ -601,10 +520,8 @@ mod r144_the_reseed_at_boot {
             call(&app, "GET", "/api/collection", Some(pending().token), Value::Null).await;
         assert_eq!(status, 200);
         let entries = owned["entries"].as_array().expect("entries");
-        let mut ids: Vec<&str> = entries
-            .iter()
-            .map(|entry| entry["cardId"].as_str().expect("an id"))
-            .collect();
+        let mut ids: Vec<&str> =
+            entries.iter().map(|entry| entry["cardId"].as_str().expect("an id")).collect();
         ids.sort();
         assert_eq!(ids, starters());
         for entry in entries {
@@ -616,15 +533,10 @@ mod r144_the_reseed_at_boot {
     async fn refuses_a_fixture_code_that_9_4_would_call_malformed_rather_than_seeding_a_dead_code() {
         let app = harness().await;
         let options = E2ESeedOptions {
-            codes: E2EInviteCodes {
-                good: "OOOO-OOOO-OOOO-OOOO",
-                ..E2E_INVITE_CODES
-            },
+            codes: E2EInviteCodes { good: "OOOO-OOOO-OOOO-OOOO", ..E2E_INVITE_CODES },
             ..E2ESeedOptions::default()
         };
-        let refused = seed_e2e_fixtures_with(&app, options)
-            .await
-            .expect_err("a malformed fixture code");
+        let refused = seed_e2e_fixtures_with(&app, options).await.expect_err("a malformed fixture code");
         assert!(refused.to_string().contains("CODE_ALPHABET"), "{refused}");
     }
 
@@ -632,15 +544,10 @@ mod r144_the_reseed_at_boot {
     async fn refuses_two_fixture_codes_that_are_the_same_code() {
         let app = harness().await;
         let options = E2ESeedOptions {
-            codes: E2EInviteCodes {
-                missing: E2E_INVITE_CODES.good,
-                ..E2E_INVITE_CODES
-            },
+            codes: E2EInviteCodes { missing: E2E_INVITE_CODES.good, ..E2E_INVITE_CODES },
             ..E2ESeedOptions::default()
         };
-        let refused = seed_e2e_fixtures_with(&app, options)
-            .await
-            .expect_err("two equal fixture codes");
+        let refused = seed_e2e_fixtures_with(&app, options).await.expect_err("two equal fixture codes");
         assert!(refused.to_string().contains("same code"), "{refused}");
     }
 }
@@ -654,11 +561,8 @@ mod the_fixture_auth_provider {
     async fn verifies_each_static_token_from_e2e_support_config_ts_and_nothing_else() {
         let app = test_app().await;
         for fixture in E2E_ACCOUNTS.iter() {
-            let user = app
-                .auth
-                .verify(fixture.token)
-                .await
-                .unwrap_or_else(|_| panic!("{} verifies", fixture.token));
+            let user =
+                app.auth.verify(fixture.token).await.unwrap_or_else(|_| panic!("{} verifies", fixture.token));
             assert_eq!(user.user_id, fixture.user_id);
             assert_eq!(user.email.as_deref(), Some(fixture.email));
             assert!(user.email_verified);
@@ -671,21 +575,12 @@ mod the_fixture_auth_provider {
     #[tokio::test(start_paused = true)]
     async fn signs_in_with_the_fixture_email_and_password_and_refuses_anything_else() {
         let app = test_app().await;
-        let session = app
-            .auth
-            .sign_in(p1().email, p1().password)
-            .await
-            .expect("the fixture signs in");
+        let session = app.auth.sign_in(p1().email, p1().password).await.expect("the fixture signs in");
         assert_eq!(session.access_token, p1().token);
         assert_eq!(session.user.user_id, p1().user_id);
 
         assert!(app.auth.sign_in(p1().email, "wrong").await.is_err());
-        assert!(
-            app.auth
-                .sign_in("nobody@jackioh.test", p1().password)
-                .await
-                .is_err()
-        );
+        assert!(app.auth.sign_in("nobody@jackioh.test", p1().password).await.is_err());
     }
 
     #[tokio::test(start_paused = true)]
@@ -729,21 +624,9 @@ mod the_fixture_auth_provider {
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../e2e/support/config.ts");
         let source = std::fs::read_to_string(path).expect("e2e/support/config.ts");
         for fixture in E2E_ACCOUNTS.iter() {
-            assert!(
-                source.contains(&format!("\"{}\"", fixture.email)),
-                "{}'s email",
-                fixture.user_id
-            );
-            assert!(
-                source.contains(&format!("\"{}\"", fixture.password)),
-                "{}'s password",
-                fixture.user_id
-            );
-            assert!(
-                source.contains(&format!("\"{}\"", fixture.token)),
-                "{}'s token",
-                fixture.user_id
-            );
+            assert!(source.contains(&format!("\"{}\"", fixture.email)), "{}'s email", fixture.user_id);
+            assert!(source.contains(&format!("\"{}\"", fixture.password)), "{}'s password", fixture.user_id);
+            assert!(source.contains(&format!("\"{}\"", fixture.token)), "{}'s token", fixture.user_id);
         }
         let codes = [
             E2E_INVITE_CODES.good,
@@ -754,10 +637,7 @@ mod the_fixture_auth_provider {
         for code in codes {
             assert!(source.contains(&format!("\"{code}\"")), "the {code} invite code");
         }
-        assert!(
-            source.contains(&format!("\"{E2E_RESEED_PATH}\"")),
-            "the reseed's path"
-        );
+        assert!(source.contains(&format!("\"{E2E_RESEED_PATH}\"")), "the reseed's path");
     }
 }
 
@@ -775,24 +655,16 @@ mod r1310000_going_live {
         let app = harness().await;
         assert!(app.economy_live, "the economy is live (§14.12)");
         seed_e2e_fixtures(&app).await.expect("the reseed");
-        let id = id_of(&to_json(&store!(
-            app.db,
-            profiles_get_by_user_id(pending().user_id)
-        )));
+        let id = id_of(&to_json(&store!(app.db, profiles_get_by_user_id(pending().user_id))));
         assert_eq!(store!(app.db, economy_jlore_get(&id)), 0);
 
         let (status, body) = redeem(&app, E2E_INVITE_CODES.good).await;
         assert_eq!(status, 200, "{body}");
-        let mut owned: Vec<String> = store!(app.db, collection_get(&id))
-            .into_iter()
-            .map(|entry| entry.card_id)
-            .collect();
+        let mut owned: Vec<String> =
+            store!(app.db, collection_get(&id)).into_iter().map(|entry| entry.card_id).collect();
         owned.sort();
         assert_eq!(owned, starters());
-        assert_eq!(
-            store!(app.db, economy_jlore_get(&id)),
-            reward_for_level(SET_TRACK_FIRST_LEVEL).jlore
-        );
+        assert_eq!(store!(app.db, economy_jlore_get(&id)), reward_for_level(SET_TRACK_FIRST_LEVEL).jlore);
         let tracks = store!(app.db, economy_tracks_get(&id));
         let newest = tracks
             .iter()
@@ -814,27 +686,12 @@ mod r1310000_going_live {
                 .unwrap_or_else(|| panic!("{} has a profile", fixture.user_id));
             let owned = store!(app.db, collection_get(&profile.id)).len();
             let active = fixture.status == jackioh_server::api::e2e::E2EAccountStatus::Active;
-            assert_eq!(
-                owned,
-                if active { every_card(&app) } else { 0 },
-                "{}",
-                fixture.user_id
-            );
-            assert_eq!(
-                is_dev(&app, &profile),
-                fixture.user_id == econ().user_id,
-                "{}",
-                fixture.user_id
-            );
+            assert_eq!(owned, if active { every_card(&app) } else { 0 }, "{}", fixture.user_id);
+            assert_eq!(is_dev(&app, &profile), fixture.user_id == econ().user_id, "{}", fixture.user_id);
             let (status, _headers, me) =
                 call(&app, "GET", "/api/auth/me", Some(fixture.token), Value::Null).await;
             assert_eq!(status, 200, "{me}");
-            assert_eq!(
-                me["isDev"],
-                json!(fixture.user_id == econ().user_id),
-                "{}",
-                fixture.user_id
-            );
+            assert_eq!(me["isDev"], json!(fixture.user_id == econ().user_id), "{}", fixture.user_id);
         }
         assert_eq!(econ().status, jackioh_server::api::e2e::E2EAccountStatus::Pending);
 
@@ -852,11 +709,7 @@ mod r144_the_reseed_on_demand {
     use super::*;
 
     async fn good_code_uses(app: &App) -> Value {
-        to_json(&store!(
-            app.db,
-            codes_find_by_hash(&hashes(app).code(E2E_INVITE_CODES.good))
-        ))["uses"]
-            .clone()
+        to_json(&store!(app.db, codes_find_by_hash(&hashes(app).code(E2E_INVITE_CODES.good))))["uses"].clone()
     }
 
     async fn pending_status(app: &App) -> Value {
@@ -866,10 +719,7 @@ mod r144_the_reseed_on_demand {
     /// The route answers as a path nobody serves and reseeds nothing: the pending account, activated
     /// first as spec 10's redemption would, stays active.
     async fn assert_no_reseed(app: &Arc<App>) {
-        let id = id_of(&to_json(&store!(
-            app.db,
-            profiles_get_by_user_id(pending().user_id)
-        )));
+        let id = id_of(&to_json(&store!(app.db, profiles_get_by_user_id(pending().user_id))));
         set_status(&app.db, &id, "active").await;
 
         let (status, _headers, body) = call(app, "POST", E2E_RESEED_PATH, None, Value::Null).await;
@@ -896,12 +746,8 @@ mod r144_the_reseed_on_demand {
         assert_eq!(status, 200);
         assert_eq!(body["codes"], json!(["good", "expired", "exhausted"]));
         assert_eq!(body["grantedCards"], json!(every_card(&app)));
-        let reseeded: Vec<&str> = body["profiles"]
-            .as_object()
-            .expect("the profiles")
-            .keys()
-            .map(String::as_str)
-            .collect();
+        let reseeded: Vec<&str> =
+            body["profiles"].as_object().expect("the profiles").keys().map(String::as_str).collect();
         let mut fixtures: Vec<&str> = E2E_ACCOUNTS.iter().map(|fixture| fixture.user_id).collect();
         fixtures.sort_unstable();
         assert_eq!(reseeded, fixtures);
@@ -926,19 +772,13 @@ mod r144_the_reseed_on_demand {
         with_e2e.insert("E2E".to_string(), "1".to_string());
         let refused = app::load_server_env(&with_e2e).expect_err("E2E with NODE_ENV=production");
         assert!(
-            refused
-                .to_string()
-                .contains("must not be set together with NODE_ENV=production"),
+            refused.to_string().contains("must not be set together with NODE_ENV=production"),
             "{refused}"
         );
 
         let env = app::load_server_env(&production_source()).expect("a production environment");
         assert!(!env.e2e);
-        assert_no_reseed(&Arc::new(App {
-            env,
-            ..bare_app().await
-        }))
-        .await;
+        assert_no_reseed(&Arc::new(App { env, ..bare_app().await })).await;
     }
 
     /// `E2E` as `1` or `true` fills every unset variable with its placeholder (`e2e/README.md`); unset,
@@ -959,10 +799,7 @@ mod r144_the_reseed_on_demand {
                 source.insert("E2E".to_string(), off.to_string());
             }
             let refused = app::load_server_env(&source).expect_err("no CODE_PEPPER");
-            assert!(
-                refused.to_string().contains("CODE_PEPPER"),
-                "E2E={off:?}: {refused}"
-            );
+            assert!(refused.to_string().contains("CODE_PEPPER"), "E2E={off:?}: {refused}");
         }
     }
 }
@@ -997,20 +834,15 @@ mod r143_the_optional_seed {
         let cards = legal_deck();
         let mut tokens = Vec::new();
         let mut decks = Vec::new();
-        for (index, fixture) in E2E_ACCOUNTS
-            .iter()
-            .filter(|candidate| to_json(&candidate.status) == json!("active"))
-            .enumerate()
+        for (index, fixture) in
+            E2E_ACCOUNTS.iter().filter(|candidate| to_json(&candidate.status) == json!("active")).enumerate()
         {
             let profile = to_json(&store!(app.db, profiles_get_by_user_id(&fixture.user_id)));
             let id = profile["id"].as_str().unwrap_or("").to_string();
             // One saved deck each, owned card for card, so `{ mode: "bo1", deckId }` below is a legal
             // Best of 1 on it (R257); SURFACE §11.3 drops the legacy `{ deckIndex: 0 }`.
             let owned: Vec<CollectionEntry> = from(json!(
-                cards
-                    .iter()
-                    .map(|card| json!({ "cardId": card, "quantity": 1 }))
-                    .collect::<Vec<_>>()
+                cards.iter().map(|card| json!({ "cardId": card, "quantity": 1 })).collect::<Vec<_>>()
             ));
             store!(app.db, collection_upsert_quantities(&id, &owned));
             let deck: SavedDeck = from(json!({
@@ -1042,14 +874,7 @@ mod r143_the_optional_seed {
 
     async fn started_seeds(app: &App) -> Vec<String> {
         match &app.db {
-            Db::Fake(data) => data
-                .lock()
-                .await
-                .tables
-                .matches
-                .iter()
-                .map(|row| row.seed.clone())
-                .collect(),
+            Db::Fake(data) => data.lock().await.tables.matches.iter().map(|row| row.seed.clone()).collect(),
             Db::Pg(_) => panic!("the API tests run on the fake store"),
         }
     }
@@ -1090,9 +915,7 @@ mod r143_the_optional_seed {
         assert_eq!(seeds.len(), 1);
         assert_eq!(seeds[0].len(), 32, "{}", seeds[0]);
         assert!(
-            seeds[0]
-                .chars()
-                .all(|ch| ch.is_ascii_hexdigit() && !ch.is_ascii_uppercase()),
+            seeds[0].chars().all(|ch| ch.is_ascii_hexdigit() && !ch.is_ascii_uppercase()),
             "{}",
             seeds[0]
         );
@@ -1124,10 +947,7 @@ mod cors {
     #[test]
     fn matches_an_origin_regardless_of_a_trailing_slash_and_nothing_else() {
         assert!(is_origin_allowed(&origins(), Some(ALLOWED)));
-        assert!(is_origin_allowed(
-            &["http://localhost:5173/".to_string()],
-            Some(ALLOWED)
-        ));
+        assert!(is_origin_allowed(&["http://localhost:5173/".to_string()], Some(ALLOWED)));
         assert!(!is_origin_allowed(&origins(), Some(EVIL)));
         assert!(!is_origin_allowed(&origins(), None));
     }
@@ -1151,12 +971,7 @@ mod cors {
         let allowed_headers = response.header("access-control-allow-headers").unwrap_or("");
         assert!(allowed_headers.contains("authorization"), "{allowed_headers}");
         assert!(allowed_headers.contains("content-type"), "{allowed_headers}");
-        assert!(
-            response
-                .header("access-control-allow-methods")
-                .unwrap_or("")
-                .contains("PUT")
-        );
+        assert!(response.header("access-control-allow-methods").unwrap_or("").contains("PUT"));
         assert_eq!(response.header("vary"), Some("Origin"));
     }
 
@@ -1175,13 +990,9 @@ mod cors {
         assert_eq!(response.status, 200);
         assert_eq!(response.header("access-control-allow-origin"), None);
 
-        let preflight = send(
-            &app,
-            "OPTIONS",
-            OPEN_ROUTE,
-            &[("origin", EVIL), ("access-control-request-method", "GET")],
-        )
-        .await;
+        let preflight =
+            send(&app, "OPTIONS", OPEN_ROUTE, &[("origin", EVIL), ("access-control-request-method", "GET")])
+                .await;
         assert_eq!(preflight.header("access-control-allow-origin"), None);
     }
 
@@ -1208,10 +1019,7 @@ mod get_api_catalog {
         let file: serde_json::Map<String, Value> =
             serde_json::from_str(jackioh_cards::catalog_json()).expect("catalog.json");
         let defs = Value::Object(file.into_iter().filter(|(_, def)| ships(def)).collect());
-        assert_eq!(
-            body,
-            json!({ "version": jackioh_cards::catalog_version(), "defs": defs })
-        );
+        assert_eq!(body, json!({ "version": jackioh_cards::catalog_version(), "defs": defs }));
     }
 }
 

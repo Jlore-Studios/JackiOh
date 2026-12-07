@@ -73,9 +73,7 @@ async fn recent(app: &Arc<App>, who: &Account) -> Vec<Value> {
 
 /// The `profileId`s of a recent list, in its order.
 fn ids(list: &[Value]) -> Vec<String> {
-    list.iter()
-        .map(|entry| entry["profileId"].as_str().expect("a profile id").to_string())
-        .collect()
+    list.iter().map(|entry| entry["profileId"].as_str().expect("a profile id").to_string()).collect()
 }
 
 #[tokio::test]
@@ -96,11 +94,7 @@ async fn r3732000_lists_room_lobby_and_daily_opponents_and_never_a_queue_one() {
     let list = recent(&app, &ada).await;
 
     // Newest first, and the queue's opponent in none of it.
-    assert_eq!(
-        ids(&list),
-        vec![daily.id.clone(), lobby.id.clone(), room.id.clone()],
-        "{list:?}"
-    );
+    assert_eq!(ids(&list), vec![daily.id.clone(), lobby.id.clone(), room.id.clone()], "{list:?}");
     assert_eq!(list[0]["username"], json!(daily.name));
     assert!(list[0]["playedAt"].is_string(), "{:?}", list[0]);
     assert_eq!(
@@ -131,14 +125,8 @@ async fn r3732000_leaves_out_self_friends_and_blocks() {
     finished(&app, "m-self", &ada, &ada, false, 5).await;
     befriend(&app, &ada, &friend).await;
     for (who, whom) in [(&ada, &blocked), (&blocker, &ada)] {
-        let (status, _headers, body) = call(
-            &app,
-            "POST",
-            "/api/blocks",
-            Some(&who.token),
-            json!({ "profileId": whom.id }),
-        )
-        .await;
+        let (status, _headers, body) =
+            call(&app, "POST", "/api/blocks", Some(&who.token), json!({ "profileId": whom.id })).await;
         assert_eq!(status, 204, "{body}");
     }
 
@@ -177,31 +165,14 @@ async fn r3732000_caps_the_list_newest_first() {
     );
     let mut opponents: Vec<Account> = Vec::new();
     for n in 0..games {
-        let opponent = account(
-            &app,
-            u32::try_from(n + 2).expect("a small id"),
-            &format!("Opp{n}"),
-        )
-        .await;
-        finished(
-            &app,
-            &format!("m-{n}"),
-            &ada,
-            &opponent,
-            false,
-            i64::try_from(n).expect("a small n"),
-        )
-        .await;
+        let opponent = account(&app, u32::try_from(n + 2).expect("a small id"), &format!("Opp{n}")).await;
+        finished(&app, &format!("m-{n}"), &ada, &opponent, false, i64::try_from(n).expect("a small n")).await;
         opponents.push(opponent);
     }
 
     let list = recent(&app, &ada).await;
 
-    let newest: Vec<String> = opponents
-        .iter()
-        .rev()
-        .take(RECENT_OPPONENTS_MAX)
-        .map(|opponent| opponent.id.clone())
-        .collect();
+    let newest: Vec<String> =
+        opponents.iter().rev().take(RECENT_OPPONENTS_MAX).map(|opponent| opponent.id.clone()).collect();
     assert_eq!(ids(&list), newest);
 }

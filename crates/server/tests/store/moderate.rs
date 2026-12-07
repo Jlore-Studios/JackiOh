@@ -26,21 +26,15 @@ mod parse_moderate_args_cases {
     fn routes_each_subcommand() {
         assert_eq!(
             parse_moderate_args(&args(&["ban", "profile-1"])).expect("ban parses"),
-            ModerateCommand::Ban {
-                profile_id: "profile-1".to_string(),
-            }
+            ModerateCommand::Ban { profile_id: "profile-1".to_string() }
         );
         assert_eq!(
             parse_moderate_args(&args(&["unban", "profile-1"])).expect("unban parses"),
-            ModerateCommand::Unban {
-                profile_id: "profile-1".to_string(),
-            }
+            ModerateCommand::Unban { profile_id: "profile-1".to_string() }
         );
         assert_eq!(
             parse_moderate_args(&args(&["revoke-code", "ABCD-EFGH-JKLM-NPQR"])).expect("revoke parses"),
-            ModerateCommand::RevokeCode {
-                code: "ABCD-EFGH-JKLM-NPQR".to_string(),
-            }
+            ModerateCommand::RevokeCode { code: "ABCD-EFGH-JKLM-NPQR".to_string() }
         );
         assert_eq!(
             parse_moderate_args(&args(&["redemption", "on"])).expect("redemption on parses"),
@@ -70,13 +64,9 @@ mod parse_moderate_args_cases {
             vec!["redemption", "on", "off"],
             vec!["chat-reports", "profile-1"],
         ] {
-            let error = parse_moderate_args(&args(&argv))
-                .expect_err(&format!("{argv:?} is refused"))
-                .to_string();
-            assert!(
-                error.contains("Usage: jackioh-server moderate"),
-                "{argv:?}: {error}"
-            );
+            let error =
+                parse_moderate_args(&args(&argv)).expect_err(&format!("{argv:?} is refused")).to_string();
+            assert!(error.contains("Usage: jackioh-server moderate"), "{argv:?}: {error}");
         }
     }
 }
@@ -103,11 +93,7 @@ mod moderate_commands {
 
     async fn status_of(db: &Db, profile_id: &str) -> ProfileStatus {
         let mut tx = db.begin(None).await.expect("a transaction opens");
-        let profile = tx
-            .profiles_get_by_id(profile_id)
-            .await
-            .expect("the lookup runs")
-            .expect("the profile");
+        let profile = tx.profiles_get_by_id(profile_id).await.expect("the lookup runs").expect("the profile");
         tx.commit().await.expect("the transaction commits");
         profile.status
     }
@@ -117,20 +103,15 @@ mod moderate_commands {
         let db = Db::fake();
         let id = create_profile(&db, "user-ban").await;
 
-        assert_eq!(
-            ban_profile(&db, &id).await.expect("the ban lands"),
-            format!("banned {id}")
-        );
+        assert_eq!(ban_profile(&db, &id).await.expect("the ban lands"), format!("banned {id}"));
         assert_eq!(status_of(&db, &id).await, ProfileStatus::Banned);
         assert_eq!(
             ban_profile(&db, &id).await.expect("the second ban lands"),
             format!("already banned {id}")
         );
 
-        let error = ban_profile(&db, "profile-999")
-            .await
-            .expect_err("an unknown profile is refused")
-            .to_string();
+        let error =
+            ban_profile(&db, "profile-999").await.expect_err("an unknown profile is refused").to_string();
         assert!(error.contains("no such profile"), "{error}");
     }
 
@@ -139,52 +120,33 @@ mod moderate_commands {
         let db = Db::fake();
         let id = create_profile(&db, "user-unban").await;
 
-        let error = unban_profile(&db, &id)
-            .await
-            .expect_err("a pending account is refused")
-            .to_string();
+        let error = unban_profile(&db, &id).await.expect_err("a pending account is refused").to_string();
         assert!(error.contains("pending"), "{error}");
         assert_eq!(status_of(&db, &id).await, ProfileStatus::Pending);
 
-        assert_eq!(
-            ban_profile(&db, &id).await.expect("the ban lands"),
-            format!("banned {id}")
-        );
-        assert_eq!(
-            unban_profile(&db, &id).await.expect("the unban lands"),
-            format!("unbanned {id}")
-        );
+        assert_eq!(ban_profile(&db, &id).await.expect("the ban lands"), format!("banned {id}"));
+        assert_eq!(unban_profile(&db, &id).await.expect("the unban lands"), format!("unbanned {id}"));
         assert_eq!(status_of(&db, &id).await, ProfileStatus::Active);
         assert_eq!(
             unban_profile(&db, &id).await.expect("the second unban lands"),
             format!("already active {id}")
         );
 
-        let error = unban_profile(&db, "profile-999")
-            .await
-            .expect_err("an unknown profile is refused")
-            .to_string();
+        let error =
+            unban_profile(&db, "profile-999").await.expect_err("an unknown profile is refused").to_string();
         assert!(error.contains("no such profile"), "{error}");
     }
 
     #[tokio::test]
     async fn revoke_round_trips_a_minted_code_and_is_idempotent() {
         let db = Db::fake();
-        let minted = mint_invite_code(
-            MintDeps {
-                db: &db,
-                code_pepper: PEPPER,
-            },
-            MintInput::default(),
-        )
-        .await
-        .expect("a code is minted");
+        let minted = mint_invite_code(MintDeps { db: &db, code_pepper: PEPPER }, MintInput::default())
+            .await
+            .expect("a code is minted");
         let canonical = canonical_invite_code(&minted.formatted).expect("a minted code is canonical");
 
         assert_eq!(
-            revoke_code(&db, PEPPER, &minted.formatted)
-                .await
-                .expect("the revoke lands"),
+            revoke_code(&db, PEPPER, &minted.formatted).await.expect("the revoke lands"),
             format!("revoked {canonical}")
         );
         let mut tx = db.begin(None).await.expect("a transaction opens");
@@ -199,9 +161,7 @@ mod moderate_commands {
         );
         tx.commit().await.expect("the transaction commits");
         assert_eq!(
-            revoke_code(&db, PEPPER, &minted.formatted)
-                .await
-                .expect("the second revoke lands"),
+            revoke_code(&db, PEPPER, &minted.formatted).await.expect("the second revoke lands"),
             format!("already revoked {canonical}")
         );
     }
@@ -225,22 +185,10 @@ mod moderate_commands {
     #[tokio::test]
     async fn redemption_round_trips_with_prior_state_lines() {
         let db = Db::fake();
-        assert_eq!(
-            set_redemption(&db, false).await.expect("the switch flips"),
-            "redemption paused"
-        );
-        assert_eq!(
-            set_redemption(&db, false).await.expect("the switch flips"),
-            "redemption already paused"
-        );
-        assert_eq!(
-            set_redemption(&db, true).await.expect("the switch flips"),
-            "redemption resumed"
-        );
-        assert_eq!(
-            set_redemption(&db, true).await.expect("the switch flips"),
-            "redemption already resumed"
-        );
+        assert_eq!(set_redemption(&db, false).await.expect("the switch flips"), "redemption paused");
+        assert_eq!(set_redemption(&db, false).await.expect("the switch flips"), "redemption already paused");
+        assert_eq!(set_redemption(&db, true).await.expect("the switch flips"), "redemption resumed");
+        assert_eq!(set_redemption(&db, true).await.expect("the switch flips"), "redemption already resumed");
     }
 
     const AUDIT_DOWN: &str = "the audit is down";
@@ -269,22 +217,13 @@ mod moderate_commands {
     async fn a_lever_whose_audit_row_fails_changes_nothing() {
         let db = Db::fake();
         let id = create_profile(&db, "user-audit").await;
-        let minted = mint_invite_code(
-            MintDeps {
-                db: &db,
-                code_pepper: PEPPER,
-            },
-            MintInput::default(),
-        )
-        .await
-        .expect("a code is minted");
+        let minted = mint_invite_code(MintDeps { db: &db, code_pepper: PEPPER }, MintInput::default())
+            .await
+            .expect("a code is minted");
         let hash = hashes_for_pepper(PEPPER).code(&minted.formatted);
 
         fail_audit_rows(&db, true).await;
-        let error = ban_profile(&db, &id)
-            .await
-            .expect_err("the ban fails with its row")
-            .to_string();
+        let error = ban_profile(&db, &id).await.expect_err("the ban fails with its row").to_string();
         assert!(error.contains(AUDIT_DOWN), "{error}");
         assert_eq!(status_of(&db, &id).await, ProfileStatus::Pending);
         let error = revoke_code(&db, PEPPER, &minted.formatted)
@@ -293,24 +232,14 @@ mod moderate_commands {
             .to_string();
         assert!(error.contains(AUDIT_DOWN), "{error}");
         let mut tx = db.begin(None).await.expect("a transaction opens");
-        let code = tx
-            .codes_find_by_hash(&hash)
-            .await
-            .expect("the lookup runs")
-            .expect("the code");
+        let code = tx.codes_find_by_hash(&hash).await.expect("the lookup runs").expect("the code");
         tx.commit().await.expect("the transaction commits");
         assert!(!code.revoked, "the code stands");
 
         fail_audit_rows(&db, false).await;
-        assert_eq!(
-            ban_profile(&db, &id).await.expect("the ban lands"),
-            format!("banned {id}")
-        );
+        assert_eq!(ban_profile(&db, &id).await.expect("the ban lands"), format!("banned {id}"));
         fail_audit_rows(&db, true).await;
-        let error = unban_profile(&db, &id)
-            .await
-            .expect_err("the unban fails with its row")
-            .to_string();
+        let error = unban_profile(&db, &id).await.expect_err("the unban fails with its row").to_string();
         assert!(error.contains(AUDIT_DOWN), "{error}");
         assert_eq!(status_of(&db, &id).await, ProfileStatus::Banned);
 
@@ -338,10 +267,9 @@ mod moderate_commands {
         let ada = create_profile(&db, "user-ada").await;
         let bea = create_profile(&db, "user-bea").await;
         let mut tx = db.begin(None).await.expect("a transaction opens");
-        for (id, from, to, body, at) in [
-            ("message-1", &ada, &bea, "you ***\nloser", 1_000),
-            ("message-2", &bea, &ada, "buy gold", 2_000),
-        ] {
+        for (id, from, to, body, at) in
+            [("message-1", &ada, &bea, "you ***\nloser", 1_000), ("message-2", &bea, &ada, "buy gold", 2_000)]
+        {
             tx.chat_insert(&ChatMessageRow {
                 id: id.to_string(),
                 from_profile: from.clone(),
@@ -385,15 +313,7 @@ mod moderate_commands {
                  \"buy gold\""
             )
         );
-        assert_eq!(
-            status_of(&db, &ada).await,
-            ProfileStatus::Pending,
-            "nothing is banned"
-        );
-        assert_eq!(
-            chat_reports(&db).await.expect("a second read"),
-            printed,
-            "nothing is written"
-        );
+        assert_eq!(status_of(&db, &ada).await, ProfileStatus::Pending, "nothing is banned");
+        assert_eq!(chat_reports(&db).await.expect("a second read"), printed, "nothing is written");
     }
 }

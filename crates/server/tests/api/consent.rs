@@ -114,11 +114,7 @@ async fn r757000_birth_required_and_range_checked() {
     let app = test_app().await;
     let token = owing(&app, "p-typo", "pending").await;
     let (year, month) = utc_year_month(now_ms());
-    let (next_year, next_month) = if month == 12 {
-        (year + 1, 1)
-    } else {
-        (year, month + 1)
-    };
+    let (next_year, next_month) = if month == 12 { (year + 1, 1) } else { (year, month + 1) };
 
     for body in [
         json!({ "termsVersion": TERMS_VERSION }),

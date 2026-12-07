@@ -82,11 +82,7 @@ async fn r4039000_the_page_is_newest_first_and_pages_by_before() {
     let (status, first_page) = api(&app, "GET", "/api/notifications", &ana.token, Value::Null).await;
     assert_eq!(status, 200, "{first_page}");
     let listed = subjects(&first_page);
-    assert_eq!(
-        listed.len(),
-        usize::try_from(NOTIFICATIONS_PAGE).expect("a page"),
-        "{first_page}"
-    );
+    assert_eq!(listed.len(), usize::try_from(NOTIFICATIONS_PAGE).expect("a page"), "{first_page}");
     assert_eq!(listed[0], format!("replay-{}", NOTIFICATIONS_PAGE + 2));
     assert_eq!(first_page["unread"], NOTIFICATIONS_PAGE + 3, "{first_page}");
     assert_eq!(
@@ -102,33 +98,14 @@ async fn r4039000_the_page_is_newest_first_and_pages_by_before() {
         })
     );
     let next = first_page["nextBefore"].as_i64().expect("a next page");
-    assert_eq!(
-        json!(next),
-        first_page["notifications"][NOTIFICATIONS_PAGE as usize - 1]["id"]
-    );
+    assert_eq!(json!(next), first_page["notifications"][NOTIFICATIONS_PAGE as usize - 1]["id"]);
 
-    let (_, second_page) = api(
-        &app,
-        "GET",
-        &format!("/api/notifications?before={next}&limit=2"),
-        &ana.token,
-        Value::Null,
-    )
-    .await;
-    assert_eq!(
-        subjects(&second_page),
-        vec!["replay-2", "replay-1"],
-        "{second_page}"
-    );
+    let (_, second_page) =
+        api(&app, "GET", &format!("/api/notifications?before={next}&limit=2"), &ana.token, Value::Null).await;
+    assert_eq!(subjects(&second_page), vec!["replay-2", "replay-1"], "{second_page}");
     let next = second_page["nextBefore"].as_i64().expect("one more page");
-    let (_, last_page) = api(
-        &app,
-        "GET",
-        &format!("/api/notifications?before={next}&limit=2"),
-        &ana.token,
-        Value::Null,
-    )
-    .await;
+    let (_, last_page) =
+        api(&app, "GET", &format!("/api/notifications?before={next}&limit=2"), &ana.token, Value::Null).await;
     assert_eq!(subjects(&last_page), vec!["replay-0"], "{last_page}");
     assert_eq!(last_page["nextBefore"], Value::Null, "{last_page}");
     assert_eq!(last_page["notifications"][0]["id"], first.id);
@@ -140,31 +117,13 @@ async fn r4039000_the_page_is_newest_first_and_pages_by_before() {
 #[tokio::test]
 async fn r4039000_a_bad_before_or_limit_is_400() {
     let (app, ana, _bo) = two_people().await;
-    for query in [
-        "before=0",
-        "before=-3",
-        "before=abc",
-        "limit=0",
-        "limit=51",
-        "limit=two",
-        "before=1.5",
-    ] {
-        let (status, body) = api(
-            &app,
-            "GET",
-            &format!("/api/notifications?{query}"),
-            &ana.token,
-            Value::Null,
-        )
-        .await;
+    for query in ["before=0", "before=-3", "before=abc", "limit=0", "limit=51", "limit=two", "before=1.5"] {
+        let (status, body) =
+            api(&app, "GET", &format!("/api/notifications?{query}"), &ana.token, Value::Null).await;
         assert_eq!(status, 400, "{query}: {body}");
     }
-    for body in [
-        json!({ "upTo": 0 }),
-        json!({ "upTo": "3" }),
-        json!({ "upTo": -1 }),
-        json!({ "upTo": 1.5 }),
-    ] {
+    for body in [json!({ "upTo": 0 }), json!({ "upTo": "3" }), json!({ "upTo": -1 }), json!({ "upTo": 1.5 })]
+    {
         let (status, answer) = api(&app, "POST", "/api/notifications/read", &ana.token, body.clone()).await;
         assert_eq!(status, 400, "{body}: {answer}");
     }
@@ -184,34 +143,18 @@ async fn r4039000_read_marks_only_the_callers_rows() {
     }
     let bos = write(&app, &bo, &ana, "bos-own", now).await;
 
-    let (status, body) = api(
-        &app,
-        "POST",
-        "/api/notifications/read",
-        &ana.token,
-        json!({ "upTo": ids[1] }),
-    )
-    .await;
+    let (status, body) =
+        api(&app, "POST", "/api/notifications/read", &ana.token, json!({ "upTo": ids[1] })).await;
     assert_eq!((status, body), (200, json!({ "unread": 1 })));
     let anas = feed(&app, &ana).await;
-    let read: Vec<Value> = anas["notifications"]
-        .as_array()
-        .expect("rows")
-        .iter()
-        .map(|row| row["read"].clone())
-        .collect();
+    let read: Vec<Value> =
+        anas["notifications"].as_array().expect("rows").iter().map(|row| row["read"].clone()).collect();
     assert_eq!(read, vec![json!(false), json!(true), json!(true)], "{anas}");
 
     let (status, body) = api(&app, "POST", "/api/notifications/read", &ana.token, json!({})).await;
     assert_eq!((status, body), (200, json!({ "unread": 0 })));
-    let (status, body) = api(
-        &app,
-        "POST",
-        "/api/notifications/read",
-        &ana.token,
-        json!({ "upTo": null }),
-    )
-    .await;
+    let (status, body) =
+        api(&app, "POST", "/api/notifications/read", &ana.token, json!({ "upTo": null })).await;
     assert_eq!((status, body), (200, json!({ "unread": 0 })));
     let bos_feed = feed(&app, &bo).await;
     assert_eq!(bos_feed["unread"], 1, "{bos_feed}");
@@ -229,20 +172,11 @@ async fn r4039000_the_cap_keeps_the_newest() {
     }
     let bos = write(&app, &bo, &ana, "bos-own", now).await;
     let mut tx = app.db.begin(None).await.expect("a store transaction begins");
-    let all = tx
-        .notifications_page(&ana.id, None, NOTIFICATIONS_KEEP + 10)
-        .await
-        .expect("the rows are read");
-    let bos_rows = tx
-        .notifications_page(&bo.id, None, 10)
-        .await
-        .expect("the rows are read");
+    let all = tx.notifications_page(&ana.id, None, NOTIFICATIONS_KEEP + 10).await.expect("the rows are read");
+    let bos_rows = tx.notifications_page(&bo.id, None, 10).await.expect("the rows are read");
     tx.commit().await.expect("the read commits");
     assert_eq!(all.len(), usize::try_from(NOTIFICATIONS_KEEP).expect("a cap"));
-    assert_eq!(
-        all[0].subject.as_deref(),
-        Some(format!("replay-{NOTIFICATIONS_KEEP}").as_str())
-    );
+    assert_eq!(all[0].subject.as_deref(), Some(format!("replay-{NOTIFICATIONS_KEEP}").as_str()));
     assert!(!all.iter().any(|row| row.id == first.id), "the oldest went");
     assert_eq!(bos_rows, vec![bos], "another account's rows are its own");
 }
@@ -251,31 +185,15 @@ async fn r4039000_the_cap_keeps_the_newest() {
 async fn r4039000_the_sweep_purges_rows_past_the_keep_days() {
     let (app, ana, bo) = two_people().await;
     let now = now_ms();
-    write(
-        &app,
-        &ana,
-        &bo,
-        "old",
-        now - NOTIFICATIONS_KEEP_DAYS * MS_PER_DAY - 1,
-    )
-    .await;
-    write(
-        &app,
-        &ana,
-        &bo,
-        "at-the-edge",
-        now - NOTIFICATIONS_KEEP_DAYS * MS_PER_DAY,
-    )
-    .await;
+    write(&app, &ana, &bo, "old", now - NOTIFICATIONS_KEEP_DAYS * MS_PER_DAY - 1).await;
+    write(&app, &ana, &bo, "at-the-edge", now - NOTIFICATIONS_KEEP_DAYS * MS_PER_DAY).await;
     write(&app, &bo, &ana, "bos-new", now).await;
     sweep(&app, now).await.expect("the sweep runs");
     assert_eq!(subjects(&feed(&app, &ana).await), vec!["at-the-edge"]);
     assert_eq!(subjects(&feed(&app, &bo).await), vec!["bos-new"]);
 
     api(&app, "POST", "/api/notifications/read", &bo.token, json!({})).await;
-    sweep(&app, now + (NOTIFICATIONS_KEEP_DAYS + 1) * MS_PER_DAY)
-        .await
-        .expect("the sweep runs");
+    sweep(&app, now + (NOTIFICATIONS_KEEP_DAYS + 1) * MS_PER_DAY).await.expect("the sweep runs");
     assert_eq!(feed_kinds(&feed(&app, &ana).await), Vec::<String>::new());
     assert_eq!(feed_kinds(&feed(&app, &bo).await), Vec::<String>::new());
 }

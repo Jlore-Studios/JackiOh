@@ -85,21 +85,12 @@ fn rows() -> Vec<(TotalsKey, String, Vec<u8>)> {
     let plays = deck_play_versions();
     let cards: IndexSet<&str> = plays.iter().map(|play| play.card.as_str()).collect();
     assert!(cards.len() > 200, "{} deck cards", cards.len());
-    let tally = |games: i32| Tally {
-        games,
-        wins: games / 2,
-        draws: 1,
-    };
+    let tally = |games: i32| Tally { games, wins: games / 2, draws: 1 };
     let mut rows = Vec::new();
     for &source in GAME_SOURCES {
         for &mode in GAME_MODES {
             for &pilot in PILOTS {
-                let key = TotalsKey {
-                    patch: PATCH.to_string(),
-                    source,
-                    mode,
-                    pilot,
-                };
+                let key = TotalsKey { patch: PATCH.to_string(), source, mode, pilot };
                 for card in &cards {
                     let stats = CardStats {
                         in_deck: tally(40),

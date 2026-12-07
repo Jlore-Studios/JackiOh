@@ -58,13 +58,12 @@ pub async fn fake_read(app: &App, read: impl Fn(&FakeData) -> Value) -> Value {
 }
 
 pub async fn fail_on(app: &App, method: &'static str, message: &'static str) {
-    fake(app).lock().await.on_call = Some(Arc::new(move |called: &str| {
-        if called == method {
-            Err(StoreError::Other(message.to_string()))
-        } else {
-            Ok(())
-        }
-    }));
+    fake(app).lock().await.on_call =
+        Some(Arc::new(
+            move |called: &str| {
+                if called == method { Err(StoreError::Other(message.to_string())) } else { Ok(()) }
+            },
+        ));
 }
 
 pub async fn stop_failing(app: &App) {
@@ -112,11 +111,7 @@ pub async fn sample_at_first_load(
                     .iter()
                     .filter(|ticket| ticket.status == TicketStatus::Open)
                     .count(),
-                flagged: tables
-                    .profiles
-                    .iter()
-                    .filter(|profile| profile.in_match_id.is_some())
-                    .count(),
+                flagged: tables.profiles.iter().filter(|profile| profile.in_match_id.is_some()).count(),
                 seated: watched.iter().filter(|id| app.seats.of(id).is_some()).count(),
                 claimed_rooms: tables
                     .rooms
@@ -153,11 +148,7 @@ pub fn hmac_sha256_hex(key: &str, message: &str) -> String {
     let mut outer = Sha256::new();
     outer.update(&outer_pad);
     outer.update(&inner[..]);
-    outer
-        .finalize()
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
+    outer.finalize().iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 pub fn uuid<T>(n: T) -> String
@@ -211,32 +202,17 @@ pub async fn account(app: &Arc<App>, n: u32, base: &str) -> Account {
         "usernamePrompted": true,
     }));
     let token = add_user(app, &user_id, &format!("{user_id}@example.test"), true);
-    Account {
-        id,
-        name: format!("{base}#{tag}"),
-        token,
-    }
+    Account { id, name: format!("{base}#{tag}"), token }
 }
 
 pub async fn befriend(app: &Arc<App>, a: &Account, b: &Account) {
-    let (status, _headers, body) = call(
-        app,
-        "POST",
-        "/api/friends/requests",
-        Some(&a.token),
-        json!({ "username": b.name }),
-    )
-    .await;
+    let (status, _headers, body) =
+        call(app, "POST", "/api/friends/requests", Some(&a.token), json!({ "username": b.name })).await;
     assert_eq!(status, 201, "{body}");
     let request_id = body["requestId"].as_str().expect("a request id").to_string();
-    let (status, _headers, body) = call(
-        app,
-        "POST",
-        &format!("/api/friends/requests/{request_id}/accept"),
-        Some(&b.token),
-        Value::Null,
-    )
-    .await;
+    let (status, _headers, body) =
+        call(app, "POST", &format!("/api/friends/requests/{request_id}/accept"), Some(&b.token), Value::Null)
+            .await;
     assert_eq!(status, 200, "{body}");
 }
 
@@ -257,11 +233,7 @@ pub async fn feed(app: &Arc<App>, who: &Account) -> Value {
 pub fn feed_kinds(body: &Value) -> Vec<String> {
     body["notifications"]
         .as_array()
-        .map(|rows| {
-            rows.iter()
-                .filter_map(|row| row["kind"].as_str().map(str::to_string))
-                .collect()
-        })
+        .map(|rows| rows.iter().filter_map(|row| row["kind"].as_str().map(str::to_string)).collect())
         .unwrap_or_default()
 }
 
@@ -290,9 +262,9 @@ pub fn named_cards(view: &Value) -> Vec<(String, String)> {
 pub fn assert_match(actual: &Value, expected: &Value) {
     fn matches(actual: &Value, expected: &Value) -> bool {
         match (actual, expected) {
-            (Value::Object(have), Value::Object(want)) => want
-                .iter()
-                .all(|(key, value)| have.get(key).is_some_and(|got| matches(got, value))),
+            (Value::Object(have), Value::Object(want)) => {
+                want.iter().all(|(key, value)| have.get(key).is_some_and(|got| matches(got, value)))
+            }
             (Value::Array(have), Value::Array(want)) => {
                 have.len() == want.len() && have.iter().zip(want).all(|(got, value)| matches(got, value))
             }

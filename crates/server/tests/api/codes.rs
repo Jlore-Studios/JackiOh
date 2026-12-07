@@ -36,18 +36,12 @@ const WINDOW_MS: i64 = CODE_ATTEMPT_WINDOW_SECONDS * 1000;
 /// trusted proxy hop, whose entry `json_request` writes.
 fn test_env() -> IndexMap<String, String> {
     let mut source = IndexMap::new();
-    for (name, value) in [
-        ("E2E", "1"),
-        ("NODE_ENV", "test"),
-        ("CODE_PEPPER", PEPPER),
-        ("TRUSTED_PROXY_HOPS", "1"),
-    ] {
+    for (name, value) in
+        [("E2E", "1"), ("NODE_ENV", "test"), ("CODE_PEPPER", PEPPER), ("TRUSTED_PROXY_HOPS", "1")]
+    {
         source.insert(name.to_string(), value.to_string());
     }
-    source.insert(
-        "CATALOG_VERSION".to_string(),
-        jackioh_cards::catalog_version().to_string(),
-    );
+    source.insert("CATALOG_VERSION".to_string(), jackioh_cards::catalog_version().to_string());
     source
 }
 
@@ -67,41 +61,23 @@ impl Reply {
     }
 
     fn error_code(&self) -> String {
-        self.json()["error"]["code"]
-            .as_str()
-            .unwrap_or_default()
-            .to_string()
+        self.json()["error"]["code"].as_str().unwrap_or_default().to_string()
     }
 
     fn error_message(&self) -> String {
-        self.json()["error"]["message"]
-            .as_str()
-            .unwrap_or_default()
-            .to_string()
+        self.json()["error"]["message"].as_str().unwrap_or_default().to_string()
     }
 }
 
 async fn read(response: Response<Body>) -> Reply {
     let status = response.status().as_u16();
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-        .await
-        .expect("the body reads");
-    Reply {
-        status,
-        text: String::from_utf8(bytes.to_vec()).expect("the body is UTF-8"),
-    }
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("the body reads");
+    Reply { status, text: String::from_utf8(bytes.to_vec()).expect("the body is UTF-8") }
 }
 
 impl Server {
     async fn send(&self, request: Request<Body>) -> Reply {
-        read(
-            self.router
-                .clone()
-                .oneshot(request)
-                .await
-                .expect("the router always answers"),
-        )
-        .await
+        read(self.router.clone().oneshot(request).await.expect("the router always answers")).await
     }
 }
 
@@ -111,16 +87,11 @@ async fn code_server() -> Server {
     let env = app::load_server_env(&test_env()).expect("the test environment loads");
     let app = app::build(env).await.expect("the test app builds");
     fake(&app).lock().await.reset();
-    Server {
-        router: app::router(app.clone()),
-        app,
-    }
+    Server { router: app::router(app.clone()), app }
 }
 
 fn json_rows<T: Serialize>(rows: &[T]) -> Vec<Value> {
-    rows.iter()
-        .map(|row| serde_json::to_value(row).expect("a row serializes"))
-        .collect()
+    rows.iter().map(|row| serde_json::to_value(row).expect("a row serializes")).collect()
 }
 
 async fn attempts(server: &Server) -> Vec<Value> {
@@ -167,25 +138,17 @@ struct Minted {
 async fn mint(server: &Server, max_uses: Option<i64>, expires_at: Option<i64>) -> Minted {
     let max_uses = max_uses.map(|uses| i32::try_from(uses).expect("a use count"));
     let minted = mint_invite_code(
-        MintDeps {
-            db: &server.app.db,
-            code_pepper: &server.app.env.code_pepper,
-        },
+        MintDeps { db: &server.app.db, code_pepper: &server.app.env.code_pepper },
         MintInput { max_uses, expires_at },
     )
     .await
     .expect("the code is minted");
-    Minted {
-        id: minted.id,
-        formatted: minted.formatted,
-    }
+    Minted { id: minted.id, formatted: minted.formatted }
 }
 
 async fn log_attempt(server: &Server, attempt: Value) {
     let mut tx = server.app.db.begin(None).await.expect("a transaction opens");
-    tx.codes_log_attempt(&from_json(attempt))
-        .await
-        .expect("the attempt is logged");
+    tx.codes_log_attempt(&from_json(attempt)).await.expect("the attempt is logged");
     tx.commit().await.expect("the transaction commits");
 }
 
@@ -196,21 +159,11 @@ struct Seeded {
 
 async fn seed_caller(server: &Server, id: &str, status: &str, email_verified: bool) -> Seeded {
     let user_id = format!("user-{id}");
-    let token = deps::add_user(
-        &server.app,
-        &user_id,
-        &format!("{id}@example.test"),
-        email_verified,
-    );
+    let token = deps::add_user(&server.app, &user_id, &format!("{id}@example.test"), email_verified);
     // `resolve_caller` finds a profile by auth user id, so the seeded row must carry the same one.
-    let _ = fake(&server.app)
-        .lock()
-        .await
-        .seed_profile(json!({ "id": id, "userId": user_id, "status": status }));
-    Seeded {
-        token,
-        profile_id: id.to_string(),
-    }
+    let _ =
+        fake(&server.app).lock().await.seed_profile(json!({ "id": id, "userId": user_id, "status": status }));
+    Seeded { token, profile_id: id.to_string() }
 }
 
 async fn pending_caller(server: &Server, id: &str) -> Seeded {
@@ -224,10 +177,7 @@ fn json_request(
     token: Option<&str>,
     ip: &str,
 ) -> Request<Body> {
-    let mut builder = Request::builder()
-        .method(method)
-        .uri(path)
-        .header("content-type", "application/json");
+    let mut builder = Request::builder().method(method).uri(path).header("content-type", "application/json");
     if let Some(token) = token {
         builder = builder.header("authorization", format!("Bearer {token}"));
     }
@@ -237,13 +187,7 @@ fn json_request(
 }
 
 fn redeem_request(token: &str, code: &str, ip: &str) -> Request<Body> {
-    json_request(
-        "POST",
-        "/api/codes/redeem",
-        Some(json!({ "code": code })),
-        Some(token),
-        ip,
-    )
+    json_request("POST", "/api/codes/redeem", Some(json!({ "code": code })), Some(token), ip)
 }
 
 async fn redeem(server: &Server, token: &str, code: &str, ip: &str) -> Reply {
@@ -377,13 +321,8 @@ mod r145_section_9_4_step_1_pending_account_with_a_verified_email {
             let mut between = store.lock().await;
             between.tables.profiles.retain(|row| row.id != caller.profile_id);
         }
-        let response = read(
-            in_flight
-                .await
-                .expect("the request ran")
-                .expect("the router always answers"),
-        )
-        .await;
+        let response =
+            read(in_flight.await.expect("the request ran").expect("the router always answers")).await;
 
         assert_eq!(response.status, 409);
         assert_eq!(response.error_code(), "conflict");
@@ -620,12 +559,7 @@ mod section_9_4_step_5_the_lookup {
         let second = pending_caller(&server, "second").await;
         let minted = mint(&server, Some(1), None).await;
 
-        assert_eq!(
-            redeem(&server, &first.token, &minted.formatted, DEFAULT_IP)
-                .await
-                .status,
-            200
-        );
+        assert_eq!(redeem(&server, &first.token, &minted.formatted, DEFAULT_IP).await.status, 200);
         let response = redeem(&server, &second.token, &minted.formatted, DEFAULT_IP).await;
 
         assert_eq!(response.status, 400);
@@ -640,12 +574,7 @@ mod section_9_4_step_5_the_lookup {
         let caller = pending_caller(&server, "twice").await;
         let minted = mint(&server, Some(1), None).await;
 
-        assert_eq!(
-            redeem(&server, &caller.token, &minted.formatted, DEFAULT_IP)
-                .await
-                .status,
-            200
-        );
+        assert_eq!(redeem(&server, &caller.token, &minted.formatted, DEFAULT_IP).await.status, 200);
         let response = redeem(&server, &caller.token, &minted.formatted, DEFAULT_IP).await;
 
         assert_eq!(response.status, 409);
@@ -667,10 +596,7 @@ mod section_9_4_step_6_claiming_the_code {
         let response = redeem(&server, &caller.token, &minted.formatted, DEFAULT_IP).await;
 
         assert_eq!(response.status, 200);
-        assert_eq!(
-            response.json(),
-            json!({ "status": "active", "needsInviteCode": false })
-        );
+        assert_eq!(response.json(), json!({ "status": "active", "needsInviteCode": false }));
         assert_eq!(status_of(&server, &caller.profile_id).await, json!("active"));
         assert_eq!(codes(&server).await[0]["uses"], json!(1));
     }
@@ -681,13 +607,9 @@ mod section_9_4_step_6_claiming_the_code {
         let caller = pending_caller(&server, "sloppy-typist").await;
         let minted = mint(&server, None, None).await;
 
-        let response = redeem(
-            &server,
-            &caller.token,
-            &format!(" {} ", minted.formatted.to_lowercase()),
-            DEFAULT_IP,
-        )
-        .await;
+        let response =
+            redeem(&server, &caller.token, &format!(" {} ", minted.formatted.to_lowercase()), DEFAULT_IP)
+                .await;
 
         assert_eq!(response.status, 200);
     }
@@ -707,9 +629,7 @@ mod section_9_4_step_6_claiming_the_code {
         for group in &groups {
             assert_eq!(group.len(), 4, "{}", minted.formatted);
             assert!(
-                group
-                    .chars()
-                    .all(|ch| ch.is_ascii_digit() || ch.is_ascii_uppercase()),
+                group.chars().all(|ch| ch.is_ascii_digit() || ch.is_ascii_uppercase()),
                 "{}",
                 minted.formatted
             );
@@ -733,12 +653,7 @@ mod r145_the_identical_error_for_every_code_dependent_refusal_section_9_4 {
 
         let expired_code = mint(&server, None, Some(now_ms() - 1_000)).await;
         let used_code = mint(&server, Some(1), None).await;
-        assert_eq!(
-            redeem(&server, &winner.token, &used_code.formatted, DEFAULT_IP)
-                .await
-                .status,
-            200
-        );
+        assert_eq!(redeem(&server, &winner.token, &used_code.formatted, DEFAULT_IP).await.status, 200);
 
         let responses = [
             redeem(&server, &missing.token, UNMINTED_CODE, DEFAULT_IP).await,
@@ -747,11 +662,7 @@ mod r145_the_identical_error_for_every_code_dependent_refusal_section_9_4 {
         ];
 
         assert!(responses.iter().all(|response| response.status == 400));
-        assert!(
-            responses
-                .iter()
-                .all(|response| response.text == responses[0].text)
-        );
+        assert!(responses.iter().all(|response| response.text == responses[0].text));
         assert_eq!(
             responses[0].text,
             serde_json::to_string(
@@ -793,10 +704,9 @@ impl Timed {
     async fn work_since_last(&self, looked_up: Option<&str>) -> u64 {
         let calls = self.calls.swap(0, Ordering::SeqCst);
         let found = match looked_up {
-            Some(code) => codes(&self.server)
-                .await
-                .iter()
-                .any(|row| row["codeHash"] == json!(code_hash(code))),
+            Some(code) => {
+                codes(&self.server).await.iter().any(|row| row["codeHash"] == json!(code_hash(code)))
+            }
             None => false,
         };
         calls * STORE_CALL_MS + if found { ROW_FETCH_MS } else { 0 }
@@ -814,12 +724,7 @@ mod r107_the_constant_time_failure_floor_build_m6_t1 {
         let expired_code = mint(server, None, Some(now_ms() - 1_000)).await;
         let used_code = mint(server, Some(1), None).await;
         let consumer = pending_caller(server, "timing-consumer").await;
-        assert_eq!(
-            redeem(server, &consumer.token, &used_code.formatted, DEFAULT_IP)
-                .await
-                .status,
-            200
-        );
+        assert_eq!(redeem(server, &consumer.token, &used_code.formatted, DEFAULT_IP).await.status, 200);
 
         let kinds = [
             ("missing", UNMINTED_CODE.to_string()),
@@ -965,12 +870,7 @@ mod r161_how_many_accounts_one_invite_code_activates_section_9_4_section_9_8 {
         assert_eq!(codes(&server).await[0]["maxUses"], json!(1));
         assert_eq!(codes(&server).await[0]["uses"], json!(0));
 
-        assert_eq!(
-            redeem(&server, &first.token, &leaked.formatted, DEFAULT_IP)
-                .await
-                .status,
-            200
-        );
+        assert_eq!(redeem(&server, &first.token, &leaked.formatted, DEFAULT_IP).await.status, 200);
         assert_eq!(status_of(&server, "first-holder").await, json!("active"));
 
         // Refused through R145's identical error, so it says nothing about *why*. One leaked code is one
@@ -984,12 +884,7 @@ mod r161_how_many_accounts_one_invite_code_activates_section_9_4_section_9_8 {
         // CONTROL: the second caller is not refused for a reason of their own: a code with a use left
         // activates them, so the first redemption consumed the *code*.
         let another = mint(&server, None, None).await;
-        assert_eq!(
-            redeem(&server, &second.token, &another.formatted, DEFAULT_IP)
-                .await
-                .status,
-            200
-        );
+        assert_eq!(redeem(&server, &second.token, &another.formatted, DEFAULT_IP).await.status, 200);
         assert_eq!(status_of(&server, "second-holder").await, json!("active"));
     }
 
@@ -1005,12 +900,7 @@ mod r161_how_many_accounts_one_invite_code_activates_section_9_4_section_9_8 {
         assert_eq!(codes(&server).await[0]["maxUses"], json!(3));
 
         for caller in &callers[0..3] {
-            assert_eq!(
-                redeem(&server, &caller.token, &batch.formatted, DEFAULT_IP)
-                    .await
-                    .status,
-                200
-            );
+            assert_eq!(redeem(&server, &caller.token, &batch.formatted, DEFAULT_IP).await.status, 200);
         }
         assert_eq!(codes(&server).await[0]["uses"], json!(3));
 
@@ -1032,10 +922,7 @@ mod r161_how_many_accounts_one_invite_code_activates_section_9_4_section_9_8 {
                 && spaced.starts_with(&wanted)
                 && !spaced[wanted.len()..].starts_with(|ch: char| ch.is_ascii_alphanumeric() || ch == '_')
         });
-        assert!(
-            found,
-            "max_uses int not null default {DEFAULT_INVITE_CODE_MAX_USES}"
-        );
+        assert!(found, "max_uses int not null default {DEFAULT_INVITE_CODE_MAX_USES}");
     }
 }
 
@@ -1046,10 +933,9 @@ mod r2124000_idempotency_key {
 
     fn keyed(token: &str, code: &str, key: &str) -> Request<Body> {
         let mut request = redeem_request(token, code, DEFAULT_IP);
-        request.headers_mut().insert(
-            "idempotency-key",
-            axum::http::HeaderValue::from_str(key).expect("a header value"),
-        );
+        request
+            .headers_mut()
+            .insert("idempotency-key", axum::http::HeaderValue::from_str(key).expect("a header value"));
         request
     }
 
@@ -1074,16 +960,7 @@ mod r2124000_idempotency_key {
 
         assert_eq!(codes(&server).await[0]["uses"], json!(1));
         assert_eq!(attempts(&server).await.len(), 1);
-        assert_eq!(
-            fake(&server.app)
-                .lock()
-                .await
-                .tables
-                .economy
-                .idempotency_keys
-                .len(),
-            1
-        );
+        assert_eq!(fake(&server.app).lock().await.tables.economy.idempotency_keys.len(), 1);
     }
 
     #[tokio::test(start_paused = true)]
@@ -1100,11 +977,7 @@ mod r2124000_idempotency_key {
         assert_eq!(refused.error_code(), "idempotency_key_reused");
 
         assert_eq!(attempts(&server).await.len(), 1, "the refusal logged no attempt");
-        let uses: Vec<Value> = codes(&server)
-            .await
-            .iter()
-            .map(|row| row["uses"].clone())
-            .collect();
+        let uses: Vec<Value> = codes(&server).await.iter().map(|row| row["uses"].clone()).collect();
         assert_eq!(uses, vec![json!(1), json!(0)]);
     }
 
@@ -1132,15 +1005,7 @@ mod r2124000_idempotency_key {
         let refused = server.send(keyed(&caller.token, &minted.formatted, KEY)).await;
         assert_eq!(refused.status, 400, "{}", refused.text);
         assert_eq!(refused.error_message(), REDEMPTION_IDENTICAL_ERROR);
-        assert!(
-            fake(&server.app)
-                .lock()
-                .await
-                .tables
-                .economy
-                .idempotency_keys
-                .is_empty()
-        );
+        assert!(fake(&server.app).lock().await.tables.economy.idempotency_keys.is_empty());
 
         set_revoked(false).await;
         let redeemed = server.send(keyed(&caller.token, &minted.formatted, KEY)).await;
@@ -1155,9 +1020,7 @@ mod r2124000_idempotency_key {
         let minted = mint(&server, None, None).await;
 
         let started_at = tokio::time::Instant::now();
-        let refused = server
-            .send(keyed(&caller.token, &minted.formatted, "not-a-uuid"))
-            .await;
+        let refused = server.send(keyed(&caller.token, &minted.formatted, "not-a-uuid")).await;
         assert_eq!(refused.status, 400, "{}", refused.text);
         assert_eq!(refused.error_code(), "bad_request");
         assert!(started_at.elapsed().as_millis() >= REDEMPTION_RESPONSE_FLOOR_MS as u128);
@@ -1177,26 +1040,13 @@ mod section_9_4_the_gate_around_everything_else {
         let caller = pending_caller(&server, "gated").await;
 
         // The real `GET /api/collection`, which declares `auth: active` like every M6-T2/T3/T4 route.
-        let gated = server
-            .send(json_request(
-                "GET",
-                "/api/collection",
-                None,
-                Some(&caller.token),
-                DEFAULT_IP,
-            ))
-            .await;
+        let gated =
+            server.send(json_request("GET", "/api/collection", None, Some(&caller.token), DEFAULT_IP)).await;
         assert_eq!(gated.status, 403);
         assert_eq!(gated.error_code(), "account_pending");
 
         let allowed = server
-            .send(json_request(
-                "GET",
-                "/api/codes/status",
-                None,
-                Some(&caller.token),
-                DEFAULT_IP,
-            ))
+            .send(json_request("GET", "/api/codes/status", None, Some(&caller.token), DEFAULT_IP))
             .await;
         assert_eq!(allowed.status, 200);
     }
@@ -1215,9 +1065,7 @@ mod moderate_levers {
         let minted = mint(&server, None, None).await;
 
         assert_eq!(
-            ban_profile(&server.app.db, &caller.profile_id)
-                .await
-                .expect("the ban lands"),
+            ban_profile(&server.app.db, &caller.profile_id).await.expect("the ban lands"),
             format!("banned {}", caller.profile_id)
         );
         let refused = redeem(&server, &caller.token, &minted.formatted, DEFAULT_IP).await;
@@ -1225,9 +1073,7 @@ mod moderate_levers {
         assert_eq!(refused.error_code(), "account_banned");
 
         assert_eq!(
-            unban_profile(&server.app.db, &caller.profile_id)
-                .await
-                .expect("the unban lands"),
+            unban_profile(&server.app.db, &caller.profile_id).await.expect("the unban lands"),
             format!("unbanned {}", caller.profile_id)
         );
         let again = redeem(&server, &caller.token, &minted.formatted, DEFAULT_IP).await;

@@ -71,13 +71,9 @@ struct Read {
 }
 
 fn purge_scan_sql() -> String {
-    let (_, migration) = MIGRATIONS
-        .iter()
-        .find(|(name, _)| *name == "0041_card_totals.sql")
-        .expect("migration 0041");
-    let from = migration
-        .find("update public.game_records g")
-        .expect("the purge's update");
+    let (_, migration) =
+        MIGRATIONS.iter().find(|(name, _)| *name == "0041_card_totals.sql").expect("migration 0041");
+    let from = migration.find("update public.game_records g").expect("the purge's update");
     let statement = &migration[from..];
     statement[..statement.find(';').expect("the update's end")]
         .replace("p_game_records_before", "$1::timestamptz")
@@ -127,11 +123,7 @@ fn reads() -> Vec<Read> {
         ("decklists", STATS_DECKLISTS_SQL.to_string()),
         ("the purge's scan", purge_scan_sql()),
     ] {
-        reads.push(Read {
-            name: name.to_string(),
-            sql,
-            served: true,
-        });
+        reads.push(Read { name: name.to_string(), sql, served: true });
     }
     reads
 }
@@ -146,32 +138,23 @@ fn nodes<'a>(node: &'a Value, into: &mut Vec<&'a Value>) {
 }
 
 async fn plan_failures(admin: &PgPool, read: &Read) -> Vec<String> {
-    let rows = sqlx::raw_sql(AssertSqlSafe(format!(
-        "explain (generic_plan, format json) {}",
-        read.sql
-    )))
-    .fetch_all(admin)
-    .await
-    .unwrap_or_else(|error| panic!("{}: explain: {error}\n{}", read.name, read.sql));
+    let rows = sqlx::raw_sql(AssertSqlSafe(format!("explain (generic_plan, format json) {}", read.sql)))
+        .fetch_all(admin)
+        .await
+        .unwrap_or_else(|error| panic!("{}: explain: {error}\n{}", read.name, read.sql));
     let plan: Value = rows[0].try_get(0).expect("the plan's JSON");
     let mut all = Vec::new();
     nodes(&plan[0]["Plan"], &mut all);
     let mut failures = Vec::new();
     for node in all {
         if read.served && node["Node Type"] == "Seq Scan" {
-            failures.push(format!(
-                "{}: a Seq Scan of {}\n{}",
-                read.name, node["Relation Name"], read.sql
-            ));
+            failures.push(format!("{}: a Seq Scan of {}\n{}", read.name, node["Relation Name"], read.sql));
         }
         for condition in ["Filter", "Index Cond", "Recheck Cond"] {
             if let Some(text) = node.get(condition).and_then(Value::as_str)
                 && text.contains("IS NULL")
             {
-                failures.push(format!(
-                    "{}: a catch-all in the {condition}: {text}\n{}",
-                    read.name, read.sql
-                ));
+                failures.push(format!("{}: a catch-all in the {condition}: {text}\n{}", read.name, read.sql));
             }
         }
     }
@@ -186,31 +169,19 @@ async fn r5369000_every_statistics_read_is_served_by_its_key() {
         return;
     };
     let admin = admin_client(&url).await;
-    sqlx::raw_sql(STATS_TABLES)
-        .execute(&admin)
-        .await
-        .expect("empty the statistics' tables");
-    sqlx::raw_sql(SEED)
-        .execute(&admin)
-        .await
-        .expect("seed the statistics' tables");
+    sqlx::raw_sql(STATS_TABLES).execute(&admin).await.expect("empty the statistics' tables");
+    sqlx::raw_sql(SEED).execute(&admin).await.expect("seed the statistics' tables");
     let seeded: i64 = sqlx::query_scalar("select count(*) from public.card_tallies")
         .fetch_one(&admin)
         .await
         .expect("count card_tallies");
-    assert_eq!(
-        seeded, CARDS_SEEDED,
-        "the seed's size is what makes the planner choose"
-    );
+    assert_eq!(seeded, CARDS_SEEDED, "the seed's size is what makes the planner choose");
 
     let mut failures = Vec::new();
     for read in reads() {
         failures.extend(plan_failures(&admin, &read).await);
     }
-    sqlx::raw_sql(STATS_TABLES)
-        .execute(&admin)
-        .await
-        .expect("empty the statistics' tables");
+    sqlx::raw_sql(STATS_TABLES).execute(&admin).await.expect("empty the statistics' tables");
     admin.close().await;
     assert!(failures.is_empty(), "{}", failures.join("\n\n"));
 }

@@ -96,15 +96,12 @@ async fn settle() {
 
 fn is_match(actual: &Value, expected: &Value) -> bool {
     match (actual, expected) {
-        (Value::Object(actual), Value::Object(expected)) => expected
-            .iter()
-            .all(|(key, value)| actual.get(key).is_some_and(|found| is_match(found, value))),
+        (Value::Object(actual), Value::Object(expected)) => {
+            expected.iter().all(|(key, value)| actual.get(key).is_some_and(|found| is_match(found, value)))
+        }
         (Value::Array(actual), Value::Array(expected)) => {
             actual.len() == expected.len()
-                && actual
-                    .iter()
-                    .zip(expected)
-                    .all(|(found, value)| is_match(found, value))
+                && actual.iter().zip(expected).all(|(found, value)| is_match(found, value))
         }
         _ => actual == expected,
     }
@@ -135,17 +132,11 @@ impl Client {
     }
 
     fn messages(&self) -> Vec<Value> {
-        self.sent()
-            .iter()
-            .map(|text| serde_json::from_str(text).expect("every frame is JSON"))
-            .collect()
+        self.sent().iter().map(|text| serde_json::from_str(text).expect("every frame is JSON")).collect()
     }
 
     fn of_type(&self, kind: &str) -> Vec<Value> {
-        self.messages()
-            .into_iter()
-            .filter(|message| message["type"] == kind)
-            .collect()
+        self.messages().into_iter().filter(|message| message["type"] == kind).collect()
     }
 
     fn receive(&self, text: &str) {
@@ -243,18 +234,13 @@ mod log_capture {
             let Some(event_name) = name.event.or(name.message) else {
                 return;
             };
-            self.entries
-                .lock()
-                .expect("the log")
-                .push(LogEntry { event: event_name });
+            self.entries.lock().expect("the log").push(LogEntry { event: event_name });
         }
     }
 }
 
 async fn seed_profile(app: &App, profile: Value) {
-    let Db::Fake(data) = &app.db else {
-        panic!("the test app runs on the fake store")
-    };
+    let Db::Fake(data) = &app.db else { panic!("the test app runs on the fake store") };
     data.lock().await.seed_profile(profile);
 }
 
@@ -262,18 +248,12 @@ async fn match_actions(app: &App, match_id: &str) -> Vec<Value> {
     let mut tx = app.db.begin(None).await.expect("a store transaction");
     let rows = tx.matches_actions(match_id).await.expect("matches.actions");
     tx.commit().await.expect("commit");
-    rows.iter()
-        .map(|row| serde_json::to_value(row).expect("MatchActionRow serializes"))
-        .collect()
+    rows.iter().map(|row| serde_json::to_value(row).expect("MatchActionRow serializes")).collect()
 }
 
 async fn match_row(app: &App, match_id: &str) -> Value {
     let mut tx = app.db.begin(None).await.expect("a store transaction");
-    let row = tx
-        .matches_get(match_id)
-        .await
-        .expect("matches.get")
-        .expect("the match row");
+    let row = tx.matches_get(match_id).await.expect("matches.get").expect("the match row");
     tx.commit().await.expect("commit");
     serde_json::to_value(&row).expect("MatchRow serializes")
 }
@@ -288,10 +268,7 @@ async fn create_match_row(app: &App, row: Value) {
 /// Match result row (R611).
 async fn result_row(app: &App, match_id: &str) -> Option<Value> {
     let mut tx = app.db.begin(None).await.expect("a store transaction");
-    let row = tx
-        .results_get_by_match(match_id)
-        .await
-        .expect("results.getByMatch");
+    let row = tx.results_get_by_match(match_id).await.expect("results.getByMatch");
     tx.commit().await.expect("commit");
     row.map(|row| serde_json::to_value(&row).expect("ResultRow serializes"))
 }
@@ -301,26 +278,16 @@ async fn profiles(app: &App, ids: &[&str]) -> Vec<Value> {
     let mut tx = app.db.begin(None).await.expect("a store transaction");
     let rows = tx.profiles_get_many(&ids).await.expect("profiles.getMany");
     tx.commit().await.expect("commit");
-    rows.iter()
-        .map(|row| serde_json::to_value(row).expect("Profile serializes"))
-        .collect()
+    rows.iter().map(|row| serde_json::to_value(row).expect("Profile serializes")).collect()
 }
 
 fn deckable_pool() -> Vec<String> {
     jackioh_cards::register_all();
-    jackioh_cards::CATALOG
-        .iter()
-        .filter(|(_, def)| !def.is_token())
-        .map(|(id, _)| id.clone())
-        .collect()
+    jackioh_cards::CATALOG.iter().filter(|(_, def)| !def.is_token()).map(|(id, _)| id.clone()).collect()
 }
 
 fn game_args(seed: &str, decks: &(Vec<String>, Vec<String>)) -> CreateGameArgs {
-    CreateGameArgs {
-        seed: seed.to_string(),
-        decks: decks.clone(),
-        ..CreateGameArgs::default()
-    }
+    CreateGameArgs { seed: seed.to_string(), decks: decks.clone(), ..CreateGameArgs::default() }
 }
 
 /// Slices pool until `create_game` stops refusing.
@@ -330,9 +297,7 @@ fn decks_the_engine_accepts(pool: &[String], seed: &str) -> (Vec<String>, Vec<St
     while size * 2 <= pool.len() {
         let decks = (pool[..size].to_vec(), pool[size..size * 2].to_vec());
         let args = game_args(seed, &decks);
-        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            jackioh_engine::create_game(&args)
-        })) {
+        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| jackioh_engine::create_game(&args))) {
             Ok(_) => return decks,
             Err(payload) => {
                 let refusal = payload
@@ -347,10 +312,7 @@ fn decks_the_engine_accepts(pool: &[String], seed: &str) -> (Vec<String>, Vec<St
         }
         size += 1;
     }
-    panic!(
-        "the real engine refused every deck size built from the catalog:\n  {}",
-        refusals.join("\n  ")
-    );
+    panic!("the real engine refused every deck size built from the catalog:\n  {}", refusals.join("\n  "));
 }
 
 /// Decks opening straight onto both mulligans (§2.1, R265, R224, R635, R151).
@@ -379,17 +341,11 @@ fn dealt_def_ids(state: &jackioh_engine::GameState, player: PlayerId) -> Vec<Str
 /// Scripted decks dealt under match seeds whose opening hands hold extras.
 fn seed_dealing(decks: &(Vec<String>, Vec<String>), wants: [&[&str]; 2]) -> String {
     for attempt in 0..SEED_SEARCH_LIMIT {
-        let seed = if attempt == 0 {
-            SEED.to_string()
-        } else {
-            format!("{SEED}-{attempt}")
-        };
+        let seed = if attempt == 0 { SEED.to_string() } else { format!("{SEED}-{attempt}") };
         let begun = jackioh_engine::begin_game(&jackioh_engine::create_game(&game_args(&seed, decks))).state;
         let holds = |player: PlayerId, wanted: &[&str]| {
             let dealt = dealt_def_ids(&begun, player);
-            wanted
-                .iter()
-                .all(|def_id| dealt.iter().any(|held| held == def_id))
+            wanted.iter().all(|def_id| dealt.iter().any(|held| held == def_id))
         };
         if holds(P1, wants[0]) && holds(P2, wants[1]) {
             return seed;
@@ -400,10 +356,7 @@ fn seed_dealing(decks: &(Vec<String>, Vec<String>), wants: [&[&str]; 2]) -> Stri
 
 #[derive(Clone)]
 enum Decks {
-    Scripted {
-        p1: Vec<&'static str>,
-        p2: Vec<&'static str>,
-    },
+    Scripted { p1: Vec<&'static str>, p2: Vec<&'static str> },
     Real(Vec<String>, Vec<String>),
 }
 
@@ -457,11 +410,7 @@ impl Default for Options {
 }
 
 fn real(decks: (Vec<String>, Vec<String>)) -> Options {
-    Options {
-        decks: Decks::Real(decks.0, decks.1),
-        walk: Walk::AsDealt,
-        ..Options::default()
-    }
+    Options { decks: Decks::Real(decks.0, decks.1), walk: Walk::AsDealt, ..Options::default() }
 }
 
 struct Harness {
@@ -491,11 +440,7 @@ impl Harness {
 
     /// The rows the test itself caused.
     async fn rows(&self) -> Vec<Value> {
-        match_actions(&self.app, MATCH_ID)
-            .await
-            .into_iter()
-            .skip(self.base)
-            .collect()
+        match_actions(&self.app, MATCH_ID).await.into_iter().skip(self.base).collect()
     }
 
     async fn last_row(&self) -> Value {
@@ -519,11 +464,7 @@ async fn submit_ok(actor: &MatchActor, player: PlayerId, nonce: &str, body: Valu
     let body: ActionBody = serde_json::from_value(body).expect("an ActionBody");
     let reply = actor.submit(player, nonce.to_string(), body).await;
     let reply = serde_json::to_value(&reply).expect("ServerMessage serializes");
-    assert_eq!(
-        reply["type"],
-        json!("ack"),
-        "the walk's {nonce} was refused: {reply}"
-    );
+    assert_eq!(reply["type"], json!("ack"), "the walk's {nonce} was refused: {reply}");
 }
 
 /// Advances the game through `submit` before sockets attach; returns the log rows written.
@@ -580,21 +521,11 @@ async fn harness(options: Options) -> Harness {
     };
     let mut app = empty_test_app().await;
     if options.economy_live {
-        Arc::get_mut(&mut app)
-            .expect("the test app has no second handle yet")
-            .economy_live = true;
+        Arc::get_mut(&mut app).expect("the test app has no second handle yet").economy_live = true;
     }
     let [first, second] = options.ratings;
-    seed_profile(
-        &app,
-        json!({ "id": "profile-1", "rating": first, "inMatchId": MATCH_ID }),
-    )
-    .await;
-    seed_profile(
-        &app,
-        json!({ "id": "profile-2", "rating": second, "inMatchId": MATCH_ID }),
-    )
-    .await;
+    seed_profile(&app, json!({ "id": "profile-1", "rating": first, "inMatchId": MATCH_ID })).await;
+    seed_profile(&app, json!({ "id": "profile-2", "rating": second, "inMatchId": MATCH_ID })).await;
     // R1351000: the blocks the actor reads as it arms.
     for (blocker, blocked) in &options.blocks {
         let mut tx = app.db.begin(None).await.expect("a store transaction");
@@ -614,17 +545,13 @@ async fn harness(options: Options) -> Harness {
             max_bytes: i64::try_from(PLAYER_SETTINGS_BYTES_MAX).expect("a cap"),
         };
         let mut tx = app.db.begin(None).await.expect("a store transaction");
-        tx.player_settings_merge(&input, &limits)
-            .await
-            .expect("playerSettings.merge");
+        tx.player_settings_merge(&input, &limits).await.expect("playerSettings.merge");
         tx.commit().await.expect("commit");
     }
     for (profile_id, picks) in &options.card_picks {
         let picks: CardPicks = serde_json::from_value(picks.clone()).expect("a CardPicks");
         let mut tx = app.db.begin(None).await.expect("a store transaction");
-        tx.economy_card_picks_put(profile_id, &picks, now())
-            .await
-            .expect("economy.cardPicks.put");
+        tx.economy_card_picks_put(profile_id, &picks, now()).await.expect("economy.cardPicks.put");
         tx.commit().await.expect("commit");
     }
     for (profile_id, card_id, stamp) in &options.proficiency {
@@ -668,15 +595,7 @@ async fn harness(options: Options) -> Harness {
     let actor = app.matches.actor_for(&app, MATCH_ID).await.expect("the actor");
     actor.idle().await;
     let base = walk_setup(&actor, options.walk).await;
-    let h = Harness {
-        app,
-        actor,
-        p1: Client::new(),
-        p2: Client::new(),
-        base,
-        log,
-        _log: log_guard,
-    };
+    let h = Harness { app, actor, p1: Client::new(), p2: Client::new(), base, log, _log: log_guard };
     if options.attach {
         h.actor.attach(P1, h.p1.socket());
         h.actor.attach(P2, h.p2.socket());
@@ -702,11 +621,7 @@ async fn send(h: &Harness, socket: &Client, nonce: &str, body: Value) {
 }
 
 fn views(socket: &Client) -> Vec<Value> {
-    socket
-        .of_type("view")
-        .into_iter()
-        .map(|frame| frame["view"].clone())
-        .collect()
+    socket.of_type("view").into_iter().map(|frame| frame["view"].clone()).collect()
 }
 
 fn last_view(socket: &Client) -> Value {
@@ -748,10 +663,7 @@ fn in_hand(socket: &Client, def_id: &str) -> String {
 
 fn open_choice(socket: &Client) -> String {
     let pending = last_view(socket)["pending"].clone();
-    assert!(
-        pending["forYou"] == json!(true),
-        "no prompt is open for this player"
-    );
+    assert!(pending["forYou"] == json!(true), "no prompt is open for this player");
     pending["choiceId"].as_str().expect("a choice id").to_string()
 }
 
@@ -765,22 +677,12 @@ fn acks(socket: &Client) -> Vec<Value> {
 }
 
 fn legal_of(socket: &Client) -> Vec<Value> {
-    let frame = socket
-        .of_type("view")
-        .last()
-        .cloned()
-        .expect("no view frame was sent");
-    frame["legal"]
-        .as_array()
-        .cloned()
-        .expect("the view frame's legal array")
+    let frame = socket.of_type("view").last().cloned().expect("no view frame was sent");
+    frame["legal"].as_array().cloned().expect("the view frame's legal array")
 }
 
 fn legal_types(socket: &Client) -> Vec<String> {
-    legal_of(socket)
-        .iter()
-        .map(|action| action["type"].as_str().unwrap_or_default().to_string())
-        .collect()
+    legal_of(socket).iter().map(|action| action["type"].as_str().unwrap_or_default().to_string()).collect()
 }
 
 fn answer_of(socket: &Client) -> Value {
@@ -858,48 +760,23 @@ mod m6_t4_the_match_actor {
         assert_eq!(last_view(&h.p1)["viewer"], json!("p1"));
         assert_eq!(last_view(&h.p2)["viewer"], json!("p2"));
 
-        send(
-            &h,
-            &h.p1,
-            "n1",
-            json!({ "type": "play", "instanceId": in_hand(&h.p1, "test-prompt-self") }),
-        )
-        .await;
+        send(&h, &h.p1, "n1", json!({ "type": "play", "instanceId": in_hand(&h.p1, "test-prompt-self") }))
+            .await;
         assert_match(&last_view(&h.p1)["pending"], &json!({ "forYou": true }));
-        assert_match(
-            &last_view(&h.p2)["pending"],
-            &json!({ "forYou": false, "pendingFor": "p1" }),
-        );
+        assert_match(&last_view(&h.p2)["pending"], &json!({ "forYou": false, "pendingFor": "p1" }));
         assert_eq!(answer_of(&h.p1)["choiceId"], json!(open_choice(&h.p1)));
         send(&h, &h.p1, "n2", answer_of(&h.p1)).await;
         send(&h, &h.p1, "n3", json!({ "type": "endTurn" })).await;
         assert_eq!(last_view(&h.p2)["active"], json!("p2"));
 
         // p2's card asks p1 off turn, drawn in the play (R5710000); p2 plays lethal.
-        send(
-            &h,
-            &h.p2,
-            "n4",
-            json!({ "type": "play", "instanceId": in_hand(&h.p2, "test-prompt-enemy") }),
-        )
-        .await;
+        send(&h, &h.p2, "n4", json!({ "type": "play", "instanceId": in_hand(&h.p2, "test-prompt-enemy") }))
+            .await;
         assert_eq!(h.actor.snapshot().pending_for, None);
-        send(
-            &h,
-            &h.p2,
-            "n5",
-            json!({ "type": "play", "instanceId": in_hand(&h.p2, "test-lethal") }),
-        )
-        .await;
+        send(&h, &h.p2, "n5", json!({ "type": "play", "instanceId": in_hand(&h.p2, "test-lethal") })).await;
 
-        assert_eq!(
-            last_view(&h.p1)["result"],
-            json!({ "winner": "p2", "reason": "hero-death" })
-        );
-        assert_eq!(
-            last_view(&h.p2)["result"],
-            json!({ "winner": "p2", "reason": "hero-death" })
-        );
+        assert_eq!(last_view(&h.p1)["result"], json!({ "winner": "p2", "reason": "hero-death" }));
+        assert_eq!(last_view(&h.p2)["result"], json!({ "winner": "p2", "reason": "hero-death" }));
 
         // §9.3: one append-only row per accepted action, gapless.
         let base = i64::try_from(h.base).expect("a small base");
@@ -907,18 +784,9 @@ mod m6_t4_the_match_actor {
         let seqs: Vec<i64> = log.iter().map(seq_of).collect();
         assert_eq!(seqs, (1..=5).map(|n| base + n).collect::<Vec<i64>>());
         let nonces: Vec<Value> = log.iter().map(|row| row["action"]["nonce"].clone()).collect();
-        assert_eq!(
-            nonces,
-            vec![json!("n1"), json!("n2"), json!("n3"), json!("n4"), json!("n5")]
-        );
-        assert_eq!(
-            acks(&h.p1).iter().map(seq_of).collect::<Vec<i64>>(),
-            vec![base + 1, base + 2, base + 3]
-        );
-        assert_eq!(
-            acks(&h.p2).iter().map(seq_of).collect::<Vec<i64>>(),
-            vec![base + 4, base + 5]
-        );
+        assert_eq!(nonces, vec![json!("n1"), json!("n2"), json!("n3"), json!("n4"), json!("n5")]);
+        assert_eq!(acks(&h.p1).iter().map(seq_of).collect::<Vec<i64>>(), vec![base + 1, base + 2, base + 3]);
+        assert_eq!(acks(&h.p2).iter().map(seq_of).collect::<Vec<i64>>(), vec![base + 4, base + 5]);
 
         let result = result_row(&h.app, MATCH_ID).await.expect("the result row");
         assert_match(
@@ -938,13 +806,7 @@ mod m6_t4_the_match_actor {
         let h = harness(Options::default()).await;
         assert!(match_row(&h.app, MATCH_ID).await.get("finalHash").is_none());
         send(&h, &h.p1, "n1", json!({ "type": "endTurn" })).await;
-        send(
-            &h,
-            &h.p2,
-            "n2",
-            json!({ "type": "play", "instanceId": in_hand(&h.p2, "test-lethal") }),
-        )
-        .await;
+        send(&h, &h.p2, "n2", json!({ "type": "play", "instanceId": in_hand(&h.p2, "test-lethal") })).await;
         assert!(result_row(&h.app, MATCH_ID).await.is_some(), "the match ended");
 
         let row: MatchRow = serde_json::from_value(match_row(&h.app, MATCH_ID).await).expect("a MatchRow");
@@ -956,15 +818,7 @@ mod m6_t4_the_match_actor {
         let (last_boards, glitch_boards) = last_boards_of(&row);
         let folded = fold(
             Pinned::default(),
-            &fold_args(
-                &row.seed,
-                &row.decks,
-                log,
-                last_boards,
-                glitch_boards,
-                None,
-                row.win_rates.clone(),
-            ),
+            &fold_args(&row.seed, &row.decks, log, last_boards, glitch_boards, None, row.win_rates.clone()),
         );
         assert!(folded.errors.is_empty(), "{:?}", folded.errors);
         assert!(folded.state.result.is_some());
@@ -981,10 +835,7 @@ mod m6_t4_the_match_actor {
         let first_ack = acks(&h.p1).last().cloned().expect("an ack");
         let views_after_first = views(&h.p1).len();
         let base = i64::try_from(h.base).expect("a small base");
-        assert_eq!(
-            first_ack,
-            json!({ "type": "ack", "nonce": "same-nonce", "seq": base + 1 })
-        );
+        assert_eq!(first_ack, json!({ "type": "ack", "nonce": "same-nonce", "seq": base + 1 }));
 
         send(&h, &h.p1, "same-nonce", body).await;
 
@@ -1039,20 +890,10 @@ mod m6_t4_the_match_actor {
     async fn the_opponents_socket_never_receives_the_other_hands_def_ids() {
         let pool = deckable_pool();
         let decks = decks_that_open_on_the_mulligans(&pool, SEED);
-        let h = harness(Options {
-            walk: Walk::ToTurnOne,
-            ..real(decks)
-        })
-        .await;
+        let h = harness(Options { walk: Walk::ToTurnOne, ..real(decks) }).await;
 
-        let p1_hand: Vec<String> = hand(&last_view(&h.p1))
-            .into_iter()
-            .map(|card| card.def_id)
-            .collect();
-        let p2_hand: Vec<String> = hand(&last_view(&h.p2))
-            .into_iter()
-            .map(|card| card.def_id)
-            .collect();
+        let p1_hand: Vec<String> = hand(&last_view(&h.p1)).into_iter().map(|card| card.def_id).collect();
+        let p2_hand: Vec<String> = hand(&last_view(&h.p2)).into_iter().map(|card| card.def_id).collect();
         assert!(!p1_hand.is_empty());
         assert!(!p2_hand.is_empty());
 
@@ -1078,14 +919,8 @@ mod m6_t4_the_match_actor {
         assert_eq!(state_shaped, Vec::<String>::new());
         // The opponent gets a count (§10.8): the other hand's size now (the real engine draws at each
         // turn's start).
-        assert_eq!(
-            last_view(&h.p2)["opponent"]["hand"],
-            json!({ "count": hand(&last_view(&h.p1)).len() })
-        );
-        assert_eq!(
-            last_view(&h.p1)["opponent"]["hand"],
-            json!({ "count": hand(&last_view(&h.p2)).len() })
-        );
+        assert_eq!(last_view(&h.p2)["opponent"]["hand"], json!({ "count": hand(&last_view(&h.p1)).len() }));
+        assert_eq!(last_view(&h.p1)["opponent"]["hand"], json!({ "count": hand(&last_view(&h.p2)).len() }));
         assert!(last_view(&h.p2)["opponent"]["libraryCount"].as_i64().unwrap_or(0) > 0);
     }
 
@@ -1134,12 +969,7 @@ mod m6_t4_the_match_actor {
 
         let last = errors(&h.p1).last().cloned().expect("an error frame");
         assert_eq!(last["code"], json!("malformed"));
-        assert!(
-            last["message"]
-                .as_str()
-                .unwrap_or_default()
-                .contains("server-only")
-        );
+        assert!(last["message"].as_str().unwrap_or_default().contains("server-only"));
         assert_eq!(h.rows().await, Vec::<Value>::new());
         assert_eq!(h.actor.snapshot().result, None);
     }
@@ -1186,10 +1016,7 @@ mod m6_t4_the_match_actor {
         h.idle().await;
 
         let codes: Vec<Value> = errors(&h.p1).iter().map(|error| error["code"].clone()).collect();
-        assert_eq!(
-            codes,
-            vec![json!("malformed"), json!("malformed"), json!("malformed")]
-        );
+        assert_eq!(codes, vec![json!("malformed"), json!("malformed"), json!("malformed")]);
 
         send(&h, &h.p1, "after-garbage", json!({ "type": "endTurn" })).await;
         let base = i64::try_from(h.base).expect("a small base");
@@ -1216,27 +1043,18 @@ mod m6_t4_the_match_actor {
 
         let overflow = errors(&h.p1);
         assert_eq!(overflow.len(), 1);
-        assert_match(
-            &overflow[0],
-            &json!({ "code": "rate_limited", "nonce": format!("flood-{budget}") }),
-        );
+        assert_match(&overflow[0], &json!({ "code": "rate_limited", "nonce": format!("flood-{budget}") }));
         assert_eq!(i64::try_from(h.rows().await.len()).expect("a small log"), budget);
         assert!(h.p1.is_open());
 
         // R137: each seat holds its own window (R109).
         send(&h, &h.p2, "opponent-click", filler()).await;
         assert_eq!(errors(&h.p2), Vec::<Value>::new());
-        assert_eq!(
-            acks(&h.p2).last().map(|ack| ack["nonce"].clone()),
-            Some(json!("opponent-click"))
-        );
+        assert_eq!(acks(&h.p2).last().map(|ack| ack["nonce"].clone()), Some(json!("opponent-click")));
 
         sleep_settled(SECOND).await;
         send(&h, &h.p1, "after-window", filler()).await;
-        assert_eq!(
-            acks(&h.p1).last().map(|ack| ack["nonce"].clone()),
-            Some(json!("after-window"))
-        );
+        assert_eq!(acks(&h.p1).last().map(|ack| ack["nonce"].clone()), Some(json!("after-window")));
     }
 
     #[tokio::test(start_paused = true)]
@@ -1252,20 +1070,13 @@ mod m6_t4_the_match_actor {
             send(&h, &h.p2, &format!("refuse-{i}"), json!({ "type": "endTurn" })).await;
         }
         assert_eq!(
-            h.log
-                .events()
-                .iter()
-                .filter(|event| *event == "match.rejections.unusual")
-                .count(),
+            h.log.events().iter().filter(|event| *event == "match.rejections.unusual").count(),
             1,
             "one alert for {refusals} refusals from one seat"
         );
 
         send(&h, &h.p1, "still-legal", filler()).await;
-        assert_eq!(
-            acks(&h.p1).last().map(|ack| ack["nonce"].clone()),
-            Some(json!("still-legal"))
-        );
+        assert_eq!(acks(&h.p1).last().map(|ack| ack["nonce"].clone()), Some(json!("still-legal")));
         assert_eq!(errors(&h.p2).len(), refusals);
         assert!(h.p1.is_open() && h.p2.is_open());
     }
@@ -1356,10 +1167,7 @@ mod m6_t4_the_match_actor {
 
         sleep_settled(turn_ms()).await;
         h.idle().await;
-        assert_match(
-            &h.last_row().await["action"],
-            &json!({ "type": "timeout", "playerId": "p1" }),
-        );
+        assert_match(&h.last_row().await["action"], &json!({ "type": "timeout", "playerId": "p1" }));
         assert_eq!(h.actor.snapshot().active, P2);
 
         send(
@@ -1380,14 +1188,8 @@ mod m6_t4_the_match_actor {
         // R146: p2 is the active player by now, yet the result is stamped with p1's seat, never
         // whoever was active.
         assert_eq!(h.actor.snapshot().active, P2);
-        assert_match(
-            &h.last_row().await["action"],
-            &json!({ "type": "disconnectExpired", "player": "p1" }),
-        );
-        assert_eq!(
-            h.actor.snapshot().result,
-            result_of(Winner::P2, GameOverReason::Disconnect)
-        );
+        assert_match(&h.last_row().await["action"], &json!({ "type": "disconnectExpired", "player": "p1" }));
+        assert_eq!(h.actor.snapshot().result, result_of(Winner::P2, GameOverReason::Disconnect));
         assert!(result_row(&h.app, MATCH_ID).await.is_some());
         let clocks = h.clocks().await;
         assert!(clocks["turnDeadline"].is_null() && clocks["promptDeadline"].is_null());
@@ -1407,16 +1209,8 @@ mod m6_t4_the_match_actor {
         // R389: the ceiling.
         install_test_cards();
         let app = empty_test_app().await;
-        seed_profile(
-            &app,
-            json!({ "id": "profile-1", "rating": 1000, "inMatchId": MATCH_ID }),
-        )
-        .await;
-        seed_profile(
-            &app,
-            json!({ "id": "profile-2", "rating": 1000, "inMatchId": MATCH_ID }),
-        )
-        .await;
+        seed_profile(&app, json!({ "id": "profile-1", "rating": 1000, "inMatchId": MATCH_ID })).await;
+        seed_profile(&app, json!({ "id": "profile-2", "rating": 1000, "inMatchId": MATCH_ID })).await;
         let created_at = now() - ceiling_ms() + SECOND;
         create_match_row(
             &app,
@@ -1439,11 +1233,7 @@ mod m6_t4_the_match_actor {
             }),
         )
         .await;
-        let actor = app
-            .matches
-            .actor_for(&app, MATCH_ID)
-            .await
-            .expect("the rebuilt actor");
+        let actor = app.matches.actor_for(&app, MATCH_ID).await.expect("the rebuilt actor");
         actor.idle().await;
         let active = actor.snapshot().active;
 
@@ -1457,10 +1247,7 @@ mod m6_t4_the_match_actor {
             &log.last().cloned().expect("a log row")["action"],
             &json!({ "type": "ceilingReached", "playerId": active.as_str() }),
         );
-        assert_eq!(
-            actor.snapshot().result,
-            result_of(Winner::Draw, GameOverReason::MatchCeiling)
-        );
+        assert_eq!(actor.snapshot().result, result_of(Winner::Draw, GameOverReason::MatchCeiling));
         assert!(result_row(&app, MATCH_ID).await.is_some());
     }
 
@@ -1579,10 +1366,7 @@ mod r384_activate_over_the_socket {
     #[tokio::test(start_paused = true)]
     async fn r384_r752_the_activate_a_seats_legal_array_lists_is_sent_back_verbatim_and_applied() {
         let h = harness(Options {
-            decks: Decks::Scripted {
-                p1: vec!["core-098"],
-                p2: vec![],
-            },
+            decks: Decks::Scripted { p1: vec!["core-098"], p2: vec![] },
             ..Options::default()
         })
         .await;
@@ -1608,30 +1392,15 @@ mod r384_activate_over_the_socket {
             if activation.is_some() {
                 break;
             }
-            send(
-                &h,
-                &h.p1,
-                &format!("p1-end-{round}"),
-                json!({ "type": "endTurn" }),
-            )
-            .await;
-            send(
-                &h,
-                &h.p2,
-                &format!("p2-end-{round}"),
-                json!({ "type": "endTurn" }),
-            )
-            .await;
+            send(&h, &h.p1, &format!("p1-end-{round}"), json!({ "type": "endTurn" })).await;
+            send(&h, &h.p2, &format!("p2-end-{round}"), json!({ "type": "endTurn" })).await;
             activation = listed_activation(&h.p1, &power);
         }
         let activation = activation.expect("the picked power is listed as an `activate` once p1 can pay it");
 
         send(&h, &h.p1, "activate-power", activation.clone()).await;
         assert_eq!(errors(&h.p1), Vec::<Value>::new(), "the activation was refused");
-        assert_eq!(
-            acks(&h.p1).last().map(|ack| ack["nonce"].clone()),
-            Some(json!("activate-power"))
-        );
+        assert_eq!(acks(&h.p1).last().map(|ack| ack["nonce"].clone()), Some(json!("activate-power")));
         let row = h.last_row().await;
         assert_eq!(row["action"]["type"], json!("activate"));
         assert_eq!(row["action"]["playerId"], json!("p1"));
@@ -1639,10 +1408,7 @@ mod r384_activate_over_the_socket {
 
         let state = h.actor.engine_state();
         let card = jackioh_engine::find_instance(&state, &power).expect("Heroic Power is on the field");
-        assert_eq!(
-            jackioh_engine::subsystems::activate::uses_this_turn(&state, card),
-            1
-        );
+        assert_eq!(jackioh_engine::subsystems::activate::uses_this_turn(&state, card), 1);
         assert_eq!(listed_activation(&h.p1, &power), None);
     }
 }
@@ -1741,58 +1507,33 @@ mod r454_plague_paid_plays_and_every_listed_action_over_the_socket {
     }
 
     fn unchanged(body: &ActionBody, nonce: &str) -> Result<ClientMessage, MalformedMessage> {
-        Ok(ClientMessage::Action(ActionMessage {
-            nonce: nonce.to_string(),
-            body: body.clone(),
-        }))
+        Ok(ClientMessage::Action(ActionMessage { nonce: nonce.to_string(), body: body.clone() }))
     }
 
     fn every_client_body() -> Vec<ActionBody> {
         let selections = vec![
-            Selection::Instance {
-                instance_id: "c2".to_string(),
-            },
+            Selection::Instance { instance_id: "c2".to_string() },
             Selection::Hero { player: P2 },
-            Selection::Zone {
-                player: P1,
-                row: Row::Backrow,
-                lane: 3,
-            },
-            Selection::Mode {
-                option: "mana".to_string(),
-            },
+            Selection::Zone { player: P1, row: Row::Backrow, lane: 3 },
+            Selection::Mode { option: "mana".to_string() },
             Selection::None,
         ];
         vec![
-            ActionBody::Mulligan {
-                keep: vec!["c1".to_string(), "c2".to_string()],
-            },
+            ActionBody::Mulligan { keep: vec!["c1".to_string(), "c2".to_string()] },
             ActionBody::Play {
                 instance_id: "c1".to_string(),
-                zone: Some(ZoneChoice {
-                    row: Row::Units,
-                    lane: 2,
-                    player: None,
-                }),
+                zone: Some(ZoneChoice { row: Row::Units, lane: 2, player: None }),
                 x: Some(3),
                 embiggen: Some(true),
                 equip: Some(true),
                 tributes: Some(vec!["c3".to_string()]),
                 targets: Some(selections.clone()),
                 modes: Some(vec!["draw".to_string()]),
-                plague: Some(PlagueSpend {
-                    from: "c4".to_string(),
-                    tokens: 1,
-                }),
+                plague: Some(PlagueSpend { from: "c4".to_string(), tokens: 1 }),
                 face_down: Some(RevealAt::StartOfNextTurn),
             },
-            ActionBody::Attack {
-                attacker_id: "c5".to_string(),
-                target_id: "c6".to_string(),
-            },
-            ActionBody::SwitchPosition {
-                instance_id: "c5".to_string(),
-            },
+            ActionBody::Attack { attacker_id: "c5".to_string(), target_id: "c6".to_string() },
+            ActionBody::SwitchPosition { instance_id: "c5".to_string() },
             ActionBody::Activate {
                 instance_id: "c7".to_string(),
                 ability: Some("plant".to_string()),
@@ -1800,26 +1541,16 @@ mod r454_plague_paid_plays_and_every_listed_action_over_the_socket {
                 modes: Some(vec!["mana".to_string()]),
                 tributes: Some(vec!["c3".to_string()]),
             },
-            ActionBody::ActivatePower {
-                instance_id: "c8".to_string(),
-                targets: Some(selections.clone()),
-            },
-            ActionBody::Answer {
-                choice_id: "choice-1".to_string(),
-                selection: selections,
-            },
+            ActionBody::ActivatePower { instance_id: "c8".to_string(), targets: Some(selections.clone()) },
+            ActionBody::Answer { choice_id: "choice-1".to_string(), selection: selections },
             ActionBody::OfferDraw,
             ActionBody::AnswerDraw { accept: true },
             ActionBody::Concede,
             ActionBody::EndTurn,
             // R1838000: a Trade; R1853003: a Marketplace buy.
-            ActionBody::Trade {
-                instance_id: "c7".to_string(),
-            },
+            ActionBody::Trade { instance_id: "c7".to_string() },
             ActionBody::MarketBuy { offer: 2 },
-            ActionBody::MarketSell {
-                instance_id: "c9".to_string(),
-            },
+            ActionBody::MarketSell { instance_id: "c9".to_string() },
             ActionBody::SetAutoEndTurn { enabled: false },
         ]
     }
@@ -1852,10 +1583,7 @@ mod r454_plague_paid_plays_and_every_listed_action_over_the_socket {
                     tributes: None,
                     targets: None,
                     modes: None,
-                    plague: Some(PlagueSpend {
-                        from: "c4".to_string(),
-                        tokens: 1,
-                    }),
+                    plague: Some(PlagueSpend { from: "c4".to_string(), tokens: 1 }),
                     face_down: None,
                 },
             }))
@@ -1887,9 +1615,7 @@ mod r454_plague_paid_plays_and_every_listed_action_over_the_socket {
             );
             assert_eq!(
                 parsed,
-                Err(MalformedMessage {
-                    reason: r#""play.plague" must be { from, tokens }"#.to_string(),
-                }),
+                Err(MalformedMessage { reason: r#""play.plague" must be { from, tokens }"#.to_string() }),
                 "{wrong}"
             );
         }
@@ -1919,10 +1645,7 @@ mod r454_plague_paid_plays_and_every_listed_action_over_the_socket {
                     deal_random_deck(&format!("{seed}:p2-deck"), None),
                 ),
                 handicaps: None,
-                controllers: PerPlayer {
-                    p1: SeatController::Random,
-                    p2: SeatController::Random,
-                },
+                controllers: PerPlayer { p1: SeatController::Random, p2: SeatController::Random },
                 max_actions: Some(SAMPLE_MAX_ACTIONS),
                 setup: MatchSetup::default(),
             };
@@ -1950,12 +1673,7 @@ mod r454_plague_paid_plays_and_every_listed_action_over_the_socket {
             }
         }
         assert_eq!(changed, Vec::<String>::new(), "listed, but not sent on unchanged");
-        for kind in [
-            ActionType::Mulligan,
-            ActionType::Play,
-            ActionType::Attack,
-            ActionType::EndTurn,
-        ] {
+        for kind in [ActionType::Mulligan, ActionType::Play, ActionType::Attack, ActionType::EndTurn] {
             assert!(listed.contains(&kind), "no {kind} was listed in the sample");
         }
     }
@@ -1970,10 +1688,7 @@ mod r454_plague_paid_plays_and_every_listed_action_over_the_socket {
     #[tokio::test(start_paused = true)]
     async fn r454_the_plague_paid_graveyard_play_a_seats_legal_array_lists_is_sent_back_and_applied() {
         let h = harness(Options {
-            decks: Decks::Scripted {
-                p1: vec![PLANTATION, VANILLA],
-                p2: vec![VANILLA],
-            },
+            decks: Decks::Scripted { p1: vec![PLANTATION, VANILLA], p2: vec![VANILLA] },
             ..Options::default()
         })
         .await;
@@ -2011,15 +1726,8 @@ mod r454_plague_paid_plays_and_every_listed_action_over_the_socket {
         assert_eq!(grave_play["plague"], json!({ "from": plantation, "tokens": 1 }));
 
         send(&h, &h.p1, "grave-play", grave_play.clone()).await;
-        assert_eq!(
-            errors(&h.p1),
-            Vec::<Value>::new(),
-            "the Plague-paid play was refused"
-        );
-        assert_eq!(
-            acks(&h.p1).last().map(|ack| ack["nonce"].clone()),
-            Some(json!("grave-play"))
-        );
+        assert_eq!(errors(&h.p1), Vec::<Value>::new(), "the Plague-paid play was refused");
+        assert_eq!(acks(&h.p1).last().map(|ack| ack["nonce"].clone()), Some(json!("grave-play")));
         let row = h.last_row().await;
         assert_eq!(row["action"]["type"], json!("play"));
         assert_eq!(row["action"]["playerId"], json!("p1"));
@@ -2043,10 +1751,7 @@ mod r454_plague_paid_plays_and_every_listed_action_over_the_socket {
     #[tokio::test(start_paused = true)]
     async fn r3477000_each_seats_view_frame_carries_the_forecast_of_its_listed_attacks() {
         let h = harness(Options {
-            decks: Decks::Scripted {
-                p1: vec![VANILLA],
-                p2: vec![VANILLA],
-            },
+            decks: Decks::Scripted { p1: vec![VANILLA], p2: vec![VANILLA] },
             ..Options::default()
         })
         .await;
@@ -2072,10 +1777,7 @@ mod r454_plague_paid_plays_and_every_listed_action_over_the_socket {
         }
         let frame = h.p1.of_type("view").last().cloned().expect("a view frame");
         let legal = frame["legal"].as_array().cloned().expect("the legal array");
-        let forecast = frame["forecast"]["attacks"]
-            .as_array()
-            .cloned()
-            .expect("the forecast's attacks");
+        let forecast = frame["forecast"]["attacks"].as_array().cloned().expect("the forecast's attacks");
         assert!(attack_ids(&legal).len() >= 2, "the premise: {legal:?}");
         assert_eq!(attack_ids(&forecast), attack_ids(&legal));
         let trade = forecast
@@ -2083,12 +1785,7 @@ mod r454_plague_paid_plays_and_every_listed_action_over_the_socket {
             .find(|entry| entry["attackerId"] == mine.as_str() && entry["targetId"] == theirs.as_str())
             .expect("the Vanilla-on-Vanilla attack is forecast");
         assert_eq!(
-            (
-                &trade["dealt"],
-                &trade["taken"],
-                &trade["kills"],
-                &trade["survives"]
-            ),
+            (&trade["dealt"], &trade["taken"], &trade["kills"], &trade["survives"]),
             (&json!(4), &json!(4), &json!(true), &json!(false))
         );
     }
@@ -2107,11 +1804,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
 
     /// R1342: the hand the last portraits frame dealt, the only emotes the seat may send.
     fn hand(socket: &Client) -> Vec<String> {
-        let frame = socket
-            .of_type("portraits")
-            .last()
-            .cloned()
-            .expect("a portraits frame");
+        let frame = socket.of_type("portraits").last().cloned().expect("a portraits frame");
         frame["emotes"]
             .as_array()
             .expect("the frame's emote hand")
@@ -2128,12 +1821,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
         h.rows()
             .await
             .into_iter()
-            .filter(|row| {
-                !row["action"]["nonce"]
-                    .as_str()
-                    .unwrap_or_default()
-                    .starts_with("srv-")
-            })
+            .filter(|row| !row["action"]["nonce"].as_str().unwrap_or_default().starts_with("srv-"))
             .collect()
     }
 
@@ -2147,10 +1835,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
         h.p1.receive_json(json!({ "type": "emote", "emote": p1_emote }));
         h.idle().await;
 
-        assert_eq!(
-            relays(&h.p2),
-            vec![json!({ "type": "emote", "from": "p1", "emote": p1_emote })]
-        );
+        assert_eq!(relays(&h.p2), vec![json!({ "type": "emote", "from": "p1", "emote": p1_emote })]);
         // The sender sees their own locally: no relay, no ack, no error.
         assert_eq!(relays(&h.p1), Vec::<Value>::new());
         assert_eq!(errors(&h.p1), Vec::<Value>::new());
@@ -2159,10 +1844,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
         // p2's own rate-limit window, so it is not held by p1's send.
         h.p2.receive_json(json!({ "type": "emote", "emote": p2_emote }));
         h.idle().await;
-        assert_eq!(
-            relays(&h.p1),
-            vec![json!({ "type": "emote", "from": "p2", "emote": p2_emote })]
-        );
+        assert_eq!(relays(&h.p1), vec![json!({ "type": "emote", "from": "p2", "emote": p2_emote })]);
         assert_eq!(relays(&h.p2).len(), 1);
         assert_eq!(errors(&h.p2), Vec::<Value>::new());
     }
@@ -2184,10 +1866,8 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
             sleep_settled(EMOTE_WINDOW_MS).await;
         }
 
-        let expected: Vec<Value> = held
-            .iter()
-            .map(|emote| json!({ "type": "emote", "from": "p1", "emote": emote }))
-            .collect();
+        let expected: Vec<Value> =
+            held.iter().map(|emote| json!({ "type": "emote", "from": "p1", "emote": emote })).collect();
         assert_eq!(relays(&h.p2), expected);
         // PREMISE: every send landed inside its own gate; none was a silent drop.
         assert_eq!(sent_at.len(), EMOTE_HAND_SIZE);
@@ -2195,12 +1875,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
         assert_eq!(client_rows(&h).await, Vec::<Value>::new());
         assert_eq!(acks(&h.p1), Vec::<Value>::new());
         assert_eq!(errors(&h.p1), Vec::<Value>::new());
-        assert!(
-            !h.log
-                .events()
-                .iter()
-                .any(|event| event == "match.action.rejected")
-        );
+        assert!(!h.log.events().iter().any(|event| event == "match.action.rejected"));
     }
 
     #[tokio::test(start_paused = true)]
@@ -2236,12 +1911,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
         let logged: Vec<String> = h.log.events().into_iter().skip(entries_before).collect();
         assert_eq!(logged.len(), 5);
         assert!(logged.iter().all(|event| event == "match.frame.malformed"));
-        assert!(
-            !h.log
-                .events()
-                .iter()
-                .any(|event| event == "match.action.rejected")
-        );
+        assert!(!h.log.events().iter().any(|event| event == "match.action.rejected"));
         assert_eq!(client_rows(&h).await, Vec::<Value>::new());
     }
 
@@ -2254,10 +1924,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
 
         h.p1.receive_json(json!({ "type": "emote", "emote": first }));
         h.idle().await;
-        assert_eq!(
-            relays(&h.p2),
-            vec![json!({ "type": "emote", "from": "p1", "emote": first })]
-        );
+        assert_eq!(relays(&h.p2), vec![json!({ "type": "emote", "from": "p1", "emote": first })]);
 
         // Inside EMOTE_COOLDOWN_MS the gate says no: nothing reaches the opponent, no error the
         // sender, nothing is written (R643).
@@ -2271,12 +1938,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
 
         let gate = emote_gate(&[now()], now());
         assert!(!gate.ok);
-        sleep_settled(if gate.ok {
-            0
-        } else {
-            gate.retry_after_ms.unwrap_or(0)
-        })
-        .await;
+        sleep_settled(if gate.ok { 0 } else { gate.retry_after_ms.unwrap_or(0) }).await;
         h.p1.receive_json(json!({ "type": "emote", "emote": second }));
         h.idle().await;
         let sent: Vec<Value> = relays(&h.p2).iter().map(|frame| frame["emote"].clone()).collect();
@@ -2314,12 +1976,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
         // After the gate's `retry_after_ms` (the oldest send leaves the window) the next one relays.
         let gate = emote_gate(&sent_at, now());
         assert!(!gate.ok);
-        sleep_settled(if gate.ok {
-            0
-        } else {
-            gate.retry_after_ms.unwrap_or(0)
-        })
-        .await;
+        sleep_settled(if gate.ok { 0 } else { gate.retry_after_ms.unwrap_or(0) }).await;
         h.p1.receive_json(json!({ "type": "emote", "emote": emote }));
         h.idle().await;
         assert_eq!(relays(&h.p2).len(), EMOTE_WINDOW_MAX + 1);
@@ -2347,21 +2004,15 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
         // still admits the first send.
         h.p1.receive_json(json!({ "type": "emote", "emote": emote }));
         h.idle().await;
-        assert_eq!(
-            relays(&h.p2),
-            vec![json!({ "type": "emote", "from": "p1", "emote": emote })]
-        );
+        assert_eq!(relays(&h.p2), vec![json!({ "type": "emote", "from": "p1", "emote": emote })]);
     }
 
     #[tokio::test(start_paused = true)]
     async fn r1342_refuses_an_emote_of_the_pool_outside_the_senders_hand_silently_and_spends_no_limit() {
         let h = harness(Options::default()).await;
         let held = hand(&h.p1);
-        let outside: Vec<&'static str> = EMOTE_IDS
-            .iter()
-            .map(|id| id.as_str())
-            .filter(|id| !held.iter().any(|kept| kept == id))
-            .collect();
+        let outside: Vec<&'static str> =
+            EMOTE_IDS.iter().map(|id| id.as_str()).filter(|id| !held.iter().any(|kept| kept == id)).collect();
         // PREMISE: the pool is bigger than the hand.
         assert_eq!(outside.len(), EMOTE_IDS.len() - EMOTE_HAND_SIZE);
         let inside = dealt(&h.p1, 0);
@@ -2375,12 +2026,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
         assert_eq!(relays(&h.p2), Vec::<Value>::new());
         assert_eq!(errors(&h.p1), Vec::<Value>::new());
         assert_eq!(client_rows(&h).await, Vec::<Value>::new());
-        assert!(
-            h.log
-                .events()
-                .iter()
-                .any(|event| event == "match.emote.outside_hand")
-        );
+        assert!(h.log.events().iter().any(|event| event == "match.emote.outside_hand"));
         assert!(
             !h.log
                 .events()
@@ -2392,10 +2038,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
         // window.
         h.p1.receive_json(json!({ "type": "emote", "emote": inside }));
         h.idle().await;
-        assert_eq!(
-            relays(&h.p2),
-            vec![json!({ "type": "emote", "from": "p1", "emote": inside })]
-        );
+        assert_eq!(relays(&h.p2), vec![json!({ "type": "emote", "from": "p1", "emote": inside })]);
     }
 
     #[tokio::test(start_paused = true)]
@@ -2416,10 +2059,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
 
         h.p2.receive_json(json!({ "type": "emote", "emote": only_theirs }));
         h.idle().await;
-        assert_eq!(
-            relays(&h.p1),
-            vec![json!({ "type": "emote", "from": "p2", "emote": only_theirs })]
-        );
+        assert_eq!(relays(&h.p1), vec![json!({ "type": "emote", "from": "p2", "emote": only_theirs })]);
     }
 }
 
@@ -2433,36 +2073,20 @@ mod r1127_emotes_become_actions_while_heard {
     }
 
     fn options() -> Options {
-        Options {
-            decks: Decks::Scripted {
-                p1: vec![TEST_HEARS_EMOTES],
-                p2: vec![],
-            },
-            ..Options::default()
-        }
+        Options { decks: Decks::Scripted { p1: vec![TEST_HEARS_EMOTES], p2: vec![] }, ..Options::default() }
     }
 
     async fn emote_rows(h: &Harness) -> Vec<Value> {
         h.rows()
             .await
             .into_iter()
-            .filter(|row| {
-                row["action"]["nonce"]
-                    .as_str()
-                    .unwrap_or_default()
-                    .starts_with("srv-emote-")
-            })
+            .filter(|row| row["action"]["nonce"].as_str().unwrap_or_default().starts_with("srv-emote-"))
             .collect()
     }
 
     async fn hear(h: &Harness) {
-        send(
-            h,
-            &h.p1,
-            "n1",
-            json!({ "type": "play", "instanceId": in_hand(&h.p1, TEST_HEARS_EMOTES) }),
-        )
-        .await;
+        send(h, &h.p1, "n1", json!({ "type": "play", "instanceId": in_hand(&h.p1, TEST_HEARS_EMOTES) }))
+            .await;
         assert!(acks(&h.p1).iter().any(|ack| ack["nonce"] == "n1"));
     }
 
@@ -2476,10 +2100,7 @@ mod r1127_emotes_become_actions_while_heard {
         h.p2.receive_json(json!({ "type": "emote", "emote": "laugh" }));
         h.idle().await;
 
-        assert_eq!(
-            relays(&h.p1),
-            vec![json!({ "type": "emote", "from": "p2", "emote": "laugh" })]
-        );
+        assert_eq!(relays(&h.p1), vec![json!({ "type": "emote", "from": "p2", "emote": "laugh" })]);
         assert_eq!(relays(&h.p2), Vec::<Value>::new());
         // Then the minted action: one row, the server's nonce, the emote's type, no reply (the sender
         // showed it locally).
@@ -2499,10 +2120,7 @@ mod r1127_emotes_become_actions_while_heard {
 
         h.p1.receive_json(json!({ "type": "emote", "emote": "laugh" }));
         h.idle().await;
-        assert_eq!(
-            relays(&h.p2),
-            vec![json!({ "type": "emote", "from": "p1", "emote": "laugh" })]
-        );
+        assert_eq!(relays(&h.p2), vec![json!({ "type": "emote", "from": "p1", "emote": "laugh" })]);
         assert_eq!(emote_rows(&h).await, Vec::<Value>::new());
     }
 
@@ -2539,10 +2157,7 @@ mod r1127_emotes_become_actions_while_heard {
         let refused = errors(&h.p2);
         assert_eq!(refused.len(), 1, "{refused:?}");
         assert_eq!(refused[0]["code"], json!("malformed"));
-        assert_eq!(
-            refused[0]["message"],
-            json!("\"emote\" is an emote message, never an action (R1127)")
-        );
+        assert_eq!(refused[0]["message"], json!("\"emote\" is an emote message, never an action (R1127)"));
         assert_eq!(errors(&h.p1), Vec::<Value>::new());
         assert_eq!(relays(&h.p1), Vec::<Value>::new());
         assert_eq!(emote_rows(&h).await, Vec::<Value>::new());
@@ -2559,11 +2174,7 @@ mod r1351000_a_block_mutes_emotes_between_the_seats {
     }
 
     fn emote_hand(socket: &Client) -> Vec<String> {
-        let frame = socket
-            .of_type("portraits")
-            .last()
-            .cloned()
-            .expect("a portraits frame");
+        let frame = socket.of_type("portraits").last().cloned().expect("a portraits frame");
         frame["emotes"]
             .as_array()
             .expect("the frame's emote hand")
@@ -2573,33 +2184,21 @@ mod r1351000_a_block_mutes_emotes_between_the_seats {
     }
 
     fn dealt(socket: &Client, n: usize) -> String {
-        emote_hand(socket)
-            .get(n)
-            .cloned()
-            .expect("a hand of EMOTE_HAND_SIZE")
+        emote_hand(socket).get(n).cloned().expect("a hand of EMOTE_HAND_SIZE")
     }
 
     async fn emote_rows(h: &Harness) -> Vec<Value> {
         h.rows()
             .await
             .into_iter()
-            .filter(|row| {
-                row["action"]["nonce"]
-                    .as_str()
-                    .unwrap_or_default()
-                    .starts_with("srv-emote-")
-            })
+            .filter(|row| row["action"]["nonce"].as_str().unwrap_or_default().starts_with("srv-emote-"))
             .collect()
     }
 
     #[tokio::test(start_paused = true)]
     async fn r1351000_a_block_either_way_relays_neither_seats_emote_and_tells_the_sender_nothing() {
         for pair in [("profile-1", "profile-2"), ("profile-2", "profile-1")] {
-            let h = harness(Options {
-                blocks: vec![pair],
-                ..Options::default()
-            })
-            .await;
+            let h = harness(Options { blocks: vec![pair], ..Options::default() }).await;
             let (p1_emote, p2_emote) = (dealt(&h.p1, 0), dealt(&h.p2, 0));
             h.p1.clear();
             h.p2.clear();
@@ -2618,11 +2217,7 @@ mod r1351000_a_block_mutes_emotes_between_the_seats {
 
     #[tokio::test(start_paused = true)]
     async fn r1351000_a_block_of_a_third_player_mutes_nothing() {
-        let h = harness(Options {
-            blocks: vec![("profile-1", "profile-3")],
-            ..Options::default()
-        })
-        .await;
+        let h = harness(Options { blocks: vec![("profile-1", "profile-3")], ..Options::default() }).await;
         let emote = dealt(&h.p1, 0);
         h.p1.clear();
         h.p2.clear();
@@ -2630,31 +2225,20 @@ mod r1351000_a_block_mutes_emotes_between_the_seats {
         h.p1.receive_json(json!({ "type": "emote", "emote": emote }));
         h.idle().await;
 
-        assert_eq!(
-            relays(&h.p2),
-            vec![json!({ "type": "emote", "from": "p1", "emote": emote })]
-        );
+        assert_eq!(relays(&h.p2), vec![json!({ "type": "emote", "from": "p1", "emote": emote })]);
     }
 
     #[tokio::test(start_paused = true)]
     async fn r1351000_a_card_that_hears_emotes_still_hears_a_muted_one_after_the_hand_check_and_the_rate_gate()
      {
         let h = harness(Options {
-            decks: Decks::Scripted {
-                p1: vec![TEST_HEARS_EMOTES],
-                p2: vec![],
-            },
+            decks: Decks::Scripted { p1: vec![TEST_HEARS_EMOTES], p2: vec![] },
             blocks: vec![("profile-2", "profile-1")],
             ..Options::default()
         })
         .await;
-        send(
-            &h,
-            &h.p1,
-            "n1",
-            json!({ "type": "play", "instanceId": in_hand(&h.p1, TEST_HEARS_EMOTES) }),
-        )
-        .await;
+        send(&h, &h.p1, "n1", json!({ "type": "play", "instanceId": in_hand(&h.p1, TEST_HEARS_EMOTES) }))
+            .await;
         assert!(acks(&h.p1).iter().any(|ack| ack["nonce"] == "n1"));
         let held = emote_hand(&h.p2);
         let outside = EMOTE_IDS
@@ -2669,12 +2253,7 @@ mod r1351000_a_block_mutes_emotes_between_the_seats {
         h.p2.receive_json(json!({ "type": "emote", "emote": outside }));
         h.idle().await;
         assert_eq!(emote_rows(&h).await, Vec::<Value>::new());
-        assert!(
-            h.log
-                .events()
-                .iter()
-                .any(|event| event == "match.emote.outside_hand")
-        );
+        assert!(h.log.events().iter().any(|event| event == "match.emote.outside_hand"));
 
         h.p2.receive_json(json!({ "type": "emote", "emote": first }));
         h.idle().await;
@@ -2730,30 +2309,16 @@ mod r642_the_portraits_frame_9_5 {
     }
 
     async fn hand_dealt(h: &Harness, seat: PlayerId) -> Value {
-        let seed = match_row(&h.app, MATCH_ID).await["seed"]
-            .as_str()
-            .expect("the match row's seed")
-            .to_string();
-        json!(
-            deal_emote_hand(&seed, seat)
-                .iter()
-                .map(|id| id.as_str())
-                .collect::<Vec<_>>()
-        )
+        let seed =
+            match_row(&h.app, MATCH_ID).await["seed"].as_str().expect("the match row's seed").to_string();
+        json!(deal_emote_hand(&seed, seat).iter().map(|id| id.as_str()).collect::<Vec<_>>())
     }
 
     #[tokio::test(start_paused = true)]
     async fn r642_r1342_sends_both_portraits_and_the_accounts_own_hand_on_attach_never_on_the_view() {
-        let h = harness(Options {
-            portraits: Some(["gary", "shredder"]),
-            ..Options::default()
-        })
-        .await;
+        let h = harness(Options { portraits: Some(["gary", "shredder"]), ..Options::default() }).await;
 
-        assert_eq!(
-            match_row(&h.app, MATCH_ID).await["portraits"],
-            json!(["gary", "shredder"])
-        );
+        assert_eq!(match_row(&h.app, MATCH_ID).await["portraits"], json!(["gary", "shredder"]));
 
         for seat in PLAYER_IDS {
             let socket = h.socket(seat);
@@ -2773,19 +2338,12 @@ mod r642_the_portraits_frame_9_5 {
             assert!(view["view"].get("portraits").is_none());
             assert!(view["view"].get("emotes").is_none());
         }
-        assert_ne!(
-            portraits_sent(&h.p1)[0]["emotes"],
-            portraits_sent(&h.p2)[0]["emotes"]
-        );
+        assert_ne!(portraits_sent(&h.p1)[0]["emotes"], portraits_sent(&h.p2)[0]["emotes"]);
     }
 
     #[tokio::test(start_paused = true)]
     async fn r642_r1341_sends_them_again_on_a_reconnects_fresh_view_and_on_hello_with_the_same_hand() {
-        let h = harness(Options {
-            portraits: Some(["timmy", "dfender"]),
-            ..Options::default()
-        })
-        .await;
+        let h = harness(Options { portraits: Some(["timmy", "dfender"]), ..Options::default() }).await;
         assert_eq!(portraits_sent(&h.p1).len(), 1);
         let frame = json!({
             "type": "portraits",
@@ -2844,20 +2402,13 @@ mod r642_the_portraits_frame_9_5 {
             .attach(&app, "legacy-match", "profile-1", socket.socket())
             .await
             .expect("registry.attach");
-        let actor = app
-            .matches
-            .actor_for(&app, "legacy-match")
-            .await
-            .expect("the actor");
+        let actor = app.matches.actor_for(&app, "legacy-match").await.expect("the actor");
         settle().await;
         actor.idle().await;
         settle().await;
 
         let default = serde_json::to_value(DEFAULT_PORTRAIT).expect("PortraitId serializes");
-        let hand: Vec<&str> = deal_emote_hand("seed-legacy", P1)
-            .iter()
-            .map(|id| id.as_str())
-            .collect();
+        let hand: Vec<&str> = deal_emote_hand("seed-legacy", P1).iter().map(|id| id.as_str()).collect();
         assert_eq!(
             portraits_sent(&socket),
             vec![json!({ "type": "portraits", "p1": default, "p2": default, "emotes": hand })]
@@ -2924,15 +2475,12 @@ mod the_legal_action_array_on_the_view_frame_build_m5_t2_10_2 {
         let choice_id = open_choice(&h.p1);
         let mine = legal_of(&h.p1);
         assert!(mine.iter().any(|action| action["type"] == "answer"));
-        assert!(mine.iter().all(|action| (action["type"] == "answer"
-            && action["choiceId"] == json!(choice_id))
-            || *action == json!({ "type": "concede" })));
-        assert_eq!(legal_of(&h.p2), vec![json!({ "type": "concede" })]);
         assert!(
-            !Value::Array(legal_of(&h.p2))
-                .to_string()
-                .contains(choice_id.as_str())
+            mine.iter().all(|action| (action["type"] == "answer" && action["choiceId"] == json!(choice_id))
+                || *action == json!({ "type": "concede" }))
         );
+        assert_eq!(legal_of(&h.p2), vec![json!({ "type": "concede" })]);
+        assert!(!Value::Array(legal_of(&h.p2)).to_string().contains(choice_id.as_str()));
     }
 
     #[tokio::test(start_paused = true)]
@@ -2996,23 +2544,11 @@ mod m6_t4_acceptance_4_with_the_real_engine_10_8_claude_md_rule_7 {
 
         let h = harness(real(decks)).await;
 
-        assert_match(
-            &last_view(&h.p1)["pending"],
-            &json!({ "forYou": true, "kind": "mulligan" }),
-        );
-        assert_match(
-            &last_view(&h.p2)["pending"],
-            &json!({ "forYou": true, "kind": "mulligan" }),
-        );
+        assert_match(&last_view(&h.p1)["pending"], &json!({ "forYou": true, "kind": "mulligan" }));
+        assert_match(&last_view(&h.p2)["pending"], &json!({ "forYou": true, "kind": "mulligan" }));
         send(&h, &h.p2, "mull-2", keep_everything(&h.p2)).await;
-        assert_match(
-            &last_view(&h.p1)["pending"],
-            &json!({ "forYou": true, "kind": "mulligan" }),
-        );
-        assert_eq!(
-            last_view(&h.p2)["pending"],
-            json!({ "forYou": false, "pendingFor": "p1" })
-        );
+        assert_match(&last_view(&h.p1)["pending"], &json!({ "forYou": true, "kind": "mulligan" }));
+        assert_eq!(last_view(&h.p2)["pending"], json!({ "forYou": false, "pendingFor": "p1" }));
         send(&h, &h.p1, "mull-1", keep_everything(&h.p1)).await;
 
         // Out of setup into the first real turn (§2.1, R10), then a full view push, so the scan covers
@@ -3022,14 +2558,8 @@ mod m6_t4_acceptance_4_with_the_real_engine_10_8_claude_md_rule_7 {
         h.p2.receive_json(json!({ "type": "hello" }));
         h.idle().await;
 
-        let p1_hand: Vec<String> = hand(&last_view(&h.p1))
-            .into_iter()
-            .map(|card| card.def_id)
-            .collect();
-        let p2_hand: Vec<String> = hand(&last_view(&h.p2))
-            .into_iter()
-            .map(|card| card.def_id)
-            .collect();
+        let p1_hand: Vec<String> = hand(&last_view(&h.p1)).into_iter().map(|card| card.def_id).collect();
+        let p2_hand: Vec<String> = hand(&last_view(&h.p2)).into_iter().map(|card| card.def_id).collect();
         assert!(!p1_hand.is_empty());
         assert!(!p2_hand.is_empty());
         // Every one is a deck card, but for The Coin setup deals p2, who goes second (§2.1, R244): as
@@ -3040,13 +2570,7 @@ mod m6_t4_acceptance_4_with_the_real_engine_10_8_claude_md_rule_7 {
         assert!(p2_hand.iter().any(|def_id| def_id == COIN_DEF_ID));
         assert!(!p1_hand.iter().any(|def_id| def_id == COIN_DEF_ID));
 
-        assert!(
-            !last_view(&h.p1)["events"]
-                .as_array()
-                .cloned()
-                .unwrap_or_default()
-                .is_empty()
-        );
+        assert!(!last_view(&h.p1)["events"].as_array().cloned().unwrap_or_default().is_empty());
 
         let mut leaked = Vec::new();
         let mut state_shaped = Vec::new();
@@ -3060,14 +2584,8 @@ mod m6_t4_acceptance_4_with_the_real_engine_10_8_claude_md_rule_7 {
         assert_eq!(state_shaped, Vec::<String>::new());
 
         // What the opponent does get is a count (§10.8), and the count is right.
-        assert_eq!(
-            last_view(&h.p2)["opponent"]["hand"],
-            json!({ "count": p1_hand.len() })
-        );
-        assert_eq!(
-            last_view(&h.p1)["opponent"]["hand"],
-            json!({ "count": p2_hand.len() })
-        );
+        assert_eq!(last_view(&h.p2)["opponent"]["hand"], json!({ "count": p1_hand.len() }));
+        assert_eq!(last_view(&h.p1)["opponent"]["hand"], json!({ "count": p2_hand.len() }));
         assert!(last_view(&h.p2)["opponent"]["libraryCount"].as_i64().unwrap_or(0) > 0);
         // §9.1: a library is a count for both players — the viewer's own included.
         assert!(last_view(&h.p2)["you"]["libraryCount"].as_i64().unwrap_or(0) > 0);
@@ -3091,10 +2609,8 @@ mod m6_t4_acceptance_4_with_the_real_engine_10_8_claude_md_rule_7 {
                 .iter()
                 .map(|option| option["defId"].as_str().unwrap_or_default().to_string())
                 .collect();
-            let hand_defs: Vec<String> = hand(&last_view(holder))
-                .into_iter()
-                .map(|card| card.def_id)
-                .collect();
+            let hand_defs: Vec<String> =
+                hand(&last_view(holder)).into_iter().map(|card| card.def_id).collect();
             assert_eq!(option_defs, hand_defs);
 
             // §10.6, R81: the other seat sees none of this prompt's choiceId, options or cards.
@@ -3175,10 +2691,7 @@ mod the_concurrent_mulligan_through_the_actor_r265_r266_r268 {
             // legal array (R211), and one clock between them (R268).
             for seat in PLAYER_IDS {
                 let socket = h.socket(seat);
-                assert_match(
-                    &last_view(socket)["pending"],
-                    &json!({ "forYou": true, "kind": "mulligan" }),
-                );
+                assert_match(&last_view(socket)["pending"], &json!({ "forYou": true, "kind": "mulligan" }));
                 assert_eq!(
                     last_view(socket)["mulligan"],
                     json!({ "youReady": false, "opponentReady": false })
@@ -3263,29 +2776,17 @@ mod the_concurrent_mulligan_through_the_actor_r265_r266_r268 {
             let active = h.actor.snapshot().active;
             for seat in PLAYER_IDS {
                 let view = last_view(h.socket(seat));
-                assert_match(
-                    &view,
-                    &json!({ "phase": "main", "active": active.as_str(), "pending": null }),
-                );
+                assert_match(&view, &json!({ "phase": "main", "active": active.as_str(), "pending": null }));
                 assert!(view["turn"].as_i64().unwrap_or(0) >= 1);
                 assert!(view.get("mulligan").is_none());
             }
             assert_eq!(h.actor.snapshot().mulligan_owed, Vec::<PlayerId>::new());
-            assert!(
-                ids(h.socket(first))
-                    .iter()
-                    .filter(|id| !first_keep.contains(*id))
-                    .count()
-                    >= 2
-            );
+            assert!(ids(h.socket(first)).iter().filter(|id| !first_keep.contains(*id)).count() >= 2);
 
             // One row per answer, in order, stamped with the sending seat (§9.1, §9.3).
             assert_eq!(
                 rows_by_type_and_seat(&h.rows().await),
-                vec![
-                    pair("mulligan", first.as_str()),
-                    pair("mulligan", second.as_str())
-                ]
+                vec![pair("mulligan", first.as_str()), pair("mulligan", second.as_str())]
             );
             let clocks = h.clocks().await;
             assert!(clocks["promptDeadline"].is_null());
@@ -3301,20 +2802,10 @@ mod the_concurrent_mulligan_through_the_actor_r265_r266_r268 {
         let h = mulligan_match().await;
         let before = last_view(&h.p1);
         let p2_hand = hand(&last_view(&h.p2));
-        let p2_keep: Vec<String> = p2_hand
-            .iter()
-            .take(2)
-            .map(|card| card.instance_id.clone())
-            .collect();
+        let p2_keep: Vec<String> = p2_hand.iter().take(2).map(|card| card.instance_id.clone()).collect();
         assert!(p2_hand.len() > 2);
 
-        send(
-            &h,
-            &h.p2,
-            "sealed",
-            json!({ "type": "mulligan", "keep": p2_keep }),
-        )
-        .await;
+        send(&h, &h.p2, "sealed", json!({ "type": "mulligan", "keep": p2_keep })).await;
 
         // p1 is shown what it was before, but that p2 is ready (and the public `promptAnswered`); no
         // part of the view depends on what p2 kept.
@@ -3328,23 +2819,15 @@ mod the_concurrent_mulligan_through_the_actor_r265_r266_r268 {
             rest
         };
         assert_eq!(strip(&after), strip(&before));
-        assert_eq!(
-            after["mulligan"],
-            json!({ "youReady": false, "opponentReady": true })
-        );
+        assert_eq!(after["mulligan"], json!({ "youReady": false, "opponentReady": true }));
         assert_match(
-            &after["events"]
-                .as_array()
-                .and_then(|events| events.last().cloned())
-                .unwrap_or_default(),
+            &after["events"].as_array().and_then(|events| events.last().cloned()).unwrap_or_default(),
             &json!({ "type": "promptAnswered", "player": "p2" }),
         );
 
         // No frame on p1's socket names one of p2's cards, by instance or definition.
-        let secrets: Vec<String> = p2_hand
-            .iter()
-            .flat_map(|card| [card.instance_id.clone(), card.def_id.clone()])
-            .collect();
+        let secrets: Vec<String> =
+            p2_hand.iter().flat_map(|card| [card.instance_id.clone(), card.def_id.clone()]).collect();
         let (leaked, _) = scan(&h.p1.sent(), &secrets);
         assert_eq!(leaked, Vec::<String>::new());
     }
@@ -3359,33 +2842,18 @@ mod the_concurrent_mulligan_through_the_actor_r265_r266_r268 {
         // One deadline, stored on the match so both clients render it (§9.5), no turn clock under it.
         assert_eq!(deadline, Some(armed_at + mulligan_ms()));
         assert!(h.clocks().await["turnDeadline"].is_null());
-        assert_eq!(
-            match_row(&h.app, MATCH_ID).await["clocks"]["promptDeadline"].as_i64(),
-            deadline
-        );
+        assert_eq!(match_row(&h.app, MATCH_ID).await["clocks"]["promptDeadline"].as_i64(), deadline);
 
         // p1 answers 10 s in; both seats stay on the same deadline.
         sleep_settled(10 * SECOND).await;
-        send(
-            &h,
-            &h.p1,
-            "p1-first",
-            json!({ "type": "mulligan", "keep": ids(&h.p1) }),
-        )
-        .await;
+        send(&h, &h.p1, "p1-first", json!({ "type": "mulligan", "keep": ids(&h.p1) })).await;
         assert_eq!(h.clocks().await["promptDeadline"].as_i64(), deadline);
         for socket in [&h.p1, &h.p2] {
             let shown = socket.of_type("clock").last().cloned().expect("a clock frame");
             assert_eq!(shown["clocks"]["promptDeadline"].as_i64(), deadline);
         }
-        assert_eq!(
-            last_view(&h.p1)["clockMs"].as_i64(),
-            Some(mulligan_ms() - 10 * SECOND)
-        );
-        assert_eq!(
-            last_view(&h.p2)["clockMs"].as_i64(),
-            Some(mulligan_ms() - 10 * SECOND)
-        );
+        assert_eq!(last_view(&h.p1)["clockMs"].as_i64(), Some(mulligan_ms() - 10 * SECOND));
+        assert_eq!(last_view(&h.p2)["clockMs"].as_i64(), Some(mulligan_ms() - 10 * SECOND));
 
         let pending = last_view(&h.p2)["pending"].clone();
         assert!(pending["forYou"] == json!(true), "p2 owes no mulligan");
@@ -3415,18 +2883,12 @@ mod the_concurrent_mulligan_through_the_actor_r265_r266_r268 {
             assert!(ids(&h.p2).contains(id));
         }
         let at = h.actor.snapshot();
-        assert_eq!(
-            (at.phase, at.mulligan_owed.len(), at.result),
-            (Phase::Main, 0, None)
-        );
+        assert_eq!((at.phase, at.mulligan_owed.len(), at.result), (Phase::Main, 0, None));
 
         let clocks = h.clocks().await;
         assert!(clocks["promptDeadline"].is_null());
         assert_eq!(clocks["turnDeadline"].as_i64(), Some(now() + turn_ms()));
-        assert_eq!(
-            last_view(h.socket(at.active))["clockMs"].as_i64(),
-            Some(turn_ms())
-        );
+        assert_eq!(last_view(h.socket(at.active))["clockMs"].as_i64(), Some(turn_ms()));
     }
 
     #[tokio::test(start_paused = true)]
@@ -3434,13 +2896,7 @@ mod the_concurrent_mulligan_through_the_actor_r265_r266_r268 {
     {
         let h = mulligan_match().await;
         // p1 answers with the nonce the mulligan expiry would mint for p2's timeout (seq 2).
-        send(
-            &h,
-            &h.p1,
-            "srv-mulligan-2",
-            json!({ "type": "mulligan", "keep": ids(&h.p1) }),
-        )
-        .await;
+        send(&h, &h.p1, "srv-mulligan-2", json!({ "type": "mulligan", "keep": ids(&h.p1) })).await;
         let refused = errors(&h.p1).last().cloned().expect("an error frame");
         assert_match(&refused, &json!({ "code": "malformed" }));
         assert!(refused["message"].as_str().unwrap_or_default().contains("R270"));
@@ -3448,13 +2904,7 @@ mod the_concurrent_mulligan_through_the_actor_r265_r266_r268 {
         assert_eq!(h.actor.snapshot().mulligan_owed, vec![P1, P2]);
 
         // Under any other nonce the answer stands and the expiry still times out the other seat.
-        send(
-            &h,
-            &h.p1,
-            "p1-ready",
-            json!({ "type": "mulligan", "keep": ids(&h.p1) }),
-        )
-        .await;
+        send(&h, &h.p1, "p1-ready", json!({ "type": "mulligan", "keep": ids(&h.p1) })).await;
         assert_eq!(h.actor.snapshot().mulligan_owed, vec![P2]);
         sleep_settled(mulligan_ms()).await;
         h.idle().await;
@@ -3494,21 +2944,14 @@ mod the_concurrent_mulligan_through_the_actor_r265_r266_r268 {
             assert!(ids(&h.p2).contains(id));
         }
         let at = h.actor.snapshot();
-        assert_eq!(
-            (at.phase, at.mulligan_owed.len(), at.result),
-            (Phase::Main, 0, None)
-        );
+        assert_eq!((at.phase, at.mulligan_owed.len(), at.result), (Phase::Main, 0, None));
         assert_eq!(h.clocks().await["turnDeadline"].as_i64(), Some(now() + turn_ms()));
     }
 
     #[tokio::test(start_paused = true)]
     async fn r268_the_turn_clock_that_follows_the_mulligan_clock_is_p1s_on_turn_1_from_full() {
         // The walk turns R345 off for both seats first (its two rows are `base`).
-        let h = harness(Options {
-            walk: Walk::AutoEndOff,
-            ..Options::default()
-        })
-        .await;
+        let h = harness(Options { walk: Walk::AutoEndOff, ..Options::default() }).await;
         assert_eq!(last_view(&h.p1)["clockMs"].as_i64(), Some(mulligan_ms()));
         assert_eq!(last_view(&h.p2)["clockMs"].as_i64(), Some(mulligan_ms()));
 
@@ -3520,10 +2963,7 @@ mod the_concurrent_mulligan_through_the_actor_r265_r266_r268 {
             vec![pair("timeout", "p1"), pair("timeout", "p2")]
         );
         let at = h.actor.snapshot();
-        assert_eq!(
-            (at.phase, at.turn, at.active, at.mulligan_owed.len()),
-            (Phase::Main, 1, P1, 0)
-        );
+        assert_eq!((at.phase, at.turn, at.active, at.mulligan_owed.len()), (Phase::Main, 1, P1, 0));
         let clocks = h.clocks().await;
         assert!(clocks["promptDeadline"].is_null());
         assert_eq!(clocks["turnDeadline"].as_i64(), Some(now() + turn_ms()));
@@ -3532,21 +2972,14 @@ mod the_concurrent_mulligan_through_the_actor_r265_r266_r268 {
 
         sleep_settled(turn_ms()).await;
         h.idle().await;
-        assert_match(
-            &h.last_row().await["action"],
-            &json!({ "type": "timeout", "playerId": "p1" }),
-        );
+        assert_match(&h.last_row().await["action"], &json!({ "type": "timeout", "playerId": "p1" }));
         let at = h.actor.snapshot();
         assert_eq!((at.turn, at.active), (2, P2));
     }
 
     #[tokio::test(start_paused = true)]
     async fn r268_an_expiry_reads_who_still_owes_when_it_runs_so_a_seat_that_answered_gets_no_timeout() {
-        let h = harness(Options {
-            walk: Walk::AutoEndOff,
-            ..Options::default()
-        })
-        .await;
+        let h = harness(Options { walk: Walk::AutoEndOff, ..Options::default() }).await;
         let at = h.actor.snapshot();
         assert_eq!((at.mulligan_owed.clone(), at.pending_for), (vec![P1, P2], None));
 
@@ -3585,33 +3018,18 @@ mod the_concurrent_mulligan_through_the_actor_r265_r266_r268 {
             &errors(&h.p2).last().cloned().expect("an error frame"),
             &json!({ "code": "illegal_action", "nonce": "twice" }),
         );
-        let nonces: Vec<Value> = h
-            .rows()
-            .await
-            .iter()
-            .map(|row| row["action"]["nonce"].clone())
-            .collect();
+        let nonces: Vec<Value> = h.rows().await.iter().map(|row| row["action"]["nonce"].clone()).collect();
         assert_eq!(nonces, vec![json!("once")]);
     }
 
     #[tokio::test(start_paused = true)]
     async fn r265_a_seat_may_concede_during_the_mulligan_and_the_loss_is_recorded_exactly_once_9_5() {
-        let h = harness(Options {
-            ratings: [1000.0, 1000.0],
-            ..real(real_decks())
-        })
-        .await;
+        let h = harness(Options { ratings: [1000.0, 1000.0], ..real(real_decks()) }).await;
 
         send(&h, &h.p1, "p1-ready", json!({ "type": "mulligan", "keep": [] })).await;
         send(&h, &h.p2, "gg", json!({ "type": "concede" })).await;
-        assert_eq!(
-            last_view(&h.p1)["result"],
-            json!({ "winner": "p1", "reason": "concede" })
-        );
-        assert_eq!(
-            last_view(&h.p2)["result"],
-            json!({ "winner": "p1", "reason": "concede" })
-        );
+        assert_eq!(last_view(&h.p1)["result"], json!({ "winner": "p1", "reason": "concede" }));
+        assert_eq!(last_view(&h.p2)["result"], json!({ "winner": "p1", "reason": "concede" }));
 
         send(&h, &h.p2, "gg-again", json!({ "type": "concede" })).await;
         send(&h, &h.p1, "gg-too", json!({ "type": "concede" })).await;
@@ -3665,40 +3083,25 @@ mod draw_offers_and_concede_through_the_actor_r36_r269_9_5 {
 
     async fn draw_match(ratings: Option<[f64; 2]>) -> DrawHarness {
         let decks = decks_that_open_on_the_mulligans(&deckable_pool(), SEED);
-        let h = harness(Options {
-            ratings: ratings.unwrap_or([1000.0, 1000.0]),
-            ..real(decks)
-        })
-        .await;
+        let h = harness(Options { ratings: ratings.unwrap_or([1000.0, 1000.0]), ..real(decks) }).await;
         for player in PLAYER_IDS {
             let socket = h.socket(player);
             let keep = hand_ids(&last_view(socket));
-            send(
-                &h,
-                socket,
-                &format!("mull-{player}"),
-                json!({ "type": "mulligan", "keep": keep }),
-            )
-            .await;
+            send(&h, socket, &format!("mull-{player}"), json!({ "type": "mulligan", "keep": keep })).await;
         }
         // A turn with nothing to do ends itself (§2.5, R82), so whose turn is at rest depends on the
         // hands dealt; R36 does not care, so it is read.
         let at = h.actor.snapshot();
         assert_eq!((at.phase, at.pending_for, at.result), (Phase::Main, None, None));
-        DrawHarness {
-            offerer_seat: at.active,
-            h,
-        }
+        DrawHarness { offerer_seat: at.active, h }
     }
 
     async fn end_turn(h: &Harness, nonce: &str) {
         let active = h.actor.snapshot().active;
         let socket = h.socket(active);
         send(h, socket, nonce, json!({ "type": "endTurn" })).await;
-        let refused: Vec<Value> = errors(socket)
-            .into_iter()
-            .filter(|error| error["nonce"] == nonce)
-            .collect();
+        let refused: Vec<Value> =
+            errors(socket).into_iter().filter(|error| error["nonce"] == nonce).collect();
         assert_eq!(refused, Vec::<Value>::new());
         assert_eq!(h.actor.snapshot().pending_for, None);
     }
@@ -3728,31 +3131,13 @@ mod draw_offers_and_concede_through_the_actor_r36_r269_9_5 {
 
         send(h, d.offerer(), "offer", json!({ "type": "offerDraw" })).await;
         // R269: public to both seats.
-        assert_eq!(
-            last_view(d.offerer())["drawOffer"],
-            json!({ "by": d.offerer_seat.as_str() })
-        );
-        assert_eq!(
-            last_view(d.answerer())["drawOffer"],
-            json!({ "by": d.offerer_seat.as_str() })
-        );
+        assert_eq!(last_view(d.offerer())["drawOffer"], json!({ "by": d.offerer_seat.as_str() }));
+        assert_eq!(last_view(d.answerer())["drawOffer"], json!({ "by": d.offerer_seat.as_str() }));
         assert!(legal_types(d.answerer()).contains(&"answerDraw".to_string()));
 
-        send(
-            h,
-            d.answerer(),
-            "accept",
-            json!({ "type": "answerDraw", "accept": true }),
-        )
-        .await;
-        assert_eq!(
-            last_view(d.offerer())["result"],
-            json!({ "winner": "draw", "reason": "draw-accepted" })
-        );
-        assert_eq!(
-            last_view(d.answerer())["result"],
-            json!({ "winner": "draw", "reason": "draw-accepted" })
-        );
+        send(h, d.answerer(), "accept", json!({ "type": "answerDraw", "accept": true })).await;
+        assert_eq!(last_view(d.offerer())["result"], json!({ "winner": "draw", "reason": "draw-accepted" }));
+        assert_eq!(last_view(d.answerer())["result"], json!({ "winner": "draw", "reason": "draw-accepted" }));
         assert!(last_view(d.offerer()).get("drawOffer").is_none());
 
         // §9.5: one result, through the writer every ending uses, rated as a draw: 0.5 each, a real
@@ -3776,10 +3161,7 @@ mod draw_offers_and_concede_through_the_actor_r36_r269_9_5 {
             .iter()
             .map(|profile| (profile["rating"].clone(), profile["inMatchId"].clone()))
             .collect();
-        assert_eq!(
-            rows,
-            vec![(json!(drawn_a), Value::Null), (json!(drawn_b), Value::Null)]
-        );
+        assert_eq!(rows, vec![(json!(drawn_a), Value::Null), (json!(drawn_b), Value::Null)]);
         assert_eq!(match_row(&h.app, MATCH_ID).await["status"], json!("finished"));
     }
 
@@ -3790,13 +3172,7 @@ mod draw_offers_and_concede_through_the_actor_r36_r269_9_5 {
         let h = &d.h;
 
         send(h, d.offerer(), "offer", json!({ "type": "offerDraw" })).await;
-        send(
-            h,
-            d.answerer(),
-            "decline",
-            json!({ "type": "answerDraw", "accept": false }),
-        )
-        .await;
+        send(h, d.answerer(), "decline", json!({ "type": "answerDraw", "accept": false })).await;
         assert_eq!(h.actor.snapshot().result, None);
         assert!(last_view(d.offerer()).get("drawOffer").is_none());
         assert!(last_view(d.answerer()).get("drawOffer").is_none());
@@ -3829,22 +3205,13 @@ mod draw_offers_and_concede_through_the_actor_r36_r269_9_5 {
         let h = &d.h;
 
         send(h, d.offerer(), "offer", json!({ "type": "offerDraw" })).await;
-        assert_eq!(
-            last_view(d.answerer())["drawOffer"],
-            json!({ "by": d.offerer_seat.as_str() })
-        );
+        assert_eq!(last_view(d.answerer())["drawOffer"], json!({ "by": d.offerer_seat.as_str() }));
 
         end_turn(h, "end-1").await;
         assert!(last_view(d.offerer()).get("drawOffer").is_none());
         assert!(last_view(d.answerer()).get("drawOffer").is_none());
         assert!(!legal_types(d.answerer()).contains(&"answerDraw".to_string()));
-        send(
-            h,
-            d.answerer(),
-            "late",
-            json!({ "type": "answerDraw", "accept": true }),
-        )
-        .await;
+        send(h, d.answerer(), "late", json!({ "type": "answerDraw", "accept": true })).await;
         assert_match(
             &errors(d.answerer()).last().cloned().expect("an error frame"),
             &json!({ "code": "illegal_action", "message": "there is no draw offer to answer", "nonce": "late" }),
@@ -3862,10 +3229,7 @@ mod draw_offers_and_concede_through_the_actor_r36_r269_9_5 {
 
         // Concede is open to both seats at all times (§2.5).
         send(h, &h.p1, "resign", json!({ "type": "concede" })).await;
-        assert_eq!(
-            last_view(&h.p2)["result"],
-            json!({ "winner": "p2", "reason": "concede" })
-        );
+        assert_eq!(last_view(&h.p2)["result"], json!({ "winner": "p2", "reason": "concede" }));
         send(h, &h.p1, "resign-again", json!({ "type": "concede" })).await;
         assert_match(
             &errors(&h.p1).last().cloned().expect("an error frame"),
@@ -3903,9 +3267,7 @@ impl WsClient {
     async fn connect(addr: SocketAddr, path_and_query: &str, token: Option<&str>) -> Result<WsClient, u16> {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
-        let mut stream = tokio::net::TcpStream::connect(addr)
-            .await
-            .expect("the test server listens");
+        let mut stream = tokio::net::TcpStream::connect(addr).await.expect("the test server listens");
         let mut request = format!(
             "GET {path_and_query} HTTP/1.1\r\nHost: {addr}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
              Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n"
@@ -3917,10 +3279,7 @@ impl WsClient {
             ));
         }
         request.push_str("\r\n");
-        stream
-            .write_all(request.as_bytes())
-            .await
-            .expect("the upgrade request is written");
+        stream.write_all(request.as_bytes()).await.expect("the upgrade request is written");
         let mut buffer: Vec<u8> = Vec::new();
         let head_end = loop {
             if let Some(at) = buffer.windows(4).position(|window| window == b"\r\n\r\n") {
@@ -3935,11 +3294,7 @@ impl WsClient {
             buffer.extend_from_slice(&chunk[..read]);
         };
         let head = String::from_utf8_lossy(&buffer[..head_end]).to_string();
-        let status: u16 = head
-            .split_whitespace()
-            .nth(1)
-            .and_then(|code| code.parse().ok())
-            .unwrap_or(0);
+        let status: u16 = head.split_whitespace().nth(1).and_then(|code| code.parse().ok()).unwrap_or(0);
         if status != 101 {
             return Err(status);
         }
@@ -4064,15 +3419,11 @@ struct Listening {
 async fn listen() -> Listening {
     jackioh_cards::register_all();
     let app = test_app().await;
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-        .await
-        .expect("a free port");
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a free port");
     let addr = listener.local_addr().expect("the listener's address");
     let service = router(Arc::clone(&app)).into_make_service_with_connect_info::<SocketAddr>();
     tokio::spawn(async move {
-        axum::serve(listener, service)
-            .await
-            .expect("the test server runs");
+        axum::serve(listener, service).await.expect("the test server runs");
     });
     Listening { app, addr }
 }
@@ -4091,9 +3442,7 @@ async fn profile_id_of(app: &App, user_id: &str) -> String {
 
 async fn set_in_match(app: &App, profile_id: &str, match_id: Option<&str>) {
     let mut tx = app.db.begin(None).await.expect("a store transaction");
-    tx.profiles_set_in_match(profile_id, match_id)
-        .await
-        .expect("profiles.setInMatch");
+    tx.profiles_set_in_match(profile_id, match_id).await.expect("profiles.setInMatch");
     tx.commit().await.expect("commit");
 }
 
@@ -4147,12 +3496,8 @@ mod the_automatic_turn_end_is_each_players_to_turn_off_r82_r345 {
             .cloned()
             .collect();
         let p1_deck: Vec<String> = dear.iter().take(first.len()).cloned().collect();
-        let p2_deck: Vec<String> = pool
-            .iter()
-            .filter(|card_id| !p1_deck.contains(*card_id))
-            .take(first.len())
-            .cloned()
-            .collect();
+        let p2_deck: Vec<String> =
+            pool.iter().filter(|card_id| !p1_deck.contains(*card_id)).take(first.len()).cloned().collect();
         assert_eq!(p1_deck.len(), first.len(), "enough cards that cost two or more");
         let h = harness(real((p1_deck, p2_deck))).await;
         let at = h.actor.snapshot();
@@ -4167,13 +3512,7 @@ mod the_automatic_turn_end_is_each_players_to_turn_off_r82_r345 {
         for player in PLAYER_IDS {
             let socket = h.socket(player);
             let keep = hand_ids(&last_view(socket));
-            send(
-                h,
-                socket,
-                &format!("mull-{player}"),
-                json!({ "type": "mulligan", "keep": keep }),
-            )
-            .await;
+            send(h, socket, &format!("mull-{player}"), json!({ "type": "mulligan", "keep": keep })).await;
         }
     }
 
@@ -4182,21 +3521,12 @@ mod the_automatic_turn_end_is_each_players_to_turn_off_r82_r345 {
      {
         // p1 has nothing to do on turn 1 (`real_match`), so R82 would end it.
         let h = real_match().await;
-        send(
-            &h,
-            &h.p1,
-            "auto-off",
-            json!({ "type": "setAutoEndTurn", "enabled": false }),
-        )
-        .await;
+        send(&h, &h.p1, "auto-off", json!({ "type": "setAutoEndTurn", "enabled": false })).await;
         assert_eq!(errors(&h.p1), Vec::<Value>::new());
         keep_hands(&h).await;
 
         let at = h.actor.snapshot();
-        assert_eq!(
-            (at.phase, at.active, at.pending_for, at.result),
-            (Phase::Main, P1, None, None)
-        );
+        assert_eq!((at.phase, at.active, at.pending_for, at.result), (Phase::Main, P1, None, None));
         // PREMISE: nothing to do but what R82 discounts, so the preference alone keeps the turn.
         assert!(legal_types(&h.p1).contains(&"endTurn".to_string()));
         let others: Vec<String> = legal_types(&h.p1)
@@ -4215,17 +3545,8 @@ mod the_automatic_turn_end_is_each_players_to_turn_off_r82_r345 {
     async fn r345_without_it_the_same_turn_1_ends_by_itself_and_a_malformed_preference_is_answered_not_applied()
      {
         let h = real_match().await;
-        send(
-            &h,
-            &h.p1,
-            "bad",
-            json!({ "type": "setAutoEndTurn", "enabled": "no" }),
-        )
-        .await;
-        assert_eq!(
-            errors(&h.p1).last().map(|error| error["code"].clone()),
-            Some(json!("malformed"))
-        );
+        send(&h, &h.p1, "bad", json!({ "type": "setAutoEndTurn", "enabled": "no" })).await;
+        assert_eq!(errors(&h.p1).last().map(|error| error["code"].clone()), Some(json!("malformed")));
         keep_hands(&h).await;
         let at = h.actor.snapshot();
         assert_eq!((at.phase, at.active), (Phase::Main, P2));
@@ -4242,13 +3563,10 @@ mod the_ws_adapter {
     async fn turns_a_ws_connection_into_the_actors_socket_text_frames_only() {
         let server = listen().await;
         live_fixture_match(&server.app, MATCH_ID).await;
-        let mut ws = WsClient::connect(
-            server.addr,
-            &format!("{WS_PATH}?matchId={MATCH_ID}"),
-            Some("e2e-token-p1"),
-        )
-        .await
-        .expect("the upgrade is accepted");
+        let mut ws =
+            WsClient::connect(server.addr, &format!("{WS_PATH}?matchId={MATCH_ID}"), Some("e2e-token-p1"))
+                .await
+                .expect("the upgrade is accepted");
 
         let view = ws.next_of_type("view").await;
         assert_eq!(view["view"]["viewer"], json!("p1"));
@@ -4264,11 +3582,7 @@ mod the_ws_adapter {
         ws.close(1000).await;
         let mut present = true;
         for _ in 0..100 {
-            present = server
-                .app
-                .matches
-                .presence_of(MATCH_ID)
-                .is_some_and(|presence| presence.p1);
+            present = server.app.matches.presence_of(MATCH_ID).is_some_and(|presence| presence.p1);
             if !present {
                 break;
             }
@@ -4283,20 +3597,15 @@ mod the_ws_adapter {
         let profile = profile_id_of(&server.app, "e2e-p1").await;
         set_in_match(&server.app, &profile, Some("other")).await;
 
-        let mut refused = WsClient::connect(
-            server.addr,
-            &format!("{WS_PATH}?matchId={MATCH_ID}"),
-            Some("e2e-token-p1"),
-        )
-        .await
-        .expect("the upgrade happens before the checks");
+        let mut refused =
+            WsClient::connect(server.addr, &format!("{WS_PATH}?matchId={MATCH_ID}"), Some("e2e-token-p1"))
+                .await
+                .expect("the upgrade happens before the checks");
         let (refused_texts, refused_code) = refused.until_close().await;
         assert_eq!(refused_code.map(i64::from), Some(code(WS_CLOSE.forbidden)));
         assert!(!server.app.matches.has(MATCH_ID));
 
-        let mut anonymous = WsClient::connect(server.addr, WS_PATH, None)
-            .await
-            .expect("the upgrade happens");
+        let mut anonymous = WsClient::connect(server.addr, WS_PATH, None).await.expect("the upgrade happens");
         let (anonymous_texts, anonymous_code) = anonymous.until_close().await;
         assert_eq!(anonymous_code.map(i64::from), Some(code(WS_CLOSE.unauthorized)));
 
@@ -4305,31 +3614,18 @@ mod the_ws_adapter {
         assert_eq!(code(WS_CLOSE.unauthorized), 4401);
         assert_eq!(code(WS_CLOSE.forbidden), 4403);
         for texts in [&refused_texts, &anonymous_texts] {
-            assert!(
-                texts
-                    .last()
-                    .is_some_and(|text| text.contains("\"code\":\"forbidden\""))
-            );
+            assert!(texts.last().is_some_and(|text| text.contains("\"code\":\"forbidden\"")));
         }
 
         let (first, _) = live_fixture_match(&server.app, MATCH_ID).await;
         assert_eq!(first, profile);
-        let mut accepted = WsClient::connect(
-            server.addr,
-            &format!("{WS_PATH}?matchId={MATCH_ID}"),
-            Some("e2e-token-p1"),
-        )
-        .await
-        .expect("the upgrade is accepted");
+        let mut accepted =
+            WsClient::connect(server.addr, &format!("{WS_PATH}?matchId={MATCH_ID}"), Some("e2e-token-p1"))
+                .await
+                .expect("the upgrade is accepted");
         let view = accepted.next_of_type("view").await;
         assert_eq!(view["view"]["viewer"], json!("p1"));
-        assert!(
-            server
-                .app
-                .matches
-                .presence_of(MATCH_ID)
-                .is_some_and(|presence| presence.p1)
-        );
+        assert!(server.app.matches.presence_of(MATCH_ID).is_some_and(|presence| presence.p1));
     }
 
     #[tokio::test]
@@ -4465,10 +3761,7 @@ mod r1086_equip_over_the_socket {
         };
         let written = serde_json::to_value(&body).expect("a play body serializes");
         assert_eq!(written["equip"], json!(true));
-        assert!(
-            written.get("magnetic").is_none(),
-            "written under the new name only: {written}"
-        );
+        assert!(written.get("magnetic").is_none(), "written under the new name only: {written}");
     }
 }
 
@@ -4481,21 +3774,13 @@ mod the_result_says_what_the_daily_cap_held_back {
         socket
             .of_type("view")
             .iter()
-            .map(|frame| {
-                frame
-                    .get("jloreCapped")
-                    .map(|flag| flag.as_bool().expect("a boolean"))
-            })
+            .map(|frame| frame.get("jloreCapped").map(|flag| flag.as_bool().expect("a boolean")))
             .collect()
     }
 
     #[tokio::test(start_paused = true)]
     async fn r1483000_a_ladder_result_sends_the_cap_only_to_the_capped_account_and_again_on_reconnect() {
-        let h = harness(Options {
-            economy_live: true,
-            ..Options::default()
-        })
-        .await;
+        let h = harness(Options { economy_live: true, ..Options::default() }).await;
         let earlier = JloreGrant {
             profile_id: "profile-1".to_string(),
             delta: JLORE_GAMES_DAILY_CAP,
@@ -4506,25 +3791,17 @@ mod the_result_says_what_the_daily_cap_held_back {
         };
         {
             let mut tx = h.app.db.begin(None).await.expect("a store transaction");
-            tx.economy_jlore_grant(&earlier)
-                .await
-                .expect("the earlier game's Jlore");
+            tx.economy_jlore_grant(&earlier).await.expect("the earlier game's Jlore");
             tx.commit().await.expect("commit");
         }
         assert_eq!(flags(&h.p1), vec![None], "no frame says it before the game ends");
 
         send(&h, &h.p1, "resign", json!({ "type": "concede" })).await;
-        assert_eq!(
-            last_view(&h.p1)["result"],
-            json!({ "winner": "p2", "reason": "concede" })
-        );
+        assert_eq!(last_view(&h.p1)["result"], json!({ "winner": "p2", "reason": "concede" }));
 
         assert_eq!(flags(&h.p1).last(), Some(&Some(true)));
         assert!(flags(&h.p2).iter().all(Option::is_none), "{:?}", flags(&h.p2));
-        assert_eq!(
-            last_view(&h.p1)["result"],
-            json!({ "winner": "p2", "reason": "concede" })
-        );
+        assert_eq!(last_view(&h.p1)["result"], json!({ "winner": "p2", "reason": "concede" }));
         assert!(
             flags(&h.p1)[..flags(&h.p1).len() - 1].iter().all(Option::is_none),
             "the views before the result carry nothing: {:?}",
@@ -4547,15 +3824,8 @@ mod the_result_says_what_the_daily_cap_held_back {
         let app = h.app.clone();
         drop(h);
         settle().await;
-        assert_eq!(
-            app.matches.reap_finished(window_end + 1).await,
-            vec![MATCH_ID.to_string()]
-        );
-        let rebuilt = app
-            .matches
-            .actor_for(&app, MATCH_ID)
-            .await
-            .expect("the rebuilt actor");
+        assert_eq!(app.matches.reap_finished(window_end + 1).await, vec![MATCH_ID.to_string()]);
+        let rebuilt = app.matches.actor_for(&app, MATCH_ID).await.expect("the rebuilt actor");
         let (back1, back2) = (Client::new(), Client::new());
         rebuilt.attach(P1, back1.socket());
         rebuilt.attach(P2, back2.socket());
@@ -4574,11 +3844,7 @@ mod a_fresh_results_caps_come_off_its_payout {
 
     #[tokio::test(start_paused = true)]
     async fn the_end_reads_each_persons_day_totals_once_and_never_the_series_again() {
-        let h = harness(Options {
-            economy_live: true,
-            ..Options::default()
-        })
-        .await;
+        let h = harness(Options { economy_live: true, ..Options::default() }).await;
         let calls: Arc<StdMutex<Vec<String>>> = Arc::new(StdMutex::new(Vec::new()));
         let sink = Arc::clone(&calls);
         match &h.app.db {
@@ -4610,11 +3876,7 @@ mod the_result_s_views_carry_what_it_paid_each_seat {
     use jackioh_server::config::{JLORE_LADDER_LOSS, JLORE_LADDER_WIN, SPECTATE_DELAY_MS};
 
     fn economies(socket: &Client) -> Vec<Option<Value>> {
-        socket
-            .of_type("view")
-            .iter()
-            .map(|frame| frame.get("economy").cloned())
-            .collect()
+        socket.of_type("view").iter().map(|frame| frame.get("economy").cloned()).collect()
     }
 
     /// `profile`'s newest set's track as the store holds it: its level, its XP and the levels paid.
@@ -4631,29 +3893,19 @@ mod the_result_s_views_carry_what_it_paid_each_seat {
 
     #[tokio::test(start_paused = true)]
     async fn each_seat_is_sent_its_own_pay_and_a_watcher_and_a_rebuilt_actor_none() {
-        let h = harness(Options {
-            economy_live: true,
-            ..Options::default()
-        })
-        .await;
+        let h = harness(Options { economy_live: true, ..Options::default() }).await;
         let watcher = Client::new();
-        h.actor
-            .attach_watcher(P1, "watcher-1", "Watcher", watcher.socket())
-            .expect("the watcher is let in");
+        h.actor.attach_watcher(P1, "watcher-1", "Watcher", watcher.socket()).expect("the watcher is let in");
         h.idle().await;
 
         send(&h, &h.p1, "resign", json!({ "type": "concede" })).await;
-        assert_eq!(
-            last_view(&h.p1)["result"],
-            json!({ "winner": "p2", "reason": "concede" })
-        );
+        assert_eq!(last_view(&h.p1)["result"], json!({ "winner": "p2", "reason": "concede" }));
 
         // Finished game view carries account payout: Jlore, XP, and track levels.
         let mut paid = Vec::new();
-        for (socket, profile, jlore) in [
-            (&h.p1, "profile-1", JLORE_LADDER_LOSS),
-            (&h.p2, "profile-2", JLORE_LADDER_WIN),
-        ] {
+        for (socket, profile, jlore) in
+            [(&h.p1, "profile-1", JLORE_LADDER_LOSS), (&h.p2, "profile-2", JLORE_LADDER_WIN)]
+        {
             let sent = economies(socket);
             let economy = sent
                 .last()
@@ -4701,10 +3953,7 @@ mod the_result_s_views_carry_what_it_paid_each_seat {
                 .any(|frame| frame["view"]["result"] == json!({ "winner": "p2", "reason": "concede" })),
             "the watcher saw the end: {watched:?}"
         );
-        assert!(
-            watched.iter().all(|frame| frame.get("economy").is_none()),
-            "{watched:?}"
-        );
+        assert!(watched.iter().all(|frame| frame.get("economy").is_none()), "{watched:?}");
 
         let (again1, again2) = (Client::new(), Client::new());
         h.actor.attach(P1, again1.socket());
@@ -4723,15 +3972,8 @@ mod the_result_s_views_carry_what_it_paid_each_seat {
         let app = h.app.clone();
         drop(h);
         settle().await;
-        assert_eq!(
-            app.matches.reap_finished(window_end + 1).await,
-            vec![MATCH_ID.to_string()]
-        );
-        let rebuilt = app
-            .matches
-            .actor_for(&app, MATCH_ID)
-            .await
-            .expect("the rebuilt actor");
+        assert_eq!(app.matches.reap_finished(window_end + 1).await, vec![MATCH_ID.to_string()]);
+        let rebuilt = app.matches.actor_for(&app, MATCH_ID).await.expect("the rebuilt actor");
         let (back1, back2) = (Client::new(), Client::new());
         rebuilt.attach(P1, back1.socket());
         rebuilt.attach(P2, back2.socket());
@@ -4772,37 +4014,20 @@ mod a_finished_actor_leaves_the_registry_after_its_rematch_window {
         drop(h.actor);
         settle().await;
         let before = alive_tasks();
-        assert_eq!(
-            h.app.matches.reap_finished(window_end + 1).await,
-            vec![MATCH_ID.to_string()]
-        );
+        assert_eq!(h.app.matches.reap_finished(window_end + 1).await, vec![MATCH_ID.to_string()]);
         settle().await;
 
         assert!(!h.app.matches.has(MATCH_ID));
         assert!(h.app.matches.live().is_empty());
         assert!(!weak.is_alive(), "the actor's state is still held");
-        assert_eq!(
-            alive_tasks(),
-            before - 1,
-            "the actor's queue task is still running"
-        );
+        assert_eq!(alive_tasks(), before - 1, "the actor's queue task is still running");
     }
 
     #[tokio::test(start_paused = true)]
     async fn a_live_actor_is_never_reaped() {
-        let h = harness(Options {
-            attach: false,
-            ..Options::default()
-        })
-        .await;
+        let h = harness(Options { attach: false, ..Options::default() }).await;
         assert_eq!(h.actor.finished_at(), None);
-        assert!(
-            h.app
-                .matches
-                .reap_finished(now() + REMATCH_OFFER_TTL_MS + 1)
-                .await
-                .is_empty()
-        );
+        assert!(h.app.matches.reap_finished(now() + REMATCH_OFFER_TTL_MS + 1).await.is_empty());
         assert!(h.app.matches.has(MATCH_ID));
     }
 }
@@ -4829,10 +4054,7 @@ mod r3694000_a_finished_match_lets_its_sockets_go_with_its_window {
         drop(h.actor);
         settle().await;
 
-        assert_eq!(
-            h.app.matches.reap_finished(window_end + 1).await,
-            vec![MATCH_ID.to_string()]
-        );
+        assert_eq!(h.app.matches.reap_finished(window_end + 1).await, vec![MATCH_ID.to_string()]);
         settle().await;
         for client in [&h.p1, &h.p2] {
             assert_eq!(client.close_code(), Some(MATCH_OVER_CLOSE_CODE));
@@ -4846,13 +4068,7 @@ mod r3694000_a_finished_match_lets_its_sockets_go_with_its_window {
     async fn r3694000_a_live_match_keeps_its_sockets_whatever_the_clock() {
         let h = harness(Options::default()).await;
         assert_eq!(h.actor.finished_at(), None);
-        assert!(
-            h.app
-                .matches
-                .reap_finished(now() + REMATCH_OFFER_TTL_MS + 1)
-                .await
-                .is_empty()
-        );
+        assert!(h.app.matches.reap_finished(now() + REMATCH_OFFER_TTL_MS + 1).await.is_empty());
         assert!(h.app.matches.has(MATCH_ID));
         assert!(h.p1.is_open() && h.p2.is_open());
     }
@@ -4921,11 +4137,7 @@ mod r1834003_the_loadouts_frames {
             .attach(&app, "legacy-loadouts", "profile-1", socket.socket())
             .await
             .expect("registry.attach");
-        let actor = app
-            .matches
-            .actor_for(&app, "legacy-loadouts")
-            .await
-            .expect("the actor");
+        let actor = app.matches.actor_for(&app, "legacy-loadouts").await.expect("the actor");
         settle().await;
         actor.idle().await;
         settle().await;
@@ -4941,14 +4153,8 @@ mod r1834003_the_loadouts_frames {
     #[tokio::test(start_paused = true)]
     async fn r1834003_loadouts_on_attach_and_hello() {
         let h = harness(Options {
-            account_picks: vec![(
-                "profile-1",
-                json!({ "table": "table-felt", "foil": "foil-rainbow" }),
-            )],
-            card_picks: vec![(
-                "profile-1",
-                json!({ "cardId": "test-prompt-self", "border": "border-bone" }),
-            )],
+            account_picks: vec![("profile-1", json!({ "table": "table-felt", "foil": "foil-rainbow" }))],
+            card_picks: vec![("profile-1", json!({ "cardId": "test-prompt-self", "border": "border-bone" }))],
             ..Options::default()
         })
         .await;
@@ -5016,17 +4222,8 @@ mod r1834003_the_loadouts_frames {
 
         h.app.matches.stop(MATCH_ID).await;
         let socket = Client::new();
-        h.app
-            .matches
-            .attach(&h.app, MATCH_ID, "profile-1", socket.socket())
-            .await
-            .expect("registry.attach");
-        let revived = h
-            .app
-            .matches
-            .actor_for(&h.app, MATCH_ID)
-            .await
-            .expect("the actor");
+        h.app.matches.attach(&h.app, MATCH_ID, "profile-1", socket.socket()).await.expect("registry.attach");
+        let revived = h.app.matches.actor_for(&h.app, MATCH_ID).await.expect("the actor");
         settle().await;
         revived.idle().await;
         settle().await;
@@ -5049,14 +4246,10 @@ mod r1834003_the_loadouts_frames {
             "emote",
         ];
         let kind = |action: &Value| action["type"].as_str().unwrap_or_default().to_string();
-        let open: Vec<&Value> = legal
-            .iter()
-            .filter(|action| !NEVER.contains(&kind(action).as_str()))
-            .collect();
+        let open: Vec<&Value> =
+            legal.iter().filter(|action| !NEVER.contains(&kind(action).as_str())).collect();
         let first = |wanted: &dyn Fn(&str) -> bool| {
-            open.iter()
-                .find(|action| wanted(&kind(action)))
-                .map(|a| (*a).clone())
+            open.iter().find(|action| wanted(&kind(action))).map(|a| (*a).clone())
         };
         first(&|kind| kind == "answer" || kind == "mulligan")
             .or_else(|| {
@@ -5078,18 +4271,11 @@ mod r1834003_the_loadouts_frames {
         let decks = decks_the_engine_accepts(&pool, SEED);
         let picks =
             |profile: &'static str, cards: &[String], key: &str, id: &str| -> Vec<(&'static str, Value)> {
-                cards
-                    .iter()
-                    .map(|card| (profile, json!({ "cardId": card, key: id })))
-                    .collect()
+                cards.iter().map(|card| (profile, json!({ "cardId": card, key: id }))).collect()
             };
         let mut card_picks = picks("profile-1", &decks.0, "border", "border-bone");
         card_picks.extend(picks("profile-2", &decks.1, "foil", "foil-rainbow"));
-        let h = harness(Options {
-            card_picks,
-            ..real(decks.clone())
-        })
-        .await;
+        let h = harness(Options { card_picks, ..real(decks.clone()) }).await;
         let row = match_row(&h.app, MATCH_ID).await;
         let frozen = |seat: usize, card: &str| -> Value {
             row["loadouts"][seat]["cards"]
@@ -5100,10 +4286,7 @@ mod r1834003_the_loadouts_frames {
         };
         let opening = begin_game(
             Pinned::default(),
-            &create_game(
-                Pinned::default(),
-                &create_game_args(SEED, &decks, None, None, None, None),
-            ),
+            &create_game(Pinned::default(), &create_game_args(SEED, &decks, None, None, None, None)),
         )
         .state;
         let dealt = dealt_cards(&opening);
@@ -5183,29 +4366,16 @@ mod r3013002_card_proficiency_through_the_actor {
 
     async fn proficiency_of(app: &App, profile_id: &str) -> Value {
         let mut tx = app.db.begin(None).await.expect("a store transaction");
-        let rows = tx
-            .economy_card_proficiency_get(profile_id)
-            .await
-            .expect("economy.cardProficiency.get");
+        let rows = tx.economy_card_proficiency_get(profile_id).await.expect("economy.cardProficiency.get");
         tx.commit().await.expect("commit");
         serde_json::to_value(rows).expect("rows serialize")
     }
 
     #[tokio::test(start_paused = true)]
     async fn r3013000_a_finished_match_counts_the_card_played_from_hand() {
-        let h = harness(Options {
-            economy_live: true,
-            ..Options::default()
-        })
-        .await;
+        let h = harness(Options { economy_live: true, ..Options::default() }).await;
         send(&h, &h.p1, "n1", json!({ "type": "endTurn" })).await;
-        send(
-            &h,
-            &h.p2,
-            "n2",
-            json!({ "type": "play", "instanceId": in_hand(&h.p2, "test-lethal") }),
-        )
-        .await;
+        send(&h, &h.p2, "n2", json!({ "type": "play", "instanceId": in_hand(&h.p2, "test-lethal") })).await;
         assert!(result_row(&h.app, MATCH_ID).await.is_some(), "the match ended");
         assert_eq!(
             proficiency_of(&h.app, "profile-2").await,
@@ -5226,14 +4396,8 @@ mod r3013002_card_proficiency_through_the_actor {
         })
         .await;
         let row = match_row(&h.app, MATCH_ID).await;
-        assert_eq!(
-            row["loadouts"][0]["stamps"],
-            json!([{ "cardId": "test-prompt-self", "stamp": 3 }])
-        );
-        assert_eq!(
-            row["loadouts"][1]["stamps"],
-            json!([{ "cardId": "test-lethal", "stamp": 2 }])
-        );
+        assert_eq!(row["loadouts"][0]["stamps"], json!([{ "cardId": "test-prompt-self", "stamp": 3 }]));
+        assert_eq!(row["loadouts"][1]["stamps"], json!([{ "cardId": "test-lethal", "stamp": 2 }]));
         let p1_stamp = json!({
             "type": "cardLoadouts",
             "seat": "p1",
@@ -5251,9 +4415,7 @@ mod r3013002_card_proficiency_through_the_actor {
         assert_eq!(h.p1.of_type("cardLoadouts"), vec![p1_stamp.clone()]);
         assert!(first_of(&h.p1, "view") < first_of(&h.p1, "cardLoadouts"));
         assert!(
-            h.p2.of_type("cardLoadouts")
-                .iter()
-                .all(|frame| frame["seat"] == json!("p2")),
+            h.p2.of_type("cardLoadouts").iter().all(|frame| frame["seat"] == json!("p2")),
             "{:?}",
             h.p2.of_type("cardLoadouts")
         );
@@ -5264,19 +4426,10 @@ mod r3013002_card_proficiency_through_the_actor {
 
         send(&h, &h.p1, "n1", json!({ "type": "endTurn" })).await;
         assert_eq!(h.p1.of_type("cardLoadouts"), vec![p1_stamp.clone()]);
-        send(
-            &h,
-            &h.p2,
-            "n2",
-            json!({ "type": "play", "instanceId": in_hand(&h.p2, "test-lethal") }),
-        )
-        .await;
+        send(&h, &h.p2, "n2", json!({ "type": "play", "instanceId": in_hand(&h.p2, "test-lethal") })).await;
         assert_eq!(h.p1.of_type("cardLoadouts"), vec![p1_stamp, p2_stamp.clone()]);
         assert_eq!(
-            h.p2.of_type("cardLoadouts")
-                .iter()
-                .filter(|frame| frame["seat"] == json!("p2"))
-                .count(),
+            h.p2.of_type("cardLoadouts").iter().filter(|frame| frame["seat"] == json!("p2")).count(),
             1,
             "{:?}",
             h.p2.of_type("cardLoadouts")
@@ -5293,13 +4446,8 @@ mod the_server_cases_of_the_mutation_audit {
     use jackioh_server::actor::protocol::MAX_NONCE_LENGTH;
 
     async fn play_the_prompt(h: &Harness, nonce: &str) {
-        send(
-            h,
-            &h.p1,
-            nonce,
-            json!({ "type": "play", "instanceId": in_hand(&h.p1, "test-prompt-self") }),
-        )
-        .await;
+        send(h, &h.p1, nonce, json!({ "type": "play", "instanceId": in_hand(&h.p1, "test-prompt-self") }))
+            .await;
     }
 
     #[tokio::test(start_paused = true)]
@@ -5350,10 +4498,8 @@ mod the_server_cases_of_the_mutation_audit {
         h.idle().await;
 
         let missing = "every action carries a client nonce (SPEC §9.3)";
-        let reasons: Vec<(Value, Value)> = errors(&h.p1)
-            .iter()
-            .map(|error| (error["code"].clone(), error["message"].clone()))
-            .collect();
+        let reasons: Vec<(Value, Value)> =
+            errors(&h.p1).iter().map(|error| (error["code"].clone(), error["message"].clone())).collect();
         assert_eq!(
             reasons,
             vec![
@@ -5408,10 +4554,7 @@ mod the_server_cases_of_the_mutation_audit {
         assert_eq!(answer_of(&revived), answer);
 
         send(&h, &revived, "answer", answer).await;
-        assert_match(
-            acks(&revived).last().expect("an ack"),
-            &json!({ "nonce": "answer" }),
-        );
+        assert_match(acks(&revived).last().expect("an ack"), &json!({ "nonce": "answer" }));
         assert_eq!(errors(&revived), Vec::<Value>::new());
         assert_eq!(last_view(&revived)["pending"], Value::Null);
         assert_eq!(h.rows().await.len(), 2);
@@ -5429,10 +4572,7 @@ mod the_server_cases_of_the_mutation_audit {
         h.actor.attach(P2, revived.socket());
         h.idle().await;
 
-        assert_match(
-            &last_view(&revived)["pending"],
-            &json!({ "forYou": false, "pendingFor": "p1" }),
-        );
+        assert_match(&last_view(&revived)["pending"], &json!({ "forYou": false, "pendingFor": "p1" }));
         assert_eq!(legal_of(&revived), vec![json!({ "type": "concede" })]);
         // CLAUDE.md rule 7: no frame the revived socket got names the choice. A choice id is a short
         // `q<n>`, so the scan compares whole strings.
@@ -5483,10 +4623,7 @@ mod seat_states_3678 {
         send(&h, &h.p1, "resign", json!({ "type": "concede" })).await;
         let window_end =
             h.actor.finished_at().expect("the concede finished the match") + REMATCH_OFFER_TTL_MS;
-        assert_eq!(
-            h.app.matches.reap_finished(window_end + 1).await,
-            vec![MATCH_ID.to_string()]
-        );
+        assert_eq!(h.app.matches.reap_finished(window_end + 1).await, vec![MATCH_ID.to_string()]);
         settle().await;
         assert_eq!(h.p1.close_code(), Some(MATCH_OVER_CLOSE_CODE));
 
@@ -5584,11 +4721,7 @@ mod seat_states_3678 {
     #[tokio::test(start_paused = true)]
     async fn a_dropped_socket_rebuilt_after_a_restart_takes_no_seat_so_the_other_seats_attach_starts_its_absent_grace()
      {
-        let h = harness(Options {
-            attach: false,
-            ..Options::default()
-        })
-        .await;
+        let h = harness(Options { attach: false, ..Options::default() }).await;
         h.app.matches.stop(MATCH_ID).await;
 
         let doomed = Client::new();
@@ -5599,23 +4732,14 @@ mod seat_states_3678 {
             .attach(&h.app, MATCH_ID, "profile-1", doomed.socket())
             .await
             .expect("profile-1 attaches");
-        let actor = h
-            .app
-            .matches
-            .actor_for(&h.app, MATCH_ID)
-            .await
-            .expect("the rebuilt actor");
+        let actor = h.app.matches.actor_for(&h.app, MATCH_ID).await.expect("the rebuilt actor");
         settle().await;
         actor.idle().await;
         settle().await;
         assert!(views(&doomed).is_empty());
         assert!(!actor.presence()[P1]);
 
-        h.app
-            .matches
-            .attach(&h.app, MATCH_ID, "profile-2", h.p2.socket())
-            .await
-            .expect("profile-2 attaches");
+        h.app.matches.attach(&h.app, MATCH_ID, "profile-2", h.p2.socket()).await.expect("profile-2 attaches");
         settle().await;
         actor.idle().await;
         settle().await;
@@ -5625,10 +4749,7 @@ mod seat_states_3678 {
 
         sleep_settled(grace_ms()).await;
         actor.idle().await;
-        assert_eq!(
-            actor.snapshot().result,
-            result_of(Winner::P2, GameOverReason::Disconnect)
-        );
+        assert_eq!(actor.snapshot().result, result_of(Winner::P2, GameOverReason::Disconnect));
     }
 
     /// A dropped second socket for a held seat closes nothing: the open socket hears no
@@ -5648,9 +4769,6 @@ mod seat_states_3678 {
         assert!(views(&late).is_empty());
         let presence = h.actor.presence();
         assert!(presence[P1] && presence[P2]);
-        assert_eq!(
-            h.clocks().await["graceDeadline"],
-            json!({ "p1": null, "p2": null })
-        );
+        assert_eq!(h.clocks().await["graceDeadline"], json!({ "p1": null, "p2": null }));
     }
 }
