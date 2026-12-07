@@ -9747,7 +9747,7 @@
       "provider": "claude-7",
       "queued_at": "2026-12-07T17:57:01Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "pending:94647aec-1796666693",
+      "run_id": "47886540248",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-07T18:05:34Z",
       "stop_requested": false,
