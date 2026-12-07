@@ -5768,6 +5768,74 @@ mod r4707001_rolled {
         assert!(number(&rows[0], "adjustedWinRate") > number(&rows[1], "adjustedWinRate"));
         assert!(drill["rolled"].as_array().is_some_and(|groups| groups.len() == 1));
     }
+
+    #[tokio::test]
+    async fn r5698000_each_rolled_row_says_whether_it_is_the_cards_own_and_its_entrys_group() {
+        let app = test_app().await;
+        let mut records = games(
+            "golem",
+            CHAOS,
+            json!([effect(CHAOS, 7, "Summon a Chaos Golem")]),
+            10,
+            20,
+        );
+        records.extend(games(
+            "heal",
+            CHAOS,
+            json!([effect(CHAOS, 1, "Heal your hero 30")]),
+            5,
+            10,
+        ));
+        // The recast's Classic+ cast rolled that edition's entry 8, which brings more Calls to Chaos (R4707000).
+        records.extend(games(
+            "chain",
+            CHAOS,
+            json!([
+                effect(CHAOS, 9, "Cast a random Call to Chaos"),
+                effect(
+                    CLASSIC_CHAOS,
+                    8,
+                    "Replace your deck with random Call to Chaos cards, which cost (0)"
+                ),
+            ]),
+            5,
+            10,
+        ));
+        records.extend(games("doom", DOOM, json!([die(67)]), 5, 10));
+        insert_records(&app, records).await;
+
+        let (status, _, drill) = get_public(&app, &format!("/api/stats/cards/{CHAOS}?mode=bo1")).await;
+        assert_eq!(status, 200);
+        let rows = group(&drill, "effect");
+        let read = |key: &str| {
+            let row = rows
+                .iter()
+                .find(|row| row["key"] == json!(key))
+                .unwrap_or_else(|| panic!("{key}"));
+            (
+                row["relevant"].clone(),
+                row.get("group").cloned(),
+                row.get("unique").cloned(),
+            )
+        };
+        assert_eq!(read("core-095:7"), (json!(true), Some(json!("golem")), None));
+        assert_eq!(read("core-095:9"), (json!(true), Some(json!("other")), None));
+        assert_eq!(
+            read("core-095:1"),
+            (json!(true), Some(json!("unique")), Some(json!(2)))
+        );
+        assert_eq!(
+            read("classicplus-073:8"),
+            (json!(false), Some(json!("more")), None)
+        );
+
+        // A die is the card's own and no table's entry.
+        let (_, _, doom) = get_public(&app, &format!("/api/stats/cards/{DOOM}?mode=bo1")).await;
+        let dice = group(&doom, "die");
+        assert!(dice.iter().all(|row| row["relevant"] == json!(true)
+            && row.get("group").is_none()
+            && row.get("unique").is_none()));
+    }
 }
 
 mod r4965000_bounded_snapshot {

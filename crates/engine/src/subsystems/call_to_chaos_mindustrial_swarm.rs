@@ -19,7 +19,7 @@ use crate::prelude::json_as;
 use crate::script::{Effect, EffectContext, EffectPart, Hook, hook};
 use crate::state::{DrawCount, GameState, ModifierKind};
 use crate::subsystems::call_to_chaos::{
-    ChaosEffectDef, cast_random_call_to_chaos, cast_random_other_call_to_chaos,
+    ChaosEffectDef, ChaosGroup, cast_random_call_to_chaos, cast_random_other_call_to_chaos,
 };
 use crate::wire::{CATALOG_SETS, PlayerId, SetName, Tag};
 
@@ -271,51 +271,61 @@ fn build_recast() -> Effect {
 pub const CHAOS_MS_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "paperclips",
+        group: ChaosGroup::Unique,
         label: "Add 2 random Paperclip cards to your hand, they cost (0), replenish 2 mana",
         build: build_paperclips,
     },
     ChaosEffectDef {
         name: "swarm",
+        group: ChaosGroup::Unique,
         label: "Add 2 random Evolved Swarm cards to your hand, they cost (0)",
         build: build_swarm,
     },
     ChaosEffectDef {
         name: "giga",
+        group: ChaosGroup::Unique,
         label: "Summon two random Radiant Units, make them GIGA",
         build: build_giga,
     },
     ChaosEffectDef {
         name: "jlockeed",
+        group: ChaosGroup::Unique,
         label: "Summon or cast 3 random Jlockeed cards",
         build: build_jlockeed,
     },
     ChaosEffectDef {
         name: "terminus",
+        group: ChaosGroup::Unique,
         label: "Add 2 random Terminus cards to your hand, replenish 3 mana",
         build: build_terminus,
     },
     ChaosEffectDef {
         name: "toxopid",
+        group: ChaosGroup::Unique,
         label: "Add the Toxopid to your hand, it costs (2)",
         build: build_toxopid,
     },
     ChaosEffectDef {
         name: "afflict",
+        group: ChaosGroup::Unique,
         label: "Toxic 3 and Burn 1 all enemies",
         build: build_afflict,
     },
     ChaosEffectDef {
         name: "launchWatch",
+        group: ChaosGroup::More,
         label: CHAOS_MS_LAUNCH_WATCH_LABEL,
         build: build_launch_watch,
     },
     ChaosEffectDef {
         name: "golems",
+        group: ChaosGroup::Golem,
         label: "Summon a Mindustrial Golem and a Swarm Golem",
         build: build_golems,
     },
     ChaosEffectDef {
         name: "recast",
+        group: ChaosGroup::Other,
         label: "Cast a random Call to Chaos",
         build: build_recast,
     },
