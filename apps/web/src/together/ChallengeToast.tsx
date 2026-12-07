@@ -82,12 +82,11 @@ export function ChallengeToast(): ReactElement {
   const shown = social.incoming.filter((challenge) => !answered.has(challenge.challengeId) && !hidden.has(challenge.challengeId));
   const needsDecks = shown.some((challenge) => challenge.mode !== "random");
 
-  // A toast that needs a deck reads the player's decks as it appears, and again for the next one.
+  // A toast that needs a deck reads the player's decks as it appears, and again for the next one:
+  // gone, it drops what it read.
+  if (!needsDecks && saved !== null) setSaved(null);
   useEffect(() => {
-    if (!needsDecks) {
-      setSaved(null);
-      return;
-    }
+    if (!needsDecks) return;
     let canceled = false;
     withSession(getDecks).then(
       (answer) => {

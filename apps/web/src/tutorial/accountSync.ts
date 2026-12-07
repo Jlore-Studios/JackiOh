@@ -1,7 +1,7 @@
 // Account tutorial progress (SPEC §9.10, R320, R321) merges by union; the device remains authoritative
 // during a session. Active accounts (§9.4) sync one request at a time; signed-out visitors do not (R294).
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { getTutorialProgress, putTutorialProgress, type TutorialAccountProgress } from "../net/api.ts";
 import type { Account } from "../net/gate.ts";
@@ -129,9 +129,13 @@ export function useTutorialAccountSync(account: Account, api: TutorialAccountApi
   const active = account.kind === "ready" && account.me.profile.status === "active";
   const profileId = active ? account.me.profile.id : null;
   const token = useRef<string>("");
-  token.current = active ? account.token : "";
   const requests = useRef(api);
-  requests.current = api;
+  // Synced in a layout effect, before the sync below starts and reads them.
+  const bearer = active ? account.token : "";
+  useLayoutEffect(() => {
+    token.current = bearer;
+    requests.current = api;
+  });
 
   useEffect(() => {
     if (profileId === null) return;

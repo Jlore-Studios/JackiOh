@@ -3,7 +3,7 @@
 // token is called with the tab's session through `net/gate.ts`'s `withSession`, as the social and Duos
 // wrappers are.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { pollWhileVisible } from "../game/net.ts";
 import { ApiRequestError } from "../net/api.ts";
@@ -51,7 +51,9 @@ export function usePolled<T>(
   });
   const [round, setRound] = useState(0);
   const reader = useRef(read);
-  reader.current = read;
+  useLayoutEffect(() => {
+    reader.current = read;
+  });
   const asked = useRef(0);
   const shown = useRef(0);
 

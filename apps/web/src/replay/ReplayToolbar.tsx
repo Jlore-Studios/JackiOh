@@ -5,7 +5,7 @@
 // The arrow keys are the replays' own (ReplayPlayer.tsx, DuosReplay.tsx); the step and turn buttons
 // name them in their tooltips and aria-keyshortcuts, and listen for none (R2126000).
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { t, useLocale } from "../i18n/i18n.ts";
@@ -65,11 +65,13 @@ export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, re
   // The scrubber let go, wherever the pointer is: the board goes to where it was left. Until then it
   // stays, since a board mounted afresh at every tick would take the scrubber from under the pointer.
   const dropScrub = useRef<() => void>(IGNORE);
-  dropScrub.current = () => {
-    if (scrub === null) return;
-    setScrub(null);
-    onGoTo(scrub);
-  };
+  useLayoutEffect(() => {
+    dropScrub.current = () => {
+      if (scrub === null) return;
+      setScrub(null);
+      onGoTo(scrub);
+    };
+  });
   const scrubbing = scrub !== null;
   useEffect(() => {
     if (!scrubbing) return;

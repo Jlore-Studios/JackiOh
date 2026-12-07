@@ -2,7 +2,7 @@
 // (`playEmote`, on a shown emote only). A send outside the seat's hand is dropped before the
 // gate, as the server's relay drops it (R1342).
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import type { EmoteGate, EmoteId, PlayerId, PortraitId } from "@jackioh/shared";
 import { DEFAULT_PORTRAIT, handHolds } from "@jackioh/shared";
@@ -51,20 +51,12 @@ export function useEmotes(opts: {
   const { portraits = null, hands = null, emit, engine = null, globalMute = false, you = "p1", match = undefined } = opts;
   // R643: the session belongs to `match`, compared by identity — a new match is a new game with a
   // fresh session, so the mutes, the shared limiter and any standing bubble never cross games.
-  // Omitted, one session per mount. The swap happens in a layout effect (before paint, and never
-  // during render), and the re-render it schedules is what hands consumers the new session.
-  const matchRef = useRef(match);
-  const sessionRef = useRef<EmoteSession | null>(null);
-  if (sessionRef.current === null) sessionRef.current = createEmoteSession();
-  const session = sessionRef.current;
+  // Omitted, one session per mount. A new match swaps the session during render (React's "adjust
+  // state when a prop changes"), so no render ever hands a consumer the last game's session.
+  const [owned, setOwned] = useState(() => ({ match, session: createEmoteSession() }));
+  if (owned.match !== match) setOwned({ match, session: createEmoteSession() });
+  const session = owned.session;
   const [, bump] = useReducer((tick: number) => tick + 1, 0);
-  useLayoutEffect(() => {
-    if (matchRef.current !== match) {
-      matchRef.current = match;
-      sessionRef.current = createEmoteSession();
-      bump();
-    }
-  }, [match]);
   const timers = useRef(new Map<PlayerId, number>());
 
   const portraitOf = useCallback(

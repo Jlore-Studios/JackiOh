@@ -2,7 +2,7 @@
 // shown, whose length is known only once its first page is in (`openOnlineMatchReplay`). One load
 // per mount and per Try again (#1568); a failure says why, with the way back.
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
 import { t } from "../i18n/i18n.ts";
@@ -23,9 +23,14 @@ export default function OpenedReplay({ load, onLeave, ...player }: OpenedReplayP
   const [failure, setFailure] = useState<ReplayFailure | null>(null);
   const [attempt, setAttempt] = useState(0);
 
+  // Read as each attempt starts: a new `load` on a re-render starts no read of its own.
+  const loader = useRef(load);
+  useLayoutEffect(() => {
+    loader.current = load;
+  });
   useEffect(() => {
     let canceled = false;
-    load().then(
+    loader.current().then(
       (loaded) => {
         if (!canceled) setSource(loaded);
       },

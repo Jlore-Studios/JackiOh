@@ -266,7 +266,10 @@ export default function CardCosmeticsView({
   const hover = useLookHover();
   // A face is worded in the reader's language, so a switch of language makes it again.
   const locale = useLocale();
-  const face = useMemo(() => faceModel({ defId: def.id, def, radiant: false }), [def, locale]);
+  const face = useMemo(() => {
+    void locale;
+    return faceModel({ defId: def.id, def, radiant: false });
+  }, [def, locale]);
   const strip = cardStrip(def.id, canEquip);
   const ladders = cardLadders(def.id, canEquip);
   const rungs = ladders.flatMap((ladder) => ladder.rungs);

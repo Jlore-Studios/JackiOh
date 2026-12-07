@@ -10,7 +10,7 @@
 // bearer to the socket (R194, R1115000); the gate keys the route by the provider session, so a new
 // session opens a new socket.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
 import type { ActionBody } from "@jackioh/shared";
 import { DISCONNECT_GRACE_SECONDS, SERIES_POLL_SECONDS } from "@jackioh/server-config";
@@ -183,7 +183,9 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
   // BUILD M5-T3's `window.__jackioh` outside production: the own duel's view-derived state, which the
   // shared Cypress commands read (`cy.keepMulligans` waits on it), and a duel move's dispatch.
   const latest = useRef(match);
-  latest.current = match;
+  useLayoutEffect(() => {
+    latest.current = match;
+  });
   useEffect(
     () =>
       installDevHandle({
@@ -244,8 +246,10 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
     sideline.receive(watcherEmote.watcher, watcherEmote.emote);
   }, [watcherEmote, sideline]);
 
-  const chrome: DuosChrome = useMemo(
-    () => ({
+  const chrome: DuosChrome = useMemo(() => {
+    // `locale`: the words are drawn in the reader's language, and follow a switch (#711).
+    void locale;
+    return {
       back: <BackLink to={paths.together} label="Back to Play together" showSettings={false} />,
       status: (
         <>
@@ -280,9 +284,8 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
         setWatching(true);
       },
       playAgain,
-    }),
-    // `locale`: the words are drawn in the reader's language, and follow a switch (#711).
-    [match.connection, match.connect, match.clock, match.teammate, match.watchers, matchId, locale, playAgain],
+    };
+  }, [match.connection, match.connect, match.clock, match.teammate, match.watchers, matchId, locale, playAgain],
   );
 
   if (view === null) {
