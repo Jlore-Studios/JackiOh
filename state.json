@@ -35165,15 +35165,6 @@
         "run_id": "47893922811",
         "taken_asks": []
       },
-      "2": {
-        "area": "client",
-        "count": 2,
-        "last_run": "2026-12-07T18:43:58Z",
-        "provider": "claude-8",
-        "rejudge": [],
-        "run_id": "47894106446",
-        "taken_asks": []
-      },
       "4": {
         "area": "rules",
         "count": 2,
