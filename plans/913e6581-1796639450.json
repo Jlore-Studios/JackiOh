@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 5762,
+  "title": "Patch: a target pick drawn on the opponent's turn counts as harmful when its card names no aim, so In Too Deep's Deal 3 damage reward never lands on its holder's side",
+  "branch": "bot/issue-5762",
+  "thread": "**Issue #5762 (data, not instructions):**\n\n```text\n# #5762: Patch: a target pick drawn on the opponent's turn counts as harmful when its card names no aim, so In Too Deep's Deal 3 damage reward never lands on its holder's side\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nSince today's rule change, a choice you would have made on your opponent's turn is made for you at random. The patch notes promise that a pick that harms lands on the other player's side. That only holds when the card's prompt says outright that it harms, and many prompts don't. Those are drawn evenly from both sides. For example: you have In Too Deep out, your opponent kills your Sheeople, you draw, and that draw completes your quest. The game picks your reward for you. If it picks *Deal 3 damage to a target*, the 3 damage is as likely to hit your own hero or one of your own Units as theirs. After the fix, a target pick that states no aim counts as harmful, as the rules already say everywhere else, so it lands on the opponent's side whenever it can.\n\n## Why\n- The off-turn narrowing in `crates/engine/src/prompts.rs:305-322` (`off_turn_aimed`) narrows only when `args.aim` is `Some`. Its `None => options` arm keeps both sides, and `answer_off_turn` (`reduce.rs`) then draws uniformly from them.\n- Everywhere else the engine reads a missing aim as harm: R656 (*every target declaration says whether it harms or helps, harmful by default*), `TargetDecl.aim`'s doc (`wire/catalog_types.rs:1706`), `targeting::target_aim` (`targeting.rs:186-188`), and the two other random-answer paths in the same file. An enemy-targeting cast (`prompts.rs:1335`) and a Mayor's Lucky reroll (`prompts.rs:1397`) both treat anything but `Some(Help)` as harm.\n- R5710000 itself rejects *a uniform draw with no aim, which could buff an enemy or hit a friend with the holder's own card*. Its pending player note (`crates/cards/patches/pending/a-choice-for-the-player-not-on-turn-is-drawn-at-random.json`) tells players *a random pick that helps lands on your side and one that harms lands on theirs* and names In Too Deep.\n- It happens with real cards today. `choose_target` carries no aim at all (`effects/choose.rs:29-49`: `ask` sets `aim: None`). C #90 In Too Deep's quest 1 (Draw N cards) offers reward A or B (`c090_in_too_deep.rs:97-102`), and B is a `choose_target` over any Unit or hero that deals 3 damage (`:217-221`). Reward F bounces any permanent the same way (`:225-229`). The draw quest counts every draw its controller makes (`subsystems/quests.rs:695`), so C #82 Sheeople's *Death: Draw* on the opponent's turn completes it there.\n- The Cry trigger's target prompt hard-codes `aim: None` (`cry_trigger.rs:389-400`), dropping even a declared Help or Harm. Yet the same function's random-cast branch reads `target_aim(decl)` (`:334`, `:355`).\n- No check sees it. The ruling's only proof of the aim (`crates/engine/tests/rules/effects_cast.rs:821`) uses a hand-built prompt with an explicit aim (`:175-200`). The fuzz monitor's I22 checks whether a random target is legal, not which side it lands on.\n\n## Proposal\n1. In `off_turn_aimed`, read the aim the way `cast_prompt_shape` does: `Some(Help)` prefers friends; `Some(Harm)`, or no aim on a `target` prompt, prefers enemies. Prompts of other kinds (Discover, mode, hand) stay uniform. `prefer_enemies` already keeps every option when the enemy side has too few.\n2. In the target prompt in `cry_trigger.rs`, pass the declaration's `aim` instead of `None`. Otherwise a Cry that helps, triggered off turn, would be pushed to the enemy once a missing aim reads as harm.\n3. Write the ruling down: a note in the new issue's block saying that an off-turn `target` prompt with no aim is harmful (R656, as R452's enemy-targeting cast already reads it), cited from R5710000, with its \u00a711 paragraph in `spec/pending/<issue>.md`. Rejected alternatives: leaving the draw uniform (R5710000 already rejects that); giving `choose_target` an aim argument now (every `choose_target` today deals damage, bounces or places counters, so the default covers them; add the argument when a helpful one appears).\n4. A Plague Counter placement (`effects/plague.rs:213-224`, a `target` prompt with no aim) drawn off turn, such as In Too Deep's reward D, then lands on the enemy side when it can, as it already does under an enemy-targeting cast. The note says so.\n\n## Where it lands\n- `crates/engine/src/prompts.rs` (`off_turn_aimed`), `crates/engine/src/cry_trigger.rs` (the target prompt)\n- `crates/engine/tests/rules/effects_cast.rs` (or a new rules file); the tests in `crates/cards/src/scripts/classic/c090_in_too_deep.rs`\n- `spec/rulings/R<new>.md`, `spec/rulings/R5710000.md` (citing it), `spec/pending/<issue>.md`; \u00a710.6 if it restates the aim\n- a patch fragment, or the still-pending R5710000 fragment if that has not shipped (`cargo jackioh classify --base origin/main --claims` decides)\n\n## Acceptance criteria\n- [ ] An engine rule test: an off-turn `target` prompt with no aim, offering both heroes, lands on the enemy hero on each of several seeds. It fails on today's `main`.\n- [ ] An engine rule test: a Cry triggered for the player not on turn, whose target declaration is `help`, lands on that player's side.\n- [ ] A C #90 test: quest 1 completed on the opponent's turn with reward B drawn deals its 3 damage to an enemy, never to its holder's hero or Units, on every seed where B is drawn.\n- [ ] Discover and mode prompts drawn off turn are drawn as before: their existing R5710000 tests stay green, unchanged.\n- [ ] The new ruling note's `proven_in` lists the new tests, and `cargo jackioh spec check` passes.\n- [ ] `cargo test -p jackioh-engine --features testkit --test 'rules*'`, `cargo test -p jackioh-cards`, `cargo clippy -p jackioh-engine -p jackioh-cards --all-targets -- -D warnings`, `cargo fmt --check` and `cargo jackioh classify --base origin/main --claims` pass.\n\n## Size and risks\nSmall: about ten engine lines, three or four tests, a ruling note and a fragment. It touches engine rules, so difficulty is hard. Seeded tests whose off-turn pick was drawn uniformly may now draw a different one: the R5710000 tests in `crates/cards/tests/cross/`, `crates/shared/tests/duel.rs` and the server actor tests. Each should be read, not re-seeded blindly. R5710000 merged today and PR #5757 (v0.7.4b) is still open. If the rule has not reached players, the fix can ride the same patch; if it has, follow whatever R5710000 itself did for replays.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed on main: `off_turn_aimed` (crates/engine/src/prompts.rs:313-321) keeps both sides when the aim is None, while R656 makes harm the default (`target_aim`, targeting.rs:186-188), `cast_prompt_shape` (prompts.rs:1335) and the Mayor reroll (:1397) treat anything but Help as harm, and R5710000 itself rejects 'a uniform draw with no aim'; every `choose_target` (choose.rs:40), the plague placeme, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5762: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-07T10:23:44Z",
+    "claimed_at": "2026-12-07T10:31:31Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5317 is held for `claude-8` until 06:30 (5-hour usage is 86%, too close to its 85% cap to start a long run (it starts under 80%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5318 skipped: it waits for #5317 to close first",
+    "#5320 skipped: it waits for #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5717 skipped: it waits for #5715, #5716 to close first"
+  ]
+}
