@@ -39,9 +39,7 @@ use crate::db::store::{
 use crate::loadout::{DeckSlots, DeckSlotsExt};
 use crate::seats::{Seat, Taken};
 
-/// A deck or trio id is a UUID (R256: the client mints it), `crate::auth::is_uuid`'s shape. Checked before
-/// any store call, as Postgres would answer a malformed one with a 500. Lower-cased, as Postgres prints a
-/// `uuid`, so both stores hold the same string.
+/// R256: a client-minted UUID, checked before any store call (Postgres would 500) and lower-cased as Postgres prints it.
 fn saved_id_of(raw: Option<&Value>) -> Option<String> {
     let text = raw?.as_str()?;
     if crate::auth::is_uuid(text) {
