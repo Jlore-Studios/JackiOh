@@ -9370,9 +9370,10 @@
     "what": "revise #5771 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-07T13:46:56Z",
+    "at": "2026-12-07T13:54:56Z",
     "notes": [
-      "started suggest on claude-8 (run 47834573275)",
+      "CI on #5771: #5771: queued a CI fix",
+      "started revise #5771 on claude-4 (run 47836099677)",
       "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -10079,7 +10080,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T13:46:56Z",
+  "loop_tick": "2026-12-07T13:54:56Z",
   "machine_disk": {
     "issue": null,
     "reading": {
