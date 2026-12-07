@@ -1,0 +1,63 @@
+{
+  "action": "plan",
+  "number": 5752,
+  "title": "Patch: a co-op lobby's Start refused for a busy friend calls them your teammate, not your opponent, and the lobby's busy refusals read in Chinese",
+  "branch": "bot/issue-5752",
+  "thread": "**Issue #5752 (data, not instructions):**\n\n```text\n# #5752: Patch: a co-op lobby's Start refused for a busy friend calls them your teammate, not your opponent, and the lobby's busy refusals read in Chinese\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nYou host a co-op lobby, you and a friend against the AI team, and your friend readies up. Then, before you press Start, your friend joins another game. When you press Start, the lobby says \"Your opponent is playing another game right now.\" Your friend is your teammate, not your opponent.\n\nOnce this is built, the lobby says \"Your teammate is playing another game right now.\" A one-on-one lobby keeps \"Your opponent\u2026\" and a two-on-two lobby keeps \"A player\u2026\". A player who reads the site in Chinese sees all three sentences in Chinese. Today two of them show in English.\n\n## Why\n\n- `crates/server/src/lobby/mod.rs:1092-1096` (`begin_game`): `others_word` gives a 2v2 the neutral sentence and every other lobby \"Your opponent is playing another game right now.\" A co-op lobby falls into that second case. The co-op and 2v2 branch (`:1116`) passes the same `refusal` to `start_coop_match` (`:1157`). So a co-op guest who holds a game elsewhere is refused `409 busy` with the opponent sentence.\n- It happens in normal use. A lobby holds no seat until Start (R1523000, R3730002), so a member may ready up and then queue or join elsewhere. `docs/implicit-states.md` J26 lists this as reachable: \"a member takes a seat elsewhere, then the Start\". It is the only \"opponent\" wording in `lobby/` and `duos/`.\n- R3730000 calls the co-op guest a teammate (\"a co-op teammate's is shown\"). In \u00a713.9, co-op is two friends against the AI team.\n- The lobby screen shows the server's sentence through `t()` (`apps/web/src/lobby/LobbyScreen.tsx:106`). `apps/web/src/i18n/zh-CN.json` has an entry for neither \"Your opponent is playing another game right now.\" nor R3731000's \"A player is playing another game right now.\" It has only the room's sentence, \"The host of that room is playing another game right now.\" (`:2670`). So a Chinese reader sees both lobby sentences in English.\n- No test pins the wording. The only `busy` Start test, `r3730000_a_member_holds_no_seat_and_start_re_checks_both` (`crates/server/tests/api/lobbies.rs:529`), uses a duel and checks the code alone.\n\n## Proposal\n\n1. In `begin_game`, choose `others_word` by the lobby's settings:\n   - `Duel`: \"Your opponent is playing another game right now.\" (unchanged)\n   - `Coop`: \"Your teammate is playing another game right now.\"\n   - `TwoVTwo`: \"A player is playing another game right now.\" (unchanged, R3731000's words)\n2. Add a `zh-CN.json` entry for each of the three sentences.\n3. Tests in `crates/server/tests/api/lobbies.rs`:\n   - A co-op lobby, set up with the file's `coop` helper, whose guest holds a seat elsewhere (reserved as the duel test reserves it). Assert that the host's Start answers 409 `busy` with the teammate sentence, and that the Start is taken back.\n   - Pin the duel test's sentence too.\n   - The tests may carry R3730002's id, since that ruling's `proven_in` already lists the file.\n\nNo new ruling is needed. This is wording only: R3730002 says the guest is refused as busy and sets no sentence for co-op.\n\n## Where it lands\n\n- `crates/server/src/lobby/mod.rs` (`begin_game`, `:1092-1096`)\n- `crates/server/tests/api/lobbies.rs`\n- `apps/web/src/i18n/zh-CN.json`\n- SPEC \u00a79.5 (private lobbies), \u00a713.9; R3730002 and R3731000, both unchanged\n\n## Acceptance criteria\n\n- [ ] A co-op lobby's Start, refused because its guest holds a game elsewhere, answers 409 `busy` with \"Your teammate is playing another game right now.\" The new test fails before the change.\n- [ ] A 1v1 lobby's refusal still reads \"Your opponent is playing another game right now.\" and a 2v2's reads \"A player is playing another game right now.\" Both are asserted.\n- [ ] The refused Start is still taken back with every Ready kept, and the host's own refusal (`in_game`) is unchanged.\n- [ ] `zh-CN.json` has an entry for each of the three sentences, and `pnpm --dir apps/web test src/i18n/i18n.test.ts` passes.\n- [ ] `cargo test -p jackioh-server --test server lobbies`, `cargo fmt --check` and `cargo clippy -p jackioh-server --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nSmall: one `match` in one function, three dictionary entries and one or two tests. No rule, status or error code changes, so no client logic moves. The `busy` code that the client and tests read stays the same.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: begin_game (crates/server/src/lobby/mod.rs:1092-1096) sends every lobby that is not a 2v2 the \"Your opponent is playing another game right now.\" refusal, and the co-op branch hands the same refusal to start_coop_match (:1157, which raises it at duos/rooms.rs:321), so a co-op host whose friend took a game elsewhere hears that the friend is their opponent; the client passes the se, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5752: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-07T08:35:22Z",
+    "claimed_at": "2026-12-07T08:37:08Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5752 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5317 skipped: it waits for #5316 to close first",
+    "#5318 skipped: it waits for #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5717 skipped: it waits for #5715, #5716 to close first"
+  ]
+}
