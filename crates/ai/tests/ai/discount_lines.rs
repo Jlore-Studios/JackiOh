@@ -222,10 +222,8 @@ mod each_pick_of_half_true_craft_a_card_is_searched_r5419001 {
     /// An answer of Discover 2, what holding its fused card scores, and the better of that and playing it.
     type Scored = (ActionBody, f64, f64);
 
-    /// R5419002's position on `seed`: the state at Discover 2 (Half-True Craft a Card cast, Discover 1's
-    /// first answer taken) and each of its answers scored as `best_auto_answer` scores it. `None` when the
-    /// deal cannot test the ruling: Discover 2 offers other than three, or a fused card costs no less than it
-    /// prints (`added_below_printed`, so the search scores it held alone) or has no `candidate_actions` play.
+    /// Discover 2 on `seed`, each answer scored as `best_auto_answer` scores it, or `None` if not three
+    /// answers each fusing a card below its printed cost with a play.
     fn discover_2_on(seed: &str) -> Option<(GameState, Vec<Scored>)> {
         let s = craft_on(seed);
         let craft = s.card(HALF_TRUE).id.clone();
@@ -274,9 +272,7 @@ mod each_pick_of_half_true_craft_a_card_is_searched_r5419001 {
             .expect("an answer")
     }
 
-    /// #848: the deal is searched for, not pinned, since a card joining the pool (or the pool probe's
-    /// rotation, R380) moves every Discover: the first seed from `r5419002` whose Discover 2 holds a pick
-    /// whose fused card plays best but is not held best.
+    /// #848: searched, not pinned, since the pool probe's rotation (R380) moves every Discover.
     #[test]
     fn r5419002_an_auto_answer_takes_the_discover_whose_fused_card_plays_best() {
         let seed = seed_where("r5419002", |seed| {
