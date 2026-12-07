@@ -96,8 +96,8 @@ func TestSurveys_SeveralRunAtOnceEachOnItsOwnArea(t *testing.T) {
 		got = append(got, fmt.Sprint(planned.Get("slot"), " ", planned.Get("area"), " ",
 			planned.Get("count"), " ", planned.Get("provider")))
 	}
-	assertEqual(t, got, []string{"1 rules 2 claude-3", "2 ai 2 claude-7", "3 server 2 claude-8",
-		"4 client 2 claude-1", "5 tests 2 claude-4", "none"})
+	assertEqual(t, got, []string{"1 rules 4 claude-3", "2 ai 4 claude-7", "3 server 4 claude-8",
+		"4 client 4 claude-1", "5 tests 4 claude-4", "none"})
 	state := ctx.Store.Load()
 	lanes := plan.ReadLanes(ctx, state)
 	assertEqual(t, []string{lanes.Held[-1], lanes.Held[-5]}, []string{"claude-3", "claude-4"})
@@ -108,11 +108,11 @@ func TestSurveys_SeveralRunAtOnceEachOnItsOwnArea(t *testing.T) {
 	assertIn(t, "a suggestion survey of `client`", strings.Join(status.RunningLines(ctx, state, live), "\n"))
 }
 
-// The room the running surveys claimed is theirs: with 6 suggestions open and 2 surveys running
-// for 2 each, the next may open the last 2, and then no more start.
+// The room the running surveys claimed is theirs: with all but 4 of `suggestions.max_open` open, 4
+// surveys claim 1 each, and then no more start.
 func TestSurveys_TheClaimsNeverPassMaxOpen(t *testing.T) {
 	ctx := spareNight(20, 6)
-	for n := 20; n < 26; n++ {
+	for n := 20; n < 20+ctx.Cfg.SuggestionsMaxOpen-4; n++ {
 		ctx.GH.(*fakes.FakeGitHub).AddIssue(n, fakes.Issue{Labels: []string{config.LabelSuggestion}})
 	}
 	idleNow(ctx)

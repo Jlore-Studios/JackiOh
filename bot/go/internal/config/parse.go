@@ -428,6 +428,8 @@ func Parse(raw *pyjson.Object, root string, env map[string]string, pool *provide
 	c.SuggestionPriorities = priorities(suggestions.GetOr("priorities", pyjson.New()))
 	c.SuggestionAreas = areas(suggestions.GetOr("areas", []any{}))
 	c.AutoApprove = autoApprove(suggestions.GetOr("auto_approve", pyjson.New()))
+	c.SuggestionsSurveyOn = mustStrs(suggestions.GetOr("survey_on", []any{}))
+	c.SuggestionsWorkReserve = workReserve(suggestions.GetOr("work_reserve", 1.0))
 	c.Quiet = quiet(raw.Get("quiet"))
 	c.ForbiddenPaths = mustStrs(raw.Get("forbidden_paths"))
 	c.ReviewPaths = mustStrs(raw.Get("review_paths"))
@@ -612,4 +614,13 @@ func githubEnv() map[string]string {
 		out[k] = os.Getenv(k)
 	}
 	return out
+}
+
+// workReserve is `suggestions.work_reserve` (#5841): a share from 0 to 1.
+func workReserve(raw any) float64 {
+	share, ok := pyjson.AsFloat(raw)
+	if !ok || share < 0 || share > 1 {
+		raiseConfig("%s: suggestions.work_reserve must be a number from 0 to 1", ConfigPath)
+	}
+	return share
 }
