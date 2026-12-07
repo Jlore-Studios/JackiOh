@@ -404,3 +404,8 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-07T12:24:11Z,47817397079,claude-6,opus,suggest,,,suggested,,10.1,4,564,159670,4.5032,36,59,,,,,none,,1
 2026-12-07T12:21:53Z,47817256618,claude-6,opus,suggest,,,suggested,,7,6,1696,258810,6.0606,37,59,,,,,none,,1
 2026-12-07T12:26:37Z,47804987021,claude-7,opus,plan,5762,hard,failed,,85.7,300,99967,22820261,8.4153,24,54,,,32,claude-7,fresh,,1
+2026-12-07T12:42:02Z,47820088266,claude-6,opus,suggest,,,suggested,,11.5,222,58132,10958020,7.5129,1,45,,,,,none,,2
+2026-12-07T12:45:45Z,47820213513,claude-6,opus,suggest,,,suggested,,15.4,90,29909,3641453,15.4486,0,48,,,,,none,,2
+2026-12-07T12:57:15Z,47824528647,claude-1,opus,plan,5770,medium,planned,,0.8,14,6545,255379,0.2392,46,47,,,1.8,,fresh,,1
+2026-12-07T12:49:46Z,47821704131,claude-8,opus,build,5317,hard,interrupted,5-hour cap,9.3,0,0,0,31.0641,86,100,,,12722.3,claude-8,resumed,,1
+2026-12-07T12:51:25Z,47800861297,claude-7,opus,plan,5761,hard,planned,,136,58,48397,8177785,10.8771,18,59,,,9.1,,fresh,,1
