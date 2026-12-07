@@ -8369,9 +8369,10 @@
     "what": "revise #5661 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-07T02:57:18Z",
+    "at": "2026-12-07T02:59:39Z",
     "notes": [
-      "runner gate: started 3 of 10 waiting run(s) (run 47738386270 on main, run 46992303264 on claude/funny-allen-hnk3jb, run 47056871185 on claude/awesome-ritchie-9f3ca7); 7 wait for a slot"
+      "another planner holds the planning lock: the next tick plans",
+      "runner gate: started 0 of 7 waiting run(s); 7 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -9071,7 +9072,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T02:51:19Z",
+  "loop_tick": "2026-12-07T02:59:39Z",
   "machine_disk": {
     "issue": null,
     "reading": {
