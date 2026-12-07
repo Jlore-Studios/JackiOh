@@ -3535,10 +3535,23 @@ mod i21_every_spell_passes_a_unit_immune_to_spells_by {
         s
     }
 
+    /// R5700060, R5700061: FvH #100's lasting GIGA is its holder's player modifier, read through the layers by
+    /// every Unit they control, an immune one too, as a field aura is; only its growth stops at the immunity.
+    /// So under it the keyword is no Spell reaching the stand-in, and the rest of its view is held.
     fn held(state: &GameState, id: &str) -> Option<(PlayerId, Zone, UnitView)> {
         let card = find_instance(state, id)?;
-        matches!(card.zone, Zone::Field { .. })
-            .then(|| (card.controller, card.zone.clone(), unit_view(state, card)))
+        let lasting_giga = state.players[card.controller]
+            .mods
+            .iter()
+            .any(|held| held.kind == jackioh_engine::state::ModifierKind::GigaUnitsAndFieldSpells);
+        matches!(card.zone, Zone::Field { .. }).then(|| {
+            let mut view = unit_view(state, card);
+            if lasting_giga {
+                view.keywords
+                    .retain(|keyword| keyword.kind() != KeywordKind::Giga);
+            }
+            (card.controller, card.zone.clone(), view)
+        })
     }
 
     fn is_spell(state: &GameState, def_id: &str, source_id: &str) -> bool {

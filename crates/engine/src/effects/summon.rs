@@ -359,6 +359,30 @@ pub(crate) fn summon_lands(state: &GameState, player: PlayerId, card: &CardInsta
     })
 }
 
+/// R5663001: whether a fresh `def_id` summoned for `player` with no lane finds its whole fit on `half`'s side
+/// (R3554003): a GIGA's four zones (R3546000), a Flexible Unit's backrow too (R2248000). Read before
+/// anything moves, so a caller that would clear the way judges it on a board with that way cleared.
+pub(crate) fn fresh_lands(
+    state: &GameState,
+    player: PlayerId,
+    def_id: &str,
+    radiant: bool,
+    half: Option<crate::geometry::Half>,
+) -> bool {
+    let probe = face_probe(def_id, player, radiant);
+    row_of(card_type_of(state, &probe)).is_some_and(|row| {
+        entry_zone(
+            state,
+            player,
+            row,
+            summon_flies(state, &probe),
+            crate::giga::enters_giga(state, &probe),
+            &|lane| crate::geometry::lane_in_half(state, lane, half),
+        )
+        .is_some()
+    })
+}
+
 /// The shared body: place (R1081000, R1879001, R2248000), §7's override, Trap face-down, Field Spell public
 /// (§3.2, R33), `summoned`; returns the card as placed.
 fn summon_onto(
