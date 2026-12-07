@@ -10499,6 +10499,8 @@
       }
     },
     "5845": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-07T19:44:36Z",
@@ -10512,8 +10514,11 @@
         "trail": "- Bash: {\"command\": \"head -c 1500 .bot-notes.md; grep -n \\\"run = \\\\|run: (work\\\\|settled\\\\|function InviteList\\\\|function DecksFailed\\\\|setFriends\\\\|friends\\\" apps/web/src/lobby/LobbyScreen.tsx | head -80\"}\n- Bash: {\"command\": \"sed -n 240,265p apps/web/src/lobby/LobbyScreen.tsx; sed -n 720,775p apps/web/src/lobby/LobbyScreen.tsx; sed -n 840,935p apps/web/src/lobby/LobbyScreen.tsx\"}\n- Bash: {\"command\": \"cd apps/web/src/lobby; grep -n \\\"messageOf\\\\|refusalOf\\\" LobbyScreen.tsx | head; grep -n \\\"decksRetry\\\" testids.ts; grep -n \\\"could not be loaded\\\" ../i18n/zh-CN.json; cat /home/runner/w\u2026\n- said: Now edit the component.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5801 && python3 - <<'EOF'\\np='apps/web/src/lobby/LobbyScreen.tsx'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1,a\\n s=s.replace(\u2026\n- said: Now look at existing tests for coop pick, social push, and trio shape.\n- Bash: {\"command\": \"cd apps/web/src/lobby; grep -n \\\"R4021000\\\\|R2094000\\\\|deckSelect\\\\|trioSelect\\\\|socialSocket\\\\|fakeSockets\\\\|deliver\\\" LobbyScreen.test.tsx | head -50; grep -n \\\"ModeChoice\\\" -A8 api.ts\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5801/apps/web/src; sed -n 225,325p lobby/LobbyScreen.test.tsx; sed -n 405,432p lobby/LobbyScreen.test.tsx; grep -n \\\"ModeChoice =\\\" -B2 -A8 net/api.t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5801/apps/web/src; python3 - <<'EOF'\\np='lobby/LobbyScreen.test.tsx'\\ns=open(p).read()\\ns=s.replace(\\\"// The private lobby screen (R3730000 to R37300\u2026\n- said: Meanwhile, write the spec notes.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5801/spec && cat > rulings/R5801000.md <<'EOF'\\n---\\nid: R5801000\\ntitle: \\\"A private lobby's invite panel says its friends could not be loaded, with\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5801; sleep 90; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5801/*/tasks/b00hd6knn.output | tail -50\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5801; sleep 110; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5801/*/tasks/b00hd6knn.output | tail -50; ls apps/web/src/wasm/pkg 2>&1 | hea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5801/apps/web/src/lobby; python3 - <<'EOF'\\np='LobbyScreen.test.tsx'\\ns=open(p).read()\\ns=s.replace('const friendsAnswer = { status: 200, body: { fri\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5801; grep -n 'getByText(\\\"' apps/web/src/lobby/LobbyScreen.test.tsx | tail -12; timeout 500 pnpm --dir apps/web test src/lobby/LobbyScreen.test.tsx \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5801/apps/web/src; grep -rn \\\"onFriendsPush\\\" --include=*.ts* . | head -4; grep -n \\\"friends\\\" together/socialSocket.ts | head -20\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5801; sed -n 95,110p apps/web/src/together/socialSocket.ts; python3 - <<'EOF'\\np='apps/web/src/lobby/LobbyScreen.test.tsx'\\ns=open(p).read()\\na=s.ind\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5801; sed -i 's/^ settled.current = null;/ \\\\/\\\\/MUT settled.current = null;/' apps/web/src/lobby/LobbyScreen.tsx; timeout 500 pnpm --dir apps/web te\u2026\n- said: Good. Now the remaining checks.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5801; (timeout 300 pnpm --dir apps/web test src/i18n/i18n.test.ts 2>&1 | grep -E \\\"Tests |FAIL\\\"; timeout 300 pnpm exec eslint apps/web/src/lobby 2>&\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a private lobby whose friends list could not be read says so with Try again instead of telling the player to add friends, and a refused deck change puts Your deck back on the deck the server holds\"} --> Both fixes are in `apps/web/src/lobby/LobbyScreen.\u2026"
       },
       "issue": 5801,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-07T21:10:14Z",
         "from_run": "47902801673",
         "gates": [
           {
@@ -10605,7 +10610,11 @@
         "source": "build",
         "until": "2026-12-07T21:38:26Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-07T21:08:26Z",
+      "run_id": "pending:44a491c1-1796677755",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -10624,6 +10633,9 @@
         "provider": "claude-8",
         "run": "47902801673"
       },
+      "started_at": "2026-12-07T21:10:14Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -10637,9 +10649,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T20:56:29Z",
+    "at": "2026-12-07T21:10:14Z",
     "url": "",
-    "what": "plan #5818 on muse-1"
+    "what": "review #5845 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-07T20:52:35Z",
