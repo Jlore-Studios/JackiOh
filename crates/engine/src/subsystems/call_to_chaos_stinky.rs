@@ -15,7 +15,7 @@ use crate::effects::delay::delayed_resume;
 use crate::prelude::json_as;
 use crate::script::{Effect, EffectContext, EffectPart, Hook, hook};
 use crate::state::{CardInstance, GameState, ModifierKind};
-use crate::subsystems::call_to_chaos::{ChaosEffectDef, cast_random_call_to_chaos};
+use crate::subsystems::call_to_chaos::{ChaosEffectDef, ChaosGroup, cast_random_call_to_chaos};
 use crate::wire::{CATALOG_SETS, PlayerId, Position, SetName, Tag, opponent_of};
 
 /// §8.10's indices (B2.2).
@@ -273,52 +273,62 @@ fn build_golem() -> Effect {
 pub const CHAOS_STINKY_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "ethics",
+        group: ChaosGroup::Unique,
         label: "Add a Radiant Faction: ETHICS and a Radiant Faction: Vanguard Coalition to your hand",
         build: build_ethics,
     },
     ChaosEffectDef {
         name: "dandy",
+        group: ChaosGroup::Unique,
         label: "Add A Very Dandy Lad and an Arctic Citadel to your hand, which cost (0)",
         build: build_dandy,
     },
     ChaosEffectDef {
         name: "quests",
+        group: ChaosGroup::Unique,
         label: "Summon 3 random Quest or Wincon Field Spells into your backrow",
         build: build_quests,
     },
     ChaosEffectDef {
         name: "acclaimed",
+        group: ChaosGroup::Unique,
         label: "Add a random Acclaimed Stinkyscape Unit to your hand and replenish as much mana as it costs",
         build: build_acclaimed,
     },
     ChaosEffectDef {
         name: "freeze",
+        group: ChaosGroup::Unique,
         label: "Switch every enemy Unit to Attack Position and Freeze them",
         build: build_freeze,
     },
     ChaosEffectDef {
         name: "humans",
+        group: ChaosGroup::Unique,
         label: "Fill your board with random Human Stinkyscape Units",
         build: build_humans,
     },
     ChaosEffectDef {
         name: "allure",
+        group: ChaosGroup::Unique,
         label: "Allure every enemy Unit",
         build: build_allure,
     },
     ChaosEffectDef {
         name: "deathWatch",
+        group: ChaosGroup::More,
         label: CHAOS_DEATH_WATCH_LABEL,
         build: build_death_watch,
     },
     ChaosEffectDef {
         name: "golem",
+        group: ChaosGroup::Golem,
         label: "Summon a Stinkyscape Golem",
         build: build_golem,
     },
     // 10. Core's recursion over every edition's casts (R28, R87, R452).
     ChaosEffectDef {
         name: "recast",
+        group: ChaosGroup::Other,
         label: "Cast a random Call to Chaos",
         build: cast_random_call_to_chaos,
     },

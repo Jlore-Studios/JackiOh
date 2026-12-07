@@ -218,7 +218,8 @@ mod tests {
             let survivor = s.unit_at(P2, 4);
             s.play(METEOR, json!({ "targets": pick::instance(&survivor) }));
             s.expect_in_zone(&survivor, "field");
-            assert_eq!(s.card(&survivor).damage, 15);
+            // 12 since issue #5691 (R5691005).
+            assert_eq!(s.card(&survivor).damage, 12);
             assert!(locked_event(&s, 4));
             assert!(is_locked(
                 s.state(),
@@ -233,14 +234,16 @@ mod tests {
         #[test]
         fn damage_reads_through_param() {
             let mut s = meteor_board(false, json!([{ "def": VANILLA, "lane": 1 }, { "def": GENN, "lane": 2 }]));
-            assert_eq!(degrade_number(&mut s, METEOR, "damage"), 11);
+            // 12 less its step of 4 (R5691005).
+            assert_eq!(degrade_number(&mut s, METEOR, "damage"), 8);
             let target = s.unit_at(P2, 1);
             let genn = s.unit_at(P2, 2);
 
             s.play(METEOR, json!({ "targets": pick::instance(&target) }));
 
             s.expect_in_zone(&target, "graveyard");
-            assert_eq!(s.stats(&genn).health, 7);
+            // The 4 past the Vanilla's 4 Health trample on.
+            assert_eq!(s.stats(&genn).health, 10);
         }
     }
 
@@ -248,8 +251,9 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r1848001_15_and_the_rest_hits_its_controllers_hero() {
-            let mut s = meteor_board(true, json!([VANILLA, VANILLA, VANILLA]));
+        fn r1848001_12_and_the_rest_hits_its_controllers_hero() {
+            const THREE: &str = "stand-in (1) 3/3";
+            let mut s = meteor_board(true, json!([THREE, THREE, THREE]));
             let units: Vec<CardInstance> = (1..=3).map(|lane| s.unit_at(P2, lane)).collect();
 
             s.play(METEOR, json!({ "targets": pick::instance(&units[1]) }));
@@ -257,18 +261,18 @@ mod tests {
             for unit in &units {
                 s.expect_in_zone(unit, "graveyard");
             }
-            // 15 less 4 for each of the three is 3 on their hero.
+            // 12 (R5691005) less 3 for each of the three is 3 on their hero.
             assert_eq!(hero_health(&s, P2), HERO_HEALTH - 3);
             assert_eq!(hero_health(&s, P1), HERO_HEALTH);
         }
 
         #[test]
         fn r4453000_radiant_sends_the_rest_to_the_hero() {
-            // 15 less 4 for the target and 4 for lane 3 is 7 on their hero; the Dormant lane 1 takes none.
+            // 12 less 4 and 4 is 4 on their hero; the Dormant lane 1 takes none.
             for n in 0..8 {
                 let (mut s, [sleeper, target, _]) = dormant_board(&format!("meteor-dormant-radiant-{n}"), true);
                 s.play(METEOR, json!({ "targets": pick::instance(&target) }));
-                assert_eq!(hero_health(&s, P2), HERO_HEALTH - 7, "seed {n}");
+                assert_eq!(hero_health(&s, P2), HERO_HEALTH - 4, "seed {n}");
                 assert_eq!(s.card(&sleeper).damage, 0, "seed {n}");
             }
         }

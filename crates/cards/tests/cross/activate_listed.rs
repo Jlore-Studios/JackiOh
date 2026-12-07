@@ -2111,7 +2111,8 @@ mod stinkyscape {
         radiant
     ));
     both_faces!(s_n60_cannon_v5, |radiant| shoots_one("stinkyscape-060", radiant));
-    both_faces!(s_n61_flak_v5, |radiant| shoots_all("stinkyscape-061", radiant, 3));
+    // R5691006: two rounds since issue #5691.
+    both_faces!(s_n61_flak_v5, |radiant| shoots_all("stinkyscape-061", radiant, 2));
     both_faces!(s_n62_miner_v1, |radiant| mines("stinkyscape-062", radiant));
     both_faces!(s_n63_miner_v2, |radiant| mines("stinkyscape-063", radiant));
     both_faces!(s_n64_miner_v3, |radiant| mines("stinkyscape-064", radiant));
@@ -2571,26 +2572,13 @@ mod stinkyscape {
             1,
             radiant
         ));
-        // R3996001: mk4 once a turn, mk5 twice, each with an extra-turn cooldown. R5347002: mk4's second
-        // Activate has no cooldown; each summons an Interceptor, and with both spent none is listed.
-        both_faces!(sp_n9_drone_assembler_v4, |radiant: bool| {
-            let mut s = facing(json!([on(ASSEMBLER_V4, radiant)]), json!([TOUGH, TOUGH]));
-            let id = s.card(ASSEMBLER_V4).id.clone();
-            let target = s.unit_at(P2, 2).id;
-            for ability in ["assemble", "assemble-again"] {
-                let aim = aimed_at(&target);
-                let events = activate_listed(&mut s, ASSEMBLER_V4, move |action| {
-                    aim(action) && ability_of(action).as_deref() == Some(ability)
-                });
-                assert_eq!(summoned_defs(&events), vec![INTERCEPTOR.to_string()], "{ability}");
-                assert_eq!(
-                    hits_on(&events, &target).first().copied(),
-                    Some(token_attack(INTERCEPTOR, radiant)),
-                    "{ability}"
-                );
-            }
-            assert!(listed(&s, &id).is_empty(), "both Activates' one use a turn spent");
-        });
+        // R3996001: mk5 twice a turn with an extra-turn cooldown; R5691000: mk4 once, none.
+        both_faces!(sp_n9_drone_assembler_v4, |radiant: bool| assembles(
+            ASSEMBLER_V4,
+            INTERCEPTOR,
+            1,
+            radiant
+        ));
         both_faces!(sp_n10_drone_assembler_v5, |radiant: bool| assembles(
             ASSEMBLER_V5,
             INTERCEPTOR,

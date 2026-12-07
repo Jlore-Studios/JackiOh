@@ -44,6 +44,7 @@ pub mod giga_hand;
 pub mod graveyard_plays;
 pub mod hallucination;
 pub mod heavy_steps;
+pub mod held_plays;
 pub mod hidden_nerfs;
 pub mod infinite_mana;
 pub mod keyword_costs;

@@ -1,27 +1,28 @@
 //! The moves the search considers, in the order it considers them. `legal_actions` is the only source
 //! (so the AI can never offer what the reducer refuses), minus R84's skipped actions (R188: the AI
 //! never concedes, offers or accepts a draw), minus the mulligan, which `decide` answers itself, and minus
-//! the plays of a last-resort card it may not play yet (R4783040).
+//! the plays the AI holds back: a last-resort card it may not play yet (R4783040), a card that would Tribute
+//! itself at its next start of turn (R5691020) and a body that would stand alone (R5691021).
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::afflictions::{Affliction, Riders};
 use jackioh_engine::config::RANDOM_ATTACK_TARGET;
 use jackioh_engine::effects::PLAGUE_PLACEMENT_HOOK;
 use jackioh_engine::{
-    ActionBody, ActionType, AttackTarget, CardInstance, CostOptions, FengShuiOutcome, GameState, KeywordKind,
-    PlayerId, Position, Row, Selection, SetAs, TurnLog, UnitView, ZoneChoice, ZoneSlot, acting_with_flag,
-    active_units_of, adjacent, attack_mod_for, attack_restriction, beneath_at, canonical, card_at,
-    carried_at, cleave_struck, converts_to, damage_pool_of, effective_cost, effective_life, find_def,
-    find_instance, find_instance_mut, flags_of, half_of_lane, has_keyword, is_locked, lane_multiplier_for,
-    legal_actions, midlane_lanes_of, occupant_at, pays_credits_like_a_resource, pierces,
-    position_after_switch, riders_of, row_size, slot_of, strike_back_multiplier_for, subsystems,
-    unit_damage_cap, unit_view,
+    ActionBody, ActionType, AttackTarget, CardInstance, ConditionZone, CostOptions, FengShuiOutcome,
+    GameState, KeywordKind, PlayerId, Position, Row, Selection, SetAs, TurnLog, UnitView, ZoneChoice,
+    ZoneSlot, acting_with_flag, active_units_of, adjacent, attack_mod_for, attack_restriction, beneath_at,
+    canonical, card_at, carried_at, cleave_struck, condition_active, converts_to, damage_pool_of,
+    effective_cost, effective_life, find_def, find_instance, find_instance_mut, flags_of, half_of_lane,
+    has_keyword, is_locked, lane_multiplier_for, legal_actions, midlane_lanes_of, occupant_at,
+    pays_credits_like_a_resource, pierces, position_after_switch, riders_of, row_size, slot_of,
+    strike_back_multiplier_for, subsystems, unit_damage_cap, unit_view,
 };
 use serde_json::Value;
 
 use crate::config::{
-    AI_EVAL, AI_LAST_RESORT, AI_LAST_RESORT_DIRE_LIFE, AI_LAST_RESORT_REFILLED, AI_PLAYS_PER_TURN,
-    AI_SAME_CARD_PLAYS_PER_TURN, AI_SEARCH,
+    AI_EVAL, AI_HELD_UNSUPPORTED, AI_HELD_WHILE_DOOMED, AI_LAST_RESORT, AI_LAST_RESORT_DIRE_LIFE,
+    AI_LAST_RESORT_REFILLED, AI_PLAYS_PER_TURN, AI_SAME_CARD_PLAYS_PER_TURN, AI_SEARCH,
 };
 use crate::evaluate::{
     Prices, afflicted_before_swing, can_swing, crumbles_before_swing, dead_in_hand, deft_in_defense,
@@ -919,7 +920,7 @@ fn cap_tribute_sets(state: &GameState, seat: PlayerId, actions: Vec<ActionBody>)
 }
 
 /// The candidates' membership, before their order is fixed: legal_actions minus AI_SKIPPED_ACTIONS
-/// (R84), `mulligan` and the last-resort plays held back (`hold_last_resorts`, R4783040), the owed sales
+/// (R84), `mulligan` and the plays held back (`hold_back`: R5691020, R4783040, R5691021), the owed sales
 /// alone while there are any (`sell_owed_first`, R5347012), with `play` zone variants collapsed
 /// (`collapse_zones`, R2203001).
 /// `candidate_actions` orders it; a caller that only asks membership is spared the ordering's reads.
@@ -965,7 +966,7 @@ fn pool(
             !skipped.contains(&kind) && kind != ActionType::Mulligan && !played_out(log, action)
         })
         .collect();
-    let legal = sell_owed_first(state, seat, hold_last_resorts(state, seat, legal));
+    let legal = sell_owed_first(state, seat, hold_back(state, seat, legal));
     let capped = cap_tribute_sets(state, seat, legal);
     collapse_zones(state, seat, &capped, zone_cap)
 }
@@ -998,13 +999,129 @@ fn sell_owed_first(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) ->
         .collect()
 }
 
-/// R4783040: the card `action` plays, when it plays one the AI keeps for a last resort (`AI_LAST_RESORT`),
-/// from the hand or the graveyard.
-fn last_resort_played<'a>(state: &'a GameState, action: &ActionBody) -> Option<&'a CardInstance> {
+/// R5691020, R4783040, R5691021: `legal` less the plays the AI holds back, in this order, so each hold's
+/// "other play" counts none a hold before it dropped: a card that would Tribute itself at its next start of
+/// turn (`hold_doomed`), a last-resort card (`hold_last_resorts`), then a body that would stand alone
+/// (`hold_unsupported`), the play left when the others are held.
+fn hold_back(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
+    let legal = hold_doomed(state, seat, legal);
+    let legal = hold_last_resorts(state, seat, legal);
+    hold_unsupported(state, seat, legal)
+}
+
+/// R4783040, R5691020, R5691021: the card `action` plays, from the hand or the graveyard, when it is a card
+/// of `held`.
+fn held_play<'a>(state: &'a GameState, action: &ActionBody, held: &[&str]) -> Option<&'a CardInstance> {
     let ActionBody::Play { instance_id, .. } = action else {
         return None;
     };
-    find_instance(state, instance_id).filter(|card| AI_LAST_RESORT.contains(&card.def_id.as_str()))
+    find_instance(state, instance_id).filter(|card| held.contains(&card.def_id.as_str()))
+}
+
+/// R4783040, R5691020, R5691021: whether `seat` has a card of `held` in its hand or graveyard, where a play
+/// comes from. A seat with none is spared the walk over its plays.
+fn holds_any(state: &GameState, seat: PlayerId, held: &[&str]) -> bool {
+    let side = &state.players[seat];
+    side.hand
+        .iter()
+        .chain(&side.graveyard)
+        .any(|card| held.contains(&card.def_id.as_str()))
+}
+
+/// R4783040: the card `action` plays, when it plays one the AI keeps for a last resort (`AI_LAST_RESORT`),
+/// from the hand or the graveyard.
+fn last_resort_played<'a>(state: &'a GameState, action: &ActionBody) -> Option<&'a CardInstance> {
+    held_play(state, action, AI_LAST_RESORT)
+}
+
+/// R5691020: `legal` less the plays of the cards that would Tribute themselves at their controller's next
+/// start of turn (`AI_HELD_WHILE_DOOMED`): a play stays only while the card's field glow (R195), read as if
+/// it stood on `seat`'s field now (`condition_active` on `ConditionZone::Field`), is off. For Classic+ #18
+/// Gullible Treatler that is while the seat controls a Field Spell or Trap, on its Radiant face while either
+/// player does. The glow is the card's own script reading its condition, so the AI restates none of it. A
+/// face-down card is a Trap or Field Trap in every world a determinization samples (R33; a card set by
+/// Cloaked counts as one, R783009), and the seat's own backrow is its own, so every world keeps or drops the
+/// same plays (R185). Every other action stays, the card's Trade among them.
+fn hold_doomed(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
+    if !holds_any(state, seat, AI_HELD_WHILE_DOOMED) {
+        return legal;
+    }
+    legal
+        .into_iter()
+        .filter(|action| {
+            !held_play(state, action, AI_HELD_WHILE_DOOMED)
+                .is_some_and(|card| condition_active(state, card, seat, ConditionZone::Field))
+        })
+        .collect()
+}
+
+/// R5691021: `legal` less the plays of the cards the AI holds back while they would stand alone
+/// (`AI_HELD_UNSUPPORTED`, Felinors vs Humans #37 Old Grum), unless a card of `seat`'s hand would give a Unit
+/// Taunt or more stats (`supports_in_hand`) or `legal` plays no other card, so there is nothing else to spend
+/// the mana on. That holds at any point of the turn, so once the other plays are made the card may take what
+/// mana is left. It reads the seat's own hand and its legal actions, so every world a determinization
+/// samples keeps or drops the same plays (R185). Every other action stays.
+fn hold_unsupported(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
+    if !holds_any(state, seat, AI_HELD_UNSUPPORTED) {
+        return legal;
+    }
+    let held = |action: &ActionBody| held_play(state, action, AI_HELD_UNSUPPORTED).is_some();
+    let other_play = legal
+        .iter()
+        .any(|action| matches!(action, ActionBody::Play { .. }) && !held(action));
+    if !other_play || supports_in_hand(state, seat) {
+        return legal;
+    }
+    legal.into_iter().filter(|action| !held(action)).collect()
+}
+
+/// R5691021: how a card's text names a Unit it gives something to, when the Unit may be any of its
+/// controller's, a tagless one such as Old Grum among them: "Give a Unit …" (Classic+ #57 Book of Stats,
+/// Training Grounds #12 Fortify), "Give a friendly Unit …", "Give your Units …", "Give adjacent Units …"
+/// (Stinkyscape #15), "Your Units have …" (Core #14's aura), "Your Units gain …". A tag's ("one of your other
+/// Humans") and the card's own ("Gain +1/+1") are none of them.
+const SUPPORT_PHRASES: &[&str] = &[
+    "give a unit ",
+    "give a friendly unit ",
+    "give your units ",
+    "give your other units ",
+    "give adjacent units ",
+    "give the units adjacent",
+    "your units have ",
+    "your other units have ",
+    "your units gain ",
+];
+
+/// R5691021: whether a card of `seat`'s own hand, other than the held ones, gives a Unit Taunt or more stats
+/// (`gives_taunt_or_stats`). Only the hand counts, the cards the seat may still play around the held one.
+/// The seat's own hand is all cards it can read.
+fn supports_in_hand(state: &GameState, seat: PlayerId) -> bool {
+    state.players[seat]
+        .hand
+        .iter()
+        .any(|card| !AI_HELD_UNSUPPORTED.contains(&card.def_id.as_str()) && gives_taunt_or_stats(state, card))
+}
+
+/// R5691021: whether a sentence of `card`'s running face's text names a Unit by `SUPPORT_PHRASES` and gives
+/// it Taunt or a "+" (more Attack, Health or both, "+2/+2") after the name. No engine query or catalog flag
+/// says what a card gives, so this reads the text, as `shuffles_into_own_deck` does.
+fn gives_taunt_or_stats(state: &GameState, card: &CardInstance) -> bool {
+    running_text(state, card).split(['.', '\n']).any(|sentence| {
+        SUPPORT_PHRASES.iter().any(|phrase| {
+            sentence.find(phrase).is_some_and(|at| {
+                let given = &sentence[at + phrase.len()..];
+                given.contains("taunt") || given.contains('+')
+            })
+        })
+    })
+}
+
+/// R4783040, R5691021: `card`'s running face's text, lowercased; empty for a card with no definition.
+fn running_text(state: &GameState, card: &CardInstance) -> String {
+    find_def(Some(state), &card.def_id).map_or_else(String::new, |def| {
+        let face = if card.radiant { &def.radiant } else { &def.base };
+        face.text.to_lowercase()
+    })
 }
 
 /// R4783040: `legal` less the plays of the cards the AI keeps for a last resort (`AI_LAST_RESORT`) while
@@ -1014,13 +1131,7 @@ fn last_resort_played<'a>(state: &'a GameState, action: &ActionBody) -> Option<&
 /// and the public board, so every world a determinization samples keeps or drops the same plays (R185). A
 /// seat with no such card in its hand or graveyard, where a play comes from, is spared the walk.
 fn hold_last_resorts(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
-    let side = &state.players[seat];
-    if !side
-        .hand
-        .iter()
-        .chain(&side.graveyard)
-        .any(|card| AI_LAST_RESORT.contains(&card.def_id.as_str()))
-    {
+    if !holds_any(state, seat, AI_LAST_RESORT) {
         return legal;
     }
     if !legal
@@ -1076,11 +1187,8 @@ fn refills_own_deck(state: &GameState, seat: PlayerId, except: &str) -> bool {
 
 /// R4783040: whether `card`'s running face's text shuffles cards into its owner's deck (`REFILL_PHRASES`).
 fn shuffles_into_own_deck(state: &GameState, card: &CardInstance) -> bool {
-    find_def(Some(state), &card.def_id).is_some_and(|def| {
-        let face = if card.radiant { &def.radiant } else { &def.base };
-        let text = face.text.to_lowercase();
-        text.contains("shuffle") && REFILL_PHRASES.iter().any(|phrase| text.contains(phrase))
-    })
+    let text = running_text(state, card);
+    text.contains("shuffle") && REFILL_PHRASES.iter().any(|phrase| text.contains(phrase))
 }
 
 /// `candidate_set` (R84's concede/offerDraw/answerDraw skipped, `play` zone variants collapsed to at most

@@ -15,6 +15,7 @@ fn base() -> Script {
                 table: None,
             })]
         })),
+        chaos_table: Some(subsystems::CHAOS_EFFECTS),
         ..Script::default()
     }
 }
@@ -28,6 +29,7 @@ fn radiant() -> Script {
                 table: None,
             })]
         })),
+        chaos_table: Some(subsystems::CHAOS_EFFECTS),
         ..Script::default()
     }
 }

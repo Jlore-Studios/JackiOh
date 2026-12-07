@@ -34,6 +34,20 @@ const HEADER: &str = "Generated from crates/cards/card-text.yaml by crates/tools
 /// The YAML key of the portraits' section; every other top-level key is a catalog id.
 const EMOTES: &str = "emotes";
 
+/// R5194002: the cards' sounds, whose `whenever` hooks the tools hold to the scripts' trigger conditions.
+const CARD_AUDIO: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../apps/web/src/audio/card-audio.json5"
+);
+/// R5194002: the line that opens `card-audio.json5`'s cards section, and the prefix of the line that
+/// closes it (`names.rs` reads the same lines).
+const CARD_AUDIO_OPEN: &str = "  cards: {";
+const CARD_AUDIO_CLOSE: &str = "  }";
+/// R5194002: an entry's opening line starts with this, then its quoted id; its `whenever` hook with
+/// the other.
+const CARD_AUDIO_ENTRY: &str = "    \"";
+const CARD_AUDIO_WHENEVER: &str = "      whenever:";
+
 /// One card's entry. A field the struct does not name is refused, so a misspelled one is never dropped.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -416,6 +430,83 @@ fn r4996000_pip_names_the_plan_in_every_locale() {
     seen.sort_unstable();
     want.sort_unstable();
     assert_eq!(seen, want, "R4996000: locales shown and locales in TERMS differ");
+}
+
+/// R5194002: the ids of `audio`'s cards (the text of `card-audio.json5`) that give `whenever` a sound.
+fn whenever_cards(audio: &str) -> Vec<String> {
+    let mut inside = false;
+    let mut id: Option<String> = None;
+    let mut out: Vec<String> = Vec::new();
+    for line in audio.lines() {
+        if !inside {
+            inside = line == CARD_AUDIO_OPEN;
+            continue;
+        }
+        if line.starts_with(CARD_AUDIO_CLOSE) && !line.starts_with(CARD_AUDIO_ENTRY) {
+            break;
+        }
+        if let Some(rest) = line.strip_prefix(CARD_AUDIO_ENTRY) {
+            id = rest.split('"').next().map(str::to_string);
+        } else if line.starts_with(CARD_AUDIO_WHENEVER) {
+            out.extend(id.clone());
+        }
+    }
+    out
+}
+
+/// R5194002: one entry per trigger of a card `audio` gives a `whenever` sound that has no `when`, on
+/// either face and from any zone, or per such card no script is registered for.
+fn whenever_without_condition(audio: &str) -> Vec<String> {
+    jackioh_cards::register_all();
+    let mut problems: Vec<String> = Vec::new();
+    for id in whenever_cards(audio) {
+        let Some(scripts) = jackioh_engine::scripts::registered_entry(&id) else {
+            problems.push(format!("{id}: no script is registered"));
+            continue;
+        };
+        for (face, script) in [("base", &scripts.base), ("radiant", &scripts.radiant)] {
+            let triggers = script
+                .triggers
+                .iter()
+                .chain(&script.hand_triggers)
+                .chain(&script.deck_triggers)
+                .chain(&script.graveyard_triggers);
+            for trigger in triggers.filter(|trigger| trigger.when.is_none()) {
+                problems.push(format!("{id} ({face}): trigger {} has no when", trigger.id));
+            }
+        }
+    }
+    problems
+}
+
+#[test]
+fn r5194002_a_whenever_sound_sits_only_on_triggers_that_declare_their_condition() {
+    let fixture = format!(
+        "{CARD_AUDIO_OPEN}\n    \"meditative-069\": {{ // The Maestro\n{CARD_AUDIO_WHENEVER} {{ effect: \"tickTock\" }},\n    }},\n    \"meditative-002\": {{ // Rampaging Rhino\n{CARD_AUDIO_WHENEVER} {{ effect: \"discardRelease\" }},\n    }},\n{CARD_AUDIO_CLOSE},\n    \"core-091\": {{\n{CARD_AUDIO_WHENEVER} {{ effect: \"sporePuff\" }},\n"
+    );
+    assert_eq!(
+        whenever_cards(&fixture),
+        ["meditative-069", "meditative-002"],
+        "R5194002: the scan reads each entry's whenever within the cards section alone"
+    );
+    assert_eq!(
+        whenever_without_condition(&fixture),
+        [
+            "meditative-069 (base): trigger maestro-mana-spent has no when",
+            "meditative-069 (radiant): trigger maestro-mana-spent has no when",
+        ],
+        "R5194002: The Maestro checks its spender inside its handler, so a whenever sound would play on every ManaSpent"
+    );
+    let audio = std::fs::read_to_string(CARD_AUDIO).unwrap_or_else(|error| panic!("{CARD_AUDIO}: {error}"));
+    assert!(
+        whenever_cards(&audio).iter().any(|id| id == "core-091"),
+        "R5194002: the scan finds Fed Fauci's whenever in card-audio.json5"
+    );
+    assert_eq!(
+        whenever_without_condition(&audio),
+        Vec::<String>::new(),
+        "R5194002: a whenever sound plays as its trigger's marker does, so each trigger of its card declares its condition in `when`"
+    );
 }
 
 /// R5191001: the card scripts, each card's file holding its `pub const ID`.
