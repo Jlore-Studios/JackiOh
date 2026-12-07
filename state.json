@@ -10575,6 +10575,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "5857": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -35078,6 +35081,13 @@
         "at": "2026-12-07T21:57:04Z",
         "number": 5856,
         "title": "Patch: the Ctrl+K menu, the Friends search and the Cosmetics search find a name whichever apostrophe or accent it is typed with, as the card searches do",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-07T21:57:14Z",
+        "number": 5857,
+        "title": "Patch: the inbox says when it is still checking, or could not check, your daily games, friend requests and shared replays, instead of saying nothing is waiting, and Equip or buy does the same for your",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
