@@ -7798,7 +7798,7 @@
       "provider": "gpt",
       "queued_at": "2026-12-02T19:20:30Z",
       "requested_by": "jgoetzmann",
-      "run_id": "pending:578ae9c7-1796618336",
+      "run_id": "47750804594",
       "runs_on": "night-vm-gpt",
       "started_at": "2026-12-07T04:39:24Z",
       "stop_requested": false,
