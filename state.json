@@ -31378,21 +31378,14 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5748": {
-        "at": "2026-12-07T07:28:52Z",
-        "why": "Confirmed: the card search `.db-search` and the sort select `.db-sort-select` are `font: inherit` (deckbuilder.css:184-194, :229-236) inside `.app-shell--wide` at 14px (index.css:269-274), and `.stats-search-input` sets 14px outright (routes/stats.css:92-102); the touch blocks (deckbuilder.css:1369-1404, stats.css:937) raise only height, so iOS zooms into the most-used phone fields, while the auth"
-      },
-      "5749": {
-        "at": "2026-12-07T07:28:55Z",
-        "why": "Confirmed: `packLabel` returns \"Boss deck\" for every boss-kind pack (RewardScreens.tsx:94-97), which the run deals first after every won fight (crates/run/src/lib.rs:1694-1699) and fills from the beaten node's own deck (:1702-1708), while the same screen already counts only miniBoss and boss nodes as bosses (RewardScreens.tsx:41-46, :180-182) and draws the \"Enemy pack\" look otherwise (packs.ts:200"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-07T03:51:58Z",
       "2026-12-07T03:51:58Z",
       "2026-12-07T06:23:28Z",
-      "2026-12-07T06:34:28Z"
+      "2026-12-07T06:34:28Z",
+      "2026-12-07T07:28:58Z",
+      "2026-12-07T07:28:58Z"
     ],
     "decided": [
       {
