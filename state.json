@@ -744,6 +744,13 @@
     "5317": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "47783834951",
+        "model": "opus",
+        "provider": "claude-8",
+        "since": "2026-12-07T09:23:19Z",
+        "until": "2026-12-07T09:53:19Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
