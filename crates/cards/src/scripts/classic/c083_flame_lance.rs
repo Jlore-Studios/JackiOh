@@ -34,13 +34,10 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const LANCE: &str = "classic-083";
     const JILLIAX: &str = "core-056"; // Jilliax
     const THE_ROCK: &str = "core-066"; // The Rock
     const STOCKPILE: &str = "core-005";
-
-
 
     fn spare() -> Value {
         json!({ "hand": [STOCKPILE], "library": spare_library() })
@@ -65,13 +62,7 @@ mod tests {
     }
 
     fn hits_of(s: &Scenario) -> Vec<(String, i32)> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } => Some((target_id.clone(), *amount)),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Damage { target_id, amount, .. } => (target_id.clone(), *amount))
     }
 
     fn amounts(s: &Scenario) -> Vec<i32> {

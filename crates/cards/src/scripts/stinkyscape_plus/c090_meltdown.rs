@@ -61,7 +61,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const TOUGH: &str = "stand-in (1) 0/60";
     const FREEZE_RAY: &str = "stinkyscape-001"; // Freeze Ray: freeze a Unit and the Units beside it
 

@@ -106,8 +106,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const LEAK: &str = "classicplus-034";
     const WARDRUM: &str = "classicplus-037";
     const BONE_STORM: &str = "classicplus-036-1"; // Bone Storm: 1 damage to each enemy
@@ -155,8 +153,6 @@ mod tests {
     fn locked_events(events: &[GameEvent]) -> Vec<&GameEvent> {
         events.iter().filter(|event| matches!(event, GameEvent::Locked { .. })).collect()
     }
-
-
 
     mod c_n34_memory_leak {
         use super::*;

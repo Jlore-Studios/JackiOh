@@ -83,7 +83,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const DROP: &str = "classicplus-023";
     const DECK: [&str; 12] = [FILLER; 12];
 
@@ -146,7 +145,6 @@ mod tests {
             w[0] == b'-' && w[1..4].iter().all(u8::is_ascii_digit) && w[4] == b'-' && w[5].is_ascii_digit()
         })
     }
-
 
     mod c_n23_dropshipping {
         use super::*;

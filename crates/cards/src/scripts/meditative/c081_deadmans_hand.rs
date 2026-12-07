@@ -68,7 +68,6 @@ mod tests {
     use super::{ID, PERCENT, script_v0_5_11o};
     use crate::testing::*;
 
-
     const VANILLA: &str = "core-008";
     const FILLER: &str = "core-016";
 
@@ -88,13 +87,7 @@ mod tests {
     }
 
     fn copies(s: &Scenario) -> Vec<CardInstance> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::ShuffledIn { instance_id, .. } => Some(s.card(instance_id.as_str()).clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::ShuffledIn { instance_id, .. } => s.card(instance_id.as_str()).clone())
     }
 
     fn view(s: &Scenario, seat: PlayerId) -> Value {

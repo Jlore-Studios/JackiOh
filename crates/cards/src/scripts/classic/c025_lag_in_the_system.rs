@@ -87,8 +87,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const LAG: &str = "classic-025";
     const REPLENISH: &str = "core-010"; // Rapid Replenish
     const INFINITE: &str = "core-075"; // Infinite Reserves

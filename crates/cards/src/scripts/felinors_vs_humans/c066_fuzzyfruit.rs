@@ -44,7 +44,6 @@ mod tests {
     use super::{FELINOR_COST, ID};
     use crate::testing::*;
 
-
     const VANILLA: &str = "stand-in (1) 4/4";
 
     fn board(radiant: bool, seed: &str, field: Value) -> Scenario {

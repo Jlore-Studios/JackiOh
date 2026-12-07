@@ -6,6 +6,7 @@
 //!  - R117, R44, §8 #96: the AI turn owed behind a play waits for it; a locked-out player's question is
 //!    the AI's to answer. R212: a card drawn on the AI turn does not answer the window's earlier events.
 
+use jackioh_engine::collect_events;
 use jackioh_engine::effects::{choose_mode, destroy};
 use jackioh_engine::testkit::*;
 
@@ -58,14 +59,8 @@ mod section_4_2_step_4_the_window_after_a_cancel {
 
         s.attack(SORCERER, "hero");
 
-        let fired: Vec<String> = s
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::TrapFired { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let fired: Vec<String> =
+            collect_events!(s.events(), GameEvent::TrapFired { instance_id, .. } => instance_id.clone());
         assert_eq!(fired, vec![first.id.clone()]);
         s.expect_in_zone(&first, "graveyard");
         assert_eq!(s.backrow("p2", 2).map(|card| card.id), Some(second.id.clone()));

@@ -53,8 +53,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const ZERO: &str = "stinkyscape-002";
     const WILD_SYSTEM: &str = "stinkyscape-120"; // Wild System: the melee (R1848005)
     const FLOOD: &str = "core-017"; // Flood

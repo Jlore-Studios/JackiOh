@@ -67,7 +67,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     /// A textless Spell each seat can always play (§2.5).
     const SPELL: &str = "stand-in (0) Spell";
     const DURABILITY: i32 = 3;

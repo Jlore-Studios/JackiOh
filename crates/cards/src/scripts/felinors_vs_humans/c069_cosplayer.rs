@@ -49,7 +49,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const HUMAN: &str = "core-008"; // Mr. Vanilla
     const FELINOR: &str = "core-t-felinor"; // Felinor Token
     const UNTAGGED: &str = "core-019"; // Midrange Menace: no tag

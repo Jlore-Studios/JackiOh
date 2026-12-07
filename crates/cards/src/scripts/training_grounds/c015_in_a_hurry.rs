@@ -84,7 +84,6 @@ mod tests {
 
     use super::script_v0_6_5b;
 
-
     const HURRY: &str = "traininggrounds-015";
     const RUSH_TOKEN: &str = "core-t-rush";
     const GREASER: &str = "stand-in (2) 7/7 R21/21";
@@ -188,14 +187,7 @@ mod tests {
             assert_eq!(made.len(), 5);
             s.end_turn();
             assert!(tokens(&s, P1).is_empty());
-            let destroyed: Vec<String> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Destroyed { instance_id, .. } => Some(instance_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let destroyed: Vec<String> = collect_events!(s.last_events(), GameEvent::Destroyed { instance_id, .. } => instance_id.clone());
             for token in &made {
                 assert!(destroyed.contains(&token.id), "a destroy, not a bounce or an exile");
             }

@@ -95,8 +95,6 @@ mod tests {
     use jackioh_engine::subsystems::activate::why_cannot_activate_ability;
     use crate::testing::*;
 
-
-
     const RECYCLER: &str = "classic-064";
     const ZAO_GAO: &str = "core-080"; // Zao Gao
     const HINDER: &str = "core-021"; // Hinder
@@ -108,7 +106,6 @@ mod tests {
     const LAST_HURRAH: &str = "classic-037"; // Last Hurrah: through v0.6.6h, Draw your deck and discard 4 at the end of this turn.
     const PICKLE: &str = "classic-008"; // Pickle
     const INCOME_TAX: &str = "classic-009"; // Income Tax
-
 
     fn drawn_by(events: &[GameEvent], player: PlayerId) -> Vec<Value> {
         events

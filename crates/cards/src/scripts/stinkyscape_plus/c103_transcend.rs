@@ -38,7 +38,6 @@ mod tests {
 
     use super::ID;
 
-
     fn printed(def_id: &str) -> i32 {
         jackioh_engine::catalog::query_cost(catalog::def_of(None, def_id))
     }

@@ -37,8 +37,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const PEGASUS: &str = "stinkyscape-161";
     const ADDS: [&str; 4] = [
         "stinkyscape-113",
@@ -83,14 +81,7 @@ mod tests {
             let held = def_ids(&s.hand(P1));
             assert_eq!(held.len(), HAND_CAP as usize);
             assert_eq!(held[HAND_CAP as usize - 1], ADDS[0]);
-            let burned: Vec<String> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Burned { def_id, .. } => Some(def_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let burned: Vec<String> = collect_events!(s.events(), GameEvent::Burned { def_id, .. } => def_id.clone());
             assert_eq!(burned, ADDS[1..]);
         }
     }

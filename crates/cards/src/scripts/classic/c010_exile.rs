@@ -91,8 +91,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const EXILE: &str = "classic-010";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const TOKEN_MAN: &str = "core-015"; // Me and Mr Token: a Cry summon
@@ -109,7 +107,6 @@ mod tests {
         json!({ "def": EXILE, "radiant": radiant_face, "faceUp": false, "lane": lane })
     }
 
-
     fn setup(p2: Value, radiant_face: bool, p1: Value) -> Scenario {
         scenario(json!({
             "active": "p2",
@@ -117,7 +114,6 @@ mod tests {
             "p2": merged(json!({ "hand": [TIMMY, POINTMASTER, STOCKPILE], "library": [VANILLA, VANILLA, VANILLA] }), p2),
         }))
     }
-
 
     #[test]
     fn is_a_trap_on_both_faces_whose_condition_lives_in_when_r99() {

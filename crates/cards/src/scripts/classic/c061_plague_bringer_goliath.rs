@@ -38,7 +38,6 @@ mod tests {
 
     use std::collections::BTreeSet;
 
-
     const GOLIATH: &str = "classic-061";
     const CRAWLER: &str = "classic-053"; // Plague Crawler
     const MENACE: &str = "core-019"; // Midrange Menace
@@ -46,7 +45,6 @@ mod tests {
     const MANA_WELL: &str = "core-006"; // Mana Well
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5).
     const X: &str = "core-020"; // Pointmaster: library filler
-
 
     fn round_trip(state: &GameState) -> GameState {
         let text = serde_json::to_string(state).expect("the state serializes");

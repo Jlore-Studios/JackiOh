@@ -70,8 +70,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const PAYCHECK: &str = "stinkyscape-112-1";
     const SEEDS: u32 = 200;
 

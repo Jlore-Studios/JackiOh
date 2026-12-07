@@ -34,8 +34,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const FREEZE: &str = "stinkyscape-146";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // keeps the turn alive
 

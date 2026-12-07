@@ -34,7 +34,6 @@ mod tests {
     use jackioh_engine::catalog::def_of;
     use crate::testing::*;
 
-
     const POSTERS: &str = super::ID;
     const FILLER: &str = "core-010";
 

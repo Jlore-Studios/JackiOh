@@ -90,7 +90,6 @@ mod tests {
     use jackioh_engine::play_choices::tribute_cost_of;
     use crate::testing::*;
 
-
     const FODDER: &str = "stand-in (0) 1/1";
     const RANGER: &str = "stinkyscape-068"; // Stratos: a 3-attack Ranged Unit
 

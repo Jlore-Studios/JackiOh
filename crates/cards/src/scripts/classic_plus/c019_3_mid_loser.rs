@@ -90,8 +90,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const MID: &str = "classicplus-019-3";
     const LEAGUE: &str = "classicplus-019";
     const CUBE: &str = "core-022"; // Carnivorous Cube
@@ -144,7 +142,6 @@ mod tests {
         }
         panic!("no Mid Loser on the field");
     }
-
 
     /// The last step's `rolled` batches, and whether each came before the step's first `buffed`.
     fn reports(s: &Scenario) -> Vec<(Vec<RollResult>, bool)> {

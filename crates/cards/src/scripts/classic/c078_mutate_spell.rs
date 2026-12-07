@@ -70,7 +70,6 @@ mod tests {
     use crate::testing::*;
     use std::collections::BTreeSet;
 
-
     const MUTATE: &str = "classic-078";
     const CRAWLER: &str = "classic-053"; // Plague Crawler
     const MENACE: &str = "core-019"; // Midrange Menace
@@ -79,12 +78,10 @@ mod tests {
     const MANA_WELL: &str = "core-006"; // Mana Well
     const X: &str = "core-020"; // Pointmaster: library filler
 
-
     fn def() -> CardDef {
         crate::register_all();
         crate::card_def(ID)
     }
-
 
     fn lib(n: usize) -> Vec<&'static str> {
         vec![X; n]

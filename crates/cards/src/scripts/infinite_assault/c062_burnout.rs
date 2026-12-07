@@ -51,8 +51,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     fn armed(radiant: bool, active: &str, mana: i32) -> Scenario {
         scenario(json!({
             "active": active,

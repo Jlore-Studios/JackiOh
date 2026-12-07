@@ -35,10 +35,8 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const BONES: &str = "classicplus-036";
     const BONE_STORM: &str = "classicplus-036-1";
-
 
     fn bones_in(s: &Scenario, player: PlayerId) -> usize {
         s.pile(player, "library").into_iter().filter(|card| card.def_id == BONE_STORM).count()

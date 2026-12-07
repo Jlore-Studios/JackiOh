@@ -57,8 +57,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     const FIELD: &str = "stand-in (3) Field Spell";
     const ITS_COST: usize = 3;
     const TRAP: &str = "stand-in (2) Trap";

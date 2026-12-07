@@ -33,11 +33,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const FILLER: &str = "core-008";
 

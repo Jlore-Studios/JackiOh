@@ -32,8 +32,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const DINO: &str = "traininggrounds-034";
     const WEAPONS: &str = "core-014"; // Jlockeed's Weapons: your Units have +1 Attack.
     const MENACE: &str = "core-019"; // Midrange Menace: Immutable on its Radiant face.

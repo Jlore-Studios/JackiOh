@@ -71,7 +71,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const CHAMBER: &str = "stinkyscape-134";
     const FELINOR: &str = "core-t-felinor"; // Felinor Token: §7's shared token
     const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.

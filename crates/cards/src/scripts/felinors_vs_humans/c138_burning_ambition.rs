@@ -30,7 +30,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     fn turn_starts(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": {

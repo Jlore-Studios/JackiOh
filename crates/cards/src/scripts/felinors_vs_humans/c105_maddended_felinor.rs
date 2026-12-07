@@ -63,7 +63,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const SMALL: &str = "stand-in (1) 1/1";
     const DEADLY: &str = "stand-in (1) 1/1 Poisonous";
 

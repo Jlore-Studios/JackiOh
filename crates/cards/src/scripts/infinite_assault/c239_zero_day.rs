@@ -74,14 +74,7 @@ mod tests {
             s.play(ID, json!({ "zone": 1 }));
             assert_eq!(stolen(&s), vec![CHEAP.to_string()]);
             // Lane order; a field steal reports `ControlChanged` (only hand/library takes are `Stolen`).
-            let steals: Vec<String> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::ControlChanged { instance_id, .. } => Some(instance_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let steals: Vec<String> = collect_events!(s.events(), GameEvent::ControlChanged { instance_id, .. } => instance_id.clone());
             assert_eq!(steals, vec![first]);
         }
 

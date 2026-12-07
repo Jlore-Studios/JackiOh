@@ -76,7 +76,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const LANE_EATER: &str = "classic-071";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const FIENDER: &str = "core-092"; // Felinor Fiender
@@ -91,8 +90,6 @@ mod tests {
     const STOCKPILE: &str = "core-005";
     const GIGA_BODY: &str = "stand-in (1) 4/4 GIGA R12/12";
     const AIRBLAST_DRILL: &str = "stinkyscapeplus-052"; // Airblast Drill
-
-
 
     fn spare() -> Value {
         json!({ "hand": [STOCKPILE], "library": [VANILLA, VANILLA] })

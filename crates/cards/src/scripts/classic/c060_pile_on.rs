@@ -39,7 +39,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const PILE_ON: &str = "classic-060";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const GARY: &str = "core-004"; // Gary the Gambler
@@ -51,7 +50,6 @@ mod tests {
     const LUNAR: &str = "core-035"; // Lunar Eclipse
     const ZAO_GAO: &str = "core-080"; // Zao Gao
     const RUSH_TOKEN: &str = "core-t-rush";
-
 
     fn unit_row(s: &Scenario) -> Value {
         Value::Array((1..=5).map(|lane| s.unit(PlayerId::P1, lane).map(|card| json!(card.def_id)).unwrap_or(Value::Null)).collect())

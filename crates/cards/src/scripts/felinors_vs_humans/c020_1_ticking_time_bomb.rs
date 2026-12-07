@@ -57,8 +57,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     /// Always playable, so no turn ends by itself (§2.5).
     const SPELL: &str = "stand-in (1) Spell";
     const ALLY: &str = "stand-in (1) 4/4 R12/12";

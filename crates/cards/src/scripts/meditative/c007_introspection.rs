@@ -99,8 +99,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const INTROSPECTION: &str = "meditative-007";
     // A plain 14/14 with no text: Midrange Menace would heal itself to full and hide the heal.
     const GENN: &str = "classic-086";

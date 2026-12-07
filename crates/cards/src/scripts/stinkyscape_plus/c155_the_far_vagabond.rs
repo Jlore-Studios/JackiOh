@@ -55,7 +55,6 @@ mod tests {
     use super::{ID, LAUNCH_PRICE, LAUNCH_PRICE_BEFORE_5382, RADIANT_LAUNCH_PRICE};
     use crate::testing::*;
 
-
     const VAGABOND: &str = ID;
 
     fn vagabonding(radiant: bool) -> Scenario {

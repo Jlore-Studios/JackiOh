@@ -44,7 +44,6 @@ mod tests {
     const NETHER: &str = "core-088"; // Twisting Nether
     const HONEYPOT: &str = "core-060"; // Bear Honeypot
 
-
     fn kinds(s: &Scenario, card: &str) -> Vec<String> {
         s.stats(card)
             .keywords

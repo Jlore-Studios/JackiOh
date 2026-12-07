@@ -25,8 +25,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const YATES: &str = "stinkyscapeplus-004"; // Profe Yates
     const STOCKPILE: &str = "core-005"; // Stockpile
     const MANA_WELL: &str = "core-006"; // Mana Well

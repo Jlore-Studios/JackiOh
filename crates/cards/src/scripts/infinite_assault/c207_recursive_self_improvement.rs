@@ -60,7 +60,6 @@ mod tests {
 
     use super::{EXTRA, ID};
 
-
     fn cast(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,

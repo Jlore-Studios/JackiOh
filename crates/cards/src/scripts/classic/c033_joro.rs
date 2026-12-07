@@ -36,7 +36,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const JORO: &str = "classic-033";
     const MENACE: &str = "core-019"; // Midrange Menace
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
@@ -55,7 +54,6 @@ mod tests {
     const BOOK: &str = "classic-070"; // Book of Plague
     const PUNISH: &str = "classic-020"; // The Power to Punish
     const TESLA: &str = "classic-005"; // Tesla
-
 
     fn redirects(s: &Scenario) -> Vec<Value> {
         s.events().iter().map(js).filter(|event| event["type"] == "redirected").collect()

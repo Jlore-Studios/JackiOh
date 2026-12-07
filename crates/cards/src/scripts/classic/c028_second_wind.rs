@@ -134,8 +134,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const WIND: &str = "classic-028";
     const STOCKPILE: &str = "core-005"; // Stockpile
     const ECLIPSE: &str = "core-035"; // Lunar Eclipse

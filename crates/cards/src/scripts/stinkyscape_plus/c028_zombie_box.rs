@@ -47,8 +47,6 @@ mod tests {
     use super::{GARGANTUAR, ID};
     use crate::testing::*;
 
-
-
     fn board(radiant: bool, hand: usize, field: Vec<Value>) -> Scenario {
         let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
         cards.extend((0..hand).map(|_| json!(VANILLA)));

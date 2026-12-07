@@ -43,7 +43,6 @@ mod tests {
     use super::{ID, STACK};
     use crate::testing::*;
 
-
     /// FvH #16.2 Living Travertine.
     const GOLEM: &str = "felinorsvshumans-016-2";
 

@@ -74,8 +74,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     fn weaver(radiant: bool, seed: &str) -> Scenario {
         let mut s = weapon_board(
             seed,

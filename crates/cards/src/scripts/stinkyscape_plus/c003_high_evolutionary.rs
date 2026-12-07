@@ -52,8 +52,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     const EXPLORER: &str = "stinkyscapeplus-075"; // J-lease S-Space EX-plorer
     const PACK: &str = "stinkyscapeplus-075-1"; // J-lease S-Space EX-plorer Pack
     const FLORA: &str = "stinkyscapeplus-087"; // Frontier Flora

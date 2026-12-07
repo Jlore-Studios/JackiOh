@@ -30,8 +30,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     const SHREDDER: &str = "core-013"; // Jlockeed Shredder-10
     const DREAM: &str = "core-023"; // Reoccurring Dream
     const RECYCLING: &str = "core-039"; // Recycling Initiative

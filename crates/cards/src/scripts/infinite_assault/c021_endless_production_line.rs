@@ -43,7 +43,6 @@ mod tests {
     use jackioh_engine::catalog::def_of;
     use crate::testing::*;
 
-
     fn summoned_at_its_end(radiant: bool, seed: &str) -> (Scenario, Vec<CardInstance>) {
         let mut s = scenario(json!({
             "seed": seed,

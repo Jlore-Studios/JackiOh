@@ -8,6 +8,7 @@
 //!    R153), so it answers neither the death that uncovered it nor the play resolving when it resumed.
 //!    Kept against the one removal that uncovered it.
 
+use jackioh_engine::collect_events;
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
@@ -28,13 +29,7 @@ fn unit_id(g: &Scenario, player: PlayerId, lane: i32) -> Option<String> {
 }
 
 fn destroyed_ids(g: &Scenario) -> Vec<String> {
-    g.events()
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Destroyed { instance_id, .. } => Some(instance_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(g.events(), GameEvent::Destroyed { instance_id, .. } => instance_id.clone())
 }
 
 fn hits_from(events: &[GameEvent], source: &str) -> Vec<GameEvent> {

@@ -65,8 +65,6 @@ mod tests {
     use super::{SUPER_VIRUS, ID};
     use crate::testing::*;
 
-
-
     fn game(golem: Value, enemies: Value, library: usize) -> Scenario {
         let mut golem = golem;
         golem["def"] = json!(ID);
@@ -97,13 +95,7 @@ mod tests {
     }
 
     fn shuffled_in(s: &Scenario) -> Vec<(PlayerId, String)> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::ShuffledIn { player, def_id, .. } => Some((*player, def_id.clone())),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::ShuffledIn { player, def_id, .. } => (*player, def_id.clone()))
     }
 
     fn destroyed(s: &Scenario) -> Vec<(String, Option<String>)> {

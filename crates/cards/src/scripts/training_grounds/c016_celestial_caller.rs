@@ -45,8 +45,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const CALLER: &str = super::ID;
     const SUN: &str = super::SUN;
     const MOON: &str = super::MOON;

@@ -31,8 +31,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const FELINOR: &str = "meditative-025";
     const SPECIESIST: &str = "core-002"; // Speciesist
     const GAOKAO: &str = "meditative-034"; // 高考
@@ -155,13 +153,7 @@ mod tests {
         s.play(GAOKAO, json!({}));
         assert_eq!(s.unit(P2, 1).expect("stands").def_id, FELINOR);
         assert!(s.unit(P2, 2).is_none(), "the Vanilla is destroyed");
-        let upgraded: Vec<TuningChange> = s.events()[mark..]
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Upgraded { instance_id, change, .. } if instance_id == &felinor => Some(change.clone()),
-                _ => None,
-            })
-            .collect();
+        let upgraded: Vec<TuningChange> = collect_events!(s.events()[mark..], GameEvent::Upgraded { instance_id, change, .. } if instance_id == &felinor => change.clone());
         assert_eq!(upgraded.len(), 2, "two Buffs land on the CN Felinor");
         // A Buff improves one row drawn at random (stats, cost or a keyword, B3.4), so each one
         // changed something and the card grew, whichever rows the draws took.

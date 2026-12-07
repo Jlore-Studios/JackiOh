@@ -52,7 +52,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const UNIT: &str = "stand-in (1) 2/3";
     const JORO: &str = "classic-033"; // Joro: Indestructible on its Radiant face alone.
 
@@ -94,13 +93,7 @@ mod tests {
     }
 
     fn buffed(s: &Scenario, from: usize) -> Vec<String> {
-        s.events()[from..]
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Upgraded { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events()[from..], GameEvent::Upgraded { instance_id, .. } => instance_id.clone())
     }
 
     mod base {

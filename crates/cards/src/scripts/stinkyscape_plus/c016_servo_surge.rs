@@ -18,7 +18,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     /// An equipped host (a piece alone on the field fuses into its Dormant Starship, R1852000; played
     /// onto a host it takes its Windfury, R1086), and a durable enemy.
     const HOST: &str = "stand-in (1) 3/5 R9/10";

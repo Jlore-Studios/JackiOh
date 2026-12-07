@@ -46,8 +46,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const PROPAGANDA: &str = "stinkyscape-125";
     const ABILITY: &str = "propaganda";
 

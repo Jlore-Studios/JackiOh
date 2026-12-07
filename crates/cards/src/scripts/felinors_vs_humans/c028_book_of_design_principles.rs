@@ -38,9 +38,6 @@ mod tests {
     use super::{DESIGN, ID};
     use crate::testing::*;
 
-
-
-
     fn holding(radiant: bool, seed: &str, fillers: usize) -> Scenario {
         let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
         hand.extend((0..fillers).map(|_| json!(FILLER)));

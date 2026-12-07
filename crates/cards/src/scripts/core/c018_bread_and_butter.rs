@@ -119,7 +119,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const BREAD_TOKEN: &str = "core-t-bread";
 
     fn backrow_at(s: &Scenario, player: PlayerId, lane: i32) -> CardInstance {

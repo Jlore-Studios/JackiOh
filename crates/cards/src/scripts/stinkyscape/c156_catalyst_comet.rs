@@ -39,8 +39,6 @@ fn comet(radiant: bool) -> Script {
 mod tests {
     use crate::testing::*;
 
-
-
     const COMET: &str = "stinkyscape-156";
 
     /// The shipped Catalyst cards, the Comet's pool: the set's #147, Stinkyscape+'s #4, and Felinors vs

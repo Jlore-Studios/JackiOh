@@ -29,7 +29,6 @@ mod tests {
     use std::collections::BTreeSet;
     use std::sync::Arc;
 
-
     const BRINGER: &str = "classic-076";
     const CRAWLER: &str = "classic-053"; // Plague Crawler
     const MENACE: &str = "core-019"; // Midrange Menace
@@ -38,12 +37,10 @@ mod tests {
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5).
     const X: &str = "core-020"; // Pointmaster: library filler
 
-
     fn def() -> CardDef {
         crate::register_all();
         crate::card_def(ID)
     }
-
 
     fn lib(n: usize) -> Vec<&'static str> {
         vec![X; n]

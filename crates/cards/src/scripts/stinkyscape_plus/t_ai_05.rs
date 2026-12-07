@@ -40,7 +40,6 @@ mod tests {
     use super::{GAIN, ID, RADIANT_GAIN};
     use crate::testing::*;
 
-
     #[test]
     fn evolves_at_its_controllers_next_turn_start_once() {
         for radiant in [false, true] {

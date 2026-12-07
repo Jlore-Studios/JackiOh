@@ -42,8 +42,6 @@ mod tests {
     use super::{ID, books};
     use crate::testing::*;
 
-
-
     const ALLY: &str = "stand-in (1) 3/3";
 
     fn seeds() -> Vec<String> {

@@ -61,7 +61,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const BOX: &str = "classicplus-047";
     /// The declared `casts` (R386).
     const CASTS: usize = 8;

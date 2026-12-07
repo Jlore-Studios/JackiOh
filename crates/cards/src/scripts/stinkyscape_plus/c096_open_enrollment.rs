@@ -61,9 +61,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
-
     fn table(cards: Vec<(&str, i32, i32)>) -> WinRateTable {
         WinRateTable {
             patch: "v0.3.X".to_string(),

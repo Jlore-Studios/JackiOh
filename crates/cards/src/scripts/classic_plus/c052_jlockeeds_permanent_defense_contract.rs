@@ -85,7 +85,6 @@ mod tests {
         "traininggrounds-048",
     ];
 
-
     fn signed(radiant: bool, seed: Option<&str>, contracts: Option<usize>, fillers: Option<usize>) -> Scenario {
         let contract = json!({ "def": CONTRACT, "radiant": radiant });
         let mut hand: Vec<Value> = (0..contracts.unwrap_or(1)).map(|_| contract.clone()).collect();

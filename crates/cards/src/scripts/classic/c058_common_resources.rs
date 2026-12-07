@@ -32,7 +32,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const RESOURCES: &str = "classic-058";
     const MACHINE: &str = "classic-049"; // Anti-Greed Machine
     const MENACE: &str = "core-019"; // Midrange Menace
@@ -41,7 +40,6 @@ mod tests {
     const FILLER: &str = "core-010"; // Rapid Replenish
     const HINDER: &str = "core-021"; // Hinder
     const INCOME_TAX: &str = "classic-009"; // Income Tax
-
 
     fn drawn_by(events: &[GameEvent], player: PlayerId) -> Vec<Value> {
         let player = js(&player);

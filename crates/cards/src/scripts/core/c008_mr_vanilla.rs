@@ -16,7 +16,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     fn keyword_kinds(s: &Scenario, card: &CardInstance) -> Vec<String> {
         s.stats(card)
             .keywords

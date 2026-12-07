@@ -63,7 +63,6 @@ pub fn script_v0_5_11() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const SHREDDER: &str = "stand-in (3) 6/8 R12/16";
 
     fn scn(opts: Value) -> Scenario {

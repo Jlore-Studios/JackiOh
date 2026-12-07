@@ -121,7 +121,6 @@ mod tests {
 
     use super::ID;
 
-
     const CHEAP: &str = "stand-in (0) Spell"; // a play that does nothing: the Combo's earlier card
     const SPELL: &str = "stand-in (2) Spell"; // a library card that is no Unit
     const DEAR: &str = "stand-in (3) 3/3";

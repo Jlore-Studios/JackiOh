@@ -82,8 +82,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const TOMMY: &str = "classicplus-026";
     const STOCKPILE: &str = "core-005"; // Stockpile
     const MENACE: &str = "core-019"; // Midrange Menace
@@ -112,7 +110,6 @@ mod tests {
         (1..=5).find_map(|lane| s.unit(P1, lane).filter(|unit| unit.def_id == TOMMY))
     }
 
-
     fn first_in_hand(s: &Scenario, player: PlayerId) -> String {
         s.hand(player).first().map_or_else(|| FILLER.to_string(), |card| card.id.clone())
     }
@@ -139,7 +136,6 @@ mod tests {
             .position(matches)
             .map_or(-1, |at| i64::try_from(at).unwrap_or(i64::MAX))
     }
-
 
     fn round_trip(state: &GameState) -> GameState {
         serde_json::from_value(js(state)).expect("a state")

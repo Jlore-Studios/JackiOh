@@ -94,7 +94,6 @@ mod tests {
 
     use std::collections::BTreeSet;
 
-
     const BOMB: &str = "classic-062";
     const MENACE: &str = "core-019"; // Midrange Menace
     const ROCK: &str = "core-066"; // The Rock
@@ -105,7 +104,6 @@ mod tests {
     const MANA_WELL: &str = "core-006"; // Mana Well
     const FLOOD: &str = "core-017"; // Flood
     const X: &str = "core-020"; // Pointmaster
-
 
     fn lib(n: usize) -> Vec<&'static str> {
         vec![X; n]
@@ -161,13 +159,7 @@ mod tests {
     }
 
     fn placements(s: &Scenario) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CounterChanged { placed: Some(placed), .. } => Some(*placed),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::CounterChanged { placed: Some(placed), .. } => *placed)
     }
 
     fn in_hand(radiant: bool) -> Scenario {

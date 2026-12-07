@@ -39,7 +39,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const CHAIN: &str = "classicplus-t-ai-04";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const RAPID: &str = "core-010"; // Rapid Replenish
@@ -48,8 +47,6 @@ mod tests {
     const ADAPTIVE_UI: &str = "core-074"; // Adaptive UI
     const HINDER: &str = "core-021"; // Hinder: cast on draw; base face discards at random, no prompt (R431, R682)
     const PALANTIR: &str = "classic-004"; // Palantir: the opponent can't draw more than 1 card a turn
-
-
 
     fn chain(library: Value, radiant_face: bool, hand: Option<Vec<Value>>) -> Scenario {
         crate::register_all();

@@ -142,7 +142,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const RECYCLING: &str = "traininggrounds-057"; // Legacy: Recycling Initiative: a Spell
     const TIMMY: &str = "core-011"; // Tempo Timmy: Rush, First Strike, no Cry
     const MR_TOKEN: &str = "core-015"; // Me and Mr Token: Cry: summon a Rush Token

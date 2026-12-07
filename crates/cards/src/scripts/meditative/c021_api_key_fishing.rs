@@ -79,8 +79,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const FISHING: &str = "meditative-021";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
 

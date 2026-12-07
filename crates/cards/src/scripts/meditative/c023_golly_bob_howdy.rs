@@ -43,7 +43,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const VANILLA: &str = "core-008";
     const GARY: &str = "core-004";
     const ROCK: &str = "core-066";

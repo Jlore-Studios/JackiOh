@@ -36,7 +36,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const RATIONS: &str = super::ID;
     const TWO_COST: &str = "stand-in (2) 4/1 R8/2";
     const RENO: &str = "core-053"; // Reno

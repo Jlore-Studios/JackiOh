@@ -71,8 +71,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const BOT: &str = "classicplus-019-5";
     const JUNGLE: &str = "classicplus-019-2";
     /// Dies to the base Bot Loser's First Strike 3 before it can strike back.
@@ -125,7 +123,6 @@ mod tests {
         s.view(P1).you.units.get(2).and_then(|unit| unit.as_ref()).and_then(|unit| unit.condition_active)
             == Some(true)
     }
-
 
     mod c_n19_5_bot_loser {
         use super::*;
@@ -183,14 +180,7 @@ mod tests {
                 s.expect_stats(&me, json!({ "health": 3 }));
                 s.end_turn();
                 s.expect_health(P1, 24);
-                let own: Vec<bool> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::AttackDeclared { target_id, forced, .. } if target_id == "hero-p1" => Some(*forced),
-                        _ => None,
-                    })
-                    .collect();
+                let own: Vec<bool> = collect_events!(s.events(), GameEvent::AttackDeclared { target_id, forced, .. } if target_id == "hero-p1" => *forced);
                 assert_eq!(own.len(), 2);
                 for forced in own {
                     assert!(forced);

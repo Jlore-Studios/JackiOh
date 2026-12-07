@@ -39,7 +39,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const CHAOS: &str = "classicplus-073";
     const CORE_CHAOS: &str = "core-095";
     const MEDITATIVE_CHAOS: &str = "meditative-095";
@@ -68,7 +67,6 @@ mod tests {
 
     const SEED: &str = "chaos-plus";
     const CURSOR_SEARCH: u32 = 800;
-
 
     fn rolled_names(seed: &str, cursor: u32, radiant: bool) -> Vec<&'static str> {
         let mut rng = Rng::new(seed, cursor);

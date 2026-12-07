@@ -53,8 +53,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const CORE_CHAOS: &str = "core-095";
     const PLUS_CHAOS: &str = "classicplus-073";
     /// The Call to Chaos pool of the sets that ship, in catalog order (R1240, R1420, R2200004).

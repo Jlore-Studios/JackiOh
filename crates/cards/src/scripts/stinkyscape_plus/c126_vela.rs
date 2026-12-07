@@ -72,7 +72,6 @@ mod tests {
     use jackioh_engine::subsystems::ai_policy::policy_actions;
     use crate::testing::*;
 
-
     const ARMORED: &str = "stand-in (0) 40/60 Armor 5";
 
     fn vela_on(radiant: bool, lane: i32, p2: Value) -> Scenario {

@@ -33,8 +33,6 @@ mod tests {
 
     use crate::testing::*;
 
-
-
     const UNAN: &str = "meditative-092";
     const ALLY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // A plain Unit to guard.
     const STRIKER: &str = "classic-049"; // Anti-Greed Machine: A plain Unit to strike with.
@@ -240,14 +238,7 @@ mod tests {
                 s.expect_in_zone(&scarab, "field");
                 assert_eq!(s.card(scarab.as_str()).damage, 0, "the Scarab's hit went to Unan");
                 assert_eq!(s.card(VANILLA).damage, 1, "the 4/4 took its own");
-                let caught: Vec<String> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::Redirected { from_id, .. } => Some(from_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let caught: Vec<String> = collect_events!(s.events(), GameEvent::Redirected { from_id, .. } => from_id.clone());
                 assert_eq!(caught, vec![scarab]);
             }
         }

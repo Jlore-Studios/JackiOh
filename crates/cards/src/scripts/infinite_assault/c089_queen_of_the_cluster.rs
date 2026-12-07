@@ -52,7 +52,6 @@ mod tests {
     use super::{DRONE, ID};
     use crate::testing::*;
 
-
     const UNIT: &str = "stand-in (1) 2/2";
     const HIT_JOB: &str = "core-016"; // Hit Job: the kill
 

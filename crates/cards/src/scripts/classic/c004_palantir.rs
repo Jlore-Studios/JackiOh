@@ -130,8 +130,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const PALANTIR: &str = "classic-004";
     const BOOK: &str = "classic-024"; // Book of Knowledge
     const FLAME: &str = "classic-016"; // Book of Flame: a targeted Spell
@@ -148,9 +146,6 @@ mod tests {
     const GAMBIT: &str = "classic-052"; // Final Gambit: draws 3 at a lethal hit
 
     const DECK: [&str; 6] = [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA];
-
-
-
 
     fn setup(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         scenario(json!({

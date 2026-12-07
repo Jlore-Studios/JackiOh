@@ -40,7 +40,6 @@ mod tests {
 
     use super::ID;
 
-
     fn scraps_on_top(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": { "hand": [FILLER], "library": [{ "def": ID, "radiant": radiant }, FILLER, FILLER] },

@@ -32,8 +32,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const SEED: &str = "t-sheep";
 
     fn is_only_tribute_worth(script: &Script, worth: i32) -> bool {

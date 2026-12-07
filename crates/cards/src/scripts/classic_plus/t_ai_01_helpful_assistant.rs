@@ -50,8 +50,6 @@ mod tests {
     const RENO: &str = "core-053";
     const DECK: [&str; 5] = [MENACE, TIMMY, RENO, HINDER, FILLER];
 
-
-
     fn assistant(radiant: bool, library: Option<&[&str]>, hand: Option<&[&str]>) -> Scenario {
         crate::register_all();
         let mut cards = vec![json!({ "def": ASSISTANT, "radiant": radiant })];

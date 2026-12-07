@@ -99,14 +99,7 @@ mod tests {
             // Immune to Spells, it stood through the Spell; an Indestructible one would stand too but is
             // Immutable, which keeps the Protector's grant off it (R4353000, R5113000).
             assert!(shielded(&s, &warded), "the immune one stood through the check");
-            let granted: Vec<String> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::KeywordGranted { instance_id, .. } => Some(instance_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let granted: Vec<String> = collect_events!(s.last_events(), GameEvent::KeywordGranted { instance_id, .. } => instance_id.clone());
             assert!(!granted.contains(&dying), "{granted:?}");
         }
 

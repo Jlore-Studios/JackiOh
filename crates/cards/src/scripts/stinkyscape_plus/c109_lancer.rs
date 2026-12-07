@@ -68,7 +68,6 @@ mod tests {
     use jackioh_engine::subsystems::ai_policy::choose_action;
     use crate::testing::*;
 
-
     const TOUGH: &str = "stand-in (1) 0/60";
     const ARMORED: &str = "stand-in (1) 0/60 Armor 3";
 

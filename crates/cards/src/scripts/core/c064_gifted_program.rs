@@ -32,8 +32,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const GIFTED: &str = "core-064"; // Gifted Program: a Field Spell
     const FRIEND: &str = "core-062"; // Friend of Felinors: a Spell, radiant buffs, so the face it ran is visible
     const SURGERY: &str = "core-063"; // Plastic Surgery: a Spell with a base and a radiant buff

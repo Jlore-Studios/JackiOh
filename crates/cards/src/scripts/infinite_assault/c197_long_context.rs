@@ -36,7 +36,6 @@ mod tests {
 
     use super::ID;
 
-
     fn cried(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,

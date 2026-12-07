@@ -287,7 +287,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const TUTOR: &str = "core-051";
     const NOTEBOOK: &str = "core-051-1";
 

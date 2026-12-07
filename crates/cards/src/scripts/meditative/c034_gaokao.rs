@@ -44,8 +44,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const GAOKAO: &str = "meditative-034";
     const RCTA: &str = "meditative-035";
     const VANILLA: &str = "core-008"; // Mr. Vanilla

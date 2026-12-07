@@ -90,7 +90,6 @@ pub fn script_v0_4_0f() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const GAMBIT: &str = "classic-052";
     const ARGUSLAND: &str = "classic-075";
     const VITAL_KILL: &str = "classic-029"; // Book of Vital Kill
@@ -109,7 +108,6 @@ mod tests {
     const FORWARD: &str = "classicplus-074"; // Twice Forward One Step Backwards
     const RAPID: &str = "core-010"; // Rapid Replenish
     const TRUE_STRIKE: &str = "core-044"; // True Strike
-
 
     fn hero_hits(s: &Scenario, player: PlayerId) -> Vec<i64> {
         let target = format!("hero-{}", js(&player).as_str().unwrap_or_default());

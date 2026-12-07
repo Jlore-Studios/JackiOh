@@ -30,8 +30,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const GUILD: &str = "classic-031";
     const FELINORS: &str = "core-012"; // Duplicating Felinors
     const BIG_D: &str = "core-001"; // Big D-fender
@@ -48,13 +46,7 @@ mod tests {
     }
 
     fn summoned_defs(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Summoned { def_id, .. } => def_id.clone())
     }
 
     fn lanes(defs: [Option<&str>; 5]) -> Vec<Option<String>> {

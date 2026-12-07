@@ -51,7 +51,6 @@ mod tests {
     use jackioh_engine::effects::TuneDirection;
     use crate::testing::*;
 
-
     const FILLER: &str = "core-016";
     const PEPTIDES: &str = "meditative-036";
 

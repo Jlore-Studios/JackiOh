@@ -53,7 +53,6 @@ mod tests {
     use jackioh_engine::subsystems::activate::activate_actions_for;
     use crate::testing::*;
 
-
     const TOUGH: &str = "stand-in (1) 2/30";
     const HOST: &str = "stand-in (1) 4/4 R12/12";
 

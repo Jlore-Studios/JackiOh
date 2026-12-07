@@ -91,13 +91,7 @@ mod tests {
     }
 
     fn traveled(s: &Scenario) -> Vec<i32> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::StarscapeTravelled { player: P1, node, .. } => Some(*node),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::StarscapeTravelled { player: P1, node, .. } => *node)
     }
 
     fn edges_in_hand(s: &Scenario) -> usize {

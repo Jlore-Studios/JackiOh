@@ -27,8 +27,6 @@ mod tests {
 
     use crate::testing::*;
 
-
-
     const MAYOR: &str = "meditative-086";
     const BURN: &str = "classic-036"; // Burn: deal 2 damage to any unit or hero
     const GRUNT: &str = "core-011"; // Tempo Timmy: A plain Unit for the board.

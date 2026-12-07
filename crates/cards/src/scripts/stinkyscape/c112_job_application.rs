@@ -405,8 +405,6 @@ mod tests {
     use jackioh_engine::subsystems::quests::QuestMemory;
     use crate::testing::*;
 
-
-
     const VANILLA: &str = "core-008";
     const SLIME: &str = "classic-027";
     const RUSHER: &str = "core-011";

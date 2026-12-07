@@ -54,7 +54,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const VANILLA: &str = "core-008";
     const STOCKPILE: &str = "core-005";
     const HINDER: &str = "core-021";

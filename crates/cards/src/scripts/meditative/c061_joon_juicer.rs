@@ -49,7 +49,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const JOON: &str = "meditative-061";
     const VANILLA: &str = "core-008";
     const IMMUTABLE: &str = "core-066";

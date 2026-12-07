@@ -102,9 +102,6 @@ mod tests {
     use jackioh_engine::subsystems::ai_policy::choose_action;
     use crate::testing::*;
 
-
-
-
     fn reactor_board(seed: &str, hand: Value) -> Scenario {
         let mut s = weapon_board(
             seed,

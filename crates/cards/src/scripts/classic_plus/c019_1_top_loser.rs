@@ -30,8 +30,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const TOP: &str = "classicplus-019-1";
     const JUNGLE: &str = "classicplus-019-2";
     const BODY: &str = "core-019"; // Midrange Menace
@@ -81,7 +79,6 @@ mod tests {
             .collect()
     }
 
-
     /// Every `summoned` event for `player`: its instance id and lane.
     fn summoned_for(s: &Scenario, player: PlayerId) -> Vec<(String, i32)> {
         s.events()
@@ -96,13 +93,7 @@ mod tests {
     }
 
     fn attackers(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::AttackDeclared { attacker_id, .. } => Some(attacker_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::AttackDeclared { attacker_id, .. } => attacker_id.clone())
     }
 
     mod c_n19_1_top_loser {
@@ -236,14 +227,7 @@ mod tests {
                     }));
                     let loser = top(&s);
                     s.end_turn();
-                    let attacks: Vec<String> = s
-                        .events()
-                        .iter()
-                        .filter_map(|event| match event {
-                            GameEvent::AttackDeclared { target_id, .. } => Some(target_id.clone()),
-                            _ => None,
-                        })
-                        .collect();
+                    let attacks: Vec<String> = collect_events!(s.events(), GameEvent::AttackDeclared { target_id, .. } => target_id.clone());
                     for target in &attacks {
                         assert_ne!(target, &loser.id);
                     }

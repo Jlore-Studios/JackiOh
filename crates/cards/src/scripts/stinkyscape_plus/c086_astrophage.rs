@@ -100,7 +100,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const TWO_TWO: &str = "stand-in (1) 2/2";
     const NO_ATTACK: &str = "stand-in (1) 0/3";
     const FRAGILE: &str = "stand-in (1) 0/1";

@@ -54,8 +54,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const VOID: &str = "classic-050";
     const HIT_JOB: &str = "core-016"; // Hit Job
     const ZAO_GAO: &str = "core-080"; // Zao Gao
@@ -70,7 +68,6 @@ mod tests {
     const FELINOR: &str = "meditative-094"; // Shrinking Felinor
     const MENACE: &str = "core-019"; // Midrange Menace
     const ROCK: &str = "core-066"; // The Rock
-
 
     fn exiled_events(s: &Scenario) -> Vec<Value> {
         s.events().iter().map(js).filter(|event| event["type"] == "exiled").collect()

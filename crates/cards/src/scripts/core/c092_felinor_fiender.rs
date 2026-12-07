@@ -65,8 +65,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const FIENDER: &str = "core-092";
     /// #43 Big Felinor: its Cry never fires from a `field` setup (R1).
     const BIG_FELINOR: &str = "core-043";

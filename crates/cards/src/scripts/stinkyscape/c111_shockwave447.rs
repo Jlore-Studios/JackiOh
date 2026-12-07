@@ -95,8 +95,6 @@ mod tests {
     use jackioh_engine::catalog::is_complicated;
     use crate::testing::*;
 
-
-
     use crate::BOOK_OF_BUFF;
     const VANILLA: &str = "core-008"; // Mr. Vanilla
 

@@ -52,8 +52,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     const TRAP: &str = "stand-in (1) Trap";
     const BODY: &str = "stand-in (1) 1/1";
     const CLOAKING_MODULE: &str = "stinkyscape-177";

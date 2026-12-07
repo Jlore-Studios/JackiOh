@@ -32,7 +32,6 @@ mod tests {
     use super::{FOUR_TIMES, ID};
     use crate::testing::*;
 
-
     /// Four passes of either face leave it standing, so Pierce has no overkill to carry.
     const WALL: &str = "stand-in (1) 0/40";
     const VANILLA: &str = "stand-in (1) 4/4";

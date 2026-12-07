@@ -30,7 +30,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const CARD_P1: &str = "core-001";
     const CARD_P2: &str = "core-016";
 

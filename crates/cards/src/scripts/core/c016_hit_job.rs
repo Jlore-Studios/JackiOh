@@ -38,7 +38,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     /// The flag on the hand instance is what §5.2's `set_radiant` leaves (R60), so the play is a real one.
     fn make_radiant<'a>(s: &'a mut Scenario, card: &str) -> &'a mut Scenario {
         let id = s.card(card).id.clone();

@@ -44,7 +44,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const VOLATILITY: &str = "meditative-084";
     const OUTFITTER: &str = "meditative-082";
 

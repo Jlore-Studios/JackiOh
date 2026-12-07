@@ -72,8 +72,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const GOLDEN: &str = "classicplus-065-4";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const DFENDER: &str = "core-001"; // Big D-fender
@@ -81,14 +79,7 @@ mod tests {
     const SHEEPISH: &str = "core-041"; // Sheepish
 
     fn radiant_sets(s: &Scenario, viewer: PlayerId) -> Vec<Value> {
-        s.view(viewer)
-            .events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::RadiantSet { instance_id, .. } => Some(json!({ "instanceId": instance_id })),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.view(viewer).events, GameEvent::RadiantSet { instance_id, .. } => json!({ "instanceId": instance_id }))
     }
 
     fn has_event(events: &[GameEvent], kind: &str) -> bool {

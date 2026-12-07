@@ -58,7 +58,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const TRUE_STRIKE: &str = "core-044";
     const TWINSPELL: &str = "core-079";
     const STOCKPILE: &str = "core-005";

@@ -71,8 +71,6 @@ mod tests {
     use jackioh_engine::subsystems::ai_policy::choose_action;
     use crate::testing::*;
 
-
-
     /// Every non-token Automa Unit of the held set, Toxopid among them.
     fn expected_pool() -> Vec<String> {
         let mut ids: Vec<String> = (110..=127).map(|n| format!("stinkyscapeplus-{n}")).collect();
@@ -198,14 +196,7 @@ mod tests {
             let mut s = reintegrating(false, "s140-full", 10);
             let picked = pick(&mut s, 0);
             assert!(added(&s).is_none());
-            let burned: Vec<String> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Burned { def_id, .. } => Some(def_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let burned: Vec<String> = collect_events!(s.last_events(), GameEvent::Burned { def_id, .. } => def_id.clone());
             assert_eq!(burned, vec![picked]);
         }
 

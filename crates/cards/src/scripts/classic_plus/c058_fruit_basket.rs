@@ -40,7 +40,6 @@ mod tests {
         "classicplus-065-5",
     ];
 
-
     fn basket(radiant: bool, seed: Option<&str>, fillers: Option<usize>) -> Scenario {
         let mut hand = vec![json!({ "def": BASKET, "radiant": radiant })];
         hand.extend((0..fillers.unwrap_or(1)).map(|_| json!(FILLER)));

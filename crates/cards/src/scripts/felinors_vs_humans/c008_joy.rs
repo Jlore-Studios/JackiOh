@@ -30,7 +30,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const WALL: &str = "stand-in (1) 1/5";
 
     fn board(radiant: bool) -> Scenario {

@@ -62,7 +62,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const HONEYPOT: &str = "felinorsvshumans-148";
     const DECOY: &str = "infiniteassault-154-1";
     const ATTACKER: &str = "stand-in (2) 3/3";

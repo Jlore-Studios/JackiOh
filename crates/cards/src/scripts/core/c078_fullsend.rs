@@ -75,8 +75,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const FULLSEND: &str = "core-078";
 
     const COST_0: &str = "core-010"; // Rapid Replenish: a discount floors at 0 (R65)
@@ -85,8 +83,6 @@ mod tests {
     const X_CARD: &str = "core-074"; // Adaptive UI
 
     const LIBRARY: [&str; 4] = ["core-008", "core-008", "core-008", "core-008"];
-
-
 
     fn index_of(found: Option<usize>) -> i64 {
         found.map_or(-1, |index| index as i64)

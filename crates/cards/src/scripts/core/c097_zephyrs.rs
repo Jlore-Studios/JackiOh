@@ -70,14 +70,11 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const ZEPHYRS: &str = "core-097";
     const CHARGER: &str = "core-045";
     const BOARD: &str = "core-011";
     /// #19: a second hand card, so no play empties the hand (R82).
     const MENACE_FILLER: &str = "core-019";
-
 
     fn open(state: &GameState) -> Value {
         match &state.pending {
@@ -292,7 +289,6 @@ mod tests {
             s.expect_in_zone(ZEPHYRS, "exile");
         }
     }
-
 
     /// Core cards that heal their own hero (#19 and #93 allowed too, for a looser scorer).
     const HEALERS: &[&str] = &[

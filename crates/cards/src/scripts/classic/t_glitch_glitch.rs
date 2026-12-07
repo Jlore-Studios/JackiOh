@@ -27,8 +27,6 @@ mod tests {
     use super::{ID, script};
     use crate::testing::*;
 
-
-
     fn other_board() -> Value {
         json!([{ "defId": "core-008", "radiant": true }])
     }

@@ -67,7 +67,6 @@ mod tests {
     use super::{HAT_DEATH, ID};
     use crate::testing::*;
 
-
     const WALL: &str = "stand-in (1) 1/5";
     /// Hit Job: the removal.
     const KILL: &str = "core-016";

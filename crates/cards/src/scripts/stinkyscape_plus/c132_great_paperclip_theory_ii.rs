@@ -125,7 +125,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const STAND_IN: &str = "stand-in (0) 1/1";
 
     fn setup(hand: Value, p2: Value) -> Scenario {

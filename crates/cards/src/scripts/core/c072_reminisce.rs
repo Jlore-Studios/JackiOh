@@ -55,12 +55,9 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     fn setup(opts: Value) -> Scenario {
         scenario(opts)
     }
-
 
     fn costs_changed(s: &Scenario) -> Vec<Value> {
         s.events().iter().map(js).filter(|event| event["type"] == "costChanged").collect()

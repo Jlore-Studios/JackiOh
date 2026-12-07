@@ -53,7 +53,6 @@ mod tests {
     const CORE: &str = "stinkyscape-034";
     const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
 
-
     fn cast(radiant: bool, field: Value) -> Scenario {
         let mut s = scenario(json!({
             "p1": { "hand": [{ "def": CORE, "radiant": radiant }, FILLER], "field": field, "library": filler(4), "mana": 10 },

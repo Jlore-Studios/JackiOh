@@ -42,7 +42,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const SPELL: &str = "stand-in (0) Spell";
 
     /// Turret on p1's field, `created` Created cards in hand, empty enemy board: every hit lands on the hero.

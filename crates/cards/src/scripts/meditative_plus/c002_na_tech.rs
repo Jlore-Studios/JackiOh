@@ -88,7 +88,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const LEADER: &str = "core-011";
     const TRAILER: &str = "core-003";
     const MIDDLE: &str = "core-002";

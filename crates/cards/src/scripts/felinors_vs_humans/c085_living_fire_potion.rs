@@ -53,8 +53,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const SPELL: &str = "stand-in (0) Spell";
     const FRIEND: &str = "stand-in (1) 4/4";
     const ENEMY: &str = "stand-in (2) 5/5";

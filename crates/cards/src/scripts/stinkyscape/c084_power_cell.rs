@@ -35,7 +35,6 @@ mod tests {
 
     use super::{ID, SCRAPS};
 
-
     fn cell(radiant: bool, library: usize) -> Scenario {
         scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(library) },

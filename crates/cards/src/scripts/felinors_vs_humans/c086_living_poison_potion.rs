@@ -48,8 +48,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     /// A textless Spell each seat can always play, so no turn ends by itself (§2.5).
     const SPELL: &str = "stand-in (0) Spell";
     const FRIEND: &str = "stand-in (1) 4/4";

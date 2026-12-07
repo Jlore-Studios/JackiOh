@@ -62,7 +62,6 @@ mod tests {
     use super::{DRONE, ID};
     use crate::testing::*;
 
-
     const ESCORT: &str = "infiniteassault-010-1"; // Drone Escort
 
     fn turn_starts(radiant: bool, field: Value) -> Scenario {

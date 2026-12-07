@@ -55,7 +55,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const TURTLE: &str = "classic-021";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const SEVEN_SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";

@@ -46,8 +46,6 @@ pub fn script_v0_6_5b() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const RESEARCHER: &str = "stinkyscape-042";
     const CALL_TO_ARMS: &str = "core-069"; // Call to Arms
     const HIT_JOB: &str = "core-016"; // Hit Job

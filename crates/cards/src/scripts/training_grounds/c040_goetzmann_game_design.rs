@@ -53,8 +53,6 @@ pub fn script_v0_6_6h() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const DESIGN: &str = "traininggrounds-040";
 
     fn board(seed: &str, radiant: bool) -> Scenario {

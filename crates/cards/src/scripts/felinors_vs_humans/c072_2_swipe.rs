@@ -71,8 +71,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     const BODY: &str = "stand-in (1) 1/9";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7";
     const FILLER: &str = "stand-in (0) Spell";

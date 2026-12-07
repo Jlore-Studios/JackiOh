@@ -35,8 +35,6 @@ mod tests {
     use super::{ID, SPELL_COST};
     use crate::testing::*;
 
-
-
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": crate::filler(4) },

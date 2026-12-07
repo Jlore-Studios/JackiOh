@@ -35,7 +35,6 @@ mod tests {
     const BOOK: &str = "classicplus-057";
     const FLOOD: &str = "core-017"; // Flood
 
-
     fn unit_id(s: &Scenario, player: PlayerId, lane: i32) -> String {
         s.unit(player, lane).map(|card| card.id).unwrap_or_default()
     }

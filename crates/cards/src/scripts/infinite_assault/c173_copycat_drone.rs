@@ -44,7 +44,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const TARGET_UNIT: &str = "core-019"; // Midrange Menace
 
     fn board(radiant: bool) -> Scenario {

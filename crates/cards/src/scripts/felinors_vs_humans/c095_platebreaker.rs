@@ -31,8 +31,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const ALLY: &str = "stand-in (1) 3/3";
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
     const KILL: &str = "core-016"; // Hit Job

@@ -58,7 +58,6 @@ mod tests {
     use jackioh_engine::effects::{CastNewArgs, cast_new};
     use crate::testing::*;
 
-
     const LOCKDOWN: &str = "classic-084";
     const TOKEN_MAKER: &str = "core-015"; // Me and Mr Token
     const DEFENDER: &str = "core-003"; // Right-house defender: Reborn
@@ -71,8 +70,6 @@ mod tests {
     const STOCKPILE: &str = "core-005";
     const TIMMY: &str = "core-011";
     const GRAND_COUNTERSPELL: &str = "classic-072"; // Grand Counterspell
-
-
 
     fn spare() -> Value {
         json!({ "hand": [STOCKPILE], "library": spare_library() })
@@ -107,13 +104,7 @@ mod tests {
     }
 
     fn lock_events(s: &Scenario) -> Vec<String> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Locked { player, row, lane } => Some(format!("{player} {row} {lane}")),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Locked { player, row, lane } => format!("{player} {row} {lane}"))
     }
 
     fn fixture(s: &mut Scenario, id: &str, type_: CardType, script: Script) -> String {

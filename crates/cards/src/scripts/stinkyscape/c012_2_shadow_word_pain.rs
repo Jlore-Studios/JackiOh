@@ -53,8 +53,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const PAIN: &str = "stinkyscape-012-2";
     const MENACE: &str = "core-019"; // Midrange Menace
 

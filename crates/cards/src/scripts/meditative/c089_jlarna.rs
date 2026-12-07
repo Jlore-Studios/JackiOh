@@ -65,8 +65,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     const FILLER: &str = "core-016";
     const ALTERNATE_FATE: &str = "meditative-026"; // Alternate Fate: Aura: Players don't generate mana naturally.
 

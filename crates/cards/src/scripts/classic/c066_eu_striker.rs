@@ -62,8 +62,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const STRIKER: &str = "classic-066";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const BIG_FELINOR: &str = "core-043"; // Big Felinor
@@ -73,7 +71,6 @@ mod tests {
     const FILLER: &str = "core-010"; // Rapid Replenish
     const HIT_JOB: &str = "core-016"; // Hit Job
     const LOCKDOWN: &str = "classic-084"; // Lockdown: After a permanent is played, Lock its zone.
-
 
     fn summoned(s: &Scenario, id: &str) -> Vec<GameEvent> {
         s.last_events()

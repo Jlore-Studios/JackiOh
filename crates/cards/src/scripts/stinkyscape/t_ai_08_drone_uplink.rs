@@ -34,8 +34,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const UPLINK: &str = "stinkyscape-t-ai-08";
     const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
     const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit

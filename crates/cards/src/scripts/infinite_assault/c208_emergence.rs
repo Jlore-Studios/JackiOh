@@ -44,7 +44,6 @@ mod tests {
 
     use super::ID;
 
-
     fn set(radiant: bool, units: usize, seed: &str) -> Scenario {
         let mut field = vec![];
         for lane in 1..=units {

@@ -42,7 +42,6 @@ mod tests {
     use jackioh_engine::layers::unit_view;
     use crate::testing::*;
 
-
     fn def() -> CardDef {
         crate::register_all();
         crate::card_def(ID)

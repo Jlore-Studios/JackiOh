@@ -50,8 +50,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const OPTIMIZER: &str = "stinkyscape-t-ai-03";
 
     fn cast(radiant: bool, seed: &str) -> Scenario {

@@ -65,8 +65,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const RECYCLE: &str = "classic-030";
     const X: &str = "core-008";
     const Y: &str = "core-011";

@@ -19,8 +19,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const MODULE: &str = "stinkyscape-177";
     const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const NETHER: &str = "core-088"; // Twisting Nether: Destroy all permanents.

@@ -41,8 +41,6 @@ mod tests {
     use jackioh_engine::resolve::{HookOptions, make_context};
     use crate::testing::*;
 
-
-
     fn game(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": "alnilam",

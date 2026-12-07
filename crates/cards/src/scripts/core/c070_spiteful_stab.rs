@@ -90,7 +90,6 @@ pub fn script_v0_6_6h() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const STAB: &str = "core-070"; // Spiteful Stab: a Spell
     const SPONGE: &str = "core-019"; // Midrange Menace: no Armor: a target that survives
     const FODDER: &str = "core-010"; // Rapid Replenish: filler for an exile pile

@@ -5,6 +5,7 @@
 //!  - §10.7: the Zephyrs scorer's "lethal available" needs a Charge unit that can reach the hero.
 
 use jackioh_cards::{card_def, register_all};
+use jackioh_engine::collect_events;
 use jackioh_engine::testkit::{Scenario, cursor_where, scenario};
 use jackioh_engine::{GameEvent, PlayerId, Rng, Row, subsystems};
 use serde_json::json;
@@ -27,23 +28,11 @@ const ZEPHYRS: &str = "core-097";
 const CRAFT: &str = "core-099";
 
 fn added_to_hand(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::AddedToHand { def_id, .. } => Some(def_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::AddedToHand { def_id, .. } => def_id.clone())
 }
 
 fn summoned(events: &[GameEvent]) -> Vec<(String, Row)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Summoned { def_id, row, .. } => Some((def_id.clone(), *row)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Summoned { def_id, row, .. } => (def_id.clone(), *row))
 }
 
 fn chaos_roll(seed: &str, cursor: u32) -> Option<String> {

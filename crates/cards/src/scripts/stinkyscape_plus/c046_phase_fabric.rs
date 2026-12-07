@@ -77,8 +77,6 @@ pub fn script_v0_6_4c() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const FABRIC: &str = "stinkyscapeplus-046";
     const CRYO: &str = "stinkyscapeplus-022"; // Cryofluid: a Spell that declares one Unit.
     const WALL: &str = "stand-in (1) 1/30";

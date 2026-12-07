@@ -38,8 +38,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const CRYO: &str = "stinkyscapeplus-022";
 
     /// A filler in each hand: with nothing meaningful left the harness would end the turn, and a freeze

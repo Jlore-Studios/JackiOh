@@ -45,7 +45,6 @@ mod tests {
     use jackioh_engine::config::CALL_TO_CHAOS_CHAIN_CAP;
     use crate::testing::*;
 
-
     /// R3869001: the pool's editions, pinned so a change to it is deliberate.
     const EDITIONS: [&str; 8] = [
         "core-095",
@@ -68,7 +67,6 @@ mod tests {
         crate::register_all();
         assert_eq!(with_pool_shift(0, pool), EDITIONS.map(str::to_string).to_vec());
     }
-
 
     const CRUNCH: &str = "stinkyscape-004-6";
     const ANSWER_BOUND: usize = 200;
@@ -111,23 +109,11 @@ mod tests {
     }
 
     fn chaos_plays(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CardPlayed { def_id, .. } if EDITIONS.contains(&def_id.as_str()) => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::CardPlayed { def_id, .. } if EDITIONS.contains(&def_id.as_str()) => def_id.clone())
     }
 
     fn rolls(s: &Scenario) -> Vec<(String, Vec<String>)> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::ChaosRolled { def_id, effects, .. } => Some((def_id.clone(), effects.clone())),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::ChaosRolled { def_id, effects, .. } => (def_id.clone(), effects.clone()))
     }
 
     fn plain_seed(prefix: &str, radiant: bool) -> String {

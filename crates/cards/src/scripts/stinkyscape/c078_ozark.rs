@@ -56,7 +56,6 @@ mod tests {
         assert_eq!(pool, MINERS.map(str::to_string).to_vec());
     }
 
-
     const HIT_JOB: &str = "core-016"; // Hit Job
 
     /// p1 plays the Ozark into lane 1; returns the scenario and its id.

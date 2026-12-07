@@ -37,8 +37,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     const FLOOD: &str = "core-017"; // Flood
     const CLONE_MACHINE: &str = "core-033"; // Unstable Clone Machine
     const SPARE: &str = "core-010"; // Rapid Replenish: never played, it keeps the turn open (R82)

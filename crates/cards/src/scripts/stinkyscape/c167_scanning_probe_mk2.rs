@@ -29,8 +29,6 @@ mod tests {
     use jackioh_engine::effects::anomaly_chances;
     use crate::testing::*;
 
-
-
     const PROBE: &str = "stinkyscape-167";
     const OTHER_PROBE: &str = "stinkyscape-166";
     const ANOMALY: &str = "stinkyscape-t-anomaly-found";

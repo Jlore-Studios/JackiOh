@@ -33,7 +33,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const UNIT: &str = "stand-in (1) 2/3";
     const FOE: &str = "stand-in (1) 4/4";
     const IMMUNE: &str = "stand-in (1) 2/3 Immune to Spells";

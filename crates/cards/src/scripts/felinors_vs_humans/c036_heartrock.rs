@@ -72,8 +72,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     /// Playable while it has mana, so no turn ends by itself (§2.5).
     const SPELL: &str = "stand-in (1) Spell";
     const BODY: &str = "stand-in (1) 1/1";

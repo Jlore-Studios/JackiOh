@@ -66,7 +66,6 @@ mod tests {
     use crate::testing::*;
     use jackioh_engine::zones::{OffFieldZone, move_to_zone};
 
-
     fn def() -> CardDef {
         crate::register_all();
         crate::card_def(ID)

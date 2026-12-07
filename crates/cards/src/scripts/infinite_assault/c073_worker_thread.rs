@@ -32,7 +32,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     fn threads_after(radiant: bool, field: Value) -> (Scenario, Vec<CardInstance>) {
         let mut s = scenario(json!({ "p1": { "hand": [{ "def": ID, "radiant": radiant }], "field": field } }));
         s.play(ID, json!({}));

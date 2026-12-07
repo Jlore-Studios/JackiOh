@@ -73,8 +73,6 @@ mod tests {
     use super::{ID, TOKEN};
     use crate::testing::*;
 
-
-
     fn board(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({
             "seed": seed,

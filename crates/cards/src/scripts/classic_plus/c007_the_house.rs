@@ -122,7 +122,6 @@ mod tests {
     const FILLER: &str = "core-010";
     const STOCKPILE: &str = "core-005";
 
-
     fn setup(p1: Value, radiant_face: bool, seed: Option<&str>) -> Scenario {
         crate::register_all();
         let mut options = json!({
@@ -144,13 +143,7 @@ mod tests {
 
     /// Not The House's own arrival in its backrow zone.
     fn summoned(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { def_id, .. } if def_id != HOUSE => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Summoned { def_id, .. } if def_id != HOUSE => def_id.clone())
     }
 
     fn counters(s: &Scenario) -> i32 {

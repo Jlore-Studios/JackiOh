@@ -56,8 +56,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const LOBBYING: &str = "stinkyscape-126";
 
     fn lobbied(radiant: bool, fillers: usize) -> Scenario {

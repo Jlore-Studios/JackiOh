@@ -85,8 +85,6 @@ mod tests {
     use super::script_v0_5_11o;
     use crate::testing::*;
 
-
-
     /// The card the Field Spell ADDED, told apart from the card the same start of turn DREW (a draw also
     /// emits `addedToHand`, but after its own `drawn` event, engine/src/draw.rs).
     fn added_cards(g: &Scenario) -> Vec<CardInstance> {

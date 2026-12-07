@@ -16,7 +16,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     /// A field of two Corrupted Processes, one per face.
     fn board(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({

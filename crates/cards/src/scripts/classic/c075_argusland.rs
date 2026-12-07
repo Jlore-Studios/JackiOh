@@ -27,7 +27,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const ARGUSLAND: &str = "classic-075";
     const GAMBIT: &str = "classic-052"; // Final Gambit
     const GARY: &str = "core-004"; // Gary the Gambler
@@ -43,16 +42,9 @@ mod tests {
     const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed: destroy target backrow card; lock its zone
     const MY_PAWN: &str = "core-096"; // My Pawn
 
-
     fn hero_hits(s: &Scenario, player: PlayerId) -> Vec<i32> {
         let hero = format!("hero-{player}");
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } if *target_id == hero => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { target_id, amount, .. } if *target_id == hero => *amount)
     }
 
     fn radiant_argusland() -> Value {

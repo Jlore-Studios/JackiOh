@@ -30,8 +30,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     fn cast(seed: &str, radiant: bool) -> Scenario {
         let mut s = crate::scenario(json!({
             "seed": seed,

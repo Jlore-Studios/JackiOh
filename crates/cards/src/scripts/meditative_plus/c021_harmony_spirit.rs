@@ -42,7 +42,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     /// Core #11 Tempo Timmy, a 3/3 (any body to set).
     const TIMMY: &str = "core-011";
     const BIG: &str = "core-008";

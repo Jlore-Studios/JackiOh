@@ -77,7 +77,6 @@ mod tests {
     use super::{ID, JOURNEY_COMPLETE, JOURNEY_KEY};
     use crate::testing::*;
 
-
     const POINTMASTER: &str = "core-020"; // Pointmaster
     const MENACE: &str = "core-019"; // Midrange Menace
     const HIT_JOB: &str = "core-016"; // Hit Job: a Spell

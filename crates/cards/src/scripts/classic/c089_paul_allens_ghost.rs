@@ -27,8 +27,6 @@ mod tests {
     use super::{ID, script};
     use crate::testing::*;
 
-
-
     const GHOST: &str = "classic-089";
     const WILDFIRE: &str = "classic-055";
     const ECHO: &str = "classic-057";
@@ -80,13 +78,7 @@ mod tests {
     }
 
     fn discarded_ids(events: &[GameEvent]) -> Vec<String> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Discarded { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Discarded { instance_id, .. } => instance_id.clone())
     }
 
     fn pending_selections(s: &Scenario) -> Vec<Selection> {

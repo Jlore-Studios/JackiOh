@@ -66,8 +66,6 @@ mod tests {
     use super::script;
     use crate::testing::*;
 
-
-
     const HINDER: &str = "core-021";
     /// Tempo Timmy: inert in hand; on the board it keeps the turn alive.
     const CONTROL: &str = "core-011";
@@ -323,7 +321,6 @@ mod tests {
         log.push(action);
         result.state
     }
-
 
     mod n21_hinder_in_a_real_game_r635_r682_s9_3 {
         use super::*;

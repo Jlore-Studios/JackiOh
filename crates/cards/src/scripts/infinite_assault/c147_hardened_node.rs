@@ -17,7 +17,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const FILLER: &str = "stand-in (0) Spell";
     const HITTER: &str = "stand-in (2) 4/4";
 

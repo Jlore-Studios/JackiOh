@@ -34,7 +34,6 @@ mod tests {
     use jackioh_engine::catalog::def_of;
     use crate::testing::*;
 
-
     const FILLER: &str = "stand-in (0) Spell";
 
     fn board(radiant: bool, seed: &str) -> Scenario {

@@ -82,8 +82,6 @@ pub fn script_v0_6_13h() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const INNER_FIRE: &str = "stinkyscape-010-1";
     const PILLOW: &str = "core-065-1"; // Spikey Pillow: your Units have −2 Attack
     const SMALL: &str = "stand-in (1) 1/5";

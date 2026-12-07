@@ -140,24 +140,12 @@ mod tests {
     }
 
     fn summoned_defs(s: &Scenario) -> Vec<String> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Summoned { def_id, .. } => def_id.clone())
     }
 
     /// The Phalanxes the last step summoned, in arrival order.
     fn summoned_phalanxes(s: &Scenario) -> Vec<String> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { instance_id, def_id, .. } if def_id == PHALANX => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Summoned { instance_id, def_id, .. } if def_id == PHALANX => instance_id.clone())
     }
 
     /// R5710000: the Phalanxes' Discovers, drawn inside p1's attack.

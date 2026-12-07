@@ -18,8 +18,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const BIG: &str = "core-025";
     const CUBE: &str = "core-022"; // Carnivorous Cube
     const EXILER: &str = "core-034"; // Collateral Damage

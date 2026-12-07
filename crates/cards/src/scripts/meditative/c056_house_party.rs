@@ -44,7 +44,6 @@ pub fn script_v0_6_5b() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const PARTY: &str = "meditative-056";
     const DEFENDER: &str = "core-003";
     const TIMMY: &str = "core-011";

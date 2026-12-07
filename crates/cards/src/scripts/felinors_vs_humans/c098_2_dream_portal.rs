@@ -36,8 +36,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     const FILLER: &str = "stand-in (9) Spell";
 
     fn summoned(s: &Scenario) -> Vec<(String, bool)> {

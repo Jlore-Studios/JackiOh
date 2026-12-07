@@ -55,8 +55,6 @@ mod tests {
     use jackioh_engine::prelude::keywords_of;
     use crate::testing::*;
 
-
-
     const PRIME: &str = "meditative-045-1";
     const BREAKER: &str = "meditative-045";
     const CN_UNIT: &str = "meditative-039"; // 赌石 Addict
@@ -190,14 +188,7 @@ mod tests {
             let prime = s.hand(P1).iter().find(|card| card.def_id == PRIME).cloned().unwrap();
             s.play(&prime.id, json!({ "zone": 3 }));
             // A Trap the Cry set may return one (Classic #14 on this seed, #1884): check the destruction, not the zone.
-            let destroyed: Vec<String> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Destroyed { instance_id, .. } => Some(instance_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let destroyed: Vec<String> = collect_events!(s.events(), GameEvent::Destroyed { instance_id, .. } => instance_id.clone());
             for id in &translated {
                 assert!(destroyed.contains(id), "{id} destroyed: {destroyed:?}");
             }

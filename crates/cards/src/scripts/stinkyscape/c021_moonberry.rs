@@ -35,8 +35,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const MOONBERRY: &str = "stinkyscape-021";
 
     const SHIPPED_TOKENS: [&str; 3] = ["classicplus-032-1", "classicplus-032-2", "classicplus-032-3"];

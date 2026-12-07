@@ -61,7 +61,6 @@ mod tests {
 
     use super::{HAND_COST, ID, UNTIL_COST, UNTIL_COST_BEFORE_5691};
 
-
     fn played(seed: &str, radiant: bool) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "seed": seed,

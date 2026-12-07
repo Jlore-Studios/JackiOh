@@ -28,12 +28,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod woozy {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const ROTTEN: &str = "classicplus-065-1";
-    const FILLER: &str = "core-005";
 
     /// p1 plays Rotten Grape (Radiant on `radiant`) from hand.
     fn played(radiant: bool) -> Scenario {
@@ -73,7 +70,6 @@ mod tests {
     const GOING_LONG: &str = "core-084"; // Going Long
     const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor
     const MENACE: &str = "core-019";
-
 
     fn health_lost(s: &Scenario) -> Vec<GameEvent> {
         s.last_events()

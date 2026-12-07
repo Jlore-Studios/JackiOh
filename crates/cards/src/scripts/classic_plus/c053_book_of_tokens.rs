@@ -74,7 +74,6 @@ mod tests {
     const RUSH: &str = "core-t-rush";
     const VANILLA: &str = "core-008";
 
-
     fn book(radiant: bool, field: Value, seed: Option<&str>) -> Scenario {
         let mut opts = json!({
             "p1": { "hand": [{ "def": BOOK, "radiant": radiant }, FILLER], "field": field },

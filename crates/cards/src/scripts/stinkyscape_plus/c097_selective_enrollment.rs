@@ -71,8 +71,6 @@ mod tests {
 
     const PRINTED: i32 = 6;
 
-
-
     fn table(cards: Vec<(&str, i32, i32)>) -> WinRateTable {
         WinRateTable {
             patch: "v0.3.X".to_string(),

@@ -92,15 +92,12 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const CRAFT: &str = "core-099"; // Craft a Card: a Spell, Mythic
     /// #53 Reno: the spare card that keeps §2.5's auto-end off the assertions.
     const SPARE: &str = "core-053";
     const MENACE: &str = "core-019";
     const TIMMY: &str = "core-011";
     const GLOWY: &str = "core-026";
-
 
     fn events_of(s: &Scenario, kind: &str) -> Vec<Value> {
         s.events()
@@ -204,7 +201,6 @@ mod tests {
             .map(|def| def.id.clone())
             .collect()
     }
-
 
     mod n99_craft_a_card_the_discover_chain {
         use super::*;
@@ -315,7 +311,6 @@ mod tests {
             s.expect_mana(P1, 4); // 8 − 4
         }
     }
-
 
     mod n99_craft_a_card_the_fused_result_r77_r102 {
         use super::*;

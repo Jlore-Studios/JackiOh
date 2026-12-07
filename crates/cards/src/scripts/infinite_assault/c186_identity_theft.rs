@@ -43,7 +43,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const TARGET: &str = "core-016";
 
     fn board(radiant: bool) -> Scenario {

@@ -32,7 +32,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     /// A (4) 5/8 to hold: (3) and 3/4 in binary digits.
     const BIG: &str = "stand-in (4) 5/8";
     const BIG_ON_FIELD: &str = "stand-in (1) 5/8";

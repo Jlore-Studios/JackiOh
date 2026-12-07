@@ -44,7 +44,6 @@ mod tests {
     use jackioh_engine::catalog::def_of;
     use crate::testing::*;
 
-
     fn expect_one_of_each_cost(radiant: bool) {
         for seed in 0..6 {
             let mut s = scenario(json!({

@@ -35,7 +35,6 @@ mod tests {
     use crate::query::TRAP_TYPES;
     use crate::testing::*;
 
-
     const VANILLA: &str = "core-008";
     const FILLER: &str = "core-010";
     const STOCKPILE: &str = "core-005";

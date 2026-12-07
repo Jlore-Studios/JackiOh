@@ -43,7 +43,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const UNIT: &str = "stand-in (1) 2/2";
     const FOE: &str = "stand-in (1) 3/3";
 

@@ -51,7 +51,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const GRAND: &str = "classic-072";
     const STOCKPILE: &str = "core-005"; // Stockpile
     const ARMOR: &str = "core-073"; // Anti-oneshot Armor
@@ -59,9 +58,6 @@ mod tests {
     const BREAD: &str = "core-018"; // Bread and Butter
     const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
     const FILLER: &str = "core-010"; // Rapid Replenish
-
-
-
 
     fn countered(s: &Scenario) -> Vec<GameEvent> {
         s.last_events()

@@ -60,7 +60,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const VANILLA: &str = "stand-in (1) 4/4";
     const SMALL: &str = "stand-in (0) 1/1";
 

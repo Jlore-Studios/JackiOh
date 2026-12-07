@@ -115,8 +115,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const SPIRITUALLY: &str = "meditative-032";
     /// Shipped non-token CN cards the pools may draw (R387 keeps this card out): SPEC §8's CN rows of
     /// every set that ships (R380, R1420).

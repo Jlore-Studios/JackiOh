@@ -78,7 +78,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     /// Felinor Token: the deck's Felinor.
     const FELINOR: &str = "core-t-felinor";
 

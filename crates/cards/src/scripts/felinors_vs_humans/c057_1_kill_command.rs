@@ -43,8 +43,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     const FELINOR: &str = "felinorsvshumans-057-4";
     const TARGET: &str = "stand-in (1) 1/20";
     const OTHER: &str = "stand-in (1) 2/2";

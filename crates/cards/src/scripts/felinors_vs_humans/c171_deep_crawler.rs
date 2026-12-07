@@ -66,7 +66,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const TARGET1: &str = "core-001";
     const TARGET2: &str = "core-008";
 

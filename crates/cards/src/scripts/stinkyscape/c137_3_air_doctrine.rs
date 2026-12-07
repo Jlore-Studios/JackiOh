@@ -41,13 +41,7 @@ mod tests {
     const VANILLA: &str = "core-008"; // Mr. Vanilla
 
     fn hits(s: &Scenario) -> Vec<String> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount: 1, .. } => Some(target_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Damage { target_id, amount: 1, .. } => target_id.clone())
     }
 
     /// p1's Starship (two AP Rounds, 6/2), launched if `launch`; p2 with two Mr. Vanillas; the Doctrine in

@@ -26,7 +26,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const GUY: &str = "classicplus-005";
     const SHEEPISH: &str = "core-041";
     const MY_PAWN: &str = "core-096"; // My Pawn: a play never sets it off
@@ -39,7 +38,6 @@ mod tests {
     const MR_TOKEN: &str = "core-015";
     const FILLER: &str = "core-010";
     const STOCKPILE: &str = "core-005";
-
 
     fn setup(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         scenario(json!({

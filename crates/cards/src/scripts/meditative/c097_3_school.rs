@@ -49,7 +49,6 @@ mod tests {
     use super::{ID, script};
     use crate::testing::*;
 
-
     const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
     const SPARE: &str = "core-005"; // Stockpile: library spare
     const TRAP: &str = "core-085"; // Unlicensed Experimentation: a Trap, set face down to fill the backrow
@@ -74,13 +73,7 @@ mod tests {
 
     /// The Units the last events summoned, in order.
     fn summoned(s: &Scenario) -> Vec<CardInstance> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { instance_id, .. } => Some(s.card(instance_id.as_str()).clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Summoned { instance_id, .. } => s.card(instance_id.as_str()).clone())
     }
 
     /// R380, R1420: non-token Units of the sets that ship at that printed cost, which R65 reads out of

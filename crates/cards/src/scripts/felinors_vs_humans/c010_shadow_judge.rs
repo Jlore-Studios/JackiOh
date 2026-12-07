@@ -56,7 +56,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const BODY: &str = "stand-in (1) 2/2";
 
     /// p1 holds the Judge; each side has a Unit in lanes 1 to 4.

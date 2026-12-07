@@ -123,13 +123,7 @@ mod tests {
     }
 
     fn summoned_defs(s: &Scenario) -> Vec<String> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { instance_id, .. } => Some(s.card(instance_id.as_str()).def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Summoned { instance_id, .. } => s.card(instance_id.as_str()).def_id.clone())
     }
 
     mod base {

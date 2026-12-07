@@ -29,8 +29,6 @@ mod tests {
     use jackioh_engine::effects::cast_new;
     use crate::testing::*;
 
-
-
     const PRIME: &str = "stinkyscape-147-1";
     const BLOB: &str = "stinkyscape-147-2";
     const RESERVES: &str = "core-075"; // Infinite Reserves

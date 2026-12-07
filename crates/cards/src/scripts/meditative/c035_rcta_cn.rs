@@ -62,8 +62,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const RCTA: &str = "meditative-035";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const BROTHER: &str = "classicplus-076"; // Brother Lar

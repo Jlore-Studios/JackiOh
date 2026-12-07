@@ -81,8 +81,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     /// The shipped Call to Chaos editions in catalog order; the set's own two joined as it shipped (R1420),
     /// the Training Grounds #39 (R2200004), Stinkyscape+'s #142 and Felinors vs Humans' #100 too.
     const SHIPPED_EDITIONS: [&str; 8] = [

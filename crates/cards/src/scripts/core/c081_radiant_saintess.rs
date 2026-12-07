@@ -104,8 +104,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const TIMMY: &str = "core-011";
     const SAINTESS: &str = "core-081";
     const TRUE_STRIKE: &str = "core-044";

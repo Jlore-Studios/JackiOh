@@ -854,13 +854,7 @@ mod tests {
                     "p2": { "hand": ["core-005"], "library": ["core-005", "core-005"] },
                 }));
                 s.start_turn();
-                s.events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::AddedToHand { def_id, .. } => Some(def_id.clone()),
-                        _ => None,
-                    })
-                    .collect()
+                collect_events!(s.events(), GameEvent::AddedToHand { def_id, .. } => def_id.clone())
             };
             assert_eq!(printed(true), printed(false));
         });

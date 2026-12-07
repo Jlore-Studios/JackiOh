@@ -64,7 +64,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const LEGION: &str = "classicplus-012-7";
     const TOKENS: &str = "core-015"; // Me and Mr Token
     const MENACE: &str = "core-019"; // Midrange Menace
@@ -72,7 +71,6 @@ mod tests {
     const RUSH: &str = "core-t-rush";
     const LUNAR: &str = "core-035"; // Lunar Eclipse
     const STOCKPILE: &str = "core-005"; // Stockpile
-
 
     fn legion(radiant: bool, library: Value, p1: Value, seed: Option<&str>) -> Scenario {
         crate::register_all();
@@ -148,14 +146,7 @@ mod tests {
                     Some(&format!("legion-{i}")),
                 );
                 // Two open zones (3 and 4) for three Units: the first two exiled are summoned, the third stays.
-                let exiled_order: Vec<String> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::Exiled { instance_id, .. } => Some(instance_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let exiled_order: Vec<String> = collect_events!(s.events(), GameEvent::Exiled { instance_id, .. } => instance_id.clone());
                 assert_eq!(s.unit(P1, 3).map(|unit| unit.id), exiled_order.first().cloned());
                 assert_eq!(s.unit(P1, 4).map(|unit| unit.id), exiled_order.get(1).cloned());
                 assert_eq!(

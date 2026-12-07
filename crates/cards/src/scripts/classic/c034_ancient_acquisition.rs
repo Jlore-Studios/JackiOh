@@ -35,7 +35,6 @@ mod tests {
     use super::{script, ID};
     use crate::testing::*;
 
-
     const ACQUIRE: &str = "classic-034";
     const RECURRING: &str = "classic-047"; // Recurring Felinor
     const MENACE: &str = "core-019"; // Midrange Menace
@@ -44,7 +43,6 @@ mod tests {
     const REPLENISH: &str = "core-010"; // Rapid Replenish
     const ECLIPSE: &str = "core-035"; // Lunar Eclipse
     const MANA_WELL: &str = "core-006"; // Mana Well
-
 
     fn or(opts: &Value, key: &str, fallback: Value) -> Value {
         if opts[key].is_null() { fallback } else { opts[key].clone() }

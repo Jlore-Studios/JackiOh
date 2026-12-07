@@ -53,7 +53,6 @@ mod tests {
     use jackioh_engine::catalog::def_of;
     use crate::testing::*;
 
-
     fn board(radiant: bool, enemy: &str, seed: &str) -> Scenario {
         scenario(json!({
             "seed": seed,

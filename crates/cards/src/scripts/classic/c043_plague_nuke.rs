@@ -88,7 +88,6 @@ mod tests {
     use super::{script, ID};
     use crate::testing::*;
 
-
     const NUKE: &str = "classic-043";
     const STATE: &str = "classic-041"; // State of the Game
     const VOIDWALKER: &str = "classic-050"; // Voidwalker
@@ -99,7 +98,6 @@ mod tests {
     const BIG_FELINOR: &str = "core-043"; // Big Felinor: under the Stack pile below.
     const FIENDER: &str = "core-092"; // Felinor Fiender
     const ANCHOR: &str = "core-010";
-
 
     fn plagued_with(def_id: &str, n: i32, extra: Value) -> Value {
         let mut entry = json!({ "def": def_id, "counters": { "plague": n } });

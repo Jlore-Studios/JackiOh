@@ -122,8 +122,6 @@ pub fn script_v0_6_2c() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const PORTAL: &str = "classicplus-029";
     const MENACE: &str = "core-019";
     const TOKEN: &str = "core-t-rush"; // Rush Token
@@ -159,8 +157,6 @@ mod tests {
             .filter(|card| card.def_id != FILLER && card.def_id != PORTAL)
             .collect()
     }
-
-
 
     fn unique(ids: impl IntoIterator<Item = String>) -> usize {
         ids.into_iter().collect::<IndexSet<String>>().len()

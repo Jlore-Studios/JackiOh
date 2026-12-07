@@ -17,7 +17,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const PARAGON: &str = "stinkyscape-073";
     const STRATOS: &str = "stinkyscape-068"; // Stratos
     const MENACE: &str = "core-019"; // Midrange Menace

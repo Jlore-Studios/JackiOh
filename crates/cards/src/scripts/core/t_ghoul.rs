@@ -29,7 +29,6 @@ mod tests {
 
     use jackioh_engine::zones::is_unit_token;
 
-
     const SEED: &str = "t-ghoul";
     const WALL: &str = "core-025";
     const GOING_LONG: &str = "core-084";
@@ -37,8 +36,6 @@ mod tests {
     fn pierce() -> Value {
         json!({ "kind": "Pierce" })
     }
-
-
 
     fn set_fields(script: &Script) -> Vec<&'static str> {
         let mut keys = Vec::new();

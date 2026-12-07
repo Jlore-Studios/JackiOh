@@ -57,12 +57,9 @@ mod tests {
 
     use crate::testing::*;
 
-
     const GIFT: &str = "classicplus-042-1";
     const MENACE: &str = "core-019";
     const TIMMY: &str = "core-011";
-
-
 
     fn gift(radiant: bool, p1: Value, p2: Value) -> Scenario {
         scenario(json!({

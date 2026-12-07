@@ -188,8 +188,6 @@ mod tests {
     use super::script;
     use crate::testing::*;
 
-
-
     const CUBE: &str = "core-022"; // Carnivorous Cube
     const TIMMY: &str = "core-011"; // Tempo Timmy
     const MANA_WELL: &str = "core-006"; // Mana Well: a backrow permanent
@@ -213,7 +211,6 @@ mod tests {
     fn lanes(ids: [Option<&str>; 5]) -> Vec<Option<String>> {
         ids.iter().map(|id| id.map(str::to_string)).collect()
     }
-
 
     #[test]
     fn issue_3136_costs_2_and_enters_as_a_2_4_radiant_a_4_8() {

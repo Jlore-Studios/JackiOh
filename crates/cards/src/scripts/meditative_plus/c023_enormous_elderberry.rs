@@ -50,7 +50,6 @@ mod tests {
     use super::{ID, script_v0_6_8d};
     use crate::testing::*;
 
-
     const FILLER: &str = "core-008";
 
     fn game(seed: &str, radiant: bool, fillers: usize) -> Scenario {

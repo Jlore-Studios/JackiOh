@@ -30,7 +30,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const TOUGH: &str = "stand-in (1) 0/40";
     const ARMORED: &str = "stand-in (1) 0/40 Armor 9";
 

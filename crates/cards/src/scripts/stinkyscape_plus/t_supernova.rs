@@ -35,7 +35,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const ALNILAM: &str = t_alnilam::ID;
     const SMALL: &str = "stand-in (1) 1/2";
     const MEDIUM: &str = "stand-in (1) 3/4";

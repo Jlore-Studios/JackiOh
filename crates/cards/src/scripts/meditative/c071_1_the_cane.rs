@@ -31,8 +31,6 @@ mod tests {
     use jackioh_engine::script::EngineSink;
     use crate::testing::*;
 
-
-
     const SCARAB: &str = "core-007";
 
     fn cane_game() -> Scenario {

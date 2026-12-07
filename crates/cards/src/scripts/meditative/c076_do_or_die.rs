@@ -79,7 +79,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const FILLER: &str = "core-016"; // Hit Job: inert in a hand.
     const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token: A unit-token card, as #75 Infinite Reserves makes one.
 

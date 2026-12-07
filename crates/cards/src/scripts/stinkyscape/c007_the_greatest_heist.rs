@@ -194,8 +194,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const TYLANNT: &str = "stinkyscape-006"; // Tylannt
     const WARDRUM: &str = "classicplus-037"; // Wardrum: an Acclaimed Unit
     const JELLY: &str = "core-026"; // Glowy Jelly Bean: makes a card Radiant
@@ -273,13 +271,7 @@ mod tests {
 
     /// By the last step.
     fn added(s: &Scenario) -> Vec<CardInstance> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::AddedToHand { player: P1, instance_id, .. } => Some(s.card(instance_id).clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::AddedToHand { player: P1, instance_id, .. } => s.card(instance_id).clone())
     }
 
     fn stage(s: &Scenario) -> Option<u32> {
@@ -357,14 +349,7 @@ mod tests {
         let wardrum = s.hand(P1).into_iter().find(|card| card.def_id == WARDRUM).expect("Wardrum").id;
         s.play(JELLY, json!({ "targets": pick::id(&wardrum) }));
         assert_eq!(stage(&s), Some(COMRADERY));
-        let summoned: Vec<String> = s
-            .last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { player: P1, def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let summoned: Vec<String> = collect_events!(s.last_events(), GameEvent::Summoned { player: P1, def_id, .. } => def_id.clone());
         assert_eq!(summoned.len(), 1, "{summoned:?}");
         let def = crate::card_def(&summoned[0]);
         assert!(def.tags.contains(&Tag::Acclaimed) && def.type_ == CardType::Unit, "{}", def.id);

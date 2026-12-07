@@ -50,8 +50,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const PRODUCE: &str = "classicplus-068";
     const TREE: &str = "classicplus-063"; // Fruit Tree: no Fruit (R1837000).
     const FIG: &str = "core-047"; // Fig of Life: a Spell, Fruit

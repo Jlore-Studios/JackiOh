@@ -34,7 +34,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const HEAL: i32 = 4;
     const RADIANT_HEAL: i32 = 8;
 

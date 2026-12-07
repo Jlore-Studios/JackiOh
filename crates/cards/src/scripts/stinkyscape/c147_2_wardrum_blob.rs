@@ -34,8 +34,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const BLOB: &str = "stinkyscape-147-2";
 
     fn fielded(seed: &str, radiant: bool, active: &str, hand: Value) -> Scenario {

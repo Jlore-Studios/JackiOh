@@ -18,7 +18,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const ROUNDS: &str = "stinkyscape-100";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
     const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).

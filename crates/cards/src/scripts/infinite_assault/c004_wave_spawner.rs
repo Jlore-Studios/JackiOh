@@ -45,7 +45,6 @@ mod tests {
     use super::{DRONE, ID};
     use crate::testing::*;
 
-
     const SPELL: &str = "stand-in (0) Spell";
 
     fn board(radiant: bool) -> Scenario {

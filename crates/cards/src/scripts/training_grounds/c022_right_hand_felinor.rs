@@ -51,8 +51,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const FELINOR: &str = super::ID;
     const BODY: &str = "stand-in (1) 4/4 R12/12";
     const TOP: &str = "core-092"; // Felinor Fiender: Stack

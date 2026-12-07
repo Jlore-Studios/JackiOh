@@ -37,8 +37,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     const FEELER: &str = "classic-067";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const TIMMY: &str = "core-011"; // Tempo Timmy
@@ -59,7 +57,6 @@ mod tests {
         }
         side
     }
-
 
     fn position(s: &Scenario, card: &CardInstance) -> Value {
         js(&s.stats(card).position)
@@ -100,14 +97,7 @@ mod tests {
                 s.play(FEELER, json!({}));
                 assert_eq!(position(&s, &s.unit_at(P2, 1)), "DEF");
                 assert_eq!(position(&s, &s.unit_at(P2, 2)), "DEF");
-                let switched: Vec<String> = s
-                    .last_events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::PositionSwitched { instance_id, .. } => Some(instance_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let switched: Vec<String> = collect_events!(s.last_events(), GameEvent::PositionSwitched { instance_id, .. } => instance_id.clone());
                 assert_eq!(switched, vec![s.unit_at(P2, 2).id]);
             }
 

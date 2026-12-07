@@ -80,9 +80,7 @@ pub fn script_v0_6_5c() -> CardScripts {
 #[cfg(test)]
 pub(super) mod fixture {
     use jackioh_engine::effects::set_stats_all;
-    use jackioh_engine::testkit::*;
-
-    use crate::weapon_board;
+    use crate::testing::*;
 
     pub fn embiggened(id: &str, radiant: bool, seed: &str) -> Scenario {
         let mut s = weapon_board(
@@ -136,9 +134,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
     use jackioh_engine::zones::{ZoneSlot, is_empty};
-
-
-
 
     fn holding(radiant: bool, seed: &str) -> Scenario {
         weapon_board(

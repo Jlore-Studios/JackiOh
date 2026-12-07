@@ -16,8 +16,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const BODY: &str = "stand-in (1) 4/4 R12/12";
 
     /// The face's keywords, sorted, as the view prints them.

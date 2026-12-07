@@ -75,8 +75,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const PRIME: &str = "meditative-014";
     const FIVE: &str = "core-005"; // Stockpile
     const THREE: &str = "core-003"; // Right-house defender
@@ -93,13 +91,7 @@ mod tests {
     const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token
 
     fn drawn_defs(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Drawn { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Drawn { def_id, .. } => def_id.clone())
     }
 
     mod meditative_014 {

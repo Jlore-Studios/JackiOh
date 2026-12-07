@@ -63,8 +63,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const SCREAM: &str = "stinkyscape-012-3";
     const MENACE: &str = "core-019"; // Midrange Menace
     const FOUR: &str = "stand-in (4) 7/7 R14/14";
@@ -73,13 +71,7 @@ mod tests {
     const SHEEP: &str = "core-t-sheep"; // Sheep Token
 
     fn shuffled(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::ShuffledIn { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::ShuffledIn { instance_id, .. } => instance_id.clone())
     }
 
     #[test]

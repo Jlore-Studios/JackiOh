@@ -107,7 +107,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const FEELINGS: &str = "classic-032";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";

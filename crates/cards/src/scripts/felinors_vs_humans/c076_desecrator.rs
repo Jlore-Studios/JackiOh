@@ -42,8 +42,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     const DEAD: &str = "stand-in (1) Spell";
 
     const STATS: i32 = 1;

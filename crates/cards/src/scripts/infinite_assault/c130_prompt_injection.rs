@@ -35,7 +35,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const BURN: &str = "classic-036"; // Burn: deal damage to any unit or hero
 
     fn board(radiant: bool) -> Scenario {

@@ -58,8 +58,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const BODY: &str = "stand-in (1) 4/4 R12/12";
 
     fn mended(radiant: bool, seed: &str) -> Scenario {

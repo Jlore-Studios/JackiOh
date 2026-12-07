@@ -54,8 +54,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const BOOTS: &str = "classic-013";
     const MENACE: &str = "core-019"; // Midrange Menace
     const MOTHS: &str = "core-009"; // Moths to the Flame: forces attacks

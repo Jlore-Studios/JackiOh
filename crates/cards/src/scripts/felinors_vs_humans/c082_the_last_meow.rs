@@ -122,8 +122,6 @@ mod tests {
     use super::{ID, SHRINKING_FELINOR};
     use crate::testing::*;
 
-
-
     const PLAGUE_NUKE: &str = "classic-043"; // Plague Nuke
     const UNIT: &str = "stand-in (1) 1/1";
     const FIELD: &str = "stand-in (1) Field Spell";

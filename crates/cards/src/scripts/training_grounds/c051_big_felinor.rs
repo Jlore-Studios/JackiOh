@@ -32,7 +32,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     /// #21 Hinder keeps the turn from auto-ending (R82); `radiant_felinor` flags the hand card Radiant.
     fn board(indestructible_enemy: bool, radiant_felinor: bool) -> Scenario {
         scenario(json!({

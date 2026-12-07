@@ -139,7 +139,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const CARD_A: &str = "core-001";
     const CARD_B: &str = "core-008";
     const CARD_C: &str = "core-010";

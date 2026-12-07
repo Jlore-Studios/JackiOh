@@ -238,13 +238,11 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const PICKLE: &str = "classic-008";
     const PALANTIR: &str = "classic-004"; // Palantir: steals and casts
     const MY_DECK: [&str; 4] = ["core-019", "core-025", "core-012", "core-020"];
     const THEIR_HAND: [&str; 3] = ["core-008", "core-011", "core-015"];
     const THEIR_DECK: [&str; 4] = ["core-006", "core-035", "core-048", "core-039"];
-
 
     fn round_trip(state: &GameState) -> GameState {
         serde_json::from_value(js(state)).expect("the state round-trips")
@@ -710,13 +708,7 @@ mod tests {
                 second.end_turn();
                 second.answer(json!("discard"));
                 let ids = |s: &Scenario| -> Vec<String> {
-                    s.events()
-                        .iter()
-                        .filter_map(|event| match event {
-                            GameEvent::Discarded { instance_id, .. } => Some(instance_id.clone()),
-                            _ => None,
-                        })
-                        .collect()
+                    collect_events!(s.events(), GameEvent::Discarded { instance_id, .. } => instance_id.clone())
                 };
                 assert_eq!(ids(&first), ids(&second));
             }

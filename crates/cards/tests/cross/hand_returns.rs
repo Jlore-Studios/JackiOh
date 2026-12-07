@@ -8,6 +8,7 @@
 //!  - R766, R429: a return Spell played at a price comes back at its printed cost (#23), and so does #31, plus its own climb.
 
 use jackioh_engine::PlayerId::{P1, P2};
+use jackioh_engine::collect_events;
 use jackioh_engine::effects::bounce;
 use jackioh_engine::testkit::*;
 
@@ -192,14 +193,8 @@ mod r215_a_hand_card_that_reaches_a_graveyard_is_the_printed_card_again {
             g.answer(json!(key));
             i += 1;
         }
-        let burned: Vec<String> = g
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Burned { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let burned: Vec<String> =
+            collect_events!(g.events(), GameEvent::Burned { instance_id, .. } => instance_id.clone());
         assert_eq!(burned.len(), 1);
         let crafted = g.card(burned.first().map(String::as_str).unwrap_or("")).clone();
         assert_eq!(crafted.zone.z(), ZoneName::Graveyard);

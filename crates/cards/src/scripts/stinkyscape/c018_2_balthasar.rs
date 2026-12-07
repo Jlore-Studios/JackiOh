@@ -92,8 +92,6 @@ mod tests {
     use jackioh_engine::config::{DUOS_POOL_HEALTH, DUOS_POOL_HEALTH_HARD};
     use crate::testing::*;
 
-
-
     const BALTHASAR: &str = "stinkyscape-018-2";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const FILLER: &str = "core-016"; // Hit Job

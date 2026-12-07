@@ -85,8 +85,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const KITTEN: &str = "meditative-030";
     const MENACE: &str = "core-019"; // Midrange Menace
     const SEVEN_SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";

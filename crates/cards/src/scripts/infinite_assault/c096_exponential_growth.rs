@@ -64,7 +64,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const SMALL: &str = "stand-in (1) 2/2";
     const BIG: &str = "stand-in (2) 3/4";
 

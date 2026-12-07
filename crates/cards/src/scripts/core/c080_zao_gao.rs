@@ -79,7 +79,6 @@ mod tests {
     use indexmap::IndexSet;
     use crate::testing::*;
 
-
     const ZAO_GAO: &str = "core-080";
     const RUSH_TOKEN: &str = "core-t-rush";
 

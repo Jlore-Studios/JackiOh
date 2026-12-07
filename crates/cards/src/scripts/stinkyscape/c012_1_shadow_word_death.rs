@@ -54,8 +54,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const DEATH: &str = "stinkyscape-012-1";
     const WEAPONS: &str = "core-014"; // Jlockeed's Weapons: your units have +1 Attack
     const ROCK: &str = "core-066"; // The Rock: Indestructible

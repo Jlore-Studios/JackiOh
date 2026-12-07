@@ -17,7 +17,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     fn guard(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }] },

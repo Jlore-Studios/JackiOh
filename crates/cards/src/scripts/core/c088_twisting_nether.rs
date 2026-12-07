@@ -59,11 +59,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const NETHER: &str = "core-088";
 
@@ -74,12 +70,7 @@ mod tests {
     const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
     const SHEEPISH: &str = "core-041"; // Sheepish: watches for a Unit the opponent plays, so a Spell is safe
 
-    // §2.5: one always-playable card per hand keeps the turn from auto-ending.
-    const FILLER: &str = "core-005";
-
     const SEED: &str = "nether-88";
-
-    use crate::js;
 
     fn destroyed_in(events: &[GameEvent]) -> usize {
         events

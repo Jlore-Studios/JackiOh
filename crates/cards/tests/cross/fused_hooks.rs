@@ -6,6 +6,7 @@
 //!  - R43, R124, R151: what each ingredient leaves behind is its own (R102); a Heroic Power's text fused onto a kept card rolls a power.
 
 use jackioh_engine::PlayerId::{P1, P2};
+use jackioh_engine::collect_events;
 use jackioh_engine::subsystems::fuse::FuseArgs;
 use jackioh_engine::testkit::*;
 
@@ -218,13 +219,7 @@ mod r77_8_68_a_fused_crys_later_part_reads_the_board_its_earlier_parts_left {
         // Reno sets the hero to 30 (§8 #53); the Sorcerer's threshold is read at resolution (§8 #68): the enemy hero takes 4.
         g.play(&card.id, json!({ "zone": 1, "targets": [{ "pick": "hero", "player": "p2" }] }));
         g.expect_health(P1, 30);
-        let hits: Vec<i32> = g.events()[before..]
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } if target_id == "hero-p2" => Some(*amount),
-                _ => None,
-            })
-            .collect();
+        let hits: Vec<i32> = collect_events!(g.events()[before..], GameEvent::Damage { target_id, amount, .. } if target_id == "hero-p2" => *amount);
         assert_eq!(hits, vec![4]);
         g.expect_health(P2, 26);
     }

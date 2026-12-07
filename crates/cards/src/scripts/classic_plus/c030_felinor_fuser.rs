@@ -126,8 +126,6 @@ pub fn script_v0_5_2() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const FUSER: &str = "classicplus-030";
     /// R405: the non-token Felinor-tagged Units of every set, Felinor Fuser aside (Meditative's, §8.8).
     /// Training Grounds' snapshots #44 and #51 are listed, though a Discover never offers them beside
@@ -187,7 +185,6 @@ mod tests {
             None => panic!("no prompt is open"),
         }
     }
-
 
     fn is_felinor_unit(id: &str) -> bool {
         FELINOR_UNITS.contains(&id)

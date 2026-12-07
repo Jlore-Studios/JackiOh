@@ -1,6 +1,7 @@
 //! A Tribute's deaths and the targets they take with them (SPEC §6.3 Tribute, §10.5 steps 1, 2 and 5,
 //! R68, R90, R101, R174). Paths and testkit: docs/v0.3.0/SURFACE.md §4.1, §8.
 
+use jackioh_engine::collect_events;
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 use jackioh_engine::testkit::*;
 
@@ -246,13 +247,7 @@ const SHEEP_TOKEN: &str = "core-t-sheep";
 const R119_LIBRARY: [&str; 6] = [MR_VANILLA, MR_VANILLA, MR_VANILLA, MR_VANILLA, MR_VANILLA, MR_VANILLA];
 
 fn summoned_defs(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Summoned { def_id, .. } => def_id.clone())
 }
 
 fn of_type(events: &[GameEvent], type_: GameEventType) -> Vec<GameEvent> {

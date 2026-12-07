@@ -48,8 +48,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const NOSE: &str = "classic-015";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const TIMMY: &str = "core-011"; // Tempo Timmy
@@ -57,7 +55,6 @@ mod tests {
     const POINTMASTER: &str = "core-020"; // Pointmaster
 
     const DECK: [&str; 3] = [VANILLA, TIMMY, POINTMASTER];
-
 
     fn setup(p1: Value, p2: Value) -> Scenario {
         scenario(json!({

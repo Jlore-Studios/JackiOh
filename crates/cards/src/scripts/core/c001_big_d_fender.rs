@@ -42,7 +42,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     mod n1_big_d_fender {
         use super::*;
 

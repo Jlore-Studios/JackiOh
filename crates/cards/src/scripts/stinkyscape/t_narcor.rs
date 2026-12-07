@@ -55,7 +55,6 @@ mod tests {
 
     use super::ID;
 
-
     fn played(seed: &str, radiant: bool, hand: usize) -> Scenario {
         let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
         cards.extend(filler(hand).as_array().cloned().unwrap_or_default());

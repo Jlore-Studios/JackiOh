@@ -35,8 +35,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const BOOK: &str = "classic-012";
     const MENACE: &str = "core-019"; // Midrange Menace
     const SHIELDED: &str = "core-003"; // Right-house defender: Divine Shield
@@ -46,24 +44,12 @@ mod tests {
     const TEMPO: &str = "classicplus-026";
 
     fn hits(s: &Scenario) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { amount, .. } => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { amount, .. } => *amount)
     }
 
     fn hero_heals(s: &Scenario, player: PlayerId) -> Vec<i32> {
         let hero = format!("hero-{}", player.as_str());
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Healed { target_id, amount, .. } if *target_id == hero => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Healed { target_id, amount, .. } if *target_id == hero => *amount)
     }
 
     mod base {

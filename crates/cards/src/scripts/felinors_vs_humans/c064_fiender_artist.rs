@@ -73,9 +73,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
-
     fn artist(radiant: bool) -> Scenario {
         scenario(json!({
             "seed": "fvh-064",

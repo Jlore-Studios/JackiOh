@@ -81,7 +81,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const PLANTATION: &str = "classic-074";
     const CRAWLER: &str = "classic-053"; // Plague Crawler
     const SLIME: &str = "classic-027"; // Pestilent Slime
@@ -93,8 +92,6 @@ mod tests {
     const RUSH_TOKEN: &str = "core-t-rush";
 
     const GRAVEYARD: [&str; 4] = [MENACE, MR_TOKEN, STOCKPILE, SLIME];
-
-
 
     struct Step {
         state: GameState,

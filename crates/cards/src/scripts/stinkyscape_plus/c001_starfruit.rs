@@ -61,7 +61,6 @@ mod tests {
 
     use super::ID;
 
-
     const ARMORED: &str = "stand-in (1) 4/4 Armor 3";
 
     fn board(radiant: bool, hero_health: i32) -> Scenario {

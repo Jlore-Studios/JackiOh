@@ -60,8 +60,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const GREED: &str = "core-094";
 
     const TWO_COST: [&str; 3] = ["core-020", "core-045", "core-056"]; // Pointmaster, Deft Duelist, Jilliax
@@ -220,7 +218,6 @@ mod tests {
         }
     }
 
-
     mod n94_genn_s_greed_the_2_cost_draw_r66 {
         use super::*;
 
@@ -348,7 +345,6 @@ mod tests {
             assert!(!has(&def_ids(&s.pile(P1, "exile")), TWO_COST[1]));
         }
     }
-
 
     mod n94_genn_s_greed_the_odd_cost_exile_r26_r66 {
         use super::*;

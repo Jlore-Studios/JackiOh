@@ -41,8 +41,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const BOOK: &str = "stinkyscape-102";
     const NONO: &str = "stinkyscape-099";
     const CORE_SYSTEM: &str = "stinkyscape-117"; // Core System: Bounce all permanents.

@@ -147,7 +147,6 @@ mod tests {
     /// The base face's declared `flashback`.
     const FLASHBACK: usize = 4;
 
-
     fn setup(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         scenario(json!({
             "p1": merged(json!({ "hand": [{ "def": HURRAH, "radiant": radiant_face }, "core-010"], "library": DECK }), p1),

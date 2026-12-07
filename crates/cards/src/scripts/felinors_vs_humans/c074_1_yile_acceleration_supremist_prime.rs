@@ -116,9 +116,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
-
     fn prime_game(radiant: bool) -> Scenario {
         scenario(json!({
             "seed": "fvh-074-1",

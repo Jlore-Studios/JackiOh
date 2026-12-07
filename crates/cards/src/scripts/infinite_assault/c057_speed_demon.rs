@@ -16,7 +16,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     mod base {
         use super::*;
 

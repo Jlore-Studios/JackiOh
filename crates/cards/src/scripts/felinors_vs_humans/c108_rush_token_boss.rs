@@ -66,8 +66,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const VANILLA: &str = "stand-in (1) 1/1";
     /// An enemy that strikes back for nothing and outlives any token's hit.
     const SPONGE: &str = "stand-in (1) 0/30";

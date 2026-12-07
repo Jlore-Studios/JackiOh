@@ -47,7 +47,6 @@ mod tests {
 
     use super::ID;
 
-
     fn hand_cost(s: &Scenario, player: PlayerId) -> i32 {
         let card = s
             .hand(player)

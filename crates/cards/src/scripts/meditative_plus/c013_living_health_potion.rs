@@ -64,7 +64,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     /// (1) Spell: a spare that keeps the turn alive (§2.5).
     const FILLER: &str = "core-010";
     const BODY: &str = "core-019";

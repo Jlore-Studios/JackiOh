@@ -83,7 +83,6 @@ mod tests {
     use jackioh_engine::subsystems::activate::activate_actions_for;
     use crate::testing::*;
 
-
     const CRYO: &str = "stinkyscapeplus-022"; // Cryofluid: a Spell that declares one Unit, for the "no Spell picks it" check.
 
     /// E35: Immune to Spells on both faces, so no Spell may pick it, yet the Cry's Weapon lands.

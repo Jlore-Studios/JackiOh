@@ -66,7 +66,6 @@ mod tests {
     use super::{GOLEM, ID};
     use crate::testing::*;
 
-
     const HINDER: &str = "core-021"; // Hinder: discards a random card of its controller's hand
     /// As FvH #3 sets it.
     const LOWERED: i32 = 2;

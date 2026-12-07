@@ -24,8 +24,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const GUERILLA: &str = super::ID;
     const BIG: &str = "stand-in (3) 14/7 R42/14";
     const FRAIL: &str = "stand-in (1) 5/2 R15/6";

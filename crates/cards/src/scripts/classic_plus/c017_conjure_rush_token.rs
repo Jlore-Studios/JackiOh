@@ -37,15 +37,12 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const CARD: &str = "classicplus-017";
     const RUSH_TOKEN: &str = "core-t-rush";
     const KEYWORDS: usize = 6;
     /// The entry's declared step for its keyword count.
     const STEP: usize = 2;
     const BODY: &str = "core-019"; // Midrange Menace
-
-
 
     fn tokens(s: &Scenario) -> Vec<CardInstance> {
         (1..=5)

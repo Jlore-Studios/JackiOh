@@ -36,8 +36,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     const WIDE: &str = "felinorsvshumans-057-4";
     const NARROW: &str = "felinorsvshumans-057-5";
     const SQUARE: &str = "felinorsvshumans-057-6";
@@ -62,13 +60,7 @@ mod tests {
     }
 
     fn summoned(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Summoned { def_id, .. } => def_id.clone())
     }
 
     mod base {

@@ -135,7 +135,6 @@ mod tests {
     /// FvH #89 stands in two zones (R3546001).
     const GIGA_FELINOR: &str = "felinorsvshumans-089";
 
-
     fn setup(p1: Value, radiant_face: bool, seed: Option<&str>) -> Scenario {
         crate::register_all();
         let mut options = json!({
@@ -157,13 +156,7 @@ mod tests {
     }
 
     fn summoned_ids(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Summoned { instance_id, .. } => instance_id.clone())
     }
 
     fn kinds(keywords: &[Keyword]) -> Vec<KeywordKind> {

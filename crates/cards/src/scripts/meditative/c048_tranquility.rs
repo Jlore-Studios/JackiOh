@@ -60,8 +60,6 @@ mod tests {
     use jackioh_engine::prelude::Effect;
     use crate::testing::*;
 
-
-
     const TRANQUILITY: &str = "meditative-048";
     const MENACE: &str = "core-019"; // Midrange Menace
     const JILLIAX: &str = "core-056"; // Jilliax

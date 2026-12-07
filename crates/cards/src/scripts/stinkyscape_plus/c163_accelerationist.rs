@@ -41,8 +41,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     const EVOLUTIONARY: &str = "stinkyscapeplus-003"; // High Evolutionary: Cry: evolve a friendly permanent.
     const EXPLORER: &str = "stinkyscapeplus-075"; // J-lease S-Space EX-plorer: EX-plorer: evolves on your launch.
     const FLORA: &str = "stinkyscapeplus-087"; // Frontier Flora: evolves on either launch.

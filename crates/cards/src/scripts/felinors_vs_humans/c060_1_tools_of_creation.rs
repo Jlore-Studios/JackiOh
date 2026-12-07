@@ -40,8 +40,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     const DRAW: usize = 1;
     const RADIANT_DRAW: usize = 3;
 

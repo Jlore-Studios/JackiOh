@@ -29,8 +29,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const ESCORT: &str = "stinkyscape-t-ai-01";
     const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
 

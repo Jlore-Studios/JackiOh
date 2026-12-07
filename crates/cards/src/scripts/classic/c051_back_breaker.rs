@@ -29,8 +29,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const BACK_BREAKER: &str = "classic-051";
     const MENACE: &str = "core-019"; // Midrange Menace
     const HIT_JOB: &str = "core-016"; // Hit Job
@@ -46,7 +44,6 @@ mod tests {
     const IN_TOO_DEEP: &str = "classic-090"; // In Too Deep
     const TESLA: &str = "classic-005"; // Tesla
     const STOCKPILE: &str = "core-005";
-
 
     fn spare() -> Value {
         json!({ "hand": [STOCKPILE], "library": spare_library() })

@@ -6,6 +6,7 @@
 //! for itself (R61). Cross-turn cases keep a card in hand or a unit on board so R82's auto turn end never
 //! skips a turn.
 
+use jackioh_engine::collect_events;
 use jackioh_engine::testkit::*;
 
 const MAGIC_JAMMED: &str = "core-036";
@@ -376,14 +377,7 @@ mod r171_with_the_cards_that_change_control {
         // p1's lane-5 Vanilla bounces at 0 and never changes sides (R14).
         g.expect_in_zone(&outbound, "hand");
         // p2's lane-1 7/7 crosses and has entered p1's side (R14, R171).
-        let changed: Vec<String> = g
-            .last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::ControlChanged { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let changed: Vec<String> = collect_events!(g.last_events(), GameEvent::ControlChanged { instance_id, .. } => instance_id.clone());
         assert_eq!(changed, std::slice::from_ref(&inbound.id));
         assert_eq!(g.card(&inbound).summoned_turn, Some(g.state().turn));
         assert_eq!(offered_attacks(&g, &inbound), Vec::<String>::new());

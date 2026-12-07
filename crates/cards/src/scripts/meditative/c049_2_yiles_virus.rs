@@ -73,8 +73,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const VIRUS: &str = "meditative-049-2";
     const TAMED: &str = "meditative-049"; // YileGPT
     const GIRLFRIEND: &str = "meditative-049-3"; // AI Girlfriend

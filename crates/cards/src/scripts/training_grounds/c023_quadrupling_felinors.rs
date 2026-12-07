@@ -24,8 +24,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const FELINORS: &str = super::ID;
     const BODY: &str = "stand-in (1) 4/4 R12/12";
 

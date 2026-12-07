@@ -76,8 +76,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const RUNNER: &str = "classic-022";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const MENACE: &str = "core-019"; // Midrange Menace
@@ -90,13 +88,7 @@ mod tests {
     const ANCHOR: &str = "core-010";
 
     fn bounced_ids(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Bounced { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Bounced { instance_id, .. } => instance_id.clone())
     }
 
     fn enemy_board_ids(s: &Scenario) -> Vec<String> {

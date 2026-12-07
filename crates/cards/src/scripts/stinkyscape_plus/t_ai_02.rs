@@ -42,7 +42,6 @@ mod tests {
     use jackioh_engine::query::toxic_on;
     use crate::testing::*;
 
-
     /// A durable Unit: it survives any Toxic's tick.
     const TOUGH: &str = "stand-in (1) 2/30";
 

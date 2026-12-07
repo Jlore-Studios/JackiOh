@@ -79,7 +79,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
     const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
 

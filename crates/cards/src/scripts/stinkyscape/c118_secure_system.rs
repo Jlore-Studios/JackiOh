@@ -42,8 +42,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const SECURE: &str = "stinkyscape-118";
     const GREASER: &str = "stand-in (2) 7/7 R21/21";
     const BOOK_OF_STATS: &str = "classicplus-057"; // Book of Stats: gives a Unit +attack/+health

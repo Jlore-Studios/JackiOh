@@ -120,7 +120,6 @@ mod tests {
     use super::{ID, script};
     use crate::testing::*;
 
-
     const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
     const SPARE: &str = "core-005"; // Stockpile: library spare
     const FIENDER: &str = "core-092"; // Felinor Fiender: Stack

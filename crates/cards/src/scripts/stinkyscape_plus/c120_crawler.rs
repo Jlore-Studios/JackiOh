@@ -161,7 +161,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const BODY: &str = "stand-in (1) 1/10";
     const WALL: &str = "stand-in (1) 0/10";
     const BIG: &str = "stand-in (1) 9/9";

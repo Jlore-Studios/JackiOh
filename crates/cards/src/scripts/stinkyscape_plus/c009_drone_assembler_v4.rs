@@ -125,7 +125,6 @@ mod tests {
     use jackioh_engine::subsystems::activate::activate_actions_for;
     use crate::testing::*;
 
-
     const TOUGH: &str = "stand-in (1) 2/30";
     const FIELD_SPELL: &str = "core-006"; // Mana Well
 
@@ -404,14 +403,7 @@ mod tests {
                     let target = s.unit_at(P2, 1).id;
                     s.activate(ID, at(&target));
                     s.activate(ID, again_at(&target));
-                    let made: Vec<String> = s
-                        .events()
-                        .iter()
-                        .filter_map(|event| match event {
-                            GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
-                            _ => None,
-                        })
-                        .collect();
+                    let made: Vec<String> = collect_events!(s.events(), GameEvent::Summoned { def_id, .. } => def_id.clone());
                     assert_eq!(made, vec![INTERCEPTOR.to_string(); 2], "radiant {radiant}");
                 }
             });

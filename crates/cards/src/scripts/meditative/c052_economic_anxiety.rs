@@ -51,8 +51,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     /// Felinor 3/4, Human 4/4, big Felinor 3/10, untagged Scarab 1/1.
     const FELINOR: &str = "core-012";
     const VANILLA: &str = "core-008";

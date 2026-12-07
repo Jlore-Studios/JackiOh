@@ -39,8 +39,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const CONJURE: &str = "stinkyscape-008";
     const TRISCUIT: &str = "stinkyscape-008-1";
     const WARDRUM: &str = "classicplus-037";

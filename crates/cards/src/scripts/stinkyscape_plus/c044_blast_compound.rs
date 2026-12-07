@@ -35,8 +35,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const BLAST: &str = "stinkyscapeplus-044";
     const FLEXIBLE: &str = "stand-in (1) 4/4 Flexible";
 

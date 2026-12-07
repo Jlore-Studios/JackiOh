@@ -108,8 +108,6 @@ mod tests {
     use super::{ID, script_v0_5_11o, script_v0_6_9n};
     use crate::testing::*;
 
-
-
     const SHREDDER: &str = "core-013"; // Jlockeed Shredder-10
     const FARM: &str = "core-058"; // Rush Token Farm
     const RUSH_TOKEN: &str = "core-t-rush";

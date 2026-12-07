@@ -44,7 +44,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const ATTACKER: &str = "stand-in (3) 3/10";
     const KILLER: &str = "stand-in (3) 10/3";
 

@@ -45,7 +45,6 @@ mod tests {
     const APPLE: &str = "classicplus-059";
     const WELL: &str = "core-006"; // Mana Well: a Field Spell to fill a backrow
 
-
     /// The Apples that reached a hand in the last step, as `(instanceId, defId)`.
     fn added(s: &Scenario, player: PlayerId) -> Vec<(String, String)> {
         s.last_events()

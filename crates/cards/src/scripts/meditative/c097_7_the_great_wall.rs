@@ -42,7 +42,6 @@ mod tests {
     use super::{ID, TRIBUTE_COST, script};
     use crate::testing::*;
 
-
     const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
     const SPARE: &str = "core-005"; // Stockpile: library spare
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
@@ -100,13 +99,7 @@ mod tests {
     }
 
     fn summoned(s: &Scenario) -> Vec<CardInstance> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { instance_id, .. } => Some(s.card(instance_id.as_str()).clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Summoned { instance_id, .. } => s.card(instance_id.as_str()).clone())
     }
 
     #[test]

@@ -42,7 +42,6 @@ mod tests {
     use jackioh_engine::layers::keywords_of;
     use crate::testing::*;
 
-
     const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
 
     /// p1 holds `hits` Hit Jobs and the mana to cast them, with `field` on its side.

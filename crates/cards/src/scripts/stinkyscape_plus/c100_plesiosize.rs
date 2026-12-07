@@ -40,8 +40,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const UNIT: &str = "stand-in (1) 4/4 R12/12";
     const SPELL: &str = "stand-in (0) Spell";
 

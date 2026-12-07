@@ -42,8 +42,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const PATH: &str = "traininggrounds-026";
     const ROCK: &str = "core-066"; // The Rock: Indestructible
     const TRAP: &str = "core-041"; // Sheepish: a Trap

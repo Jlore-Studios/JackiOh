@@ -30,7 +30,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const WALL: &str = "stand-in (1) 1/5";
     /// Hit Job: the opponent's removal Spell.
     const KILL: &str = "core-016";

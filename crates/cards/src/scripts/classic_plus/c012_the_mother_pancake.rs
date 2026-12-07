@@ -30,10 +30,7 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const MOTHER: &str = "classicplus-012";
-
-
 
     fn pancake_tokens() -> Vec<String> {
         (1..=8).map(|k| format!("classicplus-012-{k}")).collect()

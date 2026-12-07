@@ -108,7 +108,6 @@ pub fn script_v0_5_2() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const PREP: &str = "classic-035";
     const STOCKPILE: &str = "core-005"; // Stockpile
     const FLOOD: &str = "core-017"; // Flood
@@ -117,7 +116,6 @@ mod tests {
     const VIRUS: &str = "core-090-1"; // Super-Virus
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a free play that keeps a turn open
     const MENACE: &str = "core-019";
-
 
     fn spells_paid(s: &Scenario) -> Vec<Value> {
         s.events()
@@ -337,13 +335,7 @@ mod tests {
         use super::*;
 
         fn drawn(s: &Scenario) -> Vec<String> {
-            s.events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Drawn { player: PlayerId::P1, instance_id, .. } => Some(instance_id.clone()),
-                    _ => None,
-                })
-                .collect()
+            collect_events!(s.events(), GameEvent::Drawn { player: PlayerId::P1, instance_id, .. } => instance_id.clone())
         }
 
         #[test]

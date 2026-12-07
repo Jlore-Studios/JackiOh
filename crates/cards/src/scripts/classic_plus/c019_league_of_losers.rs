@@ -66,7 +66,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const LEAGUE: &str = "classicplus-019";
     const FIVE: [&str; 5] = [
         "classicplus-019-1",
@@ -112,7 +111,6 @@ mod tests {
         panic!("no seed");
     }
 
-
     fn index_of(items: &[String], item: &str) -> i64 {
         items
             .iter()
@@ -143,14 +141,7 @@ mod tests {
                     assert_eq!(unit.as_ref().map(|unit| unit.radiant), Some(false));
                     assert_eq!(unit.as_ref().and_then(|unit| unit.summoned_turn), Some(s.state().turn));
                 }
-                let order: Vec<String> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let order: Vec<String> = collect_events!(s.events(), GameEvent::Summoned { def_id, .. } => def_id.clone());
                 assert_eq!(order, FIVE.map(str::to_string).to_vec());
             }
 
@@ -178,15 +169,7 @@ mod tests {
             fn r411_the_cry_runs_right_after_the_mid_loser_s_own_summon_before_support_loser_s() {
                 let mut s = league(json!({}), false, None);
                 s.play(LEAGUE, json!({}));
-                let types: Vec<String> = s
-                    .last_events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::Summoned { def_id, .. } => Some(format!("summoned:{def_id}")),
-                        GameEvent::Buffed { .. } => Some("buffed".to_string()),
-                        _ => None,
-                    })
-                    .collect();
+                let types: Vec<String> = collect_events!(s.last_events(), GameEvent::Summoned { def_id, .. } => format!("summoned:{def_id}"), GameEvent::Buffed { .. } => "buffed".to_string());
                 assert_eq!(index_of(&types, "buffed"), index_of(&types, &format!("summoned:{MID}")) + 1);
             }
 

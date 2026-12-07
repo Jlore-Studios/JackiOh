@@ -65,7 +65,6 @@ mod tests {
     use super::{script_v0_3_7b, script_v0_5_11o};
     use crate::testing::*;
 
-
     const MIND_CONTROL: &str = "core-049";
     const SEVEN_SEVEN: &str = "core-025";
     const DUELIST: &str = "core-045";
@@ -74,7 +73,6 @@ mod tests {
     const TOKEN_MAKER: &str = "core-015";
     const SHEEPISH: &str = "core-041";
     const WEAPONS: &str = "core-014";
-
 
     /// Costs (6), past the harness's 4 mana: a game gives p1 the mana.
     const COST: i32 = 6;

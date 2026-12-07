@@ -153,7 +153,6 @@ mod tests {
     use jackioh_engine::effects::random_pool_keywords;
     use crate::testing::*;
 
-
     const WEAPONS: &str = "core-014"; // Jlockeed's Weapons: Rush and First Strike aura
 
     fn played(radiant: bool, seed: &str, backrow: Value) -> Scenario {

@@ -116,7 +116,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const PRESTIGE: &str = "meditative-053";
 
     /// p1 holds Prestige, a Radiant vanilla Unit on each field; both sides keep cards in hand so no turn auto-ends.

@@ -70,8 +70,6 @@ mod tests {
     use jackioh_engine::play_choices::tribute_cost_of;
     use crate::testing::*;
 
-
-
     const FODDER: &str = "stand-in (0) 1/1";
     const VICTIM: &str = "stand-in (0) 1/1";
     const EVASIVE: &str = "stand-in (0) 1/1 Evasive";

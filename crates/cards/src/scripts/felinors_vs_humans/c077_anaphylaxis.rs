@@ -52,7 +52,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const FELINOR: &str = "core-t-felinor";
     const WALL: &str = "stand-in (1) 1/5";
 

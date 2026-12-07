@@ -55,8 +55,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const TOUGH: &str = "stand-in (1) 2/30";
 
     fn shielded(s: &Scenario, id: &str) -> bool {

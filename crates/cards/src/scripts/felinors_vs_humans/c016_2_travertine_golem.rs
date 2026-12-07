@@ -47,7 +47,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const ATTACKER: &str = "stand-in (1) 4/4";
 
     /// p1's Golem out with `mana` to leave unspent; p2's 4/4 across.

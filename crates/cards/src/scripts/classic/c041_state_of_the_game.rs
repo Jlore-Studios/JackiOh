@@ -21,7 +21,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const STATE: &str = "classic-041";
     const HIT_JOB: &str = "core-016"; // Hit Job
     const WHIRLWIND: &str = "classicplus-021"; // Whirlwind
@@ -31,7 +30,6 @@ mod tests {
     const CUBE: &str = "core-022"; // Carnivorous Cube
     const MENACE: &str = "core-019"; // Midrange Menace
     const FLAME: &str = "classic-016"; // Book of Flame
-
 
     fn keyword_kinds(s: &Scenario, player: PlayerId, lane: i32) -> Vec<String> {
         let unit = s.unit(player, lane).unwrap_or_else(|| panic!("no unit in {} lane {}", js(&player), lane));

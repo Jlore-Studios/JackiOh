@@ -31,8 +31,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     fn leg_on(radiant: bool, seed: &str) -> Scenario {
         weapon_board(
             seed,

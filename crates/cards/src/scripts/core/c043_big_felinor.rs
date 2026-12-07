@@ -67,7 +67,6 @@ mod tests {
     use super::script_v0_5_11o;
     use crate::testing::*;
 
-
     /// Big Felinor waits in p1's hand; #21 Hinder keeps the turn alive (R82).
     fn board(indestructible_enemy: bool, radiant_felinor: bool) -> Scenario {
         scenario(json!({
@@ -133,13 +132,7 @@ mod tests {
     }
 
     fn destroyed_ids(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Destroyed { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Destroyed { instance_id, .. } => instance_id.clone())
     }
 
     mod base {

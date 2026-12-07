@@ -104,8 +104,6 @@ pub fn script_before_5700() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const SHREDDER: &str = "stand-in (3) 6/8 R12/16";
 
     fn permanents_of(state: &GameState) -> Vec<CardInstance> {

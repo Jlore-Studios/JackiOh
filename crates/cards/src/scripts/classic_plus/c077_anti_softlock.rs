@@ -51,7 +51,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const SOFTLOCK: &str = "classicplus-077";
     const VANILLA: &str = "core-008";
     const TIMMY: &str = "core-011";
@@ -61,8 +60,6 @@ mod tests {
     const CONJURE_KY: &str = "core-057"; // Conjure KY
     const ALL: &str = "All cards";
     const YOURS: &str = "Only yours";
-
-
 
     fn zone(player: &str, row: &str, lane: i32) -> ZoneRef {
         json_as(json!({ "player": player, "row": row, "lane": lane }))

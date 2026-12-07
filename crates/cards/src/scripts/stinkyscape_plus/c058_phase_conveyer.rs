@@ -37,8 +37,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     fn conveying(radiant: bool, seed: &str, hand: usize) -> Scenario {
         weapon_board(
             seed,

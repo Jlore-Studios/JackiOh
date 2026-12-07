@@ -34,7 +34,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const ALLY: &str = "stand-in (1) 2/2";
 
     fn board(radiant: bool, mine: &[&str], theirs: &[&str]) -> Scenario {

@@ -56,8 +56,6 @@ mod tests {
     use jackioh_engine::subsystems::ai_policy::policy_actions;
     use crate::testing::*;
 
-
-
     const TOUGH: &str = "stand-in (1) 2/30";
     const FODDER: &str = "stand-in (1) 1/1";
     const TRIBUTE_TEXT: &str = "ribute";

@@ -59,8 +59,6 @@ mod tests {
     use super::{ID, script};
     use crate::testing::*;
 
-
-
     const ROLLBACK: &str = "classicplus-035";
     const VANILLA: &str = "core-008";
     const TIMMY: &str = "core-011";
@@ -114,8 +112,6 @@ mod tests {
     fn of_type(events: &[GameEvent], want: GameEventType) -> Vec<GameEvent> {
         events.iter().filter(|event| event.event_type() == want).cloned().collect()
     }
-
-
 
     fn unit(s: &Scenario, seat: PlayerId, lane: i32) -> CardInstance {
         s.unit(seat, lane).unwrap_or_else(|| panic!("no unit in {seat} lane {lane}"))

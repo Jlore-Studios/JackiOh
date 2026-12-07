@@ -32,8 +32,6 @@ mod tests {
     use super::{ID, JOY, WHIMSY};
     use crate::testing::*;
 
-
-
     /// The hand's cards after p1 plays it, by def id and face.
     fn added(radiant: bool) -> Vec<(String, bool)> {
         let mut s = scenario(json!({

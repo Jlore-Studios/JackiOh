@@ -79,8 +79,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const SCARAB: &str = "core-007";
     const VANILLA: &str = "core-008";
     const BIG: &str = "core-043";

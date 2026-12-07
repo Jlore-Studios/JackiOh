@@ -60,7 +60,6 @@ mod tests {
     use super::{ID, INSTANCE};
     use crate::testing::*;
 
-
     const UNIT: &str = "stand-in (1) 2/2";
 
     fn after_play(radiant: bool, field: Value) -> Scenario {

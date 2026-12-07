@@ -454,7 +454,6 @@ mod tests {
 
     use std::collections::BTreeMap;
 
-
     const ITD: &str = "classic-090";
 
     const STOCKPILE: &str = "core-005";
@@ -522,7 +521,6 @@ mod tests {
             "waiting": memory.waiting,
         })
     }
-
 
     fn expect_line_matches(s: &Scenario, pattern: Value) {
         let memory = line_json(&must(line(s), "a quest line"));

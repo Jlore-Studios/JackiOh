@@ -40,7 +40,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const BODY: &str = "stand-in (2) 5/5";
 
     fn board(radiant: bool) -> Scenario {

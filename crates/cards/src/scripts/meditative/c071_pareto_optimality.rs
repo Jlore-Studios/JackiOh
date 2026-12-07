@@ -117,8 +117,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     /// A 4/4 for (1) and a 1/1 for (1): the judge's best is the Vanilla.
     const GOOD: &str = "core-008";
     const BAD: &str = "core-t-felinor";

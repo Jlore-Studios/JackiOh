@@ -45,7 +45,6 @@ mod tests {
     use super::{ID, script};
     use crate::testing::*;
 
-
     const QUICKSTRIKER: &str = "core-038";
     const RAPID_REPLENISH: &str = "core-010"; // Rapid Replenish: Combo 3, so nothing at one play
     const TEMPO_TIMMY: &str = "core-011"; // Tempo Timmy
@@ -63,13 +62,7 @@ mod tests {
     }
 
     fn hits_on_p2(s: &Scenario) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } if target_id == "hero-p2" => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { target_id, amount, .. } if target_id == "hero-p2" => *amount)
     }
 
     mod quickstriker {

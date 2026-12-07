@@ -16,7 +16,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const BODY: &str = "core-008"; // Mr. Vanilla
     const FIVE: &str = "stand-in (1) 5/2 R15/6";
     const THREE: &str = "traininggrounds-006"; // Chosen by the Sun

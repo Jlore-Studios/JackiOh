@@ -30,7 +30,6 @@ mod tests {
 
     use super::{ID, SINGULARITY};
 
-
     fn cast(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,

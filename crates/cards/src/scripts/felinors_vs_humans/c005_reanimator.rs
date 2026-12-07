@@ -82,7 +82,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const BODY: &str = "stand-in (1) 1/1"; // a Unit with no Death, to fill a row
     const LAR: &str = "classicplus-076"; // Brother Lar: its Death summons PING
     const PING: &str = "classicplus-076-1"; // Brother Ping

@@ -17,7 +17,6 @@ mod tests {
 
     use super::ID;
 
-
     fn stands(radiant: bool) -> (Scenario, CardInstance) {
         let s = scenario(json!({
             "p1": { "field": [{ "def": ID, "radiant": radiant }] },

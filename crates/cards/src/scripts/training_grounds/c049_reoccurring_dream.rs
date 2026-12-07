@@ -119,7 +119,6 @@ mod tests {
     use super::script;
     use crate::testing::*;
 
-
     const DREAM: &str = "traininggrounds-049"; // Legacy: Reoccurring Dream
     const OTHERS: [&str; 4] = ["core-002", "core-003", "core-004", "core-011"];
 

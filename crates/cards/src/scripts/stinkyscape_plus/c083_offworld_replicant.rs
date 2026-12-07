@@ -40,8 +40,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     fn evolved_events(s: &Scenario) -> usize {
         s.events()
             .iter()

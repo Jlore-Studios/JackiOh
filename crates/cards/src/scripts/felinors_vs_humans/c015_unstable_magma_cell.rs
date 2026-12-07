@@ -19,7 +19,6 @@ mod tests {
 
     use super::ID;
 
-
     /// p1 plays it into lane 1: its instance id.
     fn played(radiant: bool) -> (Scenario, String) {
         let mut s = scenario(json!({

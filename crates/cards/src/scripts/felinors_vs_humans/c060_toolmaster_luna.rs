@@ -45,8 +45,6 @@ mod tests {
     use super::{CREATION, CREATION_MODE, CREMATION, CREMATION_MODE, ID};
     use crate::testing::*;
 
-
-
     const FIELD: &str = "stand-in (1) Field Spell";
 
     fn luna_played(radiant: bool, mode: &str, backrow: Value) -> Scenario {
@@ -71,13 +69,7 @@ mod tests {
 
     /// The cards its Cry summoned: Luna's own arrival is a `Summoned` too, left out.
     fn summoned(s: &Scenario) -> Vec<String> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { def_id, .. } if def_id != ID => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Summoned { def_id, .. } if def_id != ID => def_id.clone())
     }
 
     #[test]

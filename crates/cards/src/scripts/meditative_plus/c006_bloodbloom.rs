@@ -33,7 +33,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const INJECTION: &str = "core-090";
     /// A Super-Virus Injection at (2), from (0) (R5691005).
     fn injection() -> Value {

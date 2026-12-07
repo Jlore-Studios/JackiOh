@@ -126,8 +126,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const POOL_SEEDS: u32 = 20;
     const NO_LONGER_PIECES: [&str; 15] = [
         "stinkyscape-068",

@@ -37,8 +37,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     const VOID: &str = "core-100";
     const TIMMY: &str = "core-011";
     const VANILLA: &str = "core-008";

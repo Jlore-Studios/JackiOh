@@ -44,7 +44,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     fn leeched(radiant: bool, turns: i32) -> Scenario {
         let mut s = scenario(json!({
             "seed": "mana-leech",

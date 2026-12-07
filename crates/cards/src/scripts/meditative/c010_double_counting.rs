@@ -117,8 +117,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     const SORCERER: &str = "core-068"; // Twisted Sorcerer
     const FELINOR: &str = "core-043"; // Big Felinor
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // one 4-hit kills it.

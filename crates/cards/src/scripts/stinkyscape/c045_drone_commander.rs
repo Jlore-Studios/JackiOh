@@ -64,7 +64,6 @@ mod tests {
 
     use super::script_v0_5_11o;
 
-
     const COMMANDER: &str = "stinkyscape-045";
 
     fn cores(s: &Scenario) -> Vec<(bool, i32, Option<i32>)> {

@@ -54,7 +54,6 @@ mod tests {
     use jackioh_engine::subsystems::activate::activate_actions_for;
     use crate::testing::*;
 
-
     const TEXTED: &str = "stand-in (1) 3/5 Taunt, Rush";
     const IMMUTABLE: &str = "stand-in (1) 3/5 Taunt, Immutable";
     const HOST: &str = "stand-in (1) 4/4 R12/12";

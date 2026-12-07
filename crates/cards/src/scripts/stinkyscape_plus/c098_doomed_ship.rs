@@ -49,7 +49,6 @@ mod tests {
 
     use super::{ID, MEET_COST, PAIRS};
 
-
     fn cast(seed: &str, radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,

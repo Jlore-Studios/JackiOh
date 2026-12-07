@@ -50,17 +50,10 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const SMALL: &str = "meditative-062";
 
     fn drawn_ids(s: &Scenario) -> Vec<String> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Drawn { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Drawn { instance_id, .. } => instance_id.clone())
     }
 
     #[test]

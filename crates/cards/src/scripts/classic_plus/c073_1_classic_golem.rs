@@ -87,9 +87,7 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const GOLEM: &str = "classicplus-073-1";
-
 
     fn golem(defender: Option<Value>, radiant_face: bool, seed: &str) -> Scenario {
         let field: Vec<Value> = defender.into_iter().collect();

@@ -42,7 +42,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     fn heals_in_last_step(s: &Scenario) -> usize {
         s.last_events().iter().filter(|event| event.event_type().as_str() == "healed").count()
     }

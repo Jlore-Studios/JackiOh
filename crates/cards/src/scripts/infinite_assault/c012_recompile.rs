@@ -44,10 +44,10 @@ mod tests {
     use jackioh_engine::catalog::def_of;
     use crate::testing::*;
 
-
     const SEED_DRONE: &str = "infiniteassault-001"; // Seed Drone
     const BIG: &str = "stand-in (4) 4/4";
     // Stockpile: always a play open, so no turn ends itself while the new Unit is Dormant (R4816000).
+    const FILLER: &str = "core-005";
 
     fn recompiled(radiant: bool, unit: Value, seed: &str) -> (Scenario, CardInstance) {
         let mut s = scenario(

@@ -44,8 +44,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const METEOR: &str = "stinkyscape-003";
     const GENN: &str = "stand-in (4) 14/14 R42/42";
     const JILLIAX: &str = "core-056"; // Jilliax: Divine Shield

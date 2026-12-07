@@ -56,8 +56,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const ENFORCER: &str = "meditative-083";
     const VANILLA: &str = "core-008";
     const STOCKPILE: &str = "core-005";

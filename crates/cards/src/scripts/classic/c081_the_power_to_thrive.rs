@@ -68,12 +68,9 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const THRIVE: &str = "classic-081";
     const ANCHOR: &str = "core-010"; // Rapid Replenish
     const X: &str = "core-020"; // Pointmaster: library filler
-
-
 
     fn lib(n: usize) -> Vec<&'static str> {
         vec![X; n]

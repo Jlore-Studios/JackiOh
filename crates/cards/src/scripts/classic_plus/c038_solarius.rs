@@ -33,7 +33,6 @@ mod tests {
 
     use crate::testing::*;
 
-
     const SOLARIUS: &str = "classicplus-038";
     const PRIME: &str = "classicplus-038-1";
     const BONE_STORM: &str = "classicplus-036-1";
@@ -42,7 +41,6 @@ mod tests {
     const SORCERER: &str = "core-068"; // Twisted Sorcerer
     const HEROIC: &str = "core-098"; // Heroic Power
     const MENACE: &str = "core-019"; // Midrange Menace
-
 
     fn own_library_cards(s: &Scenario) -> Vec<Value> {
         let view = js(&s.view(P1));

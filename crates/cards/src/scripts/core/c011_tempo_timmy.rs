@@ -15,7 +15,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     fn play_radiant<'a>(s: &'a mut Scenario, card: &str) -> &'a mut Scenario {
         let id = s.card(card).id.clone();
         match find_instance_mut(s.state_mut(), &id) {

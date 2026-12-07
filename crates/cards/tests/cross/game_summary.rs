@@ -3,6 +3,7 @@
 
 use jackioh_cards::{CATALOG, register_all};
 use jackioh_engine::catalog::deckable;
+use jackioh_engine::collect_events;
 use jackioh_engine::testkit::*;
 
 /// The decks deal from every set that ships (#1884, #2250).
@@ -218,13 +219,8 @@ mod summarize_game_over_real_cards_s9_11 {
                         .is_none_or(|card| card.created == Some(true))
                 };
                 // Cards this step added to a hand; one a Counter sent there is its countering player's cast, no play (R831001).
-                let stolen_here: Vec<&str> = events
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::Countered { instance_id, .. } => Some(instance_id.as_str()),
-                        _ => None,
-                    })
-                    .collect();
+                let stolen_here: Vec<&str> =
+                    collect_events!(events, GameEvent::Countered { instance_id, .. } => instance_id.as_str());
                 let mut added_here: Vec<&str> = Vec::new();
                 // Radiant changes so far in the step: a hand trigger's later cast is played on its face by then (R1147000).
                 let mut radiant_here: IndexMap<String, bool> = IndexMap::new();
@@ -409,13 +405,7 @@ mod summarize_game_over_real_cards_s9_11 {
                         }
                         // A card turn 1 took from a hand was in the opening hand: #21, cast on its draw, discards one (§2.4).
                         let mut p2 = hand(&result.state, PlayerId::P2);
-                        let drawn_here: Vec<&String> = events[from..]
-                            .iter()
-                            .filter_map(|event| match event {
-                                GameEvent::Drawn { instance_id, .. } => Some(instance_id),
-                                _ => None,
-                            })
-                            .collect();
+                        let drawn_here: Vec<&String> = collect_events!(events[from..], GameEvent::Drawn { instance_id, .. } => instance_id);
                         for event in &events[from..] {
                             if let GameEvent::Discarded { instance_id, def_id, owner, .. } = event
                                 && !drawn_here.contains(&instance_id)

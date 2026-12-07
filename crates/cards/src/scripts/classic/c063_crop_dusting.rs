@@ -39,8 +39,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const DUSTING: &str = "classic-063";
     const CRAWLER: &str = "classic-053"; // Plague Crawler
     const SLIME: &str = "classic-027"; // Pestilent Slime
@@ -50,7 +48,6 @@ mod tests {
     const MANA_WELL: &str = "core-006"; // Mana Well
     const X: &str = "core-020"; // Pointmaster: library filler
     const Y: &str = "core-011"; // Tempo Timmy: library filler of another kind, to tell draws apart
-
 
     fn lib(n: usize, card: &'static str) -> Vec<&'static str> {
         vec![card; n]

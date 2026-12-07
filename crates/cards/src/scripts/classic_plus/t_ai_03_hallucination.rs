@@ -42,8 +42,6 @@ mod tests {
     const UNIT: &str = "stand-in (1) 4/4 R12/12";
     const OTHERS: [&str; 5] = ["core-001", "core-002", "core-011", "core-019", "core-043"];
 
-
-
     fn cast(p2: Value, radiant: bool, seed: Option<&str>) -> Scenario {
         crate::register_all();
         let mut opts = json!({

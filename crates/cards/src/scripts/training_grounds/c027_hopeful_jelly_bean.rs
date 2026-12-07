@@ -56,8 +56,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const BEAN: &str = "traininggrounds-027";
     const PALANTIR: &str = "classic-004"; // Palantir: steals the play and casts it at enemies (R831001).
     const MINE: &str = "stand-in (1) 3/3";

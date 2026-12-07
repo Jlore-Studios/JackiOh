@@ -54,7 +54,6 @@ mod tests {
     use super::{ID, IMP};
     use crate::testing::*;
 
-
     const WALL: &str = "stand-in (4) 7/7";
     const BIG_WALL: &str = "stand-in (4) 14/14";
 

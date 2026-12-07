@@ -107,7 +107,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const VANILLA: &str = "core-008";
     const LOVE_BOMB: &str = "meditative-030-1";
 

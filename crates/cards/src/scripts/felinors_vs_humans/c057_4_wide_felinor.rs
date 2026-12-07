@@ -18,8 +18,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     const ATTACKER: &str = "stand-in (1) 3/3";
     const FILLER: &str = "stand-in (0) Spell";
 

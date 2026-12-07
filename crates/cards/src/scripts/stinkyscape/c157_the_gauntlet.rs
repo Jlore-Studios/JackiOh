@@ -134,14 +134,7 @@ mod tests {
             let outer = s.unit_at(P1, 1);
             let middle = s.unit_at(P1, 3);
             s.end_turn();
-            let forced: Vec<String> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::AttackDeclared { attacker_id, forced: true, .. } => Some(attacker_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let forced: Vec<String> = collect_events!(s.last_events(), GameEvent::AttackDeclared { attacker_id, forced: true, .. } => attacker_id.clone());
             assert_eq!(forced, vec![middle.id.clone()]);
             assert!(!forced.contains(&outer.id));
         }

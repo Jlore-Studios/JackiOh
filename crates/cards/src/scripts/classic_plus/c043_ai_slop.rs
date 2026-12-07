@@ -74,7 +74,6 @@ mod tests {
     use super::POOL_COST;
     use crate::testing::*;
 
-
     const SLOP: &str = "classicplus-043";
 
     /// The AI generated cards of the sets that ship (§7, R1421).
@@ -118,7 +117,6 @@ mod tests {
     fn in_pool(id: &str) -> bool {
         ai_ids().iter().any(|ai| ai == id) && query_cost(&crate::card_def(id)) == POOL_COST
     }
-
 
     fn slop(seed: &str, radiant: bool, hand: Option<Vec<&str>>) -> Scenario {
         let mut cards = vec![json!({ "def": SLOP, "radiant": radiant })];

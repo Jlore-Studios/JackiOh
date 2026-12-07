@@ -32,8 +32,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const TRAINER: &str = super::ID;
     const HUMAN: &str = "traininggrounds-001"; // Spikey Steven: Human
     const BEAST: &str = "core-012"; // Duplicating Felinors: Felinor: no Human

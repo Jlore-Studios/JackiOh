@@ -59,8 +59,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const PEPTIDES: &str = "meditative-036";
     const WALL: &str = "core-066"; // The Rock: Indestructible, which tails cannot kill
 

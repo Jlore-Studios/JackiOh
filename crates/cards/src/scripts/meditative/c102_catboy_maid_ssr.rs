@@ -70,7 +70,6 @@ mod tests {
     use super::{ID, MAX_DRAWS, MAX_JADE, MAX_JADE_RADIANT, MAX_JADE_V0_5_2, MIN_DRAWS, MIN_JADE};
     use crate::testing::*;
 
-
     const FILLER: &str = "core-016";
     const BEAUTY: &str = "meditative-039-5";
     const FENG_SHUI: &str = "meditative-040";

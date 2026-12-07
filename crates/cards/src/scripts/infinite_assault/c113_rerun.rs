@@ -55,7 +55,6 @@ mod tests {
     use jackioh_engine::recursion_log::played_this_game;
     use crate::testing::*;
 
-
     const FILLER: &str = "stand-in (0) Spell";
     const BOLT: &str = "stand-in (0) Spell";
 

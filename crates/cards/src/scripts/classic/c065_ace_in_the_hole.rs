@@ -66,8 +66,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const ACE: &str = "classic-065";
     const VANILLA: &str = "core-008";
     const GARY: &str = "core-004";
@@ -88,7 +86,6 @@ mod tests {
             }
         }
     }
-
 
     fn next_coin(state: &GameState) -> Coin {
         if Rng::new(&state.seed, state.rng_cursor).coin() {

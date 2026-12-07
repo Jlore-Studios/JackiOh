@@ -64,7 +64,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const SWARM: &str = "stinkyscapeplus-086"; // Astrophage: a Swarm Unit
 
     /// A Colony Watcher in `position`, over a library of one Vanilla Unit on top and five Swarm cards.

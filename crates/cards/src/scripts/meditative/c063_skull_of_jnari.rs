@@ -53,8 +53,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const SKULL: &str = "meditative-063";
     /// Unit with no hooks.
     const VANILLA: &str = "core-008";

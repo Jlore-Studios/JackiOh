@@ -109,8 +109,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const GLITCH: &str = "classic-018";
     const NUMBERS: &[&str] = &["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
     const REPLENISH: &str = "core-010"; // Rapid Replenish

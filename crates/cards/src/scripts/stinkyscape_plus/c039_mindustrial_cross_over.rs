@@ -98,8 +98,6 @@ mod tests {
     use jackioh_engine::subsystems::ai_policy::choose_action;
     use crate::testing::*;
 
-
-
     fn crossing(radiant: bool, seed: &str, fillers: usize) -> Scenario {
         let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
         hand.extend((0..fillers).map(|_| json!(FILLER)));
@@ -239,14 +237,7 @@ mod tests {
             let mut s = crossing(false, "s39-full", 10);
             let picked = pick(&mut s, 0);
             assert!(added(&s).is_none());
-            let burned: Vec<String> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Burned { def_id, .. } => Some(def_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let burned: Vec<String> = collect_events!(s.last_events(), GameEvent::Burned { def_id, .. } => def_id.clone());
             assert_eq!(burned, vec![picked]);
         }
 

@@ -57,8 +57,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const PRESTIGE: &str = "meditative-053"; // Prestige: Prints Tradable
     const TRADE_UNION: &str = "stinkyscape-165"; // The Trade Union: The same aura, and no roll.
     const RUSH: &str = "core-t-rush"; // Rush Token: a Unit-token card.

@@ -47,8 +47,6 @@ mod tests {
     const ADAPTIVE_UI: &str = "core-074"; // Adaptive UI
     const STOCKPILE: &str = "core-005"; // Stockpile
 
-
-
     /// p2's hand holds one card of each price; both decks are deep enough to cross several turns.
     fn setup(taxes: Vec<Value>, p2: Value) -> Scenario {
         crate::register_all();

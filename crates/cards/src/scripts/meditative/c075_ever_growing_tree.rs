@@ -78,8 +78,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const TREE: &str = "meditative-075";
 
     fn round_trip(state: &GameState) -> GameState {

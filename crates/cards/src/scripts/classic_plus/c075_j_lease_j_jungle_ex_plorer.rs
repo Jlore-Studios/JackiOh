@@ -39,11 +39,8 @@ mod tests {
     use jackioh_engine::effects::summon_copy;
     use crate::testing::*;
 
-
     const EXPLORER: &str = "classicplus-075";
     const PACK: &str = "classicplus-075-1";
-
-
 
     fn packs(s: &Scenario) -> Vec<CardInstance> {
         s.pile(P1, "library").into_iter().filter(|card| card.def_id == PACK).collect()

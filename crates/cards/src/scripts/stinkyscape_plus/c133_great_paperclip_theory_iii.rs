@@ -69,8 +69,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     fn setup(hand: Value) -> Scenario {
         let mut cards = hand.as_array().cloned().unwrap_or_default();
         cards.extend([json!(FILLER), json!(FILLER), json!(FILLER)]);

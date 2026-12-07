@@ -58,8 +58,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     /// Odd and (1): what the draw clause takes.
     const ONE: &str = "stand-in (1) 1/1";
     /// Even: what the exile clause takes, a (0) among them.

@@ -30,8 +30,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const MENACE: &str = "core-019"; // Midrange Menace: Taunt
     const FILLER: &str = "core-008";
 

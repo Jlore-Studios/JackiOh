@@ -97,7 +97,6 @@ mod tests {
     const MANA_WELL: &str = "core-006"; // Mana Well
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5).
 
-
     fn hits(s: &Scenario, target_id: &str) -> Vec<Value> {
         s.events()
             .iter()

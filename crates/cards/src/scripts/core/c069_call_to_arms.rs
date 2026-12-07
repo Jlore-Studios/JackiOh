@@ -48,7 +48,6 @@ pub fn script_v0_4_4b() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const CALL: &str = "core-069"; // Call to Arms: a Spell
 
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // no Cry.
@@ -214,7 +213,6 @@ mod tests {
             s.expect_in_zone(CALL, "graveyard")
                 .expect_events(json!(["cardPlayed", "enteredGraveyard"]));
         }
-
 
         #[test]
         fn s8_3_the_radiant_face_recruits_cost_2_units_as_well_still_three_of_them_still_top_down() {

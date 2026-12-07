@@ -174,8 +174,6 @@ pub fn script_v0_3_7b() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const KPOP: &str = "core-050";
     const SEVEN_SEVEN: &str = "core-025";
     const DUELIST: &str = "core-045";

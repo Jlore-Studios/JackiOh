@@ -368,8 +368,6 @@ mod tests {
     use jackioh_engine::subsystems::ai_policy::policy_actions;
     use crate::testing::*;
 
-
-
     const CRAWLER_DEF: &str = "stinkyscapeplus-120";
     const TOUGH: &str = "stand-in (1) 2/30";
     const BODY: &str = "stand-in (0) 1/1";

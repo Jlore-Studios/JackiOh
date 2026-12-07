@@ -66,7 +66,6 @@ mod tests {
     use jackioh_engine::play_choices::{overload_waived_on, tribute_cost_of};
     use crate::testing::*;
 
-
     const POOL: [&str; 2] = ["stinkyscapeplus-112", "stinkyscapeplus-117"];
     /// "Cry: Overload (1)", what each costs its controller's next refresh when nothing waived it (R5382004).
     const PRINTED_OVERLOAD: i32 = 1;

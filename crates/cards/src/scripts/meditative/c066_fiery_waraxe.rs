@@ -15,7 +15,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const WARAXE: &str = "meditative-066";
     const VANILLA: &str = "core-008";
 

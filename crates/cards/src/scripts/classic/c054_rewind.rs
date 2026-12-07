@@ -42,7 +42,6 @@ mod tests {
 
     use std::collections::BTreeSet;
 
-
     const REWIND: &str = "classic-054";
     const GARY: &str = "core-004"; // Gary the Gambler
     const MR_TOKEN: &str = "core-015"; // Me and Mr Token
@@ -54,7 +53,6 @@ mod tests {
     const FIENDER: &str = "core-092"; // Felinor Fiender
     const RUSH_TOKEN: &str = "core-t-rush";
     const LUNAR: &str = "core-035";
-
 
     fn round_trip(state: &GameState) -> GameState {
         let text = serde_json::to_string(state).expect("the state serializes");

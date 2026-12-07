@@ -40,8 +40,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const SUBROUTINE: &str = "stinkyscape-t-ai-07";
 
     fn played(radiant: bool, seed: &str) -> Scenario {

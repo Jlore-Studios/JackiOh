@@ -72,7 +72,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const ATTACKER: &str = "stand-in (1) 5/5";
 
     fn set(radiant: bool) -> Scenario {

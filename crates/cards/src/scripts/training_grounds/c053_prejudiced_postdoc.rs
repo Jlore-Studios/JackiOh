@@ -47,8 +47,6 @@ mod tests {
     use super::script;
     use crate::testing::*;
 
-
-
     const POSTDOC: &str = "traininggrounds-053"; // Legacy: Prejudiced Postdoc: Human
     const TIMMY: &str = "core-011"; // Tempo Timmy: Human, Rush + First Strike
     const ROCK: &str = "core-066"; // The Rock: Human, Indestructible plus Immutable

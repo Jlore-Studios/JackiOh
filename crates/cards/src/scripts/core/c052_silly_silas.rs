@@ -101,8 +101,6 @@ pub fn script_v0_6_2c() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const MANA: i32 = 10;
 
     fn backrow_at(s: &Scenario, player: PlayerId, lane: i32) -> CardInstance {
@@ -569,14 +567,7 @@ mod tests {
             assert_eq!(s.card(&menace).controller, P1);
             assert_eq!(s.card(&menace).owner, P2);
             assert!(s.card(&menace).cost_override.is_none());
-            let changed: Vec<String> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::ControlChanged { instance_id, .. } => Some(instance_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let changed: Vec<String> = collect_events!(s.last_events(), GameEvent::ControlChanged { instance_id, .. } => instance_id.clone());
             assert_eq!(changed, vec![menace.clone()]);
         }
 

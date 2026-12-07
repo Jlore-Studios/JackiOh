@@ -35,8 +35,6 @@ mod tests {
     use jackioh_engine::effects::drawn_combat_keywords;
     use crate::testing::*;
 
-
-
     const CORE: &str = "stinkyscape-027";
     const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
 

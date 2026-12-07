@@ -43,8 +43,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const STOCKPILE: &str = "core-005"; // Stockpile
     /// A sturdy Unit with no tag.
@@ -125,13 +123,7 @@ mod tests {
     }
 
     fn summoned(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Summoned { def_id, .. } => def_id.clone())
     }
 
     fn played_after(s: &Scenario) -> Vec<String> {

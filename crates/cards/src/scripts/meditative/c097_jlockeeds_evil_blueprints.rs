@@ -64,7 +64,6 @@ mod tests {
     use super::{BUILDINGS, ID};
     use crate::testing::*;
 
-
     const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
     const SPARE: &str = "core-005"; // Stockpile: library spare
 

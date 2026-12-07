@@ -86,7 +86,6 @@ mod tests {
     use super::script;
     use crate::testing::*;
 
-
     const DIVIDEND: &str = "core-024"; // Efficiency Dividend
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // the unit target.
     /// R5691009: p2's Unit the damage names.

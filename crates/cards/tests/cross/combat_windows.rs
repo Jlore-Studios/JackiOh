@@ -9,6 +9,7 @@
 //!  - R220, R212: a declared attack resolves only while it stands as declared (a trap answering a window trap
 //!    fires inside step 4's window, fixtures); ordinary triggers meet the board as it stood when declared.
 
+use jackioh_engine::collect_events;
 use jackioh_engine::testkit::*;
 
 use super::{fixture, register_fixture_script};
@@ -841,14 +842,7 @@ mod r212_a_declaration_is_answered_as_the_board_stood_when_it_was_declared {
         s.attack(&sorcerer, &watcher_card);
 
         assert_eq!(s.card(&watcher_card).controller, PlayerId::P1);
-        let drawn: Vec<PlayerId> = s
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Drawn { player, .. } => Some(*player),
-                _ => None,
-            })
-            .collect();
+        let drawn: Vec<PlayerId> = collect_events!(s.events(), GameEvent::Drawn { player, .. } => *player);
         assert_eq!(drawn, [PlayerId::P2]);
         assert_eq!(s.hand("p2").len(), p2_hand + 1);
         assert_eq!(s.hand("p1").len(), p1_hand);

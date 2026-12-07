@@ -38,8 +38,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const FAREWELL: &str = "stinkyscape-004-1";
     const SHEEPLE: &str = "classic-082"; // Sheeople
     const WELL: &str = "core-006"; // Mana Well
@@ -213,14 +211,7 @@ mod tests {
             s.play(FAREWELL, json!({}));
             s.end_turn();
             assert_eq!(s.state().active, P2);
-            let fatigued: Vec<PlayerId> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Fatigue { player, .. } => Some(*player),
-                    _ => None,
-                })
-                .collect();
+            let fatigued: Vec<PlayerId> = collect_events!(s.last_events(), GameEvent::Fatigue { player, .. } => *player);
             assert_eq!(fatigued, vec![P2], "p2's draw is a fatigue draw");
         }
     }

@@ -39,7 +39,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const FILLER: &str = "core-016";
 
     /// p1 holds Bulk Booster and `others` fillers. Assertions hold for whatever the pool rolls, so the seed is only a label, save the searched one.

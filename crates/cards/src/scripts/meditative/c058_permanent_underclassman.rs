@@ -58,7 +58,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const UNDERCLASSMAN: &str = "meditative-058";
     const VANILLA: &str = "core-008";
     const DOUBLE_COUNTING: &str = "meditative-010";

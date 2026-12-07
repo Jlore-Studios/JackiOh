@@ -23,7 +23,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
 
     fn leg_day(radiant: bool) -> Scenario {

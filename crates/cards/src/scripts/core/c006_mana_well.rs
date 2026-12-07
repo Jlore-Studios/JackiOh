@@ -27,7 +27,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const LIBRARY: [&str; 4] = ["core-011", "core-011", "core-011", "core-011"];
 
     mod n6_mana_well_s8_1_row_6 {

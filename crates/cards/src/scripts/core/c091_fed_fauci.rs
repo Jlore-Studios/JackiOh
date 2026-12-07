@@ -88,8 +88,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const FAUCI: &str = "core-091";
     const POSTDOC: &str = "core-061"; // Prejudiced Postdoc
     const SOURCERER: &str = "core-068"; // Twisted Sorcerer

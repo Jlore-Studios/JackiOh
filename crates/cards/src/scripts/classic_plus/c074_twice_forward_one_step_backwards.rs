@@ -47,7 +47,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const FORWARD: &str = "classicplus-074";
     const REFUSAL: &str = "classicplus-t-ai-09";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
@@ -63,8 +62,6 @@ mod tests {
     const HINDER: &str = "core-021"; // Hinder
     const TIMMY: &str = "core-011"; // Tempo Timmy
     const GUY_ATT: &str = "classicplus-005"; // Guy Att
-
-
 
     fn deck(n: usize, card: &str) -> Vec<Value> {
         (0..n).map(|_| json!(card)).collect()
@@ -348,14 +345,7 @@ mod tests {
                 assert_eq!(fused_events(&s), 0);
                 s.play(STOCKPILE, json!({}));
                 assert_eq!(twice_forward_plays(&s), 2);
-                let fused: Vec<String> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::Fused { def_id, .. } => Some(def_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let fused: Vec<String> = collect_events!(s.events(), GameEvent::Fused { def_id, .. } => def_id.clone());
                 assert_eq!(fused, vec![trap_of(&s).def_id]);
                 assert_eq!(
                     ingredient_ids(&s, &trap_of(&s).def_id),
@@ -376,14 +366,7 @@ mod tests {
                 );
                 assert_eq!(twice_forward_plays(&s), 0);
                 s.play(STOCKPILE, json!({}));
-                let played: Vec<String> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::CardPlayed { player: PlayerId::P2, def_id, .. } => Some(def_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let played: Vec<String> = collect_events!(s.events(), GameEvent::CardPlayed { player: PlayerId::P2, def_id, .. } => def_id.clone());
                 assert_eq!(played, vec![STOCKPILE, HINDER]);
                 assert_eq!(twice_forward_plays(&s), 1);
                 assert_eq!(fused_events(&s), 0);

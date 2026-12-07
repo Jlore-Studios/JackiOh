@@ -138,8 +138,6 @@ mod tests {
     use super::{ID, THAT_UNIT_LABEL};
     use crate::testing::*;
 
-
-
     const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
     const NETHER: &str = "core-088"; // Twisting Nether: destroy all permanents
     const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed: destroy target backrow card

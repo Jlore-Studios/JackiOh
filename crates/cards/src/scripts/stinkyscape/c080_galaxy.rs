@@ -83,7 +83,6 @@ mod tests {
         "stinkyscape-066",
     ];
 
-
     const HIT_JOB: &str = "core-016"; // Hit Job
 
     /// p1 plays the Galaxy into lane 4, its three Vanillas the Tribute.

@@ -191,7 +191,6 @@ mod tests {
     use jackioh_engine::subsystems::activate::{activation_views_for, why_cannot_activate_ability};
     use crate::testing::*;
 
-
     const FILLER: &str = "core-016";
     const JADE: &str = "meditative-039-2";
     const RED_JADE: &str = "meditative-039-4";

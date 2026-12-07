@@ -38,8 +38,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const GRAPE: &str = "classicplus-065-2";
     const MENACE: &str = "core-019"; // Midrange Menace
     const HINDER: &str = "core-021"; // Hinder: Cast on draw; discards at random (R682)
@@ -49,7 +47,6 @@ mod tests {
     const DECK_C: &str = "core-002"; // Speciesist
     const DECK_D: &str = "core-003"; // Right-house defender
     const BILLY: &str = "classicplus-069"; // Buff Billy
-
 
     fn grape(radiant: bool) -> Value {
         if radiant { json!({ "def": GRAPE, "radiant": true }) } else { json!({ "def": GRAPE }) }

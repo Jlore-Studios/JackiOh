@@ -34,7 +34,6 @@ mod tests {
     use jackioh_engine::query::{hero_toxic_of, toxic_on};
     use crate::testing::*;
 
-
     const TARGET: &str = "stand-in (1) 0/30";
     const DOOMED: &str = "stand-in (1) 0/1";
     const HOST: &str = "stand-in (1) 4/4 R12/12";

@@ -33,7 +33,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const UNIT: &str = "stand-in (1) 2/2";
     /// A target for the Rush: it hits no hero on the summon turn.
     const ENEMY: &str = "stand-in (1) 1/7";

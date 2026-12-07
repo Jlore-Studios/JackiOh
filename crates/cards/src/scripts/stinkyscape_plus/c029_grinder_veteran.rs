@@ -77,8 +77,6 @@ mod tests {
     use jackioh_engine::subsystems::ai_policy::choose_action;
     use crate::testing::*;
 
-
-
     const FELINOR_A: &str = "core-086"; // "Miss" Mrow: a Felinor
     const FELINOR_B: &str = "meditative-030"; // Fickle E-Kitten: a Felinor
 

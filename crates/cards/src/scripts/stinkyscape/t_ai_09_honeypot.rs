@@ -49,8 +49,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const HONEYPOT: &str = "stinkyscape-t-ai-09";
     const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
     /// #44, a Spell aimed at a hero.

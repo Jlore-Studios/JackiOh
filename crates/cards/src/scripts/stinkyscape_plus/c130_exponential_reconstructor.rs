@@ -59,7 +59,6 @@ mod tests {
     use jackioh_engine::play_choices::{legal_tribute_sets, tribute_cost_of};
     use crate::testing::*;
 
-
     const VANILLA: &str = "stand-in (0) 1/1";
     const POOL: [&str; 5] = ["stinkyscapeplus-113", "stinkyscapeplus-118", "stinkyscapeplus-122", "stinkyscapeplus-124", "stinkyscapeplus-126"];
     /// What each asks for when nothing has set it (R101).

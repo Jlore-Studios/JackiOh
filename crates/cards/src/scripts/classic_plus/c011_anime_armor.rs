@@ -37,7 +37,6 @@ pub fn script_v0_5_2() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const ANIME: &str = "classicplus-011";
     const MENACE: &str = "core-019"; // Midrange Menace
     const LUNAR: &str = "core-035"; // Lunar Eclipse
@@ -54,15 +53,8 @@ mod tests {
 
     fn hero_hits(s: &Scenario, player: PlayerId) -> Vec<i32> {
         let hero = format!("hero-{player}");
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } if *target_id == hero => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { target_id, amount, .. } if *target_id == hero => *amount)
     }
-
 
     /// p2 active, attacking or casting into p1, who holds Anime Armor.
     fn under_fire(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
@@ -243,13 +235,7 @@ mod tests {
         }
 
         fn unit_hits(s: &Scenario, id: &str) -> Vec<i32> {
-            s.events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Damage { target_id, amount, .. } if target_id == id => Some(*amount),
-                    _ => None,
-                })
-                .collect()
+            collect_events!(s.events(), GameEvent::Damage { target_id, amount, .. } if target_id == id => *amount)
         }
 
         #[test]

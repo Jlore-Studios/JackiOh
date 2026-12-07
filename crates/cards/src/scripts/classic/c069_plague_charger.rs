@@ -52,14 +52,11 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const CHARGER: &str = "classic-069";
     const CRAWLER: &str = "classic-053"; // Plague Crawler
     const MUTATE: &str = "classic-078"; // Mutate Spell
     const FLOOD: &str = "core-017"; // Flood
     const ANCHOR: &str = "core-010"; // Rapid Replenish: keeps a spent turn open (§2.5).
-
-
 
     fn kinds(s: &Scenario, card: &str) -> Vec<String> {
         s.stats(card)

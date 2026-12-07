@@ -81,8 +81,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const PLAYTESTER: &str = "meditative-085";
 
     /// p1's Playtester on the field; both sides hold and draw fillers, so turns pass normally.

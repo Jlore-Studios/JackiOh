@@ -70,7 +70,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     /// A Spell that needs no target.
     const SPELL: &str = "stand-in (0) Spell";
 

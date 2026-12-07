@@ -43,8 +43,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const EASTERNER: &str = super::ID;
     const LANE: i32 = super::LEFTMOST;
     const BODY: &str = "core-008"; // Mr. Vanilla

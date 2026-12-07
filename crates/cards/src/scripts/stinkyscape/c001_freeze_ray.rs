@@ -49,8 +49,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const RAY: &str = "stinkyscape-001";
     const IMMUNE: &str = "classicplus-019-1"; // Top Loser: Radiant: Immune to Spells.
     const ROCK: &str = "core-066"; // The Rock: Indestructible; Radiant also Immutable.

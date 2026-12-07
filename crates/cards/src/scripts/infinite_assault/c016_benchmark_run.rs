@@ -58,7 +58,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const MINE: &str = "stand-in (1) 1/1";
 
     fn benchmarked(radiant: bool, enemies: Value) -> (Scenario, CardInstance) {

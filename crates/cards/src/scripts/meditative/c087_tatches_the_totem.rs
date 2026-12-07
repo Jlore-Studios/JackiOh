@@ -104,8 +104,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const TATCHES: &str = "meditative-087";
     const VANILLA: &str = "core-008"; // Mr. Vanilla: Human Unit: a tribal play
     const STATELESS: &str = "classic-041"; // State of the Game: Unit with no tribal tag.
@@ -472,13 +470,7 @@ mod tests {
                     let neighbour = s.unit(P1, 2).expect("lane 2").id.clone();
                     let before = s.events().len();
                     s.end_turn();
-                    let buffed: Vec<String> = s.events()[before..]
-                        .iter()
-                        .filter_map(|event| match event {
-                            GameEvent::Upgraded { instance_id, .. } => Some(instance_id.clone()),
-                            _ => None,
-                        })
-                        .collect();
+                    let buffed: Vec<String> = collect_events!(s.events()[before..], GameEvent::Upgraded { instance_id, .. } => instance_id.clone());
                     assert_eq!(buffed.len(), 2, "seed {seed}");
                     assert!(hand.contains(&buffed[0]), "seed {seed}: {buffed:?}");
                     assert_eq!(buffed[1], neighbour, "seed {seed}");

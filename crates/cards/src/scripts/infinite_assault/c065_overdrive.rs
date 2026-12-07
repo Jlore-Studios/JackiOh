@@ -51,10 +51,8 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const TWO: &str = "stand-in (2) Spell";
     const ONE: &str = "stand-in (1) Spell";
-
 
     fn board(hand: Value) -> Scenario {
         scenario(json!({

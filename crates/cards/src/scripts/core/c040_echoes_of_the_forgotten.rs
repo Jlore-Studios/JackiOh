@@ -81,7 +81,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const ECHOES: &str = "core-040"; // Echoes of the Forgotten
     const MENACE: &str = "core-019"; // Midrange Menace: not cast-on-draw, so a draw is just a draw
     const TIMMY: &str = "core-011";
@@ -103,23 +102,11 @@ mod tests {
     }
 
     fn damage_to(s: &Scenario, target: &str) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } if target_id == target => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { target_id, amount, .. } if target_id == target => *amount)
     }
 
     fn exiled_events(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Exiled { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Exiled { def_id, .. } => def_id.clone())
     }
 
     mod base {

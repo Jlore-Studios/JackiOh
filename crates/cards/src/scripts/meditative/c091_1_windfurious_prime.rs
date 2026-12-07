@@ -24,8 +24,6 @@ mod tests {
 
     use crate::testing::*;
 
-
-
     const PRIME: &str = "meditative-091-1";
     const UNIT: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // A plain Unit for the pool.
     const OTHER: &str = "stand-in (4) 14/14 R42/42";
@@ -162,14 +160,7 @@ mod tests {
                 let scarab = s.unit(P2, 1).unwrap().id;
                 s.attack(&prime, &scarab);
                 s.expect_in_zone(&scarab, "graveyard");
-                let canceled: Vec<String> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::AttackCancelled { attacker_id, .. } => Some(attacker_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let canceled: Vec<String> = collect_events!(s.events(), GameEvent::AttackCancelled { attacker_id, .. } => attacker_id.clone());
                 assert_eq!(canceled, vec![prime.clone()], "the Prime's attack is canceled");
                 let fights = s
                     .events()

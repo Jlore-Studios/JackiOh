@@ -46,8 +46,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const RAPID: &str = "classic-026";
     const PALANTIR: &str = "classic-004"; // Palantir
     const VIRUS: &str = "core-090-1"; // Super-Virus
@@ -60,13 +58,7 @@ mod tests {
     const G: &str = "core-008";
 
     fn discarded_defs(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Discarded { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Discarded { def_id, .. } => def_id.clone())
     }
 
     fn contains_all(actual: &[String], expected: &[&str]) -> bool {

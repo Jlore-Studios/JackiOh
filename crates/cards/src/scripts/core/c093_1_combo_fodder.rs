@@ -38,31 +38,17 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const FODDER: &str = "core-093-1"; // Combo-Fodder: a Spell token
     const POSTDOC: &str = "core-061";
     /// §2.5/R82 TURN ANCHOR: a 0-cost Spell in hand keeps p1's turn from auto-ending.
     const ANCHOR: &str = "core-010";
 
     fn damage_on(s: &Scenario, target: &str) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } if target_id == target => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { target_id, amount, .. } if target_id == target => *amount)
     }
 
     fn healed_on(s: &Scenario, target: &str) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Healed { target_id, amount, .. } if target_id == target => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Healed { target_id, amount, .. } if target_id == target => *amount)
     }
 
     fn postdoc_of(s: &Scenario) -> CardInstance {

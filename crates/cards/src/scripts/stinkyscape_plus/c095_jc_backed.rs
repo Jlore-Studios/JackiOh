@@ -61,8 +61,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const JLARNA: &str = "meditative-089";
 
     fn table(cards: Vec<(&str, i32, i32)>) -> WinRateTable {

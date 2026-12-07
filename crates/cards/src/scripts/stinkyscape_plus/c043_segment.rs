@@ -38,8 +38,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const STRATOS: &str = "stinkyscape-068";
     const ZAPPER: &str = "stinkyscapeplus-143";
 

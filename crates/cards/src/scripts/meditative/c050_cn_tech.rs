@@ -45,7 +45,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const TECH: &str = "meditative-050";
     const LEADER: &str = "core-001"; // Big D-fender: a deckable non-token card
 

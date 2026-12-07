@@ -50,8 +50,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     fn setup(opts: Value) -> Scenario {
         scenario(opts)
     }

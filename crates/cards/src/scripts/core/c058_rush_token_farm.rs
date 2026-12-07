@@ -52,8 +52,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     fn units_of(g: &Scenario, player: PlayerId) -> Vec<String> {
         (1..=5)
             .filter_map(|lane| g.unit(player, lane).map(|unit| unit.def_id))

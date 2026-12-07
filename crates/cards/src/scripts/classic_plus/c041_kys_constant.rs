@@ -75,7 +75,6 @@ mod tests {
 
     use crate::testing::*;
 
-
     const CONSTANT: &str = "classicplus-041";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // its cost is the one differing number
     const VANILLA: &str = "core-008"; // Mr. Vanilla
@@ -85,7 +84,6 @@ mod tests {
     const HIT_JOB: &str = "core-016"; // Hit Job: its cost is its only number
     const CHALICE: &str = "classic-087"; // Plague Chalice: an X is never a number
     const GIFT: &str = "classicplus-042-1"; // KY's Gift
-
 
     fn constant(hand: &[&str], radiant_face: bool, seed: Option<&str>) -> Scenario {
         let mut cards = vec![json!({ "def": CONSTANT, "radiant": radiant_face })];

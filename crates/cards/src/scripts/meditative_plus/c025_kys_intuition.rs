@@ -51,7 +51,6 @@ mod tests {
     use jackioh_engine::effects::{CODE_OFFERS_KEY, CODE_OPTION_PREFIX};
     use crate::testing::*;
 
-
     fn holding(seed: &str, radiant: bool, fillers: usize) -> Scenario {
         crate::register_all();
         let mut hand = vec![json!({ "def": ID, "radiant": radiant })];

@@ -33,7 +33,6 @@ mod tests {
 
     use crate::stinkyscape_family as fam;
 
-
     const CORE: &str = "stinkyscape-031";
     const CORVETTE: &str = "stinkyscape-t-drone-corvette";
 

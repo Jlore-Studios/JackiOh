@@ -18,7 +18,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const MODULE: &str = "stinkyscape-101";
     const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).

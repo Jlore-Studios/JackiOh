@@ -37,7 +37,6 @@ mod tests {
     use jackioh_engine::subsystems::activate::activate_actions_for;
     use crate::testing::*;
 
-
     const ASSEMBLER: &str = "stinkyscapeplus-008"; // Drone Assembler mk3
     const TOUGH: &str = "stand-in (1) 2/30";
 

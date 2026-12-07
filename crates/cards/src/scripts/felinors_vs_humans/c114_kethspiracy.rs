@@ -75,8 +75,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const KEEPER: &str = "stand-in (0) 1/1"; // a play always open, so no turn ends by itself
     const VANILLA: &str = "core-008"; // Mr. Vanilla: a Human
     const POINTMASTER: &str = "core-020"; // Pointmaster: a Human

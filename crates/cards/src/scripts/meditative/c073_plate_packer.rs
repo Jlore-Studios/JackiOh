@@ -23,7 +23,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const PACKER: &str = "meditative-073";
 
     #[test]

@@ -33,20 +33,12 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const BOOK: &str = "classic-016";
     const MENACE: &str = "core-019"; // Midrange Menace
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
 
     fn hits(s: &Scenario) -> Vec<(String, i32)> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } => Some((target_id.clone(), *amount)),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { target_id, amount, .. } => (target_id.clone(), *amount))
     }
 
     fn refs_of(id: &str) -> Vec<String> {

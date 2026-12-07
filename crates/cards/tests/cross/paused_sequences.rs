@@ -3,6 +3,7 @@
 //! R831009, #94). In play an off-turn question is drawn in its action (R5710000); these hold it open.
 
 use jackioh_cards::register_all;
+use jackioh_engine::collect_events;
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
@@ -2674,14 +2675,8 @@ mod r70_10_3_a_cast_s_step_4_window_inside_an_effect_offers_each_event_once {
         g.play("core-005", json!({}));
 
         // One play, Stockpile: the cast Unit is logged but is no play and wakes no trigger (R2179002): one hit.
-        let played: Vec<String> = g
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CardPlayed { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let played: Vec<String> =
+            collect_events!(g.events(), GameEvent::CardPlayed { instance_id, .. } => instance_id.clone());
         assert!(played.contains(&cod.id));
         g.expect_health(P2, 29);
     }

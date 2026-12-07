@@ -37,8 +37,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const LEADER: &str = super::ID;
     const BODY: &str = "core-008"; // Mr. Vanilla
     const LATE: &str = "traininggrounds-001"; // Spikey Steven: played after the leader

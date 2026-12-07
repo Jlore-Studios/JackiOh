@@ -69,8 +69,6 @@ mod tests {
     use super::{ID, script};
     use crate::testing::*;
 
-
-
     const LAB: &str = "classicplus-031";
     /// #19 Midrange Menace, (3) Unit: the hand card the fusion keeps.
     const MENACE: &str = "core-019";
@@ -96,7 +94,6 @@ mod tests {
             .filter(|event| matches!(event, GameEvent::Fused { .. }))
             .collect()
     }
-
 
     fn hand_id_of(s: &Scenario, def_id: &str) -> String {
         s.hand(P1).into_iter().find(|card| card.def_id == def_id).map(|card| card.id).unwrap_or_default()

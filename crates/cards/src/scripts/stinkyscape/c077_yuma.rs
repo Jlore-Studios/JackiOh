@@ -25,8 +25,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const MENACE: &str = "core-019"; // Midrange Menace
     const FREEBIE: &str = "core-010"; // Rapid Replenish
     const HIT_JOB: &str = "core-016"; // Hit Job

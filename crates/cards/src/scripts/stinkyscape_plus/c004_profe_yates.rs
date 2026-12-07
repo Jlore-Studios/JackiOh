@@ -336,8 +336,6 @@ mod tests {
     use jackioh_engine::subsystems::ai_policy::policy_actions;
     use crate::testing::*;
 
-
-
     const TYLANNT: &str = "stinkyscape-006"; // Tylannt
     const RAPID: &str = "classic-026"; // Rapid Draw
     const STOCKPILE: &str = "core-005"; // Stockpile
@@ -975,7 +973,6 @@ mod tests {
             });
         }
     }
-
 
     /// R767000: kept for the replays through v0.6.5b.
     mod v0_6_5b {

@@ -36,7 +36,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     /// 8 (Radiant 16) since issue #5691 (R5691005).
     const HEALTH: i32 = 8;
     const RADIANT_HEALTH: i32 = 16;

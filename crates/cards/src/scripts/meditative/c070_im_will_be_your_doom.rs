@@ -31,7 +31,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const DOOM: &str = "meditative-070";
     const READY: &str = "meditative-070-1";
 

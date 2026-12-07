@@ -117,8 +117,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const PUNISH: &str = "classic-020";
     const DAMAGE: &str = "deal damage";
     const DISCARD: &str = "opponent discards";
@@ -184,13 +182,7 @@ mod tests {
     }
 
     fn marked(events: &[GameEvent], was_added: bool) -> Vec<String> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Marked { instance_id, added, .. } if *added == was_added => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Marked { instance_id, added, .. } if *added == was_added => instance_id.clone())
     }
 
     mod c_n20_the_power_to_punish {
@@ -310,13 +302,7 @@ mod tests {
                 let mut second = setup(json!({}), json!({ "hand": [VANILLA, TIMMY, MENACE] }), false);
                 activate_punish(&mut second, DISCARD, None);
                 let ids = |s: &Scenario| -> Vec<String> {
-                    s.events()
-                        .iter()
-                        .filter_map(|event| match event {
-                            GameEvent::Discarded { instance_id, .. } => Some(instance_id.clone()),
-                            _ => None,
-                        })
-                        .collect()
+                    collect_events!(s.events(), GameEvent::Discarded { instance_id, .. } => instance_id.clone())
                 };
                 assert_eq!(ids(&first), ids(&second));
             }

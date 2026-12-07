@@ -37,8 +37,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const FULLCYCLER: &str = "stinkyscape-047";
     const CORVETTE: &str = "stinkyscape-t-drone-corvette";
 

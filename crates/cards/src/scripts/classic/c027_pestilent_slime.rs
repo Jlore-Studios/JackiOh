@@ -58,8 +58,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const SLIME: &str = "classic-027";
     const OUTBREAK: &str = "classic-039"; // Outbreak
     const BOOK_OF_PLAGUE: &str = "classic-070"; // Book of Plague

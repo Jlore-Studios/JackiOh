@@ -208,14 +208,7 @@ mod tests {
         }
         let made = copies(&s, BODY);
         assert_eq!(made.len(), 20, "Echo +1: two resolutions of ten copies");
-        let mut buffed: Vec<String> = s
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Upgraded { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let mut buffed: Vec<String> = collect_events!(s.events(), GameEvent::Upgraded { instance_id, .. } => instance_id.clone());
         buffed.sort();
         assert_eq!(buffed.len(), 20, "each copy is Buffed once, by the resolution that made it");
         let mut ids: Vec<String> = made.iter().map(|card| card.id.clone()).collect();

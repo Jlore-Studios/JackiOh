@@ -62,7 +62,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const MROW: &str = "core-086"; // "Miss" Mrow: a Felinor Unit
     const DUPLICATING: &str = "core-012"; // Duplicating Felinors: its Cry would copy it
     const HUMAN: &str = "core-008"; // Mr. Vanilla: no Felinor

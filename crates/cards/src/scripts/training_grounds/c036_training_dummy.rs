@@ -60,14 +60,7 @@ mod tests {
         let me = s.unit_at(P1, 1).id;
         s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": me }] }));
         s.expect_in_zone(me.as_str(), "graveyard");
-        let added: Vec<String> = s
-            .last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::AddedToHand { player, instance_id, .. } if *player == P1 => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let added: Vec<String> = collect_events!(s.last_events(), GameEvent::AddedToHand { player, instance_id, .. } if *player == P1 => instance_id.clone());
         added.iter().map(|id| s.card(id.as_str()).clone()).collect()
     }
 

@@ -50,7 +50,6 @@ mod tests {
     use jackioh_engine::catalog::def_of;
     use crate::testing::*;
 
-
     const KEPT: &str = "stand-in (0) Spell";
 
     /// Plays the Data beside two cards kept in hand, and returns the cards it added.

@@ -80,8 +80,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const PACT: &str = "classic-023";
     const BOOK: &str = "classic-016"; // Book of Flame
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
@@ -530,13 +528,7 @@ mod tests {
                 let mut second = mk();
                 second.play(PACT, json!({ "zone": 1 }));
                 let ids = |s: &Scenario| -> Vec<String> {
-                    s.last_events()
-                        .iter()
-                        .filter_map(|event| match event {
-                            GameEvent::Discarded { instance_id, .. } => Some(instance_id.clone()),
-                            _ => None,
-                        })
-                        .collect()
+                    collect_events!(s.last_events(), GameEvent::Discarded { instance_id, .. } => instance_id.clone())
                 };
                 assert_eq!(ids(&first), ids(&second));
             }

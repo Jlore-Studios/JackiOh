@@ -35,7 +35,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const UNIT: &str = "stand-in (1) 2/3";
 
     fn game(seed: &str, radiant: bool) -> Scenario {

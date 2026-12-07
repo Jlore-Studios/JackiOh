@@ -52,7 +52,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const SHELL: &str = "classicplus-012-5";
     const MENACE: &str = "core-019"; // Midrange Menace
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";

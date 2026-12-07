@@ -62,7 +62,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const GOLIATH: &str = super::ID;
     // p1's hand, (1) to (5).
     const ONE: &str = "core-008";

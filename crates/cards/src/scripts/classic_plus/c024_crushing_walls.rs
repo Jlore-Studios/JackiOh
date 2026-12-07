@@ -49,8 +49,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const WALLS: &str = "classicplus-024";
     const BODY: &str = "stand-in (1) 4/4 R12/12";
     const ROCK: &str = "core-066"; // The Rock
@@ -108,7 +106,6 @@ mod tests {
             backrow: backrow.to_vec(),
         }
     }
-
 
     mod c_n24_crushing_walls {
         use super::*;

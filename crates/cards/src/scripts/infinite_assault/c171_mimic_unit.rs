@@ -28,7 +28,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const TAUNT_UNIT: &str = "core-019"; // Midrange Menace: Taunt
 
     fn board(radiant: bool, enemy_field: Value) -> Scenario {

@@ -59,8 +59,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const MELT: &str = "classic-011";
     const MENACE: &str = "core-019"; // Midrange Menace
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
@@ -72,7 +70,6 @@ mod tests {
     fn open(s: &Scenario) -> PendingChoice {
         must(s.state().pending.clone(), "open prompt")
     }
-
 
     fn melt(radiant_face: bool, their_hand: Value) -> Scenario {
         scenario(json!({

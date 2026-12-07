@@ -38,12 +38,10 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const BONE_STORM: &str = "classicplus-036-1";
     const SOLARIUS: &str = "classicplus-038";
     const MENACE: &str = "core-019"; // Midrange Menace
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // keeps p1's turns alive.
-
 
     fn storm(radiant: bool) -> Value {
         json!({ "def": BONE_STORM, "radiant": radiant })

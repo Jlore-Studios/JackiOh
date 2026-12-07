@@ -78,7 +78,6 @@ mod tests {
     use jackioh_engine::play_choices::{legal_tribute_sets, tribute_cost_of};
     use crate::testing::*;
 
-
     const VANILLA: &str = "stand-in (0) 1/1";
     const OVERLOAD: i32 = 2;
     const POOL: [&str; 5] = ["stinkyscapeplus-114", "stinkyscapeplus-119", "stinkyscapeplus-123", "stinkyscapeplus-125", "stinkyscapeplus-127"];

@@ -63,7 +63,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const THREE: &str = "stand-in (3) Spell";
     const TWO: &str = "stand-in (2) Spell";
     const ONE: &str = "stand-in (1) Spell";

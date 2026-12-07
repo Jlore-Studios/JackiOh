@@ -104,8 +104,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const DISRUPTOR: &str = "meditative-001";
     const BOOK_OF_PAIN: &str = "classicplus-056"; // Book of Pain
     const DEVILS_PACT: &str = "classic-023"; // Devil's Pact

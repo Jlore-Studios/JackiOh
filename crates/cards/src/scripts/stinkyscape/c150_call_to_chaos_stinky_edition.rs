@@ -39,8 +39,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     /// The shipped Call to Chaos pool (R380, R1420); the Training Grounds #39 joins it (R2200004).
     const SHIPPED_EDITIONS: [&str; 6] = [
         "core-095",

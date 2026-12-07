@@ -20,8 +20,6 @@ mod tests {
     use jackioh_engine::prelude::dormant_starship_of;
     use crate::testing::*;
 
-
-
     /// Core #19 Midrange Menace, a 9/9 Taunt.
     const MENACE: &str = "core-019";
     const VANILLA: &str = "core-008";

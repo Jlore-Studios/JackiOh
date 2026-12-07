@@ -37,8 +37,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const FAN: &str = "traininggrounds-010";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
     const SHIELDED: &str = "classic-089"; // Paul Allen's Ghost: Divine Shield

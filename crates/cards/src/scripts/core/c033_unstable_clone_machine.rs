@@ -137,7 +137,6 @@ pub fn script_v0_6_4c() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     fn scn(opts: Value) -> Scenario {
         scenario(opts)
     }

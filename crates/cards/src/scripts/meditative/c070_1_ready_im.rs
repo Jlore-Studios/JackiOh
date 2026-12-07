@@ -15,7 +15,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const READY: &str = "meditative-070-1";
     const MENACE: &str = "core-019";
 

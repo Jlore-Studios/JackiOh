@@ -70,7 +70,6 @@ mod tests {
     use jackioh_engine::subsystems::activate::activate_actions_for;
     use crate::testing::*;
 
-
     const HIT_JOB: &str = "core-016"; // Hit Job
     /// Worth 6: a Sheep Token counts 2 (§3.2).
     const SHEEP: &str = "core-t-sheep";

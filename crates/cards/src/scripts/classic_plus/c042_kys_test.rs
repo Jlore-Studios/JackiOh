@@ -44,12 +44,10 @@ mod tests {
     use crate::ky_test_bank::{KY_TEST_BANK, KY_TEST_BANK_V0_5_2};
     use jackioh_engine::subsystems::ky_test::KyTestProblem;
 
-
     const TEST: &str = "classicplus-042";
     const GIFT: &str = "classicplus-042-1";
     const COIN: &str = "core-t-coin";
     const CONJURE_KY: &str = "core-057";
-
 
     fn difficulty_of(name: &str) -> KyTestDifficulty {
         match name {

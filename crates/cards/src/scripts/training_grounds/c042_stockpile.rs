@@ -31,7 +31,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     /// Nine simple cards, enough to fill a hand to the cap next to the Stockpile being played.
     const NINE_FILLERS: [&str; 9] = [
         "core-001", "core-002", "core-003", "core-004", "core-008", "core-011", "core-012", "core-015", "core-020",

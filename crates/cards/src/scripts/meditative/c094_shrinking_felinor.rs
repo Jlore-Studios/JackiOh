@@ -84,7 +84,6 @@ mod tests {
     use jackioh_engine::layers::keywords_of;
     use crate::testing::*;
 
-
     const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
 
     fn game(field: Value, hits: usize) -> Scenario {

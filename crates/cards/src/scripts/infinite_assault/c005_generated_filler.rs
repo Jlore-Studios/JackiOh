@@ -43,7 +43,6 @@ mod tests {
     use jackioh_engine::catalog::def_of;
     use crate::testing::*;
 
-
     fn added(radiant: bool, seed: &str) -> (Scenario, Vec<CardInstance>) {
         let mut s = scenario(json!({ "seed": seed, "p1": { "hand": [{ "def": ID, "radiant": radiant }] } }));
         s.play(ID, json!({}));

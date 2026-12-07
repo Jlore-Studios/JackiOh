@@ -34,19 +34,11 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const BOMB: &str = "meditative-030-1";
     const MOON: &str = "classicplus-022"; // Blood Moon: a heal on its controller's enemy becomes Pierce damage.
 
     fn healed(s: &Scenario, target: &str) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Healed { target_id, amount, .. } if target_id == target => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Healed { target_id, amount, .. } if target_id == target => *amount)
     }
 
     fn bombed_top(radiant_face: bool) -> Scenario {

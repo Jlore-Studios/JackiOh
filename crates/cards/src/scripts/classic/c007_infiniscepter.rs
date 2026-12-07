@@ -120,7 +120,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const SCEPTER: &str = "classic-007";
     const STOCKPILE: &str = "core-005"; // Stockpile
     const CALL: &str = "core-069"; // Call to Arms
@@ -134,9 +133,6 @@ mod tests {
     const TUTOR: &str = "core-051"; // KY's Private Tutor: opens a type prompt as it resolves
     const EXPERIMENT: &str = "core-085"; // Unlicensed Experimentation: fuses
     const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
-
-
-
 
     fn setup(p1: Value, radiant_face: bool, p2: Value) -> Scenario {
         scenario(json!({

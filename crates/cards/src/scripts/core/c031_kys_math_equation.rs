@@ -164,8 +164,6 @@ mod tests {
     use super::script;
     use crate::testing::*;
 
-
-
     #[derive(Clone, Copy, Default)]
     struct BoardOptions {
         times_played: Option<i32>,

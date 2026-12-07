@@ -73,7 +73,6 @@ mod tests {
     use jackioh_engine::damage::spell_damage_of;
     use crate::testing::*;
 
-
     const TRUE_STRIKE: &str = "core-044";
     const SOLARIUS: &str = "classicplus-038";
     const ECHOES: &str = "core-040";
@@ -156,14 +155,7 @@ mod tests {
         );
         s.end_turn();
         s.play(FILLER, json!({ "zone": 2 }));
-        let hits: Vec<i32> = s
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { amount, .. } => Some(*amount),
-                _ => None,
-            })
-            .collect();
+        let hits: Vec<i32> = collect_events!(s.events(), GameEvent::Damage { amount, .. } => *amount);
         assert_eq!(hits, vec![4]);
     }
 
@@ -219,14 +211,7 @@ mod tests {
     }
 
     fn added(s: &Scenario) -> Vec<CardInstance> {
-        let ids: Vec<String> = s
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::AddedToHand { player: PlayerId::P1, instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let ids: Vec<String> = collect_events!(s.events(), GameEvent::AddedToHand { player: PlayerId::P1, instance_id, .. } => instance_id.clone());
         ids.iter().map(|id| s.card(id.as_str()).clone()).collect()
     }
 

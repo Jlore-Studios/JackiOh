@@ -49,14 +49,12 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const DEVOUR: &str = "classicplus-012-1";
     const MENACE: &str = "core-019"; // Midrange Menace
     const ROCK: &str = "core-066"; // The Rock
     const SOLARIUS: &str = "classicplus-038"; // Solarius
     const ANIME_ARMOR: &str = "classicplus-011"; // Anime Armor
     const BLOOD_MOON: &str = "classicplus-022"; // Blood Moon
-
 
     fn devour(radiant: bool, p1: Value, p2: Value) -> Scenario {
         scenario(json!({
@@ -66,13 +64,7 @@ mod tests {
     }
 
     fn hits_on(s: &Scenario, target_id: &str) -> Vec<Option<String>> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { source_id, target_id: hit, .. } if hit == target_id => Some(source_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { source_id, target_id: hit, .. } if hit == target_id => source_id.clone())
     }
 
     mod base {

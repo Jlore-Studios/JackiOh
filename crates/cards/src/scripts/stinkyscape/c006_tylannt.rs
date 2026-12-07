@@ -46,8 +46,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
     const CALL_TO_ARMS: &str = "core-069"; // Call to Arms

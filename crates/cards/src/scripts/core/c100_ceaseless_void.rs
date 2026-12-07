@@ -58,8 +58,6 @@ mod tests {
     use jackioh_engine::state::find_instance_mut;
     use crate::testing::*;
 
-
-
     const VOID: &str = "core-100"; // Ceaseless Void: Mythic, plus Charge
     const PRINTED: i32 = 100;
 
@@ -184,7 +182,6 @@ mod tests {
         keys
     }
 
-
     mod n100_ceaseless_void_the_card {
         use super::*;
 
@@ -217,7 +214,6 @@ mod tests {
             s.expect_stats(&radiant_void, json!({ "attack": 20, "health": 20, "maxHealth": 20 }));
         }
     }
-
 
     mod n100_ceaseless_void_the_cost_r55_r65 {
         use super::*;
@@ -378,7 +374,6 @@ mod tests {
         }
     }
 
-
     mod n100_ceaseless_void_the_cry_exiles_every_other_permanent {
         use super::*;
 
@@ -484,7 +479,6 @@ mod tests {
             assert_eq!(s.events_of(GameEventType::Exiled).len(), 5);
         }
     }
-
 
     mod n100_ceaseless_void_radiant_plus_charge {
         use super::*;

@@ -33,7 +33,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const LAR: &str = "classicplus-076";
     const PING: &str = "classicplus-076-1";
     const MENACE: &str = "core-019"; // Midrange Menace
@@ -41,7 +40,6 @@ mod tests {
     const HIT_JOB: &str = "core-016"; // Hit Job
     const COLLATERAL: &str = "core-034"; // Collateral Damage
     const FLOOD: &str = "core-017"; // Flood
-
 
     fn pings(s: &Scenario) -> Vec<CardInstance> {
         (1..=5)
@@ -90,14 +88,7 @@ mod tests {
                 let mut s = scenario(json!({ "p1": { "hand": [HIT_JOB, FILLER], "field": [LAR] }, "p2": { "hand": [FILLER] } }));
                 let targets = pick::card(&s, LAR);
                 s.play(HIT_JOB, json!({ "targets": targets }));
-                let played: Vec<String> = s
-                    .last_events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::CardPlayed { def_id, .. } => Some(def_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let played: Vec<String> = collect_events!(s.last_events(), GameEvent::CardPlayed { def_id, .. } => def_id.clone());
                 assert_eq!(played, vec![HIT_JOB]);
             }
 

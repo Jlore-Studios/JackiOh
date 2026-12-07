@@ -38,8 +38,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const MUSHROOM: &str = "classicplus-020";
     const BODY: &str = "core-019"; // Midrange Menace
     const SMALL: &str = "core-012"; // Duplicating Felinors

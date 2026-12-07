@@ -35,8 +35,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const VXYL: &str = "stinkyscape-103";
     const NONO: &str = "stinkyscape-099";
     const GENN: &str = "stand-in (4) 14/14 R42/42";

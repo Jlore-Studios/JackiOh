@@ -68,8 +68,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const CRAWLER: &str = "classic-053";
     const SLIME: &str = "classic-027"; // Pestilent Slime
     const MENACE: &str = "core-019"; // Midrange Menace
@@ -79,7 +77,6 @@ mod tests {
     const FLOOD: &str = "core-017"; // Flood
     const ANCHOR: &str = "core-010"; // Rapid Replenish
     const X: &str = "core-020"; // Pointmaster
-
 
     fn lib(n: usize) -> Vec<&'static str> {
         (0..n).map(|_| X).collect()

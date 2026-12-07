@@ -179,8 +179,6 @@ pub fn script_v0_5_9f() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const UNLEASHED: &str = "meditative-049-1";
     const DATACENTERS: &str = "classicplus-078";
     const GLITCH: &str = "classic-018";

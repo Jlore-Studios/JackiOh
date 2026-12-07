@@ -87,7 +87,6 @@ mod tests {
     use super::script;
     use crate::testing::*;
 
-
     fn scn(opts: Value) -> Scenario {
         scenario(opts)
     }
@@ -235,14 +234,7 @@ mod tests {
             let mrow = s.card("core-086").clone();
             s.play(&mrow, json!({ "zone": 1 }));
 
-            let fired: Vec<String> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::TrapFired { def_id, .. } => Some(def_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let fired: Vec<String> = collect_events!(s.events(), GameEvent::TrapFired { def_id, .. } => def_id.clone());
             assert_eq!(fired, vec!["core-060".to_string()]);
             assert!(!transformed(s.events()));
             s.expect_in_zone(&mrow, "graveyard");

@@ -88,13 +88,7 @@ mod tests {
     }
 
     fn summoned_waraxes(s: &Scenario) -> Vec<(Row, i32)> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { def_id, row, lane, .. } if def_id == WARAXE => Some((*row, *lane)),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Summoned { def_id, row, lane, .. } if def_id == WARAXE => (*row, *lane))
     }
 
     fn awake_beside_a_dormant_one(radiant: bool) -> Scenario {

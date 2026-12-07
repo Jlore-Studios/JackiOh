@@ -53,8 +53,6 @@ mod tests {
     use jackioh_engine::play_choices::tribute_cost_of;
     use crate::testing::*;
 
-
-
     const RARE: [&str; 3] = ["stinkyscapeplus-008", "stinkyscapeplus-143", "stinkyscapeplus-146"];
     const EPIC: [&str; 3] = ["stinkyscapeplus-009", "stinkyscapeplus-144", "stinkyscapeplus-147"];
 

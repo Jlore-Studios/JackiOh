@@ -31,8 +31,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const FILLER: &str = "core-008";
     const CALL_TO_ARMS: &str = "core-069";
 

@@ -45,7 +45,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const WEAK: &str = "stand-in (1) 2/2";
     const STRONG: &str = "stand-in (4) 10/10";
 

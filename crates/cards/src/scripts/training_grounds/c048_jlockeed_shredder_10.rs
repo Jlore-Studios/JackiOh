@@ -26,15 +26,8 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     fn hits(s: &Scenario) -> Vec<(String, i32)> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } => Some((target_id.clone(), *amount)),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Damage { target_id, amount, .. } => (target_id.clone(), *amount))
     }
 
     fn shredder_board(radiant: bool) -> Scenario {

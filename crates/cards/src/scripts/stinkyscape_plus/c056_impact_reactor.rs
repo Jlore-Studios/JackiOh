@@ -88,8 +88,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const DEAR: &str = "core-025";
 
     fn reactor_board(seed: &str, radiant: bool) -> Scenario {

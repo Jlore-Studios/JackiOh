@@ -54,8 +54,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     /// What the opponent draws.
     const THEIR_DRAW: &str = "stand-in (3) 9/9";
     /// What p1 draws.

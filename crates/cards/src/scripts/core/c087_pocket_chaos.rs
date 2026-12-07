@@ -77,8 +77,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const CHAOS: &str = "core-087";
 
     // Inert fixtures: their only text is a Cry, which `field` never fires; Sheepish ignores Spells.
@@ -88,10 +86,7 @@ mod tests {
     const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
     const MANA_WELL: &str = "core-006"; // Mana Well: start-of-turn only
 
-    // §2.5: one always-playable card per hand keeps a scenario on the turn it started on.
-
     const SEED: &str = "chaos-87";
-
 
     fn gifts_in(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
         s.hand(Some(player))

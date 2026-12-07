@@ -63,8 +63,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const KEEPER: &str = "stand-in (0) 1/1"; // a play always open, so no turn ends by itself
 
     fn played(radiant: bool, seed: &str) -> Scenario {

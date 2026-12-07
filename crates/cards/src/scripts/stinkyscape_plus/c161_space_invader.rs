@@ -27,8 +27,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     fn board(radiant: bool, others: usize) -> Scenario {
         let mut field = vec![json!({ "def": ID, "radiant": radiant })];
         field.extend((0..others).map(|_| json!(VANILLA)));

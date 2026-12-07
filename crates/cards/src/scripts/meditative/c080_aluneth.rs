@@ -81,7 +81,6 @@ mod tests {
     use jackioh_engine::effects::{TuneDirection, applicable_changes, transform};
     use crate::testing::*;
 
-
     const VANILLA: &str = "core-008";
     const MENACE: &str = "core-019"; // Midrange Menace
     const FILLER: &str = "core-016";

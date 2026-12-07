@@ -52,8 +52,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     /// The Call to Chaos pool of the sets that ship (R380, R1420, R2200004), this edition among them.
     const SHIPPED_EDITIONS: [&str; 8] = [
         "core-095",

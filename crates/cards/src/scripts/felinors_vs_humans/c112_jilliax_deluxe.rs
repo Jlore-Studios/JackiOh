@@ -211,8 +211,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const RECURSION: &str = "felinorsvshumans-112-1";
     const DURABILITY: &str = "felinorsvshumans-112-2";
     const HAYWIRE: &str = "felinorsvshumans-112-3";

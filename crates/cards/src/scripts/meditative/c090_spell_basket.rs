@@ -46,7 +46,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const FILLER: &str = "core-016";
 
     fn holding(seed: &str, radiant: bool, others: usize) -> Scenario {

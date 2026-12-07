@@ -64,7 +64,6 @@ mod tests {
     use crate::testing::*;
     use std::collections::BTreeSet;
 
-
     const CHALICE: &str = "classic-087";
     const BRINGER: &str = "classic-076"; // Plague Bringer
     const MENACE: &str = "core-019"; // Midrange Menace
@@ -75,8 +74,6 @@ mod tests {
     const COLLATERAL: &str = "core-034"; // Collateral Damage
     const ANCHOR: &str = "core-010"; // Rapid Replenish
     const X: &str = "core-019"; // Midrange Menace: library filler
-
-
 
     fn lib(n: usize) -> Vec<&'static str> {
         vec![X; n]
@@ -89,13 +86,7 @@ mod tests {
     }
 
     fn countered(events: &[GameEvent]) -> Vec<String> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Countered { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Countered { instance_id, .. } => instance_id.clone())
     }
 
     fn in_hand(s: &Scenario, player: PlayerId, def_id: &str) -> CardInstance {

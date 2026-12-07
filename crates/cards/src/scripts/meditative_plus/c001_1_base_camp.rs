@@ -39,7 +39,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     fn camp(seed: &str, radiant: bool, p1: Value, p2_hand: Value) -> Scenario {
         crate::register_all();
         let mut p1 = p1;

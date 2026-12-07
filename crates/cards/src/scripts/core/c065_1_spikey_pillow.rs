@@ -51,8 +51,6 @@ pub fn script_v0_5_9f() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const PILLOW: &str = "core-065-1"; // Spikey Pillow: Token
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const FELINOR: &str = "core-t-felinor"; // Felinor Token: the floor case

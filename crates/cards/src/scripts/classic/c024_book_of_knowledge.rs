@@ -48,8 +48,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const BOOK: &str = "classic-024";
     const PALANTIR: &str = "classic-004"; // Palantir
     const VIRUS: &str = "core-090-1"; // Super-Virus

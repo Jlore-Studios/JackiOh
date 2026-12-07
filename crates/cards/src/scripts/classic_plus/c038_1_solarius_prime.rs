@@ -39,14 +39,12 @@ mod tests {
 
     use crate::testing::*;
 
-
     const PRIME: &str = "classicplus-038-1";
     const MENACE: &str = "core-019";
 
     fn seeds() -> Vec<String> {
         (1..=12).map(|i| format!("prime-{i}")).collect()
     }
-
 
     /// Whether a cast ended the game, stopping the chain and showing every hand. Which seeds end it moves with
     /// every card joining the pool (#848); `a_game_that_ends_midway…` tests those.

@@ -159,8 +159,6 @@ mod tests {
     use super::{script, script_v0_5_11o};
     use crate::testing::*;
 
-
-
     const MASK: &str = "core-065"; // Masochism Mask: a Field Spell, Quickdraw
     const PILLOW: &str = "core-065-1"; // Spikey Pillow: #65.1, the token the third option summons
     const MENACE: &str = "core-019"; // Midrange Menace: library filler: the top card, so the start-of-turn draw is known

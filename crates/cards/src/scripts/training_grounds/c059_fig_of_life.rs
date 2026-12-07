@@ -39,7 +39,6 @@ mod tests {
     use super::{ID, script};
     use crate::testing::*;
 
-
     fn def() -> CardDef {
         crate::register_all();
         crate::card_def(ID)

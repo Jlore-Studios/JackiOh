@@ -52,7 +52,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const SPELL: &str = "stand-in (0) Spell";
     const FILLER: &str = "stand-in (0) Spell";
 

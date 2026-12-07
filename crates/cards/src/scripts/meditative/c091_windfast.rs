@@ -40,8 +40,6 @@ mod tests {
 
     use crate::testing::*;
 
-
-
     const WINDFAST: &str = "meditative-091";
     const UNIT: &str = "core-011"; // Tempo Timmy: A plain Unit for the hand.
     const OTHER: &str = "stand-in (4) 14/14 R42/42"; // so two different Units can be held

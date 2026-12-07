@@ -26,8 +26,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const HORIZON: &str = "stinkyscape-004-3";
 
     fn board(hand: Value) -> Scenario {

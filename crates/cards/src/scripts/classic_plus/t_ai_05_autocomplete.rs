@@ -58,7 +58,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const AUTOCOMPLETE: &str = "classicplus-t-ai-05";
     const TAX: &str = "classicplus-t-ai-07"; // Alignment Tax
     const MENACE: &str = "core-019"; // Midrange Menace
@@ -69,8 +68,6 @@ mod tests {
     const HIT_JOB: &str = "core-016"; // Hit Job
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // p1's library: never a card under test
     const REFUSAL: &str = "classicplus-t-ai-09"; // Refusal
-
-
 
     fn after_their_turn(plays: &[(&str, Option<i32>)], p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         let mut s = scenario(json!({

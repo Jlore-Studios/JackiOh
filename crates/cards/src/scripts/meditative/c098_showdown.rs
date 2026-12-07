@@ -164,8 +164,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const SHOWDOWN: &str = "meditative-098";
     const BOOK: &str = "classicplus-071";
     const VANILLA: &str = "core-008"; // Mr. Vanilla: Human

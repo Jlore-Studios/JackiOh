@@ -35,7 +35,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const MONKEY: &str = "classic-077";
     const STOCKPILE: &str = "core-005"; // Stockpile
     const ECLIPSE: &str = "core-035"; // Lunar Eclipse
@@ -49,13 +48,10 @@ mod tests {
     const FILLER: &str = "core-010"; // Rapid Replenish
     const SECOND_WIND: &str = "classic-028"; // Second Wind
 
-
     fn def() -> CardDef {
         crate::register_all();
         crate::card_def(ID)
     }
-
-
 
     /// The cost a player's own view gives a card in their hand (R65).
     fn hand_cost(s: &Scenario, player: PlayerId, def_id: &str) -> Option<i64> {

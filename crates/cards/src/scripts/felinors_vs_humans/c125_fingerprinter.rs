@@ -59,7 +59,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const UNIT: &str = "core-019";
     const SPELL: &str = "core-016";
 

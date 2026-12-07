@@ -51,7 +51,6 @@ mod tests {
 
     use super::ID;
 
-
     fn awakened(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,

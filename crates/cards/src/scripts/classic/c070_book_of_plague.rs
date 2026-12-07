@@ -59,7 +59,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const BOOK: &str = "classic-070";
     const CRAWLER: &str = "classic-053"; // Plague Crawler
     const SLIME: &str = "classic-027"; // Pestilent Slime
@@ -70,8 +69,6 @@ mod tests {
     const MANA_WELL: &str = "core-006"; // Mana Well
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5).
     const X: &str = "core-020"; // Pointmaster: library filler
-
-
 
     fn lib(n: usize) -> Vec<&'static str> {
         vec![X; n]
@@ -89,13 +86,7 @@ mod tests {
     }
 
     fn placements(s: &Scenario) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CounterChanged { placed: Some(placed), .. } => Some(*placed),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::CounterChanged { placed: Some(placed), .. } => *placed)
     }
 
     fn draws_by(events: &[GameEvent], player: PlayerId) -> usize {

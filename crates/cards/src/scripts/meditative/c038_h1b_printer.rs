@@ -42,8 +42,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const PRINTER: &str = "meditative-038";
 
     fn standing(seed: &str, radiant_face: bool) -> Scenario {
@@ -69,13 +67,7 @@ mod tests {
         s.start_turn();
         let events = &s.events()[mark..];
         // The turn draw arrives too: it is the one with a `drawn` event.
-        let drawn: Vec<&String> = events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Drawn { instance_id, .. } => Some(instance_id),
-                _ => None,
-            })
-            .collect();
+        let drawn: Vec<&String> = collect_events!(events, GameEvent::Drawn { instance_id, .. } => instance_id);
         events
             .iter()
             .filter_map(|event| match event {

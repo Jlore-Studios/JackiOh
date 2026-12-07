@@ -54,8 +54,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const GAME: &str = "meditative-020";
     const FIENDER: &str = "core-092"; // Felinor Fiender
 

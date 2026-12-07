@@ -32,7 +32,6 @@ mod tests {
 
     use super::ID;
 
-
     /// Dragon's Bane on p1's side, the enemy side empty, the enemy hero with `armor`.
     fn standing(radiant: bool, armor: i32) -> Scenario {
         scenario(json!({

@@ -42,8 +42,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const INJECTION: &str = "core-090";
     const VIRUS: &str = "core-090-1";
 
@@ -79,20 +77,12 @@ mod tests {
     }
 
     fn damage_to(s: &Scenario, target: &str) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } if target_id == target => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { target_id, amount, .. } if target_id == target => *amount)
     }
 
     fn type_of(event: &GameEvent) -> String {
         event.event_type().to_string()
     }
-
-
 
     fn library_of(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
         s.state().players[player].library.clone()

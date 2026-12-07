@@ -61,8 +61,6 @@ mod tests {
     use crate::testing::*;
     use jackioh_engine::zones::is_empty;
 
-
-
     fn drilling(radiant: bool, seed: &str, hand: usize) -> Scenario {
         weapon_board(
             seed,

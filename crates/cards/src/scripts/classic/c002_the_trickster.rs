@@ -40,8 +40,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const TRICKSTER: &str = "classic-002";
     const TWO_TRAP: &str = "classic-052"; // Final Gambit: a Trap that answers nothing these tests do
     const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
@@ -50,7 +48,6 @@ mod tests {
     const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const WARDRUM: &str = "classicplus-037"; // Wardrum: casts a copy of a Trap played this turn
-
 
     fn cost_of(s: &Scenario, card: &str) -> i32 {
         effective_cost(s.state(), s.card(card), Default::default())

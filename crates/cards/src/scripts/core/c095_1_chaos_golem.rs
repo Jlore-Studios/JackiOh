@@ -20,8 +20,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const GOLEM: &str = "core-095-1"; // Chaos Golem: Unit token
     const POSTDOC: &str = "core-061";
     const FAUCI: &str = "core-091";

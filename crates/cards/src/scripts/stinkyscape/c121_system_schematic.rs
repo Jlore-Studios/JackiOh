@@ -47,8 +47,6 @@ mod tests {
     use crate::testing::*;
     use jackioh_engine::{is_tradable, trades_left};
 
-
-
     const SCHEMATIC: &str = "stinkyscape-121";
 
     const SYSTEMS: [(&str, &str); 4] = [

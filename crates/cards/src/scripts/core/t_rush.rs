@@ -21,8 +21,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const SEED: &str = "t-rush";
 
     fn is_empty_script(script: &Script) -> bool {

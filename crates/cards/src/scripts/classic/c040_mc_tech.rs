@@ -85,7 +85,6 @@ pub fn script_v0_6_9j() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const TECH: &str = "classic-040";
     const MENACE: &str = "core-019"; // Midrange Menace
     const TEMPO: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
@@ -98,7 +97,6 @@ mod tests {
     const HONEYPOT: &str = "core-060";
     const ANCHOR: &str = "core-010";
     const DOME: &str = "stinkyscapeplus-063"; // Overdrive Dome
-
 
     fn face_down_traps() -> Value {
         Value::Array([PAWN, BREAD, STIMMY, UNLICENSED, HONEYPOT].iter().map(|d| json!({ "def": d, "faceUp": false })).collect())

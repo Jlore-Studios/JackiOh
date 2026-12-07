@@ -65,7 +65,6 @@ mod tests {
     mod the_rock {
         use super::*;
 
-
         #[test]
         fn s8_3_the_script_carries_only_the_tribute_cost_both_keywords_are_catalog_data_s10_4_layer_1() {
             crate::register_all();

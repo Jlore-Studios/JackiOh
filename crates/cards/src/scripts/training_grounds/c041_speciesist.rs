@@ -41,7 +41,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     mod n2_speciesist {
         use super::*;
 

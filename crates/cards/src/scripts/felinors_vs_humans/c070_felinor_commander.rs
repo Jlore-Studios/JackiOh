@@ -57,7 +57,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const FELINOR: &str = "core-t-felinor"; // Felinor Token: no text
     const HUMAN: &str = "core-008"; // Mr. Vanilla: no Felinor
 

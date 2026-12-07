@@ -75,8 +75,6 @@ mod tests {
     use super::{ID, TIERS, script};
     use crate::testing::*;
 
-
-
     const THEORY: &str = "stinkyscape-044";
     const CORE_II: &str = "stinkyscape-028";
     const CORE_III: &str = "stinkyscape-029";

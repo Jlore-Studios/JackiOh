@@ -162,8 +162,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const SHADOWSTEP: &str = "classic-014";
     const BIG_FELINOR: &str = "core-043"; // Big Felinor
     const MIND_CONTROL: &str = "core-049"; // Snom Bunny Mind Control
@@ -227,19 +225,12 @@ mod tests {
         (1..=5).map(|lane| s.unit(P1, lane).map(|card| card.def_id)).collect()
     }
 
-
     fn backrow_def(s: &Scenario, player: PlayerId, lane: i32) -> Option<String> {
         s.backrow(player, lane).map(|card| card.def_id)
     }
 
     fn burned_ids(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Burned { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Burned { instance_id, .. } => instance_id.clone())
     }
 
     #[test]

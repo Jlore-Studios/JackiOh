@@ -39,7 +39,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     /// A target no sweep brings down, and one whose Armor would stop a lot of it.
     const TOUGH: &str = "stand-in (1) 0/60";
     const ARMORED: &str = "stand-in (1) 0/60 Armor 4";

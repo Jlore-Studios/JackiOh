@@ -33,8 +33,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const EARS: &str = "meditative-067";
     /// Unit with no hooks: the Equip host.
     const VANILLA: &str = "core-008";

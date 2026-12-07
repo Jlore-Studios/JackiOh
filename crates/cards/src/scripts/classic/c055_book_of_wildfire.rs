@@ -34,7 +34,6 @@ mod tests {
 
     use std::collections::BTreeSet;
 
-
     const WILDFIRE: &str = "classic-055";
     const MENACE: &str = "core-019"; // Midrange Menace
     const DEFENDER: &str = "core-003"; // Right-house defender
@@ -43,12 +42,10 @@ mod tests {
     const PALANTIR: &str = "classic-004"; // Palantir
     const BOOK_OF_FLAME: &str = "classic-016";
 
-
     fn round_trip(state: &GameState) -> GameState {
         let text = serde_json::to_string(state).expect("the state serializes");
         serde_json::from_str(&text).expect("the state parses back")
     }
-
 
     fn hero(player: &str) -> Value {
         json!({ "pick": "hero", "player": player })

@@ -173,7 +173,6 @@ mod tests {
         }
     }
 
-
     const MENACE: &str = "core-019"; // Midrange Menace
 
     fn board(seed: &str, radiant: bool) -> Scenario {

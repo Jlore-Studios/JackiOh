@@ -46,7 +46,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const FROST: &str = "stinkyscape-175";
 
     mod base {

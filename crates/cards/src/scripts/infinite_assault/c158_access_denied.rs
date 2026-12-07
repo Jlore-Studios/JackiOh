@@ -63,7 +63,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const DENIED: &str = "infiniteassault-158";
     const VANILLA: &str = "stand-in (1) 4/4";
     const MENACE: &str = "core-019";

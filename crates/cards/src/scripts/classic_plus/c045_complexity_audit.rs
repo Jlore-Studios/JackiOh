@@ -110,7 +110,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const AUDIT: &str = "classicplus-045";
     const LOW: &str = "core-008"; // Mr. Vanilla
     const HIGH: &str = "core-022"; // Carnivorous Cube
@@ -140,7 +139,6 @@ mod tests {
         }
         panic!("no two Units sum to {target} lines");
     }
-
 
     fn audit(radiant: bool, p1: Value, p2: Value) -> Scenario {
         scenario(json!({
@@ -178,7 +176,6 @@ mod tests {
             HandView::Count { .. } => None,
         }
     }
-
 
     fn def_at(s: &Scenario, seat: PlayerId, lane: i32) -> Option<String> {
         s.unit(seat, lane).map(|unit| unit.def_id)

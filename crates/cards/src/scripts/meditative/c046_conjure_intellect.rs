@@ -47,8 +47,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const INTELLECT: &str = "meditative-046";
 
     fn pool_ids(args: Value) -> Vec<String> {

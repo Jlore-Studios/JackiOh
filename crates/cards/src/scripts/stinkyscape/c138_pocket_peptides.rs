@@ -228,14 +228,7 @@ mod tests {
             assert!(fired(&s));
             // Three Radiant casts (Lucky 1: each coin rolls twice, R1440), one at each Unit.
             assert_eq!(peptides_cast(&s), vec![true; 3]);
-            let aimed: Vec<Vec<String>> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::CardAnnounced { def_id, targets, .. } if def_id == CN_PEPTIDES => Some(targets.clone()),
-                    _ => None,
-                })
-                .collect();
+            let aimed: Vec<Vec<String>> = collect_events!(s.last_events(), GameEvent::CardAnnounced { def_id, targets, .. } if def_id == CN_PEPTIDES => targets.clone());
             assert_eq!(aimed, lanes);
             assert!(s.state().pending.is_none());
         }

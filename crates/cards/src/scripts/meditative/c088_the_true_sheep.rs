@@ -78,7 +78,6 @@ mod tests {
     use super::{ID, OFFERED};
     use crate::testing::*;
 
-
     const FILLER: &str = "core-016";
     const MAX: &str = "classic-080"; // BOOM! Big Max: Tribute 3
 
@@ -89,7 +88,6 @@ mod tests {
             "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
         }))
     }
-
 
     /// The registered script's static flags for one face.
     fn flags(face: &Script) -> StaticFlags {

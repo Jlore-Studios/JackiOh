@@ -38,8 +38,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     const CARDS: usize = 3;
     const RADIANT_CARDS: usize = 4;
 

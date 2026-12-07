@@ -37,8 +37,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const SEANCE: &str = "traininggrounds-037";
     const WEAPONS: &str = "core-014"; // Jlockeed's Weapons: a Field Spell
     const TRAP: &str = "core-041"; // Sheepish: a Trap

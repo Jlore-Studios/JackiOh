@@ -67,7 +67,6 @@ mod tests {
     };
     use crate::testing::*;
 
-
     const JAMMED: &str = "core-036";
 
     /// Neither side's turn ends by itself (R82).
@@ -120,13 +119,7 @@ mod tests {
     }
 
     fn traveled(events: &[GameEvent]) -> Vec<(PlayerId, i32, StarscapeReward)> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::StarscapeTravelled { player, node, reward } => Some((*player, *node, *reward)),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::StarscapeTravelled { player, node, reward } => (*player, *node, *reward))
     }
 
     fn activations(s: &Scenario) -> Vec<(String, bool)> {

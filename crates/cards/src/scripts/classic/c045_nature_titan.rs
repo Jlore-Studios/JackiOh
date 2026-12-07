@@ -46,8 +46,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const TITAN: &str = "classic-045";
     const MENACE: &str = "core-019"; // Midrange Menace
     const SHEEP: &str = "core-t-sheep"; // Sheep Token: worth 2 Tributes

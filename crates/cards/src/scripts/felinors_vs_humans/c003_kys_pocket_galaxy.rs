@@ -54,7 +54,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const DEAR: &str = "stand-in (5) 5/5";
     const CHEAP: &str = "stand-in (0) Spell";
     const STACK: &str = "felinorsvshumans-016-1"; // Travertine Stack: played only at a lowered price

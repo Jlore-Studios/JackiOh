@@ -17,7 +17,6 @@ mod tests {
     use super::{ID, script};
     use crate::testing::*;
 
-
     const WRONG: &str = "classicplus-006";
     const MENACE: &str = "core-019";
     const VANILLA: &str = "core-008";

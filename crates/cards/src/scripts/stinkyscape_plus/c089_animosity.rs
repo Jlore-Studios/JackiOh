@@ -40,8 +40,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     fn game(seed: &str, radiant: bool) -> Scenario {
         scenario(json!({
             "seed": seed,

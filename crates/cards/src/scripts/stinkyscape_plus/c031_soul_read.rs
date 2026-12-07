@@ -65,8 +65,6 @@ mod tests {
     use jackioh_engine::subsystems::ai_policy::policy_actions;
     use crate::testing::*;
 
-
-
     const PLAIN: &str = "stand-in (1) 1/1";
     const RANGER: &str = "stand-in (2) 2/2";
 

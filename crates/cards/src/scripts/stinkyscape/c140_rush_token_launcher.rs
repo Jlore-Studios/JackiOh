@@ -110,7 +110,6 @@ mod tests {
     use jackioh_engine::subsystems::activate::activate_actions_for;
     use crate::testing::*;
 
-
     const MENACE: &str = "core-019"; // Midrange Menace
 
     const TOKEN_ATTACK: i32 = 3;

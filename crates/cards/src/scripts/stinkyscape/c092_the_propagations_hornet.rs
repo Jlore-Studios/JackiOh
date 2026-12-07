@@ -51,13 +51,7 @@ mod tests {
     }
 
     fn copies(s: &Scenario) -> Vec<CardInstance> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { instance_id, def_id, .. } if def_id == ID => Some(s.card(instance_id).clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Summoned { instance_id, def_id, .. } if def_id == ID => s.card(instance_id).clone())
     }
 
     mod base {

@@ -47,7 +47,6 @@ mod tests {
         "classicplus-065-5",
     ];
 
-
     fn is_grape(id: &str) -> bool {
         GRAPES.contains(&id)
     }

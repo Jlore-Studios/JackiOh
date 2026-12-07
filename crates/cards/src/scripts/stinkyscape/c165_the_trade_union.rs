@@ -35,8 +35,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const PRESTIGE: &str = "meditative-053"; // Prestige: Prints Tradable
 
     fn unionised(seed: &str, radiant: bool) -> Scenario {

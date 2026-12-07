@@ -63,7 +63,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const STOCKPILE: &str = "core-005";
     const WALL: &str = "stand-in (1) 1/5";
 

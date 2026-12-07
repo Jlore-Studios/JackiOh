@@ -32,7 +32,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     /// "Add 2 Crawlers", declared as `crawlers`.
     const CRAWLERS: usize = 2;
 

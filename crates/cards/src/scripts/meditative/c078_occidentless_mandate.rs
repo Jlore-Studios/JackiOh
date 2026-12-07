@@ -84,7 +84,6 @@ mod tests {
     use super::{ID, script_v0_6_5b, script_v0_6_6h};
     use crate::testing::*;
 
-
     const VANILLA: &str = "core-008"; // Mr. Vanilla: Human
     const WALL: &str = "classic-041"; // State of the Game: Indestructible
     const SHEEPISH: &str = "core-041"; // Sheepish: a Trap, set face-down

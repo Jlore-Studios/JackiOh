@@ -49,8 +49,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const PRIME: &str = "classicplus-046-1";
     const DUPE: &str = "core-012"; // Duplicating Felinors
     const FLOOD: &str = "core-017"; // Flood
@@ -82,7 +80,6 @@ mod tests {
         (1..=5).map(|lane| s.unit(P1, lane).map(|unit| unit.def_id)).collect()
     }
 
-
     mod base {
         use super::*;
 
@@ -95,14 +92,7 @@ mod tests {
                 lanes(&s),
                 [PRIME, VANILLA, PRIME, PRIME, PRIME].map(|id| Some(id.to_string()))
             );
-            let summons: Vec<i32> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Summoned { lane, .. } => Some(*lane),
-                    _ => None,
-                })
-                .collect();
+            let summons: Vec<i32> = collect_events!(s.last_events(), GameEvent::Summoned { lane, .. } => *lane);
             assert_eq!(summons, [4, 1, 3, 5]); // the played Prime, then its copies
         }
 

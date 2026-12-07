@@ -34,7 +34,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const UNIT: &str = "stand-in (1) 2/2";
 
     fn lifted(radiant: bool, created: bool) -> (Scenario, [CardInstance; 3], CardInstance) {

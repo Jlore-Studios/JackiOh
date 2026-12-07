@@ -38,22 +38,13 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const BOOK: &str = "classic-003";
     const MENACE: &str = "core-019"; // Midrange Menace
     // Tommy Tempo: a Radiant Taunt grown big by `statsOverride`, without Immutable (R4353001).
     const TEMPO: &str = "classicplus-026";
 
-
     fn healed_amounts(s: &Scenario) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Healed { amount, .. } => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Healed { amount, .. } => *amount)
     }
 
     mod c_n3_book_of_heal {

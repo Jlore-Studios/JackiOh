@@ -50,7 +50,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const SPELL: &str = "stand-in (0) Spell";
 
     /// p2's turn, p1's Kill Switch face-down, p2 holding six textless Spells.

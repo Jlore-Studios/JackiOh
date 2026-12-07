@@ -44,7 +44,6 @@ mod tests {
     use super::{FELINOR_TOKEN, ID};
     use crate::testing::*;
 
-
     const WALL: &str = "stand-in (1) 1/5";
 
     fn board(radiant: bool) -> Scenario {

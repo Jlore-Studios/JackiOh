@@ -55,8 +55,6 @@ pub fn script_v0_4_12c() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     fn setup(opts: Value) -> Scenario {
         scenario(opts)
     }

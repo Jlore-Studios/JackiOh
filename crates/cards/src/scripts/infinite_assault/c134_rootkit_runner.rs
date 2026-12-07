@@ -37,8 +37,6 @@ mod tests {
     use jackioh_engine::alt_play::CLOAKED_REVEAL;
     use crate::testing::*;
 
-
-
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {

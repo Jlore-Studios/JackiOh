@@ -37,8 +37,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const PROGRAM: &str = "stinkyscape-130";
     const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
 

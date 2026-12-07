@@ -32,8 +32,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const GRANT: &str = "stinkyscape-124";
     /// S #177 Cloaking Module, a piece.
     const CLOAKING_MODULE: &str = "stinkyscape-177";

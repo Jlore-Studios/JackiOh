@@ -39,7 +39,6 @@ mod tests {
     use jackioh_engine::view_for::view_for;
     use jackioh_engine::zones::{OffFieldZone, move_to_zone};
 
-
     const SEED: &str = "t-coin";
 
     fn run(from: i32, count: i32) -> Vec<String> {
@@ -111,7 +110,6 @@ mod tests {
     fn ids_of_defs<'a>(defs: impl IntoIterator<Item = &'a CardDef>) -> Vec<String> {
         defs.into_iter().map(|card| card.id.clone()).collect()
     }
-
 
     fn step(state: &mut GameState, log: &mut Vec<Action>, player_id: PlayerId, action: ActionBody) {
         let stamped = Action::new(action, player_id, format!("s{}", log.len()));

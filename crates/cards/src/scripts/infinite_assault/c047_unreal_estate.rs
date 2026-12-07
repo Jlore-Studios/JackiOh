@@ -80,7 +80,6 @@ mod tests {
     const VANILLA: &str = "core-001"; // Big D-fender
     const STOCKPILE: &str = "core-005"; // Stockpile
 
-
     fn health_of(s: &Scenario, lane: i32) -> i32 {
         unit_view(s.state(), &s.unit_at(PlayerId::P1, lane)).health
     }
@@ -133,14 +132,7 @@ mod tests {
             }));
             let mut s = armed(false, &seed);
             s.attack(ATTACKER, VANILLA);
-            let hits: Vec<(RollKind, Option<RollHit>)> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Rolled { kind, hit, .. } => Some((*kind, *hit)),
-                    _ => None,
-                })
-                .collect();
+            let hits: Vec<(RollKind, Option<RollHit>)> = collect_events!(s.events(), GameEvent::Rolled { kind, hit, .. } => (*kind, *hit));
             assert_eq!(hits, vec![(RollKind::Die, Some(RollHit { from: 1, to: 50 }))]);
         }
 

@@ -78,8 +78,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const SPELL: &str = "stand-in (0) Spell";
     const DRAW: usize = 1;
     const MANA: i32 = 1;

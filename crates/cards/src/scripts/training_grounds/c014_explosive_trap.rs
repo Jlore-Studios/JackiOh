@@ -51,7 +51,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const TRAP: &str = super::ID;
     const RENO: &str = "core-053"; // Reno: Cry: heal your hero up to 30
     const SAINTESS: &str = "core-081"; // Radiant Saintess

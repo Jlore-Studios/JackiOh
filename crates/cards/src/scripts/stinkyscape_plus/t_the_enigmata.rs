@@ -47,8 +47,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     fn game(seed: &str, radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
@@ -81,13 +79,7 @@ mod tests {
     }
 
     fn boxes(s: &Scenario) -> Vec<PlayerId> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CardPlayed { player, def_id, .. } if def_id == JOGGS_BOX => Some(*player),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::CardPlayed { player, def_id, .. } if def_id == JOGGS_BOX => *player)
     }
 
     mod base {

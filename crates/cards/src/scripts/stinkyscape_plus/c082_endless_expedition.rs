@@ -121,8 +121,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     fn game(seed: &str, radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,

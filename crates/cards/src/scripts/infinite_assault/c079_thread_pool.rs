@@ -44,7 +44,6 @@ mod tests {
     use super::{DRONE, ID};
     use crate::testing::*;
 
-
     const UNIT: &str = "stand-in (1) 2/2";
 
     fn drones_after(radiant: bool, field: Value) -> (Scenario, Vec<CardInstance>) {

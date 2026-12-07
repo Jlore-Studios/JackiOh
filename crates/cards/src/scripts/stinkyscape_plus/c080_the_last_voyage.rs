@@ -256,9 +256,9 @@ pub fn script_v0_6_4c() -> CardScripts {
 #[cfg(test)]
 pub(crate) fn assert_terminus(id: &str, pieces: &[&str], radiant: bool) {
     use jackioh_engine::effects::{StarshipBlueprint, SummonStarshipsArgs, summon_starships};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    let mut s = crate::scenario(json!({ "seed": "terminus", "p1": {}, "p2": {} }));
+    let mut s = scenario(json!({ "seed": "terminus", "p1": {}, "p2": {} }));
     crate::run_as(
         &mut s,
         summon_starships(SummonStarshipsArgs {
@@ -299,7 +299,6 @@ mod tests {
         script_v0_6_9n, script_v0_6_13h,
     };
     use crate::testing::*;
-
 
     const VOYAGE: &str = ID;
     const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: a Starship Piece

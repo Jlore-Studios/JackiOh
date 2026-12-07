@@ -34,7 +34,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const FOREVER: &str = "classicplus-014";
     const LUNAR: &str = "core-035"; // Lunar Eclipse
     const STOCKPILE: &str = "core-005"; // Stockpile
@@ -45,8 +44,6 @@ mod tests {
     const COUNTERSPELL: &str = "classic-017"; // Counterspell
     const JELLY_BEAN: &str = "core-027"; // Blood Ridden Glowy Jelly Bean
     const FILLER: &str = "core-008"; // Mr. Vanilla
-
-
 
     fn forever(radiant: bool, hand: &[&str], p1: Value, p2: Value) -> Scenario {
         let mut cards = vec![json!({ "def": FOREVER, "radiant": radiant })];

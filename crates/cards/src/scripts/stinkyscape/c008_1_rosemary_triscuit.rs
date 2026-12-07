@@ -21,8 +21,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const TRISCUIT: &str = "stinkyscape-008-1";
 
     mod base {

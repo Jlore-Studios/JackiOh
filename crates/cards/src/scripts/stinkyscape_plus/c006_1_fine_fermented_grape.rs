@@ -58,7 +58,6 @@ mod tests {
 
     use super::ID;
 
-
     fn fermented(seed: &str, radiant: bool) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "seed": seed,

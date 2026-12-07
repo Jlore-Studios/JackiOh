@@ -39,8 +39,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const RELAY: &str = "stinkyscape-t-ai-06";
     const PROBE_MK1: &str = "stinkyscape-166";
     const PROBE_MK2: &str = "stinkyscape-167";

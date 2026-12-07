@@ -105,7 +105,6 @@ mod tests {
 
     use super::{ATTACK_MULTIPLE, ID, RADIANT_ATTACK_MULTIPLE, script_v0_5_11o, script_v0_6_7k};
 
-
     const POD: &str = "stinkyscape-129";
     const BIG: &str = "stand-in (1) 20/20 R40/40";
 
@@ -126,13 +125,7 @@ mod tests {
     }
 
     fn hits(s: &Scenario) -> Vec<(String, i32)> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } => Some((target_id.clone(), *amount)),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Damage { target_id, amount, .. } => (target_id.clone(), *amount))
     }
 
     fn pod(s: &Scenario) -> String {

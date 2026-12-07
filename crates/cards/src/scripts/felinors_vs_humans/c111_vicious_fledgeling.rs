@@ -85,8 +85,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const SPONGE: &str = "stand-in (1) 0/30";
 
     fn board(radiant: bool, theirs: Value) -> Scenario {

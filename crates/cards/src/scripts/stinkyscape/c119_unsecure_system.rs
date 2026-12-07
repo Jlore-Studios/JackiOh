@@ -59,8 +59,6 @@ pub fn script_v0_6_6d() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const UNSECURE: &str = "stinkyscape-119";
     const THREE_THREE: &str = "stand-in (1) 3/3";
     const BIG_D: &str = "core-001"; // Big D-fender

@@ -28,8 +28,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     fn keywords_of(s: &Scenario, player: PlayerId, lane: usize) -> Vec<String> {
         let view = s.view(player);
         let side = if view.you.player == player { &view.you } else { &view.opponent };

@@ -106,7 +106,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const AUDIT: &str = "classicplus-044";
     const LOW: &str = "core-008"; // Mr. Vanilla
     const HIGH: &str = "core-022"; // Carnivorous Cube
@@ -136,8 +135,6 @@ mod tests {
         }
         panic!("no two Units sum to {} lines", loc());
     }
-
-
 
     fn audit(radiant: bool, p1: Value, p2: Value) -> Scenario {
         scenario(json!({

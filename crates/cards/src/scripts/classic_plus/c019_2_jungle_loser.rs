@@ -123,8 +123,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const JUNGLE: &str = "classicplus-019-2";
     const BOT: &str = "classicplus-019-5";
     const TOP: &str = "classicplus-019-1";
@@ -174,7 +172,6 @@ mod tests {
             })
             .collect()
     }
-
 
     fn every_end_of_turn(radiant_face: bool) {
         for seed in 1..=12 {

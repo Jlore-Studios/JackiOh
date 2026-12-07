@@ -92,8 +92,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const TESLA: &str = "classic-005";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const MENACE: &str = "core-019"; // Midrange Menace
@@ -104,9 +102,6 @@ mod tests {
     const FEELINGS: &str = "classic-032"; // Felinor Feelings: a steal
     const FILLER: &str = "core-010";
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
-
-
-
 
     fn set_tesla(radiant_face: bool, lane: i32) -> Value {
         json!({ "def": TESLA, "radiant": radiant_face, "faceUp": false, "lane": lane })
@@ -210,14 +205,7 @@ mod tests {
                 let Some(token) = token else {
                     panic!("no token was summoned");
                 };
-                let hits: Vec<String> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::Damage { target_id, .. } => Some(target_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let hits: Vec<String> = collect_events!(s.events(), GameEvent::Damage { target_id, .. } => target_id.clone());
                 assert_eq!(hits, vec![token]);
                 s.expect_in_zone(&man, "field");
                 s.expect_health(P1, 24);

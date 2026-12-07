@@ -40,9 +40,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
-
     const CHAOS: &str = "core-095"; // Call to Chaos (Core Edition): a Spell, Legendary, tag "Call to Chaos"
     const GOLEM: &str = "core-095-1"; // Chaos Golem: #95.1, Unit token
     const RUSH_TOKEN: &str = "core-t-rush";
@@ -62,8 +59,6 @@ mod tests {
     fn big_menace() -> Value {
         json!({ "def": MENACE, "radiant": true })
     }
-
-
 
     fn merge(base: Value, extra: Value) -> Value {
         let mut out = base;
@@ -300,7 +295,6 @@ mod tests {
     fn id_of(event: &Value) -> String {
         event["instanceId"].as_str().unwrap_or_default().to_string()
     }
-
 
     mod n95_call_to_chaos_the_card {
         use super::*;
@@ -651,7 +645,6 @@ mod tests {
         }
     }
 
-
     mod n95_call_to_chaos_the_two_caps {
         use super::*;
 
@@ -719,7 +712,6 @@ mod tests {
             assert!(second.memory.get(subsystems::CHAOS_CHAIN_KEY).is_none());
         }
     }
-
 
     fn announced(s: &Scenario) -> Vec<Vec<String>> {
         events_of(s, "chaosRolled")
@@ -864,7 +856,6 @@ mod tests {
         }
     }
 
-
     mod n95_call_to_chaos_r436_names_what_it_rolled_to_both_players {
         use super::*;
 
@@ -949,7 +940,6 @@ mod tests {
             assert!(events_of(&s, "summoned").iter().any(|event| event["defId"] == GOLEM));
         }
     }
-
 
     mod n95_1_chaos_golem {
         use super::*;

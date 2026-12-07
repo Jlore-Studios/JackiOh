@@ -61,8 +61,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const DURABILITY: i32 = 3;
     /// Seeds a random replacement is drawn under.

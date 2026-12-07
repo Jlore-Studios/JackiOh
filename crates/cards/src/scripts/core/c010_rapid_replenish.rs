@@ -43,7 +43,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const LIBRARY: [&str; 8] = [
         "core-020", "core-020", "core-020", "core-011", "core-011", "core-011", "core-016", "core-016",
     ];

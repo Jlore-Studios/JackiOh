@@ -7,6 +7,7 @@
 //! No turn ends under a test by itself: each side holds a play, and `game` turns R82's auto-end off.
 
 use jackioh_cards::card_def;
+use jackioh_engine::collect_events;
 use jackioh_engine::testkit::*;
 
 use super::{scenario, targets_of};
@@ -172,23 +173,11 @@ fn new_in_hand(before: &[CardInstance], s: &Scenario) -> Vec<CardInstance> {
 }
 
 fn hits(events: &[GameEvent]) -> Vec<(String, i32)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Damage { target_id, amount, .. } => Some((target_id.clone(), *amount)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Damage { target_id, amount, .. } => (target_id.clone(), *amount))
 }
 
 fn fused_into_a_starship(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::StarshipFused { def_id, .. } => Some(def_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::StarshipFused { def_id, .. } => def_id.clone())
 }
 
 fn p1_ship(s: &Scenario) -> CardInstance {

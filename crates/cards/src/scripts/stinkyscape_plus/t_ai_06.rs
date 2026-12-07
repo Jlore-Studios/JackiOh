@@ -55,7 +55,6 @@ mod tests {
     use jackioh_engine::mana::effective_cost;
     use crate::testing::*;
 
-
     const SMALL: &str = "stand-in (3) 1/1";
     const MIDDLE: &str = "stand-in (3) 2/2";
     const LARGE: &str = "stand-in (3) 3/3";

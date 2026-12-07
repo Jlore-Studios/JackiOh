@@ -30,7 +30,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const TOXOPID: &str = "stinkyscapeplus-121";
     const STAND_IN: &str = "stand-in (0) 1/1";
 

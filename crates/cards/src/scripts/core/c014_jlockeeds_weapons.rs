@@ -41,7 +41,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const SPECIESIST: &str = "stand-in (2) 4/1 R8/2";
 
     fn lane(s: &Scenario, player: PlayerId, at: i32) -> CardInstance {

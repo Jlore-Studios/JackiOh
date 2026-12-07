@@ -40,7 +40,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const CURVATURE: &str = "core-077";
 
     const COST_3: &str = "stand-in (3) Spell";
@@ -77,7 +76,6 @@ mod tests {
             .cloned()
             .collect()
     }
-
 
     fn first_mod(s: &Scenario) -> Value {
         js(&s.state().players.p1.mods.first())

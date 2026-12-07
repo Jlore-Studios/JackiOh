@@ -109,8 +109,6 @@ pub fn script_v0_3_7b() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const TOWER: &str = "classicplus-033";
     const TOKENS: &str = "core-015"; // Me and Mr Token: Cry: summon a Rush Token (Radiant: 3)
     const RUSH: &str = "core-t-rush";
@@ -174,7 +172,6 @@ mod tests {
     fn tower_zone() -> ZoneRef {
         ZoneRef { player: P1, row: Row::Backrow, lane: 2 }
     }
-
 
     fn costs_of_hand(s: &Scenario) -> Vec<i32> {
         s.hand(P1).iter().map(|card| effective_cost(s.state(), card, Default::default())).collect()

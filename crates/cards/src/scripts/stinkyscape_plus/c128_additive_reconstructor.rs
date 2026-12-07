@@ -53,7 +53,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const POOL: [&str; 5] = [
         "stinkyscapeplus-110",
         "stinkyscapeplus-111",

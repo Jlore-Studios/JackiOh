@@ -49,13 +49,7 @@ mod tests {
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5)
 
     fn heals(s: &Scenario) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Healed { amount, .. } => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Healed { amount, .. } => *amount)
     }
 
     mod base {

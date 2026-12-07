@@ -32,8 +32,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const SYMPATHIZER: &str = "stinkyscape-041";
 
     fn tiers() -> Vec<String> {
@@ -94,14 +92,7 @@ mod tests {
         let s = played("sympathizer-full", false, HAND_CAP as usize - 1);
         assert_eq!(s.hand(P1).len(), HAND_CAP as usize);
         assert_eq!(cores(&s).len(), 1);
-        let burned: Vec<String> = s
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Burned { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let burned: Vec<String> = collect_events!(s.events(), GameEvent::Burned { def_id, .. } => def_id.clone());
         assert_eq!(burned.len(), 1);
         assert!(tiers().contains(&burned[0]), "the burned card is a Drone Core");
     }

@@ -64,7 +64,6 @@ mod tests {
     use jackioh_engine::catalog::def_of;
     use crate::testing::*;
 
-
     fn board(radiant: bool) -> Scenario {
         scenario(json!({ "seed": "training-run", "p1": { "hand": [{ "def": ID, "radiant": radiant }] } }))
     }

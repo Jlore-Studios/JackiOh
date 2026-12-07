@@ -3,6 +3,7 @@
 //! Immutable, R2436000) and a damaging Spell or Field Spell Pierce or Lifesteal (R1748001); a Buff places a
 //! Plague Counter on a Field Spell that uses its own, a Nerf removes one (R1748002).
 
+use jackioh_engine::collect_events;
 use jackioh_engine::effects::{TuneDirection, TuneRow, applicable_changes, degrade, destroy, upgrade};
 use jackioh_engine::testkit::*;
 
@@ -67,13 +68,7 @@ fn count(s: &Scenario, event_type: GameEventType) -> usize {
 
 /// Each `damage` event's amount and the part its target's Armor took (R1360).
 fn hits(s: &Scenario) -> Vec<(i32, i32)> {
-    s.events()
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Damage { amount, absorbed, .. } => Some((*amount, *absorbed)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(s.events(), GameEvent::Damage { amount, absorbed, .. } => (*amount, *absorbed))
 }
 
 fn living_bomb(seed: &str) -> Scenario {

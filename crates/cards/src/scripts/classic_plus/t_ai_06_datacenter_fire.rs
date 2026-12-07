@@ -77,7 +77,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const FIRE: &str = "classicplus-t-ai-06";
     const DATACENTER: &str = "classicplus-078"; // Claude's Datacenter
     const TWINSPELL: &str = "core-079"; // Twinspell
@@ -90,8 +89,6 @@ mod tests {
     const STOCKPILE: &str = "core-005";
     const VANILLA: &str = "core-008";
 
-
-
     fn fire(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": merged(json!({ "hand": [{ "def": FIRE, "radiant": radiant_face }, VANILLA], "library": [VANILLA] }), p1),
@@ -103,13 +100,7 @@ mod tests {
 
     fn hits_on(s: &Scenario, player: &str) -> Vec<i32> {
         let hero = format!("hero-{player}");
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } if *target_id == hero => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Damage { target_id, amount, .. } if *target_id == hero => *amount)
     }
 
     fn up(def_id: &str, lane: i32) -> Value {

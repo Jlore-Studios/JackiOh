@@ -74,7 +74,6 @@ mod tests {
     use jackioh_engine::subsystems::activate::activate_actions_for;
     use crate::testing::*;
 
-
     const TOUGH: &str = "stand-in (1) 0/40";
     const FLYING: &str = "stand-in (1) 0/40 Flying";
 

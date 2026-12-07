@@ -54,8 +54,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const FLAG: &str = "classicplus-046";
     const PRIME: &str = "classicplus-046-1";
     const DUPE: &str = "core-012"; // Duplicating Felinors
@@ -102,7 +100,6 @@ mod tests {
         let id = s.card(FLAG).id.clone();
         s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": id }] }));
     }
-
 
     #[test]
     fn is_a_2_felinor_catalyst_unit_4_4_rush_8_8_radiant_no_cleave_naming_its_prime() {

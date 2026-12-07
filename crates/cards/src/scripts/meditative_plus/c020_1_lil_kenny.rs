@@ -52,7 +52,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const COMPETITION: &str = "meditativeplus-020";
     const SILENCE: &str = "classicplus-009"; // Silence: Vanilla a Unit.
 

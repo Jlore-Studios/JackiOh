@@ -82,21 +82,13 @@ pub fn script_v0_4_4b() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const WAND: &str = "meditativeplus-003";
     const STOCKPILE: &str = "core-073"; // Anti-oneshot Armor
     const MENACE: &str = "core-019"; // Midrange Menace
     const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
 
-
     fn drawn_ids(events: &[GameEvent], player: PlayerId) -> Vec<String> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Drawn { player: p, instance_id, .. } if *p == player => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Drawn { player: p, instance_id, .. } if *p == player => instance_id.clone())
     }
 
     #[test]

@@ -40,7 +40,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const SPELL: &str = "stand-in (0) Spell";
 
     /// One non-Created card in hand besides, and no enemy Unit, so every hit lands on the hero.

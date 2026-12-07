@@ -32,8 +32,6 @@ mod tests {
     use jackioh_engine::effects::summon;
     use crate::testing::*;
 
-
-
     const IN33DH3: &str = "stinkyscape-147";
     const PRIME: &str = "stinkyscape-147-1";
     const VANILLA: &str = "core-008"; // Mr. Vanilla

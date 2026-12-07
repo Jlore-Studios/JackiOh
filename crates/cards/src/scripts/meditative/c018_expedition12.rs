@@ -132,8 +132,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const EXPEDITION: &str = "meditative-018";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const MENACE: &str = "core-019"; // Midrange Menace

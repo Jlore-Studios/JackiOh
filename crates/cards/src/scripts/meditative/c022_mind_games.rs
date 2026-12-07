@@ -126,7 +126,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const MIND: &str = "meditative-022";
     const FORTIFY: &str = "meditative-022-1";
     const MENACE: &str = "core-019"; // Midrange Menace

@@ -60,8 +60,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const CUTS: &str = "meditative-005";
     const ECHO: &str = "classic-057"; // Echo
     const MENACE: &str = "core-019"; // Midrange Menace
@@ -91,23 +89,11 @@ mod tests {
     }
 
     fn damage_amounts(s: &Scenario) -> Vec<i32> {
-        damage_events(s)
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { amount, .. } => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(damage_events(s), GameEvent::Damage { amount, .. } => *amount)
     }
 
     fn damage_targets(events: &[GameEvent]) -> Vec<String> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, .. } => Some(target_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Damage { target_id, .. } => target_id.clone())
     }
 
     /// p1 holding `mana` and a Death by 1000 cuts (on `face`) over two 9/9 Units of p2's, whose first it

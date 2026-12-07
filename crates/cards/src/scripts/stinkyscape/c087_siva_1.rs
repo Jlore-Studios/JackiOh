@@ -103,8 +103,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const WARDRUM: &str = "classicplus-037";
     const BIG_MAX: &str = "classic-080";
     const YILEGPT: &str = "meditative-049";

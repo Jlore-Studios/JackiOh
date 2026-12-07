@@ -59,7 +59,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     fn discover(s: &Scenario) -> PendingPromptView {
         match s.view(PlayerId::P1).pending {
             None => panic!("no prompt is open for p1"),

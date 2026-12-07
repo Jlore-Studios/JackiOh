@@ -61,7 +61,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const REWARDS: [&str; 3] = ["meditative-039-2", "meditative-039-3", "meditative-039-4"];
     const DAMAGE: i32 = 2;
 
@@ -113,14 +112,7 @@ mod tests {
             let mut s = launcher_on(false, json!({ "hand": filler(HAND_CAP as usize) }));
             s.activate(ID, at_hero());
             assert!(rewards(&s.hand(P1)).is_empty());
-            let burned: Vec<String> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Burned { def_id, .. } => Some(def_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let burned: Vec<String> = collect_events!(s.last_events(), GameEvent::Burned { def_id, .. } => def_id.clone());
             assert_eq!(burned.len(), 1);
             assert!(REWARDS.contains(&burned[0].as_str()), "{burned:?}");
         }

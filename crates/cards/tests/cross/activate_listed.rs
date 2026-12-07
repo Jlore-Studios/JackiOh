@@ -3,6 +3,7 @@
 //! on both faces. The per-card tests use the testkit's `activate` verb, which builds its own action
 //! (online: `r384_activate_over_the_socket`); `activate_census` keeps this file whole.
 
+use jackioh_engine::collect_events;
 use jackioh_engine::config::LIFE_TAP_DAMAGE;
 use jackioh_engine::testkit::*;
 
@@ -1856,23 +1857,11 @@ mod stinkyscape {
     }
 
     fn hits_on(events: &[GameEvent], target: &str) -> Vec<i32> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } if target_id == target => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Damage { target_id, amount, .. } if target_id == target => *amount)
     }
 
     fn summoned_defs(events: &[GameEvent]) -> Vec<String> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { player: PlayerId::P1, def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Summoned { player: PlayerId::P1, def_id, .. } => def_id.clone())
     }
 
     fn armed(def: &str, radiant: bool) -> Scenario {

@@ -69,7 +69,6 @@ mod tests {
     use jackioh_engine::effects::cast_new;
     use crate::testing::*;
 
-
     /// Core #84 Going Long.
     const GOING_LONG: &str = "core-084";
     /// Core #36 Magic Jammed.

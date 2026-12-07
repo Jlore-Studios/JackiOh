@@ -61,8 +61,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const SHIELD: &str = "stinkyscape-t-ai-04";
     const ATTACKER: &str = "core-008";
     const VANILLA: &str = "core-001";

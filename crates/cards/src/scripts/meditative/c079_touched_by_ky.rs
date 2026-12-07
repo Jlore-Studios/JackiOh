@@ -37,7 +37,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const FILLER: &str = "core-016";
     const FLOOD: &str = "core-017"; // Flood: Bounce every Unit.
 

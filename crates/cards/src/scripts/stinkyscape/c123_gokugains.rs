@@ -43,8 +43,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const MENACE: &str = "core-019"; // Midrange Menace: Taunt
 
     fn board(radiant: bool, seed: &str, theirs: Value) -> Scenario {
@@ -154,14 +152,7 @@ mod tests {
         s.play(menace.as_str(), json!({ "zone": 1 }));
         assert_eq!(s.state().players.p2.mana.current, 10 - 3, "its printed cost");
         assert_eq!(s.card(menace.as_str()).hidden_nerfs, None, "spent");
-        let nerfs: Vec<&TuningChange> = s
-            .last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Degraded { instance_id, change, .. } if *instance_id == menace => Some(change),
-                _ => None,
-            })
-            .collect();
+        let nerfs: Vec<&TuningChange> = collect_events!(s.last_events(), GameEvent::Degraded { instance_id, change, .. } if *instance_id == menace => change);
         assert_eq!(nerfs.len(), 3, "seen as it is played");
         assert!(!nerfs.iter().any(|change| matches!(change, TuningChange::Cost { .. })));
     }

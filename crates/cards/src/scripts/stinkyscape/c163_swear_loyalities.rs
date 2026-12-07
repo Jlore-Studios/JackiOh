@@ -152,8 +152,6 @@ pub fn script_v0_5_11() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const SWEAR: &str = "stinkyscape-163";
     const MODES: [&str; 5] = [
         "Vanguard Coalition",

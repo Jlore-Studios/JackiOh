@@ -70,7 +70,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const BODY: &str = "stand-in (1) 1/1"; // a Tribute
     const CARD: &str = "stand-in (9) 1/1"; // a hand card priced above every reduction
 

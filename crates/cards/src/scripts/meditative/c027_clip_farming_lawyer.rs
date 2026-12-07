@@ -50,8 +50,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const LAWYER: &str = "meditative-027";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
 

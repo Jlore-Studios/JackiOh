@@ -16,7 +16,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     fn brittle_of(s: &Scenario, card: &CardInstance) -> Option<i32> {
         s.stats(card).keywords.iter().find_map(|keyword| match keyword {
             Keyword::Brittle { n } => Some(*n),

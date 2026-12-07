@@ -19,7 +19,6 @@ mod tests {
     use crate::testing::*;
     use jackioh_engine::zones::{ZoneSlot, is_empty};
 
-
     const ATTACKER: &str = "stand-in (1) 3/3";
 
     fn holding(radiant: bool, seed: &str) -> Scenario {

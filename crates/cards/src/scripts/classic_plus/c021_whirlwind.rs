@@ -35,8 +35,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const WHIRLWIND: &str = "classicplus-021";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
     const SHIELDED: &str = "core-056"; // Jilliax
@@ -47,15 +45,8 @@ mod tests {
     const DECK: [&str; 4] = [FILLER, FILLER, FILLER, FILLER];
 
     fn hits(s: &Scenario) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { amount, .. } => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { amount, .. } => *amount)
     }
-
 
     fn has_keyword(s: &Scenario, card: &str, kind: KeywordKind) -> bool {
         s.stats(card).keywords.iter().any(|keyword| keyword.kind() == kind)

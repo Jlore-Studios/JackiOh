@@ -50,7 +50,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const TRAP: &str = "core-041"; // Sheepish: a Trap, to sit face-down
     const ARMOR: &str = "core-073"; // Anti-oneshot Armor: a face-up Field Spell
     const SET_TRAP: &str = "stand-in (1) Trap";

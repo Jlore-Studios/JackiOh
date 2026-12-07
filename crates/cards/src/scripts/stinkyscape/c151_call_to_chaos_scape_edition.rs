@@ -111,8 +111,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     /// The shipped Call to Chaos pool (R380, R1420); the Training Grounds #39 joins it (R2200004).
     const SHIPPED_EDITIONS: [&str; 6] = [
         "core-095",
@@ -321,14 +319,7 @@ mod tests {
         }
 
         fn laid(s: &Scenario) -> &'static str {
-            let summons: Vec<(String, Row, i32)> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Summoned { def_id, row, lane, .. } => Some((def_id.clone(), *row, *lane)),
-                    _ => None,
-                })
-                .collect();
+            let summons: Vec<(String, Row, i32)> = collect_events!(s.last_events(), GameEvent::Summoned { def_id, row, lane, .. } => (def_id.clone(), *row, *lane));
             let found: Vec<&'static str> = ALL_BOARDS
                 .iter()
                 .filter(|board| {

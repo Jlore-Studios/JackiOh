@@ -84,8 +84,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const KEENUS: &str = "meditative-065";
     /// R5691005.
     const BASE: usize = 4;

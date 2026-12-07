@@ -89,7 +89,6 @@ mod tests {
     use super::{DISCOVERS, ID, RADIANT_DISCOVERS};
     use crate::testing::*;
 
-
     const SPARE: &str = "core-005"; // Stockpile: kept in hand, so no turn ends by itself
 
     fn board(radiant: bool) -> Scenario {

@@ -56,8 +56,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const PROPAGATION: &str = "stinkyscape-t-propagation-layer";
     const SHIELD: &str = "stinkyscape-t-shield-layer";
     const MELTDOWN: &str = "stinkyscape-t-meltdown-layer";

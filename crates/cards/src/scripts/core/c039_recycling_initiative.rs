@@ -138,7 +138,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const RECYCLING: &str = "core-039"; // Recycling Initiative
     const TIMMY: &str = "core-011"; // Tempo Timmy
     const MR_TOKEN: &str = "core-015"; // Me and Mr Token

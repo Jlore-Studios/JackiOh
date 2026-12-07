@@ -45,7 +45,6 @@ mod tests {
 
     use super::script_v0_6_0g;
 
-
     const PARANOIA: &str = "meditative-099";
     const STOCKPILE: &str = "core-005"; // Stockpile: Draw, heal; no declared targets
     const ECLIPSE: &str = "core-035"; // Lunar Eclipse: Deal 3 to a target

@@ -109,7 +109,6 @@ pub fn script_v0_4_4b() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const OUTBREAK: &str = "classic-039";
     const SLIME: &str = "classic-027"; // Pestilent Slime
     const CHALICE: &str = "classic-087"; // Plague Chalice
@@ -120,15 +119,8 @@ mod tests {
     const ANCHOR: &str = "core-010";
     const X: &str = "core-020";
 
-
     fn stolen_ids(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::ControlChanged { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::ControlChanged { instance_id, .. } => instance_id.clone())
     }
 
     fn drawn(s: &Scenario) -> usize {

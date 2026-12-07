@@ -33,7 +33,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     fn traced(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }], "library": crate::filler(4) },

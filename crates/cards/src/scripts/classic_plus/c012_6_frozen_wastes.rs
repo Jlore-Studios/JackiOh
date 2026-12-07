@@ -67,7 +67,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const WASTES: &str = "classicplus-012-6";
     const MENACE: &str = "core-019"; // Midrange Menace
     const ROCK: &str = "core-066"; // The Rock
@@ -80,7 +79,6 @@ mod tests {
     fn deck(n: usize) -> Value {
         json!((0..n).map(|i| if i % 2 == 0 { LUNAR } else { STOCKPILE }).collect::<Vec<_>>())
     }
-
 
     fn wastes(radiant: bool, p1: Value, p2: Value) -> Scenario {
         scenario(json!({

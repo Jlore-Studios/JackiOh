@@ -34,8 +34,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const KEEPER: &str = "stand-in (0) 1/1"; // a play always open
 
     fn added(radiant: bool) -> Vec<CardInstance> {

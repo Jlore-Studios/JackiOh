@@ -25,8 +25,6 @@ mod tests {
     use super::{ID, script};
     use crate::testing::*;
 
-
-
     const HOGAR: &str = "classicplus-028";
     /// #19 Midrange Menace, 9/9 Taunt: an attacker that kills the 3/4 (and the 6/8) in one hit.
     const MENACE: &str = "core-019";
@@ -39,13 +37,7 @@ mod tests {
     }
 
     fn healed(s: &Scenario) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Healed { amount, .. } => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Healed { amount, .. } => *amount)
     }
 
     fn unit_or(s: &Scenario, seat: PlayerId, lane: i32, fallback: &str) -> String {

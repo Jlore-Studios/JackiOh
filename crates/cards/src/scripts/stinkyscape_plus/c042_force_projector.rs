@@ -76,8 +76,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const RANGER: &str = "stinkyscape-068";
     const BODY: &str = "stand-in (1) 4/4 R12/12";
 

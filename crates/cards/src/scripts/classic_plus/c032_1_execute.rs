@@ -45,8 +45,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const EXECUTE: &str = "classicplus-032-1";
     const MENACE: &str = "core-019";
     const TIMMY: &str = "core-011";
@@ -55,13 +53,7 @@ mod tests {
     const BIG_MAX: &str = "classic-080";
 
     fn destroyed(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Destroyed { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Destroyed { def_id, .. } => def_id.clone())
     }
 
     mod c_n32_1_execute {

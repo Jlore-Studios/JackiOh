@@ -47,7 +47,6 @@ mod tests {
     const TREE: &str = "classicplus-063"; // Fruit Tree: no Fruit
     const PRODUCE: &str = "classicplus-068"; // Organic Produce: no Fruit
 
-
     fn hand_cost(s: &Scenario, player: PlayerId) -> i32 {
         let card = s
             .hand(player)

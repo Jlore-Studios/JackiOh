@@ -65,7 +65,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const SMALL_UNIT: &str = "core-008"; // Mr. Vanilla
     const BIG_UNIT: &str = "core-019"; // Midrange Menace
 

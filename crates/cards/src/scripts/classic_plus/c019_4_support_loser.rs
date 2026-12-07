@@ -40,8 +40,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const SUPPORT: &str = "classicplus-019-4";
     const BODY: &str = "core-019"; // Midrange Menace
     const MOON: &str = "classicplus-022";
@@ -69,7 +67,6 @@ mod tests {
         let id = loser(s).id;
         find_instance_mut(s.state_mut(), &id).expect("no Support Loser in lane 3")
     }
-
 
     fn has_keyword(s: &Scenario, card: &str, kind: KeywordKind) -> bool {
         s.stats(card).keywords.iter().any(|keyword| keyword.kind() == kind)

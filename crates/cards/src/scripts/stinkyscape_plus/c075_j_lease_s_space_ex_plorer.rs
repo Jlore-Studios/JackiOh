@@ -49,8 +49,6 @@ mod tests {
     use super::{ID, PACK};
     use crate::testing::*;
 
-
-
     const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, keywords only
 
     /// p1's Starship, one EX-plorer on `side`'s field, and a stocked library for p1.

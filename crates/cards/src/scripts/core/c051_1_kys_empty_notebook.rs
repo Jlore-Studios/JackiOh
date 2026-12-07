@@ -58,8 +58,6 @@ pub fn script_v0_4_9() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const LIBRARY: [&str; 3] = ["core-005", "core-016", "core-010"];
 
     /// §2.5/R82 TURN ANCHOR: a 0-cost Spell in hand keeps a turn from auto-ending.

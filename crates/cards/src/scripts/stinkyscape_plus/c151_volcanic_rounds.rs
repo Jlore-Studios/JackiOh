@@ -49,7 +49,6 @@ mod tests {
     use jackioh_engine::query::{burn_on, hero_burn_of};
     use crate::testing::*;
 
-
     const TARGET: &str = "stand-in (1) 0/30";
     const ARMORED: &str = "stand-in (1) 0/30 Armor 2";
     const DOOMED: &str = "stand-in (1) 0/1";

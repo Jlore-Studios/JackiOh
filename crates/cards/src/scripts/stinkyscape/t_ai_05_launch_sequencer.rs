@@ -35,8 +35,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const SEQUENCER: &str = "stinkyscape-t-ai-05";
 
     fn cast(radiant: bool) -> Scenario {

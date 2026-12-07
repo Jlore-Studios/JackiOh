@@ -59,8 +59,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const FUNGUS: &str = "classicplus-049";
     const X_SPELL: &str = "core-024"; // Efficiency Dividend
     const FREE: &str = "core-010"; // Rapid Replenish
@@ -103,15 +101,8 @@ mod tests {
     }
 
     fn cost_changes(s: &Scenario) -> Vec<(String, i32)> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CostChanged { instance_id, cost, .. } => Some((instance_id.clone(), *cost)),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::CostChanged { instance_id, cost, .. } => (instance_id.clone(), *cost))
     }
-
 
     #[test]
     fn is_a_3_6_taunt_6_12_radiant_whose_two_faces_run_one_script() {

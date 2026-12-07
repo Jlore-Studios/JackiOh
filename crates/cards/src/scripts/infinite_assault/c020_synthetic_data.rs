@@ -40,7 +40,6 @@ mod tests {
     use jackioh_engine::catalog::def_of;
     use crate::testing::*;
 
-
     const KEPT: &str = "stand-in (0) Spell";
 
     fn filled(radiant: bool) -> (Scenario, Vec<CardInstance>) {

@@ -33,7 +33,6 @@ mod tests {
     use super::{ESCORT, ID};
     use crate::testing::*;
 
-
     const HIT_JOB: &str = "core-016"; // Hit Job
 
     fn escorts_after_its_death(radiant: bool) -> Vec<CardInstance> {

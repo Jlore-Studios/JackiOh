@@ -179,8 +179,6 @@ mod tests {
     use jackioh_engine::play_choices::tribute_cost_of;
     use crate::testing::*;
 
-
-
     const BODY: &str = "stand-in (1) 1/1";
     const SECOND: &str = "stand-in (1) 2/2";
     const THIRD: &str = "stand-in (1) 3/3";

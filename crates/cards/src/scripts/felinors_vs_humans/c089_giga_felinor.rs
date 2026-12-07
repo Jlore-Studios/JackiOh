@@ -21,7 +21,6 @@ mod tests {
 
     use super::ID;
 
-
     /// R3546000, R3546001: played at lane 1, it fills lanes 1 and 2 of both rows.
     fn fills_two_lanes(radiant: bool, attack: i32) {
         let mut s = scenario(json!({

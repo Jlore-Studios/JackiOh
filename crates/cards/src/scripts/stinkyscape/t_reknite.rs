@@ -57,7 +57,6 @@ mod tests {
 
     use super::ID;
 
-
     fn in_hand(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": [FILLER, FILLER] },

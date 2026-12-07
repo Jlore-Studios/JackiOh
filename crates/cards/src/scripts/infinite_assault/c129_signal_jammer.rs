@@ -35,7 +35,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const JAMMER: &str = ID;
     const SPELL: &str = "stand-in (0) Spell";
     const UNIT: &str = "stand-in (3) 6/6 R12/12";

@@ -61,13 +61,11 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const BURN: &str = "classic-036";
     const MENACE: &str = "core-019";
     const ANCHOR: &str = "core-010";
     const A: &str = "core-020";
     const B: &str = "core-001";
-
 
     mod c_36_burn {
         use super::*;

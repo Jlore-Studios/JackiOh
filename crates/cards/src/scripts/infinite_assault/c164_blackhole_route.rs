@@ -70,7 +70,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const BLACKHOLE: &str = "infiniteassault-164";
     const ATTACKER: &str = "stand-in (2) 3/3";
     const VANILLA: &str = "stand-in (1) 2/5";

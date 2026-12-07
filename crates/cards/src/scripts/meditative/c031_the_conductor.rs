@@ -52,8 +52,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const CONDUCTOR: &str = "meditative-031";
     const CURSE: &str = "meditative-028-1"; // Ancient Curse
     const VANILLA: &str = "core-008"; // Mr. Vanilla

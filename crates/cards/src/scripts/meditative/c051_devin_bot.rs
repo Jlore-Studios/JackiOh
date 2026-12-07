@@ -54,7 +54,6 @@ mod tests {
 
     use jackioh_engine::zones::{ZoneSlot, lock_zone};
 
-
     const BOT: &str = "meditative-051";
 
     fn played(seed: &str, radiant_face: bool) -> Scenario {

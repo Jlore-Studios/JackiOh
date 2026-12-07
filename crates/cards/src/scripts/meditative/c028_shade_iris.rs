@@ -34,8 +34,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const IRIS: &str = "meditative-028";
 
     /// R80's cap, mirrored from `engine/src/config.rs`.

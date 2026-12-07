@@ -43,7 +43,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const TAUNT: &str = "stand-in (1) 2/2 Taunt";
     const UNIT: &str = "stand-in (1) 2/2";
     const TRUE_STRIKE: &str = "core-044";

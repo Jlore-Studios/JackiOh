@@ -37,8 +37,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     /// A play open at any mana, so p1's turn never ends by itself; a Unit, so never the Spell added.
     const KEEPER: &str = "stand-in (0) 1/1";
 

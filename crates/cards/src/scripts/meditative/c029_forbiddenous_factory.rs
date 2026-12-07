@@ -45,8 +45,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const FACTORY: &str = "meditative-029";
     const FREE: &str = "core-010"; // Rapid Replenish: keeps the turn from ending with no mana left
 

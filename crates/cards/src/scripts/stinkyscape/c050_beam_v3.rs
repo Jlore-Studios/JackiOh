@@ -124,7 +124,6 @@ mod tests {
     use crate::stinkyscape_family as fam;
     use crate::testing::*;
 
-
     const DAMAGE: i32 = 2;
     const RADIANT_DAMAGE: i32 = 4;
 

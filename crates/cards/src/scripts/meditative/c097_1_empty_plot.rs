@@ -37,7 +37,6 @@ mod tests {
     use super::{BUFFS, ID, script};
     use crate::testing::*;
 
-
     const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
     const SPARE: &str = "core-005"; // Stockpile: library spare
     const FELINORS: &str = "core-012"; // Duplicating Felinors: Cry summons a copy.

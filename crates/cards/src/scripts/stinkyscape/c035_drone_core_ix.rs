@@ -55,7 +55,6 @@ mod tests {
     const CORE: &str = "stinkyscape-035";
     const CORVETTE: &str = "stinkyscape-t-drone-corvette";
 
-
     fn setup(radiant: bool, field: Value) -> Scenario {
         scenario(json!({
             "p1": { "hand": [{ "def": CORE, "radiant": radiant }, FILLER], "field": field, "library": filler(4), "mana": 10 },

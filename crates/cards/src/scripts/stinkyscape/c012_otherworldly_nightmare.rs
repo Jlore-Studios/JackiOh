@@ -40,8 +40,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const NIGHTMARE: &str = "stinkyscape-012";
     const DEATH: &str = "stinkyscape-012-1";
     const PAIN: &str = "stinkyscape-012-2";

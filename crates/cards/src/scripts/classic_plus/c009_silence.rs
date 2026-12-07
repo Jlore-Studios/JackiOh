@@ -25,7 +25,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const SILENCE: &str = "classicplus-009";
     const MENACE: &str = "core-019";
     const SURGERY: &str = "core-063";
@@ -36,7 +35,6 @@ mod tests {
     const FROSTSPATULA: &str = "classicplus-012-8";
     const FILLER: &str = "core-010";
     const STOCKPILE: &str = "core-005";
-
 
     fn setup(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         scenario(json!({

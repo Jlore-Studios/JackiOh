@@ -44,8 +44,6 @@ mod tests {
     use super::{DREAM_PORTAL, ID, PRIME};
     use crate::testing::*;
 
-
-
     const HIT_JOB: &str = "core-016"; // Hit Job
 
     fn in_library(s: &Scenario, def_id: &str) -> Vec<bool> {

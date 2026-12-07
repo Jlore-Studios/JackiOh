@@ -52,7 +52,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const POSTDOC: &str = "core-061";
     const GARY: &str = "core-004";
     const VANILLA: &str = "core-008";

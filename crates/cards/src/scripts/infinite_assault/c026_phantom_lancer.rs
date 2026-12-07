@@ -69,7 +69,6 @@ mod tests {
     /// A body that outlives the Radiant face's 6.
     const VANILLA: &str = "stand-in (1) 4/10";
 
-
     fn health_of(s: &Scenario, lane: i32) -> i32 {
         unit_view(s.state(), &s.unit_at(PlayerId::P2, lane)).health
     }

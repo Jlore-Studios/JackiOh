@@ -2,6 +2,7 @@
 //! numbers from public state (SPEC §3), fenced against hidden state access.
 
 use jackioh_cards::{card_def, scripts_of};
+use jackioh_engine::collect_events;
 use jackioh_engine::subsystems::FuseArgs;
 use jackioh_engine::testkit::*;
 use serde::Serialize;
@@ -174,13 +175,7 @@ fn value_of<T: Serialize>(card: &T) -> i32 {
 
 fn hits_on(s: &Scenario, player: PlayerId) -> Vec<i32> {
     let hero = format!("hero-{player}");
-    s.events()
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Damage { target_id, amount, .. } if *target_id == hero => Some(*amount),
-            _ => None,
-        })
-        .collect()
+    collect_events!(s.events(), GameEvent::Damage { target_id, amount, .. } if *target_id == hero => *amount)
 }
 
 fn held(s: &Scenario, player: PlayerId, def_id: &str) -> Option<CardInstance> {

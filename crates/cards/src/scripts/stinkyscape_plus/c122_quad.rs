@@ -69,7 +69,6 @@ mod tests {
     use jackioh_engine::play_choices::tribute_cost_of;
     use crate::testing::*;
 
-
     const FODDER: &str = "stand-in (0) 1/1";
     /// A Unit that outlasts the end of turn's heal and damage (the Radiant face's 6 would kill a 4/4).
     const SOLID: &str = "stand-in (1) 10/10 R20/20";

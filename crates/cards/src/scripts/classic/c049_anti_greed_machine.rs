@@ -46,8 +46,6 @@ mod tests {
     use super::{ID, script};
     use crate::testing::*;
 
-
-
     const MACHINE: &str = "classic-049";
     const STOCKPILE: &str = "core-005"; // Stockpile
     const HIT_JOB: &str = "core-016"; // Hit Job
@@ -55,7 +53,6 @@ mod tests {
     const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
     const FILLER: &str = "core-010"; // Rapid Replenish
     const PALANTIR: &str = "classic-004"; // Palantir
-
 
     fn of_type(s: &Scenario, kind: &str, player: PlayerId) -> Vec<Value> {
         s.last_events()

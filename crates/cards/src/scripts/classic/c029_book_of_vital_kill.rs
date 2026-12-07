@@ -40,8 +40,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const VITAL: &str = "classic-029";
     const GAMBIT: &str = "classic-052"; // Final Gambit
     const FAUCI: &str = "core-091"; // Fed Fauci

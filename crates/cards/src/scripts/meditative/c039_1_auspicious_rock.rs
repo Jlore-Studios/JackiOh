@@ -36,8 +36,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const DUD: &str = "meditative-039-3";
     const JADE: &str = "meditative-039-2";
     const RED_JADE: &str = "meditative-039-4";

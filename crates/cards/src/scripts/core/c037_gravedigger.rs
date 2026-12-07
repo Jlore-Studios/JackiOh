@@ -53,7 +53,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const GRAVEDIGGER: &str = "core-037";
     const STOCKPILE: &str = "core-005"; // Stockpile
     const HIT_JOB: &str = "core-016"; // Hit Job

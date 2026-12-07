@@ -28,7 +28,6 @@ mod tests {
     const C: &str = "core-020"; // Pointmaster
     const RUSH: &str = "core-t-rush"; // Rush Token: a unit-token card (R11)
 
-
     fn pain(radiant: bool, theirs: Option<&[&str]>) -> Scenario {
         let theirs: Vec<&str> = theirs.map_or_else(|| vec![A, B, C], |cards| cards.to_vec());
         scenario(json!({
@@ -85,13 +84,7 @@ mod tests {
             let mut second = pain(false, None);
             second.play(BOOK, json!({}));
             let ids = |s: &Scenario| -> Vec<String> {
-                s.events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::Discarded { instance_id, .. } => Some(instance_id.clone()),
-                        _ => None,
-                    })
-                    .collect()
+                collect_events!(s.events(), GameEvent::Discarded { instance_id, .. } => instance_id.clone())
             };
             assert_eq!(ids(&first), ids(&second));
         }

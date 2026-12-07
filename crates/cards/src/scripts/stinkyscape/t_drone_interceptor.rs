@@ -83,7 +83,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
     const CORE_II: &str = "stinkyscape-028";
     const TAOTIE: &str = "meditative-047";

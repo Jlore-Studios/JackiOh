@@ -96,8 +96,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const MELON: &str = "meditative-004";
     const GIFT: &str = "meditative-006"; // Me no Likey
     const CUTS: &str = "meditative-005"; // Death by 1000 cuts
@@ -110,13 +108,7 @@ mod tests {
     const DIVIDEND: &str = "core-024"; // Efficiency Dividend
 
     fn drawn_defs(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Drawn { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Drawn { def_id, .. } => def_id.clone())
     }
 
     mod meditative_004 {

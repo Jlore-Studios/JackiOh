@@ -43,7 +43,6 @@ mod tests {
     const TRAP: &str = "core-041"; // Sheepish
     const TOKEN: &str = "core-t-rush";
 
-
     fn full_side() -> Value {
         json!({
             "hand": [FILLER],
@@ -471,13 +470,7 @@ mod tests {
                         .any(|event| matches!(event, GameEvent::PromptOpened { .. }))
                 );
                 // A full board: the curve's four cells at least, never two cards of one lane.
-                let lanes: Vec<Option<i32>> = events
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::Destroyed { instance_id, .. } => Some(lane_of.get(instance_id).copied()),
-                        _ => None,
-                    })
-                    .collect();
+                let lanes: Vec<Option<i32>> = collect_events!(events, GameEvent::Destroyed { instance_id, .. } => lane_of.get(instance_id).copied());
                 assert!(lanes.len() >= 4);
                 assert_eq!(lanes.iter().collect::<IndexSet<_>>().len(), lanes.len());
                 assert!(lanes.iter().all(|lane| lane.is_some()));

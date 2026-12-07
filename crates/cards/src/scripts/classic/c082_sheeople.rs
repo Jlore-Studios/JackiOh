@@ -49,7 +49,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const SHEEOPLE: &str = "classic-082";
     const ROCK: &str = "core-066"; // The Rock
     const GOLEM: &str = "core-055"; // Lava Golem
@@ -60,8 +59,6 @@ mod tests {
     const COLLATERAL: &str = "core-034"; // Collateral Damage
     const ANCHOR: &str = "core-010"; // Rapid Replenish
     const X: &str = "core-020"; // Pointmaster: library filler
-
-
 
     fn lib(n: usize) -> Vec<&'static str> {
         vec![X; n]

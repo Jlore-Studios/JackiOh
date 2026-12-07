@@ -30,8 +30,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const HIT_JOB: &str = "core-016"; // Hit Job
 
     /// It costs (2) on both faces.

@@ -26,12 +26,10 @@ mod tests {
     const STOCKPILE: &str = "core-005";
     const VANILLA: &str = "core-008";
 
-
     fn def() -> CardDef {
         crate::register_all();
         crate::card_def(ID)
     }
-
 
     fn spare() -> Value {
         json!({ "hand": [STOCKPILE], "library": spare_library() })

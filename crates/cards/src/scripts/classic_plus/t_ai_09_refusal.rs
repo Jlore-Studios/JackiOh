@@ -84,7 +84,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const REFUSAL: &str = "classicplus-t-ai-09";
     const MENACE: &str = "core-019"; // Midrange Menace
     const HIT_JOB: &str = "core-016"; // Hit Job
@@ -97,8 +96,6 @@ mod tests {
     const COUNTERSPELL_TEST_FILLER: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const SCEPTER: &str = "classic-007"; // InfiniScepter
     const FLAME: &str = "classic-016"; // Book of Flame
-
-
 
     fn refusal(radiant_face: bool, lane: i32) -> Value {
         json!({ "def": REFUSAL, "radiant": radiant_face, "faceUp": false, "lane": lane })

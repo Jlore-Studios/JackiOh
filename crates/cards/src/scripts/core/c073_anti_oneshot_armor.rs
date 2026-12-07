@@ -43,12 +43,9 @@ pub fn script_v0_5_9f() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     fn setup(opts: Value) -> Scenario {
         scenario(opts)
     }
-
 
     fn damage_to(s: &Scenario, target_id: &str) -> Vec<i64> {
         s.events()

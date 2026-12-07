@@ -57,7 +57,6 @@ mod tests {
     use super::{script_v0_5_11o, script_v0_6_5b};
     use crate::testing::*;
 
-
     const ENEMY: &str = "stand-in (2) 4/1 R8/2";
 
     fn lane(s: &Scenario, player: PlayerId, at: i32) -> CardInstance {

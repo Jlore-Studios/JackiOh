@@ -37,8 +37,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     const WILD_GROWTH: &str = "felinorsvshumans-072-1";
     const SWIPE: &str = "felinorsvshumans-072-2";
     const SAVAGE_ROAR: &str = "felinorsvshumans-072-3";
@@ -73,14 +71,7 @@ mod tests {
             s.play(ID, json!({}));
 
             assert_eq!(def_ids(&added(&s)), [WILD_GROWTH]);
-            let burned: Vec<String> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Burned { def_id, .. } => Some(def_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let burned: Vec<String> = collect_events!(s.events(), GameEvent::Burned { def_id, .. } => def_id.clone());
             assert_eq!(burned, [SWIPE, SAVAGE_ROAR]);
         }
     }

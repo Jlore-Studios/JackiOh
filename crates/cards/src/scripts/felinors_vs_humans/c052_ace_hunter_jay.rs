@@ -53,8 +53,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const FELINOR_UNIT: &str = "core-012"; // Duplicating Felinors
     const HUMAN: &str = "core-008"; // Mr. Vanilla
     const WHITE_FELINOR: &str = "meditative-025"; // Blue-Eyes White Felinor

@@ -29,7 +29,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const TRUE_STRIKE: &str = "core-044";
     const TWINSPELL: &str = "core-079";
     const STOCKPILE: &str = "core-005";
@@ -86,13 +85,7 @@ mod tests {
     }
 
     fn heals_on(s: &Scenario, target_id: &str) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Healed { target_id: healed, amount, .. } if healed == target_id => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Healed { target_id: healed, amount, .. } if healed == target_id => *amount)
     }
 
     #[test]

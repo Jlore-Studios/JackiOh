@@ -41,8 +41,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const FATE: &str = "meditative-026";
     const WELL: &str = "core-006";
     const COIN: &str = "core-t-coin";

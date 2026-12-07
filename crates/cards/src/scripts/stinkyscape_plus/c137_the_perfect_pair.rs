@@ -44,8 +44,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     fn pairing(radiant: bool, seed: &str, others: usize) -> Scenario {
         let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
         hand.extend((0..others).map(|_| json!(FILLER)));
@@ -57,13 +55,7 @@ mod tests {
     }
 
     fn added(s: &Scenario) -> Vec<CardInstance> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::AddedToHand { player: P1, instance_id, .. } => Some(s.card(instance_id).clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::AddedToHand { player: P1, instance_id, .. } => s.card(instance_id).clone())
     }
 
     #[test]

@@ -112,7 +112,6 @@ mod tests {
     use super::{script_v0_5_11o, script_v0_6_4c, script_v0_6_5b};
     use crate::testing::*;
 
-
     const MIND_CONTROL: &str = "traininggrounds-052";
     const SEVEN_SEVEN: &str = "core-025";
     const POINTMASTER: &str = "core-020";
@@ -122,7 +121,6 @@ mod tests {
     const TOKEN_MAKER: &str = "core-015";
     const SHEEPISH: &str = "core-041";
     const WEAPONS: &str = "core-014";
-
 
     /// The target lists of every `play` `legal_actions` offers p1 for this card (R81).
     fn offered(state: &GameState, card: &CardInstance) -> Vec<Vec<String>> {

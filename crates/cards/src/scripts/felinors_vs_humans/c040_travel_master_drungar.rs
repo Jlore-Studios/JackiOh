@@ -55,7 +55,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const BODY: &str = "stand-in (1) 1/1"; // the Tribute
     const CORE_UNIT: &str = "core-008"; // Mr. Vanilla: a Core Unit with no text
     const CORE_OTHER: &str = "stand-in (1) 2/2"; // a second Core Unit

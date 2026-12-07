@@ -51,8 +51,6 @@ mod tests {
     }
     use crate::testing::*;
 
-
-
     const MINING: &str = "stinkyscape-t-ai-02";
 
     fn cast(radiant: bool, seed: &str, more: Value) -> Scenario {

@@ -83,8 +83,6 @@ mod tests {
     use super::{ID, TACKLE};
     use crate::testing::*;
 
-
-
     const TOP_A: &str = "stand-in (1) 1/1";
     const TOP_B: &str = "stand-in (2) 2/2";
     const TOP_C: &str = "stand-in (3) 3/3";

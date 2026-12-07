@@ -27,7 +27,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     /// Free, so p1's next turn has a play at (0) mana and does not end by itself.
     const FREE: &str = "stand-in (0) Spell";
 

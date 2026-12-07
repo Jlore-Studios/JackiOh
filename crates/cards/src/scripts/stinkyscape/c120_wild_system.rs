@@ -27,8 +27,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const WILD: &str = "stinkyscape-120";
     const GREASER: &str = "stand-in (2) 7/7 R21/21";
     const GENN: &str = "stand-in (4) 14/14 R42/42";

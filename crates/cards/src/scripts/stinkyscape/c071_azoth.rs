@@ -83,13 +83,7 @@ mod tests {
     }
 
     fn sorcerer_hits(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } if *amount == SORCERER_DAMAGE => Some(target_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { target_id, amount, .. } if *amount == SORCERER_DAMAGE => target_id.clone())
     }
 
     mod base {
@@ -171,14 +165,7 @@ mod tests {
         fn each_cry_fires_its_repeats_before_the_next_ones() {
             let mut s = holding("azoth-order", true, json!([MR_TOKEN, FELINORS]), json!([]));
             s.play(ID, json!({ "zone": 1 }));
-            let order: Vec<String> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Summoned { def_id, .. } if def_id == RUSH_TOKEN || def_id == FELINORS => Some(def_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let order: Vec<String> = collect_events!(s.events(), GameEvent::Summoned { def_id, .. } if def_id == RUSH_TOKEN || def_id == FELINORS => def_id.clone());
             assert_eq!(order[0], FELINORS);
             assert_eq!(&order[1..3], &[RUSH_TOKEN.to_string(), RUSH_TOKEN.to_string()]);
             assert!(order[3..].iter().all(|def| def == FELINORS));

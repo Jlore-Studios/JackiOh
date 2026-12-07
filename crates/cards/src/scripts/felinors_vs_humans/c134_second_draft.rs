@@ -42,7 +42,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const FILLER: &str = "stand-in (0) Spell";
 
     fn drafted(radiant: bool, held: usize) -> Scenario {

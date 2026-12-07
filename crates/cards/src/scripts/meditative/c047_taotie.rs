@@ -169,8 +169,6 @@ mod tests {
     use jackioh_engine::subsystems::activate::activate_actions_for;
     use crate::testing::*;
 
-
-
     const TAOTIE: &str = "meditative-047";
     const BODY: &str = "core-012"; // Duplicating Felinors: the meal
     const MROW: &str = "core-086"; // "Miss" Mrow: Felinor, Can't attack, a Death

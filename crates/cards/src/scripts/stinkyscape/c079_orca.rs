@@ -53,7 +53,6 @@ mod tests {
         "stinkyscape-066",
     ];
 
-
     fn played(radiant: bool, embiggened: bool) -> (Scenario, String) {
         let mut s = weapon_board(
             "s079",

@@ -37,7 +37,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const FRIEND: &str = "core-062"; // Friend of Felinors: a Spell
     const FELINOR: &str = "core-t-felinor"; // Felinor Token: §7's shared token
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // the unit already on the board

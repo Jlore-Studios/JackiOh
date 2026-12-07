@@ -38,7 +38,6 @@ mod tests {
     use super::{ID, INSTANCE};
     use crate::testing::*;
 
-
     const UNIT: &str = "stand-in (1) 2/2";
 
     fn instances_after(radiant: bool, p2_field: Value) -> (Scenario, Vec<CardInstance>) {

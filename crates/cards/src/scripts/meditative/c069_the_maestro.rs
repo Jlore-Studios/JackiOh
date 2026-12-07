@@ -75,7 +75,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const MAESTRO: &str = "meditative-069";
 
     fn casting(seed: &str, radiant_face: bool) -> Scenario {

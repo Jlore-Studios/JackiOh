@@ -32,8 +32,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const FILLER: &str = "core-008";
     const LIBRARY: [&str; 3] = ["core-025", "core-008", "core-020"];
     const FLOOD: &str = "core-017";

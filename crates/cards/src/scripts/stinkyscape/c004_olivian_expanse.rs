@@ -94,8 +94,6 @@ mod tests {
     use jackioh_engine::effects::WIN_ON_PLAY_KEY;
     use crate::testing::*;
 
-
-
     const PLAYABLE: [&str; 5] = [
         "stinkyscape-004-3",
         "stinkyscape-004-1",

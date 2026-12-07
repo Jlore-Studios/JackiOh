@@ -48,8 +48,6 @@ mod tests {
     use jackioh_engine::effects::random_pool_keywords;
     use crate::testing::*;
 
-
-
     const SURGERY: &str = "core-063"; // Plastic Surgery: a Spell
     const FELINOR: &str = "core-t-felinor"; // Felinor Token: with no keywords at all: a clean slate for the grant
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // both in the pool

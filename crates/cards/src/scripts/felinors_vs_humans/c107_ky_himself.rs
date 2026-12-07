@@ -30,7 +30,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const MINE: &str = "core-005"; // Stockpile: held by p1.
     const THEIRS: &str = "stand-in (0) 1/1";
 

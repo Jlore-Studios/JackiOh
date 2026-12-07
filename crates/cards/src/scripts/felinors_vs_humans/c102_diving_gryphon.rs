@@ -50,8 +50,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const RUSHER: &str = "stand-in (1) 3/3 Rush";
     const PLAIN: &str = "stand-in (1) 2/2";
     const WALL: &str = "stand-in (1) 1/20";

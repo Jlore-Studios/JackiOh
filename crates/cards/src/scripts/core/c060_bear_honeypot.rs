@@ -124,8 +124,6 @@ pub fn script_kept_5380() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     fn armed(radiant: bool) -> Value {
         let mut card = json!({ "def": "core-060", "faceUp": false, "lane": 3 });
         if radiant {

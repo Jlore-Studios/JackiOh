@@ -93,7 +93,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const TRAP: &str = "stand-in (1) Trap";
     const FIELD_SPELL: &str = "core-006"; // Mana Well: a Field Spell, to fill a backrow zone
 

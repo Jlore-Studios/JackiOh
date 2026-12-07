@@ -29,7 +29,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const BOOK: &str = "meditativeplus-015";
     /// The Potion pool of shipped sets (R1179003): M+ #11 to #13 and FvH #85, #86.
     const POTIONS: [&str; 5] = [
@@ -39,7 +38,6 @@ mod tests {
         "felinorsvshumans-085",
         "felinorsvshumans-086",
     ];
-
 
     fn added(s: &Scenario) -> Vec<String> {
         s.hand(P1).into_iter().filter(|card| card.def_id != FILLER).map(|card| card.def_id).collect()

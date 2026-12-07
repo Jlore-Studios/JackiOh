@@ -46,8 +46,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const FIRST_DAY: &str = "meditative-033";
 
     fn casting(seed: &str, radiant_face: bool) -> Scenario {

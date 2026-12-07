@@ -40,7 +40,6 @@ mod tests {
     use super::{ID, WORKER};
     use crate::testing::*;
 
-
     fn workers_after(radiant: bool, field: Value) -> (Scenario, Vec<CardInstance>) {
         let mut s = scenario(json!({ "p1": { "hand": [{ "def": ID, "radiant": radiant }], "field": field } }));
         s.play(ID, json!({}));

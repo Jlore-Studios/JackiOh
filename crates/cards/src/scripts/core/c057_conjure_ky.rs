@@ -46,8 +46,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     /// R380: the KY tag of every set (§8.1 #57, #1187, #1884, #5222), no token, never #57.
     const KY_POOL: [&str; 20] = [
         "core-031",

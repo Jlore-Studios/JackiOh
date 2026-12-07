@@ -41,7 +41,6 @@ mod tests {
 
     use super::{ID, MENU};
 
-
     fn standing(seed: &str, radiant: bool) -> Scenario {
         scenario(json!({
             "seed": seed,

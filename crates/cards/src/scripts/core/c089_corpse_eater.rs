@@ -128,8 +128,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const EATER: &str = "core-089"; // Corpse Eater: changed in patch v0.3.10
 
     const FENDER: &str = "core-001"; // Big D-fender: a Unit to attack that hits back for nothing.
@@ -142,11 +140,7 @@ mod tests {
     const FELINOR_TOKEN: &str = "core-t-felinor"; // Felinor Token: unit token (§7)
     const SUPPRESSIVE_AURA: &str = "core-046"; // Suppressive Aura: shrinks enemy units
 
-    // §2.5: one always-playable card per hand keeps the turn from auto-ending.
-
     const SEED: &str = "eater-89";
-
-
 
     fn count_of(s: &Scenario, type_: GameEventType) -> usize {
         s.events().iter().filter(|event| event.event_type() == type_).count()

@@ -17,7 +17,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     mod n20_pointmaster_base {
         use super::*;
 

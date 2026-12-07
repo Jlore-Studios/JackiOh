@@ -36,7 +36,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const GRAPES: &str = "classicplus-065";
 
     fn grape_ids() -> Vec<&'static str> {
@@ -49,7 +48,6 @@ mod tests {
             .position(|grape| *grape == id)
             .map_or(-1, |at| at as i64)
     }
-
 
     /// One `addedToHand` event of p1's.
     struct Added {

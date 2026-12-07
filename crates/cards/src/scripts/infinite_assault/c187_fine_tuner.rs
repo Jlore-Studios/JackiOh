@@ -32,7 +32,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const TARGET: &str = "core-019"; // Midrange Menace
     const NORMAL: &str = "core-005"; // Stockpile
 

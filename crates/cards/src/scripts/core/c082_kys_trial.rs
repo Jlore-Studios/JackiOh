@@ -87,8 +87,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const TRIAL: &str = "core-082";
     /// The nine sets that ship, which the first Discover draws from (R831004).
     const SETS: [&str; 9] = [
@@ -102,7 +100,6 @@ mod tests {
         "Stinkyscape+",
         "Felinors vs Humans",
     ];
-
 
     /// The catalog card a number names in a set (§5: its index).
     fn card_numbered(set: &str, index: &str) -> Option<String> {

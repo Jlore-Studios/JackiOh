@@ -94,7 +94,6 @@ mod tests {
     use super::{ID, script_v0_6_13h};
     use crate::testing::*;
 
-
     const FRAGILE: &str = "stand-in (1) 0/1";
     const EQUAL: &str = "stand-in (1) 1/1";
     const WALL: &str = "stand-in (1) 0/3";

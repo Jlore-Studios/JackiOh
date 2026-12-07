@@ -38,8 +38,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const MROW: &str = "core-086";
 
     // Inert fixtures: their only text is a Cry, which `field` never fires.
@@ -52,10 +50,7 @@ mod tests {
     const HIT_JOB: &str = "core-016"; // Hit Job: destroy target Unit
     const LUNAR_ECLIPSE: &str = "core-035"; // Lunar Eclipse: deal 3 damage to a target
 
-    // §2.5: a turn with only `endTurn` left auto-ends, so each hand holds one always-playable card.
-
     const SEED: &str = "mrow-86";
-
 
     fn control_changed(s: &Scenario) -> bool {
         s.events()

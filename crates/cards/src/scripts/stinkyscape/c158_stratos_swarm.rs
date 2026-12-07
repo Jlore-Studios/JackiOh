@@ -56,7 +56,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const SWARM: &str = "stinkyscape-158";
     const STRATOS: &str = "stinkyscape-068"; // Stratos
     const HIT_JOB: &str = "core-016"; // Hit Job

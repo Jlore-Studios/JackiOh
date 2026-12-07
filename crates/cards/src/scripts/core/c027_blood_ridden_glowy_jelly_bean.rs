@@ -33,7 +33,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const SEED: &str = "core-027";
 
     fn radiant_hand(state: &GameState) -> Vec<String> {
@@ -59,7 +58,6 @@ mod tests {
         }
         scenario(json!({ "seed": SEED, "p1": p1 }))
     }
-
 
     mod n27_blood_ridden_glowy_jelly_bean_base {
         use super::*;
@@ -120,14 +118,7 @@ mod tests {
             for id in &already {
                 assert!(s.card(id).radiant);
             }
-            let cues: Vec<String> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::RadiantSet { instance_id, .. } => Some(instance_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let cues: Vec<String> = collect_events!(s.last_events(), GameEvent::RadiantSet { instance_id, .. } => instance_id.clone());
             assert_eq!(cues, vec![already[0].clone()]);
             let mut flagged = radiant_hand(s.state());
             flagged.sort();

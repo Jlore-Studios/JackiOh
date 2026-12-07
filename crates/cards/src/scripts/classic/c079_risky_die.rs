@@ -77,7 +77,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const RISKY: &str = "classic-079";
     const MACHINE: &str = "classic-049"; // Anti-Greed Machine: players can't draw more than 1 card each turn.
     const FILLER: &str = "core-010"; // Rapid Replenish
@@ -88,16 +87,8 @@ mod tests {
     const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus: Cast on draw
     const HINDER: &str = "core-021"; // Hinder: Cast on draw, discards 1 random card.
 
-
-
     fn drawn_ids(events: &[GameEvent], player: PlayerId) -> Vec<String> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Drawn { player: p, instance_id, .. } if *p == player => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Drawn { player: p, instance_id, .. } if *p == player => instance_id.clone())
     }
 
     fn hand_costs(s: &Scenario) -> IndexMap<String, i64> {

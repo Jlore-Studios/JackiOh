@@ -46,7 +46,6 @@ mod tests {
     use super::script;
     use crate::testing::*;
 
-
     const MAGIC_JAMMED: &str = "core-036";
     const MANA_WELL: &str = "core-006";
     const SHEEPISH: &str = "core-041";

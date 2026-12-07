@@ -45,7 +45,6 @@ mod tests {
     const VANILLA: &str = "core-008";
     const FILLER: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // never a Stockpile, so the adds read plainly
 
-
     /// p1's Stockpile `addedToHand` events in the last step, as `(instanceId, defId)`.
     fn stockpiles(s: &Scenario) -> Vec<(String, String)> {
         s.last_events()

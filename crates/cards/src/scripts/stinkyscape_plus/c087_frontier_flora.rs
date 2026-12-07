@@ -58,8 +58,6 @@ mod tests {
     use jackioh_engine::effects::place_plague;
     use crate::testing::*;
 
-
-
     const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, keywords only
 
     fn board(seed: &str, radiant: bool, owner: PlayerId, p2_field: Value) -> (Scenario, String) {

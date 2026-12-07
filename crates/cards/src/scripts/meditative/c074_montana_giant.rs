@@ -75,7 +75,6 @@ pub fn script_v0_3_7b() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const GIANT: &str = "meditative-074";
 
     fn hand_cost(s: &Scenario, player: PlayerId) -> i32 {

@@ -18,7 +18,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const VAMP: &str = "stinkyscape-122";
     const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).
 

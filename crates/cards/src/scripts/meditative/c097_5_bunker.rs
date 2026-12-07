@@ -31,7 +31,6 @@ mod tests {
     use super::{ID, script};
     use crate::testing::*;
 
-
     const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
     const SPARE: &str = "core-005"; // Stockpile: library spare
     const BIG_ATTACKER: &str = "core-019"; // Midrange Menace: survives 15 damage, so we can verify exact damage taken

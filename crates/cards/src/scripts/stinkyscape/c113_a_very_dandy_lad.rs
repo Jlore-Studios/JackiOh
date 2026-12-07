@@ -67,13 +67,7 @@ mod tests {
     }
 
     fn exiled(s: &Scenario) -> Vec<String> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Exiled { instance_id, .. } => Some(s.card(instance_id.as_str()).def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Exiled { instance_id, .. } => s.card(instance_id.as_str()).def_id.clone())
     }
 
     fn play_lad(s: &mut Scenario) {

@@ -59,7 +59,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const RATE_LIMIT: &str = "classicplus-t-ai-08";
     const REFUSAL: &str = "classicplus-t-ai-09";
     const STOCKPILE: &str = "core-005"; // Stockpile
@@ -68,8 +67,6 @@ mod tests {
     const HINDER: &str = "core-021"; // Hinder
     const SCARAB: &str = "core-007"; // Jewelosco Scarab: Cry Discovers
     const HIT_JOB: &str = "core-016"; // Hit Job
-
-
 
     fn trap(radiant_face: bool, lane: i32) -> Value {
         json!({ "def": RATE_LIMIT, "radiant": radiant_face, "faceUp": false, "lane": lane })

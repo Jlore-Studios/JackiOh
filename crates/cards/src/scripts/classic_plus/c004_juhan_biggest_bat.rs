@@ -33,7 +33,6 @@ mod tests {
 
     const LANE_1: ZoneSlot = ZoneSlot { player: P1, row: Row::Units, lane: 1 };
 
-
     fn setup(p1: Value, radiant_face: bool, p2: Value) -> Scenario {
         scenario(json!({
             "p1": merged(
@@ -108,14 +107,7 @@ mod tests {
             assert_eq!(s.count("cardPlayed"), 1);
             assert_eq!(s.count("transformed"), 2);
             // The one `summoned` is the played Juhan's own arrival; a copy is made in place, not summoned.
-            let summoned: Vec<String> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Summoned { instance_id, .. } => Some(instance_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let summoned: Vec<String> = collect_events!(s.events(), GameEvent::Summoned { instance_id, .. } => instance_id.clone());
             assert_eq!(summoned, vec![juhan.id.clone()]);
         }
 

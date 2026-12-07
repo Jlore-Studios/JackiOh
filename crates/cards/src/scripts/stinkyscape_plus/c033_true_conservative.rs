@@ -82,8 +82,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const OLD: &str = "core-013";
     const NEW: &str = "stand-in (3) 9/9";
 

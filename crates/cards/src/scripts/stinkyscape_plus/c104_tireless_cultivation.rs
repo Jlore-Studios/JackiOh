@@ -71,7 +71,6 @@ mod tests {
 
     use super::ID;
 
-
     /// A card's printed price, the one a cost-step Transform's pool reads (R3557004).
     fn printed(def_id: &str) -> i32 {
         jackioh_engine::catalog::query_cost(catalog::def_of(None, def_id))

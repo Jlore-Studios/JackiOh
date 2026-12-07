@@ -102,8 +102,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const ESCHEWS: &str = "meditative-060";
     const TIMMY: &str = "core-011";
     const ECLIPSE: &str = "core-035";

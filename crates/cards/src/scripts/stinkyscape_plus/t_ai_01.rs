@@ -34,7 +34,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const BLANK: &str = "stand-in (0) Spell";
 
     fn cast(radiant: bool) -> Scenario {

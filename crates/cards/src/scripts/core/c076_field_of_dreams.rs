@@ -47,8 +47,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const FIELD_OF_DREAMS: &str = "core-076";
     const REMINISCE: &str = "core-072";
 

@@ -90,8 +90,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const EXPEDITION: &str = "meditative-019";
     const COIN: &str = "core-t-coin"; // The Coin
 

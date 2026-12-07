@@ -19,7 +19,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const HOST: &str = "stand-in (1) 4/4 R12/12";
     const POKER: &str = "stand-in (1) 2/30";
 

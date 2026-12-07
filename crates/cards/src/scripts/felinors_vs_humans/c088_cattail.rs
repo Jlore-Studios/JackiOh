@@ -38,7 +38,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const FLAGBEARER: &str = "classicplus-046"; // Felinor Flagbearer
     const BIG_FELINOR: &str = "core-043"; // Big Felinor
     const VANILLA: &str = "core-008"; // Mr. Vanilla

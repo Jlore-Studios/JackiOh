@@ -44,8 +44,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     fn ids_at(s: &Scenario, player: PlayerId, lanes: &[i32]) -> Vec<String> {
         lanes.iter().map(|&lane| s.unit_at(player, lane).id).collect()
     }
@@ -57,7 +55,6 @@ mod tests {
             { "def": "core-053", "lane": 3 },
         ])
     }
-
 
     fn keyword_kinds(s: &Scenario, card: &str) -> Vec<KeywordKind> {
         s.stats(card).keywords.iter().map(|keyword| keyword.kind()).collect()

@@ -174,7 +174,6 @@ mod tests {
 
     use crate::testing::*;
 
-
     const WARDRUM: &str = "classicplus-037";
     const REPLENISH: &str = "core-010"; // Rapid Replenish
     const STOCKPILE: &str = "core-005"; // Stockpile
@@ -191,7 +190,6 @@ mod tests {
     const FILLER: &str = STOCKPILE;
 
     const LIBRARY: [&str; 8] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
-
 
     fn hand(s: &Scenario, def_id: &str) -> String {
         match s.hand(P1).into_iter().find(|held| held.def_id == def_id) {

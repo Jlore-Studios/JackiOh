@@ -40,7 +40,6 @@ mod tests {
     use super::{ID, script};
     use crate::testing::*;
 
-
     const WRAPS: &str = "classicplus-010";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const DEFENDER: &str = "core-003"; // Right-house defender
@@ -51,7 +50,6 @@ mod tests {
     const SURGERY: &str = "core-063"; // Plastic Surgery
     const FILLER: &str = "core-010";
     const STOCKPILE: &str = "core-005";
-
 
     fn setup(p1: Value, p2: Value) -> Scenario {
         scenario(json!({

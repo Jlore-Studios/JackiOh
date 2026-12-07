@@ -160,14 +160,7 @@ mod tests {
             let me = s.card(SPACEMINE).clone();
             s.play(NETHER, json!({}));
 
-            let reported: Vec<i32> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Destroyed { instance_id, attack, .. } if *instance_id == me.id => Some(*attack),
-                    _ => None,
-                })
-                .collect();
+            let reported: Vec<i32> = collect_events!(s.events(), GameEvent::Destroyed { instance_id, attack, .. } if *instance_id == me.id => *attack);
             assert_eq!(reported, vec![3], "5 less the Pillow's 2, read before either left the field");
             assert_eq!(hits_from(&s, &me.id), reported);
             s.expect_health(PlayerId::P2, HERO_HEALTH - reported[0]);

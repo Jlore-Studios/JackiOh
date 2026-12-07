@@ -41,8 +41,6 @@ mod tests {
     use super::{ID, script};
     use crate::testing::*;
 
-
-
     const STORM: &str = "classicplus-032-3";
     const WHIRLWIND: &str = "classicplus-021";
     const MENACE: &str = "core-019"; // Midrange Menace
@@ -80,13 +78,7 @@ mod tests {
 
     fn hits(s: &Scenario, card: Option<CardInstance>) -> Vec<i32> {
         let card = card.expect("no such unit");
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } if *target_id == card.id => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { target_id, amount, .. } if *target_id == card.id => *amount)
     }
 
     fn whirlwinds(s: &Scenario) -> usize {
@@ -97,23 +89,11 @@ mod tests {
     }
 
     fn deaths(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Destroyed { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Destroyed { def_id, .. } => def_id.clone())
     }
 
     fn damage_amounts(s: &Scenario) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { amount, .. } => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { amount, .. } => *amount)
     }
 
     fn unit_or(s: &Scenario, seat: PlayerId, lane: i32, fallback: &str) -> String {
@@ -124,7 +104,6 @@ mod tests {
         ids.sort();
         ids
     }
-
 
     mod c_n32_3_blade_storm {
         use super::*;

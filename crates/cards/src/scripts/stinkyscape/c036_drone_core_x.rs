@@ -52,13 +52,11 @@ mod tests {
 
     use crate::stinkyscape_family as fam;
 
-
     const CORE: &str = "stinkyscape-036";
     const MELTDOWN: &str = "stinkyscape-t-meltdown-layer";
     const PROPAGATION: &str = "stinkyscape-t-propagation-layer";
     const SHIELD: &str = "stinkyscape-t-shield-layer";
     const HIT_JOB: &str = "core-016"; // Hit Job
-
 
     fn setup(radiant: bool, hand: Value, field: Value) -> Scenario {
         let mut cards = vec![json!({ "def": CORE, "radiant": radiant })];
@@ -94,13 +92,7 @@ mod tests {
     }
 
     fn summoned(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Summoned { def_id, .. } => def_id.clone())
     }
 
     fn hit(s: &mut Scenario, id: &str) {

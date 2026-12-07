@@ -6,6 +6,7 @@
 //! #68 Twisted Sorcerer (R77's hand path, as #99 Craft a Card takes). These are the per-card proofs §10.9 asks
 //! (crates/cards/README.md §5); the last test pins the cards that declare the hook to R195's list.
 
+use jackioh_engine::collect_events;
 use jackioh_engine::testkit::*;
 use serde::Serialize;
 
@@ -1373,14 +1374,7 @@ mod stinkyscape_c137_starfleet_commander_lights_up_in_hand_with_a_dormant_starsh
             assert!(launched(&s), "radiant {radiant}: the Starship launched");
             assert!(s.state().pending.is_some(), "radiant {radiant}: the Discover opens");
             assert_eq!(s.unit("p1", 4).map(|unit| unit.def_id), Some(COMMANDER.to_string()));
-            let launched_ids: Vec<String> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::StarshipLaunched { instance_id, .. } => Some(instance_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let launched_ids: Vec<String> = collect_events!(s.events(), GameEvent::StarshipLaunched { instance_id, .. } => instance_id.clone());
             assert_eq!(launched_ids, vec![ship.clone()], "radiant {radiant}: that Starship launched");
         }
     }

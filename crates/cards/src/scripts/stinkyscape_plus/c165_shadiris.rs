@@ -60,7 +60,6 @@ mod tests {
 
     use super::ID;
 
-
     const SPELL_A: &str = "core-088"; // Twisting Nether: a Spell for Visions to find
     const SPELL_B: &str = "core-035"; // Lunar Eclipse: another
     const UNIT: &str = "stand-in (1) 1/1"; // a card that is no Spell

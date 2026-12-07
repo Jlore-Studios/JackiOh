@@ -34,8 +34,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     /// FvH #100, the set's own Call to Chaos.
     const FVH_CHAOS: &str = "felinorsvshumans-100";
 

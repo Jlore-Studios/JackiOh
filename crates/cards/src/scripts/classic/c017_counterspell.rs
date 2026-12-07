@@ -71,8 +71,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const COUNTER: &str = "classic-017";
     const STOCKPILE: &str = "core-005"; // Stockpile
     const REPLENISH: &str = "core-010"; // Rapid Replenish
@@ -84,7 +82,6 @@ mod tests {
     fn armed(radiant_face: bool, lane: i32) -> Value {
         json!({ "def": COUNTER, "radiant": radiant_face, "faceUp": false, "lane": lane })
     }
-
 
     fn setup(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         scenario(json!({

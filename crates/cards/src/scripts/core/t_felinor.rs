@@ -27,7 +27,6 @@ mod tests {
 
     use jackioh_engine::zones::{MoveResult, OffFieldZone, is_unit_token, move_to_zone};
 
-
     const SEED: &str = "t-felinor";
     const LANES: [i32; 5] = [1, 2, 3, 4, 5];
 

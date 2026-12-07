@@ -42,8 +42,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const RIFT: &str = "meditative-019-1";
     const WELL: &str = "core-006"; // Mana Well
 
@@ -100,14 +98,7 @@ mod tests {
             assert_eq!(s.state().players.p1.turns_started, 2);
             assert_eq!(s.state().players.p1.mana.max, 2);
             assert_eq!(s.state().players.p1.library.len(), library - 1);
-            let extras: Vec<Option<bool>> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::TurnStarted { extra, .. } => Some(*extra),
-                    _ => None,
-                })
-                .collect();
+            let extras: Vec<Option<bool>> = collect_events!(s.events(), GameEvent::TurnStarted { extra, .. } => *extra);
             assert_eq!(extras.last(), Some(&Some(true)));
             let unit = s.unit(P1, 1).expect("the unit stands");
             assert!(!is_sick(s.state(), &unit), "no longer sick on the extra turn");

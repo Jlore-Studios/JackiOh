@@ -88,8 +88,6 @@ mod tests {
     };
     use crate::testing::*;
 
-
-
     const NINE_FILLERS: [&str; 9] = [
         "core-001", "core-002", "core-003", "core-004", "core-008", "core-011", "core-012",
         "core-015", "core-020",

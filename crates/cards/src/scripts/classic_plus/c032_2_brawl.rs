@@ -68,8 +68,6 @@ mod tests {
     use super::{ID, script};
     use crate::testing::*;
 
-
-
     const BRAWL: &str = "classicplus-032-2";
     const MENACE: &str = "core-019";
     const TIMMY: &str = "core-011";
@@ -87,19 +85,12 @@ mod tests {
     }
 
     fn destroyed(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Destroyed { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Destroyed { instance_id, .. } => instance_id.clone())
     }
 
     fn defs_of(s: &Scenario, ids: &[String]) -> Vec<String> {
         ids.iter().map(|id| s.card(id).def_id.clone()).collect()
     }
-
 
     fn brawl(seed: &str, radiant_face: bool, targets: Option<fn(&Scenario) -> Value>) -> (Scenario, Vec<String>) {
         let mut s = scenario(json!({

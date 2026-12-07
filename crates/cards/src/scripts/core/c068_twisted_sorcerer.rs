@@ -48,7 +48,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const SOURCERER: &str = "core-068"; // Twisted Sorcerer
     const SPONGE: &str = "core-019"; // Midrange Menace: no Armor: a target that survives
 

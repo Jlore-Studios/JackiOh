@@ -31,7 +31,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const LIMITER: &str = "infiniteassault-152";
     const WEAK: &str = "stand-in (1) 1/1";
     const FILLER: &str = "stand-in (0) Spell";

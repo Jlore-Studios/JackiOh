@@ -86,8 +86,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const LUNAR: &str = "core-035"; // Lunar Eclipse: a Spell
     const WELL: &str = "core-006"; // Mana Well: a Field Spell
@@ -202,14 +200,7 @@ mod tests {
             mine.sort();
             assert_eq!(mine, vec![GAMBIT, WELL, VANILLA, VANILLA]);
             assert_eq!(hand_defs(&s, P2), vec![VANILLA, GAMBIT]);
-            let discards: Vec<(PlayerId, String)> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Discarded { owner, def_id, .. } => Some((*owner, def_id.clone())),
-                    _ => None,
-                })
-                .collect();
+            let discards: Vec<(PlayerId, String)> = collect_events!(s.events(), GameEvent::Discarded { owner, def_id, .. } => (*owner, def_id.clone()));
             assert_eq!(
                 discards,
                 vec![

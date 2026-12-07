@@ -49,8 +49,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     fn board(radiant: bool, hand: Value) -> Scenario {
         scenario(json!({
             "seed": "packet-sniffer",
@@ -71,13 +69,7 @@ mod tests {
     }
 
     fn degraded(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Degraded { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Degraded { instance_id, .. } => instance_id.clone())
     }
 
     mod base {

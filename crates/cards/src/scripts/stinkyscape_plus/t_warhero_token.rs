@@ -33,7 +33,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const SEED: &str = "warhero-token-pays";
 
     fn setup(radiant: bool) -> Scenario {

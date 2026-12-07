@@ -61,7 +61,6 @@ mod tests {
     use super::{ID, WORKER};
     use crate::testing::*;
 
-
     const ATTACKER: &str = "stand-in (2) 3/3";
 
     fn ambushed(radiant: bool) -> (Scenario, Vec<CardInstance>) {

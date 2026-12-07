@@ -61,7 +61,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const SPELL: &str = "stand-in (2) Spell";
     const UNIT: &str = "stand-in (1) 2/2";
 

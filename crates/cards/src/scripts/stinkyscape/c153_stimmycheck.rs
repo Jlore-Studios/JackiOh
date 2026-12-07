@@ -82,7 +82,6 @@ mod tests {
 
     use super::script_v0_5_11o;
 
-
     const STIMMY: &str = "stinkyscape-153";
     const NONO: &str = "stinkyscape-099"; // No-No Words
 

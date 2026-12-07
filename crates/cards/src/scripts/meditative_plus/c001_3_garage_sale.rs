@@ -39,7 +39,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     fn sale(radiant: bool, hand_extra: usize) -> Scenario {
         crate::register_all();
         let mut hand = vec![json!({ "def": ID, "radiant": radiant })];

@@ -70,15 +70,12 @@ pub fn script_v0_1_0d() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const X_REFUSAL: &str = "X must be at least 1";
     const SHREDDER: &str = "stand-in (3) 6/8 R12/16";
 
     fn setup(opts: Value) -> Scenario {
         scenario(opts)
     }
-
 
 /// The X values `legal_actions` offers p1's Adaptive UI (R348).
     fn offered_x(s: &Scenario) -> Vec<i64> {

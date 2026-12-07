@@ -85,8 +85,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const TWINSPELL: &str = "core-079";
     const COIN: &str = "core-t-coin";
     const VANILLA: &str = "core-008"; // Mr. Vanilla

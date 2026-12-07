@@ -65,8 +65,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const SHRIMP: &str = "classic-048";
     const GAMBIT: &str = "classic-052"; // Final Gambit
     const CUBE: &str = "core-022"; // Carnivorous Cube
@@ -78,7 +76,6 @@ mod tests {
     const GARY: &str = "core-004";
     const FIENDER: &str = "core-092"; // Felinor Fiender
     const EXPERIMENT: &str = "core-085"; // Unlicensed Experimentation
-
 
     fn loc(id: &str) -> i32 {
         match crate::card_def(id).loc {

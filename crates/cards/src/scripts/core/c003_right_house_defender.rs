@@ -24,7 +24,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     /// As an id, which survives every later step.
     fn foe(s: &Scenario, lane: i32) -> String {
         match s.unit(PlayerId::P2, lane) {

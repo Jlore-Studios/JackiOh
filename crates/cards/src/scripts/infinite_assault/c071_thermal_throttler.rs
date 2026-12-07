@@ -33,7 +33,6 @@ mod tests {
     use jackioh_engine::config::DUOS_POOL_HEALTH;
     use crate::testing::*;
 
-
     fn turn_starts(radiant: bool, health: i32) -> Scenario {
         let mut s = scenario(json!({
             "p1": {

@@ -32,7 +32,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const FRUIT: &str = "meditative-055";
     const PRIME_ONE: &str = "classicplus-038-1";
     const PRIME_TWO: &str = "classicplus-046-1";

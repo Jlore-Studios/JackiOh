@@ -37,8 +37,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const THORIUM: &str = "stinkyscapeplus-048";
     const BRITTLE: &str = "stand-in (1) 4/4 Brittle 3";
 

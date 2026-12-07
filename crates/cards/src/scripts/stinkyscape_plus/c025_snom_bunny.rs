@@ -68,12 +68,8 @@ pub fn script_v0_6_9j() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::*;
     use jackioh_engine::testkit::{Scenario, cursor_where};
-
-    use crate::{filler, scenario, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const TYLANNT: &str = "stinkyscape-006"; // Tylannt
     const CHEAP: &str = "stand-in (1) 1/1";

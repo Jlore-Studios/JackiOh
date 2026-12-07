@@ -36,8 +36,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const ZEALOTISM: &str = "classicplus-027";
     const STOCKPILE: &str = "core-005";
     const MENACE: &str = "core-019";
@@ -121,14 +119,7 @@ mod tests {
                     s.expect_in_zone(old, "graveyard");
                 }
                 assert!(!s.events().iter().any(|event| matches!(event, GameEvent::Discarded { .. })));
-                let entered: Vec<String> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::EnteredGraveyard { def_id, .. } => Some(def_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let entered: Vec<String> = collect_events!(s.events(), GameEvent::EnteredGraveyard { def_id, .. } => def_id.clone());
                 assert!(contains_all(&entered, &[STOCKPILE, MENACE, TIMMY]));
                 s.expect_in_zone(ZEALOTISM, "graveyard");
             }

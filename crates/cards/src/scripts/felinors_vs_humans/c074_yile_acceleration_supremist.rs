@@ -43,8 +43,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const KILL: &str = "core-016"; // Hit Job
 
     fn yile_game(radiant: bool, library: Value) -> Scenario {

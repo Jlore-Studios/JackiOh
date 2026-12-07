@@ -30,7 +30,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     /// Lanes 1 to 5 as def ids, `None` for an empty zone.
     fn row(s: &Scenario, player: PlayerId) -> Vec<Option<String>> {
         (1..=5).map(|lane| s.unit(player, lane).map(|unit| unit.def_id)).collect()

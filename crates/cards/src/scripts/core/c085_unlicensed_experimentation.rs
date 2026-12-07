@@ -178,8 +178,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const TRAP: &str = "core-085"; // Unlicensed Experimentation: a Trap, Legendary (its cost changed in issue #3136)
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const BIG_UNIT: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
@@ -197,7 +195,6 @@ mod tests {
     const MY_PAWN: &str = "core-096"; // My Pawn: a Trap
     const INTERN: &str = "core-071"; // Intern Stimmy: a Field Trap
     const MENACE: &str = "core-019";
-
 
     #[test]
     fn issue_3136_costs_3_refused_with_2_mana_on_both_faces() {

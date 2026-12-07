@@ -37,8 +37,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     fn spa(seed: &str, radiant: bool, library: Value) -> Scenario {
         scenario(json!({
             "seed": seed,

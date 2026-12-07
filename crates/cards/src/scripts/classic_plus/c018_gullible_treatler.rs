@@ -51,7 +51,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const TREATLER: &str = "classicplus-018";
     const FIELD_SPELL: &str = "core-064"; // Gifted Program
     const TRAP: &str = "core-060"; // Bear Honeypot
@@ -60,10 +59,6 @@ mod tests {
     const TOWER: &str = "classicplus-033"; // Ivory Tower
     const VANILLA: &str = "core-008";
     const DECK: [&str; 4] = ["core-005", "core-005", "core-005", "core-005"];
-
-
-
-
 
     fn board(p1: Value, p2: Value, active: PlayerId) -> Scenario {
         scenario(json!({

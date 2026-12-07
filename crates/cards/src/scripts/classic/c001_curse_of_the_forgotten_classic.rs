@@ -108,8 +108,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const CURSE: &str = "classic-001";
     const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
     const MENACE: &str = "core-019"; // Midrange Menace: Unit Taunt
@@ -120,17 +118,9 @@ mod tests {
     const HIT_JOB: &str = "core-016"; // Hit Job
     const RUSH_TOKEN: &str = "core-t-rush";
 
-
-
     fn hits_on(s: &Scenario, player: PlayerId) -> Vec<i32> {
         let hero = format!("hero-{}", player.as_str());
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } if *target_id == hero => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { target_id, amount, .. } if *target_id == hero => *amount)
     }
 
     fn damage_events(s: &Scenario) -> Vec<Value> {

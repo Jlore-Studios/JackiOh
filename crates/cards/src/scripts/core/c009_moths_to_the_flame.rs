@@ -33,7 +33,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const LIBRARY: [&str; 3] = ["core-011", "core-011", "core-011"];
     const SPECIESIST: &str = "stand-in (2) 4/1 R8/2";
     const SHREDDER: &str = "stand-in (3) 6/8 R12/16";

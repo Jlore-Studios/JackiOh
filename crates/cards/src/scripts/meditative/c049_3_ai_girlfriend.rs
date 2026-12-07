@@ -69,8 +69,6 @@ pub fn script_v0_5_7() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const GIRLFRIEND: &str = "meditative-049-3";
     const TOUGH: &str = "core-012"; // Duplicating Felinors: surviving the strike-back
     const BIG: &str = "core-043"; // Big Felinor: surviving even the Radiant strike-back.
@@ -108,13 +106,7 @@ mod tests {
     }
 
     fn nerfed(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Degraded { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Degraded { instance_id, .. } => instance_id.clone())
     }
 
     mod m49_3_ai_girlfriend {

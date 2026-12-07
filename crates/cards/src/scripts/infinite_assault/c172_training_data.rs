@@ -32,7 +32,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const SPELL1: &str = "core-016"; // Hit Job
     const SPELL2: &str = "core-088"; // Twisting Nether
     const SPELL3: &str = "core-014"; // Jlockeed's Weapons: Shield Slam

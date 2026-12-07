@@ -40,21 +40,13 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const PEAR: &str = "classicplus-067";
     const MENACE: &str = "core-019";
     const ME_AND_MR_TOKEN: &str = "core-015"; // Me and Mr Token
     const TRAP: &str = "core-085"; // Unlicensed Experimentation: set face down to fill the backrow
 
-
     fn summoned(s: &Scenario) -> Vec<String> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Summoned { instance_id, .. } => instance_id.clone())
     }
 
     fn pear(radiant: bool, seed: Option<&str>, field: Option<usize>) -> Scenario {

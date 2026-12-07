@@ -42,8 +42,6 @@ mod tests {
     use jackioh_engine::query::toxic_on;
     use crate::testing::*;
 
-
-
     const TARGET: &str = "stand-in (1) 0/30";
 
     const ATTACK: i32 = 2;

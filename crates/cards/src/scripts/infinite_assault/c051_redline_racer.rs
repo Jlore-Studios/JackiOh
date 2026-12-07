@@ -24,8 +24,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant }], "library": crate::filler(2) },

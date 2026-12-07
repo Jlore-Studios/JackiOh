@@ -24,7 +24,6 @@ mod tests {
 
     use super::ID;
 
-
     /// The Unit p1 plays into lane 1.
     fn played(radiant: bool) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({

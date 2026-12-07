@@ -127,7 +127,6 @@ mod tests {
     use super::script;
     use crate::testing::*;
 
-
     const DREAM: &str = "core-023";
     const OTHERS: [&str; 4] = ["core-002", "core-003", "core-004", "core-011"];
 

@@ -69,7 +69,6 @@ mod tests {
 
     use super::{ID, script_v0_5_11o};
 
-
     const CLOUD: &str = ID;
     const GREASER: &str = "stand-in (2) 7/7 R21/21";
     const JILLIAX: &str = "core-056"; // Jilliax: Rush, Taunt, Lifesteal, Divine Shield

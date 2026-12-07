@@ -22,7 +22,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     /// The Plug's attack kills the Plug and nothing else.
     const WALL: &str = "stand-in (1) 3/3";
 

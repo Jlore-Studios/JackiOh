@@ -36,8 +36,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     fn cost_of(s: &Scenario, card: &CardInstance) -> i32 {
         jackioh_engine::mana::effective_cost(s.state(), card, Default::default())
     }

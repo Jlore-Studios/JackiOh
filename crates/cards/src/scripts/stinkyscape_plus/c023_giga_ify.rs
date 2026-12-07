@@ -51,8 +51,6 @@ mod tests {
     use crate::testing::*;
     use jackioh_engine::zones::{ZoneSlot, is_empty};
 
-
-
     const UNIT: &str = "stand-in (1) 4/4 R12/12";
     const TRAP: &str = "stand-in (1) Trap";
     const SPELL: &str = "stand-in (0) Spell";

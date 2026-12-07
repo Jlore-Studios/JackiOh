@@ -58,8 +58,6 @@ pub fn script_v0_4_0f() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     /// §5.1's pool for this card, which is what the script passes to the effect: the legal answers.
     fn straaza_pool() -> Vec<CardDef> {
         crate::query::pool("core-054", &json_as(json!({ "type": "Unit", "costRange": { "min": 3, "max": 3 } })))

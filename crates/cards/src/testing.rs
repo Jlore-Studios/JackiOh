@@ -8,10 +8,11 @@ pub(crate) use crate::{
     preview_seen, resources_in_hand, run_as, scenario, stand_in_backrow, under_kept, under_kept_as,
     unit_or_blank, upgrade_number, weapon_board,
 };
+pub(crate) use jackioh_engine::collect_events;
 pub(crate) use jackioh_engine::testkit::PlayerId::{P1, P2};
 pub(crate) use jackioh_engine::testkit::*;
 
-/// Core #5 Stockpile: a play always open, so no turn ends by itself.
+/// Core #5 Stockpile: a play always open, so no turn ends by itself (§2.5).
 pub(crate) const FILLER: &str = "core-005";
 /// A 1-mana 4/4 (12/12 Radiant) with no text.
 pub(crate) const VANILLA: &str = "stand-in (1) 4/4 R12/12";

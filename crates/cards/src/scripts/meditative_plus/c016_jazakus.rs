@@ -64,8 +64,6 @@ mod tests {
     use jackioh_engine::subsystems::craft::whole_palette;
     use crate::testing::*;
 
-
-
     const HIT_JOB: &str = "core-016"; // Hit Job: destroy a target Unit
     const VANILLA: &str = "core-008"; // Mr. Vanilla
 

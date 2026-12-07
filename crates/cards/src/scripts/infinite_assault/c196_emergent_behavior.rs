@@ -45,7 +45,6 @@ mod tests {
 
     use super::ID;
 
-
     /// On p1's third started turn (turn 5), casting at the 4/4: the current turn counts.
     fn cast(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({

@@ -65,7 +65,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
     const BOUNCE_ALL: &str = "bounce all units";
     const BOUNCE_ENEMY: &str = "bounce all enemy units";
     const DESTROY_ENEMY: &str = "destroy all enemy units";

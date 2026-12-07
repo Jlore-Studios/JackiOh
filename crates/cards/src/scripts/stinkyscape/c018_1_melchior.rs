@@ -111,7 +111,6 @@ mod tests {
 
     use super::script_v0_5_11o;
 
-
     const MELCHIOR: &str = "stinkyscape-018-1";
     const FILLER: &str = "core-016"; // Hit Job
     const HONEYPOT: &str = "core-060"; // Bear Honeypot

@@ -3,6 +3,7 @@
 //! from this crate, which does not depend on `jackioh-ai`.
 
 use jackioh_cards::{CATALOG, card_def, register_all};
+use jackioh_engine::collect_events;
 use jackioh_engine::testkit::*;
 
 use super::{scenario, targets_of};
@@ -942,13 +943,7 @@ fn at(s: &Scenario) -> i32 {
 }
 
 fn traveled(events: &[GameEvent]) -> Vec<(i32, StarscapeReward)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::StarscapeTravelled { player: PlayerId::P1, node, reward } => Some((*node, *reward)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::StarscapeTravelled { player: PlayerId::P1, node, reward } => (*node, *reward))
 }
 
 #[test]
@@ -1173,13 +1168,7 @@ fn fruit_cast(seed: &str, radiant: bool) -> Vec<String> {
         })
         .expect("Fruit Launcher's Activate at the Mr. Vanilla is listed");
     s.act(action, P1, "Fruit Launcher casts a random Fruit");
-    s.last_events()
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::CardPlayed { def_id, .. } => Some(def_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(s.last_events(), GameEvent::CardPlayed { def_id, .. } => def_id.clone())
 }
 
 #[test]

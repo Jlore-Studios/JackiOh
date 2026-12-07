@@ -91,8 +91,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const EATER: &str = "traininggrounds-056"; // Legacy: Corpse Eater: changed in issue #3136
 
     // Inert fixtures: each unit has a Cry and nothing else, and `field` setup never fires one.
@@ -103,11 +101,7 @@ mod tests {
     const FELINOR_TOKEN: &str = "core-t-felinor"; // Felinor Token: unit token (§7)
     const SUPPRESSIVE_AURA: &str = "core-046"; // Suppressive Aura: shrinks enemy units
 
-    // §2.5: one always-playable card per hand keeps a scenario on the turn it started on.
-
     const SEED: &str = "eater-89";
-
-
 
     fn count_of(s: &Scenario, type_: GameEventType) -> usize {
         s.events()

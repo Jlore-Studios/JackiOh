@@ -48,8 +48,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
-
     fn board(radiant: bool, foe: &str) -> Scenario {
         scenario(json!({
             "p1": {

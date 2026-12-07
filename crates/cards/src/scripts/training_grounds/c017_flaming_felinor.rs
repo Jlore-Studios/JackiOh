@@ -29,8 +29,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const FELINOR: &str = super::ID;
     const BODY: &str = "core-008"; // Mr. Vanilla
     const BIG: &str = "traininggrounds-008"; // Clobberer

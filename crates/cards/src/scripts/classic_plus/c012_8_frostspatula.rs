@@ -118,7 +118,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const SPATULA: &str = "classicplus-012-8";
     const TOKENS: &str = "core-015"; // Me and Mr Token
     const MENACE: &str = "core-019"; // Midrange Menace
@@ -132,10 +131,6 @@ mod tests {
     const MROW: &str = "core-086"; // "Miss" Mrow
     const MANA_WELL: &str = "core-006"; // Mana Well
     const DECK: [&str; 6] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
-
-
-
-
 
     fn played(radiant: bool, lane: i32, p1: Value, p2: Value) -> Scenario {
         let mut s = scenario(json!({

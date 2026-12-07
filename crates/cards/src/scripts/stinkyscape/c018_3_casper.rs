@@ -184,8 +184,6 @@ pub fn script_v0_6_9j() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const CASPER: &str = "stinkyscape-018-3";
     const FILLER: &str = "core-016"; // Hit Job
 

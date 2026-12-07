@@ -30,7 +30,6 @@ mod tests {
 
     use super::ID;
 
-
     /// NGMI Joe on p1's side on p1's turn.
     fn standing(radiant: bool) -> Scenario {
         scenario(json!({

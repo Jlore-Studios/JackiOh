@@ -47,8 +47,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const LOBBYIST: &str = "classic-068";
     const HIT_JOB: &str = "core-016"; // Hit Job
     const FIG: &str = "core-047"; // Fig of Life
@@ -61,8 +59,6 @@ mod tests {
     const REMINISCE: &str = "core-072"; // Reminisce
     const FILLER: &str = "core-010"; // Rapid Replenish
     const SECOND_WIND: &str = "classic-028"; // Second Wind
-
-
 
     fn hand_cost(s: &Scenario, player: PlayerId, def_id: &str) -> Option<i64> {
         let view = js(&s.view(player));

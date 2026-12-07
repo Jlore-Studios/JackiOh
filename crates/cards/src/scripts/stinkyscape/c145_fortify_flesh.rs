@@ -48,8 +48,6 @@ pub fn script_kept_5744() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const FORTIFY: &str = "stinkyscape-145";
 
     fn armor_of(s: &Scenario, player: PlayerId) -> i32 {

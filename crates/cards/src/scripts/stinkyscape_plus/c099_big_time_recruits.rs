@@ -78,9 +78,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
-
     fn casting(radiant: bool, seed: &str, library: Value) -> Scenario {
         weapon_board(
             seed,

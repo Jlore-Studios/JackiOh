@@ -41,8 +41,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const OUTFITTER: &str = "meditative-082";
     const VANILLA: &str = "core-008"; // Mr. Vanilla: Human Unit, no text
     const STOCKPILE: &str = "core-005"; // Stockpile: draw 2

@@ -63,8 +63,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const TYRANT: &str = "classic-056";
     const STOCKPILE: &str = "core-005"; // Stockpile: draw 2, heal your hero 2
     const FRIENDS: &str = "core-062"; // Friend of Felinors
@@ -77,7 +75,6 @@ mod tests {
     const MENACE: &str = "core-019"; // Midrange Menace
     const FILLER: &str = "core-016"; // Hit Job
     const DECK: [&str; 4] = [FILLER, FILLER, FILLER, FILLER];
-
 
     fn round_trip(state: &GameState) -> GameState {
         let text = serde_json::to_string(state).expect("the state serializes");

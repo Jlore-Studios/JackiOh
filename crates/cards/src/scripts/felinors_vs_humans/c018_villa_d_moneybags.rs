@@ -53,7 +53,6 @@ mod tests {
     use super::{ID, MIN_COST, script_before_5691};
     use crate::testing::*;
 
-
     /// The Moneybags' own price (R5691005; (4) since R5482008 until issue #5691).
     const COST: i32 = 3;
     /// Its Overload, the declared `mana` (R5691004).

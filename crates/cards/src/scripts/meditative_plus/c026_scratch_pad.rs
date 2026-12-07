@@ -66,9 +66,6 @@ mod tests {
     use jackioh_engine::subsystems::craft::{compile_crafted_def, craft_id, recipe_points};
     use crate::testing::*;
 
-
-
-
     fn unit_recipe() -> Value {
         json!({
             "cost": 2, "type": "Unit", "adjective": "Lazy", "noun": "Iterator",

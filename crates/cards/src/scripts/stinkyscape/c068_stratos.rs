@@ -19,7 +19,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const STRATOS: &str = "stinkyscape-068";
     const MENACE: &str = "core-019"; // Midrange Menace: a Unit, Taunt
     const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.

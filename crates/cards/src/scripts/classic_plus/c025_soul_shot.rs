@@ -94,8 +94,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const SHOT: &str = "classicplus-025";
     const SMALL: &str = "core-012"; // Duplicating Felinors
     const BIG: &str = "core-019"; // Midrange Menace
@@ -113,13 +111,7 @@ mod tests {
     }
 
     fn destroyed_ids(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Destroyed { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Destroyed { instance_id, .. } => instance_id.clone())
     }
 
     mod c_n25_soul_shot {

@@ -47,8 +47,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const MOON: &str = "classicplus-022";
     const FIG: &str = "core-047"; // Fig of Life
     const RENO: &str = "core-053"; // Reno
@@ -103,9 +101,6 @@ mod tests {
             _ => panic!("two Figs"),
         }
     }
-
-
-
 
     mod c_n22_blood_moon {
         use super::*;

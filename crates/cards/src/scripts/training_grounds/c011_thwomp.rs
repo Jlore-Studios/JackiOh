@@ -24,8 +24,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const THWOMP: &str = "traininggrounds-011";
     const GREASER: &str = "stand-in (2) 7/7 R21/21";
     const BIG: &str = "core-019"; // Midrange Menace: Taunt.
@@ -43,13 +41,7 @@ mod tests {
     /// What the last step's hits dealt to `card` (`damage` events, after Armor and the shield): read
     /// off the events, since a lethal hit leaves no damage on a Unit gone to the graveyard.
     fn dealt(s: &Scenario, card: &CardInstance) -> Vec<i32> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } if *target_id == card.id => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Damage { target_id, amount, .. } if *target_id == card.id => *amount)
     }
 
     mod base {

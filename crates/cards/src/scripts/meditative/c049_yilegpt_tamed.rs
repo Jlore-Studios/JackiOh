@@ -71,8 +71,6 @@ pub fn script_v0_4_0f() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const TAMED: &str = "meditative-049";
     const VIRUS: &str = "meditative-049-2";
     const PRIME: &str = "meditative-049-1";

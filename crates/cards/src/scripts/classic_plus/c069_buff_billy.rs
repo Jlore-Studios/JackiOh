@@ -31,10 +31,7 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
-
     const BILLY: &str = "classicplus-069";
-
 
     /// The effects applied through a context of p1's, then a state check.
     fn run(s: &mut Scenario, effects: Vec<Effect>) {
@@ -58,13 +55,7 @@ mod tests {
 
     /// The `upgraded` events, each as the card's id and the change's JSON.
     fn upgrades(events: &[GameEvent]) -> Vec<(String, Value)> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Upgraded { instance_id, change, .. } => Some((instance_id.clone(), js(change))),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Upgraded { instance_id, change, .. } => (instance_id.clone(), js(change)))
     }
 
     /// Buff Billy played into lane 1 for `x`.

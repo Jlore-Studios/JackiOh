@@ -63,8 +63,6 @@ pub fn script_v0_6_4c() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const HALFCYCLER: &str = "stinkyscape-046";
     const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
 

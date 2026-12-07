@@ -131,7 +131,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-
     const HIT_JOB: &str = "core-016"; // Hit Job
     const PHOENIX: &str = "felinorsvshumans-195"; // Plagiarized: Phoenix Protocol
     const REDUNDANT_COPY: &str = "felinorsvshumans-133"; // Plagiarized: Redundant Copy

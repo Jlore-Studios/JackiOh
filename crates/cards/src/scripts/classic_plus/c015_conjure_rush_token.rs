@@ -37,12 +37,9 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-
     const CARD: &str = "classicplus-015";
     const RUSH_TOKEN: &str = "core-t-rush";
     const BODY: &str = "core-019"; // Midrange Menace
-
-
 
     fn tokens(s: &Scenario) -> Vec<CardInstance> {
         (1..=5)

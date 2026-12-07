@@ -117,7 +117,6 @@ mod tests {
     use super::{FORMULA, ID, script_before_5700};
     use crate::testing::*;
 
-
     /// An enemy Unit that outlives every hit here.
     const WALL: &str = "stand-in (1) 0/40";
 

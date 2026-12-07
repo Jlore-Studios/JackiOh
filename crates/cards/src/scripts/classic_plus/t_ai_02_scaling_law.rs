@@ -49,11 +49,9 @@ mod tests {
     use jackioh_engine::effects::{CastNewArgs, CastNewDef, cast_new};
     use crate::testing::*;
 
-
     const SCALING: &str = "classicplus-t-ai-02";
     const HALLUCINATION: &str = "classicplus-t-ai-03"; // Hallucination
     const ASSISTANT: &str = "classicplus-t-ai-01"; // Helpful Assistant
-
 
     /// A direct engine call on the scenario's live state, rng rebuilt from (seed, cursor), cursor written back.
     fn direct<R>(s: &mut Scenario, run: impl FnOnce(&mut EngineSink<'_>) -> R) -> R {

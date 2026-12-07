@@ -33,8 +33,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-
-
     const MELTDOWN: &str = "stinkyscape-t-meltdown-layer";
     const CORE_X: &str = "stinkyscape-036";
     const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit

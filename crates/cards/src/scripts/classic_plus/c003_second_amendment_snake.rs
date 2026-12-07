@@ -39,7 +39,6 @@ mod tests {
     use super::{ID, script};
     use crate::testing::*;
 
-
     const SNAKE: &str = "classicplus-003";
     const HIT_JOB: &str = "core-016";
     const MR_TOKEN: &str = "core-015";
@@ -67,7 +66,6 @@ mod tests {
             })
             .collect()
     }
-
 
     #[derive(Default)]
     struct Extra {
@@ -106,7 +104,6 @@ mod tests {
         let side = if viewer == P1 { view.you } else { view.opponent };
         side.units.into_iter().flatten().find(|unit| unit.def_id == SNAKE).and_then(|unit| unit.preview)
     }
-
 
     fn preview_json(shown: &Option<Vec<PreviewValue>>) -> Value {
         serde_json::to_value(shown).unwrap()
