@@ -2,7 +2,7 @@
 
 /**
  * One entry of the keyword glossary (SPEC §6), in the reader's words: what a term's tooltip and a card's
- * glossary list print.
+ * glossary list print, and, in `tip`, whether they print it at all.
  */
 export type GlossaryEntry = { 
 /**
@@ -20,4 +20,9 @@ section: string,
 /**
  * The name of its row in the spec's §6 table, where that is not `id`.
  */
-row?: string, };
+row?: string, 
+/**
+ * R5722000: false for a term that prints bold with no tooltip and no glossary line
+ * (`data/glossary.json`'s `"tip": false`); absent on the wire means true.
+ */
+tip: boolean, };

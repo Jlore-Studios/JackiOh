@@ -1332,7 +1332,33 @@ describe("the glossary (B26)", () => {
     expect(def.base.text).toBe("Can't Defend, Taunt, Divine Shield, Reborn");
     render(<Trigger id="a" subject={{ key: "b26-once", face: faceOf("core-003") }} />);
     hover(screen.getByTestId("a"));
-    expect(glossaryTerms(screen.getByTestId(INSPECT_HOVER))).toEqual(["Can't Defend", "Taunt", "Divine Shield", "Reborn"]);
+    // R5722000: Can't Defend prints bold and has no line.
+    expect(glossaryTerms(screen.getByTestId(INSPECT_HOVER))).toEqual(["Taunt", "Divine Shield", "Reborn"]);
+  });
+
+  it("R5722000 B26 the glossary panel leaves out a term that prints bold with no tooltip", () => {
+    const face = probe(
+      "glossary-notip-probe",
+      "Glossary No-tip Probe",
+      "Steal an enemy Unit. Start of turn: Buff this. Taunt.",
+      [{ kind: "Taunt" }, { kind: "Can't Defend" }],
+      false,
+    );
+    expect(glossaryFor(face).map((entry) => entry.id)).toEqual(["Taunt"]);
+
+    render(<Trigger id="a" subject={{ key: "r5722000-hover", face }} />);
+    hover(screen.getByTestId("a"));
+    const preview = screen.getByTestId(INSPECT_HOVER);
+    expect(glossaryTerms(preview)).toEqual(["Taunt"]);
+    expect(preview.querySelector('.cf-term[data-term="Steal"]')).not.toBeNull();
+    act(() => {
+      closeInspect();
+    });
+    cleanup();
+
+    render(<Trigger id="a" subject={{ key: "r5722000-sheet", face }} />);
+    openSheetBy(screen.getByTestId("a"));
+    expect(glossaryTerms(screen.getByTestId(INSPECT_SHEET))).toEqual(["Taunt"]);
   });
 
   it("B26 a face with no terms and no keywords renders no inspect-glossary at all", () => {
