@@ -35083,7 +35083,8 @@
       "2026-12-07T15:23:17Z,claude-7,stream,call,47826328721,7,2026-12-07T19:00:00Z,,,allowed,70,,"
     ],
     "runs": [
-      "2026-12-07T15:46:13Z,47800375838,claude-3,opus,review,5764,hard,interrupted,time budget,253,224,73982,11954385,6.7609,19,9,,,1.7,,fresh,,4"
+      "2026-12-07T15:46:13Z,47800375838,claude-3,opus,review,5764,hard,interrupted,time budget,253,224,73982,11954385,6.7609,19,9,,,1.7,,fresh,,4",
+      "2026-12-07T15:58:30Z,47826328721,claude-7,opus,build,5761,hard,built,,135.3,178,36003,8061029,3.2764,60,7,,,161.4,claude-7,fresh,,1"
     ]
   },
   "version": 1
