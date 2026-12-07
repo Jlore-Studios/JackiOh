@@ -8491,15 +8491,8 @@
       }
     },
     "5752": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47782041937",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-07T08:45:23Z",
-        "until": "2026-12-07T09:15:23Z"
-      },
       "difficulty_by": {
         "at": "2026-12-07T08:45:11Z",
         "difficulty": "medium",
@@ -8518,10 +8511,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5752/crates/server/src/lobby/mod.rs\", \"offset\": 1060, \"limit\": 120}\n- Grep: {\"pattern\": \"playing another game right now\", \"output_mode\": \"content\", \"glob\": \"!spec/history/**\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5752/crates/server/src/lobby/mod.rs\", \"offset\": 1000, \"limit\": 62}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5752/crates/server/tests/api/lobbies.rs\", \"offset\": 480, \"limit\": 120}\n- Grep: {\"pattern\": \"fn coop|fn duos|fn two_v_two|fn reserve|fn ready|fn hold\", \"path\": \"/home/runner/work/_temp/work/item-5752/crates/server/tests/api/lobbies.rs\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5752/crates/server/tests/api/lobbies.rs\", \"offset\": 1, \"limit\": 200}\n- Grep: {\"pattern\": \"coop\\\\(&|two_v_two\\\\(&|fn refused_for|fn four\", \"path\": \"/home/runner/work/_temp/work/item-5752/crates/server/tests/api/lobbies.rs\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5752/crates/server/tests/api/lobbies.rs\", \"offset\": 212, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5752/crates/server/tests/api/lobbies.rs\", \"offset\": 625, \"limit\": 70}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5752/crates/server/tests/api/lobbies.rs\", \"offset\": 890, \"limit\": 80}\n- Grep: {\"pattern\": \"fn conflict\", \"path\": \"/home/runner/work/_temp/work/item-5752/crates/server/src\", \"output_mode\": \"content\", \"-A\": 8}\n- Grep: {\"pattern\": \"\\\\[\\\"error\\\"\\\\]\\\\[\\\"message\\\"\\\\]\", \"path\": \"/home/runner/work/_temp/work/item-5752/crates/server/tests\", \"output_mode\": \"content\", \"head_limit\": 4}\n- Grep: {\"pattern\": \"fn two_v_two\\\\(|^use |^pub\\\\(crate\\\\) use\", \"path\": \"/home/runner/work/_temp/work/item-5752/crates/server/src/lobby/mod.rs\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5752/crates/server/tests/api/lobbies.rs\", \"offset\": 598, \"limit\": 30}\n- Grep: {\"pattern\": \"Your opponent|A player is|Your teammate\", \"path\": \"/home/runner/work/_temp/work/item-5752/apps/web/src\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"sed -n 90,100p crates/server/src/lobby/mod.rs && sed -n 2666,2673p apps/web/src/i18n/zh-CN.json && sed -n 95,112p apps/web/src/lobby/LobbyScreen.tsx && grep -n \\\"it(\\\\|describe(\\\" apps/w\u2026\n- tool error: Exit code 2 } const TWO_SEATS: [Place; 2] = [Place::Host, Place::Guest]; const FOUR_SEATS: [Place; 4] = [Place::Host, Place::Guest, Place::Other(0), Place::Other(1)]; fn two_v_two(lobby: &Lobby) -> b\u2026\n- Bash: {\"command\": \"sed -n 336,392p apps/web/src/i18n/i18n.test.ts; grep -n \\\"server sentence\\\\|SERVER_\\\\|crates/server\\\" apps/web/src/i18n/i18n.test.ts | head\"}\n- Bash: {\"command\": \"grep -rln \\\"The host of that room is playing\\\" --include=* crates apps e2e docs spec 2>/dev/null | head; grep -n \\\"J26\\\" docs/implicit-states.md | head -3; ls spec/pending | head -3\"}\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Not engine, AI, a migration or ~40 files: one match in one server function, three zh-CN entries and two server tests; no cross-crate contract moves.\"} --> **Goal.** A co-op lobby's Start, refused because the guest holds a game elsewhere, answers 409 `busy`\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-07T08:37:08Z",
       "owner_why": "it plans it",
@@ -8534,9 +8526,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-07T08:35:22Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "47782041937",
+      "run_id": "pending:15bbcf27-1796633222",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-07T08:37:08Z",
+      "started_at": "2026-12-07T08:47:45Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -8555,9 +8547,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T08:37:08Z",
+    "at": "2026-12-07T08:47:45Z",
     "url": "",
-    "what": "plan #5752 on claude-8"
+    "what": "build #5752 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-07T08:34:10Z",
