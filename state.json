@@ -9209,6 +9209,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "5770": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -33593,6 +33596,13 @@
         "at": "2026-12-07T12:50:17Z",
         "number": 5769,
         "title": "Patch: a card search finds a name whichever apostrophe or accent it is typed with, so jlockeed's finds Jlockeed\u2019s Forever War and montana finds Monta\u00f1a Giant",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-07T12:50:27Z",
+        "number": 5770,
+        "title": "Patch: End turn reads Mulligan for both players during the mulligan, not Enemy turn for the one going second",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
