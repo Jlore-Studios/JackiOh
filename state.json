@@ -6677,7 +6677,7 @@
       "taken_asks": []
     },
     "5831": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "forced": false,
@@ -6692,11 +6692,11 @@
       },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "onto": "bot/issue-5825",
-      "owner": "claude-7",
-      "owner_since": "2026-12-07T22:01:49Z",
-      "owner_why": "it plans it",
+      "owner": "muse-4",
+      "owner_since": "2026-12-07T22:40:42Z",
+      "owner_why": "handed off from `claude-7`: it could not take it",
       "part_of": 5825,
       "pending_request": false,
       "planned_at": "2026-12-07T22:23:39Z",
@@ -6704,12 +6704,12 @@
       "planned_by_id": "claude-7",
       "planned_model": "claude-sonnet-5-5",
       "planned_tier": "medium",
-      "provider": "claude-7",
+      "provider": "muse-4",
       "queued_at": "2026-12-07T21:18:49Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47929523986",
+      "run_id": "pending:2e0309c9-1796683212",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-07T22:01:49Z",
+      "started_at": "2026-12-07T22:40:42Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -7136,9 +7136,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T22:39:58Z",
+    "at": "2026-12-07T22:40:42Z",
     "url": "",
-    "what": "review #5845 on claude-8"
+    "what": "build #5831 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-07T22:21:48Z",
