@@ -250,6 +250,10 @@ type Provider struct {
 	FixEffort string
 	// ReviewEffort is the effort a review runs at (#695). "" runs it at `high`.
 	ReviewEffort string
+	// BuildEffort is the effort the builder's own calls run at (build, revise and the self check), on
+	// every seat of the subscription (#5841): plans think hardest and builds follow the plan. "" runs
+	// them at the seat's own effort.
+	BuildEffort string
 	// LastHour is its last hour (`last_hour: true`): in the hour before its 5-hour session resets,
 	// while its reading is no further over its 5-hour cap than the bot's own spending takes it, that
 	// cap is lifted; a run that starts there goes on past it until the reset (`last_hour_of`). Its

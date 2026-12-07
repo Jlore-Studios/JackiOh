@@ -390,7 +390,7 @@ func TestWork_ApprovedOnTheFirstRound(t *testing.T) {
 	assertEqual(t, w.bundleHead(), result.Get("head"))
 	assertEqual(t, workRoles(r), []string{"build", "review"})
 	assertEqual(t, r.Calls[0].Model, "opus")
-	assertEqual(t, r.Calls[0].Effort, "xhigh")
+	assertEqual(t, r.Calls[0].Effort, "high") // builds run at `build_effort` (#5841)
 	assertEqual(t, r.Calls[1].Effort, "high") // reviews run one notch down (#695)
 	assertEqual(t, r.Calls[1].MaxTurns, w.cfg.MaxTurns.Get("review"))
 }
