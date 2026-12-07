@@ -732,13 +732,13 @@ The bot spends whichever of your subscriptions is free. They are listed in
 
 | Provider | CLI and model | Login | Hours | Limits |
 |---|---|---|---|---|
-| `claude-1` | Claude Code, Opus 5.5 (`claude-opus-5-5`) at `xhigh` for plans, surveys and the judge, and Sonnet 5.5 (`claude-sonnet-5-5`) at `high` (medium; [the Sonnet effort test](#the-sonnet-effort-test)); every build, revision and self check at `high` (`build_effort`, #5841), fix passes at `high` | the secret `CLAUDE_CODE_OAUTH_TOKEN` (the one the bot always had) | 21:00–07:00, and outside it while under 40% of 5 hours (`off_hours`) | all of 5 hours (100%) in its hours, no weekly cap |
-| `claude-2` | the same as claude-1, with `sonnet` at `xhigh` | the secret `CLAUDE_CODE_OAUTH_TOKEN_2` | any time | 90% of 5 hours, 90% of the week; switched off from 2026-11-17 (`off_from`), the wake's ping aside |
-| `claude-3` | the same as claude-1, with `sonnet` at `xhigh` | the secret `CLAUDE_CODE_OAUTH_TOKEN_3` | any time | 50% of 5 hours until 2026-12-11 14:00 America/Chicago, when [`claude-3-cap.yml`](../.github/workflows/claude-3-cap.yml) reverts the cap; then none: until it refuses |
-| `claude-4` | the same as claude-1, with `sonnet` at `xhigh` | the secret `CLAUDE_CODE_OAUTH_TOKEN_4` | any time: 03:00–15:00 up to its cap, and outside it while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
+| `claude-1` | Claude Code, `opus` at `xhigh` for plans, surveys and the judge, and `sonnet` at `high` for medium issues (#5846; the aliases, so each follows its family's releases: Opus 5.5 and Sonnet 5.5 on 2026-12-07); every build, revision and self check at `high` (`build_effort`, #5841), fix passes at `high` | the secret `CLAUDE_CODE_OAUTH_TOKEN` (the one the bot always had) | 21:00–07:00, and outside it while under 40% of 5 hours (`off_hours`) | all of 5 hours (100%) in its hours, no weekly cap |
+| `claude-2` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_2` | any time | 90% of 5 hours, 90% of the week; switched off from 2026-11-17 (`off_from`), the wake's ping aside |
+| `claude-3` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_3` | any time | 50% of 5 hours until 2026-12-11 14:00 America/Chicago, when [`claude-3-cap.yml`](../.github/workflows/claude-3-cap.yml) reverts the cap; then none: until it refuses |
+| `claude-4` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_4` | any time: 03:00–15:00 up to its cap, and outside it while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
 | `claude-5` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_5` | any time | 40% of 5 hours, 60% of the week; from Sunday 17:00 until its week resets on Monday at 09:00 UTC, 80% of 5 hours, 90% of the week and its sessions' last hours up to 90% (`late_week`); never past 90% of either (`hard_cap`); switched off from 2026-11-17 (`off_from`), the wake's ping aside |
 | `claude-6` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_6` | any time: 03:00–15:00 up to its cap, and outside it while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
-| `claude-7` | the same as claude-1, with `sonnet` at `xhigh` | the secret `CLAUDE_CODE_OAUTH_TOKEN_7` | any time: 01:00–10:00 up to its cap, and outside it (10:00–01:00) while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
+| `claude-7` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_7` | any time: 01:00–10:00 up to its cap, and outside it (10:00–01:00) while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
 | `claude-8` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_8` | any time | 85% of 5 hours, no weekly cap |
 | `gpt` | Codex (`codex exec`), `gpt-5.6-sol` at `xhigh` (`gpt-5.6-terra` until 2026-10-20); medium, and weak only from 2026-10-11 to 2026-10-20, on Terra | on the machine, as `agent-gpt` | any time | all of 5 hours (100%), all of the week (Codex reports both; #798); switched off from 2026-12-07 (`enabled: false`, #5734); the machine it logged in on closed with the AWS boxes (#5779), so it needs one again, or a secret login (`CODEX_AUTH_JSON` on `ubuntu-latest`), before `enabled` goes back to true |
 | `agy` | Antigravity (`agy`), `gemini-3.8-flash-high` (Gemini 3.8 Flash) at `high`, medium in every role (plans, builds, reviews); Gemini 4 Argon was tried in #2748 and is not on the owner's Google account (checked on the box on 2026-11-02, agy CLI 1.4.12): a newer model is set only once `agy models` lists it and a headless `agy -p` call answers on it | on the machine, as `agent-agy` | any time | all of 5 hours (100%), all of the week (its own `agy -p /usage`, the Gemini pool's row; #798); switched off from 2026-12-07 (`enabled: false`, #5777); the machine it logged in on closed with the AWS boxes (#5779), so it needs one again before `enabled` goes back to true |
@@ -776,16 +776,15 @@ once its secret is in `providers.SecretNames` and the workflow's `HARNESS_SECRET
 - `tier`: `weak`, `medium` or `strong`, the tier of `model` ([below](#difficulty-and-tiers)). A
   weak seat takes no work since #2748: no difficulty is built at weak.
 - `extra_models`: other models the subscription runs for a role, each with its `model`, `effort`
-  and `tier`. Every Claude account runs Sonnet (medium, #317) beside Opus, at `xhigh` or `high` by
-  account ([the Sonnet effort test](#the-sonnet-effort-test)), and
+  and `tier`. Every Claude account runs Sonnet (medium, #317) beside Opus, at `high` on every account
+  since #5846 (`xhigh` or `high` by account before, [the Sonnet effort test](#the-sonnet-effort-test)), and
   switches between them as the work needs ([below](#switching-between-opus-and-sonnet)). (The
   stand-ins, `takes_over`, and `easy_first` built only easy items and went with them in #2748.)
 - `fix_effort`: the effort a fix pass runs at (`high` on the Claude accounts), which answers named
   findings and needs less thought than the build; empty runs it at the seat's own.
 - `build_effort`: the effort the builder's own calls run at (build, revise, the self check) on every
-  seat of the subscription (#5841): `high` on the Claude accounts, so a plan thinks hardest (Opus 5.5
-  at `xhigh`) and the build follows it at `high`, on Opus 5.5 for a hard item and Sonnet 5.5 for a
-  medium one. Empty runs them at the seat's own. Reviews keep `review_effort` (`high`).
+  seat of the subscription (#5841): `high` on the Claude accounts, so a plan thinks hardest (Opus at
+  `xhigh`) and the build follows it at `high`, on Opus for a hard item and Sonnet for a medium one. Empty runs them at the seat's own. Reviews keep `review_effort` (`high`).
 - `self_check: true`: its builds check themselves before any review
   ([the self-check loop](#the-self-check-loop)). No subscription sets it now.
 - `login`: `secret`, a GitHub secret named by `secret` and handed to that run's model job alone,

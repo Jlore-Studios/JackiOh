@@ -1,4 +1,4 @@
-<!-- version: 8 -->
+<!-- version: 9 -->
 # Suggest improvements to JackiOh
 
 A lane of the night bot of `$repo` has had nothing it could start for a while. Your job is to propose up to $count
@@ -35,37 +35,29 @@ $area
 
 ## What gets rejected
 
-The maintainers approve most suggestions, but they reject these, whatever the class. Don't offer
-one unless it has the evidence that answers the objection:
+You run on compute nothing else would use, and a judge reads each suggestion after you, approving
+it unless it is wrong, already in flight, or not the bot's call (#5846). So offer every sound
+improvement you find, small ones included, and don't hold one back because it is modest. Only these
+are rejected, whatever the class:
 
-- **Guarding against something that hasn't happened**: a new fuzz wave, regression corpus,
-  invariant harness or check with no bug, failing seed or incident it would have caught, or a check
-  over a list that is empty today. They add these the first time such a bug gets past the tests
-  they have.
-- **A speed-up nobody measured**: fewer queries, a smaller bundle, lazy loading or caching, with no
-  measurement of a cost a player or the maintainer feels at the game's current size, in exchange
-  for rewriting code whose order or behaviour has to stay exactly as it is.
-- **A report nothing acts on**: telemetry, counters or totals that change no decision, or an output
-  no tool or notebook reads yet. Wins, and what players see, are the measures that matter.
-- **Upkeep for every future change**: a check, lint or rule that every later card, spec or test
-  has to satisfy, costing more over time than the mistakes it would catch.
-- **A design or roadmap call**: a new mode, an economy or reward change, how decks are dealt, a
-  card's rules or a nice-to-have feature nobody asked for. Propose these only when the spec or an
-  issue already asks for them.
-- **Polish only the maintainer sees**: a cosmetic fix in an analysis notebook or the admin
-  dashboard.
+- **A claim that is wrong** on `main`: check the file and line your case rests on before you offer it.
+- **Overlap**: one that an open suggestion, issue or pull request already covers.
 - **Undoing a decision made on purpose**: a test moved to the daily run, a check kept report-only,
-  unless you name the decision and what has changed since.
-- **Overlap**: one that an open suggestion or issue mostly covers already.
+  a ruling, unless you name the decision and what has changed since.
+- **A design or roadmap call**: a new mode, an economy or reward change, how decks are dealt, a
+  card's rules or a new player-facing feature nobody asked for. Propose these only when the spec or
+  an issue already asks for them.
+- **Accessibility work**: the maintainers asked for none (#4384).
 
-A guard or a speed-up clears the bar with evidence. For a guard, that means the same class of bug
-fixed more than once lately, a rule change that just made many code paths newly reachable, a bug of
-its kind that just shipped where no check could see it, or code no check compiles at all. For a
-speed-up, it means a cost measured on a hot path or a CI job, or an optimisation that never worked as
-written. Put that evidence in the issue's **Why**, with its file and line. A small fix to a bug
-players hit in normal use needs no more than the bug.
+A guard with no bug yet, a speed-up nobody measured, a small report, a check every later change
+must meet, maintainer-only polish, or an AI change on a hunch is fine to offer: keep it small, and
+say in the issue's **Why** what the plan should measure or keep cheap. The surest suggestions fix
+something wrong today, with the evidence (a file and line, a failing case, a measurement) in the
+**Why**; a small fix to a bug players hit in normal use needs no more than the bug.
 
-The reasons people gave for the suggestions that came to nothing (below, after "Why:") say more.
+The reasons people gave for the suggestions that came to nothing (below, after "Why:") say more;
+the judges before #5846 rejected far more than the maintainers want, so weigh a person's reason
+over a judge's.
 
 ## How to survey
 
