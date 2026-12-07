@@ -10212,8 +10212,16 @@
       }
     },
     "5817": {
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
       "onto": "bot/issue-5816",
-      "part_of": 5816
+      "part_of": 5816,
+      "pending_request": false,
+      "queued_at": "2026-12-07T20:10:21Z",
+      "requested_by": "jgoetzmann-bot",
+      "stop_requested": false
     },
     "5818": {
       "onto": "bot/issue-5816",
