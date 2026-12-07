@@ -6,7 +6,7 @@
 // `connectSources`). cloudflare-serve.test.ts holds how a path that is no file is answered, and
 // deploy-routes.test.ts holds `_redirects` to the route table.
 
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -143,7 +143,8 @@ describe("public/_headers", () => {
     const text = readFileSync(join(ROOT, "apps/web/public/.well-known/security.txt"), "utf8");
     const field = (name: string): string | undefined => new RegExp(`^${name}: (.+)$`, "mu").exec(text)?.[1];
     expect(field("Policy")).toBe("https://github.com/Jlore-Studios/JackiOh/security/policy");
-    expect(readFileSync(join(ROOT, "SECURITY.md"), "utf8")).toContain("security.txt");
+    // GitHub serves that Policy URL from SECURITY.md, so the file must exist (its prose is not read: V23, #133).
+    expect(existsSync(join(ROOT, "SECURITY.md"))).toBe(true);
     // RFC 9116: at most a year ahead. This fails a month before it lapses, so it is renewed in time.
     const expires = Date.parse(field("Expires") ?? "");
     const day = 24 * 60 * 60 * 1000;
