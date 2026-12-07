@@ -6532,7 +6532,7 @@
       "stop_requested": false
     },
     "5825": {
-      "closeout": false,
+      "closeout": true,
       "failures": 0,
       "forced": false,
       "interruptions": 0,
