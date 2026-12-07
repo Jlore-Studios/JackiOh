@@ -374,10 +374,13 @@ describe("BUILD M8 02 — every choice picker is rendered once and answered", ()
 
   it("R81 R5691009 x — Efficiency Dividend asks for X, a mode and a Unit, and deals exactly 2X", () => {
     openGame(SEEDS.x);
-    // X is bounded by current mana (§2.3): player 1's third turn has 3, 2 of them spent on the Duelist first,
-    // since the damage names a Unit (R5691009) and this seed's board is empty until then.
+    // The damage names a Unit (R5691009) and this seed's board is empty, so player 1's third turn spends its 3 mana
+    // on the Duelist and Me and Mr Token's two Units: the client asks only between two choices or more, of X and of
+    // the Unit alike. X is bounded by current mana (§2.3), so Dividend waits for the fourth turn's 4 (X 1 to 4).
     toP1Turn(3);
     cy.playByName("Deft Duelist", { zone: { side: "you", row: "units", lane: 1 } });
+    cy.playByName("Me and Mr Token", { zone: { side: "you", row: "units", lane: 2 } });
+    toP1Turn(4);
 
     cy.fieldCardByName("Deft Duelist").then((duelist) => {
       select("Efficiency Dividend");
@@ -399,7 +402,7 @@ describe("BUILD M8 02 — every choice picker is rendered once and answered", ()
     });
   });
 
-  it("R81 embiggen — Suppressive Aura asks for its normal or its Embiggened version and the aura matches the version played", () => {
+  it("R81 R5700001 embiggen — Suppressive Aura asks for its normal or its Embiggened version and the aura matches the version played", () => {
     openGame(SEEDS.embiggen);
     // Both prices must be affordable (§2.3, R65).
     toP1Turn(4);
@@ -417,10 +420,10 @@ describe("BUILD M8 02 — every choice picker is rendered once and answered", ()
 
       cy.answerPrompt("zone", { zones: [{ side: "you", row: "backrow", lane: 1 }] });
 
-      // §8.2 price changes the aura; §10.4 layer 5 lowers max health.
-      cy.get(ts(cardId(sevens))).find(attackIs(5)).should("exist");
-      cy.get(ts(cardId(sevens))).find(healthIs(5)).should("exist");
-      cy.get(ts(cardId(sevens))).find(maxHealthIs(5)).should("exist");
+      // §8.2 price changes the aura (Embiggened −3/−3, R5700001); §10.4 layer 5 lowers max health.
+      cy.get(ts(cardId(sevens))).find(attackIs(4)).should("exist");
+      cy.get(ts(cardId(sevens))).find(healthIs(4)).should("exist");
+      cy.get(ts(cardId(sevens))).find(maxHealthIs(4)).should("exist");
     });
   });
 });
