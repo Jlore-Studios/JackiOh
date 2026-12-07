@@ -4968,3 +4968,7 @@ observed_at,subscription,source,during,run_id,util_5h,resets_5h,util_7d,resets_7
 2026-12-07T17:59:41Z,claude-6,stream,call,47883044418,35,2026-12-07T22:30:00Z,,,allowed,70,,
 2026-12-07T18:00:20Z,claude-6,stream,call,47883044418,36,2026-12-07T22:30:00Z,,,allowed,70,,
 2026-12-07T18:01:05Z,claude-6,stream,call,47883044418,37,2026-12-07T22:30:00Z,,,allowed,70,,
+2026-12-07T18:09:23Z,claude-1,ping,before,47886340082,12,2026-12-07T22:10:00Z,,,allowed,40,,
+2026-12-07T18:10:50Z,claude-7,ping,before,47886540248,10,2026-12-07T19:00:00Z,,,allowed,100,,
+2026-12-07T18:11:09Z,claude-7,stream,call,47886540248,11,2026-12-07T19:00:00Z,,,allowed,100,,
+2026-12-07T18:13:09Z,claude-7,stream,call,47886540248,12,2026-12-07T19:00:00Z,,,allowed,100,,
