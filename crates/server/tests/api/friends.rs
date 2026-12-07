@@ -50,8 +50,7 @@ async fn heartbeat(app: &Arc<App>, who: &Account) {
 }
 
 async fn lists(app: &Arc<App>, who: &Account) -> Value {
-    let body = api_expect(200, app, "GET", "/api/friends", &who.token, Value::Null).await;
-    body
+    api_expect(200, app, "GET", "/api/friends", &who.token, Value::Null).await
 }
 
 fn len(list: &Value) -> usize {

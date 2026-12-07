@@ -717,7 +717,7 @@ fn greeting_seed(greeting: &PersonaRow, prefix: &str) -> String {
 
 /// The person turns its auto end off and plays its emote-hearing card.
 async fn play_hearing_card(m: &BotMatch) {
-    submit(&m, "person-stay", json!({ "type": "setAutoEndTurn", "enabled": false })).await;
+    submit(m, "person-stay", json!({ "type": "setAutoEndTurn", "enabled": false })).await;
     let card = to_json(&m.actor.view_for(m.person))["you"]["hand"]
         .as_array()
         .cloned()
@@ -726,7 +726,7 @@ async fn play_hearing_card(m: &BotMatch) {
         .find(|card| card["defId"] == TEST_HEARS_EMOTES)
         .map(|card| card["instanceId"].clone())
         .expect("the hearing card is in the person's hand");
-    submit(&m, "person-hear", json!({ "type": "play", "instanceId": card })).await;
+    submit(m, "person-hear", json!({ "type": "play", "instanceId": card })).await;
 }
 
 #[tokio::test(start_paused = true)]

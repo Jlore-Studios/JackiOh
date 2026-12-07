@@ -35,8 +35,7 @@ async fn challenge(app: &Arc<App>, from: &Account, body: Value) -> (u16, Value) 
 }
 
 async fn listed(app: &Arc<App>, who: &Account) -> Value {
-    let body = api_expect(200, app, "GET", "/api/challenges", &who.token, Value::Null).await;
-    body
+    api_expect(200, app, "GET", "/api/challenges", &who.token, Value::Null).await
 }
 
 fn len(list: &Value) -> usize {

@@ -51,8 +51,8 @@ async fn read(app: &Arc<App>, who: &Account, friend: &Account, before: Option<&s
         Some(cursor) => format!("/api/chat/{}?before={}", friend.id, encode_query(cursor)),
         None => format!("/api/chat/{}", friend.id),
     };
-    let body = api_expect(200, app, "GET", &path, &who.token, Value::Null).await;
-    body
+
+    api_expect(200, app, "GET", &path, &who.token, Value::Null).await
 }
 
 async fn page(app: &Arc<App>, who: &Account, friend: &Account, before: Option<&str>) -> Vec<Value> {

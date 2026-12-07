@@ -1263,8 +1263,7 @@ mod r1566000_the_account_read_names_the_live_co_op_match {
     use super::*;
 
     async fn me(app: &Arc<App>, who: &Account) -> Value {
-        let body = api_expect(200, app, "GET", "/api/auth/me", &who.token, Value::Null).await;
-        body
+        api_expect(200, app, "GET", "/api/auth/me", &who.token, Value::Null).await
     }
 
     #[tokio::test]
