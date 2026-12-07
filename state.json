@@ -8260,6 +8260,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "5749": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -32585,6 +32588,13 @@
         "at": "2026-12-07T07:29:03Z",
         "number": 5748,
         "title": "Patch: tapping a card, player or patch search on a phone no longer zooms the page in",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-07T07:29:15Z",
+        "number": 5749,
+        "title": "Patch: the dungeon's post-fight pack from an ordinary, elite or ghost enemy reads Enemy deck, not Boss deck",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
