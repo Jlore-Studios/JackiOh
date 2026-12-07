@@ -8311,16 +8311,16 @@
     "what": "plan #5745 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-07T06:22:26Z",
+    "at": "2026-12-07T06:33:27Z",
     "notes": [
       "#5728 is held for `claude-3` until 00:50 (it refused a call)",
-      "delivered suggest on claude-1 (run 47761343424): suggested",
-      "could not deliver revise #5739 on claude-6 (run 47756775844), try 1 of 3 (GitHubError: POST /repos/Jlore-Studios/JackiOh/issues/5739/labels: HTTP 502: Server Error): it is tried again next tick (2 more)",
-      "started review #5739 on claude-6 (run 47763653479)",
-      "started plan #5744 on claude-4 (run 47763773576)",
+      "delivered suggest on claude-1 (run 47761453478): suggested",
+      "delivered revise #5739 on claude-6 (run 47756775844): built",
+      "started review #5739 on claude-6 (run 47765128674)",
+      "started plan #5745 on claude-6 (run 47765242685)",
       "nothing more to start: no subscription can take the queue now: `claude-3` it refused a call; its limit resets at 2026-12-07T06:50:00Z; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is busy; `agy` is busy; `gpt` is busy; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5728 held for `claude-3` until 00:50 (it refused a call)",
-      "#5744: typed it Task",
-      "runner gate: started 0 of 1 waiting run(s); 1 wait for a slot"
+      "#5745: typed it Task",
+      "runner gate: started 0 of 2 waiting run(s); 2 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -9024,7 +9024,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T06:22:26Z",
+  "loop_tick": "2026-12-07T06:33:27Z",
   "machine_disk": {
     "issue": null,
     "reading": {
