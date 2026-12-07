@@ -8817,6 +8817,13 @@
     "5761": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "47800861297",
+        "model": "opus",
+        "provider": "claude-7",
+        "since": "2026-12-07T13:01:35Z",
+        "until": "2026-12-07T13:31:35Z"
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
