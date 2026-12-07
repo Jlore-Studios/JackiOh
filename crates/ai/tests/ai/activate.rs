@@ -496,8 +496,7 @@ mod r4197000_heroic_powers_pick_is_priced_by_what_each_power_keeps_giving {
         let insect = heroic_price(&priced, "insect").expect("Die Insect is priced");
         let armor = heroic_price(&priced, "armor").expect("Armor Up is priced");
         assert!(insect > armor && armor > 0.0, "insect {insect}, armor {armor}");
-        // The third power's use opens a Discover, which R2564000's probed use priced at nothing and
-        // R5678000's prices once its best answer is in.
+        // The third power's use opens a Discover, priced by its best answer (R5678000).
         let third = offered
             .iter()
             .find(|power| PROMPTING.contains(&power.as_str()))

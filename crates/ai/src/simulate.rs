@@ -513,10 +513,8 @@ pub fn announced_surcharge_nodes(state: &GameState, action: &ActionBody, stepped
     announced_cast_nodes(state, action, stepped) + turn_scorer_nodes(stepped)
 }
 
-/// R5679000: `AI_SEARCH.expensive_def_nodes` for each `AI_SEARCH.turn_scorer_def_ids` card that holds a
-/// Start of turn (`trigger_holders_with_hook`: face-up, its text on) for a player whose turn the step
-/// started, read where the step left it: each ranked every shipped card at that start (Wardrum Blob's
-/// helpful cast, R1844002).
+/// R5679000: `expensive_def_nodes` for each `turn_scorer_def_ids` card holding a Start of turn
+/// (`trigger_holders_with_hook`) for a player whose turn the step started, read after the step.
 fn turn_scorer_nodes(stepped: &ReduceResult) -> usize {
     let ids = AI_SEARCH.turn_scorer_def_ids;
     let scorers: usize = stepped

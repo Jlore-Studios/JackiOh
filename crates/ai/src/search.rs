@@ -81,7 +81,6 @@ fn discount_played(
     let Some(played) = find_instance(before, instance_id) else {
         return false;
     };
-    // R5679001: a listed card's worth is its Activate's use, which its play makes no cheaper card show.
     if AI_SEARCH
         .activation_line_def_ids
         .contains(&played.def_id.as_str())

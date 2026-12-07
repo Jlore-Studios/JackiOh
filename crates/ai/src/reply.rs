@@ -540,10 +540,8 @@ fn one_guess_per_card(state: &GameState, seat: PlayerId, plays: Vec<ActionBody>)
 /// Step 1: best play of a known hand card not in `hidden` if beating standing still. R3696001: a card
 /// guessing an unrevealed secret of the seat's is tried with one guess (`one_guess_per_card`), and while
 /// a known card would be discarded at the end of `opp`'s turn (`doomed_known_card`), every play and
-/// standing still are compared after that end. R5679002: a play that ranks every shipped card as it
-/// resolves (`ranks_every_card`, the §10.7 scorer) is held back as a hidden card's is: its trial plays,
-/// one or more for each card it ranks, cost thousands of ordinary steps, past a whole decision's budget,
-/// where its `expensive_def_nodes` charges a hundred.
+/// standing still are compared after that end. R5679002: a play that ranks every shipped card
+/// (`ranks_every_card`) is held back as a hidden card's is.
 fn known_play(
     state: &GameState,
     seat: PlayerId,
@@ -612,9 +610,8 @@ fn best_try(
     best_try_answering(state, opp, tries, at_close, false, counter, prices)
 }
 
-/// `best_try`, and with `answer_own` (R5678000) a try that leaves `opp`'s own prompt open is judged once
-/// that prompt is answered by its best answer (`best_auto_answer`, one node an answer tried): the
-/// Discover an Activate opens is the use's worth, which the open prompt alone never shows.
+/// `best_try`, and with `answer_own` (R5678000) a try that leaves `opp`'s own prompt open is judged at
+/// its best answer (`best_auto_answer`, one node an answer).
 fn best_try_answering(
     state: &GameState,
     opp: PlayerId,
@@ -864,9 +861,8 @@ pub(crate) fn visible_activation(
     best_try(state, seat.opponent(), &tries, false, counter, prices)
 }
 
-/// R5678000: `visible_activation` as the root's activation probes try a card's uses
-/// (`evaluate::price_uses`), a use that opens its user's own prompt (a Discover, S++ #13 Precision Miner
-/// mk4) judged once that prompt is answered by its best answer (`best_try_answering`).
+/// R5678000: `visible_activation` for `evaluate::price_uses`, a use's own Discover judged at its best
+/// answer (`best_try_answering`).
 pub(crate) fn answered_activation(
     state: &GameState,
     seat: PlayerId,

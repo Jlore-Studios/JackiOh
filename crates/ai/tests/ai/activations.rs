@@ -450,11 +450,7 @@ fn r4515000_hidden_cards_change_no_decision_where_an_enemy_cannon_v4_faces_five_
     assert_eq!(on_a.line, on_b.line);
 }
 
-/// R5678000: an Activate whose use opens its user's own Discover is priced once that Discover is answered
-/// by its best answer, where R2564000 priced a use that leaves a prompt open at nothing. Stinkyscape++ #13
-/// Precision Miner mk4 (a (3) 0/3) Discovers a Stinkyscape Resource once a turn, and #14 Precision Miner
-/// mk5 (a (4) 0/4) twice: unpriced, each read as a bare wall, so the beam played neither (the shadow-ban
-/// sweep's `neverPlayed`).
+/// R5678000: S++ #13 and #14 Precision Miner's use is priced by its Discover's best answer.
 mod r5678000 {
     use super::*;
 

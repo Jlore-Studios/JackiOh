@@ -2967,11 +2967,9 @@ fn sandbox_step(
 
 /// R2424000, R2687000: what `unit`'s Death leaves its controller on `before`, a sandbox (R923000),
 /// `unit` a unit or a backrow card: the controller's evaluation after the destroy, which runs its Death,
-/// less after its remove, which does not (R923003), less the body a Reborn brings back. R5678001: plus,
-/// for a Starship Piece that answers its Starship's launch (`answers_launch`), `slumber_waiting_share` of
-/// `awaken` of what the launch's text gives after the destroy over after the remove (`launch_text_price`),
-/// as `slumber_worth` counts a Dormant card's wake trigger. `None` when the counter is spent; `Some(None)`
-/// when the destroy spares the card, or either leaves a prompt open or ends the game (`sandbox_step`).
+/// less after its remove, which does not (R923003), less the body a Reborn brings back; R5678001: plus
+/// `launch_text_price`'s share for a piece that answers its launch. `None` when the counter is spent;
+/// `Some(None)` when the destroy spares the card, or either leaves a prompt open or ends the game.
 fn death_probe(
     before: &GameState,
     seat: PlayerId,
@@ -3008,7 +3006,6 @@ fn death_probe(
         0.0
     };
     let owner = unit.controller;
-    // R5678001: a piece that answers its Starship's launch leaves that answer to the Starship it fuses into.
     let launch = if answers_launch(before, unit) {
         let Some(with) = launch_text_price(&destroyed, owner, counter)? else {
             return Some(None);
@@ -3028,9 +3025,7 @@ fn death_probe(
     ))
 }
 
-/// R5678001: whether `card`'s face answers its own Starship's launch (§6.2 "When launched", R1852003): a
-/// trigger on `starshipLaunched`, which runs only once the card has died and fused into a Dormant Starship
-/// that then launches (Stinkyscape++ #37 Splicing Matrix, #38 Chancemaker).
+/// R5678001: whether `card`'s face has a "When launched" (`starshipLaunched`, R1852003): S++ #37, #38.
 fn answers_launch(state: &GameState, card: &CardInstance) -> bool {
     script_of(state, card)
         .triggers
@@ -3038,10 +3033,8 @@ fn answers_launch(state: &GameState, card: &CardInstance) -> bool {
         .any(|trigger| trigger.on.contains(&GameEventType::StarshipLaunched))
 }
 
-/// R5678001: what the launch of `owner`'s Dormant Starships on `state`, a sandbox, gives through the text the
-/// launch runs (its fused pieces' "When launched" and Cries, R1852003), each Starship's awakening against its
-/// hookless twin's (`awaken_probe`, two nodes a Starship), summed. `None` when the counter is spent; a
-/// launch the probe does not price (a prompt, the game's end) adds nothing.
+/// R5678001: what launching `owner`'s Dormant Starships gives through their text, each against its hookless
+/// twin (`awaken_probe`, two nodes a Starship). `None` when the counter is spent.
 fn launch_text_price(state: &GameState, owner: PlayerId, counter: &dyn NodeCounter) -> Option<Option<f64>> {
     let mut total = 0.0;
     for starship in units_on_field_of(state, owner)
@@ -3799,9 +3792,8 @@ fn use_price(turn: &GameState, after: &GameState, unit: &CardInstance) -> Option
 /// R2564000, R2603000: prices into `priced` the best use of each of `controller`'s cards with an Activate
 /// on `turn`, the start of its turn (`activate_sources`), tried as the opponent's reply tries them
 /// (`visible_activation`: only a card acting face-up that is none of `hidden`) and priced by `use_price`,
-/// each card once (`ActivationPrice::is_for`). R5678000: a use that opens its user's own prompt (a
-/// Discover) is priced once that prompt is answered by its best answer (`answered_activation`). `false`
-/// when the counter is spent.
+/// each card once (`ActivationPrice::is_for`), a use's own Discover at its best answer (R5678000).
+/// `false` when the counter is spent.
 fn price_uses(
     turn: &GameState,
     controller: PlayerId,

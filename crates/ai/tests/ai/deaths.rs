@@ -11,9 +11,8 @@
 //! R2566000: a Starship Piece's death fuses a copy of it into its owner's Dormant Starship, summoning
 //! one first (R1852000), which counts as the unit it wakes as at `slumber_waiting_share` (R2380000), so
 //! a piece with no Death of its own is priced too, after every Death. The cards: After Burner, a (2) 4/8
-//! Starship Piece whose one hook is a "When launched" only a Starship fires; Stinkyscape++ #27 Padding, a
-//! (0) 2/2 piece with no text; and Hit Job, "Destroy a Unit". R5678001 prices a piece's "When launched" in
-//! its Death price too, through its Starship's launch.
+//! Starship Piece whose one hook is a "When launched" only a Starship fires; S++ #27 Padding, a textless
+//! (0) 2/2 piece; and Hit Job, "Destroy a Unit".
 //!
 //! R2687000: a backrow card's Death is priced the same way, after the units: each backrow card the AI
 //! can read on either side (never a face-down enemy card, R185) and each Field Spell in its own hand
@@ -253,8 +252,7 @@ fn vanilla_four_eight() -> Value {
     json!({ "def": VANILLA, "statsOverride": { "attack": 4, "health": 8 } })
 }
 
-/// Stinkyscape++ #27 Padding, a (0) 2/2 Starship Piece with no text. After Burner answers its Starship's
-/// launch, which R5678001 prices on top of the copy, so the copy alone is read off a piece with no text.
+/// S++ #27 Padding: no launch text for R5678001 to price on top of the copy.
 const PADDING: &str = "stinkyscapeplusplus-027";
 
 #[test]
@@ -991,12 +989,7 @@ fn r5460000_the_hard_ai_casts_kethspiracy_with_two_humans_and_nothing_else_to_do
     }
 }
 
-/// R5678001: a Starship Piece that answers its Starship's launch ("When launched", R1852003) leaves that
-/// answer to the Starship it fuses into, so its Death price reads what the launch's text gives, at the
-/// share a Dormant card waiting for an effect keeps. Stinkyscape++ #37 Splicing Matrix (a (4) 2/2: when
-/// launched, summon a Splicing Matrix) and #38 Chancemaker (a (4) 2/2: when launched, the Starship gains
-/// +X/+X, X a d12) read as 2/2s before, so the beam never played either at Hard. #27 Padding, a 2/2 piece
-/// with no text, is the yardstick.
+/// R5678001: a piece's Death price reads what its Starship's launch text gives (S++ #37, #38).
 mod r5678001 {
     use super::*;
 

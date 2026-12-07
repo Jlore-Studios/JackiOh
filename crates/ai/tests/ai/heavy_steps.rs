@@ -29,9 +29,7 @@ fn looping() -> (GameState, ActionBody) {
     (s.state().clone(), play)
 }
 
-/// R5679003: a step the loop runs to the engine's cap pays a few hundred ordinary steps' worth, as it
-/// costs on the clock (about 330 ms against 1.3 ms an ordinary step on #5679's crowded board), so a
-/// decision's whole budget runs a handful of them, not a hundred.
+/// R5679003: a step run to the loop cap pays a few hundred ordinary steps' worth, as it costs on the clock.
 #[test]
 fn r5679003_a_decisions_budget_pays_for_a_handful_of_steps_run_to_the_loop_cap() {
     const MOST_CAPPED_STEPS: usize = 10;

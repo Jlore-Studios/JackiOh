@@ -1413,8 +1413,7 @@ mod surcharge_r4809000 {
 
     #[test]
     fn r4809000_a_known_play_whose_surcharge_the_counter_cannot_pay_cuts_the_reply() {
-        // The seat's face-up Pareto Optimality judges p2's plays (#1240): each pays `judged_card_nodes`
-        // for every card in p2's hand, past the `SHORT` reply's nodes with ten held.
+        // Pareto Optimality (#1240) charges each play `judged_card_nodes` a card in p2's hand.
         let state = handed_over(json!({
             "p1": { "backrow": [{ "def": PARETO, "faceUp": true }] },
             "p2": { "hand": vec![OOMEN; 10] },
@@ -1437,9 +1436,7 @@ mod surcharge_r4809000 {
         );
     }
 
-    /// R5679002: a known Zephrys, whose play ranks every shipped card (the §10.7 scorer), is held back as
-    /// an unseen card is: the reply neither casts it nor cuts for it, however many nodes it has. The
-    /// play keeps its `expensive_def_nodes` for the seat's own search.
+    /// R5679002: a known Zephrys is held back as an unseen card is: never cast, never cut for.
     #[test]
     fn r5679002_a_reply_holds_a_known_zephrys_back_and_never_casts_it() {
         let state = handed_over(json!({ "p2": { "hand": [ZEPHRYS] } }));

@@ -181,12 +181,8 @@ pub struct AiSearch {
     /// decks search as before (#4595's fork screen), but for R5224002's FvH #34 Half-True Craft a Card,
     /// whose fused card reaches the hand at (0): its sweep of record found the beam cutting it too.
     pub discount_def_ids: &'static [&'static str],
-    /// R5679001: the cards whose worth is their Activate's use the turn they land, a line one of whose steps
-    /// played one kept as a `discount_def_ids` card's discount keeps it (`discount_lines`), and the
-    /// answers of its own prompts as a listed card's (`discount_answer_lines`, `discount_answer_depth`),
-    /// so its use and the card the use brings are searched: Stinkyscape++ #13 and #14 Precision Miner
-    /// mk4 and mk5, whose Activate Discovers a Resource, and #16 Strip Miner mk5, whose Activate 2 gains
-    /// three, the three the set's sweep found the beam cutting.
+    /// R5679001: cards worth their Activate's use the turn they land (S++ #13, #14, #16 Miners): a line
+    /// that played one is kept as a `discount_def_ids` card's is, its own prompts' answers too.
     pub activation_line_def_ids: &'static [&'static str],
     /// R5419001: how many children of a `discount_lines` line whose step answered the seat's own prompt
     /// of a `discount_def_ids` card (the prompt's `resume.def_id`) the beam keeps past its width at each
@@ -201,8 +197,7 @@ pub struct AiSearch {
     pub discount_answer_depth: i32,
     /// R4595003: a simulated step pays one more node for every this many events it emitted past
     /// `free_events`, so a step that runs a long chain (a summon loop to the engine's cap) costs the
-    /// search what it costs the clock. R5679003: four, so a step the loop runs to the cap, 1,500 to 2,000
-    /// events and a few hundred ordinary steps' worth of time on a crowded board, pays 125 to 250.
+    /// search what it costs the clock (R5679003).
     pub events_per_node: i32,
     /// R4595003: the events a step emits at no extra charge: past any step of an ordinary game (the
     /// heaviest of 200 fuzz games of the Infinite Assault emitted 375; the Drone loop the sweep timed out
@@ -290,10 +285,8 @@ pub struct AiSearch {
     pub expensive_def_ids: &'static [&'static str],
     /// Nodes a Play of an `expensive_def_ids` card pays beyond the one every `simulate` takes.
     pub expensive_def_nodes: i32,
-    /// R5679000: the cards whose Start of turn ranks every shipped card for their controller (S #147.2
-    /// Wardrum Blob's helpful cast, R1844002), as an `expensive_def_ids` card's play does: a step that
-    /// starts a turn (`turnStarted`) pays `expensive_def_nodes` for each one whose Start of turn that
-    /// player's field holds once the step has run (`announced_surcharge_nodes`).
+    /// R5679000: cards whose Start of turn ranks every shipped card (S #147.2 Wardrum Blob): a step that
+    /// starts a turn pays `expensive_def_nodes` for each its player's field holds.
     pub turn_scorer_def_ids: &'static [&'static str],
     /// R3575603: the most expensive steps (`simulate::SimMemo`) one decision keeps to answer again: each
     /// holds two states, and a decision meets a few at most.
@@ -326,8 +319,7 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     // card: a line the listing keeps is played on and scored like any other, so only a game that deals
     // #34 can change, and discount_lines.rs's r5224002_ test settles it.
     discount_def_ids: &["infiniteassault-072", "felinorsvshumans-034"],
-    // R5679001: unscreened, as R5224002's listing: only a game that deals one of the three can change, and
-    // discount_lines.rs's r5679001_ tests settle it.
+    // R5679001: unscreened, as R5224002's listing; discount_lines.rs's r5679001_ tests settle it.
     activation_line_def_ids: &[
         "stinkyscapeplusplus-013",
         "stinkyscapeplusplus-014",
@@ -339,7 +331,7 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     // R5419003: Half-True Craft a Card's three Discovers on its Radiant face; unscreened as above, and
     // discount_lines.rs's r5419003_ test settles it.
     discount_answer_depth: 3,
-    // R5679003: 100 until issue #5679, which a crowded board's Drone loop timed past the sweep's clock.
+    // R5679003: 100 until #5679.
     events_per_node: 4,
     free_events: 1_000,
     max_auto_answers: 8,
@@ -1243,8 +1235,7 @@ pub const AI_FENG_SHUI_ROCK: &str = "meditative-039-1";
 
 /// R2424000, R2687000: the most nodes a decision's Death probes (`evaluate::death_prices`) spend: two
 /// per field unit or readable backrow card with a Death, three per own hand Field Spell with one, three
-/// or four per own hand Unit with one; R5678001: two more for each Dormant Starship a piece that answers
-/// its launch leaves, on either side of its death.
+/// or four per own hand Unit with one; R5678001: two more per Dormant Starship a launch answer leaves.
 pub const AI_DEATH_PROBE_NODES: usize = 24;
 
 /// R5460000: the most nodes a decision's piece-grant probes (`evaluate::piece_grant_prices`) spend, after

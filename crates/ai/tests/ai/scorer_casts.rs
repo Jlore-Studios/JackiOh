@@ -151,9 +151,7 @@ fn r4595004_a_face_down_zephyrs_revealed_pays_up_front_and_only_once() {
     );
 }
 
-/// R5679000: S #147.2 Wardrum Blob's Start of turn ranks every shipped card for its controller (the
-/// helpful cast, R1844002), as a Zephyrs does, so a step that starts the turn of a player whose field
-/// holds one pays for that ranking once the step has run.
+/// R5679000: a step that starts a turn under S #147.2 Wardrum Blob pays for the ranking it runs.
 mod r5679000 {
     use super::*;
 
