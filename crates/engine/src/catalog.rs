@@ -816,23 +816,21 @@ pub fn is_embiggen_card(def: &CardDef) -> bool {
     matches!(def.cost, CardCost::Embiggen { .. })
 }
 
-/// R5694001: the text that offers a pick of outcomes, lower-cased: a mode declared with the play (R81) or a pick
-/// made as the card resolves.
+/// R5694001: the text that offers a pick of outcomes (R81), lower-cased.
 pub const CHOOSE_ONE_WORDS: &str = "choose one";
 
-/// R5694001: the text that rolls a die, lower-cased ("Roll a 100-sided die").
+/// R5694001: the text that rolls a die, lower-cased.
 pub const DIE_ROLL_WORDS: &str = "-sided die";
 
 /// R5694001: what a sentence of a card's text that casts a Call to Chaos names, lower-cased.
 pub const CAST_WORD: &str = "cast";
 pub const CALL_TO_CHAOS_WORDS: &str = "call to chaos";
 
-/// R5694001: each face's text, lower-cased.
 fn face_texts(def: &CardDef) -> [String; 2] {
     [def.base.text.to_lowercase(), def.radiant.text.to_lowercase()]
 }
 
-/// R5694001: whether the printed cost is X (`CardCost::X`, R348).
+/// R5694001: whether the printed cost is X (R348).
 pub fn is_x_cost_card(def: &CardDef) -> bool {
     matches!(def.cost, CardCost::X)
 }
@@ -842,7 +840,7 @@ pub fn is_choose_one_card(def: &CardDef) -> bool {
     face_texts(def).iter().any(|text| text.contains(CHOOSE_ONE_WORDS))
 }
 
-/// R5694001: whether either face's text rolls a die, which R1444's `is_luck_based` does not read.
+/// R5694001: whether either face's text rolls a die.
 pub fn rolls_a_die(def: &CardDef) -> bool {
     face_texts(def).iter().any(|text| text.contains(DIE_ROLL_WORDS))
 }
@@ -861,8 +859,7 @@ pub fn casts_call_to_chaos(def: &CardDef) -> bool {
         })
 }
 
-/// R5694001: whether a play of the card has several possible outcomes: Embiggen, Choose one, Call to Chaos, or
-/// Dice and coins. Every other card has one outcome.
+/// R5694001: whether a play of the card has several possible outcomes.
 pub fn has_several_outcomes(def: &CardDef) -> bool {
     is_embiggen_card(def) || is_choose_one_card(def) || casts_call_to_chaos(def) || rolls_dice_or_coins(def)
 }

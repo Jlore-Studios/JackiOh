@@ -230,8 +230,7 @@ pub struct PlayVariant {
 }
 
 string_union! {
-    /// R5694001: a trait the Cards and Tokens tabs' Traits filter picks (`PublicCardStat.traits`), in its order:
-    /// four of a card's text and cost, the two that split every card by them, and three of its Extended stats.
+    /// R5694001: a trait the Traits filter picks (`PublicCardStat.traits`), in its order.
     pub enum CardTrait {
         XCost = "xCost",
         Embiggen = "embiggen",
@@ -246,8 +245,7 @@ string_union! {
     }
 }
 
-/// R5694001: the traits a card's definition holds: X cost, Embiggen, Choose one, Call to Chaos, Dice and coins, and
-/// Multiple outcomes when any of the last four holds, One outcome when none does.
+/// R5694001: the traits a card's definition holds, Multiple outcomes or One outcome among them.
 pub fn card_traits(def: &crate::CardDef) -> Vec<CardTrait> {
     use crate::catalog::{
         casts_call_to_chaos, has_several_outcomes, is_choose_one_card, is_embiggen_card, is_x_cost_card,
