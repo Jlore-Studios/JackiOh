@@ -29992,6 +29992,26 @@
         },
         "status": "allowed"
       }
+    },
+    "muse-1": {
+      "spent": [
+        {
+          "at": "2026-12-07T20:30:48Z",
+          "minutes": 2.6
+        }
+      ],
+      "usage": {
+        "five_hour": {
+          "resets_at": "2026-12-07T22:28:00Z",
+          "utilization": 0.0
+        },
+        "observed_at": "2026-12-07T20:30:48Z",
+        "seven_day": {
+          "resets_at": "2026-12-14T00:00:00Z",
+          "utilization": 0.0
+        },
+        "status": "allowed"
+      }
     }
   },
   "pruned": {
@@ -35832,6 +35852,11 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-07T20:27:04Z,muse-1,usage-command,before,47910476691,0,2026-12-07T22:28:00Z,0,2026-12-14T00:00:00Z,allowed,100,100,"
+    ]
   },
   "version": 1
 }
