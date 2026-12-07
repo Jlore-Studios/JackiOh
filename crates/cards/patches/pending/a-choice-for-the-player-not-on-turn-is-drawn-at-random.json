@@ -1,0 +1,19 @@
+{
+  "title": "A choice for the player not on turn is drawn at random",
+  "sources": "#5710",
+  "notes": "R5710000: a prompt open for the player who is not on turn is never put to them; once the action that opened it settles, the engine answers it at random from the match rng, an aimed pick kept on its holder's side when it helps and the enemy side when it harms (R656). Gatinsir's Phalanx Discovers, In Too Deep's reward on the opponent's turn, Yuma's give, a stolen Spell's target and every trap that asks its owner are drawn at once. The fuzz monitor's I10 now fails on any prompt open off turn.",
+  "player": {
+    "title": "No more choices on your opponent's turn",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "You are never asked to choose anything on your opponent's turn: a choice you would make then is made for you at random.",
+      "A random pick that helps lands on your side and one that harms lands on theirs.",
+      "Gatinsir's Phalanxes, In Too Deep's reward, Yuma's trade offer and traps that ask you now resolve at once this way."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "rule": true
+}

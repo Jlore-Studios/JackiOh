@@ -2235,7 +2235,13 @@ fn r5710000_the_silent_probe_meets_a_board_that_once_asked_the_seat_not_on_turn_
     let mut built = scenario(json!({
         "seed": "host-fuzz-silent-probe",
         "active": "p1",
-        "p1": { "field": [{ "def": MR_VANILLA, "lane": 1 }], "library": filler },
+        "p1": {
+            "field": [{ "def": MR_VANILLA, "lane": 1 }],
+            // A card p1 can still play keeps its turn going past the attack (R82).
+            "hand": [MR_VANILLA],
+            "mana": 10,
+            "library": filler,
+        },
         "p2": { "backrow": [{ "def": GATINSIR, "lane": 5 }], "library": filler },
     }));
     // Gatinsir's 30% roll is the match rng's next draw: the cursor is put where it reveals.
@@ -2289,7 +2295,8 @@ fn r5710000_the_silent_probe_meets_a_board_that_once_asked_the_seat_not_on_turn_
         .iter()
         .flatten()
         .flatten()
-        .filter(|card| card.def_id == "stinkyscape-082")
+        // Its Weapons fuse into it (R77), so the Phalanx's definition is named inside the fused one.
+        .filter(|card| card.def_id.contains("stinkyscape-082"))
         .count();
     assert_eq!(
         phalanxes, 2,

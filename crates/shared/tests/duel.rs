@@ -6,15 +6,15 @@
 use jackioh_ai::{AiDeckOptions, build_ai_deck};
 use jackioh_engine::PlayerId::{self, P1, P2};
 use jackioh_engine::{
-    Action, ActionBody, Aim, AimEnd, DECK_SIZE, EmoteId, GameOverReason, GameState, PerPlayer, PlayerView,
-    Rng, Winner,
+    Action, ActionBody, ActionType, Aim, AimEnd, DECK_SIZE, EmoteId, GameOverReason, GameState, PerPlayer,
+    PlayerView, Rng, Winner,
 };
 use jackioh_shared::bots::decide::BotChoice;
 use jackioh_shared::bots::signals::{aim_lead_ms, idles_turn, rematch_plan};
 use jackioh_shared::config::{
     AI_EMOTE, AIM_RELAY_INTERVAL_MS, BOT_REMATCH_FIT, BOT_THINK_MAX_MS, BOT_THINK_MIN_MS, BOT_TIMEOUT_FIT,
     BOT_WRITE_RETRY_MS, DISCONNECT_GRACE_SECONDS, MATCH_CEILING_MINUTES, MATCH_SERVER_ACTION_RETRY_MS,
-    MULLIGAN_CLOCK_SECONDS, PROMPT_CLOCK_SECONDS, PersonaName, STAKE_NORMAL, TURN_CLOCK_SECONDS,
+    MULLIGAN_CLOCK_SECONDS, PersonaName, STAKE_NORMAL, TURN_CLOCK_SECONDS,
 };
 use jackioh_shared::host::bot::BotSeat;
 use jackioh_shared::host::clock::{ClockExpiry, MatchClocks, initial_clocks};
@@ -3042,7 +3042,13 @@ mod the_seat_not_on_turn {
         let mut built = scenario(json!({
             "seed": "audit-r79-second-prompt",
             "active": "p1",
-            "p1": { "field": [{ "def": MR_VANILLA, "lane": 1 }], "library": filler },
+            "p1": {
+                "field": [{ "def": MR_VANILLA, "lane": 1 }],
+                // A card p1 can still play keeps its turn going past the attack (R82).
+                "hand": [MR_VANILLA],
+                "mana": 10,
+                "library": filler,
+            },
             "p2": { "backrow": [{ "def": GATINSIR, "lane": 5 }], "library": filler },
         }));
         // Gatinsir's 30% roll is the match rng's next draw: the cursor is put where it reveals.
@@ -3070,7 +3076,8 @@ mod the_seat_not_on_turn {
             .iter()
             .flatten()
             .flatten()
-            .filter(|card| card.def_id == PHALANX)
+            // Its Weapons fuse into it (R77), so the Phalanx's definition is named inside the fused one.
+            .filter(|card| card.def_id.contains(PHALANX))
             .count();
         assert_eq!(
             phalanxes, 2,
