@@ -9359,7 +9359,7 @@ stinkyscapeplus-095: # JC Backed
   zh:
     name: JC撑腰
     base: 将你的手牌填满随机S级牌，若无则为A级牌。召唤{jlarna}个贾娜，并在本局对战的剩余时间内失去{mana}点法力值。
-    radiant: 将你的手牌填满随机S级牌，若无则为A级牌。召唤{radiant}个光辉贾娜，持续到本局对战结束。
+    radiant: 将你的手牌填满随机S级牌，若无则为A级牌。召唤{radiant}个光辉贾娜。
 stinkyscapeplus-096: # Open Enrollment
   flavour: "No test, no interview, no standards. Please keep your elbows in."
   voice:
