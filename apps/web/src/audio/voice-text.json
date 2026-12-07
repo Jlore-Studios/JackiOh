@@ -1650,7 +1650,7 @@
     },
     "classicplus-070": {
       "cast": "Insert coin. Embrace chaos.",
-      "startOfTurn": "Spin the wheel!"
+      "startOfTurn": "The machine hums!"
     },
     "classicplus-071": {
       "cast": [
@@ -1667,7 +1667,7 @@
     "classicplus-073": {
       "cast": [
         "Chaos, but make it classic!",
-        "Pull the lever!",
+        "Shake the orchard!",
         "Orchard or library?",
         "Anything can happen!"
       ]
@@ -3797,7 +3797,7 @@
       "play": "I am the motherlode. Dig deep.",
       "attack": "Tremble!",
       "death": "Shattered into a fortune.",
-      "hurt": "Barely a scratch."
+      "hurt": "Only my crust."
     },
     "stinkyscape-173": {
       "play": "Still standing. Still full of spice.",
@@ -4124,7 +4124,7 @@
     "traininggrounds-039": {
       "cast": [
         "Class is chaos! Roll the dice!",
-        "Spin the wheel!",
+        "Pencils down, dice up!",
         "Chaos, class edition!"
       ]
     },
@@ -4238,7 +4238,7 @@
     "traininggrounds-059": {
       "cast": [
         "A fig a day!",
-        "Ripe and ready."
+        "Fresh off the branch."
       ]
     },
     "traininggrounds-060": {

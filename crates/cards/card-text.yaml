@@ -3092,7 +3092,7 @@ classicplus-070: # Chaos Machine
   flavour: The machine hums, and everything near it gets bigger.
   voice:
     cast: Insert coin. Embrace chaos.
-    startOfTurn: Spin the wheel!
+    startOfTurn: The machine hums!
   zh:
     name: 混沌机器
     base: 回合开始时和回合结束时：随机强化你手牌中或你一方场上的{cards}张其他牌。随机削弱你对手手牌中或其一方场上的{cards}张牌。
@@ -3122,7 +3122,7 @@ classicplus-073: # Call to Chaos (Classic+ Edition)
   voice:
     cast:
       - Chaos, but make it classic!
-      - Pull the lever!
+      - Shake the orchard!
       - Orchard or library?
       - Anything can happen!
   zh:
@@ -7089,7 +7089,7 @@ stinkyscape-172: # Huge Asteroid
     play: I am the motherlode. Dig deep.
     attack: Tremble!
     death: Shattered into a fortune.
-    hurt: Barely a scratch.
+    hurt: Only my crust.
   zh:
     name: 巨型小行星
     base: "无法攻击，无法守备\n亡语：获得{resources}个随机臭臭星景资源。\n激活：受到{selfDamage}点伤害。献祭这张牌。"
@@ -7743,7 +7743,7 @@ traininggrounds-039: # Call to Chaos (Training-Grounds Edition)
   voice:
     cast:
       - Class is chaos! Roll the dice!
-      - Spin the wheel!
+      - Pencils down, dice up!
       - Chaos, class edition!
   zh:
     name: 混沌召唤（训练场版）
@@ -7956,7 +7956,7 @@ traininggrounds-059: # Legacy: Fig of Life
   voice:
     cast:
       - A fig a day!
-      - Ripe and ready.
+      - Fresh off the branch.
   zh:
     name: 传统：生命无花果
     base: 为一个目标恢复{heal}点生命值。

@@ -20,6 +20,7 @@ import {
 } from "./constants.ts";
 import { exposeAudioDebug, type AudioDebugHandle } from "./debug.ts";
 import { createAudioEngine, getAudioEngine, setAudioEngineForTests } from "./engine.ts";
+import { setMusicPlayerForTests, type MusicPlayer } from "./music.ts";
 import { readAudioSettings, resetAudioSettingsForTests, writeAudioSettings } from "./settings.ts";
 import { FakeClock, FakeFetch, fakeAudioEngine, fakeContextFactory, fakeScope, seedSoundTables, type FakeAudioEngine } from "./test/fakeAudio.ts";
 import type { AudioEngine, AudioState, PlayedCue, SoundSink, VoiceKey } from "./types.ts";
@@ -660,13 +661,7 @@ describe("B32 window.__jackiohAudio", () => {
 
   it("B32 the remover leaves a handle that is no longer its own", () => {
     const off = exposeAudioDebug(recordingEngine());
-    const other: AudioDebugHandle = {
-      state: () => "running",
-      log: () => [],
-      clearLog: () => undefined,
-      contextsCreated: () => 1,
-      music: () => ({ wanted: null, current: null, opponentTurn: false }),
-    };
+    const other = otherHandle();
     window.__jackiohAudio = other;
 
     off();
@@ -674,7 +669,68 @@ describe("B32 window.__jackiohAudio", () => {
     expect(window.__jackiohAudio).toBe(other);
     delete window.__jackiohAudio;
   });
+
+  it("B32 a production build exposes no handle, and its remover leaves the window alone", () => {
+    vi.stubEnv("MODE", "production");
+    try {
+      const off = exposeAudioDebug(recordingEngine({ state: "running", contexts: 1 }));
+      expect(window.__jackiohAudio).toBeUndefined();
+      const other = otherHandle();
+      window.__jackiohAudio = other;
+
+      off();
+
+      expect(window.__jackiohAudio).toBe(other);
+    } finally {
+      vi.unstubAllEnvs();
+      delete window.__jackiohAudio;
+    }
+  });
+
+  it("B32 R631 music() reports the music player's wanted track, current track and turn mix", () => {
+    setMusicPlayerForTests(stillMusic({ wanted: () => "tavern", current: () => "menu", opponentTurn: () => true }));
+    try {
+      const off = exposeAudioDebug(recordingEngine());
+      expect(window.__jackiohAudio?.music()).toEqual({ wanted: "tavern", current: "menu", opponentTurn: true });
+      off();
+    } finally {
+      setMusicPlayerForTests(null);
+    }
+  });
 });
+
+/** A handle some other code put on the window. */
+function otherHandle(): AudioDebugHandle {
+  return {
+    state: () => "running",
+    log: () => [],
+    clearLog: () => undefined,
+    contextsCreated: () => 1,
+    music: () => ({ wanted: null, current: null, opponentTurn: false }),
+  };
+}
+
+/** A music player that plays nothing, answering what `over` says it is playing. */
+function stillMusic(over: Partial<MusicPlayer>): MusicPlayer {
+  return {
+    request: () => undefined,
+    playIntro: () => undefined,
+    stopIntro: () => undefined,
+    playSting: () => undefined,
+    stopSting: () => undefined,
+    preloadIntros: () => undefined,
+    intro: () => null,
+    resetResume: () => undefined,
+    preload: () => undefined,
+    setBusy: () => undefined,
+    current: () => null,
+    wanted: () => null,
+    opponentTurn: () => false,
+    log: () => [],
+    dispose: () => undefined,
+    ...over,
+  };
+}
 
 /* B44: the hook preloads what a view makes likely (useGameAudio step 6) */
 

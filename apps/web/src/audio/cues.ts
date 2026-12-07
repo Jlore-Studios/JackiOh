@@ -803,6 +803,7 @@ export const SOUND_CUES: { readonly [K in GameEventType]: CueRow<K> } = {
     cues: (event, ctx) => {
       // Widened: a kind this build has never seen (issue #769) has no row, so it sounds nothing.
       const hook = (MARKED_HOOKS as Partial<Record<string, CardHook | null>>)[event.hook] ?? null;
+      // Stryker disable next-line ConditionalExpression: a null hook reads the entry at "null", which no CardAudioTable entry has (soundTables.ts parseCard refuses a key that is not a hook), so hookCues answers NONE all the same
       return hook === null
         ? NONE
         : hookCues(ctx, event.defId, hook, 0, VOICE_PRIORITY.recurring, event.sourceId === "" ? event.defId : event.sourceId);

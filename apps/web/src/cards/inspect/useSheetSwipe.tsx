@@ -42,6 +42,7 @@ function mayDrag(target: EventTarget, sheet: HTMLElement): boolean {
     if (node.scrollTop > 0) return false;
     if (node === sheet) return true;
   }
+  // Stryker disable next-line BooleanLiteral: the sheet contains the target, so the walk up from it meets the sheet before it runs out
   return false;
 }
 
@@ -55,19 +56,25 @@ export function useSheetSwipe(dismiss: () => void): SheetSwipe {
   // native listener holds it off while the sheet follows, or while a press that may drag starts down.
   useEffect(() => {
     const sheet = sheetRef.current;
+    // Stryker disable next-line ConditionalExpression: every sheet renders the element that holds sheetRef from its first render, so the ref is set when this mount effect runs
     if (sheet === null) return;
     const onTouchMove = (event: TouchEvent): void => {
       const current = drag.current;
       if (current === null || current.phase === "ignored" || !event.cancelable) return;
+      // Stryker disable next-line OptionalChaining: a touchmove always holds the touch that moved, so its touches are never empty
       if (current.phase === "dragging" || (event.touches[0]?.clientY ?? current.startY) > current.startY) event.preventDefault();
     };
+    // Stryker disable next-line ObjectLiteral: a listener on an element, not the window, the document or the body, is not passive by default either
     sheet.addEventListener("touchmove", onTouchMove, { passive: false });
     return () => sheet.removeEventListener("touchmove", onTouchMove);
-  }, []);
+  },
+  // Stryker disable next-line ArrayDeclaration: a constant dependency never changes, so the effect runs once either way
+  []);
 
   const follow = (offset: number, height: number): void => {
     const sheet = sheetRef.current;
     const scrim = scrimRef.current;
+    // Stryker disable next-line ConditionalExpression: follow runs only from a move on the sheet, whose handlers are its own, so its ref is set while they run
     if (sheet === null) return;
     sheet.dataset.swipe = "dragging";
     sheet.style.setProperty(DRAG_PROPERTY, `${String(offset)}px`);
@@ -92,7 +99,9 @@ export function useSheetSwipe(dismiss: () => void): SheetSwipe {
       if (event.pointerType !== "touch" || !event.isPrimary) return;
       const sheet = sheetRef.current;
       drag.current = null;
-      if (sheet === null || !mayDrag(event.target, sheet)) return;
+      // Stryker disable next-line ConditionalExpression: the handlers are the sheet's own, so its ref is set while they run
+      if (sheet === null) return;
+      if (!mayDrag(event.target, sheet)) return;
       drag.current = {
         pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, phase: "pending",
         height: sheet.offsetHeight, reduced: reducedMotionNow(), lastY: event.clientY, lastAt: Date.now(), velocity: 0,
@@ -124,8 +133,8 @@ export function useSheetSwipe(dismiss: () => void): SheetSwipe {
       drag.current = null;
       if (current.phase !== "dragging") return;
       settle(); // before dismiss: the sheet unmounts in this same event
-      const far = current.height > 0 && event.clientY - current.startY >= current.height * SHEET_DISMISS_DISTANCE;
-      const fast = Date.now() - current.lastAt <= SHEET_FLICK_WINDOW_MS && current.velocity >= SHEET_DISMISS_VELOCITY;
+      const far = current.height > 0 && event.clientY - current.startY > current.height * SHEET_DISMISS_DISTANCE;
+      const fast = Date.now() - current.lastAt <= SHEET_FLICK_WINDOW_MS && current.velocity > SHEET_DISMISS_VELOCITY;
       if (far || fast) dismiss();
       else swallowClick.current = true;
     },

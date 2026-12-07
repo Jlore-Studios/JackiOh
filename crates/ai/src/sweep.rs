@@ -639,6 +639,33 @@ pub fn record_sweep_turn(cards: &mut [SweepStats], state: &GameState, seat: Play
     }
 }
 
+/// R186: one action of a sweep game, counted into each of `cards`: a card in `seat`'s hand before
+/// the action or after it was drawn in this game, counted once however long it stays there.
+pub fn record_sweep_draws(cards: &mut [SweepStats], before: &GameState, after: &GameState, seat: PlayerId) {
+    for stats in cards.iter_mut() {
+        if stats.drawn_games == 0
+            && (holds_card(before, seat, &stats.def_id) || holds_card(after, seat, &stats.def_id))
+        {
+            stats.drawn_games = 1;
+        }
+    }
+}
+
+/// R2425000: whether `after` starts one of `seat`'s turns, the first main-phase state of a new turn
+/// of `seat`'s in a game still going on, so `record_sweep_turn` counts a turn once however many
+/// actions it holds. `counted_turn` is the last turn whose start was counted, and takes `after`'s
+/// when it starts one.
+pub fn sweep_turn_starts(counted_turn: &mut Option<i32>, after: &GameState, seat: PlayerId) -> bool {
+    let starts = after.result.is_none()
+        && after.active == seat
+        && after.phase == Phase::Main
+        && *counted_turn != Some(after.turn);
+    if starts {
+        *counted_turn = Some(after.turn);
+    }
+    starts
+}
+
 /// Simulates one sweep game, recording affordable/playable turns (R2425000), plays, errors (#1429),
 /// and timeouts (retimed via R977000).
 fn play_sweep_game(
@@ -705,22 +732,9 @@ fn play_sweep_game(
         let mut hooks = MatchHooks {
             after_action: Some(Box::new(
                 |before: &GameState, after: &GameState, seat: PlayerId, action: &ActionBody| {
-                    for stats in cards.iter_mut() {
-                        if stats.drawn_games == 0
-                            && (holds_card(before, ai_seat, &stats.def_id)
-                                || holds_card(after, ai_seat, &stats.def_id))
-                        {
-                            stats.drawn_games = 1;
-                        }
-                    }
+                    record_sweep_draws(&mut cards, before, after, ai_seat);
 
-                    // The AI's turn start: the first main-phase state of a new AI turn.
-                    if after.result.is_none()
-                        && after.active == ai_seat
-                        && after.phase == Phase::Main
-                        && counted_turn != Some(after.turn)
-                    {
-                        counted_turn = Some(after.turn);
+                    if sweep_turn_starts(&mut counted_turn, after, ai_seat) {
                         record_sweep_turn(&mut cards, after, ai_seat);
                     }
 
