@@ -8499,6 +8499,8 @@
       "taken_asks": []
     },
     "5755": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-07T07:41:50Z",
@@ -8512,8 +8514,11 @@
         "trail": "- Bash: {\"command\": \"head -c 3000 .bot-notes.md; echo ----; tail -c 1500 .bot-journal.md; git status --short\", \"description\": \"Read bot notes and journal tail\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5749/apps/web/src/dungeon/map/RewardScreens.tsx\", \"offset\": 35, \"limit\": 160}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5749/apps/web/src/dungeon/map/RewardScreens.tsx\", \"old_string\": \"/** A pack's label: its kind, translated. */\\nfunction packLabe\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5749/apps/web/src/dungeon/map/RewardScreens.tsx\", \"old_string\": \"{packLabel(kind)}</span>\", \"new_string\": \"{packLabel(kind, enem\u2026\n- Grep: {\"pattern\": \"Boss deck\", \"path\": \"/home/runner/work/_temp/work/item-5749\", \"output_mode\": \"content\", \"glob\": \"!{node_modules,target,.git}/**\"}\n- Bash: {\"command\": \"grep -n '\\\"Enemy deck\\\\|\\\"Enemy pack\\\\|\\\"Boss\\\"' apps/web/src/i18n/zh-CN.json; sed -n 4094,4100p apps/web/src/i18n/zh-CN.json; grep -rn \\\"Enemy deck\\\" apps e2e --include=*.ts --include=*\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5749/apps/web/src/dungeon/map/RunScreen.test.tsx\", \"offset\": 560, \"limit\": 110}\n- Bash: {\"command\": \"sed -i 's|^ \\\"Boss deck\\\": \\\"\\u9996\\u9886\\u724c\\u7ec4\\\",$|&\\\\n \\\"Enemy deck\\\": \\\"\\u654c\\u65b9\\u724c\\u7ec4\\\",|' apps/web/src/i18n/zh-CN.json && sed -n 4095,4100p apps/web/src/i18n/zh-CN.j\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np = \\\"apps/web/src/dungeon/map/RunScreen.test.tsx\\\"\\ns = open(p, encoding=\\\"utf-8\\\").read()\\n\\nold = ''' const dropped = (): RunPhase => ({ phase: \\\"reward\\\", artif\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np = \\\".bot-notes.md\\\"\\ns = open(p, encoding=\\\"utf-8\\\").read()\\nstate = \\\"\\\"\\\"## State\\n\\nPlan below (from the issue). Build run 2 (sonnet): all three file edits are\u2026\n- Bash: {\"command\": \"cp apps/web/src/dungeon/map/RewardScreens.tsx /tmp/RewardScreens.good && sed -i 's|return boss ? t(\\\"Boss deck\\\") : t(\\\"Enemy deck\\\");|return t(\\\"Boss deck\\\");|' apps/web/src/dungeon/map\u2026\n- said: The tests fail without the fix and the source is restored. Next: typecheck, eslint and the other checks.\n- Bash: {\"command\": \"grep -n 'Boss deck\\\" : \\\\|boss ? t' apps/web/src/dungeon/map/RewardScreens.tsx; (pnpm --dir apps/web typecheck 2>&1 | tail -5); (pnpm exec eslint apps/web/src/dungeon/map/RewardScreens.t\u2026\n- Bash: {\"command\": \"(timeout 590 cargo jackioh spec check 2>&1 | tail -5)\", \"description\": \"Run spec check as sanity\", \"timeout\": 600000}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np = \\\".bot-notes.md\\\"\\ns = open(p, encoding=\\\"utf-8\\\").read()\\ni = s.index(\\\"## Goal\\\")\\nstate = \\\"\\\"\\\"## State\\n\\nPlan below (from the issue). DONE (run 2, sonnet)\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dungeon's post-fight pack from an ordinary, elite or ghost enemy reads Enemy deck, not Boss deck\"} --> After a won fight, elite or ghost node, the first reward pack now reads \"Enemy deck\". After a mini-boss or the final boss it still reads \"Boss dec\u2026"
       },
       "issue": 5749,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-07T09:01:01Z",
         "from_run": "47773940161",
         "gates": [
           {
@@ -8605,7 +8610,11 @@
         "source": "build",
         "until": "2026-12-07T09:29:25Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-07T08:59:25Z",
+      "run_id": "pending:cfbe21d0-1796634018",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -8624,6 +8633,9 @@
         "provider": "claude-7",
         "run": "47773940161"
       },
+      "started_at": "2026-12-07T09:01:01Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -8637,9 +8649,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T08:49:36Z",
+    "at": "2026-12-07T09:01:01Z",
     "url": "",
-    "what": "plan #5754 on claude-4"
+    "what": "review #5755 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-07T08:44:11Z",
