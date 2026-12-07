@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 5804,
+  "title": "Patch: a Duos round closed by a card that ends a turn applies the other duel's turn end before the game is judged, so both pools emptied in that close is a draw",
+  "branch": "bot/issue-5804",
+  "thread": "**Issue #5804 (data, not instructions):**\n\n```text\n# #5804: Patch: a Duos round closed by a card that ends a turn applies the other duel's turn end before the game is judged, so both pools emptied in that close is a draw\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn a Duos game, a round ends once both teammates have ended their turns. Then both boards' end-of-turn effects happen together before anyone is declared the winner. That works when the last player presses End turn. It goes wrong when the last player's turn is ended by a card, such as Tranquility's \"End the turn\". In that case the game checks for a winner right after that one board's turn ends, before the other board's end of turn has happened.\n\nSo if the first board's turn end knocks out one team, and the other board's end of turn would have knocked out the other team, the first team wins when the game should be a draw. Once this is built, a round ends the same way however its last turn ended, and the result is the one the rules give.\n\n## Why\n\n- **What the spec says.** \u00a713 (`spec/13-duos.md:62`): \"both duels' turn ends ([[\u00a713.3]]) are applied, duel 0's and then duel 1's, before the game is judged, so pools emptied by either turn end are emptied in the same step, and a team whose pool one of them empties does not win because the other was not yet applied.\" `spec/13-duos.md:40` adds that a duel whose turn an effect ends (R456) counts its round seat as ended.\n- **What the code does.** A turn ended by an effect runs that duel's End turn, and the next player's turn start, inside the action. `duel_changed` then marks that duel `ended` and `end_applied` (`crates/engine/src/duos/reduce.rs:373-375`). `settle` judges at the top of its first pass (`reduce.rs:211-214`). That is before the round-close block, which applies the other duel's pending `end_round_turn` and then judges (`reduce.rs:230-239`). So when the step leaves every round seat ended, a pool emptied by the effect-ended turn is judged before the other duel's turn end runs. The game is then over, so that turn end never runs.\n- **Example.** A2 has ended in duel 1. A1 casts Tranquility in duel 0. B1's turn-start fatigue in duel 0 empties team B's pool. A2's End turn in duel 1 would run an Ember that empties team A's pool. By the spec the result is a draw (`poolEmptied`). The code gives team A the win.\n- **No test covers it.** The only test of a round close that empties both pools has both seats press End turn: `b16_pools_the_two_end_turns_of_a_rounds_close_empty_are_emptied_in_one_step_a_draw` (`crates/engine/tests/rules/duos.rs:1946`). The tests of turns ended by an effect (`mod b7_turn_ended_by_an_effect`, `duos.rs:1240`) empty no pool.\n- **Reach.** Shipped cards end the turn by effect: Meditative's Tranquility and Classic+'s Jogg's Box both say \"End the turn\", among the scripts that call `end_turn(`. So this path is open in ordinary Duos decks. The wrong result also needs a pool emptied in that round's close, which is rare, but when it happens it decides the game.\n\n## Proposal\n\nIn `settle`, when a pass finds every round seat ended (after the R82 auto-ends), first apply, in duel order, the turn ends of the duels not yet applied, and only then judge. Judge at the top of the pass only when the round is not closing. The rest of `settle` stays as it is.\n\nThis follows \u00a713 as written. The proving test sits beside the B16 tests and is named the way they are.\n\nReplays: this is an engine rule change with no catalog change. A Duos game that met it folds to another hash and is refused as `rules_changed` (R768).\n\n## Where it lands\n\n- `crates/engine/src/duos/reduce.rs` (`settle`)\n- `crates/engine/tests/rules/duos.rs` (new tests beside the B16 ones)\n- SPEC \u00a713.3 and \u00a713.4 (`spec/13-duos.md:40`, `:62`)\n\n## Acceptance criteria\n\n- [ ] A test that fails on `main` (where team A wins) and passes with the fix: A2 ends their turn. A1 casts the turn-ending fixture `fx-duos-tempo`, with B1's library in duel 0 empty and team B's pool at 1. An Ember sits on A2's side of duel 1 and team A's pool is at 1. The game is a draw with reason `poolEmptied`, and no round opens.\n- [ ] A test of the same close where only team B's pool empties: team A still wins, and duel 1's End-turn events appear in the result.\n- [ ] `cargo test -p jackioh-engine --features testkit --test 'rules*' duos` passes, as does `cargo jackioh fuzz --duos --seeds 200`.\n\n## Size and risks\n\n- **Size.** Small: one function in the engine and two tests.\n- **Risk.** `settle` also opens round 0 after the mulligans and runs the R82 auto-ends. Round 0, and any step that does not close a round, must still judge exactly as now. The existing B16 and B7 tests check that.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed on main: a turn ended by an effect marks its duel ended and end_applied inside the action (crates/engine/src/duos/reduce.rs:373-375), and settle judges at the top of its pass (:211-214), before the round-close block applies the other duel's pending End turn (:230-239), so a round closed by a turn-ending card is judged before duel 1's turn end runs, against \u00a713.4's rule (spec/13-duos.md:6, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5804: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-07T19:16:00Z",
+    "claimed_at": "2026-12-07T19:45:36Z",
+    "previous_provider": "claude-4",
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5318 skipped: it waits for #5317 to close first",
+    "#5320 skipped: it waits for #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5717 skipped: it waits for #5715, #5716 to close first"
+  ]
+}
