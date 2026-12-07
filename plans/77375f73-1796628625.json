@@ -1,0 +1,64 @@
+{
+  "action": "plan",
+  "number": 5748,
+  "title": "Patch: tapping a card, player or patch search on a phone no longer zooms the page in",
+  "branch": "bot/issue-5748",
+  "thread": "**Issue #5748 (data, not instructions):**\n\n```text\n# #5748: Patch: tapping a card, player or patch search on a phone no longer zooms the page in\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nOn an iPhone, tapping the search box in the Collection, the deck builder or the Card Almanac makes Safari zoom the whole page in on that box. So does tapping any of the three search boxes on the public Statistics page (cards, players, patches) or the deck builder's sort menu. The page stays zoomed after the keyboard closes, so the player has to pinch back out to see the card grid again, and they meet this on every visit. Once this is built, those fields use 16-pixel text on a touch screen. That is the size below which Safari zooms, so the page stays put. Desktop layouts do not change.\n\n## Why\n- iOS Safari zooms into a focused input or select whose computed font size is under 16px. The codebase already handles this for other fields:\n  - `e2e/cypress/component/landing-and-code-field.cy.tsx:257-268` sets `IOS_NO_ZOOM_FONT_PX = 16`, with the comment \"iOS Safari zooms focused inputs below 16px, so every auth field needs this floor\".\n  - `game/deckbuilder/workshop.css:1082-1088` covers the workshop's name, select, import and code fields (\"16 px keeps a phone from zooming into a field when it takes focus\").\n  - `game/craft/craft.css:373` covers the craft editor (\"iOS zooms into a field under 16px\").\n  - `patches/patches.css:598-608` sets the patch-notes filter at `--type-lg`.\n- The card search was missed, and it is the field phone players use most. `.db-search` (`game/deckbuilder/FilterBar.tsx:232-241`) is drawn by `collection/OwnedCards.tsx` and `game/deckbuilder/CardBrowser.tsx`, and the Almanac uses the latter (`routes/almanac.tsx:99`). It is `font: inherit` (`game/deckbuilder/deckbuilder.css:184-194`). All three screens sit in `.app-shell.app-shell--wide` (`routes/collection.tsx:210`, `game/deckbuilder/WorkshopFrame.tsx:26`, `routes/almanac.tsx:92`), whose font size is `--type-md`, 14px (`index.css:269-274`, `typescale.css:13`).\n- The touch rules raise only the search's height, not its text: `deckbuilder.css:1369` opens the block and `.db-search { min-height: 44px }` is at :1401; `collection/browse.css:329-339` does the same. The sort select `.db-sort-select` is `font: inherit` as well (`deckbuilder.css:229-236`), so it is 14px too.\n- `/stats` is public, signed in or out (`routes/stats.tsx:1`). Its card search (`:1622`), player search (`:2534`) and patch search (`stats/PatchSearch.tsx:62`) all use `.stats-search-input`, set to `font-size: var(--type-md)` (14px, `routes/stats.css:92-102`). No touch rule changes it.\n\n## Proposal\n1. In the deck builder's existing touch block (`deckbuilder.css:1369`, `@media (max-width: 760px), (max-height: 500px), (pointer: coarse)`), add `font-size: var(--type-lg)` to `.db-search` and `.db-sort-select`, next to their `min-height`. These selectors are unscoped, so the Collection and the Almanac, which draw the same FilterBar, get the fix too.\n2. In `routes/stats.css`'s `(pointer: coarse), (max-width: 600px)` block (:937), add the same `font-size: var(--type-lg)` to `.stats-search-input`.\n3. Hold each fixed field to the measurement the sign-in fields already use: at 390x844, its computed font size is at least 16px.\n\n## Where it lands\n- `apps/web/src/game/deckbuilder/deckbuilder.css`, `apps/web/src/routes/stats.css`\n- `e2e/cypress/component/deckbuilder-layout.cy.tsx` (already mounts the deck builder at 390x844), `e2e/cypress/component/collection-screen.cy.tsx` (already finds `DB_SEARCH`), and a Statistics case. `stats-header.cy.tsx` already fakes the page's reads; a new spec next to it works too.\n- No SPEC or ruling change: this is phone layout, not a rule.\n\n## Acceptance criteria\n- [ ] At 390x844, the computed font size of the Collection's search, the deck builder's search and sort select, and the Almanac's search is at least 16px, checked in a Cypress component spec the way `expectNoFocusZoom` checks it.\n- [ ] At 390x844, the Statistics page's card, player and patch searches measure at least 16px.\n- [ ] At 1280x720 with a fine pointer, each of these fields keeps its 14px, so the desktop layout does not move.\n- [ ] The existing deck builder phone cases still pass: the first pool row fits on the first screen at 390x844, and the touch targets stay at least 44px.\n\n## Size and risks\nSmall: two CSS rules and a few spec cases, about 5 files. The one risk is width. On touch the field is already 44px tall, so the row does not grow, but the placeholder (\"Search name, text, keyword, tag\u2026\") gets cut off sooner at 360px. The Collection's one-screen budget is measured by its own specs, which must stay green.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the card search `.db-search` and the sort select `.db-sort-select` are `font: inherit` (deckbuilder.css:184-194, :229-236) inside `.app-shell--wide` at 14px (index.css:269-274), and `.stats-search-input` sets 14px outright (routes/stats.css:92-102); the touch blocks (deckbuilder.css:1369-1404, stats.css:937) raise only height, so iOS zooms into the most-used phone fields, while the auth, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5748: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-07T07:29:06Z",
+    "claimed_at": "2026-12-07T07:31:04Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5748 needs a plan",
+    "#5749 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5317 skipped: it waits for #5316 to close first",
+    "#5318 skipped: it waits for #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5717 skipped: it waits for #5715, #5716 to close first"
+  ]
+}
