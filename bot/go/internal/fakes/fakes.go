@@ -40,7 +40,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/gh"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
@@ -82,9 +81,9 @@ type FakeGitHub struct {
 	MergeQueue map[string]bool
 	// The queue's order, by node id (`GitHub.QueueOrder`); one queued and not named comes after.
 	MergeQueueOrder []string
-	// When the queue made the head commit of each one's build ref, by node id (`gh.QueueEntry`);
-	// none named: no ref yet.
-	MergeQueueBuilt map[string]time.Time
+	// The head commit of each one's build ref and when the queue made it, by node id
+	// (`gh.QueueEntry`'s Head and Built); none named: no ref yet.
+	MergeQueueRefs map[string]gh.QueueEntry
 	// How the queue last took a pull request out, by node id (`GitHub.queue_removal`).
 	QueueRemovals map[string]map[string]string
 	Blockers      map[int][]int
@@ -732,8 +731,9 @@ func (o *Own) QueueOrder(branch string) []gh.QueueEntry {
 	for _, id := range append(ids, rest...) {
 		if o.MergeQueue[id] && !seen[id] {
 			seen[id] = true
+			ref := o.MergeQueueRefs[id]
 			out = append(out, gh.QueueEntry{Number: py.MustInt(o.self().pullByNode(id).Get("number")),
-				Built: o.MergeQueueBuilt[id]})
+				Head: ref.Head, Built: ref.Built})
 		}
 	}
 	return out

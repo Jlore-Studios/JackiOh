@@ -434,17 +434,17 @@ func TestQueueOrder(t *testing.T) {
 		return pyjson.New("position", position, "pullRequest", pyjson.New("number", number), "headCommit", built)
 	}
 	answer := pyjson.New("data", pyjson.New("repository", pyjson.New("mergeQueue", pyjson.New("entries",
-		pyjson.New("nodes", []any{entry(2, 41, pyjson.New("committedDate", "2026-12-07T19:13:00Z")),
-			entry(1, 7, pyjson.New("committedDate", "2026-12-07T19:10:00Z")), entry(3, 12, nil)})))))
+		pyjson.New("nodes", []any{entry(2, 41, pyjson.New("oid", "b41", "committedDate", "2026-12-07T19:13:00Z")),
+			entry(1, 7, pyjson.New("oid", "b7", "committedDate", "2026-12-07T19:10:00Z")), entry(3, 12, nil)})))))
 	o := &opener{answer: func(req *Request) (*Response, error) { return jsonAnswer(answer), nil }}
 	client := NewGitHub("o/r", "t", false, o.open, nil, "")
 	at := func(text string) time.Time { built, _ := time.Parse(time.RFC3339, text); return built }
-	want := []QueueEntry{{7, at("2026-12-07T19:10:00Z")}, {41, at("2026-12-07T19:13:00Z")}, {12, time.Time{}}}
+	want := []QueueEntry{{7, "b7", at("2026-12-07T19:10:00Z")}, {41, "b41", at("2026-12-07T19:13:00Z")}, {12, "", time.Time{}}}
 	if got := client.QueueOrder("main"); !reflect.DeepEqual(got, want) {
 		t.Fatalf("order %v", got)
 	}
 	sent := string(o.asked[0].Body)
-	for _, want := range []string{`"owner": "o"`, `"name": "r"`, `"branch": "main"`, "mergeQueue(branch: $branch)", "headCommit { committedDate }"} {
+	for _, want := range []string{`"owner": "o"`, `"name": "r"`, `"branch": "main"`, "mergeQueue(branch: $branch)", "headCommit { oid committedDate }"} {
 		if !strings.Contains(sent, want) {
 			t.Fatalf("%s not in %s", want, sent)
 		}

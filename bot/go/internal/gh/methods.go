@@ -415,11 +415,12 @@ func (x *GitHub) Dequeue(nodeID string) {
 	)
 }
 
-// QueueEntry is a pull request in a merge queue: its number, and when the queue made the head
-// commit of its build's `gh-readonly-queue` ref (zero while it has none: the queue makes one only
-// for the entries it builds, `max_entries_to_build` at once, infra/github.tf).
+// QueueEntry is a pull request in a merge queue: its number, and the head commit of its build's
+// `gh-readonly-queue` ref and when the queue made it ("" and zero while it has none: the queue
+// makes one only for the entries it builds, `max_entries_to_build` at once, infra/github.tf).
 type QueueEntry struct {
 	Number int
+	Head   string
 	Built  time.Time
 }
 
@@ -430,7 +431,7 @@ func (x *GitHub) QueueOrder(branch string) []QueueEntry {
 	data := x.Graphql(
 		"query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name)"+
 			" { mergeQueue(branch: $branch) { entries(first: 100) { nodes { position"+
-			" pullRequest { number } headCommit { committedDate } } } } } }",
+			" pullRequest { number } headCommit { oid committedDate } } } } } }",
 		pyjson.New("owner", owner, "name", name, "branch", branch),
 	)
 	entries := pyjson.Objs(data.Obj("repository").Obj("mergeQueue").Obj("entries").Get("nodes"))
@@ -440,7 +441,9 @@ func (x *GitHub) QueueOrder(branch string) []QueueEntry {
 	out := []QueueEntry{}
 	for _, entry := range entries {
 		if number := entry.Obj("pullRequest").Get("number"); number != nil {
-			out = append(out, QueueEntry{py.MustInt(number), clock.ParseISOValue(entry.Obj("headCommit").Get("committedDate"))})
+			commit := entry.Obj("headCommit")
+			out = append(out, QueueEntry{py.MustInt(number), py.OrStr(commit.Get("oid"), ""),
+				clock.ParseISOValue(commit.Get("committedDate"))})
 		}
 	}
 	return out

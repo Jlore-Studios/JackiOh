@@ -46,14 +46,17 @@ package events
 //
 // A build GitHub never started (it dropped the `merge_group` event: #5789's on 2026-12-07, whose
 // ref stood with no CI run while the queue held it and everything behind it) has no run for the
-// look to read, and would end the walk down the queue at it. So a pull request with no current
-// build whose `gh-readonly-queue` ref (the head commit the queue made for its build, which it makes
-// only for the entries it builds) has stood `EvacUnbuiltAfter` goes out and back in the same way
-// (`unbuilt`).
+// look to read: it would end the walk down the queue at it, and there may be no red or stuck build
+// to start the walk at all (the builds behind it pass). So the look reads the queue's order at
+// every tick, and a pull request with no current build whose `gh-readonly-queue` ref (the head
+// commit the queue made for its build, which it makes only for the entries it builds) has stood
+// `EvacUnbuiltAfter`, with no `merge_group` run of that commit at all, goes out and back in the
+// same way (`unbuilt`).
 
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -61,6 +64,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/cigate"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/clock"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/gh"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/hctx"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
@@ -157,15 +161,19 @@ func EvacQueue(ctx *hctx.Context) []string {
 		look = look || len(b.red) > 0 || b.stuck(now)
 		builds = append(builds, b)
 	}
-	if !look {
+	// A build GitHub never started has no run to make `look` true, and the builds behind it pass:
+	// the queue's order is read every tick, and with nothing red or stuck the walk goes on only
+	// for a ref old enough to be one.
+	entries := ctx.GH.QueueOrder(ctx.Cfg.DefaultBranch)
+	if !look && !slices.ContainsFunc(entries, func(e gh.QueueEntry) bool { return unbuiltAfter(e, now) }) {
 		return nil
 	}
 	base := ctx.GH.BranchSHA(ctx.Cfg.DefaultBranch)
 	var ahead []*groupBuild
-	for _, entry := range ctx.GH.QueueOrder(ctx.Cfg.DefaultBranch) {
+	for _, entry := range entries {
 		b := currentBuild(builds, entry.Number, base)
 		if b == nil {
-			if !entry.Built.IsZero() && now.Sub(entry.Built) >= EvacUnbuiltAfter {
+			if unbuiltAfter(entry, now) && !ranOn(ctx, entry.Head) {
 				return unbuilt(ctx, entry.Number, base)
 			}
 			return nil // not built yet on what is ahead of it: nothing from here on can be read
@@ -183,6 +191,19 @@ func EvacQueue(ctx *hctx.Context) []string {
 		base = py.Str(b.run.Get("head_sha"))
 	}
 	return nil
+}
+
+// unbuiltAfter is whether queue entry `e`'s ref has stood `EvacUnbuiltAfter` by `now`.
+func unbuiltAfter(e gh.QueueEntry, now time.Time) bool {
+	return e.Head != "" && !e.Built.IsZero() && now.Sub(e.Built) >= EvacUnbuiltAfter
+}
+
+// ranOn is whether CI has a `merge_group` run of commit `head`: asked of the commit itself, since
+// a build still going may have left CI's newest `EvacRuns` on a busy day.
+func ranOn(ctx *hctx.Context, head string) bool {
+	return slices.ContainsFunc(ctx.GH.RunsForSHA(head, EvacRuns), func(run *pyjson.Object) bool {
+		return pyjson.Equal(run.Get("event"), "merge_group")
+	})
 }
 
 func currentBuild(builds []*groupBuild, number int, base string) *groupBuild {

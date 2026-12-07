@@ -117,7 +117,7 @@ func TestEvac_ARedBuildAtTheFrontLeavesTheQueueAtOnce(t *testing.T) {
 	assertIn(t, "the bot stopped run 77 itself", strings.Join(done, " "))
 	assertEqual(t, len(w.gh.BotComments(9)), before)
 	assertEqual(t, dig(t, w.ctx.Store.Load(), "items", "9", "ci_fixes"), 1)
-	w.gh.Patch.QueueOrder = func(string) []gh.QueueEntry { t.Fatal("read the queue with nothing red"); return nil }
+	w.gh.Patch.BranchSHA = func(string) string { t.Fatal("walked the queue with nothing red or unbuilt"); return "" }
 	assertEqual(t, events.EvacQueue(w.ctx), []string(nil))
 }
 
@@ -378,19 +378,20 @@ func TestEvac_ABuildThatEndedRedWithItsCheckUnreportedGoesOutAsARedOne(t *testin
 }
 
 // A build GitHub never started (#5789's on 2026-12-07): the first pull request's queue ref has
-// stood `EvacUnbuiltAfter` with no CI run of it, while a build behind it ended stuck. It goes out
-// and back in at the back of the queue, once for each commit `main` is at, as a stuck build's does;
-// a ref younger than that, or none (an entry the queue is not building yet), waits.
+// stood `EvacUnbuiltAfter` with no CI run of it. It goes out and back in at the back of the queue,
+// once for each commit `main` is at, as a stuck build's does, whether or not anything else in the
+// queue is red or stuck (the build behind it passed, or there is none); a ref younger than that,
+// or none (an entry the queue is not building yet), waits, and so does one whose run CI has but
+// lists no longer among its newest.
 func TestEvac_AQueueEntryWhoseBuildNeverStartedGoesOutAndBackIn(t *testing.T) {
 	setup := func(age time.Duration) *evacWorld {
 		w := newEvacWorld()
 		w.gh.AddPull(10, "people/x", fakes.Pull{SHA: "p1"})
 		w.queue(9, 10)
 		if age > 0 {
-			w.gh.MergeQueueBuilt = map[string]time.Time{"PR_9": w.ctx.Now().Add(-age)}
+			w.gh.MergeQueueRefs = map[string]gh.QueueEntry{"PR_9": {Head: "bbbb", Built: w.ctx.Now().Add(-age)}}
 		}
-		w.build(78, 10, "bbbb", "cccc", "completed", "startup_failure")
-		w.ended(78, 2*time.Minute)
+		w.build(78, 10, "bbbb", "cccc", "completed", "success")
 		return w
 	}
 	w := setup(events.EvacUnbuiltAfter)
@@ -401,7 +402,18 @@ func TestEvac_AQueueEntryWhoseBuildNeverStartedGoesOutAndBackIn(t *testing.T) {
 	assertEqual(t, w.queued(), []string{"PR_10"})
 	assertEqual(t, w.gh.BotComments(9), []string{})
 
-	for _, waits := range []*evacWorld{setup(events.EvacUnbuiltAfter - time.Second), setup(0)} {
+	alone := setup(events.EvacUnbuiltAfter)
+	alone.queue(9)
+	alone.gh.Runs.Pop("78")
+	assertIn(t, "#9: its queue build on aaaa never started", strings.Join(events.EvacQueue(alone.ctx), " "))
+	assertEqual(t, alone.queued(), []string{})
+
+	listed := setup(time.Hour)
+	listed.build(77, 9, evacMain, "bbbb", "in_progress", "", evacGoing(1, "rust (test engine)"))
+	listed.gh.Patch.ListRuns = func(workflow, status string, limit int, cached bool) []*pyjson.Object {
+		return []*pyjson.Object{listed.gh.GetRun(78)} // 77 left CI's newest runs
+	}
+	for _, waits := range []*evacWorld{setup(events.EvacUnbuiltAfter - time.Second), setup(0), listed} {
 		assertEqual(t, events.EvacQueue(waits.ctx), []string(nil))
 		assertEqual(t, waits.queued(), []string{"PR_10", "PR_9"})
 		assertNotIn(t, "PR_9", waits.gh.AutoMerge)
@@ -409,9 +421,8 @@ func TestEvac_AQueueEntryWhoseBuildNeverStartedGoesOutAndBackIn(t *testing.T) {
 
 	person := setup(0)
 	person.queue(10)
-	person.gh.MergeQueueBuilt = map[string]time.Time{"PR_10": person.ctx.Now().Add(-time.Hour)}
-	person.build(79, 11, evacMain, "dddd", "completed", "cancelled")
-	person.ended(79, 2*time.Minute)
+	person.gh.MergeQueueRefs = map[string]gh.QueueEntry{"PR_10": {Head: "eeee", Built: person.ctx.Now().Add(-time.Hour)}}
+	person.gh.Runs.Pop("78")
 	flowUpdateItem(person.ctx, 10, pyjson.New("requeued", pyjson.New("p1", evacMain)))
 	assertIn(t, "#10: its queue build on aaaa never started", strings.Join(events.EvacQueue(person.ctx), " "))
 	assertEqual(t, person.queued(), []string{})

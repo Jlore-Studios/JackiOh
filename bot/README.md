@@ -1344,9 +1344,10 @@ twenty minutes on and mostly spent waiting for runners. The harness does not wai
   loop, and every sweep, so a stopped loop slows it to the sweep's pace), the night bot's process
   (Squishy's skips it, as it skips the gate) reads CI's newest runs (`EvacRuns`, 100) and the jobs
   of the queue's builds still going, by conditional requests that cost no rate limit while a
-  build's jobs are unchanged. Only when a required job (as [Stopping red CI
-  early](#stopping-red-ci-early) counts them) has failed in one, or a build ended without passing
-  between a minute and the queue's check timeout ago (below), does it read the queue's order.
+  build's jobs are unchanged, and the queue's order (one GraphQL query). Only when a required job
+  (as [Stopping red CI early](#stopping-red-ci-early) counts them) has failed in one, a build
+  ended without passing between a minute and the queue's check timeout ago, or a queue entry's ref
+  is old enough to be a build that never started (all below), does it walk the queue.
 - **The current build.** The queue builds each pull request on top of every one ahead of it, on
   `gh-readonly-queue/main/pr-<n>-<sha>`, where `<sha>` is the commit the build stands on: the head
   of the build ahead of it, or `main`'s for the first (a group that lands fast-forwards `main` to
@@ -1382,9 +1383,10 @@ twenty minutes on and mostly spent waiting for runners. The harness does not wai
   request with no current build whose ref has stood five minutes (`EvacUnbuiltAfter`; a build's
   run appears within seconds) goes out and straight back in at the back of the queue
   (`events.unbuilt`), once for each commit `main` is at, as a build that ended with no required
-  job red does, and one that sticks again stays out the same way. One whose ref is younger, or
-  that has none yet, ends the look as before. Like the rest, this is read only when the look reads
-  the queue's order (a required job red or a build stuck, above).
+  job red does, and one that sticks again stays out the same way. That is asked of the ref's
+  commit itself (`RunsForSHA`), not of CI's newest 100 runs, which a build still going can leave
+  on a busy day. One whose ref is younger, that has none yet, or that has a run, ends the look as
+  before. Nothing else need be red or stuck: the builds behind it pass, or there are none.
 - **Taking it out.** It dequeues the pull request with the bot's token (the Actions token may not),
   and goes on only once GitHub says it is out of the queue: a build cancelled while its pull request
   is still queued leaves its summary checks skipped, which count as passing, which is why
