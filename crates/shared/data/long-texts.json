@@ -64,6 +64,22 @@
         "en": "At the start of each of your turns, before you draw, Discover a card from your graveyard and return it to your hand, where it costs ({discount}) less. With an empty graveyard, nothing happens."
       }
     },
+    "core-039": {
+      "base": {
+        "en": "Exile this as you play it. At the end of this turn, add to your hand a copy of every other card you played this turn, those played after this included, each once."
+      },
+      "radiant": {
+        "en": "Exile this as you play it. At the end of this turn, add to your hand a Radiant copy of every other card you played this turn, those played after this included, each once; the copies cost ({discount}) less."
+      }
+    },
+    "core-040": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, deal damage to the enemy hero equal to the number of cards in your own exile. Then exile the bottom card of your deck, so it counts from your next turn. With an empty deck, nothing is exiled."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, deal damage to the enemy hero equal to twice the number of cards in your own exile. Then exile the bottom card of your deck, so it counts from your next turn. With an empty deck, nothing is exiled."
+      }
+    },
     "core-044": {
       "base": {
         "en": "Pierce.\nDeal {damage} damage to any Unit or hero, ignoring its Armor. Then exile this, instead of putting it in your graveyard."
