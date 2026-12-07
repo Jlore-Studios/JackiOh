@@ -16706,9 +16706,7 @@ mod the_tags_issue_1837_moves_r1837000 {
         // number the token's carries). S++ #25, Jelly Bean Crumb, carries the tag under another name.
         let mut beans: Vec<String> = entries()
             .into_iter()
-            .filter(|entry| {
-                entry.name.ends_with("Jelly Bean") || entry.id == "stinkyscapeplusplus-025"
-            })
+            .filter(|entry| entry.name.ends_with("Jelly Bean") || entry.id == "stinkyscapeplusplus-025")
             .map(|entry| entry.id.clone())
             .collect();
         beans.sort();
