@@ -9158,6 +9158,14 @@
         "sha": "495ecc383547b8c3af21de41827b74a8767106b3",
         "tiers": {}
       }
+    },
+    "5765": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-07T09:34:44Z",
+      "issue": 5754,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
