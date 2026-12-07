@@ -10286,7 +10286,7 @@
       }
     },
     "5827": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "forced": false,
@@ -10301,11 +10301,11 @@
       },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "onto": "bot/issue-5825",
-      "owner": "claude-7",
-      "owner_since": "2026-12-07T20:35:32Z",
-      "owner_why": "it plans it",
+      "owner": "muse-2",
+      "owner_since": "2026-12-07T21:12:26Z",
+      "owner_why": "handed off from `claude-7`: it could not take it",
       "part_of": 5825,
       "pending_request": false,
       "planned_at": "2026-12-07T21:05:52Z",
@@ -10313,12 +10313,12 @@
       "planned_by_id": "claude-7",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-7",
+      "provider": "muse-2",
       "queued_at": "2026-12-07T20:22:36Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "47913184384",
+      "run_id": "pending:170d3e58-1796677894",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-07T20:35:32Z",
+      "started_at": "2026-12-07T21:12:26Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -10641,9 +10641,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T21:11:20Z",
+    "at": "2026-12-07T21:12:26Z",
     "url": "",
-    "what": "build #5804 on claude-4"
+    "what": "build #5827 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-07T20:52:35Z",
