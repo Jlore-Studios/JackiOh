@@ -10050,6 +10050,8 @@
       }
     },
     "5807": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-07T18:26:12Z",
@@ -10063,8 +10065,11 @@
         "trail": "all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5781/REVIEW.md\", \"old_string\": \"exported from the effects module (BUILD M3-T1); keyword set computation per \\u00a710.4 | M3-T1, \u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5781/REVIEW.md\", \"old_string\": \"| M3-T2 tests |\", \"new_string\": \"| Tests present and green |\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5781/REVIEW.md\", \"old_string\": \"| Token tests (BUILD table row \\\"T\\\") |\", \"new_string\": \"| Token tests present and green |\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5781/REVIEW.md\", \"old_string\": \"### B3 Card conformance (SPEC \\u00a78, BUILD \\u00a73 M4)\", \"new_string\": \"### B3 Card conformanc\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5781/REVIEW.md\", \"old_string\": \"For every card in the BUILD M4-T4 table, open its script file and confirm each \\\"must-pass\\\" cla\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5781/REVIEW.md\", \"old_string\": \" each have a test module in `crates/engine/tests/rules/` and the acceptance cases in BUILD M3-T7\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5781/REVIEW.md\", \"old_string\": \"### B5 Client and animations (SPEC \\u00a710.8, \\u00a710.10; BUILD M5)\", \"new_string\": \"### B5 Cl\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5781/REVIEW.md\", \"old_string\": \"### B6 Server (SPEC \\u00a79; BUILD M6\\u2013M7)\", \"new_string\": \"### B6 Server (SPEC \\u00a79)\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5781/REVIEW.md\", \"old_string\": \"### B7 End-to-end (BUILD M8)\\n\\nEvery spec BUILD M8 lists exists under `e2e/cypress/e2e/` with t\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5781/REVIEW.md\", \"old_string\": \"Scope: Part A | Part B (milestone Mn)\", \"new_string\": \"Scope: Part A | Part B (the set under aud\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5781/REVIEW.md\", \"old_string\": \"## Appendix \\u2014 paste-in prompt for Claude Code\\n\\n```\\nYou are the reviewer for the JackiOh \u2026\n- said: Now verification.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5781\\necho \\\"--1\\\"; grep -nE 'BUILD M[0-9]|milestone|paste-in' REVIEW.md CLAUDE.md\\necho \\\"--2\\\"; grep -nE '\\\\bM[0-9]+(-T[0-9]+)?\\\\b|BUILD \\u00a73' R\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5781\\nsed -n 50,90p CLAUDE.md | grep -oE '^[0-9]+\\\\. ' | tr '\\\\n' ' '; echo\\ngit diff CLAUDE.md\\ngrep -rnoE '\\\\bREVIEW (A|B)[0-9]+(\\\\.[0-9]+)?|REVIEW\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5781\\ngrep -oE '^[0-9]+\\\\. ' CLAUDE.md | tr '\\\\n' ' '; echo\\ngit diff REVIEW.md | head -250 | cut -c1-260\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5781\\ngrep -rnI 'paste-in' --exclude-dir=node_modules --exclude-dir=target --exclude-dir=.git . 2>/dev/null | grep -v '^./.bot-' | cut -c1-220 | head\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5781\\npython3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstate=\\\"\\\"\\\"## State\\n\\nPlan is below (the issue's Plan section). Build pass on `sonnet\u2026\n- Bash: {\"command\": \"sleep 100; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-5781/f7ffdebf-63aa-465a-8a7b-643d3925fc25/tasks/b37x8xnmg.output\", \"timeout\": 130000}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-5781/f7ffdebf-63aa-465a-8a7b-643d3925fc25/tasks/b37x8xnmg.output. To wait for a condition, u\u2026\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-5781/f7ffdebf-63aa-465a-8a7b-643d3925fc25/tasks/b37x8xnmg.output; until grep -qE '^ok|error|FAIL' \\\"$f\\\" 2>/dev/null || ! pgrep -f 'j\u2026\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-5781/f7ffdebf-63aa-465a-8a7b-643d3925fc25/tasks/b37x8xnmg.output; cat \\\"$f\\\" | tail -8; pgrep -fa 'cargo|jackioh' | head -5\"}\n- Bash: {\"command\": \"until ! pgrep -f 'cargo jackioh spec check' >/dev/null; do sleep 5; done; echo finished\", \"timeout\": 590000, \"run_in_background\": true}\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-5781/f7ffdebf-63aa-465a-8a7b-643d3925fc25/tasks/bqlyzqr3h.output ]; do sleep 5; done; cat /tmp/claude-1001/-home-runner-work\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-5781/f7ffdebf-63aa-465a-8a7b-643d3925fc25/tasks/bqlyzqr3h.output; echo ---; tail -3 /tmp/claude-1001/-home-runner-work--temp-work-i\u2026\n- Bash: {\"command\": \"pgrep -fa 'rustc|cargo' | grep -v pgrep | awk '{print $1, $2, $3, $4, $5}' | cut -c1-150 | head\"}\n- Bash: {\"command\": \"until ! pgrep -f 'cargo jackioh spec check' >/dev/null; do sleep 5; done; tail -4 /tmp/claude-1001/-home-runner-work--temp-work-item-5781/f7ffdebf-63aa-465a-8a7b-643d3925fc25/tasks/b37x8\u2026\n- Bash: {\"command\": \"tail -4 /tmp/claude-1001/-home-runner-work--temp-work-item-5781/f7ffdebf-63aa-465a-8a7b-643d3925fc25/tasks/b37x8xnmg.output; pgrep -fa 'cargo jackioh' | grep -v pgrep | cut -c1-100\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5781\\nsed -i 's/^- LEFT: .*/- `cargo jackioh spec check` printed `ok` (3060 rulings, 7265 proofs). Nothing left but the final report./' .bot-notes.md\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: retire the milestone-era paste-in review from REVIEW.md and CLAUDE.md rule 8\"} --> `CLAUDE.md` rule 8 now binds only what is still true, and `REVIEW.md` no longer talks about milestones or carries the old role-play prompt. No rule is renumbered, and the\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: retire the milestone-era paste-in review from REVIEW.md and CLAUDE.md rule 8\"} --> That last notification is a leftover wait loop of mine (the one polling for the `spec check` process) that hit its time limit. It doesn't change anything: `cargo jackioh \u2026"
       },
       "issue": 5781,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-07T19:43:37Z",
         "from_run": "47890610501",
         "gates": [
           {
@@ -10156,7 +10161,11 @@
         "source": "build",
         "until": "2026-12-07T20:10:41Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-07T19:40:41Z",
+      "run_id": "pending:324c38bd-1796672576",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -10175,6 +10184,9 @@
         "provider": "claude-7",
         "run": "47890610501"
       },
+      "started_at": "2026-12-07T19:43:37Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -10188,9 +10200,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T19:42:40Z",
+    "at": "2026-12-07T19:43:37Z",
     "url": "",
-    "what": "review #5805 on claude-1"
+    "what": "review #5807 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-07T19:28:03Z",
