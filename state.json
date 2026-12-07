@@ -10539,18 +10539,9 @@
     "what": "build #5817 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-07T20:29:34Z",
+    "at": "2026-12-07T20:44:34Z",
     "notes": [
-      "#5827 needs a plan",
-      "delivered plan #5817 on muse-1 (run 47910476691): planned",
-      "delivered build #5787 on claude-4 (run 47900925146): built",
-      "delivered review #5764 on claude-3 (run 47859196290): approved",
-      "started review #5838 on claude-4 (run 47912970184)",
-      "started plan #5827 on claude-7 (run 47913184384)",
-      "started build #5817 on muse-2 (run 47913391418)",
-      "nothing more to start: nothing is queued",
-      "pruned 4 plan file(s) older than 7 days",
-      "runner gate: started 0 of 14 waiting run(s); 14 wait for a slot"
+      "runner gate: started 1 of 16 waiting run(s) (run 47909662555 on main); 15 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -11256,7 +11247,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T20:29:34Z",
+  "loop_tick": "2026-12-07T20:44:34Z",
   "machine_disk": {
     "issue": null,
     "reading": {
