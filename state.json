@@ -8674,6 +8674,8 @@
       }
     },
     "5756": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-07T07:58:46Z",
@@ -8687,8 +8689,11 @@
         "trail": "rch {\\n min-height: 44px;\\n }\\n}\\n\\n@media (prefers-\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5748/apps/web/src/routes/stats.css\", \"old_string\": \" .stats-tr {\\n height: var(--hit-min);\\n }\\n}\\n\\n/* R4279001, R4335000: the \u2026\n- Bash: {\"command\": \"grep -n \\\"type-lg\\\\|type-md\\\" apps/web/src/typescale.css; grep -n \\\"stats-search-input\\\" -A12 apps/web/src/routes/stats.css | head -40; grep -rn \\\"stats-search-input\\\" apps/web/src --inc\u2026\n- said: Now the unit guard test.\n- Bash: {\"command\": \"cat >> apps/web/src/typography.test.ts <<'EOF'\\n\\n/** #5748: iOS Safari zooms into a focused field under 16 px and stays zoomed, so the search fields a phone or a finger meets are --type\u2026\n- Bash: {\"command\": \"sed -n 1,30p e2e/support/hitAreas.ts; sed -n 1,60p apps/web/src/net/e2e-support.test.ts\", \"description\": \"Look at hitAreas precedent and e2e-support test\"}\n- Bash: {\"command\": \"sed -n 60,120p apps/web/src/net/e2e-support.test.ts\", \"description\": \"Rest of e2e-support test\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5748/e2e/support/focusZoom.ts\", \"content\": \"// #5748: the browser-measured half of the iOS focus-zoom floor. Safari zooms the page into an input or se\u2026\n- Bash: {\"command\": \"cd e2e/cypress/component && python3 - <<'EOF'\\nimport re\\np='landing-and-code-field.cy.tsx'\\ns=open(p).read()\\nold='''// iOS Safari zooms focused inputs below 16px, so every auth field n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748 && echo \\\"- Done: steps 1-4, 8 (CSS, typography guard, focusZoom.ts, landing refactor). Next: steps 5-7 specs\\\" >> .bot-notes.md; grep -n \\\"^imp\u2026\n- Bash: {\"command\": \"sed -n 15,36p e2e/cypress/component/deckbuilder-layout.cy.tsx; sed -n 405,430p e2e/cypress/component/deckbuilder-layout.cy.tsx; sed -n 36,60p e2e/cypress/component/collection-screen.cy.t\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='e2e/cypress/component/deckbuilder-layout.cy.tsx'\\ns=open(p).read()\\ndef rep(old,new):\\n global s\\n assert s.count(old)==1, old\\n s=s.replace(old,new)\\nrep(\\\" DB_FIL\u2026\n- Bash: {\"command\": \"sed -n 1769,1800p apps/web/src/net/api.ts; sed -n 2241,2247p apps/web/src/net/api.ts; grep -n \\\"PublicStatsSummary\\\\b\\\" -A14 apps/web/src/net/api.ts | head -30; grep -n \\\"intercept\\\\|cle\u2026\n- Bash: {\"command\": \"sed -n 1800,1815p apps/web/src/net/api.ts; sed -n 1,60p e2e/cypress/component/stats-header.cy.tsx; grep -n \\\"stats-player-head\\\\|tab=\\\\|\\\\\\\"tab\\\\\\\"\\\" apps/web/src/routes/stats.tsx | head\u2026\n- Bash: {\"command\": \"cat > e2e/cypress/component/search-focus-zoom.cy.tsx <<'EOF'\\n// #5748: iOS Safari zooms the page into a focused input or select whose text is under 16 px, and it stays zoomed\\n// after \u2026\n- Bash: {\"command\": \"(sh scripts/build-wasm.sh > /tmp/wasm-build.log 2>&1; echo \\\"exit $?\\\" >> /tmp/wasm-build.log) &\\nsleep 1; echo started\", \"description\": \"Build WASM engine in background\", \"run_in_backgr\u2026\n- Bash: {\"command\": \"pnpm exec eslint apps/web/src/typography.test.ts e2e/support/focusZoom.ts e2e/cypress/component/search-focus-zoom.cy.tsx e2e/cypress/component/deckbuilder-layout.cy.tsx e2e/cypress/compo\u2026\n- Bash: {\"command\": \"sleep 60; tail -5 /tmp/wasm-build.log; ls apps/web/src/wasm/pkg 2>/dev/null | head\", \"description\": \"Check WASM build progress\", \"timeout\": 90000}\n- tool error: <tool_use_error>Blocked: sleep 60 followed by: tail -5 /tmp/wasm-build.log ls apps/web/src/wasm/pkg head. To wait for a condition, use Monitor with an until-loop (e.g. `until <check>; do sleep 2; don\u2026\n- Bash: {\"command\": \"tail -5 /tmp/wasm-build.log; ls apps/web/src/wasm/pkg 2>/dev/null | head\", \"description\": \"Check WASM build log\"}\n- Bash: {\"command\": \"until grep -q '^exit ' /tmp/wasm-build.log; do sleep 3; done; tail -3 /tmp/wasm-build.log\", \"description\": \"Wait for WASM build to finish\", \"timeout\": 600000}\n- Bash: {\"command\": \"echo \\\"- WASM built, eslint clean. Next: vitest, typecheck:component, cypress specs\\\" >> .bot-notes.md\\npnpm exec vitest run --project web apps/web/src/typography.test.ts apps/web/src/su\u2026\n- Bash: {\"command\": \"pnpm --dir e2e typecheck:component 2>&1 | tail -20\", \"description\": \"Typecheck component specs\", \"timeout\": 300000}\n- Bash: {\"command\": \"cp apps/web/src/game/deckbuilder/deckbuilder.css /tmp/db.css; cp apps/web/src/routes/stats.css /tmp/st.css\\ngit show HEAD:apps/web/src/game/deckbuilder/deckbuilder.css > apps/web/src/gam\u2026\n- said: Guard fails without the fix and passes with it. Now the browser specs.\n- Bash: {\"command\": \"cd e2e && echo \\\"- vitest(6 files) green, typecheck:component green, guard verified red-without-fix. Running cypress specs now\\\" >> ../.bot-notes.md; for f in search-focus-zoom landing-a\u2026\n- Bash: {\"command\": \"echo \\\"- cypress: search-focus-zoom 6/6, landing 22/22 green. Running collection-screen, deckbuilder-layout, stats-header\\\" >> ../.bot-notes.md; for f in collection-screen deckbuilder-la\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5748 && cp apps/web/src/game/deckbuilder/deckbuilder.css /tmp/db.css; cp apps/web/src/routes/stats.css /tmp/st.css\\ngit show HEAD:apps/web/src/game/d\u2026\n- Bash: {\"command\": \"git status --short; git diff HEAD -- apps/web/src/game/deckbuilder/deckbuilder.css apps/web/src/routes/stats.css | head -50; ls .git 2>/dev/null | head -1; ls ../jackioh-wt 2>/dev/null\",\u2026\n- tool error: Exit code 2 M apps/web/src/game/deckbuilder/deckbuilder.css M apps/web/src/routes/stats.css M apps/web/src/typography.test.ts M e2e/cypress/component/collection-screen.cy.tsx M e2e/cypress/component/\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## Log')\\nj=s.index('## Goal')\\nnew=\\\"\\\"\\\"## State\\n\\nDONE (run 2, sonnet): all 8 plan steps built as written, no depar\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: tapping a card, player or patch search on a phone no longer zooms the page in\"} --> On a touch screen the search and sort fields now use 16px text, so iOS Safari no longer zooms in when one takes focus. Desktop layouts do not change. The new unit and br\u2026"
       },
       "issue": 5748,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-07T09:12:01Z",
         "from_run": "47776257463",
         "gates": [
           {
@@ -8780,7 +8785,11 @@
         "source": "build",
         "until": "2026-12-07T09:40:25Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-07T09:10:25Z",
+      "run_id": "pending:d3b47e74-1796634678",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -8799,6 +8808,9 @@
         "provider": "claude-7",
         "run": "47776257463"
       },
+      "started_at": "2026-12-07T09:12:01Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -8812,9 +8824,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T09:01:01Z",
+    "at": "2026-12-07T09:12:01Z",
     "url": "",
-    "what": "review #5755 on claude-7"
+    "what": "review #5756 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-07T08:57:08Z",
