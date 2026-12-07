@@ -38,6 +38,7 @@ import { KEYWORD_KINDS, SHIPPED_SETS, fillParams, type CardDef, type CardDefs, t
 import Username from "../auth/Username.tsx";
 import { CardDefsProvider } from "../cards/index.ts";
 import { chineseName, drawnInChinese, readerName, readerTerms } from "../cards/chinese.ts";
+import { foldForSearch } from "../cards/searchFold.ts";
 import { CardFace } from "../cards/CardFace.tsx";
 import { FullArtShown, OwnCopy, fullArtSource } from "../cards/fullArt.ts";
 import { faceModel } from "../cards/model.ts";
@@ -143,11 +144,11 @@ function shownName(id: string, name: string): string {
 
 /** Whether a card answers the search box: the server's name, the name as the reader reads it, or the id holds the text. */
 function matchesSearch(card: { id: string; name: string }, search: string): boolean {
-  const q = search.trim().toLowerCase();
+  const q = foldForSearch(search).trim();
   return (
-    card.name.toLowerCase().includes(q) ||
-    shownName(card.id, card.name).toLowerCase().includes(q) ||
-    card.id.toLowerCase().includes(q)
+    foldForSearch(card.name).includes(q) ||
+    foldForSearch(shownName(card.id, card.name)).includes(q) ||
+    foldForSearch(card.id).includes(q)
   );
 }
 
