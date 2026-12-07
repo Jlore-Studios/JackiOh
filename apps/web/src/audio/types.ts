@@ -339,7 +339,12 @@ export type PlaySfxOptions = { alarm?: boolean };
  * R5633000: one board's voice/effects handle. `close()` fades its speaking line, drops the rest as
  * `dropped` and silences its booked cues. `state()` delegates so `stepClockAlarm` keeps its signature.
  */
-export type AudioScope = SoundSink & { state(): AudioState; close(): void };
+export type AudioScope = SoundSink & {
+  state(): AudioState;
+  close(): void;
+  /** R655 through this board's scope (R5633000): its effect and line cut when the board leaves. */
+  playPickup(defId: string): boolean;
+};
 
 /** What the director and the UI need from an engine. */
 export type SoundSink = {

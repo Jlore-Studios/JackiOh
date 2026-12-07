@@ -1,13 +1,13 @@
 # JackiOh — Review File
 
-Two audits, run by an agent that does not fix anything, only reports. **Part A** audits `SPEC.md` against the source documents and against itself. **Part B** audits the implementation against `SPEC.md` and `BUILD.md`. Run A before any build work and again whenever SPEC.md changes. Run B at every milestone gate in BUILD.md and before release.
+Two audits, run by an agent that does not fix anything, only reports. **Part A** audits `SPEC.md` against the source documents and against itself. **Part B** audits the implementation against `SPEC.md`. Run A before any build work and again whenever SPEC.md changes. Run B before a set ships (a `tier:major` pull request, CLAUDE.md rule 8) and before release.
 
 ## 0. Rules for the reviewer
 
 - You are the reviewer. Do not edit code or the spec. Produce findings and a verdict.
 - Every finding needs evidence: a file path with line numbers, or a SPEC section number plus a quoted phrase of at most 15 words, or a test name and its output.
 - Severity: **BLOCKER** = a rule, card, or invariant is wrong or missing; **MAJOR** = a required test, ruling, or acceptance item is absent, or a spec statement is ambiguous enough that two implementers would diverge; **MINOR** = wording, numbering, cross-reference.
-- Verdict: any BLOCKER → **FAIL**. Any MAJOR with no BLOCKER → **FAIL-MAJOR** (build may continue on that milestone but the next gate is blocked). Otherwise **PASS**.
+- Verdict: any BLOCKER → **FAIL**. Any MAJOR with no BLOCKER → **FAIL-MAJOR** (work may continue, but the set does not ship until each MAJOR is fixed). Otherwise **PASS**.
 - Do not accept "it works when I play it" as evidence for a rule; a named passing test is evidence, a manual trace against a fixture state is evidence, a claim is not.
 - Report format at the end of this file. Findings are numbered A-1…, B-1….
 
@@ -62,30 +62,15 @@ Inputs: `SPEC.md`, `JackiOh_Mechanics.md`, `JackiOh_Core_Cards.md`, `JackiOh_Cla
 
 ---
 
-## Part B — Implementation audit (code against SPEC.md and BUILD.md)
+## Part B — Implementation audit (code against SPEC.md)
 
-Inputs: the repository, `SPEC.md`, `BUILD.md`. Run everything from a clean checkout.
+Inputs: the repository, `SPEC.md`, and `BUILD.md` §2 (constants), §4 (tests) and §5 (definition of done). Run everything from a clean checkout.
 
 ### B0 Setup
 
-```
-cargo fmt --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts
-git status --porcelain -- apps/web/src/wire
-cargo jackioh catalog check
-cargo jackioh patches check
-cargo jackioh spec check
-cargo jackioh fuzz
-cargo jackioh golden check
-pnpm install
-sh scripts/build-wasm.sh          # typecheck reads the WebAssembly module; test builds it itself
-pnpm --dir apps/web typecheck
-pnpm exec eslint apps/web e2e
-pnpm --dir apps/web test
-pnpm --dir e2e test:e2e
-```
-Record the exit code and summary of each. Any non-zero exit is a BLOCKER on its own, but continue the audit; so is any output from the `git status` line (the generated TypeScript differs from what is committed). The e2e run needs the client and the E2E server up first (CLAUDE.md, E2E). Line coverage is measured by the daily super run's `coverage` job (`super.yml`: `cargo llvm-cov` over engine, cards and ai against `.github/coverage-floor.txt`): record its last run's result and date from the repository's Actions page.
+Run the checks `CLAUDE.md`, Commands gives for the Rust, web and e2e code (its `classify` and `mutants.sh` lines read a pull request's own diff and are not part of this audit), then the two this file also names: `cargo jackioh golden check` (B1.2, B8) and `cargo jackioh fuzz` at its default 1,000 seeds, plain and with `--handicap` (B8).
+
+Record the exit code and summary of each. Any non-zero exit is a BLOCKER on its own, but continue the audit; so is any output from `git status --porcelain -- apps/web/src/wire` after the workspace tests (the generated TypeScript differs from what is committed). The e2e run needs the client and the E2E server up first (CLAUDE.md, E2E). Line coverage is measured by the daily super run's `coverage` job (`super.yml`: `cargo llvm-cov` over engine, cards and ai against `.github/coverage-floor.txt`): record its last run's result and date from the repository's Actions page.
 
 ### B1 Architecture invariants (SPEC §9.3, §10)
 
@@ -93,10 +78,10 @@ Record the exit code and summary of each. Any non-zero exit is a BLOCKER on its 
 | --- | --- | --- |
 | B1.1 Reducer purity | The B1.1 commands below; read the `[dependencies]` of the five crates' `Cargo.toml` | The five `clippy.toml` are identical and ban the clock, file, environment, thread and process calls and `HashMap`, `HashSet`, `Mutex`, `RwLock`, `RefCell` (CLAUDE.md rule 4); the dependencies are `serde`, `serde_json`, `indexmap`, each other (`jackioh-shared` is taken by none of the others) and (a `ts` feature, the engine's, `jackioh-run`'s or `jackioh-shared`'s) `ts-rs` only; B0's clippy run is clean; every `expect` of a `clippy::disallowed_*` lint is in test or build code and says why in its `reason`. |
 | B1.2 Seeded RNG | Read `crates/engine/src/rng.rs`; check `rng_cursor` lives in `GameState`, every random helper advances it, and `reduce` rebuilds the rng from `(state.seed, state.rng_cursor)`. | `cargo jackioh fuzz` folds every game to its live hash; `cargo jackioh golden check` folds the hotseat fixture to its hash. |
-| B1.3 Prompts are state | The B1.3 command below; read `crates/engine/src/work.rs` | No async code in the pure crates; what `state.work` holds is plain data (`Resume` records, no closures), so a paused state survives a JSON round trip (test from BUILD M3-T3 exists and passes). |
-| B1.4 Nonce dedupe | Test from BUILD M1-T3 exists and passes. | Replayed nonce returns the original result. |
-| B1.5 Illegal actions | `reduce` returns `error` and an unchanged state for the cases in BUILD M1-T3; no client-side legality logic beyond calling `legalActions` (`grep -rn "canAttack\|isLegal" apps/web/src` should only find calls into the engine). | Zero client-side rule logic. |
-| B1.6 Hidden information | Test from BUILD M3-T6; additionally serialize a mid-game `viewFor(state, P1)` from a fixture with face-down P2 traps and search the JSON for every P2 hand and library `defId`. | Zero leaks. Protocol test in M6-T4 passes. |
+| B1.3 Prompts are state | The B1.3 command below; read `crates/engine/src/work.rs` | No async code in the pure crates; what `state.work` holds is plain data (`Resume` records, no closures), so a paused state survives a JSON round trip (a test that round-trips a paused state through JSON exists and passes). |
+| B1.4 Nonce dedupe | A test of a replayed nonce exists and passes. | Replayed nonce returns the original result. |
+| B1.5 Illegal actions | `reduce` returns `error` and an unchanged state for every kind of illegal action (each has a test); no client-side legality logic beyond calling `legalActions` (`grep -rn "canAttack\|isLegal" apps/web/src` should only find calls into the engine). | Zero client-side rule logic. |
+| B1.6 Hidden information | The hidden-information tests exist and pass; additionally serialize a mid-game `viewFor(state, P1)` from a fixture with face-down P2 traps and search the JSON for every P2 hand and library `defId`. | Zero leaks. The server's per-player view tests (B6) pass. |
 | B1.7 Effects only | The B1.7 command below: each card script, above its tests | Zero hits; scripts only return `Vec<Effect>`. |
 
 ```
@@ -115,35 +100,35 @@ For each row, name the test(s) that prove it, or trace a fixture state through t
 
 | Spec | Checks | Acceptance |
 | --- | --- | --- |
-| §2.1 Setup | Opening draw 3/4 (R2368000); Quickdraw replaces draws; mulligan order R9; start-of-game hooks | Tests in BUILD M1-T5 present and green |
-| §2.2 Turn loop | Phase order; start-of-turn triggers before draw; cleanup expiry; Twinspell survives | M1-T6 tests |
-| §2.3 Mana | Refresh formula; temp mana over 4; Hinder floor; X and embiggen storage; cost floors at 0 | M1-T6 tests; `effectiveCost` unit tests for override + mod + player modifiers |
-| §2.4 Draw | Cast on draw chain; fatigue N; hand cap burn; Infinite Reserves hook | M1-T7 tests |
-| §2.5 End | Loss, simultaneous draw, concede, offer/decline block, cap after the 60th player-turn (R389), auto end | M1-T8 tests |
-| §2.6 Deckbuilding | `createGame` and validator reject size ≠ 25 (R1705000), duplicates, tokens | M1-T1 and M6-T3 tests |
-| §3 Zones | Adjacency, ring, locks, stack dormancy, tokens vanish, ownership vs control | M1-T4 tests; R11–R15 tests |
-| §4.1–4.2 | Exertion, positions, sickness, 0-attack, Taunt filter, forced attacks | M2-T1, T2, T4 tests; R6, R7, R20, R49, R53 |
-| §4.4 Pipeline | One ordered test per step (0–10, and 4a) | M2-T3, one per step, in order |
-| §4.5 State check | Simultaneous deaths, Death order, Reborn, Indestructible would-destroy | M2-T5 tests; R8, R46, R47 |
+| §2.1 Setup | Opening draw 3/4 (R2368000); Quickdraw replaces draws; mulligan order R9; start-of-game hooks | Tests present and green |
+| §2.2 Turn loop | Phase order; start-of-turn triggers before draw; cleanup expiry; Twinspell survives | Tests present and green |
+| §2.3 Mana | Refresh formula; temp mana over 4; Hinder floor; X and embiggen storage; cost floors at 0 | Tests present and green; `effectiveCost` unit tests for override + mod + player modifiers |
+| §2.4 Draw | Cast on draw chain; fatigue N; hand cap burn; Infinite Reserves hook | Tests present and green |
+| §2.5 End | Loss, simultaneous draw, concede, offer/decline block, cap after the 60th player-turn (R389), auto end | Tests present and green |
+| §2.6 Deckbuilding | `createGame` and validator reject size ≠ 25 (R1705000), duplicates, tokens | Tests present and green |
+| §3 Zones | Adjacency, ring, locks, stack dormancy, tokens vanish, ownership vs control | Tests present and green; R11–R15 tests |
+| §4.1–4.2 | Exertion, positions, sickness, 0-attack, Taunt filter, forced attacks | Tests present and green; R6, R7, R20, R49, R53 |
+| §4.4 Pipeline | One ordered test per step (0–10, and 4a) | One test per step, in order |
+| §4.5 State check | Simultaneous deaths, Death order, Reborn, Indestructible would-destroy | Tests present and green; R8, R46, R47 |
 | §5 Catalog | `crates/cards/tests/cross/catalog.rs` diffs against §8 including rarity counts per set: Core 32/40/16/7/5, Classic 35/26/18/10/1, Classic+ 13/24/25/13/3, Meditative 29/29/22/16/6, Meditative+ 5/9/9/1/2 and Stinkyscape 41/51/43/31/12 (42/50/43/29/12 until #2521), Training Grounds 26/19/11/3/1, Stinkyscape+ 36/47/43/28/12 and Felinors vs Humans 54/54/49/28/12, shipped (R2194000, R3535000, R5222000; as `cargo jackioh catalog check` prints them) and §5.3 corrections | Green |
 | §5.2 Radiant | On-field conversion keeps damage and buffs, no Cry re-fire, copies inherit flag | R22, R57 tests |
-| §6 Keywords | Every state-changing §6.3 verb is exported from the effects module (BUILD M3-T1); keyword set computation per §10.4 | M3-T1, M3-T4 tests; `grep -h "^pub fn" crates/engine/src/effects/*.rs` against §6.3's verb list — files are grouped by family, so check the functions and not the file names |
-| §6.2 Triggers | Ordering (active player, lanes, backrow), traps first, opponent-turn prompts pause the action | M3-T2 tests |
-| §7 Tokens | Only created by name; stat overrides; fill-board; spell tokens in GY | Token tests (BUILD table row "T") |
+| §6 Keywords | Every state-changing §6.3 verb is exported from the effects module; keyword set computation per §10.4 | Tests present and green; `grep -h "^pub fn" crates/engine/src/effects/*.rs` against §6.3's verb list — files are grouped by family, so check the functions and not the file names |
+| §6.2 Triggers | Ordering (active player, lanes, backrow), traps first, opponent-turn prompts pause the action | Tests present and green |
+| §7 Tokens | Only created by name; stat overrides; fill-board; spell tokens in GY | Token tests present and green |
 
-### B3 Card conformance (SPEC §8, BUILD §3 M4)
+### B3 Card conformance (SPEC §8)
 
 1. `cargo build -p jackioh-cards` succeeds: `crates/cards/build.rs` refuses a catalog id with no script file and a script whose `ID` the catalog lacks.
 2. Count script files: one per catalog entry of the shipped sets, as many as `cargo jackioh catalog check` counts (`ls crates/cards/src/scripts/*/*.rs | wc -l`, and each set's folder against its line of that output). Each holds its tests in a `#[cfg(test)] mod tests`; `grep -L "mod tests" crates/cards/src/scripts/*/*.rs` lists the files without one, and each listed token must be tested in the file of the card that makes it.
-3. For every card in the BUILD M4-T4 table, open its script file and confirm each "must-pass" clause is a distinct `#[test]` in its `mod tests`, base and radiant both present (a clause naming only printed cost, stats, type or tags is proved by `crates/cards/tests/cross/catalog.rs` instead, BUILD M4-T4). A card whose tests skip a clause is MAJOR; a card whose implementation contradicts its §8 row is BLOCKER.
+3. For every card of the sets under audit (every set, in an audit of the whole catalog), open its script file and confirm each functional clause of its §8 row is a distinct `#[test]` in its `mod tests`, base and radiant both present (a clause naming only printed cost, stats, type or tags is proved by `crates/cards/tests/cross/catalog.rs` instead). A card whose tests skip a clause is MAJOR; a card whose implementation contradicts its §8 row is BLOCKER.
 4. Deep-read 15 scripts against their §8 rows: the fixed set #3, #9, #12, #18, #22, #31, #41, #52, #60, #85, #92, #93, #95, #96, #98, plus 5 more chosen with `seed % 100` from the current commit hash. Record for each: hook used, primitives used, prompt kinds declared, any behavior not in the spec.
-5. Subsystems: `fuse`, `rotation`, `scorer`, `ai_policy`, `hero_power`, `combo_index`, `call_to_chaos`, `lethal` (`crates/engine/src/subsystems/`) each have a test module in `crates/engine/tests/rules/` and the acceptance cases in BUILD M3-T7.
+5. Subsystems: `fuse`, `rotation`, `scorer`, `ai_policy`, `hero_power`, `combo_index`, `call_to_chaos`, `lethal` (`crates/engine/src/subsystems/`) each have a test module in `crates/engine/tests/rules/`.
 
 ### B4 Rulings (SPEC §11)
 
 `cargo jackioh spec check` must print `ok`: every SPEC §11 row is a note in `spec/rulings/` whose `proven_in` files hold a test named after it, and every `R<n>` cited in `crates/`, `apps/web/src/` or `e2e/` has a note (CLAUDE.md rule 3). Open five notes at random and confirm the named test asserts what the ruling says, not merely carries its name. Each "decide" row (R1, R4, R5, R14, R26, R39; R2's cap is still a constant, R389) is a named constant in `crates/engine/src/config.rs` with the spec's value. Any ruling found in a code comment but not in §11 is MAJOR.
 
-### B5 Client and animations (SPEC §10.8, §10.10; BUILD M5)
+### B5 Client and animations (SPEC §10.8, §10.10)
 
 - `animations.test.ts` passes and every `GameEvent["type"]` has a row.
 - Every prompt kind has a component test that submits the correct `answer`.
@@ -151,16 +136,16 @@ For each row, name the test(s) that prove it, or trace a fixture state through t
 - Reduced-motion drains a full game's events synchronously.
 - Hotseat route exposes `window.__jackioh` only outside production builds (`grep` the build output for `__jackioh`).
 
-### B6 Server (SPEC §9; BUILD M6–M7)
+### B6 Server (SPEC §9)
 
 - Invite redemption: each of the six transaction steps has a test; failure responses identical in body and within 5 ms; a test that failures spread over many addresses pause nothing (R4131000).
 - Collection: no client-writable path; grants and collection written atomically.
 - Validator: single module imported by web and server; unique index enforced at SQL level.
 - Match actor: crash-and-fold test; nonce dedupe; per-player view; decks frozen into the ticket; clock, grace, reaper, results for every terminal reason.
 
-### B7 End-to-end (BUILD M8)
+### B7 End-to-end
 
-Every spec BUILD M8 lists exists under `e2e/cypress/e2e/` with the listed assertions and passes headless. `grep -rn "cy.wait([0-9]" e2e/` returns nothing.
+Every spec under `e2e/cypress/e2e/` passes headless, with the assertions its header comment lists (`e2e/README.md`). `grep -rn "cy.wait([0-9]" e2e/` returns nothing.
 
 ### B8 Determinism and fuzz
 
@@ -174,7 +159,7 @@ Every spec BUILD M8 lists exists under `e2e/cypress/e2e/` with the listed assert
 
 ```
 # JackiOh review — <date> — <commit or SPEC revision>
-Scope: Part A | Part B (milestone Mn)
+Scope: Part A | Part B (the set under audit, or all)
 Verdict: PASS | FAIL-MAJOR | FAIL
 
 ## Findings
@@ -193,12 +178,9 @@ List anything you could not run or read, and why.
 
 ---
 
-## Appendix — paste-in prompt for Claude Code
+## Appendix — invoking the audit
 
 ```
-You are the reviewer for the JackiOh project. Open REVIEW.md and follow it exactly.
-Run Part A against SPEC.md and every source file the Part A inputs paragraph names, then Part B against the repository at the current commit and the milestone I name: <Mn>.
-Do not modify any file. Do not stop at the first failure; complete every check.
-Produce the report in the format at the end of REVIEW.md, with a finding for every failed check and evidence for every claim.
-End with the verdict and the list of BLOCKER ids.
+Run REVIEW.md: Part A against SPEC.md and the source files its Part A inputs name, then Part B against the repository at the current commit, for <the set that ships>.
+Report in the format at the end of REVIEW.md, ending with the verdict and the BLOCKER ids.
 ```

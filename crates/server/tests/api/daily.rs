@@ -32,9 +32,10 @@ use jackioh_server::config::{
     DAILY_EMAIL_MIN_GAP_HOURS, DAILY_MAX_ACTIVE_GAMES, DAILY_PLAYER_EMAILS_PER_DAY, DAILY_REMINDER_HOURS,
     MATCH_ACTION_RETENTION_DAYS, MS_PER_DAY, MS_PER_HOUR, NOTIFICATIONS_KEEP_DAYS,
 };
-use jackioh_server::daily::notify::sweep;
+use jackioh_server::daily::notify::{push_payload, sweep};
 use jackioh_server::db::store::{DailyNotifyRow, MatchStatus, ProfileStatus, PushSubRow};
 use jackioh_shared::economy::rewards::utc_day_bounds;
+use jackioh_shared::notify::{NotifyInput, WaitingGame, decide_notify};
 
 use crate::support::deps::{
     TestAppOptions, add_user, call, json_request, record_logs, send as send_request, test_app_with,
@@ -2203,6 +2204,75 @@ async fn a_push_subscription_answered_429_is_kept() {
             format!("{push_api}/push/2/live")
         ]
     );
+}
+
+/// R5725000: a push carries only `title`, `body` and `url`, never a seed or a hand's card.
+#[tokio::test]
+async fn r5725000_a_push_carries_only_its_title_body_and_url() {
+    let (app, ada, bo) = two_friends().await;
+    let match_id = daily_game(&app, &ada, &bo, 3).await;
+    let other_id = daily_game(&app, &bo, &ada, 7).await;
+    past_the_mulligan(&app, [&ada, &bo], &match_id).await;
+    let mut secrets = Vec::new();
+    for who in [&ada, &bo] {
+        let game = read(&app, who, &match_id).await;
+        for card in game["view"]["you"]["hand"].as_array().expect("a hand") {
+            for key in ["defId", "instanceId"] {
+                secrets.push(card[key].as_str().expect("an id").to_string());
+            }
+        }
+    }
+    assert!(!secrets.is_empty(), "the hands hold cards");
+    let mut tx = app.db.begin(None).await.expect("a transaction");
+    let row = tx
+        .matches_get(&match_id)
+        .await
+        .expect("a read")
+        .expect("the match");
+    tx.commit().await.expect("commit");
+    assert!(!row.seed.is_empty() && row.seed != match_id);
+    secrets.push(row.seed);
+
+    let now = now_ms();
+    let waiting = |id: &str| WaitingGame {
+        match_id: id.to_string(),
+        since: now,
+        deadline: now + 3 * MS_PER_DAY,
+    };
+    let input = |waiting: Vec<WaitingGame>| NotifyInput {
+        email_on: false,
+        has_email: false,
+        push_devices: 1,
+        last_email_at: None,
+        last_push_at: None,
+        waiting,
+    };
+    let one = decide_notify(&input(vec![waiting(&match_id)]), now);
+    let two = decide_notify(&input(vec![waiting(&match_id), waiting(&other_id)]), now);
+    assert!(one.push && two.push);
+    for (plan, title, url) in [
+        (
+            one,
+            "Your move in a JackiOh daily game",
+            format!("/daily/{match_id}"),
+        ),
+        (two, "Your move in 2 JackiOh daily games", "/daily".to_string()),
+    ] {
+        let payload = push_payload(&plan);
+        let object = payload.as_object().expect("an object");
+        let mut keys: Vec<&str> = object.keys().map(String::as_str).collect();
+        keys.sort_unstable();
+        assert_eq!(keys, ["body", "title", "url"]);
+        assert!(object.values().all(Value::is_string), "{payload}");
+        assert_eq!(object["title"], title);
+        assert_eq!(object["url"], url);
+        assert_eq!(object["body"], "Open JackiOh to play your move.");
+        // An instance id (`c12`) could match hex in the url's match id.
+        let text = payload.to_string().replace(&match_id, "");
+        for secret in &secrets {
+            assert!(!text.contains(secret.as_str()), "{secret} in {text}");
+        }
+    }
 }
 
 async fn push_endpoints(app: &Arc<App>, who: &Account) -> Vec<String> {

@@ -1253,10 +1253,20 @@ pub enum E2eDeletion {
     Deletes,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 struct E2eUser {
     user: AuthUser,
     password: Option<String>,
+}
+
+/// R5715000: never prints the password.
+impl std::fmt::Debug for E2eUser {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("E2eUser")
+            .field("user", &self.user)
+            .field("password", &crate::env::REDACTED)
+            .finish()
+    }
 }
 
 #[derive(Debug)]

@@ -2,7 +2,9 @@
 // for autoplay. Music ducks under voice and some effects (R631); voice ducks effects; lane cues pan (R669).
 // Nothing is scheduled on an inactive context: its frozen clock would start every cue on resume.
 // `setBusy(true)` holds background voice work during animation (B58), avoiding R82's delayed auto-ended
-// turn. Card effects (R655) guard by bank name; a hook's list plays in order (R5188000).
+// turn; requested lines are never held. Card effects (R655) guard by bank name; a hook's list plays in order
+// (R5188000). `playPickup` plays the effect, then a priority line after CARD_EFFECT_DELAY_MS; a nearby
+// repeat does nothing, a later one fades the prior effect. Through a board's scope (R5633000) both are the board's.
 
 import {
   CARD_EFFECT_DELAY_MS,
@@ -700,7 +702,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     }
   }
 
-  function playPickup(defId: string): boolean {
+  function playPickup(defId: string, scope: ScopeRec | null = null): boolean {
     try {
       if (!accepting() || ctx === null) return false;
       if (defId === HIDDEN_DEF_ID) return false;
@@ -725,9 +727,10 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
         notifySpeaking();
       }
 
-      const effect = hasEffect ? startEffect(defId, "attack", 0) : false;
+      const effect = hasEffect ? startEffect(defId, "attack", 0, scope) : false;
       if (effect !== false && effect !== null) pickupEffect = effect;
-      const voiced = hasLine && playVoice(defId, line, hasEffect ? CARD_EFFECT_DELAY_MS : 0, VOICE_PRIORITY.pickup);
+      const voiced =
+        hasLine && requestVoice(defId, line, hasEffect ? CARD_EFFECT_DELAY_MS : 0, VOICE_PRIORITY.pickup, scope);
       return effect !== false || voiced;
     } catch {
       return false;
@@ -1243,6 +1246,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
         guarded(() => playSfx(id, params, delayMs, options, rec), false),
       playVoice: (defId, line, delayMs, priority) => guarded(() => requestVoice(defId, line, delayMs, priority, rec), false),
       playEffect: (defId, hook, delayMs) => guarded(() => startEffect(defId, hook, delayMs ?? 0, rec) !== false, false),
+      playPickup: (defId) => guarded(() => playPickup(defId, rec), false),
       state: () => state(),
       close: () => {
         try {
