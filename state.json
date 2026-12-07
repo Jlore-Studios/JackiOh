@@ -9809,9 +9809,14 @@
     "what": "build #5317 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-07T17:18:55Z",
+    "at": "2026-12-07T17:26:50Z",
     "notes": [
-      "#5317 is held for `claude-6` until 11:30 (5-hour usage is 100%, too close to its 70% cap to start a long run (it starts under 65%))"
+      "#5317 is held for `claude-6` until 11:30 (5-hour usage is 100%, too close to its 70% cap to start a long run (it starts under 65%))",
+      "delivered revise #5775 on claude-4 (run 47867209572): built",
+      "started review #5775 on claude-4 (run 47879426987)",
+      "started build #5317 on claude-6 (run 47879651439)",
+      "nothing more to start: nothing is queued",
+      "pruned 2 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -10517,7 +10522,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T17:18:55Z",
+  "loop_tick": "2026-12-07T17:26:50Z",
   "machine_disk": {
     "issue": null,
     "reading": {
