@@ -6538,8 +6538,8 @@
       "interruptions": 0,
       "kind": "build",
       "pending_request": false,
-      "queued_at": "2026-12-07T20:21:06Z",
-      "requested_by": "MaxGoetzmann",
+      "queued_at": "2026-12-07T23:49:45Z",
+      "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "tree": {
         "adopted": true,
