@@ -8260,6 +8260,13 @@
     "5744": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-07T06:46:55Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Only crates/cards, the spec and one fragment change: no engine rules (rule 1), no AI, no cross-crate design, no migration, about 10 small files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
