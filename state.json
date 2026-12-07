@@ -9021,13 +9021,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-3",
         "rejections": [],
-        "reviews": [],
-        "sha": "495ecc383547b8c3af21de41827b74a8767106b3",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-3",
+            "run": "47859196290",
+            "tier": "strong"
+          }
+        ],
+        "sha": "519d597ce3c6eb6ccd6eb70088f9f77fca57bc59",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "5765": {
