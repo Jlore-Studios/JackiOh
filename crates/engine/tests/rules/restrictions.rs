@@ -7,6 +7,7 @@ use jackioh_engine::effects::{
     damage, damage_all, destroy, forced_attack_own_hero, forced_attack_random, forced_attacks_on, plague,
     vanilla,
 };
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::damage_combat::{
@@ -119,8 +120,8 @@ mod e35_attack_restrictions_section_4_2_step_2 {
     #[test]
     fn cant_be_attacked_never_a_target_of_a_declared_or_a_forced_attack_still_one_of_effects() {
         let mut state = playing("dc-cant-be-attacked");
-        let attacker = put_at(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 1));
-        let jet = put_at(&mut state, &fighter.id, slot(PlayerId::P2, Row::Units, 1));
+        let attacker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+        let jet = put_at(&mut state, &fighter.id, slot(P2, Row::Units, 1));
         assert_eq!(
             target_ids(&attack_targets(&state, &attacker)),
             vec!["p2".to_string()]
@@ -161,26 +162,22 @@ mod e35_attack_restrictions_section_4_2_step_2 {
         assert_eq!(live(&state, &jet).damage, 1);
         // A gained Taunt binds nobody: nobody may attack it.
         live_mut(&mut state, &jet).granted_keywords = vec![Keyword::Taunt];
-        assert!(can_attack(
-            &state,
-            &live(&state, &attacker),
-            &hero_of(PlayerId::P2)
-        ));
+        assert!(can_attack(&state, &live(&state, &attacker), &hero_of(P2)));
     }
 
     #[test]
     fn attacked_only_from_its_lane_its_taunt_binds_only_the_attackers_that_may_reach_it() {
         let mut state = playing("dc-lane-only");
-        let far = put_at(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 1));
-        let near = put_at(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 3));
-        let top = put_at(&mut state, &top_loser.id, slot(PlayerId::P2, Row::Units, 3));
+        let far = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+        let near = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 3));
+        let top = put_at(&mut state, &top_loser.id, slot(P2, Row::Units, 3));
         assert_eq!(
             refusal(why_cannot_attack(&state, &far, &unit_of(&top))),
             Some("only a unit in its lane may attack that unit".to_string())
         );
         // Its printed Taunt binds only the lane-3 attacker.
-        assert!(can_attack(&state, &far, &hero_of(PlayerId::P2)));
-        assert!(!can_attack(&state, &near, &hero_of(PlayerId::P2)));
+        assert!(can_attack(&state, &far, &hero_of(P2)));
+        assert!(!can_attack(&state, &near, &hero_of(P2)));
         assert!(can_attack(&state, &near, &unit_of(&top)));
         let mut game = recorder(&state);
         game.play(input(
@@ -197,12 +194,12 @@ mod e35_attack_restrictions_section_4_2_step_2 {
     fn cant_attack_or_be_attacked_a_restriction_from_where_a_card_stands_is_registered_by_the_module_that_knows_it()
      {
         let mut state = playing("dc-statue");
-        let stone = put_at(&mut state, &statue.id, slot(PlayerId::P1, Row::Units, 1));
-        let attacker = put_at(&mut state, &grunt.id, slot(PlayerId::P2, Row::Units, 2));
-        let other = put_at(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 2));
-        state.active = PlayerId::P2;
+        let stone = put_at(&mut state, &statue.id, slot(P1, Row::Units, 1));
+        let attacker = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 2));
+        let other = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 2));
+        state.active = P2;
         assert_eq!(
-            refusal(why_cannot_attack(&state, &stone, &hero_of(PlayerId::P2))),
+            refusal(why_cannot_attack(&state, &stone, &hero_of(P2))),
             Some("that unit cannot attack".to_string())
         );
         assert_eq!(
@@ -220,9 +217,9 @@ mod e35_immune_to_spells_a_spells_effects_pass_it_by {
     #[test]
     fn a_spells_single_target_and_its_sweep_skip_it_a_units_reaches_it() {
         let mut state = playing("dc-immune");
-        let shielded = put_at(&mut state, &warded.id, slot(PlayerId::P2, Row::Units, 1));
-        let open = put_at(&mut state, &wall.id, slot(PlayerId::P2, Row::Units, 2));
-        let sweep = in_hand(&mut state, &storm.id, PlayerId::P1, 1).remove(0);
+        let shielded = put_at(&mut state, &warded.id, slot(P2, Row::Units, 1));
+        let open = put_at(&mut state, &wall.id, slot(P2, Row::Units, 2));
+        let sweep = in_hand(&mut state, &storm.id, P1, 1).remove(0);
         let mut game = recorder(&state.clone());
         game.play(input(
             json!({ "type": "play", "instanceId": sweep.id, "playerId": "p1" }),
@@ -235,13 +232,13 @@ mod e35_immune_to_spells_a_spells_effects_pass_it_by {
         assert!(replays_to(&game.start, &game.log, game.state()));
 
         let mut b = Bench::new(&state);
-        let spell = in_hand(&mut state, &bolt.id, PlayerId::P1, 1).remove(0);
+        let spell = in_hand(&mut state, &bolt.id, P1, 1).remove(0);
         apply(
             &mut b,
             &mut state,
             Some(&spell),
             HookOptions {
-                controller: Some(PlayerId::P1),
+                controller: Some(P1),
                 targets: Some(vec![Selection::Instance {
                     instance_id: shielded.id.clone(),
                 }]),
@@ -254,7 +251,7 @@ mod e35_immune_to_spells_a_spells_effects_pass_it_by {
         );
         assert_eq!(live(&state, &shielded).damage, 0);
         assert!(live(&state, &shielded).marked_destroyed.is_none());
-        let body = put_at(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 1));
+        let body = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
         apply(
             &mut b,
             &mut state,
@@ -272,7 +269,7 @@ mod e35_immune_to_spells_a_spells_effects_pass_it_by {
         let radiant_top = put(
             &mut state,
             &top_loser.id,
-            slot(PlayerId::P2, Row::Units, 1),
+            slot(P2, Row::Units, 1),
             json_as(json!({ "radiant": true })),
         );
         let top = live(&state, &radiant_top).clone();
@@ -282,7 +279,7 @@ mod e35_immune_to_spells_a_spells_effects_pass_it_by {
             &mut sink,
             None,
             HookOptions {
-                controller: Some(PlayerId::P1),
+                controller: Some(P1),
                 ..Default::default()
             },
         );
@@ -293,7 +290,7 @@ mod e35_immune_to_spells_a_spells_effects_pass_it_by {
         gone.def_id = Some(grunt.id.clone());
         assert!(!unaffected_by(&gone, &top));
         gone.def_id = Some(bolt.id.clone());
-        let plain_top = put_at(gone.state, &top_loser.id, slot(PlayerId::P2, Row::Units, 2));
+        let plain_top = put_at(gone.state, &top_loser.id, slot(P2, Row::Units, 2));
         assert!(!unaffected_by(&gone, &plain_top));
     }
 }
@@ -312,7 +309,7 @@ mod e35_a_keyword_that_holds_only_while_a_condition_does {
     #[test]
     fn first_strike_while_it_has_a_plague_counter_gone_when_the_token_is_and_with_the_text_under_a_vanilla() {
         let mut state = playing("dc-conditional");
-        let bull = put_at(&mut state, &charger.id, slot(PlayerId::P1, Row::Units, 1));
+        let bull = put_at(&mut state, &charger.id, slot(P1, Row::Units, 1));
         assert!(!keywords(&state, &bull).contains(&KeywordKind::FirstStrike));
         let mut b = Bench::new(&state);
         apply(
@@ -326,7 +323,7 @@ mod e35_a_keyword_that_holds_only_while_a_condition_does {
         );
         assert!(keywords(&state, &bull).contains(&KeywordKind::FirstStrike));
         // First strike: the 2/2 dies before hitting back.
-        let victim = put_at(&mut state, &grunt.id, slot(PlayerId::P2, Row::Units, 1));
+        let victim = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state.clone());
         game.play(input(
             json!({ "type": "attack", "attackerId": bull.id, "targetId": victim.id, "playerId": "p1" }),
@@ -350,10 +347,10 @@ mod e35_forced_attacks_on_a_random_enemy_and_on_the_units_own_hero {
     #[test]
     fn a_random_enemy_is_drawn_from_the_targets_the_attacker_may_attack_an_enemy_unit_leaves_the_hero_out() {
         let mut state = playing("dc-random");
-        let attacker = put_at(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 1));
-        put_at(&mut state, &fighter.id, slot(PlayerId::P2, Row::Units, 1));
-        let top = put_at(&mut state, &top_loser.id, slot(PlayerId::P2, Row::Units, 3));
-        let open = put_at(&mut state, &wall.id, slot(PlayerId::P2, Row::Units, 2));
+        let attacker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &fighter.id, slot(P2, Row::Units, 1));
+        let top = put_at(&mut state, &top_loser.id, slot(P2, Row::Units, 3));
+        let open = put_at(&mut state, &wall.id, slot(P2, Row::Units, 2));
         let ids = |state: &GameState, among: &str| -> Vec<String> {
             target_ids(&random_attack_targets(
                 state,
@@ -389,8 +386,8 @@ mod e35_forced_attacks_on_a_random_enemy_and_on_the_units_own_hero {
         assert_eq!(live(&state, &top).damage, 0);
         // Nothing to attack: nothing happens.
         let mut lonely = playing("dc-random-none");
-        let striker = put_at(&mut lonely, &grunt.id, slot(PlayerId::P1, Row::Units, 1));
-        put_at(&mut lonely, &fighter.id, slot(PlayerId::P2, Row::Units, 1));
+        let striker = put_at(&mut lonely, &grunt.id, slot(P1, Row::Units, 1));
+        put_at(&mut lonely, &fighter.id, slot(P2, Row::Units, 1));
         let mut quiet = Bench::new(&lonely);
         apply(
             &mut quiet,
@@ -408,18 +405,18 @@ mod e35_forced_attacks_on_a_random_enemy_and_on_the_units_own_hero {
     fn r113_a_death_that_asks_between_two_random_attacks_owes_the_rest_which_survives_a_round_trip() {
         let mut state = playing("dc-random-pause");
         with_asker();
-        let attacker = put_at(&mut state, &brute().id, slot(PlayerId::P1, Row::Units, 1));
+        let attacker = put_at(&mut state, &brute().id, slot(P1, Row::Units, 1));
         // The asker sits where the first draw picks.
         let first_pick = Rng::new(&state.seed, state.rng_cursor).int(2);
         let asker_card = put_at(
             &mut state,
             &asker().id,
-            slot(PlayerId::P2, Row::Units, if first_pick == 0 { 1 } else { 2 }),
+            slot(P2, Row::Units, if first_pick == 0 { 1 } else { 2 }),
         );
         let plain = put_at(
             &mut state,
             &wall.id,
-            slot(PlayerId::P2, Row::Units, if first_pick == 0 { 2 } else { 1 }),
+            slot(P2, Row::Units, if first_pick == 0 { 2 } else { 1 }),
         );
         let mut b = Bench::new(&state);
         let striker = live(&state, &attacker).clone();
@@ -431,7 +428,7 @@ mod e35_forced_attacks_on_a_random_enemy_and_on_the_units_own_hero {
             None,
         );
         assert_eq!(notes(&state), vec!["asker:death".to_string()]);
-        assert_eq!(state.pending.as_ref().map(|p| p.player_id), Some(PlayerId::P2));
+        assert_eq!(state.pending.as_ref().map(|p| p.player_id), Some(P2));
         let owed = owed_work(&state, Some(FORCED_RANDOM_WORK));
         assert_eq!(owed.len(), 1);
         let run = owed[0].resume.data.get("run").cloned().unwrap_or(Value::Null);
@@ -461,8 +458,8 @@ mod e35_forced_attacks_on_a_random_enemy_and_on_the_units_own_hero {
     #[test]
     fn r96_the_radiants_second_attack_happens_only_while_the_unit_is_still_on_the_field() {
         let mut state = playing("dc-random-gone");
-        let attacker = put_at(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 1));
-        let spiky = put_at(&mut state, &grunt.id, slot(PlayerId::P2, Row::Units, 2));
+        let attacker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+        let spiky = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 2));
         live_mut(&mut state, &spiky).buffs = AttackHealth {
             attack: 5,
             health: 20,
@@ -491,7 +488,7 @@ mod e35_forced_attacks_on_a_random_enemy_and_on_the_units_own_hero {
     #[test]
     fn a_forced_attack_on_its_own_hero_the_hero_takes_its_attack_and_strikes_nothing_back() {
         let mut state = playing("dc-own-hero");
-        let attacker = put_at(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 1));
+        let attacker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
         live_mut(&mut state, &attacker).buffs = AttackHealth { attack: 3, health: 0 };
         let mut b = Bench::new(&state);
         apply(
@@ -512,7 +509,7 @@ mod e35_forced_attacks_on_a_random_enemy_and_on_the_units_own_hero {
             ]
         );
         // One that can't attack doesn't.
-        let stone = put_at(&mut state, &statue.id, slot(PlayerId::P1, Row::Units, 2));
+        let stone = put_at(&mut state, &statue.id, slot(P1, Row::Units, 2));
         apply(
             &mut b,
             &mut state,

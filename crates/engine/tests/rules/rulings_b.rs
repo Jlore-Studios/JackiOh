@@ -1,8 +1,6 @@
-//! The M3 gate's second half (BUILD.md): a `#[test] fn r<n>_…` per SPEC §11 row, R43 to R84. Fixtures
-//! are this file's `rb-` defs, which `game()` registers over the shared catalog (BUILD §0). A row whose
-//! card waits for M4 tests the engine half and names the card test.
-//!
-//! Surface contract: SURFACE §4.1, §8. Helpers return copies: write via `edit`, re-read via `live`.
+//! M3's second half (BUILD.md): a test per SPEC §11 row, R43 to R84, on this file's `rb-` defs (BUILD §0).
+//! A row whose card waits for M4 tests the engine half. SURFACE §4.1, §8. Helpers return copies: write via
+//! `edit`, re-read via `live`.
 
 use std::borrow::Borrow;
 use std::collections::BTreeSet;
@@ -26,7 +24,7 @@ const P2: PlayerId = PlayerId::P2;
 const UNITS: Row = Row::Units;
 const BACKROW: Row = Row::Backrow;
 
-// Fixture definitions: `rb-` ids, indexes above every other file's, so `def_by_index` is unambiguous.
+// Indexes above every other file's, so `def_by_index` is unambiguous.
 
 const PLAIN: &str = "rb-plain";
 const BIG_BODY: &str = "rb-big-body";
@@ -79,7 +77,6 @@ const WINDOW_TRAP: &str = "rb-window-trap";
 const BREAD_TRAP: &str = "rb-bread-trap";
 const EMPTY_TRAP: &str = "rb-empty-trap";
 
-/// A Core unit fixture at this file's next index (1201 on).
 fn unit_def_of(
     next: &mut i32,
     name: &str,
@@ -243,7 +240,7 @@ fn def(id: &str) -> CardDef {
     must(defs().into_iter().find(|def| def.id == id), id)
 }
 
-// Fixture effects: verbs no card ships until M4.
+// Verbs no card ships until M4.
 
 /// R51 "all enemies": each enemy unit and hero, a damage instance each.
 fn rb_damage_all_enemies(amount: i32) -> Effect {
@@ -357,8 +354,6 @@ fn rb_ask(step: &'static str) -> Effect {
         );
     })
 }
-
-// Fixture scripts.
 
 fn ping_enemy_hero(amount: i32) -> Script {
     Script {
@@ -590,9 +585,6 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts
 }
 
-// Harness.
-
-/// A fresh game, this file's fixtures registered.
 fn game(seed: &str) -> GameState {
     let state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -764,8 +756,7 @@ fn pluck(events: &[Value], key: &str) -> Vec<Value> {
     events.iter().map(|event| event[key].clone()).collect()
 }
 
-/// Every key the expected object names matches, recursively; arrays element-wise, length included;
-/// else equal.
+/// Every key the expected object names matches, recursively; arrays element-wise, length included.
 fn matches_object(actual: &Value, expected: &Value) -> bool {
     match (actual, expected) {
         (_, Value::Object(wanted)) => wanted.iter().all(|(key, value)| {
@@ -825,7 +816,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
         assert_eq!(power_of(&recruiting).map(|power| power.x), Some(2));
         assert_eq!(effective_cost(sink.state, &recruiting, Default::default()), 0);
 
-        // Expedition Map's "Recruit a permanent" skips the library's top Spell.
+        // Expedition Map's Recruit skips the library's top Spell.
         set_library(sink.state, P1, &[NOOP, PLAIN]);
         assert_eq!(
             refusal(activate_ability(
@@ -869,7 +860,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
         assert!(chosen.is_some_and(|chosen| legal_actions(&live, P1).contains(&chosen)));
         assert_eq!(AI_END_TURN_PROBABILITY, 0.1);
 
-        // The cancellation is My Pawn's, via `attackCancelled` (§10.3); its M4 tests prove the card.
+        // The cancellation is My Pawn's, via `attackCancelled` (§10.3).
         assert!(
             GameEventType::ALL
                 .iter()
@@ -1099,7 +1090,6 @@ mod spec_11_rulings_r43_r84_m3_gate {
             })
             .unwrap_or_default();
         assert!(selections.contains(&sel(&token)));
-        // M4: Reminisce's tests prove the card.
     }
 
     #[test]
@@ -1124,14 +1114,13 @@ mod spec_11_rulings_r43_r84_m3_gate {
     #[test]
     fn r52_gives_the_end_of_turn_token_to_the_trap_s_controller_whoever_ended_the_turn_with_mana() {
         let mut state = playing("r52");
-        put_at(&mut state, BREAD_TRAP, slot(P2, BACKROW, 1)); // the trap belongs to p2
+        put_at(&mut state, BREAD_TRAP, slot(P2, BACKROW, 1));
         state.players.p1.mana.current = 2; // p1 is the one ending with unspent mana
 
         state = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
 
         assert_eq!(def_ids(active_units_of(&state, P2)), vec![UNIT_TOKEN]);
         assert!(active_units_of(&state, P1).is_empty());
-        // M4: Bread and Butter's tests prove the card.
     }
 
     #[test]
@@ -1141,7 +1130,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
         let turn = state.turn;
         edit(&mut state, &attacker, |card| {
             card.position = Some(Position::Def);
-            card.summoned_turn = Some(turn); // and summoning sick
+            card.summoned_turn = Some(turn);
         });
         let target = put_at(&mut state, PLAIN, slot(P2, UNITS, 1)); // 3/3
 
@@ -1212,7 +1201,6 @@ mod spec_11_rulings_r43_r84_m3_gate {
                 .iter()
                 .any(|option| matches!(&option.selection, Selection::Mode { option } if option == PLAIN))
         );
-        // M4: KY's Trial's tests prove the card.
     }
 
     #[test]
@@ -1247,7 +1235,6 @@ mod spec_11_rulings_r43_r84_m3_gate {
             &mut make_context(&mut sink, None, targeted(P1, pick(&banished))),
         );
         assert_eq!(sink.state.counters.exiled, 1);
-        // M4: Ceaseless Void's tests prove the card.
     }
 
     #[test]
@@ -1335,7 +1322,6 @@ mod spec_11_rulings_r43_r84_m3_gate {
             on_field.as_ref().map(|card| json_of(card.exertion)),
             Some(json!({ "attacked": false, "switched": false }))
         );
-        // M4: Prejudiced Postdoc's and Unstable Clone Machine's tests prove the cards.
     }
 
     #[test]
@@ -1374,8 +1360,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
         assert_eq!(events_json(many_sink.events, GameEventType::Drawn).len(), 3);
     }
 
-    /// §2.4, R58 (#3514): past `CAST_ON_DRAW_CHAIN_CAP` the next one goes to hand uncast (burned if full),
-    /// ending the chain.
+    /// §2.4, R58 (#3514): past `CAST_ON_DRAW_CHAIN_CAP` the next goes to hand uncast (burned if full).
     #[test]
     fn r58_the_card_past_the_chain_cap_into_a_full_hand_is_burned() {
         let mut state = game("r58-past-full");
@@ -1445,8 +1430,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
             ))],
             &mut ctx,
         );
-        // None left: no change, no draw (R129); the hidden hand is still cued on its Radiant cards as a pick
-        // of two would (R177).
+        // None left: no change, no draw (R129); the hidden hand's Radiant cards are still cued (R177).
         assert_eq!(ctx.sink.rng.cursor(), cursor);
         assert_eq!(
             pluck(
@@ -1484,7 +1468,6 @@ mod spec_11_rulings_r43_r84_m3_gate {
         // Unmade picks cue the rest of the hand (R177): three cues.
         assert_eq!(set.len(), 3);
 
-        // Discover options are always different.
         apply_effects(
             &[effects::discover_from_catalog(json_as(
                 json!({ "step": "pick", "query": { "type": "Unit" } }),
@@ -1525,7 +1508,6 @@ mod spec_11_rulings_r43_r84_m3_gate {
         assert!(!events_json(ctx.sink.events, GameEventType::Summoned).is_empty());
         assert!(events_json(ctx.sink.events, GameEventType::CardPlayed).is_empty());
 
-        // A Field Trap counts as a Trap.
         let trap = put_at(ctx.sink.state, EMPTY_TRAP, slot(P1, BACKROW, 1));
         let field_trap = put_at(ctx.sink.state, WINDOW_TRAP, slot(P1, BACKROW, 2));
         assert!(is_trap_type(ctx.sink.state, &trap));
@@ -1568,7 +1550,6 @@ mod spec_11_rulings_r43_r84_m3_gate {
                 .any(|card| card.def_id == EMPTY_TRAP)
         );
         assert_eq!(def_at(&live, slot(P1, UNITS, 1)), Some(PLAIN.to_string()));
-        // M4: Unlicensed Experimentation's tests prove the card.
     }
 
     #[test]
@@ -1605,7 +1586,6 @@ mod spec_11_rulings_r43_r84_m3_gate {
         assert_eq!(rb_steps(&state), vec!["end", "trap:p1", "trap:p2", "delayed"]);
         assert!(state.players.p1.mods.is_empty()); // cleanup came after all of it
 
-        // The start half: refresh, start-of-turn triggers, the draw.
         let library_before = state.players.p1.library.len();
         state = act(&state, json!({ "type": "endTurn", "playerId": "p2" }));
         assert_eq!(
@@ -1792,7 +1772,6 @@ mod spec_11_rulings_r43_r84_m3_gate {
         assert!(is_x_cost(&state, &x));
         assert_eq!(price_now(&state, &x), 0);
         assert_eq!(query_cost(def_of(Some(&state), X_CARD)), 0); // neither odd nor 2: exempt from both
-        // M4: Genn's Greed's tests prove the card.
     }
 
     #[test]
@@ -1818,7 +1797,6 @@ mod spec_11_rulings_r43_r84_m3_gate {
         // R429: the index is plays + 1 (Radiant + 3); cost is no part of it (R67).
         assert_eq!(fib(times_played_of(&played) + 1), 1);
         assert_eq!(fib(times_played_of(&played) + 3), 3);
-        // M4: KY's Math Equation's tests prove the card.
     }
 
     #[test]
@@ -1914,7 +1892,6 @@ mod spec_11_rulings_r43_r84_m3_gate {
                 .iter()
                 .any(|card| card.id == spell.id)
         );
-        // M4: Twinspell's tests prove a cast Spell uses Echo.
     }
 
     #[test]
@@ -1943,7 +1920,6 @@ mod spec_11_rulings_r43_r84_m3_gate {
 
         // The card played after is copied; never the recycler itself.
         assert_eq!(def_ids(&state.players.p1.hand), vec![NOOP]);
-        // M4: Recycling Initiative's tests prove the card.
     }
 
     #[test]
@@ -1973,7 +1949,6 @@ mod spec_11_rulings_r43_r84_m3_gate {
         heal_hero(&mut sink, P1, 10);
         assert_eq!(sink.state.players.p1.hero.health, HERO_HEALTH + 10);
         assert_eq!(0.max(HERO_HEALTH - sink.state.players.p1.hero.health), 0);
-        // M4: Echoes of the Forgotten's and Spiteful Stab's tests prove the cards.
     }
 
     #[test]
@@ -1997,7 +1972,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
             vec![json!("health"), json!("board"), json!("library")]
         );
 
-        // Health and armor are separate: swapping health leaves armor.
+        // Swapping health leaves armor.
         let HeroState { health: _, armor: _ } = state.players.p1.hero;
         let mut hero_fields: Vec<String> = json_of(state.players.p1.hero)
             .as_object()
@@ -2042,13 +2017,12 @@ mod spec_11_rulings_r43_r84_m3_gate {
         assert_eq!(ids(&state.players.p2.graveyard), vec![card.id.clone()]);
         assert!(!state.players.p1.graveyard.iter().any(|c| c.id == card.id));
 
-        // Fatigue counters are the player's; swapped libraries leave them.
+        // Swapped libraries leave the players' fatigue counters.
         state.players.p1.fatigue_count = 4;
         let players = &mut state.players;
         std::mem::swap(&mut players.p1.library, &mut players.p2.library);
         assert_eq!(state.players.p1.fatigue_count, 4);
         assert_eq!(state.players.p2.fatigue_count, 0);
-        // M4: Pocket Chaos's tests prove the card.
     }
 
     #[test]
@@ -2060,8 +2034,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
         let set_radiant =
             |card: &CardInstance| effects::set_radiant(json_as(json!({ "instanceId": card.id })));
 
-        // In hand the flag is the whole model; setting it twice changes nothing but repeats the cue, the card
-        // being hidden (R177).
+        // In hand the flag is the whole model; setting it twice only repeats the cue, the card hidden (R177).
         let held = hand_card(ctx.sink.state, PLAIN, P1);
         apply_effects(&[set_radiant(&held)], &mut ctx);
         assert!(live(ctx.sink.state, &held.id).radiant);
@@ -2106,8 +2079,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
             .cloned();
         assert_eq!(generated.map(|card| card.radiant), Some(true));
 
-        // A def whose radiant face is its base is unchanged but flagged. No Core card is one (R276); the
-        // engine reads it anyway.
+        // A def whose radiant face is its base is unchanged but flagged. No Core card is one (R276).
         let formless = put_at(ctx.sink.state, SAME_FACE, slot(P1, UNITS, 2));
         apply_effects(&[set_radiant(&formless)], &mut ctx);
         let formless_now = live(ctx.sink.state, &formless.id);
@@ -2128,7 +2100,6 @@ mod spec_11_rulings_r43_r84_m3_gate {
             CardType::FieldTrap,
         ];
 
-        // Every def carries the set and type the source omitted.
         assert!(catalog.values().all(|def| !def.set.as_str().is_empty()));
         assert!(catalog.values().all(|def| types.contains(&def.type_)));
         assert_eq!(def_of(Some(&state), SAME_FACE).type_, CardType::Unit);
@@ -2206,7 +2177,6 @@ mod spec_11_rulings_r43_r84_m3_gate {
         let back = act_result(&own, json!({ "type": "endTurn", "playerId": "p2" }));
         assert_eq!(back.error, None);
         assert!(events_json(&back.events, GameEventType::ControlChanged).is_empty());
-        // M4: K-Pop Fanatic's tests prove the card.
     }
 
     #[test]
@@ -2434,8 +2404,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
         // `crates/server/src/config.rs` (BUILD §2, M6/M7).
     }
 
-    /// R79, `TIMEOUT_ANSWER_CAP` (#3514): a timeout answers a card's first `TIMEOUT_ANSWER_CAP` prompts and
-    /// stops, the turn on; the next, as many more.
+    /// R79 (#3514): a timeout answers a card's first `TIMEOUT_ANSWER_CAP` prompts, the turn on; the next too.
     #[test]
     fn r79_one_timeout_answers_at_most_timeout_answer_cap_prompts_and_the_next_carries_on() {
         let mut state = playing("r79-cap");
@@ -2484,8 +2453,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
         assert_eq!(timed_out.state.turn, turn + 1);
     }
 
-    /// R79, §2.1 (#3514): setup is no one's turn: the pre-game active seat's timeout does nothing, nor does
-    /// a non-active clock with no prompt of its own.
+    /// R79, §2.1 (#3514): setup is no one's turn: no pre-game timeout does anything.
     #[test]
     fn r79_a_timeout_before_the_game_begins_answers_nothing_and_ends_no_turn() {
         let created = game("r79-setup");
@@ -2618,7 +2586,6 @@ mod spec_11_rulings_r43_r84_m3_gate {
             json!([{ "kind": "direction", "options": ["left", "right"] }])
         );
 
-        // A choice made while resolving opens a PendingChoice.
         let discover = hand_card(&mut state, DISCOVER_SPELL, P1);
         let paused = act_result(
             &state,

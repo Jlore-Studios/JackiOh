@@ -1,7 +1,6 @@
-//! SPEC §11 rows R1 to R42 (R27 and R28 have their own files), one test per row, named after it; a
-//! "decide" row asserts its `config.rs` constant and the behavior it drives. Every fixture is this file's
-//! own (BUILD §0). A helper hands back a copy: write through `edit`, re-read with `live`. Surface contract:
-//! docs/v0.3.0/SURFACE.md §4.1, §8.
+//! SPEC §11 rows R1 to R42 (R27 and R28 have their own files), one test per row; a "decide" row asserts
+//! its `config.rs` constant. Fixtures are this file's own (BUILD §0). A helper hands back a copy: write
+//! through `edit`, re-read with `live`. Surface contract: docs/v0.3.0/SURFACE.md §4.1, §8.
 
 use std::borrow::Borrow;
 use std::collections::BTreeSet;
@@ -259,8 +258,6 @@ fn def(id: &str) -> CardDef {
     must(defs().into_iter().find(|def| def.id == id), id)
 }
 
-// Fixture effects and scripts.
-
 /// #4: flip `count` coins, +1 attack per heads and +1 max health per tails (R32).
 fn coin_stats(count: i32) -> Effect {
     Effect::new("ra:coinStats", move |ctx| {
@@ -499,9 +496,6 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts
 }
 
-// Harness.
-
-/// A fresh game with this file's fixtures registered.
 fn game(seed: &str) -> GameState {
     let state = new_game(&format!("rulings-a-{seed}"), None);
     let mut catalog = registered_catalog().clone();
@@ -578,7 +572,7 @@ fn as_self(card: &CardInstance) -> RunOptions {
     }
 }
 
-/// Apply one effect as `resolve.rs` does; returns its events.
+/// Apply one effect as `resolve.rs` does.
 fn run(state: &mut GameState, effect: Effect, options: RunOptions) -> Vec<GameEvent> {
     let (mut events, mut rng) = events_and_rng(state);
     {
@@ -677,7 +671,7 @@ fn find_index(events: &[GameEvent], mut matches: impl FnMut(isize, &Value) -> bo
     -1
 }
 
-/// Every key of `expected` matches, recursively; arrays in length.
+/// Every key of `expected` matches; arrays in length.
 fn matches_object(actual: &Value, expected: &Value) -> bool {
     match (actual, expected) {
         (_, Value::Object(wanted)) => wanted.iter().all(|(key, value)| {
@@ -713,7 +707,6 @@ mod spec_11_rulings_r1_r42_m3_gate {
         assert_eq!(result.error, None);
         assert_eq!(result.state.players.p2.hero.health, HERO_HEALTH - 3);
 
-        // Summon, Recruit and Transform never fire it.
         let mut state = game("r1b");
         run(
             &mut state,
@@ -950,7 +943,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
 
         let new_hand = ids(&result.state.players.p2.hand);
         assert_eq!(new_hand.len(), hand.len());
-        // Drawn before the returned card went back, so it cannot be redrawn.
+        // Drawn before the return, so never redrawn.
         assert!(new_hand.contains(&replacement.id));
         assert!(!new_hand.contains(&returned.id));
         assert!(
@@ -1030,7 +1023,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
         }
         let drawn = must(from_library, "token from library");
         assert!(state.players.p1.hand.iter().any(|card| card.id == drawn.id));
-        // Leaving the hand otherwise (shuffled back) ends it.
+        // Shuffled back, it ends.
         let mut drawn = live(&state, &drawn.id);
         assert_eq!(
             move_to_zone(&mut state, &mut drawn, OffFieldZone::Library, Default::default()),
@@ -1312,7 +1305,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
 
         let result = play(&state, &card.id, "r17-play");
         assert_eq!(result.error, None);
-        // The Cry ran first (3 to p2's hero), then the trap made the unit a Sheep.
+        // The Cry ran first, then the trap made the unit a Sheep.
         assert_eq!(result.state.players.p2.hero.health, health - 3);
         assert_eq!(
             must(card_at(&result.state, slot(P1, UNITS, 1)), "sheep").def_id,
@@ -1505,7 +1498,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
         assert!(!kinds.contains(&KeywordKind::Stack));
         assert!(!kinds.contains(&KeywordKind::Lucky));
 
-        // The pool is exhausted: another draw grants nothing.
+        // Exhausted: another draw grants nothing.
         run(
             &mut state,
             effects::grant_random_keywords(json_as(json!({ "target": { "of": "chosen" }, "count": 1 }))),
@@ -1625,7 +1618,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
             effects::recruit(json_as(json!({ "filter": { "cost": 2 } }))),
             run_by(P1),
         );
-        // Scanned top down: the tie goes to the top.
+        // The tie goes to the top.
         assert_eq!(
             must(card_at(&tie, slot(P1, UNITS, 1)), "recruited card").id,
             near_top.id
@@ -1758,7 +1751,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
             source.id
         );
 
-        // The next Spell resolves twice and Twinspell goes to the graveyard.
+        // The next Spell resolves twice.
         let mut after_unit_state = after_unit.state;
         let spell = at(&in_hand(&mut after_unit_state, BOLT, P1, 1), 0);
         let after_spell = play(&after_unit_state, &spell.id, "r30-spell");
@@ -1802,7 +1795,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
         );
         assert!(state.players.p1.hand.iter().any(|card| card.id == source.id));
 
-        // The next Spell resolves once: nothing of the grant is left.
+        // The next Spell resolves once.
         let spell = at(&in_hand(&mut state, BOLT, P1, 1), 0);
         let after_spell = play(&state, &spell.id, "r209-spell");
         assert_eq!(after_spell.error, None);
@@ -1853,7 +1846,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
         );
         assert!(unit_has(&state, &live(&state, &lucky.id), KeywordKind::Lucky));
 
-        // Both Cries start from one (seed, cursor): identical outcomes mean Lucky did nothing.
+        // One (seed, cursor) for both: identical outcomes mean Lucky did nothing.
         let start = state.rng_cursor;
         let plain_now = live(&state, &plain.id);
         let plain_cursor = {
@@ -1902,7 +1895,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
             json_of(at(&view_for(&state, P1).you.backrow, 0)),
             json!({ "faceDown": false, "defId": TRAP }),
         );
-        // Its owner stops seeing it, though ownership never moved.
+        // Its owner stops seeing it.
         assert_eq!(
             json_of(at(&view_for(&state, P2).opponent.backrow, 0)),
             json!({ "faceDown": true, "cost": 0 })
@@ -2040,7 +2033,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
         state.players.p1.turns_started = started + DRAW_OFFER_BLOCK_TURNS + 1;
         assert!(can_offer_draw(&state, P1));
 
-        // Offers belong to the main phase only (§2.5).
+        // Main phase only (§2.5).
         state.phase = Phase::End;
         assert!(!can_offer_draw(&state, P1));
     }
@@ -2128,7 +2121,6 @@ mod spec_11_rulings_r1_r42_m3_gate {
         assert_eq!(view.attack, 4 + 1 + 1);
         assert_eq!(view.max_health, 4 + 1 + 1);
 
-        // The set-stat layer never goes below printed stats.
         let shrunk = put_at(&mut state, SHRINKER, slot(P1, UNITS, 4));
         assert_eq!(unit_view(&state, &shrunk).attack, 3);
         assert_eq!(unit_view(&state, &shrunk).max_health, 3);
@@ -2157,7 +2149,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
         assert_eq!(state.counters.played, counter_before);
         assert!(state.players.p1.turn_log.played_by_type.is_none());
         assert!(state.last_spell.is_none());
-        // Its `cardPlayed` still goes out, free and marked cast on draw.
+        // Its `cardPlayed` still goes out, marked cast on draw.
         let played = events_json(&events, GameEventType::CardPlayed)
             .into_iter()
             .find(|event| event["instanceId"] == spell.id.as_str());
@@ -2176,7 +2168,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
         set_library(&mut state, P1, &[CAST_ON_DRAW_SPELL, BODY, BODY]);
         let health_before = state.players.p2.hero.health;
 
-        // p1's next draw casts the Spell: 1 from it and 4 for its resolution, none for a play.
+        // p1's next draw casts it: 1 and 4 for its resolution, none for a play.
         state = reduce(
             &state,
             &action(json!({ "type": "endTurn", "playerId": "p1", "nonce": "r2179002-1" })),
@@ -2193,7 +2185,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
         assert_eq!(state.players.p2.hero.health, health_before - 1 - 4);
         assert_eq!(state.players.p1.turn_log.cards_played, 0);
 
-        // A card played from hand is answered by both.
+        // Played from hand: both answer.
         let bolt = must(in_hand(&mut state, BOLT, P1, 1).into_iter().next(), "a bolt");
         let before = state.players.p2.hero.health;
         state = reduce(
@@ -2223,7 +2215,6 @@ mod spec_11_rulings_r1_r42_m3_gate {
             ),
         );
         let state = result.state;
-        // Two resolutions of 1, one play for 2 and one resolution for 4.
         assert_eq!(state.players.p2.hero.health, before - 1 - 1 - 2 - 4);
         assert_eq!(state.players.p1.turn_log.cards_played, 1);
         assert_eq!(state.counters.played, 1);
@@ -2271,7 +2262,6 @@ mod spec_11_rulings_r1_r42_m3_gate {
             TRAP
         );
 
-        // A copy keeps the eaten card's radiant flag and `statsOverride`.
         let mut copies = game("r41c");
         run(
             &mut copies,
@@ -2293,7 +2283,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
         );
         assert_eq!(unit_view(&copies, &stat_copy).attack, 7);
 
-        // Nothing eaten: the Death hook returns no effects.
+        // Nothing eaten: no effects.
         let mut starved = game("r41b");
         let empty = put_at(&mut starved, CUBE, slot(P1, UNITS, 1));
         let events = kill_and_check(&mut starved, &empty);
@@ -2315,12 +2305,11 @@ mod spec_11_rulings_r1_r42_m3_gate {
         let struck = live(sink.state, &defender.id);
         assert!(unit_view(sink.state, &struck).health <= 0);
         assert_eq!(struck.last_damaged_by, Some(attacker.id.clone()));
-        // The Cleave hit is this unit's damage too, so its kills are too.
+        // The Cleave hit is this unit's damage too.
         let cleaved = live(sink.state, &neighbour.id);
         assert!(unit_view(sink.state, &cleaved).health <= 0);
         assert_eq!(cleaved.last_damaged_by, Some(attacker.id.clone()));
 
-        // A death from another's damage is not credited to it.
         let bystander_now = live(sink.state, &bystander.id);
         deal_damage(
             &mut sink,

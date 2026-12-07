@@ -2,6 +2,7 @@
 //! off the flat `targets` list, the `type`, `tags` and `notTags` filters, the backrow, hero and zone kinds,
 //! `excludeSelf`, an ally-only side, two mode declarations.
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
@@ -299,13 +300,13 @@ fn defs() -> Vec<CardDef> {
 /// Past the mulligans, in p1's main phase, with the fixtures registered and 4 mana.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(seed, None)).state;
-    let keep = hand_ids(&state, PlayerId::P1);
+    let keep = hand_ids(&state, P1);
     state = act_result(
         &state,
         json!({ "type": "mulligan", "keep": keep, "playerId": "p1" }),
     )
     .state;
-    let keep = hand_ids(&state, PlayerId::P2);
+    let keep = hand_ids(&state, P2);
     state = act_result(
         &state,
         json!({ "type": "mulligan", "keep": keep, "playerId": "p2" }),
@@ -407,7 +408,7 @@ fn top_damage(state: &GameState, player: PlayerId, lane: usize) -> Option<i32> {
 }
 
 fn legal(state: &GameState, card: &CardInstance, decl: &TargetDecl) -> Vec<Selection> {
-    play_choices::legal_selections_for(state, PlayerId::P1, card, decl)
+    play_choices::legal_selections_for(state, P1, card, decl)
 }
 
 fn first_decl(state: &GameState, card: &CardInstance) -> TargetDecl {
@@ -435,17 +436,17 @@ mod r81_r90_play_choice_declarations_and_filters {
     #[test]
     fn r90_reads_two_declarations_off_the_flat_targets_list_in_order_and_refuses_the_swapped_order() {
         let mut state = playing("two-declarations");
-        let theirs = put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
-        let mine = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
-        let card = first(in_hand(&mut state, &two_step().id, PlayerId::P1, 1));
+        let theirs = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let card = first(in_hand(&mut state, &two_step().id, P1, 1));
 
         let played = act_result(
             &state,
             targeting(&card.id, vec![on_instance(&theirs.id), on_instance(&mine.id)]),
         );
         assert_eq!(played.error, None);
-        assert_eq!(top_damage(&played.state, PlayerId::P2, 0), Some(2));
-        assert_eq!(top_damage(&played.state, PlayerId::P1, 0), Some(1));
+        assert_eq!(top_damage(&played.state, P2, 0), Some(2));
+        assert_eq!(top_damage(&played.state, P1, 0), Some(1));
 
         // The same two swapped are refused: each declaration reads its own slot.
         let swapped = act_result(
@@ -468,13 +469,13 @@ mod r81_r90_play_choice_declarations_and_filters {
     #[test]
     fn r90_enumerates_a_declaration_pair_as_a_cross_product_and_both_may_name_the_same_card() {
         let mut state = playing("declaration-pairs");
-        let enemy_a = put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
-        let enemy_b = put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 2));
-        let ally_a = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
-        let ally_b = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 2));
-        let card = first(in_hand(&mut state, &two_step().id, PlayerId::P1, 1));
+        let enemy_a = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let enemy_b = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
+        let ally_a = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let ally_b = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let card = first(in_hand(&mut state, &two_step().id, P1, 1));
 
-        let combos = play_choices::play_choice_combinations(&state, PlayerId::P1, &card, None);
+        let combos = play_choices::play_choice_combinations(&state, P1, &card, None);
         let picked: Vec<Vec<String>> = combos
             .iter()
             .map(|combo| selection_ids(combo.targets.as_deref().unwrap_or(&[])))
@@ -493,7 +494,7 @@ mod r81_r90_play_choice_declarations_and_filters {
             assert_eq!(
                 refusal(play_choices::why_choices_refused(
                     &state,
-                    PlayerId::P1,
+                    P1,
                     &card,
                     &combo_action(&card.id, combo)
                 )),
@@ -503,11 +504,11 @@ mod r81_r90_play_choice_declarations_and_filters {
 
         // R90: two declarations may both name the same card. The same-side one cannot reach the enemy unit,
         // so the "up to 3" card, whose second declaration sees both sides, proves it.
-        let wide = first(in_hand(&mut state, &remainder().id, PlayerId::P1, 1));
+        let wide = first(in_hand(&mut state, &remainder().id, P1, 1));
         assert_eq!(
             refusal(play_choices::why_choices_refused(
                 &state,
-                PlayerId::P1,
+                P1,
                 &wide,
                 &play_action(
                     &wide.id,
@@ -520,7 +521,7 @@ mod r81_r90_play_choice_declarations_and_filters {
         // Inside one declaration the same card twice is still refused.
         let twice = refusal(play_choices::why_choices_refused(
             &state,
-            PlayerId::P1,
+            P1,
             &wide,
             &play_action(
                 &wide.id,
@@ -542,12 +543,12 @@ mod r81_r90_play_choice_declarations_and_filters {
     #[test]
     fn r90_gives_the_last_declaration_the_remainder_and_refuses_more_than_its_own_max() {
         let mut state = playing("remainder-split");
-        let enemy_a = put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
-        let enemy_b = put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 2));
-        let ally_a = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
-        let ally_b = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 2));
-        let ally_c = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 3));
-        let card = first(in_hand(&mut state, &remainder().id, PlayerId::P1, 1));
+        let enemy_a = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let enemy_b = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
+        let ally_a = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let ally_b = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let ally_c = put_at(&mut state, &plain.id, slot(P1, Row::Units, 3));
+        let card = first(in_hand(&mut state, &remainder().id, P1, 1));
 
         // 1 for the fixed declaration, then 3 for the "up to 3", in one flat list.
         let played = act_result(
@@ -596,9 +597,9 @@ mod r81_r90_play_choice_declarations_and_filters {
     #[test]
     fn r81_filters_a_hand_declaration_by_the_card_type_it_names() {
         let mut state = playing("hand-type-filter");
-        let a_spell = first(in_hand(&mut state, &spell_candidate().id, PlayerId::P1, 1));
-        let a_unit = first(in_hand(&mut state, &felinor_ky().id, PlayerId::P1, 1));
-        let card = first(in_hand(&mut state, &hand_spells().id, PlayerId::P1, 1));
+        let a_spell = first(in_hand(&mut state, &spell_candidate().id, P1, 1));
+        let a_unit = first(in_hand(&mut state, &felinor_ky().id, P1, 1));
+        let card = first(in_hand(&mut state, &hand_spells().id, P1, 1));
 
         let decl = first_decl(&state, &card);
         let offered = selection_ids(&legal(&state, &card, &decl));
@@ -633,14 +634,10 @@ mod r81_r90_play_choice_declarations_and_filters {
     #[test]
     fn r81_offers_a_backrow_declaration_both_backrows_filtered_by_the_list_of_types_it_names() {
         let mut state = playing("backrow-type-filter");
-        let their_trap = put_at(&mut state, &trap_card().id, slot(PlayerId::P2, Row::Backrow, 1));
-        let my_trap = put_at(&mut state, &trap_card().id, slot(PlayerId::P1, Row::Backrow, 2));
-        let not_a_trap = put_at(
-            &mut state,
-            &field_spell_card().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-        );
-        let card = first(in_hand(&mut state, &backrow_traps().id, PlayerId::P1, 1));
+        let their_trap = put_at(&mut state, &trap_card().id, slot(P2, Row::Backrow, 1));
+        let my_trap = put_at(&mut state, &trap_card().id, slot(P1, Row::Backrow, 2));
+        let not_a_trap = put_at(&mut state, &field_spell_card().id, slot(P1, Row::Backrow, 1));
+        let card = first(in_hand(&mut state, &backrow_traps().id, P1, 1));
 
         let decl = first_decl(&state, &card);
         // Both sides in lane order, the chooser's own first.
@@ -666,10 +663,10 @@ mod r81_r90_play_choice_declarations_and_filters {
     #[test]
     fn r81_requires_every_tag_a_filter_names_and_none_of_the_tags_it_excludes() {
         let mut state = playing("tag-filter");
-        let wanted = first(in_hand(&mut state, &felinor_ky().id, PlayerId::P1, 1));
-        let half_match = first(in_hand(&mut state, &felinor_only().id, PlayerId::P1, 1));
-        let excluded = first(in_hand(&mut state, &felinor_cn().id, PlayerId::P1, 1));
-        let card = first(in_hand(&mut state, &tagged().id, PlayerId::P1, 1));
+        let wanted = first(in_hand(&mut state, &felinor_ky().id, P1, 1));
+        let half_match = first(in_hand(&mut state, &felinor_only().id, P1, 1));
+        let excluded = first(in_hand(&mut state, &felinor_cn().id, P1, 1));
+        let card = first(in_hand(&mut state, &tagged().id, P1, 1));
 
         let decl = first_decl(&state, &card);
         let offered = selection_ids(&legal(&state, &card, &decl));
@@ -701,27 +698,18 @@ mod r81_r90_play_choice_declarations_and_filters {
     #[test]
     fn r81_offers_a_hero_declaration_only_on_the_side_its_filter_names() {
         let mut state = playing("hero-kind");
-        let theirs = put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
-        let card = first(in_hand(&mut state, &hero_hitter().id, PlayerId::P1, 1));
+        let theirs = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let card = first(in_hand(&mut state, &hero_hitter().id, P1, 1));
 
         let decl = first_decl(&state, &card);
-        assert_eq!(
-            legal(&state, &card, &decl),
-            vec![Selection::Hero { player: PlayerId::P2 }]
-        );
+        assert_eq!(legal(&state, &card, &decl), vec![Selection::Hero { player: P2 }]);
 
-        let played = act_result(
-            &state,
-            targeting(&card.id, vec![Selection::Hero { player: PlayerId::P2 }]),
-        );
+        let played = act_result(&state, targeting(&card.id, vec![Selection::Hero { player: P2 }]));
         assert_eq!(played.error, None);
         assert_eq!(played.state.players.p2.hero.health, 27);
 
         // Your own hero is not the hero this declaration allows.
-        let own_hero = act_result(
-            &state,
-            targeting(&card.id, vec![Selection::Hero { player: PlayerId::P1 }]),
-        );
+        let own_hero = act_result(&state, targeting(&card.id, vec![Selection::Hero { player: P1 }]));
         assert!(
             error_of(&own_hero).contains("not a legal target"),
             "{:?}",
@@ -742,39 +730,33 @@ mod r81_r90_play_choice_declarations_and_filters {
     #[test]
     fn r81_offers_a_zone_declaration_only_your_own_open_zones_never_a_locked_one() {
         let mut state = playing("zone-kind");
-        put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1)); // occupied: not open
-        zones::lock_zone(&mut state, slot(PlayerId::P1, Row::Units, 2)); // Locked: never offered
-        put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1)); // the enemy side is not offered at all
-        let card = first(in_hand(&mut state, &zone_namer().id, PlayerId::P1, 1));
+        put_at(&mut state, &plain.id, slot(P1, Row::Units, 1)); // occupied: not open
+        zones::lock_zone(&mut state, slot(P1, Row::Units, 2)); // Locked: never offered
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 1)); // the enemy side is not offered at all
+        let card = first(in_hand(&mut state, &zone_namer().id, P1, 1));
 
         let decl = first_decl(&state, &card);
         let offered = legal(&state, &card, &decl);
         assert_eq!(offered.len(), 8);
-        assert!(offered.iter().all(|selection| matches!(
-            selection,
-            Selection::Zone {
-                player: PlayerId::P1,
-                ..
-            }
-        )));
-        assert!(offered.contains(&on_zone(PlayerId::P1, Row::Units, 3)));
-        assert!(!offered.contains(&on_zone(PlayerId::P1, Row::Units, 1)));
-        assert!(!offered.contains(&on_zone(PlayerId::P1, Row::Units, 2)));
-        assert!(!offered.contains(&on_zone(PlayerId::P2, Row::Units, 2)));
+        assert!(
+            offered
+                .iter()
+                .all(|selection| matches!(selection, Selection::Zone { player: P1, .. }))
+        );
+        assert!(offered.contains(&on_zone(P1, Row::Units, 3)));
+        assert!(!offered.contains(&on_zone(P1, Row::Units, 1)));
+        assert!(!offered.contains(&on_zone(P1, Row::Units, 2)));
+        assert!(!offered.contains(&on_zone(P2, Row::Units, 2)));
 
         assert_eq!(
-            act_result(
-                &state,
-                targeting(&card.id, vec![on_zone(PlayerId::P1, Row::Backrow, 2)])
-            )
-            .error,
+            act_result(&state, targeting(&card.id, vec![on_zone(P1, Row::Backrow, 2)])).error,
             None
         );
         for zone in [
-            on_zone(PlayerId::P1, Row::Units, 2),
-            on_zone(PlayerId::P1, Row::Units, 1),
-            on_zone(PlayerId::P2, Row::Backrow, 2),
-            on_zone(PlayerId::P1, Row::Units, 9),
+            on_zone(P1, Row::Units, 2),
+            on_zone(P1, Row::Units, 1),
+            on_zone(P2, Row::Backrow, 2),
+            on_zone(P1, Row::Units, 9),
         ] {
             let refused = act_result(&state, targeting(&card.id, vec![zone.clone()]));
             assert!(
@@ -789,8 +771,8 @@ mod r81_r90_play_choice_declarations_and_filters {
     #[test]
     fn r81_exclude_self_drops_the_declaring_card_from_its_own_unit_and_backrow_picks() {
         let mut state = playing("exclude-self");
-        let self_card = put_at(&mut state, &selfless().id, slot(PlayerId::P1, Row::Units, 1));
-        let other = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 2));
+        let self_card = put_at(&mut state, &selfless().id, slot(P1, Row::Units, 1));
+        let other = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
 
         let decl = first_decl(&state, &self_card);
         assert_eq!(legal(&state, &self_card, &decl), vec![on_instance(&other.id)]);
@@ -806,16 +788,8 @@ mod r81_r90_play_choice_declarations_and_filters {
             vec![self_card.id.clone(), other.id.clone()]
         );
 
-        let back = put_at(
-            &mut state,
-            &backrow_selfless().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-        );
-        let other_back = put_at(
-            &mut state,
-            &field_spell_card().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-        );
+        let back = put_at(&mut state, &backrow_selfless().id, slot(P1, Row::Backrow, 1));
+        let other_back = put_at(&mut state, &field_spell_card().id, slot(P1, Row::Backrow, 2));
         let back_decl = first_decl(&state, &back);
         assert_eq!(
             legal(&state, &back, &back_decl),
@@ -827,7 +801,7 @@ mod r81_r90_play_choice_declarations_and_filters {
     #[test]
     fn r81_enumerates_every_combination_of_two_mode_declarations_and_needs_an_answer_to_each() {
         let mut state = playing("two-modes");
-        let card = first(in_hand(&mut state, &two_modes().id, PlayerId::P1, 1));
+        let card = first(in_hand(&mut state, &two_modes().id, P1, 1));
 
         assert_eq!(play_choices::declared_modes(&state, &card).len(), 2);
         assert_eq!(
@@ -835,7 +809,7 @@ mod r81_r90_play_choice_declarations_and_filters {
             Vec::<TargetDecl>::new()
         );
 
-        let combos = play_choices::play_choice_combinations(&state, PlayerId::P1, &card, None);
+        let combos = play_choices::play_choice_combinations(&state, P1, &card, None);
         let modes: Vec<Option<Vec<String>>> = combos.iter().map(|combo| combo.modes.clone()).collect();
         assert_eq!(
             modes,
@@ -853,7 +827,7 @@ mod r81_r90_play_choice_declarations_and_filters {
         for combo in &combos {
             assert_eq!(act_result(&state, combo_body(&card.id, combo)).error, None);
         }
-        let plays: Vec<Option<Vec<String>>> = plays_in(&state, PlayerId::P1, &card.id)
+        let plays: Vec<Option<Vec<String>>> = plays_in(&state, P1, &card.id)
             .into_iter()
             .filter_map(|action| match action {
                 ActionBody::Play { modes, .. } => Some(modes),
@@ -880,9 +854,9 @@ mod r81_r90_play_choice_declarations_and_filters {
     #[test]
     fn s9_1_offers_a_hand_declaration_only_the_choosers_own_hand_even_with_side_any() {
         let mut state = playing("hand-side-any");
-        let mine = first(in_hand(&mut state, &spell_candidate().id, PlayerId::P1, 1));
-        let theirs = first(in_hand(&mut state, &spell_candidate().id, PlayerId::P2, 1));
-        let card = first(in_hand(&mut state, &any_hand().id, PlayerId::P1, 1));
+        let mine = first(in_hand(&mut state, &spell_candidate().id, P1, 1));
+        let theirs = first(in_hand(&mut state, &spell_candidate().id, P2, 1));
+        let card = first(in_hand(&mut state, &any_hand().id, P1, 1));
 
         let decl = first_decl(&state, &card);
         let offered = selection_ids(&legal(&state, &card, &decl));
@@ -908,9 +882,9 @@ mod r81_r90_play_choice_declarations_and_filters {
     #[test]
     fn r90_refuses_a_mode_pick_or_an_empty_pick_where_a_card_or_a_zone_is_declared() {
         let mut state = playing("pick-kinds");
-        put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
-        let hitter = first(in_hand(&mut state, &hero_hitter().id, PlayerId::P1, 1));
-        let zoner = first(in_hand(&mut state, &zone_namer().id, PlayerId::P1, 1));
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let hitter = first(in_hand(&mut state, &hero_hitter().id, P1, 1));
+        let zoner = first(in_hand(&mut state, &zone_namer().id, P1, 1));
 
         // A selection of the wrong kind never matches an offered one.
         for pick in [
@@ -932,14 +906,14 @@ mod r81_r90_play_choice_declarations_and_filters {
         assert!(
             error_of(&act_result(
                 &state,
-                targeting(&hitter.id, vec![on_zone(PlayerId::P1, Row::Units, 1)])
+                targeting(&hitter.id, vec![on_zone(P1, Row::Units, 1)])
             ))
             .contains("not a legal target")
         );
         assert!(
             error_of(&act_result(
                 &state,
-                targeting(&zoner.id, vec![Selection::Hero { player: PlayerId::P1 }])
+                targeting(&zoner.id, vec![Selection::Hero { player: P1 }])
             ))
             .contains("not a legal target")
         );
@@ -949,11 +923,11 @@ mod r81_r90_play_choice_declarations_and_filters {
     #[test]
     fn r81_reads_a_bare_target_declaration_as_a_unit_on_either_side_and_filters_units_by_tag() {
         let mut state = playing("bare-and-tribal");
-        let mine = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
-        let felinor = put_at(&mut state, &felinor_ky().id, slot(PlayerId::P1, Row::Units, 2));
-        let theirs = put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
-        let bare = first(in_hand(&mut state, &bare_target().id, PlayerId::P1, 1));
-        let tribal = first(in_hand(&mut state, &tribal_hitter().id, PlayerId::P1, 1));
+        let mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let felinor = put_at(&mut state, &felinor_ky().id, slot(P1, Row::Units, 2));
+        let theirs = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let bare = first(in_hand(&mut state, &bare_target().id, P1, 1));
+        let tribal = first(in_hand(&mut state, &tribal_hitter().id, P1, 1));
 
         let bare_decl = first_decl(&state, &bare);
         let tribal_decl = first_decl(&state, &tribal);
@@ -968,11 +942,11 @@ mod r81_r90_play_choice_declarations_and_filters {
 
         let played = act_result(&state, targeting(&bare.id, vec![on_instance(&theirs.id)]));
         assert_eq!(played.error, None);
-        assert_eq!(top_damage(&played.state, PlayerId::P2, 0), Some(1));
+        assert_eq!(top_damage(&played.state, P2, 0), Some(1));
         assert!(
             error_of(&act_result(
                 &state,
-                targeting(&bare.id, vec![Selection::Hero { player: PlayerId::P2 }])
+                targeting(&bare.id, vec![Selection::Hero { player: P2 }])
             ))
             .contains("not a legal target")
         );
@@ -990,15 +964,15 @@ mod r81_r90_play_choice_declarations_and_filters {
     fn r90_bounds_a_choose_2_or_3_enumeration_at_max_choice_combinations_on_a_wide_board() {
         let mut state = playing("wide-board");
         for lane in [1, 2, 3, 4, 5] {
-            put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, lane));
+            put_at(&mut state, &plain.id, slot(P1, Row::Units, lane));
         }
         for lane in [1, 2, 3, 4, 5] {
-            put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, lane));
+            put_at(&mut state, &plain.id, slot(P2, Row::Units, lane));
         }
-        let card = first(in_hand(&mut state, &up_to_three().id, PlayerId::P1, 1));
+        let card = first(in_hand(&mut state, &up_to_three().id, P1, 1));
 
         // Ten units: 45 pairs and 120 triples, so the enumeration stops at the cap.
-        let combos = play_choices::play_choice_combinations(&state, PlayerId::P1, &card, None);
+        let combos = play_choices::play_choice_combinations(&state, P1, &card, None);
         assert_eq!(combos.len(), MAX_CHOICE_COMBINATIONS);
         for combo in &combos {
             let picked: &[Selection] = combo.targets.as_deref().unwrap_or(&[]);
@@ -1009,7 +983,7 @@ mod r81_r90_play_choice_declarations_and_filters {
             assert_eq!(
                 refusal(play_choices::why_choices_refused(
                     &state,
-                    PlayerId::P1,
+                    P1,
                     &card,
                     &combo_action(&card.id, combo)
                 )),
@@ -1041,12 +1015,12 @@ mod r81_r90_play_choice_declarations_and_filters {
     /// against R90's bound.
     fn wide_board_with_up_to_three(seed: &str) -> (GameState, CardInstance) {
         let mut state = playing(seed);
-        for player in [PlayerId::P1, PlayerId::P2] {
+        for player in [P1, P2] {
             for lane in [1, 2, 3, 4, 5] {
                 put_at(&mut state, &plain.id, slot(player, Row::Units, lane));
             }
         }
-        let card = first(in_hand(&mut state, &up_to_three().id, PlayerId::P1, 1));
+        let card = first(in_hand(&mut state, &up_to_three().id, P1, 1));
         (state, card)
     }
 
@@ -1055,12 +1029,12 @@ mod r81_r90_play_choice_declarations_and_filters {
     fn r90_marks_a_choose_2_or_3_play_cut_at_the_bound_and_keeps_its_first_64_in_order() {
         let (state, card) = wide_board_with_up_to_three("marked-wide-board");
 
-        let listed = play_choices::listed_play_choices(&state, PlayerId::P1, &card, None);
+        let listed = play_choices::listed_play_choices(&state, P1, &card, None);
         assert!(listed.truncated);
         assert_eq!(listed.combos.len(), MAX_CHOICE_COMBINATIONS);
         assert_eq!(
             listed.combos,
-            play_choices::play_choice_combinations(&state, PlayerId::P1, &card, None)
+            play_choices::play_choice_combinations(&state, P1, &card, None)
         );
 
         // R90's keep-first order: every pair in index order, then triples, cut at the bound.
@@ -1097,20 +1071,20 @@ mod r81_r90_play_choice_declarations_and_filters {
             );
         }
 
-        let plays = legal_actions(&state, PlayerId::P1)
+        let plays = legal_actions(&state, P1)
             .iter()
             .filter_map(play_choices::PlayAction::from_body)
             .filter(|play| play.instance_id == card.id)
             .count();
         assert_eq!(plays, MAX_CHOICE_COMBINATIONS);
 
-        let own = hand_card(&view_for(&state, PlayerId::P1), &card.id);
+        let own = hand_card(&view_for(&state, P1), &card.id);
         assert_eq!(own.choices_truncated, Some(true));
         assert_eq!(
             serde_json::to_value(&own).expect("serializes")["choicesTruncated"],
             json!(true)
         );
-        let theirs = serde_json::to_string(&view_for(&state, PlayerId::P2)).expect("serializes");
+        let theirs = serde_json::to_string(&view_for(&state, P2)).expect("serializes");
         assert!(!theirs.contains("choicesTruncated"));
     }
 
@@ -1118,15 +1092,15 @@ mod r81_r90_play_choice_declarations_and_filters {
     #[test]
     fn r90_marks_a_cross_of_two_declarations_cut_at_the_bound() {
         let mut state = playing("marked-cross");
-        for player in [PlayerId::P1, PlayerId::P2] {
+        for player in [P1, P2] {
             for lane in [1, 2, 3] {
                 put_at(&mut state, &plain.id, slot(player, Row::Units, lane));
             }
         }
-        let card = first(in_hand(&mut state, &remainder().id, PlayerId::P1, 1));
+        let card = first(in_hand(&mut state, &remainder().id, P1, 1));
 
         // Three enemy picks crossed with the 41 one-to-three picks of six units: 123 combinations.
-        let listed = play_choices::listed_play_choices(&state, PlayerId::P1, &card, None);
+        let listed = play_choices::listed_play_choices(&state, P1, &card, None);
         assert!(listed.truncated);
         assert_eq!(listed.combos.len(), MAX_CHOICE_COMBINATIONS);
         let decl = play_choices::declared_targets(&state, &card)[0].clone();
@@ -1138,7 +1112,7 @@ mod r81_r90_play_choice_declarations_and_filters {
             assert_eq!(&targets[0], pick, "combination {at}");
         }
         assert_eq!(
-            hand_card(&view_for(&state, PlayerId::P1), &card.id).choices_truncated,
+            hand_card(&view_for(&state, P1), &card.id).choices_truncated,
             Some(true)
         );
     }
@@ -1148,20 +1122,20 @@ mod r81_r90_play_choice_declarations_and_filters {
     fn r90_leaves_an_uncut_play_unmarked_on_a_narrow_board() {
         let mut state = playing("unmarked-narrow-board");
         for lane in [1, 2] {
-            put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, lane));
+            put_at(&mut state, &plain.id, slot(P1, Row::Units, lane));
         }
-        put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
-        let card = first(in_hand(&mut state, &up_to_three().id, PlayerId::P1, 1));
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let card = first(in_hand(&mut state, &up_to_three().id, P1, 1));
 
         // Three units: three pairs and one triple.
-        let listed = play_choices::listed_play_choices(&state, PlayerId::P1, &card, None);
+        let listed = play_choices::listed_play_choices(&state, P1, &card, None);
         assert!(!listed.truncated);
         assert_eq!(listed.combos.len(), 4);
         assert_eq!(
             listed.combos,
-            play_choices::play_choice_combinations(&state, PlayerId::P1, &card, None)
+            play_choices::play_choice_combinations(&state, P1, &card, None)
         );
-        let view = view_for(&state, PlayerId::P1);
+        let view = view_for(&state, P1);
         assert_eq!(hand_card(&view, &card.id).choices_truncated, None);
         assert!(
             !serde_json::to_string(&view)
@@ -1177,22 +1151,15 @@ mod r81_r90_play_choice_declarations_and_filters {
         state.players.p1.mana.current = 0;
 
         // Still cut, but the card cannot be paid for, so no play of it is listed.
-        assert!(play_choices::listed_play_choices(&state, PlayerId::P1, &card, None).truncated);
-        assert!(!play_choices::hand_play_choices_truncated(
-            &state,
-            PlayerId::P1,
-            &card
-        ));
+        assert!(play_choices::listed_play_choices(&state, P1, &card, None).truncated);
+        assert!(!play_choices::hand_play_choices_truncated(&state, P1, &card));
         assert!(
-            !legal_actions(&state, PlayerId::P1)
+            !legal_actions(&state, P1)
                 .iter()
                 .filter_map(play_choices::PlayAction::from_body)
                 .any(|play| play.instance_id == card.id)
         );
-        assert_eq!(
-            hand_card(&view_for(&state, PlayerId::P1), &card.id).choices_truncated,
-            None
-        );
+        assert_eq!(hand_card(&view_for(&state, P1), &card.id).choices_truncated, None);
     }
 
     /// R90.
@@ -1200,12 +1167,12 @@ mod r81_r90_play_choice_declarations_and_filters {
     fn r90_marks_a_list_only_when_the_bound_dropped_a_combination_not_when_it_fills_it_exactly() {
         let mut state = playing("marked-at-the-bound");
         for lane in [1, 2, 3, 4] {
-            put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, lane));
+            put_at(&mut state, &plain.id, slot(P1, Row::Units, lane));
         }
         for lane in [1, 2, 3] {
-            put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, lane));
+            put_at(&mut state, &plain.id, slot(P2, Row::Units, lane));
         }
-        let card = first(in_hand(&mut state, &up_to_three().id, PlayerId::P1, 1));
+        let card = first(in_hand(&mut state, &up_to_three().id, P1, 1));
         // "Up to 3" of seven units: the empty pick, 7 singles, 21 pairs and 35 triples make exactly 64, the
         // bound.
         let declared = play_choices::DeclaredChoices {
@@ -1214,13 +1181,13 @@ mod r81_r90_play_choice_declarations_and_filters {
             )],
             modes: Vec::new(),
         };
-        let exact = play_choices::listed_play_choices(&state, PlayerId::P1, &card, Some(&declared));
+        let exact = play_choices::listed_play_choices(&state, P1, &card, Some(&declared));
         assert_eq!(exact.combos.len(), MAX_CHOICE_COMBINATIONS);
         assert!(!exact.truncated);
 
         // An eighth unit makes 93: the bound drops some.
-        put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 4));
-        let cut = play_choices::listed_play_choices(&state, PlayerId::P1, &card, Some(&declared));
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 4));
+        let cut = play_choices::listed_play_choices(&state, P1, &card, Some(&declared));
         assert_eq!(cut.combos.len(), MAX_CHOICE_COMBINATIONS);
         assert!(cut.truncated);
     }

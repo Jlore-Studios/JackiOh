@@ -12,8 +12,8 @@ use jackioh_engine::subsystems::call_to_chaos_scape::{
     scape_battleship, scape_corvettes, scape_corvettes_before_5700, scape_interceptors,
     scape_interceptors_before_5700, scape_pieces, scape_weapons, scape_weapons_before_5700,
 };
+use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
-use jackioh_engine::wire::PlayerId::P1;
 
 use crate::rules::fixtures::call_to_chaos_stinkyscape::{
     CORVETTE, INTERCEPTOR, MELTDOWN, PIECES, PROPAGATION, SHIELD, WEAPONS, stinkyscape_game as game,

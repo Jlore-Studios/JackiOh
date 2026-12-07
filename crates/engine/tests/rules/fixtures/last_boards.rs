@@ -4,6 +4,7 @@
 use std::sync::LazyLock;
 
 use jackioh_engine::effects;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::catalog::{spell_def, vanilla_deck};
@@ -112,7 +113,7 @@ pub fn portal_game(seed_base: &str, last_boards: Option<LastBoardInput>) -> Port
             continue;
         }
         let mut log: Vec<Action> = Vec::new();
-        for player in [PlayerId::P1, PlayerId::P2] {
+        for player in [P1, P2] {
             let keep: Vec<String> = state.players[player]
                 .hand
                 .iter()

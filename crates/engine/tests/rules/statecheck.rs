@@ -3,6 +3,7 @@
 //! (CLAUDE.md, BUILD §0).
 
 use jackioh_engine::effects::health::set_stats_all;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::token_def;
@@ -355,14 +356,7 @@ mod the_state_check_m2_t5 {
     fn r68_one_effect_kills_six_units_in_one_check_and_fires_six_death_triggers_active_side_first_then_lane_order()
      {
         // Out of lane order on purpose: R68 orders by lane, not creation.
-        let placements = [
-            (PlayerId::P1, 3),
-            (PlayerId::P1, 1),
-            (PlayerId::P1, 5),
-            (PlayerId::P2, 4),
-            (PlayerId::P2, 5),
-            (PlayerId::P2, 2),
-        ];
+        let placements = [(P1, 3), (P1, 1), (P1, 5), (P2, 4), (P2, 5), (P2, 2)];
 
         for active in PLAYER_IDS {
             let mut state = game(&format!("six-deaths-{active}"));
@@ -374,11 +368,7 @@ mod the_state_check_m2_t5 {
                 let id = put_at(&mut state, &pinger().id, slot(player, Row::Units, lane)).id;
                 placed.push((player, lane, id));
             }
-            let sides = if active == PlayerId::P1 {
-                [PlayerId::P1, PlayerId::P2]
-            } else {
-                [PlayerId::P2, PlayerId::P1]
-            };
+            let sides = if active == P1 { [P1, P2] } else { [P2, P1] };
             let mut expected: Vec<Option<String>> = Vec::new();
             for player in sides {
                 let mut mine: Vec<&(PlayerId, i32, String)> =
@@ -388,12 +378,7 @@ mod the_state_check_m2_t5 {
             }
 
             let mut sink = Bench::new(&state);
-            let spell = new_instance(
-                &mut state,
-                &mass_smite().id,
-                PlayerId::P1,
-                Zone::Resolving { player: PlayerId::P1 },
-            );
+            let spell = new_instance(&mut state, &mass_smite().id, P1, Zone::Resolving { player: P1 });
 
             run_hook(
                 &mut sink.sink(&mut state),
@@ -409,8 +394,8 @@ mod the_state_check_m2_t5 {
             assert_eq!(events_of_type(&sink.events, GameEventType::Destroyed).len(), 6);
             assert_eq!(state.counters.destroyed, 6);
             assert_eq!(hero_pings(&sink.events), expected);
-            assert_eq!(active_units_of(&state, PlayerId::P1).len(), 0);
-            assert_eq!(active_units_of(&state, PlayerId::P2).len(), 0);
+            assert_eq!(active_units_of(&state, P1).len(), 0);
+            assert_eq!(active_units_of(&state, P2).len(), 0);
             assert_eq!(state.players.p1.graveyard.len(), 3);
             assert_eq!(state.players.p2.graveyard.len(), 3);
         }
@@ -421,12 +406,8 @@ mod the_state_check_m2_t5 {
      {
         let mut state = game("reborn-reserved");
         state.turn = 2;
-        state.active = PlayerId::P1;
-        let reborner = put_at(
-            &mut state,
-            &reborn_summoner().id,
-            slot(PlayerId::P1, Row::Units, 1),
-        );
+        state.active = P1;
+        let reborner = put_at(&mut state, &reborn_summoner().id, slot(P1, Row::Units, 1));
         lethal_damage(&mut state, &reborner.id);
 
         let mut sink = Bench::new(&state);
@@ -435,12 +416,12 @@ mod the_state_check_m2_t5 {
 
         // Its Death summoned while lane 1 was reserved: the spawn took lane 2 (R64).
         assert_eq!(
-            card_at(&state, slot(PlayerId::P1, Row::Units, 2)).map(|c| c.def_id.clone()),
+            card_at(&state, slot(P1, Row::Units, 2)).map(|c| c.def_id.clone()),
             Some(spawn().id)
         );
         // And the unit returned to its zone at 1 health, without Reborn.
         assert_eq!(
-            card_at(&state, slot(PlayerId::P1, Row::Units, 1)).map(|c| c.id.clone()),
+            card_at(&state, slot(P1, Row::Units, 1)).map(|c| c.id.clone()),
             Some(reborner.id.clone())
         );
         let view = unit_view(&state, &live(&state, &reborner.id));
@@ -474,7 +455,7 @@ mod the_state_check_m2_t5 {
         assert_eq!(state.counters.destroyed, 2);
         // Nothing reserved the zone: the second spawn took free lane 1.
         assert_eq!(
-            card_at(&state, slot(PlayerId::P1, Row::Units, 1)).map(|c| c.def_id.clone()),
+            card_at(&state, slot(P1, Row::Units, 1)).map(|c| c.def_id.clone()),
             Some(spawn().id)
         );
         assert_eq!(ids(&state.players.p1.graveyard), vec![reborner.id.clone()]);
@@ -488,9 +469,9 @@ mod the_state_check_m2_t5 {
     fn r688_reborn_into_a_zone_that_was_locked_meanwhile_still_returns_the_return_is_no_play() {
         let mut state = game("reborn-locked");
         state.turn = 2;
-        state.active = PlayerId::P1;
-        let reborner = put_at(&mut state, &reborn_plain().id, slot(PlayerId::P1, Row::Units, 1));
-        let lane2 = put_at(&mut state, &locker().id, slot(PlayerId::P1, Row::Units, 2));
+        state.active = P1;
+        let reborner = put_at(&mut state, &reborn_plain().id, slot(P1, Row::Units, 1));
+        let lane2 = put_at(&mut state, &locker().id, slot(P1, Row::Units, 2));
         lethal_damage(&mut state, &reborner.id);
         lethal_damage(&mut state, &lane2.id);
 
@@ -500,9 +481,9 @@ mod the_state_check_m2_t5 {
 
         // The locker's Death fired after the Reborn unit's collection, Locking its reserved zone before step
         // 4 returns it; it stands there anyway.
-        assert!(is_locked(&state, slot(PlayerId::P1, Row::Units, 1)));
+        assert!(is_locked(&state, slot(P1, Row::Units, 1)));
         assert_eq!(
-            card_at(&state, slot(PlayerId::P1, Row::Units, 1)).map(|c| c.id.clone()),
+            card_at(&state, slot(P1, Row::Units, 1)).map(|c| c.id.clone()),
             Some(reborner.id.clone())
         );
         assert!(!ids(&state.players.p1.graveyard).contains(&reborner.id));
@@ -516,12 +497,8 @@ mod the_state_check_m2_t5 {
      {
         let mut state = game("indestructible-mark");
         state.turn = 3;
-        state.active = PlayerId::P1;
-        let warded = put_at(
-            &mut state,
-            &warded_taunter().id,
-            slot(PlayerId::P1, Row::Units, 1),
-        );
+        state.active = P1;
+        let warded = put_at(&mut state, &warded_taunter().id, slot(P1, Row::Units, 1));
         live_mut(&mut state, &warded.id).position = Some(Position::Def);
         // R347: its printed and Defense Position's Taunt yield to Indestructible.
         assert!(!unit_has(&state, &live(&state, &warded.id), KeywordKind::Taunt));
@@ -532,7 +509,7 @@ mod the_state_check_m2_t5 {
         let events = sink.events;
 
         assert_eq!(
-            card_at(&state, slot(PlayerId::P1, Row::Units, 1)).map(|c| c.id.clone()),
+            card_at(&state, slot(P1, Row::Units, 1)).map(|c| c.id.clone()),
             Some(warded.id.clone())
         );
         assert_ne!(live(&state, &warded.id).marked_destroyed, Some(true));
@@ -561,12 +538,12 @@ mod the_state_check_m2_t5 {
      {
         let mut state = game("indestructible-max-health");
         state.turn = 2;
-        state.active = PlayerId::P1;
-        let dying = put_at(&mut state, &warded_pinger().id, slot(PlayerId::P1, Row::Units, 1));
+        state.active = P1;
+        let dying = put_at(&mut state, &warded_pinger().id, slot(P1, Row::Units, 1));
         // A -4 max health debuff from before Indestructible: Indestructible is Immutable (R4353000), so no
         // other debuff or aura reaches it now (R5113000).
         live_mut(&mut state, &dying.id).buffs.health = -4;
-        let survivor = put_at(&mut state, &warded_pinger().id, slot(PlayerId::P2, Row::Units, 1));
+        let survivor = put_at(&mut state, &warded_pinger().id, slot(P2, Row::Units, 1));
         // Damage from before Indestructible: health negative, max health not.
         live_mut(&mut state, &survivor.id).damage = 10;
 
@@ -597,7 +574,7 @@ mod the_state_check_m2_t5 {
         assert_eq!(targets, vec!["hero-p2".to_string()]);
 
         assert_eq!(
-            card_at(&state, slot(PlayerId::P2, Row::Units, 1)).map(|c| c.id.clone()),
+            card_at(&state, slot(P2, Row::Units, 1)).map(|c| c.id.clone()),
             Some(survivor.id.clone())
         );
         assert_eq!(unit_view(&state, &live(&state, &survivor.id)).health, -6);
@@ -623,14 +600,9 @@ mod the_state_check_m2_t5 {
             state = answered.state;
         }
 
-        let first = put_at(&mut state, &pinger().id, slot(PlayerId::P2, Row::Units, 1));
-        let second = put_at(&mut state, &pinger().id, slot(PlayerId::P2, Row::Units, 2));
-        let spell = new_instance(
-            &mut state,
-            &mass_smite().id,
-            PlayerId::P1,
-            Zone::Hand { player: PlayerId::P1 },
-        );
+        let first = put_at(&mut state, &pinger().id, slot(P2, Row::Units, 1));
+        let second = put_at(&mut state, &pinger().id, slot(P2, Row::Units, 2));
+        let spell = new_instance(&mut state, &mass_smite().id, P1, Zone::Hand { player: P1 });
         state.players.p1.hand.push(spell.clone());
 
         let result = reduce(
@@ -692,8 +664,8 @@ mod the_state_check_m2_t5 {
     fn r78_a_reborn_unit_returns_reset_at_1_health_without_reborn_and_its_cry_does_not_fire() {
         let mut state = game("reborn-cry");
         state.turn = 2;
-        state.active = PlayerId::P1;
-        let crier = put_at(&mut state, &reborn_crier().id, slot(PlayerId::P1, Row::Units, 1));
+        state.active = P1;
+        let crier = put_at(&mut state, &reborn_crier().id, slot(P1, Row::Units, 1));
         {
             let live = live_mut(&mut state, &crier.id);
             live.buffs = AttackHealth { attack: 3, health: 3 };
@@ -708,7 +680,7 @@ mod the_state_check_m2_t5 {
         let events = sink.events;
 
         assert_eq!(
-            card_at(&state, slot(PlayerId::P1, Row::Units, 1)).map(|c| c.id.clone()),
+            card_at(&state, slot(P1, Row::Units, 1)).map(|c| c.id.clone()),
             Some(crier.id.clone())
         );
         let view = unit_view(&state, &live(&state, &crier.id));
@@ -735,8 +707,8 @@ mod the_state_check_m2_t5 {
     fn r175_r1185002_a_set_token_returns_through_reborn_with_its_summoned_face() {
         let mut state = game("reborn-set-token-face");
         state.turn = 2;
-        state.active = PlayerId::P1;
-        let token = put_at(&mut state, &rush_token().id, slot(PlayerId::P1, Row::Units, 1));
+        state.active = P1;
+        let token = put_at(&mut state, &rush_token().id, slot(P1, Row::Units, 1));
         {
             let live = live_mut(&mut state, &token.id);
             live.stats_override = Some(AttackHealth { attack: 5, health: 5 });
@@ -750,7 +722,7 @@ mod the_state_check_m2_t5 {
                 &mut engine,
                 None,
                 HookOptions {
-                    controller: Some(PlayerId::P1),
+                    controller: Some(P1),
                     ..HookOptions::default()
                 },
             );
@@ -782,15 +754,15 @@ mod the_state_check_m2_t5 {
     fn r11_a_destroyed_unit_token_vanishes_instead_of_entering_a_graveyard() {
         let mut state = game("token-vanishes");
         state.turn = 2;
-        state.active = PlayerId::P1;
-        let token = put_at(&mut state, &rush_token().id, slot(PlayerId::P1, Row::Units, 1));
+        state.active = P1;
+        let token = put_at(&mut state, &rush_token().id, slot(P1, Row::Units, 1));
         lethal_damage(&mut state, &token.id);
 
         let mut sink = Bench::new(&state);
         state_check(&mut sink.sink(&mut state));
         let events = sink.events;
 
-        assert!(card_at(&state, slot(PlayerId::P1, Row::Units, 1)).is_none());
+        assert!(card_at(&state, slot(P1, Row::Units, 1)).is_none());
         assert_eq!(
             instance_ids(&events, GameEventType::Destroyed),
             vec![token.id.clone()]
@@ -849,14 +821,14 @@ mod the_state_check_m2_t5 {
     #[test]
     fn s4_5_step_1_collects_a_backrow_card_an_effect_marked_destroyed() {
         let mut state = game("backrow-destroy");
-        let placed = put_at(&mut state, &field_spell().id, slot(PlayerId::P1, Row::Backrow, 2));
+        let placed = put_at(&mut state, &field_spell().id, slot(P1, Row::Backrow, 2));
         live_mut(&mut state, &placed.id).marked_destroyed = Some(true);
 
         let mut sink = Bench::new(&state);
         state_check(&mut sink.sink(&mut state));
         let events = sink.events;
 
-        assert!(card_at(&state, slot(PlayerId::P1, Row::Backrow, 2)).is_none());
+        assert!(card_at(&state, slot(P1, Row::Backrow, 2)).is_none());
         assert_eq!(ids(&state.players.p1.graveyard), vec![placed.id.clone()]);
         assert_eq!(
             instance_ids(&events, GameEventType::Destroyed),
@@ -872,11 +844,7 @@ mod the_state_check_m2_t5 {
     #[test]
     fn r46_leaves_an_indestructible_field_spell_where_it_is_and_drops_the_mark() {
         let mut state = game("backrow-indestructible");
-        let placed = put_at(
-            &mut state,
-            &warded_field_spell().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-        );
+        let placed = put_at(&mut state, &warded_field_spell().id, slot(P1, Row::Backrow, 1));
         live_mut(&mut state, &placed.id).marked_destroyed = Some(true);
 
         let mut sink = Bench::new(&state);
@@ -884,7 +852,7 @@ mod the_state_check_m2_t5 {
         let events = sink.events;
 
         assert_eq!(
-            card_at(&state, slot(PlayerId::P1, Row::Backrow, 1)).map(|c| c.id.clone()),
+            card_at(&state, slot(P1, Row::Backrow, 1)).map(|c| c.id.clone()),
             Some(placed.id.clone())
         );
         assert_eq!(live(&state, &placed.id).marked_destroyed, Some(false));
@@ -897,7 +865,7 @@ mod the_state_check_m2_t5 {
     #[test]
     fn r78_a_death_trigger_reads_what_the_unit_remembered_before_it_left_the_field() {
         let mut state = game("death-last-known");
-        let eater = put_at(&mut state, &rememberer().id, slot(PlayerId::P1, Row::Units, 2));
+        let eater = put_at(&mut state, &rememberer().id, slot(P1, Row::Units, 2));
         {
             let live = live_mut(&mut state, &eater.id);
             live.memory.insert("eaten".into(), json!(spawn().id));
@@ -921,7 +889,7 @@ mod the_state_check_m2_t5 {
         assert_eq!(summoned.len(), 1);
         assert_eq!(summoned.first().cloned(), Some(spawn().id));
         assert_eq!(
-            card_at(&state, slot(PlayerId::P1, Row::Units, 1)).map(|c| c.def_id.clone()),
+            card_at(&state, slot(P1, Row::Units, 1)).map(|c| c.def_id.clone()),
             Some(spawn().id)
         );
     }
@@ -929,8 +897,8 @@ mod the_state_check_m2_t5 {
     #[test]
     fn r688_the_event_stream_shows_the_reborn_return_into_a_locked_zone_as_a_summon_not_a_graveyard_stay() {
         let mut state = game("reborn-fizzle-event");
-        let unit = put_at(&mut state, &reborn_plain().id, slot(PlayerId::P1, Row::Units, 1));
-        let locker_unit = put_at(&mut state, &locker().id, slot(PlayerId::P1, Row::Units, 3));
+        let unit = put_at(&mut state, &reborn_plain().id, slot(P1, Row::Units, 1));
+        let locker_unit = put_at(&mut state, &locker().id, slot(P1, Row::Units, 3));
         live_mut(&mut state, &unit.id).marked_destroyed = Some(true);
         live_mut(&mut state, &locker_unit.id).marked_destroyed = Some(true);
 
@@ -938,9 +906,9 @@ mod the_state_check_m2_t5 {
         state_check(&mut sink.sink(&mut state));
         let events = sink.events;
 
-        assert!(is_locked(&state, slot(PlayerId::P1, Row::Units, 1)));
+        assert!(is_locked(&state, slot(P1, Row::Units, 1)));
         assert_eq!(
-            card_at(&state, slot(PlayerId::P1, Row::Units, 1)).map(|c| c.id.clone()),
+            card_at(&state, slot(P1, Row::Units, 1)).map(|c| c.id.clone()),
             Some(unit.id.clone())
         );
         assert!(!ids(&state.players.p1.graveyard).contains(&unit.id));
@@ -955,10 +923,10 @@ mod what_a_death_reports_r89_m3 {
     #[test]
     fn r89_reports_the_dying_cards_owner_its_last_stats_and_the_unit_that_killed_it() {
         let mut state = game("death-report");
-        state.active = PlayerId::P1;
-        let killer = put_at(&mut state, &pinger().id, slot(PlayerId::P1, Row::Units, 1));
+        state.active = P1;
+        let killer = put_at(&mut state, &pinger().id, slot(P1, Row::Units, 1));
         // printed 1/1
-        let victim = put_at(&mut state, &spawn().id, slot(PlayerId::P2, Row::Units, 1));
+        let victim = put_at(&mut state, &spawn().id, slot(P2, Row::Units, 1));
         {
             let live = live_mut(&mut state, &victim.id);
             // a 4/5 body when it dies
@@ -1013,8 +981,8 @@ mod what_a_death_reports_r89_m3 {
     #[test]
     fn r89_reports_no_killer_when_nothing_dealt_the_lethal_damage() {
         let mut state = game("death-report-no-killer");
-        state.active = PlayerId::P1;
-        let victim = put_at(&mut state, &spawn().id, slot(PlayerId::P1, Row::Units, 1));
+        state.active = P1;
+        let victim = put_at(&mut state, &spawn().id, slot(P1, Row::Units, 1));
         // destroyed by an effect, not unit damage
         live_mut(&mut state, &victim.id).marked_destroyed = Some(true);
 
@@ -1046,7 +1014,7 @@ mod the_pass_cap_s4_5_step_5 {
     #[test]
     fn r3925000_a_board_that_cannot_settle_stops_at_the_cap_rather_than_returning_a_half_checked_one() {
         let mut state = game("never-settles");
-        state.active = PlayerId::P1;
+        state.active = P1;
 
         // A unit whose Death summons another, each arriving dead: §4.5 step 5 would loop forever, so the loop
         // cap stops it (R3925000), well before the pass cap asserted behind it (STATE_CHECK_PASS_CAP).
@@ -1072,7 +1040,7 @@ mod the_pass_cap_s4_5_step_5 {
         );
         register_scripts(registry);
 
-        let doomed = put_at(&mut state, &endless().id, slot(PlayerId::P1, Row::Units, 1));
+        let doomed = put_at(&mut state, &endless().id, slot(P1, Row::Units, 1));
         live_mut(&mut state, &doomed.id).stats_override = Some(AttackHealth { attack: 0, health: 0 });
 
         let mut sink = Bench::new(&state);
@@ -1082,11 +1050,11 @@ mod the_pass_cap_s4_5_step_5 {
             .iter()
             .filter(|event| matches!(event, GameEvent::LoopCapped { .. }))
             .collect();
-        assert_eq!(capped, vec![&GameEvent::LoopCapped { player: PlayerId::P1 }]);
+        assert_eq!(capped, vec![&GameEvent::LoopCapped { player: P1 }]);
         assert!(sink.events.len() >= RESOLUTION_EVENT_CAP);
         // The capped check collected the last body without its Death: no 0/0 stands.
         assert!(
-            units_on_field_of(&state, PlayerId::P1)
+            units_on_field_of(&state, P1)
                 .iter()
                 .all(|unit| unit.def_id != endless().id),
             "a body still stands"

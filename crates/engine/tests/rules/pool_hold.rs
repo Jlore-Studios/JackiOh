@@ -15,6 +15,7 @@ use jackioh_engine::config::{MarketLot, MarketPool, RollOdds};
 use jackioh_engine::effects::{add_random_from_catalog, cast_random, discover_from_catalog, summon_random};
 use jackioh_engine::marketplace::roll_offers;
 use jackioh_engine::rng::Rng;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::{unit_def, vanilla_deck};
@@ -142,7 +143,7 @@ fn playing(seed: &str, hold: bool) -> GameState {
     });
     let mut state = begin_game(&created).state;
     assert!(!pool_held(), "begin_game puts the hold back");
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         let keep = state.players[player]
             .hand
             .iter()
@@ -162,18 +163,13 @@ fn playing(seed: &str, hold: bool) -> GameState {
 
 fn played(seed: &str, hold: bool, verb: &str) -> GameState {
     let mut state = playing(seed, hold);
-    let card = state::new_instance(
-        &mut state,
-        verb,
-        PlayerId::P1,
-        Zone::Hand { player: PlayerId::P1 },
-    );
+    let card = state::new_instance(&mut state, verb, P1, Zone::Hand { player: P1 });
     state.players.p1.hand.push(card.clone());
     let next = act(
         &state,
         ActionInput {
             body: json_as(json!({ "type": "play", "instanceId": card.id })),
-            player_id: PlayerId::P1,
+            player_id: P1,
         },
     );
     assert!(!pool_held(), "reduce puts the hold back");
@@ -294,7 +290,7 @@ mod r2201001_a_held_game_draws_no_legendary_or_mythic_card {
             let mut rng = Rng::new(&format!("r2201001-roll-{n}"), 0);
             let rolled = with_pool_hold(&held, || roll_weighted(&mut rng, TABLE, 0));
             assert_eq!(rolled, "ph-unit-common", "held roll {n}");
-            let offers = with_pool_hold(&held, || roll_offers(&held, &mut rng, LOTS, PlayerId::P1));
+            let offers = with_pool_hold(&held, || roll_offers(&held, &mut rng, LOTS, P1));
             let ids: Vec<&str> = offers.iter().map(|offer| offer.def_id.as_str()).collect();
             assert_eq!(ids.len(), 2, "held offer {n}: {ids:?}");
             assert!(
@@ -304,7 +300,7 @@ mod r2201001_a_held_game_draws_no_legendary_or_mythic_card {
             );
 
             let rolled = with_pool_hold(&unheld, || roll_weighted(&mut rng, TABLE, 0));
-            let offers = with_pool_hold(&unheld, || roll_offers(&unheld, &mut rng, LOTS, PlayerId::P1));
+            let offers = with_pool_hold(&unheld, || roll_offers(&unheld, &mut rng, LOTS, P1));
             if rolled != "ph-unit-common" || offers.iter().any(|offer| offer.def_id.contains("legendary")) {
                 unheld_rolled += 1;
             }
@@ -332,15 +328,12 @@ mod r2201001_the_hold_is_the_calls_own {
             with_pool_hold(&unheld, || assert!(!pool_held(), "the inner game is unheld"));
             assert!(pool_held(), "the outer hold is put back");
             // A whole unheld reduce inside a held step, as the AI's search runs.
-            let result = reduce(
-                &unheld,
-                &Action::new(ActionBody::EndTurn, PlayerId::P1, "nested-1"),
-            );
+            let result = reduce(&unheld, &Action::new(ActionBody::EndTurn, P1, "nested-1"));
             assert!(result.error.is_none());
             assert!(pool_held(), "the outer hold survives the inner reduce");
         });
         with_pool_hold(&unheld, || {
-            let result = reduce_unpiloted(&held, &Action::new(ActionBody::EndTurn, PlayerId::P1, "nested-2"));
+            let result = reduce_unpiloted(&held, &Action::new(ActionBody::EndTurn, P1, "nested-2"));
             assert!(result.error.is_none());
             assert!(!pool_held(), "and the reverse");
         });

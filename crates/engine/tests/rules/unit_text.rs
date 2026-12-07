@@ -2,8 +2,8 @@
 //! target's current text on its own stats, until it leaves the field. Via `fixtures/card_on_card.rs` (#2273);
 //! the real card's tests repeat the cases.
 
+use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
-use jackioh_engine::wire::PlayerId::P1;
 
 use super::fixtures::card_on_card::{
     LEGEND_PING, LEGEND_RADIANT_PING, apply, at, cheap, copier, destroy, has, immutable_copier, instance,

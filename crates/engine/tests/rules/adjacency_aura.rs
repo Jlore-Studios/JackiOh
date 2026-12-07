@@ -1,6 +1,7 @@
 //! R2197001: an adjacency aura (TG #21 Flame Tongue Totem) on §10.4's layer 5: only a pile's top gives or
 //! gets it (R13), a backrow source reaches only standing Units (R1081000); nothing is stored.
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::{plain, stacker};
@@ -128,11 +129,11 @@ fn stack_on(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstance {
 }
 
 fn p1(row: Row, lane: i32) -> ZoneSlot {
-    slot(PlayerId::P1, row, lane)
+    slot(P1, row, lane)
 }
 
 fn p2(row: Row, lane: i32) -> ZoneSlot {
-    slot(PlayerId::P2, row, lane)
+    slot(P2, row, lane)
 }
 
 mod r2197001_adjacency_aura {

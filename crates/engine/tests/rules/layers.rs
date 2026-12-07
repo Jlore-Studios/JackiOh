@@ -2,6 +2,7 @@
 //! totals: each layer, their order, the keyword set, and that nothing is written back. #46, #14 and #92 get
 //! local defs below; `fixtures/combat.rs` has the rest.
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::{
@@ -385,7 +386,7 @@ fn dormant(state: &GameState, player: PlayerId) -> Vec<String> {
 }
 
 fn p1(row: Row, lane: i32) -> ZoneSlot {
-    slot(PlayerId::P1, row, lane)
+    slot(P1, row, lane)
 }
 
 mod s10_4_stat_layers {
@@ -427,13 +428,13 @@ mod s10_4_stat_layers {
         // R13: a card under a Stack is off the field for all else, but counts here.
         let dormant_one = put_at(&mut state, &felinor().id, p1(Row::Units, 3));
         stack_on(&mut state, &stacker.id, p1(Row::Units, 3));
-        assert!(!units(&state, PlayerId::P1).contains(&dormant_one.id));
-        assert!(dormant(&state, PlayerId::P1).contains(&dormant_one.id));
+        assert!(!units(&state, P1).contains(&dormant_one.id));
+        assert!(dormant(&state, P1).contains(&dormant_one.id));
         let v = view(&state, &fiender.id);
         assert_eq!((v.attack, v.max_health), (10, 14));
 
         // "All *your* Felinors" (§8 #92): not the opponent's.
-        put_at(&mut state, &felinor().id, slot(PlayerId::P2, Row::Units, 1));
+        put_at(&mut state, &felinor().id, slot(P2, Row::Units, 1));
         let v = view(&state, &fiender.id);
         assert_eq!((v.attack, v.max_health), (10, 14));
     }
@@ -632,7 +633,7 @@ mod s10_4_stat_layers {
     fn s10_4_layer_5_an_aura_picks_its_own_side_radiant_suppressive_aura_touches_enemy_units_only() {
         let mut state = board("suppressive-radiant");
         let mine = put_at(&mut state, &big_body.id, p1(Row::Units, 1));
-        let theirs = put_at(&mut state, &big_body.id, slot(PlayerId::P2, Row::Units, 1));
+        let theirs = put_at(&mut state, &big_body.id, slot(P2, Row::Units, 1));
         put_radiant(&mut state, &suppressive_aura().id, p1(Row::Backrow, 1));
 
         let v = view(&state, &mine.id);

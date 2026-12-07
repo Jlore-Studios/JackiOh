@@ -35,12 +35,10 @@ use crate::rules::fixtures::combat_reactions::{POOL, register_e6_fixtures};
 use crate::rules::fixtures::harness::{act_ok, both, new_game, put_at, setup_catalog, slot};
 use crate::rules::fixtures::stinkyscape_verbs::{WARP, register_stinkyscape_verbs};
 
-/// p1's first main phase, past both mulligans: nothing owed, no prompt open.
 fn playing(seed: &str) -> GameState {
     past_mulligans(&new_game(seed, None))
 }
 
-/// `game` begun, both mulligans kept.
 fn past_mulligans(game: &GameState) -> GameState {
     let mut state = begin_game(game).state;
     for player in [P1, P2] {
@@ -57,7 +55,6 @@ fn past_mulligans(game: &GameState) -> GameState {
     state
 }
 
-/// A paused sequence no fixture script's hook resumes.
 fn orphan() -> WorkItem {
     WorkItem {
         id: "w-orphan".to_string(),
@@ -603,7 +600,6 @@ fn i12_a_confirmed_refresh_used_by_an_r1202_substitute_is_clean() {
 
 // I9: what an action announces is what it left (#1719)
 
-/// I9's findings from `start` after one action's `events` left `state`.
 fn wire_findings(start: &GameState, events: &[GameEvent], state: &GameState) -> Vec<String> {
     create_invariant_monitor(start)
         .after(events, state)
@@ -612,7 +608,6 @@ fn wire_findings(start: &GameState, events: &[GameEvent], state: &GameState) -> 
         .collect()
 }
 
-/// `events`, each replaced by `tamper`'s pick, if any.
 fn tampered(events: &[GameEvent], tamper: impl Fn(&GameEvent) -> Option<GameEvent>) -> Vec<GameEvent> {
     events
         .iter()
@@ -620,7 +615,7 @@ fn tampered(events: &[GameEvent], tamper: impl Fn(&GameEvent) -> Option<GameEven
         .collect()
 }
 
-/// p1 ends their first turn: `turnEnded` (p1, 1), `turnStarted` (p2, 2), p2 refreshed to 1/1.
+/// p1 ends their first turn.
 fn ended(seed: &str) -> (GameState, ReduceResult) {
     let start = playing(seed);
     let result = reduce(&start, &Action::new(ActionBody::EndTurn, P1, "i9-end"));
@@ -943,7 +938,6 @@ fn hero_healed(target_id: &str, amount: i32) -> GameEvent {
     }
 }
 
-/// A started game, p1 at 30 and p2 at 20.
 fn health_start(seed: &str) -> GameState {
     let mut start = playing(seed);
     start.players[P1].hero.health = 30;
@@ -1027,13 +1021,11 @@ fn i9_a_hero_s_health_that_moves_without_its_event_or_an_event_without_its_move_
         "I9 silent hero health: p1",
     );
 
-    // A unit's heal moves no hero's tally.
     assert_eq!(
         hero_health_findings(&start, &[hero_healed("fx-1", 4)], &start),
         Vec::<String>::new()
     );
 
-    // One silent move, one finding; the tally then follows the state.
     let mut monitor = create_invariant_monitor(&start);
     let count = |found: Vec<String>| {
         found
@@ -1098,7 +1090,6 @@ fn i16(state: &GameState) -> Vec<String> {
     invariant("I16", create_invariant_monitor(state).after(&[], state))
 }
 
-/// The one finding, naming `id` and each of `cites`.
 fn only(found: &[String], id: &str, cites: &[&str]) {
     assert_eq!(found.len(), 1, "{found:?}");
     for want in std::iter::once(id).chain(cites.iter().copied()) {
@@ -1330,7 +1321,6 @@ fn i17(state: &GameState, events: &[GameEvent]) -> Vec<String> {
     invariant("I17", create_invariant_monitor(state).after(events, state))
 }
 
-/// p1's first main phase, a 2/2 `fx-1` in p1's unit zone 1 with `taken` damage; its id.
 fn hurt(seed: &str, taken: i32) -> (GameState, String) {
     let mut state = playing(seed);
     let unit = put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
@@ -1363,7 +1353,6 @@ fn i17_a_settled_board_with_a_hurt_unit_no_mana_left_and_a_hit_of_1_is_clean() {
     let (mut state, _) = hurt("i17-clean", 1);
     state.players[P1].mana.current = 0;
     assert_eq!(i17(&state, &[damage_event("hero-p2", 1)]), Vec::<String>::new());
-    // A real action's results.
     let (_, result) = ended("i17-clean");
     assert_eq!(i17(&result.state, &result.events), Vec::<String>::new());
 }
@@ -1440,7 +1429,6 @@ fn i17_a_hero_at_0_that_can_lose_is_one_live_hero_and_a_floored_one_is_not() {
         assert_eq!(i17(&state, &[]), Vec::<String>::new());
     }
 
-    // A prompt in `pending`: the hero check waits too.
     let mut prompted = playing("i17-hero");
     prompted.players[P1].hero.health = 0;
     open_prompt(&mut prompted, "i17-hero");
@@ -1479,7 +1467,6 @@ fn i17_a_damage_event_of_0_or_less_is_one_empty_damage() {
     }
 }
 
-/// `hurt`'s unit, unhurt, in Defense Position, with `keyword` if named.
 fn defending(seed: &str, keyword: Option<&str>) -> (GameState, String) {
     let (mut state, id) = hurt(seed, 0);
     let unit = find_instance_mut(&mut state, &id).expect("the unit");
@@ -1536,7 +1523,6 @@ fn i18_board(seed: &str) -> (GameState, String, String) {
     (state, attacker.id, defender.id)
 }
 
-/// A monitor that saw p1 choose `attacker` on `target` on `state`, and the attack's result.
 fn i18_attack(state: &GameState, attacker: &str, target: &str) -> (InvariantMonitor, ReduceResult) {
     let mut monitor = create_invariant_monitor(state);
     let action = ActionBody::Attack {
@@ -1551,7 +1537,6 @@ fn i18_attack(state: &GameState, attacker: &str, target: &str) -> (InvariantMoni
     (monitor, result)
 }
 
-/// `events` with each `damage` into `target` one more.
 fn drifted(events: &[GameEvent], target: &str) -> Vec<GameEvent> {
     tampered(events, |event| match event {
         GameEvent::Damage {
@@ -1777,7 +1762,6 @@ fn r4111000_i18_a_step_that_ran_a_hook_met_a_trap_or_a_redirect_or_ended_the_tur
     assert_eq!(monitor.forecast_judged(), 0);
 }
 
-/// `script` registered for `def_id`, keeping the others.
 fn register_i18_script(def_id: &str, script: Script) {
     let mut scripts = registered_scripts().clone();
     scripts.insert(def_id.to_string(), both(script));
@@ -1933,7 +1917,6 @@ fn r4604010_i18_an_attack_a_lethal_hit_replacement_answers_is_not_judged() {
     );
 }
 
-/// I18 on `attacker` hitting `defender` for one past the forecast: attacks judged, findings.
 fn judged_drift(state: &GameState, attacker: &str, defender: &str) -> (usize, Vec<String>) {
     let (mut monitor, result) = i18_attack(state, attacker, defender);
     let events = drifted(&result.events, defender);
@@ -1944,28 +1927,20 @@ fn judged_drift(state: &GameState, attacker: &str, defender: &str) -> (usize, Ve
 // R5453000: I18 skips an attack when the engine reports an attack hook, replacement or Tribute ran in it, not
 // when one is merely on the field.
 
-/// What p1's 3/3 aims at on `i18_aimed`'s board.
 #[derive(Clone, Copy)]
 enum Aim {
-    /// p2's 5/10, which strikes back and kills it.
     Unit,
-    /// p2's hero, at full health.
     Hero,
     /// p2's hero at 3 health: the 3/3's blow is lethal (§4.4 step 4a).
     LethalHero,
 }
 
-/// Which side's Unit `i18_aimed` gives the script.
 #[derive(Clone, Copy)]
 enum Holder {
-    /// p1's 3/3 (`plain`).
     Attacker,
-    /// p2's 5/10 (`big_body`).
     Defender,
 }
 
-/// `i18_board`, `script` on `holder`'s Unit (registered after `new_game` resets the registry): the state,
-/// attacker, `aim`'s target and holder.
 fn i18_aimed(seed: &str, aim: Aim, holder: Holder, script: Script) -> (GameState, String, String, String) {
     let (mut state, attacker, defender) = i18_board(seed);
     let (def_id, holder_id) = match holder {
@@ -2658,7 +2633,6 @@ mod i19 {
         invariant("I19", monitor.after(events, after))
     }
 
-    /// `i19_in` with the markers' record alone.
     fn i19(before: &GameState, events: &[GameEvent], after: &GameState) -> Vec<String> {
         i19_in(before, events, after, &[])
     }
@@ -2672,26 +2646,22 @@ mod i19 {
         invariant("I19", monitor.after(s.last_events(), s.state()))
     }
 
-    /// The record of `def_id`'s list, run by `id`, over `range` of a fabricated list.
     fn by_card(range: std::ops::Range<usize>, id: &str, def_id: &str) -> RunSpan {
         RunSpan::card(range, RunCard::named(id, def_id))
     }
 
-    /// `def_id` put Dormant at `at`, two turns left: its id.
     fn put_dormant(state: &mut GameState, def_id: &str, at: zones::ZoneSlot) -> String {
         let card = put_at(state, def_id, at);
         find_instance_mut(state, &card.id).expect("the permanent").slumber = Some(Slumber { turns: Some(2) });
         card.id
     }
 
-    /// p1's first main phase, an `fx-21` Dormant in p2's unit zone 1; its id.
     fn dormant_board(seed: &str) -> (GameState, String) {
         let mut state = playing(seed);
         let id = put_dormant(&mut state, "fx-21", slot(P2, Row::Units, 1));
         (state, id)
     }
 
-    /// slumber.rs's board: `active`'s turn, these hands and fields over the Dormant fixtures.
     fn board(active: &str, p1_hand: Value, p1_field: Value, p2_hand: Value, p2_field: Value) -> Scenario {
         register_slumber_fixtures();
         let library = json!([plain.id, plain.id, plain.id, plain.id, plain.id, plain.id]);
@@ -2737,7 +2707,6 @@ mod i19 {
         }))
     }
 
-    /// Each card-changing event kind naming `card`, by wire name.
     fn reaching(card: &CardInstance) -> Vec<(&'static str, GameEvent)> {
         let id = card.id.as_str();
         let zone = serde_json::to_value(&card.zone).expect("a zone serializes");
@@ -2889,7 +2858,6 @@ mod i19 {
             &["I19 reached Dormant", "marked"],
         );
         assert_eq!(i19(&state, &[mark(false)], &state), Vec::<String>::new());
-        // One card, one finding, however often reached.
         let twice = [damage_event(&id, 1), damage_event(&id, 2)];
         only(&i19(&state, &twice, &state), &id, &["I19 reached Dormant"]);
         let hit = [marker("fx-1"), damage_event(&id, 1)];
@@ -2899,7 +2867,6 @@ mod i19 {
     #[test]
     fn i19_a_record_change_with_no_event_is_one_finding_naming_the_field() {
         let (state, id) = dormant_board("i19-record");
-        /// A record field's JSON name and an edit of it alone.
         type RecordEdit = (&'static str, fn(&mut CardInstance));
         let edits: Vec<RecordEdit> = vec![
             ("damage", |card| card.damage = 1),
@@ -3042,7 +3009,6 @@ mod i19 {
             Some(Slumber { turns: Some(1) })
         );
         assert_eq!(i19(&swapped, &counted, &mine), Vec::<String>::new());
-        // A hit inside the swap's list is a reach.
         let mut hit = events.clone();
         hit.push(damage_event(&id, 1));
         only(
@@ -3132,7 +3098,6 @@ mod i19 {
             &["I19 reached Dormant", "bounced"],
         );
 
-        // A Dormant hull grown GIGA: its `starshipFused` follows the bounces.
         let (before, hull) = dormant_board("r5359001-i19-hull");
         let mut after = before.clone();
         find_instance_mut(&mut after, &hull).expect("the hull").giga = Some(true);
@@ -3198,7 +3163,6 @@ mod i19 {
             .collect();
             assert_eq!(i19(&before, &grown, &after), Vec::<String>::new());
         }
-        // Another card's landing hides the `starshipFused`.
         let stray = [
             fused_event("i19-piece", &hull, "fx-21"),
             bounced_event(&other, "fx-2", "p1"),
@@ -3238,13 +3202,11 @@ mod i19 {
             i19(&before, &[grows.clone(), added.clone(), bounce.clone()], &after),
             Vec::<String>::new()
         );
-        // A span ends the window.
         only(
             &i19(&before, &[grows.clone(), marker("fx-1"), bounce.clone()], &after),
             &id,
             &["I19 reached Dormant", "bounced", "in fx-1's run"],
         );
-        // A fuse growing nothing opens none.
         find_instance_mut(&mut after, &kept).expect("the kept card").giga = None;
         only(
             &i19(&before, &[grows, bounce], &after),
@@ -3308,7 +3270,6 @@ mod i19 {
             &id,
             &["I19 reached Dormant", "fused"],
         );
-        // Nor does another ship's `starshipFused` lend it one.
         let elsewhere = [fused(&id), starship_fused("i19-other")];
         only(&i19(&before, &elsewhere, &after), &id, &["fused"]);
     }
@@ -3350,7 +3311,6 @@ mod i19 {
             .chain(exiled.iter().cloned())
             .collect()
         };
-        // The sweep's list, marker to step's end, around the inner Spell's.
         let outer = |events: &[GameEvent]| by_card(1..events.len(), "i19-outer", "stinkyscapeplus-079");
         let resolved = step(&[resolved]);
         assert_eq!(
@@ -3410,7 +3370,6 @@ mod i19 {
         // (R5500000).
         let answered = [by_card(0..events.len(), "i19-slash", "stinkyscapeplus-078")];
         assert_eq!(i19_in(&lane, &events, &slashed, &answered), Vec::<String>::new());
-        // The prompt it answers names no card's list; the record does.
         let mut asked = lane.clone();
         open_prompt(&mut asked, "i19-slash-asked");
         asked.pending.as_mut().expect("a prompt").resume.def_id = "stinkyscapeplus-078".to_string();
@@ -3418,8 +3377,7 @@ mod i19 {
         only(&i19(&lane, &events, &slashed), &middle, &["exiled"]);
     }
 
-    /// p1's first main phase, an `fx-21` Dormant in p2's unit zone 1, its id, and the state and events after
-    /// p1 exiles p2's board (S+ #79's `exile_board`).
+    /// `dormant_board`, then p1 exiles p2's board (S+ #79's `exile_board`).
     fn swept_board(seed: &str) -> (GameState, String, GameState, Vec<GameEvent>) {
         let (before, id) = dormant_board(seed);
         let mut swept = before.clone();
@@ -3437,7 +3395,6 @@ mod i19 {
         let behind: Vec<GameEvent> = std::iter::once(marker("stinkyscapeplus-079"))
             .chain(exiled)
             .collect();
-        // The sweep's own list, as its marker says.
         assert_eq!(i19(&before, &behind, &swept), Vec::<String>::new());
         let other = [by_card(1..behind.len(), "i19-other", "fx-1")];
         only(
@@ -3555,7 +3512,6 @@ mod i19 {
             let hits = [first, damage_event(&id, 1)];
             assert_eq!(i19(&dormant, &hits, &awake), Vec::<String>::new());
         }
-        // An `after` with no `before` judges nothing.
         let mut unprimed = create_invariant_monitor(&dormant);
         assert_eq!(
             invariant("I19", unprimed.after(&[damage_event(&id, 1)], &dormant)),
@@ -3580,7 +3536,6 @@ mod i19 {
         assert!(found[0].starts_with("I14 branch:"), "{}", found[0]);
         assert!(found[0].contains("I19 reached Dormant"), "{}", found[0]);
         assert!(found[0].contains(&id), "{}", found[0]);
-        // The plain reducer's branch reaches nothing.
         let clean: Vec<String> = listed_refused(&state, P1, &[ActionBody::EndTurn], reduce)
             .into_iter()
             .filter(|finding| finding.contains("I19"))
@@ -3723,7 +3678,6 @@ mod i19 {
         );
         assert_eq!(returned.slumber, None, "its status gone with R78's reset");
         assert_eq!(i19(&before, &events, &after), Vec::<String>::new());
-        // Without its `rolledBack` the step reaches both.
         let unmarked: Vec<GameEvent> = events
             .iter()
             .filter(|event| !matches!(event, GameEvent::RolledBack { .. }))
@@ -4015,9 +3969,7 @@ mod i20 {
             &id,
             &["I20 silent card damage", "§4.4", "R78"],
         );
-        // Reported once; the tally then follows the state.
         assert!(invariant("I20", monitor.after(&[], &bumped)).is_empty());
-        // An event with no move is as silent.
         only(
             &i20(&start, &[damage_event(&id, 1)], &start),
             &id,
@@ -4040,7 +3992,6 @@ mod i20 {
         );
         assert_eq!(find_instance(&state, &id).expect("the unit").damage, 0);
         assert!(i20(&start, &events, &state).is_empty());
-        // Healed again at 0 damage: no `healed`, no move.
         let again = state.clone();
         let events = run_effect(
             &mut state,
@@ -4105,7 +4056,6 @@ mod i20 {
         assert!(find_instance(&gone, &id).is_some_and(|c| c.zone.z() != ZoneName::Field));
         let mut monitor = create_invariant_monitor(&start);
         assert!(invariant("I20", monitor.after(&[], &gone)).is_empty());
-        // Back on the field at 0, no event: the old tally of 2 is gone.
         assert!(
             invariant(
                 "I20",
@@ -4209,7 +4159,6 @@ mod i21 {
         invariant("I21", monitor.after(events, after))
     }
 
-    /// `i21_in` with the markers' record alone.
     fn i21(before: &GameState, events: &[GameEvent], after: &GameState) -> Vec<String> {
         i21_in(before, events, after, &[], &[])
     }
@@ -4223,17 +4172,14 @@ mod i21 {
         invariant("I21", monitor.after(s.last_events(), s.state()))
     }
 
-    /// The record of a game step over `range` of a fabricated list.
     fn game(range: std::ops::Range<usize>, step: GameStep) -> RunSpan {
         RunSpan::game(range, step)
     }
 
-    /// The record of `def_id`'s list, run by `id`, over `range` of a fabricated list.
     fn by_card(range: std::ops::Range<usize>, id: &str, def_id: &str) -> RunSpan {
         RunSpan::card(range, RunCard::named(id, def_id))
     }
 
-    /// p1's first main phase, an immune stand-in in p2's unit zone 1: its id.
     fn immune_board(seed: &str) -> (GameState, String) {
         let mut state = playing(seed);
         let id = put_at(&mut state, IMMUNE, slot(P2, Row::Units, 1)).id;
@@ -4253,7 +4199,6 @@ mod i21 {
         marker_of("i21-source", def_id)
     }
 
-    /// The marker of `source_id`'s hook running `def_id`'s text.
     fn marker_of(source_id: &str, def_id: &str) -> GameEvent {
         json_as(json!({
             "type": "hookResolving",
@@ -4311,7 +4256,6 @@ mod i21 {
     #[test]
     fn i21_a_spell_s_change_to_an_immune_field_unit_is_one_finding_per_unit() {
         let (state, id) = immune_board("i21-spell");
-        // A buff and a hit in one Spell's run: one finding, naming Unit, event and Spell.
         let hit = [marker(SPELL), buffed(&id), damage_event(&id, 1)];
         only(
             &i21(&state, &hit, &state),
@@ -4324,7 +4268,6 @@ mod i21 {
                 "R4453000",
             ],
         );
-        // Each other change kind, alone.
         let changes: [(&str, GameEvent); 3] = [
             (
                 "keywordGranted",
@@ -4356,7 +4299,6 @@ mod i21 {
                 &["I21 Spell reached Immune to Spells", kind],
             );
         }
-        // Two immune Units reached are two findings; a plain one is none.
         let mut two = state.clone();
         let other = put_at(&mut two, IMMUNE, slot(P1, Row::Units, 2)).id;
         let plain_id = put_at(&mut two, PLAIN, slot(P2, Row::Units, 3)).id;
@@ -4367,7 +4309,6 @@ mod i21 {
         );
         assert_eq!(found.len(), 2, "{found:?}");
         assert!(found[0].contains(&id) && found[1].contains(&other), "{found:?}");
-        // An `after` with no `before` judges nothing.
         let mut unprimed = create_invariant_monitor(&state);
         assert_eq!(
             invariant("I21", unprimed.after(&hit, &state)),
@@ -4390,10 +4331,8 @@ mod i21 {
                 "{runner}"
             );
         }
-        // A trap fired inside a Spell's run runs its own effects.
         let trapped = [marker(SPELL), trap_fired(), buffed(&id)];
         assert_eq!(i21(&state, &trapped, &state), Vec::<String>::new());
-        // A turn edge ends the Spell's run.
         let ended: GameEvent =
             json_as(json!({ "type": "turnEnded", "player": "p1", "turn": state.turn, "unspentMana": 0 }));
         assert_eq!(
@@ -4407,7 +4346,6 @@ mod i21 {
         only(&i21(&state, &after_spell, &state), &id, &["I21", SPELL]);
     }
 
-    /// freeze.rs's board: `active`'s turn, these hands and fields over the freeze fixtures.
     fn freeze_board(p1_hand: Value, p1_field: Value, p2_field: Value) -> Scenario {
         register_freeze_fixtures();
         let library = json!([plain.id, plain.id, plain.id, plain.id]);
@@ -4477,9 +4415,7 @@ mod i21 {
             .granted_keywords = Vec::new();
         let hit = [marker(SPELL), buffed(&id)];
         assert_eq!(i21(&before, &hit, &after), Vec::<String>::new());
-        // With it kept, the buff is a reach.
         only(&i21(&before, &hit, &before), &id, &["I21", "buffed"]);
-        // Immune only at the step's end is not judged either.
         assert_eq!(i21(&after, &hit, &before), Vec::<String>::new());
     }
 
@@ -4524,7 +4460,6 @@ mod i21 {
         // In the nested play, before its marker, its arrival and unmarked hooks are no Spell's.
         let nested = [marker(SPELL), played.clone(), buffed(&id)];
         assert_eq!(i21(&state, &nested, &state), Vec::<String>::new());
-        // Once it resolves, the Spell's run resumes.
         let resumed = [marker(SPELL), played.clone(), resolved.clone(), buffed(&id)];
         only(&i21(&state, &resumed, &state), &id, &["I21", "buffed", SPELL]);
         // A Unit's run a cast Spell interrupted goes on as the Unit's (a Cast on draw in a start-of-turn
@@ -4666,7 +4601,6 @@ mod i21 {
         }));
         let revealed = [fired, marker_of(&card.id, SPELL), buffed(&id)];
         assert_eq!(i21(&before, &revealed, &before), Vec::<String>::new());
-        // The same Spell face-up is a Spell.
         let mut face_up = set.clone();
         find_instance_mut(&mut face_up, &card.id)
             .expect("the Spell")
@@ -4696,7 +4630,6 @@ mod i21 {
             found[0]
         );
         assert!(found[0].contains(&id), "{}", found[0]);
-        // The plain reducer's branch reaches nothing.
         let clean: Vec<String> = listed_refused(&state, P1, &[ActionBody::EndTurn], reduce)
             .into_iter()
             .filter(|finding| finding.contains("I21"))
@@ -4736,7 +4669,6 @@ mod i21 {
     #[test]
     fn r4508001_a_board_swap_a_rotation_and_a_restore_carry_an_immune_unit_and_i21_allows_it() {
         let (before, id) = immune_board("r4508001");
-        // A Spell's board swap carries it to p1's side, immune.
         let mut swapped = before.clone();
         let mut events = vec![marker(SPELL)];
         events.extend(run_effect(
@@ -4755,7 +4687,6 @@ mod i21 {
             "{events:?}"
         );
         assert_eq!(i21(&before, &events, &swapped), Vec::<String>::new());
-        // A rotation's carry and a restore's bounce, in their windows.
         let rotated: GameEvent = json_as(json!({ "type": "rotated", "direction": "left" }));
         assert_eq!(
             i21(&before, &[marker(SPELL), rotated, control_changed(&id)], &swapped),
@@ -4788,7 +4719,6 @@ mod i21 {
             Zone::Hand { player: P2 }
         );
         assert_eq!(i21(&restored_before, &events, &restored), Vec::<String>::new());
-        // A bare carry, and one after the Spell's next marker, reach.
         only(
             &i21(&before, &[marker(SPELL), control_changed(&id)], &swapped),
             &id,
@@ -4804,7 +4734,6 @@ mod i21 {
             &id,
             &["I21", "controlChanged"],
         );
-        // A restore's window lets no buff through.
         let rolled: GameEvent =
             json_as(json!({ "type": "rolledBack", "player": "p1", "turnsAgo": 0, "sides": ["p2"] }));
         only(
@@ -4840,7 +4769,6 @@ mod i21 {
             "the forced attack happened"
         );
         assert_eq!(found, Vec::<String>::new());
-        // As a forced attack's target, struck and destroyed.
         let (state, id) = immune_board("r4508002");
         let declared: GameEvent = json_as(json!({
             "type": "attackDeclared",
@@ -5214,7 +5142,6 @@ mod i21 {
         );
         assert_eq!(after.radiant_world, Some(true));
         assert_eq!(i21(&before, &events, &after), Vec::<String>::new());
-        // Outside that world the same `radiantSet` is a reach.
         let mut no_world = after.clone();
         no_world.radiant_world = None;
         only(&i21(&before, &events, &no_world), &id, &["I21", "radiantSet"]);
@@ -5369,7 +5296,6 @@ mod i21 {
             ),
             Vec::<String>::new()
         );
-        // With health to spare, the death is the Spell's destroy.
         only(
             &i21(&state, &[marker(SPELL), died(&id, None, 4)], &gone),
             &id,
@@ -5486,7 +5412,6 @@ mod i21 {
             ),
             Vec::<String>::new()
         );
-        // Or it found room and took the Unit.
         let mut taken = state.clone();
         taken.delayed.clear();
         assert_eq!(
@@ -5586,7 +5511,6 @@ mod i21 {
         }));
         let after_death = [trap_fired(), died(&id, None, 4), marker(SPELL), hit.clone()];
         assert_eq!(i21(&state, &after_death, &state), Vec::<String>::new());
-        // With no departure before it, the hit is the Spell's reach.
         only(
             &i21(&state, &[marker(SPELL), hit], &state),
             &id,
@@ -5662,7 +5586,6 @@ mod i21 {
             &id,
             &["I21", "damage", SPELL],
         );
-        // The Spell's own run is still judged inside its play.
         let [played, resolved] = play("i21-source", SPELL);
         let inside = [played, marker(SPELL), buffed(&id), resolved];
         only(&i21(&asked, &inside, &state), &id, &["I21", "buffed", SPELL]);
@@ -5798,7 +5721,6 @@ mod i21 {
         let restored =
             |side: &str| -> Vec<GameEvent> { vec![marker(SPELL), rolled(side), marker(SPELL), exiled(&id)] };
         assert_eq!(i21(&before, &restored("p2"), &banished), Vec::<String>::new());
-        // A restore of the other side leaves it judged.
         only(&i21(&before, &restored("p1"), &banished), &id, &["I21", "exiled"]);
         // One on the field and immune at the step's end is judged by what it holds then (R4508001).
         only(
@@ -6064,8 +5986,6 @@ mod i21 {
     // Spell's list marks is the Spell's though the state check pushes it. Each `fixtures::run_record` card
     // gets past the engine's own immunity check.
 
-    /// p1's main phase with `p1_hand`, 10 mana, no self-ending turn; p2's immune stand-in in unit zone 1, and
-    /// its id.
     fn reach_board(p1_hand: Value) -> (Scenario, String) {
         register_run_record_fixtures();
         let library = json!([plain.id, plain.id, plain.id, plain.id]);
@@ -6183,7 +6103,6 @@ mod i22 {
     use crate::rules::fixtures::mb22 as mb;
     use crate::rules::fixtures::play_pipeline_a::{PA, register_play_a, with_play_a};
 
-    /// p1's first main phase over play pipeline A's fixtures, both at 8 mana, hands empty.
     fn board(seed: &str) -> GameState {
         let mut state = past_mulligans(&with_play_a(new_game(seed, None)));
         for player in [P1, P2] {
@@ -6194,7 +6113,6 @@ mod i22 {
         state
     }
 
-    /// An `fx-1` put at `player`'s unit zone `lane`, with `keyword`.
     fn granted(state: &mut GameState, player: PlayerId, lane: i32, keyword: Keyword) -> CardInstance {
         let card = put_at(state, "fx-1", slot(player, Row::Units, lane));
         let live = find_instance_mut(state, &card.id).expect("the unit");
@@ -6202,7 +6120,6 @@ mod i22 {
         live.clone()
     }
 
-    /// An `fx-21` put Dormant at p2's unit zone `lane`, two turns left.
     fn dormant(state: &mut GameState, lane: i32) -> CardInstance {
         let card = put_at(state, "fx-21", slot(P2, Row::Units, lane));
         let live = find_instance_mut(state, &card.id).expect("the unit");
@@ -6216,12 +6133,10 @@ mod i22 {
         }
     }
 
-    /// One `def_id` in p1's hand.
     fn one(state: &mut GameState, def_id: &str) -> CardInstance {
         in_hand(state, def_id, P1, 1).remove(0)
     }
 
-    /// I22 of one draw for p1 on `state`.
     fn drawn(
         state: &GameState,
         source: Option<&CardInstance>,
@@ -6237,7 +6152,6 @@ mod i22 {
         })
     }
 
-    /// Effects applied as p1's and resolved as a Cry's list: its events.
     fn run(state: &mut GameState, effects: Vec<Effect>) -> Vec<GameEvent> {
         let (mut events, mut rng) = events_and_rng(state);
         {
@@ -6364,7 +6278,6 @@ mod i22 {
         let record = |state: &GameState| {
             record_target_draw(state, Some(&bolt), P1, TargetDrawBy::RandomCast, &[at(&evasive)]);
         };
-        // No record is open: the draw is kept nowhere.
         record(&state);
         assert!(take_target_draws().is_empty());
 
@@ -6373,7 +6286,6 @@ mod i22 {
         record(&state);
         let found = invariant("I22", monitor.after(&[], &state));
         only(&found, &evasive.id, &["I22 unlawful random target", "R4353002"]);
-        // `after` took the record and closed it.
         record(&state);
         assert!(invariant("I22", monitor.after(&[], &state)).is_empty());
     }
@@ -6427,14 +6339,12 @@ mod i22 {
         }
     }
 
-    /// The random `target` draws `effects`, run as p1's, make on `state`.
     fn draws_of(state: &mut GameState, effects: Vec<Effect>) -> Vec<TargetDraw> {
         start_target_draws();
         run(state, effects);
         take_target_draws()
     }
 
-    /// There is a draw, and each of `draws` is `by`'s, from `source_def`, never `barred`, and clean.
     fn all_lawful(draws: &[TargetDraw], by: TargetDrawBy, source_def: &str, barred: &CardInstance) {
         assert!(!draws.is_empty(), "{source_def} drew");
         for draw in draws {
@@ -6509,8 +6419,6 @@ mod i22 {
         }
     }
 
-    /// `board` with `pinger` (a Field Spell whose Activate deals 1 to a declared target) in p1's backrow, a
-    /// bolt and a zapper in hand, and an Evasive and a bare unit on p2's side.
     fn listing_board() -> (GameState, [CardInstance; 5]) {
         let mut state = board("i22-listed");
         register_catalog(activate_catalog(registered_catalog().clone()));
@@ -6527,7 +6435,6 @@ mod i22 {
         (state, [evasive, bare, bolt, zapper, ping])
     }
 
-    /// `card`'s listed action aimed at exactly `[at(bare)]`, retargeted at `evasive`.
     fn retargeted(
         legal: &[ActionBody],
         card: &CardInstance,
@@ -6626,7 +6533,6 @@ mod i23 {
     const TRAP: &str = "stand-in (0) Trap";
     const FIELD_SPELL: &str = "stand-in (0) Field Spell";
 
-    /// I23 of one step from `before` to `after`, as the fuzz reads it.
     fn i23(before: &GameState, events: &[GameEvent], after: &GameState) -> Vec<String> {
         let mut monitor = create_invariant_monitor(before);
         monitor.before(before, before.active, &ActionBody::EndTurn);
@@ -6638,8 +6544,7 @@ mod i23 {
         settled_by(state, None, effect)
     }
 
-    /// `effect` applied as `source`'s under its controller (none: p1's, cardless) and settled as a card's
-    /// (§10.3).
+    /// `effect` applied as `source`'s (none: p1's, cardless), settled as a card's (§10.3).
     fn settled_by(state: &mut GameState, source: Option<&CardInstance>, effect: Effect) -> Vec<GameEvent> {
         let (mut events, mut rng) = events_and_rng(state);
         {
@@ -6665,8 +6570,6 @@ mod i23 {
         id
     }
 
-    /// p1's first main phase with the three Immutable stand-ins: p2's keyword one in unit zone 1,
-    /// Indestructible ones in zone 2 and in hand.
     fn holders(seed: &str) -> (GameState, [String; 3]) {
         let mut state = playing(seed);
         let keyword = put_at(&mut state, KEYWORD, slot(P2, Row::Units, 1)).id;
@@ -6717,7 +6620,6 @@ mod i23 {
 
     type Edit = fn(&mut CardInstance);
 
-    /// An effect on the card an id names.
     type Verb = fn(&str) -> Effect;
 
     fn edited(state: &GameState, id: &str, edit: impl FnOnce(&mut CardInstance)) -> GameState {
@@ -6764,12 +6666,10 @@ mod i23 {
                     id,
                     &["I23 Immutable text changed", kind, "§6.1", "R4353000"],
                 );
-                // Twice in one step, one finding.
                 let twice = [event.clone(), event];
                 assert_eq!(i23(&state, &twice, &state).len(), 1, "{kind} on {id}");
             }
         }
-        // The same changes on a plain card are clean.
         let mut plain_board = state.clone();
         let plain_id = put_at(&mut plain_board, PLAIN, slot(P1, Row::Units, 1)).id;
         assert_eq!(
@@ -6780,7 +6680,6 @@ mod i23 {
             ),
             Vec::<String>::new()
         );
-        // An `after` with no `before` judges nothing.
         let mut unprimed = create_invariant_monitor(&state);
         assert_eq!(
             invariant("I23", unprimed.after(&[degraded(&ids[0], KEYWORD)], &state)),
@@ -6861,7 +6760,6 @@ mod i23 {
             i23(&dormant, &[degraded(&sleeper, KEYWORD)], &dormant),
             Vec::<String>::new()
         );
-        // A face-down Trap's text is dormant; a face-up one is read.
         let mut backrow = playing("r4609000-backrow");
         let trap = put_at(&mut backrow, TRAP, slot(P2, Row::Backrow, 1)).id;
         let field_spell = put_at(&mut backrow, FIELD_SPELL, slot(P2, Row::Backrow, 2)).id;
@@ -7208,7 +7106,6 @@ mod i23 {
         let mut glitched = changed.clone();
         glitched.resets = Some(glitched.resets.unwrap_or(0) + 1);
         assert_eq!(i23(&state, &[], &glitched), Vec::<String>::new());
-        // A reset releases the record, never an event after it.
         let flicker: GameEvent = json_as(json!({
             "type": "flickered", "player": "p2", "instanceId": id, "defId": KEYWORD, "row": "units", "lane": 1,
         }));
@@ -7342,7 +7239,6 @@ mod i23 {
         assert!(found[0].starts_with("I14 branch:"), "{}", found[0]);
         assert!(found[0].contains("I23 Immutable text changed"), "{}", found[0]);
         assert!(found[0].contains(&ids[1]), "{}", found[0]);
-        // The plain reducer's branch changes no Immutable card's text.
         let clean: Vec<String> = listed_refused(&state, P1, &[ActionBody::EndTurn], reduce)
             .into_iter()
             .filter(|finding| finding.contains("I23"))

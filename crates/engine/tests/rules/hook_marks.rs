@@ -1,9 +1,7 @@
-//! R2783000: the `hookResolving` marker before the effects (§10.3) of a card hook's first run (Cry, Death,
-//! turn start or end, Whenever, Activate; fizzles too), and who reads it (§10.8): only a seat that could read
-//! the card as the hook began. It takes no room in R168's floor.
-//!
-//! R5189000: the rest it marks as R2783000's (`onPlayHook`, attack and ally hooks, start-of-game,
-//! enters-hand, a delayed effect at its R62 point), whose markers take no room in the loop cap's count.
+//! R2783000: the `hookResolving` marker before the effects (§10.3) of a card hook's first run, fizzles too,
+//! read only by a seat that could read the card as the hook began (§10.8), outside R168's floor. R5189000:
+//! the other hooks it marks (`onPlayHook`, attack and ally hooks, start-of-game, enters-hand, a delayed
+//! effect at its R62 point), outside the loop cap's count.
 
 use jackioh_engine::effects::move_::bounce_card;
 use jackioh_engine::hook_marks::{mark_cardless_hook, mark_hook};
@@ -16,8 +14,6 @@ use crate::rules::fixtures::harness::{
     act, act_ok, act_with_nonce, both, hand_ids, json_of, new_game, put_at, run_on_sink, slot,
 };
 use crate::rules::fixtures::keywords_783::{board_783, cloaked_unit};
-
-// Fixtures.
 
 fn def(name: &str, index: u32, type_: &str, extra: Value) -> CardDef {
     let mut literal = json!({
@@ -97,7 +93,6 @@ fn pinger() -> CardDef {
 fn hidden() -> CardDef {
     def("hidden", 27840, "Trap", json!({}))
 }
-/// A vanilla body to summon.
 fn body() -> CardDef {
     unit("body", 27841)
 }
@@ -132,8 +127,7 @@ fn charger() -> CardDef {
 fn bulwark() -> CardDef {
     unit("bulwark", 27846)
 }
-/// R5189000: "When one of your Units is attacked" and "After one of your Units attacks", each a hit on
-/// the enemy hero for 1.
+/// R5189000: "When one of your Units is attacked" and "After one of your Units attacks", each a hit.
 fn rallier() -> CardDef {
     def("rallier", 27847, "Field Spell", json!({}))
 }
@@ -153,8 +147,7 @@ fn frenzied() -> CardDef {
 fn opener() -> CardDef {
     def("opener", 27849, "Field Spell", json!({}))
 }
-/// R5189000: an empty start-of-game clause (R151) and a "When this enters your hand" (R925) that hits
-/// the enemy hero for 1.
+/// R5189000: an empty start-of-game clause (R151) and a "When this enters your hand" (R925) hit.
 fn herald() -> CardDef {
     unit("herald", 27850)
 }
@@ -162,8 +155,7 @@ fn herald() -> CardDef {
 fn waiter() -> CardDef {
     unit("waiter", 27851)
 }
-/// R5189000: a Cry that hits the enemy hero at the start of each of its controller's turns, for the rest
-/// of the game (R458).
+/// R5189000: a Cry that hits the enemy hero at each of its controller's turn starts for good (R458).
 fn forever() -> CardDef {
     unit("forever", 27852)
 }
@@ -441,8 +433,6 @@ fn scripts() -> Vec<(String, CardScripts)> {
     ]
 }
 
-// Harness.
-
 /// p1's main phase past the mulligans, with this file's fixtures.
 fn playing(seed: &str) -> GameState {
     let state = new_game(&format!("hook-marks-{seed}"), None);
@@ -500,7 +490,6 @@ fn marker_at(events: &[GameEvent], source_id: &str) -> usize {
         .unwrap_or_else(|| panic!("no marker of {source_id}"))
 }
 
-/// Index of `source_id`'s first hit in `events`.
 fn hit_at(events: &[GameEvent], source_id: &str) -> usize {
     events
         .iter()
@@ -565,8 +554,6 @@ fn public_marker(source_id: &str, def_id: &str) -> GameEvent {
         hidden_from: None,
     }
 }
-
-// The marked hooks.
 
 #[test]
 fn r2783000_a_played_units_cry_is_marked_once_before_its_effects() {
@@ -725,8 +712,6 @@ fn r2783000_an_activate_is_marked() {
     assert!(activated_at < at);
     assert!(at < hit_at(&used.events, &card.id));
 }
-
-// Who reads it.
 
 #[test]
 fn r2783000_a_face_down_traps_hook_reaches_its_controller_alone() {
@@ -1011,7 +996,6 @@ fn died_as_applied(state: &mut GameState, card: &CardInstance, died_as: Option<C
     });
 }
 
-/// The `destroyed` `player` sees of the last action.
 fn seen_destroyed(state: &GameState, player: PlayerId) -> Value {
     json_of(&view_for(state, player).events)
         .as_array()
@@ -1477,8 +1461,7 @@ fn r5189000_a_new_marker_replays_from_a_round_trip_and_takes_no_number() {
     assert_eq!(markers(&live.events).len(), 2);
     assert_eq!(live.events, replayed.events);
     assert_eq!(hash_state(&live.state), hash_state(&replayed.state));
-    // The hooks' hits take their numbers (R68's one counter), and their markers none: the same
-    // attack from a body with no hooks numbers its own events the same.
+    // The hits take numbers (R68's one counter), the markers none: a hookless attacker's number alike.
     let hits = |events: &[GameEvent]| {
         events
             .iter()

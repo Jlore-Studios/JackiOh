@@ -13,6 +13,7 @@ use jackioh_engine::effects::{
     enchant, gain_brittle, give_brittle, grant_keyword_cards, remember, set_number, transform_random,
     translate, upgrade,
 };
+use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
 use super::catalog::vanilla_deck;
@@ -888,7 +889,7 @@ pub fn instance_game(seed: &str, decks: Option<(Vec<String>, Vec<String>)>) -> G
 pub fn instance_main_phase(seed: &str) -> GameState {
     let mut state = instance_game(seed, None);
     state.turn = 5;
-    state.active = PlayerId::P1;
+    state.active = P1;
     state.phase = Phase::Main;
     state
 }
@@ -918,10 +919,7 @@ pub fn instance_deck(player: PlayerId) -> Vec<String> {
     .iter()
     .map(|card| card.id.clone())
     .collect();
-    let filler = vanilla_deck(
-        DECK_SIZE - own.len() as i32,
-        if player == PlayerId::P1 { 1 } else { 21 },
-    );
+    let filler = vanilla_deck(DECK_SIZE - own.len() as i32, if player == P1 { 1 } else { 21 });
     own.extend(filler);
     own
 }

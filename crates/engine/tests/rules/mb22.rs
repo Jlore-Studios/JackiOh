@@ -1,14 +1,7 @@
-//! Meditative batch 22 (issue #538): R1200–R1204 on the `mb22` fixtures.
-//!
-//! - R1200 (ME-RANDOMTARGETS): under a Mayor, declared targets, `target` prompts and attack targets are
-//!   random; hand picks, modes and Tributes stay choices.
-//! - R1201: the Radiant Mayor's Lucky 1 rerolls its controller's draws.
-//! - R1202, R831006 (ME-ATTACKSUMMON): Windfast's substitute, a random Unit from hand, attacks; the base face
-//!   bounces it after.
-//! - R1203 (ME-ATTACKSUMMON): Windfurious Prime's joiners attack first.
-//! - R1204 (ME-LETHALGUARD): §4.4 step 4a opens for Units; `redirect: "self"` sends the hit to the guard
-//!   through its Armor, each guard catching a hit once.
-//! - R4188001: the forecast carries no attack whose target a Mayor draws.
+//! Meditative batch 22 (issue #538) on the `mb22` fixtures: R1200 (ME-RANDOMTARGETS), a Mayor's targets
+//! drawn but hand picks, modes and Tributes chosen; R1201, Lucky rerolls; R1202, R831006 (ME-ATTACKSUMMON),
+//! Windfast's substitute; R1203 (ME-ATTACKSUMMON), joiners first; R1204 (ME-LETHALGUARD), §4.4 step 4a's
+//! guard; R4188001, no forecast of a drawn target.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -262,8 +255,7 @@ fn r1200_choices_return_once_the_mayor_leaves() {
 
 #[test]
 fn r1200_r1044_a_face_down_play_under_a_mayor_draws_no_target() {
-    // An aura Cloaks p1's Spells as Paranoia's does (R1044): a face-down play declares nothing for the Mayor
-    // to draw; every offered one is accepted.
+    // An aura Cloaks p1's Spells (R1044): a face-down play declares nothing for the Mayor to draw.
     use super::fixtures::keywords_783::{cloak_spells, register_keywords_783};
     let mut state = playing("mb22-face-down");
     register_keywords_783();
@@ -346,7 +338,6 @@ fn r1200_r348_a_legal_x_still_draws_under_a_mayor() {
         let hunter = in_hand(&mut state, &nono_x.id, P1, 1).remove(0);
         state.players.p1.mana.current = 4;
 
-        // Cost 2 ≤ mana 4.
         let result = act_result(
             &state,
             json!({ "type": "play", "instanceId": hunter.id, "playerId": "p1", "x": 2 }),
@@ -370,8 +361,7 @@ fn r1200_r348_a_legal_x_still_draws_under_a_mayor() {
 
 // R1201: Lucky rolls its controller's draws again
 
-/// One Bolt under a Mayor (Radiant: Lucky 1): the rng draws taken, and whether it hit the caster's enemy
-/// side.
+/// One Bolt under a Mayor: the rng draws taken, and whether it hit the caster's enemy side.
 fn bolt_under_mayor(seed: &str, radiant: bool, caster: PlayerId) -> (u32, bool) {
     bolt_under_mayor_with(seed, radiant, caster, 0)
 }
@@ -413,8 +403,8 @@ fn bolt_under_mayor_with(seed: &str, radiant: bool, caster: PlayerId, unlucky: i
 
 #[test]
 fn r1201_lucky_keeps_the_aimed_side_the_opponent_rolls_once() {
-    // Four targets, two a side; both games share a first roll, and Lucky 1's second is kept only when it
-    // lands on the enemy side where the first did not: never worse, better over seeds.
+    // Four targets, two a side: Lucky 1's second roll is kept only when it lands on the enemy side and the
+    // first did not.
     let (mut plain_hits, mut lucky_hits) = (0, 0);
     for n in 0..40 {
         let seed = format!("mb22-lucky-{n}");
@@ -493,9 +483,8 @@ fn r5414000_a_mayors_net_luck_is_its_lucky_less_its_unlucky_with_no_floor() {
 
 #[test]
 fn r5414000_an_unlucky_mayor_draws_worst_of_and_the_opponent_rolls_once() {
-    // R1201's Bolt under a base Mayor with a Nerf's Unlucky 1: the draw rerolls, keeping the later roll
-    // unless the first has more enemy-side picks: never better, worse over seeds. Radiant Lucky 1 and Unlucky
-    // 1 net one roll; the opponent's rolls once (R1201).
+    // R1201's Bolt under a Nerf's Unlucky 1 keeps the later roll unless the first has more enemy-side
+    // picks. Radiant Lucky 1 and Unlucky 1 net one roll; the opponent's rolls once (R1201).
     let (mut plain_hits, mut unlucky_hits) = (0, 0);
     for n in 0..40 {
         let seed = format!("mb22-unlucky-{n}");
@@ -698,8 +687,7 @@ fn r1202_windfury_summons_twice_and_the_invariant_monitor_is_clean() {
     assert!(state.players[P1].hand.iter().any(|card| card.id == offered.id));
 }
 
-/// R5646000, R1202: the substitute's declaration is its declarer's, so the run record holds Windfast's
-/// allowance, judged before the substitute arrives, and none of the substitute's.
+/// R5646000, R1202: the run record holds Windfast's allowance, judged before its substitute arrives.
 #[test]
 fn r5646000_r1202_a_windfast_substitute_s_attack_records_windfast_s_allowance() {
     let mut state = playing("mb22-fury");
@@ -735,8 +723,8 @@ fn r5646000_r1202_a_windfast_substitute_s_attack_records_windfast_s_allowance() 
 
 #[test]
 fn r1202_a_substitute_barred_from_its_lane_spends_with_no_declaration_and_the_monitor_is_clean() {
-    // Fuzz seed 2550 (#1216), a lane-locked target for its Flying one: the declarer attacks from the target's
-    // lane, the substitute lands elsewhere (leftmost open), the exertion stays spent, undeclared (R44, R220).
+    // Fuzz seed 2550 (#1216): the declarer attacks from the lane-locked target's lane, the substitute lands
+    // leftmost open, the exertion stays spent, undeclared (R44, R220).
     let mut state = playing("mb22-fizzle");
     let windfast = in_hand(&mut state, &fx::windfast.id, P1, 1).remove(0);
     let offered = in_hand(&mut state, &fx::ally.id, P1, 1).remove(0);
@@ -805,8 +793,8 @@ fn summoned_and_bounced(events: &[GameEvent], id: &str) -> (Option<i32>, usize) 
 
 #[test]
 fn r1202_a_forced_substitute_barred_from_its_lane_declares_nothing_and_goes_home() {
-    // R1849005, E35: Windfast in the lure's lane may be forced at it, but its substitute lands in lane 1
-    // (leftmost open), out of reach: no attack, home it goes.
+    // R1849005, E35: Windfast in the lure's lane may be forced at it, but its substitute lands in lane 1, out
+    // of reach: no attack, home it goes.
     let mut state = playing("mb22-forced-lane");
     state = act(&state, end_turn(P1));
     clear_hands(&mut state);
@@ -815,7 +803,6 @@ fn r1202_a_forced_substitute_barred_from_its_lane_declares_nothing_and_goes_home
     let offered = in_hand(&mut state, &fx::ally.id, P2, 1).remove(0);
 
     let mut monitor = create_invariant_monitor(&state);
-    // Only I3's `put` cards, as above.
     let found: Vec<String> = monitor
         .before(&state, P2, &json_as(end_turn(P2)))
         .into_iter()
@@ -1013,7 +1000,6 @@ fn r1203_fewer_zones_fewer_joiners_no_pool_no_draw() {
     assert_eq!(declared.len(), 2, "the Prime, then its one joiner: {declared:?}");
     assert!(!declared[0].2 && declared[1].2, "the joiner's attack is forced");
 
-    // The deck alone is a pool too.
     let mut state = playing("mb22-deck");
     let prime = put_at(&mut state, &fx::prime.id, slot(P1, Row::Units, 1));
     clear_hands(&mut state);

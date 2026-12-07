@@ -6,6 +6,7 @@
 
 use jackioh_engine::effects::{damage, sacrifice};
 use jackioh_engine::play_choices::equip_onto_at;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
@@ -325,7 +326,7 @@ fn refused(
         play["targets"] = targets;
     }
     let play: PlayAction = json_as(play);
-    why_choices_refused(state, PlayerId::P1, card, &play)
+    why_choices_refused(state, P1, card, &play)
         .err()
         .map(|error| error.message)
 }
@@ -361,21 +362,21 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
     fn section_6_3_refuses_a_play_whose_tributes_fall_short_of_its_tribute_x_and_refuses_a_board_that_cannot_pay()
      {
         let mut state = playing("tribute-short");
-        let card = hand_card(&mut state, &tribute_two().id, PlayerId::P1);
+        let card = hand_card(&mut state, &tribute_two().id, P1);
         assert_eq!(tribute_cost_of(&state, &card), 2);
 
         // An empty board cannot pay Tribute 2: refused outright (§10.5 step 1).
         assert!(says(&refused(&state, &card, 3, &[], None), "needs Tribute 2"));
 
         // One body pays 1 of 2: unpayable, whatever the play names.
-        let one = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
+        let one = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         assert!(says(&refused(&state, &card, 3, &[], None), "needs Tribute 2"));
         assert!(says(
             &refused(&state, &card, 3, &[&one.id], None),
             "needs Tribute 2"
         ));
 
-        let two = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 2));
+        let two = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         assert_eq!(refused(&state, &card, 3, &[&one.id, &two.id], None), None);
         assert!(says(
             &refused(&state, &card, 3, &[&one.id], None),
@@ -387,20 +388,20 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
             "same unit twice"
         ));
         // Exact cost: a third unit is not "sacrifice X of your units".
-        let three = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 4));
+        let three = put_at(&mut state, &plain.id, slot(P1, Row::Units, 4));
         assert!(says(
             &refused(&state, &card, 3, &[&one.id, &two.id, &three.id], None),
             "tributes 2, no more"
         ));
         // Not the chooser's unit, not theirs to tribute.
-        let theirs = put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
+        let theirs = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         assert!(says(
             &refused(&state, &card, 3, &[&one.id, &theirs.id], None),
             "cannot be tributed"
         ));
 
         // No Tribute cost, no tributes (R90's "declared nothing" reading).
-        let free = hand_card(&mut state, &death_pinger().id, PlayerId::P1);
+        let free = hand_card(&mut state, &death_pinger().id, P1);
         assert_eq!(tribute_cost_of(&state, &free), 0);
         assert!(says(
             &refused(&state, &free, 5, &[&one.id], None),
@@ -411,8 +412,8 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
     #[test]
     fn r386_a_unit_that_declares_its_worth_is_worth_what_a_degrade_or_an_upgrade_left_it() {
         let mut state = playing("worth-tuned");
-        let base = put_at(&mut state, &worthy().id, slot(PlayerId::P1, Row::Units, 1));
-        let shining = put_at(&mut state, &worthy().id, slot(PlayerId::P1, Row::Units, 2));
+        let base = put_at(&mut state, &worthy().id, slot(P1, Row::Units, 1));
+        let shining = put_at(&mut state, &worthy().id, slot(P1, Row::Units, 2));
         find_instance_mut(&mut state, &shining.id)
             .expect("shining")
             .radiant = true;
@@ -432,13 +433,13 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
     #[test]
     fn section_3_2_a_sheep_token_counts_2_toward_a_tribute_cost_so_one_sheep_alone_pays_tribute_2() {
         let mut state = playing("sheep-counts-two");
-        let woolly = put_at(&mut state, &sheep().id, slot(PlayerId::P1, Row::Units, 1));
-        let ordinary = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 2));
+        let woolly = put_at(&mut state, &sheep().id, slot(P1, Row::Units, 1));
+        let ordinary = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
 
         assert_eq!(tribute_value_of(&state, &woolly), 2);
         assert_eq!(tribute_value_of(&state, &ordinary), 1);
 
-        let card = hand_card(&mut state, &tribute_two().id, PlayerId::P1);
+        let card = hand_card(&mut state, &tribute_two().id, P1);
 
         // One Sheep pays; Sheep plus body overpays; a plain body underpays.
         assert_eq!(refused(&state, &card, 3, &[&woolly.id], None), None);
@@ -451,17 +452,14 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
             "tributes 2, no more"
         ));
 
-        let sets = legal_tribute_sets(&state, PlayerId::P1, &card);
+        let sets = legal_tribute_sets(&state, P1, &card);
         assert!(sets.contains(&vec![woolly.id.clone()]));
         assert!(!sets.contains(&vec![ordinary.id.clone()]));
-        let third = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 4));
-        assert!(
-            legal_tribute_sets(&state, PlayerId::P1, &card)
-                .contains(&vec![ordinary.id.clone(), third.id.clone()])
-        );
+        let third = put_at(&mut state, &plain.id, slot(P1, Row::Units, 4));
+        assert!(legal_tribute_sets(&state, P1, &card).contains(&vec![ordinary.id.clone(), third.id.clone()]));
 
         // Tribute 1 takes the Sheep too: 2 is "at least 1", nothing smaller exists (§3.2).
-        let cheap = hand_card(&mut state, &tribute_one().id, PlayerId::P1);
+        let cheap = hand_card(&mut state, &tribute_one().id, P1);
         assert_eq!(refused(&state, &cheap, 5, &[&woolly.id], None), None);
     }
 
@@ -470,7 +468,7 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
         // §6.3: Tribute pays by Sacrifice, which "counts as a death": the counter, `destroyed` and the Death
         // trigger (R78).
         let mut direct = playing("tribute-sacrifice-primitive");
-        let doomed = put_at(&mut direct, &death_pinger().id, slot(PlayerId::P1, Row::Units, 1));
+        let doomed = put_at(&mut direct, &death_pinger().id, slot(P1, Row::Units, 1));
         let before = direct.counters.destroyed;
         let events = {
             let mut sink = sink_for(&mut direct);
@@ -478,7 +476,7 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
                 &mut sink,
                 None,
                 HookOptions {
-                    controller: Some(PlayerId::P1),
+                    controller: Some(P1),
                     targets: Some(vec![Selection::Instance {
                         instance_id: doomed.id.clone(),
                     }]),
@@ -509,14 +507,14 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
 
         // The play pays alike: sacrificed at §10.5 step 2, unmarked (§6.3 Destroy vs Sacrifice).
         let mut state = playing("tribute-sacrifice-play");
-        let food = put_at(&mut state, &death_pinger().id, slot(PlayerId::P1, Row::Units, 1));
-        let card = hand_card(&mut state, &tribute_one().id, PlayerId::P1);
+        let food = put_at(&mut state, &death_pinger().id, slot(P1, Row::Units, 1));
+        let card = hand_card(&mut state, &tribute_one().id, P1);
         let played = act_result(
             &state,
             json!({ "type": "play", "instanceId": card.id, "playerId": "p1", "zone": { "row": "units", "lane": 2 }, "tributes": [food.id] }),
         );
         assert_eq!(played.error, None);
-        assert_eq!(unit_ids(&played.state, PlayerId::P1), vec![card.id.clone()]);
+        assert_eq!(unit_ids(&played.state, P1), vec![card.id.clone()]);
         assert!(
             played
                 .state
@@ -550,16 +548,16 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
     #[test]
     fn r81_carries_the_tribute_choice_in_the_play_actions_tributes_and_never_opens_a_prompt_for_it() {
         let mut state = playing("tribute-travels");
-        let a = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
-        let b = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 2));
-        let card = hand_card(&mut state, &tribute_two().id, PlayerId::P1);
+        let a = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let b = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let card = hand_card(&mut state, &tribute_two().id, P1);
 
         assert_eq!(
-            legal_tribute_sets(&state, PlayerId::P1, &card),
+            legal_tribute_sets(&state, P1, &card),
             vec![vec![a.id.clone(), b.id.clone()]]
         );
 
-        let plays: Vec<ActionBody> = plays_in(&state, PlayerId::P1, &card.id);
+        let plays: Vec<ActionBody> = plays_in(&state, P1, &card.id);
         assert!(!plays.is_empty());
         for play in &plays {
             let ActionBody::Play { tributes, .. } = play else {
@@ -567,7 +565,7 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
             };
             assert_eq!(tributes.as_ref(), Some(&vec![a.id.clone(), b.id.clone()]));
             let as_play: PlayAction = json_as(serde_json::to_value(play).expect("a play serializes"));
-            assert!(why_choices_refused(&state, PlayerId::P1, &card, &as_play).is_ok());
+            assert!(why_choices_refused(&state, P1, &card, &as_play).is_ok());
         }
 
         // §10.6: "No Core card opens an `x`, `embiggen`, `zone`, `tribute` or `direction` prompt".
@@ -583,16 +581,16 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
                 .iter()
                 .any(|event| event.event_type() == GameEventType::PromptOpened)
         );
-        assert_eq!(unit_ids(&played.state, PlayerId::P1), vec![card.id.clone()]);
+        assert_eq!(unit_ids(&played.state, P1), vec![card.id.clone()]);
     }
 
     #[test]
     fn r41_section_6_3_treats_a_tribute_a_cards_script_writes_as_an_ordinary_sacrifice_where_the_sheeps_2_never_applies()
      {
         let mut state = playing("script-tribute");
-        let woolly = put_at(&mut state, &sheep().id, slot(PlayerId::P1, Row::Units, 1));
-        let backrow = put_at(&mut state, &field_card().id, slot(PlayerId::P1, Row::Backrow, 1));
-        let card = hand_card(&mut state, &cube().id, PlayerId::P1);
+        let woolly = put_at(&mut state, &sheep().id, slot(P1, Row::Units, 1));
+        let backrow = put_at(&mut state, &field_card().id, slot(P1, Row::Backrow, 1));
+        let card = hand_card(&mut state, &cube().id, P1);
 
         // #22 has no Tribute cost: its text names its sacrifice, so the play takes a target, not `tributes`.
         assert_eq!(tribute_cost_of(&state, &card), 0);
@@ -608,9 +606,9 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
         ));
 
         // R41: the script reaches any other permanent of yours, backrow too; Tribute X is "X of your units".
-        let rock = hand_card(&mut state, &tribute_one().id, PlayerId::P1);
+        let rock = hand_card(&mut state, &tribute_one().id, P1);
         assert_eq!(
-            legal_tribute_units(&state, PlayerId::P1, &rock)
+            legal_tribute_units(&state, P1, &rock)
                 .iter()
                 .map(|unit| unit.id.clone())
                 .collect::<Vec<_>>(),
@@ -632,9 +630,9 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
 
         // On the Sheep it takes one permanent: 2 is a Tribute value only (§6.3).
         let mut on_sheep = playing("script-tribute-sheep");
-        let woolly2 = put_at(&mut on_sheep, &sheep().id, slot(PlayerId::P1, Row::Units, 1));
-        let other = put_at(&mut on_sheep, &plain.id, slot(PlayerId::P1, Row::Units, 2));
-        let cube2 = hand_card(&mut on_sheep, &cube().id, PlayerId::P1);
+        let woolly2 = put_at(&mut on_sheep, &sheep().id, slot(P1, Row::Units, 1));
+        let other = put_at(&mut on_sheep, &plain.id, slot(P1, Row::Units, 2));
+        let cube2 = hand_card(&mut on_sheep, &cube().id, P1);
         let eaten = act_result(
             &on_sheep,
             json!({
@@ -658,7 +656,7 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
                 .any(|held| held.id == woolly2.id)
         );
         assert_eq!(
-            unit_ids(&eaten.state, PlayerId::P1),
+            unit_ids(&eaten.state, P1),
             vec![other.id.clone(), cube2.id.clone()]
         );
     }
@@ -666,14 +664,14 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
     #[test]
     fn section_8_55_counts_both_sides_for_a_tribute_that_may_pick_enemy_units_where_a_sheep_is_still_2() {
         let mut state = playing("lava-golem");
-        let mine = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
-        let their_sheep = put_at(&mut state, &sheep().id, slot(PlayerId::P2, Row::Units, 1));
-        let their_body = put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 2));
-        let card = hand_card(&mut state, &lava_golem().id, PlayerId::P1);
+        let mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let their_sheep = put_at(&mut state, &sheep().id, slot(P2, Row::Units, 1));
+        let their_body = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
+        let card = hand_card(&mut state, &lava_golem().id, P1);
         assert_eq!(tribute_cost_of(&state, &card), 3);
 
         // #55 counts both sides' units, the enemy Sheep worth 2 there too.
-        let offered: Vec<String> = legal_tribute_units(&state, PlayerId::P1, &card)
+        let offered: Vec<String> = legal_tribute_units(&state, P1, &card)
             .iter()
             .map(|unit| unit.id.clone())
             .collect();
@@ -695,14 +693,13 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
             None
         ); // 2 + 1 = 3, all enemy
         assert!(
-            legal_tribute_sets(&state, PlayerId::P1, &card)
-                .contains(&vec![mine.id.clone(), their_sheep.id.clone()])
+            legal_tribute_sets(&state, P1, &card).contains(&vec![mine.id.clone(), their_sheep.id.clone()])
         );
 
         // Other Tribute cards stay on their own side (§6.3: "X of *your* units").
-        let ordinary = hand_card(&mut state, &tribute_two().id, PlayerId::P1);
+        let ordinary = hand_card(&mut state, &tribute_two().id, P1);
         assert_eq!(
-            legal_tribute_units(&state, PlayerId::P1, &ordinary)
+            legal_tribute_units(&state, P1, &ordinary)
                 .iter()
                 .map(|unit| unit.id.clone())
                 .collect::<Vec<_>>(),
@@ -718,10 +715,10 @@ mod r360_a_tribute_that_takes_an_opposing_unit_summons_55s_base_face_for_the_opp
     fn r360_lands_it_in_the_opponents_zone_in_the_lane_the_play_named_under_their_control_still_the_players_play_and_card()
      {
         let mut state = playing("hand-over-same-lane");
-        let mine = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
-        let mine2 = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 2));
-        let theirs = put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
-        let card = hand_card(&mut state, &hand_over_golem().id, PlayerId::P1);
+        let mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let mine2 = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let theirs = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let card = hand_card(&mut state, &hand_over_golem().id, P1);
 
         let result = act_result(
             &state,
@@ -737,8 +734,8 @@ mod r360_a_tribute_that_takes_an_opposing_unit_summons_55s_base_face_for_the_opp
         let after = &result.state;
         let golem = top(&after.players.p2.units[2]);
         assert_eq!(golem.map(|unit| unit.id.clone()), Some(card.id.clone()));
-        assert_eq!(golem.map(|unit| unit.controller), Some(PlayerId::P2));
-        assert_eq!(golem.map(|unit| unit.owner), Some(PlayerId::P1));
+        assert_eq!(golem.map(|unit| unit.controller), Some(P2));
+        assert_eq!(golem.map(|unit| unit.owner), Some(P1));
         assert!(after.players.p1.units[2].is_none());
         // p1's play (p2's Sheepish answers it), landing on p2's side.
         assert!(matches_object(
@@ -754,11 +751,11 @@ mod r360_a_tribute_that_takes_an_opposing_unit_summons_55s_base_face_for_the_opp
     #[test]
     fn r360_r15_takes_the_opponents_leftmost_open_zone_when_that_lane_is_taken_there() {
         let mut state = playing("hand-over-leftmost");
-        let mine = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
-        let theirs = put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
-        let theirs2 = put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 2));
-        put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 4));
-        let card = hand_card(&mut state, &hand_over_golem().id, PlayerId::P1);
+        let mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let theirs = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let theirs2 = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 4));
+        let card = hand_card(&mut state, &hand_over_golem().id, P1);
 
         let after = act(
             &state,
@@ -777,7 +774,7 @@ mod r360_a_tribute_that_takes_an_opposing_unit_summons_55s_base_face_for_the_opp
         );
         assert_eq!(
             top(&after.players.p2.units[0]).map(|unit| unit.controller),
-            Some(PlayerId::P2)
+            Some(P2)
         );
     }
 
@@ -786,10 +783,10 @@ mod r360_a_tribute_that_takes_an_opposing_unit_summons_55s_base_face_for_the_opp
         let mut state = playing("hand-over-own");
         let own: Vec<CardInstance> = [1, 2, 4]
             .into_iter()
-            .map(|lane| put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, lane)))
+            .map(|lane| put_at(&mut state, &plain.id, slot(P1, Row::Units, lane)))
             .collect();
-        put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 3));
-        let card = hand_card(&mut state, &hand_over_golem().id, PlayerId::P1);
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
+        let card = hand_card(&mut state, &hand_over_golem().id, P1);
 
         let after = act(
             &state,
@@ -807,7 +804,7 @@ mod r360_a_tribute_that_takes_an_opposing_unit_summons_55s_base_face_for_the_opp
         );
         assert_eq!(
             top(&after.players.p1.units[2]).map(|unit| unit.controller),
-            Some(PlayerId::P1)
+            Some(P1)
         );
     }
 
@@ -816,9 +813,9 @@ mod r360_a_tribute_that_takes_an_opposing_unit_summons_55s_base_face_for_the_opp
         let mut state = playing("hand-over-radiant");
         let theirs: Vec<CardInstance> = [1, 2, 3]
             .into_iter()
-            .map(|lane| put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, lane)))
+            .map(|lane| put_at(&mut state, &plain.id, slot(P2, Row::Units, lane)))
             .collect();
-        let card = hand_card(&mut state, &hand_over_golem().id, PlayerId::P1);
+        let card = hand_card(&mut state, &hand_over_golem().id, P1);
         find_instance_mut(&mut state, &card.id)
             .expect("the golem")
             .radiant = true;
@@ -843,14 +840,14 @@ mod r360_a_tribute_that_takes_an_opposing_unit_summons_55s_base_face_for_the_opp
     #[test]
     fn r360_stays_with_the_player_when_the_opponents_row_has_no_open_zone_once_the_tribute_is_paid() {
         let mut state = playing("hand-over-full");
-        let mine = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
-        let mine2 = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 2));
+        let mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let mine2 = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         // p2's row is full; their tributed unit returns by Reborn to its zone.
-        let phoenix = put_at(&mut state, &reborn_body().id, slot(PlayerId::P2, Row::Units, 1));
+        let phoenix = put_at(&mut state, &reborn_body().id, slot(P2, Row::Units, 1));
         for lane in [2, 3, 4, 5] {
-            put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, lane));
+            put_at(&mut state, &plain.id, slot(P2, Row::Units, lane));
         }
-        let card = hand_card(&mut state, &hand_over_golem().id, PlayerId::P1);
+        let card = hand_card(&mut state, &hand_over_golem().id, P1);
 
         let after = act(
             &state,
@@ -872,7 +869,7 @@ mod r360_a_tribute_that_takes_an_opposing_unit_summons_55s_base_face_for_the_opp
         );
         assert_eq!(
             top(&after.players.p1.units[2]).map(|unit| unit.controller),
-            Some(PlayerId::P1)
+            Some(P1)
         );
     }
 }
@@ -883,10 +880,10 @@ mod r4834000_an_equip_play_whose_card_is_handed_to_the_opponent_fuses_nothing {
     /// A lender in p1's zone 1, two plain p1 Units by it (the Tribute's picks), #55's base face in hand.
     fn lending(seed: &str) -> (GameState, CardInstance, [CardInstance; 2], CardInstance) {
         let mut state = playing(seed);
-        let host = put_at(&mut state, &lender().id, slot(PlayerId::P1, Row::Units, 1));
-        let mine2 = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 2));
-        let mine3 = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 3));
-        let card = hand_card(&mut state, &hand_over_golem().id, PlayerId::P1);
+        let host = put_at(&mut state, &lender().id, slot(P1, Row::Units, 1));
+        let mine2 = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let mine3 = put_at(&mut state, &plain.id, slot(P1, Row::Units, 3));
+        let card = hand_card(&mut state, &hand_over_golem().id, P1);
         (state, host, [mine2, mine3], card)
     }
 
@@ -905,16 +902,14 @@ mod r4834000_an_equip_play_whose_card_is_handed_to_the_opponent_fuses_nothing {
     #[test]
     fn r4834000_the_card_lands_on_the_opponents_side_and_its_host_is_left_unfused_and_still_lends() {
         let (mut state, host, [mine2, mine3], card) = lending("equip-hand-over");
-        let theirs = put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
+        let theirs = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         // Listed, as R360 and R1869000 allow.
         assert!(
-            plays_in(&state, PlayerId::P1, &card.id)
-                .iter()
-                .any(|play| matches!(
-                    play,
-                    ActionBody::Play { zone: Some(zone), equip: Some(true), tributes: Some(paid), .. }
-                        if zone.row == Row::Units && zone.lane == 1 && paid.contains(&theirs.id)
-                )),
+            plays_in(&state, P1, &card.id).iter().any(|play| matches!(
+                play,
+                ActionBody::Play { zone: Some(zone), equip: Some(true), tributes: Some(paid), .. }
+                    if zone.row == Row::Units && zone.lane == 1 && paid.contains(&theirs.id)
+            )),
             "an Equip play onto the lender paid with the opposing unit is listed"
         );
 
@@ -923,7 +918,7 @@ mod r4834000_an_equip_play_whose_card_is_handed_to_the_opponent_fuses_nothing {
         let after = &result.state;
         let golem = top(&after.players.p2.units[0]);
         assert_eq!(golem.map(|unit| unit.id.clone()), Some(card.id.clone()));
-        assert_eq!(golem.map(|unit| unit.controller), Some(PlayerId::P2));
+        assert_eq!(golem.map(|unit| unit.controller), Some(P2));
         let pile = after.players.p1.units[0].as_ref().expect("the lender's pile");
         assert_eq!(pile.len(), 1, "nothing stands on the lender");
         assert_eq!(pile[0].id, host.id);
@@ -935,15 +930,9 @@ mod r4834000_an_equip_play_whose_card_is_handed_to_the_opponent_fuses_nothing {
         ));
         // Unchanged, the lender still takes a plain Unit's Equip play (R1869000).
         let mut next = after.clone();
-        let another = hand_card(&mut next, &plain.id, PlayerId::P1);
+        let another = hand_card(&mut next, &plain.id, P1);
         assert_eq!(
-            equip_onto_at(
-                &next,
-                PlayerId::P1,
-                &another,
-                &slot(PlayerId::P1, Row::Units, 1),
-                &[]
-            ),
+            equip_onto_at(&next, P1, &another, &slot(P1, Row::Units, 1), &[]),
             Some(host.id.clone())
         );
     }
@@ -952,9 +941,9 @@ mod r4834000_an_equip_play_whose_card_is_handed_to_the_opponent_fuses_nothing {
     fn r4834000_with_no_open_zone_on_the_opponents_side_it_lands_on_its_host_as_the_play_named_and_fuses() {
         let (mut state, host, [mine2, mine3], card) = lending("equip-hand-over-full");
         // p2's row is full; their tributed unit returns by Reborn to its zone.
-        let phoenix = put_at(&mut state, &reborn_body().id, slot(PlayerId::P2, Row::Units, 1));
+        let phoenix = put_at(&mut state, &reborn_body().id, slot(P2, Row::Units, 1));
         for lane in [2, 3, 4, 5] {
-            put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, lane));
+            put_at(&mut state, &plain.id, slot(P2, Row::Units, lane));
         }
 
         let result = act_result(&state, equip_play(&card, &[&mine2.id, &mine3.id, &phoenix.id]));
@@ -967,7 +956,7 @@ mod r4834000_an_equip_play_whose_card_is_handed_to_the_opponent_fuses_nothing {
         );
         let kept = top(&after.players.p1.units[0]);
         assert_eq!(kept.map(|unit| unit.id.clone()), Some(host.id.clone()));
-        assert_eq!(kept.map(|unit| unit.controller), Some(PlayerId::P1));
+        assert_eq!(kept.map(|unit| unit.controller), Some(P1));
         assert_eq!(
             top(&after.players.p2.units[0]).map(|unit| unit.def_id.clone()),
             Some(reborn_body().id)
@@ -982,8 +971,8 @@ mod r3837000_a_card_that_says_so_is_summoned_for_the_opponent {
     fn r3837000_it_lands_in_the_opponents_leftmost_open_unit_zone_under_their_control_still_the_players_play_and_card()
      {
         let mut state = playing("summoned-for-opponent");
-        put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
-        let card = hand_card(&mut state, &summoned_for_opponent().id, PlayerId::P1);
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let card = hand_card(&mut state, &summoned_for_opponent().id, P1);
 
         let result = act_result(
             &state,
@@ -999,8 +988,8 @@ mod r3837000_a_card_that_says_so_is_summoned_for_the_opponent {
         // Not lane 3, the one named, as #55 takes (R360): p2's leftmost open one.
         let landed = top(&after.players.p2.units[1]);
         assert_eq!(landed.map(|unit| unit.id.clone()), Some(card.id.clone()));
-        assert_eq!(landed.map(|unit| unit.controller), Some(PlayerId::P2));
-        assert_eq!(landed.map(|unit| unit.owner), Some(PlayerId::P1));
+        assert_eq!(landed.map(|unit| unit.controller), Some(P2));
+        assert_eq!(landed.map(|unit| unit.owner), Some(P1));
         assert!(after.players.p1.units.iter().all(Option::is_none));
         assert!(after.players.p2.units[2].is_none());
         assert!(matches_object(
@@ -1017,9 +1006,9 @@ mod r3837000_a_card_that_says_so_is_summoned_for_the_opponent {
     fn r3837001_with_no_open_zone_on_the_opponents_side_it_lands_where_the_play_named() {
         let mut state = playing("summoned-for-opponent-full");
         for lane in 1..=5 {
-            put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, lane));
+            put_at(&mut state, &plain.id, slot(P2, Row::Units, lane));
         }
-        let card = hand_card(&mut state, &summoned_for_opponent().id, PlayerId::P1);
+        let card = hand_card(&mut state, &summoned_for_opponent().id, P1);
 
         let after = act(
             &state,
@@ -1032,7 +1021,7 @@ mod r3837000_a_card_that_says_so_is_summoned_for_the_opponent {
         );
         let landed = top(&after.players.p1.units[2]);
         assert_eq!(landed.map(|unit| unit.id.clone()), Some(card.id.clone()));
-        assert_eq!(landed.map(|unit| unit.controller), Some(PlayerId::P1));
+        assert_eq!(landed.map(|unit| unit.controller), Some(P1));
         assert!(
             after
                 .players

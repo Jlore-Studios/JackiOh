@@ -479,7 +479,7 @@ mod r1180004_health_as_the_price {
         assert!(s.events().iter().any(|event| matches!(
             event,
             GameEvent::HealthLost {
-                player: PlayerId::P1,
+                player: P1,
                 amount: 6
             }
         )));

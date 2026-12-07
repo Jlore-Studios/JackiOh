@@ -1,6 +1,7 @@
 //! Adjacency, the rotation rings, Locks and free zones, Stack piles, tokens leaving a zone, "fill
 //! your board" and the slot lists (BUILD M1-T4).
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::{spell_def, token_def, unit_def, vanilla_catalog, vanilla_deck};
@@ -75,15 +76,15 @@ mod adjacency_m1_t4 {
 
     #[test]
     fn lane_1_has_one_neighbour_lane_3_has_two_and_never_across_sides() {
-        assert_eq!(lanes(&adjacent(unit_slot(PlayerId::P1, 1))), vec![2]);
-        assert_eq!(lanes(&adjacent(unit_slot(PlayerId::P1, 3))), vec![2, 4]);
-        assert_eq!(lanes(&adjacent(unit_slot(PlayerId::P1, 5))), vec![4]);
+        assert_eq!(lanes(&adjacent(unit_slot(P1, 1))), vec![2]);
+        assert_eq!(lanes(&adjacent(unit_slot(P1, 3))), vec![2, 4]);
+        assert_eq!(lanes(&adjacent(unit_slot(P1, 5))), vec![4]);
         assert!(
-            adjacent(unit_slot(PlayerId::P1, 3))
+            adjacent(unit_slot(P1, 3))
                 .iter()
-                .all(|s| s.player == PlayerId::P1 && s.row == Row::Units)
+                .all(|s| s.player == P1 && s.row == Row::Units)
         );
-        assert_eq!(lanes(&adjacent(back_slot(PlayerId::P2, 2))), vec![1, 3]);
+        assert_eq!(lanes(&adjacent(back_slot(P2, 2))), vec![1, 3]);
     }
 }
 
@@ -93,7 +94,7 @@ mod r14_rotation_rings_m1_t4 {
     #[test]
     fn runs_your_lanes_1_5_then_the_opponents_5_1() {
         assert_eq!(
-            ring_order(Row::Units, PlayerId::P1)
+            ring_order(Row::Units, P1)
                 .iter()
                 .map(|s| format!("{}{}", s.player, s.lane))
                 .collect::<Vec<_>>(),
@@ -106,38 +107,34 @@ mod r14_rotation_rings_m1_t4 {
     #[test]
     fn rotating_right_from_your_lane_5_lands_on_the_opponents_lane_5() {
         assert_eq!(
-            ring_neighbor(unit_slot(PlayerId::P1, 5), RotationDirection::Right, PlayerId::P1),
-            unit_slot(PlayerId::P2, 5)
+            ring_neighbor(unit_slot(P1, 5), RotationDirection::Right, P1),
+            unit_slot(P2, 5)
         );
     }
 
     #[test]
     fn rotating_right_from_the_opponents_lane_1_lands_on_your_lane_1() {
         assert_eq!(
-            ring_neighbor(unit_slot(PlayerId::P2, 1), RotationDirection::Right, PlayerId::P1),
-            unit_slot(PlayerId::P1, 1)
+            ring_neighbor(unit_slot(P2, 1), RotationDirection::Right, P1),
+            unit_slot(P1, 1)
         );
     }
 
     #[test]
     fn rotating_left_is_the_inverse_of_rotating_right() {
-        for slot in ring_order(Row::Units, PlayerId::P2) {
-            let right = ring_neighbor(slot, RotationDirection::Right, PlayerId::P2);
-            assert_eq!(ring_neighbor(right, RotationDirection::Left, PlayerId::P2), slot);
+        for slot in ring_order(Row::Units, P2) {
+            let right = ring_neighbor(slot, RotationDirection::Right, P2);
+            assert_eq!(ring_neighbor(right, RotationDirection::Left, P2), slot);
         }
     }
 
     #[test]
     fn keeps_the_backrow_ring_independent_of_the_unit_ring() {
         assert_eq!(
-            ring_neighbor(back_slot(PlayerId::P1, 5), RotationDirection::Right, PlayerId::P1),
-            back_slot(PlayerId::P2, 5)
+            ring_neighbor(back_slot(P1, 5), RotationDirection::Right, P1),
+            back_slot(P2, 5)
         );
-        assert!(
-            ring_order(Row::Backrow, PlayerId::P1)
-                .iter()
-                .all(|s| s.row == Row::Backrow)
-        );
+        assert!(ring_order(Row::Backrow, P1).iter().all(|s| s.row == Row::Backrow));
     }
 }
 
@@ -148,69 +145,50 @@ mod locks_and_free_zones_m1_t4 {
     fn a_summon_into_a_full_row_finds_no_zone_and_changes_nothing() {
         let mut state = game();
         for lane in [1, 2, 3, 4, 5] {
-            put(&mut state, "fx-1", unit_slot(PlayerId::P1, lane), false);
+            put(&mut state, "fx-1", unit_slot(P1, lane), false);
         }
-        assert_eq!(first_free_zone(&state, PlayerId::P1, Row::Units), None);
+        assert_eq!(first_free_zone(&state, P1, Row::Units), None);
 
         let before = state.clone();
-        let mut extra = new_instance(
-            &mut state,
-            "fx-2",
-            PlayerId::P1,
-            Zone::Hand { player: PlayerId::P1 },
-        );
+        let mut extra = new_instance(&mut state, "fx-2", P1, Zone::Hand { player: P1 });
         extra.id = "no-zone-probe".to_string();
         assert!(!place_on_field(
             &mut state,
             &mut extra,
-            unit_slot(PlayerId::P1, 3),
+            unit_slot(P1, 3),
             Default::default()
         ));
-        assert_eq!(active_units_of(&state, PlayerId::P1).len(), 5);
+        assert_eq!(active_units_of(&state, P1).len(), 5);
         assert_eq!(state.players.p1.units, before.players.p1.units);
     }
 
     #[test]
     fn r688_a_locked_zone_takes_a_summon_but_no_play_and_stays_locked_after_its_occupant_leaves() {
         let mut state = game();
-        let card = put(&mut state, "fx-1", unit_slot(PlayerId::P1, 2), false);
-        lock_zone(&mut state, unit_slot(PlayerId::P1, 2));
+        let card = put(&mut state, "fx-1", unit_slot(P1, 2), false);
+        lock_zone(&mut state, unit_slot(P1, 2));
         let _ = remove_from_field(&mut state, &card, Default::default());
 
-        assert!(card_at(&state, unit_slot(PlayerId::P1, 2)).is_none());
-        assert!(!is_open(&state, unit_slot(PlayerId::P1, 2)));
-        assert!(takes_move(&state, unit_slot(PlayerId::P1, 2)));
-        let mut third = new_instance(
-            &mut state,
-            "fx-3",
-            PlayerId::P1,
-            Zone::Hand { player: PlayerId::P1 },
-        );
+        assert!(card_at(&state, unit_slot(P1, 2)).is_none());
+        assert!(!is_open(&state, unit_slot(P1, 2)));
+        assert!(takes_move(&state, unit_slot(P1, 2)));
+        let mut third = new_instance(&mut state, "fx-3", P1, Zone::Hand { player: P1 });
         assert!(place_on_field(
             &mut state,
             &mut third,
-            unit_slot(PlayerId::P1, 2),
+            unit_slot(P1, 2),
             Default::default()
         ));
-        assert_eq!(
-            lanes(&open_zones(&state, PlayerId::P1, Row::Units)),
-            vec![1, 3, 4, 5]
-        );
-        assert_eq!(
-            first_free_zone(&state, PlayerId::P1, Row::Units),
-            Some(unit_slot(PlayerId::P1, 1))
-        );
+        assert_eq!(lanes(&open_zones(&state, P1, Row::Units)), vec![1, 3, 4, 5]);
+        assert_eq!(first_free_zone(&state, P1, Row::Units), Some(unit_slot(P1, 1)));
     }
 
     #[test]
     fn r64_a_zone_reserved_for_a_reborn_unit_is_not_open() {
         let mut state = game();
-        reserve_zone(&mut state, unit_slot(PlayerId::P1, 1));
-        assert!(!is_open(&state, unit_slot(PlayerId::P1, 1)));
-        assert_eq!(
-            first_free_zone(&state, PlayerId::P1, Row::Units),
-            Some(unit_slot(PlayerId::P1, 2))
-        );
+        reserve_zone(&mut state, unit_slot(P1, 1));
+        assert!(!is_open(&state, unit_slot(P1, 1)));
+        assert_eq!(first_free_zone(&state, P1, Row::Units), Some(unit_slot(P1, 2)));
     }
 }
 
@@ -220,25 +198,22 @@ mod stack_piles_3_2_m1_t4 {
     #[test]
     fn makes_the_pushed_card_the_top_keeps_only_it_active_and_resumes_the_card_beneath_with_its_damage() {
         let mut state = game();
-        let under = put(&mut state, "fx-1", unit_slot(PlayerId::P1, 1), false);
+        let under = put(&mut state, "fx-1", unit_slot(P1, 1), false);
         find_instance_mut(&mut state, &under.id)
             .expect("the card beneath")
             .damage = 3;
 
-        let top = put(&mut state, &stack_unit().id, unit_slot(PlayerId::P1, 1), true);
+        let top = put(&mut state, &stack_unit().id, unit_slot(P1, 1), true);
         assert_eq!(
-            card_at(&state, unit_slot(PlayerId::P1, 1)).map(|c| c.id.clone()),
+            card_at(&state, unit_slot(P1, 1)).map(|c| c.id.clone()),
             Some(top.id.clone())
         );
-        assert_eq!(ids(active_units_of(&state, PlayerId::P1)), vec![top.id.clone()]);
-        assert_eq!(
-            ids(dormant_units_of(&state, PlayerId::P1)),
-            vec![under.id.clone()]
-        );
+        assert_eq!(ids(active_units_of(&state, P1)), vec![top.id.clone()]);
+        assert_eq!(ids(dormant_units_of(&state, P1)), vec![under.id.clone()]);
 
         let _ = remove_from_field(&mut state, &top, Default::default());
         assert_eq!(
-            card_at(&state, unit_slot(PlayerId::P1, 1)).map(|c| c.id.clone()),
+            card_at(&state, unit_slot(P1, 1)).map(|c| c.id.clone()),
             Some(under.id.clone())
         );
         assert_eq!(live(&state, &under.id).damage, 3);
@@ -247,17 +222,12 @@ mod stack_piles_3_2_m1_t4 {
     #[test]
     fn refuses_an_occupied_zone_without_stack() {
         let mut state = game();
-        put(&mut state, "fx-1", unit_slot(PlayerId::P1, 1), false);
-        let mut other = new_instance(
-            &mut state,
-            "fx-2",
-            PlayerId::P1,
-            Zone::Hand { player: PlayerId::P1 },
-        );
+        put(&mut state, "fx-1", unit_slot(P1, 1), false);
+        let mut other = new_instance(&mut state, "fx-2", P1, Zone::Hand { player: P1 });
         assert!(!place_on_field(
             &mut state,
             &mut other,
-            unit_slot(PlayerId::P1, 1),
+            unit_slot(P1, 1),
             Default::default()
         ));
     }
@@ -270,7 +240,7 @@ mod r11_tokens_leaving_a_zone_m1_t4 {
     fn a_bounced_or_exiled_unit_token_is_in_no_hand_library_graveyard_or_exile() {
         for zone in [OffFieldZone::Hand, OffFieldZone::Exile, OffFieldZone::Graveyard] {
             let mut state = game();
-            let mut token = put(&mut state, &rush_token().id, unit_slot(PlayerId::P1, 1), false);
+            let mut token = put(&mut state, &rush_token().id, unit_slot(P1, 1), false);
             assert_eq!(
                 move_to_zone(&mut state, &mut token, zone, Default::default()),
                 MoveResult::Vanished
@@ -284,19 +254,14 @@ mod r11_tokens_leaving_a_zone_m1_t4 {
                 .chain(&side.graveyard)
                 .chain(&side.exile);
             assert!(!everywhere.any(|c| c.id == token.id));
-            assert_eq!(active_units_of(&state, PlayerId::P1).len(), 0);
+            assert_eq!(active_units_of(&state, P1).len(), 0);
         }
     }
 
     #[test]
     fn a_spell_token_that_resolves_goes_to_the_graveyard() {
         let mut state = game();
-        let mut card = new_instance(
-            &mut state,
-            &spell_token().id,
-            PlayerId::P1,
-            Zone::Hand { player: PlayerId::P1 },
-        );
+        let mut card = new_instance(&mut state, &spell_token().id, P1, Zone::Hand { player: P1 });
         state.players.p1.hand.push(card.clone());
         assert_eq!(
             move_to_zone(&mut state, &mut card, OffFieldZone::Graveyard, Default::default()),
@@ -309,7 +274,7 @@ mod r11_tokens_leaving_a_zone_m1_t4 {
     #[test]
     fn r78_a_non_token_card_leaving_the_field_resets_but_keeps_cost_mod_and_radiant() {
         let mut state = game();
-        let card = put(&mut state, "fx-1", unit_slot(PlayerId::P1, 1), false);
+        let card = put(&mut state, "fx-1", unit_slot(P1, 1), false);
         {
             let on_field = find_instance_mut(&mut state, &card.id).expect("the card on the field");
             on_field.damage = 2;
@@ -330,43 +295,28 @@ mod r11_tokens_leaving_a_zone_m1_t4 {
         assert_eq!(moved.counters, Counters::default());
         assert!(moved.radiant);
         assert_eq!(moved.cost_mod, -1);
-        assert_eq!(moved.zone, Zone::Hand { player: PlayerId::P1 });
+        assert_eq!(moved.zone, Zone::Hand { player: P1 });
     }
 
     #[test]
     fn r12_an_exile_always_goes_to_its_owners_pile_even_under_another_controller() {
         let mut state = game();
-        let mut card = new_instance(
-            &mut state,
-            "fx-1",
-            PlayerId::P2,
-            Zone::Hand { player: PlayerId::P2 },
-        );
-        let _ = place_on_field(
-            &mut state,
-            &mut card,
-            unit_slot(PlayerId::P1, 1),
-            Default::default(),
-        );
-        assert_eq!(live(&state, &card.id).controller, PlayerId::P1);
+        let mut card = new_instance(&mut state, "fx-1", P2, Zone::Hand { player: P2 });
+        let _ = place_on_field(&mut state, &mut card, unit_slot(P1, 1), Default::default());
+        assert_eq!(live(&state, &card.id).controller, P1);
 
         // A graveyard is the controller's (R2618000); every other pile is the owner's.
         let mut moving = live(&state, &card.id).clone();
         let _ = move_to_zone(&mut state, &mut moving, OffFieldZone::Exile, Default::default());
         assert_eq!(ids(&state.players.p2.exile), vec![card.id.clone()]);
         assert_eq!(state.players.p1.exile.len(), 0);
-        assert_eq!(live(&state, &card.id).controller, PlayerId::P2);
+        assert_eq!(live(&state, &card.id).controller, P2);
     }
 
     #[test]
     fn shuffles_into_a_library_at_a_chosen_position() {
         let mut state = game();
-        let mut card = new_instance(
-            &mut state,
-            "fx-1",
-            PlayerId::P1,
-            Zone::Hand { player: PlayerId::P1 },
-        );
+        let mut card = new_instance(&mut state, "fx-1", P1, Zone::Hand { player: P1 });
         state.players.p1.hand.push(card.clone());
         let _ = move_to_zone(
             &mut state,
@@ -391,19 +341,19 @@ mod r64_fill_your_board_m1_t4 {
     #[test]
     fn r1136000_lists_every_empty_unreserved_unit_zone_left_to_right_a_locked_one_included() {
         let mut state = game();
-        put(&mut state, "fx-1", unit_slot(PlayerId::P1, 2), false);
-        lock_zone(&mut state, unit_slot(PlayerId::P1, 4));
-        reserve_zone(&mut state, unit_slot(PlayerId::P1, 5));
-        assert_eq!(lanes(&fill_board_zones(&state, PlayerId::P1)), vec![1, 3, 4]);
+        put(&mut state, "fx-1", unit_slot(P1, 2), false);
+        lock_zone(&mut state, unit_slot(P1, 4));
+        reserve_zone(&mut state, unit_slot(P1, 5));
+        assert_eq!(lanes(&fill_board_zones(&state, P1)), vec![1, 3, 4]);
     }
 
     #[test]
     fn lists_nothing_when_the_row_is_full() {
         let mut state = game();
         for lane in [1, 2, 3, 4, 5] {
-            put(&mut state, "fx-1", unit_slot(PlayerId::P1, lane), false);
+            put(&mut state, "fx-1", unit_slot(P1, lane), false);
         }
-        assert_eq!(fill_board_zones(&state, PlayerId::P1), Vec::<ZoneSlot>::new());
+        assert_eq!(fill_board_zones(&state, P1), Vec::<ZoneSlot>::new());
     }
 }
 
@@ -412,7 +362,7 @@ mod slots {
 
     #[test]
     fn lists_five_zones_per_row_per_player() {
-        assert_eq!(slots_of(PlayerId::P1, Row::Units).len(), 5);
-        assert_eq!(lanes(&slots_of(PlayerId::P2, Row::Backrow)), vec![1, 2, 3, 4, 5]);
+        assert_eq!(slots_of(P1, Row::Units).len(), 5);
+        assert_eq!(lanes(&slots_of(P2, Row::Backrow)), vec![1, 2, 3, 4, 5]);
     }
 }

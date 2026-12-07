@@ -2,6 +2,7 @@
 //! draw. Two do-nothing 25-card decks fatigue out first: the cap backstops games that never fatigue (§2.4,
 //! R3).
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::vanilla_deck;
@@ -12,7 +13,7 @@ use crate::rules::fixtures::scripts::infinite_reserves;
 fn playing(seed: &str) -> GameState {
     let decks = (vanilla_deck(DECK_SIZE, 1), vanilla_deck(DECK_SIZE, 21));
     let mut state = begin_game(&new_game(&format!("turn-cap-{seed}"), Some(decks))).state;
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         let keep: Vec<String> = state.players[player]
             .hand
             .iter()
@@ -45,16 +46,8 @@ mod r389_b4_3_the_turn_cap {
         assert_eq!(TURN_CAP_PLAYER_TURNS, 60);
         let mut state = playing("reserves");
         // #75 Infinite Reserves turns every empty-library draw into a card: no hero fatigues.
-        put_at(
-            &mut state,
-            &infinite_reserves().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-        );
-        put_at(
-            &mut state,
-            &infinite_reserves().id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-        );
+        put_at(&mut state, &infinite_reserves().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &infinite_reserves().id, slot(P2, Row::Backrow, 1));
         let over = pass_until_over(state);
         assert_eq!(
             over.result,
@@ -73,7 +66,7 @@ mod r389_b4_3_the_turn_cap {
     #[test]
     fn r2_r389_nothing_moves_past_the_turn_cap() {
         let mut state = playing("past");
-        for player in [PlayerId::P1, PlayerId::P2] {
+        for player in [P1, P2] {
             put_at(&mut state, &infinite_reserves().id, slot(player, Row::Backrow, 1));
         }
         while state.turn < TURN_CAP_PLAYER_TURNS && state.result.is_none() {

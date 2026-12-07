@@ -1,6 +1,5 @@
 //! The §6.3 combat verbs: Forced attack (#9 Moths to the Flame, #60 Bear Honeypot), Cancel an attack
-//! (#96 My Pawn) and its AI turn (§10.7, R44, R84). The tests assert who is compelled, in what order, at
-//! what; §4.3 and §4.4 are the combat tests'.
+//! (#96 My Pawn) and its AI turn (§10.7, R44, R84); §4.3 and §4.4 are the combat tests'.
 
 use jackioh_engine::effects::{
     ai_plays_out_turn, cancel_attack, forced_attacks, forced_attacks_on, redirect_attack, summon,
@@ -14,8 +13,6 @@ use jackioh_engine::{
 use super::fixtures::combat::{big_body, plain, taunter};
 use super::fixtures::harness::{Bench, events_of_type, in_hand, new_game, put_at, slot};
 use crate::rules::fixtures::harness::{json_of, live, live_mut};
-
-// Fixture cards fixtures/combat.rs lacks.
 
 fn def_of_kind(name: &str, index: &str, type_: &str, overrides: Value) -> CardDef {
     let mut def = json!({
@@ -51,8 +48,8 @@ fn frail() -> CardDef {
 fn ambush() -> CardDef {
     def_of_kind("ambush", "942", "Trap", backrow_faces("trap"))
 }
-/// A Field Trap answering every declaration, doing nothing (R61); it stays after firing, so a second
-/// offer would fire it again, which R100 forbids.
+/// A Field Trap answering every declaration, doing nothing (R61); it stays, so a second offer would fire
+/// it again, which R100 forbids.
 fn watcher() -> CardDef {
     def_of_kind("watcher", "943", "Field Trap", backrow_faces("field trap"))
 }
@@ -176,8 +173,7 @@ fn ask() -> Effect {
     })
 }
 
-/// The window tests' trap scripts: each watches `attackDeclared` with no `when` (R99), so a second
-/// offer would show.
+/// The window tests' trap scripts: each watches `attackDeclared` with no `when` (R99).
 fn trap_script(on: GameEventType, run: fn() -> Vec<Effect>) -> CardScripts {
     let script = Script {
         triggers: vec![TriggerDef::new(format!("fc-{on}"), &[on], move |_ctx, _event| {
@@ -590,7 +586,7 @@ mod ai_plays_out_turn_s10_7_r44_r84_c96 {
             P2,
         );
 
-        // The turn was played out and ended, on the caller's state.
+        // Played out and ended on the caller's state.
         assert_eq!(
             field_of(&sink.events, GameEventType::TurnEnded, "player"),
             vec![json!("p1")]
@@ -850,8 +846,8 @@ mod cancel_attack_s6_3_cancel_an_attack_s4_2_step_4_r44_c96 {
 
     #[test]
     fn r100_the_declaration_reaches_the_traps_once_the_windows_event_is_not_offered_again() {
-        // A Field Trap stays after firing (§5.1, R33): a second offer (§10.3's check after the window) would
-        // show a second `trapFired`.
+        // A Field Trap stays after firing (§5.1, R33): a second offer (§10.3's check) would show a second
+        // `trapFired`.
         let (state, attacker, defender, backrow) = swing("window-once", &[watcher().id]);
         let field = backrow[0].clone();
         let result = reduce(&state, &attack_action(&attacker.id, &defender.id, "n1"));
@@ -866,8 +862,8 @@ mod cancel_attack_s6_3_cancel_an_attack_s4_2_step_4_r44_c96 {
 
     #[test]
     fn r113_r117_r5710000_a_trap_that_prompts_parks_the_combat_and_the_answer_finishes_the_window_first() {
-        // R68 within a side is lane order: the asker is offered first; the canceller is still owed it when
-        // the prompt stops the window.
+        // R68 within a side is lane order: the asker first; the canceller is still owed when the prompt stops
+        // the window.
         let (state, attacker, defender, backrow) = swing("window-pause", &[asker().id, canceller().id]);
         let canceling = backrow[1].clone();
 

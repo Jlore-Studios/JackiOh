@@ -4,6 +4,7 @@
 use std::sync::{Arc, LazyLock};
 
 use jackioh_engine::effects;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::harness::{act, both, new_game, spread};
@@ -596,7 +597,7 @@ pub static PB_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
                 vec![
                     // A prompt over every unit and hero: an enemy-targeting random cast picks theirs.
                     Effect::new("pb:askTarget", |ctx| {
-                        let heroes = [PlayerId::P1, PlayerId::P2]
+                        let heroes = [P1, P2]
                             .into_iter()
                             .map(|player| {
                                 option(

@@ -1,7 +1,6 @@
 //! The combat forecast (R3100000, SPEC §9.10): what each attack a seat may declare would do, held to the
-//! engine's combat. The tutorial's coach names attacks by it and does no combat maths (CLAUDE.md rule 7).
-//! Each case plays the attack and reads it via `PlayedAttack::read`, as the fuzz's I18 does (#4111). R4290000
-//! adds each Cleave hit and the Trample excess onto the hero.
+//! engine's combat via `PlayedAttack::read`, as the fuzz's I18 does (#4111). R4290000 adds Cleave and
+//! Trample.
 
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
@@ -45,8 +44,7 @@ fn forecast_of(state: &GameState, attacker_id: &str, target_id: &str) -> Option<
         .find(|entry| entry.attacker_id == attacker_id && entry.target_id == target_id)
 }
 
-/// What the engine's combat did when `attacker_id` attacked `target_id`, the splash's units read first, in
-/// its order (R4290000).
+/// What the engine's combat did when `attacker_id` attacked `target_id` (R4290000).
 fn play_out(state: &GameState, attacker_id: &str, target_id: &str) -> PlayedAttack {
     let splashed: Vec<String> = forecast_of(state, attacker_id, target_id)
         .map(|entry| entry.splash.into_iter().map(|hit| hit.instance_id).collect())
@@ -172,7 +170,7 @@ mod r3100000_the_forecast_is_the_engine_s_own_combat {
         state.players[P2].hero.health = 7;
         assert!(!combat_forecast(&state, P1).lethal);
 
-        // A unit that cannot reach the hero adds nothing: a Taunt wall blocks it.
+        // A Taunt wall keeps a unit from the hero.
         state.players[P2].hero.health = 6;
         put_at(&mut state, &taunter.id, slot(P2, Row::Units, 3));
         let forecast = combat_forecast(&state, P1);
@@ -206,7 +204,7 @@ mod r3100000_the_forecast_is_the_engine_s_own_combat {
         put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         let plain_forecast = combat_forecast(&state, P1);
 
-        // The opponent's hand, library and face-down Trap change nothing: none shows.
+        // Hidden cards change nothing.
         let mut hidden = state.clone();
         hidden.players[P2].hand.clear();
         hidden.players[P2].library.reverse();
@@ -230,8 +228,7 @@ mod r3100000_the_forecast_is_the_engine_s_own_combat {
     fn r2179005_a_capped_attacker_outlasts_a_first_strike_defender_and_lands_its_blow() {
         let mut state = board("r2179005-first-strike");
         damage_combat::register();
-        // A 4/4 whose guard caps each hit on it at 1, into a 4/4 First Strike: the strike back comes first
-        // but deals 1, so it lands its 4.
+        // A 4/4 capping each hit on it at 1 into a 4/4 First Strike: the strike back deals 1 first.
         let guard = put_at(&mut state, &damage_combat::self_guard.id, slot(P1, Row::Units, 1));
         let striker = put_at(&mut state, &first_striker.id, slot(P2, Row::Units, 1));
 
@@ -245,8 +242,7 @@ mod r3100000_the_forecast_is_the_engine_s_own_combat {
     }
 }
 
-/// The bodies the property test pairs: every keyword changing a blow or what comes back, none acting past the
-/// combatants (Cleave, Reborn).
+/// The bodies the property test pairs: every keyword changing a blow or what comes back.
 fn bodies() -> Vec<CardDef> {
     vec![
         plain.clone(),
@@ -610,8 +606,7 @@ mod r4221003_the_forecast_counts_a_sweep_s_trample_onto_the_hero {
     use super::*;
 
     /// Fuzz seed 7606: a trampling sweeper's attack on the hero sweeps the enemy Units too (R3554008), each
-    /// hit's excess going on to the hero (§4.4 step 9), as Cleave's does (R176): `dealt`, `kills` and
-    /// `lethal` count it.
+    /// hit's excess going on to the hero (§4.4 step 9), as Cleave's does (R176).
     #[test]
     fn r4221003_a_trampling_sweeper_s_attack_on_the_hero_counts_its_sweep_s_excess() {
         let mut state = sweep_board("r4221003-forecast");
@@ -640,7 +635,7 @@ mod r4221003_the_forecast_counts_a_sweep_s_trample_onto_the_hero {
 }
 
 /// `giga.rs`'s board (R3546001): a 3/8 Cleave Unit in p1's lane 3 facing a 2/6 GIGA on p2's lanes 1 and 2 and
-/// a 1/3 in lane 3, each side with a library, turns kept open. Returns the cleaver's, GIGA's and 1/3's ids.
+/// a 1/3 in lane 3.
 fn giga_board(seed: &str) -> (GameState, String, String, String) {
     register_giga_fixtures();
     let mut s = scenario(json!({
@@ -664,7 +659,6 @@ fn giga_board(seed: &str) -> (GameState, String, String, String) {
     (s.state().clone(), striker, giga, plain_id)
 }
 
-/// The splash hit on `id` in `forecast`.
 fn splash_on<'a>(forecast: &'a AttackForecast, id: &str) -> &'a SplashHit {
     forecast
         .splash
@@ -903,8 +897,8 @@ mod r4290000_splash_and_overflow {
     }
 }
 
-/// Every attack a Cleave Unit may declare on a random board of three, half with Trample, held to the reducer,
-/// splash and hero overflow included (R4290000).
+/// Every attack a Cleave Unit may declare on a random board of three, half with Trample, held to the reducer
+/// (R4290000).
 #[test]
 fn r4290000_every_cleave_and_trample_forecast_is_what_the_engine_s_combat_does() {
     const CASES: usize = 200;
@@ -966,8 +960,7 @@ fn r4290000_every_cleave_and_trample_forecast_is_what_the_engine_s_combat_does()
 mod r4290001_a_sweeping_cleaver_s_splash_counts_its_sweep {
     use super::*;
 
-    /// `geo-fuse` (2/20 Ranged, weighing 5× in its lane, 3× beside) in p1's lane 2 with Cleave, `target`
-    /// across, `left` and `right` beside: each neighbour takes Cleave's 2, then the sweep's 2×3 = 6
+    /// `geo-fuse` with Cleave in p1's lane 2: each neighbour takes Cleave's 2, then the sweep's 2×3 = 6
     /// (`combat::strike` runs `cleave`, then `sweep`, R3554008).
     fn sweep_cleave_board(
         seed: &str,
@@ -1039,8 +1032,8 @@ mod r4379000_the_forecast_settles_the_state_check {
         attack_deaths(state, &live(state, attacker), &aimed).passes
     }
 
-    /// Fuzz seed 6180's shape via Cleave: its 3 kills the Charger beside the target, so the 5/12 Big Body the
-    /// blow left at 1 loses its +2 aura and falls next pass (§4.5 step 1).
+    /// Fuzz seed 6180 via Cleave: killing the Charger beside the target drops the Big Body's +2 aura, so the
+    /// blow's 1-health leftover falls next pass (§4.5 step 1).
     #[test]
     fn r4379000_a_cleave_that_kills_the_neighbour_holding_its_target_up_kills_the_target() {
         let (state, attacker, defender, aura) = aura_board("r4379000-cleave", &cleaver.id, 2);
@@ -1070,8 +1063,7 @@ mod r4379000_the_forecast_settles_the_state_check {
         assert!(!forecast_played(&state, &attacker, &defender).kills);
     }
 
-    /// The seed's own shape: a sweep hit kills the Charger; the Big Body falls a pass after it and the
-    /// attacker.
+    /// The seed's own shape: a sweep hit kills the Charger; the Big Body falls a pass later.
     #[test]
     fn r4379000_a_sweep_that_kills_its_target_s_aura_bearer_kills_the_target() {
         let (state, attacker, defender, aura) = aura_board("r4379000-sweep", &plain.id, 2);
@@ -1088,9 +1080,8 @@ mod r4379000_the_forecast_settles_the_state_check {
         );
     }
 
-    /// Every hit lands before any check (R59): Trample reads the board's health, so the aura's later loss
-    /// sends nothing on. A game-ending overflow ends it after the first pass (§4.5 step 2): the Big Body
-    /// never falls.
+    /// Every hit lands before any check (R59), so the aura's later loss sends nothing on. A game-ending
+    /// overflow ends it after the first pass (§4.5 step 2).
     #[test]
     fn r4379000_a_trample_blow_is_dealt_on_the_standing_board() {
         let (mut state, attacker, defender, aura) = aura_board("r4379000-trample", &cleaver.id, 2);
@@ -1114,7 +1105,7 @@ mod r4379000_the_forecast_settles_the_state_check {
     }
 
     /// A sweep on the hero takes the Charger, a pass later the Big Body; a game-ending blow ends it after the
-    /// first pass (§4.5 step 2); the lethal sum agrees.
+    /// first pass (§4.5 step 2).
     #[test]
     fn r4379000_a_sweep_on_the_hero_settles_and_the_lethal_sum_agrees() {
         let (mut state, attacker, defender, aura) = aura_board("r4379000-hero", &plain.id, 2);

@@ -1,13 +1,9 @@
 //! The per-seat handicap (SPEC §9.9; R180–R184, R290, R3582000;
 //! https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md
-//! B1–B8).
-//!
-//! Practice gives the AI seat more than a human, the tutorial's opponent (AI_TUTORIAL, R290) less. No
-//! handicap hashes and replays as before the field existed.
-//!
-//! Fixtures: vanilla `fx-1` up, Hinder, Going Long, Stockpile, and two cast-on-draw Spells (`hc-`, from 2800)
-//! for R183's draw chain.
+//! B1–B8): more for practice's AI seat, less for the tutorial's (AI_TUTORIAL, R290); none hashes as before.
+//! Fixtures: vanilla `fx-1` up and two cast-on-draw `hc-` Spells (from 2800) for R183's draw chain.
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::{token_def, vanilla_catalog, vanilla_deck};
@@ -115,7 +111,6 @@ fn local_scripts() -> IndexMap<String, CardScripts> {
     scripts
 }
 
-/// Fixtures plus this file's two Spells.
 fn register_all() {
     setup_catalog();
     let mut catalog = catalog::registered_catalog().clone();
@@ -127,8 +122,6 @@ fn register_all() {
     register_scripts(scripts);
 }
 
-// Harness.
-
 fn size_for(handicaps: Option<&Handicaps>, player: PlayerId) -> i32 {
     handicaps
         .and_then(|seats| seats.get(player))
@@ -138,8 +131,8 @@ fn size_for(handicaps: Option<&Handicaps>, player: PlayerId) -> i32 {
 /// Legal decks for these handicaps: vanilla `fx-1` up, one each.
 fn decks_for(handicaps: Option<&Handicaps>) -> (Vec<String>, Vec<String>) {
     (
-        vanilla_deck(size_for(handicaps, PlayerId::P1), 1),
-        vanilla_deck(size_for(handicaps, PlayerId::P2), 1),
+        vanilla_deck(size_for(handicaps, P1), 1),
+        vanilla_deck(size_for(handicaps, P2), 1),
     )
 }
 
@@ -189,9 +182,9 @@ fn started(seed: &str, handicaps: Option<Handicaps>, decks: Option<(Vec<String>,
     state.players.p1.auto_end_turn = Some(false);
     state.players.p2.auto_end_turn = Some(false);
     let keep = ids(&state.players.p1.hand);
-    state = act(&state, player_input(PlayerId::P1, ActionBody::Mulligan { keep }));
+    state = act(&state, player_input(P1, ActionBody::Mulligan { keep }));
     let keep = ids(&state.players.p2.hand);
-    state = act(&state, player_input(PlayerId::P2, ActionBody::Mulligan { keep }));
+    state = act(&state, player_input(P2, ActionBody::Mulligan { keep }));
     state
 }
 
@@ -245,7 +238,6 @@ fn drawn_by(events: &[GameEvent], player: PlayerId) -> Vec<String> {
     )
 }
 
-/// Each `damage` amount on the hero `target` (`hero-p2`).
 fn hero_hits(events: &[GameEvent], target: &str) -> Vec<i32> {
     collect_events!(events, GameEvent::Damage { target_id, amount, .. } if target_id == target => *amount)
 }
@@ -821,13 +813,13 @@ mod r181_max_mana_under_a_handicap {
         state = pass_turn(&state).state; // p2's first turn: 2
         assert_eq!(state.players.p2.mana.max, 2);
 
-        on_top_of_library(&mut state, PlayerId::P1, &[hinder().id]);
+        on_top_of_library(&mut state, P1, &[hinder().id]);
         state = pass_turn(&state).state; // p1 draws Hinder, cast on draw
         state = pass_turn(&state).state; // p2's second turn: max min(2 + 1, 5), refreshed to one less
-        assert_eq!(state.active, PlayerId::P2);
+        assert_eq!(state.active, P2);
         assert_eq!((state.players.p2.mana.max, state.players.p2.mana.current), (3, 2));
 
-        state = advance_to(state, PlayerId::P2, 3);
+        state = advance_to(state, P2, 3);
         assert_eq!((state.players.p2.mana.max, state.players.p2.mana.current), (4, 4));
     }
 
@@ -835,40 +827,36 @@ mod r181_max_mana_under_a_handicap {
     fn r181_b3_hinder_at_the_cap_takes_the_medium_seat_below_its_cap_not_back_to_it() {
         let mut state = advance_to(
             started("r181-hinder-cap", Some(on_p2(AI_DIFFICULTY.medium)), None),
-            PlayerId::P2,
+            P2,
             4,
         );
         assert_eq!(state.players.p2.mana.max, 5);
 
-        on_top_of_library(&mut state, PlayerId::P1, &[hinder().id]);
-        state = advance_to(state, PlayerId::P2, 5);
+        on_top_of_library(&mut state, P1, &[hinder().id]);
+        state = advance_to(state, P2, 5);
         assert_eq!((state.players.p2.mana.max, state.players.p2.mana.current), (5, 4));
 
-        state = advance_to(state, PlayerId::P2, 6);
+        state = advance_to(state, P2, 6);
         assert_eq!((state.players.p2.mana.max, state.players.p2.mana.current), (5, 5));
     }
 
     #[test]
     fn r181_b3_a_next_turn_gain_lifts_a_capped_hard_seats_refresh_above_its_cap_once_and_a_persistent_one_lifts_its_max_every_refresh()
      {
-        let mut state = advance_to(
-            started("r181-gain", Some(on_p2(AI_DIFFICULTY.hard)), None),
-            PlayerId::P2,
-            6,
-        );
+        let mut state = advance_to(started("r181-gain", Some(on_p2(AI_DIFFICULTY.hard)), None), P2, 6);
         assert_eq!((state.players.p2.mana.max, state.players.p2.mana.current), (7, 7));
 
         state.players.p2.mana.next_turn_mod = 2;
-        state = advance_to(state, PlayerId::P2, 7);
+        state = advance_to(state, P2, 7);
         assert_eq!((state.players.p2.mana.max, state.players.p2.mana.current), (7, 9));
 
-        state = advance_to(state, PlayerId::P2, 8);
+        state = advance_to(state, P2, 8);
         assert_eq!((state.players.p2.mana.max, state.players.p2.mana.current), (7, 7));
 
         state.players.p2.mana.perm_mod = 1;
-        state = advance_to(state, PlayerId::P2, 9);
+        state = advance_to(state, P2, 9);
         assert_eq!((state.players.p2.mana.max, state.players.p2.mana.current), (8, 8));
-        state = advance_to(state, PlayerId::P2, 10);
+        state = advance_to(state, P2, 10);
         assert_eq!((state.players.p2.mana.max, state.players.p2.mana.current), (8, 8));
     }
 }
@@ -895,22 +883,16 @@ mod r182_the_opening_hand_under_a_handicap {
                 Some(on_p2(AI_DIFFICULTY[difficulty])),
                 None,
             );
-            assert_eq!(setup::opening_hand_size(&as_p2, PlayerId::P1), OPENING_DRAW[0]);
-            assert_eq!(
-                setup::opening_hand_size(&as_p2, PlayerId::P2),
-                OPENING_DRAW[1] + extra
-            );
+            assert_eq!(setup::opening_hand_size(&as_p2, P1), OPENING_DRAW[0]);
+            assert_eq!(setup::opening_hand_size(&as_p2, P2), OPENING_DRAW[1] + extra);
 
             let as_p1 = game(
                 &format!("r182-size-p1-{difficulty}"),
                 Some(on_p1(AI_DIFFICULTY[difficulty])),
                 None,
             );
-            assert_eq!(
-                setup::opening_hand_size(&as_p1, PlayerId::P1),
-                OPENING_DRAW[0] + extra
-            );
-            assert_eq!(setup::opening_hand_size(&as_p1, PlayerId::P2), OPENING_DRAW[1]);
+            assert_eq!(setup::opening_hand_size(&as_p1, P1), OPENING_DRAW[0] + extra);
+            assert_eq!(setup::opening_hand_size(&as_p1, P2), OPENING_DRAW[1]);
         }
     }
 
@@ -920,18 +902,18 @@ mod r182_the_opening_hand_under_a_handicap {
             let h = AI_DIFFICULTY[difficulty];
             let mut state = begin_game(&game(&format!("r182-p2-{difficulty}"), Some(on_p2(h)), None)).state;
 
-            assert_eq!(prompt_kind(&state, PlayerId::P1), Some(PromptKind::Mulligan));
+            assert_eq!(prompt_kind(&state, P1), Some(PromptKind::Mulligan));
             assert_eq!(
-                prompt_options(&state, PlayerId::P1),
+                prompt_options(&state, P1),
                 Some(OPENING_DRAW[0] as usize),
                 "{difficulty}"
             );
             assert_eq!(state.players.p1.hand.len(), OPENING_DRAW[0] as usize);
 
             let keep = ids(&state.players.p1.hand);
-            state = act(&state, player_input(PlayerId::P1, ActionBody::Mulligan { keep }));
-            assert_eq!(prompt_kind(&state, PlayerId::P2), Some(PromptKind::Mulligan));
-            assert_eq!(prompt_options(&state, PlayerId::P2), Some(5), "{difficulty}");
+            state = act(&state, player_input(P1, ActionBody::Mulligan { keep }));
+            assert_eq!(prompt_kind(&state, P2), Some(PromptKind::Mulligan));
+            assert_eq!(prompt_options(&state, P2), Some(5), "{difficulty}");
             assert_eq!(state.players.p2.hand.len(), 5);
             assert_eq!(state.players.p2.library.len(), (h.deck_size - 5) as usize);
         }
@@ -943,14 +925,14 @@ mod r182_the_opening_hand_under_a_handicap {
             let h = AI_DIFFICULTY[difficulty];
             let mut state = begin_game(&game(&format!("r182-p1-{difficulty}"), Some(on_p1(h)), None)).state;
 
-            assert_eq!(prompt_options(&state, PlayerId::P1), Some(4), "{difficulty}");
+            assert_eq!(prompt_options(&state, P1), Some(4), "{difficulty}");
             assert_eq!(state.players.p1.hand.len(), 4);
             assert_eq!(state.players.p1.library.len(), (h.deck_size - 4) as usize);
 
             let keep = ids(&state.players.p1.hand);
-            state = act(&state, player_input(PlayerId::P1, ActionBody::Mulligan { keep }));
+            state = act(&state, player_input(P1, ActionBody::Mulligan { keep }));
             assert_eq!(
-                prompt_options(&state, PlayerId::P2),
+                prompt_options(&state, P2),
                 Some(OPENING_DRAW[1] as usize),
                 "{difficulty}"
             );
@@ -966,16 +948,10 @@ mod r182_the_opening_hand_under_a_handicap {
             None,
         ))
         .state;
-        assert_eq!(
-            prompt_options(&state, PlayerId::P1),
-            Some(OPENING_DRAW[0] as usize)
-        );
+        assert_eq!(prompt_options(&state, P1), Some(OPENING_DRAW[0] as usize));
         let keep = ids(&state.players.p1.hand);
-        state = act(&state, player_input(PlayerId::P1, ActionBody::Mulligan { keep }));
-        assert_eq!(
-            prompt_options(&state, PlayerId::P2),
-            Some(OPENING_DRAW[1] as usize)
-        );
+        state = act(&state, player_input(P1, ActionBody::Mulligan { keep }));
+        assert_eq!(prompt_options(&state, P2), Some(OPENING_DRAW[1] as usize));
     }
 
     #[test]
@@ -990,7 +966,7 @@ mod r182_the_opening_hand_under_a_handicap {
         ))
         .state;
         let keep = ids(&state.players.p1.hand);
-        state = act(&state, player_input(PlayerId::P1, ActionBody::Mulligan { keep }));
+        state = act(&state, player_input(P1, ActionBody::Mulligan { keep }));
 
         let hand = def_ids(&state.players.p2.hand);
         assert_eq!(hand.len(), 5);
@@ -999,7 +975,7 @@ mod r182_the_opening_hand_under_a_handicap {
             hand.iter().filter(|def_id| **def_id != going_long().id).count(),
             4
         );
-        assert_eq!(prompt_options(&state, PlayerId::P2), Some(5));
+        assert_eq!(prompt_options(&state, P2), Some(5));
         assert_eq!(state.players.p2.library.len(), (h.deck_size - 5) as usize);
     }
 
@@ -1015,7 +991,7 @@ mod r182_the_opening_hand_under_a_handicap {
         ))
         .state;
         let keep = ids(&state.players.p1.hand);
-        state = act(&state, player_input(PlayerId::P1, ActionBody::Mulligan { keep }));
+        state = act(&state, player_input(P1, ActionBody::Mulligan { keep }));
 
         let hand = def_ids(&state.players.p2.hand);
         assert_eq!(hand.len(), 5);
@@ -1028,7 +1004,7 @@ mod r182_the_opening_hand_under_a_handicap {
     fn r182_b4_the_hard_seats_mulligan_returns_and_redraws_its_whole_five_card_hand_per_s2_1() {
         let mut state = begin_game(&game("r182-mulligan", Some(on_p2(AI_DIFFICULTY.hard)), None)).state;
         let keep = ids(&state.players.p1.hand);
-        state = act(&state, player_input(PlayerId::P1, ActionBody::Mulligan { keep }));
+        state = act(&state, player_input(P1, ActionBody::Mulligan { keep }));
 
         let before = ids(&state.players.p2.hand);
         assert_eq!(before.len(), 5);
@@ -1037,11 +1013,11 @@ mod r182_the_opening_hand_under_a_handicap {
 
         state = act(
             &state,
-            player_input(PlayerId::P2, ActionBody::Mulligan { keep: keep.clone() }),
+            player_input(P2, ActionBody::Mulligan { keep: keep.clone() }),
         );
         let after = ids(&state.players.p2.hand);
         // p1's turn has begun: p2's hand is its redrawn opening hand.
-        assert_eq!(state.active, PlayerId::P1);
+        assert_eq!(state.active, P1);
         assert_eq!(after.len(), 5);
         assert!(after.contains(&keep[0]));
         for id in &returned {
@@ -1068,19 +1044,13 @@ mod r183_extra_draws_per_turn {
 
         let p2_turn = pass_turn(&state);
         state = p2_turn.state;
-        assert_eq!(
-            drawn_by(&p2_turn.events, PlayerId::P2).len(),
-            (DRAWS_PER_TURN + 1) as usize
-        );
+        assert_eq!(drawn_by(&p2_turn.events, P2).len(), (DRAWS_PER_TURN + 1) as usize);
         assert_eq!(state.players.p2.hand.len(), hand_before + 2);
         assert_eq!(state.players.p2.library.len(), library_before - 2);
 
         let p1_hand_before = state.players.p1.hand.len();
         let p1_turn = pass_turn(&state);
-        assert_eq!(
-            drawn_by(&p1_turn.events, PlayerId::P1).len(),
-            DRAWS_PER_TURN as usize
-        );
+        assert_eq!(drawn_by(&p1_turn.events, P1).len(), DRAWS_PER_TURN as usize);
         assert_eq!(p1_turn.state.players.p1.hand.len(), p1_hand_before + 1);
     }
 
@@ -1089,7 +1059,7 @@ mod r183_extra_draws_per_turn {
         let state = started("r183-medium", Some(on_p2(AI_DIFFICULTY.medium)), None);
         let hand_before = state.players.p2.hand.len();
         let p2_turn = pass_turn(&state);
-        assert_eq!(drawn_by(&p2_turn.events, PlayerId::P2).len(), 1);
+        assert_eq!(drawn_by(&p2_turn.events, P2).len(), 1);
         assert_eq!(p2_turn.state.players.p2.hand.len(), hand_before + 1);
     }
 
@@ -1104,7 +1074,7 @@ mod r183_extra_draws_per_turn {
         assert_eq!(hero_hits(&p2_turn.events, "hero-p2"), [3, 4]);
         assert_eq!(p2_turn.state.players.p2.fatigue_count, 4);
         assert_eq!(p2_turn.state.players.p2.hero.health, HERO_HEALTH - 7);
-        assert_eq!(drawn_by(&p2_turn.events, PlayerId::P2), Vec::<String>::new());
+        assert_eq!(drawn_by(&p2_turn.events, P2), Vec::<String>::new());
         assert_eq!(p2_turn.state.players.p2.hand.len(), hand_before);
     }
 
@@ -1141,12 +1111,7 @@ mod r183_extra_draws_per_turn {
     fn r183_b5_each_of_the_hard_seats_draws_makes_its_own_hand_cap_check() {
         let mut state = started("r183-hand-cap", Some(on_p2(AI_DIFFICULTY.hard)), None);
         while state.players.p2.hand.len() < (HAND_CAP - 1) as usize {
-            let card = state::new_instance(
-                &mut state,
-                "fx-40",
-                PlayerId::P2,
-                Zone::Hand { player: PlayerId::P2 },
-            );
+            let card = state::new_instance(&mut state, "fx-40", P2, Zone::Hand { player: P2 });
             state.players.p2.hand.push(card);
         }
 
@@ -1158,13 +1123,7 @@ mod r183_extra_draws_per_turn {
             p2_turn
                 .events
                 .iter()
-                .filter(|e| matches!(
-                    e,
-                    GameEvent::Burned {
-                        owner: PlayerId::P2,
-                        ..
-                    }
-                ))
+                .filter(|e| matches!(e, GameEvent::Burned { owner: P2, .. }))
                 .count(),
             1
         );
@@ -1176,7 +1135,7 @@ mod r183_extra_draws_per_turn {
         let mut state = started("r183-chain", Some(on_p2(AI_DIFFICULTY.hard)), None);
         let placed = on_top_of_library(
             &mut state,
-            PlayerId::P2,
+            P2,
             &[quiet_on_draw().id, "fx-35".to_string(), "fx-36".to_string()],
         );
         let (quiet, first, second) = (placed[0].clone(), placed[1].clone(), placed[2].clone());
@@ -1188,7 +1147,7 @@ mod r183_extra_draws_per_turn {
             .iter()
             .filter_map(|event| match event {
                 GameEvent::Drawn {
-                    player: PlayerId::P2,
+                    player: P2,
                     instance_id,
                     ..
                 } => Some(format!("drawn:{instance_id}")),
@@ -1221,18 +1180,15 @@ mod r183_extra_draws_per_turn {
         let mut state = started("r183-prompt", Some(on_p2(AI_DIFFICULTY.hard)), None);
         let placed = on_top_of_library(
             &mut state,
-            PlayerId::P2,
+            P2,
             &[ask_on_draw().id, "fx-35".to_string(), "fx-36".to_string()],
         );
         let (ask, first, second) = (placed[0].clone(), placed[1].clone(), placed[2].clone());
         let hand_before = ids(&state.players.p2.hand);
 
         let paused = pass_turn(&state);
-        assert_eq!(
-            paused.state.pending.as_ref().map(|p| p.player_id),
-            Some(PlayerId::P2)
-        );
-        assert_eq!(drawn_by(&paused.events, PlayerId::P2), vec![ask.id.clone()]);
+        assert_eq!(paused.state.pending.as_ref().map(|p| p.player_id), Some(P2));
+        assert_eq!(drawn_by(&paused.events, P2), vec![ask.id.clone()]);
         assert_eq!(
             ids(&paused.state.players.p2.library[..2]),
             vec![first.id.clone(), second.id.clone()]
@@ -1243,7 +1199,7 @@ mod r183_extra_draws_per_turn {
         assert_eq!(owed.len(), 1);
         assert_eq!(
             draw::owed_draw_count_of(&owed[0].resume).map(|owed| (owed.player, owed.count)),
-            Some((PlayerId::P2, 1))
+            Some((P2, 1))
         );
 
         let pending = paused
@@ -1254,7 +1210,7 @@ mod r183_extra_draws_per_turn {
         let answered = step(
             &round_trip(&paused.state),
             player_input(
-                PlayerId::P2,
+                P2,
                 ActionBody::Answer {
                     choice_id: pending.id.clone(),
                     selection: vec![Selection::None],
@@ -1263,7 +1219,7 @@ mod r183_extra_draws_per_turn {
         );
 
         assert_eq!(
-            drawn_by(&answered.events, PlayerId::P2),
+            drawn_by(&answered.events, P2),
             vec![first.id.clone(), second.id.clone()]
         );
         let hand = ids(&answered.state.players.p2.hand);
@@ -1272,7 +1228,7 @@ mod r183_extra_draws_per_turn {
         assert_eq!(hand.len(), hand_before.len() + 2);
         assert!(answered.state.pending.is_none());
         assert_eq!(answered.state.phase, Phase::Main);
-        assert_eq!(answered.state.active, PlayerId::P2);
+        assert_eq!(answered.state.active, P2);
         assert!(answered.state.work.is_empty());
     }
 
@@ -1281,7 +1237,7 @@ mod r183_extra_draws_per_turn {
         let mut state = started("r183-prompt-once", Some(on_p2(AI_DIFFICULTY.hard)), None);
         on_top_of_library(
             &mut state,
-            PlayerId::P2,
+            P2,
             &[
                 ask_on_draw().id,
                 "fx-35".to_string(),
@@ -1297,7 +1253,7 @@ mod r183_extra_draws_per_turn {
                 choice_id: pending.id.clone(),
                 selection: vec![Selection::None],
             },
-            PlayerId::P2,
+            P2,
             "r183-once-answer",
         );
         let first = reduce(&paused, &answer);
@@ -1679,12 +1635,9 @@ mod r290_the_tutorial_handicap_ai_tutorial {
         let begun = started("r290-create", Some(on_p2(AI_TUTORIAL)), None);
         assert_eq!(begun.players.p2.hero.health, tutorial_health());
         assert_eq!(begun.players.p1.hero.health, HERO_HEALTH);
-        assert_eq!(
-            view_for(&begun, PlayerId::P1).opponent.hero.health,
-            tutorial_health()
-        );
-        assert_eq!(view_for(&begun, PlayerId::P1).you.hero.health, HERO_HEALTH);
-        assert_eq!(view_for(&begun, PlayerId::P2).you.hero.health, tutorial_health());
+        assert_eq!(view_for(&begun, P1).opponent.hero.health, tutorial_health());
+        assert_eq!(view_for(&begun, P1).you.hero.health, HERO_HEALTH);
+        assert_eq!(view_for(&begun, P2).you.hero.health, tutorial_health());
     }
 
     #[test]
@@ -1953,7 +1906,7 @@ mod r290_the_tutorial_handicap_ai_tutorial {
 
         let fourth = advance_to(
             started("r290-mana-current", Some(on_p2(AI_TUTORIAL)), None),
-            PlayerId::P2,
+            P2,
             4,
         );
         assert_eq!(
@@ -1966,8 +1919,8 @@ mod r290_the_tutorial_handicap_ai_tutorial {
     fn r290_fold_with_ai_tutorial_reproduces_a_tutorial_random_policy_game_whose_tutorial_seat_never_had_more_than_3_max_mana()
      {
         let cases: Vec<(&str, Handicaps, PlayerId)> = vec![
-            ("r290-fold-p2", on_p2(AI_TUTORIAL), PlayerId::P2),
-            ("r290-fold-p1", on_p1(AI_TUTORIAL), PlayerId::P1),
+            ("r290-fold-p2", on_p2(AI_TUTORIAL), P2),
+            ("r290-fold-p1", on_p1(AI_TUTORIAL), P1),
         ];
         for (seed, handicaps, seat) in cases {
             let mut highest = 0;
@@ -1977,11 +1930,7 @@ mod r290_the_tutorial_handicap_ai_tutorial {
                 highest, AI_TUTORIAL.mana_cap,
                 "{seed}: the tutorial seat reached its cap"
             );
-            let seat_deck = if seat == PlayerId::P1 {
-                &live.decks.0
-            } else {
-                &live.decks.1
-            };
+            let seat_deck = if seat == P1 { &live.decks.0 } else { &live.decks.1 };
             assert_eq!(seat_deck.len(), AI_TUTORIAL.deck_size as usize, "{seed}");
 
             register_all();
@@ -2011,12 +1960,11 @@ mod r290_the_tutorial_handicap_ai_tutorial {
     #[test]
     fn r290_a_tutorial_hero_at_20_dies_at_0_like_any_hero_a_20_point_fatigue_hit_ends_the_game_a_19_point_one_leaves_it_at_1()
      {
-        // p2's library is empty, so its turn-start fatigue hit is fatigueCount + 1 (as in R183's test): 19
-        // makes it 20.
+        // p2's library is empty: its turn-start fatigue hit is fatigueCount + 1 (as in R183's test), 19 → 20.
         let mut lethal = started("r290-death", Some(on_p2(AI_TUTORIAL)), None);
         lethal.players.p2.library = vec![];
         lethal.players.p2.fatigue_count = tutorial_health() - 1;
-        let ended = step(&lethal, player_input(PlayerId::P1, ActionBody::EndTurn));
+        let ended = step(&lethal, player_input(P1, ActionBody::EndTurn));
         assert_eq!(hero_hits(&ended.events, "hero-p2"), [tutorial_health()]);
         assert_eq!(ended.state.players.p2.hero.health, 0);
         assert_eq!(
@@ -2041,7 +1989,7 @@ mod r290_the_tutorial_handicap_ai_tutorial {
         let alive = pass_turn(&survives).state;
         assert_eq!(alive.players.p2.hero.health, 1);
         assert!(alive.result.is_none());
-        assert_eq!(alive.active, PlayerId::P2);
+        assert_eq!(alive.active, P2);
 
         // The same hit leaves a human's hero at 10.
         let mut human = started("r290-death", None, None);
@@ -2062,11 +2010,11 @@ mod r290_the_tutorial_handicap_ai_tutorial {
         let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         // §3: a hero has no maximum health.
-        assert_eq!(damage::heal_hero(&mut sink, PlayerId::P2, 5), 5);
+        assert_eq!(damage::heal_hero(&mut sink, P2, 5), 5);
         assert_eq!(sink.state.players.p2.hero.health, tutorial_health() + 5);
         // "Heal up to N" (#53's 30) raises the hero to N from any start.
         assert_eq!(
-            damage::heal_hero_up_to(&mut sink, PlayerId::P2, HERO_HEALTH),
+            damage::heal_hero_up_to(&mut sink, P2, HERO_HEALTH),
             HERO_HEALTH - tutorial_health() - 5
         );
         assert_eq!(sink.state.players.p2.hero.health, HERO_HEALTH);
@@ -2247,15 +2195,15 @@ mod r1866002_starting_health_of {
     #[test]
     fn r1866002_starting_health_of_reads_each_seats_own_handicap_else_hero_health() {
         let state = game("starting-health", Some(on_p2(AI_TUTORIAL)), None);
-        assert_eq!(query::starting_health_of(&state, PlayerId::P2), tutorial_health());
-        assert_eq!(query::starting_health_of(&state, PlayerId::P1), HERO_HEALTH);
+        assert_eq!(query::starting_health_of(&state, P2), tutorial_health());
+        assert_eq!(query::starting_health_of(&state, P1), HERO_HEALTH);
 
         // Starting health, not current: a hit moves neither.
         let mut hit = state.clone();
         hit.players.p2.hero.health -= 5;
         hit.players.p1.hero.health -= 5;
-        assert_eq!(query::starting_health_of(&hit, PlayerId::P2), tutorial_health());
-        assert_eq!(query::starting_health_of(&hit, PlayerId::P1), HERO_HEALTH);
+        assert_eq!(query::starting_health_of(&hit, P2), tutorial_health());
+        assert_eq!(query::starting_health_of(&hit, P1), HERO_HEALTH);
     }
 }
 
@@ -2295,7 +2243,6 @@ mod r2433001_a_lessons_human_deck_may_hold_copies {
      {
         register_all();
         let other = vanilla_deck(DECK_SIZE, 1);
-        // At the cap: four fx-1.
         let at_cap = game(
             "r2433001-at-cap",
             Some(on_p1(TUTORIAL_HUMAN)),
@@ -2432,8 +2379,8 @@ mod r3582000_fewer_opening_cards_and_draw_every {
                 fewer_opening_cards: Some(fewer),
                 ..HUMAN_HANDICAP
             };
-            for (seat, other) in [(PlayerId::P1, PlayerId::P2), (PlayerId::P2, PlayerId::P1)] {
-                let handicaps = if seat == PlayerId::P1 {
+            for (seat, other) in [(P1, P2), (P2, P1)] {
+                let handicaps = if seat == P1 {
                     on_p1(handicap)
                 } else {
                     on_p2(handicap)
@@ -2474,7 +2421,7 @@ mod r3582000_fewer_opening_cards_and_draw_every {
         };
         for handicap in [past_the_entry, past_the_library] {
             for seat in PLAYER_IDS {
-                let handicaps = if seat == PlayerId::P1 {
+                let handicaps = if seat == P1 {
                     on_p1(handicap)
                 } else {
                     on_p2(handicap)
@@ -2501,18 +2448,15 @@ mod r3582000_fewer_opening_cards_and_draw_every {
     fn r3582000_the_mulligan_offers_returns_and_redraws_the_smaller_hand() {
         let size = (OPENING_DRAW[1] - 2) as usize;
         let mut state = begin_game(&game("r3582000-mulligan", Some(on_p2(thinned(2, 1))), None)).state;
-        assert_eq!(offered(&state, PlayerId::P2), Some(size));
+        assert_eq!(offered(&state, P2), Some(size));
         let keep = ids(&state.players.p1.hand);
-        state = act(&state, player_input(PlayerId::P1, ActionBody::Mulligan { keep }));
+        state = act(&state, player_input(P1, ActionBody::Mulligan { keep }));
 
         let returned = ids(&state.players.p2.hand);
         assert_eq!(returned.len(), size);
-        state = act(
-            &state,
-            player_input(PlayerId::P2, ActionBody::Mulligan { keep: vec![] }),
-        );
+        state = act(&state, player_input(P2, ActionBody::Mulligan { keep: vec![] }));
         // p1's turn has begun: p2's hand is its redrawn opening hand.
-        assert_eq!(state.active, PlayerId::P1);
+        assert_eq!(state.active, P1);
         let after = ids(&state.players.p2.hand);
         assert_eq!(after.len(), size);
         for id in &returned {
@@ -2547,19 +2491,19 @@ mod r3582000_fewer_opening_cards_and_draw_every {
             .find(|id| **id != hand[0])
             .expect("the other Quickdraw card");
         assert!(left.contains(other));
-        assert_eq!(offered(&state, PlayerId::P2), Some(1));
+        assert_eq!(offered(&state, P2), Some(1));
     }
 
     #[test]
     fn r3582000_draw_every_2_draws_on_the_seats_2nd_4th_and_6th_turns_and_on_no_other() {
         let state = started("r3582000-every-2", Some(on_p2(thinned(0, 2))), None);
         assert_eq!(
-            turn_draws(state.clone(), PlayerId::P2, 6),
+            turn_draws(state.clone(), P2, 6),
             [(1, 0), (2, 1), (3, 0), (4, 1), (5, 0), (6, 1)]
         );
         // The other seat draws every turn.
         assert!(
-            turn_draws(state, PlayerId::P1, 5)
+            turn_draws(state, P1, 5)
                 .iter()
                 .all(|&(_, drawn)| drawn == DRAWS_PER_TURN as usize)
         );
@@ -2575,10 +2519,7 @@ mod r3582000_fewer_opening_cards_and_draw_every {
         let state = started("r3582000-every-3", Some(on_p1(thinned(0, 3))), None);
         assert_eq!(state.players.p1.turns_started, 1);
         assert_eq!(state.players.p1.hand.len(), OPENING_DRAW[0] as usize);
-        assert_eq!(
-            turn_draws(state, PlayerId::P1, 5),
-            [(2, 0), (3, 1), (4, 0), (5, 0), (6, 1)]
-        );
+        assert_eq!(turn_draws(state, P1, 5), [(2, 0), (3, 1), (4, 0), (5, 0), (6, 1)]);
     }
 
     #[test]
@@ -2590,10 +2531,7 @@ mod r3582000_fewer_opening_cards_and_draw_every {
         let state = started("r3582000-extra", Some(on_p2(handicap)), None);
         let both = (DRAWS_PER_TURN + AI_DIFFICULTY.hard.extra_draws_per_turn) as usize;
         assert_eq!(both, 2);
-        assert_eq!(
-            turn_draws(state, PlayerId::P2, 4),
-            [(1, 0), (2, both), (3, 0), (4, both)]
-        );
+        assert_eq!(turn_draws(state, P2, 4), [(1, 0), (2, both), (3, 0), (4, both)]);
     }
 
     #[test]
@@ -2602,7 +2540,7 @@ mod r3582000_fewer_opening_cards_and_draw_every {
         state.players.p2.library = vec![];
 
         let skipped = pass_turn(&state);
-        assert_eq!(skipped.state.active, PlayerId::P2);
+        assert_eq!(skipped.state.active, P2);
         assert_eq!(hero_hits(&skipped.events, "hero-p2"), Vec::<i32>::new());
         assert!(
             !skipped
@@ -2615,7 +2553,7 @@ mod r3582000_fewer_opening_cards_and_draw_every {
 
         let p1_turn = pass_turn(&skipped.state);
         let drawing = pass_turn(&p1_turn.state);
-        assert_eq!(drawing.state.active, PlayerId::P2);
+        assert_eq!(drawing.state.active, P2);
         assert_eq!(hero_hits(&drawing.events, "hero-p2"), [1]);
         assert_eq!(drawing.state.players.p2.fatigue_count, 1);
         assert_eq!(drawing.state.players.p2.hero.health, HERO_HEALTH - 1);
@@ -2624,18 +2562,18 @@ mod r3582000_fewer_opening_cards_and_draw_every {
     #[test]
     fn r3582000_a_skipped_turn_casts_nothing_on_draw_and_the_card_waits_for_the_next_drawing_turn() {
         let mut state = started("r3582000-cast", Some(on_p2(thinned(0, 2))), None);
-        let quiet = on_top_of_library(&mut state, PlayerId::P2, &[quiet_on_draw().id])[0].clone();
+        let quiet = on_top_of_library(&mut state, P2, &[quiet_on_draw().id])[0].clone();
 
         let skipped = pass_turn(&state);
-        assert_eq!(skipped.state.active, PlayerId::P2);
-        assert_eq!(drawn_by(&skipped.events, PlayerId::P2), Vec::<String>::new());
+        assert_eq!(skipped.state.active, P2);
+        assert_eq!(drawn_by(&skipped.events, P2), Vec::<String>::new());
         assert!(!played(&skipped.events, &quiet.id));
         assert_eq!(skipped.state.players.p2.library[0].id, quiet.id);
 
         let p1_turn = pass_turn(&skipped.state);
         let drawing = pass_turn(&p1_turn.state);
-        assert_eq!(drawing.state.active, PlayerId::P2);
-        assert_eq!(drawn_by(&drawing.events, PlayerId::P2).first(), Some(&quiet.id));
+        assert_eq!(drawing.state.active, P2);
+        assert_eq!(drawn_by(&drawing.events, P2).first(), Some(&quiet.id));
         let drawn_at = drawing.events.iter().position(
             |event| matches!(event, GameEvent::Drawn { instance_id, .. } if *instance_id == quiet.id),
         );
@@ -2651,24 +2589,19 @@ mod r3582000_fewer_opening_cards_and_draw_every {
     #[test]
     fn r3582000_a_cards_own_draw_still_draws_on_a_skipped_turn() {
         let mut state = started("r3582000-own-draw", Some(on_p2(thinned(0, 2))), None);
-        let card = state::new_instance(
-            &mut state,
-            &stockpile().id,
-            PlayerId::P2,
-            Zone::Hand { player: PlayerId::P2 },
-        );
+        let card = state::new_instance(&mut state, &stockpile().id, P2, Zone::Hand { player: P2 });
         state.players.p2.hand.push(card.clone());
 
         let skipped = pass_turn(&state);
-        assert_eq!(skipped.state.active, PlayerId::P2);
-        assert_eq!(drawn_by(&skipped.events, PlayerId::P2), Vec::<String>::new());
+        assert_eq!(skipped.state.active, P2);
+        assert_eq!(drawn_by(&skipped.events, P2), Vec::<String>::new());
 
-        let play = plays_in(&skipped.state, PlayerId::P2, &card.id)
+        let play = plays_in(&skipped.state, P2, &card.id)
             .into_iter()
             .next()
             .expect("Stockpile is playable");
-        let cast = step(&skipped.state, player_input(PlayerId::P2, play));
-        assert_eq!(drawn_by(&cast.events, PlayerId::P2).len(), 2);
+        let cast = step(&skipped.state, player_input(P2, play));
+        assert_eq!(drawn_by(&cast.events, P2).len(), 2);
     }
 
     #[test]
@@ -2821,9 +2754,6 @@ mod r3582000_fewer_opening_cards_and_draw_every {
         assert_eq!(state.players.p2.handicap, Some(thinned(2, 2)));
         assert_eq!(state.players.p2.turns_started, 0);
         assert_eq!(state.players.p2.hand.len(), (OPENING_DRAW[1] - 2) as usize);
-        assert_eq!(
-            offered(&state, PlayerId::P2),
-            Some((OPENING_DRAW[1] - 2) as usize)
-        );
+        assert_eq!(offered(&state, P2), Some((OPENING_DRAW[1] - 2) as usize));
     }
 }

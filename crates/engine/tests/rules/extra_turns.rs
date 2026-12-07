@@ -4,6 +4,7 @@
 use jackioh_engine::effects::{gain_mana, lose_refreshes, next_turn_mana, take_extra_turn};
 use jackioh_engine::resolve::HookOptions;
 use jackioh_engine::script::Effect;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::vanilla_deck;
@@ -13,7 +14,7 @@ use crate::rules::fixtures::harness::{act, act_result, new_game, run_with_option
 fn playing(seed: &str) -> GameState {
     let decks = (vanilla_deck(DECK_SIZE, 1), vanilla_deck(DECK_SIZE, 21));
     let mut state = begin_game(&new_game(&format!("extra-turns-{seed}"), Some(decks))).state;
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         let keep: Vec<String> = state.players[player]
             .hand
             .iter()
@@ -31,14 +32,14 @@ fn playing(seed: &str) -> GameState {
 
 fn as_p1() -> HookOptions {
     HookOptions {
-        controller: Some(PlayerId::P1),
+        controller: Some(P1),
         ..Default::default()
     }
 }
 
 fn as_p2() -> HookOptions {
     HookOptions {
-        controller: Some(PlayerId::P2),
+        controller: Some(P2),
         ..Default::default()
     }
 }
@@ -68,9 +69,9 @@ mod r844_lost_refreshes {
 
         // Turn 3, p1's next: the refresh gives 0, spending the rider.
         state = end_turn(&state);
-        assert_eq!(state.active, PlayerId::P2);
+        assert_eq!(state.active, P2);
         state = end_turn(&state);
-        assert_eq!(state.active, PlayerId::P1);
+        assert_eq!(state.active, P1);
         assert_eq!(state.turn, 3);
         assert_eq!(state.players.p1.mana.current, 0);
         assert_eq!(state.players.p1.mana.max, 2);
@@ -112,10 +113,10 @@ mod r844_lost_refreshes {
     fn r844_both_views_list_the_badge() {
         let mut state = playing("lost-badge");
         lose(&mut state, 2, as_p1());
-        for viewer in [PlayerId::P1, PlayerId::P2] {
+        for viewer in [P1, P2] {
             let view = view_for(&state, viewer);
             // P1's side: `you` for p1, `opponent` for p2; p2's has no badge.
-            let (side, other) = if viewer == PlayerId::P1 {
+            let (side, other) = if viewer == P1 {
                 (&view.you, &view.opponent)
             } else {
                 (&view.opponent, &view.you)
@@ -138,7 +139,7 @@ mod r844_lost_refreshes {
         // One lost turn: singular.
         let mut one = playing("lost-badge-one");
         lose(&mut one, 1, as_p1());
-        let view = view_for(&one, PlayerId::P1);
+        let view = view_for(&one, P1);
         let badge = view
             .you
             .modifiers
@@ -162,7 +163,7 @@ mod r845_extra_turn_basics {
         let result = act_result(&state, json!({ "type": "endTurn", "playerId": "p1" }));
         assert!(result.error.is_none());
         state = result.state;
-        assert_eq!(state.active, PlayerId::P1);
+        assert_eq!(state.active, P1);
         assert_eq!(state.turn, 2);
         assert_eq!(state.players.p1.turns_started, 2);
         assert_eq!(state.players.p1.extra_turns, None);
@@ -180,7 +181,7 @@ mod r845_extra_turn_basics {
 
         // The owed turn starts as turn 60 …
         state = end_turn(&state);
-        assert_eq!(state.active, PlayerId::P1);
+        assert_eq!(state.active, P1);
         assert_eq!(state.turn, 60);
         assert!(state.result.is_none());
 
@@ -202,7 +203,7 @@ mod r845_extra_turn_basics {
         run(&mut state, take_extra_turn(json_as(json!({}))), as_p1());
 
         state = end_turn(&state);
-        assert_eq!(state.active, PlayerId::P1);
+        assert_eq!(state.active, P1);
         // Turn 2's max (2) + the rider (2).
         assert_eq!(state.players.p1.mana.current, 4);
         assert_eq!(state.players.p1.mana.next_turn_mod, 0);
@@ -216,12 +217,12 @@ mod r845_extra_turn_basics {
 
         // The extra turn's refresh: the lost one.
         state = end_turn(&state);
-        assert_eq!(state.active, PlayerId::P1);
+        assert_eq!(state.active, P1);
         assert_eq!(state.players.p1.mana.current, 0);
         assert_eq!(state.players.p1.lost_refresh_through, None);
 
         state = end_turn(&state);
-        assert_eq!(state.active, PlayerId::P2);
+        assert_eq!(state.active, P2);
         state = end_turn(&state);
         assert_eq!(state.players.p1.mana.current, 3);
     }
@@ -235,19 +236,19 @@ mod r846_owed_turns {
         let mut state = playing("extra-opponent");
         // P2 to move: p1 gains a turn.
         state = end_turn(&state);
-        assert_eq!(state.active, PlayerId::P2);
+        assert_eq!(state.active, P2);
         run(&mut state, take_extra_turn(json_as(json!({}))), as_p1());
         assert_eq!(state.players.p1.extra_turns, Some(1));
 
         // P2's turn ends into p1's normal one, then the owed turn.
         state = end_turn(&state);
-        assert_eq!(state.active, PlayerId::P1);
+        assert_eq!(state.active, P1);
         assert_eq!(state.players.p1.extra_turns, Some(1));
         state = end_turn(&state);
-        assert_eq!(state.active, PlayerId::P1);
+        assert_eq!(state.active, P1);
         assert_eq!(state.players.p1.extra_turns, None);
         state = end_turn(&state);
-        assert_eq!(state.active, PlayerId::P2);
+        assert_eq!(state.active, P2);
     }
 
     #[test]
@@ -258,13 +259,13 @@ mod r846_owed_turns {
         assert_eq!(state.players.p1.extra_turns, Some(2));
 
         state = end_turn(&state);
-        assert_eq!(state.active, PlayerId::P1);
+        assert_eq!(state.active, P1);
         assert_eq!(state.players.p1.extra_turns, Some(1));
         state = end_turn(&state);
-        assert_eq!(state.active, PlayerId::P1);
+        assert_eq!(state.active, P1);
         assert_eq!(state.players.p1.extra_turns, None);
         state = end_turn(&state);
-        assert_eq!(state.active, PlayerId::P2);
+        assert_eq!(state.active, P2);
     }
 }
 
@@ -304,13 +305,9 @@ mod r847_rift_flag {
     fn r847_both_views_show_extra_turns_and_the_flag() {
         let mut state = playing("rift-view");
         run(&mut state, rift(), as_p1());
-        for viewer in [PlayerId::P1, PlayerId::P2] {
+        for viewer in [P1, P2] {
             let view = view_for(&state, viewer);
-            let side = if viewer == PlayerId::P1 {
-                &view.you
-            } else {
-                &view.opponent
-            };
+            let side = if viewer == P1 { &view.you } else { &view.opponent };
             assert_eq!(side.extra_turns, Some(1), "p1 owes a turn for {viewer}");
             assert_eq!(
                 side.rift_extra_turn,

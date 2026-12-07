@@ -1,9 +1,10 @@
 //! The two cost-changing effects (BUILD M3-T1): R65's input order, read through `effectiveCost` alone, and
 //! R78: both travel with the card.
 
+use jackioh_engine::Row::Units;
 use jackioh_engine::effects::{PlayerModifierSpec, set_cost_mod, set_cost_override};
+use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
-use jackioh_engine::{PlayerId::P1, Row::Units};
 
 use super::fixtures::combat::plain;
 use super::fixtures::harness::{Bench, events_of_type, new_game, put_at, slot};
