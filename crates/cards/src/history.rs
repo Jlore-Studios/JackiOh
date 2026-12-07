@@ -1864,6 +1864,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:plagiarized-rollback-point-s-radiant-face-brings-its-units",
         crate::scripts::felinors_vs_humans::c180_rollback_point::script_before_printed_face,
     ),
+    // #5874 (R4589002).
+    (
+        crate::scripts::infinite_assault::c120_eternal_return::ID,
+        "fragment:eternal-return-shuffles-back-an-earlier-eternal-return",
+        crate::scripts::infinite_assault::c120_eternal_return::script_kept_5874,
+    ),
     // #5475 (R5475000).
     (
         crate::scripts::infinite_assault::c141_logic_bomb::ID,

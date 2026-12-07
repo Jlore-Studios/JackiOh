@@ -1,6 +1,6 @@
 //! SPEC §8.13 IA #100 Iterator (R4577000).
 //! IA #2 Scrap Prototype's shape: the Death shuffles a fresh copy of the face that died, with
-//! `buff` (R4577002), so a copy of a copy is 5/5 again. A full library refuses it (R80, R316).
+//! `buff` (R4577002), so a copy of a copy is no bigger than the first. A full library refuses it (R80, R316).
 
 use jackioh_engine::effects::shuffle_into;
 use jackioh_engine::prelude::*;

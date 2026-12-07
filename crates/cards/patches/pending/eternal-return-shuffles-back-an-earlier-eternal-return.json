@@ -1,0 +1,16 @@
+{
+  "title": "Eternal Return shuffles back an earlier Eternal Return",
+  "sources": "#5874",
+  "notes": "R4589002: IA #120 Eternal Return leaves out only the cast that resolves, so an earlier Eternal Return is a logged play it shuffles back, as its row says ('every logged play but itself'). The old script is kept for replays.",
+  "player": {
+    "title": "Eternal Return brings back Eternal Return",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "Eternal Return now shuffles an Eternal Return you cast earlier back into your deck with the rest of your played cards. Only the one being cast is left out."
+    ]
+  },
+  "cards": []
+}

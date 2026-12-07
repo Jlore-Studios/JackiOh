@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #175 Fingerprinter (R4577000, R4592000, R4592002, R4592004).
+//! SPEC §8.13 IA #175 Fingerprinter (R4577000, R4592000, R4592001, R4592002, R81).
 
 use jackioh_engine::effects::{ChooseFromHandArgs, add_to_hand, choose_from_hand};
 use jackioh_engine::faces::card_type_of;
