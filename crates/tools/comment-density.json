@@ -1,7 +1,7 @@
 {
-  "apps/admin": 115050,
-  "apps/edge": 186456,
-  "apps/web": 165572,
+  "apps/admin": 75992,
+  "apps/edge": 138946,
+  "apps/web": 160415,
   "crates/ai": 240915,
   "crates/cards": 101190,
   "crates/engine": 135610,
