@@ -1,10 +1,9 @@
-//! #4761: `AI_EVAL.keyword.evasive` prices Evasive as every other keyword is priced. SPEC §6: no attack
-//! may target an Evasive unit (R3543002), nor a Spell or Field Spell while it is in play, its controller's
-//! own included (R4353002). `unit_worth` adds the weight for a unit that has it through the layers,
-//! printed or granted, so the evaluation counts an own Evasive unit up and an enemy one down, and the move
-//! order stops trying an Evasive attacker's even trade ahead of the plays (#1779), since `trade_value`
-//! prices its death at its whole worth. `GREEDY_EVAL` gives it nothing, so the §9.9 gates keep their
-//! yardstick.
+//! #4761: `AI_EVAL.keyword.evasive` prices Evasive as every other keyword. SPEC §6: no attack may target an
+//! Evasive unit (R3543002), nor a Spell or Field Spell while it is in play, its controller's included
+//! (R4353002). `unit_worth` adds the weight for a unit that has it through the layers, so the evaluation
+//! counts an own Evasive unit up and an enemy one down, and the move order stops trying an Evasive attacker's
+//! even trade ahead of the plays (#1779), since `trade_value` prices its death at its whole worth.
+//! `GREEDY_EVAL` gives it nothing, so the §9.9 gates keep their yardstick.
 //!
 //! The cards: Mr. Vanilla 4/4 and Classic+ #51 Jlockeed's J15 Fighter 7/2 Ranged, Flying, Rush, Evasive.
 
@@ -16,8 +15,7 @@ use super::support::{AI, HUMAN, close, register_cards, unit};
 const VANILLA: &str = "core-008";
 const J15: &str = "classicplus-051";
 
-/// The weight at #4761's start, whatever AI_EVAL holds (its screen decides that), so these tests pin the
-/// term, not its tuning.
+/// The weight at #4761's start, whatever AI_EVAL holds, so these tests pin the term, not its tuning.
 const PRICED: EvalWeights = EvalWeights {
     keyword: KeywordWeights {
         evasive: 1.0,
@@ -26,7 +24,6 @@ const PRICED: EvalWeights = EvalWeights {
     ..AI_EVAL
 };
 
-/// The same weights with the term off.
 const UNPRICED: EvalWeights = EvalWeights {
     keyword: KeywordWeights {
         evasive: 0.0,
@@ -40,12 +37,10 @@ fn board(setup: Value) -> GameState {
     scenario(setup).state().clone()
 }
 
-/// A Mr. Vanilla on each side.
 fn even() -> GameState {
     board(json!({ "p1": { "field": [VANILLA] }, "p2": { "field": [VANILLA] } }))
 }
 
-/// `state` with `player`'s Mr. Vanilla on the field granted Evasive.
 fn evasive(state: &GameState, player: PlayerId) -> GameState {
     let mut out = state.clone();
     let id = unit(&out, player, VANILLA).id.clone();
@@ -126,9 +121,8 @@ mod weight {
     }
 }
 
-/// Mr. Vanilla for Mr. Vanilla beside a Mr. Vanilla in hand: an even trade, which the move order tries
-/// ahead of the plays (#1779) until the AI's attacker is Evasive, whose death then costs the AI the
-/// keyword's weight too. These read AI_EVAL, as `candidate_actions` does.
+/// Mr. Vanilla for Mr. Vanilla beside a Mr. Vanilla in hand: an even trade, tried ahead of the plays (#1779)
+/// until the AI's attacker is Evasive, whose death also costs the keyword's weight. These read AI_EVAL.
 mod move_order {
     use super::*;
 
@@ -150,7 +144,6 @@ mod move_order {
         (state, trade)
     }
 
-    /// Where `candidate_actions` puts `trade` and the first play.
     fn places(state: &GameState, trade: &ActionBody) -> (usize, usize) {
         let actions = candidate_actions(state, AI, Prices::NONE);
         let attack = actions

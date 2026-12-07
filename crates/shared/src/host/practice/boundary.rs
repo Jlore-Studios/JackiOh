@@ -1,7 +1,7 @@
-//! The practice session's JSON boundary: one tagged call in, one tagged answer out (the host contract,
+//! The practice session's JSON boundary: one tagged call in, one tagged answer out (host contract,
 //! `crates/shared/README.md`). It rides `host(call)` as [`super::super::boundary::HostCall::Practice`], so
-//! no export is added to the three modules. A host holds the [`PracticeHost`] as JSON and hands it back
-//! on every call; the lists and the opens take what the store read and keep nothing.
+//! no export is added. A host holds the [`PracticeHost`] as JSON and hands it back on every call; the
+//! lists and opens take what the store read and keep nothing.
 
 use serde::{Deserialize, Serialize};
 
@@ -20,8 +20,8 @@ use super::types::{PracticeConfig, PracticeReplay, PracticeReplayListing, Practi
 )]
 #[serde(tag = "op", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum PracticeCall {
-    /// A game for `config` on `catalog` (this build's version), dealt and begun. `kept` is the numbers of
-    /// the games the host keeps on its device (R768); absent, it keeps none.
+    /// A game for `config` on `catalog` (this build's version), dealt and begun. `kept`: the numbers of
+    /// the games kept on the device (R768); absent, none.
     Start {
         config: Box<PracticeConfig>,
         catalog: String,
@@ -31,7 +31,7 @@ pub enum PracticeCall {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now: i64,
     },
-    /// R668: the game `save` left, resumed. `config` is the game the page remembers.
+    /// R668: the game `save` left, resumed; `config` is the game the page remembers.
     Resume {
         config: Box<PracticeConfig>,
         save: Option<Box<PracticeSave>>,
@@ -55,7 +55,7 @@ pub enum PracticeCall {
         verdicts: Vec<ReplayVerdict>,
         build: String,
     },
-    /// R768: steps `from`, … of a kept game; `open` is the answer of an earlier call, if the host kept it.
+    /// R768: steps `from`, … of a kept game; `open` is an earlier call's answer, if the host kept it.
     Replay {
         replay: Box<PracticeReplay>,
         #[serde(default)]
@@ -83,8 +83,7 @@ pub enum PracticeAnswer {
         host: Box<PracticeHost>,
         outputs: Vec<PracticeOutput>,
     },
-    /// There is no game, and why: the engine's reason for a deck or a setup it refuses, or a save that
-    /// does not resume.
+    /// There is no game, and why: the engine's refusal of a deck or setup, or a save that does not resume.
     Refused {
         message: String,
     },

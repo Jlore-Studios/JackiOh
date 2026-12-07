@@ -1,7 +1,7 @@
 //! The host machine's JSON boundary: one tagged call in, one tagged answer out (the host contract,
 //! `crates/shared/README.md`). `jackioh-wasm-core`'s `host(call)` parses a [`HostCall`], runs [`apply`] and
-//! writes the [`HostAnswer`]; it decides nothing. A host holds the [`DuelHost`] (and the
-//! [`RematchBook`]) as JSON and hands it back on every call.
+//! writes the [`HostAnswer`]; it decides nothing. A host holds the [`DuelHost`] (and the [`RematchBook`])
+//! as JSON and hands it back on every call.
 
 use serde::{Deserialize, Serialize};
 
@@ -367,9 +367,9 @@ pub fn apply(call: HostCall) -> HostAnswer {
     }
 }
 
-/// R1452: the decision a `DuelOutput::Decide` asks for, as the host that holds the machine as JSON runs it
-/// (`jackioh-wasm-core`'s `bot_decide`): the machine, which holds the game and who the bot is, and the
-/// request it made. The answer is the [`BotChoice`] the host feeds back as `DuelEvent::Decided`.
+/// R1452: the decision a `DuelOutput::Decide` asks for, as the JSON-holding host runs it
+/// (`jackioh-wasm-core`'s `bot_decide`): the machine (the game and who the bot is) and the request it made.
+/// The answer is the [`BotChoice`] the host feeds back as `DuelEvent::Decided`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -382,10 +382,9 @@ pub struct DecideCall {
     pub request: DecideRequest,
 }
 
-/// Runs the decision of `call` under the catalog the caller registered; `should_stop` is the host's
-/// wall-clock cap from `request.deadline_ms` (none: the search ends at the strength's budget) and
-/// `wrap_up` its earlier stop for the search's beam (R3498000, `DecideJob::run`). `None` when no bot plays
-/// at the request's home.
+/// Runs the decision of `call` under the caller's registered catalog; `should_stop` is the host's wall-clock
+/// cap from `request.deadline_ms` (none: the search ends at the strength's budget), `wrap_up` its earlier
+/// stop for the beam (R3498000, `DecideJob::run`). `None` when no bot plays at the request's home.
 pub fn decide(
     call: &DecideCall,
     should_stop: Option<&dyn Fn() -> bool>,

@@ -1,8 +1,7 @@
-//! R767000, issue #767: a practice-shaped game (the AI on the medium handicap against a random
-//! player, on the real cards) played on catalog version N replays step for step after a patch to N+1
-//! that changes a card it played. Folded under N's catalog, every step's view of both seats is the one
-//! the game showed; a version the build does not carry is `earlier_patch`, and a wrong final hash
-//! `rules_changed`.
+//! R767000, #767: a practice-shaped game (the AI on the medium handicap against a random player, real
+//! cards) played on catalog version N replays step for step after a patch to N+1 that changes a card it
+//! played. Folded under N's catalog, every step's view of both seats is the game's; a version the build
+//! does not carry is `earlier_patch`, and a wrong final hash `rules_changed`.
 
 use jackioh_ai::{MatchConfig, MatchHooks, MatchSetup, SeatController, play_match};
 use jackioh_engine::config::REPLAY_PAGE_STEPS;
@@ -15,18 +14,15 @@ use jackioh_engine::testkit::{
 
 use super::support::{random_decks_sized, register_cards};
 
-/// How many seeds the test plays looking for games a patch changes.
 const SEEDS_TRIED: u32 = 8;
 /// The version the games are played on, and the build's after the patch.
 const PLAYED_ON: &str = "v-n";
 const BUILD: &str = "v-n+1";
 
-/// R3882000: the cards whose scripts read the win rates of record (the tier pools and KPIs, as
-/// `card_lists.rs` pins them). The version N this test makes up ships no record, so a game that played
-/// one folds otherwise under it than it played on the build, which reads the build's: such a game proves
-/// nothing here. Core #97 Zephrys reads them too: its Discover ranks every card by a dry run of it
-/// (§10.7, R29), KPIs among them, so its three picks under N are not the build's (issue #5382's merge
-/// with #5347 dealt a seed that plays it).
+/// R3882000: the cards whose scripts read the win rates of record (tier pools and KPIs, as `card_lists.rs`
+/// pins them). The made-up version N ships no record, so a game that played one folds otherwise than on
+/// the build and proves nothing here. Core #97 Zephrys reads them too: its Discover ranks every card by a
+/// dry run (§10.7, R29), KPIs among them (#5382, #5347).
 const RECORD_READERS: [&str; 6] = [
     "core-097",
     "stinkyscape-109",
@@ -36,7 +32,6 @@ const RECORD_READERS: [&str; 6] = [
     "stinkyscapeplus-164",
 ];
 
-/// `catalog` with `unit` one attack higher on both faces.
 fn patched(catalog: &CardDefs, unit: &str) -> CardDefs {
     let mut patched = catalog.clone();
     if let Some(def) = patched.get_mut(unit) {
@@ -77,7 +72,6 @@ fn r767000_a_practice_game_on_version_n_replays_step_for_step_after_a_patch_to_n
             handicaps: Some(handicaps.clone()),
             ..ReplayInput::default()
         };
-        // Both seats' views of every step, as the game on N showed them.
         let shown: Vec<[PlayerView; 2]> = (0..=record.log.len())
             .map(|k| {
                 let folded = fold(&input(record.log[..k].to_vec()));
@@ -112,7 +106,6 @@ fn r767000_a_practice_game_on_version_n_replays_step_for_step_after_a_patch_to_n
         register_catalog_as(patched(&on_n, unit), BUILD);
         let game = input(record.log.clone());
         if hash_state(&fold(&game).state) == record.hash {
-            // The patch changed nothing this game did: it proves nothing.
             clear_overrides();
             continue;
         }

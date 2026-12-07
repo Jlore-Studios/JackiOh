@@ -1,14 +1,11 @@
 //! R844 (#1224): the AI prices the mana its coming turns will not bring (`evaluate.rs` holds the price
 //! itself). Holding Meditative #18 Expedition12 with one spare crystal, it casts the Expedition beside two
 //! Fanatics, (3) 1/1s with a Radiant 2/2 Divine Shield face, that next turn's four crystals would cast, and
-//! beside a (4) 7/7, Radiant 14/14: the price does not stop it casting the card. The Fanatic was K-Pop
-//! Fanatic (Core #50) until issue #4292 took its Radiant Divine Shield off; since then it is a stand-in
-//! with those numbers and that Divine Shield, and no Cry. The four-drop was Silly Silas (Core #52) until
-//! issue #4353 made him (6); since then it is a stand-in with his old cost and stats, and no Cry.
+//! beside a (4) 7/7, Radiant 14/14: the price does not stop it. Both are stand-ins for cards since changed
+//! (#4292, #4353), with no Cry.
 //!
-//! R1012005, R4159000: both are the hand eval's decisions, held again now that no network corrects it.
-//! With the Fanatics the hand eval once kept the card; casting it is the line R1012005 measured to win
-//! sooner there (turn 18.0 against 20.0).
+//! R1012005, R4159000: both are the hand eval's decisions, held again now that no network corrects it;
+//! with the Fanatics, casting is the line R1012005 measured to win sooner (turn 18.0 against 20.0).
 
 use jackioh_ai::{AI_BUDGET, AiOptions, decide};
 use jackioh_engine::testkit::{ActionBody, GameState, active_units_of, create_rng, find_instance_mut, json};
@@ -16,17 +13,16 @@ use jackioh_engine::testkit::{ActionBody, GameState, active_units_of, create_rng
 use super::support::{AI, register_cards, scenario};
 
 const EXPEDITION: &str = "meditative-018";
-/// K-Pop Fanatic's Radiant face until issue #4292 (Core #50, whose Cry it leaves out), as a stand-in.
+/// K-Pop Fanatic's Radiant face before #4292 (Core #50), as a stand-in.
 const FANATIC: &str = "stand-in (3) 1/1 R2/2 Divine Shield";
-/// Silly Silas's cost and faces until issue #4353 (Core #52, whose Cry it leaves out), as a stand-in.
+/// Silly Silas's cost and faces before #4353 (Core #52), as a stand-in.
 const FOUR_DROP: &str = "stand-in (4) 7/7 R14/14";
 const VANILLA: &str = "core-008";
 const FILLER: &str = "core-005";
 
-/// The AI's turn (the scenario's turn 9: four crystals a refresh) with one crystal left, `hand` in
-/// hand (the Expedition first) and Mr. Vanilla on each side. Its Vanilla has spent both exertions,
-/// so casting the Expedition and ending the turn are its only moves; next turn the Vanilla's attack
-/// keeps the lost turn from ending by itself (R82), so the reply stops at the AI's next decision.
+/// The AI's turn (turn 9: four crystals a refresh) with one crystal left, `hand` (the Expedition first)
+/// and Mr. Vanilla on each side. Its Vanilla has spent both exertions, so casting and ending the turn are
+/// its only moves; next turn its attack keeps the lost turn from ending by itself (R82).
 fn position(hand: &[&str]) -> GameState {
     register_cards();
     let s = scenario(json!({
@@ -42,7 +38,6 @@ fn position(hand: &[&str]) -> GameState {
     state
 }
 
-/// Whether the AI's decision at `state`, on the stream `seed`, casts the Expedition.
 fn casts_expedition(state: &GameState, seed: &str) -> bool {
     let expedition = state.players[AI].hand[0].id.clone();
     let mut options = AiOptions::with_budget(create_rng(seed, 0), AI_BUDGET);

@@ -1,9 +1,7 @@
-//! Issue #1843's endings and the AI (R1843003, R1843004): the Radiant fleer's choice is a `mode`
-//! prompt the AI answers like any other — `legalActions` lists both answers, the search scores each
-//! one through `reduce` — and a finished game is scored as it ended for the AI's seat, so the
-//! opponent's flight is a draw for it, not a loss.
-//!
-//! The fixture card is test-only, Edge of the Universe's shape; the real Stinkyscape #148.1, held
+//! Issue #1843's endings and the AI (R1843003, R1843004): the Radiant fleer's choice is a `mode` prompt the
+//! AI answers like any other (`legalActions` lists both answers, the search scores each through `reduce`),
+//! and a finished game is scored as it ended for the AI's seat, so the opponent's flight is a draw for it,
+//! not a loss. The fixture card is test-only, Edge of the Universe's shape; the real Stinkyscape #148.1,
 //! behind its set's gate (R1420), is answered once more at the end.
 
 use jackioh_ai::*;
@@ -11,9 +9,8 @@ use jackioh_engine::testkit::*;
 
 use super::support::{AI, HUMAN, clone, is_legal};
 
-/// The fixture whose continuation the fleer's prompt resumes into: a token Spell no pool deals.
+/// The fixture the fleer's prompt resumes into: a token Spell.
 const ESCAPE: &str = "ai-test-escape";
-/// The prompt's options and its step.
 const DRAW: &str = "draw";
 const LOSS: &str = "loss";
 const FLEE_STEP: &str = "flee";
@@ -34,7 +31,6 @@ fn escape_def() -> CardDef {
     }))
 }
 
-/// The answered step flees, leaving the opponent what was chosen.
 fn continuations() -> Script {
     let mut resume: IndexMap<&'static str, Hook> = IndexMap::new();
     resume.insert(
@@ -57,7 +53,6 @@ fn continuations() -> Script {
     }
 }
 
-/// The real catalog and scripts plus the fixture, for this thread (the testkit's override).
 fn install() {
     jackioh_cards::register_all();
     let mut catalog = registered_catalog().clone();
@@ -75,8 +70,7 @@ fn install() {
     register_scripts(scripts);
 }
 
-/// A board with libraries on both sides and the fleer's question open for `fleer`, as the card's
-/// Radiant face asks it.
+/// A board with libraries on both sides and the fleer's question open for `fleer`, as the Radiant face asks.
 fn asked(seed: &str, fleer: PlayerId) -> GameState {
     install();
     let mut state = scenario(json!({
@@ -134,8 +128,8 @@ mod r1843003_the_ai_answers_the_fleers_choice {
             },
         )
         .expect("a decision");
-        // Both answers end the game in the AI's favor, so its lethal finder may take the answer before
-        // the prompt search does; either way it answers the prompt.
+        // Both answers end the game in the AI's favor, so its lethal finder may take the answer before the
+        // prompt search does; either way it answers the prompt.
         assert!(
             matches!(decision.reason, DecisionReason::Prompt | DecisionReason::Lethal),
             "{:?}",
@@ -161,7 +155,6 @@ mod r1843004_a_flight_is_scored_as_it_ended_for_the_seat {
     #[test]
     fn r1843004_the_opponents_flight_is_a_draw_for_the_ai_and_its_own_a_win() {
         let state = asked("r1843004-ai", HUMAN);
-        // The human answers: a draw for the AI.
         let draw = reduce(
             &state,
             &Action::new(
@@ -189,7 +182,6 @@ mod r1843004_a_flight_is_scored_as_it_ended_for_the_seat {
         let won = evaluate(&draw, HUMAN, NextSwing::Enemy, &AI_EVAL);
         assert!(won > drawn, "the fleer's own flight is a win for it");
 
-        // A decisive flight is the AI's loss.
         let loss = reduce(
             &state,
             &Action::new(
@@ -247,8 +239,7 @@ mod r1843003_the_ai_answers_edge_of_the_universe {
             },
         )
         .expect("a decision");
-        // Both answers end the game in the AI's favor, so its lethal finder may take the answer before
-        // the prompt search does; either way it answers the prompt.
+        // As above: the lethal finder may answer before the prompt search.
         assert!(
             matches!(decision.reason, DecisionReason::Prompt | DecisionReason::Lethal),
             "{:?}",

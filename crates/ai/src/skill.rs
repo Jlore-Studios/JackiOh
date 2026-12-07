@@ -1,9 +1,8 @@
-//! R747000 (SPEC §9.12, R1452): the skill knob. A seat at skill `s` follows the best AI at a decision
-//! with chance `s` and plays the skill miss (`skill_miss_action`, R2214000) otherwise, so 1.0 decides
-//! exactly as the AI always did and 0.0 is the miss at every decision. The roll draws on the caller's
-//! own stream, seeded like every other, so a seeded run reproduces. The knob knows nothing about cards
-//! or sets, which is why a weaker seat is this one number and not a model of its own: it keeps meaning
-//! the same when the AI improves or a set ships.
+//! R747000 (SPEC §9.12, R1452): the skill knob. A seat at skill `s` follows the best AI at a decision with
+//! chance `s` and plays the skill miss (`skill_miss_action`, R2214000) otherwise, so 1.0 decides exactly as
+//! the AI always did and 0.0 is the miss at every decision. The roll draws on the caller's own seeded
+//! stream, so a seeded run reproduces. The knob knows nothing about cards or sets, so it keeps its meaning
+//! when the AI improves or a set ships.
 
 use jackioh_engine::{ActionBody, GameState, PlayerId, Rng, mulligan_prompt_for};
 
@@ -38,11 +37,11 @@ pub fn plays_best(skill: f64, rng: &mut Rng) -> bool {
     rng.chance(skill)
 }
 
-/// R2214000, R4216000: a decision the skill's roll does not give to the AI: the candidates the probe
-/// world lists (`probe_world` of `redact(state, seat)`, as `decide` lists its own), read one ply ahead
-/// on one determinization at the shown costs (`one_ply_scores`, R762) and drawn by a softmax at
-/// `AI_SKILL_MISS_TEMPERATURE`. Past `ai_to_act` and `redact` nothing reads `state` (R185). A draw
-/// offer, a mulligan (the greedy baseline's keep) and a lone candidate take no draw.
+/// R2214000, R4216000: a decision the skill's roll does not give to the AI: the candidates the probe world
+/// lists (`probe_world` of `redact(state, seat)`, as `decide` lists its own), read one ply ahead on one
+/// determinization at the shown costs (`one_ply_scores`, R762) and drawn by a softmax at
+/// `AI_SKILL_MISS_TEMPERATURE`. Past `ai_to_act` and `redact` nothing reads `state` (R185). A draw offer,
+/// a mulligan (the greedy baseline's keep) and a lone candidate take no draw.
 pub fn skill_miss_action(state: &GameState, seat: PlayerId, rng: &mut Rng) -> Option<ActionBody> {
     if !ai_to_act(state, seat) {
         return None;
@@ -56,14 +55,14 @@ pub fn skill_miss_action(state: &GameState, seat: PlayerId, rng: &mut Rng) -> Op
             keep: mulligan_keep(&public, seat, GREEDY_MULLIGAN.keep_max_cost),
         });
     }
-    // R4216000: listed as `decide` lists its own, on the probe world dealt from what the seat sees
-    // (the redaction's placeholders have no definition for a play's targets to read), drawing nothing.
+    // R4216000: listed as `decide` lists its own, on the probe world dealt from what the seat sees (the
+    // redaction's placeholders have no definition for a play's targets to read), drawing nothing.
     let ground = det_ground(&public, seat);
     let candidates = candidate_set(&probe_world(&public, seat, &ground), seat);
     if candidates.len() < 2 {
         return candidates.into_iter().next();
     }
-    // R762: the world it prices them on holds a trap at the cost a face-down card shows, as the search's do.
+    // R762: it prices them on a world holding a trap at the cost a face-down card shows, as the search does.
     let det = determinize_on(&public, seat, rng, DeterminizeOptions::default(), &ground);
     let scores = one_ply_scores(&det, seat, &candidates);
     candidates

@@ -1,19 +1,16 @@
-//! The Starship in the AI's reads (R1852000, R1852003): the launch is the engine's Activate, so it comes
-//! to the AI through `legal_actions` like any ability, and the prompts its fused Cries open are ordinary
-//! prompts, which `decide` and the random policy answer; the dense features leave the two new keyword
-//! kinds out, so the features `positions` writes keep their layout.
-//!
-//! The file installs two test-only cards on top of the real catalog (Stinkyscape's shipped pieces are
-//! priced in `deaths.rs`, R2566000): the Dormant Starship under the id the engine summons, and a 1/1
-//! piece whose Cry deals 1 damage to a Unit. The AI's piece dies attacking the human's Mr. Vanilla
-//! (4/4), which builds the AI a Dormant Starship.
+//! The Starship in the AI's reads (R1852000, R1852003): the launch is the engine's Activate, so it comes to
+//! the AI through `legal_actions` like any ability, and the prompts its fused Cries open are ordinary prompts
+//! that `decide` and the random policy answer; the dense features leave the two new keyword kinds out, so the
+//! features `positions` writes keep their layout. Two test-only cards go on top of the real catalog
+//! (Stinkyscape's shipped pieces are priced in `deaths.rs`, R2566000): the Dormant Starship under the id the
+//! engine summons, and a 1/1 piece whose Cry deals 1 damage to a Unit. The AI's piece dies attacking the
+//! human's Mr. Vanilla (4/4), which builds the AI a Dormant Starship.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
 use super::support::{AI, HUMAN, register_cards};
 
-/// The 1/1 piece.
 const PIECE: &str = "ai-test-starship-piece";
 
 fn dormant_starship_def() -> CardDef {
@@ -65,7 +62,6 @@ fn both(script: Script) -> CardScripts {
     }
 }
 
-/// The two cards, registered for this thread on top of the real catalog.
 fn install() {
     register_cards();
     let mut catalog = (*jackioh_cards::CATALOG).clone();
@@ -99,8 +95,8 @@ fn install() {
     register_scripts(scripts);
 }
 
-/// The AI's turn 9, its piece dead against the human's Mr. Vanilla: the AI holds a Dormant Starship
-/// and nothing in hand, so its actions are the launch, an end of turn, and little else.
+/// The AI's turn 9, its piece dead against the human's Mr. Vanilla: it holds a Dormant Starship and nothing
+/// in hand, so its actions are the launch and an end of turn.
 fn built() -> (GameState, String) {
     install();
     let library = json!(["core-008", "core-011", "core-008", "core-011"]);
@@ -152,7 +148,6 @@ fn r1852003_the_launch_is_a_candidate_the_random_policy_takes_and_the_ai_answers
             .is_some_and(|action| is_launch(&action, &ship))
     });
     assert!(launched_by_policy, "the random policy draws the launch");
-    // Launched, the piece's fused Cry asks the AI for its target; `decide` answers it.
     let paused = apply(&state, launch(&ship), AI, "launch");
     let pending = paused.pending.clone().expect("the Cry's target prompt");
     assert_eq!(pending.player_id, AI);
@@ -183,9 +178,8 @@ fn launch(ship: &str) -> ActionBody {
 #[test]
 fn r1852000_a_dormant_starship_is_no_unit_and_a_launched_one_flies_and_ranges() {
     let (state, ship) = built();
-    // The Dormant Starship is no Unit (`active_units_of`), and the launched one carries the Starship
-    // tag (R3038000) and so Flying and Ranged, as any Unit's. No card takes the Starship keyword any
-    // more (R3038001).
+    // The Dormant Starship is no Unit (`active_units_of`), and the launched one carries the Starship tag
+    // (R3038000) and so Flying and Ranged. No card takes the Starship keyword any more (R3038001).
     assert!(active_units_of(&state, AI).iter().all(|unit| unit.id != ship));
     let paused = apply(&state, launch(&ship), AI, "launch");
     let launched = find_instance(&paused, &ship).expect("the Starship");
@@ -197,8 +191,7 @@ fn r1852000_a_dormant_starship_is_no_unit_and_a_launched_one_flies_and_ranges() 
         .collect();
     assert!(kinds.contains(&KeywordKind::Flying) && kinds.contains(&KeywordKind::Ranged));
     assert!(!kinds.contains(&KeywordKind::Starship));
-    // And the search tells a Dormant Starship's position apart from the board without it, standing in
-    // the middle of the backrow (R2249000).
+    // And the search tells a Dormant Starship's position apart from the board without it (R2249000).
     let lane = STARSHIP_LANE_ORDER[0] as usize - 1;
     let mut without = state.clone();
     assert_eq!(

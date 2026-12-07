@@ -1,12 +1,10 @@
-//! Whole games and whole AI turns, for the gates, the sweep and the puzzles (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md).
+//! Whole games and whole AI turns, for the gates, the sweep and the puzzles. See
+//! https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md
 //!
-//! Both runners are deterministic: the game rng lives in the state (`reduce` takes none, so it
-//! resumes from `(seed, rngCursor)` exactly as `fold` does), every controller draws from its own
-//! stream seeded from the match seed and its seat, and every nonce is derived from the log. So a
-//! config is a game, and folding a record's log with `MatchConfig::fold_args` (its seed, decks,
-//! handicaps and setup inputs) reproduces its hash.
-//!
-//! Matches and turn runners. Errors surface via `catch_unwind` on illegal states (SURFACE §4.4.9).
+//! Both runners are deterministic: the game rng lives in the state (it resumes from `(seed, rngCursor)` as
+//! `fold` does), every controller draws from its own stream seeded from the match seed and its seat, and
+//! every nonce is derived from the log. So a config is a game, and folding a record's log with
+//! `MatchConfig::fold_args` reproduces its hash. Illegal states surface via `catch_unwind` (SURFACE §4.4.9).
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -24,17 +22,15 @@ use crate::observe::ai_to_act;
 use crate::skill::{plays_best, skill_miss_action};
 use crate::types::{AiOptions, Decision, DecisionReason, SearchBudget};
 
-/// `AI_MATCH`'s shape.
 struct AiMatch {
     max_actions: usize,
 }
 
 const AI_MATCH: AiMatch = AiMatch { max_actions: 3000 };
 
-/// play_ai_turn's ceiling on actions in one turn.
+/// `play_ai_turn`'s ceiling on actions in one turn.
 const AI_TURN_MAX_ACTIONS: usize = 60;
 
-/// `mine` and `theirs` in seat order: `(mine, theirs)` when `seat` is p1, else `(theirs, mine)`.
 pub(crate) fn seated<T>(seat: PlayerId, mine: T, theirs: T) -> (T, T) {
     if seat == PlayerId::P1 {
         (mine, theirs)
@@ -43,8 +39,8 @@ pub(crate) fn seated<T>(seat: PlayerId, mine: T, theirs: T) -> (T, T) {
     }
 }
 
-/// Who plays a seat: the AI (at a budget, AI_BUDGET when none is given, and at a skill, full when
-/// none is given: R747000), the greedy baseline or the random policy.
+/// Who plays a seat: the AI (at a budget, AI_BUDGET by default, and a skill, full by default: R747000),
+/// the greedy baseline or the random policy.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum SeatController {
@@ -52,7 +48,7 @@ pub enum SeatController {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         budget: Option<SearchBudget>,
         /// R747000: the chance each decision follows the AI, the rest the skill miss (R2214000)
-        /// (`skill::plays_best`); `None` is `AI_SKILL_MAX`, which takes no extra draw.
+        /// (`skill::plays_best`); `None` is `AI_SKILL_MAX`, with no extra draw.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         skill: Option<f64>,
     },
@@ -70,9 +66,8 @@ impl SeatController {
     }
 }
 
-/// The setup inputs a match is created with beyond its decks and handicaps (§9.3), as `create_game`
-/// and `fold` take them (#1697). Each is `None` unless a caller sets it, and a config with none is
-/// created, played and folded exactly as before they existed.
+/// The setup inputs a match is created with beyond its decks and handicaps (§9.3), as `create_game` and
+/// `fold` take them (#1697). Each is `None` unless a caller sets it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct MatchSetup {
@@ -85,12 +80,10 @@ pub struct MatchSetup {
     /// R678: the boards a Glitch may lay down, one per seat.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub glitch_boards: Option<LastBoardInput>,
-    /// R2702000: each seat's deck marks, cards of its list dealt Radiant or Buffed at setup (a dungeon
-    /// run's fight, #3065).
+    /// R2702000: each seat's deck marks, cards of its list dealt Radiant or Buffed at setup (#3065).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deck_marks: Option<PerPlayerOpt<Vec<DeckMark>>>,
-    /// R4595000, R4597001: the sets each seat's deck is dealt from (an Assault enemy's, which may then
-    /// hold the Infinite Assault's cards).
+    /// R4595000, R4597001: the sets each seat's deck is dealt from (an Assault enemy's).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deck_sets: Option<PerPlayerOpt<Vec<SetName>>>,
 }
@@ -105,16 +98,14 @@ pub struct MatchConfig {
     pub controllers: PerPlayer<SeatController>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_actions: Option<usize>,
-    /// #1697: the setup inputs the game is created with beyond its decks and handicaps. Its keys
-    /// (`dealt`, `lastBoards`, `glitchBoards`, `deckMarks`, `deckSets`) are written beside the others, and it is none
-    /// by default.
+    /// #1697: the setup inputs the game is created with; its keys (`dealt`, `lastBoards`, `glitchBoards`,
+    /// `deckMarks`, `deckSets`) sit beside the others.
     #[serde(flatten)]
     pub setup: MatchSetup,
 }
 
 impl MatchConfig {
-    /// What `fold` takes to replay `log` as the game `play_match` created from this config (§9.3): its
-    /// seed, decks, handicaps and setup inputs.
+    /// What `fold` takes to replay `log` as the game `play_match` created from this config (§9.3).
     pub fn fold_args(&self, log: Vec<Action>) -> FoldArgs {
         FoldArgs {
             seed: self.seed.clone(),
@@ -131,7 +122,6 @@ impl MatchConfig {
     }
 }
 
-/// Called with the true state before and after every accepted action.
 pub type AfterActionHook<'a> = Box<dyn FnMut(&GameState, &GameState, PlayerId, &ActionBody) + 'a>;
 
 /// Wraps controller calls for timing (e.g. sweep re-decision, R977000). Must invoke callback once.
@@ -143,15 +133,11 @@ pub type OverrideChoiceHook<'a> =
 
 #[derive(Default)]
 pub struct MatchHooks<'a> {
-    /// Called with the true state before and after every accepted action.
     pub after_action: Option<AfterActionHook<'a>>,
-    /// Wraps each controller call for timing (the sweep); default none.
     pub time_decision: Option<TimeDecisionHook<'a>>,
-    /// Overrides controller choice before fallback; panics count as controller throws.
     pub override_choice: Option<OverrideChoiceHook<'a>>,
 }
 
-/// One refused action (`MatchRecord.rejected`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct RejectedAction {
@@ -160,7 +146,6 @@ pub struct RejectedAction {
     pub error: String,
 }
 
-/// One controller or reducer failure that ended the match (`MatchRecord.thrown`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ThrownError {
@@ -168,8 +153,7 @@ pub struct ThrownError {
     pub message: String,
 }
 
-/// The first panic an AI's search caught in a match (`MatchRecord.first_sim_panic`, #1429): the seat
-/// whose decision caught it and its message.
+/// The first panic an AI's search caught in a match (`MatchRecord.first_sim_panic`, #1429).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SimPanic {
@@ -180,10 +164,8 @@ pub struct SimPanic {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct MatchRecord {
-    /// None when maxActions was hit or a controller threw.
     pub result: Option<GameResult>,
     pub log: Vec<Action>,
-    /// hash_state of the final state.
     pub hash: String,
     pub turns: i32,
     pub rejected: Vec<RejectedAction>,
@@ -192,12 +174,11 @@ pub struct MatchRecord {
     pub fallbacks: i32,
     pub decisions: i32,
     pub nodes: usize,
-    /// The AI decisions' `stats.sim_panics`, summed (#1429): panics their searches caught, each a
-    /// trap that loses the decision in the browser; the gates fail on any (B31).
+    /// The AI decisions' `stats.sim_panics`, summed (#1429): each a trap that loses the decision in the
+    /// browser; the gates fail on any (B31).
     pub sim_panics: usize,
-    /// The first of them, by the seat that caught it; None when there is none.
+    /// The first of them, by the seat that caught it.
     pub first_sim_panic: Option<SimPanic>,
-    /// defIds each seat played, in order.
     pub played: PerPlayer<Vec<String>>,
 }
 
@@ -208,7 +189,6 @@ pub struct AiTurnResult {
     pub decisions: Vec<Decision>,
 }
 
-/// What one controller call produced: the action, and the AI's decision when it was an AI.
 struct ControllerChoice {
     action: Option<ActionBody>,
     decision: Option<Decision>,
@@ -252,10 +232,9 @@ fn choose_for(
     }
 }
 
-/// What stands in for a refused action: endTurn when it is legal, else the first legal answer (or
-/// mulligan), else any other legal action the random policy would take. Tried in this order.
-/// `decide` reads the same list (`submitted`): an action the reducer would refuse on the true
-/// state is replaced before it is ever submitted, so a refusal costs no recorded rejection.
+/// What stands in for a refused action: endTurn when legal, else the first legal answer (or mulligan),
+/// else any other legal action the random policy would take, in this order. `decide` reads the same list
+/// (`submitted`), so a refusal costs no recorded rejection.
 pub(crate) fn replacements_for(state: &GameState, seat: PlayerId) -> Vec<ActionBody> {
     let legal: Vec<ActionBody> = legal_actions(state, seat)
         .into_iter()
@@ -280,7 +259,6 @@ pub(crate) fn replacements_for(state: &GameState, seat: PlayerId) -> Vec<ActionB
     out
 }
 
-/// The defId of the hand card a `play` names, read before the play moves it.
 fn played_def_id(state: &GameState, seat: PlayerId, action: &ActionBody) -> Option<String> {
     let ActionBody::Play { instance_id, .. } = action else {
         return None;
@@ -292,15 +270,13 @@ fn played_def_id(state: &GameState, seat: PlayerId, action: &ActionBody) -> Opti
         .map(|card| card.def_id.clone())
 }
 
-/// An accepted action: what was chosen, as sent, and the state after it.
 struct Accepted {
     body: ActionBody,
     action: Action,
     next: GameState,
 }
 
-/// Plays deterministic match: creates and begins game, querying `seat_to_act` (R265).
-/// Records rejected actions and controller thrown errors.
+/// Plays a deterministic match, querying `seat_to_act` (R265); records rejected actions and thrown errors.
 pub fn play_match(config: &MatchConfig, hooks: &mut MatchHooks) -> MatchRecord {
     let max_actions = config.max_actions.unwrap_or(AI_MATCH.max_actions);
     let created = create_game(&CreateGameOptions {
@@ -345,7 +321,7 @@ pub fn play_match(config: &MatchConfig, hooks: &mut MatchHooks) -> MatchRecord {
             let time_decision = &mut hooks.time_decision;
             let override_choice = &mut hooks.override_choice;
             catch_unwind(AssertUnwindSafe(|| {
-                // The controller's stream before the call, for a hook that decides the state again (R977000).
+                // The controller's stream before the call, for a hook that decides again (R977000).
                 let before = time_decision.as_ref().map(|_| rng.clone());
                 let mut run = || {
                     let mut made = choose_for(&controller, current, seat, rng);
@@ -499,8 +475,8 @@ pub fn play_match(config: &MatchConfig, hooks: &mut MatchHooks) -> MatchRecord {
     }
 }
 
-/// decide → reduce until !ai_to_act(state, seat) or AI_TURN_MAX_ACTIONS; nonces `t${n}`,
-/// skipping any the game already applied (a second turn on one game must not replay the first).
+/// decide → reduce until !ai_to_act(state, seat) or AI_TURN_MAX_ACTIONS; nonces `t${n}`, skipping any the
+/// game already applied.
 pub fn play_ai_turn(state: &GameState, seat: PlayerId, options: &mut AiOptions) -> AiTurnResult {
     let mut actions: Vec<Action> = Vec::new();
     let mut decisions: Vec<Decision> = Vec::new();
@@ -518,7 +494,7 @@ pub fn play_ai_turn(state: &GameState, seat: PlayerId, options: &mut AiOptions) 
         n += 1;
         decisions.push(decision);
         let result = reduce(&current, &action);
-        // A refusal would be offered again on the unchanged state, so the turn stops here instead.
+        // A refusal would repeat on the unchanged state, so the turn stops.
         if result.error.is_some() {
             break;
         }

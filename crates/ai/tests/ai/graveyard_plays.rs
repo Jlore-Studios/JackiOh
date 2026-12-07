@@ -1,13 +1,11 @@
 //! #2928: the evaluation counts a card in a graveyard its owner may still play from there
-//! (`playable_from_graveyard`, R454, R65) at `graveyard_playable` of its hand price, either side's,
-//! since a graveyard is public (R185). The permissions: a card's own Flashback (Stinkyscape #21
-//! Moonberry, R783012), gone once spent (R783013); the one S #152 Sanctum lends every card in its
-//! controller's graveyard and no other (R1869003); Classic #28 Second Wind's for every type, and #74
-//! Corpse Plantation's for Units while its Activate has armed it. A graveyard card with none counts
-//! nothing, and the frozen baseline (`GREEDY_EVAL`) keeps 0.
-//!
-//! Every board puts the AI in p1's seat (support's header). The cards: Mr. Vanilla, a (1) Unit;
-//! Stockpile, a (1) Spell; Sheepish, a (1) Trap.
+//! (`playable_from_graveyard`, R454, R65) at `graveyard_playable` of its hand price, either side's, since
+//! a graveyard is public (R185). The permissions: a card's own Flashback (Stinkyscape #21 Moonberry,
+//! R783012), gone once spent (R783013); the one S #152 Sanctum lends every card in its controller's
+//! graveyard and no other (R1869003); Classic #28 Second Wind's for every type, and #74 Corpse
+//! Plantation's for Units while its Activate has armed it. A graveyard card with none counts nothing, and
+//! the frozen baseline (`GREEDY_EVAL`) keeps 0. The AI is in p1's seat; the cards are a (1) Unit, a (1)
+//! Spell (Stockpile) and a (1) Trap (Sheepish).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -47,12 +45,10 @@ fn score(state: &GameState, w: &EvalWeights) -> f64 {
     evaluate(state, AI, NextSwing::Enemy, w)
 }
 
-/// What the term reads, alone: the board counted less the board ignored.
 fn term(state: &GameState) -> f64 {
     score(state, &COUNTED) - score(state, &IGNORED)
 }
 
-/// A plain card's hand price at this cost (`hand_card_value`).
 fn price(cost: f64) -> f64 {
     AI_EVAL.hand_card + AI_EVAL.hand_per_cost * cost
 }
@@ -168,7 +164,6 @@ fn a_playable_card_in_the_opponents_graveyard_counts_for_the_opponent() {
         &buried,
         &buried.players[HUMAN].graveyard[0]
     ));
-    // Removing it raises the AI's evaluation by what it counted for the enemy.
     close(
         score(&exiled, &COUNTED) - score(&buried, &COUNTED),
         0.5 * price(1.0),
@@ -192,7 +187,6 @@ fn a_playable_card_in_the_opponents_graveyard_counts_for_the_opponent() {
 
 #[test]
 fn second_wind_and_an_armed_corpse_plantation_admit_their_graveyard_cards() {
-    // The Radiant face: the base face's replacement would exile the Vanilla on its way in.
     let wind = board(
         "ai-graveyard-second-wind",
         json!({ "backrow": [{ "def": SECOND_WIND, "radiant": true }], "graveyard": [VANILLA] }),
@@ -213,7 +207,6 @@ fn second_wind_and_an_armed_corpse_plantation_admit_their_graveyard_cards() {
         .expect("Corpse Plantation")
         .memory
         .insert("armed".to_string(), json!(turn));
-    // Units only: the Vanilla counts, the Stockpile does not.
     let graveyard = &plantation.players[AI].graveyard;
     assert!(playable_from_graveyard(&plantation, &graveyard[0]));
     assert!(!playable_from_graveyard(&plantation, &graveyard[1]));

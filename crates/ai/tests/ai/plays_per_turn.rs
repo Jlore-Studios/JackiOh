@@ -1,10 +1,8 @@
 //! `AI_PLAYS_PER_TURN` (R5224001): the AI plays at most that many cards in one turn, whatever their
-//! instances. `AI_SAME_CARD_PLAYS_PER_TURN` (#1885) caps one instance, and a card that hands back a fresh
-//! copy of itself as it is played dodges it: S+ #83 Offworld Replicant, Stacked while IA #72 Overclock to
-//! Infinity made every card cost (0), evolved and added a new Replicant to the hand each play, and S+ #3
-//! High Evolutionary's aura made that twice. Each play scored a little better than ending the turn, so the
-//! Hard AI played 559 Replicants in one turn, to the sweep's action cap: FvH #144 Plagiarized: Doomsday
-//! Clock's `timeout` ban (`sweep:hard:felinorsvshumans-144:radiant:6`).
+//! instances. `AI_SAME_CARD_PLAYS_PER_TURN` (#1885) caps one instance, which a card that adds a fresh copy
+//! of itself as it is played dodges: S+ #83 Offworld Replicant, Stacked under IA #72 Overclock to Infinity
+//! (every card costs (0)), evolved and added a Replicant each play, twice under S+ #3 High Evolutionary's
+//! aura. The Hard AI played 559 in one turn (FvH #144 Plagiarized: Doomsday Clock's `timeout` ban).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -12,8 +10,8 @@ use jackioh_engine::testkit::*;
 use super::support::{AI, TEST_BUDGET, ai_options, register_cards};
 
 const VANILLA: &str = "core-008";
-/// S+ #83 Offworld Replicant: "Stack. Evolves when this is Stacked on something. Evolve: Add a copy of this
-/// to your hand."
+/// S+ #83 Offworld Replicant: "Stack. Evolves when this is Stacked on something. Evolve: Add a copy of
+/// this to your hand."
 const REPLICANT: &str = "stinkyscapeplus-083";
 /// IA #72 Overclock to Infinity: "Your cards cost (0) this turn."
 const OVERCLOCK: &str = "infiniteassault-072";
@@ -21,8 +19,6 @@ const OVERCLOCK: &str = "infiniteassault-072";
 const HIGH_EVOLUTIONARY: &str = "stinkyscapeplus-003";
 const LIBRARY: &[&str] = &[VANILLA, VANILLA, VANILLA, VANILLA];
 
-/// The AI's turn with Mr. Vanilla in hand, its turn log counting `played` cards played this turn, none
-/// of them the Vanilla; and the Vanilla's play.
 fn played(played: usize) -> (GameState, ActionBody) {
     register_cards();
     let mut state = scenario(json!({
@@ -43,9 +39,8 @@ fn played(played: usize) -> (GameState, ActionBody) {
     (state, play)
 }
 
-/// The AI's turn with Overclock to Infinity cast, a Replicant in hand, and its five unit zones full: a
-/// Replicant, High Evolutionary and three Vanillas. So every Replicant it plays Stacks, evolves and adds
-/// two more to its hand, at (0).
+/// The AI's turn with Overclock to Infinity cast, a Replicant in hand and its five unit zones full (a
+/// Replicant, High Evolutionary, three Vanillas): each Replicant played Stacks, evolves and adds two.
 fn replicant_loop() -> GameState {
     register_cards();
     let s = scenario(json!({
@@ -97,7 +92,6 @@ mod the_ai_plays_at_most_ai_plays_per_turn_cards_a_turn_r5224001 {
             .iter()
             .filter(|action| matches!(action.body, ActionBody::Play { .. }))
             .count();
-        // The loop is real: past the one-instance cap, the fresh copies keep coming.
         assert!(plays > AI_SAME_CARD_PLAYS_PER_TURN, "{plays} plays");
         assert!(plays <= AI_PLAYS_PER_TURN, "{plays} plays");
         assert_eq!(

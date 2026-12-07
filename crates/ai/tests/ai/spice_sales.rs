@@ -1,7 +1,7 @@
-//! Issue #5347 (R5347012): "AI always sells all the spice from abandoned spice tower". While the AI can play a
-//! Created card that pays Credits as a Resource does (Stinkyscape #89 Spice, the five Stinkyscape #173
-//! Abandoned Spice Tower's Death adds among them), those plays are its only candidates, so it sells every one
-//! it can pay for before anything else. A Spice dealt in its deck is weighed as any card.
+//! #5347 (R5347012): "AI always sells all the spice from abandoned spice tower". While the AI can play a
+//! Created card that pays Credits as a Resource does (Stinkyscape #89 Spice, the five #173 Abandoned Spice
+//! Tower's Death adds among them), those plays are its only candidates, so it sells every one it can pay for
+//! before anything else. A Spice dealt in its deck is weighed as any card.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -10,7 +10,6 @@ use super::support::{AI, register_cards, scenario};
 
 const SPICE: &str = "stinkyscape-089";
 const TOWER: &str = "stinkyscape-173";
-/// Core #8 Mr. Vanilla: a (1) 4/4 with no text.
 const VANILLA: &str = "core-008";
 
 fn library() -> Value {
@@ -19,7 +18,6 @@ fn library() -> Value {
     ])
 }
 
-/// The AI on its turn with `mana` and `hand` over Mr. Vanillas; each Spice in `created` of them is made Created.
 fn scene(seed: &str, mana: i32, hand: Value, created: usize) -> GameState {
     register_cards();
     let mut state = scenario(json!({

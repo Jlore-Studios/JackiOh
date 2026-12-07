@@ -9,7 +9,6 @@ use jackioh_engine::testkit::{
 
 use super::support::{AI, HUMAN, card_by_id, dealt_game, det, every_card, ids, random_decks, register_cards};
 
-/// Moves `count` cards (all when `None`) from the top of `side`'s library to its graveyard.
 fn to_graveyard(state: &mut GameState, side: PlayerId, count: Option<usize>) {
     let len = state.players[side].library.len();
     let moved: Vec<CardInstance> = state.players[side]
@@ -22,9 +21,9 @@ fn to_graveyard(state: &mut GameState, side: PlayerId, count: Option<usize>) {
     }
 }
 
-/// A real opening whose AI deck was dealt (R433), so the AI was shown none of its library (R312); ten
-/// of its library cards in its graveyard, the opponent's whole library in the opponent's. The two
-/// `random_decks` share no card.
+/// A real opening whose AI deck was dealt (R433), so the AI was shown none of its library (R312); ten of its
+/// library cards in its graveyard, the opponent's whole library in the opponent's; the two `random_decks`
+/// share no card.
 fn dealt_opening(seed: &str) -> GameState {
     register_cards();
     let mut state = begin_game(&create_game(&CreateGameOptions {

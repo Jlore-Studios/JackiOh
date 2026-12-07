@@ -5,15 +5,13 @@ use jackioh_engine::testkit::*;
 
 use super::support::{AI, HUMAN};
 
-/// R179's ids: `t-1` fused from core-008 and core-011, and `t-2` from that and core-020.
+/// R179's ids: `t-1` fused from core-008 and core-011, `t-2` from that and core-020.
 const INNER: &str = "t-1:core-008+core-011";
 
-/// `t-2:(${INNER})+core-020`.
 fn outer() -> String {
     format!("t-2:({INNER})+core-020")
 }
 
-/// A transient def as `subsystems.fuse` builds one: a real card's faces under a fused id.
 fn fused_def(id: &str) -> CardDef {
     let mut def = registered_catalog()["core-008"].clone();
     def.id = id.to_string();
@@ -22,14 +20,12 @@ fn fused_def(id: &str) -> CardDef {
     def
 }
 
-/// Where p2's fusion of a fusion sits.
 #[derive(Clone, Copy)]
 enum Where {
     Field,
     Hand,
 }
 
-/// p2 holds the `t-2` fusion of a fusion, somewhere.
 fn with_chain(where_: Where) -> GameState {
     jackioh_cards::register_all();
     let p2 = match where_ {
@@ -69,7 +65,6 @@ mod redact_keeps_what_a_fused_card_is_built_from_r185 {
         let mut keys: Vec<String> = public.transient_defs.keys().cloned().collect();
         keys.sort();
         assert_eq!(keys, vec![INNER.to_string(), outer()]);
-        // Neither panics on the redacted state (TS: `not.toThrow()`).
         let _ = legal_actions(&public, AI);
         let _ = view_for(&public, AI);
     }
@@ -86,7 +81,6 @@ mod redact_keeps_what_a_fused_card_is_built_from_r185 {
     #[test]
     fn r1850003_a_fused_card_held_beneath_another_keeps_its_chain_and_its_release_still_runs() {
         let mut state = with_chain(Where::Field);
-        // As `hold_beneath` takes it: off the field, its lane emptied.
         let card = state.players[HUMAN]
             .units
             .iter_mut()

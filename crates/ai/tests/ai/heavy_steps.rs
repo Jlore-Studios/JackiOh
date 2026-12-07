@@ -1,7 +1,7 @@
-//! R4595003: a simulated step pays one more node for every `AI_SEARCH.events_per_node` events it
-//! emitted past `AI_SEARCH.free_events`. Behind a Suppressive Aura a summoned 1/1 Drone dies at once, Hive Overseer summons
-//! another, and the loop runs to the engine's cap: one Play, thousands of events (the sweep's
-//! `sweep:easy:infiniteassault-029:6`, turn 18).
+//! R4595003: a simulated step pays one more node for every `AI_SEARCH.events_per_node` events it emitted
+//! past `AI_SEARCH.free_events`. Behind a Suppressive Aura a summoned 1/1 Drone dies at once, Hive
+//! Overseer summons another, and the loop runs to the engine's cap: one Play, thousands of events (the
+//! sweep's `sweep:easy:infiniteassault-029:6`, turn 18).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;

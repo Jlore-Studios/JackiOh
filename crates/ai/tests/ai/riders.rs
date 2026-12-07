@@ -14,14 +14,14 @@ const REIGN: &str = "stinkyscapeplus-114";
 const VOLCANIC: &str = "stinkyscapeplus-151";
 const VANILLA: &str = "core-008";
 
-/// AI_EVAL with the damage riders read off: a hit adds no counter, as before #5229.
+/// AI_EVAL with the damage riders read off: a hit adds no counter (as before #5229).
 const OFF: EvalWeights = EvalWeights {
     damage_rider_read: false,
     ..AI_EVAL
 };
 
-/// p1 (the AI, on turn in its main phase) and p2 as given, each with plain cards to draw and no turn that
-/// ends by itself, so each test ends every turn it means to.
+/// p1 (the AI, main phase) and p2 as given, each with plain cards to draw and no turn that ends by
+/// itself.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_cards();
     let mut p1 = p1;
@@ -36,17 +36,17 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     s
 }
 
-/// The AI's Reign, a 12/8 Windfury (Ranged, Cleave and Armor 5 since issue #5382, which took its Pierce),
-/// against the enemy as given: the scenario and the Reign's id.
+/// The AI's Reign, a 12/8 Windfury (Ranged, Cleave, Armor 5 since #5382), against the enemy as given:
+/// the scenario and the Reign's id.
 fn reign_into(seed: &str, enemy: Value) -> (Scenario, String) {
     let s = board(seed, json!({ "field": [REIGN] }), enemy);
     let reign = s.unit(AI, 1).expect("the Reign stands in lane 1").id;
     (s, reign)
 }
 
-/// R5229000: Reign's two swings at a hero on 30 deal 24 and leave Burn 8, whose tick at the turn's end
-/// takes the last 8: `face_threat` reads 32, where with the riders unread it reads 24, and `ready_gap` reads
-/// the lethal. The engine plays it so.
+/// R5229000: Reign's two swings at a hero on 30 deal 24 and leave Burn 8, whose end-of-turn tick takes
+/// the last 8: `face_threat` reads 32 (24 with the riders unread) and `ready_gap` reads the lethal. The
+/// engine plays it so.
 #[test]
 fn r5229000_reign_swinging_twice_at_a_hero_on_30_reads_32() {
     let (mut s, reign) = reign_into("r5229000-reign", json!({ "health": 30 }));
@@ -66,9 +66,9 @@ fn r5229000_reign_swinging_twice_at_a_hero_on_30_reads_32() {
 }
 
 /// R5229000: the tick is unpierced, so a hero's Armor 3 takes 3 of the Burn 8 while the swings pierce it
-/// (29 read, the hero left on 1), and a hit that leaves the hero no life adds no Burn: on a hero at 12 the
-/// first swing is lethal alone, and the read is the 24 the swings deal. Issue #5382 took Reign's own
-/// Pierce, so the Reign here is granted it, keeping the tick the one hit the Armor meets.
+/// (29 read, the hero left on 1), and a hit that leaves the hero no life adds no Burn: on a hero at 12
+/// the first swing is lethal alone and the read is the 24 the swings deal. Reign is granted Pierce here
+/// (#5382 took its own), keeping the tick the one hit the Armor meets.
 #[test]
 fn r5229000_the_tick_meets_armor_and_a_lethal_hit_leaves_no_burn() {
     let (mut s, reign) = reign_into("r5229000-armor", json!({ "health": 30, "armor": 3 }));
@@ -85,8 +85,8 @@ fn r5229000_the_tick_meets_armor_and_a_lethal_hit_leaves_no_burn() {
     assert_eq!(face_threat(s.state(), AI), 24);
 }
 
-/// R5229000, R4783001: a 6/2 Volcanic Rounds' hit on a hero Burns the 6 it dealt, so its threat reads 12,
-/// where with the riders unread it reads 6; the engine leaves the hero at 30 less 12.
+/// R5229000, R4783001: a 6/2 Volcanic Rounds' hit on a hero Burns the 6 it dealt, so its threat reads 12
+/// (6 with the riders unread); the engine leaves the hero at 30 less 12.
 #[test]
 fn r5229000_a_damage_dealt_also_burns_hit_counts_what_it_dealt() {
     let mut s = board(

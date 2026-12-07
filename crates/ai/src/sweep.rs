@@ -1,8 +1,8 @@
-//! The shadow-ban sweep (R186, R390, B25, docs/classic-sets.md B4.4, SURFACE §12): forces each card into
-//! AI decks against greedy baselines to find failures, at both tiers of AI_SWEEP.tiers (Easy, Hard) and
-//! over two passes (R390), flagging `neverPlayed`, `selfHarm`, `selfKill`, `error` and `timeout`; slow
-//! decisions are re-timed against the perf gate (R977000). Each card is swept on its base face and its
-//! Radiant one (#4466), each judged over its own games. B25 is in
+//! The shadow-ban sweep (R186, R390, B25, docs/classic-sets.md B4.4, SURFACE §12): forces each card into AI
+//! decks against greedy baselines at AI_SWEEP.tiers (Easy, Hard) over two passes (R390), flagging
+//! `neverPlayed`, `selfHarm`, `selfKill`, `error` and `timeout`; slow decisions are re-timed against the
+//! perf gate (R977000). Each card is swept on its base and Radiant face (#4466), each judged on its own
+//! games. B25 is in
 //! https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md
 
 use std::ops::{Deref, DerefMut};
@@ -34,7 +34,6 @@ pub enum SweepFlag {
 }
 
 impl SweepFlag {
-    /// The literal a SHADOW_BAN reason starts with.
     pub fn as_str(self) -> &'static str {
         match self {
             SweepFlag::Error => "error",
@@ -46,8 +45,7 @@ impl SweepFlag {
     }
 }
 
-/// #4466: the face a sweep deals its forced card on (Radiant through a deck mark, R2702000); filler always
-/// takes its base face.
+/// #4466: the face a sweep deals its forced card on (Radiant by a deck mark, R2702000); filler is base.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum SweepFace {
@@ -57,10 +55,8 @@ pub enum SweepFace {
 }
 
 impl SweepFace {
-    /// In the order a sweep plays them.
     pub const ALL: [SweepFace; 2] = [SweepFace::Base, SweepFace::Radiant];
 
-    /// The literal a sweep line writes.
     pub fn as_str(self) -> &'static str {
         match self {
             SweepFace::Base => "base",
@@ -82,32 +78,28 @@ impl std::fmt::Display for SweepFace {
 /// `AI_SWEEP`'s shape (SURFACE §4.2).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AiSweep {
-    /// The tiers every card is swept at: the fewest resources and the most.
     pub tiers: &'static [Difficulty],
-    /// Games per card, tier and face (#4466); fewer leave neverPlayed to the luck of one deal.
     pub seeds_per_card: i32,
     pub decision_ms: i32,
-    /// R5248000: a re-timed decision counts only above `decision_ms` × this; the re-timer's own spread
-    /// (1,756 to 2,242 ms on one decision) straddles `decision_ms`.
+    /// R5248000: a re-timed decision counts only above `decision_ms` × this (the re-timer's spread, 1,756 to
+    /// 2,242 ms on one decision, straddles it).
     pub retime_margin: f64,
     pub max_actions: i32,
     /// R2425000: pass 1's neverPlayed needs this many playable turns.
     pub min_affordable_turns: i32,
     pub self_harm_delta: f64,
-    /// selfHarm needs at least this many plays, so one play into a trap does not ban a card.
+    /// selfHarm needs this many plays, so one play into a trap bans nothing.
     pub min_harm_plays: i32,
-    /// R390: pass 2's games per at-risk card, tier and face (#4466).
     pub seeds_per_card_at_risk: i32,
     /// R390: pass 2's filler multiplies each at-risk card's weight by this (as AI_DECK.themeBoost); whole,
-    /// so `AiDeckOptions.boost.by` reads it whatever its number type.
+    /// so `AiDeckOptions.boost.by` reads it as any number type.
     pub at_risk_boost: i32,
-    /// R390, R2425000: a neverPlayed ban needs this many playable turns over pass 2's games, and no play.
+    /// R390, R2425000: a neverPlayed ban needs this many playable turns over pass 2, and no play.
     pub ban_affordable_turns: i32,
-    /// R390: a selfHarm ban needs this many plays over pass 2's games.
     pub ban_harm_plays: i32,
-    /// R390: selfKill needs this many plays on which the AI lost the game; half of it puts a card at risk.
+    /// R390: selfKill needs this many losing plays; half puts a card at risk.
     pub min_losing_plays: i32,
-    /// R390, R601: a selfKill ban needs this many lost games over pass 2's games.
+    /// R390, R601: a selfKill ban needs this many lost games over pass 2.
     pub ban_losing_plays: i32,
 }
 
@@ -128,18 +120,16 @@ pub const AI_SWEEP: AiSweep = AiSweep {
     ban_losing_plays: 4,
 };
 
-/// R5248000: the ms above which a re-timed decision counts as a timeout.
 pub fn retime_limit_ms() -> f64 {
     f64::from(AI_SWEEP.decision_ms) * AI_SWEEP.retime_margin
 }
 
-/// R5248000: whether a decision re-timed at `ms` counts in `timeouts`.
 pub fn retimed_over_limit(ms: f64) -> bool {
     ms > retime_limit_ms()
 }
 
-/// R5248000: what a finished game adds to the sweep's tallies: its errors, and 1 if it is a game still
-/// running at maxActions (one a throw ended is already an error).
+/// R5248000: what a finished game adds to the tallies: its errors, and 1 if still running at maxActions
+/// (a game a throw ended is already an error).
 pub fn record_counts(record: &MatchRecord) -> (i32, i32) {
     let errors = record.thrown.len() as i32
         + record.rejected.len() as i32
@@ -153,21 +143,20 @@ pub fn record_counts(record: &MatchRecord) -> (i32, i32) {
 #[serde(rename_all = "camelCase")]
 pub struct SweepStats {
     pub def_id: String,
-    /// #4466: the face the card was dealt on; absent on a base line, so an older line reads as base.
+    /// #4466: the face dealt; absent on a base line, so an older line reads as base.
     #[serde(default, skip_serializing_if = "SweepFace::is_base")]
     pub face: SweepFace,
     pub games: i32,
     pub drawn_games: i32,
     pub affordable_turns: i32,
-    /// R2425000: the AI's turn starts on which `legal_actions` listed a play of the card from hand (what
-    /// `neverPlayed` reads).
+    /// R2425000: AI turn starts on which `legal_actions` listed a play of the card from hand.
     #[serde(default)]
     pub playable_turns: i32,
     pub plays: i32,
     pub errors: i32,
     pub timeouts: i32,
-    /// R977000: the timeouts before the re-timer: every decision the clock found slow, and every game
-    /// past maxActions.
+    /// R977000: timeouts before the re-timer: every decision the clock found slow, every game past
+    /// maxActions.
     #[serde(default)]
     pub raw_timeouts: i32,
     /// R5248000: games still running at maxActions, also counted in `timeouts` and `raw_timeouts`.
@@ -184,9 +173,8 @@ pub struct SweepStats {
     pub winning_plays: i32,
 }
 
-/// One card at one tier. `unswept`: never once affordable in hand, so its games say nothing about
-/// whether the AI can play it (a report, never a ban flag). The stats are flattened beside the other
-/// fields, and the result derefs to them.
+/// One card at one tier. `unswept`: never once affordable in hand, so its games say nothing about whether
+/// the AI can play it (a report, not a ban flag). Derefs to its flattened stats.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SweepResult {
@@ -211,8 +199,8 @@ impl DerefMut for SweepResult {
     }
 }
 
-/// R390: an error or timeout in a pass-2 game, listed against an at-risk card the AI was dealt as filler.
-/// It bans only the forced card; the suspect is banned only if its own games repeat it.
+/// R390: an error or timeout in a pass-2 game, listed against an at-risk card dealt as filler. It bans only
+/// the forced card; the suspect is banned only if its own games repeat it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SweepSuspect {
@@ -223,9 +211,9 @@ pub struct SweepSuspect {
     pub timeouts: i32,
 }
 
-/// R390: one at-risk card's pass 2 at one tier. `cards` holds every at-risk card the AI was dealt in these
-/// games, the forced one first, each over the games it was dealt in; only the forced card's entry counts
-/// errors and timeouts, which `suspects` lists against the filler.
+/// R390: one at-risk card's pass 2 at one tier. `cards` holds every at-risk card dealt in these games, the
+/// forced one first, each over its own games; only the forced card's entry counts errors and timeouts,
+/// which `suspects` lists against the filler.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SweepPass2 {
@@ -236,49 +224,44 @@ pub struct SweepPass2 {
     pub suspects: Vec<SweepSuspect>,
 }
 
-/// A card over every tier and pass it was swept at: the union of the flags, and the ban reason if any.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SweepVerdict {
     pub def_id: String,
     pub flags: Vec<SweepFlag>,
-    /// Never affordable at any tier: no evidence for or against it.
     pub unswept: bool,
-    /// The SHADOW_BAN reason, `"<flags>: <tier>: <what it measured>; …"`, or null when unflagged; a
-    /// Radiant face's numbers are named `<tier> (Radiant)` (#4466).
+    /// The SHADOW_BAN reason, `"<flags>: <tier>: <what it measured>; …"`, or null; a Radiant face's numbers
+    /// are named `<tier> (Radiant)` (#4466).
     pub reason: Option<String>,
     /// R390, R600: the SHADOW_WATCH entry (at risk by its own numbers, and not banned), or null.
     pub watch: Option<String>,
 }
 
-/// R977000: a decision the sweep's clock found slower than AI_SWEEP.decisionMs, as the AI faced it:
-/// deciding `state` for `seat` at `budget` on a clone of `rng` makes the same decision again.
+/// R977000: a decision the sweep's clock found slower than AI_SWEEP.decisionMs: deciding `state` for `seat`
+/// at `budget` on a clone of `rng` repeats it.
 #[derive(Clone, Copy)]
 pub struct SlowDecision<'a> {
     pub state: &'a GameState,
     pub seat: PlayerId,
     pub budget: SearchBudget,
-    /// The AI's stream before the decision, as `play_match` hands it to the timing hook.
     pub rng: &'a Rng,
 }
 
-/// `sweepCard`'s and `sweepAtRisk`'s options, with R977000's `retime`.
+/// `sweepCard`'s and `sweepAtRisk`'s options, plus `retime` (R977000).
 #[derive(Clone, Copy, Default)]
 pub struct SweepOptions<'a> {
     pub seeds: Option<i32>,
-    /// The clock, in milliseconds; absent, no decision ever times out.
     pub now: Option<&'a dyn Fn() -> f64>,
-    /// R977000: whether a slow decision is still over decisionMs timed again (`cargo jackioh sweep`:
-    /// against the perf gate's yardstick); absent, every one counts.
+    /// R977000: whether a slow decision is timed again (`cargo jackioh sweep`: against the perf gate's
+    /// yardstick); absent, every one counts.
     pub retime: Option<&'a dyn Fn(&SlowDecision<'_>) -> bool>,
     pub tier: Option<Difficulty>,
-    /// #1113: the ids kept out of the AI's deck; absent, `SHADOW_BAN`'s. A seeded test passes
+    /// #1113: ids kept out of the AI's deck; absent, `SHADOW_BAN`'s. A seeded test passes
     /// `FIXTURE_BANNED_IDS`, so a shadow-ban change re-deals none of its games.
     pub banned: Option<&'a [&'a str]>,
-    /// #4466: the face the forced card is dealt on; absent, its base face.
     pub face: Option<SweepFace>,
-    /// The first game's number, which its seed ends in; absent, 1. A test that needs a random roll to land
-    /// one way reads one game at a time from it (#848).
+    /// The first game's number, which its seed ends in; absent, 1. A test needing a random roll to land one
+    /// way reads one game at a time from it (#848).
     pub first: Option<i32>,
 }
 
@@ -294,8 +277,8 @@ fn mean(stats: &SweepStats) -> f64 {
     stats.eval_delta_sum / f64::from(stats.eval_delta_count.max(1))
 }
 
-/// JS `x.toFixed(1)`. Rust's `{:.1}` matches JS except at an exact tie (only an odd multiple of 0.25),
-/// which JS rounds away from zero and Rust to even, and at negative zero, which JS writes unsigned.
+/// JS `x.toFixed(1)`: Rust's `{:.1}` differs at an exact tie (odd multiple of 0.25; JS rounds away from
+/// zero, Rust to even) and at negative zero (JS writes it unsigned).
 fn to_fixed_1(x: f64) -> String {
     if x.is_nan() {
         return "NaN".to_string();
@@ -315,9 +298,9 @@ fn to_fixed_1(x: f64) -> String {
     format!("{x:.1}")
 }
 
-/// In this order: error: errors > 0; timeout: timeouts > 0; neverPlayed: playableTurns >=
-/// minAffordableTurns && plays === 0 (R2425000); selfHarm: evalDeltaCount >= minHarmPlays &&
-/// evalDeltaSum / evalDeltaCount < selfHarmDelta; selfKill: losingPlays >= minLosingPlays.
+/// In order: error: errors > 0; timeout: timeouts > 0; neverPlayed: playableTurns >= minAffordableTurns
+/// && plays === 0 (R2425000); selfHarm: evalDeltaCount >= minHarmPlays && mean evalDelta < selfHarmDelta;
+/// selfKill: losingPlays >= minLosingPlays.
 pub fn sweep_flags(stats: &SweepStats) -> Vec<SweepFlag> {
     let mut flags = Vec::new();
     if stats.errors > 0 {
@@ -339,8 +322,8 @@ pub fn sweep_flags(stats: &SweepStats) -> Vec<SweepFlag> {
 }
 
 /// R390: the flags at half strength, which put a card at risk: `neverPlayed` when playable on
-/// minAffordableTurns turns (R2425000) and played at most once, `selfHarm` when its plays' mean
-/// evaluation change is below half of selfHarmDelta, `selfKill` on one lost game (half minLosingPlays).
+/// minAffordableTurns turns (R2425000) and played at most once, `selfHarm` below half of selfHarmDelta,
+/// `selfKill` on one lost game (half minLosingPlays).
 pub fn half_flags(stats: &SweepStats) -> Vec<SweepFlag> {
     let mut flags = Vec::new();
     if stats.playable_turns >= AI_SWEEP.min_affordable_turns && stats.plays <= 1 {
@@ -355,7 +338,6 @@ pub fn half_flags(stats: &SweepStats) -> Vec<SweepFlag> {
     flags
 }
 
-/// The flags a SHADOW_BAN reason starts with ("error, neverPlayed: easy: …" → error, neverPlayed).
 pub fn ban_flags(reason: &str) -> Vec<SweepFlag> {
     let head: Vec<&str> = reason.split(':').next().unwrap_or("").split(", ").collect();
     FLAG_ORDER
@@ -366,7 +348,7 @@ pub fn ban_flags(reason: &str) -> Vec<SweepFlag> {
 }
 
 /// R390: the at-risk cards, sorted: every card some tier's pass-1 numbers meet at half strength
-/// (`half_flags`), and every card on `ban` or `watch` (today's SHADOW_BAN and SHADOW_WATCH by default).
+/// (`half_flags`) and every card on `ban` or `watch` (SHADOW_BAN, SHADOW_WATCH by default).
 pub fn at_risk_ids(pass1: &[SweepResult], ban: &[(&str, &str)], watch: &[(&str, &str)]) -> Vec<String> {
     let mut ids: IndexSet<String> = ban
         .iter()
@@ -383,9 +365,9 @@ pub fn at_risk_ids(pass1: &[SweepResult], ban: &[(&str, &str)], watch: &[(&str, 
     sorted
 }
 
-/// R390: the cards pass 2's filler never deals, so a known bug is never filler: banned for `error` or
-/// `timeout` today, or so flagged by pass 1. A card banned for `neverPlayed`, `selfHarm` or `selfKill` is
-/// at risk, and pass 2's filler lifts its ban.
+/// R390: the cards pass 2's filler never deals (a known bug is never filler): banned for `error` or
+/// `timeout`, or so flagged by pass 1. A card banned for `neverPlayed`, `selfHarm` or `selfKill` is at risk
+/// and pass 2's filler lifts its ban.
 pub fn pass2_keep_out(pass1: &[SweepResult], ban: &[(&str, &str)]) -> Vec<String> {
     let bug = |flags: &[SweepFlag]| -> bool {
         flags.contains(&SweepFlag::Error) || flags.contains(&SweepFlag::Timeout)
@@ -405,11 +387,10 @@ pub fn pass2_keep_out(pass1: &[SweepResult], ban: &[(&str, &str)]) -> Vec<String
     sorted
 }
 
-/// What the AI's deck is dealt from in one sweep game, beside its forced card.
 #[derive(Clone, Debug, PartialEq)]
 struct Filler {
     banned: Vec<String>,
-    /// R390's boost in pass 2's filler: these ids' weights multiplied by `by`.
+    /// R390's boost in pass 2's filler: these ids' weights times `by`.
     boost: Option<AiDeckBoost>,
 }
 
@@ -418,8 +399,8 @@ struct SweepSetup {
     ai_seat: PlayerId,
 }
 
-/// Game n of a card's sweep at a tier: the AI on that tier's handicap, greedy on Easy's (a human's),
-/// the forced card dealt on `face`.
+/// Game n of a card's sweep at a tier: the AI on the tier's handicap, greedy on Easy's, the forced card
+/// on `face`.
 fn sweep_config(
     seed: &str,
     def_id: &str,
@@ -428,13 +409,11 @@ fn sweep_config(
     filler: &Filler,
     face: SweepFace,
 ) -> SweepSetup {
-    // Game n (1-based): the AI sits p1 when n is odd, p2 when even.
     let ai_seat = subject_seat_of(n);
     let greedy_seat = opponent_of(ai_seat);
     let handicap = AI_DIFFICULTY[tier];
     let easy = AI_DIFFICULTY.easy;
 
-    // The swept card is forced in even when it is banned today, so a rerun can clear it.
     let banned = filler.banned.iter().filter(|id| id.as_str() != def_id);
     let ai_deck = build_ai_deck(
         &mut create_rng(&format!("{seed}:deck:{ai_seat}"), 0),
@@ -447,7 +426,7 @@ fn sweep_config(
             ..AiDeckOptions::default()
         },
     );
-    // The greedy seat stands in for a human, whose random deck ignores the AI's ban and soft gate (R1390).
+    // The greedy seat stands in for a human: a random deck ignoring the AI's ban and soft gate (R1390).
     let greedy_deck = build_ai_deck(
         &mut create_rng(&format!("{seed}:deck:{greedy_seat}"), 0),
         easy.deck_size,
@@ -517,8 +496,8 @@ fn empty_face_stats(def_id: &str, face: SweepFace) -> SweepStats {
     }
 }
 
-/// Game n's seed of a card's sweep at a tier on a face (`prefix` "sweep" in pass 1, "sweep2" in pass 2):
-/// the base face keeps its seeds from before faces, the Radiant face has its own (#4466).
+/// Game n's seed (`prefix` "sweep" in pass 1, "sweep2" in pass 2); the base face keeps its pre-face seeds,
+/// the Radiant face has its own (#4466).
 fn sweep_seed(prefix: &str, tier: Difficulty, def_id: &str, face: SweepFace, n: i32) -> String {
     match face {
         SweepFace::Base => format!("{prefix}:{tier}:{def_id}:{n}"),
@@ -526,7 +505,6 @@ fn sweep_seed(prefix: &str, tier: Difficulty, def_id: &str, face: SweepFace, n: 
     }
 }
 
-/// A tier and face as a reason or a watch entry names them: the base face by its tier alone.
 fn face_label(tier: Difficulty, face: SweepFace) -> String {
     match face {
         SweepFace::Base => format!("{tier}"),
@@ -534,7 +512,6 @@ fn face_label(tier: Difficulty, face: SweepFace) -> String {
     }
 }
 
-/// The tiers a card's results were swept at, in the order they first appear.
 fn tiers_of(pass1: &[SweepResult], pass2: &[SweepPass2]) -> IndexSet<Difficulty> {
     pass1
         .iter()
@@ -543,7 +520,6 @@ fn tiers_of(pass1: &[SweepResult], pass2: &[SweepPass2]) -> IndexSet<Difficulty>
         .collect()
 }
 
-/// `into` += `from`, field by field (defId and face stay).
 fn add_stats(into: &mut SweepStats, from: &SweepStats) {
     into.games += from.games;
     into.drawn_games += from.drawn_games;
@@ -574,10 +550,9 @@ struct SweepGame {
     capped_games: i32,
 }
 
-/// R390: one play of a card by `seat`, counted in `plays`. A play from or into a finished game stays out
-/// of the mean evaluation change, since `evaluate` scores a finished game ±AI_EVAL.win and one such play
-/// would decide the mean alone: `seat` winning on it counts in `winning_plays`, losing in `losing_plays`,
-/// a draw in neither.
+/// R390: one play of a card by `seat`, counted in `plays`. A play from or into a finished game stays out of
+/// the mean evaluation change (`evaluate` scores one ±AI_EVAL.win and would decide it alone); `seat`
+/// winning counts in `winning_plays`, losing in `losing_plays`.
 pub fn record_sweep_play(stats: &mut SweepStats, before: &GameState, after: &GameState, seat: PlayerId) {
     stats.plays += 1;
     if before.result.is_some() {
@@ -595,10 +570,9 @@ pub fn record_sweep_play(stats: &mut SweepStats, before: &GameState, after: &Gam
     }
 }
 
-/// R2425000: one AI turn start, counted into each of `cards`. A card counts an affordable turn when
-/// `seat` holds an instance of it at an `effective_cost` within its mana, and a playable turn when
-/// `legal_actions` lists a `Play` of one in hand (what `play_sweep_game` counts as a play);
-/// `legal_actions` runs only when one of `cards` is in hand.
+/// R2425000: one AI turn start, counted into each of `cards`: an affordable turn when `seat` holds an
+/// instance at an `effective_cost` within its mana, a playable turn when `legal_actions` lists a `Play` of
+/// one in hand (as `play_sweep_game` counts a play). Runs only when one is in hand.
 pub fn record_sweep_turn(cards: &mut [SweepStats], state: &GameState, seat: PlayerId) {
     let mana = state.players[seat].mana.current;
     let hand = zone_cards(state, seat, OffFieldZone::Hand);
@@ -630,8 +604,6 @@ pub fn record_sweep_turn(cards: &mut [SweepStats], state: &GameState, seat: Play
     }
 }
 
-/// Simulates one sweep game, recording affordable/playable turns (R2425000), plays, errors (#1429),
-/// and timeouts (retimed via R977000).
 fn play_sweep_game(
     seed: &str,
     def_id: &str,
@@ -646,7 +618,7 @@ fn play_sweep_game(
         sweep_config(seed, def_id, n, tier, filler, face)
     })) {
         Ok(setup) => setup,
-        // The card cannot even be dealt (not deck-legal, or the pool is too small): an error.
+        // Not deck-legal, or the pool is too small: an error.
         Err(_) => {
             return SweepGame {
                 cards: vec![SweepStats {
@@ -671,7 +643,6 @@ fn play_sweep_game(
         .filter(|id| dealt.contains(id))
         .map(|id| SweepStats {
             games: 1,
-            // Only the forced card takes the sweep's face.
             ..empty_face_stats(
                 id,
                 if id.as_str() == def_id {
@@ -686,7 +657,6 @@ fn play_sweep_game(
     let mut timeouts = 0;
     let mut raw_timeouts = 0;
     let mut capped_games = 0;
-    // The last AI turn whose start was counted, so a turn counts once however many actions it holds.
     let mut counted_turn: Option<i32> = None;
     let mut slow_decisions = 0;
     let mut raw_slow_decisions = 0;
@@ -704,7 +674,6 @@ fn play_sweep_game(
                         }
                     }
 
-                    // The AI's turn start: the first main-phase state of a new AI turn.
                     if after.result.is_none()
                         && after.active == ai_seat
                         && after.phase == Phase::Main
@@ -741,8 +710,6 @@ fn play_sweep_game(
                     run();
                     if seat == ai_seat && now() - started > f64::from(AI_SWEEP.decision_ms) {
                         *raw += 1;
-                        // R977000: the re-timer has the last word; without one the clock's stands.
-                        // AI_GATE_BUDGET is the budget `sweep_config` seats the AI at.
                         let position = SlowDecision {
                             state,
                             seat,
@@ -765,7 +732,6 @@ fn play_sweep_game(
         Ok(record) => {
             let (record_errors, capped) = record_counts(&record);
             errors += record_errors;
-            // A game still running at maxActions is a timeout, counted apart too (R5248000).
             capped_games += capped;
             timeouts += capped;
             raw_timeouts += capped;
@@ -783,9 +749,8 @@ fn play_sweep_game(
 
 /// Pass 1: `seeds` games (default seedsPerCard) of an AI on `tier`'s handicap (default Easy) whose deck
 /// holds `defId` on `face` (default base) against greedy on Easy's, at AI_GATE_BUDGET, on seeds
-/// `sweep:<tier>:<id>:<n>` (Radiant: `sweep:<tier>:<id>:radiant:<n>`), `n` from `first` (default 1).
-/// Every other banned card (`banned`, default `SHADOW_BAN`) stays out of the AI's deck, so its errors are
-/// not charged to this one.
+/// `sweep:<tier>:<id>:<n>` (Radiant: `sweep:<tier>:<id>:radiant:<n>`), `n` from `first` (default 1). Other
+/// banned cards (`banned`, default `SHADOW_BAN`) stay out of the AI's deck, so none charges its errors here.
 pub fn sweep_card(def_id: &str, options: &SweepOptions) -> SweepResult {
     let seeds = options.seeds.unwrap_or(AI_SWEEP.seeds_per_card);
     let tier = options.tier.unwrap_or(Difficulty::Easy);
@@ -837,10 +802,10 @@ pub fn sweep_card(def_id: &str, options: &SweepOptions) -> SweepResult {
     }
 }
 
-/// Pass 2 (R390): `seeds` games (default seedsPerCardAtRisk) of `defId`, one of the `atRisk` cards, on
-/// `face` (default base), on seeds `sweep2:<tier>:<id>:<n>` (Radiant: `sweep2:<tier>:<id>:radiant:<n>`),
-/// `n` from `first` (default 1). Every at-risk card's filler weight is multiplied by atRiskBoost,
-/// `keepOut` (`pass2_keep_out`) is never filler, and every at-risk card the AI was dealt is counted.
+/// Pass 2 (R390): `seeds` games (default seedsPerCardAtRisk) of `defId`, an `atRisk` card, on `face`
+/// (default base), on seeds `sweep2:<tier>:<id>:<n>` (Radiant: `sweep2:<tier>:<id>:radiant:<n>`), `n` from
+/// `first` (default 1). Every at-risk card's filler weight is multiplied by atRiskBoost, `keepOut`
+/// (`pass2_keep_out`) is never filler, and every at-risk card the AI was dealt is counted.
 pub fn sweep_at_risk(
     def_id: &str,
     at_risk: &[String],
@@ -904,8 +869,6 @@ pub fn sweep_at_risk(
     }
 }
 
-/// R390: a card's pass-2 numbers at one tier on one face (#4466), summed over every game it was dealt in
-/// on that face, forced or filler.
 pub fn pass2_stats(pass2: &[SweepPass2], def_id: &str, tier: Difficulty, face: SweepFace) -> SweepStats {
     let mut total = empty_face_stats(def_id, face);
     for result in pass2 {
@@ -921,7 +884,6 @@ pub fn pass2_stats(pass2: &[SweepPass2], def_id: &str, tier: Difficulty, face: S
     total
 }
 
-/// What one flag measured, for the ban reason.
 fn flag_detail(stats: &SweepStats, flag: SweepFlag, pass2: bool) -> String {
     let over = if pass2 {
         format!(" over {} pass-2 games", stats.games)
@@ -956,7 +918,6 @@ fn flag_detail(stats: &SweepStats, flag: SweepFlag, pass2: bool) -> String {
     }
 }
 
-/// A card's numbers in a few words, for a SHADOW_WATCH entry.
 fn numbers_of(stats: &SweepStats) -> String {
     let played = if stats.plays == 0 {
         "never played".to_string()
@@ -979,7 +940,6 @@ fn numbers_of(stats: &SweepStats) -> String {
     )
 }
 
-/// #4466: a card's numbers at one tier on one face, and the flags they raise with what each measured.
 struct FaceJudgement {
     tier: Difficulty,
     face: SweepFace,
@@ -988,9 +948,8 @@ struct FaceJudgement {
     raised: Vec<(SweepFlag, String)>,
 }
 
-/// A card judged at every tier it was swept at, on each face (#4466) over that face's own games: error
-/// and timeout over both passes, neverPlayed, selfHarm and selfKill over pass 2 alone (R390, R2425000,
-/// R601). A face with no games raises nothing.
+/// A card judged at every tier swept, on each face (#4466) over its own games: error and timeout over both
+/// passes, neverPlayed, selfHarm and selfKill over pass 2 alone (R390, R2425000, R601).
 fn judge_card(def_id: &str, pass1: &[SweepResult], pass2: &[SweepPass2]) -> Vec<FaceJudgement> {
     let mut judged = Vec::new();
     for tier in tiers_of(pass1, pass2) {
@@ -1045,7 +1004,6 @@ fn judge_card(def_id: &str, pass1: &[SweepResult], pass2: &[SweepPass2]) -> Vec<
     judged
 }
 
-/// #4466, R5248000: the flags a card's numbers on one face raise at one tier, in a reason's order.
 pub fn face_flags(
     def_id: &str,
     pass1: &[SweepResult],
@@ -1065,7 +1023,6 @@ pub fn face_flags(
         .collect()
 }
 
-/// A card's shadow-ban verdict over tiers, faces and passes (R186, R390, R2425000, R600, #4466).
 pub fn sweep_verdict(pass1: &[SweepResult], pass2: &[SweepPass2]) -> SweepVerdict {
     let def_id = pass1
         .first()
@@ -1156,7 +1113,7 @@ mod tests {
         }
     }
 
-    /// Game n of PORTAL's Easy sweep on `face`, on the Radiant face's seed.
+    /// Game n of PORTAL's Easy sweep on `face`.
     fn portal_config(n: i32, face: SweepFace) -> SweepSetup {
         let seed = sweep_seed("sweep", Difficulty::Easy, PORTAL, SweepFace::Radiant, n);
         sweep_config(&seed, PORTAL, n, Difficulty::Easy, &no_filler(), face)
@@ -1170,7 +1127,6 @@ mod tests {
         }
     }
 
-    /// The game a config begins, as `play_match` creates it.
     fn begun(config: &MatchConfig) -> GameState {
         let created = create_game(&CreateGameOptions {
             seed: config.seed.clone(),

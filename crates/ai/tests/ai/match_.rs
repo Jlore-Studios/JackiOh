@@ -1,7 +1,7 @@
 //! The match harness and baselines (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B26, B27).
 //!
-//! B26: `play_match` is deterministic and log folds to hash (R180). B27: `random_action` (§10.7),
-//! `greedy_action` takes candidate with best one-ply evaluation.
+//! B26: `play_match` is deterministic and its log folds to its hash (R180). B27: `random_action` (§10.7),
+//! `greedy_action` takes the candidate with the best one-ply evaluation.
 
 use std::panic::catch_unwind;
 
@@ -49,8 +49,6 @@ fn expect_folds(config: &MatchConfig, record: &MatchRecord) {
     assert_eq!(replayed.state.result, record.result, "{}", config.seed);
 }
 
-// B26
-
 mod play_match_b26 {
     use super::*;
 
@@ -91,7 +89,6 @@ mod play_match_b26 {
         let record = play_match(&config, &mut MatchHooks::default());
         assert!(record.result.is_some());
         expect_folds(&config, &record);
-        // R180: the config's own fold arguments carry its handicaps.
         let own = fold(&config.fold_args(record.log.clone()));
         assert!(own.errors.is_empty(), "{:?}", own.errors);
         assert_eq!(hash_state(&own.state), record.hash);
@@ -230,9 +227,6 @@ mod play_match_b26 {
     }
 }
 
-// B27
-
-/// p1 to act, nothing hidden anywhere and no card with a random effect.
 fn open_board(p1: Value, p2: Value) -> GameState {
     register_cards();
     scenario(json!({ "seed": "match-greedy", "p1": p1, "p2": p2 }))
@@ -244,7 +238,6 @@ fn eval(state: &GameState) -> f64 {
     evaluate(state, AI, NextSwing::Enemy, &AI_EVAL)
 }
 
-/// One-ply values of every non-endTurn candidate on the true state, by actionKey.
 fn one_ply(state: &GameState) -> IndexMap<String, f64> {
     let mut values = IndexMap::new();
     for (at, action) in candidate_actions(state, AI, Prices::NONE).into_iter().enumerate() {
@@ -269,7 +262,6 @@ fn expect_greedy(state: &GameState, label: &str) -> ActionBody {
 
     let values = one_ply(state);
     let standing = eval(state);
-    // TS `Math.max(...[])` is -Infinity.
     let best = values.values().copied().fold(f64::NEG_INFINITY, f64::max);
     if values.is_empty() || best <= standing {
         assert_eq!(chosen, ActionBody::EndTurn, "{label}");
@@ -312,7 +304,6 @@ mod the_baselines_b27 {
 
     #[test]
     fn b27_greedy_action_ends_the_turn_when_no_candidate_beats_standing_still() {
-        // Mr. Vanilla facing Midrange Menace's 9/9 Taunt: attacking only loses the Vanilla.
         let state = open_board(json!({ "field": ["core-008"] }), json!({ "field": ["core-019"] }));
         expect_greedy(&state, "stand-still");
     }
@@ -330,8 +321,7 @@ mod the_baselines_b27 {
         evaluate(state, AI, NextSwing::Enemy, &GREEDY_EVAL)
     }
 
-    /// Mr. Vanilla on an empty row is offered in two lanes that score alike (nothing the evaluation
-    /// reads tells them apart), and a tie keeps the earlier candidate in move order.
+    /// Mr. Vanilla on an empty row is offered in two lanes that score alike; a tie keeps the earlier.
     #[test]
     fn b27_greedy_action_keeps_the_earlier_of_two_candidates_that_tie() {
         let state = open_board(json!({ "hand": ["core-008"] }), json!({}));
@@ -353,19 +343,17 @@ mod the_baselines_b27 {
         );
     }
 
-    /// M #53 Prestige, a (1) Tradable Spell.
     const PRESTIGE: &str = "meditative-053";
 
-    /// R1838000: with no mana, a Trade (at no mana) of the only hand card for a draw from a library of
-    /// nothing but more copies of it changes nothing the evaluation reads. A candidate that only ties
-    /// standing still does not beat it, so greedy ends the turn.
+    /// R1838000: with no mana, a Trade of the only hand card for a draw from a library of its copies changes
+    /// nothing the evaluation reads, so it does not beat standing still.
     #[test]
     fn b27_greedy_action_ends_the_turn_when_its_best_candidate_only_ties_standing_still() {
         let mut state = open_board(
             json!({ "hand": [PRESTIGE], "library": [PRESTIGE, PRESTIGE], "mana": 0 }),
             json!({}),
         );
-        // R345: the turn does not end by itself once the Trade leaves nothing else to do (R82).
+        // R345: the turn does not end by itself once the Trade leaves nothing else (R82).
         state.players[AI].auto_end_turn = Some(false);
         let candidates = candidate_actions(&state, AI, Prices::NONE);
         assert_eq!(candidates.len(), 2, "{candidates:?}");
@@ -379,14 +367,12 @@ mod the_baselines_b27 {
         );
     }
 
-    /// Flood, Twisting Nether, Genn's Greed and True Strike: three (4) Spells with one variant each,
-    /// ahead of the (1) True Strike in move order.
+    /// Flood, Twisting Nether, Genn's Greed and True Strike: three (4) Spells, then the (1) True Strike.
     const PARETO_HAND: [&str; 4] = ["core-017", "core-088", "core-094", "core-044"];
 
     /// The AI holding `hand` and 4 mana against the enemy hero at 4 health, whose face-up Pareto
-    /// Optimality (M #71) judges the AI's plays: each pays `AI_SEARCH.judged_card_nodes` per hand card
-    /// beyond its own node (#1240). Its candidates and their True Strike on the enemy hero, the fourth
-    /// play, which wins.
+    /// Optimality (M #71) makes each play pay `AI_SEARCH.judged_card_nodes` per hand card beyond its own
+    /// node (#1240). Its candidates and the winning True Strike.
     fn pareto_board(hand: &[&str]) -> (GameState, Vec<ActionBody>, ActionBody) {
         let state = open_board(
             json!({ "hand": hand, "mana": 4 }),
@@ -406,8 +392,8 @@ mod the_baselines_b27 {
         (state, candidates, strike)
     }
 
-    /// Every candidate gets its one simulation, its surcharge included, on a counter of its own that
-    /// pays it (R4799000): True Strike's first variant, on the enemy hero at 4 health, wins.
+    /// Every candidate gets its one simulation, surcharge included, on a counter of its own (R4799000):
+    /// True Strike's first variant, on the enemy hero at 4 health, wins.
     #[test]
     fn b27_greedy_action_simulates_every_candidate_on_its_budget_surcharges_included() {
         let (state, _, strike) = pareto_board(&PARETO_HAND);
@@ -421,10 +407,9 @@ mod the_baselines_b27 {
         );
     }
 
-    /// R4799000: with a fifth card in hand, a (9) Unit it cannot play, each play's surcharge is 15, and
-    /// the four plays up to True Strike take 64 nodes, more than the 54 one counter of
-    /// `1 + max_auto_answers` a candidate gave all six: the strike was refused and scored as standing
-    /// still. Each now pays its own, and greedy takes the lethal it takes with four cards.
+    /// R4799000: with a fifth card in hand, a (9) Unit it cannot play, each surcharge is 15 and the four
+    /// plays up to True Strike take 64 nodes, more than the 54 one counter of `1 + max_auto_answers` gave
+    /// all six, which refused the strike. Each pays its own, and greedy takes the lethal.
     #[test]
     fn r4799000_greedy_action_pays_each_candidates_surcharge_whatever_the_ones_before_it_took() {
         let mut hand = PARETO_HAND.to_vec();
@@ -513,7 +498,7 @@ mod the_baselines_b27 {
             random_action(&humans_turn, AI, &mut create_rng("match-random-null", 0)),
             None
         );
-        // R265: both seats owe a mulligan at once, so p2 owes nothing only once it has answered its own.
+        // R265: both seats owe a mulligan at once; p2 owes none only once it has answered.
         let dealt = dealt_game("match-random-null-mulligan");
         assert_eq!(
             random_action(

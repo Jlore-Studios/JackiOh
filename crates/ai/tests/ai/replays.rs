@@ -1,7 +1,7 @@
-//! `AI_SAME_CARD_PLAYS_PER_TURN` (#1885): the AI plays one card at most that many times in a turn. A
-//! (0) Spell that comes back after every cast (Classic #90 In Too Deep's reward L lets its controller
-//! play it from the graveyard again, with no price floor) was cast until the match's action cap. Here
-//! the turn log is written by hand: The Coin in the AI's hand, already played some times this turn.
+//! `AI_SAME_CARD_PLAYS_PER_TURN` (#1885): the AI plays one card at most that many times in a turn. A (0)
+//! Spell that comes back after every cast (Classic #90 In Too Deep's reward L, replayable from the
+//! graveyard with no price floor) was cast until the match's action cap. The turn log is written by hand:
+//! The Coin in the AI's hand, already played some times this turn.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -10,7 +10,6 @@ use super::support::{AI, ai_options, register_cards};
 
 const COIN: &str = "core-t-coin";
 
-/// The AI's turn holding The Coin, its turn log naming it `times` times.
 fn played(times: usize) -> (GameState, ActionBody) {
     register_cards();
     let mut state = scenario(json!({

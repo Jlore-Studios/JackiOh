@@ -1,5 +1,5 @@
-//! R448 and R185: opponent card setting face-down waits in resolving zone during announce window
-//! (docs/classic-sets.md B5 E1), hidden from AI (R33); `redact` hides it and `determinize` fills placeholder.
+//! R448 and R185: an opponent's card setting face-down waits in the resolving zone during the announce
+//! window (docs/classic-sets.md B5 E1), hidden from the AI (R33); `redact` hides it, `determinize` fills it.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;

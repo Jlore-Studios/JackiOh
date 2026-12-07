@@ -1,9 +1,9 @@
-//! `jackioh_ai`: the practice opponent (SPEC §9.9, https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md; SURFACE §9). Pure and seeded
-//! like the engine (CLAUDE.md rule 4, SURFACE §3): every exported name below is unique across the
-//! crate, because this root re-exports every module whole.
+//! `jackioh_ai`: the practice opponent (SPEC §9.9, SURFACE §9). See
+//! https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md
+//! Pure and seeded like the engine (CLAUDE.md rule 4, SURFACE §3): every exported name is unique across
+//! the crate, because this root re-exports every module whole.
 //!
-//! The R645 emote personas are presentation and live in `jackioh-shared` (`bots::persona`, which the
-//! practice page and the ladder bots both roll, R5269000), so they are not a module here. The module tree
+//! The R645 emote personas live in `jackioh-shared` (`bots::persona`, R5269000), not here. The module tree
 //! is SURFACE §1's.
 
 pub mod baselines;

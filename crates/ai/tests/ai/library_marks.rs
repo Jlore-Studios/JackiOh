@@ -1,17 +1,14 @@
 //! R5455000: the AI prices the marks its own searched line writes on its library. `material` adds, for the
 //! seat's own side only, `AI_EVAL.library_marks` × Σ (`hand_card_value(card)` − `hand_card_value(record)`)
-//! over the library cards that differ from their `knownAs` record by a Radiant face the record does not show
-//! or a nonzero `costMod`, the record being the same card on the record's face with no `costMod`. `redact`
-//! rebuilds every such card from its record (R2691000), so a decision's root reads 0, and the enemy's
-//! library, hidden, is never read.
+//! over the library cards that differ from their `knownAs` record by a Radiant face the record does not
+//! show or a nonzero `costMod`, the record being the same card on the record's face with no `costMod`.
+//! `redact` rebuilds every such card from its record (R2691000), so a decision's root reads 0, and the
+//! enemy's library, hidden, is never read.
 //!
-//! The stand-ins: a textless (3) Spell, which has no Unit face, so a Radiant mark on it is worth exactly
-//! `radiant_in_hand` in hand and a `costMod` of ±n exactly `hand_cost_delta` × n; a (3) 3/3, whose Radiant
-//! face R349's fallback builds, so a mark on it is worth its face's uplift too; and a (2) 2/2.
-//!
-//! The scenes pit Selective Breeding (core #42) against the 2/2 rather than against passing: alone in hand,
-//! its cast ends the turn by itself (R82) and its price in hand ties the crystals a pass leaves unspent, so
-//! the AI casts it at a zero share as often as not, and a scene of it alone proves nothing.
+//! The stand-ins: a textless (3) Spell (no Unit face: a Radiant mark is worth exactly `radiant_in_hand`, a
+//! `costMod` of ±n exactly `hand_cost_delta` × n); a (3) 3/3, whose Radiant face R349's fallback builds;
+//! and a (2) 2/2. The scenes pit Selective Breeding (core #42) against the 2/2 rather than passing: alone,
+//! its cast ends the turn by itself (R82) and ties a pass at a zero share.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -19,20 +16,15 @@ use jackioh_engine::testkit::*;
 use super::support::{AI, close, register_cards};
 
 const BREEDING: &str = "core-042";
-/// No Unit face: a mark is worth `radiant_in_hand` and a `costMod` of ±n `hand_cost_delta` × n.
 const SPELL: &str = "stand-in (3) Spell";
-/// Two Unit faces (R349's fallback builds the Radiant one), so a mark adds its face's uplift too.
 const THREE_DROP: &str = "stand-in (3) 3/3";
 const TWO_DROP: &str = "stand-in (2) 2/2";
-/// The decisions each scene takes, one stream each.
 const SEEDS: usize = 6;
-/// The AI's weights with R5455000's term off.
 const OFF: EvalWeights = EvalWeights {
     library_marks: 0.0,
     ..AI_EVAL
 };
 
-/// The AI's turn 9 with `own` as its library and `enemy` as the human's; a (3) Spell in each hand.
 fn world(own: Value, enemy: Value) -> GameState {
     register_cards();
     scenario(json!({
@@ -46,23 +38,21 @@ fn world(own: Value, enemy: Value) -> GameState {
     .clone()
 }
 
-/// The term R5455000 adds to the AI's score on `state`: its `evaluate` less the same with `library_marks` off.
 fn term(state: &GameState) -> f64 {
     evaluate(state, AI, NextSwing::Enemy, &AI_EVAL) - evaluate(state, AI, NextSwing::Enemy, &OFF)
 }
 
-/// A (3) Spell set Radiant inside the library, where its owner was shown its base face (R311).
+/// A (3) Spell set Radiant inside the library, its owner shown the base face (R311).
 fn radiant() -> Value {
     json!({ "def": SPELL, "radiant": true })
 }
 
-/// A (3) Spell whose `costMod` was set to `n` inside the library.
 fn discounted(n: i32) -> Value {
     json!({ "def": SPELL, "costMod": n })
 }
 
-/// How many of `SEEDS` decisions of the AI's, on its turn 9 with Selective Breeding and a 2/2 in hand, 2
-/// crystals and `library`, cast Breeding and how many play the 2/2.
+/// How many of `SEEDS` decisions of the AI's, turn 9 with Selective Breeding and a 2/2 in hand, 2 crystals
+/// and `library`, cast Breeding and how many play the 2/2.
 fn picks(library: Value) -> (usize, usize) {
     register_cards();
     let state = scenario(json!({
@@ -133,7 +123,6 @@ fn r5455000_a_discount_on_a_library_card_counts_as_in_hand_times_the_share() {
         term(&world(json!([discounted(-2), SPELL]), json!([SPELL]))),
         2.0 * share,
     );
-    // A price hike counts against, as it does in hand.
     close(
         term(&world(json!([discounted(1), SPELL]), json!([SPELL]))),
         -share,

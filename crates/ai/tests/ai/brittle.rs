@@ -1,8 +1,7 @@
 //! A unit its own Brittle tick destroys before it can attack (#3793, R3793000): the tick runs at the start
-//! of its controller's turn, before that turn's attacks, so `face_threat` counts none of its attacks, and
+//! of its controller's turn, before that turn's attacks, so `face_threat` counts none of its attacks and
 //! neither `wall_switches` nor `stands_down` offers a switch on its account. The cards: Mr. Vanilla, a 4/4;
-//! Core #25, a 4-mana 7/7 with Armor 7; Core #66 The Rock, a 10/10 with Indestructible; and Core #89 Corpse
-//! Eater (Rush, Brittle 1).
+//! Core #25, a 4-mana 7/7 with Armor 7; Core #66 The Rock, a 10/10 Indestructible; Core #89 Corpse Eater.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -14,21 +13,17 @@ const BIG: &str = "core-025";
 const ROCK: &str = "core-066";
 const EATER: &str = "core-089";
 
-/// A library for each side, so an end of turn draws a card and no fatigue moves a number.
 const LIBRARY: &[&str] = &["core-008", "core-011", "core-008", "core-011"];
 
-/// AI_EVAL with the crumble read off: every unit that may swing counts, as before #3793.
 const OFF: EvalWeights = EvalWeights {
     brittle_crumbles_before_swing: false,
     ..AI_EVAL
 };
 
-/// One side at `health` with `field` on it.
 fn side(health: i32, field: Value) -> Value {
     json!({ "health": health, "field": field, "library": LIBRARY })
 }
 
-/// A board on the scenario's turn 9, the AI on turn.
 fn board(p1: Value, p2: Value) -> GameState {
     register_cards();
     scenario(json!({ "seed": "ai-brittle", "p1": p1, "p2": p2 }))
@@ -36,7 +31,6 @@ fn board(p1: Value, p2: Value) -> GameState {
         .clone()
 }
 
-/// `def` in lane 3, in Attack Position.
 fn lane(def: &str) -> Value {
     json!({ "def": def, "lane": 3 })
 }
@@ -56,8 +50,8 @@ fn crumbling(state: &mut GameState, player: PlayerId, count: i32, since: i32) {
     }
 }
 
-/// The AI at 7 life with the 7/7 in lane 3, against a 4/4 in each of lanes 2 to 4: a threat of 12, lethal,
-/// which the 7/7's Taunt in Defense Position walls (as `gauntlet.rs`'s board without The Gauntlet).
+/// The AI at 7 life with the 7/7 in lane 3, against a 4/4 in each of lanes 2 to 4: a lethal threat of 12,
+/// which the 7/7's Taunt in Defense Position walls.
 fn lethal() -> GameState {
     board(
         side(7, json!([lane(BIG)])),
@@ -68,37 +62,32 @@ fn lethal() -> GameState {
     )
 }
 
-/// The AI's 4/4 against `theirs`, both in lane 3.
 fn duel(theirs: &str) -> GameState {
     board(side(30, json!([lane(VANILLA)])), side(30, json!([lane(theirs)])))
 }
 
-/// The AI's 4/4's switch to Defense Position.
 fn stand_down(state: &GameState) -> ActionBody {
     ActionBody::SwitchPosition {
         instance_id: unit(state, AI, VANILLA).id.clone(),
     }
 }
 
-/// The AI's 4/4 against an empty board and a hero at 4 life: lethal pressure.
 fn own() -> GameState {
     board(side(30, json!([lane(VANILLA)])), side(4, json!([])))
 }
 
-/// The 7/7's switch to Defense Position.
 fn wall(state: &GameState) -> ActionBody {
     ActionBody::SwitchPosition {
         instance_id: unit(state, AI, BIG).id.clone(),
     }
 }
 
-/// The walls the AI is offered on `state`.
 fn walls(state: &GameState) -> Vec<ActionBody> {
     wall_switches(state, AI, &candidate_actions(state, AI, Prices::NONE))
 }
 
-/// Started on turn 8, a Brittle 1 count first ticks at the human's start of turn 10, before the human's
-/// attacks: the three 4/4s threaten nothing, so there is no lethal to wall.
+/// Started on turn 8, a Brittle 1 count first ticks at the human's start of turn 10, before its attacks: the
+/// three 4/4s threaten nothing, so there is no lethal to wall.
 #[test]
 fn r3793000_a_unit_whose_brittle_tick_falls_before_its_next_swing_adds_nothing_to_the_face_threat() {
     let mut s = lethal();
@@ -151,8 +140,8 @@ fn r3793000_an_indestructible_unit_still_counts() {
     assert!(stands_down(&s, &stand_down(&s)));
 }
 
-/// The AI's own 4/4, its count started on turn 9, ticks at the AI's start of turn 11 and crumbles before
-/// it can swing at the enemy's 4 life.
+/// The AI's own 4/4, its count started on turn 9, ticks at its start of turn 11 and crumbles before it can
+/// swing at the enemy's 4 life.
 #[test]
 fn r3793000_the_ais_own_crumbling_unit_adds_no_lethal_pressure() {
     let mut s = own();
@@ -166,10 +155,9 @@ fn r3793000_the_ais_own_crumbling_unit_adds_no_lethal_pressure() {
 }
 
 /// Read as the start of a side's turn (`NextSwing::Seat` with the seat on turn, or the enemy on turn), the
-/// side on turn has its tick behind it and swings this turn; the other side's next start is still to come.
+/// side on turn swings this turn; the other side's next start is still to come.
 #[test]
 fn r3793000_a_side_that_swings_first_on_its_own_turn_swings_before_its_next_tick() {
-    // (a) The AI on turn swings first: its own 4/4 swings before the tick that would crumble it.
     let mut s = own();
     crumbling(&mut s, AI, 1, 9);
     close(
@@ -177,7 +165,7 @@ fn r3793000_a_side_that_swings_first_on_its_own_turn_swings_before_its_next_tick
         evaluate(&s, AI, NextSwing::Seat, &OFF),
     );
 
-    // (b) The enemy's 4/4s still crumble at its start of turn 10, so the answerable threat goes too.
+    // (b) The enemy's 4/4s still crumble at its start of turn 10, so the threat goes too.
     let mut s = lethal();
     crumbling(&mut s, HUMAN, 1, 8);
     close(
@@ -185,8 +173,8 @@ fn r3793000_a_side_that_swings_first_on_its_own_turn_swings_before_its_next_tick
         AI_EVAL.answerable_threat * AI_EVAL.lethal_threat,
     );
 
-    // (c) The human on turn 10, its count started on turn 9: its tick is due at its start of turn 12. Read
-    // at the end of its turn its 4/4s crumble first; read with the enemy swinging next, they swing now.
+    // (c) The human on turn 10, count started on turn 9: its tick is due at turn 12. Read at the end of its
+    // turn its 4/4s crumble first; read with the enemy swinging next, they swing now.
     let mut s = lethal();
     s.turn = 10;
     s.active = HUMAN;
@@ -199,8 +187,7 @@ fn r3793000_a_side_that_swings_first_on_its_own_turn_swings_before_its_next_tick
 }
 
 /// Core #89 grown to 8/8 and set on the human's field on turn 9 starts its printed Brittle 1 then: it first
-/// ticks at turn 11, so it swings on turn 10 at the AI's 8 life. Started on turn 8, it crumbles at the human's
-/// start of turn 10 and is no lethal.
+/// ticks at turn 11, so it swings on turn 10 at the AI's 8 life. Started on turn 8, it crumbles at turn 10.
 #[test]
 fn r3793000_a_grown_corpse_eater_no_longer_reads_as_lethal() {
     let mut s = board(
@@ -227,7 +214,7 @@ fn r3793000_a_grown_corpse_eater_no_longer_reads_as_lethal() {
 }
 
 /// The greedy yardstick stays frozen: GREEDY_EVAL leaves the flag off and still counts a crumbling unit, and
-/// its score is the same as on the board without the counts (its `brittle_discount` is 0).
+/// scores it as without the counts (its `brittle_discount` is 0).
 #[test]
 fn r3793000_greedy_eval_keeps_counting_a_crumbling_unit() {
     const { assert!(AI_EVAL.brittle_crumbles_before_swing) };
@@ -242,8 +229,8 @@ fn r3793000_greedy_eval_keeps_counting_a_crumbling_unit() {
     );
 }
 
-/// R846: an extra turn owed to the AI starts as its turn ends, as turn 10, so its count started on turn 9
-/// is not due yet and its 4/4 swings; one started on turn 8 is due then and crumbles it.
+/// R846: an extra turn owed to the AI starts as its turn ends, as turn 10, so a count started on turn 9 is
+/// not due; one started on turn 8 is due and crumbles the 4/4.
 #[test]
 fn r3793000_an_owed_extra_turn_is_the_controllers_next_start() {
     let mut s = own();
@@ -263,10 +250,8 @@ fn r3793000_an_owed_extra_turn_is_the_controllers_next_start() {
     assert!(in_graveyard(&next, AI, VANILLA));
 }
 
-/// The engine's own tick crumbles exactly the units the read leaves out, on either side.
 #[test]
 fn r3793000_the_engines_own_tick_agrees_with_the_read() {
-    // The AI's count started on turn 9 ticks at its start of turn 11, after the human's turn 10.
     let mut s = own();
     crumbling(&mut s, AI, 1, 9);
     assert_eq!(face_threat(&s, AI), 0);

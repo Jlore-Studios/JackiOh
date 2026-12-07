@@ -1,13 +1,12 @@
-//! The map as a graph (R3583000, R3583001), on both contents over a sweep of seeds: its shape (the
-//! acts and their lone bosses), its edges (none crossing, none wider than a column but a boss's), its
-//! reach (no orphan, no dead end) and every route's fights and tiles, by dynamic programming over the
-//! whole graph rather than by sampling routes. Each check has a hand-built map that fails it.
+//! The map as a graph (R3583000, R3583001), on both contents over a sweep of seeds: its shape (acts and
+//! lone bosses), edges (none crossing, none wider than a column but a boss's), reach (no orphan, no dead
+//! end) and every route's fights and tiles, by dynamic programming over the whole graph rather than by
+//! sampling routes. Each check has a hand-built map that fails it.
 
 use super::*;
 use crate::config::{MAP_PIN_SEEDS, MAP_SEEDS, RUN_ELITE_TIERS, RUN_TIERS};
 use crate::fight_tests::catalog_content;
 
-/// A run on `content` from seed `n` of the sweep, its starting deck the content's first starting cards.
 fn deal(content: &RunContent, n: usize) -> RunState {
     let setup = RunSetup {
         seed: run_seed(&format!("map-3583-{n}")),
@@ -18,8 +17,6 @@ fn deal(content: &RunContent, n: usize) -> RunState {
     run_create(&setup, &RunUnlocks::default(), content).unwrap_or_else(|e| panic!("seed {n}: no run: {e}"))
 }
 
-/// The fewest and the most fights, and the fewest tiles, on any route from a node of the first row to
-/// one of the last.
 #[derive(Debug, PartialEq, Eq)]
 struct Bounds {
     fights_min: i32,
@@ -27,8 +24,8 @@ struct Bounds {
     tiles_min: i32,
 }
 
-/// `Bounds` by dynamic programming, row by row: each node reached keeps the fewest and the most fights
-/// and the fewest tiles of the routes to it, a node no route reaches is skipped.
+/// `Bounds` by dynamic programming, row by row: each node keeps the fewest and most fights and fewest
+/// tiles of the routes to it; a node no route reaches is skipped.
 fn route_bounds(map: &[Vec<RunNode>]) -> Bounds {
     let own = |node: &RunNode| {
         let fight = i32::from(node.kind.is_fight());
@@ -63,16 +60,14 @@ fn route_bounds(map: &[Vec<RunNode>]) -> Bounds {
     }
 }
 
-/// Whether row `r` is a boss's: the last of each act.
 fn boss_row(r: usize) -> bool {
     (r + 1).is_multiple_of(RUN_ACT_ROWS + 1)
 }
 
-/// The acts and their lone bosses: `RUN_ACTS` acts of `RUN_ACT_ROWS` rows and a boss's row, each boss
-/// alone on the middle column (the last the final boss), every other row 1 to `RUN_MAP_COLUMNS` nodes
-/// on rising columns, each act's first row `RUN_MAP_PATHS` starts, the first row all fights, and every
-/// node's `next` ascending and in range: the row before a boss leads to it, a mini-boss to every node
-/// of the next act's first row, the final boss nowhere.
+/// The acts and their lone bosses: `RUN_ACTS` acts of `RUN_ACT_ROWS` rows plus a boss's row, each boss alone
+/// on the middle column, every other row 1 to `RUN_MAP_COLUMNS` nodes on rising columns, each act's first
+/// row `RUN_MAP_PATHS` starts, the first row all fights, every `next` ascending and in range: the row before
+/// a boss leads to it, a mini-boss to every node of the next act's first row, the final boss nowhere.
 fn check_shape(map: &[Vec<RunNode>]) -> Result<(), String> {
     if map.len() != RUN_ACTS * (RUN_ACT_ROWS + 1) {
         return Err(format!("the map holds {} rows", map.len()));
@@ -130,8 +125,8 @@ fn check_shape(map: &[Vec<RunNode>]) -> Result<(), String> {
     Ok(())
 }
 
-/// No two edges between the same two rows cross, and none touching no boss spans more than a column:
-/// a boss's are the fans to and from its lone node.
+/// No two edges between the same two rows cross, and none touching no boss spans more than a column (a
+/// boss's are the fans to and from its lone node).
 fn check_edges(map: &[Vec<RunNode>]) -> Result<(), String> {
     for r in 0..map.len().saturating_sub(1) {
         let edges: Vec<(i64, i64)> = map[r]
@@ -157,8 +152,8 @@ fn check_edges(map: &[Vec<RunNode>]) -> Result<(), String> {
     Ok(())
 }
 
-/// Every node past the first row is led to from the row below, and every node but the final boss
-/// leads on: with `check_shape`'s ranges, every node is reached from a start and reaches the final boss.
+/// Every node past the first row is led to from the row below and every node but the final boss leads on:
+/// with `check_shape`'s ranges, every node is reached from a start and reaches the final boss.
 fn check_reach(map: &[Vec<RunNode>]) -> Result<(), String> {
     for (r, row) in map.iter().enumerate() {
         for (c, node) in row.iter().enumerate() {
@@ -173,8 +168,8 @@ fn check_reach(map: &[Vec<RunNode>]) -> Result<(), String> {
     Ok(())
 }
 
-/// The three checks, then every route's bounds: `RUN_ROUTE_FIGHTS_MIN` to `RUN_ROUTE_FIGHTS_MAX`
-/// fights and `RUN_ROUTE_TILES_MIN` tiles.
+/// The three checks, then every route's bounds (`RUN_ROUTE_FIGHTS_MIN` to `RUN_ROUTE_FIGHTS_MAX` fights,
+/// `RUN_ROUTE_TILES_MIN` tiles).
 fn check_map(map: &[Vec<RunNode>]) -> Result<Bounds, String> {
     check_shape(map)?;
     check_edges(map)?;
@@ -192,7 +187,6 @@ fn check_map(map: &[Vec<RunNode>]) -> Result<Bounds, String> {
     Ok(bounds)
 }
 
-/// A hand-built node: its kind, its column and the next row's nodes it leads to.
 fn spot(kind: RunNodeKind, column: usize, next: &[usize]) -> RunNode {
     RunNode {
         kind,
@@ -230,9 +224,9 @@ fn r3583000_r3583001_every_seeds_map_meets_at_the_bosses_and_every_route_holds_i
 
 #[test]
 fn r3586000_an_acts_rows_spread_evenly_over_its_tiers_and_its_boss_stands_one_higher() {
-    // R3586000: an act's rows climb its `RUN_ACT_TIERS` tiers a step of 0 or 1 at a time, from its
-    // lowest on its first row to its highest on its last before the boss, each tier on as many rows as
-    // another or one more (the lower tiers taking the extra rows), and its boss one tier higher.
+    // R3586000: an act's rows climb its `RUN_ACT_TIERS` tiers by 0 or 1 a step, lowest on its first row to
+    // highest on its last, each tier on as many rows as another or one more (lower tiers take the extra);
+    // its boss one higher.
     for act in 0..RUN_ACTS {
         let first_row = act * (RUN_ACT_ROWS + 1);
         let lowest = act * (RUN_ACT_TIERS + 1) + 1;
@@ -271,10 +265,9 @@ fn r3586000_an_acts_rows_spread_evenly_over_its_tiers_and_its_boss_stands_one_hi
 
 #[test]
 fn r3586000_each_fight_nodes_tier_follows_its_row_and_climbs_along_every_route() {
-    // R3586000: every fight node the map deals holds its row's tier, an elite one its table holds, and
-    // every route meets the tiers in rising order: by dynamic programming, the highest tier met on any
-    // route into a fight node is at most its own, and a fight straight after another is at most one
-    // tier above it. The bosses are tiers 5, 10 and 15.
+    // R3586000: every fight node holds its row's tier (an elite one its table holds) and every route meets
+    // tiers in rising order: the highest tier on any route into a fight node is at most its own, and a
+    // fight right after another is at most one above it. Bosses are tiers 5, 10, 15.
     let elite_tiers: Vec<usize> = RUN_ELITE_TIERS.iter().map(|(tier, _)| *tier).collect();
     for (tag, content) in [
         ("placeholder", run_placeholder_content()),
@@ -319,7 +312,6 @@ fn r3586000_each_fight_nodes_tier_follows_its_row_and_climbs_along_every_route()
                         tier >= before,
                         "{tag} seed {n}: node {r}/{c} at tier {tier} after tier {before}"
                     );
-                    // A fight straight after a fight is at its tier or the next.
                     for j in &node.next {
                         if let Some(next) = &map[r + 1][*j].enemy {
                             assert!(
@@ -433,10 +425,9 @@ fn map_too_many_or_too_few_fights_fail() {
         }
         map
     };
-    // Every tile a fight: every route holds every row's fight.
     let err = check_map(&with(RunNodeKind::Fight, 0, |kind| !kind.is_fight())).unwrap_err();
     assert!(err.contains("fights"), "{err}");
-    // Every node past the first row but the bosses a shop: a route holds the first row's and the bosses'.
+    // Every node past the first row but the bosses a shop: a route holds just those fights.
     let err = check_map(&with(RunNodeKind::Shop, 1, |kind| !kind.is_boss())).unwrap_err();
     assert!(err.contains("fights"), "{err}");
 }
@@ -449,16 +440,13 @@ fn fold(mut hash: u64, text: &str) -> u64 {
     hash
 }
 
-/// R3583000, R3583001: the map's deal is a function of the seed alone, which the saved runs and their
-/// replays depend on: the same seeds deal the same grid columns, edges and fight-or-tile layout. Every
-/// choice of `act_spots` (which walk steps are open) and of `place_fights` (the chance, the bounds, which
-/// row to flip) moves some seed's map without breaking a bound, so the bounds checks above cannot see
-/// it; this checksum over every seed of the sweep can. A deliberate change to the deal re-records it:
-/// run this test, read the value it prints and paste it, noting the change in R3583000.
+/// R3583000, R3583001: the map's deal is a function of the seed alone, which saved runs and replays depend
+/// on. Every choice of `act_spots` and `place_fights` moves some seed's map without breaking a bound, so
+/// the bounds checks cannot see it; this checksum over the sweep can. A deliberate change to the deal
+/// re-records it: run this test, paste the value it prints, and note the change in R3583000.
 #[test]
 fn the_maps_dealt_by_the_sweep_of_seeds_are_pinned() {
     let mut hash = 0xcbf2_9ce4_8422_2325_u64;
-    // The placeholder content, which only this crate changes: the catalog's cards change with every patch.
     let content = run_placeholder_content();
     for n in 0..MAP_PIN_SEEDS {
         for (r, row) in deal(&content, n).map.iter().enumerate() {

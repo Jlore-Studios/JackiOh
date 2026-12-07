@@ -1,14 +1,11 @@
-//! R2660000: the ladder bots' concession check (SPEC §9.12): whether a lethal shows on the opponent's
-//! board that nothing `seat` does this turn stops. Both turns are played through the engine: every
-//! line of `seat`'s own turn, and for each, the opponent's lethal solver (§9.9's `find_lethal`) on
-//! the turn it hands over. Like `lethal_hint` (R2102000) it reads the true state only through
-//! `redact` (R185), and it counts only what shows: the opponent's hand, face-down cards and unrevealed
-//! secrets are taken out, so none of them can make the lethal nor stop the seat's answer to it
-//! (R4796000). Every doubt answers false: a cut walk, a failed step, a roll of the game's random
-//! numbers, a card drawn from a library the seat cannot see into, a board returned to a snapshot of a
-//! history the seat cannot read in full (R4796000), a choice the seat would make in the opponent's
-//! turn, or a panic. So a bot that asks it concedes only when the loss is certain, and plays on
-//! whenever it is not proved.
+//! R2660000: the ladder bots' concession check (SPEC §9.12): whether a lethal shows on the opponent's board
+//! that nothing `seat` does this turn stops. Every line of `seat`'s turn is played through the engine and,
+//! for each, the opponent's lethal solver (§9.9's `find_lethal`) runs on the turn it hands over. Like
+//! `lethal_hint` (R2102000) it reads the true state only through `redact` (R185) and counts only what shows
+//! (R4796000). Every doubt answers false: a cut walk, a failed step, a roll of the game's random numbers, a
+//! card drawn from a library the seat cannot see into, a board returned to a snapshot of a history the seat
+//! cannot read in full, a choice the seat would make in the opponent's turn, or a panic. So a bot concedes
+//! only when the loss is certain.
 
 use std::borrow::Cow;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -53,15 +50,13 @@ pub fn unstoppable_lethal(state: &GameState, seat: PlayerId, should_stop: Option
     .unwrap_or(false)
 }
 
-/// R2660000: the redacted state with only what shows on the opponent's side: no hand, and no face-down
-/// card (`HIDDEN_DEF_ID`) in its backrow, beneath a backrow pile or waiting to be set, so no unseen trap
-/// can stop the seat's answer and no unseen card can make the lethal. A pile whose top was hidden goes
-/// with it. R4796000: no secret of the opponent's the seat has not seen revealed either, whose choice
-/// `determinize` would only guess: its reward finds no choice and does nothing. Both automatic turn ends
-/// (R345) are off: the opponent's turn never runs on into the seat's own draw or fatigue, and only "end
-/// turn" hands the turn over (`step_from`), as at R82. R4796000: the board history `redact` drops (R419)
-/// holds one snapshot, the field as it shows, as this turn's, so a step that returns the board to one
-/// finds it and says so (`rolled_back`).
+/// R2660000: the redacted state with only what shows on the opponent's side: no hand, no face-down card
+/// (`HIDDEN_DEF_ID`) in its backrow, beneath a backrow pile or waiting to be set (a pile whose top was hidden
+/// goes too), so no unseen trap can stop the seat's answer and no unseen card can make the lethal.
+/// R4796000: no unrevealed secret either (`determinize` would only guess its choice). Both automatic turn
+/// ends (R345) are off, so only "end turn" hands the turn over (`step_from`), as at R82. R4796000: the board
+/// history `redact` drops (R419) holds one snapshot, the field as it shows, so a step that returns the
+/// board to one finds it (`rolled_back`).
 fn showing_only(mut public: GameState, seat: PlayerId) -> GameState {
     let hidden = |card: &CardInstance| card.def_id == HIDDEN_DEF_ID;
     public.players[seat].auto_end_turn = Some(false);
@@ -93,10 +88,10 @@ fn showing_only(mut public: GameState, seat: PlayerId) -> GameState {
     public
 }
 
-/// R2660000: whether every line `seat` can play this turn on `world` ends lost: by the end of its own
-/// turn, or by a lethal the opponent's board then has (`board_lethal`), each position once
-/// (`position_key`). A step that fails, that the nodes cut, or that leaves anything to chance
-/// (`sure_step`) is an escape, and so is a line that ends in anything but the opponent's win.
+/// R2660000: whether every line `seat` can play this turn on `world` ends lost: by the end of its own turn,
+/// or by a lethal the opponent's board then has (`board_lethal`), each position once (`position_key`). A
+/// step that fails, that the nodes cut, or that leaves anything to chance (`sure_step`) is an escape, as is
+/// a line ending in anything but the opponent's win.
 fn doomed_on(world: &GameState, seat: PlayerId, counter: &dyn NodeCounter) -> bool {
     let root_turn = world.turn;
     let mut visited: IndexSet<String> = IndexSet::new();
@@ -131,8 +126,7 @@ fn doomed_on(world: &GameState, seat: PlayerId, counter: &dyn NodeCounter) -> bo
 }
 
 /// Pushes `seat`'s moves on `state` onto the walk's stack: every legal action but R84's skipped ones
-/// (a concession, a draw offer or answer, an emote) and the mulligan, "end turn" pushed last so that
-/// it is tried first.
+/// (a concession, a draw offer or answer, an emote) and the mulligan, "end turn" last so it is tried first.
 fn push_moves(stack: &mut Vec<(Rc<GameState>, ActionBody)>, state: Rc<GameState>, seat: PlayerId) {
     let skipped = subsystems::AI_SKIPPED_ACTIONS;
     let mut moves: Vec<ActionBody> = legal_actions(&state, seat)
@@ -149,9 +143,8 @@ fn push_moves(stack: &mut Vec<(Rc<GameState>, ActionBody)>, state: Rc<GameState>
 }
 
 /// R2660000: the state `action` is played from: `state`, but for "end turn" without the Marketplace
-/// (R1853000). Ending the turn is the seat's last use of it, and the opponent's turn start would roll it
-/// new offers on the match's random numbers, which `sure_step` refuses, so no game with a Marketplace
-/// could ever be proved. Taking it out takes away only the opponent's options.
+/// (R1853000): the opponent's turn start would roll new offers on the match's random numbers, which
+/// `sure_step` refuses, and taking it out only removes the opponent's options.
 fn step_from<'a>(state: &'a GameState, action: &ActionBody) -> Cow<'a, GameState> {
     if matches!(action, ActionBody::EndTurn) && state.marketplace.is_some() {
         let mut from = state.clone();
@@ -162,11 +155,9 @@ fn step_from<'a>(state: &'a GameState, action: &ActionBody) -> Cow<'a, GameState
     }
 }
 
-/// R2660000: whether one step from `before` to `after` left nothing to chance: it drew no random
-/// number from the game's stream, took no card from `drawer`'s library or put none in it, and returned
-/// no board to a snapshot (R4796000). The walk sees one outcome of a roll, one guessed order of a
-/// library and a stand-in for the board history (`showing_only`); any other could be the escape, so a
-/// step that depends on one proves nothing.
+/// R2660000: whether one step from `before` to `after` left nothing to chance: no random number drawn, no
+/// card taken from or put into `drawer`'s library, no board returned to a snapshot (R4796000). The walk
+/// sees one outcome of a roll, one guessed library order and a stand-in board history (`showing_only`).
 fn sure_step(before: &GameState, after: &GameState, drawer: PlayerId) -> bool {
     let ids = |state: &GameState| -> Vec<String> {
         state.players[drawer]
@@ -178,9 +169,8 @@ fn sure_step(before: &GameState, after: &GameState, drawer: PlayerId) -> bool {
     after.rng_cursor == before.rng_cursor && ids(before) == ids(after) && !rolled_back(before, after)
 }
 
-/// R4796000: whether a step from `before` to `after` returned the board to a snapshot: a `rolledBack`
-/// among the events its reduces logged, those past `before`'s last in `after`'s nonce log (all of them
-/// when that one has gone from it).
+/// R4796000: whether a step from `before` to `after` returned the board to a snapshot: a `rolledBack` among
+/// the events its reduces logged, those past `before`'s last in `after`'s nonce log (all if it is gone).
 fn rolled_back(before: &GameState, after: &GameState) -> bool {
     let logged = before
         .applied
@@ -193,7 +183,6 @@ fn rolled_back(before: &GameState, after: &GameState) -> bool {
         .any(|event| matches!(event, GameEvent::RolledBack { .. }))
 }
 
-/// Whether the game on `state` is over and `seat`'s opponent won it.
 fn lost(state: &GameState, seat: PlayerId) -> bool {
     state
         .result
@@ -201,12 +190,12 @@ fn lost(state: &GameState, seat: PlayerId) -> bool {
         .is_some_and(|result| result.winner.player() == Some(seat.opponent()))
 }
 
-/// R2660000: whether `seat`'s opponent, on the turn `state` hands it, has a lethal on its board alone.
-/// The card it just drew is dropped with its hand, and the line `find_lethal` proves within
-/// `UNSTOPPABLE_LETHAL_REPLY_NODES` is played again step by step: it counts only when it draws no random
-/// number and no card of the opponent's library (`sure_step`) and opens no prompt for `seat`, whose answer
-/// the solver would only have guessed. A lethal that needs the turn to end (an end-of-turn trigger) is not
-/// counted: the solver looks inside one turn, and that errs only towards playing on.
+/// R2660000: whether `seat`'s opponent, on the turn `state` hands it, has a lethal on its board alone. Its
+/// just-drawn card is dropped with its hand, and the line `find_lethal` proves within
+/// `UNSTOPPABLE_LETHAL_REPLY_NODES` is replayed: it counts only when it draws no random number or opponent
+/// library card (`sure_step`) and opens no prompt for `seat` (the solver would only guess its answer). A
+/// lethal needing the turn to end is not counted: the solver looks inside one turn, which errs only
+/// towards playing on.
 fn board_lethal(state: &GameState, seat: PlayerId, counter: &dyn NodeCounter) -> bool {
     let opp = seat.opponent();
     let mut leaf = state.clone();

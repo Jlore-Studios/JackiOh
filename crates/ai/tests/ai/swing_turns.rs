@@ -56,8 +56,8 @@ fn r4552002_a_cry_token_names_its_maker() {
         s.play(TOKEN_MAKER, json!({}));
     });
     assert!(reader.turns()[PlayerId::P1].is_empty(), "no turn began");
-    // Until p1's next turn begins. p2's turn may begin and end in the same step (p2 has nothing to do
-    // and it ends by itself, R345), and each turn begun still has its row.
+    // Until p1's next turn begins; p2's turn may begin and end in one step (R345), each turn begun has its
+    // row.
     while reader.turns()[PlayerId::P1].is_empty() {
         step(&mut reader, &mut s, |s| {
             s.end_turn();
@@ -80,9 +80,7 @@ fn r4552002_a_cry_token_names_its_maker() {
         "{:?}",
         row.acting
     );
-    // p2's row faces the same cards.
     assert!(turns[PlayerId::P2][0].facing.contains(&made));
-    // R4552000: the raw evaluation difference, in thousandths, never a probability.
     let state = s.state();
     let difference = evaluate(state, PlayerId::P1, NextSwing::Seat, &AI_EVAL)
         - evaluate(state, PlayerId::P2, NextSwing::Enemy, &AI_EVAL);
@@ -111,7 +109,6 @@ fn r4552002_a_created_card_a_hand_held_names_no_maker() {
         s.end_turn();
     });
     let row = &reader.turns()[PlayerId::P1][0];
-    // Its own play was the seat's decision; the token its Cry made names it as its maker all the same.
     assert!(
         row.acting.contains(&ActingCard::Created(CreatedActing {
             card: TOKEN_MAKER.to_string(),
@@ -145,7 +142,6 @@ fn r4552002_a_copy_an_effect_casts_names_the_card_that_cast_it() {
     step(&mut reader, &mut s, |s| {
         s.play(MANA_WELL, json!({}));
     });
-    // p1's end of turn: Wardrum casts a copy of the Mana Well, its only non-Unit, into the backrow.
     while reader.turns()[PlayerId::P1].is_empty() {
         step(&mut reader, &mut s, |s| {
             s.end_turn();
@@ -209,7 +205,6 @@ fn r4785000_a_turn_whose_start_asks_has_its_row_read_once_the_start_resolved() {
 #[test]
 fn r4785000_a_start_that_asks_twice_is_read_after_the_second_answer() {
     register_cards();
-    // The Radiant face chooses twice.
     let mut s = masked(json!({
         "hand": ["core-019"],
         "backrow": [{ "def": MASK, "radiant": true }],
@@ -240,8 +235,8 @@ fn r4785000_a_start_that_asks_twice_is_read_after_the_second_answer() {
 #[test]
 fn r4785000_a_turn_that_ends_with_its_answer_is_read_off_the_state_the_answer_left() {
     register_cards();
-    // Silly Silas costs 6 and p1 has 4 mana, so after its draw p1 has nothing to do and the turn ends by
-    // itself (R345): the answer that resolves p1's start also ends p1's turn and begins p2's.
+    // Silly Silas costs 6 and p1 has 4 mana, so p1 has nothing to do after its draw and the turn ends by
+    // itself (R345): the answer that resolves p1's start also begins p2's turn.
     let mut s = masked(json!({
         "backrow": [{ "def": MASK }],
         "library": ["core-052", "core-052", "core-052"],

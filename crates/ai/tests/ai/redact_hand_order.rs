@@ -1,6 +1,5 @@
-//! R3558001, R3558002: a seat's own waiting meets and lends survive `redact`, the opponent's do
-//! not — a meet and a lend are their side's hand order made legible, which no seat reads of the
-//! other hand (§9.1).
+//! R3558001, R3558002: a seat's own waiting meets and lends survive `redact`, the opponent's do not: they
+//! are their side's hand order made legible, which no seat reads of the other hand (§9.1).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;

@@ -1,42 +1,40 @@
-//! The AI's shared types (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md §Surface, SPEC §9.9). Every name here is exact: the
-//! harness, the web worker and the tests write against these.
-//!
-//! `NodeCounter`'s methods take `&self` because one counter is shared by the lethal solver, the beam,
-//! the replies and `decide`, a sub-counter holding its parent: counters keep their tallies in `Cell`s
-//! (`simulate.rs`).
+//! The AI's shared types (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md §Surface, SPEC §9.9). Every name is exact: the harness, the
+//! web worker and the tests write against these. `NodeCounter`'s methods take `&self` because one counter
+//! is shared by the lethal solver, the beam, the replies and `decide` (a sub-counter holds its parent), so
+//! counters keep their tallies in `Cell`s (`simulate.rs`).
 
 use jackioh_engine::{ActionBody, Rng};
 use serde::{Deserialize, Serialize};
 
-/// A decision's budget. "Node" = one engine `reduce` call made by the AI, in any determinization.
+/// A decision's budget. "Node" = one engine `reduce` call by the AI, in any determinization.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchBudget {
-    /// reduce() calls the whole decision may make, lethal solver and opponent auto-answers included.
+    /// reduce() calls the whole decision may make, opponent auto-answers and lethal solver included.
     pub nodes: usize,
-    /// Of `nodes`, the most the lethal solver may spend before the beam starts.
+    /// Of `nodes`, the most the lethal solver may spend before the beam.
     pub lethal_nodes: usize,
     /// Determinizations sampled per decision (K).
     pub determinizations: usize,
     /// Open lines kept per depth.
     pub beam_width: usize,
-    /// Children expanded at the root, after move ordering (endTurn always kept on top of this).
+    /// Children expanded at the root, after move ordering (endTurn on top).
     pub root_branching: usize,
-    /// Children expanded per open line below the root (endTurn always kept on top of this).
+    /// Children expanded per open line below the root (endTurn on top).
     pub branching: usize,
     /// Actions in one planned line, endTurn included.
     pub max_depth: usize,
-    /// Best complete lines on determinization 0 that are re-scored on every other determinization.
+    /// Best complete lines on determinization 0, re-scored on every other.
     pub finalists: usize,
 }
 
-/// How a decision strays from the best line it found (R1452): the ladder bots' strength knob beside
-/// the budget. `AI_STYLE_EXACT` (both zero) strays never and takes no draw, which is `decide`'s.
+/// How a decision strays from the best line it found (R1452): the ladder bots' strength knob beside the
+/// budget. `AI_STYLE_EXACT` (both zero) never strays and takes no draw, as `decide` does.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct AiStyle {
-    /// The softmax temperature over the finalists' mean scores, in evaluation points: a finalist
-    /// `t` points below the best is picked `e^(-1)` times as often as it. 0 always takes the best.
+    /// The softmax temperature over the finalists' mean scores, in evaluation points: a finalist `t` points
+    /// below the best is picked `e^(-1)` times as often. 0 always takes the best.
     pub temperature: f64,
     /// The chance, in [0, 1], that a decision passes over the lethal line the solver found.
     pub missed_lethal_chance: f64,
@@ -44,17 +42,17 @@ pub struct AiStyle {
 
 /// SURFACE §9: `decide`'s options; `budget` defaults to AI_BUDGET (`AiOptions::new`).
 pub struct AiOptions<'a> {
-    /// The AI's own stream; determinize is its only consumer, with an `AiStyle`'s two draws under
-    /// `decide_styled` (R1452). The caller reads `rng.cursor()` back afterwards.
+    /// The AI's own stream; determinize is its only consumer, plus an `AiStyle`'s two draws under
+    /// `decide_styled` (R1452). The caller reads `rng.cursor()` back.
     pub rng: Rng,
     pub budget: SearchBudget,
-    /// Wall-clock safety cap, polled before every node; true = stop and answer with the best so far.
-    /// The browser's clock (SURFACE §10.1): this crate never reads one.
+    /// Wall-clock safety cap, polled before every node; true = stop with the best so far. The browser's
+    /// clock (SURFACE §10.1): this crate reads none.
     pub should_stop: Option<&'a dyn Fn() -> bool>,
-    /// R3498000: polled by the beam, before each of its nodes, and once before the reply to R3696000's
-    /// payoff line, which it then skips; true = explore no further, while the reply to the shortlist and the
-    /// other determinizations run on until `should_stop`. A host with a clock fires it at
-    /// `AI_WRAP_UP_SHARE` of its limit (`wrap_up_after_ms`).
+    /// R3498000: polled by the beam before each node, and once before the reply to R3696000's payoff line,
+    /// which it then skips; true = explore no further, while the reply to the shortlist and the other
+    /// determinizations run on until `should_stop`. A host with a clock fires it at `AI_WRAP_UP_SHARE` of
+    /// its limit (`wrap_up_after_ms`).
     pub wrap_up: Option<&'a dyn Fn() -> bool>,
 }
 
@@ -141,21 +139,21 @@ pub struct SearchStats {
     pub lines: usize,
     /// Simulated reduce calls that threw or were refused; never escape `decide`.
     pub sim_errors: usize,
-    /// Of `sim_errors`, those that panicked (#1429): caught natively, but a trap in WebAssembly that
-    /// loses the whole decision, so the gates fail on any.
+    /// Of `sim_errors`, those that panicked (#1429): caught natively, but a WebAssembly trap loses the whole
+    /// decision, so the gates fail on any.
     pub sim_panics: usize,
     pub stopped_by: StoppedBy,
     /// R3498000: the shortlisted lines on determinization 0 scored after a simulated reply (a line that
     /// passed or yielded the turn); 0 when the decision never reached step 6's reply.
     #[serde(default)]
     pub replied: usize,
-    /// R3498000: the determinizations the finalists were scored on, determinization 0 included; 0 when
-    /// the decision never reached step 6's finalists.
+    /// R3498000: the determinizations the finalists were scored on, determinization 0 included; 0 when the
+    /// decision never reached step 6's finalists.
     #[serde(default)]
     pub worlds_scored: usize,
-    /// R4447000: the finalist replays on determinizations 1 and on, over the worlds every finalist was
-    /// scored on, that met a step their world does not offer; an answer to the seat's own prompt there
-    /// (#1636) is not one. 0 when the decision never reached its finalists.
+    /// R4447000: the finalist replays on determinizations 1 and on, over the worlds every finalist was scored
+    /// on, that met a step their world does not offer (an answer to the seat's own prompt, #1636, is not
+    /// one). 0 when the decision never reached its finalists.
     #[serde(default)]
     pub replays_cut: usize,
     /// Mean score of the chosen line across determinizations (0 for forced/mulligan/draw-offer).
@@ -176,9 +174,9 @@ pub struct Decision {
 }
 
 impl Decision {
-    /// R3498000: a searched decision that left its finalists unscored on a sampled world. A reply the
-    /// counter ran out for refuses every later node, so it shows here too, except at one
-    /// determinization; one cut short of a step's surcharge (R4809000) need not.
+    /// R3498000: a searched decision that left its finalists unscored on a sampled world. A counter-starved
+    /// reply refuses every later node, so it shows here too, except at one determinization; a step's
+    /// surcharge cut (R4809000) need not.
     pub fn fell_short(&self) -> bool {
         matches!(self.reason, DecisionReason::Search | DecisionReason::Prompt)
             && self.stats.determinizations > 0
@@ -193,11 +191,11 @@ pub trait NodeCounter {
     /// Polls shouldStop, then takes one node; false when the budget or the clock is spent.
     fn take(&self) -> bool;
     fn stopped_by(&self) -> StoppedBy;
-    /// R3498000: from here the beam only ends its open lines' turns, which a wrap-up no longer refuses;
-    /// a counter with no wrap-up ignores it.
+    /// R3498000: from here the beam only ends its open lines' turns, which a wrap-up no longer refuses; a
+    /// counter with no wrap-up ignores it.
     fn end_exploring(&self);
-    /// R4801000: the beam has tried every move at its root; a wrap-up is polled from here. A counter
-    /// with no wrap-up ignores it.
+    /// R4801000: the beam has tried every move at its root; a wrap-up is polled from here (ignored without
+    /// one).
     fn end_root(&self);
     /// The failed simulations its decision has tallied (`SearchStats.simErrors`).
     fn sim_errors(&self) -> usize;

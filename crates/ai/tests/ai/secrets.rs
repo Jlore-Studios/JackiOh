@@ -1,8 +1,8 @@
-//! ME-SECRET's AI half (Meditative MB05, R865; docs/meditative-set.md, group A's Systems,
-//! ME-SECRET): `redact` drops the other seat's unrevealed choices and blanks the modes of their
-//! in-flight play of a `secret_modes` card, and `determinize` samples each dropped choice, so the
-//! AI never reads a secret it may not know. The search signs each secret of the state it searches,
-//! a dropped choice as none, so the three choices of one cast are three positions to it (R3772000).
+//! ME-SECRET's AI half (Meditative MB05, R865; docs/meditative-set.md, group A's Systems, ME-SECRET):
+//! `redact` drops the other seat's unrevealed choices and blanks the modes of their in-flight play of a
+//! `secret_modes` card, and `determinize` samples each dropped choice, so the AI never reads a secret it
+//! may not know. The search signs each secret of the state it searches, a dropped choice as none, so the
+//! three choices of one cast are three positions to it (R3772000).
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_ai::{
@@ -18,8 +18,8 @@ use super::support::{AI, HUMAN, register_cards, scenario};
 
 const MIND_GAMES: &str = "meditative-022";
 
-/// p1 keeps Greed, p2 keeps Attack: one secret each, both unrevealed. p1 also holds a Stockpile, so
-/// its turn does not end by itself once Mind Games resolves (R82) and `end_turn` ends p1's turn.
+/// p1 keeps Greed, p2 keeps Attack: one secret each, both unrevealed. p1 also holds a Stockpile, so its
+/// turn does not end by itself once Mind Games resolves (R82) and `end_turn` ends it.
 fn played() -> GameState {
     register_cards();
     let mut s = scenario(json!({
@@ -59,7 +59,7 @@ fn r865_redact_drops_the_other_seats_choice_and_keeps_its_own() {
     let redacted = redact(&state, AI);
     assert_eq!(choice_of(&redacted, AI), Some(SecretChoice::Greed));
     assert_eq!(choice_of(&redacted, HUMAN), None);
-    // A revealed choice is public history both seats watched happen, so it stays.
+    // A revealed choice is public history, so it stays.
     let mut revealed = state.clone();
     for secret in revealed.secrets.as_mut().expect("secrets").iter_mut() {
         if secret.owner == HUMAN {
@@ -153,7 +153,6 @@ fn r865_redact_blanks_an_in_flight_secret_play() {
     assert_eq!(run.modes, vec!["greed".to_string()]);
 }
 
-/// `redact` drops the record's choice, never the record: determinize still has a secret to sample.
 #[test]
 fn r865_redact_keeps_the_record_it_empties() {
     register_cards();
@@ -170,8 +169,8 @@ fn r865_redact_keeps_the_record_it_empties() {
     assert_eq!(secrets[0].choice, None);
 }
 
-/// R3772000: the first mode an action declares (no card these boards hold has modes but Mind Games, so
-/// the choice a play of it keeps), `None` for an action declaring none.
+/// R3772000: the first mode an action declares (only Mind Games has modes on these boards), `None` for
+/// none.
 fn kept_mode(action: &ActionBody) -> Option<&str> {
     match action {
         ActionBody::Play {
@@ -182,9 +181,9 @@ fn kept_mode(action: &ActionBody) -> Option<&str> {
 }
 
 /// R3772000: p1 (the AI) holds Mind Games and a Stockpile (so its turn stays open after the cast), with
-/// 7 mana; p2 holds a full hand (`HAND_CAP`, R4), so the Fortify Mind the cast hands it burns, which is no
-/// discard (R862), and the reply plays no guess: R3696001 draws one on each sampled world, which would
-/// cancel the reward in some and bury the choices' difference in noise.
+/// 7 mana; p2 holds a full hand (`HAND_CAP`, R4), so the Fortify Mind the cast hands it burns (no discard,
+/// R862) and the reply plays no guess: R3696001 draws one per sampled world, which would cancel the
+/// reward in some and bury the choices' difference in noise.
 fn mind_games_board(p1_health: i32, p2_health: i32, p2_field: Value) -> GameState {
     register_cards();
     scenario(json!({

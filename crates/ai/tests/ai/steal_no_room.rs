@@ -1,9 +1,8 @@
 //! A steal with no room is removal (R4205000): stealing a card when the thief's side has no room for it
-//! destroys it, past Indestructible, so with its unit row full the AI reads Core #49 Snom Bunny Mind
-//! Control on the opponent's Core #66 The Rock (Indestructible, 10/10) as the Rock's removal and casts it,
-//! where before issue #4205 the steal did nothing and the card stayed in hand. The search scores the play
-//! through the engine, so no AI code reads the rule. The AI's five Mr. Vanillas are summoning sick, so no
-//! attack of theirs can open a zone first.
+//! destroys it, past Indestructible, so with its unit row full the AI reads Core #49 Snom Bunny Mind Control
+//! on the opponent's Core #66 The Rock (Indestructible, 10/10) as the Rock's removal and casts it. The search
+//! scores the play through the engine, so no AI code reads the rule. The AI's five Mr. Vanillas are summoning
+//! sick, so no attack of theirs can open a zone first.
 
 use jackioh_ai::{AiOptions, decide};
 use jackioh_engine::testkit::*;
@@ -14,7 +13,6 @@ const MIND_CONTROL: &str = "core-049";
 const ROCK: &str = "core-066";
 const VANILLA: &str = "core-008";
 const STOCKPILE: &str = "core-005";
-/// Mind Control's cost since issue #4154.
 const COST: i32 = 6;
 
 #[test]

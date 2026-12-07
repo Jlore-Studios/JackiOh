@@ -1,20 +1,16 @@
 //! An unevolved card's Evolve text in the AI's evaluation (R4648000): the decision's root evolves each
 //! readable card that can still evolve on a sandbox copy, every unit on either field and every Unit in the
 //! seat's own hand, placed first (`evolve_prices`), and `unit_worth` adds `AI_EVAL.evolve` of what one run
-//! gave, once for each time the text would run now (R3536003), times how close the card stands to
-//! evolving: the share of its side's unit zones filled, of the (0) Cost cards its own hand holds of those
-//! it needs, of its health lost, or `evolve_event_share` when it waits on an event. The enemy's hand is
-//! never priced, hidden cards change no decision (R185), and a zero weight, the frozen baseline's, reads no
-//! price.
+//! gave, once per time the text would run now (R3536003), times how close the card stands to evolving: the
+//! share of its side's unit zones filled, of the (0) Cost cards its hand holds of those it needs, of its
+//! health lost, or `evolve_event_share` when it waits on an event. The enemy's hand is never priced, hidden
+//! cards change no decision (R185), and a zero weight (the frozen baseline's) reads no price.
 //!
-//! The cards: Lone Drifter, (1) 2/2, Radiant 4/4, "Evolves when all your Unit zones are full. / Evolve:
-//! Gain +4/+4." (Radiant +8/+8); Jay Fungus, (2) 3/6 Taunt, "… Evolves when your hand has at least 3 (0)
-//! Cost cards. / Evolve: Gain Poisonous."; A Wee Whelp, (1) 2/1, "Evolves after this destroys a Unit. /
-//! Evolve: Gain +8/+8."; High Evolutionary, (3) 7/7, "Aura: Your evolutions trigger twice.";
-//! The Propagation's Wasp, Space Invader and Lantern Distiller, whose own attack or turn text evolves them;
-//! the Felinor Token, a (1) 1/1 with no text; Hotfix, (1) "Give a friendly Unit +2/+2."; Polymorph, (3)
-//! "Transform a Unit into a Sheep Token"; Rapid Replenish, a (0) Spell; Hit Job, a (3) Spell; and Mr.
-//! Vanilla, a (1) 4/4 with no text (`plain`).
+//! The cards: Lone Drifter (1) 2/2, Radiant 4/4, evolves when all your Unit zones are full (+4/+4); Jay
+//! Fungus (2) 3/6 Taunt, when your hand has 3 (0) Cost cards (Poisonous); A Wee Whelp (1) 2/1, after it
+//! destroys a Unit (+8/+8); High Evolutionary (3) 7/7, "Aura: Your evolutions trigger twice."; The
+//! Propagation's Wasp, Space Invader and Lantern Distiller; the Felinor Token (1) 1/1; Hotfix (1) "Give a
+//! friendly Unit +2/+2."; Polymorph (3); Rapid Replenish (0); Hit Job (3); Mr. Vanilla (1) 4/4 (`plain`).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -36,7 +32,6 @@ const DEAR: &str = "core-016";
 const VANILLA: &str = "core-008";
 const LIBRARY: &[&str] = &[VANILLA, VANILLA, VANILLA, VANILLA];
 
-/// The AI's turn with the AI's side `p1` and the human's `p2`, each with `LIBRARY` added.
 fn board(seed: &str, mut p1: Value, mut p2: Value) -> GameState {
     register_cards();
     p1["library"] = json!(LIBRARY);
@@ -46,24 +41,20 @@ fn board(seed: &str, mut p1: Value, mut p2: Value) -> GameState {
         .clone()
 }
 
-/// A Mr. Vanilla set to `attack`/`health`: a body with no text and no keyword.
 fn plain(attack: i32, health: i32) -> Value {
     json!({ "def": VANILLA, "statsOverride": { "attack": attack, "health": health } })
 }
 
-/// A Radiant Lone Drifter, 4/4 → 12/12.
 fn drifter() -> Value {
     json!({ "def": DRIFTER, "radiant": true })
 }
 
-/// The AI's evolution prices on `state` and the nodes their probes spent.
 fn priced(state: &GameState) -> (Vec<EvolvePrice>, usize) {
     let counter = create_node_counter(AI_BUDGET.nodes, None);
     let prices = evolve_prices(state, AI, &counter);
     (prices, counter.used())
 }
 
-/// `evolutions` as a decision passes them, with no other price.
 fn prices_of(evolutions: Vec<EvolvePrice>) -> Prices {
     Prices {
         evolutions,
@@ -71,7 +62,6 @@ fn prices_of(evolutions: Vec<EvolvePrice>) -> Prices {
     }
 }
 
-/// The entry of `controller`'s `def_id`, which must be priced.
 fn entry<'a>(prices: &'a [EvolvePrice], def_id: &str, controller: PlayerId) -> &'a EvolvePrice {
     prices
         .iter()
@@ -83,12 +73,10 @@ fn eval_with(state: &GameState, prices: &Prices) -> f64 {
     evaluate_priced(state, AI, NextSwing::Enemy, &AI_EVAL, prices)
 }
 
-/// What `prices` add to the AI's evaluation of `state`.
 fn diff(state: &GameState, prices: &Prices) -> f64 {
     eval_with(state, prices) - eval_with(state, Prices::NONE)
 }
 
-/// `player`'s side holding `field`, the other side nothing on its field.
 fn sides(player: PlayerId, field: Vec<Value>) -> (Value, Value) {
     let side = json!({ "field": field });
     if player == AI {
@@ -98,7 +86,6 @@ fn sides(player: PlayerId, field: Vec<Value>) -> (Value, Value) {
     }
 }
 
-/// A Radiant Drifter on `player`'s field beside `filled − 1` 1/1s.
 fn drifter_board(player: PlayerId, filled: usize) -> GameState {
     let mut field = vec![drifter()];
     field.extend((1..filled).map(|_| plain(1, 1)));
@@ -124,7 +111,6 @@ fn r4648000_a_drifter_counts_its_evolution_by_the_zones_its_side_has_filled() {
             close(gain, sign * closeness * AI_EVAL.evolve * found.price);
             added.push(gain.abs());
 
-            // An evolved Drifter has nothing coming, and the root probes nothing.
             let mut evolved = state.clone();
             let id = unit(&evolved, player, DRIFTER).id.clone();
             find_instance_mut(&mut evolved, &id).expect("the Drifter").evolved = Some(true);
@@ -154,7 +140,7 @@ fn r4648000_an_own_jay_fungus_counts_the_free_cards_held_and_an_enemy_one_the_ev
         let prices = prices_of(evolutions);
         close(diff(&state, &prices), held / 3.0 * AI_EVAL.evolve * found.price);
     }
-    // The human's Fungus: its hand is hidden, so the free cards it holds are no fact the AI has.
+    // The human's Fungus: its hand is hidden, so the free cards it holds are no AI fact.
     let state = board(
         "ai-evolve-fungus-enemy",
         json!({}),
@@ -198,7 +184,6 @@ fn r4648000_the_evolution_multiplier_counts_each_run_where_it_acts() {
     assert!(price > 0.0, "{price}");
     let prices = prices_of(evolutions);
     close(diff(&state, &prices), 0.8 * AI_EVAL.evolve * 2.0 * price);
-    // Without High Evolutionary acting, the same price counts once.
     let once = board(
         "ai-evolve-twice",
         json!({ "field": [drifter(), plain(7, 7), plain(1, 1), plain(1, 1)] }),
@@ -232,8 +217,8 @@ fn r4648000_a_card_its_own_turn_or_attack_text_evolves_is_left_to_that_price() {
     }
 }
 
-/// The AI's turn 3, its second, at `tier`, with three Radiant Drifters in lanes 1 to 3, one crystal and
-/// a Felinor Token and Hotfix in hand; the human holds `human_hand` and has an empty field.
+/// The AI's turn 3 at `tier`, with three Radiant Drifters in lanes 1 to 3, one crystal and a Felinor Token
+/// and Hotfix in hand; the human holds `human_hand`, empty field.
 fn setup_board(tier: Handicap, human_hand: &[&str]) -> GameState {
     register_cards();
     let mut state = scenario(json!({
@@ -253,13 +238,11 @@ fn setup_board(tier: Handicap, human_hand: &[&str]) -> GameState {
     state
 }
 
-/// Whether `action` plays an AI hand card of `def_id`.
 fn plays_card(action: &ActionBody, state: &GameState, def_id: &str) -> bool {
     matches!(action, ActionBody::Play { instance_id, .. }
         if state.players[AI].hand.iter().any(|card| card.id == *instance_id && card.def_id == def_id))
 }
 
-/// The best state a play of the AI's `def_id` leaves, by `prices`, over every candidate that plays it.
 fn best_play(state: &GameState, def_id: &str, prices: &Prices) -> f64 {
     candidate_actions(state, AI, Prices::NONE)
         .into_iter()
@@ -283,7 +266,6 @@ fn best_play(state: &GameState, def_id: &str, prices: &Prices) -> f64 {
 fn r4648000_given_one_crystal_the_ai_fills_a_zone_toward_three_drifters_evolving() {
     for tier in [AI_DIFFICULTY.medium, AI_DIFFICULTY.hard] {
         let state = setup_board(tier, &[VANILLA]);
-        // At body value the Hotfix's +2/+2 beats a 1/1; the zone the Felinor fills tips it.
         let (felinor, hotfix) = (
             best_play(&state, FELINOR, Prices::NONE),
             best_play(&state, HOTFIX, Prices::NONE),

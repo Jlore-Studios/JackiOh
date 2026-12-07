@@ -1,10 +1,8 @@
-//! R346's Pierce in the AI's own combat reads (#1038): a hit whose source pierces skips §4.4 step 2,
-//! the Armor, on a unit and on a hero alike, in `face_threat` and the lethal solver's `ready_gap`, in
-//! the move order's winning trades (the hit and the strike back) and in the opponent's reply (its
-//! blows and its face hit). Defense Position's Armor 1 (§4.1) is the Armor most boards here pierce.
-//!
-//! Each board grants Pierce to a vanilla body on the field, as `ranged_flying.rs` grants Ranged. The cards:
-//! Mr. Vanilla 4/4, Zoomerbin Oomen 1/2, Plague Doctor 2/3 and Plague Crawler 2/2.
+//! R346's Pierce in the AI's combat reads (#1038): a hit whose source pierces skips §4.4 step 2, the Armor,
+//! on a unit and a hero alike, in `face_threat`, the lethal solver's `ready_gap`, the move order's winning
+//! trades and the opponent's reply. Defense Position's Armor 1 (§4.1) is the Armor most boards pierce.
+//! Each board grants Pierce to a vanilla body, as `ranged_flying.rs` grants Ranged. The cards: Mr. Vanilla
+//! 4/4, Zoomerbin Oomen 1/2, Plague Doctor 2/3, Plague Crawler 2/2.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -67,7 +65,6 @@ mod r346_face {
 mod r346_move_order {
     use super::*;
 
-    /// Where `candidate_actions` puts the attack on the enemy's only unit and the first play.
     fn places(state: &GameState) -> (usize, usize) {
         let target = active_units_of(state, HUMAN)[0].id.clone();
         let actions = candidate_actions(state, AI, Prices::NONE);
@@ -82,8 +79,8 @@ mod r346_move_order {
         (attack, play)
     }
 
-    /// Plague Doctor 2/3 against Zoomerbin Oomen 1/2 in Defense Position (Armor 1): a kill only
-    /// when the Doctor pierces; it survives the strike back of 1 either way.
+    /// Plague Doctor 2/3 against Oomen 1/2 in Defense Position (Armor 1): a kill only when the Doctor
+    /// pierces.
     fn into_defense(pierce: bool) -> GameState {
         let mut state = board(json!({
             "seed": "ai-pierce-order",
@@ -108,8 +105,7 @@ mod r346_move_order {
         assert!(attack > play, "the chip at {attack}, the first play at {play}");
     }
 
-    /// Mr. Vanilla 4/4 with Armor 1 into Mr. Vanilla 4/4: it survives the strike back only while
-    /// its Armor takes a point off it.
+    /// Vanilla 4/4 with Armor 1 into Vanilla 4/4: it survives the strike back only while Armor takes a point.
     #[test]
     fn r346_a_pierce_defenders_strike_back_skips_the_attackers_armor() {
         for (pierce, survives) in [(false, true), (true, false)] {
@@ -135,7 +131,6 @@ mod r346_move_order {
 mod r346_reply {
     use super::*;
 
-    /// The AI's turn 9 against the enemy's Plague Crawler 2/2, ended through the reducer.
     fn handed_over(p1: Value, keywords: &[Keyword]) -> GameState {
         let mut state = board(json!({
             "seed": "ai-pierce-reply",
@@ -161,9 +156,8 @@ mod r346_reply {
         .expect("a reply")
     }
 
-    /// The AI's Plague Crawler in Defense Position (Armor 1, Taunt) against the enemy's, which strikes
-    /// first: it kills only when it pierces, else the strike back destroys it, so the model attacks only
-    /// when it reads the Pierce.
+    /// The AI's Crawler in Defense Position (Armor 1, Taunt) against the enemy's, which strikes first: it
+    /// kills only when it pierces, else the strike back destroys it.
     fn crawlers(keywords: &[Keyword]) -> GameState {
         handed_over(
             json!({ "field": [{ "def": "classic-053", "position": "DEF" }], "library": LIBRARY }),

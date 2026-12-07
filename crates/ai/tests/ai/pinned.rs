@@ -1,6 +1,5 @@
-//! #1240: pinned slow positions from improve cycles (#1058, Meditative+ #15 #1337).
-//! Tests costly steps (§10.7, `surcharge_nodes`), autopilot owed turns, determinism,
-//! and node budgets while blind to hidden cards (R185).
+//! #1240: pinned slow positions from improve cycles (#1058, Meditative+ #15 #1337): costly steps (§10.7,
+//! `surcharge_nodes`), autopilot owed turns, determinism, node budgets while blind to hidden cards (R185).
 
 use jackioh_ai::{
     AI_BUDGET, AI_EVAL, AI_SEARCH, AI_WON_SCORE_SHARE, AiOptions, Decision, DecisionReason, Prices,
@@ -17,21 +16,18 @@ use super::support::{TEST_BUDGET, register_cards};
 const IMPROVE_DEV_154: &str = include_str!("../fixtures/pinned-improve-dev-154.json");
 const IMPROVE_DEV_200: &str = include_str!("../fixtures/pinned-improve-dev-200.json");
 const AUTOPILOT_DRAW: &str = include_str!("../fixtures/pinned-autopilot-draw.json");
-/// #5044: the enemy commander's decision on the 2026-11-28 Assault's level 9 (turn 16) that fell back.
+/// #5044: the enemy commander's decision on the 2026-11-28 Assault's level 9 (turn 16).
 const ASSAULT_ROOT_CUT: &str = include_str!("../fixtures/pinned-assault-root-cut.json");
 
 /// The fused Zephyrs the seat holds on improve-dev:200's position (R77, R179).
 const FUSED_ZEPHYRS: &str = "t-10:core-097+core-068";
-/// What the twin's hidden cards become: any card the true state's hidden ones are not all.
+/// What the twin's hidden cards become: any card the true state's hidden ones are not.
 const STAND_IN: &str = "core-005";
 
-/// The cards improve-dev:154's seat holds.
 const IMPROVE_DEV_154_HAND: usize = 5;
 
-/// Meditative+ #18 Cognitive Offloading, in the other side's library on the autopilot-draw position.
 const OFFLOADING: &str = "meditativeplus-018";
 
-/// A pinned position: the true state, the deciding seat and its stream.
 struct Pinned {
     state: GameState,
     seat: PlayerId,
@@ -64,13 +60,11 @@ fn all() -> [Pinned; 3] {
     ]
 }
 
-/// The seat's decision on `state` at AI_BUDGET, on the position's stream.
 fn decide_on(state: &GameState, at: &Pinned) -> Decision {
     let mut options = AiOptions::with_budget(create_rng(&at.rng_seed, at.rng_cursor), AI_BUDGET);
     decide(state, at.seat, &mut options).expect("the seat has a decision to make")
 }
 
-/// Every legal Play of `seat` on `state`, with the id of the card it plays.
 fn plays(state: &GameState, seat: PlayerId) -> Vec<(String, ActionBody)> {
     legal_actions(state, seat)
         .into_iter()
@@ -142,7 +136,6 @@ fn an_end_turn_into_the_hidden_cognitive_offloading_leaves_its_autopilot_turn_ow
         hidden_instance_ids(&state, seat).contains(&state.players[opponent].library[at].id),
         "hidden from the seat"
     );
-    // The world where it is the next card the other side draws, as a determinization can deal it.
     let library = &mut state.players[opponent].library;
     let card = library.remove(at);
     library.insert(0, card);
@@ -212,9 +205,8 @@ fn equivalent_visible_states_of_every_pinned_position_choose_alike() {
     }
 }
 
-/// R2575000: improve-dev:200's position is a fat one (a long hand, a full board): its allowance is
-/// scaled from at most `AI_SEARCH.fat_budget_nodes`, so the doubled budget decides there exactly as
-/// the 600 nodes of before did, at the same cost.
+/// R2575000: improve-dev:200's position is a fat one (a long hand, a full board): its allowance scales
+/// from at most `AI_SEARCH.fat_budget_nodes`, so the doubled budget decides there as 600 did.
 #[test]
 fn r2575000_a_fat_state_decides_at_ai_budget_as_it_did_at_600_nodes() {
     let at = pinned(IMPROVE_DEV_200);
@@ -234,7 +226,7 @@ fn r2575000_a_fat_state_decides_at_ai_budget_as_it_did_at_600_nodes() {
     );
 }
 
-/// R2575000: a position of ordinary width spends past the 600 nodes of before.
+/// R2575000: a position of ordinary width spends past the old 600 nodes.
 #[test]
 fn r2575000_a_state_of_ordinary_width_spends_past_600_nodes() {
     let at = pinned(IMPROVE_DEV_154);
@@ -243,31 +235,24 @@ fn r2575000_a_state_of_ordinary_width_spends_past_600_nodes() {
 }
 
 /// R5044000: #5044's position at the test budget. The lethal search leaves part of the 150 nodes (72 on
-/// the stream #5044 pinned), and the root holds two moves: a play of Meditative #21 whose simulation
-/// draws every one of them, then End turn. The beam simulates End turn first, so the cut play still
-/// leaves it a line and the decision searches, stopped by the budget.
+/// the pinned stream); the root holds two moves, a play of Meditative #21 whose simulation draws every
+/// one of them, then End turn. The beam simulates End turn first, so the cut play still leaves it a line.
 #[test]
 fn r5044000_a_root_move_that_spends_the_last_node_leaves_the_beam_its_end_turn() {
     let mut at = pinned(ASSAULT_ROOT_CUT);
-    // R5183000: the defender's Armor 1 wears off with the first hit since issue #5183, which put
-    // the seat's attacks in lethal reach and ended the search before the beam; this much more health
-    // keeps the position the budget case #5044 pinned, with no lethal to find.
+    // R5183000: Armor 1 wears off with the first hit, putting the seat's attacks in lethal reach; this
+    // much more health keeps #5044's budget case.
     const HEALTH_PAST_THE_WEAR: i32 = 6;
     at.state.players.p1.hero.health += HEALTH_PAST_THE_WEAR;
-    // Which world a cursor of the AI's stream deals moves with every card or keyword joining a random
-    // pool (R5236011's Nerf menu, #848), and the world decides whether #5044's budget case is there at
-    // all. So the cursor is the first of the stream, from the pinned one on, whose world holds it, read
-    // from three other decisions on that world and never from whether the test budget's own beam kept a
-    // line, which is what this test pins (issue #5344; with End turn simulated last again, #5044's
-    // order, the cursor this finds fails the test, under the pool probe too):
-    // - at the full game's node count (`AI_BUDGET.nodes`, on the test budget's one world and lethal
-    //   allowance), the world holds neither a lethal nor a won or lost line for the seat;
-    // - at the test budget with a root of End turn alone (no root branch: `expand` keeps End turn past
-    //   the cut), End turn's own simulation fits what the lethal search leaves, which R5044000 needs
-    //   ("Nothing changes when End turn's own simulation is cut");
-    // - at the test budget with a host that wraps up as soon as the root is tried (R4801000), the
-    //   budget still stops the decision and leaves no node to reply to a line with (R3498000): the
-    //   root's moves together want more nodes than the lethal search leaves, whichever is tried first.
+    // The world a cursor of the AI's stream deals moves with every card or keyword joining a random pool
+    // (R5236011's Nerf menu, #848), and it decides whether #5044's budget case is there. So the cursor is
+    // the first of the stream, from the pinned one on, whose world holds it, judged by three decisions on
+    // that world, never by whether the test budget's own beam kept a line (#5344):
+    // - at `AI_BUDGET.nodes`, no lethal and no won or lost line for the seat;
+    // - at the test budget with a root of End turn alone, End turn's simulation fits what the lethal
+    //   search leaves, which R5044000 needs;
+    // - at the test budget with a host that wraps up once the root is tried (R4801000), the budget still
+    //   stops the decision and leaves no node to reply to a line with (R3498000).
     fn wraps_up_at_once() -> bool {
         true
     }
