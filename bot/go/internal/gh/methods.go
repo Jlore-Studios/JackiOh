@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/clock"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
@@ -414,24 +415,32 @@ func (x *GitHub) Dequeue(nodeID string) {
 	)
 }
 
+// QueueEntry is a pull request in a merge queue: its number, and when the queue made the head
+// commit of its build's `gh-readonly-queue` ref (zero while it has none: the queue makes one only
+// for the entries it builds, `max_entries_to_build` at once, infra/github.tf).
+type QueueEntry struct {
+	Number int
+	Built  time.Time
+}
+
 // QueueOrder is the pull requests in `branch`'s merge queue, first first (REST has no merge
 // queue); `events.EvacQueue` reads it.
-func (x *GitHub) QueueOrder(branch string) []int {
+func (x *GitHub) QueueOrder(branch string) []QueueEntry {
 	owner, name, _ := strings.Cut(x.Repo, "/")
 	data := x.Graphql(
 		"query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name)"+
 			" { mergeQueue(branch: $branch) { entries(first: 100) { nodes { position"+
-			" pullRequest { number } } } } } }",
+			" pullRequest { number } headCommit { committedDate } } } } } }",
 		pyjson.New("owner", owner, "name", name, "branch", branch),
 	)
 	entries := pyjson.Objs(data.Obj("repository").Obj("mergeQueue").Obj("entries").Get("nodes"))
 	sort.SliceStable(entries, func(i, j int) bool {
 		return py.MustInt(py.Or(entries[i].Get("position"), 0)) < py.MustInt(py.Or(entries[j].Get("position"), 0))
 	})
-	out := []int{}
+	out := []QueueEntry{}
 	for _, entry := range entries {
 		if number := entry.Obj("pullRequest").Get("number"); number != nil {
-			out = append(out, py.MustInt(number))
+			out = append(out, QueueEntry{py.MustInt(number), clock.ParseISOValue(entry.Obj("headCommit").Get("committedDate"))})
 		}
 	}
 	return out

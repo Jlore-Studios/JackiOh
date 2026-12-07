@@ -18,6 +18,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/events"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/fakes"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/gh"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/hctx"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
@@ -116,7 +117,7 @@ func TestEvac_ARedBuildAtTheFrontLeavesTheQueueAtOnce(t *testing.T) {
 	assertIn(t, "the bot stopped run 77 itself", strings.Join(done, " "))
 	assertEqual(t, len(w.gh.BotComments(9)), before)
 	assertEqual(t, dig(t, w.ctx.Store.Load(), "items", "9", "ci_fixes"), 1)
-	w.gh.Patch.QueueOrder = func(string) []int { t.Fatal("read the queue with nothing red"); return nil }
+	w.gh.Patch.QueueOrder = func(string) []gh.QueueEntry { t.Fatal("read the queue with nothing red"); return nil }
 	assertEqual(t, events.EvacQueue(w.ctx), []string(nil))
 }
 
@@ -374,4 +375,46 @@ func TestEvac_ABuildThatEndedRedWithItsCheckUnreportedGoesOutAsARedOne(t *testin
 	assertEqual(t, dig(t, w.ctx.Store.Load(), "items", "9", "ci_early"), false)
 	assertIn(t, "failed `rust (test engine)`, and the queue kept this in it after the build ended",
 		lastOf(t, w.gh.BotComments(9)))
+}
+
+// A build GitHub never started (#5789's on 2026-12-07): the first pull request's queue ref has
+// stood `EvacUnbuiltAfter` with no CI run of it, while a build behind it ended stuck. It goes out
+// and back in at the back of the queue, once for each commit `main` is at, as a stuck build's does;
+// a ref younger than that, or none (an entry the queue is not building yet), waits.
+func TestEvac_AQueueEntryWhoseBuildNeverStartedGoesOutAndBackIn(t *testing.T) {
+	setup := func(age time.Duration) *evacWorld {
+		w := newEvacWorld()
+		w.gh.AddPull(10, "people/x", fakes.Pull{SHA: "p1"})
+		w.queue(9, 10)
+		if age > 0 {
+			w.gh.MergeQueueBuilt = map[string]time.Time{"PR_9": w.ctx.Now().Add(-age)}
+		}
+		w.build(78, 10, "bbbb", "cccc", "completed", "startup_failure")
+		w.ended(78, 2*time.Minute)
+		return w
+	}
+	w := setup(events.EvacUnbuiltAfter)
+	assertEqual(t, events.EvacQueue(w.ctx), []string{"#9: its queue build on aaaa never started, no CI run of " +
+		"it 5m0s after its ref was made; took it out of the merge queue and put it back at the back of it"})
+	assertEqual(t, w.gh.AutoMergeHeads["PR_9"], "s1")
+	assertEqual(t, dig(t, w.ctx.Store.Load(), "items", "9", "requeued", "s1"), evacMain)
+	assertEqual(t, w.queued(), []string{"PR_10"})
+	assertEqual(t, w.gh.BotComments(9), []string{})
+
+	for _, waits := range []*evacWorld{setup(events.EvacUnbuiltAfter - time.Second), setup(0)} {
+		assertEqual(t, events.EvacQueue(waits.ctx), []string(nil))
+		assertEqual(t, waits.queued(), []string{"PR_10", "PR_9"})
+		assertNotIn(t, "PR_9", waits.gh.AutoMerge)
+	}
+
+	person := setup(0)
+	person.queue(10)
+	person.gh.MergeQueueBuilt = map[string]time.Time{"PR_10": person.ctx.Now().Add(-time.Hour)}
+	person.build(79, 11, evacMain, "dddd", "completed", "cancelled")
+	person.ended(79, 2*time.Minute)
+	flowUpdateItem(person.ctx, 10, pyjson.New("requeued", pyjson.New("p1", evacMain)))
+	assertIn(t, "#10: its queue build on aaaa never started", strings.Join(events.EvacQueue(person.ctx), " "))
+	assertEqual(t, person.queued(), []string{})
+	assertIn(t, "with this on top never started (GitHub ran no CI for it), which would have held the queue",
+		lastOf(t, person.gh.BotComments(10)))
 }
