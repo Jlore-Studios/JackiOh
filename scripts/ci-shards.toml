@@ -62,6 +62,14 @@
 # `tools, wasm k/8` shard still passes eight minutes on a base that holds #4739, split the
 # group's tests across more binaries or daily-move the slowest, with a cheaper per-pull-request
 # test keeping each rule.
+# #5787 flagged `tools, wasm 4/8` at 10m 34s on b543ab6, a base that holds #4739 and #5171, so the
+# count (at its cap) cannot split it further. The six Assault band tests (`assault_sim::`) were
+# about half of the `jackioh` binary's heavy-test time, 342 s measured alone on four cores, and
+# level 20's fights were played twice; one merged test plays them once. Every shard repeats the
+# compile (about 3m 47s). The lever left is a group `tools assault` for `assault_sim::`, with
+# `--skip assault_sim::` on `tools, wasm`: it needs .github/ci/rust-test.toml and
+# bot/tests/test_ci_matrix.py, and its count joins this file only in the pull request that adds
+# the group, since a name matrix.py does not know fails the `changes` job and with it every check.
 "tools, wasm" = 8
 
 # `web (unit k/K)`: Vitest's `--shard=k/K` over the web's and the Worker's unit tests.
