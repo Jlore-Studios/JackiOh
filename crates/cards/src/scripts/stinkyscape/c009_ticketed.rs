@@ -334,7 +334,10 @@ mod tests {
             stack_on(&mut s, &vanilla);
             assert_eq!(s.card(vanilla.as_str()).damage, 2, "it keeps its damage beneath");
             s.play(CORE_SYSTEM, json!({}));
-            assert!(s.hand(P1).iter().any(|card| card.def_id == ID), "Ticketed Bounced to hand");
+            assert!(
+                s.hand(P2).iter().any(|card| card.def_id == ID),
+                "Ticketed Bounced to its controller's hand (§6.3)"
+            );
             let back = s.unit(P2, 4).expect("the Vanilla resumes in its zone");
             assert_eq!(back.id, vanilla);
             assert_eq!(back.damage, 2, "and keeps its damage");

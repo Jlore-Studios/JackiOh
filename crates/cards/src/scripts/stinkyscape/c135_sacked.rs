@@ -78,6 +78,7 @@ mod tests {
 
     const FILLER: &str = "core-005"; // Stockpile: a Spell, so no turn ends by itself
     const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token: a unit token
+    const BLOCKER: &str = "stand-in (1) 4/4";
     const SORCERER: &str = "core-068"; // Twisted Sorcerer
     const LAR: &str = "classicplus-076"; // Brother Lar
     const HIT_JOB: &str = "core-016"; // Hit Job
@@ -115,9 +116,23 @@ mod tests {
     mod base {
         use super::*;
 
+        /// R64's leftmost open zone, the one the Unit left counted among them.
         #[test]
-        fn r64_the_sack_takes_the_zone_the_unit_left() {
-            let mut s = trapped(false, json!([SORCERER, FILLER]));
+        fn r64_the_zone_the_unit_left_counts_as_open() {
+            let mut s = crate::scenario(json!({
+                "seed": "sacked-zone",
+                "p1": {
+                    "hand": [SORCERER, FILLER],
+                    "field": [{ "def": BLOCKER, "lane": 1 }],
+                    "library": crate::filler(6),
+                    "mana": 10,
+                },
+                "p2": {
+                    "hand": [HIT_JOB, FILLER],
+                    "backrow": [{ "def": ID, "lane": 1 }],
+                    "library": crate::filler(6),
+                },
+            }));
             s.play(SORCERER, json!({ "zone": 2, "targets": [{ "pick": "hero", "player": "p2" }] }));
             let sack = s.unit(P1, 2).expect("a Unit in lane 2");
             assert_eq!(sack.def_id, SACK);

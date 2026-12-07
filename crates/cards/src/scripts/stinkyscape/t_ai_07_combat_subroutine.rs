@@ -49,6 +49,7 @@ mod tests {
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const FILLER: &str = "core-005";
     const ROCK: &str = "core-066"; // The Rock: Indestructible
+    const RUSHER: &str = "stand-in (1) 3/3 Rush";
 
     fn played(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({
@@ -87,24 +88,33 @@ mod tests {
         assert!(pairs > 0 && differed, "each Unit draws its own");
     }
 
-    /// Never one it has, and an Indestructible Unit is never offered Taunt (R347).
+    fn with_ally(seed: &str, ally: &str) -> Scenario {
+        let mut s = scenario(json!({
+            "seed": seed,
+            "p1": { "hand": [SUBROUTINE, FILLER], "field": [{ "def": ally, "lane": 1 }], "library": filler(4) },
+            "p2": { "hand": [FILLER], "library": filler(4) },
+        }));
+        s.play(SUBROUTINE, json!({ "zone": 3 }));
+        s
+    }
+
     #[test]
-    fn r347_never_a_keyword_it_has_nor_taunt_on_an_indestructible_unit() {
+    fn r1881004_never_a_keyword_it_has() {
         for i in 0..20 {
-            let mut s = scenario(json!({
-                "seed": format!("subroutine-has-{i}"),
-                "p1": {
-                    "hand": [SUBROUTINE, FILLER],
-                    "field": [{ "def": ROCK, "lane": 1 }],
-                    "library": filler(4),
-                },
-                "p2": { "hand": [FILLER], "library": filler(4) },
-            }));
-            s.play(SUBROUTINE, json!({ "zone": 3 }));
+            let s = with_ally(&format!("subroutine-has-{i}"), RUSHER);
             let kinds: Vec<KeywordKind> = keywords_at(&s, P1, 1).iter().map(Keyword::kind).collect();
             assert_eq!(kinds.len(), 2, "seed {i}: {kinds:?}");
             assert_ne!(kinds[0], kinds[1], "seed {i}: never one it has");
-            assert!(!kinds.contains(&KeywordKind::Taunt), "seed {i}: {kinds:?}");
+        }
+    }
+
+    /// R4353000: an Indestructible Unit is Immutable, so it takes no grant (and so never Taunt, R347).
+    #[test]
+    fn r4353000_an_indestructible_unit_gains_nothing() {
+        for i in 0..6 {
+            let s = with_ally(&format!("subroutine-rock-{i}"), ROCK);
+            let kinds: Vec<KeywordKind> = keywords_at(&s, P1, 1).iter().map(Keyword::kind).collect();
+            assert_eq!(kinds, vec![KeywordKind::Indestructible], "seed {i}");
         }
     }
 

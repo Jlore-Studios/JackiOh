@@ -909,17 +909,26 @@ pub(crate) fn asteroid_death_pays(id: &str, resources: usize) {
     assert_eq!(resources_in_hand(&s, PlayerId::P1).len(), resources, "in combat");
     assert!(resources_in_hand(&s, PlayerId::P2).is_empty());
 
-    let leaves = |spell: &str, targets: Value, to: &str| {
+    let leaves = |spell: &str, aimed: bool, to: &str| {
         let mut s = scenario(json!({
             "p1": { "hand": [spell, FILLER], "mana": 10, "library": filler(4), "field": [id] },
             "p2": { "hand": [FILLER], "library": filler(4) },
         }));
+        let node = s.card(id).id.clone();
+        let targets = if aimed {
+            json!({ "targets": pick::id(&node) })
+        } else {
+            json!({})
+        };
         s.play(spell, targets);
         s.expect_in_zone(id, to);
-        assert!(resources_in_hand(&s, PlayerId::P1).is_empty(), "{spell} pays nothing");
+        assert!(
+            resources_in_hand(&s, PlayerId::P1).is_empty(),
+            "{spell} pays nothing"
+        );
     };
-    leaves(COLLATERAL, json!({ "targets": pick::id(id) }), "exile");
-    leaves(FLOOD, json!({}), "hand");
+    leaves(COLLATERAL, true, "exile");
+    leaves(FLOOD, false, "hand");
 }
 
 pub(crate) fn asteroid_never_attacks(id: &str) {
