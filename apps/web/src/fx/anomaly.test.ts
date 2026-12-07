@@ -50,12 +50,11 @@ import { FLAVOR_LOOKS, paletteLook } from "./flavors.ts";
 import { createFxMemory } from "./memory.ts";
 import { tintOf } from "./setPieces.ts";
 import { planStage } from "./stage.ts";
-import type { FxAnchor, FxCue, FxPlanEnv } from "./types.ts";
+import type { FxAnchor, FxCue } from "./types.ts";
+import { env } from "../test/fxPlan.ts";
 
 const ANOMALY_FOUND = "stinkyscape-t-anomaly-found";
 const CHAOS_SCAPE = "stinkyscape-151";
-
-const env = (intensity: number = FX_INTENSITY_SCALE.normal): FxPlanEnv => ({ intensity, card: () => undefined, memory: createFxMemory() });
 
 const exiled = (u: UnitView): GameEvent => ({ type: "exiled", instanceId: u.instanceId, defId: u.defId, owner: u.owner });
 const laid = (instanceId: string, lane: number, player: PlayerId = "p1"): GameEvent => ({ type: "summoned", player, instanceId, defId: "stinkyscape-171", row: "units", lane });
