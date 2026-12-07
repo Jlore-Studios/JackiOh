@@ -85,8 +85,9 @@ const UNFORCED_GAMES: u32 = 200;
 /// for it to be a rule every game meets. Fewer moves no card's statistics enough and counts as no card.
 const RULE_MIN_GAMES: usize = UNFORCED_GAMES as usize / 4;
 
-/// R2499000: the families a change must reprint for a patch, however few others it reaches: a
-/// balance pass, which moves those cards' stats on purpose (`PATCH_MIN_CARDS` does not count it).
+/// R2499000: the families a change must reprint for a patch, however few others it reaches. A reprinted
+/// family's catalog entry changed and it plays differently: a balance pass, which moves those cards' stats
+/// on purpose, as an engine change that only reaches cards (`PATCH_MIN_CARDS`) does not.
 pub(crate) const PATCH_MIN_REPRINTS: usize = 15;
 
 const SELFPLAY_GAMES: u32 = 8;
@@ -1386,7 +1387,8 @@ fn check(diff: &Diff, head: &Side, parent: &Path, selfplay_dir: Option<&Path>) -
 }
 
 /// `--selfplay-side`: one side of stage 2's AI check, played into `<dir>/<side>` for another run's
-/// `--selfplay-dir` to compare (#2651). It plays only when `plays_selfplay` holds.
+/// `--selfplay-dir` to compare (#2651): `head` on this binary, `base` on `parent`. It plays only when
+/// `plays_selfplay` holds, and prints one JSON line saying whether it played.
 fn play_side(side: SelfplaySide, diff: &Diff, parent: Option<&Path>, dir: &Path) -> Result<()> {
     let out = dir.join(side.dir_name());
     let played = plays_selfplay(diff);

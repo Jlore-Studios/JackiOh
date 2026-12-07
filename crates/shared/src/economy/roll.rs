@@ -690,7 +690,7 @@ mod tests {
         };
         let opening =
             roll_opening(&pool, &holdings, &[], "r1301001").unwrap_or_else(|| panic!("the pool holds cards"));
-        // The pool has no Mythic: the forced slot draws the Legendary and stays Mythic for the counter.
+        // The pool has no Mythic: a Mythic slot draws the Legendary and stays Mythic for the counter.
         let mythic = opening
             .slots
             .iter()

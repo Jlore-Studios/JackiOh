@@ -8,6 +8,6 @@
  */
 export type OfferSample = { seed: string, 
 /**
- * R3017001: the lowest hash the sample takes; 0 unless set, and then left out of the registry's text.
+ * R3017001: the lowest hash the sample takes; 0, and left out of the registry's text, unless set.
  */
 from?: number, percent: number, };

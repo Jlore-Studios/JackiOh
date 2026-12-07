@@ -286,8 +286,8 @@ fn arm_streams(seed: &str, fork_no: usize, pair: usize) -> (String, String) {
 }
 
 /// Builds a fork's slots: one refold for the shared state, each arm's first action through the referee's
-/// `accept` with the trunk's nonce (R4397000). A refold error, a `None` action or one with no legal
-/// replacement faults the arm.
+/// `accept` with the trunk's nonce (R4397000). A refold error faults every arm of every pair, so each pair
+/// still holds its two slots; a `None` action or one with no legal replacement faults its arm.
 fn fork_slots(outcome: &ArenaOutcome, fork: &ForkPoint) -> Vec<ArmSlot> {
     let prefix = &outcome.log[..fork.at_move.min(outcome.log.len())];
     let refolded = refold(&outcome.game, prefix);

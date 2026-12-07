@@ -170,8 +170,9 @@ pub const MS_PER_DAY: i64 = 86_400_000;
 /// fallback (R1453) seats a bot.
 pub const MAX_FAIR_GAP: i64 = 400;
 
-/// SPEC §11 R654: minimum games for a card row to show a win-rate percentage; below it the row says "not
-/// enough games" and has no tier (R3022000). `GET /api/stats/cards` sends no delta under it (R3185000).
+/// SPEC §11 R654: minimum games for a card row to show a win-rate percentage; below it the row says
+/// "not enough games" and has no tier (R3022000). `GET /api/stats/cards` sends no played or drawn delta
+/// (R3185000).
 pub const CARD_STATS_MIN_SAMPLE: i64 = 20;
 
 /// R1442: one bucket's log-normal fit of human think times: `ln(think_ms)` has mean `mu` and deviation

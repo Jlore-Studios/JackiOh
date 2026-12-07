@@ -106,7 +106,7 @@ pub struct SeriesRow {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub ranked: Option<bool>,
-    /// Each game's seed is `{seed_base}:{game_no}` (R335); the server mints it (R143's e2e override).
+    /// Each game's seed is `{seed_base}:{game_no}` (R335); the server mints it, R143's e2e override feeds it.
     pub seed_base: String,
     pub status: SeriesStatus,
     pub games: Vec<SeriesGame>,

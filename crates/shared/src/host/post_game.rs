@@ -1,9 +1,9 @@
 //! What a seat's open match socket is told after the result (SPEC §9.5, R3213000), standing in for the
 //! post-game polls: a game of no series gets its rematch status, a Conquest game its series' view; each
-//! holds exactly what that seat's own `GET /api/matches/:id/rematch` or `.../series` answers, so the
-//! opponent's lean and sealed pick never ride it (CLAUDE.md rule 7, R336). `v` is the host's frame
-//! version (the server's `POST_GAME_FRAME_VERSION`): a client reads only the one it knows and polls
-//! otherwise; one older than the frames ignores both `type`s.
+//! holds exactly what that seat's own `GET /api/matches/:id/rematch` or `GET /api/matches/:id/series`
+//! answers, so the opponent's lean and sealed pick never ride it (CLAUDE.md rule 7, R336). `v` is the
+//! host's frame version (the server's `POST_GAME_FRAME_VERSION`): a client reads only the one it knows and
+//! polls otherwise; one older than the frames ignores both `type`s.
 
 use serde::{Deserialize, Serialize};
 

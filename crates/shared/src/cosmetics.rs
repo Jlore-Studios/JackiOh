@@ -391,7 +391,7 @@ pub enum CosmeticTrack {
 
 impl Cosmetic {
     /// R3335002: owned only by earning it, by reaching Jlorious (R2755000) or by a track's level (R3335001):
-    /// no roll, pack, token, Chase Shard bar, dev fill or ladder bot's wardrobe offers it.
+    /// no roll, pack, token, Chase Shard bar or ladder bot's wardrobe offers it.
     pub fn earned_only(&self) -> bool {
         self.jlorious || self.track.is_some()
     }
@@ -468,8 +468,8 @@ pub struct OfferClause {
     /// Legacy card (R2724000).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub except: Vec<String>,
-    /// R2949001: takes only a seeded share of the cards the other fields take, so entries with the same
-    /// fields and different seeds land on different cards.
+    /// R2949001: when set, takes only a seeded share of the cards the other fields take, so entries with the
+    /// same fields and different seeds land on different cards.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sample: Option<OfferSample>,
 }
@@ -499,7 +499,7 @@ impl OfferClause {
 #[serde(deny_unknown_fields)]
 pub struct OfferSample {
     pub seed: String,
-    /// R3017001: the lowest hash the sample takes; 0 unless set, and then left out of the registry's text.
+    /// R3017001: the lowest hash the sample takes; 0, and left out of the registry's text, unless set.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub from: u32,
     pub percent: u32,
@@ -2747,7 +2747,7 @@ mod tests {
                 "{card}"
             );
         }
-        // Signature exactly where both are offered, but not where a card's Default draws Full art (R3343000).
+        // Signature exactly where both are offered, but on a card whose Default draws Full art (R3343000).
         let both: BTreeSet<&str> = on(full_art).intersection(&on(animated)).copied().collect();
         let signed: BTreeSet<&str> = on(signature)
             .into_iter()

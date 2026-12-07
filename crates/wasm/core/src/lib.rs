@@ -298,10 +298,9 @@ pub fn assault_content() -> Result<String, String> {
     to_json(&jackioh_run::assault_catalog_content(engine::registered_catalog()))
 }
 
-/// R3496000, R4597000: `AssaultContent` for a catalog version: the build's own answers `assault_content()`,
-/// and so does a carried version: a patch's snapshot holds only the sets that ship (R1420) and the Assault's
-/// content is its own set's cards alone, so an open attempt deals the same day across a daily patch. Any
-/// other version answers `null`.
+/// R3496000, R4597000: `AssaultContent` for a catalog version: `assault_content()` for the build's own and a
+/// carried one (a snapshot holds only the sets that ship, R1420, and the Assault's content is its own set's
+/// cards, so an open attempt deals the same day across a daily patch); `null` for any other.
 pub fn assault_content_at(version_json: &str) -> Result<String, String> {
     let version: String = parse("assaultContentAt: the version", version_json)?;
     if version == jackioh_cards::catalog_version() || jackioh_cards::shipped_catalog(&version).is_some() {

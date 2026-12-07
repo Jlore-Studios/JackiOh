@@ -15,7 +15,8 @@
 //! The host keeps its sockets, store, abuse guards, emote gate, watchers, telemetry and the AI's search
 //! (asked by `DuelOutput::Decide`, `DuelHost::job`; answered by `DuelEvent::Decided`).
 //!
-//! The machine reduces under the catalog the host has set (R388, R767000).
+//! The machine reduces under the catalog the host has set (R388, R767000): a host with a pinned catalog runs
+//! `step` inside it.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 

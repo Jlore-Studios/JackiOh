@@ -138,6 +138,8 @@ export const collectionTestid = {
   previewScrim: "collection-preview-scrim",
   previewClose: "collection-preview-close",
   previewStatus: "collection-preview-status",
+  // R5736000: what opens that preview from a Mythic's or full-art card's touch-hold detail and hover panel.
+  previewOpen: "collection-preview-open",
   // R3016000: a card's look as the card, in hand and on the board (LookViews), its Radiant toggle, and the hover panel that shows them (LookHover).
   look: "collection-look",
   lookView: (view: string) => `collection-look-${view}`,

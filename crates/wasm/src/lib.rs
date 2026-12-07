@@ -11,6 +11,9 @@
 //! (`crates/wasm/c`, #3093) wraps too; this module keeps the wasm-bindgen wrappers, the panic hook and the
 //! clock. The pure crates read none (CLAUDE.md rule 4, SURFACE §3): `ai_decide` hands the body
 //! `js_sys::Date::now` against the deadline the page computed.
+//!
+//! The `jackioh-shared` calls (series to economy) keep its host contract (`crates/shared/README.md`): the host
+//! holds the records, passes the time in and hands them back on every call.
 
 use jackioh_wasm_core as wasm_core;
 use wasm_bindgen::prelude::*;
@@ -395,9 +398,9 @@ pub fn constants() -> Result<String, JsError> {
 
 // The engine's tables the web's tests read (`subsystems.*`)
 
-/// block editor shows what the reducer will say and the client decides nothing (CLAUDE.md rule 7).
-/// `prompt_json` is the open prompt's `{ craftMode, craftOffer }` (R1563007).
-/// ME-CRAFT (Meditative #17, R880): the engine's verdict on a recipe at the chosen cost.
+/// ME-CRAFT (Meditative #17, R880): the engine's verdict on a recipe at the chosen cost, so the block editor
+/// shows what the reducer will say and the client decides nothing (CLAUDE.md rule 7). `prompt_json` is the
+/// open prompt's `{ craftMode, craftOffer }` (R1563007).
 #[wasm_bindgen]
 pub fn craft_preview(recipe_json: &str, cost: f64, prompt_json: &str) -> Result<String, JsError> {
     js(wasm_core::craft_preview(recipe_json, cost, prompt_json))
@@ -410,7 +413,7 @@ pub fn engine_tables() -> Result<String, JsError> {
 
 // The validator (SPEC §9.4: one module, client and server)
 
-/// and result, as JSON (SURFACE §10.1). `checkDeckDraft` takes core's `DeckDraftRequest`.
+/// One validator call by its TypeScript name, its argument and result as JSON (SURFACE §10.1).
 #[wasm_bindgen]
 pub fn validator(call: &str, input_json: &str) -> Result<String, JsError> {
     js(wasm_core::validator(call, input_json))
@@ -418,7 +421,7 @@ pub fn validator(call: &str, input_json: &str) -> Result<String, JsError> {
 
 // The Conquest series rules (SPEC §9.5, #3098: `jackioh-shared`, which the server calls natively)
 
-/// host holds the series row and hands it back on every call (`crates/shared/README.md`).
+/// One call of the Conquest series rules: a `SeriesCall` as JSON in, a `SeriesAnswer` as JSON out.
 #[wasm_bindgen]
 pub fn series(call_json: &str) -> Result<String, JsError> {
     js(wasm_core::series(call_json))
@@ -426,8 +429,7 @@ pub fn series(call_json: &str) -> Result<String, JsError> {
 
 // The loadout visibility rule (SPEC §10.8, #3102: `jackioh-shared`, which the server calls natively)
 
-/// host holds the match's deal and each receiver's `sent` set and hands them back on every call
-/// (`crates/shared/README.md`).
+/// One call of the loadout visibility rule: a `LoadoutCall` as JSON in, a `LoadoutAnswer` as JSON out.
 #[wasm_bindgen]
 pub fn loadout(call_json: &str) -> Result<String, JsError> {
     js(wasm_core::loadout(call_json))
@@ -435,7 +437,7 @@ pub fn loadout(call_json: &str) -> Result<String, JsError> {
 
 // What a card face prints (#3106: `jackioh-shared`'s face model, in the reader's words)
 
-/// `init` registered; the locale is an argument of the call (`crates/shared/README.md`).
+/// One call of the face model: a `FaceCall` as JSON in, a `FaceAnswer` as JSON out.
 #[wasm_bindgen]
 pub fn face(call_json: &str) -> Result<String, JsError> {
     js(wasm_core::face(call_json))
@@ -443,7 +445,7 @@ pub fn face(call_json: &str) -> Result<String, JsError> {
 
 // The game log's lines (#3108: `jackioh-shared`'s log, in the reader's words)
 
-/// `init` registered; the locale is an argument of the call (`crates/shared/README.md`).
+/// One call of the game log: a `LogCall` as JSON in, a `LogAnswer` as JSON out.
 #[wasm_bindgen]
 pub fn game_log(call_json: &str) -> Result<String, JsError> {
     js(wasm_core::log(call_json))
@@ -451,7 +453,7 @@ pub fn game_log(call_json: &str) -> Result<String, JsError> {
 
 // The match host's machine (SPEC §9.5, #3101: `jackioh-shared`, which the server calls natively)
 
-/// holds the `DuelHost` and hands it back on every call (`crates/shared/README.md`).
+/// One call of the match host's machine: a `HostCall` as JSON in, a `HostAnswer` as JSON out.
 #[wasm_bindgen]
 pub fn host(call_json: &str) -> Result<String, JsError> {
     js(wasm_core::host(call_json))
@@ -459,7 +461,7 @@ pub fn host(call_json: &str) -> Result<String, JsError> {
 
 // The ranked ladder (SPEC §9.12, #3105: `jackioh-shared`, which the server calls natively)
 
-/// holds the ladder's records and passes the time in (`crates/shared/README.md`).
+/// One call of the ranked ladder's rules: a `RankedCall` as JSON in, a `RankedAnswer` as JSON out.
 #[wasm_bindgen]
 pub fn ranked(call_json: &str) -> Result<String, JsError> {
     js(wasm_core::ranked(call_json))
@@ -467,7 +469,7 @@ pub fn ranked(call_json: &str) -> Result<String, JsError> {
 
 // The ladder bots (SPEC §9.12, #3103: `jackioh-shared`, which the server calls natively)
 
-/// host reads its store into plain records and writes what comes out (`crates/shared/README.md`).
+/// One call of the decisions around a ladder bot: a `BotCall` as JSON in, a `BotAnswer` as JSON out.
 #[wasm_bindgen]
 pub fn bots(call_json: &str) -> Result<String, JsError> {
     js(wasm_core::bots(call_json))
@@ -482,7 +484,7 @@ pub fn bot_decide(call_json: &str, deadline_ms: f64) -> Result<String, JsError> 
 
 // The collection economy's decisions (SPEC §14, #3104: `jackioh-shared`, which the server calls natively)
 
-/// reads the records from its store and writes the answer's grants back (`crates/shared/README.md`).
+/// One call of the economy's decisions: an `EconomyCall` as JSON in, an `EconomyAnswer` as JSON out.
 #[wasm_bindgen]
 pub fn economy(call_json: &str) -> Result<String, JsError> {
     js(wasm_core::economy(call_json))

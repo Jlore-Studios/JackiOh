@@ -67,6 +67,14 @@ fn entry_of(def_id: &str) -> Option<&'static ChineseRow> {
     find(CHINESE_CARDS, def_id)
 }
 
+/// R1301, R5049000: a face's Chinese template; `None` for a card with no entry, and Glitch.
+pub(crate) fn chinese_template(def_id: &str, radiant: bool) -> Option<&'static str> {
+    if is_glitch(def_id) {
+        return None;
+    }
+    entry_of(def_id).map(|entry| if radiant { entry.radiant } else { entry.base })
+}
+
 fn ingredient_entries(def: &CardDef) -> Option<Vec<(&'static ChineseRow, bool)>> {
     let ingredients = def.ingredients.as_ref().filter(|list| !list.is_empty())?;
     ingredients

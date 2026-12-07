@@ -1018,9 +1018,10 @@ pub mod patches_io {
     #[cfg(test)]
     pub const HAND_FORMATTED: &[&str] = &["v0.4.0b", "v0.4.0c", "v0.4.0d"];
 
-    /// R5268000: `patches encode`. Every whole-catalog snapshot file still under `dir` becomes that
-    /// version's delta, proved first (the fold gives the snapshot back) and its ids join `order.json`.
-    /// Returns the versions encoded; a second run encodes none.
+    /// R5268000: `patches encode`. Every whole-catalog snapshot file still under `dir` (`<version>.json`)
+    /// becomes that version's delta and its ids join `order.json`. Each is proved (the fold gives the
+    /// snapshot back, the same entries in the same order) before any is deleted. A version with no such
+    /// file keeps its delta. Returns the versions encoded; a second run encodes none.
     pub fn encode_history(dir: &Path) -> anyhow::Result<Vec<String>> {
         let versions: Vec<String> = read_patches(&dir.join("patches.json"))?
             .into_iter()
@@ -1131,9 +1132,9 @@ pub mod patches_io {
         )
     }
 
-    /// R5268001: `patches encode`'s pass over a table folder. In `versions`' order, a version whose file
-    /// has the same bytes as the one before it is mapped to that file and its own deleted. Returns how
-    /// many files it deleted; a second run deletes none.
+    /// R5268001: `patches encode`'s pass over a table folder. In `versions`' order, every version with a
+    /// file of its own joins `versions.json`, and one whose file has the same bytes as the one before it is
+    /// mapped to that file and its own deleted. Returns how many files it deleted; a second run deletes none.
     pub fn encode_tables(folder: &Path, versions: &[String]) -> anyhow::Result<usize> {
         if !folder.is_dir() {
             return Ok(0);
@@ -2185,7 +2186,7 @@ fn kept_key_problems(
         .collect()
 }
 
-/// R4779000: `kept_key_problems` over `jackioh_cards::KEPT_SCRIPTS`, the shipped and pending fragments.
+/// R4779000: `kept_key_problems` over `jackioh_cards::KEPT_SCRIPTS`, the versions and the shipped and pending fragments.
 pub fn check_kept_keys(paths: &PatchPaths) -> anyhow::Result<Vec<String>> {
     let patches = read_patches(&paths.patches_json)?;
     let versions: Vec<String> = patches.iter().map(|patch| patch.version.clone()).collect();
@@ -2910,8 +2911,9 @@ pub fn cut_patch(repo_root: &Path, production: Option<&str>) -> anyhow::Result<C
 /// simple list (R5239009) the one its own scripts made, counted with the build's counter and
 /// `SIMPLE_CODE_LINES` (the working tree's where that commit states none) at the commit its ship read
 /// (`read_commit`). A commit whose scripts do not make the version's kept BUSTED and complicated lists is
-/// no proof, so it stops before writing anything. Every version's lists are read before any is written
-/// (R5268001); the versions given a list are returned, oldest first; a second run writes nothing.
+/// no proof, so it stops before writing anything. Every version's lists are read before any is written,
+/// each version from `from` on is written again (R5268001: kept once while it does not change), and the
+/// versions given a list are returned, oldest first; a second run gives none and writes nothing.
 pub(crate) fn backfill_simple(repo_root: &Path, from: &str) -> anyhow::Result<Vec<String>> {
     let paths = patch_paths(repo_root);
     let versions: Vec<String> = read_patches(&paths.patches_json)?

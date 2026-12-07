@@ -4,7 +4,7 @@
 //! [`PracticeHost`] is the state a host holds. [`step`] takes it, a [`PracticeEvent`] and the time, and
 //! returns the state and the [`PracticeOutput`]s to carry out, in order: the snapshot the page is told
 //! (rule 7), the save and the kept game to write, the AI's move to decide, the game's end to record. No I/O,
-//! clock or undrawn random number: a host that restarts resumes from the state as JSON
+//! clock or random number the state does not hold: a restarted host resumes from the state as JSON
 //! (`crates/shared/README.md`, host contract).
 //!
 //! The machine decides: nonces (`h<n>` the human's, `a<n>` the AI's, each counting only accepted actions,
@@ -15,7 +15,8 @@
 //! (`Lethal`) under their clocks, and the pacing of the AI's turn.
 //!
 //! The AI draws from its own stream, `"{seed}:ai"`, never the match's: the host answers `Decide` with the
-//! cursor the search stopped at. The machine reduces under the catalog the host has set (R388, R767000).
+//! cursor the search stopped at. The machine reduces under the catalog the host has set (R388, R767000): a
+//! host with a pinned catalog runs `step` inside it.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -56,7 +57,7 @@ pub enum PracticeEvent {
     /// The AI's move as `Decide` asked (R188: a move it never takes falls back, R923000).
     Decided { moved: AiMove },
     /// An action of a game already played, under its own nonce and seat (a save resumed, R668; a claim
-    /// checked, R2560000). Refused if its nonce is not its player's next or its seat is not that player's.
+    /// checked, R2560000). Refused if its nonce is not its player's next or its seat not the one played now.
     Fold { action: Action },
     /// R768: the host is about to list or open the kept games (`replays.rs`). Refused while this game is
     /// in progress, whose fold would stall the host.
@@ -543,7 +544,8 @@ impl PracticeHost {
         });
     }
 
-    /// asked again (a page that reloads).
+    /// The page's window onto the game as it stands now (rule 7): what a snapshot output holds, for a host
+    /// that is asked for it again (a page that reloads).
     pub fn snapshot_now(&self) -> PracticeSnapshot {
         // R677: the human sees, and acts from, the seat it plays now.
         let human = self.human_seat();
@@ -621,7 +623,7 @@ impl PracticeHost {
     }
 
     /// One AI action. R188: a move it never takes, or the engine refuses, falls back on `endTurn` and then
-    /// the rest of what is legal; it fails only when no action is possible.
+    /// the rest of what is legal, never one R188 forbids; it fails only when no action is possible.
     fn on_decided(&mut self, moved: AiMove, now: i64) {
         if !ai_to_act(&self.game, self.ai_seat()) {
             self.answered(now);

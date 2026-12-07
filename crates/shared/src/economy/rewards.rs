@@ -953,7 +953,8 @@ mod tests {
         assert_eq!(gain.levels.len() as i64, level);
     }
 
-    /// R1302003: the payout reaching `SET_TRACK_UNLOCK_LEVEL` unlocks the nearest older track, one at a time.
+    /// R1302003: the payout reaching `SET_TRACK_UNLOCK_LEVEL` unlocks the nearest older track without a row,
+    /// one at a time.
     #[test]
     fn r1302003_the_payout_that_reaches_the_unlock_level_unlocks_one_older_track() {
         let newest = newest_shipped_set();
@@ -1025,7 +1026,7 @@ mod tests {
     }
 
     /// R1302003: whether the payout unlocks an older track reads the newest track with the payout's XP added:
-    /// one XP short of the unlock level and one more, as does the whole of it paid onto an unwritten track.
+    /// one XP short of the unlock level and one more unlocks, as does the whole paid onto an unwritten track.
     #[test]
     fn r1302003_the_unlock_reads_the_newest_track_with_the_payouts_xp_added() {
         let newest = newest_shipped_set();

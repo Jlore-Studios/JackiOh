@@ -279,7 +279,8 @@ impl Loadout {
     }
 }
 
-/// R1834003: one seat's cards, as the `cardLoadouts` frame and a replay page carry them (R3013002).
+/// R1834003: one seat's cards, as the `cardLoadouts` frame and a replay page carry them. R3013002: with
+/// their stamps, left out when none.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",

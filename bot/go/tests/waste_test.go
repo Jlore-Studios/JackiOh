@@ -283,7 +283,7 @@ func TestWaste_AStreakAsksAPersonOnceAndAWorkingRunEndsIt(t *testing.T) {
 	asked := []int{}
 	for n, thread := range h.gh.Threads.All() {
 		title := wasteStr(thread, "title")
-		if strings.Contains(title, provider) && strings.Contains(title, "times in a row") {
+		if strings.Contains(title, provider) && strings.Contains(title, "could not work") {
 			asked = append(asked, n)
 		}
 	}

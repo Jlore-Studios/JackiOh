@@ -156,7 +156,8 @@ pub struct RunPassiveDef {
     pub text: String,
     #[serde(default)]
     pub tier: Option<RunTier>,
-    /// What it does on the map. A Combat or Enemy artifact has none (`fight_effect` acts; R3586001).
+    /// What it does on the map. A Combat or Enemy artifact has none: a Combat one acts through its
+    /// `fight_effect`, an Enemy one changes nothing (R3586001).
     #[serde(default)]
     pub effect: Option<RunEffect>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

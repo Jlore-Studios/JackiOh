@@ -134,11 +134,13 @@
 //! The daily 1v1 run plays a fixed `FUZZ_SEEDS` (super.yml's, read by `workflow_seeds`). The tests'
 //! `fuzz_daily_top_up` keeps each pool card's deck slots over the day at `DAILY_DEALS_PER_CARD`
 //! (`daily_seeds(pool)`): its daily test plays the seeds past super.yml's `FUZZ_SEEDS`
-//! (`extra_daily_seeds`) in both waves, up to `DAILY_TOP_UP_MAX`. Past that super.yml's own `FUZZ_SEEDS`
-//! must grow, which a person edits;
+//! (`extra_daily_seeds`, none while those are enough) in both waves, up to `DAILY_TOP_UP_MAX`. Past that
+//! super.yml's own `FUZZ_SEEDS` must grow, which a person edits;
 //! `the_pool_needs_no_more_than_the_daily_top_up_past_super_yml_s_seeds` fails every pull request that
-//! outgrows it (#5265), before any game is played. Each wave's summary reports the fewest and most games
-//! any pool card was dealt in (`Coverage::deals_line`).
+//! outgrows it (#5265), before any game is played, and the daily test fails with the same message. Each
+//! wave's summary reports the fewest and most games any pool card was dealt in (`Coverage::deals_line`), so
+//! the daily log shows what each card got.
+//!
 //! # Pool coverage (#2426)
 //!
 //! Each wave reports, over the passing games, the dealt ids no `CardPlayed`, `TrapFired` or
@@ -1607,7 +1609,8 @@ fn play_game_with_options(
             .with_trace(StepTrace::before_step(&log, &acting, &last_events, false)));
         }
 
-        // #1386: forged actions against this state, never logged; not after a channel action (§9.3).
+        // #1386: forged actions against this state, never logged. None when this step sends a channel action:
+        // the other seat may send a concede or a server action too (§9.3).
         if !from_channel
             && log.len().is_multiple_of(probe_stride)
             && let Some(message) = probe_state(
@@ -2314,7 +2317,7 @@ fn printed_costs(state: Option<&GameState>, card: &CardInstance) -> Vec<i64> {
 /// R5344002: how far `cost`, from a cost change or override, lies from the nearer of zero and one of
 /// `printed`. FvH #16.1 Travertine Stack prints (9999), the price of a card played only at a lowered
 /// price: C+ #31 Fusion Lab keeps it at (9999), C+ #41 KY's Constant lowers it to (3); prices, not growths.
-/// On a card printed at (10) or less this is at most 10.
+/// On a card printed at (10) or less this is at most 10 less than `cost`'s size.
 fn from_a_price(printed: &[i64], cost: i64) -> i64 {
     printed
         .iter()
@@ -2322,9 +2325,9 @@ fn from_a_price(printed: &[i64], cost: i64) -> i64 {
         .fold(cost.abs(), i64::min)
 }
 
-/// The turn stamps `largest_number` leaves out, by JSON name, also out of a card record in a memory: S+ #84
-/// Bogos Binted keeps its side's cards there (R3550007), a Unit frozen forever carries `FROZEN_FOREVER`
-/// (R1848000), a launched Starship's `launched` is a turn (R1852005).
+/// The stamps `largest_number` leaves out, by JSON name, also out of a card record in a memory: S+ #84 Bogos
+/// Binted keeps its side's cards there (R3550007), a Unit frozen forever carries `FROZEN_FOREVER` (R1848000),
+/// a turn; a launched Starship's `launched` is its launch order (`GameState.next_seq` then, R1852005).
 const TURN_STAMP_KEYS: [&str; 4] = ["summonedTurn", "frozen", "since", "launched"];
 
 /// R5344002: the costs a memory notes, left out too: S #112 Job Application's resume cost (R1854002),
@@ -4048,6 +4051,7 @@ fn regress_failure_line(name: &str, record: &CorpusRecord, failure: &Failure) ->
     )
 }
 
+/// `cargo jackioh fuzz --regress`: prints each record's line and the totals, and fails on any problem.
 fn run_regress() -> anyhow::Result<()> {
     let regress = regress(Path::new(CORPUS_DIR))?;
     for line in &regress.lines {

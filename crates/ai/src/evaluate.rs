@@ -164,7 +164,8 @@ fn plague_share(state: &GameState, card: &CardInstance, w: &EvalWeights) -> f64 
 
 /// Whether the unit may attack at all: no "Can't attack", no E35 status bars it, not Frozen through its
 /// controller's next turn (R1174000: one thawing at this turn's cleanup swings next turn), and, with
-/// `w.kept_sick_read`, its own text does not keep it sick then (`kept_sick_bars`, R5745000).
+/// `w.kept_sick_read`, its own text does not keep it sick then without Rush or Charge (`kept_sick_bars`,
+/// R5745000).
 pub(crate) fn can_swing(state: &GameState, unit: &CardInstance, view: &UnitView, w: &EvalWeights) -> bool {
     !has_keyword(&view.keywords, KeywordKind::CantAttack)
         && !cannot_attack(state, unit)
@@ -815,8 +816,8 @@ fn tick_damage(
 /// − unit_doomed / n` when the nth tick kills it (`tick_destroys`). Burn hits on the first tick only
 /// (R4154000), Toxic at each of its controller's turn starts (R3540001), each within the unit's cap
 /// (R2179005); a spent Divine Shield's worth goes; an Indestructible unit takes none. With
-/// `w.pool_and_conversion_read` the pools refill before each tick (R4064000). Nothing is read with no counter
-/// or both weights at 0.
+/// `w.pool_and_conversion_read` the pools soak each tick, refilled first (R4064000). Nothing is read with no
+/// counter or both weights at 0.
 fn afflicted(
     state: &GameState,
     unit: &CardInstance,
@@ -942,8 +943,8 @@ pub fn unit_worth(state: &GameState, unit: &CardInstance, w: &EvalWeights, price
         + w.turn_hook * turn_hook_price(state, unit, w, prices)
 }
 
-/// B3.4, R65: the crystals the card's own `costMod` moves its cost (floored at 0): +1 for a Degrade's, −1 for
-/// an Upgrade's, 0 for an X-cost card.
+/// B3.4, R65: the crystals the card's own `costMod` moves its cost by (floored at 0): +1 for a Degrade's, −1
+/// for an Upgrade's, 0 for an X-cost card.
 fn cost_shift(state: &GameState, card: &CardInstance) -> i32 {
     if card.cost_mod == 0 {
         return 0;
@@ -1923,10 +1924,10 @@ pub fn face_threat(state: &GameState, attacker: PlayerId) -> i32 {
 }
 
 /// The face damage `attacker`'s board could deal the other hero next turn, read at the end of the turn under
-/// way: units with attack > 0 that may swing (`can_swing`, R49), ascending by attack, Taunts soaking the
-/// attackers they bind (`damage_past_taunts_with`), the rest through `subsystems::projected_hero_damage`
-/// (armor, which a Pierce hit skips, R346, and the Anti-oneshot cap), summed. The flags of `w` it reads are
-/// documented on their fields.
+/// way: units with attack > 0 that may swing (`can_swing`; a Deft one in Defense Position too, R49),
+/// ascending by attack, Taunts soaking the attackers they bind (`damage_past_taunts_with`), the rest through
+/// `subsystems::projected_hero_damage` (armor, which a Pierce hit skips, R346, and the Anti-oneshot cap),
+/// summed. The flags of `w` it reads are documented on their fields.
 pub fn face_threat_with(state: &GameState, attacker: PlayerId, w: &EvalWeights) -> i32 {
     face_threat_from(state, attacker, w, false)
 }
@@ -1966,7 +1967,7 @@ fn face_threat_from(state: &GameState, attacker: PlayerId, w: &EvalWeights, on_t
             continue;
         }
         // R4170000, #4170: this turn a Frozen unit declares no attack, nor does one that entered this turn
-        // without Rush or Charge (§4.2 step 1); a Rush one may attack only Units (§6.1).
+        // without Rush or Charge (§4.2 step 1); with Rush and no Charge it may attack only Units (§6.1).
         if refused_now && (unit.frozen.is_some() || is_asleep(state, unit, &view.keywords)) {
             continue;
         }
@@ -2048,9 +2049,10 @@ pub fn damage_past_taunts(
 /// guard (R2179005), a destroyed Reborn Taunt returning; lane strike (R94) and combat-only bonuses (R1120)
 /// stay out. A hit barred from the hero (R1849005, #1823) lands nothing past the Taunts. The attacks are this
 /// turn's: each side's pools are read as they stand. The flags of `w` it reads are documented on their
-/// fields. With `armor_wear_read`, `damage_rider_read` (R5229000, §4.4 step 7, `riders_of`) counts a hero
-/// hit's Burn rider as one more unpierced hit at the turn's end (R4154000); a Toxic rider ticks at the hero's
-/// turn start (R3540001) and counts nothing here.
+/// fields. With `pool_and_conversion_read`, `damage_rider_read` (R5229000, §4.4 step 7, `riders_of`) counts
+/// the Burn rider of a hero hit that leaves it life as one more unpierced hit at the turn's end (R4154000),
+/// through what the pools and the worn Armor have left; a Toxic rider ticks at the hero's turn start
+/// (R3540001) and counts nothing here.
 pub fn damage_past_taunts_with(
     state: &GameState,
     defender: PlayerId,
@@ -2256,7 +2258,7 @@ fn soak_past_taunts(
             // R4064001: a hit that Burns or is Toxic instead deals the Taunt nothing.
             let converts = pools.converts(state, attacker);
             // R3937000: a hit the Taunt's Armor would take whole waits, with no hit or splash yet, unless a
-            // Divine Shield would pop on it or it converts (R4064001).
+            // Divine Shield would pop on it. R4064001: a converting one waits too.
             if w.best_attack_order_past_taunts
                 && !stands[i].shield
                 && (converts || dealt_to(state, attack, &stands[i], pierce) <= 0)
@@ -2528,10 +2530,10 @@ fn left_behind(state: &GameState, stand: &TauntStand, exiled: bool, w: &EvalWeig
 }
 
 /// R3937000: whether `attacker`'s one hit of `attack` destroys `stand` as the walk left it: no Divine Shield
-/// takes it, no First Strike kills the attacker first, and past the Armor it deals the stand's health, or any
-/// damage if Poisonous, on a Fragile stand (R5236010; no Taunt is Indestructible, R347) or exiling by `w`'s
-/// flag (R4065001). With `pools.read`, a converting hit destroys nothing (R4064001); `pool` soaks first
-/// (R4064000).
+/// takes it, no First Strike kills the attacker first, and past the Armor it deals at least the stand's
+/// health, or any damage if Poisonous, on a Fragile stand (R5236010; no Taunt is Indestructible, R347) or
+/// exiling by `w`'s flag (R4065001). With `pools.read`, a converting hit destroys nothing (R4064001); `pool`
+/// soaks first (R4064000).
 fn breaks_alone(
     state: &GameState,
     attacker: &CardInstance,
