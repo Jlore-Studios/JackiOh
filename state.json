@@ -9220,7 +9220,7 @@
       "provider": "claude-4",
       "queued_at": "2026-12-07T12:50:20Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:601522e8-1796649258",
+      "run_id": "47828456525",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-07T13:14:46Z",
       "stop_requested": false,
