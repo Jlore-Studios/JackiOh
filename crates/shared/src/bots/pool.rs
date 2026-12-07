@@ -1,15 +1,14 @@
 //! The bot pool's decisions (SPEC §9.12, R1454): how many ladder bots are active, which to retire,
 //! reinstate or make, who grinds, a new bot's identity, its Best-of-1 decks and its Conquest trio. Pure
 //! over plain records: the host reads its store into [`BotRecord`]s (or [`BotFacts`]), asks, and writes
-//! what comes out.
+//! what comes out; nothing here reads a store, a clock or the OS.
 //!
 //! The pool holds `clamp(BOT_POOL_MIN, BOT_POOL_PER_WEEKLY_ACTIVE × weekly active people, BOT_POOL_MAX)`
 //! active bots. An excess retires the youngest, which finish their match; a shortfall reinstates the latest
-//! retired first. New bots draw persona (R645). Bo1 decks draw from human decklists and random decks
-//! (R750000, R1453), each kept only when legal and dealt again on a new catalog or deck size (R1705001),
-//! then the Conquest trio (R641000, R253). The random decks lean on the win-rate table the host hands the
-//! deal, and on nothing without one
-//! (R3049002).
+//! retired first. New bots draw strength (R610), persona (R645), schedule and username (`bots::names`). Bo1
+//! decks draw from human decklists and random decks (R750000, R1453), each kept only when legal and dealt
+//! again on a new catalog or deck size (R1705001), then the Conquest trio (R641000, R253). The random decks
+//! lean on the win-rate table the host hands the deal, and on nothing without one (R3049002).
 
 use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};

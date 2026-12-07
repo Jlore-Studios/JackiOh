@@ -311,6 +311,7 @@ fn set(ids: Vec<String>) -> IndexSet<String> {
     ids.into_iter().collect()
 }
 
+/// The one function behind the boundary. The deals and the pick's rule read the registered catalog.
 pub fn apply(call: BotCall) -> BotAnswer {
     match call {
         BotCall::PoolTarget { weekly } => BotAnswer::Count {

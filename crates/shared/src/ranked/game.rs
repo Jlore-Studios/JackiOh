@@ -34,6 +34,7 @@ pub enum RankedSideInput {
     Bot { bot_id: String },
 }
 
+/// How a rated game ended: the match's reason, or the series' (R334), whose literals are disjoint.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -124,6 +125,7 @@ pub struct RateGameInput {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub stake: Option<i32>,
     pub season: Season,
+    /// R2778000: the ladder the game moves.
     pub ladder: Ladder,
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional, type = "number"))]

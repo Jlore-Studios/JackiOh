@@ -170,6 +170,7 @@ mod tests {
     use super::*;
     use clap::Parser;
 
+    /// `Args` under a parser of its own, as `stats.rs` mounts it.
     #[derive(clap::Parser, Debug)]
     struct Cli {
         #[command(flatten)]

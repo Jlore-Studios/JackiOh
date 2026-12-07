@@ -33,6 +33,7 @@ pub struct ThinkModel<'a> {
     pub lethal_shift: f64,
 }
 
+/// The think-time model the ladder bots play by: `crate::config`'s rows.
 pub const THINK_MODEL: ThinkModel<'static> = ThinkModel {
     fits: THINK_TIME_FITS,
     priors: BOT_THINK_PRIORS,

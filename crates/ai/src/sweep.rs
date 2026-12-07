@@ -55,6 +55,7 @@ pub enum SweepFace {
 }
 
 impl SweepFace {
+    /// Every face, in the order a sweep plays them.
     pub const ALL: [SweepFace; 2] = [SweepFace::Base, SweepFace::Radiant];
 
     pub fn as_str(self) -> &'static str {

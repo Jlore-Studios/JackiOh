@@ -2981,6 +2981,7 @@ mod the_seat_not_on_turn {
             .iter()
             .flatten()
             .flatten()
+            // Its Weapons fuse into it (R77), so the Phalanx's definition is named inside the fused one.
             .filter(|card| card.def_id.contains(PHALANX))
             .count();
         assert_eq!(

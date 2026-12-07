@@ -138,7 +138,7 @@ pub enum EconomyAnswer {
     Refused(EconomyRefusal),
 }
 
-/// Makes `call`, answered as data: nothing is read but the call and what is compiled in.
+/// Makes `call`, answered as data: nothing is read but the call and what is compiled in, and nothing is kept.
 pub fn apply(call: &EconomyCall) -> EconomyAnswer {
     match call {
         EconomyCall::OpenCardPack {

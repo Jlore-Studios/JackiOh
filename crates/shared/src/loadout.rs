@@ -711,6 +711,8 @@ pub struct CardsDue {
     pub sent: BTreeSet<(PlayerId, String)>,
 }
 
+/// Makes `call`: the function it names, over its arguments, answered as data. Nothing is read but the
+/// call, and nothing is kept: the next call carries the `sent` set this one answered.
 pub fn apply(call: &LoadoutCall) -> LoadoutAnswer {
     match call {
         LoadoutCall::DealtCards { state } => LoadoutAnswer::Dealt(dealt_cards(state)),

@@ -49,6 +49,7 @@ const TESTS_OPEN: &str = "#[cfg(test)]";
 const NUMBERS_PROBLEM: &str = "the comment gives a cost or stats, which a balance patch makes stale: write `// <Name>` or `// <Name>: <role>`, or name a stand-in such as \"stand-in (1) 4/4 R12/12\" (crates/engine/src/testkit/stand_in.rs)";
 const HELPER_VISIBILITIES: [&str; 3] = ["pub ", "pub(crate) ", "pub(super) "];
 
+/// Fail, writing nothing, when a name comment is not the catalog's.
 #[derive(clap::Args)]
 pub struct Args {
     #[arg(long)]

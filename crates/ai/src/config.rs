@@ -54,9 +54,9 @@ pub const AI_SKILL_MAX: f64 = 1.0;
 /// policy.
 pub const AI_SKILL_MISS_TEMPERATURE: f64 = 4.0;
 
-/// The practice AI's budget (SPEC §9.9), the same at every difficulty (R180). R2575000 (#2575): a fat
-/// state still scales from at most `AI_SEARCH.fat_budget_nodes`; the server's mid-strength ladder bots
-/// and Duos seats keep 600 and 150 (`BOT_MID_STRENGTH_BUDGET`, `DUOS_AI_BUDGET` in
+/// The practice AI's budget (SPEC §9.9), the same at every difficulty (R180). R2575000 (#2575): 1200 nodes
+/// and 300 lethal nodes; a fat state still scales from at most `AI_SEARCH.fat_budget_nodes`; the server's
+/// mid-strength ladder bots and Duos seats keep 600 and 150 (`BOT_MID_STRENGTH_BUDGET`, `DUOS_AI_BUDGET` in
 /// `crates/server/src/config.rs`).
 pub const AI_BUDGET: SearchBudget = SearchBudget {
     nodes: 1200,

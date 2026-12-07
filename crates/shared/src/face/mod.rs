@@ -143,6 +143,7 @@ fn utf16_ranges(chars: &[char], ranges: &[diff::TextRange]) -> Vec<Utf16Range> {
         .collect()
 }
 
+/// Answers one call. The one function behind the `face` body (`crates/wasm/core`).
 pub fn apply(call: &FaceCall) -> FaceAnswer {
     let no_defs = DefMap::new();
     match call {

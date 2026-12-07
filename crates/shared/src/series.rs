@@ -1169,6 +1169,8 @@ fn transition(result: Result<SeriesRow, SeriesRefusal>) -> SeriesAnswer {
     }
 }
 
+/// Makes `call`: the function it names, over its arguments, answered as data. Nothing is read but the
+/// call, and nothing is kept: the next call carries the row this one answered.
 pub fn apply(call: &SeriesCall) -> SeriesAnswer {
     match call {
         SeriesCall::NewSeries { input, now } => SeriesAnswer::Row(Box::new(new_series(input, *now))),

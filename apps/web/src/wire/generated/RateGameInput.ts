@@ -14,4 +14,8 @@ export type RateGameInput = { standings: Array<SeasonStanding>, sides: [RateSide
 /**
  * R672: a double-or-nothing rematch's stake; only `STAKE_DOUBLE` matters.
  */
-stake?: number, season: Season, ladder: Ladder, aiGeneration?: number, strict: boolean, nowMs: number, };
+stake?: number, season: Season, 
+/**
+ * R2778000: the ladder the game moves.
+ */
+ladder: Ladder, aiGeneration?: number, strict: boolean, nowMs: number, };

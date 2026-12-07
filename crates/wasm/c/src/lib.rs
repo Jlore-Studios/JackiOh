@@ -284,6 +284,7 @@ pub extern "C" fn run_fight_report(
     })
 }
 
+/// The run's score so far.
 #[unsafe(no_mangle)]
 pub extern "C" fn run_score(
     state_json_ptr: *const u8,
@@ -298,6 +299,7 @@ pub extern "C" fn run_score(
     })
 }
 
+/// The Embers a score pays.
 #[unsafe(no_mangle)]
 pub extern "C" fn run_embers(score_json_ptr: *const u8, score_json_len: usize) -> i32 {
     boundary(|| wasm_core::run_embers(arg("runEmbers: the score", score_json_ptr, score_json_len)?))
@@ -545,6 +547,7 @@ pub extern "C" fn assault_day_deck(date_json_ptr: *const u8, date_json_len: usiz
 
 // The engine (SURFACE §6.1)
 
+/// `GameState` from JSON arguments.
 #[unsafe(no_mangle)]
 pub extern "C" fn create_game(args_json_ptr: *const u8, args_json_len: usize) -> i32 {
     boundary(|| wasm_core::create_game(arg("createGame", args_json_ptr, args_json_len)?))
@@ -571,6 +574,7 @@ pub extern "C" fn reduce(
     })
 }
 
+/// `ActionBody[]`: everything `player` may legally do now.
 #[unsafe(no_mangle)]
 pub extern "C" fn legal_actions(
     state_json_ptr: *const u8,
@@ -585,6 +589,7 @@ pub extern "C" fn legal_actions(
     })
 }
 
+/// `PlayerView`: the only window the client has onto the game (SPEC §10.8).
 #[unsafe(no_mangle)]
 pub extern "C" fn view_for(
     state_json_ptr: *const u8,
@@ -748,6 +753,7 @@ pub extern "C" fn preview_sets(sets_json_ptr: *const u8, sets_json_len: usize) -
 // Duos co-op (#936 SPEC S4, S8): the wrappers over two duels. The bodies live in core behind its `duos`
 // feature, which this crate's `duos` feature reaches; without it each answers the reason as failed.
 
+/// `DuosState` from options JSON.
 #[unsafe(no_mangle)]
 pub extern "C" fn duos_create(options_json_ptr: *const u8, options_json_len: usize) -> i32 {
     boundary(|| wasm_core::duos_create(arg("duosCreate", options_json_ptr, options_json_len)?))
@@ -774,6 +780,7 @@ pub extern "C" fn duos_reduce(
     })
 }
 
+/// `DuosActionBody[]`: everything `seat` may do now.
 #[unsafe(no_mangle)]
 pub extern "C" fn duos_legal_actions(
     state_json_ptr: *const u8,
@@ -788,6 +795,7 @@ pub extern "C" fn duos_legal_actions(
     })
 }
 
+/// `DuosView`: the only window the client has onto a Duos game (B23).
 #[unsafe(no_mangle)]
 pub extern "C" fn duos_view_for(
     state_json_ptr: *const u8,
@@ -821,9 +829,10 @@ pub extern "C" fn ai_to_act(
 }
 
 /// `{ decision: Decision | null, rngCursor }`. The AI draws only from its own stream, rebuilt from
-/// `(rngSeed, rngCursor)`; the cursor it stopped at comes back. This module has no clock, so `deadline_ms`
-/// is accepted for the browser's signature and has no effect: the search ends at `options.budget` (default
-/// `AI_BUDGET`) alone and the decision depends only on `(state, seed, cursor, budget)`.
+/// `(rngSeed, rngCursor)`; the cursor it stopped at comes back so the caller resumes it there. This module
+/// has no clock, so `deadline_ms` is accepted for the browser's signature and has no effect: the search ends
+/// at `options.budget` (default `AI_BUDGET`) alone and the decision depends only on `(state, seed, cursor,
+/// budget)`.
 #[unsafe(no_mangle)]
 pub extern "C" fn ai_decide(
     state_json_ptr: *const u8,
@@ -941,7 +950,7 @@ pub extern "C" fn validator(
     })
 }
 
-// The Conquest series rules (SPEC §9.5, #3098)
+// The Conquest series rules (SPEC §9.5, #3098: `jackioh-shared`, which the server calls natively)
 
 /// One call of the Conquest series rules: a `SeriesCall` as JSON in, a `SeriesAnswer` as JSON out. The host
 /// holds the series row, hands it back on every call and passes the time in (`crates/shared/README.md`, the
@@ -952,7 +961,7 @@ pub extern "C" fn series(call_json_ptr: *const u8, call_json_len: usize) -> i32 
     boundary(|| wasm_core::series(arg("series: the call", call_json_ptr, call_json_len)?))
 }
 
-// The loadout visibility rule (SPEC §10.8, #3102)
+// The loadout visibility rule (SPEC §10.8, #3102: `jackioh-shared`, which the server calls natively)
 
 /// One call of the loadout visibility rule: a `LoadoutCall` as JSON in, a `LoadoutAnswer` as JSON out. The
 /// host holds the match's deal and each receiver's `sent` set and hands them back on every call
@@ -962,7 +971,7 @@ pub extern "C" fn loadout(call_json_ptr: *const u8, call_json_len: usize) -> i32
     boundary(|| wasm_core::loadout(arg("loadout: the call", call_json_ptr, call_json_len)?))
 }
 
-// What a card face prints (#3106)
+// What a card face prints (#3106: `jackioh-shared`'s face model, in the reader's words)
 
 /// One call of the face model: a `FaceCall` as JSON in, a `FaceAnswer` as JSON out. The catalog is the one
 /// `init` registered; the host passes the locale in (`crates/shared/README.md`, the host contract).
@@ -971,7 +980,7 @@ pub extern "C" fn face(call_json_ptr: *const u8, call_json_len: usize) -> i32 {
     boundary(|| wasm_core::face(arg("face: the call", call_json_ptr, call_json_len)?))
 }
 
-// The game log's lines (#3108)
+// The game log's lines (#3108: `jackioh-shared`'s log, in the reader's words)
 
 /// One call of the game log: a `LogCall` as JSON in, a `LogAnswer` as JSON out. The catalog is the one
 /// `init` registered; the host passes the locale in (`crates/shared/README.md`, the host contract).
@@ -980,7 +989,7 @@ pub extern "C" fn game_log(call_json_ptr: *const u8, call_json_len: usize) -> i3
     boundary(|| wasm_core::log(arg("game_log: the call", call_json_ptr, call_json_len)?))
 }
 
-// The match host's machine (SPEC §9.5, #3101)
+// The match host's machine (SPEC §9.5, #3101: `jackioh-shared`, which the server calls natively)
 
 /// One call of the match host's machine: a `HostCall` as JSON in, a `HostAnswer` as JSON out. The host holds
 /// the `DuelHost`, hands it back on every call and passes the time in (`crates/shared/README.md`, the host
@@ -991,7 +1000,7 @@ pub extern "C" fn host(call_json_ptr: *const u8, call_json_len: usize) -> i32 {
     boundary(|| wasm_core::host(arg("host: the call", call_json_ptr, call_json_len)?))
 }
 
-// The ranked ladder (SPEC §9.12, #3105)
+// The ranked ladder (SPEC §9.12, #3105: `jackioh-shared`, which the server calls natively)
 
 /// One call of the ranked ladder's rules: a `RankedCall` as JSON in, a `RankedAnswer` as JSON out. The host
 /// holds the ladder's records and passes the time in (`crates/shared/README.md`, the host contract). Only a
@@ -1001,7 +1010,7 @@ pub extern "C" fn ranked(call_json_ptr: *const u8, call_json_len: usize) -> i32 
     boundary(|| wasm_core::ranked(arg("ranked: the call", call_json_ptr, call_json_len)?))
 }
 
-// The ladder bots (SPEC §9.12, #3103)
+// The ladder bots (SPEC §9.12, #3103: `jackioh-shared`, which the server calls natively)
 
 /// One call of the decisions around a ladder bot: a `BotCall` as JSON in, a `BotAnswer` as JSON out. The
 /// host reads its store into plain records and writes what comes out (`crates/shared/README.md`, the host
@@ -1025,7 +1034,7 @@ pub extern "C" fn bot_decide(call_json_ptr: *const u8, call_json_len: usize, _de
     })
 }
 
-// The collection economy's decisions (SPEC §14, #3104)
+// The collection economy's decisions (SPEC §14, #3104: `jackioh-shared`, which the server calls natively)
 
 /// One call of the economy's decisions: an `EconomyCall` as JSON in, an `EconomyAnswer` as JSON out. The
 /// host reads the records from its store, passes the seed and the time in and writes the answer's grants

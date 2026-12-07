@@ -2,8 +2,9 @@
 //!
 //! [`DuelHost`] is the state a host holds (the `GameState` and what is decided around it); [`step`] takes
 //! it, a [`DuelEvent`] and the time and returns the state and the [`DuelOutput`]s the host carries out, in
-//! order. No I/O, clock or random number the state does not hold: a restarted host resumes from its state
-//! as JSON (`crates/shared/README.md`, the host contract).
+//! order: a seat's message, a timer to set or take back, a log row, a move to decide for a seat the host
+//! plays, the result to record. No I/O, clock or random number the state does not hold: a restarted host
+//! resumes from its state as JSON (`crates/shared/README.md`, the host contract).
 //!
 //! The machine decides the clocks and what an expiry becomes (R79, R265, R268, R1563006, R776000), the
 //! disconnect grace (§9.5, R144, R147, R744), the mulligan and prompt frames (R265, R266, §10.6), the seat

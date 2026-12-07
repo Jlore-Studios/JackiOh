@@ -11,7 +11,7 @@
 //!   `seed:<seed>:<cursor>`, so the draw replays.
 //!
 //! Nothing here checks `ECONOMY_LIVE` (§14.12): its callers top up and pay only while it is on
-//! ([[R1304002]]).
+//! ([[R1304002]]). Every number is read through its [`crate::config`] constant (CLAUDE.md rule 9).
 
 use std::collections::BTreeSet;
 use std::sync::OnceLock;

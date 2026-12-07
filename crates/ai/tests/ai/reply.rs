@@ -611,6 +611,8 @@ mod visible_activations {
         .expect("a reply")
     }
 
+    /// R4515000: the four tries were the Cannon's first four targets, lanes 1 to 4, so the Greaser in
+    /// lane 5 read as out of its reach; now its best target comes first.
     #[test]
     fn r4515000_a_cannon_v5_facing_five_units_destroys_the_most_valuable_in_lane_5() {
         let state = handed_over(json!({

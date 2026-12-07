@@ -114,6 +114,7 @@ pub fn gap_line(words: Words) -> LogLine {
     }
 }
 
+/// Answers one call. The one function behind the `log` body (`crates/wasm/core`).
 pub fn apply(call: &LogCall) -> LogAnswer {
     match call {
         LogCall::View { view, locale } => LogAnswer::Lines {

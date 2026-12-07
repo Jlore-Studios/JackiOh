@@ -394,6 +394,7 @@ pub struct ReplayFill {
 }
 
 impl ReplayFill {
+    /// No fill: the replay ends its turn at the cut, as before R4447000.
     pub const OFF: ReplayFill = ReplayFill { steps: 0, width: 0 };
 
     /// `AI_SEARCH.replay_fill_steps` steps of `width` candidates (the decision's `branching`).

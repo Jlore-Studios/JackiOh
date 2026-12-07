@@ -3,7 +3,7 @@
 //! and `CHAOS_MED_EFFECTS`, `crates/engine/src/subsystems/call_to_chaos*.rs`), in resolve order, on both
 //! seats (R97 redacts only the card). `data/chaos-names.json` turns a clause into a reel's short words per
 //! edition: "Deck" (R373), "(3) Cost" as the noun and "cost (2) less" as the verb (R432); the web reads it
-//! too. A clause the table lacks shows as the engine wrote it.
+//! too. A clause the table lacks shows as the engine wrote it (R202 is not at stake: the roll is public).
 
 use crate::face::data::{CHAOS_NAMES, find};
 

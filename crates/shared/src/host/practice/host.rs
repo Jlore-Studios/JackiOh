@@ -2,8 +2,10 @@
 //! the AI seat, with practice's own setup (`deal`) and rules.
 //!
 //! [`PracticeHost`] is the state a host holds. [`step`] takes it, a [`PracticeEvent`] and the time, and
-//! returns the state and the [`PracticeOutput`]s to carry out, in order. No I/O, clock or undrawn random
-//! number: a host that restarts resumes from the state as JSON (`crates/shared/README.md`, host contract).
+//! returns the state and the [`PracticeOutput`]s to carry out, in order: the snapshot the page is told
+//! (rule 7), the save and the kept game to write, the AI's move to decide, the game's end to record. No I/O,
+//! clock or undrawn random number: a host that restarts resumes from the state as JSON
+//! (`crates/shared/README.md`, host contract).
 //!
 //! The machine decides: nonces (`h<n>` the human's, `a<n>` the AI's, each counting only accepted actions,
 //! so the log folds exactly: R187, R508, R433), each action's seat (a Glitch swap moves both players,

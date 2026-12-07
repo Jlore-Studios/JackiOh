@@ -75,6 +75,8 @@ pub enum RankedAnswer {
     Jlorious(Vec<String>),
 }
 
+/// Makes `call`: the function it names, over its arguments, answered as data. Nothing is read but the call,
+/// and nothing is kept.
 pub fn apply(call: &RankedCall) -> RankedAnswer {
     match call {
         RankedCall::RateGame { game } => RankedAnswer::Game(Box::new(decide(game))),

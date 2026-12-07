@@ -445,6 +445,10 @@ mod candidate_actions_b14 {
         );
     }
 
+    /// R1759000: three units, each with a hero attack, a trade and a stand-down, and three cards to play
+    /// push every position switch past a level's `branching` moves. The cut keeps the first
+    /// `AI_SEARCH.position_switches` of the stand-downs beside endTurn, and keeps none twice where the
+    /// width holds them all.
     #[test]
     fn r1759000_position_switches_survive_truncation_up_to_named_constant() {
         jackioh_cards::register_all();
@@ -804,6 +808,7 @@ mod candidate_actions_b14 {
         }
     }
 
+    /// R1282: A shipped tribute card keeps every tribute set
     #[test]
     fn r1282_a_shipped_tribute_keeps_every_set() {
         jackioh_cards::register_all();
@@ -1930,6 +1935,9 @@ mod r3498000_wrap_up {
         root_expansion(state, AI, AI_BUDGET.root_branching, Prices::NONE)
     }
 
+    /// R4604014: the beam's slice lets the moves at its root draw on the parent however many nodes they
+    /// cost, and binds once the root is tried; the parent's own limit still stops it, and a plain slice
+    /// (`create_wrap_up_counter`'s) binds at once.
     #[test]
     fn r4604014_the_beam_s_slice_binds_once_its_root_is_tried_and_the_parent_s_limit_always() {
         let root = create_node_counter(10, None);
@@ -2440,6 +2448,8 @@ mod rescored_own_prompts_1636 {
         assert!(answered.contains(&score), "{score} is none of {answered:?}");
     }
 
+    /// R4447000: the line [Scarab, its answer] replayed on a world whose offer lacks that answer is not
+    /// cut: that world's own Discover is answered there (#1636), so the fill, on or off, changes nothing.
     #[test]
     fn r4447000_an_own_prompt_answer_another_world_does_not_offer_is_not_a_cut() {
         let found_on = scarab_turn("search-rescore-a", 1);

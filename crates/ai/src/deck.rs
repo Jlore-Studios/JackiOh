@@ -395,6 +395,7 @@ const UNIT_BIT: usize = 4;
 const FLOOR_BITS: [usize; 3] = [LEAN_BIT, THEME_BIT, UNIT_BIT];
 const CLASSES: usize = 8;
 
+/// R1370: fallback priority for active floors when not all can be kept: lean set, then theme, then units.
 const FLOORS_KEPT: [usize; 8] = [
     LEAN_BIT | THEME_BIT | UNIT_BIT,
     LEAN_BIT | THEME_BIT,

@@ -386,12 +386,14 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     );
     let glossary = glossary_for(&english_chars, &kinds, &states, chinese);
 
+    // The formula values the face prints (R280): only beside its own words.
     let face_values: Vec<PreviewValue> = if prints_its_text { values } else { Vec::new() };
     let dressing = Dressing {
         refs: &ref_defs,
         chinese,
         values: &face_values,
     };
+    // What the rules box prints in place of its whole text (issues #814, #1017; R2450000).
     let quest_box = quest_face_text(words, &tags, &text, quest.as_ref()).map(|found| QuestBox {
         text: rich(&found.text, &dressing, words),
         less: found.less,
@@ -765,6 +767,7 @@ fn text_in_play(
     if concealed_in_play(&def.tags) {
         return Text::plain(concealed_text(&def.id, radiant));
     }
+    // R2247000: a card that holds a label (Anomaly Found!'s "FO") prints it as its text.
     if let Some(label) = &in_play.label {
         return Text::plain(label);
     }
@@ -1274,6 +1277,7 @@ mod tests {
         );
     }
 
+    /// R65: a cost below the printed one is down, above it up, at it base.
     #[test]
     fn r65_a_cost_tone_reads_against_the_printed_cost() {
         assert_eq!(cost_tone(Some(2), 3), CostTone::Down);

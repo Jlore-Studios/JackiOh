@@ -1,7 +1,8 @@
 //! The collection economy's pure math (SPEC §14, #1298): the set-track level curve (§14.7) and pity (§14.4),
-//! which sits on top of a card pack's tiered roll (R1339001). The pack roll calls [`apply_pity`] with the
-//! slots it rolled from its own seeded, logged draws, and the tracks call the level curve with the account's
-//! total XP. The numbers live in [`crate::config`] (CLAUDE.md rule 9).
+//! which sits on top of a card pack's tiered roll (R1339001). No store, no clock, no I/O: the pack roll calls
+//! [`apply_pity`] with the slots it rolled from its own seeded, logged draws, and the tracks call the level
+//! curve with the account's total XP. The numbers live in [`crate::config`]; this module only computes with
+//! them (CLAUDE.md rule 9).
 
 use jackioh_engine::wire::PrintedRarity;
 use serde::{Deserialize, Serialize};

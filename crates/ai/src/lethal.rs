@@ -871,6 +871,7 @@ mod tests {
         assert!(!below_aside(&branches, open[1].branch));
     }
 
+    /// #45 Deft Duelist, a (2) 4/3 Charge.
     const DUELIST: &str = "core-045";
 
     fn duelist_against_four() -> GameState {

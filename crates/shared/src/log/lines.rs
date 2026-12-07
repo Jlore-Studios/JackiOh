@@ -1014,6 +1014,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             if key == HIDDEN_CARD {
                 cap(s("{card} changed", vec![p("card", card)]))
             } else if key == "cost" {
+                // A cost is a price (R432); any other key is a word.
                 cap(s(
                     "{card} now costs ({value})",
                     vec![p("card", card), p("value", *value)],
