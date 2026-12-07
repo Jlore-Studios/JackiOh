@@ -923,6 +923,44 @@ describe("R634 a request that fails is dropped, and the device keeps what it has
     expect(readSettingsSyncState().phase).toBe("saved");
   });
 
+  it("R634 after a failed first load, the next change loads the account's copy and sends what is owed", async () => {
+    const api = fakeApi({ gameplay: { at: T0 - 100, values: { dragToPlay: false } } });
+    api.fail = true;
+    start(api);
+    await settleSyncs();
+    expect(readSettingsSyncState().phase).toBe("error");
+
+    api.fail = false;
+    await pass(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS - 1);
+    expect(api.load).toHaveBeenCalledTimes(1);
+    await pass(1);
+
+    expect(api.load).toHaveBeenCalledTimes(2);
+    expect(readSettings().dragToPlay).toBe(false);
+    expect(api.save).toHaveBeenCalledTimes(1);
+    expect(api.account["audio"]?.values).toMatchObject({ master: 0.2 });
+    expect(readSettingsSyncState().phase).toBe("saved");
+  });
+
+  it("R634 a change made while the first load is out is sent after its answer, once", async () => {
+    const api = fakeApi();
+    const release = gate(api);
+    start(api);
+    await tick(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await tick(SETTINGS_SYNC_DEBOUNCE_MS * 2);
+    expect(api.save).not.toHaveBeenCalled();
+
+    release();
+    await settleSyncs();
+    expect(api.load).toHaveBeenCalledTimes(1);
+    expect(api.save).toHaveBeenCalledTimes(1);
+    expect(api.account["audio"]?.values).toMatchObject({ master: 0.2 });
+    expect(readSettingsSyncState().phase).toBe("saved");
+  });
+
   it("R634 coming back online sends what a failure left owed", async () => {
     const api = fakeApi();
     start(api);
@@ -1113,6 +1151,54 @@ describe("R634 a device whose clock runs ahead cannot pin its settings", () => {
       expect(sentBy(api, 1)["audio"]).toMatchObject({ at: T0 + DAY_AHEAD_MS, values: { master: 0.2 } });
     });
   }
+
+  it("R634 a group changed again while its send is out keeps its own time, so the change goes up rather than tie the server's", async () => {
+    const api = fakeApi();
+    start(api);
+    await settleSyncs();
+    wallClock = T0 + DAY_AHEAD_MS;
+    const release = gate(api);
+    writeAudioSettings({ master: 0.2 });
+    await tick(SETTINGS_SYNC_DEBOUNCE_MS);
+    expect(api.save).toHaveBeenCalledTimes(1);
+
+    await tick(1_000);
+    writeAudioSettings({ master: 0.3 });
+    release();
+    await settleSyncs();
+    expect(api.account["audio"]?.values).toMatchObject({ master: 0.2 });
+    // The server's clock moves on before the change's own send goes out.
+    api.serverNow += 1_000;
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS);
+
+    expect(api.save).toHaveBeenCalledTimes(2);
+    expect(sentBy(api, 1)["audio"]?.at).toBeGreaterThan(api.serverNow);
+    expect(api.account["audio"]?.values).toMatchObject({ master: 0.3 });
+    expect(readAudioSettings().master).toBe(0.3);
+    // The second answer kept this device's values, so the group is held at the server's time and goes no more.
+    expect(storedClock()["audio"]).toBe(api.serverNow);
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS * 5);
+    expect(api.save).toHaveBeenCalledTimes(2);
+  });
+
+  it("R634 another tab's later change made while a send is out keeps its time once the account answers at the time sent", async () => {
+    const api = fakeApi();
+    start(api);
+    await settleSyncs();
+    await tick(1_000);
+    const release = gate(api);
+    writeAudioSettings({ master: 0.2 });
+    await tick(SETTINGS_SYNC_DEBOUNCE_MS);
+    const sentAt = sentBy(api, 0)["audio"]?.at ?? 0;
+
+    // Another tab changes the audio later while the request is out; the account keeps this one's at the time sent.
+    localStorage.setItem(SETTINGS_SYNC_STORAGE_KEY, JSON.stringify({ ...storedClock(), audio: sentAt + 5_000 }));
+    release();
+    await settleSyncs();
+
+    expect(api.account["audio"]?.at).toBe(sentAt);
+    expect(storedClock()["audio"]).toBe(sentAt + 5_000);
+  });
 
   it("R634 a group held at the server's earlier time still takes another tab's later change", async () => {
     const api = fakeApi();

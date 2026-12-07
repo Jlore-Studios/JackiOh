@@ -228,10 +228,12 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
       throw cause;
     }
     if (stopped) return;
-    // Use the server's lower timestamp for unchanged values, or a fast device resends forever.
+    // Use the server's lower timestamp for unchanged values, or a fast device resends forever. A group
+    // changed again while the request was out (its clock moved past what was sent) keeps its own time,
+    // or its next send would tie the server's and be refused (R634: "with this device's values").
     for (const [id, mine] of Object.entries(sent)) {
       const held = answer.groups[id];
-      if (held !== undefined && held.at < mine.at && sameValues(held.values, mine.values)) {
+      if (held !== undefined && held.at < mine.at && clock[id] === mine.at && sameValues(held.values, mine.values)) {
         clock[id] = held.at;
         lowered.add(id);
       }
@@ -293,8 +295,9 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
     clock[id] = Math.max(now(), (clock[id] ?? 0) + 1);
     persist();
     owed.add(id);
-    // `reconcile` preserves changes made before the first load returns.
-    if (!loaded) return;
+    // R634: the next change sends what is owed, after a failed first load too. Before the first answer
+    // its kick only queues behind the load (`again`) or loads again, so nothing is sent unreconciled,
+    // and `reconcile` keeps a change made before the load answers.
     clearTimer();
     timer = setTimeout(() => {
       timer = null;
