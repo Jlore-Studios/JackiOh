@@ -34261,6 +34261,14 @@
         "title": "Patch: a private lobby whose friends list could not be read says so with Try again instead of telling the player to add friends, and a refused deck change puts Your deck back on the deck the server ho",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-07T19:15:45Z",
+        "number": 5803,
+        "reason": "The counts are as claimed (Tmack Trav's live script is Script::default() at c094_tmack_trav.rs:42-49 but v0.7.4d.json files it under involved, and both Logic Bombs are busted through script_kept_5475 at c141_logic_bomb.rs:114), but the code does exactly what R1846000 says, counting 'the lines of its own script file above its tests', so the proposal changes the designer's measure and moves about 13",
+        "title": "Patch: a card's complexity level counts only the script it plays now, not the old scripts kept for replays, so Tmack Trav reads Simple and the Logic Bombs leave the Busted level",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -35219,6 +35227,13 @@
         "number": 5786,
         "reason": "The case depends on listing having worked for Half-True Craft a Card, and the records don't show that: the sweep of record taken after Half-True was listed (training/history/sweep-2026-11-29-2.md:208-209, main at b07645f) has Hard casting it 1 time in 30 playable turns on its base face and 2 in 26 on its Radiant face, about the same as unlisted Craft a Card's 5 in 242 (sweep-2026-11-29.md:218, whi",
         "title": "Patch: the Hard AI searches Craft a Card through both Discovers to the fused Unit it makes, as it already does Half-True Craft a Card",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-07T19:15:45Z",
+        "number": 5803,
+        "reason": "The counts are as claimed (Tmack Trav's live script is Script::default() at c094_tmack_trav.rs:42-49 but v0.7.4d.json files it under involved, and both Logic Bombs are busted through script_kept_5475 at c141_logic_bomb.rs:114), but the code does exactly what R1846000 says, counting 'the lines of its own script file above its tests', so the proposal changes the designer's measure and moves about 13",
+        "title": "Patch: a card's complexity level counts only the script it plays now, not the old scripts kept for replays, so Tmack Trav reads Simple and the Logic Bombs leave the Busted level",
         "why": "rejected by the judge"
       }
     ],
