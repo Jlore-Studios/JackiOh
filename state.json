@@ -8216,7 +8216,7 @@
     "5723": {
       "action": "build",
       "asks": [],
-      "died": 0,
+      "died": 1,
       "difficulty_by": {
         "at": "2026-12-06T23:30:10Z",
         "difficulty": "hard",
@@ -8248,7 +8248,7 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-6",
-      "queued_at": "2026-12-06T01:37:07Z",
+      "queued_at": "2026-12-07T01:04:48Z",
       "requested_by": "jgoetzmann-bot",
       "run_id": "47719446008",
       "runs_on": "ubuntu-latest",
