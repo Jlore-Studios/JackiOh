@@ -129,7 +129,9 @@ mod tests {
             s.play(RUSH_TOKEN, json!({ "zone": 3 }));
             assert!(sack_of(&s, P1).is_some(), "the Sack is summoned");
             assert!(held_ids(&s).is_empty(), "nothing waits beneath it");
-            assert!(s.events().iter().any(|event| event.event_type() == GameEventType::Ceased));
+            let gone = |cards: &[CardInstance]| cards.iter().all(|card| card.def_id != RUSH_TOKEN);
+            assert!(gone(&s.state().players[P1].graveyard), "no grave for a token");
+            assert!(gone(&s.hand(P1)), "nor a hand");
         }
 
         #[test]
