@@ -476,6 +476,13 @@ export const DEV_TOOLS_STATUS = "dev-tools-status";
 export const SHOP_PANEL = "shop-panel";
 export const SHOP_WALLET = "shop-wallet";
 
+/** #5818: the storefront frame, and one category tab each, mirroring the web's `storefrontNavTestid`. */
+export const SHOP_STOREFRONT = "shop-screen";
+export const SHOP_CATEGORY_FEATURED = "storefront-tab-featured";
+export const SHOP_CATEGORY_PACKS = "storefront-tab-packs";
+export const SHOP_CATEGORY_COSMETICS = "storefront-tab-cosmetics";
+export const SHOP_CATEGORY_TOKENS = "storefront-tab-tokens";
+
 export function shopBuyId(pack: string): string {
   return `shop-buy-${pack}`;
 }

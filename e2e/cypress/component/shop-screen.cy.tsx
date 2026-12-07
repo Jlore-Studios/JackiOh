@@ -14,6 +14,16 @@ import { packsInfo } from "../../../apps/web/src/packs/fixtures.ts";
 import { packTestid } from "../../../apps/web/src/packs/packs.ts";
 import ShopRoute, { shopRouteTestid } from "../../../apps/web/src/routes/shop.tsx";
 import { shopTestid } from "../../../apps/web/src/shop/shop.ts";
+import { featuredHeroTestid } from "../../../apps/web/src/shop/FeaturedHero.tsx";
+import { storefrontTopBarTestid } from "../../../apps/web/src/shop/StorefrontTopBar.tsx";
+import { newestShippedSet } from "../../../apps/web/src/wire/catalog.ts";
+import {
+  SHOP_CATEGORY_COSMETICS,
+  SHOP_CATEGORY_FEATURED,
+  SHOP_CATEGORY_PACKS,
+  SHOP_CATEGORY_TOKENS,
+  SHOP_STOREFRONT,
+} from "../../support/testids.ts";
 
 const VIEWPORTS = [
   { width: 360, height: 740 },
@@ -78,13 +88,43 @@ function expectNoPageScroll(viewport: Viewport): void {
   });
 }
 
-/** Every panel has read and drawn what the fixtures answer. */
-function waitForPanels(): void {
-  cy.get(byTestid(shopTestid.wallet)).should("contain.text", "Jlore");
-  cy.get(byTestid(packTestid.open("Core"))).should("exist");
+/** One category tab, opened from wherever the storefront stands. */
+function openCategory(tab: string): void {
+  cy.get(byTestid(tab)).click();
+}
+
+/** The Featured tab has read: the hero names its pack and price, the badge holds the packs, and the foot links out. */
+function waitForFeatured(): void {
+  cy.get(byTestid(SHOP_STOREFRONT)).should("exist");
+  // A previous test's tab press stays in the address; open Featured again, which is a no-op when there.
+  openCategory(SHOP_CATEGORY_FEATURED);
+  cy.get(byTestid(SHOP_CATEGORY_FEATURED)).should("have.attr", "aria-selected", "true");
+  cy.get(byTestid(storefrontTopBarTestid.badge)).should("exist");
+  cy.get(byTestid(featuredHeroTestid.name)).should("exist");
+  cy.get(byTestid(featuredHeroTestid.price)).should("contain.text", "Jlore");
+  cy.get(byTestid(featuredHeroTestid.buy(newestShippedSet()))).should("exist");
   // R1665000: the odds and the pity are on /purchases; the Shop's foot links there.
   cy.get(byTestid(shopRouteTestid.purchases)).should("exist");
+}
+
+/** The Card Packs tab has read: the Shop's wallet and shelf, and the opening's shelf. */
+function waitForPacks(): void {
+  openCategory(SHOP_CATEGORY_PACKS);
+  cy.get(byTestid(shopTestid.wallet)).should("contain.text", "Jlore");
+  cy.get(byTestid(packTestid.open("Core"))).should("exist");
+  cy.get(byTestid(shopTestid.panel)).should("exist");
+}
+
+/** The Cosmetics tab has read: the cosmetic packs panel and its unopened count. */
+function waitForCosmetics(): void {
+  openCategory(SHOP_CATEGORY_COSMETICS);
   cy.get(byTestid(shopTestid.packsPanel)).should("exist");
+  cy.get(byTestid(shopTestid.unopened)).should("exist");
+}
+
+/** The Tokens tab has read: the token bars. */
+function waitForTokens(): void {
+  openCategory(SHOP_CATEGORY_TOKENS);
   cy.get(byTestid(shopTestid.cardBar)).should("exist");
 }
 
@@ -97,8 +137,13 @@ describe("R1580000 the Shop fits one screen", () => {
       serveFixtures();
       cy.mount(<ShopRoute token="token-1" />);
 
-      waitForPanels();
+      waitForFeatured();
+      waitForPacks();
+      waitForCosmetics();
+      waitForTokens();
+      openCategory(SHOP_CATEGORY_PACKS);
       cy.get(byTestid(shopTestid.body)).should("have.css", "overflow-y", "auto");
+      cy.get(byTestid(shopTestid.body)).should("have.css", "overflow-x", "hidden");
       expectNoHorizontalOverflow(viewport);
       expectNoPageScroll(viewport);
     });
@@ -108,6 +153,7 @@ describe("R1580000 the Shop fits one screen", () => {
       serveFixtures();
       cy.mount(<ShopRoute token="token-1" />);
 
+      waitForPacks();
       cy.get(byTestid(packTestid.open("Core"))).click();
       cy.window({ log: false }).then((win) => {
         cy.get(byTestid(packTestid.scene)).should(($scene) => {
@@ -133,7 +179,7 @@ describe("#1999 a cosmetic pack opening on a phone", () => {
       serveFixtures();
       cy.mount(<ShopRoute token="token-1" />);
 
-      waitForPanels();
+      waitForCosmetics();
       cy.get(byTestid(shopTestid.open)).click();
       cy.get(byTestid(shopTestid.reveal)).should("exist");
       cy.get(byTestid(shopTestid.openingBars)).should(($hud) => {

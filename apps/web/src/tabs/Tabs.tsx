@@ -27,6 +27,8 @@ export type TabsProps<T extends string = string> = {
   tabClassName?: string;
   panelsClassName?: string;
   panelsRef?: { current: HTMLDivElement | null } | ((instance: HTMLDivElement | null) => void) | null;
+  /** The panels wrapper's test id; passing it draws the wrapper even without a class or ref. */
+  panelsTestId?: string;
   keepMounted?: boolean;
   panelAs?: "div" | "section";
 };
@@ -43,6 +45,7 @@ export function Tabs<T extends string = string>({
   tabClassName,
   panelsClassName,
   panelsRef,
+  panelsTestId,
   keepMounted = false,
   panelAs = "div",
 }: TabsProps<T>): ReactNode {
@@ -146,8 +149,8 @@ export function Tabs<T extends string = string>({
         })}
       </div>
       {panelsContent !== null &&
-        (panelsClassName !== undefined || panelsRef !== undefined ? (
-          <div className={panelsClassName} ref={panelsRef}>
+        (panelsClassName !== undefined || panelsRef !== undefined || panelsTestId !== undefined ? (
+          <div className={panelsClassName} ref={panelsRef} data-testid={panelsTestId}>
             {panelsContent}
           </div>
         ) : (
