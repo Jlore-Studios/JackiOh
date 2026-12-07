@@ -1,7 +1,7 @@
 //! Web Push for the daily games' "your move" (SPEC §9.13, #3727): one message, encrypted for one
 //! browser's subscription as RFC 8291 says (`aes128gcm`, RFC 8188), signed for its push service as RFC
-//! 8292's VAPID says, and posted. A push service answering 404 or 410, or 403 (what it answers every
-//! subscription made under another VAPID key pair, as after the keys change, #3844), says the
+//! 8292's VAPID says, and posted. A push service answering 404, 410 or 403 (what it answers every
+//! subscription made under another VAPID key pair, as after the keys change, #3844) says the
 //! subscription can no longer be delivered to, and the caller deletes it.
 //!
 //! The keys are the server's VAPID pair, raw base64url as the browser's `applicationServerKey` wants
@@ -20,27 +20,18 @@ use crate::config::{
     PUSH_SERVICE_HOSTS, PUSH_TIMEOUT_MS, PUSH_TTL_SECONDS, VAPID_SUBJECT, VAPID_TOKEN_SECONDS,
 };
 
-/// RFC 8188 §2: the record size this server writes, the one RFC 8291 §4 recommends. A "your move"
-/// message fits one record.
+/// RFC 8188 §2: the record size this server writes (RFC 8291 §4); a "your move" message fits one.
 const RECORD_SIZE: u32 = 4096;
-/// RFC 8188 §2.1: the salt's length.
+// RFC 8188 §2.1 salt, RFC 8291 §3.2 auth secret, SEC 1 §2.3.3 point, RFC 8188 §2.2 key and §2.3 nonce.
 const SALT_LEN: usize = 16;
-/// RFC 8291 §3.2: the authentication secret's length.
 const AUTH_LEN: usize = 16;
-/// An uncompressed P-256 point (SEC 1 §2.3.3): a browser's `p256dh` and the sender's key id.
 const POINT_LEN: usize = 65;
-/// RFC 8188 §2.2: the content-encryption key's length (AES-128).
 const KEY_LEN: usize = 16;
-/// RFC 8188 §2.3: the nonce's length.
 const NONCE_LEN: usize = 12;
-/// RFC 8291 §3.4's PRK and IKM, an HKDF-SHA256 output's length.
 const IKM_LEN: usize = 32;
-/// RFC 8188 §2: the padding delimiter of the last record.
 const LAST_RECORD: u8 = 0x02;
-/// AES-GCM's tag (RFC 8188 §2).
 const TAG_LEN: usize = 16;
 
-/// The server's VAPID key pair (RFC 8292).
 pub struct PushKeys {
     signer: signature::EcdsaKeyPair,
     public_key: String,
@@ -55,7 +46,6 @@ impl std::fmt::Debug for PushKeys {
 }
 
 impl PushKeys {
-    /// The pair from its raw base64url halves, or why they are no pair.
     pub fn from_base64url(private_key: &str, public_key: &str) -> Result<PushKeys, String> {
         let private = URL_SAFE_NO_PAD
             .decode(private_key.trim())
@@ -76,22 +66,17 @@ impl PushKeys {
         })
     }
 
-    /// The public key, base64url, as the browser subscribes with it.
     pub fn public_key(&self) -> &str {
         &self.public_key
     }
 }
 
-/// One browser's subscription, as `PushSubscription.toJSON()` gives it.
 pub struct Subscription<'a> {
     pub endpoint: &'a str,
-    /// The browser's P-256 public key, base64url.
     pub p256dh: &'a str,
-    /// The browser's authentication secret, base64url.
     pub auth: &'a str,
 }
 
-/// HKDF's output length, as ring asks for it.
 struct Len(usize);
 
 impl hkdf::KeyType for Len {
@@ -108,8 +93,7 @@ fn expand(prk: &hkdf::Prk, info: &[&[u8]], len: usize) -> Result<Vec<u8>, String
     Ok(out)
 }
 
-/// RFC 8291 §3.3 and §3.4: the content-encryption key and the nonce, from the ECDH secret, the
-/// browser's authentication secret and both public keys, and the salt.
+/// RFC 8291 §3.3 and §3.4: the content-encryption key and the nonce.
 fn derive(
     ecdh_secret: &[u8],
     auth: &[u8],
@@ -129,7 +113,6 @@ fn derive(
     Ok((key, iv))
 }
 
-/// RFC 8188 §2: `plaintext` sealed as the one, last record, under `key` and `nonce`.
 fn seal(key: &[u8; KEY_LEN], nonce: [u8; NONCE_LEN], plaintext: &[u8]) -> Result<Vec<u8>, String> {
     let unbound =
         aead::UnboundKey::new(&aead::AES_128_GCM, key).map_err(|_| "AES-128-GCM refused its key")?;
@@ -145,8 +128,8 @@ fn seal(key: &[u8; KEY_LEN], nonce: [u8; NONCE_LEN], plaintext: &[u8]) -> Result
     Ok(record)
 }
 
-/// RFC 8188 §2.1's header: the salt, the record size, the key id's length and the key id, the
-/// sender's public key (RFC 8291 §4).
+/// RFC 8188 §2.1's header: the salt, the record size, the key id's length and the key id (the sender's
+/// public key, RFC 8291 §4).
 fn header(salt: &[u8], as_public: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(SALT_LEN + 4 + 1 + POINT_LEN);
     out.extend_from_slice(salt);
@@ -157,7 +140,7 @@ fn header(salt: &[u8], as_public: &[u8]) -> Vec<u8> {
 }
 
 /// RFC 8291: `plaintext` encrypted for `subscription` under a fresh ECDH key pair and salt, as the
-/// `aes128gcm` body a push service takes: the header, then the one record.
+/// `aes128gcm` body a push service takes.
 pub fn encrypt(subscription: &Subscription, plaintext: &[u8]) -> Result<Vec<u8>, String> {
     let ua_public = URL_SAFE_NO_PAD
         .decode(subscription.p256dh)
@@ -192,9 +175,9 @@ pub fn encrypt(subscription: &Subscription, plaintext: &[u8]) -> Result<Vec<u8>,
 }
 
 /// §9.8: whether `endpoint` is at a browser's push service: an https URL on the default port, with no
-/// user name or password, whose host is one of `PUSH_SERVICE_HOSTS` or a subdomain of one. Nothing
-/// else is kept as a subscription, so a player cannot aim the server's pushes at an address, a local
-/// or private host or a name of their own (#3762's review).
+/// user name or password, whose host is one of `PUSH_SERVICE_HOSTS` or a subdomain of one. Nothing else
+/// is kept as a subscription, so a player cannot aim the server's pushes at an address, a local or
+/// private host or a name of their own (#3762's review).
 pub fn is_push_service(endpoint: &str) -> bool {
     let Ok(url) = reqwest::Url::parse(endpoint) else {
         return false;
@@ -203,7 +186,6 @@ pub fn is_push_service(endpoint: &str) -> bool {
         && url.port().is_none()
         && url.username().is_empty()
         && url.password().is_none();
-    // `domain` is `None` for an IP address; the parser has lowercased a name.
     plain
         && url.domain().is_some_and(|host| {
             PUSH_SERVICE_HOSTS.iter().any(|service| {
@@ -212,7 +194,6 @@ pub fn is_push_service(endpoint: &str) -> bool {
         })
 }
 
-/// The origin (`scheme://host[:port]`) of `endpoint`, VAPID's audience (RFC 8292 §2).
 fn origin_of(endpoint: &str) -> Result<String, String> {
     let url = reqwest::Url::parse(endpoint).map_err(|_| "the push endpoint is no URL")?;
     let origin = url.origin();
@@ -222,8 +203,8 @@ fn origin_of(endpoint: &str) -> Result<String, String> {
     Ok(origin.ascii_serialization())
 }
 
-/// RFC 8292 §3: the `Authorization` header for a push to `endpoint` at `now_secs`: an ES256 JWT for
-/// the endpoint's origin, good for `VAPID_TOKEN_SECONDS`, and the public key.
+/// RFC 8292 §3: the `Authorization` header for a push to `endpoint` at `now_secs`: an ES256 JWT for the
+/// endpoint's origin, good for `VAPID_TOKEN_SECONDS`, and the public key.
 pub fn vapid_header(keys: &PushKeys, endpoint: &str, now_secs: i64) -> Result<String, String> {
     let header = URL_SAFE_NO_PAD.encode(json!({ "typ": "JWT", "alg": "ES256" }).to_string());
     let claims = URL_SAFE_NO_PAD.encode(
@@ -243,17 +224,15 @@ pub fn vapid_header(keys: &PushKeys, endpoint: &str, now_secs: i64) -> Result<St
     Ok(format!("vapid t={token}, k={}", keys.public_key))
 }
 
-/// What one push came to.
 #[derive(Debug, PartialEq, Eq)]
 pub enum PushOutcome {
     Sent,
-    /// 404, 410 or 403: the subscription is gone (or, with 403, was made under other VAPID keys), and
-    /// its row goes too (§9.13).
+    /// 404, 410 or 403: the subscription is gone (or, with 403, was made under other VAPID keys); its
+    /// row goes too (§9.13).
     Gone,
     Failed(String),
 }
 
-/// Posts `payload` to one subscription.
 pub async fn send(
     client: &reqwest::Client,
     keys: &PushKeys,
@@ -301,9 +280,7 @@ mod tests {
         URL_SAFE_NO_PAD.decode(text).expect("base64url")
     }
 
-    /// A user agent's side of RFC 8291 §3: the header read, the shared secret agreed with its own
-    /// private key and the sender's key id, the same keys derived, the record opened and its
-    /// delimiter taken off.
+    /// A user agent's side of RFC 8291 §3: the shared secret agreed, the keys derived, the record opened.
     fn decrypt(
         body: &[u8],
         ua_private: agreement::EphemeralPrivateKey,
@@ -366,8 +343,8 @@ mod tests {
         assert!(encrypt(&short, message).is_err());
     }
 
-    /// RFC 8291 §5's worked example, from its shared secret on (ring makes no ECDH key from a given
-    /// scalar): the keys derived and the record sealed are the RFC's, byte for byte.
+    /// RFC 8291 §5's worked example, from its shared secret on: the keys derived and the record sealed
+    /// are the RFC's, byte for byte.
     #[test]
     fn webpush_derives_rfc_8291s_example() {
         let ecdh_secret = b64("kyrL1jIIOHEzg3sM2ZWRHDRB62YACZhhSlknJ672kSs");
@@ -391,8 +368,7 @@ mod tests {
         );
     }
 
-    /// A raw P-256 pair, base64url, cut from a PKCS#8 document ring made: its v1 template keeps the
-    /// private scalar at bytes 36..68 and the public point in the last 65.
+    /// A raw P-256 pair, base64url, cut from a PKCS#8 document ring made.
     fn vapid_pair() -> (String, String) {
         let pkcs8 = signature::EcdsaKeyPair::generate_pkcs8(
             &signature::ECDSA_P256_SHA256_FIXED_SIGNING,
@@ -430,7 +406,6 @@ mod tests {
             .verify(format!("{}.{}", parts[0], parts[1]).as_bytes(), &b64(parts[2]))
             .expect("the signature verifies with the public key");
 
-        // Halves of two pairs are no pair.
         let (_, other) = vapid_pair();
         assert!(PushKeys::from_base64url(&private, &other).is_err());
         assert!(vapid_header(&keys, "not a url", now).is_err());

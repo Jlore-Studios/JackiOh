@@ -10,7 +10,6 @@ use serde_json::{Value, json};
 
 use crate::support::test_app::{TEST_CATALOG_VERSION, test_app};
 
-/// One transaction around one store call: begin, call, commit.
 macro_rules! once {
     ($db:expr, $sub:expr, |$tx:ident| $call:expr) => {
         async {
@@ -35,7 +34,6 @@ fn args(values: &[&str]) -> Vec<String> {
     values.iter().map(|value| value.to_string()).collect()
 }
 
-/// `toBeCloseTo(expected, 9)`: within half of 1e-9.
 fn assert_close(actual: f64, expected: f64) {
     assert!(
         (actual - expected).abs() < 0.5e-9,
@@ -43,8 +41,8 @@ fn assert_close(actual: f64, expected: f64) {
     );
 }
 
-/// R609: `v<major>.<minor>` of a patch version (`jackioh-shared`'s `ranked/season.rs` `season_id_of`, copied so the
-/// expectation is computed here rather than by the code under test).
+/// R609: `v<major>.<minor>` of a patch version (`jackioh-shared`'s `ranked/season.rs` `season_id_of`,
+/// copied so the expectation is not computed by the code under test).
 fn season_id_of(patch_version: &str) -> String {
     let rest = patch_version
         .strip_prefix('v')
@@ -66,11 +64,9 @@ fn player(profile_id: &str) -> Value {
     json!({ "kind": "player", "profileId": profile_id })
 }
 
-/// The two rated profiles.
 const A: &str = "profile-a";
 const B: &str = "profile-b";
 
-/// Active profile written straight into tables.
 async fn seed_profile(db: &Db, input: Value) {
     let Db::Fake(data) = db else {
         panic!("the test app's store is the fake")
@@ -92,7 +88,6 @@ async fn season_ids(db: &Db) -> Vec<String> {
         .collect()
 }
 
-/// One rated game between the two profiles: what `ratedPlayers` (and so the reset) reads.
 async fn rate(app: &std::sync::Arc<jackioh_server::app::App>, at: i64) {
     let input = json!({
         "id": format!("m-{at}"),
@@ -110,7 +105,6 @@ async fn rate(app: &std::sync::Arc<jackioh_server::app::App>, at: i64) {
     tx.commit().await.expect("commit");
 }
 
-/// Two rated players and their season — the state a mid-version bump finds.
 async fn rated_pair(app: &std::sync::Arc<jackioh_server::app::App>) {
     seed_profile(
         &app.db,
@@ -127,7 +121,7 @@ fn deps(patch_version: &str) -> SeasonDeps {
     }
 }
 
-/// Next season build version: one minor past compiled-in catalog version (SURFACE §11.3).
+/// The season one minor past the compiled-in catalog version (SURFACE §11.3).
 fn next_patch() -> String {
     let current = season_id_of(TEST_CATALOG_VERSION);
     let (major, minor) = current
@@ -138,7 +132,6 @@ fn next_patch() -> String {
     format!("v{major}.{}.0", minor + 1)
 }
 
-/// `next_patch`'s season.
 fn next_season() -> String {
     season_id_of(&next_patch())
 }
@@ -189,7 +182,7 @@ mod r609_start_season {
             vec![season_id_of(TEST_CATALOG_VERSION), next_season()]
         );
 
-        // And it is idempotent: the season the server boot would open is already there.
+        // Idempotent: the season the server boot would open is already there.
         let again = js(&start_season(
             &app.db,
             &deps(&next_patch()),
@@ -240,7 +233,6 @@ mod r609_start_season {
         assert_eq!(b_after["rating"], b["rating"]);
         assert_eq!(b_after["ratingDeviation"], b["ratingDeviation"]);
 
-        // A real run right after does exactly what the dry run reported.
         let applied = js(&start_season(
             &app.db,
             &deps(&next_patch()),

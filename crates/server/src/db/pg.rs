@@ -1,18 +1,16 @@
 //! The production store (SPEC §9.2's `API functions -> Postgres` edge) over `crates/server/migrations`, with
-//! sqlx (SURFACE §11.1, §11.2): one free async fn per store method, named `<substore>_<method>` (the root
-//! `redeem` and `purge_expired` keep their names), taking the open transaction `Tx::Pg` holds. The SQL goes
-//! through `sqlx::query` with binds, never the `query!` macros (they need a live database at build time).
+//! sqlx (SURFACE §11.1, §11.2): one async fn per store method, `<substore>_<method>`, on the transaction
+//! `Tx::Pg` holds. SQL goes through `sqlx::query` with binds, never `query!` (it needs a database to build).
 //!
-//! 1. Call the `app.*` functions, do not re-derive them: SPEC §9.4/§9.5's "one transaction", "one atomic
-//!    statement" and "append-only" live inside SECURITY DEFINER functions, so a method here is one call to
-//!    one where the port's shape admits it, and says why when it is not.
+//! 1. Call the `app.*` functions, never re-derive them: SPEC §9.4/§9.5's "one transaction", "one atomic
+//!    statement" and "append-only" live inside SECURITY DEFINER functions, so a method is one call to one
+//!    where the port's shape admits it, and says why when it is not.
 //! 2. The server is `service_role`, never the owner: every transaction switches to it and stamps
-//!    `request.jwt.claim.sub` (the GUC `auth.uid()` reads) with the call's profile. `SET LOCAL` is a no-op
-//!    outside a transaction, so every method stamps its subject inside the one `begin` opened (`run_as`),
-//!    which sends the stamp only when the subject differs from the one the transaction holds (#3208);
-//!    `SESSION_SQL` and `begin_statement` alone set either GUC (`tests/store/postgres.rs`).
-//! 3. `src/db/fake.rs` is the behavioral specification: `tests/store/contract.rs` runs the invariants against
-//!    both stores; where they cannot agree the divergence is listed in `KNOWN DIVERGENCES` at the bottom.
+//!    `request.jwt.claim.sub` (what `auth.uid()` reads) with the call's profile inside the `begin` (`SET
+//!    LOCAL` is a no-op outside one; `run_as`), only when the subject changes. `SESSION_SQL` and
+//!    `begin_statement` alone set either GUC (`tests/store/postgres.rs`).
+//! 3. `src/db/fake.rs` is the behavioral specification (`tests/store/contract.rs` runs both stores);
+//!    `KNOWN DIVERGENCES` at the bottom lists where they cannot agree.
 
 use std::ops::{Deref, DerefMut};
 use std::time::Duration;
@@ -68,13 +66,11 @@ use crate::ranked::ladder::{Ladder, SeasonRank};
 use crate::ranked::season::{ResetChange, ResetPlayer};
 use crate::username::{render_username, username_key};
 
-/// One open transaction, and the subject its last session statement stamped (#3208): `""` for nobody, and
-/// `None` until one has run. `run_as` reads it to skip a stamp that would change nothing. The memo lives
-/// exactly one transaction, because `SET LOCAL` ends at commit or rollback, and it is true only while
-/// nothing but `begin` and `run_as` sets either GUC: no method may run a `set_config` or `SET` of its own,
-/// and a method that rolls back to a savepoint (which undoes a `SET LOCAL` made after it) must stamp its
-/// subject before it takes one, as `tickets_claim_pair` does. A store method reaches the connection with
-/// `&mut **t`, as it did when this was sqlx's `Transaction` itself.
+/// One open transaction and the subject its last session statement stamped (`""` nobody, `None` before
+/// any); `run_as` skips a stamp that changes nothing. The memo lives one transaction (`SET LOCAL` ends with
+/// it) and holds only while `begin` and `run_as` alone set either GUC; a method that rolls back to a
+/// savepoint (undoing a later `SET LOCAL`) stamps its subject first, as `tickets_claim_pair` does. A method
+/// reaches the connection with `&mut **t`.
 pub struct PgTx<'a> {
     tx: Transaction<'a, Postgres>,
     stamped: Option<String>,
@@ -95,9 +91,8 @@ impl DerefMut for PgTx<'_> {
 }
 
 /// The endings that always have a winner (`GameOverReason`; `won-by-effect` R1412, `voted-out` R1843000,
-/// `fled-decisive` R1843002). The others are draws, but `alt-win` is either (two players holding an
-/// alternative win draw, R850) and `fled` is the winner's win and the other's draw, or both draw when two
-/// fled (R1843004).
+/// `fled-decisive` R1843002). The rest draw, but `alt-win` is either (two alternative wins draw, R850) and
+/// `fled` is the winner's win and the other's draw, or both draw when both fled (R1843004).
 const DECISIVE_REASONS: &[&str] = &[
     "hero-death",
     "concede",
@@ -115,8 +110,8 @@ fn loser_draws_reasons() -> Vec<String> {
         .collect()
 }
 
-/// Migration 0001 §8's `service_role`: the only role granted EXECUTE on the `app.*` functions, so a call this
-/// file gets wrong fails with `insufficient_privilege` instead of succeeding as the table's owner.
+/// Migration 0001 §8's `service_role`, the only role granted EXECUTE on `app.*`: a call this file gets
+/// wrong fails with `insufficient_privilege` instead of succeeding as the table's owner.
 const ACTING_ROLE: &str = "service_role";
 
 const UNIQUE_VIOLATION: &str = "23505";
@@ -133,10 +128,10 @@ fn is_results_key_conflict(error: &sqlx::Error) -> bool {
     }
 }
 
-/// One statement, two `SET LOCAL`s: `set_config(name, value, true)` takes parameters, so the profile id is
-/// bound rather than interpolated. `service_role` carries BYPASSRLS, so the subject changes no result today;
-/// it is set so a future policy, trigger or SECURITY INVOKER helper consulting `auth.uid()`
-/// (`tests/sql/00_supabase_stub.sql` stands it up for a plain Postgres) sees the profile the call is about.
+/// One statement, two `SET LOCAL`s; `set_config(name, value, true)` binds the profile id, never
+/// interpolates it. `service_role` has BYPASSRLS, so the subject changes no result today; it is set so a
+/// future policy, trigger or SECURITY INVOKER helper reading `auth.uid()` (`tests/sql/00_supabase_stub.sql`)
+/// sees the call's profile.
 const SESSION_SQL: &str =
     "select set_config('role', $1, true), set_config('request.jwt.claim.sub', $2, true)";
 
@@ -144,11 +139,9 @@ fn db_error(error: sqlx::Error) -> StoreError {
     StoreError::Db(error)
 }
 
-// Value conversions. The port speaks epoch milliseconds and plain JSON; Postgres speaks
-// timestamptz, jsonb, uuid and int8.
+// Value conversions: the port's epoch ms and JSON, Postgres's timestamptz, jsonb, uuid and int8.
 
-/// `timestamptz` -> epoch ms, the microseconds dropped. The co-op and economy stores read theirs with
-/// it too (`duos::store`, `economy::store`).
+/// `timestamptz` -> epoch ms, the microseconds dropped; `duos::store` and `economy::store` use it too.
 pub(crate) fn ms_of(value: OffsetDateTime) -> i64 {
     (value.unix_timestamp_nanos() / NANOS_PER_MS) as i64
 }
@@ -163,7 +156,7 @@ macro_rules! ts {
     };
 }
 
-/// `ts!` for a nullable epoch-ms parameter. A macro is defined before its first use, hence here.
+/// `ts!` for a nullable epoch-ms parameter.
 macro_rules! nullable_ts {
     ($param:literal) => {
         concat!(
@@ -184,7 +177,7 @@ fn int_of(value: &str) -> Result<i64, StoreError> {
         .map_err(|_| StoreError::from(format!("expected an integer, got {}", stringify(&value))))
 }
 
-/// JS's `typeof`, for the messages `text_of` and friends write: what a JSON value would have been.
+/// JS's `typeof` of a JSON value, for the messages `text_of` and friends write.
 fn type_of(value: Option<&Value>) -> &'static str {
     match value {
         None => "undefined",
@@ -209,10 +202,10 @@ fn card_list_of(value: &Value) -> Result<Vec<String>, StoreError> {
     entries.iter().map(|entry| text_of(Some(entry))).collect()
 }
 
-/// A frozen trio (R259) as `tickets.frozen_trio`, `matches.room_trio` and the series state hold it. Migration
-/// 0008 guarantees three decks on the two columns; the rest is checked just far enough to fail here, by name.
+/// A frozen trio (R259) as `tickets.frozen_trio`, `matches.room_trio` and series state hold it; 0008 ensures
+/// three decks, the rest checked only far enough to fail here, by name.
 fn frozen_trio_of(value: &Value) -> Result<FrozenTrio, StoreError> {
-    // An array passes this check and fails the next, at its missing `decks`.
+    // An array fails the next check, at its missing `decks`.
     if !(value.is_object() || value.is_array()) {
         return Err(StoreError::from("expected a frozen trio object"));
     }
@@ -255,9 +248,8 @@ fn frozen_trio_of(value: &Value) -> Result<FrozenTrio, StoreError> {
     }
 }
 
-/// R924000: a stored lean (`tickets.lean_set`, `matches.room_lean_set`): `null` is none, the column's check
-/// holds the rest to "newest" and the sets' names. A set that no longer ships is an error, never another
-/// lean.
+/// R924000: a stored lean (`tickets.lean_set`, `matches.room_lean_set`), `null` none, the rest "newest" or a
+/// set name (the check). A set no longer shipped is an error, never another lean.
 fn lean_or_none(value: Option<&str>) -> Result<Option<LeanPick>, StoreError> {
     value
         .map(|text| {
@@ -266,8 +258,7 @@ fn lean_or_none(value: Option<&str>) -> Result<Option<LeanPick>, StoreError> {
         .transpose()
 }
 
-/// R1834002: a frozen deck's slots (`tickets.deck_cosmetics`, `matches.room_deck_cosmetics`):
-/// `null` is none, and the columns' checks hold the rest to an object.
+/// R1834002: a frozen deck's slots (`tickets.deck_cosmetics`, `matches.room_deck_cosmetics`), `null` none.
 fn deck_slots_or_none(value: Option<Value>) -> Result<Option<DeckSlots>, StoreError> {
     value
         .filter(|value| !value.is_null())
@@ -289,8 +280,7 @@ fn loadouts_or_none(value: Option<Value>) -> Result<Option<(Loadout, Loadout)>, 
         .transpose()
 }
 
-/// R3049000: `matches.win_rates`, the game's kept win-rate snapshot, or `null` on a match handed none
-/// and on one from before 0085.
+/// R3049000: `matches.win_rates`, the game's kept win-rate snapshot, or `null` (none, or before 0085).
 fn win_rates_or_none(value: Option<Value>) -> Result<Option<WinRateTable>, StoreError> {
     value
         .filter(|value| !value.is_null())
@@ -323,8 +313,7 @@ fn queue_mode_of(value: &str) -> Result<QueueMode, StoreError> {
 
 const STAKES: &[i16] = &[1, 2];
 
-/// `matches.stake` carries `check (stake is null or stake in (1, 2))` (migration 0023, R672). Read
-/// into whatever `MatchRow.stake` holds, through its serde form.
+/// `matches.stake`'s check, `stake is null or stake in (1, 2)` (0023, R672), read via `MatchRow.stake`.
 fn stake_of<T: DeserializeOwned>(value: i16) -> Result<T, StoreError> {
     if STAKES.contains(&value) {
         return from_json(json!(value));
@@ -391,8 +380,7 @@ fn int_or_null<T: Serialize + ?Sized>(value: &T) -> Result<Option<i64>, StoreErr
     }
 }
 
-// Reading a row. sqlx decodes by the column's own type, strictly: a uuid column is a `Uuid`, an
-// int4 an `i32`, an int8 an `i64`.
+// Reading a row: sqlx decodes strictly by the column's type (uuid `Uuid`, int4 `i32`, int8 `i64`).
 
 fn get<'r, T>(row: &'r PgRow, column: &str) -> Result<T, StoreError>
 where
@@ -401,8 +389,7 @@ where
     row.try_get(column).map_err(db_error)
 }
 
-/// A `uuid` column as the text the port carries (lower case, hyphenated: Postgres's own text form).
-/// The co-op store reads its ids with it and the next one too (`duos::store`).
+/// A `uuid` column as the port's text (Postgres's lower-case hyphenated form); `duos::store` uses it too.
 pub(crate) fn uuid_text(row: &PgRow, column: &str) -> Result<String, StoreError> {
     Ok(get::<Uuid>(row, column)?.to_string())
 }
@@ -411,21 +398,16 @@ pub(crate) fn uuid_text_or_null(row: &PgRow, column: &str) -> Result<Option<Stri
     Ok(get::<Option<Uuid>>(row, column)?.map(|id| id.to_string()))
 }
 
-/// A jsonb column read straight into a port type, so an object keeps the key order Postgres printed
-/// it in; `serde_json::Value` would sort the keys.
+/// A jsonb column straight into a port type, keeping Postgres's key order (`Value` sorts keys).
 fn json_col<T: DeserializeOwned>(row: &PgRow, column: &str) -> Result<T, StoreError> {
     Ok(get::<Json<T>>(row, column)?.0)
 }
 
 // Sessions: one transaction per call, the role switched inside it
 
-/// `Db::begin`'s Postgres half. Every statement between `begin` and `commit` lands on the one connection the
-/// transaction holds, which is what makes SPEC §9.4's "Redemption is one server-side transaction" and R263's
-/// one-transaction result, series record and rating move true. A failed statement aborts the transaction, so
-/// a caller that catches a store error and goes on (`api/queue.rs`, `api/results.rs`) begins a fresh `Tx`.
-///
-/// #3208: `BEGIN` and the session statement go in one round trip (`begin_statement`) when the subject is
-/// nobody or a uuid, which every profile id is; any other subject is bound, in a second one (`run_as`).
+/// `Db::begin`'s Postgres half. Every statement until `commit` lands on the transaction's one connection,
+/// so SPEC §9.4's redemption and R263's result, series record and rating move are each one transaction. A
+/// failed statement aborts it, so a caller that catches a store error and goes on begins a fresh `Tx`.
 pub async fn begin(pool: &PgPool, claim_sub: Option<&str>) -> Result<PgTx<'static>, StoreError> {
     let subject = claim_sub.unwrap_or("");
     if let Some(statement) = begin_statement(subject) {
@@ -444,16 +426,14 @@ pub async fn begin(pool: &PgPool, claim_sub: Option<&str>) -> Result<PgTx<'stati
     Ok(t)
 }
 
-/// `begin`'s one simple query: `SESSION_SQL`'s two `SET LOCAL`s with their values written into the text,
-/// then `BEGIN`. The subject is written verbatim, so only `""` (nobody) or a uuid may be: every form
-/// `Uuid::parse_str` accepts is hex digits, hyphens, braces and `urn:uuid:`, never a quote or a backslash.
-/// `None` for anything else, which `begin` binds instead.
+/// `begin`'s one simple query: `SESSION_SQL`'s two `SET LOCAL`s, values in the text, then `BEGIN`. The
+/// subject is written verbatim, so only `""` or a uuid may be (`Uuid::parse_str` accepts hex, hyphens,
+/// braces and `urn:uuid:`, never a quote or backslash); `None` for anything else, which `begin` binds.
 ///
-/// The `select` comes first so that its failure leaves nothing open. It runs in the message's implicit
-/// transaction, which the `BEGIN` after it turns into the transaction block it stays part of, its settings
-/// with it (the protocol's "Multiple Statements in a Simple Query"); if it fails, the implicit transaction
-/// rolls back and `BEGIN` never runs. The other order would leave a failed block open on the connection,
-/// which sqlx does not roll back (it counts no transaction yet) and would hand to the next request.
+/// The `select` first, so its failure leaves nothing open: it runs in the message's implicit transaction,
+/// which the `BEGIN` turns into the block, settings included ("Multiple Statements in a Simple Query"); on
+/// failure that rolls back and `BEGIN` never runs. The other order would leave a failed block open, which
+/// sqlx would not roll back and would hand to the next request.
 fn begin_statement(subject: &str) -> Option<String> {
     if !(subject.is_empty() || is_uuid(subject)) {
         return None;
@@ -468,12 +448,10 @@ pub async fn commit(t: PgTx<'_>) -> Result<(), StoreError> {
     t.tx.commit().await.map_err(db_error)
 }
 
-/// Stamps the subject inside an open transaction (the role stays `service_role` until commit): the
-/// profile the call is about, or `None` for a call about nobody. The method's later statements commit or
-/// roll back with it, which `matches_create` (read-lock, then write) and `tickets_claim_pair` (claim, then
-/// link) need to be safe, and a mid-method error leaves nothing behind. The co-op and economy stores'
-/// methods stamp theirs with it too (`duos::store`, `economy::store`). #3208: a subject the transaction
-/// already holds is not sent again (`PgTx`).
+/// Stamps the subject (the call's profile, `None` for nobody) inside an open transaction, the role staying
+/// `service_role` until commit. Later statements commit or roll back with it, which `matches_create` (lock,
+/// then write) and `tickets_claim_pair` (claim, then link) need, and a mid-method error leaves nothing. An
+/// unchanged subject is not sent again (`PgTx`); `duos::store` and `economy::store` stamp with it too.
 pub(crate) async fn run_as(t: &mut PgTx<'_>, subject: Option<&str>) -> Result<(), StoreError> {
     let subject = subject.unwrap_or("");
     if t.stamped.as_deref() == Some(subject) {
@@ -562,8 +540,7 @@ fn to_profile(row: ProfileRow) -> Result<Profile, StoreError> {
     let kind: ProfileKind = from_literal(&row.kind)?;
     Ok(Profile {
         kind,
-        // Migration 0001 keys `profiles.id` 1:1 to `auth.users(id)` (SPEC §9.4): the profile id is the user
-        // id.
+        // 0001 keys `profiles.id` 1:1 to `auth.users(id)` (SPEC §9.4): profile id is user id.
         user_id: row.id.clone(),
         id: row.id,
         email: row.email.unwrap_or_default(),
@@ -576,7 +553,7 @@ fn to_profile(row: ProfileRow) -> Result<Profile, StoreError> {
         rating: row.rating,
         rating_deviation: row.rating_deviation,
         rating_volatility: row.rating_volatility,
-        // R2778000: the All Random ladder's triple, since migration 0076.
+        // R2778000: the All Random ladder's triple (migration 0076).
         random_rating: row.random_rating,
         random_rating_deviation: row.random_rating_deviation,
         random_rating_volatility: row.random_rating_volatility,
@@ -659,8 +636,8 @@ macro_rules! match_columns {
     };
 }
 
-/// R417: a stored board (`last_boards.board`, `matches.p*_last_board`), as migration 0017's CHECK
-/// admits it. Each entry is taken field by field and unchecked.
+/// R417: a stored board (`last_boards.board`, `matches.p*_last_board`) as 0017's CHECK admits it, each
+/// entry taken field by field, unchecked.
 fn last_board_of(value: &Value) -> Result<Vec<LastBoardEntry>, StoreError> {
     let Some(entries) = value.as_array() else {
         return Err(StoreError::from(format!(
@@ -681,8 +658,7 @@ fn last_board_of(value: &Value) -> Result<Vec<LastBoardEntry>, StoreError> {
         .collect())
 }
 
-/// R642: absent when neither seat carried a portrait; both then read as `vanilla`. The one reading of
-/// the two columns, shared by `to_match` and `matches_portraits` (#4510).
+/// R642: absent when neither seat carried a portrait (both `vanilla`); the one reading of the two columns.
 fn portraits_of(p1: Option<&str>, p2: Option<&str>) -> Option<(PortraitId, PortraitId)> {
     if p1.is_some() || p2.is_some() {
         Some((portrait_or_default(p1), portrait_or_default(p2)))
@@ -706,7 +682,7 @@ fn to_match(row: MatchDbRow) -> Result<MatchRow, StoreError> {
     Ok(MatchRow {
         id: row.id,
         seed: row.seed,
-        // See KNOWN DIVERGENCES (deleted accounts): a deleted seat, either one, reads back as an empty id.
+        // KNOWN DIVERGENCES (deleted accounts): a deleted seat, either one, reads back as an empty id.
         players: (
             row.p1_profile_id.unwrap_or_default(),
             row.p2_profile_id.unwrap_or_default(),
@@ -719,7 +695,7 @@ fn to_match(row: MatchDbRow) -> Result<MatchRow, StoreError> {
         clocks: MatchClocks {
             turn_deadline: ms_or_null(row.turn_deadline_at),
             prompt_deadline: ms_or_null(row.prompt_deadline_at),
-            // See KNOWN DIVERGENCES (clocks): these two columns carry the per-player grace DEADLINE.
+            // KNOWN DIVERGENCES (clocks): these two columns carry the per-player grace DEADLINE.
             grace_deadline: from_json(json!({
                 "p1": ms_or_null(row.p1_disconnected_at),
                 "p2": ms_or_null(row.p2_disconnected_at),
@@ -740,8 +716,8 @@ fn to_match(row: MatchDbRow) -> Result<MatchRow, StoreError> {
         },
         // R604: absent when false, as `MatchRow` types it; `results.rs` reads a missing flag as unranked.
         ranked: if row.ranked { Some(true) } else { None },
-        // R672: a null mode is "derive it" (`matches_mode_of` reads the row first) and a null stake a normal
-        // game; both stay absent as `MatchRow` types them.
+        // R672: a null mode is "derive it" (`matches_mode_of` reads the row first), a null stake a normal
+        // game; both stay absent.
         mode: row.mode.as_deref().map(queue_mode_of).transpose()?,
         stake: row.stake.map(stake_of).transpose()?,
         portraits,
@@ -751,8 +727,8 @@ fn to_match(row: MatchDbRow) -> Result<MatchRow, StoreError> {
     })
 }
 
-/// The nearer per-player deadline, kept in `grace_deadline_at` so a SQL reader finds the grace deadline where
-/// migration 0004 says it is (KNOWN DIVERGENCES, clocks).
+/// The nearer per-player deadline, in `grace_deadline_at`, where 0004 puts the grace deadline for a SQL
+/// reader (KNOWN DIVERGENCES, clocks).
 fn nearest_grace(clocks: &MatchClocks) -> Option<i64> {
     [clocks.grace_deadline.p1, clocks.grace_deadline.p2]
         .into_iter()
@@ -825,7 +801,7 @@ fn to_ticket(row: TicketRow) -> Result<Ticket, StoreError> {
         portrait: Some(row.portrait),
         deck_slots: deck_slots_or_none(row.deck_cosmetics)?,
         trio: trio_or_null(row.frozen_trio.as_ref())?,
-        // R1372, R924000: migration 0036's column (0027's boolean, `true` read as "newest").
+        // R1372, R924000: migration 0036's column.
         lean: lean_or_none(row.lean_set.as_deref())?,
         catalog_version: row.catalog_version,
         enqueued_at: ms_of(row.enqueued_at),
@@ -875,8 +851,7 @@ fn to_result(row: ResultDbRow) -> Result<ResultRow, StoreError> {
             row.p2_profile_id.unwrap_or_default(),
         ),
         winner_profile_id: row.winner_profile_id,
-        // `results_reason_check` (0004) pins this column to the engine's `GameOverReason` strings, so the
-        // parse restates a database constraint.
+        // `results_reason_check` (0004) pins the column to `GameOverReason`'s strings.
         reason: from_literal(&row.reason)?,
         turns: i64::from(row.turns),
         ended_at: ms_of(row.ended_at),
@@ -929,7 +904,7 @@ macro_rules! room_columns {
 }
 
 fn to_room(row: RoomRow) -> Result<Room, StoreError> {
-    // A room's match id IS the row id, and it is only meaningful once a guest has claimed it.
+    // A room's match id IS the row id, meaningful only once a guest has claimed it.
     let match_id = if row.p2_profile_id.is_none() {
         None
     } else {
@@ -1001,7 +976,7 @@ fn to_deck(row: DeckRow) -> Result<SavedDeck, StoreError> {
         id: row.id,
         profile_id: row.profile_id,
         name: row.name,
-        // A jsonb array keeps the order it was written in, so this is the player's order (R250).
+        // A jsonb array keeps its written order: the player's (R250).
         cards: card_list_of(&row.cards)?,
         // R641: `null` is the default, `vanilla`.
         portrait: row.portrait,
@@ -1015,7 +990,7 @@ fn to_deck(row: DeckRow) -> Result<SavedDeck, StoreError> {
     })
 }
 
-/// R2100000: a deck version's columns (migration 0066), as `deck_version_of` reads them.
+/// R2100000: a deck version's columns (0066), as `deck_version_of` reads them.
 macro_rules! deck_version_columns {
     () => {
         "id, profile_id, deck_id, name, cards, saved_at"
@@ -1089,8 +1064,7 @@ fn upsert_outcome_of<T: DeserializeOwned>(
     outcome_of(function, "0007", allowed, value)
 }
 
-/// A write function's answer read back as the port's outcome: one of `allowed`, which is exactly
-/// what the function returns in `migration`; anything else is a schema this was not built against.
+/// A write function's answer as one of `allowed`; anything else is a schema this was not built against.
 fn outcome_of<T: DeserializeOwned>(
     function: &str,
     migration: &str,
@@ -1147,7 +1121,7 @@ fn to_tutorial(row: TutorialDbRow) -> TutorialProgressRow {
     }
 }
 
-/// `public.player_settings` (migration 0018, R633): a jsonb object of groups, read in Postgres's print order.
+/// `public.player_settings` (0018, R633): a jsonb object of groups, read in Postgres's print order.
 struct PlayerSettingsDbRow {
     profile_id: String,
     groups: IndexMap<String, PlayerSettingsGroup>,
@@ -1215,9 +1189,8 @@ fn to_player_stats(row: PlayerStatsDbRow) -> PlayerStatsRow {
     }
 }
 
-/// `public.series` (migration 0009) keeps as columns what is queried or constrained, and everything a series
-/// only ever reads back whole in `state`. The players live in the columns alone, so `state.sides` carries
-/// each side minus its `profileId` and the two cannot drift apart.
+/// `public.series` (0009) keeps as columns what is queried or constrained, in `state` what is read back
+/// whole. The players live in the columns alone (`state.sides` omits `profileId`), so the two cannot drift.
 fn series_state_of(row: &SeriesRow) -> Value {
     let side = |s: &SeriesSide| json!({ "trio": s.trio, "wins": s.wins, "pick": s.pick });
     json!({
@@ -1347,8 +1320,7 @@ fn to_series(row: SeriesDbRow) -> Result<SeriesRow, StoreError> {
         updated_at: ms_of(row.updated_at),
         ended_at: ms_or_null(row.ended_at),
         version: i64::from(row.version),
-        // R604: absent when false, as `SeriesRow` types it; `series.rs` reads a missing flag as unranked, so
-        // it never rates.
+        // R604: absent when false, as `SeriesRow` types it; `series.rs` reads it as unranked.
         ranked: if row.ranked { Some(true) } else { None },
         id: row.id,
     })
@@ -1541,8 +1513,8 @@ macro_rules! rated_game_columns {
     };
 }
 
-/// Advisory lock id for `ranked_lock_seasons`, transaction-scoped. Distinct from migrate.rs's
-/// "jack" id so a deploy and a season open never wait on each other.
+/// `ranked_lock_seasons`' transaction-scoped advisory lock, distinct from migrate.rs's "jack" so a deploy and
+/// a season open never wait on each other.
 const SEASON_LOCK_ID: i64 = 0x7365_6173; // "seas"
 
 fn glicko_of(value: &Value) -> Result<Glicko, StoreError> {
@@ -1647,23 +1619,21 @@ fn to_rated_game(row: RatedGameDbRow) -> Result<RatedGameRow, StoreError> {
             )?,
         ),
         winner_side: from_json(json!(row.winner_side))?,
-        // `rated_games_reason_check` (0022) pins the column to the two reason sets, so the parse restates it.
+        // `rated_games_reason_check` (0022) pins the column to the two reason sets.
         reason: from_literal(&row.reason)?,
         ended_at: ms_of(row.ended_at),
     })
 }
 
-/// Maximum pooled connections when the caller names none; small, since every call is one short transaction.
+/// Maximum pooled connections when the caller names none; small, as every call is a short transaction.
 const POOL_MAX_DEFAULT: u32 = 10;
 
-/// Supabase's Supavisor closes a client idle on its side and the driver learns it only on use, as
-/// `read ETIMEDOUT` on a request that did nothing wrong; recycling an idle connection after 10 s retires it
-/// first. #3208: `heartbeat` pings the warm connections (`POOL_MIN_CONNECTIONS`) every
-/// `POOL_HEARTBEAT_MS`, so they never sit idle this long; only the connections a burst opened past them
-/// are retired by it.
+/// Supavisor closes a client idle on its side, which the driver learns only on use (`read ETIMEDOUT` on an
+/// innocent request); recycling one idle 10 s retires it first. `heartbeat` keeps the warm ones
+/// (`POOL_MIN_CONNECTIONS`) pinged every `POOL_HEARTBEAT_MS`, so this retires only those a burst opened.
 const POOL_IDLE_TIMEOUT_MS: u64 = 10_000;
 
-/// Fail a checkout that cannot get a connection rather than hanging the request forever.
+/// Fail a checkout that cannot get a connection rather than hang the request.
 const POOL_ACQUIRE_TIMEOUT_MS: u64 = 10_000;
 
 #[derive(Clone, Debug)]
@@ -1674,8 +1644,7 @@ pub struct PostgresStoreOptions {
     pub max: Option<u32>,
 }
 
-/// Exactly the strings `app.redeem_invite_code` returns (migration 0001 §6) — defined by the port,
-/// because both stores answer with them.
+/// Exactly the strings `app.redeem_invite_code` returns (0001 §6), the port's, as both stores answer them.
 const REDEEM_RESULTS: &[&str] = &[
     "ok",
     "not_pending",
@@ -1704,22 +1673,21 @@ const _: () = assert!(POOL_HEARTBEAT_MS < POOL_PING_AFTER_IDLE_MS);
 const _: () = assert!(POOL_PING_AFTER_IDLE_MS < POOL_IDLE_TIMEOUT_MS as i64);
 const _: () = assert!(POOL_MIN_CONNECTIONS <= POOL_MAX_DEFAULT);
 
-/// A count of milliseconds from `config.rs` as a `Duration`, a negative one as none (as `loops.rs` reads
-/// its seconds).
+/// `config.rs` milliseconds as a `Duration`, a negative count as none (as `loops.rs` reads seconds).
 fn millis(ms: i64) -> Duration {
     Duration::from_millis(u64::try_from(ms).unwrap_or(0))
 }
 
-/// #3208: whether a connection that sat idle `idle_for` is pinged before a request gets it. One idle
-/// less than `ping_after_idle` is handed over untested, which saves a round trip on most requests; one
-/// that died that quickly fails its request once, and the idle timeout bounds how stale one can be.
+/// Whether a connection idle `idle_for` is pinged before a request gets it. One idle under
+/// `ping_after_idle` goes untested, saving most requests a round trip; one that died that fast fails one
+/// request, and the idle timeout bounds staleness.
 pub fn ping_due(idle_for: Duration, ping_after_idle: Duration) -> bool {
     idle_for >= ping_after_idle
 }
 
-/// The options of the pool `Db::Pg` holds, at most `max` connections, `POOL_MIN_CONNECTIONS` of them kept
-/// warm (`heartbeat`). sqlx's own checkout ping (`test_before_acquire`) is off: `before_acquire` pings only
-/// a connection idle past `ping_after_idle` (`ping_due`; `POOL_PING_AFTER_IDLE_MS` in production).
+/// The pool `Db::Pg` holds: at most `max` connections, `POOL_MIN_CONNECTIONS` kept warm (`heartbeat`).
+/// sqlx's `test_before_acquire` is off: `before_acquire` pings only a connection idle past
+/// `ping_after_idle` (`ping_due`; `POOL_PING_AFTER_IDLE_MS` in production).
 pub fn pool_options(max: u32, ping_after_idle: Duration) -> PgPoolOptions {
     PgPoolOptions::new()
         .max_connections(max)
@@ -1737,10 +1705,9 @@ pub fn pool_options(max: u32, ping_after_idle: Duration) -> PgPoolOptions {
         })
 }
 
-/// The pool `Db::Pg` holds. The connection string is checked here, not on first use, so a misconfigured
-/// deployment fails at boot naming the variable and end-to-end mode's
-/// `DATABASE_URL=memory://e2e-fixture-store` placeholder can never be mistaken for a database. The pool
-/// connects lazily.
+/// The pool `Db::Pg` holds, connecting lazily. The string is checked here, so a misconfigured deployment
+/// fails at boot naming the variable and E2E mode's `DATABASE_URL=memory://e2e-fixture-store` is never
+/// mistaken for a database.
 pub fn create_postgres_store(options: &PostgresStoreOptions) -> Result<PgPool, StoreError> {
     assert_postgres_url(&options.connection_string)?;
     pool_options(
@@ -1751,10 +1718,9 @@ pub fn create_postgres_store(options: &PostgresStoreOptions) -> Result<PgPool, S
     .map_err(db_error)
 }
 
-/// One beat of `heartbeat`: pings each idle connection of a pool no larger than its warm size, one at a
-/// time, so a request still finds the others idle. A connection whose ping fails or takes longer than a
-/// beat is closed, and sqlx opens another in its place. A pool a burst grew past its warm size is left
-/// alone, so the idle timeout retires the extra connections as before. Answers how many answered.
+/// One `heartbeat` beat: pings each idle connection of a pool no larger than its warm size, one at a time
+/// so requests find the others idle. A ping that fails or outlasts a beat closes its connection (sqlx opens
+/// another). Answers how many answered.
 pub async fn heartbeat_tick(pool: &PgPool) -> usize {
     if pool.size() > pool.options().get_min_connections() {
         return 0;
@@ -1772,9 +1738,8 @@ pub async fn heartbeat_tick(pool: &PgPool) -> usize {
     pinged
 }
 
-/// #3208: keeps the pool's warm connections open while the server is quiet, a beat every
-/// `POOL_HEARTBEAT_MS`, under both the checkout ping's threshold and the idle timeout, so a request after
-/// a quiet minute neither reconnects nor pings. `app::serve` runs it as the `db.heartbeat` loop.
+/// Keeps the warm connections open in a quiet spell, a beat every `POOL_HEARTBEAT_MS`, so the next request
+/// neither reconnects nor pings. `app::serve` runs it as the `db.heartbeat` loop.
 pub async fn heartbeat(pool: PgPool) {
     loop {
         tokio::time::sleep(millis(POOL_HEARTBEAT_MS)).await;
@@ -1804,10 +1769,9 @@ pub(crate) fn assert_postgres_url(connection_string: &str) -> Result<(), StoreEr
 
 // Redemption (SPEC §9.4): the whole six-step transaction is one `app.*` call.
 
-/// `app.redeem_invite_code` (migration 0001 §6) holds all six steps under one profile row lock and one code
-/// row lock, and never raises for an expected rejection. A `None` `code_hash` is bound as SQL NULL on
-/// purpose: `where code_hash = null` matches no row, so a code that could never exist is refused by the same
-/// lookup as one never minted, after the attempt is logged.
+/// `app.redeem_invite_code` (0001 §6) holds all six steps under one profile and one code row lock and never
+/// raises for an expected rejection. A `None` `code_hash` binds NULL on purpose: `= null` matches no row, so
+/// an impossible code fails the lookup as an unminted one does, after the log.
 pub async fn redeem(t: &mut PgTx<'_>, input: &RedeemInviteCodeInput) -> Result<RedeemResult, StoreError> {
     run_as(t, Some(input.profile_id.as_str())).await?;
     let row = sqlx::query("select app.redeem_invite_code($1::uuid, $2::text, $3::text)")
@@ -1823,9 +1787,7 @@ pub async fn redeem(t: &mut PgTx<'_>, input: &RedeemInviteCodeInput) -> Result<R
     to_redeem_result(get(&row, "redeem_invite_code")?)
 }
 
-/// The retention purge, as one call to `app.purge_expired_rows` (migration 0013, with 0029's third
-/// cutoff for the play telemetry, R1442, and 0041's fourth for the game records' detail, R1044001):
-/// the only path `match_actions`' append-only guard lets a delete through.
+/// One call to `app.purge_expired_rows` (0013, 0029 for R1442, 0041 for R1044001).
 pub async fn purge_expired(
     t: &mut PgTx<'_>,
     input: &RetentionPurgeInput,
@@ -1879,7 +1841,7 @@ pub async fn profiles_get_by_id(t: &mut PgTx<'_>, profile_id: &str) -> Result<Op
         .transpose()
 }
 
-/// The same lookup as `profiles_get_by_id`: the user id is the profile id (see `to_profile`).
+/// As `profiles_get_by_id`: the user id is the profile id (`to_profile`).
 pub async fn profiles_get_by_user_id(t: &mut PgTx<'_>, user_id: &str) -> Result<Option<Profile>, StoreError> {
     run_as(t, Some(user_id)).await?;
     let row = sqlx::query(concat!(
@@ -1898,8 +1860,7 @@ pub async fn profiles_get_by_user_id(t: &mut PgTx<'_>, user_id: &str) -> Result<
 }
 
 pub async fn profiles_get_many(t: &mut PgTx<'_>, profile_ids: &[String]) -> Result<Vec<Profile>, StoreError> {
-    // A deleted seat reads back as the empty id (KNOWN DIVERGENCES, deleted accounts); an id that is not a
-    // uuid names no profile and Postgres would refuse it, so it is left out.
+    // A non-uuid id (a deleted seat's empty id) names no profile and Postgres would refuse it.
     let ids: Vec<String> = profile_ids.iter().filter(|id| is_uuid(id)).cloned().collect();
     if ids.is_empty() {
         return Ok(Vec::new());
@@ -1921,8 +1882,8 @@ pub async fn profiles_get_many(t: &mut PgTx<'_>, profile_ids: &[String]) -> Resu
         .collect()
 }
 
-/// R1443: read on migration 0028's unique index, `(username_key, coalesce(username_tag, 0))`. A tag
-/// too large for `profiles.username_tag` names nobody.
+/// R1443: on 0028's unique index, `(username_key, coalesce(username_tag, 0))`. A tag too large for
+/// `profiles.username_tag` names nobody.
 pub async fn profiles_get_by_username(
     t: &mut PgTx<'_>,
     key: &str,
@@ -1948,16 +1909,15 @@ pub async fn profiles_get_by_username(
         .transpose()
 }
 
-/// §9.4: "the account exists the moment auth says so and stays pending until a code is redeemed"
-/// (`resolve_caller` in http.rs). Migration 0001's `on_auth_user_created` trigger has usually made the row
-/// already; this insert is the path for a project whose trigger has not run. `email` is ignored and the
-/// `auth.users` row must exist (KNOWN DIVERGENCES, profile email).
+/// §9.4's account "exists the moment auth says so": 0001's `on_auth_user_created` trigger usually made the
+/// row; this covers a project whose trigger has not run. `email` is ignored; the `auth.users` row must
+/// exist (KNOWN DIVERGENCES, profile email).
 pub async fn profiles_create(t: &mut PgTx<'_>, input: &ProfileCreateInput) -> Result<Profile, StoreError> {
     let user_id = input.user_id.as_str();
     let (rating, at) = (input.rating, input.at);
     run_as(t, Some(user_id)).await?;
-    // R1434: no username is written here: migration 0028's `profiles_assign_default_username` trigger names
-    // every new row the lowest free `Player#n`, under the same lock a claim of `Player` takes.
+    // R1434: no username here: 0028's `profiles_assign_default_username` trigger names every new row the
+    // lowest free `Player#n`, under the lock a claim of `Player` takes.
     sqlx::query(concat!(
         "insert into public.profiles (id, status, rating, created_at)
            values ($1::uuid, 'pending', $2::double precision, ",
@@ -1989,9 +1949,9 @@ pub async fn profiles_create(t: &mut PgTx<'_>, input: &ProfileCreateInput) -> Re
     to_profile(ProfileRow::read(&row)?)
 }
 
-/// R111 rides on this write: migration 0002's `profiles_grant_launch_collection` trigger on the
-/// `pending -> active` transition grants one copy of every non-token card in the current catalog version
-/// through `app.grant_cards` (idempotent, one transaction). Nothing here grants anything.
+/// R111 rides on this write: 0002's `profiles_grant_launch_collection` trigger on `pending -> active` grants
+/// one copy of every non-token card in the current catalog through `app.grant_cards` (idempotent, one
+/// transaction). Nothing here grants anything.
 pub async fn profiles_set_status(
     t: &mut PgTx<'_>,
     profile_id: &str,
@@ -2010,16 +1970,14 @@ pub async fn profiles_set_status(
     Ok(())
 }
 
-/// R1434: one lock per username key, transaction-scoped like `ranked_lock_seasons`, so two claims of one key
-/// run one after the other. Migration 0028's `app.assign_default_username` takes the same lock on `player`,
-/// so a claim of `Player` and a sign-up never hand out one tag twice; `seed-accounts` takes it too
-/// (`cli/seed_accounts.rs`).
+/// R1434: one transaction-scoped lock per username key (as `ranked_lock_seasons`), so two claims of a key
+/// run in turn. 0028's `app.assign_default_username` takes it on `player`, so a claim of `Player` and a
+/// sign-up never hand out one tag twice; `seed-accounts` takes it too.
 pub const USERNAME_LOCK_SQL: &str =
     "select pg_advisory_xact_lock(hashtextextended('jackioh.username:' || $1::text, 0))";
 
-/// R1434's tag for a claim of key `$2` by profile `$1`: null while no other profile holds the bare name, else
-/// 1 when nobody else holds `#1`, else the lowest free tag. Every lookup is on the unique index's own
-/// expression, `(username_key, coalesce(username_tag, 0))`.
+/// R1434's tag for a claim of key `$2` by profile `$1` (`Tx::profiles_username_tag_for`), every lookup on
+/// the unique index's own expression, `(username_key, coalesce(username_tag, 0))`.
 const USERNAME_TAG_FOR_SQL: &str = "select case
   when not exists (select 1 from public.profiles
                     where username_key = $2::text and coalesce(username_tag, 0) = 0 and id <> $1::uuid)
@@ -2155,8 +2113,7 @@ pub async fn profiles_set_glicko(
     Ok(())
 }
 
-/// R890000: one statement seats only a free profile, so of the writers racing for one seat exactly
-/// one wins.
+/// R890000: one statement seats only a free profile, so exactly one racing writer wins.
 pub async fn profiles_set_in_match(
     t: &mut PgTx<'_>,
     profile_id: &str,
@@ -2175,8 +2132,8 @@ pub async fn profiles_set_in_match(
     if done.rows_affected() == 1 {
         return Ok(true);
     }
-    // No row moved: a profile that was never there is an error, as `matches_finish` re-reads its id; a
-    // profile that is there is held by another match.
+    // No row moved: a missing profile is an error (as `matches_finish` re-reads), a present one is held by
+    // another match.
     let rows = sqlx::query("select id from public.profiles where id = $1::uuid")
         .bind(profile_id)
         .fetch_all(&mut **t)
@@ -2228,8 +2185,8 @@ pub async fn profiles_seated(t: &mut PgTx<'_>) -> Result<Vec<SeatedProfile>, Sto
 
 // The seat ledger's epoch (R1523000, migration 0054)
 
-/// Shared locks never wait on each other, so claims run side by side; a newer process's bump waits
-/// for every claim that took one, and a claim that reads after the bump finds no row.
+/// `for share`: claims never wait on each other, a newer process's bump waits for them, and a claim reading
+/// after the bump finds no row.
 pub async fn seats_fence(t: &mut PgTx<'_>, epoch: i64) -> Result<(), StoreError> {
     run_as(t, None).await?;
     let row = sqlx::query("select 1 from app.seat_epoch where epoch = $1 for share")
@@ -2252,10 +2209,9 @@ pub async fn seats_bump_epoch(t: &mut PgTx<'_>) -> Result<i64, StoreError> {
     get::<i64>(&row, "epoch")
 }
 
-/// `DELETE /api/account`'s store half: one delete, and migration 0012's foreign keys do the rest;
-/// `profiles_release_open_matches` removes a room it opened that nobody joined. A profile still seated in a
-/// live match, an unfinished series or a live co-op match (migration 0051, R1497000) makes the delete raise,
-/// by constraint; `src/api/auth.rs` refuses that case first. No `app.*` function: the schema is the rule.
+/// One delete; 0012's foreign keys do the rest, `profiles_release_open_matches` an unjoined room it opened.
+/// A seat in a live match, unfinished series or live co-op match (0051, R1497000) makes it raise, by
+/// constraint (`src/api/auth.rs` refuses first). The schema is the rule.
 pub async fn profiles_remove(t: &mut PgTx<'_>, profile_id: &str) -> Result<bool, StoreError> {
     if !is_uuid(profile_id) {
         return Ok(false);
@@ -2321,9 +2277,8 @@ pub async fn codes_find_by_hash(t: &mut PgTx<'_>, code_hash: &str) -> Result<Opt
     }))
 }
 
-/// §9.4 step 6, "one atomic statement": the guard is in the `where`, so the increment and the
-/// checks cannot be separated by a concurrent caller. `invite_codes.uses` also carries
-/// `check (uses >= 0 and uses <= max_uses)`, so even a bug here cannot over-consume a code.
+/// §9.4 step 6's atomic statement: the guard is in the `where`, so no concurrent caller splits checks from
+/// increment, and `check (uses >= 0 and uses <= max_uses)` stops even a bug over-consuming.
 pub async fn codes_claim(t: &mut PgTx<'_>, code_id: &str, now: i64) -> Result<bool, StoreError> {
     run_as(t, None).await?;
     let done = sqlx::query(concat!(
@@ -2356,7 +2311,7 @@ pub async fn codes_revoke_by_hash(t: &mut PgTx<'_>, code_hash: &str) -> Result<b
     Ok(done.rows_affected() == 1)
 }
 
-/// `CodeAttempt.reason` has no column: see KNOWN DIVERGENCES (attempt reason).
+/// `CodeAttempt.reason` has no column (KNOWN DIVERGENCES, attempt reason).
 pub async fn codes_log_attempt(t: &mut PgTx<'_>, attempt: &CodeAttempt) -> Result<(), StoreError> {
     run_as(t, attempt.profile_id.as_deref()).await?;
     sqlx::query(concat!(
@@ -2435,8 +2390,7 @@ pub async fn codes_count_attempts_by_ip(
     row.map_or(Ok(0), |row| get::<i32>(&row, "n").map(i64::from))
 }
 
-/// §9.8: `count(distinct profile_id)` skips the null profile of an attempt nobody was signed in
-/// for, as the fake does.
+/// §9.8: `count(distinct profile_id)` skips a null profile, as the fake does.
 pub async fn codes_invite_clusters(t: &mut PgTx<'_>, since: i64) -> Result<Vec<InviteCluster>, StoreError> {
     run_as(t, None).await?;
     let rows = sqlx::query(concat!(
@@ -2463,8 +2417,7 @@ pub async fn codes_invite_clusters(t: &mut PgTx<'_>, since: i64) -> Result<Vec<I
         .collect()
 }
 
-/// A missing `app.settings` row is a store error: migration 0001 seeds it, so its absence means
-/// the database was never migrated.
+/// A missing `app.settings` row is an error: 0001 seeds it, so the database was never migrated.
 pub async fn redemption_set_enabled(t: &mut PgTx<'_>, enabled: bool) -> Result<bool, StoreError> {
     run_as(t, None).await?;
     let row = sqlx::query("select value from app.settings where key = 'redemption_enabled'")
@@ -2504,10 +2457,9 @@ pub async fn collection_get(t: &mut PgTx<'_>, profile_id: &str) -> Result<Vec<Co
         .collect()
 }
 
-/// Not `app.grant_cards`, which takes deltas and writes both ledger tables itself: `grant_cards` in
-/// `src/api/collection.rs` has already added its delta to the total read in this transaction, so this sets
-/// `quantity = excluded.quantity`; adding again would double every grant. The port splits the ledger's two
-/// writes and puts them in one transaction, the same §9.4 guarantee reached the other way round.
+/// Not `app.grant_cards`, which takes deltas and writes both ledger tables: `grant_cards`
+/// (`src/api/collection.rs`) already added its delta to the total read in this transaction, so that would
+/// double every grant. The port puts the ledger's two writes in one transaction (§9.4).
 pub async fn collection_upsert_quantities(
     t: &mut PgTx<'_>,
     profile_id: &str,
@@ -2609,10 +2561,10 @@ pub async fn decks_get(t: &mut PgTx<'_>, deck_id: &str) -> Result<Option<SavedDe
     row.map(|row| DeckRow::read(&row).and_then(to_deck)).transpose()
 }
 
-/// R250, R256: one call to `app.upsert_deck`, which takes the profile row lock, re-checks the draft's shape
-/// (D1, D2, D4), refuses another profile's id and counts the cap under the lock; its answer is the port's
-/// `UpsertOutcome`. Its one instant `p_at` gets `updated_at` (KNOWN DIVERGENCES, deck and trio timestamps);
-/// the cap is the smaller of the caller's and `app.settings.max_saved_decks` (KNOWN DIVERGENCES, caps).
+/// R250, R256: one `app.upsert_deck` call, which takes the profile row lock, re-checks the shape (D1, D2,
+/// D4), refuses another profile's id and counts the cap under the lock. `p_at` sets `updated_at` (KNOWN
+/// DIVERGENCES, deck and trio timestamps); the cap is the lesser of the caller's and
+/// `app.settings.max_saved_decks` (KNOWN DIVERGENCES, caps).
 pub async fn decks_upsert(
     t: &mut PgTx<'_>,
     deck: &SavedDeck,
@@ -2648,9 +2600,8 @@ pub async fn decks_upsert(
     upsert_outcome_of("app.upsert_deck", UPSERT_OUTCOMES, outcome)
 }
 
-/// Not an `app.*` function: a delete of the profile's own row has nothing to decide, and R252's "deleting a
-/// deck empties every slot that named it" is the database's own behavior: the three
-/// `on delete set null (deckN_id)` foreign keys on `public.trios` empty the slots in this same statement.
+/// No `app.*` function: R252's emptied slots are `public.trios`' three `on delete set null (deckN_id)`
+/// foreign keys, in this statement.
 pub async fn decks_remove(t: &mut PgTx<'_>, profile_id: &str, deck_id: &str) -> Result<bool, StoreError> {
     if !is_uuid(deck_id) {
         return Ok(false);
@@ -2665,10 +2616,9 @@ pub async fn decks_remove(t: &mut PgTx<'_>, profile_id: &str, deck_id: &str) -> 
     Ok(done.rows_affected() == 1)
 }
 
-// A deck's earlier versions (R2100000, migration 0066)
-//
-// Not `app.*` functions: what a save keeps is `deck_version_step`'s, in Rust, so both stores decide it by
-// the same code. Every statement names the profile and the deck; the deck's row lock orders two saves.
+// A deck's earlier versions (R2100000, 0066): no `app.*` functions, so both stores decide what a save keeps
+// by the same Rust (`deck_version_step`). Every statement names the profile and the deck; the deck's row
+// lock orders two saves.
 
 /// Newest first, ties on id descending: the order `deck_versions_deck_saved_idx` holds.
 pub async fn deck_versions_list(
@@ -2704,8 +2654,8 @@ pub async fn deck_versions_keep(
         return Ok(DeckVersionOutcome::Missing);
     }
     run_as(t, Some(save.profile_id.as_str())).await?;
-    // A second save of this deck waits here until this transaction ends, so the newest version it
-    // reads is the one this save left.
+    // A second save of this deck waits here until this transaction ends, so the newest version it reads is
+    // the one this save left.
     let deck =
         sqlx::query("select 1 from public.decks where id = $1::uuid and profile_id = $2::uuid for update")
             .bind(save.deck_id.as_str())
@@ -2811,9 +2761,9 @@ pub async fn trios_get(t: &mut PgTx<'_>, trio_id: &str) -> Result<Option<SavedTr
     row.map(|row| TrioRow::read(&row).map(to_trio)).transpose()
 }
 
-/// R252, R256: one call to `app.upsert_trio`, as `decks_upsert`. A deck in two slots raises
-/// `trios_decks_distinct` (R252 T3). A slot that is not a uuid cannot name any deck; it is answered
-/// here, as `unknown_deck`, because Postgres would refuse the cast before the function could say so.
+/// R252, R256: one `app.upsert_trio` call, as `decks_upsert`; a deck in two slots raises
+/// `trios_decks_distinct` (R252 T3). A non-uuid slot is answered here as `unknown_deck`, since Postgres
+/// would refuse the cast before the function could.
 pub async fn trios_upsert(
     t: &mut PgTx<'_>,
     trio: &SavedTrio,
@@ -2898,10 +2848,9 @@ macro_rules! match_values {
     };
 }
 
-/// An insert OR a completion: for both entry points §9.5 has (a paired queue match and a claimed room)
-/// `tickets_claim_pair` / `rooms_claim` have already written an `open` row under the id the caller minted
-/// (`tickets.match_id` and `profiles.current_match_id` are foreign keys into this table). Any other row
-/// under `id` means the id is taken, an error as in the fake; the `for update` makes read-then-write safe.
+/// An insert or a completion: a paired queue match or claimed room (§9.5) already has an `open` row under
+/// the caller's id from `tickets_claim_pair` / `rooms_claim`. Any other row under `id` is an error, as in
+/// the fake; `for update` makes read-then-write safe.
 pub async fn matches_create(t: &mut PgTx<'_>, m: &MatchRow) -> Result<(), StoreError> {
     run_as(t, Some(m.players.0.as_str())).await?;
     let existing = sqlx::query("select status from public.matches where id = $1::uuid for update")
@@ -3007,12 +2956,12 @@ pub async fn matches_create(t: &mut PgTx<'_>, m: &MatchRow) -> Result<(), StoreE
                 .map(|portraits| literal(&portraits.1))
                 .transpose()?,
         )
-        // R604: false for a room and for the `open` skeletons this UPDATE turns live; a queue skeleton's own
-        // write stamps the flag.
+        // R604: false for a room and for the `open` skeletons this turns live; a queue skeleton's own write
+        // stamps the flag.
         .bind(m.ranked.unwrap_or(false))
         .bind(m.mode.as_ref().map(literal).transpose()?)
         .bind(int_or_null(&m.stake)?)
-        // R678: the Glitch boards sampled at creation (migration 0024), '[]' when absent.
+        // R678: the Glitch boards sampled at creation (0024), '[]' when absent.
         .bind(json(
             m.glitch_boards.as_ref().map_or(&no_board, |boards| &boards.0),
         )?)
@@ -3020,7 +2969,7 @@ pub async fn matches_create(t: &mut PgTx<'_>, m: &MatchRow) -> Result<(), StoreE
             m.glitch_boards.as_ref().map_or(&no_board, |boards| &boards.1),
         )?)
         .bind(json_or_null(&m.loadouts)?)
-        // R3049000: the game's kept win-rate snapshot (migration 0085), null when handed none.
+        // R3049000: the game's kept win-rate snapshot (0085), null when handed none.
         .bind(json_or_null(&m.win_rates)?)
         .execute(&mut **t)
         .await
@@ -3028,8 +2977,8 @@ pub async fn matches_create(t: &mut PgTx<'_>, m: &MatchRow) -> Result<(), StoreE
     Ok(())
 }
 
-/// R1834006: one row per person's seat of a match that froze loadouts, read off `matches.loadouts`
-/// by the seat's index; a bot's seat and a deleted account's (a null profile) join no person.
+/// R1834006: a row per person's seat of a match that froze loadouts, off `matches.loadouts` by the seat's
+/// index; a bot's seat and a deleted account's (a null profile) join no person.
 pub async fn matches_loadout_samples(t: &mut PgTx<'_>, since: i64) -> Result<Vec<LoadoutSample>, StoreError> {
     run_as(t, None).await?;
     let rows = sqlx::query(concat!(
@@ -3079,8 +3028,7 @@ pub async fn matches_get(t: &mut PgTx<'_>, match_id: &str) -> Result<Option<Matc
         .transpose()
 }
 
-/// #4510: through `matches_pkey`. The answer holds the `live` and `over` matches among the asked ids, in
-/// no order; an id that is not a uuid names no match and Postgres would refuse it, so it is left out.
+/// Through `matches_pkey`; a non-uuid id is left out, as Postgres would refuse it.
 pub async fn matches_portraits(
     t: &mut PgTx<'_>,
     match_ids: &[String],
@@ -3107,10 +3055,9 @@ pub async fn matches_portraits(
         .collect()
 }
 
-/// §9.3's append-only log, written by `app.append_match_action` (migration 0004) and nothing else: it assigns
-/// `seq` from `matches.last_seq` under a row lock and returns the original `seq` for a repeated nonce. The
-/// port hands in the `seq` the actor already used, so a mismatch means the log and the actor have diverged:
-/// it is raised as `StoreError::SeqClash` (R776000), which the actor answers by letting go of the match.
+/// §9.3's log is written only by `app.append_match_action` (0004): it assigns `seq` from `matches.last_seq`
+/// under a row lock and returns the original `seq` for a repeated nonce. A mismatch with the actor's `seq`
+/// means the two diverged: `StoreError::SeqClash` (R776000), and the actor lets go of the match.
 pub async fn matches_append_actions(t: &mut PgTx<'_>, rows: &[MatchActionRow]) -> Result<(), StoreError> {
     run_as(t, None).await?;
     for row in rows {
@@ -3137,8 +3084,7 @@ pub async fn matches_append_actions(t: &mut PgTx<'_>, rows: &[MatchActionRow]) -
             Some(out) => get(&out, "seq")?,
         };
         let assigned = int_of(seq.as_deref().unwrap_or("0"))?;
-        // Raised INSIDE the transaction the function's own insert ran in, so the rollback takes that insert
-        // with it.
+        // Raised in the transaction the function's insert ran in, so the rollback takes that insert too.
         if assigned != row.seq {
             return Err(StoreError::SeqClash(format!(
                 "match_actions is append-only: seq {} exists (app.append_match_action assigned {} for nonce {})",
@@ -3151,9 +3097,8 @@ pub async fn matches_append_actions(t: &mut PgTx<'_>, rows: &[MatchActionRow]) -
 
 pub async fn matches_actions(t: &mut PgTx<'_>, match_id: &str) -> Result<Vec<MatchActionRow>, StoreError> {
     run_as(t, None).await?;
-    // Ordered by the table's column, qualified: a bare `order by seq` would sort the text output column
-    // (`seq::text`), 1, 10, 11, …, 2
-    // (`store::contract`'s `reads_a_log_of_ten_or_more_actions_back_in_seq_order`).
+    // Ordered by the table's column, qualified: a bare `order by seq` sorts the text output (`seq::text`),
+    // 1, 10, 11, …, 2 (`reads_a_log_of_ten_or_more_actions_back_in_seq_order`).
     let rows = sqlx::query(
         "select a.seq::text as seq, a.action, a.at from public.match_actions a
           where a.match_id = $1::uuid order by a.seq",
@@ -3188,9 +3133,8 @@ pub async fn matches_has_actions(t: &mut PgTx<'_>, match_id: &str) -> Result<boo
     get(&row, "logged")
 }
 
-/// #1169: one statement, so the guards and the write cannot come apart. #4291: the live-row guard
-/// locks the match row (`for share`), so a put that runs while `matches_finish` is uncommitted waits
-/// for it, then sees the row finished and stores nothing: a finished match never keeps a checkpoint.
+/// One statement, so guards and write cannot come apart. The live-row guard locks the match row (`for
+/// share`): a put racing an uncommitted `matches_finish` waits, sees it finished and stores nothing.
 pub async fn matches_put_checkpoint(t: &mut PgTx<'_>, row: &MatchCheckpointRow) -> Result<bool, StoreError> {
     run_as(t, None).await?;
     let done = sqlx::query(concat!(
@@ -3293,10 +3237,9 @@ pub async fn matches_set_clocks(
     Ok(())
 }
 
-/// Not `app.end_match`, which also writes the results row, moves both ratings, clears both
-/// `current_match_id`s and cancels stray tickets: `src/api/results.rs` already does each through
-/// `results_insert`, `profiles_set_glicko`, `profiles_clear_in_match` and `tickets_cancel` inside
-/// the one transaction this call runs in, so calling it here would do those four a second time.
+/// Not `app.end_match`, which also writes the result, moves both ratings, clears both `current_match_id`s
+/// and cancels stray tickets: `src/api/results.rs` does each in this call's transaction, so it would do
+/// them twice.
 pub async fn matches_finish(t: &mut PgTx<'_>, match_id: &str, at: i64) -> Result<(), StoreError> {
     run_as(t, None).await?;
     let done = sqlx::query(concat!(
@@ -3310,15 +3253,15 @@ pub async fn matches_finish(t: &mut PgTx<'_>, match_id: &str, at: i64) -> Result
     .execute(&mut **t)
     .await
     .map_err(db_error)?;
-    // #1169: a match that has ended is never rebuilt from its checkpoint, so it goes with the ending.
+    // An ended match is never rebuilt from its checkpoint.
     sqlx::query("delete from public.match_checkpoints where match_id = $1::uuid")
         .bind(match_id)
         .execute(&mut **t)
         .await
         .map_err(db_error)?;
     if done.rows_affected() == 0 {
-        // Already over is a no-op (§9.5: the actor and the reaper can both reach an ending);
-        // a match that was never there is an error, as it is in the fake.
+        // Already over is a no-op (§9.5: the actor and the reaper can both end it); a match never there is an
+        // error, as in the fake.
         let rows = sqlx::query("select id from public.matches where id = $1::uuid")
             .bind(match_id)
             .fetch_all(&mut **t)
@@ -3331,7 +3274,7 @@ pub async fn matches_finish(t: &mut PgTx<'_>, match_id: &str, at: i64) -> Result
     Ok(())
 }
 
-/// Every live match, straight from `app.live_matches()` (§9.5).
+/// Every live match, from `app.live_matches()` (§9.5).
 pub async fn matches_live(t: &mut PgTx<'_>) -> Result<Vec<MatchRow>, StoreError> {
     run_as(t, None).await?;
     let rows = sqlx::query(concat!("select ", match_columns!(), " from app.live_matches()"))
@@ -3348,13 +3291,9 @@ pub async fn matches_live(t: &mut PgTx<'_>) -> Result<Vec<MatchRow>, StoreError>
     Ok(live)
 }
 
-/// The reaper's read (R112, #4712): the rows `matches_live` answers (`app.live_matches()`'s `live`
-/// matches that are not a daily game's, with both seats) whose ceiling is at or before `now`. Read from
-/// the table, not through the function (a SECURITY DEFINER function is not inlined, so it would hand
-/// over every live row first), so the scan goes through 0004's `matches_status_ceiling_at_idx`. Each
-/// row comes whole: the fold of a log that already ended and the ceiling's draw take a `MatchRow`, and
-/// the columns they read past its clocks, the decks, boards and win-rate snapshot, are the bulk of a
-/// row. What the reaper no longer reads is every match still in play, on every pass.
+/// The reaper's read (R112), from the table, not `app.live_matches()` (a SECURITY DEFINER function is not
+/// inlined, so it would hand over every live row first), so the scan uses `matches_status_ceiling_at_idx`.
+/// Rows come whole: the fold of an ended log and the ceiling's draw take a `MatchRow`.
 pub async fn matches_past_ceiling(t: &mut PgTx<'_>, now: i64) -> Result<Vec<MatchRow>, StoreError> {
     run_as(t, None).await?;
     let rows = sqlx::query(concat!(
@@ -3373,9 +3312,9 @@ pub async fn matches_past_ceiling(t: &mut PgTx<'_>, now: i64) -> Result<Vec<Matc
     rows.iter().map(|row| to_match(MatchDbRow::read(row)?)).collect()
 }
 
-/// R376: a Conquest game is its series' (`series_with_game`). Otherwise a room's match is the row
-/// the room was (`room_code` set) and has its `room_mode`, `bo1` when it has none as `rooms_get`
-/// reads it; a queue match is the skeleton `tickets_claim_pair` wrote, and has its tickets' mode.
+/// R376: a Conquest game is its series' (`series_with_game`). Else a room's match is its row (`room_code`
+/// set) with its `room_mode`, `bo1` when none; a queue match is `tickets_claim_pair`'s skeleton, with its
+/// tickets' mode.
 pub async fn matches_mode_of(t: &mut PgTx<'_>, match_id: &str) -> Result<Option<QueueMode>, StoreError> {
     if !is_uuid(match_id) {
         return Ok(None);
@@ -3415,10 +3354,10 @@ pub async fn matches_mode_of(t: &mut PgTx<'_>, match_id: &str) -> Result<Option<
     ticket_mode.as_deref().map(queue_mode_of).transpose()
 }
 
-/// R263: a reserved id is an `open` row, so releasing it deletes that row, only while it is still `open`
-/// (KNOWN DIVERGENCES, reserved match ids). Nothing is left pointing at it: an `open` row has no actions or
-/// result, `tickets.match_id` and `profiles.current_match_id` are `on delete set null` (0004), and
-/// `series.next_match_id` has no foreign key (0009). R110's partial unique index frees a room's code at once.
+/// R263: a reserved id is an `open` row (KNOWN DIVERGENCES, reserved match ids), deleted while `open`.
+/// Nothing points at it after: no actions or result, `on delete set null` (0004) on `tickets.match_id` and
+/// `profiles.current_match_id`, no foreign key on `series.next_match_id` (0009). R110's partial unique
+/// index frees a room's code at once.
 pub async fn matches_discard_open(t: &mut PgTx<'_>, match_id: &str) -> Result<(), StoreError> {
     if !is_uuid(match_id) {
         return Ok(());
@@ -3432,9 +3371,8 @@ pub async fn matches_discard_open(t: &mut PgTx<'_>, match_id: &str) -> Result<()
     Ok(())
 }
 
-/// R679: migration 0024's `app.forget_voided_match`, the one path that erases a live match and
-/// its append-only log. The foreign keys let both players go (`profiles.current_match_id` and
-/// `tickets.match_id` are `on delete set null`); a finished match, or one with a result, stays.
+/// R679: 0024's `app.forget_voided_match`, the one path that erases a live match and its append-only log;
+/// `on delete set null` lets both players go. A finished match, or one with a result, stays.
 pub async fn matches_forget_voided(t: &mut PgTx<'_>, match_id: &str) -> Result<(), StoreError> {
     if !is_uuid(match_id) {
         return Ok(());
@@ -3448,9 +3386,8 @@ pub async fn matches_forget_voided(t: &mut PgTx<'_>, match_id: &str) -> Result<(
     Ok(())
 }
 
-/// R1450: one delete; `on delete set null` (0004) lets go of `profiles.current_match_id` and
-/// `tickets.match_id`, and the room code is free again (R110). `before` is the server's clock less the grace,
-/// the clock `rooms_create` and `tickets_claim_pair` stamped `ceiling_at` with.
+/// R1450: one delete; `on delete set null` (0004) lets the seats and tickets go, and the room code is free
+/// again (R110). `before` is the server's clock less the grace, the clock that stamped `ceiling_at`.
 pub async fn matches_reap_open(t: &mut PgTx<'_>, before: i64) -> Result<u64, StoreError> {
     run_as(t, None).await?;
     let done = sqlx::query(concat!(
@@ -3483,8 +3420,8 @@ pub async fn matches_record_final_hash(
     Ok(())
 }
 
-/// R768: read off the row whatever its status. A claimed room's or a queue pair's reservation is an
-/// `open` row under the match id (KNOWN DIVERGENCES, reserved match ids), which `matches_get` skips.
+/// R768: off the row whatever its status. A claimed room's or queue pair's reservation is an `open` row
+/// (KNOWN DIVERGENCES, reserved match ids), which `matches_get` skips.
 pub async fn matches_seats(t: &mut PgTx<'_>, match_id: &str) -> Result<Option<MatchSeats>, StoreError> {
     if !is_uuid(match_id) {
         return Ok(None);
@@ -3515,8 +3452,8 @@ pub async fn matches_seats(t: &mut PgTx<'_>, match_id: &str) -> Result<Option<Ma
 
 // Replays (R768)
 
-/// One finished match with a result, read for its replay. A deleted seat reads as the empty id (KNOWN
-/// DIVERGENCES, deleted accounts), so a player keeps the replay when the opponent deleted their account.
+/// A deleted seat reads as the empty id (KNOWN DIVERGENCES, deleted accounts): a player keeps the replay
+/// when the opponent deletes their account.
 async fn replay_row(t: &mut PgTx<'_>, match_id: &str, actions: i64) -> Result<Option<ReplayRow>, StoreError> {
     let row = sqlx::query(concat!(
         "select ",
@@ -3539,13 +3476,10 @@ async fn replay_row(t: &mut PgTx<'_>, match_id: &str, actions: i64) -> Result<Op
     Ok(Some(ReplayRow { row, result, actions }))
 }
 
-/// R768: one query, the page of matches, their results and their action counts joined, with the mode
-/// derived in Rust by the same precedence `matches_mode_of` uses. #4712: the page is found first, one
-/// arm per seat, each walking its seat's index of finished matches (`matches_p1_over_ended_idx`,
-/// `matches_p2_over_ended_idx`, migration 0101) in the list's order and stopping after `limit + offset`
-/// rows; the two arms hold no match twice, since a match never seats one profile in both seats
-/// (`matches_players_differ_check`), so the first `limit + offset` of their union in that order are the
-/// list's. Only the page's rows are joined, and only the columns `ReplayListRow` holds are read.
+/// R768: one query, the mode derived in Rust by `matches_mode_of`'s precedence. The page comes first, one arm
+/// per seat walking its index of finished matches (`matches_p1_over_ended_idx`, `matches_p2_over_ended_idx`)
+/// and stopping after `limit + offset`; no match is in both (`matches_players_differ_check`), so the union's
+/// first `limit + offset` are the list's. Only the page's rows are joined.
 pub async fn replays_list_with_modes(
     t: &mut PgTx<'_>,
     profile_id: &str,
@@ -3597,7 +3531,7 @@ pub async fn replays_list_with_modes(
     .bind(profile_id)
     .bind(limit)
     .bind(offset)
-    // Saturating, as `GET /api/replays` answers its next offset: an offset past every row lists nothing.
+    // Saturating, as `GET /api/replays` answers its next offset: past every row lists nothing.
     .bind(limit.saturating_add(offset))
     .fetch_all(&mut **t)
     .await
@@ -3606,7 +3540,7 @@ pub async fn replays_list_with_modes(
     for row in &rows {
         let p1_portrait: Option<String> = get(row, "p1_portrait")?;
         let p2_portrait: Option<String> = get(row, "p2_portrait")?;
-        // R376, R672: the precedence `matches_mode_of` answers, in the same order.
+        // R376, R672: `matches_mode_of`'s precedence.
         let own: Option<String> = get(row, "mode")?;
         let room_code: Option<String> = get(row, "room_code")?;
         let room_mode: Option<String> = get(row, "room_mode")?;
@@ -3625,8 +3559,7 @@ pub async fn replays_list_with_modes(
         };
         replays.push(ReplayListRow {
             id: uuid_text(row, "id")?,
-            // As `to_match` reads them: a deleted seat is the empty id (KNOWN DIVERGENCES, deleted accounts),
-            // a false flag an absent one, and portraits absent when neither seat has one.
+            // As `to_match` reads them (KNOWN DIVERGENCES, deleted accounts).
             players: (
                 uuid_text_or_null(row, "p1_profile_id")?.unwrap_or_default(),
                 uuid_text_or_null(row, "p2_profile_id")?.unwrap_or_default(),
@@ -3670,11 +3603,10 @@ pub async fn replays_get(t: &mut PgTx<'_>, match_id: &str) -> Result<Option<Repl
 
 // Rooms (SPEC §9.5's direct challenge)
 
-/// A room is a `public.matches` row with `status = 'open'` (KNOWN DIVERGENCES, rooms). 0004's
-/// `app.create_room` is not called: it mints the match id itself, while `rooms_claim` receives the server's,
-/// and it sets the host's `current_match_id`, which `src/api/rooms.rs` sets only after the claim (§9.5 "not
-/// in a match" would otherwise refuse the host their own room). A taken code returns `false`, by the partial
-/// unique index `matches_room_code_open_key`. R264: `p1_deck` holds the Best-of-1 deck, `[]` in other modes.
+/// A room is an `open` `public.matches` row (KNOWN DIVERGENCES, rooms). Not 0004's `app.create_room`: it
+/// mints the match id and sets the host's `current_match_id`, which `src/api/rooms.rs` sets after the claim
+/// (§9.5's "not in a match" would refuse the host their own room). A taken code is `false`
+/// (`matches_room_code_open_key`). R264: `p1_deck` is the Best-of-1 deck, else `[]`.
 pub async fn rooms_create(t: &mut PgTx<'_>, room: &Room) -> Result<bool, StoreError> {
     run_as(t, Some(room.host_profile_id.as_str())).await?;
     let host_trio = json_or_null(&room.host_trio)?;
@@ -3722,10 +3654,9 @@ pub async fn rooms_get(t: &mut PgTx<'_>, code: &str) -> Result<Option<Room>, Sto
     row.map(|row| RoomRow::read(&row).and_then(to_room)).transpose()
 }
 
-/// §9.5's atomic single-claim, as one statement. The row keeps `status = 'open'` until `matches_create`
-/// completes it, so a half-claimed room is never visible to `matches_get`, `matches_live` or the reaper.
-/// `id = $3` is the one place this file rewrites a primary key, on purpose: a room that is not yet a match
-/// has nothing pointing at it (`current_match_id` is set only after this returns).
+/// §9.5's single claim as one statement. The row stays `open` until `matches_create` completes it, so no
+/// reader sees a half-claimed room. `id = $3` is this file's one primary-key rewrite: nothing points at an
+/// unclaimed room yet (`current_match_id` is set after this).
 pub async fn rooms_claim(
     t: &mut PgTx<'_>,
     code: &str,
@@ -3817,10 +3748,9 @@ pub async fn rooms_open_by_host(
 
 // Tickets (SPEC §9.5's ranked queue)
 
-/// `tickets_profile_queued_key` (migration 0004) is the race-proof half of §9.5's "not already queued":
-/// `src/api/queue.rs` relies on the insert RAISING for the second one and re-reads the open ticket in a fresh
-/// transaction (see `begin`), so there is no `on conflict`. R257, R259: migration 0008's
-/// `tickets_frozen_trio_check` holds "a trio exactly when the mode is bo3"; `slot` (0004's) stays NULL.
+/// `tickets_profile_queued_key` (0004) is the race-proof half of §9.5's "not already queued": `queue.rs`
+/// relies on the second insert raising and re-reads in a fresh transaction, so no `on conflict`. R257, R259:
+/// `tickets_frozen_trio_check` (0008) holds "a trio exactly when bo3"; `slot` stays NULL.
 pub async fn tickets_insert(t: &mut PgTx<'_>, ticket: &Ticket) -> Result<(), StoreError> {
     run_as(t, Some(ticket.profile_id.as_str())).await?;
     let trio = json_or_null(&ticket.trio)?;
@@ -3934,12 +3864,11 @@ pub async fn tickets_recent_waits(t: &mut PgTx<'_>, since: i64) -> Result<Vec<Ti
         .collect()
 }
 
-/// §9.5: "both tickets are claimed in one atomic statement": `app.claim_ticket_pair` (migration 0004), true
-/// only when it moved exactly two still-queued rows. It gets a NULL match id and the link is written right
-/// after, in the same transaction (`tickets.match_id` is a foreign key into `public.matches`); the skeleton
-/// is the `open` row `matches_create` completes. Before answering false the function flips whichever ticket
-/// is still queued, so a pair that lost one to another matcher or a bot's claim (R1453) would strand the
-/// other, claimed with no match; the savepoint takes that flip back.
+/// §9.5's "both tickets are claimed in one atomic statement": `app.claim_ticket_pair` (0004), true only
+/// when it moved two still-queued rows. It gets a NULL match id (`tickets.match_id` is a foreign key into
+/// `public.matches`); the link to the `open` skeleton follows in this transaction. Before answering false
+/// the function flips whichever ticket is still queued, stranding a pair that lost one to another matcher
+/// or a bot (R1453); the savepoint takes that flip back.
 pub async fn tickets_claim_pair(
     t: &mut PgTx<'_>,
     a_id: &str,
@@ -3997,8 +3926,8 @@ pub async fn tickets_claim_pair(
     .execute(&mut **t)
     .await
     .map_err(db_error)?;
-    // R640002: the claim is stamped with the sweep's clock, as the fake stamps it, not the
-    // transaction's `now()` that `app.claim_ticket_pair` wrote: a wait runs from enqueue to here.
+    // R640002: the sweep's clock, as the fake's, not `app.claim_ticket_pair`'s `now()`: a wait runs from
+    // enqueue to here.
     sqlx::query(concat!(
         "update public.tickets set match_id = $3::uuid, claimed_at = ",
         ts!("$4"),
@@ -4024,9 +3953,8 @@ pub async fn tickets_cancel(t: &mut PgTx<'_>, ticket_id: &str, _at: i64) -> Resu
     Ok(())
 }
 
-/// R4446000: every cancelled ticket enqueued before `cutoff`. No index, no migration:
-/// `tickets_pairing_scan_idx` leads with `status`, and once the first pass has run the table holds
-/// about an hour of cancelled rows. Nothing references `tickets` by foreign key. A claimed ticket stays:
+/// R4446000: no index or migration: `tickets_pairing_scan_idx` leads with `status`, and after the first
+/// pass about an hour of cancelled rows remain. No foreign key references `tickets`. A claimed ticket stays:
 /// `matches_mode_of` and `replays_list_with_modes` read a queue match's mode from it.
 pub async fn tickets_purge(t: &mut PgTx<'_>, cutoff: i64) -> Result<i64, StoreError> {
     run_as(t, None).await?;
@@ -4043,17 +3971,14 @@ pub async fn tickets_purge(t: &mut PgTx<'_>, cutoff: i64) -> Result<i64, StoreEr
 
 // Results (SPEC §2.5, §9.5)
 
-/// A profile's finished-match record, counted over `results`. A draw is a row with no winner
-/// (§9.5), so the three counts partition every finished match. A row also has no winner when the winner
-/// deleted their account (migration 0012): a `DECISIVE_REASONS` ending always had a winner, so for the player
-/// left it is still a loss. R1843004: a `fled` row (`LOSER_DRAWS_REASONS`) is the winner's win and the other
-/// player's draw, whether its winner is still there or not.
+/// A draw is a row with no winner (§9.5), so the three counts partition every finished match. A deleted
+/// winner (0012) leaves none too, but a `DECISIVE_REASONS` ending is still the other's loss. R1843004: a
+/// `fled` row is the winner's win and the other's draw.
 pub async fn results_record_for(t: &mut PgTx<'_>, profile_id: &str) -> Result<ProfileRecord, StoreError> {
     run_as(t, Some(profile_id)).await?;
     let decisive: Vec<String> = DECISIVE_REASONS.iter().map(|reason| reason.to_string()).collect();
-    // #4712: one count per seat, each read from its seat's index alone (`results_p1_record_idx`,
-    // `results_p2_record_idx`, migration 0101), summed; the second seat's count leaves out a row whose
-    // first seat is the player too, which one `or` over both seats counted once.
+    // One count per seat from its own index (`results_p1_record_idx`, `results_p2_record_idx`), summed; the
+    // second leaves out a row whose first seat is the player too.
     let row = sqlx::query(
         "select sum(wins)::bigint as wins, sum(losses)::bigint as losses, sum(draws)::bigint as draws
            from (
@@ -4107,7 +4032,7 @@ pub async fn results_record_for(t: &mut PgTx<'_>, profile_id: &str) -> Result<Pr
     })
 }
 
-/// One row per match: `results.match_id` is the primary key, so a second insert raises.
+/// `results.match_id` is the primary key, so a second insert raises.
 pub async fn results_insert(t: &mut PgTx<'_>, row: &ResultRow) -> Result<(), StoreError> {
     run_as(t, None).await?;
     let written = sqlx::query(concat!(
@@ -4135,8 +4060,8 @@ pub async fn results_insert(t: &mut PgTx<'_>, row: &ResultRow) -> Result<(), Sto
     .await;
     match written {
         Ok(_) => Ok(()),
-        // `results_pkey` answering a write whose `results_get_by_match` ran before a concurrent first writer
-        // committed: surfaced as the port's own error so `results.rs`'s retry sees the collision.
+        // `results_pkey` raced a writer that committed after `results_get_by_match`: the port's own error,
+        // so `results.rs`'s retry sees the collision.
         Err(error) if is_results_key_conflict(&error) => Err(StoreError::Duplicate(row.match_id.clone())),
         Err(error) => Err(db_error(error)),
     }
@@ -4157,10 +4082,8 @@ pub async fn results_get_by_match(t: &mut PgTx<'_>, match_id: &str) -> Result<Op
         .transpose()
 }
 
-// The Conquest series (SPEC §9.5, R259-R263), migration 0009
-//
-// None of these reaches an `app.*` function: `update` is compare-and-set in its `where`, the lookups are
-// single selects, and the transitions are `jackioh_shared::series`'s pure functions, written back whole.
+// The Conquest series (SPEC §9.5, R259-R263), 0009: no `app.*` functions. `update` is compare-and-set in
+// its `where`; transitions are `jackioh_shared::series`'s pure functions, written back whole.
 
 struct SeriesParams {
     id: String,
@@ -4199,7 +4122,7 @@ fn series_params(row: &SeriesRow) -> Result<SeriesParams, StoreError> {
 }
 
 impl SeriesParams {
-    /// `$1` to `$14` of `series_create`'s insert and `series_update`'s compare-and-set, in their order.
+    /// `$1` to `$14` of `series_create`'s insert and `series_update`'s compare-and-set.
     fn bind_to<'q>(&self, query: Query<'q, Postgres, PgArguments>) -> Query<'q, Postgres, PgArguments> {
         query
             .bind(self.id.as_str())
@@ -4219,7 +4142,7 @@ impl SeriesParams {
     }
 }
 
-/// A second series with the same id raises (`series_pkey`), as the port requires.
+/// A second series with the same id raises (`series_pkey`).
 pub async fn series_create(t: &mut PgTx<'_>, row: &SeriesRow) -> Result<(), StoreError> {
     let p = series_params(row)?;
     run_as(t, Some(p.p1_profile_id.as_str())).await?;
@@ -4263,8 +4186,7 @@ pub async fn series_get(t: &mut PgTx<'_>, series_id: &str) -> Result<Option<Seri
         .transpose()
 }
 
-/// R263: "written only by compare-and-set on its version". The guard is the `where` of one
-/// statement, so there is no window between the check and the write.
+/// R263's compare-and-set on the version is the statement's `where`: no window between check and write.
 pub async fn series_update(t: &mut PgTx<'_>, next: &SeriesRow) -> Result<bool, StoreError> {
     let p = series_params(next)?;
     run_as(t, Some(p.p1_profile_id.as_str())).await?;
@@ -4309,8 +4231,8 @@ pub async fn series_by_match(t: &mut PgTx<'_>, match_id: &str) -> Result<Option<
         .transpose()
 }
 
-/// Any game of any series, whatever its status: a jsonb containment test over `state -> 'games'`,
-/// which `series_games_idx` (GIN, jsonb_path_ops, 0009) answers without a scan.
+/// Any game of any series, whatever its status: a jsonb containment test over `state -> 'games'`, which
+/// `series_games_idx` (GIN) answers without a scan.
 pub async fn series_with_game(t: &mut PgTx<'_>, match_id: &str) -> Result<Option<SeriesRow>, StoreError> {
     if !is_uuid(match_id) {
         return Ok(None);
@@ -4389,8 +4311,8 @@ pub async fn tutorial_get(
         .transpose()
 }
 
-/// R320: one call to `app.merge_tutorial_progress` (0011), under the profile row lock; then the row
-/// as it now stands, read in the same transaction so the answer is exactly what this write left.
+/// R320: one `app.merge_tutorial_progress` call (0011) under the profile row lock, then the row read back,
+/// exactly what this write left.
 pub async fn tutorial_merge(
     t: &mut PgTx<'_>,
     input: &TutorialMergeInput,
@@ -4472,8 +4394,8 @@ pub async fn player_settings_get(
         .transpose()
 }
 
-/// R4403000 (#4418): `player_settings_get` under the settings row lock, so the filter reads what
-/// the merge will merge: a concurrent device's committed write is seen, never reverted.
+/// R4403000: under the settings row lock, so the filter reads what the merge will merge: a concurrent
+/// device's committed write is seen, never reverted.
 pub async fn player_settings_get_for_update(
     t: &mut PgTx<'_>,
     profile_id: &str,
@@ -4495,9 +4417,8 @@ pub async fn player_settings_get_for_update(
         .transpose()
 }
 
-/// R634: one call to `app.merge_player_settings` (0018), under the profile row lock, which also
-/// caps the result; then the row as it now stands, read in the same transaction so the answer is
-/// exactly what this write left.
+/// R634: one `app.merge_player_settings` call (0018) under the profile row lock, which also caps the
+/// result; then the row, read back.
 pub async fn player_settings_merge(
     t: &mut PgTx<'_>,
     input: &PlayerSettingsMergeInput,
@@ -4550,8 +4471,7 @@ pub async fn player_settings_merge(
     })
 }
 
-// Last boards (C+ #29, R417, R565). No `app.*` function: the one rule is "replace", which the
-// primary key on (profile_id, kind) says.
+// Last boards (C+ #29, R417, R565): no `app.*` function; the one rule, "replace", is the primary key.
 
 pub async fn last_boards_get(
     t: &mut PgTx<'_>,
@@ -4602,15 +4522,10 @@ pub async fn last_boards_put(
 
 /// R678: random other players' non-empty server boards, one per profile (the primary key).
 ///
-/// #4712: not `order by random()`, which read and sorted every non-empty server board at every match
-/// start, but the boards from a random key on, in profile order, through `last_boards_server_sample_idx`
-/// (migration 0101, partial on the same filters): the first `count` whose profile id is at or after a
-/// `gen_random_uuid()` drawn once for the statement, topped up from the lowest id when the key falls
-/// near the end, so a sample is short only when fewer boards than `count` are there to take. The price
-/// is a sample less even than `random()`'s: a board is first in proportion to the gap of ids before its
-/// profile's (profile ids are random v4 uuids, so the gaps differ, but none is ever left out), and the
-/// boards of one sample are neighbours in id order rather than drawn apart. A Glitch shows a board of
-/// some other player's last server game, which either draw gives.
+/// Not `order by random()`, which sorts every such board at every match start: the first `count` from a
+/// `gen_random_uuid()` drawn once, in profile order (`last_boards_server_sample_idx`), topped up from the
+/// lowest id, so a sample is short only when fewer boards exist. The price is a less even sample (a board
+/// leads in proportion to the id gap before it) of neighbours, which a Glitch's "some other player" allows.
 pub async fn last_boards_sample_others(
     t: &mut PgTx<'_>,
     exclude_profile_ids: &[String],
@@ -4658,10 +4573,9 @@ pub async fn last_boards_sample_others(
 
 // Game records for the card statistics (SPEC §9.11, R376)
 
-/// R376: one record per id; `on conflict do nothing` answers a second write of a game with false, a row whose
-/// detail the purge emptied included (R1044001). R1044000: the records written are written folded and their
-/// counts added to the totals (`stats_totals_add`) before the transaction commits, so a record is in the
-/// totals exactly when it is in the table. No `app.*` function: the fold is the engine's, in Rust.
+/// R376: `on conflict do nothing` answers a game's second write with false, a row the purge emptied
+/// included (R1044001). R1044000: the records are written folded and added to the totals before commit,
+/// so a record is in the totals exactly when it is in the table. The fold is the engine's: no `app.*`.
 pub async fn game_records_insert_batch(
     t: &mut PgTx<'_>,
     records: &[GameRecord],
@@ -4693,10 +4607,9 @@ pub async fn game_records_insert_batch(
     Ok(written)
 }
 
-/// R1976000: the ids `game_records` holds are left out, the batch is claimed with the count it will fold
-/// (`on conflict do nothing`: a batch held already answers `None`), and the rest are added to the totals. One
-/// transaction, so a claim is never left without its counts; a second import of the same file waits on the
-/// first's claim and then finds it held. No `app.*` function.
+/// R1976000: leaves out the ids `game_records` holds, claims the batch with its count (`on conflict do
+/// nothing`: a held batch answers `None`) and adds the rest, in one transaction so a claim never lacks its
+/// counts; a second import of the file waits on the first's claim, then finds it held.
 pub async fn game_record_batch_fold(
     t: &mut PgTx<'_>,
     batch: &str,
@@ -4738,10 +4651,9 @@ pub async fn game_record_batch_fold(
     }))
 }
 
-/// SPEC §11 R5369000: which of the statistics' filters a read was given. A read of the statistics' tables
-/// builds its `where` from these alone, a statement per shape, and never as `$n is null or …`: sqlx prepares
-/// its statements, and once Postgres keeps a generic plan for one it cannot seek the primary key for a patch
-/// that is only known at run time, so a read of one patch scans the table.
+/// SPEC §11 R5369000: which statistics filters a read was given, a statement per shape, never `$n is null
+/// or …`: sqlx prepares statements, and a generic plan cannot seek the primary key for a patch known only
+/// at run time, so a one-patch read would scan the table.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct StatsFilters {
     /// A mode is named: `mode = $n`.
@@ -4753,8 +4665,7 @@ pub struct StatsFilters {
 }
 
 impl StatsFilters {
-    /// Every shape a read takes: the four of mode and patch and, with `listed`, the four again with a list of
-    /// patches.
+    /// Every shape: the four of mode and patch, and with `listed` four more with a patch list.
     pub fn shapes(listed: bool) -> Vec<StatsFilters> {
         let mut shapes = Vec::new();
         for patches in [false, true] {
@@ -4770,9 +4681,8 @@ impl StatsFilters {
         shapes
     }
 
-    /// The `where` of a read over a table's `source`, `mode` and `patch` columns, each under `prefix` (an alias
-    /// and its dot, or nothing). `$1` is always the sources; each filter given adds one condition, bound next
-    /// in this order: the mode, the patch, the list of patches.
+    /// The `where` over `source`, `mode` and `patch` under `prefix` (an alias and its dot, or nothing). `$1`
+    /// is the sources; each given filter adds a condition, bound next: mode, patch, list.
     pub fn where_clause(self, prefix: &str) -> String {
         let mut clause = format!("where {prefix}source = any($1::text[])");
         let mut next = 2;
@@ -4791,8 +4701,7 @@ impl StatsFilters {
     }
 }
 
-/// R5369000: a statement over the statistics' tables built by one of the `…_sql` functions, run with the
-/// sources, then the mode and the patch each only if the statement names it (`StatsFilters::where_clause`).
+/// R5369000: runs a `…_sql` statement with the sources, then the mode and patch it names.
 async fn stats_rows(
     t: &mut PgTx<'_>,
     sql: String,
@@ -4810,7 +4719,7 @@ async fn stats_rows(
     read.fetch_all(&mut **t).await.map_err(db_error)
 }
 
-/// R5369000: `record_totals`' read of the records a filter keeps.
+/// R5369000: `record_totals`' read.
 pub fn record_totals_load_sql(filters: StatsFilters) -> String {
     format!(
         "select patch, source, mode, p1_pilot, p2_pilot, records from public.record_totals {}",
@@ -4818,7 +4727,7 @@ pub fn record_totals_load_sql(filters: StatsFilters) -> String {
     )
 }
 
-/// R5369000: `game_totals`' read of the games a filter keeps.
+/// R5369000: `game_totals`' read.
 pub fn game_totals_load_sql(filters: StatsFilters) -> String {
     format!(
         "select patch, source, mode, p1_pilot, p2_pilot, total from public.game_totals {}",
@@ -4826,7 +4735,7 @@ pub fn game_totals_load_sql(filters: StatsFilters) -> String {
     )
 }
 
-/// R5369000: `game_records`' read of the details a filter keeps, in id order.
+/// R5369000: `game_records`' read of the details, in id order.
 pub fn game_records_list_sql(filters: StatsFilters) -> String {
     format!(
         "select record from public.game_records {} and record is not null order by id collate \"C\"",
@@ -4834,8 +4743,7 @@ pub fn game_records_list_sql(filters: StatsFilters) -> String {
     )
 }
 
-/// The filter on the indexed columns; each row whose detail is still held (R1044001) read back
-/// through `parse_game_record`. R5369000: its `where` names only the mode and patch the query gave.
+/// Each row whose detail is still held (R1044001); R5369000: the `where` names only the filters given.
 pub async fn game_records_list(
     t: &mut PgTx<'_>,
     query: &GameRecordQuery,
@@ -4867,17 +4775,16 @@ pub async fn game_records_list(
         .collect()
 }
 
-/// R5369000 (R1044000): the fold's scan of the records not yet folded, which migration 0041's partial index
-/// `game_records_unfolded_idx` serves (the statistics' plan test, `tests/store/stats_plans.rs`).
+/// R5369000 (R1044000): the fold's scan, served by 0041's partial index `game_records_unfolded_idx`
+/// (`tests/store/stats_plans.rs`).
 pub const GAME_RECORDS_FOLD_PENDING_SQL: &str = "select id, record from public.game_records
           where not folded
           order by id collate \"C\"
           limit $1
           for update skip locked";
 
-/// R1044000: `skip locked`, so two folds running at once take different records and none is folded
-/// twice. R1715000: a record whose detail does not read is marked folded with its detail emptied,
-/// so it never holds back the records behind it.
+/// R1044000: `skip locked`, so two folds at once take different records. R1715000: a record whose detail
+/// does not read is marked folded, emptied, so it never holds back those behind it.
 pub async fn game_records_fold_pending(t: &mut PgTx<'_>, limit: usize) -> Result<FoldedRecords, StoreError> {
     run_as(t, None).await?;
     let rows = sqlx::query(GAME_RECORDS_FOLD_PENDING_SQL)
@@ -4924,7 +4831,7 @@ pub async fn game_records_fold_pending(t: &mut PgTx<'_>, limit: usize) -> Result
     })
 }
 
-/// R1596000 (R768, R112, R1253000, R1044001): the rows `Tx::game_records_unfiled` names, in its order.
+/// R1596000 (R768, R112, R1253000, R1044001): as `Tx::game_records_unfiled`.
 pub async fn game_records_unfiled(
     t: &mut PgTx<'_>,
     ended_after: i64,
@@ -4952,11 +4859,11 @@ pub async fn game_records_unfiled(
     rows.iter().map(|row| uuid_text(row, "id")).collect()
 }
 
-/// R4673001: the faces whose drills `card_totals.turns` and `.co` carry after a card's own counts, in order.
+/// R4673001: the faces whose drills `card_totals.turns` and `.co` carry after a card's own counts.
 const STORED_FACES: [StatsFace; 2] = [StatsFace::Radiant, StatsFace::Normal];
 
-/// R4673001: one turn's or co-played card's counts on each stored face, `[games, wins]` per face in
-/// `STORED_FACES`' order, or none when no face counted it (as every total folded before R4673001).
+/// R4673001: a turn's or co-played card's `[games, wins]` per face in `STORED_FACES`' order, or none when no
+/// face counted it (as before R4673001).
 fn face_counts(total: &CardTotal, count: impl Fn(&FaceDrills) -> Option<DrillCount>) -> Vec<i64> {
     let empty = FaceDrills::default();
     let counts: Vec<Option<DrillCount>> = STORED_FACES
@@ -4975,8 +4882,7 @@ fn face_counts(total: &CardTotal, count: impl Fn(&FaceDrills) -> Option<DrillCou
         .collect()
 }
 
-/// R4673001: adds what a stored entry says each face counted, `[games, wins]` per face in `STORED_FACES`'
-/// order; a face that counted no game gets no entry.
+/// R4673001: adds a stored entry's `[games, wins]` per face; a face that counted no game gets no entry.
 fn add_face_counts(total: &mut CardTotal, counts: &[i64], mut add: impl FnMut(&mut FaceDrills, DrillCount)) {
     for (face, pair) in STORED_FACES.iter().zip(counts.chunks(2)) {
         if let [games, wins] = pair
@@ -4994,7 +4900,7 @@ fn add_face_counts(total: &mut CardTotal, counts: &[i64], mut add: impl FnMut(&m
     }
 }
 
-/// `card_totals.co` as stored: each other card's `[games, wins, record, seat, index]`, R4673001: followed by
+/// `card_totals.co` as stored: each other card's `[games, wins, record, seat, index]`, then (R4673001)
 /// `[radiant games, radiant wins, normal games, normal wins]` when a face counted it.
 fn co_json(total: &CardTotal) -> Value {
     Value::Object(
@@ -5020,7 +4926,7 @@ fn co_json(total: &CardTotal) -> Value {
     )
 }
 
-/// One `card_totals.co` entry as stored, before R4673001 or after it.
+/// One `card_totals.co` entry, before R4673001 or after it.
 #[derive(serde::Deserialize)]
 #[serde(untagged)]
 enum StoredCo {
@@ -5028,7 +4934,7 @@ enum StoredCo {
     Faced((i64, i64, String, u8, u32, i64, i64, i64, i64)),
 }
 
-/// Reads `card_totals.co` into `total`: its co-played counts and (R4673001) each face's.
+/// Reads `card_totals.co` into `total`, each face's counts too (R4673001).
 fn co_of(value: Value, total: &mut CardTotal) -> Result<(), StoreError> {
     let bad = || {
         StoreError::from(
@@ -5063,8 +4969,7 @@ fn co_of(value: Value, total: &mut CardTotal) -> Result<(), StoreError> {
     Ok(())
 }
 
-/// `card_totals.turns` as stored: each turn's `[games, wins]`, R4673001: followed by `[radiant games,
-/// radiant wins, normal games, normal wins]` when a face counted it.
+/// `card_totals.turns` as stored: each turn's `[games, wins]`, then (R4673001) the faces', as in `co_json`.
 fn turns_json(total: &CardTotal) -> Value {
     Value::Object(
         total
@@ -5079,7 +4984,7 @@ fn turns_json(total: &CardTotal) -> Value {
     )
 }
 
-/// Reads `card_totals.turns` into `total`: its turn counts and (R4673001) each face's.
+/// Reads `card_totals.turns` into `total`, each face's counts too (R4673001).
 fn turns_of(value: Value, total: &mut CardTotal) -> Result<(), StoreError> {
     let bad = || {
         StoreError::from(
@@ -5107,11 +5012,11 @@ fn turns_of(value: Value, total: &mut CardTotal) -> Result<(), StoreError> {
     Ok(())
 }
 
-// The card totals' tallies (R5366000): migration 0106's `card_tallies`, every count a figure cut from the kept
-// snapshot reads, as columns a fold adds to in SQL.
+// The card totals' tallies (R5366000): 0106's `card_tallies`, every count the kept snapshot reads, as
+// columns a fold adds to in SQL.
 
-/// R5366000: the `CardStats` breakdowns `card_tallies` holds, each as `<name>_games`, `<name>_wins` and
-/// `<name>_draws`: their wire names in snake case, in `tallies`' order.
+/// R5366000: the `CardStats` breakdowns, each as `<name>_games`, `<name>_wins` and `<name>_draws` (wire
+/// names in snake case), in `tallies`' order.
 const TALLY_FIELDS: [&str; 14] = [
     "in_deck",
     "opening_hand",
@@ -5130,7 +5035,7 @@ const TALLY_FIELDS: [&str; 14] = [
 ];
 
 /// R5366000: a card's breakdowns in `TALLY_FIELDS`' order. Every field is named, so a field added to
-/// `CardStats` does not build until it has its columns, or is said to have none.
+/// `CardStats` does not build until it has its columns.
 fn tallies(stats: &CardStats) -> [&Tally; 14] {
     let CardStats {
         card: _,
@@ -5210,11 +5115,11 @@ fn tallies_mut(stats: &mut CardStats) -> [&mut Tally; 14] {
     ]
 }
 
-/// R5366000: the prefixes of the two swing tallies' columns, `CardStats.swing`'s (R4552001) and
-/// `created_swing`'s (R4552002).
+/// R5366000: the two swing tallies' column prefixes, `CardStats.swing`'s (R4552001) and `created_swing`'s
+/// (R4552002).
 const SWING_PARTS: [&str; 2] = ["swing", "created_swing"];
 
-/// R5366000: a swing tally's three sums, each a column `<part>_<sums>` of `CARD_TALLIES_SWING_SLOTS` slots.
+/// R5366000: a swing tally's three sums, each a column `<part>_<sums>` of `CARD_TALLIES_SWING_SLOTS`.
 const SWING_SUMS: [&str; 3] = ["played", "acting", "facing"];
 
 /// R5366000: what a `card_tallies` column holds, which sets how the fold binds and adds it.
@@ -5231,7 +5136,7 @@ enum TallyColumn {
 }
 
 impl TallyColumn {
-    /// The type of the array the fold binds the column's values in.
+    /// The array type the fold binds the column's values in.
     fn param(self) -> &'static str {
         match self {
             TallyColumn::Count => "int4[]",
@@ -5249,8 +5154,8 @@ impl TallyColumn {
         }
     }
 
-    /// The fold's update of the column: the delta's value added to the row `table` holds (migration 0106's
-    /// functions). R5368000: a roll-up adds into `card_rollups` and `card_thin_tallies` the same way.
+    /// The fold's update of the column, adding the delta's value to `table`'s row (0106's functions), as
+    /// R5368000's roll-ups add into `card_rollups` and `card_thin_tallies`.
     fn add(self, table: &str, column: &str) -> String {
         let (held, delta) = (format!("public.{table}.{column}"), format!("excluded.{column}"));
         match self {
@@ -5261,12 +5166,12 @@ impl TallyColumn {
     }
 }
 
-/// R5366000: how many columns `tally_columns` lists: three a breakdown, five a swing tally, and the choices.
+/// R5366000: `tally_columns`' count: three a breakdown, five a swing tally, and the choices.
 const TALLY_COLUMN_COUNT: usize = 3 * TALLY_FIELDS.len() + SWING_PARTS.len() * (SWING_SUMS.len() + 2) + 1;
 
-/// R5366000: `card_tallies`' columns after its five key columns, in the order the fold binds them and a load
-/// reads them (`tallies_of`): each breakdown's games, wins and draws; then each swing tally's three sums, its
-/// made-acting map (`_made`) and its held-acting turns (`_held`); then the choices.
+/// R5366000: `card_tallies`' columns after its five key columns, in the fold's and the load's order
+/// (`tallies_of`): each breakdown's games, wins and draws; each swing tally's three sums, made-acting map
+/// (`_made`) and held-acting turns (`_held`); then the choices.
 fn tally_columns() -> Vec<(String, TallyColumn)> {
     let mut columns = Vec::with_capacity(TALLY_COLUMN_COUNT);
     for field in TALLY_FIELDS {
@@ -5285,15 +5190,15 @@ fn tally_columns() -> Vec<(String, TallyColumn)> {
     columns
 }
 
-/// R5366000: the buckets of a sums column's `[turns, Σq]` pairs, in slot order: `-N..=-1`, then `1..=N`
+/// R5366000: a sums column's `[turns, Σq]` buckets in slot order, `-N..=-1` then `1..=N`
 /// (`CARD_TALLIES_SWING_BUCKETS`, R4552001's `swing_bucket`).
 fn swing_buckets() -> impl Iterator<Item = i32> {
     (-CARD_TALLIES_SWING_BUCKETS..=-1).chain(1..=CARD_TALLIES_SWING_BUCKETS)
 }
 
-/// R5366000: one swing tally's sums as a `card_tallies` sums column, a Postgres array literal: `[turns, Σq]` per
-/// bucket in slot order, then the three moments and the cluster. `None`, the column null, while they hold no
-/// bucket, as the JSON left them out; a bucket with no slot is an error, never dropped.
+/// R5366000: one swing tally's sums as a Postgres array literal: `[turns, Σq]` per bucket in slot order,
+/// then the three moments and the cluster. `None` (a null column) while no bucket is held; a bucket with no
+/// slot is an error, never dropped.
 fn sums_literal(sums: &SwingSums) -> Result<Option<String>, StoreError> {
     if sums.is_empty() {
         return Ok(None);
@@ -5317,8 +5222,8 @@ fn sums_literal(sums: &SwingSums) -> Result<Option<String>, StoreError> {
     Ok(Some(format!("{{{}}}", slots.join(","))))
 }
 
-/// R5366000: a sums column read back, `sums_literal`'s inverse: a pair with no turns is no bucket. A column of
-/// another length, or a pair with a sum and no turns (which no fold makes), is an error.
+/// R5366000: `sums_literal`'s inverse: a pair with no turns is no bucket. Another length, or a pair with a
+/// sum and no turns (no fold makes one), is an error.
 fn sums_of(slots: Option<Vec<i64>>) -> Result<SwingSums, StoreError> {
     let Some(slots) = slots else {
         return Ok(SwingSums::default());
@@ -5350,9 +5255,8 @@ fn sums_of(slots: Option<Vec<i64>>) -> Result<SwingSums, StoreError> {
     Ok(sums)
 }
 
-/// R5366000: the fold's write of `card_tallies`, one upsert of the delta's rows that adds each column to what
-/// the row holds, so no row is read back: `$1`..`$5` the key columns, then one array a column of
-/// `tally_columns`, in order.
+/// R5366000: the fold's write of `card_tallies`, one upsert adding each column to the row's, reading none
+/// back: `$1`..`$5` the key columns, then one array per `tally_columns` column, in order.
 fn card_tallies_upsert_sql() -> String {
     let columns = tally_columns();
     let names: Vec<&str> = columns.iter().map(|(name, _)| name.as_str()).collect();
@@ -5383,8 +5287,8 @@ fn card_tallies_upsert_sql() -> String {
     )
 }
 
-/// R5366000: adds the delta's card tallies into `card_tallies` with one upsert (`card_tallies_upsert_sql`), so
-/// the counting stays the engine's (R1044000's one counting path) and the fold reads none of their rows.
+/// R5366000: one upsert (`card_tallies_upsert_sql`), so the counting stays the engine's (R1044000's one
+/// counting path) and the fold reads no row.
 async fn card_tallies_add(t: &mut PgTx<'_>, delta: &StatsTotals) -> Result<(), StoreError> {
     let mut keys: [Vec<String>; 5] = Default::default();
     let mut counts: Vec<Vec<i32>> = vec![Vec::new(); 3 * TALLY_FIELDS.len()];
@@ -5449,8 +5353,8 @@ async fn card_tallies_add(t: &mut PgTx<'_>, delta: &StatsTotals) -> Result<(), S
     Ok(())
 }
 
-/// R5366000: a `card_tallies` row's counts read into `stats`: `tally_columns`' columns, in its order, from the
-/// row's `first` column on. Read by place, not by name: the snapshot reads all of them off every row.
+/// R5366000: a `card_tallies` row's counts into `stats`, `tally_columns` from the row's `first` column on,
+/// by place, not by name: the snapshot reads all of them off every row.
 fn tallies_of(row: &PgRow, first: usize, stats: &mut CardStats) -> Result<(), StoreError> {
     let mut at = first;
     for tally in tallies_mut(stats) {
@@ -5476,11 +5380,10 @@ fn tallies_of(row: &PgRow, first: usize, stats: &mut CardStats) -> Result<(), St
     Ok(())
 }
 
-/// R1044000, R1994000: the record counts are added in SQL, and R5366000: so are the card tallies
-/// (`card_tallies_add`), none read back. The rest (the drill-down's `turns` and `co`, the game totals and
-/// the decklists) is read, added to in Rust (`StatsTotals::add`, the engine's counting) and written back. A
-/// transaction-level advisory lock on each patch and source the delta touches, taken in order, keeps two
-/// folds into the same rows from interleaving.
+/// R1044000, R1994000: record counts and (R5366000) card tallies are added in SQL, none read back; the
+/// drill-down's `turns` and `co`, the game totals and decklists are read, added in Rust (`StatsTotals::add`)
+/// and written back. An advisory lock on each patch and source touched, taken in order, keeps two folds
+/// into the same rows from interleaving.
 async fn stats_totals_add(t: &mut PgTx<'_>, delta: &StatsTotals) -> Result<(), StoreError> {
     if delta.records.is_empty() {
         return Ok(());
@@ -5542,7 +5445,7 @@ async fn stats_totals_add(t: &mut PgTx<'_>, delta: &StatsTotals) -> Result<(), S
         }
     }
     let [patches, sources, modes, pilots, cards] = keys;
-    // R5366000: only the drill-down's counts are read back; the tallies were added above.
+    // R5366000: only the drill-down's counts are read back.
     let rows = sqlx::query(
         "select c.patch, c.source, c.mode, c.pilot, c.card, c.turns, c.co
            from public.card_totals c
@@ -5733,8 +5636,8 @@ async fn stats_totals_add(t: &mut PgTx<'_>, delta: &StatsTotals) -> Result<(), S
         .await
         .map_err(db_error)?;
     }
-    // R5364000: the totals moved, so their generation does, in this transaction. Last, so the one row is held
-    // from here to the commit alone; every fold takes its advisory locks, then the totals' rows, then this.
+    // R5364000: the totals moved, so their generation does. Last, so the one row is held from here to the
+    // commit alone; every fold takes its advisory locks, then the totals' rows, then this.
     sqlx::query(
         "insert into public.stats_totals_generation (singleton, generation) values (true, 1)
            on conflict (singleton)
@@ -5765,7 +5668,7 @@ fn list_total_of(row: &PgRow) -> Result<ListTotal, StoreError> {
     })
 }
 
-/// A `record_totals` or `game_totals` row's key: its patch, source, mode and both seats' pilots.
+/// A `record_totals` or `game_totals` row's key.
 fn records_key_of(row: &PgRow) -> Result<RecordsKey, StoreError> {
     Ok(RecordsKey {
         patch: get(row, "patch")?,
@@ -5778,27 +5681,24 @@ fn records_key_of(row: &PgRow) -> Result<RecordsKey, StoreError> {
     })
 }
 
-/// R5366000: the five key columns a card read selects first, `tallies_of`'s `first`.
+/// R5366000: the key columns a card read selects first, `tallies_of`'s `first`.
 const CARD_TALLIES_KEY_COLUMNS: usize = 5;
 
-/// SPEC §11 R5368000: the rows of the versions rolled up that a load reads beside `card_tallies`.
+/// SPEC §11 R5368000: the rolled-up versions' rows a load reads beside `card_tallies`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Beside {
-    /// `card_thin_tallies`: each rolled version's breakdowns under its own patch, for any other read: one
-    /// that names its patches, or keeps every total under its own patch (`CardRows::All`).
+    /// `card_thin_tallies`: each rolled version's breakdowns under its own patch, for a read naming its
+    /// patches or keeping every total under its own (`CardRows::All`).
     Thin,
     /// `card_rollups`: each play version's whole tallies and drills under its first version, for a read of
     /// every patch that files or merges the play versions (`CardRows::reads_rollups`).
     Rollups,
 }
 
-/// R5366000: a load's read of the card totals: `card_tallies`, its key columns and then `tally_columns`;
-/// with `drills`, `card_totals`' `turns` and `co` of the same key after them. `$1` is the sources, then each
-/// filter `filters` names binds in `StatsFilters::where_clause`'s order: the mode, the patch and (R5174000)
-/// the patches the read keeps (R5369000: a statement per shape, no `$n is null or …`). R5368000: and, in the
-/// same statement so the read sees one snapshot of both, the rolled-up rows `beside` names, under the same
-/// filters and in the same columns: `card_rollups`' own, or `card_thin_tallies`' breakdowns with every other
-/// tally empty (no sums, no map, no choices, no held turns) and no drills.
+/// R5366000: a load's read of `card_tallies`' key columns and `tally_columns`, and with `drills`
+/// `card_totals`' `turns` and `co`. `$1` is the sources, then each filter named, in `where_clause`'s order
+/// (R5174000's patch list among them; R5369000). R5368000: in the same statement, so the read sees one
+/// snapshot, the rolled-up rows `beside` names: `card_rollups`' own, or `card_thin_tallies`' breakdowns.
 pub fn card_tallies_load_sql(drills: bool, filters: StatsFilters, beside: Beside) -> String {
     let columns = tally_columns();
     let tallied: Vec<String> = columns.iter().map(|(name, _)| format!("t.{name}")).collect();
@@ -5845,10 +5745,9 @@ pub fn card_tallies_load_sql(drills: bool, filters: StatsFilters, beside: Beside
     )
 }
 
-/// R1044000: the totals the query reads, each card's turn and co-played counts only with `drills`.
-/// R1994000: and each key's whole games. R5366000: each card's tallies from `card_tallies`, and with `drills`
-/// its turn and co-played counts from `card_totals`. R5368000: and the versions rolled up, from `card_rollups`
-/// or `card_thin_tallies` (`Beside`).
+/// R1044000, R1994000: the totals the query reads, each key's whole games among them; R5366000: card tallies
+/// from `card_tallies`, with `drills` the turn and co-played counts from `card_totals`; R5368000: the rolled
+/// versions (`Beside`).
 pub async fn stats_totals_load(
     t: &mut PgTx<'_>,
     query: &StatsTotalsQuery,
@@ -5860,7 +5759,7 @@ pub async fn stats_totals_load(
     let mode = query.mode.as_ref().map(literal).transpose()?;
     run_as(t, None).await?;
     let mut totals = StatsTotals::default();
-    // R5369000: each read's `where` names only the mode and patch the query gave.
+    // R5369000: each `where` names only the mode and patch given.
     let mut filters = StatsFilters {
         mode: mode.is_some(),
         patch: query.patch.is_some(),
@@ -5893,17 +5792,14 @@ pub async fn stats_totals_load(
     if query.cards == CardRows::None {
         return Ok(totals);
     }
-    // One read, taken a row at a time as it arrives and each card's tallies read straight into its
-    // figures, so no raw row is held past its own. A read a patch at a time cost minutes on staging
-    // (2026-11-26): each patch's rows lie scattered through the table, so every patch's read went through
-    // most of its pages. R4965000: a row the query's `cards` drops is skipped before its figures are read,
-    // and one it folds is added into the total it is kept under. R5174000: a read that keeps a list of
-    // patches' totals reads those patches' rows alone, through the primary key, so its cost is theirs and
-    // not the whole table's, which grows with every version filed. R5366000: the tallies are
-    // `card_tallies`' columns, and `card_totals` is read only for the drills.
+    // One read, a row at a time, each card's tallies straight into its figures, so no raw row outlives its
+    // own. A patch at a time cost minutes on staging: a patch's rows lie scattered, so each read went
+    // through most pages. R4965000: a row `cards` drops is skipped before its figures are read, one it folds
+    // added into the total it is kept under. R5174000: a list of patches reads their rows alone, through the
+    // primary key. R5366000: `card_totals` is read only for the drills.
     let only = query.cards.patches();
     // R5368000: a read of every patch that files or merges the play versions takes each rolled play version
-    // whole; any other, each rolled version's own breakdowns under its own patch.
+    // whole; any other, each rolled version's breakdowns under its own patch.
     let beside = if query.cards.reads_rollups(query.patch.as_deref()) {
         Beside::Rollups
     } else {
@@ -5947,7 +5843,7 @@ pub async fn stats_totals_load(
             if let Some(co) = get::<Option<Value>>(&row, "co")? {
                 co_of(co, &mut total)?;
                 // R5387000: a row folded before the bound holds every card it met; the snapshot keeps its
-                // `CO_PLAYED_KEPT`, and the row's next fold writes those alone.
+                // `CO_PLAYED_KEPT`, the row's next fold writes those alone.
                 total.keep_co();
             }
         }
@@ -5960,17 +5856,14 @@ pub async fn stats_totals_load(
     Ok(totals)
 }
 
-/// SPEC §11 R5368000: the roll-ups' own lock, taken before the fold's locks of the version rolled up, so two
-/// roll-ups never interleave and none waits on another while it holds a fold's lock.
+/// SPEC §11 R5368000: taken before the fold's locks of the version, so two roll-ups never interleave and
+/// none waits on another while holding a fold's lock.
 const ROLL_UP_LOCK: &str = "jackioh.stats_roll_up";
 
-/// SPEC §11 R5368000: the store's [`crate::db::store::Tx::stats_totals_roll_up`]. Under the fold's own advisory
-/// locks of the version, both sources in the fold's order, so no fold into it runs between the reads and the
-/// deletes: the tallies are added in SQL, as a fold adds them, into `card_rollups` under each card's play version
-/// (`CardFiling::file`) and into `card_thin_tallies` (the breakdowns alone); the drill-down's turn and co-played
-/// counts are read back, added to the rolled row's in Rust (`CardTotal::add`, which keeps `CO_PLAYED_KEPT`,
-/// R5387000) and written back; then the version's `card_tallies` and `card_totals` rows are deleted. The
-/// generation is not bumped: every figure reads what it read.
+/// SPEC §11 R5368000: as `Tx::stats_totals_roll_up`, under the fold's advisory locks of the version (both
+/// sources, in the fold's order), so no fold into it runs between the reads and the deletes. Tallies are
+/// added in SQL as a fold adds them; the drills read back, added in Rust (`CardTotal::add`, R5387000) and
+/// written. The generation stays: every figure reads the same.
 pub async fn stats_totals_roll_up(
     t: &mut PgTx<'_>,
     version: &str,
@@ -6059,8 +5952,8 @@ pub async fn stats_totals_roll_up(
     .await
     .map_err(db_error)?;
 
-    // The drill-down's counts, which the engine adds (R1044000's one counting path): the version's own, added
-    // into its play version's rolled row.
+    // The drill-down's counts, which the engine adds (R1044000's one counting path), into the play
+    // version's rolled row.
     let rows = sqlx::query(
         "select m.first, c.source, c.mode, c.pilot, c.card, c.turns, c.co,
                 r.turns as held_turns, r.co as held_co
@@ -6135,8 +6028,7 @@ pub async fn stats_totals_roll_up(
     Ok(moved)
 }
 
-/// SPEC §11 R5368000: the store's [`crate::db::store::Tx::stats_card_patches_held`]: one probe of each table's
-/// primary key a patch.
+/// SPEC §11 R5368000: as `Tx::stats_card_patches_held`, one primary-key probe per table a patch.
 pub async fn stats_card_patches_held(
     t: &mut PgTx<'_>,
     patches: &[String],
@@ -6154,12 +6046,10 @@ pub async fn stats_card_patches_held(
     .map_err(db_error)
 }
 
-/// R5271000: the next of `rows`, once a unit of the task's cooperative budget is spent, so a long read
-/// hands the runtime's worker back to its other tasks every budget's worth of rows. sqlx reads its socket
-/// with `try_read` and asks tokio for readiness, the one call that spends the budget, only when nothing is
-/// buffered, so a read whose rows arrive faster than they are decoded never yielded: on staging's one
-/// worker the card totals' read held every other request, `GET /api/stats/loading` and `/healthz` among
-/// them, for its whole length (deploy-staging run 46108101836).
+/// R5271000: the next row once a unit of the task's cooperative budget is spent, so a long read hands the
+/// worker back. sqlx asks tokio for readiness (the one call that spends it) only when nothing is buffered,
+/// so a read outpacing decoding never yielded: on staging's one worker the card totals' read held every
+/// other request, `GET /api/stats/loading` and `/healthz` among them.
 async fn next_row<S, T, E>(rows: &mut S) -> Result<Option<T>, E>
 where
     S: futures_util::Stream<Item = Result<T, E>> + Unpin,
@@ -6168,13 +6058,13 @@ where
     rows.try_next().await
 }
 
-/// R5369000 (R1044000): the read of `stats_decklists`, which `decklist_totals`' primary key serves a patch.
+/// R5369000 (R1044000): `stats_decklists`' read, served by `decklist_totals`' primary key.
 pub const STATS_DECKLISTS_SQL: &str =
     "select deck, games, wins, first_record, first_seat from public.decklist_totals
           where patch = $1::text
           order by first_record collate \"C\", first_seat";
 
-/// R1044000 (R1454, R750000): the patch's live Best-of-1 human decklists, first held first.
+/// R1044000 (R1454, R750000): live Best-of-1 human decklists, first held first.
 pub async fn stats_decklists(t: &mut PgTx<'_>, patch: &str) -> Result<Vec<ListTotal>, StoreError> {
     run_as(t, None).await?;
     let rows = sqlx::query(STATS_DECKLISTS_SQL)
@@ -6185,10 +6075,9 @@ pub async fn stats_decklists(t: &mut PgTx<'_>, patch: &str) -> Result<Vec<ListTo
     rows.iter().map(list_total_of).collect()
 }
 
-// The card statistics' kept answers (R5364000): migration 0105's two tables. No `app.*` function: each read
-// and write is a single statement.
+// The card statistics' kept answers (R5364000), 0105's two tables: single statements, no `app.*`.
 
-/// R5364000: the totals' generation, 0 when the row is missing.
+/// R5364000: 0 when the row is missing.
 pub async fn stats_totals_generation(t: &mut PgTx<'_>) -> Result<i64, StoreError> {
     run_as(t, None).await?;
     let row = sqlx::query(
@@ -6201,7 +6090,6 @@ pub async fn stats_totals_generation(t: &mut PgTx<'_>) -> Result<i64, StoreError
     get(&row, "generation")
 }
 
-/// R5364000: the kept answer at `key`, when it was built under `catalog_version`.
 pub async fn stats_answers_get(
     t: &mut PgTx<'_>,
     key: &str,
@@ -6230,7 +6118,6 @@ pub async fn stats_answers_get(
     .transpose()
 }
 
-/// R5364000: each answer written over the row at its key.
 pub async fn stats_answers_put(t: &mut PgTx<'_>, answers: &[StatsAnswerRow]) -> Result<(), StoreError> {
     run_as(t, None).await?;
     for answer in answers {
@@ -6254,7 +6141,6 @@ pub async fn stats_answers_put(t: &mut PgTx<'_>, answers: &[StatsAnswerRow]) -> 
     Ok(())
 }
 
-/// R5364000: every kept answer dropped.
 pub async fn stats_answers_clear(t: &mut PgTx<'_>) -> Result<(), StoreError> {
     run_as(t, None).await?;
     sqlx::query("delete from public.stats_answers")
@@ -6264,13 +6150,10 @@ pub async fn stats_answers_clear(t: &mut PgTx<'_>) -> Result<(), StoreError> {
     Ok(())
 }
 
-// Play telemetry (SPEC §9.11, R1442): migration 0029's three tables. No `app.*` function: each read
-// is a single select.
+// Play telemetry (SPEC §9.11, R1442), 0029's three tables: single selects, no `app.*` function.
 
-/// R1442: one `jsonb_to_recordset` insert per table that has rows, each skipping a key already
-/// held and a seat whose account is deleted (0012 empties its profile column on the match, and
-/// 0029's trigger has already deleted its rows), in the one transaction. A row naming a match the
-/// store does not hold fails the insert on the foreign key, and the transaction with it.
+/// R1442: one `jsonb_to_recordset` insert per table with rows, skipping a held key and a deleted account's
+/// seat (0012 empties it; 0029's trigger deleted its rows). An unknown match fails the foreign key.
 pub async fn play_telemetry_insert(t: &mut PgTx<'_>, telemetry: &PlayTelemetry) -> Result<(), StoreError> {
     run_as(t, None).await?;
     if !telemetry.action_timings.is_empty() {
@@ -6395,7 +6278,7 @@ pub async fn play_telemetry_insert(t: &mut PgTx<'_>, telemetry: &PlayTelemetry) 
     Ok(())
 }
 
-/// R672, R1442: marks the seat's offer, and whether it made the rematch; an offer once made stays.
+/// R672, R1442: an offer once made stays.
 pub async fn play_telemetry_note_rematch(
     t: &mut PgTx<'_>,
     match_id: &str,
@@ -6549,10 +6432,8 @@ pub async fn play_telemetry_emotes(t: &mut PgTx<'_>) -> Result<Vec<EmoteEventRow
     rows.iter().map(emote_event_of).collect()
 }
 
-/// R639000: `won` is null for a draw, and otherwise whether the winner is the account that began in
-/// the row's seat: the match's own seats, since the result's are the seats as credited after a
-/// Glitch's swap (R677). A match is rematchable when it was ranked and no series lists it among its
-/// games (`state.games[].matchId`).
+/// R639000: `won` is null for a draw, else whether the winner began in the row's seat (the match's seats;
+/// the result's are credited after a Glitch's swap, R677). Rematchable: ranked and in no series' games.
 pub async fn play_telemetry_outcomes(t: &mut PgTx<'_>) -> Result<Vec<SignalOutcomeRow>, StoreError> {
     run_as(t, None).await?;
     let rows = sqlx::query(
@@ -6606,12 +6487,10 @@ pub async fn play_telemetry_unfolded(t: &mut PgTx<'_>) -> Result<Vec<String>, St
     rows.iter().map(|row| uuid_text(row, "id")).collect()
 }
 
-// Ranked ladder (SPEC §9.12): migration 0022's four tables plus the Glicko triple on `profiles`. None of
-// these reaches an `app.*` function: the writes are upserts or one-statement idempotent writes, the lookups
-// single selects.
+// Ranked ladder (SPEC §9.12): 0022's four tables plus `profiles`' Glicko triple. No `app.*` function: the
+// writes are upserts or one-statement idempotent writes.
 
-/// One lock for every season open, so two opens run one after the other and the second reads the
-/// first's row.
+/// One lock for every season open, so two opens run in turn and the second reads the first's row.
 pub async fn ranked_lock_seasons(t: &mut PgTx<'_>) -> Result<(), StoreError> {
     run_as(t, None).await?;
     sqlx::query("select pg_advisory_xact_lock($1::bigint)")
@@ -6634,7 +6513,7 @@ pub async fn ranked_seasons(t: &mut PgTx<'_>) -> Result<Vec<Season>, StoreError>
         .collect()
 }
 
-/// `on conflict` answers a race to open the same season with `false`, nothing written.
+/// `on conflict`: a race to open the same season answers `false`, nothing written.
 pub async fn ranked_create_season(t: &mut PgTx<'_>, season: &Season) -> Result<bool, StoreError> {
     run_as(t, None).await?;
     let done = sqlx::query(concat!(
@@ -6653,8 +6532,7 @@ pub async fn ranked_create_season(t: &mut PgTx<'_>, season: &Season) -> Result<b
     Ok(done.rows_affected() == 1)
 }
 
-/// R609's input: every profile a rated game has touched, with its Glicko triple. One EXISTS per
-/// side, over `rated_games_p1_profile_idx` / `p2`; a deleted profile is already gone from
+/// R609's input. One EXISTS per side (`rated_games_p1_profile_idx` / `p2`); a deleted profile is gone from
 /// `public.profiles`, so the join needs no liveness check.
 pub async fn ranked_rated_players(t: &mut PgTx<'_>, ladder: Ladder) -> Result<Vec<ResetPlayer>, StoreError> {
     run_as(t, None).await?;
@@ -6690,8 +6568,7 @@ pub async fn ranked_rated_players(t: &mut PgTx<'_>, ladder: Ladder) -> Result<Ve
         .collect()
 }
 
-/// One statement for the whole reset on `ladder` (`unnest` is how a set of rows arrives as
-/// parameters).
+/// One statement for the whole reset on `ladder` (`unnest` brings the rows in as parameters).
 pub async fn ranked_reset_ratings(
     t: &mut PgTx<'_>,
     ladder: Ladder,
@@ -6749,10 +6626,9 @@ pub async fn ranked_reset_ratings(
     Ok(())
 }
 
-/// What `ranked_standings` and `ranked_standings_subset` select, up to their `where`: a season row
-/// joined to its player's CURRENT rating, a ladder bot's being the bot's own (R640000, R610), and to
-/// whether the account is banned (R3290000). R2778000: `$2` is the ladder, whose rows, ratings and bot
-/// ratings it reads.
+/// `ranked_standings`' and `ranked_standings_subset`'s select up to their `where`: a season row joined to
+/// its player's CURRENT rating, a ladder bot's its own (R640000, R610), and whether the account is banned
+/// (R3290000). R2778000: `$2` is the ladder.
 macro_rules! standings_from {
     () => {
         "select r.season_id, r.profile_id, r.format, r.games, r.wins, r.losses, r.draws, r.ladder,
@@ -6771,9 +6647,8 @@ macro_rules! standings_from {
     };
 }
 
-/// One `standings_from!` row: the rank's own fields plus the rating, through their serde form,
-/// marked `bot` for a ladder bot's row (R640000), `handSet` for a hand-set rating's (R3074001) and
-/// `banned` for a banned account's (R3290000).
+/// One `standings_from!` row through its serde form, marked `bot` (R640000), `handSet` for a hand-set rating
+/// (R3074001) and `banned` (R3290000).
 fn standing_of(row: &PgRow) -> Result<SeasonStanding, StoreError> {
     let rank = to_season_rank(SeasonRankDbRow::read(row)?);
     let rating: f64 = get(row, "rating")?;
@@ -6809,9 +6684,8 @@ pub async fn ranked_standings(
     rows.iter().map(standing_of).collect()
 }
 
-/// `ranked_standings` cut (#2022). An id that is no uuid (a deleted account's empty seat) names no
-/// row and is not bound. Migration 0064's `season_ranks_season_ladder_idx` serves the ladder range
-/// (tests/sql CHECK 21).
+/// A non-uuid id (a deleted account's empty seat) names no row and is not bound. 0064's
+/// `season_ranks_season_ladder_idx` serves the ladder range (tests/sql CHECK 21).
 pub async fn ranked_standings_subset(
     t: &mut PgTx<'_>,
     season_id: &str,
@@ -6860,7 +6734,7 @@ pub async fn ranked_rank(
         .transpose()
 }
 
-/// A profile's badges (R607), oldest season first, the season itself ordering them.
+/// A profile's badges (R607), oldest season first.
 pub async fn ranked_ranks_of(t: &mut PgTx<'_>, profile_id: &str) -> Result<Vec<SeasonRank>, StoreError> {
     run_as(t, None).await?;
     let rows = sqlx::query(
@@ -6880,7 +6754,7 @@ pub async fn ranked_ranks_of(t: &mut PgTx<'_>, profile_id: &str) -> Result<Vec<S
         .collect()
 }
 
-/// Insert or replace: the primary key is what R262's rate-once bookkeeping is keyed on.
+/// Insert or replace: R262's rate-once bookkeeping is keyed on the primary key.
 pub async fn ranked_put_rank(t: &mut PgTx<'_>, row: &SeasonRank) -> Result<(), StoreError> {
     run_as(t, Some(row.profile_id.as_str())).await?;
     sqlx::query(concat!(
@@ -6919,9 +6793,8 @@ pub async fn ranked_put_rank(t: &mut PgTx<'_>, row: &SeasonRank) -> Result<(), S
     Ok(())
 }
 
-/// R608: `least(a, b)` ignores NULL in Postgres, so a null `peak_jlorious` takes the position
-/// and a recorded one keeps the better (lower) of the two — `min` with the null case the
-/// memory store writes out.
+/// R608: `least` ignores NULL, so a null `peak_jlorious` takes the position and a recorded one keeps the
+/// lower: the fake's `min` with its null case.
 pub async fn ranked_note_peak_jlorious(
     t: &mut PgTx<'_>,
     season_id: &str,
@@ -6991,7 +6864,7 @@ pub async fn ranked_put_bot(t: &mut PgTx<'_>, bot: &BotRating) -> Result<(), Sto
     Ok(())
 }
 
-// The ladder bots (R1453, R1454, R1451, R1452, migration 0032)
+// The ladder bots (R1453, R1454, R1451, R1452, 0032)
 
 fn to_bot_row(row: &PgRow) -> Result<BotRow, StoreError> {
     Ok(BotRow {
@@ -7045,7 +6918,7 @@ fn to_bot_state(row: &PgRow) -> Result<BotState, StoreError> {
     })
 }
 
-/// R1555000: `bots_list`'s join and order without the JSON columns or the rating rows.
+/// R1555000: `bots_list`'s join and order without the JSON columns or ratings.
 pub async fn bots_states(t: &mut PgTx<'_>) -> Result<Vec<BotState>, StoreError> {
     run_as(t, None).await?;
     let rows = sqlx::query(
@@ -7064,9 +6937,8 @@ fn small(value: i64, what: &str) -> Result<i16, StoreError> {
     i16::try_from(value).map_err(|_| StoreError::from(format!("a bot's {what} is out of range: {value}")))
 }
 
-/// R1454: the bot's profile, its row and its R610 rating. Migration 0032's
-/// `profile_needs_auth_user` lets a profile of kind `bot` in with no auth user, and 0028's
-/// `profiles_assign_default_username` names it the lowest free `Player#n`, as any new profile.
+/// R1454: the bot's profile, row and R610 rating. 0032's `profile_needs_auth_user` admits a `bot` profile
+/// with no auth user; 0028's trigger names it.
 pub async fn bots_create(t: &mut PgTx<'_>, bot: &NewBot) -> Result<(), StoreError> {
     run_as(t, None).await?;
     sqlx::query(concat!(
@@ -7206,10 +7078,10 @@ pub async fn bots_set_trio(
     Ok(())
 }
 
-/// R1453, R641000: locks the bot's profile and `bots` rows (every claim of a bot takes them first) and
-/// answers whether it is free: in no match, not retired and a side of no series that is not over. The series
-/// check is its own statement, run after the lock: each READ COMMITTED statement reads a fresh snapshot, so
-/// it sees what an earlier claim committed (`tickets_claim_for_bot_series` leaves the bot in no match).
+/// R1453, R641000: locks the bot's profile and `bots` rows (every bot claim takes them first) and answers
+/// whether it is free (`Tx::tickets_claim_for_bot`). The series check runs after the lock: each READ
+/// COMMITTED statement takes a fresh snapshot, so it sees what an earlier claim committed
+/// (`tickets_claim_for_bot_series` leaves the bot in no match).
 async fn lock_free_bot(t: &mut PgTx<'_>, bot_id: &str) -> Result<bool, StoreError> {
     let bot = sqlx::query(
         "select p.id
@@ -7239,11 +7111,9 @@ async fn lock_free_bot(t: &mut PgTx<'_>, bot_id: &str) -> Result<bool, StoreErro
     Ok(held.is_none())
 }
 
-/// R1453, R641000: the bot is locked first (free: `lock_free_bot`), then the ticket claimed by
-/// `claim`, which binds the ticket as `$1` and the time as `$2` and answers a row when it claimed it,
-/// and only then is the `open` skeleton written and the ticket linked to it. The skeleton's bot deck is
-/// empty until `matches_create` writes the match. Answers whether the ticket was claimed; the bot is put
-/// in no match here.
+/// R1453, R641000: locks the bot (`lock_free_bot`), claims the ticket with `claim` (`$1` the ticket, `$2`
+/// the time; a row when claimed), and only then writes the `open` skeleton (no bot deck until
+/// `matches_create`) and links the ticket. Answers whether it claimed; the bot is put in no match here.
 async fn claim_ticket_into_skeleton(
     t: &mut PgTx<'_>,
     claim: &'static str,
@@ -7294,10 +7164,8 @@ async fn claim_ticket_into_skeleton(
     Ok(true)
 }
 
-/// R1453: the bot is locked first (free: `lock_free_bot`), then the ticket claimed
-/// (`status = 'queued'`, as `app.claim_ticket_pair` claims), and only then is the `open` skeleton
-/// written, the ticket linked to it and the bot put in it. The skeleton's bot deck is empty until
-/// `matches_create` writes the match.
+/// R1453: `claim_ticket_into_skeleton` (`status = 'queued'`, as `app.claim_ticket_pair`), then the bot is
+/// put in the skeleton.
 pub async fn tickets_claim_for_bot(
     t: &mut PgTx<'_>,
     ticket_id: &str,
@@ -7324,10 +7192,9 @@ pub async fn tickets_claim_for_bot(
     Ok(true)
 }
 
-/// R641000: as `tickets_claim_for_bot`, but the bot is put in no match. The series the caller
-/// writes in this transaction is what holds it: `lock_free_bot`'s series check keeps every other
-/// claim off it, and with no `current_match_id` to find it by, `bots_release_stale_starts` leaves
-/// game 1's skeleton alone through the pick phase.
+/// R641000: the bot put in no match: the series the caller writes holds it. `lock_free_bot`'s series check
+/// keeps other claims off, and with no `current_match_id` `bots_release_stale_starts` leaves game 1's
+/// skeleton alone through the pick phase.
 pub async fn tickets_claim_for_bot_series(
     t: &mut PgTx<'_>,
     ticket_id: &str,
@@ -7345,9 +7212,8 @@ pub async fn tickets_claim_for_bot_series(
     claim_ticket_into_skeleton(t, claim, ticket_id, bot_id, match_id, at).await
 }
 
-/// R639000, R1555000: the `open` skeleton of a match a bot was claimed into with no ticket, `players`
-/// its seats, written once the bots are locked. Its decks are empty until `matches_create` writes the
-/// match; a start that never comes leaves it to `bots_release_stale_starts`.
+/// R639000, R1555000: the `open` skeleton of a ticketless bot claim, written once the bots are locked; no
+/// decks until `matches_create`, and a start that never comes is `bots_release_stale_starts`'.
 async fn insert_bot_skeleton(
     t: &mut PgTx<'_>,
     players: &(String, String),
@@ -7376,9 +7242,7 @@ async fn insert_bot_skeleton(
     Ok(())
 }
 
-/// R639000: the bot is locked (free: `lock_free_bot`) before the `open` skeleton is written. Its
-/// decks are empty until `matches_create` writes the match; a start that never comes leaves it to
-/// `bots_release_stale_starts`.
+/// R639000: the bot is locked (`lock_free_bot`) before the skeleton is written.
 pub async fn bots_claim_for_rematch(
     t: &mut PgTx<'_>,
     bot_id: &str,
@@ -7417,9 +7281,8 @@ pub async fn bots_set_grinding(t: &mut PgTx<'_>, profile_id: &str, grinding: boo
     Ok(())
 }
 
-/// R1555000: one statement on the grinding bot's row alone, so the result's transaction locks no
-/// other bot. The id is compared as text, as `bot_ratings.bot_id` holds it, so a side that is no
-/// bot's uuid matches no row rather than failing the cast.
+/// R1555000: one statement on the grinding bot's row alone, so the result locks no other bot. The id is
+/// compared as text (`bot_ratings.bot_id`), so a non-uuid side matches no row rather than failing a cast.
 pub async fn bots_note_grind_win(
     t: &mut PgTx<'_>,
     bot_id: &str,
@@ -7443,9 +7306,8 @@ pub async fn bots_note_grind_win(
     Ok(())
 }
 
-/// R1555000: both bots are locked (free: `lock_free_bot`) in id order, so two claims that share a
-/// bot cannot deadlock, before the `open` skeleton is written; a start that never comes leaves it
-/// to `bots_release_stale_starts`.
+/// R1555000: both bots are locked in id order, so two claims sharing a bot cannot deadlock, before the
+/// skeleton is written; a start that never comes leaves it to `bots_release_stale_starts`.
 pub async fn bots_claim_pair(
     t: &mut PgTx<'_>,
     players: &(String, String),
@@ -7476,10 +7338,9 @@ pub async fn bots_claim_pair(
     Ok(true)
 }
 
-/// R1454: `profiles.current_match_id` and `tickets.match_id` are `on delete set null`, so deleting a skeleton
-/// lets the bot and the ticket's owner go, and the ticket stays claimed. A room is an `open` row too, but
-/// never a bot's. R1555000: a skeleton two bots were claimed into answers both. Each skeleton is locked once,
-/// so a second bot's row never meets one this statement already deleted, and the bots are read as they stood.
+/// R1454: `on delete set null` lets the bot and the ticket's owner go when a skeleton is deleted; the ticket
+/// stays claimed. A room is never a bot's. R1555000: a two-bot skeleton answers both; each skeleton is
+/// locked once, so a second bot's row never meets one this statement deleted.
 pub async fn bots_release_stale_starts(t: &mut PgTx<'_>, before: i64) -> Result<Vec<String>, StoreError> {
     run_as(t, None).await?;
     let rows = sqlx::query(concat!(
@@ -7532,7 +7393,7 @@ pub async fn results_recent_opponents(
         .collect()
 }
 
-/// R1454: the distinct people (no bot, no deleted account) on a result that ended at or after `since`.
+/// R1454: as `Tx::results_count_active_humans`; a deleted account is no person.
 pub async fn results_count_active_humans(t: &mut PgTx<'_>, since: i64) -> Result<i64, StoreError> {
     run_as(t, None).await?;
     let row = sqlx::query(concat!(
@@ -7562,8 +7423,8 @@ pub async fn results_count_since(t: &mut PgTx<'_>, since: i64) -> Result<i64, St
     get(&row, "games")
 }
 
-/// R611's row, and R262's rate-once guard: `rated_games_pkey` refuses a second row for the same
-/// match or series id, and `on conflict` turns that refusal into the error the port raises.
+/// R611's row. R262's rate-once guard: `rated_games_pkey` refuses a second row for a match or series id,
+/// which `on conflict` turns into the port's error.
 pub async fn ranked_record_game(t: &mut PgTx<'_>, row: &RatedGameRow) -> Result<(), StoreError> {
     let (first, second) = &row.sides;
     run_as(t, None).await?;
@@ -7705,8 +7566,8 @@ pub async fn player_stats_put(
     Ok(())
 }
 
-// Consent on the account (R757000, R757001, migration 0034). No `app.*` function: each table's
-// one rule is "the first row stands", which its primary key and `on conflict do nothing` say.
+// Consent on the account (R757000, R757001, 0034). No `app.*` function: each table's one rule, "the first
+// row stands", is its primary key and `on conflict do nothing`.
 
 pub async fn consent_get(t: &mut PgTx<'_>, profile_id: &str) -> Result<ConsentRow, StoreError> {
     let mut consent = ConsentRow {
@@ -7814,9 +7675,8 @@ pub async fn player_stats_list_public(
     // The SQL casts `$2::int`/`$3::int`, so the binds are `int4`.
     let limit = i32::try_from(options.limit).unwrap_or(i32::MAX);
     let offset = i32::try_from(options.offset).unwrap_or(i32::MAX);
-    // R1436: the search matches the username by the key it clashes on (R1434), the NFKC case fold
-    // computed here in Rust, so no Postgres collation decides; `Max#3` finds `max#3`.
-    // R3911000: a banned account drops off the public players list and its search.
+    // R1436: matched by the clash key (R1434), the NFKC case fold computed in Rust so no Postgres collation
+    // decides; `Max#3` finds `max#3`. R3911000: a banned account drops off the list and its search.
     let term = term.map(username_key);
     run_as(t, None).await?;
     let rows = sqlx::query(
@@ -7854,10 +7714,8 @@ pub async fn player_stats_list_public(
         .collect()
 }
 
-// Social: friends, presence, challenges, chat (#937, #938, #941)
-// SPEC S7 over migration 0038's tables. No `app.*` function: each method is one or two plain statements on
-// its own table, and the schema's keys and checks are the rule. An id that is not a UUID names no row, as
-// everywhere here.
+// Social: friends, presence, challenges, chat (SPEC S7, 0038). No `app.*` function: one or two plain
+// statements per method, the schema's keys and checks the rule. A non-UUID id names no row.
 
 use crate::db::store::{
     BlockRow, ChallengeRow, ChallengeState, ChatCursor, ChatMessageRow, ChatReportListing, ChatReportRow,
@@ -7916,7 +7774,7 @@ fn challenge_of(row: &PgRow) -> Result<ChallengeRow, StoreError> {
     })
 }
 
-/// A `returning` clause's rows in the port's order: oldest first, the id breaking a tie.
+/// A `returning` clause's rows, oldest first, the id breaking a tie.
 fn challenges_of(rows: &[PgRow]) -> Result<Vec<ChallengeRow>, StoreError> {
     let mut challenges = rows.iter().map(challenge_of).collect::<Result<Vec<_>, _>>()?;
     challenges.sort_by(|a, b| (a.created_at, &a.id).cmp(&(b.created_at, &b.id)));
@@ -7995,8 +7853,7 @@ pub async fn friends_request_between(
     row.as_ref().map(friend_request_of).transpose()
 }
 
-/// The unique key on `(from_profile, to_profile)` is inferred in `on conflict`, so a second request
-/// of the pair answers false instead of raising.
+/// `on conflict` infers the `(from_profile, to_profile)` key: a second request answers false.
 pub async fn friends_request_create(t: &mut PgTx<'_>, row: &FriendRequestRow) -> Result<bool, StoreError> {
     run_as(t, Some(row.from_profile.as_str())).await?;
     let done = sqlx::query(concat!(
@@ -8094,8 +7951,8 @@ pub async fn friends_get(t: &mut PgTx<'_>, x: &str, y: &str) -> Result<Option<Fr
     row.as_ref().map(friendship_of).transpose()
 }
 
-/// The pair is ordered by the database (`least`, `greatest`), so `a < b` holds whatever text form
-/// the ids arrived in; a friendship with oneself fails that check and raises.
+/// The database orders the pair (`least`, `greatest`), so `a < b` holds whatever text form the ids came in;
+/// a friendship with oneself fails that check.
 pub async fn friends_make(t: &mut PgTx<'_>, x: &str, y: &str, at: i64) -> Result<FriendshipRow, StoreError> {
     run_as(t, Some(x)).await?;
     sqlx::query(concat!(
@@ -8240,7 +8097,7 @@ pub async fn presence_touch(t: &mut PgTx<'_>, profile_id: &str, at: i64) -> Resu
     Ok(())
 }
 
-/// In the order the ids were named, as the fake answers.
+/// In the order named, as the fake.
 pub async fn presence_last_seen(
     t: &mut PgTx<'_>,
     profile_ids: &[String],
@@ -8266,8 +8123,7 @@ pub async fn presence_last_seen(
         .collect())
 }
 
-/// One statement over `series_active_idx`'s rows; in the order the ids were named, as the fake
-/// answers.
+/// One statement over `series_active_idx`, in the order named, as the fake.
 pub async fn presence_in_series(t: &mut PgTx<'_>, profile_ids: &[String]) -> Result<Vec<String>, StoreError> {
     let ids: Vec<String> = profile_ids.iter().filter(|id| is_uuid(id)).cloned().collect();
     if ids.is_empty() {
@@ -8291,8 +8147,8 @@ pub async fn presence_in_series(t: &mut PgTx<'_>, profile_ids: &[String]) -> Res
     Ok(ids.into_iter().filter(|id| held.contains(id)).collect())
 }
 
-/// One statement: each named profile's newest live co-op match (`distinct on`, ordered as
-/// `duos_matches_live_for` orders), in the order the ids were named.
+/// One statement: each named profile's newest live co-op match (`distinct on`, as `duos_matches_live_for`
+/// orders), in the order named.
 pub async fn presence_in_duos(
     t: &mut PgTx<'_>,
     profile_ids: &[String],
@@ -8323,8 +8179,8 @@ pub async fn presence_in_duos(
         .collect())
 }
 
-/// One statement: each named profile's in-match flag joined to its match, with B50's store checks
-/// (`social::watch::watchable_in`'s, for many friends at once); in the order the ids were named.
+/// One statement: each named profile's in-match flag joined to its match, with B50's checks
+/// (`social::watch::watchable_in`'s, for many at once), in the order named.
 pub async fn presence_watchable(
     t: &mut PgTx<'_>,
     viewer: &str,
@@ -8361,8 +8217,8 @@ pub async fn presence_watchable(
     Ok(ids.into_iter().filter(|id| watchable.contains(id)).collect())
 }
 
-/// One statement: of the named co-op matches, those whose a1 or a2 (or a 2v2's b1 or b2, R3731002)
-/// and `viewer` stand blocked, either way; in the order the ids were named.
+/// One statement: the named co-op matches whose a1 or a2 (or a 2v2's b1 or b2, R3731002) and `viewer`
+/// stand blocked, either way, in the order named.
 pub async fn presence_duos_blocked(
     t: &mut PgTx<'_>,
     viewer: &str,
@@ -8403,9 +8259,8 @@ pub async fn profiles_find(t: &mut PgTx<'_>, profile_id: &str) -> Result<Option<
 
 // challenges (B48, B49)
 
-/// Two statements in the caller's transaction: the pair's lapsed open row (if any) is marked
-/// expired, then the insert, whose `on conflict` names `challenges_open_pair_key`'s columns and
-/// predicate, so a live open challenge of the pair answers false instead of raising.
+/// Two statements: the pair's lapsed open row is marked expired, then the insert, whose `on conflict` names
+/// `challenges_open_pair_key`'s columns and predicate, so a live open one answers false, not raising.
 pub async fn challenges_create(t: &mut PgTx<'_>, row: &ChallengeRow, now: i64) -> Result<bool, StoreError> {
     run_as(t, Some(row.from_profile.as_str())).await?;
     sqlx::query(concat!(
@@ -8604,9 +8459,8 @@ pub async fn challenges_purge(t: &mut PgTx<'_>, now: i64) -> Result<i64, StoreEr
 
 // rooms
 
-/// An unjoined room is an `open` row with no second seat (see `rooms_claim`); deleting it frees the
-/// code (R110) as `matches_reap_open` does for a lapsed one. A claimed row keeps `p2_profile_id`
-/// and is never touched.
+/// An unjoined room is an `open` row with no second seat; deleting it frees the code (R110), as
+/// `matches_reap_open` does a lapsed one. A claimed row keeps `p2_profile_id` and is never touched.
 pub async fn rooms_release(t: &mut PgTx<'_>, code: &str) -> Result<bool, StoreError> {
     run_as(t, None).await?;
     let done = sqlx::query(
@@ -8747,8 +8601,7 @@ pub async fn chat_unread(t: &mut PgTx<'_>, profile_id: &str) -> Result<IndexMap<
     Ok(unread)
 }
 
-/// The unique key on `(message_id, reporter)` is inferred in `on conflict`: a second report by the
-/// same reporter answers false.
+/// `on conflict` infers the `(message_id, reporter)` key: a second report by one reporter answers false.
 pub async fn chat_report(t: &mut PgTx<'_>, row: &ChatReportRow) -> Result<bool, StoreError> {
     run_as(t, Some(row.reporter.as_str())).await?;
     let done = sqlx::query(concat!(
@@ -8823,10 +8676,8 @@ fn from_ticket_status(status: &TicketStatus) -> Result<&'static str, StoreError>
     })
 }
 
-// Social: watching and shared replays (#939, #940)
-// Watching a friend (B50) and sharing a replay with one (B52), over migration 0038's tables. Plain
-// statements: 0038 adds no `app.*` function for them. An id that is not a UUID names nobody, as
-// `matches_seats` reads one.
+// Social: watching a friend (B50) and sharing a replay with one (B52), over migration 0038's tables, which
+// add no `app.*` function for them. A non-UUID id names nobody, as `matches_seats` reads one.
 
 use crate::db::store::{ReplayShare, SharedReplayRow};
 
@@ -8913,9 +8764,8 @@ pub async fn shares_remove_between(t: &mut PgTx<'_>, x: &str, y: &str) -> Result
     Ok(i64::try_from(done.rows_affected()).unwrap_or(i64::MAX))
 }
 
-/// R4390001: the shares whose match holds no action-log row, `readable_share!`'s `exists` test negated
-/// (the log's primary key, `(match_id, seq)`, serves the anti-join). No index, no migration: one row
-/// per share.
+/// R4390001: the shares whose match holds no action-log row (`readable_share!`'s `exists` negated, the
+/// log's primary key serving the anti-join). No index or migration: one row per share.
 pub async fn shares_purge_orphaned(t: &mut PgTx<'_>) -> Result<i64, StoreError> {
     run_as(t, None).await?;
     let done = sqlx::query(
@@ -9012,8 +8862,7 @@ pub async fn shares_by(t: &mut PgTx<'_>, match_id: &str, sharer: &str) -> Result
     rows.iter().map(|row| uuid_text(row, "friend")).collect()
 }
 
-// Daily games (SPEC §9.13, #3727): migration 0089's four tables. Every time is a bigint of epoch ms, so
-// nothing here goes through `ts!`.
+// Daily games (SPEC §9.13), migration 0089's four tables: every time is an epoch-ms bigint, so no `ts!`.
 
 /// `public.daily_games`' columns, in `daily_game_of`'s order.
 macro_rules! daily_game_columns {
@@ -9245,11 +9094,10 @@ pub async fn daily_games_put(
     Ok(done.rows_affected() == 1)
 }
 
-/// #4510: two reads, merged here. The running games due go through `daily_games_due_idx`; the finished
-/// games whose match is still `live` are driven from the live matches, through
-/// `matches_status_created_at_idx` and the `daily_games` primary key. One `or` over both left the second
-/// arm without an index, so Postgres read every daily game ever played. Merged by that deadline or end,
-/// the match id breaking a tie (a match id is lower-case uuid text, so its string order is the uuid's).
+/// Two reads, merged here: the running games due through `daily_games_due_idx`, the finished games whose
+/// match is still `live` from the live matches (`matches_status_created_at_idx`, then the primary key). One
+/// `or` over both left the second arm without an index, so Postgres read every daily game. Merged by
+/// deadline or end, the match id (lower-case uuid text, so string order is uuid order) breaking a tie.
 pub async fn daily_games_due(t: &mut PgTx<'_>, now: i64) -> Result<Vec<String>, StoreError> {
     run_as(t, None).await?;
     let running = sqlx::query(
@@ -9324,9 +9172,9 @@ pub async fn daily_lock_account(t: &mut PgTx<'_>, profile_id: &str) -> Result<()
 
 // daily invites
 
-/// Two statements in the caller's transaction: the key's lapsed open row (if any) is marked expired,
-/// then the insert, whose `on conflict` names the kind's partial unique key and its predicate, so an
-/// open live invite of the key answers false instead of raising (and a reused id still raises).
+/// Two statements in the caller's transaction: the key's lapsed open row (if any) is marked expired, then
+/// the insert, whose `on conflict` names the kind's partial unique key and predicate, so an open live
+/// invite of the key answers false instead of raising (a reused id still raises).
 pub async fn daily_invites_create(
     t: &mut PgTx<'_>,
     row: &DailyInviteRow,
@@ -9567,9 +9415,8 @@ pub async fn daily_invites_expire(t: &mut PgTx<'_>, now: i64) -> Result<Vec<Dail
     daily_invites_of(&rows)
 }
 
-/// R4390000: every invite lapsed by `now`, in any state. No index, no migration: the table holds
-/// about a week of invites once the first pass has run. (`expires_at` is a bigint, not a timestamp,
-/// so no `ts!`.)
+/// R4390000: every invite lapsed by `now`, in any state. No index or migration: after the first pass the
+/// table holds about a week of invites. (`expires_at` is a bigint: no `ts!`.)
 pub async fn daily_invites_purge(t: &mut PgTx<'_>, now: i64) -> Result<i64, StoreError> {
     run_as(t, None).await?;
     let done = sqlx::query("delete from public.daily_invites where expires_at <= $1::bigint")
@@ -9580,8 +9427,7 @@ pub async fn daily_invites_purge(t: &mut PgTx<'_>, now: i64) -> Result<i64, Stor
     Ok(i64::try_from(done.rows_affected()).unwrap_or(i64::MAX))
 }
 
-/// R4691000: the least `expires_at` of any invite, the next the purge above deletes. A read of the
-/// table it keeps to about a week of invites.
+/// R4691000: the least `expires_at` of any invite, the next the purge deletes; the table holds about a week.
 pub async fn daily_invites_next_lapse(t: &mut PgTx<'_>) -> Result<Option<i64>, StoreError> {
     run_as(t, None).await?;
     let row = sqlx::query("select min(expires_at) as next from public.daily_invites")
@@ -9770,8 +9616,8 @@ pub async fn push_subs_delete(
     Ok(done.rows_affected() > 0)
 }
 
-/// #3208's checks that need no database; `tests/store/round_trips.rs` and `tests/store/postgres.rs` hold
-/// the ones that do.
+/// The checks that need no database; `tests/store/round_trips.rs` and `tests/store/postgres.rs` hold the
+/// rest.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -9822,10 +9668,9 @@ mod tests {
     /// R5271000: how many rows the test's read holds, far more than one budget's worth (128).
     const ROWS: usize = 100_000;
 
-    /// R5271000: a long read lets the runtime's other tasks in. On a multi-thread runtime of one worker, the
-    /// read and the task it spawns beside itself are both that worker's: the read's rows are always ready, as
-    /// a socket's are while Postgres keeps its buffer full, so a read that never spends its budget holds the
-    /// worker to its last row and the other task never runs before it ends.
+    /// R5271000: a long read lets the runtime's other tasks in. On one worker, the read and the task it
+    /// spawns share it; the rows are always ready (as a socket's are while Postgres keeps its buffer full),
+    /// so a read that never spent its budget would hold the worker to its last row.
     #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
     async fn r5271000_a_long_read_lets_the_runtimes_other_tasks_in() {
         use std::sync::Arc;
@@ -9865,10 +9710,10 @@ mod tests {
             .collect()
     }
 
-    /// R5366000: a swing tally's sums go into a `card_tallies` column as `[turns, Σq]` per bucket from `-N` to
-    /// `N` but 0, then the moments and the cluster, and read back as they were; sums with no bucket are a null
-    /// column. A bucket the layout has no slot for, a column of another length and a pair with a sum but no
-    /// turns are errors, never dropped or guessed at.
+    /// R5366000: a swing tally's sums round-trip a `card_tallies` column as `[turns, Σq]` per bucket from
+    /// `-N` to `N` but 0, then the moments and the cluster; no bucket is a null column. A bucket with no
+    /// slot, a column of another length and a pair with a sum but no turns are errors, never dropped or
+    /// guessed at.
     #[test]
     fn r5366000_a_swing_column_reads_back_the_sums_it_was_written_from() {
         let mut sums = SwingSums::default();
@@ -9991,9 +9836,8 @@ mod tests {
     }
 
     /// SPEC §11 R5368000: a load reads the rolled-up rows by place beside `card_tallies`' (`tallies_of`), so
-    /// migration 0107's `card_rollups` holds `card_tallies`' key and tally columns in their order, then the
-    /// drill-down's `turns` and `co`, and `card_thin_tallies` the key and the breakdowns' columns alone, in
-    /// theirs; and each branch of the load's union selects as many columns as the other.
+    /// 0107's `card_rollups` holds `card_tallies`' key and tally columns in order, then `turns` and `co`, and
+    /// `card_thin_tallies` the key and breakdown columns alone; each branch of the union selects as many.
     #[test]
     fn r5368000_the_rollups_and_thin_tables_hold_the_tallies_columns_in_order() {
         let keys = ["patch", "source", "mode", "pilot", "card"].map(str::to_string);
@@ -10047,9 +9891,8 @@ mod tests {
         }
     }
 
-    /// SPEC §11 R5369000: a statistics read's `where` names only the filters it was given, `$1` the sources and
-    /// then one parameter each, in the order the mode, the patch, the patches; and no statement over the
-    /// statistics' tables holds an `is null` catch-all.
+    /// SPEC §11 R5369000: a statistics read's `where` names only its filters, `$1` the sources then one
+    /// parameter each (mode, patch, patches); no statement over the statistics' tables holds an `is null`.
     #[test]
     fn r5369000_a_statistics_read_names_only_the_filters_it_was_given() {
         let source = "where source = any($1::text[])";
@@ -10134,69 +9977,63 @@ mod tests {
 
 // KNOWN DIVERGENCES from `src/db/fake.rs`
 //
-// Where the port and the schema (the migrations are append-only and checksum-locked) hold different
-// information. Each is asserted in `tests/store/contract.rs` where it is observable.
+// Where the port and the (append-only, checksum-locked) migrations hold different information, each
+// asserted in `tests/store/contract.rs` where observable.
 //
 //  * redemption limits. §9.4's "more than 5 attempts", "more than 20" and "the last hour" are written into
-//    `app.redeem_invite_code`'s body, so it cannot read `ApiLimits`; the in-memory store takes all three as
-//    options defaulting to the `src/config.rs` constants.
-//  * attempt reason. `CodeAttempt.reason` has no column in `public.code_attempts`: it is dropped on write,
-//    and `redeem` returns only a result code.
-//  * redemption's email check. The SQL reads `auth.users.email_confirmed_at` itself; the in-memory store uses
-//    `RedemptionSettings.email_verified`. The server refuses an unverified caller (R159) before either store.
-//  * profile email. `public.profiles` has no email column (§9.4's managed auth provider owns it on
-//    `auth.users`), so `Profile.email` is read from there; `profiles_create` ignores its `email` argument and
-//    needs the `auth.users` row, because `profiles.id` references it.
+//    `app.redeem_invite_code`, so it cannot read `ApiLimits`; the fake takes them as options defaulting to
+//    `src/config.rs`'s constants.
+//  * attempt reason. `public.code_attempts` has no column for `CodeAttempt.reason`: dropped on write.
+//  * redemption's email check. The SQL reads `auth.users.email_confirmed_at`; the fake,
+//    `RedemptionSettings.email_verified`. The server refuses an unverified caller (R159) before either.
+//  * profile email. `Profile.email` is read from `auth.users` (§9.4's auth provider owns it;
+//    `public.profiles` has none); `profiles_create` ignores its `email` and needs the `auth.users` row
+//    `profiles.id` references.
 //  * foreign keys. `results.match_id`, `tickets.match_id`, `profiles.current_match_id`, `decks`, `trios` and
-//    both sides of `series` are foreign keys: a pointer to a row never created raises here and passes in the
-//    fake (`src/api/**` writes the target first). `series.next_match_id` has NONE, on purpose (R263).
+//    both sides of `series` are foreign keys: a pointer to a missing row raises here and passes in the fake
+//    (`src/api/**` writes the target first). `series.next_match_id` has none, on purpose (R263).
 //  * deck and trio strictness. `app.upsert_deck` / `app.upsert_trio` (0007) raise on an inactive profile, a
-//    bad name (D1, T1), too many cards (D2) or copies of one id (D4) and a malformed cards value; the
-//    in-memory store checks none, because `check_deck_draft` / `check_trio_draft` refuse them first. Stricter
-//    by design (§9.4's "defense in depth"). D3 (a deckable card) is checked by neither store.
-//  * tutorial and player settings strictness: the SQL raises where the in-memory store checks
-//    nothing, because the route refuses first. `app.merge_tutorial_progress` (0011, R320) raises on an
-//    inactive profile, a bad lesson id, a choice with no time or a missing profile row
-//    (`src/api/tutorial.rs`); its cap is the smaller of the caller's and `app.settings.tutorial_lessons_max`.
-//    `app.merge_player_settings` (0018, R633) raises on an inactive profile or a malformed group
-//    (`src/api/settings.rs`); its caps are the smaller of the caller's and `app.settings`'
-//    `player_settings_groups_max` / `player_settings_bytes_max`, the byte cap counting the text jsonb prints
-//    (`jsonb_text_bytes`).
-//  * caps. The port passes the cap (`max_decks`, `max_trios`); the SQL applies the smaller of it
-//    and `app.settings.max_saved_decks` / `max_saved_trios` (0007, mirroring `MAX_SAVED_DECKS` and
-//    `MAX_SAVED_TRIOS`). Equal today;
-//    raising a cap in `src/config.rs` alone raises it only in memory, as for the redemption limits.
-//  * deck and trio timestamps. `app.upsert_deck` / `app.upsert_trio` take one instant: `updated_at` always,
-//    `created_at` too when the row is new, and this store hands them `updated_at`. The fake stores a new
-//    deck's `created_at` as given; the two agree for a caller that stamps both from one clock read.
-//  * R254's decks. A deck migration 0007 made from a loadout holds its cards in `app.resolve_deck` order,
-//    which is card-id order; every deck saved since keeps the order it was saved in.
-//  * launch grant. Migration 0002's trigger grants every NON-TOKEN card of the current catalog version; the
-//    fake also skips BANNED ids (§9.4 L6), which the database grants.
-//  * action timestamps. `app.append_match_action` stamps `at` with the database clock and `match_actions` is
-//    append-only, so the caller cannot write `MatchActionRow.at`. `seq` order is unaffected; only a replay
-//    tool and `timing-backfill` (R1442) read `at`, so their think times run from commit to commit.
-//  * rooms. There is no `rooms` table: a room is a `public.matches` row with `status = 'open'`, its
-//    `Room.expires_at` in `ceiling_at` (0004: meaningless while open) and `rooms_claim` rewriting the row's
-//    id to the minted match id. `Room.mode` / `Room.host_trio` are `room_mode` / `room_trio` (0008); a row
-//    with no mode (before 0008, or from 0004's `app.create_room`) reads as `bo1`, all a room could be then.
-//  * reserved match ids. In Postgres the id `tickets_claim_pair`, `tickets_claim_for_bot` or `rooms_claim`
-//    reserves is an `open` row, so `matches_discard_open` (R263) deletes a row: the claimed tickets'
-//    `match_id` goes back to null and a claimed room's code is free again. The fake keeps only the claim's
-//    time (`FakeTables.reserved`, R1450, R1454), which its `discard_open` drops, letting go of every ticket's
-//    and profile's link to the id as the delete does here. `matches_reap_open` (R1450) deletes the same in
-//    both stores.
-//  * deleted accounts. Migrations 0012 and 0022 null a deleted profile's seat on its finished matches,
-//    results, series and `rated_games` sides (cascading its `season_ranks` away). A `String` cannot hold the
-//    null, so `matches_get`, `results_get_by_match`, `series_get` and `ranked_game` read such a seat, either
-//    one, back as the empty string (`to_match`); the in-memory store keeps the id (no foreign keys). Reads
-//    that bind the seats a finished match hands on (R768) take an id that is no uuid as naming nothing
-//    (`profiles_get_many`, `ranked_standings_subset`, `blocks_between`, the economy's `game_jlore_totals`).
-//    A live match or series cannot lose a seat: the delete is refused, by constraint here and by
-//    `DELETE /api/account` first. A daily game's seats (0100, R4621000) and a co-op match's (0051,
-//    R1497000) read back as the empty string in both stores, since the in-memory store empties them too
-//    (`remove_daily_rows`, `duos::store::remove_duos_rows`); `daily::games` names such a seat with empty
-//    fields and never looks it up.
-//  * clocks. `MatchClocks` has a grace deadline per player; `public.matches` has one `grace_deadline_at` plus
-//    two `*_disconnected_at`. The per-player deadlines live in the `*_disconnected_at` columns and
-//    `grace_deadline_at` keeps the nearer; a migration adding per-player deadline columns would retire this.
+//    bad name (D1, T1), too many cards (D2) or copies (D4) and malformed cards; the fake checks none, as
+//    `check_deck_draft` / `check_trio_draft` refuse them first (§9.4's "defense in depth"). Neither store
+//    checks D3 (a deckable card).
+//  * tutorial and player settings strictness: the SQL raises where the fake checks nothing, the route
+//    refusing first. `app.merge_tutorial_progress` (0011, R320) raises on an inactive profile, a bad lesson
+//    id, a choice with no time or a missing profile row (`src/api/tutorial.rs`), capped at the smaller of
+//    the caller's and `app.settings.tutorial_lessons_max`. `app.merge_player_settings` (0018, R633) raises
+//    on an inactive profile or malformed group (`src/api/settings.rs`), capped at the smaller of the
+//    caller's and `app.settings`' `player_settings_groups_max` / `player_settings_bytes_max` (the text jsonb
+//    prints, `jsonb_text_bytes`).
+//  * caps. The SQL applies the smaller of the port's cap (`max_decks`, `max_trios`) and
+//    `app.settings.max_saved_decks` / `max_saved_trios` (0007, mirroring `MAX_SAVED_DECKS` and
+//    `MAX_SAVED_TRIOS`); equal today, so raising one in `src/config.rs` alone raises it only in memory.
+//  * deck and trio timestamps. `app.upsert_deck` / `app.upsert_trio` take one instant (`updated_at`, and
+//    `created_at` for a new row), handed `updated_at`; the fake stores `created_at` as given. They agree for
+//    a caller that stamps both from one clock read.
+//  * R254's decks. A deck 0007 made from a loadout holds its cards in `app.resolve_deck`'s card-id order;
+//    every deck saved since keeps its saved order.
+//  * launch grant. Migration 0002's trigger grants every non-token card of the current catalog version; the
+//    fake also skips banned ids (§9.4 L6), which the database grants.
+//  * action timestamps. `app.append_match_action` stamps `at` with the database clock (`match_actions` is
+//    append-only), so `MatchActionRow.at` is not the caller's. `seq` order is unaffected; only a replay tool
+//    and `timing-backfill` (R1442) read `at`, their think times running commit to commit.
+//  * rooms. No `rooms` table: a room is an `open` `public.matches` row, `Room.expires_at` in `ceiling_at`
+//    (0004: meaningless while open), `rooms_claim` rewriting its id to the minted match id. `Room.mode` /
+//    `Room.host_trio` are `room_mode` / `room_trio` (0008); a row with no mode (before 0008, or from 0004's
+//    `app.create_room`) reads as `bo1`, all a room could be then.
+//  * reserved match ids. The id `tickets_claim_pair`, `tickets_claim_for_bot` or `rooms_claim` reserves is
+//    an `open` row here, so `matches_discard_open` (R263) deletes it: the tickets' `match_id` goes null and
+//    a room's code is free. The fake keeps only the claim's time (`FakeTables.reserved`, R1450, R1454),
+//    which `discard_open` drops with every ticket's and profile's link to the id. `matches_reap_open`
+//    (R1450) deletes the same in both.
+//  * deleted accounts. Migrations 0012 and 0022 null a deleted profile's seat on finished matches, results,
+//    series and `rated_games` (cascading its `season_ranks` away). A `String` cannot hold the null, so
+//    `matches_get`, `results_get_by_match`, `series_get` and `ranked_game` read it back as `""`
+//    (`to_match`); the fake keeps the id. Reads binding the seats a finished match hands on (R768) take a
+//    non-uuid id as naming nothing (`profiles_get_many`, `ranked_standings_subset`, `blocks_between`, the
+//    economy's `game_jlore_totals`). A live match or series cannot lose a seat: the delete is refused, by
+//    constraint here and by `DELETE /api/account` first. A daily game's seats (0100, R4621000) and a co-op
+//    match's (0051, R1497000) read back as `""` in both stores (`remove_daily_rows`,
+//    `duos::store::remove_duos_rows`); `daily::games` names such a seat with empty fields, never looking
+//    it up.
+//  * clocks. `MatchClocks` has a grace deadline per player; `public.matches` has one `grace_deadline_at`
+//    plus two `*_disconnected_at`, which hold the per-player deadlines, `grace_deadline_at` the nearer.

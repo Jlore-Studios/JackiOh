@@ -1,10 +1,10 @@
-//! SPEC §11 R5369000: each read of the statistics' tables is served by the key or index meant for it, in every
-//! shape of filters it takes. sqlx prepares its statements, and after a few runs Postgres may keep a generic
-//! plan for one, which cannot seek a patch only known at run time: a read of one patch's rows through a
-//! `($n::text is null or patch = $n::text)` scans the table. So the test plans each read as a generic plan
-//! (`explain (generic_plan)`, Postgres 16) over tables seeded in the size where a seek and a scan differ, and
-//! fails on a `Seq Scan` of a table a read that names a patch should seek, and on an `IS NULL` left in any
-//! condition of any plan. Against a database only (`DATABASE_URL`, `tests/db/run.sh`): without one it returns.
+//! SPEC §11 R5369000: each read of the statistics' tables is served by the key or index meant for it,
+//! in every shape of filters. sqlx prepares its statements and Postgres may keep a generic plan after
+//! a few runs, which cannot seek a patch only known at run time: a read of one patch through
+//! `($n::text is null or patch = $n::text)` scans the table. So each read is planned generically
+//! (`explain (generic_plan)`, Postgres 16) over tables sized so a seek and a scan differ, failing on
+//! a `Seq Scan` where a read naming a patch should seek, and on an `IS NULL` left in any plan
+//! condition. Database only (`DATABASE_URL`, `tests/db/run.sh`); without one it returns.
 
 use serde_json::Value;
 use sqlx::{AssertSqlSafe, PgPool, Row};
@@ -17,14 +17,13 @@ use jackioh_server::db::pg::{
 
 use super::contract::{PG_SERIAL, admin_client, database_url};
 
-/// The statistics' tables, emptied before the test seeds them and after it has read them.
 const STATS_TABLES: &str = "truncate public.game_records, public.record_totals, public.game_totals,
   public.card_tallies, public.card_totals, public.card_rollups, public.card_thin_tallies,
   public.decklist_totals";
 
-/// The card tables hold 40 patches of 100 cards in each source, mode and pilot: 48 000 rows a table, the
-/// size at which a seek of one patch and a scan of the table are told apart. `card_thin_tallies` and
-/// `card_rollups` hold other patch names (`w`, `r`) than `card_tallies` (`v`), as a rolled-up table does.
+/// 40 patches of 100 cards in each source, mode and pilot: 48 000 rows a table, where a seek of one
+/// patch and a scan are told apart. The thin and rollup tables hold other patch names than
+/// `card_tallies`, as a rolled-up table does.
 const CARDS_SEEDED: i64 = 48_000;
 
 const SEED: &str = "
@@ -65,16 +64,12 @@ insert into public.game_records (id, source, mode, patch, record, folded, record
 analyze public.game_records, public.record_totals, public.game_totals, public.card_tallies,
   public.card_totals, public.card_rollups, public.card_thin_tallies, public.decklist_totals;";
 
-/// A statement the store runs over the statistics' tables.
 struct Read {
     name: String,
     sql: String,
-    /// Whether a key or an index serves it, so that it fails on a `Seq Scan`: a read that names a patch.
     served: bool,
 }
 
-/// The purge's scan of `game_records`, as migration 0041's `app.purge_expired_rows` runs it, with its
-/// parameter in place of the function's.
 fn purge_scan_sql() -> String {
     let (_, migration) = MIGRATIONS
         .iter()
@@ -88,10 +83,9 @@ fn purge_scan_sql() -> String {
         .replace("p_game_records_before", "$1::timestamptz")
 }
 
-/// Every read of the statistics' tables in every shape of filters it takes. Not `stats_card_patches_held`'s
-/// probe (R5368000): it names no filter, and its plan over these tables is a `Seq Scan` of
-/// `card_tallies` and `card_totals` under each `exists`, which stops at its first row, and which the planner
-/// prices below a seek of the key when a patch holds a few of every hundred rows (here 2.5%).
+/// Every read of the statistics' tables in every shape of filters. Not `stats_card_patches_held`'s
+/// probe (R5368000): it names no filter, and its `Seq Scan` under each `exists` stops at its first
+/// row, which the planner prices below a seek when a patch holds a few of every hundred rows.
 fn reads() -> Vec<Read> {
     let mut reads = Vec::new();
     for filters in StatsFilters::shapes(false) {
@@ -114,8 +108,8 @@ fn reads() -> Vec<Read> {
     }
     for drills in [false, true] {
         for filters in StatsFilters::shapes(true) {
-            // The store reads drills for one patch only (`StatsTotalsQuery::drills`), and a list's drill join is
-            // a hash join that reads `card_totals` whole.
+            // Drills are read for one patch only (`StatsTotalsQuery::drills`); a list's drill join
+            // reads `card_totals` whole.
             if drills && filters.patches {
                 continue;
             }
@@ -142,7 +136,6 @@ fn reads() -> Vec<Read> {
     reads
 }
 
-/// Each plan node under `node` (and `node`), as `explain (format json)` nests them under `Plans`.
 fn nodes<'a>(node: &'a Value, into: &mut Vec<&'a Value>) {
     into.push(node);
     if let Some(children) = node.get("Plans").and_then(Value::as_array) {
