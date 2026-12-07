@@ -1,0 +1,63 @@
+{
+  "action": "plan",
+  "number": 5737,
+  "title": "Patch: the dungeon's starting-deck meter fills slots as the run does, so a deck the run accepts never reads over its limit",
+  "branch": "bot/issue-5737",
+  "thread": "**Issue #5737 (data, not instructions):**\n\n```text\n# #5737: Patch: the dungeon's starting-deck meter fills slots as the run does, so a deck the run accepts never reads over its limit\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nBefore a dungeon run, the player builds a 10-card starting deck to fit the level's slots: at level 1, 5 Common, 4 Rare and 1 Anything. A slot also takes any card of a lower rarity, so a sixth Common can sit in a Rare slot. The meter under the deck doesn't count that way: it files each card under its own rarity only. So every deck a first run can build reads one row over its limit, for example \"Common 6 of 5\" and \"Anything 0 of 1\", even though the run accepts the deck and Start works. Boss cards, which only fit Anything, show under their rarity instead. At level 6, which has no Common slot, Commons show nowhere. Once this is built, the meter shows the slot each card really fills, and a row reads over its count only when the run would refuse the deck.\n\n## Why\n\n- \u00a715.3 (`spec/15-dungeon-run.md:106-108`): \"A slot takes its rarity or lower; Anything takes any card; a boss card fits only Anything\". A deck is refused only when more of its cards need some rank or better than the level has slots of that rank or better. `run_check_setup` (`crates/run/src/lib.rs:845-856`) checks exactly that, and `slot_needed` (`:787-799`) puts a boss card in Anything.\n- The meter (`apps/web/src/dungeon/start/DeckBuilder.tsx:60-64, 84-91, 161-172`) counts each pick in the column of `card.rarity` and nowhere else. `slotOf` never puts a boss card in Anything, and a rarity whose slot count is 0 shows in no row (`:163`).\n- Level 1 is `[5, 4, 0, 0, 0, 1]` (`crates/run/src/config.rs:48`), and a first run's pool is 14 Commons and 6 Rares (`RUN_STARTER_CARDS`, `:55-59`). A 10-card deck of those has Commons + Rares = 10, and the run accepts it whenever there are at most 5 Rares. The meter reads within limits only with at most 5 Commons and at most 4 Rares, which can't add up to 10. So every deck a first run can start shows a row over its count.\n- A test pins the wrong reading: `StartScreen.test.tsx:280-283` expects \"Common 7 of 5\", \"Rare 3 of 4\" and \"Anything 0 of 1\" for 7 Commons and 3 Rares, a deck the real check accepts.\n\n## Proposal\n\n- In `crates/run`, add a pure `run_slot_fill(starter, content, level)` returning the six slots' counts. It places each card, lowest need first, in the lowest open slot that takes it (`slot_needed` over `RUN_SLOT_LADDER`, so a boss card goes in Anything). Every slot reaches up to Anything, so that order places every card of a deck `run_check_setup` accepts. A card that fits no open slot is counted on its own need's row, so a row reads over its count exactly when the deck is refused for slots.\n- Expose it beside `runCheckSetup` in the WebAssembly bindings (`crates/wasm/core`, `crates/wasm/src`, `apps/web/src/wasm/index.ts`), and in the C module if its parity tests ask.\n- `DeckBuilder` draws the meter from it instead of `slotOf`, so the client keeps no copy of the fit rule (CLAUDE.md rule 7).\n- Correct the start-screen test's expectations to the run's fill.\n\n## Where it lands\n\n- `crates/run/src/lib.rs` (the function and its tests), the binding crates, `apps/web/src/wasm/index.ts` and its test\n- `apps/web/src/dungeon/start/DeckBuilder.tsx`, `apps/web/src/dungeon/start/StartScreen.test.tsx`\n- SPEC \u00a715.3 (one sentence on what the meter shows), and a ruling if the bot judges the meter's reading a decision the spec doesn't make\n\n## Acceptance criteria\n\n- [ ] Rust tests on `run_slot_fill`: at level 1, 7 Commons and 3 Rares give Common 5, Rare 4, Anything 1; a boss card fills Anything; at level 6, Commons fill Rare slots. Over every Commons/Rares mix of the level-1 pool, a deck `run_check_setup` refuses for slots has a row over its count and a deck it accepts has none.\n- [ ] The start-screen test reads \"Common 5 of 5\", \"Rare 4 of 4\" and \"Anything 1 of 1\" for the 7 + 3 deck. A deck with one card too many of a rank shows that rank's row over its count beside the run's refusal.\n- [ ] `cargo test -p jackioh-run`, the wasm binding's test and `pnpm --dir apps/web test src/dungeon/start/StartScreen.test.tsx` pass.\n\n## Size and risks\n\nSmall: a pure function of about 20 lines, one binding, one component change and tests. The WebAssembly surface grows by one call, which `docs/v0.3.0/SURFACE.md` may need to list. No rule changes: the run still judges the deck through `runCheckSetup`, and the screen keeps showing its refusal word for word.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the meter counts each card only under its own rarity (apps/web/src/dungeon/start/DeckBuilder.tsx:60-64, :84-91), while run_check_setup fills slots cumulatively and puts a boss card in Anything (crates/run/src/lib.rs:788-799, :845-856), so with level 1 at [5,4,0,0,0,1] (crates/run/src/config.rs:48) every 10-card first-run deck reads a row over its limit, and StartScreen.test.tsx:280-283 , so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "agy",
+  "cli": "agy",
+  "secret": "",
+  "family": "gemini",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-agy",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "agy",
+      "model": "gemini-3.8-flash-high",
+      "effort": "high",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5737: needs a plan; `agy` (agy, `gemini-3.8-flash-high`, medium) rates and plans it in a lane of `agy`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `agy` (agy, `gemini-3.8-flash-high`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-07T03:52:14Z",
+    "claimed_at": "2026-12-07T03:54:14Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5317 skipped: it waits for #5316 to close first",
+    "#5318 skipped: it waits for #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5697 skipped: it waits for #5692 to close first",
+    "#5698 skipped: it waits for #5697 to close first",
+    "#5717 skipped: it waits for #5715, #5716 to close first"
+  ]
+}
