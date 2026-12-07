@@ -10590,7 +10590,8 @@
     "5858": {
       "owner": "muse-1",
       "owner_since": "2026-12-07T21:57:58Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "5859": {
       "owner": "muse-1",
@@ -35131,6 +35132,13 @@
         "title": "Patch: share one sandbox-probe helper across the AI's price probes",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-07T21:58:18Z",
+        "number": 5858,
+        "title": "Patch: the Hard AI casts Dark Skies for its hand-scaled damage and Combo draw",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
