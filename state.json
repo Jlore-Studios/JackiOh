@@ -8171,6 +8171,9 @@
           "claude": "strong"
         }
       }
+    },
+    "5744": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -32464,6 +32467,13 @@
         "title": "Patch: the AI prices a Field Spell's turn text over the turns it keeps firing, so Hard casts Tetrative and Exponential Reconstructor",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-07T06:23:32Z",
+        "number": 5744,
+        "title": "Patch: a Nerfed Fortify Flesh's Unlucky rolls its Armor twice and keeps the lower, as every other luck roll does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
