@@ -9383,9 +9383,11 @@
         "by": "`claude` (strong)",
         "sha": "c6483329f0caacd1962f90864000d6a3c8989d68"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-07T13:04:36Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-07T14:00:19Z",
         "family": "claude",
@@ -9395,6 +9397,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; git status --short; grep -n \\\"endTurnState\\\\|data-side\\\\|\\\\\\\"over\\\\\\\"\\\" apps/web/src/game/Board.tsx | head -30; sed -n 118,128p apps/web/src/buttons.css; se\u2026\n- Bash: {\"command\": \"sed -n 655,668p apps/web/src/game/Board.tsx; sed -n 90,150p apps/web/src/game/Board.test.tsx; cat spec/rulings/R4734000.md; cat spec/pending/5745.md; grep -rn \\\"Enemy turn\\\\|data-turn-st\u2026\n- Bash: {\"command\": \"cd apps/web/src && python3 - <<'EOF'\\nimport re\\np='game/Board.tsx'; s=open(p).read()\\ns=s.replace('\\\"locked\\\" | \\\"over\\\";','\\\"locked\\\" | \\\"over\\\" | \\\"mulligan\\\";',1)\\ns=s.replace(''' co\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5770/*/tasks/bvv700a97.output | tail -20\", \"timeout\": 130000}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-5770/*/tasks/bvv700a97.output tail -20. To wait for a condition, use Monitor with an until-loop \u2026\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-5770/*/tasks/bvv700a97.output ]; do sleep 5; done; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5770/*/tasks/bvv70\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web test src/game/Board.test.tsx src/game/Game.test.tsx 2>&1 | tail -20\", \"timeout\": 900000, \"run_in_background\": true}\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-5770/*/tasks/btol8laer.output ]; do sleep 5; done; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5770/*/tasks/btol8\u2026\n- Bash: {\"command\": \"(pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec eslint apps/web/src/game/Board.tsx apps/web/src/game/Board.test.tsx 2>&1 | tail -10; git status --short)\", \"timeout\": 400000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: End turn reads Mulligan for both players during the mulligan, not Enemy turn for the one going second\"} --> During the mulligan, End turn now reads *Mulligan* for both seats. It stays disabled and is sunk and dimmed like `enemy` and `over`. The decision\u2026"
       },
+      "interruptions": 0,
       "issue": 5770,
       "kind": "review",
       "live": "reviewing",
