@@ -8739,7 +8739,7 @@
       "provider": "claude-4",
       "queued_at": "2026-12-07T10:08:53Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:ff730eb4-1796640295",
+      "run_id": "47803355097",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-07T10:45:43Z",
       "stop_requested": false,
