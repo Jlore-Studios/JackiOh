@@ -7979,14 +7979,6 @@
         "reason": "`claude-3` reached its usage limit",
         "trail": "one; cat /tmp/j5728/checks.log | grep -v \\\"^\\\\s*Compiling\\\\|Blocking\\\" | tail -40\", \"description\": \"Wait for spec, pat\u2026\n- Bash: {\"command\": \"tail -2 /tmp/j5728/wasm.log.mem; grep -v \\\"^\\\\s*$\\\" /tmp/j5728/wasm.log | grep -E \\\"ERROR|succeeded|tested|Killed|Survived|Ran |mutation.json|score\\\" | head -10 | cut -c1-200\", \"descript\u2026\n- Bash: {\"command\": \"until grep -q \\\"fmt exit\\\" /tmp/j5728/clippy2.log; do sleep 20; done; grep -E \\\"^\\\\S*(warning|error)\\\" /tmp/j5728/clippy2.log | head; tail -3 /tmp/j5728/clippy2.log\", \"description\": \"Wai\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-ai --test ai_slow -- shadow_ban:: 2>&1 | grep -E \\\"^test result|FAILED|panicked\\\" | head -5\", \"description\": \"Run every shadow_ban test including real sweep games\",\u2026\n- Bash: {\"command\": \"tail -1 /tmp/j5728/wasm.log.mem; grep -v \\\"^\\\\s*$\\\" /tmp/j5728/wasm.log | tail -3 | cut -c1-200; cat >> .bot-notes.md <<'EOF'\\n- spec check ok (3001 rulings), patches check ok, catalog c\u2026\n- Bash: {\"command\": \"sh scripts/worktree.sh mutants-verify HEAD 2>&1 | tail -1; V=/home/runner/work/_temp/work/jackioh-wt/mutants-verify; cp -r apps/web/src/wasm/pkg $V/apps/web/src/wasm/; for f in $(git dif\u2026\n- Bash: {\"command\": \"sed -n '1,40p' apps/web/vitest.config.ts | grep -v \\\"^\\\\s*//\\\" | head -30\", \"description\": \"Read the web vitest config shape\"}\n- Bash: {\"command\": \"V=/home/runner/work/_temp/work/jackioh-wt/mutants-verify/apps/web\\ncat > $V/vitest.narrow.config.ts <<'EOF'\\n// #5728 verification only (never delivered): the web's vitest config over th\u2026\n- Bash: {\"command\": \"date +%H:%M; tail -1 /tmp/j5728/wasm.log.mem; grep -v \\\"^\\\\s*$\\\" /tmp/j5728/wasm.log | tail -2 | cut -c1-200\", \"description\": \"Check time and web-wasm progress\"}\n- Bash: {\"command\": \"sed -n '/## Draft report/,$p' .bot-notes.md | head -5; grep -n \\\"SHEET_FLICK_WINDOW_MS\\\" apps/web/src/cards/inspect/constants.ts\", \"description\": \"Check notes draft location\"}\n- Bash: {\"command\": \"until grep -qE \\\"Initial test run succeeded|ERROR|exit \\\" /tmp/j5728/wasm.log /tmp/j5728/wasm.log.mem; do sleep 20; done; grep -v \\\"^\\\\s*$\\\" /tmp/j5728/wasm.log | grep -E \\\"ERROR|succeed\u2026\n- Bash: {\"command\": \"grep -v \\\"^\\\\s*$\\\" /tmp/j5728/wasm.log | grep -A12 \\\"One or more tests failed\\\" | head -30 | cut -c1-400\", \"description\": \"Show which tests failed in web-wasm's dry run\"}\n- Bash: {\"command\": \"grep -rln \\\"packStamp: every node, wire\\\" apps/web/src | head -3\", \"description\": \"Locate the packStamp snapshot test\"}\n- Bash: {\"command\": \"grep -rln \\\"every node, wire, start, stop\\\" apps/web/src | head -3; grep -rln \\\"packStamp\\\" apps/web/src --include=*.test.ts | head -5\", \"description\": \"Search for the snapshot test by n\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web apps/web/src/audio/sfxGraphs.test.ts 2>&1 | grep -E \\\"Tests |FAIL|mismatch|Snapshots\\\" | head -8\", \"description\": \"Run the sfx graph snapshot test plai\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web apps/web/src/audio/sfxGraphs.test.ts 2>&1 | grep -E \\\"^\\\\s+[-+] \\\" | head -30; git log --oneline -3 -- apps/web/src/audio/__snapshots__/sfxGraphs.test.\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web apps/web/src/audio/sfxGraphs.test.ts 2>&1 | sed -n '/mismatched/,/sfxGraphs.test.ts:78/p' | head -40; git log --oneline -4 -- apps/web/src/audio/sfx.ts\u2026\n- Bash: {\"command\": \"grep -c \\\"packStamp\\\" apps/web/src/audio/__snapshots__/sfxGraphs.test.ts.snap; echo \\\"CI=$CI\\\"; git show --stat d4bc5d9a91 | grep -E \\\"sfx|snap\\\" | head\", \"description\": \"Check whether t\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web apps/web/src/audio/sfxGraphs.test.ts -u 2>&1 | grep -E \\\"Tests |Snapshots|written|updated\\\" | head -5; git diff --stat apps/web/src/audio/__snapshots__\u2026\n- Bash: {\"command\": \"git diff apps/web/src/audio/__snapshots__/sfxGraphs.test.ts.snap; pnpm exec vitest run --project web apps/web/src/audio/sfxGraphs.test.ts 2>&1 | grep -E \\\"Tests |Snapshots\\\" | head -3\", \u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web apps/web/src/audio apps/web/src/fx 2>&1 | grep -E \\\"Test Files|Tests |^ FAIL\\\" | sort -u | head -20\", \"description\": \"Run all audio and fx tests to fin\u2026\n- Bash: {\"command\": \"grep -E \\\"^ FAIL\\\" /home/runner/work/_temp/work/.logins/claude-3/claude/projects/-home-runner-work--temp-work-item-5728/b53b2294-9a88-4139-86e3-b78de0baf363/tool-results/bray54ozv.txt | \u2026\n- Bash: {\"command\": \"F=/home/runner/work/_temp/work/.logins/claude-3/claude/projects/-home-runner-work--temp-work-item-5728/b53b2294-9a88-4139-86e3-b78de0baf363/tool-results/bray54ozv.txt; grep -E \\\"^ FAIL\\\"\u2026\n- Bash: {\"command\": \"P=/home/runner/work/_temp/work/jackioh-wt/mutants-probe; V=/home/runner/work/_temp/work/jackioh-wt/mutants-verify\\ncp apps/web/src/audio/__snapshots__/sfxGraphs.test.ts.snap $P/apps/web/\u2026\n- Bash: {\"command\": \"grep -rln \\\"sheet-drag\\\\|SHEET_DISMISS\\\\|swipe\\\" e2e/cypress 2>/dev/null | head -5; grep -rn \\\"0\\\\.25\\\\b.*height\\\\|\\\\* 0.25\\\" e2e/cypress 2>/dev/null | head -3\", \"description\": \"Check e2\u2026\n- Bash: {\"command\": \"grep -n \\\"SHEET_DISMISS\\\\|dismiss\\\\|offsetHeight\\\\|clientY\\\" e2e/cypress/e2e/104-mobile-sheet-swipe.cy.ts | head -20\", \"description\": \"Check the mobile swipe e2e spec's distances\"}\n- Bash: {\"command\": \"grep -n \\\"swipe\\\\|sheet-drag\\\\|SHEET_DISMISS\\\" e2e/cypress/component/board-scroll-lock.cy.tsx | head -8\", \"description\": \"Check the component spec's swipe use\"}\n- Bash: {\"command\": \"timeout 300 pnpm exec vitest list --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' --filesOnly 2>/\u2026\n- Bash: {\"command\": \"uptime; cat /tmp/j5728/narrow/summary.txt 2>/dev/null; tail -1 /tmp/j5728/wire2.log.mem; grep -v \\\"^\\\\s*$\\\" /tmp/j5728/wire2.log | tail -1 | cut -c1-150\", \"description\": \"Check load and \u2026\n- Bash: {\"command\": \"grep -v \\\"^\\\\s*$\\\" /tmp/j5728/wire2.log | grep -A6 \\\"One or more tests failed\\\\|ERROR\\\" | head -14 | cut -c1-300\", \"description\": \"See why the web-wire rerun failed\"}\n- said: You've hit your 5-hour limit \u00b7 resets 6:50am (UTC)"
       },
-      "hold": {
-        "ends": "2026-12-07T07:22:53Z",
-        "lifted": "2026-12-07T06:50:05Z",
-        "owner": "claude-3",
-        "since": "2026-12-07T05:22:53Z",
-        "until": "2026-12-07T06:50:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -8007,7 +7999,7 @@
       "planned_tier": "strong",
       "provider": "claude-3",
       "round_tier": "strong",
-      "run_id": "47737638324",
+      "run_id": "pending:8e7961ae-1796626176",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -8026,7 +8018,7 @@
         "provider": "claude-3",
         "run": "47737638324"
       },
-      "started_at": "2026-12-07T02:44:31Z",
+      "started_at": "2026-12-07T06:50:18Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -8256,9 +8248,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T06:49:21Z",
+    "at": "2026-12-07T06:50:18Z",
     "url": "",
-    "what": "build #5744 on claude-4"
+    "what": "build #5728 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-07T06:33:27Z",
