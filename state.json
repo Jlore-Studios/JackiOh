@@ -8807,7 +8807,7 @@
       "provider": "claude-7",
       "queued_at": "2026-12-07T10:23:44Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:913e6581-1796639450",
+      "run_id": "47801024787",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-07T10:31:31Z",
       "stop_requested": false,
