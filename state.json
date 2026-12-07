@@ -6703,7 +6703,7 @@
       "provider": "claude-1",
       "queued_at": "2026-12-07T21:18:57Z",
       "requested_by": "jgoetzmann",
-      "run_id": "pending:983d3ebb-1796681669",
+      "run_id": "47931999498",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-07T22:15:00Z",
       "stop_requested": false,
