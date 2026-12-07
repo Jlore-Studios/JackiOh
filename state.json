@@ -32652,6 +32652,14 @@
         "title": "Patch: the dungeon's starting-deck meter fills slots as the run does, so a deck the run accepts never reads over its limit",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-07T03:52:45Z",
+        "number": 5738,
+        "reason": "The low cast rates are real (Hard cast each Reconstructor once in 13 to 18 playable turns, training/history/sweep-2026-11-29-2.md:675-679, and all three are on SHADOW_WATCH, crates/ai/src/shadow_ban.rs:1374-1382), but the claim that decides the case, that the one-firing turn-hook price keeps them in hand, is untested (its own step 1 is to find out), its comparison point is wrong (the +8.0 it cites",
+        "title": "Patch: the AI prices a Field Spell's turn text over the turns it keeps firing, so Hard casts Tetrative and Exponential Reconstructor",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -33582,6 +33590,13 @@
         "number": 5665,
         "reason": "The bug is real for three of the five: Joy!, Scandalous Top Hat and Adorable Infestation only grant keywords or +N/+N with a minimum of 1, yet declare no aim (felinors_vs_humans/c008_joy.rs:12, c021_scandalous_top_hat.rs:29, c055_adorable_infestation.rs:17), so target_aim reads them as harm (crates/engine/src/targeting.rs:186-188) and a Solarius Prime or Palantir cast lands them on the enemy; but",
         "title": "Patch: Whimsy!, Joy!, Scandalous Top Hat, Adorable Infestation and Phase Fabric are declared as helping their target, so Solarius Prime and a stolen cast land them on the caster's side",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-07T03:52:45Z",
+        "number": 5738,
+        "reason": "The low cast rates are real (Hard cast each Reconstructor once in 13 to 18 playable turns, training/history/sweep-2026-11-29-2.md:675-679, and all three are on SHADOW_WATCH, crates/ai/src/shadow_ban.rs:1374-1382), but the claim that decides the case, that the one-firing turn-hook price keeps them in hand, is untested (its own step 1 is to find out), its comparison point is wrong (the +8.0 it cites",
+        "title": "Patch: the AI prices a Field Spell's turn text over the turns it keeps firing, so Hard casts Tetrative and Exponential Reconstructor",
         "why": "rejected by the judge"
       }
     ],
