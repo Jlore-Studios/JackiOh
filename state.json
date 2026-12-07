@@ -8160,10 +8160,10 @@
     "what": "revise #5739 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-07T05:15:24Z",
+    "at": "2026-12-07T05:22:33Z",
     "notes": [
-      "delivered build #5728 on claude-3 (run 47737638324): interrupted",
-      "runner gate: started 0 of 5 waiting run(s); 5 wait for a slot"
+      "#5728 is held for `claude-3` until Mon 00:50 (it refused a call)",
+      "runner gate: started 0 of 6 waiting run(s); 6 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -8867,7 +8867,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T05:15:24Z",
+  "loop_tick": "2026-12-07T05:22:33Z",
   "machine_disk": {
     "issue": null,
     "reading": {
