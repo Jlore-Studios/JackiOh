@@ -362,7 +362,6 @@ const NO_ZOOM_FIELDS: Readonly<Record<string, readonly string[]>> = {
   "settings/settings.css": [".settings-select"],
   "audio/audio.css": [".audio-controls__row select"],
   "replay/replay.css": [".replay-gif-panel select"],
-  "cards/inspect/inspect.css": [".voice-preview select"],
   "shop/shop.css": [".token-card-choice select"],
 };
 
