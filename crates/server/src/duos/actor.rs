@@ -1588,11 +1588,10 @@ impl DuosActor {
         }
     }
 
+    /// B51: the watcher count, 0 included, to the person at `DUOS_SEATS[index]`: what its socket missed.
     fn push_watchers_to(&self, core: &Core, index: usize) {
         let count = core.spectate.watchers.len();
-        if count > 0 {
-            self.send_text_to_seat(core, index, &watchers_frame(count));
-        }
+        self.send_text_to_seat(core, index, &watchers_frame(count));
     }
 
     fn send_text_to_seat(&self, core: &Core, index: usize, text: &str) {

@@ -12,9 +12,15 @@
 # The result goes up from `patches/spec-fold-<short sha>` (never a `bot/` branch, which
 # bot-commands.yml treats as the night bot's) with BOT_GITHUB_TOKEN, because
 # a pull request opened with GITHUB_TOKEN starts no workflow, so the checks branch protection requires
-# would never report. A run closes every fold still open: it starts from a newer main, whose
-# spec/pending/ still holds their paragraphs. A failed fold opens one issue (or comments on the one
-# open) for the night bot instead of failing quietly every day. Daily at 09:37 UTC, and on demand:
+# would never report. Only that step holds the bot's token: the checkout takes the run's own and keeps
+# it nowhere, so a refused token (expired or revoked) costs the pull request alone. On 2026-12-02 the
+# checkout held it, and its 401 stopped the run before the fold (#5671). The fold then goes up on its
+# branch with the run's own token, for a person to open its pull request. A run closes every fold
+# still open: it starts from a newer main, whose spec/pending/ still holds their paragraphs. A failed
+# run opens one issue (or comments on the one open) instead of failing quietly every day: for the
+# night bot when the fold itself failed, for people (`human`) when anything else did, since the bot
+# can neither read a run's log nor rotate a token (#5671, whose one sentence for every failure sent
+# two bot runs after a tree that was fine). Daily at 09:37 UTC, and on demand:
 # `gh workflow run spec-fold.yml`.
 name: spec fold
 
@@ -24,7 +30,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  # The fold's branch when the bot's token is refused (the pull request's step).
+  contents: write
   # The failure's issue (the last step).
   issues: write
 
@@ -39,20 +46,25 @@ jobs:
     # A release build of the CLI first (the cache holds its dependencies, not the crates themselves).
     timeout-minutes: 20
     steps:
+      # The run's own token, kept nowhere: the build and the fold hold no token at all.
       - uses: actions/checkout@v4
         with:
           ref: main
-          token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           node: "false"
 
       - name: fold
+        id: fold
         run: cargo jackioh spec fold
 
       - name: open the fold pull request
+        id: open
         env:
           GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          RUN_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           if [ -z "$(git status --porcelain -- spec)" ]; then
@@ -63,15 +75,31 @@ jobs:
           head=$(git rev-parse HEAD)
           branch="patches/spec-fold-$(git rev-parse --short HEAD)"
           title="Patch: fold the pending §11 paragraphs, the rulings index and the card index into the spec"
-          login=$(gh api user --jq .login)
-          id=$(gh api user --jq .id)
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          # A refused token is a person's to rotate. The fold still goes up on its branch, with the
+          # run's own token, which can push it but cannot open a pull request that starts CI.
+          token=$GH_TOKEN
+          if ! user=$(gh api user --jq '"\(.login) \(.id)"'); then
+            echo "refused=true" >> "$GITHUB_OUTPUT"
+            token=$RUN_TOKEN
+            user="github-actions[bot] 41898282"
+          fi
+          read -r login id <<< "$user"
 
           git checkout -b "$branch"
           git add -A spec
           git -c user.name="$login" -c user.email="$id+$login@users.noreply.github.com" \
             commit -q -m "$title" \
             -m "Folds spec/pending/ on main at $head into spec/history/ and rewrites spec/INDEX.md and spec/CARDS.md (\`cargo jackioh spec fold\`)."
-          git push -u origin "$branch"
+          # Forced: the branch is this workflow's own, and a run again on the same main, once the token
+          # is rotated, folds the same paragraphs over the branch a refused run left.
+          git push --force "https://x-access-token:${token}@github.com/${REPO}.git" "HEAD:refs/heads/$branch"
+          if [ "$token" = "$RUN_TOKEN" ]; then
+            echo "kept=true" >> "$GITHUB_OUTPUT"
+            echo "::error::BOT_GITHUB_TOKEN was refused (gh api user above): it expired or was revoked (docs/repository-secrets.md). The fold is on $branch, with no pull request."
+            exit 1
+          fi
 
           body=$(printf '%s\n' \
             "Folds the §11 paragraphs pending on main at $head into \`spec/history/<n>.md\`, one note an issue, deletes them, rewrites \`spec/INDEX.md\` from the ruling notes and \`spec/CARDS.md\` from the catalog (\`cargo jackioh spec fold\`)." \
@@ -90,22 +118,47 @@ jobs:
           echo "### spec fold" >> "$GITHUB_STEP_SUMMARY"
           echo "$url" >> "$GITHUB_STEP_SUMMARY"
 
+      # Which step failed decides who the issue is for: the fold's own failure is a tree the night bot
+      # fixes on a branch; anything else (the checkout, the setup, the bot's token, the push, the pull
+      # request) is a person's, since the bot can neither read this run's log nor rotate a token.
       - name: report a failed fold
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          BRANCH_URL: ${{ github.server_url }}/${{ github.repository }}/tree/${{ steps.open.outputs.branch }}
+          SHA: ${{ steps.open.outputs.head || github.sha }}
+          FOLD: ${{ steps.fold.outcome }}
+          REFUSED: ${{ steps.open.outputs.refused == 'true' }}
+          KEPT: ${{ steps.open.outputs.kept == 'true' }}
+          BRANCH: ${{ steps.open.outputs.branch }}
         run: |
           set -euo pipefail
           title="spec fold failed to fold the pending §11 paragraphs"
-          body=$(printf '%s\n' \
-            "\`cargo jackioh spec fold\` or its pull request failed on main at $GITHUB_SHA ([the run]($RUN_URL)), so \`spec/pending/\` stays as it is and \`spec/INDEX.md\` is not rewritten." \
-            "" \
-            "The run's log names the failure (\`spec check\` rule 6 refuses a pending file the fold cannot place). Fix it on a branch whose \`cargo jackioh spec check\` passes; once it merges, run this workflow again (Actions -> spec fold -> Run workflow) or wait for tomorrow's run.")
+          run="([the run]($RUN_URL))"
+          if [ "$FOLD" = failure ]; then
+            who="bot:build"
+            what="\`cargo jackioh spec fold\` failed on main at $SHA $run, so \`spec/pending/\` stays as it is and \`spec/INDEX.md\` is not rewritten."
+            next="The run's log names the failure (\`spec check\` rule 6 refuses a pending file the fold cannot place). Fix it on a branch whose \`cargo jackioh spec check\` passes; once it merges, run this workflow again (Actions -> spec fold -> Run workflow) or wait for tomorrow's run."
+          elif [ "$REFUSED" = true ]; then
+            who="human"
+            what="\`BOT_GITHUB_TOKEN\`, \`@jgoetzmann-bot\`'s token (docs/repository-secrets.md), was refused on main at $SHA $run: it expired or was revoked, so the fold opened no pull request, and every workflow that writes with the token is down with it, the night bot's pushes among them."
+            next="A person rotates the token (bot/README.md, Setting it up) and runs this workflow again (Actions -> spec fold -> Run workflow)."
+            if [ "$KEPT" = true ]; then
+              what="$what The fold itself passed and is on [\`$BRANCH\`]($BRANCH_URL), pushed with the run's own token, whose pull requests start no CI."
+              next="$next Or a person opens \`$BRANCH\`'s pull request by hand to land this fold now."
+            fi
+          else
+            who="human"
+            what="The spec fold's run failed on main at $SHA $run outside the fold itself, at the step its log marks red (the checkout, the setup, the push or the pull request), so \`spec/pending/\` stays as it is and \`spec/INDEX.md\` is not rewritten."
+            next="A person reads that step's log: a runner, network or GitHub failure needs only this workflow run again (Actions -> spec fold -> Run workflow), and a refused push or pull request may be \`BOT_GITHUB_TOKEN\`'s to rotate (docs/repository-secrets.md)."
+          fi
+          body=$(printf '%s\n' "$what" "" "$next")
           open=$(gh issue list --repo "$REPO" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
           if [ -n "$open" ]; then
             gh issue comment "$open" --repo "$REPO" --body "$body"
+            [ "$who" = "bot:build" ] || gh issue edit "$open" --repo "$REPO" --add-label "$who"
           else
-            gh issue create --repo "$REPO" --title "$title" --body "$body" --label "bot:build" --label "difficulty:medium" --label "priority:high"
+            gh issue create --repo "$REPO" --title "$title" --body "$body" --label "$who" --label "difficulty:medium" --label "priority:high"
           fi
