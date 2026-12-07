@@ -80,7 +80,7 @@ describe("R631 the rendered music", () => {
     expect(onDisk).toEqual(entries.map(([id]) => id).sort());
   });
 
-  it("R631 stays under its size cap, counted in whole disk blocks", () => {
+  it("R631 R5677002 stays under its size cap, counted in whole disk blocks", () => {
     const total = entries.reduce((sum, [, t]) => sum + Math.ceil(t.bytes / BLOCK) * BLOCK, 0);
     expect(total).toBeLessThanOrEqual(MUSIC_BUDGET_BYTES);
   });

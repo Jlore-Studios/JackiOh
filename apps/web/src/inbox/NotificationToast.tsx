@@ -5,6 +5,7 @@
 // shows once it goes. Each push is also a desktop notification when the tab is hidden (`desktop.ts`).
 // R5535000: a `notificationGone` push takes the toast away when it is of the friend request or daily challenge
 // its sender took back (the same kind and subject), shown or held behind a board; a desktop notification stays.
+// R5659000: the player's own accept or decline of that request or challenge in this tab (`notificationAnswered`) takes it the same way.
 // CLAUDE.md rule 7: Open goes where the row names; the screen there reads its own state.
 
 import { useEffect, useState, type ReactElement } from "react";
