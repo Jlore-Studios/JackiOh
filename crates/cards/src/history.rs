@@ -2246,7 +2246,7 @@ pub fn shipped_versions() -> Vec<&'static str> {
     HISTORY.order.iter().map(String::as_str).collect()
 }
 
-/// R388: the catalog of any shipped version in `patches.json`, exact snapshot.
+/// R388, R5575000: the catalog of any shipped version in `patches.json`.
 pub fn catalog_at(version: &str) -> Option<&'static ShippedCatalog> {
     let at = HISTORY
         .versions
@@ -2263,19 +2263,60 @@ pub fn card_lists_at(version: &str) -> Option<&'static CardLists> {
     Some(LISTS_BUILT[at].get_or_init(|| lists_of(&HISTORY, delta).unwrap_or_default().sorted()))
 }
 
-/// R388: a shipped version's carried snapshot; `None` for one `patches.json` does not hold.
+/// R388: a shipped version's carried catalog; `None` for one `patches.json` does not hold.
 pub fn catalog_defs_at(version: &str) -> Option<&'static CardDefs> {
     catalog_at(version).map(|catalog| catalog.defs())
 }
 
-/// `CATALOG` in order without the ids it lacked, each changed id's raw entry patched back, and the
-/// scripts kept for it.
+/// R388: `catalog_defs_at` without R5575000's entries, copied, for `GET /api/catalog/:version`.
+pub fn snapshot_defs_at(version: &str) -> Option<CardDefs> {
+    let delta = HISTORY.versions.iter().find(|delta| delta.version == version)?;
+    let beside = carried_beside(delta);
+    let defs = catalog_defs_at(version)?;
+    Some(
+        defs.iter()
+            .filter(|(id, _)| !beside.contains(*id))
+            .map(|(id, def)| (id.clone(), def.clone()))
+            .collect(),
+    )
+}
+
+/// R5575000: the ids `delta`'s snapshot lacks (R1420) that its cards' `refs` name, transitively.
+fn carried_beside(delta: &VersionDelta) -> IndexSet<String> {
+    let refs_of = |id: &str| -> Vec<String> {
+        let patch = delta.changed.get(id).map(|&at| &HISTORY.patches[at]);
+        match patch.and_then(|patch| patch.set.get("refs")) {
+            Some(refs) => serde_json::from_value(refs.clone()).unwrap_or_default(),
+            None if patch.is_some_and(|patch| patch.unset.iter().any(|key| key == "refs")) => Vec::new(),
+            None => CATALOG
+                .get(id)
+                .and_then(|def| def.refs.clone())
+                .unwrap_or_default(),
+        }
+    };
+    let mut todo: Vec<String> = CATALOG
+        .keys()
+        .filter(|id| !delta.absent.contains(*id))
+        .flat_map(|id| refs_of(id))
+        .collect();
+    let mut beside = IndexSet::new();
+    while let Some(id) = todo.pop() {
+        if delta.absent.contains(&id) && CATALOG.contains_key(&id) && beside.insert(id.clone()) {
+            todo.extend(refs_of(&id));
+        }
+    }
+    beside
+}
+
+/// `CATALOG` in order without the ids it lacked but `carried_beside`'s, each changed id's raw entry
+/// patched back, and the scripts kept for it.
 fn build(delta: &VersionDelta) -> ShippedCatalog {
+    let beside = carried_beside(delta);
     let raw: Map<String, Value> = serde_json::from_str(catalog_json())
         .unwrap_or_else(|error| panic!("crates/cards/catalog.json: {error}"));
     let mut defs = CardDefs::new();
     for (id, def) in CATALOG.iter() {
-        if delta.absent.contains(id) {
+        if delta.absent.contains(id) && !beside.contains(id) {
             continue;
         }
         let def = match delta.changed.get(id) {
@@ -3240,6 +3281,51 @@ mod tests {
             "built once"
         );
         assert!(older.iter().all(|version| has_script_at(version, "core-001")));
+    }
+
+    const HELD_TOKENS: [&str; 4] = [
+        "infiniteassault-025-1",
+        "infiniteassault-078-1",
+        "infiniteassault-154-1",
+        "infiniteassault-041-1",
+    ];
+
+    #[test]
+    fn r5575000_a_carried_version_holds_every_entry_its_cards_refs_name() {
+        for version in carried_versions() {
+            let defs = shipped_catalog(version).expect("carried").defs();
+            for (id, def) in defs {
+                for named in def.refs.iter().flatten() {
+                    assert!(
+                        !CATALOG.contains_key(named) || defs.contains_key(named),
+                        "{version}: \"{id}\" names \"{named}\", which it does not carry"
+                    );
+                }
+            }
+        }
+        let defs = shipped_catalog("v0.7.0").expect("v0.7.0 is carried").defs();
+        for token in HELD_TOKENS {
+            assert_eq!(
+                defs.get(token).and_then(|def| serde_json::to_string(def).ok()),
+                serde_json::to_string(&CATALOG[token]).ok(),
+                "v0.7.0 carries {token} at the build's definition"
+            );
+        }
+        assert!(
+            !defs.contains_key("infiniteassault-041"),
+            "a card of the set no ref names stays out"
+        );
+        let snapshot: CardDefs = serde_json::from_value(
+            serde_json::to_value(crate::snapshot_fold::snapshot("v0.7.0")).expect("a snapshot"),
+        )
+        .expect("v0.7.0 reads as cards");
+        assert!(HELD_TOKENS.iter().all(|token| !snapshot.contains_key(*token)));
+        assert_eq!(
+            serde_json::to_value(snapshot_defs_at("v0.7.0").expect("v0.7.0 is shipped")).expect("serializes"),
+            serde_json::to_value(&snapshot).expect("serializes"),
+            "R388: `GET /api/catalog/:version` serves the snapshot alone"
+        );
+        assert!(snapshot_defs_at("v0.0.0-unknown").is_none());
     }
 
     #[test]

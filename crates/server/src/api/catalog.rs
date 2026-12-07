@@ -233,15 +233,16 @@ pub async fn get_catalog(app: &Arc<App>, _req: Req) -> ApiResult {
 
 /// `GET /api/catalog/:version` (SPEC §9.4, R388, B4.2).
 /// Public: the snapshot patch `version` left, as `{ version, defs }`, from compiled card history
-/// (`jackioh_cards::catalog_defs_at`), `public` for `CATALOG_SNAPSHOT_MAX_AGE_SECONDS` (R4691002), or
+/// (`jackioh_cards::snapshot_defs_at`, without the entries a replay's catalog carries beside it,
+/// R5575000), `public` for `CATALOG_SNAPSHOT_MAX_AGE_SECONDS` (R4691002), or
 /// `app.catalog` when it matches its version, `no-store` as the live catalog is. An unknown,
 /// malformed or traversal-shaped version is 404, with no file read the request selects.
 pub async fn get_catalog_version(app: &Arc<App>, req: Req) -> ApiResult {
     let version = req.params.get("version").map(String::as_str).unwrap_or_default();
-    if let Some(defs) = jackioh_cards::catalog_defs_at(version) {
+    if let Some(defs) = jackioh_cards::snapshot_defs_at(version) {
         let version_json = serde_json::to_string(version).unwrap_or_else(|_| "\"\"".to_string());
         let defs_json =
-            serde_json::to_string(defs).unwrap_or_else(|error| panic!("CardDefs serialize: {error}"));
+            serde_json::to_string(&defs).unwrap_or_else(|error| panic!("CardDefs serialize: {error}"));
         let body = format!("{{\"version\":{version_json},\"defs\":{defs_json}}}");
         // R4691002: a shipped snapshot is the same bytes for everybody, kept a while by the browser and
         // the Worker's edge cache, so a repeat read never reaches (or wakes) the server.
