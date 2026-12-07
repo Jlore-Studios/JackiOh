@@ -9864,6 +9864,14 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "5805": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-07T18:15:31Z",
+      "issue": 5780,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
