@@ -9810,15 +9810,8 @@
       "taken_asks": []
     },
     "5801": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47898382762",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-07T19:14:55Z",
-        "until": "2026-12-07T19:44:55Z"
-      },
       "difficulty_by": {
         "at": "2026-12-07T19:14:42Z",
         "difficulty": "medium",
@@ -9837,10 +9830,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"wc -l apps/web/src/lobby/LobbyScreen.tsx apps/web/src/lobby/LobbyScreen.test.tsx && sed -n 225,275p apps/web/src/lobby/LobbyScreen.tsx\"}\n- Bash: {\"command\": \"sed -n 700,930p apps/web/src/lobby/LobbyScreen.tsx\"}\n- Bash: {\"command\": \"cd apps/web/src/lobby; grep -n \\\"attempt\\\\|refusalOf\\\\|function startingPick\\\\|decksRetry\\\\|useLobbyData\\\" LobbyScreen.tsx | head -30; cat testids.ts | head -50; grep -rn \\\"decksRetry\\\\|\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5801/apps/web/src/lobby; sed -n 240,340p LobbyScreen.test.tsx; sed -n 95,125p LobbyScreen.tsx; sed -n 660,700p LobbyScreen.tsx; grep -n \\\"lobby-decks\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5801; grep -n \\\"refusal\\\\|export function\\\" apps/web/src/test/stubServer.ts | head -30; ls spec/pending | head; ls spec/rulings | tail -3; ls spec/ru\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5801; ls spec/rulings | grep \\\"^R58\\\" ; ls spec/rulings | grep \\\"^R5801\\\"; cat spec/pending/5694.md | head -20; cat spec/rulings/R4021000.md; grep -n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5801; grep -rn \\\"lobby-decks-retry\\\\|lobby-invite-friend\\\\|lobby-live-retry\\\" e2e apps/web/src --include=*.ts --include=*.tsx -l; grep -n \\\"R3730005\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5801; grep -rln \\\"^### 9.5\\\" spec/09-architecture* | head; grep -n \\\"\\\\[\\\\[R3730005\\\\]\\\\]\\\" spec/09-architecture/*.md | cut -c1-120 | head -3; cat sp\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5801/apps/web/src/lobby; grep -n \\\"InviteList\\\" LobbyScreen.tsx; sed -n 565,590p LobbyScreen.tsx; grep -n \\\"yourPick\\\\|Ready\\\\b\\\" LobbyScreen.test.ts\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5801; grep -n \\\"R4021000\\\\|R3730005\\\" spec/09-architecture/9.5-matchmaking-lifecycle.md | cut -c1-80; grep -o \\\".\\\\{300\\\\}\\\\[\\\\[R4021000\\\\]\\\\].\\\\{200\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5801; echo \\\"Plan drafted in final message; files: LobbyScreen.tsx, test, testids.ts, zh-CN.json, R5801000/1.md, pending/5801.md, 9.5 note\\\" > .bot-p\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client-only change to one web component, its tests, one translation and two ruling notes; no engine, AI, cross-crate, migration or 40-file work.\"} --> ## Goal Two fixes in the private lobby, `apps/web/src/lobby/LobbyScreen.tsx`, with no server change. 1. *\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-07T19:05:56Z",
       "owner_why": "it plans it",
@@ -9853,9 +9845,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-07T19:03:47Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "47898382762",
+      "run_id": "pending:1fb984e5-1796671131",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-07T19:05:56Z",
+      "started_at": "2026-12-07T19:19:34Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -10022,9 +10014,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T19:18:31Z",
+    "at": "2026-12-07T19:19:34Z",
     "url": "",
-    "what": "review #5805 on claude-1"
+    "what": "build #5801 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-07T19:01:48Z",
