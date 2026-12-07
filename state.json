@@ -8345,6 +8345,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "5737": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -32640,6 +32643,13 @@
         "at": "2026-12-07T03:52:02Z",
         "number": 5736,
         "title": "Patch: a Mythic or full-art card in the Collection reaches its preview, so a card token can unlock it on a phone",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-07T03:52:11Z",
+        "number": 5737,
+        "title": "Patch: the dungeon's starting-deck meter fills slots as the run does, so a deck the run accepts never reads over its limit",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
