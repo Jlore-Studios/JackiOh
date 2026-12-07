@@ -9285,6 +9285,14 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "5771": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-07T10:45:43Z",
+      "issue": 5759,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
