@@ -1,30 +1,14 @@
-//! Practice earning (SPEC §14.8, §9.9): a practice game pays half rates once the server has checked
-//! it, on a seed the server issued for it.
+//! Practice earning (SPEC §14.8, §9.9): a practice game pays half rates once the server has checked it,
+//! on a seed the server issued. Each function's doc says its rule:
 //!
-//! - **An issue** deals the game its claim would deal first, refusing a deck that could never be
-//!   played and writing nothing ([[R4317000]]); it keeps the seed with the profile, the setup and the
-//!   human's last board ([[R1303003]]), prunes seeds older than `PRACTICE_SEED_TTL_SECONDS`
-//!   ([[R1303001]]) and refuses past `PRACTICE_SEEDS_OPEN_MAX` open seeds, counted under the account's
-//!   economy lock ([[R1483000]], [[R3500001]]). The retention loop prunes every account's lapsed seeds
-//!   too ([[R4317001]], `purge_lapsed`).
-//! - **A release** gives an unclaimed seed's place back ([[R2379000]]).
-//! - **A claim** burns its seed first, in its own transaction, so it pays once whatever the check
-//!   answers ([[R1303001]]); `economy::practice::verify` folds the log off the runtime, re-running no
-//!   AI move ([[R2560000]]). A pass pays at practice rates, moves the quests ([[R1304001]]) and keeps
-//!   its board, in a task that outlives the caller, the pay tried up to `PRACTICE_PAY_ATTEMPTS` times
-//!   ([[R1688000]]). No transaction stays open across a check.
-//! - **A settle, once** ([[R2422000]]): the pay marks the seed `paid` only where unmarked, a refusal
-//!   `refused`. The shutdown drain waits for running settles; the retention loop settles a claim left
-//!   past `PRACTICE_SETTLE_GRACE_SECONDS` (`sweep_unsettled`), skipping one this process still
-//!   settles ([[R3500001]]).
-//! - **A count**: each claim's outcome adds one to its day's `ClaimBucket`, as the last statement of
-//!   the transaction that decided it (the settle that marked the seed, or a refusal before the burn,
-//!   counted best effort). Each refusal also logs `practice.claim.refused` with its seed and reason,
-//!   and no account.
+//! - **Issue**: refuses an unplayable deck ([[R4317000]]); keeps the seed, setup and last board
+//!   ([[R1303003]]); prunes lapsed seeds ([[R1303001]], [[R4317001]]); caps open seeds under the economy
+//!   lock ([[R1483000]], [[R3500001]]).
+//! - **Release** ([[R2379000]]). **Claim**: burns the seed first ([[R1303001]]), checks off the runtime
+//!   ([[R2560000]]), pays and moves quests ([[R1304001]]) in a task, retried ([[R1688000]]).
+//! - **Settle once** ([[R2422000]], [[R3500001]]), and **count** each outcome in its day's `ClaimBucket`.
 //!
-//! The issue and the claim answer only while the economy is on ([[R1302006]]): an issue is a 409, a
-//! claim `economy_off`; a release, paying nothing, answers either way. The page asks for a seed only
-//! for a game that can pay ([[R1303000]]).
+//! Issue and claim answer only while the economy is on ([[R1302006]], [[R1303000]]).
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
