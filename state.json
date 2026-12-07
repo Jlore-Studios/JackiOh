@@ -8716,7 +8716,7 @@
       "provider": "claude-4",
       "queued_at": "2026-12-07T10:08:53Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:45ccf44c-1796638400",
+      "run_id": "47798056660",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-07T10:14:00Z",
       "stop_requested": false,
