@@ -699,7 +699,7 @@ describe("R634 the hook: one sync for the page, only for an active account", () 
   });
 
   it("R634 signing out sends nothing, even a change made just before", async () => {
-    // #5675 (docs/implicit-states.md §22, M25): a change whose debounce ran out after signing out, inside
+    // #5675 (docs/implicit-states.md §22, M15): a change whose debounce ran out after signing out, inside
     // the sync's grace, used to go up with an empty token and show the failure (R1758000: it never shows).
     const api = fakeApi();
     const view = render(<Screen account={ready("p1")} api={api} />);

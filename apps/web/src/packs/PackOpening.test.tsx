@@ -544,7 +544,7 @@ describe("#1308 the pack-opening scene", () => {
   });
 
   it("R5568000 a release arriving after Reveal all keeps the answer face-up", () => {
-    // #5675 (docs/implicit-states.md §24, I10b): the stale drag's end used to reset the tear, `skipped`
+    // #5675 (docs/implicit-states.md §24, I10): the stale drag's end used to reset the tear, `skipped`
     // with it, so the answer showed face down although Reveal all was pressed.
     const given = props();
     const { rerender } = render(<PackScene {...given} />);
@@ -560,7 +560,7 @@ describe("#1308 the pack-opening scene", () => {
   });
 
   it("R5568000 a pointercancel arriving after Reveal all keeps the answer face-up", () => {
-    // #5675 (docs/implicit-states.md §24, I10b): the stale drag's end used to reset the tear, `skipped`
+    // #5675 (docs/implicit-states.md §24, I10): the stale drag's end used to reset the tear, `skipped`
     // with it, so the answer showed face down although Reveal all was pressed.
     const given = props();
     const { rerender } = render(<PackScene {...given} />);

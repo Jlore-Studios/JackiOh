@@ -344,7 +344,7 @@ describe("B7 subscriptions", () => {
   });
 
   it("R634 another tab's fx change reaches this tab's store and its subscribers", () => {
-    // #5675 (docs/implicit-states.md §22, M30): another tab's write was never heard, so this tab's stale
+    // #5675 (docs/implicit-states.md §22, M17): another tab's write was never heard, so this tab's stale
     // value went back up with its next change and undid the newer one.
     const listener = vi.fn();
     const off = subscribeFxSettings(listener);
