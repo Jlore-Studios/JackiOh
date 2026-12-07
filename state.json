@@ -6670,7 +6670,7 @@
       "provider": "claude-1",
       "queued_at": "2026-12-07T21:18:52Z",
       "requested_by": "jgoetzmann",
-      "run_id": "pending:7d5147c6-1796683255",
+      "run_id": "47936733261",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-07T22:41:26Z",
       "stop_requested": false,
