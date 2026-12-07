@@ -9524,11 +9524,13 @@
     "what": "review #5772 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-07T13:54:56Z",
+    "at": "2026-12-07T14:03:09Z",
     "notes": [
-      "CI on #5771: #5771: queued a CI fix",
-      "started revise #5771 on claude-4 (run 47836099677)",
-      "nothing more to start: nothing is queued"
+      "delivered suggest on claude-8 (run 47834573275): suggested",
+      "delivered build #5770 on claude-6 (run 47826618246): built",
+      "started review #5772 on claude-6 (run 47837864405)",
+      "nothing more to start: nothing is queued",
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -10234,7 +10236,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T13:54:56Z",
+  "loop_tick": "2026-12-07T14:03:09Z",
   "machine_disk": {
     "issue": null,
     "reading": {
