@@ -9018,6 +9018,14 @@
         "sha": "eb07e17c2a3d69466c87194cf9f1da902ccf99df",
         "tiers": {}
       }
+    },
+    "5764": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-07T06:50:18Z",
+      "issue": 5728,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
