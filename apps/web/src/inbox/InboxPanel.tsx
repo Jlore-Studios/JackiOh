@@ -29,7 +29,7 @@ import { acceptFriendRequest, declineChallenge, declineFriendRequest } from "../
 import { followInApp } from "../routes/nav.tsx";
 import { gameAfterJoin, rememberedChoice, type SavedPicks } from "../together/challengeAnswer.ts";
 import { rememberChallengeChoice } from "../together/challengeChoice.ts";
-import { reloadSocial } from "../together/socialPoll.ts";
+import { notificationAnswered, reloadSocial } from "../together/socialPoll.ts";
 import { sharedWithMePath } from "../together/anchors.ts";
 import { MODE_WORDS, Named } from "../together/words.tsx";
 import { useEngineReady } from "../wasm/useEngineReady.ts";
@@ -263,7 +263,7 @@ function DailyChallengeRow({ item, panel }: { item: Item<"dailyChallenge">; pane
           disabled={busy !== null}
           aria-busy={busy === item.key}
           onClick={() => {
-            answer(item.key, () => declineDailyChallenge(invite.id));
+            answer(item.key, () => declineDailyChallenge(invite.id).then(() => { notificationAnswered("dailyChallenge", invite.id); }));
           }}
         >
           {t("Decline")}
@@ -291,7 +291,7 @@ function RequestRow({ item, panel }: { item: Item<"request">; panel: Answering }
           disabled={busy !== null}
           aria-busy={busy === item.key}
           onClick={() => {
-            answer(item.key, () => acceptFriendRequest(request.requestId));
+            answer(item.key, () => acceptFriendRequest(request.requestId).then(() => { notificationAnswered("friendRequest", request.requestId); }));
           }}
         >
           {t("Accept")}
@@ -301,7 +301,7 @@ function RequestRow({ item, panel }: { item: Item<"request">; panel: Answering }
           data-testid={inboxTestid.decline}
           disabled={busy !== null}
           onClick={() => {
-            answer(item.key, () => declineFriendRequest(request.requestId));
+            answer(item.key, () => declineFriendRequest(request.requestId).then(() => { notificationAnswered("friendRequest", request.requestId); }));
           }}
         >
           {t("Decline")}

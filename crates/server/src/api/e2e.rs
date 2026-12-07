@@ -35,7 +35,7 @@ pub enum E2EAccountStatus {
     Active,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct E2EAccount {
     pub user_id: &'static str,
     pub email: &'static str,
@@ -46,6 +46,21 @@ pub struct E2EAccount {
     /// R1310004: whether the server counts the account as a dev account (§14.10) in end-to-end mode, as
     /// `DEV_PROFILE_IDS` would (profile ids are drawn afresh at every reseed).
     pub dev: bool,
+}
+
+/// R5715000: never prints the password.
+impl std::fmt::Debug for E2EAccount {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("E2EAccount")
+            .field("user_id", &self.user_id)
+            .field("email", &self.email)
+            .field("password", &crate::env::REDACTED)
+            .field("token", &self.token)
+            .field("status", &self.status)
+            .field("username", &self.username)
+            .field("dev", &self.dev)
+            .finish()
+    }
 }
 
 /// §9.4 makes a verified email a precondition of redemption and spec 10 asserts `emailVerified === true` on
