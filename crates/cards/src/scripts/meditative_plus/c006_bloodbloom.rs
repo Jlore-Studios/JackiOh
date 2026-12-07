@@ -37,9 +37,9 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const INJECTION: &str = "core-090";
-    /// A Super-Virus Injection at (2): it costs (1), and a `costMod` of 1 puts it back.
+    /// A Super-Virus Injection at (2), from (0) (R5691005).
     fn injection() -> Value {
-        json!({ "def": INJECTION, "costMod": 1 })
+        json!({ "def": INJECTION, "costMod": 2 })
     }
     const SUPER_VIRUS: &str = "core-090-1";
     const FULLSEND: &str = "core-078";

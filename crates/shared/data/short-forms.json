@@ -443,14 +443,6 @@
         "en": "Lucky 1\nStart of turn: Gain {mana} mana, draw {card|card|cards}.\nEnd of turn: {chance}% to blow up, {damage} to your hero. Activate: Discard a Thorium: skip it."
       }
     },
-    "stinkyscapeplus-009": {
-      "base": {
-        "en": "Starship Piece\nActivate: A Drone Interceptor attacks an enemy. Extra turn cooldown.\nActivate: The same, no cooldown."
-      },
-      "radiant": {
-        "en": "Starship Piece\nActivate: A Radiant Drone Interceptor attacks an enemy. Extra turn cooldown.\nActivate: The same, no cooldown."
-      }
-    },
     "stinkyscapeplus-061-1": {
       "base": {
         "en": "Brittle 4\nEnd of turn: Every Unit eats a Shawarma: 1st, +{health} Health; 2nd, Can't attack; 3rd, Can't Defend and Brittle {brittle2}; no more."
@@ -469,10 +461,10 @@
     },
     "stinkyscapeplus-080": {
       "base": {
-        "en": "Exile your hand, deck and board. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch one now and at the start of each turn."
+        "en": "Exile your hand, deck, graveyard and board. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch one now and at the start of each turn."
       },
       "radiant": {
-        "en": "Exile your hand, deck and both boards. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch one now and each turn end."
+        "en": "Exile your hand, deck, graveyard and both boards. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch one now and each turn end."
       }
     },
     "stinkyscapeplus-087": {

@@ -965,7 +965,7 @@ const CORE: &[SpecRow] = &[
     row(
         "90",
         "Super-Virus Injection",
-        c(1),
+        c(0),
         T::Spell,
         &[G::Cn],
         R::Rare,
@@ -4581,8 +4581,8 @@ const MEDITATIVE_PLUS: &[SpecRow] = &[
         T::Unit,
         &[G::Human],
         R::Common,
-        st(3, 1),
-        st(6, 2),
+        st(2, 1),
+        st(4, 2),
     ),
     row(
         "11",
@@ -7285,7 +7285,7 @@ const TRAINING_GROUNDS: &[SpecRow] = &[
     row(
         "37",
         "Seance",
-        c(2),
+        c(1),
         T::Spell,
         &[],
         R::Legendary,
@@ -7299,8 +7299,8 @@ const TRAINING_GROUNDS: &[SpecRow] = &[
         T::Unit,
         &[G::Human],
         R::Legendary,
-        st(4, 16),
-        st(8, 32),
+        st(4, 10),
+        st(8, 20),
     ),
     row(
         "39",
@@ -12242,7 +12242,7 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
     row(
         "18",
         "Villa-D Moneybags",
-        c(4),
+        c(3),
         T::Unit,
         &[G::Human],
         R::Epic,
@@ -12583,7 +12583,7 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
     row(
         "50",
         "Field Kit",
-        c(2),
+        c(3),
         T::FieldSpell,
         &[],
         R::Legendary,
@@ -13328,13 +13328,13 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
         T::Unit,
         &[G::Human],
         R::Rare,
-        st(8, 10),
-        st(16, 20),
+        st(6, 8),
+        st(12, 16),
     ),
     row(
         "109",
         "Keymaster Kalabaster",
-        c(3),
+        c(4),
         T::Unit,
         &[G::Human],
         R::Legendary,
@@ -14075,7 +14075,7 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
     row(
         "170",
         "Plagiarized: Checkpoint Daemon",
-        c(3),
+        c(2),
         T::Unit,
         &[G::Plagiarized],
         R::Rare,
@@ -14265,7 +14265,7 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
     row(
         "189",
         "Plagiarized: Emergent Mind",
-        c(4),
+        c(3),
         T::Unit,
         &[G::Plagiarized],
         R::Legendary,
@@ -16694,8 +16694,8 @@ mod the_tags_issue_1837_moves_r1837000 {
             tagged(Tag::JellyBean),
             [
                 strings(&["core-026", "core-027", "core-028", "core-029"]),
-                // S+'s #69, #69.1.
-                landed(&["stinkyscapeplus-069", "stinkyscapeplus-069-1"]),
+                // S+'s #69 (#69.1 Sweet Essence lost the tag in issue #5691, R5691005).
+                landed(&["stinkyscapeplus-069"]),
                 landed(&["stinkyscapeplusplus-025"]),
                 landed(&["traininggrounds-027", "traininggrounds-050"]),
             ]
@@ -16703,17 +16703,11 @@ mod the_tags_issue_1837_moves_r1837000 {
         );
         // A Jelly Bean is a card named one; each Other-Origins card is a token an Otherworldly card adds, its
         // maker named: Otherworldly Removal's three and each of S #10 to #12's three (maker: the card whose
-        // number the token's carries). R3535000: S+'s #69 and #69.1 and S++ #25 carry the tag under other names.
+        // number the token's carries). S++ #25, Jelly Bean Crumb, carries the tag under another name.
         let mut beans: Vec<String> = entries()
             .into_iter()
             .filter(|entry| {
-                entry.name.ends_with("Jelly Bean")
-                    || [
-                        "stinkyscapeplus-069",
-                        "stinkyscapeplus-069-1",
-                        "stinkyscapeplusplus-025",
-                    ]
-                    .contains(&entry.id.as_str())
+                entry.name.ends_with("Jelly Bean") || entry.id == "stinkyscapeplusplus-025"
             })
             .map(|entry| entry.id.clone())
             .collect();

@@ -1194,6 +1194,19 @@ pub const AI_LAST_RESORT_REFILLED: &[&str] = &["stinkyscapeplus-079"];
 /// third of a hero's starting `HERO_HEALTH`: one Feng Shui punishment (`FENG_SHUI_DAMAGE`) from dead.
 pub const AI_LAST_RESORT_DIRE_LIFE: i32 = HERO_HEALTH / 3;
 
+/// R5691020: the cards whose start-of-turn text Tributes them unless a condition holds, and whose field glow
+/// (R195, the script's `conditionMet` on the field) lights while it fails (issue #5691): Classic+ #18
+/// Gullible Treatler, Tributed at its controller's start of turn unless they control a Field Spell or Trap,
+/// on its Radiant face unless any player does. A play of one is a candidate only while that glow, read as if
+/// the card stood on the seat's field now, is off (`candidates::hold_doomed`); its Trade stays one.
+pub const AI_HELD_WHILE_DOOMED: &[&str] = &["classicplus-018"];
+
+/// R5691021: the cards the AI holds back unless a card of its hand would give a Unit Taunt or more stats
+/// (`candidates::supports_in_hand`) or it has no other card to play (issue #5691): Felinors vs Humans #37
+/// Old Grum, a 20/20 GIGA that never takes Defense Position and is summoning sick until it is Reborn, so
+/// alone it neither attacks nor draws an attack (`candidates::hold_unsupported`).
+pub const AI_HELD_UNSUPPORTED: &[&str] = &["felinorsvshumans-037"];
+
 /// R4783041: the card a Feng Shui's Activate adds to its controller's hand, Meditative #39.1 Auspicious Rock
 /// (水), Radiant on the Radiant face. While a Feng Shui of the seat's own acts, the one its next turn's
 /// Activate adds is a card its next play may be (`evaluate::feng_shui_outlook`), and a play that leaves an
