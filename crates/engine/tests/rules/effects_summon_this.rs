@@ -38,10 +38,8 @@ fn grave_card(state: &mut GameState, player: PlayerId, def_id: &str) -> CardInst
     card
 }
 
-/// A sink, rng at the state's cursor.
 fn with_sink<R>(state: &mut GameState, f: impl FnOnce(&mut EngineSink<'_>) -> R) -> R {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);
     f(&mut sink)
 }
@@ -78,23 +76,11 @@ fn def_ids_of(cards: &[CardInstance]) -> Vec<String> {
 }
 
 fn summoned_ids(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Summoned { instance_id, .. } => Some(instance_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Summoned { instance_id, .. } => instance_id.clone())
 }
 
 fn played_ids(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::CardPlayed { instance_id, .. } => Some(instance_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::CardPlayed { instance_id, .. } => instance_id.clone())
 }
 
 mod e26_deck_and_graveyard_triggers_in_r68_order_r464 {

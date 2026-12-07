@@ -5,7 +5,6 @@ use jackioh_engine::testkit::*;
 
 use jackioh_engine::effects::{damage_random_enemies, damage_split};
 use jackioh_engine::resolve::{HookOptions, apply_effects, make_context};
-use jackioh_engine::rng::Rng;
 use jackioh_engine::script::EngineSink;
 use jackioh_engine::state::{CardInstance, GameState, find_instance_mut};
 use jackioh_engine::state_check::state_check;
@@ -17,10 +16,8 @@ fn text(value: &Value, key: &str) -> String {
     value[key].as_str().unwrap_or_default().to_string()
 }
 
-/// A state check on `state`; its events.
 fn snake_dies(state: &mut GameState) -> Vec<GameEvent> {
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
-    let mut events = Vec::new();
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         state_check(&mut sink);
@@ -34,8 +31,7 @@ fn split_from(
     options: HookOptions,
     args: Value,
 ) -> Vec<GameEvent> {
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
-    let mut events = Vec::new();
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(&mut sink, self_, options);
@@ -51,8 +47,7 @@ fn random_enemies_from(
     options: HookOptions,
     args: Value,
 ) -> Vec<GameEvent> {
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
-    let mut events = Vec::new();
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(&mut sink, self_, options);

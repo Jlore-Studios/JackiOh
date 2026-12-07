@@ -569,18 +569,12 @@ fn has_duel_event(events: &[DuosEvent], kind: GameEventType) -> bool {
 }
 
 fn passed(events: &[DuosEvent]) -> Vec<(DuosSeat, DuosSeat, String, String)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            DuosEvent::Passed {
-                from,
-                to,
-                instance_id,
-                new_instance_id,
-            } => Some((*from, *to, instance_id.clone(), new_instance_id.clone())),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        DuosEvent::Passed { from, to, instance_id, new_instance_id } => {
+            (*from, *to, instance_id.clone(), new_instance_id.clone())
+        },
+    )
 }
 
 fn expect_result(state: &DuosState, outcome: DuosOutcome, winner: Option<Team>, reason: Option<&str>) {

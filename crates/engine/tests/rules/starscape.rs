@@ -67,13 +67,10 @@ fn mana(s: &Scenario) -> i32 {
 
 /// The nodes the events traveled to, in order.
 fn traveled(events: &[GameEvent]) -> Vec<(PlayerId, i32, StarscapeReward)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::StarscapeTravelled { player, node, reward } => Some((*player, *node, *reward)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::StarscapeTravelled { player, node, reward } => (*player, *node, *reward),
+    )
 }
 
 /// `activations_in` for backrow lane 1.

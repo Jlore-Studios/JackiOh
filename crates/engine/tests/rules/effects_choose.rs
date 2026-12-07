@@ -112,8 +112,7 @@ fn with_ctx<R>(
             .cloned()
             .unwrap_or_else(|| card.clone())
     });
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);
     let mut ctx = make_context(
         &mut sink,
