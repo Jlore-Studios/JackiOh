@@ -16,6 +16,11 @@
 # staging and *.workers.dev deliberately: all are HTTPS-only, and promote-production.yml's live check
 # (bundle content, /decks 200, a Content-Security-Policy header, /not-a-page 404) asserts nothing it
 # breaks. No `preload`: the domain was never submitted.
+# #2629: Cross-Origin-Opener-Policy keeps a page that opens this site, or one this site opens, from
+# reaching its window, except the popups it opens itself (`same-origin-allow-popups`), which Google's
+# sign-in button opens in popup mode (auth/GoogleButton.tsx). Cross-Origin-Resource-Policy keeps another
+# site from embedding these files. Neither is `require-trusted-types-for`: React writes no HTML from text,
+# and the CSP already allows scripts only from this origin and Google's one script.
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; worker-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://tr.rbxcdn.com; media-src 'self' blob:; font-src 'self'; frame-src 'self' https://accounts.google.com/gsi/; connect-src %CONNECT_SRC%; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Frame-Options: DENY
@@ -23,6 +28,8 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Cross-Origin-Resource-Policy: same-origin
 
 # The web fonts (src/fonts.css): a file's name carries its version, so a browser keeps it a year.
 /fonts/*
