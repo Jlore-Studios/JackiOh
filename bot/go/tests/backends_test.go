@@ -630,7 +630,7 @@ func (w *backendsWorld) backendsMuse(secret string) *runner.MuseCli {
 	if secret == "" {
 		secret = pyjson.Dumps(loginsMuseAuth())
 	}
-	login := logins.Prepare(ts.SecretLogin(w.pool.Get("muse"), "MUSE_AUTH"), secret, "", filepath.Join(w.tmp, "home"))
+	login := logins.Prepare(w.pool.Get("muse-1"), secret, "", filepath.Join(w.tmp, "home"))
 	backend := runner.NewMuseCli(w.bin, login, nil)
 	backend.UsageDir = filepath.Join(w.tmp, "usage")
 	return backend
