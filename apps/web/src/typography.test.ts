@@ -337,15 +337,38 @@ describe("#5013 the game's words in the display face", () => {
   }
 });
 
-/** #5748: iOS Safari zooms into a focused field under 16 px and stays zoomed, so the search fields a phone or a finger meets are --type-lg there. */
+/**
+ * #5748, #5759: iOS Safari zooms into a focused field under 16 px and stays zoomed, so the fields a phone or a finger
+ * meets are --type-lg there: the searches (#5748), then the chat's box, the challenge and daily dialogs' menus, Join by
+ * code, the sandbox's fields, the dungeon's seed and the other filter, picker and report menus (#5759).
+ */
 const NO_ZOOM_FIELDS: Readonly<Record<string, readonly string[]>> = {
   "game/deckbuilder/deckbuilder.css": [".db-search", ".db-sort-select"],
   "routes/stats.css": [".stats-search-input"],
+  "together/together.css": [
+    ".chat-panel__compose input",
+    ".chat-message__report select",
+    ".dialog.together-dialog .lobby-select",
+    ".challenge-toast__pick .lobby-select",
+    ".together-field",
+  ],
+  "daily/daily.css": [".dialog.daily-dialog .lobby-select"],
+  "lobby/lobby.css": [".lobby-panel__row input", ".lobby-join-card .lobby-select"],
+  "practice/sandbox.css": [".sandbox-panel__input", ".sandbox-panel__select", ".sandbox-panel__number"],
+  "dungeon/dungeon.css": [".dungeon-seed-input"],
+  "game/leanNewest.css": [".lean-newest__input"],
+  "tabs/tabs.css": [".stats-select"],
+  "dungeon/stats/dungeon-stats.css": [".dungeon-stats .dungeon-stats__select"],
+  "settings/settings.css": [".settings-select"],
+  "audio/audio.css": [".audio-controls__row select"],
+  "replay/replay.css": [".replay-gif-panel select"],
+  "cards/inspect/inspect.css": [".voice-preview select"],
+  "shop/shop.css": [".token-card-choice select"],
 };
 
-describe("#5748 the search fields a touch screen focuses are 16 px, the size under which iOS zooms in", () => {
+describe("#5748 #5759 the fields a touch screen focuses are 16 px, the size under which iOS zooms in", () => {
   for (const [path, selectors] of Object.entries(NO_ZOOM_FIELDS)) {
-    it(`#5748 ${path} sets ${selectors.join(" and ")} to --type-lg under a coarse pointer`, () => {
+    it(`#5748 #5759 ${path} sets ${selectors.join(" and ")} to --type-lg under a coarse pointer`, () => {
       const parsed = sheet(path);
       for (const selector of selectors) {
         const touch = parsed.rules.filter(

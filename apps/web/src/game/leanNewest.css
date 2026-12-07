@@ -50,10 +50,12 @@
 }
 
 /* R2122000 on a phone or under a finger: a select draws no ::before, so the picker is --hit-min
-   tall itself. */
+   tall itself. iOS Safari zooms into a focused field under 16 px and stays zoomed (#5759): the picker is
+   `font: inherit` of the --type-md (14 px) above, so a touch screen reads --type-lg. */
 @media (pointer: coarse), (max-width: 600px) {
   .lean-newest__input {
     min-height: var(--hit-min);
+    font-size: var(--type-lg);
   }
 }
 
