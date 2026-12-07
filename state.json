@@ -32972,12 +32972,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5804": {
-        "at": "2026-12-07T19:15:50Z",
-        "why": "Confirmed on main: a turn ended by an effect marks its duel ended and end_applied inside the action (crates/engine/src/duos/reduce.rs:373-375), and settle judges at the top of its pass (:211-214), before the round-close block applies the other duel's pending End turn (:230-239), so a round closed by a turn-ending card is judged before duel 1's turn end runs, against \u00a713.4's rule (spec/13-duos.md:6"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-07T03:51:58Z",
       "2026-12-07T03:51:58Z",
@@ -32991,7 +32986,8 @@
       "2026-12-07T10:23:37Z",
       "2026-12-07T12:50:12Z",
       "2026-12-07T12:50:12Z",
-      "2026-12-07T19:03:36Z"
+      "2026-12-07T19:03:36Z",
+      "2026-12-07T19:15:52Z"
     ],
     "decided": [
       {
