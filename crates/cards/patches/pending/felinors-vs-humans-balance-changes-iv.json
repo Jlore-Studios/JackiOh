@@ -122,7 +122,6 @@
   "plays": [
     "classic-007",
     "classic-023",
-    "classic-081",
     "classicplus-023",
     "classicplus-031",
     "classicplus-040",
@@ -136,7 +135,6 @@
     "core-067",
     "core-083",
     "core-094",
-    "core-097",
     "core-t-coin",
     "felinorsvshumans-026",
     "felinorsvshumans-027",
@@ -159,6 +157,7 @@
     "stinkyscape-004",
     "stinkyscape-006",
     "stinkyscape-010",
+    "stinkyscape-011",
     "stinkyscape-063",
     "stinkyscape-065",
     "stinkyscape-078",
@@ -166,6 +165,7 @@
     "stinkyscape-094",
     "stinkyscape-109",
     "stinkyscape-111",
+    "stinkyscape-113",
     "stinkyscape-148",
     "stinkyscape-t-dormant-starship",
     "stinkyscapeplus-005",
@@ -183,6 +183,7 @@
     "stinkyscapeplus-153",
     "traininggrounds-019",
     "traininggrounds-026",
+    "traininggrounds-029",
     "traininggrounds-040",
     "traininggrounds-050"
   ]
