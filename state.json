@@ -8304,14 +8304,17 @@
     "what": "plan #5749 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-07T07:17:10Z",
+    "at": "2026-12-07T07:27:24Z",
     "notes": [
-      "#5739: approved and green, so its strikes are cleared",
-      "delivered plan #5745 on claude-6 (run 47767084857): planned",
-      "delivered build #5698 on claude-7 (run 47759540615): stopped",
-      "started build #5745 on claude-6 (run 47771018736)",
+      "delivered suggest on claude-1 (run 47769566157): suggested",
+      "delivered suggest on claude-1 (run 47769442060): suggested",
+      "delivered suggest on claude-6 (run 47769323913): suggested",
+      "started plan #5748 on claude-7 (run 47772453037)",
+      "started plan #5749 on claude-7 (run 47772577633)",
       "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days"
+      "pruned 3 plan file(s) older than 7 days",
+      "#5749: typed it Task",
+      "#5748: typed it Feature"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -9017,7 +9020,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T07:17:10Z",
+  "loop_tick": "2026-12-07T07:27:24Z",
   "machine_disk": {
     "issue": null,
     "reading": {
