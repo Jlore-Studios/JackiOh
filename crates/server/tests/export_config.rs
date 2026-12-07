@@ -414,8 +414,7 @@ fn r3207001_the_live_game_poll_is_exported_and_slower_than_the_queues() {
     );
 }
 
-// #2629: each Supabase project refuses a new password shorter than the one the client and the seed
-// accounts ask for, so infra/supabase.tf's `password_min_length` is this constant, in both projects.
+// #2629: both Supabase projects' minimum password length.
 #[test]
 fn supabase_password_min_length_is_the_servers() {
     let tf = include_str!("../../../infra/supabase.tf");
