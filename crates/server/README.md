@@ -174,7 +174,7 @@ placeholders (`app::load_server_env`).
 Every response is JSON; errors are `{ "error": { "code", "message", "details"? } }` with the codes
 of `ApiErrorCode` (`api/http.rs`). Each route declares its auth level in `app.rs`'s `ROUTES`: `None`
 (open), `User` (a verified token and a profile of any status: the code screen) or `Active` (also
-`status = 'active'`; a pending account gets 403). A wrong method on a known path is 404; a body over
+`status = 'active'`; a pending account gets 403). A wrong method on a known path is 404, and so is a path whose parameter decodes to text holding a NUL (U+0000), which names no route (R5160000); a body over
 `API_MAX_BODY_BYTES` (131,072 bytes, the account statistics cap, R1142000) or not a JSON object is 400. Every route counts against §9.8's per-account rate limit,
 `API_REQUESTS_PER_MINUTE` a minute (R109), keyed on the caller's profile or, for a request that names
 none, its address hash (R157); a refusal is 429 `rate_limited` with its wait (R192) and is logged as

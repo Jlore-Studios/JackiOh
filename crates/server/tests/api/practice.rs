@@ -47,7 +47,7 @@ use jackioh_shared::economy::track_rewards::reward_for_level;
 use jackioh_shared::host::practice::{AiAsk, PracticeEvent, PracticeHost, PracticeOutput, ai_never_takes};
 
 use crate::support::deps::{RecordingLogger, add_user, call, record_logs, test_app as built_app};
-use crate::support::store::{fake_ref, store};
+use crate::support::store::{fail_on, fake_ref, store};
 
 const A: &str = "profile-a";
 const USER_A: &str = "user-a";
@@ -1576,6 +1576,25 @@ async fn r2379000_a_released_seed_frees_its_place_and_its_claim_is_unknown() {
         refusal("unknown_seed")
     );
     assert_unpaid(&app).await;
+}
+
+/// R5160000: a seed spelled with a NUL names no route, so the release is the router's 404 and never
+/// reaches the store, which Postgres would refuse as a 500 that counts toward `api.route.failing`.
+#[tokio::test]
+async fn r5160000_a_seed_holding_a_nul_is_a_404_that_never_reaches_the_store() {
+    let (app, token) = authed().await;
+    fail_on(&app, "economy.practiceSeeds.release", "the NUL reached the store").await;
+
+    for seed in ["%00", "practice-%00"] {
+        let (status, body) = release(&app, &token, seed).await;
+        assert_eq!(status, 404, "{seed}: {body}");
+        assert_eq!(body["error"]["code"], json!("not_found"), "{seed}");
+    }
+    assert_eq!(app.route_health.failing_routes(), 0);
+
+    // An ordinary encoded seed still reaches the route, and the store, as before.
+    let (status, body) = release(&app, &token, "practice%2Dx").await;
+    assert_eq!(status, 500, "{body}");
 }
 
 #[tokio::test]
