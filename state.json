@@ -32730,9 +32730,9 @@
         "why": "rejected by the judge"
       }
     ],
-    "idle_since": "2026-12-07T23:17:11Z",
+    "idle_since": "2026-12-07T23:16:27Z",
     "last_area": "server",
-    "last_run": "2026-12-07T23:17:11Z",
+    "last_run": "2026-12-07T23:16:27Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -32744,15 +32744,6 @@
         "provider": "muse-4",
         "rejudge": [],
         "run_id": "47942731880",
-        "taken_asks": []
-      },
-      "2": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2026-12-07T23:17:11Z",
-        "provider": "claude-7",
-        "rejudge": [],
-        "run_id": "47942853113",
         "taken_asks": []
       }
     },
