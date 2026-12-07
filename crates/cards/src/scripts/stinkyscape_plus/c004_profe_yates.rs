@@ -334,12 +334,9 @@ mod tests {
     use super::*;
     use jackioh_engine::subsystems::activate::activate_actions_for;
     use jackioh_engine::subsystems::ai_policy::policy_actions;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, give_flying, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const TYLANNT: &str = "stinkyscape-006"; // Tylannt
     const RAPID: &str = "classic-026"; // Rapid Draw

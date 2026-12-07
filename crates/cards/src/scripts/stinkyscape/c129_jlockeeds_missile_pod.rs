@@ -101,18 +101,13 @@ pub fn script_v0_5_11o() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{ATTACK_MULTIPLE, ID, RADIANT_ATTACK_MULTIPLE, script_v0_5_11o, script_v0_6_7k};
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const POD: &str = "stinkyscape-129";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const BIG: &str = "stand-in (1) 20/20 R40/40";
-    const FILLER: &str = "core-005";
 
     fn standing_against(radiant: bool, enemy: &str) -> Scenario {
         scenario(json!({

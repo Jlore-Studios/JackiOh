@@ -108,17 +108,14 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const AUDIT: &str = "classicplus-045";
     const LOW: &str = "core-008"; // Mr. Vanilla
     const HIGH: &str = "core-022"; // Carnivorous Cube
     const HIGH_TRAP: &str = "core-060"; // Bear Honeypot
     const FIENDER: &str = "core-092"; // Felinor Fiender
-    const FILLER: &str = "core-005";
     const ALL: &str = "All permanents";
     const THEIRS: &str = "Only your opponent's";
 
@@ -144,7 +141,6 @@ mod tests {
         panic!("no two Units sum to {target} lines");
     }
 
-    use crate::merged;
 
     fn audit(radiant: bool, p1: Value, p2: Value) -> Scenario {
         scenario(json!({
@@ -183,7 +179,6 @@ mod tests {
         }
     }
 
-    use crate::js;
 
     fn def_at(s: &Scenario, seat: PlayerId, lane: i32) -> Option<String> {
         s.unit(seat, lane).map(|unit| unit.def_id)

@@ -71,18 +71,14 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const VIRUS: &str = "meditative-049-2";
     const TAMED: &str = "meditative-049"; // YileGPT
     const GIRLFRIEND: &str = "meditative-049-3"; // AI Girlfriend
     const NEIGHBOUR: &str = "core-012"; // Duplicating Felinors: standing beside the Virus
-    const FILLER: &str = "core-005";
 
     /// p1's Virus in lane 2 with non-Virus neighbours in lanes 1 and 3, p1 to move.
     fn yard(seed: &str, radiant_face: bool) -> Scenario {

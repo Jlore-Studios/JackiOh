@@ -33,15 +33,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const SEQUENCER: &str = "stinkyscape-t-ai-05";
-    const FILLER: &str = "core-005";
 
     fn cast(radiant: bool) -> Scenario {
         let mut s = scenario(json!({

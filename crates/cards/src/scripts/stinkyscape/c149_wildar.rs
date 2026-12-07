@@ -79,12 +79,9 @@ pub fn script_v0_5_9f() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, js, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     /// The shipped Call to Chaos editions in catalog order; the set's own two joined as it shipped (R1420),
     /// the Training Grounds #39 (R2200004), Stinkyscape+'s #142 and Felinors vs Humans' #100 too.

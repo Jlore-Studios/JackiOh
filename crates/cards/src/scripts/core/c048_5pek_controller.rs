@@ -39,9 +39,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     fn def() -> CardDef {
         crate::register_all();

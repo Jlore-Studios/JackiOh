@@ -45,13 +45,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::merged;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const MOON: &str = "classicplus-022";
     const FIG: &str = "core-047"; // Fig of Life
@@ -61,7 +57,6 @@ mod tests {
     const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor
     const SOLARIUS: &str = "classicplus-038"; // Solarius
     const NETHER: &str = "core-088"; // Twisting Nether
-    const FILLER: &str = "core-005";
     const DECK: [&str; 6] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
 
     fn moon_up(radiant_face: bool, p2: Value, p1: Value) -> Scenario {
@@ -109,11 +104,8 @@ mod tests {
         }
     }
 
-    use crate::unit_or_blank;
 
-    use crate::matches_object;
 
-    use crate::js;
 
     mod c_n22_blood_moon {
         use super::*;

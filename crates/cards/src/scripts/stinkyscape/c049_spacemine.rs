@@ -51,14 +51,11 @@ pub fn script_v0_6_9e() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-    use crate::filler;
     use crate::stinkyscape_family as fam;
 
     const SPACEMINE: &str = "stinkyscape-049";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const HIT_JOB: &str = "core-016"; // Hit Job
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5)
     const WARP: &str = "stinkyscape-023"; // Warp Disruptor

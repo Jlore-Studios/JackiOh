@@ -183,19 +183,14 @@ pub fn script_v0_3_16() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const TAX: &str = "classic-009";
     const PALANTIR: &str = "classic-004"; // Palantir: a draw limit of 1
     const STOCKPILE: &str = "core-005"; // Stockpile: draws 2
     const JELLY_BEAN: &str = "core-027"; // Blood Ridden Glowy Jelly Bean: cast on draw
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
     const FELINORS: &str = "core-012"; // Duplicating Felinors
@@ -206,7 +201,6 @@ mod tests {
         must(s.state().pending.clone(), "open prompt")
     }
 
-    use crate::js;
 
     fn tax_board(opts: Value) -> Scenario {
         let radiant_face = opts.get("radiantFace").and_then(Value::as_bool) == Some(true);

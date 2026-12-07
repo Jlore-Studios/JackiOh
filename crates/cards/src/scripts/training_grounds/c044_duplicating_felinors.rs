@@ -28,9 +28,8 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     fn row(s: &Scenario, player: PlayerId) -> Vec<Option<String>> {
         (1..=5).map(|lane| s.unit(player, lane).map(|unit| unit.def_id)).collect()

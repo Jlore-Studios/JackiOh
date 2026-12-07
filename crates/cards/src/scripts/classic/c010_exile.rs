@@ -89,20 +89,15 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const EXILE: &str = "classic-010";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const TOKEN_MAN: &str = "core-015"; // Me and Mr Token: a Cry summon
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
     const MENACE: &str = "core-019"; // Midrange Menace
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
     const BEAR: &str = "core-060"; // Bear Honeypot: a Trap
     const HINDER: &str = "core-021"; // Hinder: a Spell, cast on draw
@@ -114,7 +109,6 @@ mod tests {
         json!({ "def": EXILE, "radiant": radiant_face, "faceUp": false, "lane": lane })
     }
 
-    use crate::merged;
 
     fn setup(p2: Value, radiant_face: bool, p1: Value) -> Scenario {
         scenario(json!({
@@ -124,7 +118,6 @@ mod tests {
         }))
     }
 
-    use crate::js;
 
     #[test]
     fn is_a_trap_on_both_faces_whose_condition_lives_in_when_r99() {

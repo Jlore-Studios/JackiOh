@@ -79,10 +79,8 @@ pub fn script_v0_5_11() -> CardScripts {
 mod tests {
     use super::{DRAWS, ID, script, script_v0_3_7b, script_v0_5_11};
     use jackioh_engine::effects::{TuneDirection, applicable_changes, transform};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const VANILLA: &str = "core-008";
     const MENACE: &str = "core-019"; // Midrange Menace

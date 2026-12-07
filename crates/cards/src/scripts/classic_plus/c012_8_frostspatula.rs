@@ -116,10 +116,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const SPATULA: &str = "classicplus-012-8";
     const TOKENS: &str = "core-015"; // Me and Mr Token
@@ -133,16 +131,11 @@ mod tests {
     const FIENDER: &str = "core-092"; // Felinor Fiender
     const MROW: &str = "core-086"; // "Miss" Mrow
     const MANA_WELL: &str = "core-006"; // Mana Well
-    const FILLER: &str = "core-005";
     const DECK: [&str; 6] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
 
-    use crate::scenario;
 
-    use crate::js;
 
-    use crate::merged;
 
-    use crate::matches_object;
 
     fn played(radiant: bool, lane: i32, p1: Value, p2: Value) -> Scenario {
         let mut s = scenario(json!({

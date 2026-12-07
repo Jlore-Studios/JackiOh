@@ -34,10 +34,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::weapon_board;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
 
     /// 8 (Radiant 16) since issue #5691 (R5691005).
     const HEALTH: i32 = 8;

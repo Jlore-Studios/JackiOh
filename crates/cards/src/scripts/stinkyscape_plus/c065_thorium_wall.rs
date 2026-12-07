@@ -134,15 +134,11 @@ pub(super) mod fixture {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
     use jackioh_engine::zones::{ZoneSlot, is_empty};
 
-    use crate::weapon_board;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
     fn holding(radiant: bool, seed: &str) -> Scenario {
         weapon_board(

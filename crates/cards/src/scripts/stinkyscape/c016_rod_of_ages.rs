@@ -47,13 +47,10 @@ pub fn script_v0_5_11o() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{ID, RADIANT_AT_KEYWORDS, script_v0_5_11o};
 
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MR_TOKEN: &str = "core-015"; // Me and Mr Token
     const RUSH_TOKEN: &str = "core-t-rush";
 

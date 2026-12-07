@@ -65,9 +65,8 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::script_v0_5_11o;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     /// Big Felinor waits in p1's hand; #21 Hinder keeps the turn alive (R82).
     fn board(indestructible_enemy: bool, radiant_felinor: bool) -> Scenario {
@@ -96,7 +95,6 @@ mod tests {
     const POINTMASTER: &str = "core-020"; // Pointmaster
     const MENACE: &str = "core-019"; // Midrange Menace
     const SEVEN_SEVEN: &str = "core-025"; // 4-mana 7/7
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const ROCK: &str = "core-066"; // The Rock
     const FELINOR_TOKEN: &str = "core-t-felinor";
     const HINDER: &str = "core-021"; // Hinder

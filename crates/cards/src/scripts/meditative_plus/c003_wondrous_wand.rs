@@ -80,18 +80,14 @@ pub fn script_v0_4_4b() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const WAND: &str = "meditativeplus-003";
-    const FILLER: &str = "core-005"; // Stockpile
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const STOCKPILE: &str = "core-073"; // Anti-oneshot Armor
     const MENACE: &str = "core-019"; // Midrange Menace
     const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
 
-    use crate::scenario;
 
     fn drawn_ids(events: &[GameEvent], player: PlayerId) -> Vec<String> {
         events

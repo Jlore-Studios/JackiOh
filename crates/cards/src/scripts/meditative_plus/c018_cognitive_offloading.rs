@@ -35,19 +35,14 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const VOID: &str = "core-100";
     const TIMMY: &str = "core-011";
     const VANILLA: &str = "core-008";
     const PICKLE: &str = "classic-008";
-    const FILLER: &str = "core-005";
 
     fn on_top(seed: &str, radiant: bool, hand: Value, field: Value) -> Scenario {
         scenario(json!({

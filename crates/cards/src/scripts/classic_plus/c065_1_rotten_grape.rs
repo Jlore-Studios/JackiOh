@@ -67,15 +67,13 @@ mod woozy {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const ROTTEN: &str = "classicplus-065-1";
-    const FILLER: &str = "core-005";
     const GOING_LONG: &str = "core-084"; // Going Long
     const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor
     const MENACE: &str = "core-019";
 
-    use crate::scenario;
 
     fn health_lost(s: &Scenario) -> Vec<GameEvent> {
         s.last_events()

@@ -36,16 +36,14 @@ pub fn script_v0_5_9f() -> CardScripts {
 // C+ #51 Jlockeed's J15 Fighter (SPEC §8.7 row 51): Evasive, never defending.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const J15: &str = "classicplus-051";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const HIT_JOB: &str = "core-016"; // Hit Job
     const NETHER: &str = "core-088"; // Twisting Nether
     const HONEYPOT: &str = "core-060"; // Bear Honeypot
-    const FILLER: &str = "core-005";
 
-    use crate::scenario;
 
     fn kinds(s: &Scenario, card: &str) -> Vec<String> {
         s.stats(card)

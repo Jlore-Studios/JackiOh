@@ -65,12 +65,10 @@ mod tests {
     use jackioh_engine::subsystems::starscape::{
         STARSCAPE_FREE_TRAVEL_ABILITY, STARSCAPE_TRAVEL_ABILITY, starscape_amount,
     };
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const JAMMED: &str = "core-036";
-    const FILLER: &str = "core-005";
 
     /// Neither side's turn ends by itself (R82).
     fn board_with(seed: &str, faces: &[bool]) -> Scenario {

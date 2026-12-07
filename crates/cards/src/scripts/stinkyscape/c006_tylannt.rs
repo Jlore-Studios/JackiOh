@@ -44,12 +44,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell

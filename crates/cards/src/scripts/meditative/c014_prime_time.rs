@@ -73,12 +73,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const PRIME: &str = "meditative-014";
     const FIVE: &str = "core-005"; // Stockpile
@@ -94,7 +91,6 @@ mod tests {
     const FIFTEEN: &str = "core-015"; // Me and Mr Token
     const TWENTY_FIVE: &str = "core-025"; // 4-mana 7/7
     const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token
-    const FILLER: &str = "core-005"; // Stockpile
 
     fn drawn_defs(s: &Scenario) -> Vec<String> {
         s.events()

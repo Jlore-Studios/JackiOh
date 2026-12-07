@@ -59,10 +59,8 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-    use crate::def_ids;
 
     const BURN: &str = "classic-036";
     const MENACE: &str = "core-019";
@@ -70,7 +68,6 @@ mod tests {
     const A: &str = "core-020";
     const B: &str = "core-001";
 
-    use crate::js;
 
     mod c_36_burn {
         use super::*;

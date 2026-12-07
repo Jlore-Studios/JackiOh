@@ -34,16 +34,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const CURSE: &str = "meditative-028-1";
     const RESOURCES: &str = "classic-058"; // Common Resources
-    const FILLER: &str = "core-005";
 
     fn damage_to(s: &Scenario, target: &str) -> Vec<i32> {
         s.events()

@@ -22,11 +22,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     const FIRST: &str = "stand-in (1) 2/2";
     const SECOND: &str = "stand-in (3) 5/5";

@@ -45,12 +45,9 @@ pub fn script() -> CardScripts {
 // C #68: the surcharge shows as a hidden hand costChanged of −1 (R177); tuned numbers read through param (R386).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const LOBBYIST: &str = "classic-068";
     const HIT_JOB: &str = "core-016"; // Hit Job
@@ -62,13 +59,10 @@ mod tests {
     const DIVIDEND: &str = "core-024"; // Efficiency Dividend
     const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
     const REMINISCE: &str = "core-072"; // Reminisce
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const FILLER: &str = "core-010"; // Rapid Replenish
     const SECOND_WIND: &str = "classic-028"; // Second Wind
 
-    use crate::js;
 
-    use crate::matches_object;
 
     fn hand_cost(s: &Scenario, player: PlayerId, def_id: &str) -> Option<i64> {
         let view = js(&s.view(player));

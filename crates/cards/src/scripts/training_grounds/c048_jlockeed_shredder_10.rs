@@ -24,9 +24,8 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     fn hits(s: &Scenario) -> Vec<(String, i32)> {
         s.last_events()

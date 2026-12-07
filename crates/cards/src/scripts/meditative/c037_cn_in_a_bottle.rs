@@ -105,19 +105,13 @@ pub fn script_v0_3_7b() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use crate::js;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const BOTTLE: &str = "meditative-037";
     const SURCHARGE: i32 = 2;
     const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2
-    const FILLER: &str = "core-005";
 
     fn apply_for_p1(s: &mut Scenario, effects: &[Effect]) -> Vec<GameEvent> {
         let mut rng = create_rng(&s.state().seed, s.state().rng_cursor);

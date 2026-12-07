@@ -32,13 +32,10 @@ pub fn script() -> CardScripts {
 // S #91 The Propagation's Wasp — SPEC §8.10 row 91, BUILD M12 row S 91.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
 
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace: Taunt: kills a Wasp that attacks it.
     const MOTHS: &str = "core-009"; // Moths to the Flame: at its controller's start of turn every enemy Unit attacks it.
 

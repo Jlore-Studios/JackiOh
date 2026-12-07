@@ -56,13 +56,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::{CastNewArgs, cast_new};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const LOCKDOWN: &str = "classic-084";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const TOKEN_MAKER: &str = "core-015"; // Me and Mr Token
     const DEFENDER: &str = "core-003"; // Right-house defender: Reborn
     const CALL_TO_ARMS: &str = "core-069"; // Call to Arms
@@ -75,9 +72,7 @@ mod tests {
     const TIMMY: &str = "core-011";
     const GRAND_COUNTERSPELL: &str = "classic-072"; // Grand Counterspell
 
-    use crate::scenario;
 
-    use crate::js;
 
     fn spare() -> Value {
         json!({ "hand": [STOCKPILE], "library": spare_library() })

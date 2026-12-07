@@ -122,14 +122,9 @@ pub fn script_kept_5380() -> CardScripts {
 // #60 Bear Honeypot (SPEC §8.3, §10.3, §5.1; R11, R17, R53, R56, R64, R70, R427, R430, R662, R1136000, #41).
 #[cfg(test)]
 mod tests {
-    use crate::js;
-    use crate::merged;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     fn armed(radiant: bool) -> Value {
         let mut card = json!({ "def": "core-060", "faceUp": false, "lane": 3 });

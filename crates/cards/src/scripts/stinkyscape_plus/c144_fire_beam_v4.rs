@@ -56,13 +56,10 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::*;
     use crate::stinkyscape_family as fam;
-    use crate::{hits, next_turn_of, upgrade_number, weapon_board};
     use jackioh_engine::query::{burn_on, hero_burn_of};
     use jackioh_engine::subsystems::activate::activate_actions_for;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const TOUGH: &str = "stand-in (1) 2/30";
     const HOST: &str = "stand-in (1) 4/4 R12/12";

@@ -40,12 +40,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const FILLER: &str = "core-005";
     const BODY: &str = "core-019"; // Midrange Menace
     const NETHER: &str = "core-088"; // Twisting Nether
 

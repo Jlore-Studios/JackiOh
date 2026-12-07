@@ -172,12 +172,8 @@ pub fn script_v0_6_3() -> CardScripts {
 mod tests {
     use std::collections::BTreeSet;
 
-    use crate::events_json;
-    use crate::js;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const WARDRUM: &str = "classicplus-037";
     const REPLENISH: &str = "core-010"; // Rapid Replenish
@@ -187,7 +183,6 @@ mod tests {
     const SHEEPISH: &str = "core-041"; // Sheepish
     const BREAD: &str = "core-018"; // Bread and Butter
     const MANA_WELL: &str = "core-006"; // Mana Well
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019";
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
     const TIMMY: &str = "core-011"; // Tempo Timmy
@@ -197,7 +192,6 @@ mod tests {
 
     const LIBRARY: [&str; 8] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
 
-    use crate::scenario;
 
     fn hand(s: &Scenario, def_id: &str) -> String {
         match s.hand(P1).into_iter().find(|held| held.def_id == def_id) {

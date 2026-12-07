@@ -67,12 +67,9 @@ pub fn script_before_5560() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const LAB: &str = "classicplus-031";
     /// #19 Midrange Menace, (3) Unit: the hand card the fusion keeps.
@@ -100,7 +97,6 @@ mod tests {
             .collect()
     }
 
-    use crate::js;
 
     fn hand_id_of(s: &Scenario, def_id: &str) -> String {
         s.hand(P1).into_iter().find(|card| card.def_id == def_id).map(|card| card.id).unwrap_or_default()

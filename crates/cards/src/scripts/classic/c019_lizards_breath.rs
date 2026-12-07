@@ -123,17 +123,13 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const BREATH: &str = "classic-019";
     // Classic+ #26, a Radiant Taunt set to 18/18 (`statsOverride`): a big body with no Immutable to keep a
     // Spell off (R4353001).
     const BIG: &str = "classicplus-026";
-    const FILLER: &str = "core-005";
     const ANCHOR: &str = "core-010";
     const X: &str = "core-008";
 

@@ -39,17 +39,13 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const FATE: &str = "meditative-026";
     const WELL: &str = "core-006";
     const COIN: &str = "core-t-coin";
-    const FILLER: &str = "core-005";
     const HINDER: &str = "core-021"; // Hinder
     const JAMMED: &str = "core-036"; // Magic Jammed
     const SHEEPISH: &str = "core-041"; // Sheepish

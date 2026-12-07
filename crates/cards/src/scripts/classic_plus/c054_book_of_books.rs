@@ -78,13 +78,10 @@ pub fn script_before_5482() -> CardScripts {
 // C+ #54 Book of Books (SPEC §8.7 row 54, R97, R5482001).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-    use crate::def_ids;
+    use crate::testing::*;
 
     const BOOK: &str = "classicplus-054";
-    const FILLER: &str = "core-005";
 
-    use crate::scenario;
 
     fn book(radiant: bool, seed: Option<&str>, fillers: Option<usize>) -> Scenario {
         let mut hand = vec![json!({ "def": BOOK, "radiant": radiant })];

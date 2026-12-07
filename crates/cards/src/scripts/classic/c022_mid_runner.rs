@@ -74,13 +74,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const RUNNER: &str = "classic-022";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
@@ -91,7 +87,6 @@ mod tests {
     const FIENDER: &str = "core-092"; // Felinor Fiender
     const PAWN: &str = "core-096"; // My Pawn
     const FIELD_SPELL: &str = "core-073"; // Anti-oneshot Armor
-    const FILLER: &str = "core-005";
     const ANCHOR: &str = "core-010";
 
     fn bounced_ids(s: &Scenario) -> Vec<String> {

@@ -61,11 +61,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     const SMALL: &str = "core-008"; // Mr. Vanilla: under the threshold
     const BIG: &str = "stand-in (5) 5/5"; // At the threshold.

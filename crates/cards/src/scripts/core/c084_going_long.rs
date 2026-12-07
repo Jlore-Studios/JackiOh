@@ -55,12 +55,9 @@ pub fn script_v0_5_11() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const GOING_LONG: &str = "core-084"; // Going Long: a Field Spell, embiggen 4, no Quickdraw (#2521)
     const SPECIESIST: &str = "core-002"; // Speciesist: set by `six_one()` (it prints differently since patch v0.3.10)

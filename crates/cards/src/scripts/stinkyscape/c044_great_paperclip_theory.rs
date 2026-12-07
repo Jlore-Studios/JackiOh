@@ -73,18 +73,14 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, TIERS, script};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const THEORY: &str = "stinkyscape-044";
     const CORE_II: &str = "stinkyscape-028";
     const CORE_III: &str = "stinkyscape-029";
     const COUNTERSPELL: &str = "classic-017"; // Counterspell
-    const FILLER: &str = "core-005";
 
     fn setup(hand: Value, p2: Value) -> Scenario {
         let mut cards = hand.as_array().cloned().unwrap_or_default();

@@ -130,17 +130,13 @@ pub fn script_v0_4_0f() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const EXPEDITION: &str = "meditative-018";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const MENACE: &str = "core-019"; // Midrange Menace
-    const FILLER: &str = "core-005"; // Stockpile
     const COIN: &str = "core-t-coin"; // The Coin
 
     /// A board where p1 can play the expedition and neither side auto-ends its turn, on p1's turn 9,

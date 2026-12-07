@@ -90,11 +90,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::config::{DUOS_POOL_HEALTH, DUOS_POOL_HEALTH_HARD};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
 
     const BALTHASAR: &str = "stinkyscape-018-2";
     const VANILLA: &str = "core-008"; // Mr. Vanilla

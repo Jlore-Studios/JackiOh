@@ -43,11 +43,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::js;
-    use crate::matches_object;
-    use crate::scenario;
 
     const CATNIP: &str = "meditative-068";
     const STOCKPILE: &str = "core-005";

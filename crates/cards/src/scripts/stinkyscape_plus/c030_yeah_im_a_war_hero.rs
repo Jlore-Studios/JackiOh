@@ -28,15 +28,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const WARHERO: &str = "stinkyscapeplus-t-warhero-token";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell
     const HINDER: &str = "core-021"; // Hinder: cast on draw
     const NETHER: &str = "core-088"; // Twisting Nether: destroy all permanents

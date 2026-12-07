@@ -39,12 +39,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const STORM: &str = "classicplus-032-3";
     const WHIRLWIND: &str = "classicplus-021";
@@ -56,7 +53,6 @@ mod tests {
     const UNBREAKABLE: &str = "classic-041"; // State of the Game
     const SOLARIUS: &str = "classicplus-038"; // Solarius
     const HOGAR: &str = "classicplus-028"; // Nuestro hogar, nuestras tumbas
-    const FILLER: &str = "core-005";
 
     /// A 3/50 Tempo Timmy: it outlives any storm, so its hits count the rounds.
     fn counter() -> Value {
@@ -129,7 +125,6 @@ mod tests {
         ids
     }
 
-    use crate::js;
 
     mod c_n32_3_blade_storm {
         use super::*;

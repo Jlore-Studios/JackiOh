@@ -30,18 +30,14 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::summon;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const IN33DH3: &str = "stinkyscape-147";
     const PRIME: &str = "stinkyscape-147-1";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const MENACE: &str = "core-019"; // Midrange Menace
-    const FILLER: &str = "core-005";
 
     fn marked(s: &Scenario) -> Vec<String> {
         let HandView::Cards(hand) = s.view(P1).you.hand else {

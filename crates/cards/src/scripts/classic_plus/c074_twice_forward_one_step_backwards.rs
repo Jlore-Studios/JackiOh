@@ -45,11 +45,8 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use crate::merged;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const FORWARD: &str = "classicplus-074";
     const REFUSAL: &str = "classicplus-t-ai-09";
@@ -67,10 +64,7 @@ mod tests {
     const TIMMY: &str = "core-011"; // Tempo Timmy
     const GUY_ATT: &str = "classicplus-005"; // Guy Att
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
-    use crate::js;
 
     fn deck(n: usize, card: &str) -> Vec<Value> {
         (0..n).map(|_| json!(card)).collect()

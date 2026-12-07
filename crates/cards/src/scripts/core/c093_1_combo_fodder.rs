@@ -36,12 +36,9 @@ pub fn script() -> CardScripts {
 // pool are tested in `c093_combo_index.rs`.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const FODDER: &str = "core-093-1"; // Combo-Fodder: a Spell token
     const POSTDOC: &str = "core-061";

@@ -66,12 +66,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const BRAWL: &str = "classicplus-032-2";
     const MENACE: &str = "core-019";
@@ -79,7 +76,6 @@ mod tests {
     const JILLIAX: &str = "core-056";
     const UNBREAKABLE: &str = "classic-041";
     const DEFENDER: &str = "core-003";
-    const FILLER: &str = "core-005";
     /// C+ #19.1 Top Loser: its Radiant face is Immune to Spells.
     const TOP_LOSER: &str = "classicplus-019-1";
 
@@ -104,7 +100,6 @@ mod tests {
         ids.iter().map(|id| s.card(id).def_id.clone()).collect()
     }
 
-    use crate::js;
 
     fn brawl(seed: &str, radiant_face: bool, targets: Option<fn(&Scenario) -> Value>) -> (Scenario, Vec<String>) {
         let mut s = scenario(json!({

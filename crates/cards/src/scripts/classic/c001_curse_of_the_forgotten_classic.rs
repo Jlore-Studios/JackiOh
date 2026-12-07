@@ -106,17 +106,12 @@ pub fn script_v0_6_7e() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const CURSE: &str = "classic-001";
     const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace: Unit Taunt
     const MR_TOKEN: &str = "core-015"; // Me and Mr Token
     const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
@@ -125,9 +120,7 @@ mod tests {
     const HIT_JOB: &str = "core-016"; // Hit Job
     const RUSH_TOKEN: &str = "core-t-rush";
 
-    use crate::js;
 
-    use crate::matches_object;
 
     fn hits_on(s: &Scenario, player: PlayerId) -> Vec<i32> {
         let hero = format!("hero-{}", player.as_str());

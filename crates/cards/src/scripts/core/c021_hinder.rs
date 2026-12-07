@@ -64,13 +64,9 @@ pub fn script_v0_4_4b() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::script;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const HINDER: &str = "core-021";
     /// Tempo Timmy: inert in hand; on the board it keeps the turn alive.
@@ -328,7 +324,6 @@ mod tests {
         result.state
     }
 
-    use crate::matches_object;
 
     mod n21_hinder_in_a_real_game_r635_r682_s9_3 {
         use super::*;

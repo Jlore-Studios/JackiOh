@@ -83,11 +83,9 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{can_degrade_number, can_upgrade_number, js, matches_object, scenario, upgrade_number};
 
-    const P1: PlayerId = PlayerId::P1;
 
     const TWINSPELL: &str = "core-079";
     const COIN: &str = "core-t-coin";

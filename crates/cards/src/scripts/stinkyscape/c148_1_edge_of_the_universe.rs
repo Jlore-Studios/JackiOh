@@ -47,13 +47,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{DRAW, ID, LOSS, script};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const VANILLA: &str = "core-008";
-    const FILLER: &str = "core-005";
 
     /// The health loss that kills a hero outright (losing health is not damage, R18).
     const LETHAL: i32 = 100 * HERO_HEALTH;

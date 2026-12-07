@@ -43,11 +43,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{CREATION, CREATION_MODE, CREMATION, CREMATION_MODE, ID};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::weapon_board;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const FIELD: &str = "stand-in (1) Field Spell";
 

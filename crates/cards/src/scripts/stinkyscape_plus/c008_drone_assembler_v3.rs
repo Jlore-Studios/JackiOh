@@ -80,12 +80,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{hits, next_turn_of, weapon_board};
     use jackioh_engine::subsystems::activate::activate_actions_for;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const TOUGH: &str = "stand-in (1) 2/30";
     const FIELD_SPELL: &str = "core-006"; // Mana Well

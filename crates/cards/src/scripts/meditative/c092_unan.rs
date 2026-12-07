@@ -31,20 +31,16 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::*;
 
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const UNAN: &str = "meditative-092";
     const ALLY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // A plain Unit to guard.
     const STRIKER: &str = "classic-049"; // Anti-Greed Machine: A plain Unit to strike with.
     const VITAL_KILL: &str = "classic-029"; // Book of Vital Kill: Sets a declared hero's health to 13.
     const HEAVY: &str = "stand-in (4) 14/14 R42/42";
-    const FILLER: &str = "core-005";
     const BURN: &str = "classic-036"; // Burn: deal 2 damage to any unit or hero
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const GOLEM: &str = "core-055"; // Lava Golem: Taunt
     const GHOST: &str = "classic-089"; // Paul Allen's Ghost: Divine Shield
     const BASTION: &str = "classic-041"; // State of the Game: Indestructible

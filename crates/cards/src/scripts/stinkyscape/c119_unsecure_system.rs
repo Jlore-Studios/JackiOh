@@ -57,17 +57,13 @@ pub fn script_v0_6_6d() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const UNSECURE: &str = "stinkyscape-119";
     const THREE_THREE: &str = "stand-in (1) 3/3";
     const BIG_D: &str = "core-001"; // Big D-fender
-    const FILLER: &str = "core-005";
 
     fn first_strike(s: &Scenario, card: &CardInstance) -> bool {
         s.stats(card)

@@ -51,16 +51,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P2: PlayerId = PlayerId::P2;
 
     const PAIN: &str = "stinkyscape-012-2";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace
-    const FILLER: &str = "core-005";
 
     fn stats_override(attack: i32, health: i32) -> Value {
         json!({ "attack": attack, "health": health })

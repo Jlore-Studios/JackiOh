@@ -45,12 +45,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::script;
-    use crate::js;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const POSTDOC: &str = "traininggrounds-053"; // Legacy: Prejudiced Postdoc: Human
     const TIMMY: &str = "core-011"; // Tempo Timmy: Human, Rush + First Strike

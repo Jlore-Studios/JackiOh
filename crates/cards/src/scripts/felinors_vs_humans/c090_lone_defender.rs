@@ -44,15 +44,12 @@ pub fn script() -> CardScripts {
 // FvH #90 Lone Defender — SPEC §8.14 row 90 (R1, R1839000, R5113001).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
     const FRIEND: &str = "stand-in (1) 2/2";
     const FOE: &str = "stand-in (1) 3/3";
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
 
     const GRANTED: [KeywordKind; 4] = [
         KeywordKind::Taunt,

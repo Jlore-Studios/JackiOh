@@ -403,12 +403,9 @@ pub fn script_v0_6_4c() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::subsystems::quests::QuestMemory;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const VANILLA: &str = "core-008";
     const SLIME: &str = "classic-027";

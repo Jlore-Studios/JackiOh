@@ -75,10 +75,8 @@ pub fn script() -> CardScripts {
 // §4.5. A per-hit cap (C+ #11 Anime Armor) caps each hero's one `damage` event once; an Ivory Tower holding a Unit (R418) is swept.
 #[cfg(test)]
 mod tests {
-    use crate::merged;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const FIRE: &str = "classicplus-t-ai-06";
     const DATACENTER: &str = "classicplus-078"; // Claude's Datacenter
@@ -92,10 +90,7 @@ mod tests {
     const STOCKPILE: &str = "core-005";
     const VANILLA: &str = "core-008";
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
-    use crate::js;
 
     fn fire(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         let mut s = scenario(json!({

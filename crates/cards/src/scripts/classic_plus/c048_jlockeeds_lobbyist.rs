@@ -45,18 +45,13 @@ pub fn script_v0_5_9f() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const LOBBYIST: &str = "classicplus-048";
     const HIT_JOB: &str = "core-016"; // Hit Job
     const SWITCH_ALL: &str = "core-048"; // 5pek Controller
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005";
     /// The non-token Jlockeed cards of every set but this one, sorted (§8.8, §8.9).
     const POOL: [&str; 21] = [
         "classic-004",

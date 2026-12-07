@@ -73,13 +73,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const FULLSEND: &str = "core-078";
 
@@ -90,9 +86,7 @@ mod tests {
 
     const LIBRARY: [&str; 4] = ["core-008", "core-008", "core-008", "core-008"];
 
-    use crate::js;
 
-    use crate::matches_object;
 
     fn index_of(found: Option<usize>) -> i64 {
         found.map_or(-1, |index| index as i64)

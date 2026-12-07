@@ -43,12 +43,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
     /// A (2) neighbour with no text.
     const NEIGHBOUR: &str = "stand-in (2) 1/1 R2/2";
 

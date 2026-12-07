@@ -28,17 +28,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const MOTHER: &str = "classicplus-012";
-    const FILLER: &str = "core-005";
 
-    use crate::scenario;
 
-    use crate::js;
 
     fn pancake_tokens() -> Vec<String> {
         (1..=8).map(|k| format!("classicplus-012-{k}")).collect()

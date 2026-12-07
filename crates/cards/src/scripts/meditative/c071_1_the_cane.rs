@@ -29,11 +29,9 @@ mod tests {
     use jackioh_engine::resolve::{HookOptions, apply_effects, make_context};
     use jackioh_engine::rng::Rng;
     use jackioh_engine::script::EngineSink;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const SCARAB: &str = "core-007";
 
@@ -158,7 +156,6 @@ mod tests {
     }
 
     const PARETO: &str = "meditative-071";
-    const FILLER: &str = "core-005";
 
     #[test]
     fn summoned_on_your_turn_it_attacks_from_its_second_turn() {

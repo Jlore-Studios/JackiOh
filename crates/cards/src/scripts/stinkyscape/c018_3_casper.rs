@@ -182,15 +182,11 @@ pub fn script_v0_6_9j() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{ids, filler, js, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const CASPER: &str = "stinkyscape-018-3";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const FILLER: &str = "core-016"; // Hit Job
 
     fn until_active(s: &mut Scenario, player: PlayerId) {

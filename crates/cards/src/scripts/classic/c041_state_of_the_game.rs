@@ -19,9 +19,8 @@ pub fn script() -> CardScripts {
 // classic-025, core-017, core-022 (its Cry Tributes, R428).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const STATE: &str = "classic-041";
     const HIT_JOB: &str = "core-016"; // Hit Job
@@ -31,11 +30,8 @@ mod tests {
     const FLOOD: &str = "core-017"; // Flood
     const CUBE: &str = "core-022"; // Carnivorous Cube
     const MENACE: &str = "core-019"; // Midrange Menace
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile: keeps a hand from auto-ending the turn (§2.5)
     const FLAME: &str = "classic-016"; // Book of Flame
 
-    use crate::js;
 
     fn keyword_kinds(s: &Scenario, player: PlayerId, lane: i32) -> Vec<String> {
         let unit = s.unit(player, lane).unwrap_or_else(|| panic!("no unit in {} lane {}", js(&player), lane));

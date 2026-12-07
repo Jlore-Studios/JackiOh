@@ -14,11 +14,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const FILLER: &str = "core-005";
     const BODY: &str = "core-008"; // Mr. Vanilla
     const FIVE: &str = "stand-in (1) 5/2 R15/6";
     const THREE: &str = "traininggrounds-006"; // Chosen by the Sun

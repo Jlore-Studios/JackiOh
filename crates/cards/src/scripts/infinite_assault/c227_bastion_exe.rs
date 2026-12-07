@@ -27,11 +27,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     const LUNAR: &str = "core-035"; // Lunar Eclipse: deal 3 damage.
     const VITAL_KILL: &str = "classic-029"; // Book of Vital Kill: set a hero's health to 13.

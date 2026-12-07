@@ -106,13 +106,9 @@ fn heroic_power_v0_6_14(radiant: bool) -> Script {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const HEROIC: &str = "core-098"; // Heroic Power: a Field Spell, Mythic, tag Quickdraw, Indestructible
     const RUSH_TOKEN: &str = "core-t-rush";
@@ -126,9 +122,7 @@ mod tests {
     const FILLER_DRAW: &str = "core-005";
     const PILE_ON: &str = "classic-060";
 
-    use crate::js;
 
-    use crate::matches_object;
 
     fn members(script: &Script) -> Vec<&'static str> {
         let mut keys = Vec::new();

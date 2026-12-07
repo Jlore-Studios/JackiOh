@@ -64,11 +64,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::merged;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const LEAGUE: &str = "classicplus-019";
     const FIVE: [&str; 5] = [
@@ -82,7 +79,6 @@ mod tests {
     const BODY: &str = "stand-in (1) 4/4 R12/12";
     const CUBE: &str = "core-022";
     const HIT_JOB: &str = "core-016";
-    const FILLER: &str = "core-005";
     const DECK: [&str; 4] = [FILLER, FILLER, FILLER, FILLER];
 
     fn league(p1: Value, radiant_face: bool, seed: Option<&str>) -> Scenario {
@@ -116,7 +112,6 @@ mod tests {
         panic!("no seed");
     }
 
-    use crate::unit_or_blank;
 
     fn index_of(items: &[String], item: &str) -> i64 {
         items

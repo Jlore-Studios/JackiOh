@@ -100,15 +100,11 @@ pub fn script_v0_6_9i() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const ESCHEWS: &str = "meditative-060";
-    const FILLER: &str = "core-005";
     const TIMMY: &str = "core-011";
     const ECLIPSE: &str = "core-035";
 

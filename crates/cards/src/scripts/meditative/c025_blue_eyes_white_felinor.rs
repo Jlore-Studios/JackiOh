@@ -29,12 +29,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const FELINOR: &str = "meditative-025";
     const SPECIESIST: &str = "core-002"; // Speciesist
@@ -46,7 +43,6 @@ mod tests {
     const HIT_JOB: &str = "core-016"; // Hit Job
     const VANILLA: &str = "core-008"; // Mr. Vanilla: Human, neither CN nor KY
     const MENACE: &str = "core-019"; // Midrange Menace: no tag, so not Human
-    const FILLER: &str = "core-005";
     const TRIBUTE_A: &str = "core-011"; // Tempo Timmy
     const TRIBUTE_B: &str = "core-020"; // Pointmaster
     const LAR: &str = "classicplus-076"; // Brother Lar: CN Human

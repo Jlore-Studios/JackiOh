@@ -192,19 +192,15 @@ pub fn script_v0_6_9c() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const TYLANNT: &str = "stinkyscape-006"; // Tylannt
     const WARDRUM: &str = "classicplus-037"; // Wardrum: an Acclaimed Unit
     const JELLY: &str = "core-026"; // Glowy Jelly Bean: makes a card Radiant
     const HIT_JOB: &str = "core-016"; // Hit Job
     const MIND_CONTROL: &str = "core-049"; // Snom Bunny Mind Control
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const CORE_SYSTEM: &str = "stinkyscape-117"; // Core System: bounces all permanents
 
     const MANA: i32 = 20;

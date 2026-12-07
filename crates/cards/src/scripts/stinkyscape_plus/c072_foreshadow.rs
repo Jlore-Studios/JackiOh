@@ -68,12 +68,9 @@ pub fn script_before_5382() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::play_choices::tribute_cost_of;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::weapon_board;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const FODDER: &str = "stand-in (0) 1/1";
     const VICTIM: &str = "stand-in (0) 1/1";

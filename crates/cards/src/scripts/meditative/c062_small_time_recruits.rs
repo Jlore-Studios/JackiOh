@@ -48,12 +48,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const SMALL: &str = "meditative-062";
-    const FILLER: &str = "core-005";
 
     fn drawn_ids(s: &Scenario) -> Vec<String> {
         s.last_events()

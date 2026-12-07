@@ -117,9 +117,8 @@ pub fn script_kept_5414() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::script;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const DREAM: &str = "traininggrounds-049"; // Legacy: Reoccurring Dream
     const OTHERS: [&str; 4] = ["core-002", "core-003", "core-004", "core-011"];

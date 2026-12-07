@@ -52,14 +52,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
-    const FILLER: &str = "core-005"; // Stockpile
     /// What the opponent draws.
     const THEIR_DRAW: &str = "stand-in (3) 9/9";
     /// What p1 draws.

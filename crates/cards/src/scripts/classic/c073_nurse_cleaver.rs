@@ -18,20 +18,15 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const CLEAVER: &str = "classic-073";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     /// Smaller than a Radiant Cleaver's hit, so the hit is more than the target's health.
     const SMALL: &str = "stand-in (1) 2/2";
     const STOCKPILE: &str = "core-005";
 
-    use crate::scenario;
 
-    use crate::merged;
 
     fn spare() -> Value {
         json!({ "hand": [STOCKPILE], "library": [VANILLA, VANILLA] })

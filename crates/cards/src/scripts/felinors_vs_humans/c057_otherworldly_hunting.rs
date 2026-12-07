@@ -33,11 +33,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{def_ids, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
 
     const KILL_COMMAND: &str = "felinorsvshumans-057-1";
     const TACKLING: &str = "felinorsvshumans-057-2";

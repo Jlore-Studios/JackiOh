@@ -56,13 +56,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{GAIN_BRITTLE_MODE, ID, TRIBUTE_MODE};
 
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MOTHS: &str = "core-009"; // Moths to the Flame: every enemy Unit attacks it at start of turn
 
     const BARRED: &str = "the Gauntlet's Units fight only each other";

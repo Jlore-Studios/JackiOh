@@ -77,12 +77,9 @@ pub fn script_v0_5_9f() -> CardScripts {
 // Traps only (R68) and follows R97 in the opponent's view; radiant cost 0 via `param()` (R386).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const FELINOR: &str = "classic-047";
     const ACQUISITION: &str = "classic-034";
@@ -93,9 +90,7 @@ mod tests {
     const VANILLA: &str = "core-008";
     const GARY: &str = "core-004";
     const LUNAR: &str = "core-035";
-    const FILLER: &str = "core-005";
 
-    use crate::js;
 
     fn sheepish_fires(felinor: Value, p1_hand: Vec<&str>) -> Scenario {
         let mut s = scenario(json!({

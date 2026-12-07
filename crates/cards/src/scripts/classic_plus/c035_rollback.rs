@@ -57,13 +57,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use crate::ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const ROLLBACK: &str = "classicplus-035";
     const VANILLA: &str = "core-008";
@@ -119,9 +115,7 @@ mod tests {
         events.iter().filter(|event| event.event_type() == want).cloned().collect()
     }
 
-    use crate::js;
 
-    use crate::matches_object;
 
     fn unit(s: &Scenario, seat: PlayerId, lane: i32) -> CardInstance {
         s.unit(seat, lane).unwrap_or_else(|| panic!("no unit in {seat} lane {lane}"))

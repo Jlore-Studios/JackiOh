@@ -31,9 +31,8 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const SEED: &str = "core-027";
 
@@ -61,7 +60,6 @@ mod tests {
         scenario(json!({ "seed": SEED, "p1": p1 }))
     }
 
-    use crate::matches_object;
 
     mod n27_blood_ridden_glowy_jelly_bean_base {
         use super::*;

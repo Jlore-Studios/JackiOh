@@ -29,9 +29,8 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     /// Nine simple cards, enough to fill a hand to the cap next to the Stockpile being played.
     const NINE_FILLERS: [&str; 9] = [

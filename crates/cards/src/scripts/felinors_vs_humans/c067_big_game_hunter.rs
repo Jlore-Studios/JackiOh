@@ -48,17 +48,13 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const BIG: &str = "stand-in (1) 7/7";
     const SMALL: &str = "stand-in (1) 6/6";
     const HUGE: &str = "stand-in (1) 9/1";
-    const FILLER: &str = "core-005"; // Stockpile
 
     fn hunt(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         scenario(json!({

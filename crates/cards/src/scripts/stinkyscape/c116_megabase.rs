@@ -90,14 +90,10 @@ pub fn script_v0_5_9f() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::{destroy, summon};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{CREDITS, ID, script};
-    use crate::{filler, run_as, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
     const TURTINATOR: &str = "classic-021"; // Turtinator: Tribute another Unit; deal damage equal to its attack.
     const TRUE_STRIKE: &str = "core-044"; // True Strike: deal 4 damage to a target
 

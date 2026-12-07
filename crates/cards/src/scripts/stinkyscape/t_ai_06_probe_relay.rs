@@ -37,16 +37,13 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
 
     const RELAY: &str = "stinkyscape-t-ai-06";
     const PROBE_MK1: &str = "stinkyscape-166";
     const PROBE_MK2: &str = "stinkyscape-167";
-    const FILLER: &str = "core-005";
 
     fn cast(radiant: bool, fillers: usize) -> Scenario {
         let mut hand = vec![json!({ "def": RELAY, "radiant": radiant })];

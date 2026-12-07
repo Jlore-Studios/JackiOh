@@ -91,13 +91,10 @@ pub fn script_v0_6_14i() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, next_turn_of, weapon_board};
 
-    const P1: PlayerId = PlayerId::P1;
 
-    const FILLER: &str = "core-005";
 
     fn driver(radiant: bool, seed: &str) -> Scenario {
         let mut s = weapon_board(

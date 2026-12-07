@@ -151,13 +151,10 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::{ID, PAIR, PAIR_JOIN, WOOZY_LEAST, WOOZY_MOST};
     use jackioh_engine::effects::random_pool_keywords;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const WEAPONS: &str = "core-014"; // Jlockeed's Weapons: Rush and First Strike aura
-    const FILLER: &str = "core-005"; // Stockpile
 
     fn played(radiant: bool, seed: &str, backrow: Value) -> Scenario {
         let mut s = scenario(json!({

@@ -44,13 +44,9 @@ pub fn script() -> CardScripts {
 // (`crates/engine/tests/rules/effects_core.rs`). The pool is asserted against §5.1's query and through play.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-    use crate::def_ids;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     /// R380: the KY tag of every set (§8.1 #57, #1187, #1884, #5222), no token, never #57.
     const KY_POOL: [&str; 20] = [

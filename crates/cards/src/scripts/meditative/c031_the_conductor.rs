@@ -50,13 +50,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const CONDUCTOR: &str = "meditative-031";
     const CURSE: &str = "meditative-028-1"; // Ancient Curse
@@ -64,7 +60,6 @@ mod tests {
     const HIT_JOB: &str = "core-016"; // Hit Job
     const RECYCLE: &str = "classic-030"; // Recycle
     const PALANTIR: &str = "classic-004"; // Palantir
-    const FILLER: &str = "core-005";
 
     fn library() -> Value {
         json!([FILLER, FILLER, FILLER, FILLER, FILLER, FILLER])

@@ -72,12 +72,9 @@ pub fn script_before_5382() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, next_turn_of, weapon_board};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     fn weaver(radiant: bool, seed: &str) -> Scenario {
         let mut s = weapon_board(

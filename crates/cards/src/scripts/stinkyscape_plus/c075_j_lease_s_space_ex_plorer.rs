@@ -47,12 +47,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, PACK};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{built_starship, launch_starship};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, keywords only
 

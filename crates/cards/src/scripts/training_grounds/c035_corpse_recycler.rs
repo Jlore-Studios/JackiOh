@@ -76,12 +76,10 @@ pub fn script_v0_6_2c() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const RECYCLER: &str = super::ID;
     const RUSH: &str = "core-t-rush";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const SPECIESIST: &str = "core-002"; // Speciesist
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const BIG_FELINOR: &str = "core-043"; // Big Felinor: Cry: destroy all non-Felinor Units

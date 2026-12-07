@@ -85,19 +85,13 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ids;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const LAG: &str = "classic-025";
     const REPLENISH: &str = "core-010"; // Rapid Replenish
     const INFINITE: &str = "core-075"; // Infinite Reserves
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const STOCKPILE: &str = "core-005"; // Stockpile
     const SHEEPISH: &str = "core-041"; // Sheepish

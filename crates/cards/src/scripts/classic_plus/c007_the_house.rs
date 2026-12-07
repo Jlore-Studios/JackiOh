@@ -113,18 +113,15 @@ pub fn script_v0_4_0f() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const HOUSE: &str = "classicplus-007";
     const RIGHT: &str = "core-003";
     const WRONG: &str = "classicplus-006";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const HIT_JOB: &str = "core-016";
     const FILLER: &str = "core-010";
     const STOCKPILE: &str = "core-005";
 
-    use crate::merged;
 
     fn setup(p1: Value, radiant_face: bool, seed: Option<&str>) -> Scenario {
         crate::register_all();

@@ -36,12 +36,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const MROW: &str = "core-086";
 
@@ -56,11 +53,9 @@ mod tests {
     const LUNAR_ECLIPSE: &str = "core-035"; // Lunar Eclipse: deal 3 damage to a target
 
     // §2.5: a turn with only `endTurn` left auto-ends, so each hand holds one always-playable card.
-    const FILLER: &str = "core-005";
 
     const SEED: &str = "mrow-86";
 
-    use crate::js;
 
     fn control_changed(s: &Scenario) -> bool {
         s.events()

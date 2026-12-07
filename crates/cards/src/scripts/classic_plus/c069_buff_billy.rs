@@ -29,16 +29,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const BILLY: &str = "classicplus-069";
-    const FILLER: &str = "core-005";
 
-    use crate::js;
 
     /// The effects applied through a context of p1's, then a state check.
     fn run(s: &mut Scenario, effects: Vec<Effect>) {

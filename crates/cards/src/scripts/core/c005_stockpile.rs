@@ -25,9 +25,8 @@ pub fn script() -> CardScripts {
 // `library[0]` is the top of the library (the next card drawn).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     /// Enough to fill a hand to the cap beside the Stockpile.
     const NINE_FILLERS: [&str; 9] = [

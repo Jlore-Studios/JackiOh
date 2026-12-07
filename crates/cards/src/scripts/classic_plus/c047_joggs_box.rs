@@ -59,17 +59,14 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const BOX: &str = "classicplus-047";
     /// The declared `casts` (R386).
     const CASTS: usize = 8;
     const RADIANT_CASTS: usize = 16;
     const STEP: usize = 2;
-    const FILLER: &str = "core-005";
     const VANILLA: &str = "core-008";
     /// Every Call to Chaos edition (R380, R2200004).
     const CALLS: [&str; 8] = [

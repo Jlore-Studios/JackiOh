@@ -41,16 +41,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const FILLER: &str = "core-005"; // Stockpile: a non-Unit hand card.
 
     fn board(radiant: bool, seed: &str, theirs: Value) -> Scenario {
         let mut s = scenario(json!({

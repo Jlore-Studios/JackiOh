@@ -157,11 +157,9 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{script, script_v0_5_11o};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const MASK: &str = "core-065"; // Masochism Mask: a Field Spell, Quickdraw
     const PILLOW: &str = "core-065-1"; // Spikey Pillow: #65.1, the token the third option summons

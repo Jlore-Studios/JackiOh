@@ -60,11 +60,8 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-    use crate::{degrade_number, upgrade_number};
 
     const GOLIATH: &str = super::ID;
     // p1's hand, (1) to (5).

@@ -74,13 +74,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const LANE_EATER: &str = "classic-071";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const FIENDER: &str = "core-092"; // Felinor Fiender
     const DEFENDER: &str = "core-003"; // Right-house defender
@@ -95,9 +92,7 @@ mod tests {
     const GIGA_BODY: &str = "stand-in (1) 4/4 GIGA R12/12";
     const AIRBLAST_DRILL: &str = "stinkyscapeplus-052"; // Airblast Drill
 
-    use crate::scenario;
 
-    use crate::merged;
 
     fn spare() -> Value {
         json!({ "hand": [STOCKPILE], "library": [VANILLA, VANILLA] })

@@ -33,17 +33,12 @@ pub fn script() -> CardScripts {
 // C+ #36 Conjure Bones (SPEC §8.7 row 36, R311, R97).
 #[cfg(test)]
 mod tests {
-    use crate::js;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const BONES: &str = "classicplus-036";
     const BONE_STORM: &str = "classicplus-036-1";
-    const FILLER: &str = "core-005"; // Stockpile
 
-    use crate::scenario;
 
     fn bones_in(s: &Scenario, player: PlayerId) -> usize {
         s.pile(player, "library").into_iter().filter(|card| card.def_id == BONE_STORM).count()

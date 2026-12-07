@@ -51,10 +51,8 @@ pub fn script() -> CardScripts {
 // #37 Gravedigger (SPEC §8.2).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-    use crate::def_ids;
 
     const GRAVEDIGGER: &str = "core-037";
     const STOCKPILE: &str = "core-005"; // Stockpile

@@ -15,10 +15,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-    use crate::filler;
 
     const PARAGON: &str = "stinkyscape-073";
     const STRATOS: &str = "stinkyscape-068"; // Stratos

@@ -37,26 +37,20 @@ pub fn script() -> CardScripts {
 // The C #27 case needs C #27's script registered.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const DUSTING: &str = "classic-063";
     const CRAWLER: &str = "classic-053"; // Plague Crawler
     const SLIME: &str = "classic-027"; // Pestilent Slime
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace
     const FIENDER: &str = "core-092"; // Felinor Fiender
     const PAWN: &str = "core-096"; // My Pawn: answers only an attack that would be lethal
     const MANA_WELL: &str = "core-006"; // Mana Well
-    const FILLER: &str = "core-005"; // Stockpile: a Spell to keep a turn from auto-ending (§2.5).
     const X: &str = "core-020"; // Pointmaster: library filler
     const Y: &str = "core-011"; // Tempo Timmy: library filler of another kind, to tell draws apart
 
-    use crate::js;
 
     fn lib(n: usize, card: &'static str) -> Vec<&'static str> {
         vec![card; n]

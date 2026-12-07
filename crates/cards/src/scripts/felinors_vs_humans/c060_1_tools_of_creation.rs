@@ -38,11 +38,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, weapon_board};
 
-    const P1: PlayerId = PlayerId::P1;
 
     const DRAW: usize = 1;
     const RADIANT_DRAW: usize = 3;

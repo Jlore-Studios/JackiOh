@@ -49,11 +49,8 @@ pub fn script() -> CardScripts {
 // lane 1; p1 is active and plays.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-    use crate::upgrade_number;
 
     const TRAP: &str = super::ID;
     const RENO: &str = "core-053"; // Reno: Cry: heal your hero up to 30

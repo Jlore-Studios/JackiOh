@@ -35,12 +35,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const FEELER: &str = "classic-067";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
@@ -63,7 +60,6 @@ mod tests {
         side
     }
 
-    use crate::js;
 
     fn position(s: &Scenario, card: &CardInstance) -> Value {
         js(&s.stats(card).position)

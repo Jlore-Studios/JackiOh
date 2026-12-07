@@ -53,10 +53,8 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::subsystems::starscape::{starscape_amount, starscape_traveled_this_turn};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
     const HEALTH: i32 = 10;
 
     /// 19 Heals and the edge.

@@ -52,10 +52,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::weapon_board;
 
     const DEAR: &str = "stand-in (5) 5/5";
     const CHEAP: &str = "stand-in (0) Spell";

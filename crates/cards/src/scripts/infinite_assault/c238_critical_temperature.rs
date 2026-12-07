@@ -47,11 +47,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     const FILING: &str = "meditative-009"; // Joint Filing: start/end effects trigger an extra time.
     const JAMMED: &str = "core-036"; // Magic Jammed: destroy the old copy.

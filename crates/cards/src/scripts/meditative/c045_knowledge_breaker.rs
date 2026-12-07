@@ -72,12 +72,9 @@ pub fn script_v0_5_2() -> CardScripts {
 mod tests {
     use jackioh_engine::alt_play::CLOAKED_REVEAL;
     use jackioh_engine::prelude::keywords_of;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const BREAKER: &str = "meditative-045";
     const PRIME: &str = "meditative-045-1";

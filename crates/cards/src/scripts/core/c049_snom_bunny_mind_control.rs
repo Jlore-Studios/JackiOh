@@ -63,9 +63,8 @@ fn scripts_with(targets: fn() -> Vec<TargetDecl>, float: bool) -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{script_v0_3_7b, script_v0_5_11o};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const MIND_CONTROL: &str = "core-049";
     const SEVEN_SEVEN: &str = "core-025";
@@ -75,9 +74,7 @@ mod tests {
     const TOKEN_MAKER: &str = "core-015";
     const SHEEPISH: &str = "core-041";
     const WEAPONS: &str = "core-014";
-    const FILLER: &str = "core-005"; // Stockpile
 
-    const P1: PlayerId = PlayerId::P1;
 
     /// Costs (6), past the harness's 4 mana: a game gives p1 the mana.
     const COST: i32 = 6;

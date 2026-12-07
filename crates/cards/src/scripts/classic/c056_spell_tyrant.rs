@@ -61,13 +61,9 @@ pub fn script() -> CardScripts {
 // C #56: the Cry casts up to 3 Spells (`spells`, R386); Radiant casts every one, no choice.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-    use crate::def_ids;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const TYRANT: &str = "classic-056";
     const STOCKPILE: &str = "core-005"; // Stockpile: draw 2, heal your hero 2
@@ -82,7 +78,6 @@ mod tests {
     const FILLER: &str = "core-016"; // Hit Job
     const DECK: [&str; 4] = [FILLER, FILLER, FILLER, FILLER];
 
-    use crate::js;
 
     fn round_trip(state: &GameState) -> GameState {
         let text = serde_json::to_string(state).expect("the state serializes");

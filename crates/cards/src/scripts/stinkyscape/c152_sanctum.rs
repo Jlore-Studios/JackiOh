@@ -39,13 +39,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
 
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const EXILER: &str = "core-034"; // Collateral Damage
     const SHATTER: &str = "core-036"; // Magic Jammed
 

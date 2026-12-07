@@ -52,11 +52,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{DISCOUNT, ID, RADIANT_DISCOUNT};
-    use crate::weapon_board;
     use jackioh_engine::mana::effective_cost;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const SMALL: &str = "stand-in (3) 1/1";
     const MIDDLE: &str = "stand-in (3) 2/2";

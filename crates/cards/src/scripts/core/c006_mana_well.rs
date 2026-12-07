@@ -25,9 +25,8 @@ pub fn script() -> CardScripts {
 // fatigue (§2.4, R3).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const LIBRARY: [&str; 4] = ["core-011", "core-011", "core-011", "core-011"];
 

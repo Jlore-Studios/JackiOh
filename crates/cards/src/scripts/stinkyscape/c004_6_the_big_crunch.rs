@@ -43,10 +43,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::config::CALL_TO_CHAOS_CHAIN_CAP;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::js;
-    use crate::scenario;
 
     /// R3869001: the pool's editions, pinned so a change to it is deliberate.
     const EDITIONS: [&str; 8] = [
@@ -71,11 +69,8 @@ mod tests {
         assert_eq!(with_pool_shift(0, pool), EDITIONS.map(str::to_string).to_vec());
     }
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const CRUNCH: &str = "stinkyscape-004-6";
-    const FILLER: &str = "core-005"; // Stockpile
     const ANSWER_BOUND: usize = 200;
 
     fn played(seed: &str, radiant: bool) -> Scenario {

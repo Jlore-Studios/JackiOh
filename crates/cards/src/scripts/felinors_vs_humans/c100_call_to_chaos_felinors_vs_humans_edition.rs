@@ -41,12 +41,9 @@ pub fn script_before_5700() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{card_def, filler, js, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const STOCKPILE: &str = "core-005"; // Stockpile

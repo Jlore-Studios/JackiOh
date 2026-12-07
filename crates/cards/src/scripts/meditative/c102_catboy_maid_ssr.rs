@@ -68,10 +68,8 @@ pub fn script_v0_5_2() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, MAX_DRAWS, MAX_JADE, MAX_JADE_RADIANT, MAX_JADE_V0_5_2, MIN_DRAWS, MIN_JADE};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const FILLER: &str = "core-016";
     const BEAUTY: &str = "meditative-039-5";

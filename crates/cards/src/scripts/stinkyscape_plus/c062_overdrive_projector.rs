@@ -70,12 +70,9 @@ pub fn script_v0_6_12c() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, next_turn_of, weapon_board};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const BODY: &str = "stand-in (1) 4/4 R12/12";
     const ZAP: &str = "core-044";

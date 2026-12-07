@@ -53,12 +53,9 @@ pub fn script_v0_4_12c() -> CardScripts {
 // #75: the empty-library draw is `library: []` plus `startTurn()` (§2.2); R3's fatigue is the engine's.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     fn setup(opts: Value) -> Scenario {
         scenario(opts)

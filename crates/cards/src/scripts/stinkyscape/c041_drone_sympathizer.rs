@@ -30,14 +30,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
 
     const SYMPATHIZER: &str = "stinkyscape-041";
-    const FILLER: &str = "core-005";
 
     fn tiers() -> Vec<String> {
         (27..=36).map(|n| format!("stinkyscape-{n:03}")).collect()

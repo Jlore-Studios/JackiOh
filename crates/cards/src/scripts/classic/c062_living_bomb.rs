@@ -90,16 +90,12 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::script_v0_5_11o;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
     use std::collections::BTreeSet;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const BOMB: &str = "classic-062";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace
     const ROCK: &str = "core-066"; // The Rock
     const FAUCI: &str = "core-091"; // Fed Fauci
@@ -108,10 +104,8 @@ mod tests {
     const PAWN: &str = "core-096"; // My Pawn
     const MANA_WELL: &str = "core-006"; // Mana Well
     const FLOOD: &str = "core-017"; // Flood
-    const FILLER: &str = "core-005"; // Stockpile
     const X: &str = "core-020"; // Pointmaster
 
-    use crate::js;
 
     fn lib(n: usize) -> Vec<&'static str> {
         vec![X; n]

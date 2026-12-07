@@ -88,10 +88,8 @@ pub fn script_v0_4_0f() -> CardScripts {
 // draw if both heroes are at 0" needs a second hit after the trap is spent: Prem Panther's "draw 2".
 #[cfg(test)]
 mod tests {
-    use crate::merged;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const GAMBIT: &str = "classic-052";
     const ARGUSLAND: &str = "classic-075";
@@ -107,13 +105,11 @@ mod tests {
     const HINDER: &str = "core-021"; // Hinder
     const GOING_LONG: &str = "core-084"; // Going Long
     const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor
-    const FILLER: &str = "core-005";
     const DECK: [&str; 5] = [FILLER, FILLER, FILLER, FILLER, FILLER];
     const FORWARD: &str = "classicplus-074"; // Twice Forward One Step Backwards
     const RAPID: &str = "core-010"; // Rapid Replenish
     const TRUE_STRIKE: &str = "core-044"; // True Strike
 
-    use crate::js;
 
     fn hero_hits(s: &Scenario, player: PlayerId) -> Vec<i64> {
         let target = format!("hero-{}", js(&player).as_str().unwrap_or_default());

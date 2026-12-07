@@ -13,12 +13,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const WARAXE: &str = "meditative-066";
-    const FILLER: &str = "core-005";
     const VANILLA: &str = "core-008";
 
     fn played(radiant: bool, lane: i32) -> Scenario {

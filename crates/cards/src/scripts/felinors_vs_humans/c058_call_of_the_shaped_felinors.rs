@@ -34,11 +34,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const WIDE: &str = "felinorsvshumans-057-4";
     const NARROW: &str = "felinorsvshumans-057-5";

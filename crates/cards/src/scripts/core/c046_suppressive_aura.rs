@@ -63,10 +63,9 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::{ID, script};
     // The harness has no verb for a permanent leaving the field, so that one step uses the engine's mover.
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
     use jackioh_engine::zones::{OffFieldZone, move_to_zone};
 
-    use crate::scenario;
 
     fn def() -> CardDef {
         crate::register_all();

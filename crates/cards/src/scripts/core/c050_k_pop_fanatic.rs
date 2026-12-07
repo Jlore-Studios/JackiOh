@@ -172,13 +172,9 @@ pub fn script_v0_3_7b() -> CardScripts {
 // the entry before any start-of-turn trigger (R62).
 #[cfg(test)]
 mod tests {
-    use crate::js;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const KPOP: &str = "core-050";
     const SEVEN_SEVEN: &str = "core-025";

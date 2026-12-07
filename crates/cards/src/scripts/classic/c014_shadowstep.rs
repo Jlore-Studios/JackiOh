@@ -160,18 +160,13 @@ pub fn script_v0_6_9i() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const SHADOWSTEP: &str = "classic-014";
     const BIG_FELINOR: &str = "core-043"; // Big Felinor
     const MIND_CONTROL: &str = "core-049"; // Snom Bunny Mind Control
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const DEFENDER: &str = "core-003"; // Right-house defender
@@ -232,7 +227,6 @@ mod tests {
         (1..=5).map(|lane| s.unit(P1, lane).map(|card| card.def_id)).collect()
     }
 
-    use crate::js;
 
     fn backrow_def(s: &Scenario, player: PlayerId, lane: i32) -> Option<String> {
         s.backrow(player, lane).map(|card| card.def_id)

@@ -41,9 +41,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::weapon_board;
     use jackioh_engine::effects::EQUIP_PICK_STEP;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     /// R3869002: the Miner pool, S #62 to S #66, pinned so a change to it is deliberate.
     const MINERS: [&str; 5] = [
@@ -54,7 +53,6 @@ mod tests {
         "stinkyscape-066",
     ];
 
-    const P1: PlayerId = PlayerId::P1;
 
     fn played(radiant: bool, embiggened: bool) -> (Scenario, String) {
         let mut s = weapon_board(

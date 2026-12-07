@@ -105,16 +105,11 @@ pub fn script_v0_4_0f() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::js;
-    use crate::merged;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const FEELINGS: &str = "classic-032";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
     const MENACE: &str = "core-019"; // Midrange Menace
     const BEAR: &str = "core-060"; // Bear Honeypot

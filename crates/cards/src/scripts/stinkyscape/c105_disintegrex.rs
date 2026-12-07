@@ -28,13 +28,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
 
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const SAINTESS: &str = "core-081"; // Radiant Saintess: "Death: Make your other Units Radiant."
     const DEFENDER: &str = "core-003"; // Right-house defender: Taunt, Divine Shield, Reborn
     const MENACE: &str = "core-019"; // Midrange Menace: Taunt

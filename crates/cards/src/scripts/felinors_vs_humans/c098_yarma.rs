@@ -42,11 +42,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{DREAM_PORTAL, ID, PRIME};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, weapon_board};
 
-    const P1: PlayerId = PlayerId::P1;
 
     const HIT_JOB: &str = "core-016"; // Hit Job
 

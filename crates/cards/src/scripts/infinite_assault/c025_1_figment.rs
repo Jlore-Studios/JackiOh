@@ -64,11 +64,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
     const WEAVER: &str = "infiniteassault-025"; // Mirage Weaver
     const MOTHS: &str = "core-009"; // Moths to the Flame: a forced attack

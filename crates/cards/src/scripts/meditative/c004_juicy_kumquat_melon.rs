@@ -94,12 +94,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const MELON: &str = "meditative-004";
     const GIFT: &str = "meditative-006"; // Me no Likey
@@ -107,7 +104,6 @@ mod tests {
     const DISRUPTOR: &str = "meditative-001"; // Disruptive Disruptor
     const INTROSPECTION: &str = "meditative-007"; // Introspection
     const FISHING: &str = "meditative-021"; // API Key Fishing
-    const FILLER: &str = "core-005"; // Stockpile
     const CHEAP: &str = "core-010"; // Rapid Replenish
     const MENACE: &str = "core-019"; // Midrange Menace
     const BIG: &str = "classic-060"; // Pile On

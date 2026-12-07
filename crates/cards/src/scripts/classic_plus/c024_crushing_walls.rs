@@ -47,12 +47,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const WALLS: &str = "classicplus-024";
     const BODY: &str = "stand-in (1) 4/4 R12/12";
@@ -63,7 +60,6 @@ mod tests {
     const TOP: &str = "classicplus-019-1"; // Top Loser
     const FROST: &str = "classicplus-012-8"; // Frostspatula
     const TOWER: &str = "classicplus-033"; // Ivory Tower
-    const FILLER: &str = "core-005";
     const GIGA_BODY: &str = "stand-in (1) 4/4 GIGA R12/12";
     const AIRBLAST_DRILL: &str = "stinkyscapeplus-052"; // Airblast Drill
 
@@ -113,7 +109,6 @@ mod tests {
         }
     }
 
-    use crate::unit_or_blank;
 
     mod c_n24_crushing_walls {
         use super::*;

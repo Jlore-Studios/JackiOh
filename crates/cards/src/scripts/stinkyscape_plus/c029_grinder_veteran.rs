@@ -75,15 +75,12 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::subsystems::ai_policy::choose_action;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const FELINOR_A: &str = "core-086"; // "Miss" Mrow: a Felinor
     const FELINOR_B: &str = "meditative-030"; // Fickle E-Kitten: a Felinor
-    const FILLER: &str = "core-005"; // Stockpile: not a Felinor
 
     fn veteran_board(radiant: bool, seed: &str, hand: Value) -> Scenario {
         scenario(json!({

@@ -54,16 +54,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use crate::js;
     use jackioh_engine::mana::{effective_cost, printed_cost};
     use jackioh_engine::state::find_instance_mut;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const VOID: &str = "core-100"; // Ceaseless Void: Mythic, plus Charge
     const PRINTED: i32 = 100;

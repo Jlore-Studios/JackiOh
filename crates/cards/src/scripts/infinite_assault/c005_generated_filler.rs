@@ -41,10 +41,8 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use jackioh_engine::catalog::def_of;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     fn added(radiant: bool, seed: &str) -> (Scenario, Vec<CardInstance>) {
         let mut s = scenario(json!({ "seed": seed, "p1": { "hand": [{ "def": ID, "radiant": radiant }] } }));

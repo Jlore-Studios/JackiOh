@@ -14,10 +14,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     fn brittle_of(s: &Scenario, card: &CardInstance) -> Option<i32> {
         s.stats(card).keywords.iter().find_map(|keyword| match keyword {

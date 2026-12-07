@@ -61,10 +61,8 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const DENIED: &str = "infiniteassault-158";
     const VANILLA: &str = "stand-in (1) 4/4";

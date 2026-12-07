@@ -35,12 +35,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
 
     fn spa(seed: &str, radiant: bool, library: Value) -> Scenario {
         scenario(json!({

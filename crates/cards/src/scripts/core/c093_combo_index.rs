@@ -95,13 +95,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const COMBO_INDEX: &str = "core-093";
     const COMBO_FODDER: &str = "core-093-1";
@@ -185,7 +181,6 @@ mod tests {
             .collect()
     }
 
-    use crate::js;
 
     fn instance_id_of(event: &GameEvent) -> Option<String> {
         js(event).get("instanceId").and_then(Value::as_str).map(str::to_string)

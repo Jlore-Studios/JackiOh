@@ -47,13 +47,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
 
-    const FILLER: &str = "core-005"; // Stockpile: a Spell that aims at nothing
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const GREASER: &str = "stand-in (2) 7/7 R21/21";
     const BOOK: &str = "classicplus-057"; // Book of Stats: a Spell, +attack/+health on a Unit
     const BUFF: i32 = 5;

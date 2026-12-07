@@ -120,15 +120,11 @@ pub fn script_v0_6_2c() -> CardScripts {
 // `scenario({ lastBoards })` hands the last board to `createGame`, as the server does.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const PORTAL: &str = "classicplus-029";
-    const FILLER: &str = "core-005"; // Stockpile
     const MENACE: &str = "core-019";
     const TOKEN: &str = "core-t-rush"; // Rush Token
     const FUSED: &str = "t-1:core-012+core-025"; // R179
@@ -164,9 +160,7 @@ mod tests {
             .collect()
     }
 
-    use crate::js;
 
-    use crate::matches_object;
 
     fn unique(ids: impl IntoIterator<Item = String>) -> usize {
         ids.into_iter().collect::<IndexSet<String>>().len()

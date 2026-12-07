@@ -83,20 +83,15 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::events_json;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const MY_PAWN: &str = "core-096";
     const ATTACKER: &str = "stand-in (3) 6/8 R12/16";
     const ANTI_ONESHOT: &str = "core-073";
     const SMALL: &str = "core-t-felinor";
 
-    use crate::js;
 
     fn trigger(face: &str) -> TriggerDef {
         let scripts = script();

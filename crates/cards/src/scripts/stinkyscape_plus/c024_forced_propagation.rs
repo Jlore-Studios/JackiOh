@@ -135,14 +135,11 @@ pub fn script_v0_6_13c() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{ID, MARK_KEY, script_v0_6_13c};
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
     const SEED: &str = "r3557001";
-    const FILLER: &str = "core-005";
     const BODY: &str = "core-019"; // Midrange Menace
     const SPELL: &str = "core-088"; // Twisting Nether: a Spell, never Buffed.
     const PROJECTOR: &str = "stinkyscapeplus-062"; // Overdrive Projector: its Spell Echo aura

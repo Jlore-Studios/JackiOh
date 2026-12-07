@@ -30,14 +30,11 @@ pub fn script() -> CardScripts {
 // The opponent's view never names the card (R97). The draw limit is C #49's; the start trigger is the turn's first draw, so a limit of 1 stops the turn's own.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-    use crate::def_ids;
 
     const RESOURCES: &str = "classic-058";
     const MACHINE: &str = "classic-049"; // Anti-Greed Machine
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace
     const STOCKPILE: &str = "core-005"; // Stockpile
     const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
@@ -45,7 +42,6 @@ mod tests {
     const HINDER: &str = "core-021"; // Hinder
     const INCOME_TAX: &str = "classic-009"; // Income Tax
 
-    use crate::js;
 
     fn drawn_by(events: &[GameEvent], player: PlayerId) -> Vec<Value> {
         let player = js(&player);

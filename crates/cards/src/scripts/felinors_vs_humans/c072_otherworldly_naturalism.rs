@@ -35,11 +35,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{def_ids, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
 
     const WILD_GROWTH: &str = "felinorsvshumans-072-1";
     const SWIPE: &str = "felinorsvshumans-072-2";

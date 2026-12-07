@@ -16,13 +16,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-    use crate::filler;
 
     const BOOSTER: &str = "stinkyscape-098";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const WEAK: &str = "core-007"; // Jewelosco Scarab
     const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).
 

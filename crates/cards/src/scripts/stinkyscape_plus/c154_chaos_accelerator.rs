@@ -36,10 +36,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{built_starship, launch_starship};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
 
     fn casts(events: &[GameEvent]) -> Vec<(String, String)> {
         events

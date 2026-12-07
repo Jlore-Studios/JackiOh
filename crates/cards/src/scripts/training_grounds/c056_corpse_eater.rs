@@ -89,12 +89,9 @@ fn eater(kept: bool) -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const EATER: &str = "traininggrounds-056"; // Legacy: Corpse Eater: changed in issue #3136
 
@@ -107,13 +104,10 @@ mod tests {
     const SUPPRESSIVE_AURA: &str = "core-046"; // Suppressive Aura: shrinks enemy units
 
     // §2.5: one always-playable card per hand keeps a scenario on the turn it started on.
-    const FILLER: &str = "core-005";
 
     const SEED: &str = "eater-89";
 
-    use crate::js;
 
-    use crate::matches_object;
 
     fn count_of(s: &Scenario, type_: GameEventType) -> usize {
         s.events()

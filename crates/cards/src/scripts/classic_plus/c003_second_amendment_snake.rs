@@ -37,14 +37,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const SNAKE: &str = "classicplus-003";
     const HIT_JOB: &str = "core-016";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MR_TOKEN: &str = "core-015";
     const SOLARIUS: &str = "classicplus-038"; // Solarius
     const FILLER: &str = "core-010";
@@ -71,7 +68,6 @@ mod tests {
             .collect()
     }
 
-    use crate::merged;
 
     #[derive(Default)]
     struct Extra {
@@ -111,7 +107,6 @@ mod tests {
         side.units.into_iter().flatten().find(|unit| unit.def_id == SNAKE).and_then(|unit| unit.preview)
     }
 
-    use crate::matches_object;
 
     fn preview_json(shown: &Option<Vec<PreviewValue>>) -> Value {
         serde_json::to_value(shown).unwrap()

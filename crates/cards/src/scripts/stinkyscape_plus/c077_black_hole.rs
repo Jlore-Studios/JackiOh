@@ -45,13 +45,10 @@ pub fn script_v0_6_9n() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::subsystems::ai_policy::choose_action;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{ID, script_v0_6_9n};
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
     const BODY: &str = "stand-in (1) 1/3";
     const TRAP: &str = "stand-in (1) Trap";
 

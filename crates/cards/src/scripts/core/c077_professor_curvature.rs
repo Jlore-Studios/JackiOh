@@ -38,11 +38,8 @@ pub fn script() -> CardScripts {
 // #77: clauses read off `mana::effective_cost` (§10.8, R65), the number the play validator charges.
 #[cfg(test)]
 mod tests {
-    use crate::js;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const CURVATURE: &str = "core-077";
 
@@ -81,7 +78,6 @@ mod tests {
             .collect()
     }
 
-    use crate::matches_object;
 
     fn first_mod(s: &Scenario) -> Value {
         js(&s.state().players.p1.mods.first())

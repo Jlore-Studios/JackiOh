@@ -99,12 +99,9 @@ pub fn script_v0_6_2c() -> CardScripts {
 // forward along it, "left" one back. At (6) Silas is past the 4 mana a turn gives, so boards give p1 `MANA`.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const MANA: i32 = 10;
 

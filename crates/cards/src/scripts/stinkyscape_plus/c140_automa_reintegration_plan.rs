@@ -69,13 +69,9 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::subsystems::ai_policy::choose_action;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
 
     /// Every non-token Automa Unit of the held set, Toxopid among them.
     fn expected_pool() -> Vec<String> {

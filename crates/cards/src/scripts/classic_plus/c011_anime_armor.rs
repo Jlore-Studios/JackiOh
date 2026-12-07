@@ -35,14 +35,11 @@ pub fn script_v0_5_2() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const ANIME: &str = "classicplus-011";
     const MENACE: &str = "core-019"; // Midrange Menace
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const LUNAR: &str = "core-035"; // Lunar Eclipse
     const TRUE_STRIKE: &str = "core-044"; // True Strike
     const STOCKPILE: &str = "core-005"; // Stockpile
@@ -66,7 +63,6 @@ mod tests {
             .collect()
     }
 
-    use crate::merged;
 
     /// p2 active, attacking or casting into p1, who holds Anime Armor.
     fn under_fire(p1: Value, p2: Value, radiant_face: bool) -> Scenario {

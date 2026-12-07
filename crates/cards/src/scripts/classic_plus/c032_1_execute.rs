@@ -43,12 +43,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const EXECUTE: &str = "classicplus-032-1";
     const MENACE: &str = "core-019";
@@ -56,7 +53,6 @@ mod tests {
     const UNBREAKABLE: &str = "classic-041";
     /// C #80, Indestructible and no Immutable, so a Spell may target it.
     const BIG_MAX: &str = "classic-080";
-    const FILLER: &str = "core-005";
 
     fn destroyed(s: &Scenario) -> Vec<String> {
         s.events()

@@ -81,8 +81,7 @@ pub fn script() -> CardScripts {
 // §4.2 step 3, R129, R33. `lock_zone` and `reserve_zone` set up what no Core card can do to a unit zone.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const GROOM: &str = "classicplus-002";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
@@ -136,7 +135,6 @@ mod tests {
     /// FvH #89 stands in two zones (R3546001).
     const GIGA_FELINOR: &str = "felinorsvshumans-089";
 
-    use crate::merged;
 
     fn setup(p1: Value, radiant_face: bool, seed: Option<&str>) -> Scenario {
         crate::register_all();

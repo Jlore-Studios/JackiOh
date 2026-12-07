@@ -17,13 +17,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-    use crate::filler;
 
     const CHASSIS: &str = "stinkyscape-048";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const HIT_JOB: &str = "core-016"; // Hit Job
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5)
 

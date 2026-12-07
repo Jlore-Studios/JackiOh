@@ -48,13 +48,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use crate::js;
     use jackioh_engine::effects::{CODE_OFFERS_KEY, CODE_OPTION_PREFIX};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
 
     fn holding(seed: &str, radiant: bool, fillers: usize) -> Scenario {
         crate::register_all();

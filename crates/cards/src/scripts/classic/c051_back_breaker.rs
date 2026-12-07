@@ -27,16 +27,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-    use crate::def_ids;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const BACK_BREAKER: &str = "classic-051";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace
     const HIT_JOB: &str = "core-016"; // Hit Job
     const FLOOD: &str = "core-017"; // Flood
@@ -52,7 +47,6 @@ mod tests {
     const TESLA: &str = "classic-005"; // Tesla
     const STOCKPILE: &str = "core-005";
 
-    use crate::js;
 
     fn spare() -> Value {
         json!({ "hand": [STOCKPILE], "library": spare_library() })

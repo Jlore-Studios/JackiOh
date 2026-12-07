@@ -46,10 +46,8 @@ pub fn script() -> CardScripts {
 // R195's glow: both answers of the hook are in `tests/cross/condition_active.rs` (README §5).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const SOURCERER: &str = "core-068"; // Twisted Sorcerer
     const SPONGE: &str = "core-019"; // Midrange Menace: no Armor: a target that survives

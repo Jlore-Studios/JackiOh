@@ -73,14 +73,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use crate::js;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const MAESTRO: &str = "meditative-069";
-    const FILLER: &str = "core-005";
 
     fn casting(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({

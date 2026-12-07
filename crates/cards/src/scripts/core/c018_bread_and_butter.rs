@@ -117,9 +117,8 @@ pub fn script() -> CardScripts {
 // tests/cross/preview.rs.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const BREAD_TOKEN: &str = "core-t-bread";
 

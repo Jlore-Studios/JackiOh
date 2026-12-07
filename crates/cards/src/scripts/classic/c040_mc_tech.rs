@@ -83,12 +83,10 @@ pub fn script_v0_6_9j() -> CardScripts {
 // The `conditionMet` proofs (R195) are in `tests/cross/condition_active.rs`.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const TECH: &str = "classic-040";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace
     const TEMPO: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const FIENDER: &str = "core-092"; // Felinor Fiender
@@ -101,7 +99,6 @@ mod tests {
     const ANCHOR: &str = "core-010";
     const DOME: &str = "stinkyscapeplus-063"; // Overdrive Dome
 
-    use crate::js;
 
     fn face_down_traps() -> Value {
         Value::Array([PAWN, BREAD, STIMMY, UNLICENSED, HONEYPOT].iter().map(|d| json!({ "def": d, "faceUp": false })).collect())

@@ -44,17 +44,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const RAPID: &str = "classic-026";
     const PALANTIR: &str = "classic-004"; // Palantir
-    const FILLER: &str = "core-005"; // Stockpile
     const VIRUS: &str = "core-090-1"; // Super-Virus
     const A: &str = "core-019";
     const B: &str = "core-011";

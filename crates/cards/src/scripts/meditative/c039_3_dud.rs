@@ -28,11 +28,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P2: PlayerId = PlayerId::P2;
 
     const MENACE: &str = "core-019"; // Midrange Menace: Taunt
     const FILLER: &str = "core-008";

@@ -27,9 +27,8 @@ pub fn script() -> CardScripts {
 // Each side holds a hand card (no auto-end) and a library card (no fatigue, §2.4, §2.5).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     /// The last step's `damage` events as `(targetId, amount)`.
     fn hits(s: &Scenario) -> Vec<(String, i32)> {

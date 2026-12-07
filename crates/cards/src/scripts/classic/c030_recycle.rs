@@ -63,18 +63,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ids;
-    use crate::def_ids;
-    use crate::js;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const RECYCLE: &str = "classic-030";
-    const FILLER: &str = "core-005";
     const X: &str = "core-008";
     const Y: &str = "core-011";
     const A: &str = "core-019";

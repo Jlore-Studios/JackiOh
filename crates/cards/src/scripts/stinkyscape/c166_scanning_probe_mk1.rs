@@ -43,16 +43,13 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::anomaly_chances;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const PROBE: &str = "stinkyscape-166";
     const OTHER_PROBE: &str = "stinkyscape-167";
     const ANOMALY: &str = "stinkyscape-t-anomaly-found";
-    const FILLER: &str = "core-005";
     const SEEDS: u32 = 400;
 
     fn setup(seed: &str, hand: Value, misses: Option<i32>) -> Scenario {

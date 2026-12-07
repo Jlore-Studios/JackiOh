@@ -118,10 +118,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const SCEPTER: &str = "classic-007";
     const STOCKPILE: &str = "core-005"; // Stockpile
@@ -137,11 +135,8 @@ mod tests {
     const EXPERIMENT: &str = "core-085"; // Unlicensed Experimentation: fuses
     const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
 
-    use crate::js;
 
-    use crate::matches_object;
 
-    use crate::merged;
 
     fn setup(p1: Value, radiant_face: bool, p2: Value) -> Scenario {
         scenario(json!({

@@ -136,11 +136,8 @@ pub fn script() -> CardScripts {
 // #39 Recycling Initiative (R71, R62, R65).
 #[cfg(test)]
 mod tests {
-    use crate::js;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const RECYCLING: &str = "core-039"; // Recycling Initiative
     const TIMMY: &str = "core-011"; // Tempo Timmy

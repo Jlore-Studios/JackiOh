@@ -40,12 +40,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const FILLER: &str = "core-005";
 
     fn board(radiant: bool, opp_hand_count: usize) -> Scenario {
         let opp_hand: Vec<&str> = (0..opp_hand_count).map(|_| FILLER).collect();

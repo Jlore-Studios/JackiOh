@@ -140,11 +140,8 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use crate::js;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const RECYCLING: &str = "traininggrounds-057"; // Legacy: Recycling Initiative: a Spell
     const TIMMY: &str = "core-011"; // Tempo Timmy: Rush, First Strike, no Cry

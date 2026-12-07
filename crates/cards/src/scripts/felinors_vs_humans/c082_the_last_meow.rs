@@ -120,11 +120,9 @@ pub fn script_before_5482() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, SHRINKING_FELINOR};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{def_ids, filler, scenario, weapon_board};
 
-    const P1: PlayerId = PlayerId::P1;
 
     const PLAGUE_NUKE: &str = "classic-043"; // Plague Nuke
     const UNIT: &str = "stand-in (1) 1/1";

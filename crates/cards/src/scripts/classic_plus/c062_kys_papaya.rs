@@ -35,16 +35,14 @@ pub fn script_v0_4_0f() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::{cast_new, lock};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const PAPAYA: &str = "classicplus-062";
     const UNIT: &str = "core-008"; // Mr. Vanilla
     const FIELD: &str = "core-006"; // Mana Well
     const TRAP: &str = "core-041"; // Sheepish
     const TOKEN: &str = "core-t-rush";
-    const FILLER: &str = "core-005";
 
-    use crate::scenario;
 
     fn full_side() -> Value {
         json!({

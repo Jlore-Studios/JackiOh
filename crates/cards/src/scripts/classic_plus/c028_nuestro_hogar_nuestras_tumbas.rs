@@ -23,12 +23,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const HOGAR: &str = "classicplus-028";
     /// #19 Midrange Menace, 9/9 Taunt: an attacker that kills the 3/4 (and the 6/8) in one hit.
@@ -36,8 +33,6 @@ mod tests {
     const FLOOD: &str = "core-017";
     /// #100 Ceaseless Void: "Cry: Exile all other permanents" (played here at a `costOverride` of 0).
     const VOID: &str = "core-100";
-    /// A card that keeps a hand from auto-ending the turn (§2.5).
-    const FILLER: &str = "core-005";
 
     fn keywords(s: &Scenario, card: &str) -> Vec<String> {
         s.stats(card).keywords.iter().map(|keyword| keyword.kind().as_str().to_string()).collect()

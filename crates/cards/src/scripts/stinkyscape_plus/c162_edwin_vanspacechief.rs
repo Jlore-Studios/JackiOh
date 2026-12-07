@@ -57,13 +57,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{BASE_LABEL, BASE_MULTIPLE, ID, RADIANT_LABEL, RADIANT_MULTIPLE};
-    use crate::scenario;
 
     const CHEAP: &str = "stand-in (0) Spell"; // a play that does nothing: only the turn's count
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
 
     /// p1 holds Edwin of `radiant`'s face behind `plays` free plays; p2 has a card so its turns never end alone.
     fn board(radiant: bool, plays: usize) -> Scenario {

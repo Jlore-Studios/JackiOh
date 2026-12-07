@@ -42,11 +42,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P2;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{HUSK, ID};
-    use crate::scenario;
 
     const STOCKPILE: &str = "core-005"; // Stockpile
     const CHEAP: &str = "core-008"; // Mr. Vanilla

@@ -44,11 +44,9 @@ pub fn script() -> CardScripts {
 // IA #234 Degenerate Output — SPEC §8.13 row 234 (R4594012).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P2;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     const TWO: &str = "stand-in (2) 3/3";
     const ZERO: &str = "stand-in (0) 1/1";

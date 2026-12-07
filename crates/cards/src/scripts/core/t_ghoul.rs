@@ -25,13 +25,10 @@ mod tests {
     use jackioh_engine::effects::{fuse_cards, set_radiant, summon};
     use jackioh_engine::layers::{face_of, unit_view};
     use jackioh_engine::resolve::{HookOptions, apply_effects, make_context};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
     use jackioh_engine::zones::is_unit_token;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const SEED: &str = "t-ghoul";
     const WALL: &str = "core-025";
@@ -41,9 +38,7 @@ mod tests {
         json!({ "kind": "Pierce" })
     }
 
-    use crate::js;
 
-    use crate::matches_object;
 
     fn set_fields(script: &Script) -> Vec<&'static str> {
         let mut keys = Vec::new();

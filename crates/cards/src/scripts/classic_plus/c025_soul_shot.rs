@@ -92,14 +92,9 @@ pub fn script_kept_5414() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::js;
-    use crate::merged;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const SHOT: &str = "classicplus-025";
     const SMALL: &str = "core-012"; // Duplicating Felinors
@@ -107,9 +102,7 @@ mod tests {
     const ROCK: &str = "core-066"; // The Rock
     const TOP_LOSER: &str = "classicplus-019-1"; // Top Loser
     const MOTHS: &str = "core-009"; // Moths to the Flame
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const LANE_EATER: &str = "classic-071"; // Lane Eater
-    const FILLER: &str = "core-005";
 
     fn shot(p2: Value, radiant_face: bool, seed: &str) -> Scenario {
         scenario(json!({

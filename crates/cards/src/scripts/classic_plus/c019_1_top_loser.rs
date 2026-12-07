@@ -28,18 +28,13 @@ pub fn script_v0_5_9f() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::merged;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const TOP: &str = "classicplus-019-1";
     const JUNGLE: &str = "classicplus-019-2";
     const BODY: &str = "core-019"; // Midrange Menace
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const STAND_IN: &str = "stand-in (1) 5/9";
     /// Its 2 leaves the 3/3 at 1, with no Armor to take any of it.
     const WEAK: &str = "stand-in (1) 2/4";
@@ -51,7 +46,6 @@ mod tests {
     const WHIRLWIND: &str = "classicplus-021";
     const AURA: &str = "core-046"; // Suppressive Aura
     const HONEYPOT: &str = "core-060"; // Bear Honeypot
-    const FILLER: &str = "core-005";
     const DECK: [&str; 4] = [FILLER, FILLER, FILLER, FILLER];
 
     /// p2's Top Loser in lane 3; p1 is active with the given side.
@@ -87,7 +81,6 @@ mod tests {
             .collect()
     }
 
-    use crate::unit_or_blank;
 
     /// Every `summoned` event for `player`: its instance id and lane.
     fn summoned_for(s: &Scenario, player: PlayerId) -> Vec<(String, i32)> {

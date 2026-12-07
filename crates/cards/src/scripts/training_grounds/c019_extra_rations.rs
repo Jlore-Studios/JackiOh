@@ -34,14 +34,10 @@ pub fn script() -> CardScripts {
 // `start_turn()` includes the turn's draw.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-    use crate::upgrade_number;
 
     const RATIONS: &str = super::ID;
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const TWO_COST: &str = "stand-in (2) 4/1 R8/2";
     const RENO: &str = "core-053"; // Reno
     const FILLER: &str = "core-010";

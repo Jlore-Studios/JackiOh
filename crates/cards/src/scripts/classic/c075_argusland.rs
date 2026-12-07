@@ -25,10 +25,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const ARGUSLAND: &str = "classic-075";
     const GAMBIT: &str = "classic-052"; // Final Gambit
@@ -44,9 +42,7 @@ mod tests {
     const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor
     const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed: destroy target backrow card; lock its zone
     const MY_PAWN: &str = "core-096"; // My Pawn
-    const FILLER: &str = "core-005";
 
-    use crate::scenario;
 
     fn hero_hits(s: &Scenario, player: PlayerId) -> Vec<i32> {
         let hero = format!("hero-{player}");

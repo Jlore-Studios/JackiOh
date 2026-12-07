@@ -31,20 +31,17 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const LAR: &str = "classicplus-076";
     const PING: &str = "classicplus-076-1";
-    const FILLER: &str = "core-005";
     const MENACE: &str = "core-019"; // Midrange Menace
     const TIMMY: &str = "core-011";
     const HIT_JOB: &str = "core-016"; // Hit Job
     const COLLATERAL: &str = "core-034"; // Collateral Damage
     const FLOOD: &str = "core-017"; // Flood
 
-    const P1: PlayerId = PlayerId::P1;
 
     fn pings(s: &Scenario) -> Vec<CardInstance> {
         (1..=5)

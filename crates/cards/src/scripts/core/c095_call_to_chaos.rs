@@ -38,14 +38,9 @@ pub fn script_before_5700() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use crate::events_json;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
 
     const CHAOS: &str = "core-095"; // Call to Chaos (Core Edition): a Spell, Legendary, tag "Call to Chaos"
@@ -68,9 +63,7 @@ mod tests {
         json!({ "def": MENACE, "radiant": true })
     }
 
-    use crate::js;
 
-    use crate::matches_object;
 
     fn merge(base: Value, extra: Value) -> Value {
         let mut out = base;

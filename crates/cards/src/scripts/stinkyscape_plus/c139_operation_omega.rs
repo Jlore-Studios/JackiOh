@@ -61,12 +61,9 @@ pub fn script_before_5700() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::play_choices::tribute_cost_of;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
     const COUNT: usize = 2;
     /// The embiggened price.
     const EMBIGGENED_MANA: i32 = 4;

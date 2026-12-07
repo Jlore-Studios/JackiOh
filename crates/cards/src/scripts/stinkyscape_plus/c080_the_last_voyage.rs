@@ -298,15 +298,10 @@ mod tests {
         BADGE, BADGE_V0_6_9G, ID, TERMINUS_STARSHIPS, blueprints, script_before_5482, script_before_5691, script_v0_6_6h,
         script_v0_6_9n, script_v0_6_13h,
     };
-    use crate::built_starship;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const VOYAGE: &str = ID;
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: a Starship Piece
 
     fn ships(s: &Scenario) -> Vec<CardInstance> {

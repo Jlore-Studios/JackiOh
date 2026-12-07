@@ -106,21 +106,18 @@ pub fn script_v0_5_2() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const PREP: &str = "classic-035";
     const STOCKPILE: &str = "core-005"; // Stockpile
     const FLOOD: &str = "core-017"; // Flood
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const ARMOR: &str = "core-073"; // Anti-oneshot Armor
     const SHEEPISH: &str = "core-041"; // Sheepish
     const VIRUS: &str = "core-090-1"; // Super-Virus
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a free play that keeps a turn open
     const MENACE: &str = "core-019";
 
-    use crate::js;
 
     fn spells_paid(s: &Scenario) -> Vec<Value> {
         s.events()

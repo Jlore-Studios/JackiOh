@@ -236,20 +236,15 @@ pub fn script_v0_3_16() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const PICKLE: &str = "classic-008";
-    const FILLER: &str = "core-005"; // Stockpile: p1's spare card (§2.5).
     const PALANTIR: &str = "classic-004"; // Palantir: steals and casts
     const MY_DECK: [&str; 4] = ["core-019", "core-025", "core-012", "core-020"];
     const THEIR_HAND: [&str; 3] = ["core-008", "core-011", "core-015"];
     const THEIR_DECK: [&str; 4] = ["core-006", "core-035", "core-048", "core-039"];
 
-    use crate::js;
 
     fn round_trip(state: &GameState) -> GameState {
         serde_json::from_value(js(state)).expect("the state round-trips")

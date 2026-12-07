@@ -150,15 +150,11 @@ pub fn script_v0_5_11() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{def_ids, filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const SWEAR: &str = "stinkyscape-163";
-    const FILLER: &str = "core-005";
     const MODES: [&str; 5] = [
         "Vanguard Coalition",
         "ETHICS",

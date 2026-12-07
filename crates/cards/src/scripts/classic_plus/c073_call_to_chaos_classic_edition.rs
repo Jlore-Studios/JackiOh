@@ -37,11 +37,8 @@ pub fn script_before_5700() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::merged;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const CHAOS: &str = "classicplus-073";
     const CORE_CHAOS: &str = "core-095";
@@ -72,7 +69,6 @@ mod tests {
     const SEED: &str = "chaos-plus";
     const CURSOR_SEARCH: u32 = 800;
 
-    use crate::js;
 
     fn rolled_names(seed: &str, cursor: u32, radiant: bool) -> Vec<&'static str> {
         let mut rng = Rng::new(seed, cursor);

@@ -47,18 +47,13 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const PRIME: &str = "classicplus-046-1";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const DUPE: &str = "core-012"; // Duplicating Felinors
     const FLOOD: &str = "core-017"; // Flood
-    const FILLER: &str = "core-005";
 
     fn primes(s: &Scenario) -> Vec<String> {
         let mut out = Vec::new();
@@ -87,7 +82,6 @@ mod tests {
         (1..=5).map(|lane| s.unit(P1, lane).map(|unit| unit.def_id)).collect()
     }
 
-    use crate::js;
 
     mod base {
         use super::*;

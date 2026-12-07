@@ -43,10 +43,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const HIT_JOB: &str = "core-016"; // Hit Job: the kill
     const SPELL: &str = "stand-in (0) Spell";

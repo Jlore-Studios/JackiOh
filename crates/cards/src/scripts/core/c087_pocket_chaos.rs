@@ -75,13 +75,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const CHAOS: &str = "core-087";
 
@@ -93,11 +89,9 @@ mod tests {
     const MANA_WELL: &str = "core-006"; // Mana Well: start-of-turn only
 
     // §2.5: one always-playable card per hand keeps a scenario on the turn it started on.
-    const FILLER: &str = "core-005";
 
     const SEED: &str = "chaos-87";
 
-    use crate::js;
 
     fn gifts_in(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
         s.hand(Some(player))

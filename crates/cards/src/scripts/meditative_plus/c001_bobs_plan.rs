@@ -163,11 +163,8 @@ pub fn script_v0_4_0f() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
     const SUMMIT: &str = "meditative-008";
     const AESTHETICIZE: &str = "meditative-020";
     const BASE_CAMP: &str = "meditativeplus-001-1";

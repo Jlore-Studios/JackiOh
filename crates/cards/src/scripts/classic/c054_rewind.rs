@@ -38,13 +38,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::{TuneDirection, applicable_changes};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
     use std::collections::BTreeSet;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const REWIND: &str = "classic-054";
     const GARY: &str = "core-004"; // Gary the Gambler
@@ -57,9 +54,7 @@ mod tests {
     const FIENDER: &str = "core-092"; // Felinor Fiender
     const RUSH_TOKEN: &str = "core-t-rush";
     const LUNAR: &str = "core-035";
-    const FILLER: &str = "core-005";
 
-    use crate::js;
 
     fn round_trip(state: &GameState) -> GameState {
         let text = serde_json::to_string(state).expect("the state serializes");

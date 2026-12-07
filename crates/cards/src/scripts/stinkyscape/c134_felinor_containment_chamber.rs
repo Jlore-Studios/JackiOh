@@ -69,14 +69,11 @@ pub fn script_v0_6_9e() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-    use crate::filler;
 
     const CHAMBER: &str = "stinkyscape-134";
     const FELINOR: &str = "core-t-felinor"; // Felinor Token: §7's shared token
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).
     const WARP: &str = "stinkyscape-023"; // Warp Disruptor: Units have +2 Attack.

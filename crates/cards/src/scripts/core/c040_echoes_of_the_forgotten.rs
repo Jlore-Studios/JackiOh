@@ -79,10 +79,8 @@ pub fn script() -> CardScripts {
 // damage instance. §2.4/R3: fatigue is the draw's, so an empty library shows exactly one instance.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-    use crate::def_ids;
 
     const ECHOES: &str = "core-040"; // Echoes of the Forgotten
     const MENACE: &str = "core-019"; // Midrange Menace: not cast-on-draw, so a draw is just a draw

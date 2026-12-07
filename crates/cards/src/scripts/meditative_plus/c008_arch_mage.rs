@@ -15,19 +15,15 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::damage::spell_damage_of;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const MAGE: &str = "meditativeplus-008";
     const LUNAR_ECLIPSE: &str = "core-035"; // Lunar Eclipse
     const TRUE_STRIKE: &str = "core-044"; // True Strike
     const ECHOES: &str = "core-040"; // Echoes of the Forgotten
-    const FILLER: &str = "core-005";
     const TRAP: &str = "classic-052"; // Final Gambit
 
-    use crate::scenario;
 
     #[test]
     fn s4_4_step_0_your_spell_deals_3_more_per_hit() {

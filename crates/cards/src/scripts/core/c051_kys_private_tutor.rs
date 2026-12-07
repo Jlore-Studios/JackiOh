@@ -285,12 +285,8 @@ pub fn script() -> CardScripts {
 // #51 KY's Private Tutor (SPEC §8.3, §6.3, §10.5, §10.6, §10.8, §5.1; R4, R60, R65, R113).
 #[cfg(test)]
 mod tests {
-    use crate::js;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const TUTOR: &str = "core-051";
     const NOTEBOOK: &str = "core-051-1";

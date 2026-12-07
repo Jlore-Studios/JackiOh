@@ -37,12 +37,9 @@ pub fn script_before_5700() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, js, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     /// The shipped Call to Chaos pool (R380, R1420); the Training Grounds #39 joins it (R2200004).
     const SHIPPED_EDITIONS: [&str; 6] = [
@@ -69,7 +66,6 @@ mod tests {
     const SIVA: &str = "stinkyscape-087";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const MENACE: &str = "core-019"; // Midrange Menace
-    const FILLER: &str = "core-005"; // Stockpile
     const BEAR: &str = "core-060"; // Bear Honeypot
 
     const SEED: &str = "chaos-stinky";

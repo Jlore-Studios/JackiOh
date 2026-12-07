@@ -86,15 +86,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{script, ID};
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const NUKE: &str = "classic-043";
     const STATE: &str = "classic-041"; // State of the Game
     const VOIDWALKER: &str = "classic-050"; // Voidwalker
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace
     const FELINORS: &str = "core-012"; // Duplicating Felinors
     const DEFENDER: &str = "core-003"; // Right-house defender
@@ -103,7 +100,6 @@ mod tests {
     const FIENDER: &str = "core-092"; // Felinor Fiender
     const ANCHOR: &str = "core-010";
 
-    use crate::js;
 
     fn plagued_with(def_id: &str, n: i32, extra: Value) -> Value {
         let mut entry = json!({ "def": def_id, "counters": { "plague": n } });

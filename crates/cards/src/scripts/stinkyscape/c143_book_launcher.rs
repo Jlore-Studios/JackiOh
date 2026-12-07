@@ -141,8 +141,7 @@ pub fn script_v0_5_9f() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::weapon_board;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     /// The ids of the Books whose first target declares `aim`.
     fn aimed(aim: TargetAim) -> Vec<String> {
@@ -174,11 +173,8 @@ mod tests {
         }
     }
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const MENACE: &str = "core-019"; // Midrange Menace
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
     fn board(seed: &str, radiant: bool) -> Scenario {
         weapon_board(

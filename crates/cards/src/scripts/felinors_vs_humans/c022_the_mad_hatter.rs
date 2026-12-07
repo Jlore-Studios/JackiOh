@@ -52,15 +52,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, TOP_HAT};
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use crate::scripts::felinors_vs_humans::c021_scandalous_top_hat::HAT_DEATH;
-    use crate::{filler, scenario};
 
     const WALL: &str = "stand-in (1) 1/5";
-    /// Stockpile: kept in hand, so no turn ends by itself.
-    const FILLER: &str = "core-005";
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({

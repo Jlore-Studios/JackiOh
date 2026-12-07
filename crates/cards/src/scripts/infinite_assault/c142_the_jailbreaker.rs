@@ -49,13 +49,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const JAILBREAKER: &str = ID;
     const BURN: &str = "classic-036"; // Burn: deal damage to any unit or hero
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
     fn cost_of(s: &Scenario, card: &CardInstance) -> i32 {
         jackioh_engine::mana::effective_cost(s.state(), card, Default::default())

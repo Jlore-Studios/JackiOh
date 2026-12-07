@@ -38,10 +38,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const WRAPS: &str = "classicplus-010";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
@@ -54,7 +52,6 @@ mod tests {
     const FILLER: &str = "core-010";
     const STOCKPILE: &str = "core-005";
 
-    use crate::merged;
 
     fn setup(p1: Value, p2: Value) -> Scenario {
         scenario(json!({

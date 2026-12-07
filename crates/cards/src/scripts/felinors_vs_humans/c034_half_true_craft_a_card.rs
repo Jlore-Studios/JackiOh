@@ -87,10 +87,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{DISCOVERS, ID, RADIANT_DISCOVERS};
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const SPARE: &str = "core-005"; // Stockpile: kept in hand, so no turn ends by itself
 

@@ -41,13 +41,10 @@ pub fn script_v0_6_0g() -> CardScripts {
 mod tests {
     use jackioh_engine::alt_play::CLOAKED_REVEAL;
     use jackioh_engine::prelude::keywords_of;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::script_v0_6_0g;
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const PARANOIA: &str = "meditative-099";
     const STOCKPILE: &str = "core-005"; // Stockpile: Draw, heal; no declared targets

@@ -72,14 +72,10 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::POOL_COST;
-    use crate::events_json;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const SLOP: &str = "classicplus-043";
-    const FILLER: &str = "core-005";
 
     /// The AI generated cards of the sets that ship (§7, R1421).
     fn ai_ids() -> Vec<String> {
@@ -123,7 +119,6 @@ mod tests {
         ai_ids().iter().any(|ai| ai == id) && query_cost(&crate::card_def(id)) == POOL_COST
     }
 
-    use crate::scenario;
 
     fn slop(seed: &str, radiant: bool, hand: Option<Vec<&str>>) -> Scenario {
         let mut cards = vec![json!({ "def": SLOP, "radiant": radiant })];

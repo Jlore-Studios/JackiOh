@@ -82,13 +82,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use crate::merged;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const REFUSAL: &str = "classicplus-t-ai-09";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace
     const HIT_JOB: &str = "core-016"; // Hit Job
     const TRUE_STRIKE: &str = "core-044"; // True Strike
@@ -101,10 +98,7 @@ mod tests {
     const SCEPTER: &str = "classic-007"; // InfiniScepter
     const FLAME: &str = "classic-016"; // Book of Flame
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
-    use crate::js;
 
     fn refusal(radiant_face: bool, lane: i32) -> Value {
         json!({ "def": REFUSAL, "radiant": radiant_face, "faceUp": false, "lane": lane })

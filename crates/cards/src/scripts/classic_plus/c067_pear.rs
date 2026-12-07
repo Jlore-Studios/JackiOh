@@ -38,17 +38,14 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const PEAR: &str = "classicplus-067";
-    const FILLER: &str = "core-005";
     const MENACE: &str = "core-019";
     const ME_AND_MR_TOKEN: &str = "core-015"; // Me and Mr Token
     const TRAP: &str = "core-085"; // Unlicensed Experimentation: set face down to fill the backrow
 
-    use crate::js;
 
     fn summoned(s: &Scenario) -> Vec<String> {
         s.last_events()

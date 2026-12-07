@@ -37,14 +37,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{def_ids, filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
 
     const GOLDEN_ACCORD: &str = "stinkyscape-160";
-    const FILLER: &str = "core-005";
     const ADDS: [&str; 4] = [
         "stinkyscape-072",
         "stinkyscape-073",

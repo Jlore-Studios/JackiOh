@@ -29,14 +29,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-    use crate::def_ids;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const KING: &str = "classic-085";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const TIMMY: &str = "core-011";
     const MENACE: &str = "core-019";
     const STOCKPILE: &str = "core-005";
@@ -44,11 +40,8 @@ mod tests {
     const MANA_WELL: &str = "core-006"; // Mana Well
     const SHEEPISH: &str = "core-041"; // Sheepish
 
-    use crate::scenario;
 
-    use crate::js;
 
-    use crate::matches_object;
 
     fn p2_hand() -> Value {
         json!({ "hand": [STOCKPILE] })

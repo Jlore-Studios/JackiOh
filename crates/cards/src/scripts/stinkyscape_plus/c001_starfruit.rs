@@ -57,16 +57,12 @@ pub fn script() -> CardScripts {
 // S+ #1 Starfruit — SPEC §8.12 row 1 (R3566000).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const ARMORED: &str = "stand-in (1) 4/4 Armor 3";
-    const FILLER: &str = "core-005";
 
     fn board(radiant: bool, hero_health: i32) -> Scenario {
         scenario(json!({

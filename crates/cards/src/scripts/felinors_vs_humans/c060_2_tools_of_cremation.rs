@@ -78,11 +78,9 @@ pub fn script_before_5700() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script_before_5700};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, weapon_board};
 
-    const P1: PlayerId = PlayerId::P1;
 
     const CARDS: usize = 1;
     const RADIANT_CARDS: usize = 3;

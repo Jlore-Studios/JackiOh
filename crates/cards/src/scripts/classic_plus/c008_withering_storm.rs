@@ -68,8 +68,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const STORM: &str = "classicplus-008";
     const VANILLA: &str = "core-008"; // Mr. Vanilla: a Degrade can change it

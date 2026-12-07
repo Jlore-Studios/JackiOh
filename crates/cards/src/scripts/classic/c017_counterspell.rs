@@ -69,12 +69,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const COUNTER: &str = "classic-017";
     const STOCKPILE: &str = "core-005"; // Stockpile
@@ -82,14 +79,12 @@ mod tests {
     const HINDER: &str = "core-021"; // Hinder
     const TWINSPELL: &str = "core-079"; // Twinspell
     const BEAR: &str = "core-060"; // Bear Honeypot: a Trap
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019";
 
     fn armed(radiant_face: bool, lane: i32) -> Value {
         json!({ "def": COUNTER, "radiant": radiant_face, "faceUp": false, "lane": lane })
     }
 
-    use crate::merged;
 
     fn setup(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         scenario(json!({

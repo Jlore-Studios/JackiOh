@@ -87,12 +87,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{ID, PHALANX, WARP_DISRUPTOR};
 
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MOTHS: &str = "core-009";
     const PHALANX_PICKS: usize = 2;
     const CHANCE: i32 = 30;

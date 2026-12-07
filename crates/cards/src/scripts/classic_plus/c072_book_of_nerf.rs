@@ -30,21 +30,16 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const BOOK: &str = "classicplus-072";
     const UNIT: &str = "core-008"; // Mr. Vanilla
     const MROW: &str = "core-086"; // "Miss" Mrow
     const MENACE: &str = "core-019"; // Midrange Menace: Immutable when Radiant
     const TRAP: &str = "core-041";
-    const FILLER: &str = "core-005";
 
-    use crate::js;
 
     fn degrades(events: &[GameEvent]) -> Vec<Value> {
         events.iter().filter(|event| matches!(event, GameEvent::Degraded { .. })).map(js).collect()

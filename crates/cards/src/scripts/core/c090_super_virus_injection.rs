@@ -40,14 +40,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use crate::filler;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const INJECTION: &str = "core-090";
     const VIRUS: &str = "core-090-1";
@@ -97,9 +92,7 @@ mod tests {
         event.event_type().to_string()
     }
 
-    use crate::js;
 
-    use crate::matches_object;
 
     fn library_of(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
         s.state().players[player].library.clone()

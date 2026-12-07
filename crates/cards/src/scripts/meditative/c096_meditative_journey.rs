@@ -75,15 +75,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, JOURNEY_COMPLETE, JOURNEY_KEY};
-    use crate::ids;
-    use crate::def_ids;
-    use crate::js;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, a spare card that stays in hand
     const POINTMASTER: &str = "core-020"; // Pointmaster
     const MENACE: &str = "core-019"; // Midrange Menace
     const HIT_JOB: &str = "core-016"; // Hit Job: a Spell

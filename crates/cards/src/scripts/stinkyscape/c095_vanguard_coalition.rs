@@ -39,14 +39,11 @@ pub fn script() -> CardScripts {
 // S #95 Faction: Vanguard Coalition — SPEC §8.10 row S 95, BUILD M12 row S 95.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{def_ids, filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
 
     const VANGUARD_COALITION: &str = "stinkyscape-095";
-    const FILLER: &str = "core-005";
     const ADDS: [&str; 6] = [
         "stinkyscape-115",
         "stinkyscape-096",

@@ -31,13 +31,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const UNIT: &str = "stand-in (1) 2/2";
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
     /// A target for the Rush: it hits no hero on the summon turn.
     const ENEMY: &str = "stand-in (1) 1/7";
 

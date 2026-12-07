@@ -40,17 +40,11 @@ pub fn script_v0_4_4b() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use crate::js;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const PRINTER: &str = "meditative-038";
-    const FILLER: &str = "core-005";
 
     fn standing(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({

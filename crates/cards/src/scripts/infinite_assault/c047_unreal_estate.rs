@@ -72,10 +72,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     const ATTACKER: &str = "core-008"; // Mr. Vanilla
     const VANILLA: &str = "core-001"; // Big D-fender

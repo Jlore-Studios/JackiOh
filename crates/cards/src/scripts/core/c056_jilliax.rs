@@ -25,9 +25,8 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     /// A turn anchor (§2.5, R82): a 0-cost Spell never played, so `reduce` never auto-ends the turn.
     const ANCHOR: &str = "core-010";

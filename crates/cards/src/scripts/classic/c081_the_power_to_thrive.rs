@@ -66,18 +66,14 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const THRIVE: &str = "classic-081";
-    const FILLER: &str = "core-005"; // Stockpile
     const ANCHOR: &str = "core-010"; // Rapid Replenish
     const X: &str = "core-020"; // Pointmaster: library filler
 
-    use crate::scenario;
 
-    use crate::js;
 
     fn lib(n: usize) -> Vec<&'static str> {
         vec![X; n]

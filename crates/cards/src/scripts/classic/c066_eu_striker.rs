@@ -60,12 +60,9 @@ pub fn script() -> CardScripts {
 // Both triggers answer a resolved play of yours (R548, §10.5); neither the play that moved it (R401, R119).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const STRIKER: &str = "classic-066";
     const VANILLA: &str = "core-008"; // Mr. Vanilla
@@ -77,7 +74,6 @@ mod tests {
     const HIT_JOB: &str = "core-016"; // Hit Job
     const LOCKDOWN: &str = "classic-084"; // Lockdown: After a permanent is played, Lock its zone.
 
-    use crate::js;
 
     fn summoned(s: &Scenario, id: &str) -> Vec<GameEvent> {
         s.last_events()

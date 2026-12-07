@@ -39,12 +39,9 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::resolve::{HookOptions, make_context};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, next_turn_of, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     fn game(radiant: bool) -> Scenario {
         let mut s = scenario(json!({

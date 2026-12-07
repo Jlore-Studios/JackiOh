@@ -70,12 +70,9 @@ pub fn script_before_5382() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     /// Playable while it has mana, so no turn ends by itself (§2.5).
     const SPELL: &str = "stand-in (1) Spell";

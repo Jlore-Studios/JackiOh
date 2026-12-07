@@ -57,12 +57,9 @@ pub fn script_v0_5_13g() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const FUNGUS: &str = "classicplus-049";
     const X_SPELL: &str = "core-024"; // Efficiency Dividend
@@ -115,7 +112,6 @@ mod tests {
             .collect()
     }
 
-    use crate::js;
 
     #[test]
     fn is_a_3_6_taunt_6_12_radiant_whose_two_faces_run_one_script() {

@@ -16,11 +16,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::weapon_board;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const BRUISER: &str = "stand-in (1) 5/40";
     const ARMORED: &str = "stand-in (1) 5/40 Armor 3";

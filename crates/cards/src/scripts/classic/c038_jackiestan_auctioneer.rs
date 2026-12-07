@@ -90,10 +90,8 @@ pub fn script() -> CardScripts {
 // view never names it face-down.
 #[cfg(test)]
 mod tests {
-    use crate::merged;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const AUCTION: &str = "classic-038";
     const COUNTER: &str = "classic-017"; // Counterspell
@@ -105,12 +103,8 @@ mod tests {
     const HINDER: &str = "core-021"; // Hinder
     const HIT_JOB: &str = "core-016"; // Hit Job
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
-    use crate::js;
 
-    use crate::matches_object;
 
     fn set_auction(radiant_face: bool, lane: i32) -> Value {
         json!({ "def": AUCTION, "radiant": radiant_face, "faceUp": false, "lane": lane })

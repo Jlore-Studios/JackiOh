@@ -75,11 +75,9 @@ pub fn script() -> CardScripts {
 // IA #223's tests (R4594004), on this card.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     const HIT_JOB: &str = "core-016"; // Hit Job: destroy the Loopback.
     const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.

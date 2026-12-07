@@ -33,11 +33,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     const VICTIM: &str = "core-008"; // Mr. Vanilla
     const FRIEND: &str = "core-008"; // Mr. Vanilla: untouched on its own side.

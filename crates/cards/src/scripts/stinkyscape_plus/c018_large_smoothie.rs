@@ -34,7 +34,7 @@ pub fn script_v0_6_11d() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::subsystems::fuse::fused_ingredients;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
     use crate::scripts::stinkyscape_plus::c017_smoothie::tests::{

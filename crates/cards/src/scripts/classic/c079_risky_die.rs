@@ -75,11 +75,8 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-    use crate::def_ids;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const RISKY: &str = "classic-079";
     const MACHINE: &str = "classic-049"; // Anti-Greed Machine: players can't draw more than 1 card each turn.
@@ -90,11 +87,8 @@ mod tests {
     const DIVIDEND: &str = "core-024"; // Efficiency Dividend
     const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus: Cast on draw
     const HINDER: &str = "core-021"; // Hinder: Cast on draw, discards 1 random card.
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
-    use crate::scenario;
 
-    use crate::js;
 
     fn drawn_ids(events: &[GameEvent], player: PlayerId) -> Vec<String> {
         events

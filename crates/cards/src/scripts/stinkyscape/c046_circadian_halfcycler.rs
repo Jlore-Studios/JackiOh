@@ -61,17 +61,12 @@ pub fn script_v0_6_4c() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const HALFCYCLER: &str = "stinkyscape-046";
     const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005";
 
     fn fielded(radiant: bool, active: &str, hand: Value, field: Value) -> Scenario {
         seeded("halfcycler", radiant, active, hand, field)

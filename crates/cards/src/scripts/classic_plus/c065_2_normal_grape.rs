@@ -36,15 +36,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const GRAPE: &str = "classicplus-065-2";
-    const FILLER: &str = "core-005"; // Stockpile
     const MENACE: &str = "core-019"; // Midrange Menace
     const HINDER: &str = "core-021"; // Hinder: Cast on draw; discards at random (R682)
     const SOLARIUS: &str = "classicplus-038"; // Solarius
@@ -54,7 +50,6 @@ mod tests {
     const DECK_D: &str = "core-003"; // Right-house defender
     const BILLY: &str = "classicplus-069"; // Buff Billy
 
-    use crate::js;
 
     fn grape(radiant: bool) -> Value {
         if radiant { json!({ "def": GRAPE, "radiant": true }) } else { json!({ "def": GRAPE }) }

@@ -46,15 +46,12 @@ pub fn script_v0_4_4b() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-    use crate::def_ids;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const CALL: &str = "core-069"; // Call to Arms: a Spell
 
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // no Cry.
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12"; // no Cry.
     const DEFENDER: &str = "core-003"; // Right-house defender: Divine Shield + Reborn — no Cry
     const TOKEN_MAKER: &str = "core-015"; // Me and Mr Token: "Cry: summon a Rush Token" (R1's probe)
     const POINTMASTER: &str = "core-020"; // Pointmaster: above the base ceiling, inside the radiant one

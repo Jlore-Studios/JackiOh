@@ -69,21 +69,17 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const CARD: &str = "classicplus-016";
     const RUSH_TOKEN: &str = "core-t-rush";
     const HEADS: usize = 3;
     const TAILS: usize = 2;
     const RADIANT_KEYWORDS: usize = 5;
-    const FILLER: &str = "core-005"; // Stockpile
     const BODY: &str = "core-019"; // Midrange Menace
 
-    use crate::scenario;
 
-    use crate::js;
 
     fn tokens(s: &Scenario) -> Vec<CardInstance> {
         (1..=5)

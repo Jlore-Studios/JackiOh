@@ -57,16 +57,13 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const BOOK: &str = "classic-070";
     const CRAWLER: &str = "classic-053"; // Plague Crawler
     const SLIME: &str = "classic-027"; // Pestilent Slime
     const PALANTIR: &str = "classic-004"; // Palantir
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace
     const FIENDER: &str = "core-092"; // Felinor Fiender
     const PAWN: &str = "core-096"; // My Pawn: answers only an attack that would be lethal
@@ -74,9 +71,7 @@ mod tests {
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5).
     const X: &str = "core-020"; // Pointmaster: library filler
 
-    use crate::scenario;
 
-    use crate::js;
 
     fn lib(n: usize) -> Vec<&'static str> {
         vec![X; n]

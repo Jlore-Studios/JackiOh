@@ -176,12 +176,9 @@ pub fn script_v0_6_9l() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const TRAP: &str = "core-085"; // Unlicensed Experimentation: a Trap, Legendary (its cost changed in issue #3136)
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
@@ -201,7 +198,6 @@ mod tests {
     const INTERN: &str = "core-071"; // Intern Stimmy: a Field Trap
     const MENACE: &str = "core-019";
 
-    use crate::js;
 
     #[test]
     fn issue_3136_costs_3_refused_with_2_mana_on_both_faces() {

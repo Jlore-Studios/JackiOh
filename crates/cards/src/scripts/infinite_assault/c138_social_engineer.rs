@@ -50,10 +50,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const WEAK: &str = "stand-in (1) 2/2 R4/4";
     const STRONG: &str = "stand-in (3) 6/6 R12/12";

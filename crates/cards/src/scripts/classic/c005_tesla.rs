@@ -90,15 +90,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const TESLA: &str = "classic-005";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const MENACE: &str = "core-019"; // Midrange Menace
     const TOKEN_MAN: &str = "core-015"; // Me and Mr Token: a Cry summon
@@ -109,11 +105,8 @@ mod tests {
     const FILLER: &str = "core-010";
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
 
-    use crate::js;
 
-    use crate::matches_object;
 
-    use crate::merged;
 
     fn set_tesla(radiant_face: bool, lane: i32) -> Value {
         json!({ "def": TESLA, "radiant": radiant_face, "faceUp": false, "lane": lane })

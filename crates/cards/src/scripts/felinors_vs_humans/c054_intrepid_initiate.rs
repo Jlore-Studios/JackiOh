@@ -67,13 +67,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const SPELL: &str = "stand-in (0) Spell";
     const UNIT: &str = "stand-in (0) 1/1";
-    const FILLER: &str = "core-005"; // Stockpile
 
     /// The Initiate on p1's field, `hand` in p1's hand.
     fn ready(radiant: bool, hand: Value) -> Scenario {

@@ -209,6 +209,9 @@ pub(crate) fn stats_as_it_died(
 pub(crate) mod stinkyscape_family;
 
 #[cfg(test)]
+pub(crate) mod testing;
+
+#[cfg(test)]
 pub(crate) fn scenario(opts: serde_json::Value) -> jackioh_engine::testkit::Scenario {
     register_all();
     jackioh_engine::testkit::scenario(opts)

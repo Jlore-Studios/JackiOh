@@ -56,11 +56,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{def_ids, weapon_board};
 
-    const P1: PlayerId = PlayerId::P1;
 
     /// Odd and (1): what the draw clause takes.
     const ONE: &str = "stand-in (1) 1/1";

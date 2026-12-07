@@ -32,17 +32,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const BOMB: &str = "meditative-030-1";
     const MOON: &str = "classicplus-022"; // Blood Moon: a heal on its controller's enemy becomes Pierce damage.
-    const FILLER: &str = "core-005";
 
     fn healed(s: &Scenario, target: &str) -> Vec<i32> {
         s.events()

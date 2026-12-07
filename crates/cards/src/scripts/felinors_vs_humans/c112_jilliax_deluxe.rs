@@ -209,12 +209,9 @@ pub fn script_before_5482() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{card_def, filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const RECURSION: &str = "felinorsvshumans-112-1";
     const DURABILITY: &str = "felinorsvshumans-112-2";
@@ -226,7 +223,6 @@ mod tests {
     const DEBUFF: &str = "felinorsvshumans-112-12";
     const INDESTRUCTIBLE: &str = "felinorsvshumans-112-13";
 
-    const FILLER: &str = "core-005"; // Stockpile
     const HIT_JOB: &str = "core-016"; // Hit Job
     const KWZKA: &str = "stinkyscape-037"; // Kwzka
     const MANA: i32 = 10;

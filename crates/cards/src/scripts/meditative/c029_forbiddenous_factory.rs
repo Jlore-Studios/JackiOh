@@ -43,15 +43,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P2: PlayerId = PlayerId::P2;
 
     const FACTORY: &str = "meditative-029";
-    const FILLER: &str = "core-005";
     const FREE: &str = "core-010"; // Rapid Replenish: keeps the turn from ending with no mana left
 
     fn changes(s: &Scenario) -> Vec<Value> {

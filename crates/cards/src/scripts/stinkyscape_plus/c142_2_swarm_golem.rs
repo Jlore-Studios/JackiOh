@@ -32,12 +32,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
 
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
     /// A defender that survives the Golem's hit and barely scratches it back, and one that kills it.
     const WALL: &str = "stand-in (1) 1/99";
     const KILLER: &str = "stand-in (1) 99/99";

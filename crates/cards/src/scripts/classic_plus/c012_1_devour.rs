@@ -47,10 +47,8 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const DEVOUR: &str = "classicplus-012-1";
     const MENACE: &str = "core-019"; // Midrange Menace
@@ -58,9 +56,7 @@ mod tests {
     const SOLARIUS: &str = "classicplus-038"; // Solarius
     const ANIME_ARMOR: &str = "classicplus-011"; // Anime Armor
     const BLOOD_MOON: &str = "classicplus-022"; // Blood Moon
-    const FILLER: &str = "core-005";
 
-    use crate::merged;
 
     fn devour(radiant: bool, p1: Value, p2: Value) -> Scenario {
         scenario(json!({

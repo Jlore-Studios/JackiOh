@@ -64,14 +64,10 @@ mod tests {
     use jackioh_engine::replay::hash_state;
     use jackioh_engine::subsystems::ai_policy::choose_action;
     use jackioh_engine::subsystems::craft::{compile_crafted_def, craft_id, recipe_points};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
     fn unit_recipe() -> Value {
         json!({

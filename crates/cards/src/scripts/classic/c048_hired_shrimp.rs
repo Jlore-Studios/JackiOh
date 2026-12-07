@@ -63,12 +63,9 @@ pub fn script() -> CardScripts {
 // one of its controller's of that type (R77, R102).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const SHRIMP: &str = "classic-048";
     const GAMBIT: &str = "classic-052"; // Final Gambit
@@ -81,9 +78,7 @@ mod tests {
     const GARY: &str = "core-004";
     const FIENDER: &str = "core-092"; // Felinor Fiender
     const EXPERIMENT: &str = "core-085"; // Unlicensed Experimentation
-    const FILLER: &str = "core-005";
 
-    use crate::js;
 
     fn loc(id: &str) -> i32 {
         match crate::card_def(id).loc {

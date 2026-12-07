@@ -62,11 +62,9 @@ pub fn script_v0_6_8b() -> CardScripts {
 // Non-Human: #25 and #12 (its Cry never fires on a placed board). Human: #8 and #20.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     mod n2_speciesist {
         use super::*;

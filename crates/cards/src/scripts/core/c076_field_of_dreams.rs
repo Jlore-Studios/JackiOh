@@ -45,12 +45,9 @@ pub fn script() -> CardScripts {
 // #76: BUILD M4-T4.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-    use crate::def_ids;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const FIELD_OF_DREAMS: &str = "core-076";
     const REMINISCE: &str = "core-072";

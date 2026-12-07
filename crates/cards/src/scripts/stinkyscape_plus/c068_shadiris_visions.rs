@@ -55,13 +55,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
     const SPELL: &str = "core-088"; // Twisting Nether
     const UNIT: &str = "stand-in (1) 1/1"; // a card that is no Spell
 

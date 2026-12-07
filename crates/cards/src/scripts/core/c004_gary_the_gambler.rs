@@ -54,9 +54,8 @@ pub fn script_v0_6_13h() -> CardScripts {
 // the seed; a fixed seed's numbers are asserted only as determinism.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     /// The Cry's buff as `(attack, health)`, off the live instance.
     fn gains(s: &Scenario, card: &str) -> (i32, i32) {

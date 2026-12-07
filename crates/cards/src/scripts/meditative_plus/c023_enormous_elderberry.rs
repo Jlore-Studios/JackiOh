@@ -48,9 +48,8 @@ pub fn script_v0_6_8d() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script_v0_6_8d};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const FILLER: &str = "core-008";
 

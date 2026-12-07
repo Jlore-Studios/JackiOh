@@ -107,18 +107,13 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const GLITCH: &str = "classic-018";
     const NUMBERS: &[&str] = &["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
     const REPLENISH: &str = "core-010"; // Rapid Replenish
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const STOCKPILE: &str = "core-005"; // Stockpile
     const FELINORS: &str = "core-012"; // Duplicating Felinors
     const TWO_TRAP: &str = "classic-052"; // Final Gambit: a Trap nothing here fires

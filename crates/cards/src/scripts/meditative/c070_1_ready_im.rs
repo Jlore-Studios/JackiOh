@@ -13,13 +13,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const READY: &str = "meditative-070-1";
     const MENACE: &str = "core-019";
-    const FILLER: &str = "core-005";
 
     #[test]
     fn keywords_only_poisonous_destroys_the_unit_it_damages() {

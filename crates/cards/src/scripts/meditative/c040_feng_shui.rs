@@ -128,12 +128,10 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, THEIR_LAST, YOUR_LAST};
-    use crate::js;
     use jackioh_engine::effects::cast_new;
     use jackioh_engine::subsystems::activate::why_cannot_activate_ability;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
     use jackioh_engine::wire::PlayerId::{P1, P2};
 
     /// (1) Unit, index 3: 木.

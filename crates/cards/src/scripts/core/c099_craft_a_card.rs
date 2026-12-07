@@ -90,12 +90,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const CRAFT: &str = "core-099"; // Craft a Card: a Spell, Mythic
     /// #53 Reno: the spare card that keeps §2.5's auto-end off the assertions.
@@ -104,7 +101,6 @@ mod tests {
     const TIMMY: &str = "core-011";
     const GLOWY: &str = "core-026";
 
-    use crate::js;
 
     fn events_of(s: &Scenario, kind: &str) -> Vec<Value> {
         s.events()

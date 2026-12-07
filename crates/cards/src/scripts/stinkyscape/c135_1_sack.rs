@@ -51,14 +51,11 @@ pub fn script_kept_5347() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
 
     const SACKED: &str = "stinkyscape-135";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, a card in hand, so no turn ends by itself
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const SORCERER: &str = "core-068"; // Twisted Sorcerer
     const HIT_JOB: &str = "core-016"; // Hit Job
     const FLOOD: &str = "core-017"; // Flood

@@ -34,10 +34,8 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use jackioh_engine::config::DUOS_POOL_HEALTH;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     /// The Throttler on p1's field, and p1's turn started.
     fn turn_starts(radiant: bool, health: i32) -> Scenario {

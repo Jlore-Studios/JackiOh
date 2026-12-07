@@ -104,12 +104,9 @@ pub fn script() -> CardScripts {
 // draw nothing random; a Locked unit zone takes a Reborn return there.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const LEAK: &str = "classicplus-034";
     const WARDRUM: &str = "classicplus-037";
@@ -120,7 +117,6 @@ mod tests {
     const LUNAR_ECLIPSE: &str = "core-035"; // Lunar Eclipse: 3 damage to a target
     const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
     const BREAD: &str = "core-018"; // Bread and Butter: a Field Trap
-    const FILLER: &str = "core-005";
 
     fn lane(row: &str, lane: i32) -> Value {
         json!({ "row": row, "lane": lane })
@@ -160,9 +156,7 @@ mod tests {
         events.iter().filter(|event| matches!(event, GameEvent::Locked { .. })).collect()
     }
 
-    use crate::js;
 
-    use crate::matches_object;
 
     mod c_n34_memory_leak {
         use super::*;

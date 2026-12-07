@@ -119,12 +119,9 @@ pub fn script_v0_6_4c() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
 
     fn game(seed: &str, radiant: bool) -> Scenario {
         let mut s = scenario(json!({

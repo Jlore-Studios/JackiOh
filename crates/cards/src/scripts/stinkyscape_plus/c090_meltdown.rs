@@ -59,11 +59,8 @@ pub fn script_v0_6_13h() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::weapon_board;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const TOUGH: &str = "stand-in (1) 0/60";
     const FREEZE_RAY: &str = "stinkyscape-001"; // Freeze Ray: freeze a Unit and the Units beside it

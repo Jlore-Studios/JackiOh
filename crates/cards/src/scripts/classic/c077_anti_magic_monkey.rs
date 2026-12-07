@@ -33,10 +33,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const MONKEY: &str = "classic-077";
     const STOCKPILE: &str = "core-005"; // Stockpile
@@ -44,7 +42,6 @@ mod tests {
     const DIVIDEND: &str = "core-024"; // Efficiency Dividend
     const ARMOR: &str = "core-073"; // Anti-oneshot Armor
     const HONEYPOT: &str = "core-060"; // Bear Honeypot
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const FIENDER: &str = "core-092"; // Felinor Fiender
     const HIT_JOB: &str = "core-016"; // Hit Job
     const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
@@ -52,16 +49,13 @@ mod tests {
     const FILLER: &str = "core-010"; // Rapid Replenish
     const SECOND_WIND: &str = "classic-028"; // Second Wind
 
-    use crate::scenario;
 
     fn def() -> CardDef {
         crate::register_all();
         crate::card_def(ID)
     }
 
-    use crate::js;
 
-    use crate::matches_object;
 
     /// The cost a player's own view gives a card in their hand (R65).
     fn hand_cost(s: &Scenario, player: PlayerId, def_id: &str) -> Option<i64> {

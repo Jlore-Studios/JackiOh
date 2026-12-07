@@ -40,15 +40,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario, upgrade_number};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const PATH: &str = "traininggrounds-026";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const ROCK: &str = "core-066"; // The Rock: Indestructible
     const TRAP: &str = "core-041"; // Sheepish: a Trap
     const RUSH_TOKEN: &str = "core-t-rush";

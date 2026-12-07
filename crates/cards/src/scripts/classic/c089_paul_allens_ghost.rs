@@ -25,11 +25,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const GHOST: &str = "classic-089";
     const WILDFIRE: &str = "classic-055";
@@ -38,7 +36,6 @@ mod tests {
     const NETHER: &str = "core-088";
     const VANILLA: &str = "core-008";
     const MENACE: &str = "core-019";
-    const FILLER: &str = "core-005";
     const SPARE: &str = "core-010";
     const MUTATE: &str = "classic-078";
     const MID_RUNNER: &str = "classic-022";

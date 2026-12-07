@@ -29,11 +29,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{card_def, filler, scenario};
 
     fn doubled(radiant: bool) -> (i32, i32) {
         let mut s = scenario(json!({

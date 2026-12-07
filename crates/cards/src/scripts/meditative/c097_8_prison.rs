@@ -118,15 +118,11 @@ pub fn script_v0_3_7b() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use crate::js;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
     const SPARE: &str = "core-005"; // Stockpile: library spare
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
     const FELINORS: &str = "core-012"; // Duplicating Felinors: Cry summons a copy.
     const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.

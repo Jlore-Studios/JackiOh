@@ -19,14 +19,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const TRISCUIT: &str = "stinkyscape-008-1";
-    const FILLER: &str = "core-005";
 
     mod base {
         use super::*;

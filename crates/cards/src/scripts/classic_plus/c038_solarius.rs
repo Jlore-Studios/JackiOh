@@ -31,13 +31,8 @@ pub fn script() -> CardScripts {
 mod tests {
     use std::collections::BTreeSet;
 
-    use crate::def_ids;
-    use crate::events_json;
-    use crate::js;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const SOLARIUS: &str = "classicplus-038";
     const PRIME: &str = "classicplus-038-1";
@@ -47,9 +42,7 @@ mod tests {
     const SORCERER: &str = "core-068"; // Twisted Sorcerer
     const HEROIC: &str = "core-098"; // Heroic Power
     const MENACE: &str = "core-019"; // Midrange Menace
-    const FILLER: &str = "core-005";
 
-    use crate::scenario;
 
     fn own_library_cards(s: &Scenario) -> Vec<Value> {
         let view = js(&s.view(P1));

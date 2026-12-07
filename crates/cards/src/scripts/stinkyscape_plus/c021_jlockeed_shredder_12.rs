@@ -76,12 +76,9 @@ pub fn script_v0_6_5b() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::play_choices::tribute_cost_of;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{next_turn_of, scenario};
 
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, p1's spare card (§2.5)
 
     fn hits(s: &Scenario) -> Vec<(String, i32)> {
         s.last_events()

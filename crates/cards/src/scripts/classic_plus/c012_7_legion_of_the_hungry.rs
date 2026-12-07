@@ -62,11 +62,8 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use crate::def_ids;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const LEGION: &str = "classicplus-012-7";
     const TOKENS: &str = "core-015"; // Me and Mr Token
@@ -76,7 +73,6 @@ mod tests {
     const LUNAR: &str = "core-035"; // Lunar Eclipse
     const STOCKPILE: &str = "core-005"; // Stockpile
 
-    use crate::merged;
 
     fn legion(radiant: bool, library: Value, p1: Value, seed: Option<&str>) -> Scenario {
         crate::register_all();

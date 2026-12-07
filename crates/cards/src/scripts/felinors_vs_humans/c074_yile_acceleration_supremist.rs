@@ -41,14 +41,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const KILL: &str = "core-016"; // Hit Job
-    const FILLER: &str = "core-005"; // Stockpile
 
     fn yile_game(radiant: bool, library: Value) -> Scenario {
         scenario(json!({

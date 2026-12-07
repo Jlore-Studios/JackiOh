@@ -35,19 +35,14 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const MYTHIC_GRAPE: &str = "classicplus-065-5";
-    const FILLER: &str = "core-005";
     const TIMMY: &str = "core-011";
     const RUSH: &str = "core-t-rush"; // Rush Token: a unit-token card
 
-    use crate::js;
 
     fn has_event(events: &[GameEvent], kind: &str) -> bool {
         events.iter().any(|event| event.event_type().as_str() == kind)

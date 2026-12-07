@@ -45,11 +45,9 @@ pub fn script_v0_6_5c() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::weapon_board;
 
-    const P2: PlayerId = PlayerId::P2;
 
     const WALL: &str = "stand-in (1) 1/30";
     const ARMORED: &str = "stand-in (0) 1/9 Armor 5";

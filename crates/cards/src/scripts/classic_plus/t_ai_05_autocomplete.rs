@@ -56,14 +56,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use crate::merged;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const AUTOCOMPLETE: &str = "classicplus-t-ai-05";
     const TAX: &str = "classicplus-t-ai-07"; // Alignment Tax
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace
     const STOCKPILE: &str = "core-005"; // Stockpile
     const TWINSPELL: &str = "core-079"; // Twinspell
@@ -73,10 +70,7 @@ mod tests {
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // p1's library: never a card under test
     const REFUSAL: &str = "classicplus-t-ai-09"; // Refusal
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
-    use crate::js;
 
     fn after_their_turn(plays: &[(&str, Option<i32>)], p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         let mut s = scenario(json!({

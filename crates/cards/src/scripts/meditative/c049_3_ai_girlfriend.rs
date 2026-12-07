@@ -67,18 +67,14 @@ pub fn script_v0_5_7() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const GIRLFRIEND: &str = "meditative-049-3";
     const TOUGH: &str = "core-012"; // Duplicating Felinors: surviving the strike-back
     const BIG: &str = "core-043"; // Big Felinor: surviving even the Radiant strike-back.
     const WEAK: &str = "core-007"; // Jewelosco Scarab: dying to it
-    const FILLER: &str = "core-005";
     const VIRUS: &str = "meditative-049-2"; // Yile's Virus: Can't attack
     const CLEAVER: &str = "classic-073"; // Nurse Cleaver: Rush, Cleave, Lifesteal
 

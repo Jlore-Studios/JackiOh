@@ -50,14 +50,9 @@ pub fn script() -> CardScripts {
 // leftmost empty unlocked zone, a full row summons nothing. §8 Conventions: the face summons AND pumps.
 #[cfg(test)]
 mod tests {
-    use crate::js;
-    use crate::merged;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     fn units_of(g: &Scenario, player: PlayerId) -> Vec<String> {
         (1..=5)

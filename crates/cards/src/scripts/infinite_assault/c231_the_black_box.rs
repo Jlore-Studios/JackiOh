@@ -36,11 +36,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     const VICTIM: &str = "core-008"; // Mr. Vanilla: the exiled permanent.
     const SET: &str = "stand-in (1) Trap"; // A textless face-down Trap.

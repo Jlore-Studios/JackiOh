@@ -28,12 +28,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const SHREDDER: &str = "core-013"; // Jlockeed Shredder-10
     const DREAM: &str = "core-023"; // Reoccurring Dream

@@ -132,18 +132,14 @@ pub fn script_v0_6_4c() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const WIND: &str = "classic-028";
     const STOCKPILE: &str = "core-005"; // Stockpile
     const ECLIPSE: &str = "core-035"; // Lunar Eclipse
     const MR_TOKEN: &str = "core-015"; // Me and Mr Token
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace
 
     /// The defs of p1's graveyard cards `legalActions` offers a play of.

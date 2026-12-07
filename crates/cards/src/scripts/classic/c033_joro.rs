@@ -34,9 +34,8 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const JORO: &str = "classic-033";
     const MENACE: &str = "core-019"; // Midrange Menace
@@ -57,7 +56,6 @@ mod tests {
     const PUNISH: &str = "classic-020"; // The Power to Punish
     const TESLA: &str = "classic-005"; // Tesla
 
-    use crate::js;
 
     fn redirects(s: &Scenario) -> Vec<Value> {
         s.events().iter().map(js).filter(|event| event["type"] == "redirected").collect()

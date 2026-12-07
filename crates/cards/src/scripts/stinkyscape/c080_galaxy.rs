@@ -70,10 +70,9 @@ fn galaxy(units: i32) -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::weapon_board;
     use jackioh_engine::effects::EQUIP_PICK_STEP;
     use jackioh_engine::play_choices::tribute_cost_of;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     /// R3869002: the Miner pool, S #62 to S #66, pinned so a change to it is deliberate.
     const MINERS: [&str; 5] = [
@@ -84,10 +83,7 @@ mod tests {
         "stinkyscape-066",
     ];
 
-    const P1: PlayerId = PlayerId::P1;
 
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile
     const HIT_JOB: &str = "core-016"; // Hit Job
 
     /// p1 plays the Galaxy into lane 4, its three Vanillas the Tribute.

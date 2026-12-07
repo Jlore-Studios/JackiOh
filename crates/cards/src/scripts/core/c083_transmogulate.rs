@@ -145,15 +145,11 @@ pub fn script_v0_6_9l() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const TRANSMOGULATE: &str = "core-083";
 
-    use crate::js;
 
     fn pool_of(args: Value) -> Vec<String> {
         crate::query::pool(TRANSMOGULATE, &json_as(args))

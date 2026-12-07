@@ -68,11 +68,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const ZEPHYRS: &str = "core-097";
     const CHARGER: &str = "core-045";
@@ -80,7 +78,6 @@ mod tests {
     /// #19: a second hand card, so no play empties the hand (R82).
     const MENACE_FILLER: &str = "core-019";
 
-    use crate::js;
 
     fn open(state: &GameState) -> Value {
         match &state.pending {

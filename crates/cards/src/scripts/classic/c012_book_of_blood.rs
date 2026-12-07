@@ -33,12 +33,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const BOOK: &str = "classic-012";
     const MENACE: &str = "core-019"; // Midrange Menace
@@ -47,7 +44,6 @@ mod tests {
     const ROCK: &str = "core-066"; // The Rock: Indestructible
     // Tommy Tempo: a Radiant Taunt grown big by `statsOverride`, without Immutable (R4353001).
     const TEMPO: &str = "classicplus-026";
-    const FILLER: &str = "core-005";
 
     fn hits(s: &Scenario) -> Vec<i32> {
         s.events()

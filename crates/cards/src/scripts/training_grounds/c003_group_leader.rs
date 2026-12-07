@@ -35,17 +35,13 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const LEADER: &str = super::ID;
     const BODY: &str = "core-008"; // Mr. Vanilla
     const LATE: &str = "traininggrounds-001"; // Spikey Steven: played after the leader
-    const FILLER: &str = "core-005";
 
     /// p1 holds the leader in lane 1 and a Mr. Vanilla in lane 2; p2 a Mr. Vanilla in lane 1.
     fn leading(radiant: bool) -> Scenario {

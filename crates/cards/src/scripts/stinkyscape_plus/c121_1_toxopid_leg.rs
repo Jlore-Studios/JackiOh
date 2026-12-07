@@ -29,11 +29,9 @@ pub fn script_v0_6_6h() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::weapon_board;
 
-    const P1: PlayerId = PlayerId::P1;
 
     fn leg_on(radiant: bool, seed: &str) -> Scenario {
         weapon_board(

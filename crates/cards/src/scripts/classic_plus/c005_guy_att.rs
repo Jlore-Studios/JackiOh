@@ -24,10 +24,8 @@ pub fn script() -> CardScripts {
 // in the backrow.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const GUY: &str = "classicplus-005";
     const SHEEPISH: &str = "core-041";
@@ -42,7 +40,6 @@ mod tests {
     const FILLER: &str = "core-010";
     const STOCKPILE: &str = "core-005";
 
-    use crate::merged;
 
     fn setup(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         scenario(json!({

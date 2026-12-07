@@ -128,10 +128,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{COMBAT, ID, SUPPLIES};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const FILLER: &str = "core-008";
     const SOLARIUS: &str = "classicplus-038";

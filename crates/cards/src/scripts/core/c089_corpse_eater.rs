@@ -126,12 +126,9 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const EATER: &str = "core-089"; // Corpse Eater: changed in patch v0.3.10
 
@@ -146,13 +143,10 @@ mod tests {
     const SUPPRESSIVE_AURA: &str = "core-046"; // Suppressive Aura: shrinks enemy units
 
     // §2.5: one always-playable card per hand keeps the turn from auto-ending.
-    const FILLER: &str = "core-005";
 
     const SEED: &str = "eater-89";
 
-    use crate::js;
 
-    use crate::matches_object;
 
     fn count_of(s: &Scenario, type_: GameEventType) -> usize {
         s.events().iter().filter(|event| event.event_type() == type_).count()

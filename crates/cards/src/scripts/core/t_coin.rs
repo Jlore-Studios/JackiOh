@@ -34,14 +34,11 @@ mod tests {
     use jackioh_engine::replay::{FoldArgs, fold, hash_state};
     use jackioh_engine::setup::{deal_coins, mulligan_prompt_for};
     use jackioh_engine::state::create_game;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
     use jackioh_engine::view_for::view_for;
     use jackioh_engine::zones::{OffFieldZone, move_to_zone};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const SEED: &str = "t-coin";
 
@@ -115,7 +112,6 @@ mod tests {
         defs.into_iter().map(|card| card.id.clone()).collect()
     }
 
-    use crate::js;
 
     fn step(state: &mut GameState, log: &mut Vec<Action>, player_id: PlayerId, action: ActionBody) {
         let stamped = Action::new(action, player_id, format!("s{}", log.len()));

@@ -83,13 +83,10 @@ pub fn script_v0_6_12c() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
 
-    const FILLER: &str = "core-005"; // Stockpile: held, so no turn ends by itself
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const LAR: &str = "classicplus-076"; // Brother Lar: has a Death
     const SORCERER: &str = "core-068"; // Twisted Sorcerer
     const ARMOR: &str = "core-073"; // Anti-oneshot Armor

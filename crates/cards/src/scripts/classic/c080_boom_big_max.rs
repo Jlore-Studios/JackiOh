@@ -29,21 +29,16 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const BOOM: &str = "classic-080";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const SHEEP: &str = "core-t-sheep"; // Sheep Token
     const HIT_JOB: &str = "core-016";
     const STOCKPILE: &str = "core-005";
 
-    use crate::scenario;
 
-    use crate::js;
 
     fn spare() -> Value {
         json!({ "hand": [STOCKPILE], "library": spare_library() })

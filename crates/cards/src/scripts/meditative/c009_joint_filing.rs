@@ -106,12 +106,9 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script_v0_5_11o, script_v0_6_9n};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const SHREDDER: &str = "core-013"; // Jlockeed Shredder-10
     const FARM: &str = "core-058"; // Rush Token Farm
@@ -121,8 +118,6 @@ mod tests {
     const BREAD_AND_BUTTER: &str = "core-018"; // Bread and Butter
     const BREAD_TOKEN: &str = "core-t-bread";
     const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile
 
     /// A side with something to do and a deck to draw, so no turn auto-ends (§2.5) or fatigues.
     fn side(extra: Value) -> Value {

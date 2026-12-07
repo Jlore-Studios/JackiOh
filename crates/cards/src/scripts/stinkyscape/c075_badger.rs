@@ -33,14 +33,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{card_def, filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
     const VANILLA: &str = "core-008";
     const BODY: &str = "core-019"; // Midrange Menace
     const MOTHS: &str = "core-009"; // Moths to the Flame: every enemy unit attacks this.

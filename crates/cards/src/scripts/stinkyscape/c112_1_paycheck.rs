@@ -68,14 +68,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const PAYCHECK: &str = "stinkyscape-112-1";
-    const FILLER: &str = "core-005";
     const SEEDS: u32 = 200;
 
     fn setup(seed: &str, radiant: bool) -> Scenario {

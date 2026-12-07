@@ -49,10 +49,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const TREATLER: &str = "classicplus-018";
     const FIELD_SPELL: &str = "core-064"; // Gifted Program
@@ -61,16 +59,11 @@ mod tests {
     const FROSTSPATULA: &str = "classicplus-012-8"; // Frostspatula
     const TOWER: &str = "classicplus-033"; // Ivory Tower
     const VANILLA: &str = "core-008";
-    const FILLER: &str = "core-005";
     const DECK: [&str; 4] = ["core-005", "core-005", "core-005", "core-005"];
 
-    use crate::scenario;
 
-    use crate::js;
 
-    use crate::merged;
 
-    use crate::matches_object;
 
     fn board(p1: Value, p2: Value, active: PlayerId) -> Scenario {
         scenario(json!({

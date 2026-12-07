@@ -62,14 +62,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{BASE_USES, ID, RADIANT_USES, TRIBUTE_COST, script};
-    use crate::js;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
     const SPARE: &str = "core-005"; // Stockpile: library spare
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     /// The pool the script draws from (`crate::query::jlockeed_units`): non-token Jlockeed Units of the
     /// sets that ship, in catalog order (R278, R380, R1420).
     fn expected_jlockeed_units() -> Vec<String> {

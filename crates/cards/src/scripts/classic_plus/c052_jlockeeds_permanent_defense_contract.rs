@@ -56,11 +56,10 @@ pub fn script() -> CardScripts {
 // C+ #52 Jlockeed's Permanent Defense Contract (SPEC §8.7 row 52, R97).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const CONTRACT: &str = "classicplus-052";
     const NETHER: &str = "core-088"; // Twisting Nether
-    const FILLER: &str = "core-005";
     /// The non-token Jlockeed cards of every set but this one, sorted (§8.8, §8.9).
     const POOL: [&str; 21] = [
         "classic-004",
@@ -86,7 +85,6 @@ mod tests {
         "traininggrounds-048",
     ];
 
-    use crate::scenario;
 
     fn signed(radiant: bool, seed: Option<&str>, contracts: Option<usize>, fillers: Option<usize>) -> Scenario {
         let contract = json!({ "def": CONTRACT, "radiant": radiant });

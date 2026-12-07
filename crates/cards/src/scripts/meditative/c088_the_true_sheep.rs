@@ -76,10 +76,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, OFFERED};
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const FILLER: &str = "core-016";
     const MAX: &str = "classic-080"; // BOOM! Big Max: Tribute 3

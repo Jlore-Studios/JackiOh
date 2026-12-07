@@ -46,11 +46,9 @@ pub fn script() -> CardScripts {
 mod tests {
     use jackioh_engine::resolve::cast_card;
     use jackioh_engine::effects::random_pool_keywords;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const SURGERY: &str = "core-063"; // Plastic Surgery: a Spell
     const FELINOR: &str = "core-t-felinor"; // Felinor Token: with no keywords at all: a clean slate for the grant

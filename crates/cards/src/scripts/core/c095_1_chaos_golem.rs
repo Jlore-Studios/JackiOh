@@ -18,12 +18,9 @@ pub fn script() -> CardScripts {
 // Radiant mid-turn, are tested in `c095_call_to_chaos.rs`.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const GOLEM: &str = "core-095-1"; // Chaos Golem: Unit token
     const POSTDOC: &str = "core-061";

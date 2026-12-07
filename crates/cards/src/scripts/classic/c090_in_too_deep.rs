@@ -450,14 +450,10 @@ pub fn script_v0_3_16() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{QUESTS, REWARD_DAMAGE, script};
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
     use std::collections::BTreeMap;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const ITD: &str = "classic-090";
 
@@ -527,7 +523,6 @@ mod tests {
         })
     }
 
-    use crate::matches_object;
 
     fn expect_line_matches(s: &Scenario, pattern: Value) {
         let memory = line_json(&must(line(s), "a quest line"));

@@ -30,13 +30,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, JOY, WHIMSY};
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
 
-    /// Stockpile: kept in hand, so the turn does not end by itself.
-    const FILLER: &str = "core-005";
 
     /// The hand's cards after p1 plays it, by def id and face.
     fn added(radiant: bool) -> Vec<(String, bool)> {

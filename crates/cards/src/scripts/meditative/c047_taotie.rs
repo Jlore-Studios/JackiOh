@@ -166,18 +166,13 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{DEVOUR, script_v0_5_11o, script_v0_6_5b, script_v0_6_6h};
-    use crate::js;
     use jackioh_engine::subsystems::activate::activate_actions_for;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{scenario, stand_in_backrow};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const TAOTIE: &str = "meditative-047";
     const BODY: &str = "core-012"; // Duplicating Felinors: the meal
-    const FILLER: &str = "core-005";
     const MROW: &str = "core-086"; // "Miss" Mrow: Felinor, Can't attack, a Death
     const D_FENDER: &str = "core-001"; // Big D-fender
     const SHREDDER: &str = "core-013"; // Jlockeed Shredder-10

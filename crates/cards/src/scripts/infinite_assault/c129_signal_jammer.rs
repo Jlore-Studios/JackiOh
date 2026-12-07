@@ -33,9 +33,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const JAMMER: &str = ID;
     const SPELL: &str = "stand-in (0) Spell";

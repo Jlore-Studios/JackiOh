@@ -56,11 +56,9 @@ pub fn script_v0_5_11() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const SLIME: &str = "classic-027";
     const OUTBREAK: &str = "classic-039"; // Outbreak

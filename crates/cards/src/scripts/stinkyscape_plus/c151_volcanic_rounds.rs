@@ -46,12 +46,9 @@ pub fn script_v0_6_13h() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{built_starship, hits, launch_starship, weapon_board};
     use jackioh_engine::query::{burn_on, hero_burn_of};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const TARGET: &str = "stand-in (1) 0/30";
     const ARMORED: &str = "stand-in (1) 0/30 Armor 2";

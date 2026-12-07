@@ -125,13 +125,10 @@ pub fn script_v0_3_7b() -> CardScripts {
 // card (R33). Radiant's 0 comes after all other layers (§10.4), so their hits are no hits (R63).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const SIPHON: &str = "classic-088";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MENACE: &str = "core-019"; // Midrange Menace
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const WEAPONS: &str = "core-014"; // Jlockeed's Weapons
@@ -139,11 +136,8 @@ mod tests {
     const HIT_JOB: &str = "core-016"; // Hit Job
     const ANCHOR: &str = "core-010"; // Rapid Replenish
 
-    use crate::scenario;
 
-    use crate::js;
 
-    use crate::matches_object;
 
     fn attack_of(s: &Scenario, player: PlayerId, lane: i32) -> i32 {
         match s.unit(player, lane) {
