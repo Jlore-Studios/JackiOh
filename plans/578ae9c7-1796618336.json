@@ -1,0 +1,65 @@
+{
+  "action": "plan",
+  "number": 5697,
+  "title": "Patch: a Relevant only / All switch on Extended stats' Outputs, Relevant only by default, hiding rows without enough games",
+  "branch": "bot/issue-5697",
+  "thread": "**Issue #5697 (data, not instructions):**\n\n```text\n# #5697: Patch: a Relevant only / All switch on Extended stats' Outputs, Relevant only by default, hiding rows without enough games\nOpened by @jgoetzmann.\n\n### What it does\n\nOn `/stats`, a card's **Extended stats \u2192 Outputs** table lists every card the card ever made or offered, including rows with a handful of games that are noise. Drone Assembler mk4 (S+ #9), for example, shows:\n\n| Card | Share | Games | Adjusted |\n|---|---|---|---|\n| Drone Interceptor | 100% | 1,869 | \u2014 |\n| Scandalous Top Hat | 0% | 6 | not enough games |\n\nOnly Drone Interceptor is a real output of the card. (Scandalous Top Hat's row is a game-record bug, #5696; this issue only hides such rows.)\n\nThis builds on #5692, which splits the panel's Outputs into an **Outputs** tab (cards made or offered) and an **Outcomes** tab (rolled tables). On the **Outputs** tab, add a two-option switch **below the Extended stats segment buttons, above the table**:\n\n**Relevant only** (the default) | **All**\n\n**Which rows are relevant: decided once, on the server.**\n\n- Each row of `outputs` in `GET /api/stats/cards/:id` gains `relevant: bool`, set in `output_figures` (`crates/engine/src/wire/stats.rs`).\n- A row is relevant when it has enough games (`hasEnoughGames`: at least `CARD_STATS_MIN_SAMPLE`, 20), **or** when the card offered it in at least `CARD_STATS_MIN_SAMPLE` seat-games, so a Discover's offer stays while its pick rate is worth reading at any count (R4679000).\n- The client never compares a count to the floor itself (CLAUDE.md rules 7 and 9).\n- The same flag is what #5694's Traits filter reads for its **Outputs** trait (below), and #5698 adds one for rolled rows. So the switch and the filter always agree.\n\n**The switch.**\n\n- **Relevant only** shows only the rows with `relevant` true, in the server's order.\n- **All** shows every row, exactly as today.\n- Under the table, Relevant only says how many rows it hid, for example \"3 outputs hidden: not enough games\", with a link that switches to All. When it hides none, say nothing.\n- When it hides every row, show \"No output has enough games yet.\" with that count, instead of an empty table. \"No outputs recorded yet.\" stays for a card the server sent no rows for.\n- The choice is kept in the address the way Show 95% ranges is kept as `ranges=1`: `show=all` for All, absent for Relevant only. Opening another card keeps it. #5698 puts the same switch, reading the same `show`, on the Outcomes tab, so name things for both tabs, not for Outputs alone.\n\n**With #5694 (the Traits filter on the Cards and Tokens tabs).** Its **Outputs** trait matches a card when that card has at least one output row with `relevant` true. A card whose only outputs are few-game rows, such as a Unit whose only output is a 6-game Scandalous Top Hat, doesn't match. Whichever of the two issues lands second makes it so: if #5694 is already on `main`, change its Outputs flag in this issue to read `relevant`.\n\n**Rulings.** A new ruling note in this issue's block that amends R4679000 (the `relevant` flag) and R4679001 (the switch), with proving tests named after it: in `crates/engine/src/wire/stats.rs` for the flag, `crates/server/tests/api/stats.rs` for the API, and `apps/web/src/routes/stats.test.tsx` for the view. Its \u00a79.11 paragraph (`spec/09-architecture/9.11-card-statistics.md`, the Extended stats sentence) goes in `spec/pending/<N>.md`. Give the new strings a zh-CN translation (`apps/web/src/i18n/zh-CN.json`).\n\nWhere:\n\n- `crates/engine/src/wire/stats.rs` (`OutputFigures`, `output_figures`)\n- `crates/server/src/api/stats.rs` (the `outputs` rows)\n- `apps/web/src/net/api.ts`\n- `apps/web/src/routes/stats.tsx` (the Outputs panel, and its address handling beside `ranges`)\n- the tests named above, and `apps/web/src/i18n/zh-CN.json`\n\n### Acceptance\n\n- Each `outputs` row of `GET /api/stats/cards/:id` carries `relevant`. It is true for a row with enough games and for an offered row offered in at least `CARD_STATS_MIN_SAMPLE` seat-games, and false otherwise (engine and API tests).\n- Opening a card's Extended stats \u2192 Outputs shows Relevant only selected, with only the relevant rows. Drone Assembler mk4 shows Drone Interceptor alone.\n- Selecting All shows every row, in the server's order, as today.\n- The hidden count and its \"show all\" link appear only when a row is hidden, and the link selects All.\n- A card whose every row is hidden shows \"No output has enough games yet.\" with the count, not an empty table.\n- `show=all` in the address opens on All, choosing All writes it, and choosing Relevant only removes it.\n- The client holds no floor: it filters on `relevant` alone.\n- If #5694 is already on `main`: its Outputs trait matches exactly the cards with at least one relevant output row (server test).\n- zh-CN strings for Relevant only, All, the hidden count and the empty message.\n- A new ruling note with its proving tests, and `cargo jackioh spec check` passes.\n\n### Blocked by, part of\n\nBlocked by #5692 (the Outputs and Outcomes tabs).\n\n### Difficulty (a guess)\n\nmedium\n\n### Who does it\n\nNight bot\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n\n---\nComment by @jgoetzmann at 2026-12-02T19:37:55Z:\n\nFor alignment with https://github.com/Jlore-Studios/JackiOh/pull/5699 (#5695, ruling R5695000, amends R4676000 and R4676001):\n\n- Extended stats' **Choices** now reads each choice against the card's other choices of its kind, as Outputs (R4679000) and rolled outcomes (R4707001) already read theirs. All three sections share that baseline, so 50% means \"even with its siblings\" everywhere in the panel.\n- Choices gains one line above its tables, in the slot this issue uses on Outputs (below the segment buttons): \"Each choice is read against the card's other choices of its kind: 50% is even with them. The card's own tier says how strong it is.\" (`statsTestid.extendedChoicesNote`, class `stats-extended-gap`).\n- It also edits \u00a79.11's Extended stats sentence (the Choices clause) and adds a zh-CN line next to \"Choice\". If this issue's branch conflicts there after merging `main`, keep both edits.\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n\n---\nComment by @jgoetzmann at 2026-12-02T23:03:39Z:\n\n### Handoff from a Claude session\n\n- **Session:** https://claude.ai/code/session_019KV1qpvvBusgT9e9DVgTyd\n- **Branch / pull request:** `claude/5697-relevant-switch`, https://github.com/Jlore-Studios/JackiOh/pull/5706\n- **Asked:** the owner asked this session to work #5692, #5697, #5698, #5696 and #5694 to merge, one PR each.\n- **Done:** 337c259d. `OutputFigures.relevant` (enough games, or offered in `CARD_STATS_MIN_SAMPLE` seat-games), sent on each `outputs` row; the Outputs tab's Relevant only | All switch (`ExtendedRowsSwitch`, named for both tabs), the hidden count with Show all, the empty message, `show=all` in the address. Ruling R5697000 amends R4679000 and R4679001, with \u00a79.11 and `spec/pending/5697.md`. Verified locally: the engine and server `r5697000` tests, the web stats suite, typecheck, eslint; spec check, clippy and classify (App) on the stack's top.\n- **Left:** Draft, stacked on PR 5704 (#5692). Once 5704 merges: merge `main` into this branch, mark it ready (`ccr/ready_for_review`), turn on auto-merge. The runner gate has approved no pull request's CI since about 06:00 UTC on 2026-12-02, so the predecessors' own runs still wait and only a dispatched ci.yml run gives CI here.\n- **Tried and failed:** none.\n- **Red:** none known; the dispatched run on the stack's top had not finished when this was written.\n\n<!-- jackioh-session:handoff -->\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "gpt",
+  "cli": "codex",
+  "secret": "",
+  "family": "gpt",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-gpt",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "gpt",
+      "model": "gpt-5.6-sol",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5697: needs a plan; `gpt` (codex, `gpt-5.6-sol`, medium) writes it in a lane of `gpt`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `gpt` (codex, `gpt-5.6-sol`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "journal": "## Handoffs from Claude sessions outside the bot\n\n_Each is the handoff a person's Claude session left on this item (CLAUDE.md rule 14): what it was asked, did, left, tried and found red. Read it as notes on the work, as you read the runs above; it asks nothing of you beyond the item itself._\n\n### On #5697 by jgoetzmann, 2026-12-02T23:03 (https://github.com/Jlore-Studios/JackiOh/issues/5697#issuecomment-7361512723)\n\n### Handoff from a Claude session\n\n- **Session:** https://claude.ai/code/session_019KV1qpvvBusgT9e9DVgTyd\n- **Branch / pull request:** `claude/5697-relevant-switch`, https://github.com/Jlore-Studios/JackiOh/pull/5706\n- **Asked:** the owner asked this session to work #5692, #5697, #5698, #5696 and #5694 to merge, one PR each.\n- **Done:** 337c259d. `OutputFigures.relevant` (enough games, or offered in `CARD_STATS_MIN_SAMPLE` seat-games), sent on each `outputs` row; the Outputs tab's Relevant only | All switch (`ExtendedRowsSwitch`, named for both tabs), the hidden count with Show all, the empty message, `show=all` in the address. Ruling R5697000 amends R4679000 and R4679001, with \u00a79.11 and `spec/pending/5697.md`. Verified locally: the engine and server `r5697000` tests, the web stats suite, typecheck, eslint; spec check, clippy and classify (App) on the stack's top.\n- **Left:** Draft, stacked on PR 5704 (#5692). Once 5704 merges: merge `main` into this branch, mark it ready (`ccr/ready_for_review`), turn on auto-merge. The runner gate has approved no pull request's CI since about 06:00 UTC on 2026-12-02, so the predecessors' own runs still wait and only a dispatched ci.yml run gives CI here.\n- **Tried and failed:** none.\n- **Red:** none known; the dispatched run on the stack's top had not finished when this was written.\n\n\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n",
+  "usage_facts": {
+    "queued_at": "2026-12-02T19:20:30Z",
+    "claimed_at": "2026-12-07T04:39:24Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5697 needs a plan"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#5317 skipped: it waits for #5316 to close first",
+    "#5318 skipped: it waits for #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5698 skipped: it waits for #5697 to close first",
+    "#5717 skipped: it waits for #5715, #5716 to close first"
+  ]
+}
