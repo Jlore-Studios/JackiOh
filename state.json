@@ -8024,11 +8024,6 @@
       "owner": "claude-3",
       "owner_since": "2026-12-07T00:28:25Z",
       "owner_why": "it plans it",
-      "paused": {
-        "at": "2026-12-07T05:16:20Z",
-        "interrupt": "usage",
-        "provider": "claude-3"
-      },
       "pending_request": false,
       "planned_at": "2026-12-07T02:22:44Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
