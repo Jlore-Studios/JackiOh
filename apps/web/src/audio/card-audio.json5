@@ -4339,7 +4339,7 @@
     "stinkyscapeplus-061": { // Jayaad
       play: { voice: "storyteller", effect: "summonRelease" },
       attack: { voice: "storyteller" },
-      death: { voice: "storyteller" },
+      death: { voice: "storyteller", effect: "crumble" },
       hurt: { effect: "physicalTail" },
       hit: { effect: "heavySwing" },
     },
