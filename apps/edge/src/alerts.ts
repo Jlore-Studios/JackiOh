@@ -12,7 +12,7 @@ import type { ServerSettings } from "./routing.ts";
 /** `alerts.rs`' `alert.event`. */
 export const UNREACHABLE_EVENT = "server.unreachable";
 
-/** Restates crates/server/src/config.rs's `BUG_REPORT_REPO_DEFAULT` (the Worker cannot import it), as do the five below. */
+/** Restates crates/server/src/config.rs's `BUG_REPORT_REPO_DEFAULT` (the Worker cannot import it); the six below restate its same-named constants, and alerts.test.ts holds all seven equal. */
 export const ALERT_REPO = "Jlore-Studios/JackiOh";
 
 /** `BUG_REPORT_API_URL`. */
