@@ -109,7 +109,13 @@ fn defs() -> Vec<CardDef> {
         ),
         card(5865204, THIN, "Unit", (0, THIN_HEALTH), keywords(0, json!([]))),
         card(5865205, WALL, "Unit", (0, WALL_HEALTH), keywords(0, json!([]))),
-        card(5865206, HALF, "Field Spell", (0, 0), keywords(HALF_CRIT, json!([]))),
+        card(
+            5865206,
+            HALF,
+            "Field Spell",
+            (0, 0),
+            keywords(HALF_CRIT, json!([])),
+        ),
         card(
             5865207,
             HALF_LUCKY,
@@ -117,7 +123,13 @@ fn defs() -> Vec<CardDef> {
             (0, 0),
             keywords(HALF_CRIT, json!([{ "kind": "Lucky", "n": LUCKY }])),
         ),
-        card(5865208, QUARTER, "Field Spell", (0, 0), keywords(QUARTER_CRIT, json!([]))),
+        card(
+            5865208,
+            QUARTER,
+            "Field Spell",
+            (0, 0),
+            keywords(QUARTER_CRIT, json!([])),
+        ),
         card(5865209, NONE, "Field Spell", (0, 0), keywords(0, json!([]))),
     ]
 }
