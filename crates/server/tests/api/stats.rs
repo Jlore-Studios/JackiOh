@@ -5368,7 +5368,7 @@ mod r4679000_outputs {
             2,
             5,
         ));
-        // Made without an offer in 5 games: a stray, like Drone Assembler mk4's Scandalous Top Hat.
+        // A stray: unoffered in 5 games, like mk4's Top Hat.
         records.extend(games(
             "c",
             BLUEPRINTS,
@@ -6528,8 +6528,7 @@ mod r5364000_stored_answers {
     }
 }
 
-// R5694000, R5694001: the Cards tab's cost X, and each row's traits, its stats panel's sections read as the
-// drill-down reads them.
+// R5694000, R5694001: cost X and each row's traits, read as the drill-down does.
 mod r5694000_traits {
     use super::*;
 
@@ -6544,8 +6543,7 @@ mod r5694000_traits {
         def["cost"] == json!("X")
     }
 
-    /// `count` live Best of 1 games of p1 playing `card` on its normal face, with `variant` as its recorded play
-    /// and its seat making `used`, p1 winning the first half.
+    /// `count` Bo1 games: p1 plays `card` as `variant` (normal face), its seat makes `used`; p1 wins the first half.
     fn games(tag: &str, card: &'static str, variant: Value, used: Value, count: usize) -> Vec<Value> {
         (0..count)
             .map(|i| {
@@ -6598,7 +6596,7 @@ mod r5694000_traits {
         let (status, _, x_cards) = get_public(&app, "/api/stats/cards?cost=x").await;
         assert_eq!(status, 200);
         assert_eq!(ids_of(&x_cards), x_ids);
-        // Each says so, which the badge reads as X.
+        // The badge reads it as X.
         for id in &x_ids {
             assert!(traits_of(&x_cards, id).contains(&"xCost".to_string()), "{id}");
         }
@@ -6637,7 +6635,7 @@ mod r5694000_traits {
             made(&building, BLUEPRINTS),
             25,
         ));
-        // Made without an offer in 5 games: a stray, like Drone Assembler mk4's Scandalous Top Hat.
+        // A stray: unoffered in 5 games, like mk4's Top Hat.
         records.extend(games("stray", STRAY, Value::Null, made(&building, STRAY), 5));
         records.extend(games("plain", PLAIN, Value::Null, json!([]), 25));
         insert_records(&app, records).await;
@@ -6661,12 +6659,12 @@ mod r5694000_traits {
             }
         }
 
-        // What each card shows on every face together.
+        // Each card's traits on every face.
         let (_, _, data) = get_public(&app, "/api/stats/cards?mode=bo1").await;
         assert!(section(&traits_of(&data, FLOOD), "choices"));
         assert!(section(&traits_of(&data, CHAOS), "outcomes"));
         assert!(section(&traits_of(&data, BLUEPRINTS), "outputs"));
-        // The stray's row is sent, but it is not relevant, so the card has no Outputs.
+        // The stray's row is sent but not relevant: no Outputs.
         let (_, _, stray) = get_public(&app, &format!("/api/stats/cards/{STRAY}?mode=bo1")).await;
         assert!(!stray["outputs"].as_array().expect("outputs").is_empty());
         assert!(!section(&traits_of(&data, STRAY), "outputs"));

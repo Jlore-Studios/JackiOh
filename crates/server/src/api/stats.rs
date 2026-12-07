@@ -131,7 +131,7 @@ pub struct PublicCardStat {
     pub play_rate: f64,
     pub has_enough_games: bool,
     pub window: PublicCardWindow,
-    /// R5694001: the Traits filter's traits the card holds at the page's patch and face (`card_trait_list`).
+    /// R5694001: its Traits at the page's patch and face.
     pub traits: Vec<CardTrait>,
 }
 
@@ -157,7 +157,7 @@ pub struct PublicCreatedStat {
     pub tier: Option<CardTier>,
     pub has_enough_games: bool,
     pub window: PublicCardWindow,
-    /// R5694001: the Traits filter's traits, as a deck card's.
+    /// R5694001: its Traits, as a deck card's.
     pub traits: Vec<CardTrait>,
 }
 
@@ -198,8 +198,8 @@ impl PublicCreatedStat {
     }
 }
 
-/// R5694001: the Traits filter's traits: the definition's, then each section its drill-down at `face` shows
-/// (Outputs a relevant row, R5697000), by the floor alone, never an estimate.
+/// R5694001: the definition's traits, then each section the drill-down at `face` shows (Outputs: a
+/// relevant row, R5697000), by the floor alone.
 fn card_trait_list(
     defs: &CardDefs,
     report: &WindowedReport,
@@ -1125,7 +1125,7 @@ fn reader_bytes_ok(body: Bytes, reader: Reader) -> Response {
     response
 }
 
-/// 0 for X, as it sorts; the cost filter and badge read X apart (R5694000, `is_x_cost_card`).
+/// 0 for X; the filter and badge read X apart (R5694000, `is_x_cost_card`).
 fn numeric_cost(def: &CardDef) -> i32 {
     match def.cost {
         CardCost::Fixed(cost) => cost,
@@ -2861,14 +2861,14 @@ struct CardsQuery {
     card: Option<String>,
 }
 
-/// R5694000: what `?cost=` asks: a printed number (a cost at the curve's top and up from there), or an X cost.
+/// R5694000: `?cost=`: a printed number (the top one and up) or X.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum CostFilter {
     Number(f64),
     X,
 }
 
-/// R5694000: `?cost=`'s value for an X cost.
+/// R5694000: `?cost=x`.
 const COST_X: &str = "x";
 
 impl CardsQuery {
@@ -2938,7 +2938,7 @@ impl CardsQuery {
         let cost = numeric_cost(def);
         match self.cost {
             None => {}
-            // R5694000: X is a cost of its own, apart from 0.
+            // R5694000: X is not 0.
             Some(CostFilter::X) => return is_x_cost_card(def),
             Some(CostFilter::Number(_)) if is_x_cost_card(def) => return false,
             Some(CostFilter::Number(parsed_cost)) => {
@@ -2983,7 +2983,7 @@ fn cards_body(
     let cleared = report.patch.cleared();
     let source = PublicStatsSource::of(report.patch.source);
     let shown = |id: &str, def: &CardDef| query.shows(id, def);
-    // R5694001: the floor the Traits filter's sections are read at.
+    // R5694001: the Traits filter's floor.
     let floor = sections_floor();
 
     // R3022000, R4082000: the fields every card's adjusted rate is read against, whatever the filters;
