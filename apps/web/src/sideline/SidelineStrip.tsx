@@ -4,7 +4,7 @@
 // it from the gate); a player's appears once a watcher's emote has. Mute silences the other watchers
 // for the session. Cosmetic: it never reaches the game, and decides nothing (CLAUDE.md rule 7).
 
-import { useCallback, useEffect, useState, type ReactElement } from "react";
+import { useCallback, useState, type ReactElement } from "react";
 
 import { EMOJI_LABEL, EmojiArt } from "../emotes/EmojiArt.tsx";
 import { EmoteMenu } from "../emotes/ui.tsx";
@@ -24,9 +24,7 @@ export function SidelineStrip({ sideline }: { sideline: GameSideline }): ReactEl
   const { shows, hand, gate, send, mute, muted, heard } = sideline;
   // A hand withdrawn (the watch socket dropped) closes the menu, so a reopened socket does not reopen it.
   const offered = hand.length > 0;
-  useEffect(() => {
-    if (!offered) setOpen(false);
-  }, [offered]);
+  if (!offered && open) setOpen(false);
   if (!offered && !heard) return null;
 
   return (

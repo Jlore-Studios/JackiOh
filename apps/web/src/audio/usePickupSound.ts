@@ -5,7 +5,7 @@
 // viewer's own units in the view the board shows (R203). It never throws. It plays through the board's
 // scope (R5633000), so it cuts when the board leaves; a silent board (R2095000) has none and plays nothing.
 
-import { useCallback, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 
 import type { PlayerView } from "@jackioh/shared";
 
@@ -13,7 +13,9 @@ import type { AudioScope } from "./types.ts";
 
 export function usePickupSound(view: PlayerView, scope: AudioScope | null): (attackerId: string) => void {
   const viewRef = useRef(view);
-  viewRef.current = view;
+  useLayoutEffect(() => {
+    viewRef.current = view;
+  }, [view]);
   return useCallback(
     (attackerId: string) => {
       if (scope === null) return;

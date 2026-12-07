@@ -4,7 +4,7 @@
 // R3838002: a tooltip whose face prints less than its whole text, or any below an `AlwaysFullText` (R3838001, the
 // Almanac), has the card's whole text beside its face (Extended.tsx), so a full-art card's words can be read.
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import type { CardDef } from "@jackioh/shared";
@@ -63,20 +63,20 @@ export function CardRef({ def, radiant, children }: CardRefProps): ReactElement 
   const press = useRef<Press | null>(null);
   const [anchor, setAnchor] = useState<Rect | null>(null);
 
-  const clearTimer = (): void => {
+  const clearTimer = useCallback((): void => {
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = null;
-  };
+  }, []);
   const open = (): void => {
     const element = ref.current;
     if (element !== null && element.isConnected) setAnchor(rectOf(element));
   };
-  const close = (): void => {
+  const close = useCallback((): void => {
     clearTimer();
     setAnchor(null);
-  };
+  }, [clearTimer]);
 
-  useEffect(() => clearTimer, []);
+  useEffect(() => clearTimer, [clearTimer]);
 
   // Scroll moves an open tooltip: focusing a reference may scroll its dialog without closing it.
   const isOpen = anchor !== null;
@@ -105,7 +105,7 @@ export function CardRef({ def, radiant, children }: CardRefProps): ReactElement 
       window.removeEventListener("scroll", onMove, true);
       window.removeEventListener("resize", onMove);
     };
-  }, [isOpen]);
+  }, [isOpen, close]);
 
   const common = {
     ref,
