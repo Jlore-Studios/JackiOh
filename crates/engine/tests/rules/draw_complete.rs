@@ -6,7 +6,7 @@ use jackioh_engine::draw::draw;
 use jackioh_engine::effects::damage;
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{both, new_game, place, slot};
+use crate::rules::fixtures::harness::{both, new_game, put_at, slot};
 
 fn def(name: &str, type_: &str, index: i32) -> CardDef {
     json_as(json!({
@@ -157,7 +157,7 @@ mod r58_a_draw_that_casts_is_complete_once_its_cast_has_resolved {
     #[test]
     fn r58_a_trap_answering_a_cast_on_draw_draw_fires_after_the_cast_resolves_not_inside_it() {
         let mut state = game("r58-complete");
-        let trap = place(&mut state, &tax_trap().id, slot(PlayerId::P2, Row::Backrow, 1));
+        let trap = put_at(&mut state, &tax_trap().id, slot(PlayerId::P2, Row::Backrow, 1));
         let card = on_top(&mut state, &bolt().id);
 
         let events = draw_and_settle(&mut state);
@@ -174,7 +174,7 @@ mod r58_a_draw_that_casts_is_complete_once_its_cast_has_resolved {
     #[test]
     fn r58_an_ordinary_trigger_on_the_draw_waits_for_the_cast_too() {
         let mut state = game("r58-trigger");
-        place(&mut state, &watcher().id, slot(PlayerId::P2, Row::Backrow, 1));
+        put_at(&mut state, &watcher().id, slot(PlayerId::P2, Row::Backrow, 1));
         let card = on_top(&mut state, &bolt().id);
 
         let events = draw_and_settle(&mut state);
@@ -199,7 +199,7 @@ mod r58_a_draw_that_casts_is_complete_once_its_cast_has_resolved {
     #[test]
     fn r58_a_plain_draw_is_answered_at_once_as_before() {
         let mut state = game("r58-plain");
-        let trap = place(&mut state, &tax_trap().id, slot(PlayerId::P2, Row::Backrow, 1));
+        let trap = put_at(&mut state, &tax_trap().id, slot(PlayerId::P2, Row::Backrow, 1));
         on_top(&mut state, "fx-1");
         let events = draw_and_settle(&mut state);
         assert!(events.iter().any(fired_of(&trap.id)));
@@ -209,7 +209,7 @@ mod r58_a_draw_that_casts_is_complete_once_its_cast_has_resolved {
     #[test]
     fn r58_a_cast_that_asks_keeps_its_draw_held_across_the_answer_json_round_trip_included() {
         let mut state = game("r58-pause");
-        let trap = place(&mut state, &tax_trap().id, slot(PlayerId::P2, Row::Backrow, 1));
+        let trap = put_at(&mut state, &tax_trap().id, slot(PlayerId::P2, Row::Backrow, 1));
         let card = on_top(&mut state, &aimed().id);
 
         let events = draw_and_settle(&mut state);

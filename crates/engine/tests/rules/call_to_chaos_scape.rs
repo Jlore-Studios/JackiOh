@@ -18,7 +18,7 @@ use jackioh_engine::wire::PlayerId::P1;
 use crate::rules::fixtures::call_to_chaos_stinkyscape::{
     CORVETTE, INTERCEPTOR, MELTDOWN, PIECES, PROPAGATION, SHIELD, WEAPONS, stinkyscape_game as game,
 };
-use crate::rules::fixtures::harness::{place, slot};
+use crate::rules::fixtures::harness::{put_at, slot};
 
 /// Run `effect` as p1's from a resolving fixture card, then the check.
 fn run(state: &mut GameState, effect: Effect) -> Vec<GameEvent> {
@@ -112,7 +112,7 @@ fn r1842000_the_battleship_entry_summons_its_three_layers_as_one_pile_the_shield
 #[test]
 fn r5700059_the_interceptors_entry_tops_every_backrow_zone_too_before_5700_only_the_unit_zones() {
     let mut state = game("scape-interceptors-backrow");
-    place(&mut state, INTERCEPTOR, slot(P1, Row::Backrow, 2));
+    put_at(&mut state, INTERCEPTOR, slot(P1, Row::Backrow, 2));
     run(&mut state, scape_interceptors());
     assert_eq!(
         backrow_tops(&state),
@@ -131,7 +131,7 @@ fn r5700059_the_interceptors_entry_tops_every_backrow_zone_too_before_5700_only_
 #[test]
 fn r1882007_the_interceptors_entry_tops_every_unit_zone_a_unit_standing_in_one_included() {
     let mut state = game("scape-interceptors");
-    place(&mut state, CORVETTE, slot(P1, Row::Units, 2));
+    put_at(&mut state, CORVETTE, slot(P1, Row::Units, 2));
     run(&mut state, scape_interceptors());
     let piles = piles(&state);
     assert_eq!(piles.len(), UNIT_ZONES as usize);

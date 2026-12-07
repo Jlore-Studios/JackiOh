@@ -7,7 +7,7 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::damage_combat::{
     blood_moon, gambit, grunt, playing, recorder, replays_to, vital_kill,
 };
-use crate::rules::fixtures::harness::{Bench, events_of_type, in_hand, place, slot};
+use crate::rules::fixtures::harness::{Bench, events_of_type, in_hand, put_at, slot};
 
 /// The effects applied with `self_id`'s card, as it stands, as `self`.
 fn apply(bench: &mut Bench, state: &mut GameState, effects: &[Effect], self_id: Option<&str>) {
@@ -31,8 +31,8 @@ mod e7_set_health {
     #[test]
     fn sets_either_hero_s_health_up_or_down_with_no_pipeline_no_damage_no_heal_no_replacement() {
         let mut state = playing("dc-set-health");
-        let self_ = place(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 1));
-        place(&mut state, &gambit.id, slot(PlayerId::P1, Row::Backrow, 1));
+        let self_ = put_at(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 1));
+        put_at(&mut state, &gambit.id, slot(PlayerId::P1, Row::Backrow, 1));
         state.players[PlayerId::P1].hero.armor = 5;
         state.players[PlayerId::P2].hero.health = 40;
         let mut sink = Bench::new(&state);
@@ -73,7 +73,7 @@ mod e7_set_health {
     #[test]
     fn a_target_that_is_not_a_hero_fizzles() {
         let mut state = playing("dc-set-health-unit");
-        let self_ = place(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 1));
+        let self_ = put_at(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 1));
         let mut sink = Bench::new(&state);
         apply(
             &mut sink,
@@ -137,7 +137,7 @@ mod e8_convert_healing {
     #[test]
     fn under_the_this_turn_modifier_heals_on_its_controller_s_enemies_become_pierce_damage_from_the_card() {
         let mut state = playing("dc-convert");
-        let moon = place(&mut state, &blood_moon.id, slot(PlayerId::P2, Row::Backrow, 2));
+        let moon = put_at(&mut state, &blood_moon.id, slot(PlayerId::P2, Row::Backrow, 2));
         find_instance_mut(&mut state, &moon.id)
             .expect("the card is in the state")
             .face_up = Some(true);
@@ -161,7 +161,7 @@ mod e8_convert_healing {
         heal_hero(&mut sink.sink(&mut state), PlayerId::P1, 7);
         assert_eq!(state.players[PlayerId::P1].hero.health, 23);
         // An enemy unit: a heal of 3 on it deals 3.
-        let body = place(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 1));
+        let body = put_at(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 1));
         apply(
             &mut sink,
             &mut state,
@@ -201,10 +201,10 @@ mod e8_convert_healing {
     #[test]
     fn a_converted_heal_is_a_new_damage_instance_divine_shield_and_the_lethal_window_meet_it() {
         let mut state = playing("dc-convert-lethal");
-        let moon = place(&mut state, &blood_moon.id, slot(PlayerId::P2, Row::Backrow, 2));
+        let moon = put_at(&mut state, &blood_moon.id, slot(PlayerId::P2, Row::Backrow, 2));
         let mut sink = Bench::new(&state);
         convert_heals(&mut sink, &mut state, &moon);
-        place(&mut state, &gambit.id, slot(PlayerId::P1, Row::Backrow, 1));
+        put_at(&mut state, &gambit.id, slot(PlayerId::P1, Row::Backrow, 1));
         state.players[PlayerId::P1].hero.health = 3;
         heal_hero(&mut sink.sink(&mut state), PlayerId::P1, 5);
         // p1's Final Gambit sent the 5 to p2's hero.

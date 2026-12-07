@@ -13,7 +13,7 @@ use crate::rules::fixtures::damage_combat::{
     answer, grunt, kamikaze, notes, pawn, playing, recorder, replays_to, round_trip, shifter, striker,
     striker_asker, wall,
 };
-use crate::rules::fixtures::harness::{by, input, place, sink_for, slot};
+use crate::rules::fixtures::harness::{by, input, put_at, sink_for, slot};
 
 mod script_when_attacks {
     use super::*;
@@ -21,7 +21,7 @@ mod script_when_attacks {
     #[test]
     fn r2285000_a_declared_attack_runs_the_hook_before_any_damage() {
         let mut state = playing("dc-when-declared");
-        let attacker = place(&mut state, &striker.id, slot(P1, Row::Units, 1));
+        let attacker = put_at(&mut state, &striker.id, slot(P1, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": attacker.id, "targetId": "hero-p2", "playerId": "p1"
@@ -35,7 +35,7 @@ mod script_when_attacks {
     #[test]
     fn r2285000_r53_a_forced_attack_runs_it_too_flagged_forced() {
         let mut state = playing("dc-when-forced");
-        place(&mut state, &striker.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &striker.id, slot(P1, Row::Units, 1));
         let mut sink = sink_for(&mut state);
         apply_effects(
             &[forced_attacks_on(json_as(
@@ -50,8 +50,8 @@ mod script_when_attacks {
     #[test]
     fn r2285000_r44_an_attack_called_off_in_its_trap_window_runs_no_hook() {
         let mut state = playing("dc-when-cancelled");
-        let attacker = place(&mut state, &striker.id, slot(P1, Row::Units, 1));
-        place(&mut state, &pawn.id, slot(P2, Row::Backrow, 1));
+        let attacker = put_at(&mut state, &striker.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &pawn.id, slot(P2, Row::Backrow, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": attacker.id, "targetId": "hero-p2", "playerId": "p1"
@@ -63,8 +63,8 @@ mod script_when_attacks {
     #[test]
     fn r2285000_defending_runs_nothing_the_hook_is_the_attackers_alone() {
         let mut state = playing("dc-when-defends");
-        let attacker = place(&mut state, &grunt.id, slot(P1, Row::Units, 1));
-        let defender = place(&mut state, &striker.id, slot(P2, Row::Units, 1));
+        let attacker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+        let defender = put_at(&mut state, &striker.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": attacker.id, "targetId": defender.id, "playerId": "p1"
@@ -75,8 +75,8 @@ mod script_when_attacks {
     #[test]
     fn r2285000_r220_an_attacker_its_own_hook_destroyed_does_not_fight() {
         let mut state = playing("dc-when-gone");
-        let attacker = place(&mut state, &kamikaze.id, slot(P1, Row::Units, 1));
-        let target = place(&mut state, &grunt.id, slot(P2, Row::Units, 1));
+        let attacker = put_at(&mut state, &kamikaze.id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": attacker.id, "targetId": target.id, "playerId": "p1"
@@ -98,7 +98,7 @@ mod script_when_attacks {
     fn r2285000_r113_a_question_inside_the_hook_pauses_the_attack_and_the_rest_and_the_combat_survive_a_round_trip()
      {
         let mut state = playing("dc-when-pause");
-        let attacker = place(&mut state, &striker_asker.id, slot(P1, Row::Units, 1));
+        let attacker = put_at(&mut state, &striker_asker.id, slot(P1, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": attacker.id, "targetId": "hero-p2", "playerId": "p1"
@@ -127,8 +127,8 @@ mod script_when_attacks {
     #[test]
     fn r2285002_a_target_the_hook_transforms_is_fought_as_the_unit_that_took_its_place() {
         let mut state = playing("dc-when-transform");
-        let attacker = place(&mut state, &shifter.id, slot(P1, Row::Units, 1));
-        let target = place(&mut state, &grunt.id, slot(P2, Row::Units, 1));
+        let attacker = put_at(&mut state, &shifter.id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": attacker.id, "targetId": target.id, "playerId": "p1"

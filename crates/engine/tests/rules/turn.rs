@@ -7,7 +7,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::harness::{
-    act, act_result, both, events_of_type, ids, in_hand, new_game, next_nonce, place, round_trip,
+    act, act_result, both, events_of_type, ids, in_hand, new_game, next_nonce, put_at, round_trip,
     set_library, sink_for, slot,
 };
 use crate::rules::fixtures::scripts::{gravedigger, hinder, mana_well, shredder, x_bolt};
@@ -84,7 +84,7 @@ mod turn_loop_and_mana_m1_t6 {
     #[test]
     fn mana_well_adds_temporary_mana_above_the_refresh_6() {
         let mut state = playing("mana-well", None);
-        place(&mut state, &mana_well().id, slot(PlayerId::P1, Row::Backrow, 1));
+        put_at(&mut state, &mana_well().id, slot(PlayerId::P1, Row::Backrow, 1));
         state = end_turns(&state, 6);
         assert_eq!(state.players.p1.mana.max, 4);
         assert_eq!(state.players.p1.mana.current, 5);
@@ -138,7 +138,7 @@ mod turn_loop_and_mana_m1_t6 {
     #[test]
     fn fires_start_of_turn_triggers_before_the_draw_37_gravedigger() {
         let mut state = playing("gravedigger", None);
-        place(&mut state, &gravedigger().id, slot(PlayerId::P1, Row::Units, 1));
+        put_at(&mut state, &gravedigger().id, slot(PlayerId::P1, Row::Units, 1));
         let buried = new_instance(
             &mut state,
             "fx-9",
@@ -225,7 +225,7 @@ mod turn_loop_and_mana_m1_t6 {
     #[test]
     fn r62_runs_a_turn_in_order_refresh_start_triggers_draw_then_end_of_turn() {
         let mut state = playing("r62", None);
-        place(&mut state, &gravedigger().id, slot(PlayerId::P1, Row::Units, 1));
+        put_at(&mut state, &gravedigger().id, slot(PlayerId::P1, Row::Units, 1));
         let buried = new_instance(
             &mut state,
             "fx-9",
@@ -282,7 +282,7 @@ mod turn_loop_and_mana_m1_t6 {
     #[test]
     fn fires_a_start_of_turn_trigger_on_its_controllers_turn_only_6_2() {
         let mut state = playing("own-turn-only", None);
-        place(&mut state, &gravedigger().id, slot(PlayerId::P1, Row::Units, 1));
+        put_at(&mut state, &gravedigger().id, slot(PlayerId::P1, Row::Units, 1));
         let buried = new_instance(
             &mut state,
             "fx-9",
@@ -301,8 +301,8 @@ mod turn_loop_and_mana_m1_t6 {
     #[test]
     fn r68_resolves_two_end_of_turn_triggers_on_one_side_in_lane_order() {
         let mut state = playing("r68", None);
-        let first = place(&mut state, &shredder().id, slot(PlayerId::P1, Row::Units, 1));
-        let second = place(&mut state, &shredder().id, slot(PlayerId::P1, Row::Units, 3));
+        let first = put_at(&mut state, &shredder().id, slot(PlayerId::P1, Row::Units, 1));
+        let second = put_at(&mut state, &shredder().id, slot(PlayerId::P1, Row::Units, 3));
 
         let nonce = next_nonce();
         let result = reduce(
@@ -370,7 +370,7 @@ mod turn_loop_and_mana_m1_t6 {
     #[test]
     fn resets_exertion_at_the_controllers_next_turn_4_1() {
         let mut state = playing("exertion", None);
-        let unit = place(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1));
+        let unit = put_at(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1));
         state = act(
             &state,
             json!({ "type": "switchPosition", "instanceId": unit.id, "playerId": "p1" }),
@@ -591,7 +591,7 @@ fn turn_game(seed: &str) -> GameState {
         &state,
         json!({ "type": "mulligan", "keep": keep, "playerId": "p2" }),
     );
-    place(
+    put_at(
         &mut state,
         &log_card().id,
         slot(PlayerId::P1, Row::Backrow, NOTE_LANE),
@@ -652,7 +652,7 @@ mod r62_r113_r117_r126_r127_delayed_continuations_and_the_end_of_turn_2_2_10_6 {
     #[test]
     fn r126_re_enters_a_delayed_continuation_that_lives_in_the_resume_step_table_not_only_a_delayed_hook() {
         let mut state = turn_game("r126-step-table");
-        let scheduler = place(&mut state, &table_card().id, slot(PlayerId::P1, Row::Backrow, 1));
+        let scheduler = put_at(&mut state, &table_card().id, slot(PlayerId::P1, Row::Backrow, 1));
         // `hook` is the step table, `step` picks the entry.
         delay_at_end_of_p1(
             &mut state,
@@ -705,8 +705,8 @@ mod r62_r113_r117_r126_r127_delayed_continuations_and_the_end_of_turn_2_2_10_6 {
     fn r113_r122_parks_the_rest_of_the_end_of_turn_when_a_delayed_effect_prompts_and_r122s_answer_finishes_it()
      {
         let mut state = turn_game("r113-end-of-turn-remainder");
-        let asking = place(&mut state, &ask_card().id, slot(PlayerId::P1, Row::Backrow, 1));
-        let scheduler = place(&mut state, &table_card().id, slot(PlayerId::P1, Row::Backrow, 2));
+        let asking = put_at(&mut state, &ask_card().id, slot(PlayerId::P1, Row::Backrow, 1));
+        let scheduler = put_at(&mut state, &table_card().id, slot(PlayerId::P1, Row::Backrow, 2));
         delay_at_end_of_p1(
             &mut state,
             resume(&ask_card().id, "delayed", "", Some(&asking.id), json!({})),
@@ -765,17 +765,17 @@ mod r62_r113_r117_r126_r127_delayed_continuations_and_the_end_of_turn_2_2_10_6 {
     #[test]
     fn r62_finishes_the_end_of_turn_triggers_before_the_turn_ended_event_when_one_of_them_prompts() {
         let mut state = turn_game("r62-trigger-pause");
-        place(
+        put_at(
             &mut state,
             &ask_hook_card().id,
             slot(PlayerId::P1, Row::Backrow, 1),
         );
-        place(
+        put_at(
             &mut state,
             &second_hook_card().id,
             slot(PlayerId::P1, Row::Backrow, 2),
         );
-        let scheduler = place(&mut state, &table_card().id, slot(PlayerId::P1, Row::Backrow, 3));
+        let scheduler = put_at(&mut state, &table_card().id, slot(PlayerId::P1, Row::Backrow, 3));
         delay_at_end_of_p1(
             &mut state,
             resume(

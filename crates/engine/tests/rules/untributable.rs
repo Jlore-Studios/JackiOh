@@ -7,7 +7,7 @@ use jackioh_engine::subsystems::activate::why_cannot_activate_ability;
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::credit::{body, playing, safe, safe_field, tribute_one};
-use crate::rules::fixtures::harness::{act, in_hand, live, place, sink_for, slot};
+use crate::rules::fixtures::harness::{act, in_hand, live, put_at, sink_for, slot};
 
 mod r1220_untributable {
     use super::*;
@@ -15,8 +15,8 @@ mod r1220_untributable {
     #[test]
     fn r1220_a_play_tribute_never_offers_or_takes_it() {
         let mut state = playing("untributable-play");
-        let keeper = place(&mut state, &body().id, slot(PlayerId::P1, Row::Units, 1));
-        let safe = place(&mut state, &safe().id, slot(PlayerId::P1, Row::Units, 2));
+        let keeper = put_at(&mut state, &body().id, slot(PlayerId::P1, Row::Units, 1));
+        let safe = put_at(&mut state, &safe().id, slot(PlayerId::P1, Row::Units, 2));
         let dealt = in_hand(&mut state, &tribute_one().id, PlayerId::P1, 1);
         let card = live(&state, only(&dealt));
 
@@ -65,8 +65,8 @@ mod r1220_untributable {
     #[test]
     fn r1220_a_sacrifice_of_it_does_nothing() {
         let mut state = playing("untributable-sacrifice");
-        let safe = place(&mut state, &safe().id, slot(PlayerId::P1, Row::Units, 1));
-        let other = place(&mut state, &body().id, slot(PlayerId::P1, Row::Units, 2));
+        let safe = put_at(&mut state, &safe().id, slot(PlayerId::P1, Row::Units, 1));
+        let other = put_at(&mut state, &body().id, slot(PlayerId::P1, Row::Units, 2));
 
         // A Sacrifice of the Untributable card alone does nothing.
         let target = live(&state, &safe);
@@ -93,7 +93,7 @@ mod r1220_untributable {
     #[test]
     fn r1220_its_tribute_when_never_fires() {
         let mut state = playing("untributable-when");
-        let safe = place(&mut state, &safe_field().id, slot(PlayerId::P1, Row::Backrow, 1));
+        let safe = put_at(&mut state, &safe_field().id, slot(PlayerId::P1, Row::Backrow, 1));
         // Its `tributeWhen` always holds; the state check still leaves it standing.
         {
             let mut sink = sink_for(&mut state);
@@ -106,7 +106,7 @@ mod r1220_untributable {
     #[test]
     fn r1220_tribute_this_is_unusable() {
         let mut state = playing("untributable-self");
-        let safe = place(&mut state, &safe().id, slot(PlayerId::P1, Row::Units, 1));
+        let safe = put_at(&mut state, &safe().id, slot(PlayerId::P1, Row::Units, 1));
         let refusal = why_cannot_activate_ability(&state, PlayerId::P1, &safe.id, Some("tribute"))
             .err()
             .map(|error| error.message);
@@ -121,7 +121,7 @@ mod r1220_untributable {
         assert!(TUNE_HARMFUL_KEYWORDS.contains(&KeywordKind::Untributable));
 
         let mut state = playing("untributable-tune");
-        let safe = place(&mut state, &safe().id, slot(PlayerId::P1, Row::Units, 1));
+        let safe = put_at(&mut state, &safe().id, slot(PlayerId::P1, Row::Units, 1));
         // R5236011: the keyword row may now add Fragile to a Unit; it never takes Untributable off.
         let offers = menu_offers(&state, &live(&state, &safe), TuneDirection::Degrade, false);
         assert!(

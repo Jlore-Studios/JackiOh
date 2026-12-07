@@ -7,7 +7,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::{big_body, indestructible, plain, shielded};
 use crate::rules::fixtures::combat_judge::{banisher, banisher_cleave, combat_judge_game};
-use crate::rules::fixtures::harness::{live, place, run_on_sink as run, slot};
+use crate::rules::fixtures::harness::{live, put_at, run_on_sink as run, slot};
 
 /// Turn 4, P1's main, combat-judge fixtures registered.
 fn board(seed: &str) -> GameState {
@@ -53,8 +53,8 @@ fn pile_of(state: &GameState, player: PlayerId, pile: &str) -> Vec<String> {
 fn r1124_exiled_before_deaths_no_death_reborn_destroyed() {
     // A 2/2 Banisher into a 3/3: exiled, though the strike back killed the Banisher.
     let mut state = board("r1124-exiled");
-    let attacker = place(&mut state, &banisher.id, slot(P1, Row::Units, 1));
-    let defender = place(&mut state, &plain.id, slot(P2, Row::Units, 1));
+    let attacker = put_at(&mut state, &banisher.id, slot(P1, Row::Units, 1));
+    let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
     let (_, events) = run(&mut state, |sink| {
         declare(sink, &attacker.id, on_unit(sink.state, &defender.id))
     });
@@ -68,8 +68,8 @@ fn r1124_exiled_before_deaths_no_death_reborn_destroyed() {
 fn r1124_shield_indestructible_zero_stop_it() {
     // Divine Shield stops the hit: no mark or exile, shield spent.
     let mut state = board("r1124-shield");
-    let attacker = place(&mut state, &banisher.id, slot(P1, Row::Units, 1));
-    let defender = place(&mut state, &shielded.id, slot(P2, Row::Units, 1));
+    let attacker = put_at(&mut state, &banisher.id, slot(P1, Row::Units, 1));
+    let defender = put_at(&mut state, &shielded.id, slot(P2, Row::Units, 1));
     let (_, events) = run(&mut state, |sink| {
         declare(sink, &attacker.id, on_unit(sink.state, &defender.id))
     });
@@ -78,8 +78,8 @@ fn r1124_shield_indestructible_zero_stop_it() {
 
     // Indestructible: no mark or exile; the strike back kills only the Banisher.
     let mut state = board("r1124-indestructible");
-    let attacker = place(&mut state, &banisher.id, slot(P1, Row::Units, 1));
-    let defender = place(&mut state, &indestructible.id, slot(P2, Row::Units, 1));
+    let attacker = put_at(&mut state, &banisher.id, slot(P1, Row::Units, 1));
+    let defender = put_at(&mut state, &indestructible.id, slot(P2, Row::Units, 1));
     let (_, events) = run(&mut state, |sink| {
         declare(sink, &attacker.id, on_unit(sink.state, &defender.id))
     });
@@ -90,8 +90,8 @@ fn r1124_shield_indestructible_zero_stop_it() {
 
     // Zero rule: a 0-damage hit marks nothing.
     let mut state = board("r1124-zero");
-    let attacker = place(&mut state, &banisher.id, slot(P1, Row::Units, 1));
-    let defender = place(&mut state, &plain.id, slot(P2, Row::Units, 1));
+    let attacker = put_at(&mut state, &banisher.id, slot(P1, Row::Units, 1));
+    let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
     let (_, events) = run(&mut state, |sink| {
         let source = live(sink.state, &attacker.id);
         let target = DamageTarget::Unit {
@@ -115,9 +115,9 @@ fn r1124_shield_indestructible_zero_stop_it() {
 fn r1124_cleave_exiles_source_still_dies() {
     // A 4/2 Cleave Banisher into a 5/10 beside a 3/3: both exiled; the source still dies.
     let mut state = board("r1124-cleave");
-    let attacker = place(&mut state, &banisher_cleave.id, slot(P1, Row::Units, 1));
-    let defender = place(&mut state, &big_body.id, slot(P2, Row::Units, 2));
-    let neighbour = place(&mut state, &plain.id, slot(P2, Row::Units, 3));
+    let attacker = put_at(&mut state, &banisher_cleave.id, slot(P1, Row::Units, 1));
+    let defender = put_at(&mut state, &big_body.id, slot(P2, Row::Units, 2));
+    let neighbour = put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
     let (_, events) = run(&mut state, |sink| {
         declare(sink, &attacker.id, on_unit(sink.state, &defender.id))
     });

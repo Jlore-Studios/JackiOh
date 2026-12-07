@@ -12,7 +12,7 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::work::owed_work;
 
 use crate::rules::fixtures::harness::{
-    Bench, act, act_result, both, events_of_type, new_game, place, round_trip, set_library, slot,
+    Bench, act, act_result, both, events_of_type, new_game, put_at, round_trip, set_library, slot,
 };
 
 // Fixtures.
@@ -192,7 +192,7 @@ fn playing(seed: &str) -> GameState {
         &state,
         json!({ "type": "mulligan", "keep": keep, "playerId": "p2" }),
     );
-    place(
+    put_at(
         &mut state,
         &log_card().id,
         slot(PlayerId::P1, Row::Backrow, NOTE_LANE as i32),

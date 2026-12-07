@@ -6,7 +6,7 @@ use jackioh_engine::effects::transform::vanilla;
 use jackioh_engine::effects::turn_buff::{buff_this_turn, turn_buff_of};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{Bench, by, live, live_mut, place, slot};
+use crate::rules::fixtures::harness::{Bench, by, live, live_mut, put_at, slot};
 use crate::rules::fixtures::instance_data::instance_main_phase;
 
 const UNIT: &str = "stand-in (1) 2/2";
@@ -38,7 +38,7 @@ fn has_rush(state: &GameState, id: &str) -> bool {
 #[test]
 fn r4587000_it_holds_this_turn_and_is_gone_at_the_next() {
     let mut state = instance_main_phase("turn-buff");
-    let unit = place(&mut state, UNIT, slot(PlayerId::P1, Row::Units, 1));
+    let unit = put_at(&mut state, UNIT, slot(PlayerId::P1, Row::Units, 1));
     let mut bench = Bench::new(&state);
     buff(&mut state, &mut bench, &unit.id, 2, rush());
     assert_eq!(attack_of(&state, &unit.id), 4);
@@ -54,7 +54,7 @@ fn r4587000_it_holds_this_turn_and_is_gone_at_the_next() {
 #[test]
 fn r4587000_two_in_one_turn_add_up_and_an_older_one_is_replaced() {
     let mut state = instance_main_phase("turn-buff-stack");
-    let unit = place(&mut state, UNIT, slot(PlayerId::P1, Row::Units, 1));
+    let unit = put_at(&mut state, UNIT, slot(PlayerId::P1, Row::Units, 1));
     let mut bench = Bench::new(&state);
     buff(&mut state, &mut bench, &unit.id, 2, rush());
     buff(&mut state, &mut bench, &unit.id, 3, rush());
@@ -77,7 +77,7 @@ fn r4587000_two_in_one_turn_add_up_and_an_older_one_is_replaced() {
 #[test]
 fn r4587000_leaving_the_field_clears_it() {
     let mut state = instance_main_phase("turn-buff-reset");
-    let unit = place(&mut state, UNIT, slot(PlayerId::P1, Row::Units, 1));
+    let unit = put_at(&mut state, UNIT, slot(PlayerId::P1, Row::Units, 1));
     let mut bench = Bench::new(&state);
     buff(&mut state, &mut bench, &unit.id, 2, rush());
     assert!(live(&state, &unit.id).turn_buff.is_some());
@@ -92,7 +92,7 @@ fn r4587000_leaving_the_field_clears_it() {
 #[test]
 fn r4587000_a_vanilla_takes_its_attack_and_leaves_its_keywords() {
     let mut state = instance_main_phase("turn-buff-vanilla");
-    let unit = place(&mut state, UNIT, slot(PlayerId::P1, Row::Units, 1));
+    let unit = put_at(&mut state, UNIT, slot(PlayerId::P1, Row::Units, 1));
     let mut bench = Bench::new(&state);
     buff(&mut state, &mut bench, &unit.id, 2, rush());
     bench.run(&mut state, |sink| {
@@ -112,7 +112,7 @@ fn r4587000_a_copy_keeps_it() {
     use jackioh_engine::zones::card_at;
 
     let mut state = instance_main_phase("turn-buff-copy");
-    let unit = place(&mut state, UNIT, slot(PlayerId::P1, Row::Units, 1));
+    let unit = put_at(&mut state, UNIT, slot(PlayerId::P1, Row::Units, 1));
     let mut bench = Bench::new(&state);
     buff(&mut state, &mut bench, &unit.id, 2, rush());
     bench.run(&mut state, |sink| {

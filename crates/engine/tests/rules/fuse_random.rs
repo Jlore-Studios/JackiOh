@@ -8,7 +8,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::damage_combat::{grunt, pawn, playing};
 use crate::rules::fixtures::generation::{immutable, register_generation};
-use crate::rules::fixtures::harness::{by, events_json, place, set_library, sink_for, slot};
+use crate::rules::fixtures::harness::{by, events_json, put_at, set_library, sink_for, slot};
 
 fn enemy_field() -> Value {
     json!({ "side": "enemy", "zones": ["field"] })
@@ -39,10 +39,10 @@ mod r1020_a_random_enemy_permanent_fused_in {
         let mut ate_trap = false;
         for n in 0..16 {
             let mut state = playing(&format!("dc-fuse-random-{n}"));
-            let kept = place(&mut state, &grunt.id, slot(P1, Row::Units, 1));
-            let unit = place(&mut state, &grunt.id, slot(P2, Row::Units, 1));
+            let kept = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+            let unit = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 1));
             // A face-down Trap, an ingredient though hidden.
-            let trap = place(&mut state, &pawn.id, slot(P2, Row::Backrow, 1));
+            let trap = put_at(&mut state, &pawn.id, slot(P2, Row::Backrow, 1));
             assert_eq!(field_count(&state, P2), 2);
             fuse_random(&mut state, &kept.id, enemy_field());
             // One enemy permanent went into the kept card, which stayed.
@@ -65,8 +65,8 @@ mod r1020_a_random_enemy_permanent_fused_in {
     fn r1020_never_an_immutable_card_and_none_fuses_nothing() {
         let mut state = playing("dc-fuse-random-immutable");
         register_generation();
-        let kept = place(&mut state, &grunt.id, slot(P1, Row::Units, 1));
-        place(&mut state, &immutable.id, slot(P2, Row::Units, 1));
+        let kept = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &immutable.id, slot(P2, Row::Units, 1));
         let mut sink = sink_for(&mut state);
         let cursor = sink.rng.cursor();
         apply_effects(
@@ -86,8 +86,8 @@ mod r1020_a_random_enemy_permanent_fused_in {
     fn r1020_an_immutable_kept_card_eats_nothing_and_draws_nothing() {
         let mut state = playing("dc-fuse-random-kept");
         register_generation();
-        let kept = place(&mut state, &immutable.id, slot(P1, Row::Units, 1));
-        place(&mut state, &grunt.id, slot(P2, Row::Units, 1));
+        let kept = put_at(&mut state, &immutable.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &grunt.id, slot(P2, Row::Units, 1));
         let mut sink = sink_for(&mut state);
         let cursor = sink.rng.cursor();
         apply_effects(
@@ -104,7 +104,7 @@ mod r1020_a_random_enemy_permanent_fused_in {
     #[test]
     fn r1020_a_library_ingredient_leaves_the_library_and_its_id_stays_hidden() {
         let mut state = playing("dc-fuse-random-library");
-        let kept = place(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+        let kept = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
         let library: Vec<String> = state
             .players
             .p2
@@ -158,7 +158,7 @@ mod r1020_a_random_enemy_permanent_fused_in {
     #[test]
     fn r1020_a_card_shuffled_into_the_library_and_then_fused_away_never_reads() {
         let mut state = playing("dc-fuse-random-shuffled-in");
-        let kept = place(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+        let kept = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
         let card = set_library(&mut state, P2, &[grunt.id.as_str()]).remove(0);
         state.applied.push(AppliedAction {
             nonce: "dc-fuse-random-shuffled-in".into(),
@@ -187,7 +187,7 @@ mod r1020_a_random_enemy_permanent_fused_in {
     #[test]
     fn r1020_a_library_card_replaced_and_then_fused_away_never_reads() {
         let mut state = playing("dc-fuse-random-replaced");
-        let kept = place(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+        let kept = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
         let old = set_library(&mut state, P2, &[pawn.id.as_str()]).remove(0);
         let card = set_library(&mut state, P2, &[grunt.id.as_str()]).remove(0);
         state.applied.push(AppliedAction {

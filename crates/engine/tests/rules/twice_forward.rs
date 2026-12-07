@@ -7,7 +7,7 @@ use jackioh_engine::subsystems::twice_forward::{TWICE_FORWARD_PLAYS_KEY, twice_f
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{
-    act, act_ok, events_of_type, hand_ids, in_hand, live, live_mut, new_game, place, round_trip, slot,
+    act, act_ok, events_of_type, hand_ids, in_hand, live, live_mut, new_game, put_at, round_trip, slot,
 };
 use crate::rules::fixtures::twice_forward::{
     CRIER_DAMAGE, TURNER_DAMAGE, TWICE_FORWARD_SCRIPTS, caster, crier, forward, self_exiler, spell, trap,
@@ -485,7 +485,7 @@ mod c_plus_c74s_field_trap_r425 {
     #[test]
     fn r3693000_a_trap_taken_off_the_field_by_an_earlier_trigger_is_not_revealed_by_a_later_one() {
         let OpponentsTurn { mut state, .. } = opponents_turn("twin", false);
-        let twin_trap = place(&mut state, &twin().id, slot(PlayerId::P1, Row::Backrow, 3));
+        let twin_trap = put_at(&mut state, &twin().id, slot(PlayerId::P1, Row::Backrow, 3));
         live_mut(&mut state, &twin_trap.id).face_up = Some(false);
         let second = play(
             play(state, PlayerId::P2, &spell().id, None).state,
@@ -504,7 +504,7 @@ mod c_plus_c74s_field_trap_r425 {
     #[test]
     fn put_places_it_face_down_too_a_set_trap_counts_from_when_it_arrived() {
         let OpponentsTurn { mut state, .. } = opponents_turn("placed", false);
-        let placed = place(&mut state, &forward().id, slot(PlayerId::P1, Row::Backrow, 4));
+        let placed = put_at(&mut state, &forward().id, slot(PlayerId::P1, Row::Backrow, 4));
         live_mut(&mut state, &placed.id).face_up = Some(false);
         let next = play(state, PlayerId::P2, &spell().id, None).state;
         assert_eq!(twice_forward_plays(&live(&next, &placed.id)), 1);

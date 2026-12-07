@@ -10,7 +10,7 @@
 
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{new_game, place, slot};
+use crate::rules::fixtures::harness::{new_game, put_at, slot};
 
 /// A test-only definition; `index` is its catalog index (3711 on).
 fn def(name: &str, type_: &str, index: i32) -> CardDef {
@@ -105,10 +105,10 @@ mod r1447_a_view_names_no_card_its_viewer_may_not_read {
     #[test]
     fn r1447_a_preview_names_only_the_cards_its_viewer_reads_and_still_counts_every_one() {
         let mut state = game("r1447-preview");
-        let count = place(&mut state, &counter().id, slot(PlayerId::P1, Row::Backrow, 1));
-        let mine = place(&mut state, &trap().id, slot(PlayerId::P1, Row::Backrow, 2));
-        let theirs = place(&mut state, &trap().id, slot(PlayerId::P2, Row::Backrow, 1));
-        let open = place(&mut state, &field_spell().id, slot(PlayerId::P2, Row::Backrow, 2));
+        let count = put_at(&mut state, &counter().id, slot(PlayerId::P1, Row::Backrow, 1));
+        let mine = put_at(&mut state, &trap().id, slot(PlayerId::P1, Row::Backrow, 2));
+        let theirs = put_at(&mut state, &trap().id, slot(PlayerId::P2, Row::Backrow, 1));
+        let open = put_at(&mut state, &field_spell().id, slot(PlayerId::P2, Row::Backrow, 2));
 
         // The controller reads its own face-down trap, never the other seat's.
         let own = preview_on(view_for(&state, PlayerId::P1).you.backrow.first());
@@ -137,7 +137,7 @@ mod r1447_a_view_names_no_card_its_viewer_may_not_read {
     #[test]
     fn r1447_a_heroic_power_on_a_face_down_card_is_listed_for_neither_seat_until_it_is_face_up() {
         let mut state = game("r1447-power");
-        let hidden = place(&mut state, &trap().id, slot(PlayerId::P2, Row::Backrow, 1));
+        let hidden = put_at(&mut state, &trap().id, slot(PlayerId::P2, Row::Backrow, 1));
         give_power(&mut state, &hidden.id);
 
         for viewer in [PlayerId::P1, PlayerId::P2] {
@@ -179,7 +179,7 @@ mod r1447_a_view_names_no_card_its_viewer_may_not_read {
     #[test]
     fn r1447_a_heroic_power_on_a_face_up_field_spell_is_listed_for_both_seats_as_before() {
         let mut state = game("r1447-open-power");
-        let open = place(&mut state, &field_spell().id, slot(PlayerId::P1, Row::Backrow, 3));
+        let open = put_at(&mut state, &field_spell().id, slot(PlayerId::P1, Row::Backrow, 3));
         give_power(&mut state, &open.id);
         for viewer in [PlayerId::P1, PlayerId::P2] {
             let view = view_for(&state, viewer);

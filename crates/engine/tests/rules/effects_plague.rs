@@ -28,7 +28,7 @@ use super::fixtures::generation::{
     Run, advance, answer, big_body, body, charger, crawler, dusting, frozen, hand_card, outbreak,
     plague_book, playing, quiet_trap, refusal, replayed, scatter, slime, toxins,
 };
-use super::fixtures::harness::{events_json, place, put, slot};
+use super::fixtures::harness::{events_json, put, put_at, slot};
 use crate::rules::fixtures::harness::{live, matches_object};
 
 fn pick(card: &CardInstance) -> Selection {
@@ -82,13 +82,13 @@ struct Board {
 
 fn board(seed: &str) -> Board {
     let mut started = playing(seed);
-    let mine = place(&mut started.state, &body.id, slot(PlayerId::P1, Row::Units, 1));
-    let theirs = place(
+    let mine = put_at(&mut started.state, &body.id, slot(PlayerId::P1, Row::Units, 1));
+    let theirs = put_at(
         &mut started.state,
         &big_body.id,
         slot(PlayerId::P2, Row::Units, 2),
     );
-    let trap = place(
+    let trap = put_at(
         &mut started.state,
         &quiet_trap.id,
         slot(PlayerId::P2, Row::Backrow, 3),
@@ -469,7 +469,7 @@ mod r471_e19_one_placement_multipliers_and_the_placed_trigger {
     fn r471_a_placement_multiplier_on_the_card_receiving_it_doubled_tripled_on_its_radiant_face() {
         let Board { run: mut start, .. } = board("plague-slime");
         let state = &mut start.state;
-        let base = place(state, &slime.id, slot(PlayerId::P1, Row::Units, 3));
+        let base = put_at(state, &slime.id, slot(PlayerId::P1, Row::Units, 3));
         let radiant = put(
             state,
             &slime.id,
@@ -522,8 +522,8 @@ mod r471_e19_one_placement_multipliers_and_the_placed_trigger {
     fn r471_a_fused_cards_multipliers_multiply_a_slime_fused_onto_a_slime_quadruples() {
         let Board { run: mut start, .. } = board("plague-fused-slime");
         let state = &mut start.state;
-        let kept = place(state, &slime.id, slot(PlayerId::P1, Row::Units, 3));
-        let other = place(state, &slime.id, slot(PlayerId::P1, Row::Units, 4));
+        let kept = put_at(state, &slime.id, slot(PlayerId::P1, Row::Units, 3));
+        let other = put_at(state, &slime.id, slot(PlayerId::P1, Row::Units, 4));
         sink_for!(sink, *state);
         let fused = fuse(
             &mut sink,
@@ -542,7 +542,7 @@ mod r471_e19_one_placement_multipliers_and_the_placed_trigger {
     #[test]
     fn r471_whenever_plague_counters_are_placed_on_this_answers_once_per_placement_never_a_removal() {
         let Board { run: mut start, .. } = board("plague-crawler");
-        let worm = place(&mut start.state, &crawler.id, slot(PlayerId::P1, Row::Units, 3));
+        let worm = put_at(&mut start.state, &crawler.id, slot(PlayerId::P1, Row::Units, 3));
         let book = hand_card(&mut start.state, &plague_book.id, PlayerId::P1);
         let spell = hand_card(&mut start.state, &outbreak.id, PlayerId::P1);
         find_instance_mut(&mut start.state, &spell.id)
@@ -572,7 +572,7 @@ mod r471_e19_one_placement_multipliers_and_the_placed_trigger {
     fn r471_every_gain_is_a_placement_core_91s_plus_1_plague_counter_plague_reports_placed_and_is_multiplied()
     {
         let Board { run: mut start, .. } = board("plague-gain");
-        let on_slime = place(&mut start.state, &slime.id, slot(PlayerId::P1, Row::Units, 3));
+        let on_slime = put_at(&mut start.state, &slime.id, slot(PlayerId::P1, Row::Units, 3));
         sink_for!(sink, start.state);
         run(
             &mut sink,
@@ -669,7 +669,7 @@ mod e19_placements_over_a_scope_at_random_and_removals {
             theirs,
             ..
         } = board("plague-random");
-        let third = place(&mut start.state, &body.id, slot(PlayerId::P2, Row::Units, 4));
+        let third = put_at(&mut start.state, &body.id, slot(PlayerId::P2, Row::Units, 4));
         {
             sink_for!(sink, start.state);
             run(
@@ -691,7 +691,7 @@ mod e19_placements_over_a_scope_at_random_and_removals {
         }
 
         let mut lone = playing("plague-random-lone");
-        let only = place(&mut lone.state, &body.id, slot(PlayerId::P2, Row::Units, 1));
+        let only = put_at(&mut lone.state, &body.id, slot(PlayerId::P2, Row::Units, 1));
         {
             sink_for!(lone_sink, lone.state);
             run(
@@ -722,7 +722,7 @@ mod e19_placements_over_a_scope_at_random_and_removals {
     #[test]
     fn r471_a_random_placement_played_as_a_spell_replays_the_same_picks() {
         let Board { run: mut start, .. } = board("plague-random-replay");
-        place(&mut start.state, &body.id, slot(PlayerId::P2, Row::Units, 4));
+        put_at(&mut start.state, &body.id, slot(PlayerId::P2, Row::Units, 4));
         let spell = hand_card(&mut start.state, &scatter.id, PlayerId::P1);
         let mut run = frozen(&start);
         run = advance(&run, play(&spell));
@@ -774,8 +774,8 @@ mod e19_stats_per_token_auras_and_self_layers {
             theirs,
             ..
         } = board("plague-aura");
-        place(&mut start.state, &toxins.id, slot(PlayerId::P1, Row::Backrow, 1));
-        place(&mut start.state, &body.id, slot(PlayerId::P2, Row::Units, 4)); // 1/1
+        put_at(&mut start.state, &toxins.id, slot(PlayerId::P1, Row::Backrow, 1));
+        put_at(&mut start.state, &body.id, slot(PlayerId::P2, Row::Units, 4)); // 1/1
         let book = hand_card(&mut start.state, &plague_book.id, PlayerId::P1);
         let mut run = frozen(&start);
 
@@ -794,8 +794,8 @@ mod e19_stats_per_token_auras_and_self_layers {
     #[test]
     fn r689_a_minus_x_minus_x_from_the_placements_kills_at_the_state_check_after_the_whole_effect() {
         let Board { run: mut start, .. } = board("plague-aura-death");
-        place(&mut start.state, &toxins.id, slot(PlayerId::P1, Row::Backrow, 1));
-        let frail = place(&mut start.state, &body.id, slot(PlayerId::P2, Row::Units, 4)); // 1/1
+        put_at(&mut start.state, &toxins.id, slot(PlayerId::P1, Row::Backrow, 1));
+        let frail = put_at(&mut start.state, &body.id, slot(PlayerId::P2, Row::Units, 4)); // 1/1
         let book = hand_card(&mut start.state, &plague_book.id, PlayerId::P1);
         let mut run = frozen(&start);
 
@@ -816,7 +816,7 @@ mod e19_stats_per_token_auras_and_self_layers {
     #[test]
     fn r471_a_self_layer_reads_the_cards_own_tokens_classic_69_plus_2_attack_per_token() {
         let Board { run: mut start, .. } = board("plague-self-layer");
-        let unit = place(&mut start.state, &charger.id, slot(PlayerId::P1, Row::Units, 3));
+        let unit = put_at(&mut start.state, &charger.id, slot(PlayerId::P1, Row::Units, 3));
         assert_eq!(unit_view(&start.state, &live(&start.state, &unit.id)).attack, 4);
         {
             sink_for!(sink, start.state);
@@ -832,7 +832,7 @@ mod e19_tokens_spent_as_mana_the_removal_the_play_pipeline_pays_with {
     #[test]
     fn r471_remove_plague_is_the_one_way_tokens_come_off_a_card_and_place_plague_on_the_one_way_they_go_on() {
         let Board { run: mut start, .. } = board("plague-payment");
-        let field = place(&mut start.state, &toxins.id, slot(PlayerId::P1, Row::Backrow, 2));
+        let field = put_at(&mut start.state, &toxins.id, slot(PlayerId::P1, Row::Backrow, 2));
         sink_for!(sink, start.state);
         run(
             &mut sink,

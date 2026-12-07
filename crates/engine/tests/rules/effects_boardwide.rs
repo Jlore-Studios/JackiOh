@@ -13,7 +13,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::token_def;
 use crate::rules::fixtures::combat::{armored, indestructible, plain, shielded};
-use crate::rules::fixtures::harness::{events_of_type, ids_of, in_hand, new_game, place, slot};
+use crate::rules::fixtures::harness::{events_of_type, ids_of, in_hand, new_game, put_at, slot};
 
 // Fixture cards: one tagged body per scope filter.
 
@@ -248,11 +248,11 @@ mod destroy_all_s6_3_s4_5_r46_r59_m3_t1 {
     fn marks_every_matching_enemy_unit_leaves_allies_and_other_tags_standing_and_one_state_check_buries_them_in_their_controllers_graveyards_r2618000_r59()
      {
         let mut state = game("destroyAll-scope");
-        let ally = place(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 1));
-        let ally_human = place(&mut state, HUMAN, slot(PlayerId::P1, Row::Units, 2));
-        let enemy_one = place(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1));
-        let enemy_human = place(&mut state, HUMAN, slot(PlayerId::P2, Row::Units, 2));
-        let enemy_two = place(&mut state, FELINOR, slot(PlayerId::P2, Row::Units, 3));
+        let ally = put_at(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 1));
+        let ally_human = put_at(&mut state, HUMAN, slot(PlayerId::P1, Row::Units, 2));
+        let enemy_one = put_at(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1));
+        let enemy_human = put_at(&mut state, HUMAN, slot(PlayerId::P2, Row::Units, 2));
+        let enemy_two = put_at(&mut state, FELINOR, slot(PlayerId::P2, Row::Units, 3));
         // R2618000: owned by p1, on p2's side: scope and graveyard go by side.
         let stolen = stolen_onto(&mut state, BEAST, PlayerId::P1, slot(PlayerId::P2, Row::Units, 4));
         let mut run = Runner::new(state);
@@ -316,10 +316,10 @@ mod destroy_all_s6_3_s4_5_r46_r59_m3_t1 {
     #[test]
     fn rows_units_backrow_marks_a_backrow_card_too_c88_twisting_nether() {
         let mut state = game("destroyAll-backrow");
-        let ally_unit = place(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 1));
-        let ally_backrow = place(&mut state, FIELD_SPELL, slot(PlayerId::P1, Row::Backrow, 1));
-        let enemy_unit = place(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 2));
-        let enemy_backrow = place(&mut state, FIELD_SPELL, slot(PlayerId::P2, Row::Backrow, 3));
+        let ally_unit = put_at(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 1));
+        let ally_backrow = put_at(&mut state, FIELD_SPELL, slot(PlayerId::P1, Row::Backrow, 1));
+        let enemy_unit = put_at(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 2));
+        let enemy_backrow = put_at(&mut state, FIELD_SPELL, slot(PlayerId::P2, Row::Backrow, 3));
         let mut run = Runner::new(state);
 
         run.apply(
@@ -351,8 +351,8 @@ mod destroy_all_s6_3_s4_5_r46_r59_m3_t1 {
     fn defaults_to_the_unit_row_so_a_backrow_card_is_untouched_c2_c17_c43() {
         // §3.2 (#2, #17, #43).
         let mut state = game("destroyAll-default-rows");
-        let enemy_unit = place(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1));
-        let enemy_backrow = place(&mut state, FIELD_SPELL, slot(PlayerId::P2, Row::Backrow, 1));
+        let enemy_unit = put_at(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1));
+        let enemy_backrow = put_at(&mut state, FIELD_SPELL, slot(PlayerId::P2, Row::Backrow, 1));
         let mut run = Runner::new(state);
 
         run.apply(destroy_all(json_as(json!({ "side": "enemy" }))), None, defaults());
@@ -372,11 +372,11 @@ mod destroy_all_s6_3_s4_5_r46_r59_m3_t1 {
     fn r46_does_not_skip_an_indestructible_unit_the_mark_lands_and_s4_5_is_what_spares_it_flattens_it_to_attack_position_and_drops_its_taunt()
      {
         let mut state = game("destroyAll-indestructible");
-        let warded = place(&mut state, &indestructible.id, slot(PlayerId::P2, Row::Units, 1));
+        let warded = put_at(&mut state, &indestructible.id, slot(PlayerId::P2, Row::Units, 1));
         find_instance_mut(&mut state, &warded.id)
             .expect("the warded unit")
             .position = Some(Position::Def);
-        let mortal = place(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 2));
+        let mortal = put_at(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 2));
         let mut run = Runner::new(state);
 
         run.apply(destroy_all(json_as(json!({ "side": "enemy" }))), None, defaults());
@@ -398,7 +398,7 @@ mod destroy_all_s6_3_s4_5_r46_r59_m3_t1 {
     fn marks_only_the_top_of_a_stack_pile_never_the_dormant_card_underneath_r13() {
         // §3.2.
         let mut state = game("destroyAll-stack");
-        let dormant = place(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1));
+        let dormant = put_at(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1));
         let mut top = new_instance(
             &mut state,
             BEAST,
@@ -434,12 +434,12 @@ mod destroy_adjacent_to_s3_1_m3_t1 {
      {
         // §3.1: lanes N-1 and N+1.
         let mut state = game("destroyAdjacent-scope");
-        let left = place(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 2));
-        let target = place(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 3));
-        let right = place(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 4));
-        let across_side = place(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 2));
-        let same_lane_other_side = place(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 3));
-        let across_row = place(&mut state, FIELD_SPELL, slot(PlayerId::P2, Row::Backrow, 2));
+        let left = put_at(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 2));
+        let target = put_at(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 3));
+        let right = put_at(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 4));
+        let across_side = put_at(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 2));
+        let same_lane_other_side = put_at(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 3));
+        let across_row = put_at(&mut state, FIELD_SPELL, slot(PlayerId::P2, Row::Backrow, 2));
         let mut run = Runner::new(state);
 
         run.apply(
@@ -460,9 +460,9 @@ mod destroy_adjacent_to_s3_1_m3_t1 {
     #[test]
     fn an_edge_lane_has_one_neighbour_and_c16_s_pairing_kills_the_target_with_it_in_one_state_check_r59() {
         let mut state = game("destroyAdjacent-edge");
-        let target = place(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1));
-        let right = place(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 2));
-        let far = place(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 3));
+        let target = put_at(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1));
+        let right = put_at(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 2));
+        let far = put_at(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 3));
         let mut run = Runner::new(state);
 
         run.apply_all(
@@ -494,7 +494,7 @@ mod destroy_adjacent_to_s3_1_m3_t1 {
     fn fizzles_silently_when_the_target_is_not_on_the_field_and_the_card_still_resolves() {
         let mut state = game("destroyAdjacent-fizzle");
         let in_hand_card = only(in_hand(&mut state, BEAST, PlayerId::P1, 1));
-        let neighbour = place(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 1));
+        let neighbour = put_at(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 1));
         let mut run = Runner::new(state);
 
         run.apply(
@@ -515,11 +515,11 @@ mod damage_all_s6_3_s4_4_r59_m3_t1 {
     fn deals_one_instance_to_each_enemy_unit_and_with_heroes_to_the_enemy_hero_leaving_allies_untouched_c13_jlockeed_shredder_10()
      {
         let mut state = game("damageAll-enemies");
-        let self_card = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
-        let ally = place(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 2));
-        let first = place(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1));
-        let second = place(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 2));
-        let third = place(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 3));
+        let self_card = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
+        let ally = put_at(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 2));
+        let first = put_at(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1));
+        let second = put_at(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 2));
+        let third = put_at(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 3));
         let mut run = Runner::new(state);
 
         run.apply(
@@ -555,10 +555,10 @@ mod damage_all_s6_3_s4_4_r59_m3_t1 {
     fn snapshots_its_targets_before_the_first_hit_one_damage_event_per_unit_present_when_the_sweep_began_and_no_unit_hit_twice_r59()
      {
         let mut state = game("damageAll-snapshot");
-        let self_card = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
+        let self_card = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
         let present: Vec<CardInstance> = [1, 2, 3]
             .iter()
-            .map(|lane| place(&mut state, BEAST, slot(PlayerId::P2, Row::Units, *lane)))
+            .map(|lane| put_at(&mut state, BEAST, slot(PlayerId::P2, Row::Units, *lane)))
             .collect();
         let mut run = Runner::new(state);
 
@@ -586,7 +586,7 @@ mod damage_all_s6_3_s4_4_r59_m3_t1 {
 
         // A late joiner takes nothing; no verb removes a card inside `dealDamage`, so the hit-once assertion
         // above is the snapshot's other half.
-        let latecomer = place(&mut run.state, BEAST, slot(PlayerId::P2, Row::Units, 4));
+        let latecomer = put_at(&mut run.state, BEAST, slot(PlayerId::P2, Row::Units, 4));
         assert_eq!(
             events_of_type(&run.events, GameEventType::Damage).len(),
             present.len()
@@ -609,11 +609,11 @@ mod damage_all_s6_3_s4_4_r59_m3_t1 {
     fn puts_every_hit_through_the_whole_pipeline_divine_shield_eats_one_armor_soaks_one_indestructible_takes_none_and_the_sweep_carries_on()
      {
         let mut state = game("damageAll-pipeline");
-        let self_card = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
-        let shield = place(&mut state, &shielded.id, slot(PlayerId::P2, Row::Units, 1));
-        let armor = place(&mut state, &armored.id, slot(PlayerId::P2, Row::Units, 2));
-        let warded = place(&mut state, &indestructible.id, slot(PlayerId::P2, Row::Units, 3));
-        let soft = place(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 4));
+        let self_card = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
+        let shield = put_at(&mut state, &shielded.id, slot(PlayerId::P2, Row::Units, 1));
+        let armor = put_at(&mut state, &armored.id, slot(PlayerId::P2, Row::Units, 2));
+        let warded = put_at(&mut state, &indestructible.id, slot(PlayerId::P2, Row::Units, 3));
+        let soft = put_at(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 4));
         let mut run = Runner::new(state);
 
         run.apply(
@@ -637,8 +637,8 @@ mod damage_all_s6_3_s4_4_r59_m3_t1 {
     #[test]
     fn ignore_armor_reaches_the_same_armor_7_body_the_plain_sweep_could_not_true_strike_s4_4_step_2() {
         let mut state = game("damageAll-true-strike");
-        let self_card = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
-        let armor = place(&mut state, &armored.id, slot(PlayerId::P2, Row::Units, 1));
+        let self_card = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
+        let armor = put_at(&mut state, &armored.id, slot(PlayerId::P2, Row::Units, 1));
         let mut run = Runner::new(state);
 
         run.apply(
@@ -656,7 +656,7 @@ mod damage_all_s6_3_s4_4_r59_m3_t1 {
     #[test]
     fn r68_heroes_follows_the_scope_s_sides_side_any_hits_both_heroes_the_active_player_s_first() {
         let mut state = game("damageAll-both-heroes");
-        let self_card = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
+        let self_card = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
         let mut run = Runner::new(state);
 
         run.apply(
@@ -696,14 +696,14 @@ mod bounce_all_s6_3_s3_2_r11_r78_r747_m3_t1 {
     fn r747_returns_real_cards_to_their_controllers_hands_and_r11_makes_a_unit_token_cease_to_exist_c17_flood()
      {
         let mut state = game("bounceAll-owners");
-        let mine = place(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 1));
+        let mine = put_at(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 1));
         {
             let card = find_instance_mut(&mut state, &mine.id).expect("mine");
             card.damage = 1;
             card.buffs = AttackHealth { attack: 3, health: 3 };
         }
-        let token = place(&mut state, &rush_token(), slot(PlayerId::P1, Row::Units, 2));
-        let theirs = place(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1));
+        let token = put_at(&mut state, &rush_token(), slot(PlayerId::P1, Row::Units, 2));
+        let theirs = put_at(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1));
         // R747: owned by p1, controlled by p2; a bounce goes to the controller's hand.
         let stolen = stolen_onto(&mut state, BEAST, PlayerId::P1, slot(PlayerId::P2, Row::Units, 2));
         let mut run = Runner::new(state);
@@ -742,7 +742,7 @@ mod bounce_all_s6_3_s3_2_r11_r78_r747_m3_t1 {
         // §2.4.
         let mut state = game("bounceAll-hand-cap");
         in_hand(&mut state, BEAST, PlayerId::P1, HAND_CAP as _);
-        let mine = place(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 1));
+        let mine = put_at(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 1));
         let mut run = Runner::new(state);
 
         run.apply(bounce_all(json_as(json!({ "side": "self" }))), None, defaults());
@@ -759,8 +759,8 @@ mod bounce_all_s6_3_s3_2_r11_r78_r747_m3_t1 {
     #[test]
     fn defaults_to_the_unit_row_bounce_all_units_leaves_the_backrow_in_place() {
         let mut state = game("bounceAll-default-rows");
-        let unit = place(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1));
-        let backrow = place(&mut state, FIELD_SPELL, slot(PlayerId::P2, Row::Backrow, 1));
+        let unit = put_at(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1));
+        let backrow = put_at(&mut state, FIELD_SPELL, slot(PlayerId::P2, Row::Backrow, 1));
         let mut run = Runner::new(state);
 
         run.apply(bounce_all(json_as(json!({ "side": "enemy" }))), None, defaults());
@@ -777,12 +777,12 @@ mod exile_all_s6_3_r11_r55_m3_t1 {
     fn exiles_every_permanent_on_both_sides_but_the_running_card_and_bumps_counters_exiled_once_per_card_that_reached_the_pile_c100_ceaseless_void()
      {
         let mut state = game("exileAll-void");
-        let self_card = place(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 1));
-        let my_other = place(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 2));
-        let my_token = place(&mut state, &rush_token(), slot(PlayerId::P1, Row::Units, 3));
-        let my_backrow = place(&mut state, FIELD_SPELL, slot(PlayerId::P1, Row::Backrow, 1));
-        let their_unit = place(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1));
-        let their_backrow = place(&mut state, FIELD_SPELL, slot(PlayerId::P2, Row::Backrow, 2));
+        let self_card = put_at(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 1));
+        let my_other = put_at(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 2));
+        let my_token = put_at(&mut state, &rush_token(), slot(PlayerId::P1, Row::Units, 3));
+        let my_backrow = put_at(&mut state, FIELD_SPELL, slot(PlayerId::P1, Row::Backrow, 1));
+        let their_unit = put_at(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1));
+        let their_backrow = put_at(&mut state, FIELD_SPELL, slot(PlayerId::P2, Row::Backrow, 2));
         let mut run = Runner::new(state);
 
         run.apply(
@@ -823,7 +823,7 @@ mod exile_all_s6_3_r11_r55_m3_t1 {
     #[test]
     fn without_exclude_self_the_sweep_takes_the_running_card_too() {
         let mut state = game("exileAll-includes-self");
-        let self_card = place(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 1));
+        let self_card = put_at(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 1));
         let mut run = Runner::new(state);
 
         run.apply(
@@ -845,11 +845,11 @@ mod exile_adjacent_to_s3_1_m3_t1 {
     fn exiles_the_neighbours_in_the_target_s_row_and_leaves_the_other_row_and_the_target_alone_c34_collateral_damage()
      {
         let mut state = game("exileAdjacent-row");
-        let left = place(&mut state, FIELD_SPELL, slot(PlayerId::P2, Row::Backrow, 2));
-        let target = place(&mut state, FIELD_SPELL, slot(PlayerId::P2, Row::Backrow, 3));
-        let right = place(&mut state, FIELD_SPELL, slot(PlayerId::P2, Row::Backrow, 4));
-        let unit_beside = place(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 2));
-        let unit_behind = place(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 3));
+        let left = put_at(&mut state, FIELD_SPELL, slot(PlayerId::P2, Row::Backrow, 2));
+        let target = put_at(&mut state, FIELD_SPELL, slot(PlayerId::P2, Row::Backrow, 3));
+        let right = put_at(&mut state, FIELD_SPELL, slot(PlayerId::P2, Row::Backrow, 4));
+        let unit_beside = put_at(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 2));
+        let unit_behind = put_at(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 3));
         let mut run = Runner::new(state);
 
         run.apply(
@@ -875,8 +875,8 @@ mod exile_adjacent_to_s3_1_m3_t1 {
     #[test]
     fn an_empty_neighbouring_lane_contributes_nothing_and_the_effect_still_resolves() {
         let mut state = game("exileAdjacent-gap");
-        let target = place(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 3));
-        let right = place(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 4));
+        let target = put_at(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 3));
+        let right = put_at(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 4));
         let mut run = Runner::new(state);
 
         run.apply(

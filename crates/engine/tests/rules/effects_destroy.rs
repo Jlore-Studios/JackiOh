@@ -8,7 +8,7 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::catalog::token_def;
 use crate::rules::fixtures::combat::indestructible;
 use crate::rules::fixtures::harness::{
-    Bench, both, events_of_type, ids, live, live_mut, new_game, place, slot,
+    Bench, both, events_of_type, ids, live, live_mut, new_game, put_at, slot,
 };
 
 // Fixture cards.
@@ -201,7 +201,7 @@ mod destroy_m3_t1 {
     #[test]
     fn marks_the_card_and_leaves_it_on_the_field_until_the_state_check_moves_it() {
         let mut state = default_game();
-        let victim = place(&mut state, &dier().id, slot(PlayerId::P1, Row::Units, 2));
+        let victim = put_at(&mut state, &dier().id, slot(PlayerId::P1, Row::Units, 2));
         let mut run = Bench::new(&state);
 
         apply(
@@ -246,8 +246,8 @@ mod destroy_m3_t1 {
     #[test]
     fn r59_two_cards_marked_by_one_effect_die_in_the_same_state_check() {
         let mut state = default_game();
-        let first = place(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1));
-        let second = place(&mut state, "fx-2", slot(PlayerId::P2, Row::Units, 1));
+        let first = put_at(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1));
+        let second = put_at(&mut state, "fx-2", slot(PlayerId::P2, Row::Units, 1));
         let mut run = Bench::new(&state);
 
         apply(
@@ -280,7 +280,7 @@ mod destroy_m3_t1 {
     #[test]
     fn r46_an_indestructible_unit_ignores_a_destroy_mark_and_stays_on_the_field() {
         let mut state = default_game();
-        let warded = place(&mut state, &indestructible.id, slot(PlayerId::P1, Row::Units, 1));
+        let warded = put_at(&mut state, &indestructible.id, slot(PlayerId::P1, Row::Units, 1));
         live_mut(&mut state, &warded.id).position = Some(Position::Def);
         let mut run = Bench::new(&state);
 
@@ -305,7 +305,7 @@ mod destroy_m3_t1 {
     #[test]
     fn marks_a_backrow_card_which_the_state_check_collects_too() {
         let mut state = default_game();
-        let card = place(&mut state, &field_spell().id, slot(PlayerId::P1, Row::Backrow, 3));
+        let card = put_at(&mut state, &field_spell().id, slot(PlayerId::P1, Row::Backrow, 3));
         let mut run = Bench::new(&state);
 
         apply(
@@ -407,7 +407,7 @@ mod destroy_m3_t1 {
     #[test]
     fn r11_a_destroyed_unit_token_vanishes_and_reaches_no_graveyard() {
         let mut state = default_game();
-        let token = place(&mut state, &rush_token().id, slot(PlayerId::P1, Row::Units, 1));
+        let token = put_at(&mut state, &rush_token().id, slot(PlayerId::P1, Row::Units, 1));
         let mut run = Bench::new(&state);
 
         apply(
@@ -458,7 +458,7 @@ mod sacrifice_m3_t1 {
     #[test]
     fn moves_your_own_unit_from_the_field_to_the_graveyard_at_once_with_no_state_check() {
         let mut state = default_game();
-        let victim = place(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 2));
+        let victim = put_at(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 2));
         let mut run = Bench::new(&state);
 
         apply(
@@ -493,7 +493,7 @@ mod sacrifice_m3_t1 {
     #[test]
     fn counts_as_a_death_the_destroyed_counter_rises_and_the_death_trigger_fires() {
         let mut state = default_game();
-        let victim = place(&mut state, &dier().id, slot(PlayerId::P1, Row::Units, 1));
+        let victim = put_at(&mut state, &dier().id, slot(PlayerId::P1, Row::Units, 1));
         let mut run = Bench::new(&state);
 
         apply(
@@ -515,7 +515,7 @@ mod sacrifice_m3_t1 {
     #[test]
     fn bypasses_indestructible_which_a_destroy_mark_cannot() {
         let mut state = default_game();
-        let warded = place(&mut state, &warded_dier().id, slot(PlayerId::P1, Row::Units, 1));
+        let warded = put_at(&mut state, &warded_dier().id, slot(PlayerId::P1, Row::Units, 1));
         let mut run = Bench::new(&state);
 
         apply(
@@ -537,7 +537,7 @@ mod sacrifice_m3_t1 {
     #[test]
     fn r78_the_death_hook_reads_the_card_as_it_was_just_before_it_left_the_field() {
         let mut state = default_game();
-        let victim = place(&mut state, &rememberer().id, slot(PlayerId::P1, Row::Units, 1));
+        let victim = put_at(&mut state, &rememberer().id, slot(PlayerId::P1, Row::Units, 1));
         live_mut(&mut state, &victim.id)
             .memory
             .insert("meal".to_string(), json!(7));
@@ -560,7 +560,7 @@ mod sacrifice_m3_t1 {
     #[test]
     fn r11_a_sacrificed_unit_token_vanishes_and_enters_no_graveyard() {
         let mut state = default_game();
-        let token = place(&mut state, &rush_token().id, slot(PlayerId::P1, Row::Units, 1));
+        let token = put_at(&mut state, &rush_token().id, slot(PlayerId::P1, Row::Units, 1));
         let mut run = Bench::new(&state);
 
         apply(
@@ -587,7 +587,7 @@ mod sacrifice_m3_t1 {
     #[test]
     fn refuses_an_enemy_unit_unless_a_tribute_allows_it_55() {
         let mut state = default_game();
-        let theirs = place(&mut state, "fx-4", slot(PlayerId::P2, Row::Units, 1));
+        let theirs = put_at(&mut state, "fx-4", slot(PlayerId::P2, Row::Units, 1));
         let mut run = Bench::new(&state);
 
         apply(

@@ -5,7 +5,7 @@
 use jackioh_engine::effects::{add_to_hand, chosen_options, discover_from_catalog, summon};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{act, act_result, events_of_type, in_hand, place, slot};
+use crate::rules::fixtures::harness::{act, act_result, events_of_type, in_hand, put_at, slot};
 use crate::rules::fixtures::play_pipeline_b::{
     DISCOVER_POOL, grave_trap, pb_playing, reborn_body, stack_body, titan, titan_two, tribute_field,
 };
@@ -96,7 +96,7 @@ fn fill_row(state: &mut GameState, defs: &[(i32, String)]) -> Vec<CardInstance> 
                 .iter()
                 .find(|(at, _)| *at == lane)
                 .map_or_else(|| format!("fx-{lane}"), |(_, def_id)| def_id.clone());
-            place(&mut *state, &def_id, slot(PlayerId::P1, Row::Units, lane))
+            put_at(&mut *state, &def_id, slot(PlayerId::P1, Row::Units, lane))
         })
         .collect()
 }
@@ -256,7 +256,7 @@ mod r391_b4_5_a_tribute_can_pay_for_its_own_zone {
         let mut state = playing("r391-two");
         let row: Vec<CardInstance> = (1..=4)
             .map(|lane| {
-                place(
+                put_at(
                     &mut state,
                     &format!("fx-{lane}"),
                     slot(PlayerId::P1, Row::Units, lane),
@@ -366,9 +366,9 @@ mod r391_b4_5_a_tribute_can_pay_for_its_own_zone {
     fn r391_a_backrow_card_with_a_tribute_cost_reads_the_rule_the_same_way_a_tribute_of_units_empties_no_backrow_zone()
      {
         let mut state = playing("r391-backrow");
-        place(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1));
+        put_at(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1));
         for lane in [1, 2, 3, 4, 5] {
-            place(
+            put_at(
                 &mut state,
                 &grave_trap().id,
                 slot(PlayerId::P1, Row::Backrow, lane),

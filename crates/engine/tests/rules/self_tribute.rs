@@ -8,7 +8,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::unit_def;
 use crate::rules::fixtures::harness::{
-    Bench, events_of_type, in_hand, live, live_mut, new_game, place, slot,
+    Bench, events_of_type, in_hand, live, live_mut, new_game, put_at, slot,
 };
 
 fn def(id: &str, type_: &str, index: u32) -> CardDef {
@@ -115,16 +115,16 @@ mod r403_section_10_4_an_aura_that_sets_attack_applies_after_every_other_layer_c
     #[test]
     fn r403_a_buff_and_a_3_aura_do_not_lift_it_the_unit_reads_0_raw_and_floored() {
         let mut state = game("set");
-        let zeroing = place(&mut state, &zeroer().id, slot(PlayerId::P1, Row::Backrow, 1));
+        let zeroing = put_at(&mut state, &zeroer().id, slot(PlayerId::P1, Row::Backrow, 1));
         live_mut(&mut state, &zeroing).revealed = Some(true);
-        place(&mut state, &booster().id, slot(PlayerId::P2, Row::Backrow, 1));
-        let enemy = place(&mut state, &body().id, slot(PlayerId::P2, Row::Units, 1));
+        put_at(&mut state, &booster().id, slot(PlayerId::P2, Row::Backrow, 1));
+        let enemy = put_at(&mut state, &body().id, slot(PlayerId::P2, Row::Units, 1));
         live_mut(&mut state, &enemy).buffs.attack += 5;
 
         assert_eq!(unit_view(&state, &live(&state, &enemy)).attack, 0);
         assert_eq!(unclamped_attack(&state, &live(&state, &enemy)), 0);
         // Its own side is untouched.
-        let mine = place(&mut state, &body().id, slot(PlayerId::P1, Row::Units, 1));
+        let mine = put_at(&mut state, &body().id, slot(PlayerId::P1, Row::Units, 1));
         assert_eq!(unit_view(&state, &live(&state, &mine)).attack, 4);
     }
 }
@@ -135,7 +135,7 @@ mod r403_when_tribute_this_is_read_at_every_state_check_c88 {
     #[test]
     fn r403_while_the_condition_holds_the_card_is_sacrificed_face_down_at_the_next_check() {
         let mut state = game("tribute");
-        let trap = place(&mut state, &zeroer().id, slot(PlayerId::P1, Row::Backrow, 1));
+        let trap = put_at(&mut state, &zeroer().id, slot(PlayerId::P1, Row::Backrow, 1));
         live_mut(&mut state, &trap).face_up = Some(false);
         let mut b = Bench::new(&state);
 
@@ -152,8 +152,8 @@ mod r403_when_tribute_this_is_read_at_every_state_check_c88 {
     #[test]
     fn r403_while_the_opponent_has_a_unit_it_stays_once_it_has_none_the_next_check_takes_it() {
         let mut state = game("stays");
-        let trap = place(&mut state, &zeroer().id, slot(PlayerId::P1, Row::Backrow, 1));
-        let enemy = place(&mut state, &body().id, slot(PlayerId::P2, Row::Units, 1));
+        let trap = put_at(&mut state, &zeroer().id, slot(PlayerId::P1, Row::Backrow, 1));
+        let enemy = put_at(&mut state, &body().id, slot(PlayerId::P2, Row::Units, 1));
         let mut b = Bench::new(&state);
 
         state_check(&mut b.sink(&mut state));
@@ -174,8 +174,8 @@ mod r77_r102_r403_a_fusion_keeps_both_additions_of_its_ingredients {
     fn r403_r1487000_a_field_trap_fused_onto_the_zeroer_sleeps_face_down_zeroes_revealed_and_is_tributed_face_down()
      {
         let mut state = game("fused");
-        let target = place(&mut state, &zeroer().id, slot(PlayerId::P1, Row::Backrow, 1));
-        let enemy = place(&mut state, &body().id, slot(PlayerId::P2, Row::Units, 1));
+        let target = put_at(&mut state, &zeroer().id, slot(PlayerId::P1, Row::Backrow, 1));
+        let enemy = put_at(&mut state, &body().id, slot(PlayerId::P2, Row::Units, 1));
         let mut b = Bench::new(&state);
         let ingredient = in_hand(&mut state, &blank().id, PlayerId::P1, 1)
             .into_iter()

@@ -10,7 +10,7 @@ use jackioh_engine::state::{CardInstance, GameState, find_instance_mut};
 use jackioh_engine::state_check::state_check;
 
 use super::fixtures::damage_combat::{bolt, grunt, playing, rattle, snake, wall, warded};
-use super::fixtures::harness::{events_json, in_hand, place, slot};
+use super::fixtures::harness::{events_json, in_hand, put_at, slot};
 
 fn text(value: &Value, key: &str) -> String {
     value[key].as_str().unwrap_or_default().to_string()
@@ -67,14 +67,14 @@ mod e37_damage_split {
 
     fn build() -> Built {
         let mut state = playing("dc-split");
-        let dying = place(&mut state, &snake.id, slot(PlayerId::P1, Row::Units, 1));
+        let dying = put_at(&mut state, &snake.id, slot(PlayerId::P1, Row::Units, 1));
         {
             let live = find_instance_mut(&mut state, &dying.id).expect("the snake");
             live.counters.plague = Some(3);
             live.marked_destroyed = Some(true);
         }
-        let a = place(&mut state, &wall.id, slot(PlayerId::P2, Row::Units, 1));
-        let b = place(&mut state, &wall.id, slot(PlayerId::P2, Row::Units, 2));
+        let a = put_at(&mut state, &wall.id, slot(PlayerId::P2, Row::Units, 1));
+        let b = put_at(&mut state, &wall.id, slot(PlayerId::P2, Row::Units, 2));
         Built {
             state,
             snake_id: dying.id,
@@ -106,8 +106,8 @@ mod e37_damage_split {
     fn an_enemy_an_earlier_hit_killed_is_no_longer_standing_so_no_later_hit_lands_on_it() {
         for seed in ["dc-split-a", "dc-split-b", "dc-split-c", "dc-split-d"] {
             let mut state = playing(seed);
-            let source = place(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 1));
-            let victim = place(&mut state, &rattle.id, slot(PlayerId::P2, Row::Units, 1));
+            let source = put_at(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 1));
+            let victim = put_at(&mut state, &rattle.id, slot(PlayerId::P2, Row::Units, 1));
             let events = split_from(
                 &mut state,
                 Some(&source),
@@ -133,8 +133,8 @@ mod e37_damage_split {
     #[test]
     fn hits_of_more_than_1_the_last_taking_what_is_left_an_enemy_unit_pool_leaves_the_hero_out() {
         let mut state = playing("dc-split-per-hit");
-        let source = place(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 1));
-        let target = place(&mut state, &wall.id, slot(PlayerId::P2, Row::Units, 1));
+        let source = put_at(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 1));
+        let target = put_at(&mut state, &wall.id, slot(PlayerId::P2, Row::Units, 1));
         let events = split_from(
             &mut state,
             Some(&source),
@@ -171,7 +171,7 @@ mod e37_damage_split {
     #[test]
     fn e35_a_spells_split_passes_a_unit_immune_to_spells_by() {
         let mut state = playing("dc-split-immune");
-        place(&mut state, &warded.id, slot(PlayerId::P2, Row::Units, 1));
+        put_at(&mut state, &warded.id, slot(PlayerId::P2, Row::Units, 1));
         let spell = in_hand(&mut state, &bolt.id, PlayerId::P1, 1)
             .into_iter()
             .next()
@@ -198,9 +198,9 @@ mod s03_damage_random_enemies {
     /// Two 1/8 walls and the hero: count 2 hits two enemies once each.
     fn two_walls() -> (GameState, CardInstance) {
         let mut state = playing("dc-random-enemies");
-        let source = place(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 1));
-        place(&mut state, &wall.id, slot(PlayerId::P2, Row::Units, 1));
-        place(&mut state, &wall.id, slot(PlayerId::P2, Row::Units, 2));
+        let source = put_at(&mut state, &grunt.id, slot(PlayerId::P1, Row::Units, 1));
+        put_at(&mut state, &wall.id, slot(PlayerId::P2, Row::Units, 1));
+        put_at(&mut state, &wall.id, slot(PlayerId::P2, Row::Units, 2));
         (state, source)
     }
 

@@ -10,7 +10,7 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::view_for::view_for;
 
 use crate::rules::fixtures::catalog::vanilla_catalog;
-use crate::rules::fixtures::harness::{new_game, place, run_with_targets as run, slot};
+use crate::rules::fixtures::harness::{new_game, put_at, run_with_targets as run, slot};
 use crate::rules::fixtures::jade::{JADE_SCRIPTS, jade_catalog};
 use crate::rules::fixtures::scripts::{FIXTURE_SCRIPTS, fixture_catalog};
 
@@ -122,7 +122,7 @@ fn r962_crossing_5_summons_a_jade_beauty_with_no_cry() {
 fn r962_a_full_row_summons_none_and_the_threshold_is_spent() {
     let mut state = game("jade-full");
     for lane in 1..=5 {
-        place(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, lane));
+        put_at(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, lane));
     }
     let events = add(&mut state, 5, PlayerId::P1);
     assert_eq!(state.players[PlayerId::P1].jade, Some(5));
@@ -137,8 +137,8 @@ fn r962_a_full_row_summons_none_and_the_threshold_is_spent() {
 #[test]
 fn r962_crossing_10_makes_every_jade_beauty_radiant() {
     let mut state = game("jade-ascend");
-    let first = place(&mut state, JADE_BEAUTY_DEF_ID, slot(PlayerId::P1, Row::Units, 1));
-    let second = place(&mut state, JADE_BEAUTY_DEF_ID, slot(PlayerId::P1, Row::Units, 2));
+    let first = put_at(&mut state, JADE_BEAUTY_DEF_ID, slot(PlayerId::P1, Row::Units, 1));
+    let second = put_at(&mut state, JADE_BEAUTY_DEF_ID, slot(PlayerId::P1, Row::Units, 2));
     // 5 first (a third summoned), then 10: every Beauty they control turns Radiant.
     let events = add(&mut state, 10, PlayerId::P1);
     let ascended = beauties(&state, PlayerId::P1);

@@ -9,7 +9,7 @@ use jackioh_engine::effects::{
 };
 use jackioh_engine::testkit::*;
 
-use super::fixtures::harness::{act, by, in_hand, place, run_with_options, sink_for, slot};
+use super::fixtures::harness::{act, by, in_hand, put_at, run_with_options, sink_for, slot};
 use super::fixtures::keywords_783::{
     board_783 as jailbreak_board, cloaked_bolt, grunt, random_targets_aura, revealed_drawer, sniper,
 };
@@ -90,8 +90,8 @@ fn random_spell_setup(seed: &str) -> (GameState, CardInstance, CardInstance, Car
     let bolt = in_hand(&mut state, &cloaked_bolt().id, P1, 1)
         .pop()
         .expect("a bolt in hand");
-    let first = place(&mut state, &grunt().id, slot(P2, Row::Units, 1));
-    let second = place(&mut state, &grunt().id, slot(P2, Row::Units, 2));
+    let first = put_at(&mut state, &grunt().id, slot(P2, Row::Units, 1));
+    let second = put_at(&mut state, &grunt().id, slot(P2, Row::Units, 2));
     (state, bolt, first, second)
 }
 
@@ -160,8 +160,8 @@ fn r4590001_a_next_spell_modifier_draws_one_spells_targets_and_is_spent() {
 #[test]
 fn r4590001_the_aura_draws_only_the_opponents_spells_and_lists_them_untargeted() {
     let mut state = jailbreak_board("jb-aura-draw");
-    place(&mut state, &random_targets_aura().id, slot(P1, Row::Units, 1));
-    place(&mut state, &grunt().id, slot(P2, Row::Units, 1));
+    put_at(&mut state, &random_targets_aura().id, slot(P1, Row::Units, 1));
+    put_at(&mut state, &grunt().id, slot(P2, Row::Units, 1));
     let enemy_bolt = in_hand(&mut state, &cloaked_bolt().id, P2, 1)
         .pop()
         .expect("p2's bolt");
@@ -333,8 +333,8 @@ fn swap_setup(seed: &str) -> (GameState, Vec<String>, Vec<String>) {
     let mut p1 = Vec::new();
     let mut p2 = Vec::new();
     for lane in 1..=5 {
-        p1.push(place(&mut state, &grunt().id, slot(P1, Row::Units, lane)).id);
-        p2.push(place(&mut state, &grunt().id, slot(P2, Row::Units, lane)).id);
+        p1.push(put_at(&mut state, &grunt().id, slot(P1, Row::Units, lane)).id);
+        p2.push(put_at(&mut state, &grunt().id, slot(P2, Row::Units, lane)).id);
     }
     (state, p1, p2)
 }

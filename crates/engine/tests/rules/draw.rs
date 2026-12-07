@@ -2,7 +2,7 @@ use jackioh_engine::draw::{DrawOutcome, ShuffleInOutcome, draw, draw_one, shuffl
 use jackioh_engine::effects::draw as draw_effect;
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{Bench, events_json, new_game, place, set_library, slot};
+use crate::rules::fixtures::harness::{Bench, events_json, new_game, put_at, set_library, slot};
 use crate::rules::fixtures::scripts::{anti_oneshot, hinder, infinite_reserves, super_virus};
 
 fn strings(ids: &[&str]) -> Vec<String> {
@@ -108,7 +108,7 @@ mod draw_m1_t7 {
     #[test]
     fn r63_anti_oneshot_armor_caps_the_heros_damage_and_armor_can_reduce_a_virus_to_nothing() {
         let mut state = new_game("engine-test", None);
-        place(
+        put_at(
             &mut state,
             &anti_oneshot().id,
             slot(PlayerId::P1, Row::Backrow, 1),
@@ -194,7 +194,7 @@ mod draw_m1_t7 {
     #[test]
     fn infinite_reserves_turns_an_empty_library_draw_into_a_rush_token_card_with_no_fatigue_c75() {
         let mut state = new_game("engine-test", None);
-        place(
+        put_at(
             &mut state,
             &infinite_reserves().id,
             slot(PlayerId::P1, Row::Backrow, 2),
@@ -418,7 +418,7 @@ mod r3553002_warhero_draws_m1_t7 {
     /// The flag in p1's backrow, `state.turn` past `SETUP_TURN`.
     fn warhero_board(seed: &str) -> GameState {
         let mut state = new_game(seed, None);
-        place(
+        put_at(
             &mut state,
             &warhero_draws().id,
             slot(PlayerId::P1, Row::Backrow, 2),
@@ -474,7 +474,7 @@ mod r3553002_warhero_draws_m1_t7 {
     fn setup_draws_are_untouched() {
         let mut state = new_game("warhero-setup", None);
         assert_eq!(state.turn, SETUP_TURN);
-        place(
+        put_at(
             &mut state,
             &warhero_draws().id,
             slot(PlayerId::P1, Row::Backrow, 2),

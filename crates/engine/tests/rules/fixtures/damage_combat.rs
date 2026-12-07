@@ -15,7 +15,7 @@ use jackioh_engine::effects::{
 };
 use jackioh_engine::testkit::*;
 
-use super::harness::{act, act_result, both, new_game, next_action, place, slot};
+use super::harness::{act, act_result, both, new_game, next_action, put_at, slot};
 
 fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     let mut card = json!({
@@ -1283,7 +1283,7 @@ pub fn playing(seed: &str) -> GameState {
         &state,
         json!({ "type": "mulligan", "keep": keep, "playerId": "p2" }),
     );
-    place(
+    put_at(
         &mut state,
         &log_card.id,
         slot(PlayerId::P1, Row::Backrow, LOG_LANE),

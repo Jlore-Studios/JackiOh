@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{events_of_type, in_hand, new_game, place, set_library, slot};
+use crate::rules::fixtures::harness::{events_of_type, in_hand, new_game, put_at, set_library, slot};
 
 fn spell(id: &str, cost: i32) -> CardDef {
     json_as(json!({
@@ -177,7 +177,7 @@ mod draw_while_classic_46_divine_favor_s_draw_until {
     #[test]
     fn b5_e3_a_draw_a_draw_limit_stops_adds_no_card_and_ends_it() {
         let mut state = setup("dw-limit");
-        place(&mut state, &limiter().id, slot(PlayerId::P2, Row::Backrow, 1));
+        put_at(&mut state, &limiter().id, slot(PlayerId::P2, Row::Backrow, 1));
         set_library(&mut state, PlayerId::P1, &plains(3));
         let events = draw_to(&mut state, below(3));
         assert_eq!(events_of_type(&events, GameEventType::Drawn).len(), 1);

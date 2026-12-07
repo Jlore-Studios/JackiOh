@@ -8,7 +8,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::unit_def;
 use crate::rules::fixtures::field::{flush, playing};
-use crate::rules::fixtures::harness::{act, both, by, ids, in_hand, place, put, sink_for, slot};
+use crate::rules::fixtures::harness::{act, both, by, ids, in_hand, put, put_at, sink_for, slot};
 
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
@@ -182,8 +182,8 @@ fn board(seed: &str) -> GameState {
 /// p1's backrow carrier with a `def_id` Unit on it: (state, carrier, Unit).
 fn carrying(seed: &str, def_id: &str) -> (GameState, CardInstance, CardInstance) {
     let mut state = board(seed);
-    let carrier = place(&mut state, &carrier().id, slot(P1, Row::Backrow, CARRIER_LANE));
-    let unit = place(&mut state, def_id, slot(P1, Row::Backrow, CARRIER_LANE));
+    let carrier = put_at(&mut state, &carrier().id, slot(P1, Row::Backrow, CARRIER_LANE));
+    let unit = put_at(&mut state, def_id, slot(P1, Row::Backrow, CARRIER_LANE));
     assert!(zones::is_carried(&state, &unit), "the Unit is not carried");
     (state, carrier, unit)
 }
@@ -199,8 +199,8 @@ mod r1824000_every_walk_of_a_sides_acting_cards_takes_a_carried_unit_once {
     #[test]
     fn acting_on_lists_each_acting_card_once_in_either_order() {
         let (mut state, carrier, carried) = carrying("acting-on", &rider().id);
-        let unit = place(&mut state, &rider().id, slot(P1, Row::Units, 1));
-        let standing = place(&mut state, &flyer().id, slot(P1, Row::Backrow, STANDING_LANE));
+        let unit = put_at(&mut state, &rider().id, slot(P1, Row::Units, 1));
+        let standing = put_at(&mut state, &flyer().id, slot(P1, Row::Backrow, STANDING_LANE));
         assert!(
             zones::stands_in_backrow(&state, &standing),
             "the flyer does not stand"
@@ -223,7 +223,7 @@ mod r1824000_every_walk_of_a_sides_acting_cards_takes_a_carried_unit_once {
     #[test]
     fn a_standing_units_draw_limit_and_multiplier_are_asked_once() {
         let mut state = board("standing-asked-once");
-        place(&mut state, &flyer().id, slot(P1, Row::Backrow, STANDING_LANE));
+        put_at(&mut state, &flyer().id, slot(P1, Row::Backrow, STANDING_LANE));
         reset_asks();
         draw::draw_limit_of(&state, P1);
         assert_eq!(asked(), 1);
@@ -342,7 +342,7 @@ mod r1824000_every_walk_of_a_sides_acting_cards_takes_a_carried_unit_once {
             slot(P1, Row::Backrow, CARRIER_LANE),
             json!({ "radiant": true }),
         );
-        let rider = place(&mut state, &rider().id, slot(P1, Row::Backrow, CARRIER_LANE));
+        let rider = put_at(&mut state, &rider().id, slot(P1, Row::Backrow, CARRIER_LANE));
         apply(
             &mut state,
             effects::set_radiant_random(json_as(json!({ "zones": "field" }))),

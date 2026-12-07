@@ -16,8 +16,8 @@ use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::combat::{indestructible, plain, trampler};
 use crate::rules::fixtures::harness::{
-    act, both, events_of_type, in_hand, json_of, matches_object, new_game, next_nonce, place, sink_for, slot,
-    spread, types_of,
+    act, both, events_of_type, in_hand, json_of, matches_object, new_game, next_nonce, put_at, sink_for,
+    slot, spread, types_of,
 };
 
 // Local defs, indexed above 1300 to miss every fixture catalog and other file's defs.
@@ -594,7 +594,7 @@ mod delayed_effects_10_1_r62_r68 {
     #[test]
     fn s10_1_due_delayed_hands_back_only_the_effects_due_for_that_phase_and_player_in_creation_order() {
         let mut state = playing("due-delayed");
-        let bolt = place(&mut state, &delayed_bolt().id, slot(P1, Row::Units, 1));
+        let bolt = put_at(&mut state, &delayed_bolt().id, slot(P1, Row::Units, 1));
         let mut sink = sink_for(&mut state);
         let bolt_id = delayed_bolt().id;
 
@@ -660,7 +660,7 @@ mod delayed_effects_10_1_r62_r68 {
     fn r62_start_of_turn_delayed_effects_resolve_before_the_start_of_turn_triggers_and_the_draw_in_creation_order()
      {
         let mut state = playing("delayed-start");
-        let bolt = place(&mut state, &delayed_bolt().id, slot(P1, Row::Units, 1));
+        let bolt = put_at(&mut state, &delayed_bolt().id, slot(P1, Row::Units, 1));
         {
             let mut sink = sink_for(&mut state);
             schedule_delayed(
@@ -706,8 +706,8 @@ mod delayed_effects_10_1_r62_r68 {
     fn r62_end_of_turn_delayed_effects_resolve_after_the_end_of_turn_triggers_and_before_cleanup_in_creation_order()
      {
         let mut state = playing("delayed-end");
-        place(&mut state, &end_of_turn_drawer().id, slot(P1, Row::Units, 1));
-        let bolt = place(&mut state, &delayed_bolt().id, slot(P1, Row::Units, 2));
+        put_at(&mut state, &end_of_turn_drawer().id, slot(P1, Row::Units, 1));
+        let bolt = put_at(&mut state, &delayed_bolt().id, slot(P1, Row::Units, 2));
         {
             let mut sink = sink_for(&mut state);
             schedule_delayed(
@@ -747,8 +747,8 @@ mod delayed_effects_10_1_r62_r68 {
     #[test]
     fn s8_50_k_pop_fanatics_steal_fires_at_the_next_start_of_turn_after_the_unit_has_died_r76() {
         let mut state = playing("kpop-fanatic");
-        let kpop = place(&mut state, &kpop_fanatic().id, slot(P1, Row::Units, 1));
-        let prize = place(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let kpop = put_at(&mut state, &kpop_fanatic().id, slot(P1, Row::Units, 1));
+        let prize = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         {
             // The Cry's half: a delayed effect on the chosen instance, due at p1's next turn.

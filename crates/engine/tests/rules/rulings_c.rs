@@ -28,7 +28,7 @@ use jackioh_engine::zones::{MoveToZoneOptions, OffFieldZone, PlaceOnFieldOptions
 
 use super::fixtures::combat::stacker;
 use super::fixtures::harness::{
-    Bench, act, act_result, both, ids, in_hand, live, live_mut, new_game, put as put_with, set_library, slot,
+    Bench, act, act_result, both, ids, in_hand, live, live_mut, new_game, put as put_with, put_at as put, set_library, slot,
     spread,
 };
 
@@ -956,10 +956,6 @@ fn scripts() -> IndexMap<String, CardScripts> {
 }
 
 // Harness.
-
-fn put(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstance {
-    put_with(state, def_id, at, json!({}))
-}
 
 fn put_radiant(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstance {
     put_with(state, def_id, at, json!({ "radiant": true }))

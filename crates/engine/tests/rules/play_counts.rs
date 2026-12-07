@@ -6,7 +6,7 @@
 
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{in_hand, new_game, next_nonce, place, slot};
+use crate::rules::fixtures::harness::{in_hand, new_game, next_nonce, put_at, slot};
 use crate::rules::fixtures::play_pipeline_a::{PA, with_play_a};
 
 fn game(seed: &str) -> GameState {
@@ -136,7 +136,7 @@ mod r451_plays_by_type_this_turn_classic_plus_c37 {
     #[test]
     fn r451_r448_a_countered_play_counts_nowhere() {
         let mut state = game("r451-countered");
-        place(
+        put_at(
             &mut state,
             &PA.counter_trap.id,
             slot(PlayerId::P2, Row::Backrow, 1),

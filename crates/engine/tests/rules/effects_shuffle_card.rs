@@ -8,7 +8,7 @@ use jackioh_engine::effects::shuffle_card_into;
 use jackioh_engine::script::Effect;
 use jackioh_engine::state::{CardInstance, GameState, find_instance_mut, new_instance};
 
-use super::fixtures::harness::{events_json, new_game, place, run_effect, set_library, slot};
+use super::fixtures::harness::{events_json, new_game, put_at, run_effect, set_library, slot};
 
 fn in_graveyard(state: &mut GameState, def_id: &str, player: PlayerId) -> CardInstance {
     let card = new_instance(state, def_id, player, Zone::Graveyard { player });
@@ -172,7 +172,7 @@ mod r1867006_shuffle_card_into_enemy_library {
     fn r1867006_with_enemy_player_a_field_card_becomes_their_card_in_their_library() {
         let mut state = new_game("shuffle-card-enemy", None);
         set_library(&mut state, PlayerId::P2, &["fx-2", "fx-3"]);
-        let card = place(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1));
+        let card = put_at(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1));
         assert!(on_field(&state, &card.id));
 
         let events = run_effect(&mut state, shuffle_enemy(&card.id), PlayerId::P1);
@@ -199,7 +199,7 @@ mod r1867006_shuffle_card_into_enemy_library {
     fn r1867006_a_full_enemy_library_refuses_the_card_to_the_enemy_graveyard() {
         let mut state = new_game("shuffle-card-enemy-full", None);
         set_library(&mut state, PlayerId::P2, &full_library());
-        let card = place(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1));
+        let card = put_at(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1));
 
         let events = run_effect(&mut state, shuffle_enemy(&card.id), PlayerId::P1);
 

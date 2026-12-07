@@ -6,7 +6,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::field::{banner, cover, golem, playing, springer, tower, wisp};
-use crate::rules::fixtures::harness::{events_of_type, live, place, slot};
+use crate::rules::fixtures::harness::{events_of_type, live, put_at, slot};
 
 /// The events `f` emits on a sink.
 fn sink_run(state: &mut GameState, f: impl FnOnce(&mut EngineSink<'_>)) -> Vec<GameEvent> {
@@ -33,7 +33,7 @@ mod animate_b3_1_r383 {
     #[test]
     fn r383_animates_the_card_running_the_script_into_its_lane_s_unit_zone_in_attack_position_by_default() {
         let mut state = playing("animate-self");
-        let card = place(&mut state, &springer.id, slot(PlayerId::P2, Row::Backrow, 3));
+        let card = put_at(&mut state, &springer.id, slot(PlayerId::P2, Row::Backrow, 3));
         let events = sink_run(&mut state, |sink| {
             let mut ctx = make_context(sink, Some(&card), as_player(PlayerId::P2));
             (animate(Default::default()).apply)(&mut ctx);
@@ -50,8 +50,8 @@ mod animate_b3_1_r383 {
     #[test]
     fn r383_animates_a_named_card_in_the_position_the_text_gives_else_the_leftmost_open_unit_zone() {
         let mut state = playing("animate-named");
-        let card = place(&mut state, &golem.id, slot(PlayerId::P1, Row::Backrow, 2));
-        place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 2));
+        let card = put_at(&mut state, &golem.id, slot(PlayerId::P1, Row::Backrow, 2));
+        put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 2));
         let events = sink_run(&mut state, |sink| {
             let mut ctx = make_context(sink, None, as_player(PlayerId::P1));
             (animate(json_as(
@@ -81,7 +81,7 @@ mod animate_b3_1_r383 {
             Zone::Hand { player: PlayerId::P1 },
         );
         state.players[PlayerId::P1].hand.push(held.clone());
-        let buried = place(&mut state, &golem.id, slot(PlayerId::P1, Row::Backrow, 1));
+        let buried = put_at(&mut state, &golem.id, slot(PlayerId::P1, Row::Backrow, 1));
         let mut top = new_instance(
             &mut state,
             &cover.id,
@@ -94,7 +94,7 @@ mod animate_b3_1_r383 {
             slot(PlayerId::P1, Row::Backrow, 1),
             json_as(json!({ "stack": true })),
         );
-        place(&mut state, &tower.id, slot(PlayerId::P1, Row::Backrow, 2));
+        put_at(&mut state, &tower.id, slot(PlayerId::P1, Row::Backrow, 2));
         let mut rider = new_instance(
             &mut state,
             &plain.id,
@@ -127,7 +127,7 @@ mod animate_b3_1_r383 {
     #[test]
     fn r383_a_card_that_is_a_unit_already_does_not_move_or_change_position() {
         let mut state = playing("animate-already");
-        let card = place(&mut state, &springer.id, slot(PlayerId::P2, Row::Backrow, 4));
+        let card = put_at(&mut state, &springer.id, slot(PlayerId::P2, Row::Backrow, 4));
         let events = sink_run(&mut state, |sink| {
             let mut ctx = make_context(sink, Some(&card), as_player(PlayerId::P2));
             (animate(json_as(json!({ "position": "DEF" }))).apply)(&mut ctx);
@@ -148,9 +148,9 @@ mod animate_b3_1_r383 {
     fn r383_with_every_unit_zone_taken_the_card_stays_in_the_backrow_and_nothing_is_reported() {
         let mut state = playing("animate-full");
         for lane in 1..=5 {
-            place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, lane));
+            put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, lane));
         }
-        let card = place(&mut state, &banner.id, slot(PlayerId::P1, Row::Backrow, 5));
+        let card = put_at(&mut state, &banner.id, slot(PlayerId::P1, Row::Backrow, 5));
         let events = sink_run(&mut state, |sink| {
             let mut ctx = make_context(sink, Some(&card), as_player(PlayerId::P1));
             (animate(Default::default()).apply)(&mut ctx);
@@ -165,9 +165,9 @@ mod animate_b3_1_r383 {
     #[test]
     fn r2280000_the_verb_leaves_a_statless_animated_card_and_a_card_without_animated_in_the_backrow() {
         let mut state = playing("animate-needs-both");
-        let statless = place(&mut state, &wisp.id, slot(PlayerId::P1, Row::Backrow, 1));
-        let flag = place(&mut state, &banner.id, slot(PlayerId::P1, Row::Backrow, 2));
-        let unit = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 3));
+        let statless = put_at(&mut state, &wisp.id, slot(PlayerId::P1, Row::Backrow, 1));
+        let flag = put_at(&mut state, &banner.id, slot(PlayerId::P1, Row::Backrow, 2));
+        let unit = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 3));
         // The banner holds a fused Unit's stats, no Animated.
         sink_run(&mut state, |sink| {
             jackioh_engine::subsystems::fuse::fuse(

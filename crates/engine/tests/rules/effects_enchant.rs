@@ -7,7 +7,7 @@ use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
-use crate::rules::fixtures::harness::{in_hand, live, place, set_library, slot};
+use crate::rules::fixtures::harness::{in_hand, live, put_at, set_library, slot};
 use crate::rules::fixtures::instance_data::{body, echo_bolt, instance_game};
 
 const RETURN: Enchantment = Enchantment::ReturnAfterResolve { floor: 2 };
@@ -148,7 +148,7 @@ mod b5_e39_enchant_r443 {
     #[test]
     fn r443_r78_r215_an_enchantment_rides_the_card_through_every_zone_and_through_leaving_the_field() {
         let mut state = game();
-        let unit = place(&mut state, &body.id, slot(PlayerId::P1, Row::Units, 1));
+        let unit = put_at(&mut state, &body.id, slot(PlayerId::P1, Row::Units, 1));
         run(
             &mut state,
             enchant_one(&unit.id, RETURN),
@@ -182,7 +182,7 @@ mod b5_e39_enchant_r443 {
     fn r443_a_copy_carries_its_source_s_enchantments_a_fuse_unites_its_ingredients_a_transform_makes_a_card_without_them()
      {
         let mut state = game();
-        let unit = place(&mut state, &body.id, slot(PlayerId::P1, Row::Units, 1));
+        let unit = put_at(&mut state, &body.id, slot(PlayerId::P1, Row::Units, 1));
         run(
             &mut state,
             enchant_one(&unit.id, ENEMIES),
@@ -232,7 +232,7 @@ mod b5_e39_enchant_r443 {
             .collect();
         assert_eq!(copies, vec![vec![CAST]]);
 
-        let other = place(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 3));
+        let other = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 3));
         run(
             &mut state,
             enchant_one(&other.id, CAST),

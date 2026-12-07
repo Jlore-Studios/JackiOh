@@ -22,7 +22,7 @@ use crate::rules::fixtures::activate::{
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::harness::{
     act, act_ok, act_result, events_of_type, ids_of, in_hand, input, json_of, live, live_mut, matches_object,
-    new_game, place, put, round_trip, set_library, setup_catalog, slot,
+    new_game, put, put_at, round_trip, set_library, setup_catalog, slot,
 };
 
 // Harness
@@ -56,7 +56,7 @@ fn playing(seed: &str) -> GameState {
             input(json!({ "type": "mulligan", "keep": keep, "playerId": player })),
         );
     }
-    place(&mut state, &log_card.id, slot(P2, Row::Backrow, LOG_LANE));
+    put_at(&mut state, &log_card.id, slot(P2, Row::Backrow, LOG_LANE));
     // R345: the tests end their own turns (R82).
     state.players.p1.auto_end_turn = Some(false);
     state.players.p2.auto_end_turn = Some(false);
@@ -187,7 +187,7 @@ mod r384_b3_2_activate_using_an_ability {
     #[test]
     fn r384_the_activate_action_runs_the_ability_with_its_declared_target_announces_it_and_is_not_a_play() {
         let mut state = playing("ping");
-        let card = place(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
 
         let ReduceResult {
             state: after, events, ..
@@ -221,11 +221,11 @@ mod r384_b3_2_activate_using_an_ability {
     #[test]
     fn r384_an_ability_named_by_nothing_is_the_cards_only_one_a_card_with_several_needs_it_named() {
         let mut state = playing("naming");
-        let card = place(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
         let mut after = act(&state, activate(P1, &card.id, pick::targets(pick::hero("p2"))));
         assert_eq!(after.players.p2.hero.health, HERO_HEALTH - 1);
 
-        let many = place(&mut after, &chooser.id, slot(P1, Row::Backrow, 2));
+        let many = put_at(&mut after, &chooser.id, slot(P1, Row::Backrow, 2));
         live_mut(&mut after, &many.id)
             .memory
             .insert(PICK_KEY.to_string(), json!("alpha"));
@@ -243,8 +243,8 @@ mod r384_b3_2_rules_1_3_7_9_how_many_uses {
     #[test]
     fn r384_activate_is_once_per_turn_and_activate_n_is_n_times_each_counted_per_card_per_turn() {
         let mut state = playing("uses");
-        let once = place(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
-        let twice = place(&mut state, &sentry.id, slot(P1, Row::Units, 1));
+        let once = put_at(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
+        let twice = put_at(&mut state, &sentry.id, slot(P1, Row::Units, 1));
 
         state = act(&state, activate(P1, &once.id, pick::targets(pick::hero("p2"))));
         assert_eq!(
@@ -266,7 +266,7 @@ mod r384_b3_2_rules_1_3_7_9_how_many_uses {
         assert_eq!(state.players.p1.mana.current, 3);
 
         // The Radiant face counts its own "Activate 2".
-        let radiant = place(&mut state, &pinger.id, slot(P1, Row::Backrow, 2));
+        let radiant = put_at(&mut state, &pinger.id, slot(P1, Row::Backrow, 2));
         live_mut(&mut state, &radiant.id).radiant = true;
         let face = ACTIVATE_SCRIPTS
             .clone()
@@ -281,7 +281,7 @@ mod r384_b3_2_rules_1_3_7_9_how_many_uses {
     fn r1751000_r384_uses_are_counted_per_ability_a_card_with_several_abilities_tracks_each_ability_separately()
      {
         let mut state = playing("per-card");
-        let card = place(&mut state, &chooser.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &chooser.id, slot(P1, Row::Backrow, 1));
         live_mut(&mut state, &card.id)
             .memory
             .insert(PICK_KEY.to_string(), json!("alpha"));
@@ -317,7 +317,7 @@ mod r384_b3_2_rules_1_3_7_9_how_many_uses {
     #[test]
     fn r384_uses_reset_on_the_controllers_next_turn_and_on_the_opponents_turn_nothing_can_be_activated() {
         let mut state = playing("reset");
-        let card = place(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
         state = act(&state, activate(P1, &card.id, pick::targets(pick::hero("p2"))));
 
         state = act(&state, input(json!({ "type": "endTurn", "playerId": "p1" })));
@@ -349,7 +349,7 @@ mod r384_b3_2_rules_1_3_7_9_how_many_uses {
     #[test]
     fn r384_activate_unlimited_is_any_number_of_uses_bounded_by_activate_unlimited_cap() {
         let mut state = playing("unlimited");
-        let card = place(&mut state, &endless.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &endless.id, slot(P1, Row::Backrow, 1));
         let action = || ActivateAction {
             instance_id: card.id.clone(),
             ability: None,
@@ -382,9 +382,9 @@ mod r384_b3_2_rules_1_3_7_9_how_many_uses {
     fn r384_degrade_and_upgrade_move_activate_n_by_the_tuning_key_activate_never_below_1_and_never_unlimited()
     {
         let mut state = playing("tuned");
-        let once = place(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
-        let twice = place(&mut state, &sentry.id, slot(P1, Row::Units, 1));
-        let always = place(&mut state, &endless.id, slot(P1, Row::Backrow, 2));
+        let once = put_at(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
+        let twice = put_at(&mut state, &sentry.id, slot(P1, Row::Units, 1));
+        let always = put_at(&mut state, &endless.id, slot(P1, Row::Backrow, 2));
         let ping_decl = abilities_of(&state, &once)
             .into_iter()
             .next()
@@ -428,7 +428,7 @@ mod r384_b3_2_rules_1_3_7_9_how_many_uses {
     #[test]
     fn r884000_a_tuned_or_set_activate_n_counts_at_most_activate_unlimited_cap_uses_a_turn() {
         let mut state = playing("capped");
-        let twice = place(&mut state, &sentry.id, slot(P1, Row::Units, 1));
+        let twice = put_at(&mut state, &sentry.id, slot(P1, Row::Units, 1));
         let surge_decl = abilities_of(&state, &twice)
             .into_iter()
             .next()
@@ -478,7 +478,7 @@ mod r384_b3_2_rules_1_3_7_9_how_many_uses {
     #[test]
     fn r384_r78_leaving_the_field_resets_the_uses_so_a_card_bounced_and_played_again_starts_fresh() {
         let mut state = playing("bounced");
-        let card = place(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
         state = act(&state, activate(P1, &card.id, pick::targets(pick::hero("p2"))));
         let mut used = state.players.p1.backrow[0].clone().expect("on the field");
         assert_eq!(
@@ -510,7 +510,7 @@ mod r384_b3_2_rule_2_who_and_when {
     #[test]
     fn r384_only_the_controller_in_their_main_phase_with_no_prompt_open_and_the_game_not_over() {
         let mut state = playing("when");
-        let card = place(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
 
         assert_eq!(
             why_not(&state, P2, &card.id, None).as_deref(),
@@ -575,7 +575,7 @@ mod r384_b3_2_rule_2_who_and_when {
     #[test]
     fn r384_summoning_sickness_and_exertion_do_not_stop_an_activation_activating_is_not_attacking() {
         let mut state = playing("sick");
-        let unit = place(&mut state, &sentry.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &sentry.id, slot(P1, Row::Units, 1));
         let turn = state.turn;
         {
             let live = live_mut(&mut state, &unit.id);
@@ -606,7 +606,7 @@ mod r384_b3_2_rule_2_who_and_when {
             Some("that card is not on the field")
         );
 
-        let under = place(&mut state, &sentry.id, slot(P1, Row::Units, 2));
+        let under = put_at(&mut state, &sentry.id, slot(P1, Row::Units, 2));
         assert!(is_acting_on_field(&state, &live(&state, &under.id)));
         let mut top = new_instance(&mut state, &sentry.id, P1, Zone::Hand { player: P1 });
         assert!(place_on_field(
@@ -622,7 +622,7 @@ mod r384_b3_2_rule_2_who_and_when {
         );
         assert_eq!(why_not(&state, P1, &top.id, None), None);
 
-        let trap = place(&mut state, &trapper.id, slot(P1, Row::Backrow, 3));
+        let trap = put_at(&mut state, &trapper.id, slot(P1, Row::Backrow, 3));
         assert_eq!(
             why_not(&state, P1, &trap.id, None).as_deref(),
             Some("a face-down card has no ability to use")
@@ -631,7 +631,7 @@ mod r384_b3_2_rule_2_who_and_when {
         assert_eq!(why_not(&state, P1, &trap.id, None), None);
 
         // §6.3 Vanilla: no text, no ability.
-        let blank = place(&mut state, &pinger.id, slot(P1, Row::Backrow, 4));
+        let blank = put_at(&mut state, &pinger.id, slot(P1, Row::Backrow, 4));
         live_mut(&mut state, &blank.id).vanilla = true;
         assert_eq!(
             why_not(&state, P1, &blank.id, None).as_deref(),
@@ -642,7 +642,7 @@ mod r384_b3_2_rule_2_who_and_when {
     #[test]
     fn r384_a_condition_the_text_sets_is_part_of_the_refusal_classic_7_nothing_remembered_no_activation() {
         let mut state = playing("condition");
-        let card = place(&mut state, &scepter.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &scepter.id, slot(P1, Row::Backrow, 1));
         assert_eq!(
             why_not(&state, P1, &card.id, None).as_deref(),
             Some("that ability can't be activated now")
@@ -666,7 +666,7 @@ mod r384_b3_2_rule_4_costs {
     #[test]
     fn r384_a_mana_price_is_paid_as_it_is_activated_and_an_ability_the_player_cannot_pay_for_is_refused() {
         let mut state = playing("mana");
-        let card = place(&mut state, &merchant.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &merchant.id, slot(P1, Row::Backrow, 1));
         set_library(&mut state, P1, &["fx-5", "fx-6"]);
         state.players.p1.mana.current = MERCHANT_PRICE - 1;
         assert_eq!(
@@ -692,7 +692,7 @@ mod r384_b3_2_rule_4_costs {
     #[test]
     fn r384_a_random_discard_is_paid_from_the_hand_and_an_empty_hand_cannot_pay_it() {
         let mut state = playing("discard");
-        let card = place(&mut state, &nose.id, slot(P1, Row::Units, 1));
+        let card = put_at(&mut state, &nose.id, slot(P1, Row::Units, 1));
         state.players.p1.hand = Vec::new();
         assert_eq!(
             why_not(&state, P1, &card.id, None).as_deref(),
@@ -714,7 +714,7 @@ mod r384_b3_2_rule_4_costs {
     fn r384_tribute_this_bypasses_indestructible_and_the_abilitys_effect_runs_after_it_with_the_card_in_its_graveyard()
      {
         let mut state = playing("tribute-self");
-        let card = place(&mut state, &lockdown.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &lockdown.id, slot(P1, Row::Backrow, 1));
         let ReduceResult {
             state: after, events, ..
         } = act_ok(&state, activate(P1, &card.id, json!({})));
@@ -730,8 +730,8 @@ mod r384_b3_2_rule_4_costs {
     #[test]
     fn r384_a_tribute_cost_takes_the_controllers_units_the_card_itself_allowed_and_one_unit_is_one_tribute() {
         let mut state = playing("tribute");
-        let eater = place(&mut state, &turtle.id, slot(P1, Row::Units, 1));
-        let enemy = place(&mut state, &sentry.id, slot(P2, Row::Units, 1));
+        let eater = put_at(&mut state, &turtle.id, slot(P1, Row::Units, 1));
+        let enemy = put_at(&mut state, &sentry.id, slot(P2, Row::Units, 1));
         let to_p2 = |tributes: Value| json!({ "targets": [{ "pick": "hero", "player": "p2" }], "tributes": tributes });
 
         // Alone, it pays with itself: 5 damage, its Attack as it stood.
@@ -739,7 +739,7 @@ mod r384_b3_2_rule_4_costs {
         assert_eq!(alone.players.p2.hero.health, HERO_HEALTH - 5);
         assert!(alone.players.p1.units[0].is_none());
 
-        let ally = place(&mut state, &sentry.id, slot(P1, Row::Units, 2));
+        let ally = put_at(&mut state, &sentry.id, slot(P1, Row::Units, 2));
         assert_eq!(
             act_result(&state, activate(P1, &eater.id, pick::targets(pick::hero("p2"))))
                 .error
@@ -767,8 +767,8 @@ mod r384_b3_2_rule_4_costs {
     #[test]
     fn r384_r78_r89_the_tributed_units_attack_is_read_as_it_stood_before_it_died() {
         let mut state = playing("last-known");
-        let eater = place(&mut state, &turtle.id, slot(P1, Row::Units, 1));
-        let fed = place(&mut state, &sentry.id, slot(P1, Row::Units, 2));
+        let eater = put_at(&mut state, &turtle.id, slot(P1, Row::Units, 1));
+        let fed = put_at(&mut state, &sentry.id, slot(P1, Row::Units, 2));
         live_mut(&mut state, &fed.id).buffs = AttackHealth { attack: 3, health: 0 };
         let after = act(
             &state,
@@ -792,8 +792,8 @@ mod r384_b3_2_rule_4_costs {
     #[test]
     fn r384_r174_a_target_the_tribute_took_off_the_field_is_gone_for_the_effect_and_nothing_else_is_hit() {
         let mut state = playing("target-tributed");
-        let eater = place(&mut state, &turtle.id, slot(P1, Row::Units, 1));
-        let fed = place(&mut state, &sentry.id, slot(P1, Row::Units, 2));
+        let eater = put_at(&mut state, &turtle.id, slot(P1, Row::Units, 1));
+        let fed = put_at(&mut state, &sentry.id, slot(P1, Row::Units, 2));
         let ReduceResult {
             state: after, events, ..
         } = act_ok(
@@ -816,8 +816,8 @@ mod r384_r81_r90_b3_2_rules_5_8_choices_and_the_list {
     #[test]
     fn r384_modes_and_the_targets_they_bind_travel_in_the_action_and_are_checked_like_a_plays() {
         let mut state = playing("modes");
-        let card = place(&mut state, &punisher.id, slot(P1, Row::Backrow, 1));
-        let enemy = place(&mut state, &sentry.id, slot(P2, Row::Units, 1));
+        let card = put_at(&mut state, &punisher.id, slot(P1, Row::Backrow, 1));
+        let enemy = put_at(&mut state, &sentry.id, slot(P2, Row::Units, 1));
         let name = "punisher (activate)";
 
         assert_eq!(
@@ -901,10 +901,10 @@ mod r384_r81_r90_b3_2_rules_5_8_choices_and_the_list {
     fn r384_legal_actions_lists_activate_for_exactly_the_usable_abilities_each_tribute_set_crossed_with_each_choice()
      {
         let mut state = playing("listing");
-        let eater = place(&mut state, &turtle.id, slot(P1, Row::Units, 1));
-        let ally_a = place(&mut state, &sentry.id, slot(P1, Row::Units, 2));
-        place(&mut state, &sentry.id, slot(P1, Row::Units, 3));
-        place(&mut state, &sentry.id, slot(P2, Row::Units, 1));
+        let eater = put_at(&mut state, &turtle.id, slot(P1, Row::Units, 1));
+        let ally_a = put_at(&mut state, &sentry.id, slot(P1, Row::Units, 2));
+        put_at(&mut state, &sentry.id, slot(P1, Row::Units, 3));
+        put_at(&mut state, &sentry.id, slot(P2, Row::Units, 1));
 
         let listed: Vec<ActionBody> = legal_actions(&state, P1)
             .into_iter()
@@ -948,7 +948,7 @@ mod r384_r81_r90_b3_2_rules_5_8_choices_and_the_list {
             == json!({ "type": "activate", "instanceId": ally_a.id, "ability": "surge" })));
 
         // Used up, it is unlisted; on the opponent's turn, never listed.
-        let merchant_card = place(&mut state, &merchant.id, slot(P1, Row::Backrow, 1));
+        let merchant_card = put_at(&mut state, &merchant.id, slot(P1, Row::Backrow, 1));
         state.players.p1.mana.current = 0;
         assert!(!lists_activate_of(&state, &merchant_card.id));
     }
@@ -957,8 +957,8 @@ mod r384_r81_r90_b3_2_rules_5_8_choices_and_the_list {
     fn r450_r682_a_declared_target_that_costs_discards_lists_one_action_carrying_none_paid_random_with_the_costs()
      {
         let mut state = playing("ghost");
-        let card = place(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
-        let costly = place(&mut state, &ghost.id, slot(P2, Row::Units, 1));
+        let card = put_at(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
+        let costly = put_at(&mut state, &ghost.id, slot(P2, Row::Units, 1));
         state.players.p1.hand = Vec::new();
         let spares = in_hand(&mut state, &sentry.id, P1, 3);
         let spare_ids: Vec<Value> = spares.iter().map(|spare| json!(spare.id)).collect();
@@ -979,8 +979,8 @@ mod r384_r81_r90_b3_2_rules_5_8_choices_and_the_list {
         );
         // Too few other cards: refused; a hero target asks nothing and succeeds.
         let mut poor = playing("ghost-poor");
-        let poor_card = place(&mut poor, &pinger.id, slot(P1, Row::Backrow, 1));
-        let poor_costly = place(&mut poor, &ghost.id, slot(P2, Row::Units, 1));
+        let poor_card = put_at(&mut poor, &pinger.id, slot(P1, Row::Backrow, 1));
+        let poor_costly = put_at(&mut poor, &ghost.id, slot(P2, Row::Units, 1));
         poor.players.p1.hand = Vec::new();
         in_hand(&mut poor, &sentry.id, P1, 1);
         let poor_ghost = json!({ "pick": "instance", "instanceId": poor_costly.id });
@@ -1056,7 +1056,7 @@ mod r384_r81_r90_b3_2_rules_5_8_choices_and_the_list {
     fn r384_an_ability_a_card_does_not_have_now_is_neither_listed_nor_accepted_the_heroic_power_patchs_rolled_power()
      {
         let mut state = playing("has");
-        let card = place(&mut state, &chooser.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &chooser.id, slot(P1, Row::Backrow, 1));
         live_mut(&mut state, &card.id)
             .memory
             .insert(PICK_KEY.to_string(), json!("beta"));
@@ -1123,7 +1123,7 @@ mod r384_r113_r117_b3_2_and_s9_3_an_activation_across_a_prompt {
     fn r384_a_prompt_inside_the_ability_parks_the_rest_of_its_list_under_the_abilitys_own_hook_and_the_answer_finishes_it()
      {
         let mut state = playing("asker");
-        let card = place(&mut state, &asker.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &asker.id, slot(P1, Row::Backrow, 1));
         let paused = act(&state, activate(P1, &card.id, json!({})));
 
         assert_eq!(notes(&paused), vec!["ask"]);
@@ -1155,8 +1155,8 @@ mod r384_r113_r117_b3_2_and_s9_3_an_activation_across_a_prompt {
     fn r384_a_tribute_whose_death_asks_owes_the_abilitys_effect_on_state_work_behind_the_death_passs_own_remainder()
      {
         let mut state = playing("tribute-pause");
-        let eater = place(&mut state, &turtle.id, slot(P1, Row::Units, 1));
-        let fed = place(&mut state, &mourner.id, slot(P1, Row::Units, 2));
+        let eater = put_at(&mut state, &turtle.id, slot(P1, Row::Units, 1));
+        let fed = put_at(&mut state, &mourner.id, slot(P1, Row::Units, 2));
         let paused = act(
             &state,
             activate(
@@ -1267,7 +1267,7 @@ mod r384_r752_b3_2_rule_10_activate_power_is_an_alias_of_activate {
     use super::*;
 
     fn with_power(state: &mut GameState, lane: i32) -> CardInstance {
-        let card = place(state, &heroic.id, slot(P1, Row::Backrow, lane));
+        let card = put_at(state, &heroic.id, slot(P1, Row::Backrow, lane));
         // R754: "burn" is Steady Shot, "Deal {shot} damage to the enemy hero" for (1).
         live_mut(state, &card.id)
             .memory
@@ -1333,7 +1333,7 @@ mod r384_r752_b3_2_rule_10_activate_power_is_an_alias_of_activate {
     #[test]
     fn r384_activate_power_on_a_card_with_an_activate_ability_uses_that_ability() {
         let mut state = playing("alias-ability");
-        let card = place(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
         let ReduceResult {
             state: after, events, ..
         } = act_ok(
@@ -1357,9 +1357,9 @@ mod r384_r97_b3_2_and_s10_8_what_each_player_sees {
     fn r384_the_controllers_own_view_of_a_card_on_the_field_carries_its_abilities_and_the_other_players_never_does()
      {
         let mut state = playing("view");
-        let once = place(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
-        place(&mut state, &endless.id, slot(P1, Row::Backrow, 2));
-        place(&mut state, &sentry.id, slot(P1, Row::Units, 1));
+        let once = put_at(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &endless.id, slot(P1, Row::Backrow, 2));
+        put_at(&mut state, &sentry.id, slot(P1, Row::Units, 1));
 
         let mine = json_of(view_for(&state, P1));
         assert!(matches_object(
@@ -1397,7 +1397,7 @@ mod r384_r97_b3_2_and_s10_8_what_each_player_sees {
     fn r384_r97_the_activated_event_is_public_while_its_card_is_readable_and_the_sentinel_once_it_is_in_a_hand()
      {
         let mut state = playing("event");
-        let card = place(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
         let after = act(&state, activate(P1, &card.id, pick::targets(pick::hero("p2"))));
         let seen = |viewer: PlayerId, at: &GameState| -> Value {
             view_for(at, viewer)
@@ -1437,7 +1437,7 @@ mod r102_r384_a_fused_cards_abilities_each_in_its_ingredients_place {
     #[test]
     fn r102_a_card_a_fuse_kept_still_activates_on_what_its_own_text_remembered_and_reads_it_back() {
         let mut state = playing("fused-keeper");
-        let card = place(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
         remember_on(
             &mut live_mut(&mut state, &card.id).memory,
             &IndexMap::new(),
@@ -1470,7 +1470,7 @@ mod r102_r384_a_fused_cards_abilities_each_in_its_ingredients_place {
     #[test]
     fn r102_two_fused_copies_read_their_own_memories_the_one_that_remembered_nothing_cant_be_activated() {
         let mut state = playing("fused-keepers");
-        let card = place(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
         remember_on(
             &mut live_mut(&mut state, &card.id).memory,
             &IndexMap::new(),
@@ -1502,7 +1502,7 @@ mod r102_r384_a_fused_cards_abilities_each_in_its_ingredients_place {
     fn r102_a_fused_ability_reads_its_own_declared_number_not_one_an_ingredient_ahead_of_it_declares_under_the_same_key()
      {
         let mut state = playing("fused-zapper");
-        let card = place(&mut state, &zapper.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &zapper.id, slot(P1, Row::Backrow, 1));
         let first = in_hand(&mut state, &spark.id, P1, 1).remove(0);
         fuse_card_onto(&mut state, vec![first], &card);
         let after = act(
@@ -1519,7 +1519,7 @@ mod r102_r384_a_fused_cards_abilities_each_in_its_ingredients_place {
     #[test]
     fn r102_an_abilitys_has_on_a_fused_card_still_reads_the_engines_own_entry_which_no_fuse_moves() {
         let mut state = playing("fused-chooser");
-        let card = place(&mut state, &chooser.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &chooser.id, slot(P1, Row::Backrow, 1));
         live_mut(&mut state, &card.id)
             .memory
             .insert(PICK_KEY.to_string(), json!("beta"));
@@ -1535,7 +1535,7 @@ mod r102_r384_a_fused_cards_abilities_each_in_its_ingredients_place {
     #[test]
     fn r102_r113_a_fused_cards_activation_survives_json_and_replays_to_the_same_hash() {
         let mut state = playing("fused-roundtrip");
-        let card = place(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
         remember_on(
             &mut live_mut(&mut state, &card.id).memory,
             &IndexMap::new(),
@@ -1555,7 +1555,7 @@ mod r102_r384_a_fused_cards_abilities_each_in_its_ingredients_place {
     fn r102_r113_a_fused_ability_that_asks_mid_list_parks_its_tail_under_its_own_hook_and_the_answer_finishes_it_in_its_place()
      {
         let mut state = playing("fused-asker");
-        let card = place(&mut state, &asker.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &asker.id, slot(P1, Row::Backrow, 1));
         let other = in_hand(&mut state, &endless.id, P1, 1).remove(0);
         fuse_card_onto(&mut state, vec![other], &card);
         let paused = act(&state, activate(P1, &card.id, json!({ "ability": "ask" })));
@@ -1582,7 +1582,7 @@ mod r102_r384_a_fused_cards_abilities_each_in_its_ingredients_place {
     fn r102_r113_a_question_an_ability_asks_two_fusions_down_comes_back_to_its_own_ingredient_not_the_first_that_names_its_step()
      {
         let mut state = playing("fused-tellers");
-        let card = place(&mut state, &high_teller.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &high_teller.id, slot(P1, Row::Backrow, 1));
         let low = in_hand(&mut state, &low_teller.id, P1, 1).remove(0);
         let outer = in_hand(&mut state, &spark.id, P1, 1).remove(0);
         // Low Teller + High Teller, then a Spark fused on: High Teller's text runs at place 1.1.
@@ -1615,7 +1615,7 @@ mod r1751000_fused_activates_have_separate_cooldowns {
     #[test]
     fn r1751000_each_ability_on_a_fused_card_tracks_its_uses_separately() {
         let mut state = playing("fused-separate-uses");
-        let card = place(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
         remember_on(
             &mut live_mut(&mut state, &card.id).memory,
             &IndexMap::new(),
@@ -1659,7 +1659,7 @@ mod r1751000_fused_activates_have_separate_cooldowns {
     #[test]
     fn r1751000_activation_views_report_independent_uses_left_per_ability() {
         let mut state = playing("fused-views");
-        let card_inst = place(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
+        let card_inst = put_at(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
         remember_on(
             &mut live_mut(&mut state, &card_inst.id).memory,
             &IndexMap::new(),
@@ -1697,7 +1697,7 @@ mod r1751000_fused_activates_have_separate_cooldowns {
     #[test]
     fn r1751000_a_refund_gives_back_only_the_named_abilitys_use() {
         let mut state = playing("fused-refund");
-        let card_inst = place(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
+        let card_inst = put_at(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
         remember_on(
             &mut live_mut(&mut state, &card_inst.id).memory,
             &IndexMap::new(),
@@ -1734,7 +1734,7 @@ mod r1751000_fused_activates_have_separate_cooldowns {
     #[test]
     fn r1751000_fused_activates_with_target_first_ingredient_tracks_uses_correctly() {
         let mut state = playing("fused-target-first");
-        let card_inst = place(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
+        let card_inst = put_at(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
         remember_on(
             &mut live_mut(&mut state, &card_inst.id).memory,
             &IndexMap::new(),
@@ -1806,7 +1806,7 @@ mod r3291000_each_ability_names_the_card_that_prints_it {
     #[test]
     fn r3291000_an_unfused_cards_abilities_name_no_source() {
         let mut state = playing("r3291000-own");
-        let card = place(&mut state, &chooser.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &chooser.id, slot(P1, Row::Backrow, 1));
         live_mut(&mut state, &card.id)
             .memory
             .insert(PICK_KEY.to_string(), json!("alpha"));
@@ -1819,7 +1819,7 @@ mod r3291000_each_ability_names_the_card_that_prints_it {
     #[test]
     fn r3291000_a_fused_cards_abilities_each_name_their_ingredient_two_copies_both_name_it() {
         let mut state = playing("r3291000-fused");
-        let card = place(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
         let other = in_hand(&mut state, &zapper.id, P1, 1).remove(0);
         fuse_card_onto(&mut state, vec![other], &card);
         assert_eq!(
@@ -1828,7 +1828,7 @@ mod r3291000_each_ability_names_the_card_that_prints_it {
         );
 
         let mut state = playing("r3291000-copies");
-        let card = place(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
         let copy = in_hand(&mut state, &keeper.id, P1, 1).remove(0);
         fuse_card_onto(&mut state, vec![copy], &card);
         assert_eq!(
@@ -1840,7 +1840,7 @@ mod r3291000_each_ability_names_the_card_that_prints_it {
     #[test]
     fn r3291000_a_fuse_of_a_fuse_names_the_card_inside() {
         let mut state = playing("r3291000-nested");
-        let card = place(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
         let other = in_hand(&mut state, &zapper.id, P1, 1).remove(0);
         fuse_card_onto(&mut state, vec![other], &card);
         let outer = in_hand(&mut state, &endless.id, P1, 1).remove(0);
@@ -1859,7 +1859,7 @@ mod r3291000_each_ability_names_the_card_that_prints_it {
     #[test]
     fn r3291000_an_ability_the_card_lacks_leaves_the_others_sources_in_place() {
         let mut state = playing("r3291000-has");
-        let card = place(&mut state, &zapper.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &zapper.id, slot(P1, Row::Backrow, 1));
         let first = in_hand(&mut state, &chooser.id, P1, 1).remove(0);
         fuse_card_onto(&mut state, vec![first], &card);
         live_mut(&mut state, &card.id)
@@ -1875,7 +1875,7 @@ mod r3291000_each_ability_names_the_card_that_prints_it {
     #[test]
     fn r3291000_the_golden_view_text_leaves_it_out() {
         let mut state = playing("r3291000-golden");
-        let card = place(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
         let other = in_hand(&mut state, &zapper.id, P1, 1).remove(0);
         fuse_card_onto(&mut state, vec![other], &card);
         let view = json_of(jackioh_engine::view_for(&state, P1)).to_string();
@@ -1888,7 +1888,7 @@ mod r3291000_each_ability_names_the_card_that_prints_it {
     #[test]
     fn r3291000_the_card_it_names_is_no_secret_while_a_copy_waits_in_the_other_hand() {
         let mut state = playing("r3291000-i6");
-        let card = place(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &keeper.id, slot(P1, Row::Backrow, 1));
         // From the library: only the fused card p1 reads carries the zapper's definition.
         set_library(&mut state, P1, &[zapper.id.as_str()]);
         let other = state.players[P1].library.remove(0);
@@ -1947,7 +1947,7 @@ mod r1876000_r1876001_another_cards_activate {
     #[test]
     fn r1876000_a_card_whose_own_activate_is_refused_cannot_use_it_and_lists_none() {
         let mut state = playing("refused");
-        let unit = place(&mut state, &sentry.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &sentry.id, slot(P1, Row::Units, 1));
         apply(&mut state, P1, refuse_own_activate(of(&unit.id)));
         assert_eq!(
             why_not(&state, P1, &unit.id, None),
@@ -1965,8 +1965,8 @@ mod r1876000_r1876001_another_cards_activate {
     #[test]
     fn r1876001_running_another_cards_ability_spends_none_of_its_uses_and_ignores_its_refusal() {
         let mut state = playing("run");
-        let refused = place(&mut state, &sentry.id, slot(P1, Row::Units, 1));
-        let free = place(&mut state, &sentry.id, slot(P1, Row::Units, 2));
+        let refused = put_at(&mut state, &sentry.id, slot(P1, Row::Units, 1));
+        let free = put_at(&mut state, &sentry.id, slot(P1, Row::Units, 2));
         apply(&mut state, P1, refuse_own_activate(of(&refused.id)));
         let before = state.players.p1.mana.current;
         apply(&mut state, P1, run_activation(of(&refused.id)));
@@ -1981,7 +1981,7 @@ mod r1876000_r1876001_another_cards_activate {
     #[test]
     fn r1876001_an_ability_that_declares_a_target_is_never_run() {
         let mut state = playing("run-target");
-        let card = place(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
+        let card = put_at(&mut state, &pinger.id, slot(P1, Row::Backrow, 1));
         let hero = state.players.p2.hero.health;
         apply(&mut state, P1, run_activation(of(&card.id)));
         assert_eq!(state.players.p2.hero.health, hero);
@@ -2017,8 +2017,8 @@ mod r2246000_a_frozen_card_uses_no_activate {
     #[test]
     fn r2246000_a_frozen_unit_is_offered_no_activate_refused_one_and_its_view_says_why() {
         let mut state = playing("frozen");
-        let unit = place(&mut state, &sentry.id, slot(P1, Row::Units, 1));
-        let free = place(&mut state, &sentry.id, slot(P1, Row::Units, 2));
+        let unit = put_at(&mut state, &sentry.id, slot(P1, Row::Units, 1));
+        let free = put_at(&mut state, &sentry.id, slot(P1, Row::Units, 2));
         frost(&mut state, &unit.id, false);
 
         assert_eq!(why_not(&state, P1, &unit.id, None).as_deref(), Some(FROZEN));
@@ -2040,7 +2040,7 @@ mod r2246000_a_frozen_card_uses_no_activate {
     #[test]
     fn r2246000_once_it_thaws_it_activates_again_with_its_uses_untouched() {
         let mut state = playing("thaw");
-        let unit = place(&mut state, &sentry.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &sentry.id, slot(P1, Row::Units, 1));
         // Frozen on its own turn, exertion unspent: thaws at this turn's cleanup (R1174000).
         frost(&mut state, &unit.id, false);
         assert_eq!(live(&state, &unit.id).frozen, Some(state.turn));
@@ -2061,7 +2061,7 @@ mod r2246000_a_frozen_card_uses_no_activate {
     #[test]
     fn r2246000_r1848000_a_unit_frozen_forever_never_activates_again() {
         let mut state = playing("forever");
-        let unit = place(&mut state, &sentry.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &sentry.id, slot(P1, Row::Units, 1));
         frost(&mut state, &unit.id, true);
         let state = end_turns(state, &["p1", "p2", "p1", "p2"]);
         assert_eq!(state.active, P1);
@@ -2072,7 +2072,7 @@ mod r2246000_a_frozen_card_uses_no_activate {
     #[test]
     fn r2246000_r1876001_an_effect_still_runs_a_frozen_cards_ability() {
         let mut state = playing("frozen-run");
-        let unit = place(&mut state, &sentry.id, slot(P1, Row::Units, 1));
+        let unit = put_at(&mut state, &sentry.id, slot(P1, Row::Units, 1));
         frost(&mut state, &unit.id, false);
         let before = state.players.p1.mana.current;
         apply(
@@ -2096,9 +2096,9 @@ mod r3061000_an_activate_that_is_not_listed_says_why {
     /// p1's pairer in backrow 1; `ghosts` Ghosts in p2's lanes from 1 (2 discards each, R450); `held` spares.
     fn pair_board(seed: &str, ghosts: i32, held: i32) -> (GameState, String, Vec<String>) {
         let mut state = playing(seed);
-        let pairer_card = place(&mut state, &pairer.id, slot(P1, Row::Backrow, 1));
+        let pairer_card = put_at(&mut state, &pairer.id, slot(P1, Row::Backrow, 1));
         let ghost_ids: Vec<String> = (1..=ghosts)
-            .map(|lane| place(&mut state, &ghost.id, slot(P2, Row::Units, lane)).id)
+            .map(|lane| put_at(&mut state, &ghost.id, slot(P2, Row::Units, lane)).id)
             .collect();
         state.players.p1.hand = Vec::new();
         in_hand(&mut state, &sentry.id, P1, held);

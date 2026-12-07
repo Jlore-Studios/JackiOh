@@ -3,7 +3,7 @@
 
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{act_result, both, in_hand, new_game, place, slot};
+use crate::rules::fixtures::harness::{act_result, both, in_hand, new_game, put_at, slot};
 
 fn def(name: &str, type_: &str, cost: i32, index: i32) -> CardDef {
     json_as(json!({
@@ -138,7 +138,7 @@ mod r667_the_counter_warning_on_the_viewers_hand {
     #[test]
     fn r667_marks_each_seats_own_hand_cards_that_a_field_card_would_counter_at_every_price_and_no_others() {
         let mut state = playing("r658-field");
-        place(
+        put_at(
             &mut state,
             &counter_field().id,
             slot(PlayerId::P2, Row::Backrow, 1),
@@ -167,7 +167,7 @@ mod r667_the_counter_warning_on_the_viewers_hand {
     #[test]
     fn r667_a_counter_that_covers_only_its_controllers_opponent_warns_only_them() {
         let mut state = playing("r658-opponent");
-        place(
+        put_at(
             &mut state,
             &opponents_only().id,
             slot(PlayerId::P1, Row::Backrow, 1),
@@ -188,7 +188,7 @@ mod r667_the_counter_warning_on_the_viewers_hand {
 
         // A Trap answers through `traps.rs`, not the trigger dispatch, and face-down is unreadable (R97).
         let mut trapped = playing("r658-trap");
-        place(
+        put_at(
             &mut trapped,
             &counter_trap().id,
             slot(PlayerId::P2, Row::Backrow, 1),
@@ -199,7 +199,7 @@ mod r667_the_counter_warning_on_the_viewers_hand {
     #[test]
     fn r667_the_warning_is_the_viewers_own_it_is_asked_for_one_hand_and_lists_that_hands_ids() {
         let mut state = playing("r658-ids");
-        place(
+        put_at(
             &mut state,
             &counter_field().id,
             slot(PlayerId::P1, Row::Backrow, 2),

@@ -7,7 +7,7 @@
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{
-    Bench, act, act_result, both, events_of_type, hand_ids, new_game, place, round_trip, slot,
+    Bench, act, act_result, both, events_of_type, hand_ids, new_game, put_at, round_trip, slot,
 };
 
 // Fixtures.
@@ -220,7 +220,7 @@ fn playing(seed: &str) -> GameState {
         &state,
         json!({ "type": "mulligan", "keep": hand_ids(&state, PlayerId::P2), "playerId": "p2" }),
     );
-    place(
+    put_at(
         &mut state,
         &log_card().id,
         slot(PlayerId::P1, Row::Backrow, NOTE_LANE as i32),
@@ -275,9 +275,9 @@ mod a_prompt_inside_the_end_of_turn_trap_window_s2_2_r62_r100_r113 {
     fn r113_owes_the_rest_of_the_window_when_a_trap_prompts_and_the_answer_fires_the_traps_it_had_not_reached()
      {
         let mut state = playing("window-owes-remainder");
-        let asking = place(&mut state, &ask_trap().id, slot(PlayerId::P1, Row::Backrow, 1));
-        let second = place(&mut state, &second_trap().id, slot(PlayerId::P1, Row::Backrow, 2));
-        let third = place(&mut state, &third_trap().id, slot(PlayerId::P2, Row::Backrow, 1));
+        let asking = put_at(&mut state, &ask_trap().id, slot(PlayerId::P1, Row::Backrow, 1));
+        let second = put_at(&mut state, &second_trap().id, slot(PlayerId::P1, Row::Backrow, 2));
+        let third = put_at(&mut state, &third_trap().id, slot(PlayerId::P2, Row::Backrow, 1));
 
         let ended = act_result(&state, json!({ "type": "endTurn", "playerId": "p1" }));
         assert_eq!(ended.error, None);
@@ -339,8 +339,8 @@ mod a_prompt_inside_the_end_of_turn_trap_window_s2_2_r62_r100_r113 {
     #[test]
     fn r100_re_offers_the_event_to_nobody_who_has_already_seen_it_so_one_turn_end_is_one_firing() {
         let mut state = playing("window-no-refire");
-        let asking = place(&mut state, &ask_trap().id, slot(PlayerId::P1, Row::Backrow, 1));
-        let second = place(&mut state, &second_trap().id, slot(PlayerId::P1, Row::Backrow, 2));
+        let asking = put_at(&mut state, &ask_trap().id, slot(PlayerId::P1, Row::Backrow, 1));
+        let second = put_at(&mut state, &second_trap().id, slot(PlayerId::P1, Row::Backrow, 2));
 
         let paused = act_result(&state, json!({ "type": "endTurn", "playerId": "p1" })).state;
         assert!(paused.pending.is_some());
@@ -366,8 +366,8 @@ mod a_prompt_inside_the_end_of_turn_trap_window_s2_2_r62_r100_r113 {
     #[test]
     fn r113_owes_the_whole_window_when_a_prompt_is_already_open_at_its_scheduled_point() {
         let mut state = playing("window-already-paused");
-        let first = place(&mut state, &second_trap().id, slot(PlayerId::P1, Row::Backrow, 1));
-        let second = place(&mut state, &third_trap().id, slot(PlayerId::P2, Row::Backrow, 1));
+        let first = put_at(&mut state, &second_trap().id, slot(PlayerId::P1, Row::Backrow, 1));
+        let second = put_at(&mut state, &third_trap().id, slot(PlayerId::P2, Row::Backrow, 1));
 
         // An end-of-turn trigger's prompt is open: the window has reached nobody.
         let mut sink = Bench::new(&state);
@@ -409,9 +409,9 @@ mod a_prompt_inside_the_end_of_turn_trap_window_s2_2_r62_r100_r113 {
     #[test]
     fn r62_finishes_the_window_before_the_end_of_turn_delayed_effects_and_before_cleanup() {
         let mut state = playing("window-before-delayed");
-        place(&mut state, &ask_trap().id, slot(PlayerId::P1, Row::Backrow, 1));
-        place(&mut state, &second_trap().id, slot(PlayerId::P1, Row::Backrow, 2));
-        let scheduler = place(
+        put_at(&mut state, &ask_trap().id, slot(PlayerId::P1, Row::Backrow, 1));
+        put_at(&mut state, &second_trap().id, slot(PlayerId::P1, Row::Backrow, 2));
+        let scheduler = put_at(
             &mut state,
             &delayed_card().id,
             slot(PlayerId::P1, Row::Backrow, 3),

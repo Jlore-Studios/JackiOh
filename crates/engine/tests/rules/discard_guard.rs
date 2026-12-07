@@ -12,7 +12,7 @@ use jackioh_engine::testkit::*;
 
 use super::fixtures::catalog::spell_def;
 use super::fixtures::combat::plain;
-use super::fixtures::harness::{ids, in_hand, new_game, place, run_effect, slot};
+use super::fixtures::harness::{ids, in_hand, new_game, put_at, run_effect, slot};
 
 /// A Field Spell whose Aura guards its controller (Meditative #1's, no Radiant Cry).
 fn guard() -> CardDef {
@@ -58,7 +58,7 @@ fn on_sink(state: &mut GameState, call: impl FnOnce(&mut EngineSink<'_>)) -> Vec
 }
 
 fn guarded_backrow(state: &mut GameState, player: PlayerId, lane: i32) -> CardInstance {
-    place(state, &guard().id, slot(player, Row::Backrow, lane))
+    put_at(state, &guard().id, slot(player, Row::Backrow, lane))
 }
 
 /// The events' discard count, and whether a guard reported anything.

@@ -93,7 +93,7 @@ pub fn put(state: &mut GameState, def_id: &str, at: ZoneSlot, options: Value) ->
 }
 
 /// `put` with default options.
-pub fn place(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstance {
+pub fn put_at(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstance {
     put(state, def_id, at, Value::Null)
 }
 

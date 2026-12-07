@@ -12,7 +12,7 @@ use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::catalog::{spell_def, token_def};
 use crate::rules::fixtures::combat::{charger, plain, rusher, stacker};
-use crate::rules::fixtures::harness::{act, events_of_type, live, new_game, place, run_effect, slot};
+use crate::rules::fixtures::harness::{act, events_of_type, live, new_game, put_at, run_effect, slot};
 
 // Fixtures
 
@@ -193,9 +193,9 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
     fn r171_a_stolen_unit_with_neither_rush_nor_charge_is_summoning_sick_for_the_rest_of_the_turn() {
         let mut state = playing("cc-steal-sick");
         let turn = state.turn;
-        let victim = place(&mut state, &plain.id, slot(P2, Row::Units, 3));
+        let victim = put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
         let victim = ready(&mut state, victim, turn - 1);
-        let bystander = place(&mut state, &plain.id, slot(P2, Row::Units, 5));
+        let bystander = put_at(&mut state, &plain.id, slot(P2, Row::Units, 5));
         let bystander = ready(&mut state, bystander, turn - 1);
 
         let events = run_effect(&mut state, steal(json_as(json!({ "instanceId": victim.id }))), P1);
@@ -228,11 +228,11 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
     fn r171_a_stolen_rush_unit_may_attack_units_but_not_the_hero_a_stolen_charge_unit_may_attack_both() {
         let mut state = playing("cc-steal-keywords");
         let turn = state.turn;
-        let rush = place(&mut state, &rusher.id, slot(P2, Row::Units, 1));
+        let rush = put_at(&mut state, &rusher.id, slot(P2, Row::Units, 1));
         let rush = ready(&mut state, rush, turn - 1);
-        let charge = place(&mut state, &charger.id, slot(P2, Row::Units, 2));
+        let charge = put_at(&mut state, &charger.id, slot(P2, Row::Units, 2));
         let charge = ready(&mut state, charge, turn - 1);
-        let bystander = place(&mut state, &plain.id, slot(P2, Row::Units, 5));
+        let bystander = put_at(&mut state, &plain.id, slot(P2, Row::Units, 5));
         let bystander = ready(&mut state, bystander, turn - 1);
 
         run_effect(&mut state, steal(json_as(json!({ "instanceId": rush.id }))), P1);
@@ -259,9 +259,9 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
     fn r171_the_exertion_is_fresh_a_unit_that_attacked_or_switched_for_the_player_it_left_may_act_again() {
         let mut state = playing("cc-steal-exertion");
         let turn = state.turn;
-        let charge = place(&mut state, &charger.id, slot(P2, Row::Units, 1));
+        let charge = put_at(&mut state, &charger.id, slot(P2, Row::Units, 1));
         let charge = exhausted(&mut state, charge, turn - 1);
-        let switcher = place(&mut state, &plain.id, slot(P2, Row::Units, 2));
+        let switcher = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
         let switcher = exhausted(&mut state, switcher, turn - 1);
 
         run_effect(&mut state, steal(json_as(json!({ "instanceId": charge.id }))), P1);
@@ -284,9 +284,9 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
      {
         let mut state = playing("cc-swap-marks");
         let turn = state.turn;
-        let mine = place(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let mine = exhausted(&mut state, mine, turn - 1);
-        let beneath = place(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let beneath = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         let beneath = exhausted(&mut state, beneath, turn - 2);
         let mut top = new_instance(&mut state, &stacker.id, P1, Zone::Hand { player: P1 });
         let top_id = top.id.clone();
@@ -298,13 +298,13 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
         ));
         let top = live(&state, &top_id);
         let top = exhausted(&mut state, top, turn - 1);
-        let my_trap = place(&mut state, &trap().id, slot(P1, Row::Backrow, 3));
+        let my_trap = put_at(&mut state, &trap().id, slot(P1, Row::Backrow, 3));
         find_instance_mut(&mut state, &my_trap.id)
             .expect("in the backrow")
             .summoned_turn = Some(turn - 1);
-        let theirs = place(&mut state, &plain.id, slot(P2, Row::Units, 4));
+        let theirs = put_at(&mut state, &plain.id, slot(P2, Row::Units, 4));
         let theirs = exhausted(&mut state, theirs, turn - 1);
-        let their_trap = place(&mut state, &trap().id, slot(P2, Row::Backrow, 5));
+        let their_trap = put_at(&mut state, &trap().id, slot(P2, Row::Backrow, 5));
         find_instance_mut(&mut state, &their_trap.id)
             .expect("in the backrow")
             .summoned_turn = Some(turn - 1);
@@ -337,13 +337,13 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
      {
         let mut state = playing("cc-swap-turns");
         let turn = state.turn;
-        let own = place(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let own = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         ready(&mut state, own, turn - 1);
-        let their_plain = place(&mut state, &plain.id, slot(P2, Row::Units, 3));
+        let their_plain = put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
         let their_plain = ready(&mut state, their_plain, turn - 1);
-        let their_charge = place(&mut state, &charger.id, slot(P2, Row::Units, 4));
+        let their_charge = put_at(&mut state, &charger.id, slot(P2, Row::Units, 4));
         let their_charge = ready(&mut state, their_charge, turn - 1);
-        let their_rush = place(&mut state, &rusher.id, slot(P2, Row::Units, 5));
+        let their_rush = put_at(&mut state, &rusher.id, slot(P2, Row::Units, 5));
         let their_rush = ready(&mut state, their_rush, turn - 1);
 
         run_effect(
@@ -376,9 +376,9 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
         let mut state = playing("cc-rotate");
         let turn = state.turn;
         // Rotate right from p1: p1 lane n → n+1, p1 lane 5 → p2 lane 5, p2 lane 1 → p1 lane 1.
-        let along_ready = place(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let along_ready = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         let along_ready = ready(&mut state, along_ready, turn - 1);
-        let along_spent = place(&mut state, &plain.id, slot(P1, Row::Units, 3));
+        let along_spent = put_at(&mut state, &plain.id, slot(P1, Row::Units, 3));
         {
             let held = find_instance_mut(&mut state, &along_spent.id).expect("on the field");
             held.summoned_turn = Some(turn - 1);
@@ -388,9 +388,9 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
                 attacks: None,
             };
         }
-        let outbound = place(&mut state, &plain.id, slot(P1, Row::Units, 5));
+        let outbound = put_at(&mut state, &plain.id, slot(P1, Row::Units, 5));
         let outbound = exhausted(&mut state, outbound, turn - 1);
-        let inbound = place(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let inbound = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         let inbound = exhausted(&mut state, inbound, turn - 1);
 
         let events = rotate(&mut state, RotationDirection::Right, false);
@@ -437,12 +437,12 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
         let mut state = playing("cc-rotate-radiant");
         let turn = state.turn;
         // Rotate right from p1: p1 lane 5 bounces, not crosses (R14); p2 lane 1 crosses as on base.
-        let along = place(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let along = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         let along = exhausted(&mut state, along, turn - 1);
-        let their_along = place(&mut state, &plain.id, slot(P2, Row::Units, 3));
+        let their_along = put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
         let their_along = ready(&mut state, their_along, turn - 1);
-        let outbound = place(&mut state, &plain.id, slot(P1, Row::Units, 5));
-        let inbound = place(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let outbound = put_at(&mut state, &plain.id, slot(P1, Row::Units, 5));
+        let inbound = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         let inbound = exhausted(&mut state, inbound, turn - 1);
 
         let events = rotate(&mut state, RotationDirection::Right, true);
@@ -470,7 +470,7 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
         let mut state = playing("cc-round-trip");
         let turn = state.turn;
         // Right then left: p1 lane 5 → p2 lane 5 → p1 lane 5.
-        let traveller = place(&mut state, &plain.id, slot(P1, Row::Units, 5));
+        let traveller = put_at(&mut state, &plain.id, slot(P1, Row::Units, 5));
         let traveller = ready(&mut state, traveller, turn - 1);
         assert!(offered_attacks(&state, &traveller).contains(&"hero-p2".to_string()));
 
@@ -493,7 +493,7 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
         let mut state = playing("cc-round-trip-charge");
         let turn = state.turn;
         // Left then right: p1 lane 1 → p2 lane 1 → p1 lane 1.
-        let charge = place(&mut state, &charger.id, slot(P1, Row::Units, 1));
+        let charge = put_at(&mut state, &charger.id, slot(P1, Row::Units, 1));
         {
             let held = find_instance_mut(&mut state, &charge.id).expect("on the field");
             held.summoned_turn = Some(turn - 1);
@@ -523,12 +523,12 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
     fn r171_r76_r15_a_steal_that_does_nothing_touches_neither_summonedturn_nor_exertion() {
         let mut state = playing("cc-noop");
         let turn = state.turn;
-        let mine = place(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let mine = exhausted(&mut state, mine, turn - 1);
         for lane in 2..=5 {
-            place(&mut state, &plain.id, slot(P1, Row::Units, lane));
+            put_at(&mut state, &plain.id, slot(P1, Row::Units, lane));
         }
-        let theirs = place(&mut state, &plain.id, slot(P2, Row::Units, 3));
+        let theirs = put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
         let theirs = exhausted(&mut state, theirs, turn - 1);
 
         // R76: already yours. R15: no free zone on the thief's side: only marked destroyed for the check
@@ -557,11 +557,11 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
      {
         let mut state = playing("cc-opponents-turn");
         let turn = state.turn;
-        let first = place(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let first = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         ready(&mut state, first, turn - 1);
-        let victim = place(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let victim = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         let victim = exhausted(&mut state, victim, turn - 1);
-        let other = place(&mut state, &plain.id, slot(P2, Row::Units, 5));
+        let other = put_at(&mut state, &plain.id, slot(P2, Row::Units, 5));
         ready(&mut state, other, turn - 1);
 
         // p1 active, the inactive player steals: it enters p2's side on turn T.
@@ -583,7 +583,7 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
     fn r171_r53_forced_attacks_still_ignore_sickness_and_spend_nothing() {
         let mut state = playing("cc-forced");
         let turn = state.turn;
-        let victim = place(&mut state, &plain.id, slot(P2, Row::Units, 2));
+        let victim = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
         let victim = ready(&mut state, victim, turn - 1);
         find_instance_mut(&mut state, &victim.id)
             .expect("on the field")
@@ -591,7 +591,7 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
             attack: 0,
             health: 10,
         };
-        let target = place(&mut state, &plain.id, slot(P2, Row::Units, 4));
+        let target = put_at(&mut state, &plain.id, slot(P2, Row::Units, 4));
         let target = ready(&mut state, target, turn - 1);
         find_instance_mut(&mut state, &target.id)
             .expect("on the field")
@@ -628,11 +628,11 @@ mod r172_a_stolen_unit_dies_as_its_controller_s {
      {
         let mut state = playing("cc-reborn");
         let turn = state.turn;
-        let first = place(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let first = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         ready(&mut state, first, turn - 1);
-        let body = place(&mut state, &reborner().id, slot(P2, Row::Units, 3));
+        let body = put_at(&mut state, &reborner().id, slot(P2, Row::Units, 3));
         let body = ready(&mut state, body, turn - 1);
-        let other = place(&mut state, &plain.id, slot(P2, Row::Units, 5));
+        let other = put_at(&mut state, &plain.id, slot(P2, Row::Units, 5));
         ready(&mut state, other, turn - 1);
         run_effect(&mut state, steal(json_as(json!({ "instanceId": body.id }))), P1);
         assert_eq!(card_id_at(&state, slot(P1, Row::Units, 3)), Some(body.id.clone()));
@@ -670,9 +670,9 @@ mod r172_a_stolen_unit_dies_as_its_controller_s {
     fn r172_a_stolen_unit_s_death_runs_for_the_player_who_controlled_it_when_it_died() {
         let mut state = playing("cc-death");
         let turn = state.turn;
-        let body = place(&mut state, &reborner().id, slot(P2, Row::Units, 2));
+        let body = put_at(&mut state, &reborner().id, slot(P2, Row::Units, 2));
         let body = ready(&mut state, body, turn - 1);
-        let other = place(&mut state, &plain.id, slot(P2, Row::Units, 5));
+        let other = put_at(&mut state, &plain.id, slot(P2, Row::Units, 5));
         ready(&mut state, other, turn - 1);
         run_effect(&mut state, steal(json_as(json!({ "instanceId": body.id }))), P1);
 

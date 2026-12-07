@@ -12,7 +12,7 @@ use jackioh_engine::{
 };
 
 use super::fixtures::combat::{big_body, plain, taunter};
-use super::fixtures::harness::{Bench, events_of_type, in_hand, new_game, place, slot};
+use super::fixtures::harness::{Bench, events_of_type, in_hand, new_game, put_at, slot};
 use crate::rules::fixtures::harness::{json_of, live, live_mut};
 
 // Fixture cards fixtures/combat.rs lacks.
@@ -340,16 +340,16 @@ mod forced_attacks_on_s6_3_forced_attack_s4_2_r53_c9 {
     fn r53_every_enemy_unit_attacks_the_target_in_lane_order_ignoring_position_sickness_and_taunt() {
         let mut state = game("moths");
         state.active = P2;
-        let target = place(&mut state, MOTHS, slot(P1, Units, 1));
+        let target = put_at(&mut state, MOTHS, slot(P1, Units, 1));
         // §4.2 step 3 would force attacks onto this unit; a forced attack skips it.
-        let wall = place(&mut state, &taunter.id, slot(P1, Units, 2));
+        let wall = put_at(&mut state, &taunter.id, slot(P1, Units, 2));
 
-        let defending = place(&mut state, &plain.id, slot(P2, Units, 1));
+        let defending = put_at(&mut state, &plain.id, slot(P2, Units, 1));
         live_mut(&mut state, &defending).position = Some(Position::Def);
-        let sick = place(&mut state, &plain.id, slot(P2, Units, 2));
+        let sick = put_at(&mut state, &plain.id, slot(P2, Units, 2));
         let turn = state.turn;
         live_mut(&mut state, &sick).summoned_turn = Some(turn);
-        let ready = place(&mut state, &plain.id, slot(P2, Units, 3));
+        let ready = put_at(&mut state, &plain.id, slot(P2, Units, 3));
 
         let events = run(
             &mut state,
@@ -394,10 +394,10 @@ mod forced_attacks_on_s6_3_forced_attack_s4_2_r53_c9 {
     fn r53_stops_once_the_target_has_left_the_field_so_the_later_attackers_never_attack() {
         let mut state = game("moths-dies");
         state.active = P2;
-        let target = place(&mut state, &frail().id, slot(P1, Units, 1));
-        let first = place(&mut state, &plain.id, slot(P2, Units, 1));
-        let second = place(&mut state, &plain.id, slot(P2, Units, 2));
-        let third = place(&mut state, &plain.id, slot(P2, Units, 3));
+        let target = put_at(&mut state, &frail().id, slot(P1, Units, 1));
+        let first = put_at(&mut state, &plain.id, slot(P2, Units, 1));
+        let second = put_at(&mut state, &plain.id, slot(P2, Units, 2));
+        let third = put_at(&mut state, &plain.id, slot(P2, Units, 3));
 
         let events = run(
             &mut state,
@@ -430,7 +430,7 @@ mod forced_attacks_on_s6_3_forced_attack_s4_2_r53_c9 {
     #[test]
     fn s6_3_fizzles_silently_when_the_target_resolves_to_nothing() {
         let mut state = game("moths-no-target");
-        place(&mut state, &plain.id, slot(P2, Units, 1));
+        put_at(&mut state, &plain.id, slot(P2, Units, 1));
 
         // No `self`: `{ of: "self" }` names nothing, no attack declared.
         assert_eq!(
@@ -452,9 +452,9 @@ mod forced_attacks_s6_3_forced_attack_r53_c60 {
     #[test]
     fn r53_compels_only_the_attackers_the_def_id_names() {
         let mut state = game("honeypot-defid");
-        let victim = place(&mut state, &big_body.id, slot(P2, Units, 1));
-        let token = place(&mut state, RUSH_TOKEN, slot(P1, Units, 1));
-        let bystander = place(&mut state, &plain.id, slot(P1, Units, 2));
+        let victim = put_at(&mut state, &big_body.id, slot(P2, Units, 1));
+        let token = put_at(&mut state, RUSH_TOKEN, slot(P1, Units, 1));
+        let bystander = put_at(&mut state, &plain.id, slot(P1, Units, 2));
 
         let events = run(
             &mut state,
@@ -474,9 +474,9 @@ mod forced_attacks_s6_3_forced_attack_r53_c60 {
     #[test]
     fn c60_summoned_this_script_compels_only_the_tokens_this_effect_list_just_summoned() {
         let mut state = game("honeypot-fresh");
-        let victim = place(&mut state, &big_body.id, slot(P2, Units, 1));
+        let victim = put_at(&mut state, &big_body.id, slot(P2, Units, 1));
         // An older Rush Token: same defId, not summoned by this list.
-        let older = place(&mut state, RUSH_TOKEN, slot(P1, Units, 1));
+        let older = put_at(&mut state, RUSH_TOKEN, slot(P1, Units, 1));
 
         let events = run_all(
             &mut state,
@@ -506,7 +506,7 @@ mod forced_attacks_s6_3_forced_attack_r53_c60 {
     #[test]
     fn s6_3_fizzles_silently_when_the_named_target_is_already_gone() {
         let mut state = game("honeypot-gone");
-        place(&mut state, RUSH_TOKEN, slot(P1, Units, 1));
+        put_at(&mut state, RUSH_TOKEN, slot(P1, Units, 1));
 
         let events = run(
             &mut state,
@@ -532,8 +532,8 @@ fn busy_board(seed: &str) -> GameState {
     state.players.p1.mana.max = 4;
     in_hand(&mut state, "fx-1", P1, 2);
     in_hand(&mut state, "fx-2", P1, 2);
-    place(&mut state, &big_body.id, slot(P1, Units, 1));
-    place(&mut state, &plain.id, slot(P2, Units, 1));
+    put_at(&mut state, &big_body.id, slot(P1, Units, 1));
+    put_at(&mut state, &plain.id, slot(P2, Units, 1));
     state
 }
 
@@ -765,14 +765,14 @@ mod ai_plays_out_turn_s10_7_r44_r84_c96 {
 fn swing(seed: &str, traps: &[String]) -> (GameState, CardInstance, CardInstance, Vec<CardInstance>) {
     let mut state = game(seed);
     state.active = P2;
-    let attacker = place(&mut state, &plain.id, slot(P2, Units, 1));
+    let attacker = put_at(&mut state, &plain.id, slot(P2, Units, 1));
     // A second body, so §2.5's auto-end leaves the turn open.
-    place(&mut state, &plain.id, slot(P2, Units, 2));
-    let defender = place(&mut state, &big_body.id, slot(P1, Units, 1));
+    put_at(&mut state, &plain.id, slot(P2, Units, 2));
+    let defender = put_at(&mut state, &big_body.id, slot(P1, Units, 1));
     let backrow = traps
         .iter()
         .enumerate()
-        .map(|(index, def_id)| place(&mut state, def_id, slot(P1, Backrow, index as i32 + 1)))
+        .map(|(index, def_id)| put_at(&mut state, def_id, slot(P1, Backrow, index as i32 + 1)))
         .collect();
     (state, attacker, defender, backrow)
 }
@@ -919,7 +919,7 @@ mod cancel_attack_s6_3_cancel_an_attack_s4_2_step_4_r44_c96 {
     #[test]
     fn s6_3_fizzles_silently_with_no_open_declaration_so_the_card_still_resolves() {
         let mut state = game("cancel-nothing");
-        let trap = place(&mut state, &ambush().id, slot(P1, Backrow, 1));
+        let trap = put_at(&mut state, &ambush().id, slot(P1, Backrow, 1));
 
         assert_eq!(
             run(
@@ -1036,10 +1036,10 @@ mod redirect_attack_s6_3_redirect_an_attack_s4_2_step_4_r1122_r1123 {
         // The re-aim kills P2's own 3/3; P1, the Radiant trap's controller, gets a copy.
         let mut state = game("redirect-copies");
         state.active = P2;
-        let attacker = place(&mut state, &big_body.id, slot(P2, Units, 1));
-        let neighbour = place(&mut state, &plain.id, slot(P2, Units, 2));
-        let defender = place(&mut state, &plain.id, slot(P1, Units, 1));
-        place(&mut state, &redirector_copies().id, slot(P1, Backrow, 1));
+        let attacker = put_at(&mut state, &big_body.id, slot(P2, Units, 1));
+        let neighbour = put_at(&mut state, &plain.id, slot(P2, Units, 2));
+        let defender = put_at(&mut state, &plain.id, slot(P1, Units, 1));
+        put_at(&mut state, &redirector_copies().id, slot(P1, Backrow, 1));
         let mut sink = Bench::new(&state);
 
         let _ = declare_attack(&mut sink.sink(&mut state), &attacker, &on_unit(&defender));

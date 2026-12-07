@@ -8,7 +8,7 @@ use jackioh_engine::testkit::*;
 use super::fixtures::catalog as catalog_fx;
 use super::fixtures::combat as combat_fx;
 use super::fixtures::harness::{
-    by, events_of_type, in_hand, json_of, live, live_mut, new_game, place, put, set_library, slot,
+    by, events_of_type, in_hand, json_of, live, live_mut, new_game, put, put_at, set_library, slot,
 };
 
 /// A Cry that shows if a Transform fires one (R1).
@@ -168,7 +168,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
     #[test]
     fn replaces_a_card_in_place_with_a_new_instance_of_the_new_definition_and_fires_no_cry_r1() {
         let mut state = game();
-        let old = place(
+        let old = put_at(
             &mut state,
             &combat_fx::plain.id,
             slot(PlayerId::P1, Row::Units, 3),
@@ -210,7 +210,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
     #[test]
     fn r691_a_transformed_unit_keeps_its_battle_position_def_stays_def() {
         let mut state = game();
-        let old = place(
+        let old = put_at(
             &mut state,
             &combat_fx::plain.id,
             slot(PlayerId::P1, Row::Units, 3),
@@ -227,7 +227,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
     #[test]
     fn reports_the_transform_with_a_transformed_event() {
         let mut state = game();
-        let old = place(
+        let old = put_at(
             &mut state,
             &combat_fx::plain.id,
             slot(PlayerId::P1, Row::Units, 3),
@@ -261,7 +261,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
         state.active = PlayerId::P1;
         let turn = state.turn;
         // Fielded an earlier turn, exertions unspent: ready.
-        let old = place(
+        let old = put_at(
             &mut state,
             &combat_fx::plain.id,
             slot(PlayerId::P1, Row::Units, 2),
@@ -277,7 +277,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
 
         // The opponent's unit transformed on their turn is sick too.
         state.active = PlayerId::P2;
-        let theirs = place(
+        let theirs = put_at(
             &mut state,
             &combat_fx::plain.id,
             slot(PlayerId::P2, Row::Units, 1),
@@ -297,7 +297,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
     #[test]
     fn r35_the_replaced_card_ceases_to_exist_no_graveyard_no_exile_and_no_death() {
         let mut state = game();
-        let old = place(&mut state, &mourner().id, slot(PlayerId::P1, Row::Units, 1));
+        let old = put_at(&mut state, &mourner().id, slot(PlayerId::P1, Row::Units, 1));
 
         let events = run(&mut state, transform_into(&old.id, &sheep().id), by(PlayerId::P1));
 
@@ -318,8 +318,8 @@ mod transform_s6_3_r23_r35_m3_t1 {
     #[test]
     fn r23_refuses_a_transform_on_an_immutable_card_printed_or_granted() {
         let mut state = game();
-        let printed = place(&mut state, &immutable().id, slot(PlayerId::P1, Row::Units, 1));
-        let granted = place(
+        let printed = put_at(&mut state, &immutable().id, slot(PlayerId::P1, Row::Units, 1));
+        let granted = put_at(
             &mut state,
             &combat_fx::plain.id,
             slot(PlayerId::P1, Row::Units, 2),
@@ -357,7 +357,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
         assert_eq!(live(&state, &granted.id).def_id, combat_fx::plain.id.clone());
 
         // Without Immutable the same spot is replaced.
-        let open = place(
+        let open = put_at(
             &mut state,
             &combat_fx::plain.id,
             slot(PlayerId::P1, Row::Units, 3),
@@ -380,7 +380,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
     #[test]
     fn s3_2_replaces_a_backrow_card_in_its_lane_a_field_spell_face_up_and_a_trap_face_down_r33() {
         let mut state = game();
-        let hidden = place(&mut state, &trap_card().id, slot(PlayerId::P2, Row::Backrow, 2));
+        let hidden = put_at(&mut state, &trap_card().id, slot(PlayerId::P2, Row::Backrow, 2));
 
         run(
             &mut state,
@@ -396,7 +396,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
         assert_eq!(public.as_ref().and_then(|card| card.face_up), Some(true));
 
         // Conversely, a Trap replacement is hidden until it fires.
-        let spell = place(&mut state, &field_spell().id, slot(PlayerId::P1, Row::Backrow, 5));
+        let spell = put_at(&mut state, &field_spell().id, slot(PlayerId::P1, Row::Backrow, 5));
         live_mut(&mut state, &spell.id).face_up = Some(true);
         run(
             &mut state,
@@ -415,7 +415,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
     #[test]
     fn r4353000_an_indestructible_card_is_immutable_innately_and_refuses_a_transform_and_a_vanilla() {
         let mut state = game();
-        let rock = place(
+        let rock = put_at(
             &mut state,
             &combat_fx::plain.id,
             slot(PlayerId::P1, Row::Units, 1),
@@ -456,7 +456,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
         );
 
         // Without Indestructible, no Immutable.
-        let plain = place(
+        let plain = put_at(
             &mut state,
             &combat_fx::plain.id,
             slot(PlayerId::P1, Row::Units, 2),
@@ -467,7 +467,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
     #[test]
     fn r13_keeps_a_stack_pile_the_replacement_is_the_top_and_the_dormant_card_stays_beneath() {
         let mut state = game();
-        let beneath = place(
+        let beneath = put_at(
             &mut state,
             &combat_fx::plain.id,
             slot(PlayerId::P1, Row::Units, 2),
@@ -566,7 +566,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
     #[test]
     fn s5_1_refuses_a_definition_that_cannot_live_in_the_zone_the_old_card_occupies() {
         let mut state = game();
-        let unit = place(
+        let unit = put_at(
             &mut state,
             &combat_fx::plain.id,
             slot(PlayerId::P1, Row::Units, 1),
@@ -599,7 +599,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
     #[test]
     fn transforms_nothing_when_no_target_was_picked() {
         let mut state = game();
-        let unit = place(
+        let unit = put_at(
             &mut state,
             &combat_fx::plain.id,
             slot(PlayerId::P1, Row::Units, 1),
@@ -622,7 +622,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
     #[test]
     fn makes_a_radiant_replacement_when_the_effect_asks_for_one_s5_2() {
         let mut state = game();
-        let old = place(
+        let old = put_at(
             &mut state,
             &combat_fx::plain.id,
             slot(PlayerId::P1, Row::Units, 1),
@@ -650,7 +650,7 @@ mod vanilla_s6_3_r23_m3_t1 {
     #[test]
     fn r781003_clears_printed_keywords_and_buffs_while_damage_and_granted_keywords_stay() {
         let mut state = game();
-        let unit = place(
+        let unit = put_at(
             &mut state,
             &combat_fx::taunter.id,
             slot(PlayerId::P1, Row::Units, 1),
@@ -701,7 +701,7 @@ mod vanilla_s6_3_r23_m3_t1 {
     #[test]
     fn r781003_the_stat_half_of_its_tuning_goes_and_the_rest_stays() {
         let mut state = game();
-        let unit = place(
+        let unit = put_at(
             &mut state,
             &combat_fx::taunter.id,
             slot(PlayerId::P1, Row::Units, 1),
@@ -731,7 +731,7 @@ mod vanilla_s6_3_r23_m3_t1 {
     #[test]
     fn r781003_a_tokens_summoned_x_x_stays_and_a_radiant_card_keeps_its_radiant_numbers() {
         let mut state = game();
-        let token = place(
+        let token = put_at(
             &mut state,
             &combat_fx::taunter.id,
             slot(PlayerId::P1, Row::Units, 1),
@@ -772,7 +772,7 @@ mod vanilla_s6_3_r23_m3_t1 {
     #[test]
     fn r781003_a_unit_the_lost_stats_would_kill_stays_alive_at_1_health() {
         let mut state = game();
-        let unit = place(
+        let unit = put_at(
             &mut state,
             &combat_fx::taunter.id,
             slot(PlayerId::P1, Row::Units, 1),
@@ -798,8 +798,8 @@ mod vanilla_s6_3_r23_m3_t1 {
     #[test]
     fn r23_refuses_a_vanilla_on_an_immutable_card_printed_or_granted() {
         let mut state = game();
-        let printed = place(&mut state, &immutable().id, slot(PlayerId::P1, Row::Units, 1));
-        let granted = place(
+        let printed = put_at(&mut state, &immutable().id, slot(PlayerId::P1, Row::Units, 1));
+        let granted = put_at(
             &mut state,
             &combat_fx::taunter.id,
             slot(PlayerId::P1, Row::Units, 2),
@@ -836,7 +836,7 @@ mod vanilla_s6_3_r23_m3_t1 {
     #[test]
     fn does_nothing_to_a_card_that_is_already_vanilla_and_nothing_with_no_target_picked() {
         let mut state = game();
-        let unit = place(
+        let unit = put_at(
             &mut state,
             &combat_fx::taunter.id,
             slot(PlayerId::P1, Row::Units, 1),

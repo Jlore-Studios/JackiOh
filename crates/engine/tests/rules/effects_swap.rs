@@ -7,7 +7,7 @@ use jackioh_engine::testkit::*;
 
 use super::fixtures::catalog as catalog_fx;
 use super::fixtures::combat as combat_fx;
-use super::fixtures::harness::{events_of_type, ids_of, json_of, new_game, place, set_library, slot};
+use super::fixtures::harness::{events_of_type, ids_of, json_of, new_game, put_at, set_library, slot};
 use crate::rules::fixtures::harness::{live, live_mut, matches_object};
 
 /// A face-down Trap for R33 (#87 swaps the backrow).
@@ -107,7 +107,7 @@ mod swap_s6_3_r73_m3_t1 {
     fn r73_swaps_board_contents_lane_by_lane_in_both_rows_with_control_moving_and_nothing_left_behind() {
         let mut state = game();
         let turn = state.turn;
-        let mine = place(
+        let mine = put_at(
             &mut state,
             &combat_fx::plain.id,
             slot(PlayerId::P1, Row::Units, 2),
@@ -129,13 +129,13 @@ mod swap_s6_3_r73_m3_t1 {
                 attacks: None,
             };
         }
-        let my_back = place(&mut state, &trap().id, slot(PlayerId::P1, Row::Backrow, 4));
-        let theirs = place(
+        let my_back = put_at(&mut state, &trap().id, slot(PlayerId::P1, Row::Backrow, 4));
+        let theirs = put_at(
             &mut state,
             &combat_fx::plain.id,
             slot(PlayerId::P2, Row::Units, 5),
         );
-        let their_back = place(&mut state, &trap().id, slot(PlayerId::P2, Row::Backrow, 1));
+        let their_back = put_at(&mut state, &trap().id, slot(PlayerId::P2, Row::Backrow, 1));
 
         let events = run(
             &mut state,
@@ -223,12 +223,12 @@ mod swap_s6_3_r73_m3_t1 {
     fn r12_r2618000_a_swapped_card_changes_controller_but_never_owner_so_it_leaves_to_its_owners_exile_and_its_controllers_graveyard()
      {
         let mut state = game();
-        let card = place(
+        let card = put_at(
             &mut state,
             &combat_fx::plain.id,
             slot(PlayerId::P1, Row::Units, 1),
         );
-        let other = place(
+        let other = put_at(
             &mut state,
             &combat_fx::plain.id,
             slot(PlayerId::P1, Row::Units, 2),
@@ -265,14 +265,14 @@ mod swap_s6_3_r73_m3_t1 {
         let units: Vec<CardInstance> = [1, 3, 4]
             .iter()
             .map(|lane| {
-                place(
+                put_at(
                     &mut state,
                     &combat_fx::plain.id,
                     slot(PlayerId::P1, Row::Units, *lane),
                 )
             })
             .collect();
-        let back = place(&mut state, &trap().id, slot(PlayerId::P1, Row::Backrow, 5));
+        let back = put_at(&mut state, &trap().id, slot(PlayerId::P1, Row::Backrow, 5));
 
         let events = run(
             &mut state,
@@ -305,7 +305,7 @@ mod swap_s6_3_r73_m3_t1 {
     #[test]
     fn r73_leaves_locks_with_their_zones_so_a_lock_never_travels_with_the_card_that_sat_under_it() {
         let mut state = game();
-        let card = place(
+        let card = put_at(
             &mut state,
             &combat_fx::plain.id,
             slot(PlayerId::P1, Row::Units, 1),
@@ -338,7 +338,7 @@ mod swap_s6_3_r73_m3_t1 {
     fn r5380000_a_card_whose_destination_is_locked_lands_there_with_its_damage_and_buffs_kept() {
         // R5380000 (over R88's Locked clause): a Lock refuses only plays (R688).
         let mut state = game();
-        let blocked = place(
+        let blocked = put_at(
             &mut state,
             &combat_fx::plain.id,
             slot(PlayerId::P1, Row::Units, 3),
@@ -348,7 +348,7 @@ mod swap_s6_3_r73_m3_t1 {
             card.damage = 2;
             card.buffs = AttackHealth { attack: 1, health: 1 };
         }
-        let other = place(
+        let other = put_at(
             &mut state,
             &combat_fx::plain.id,
             slot(PlayerId::P1, Row::Units, 2),
@@ -383,7 +383,7 @@ mod swap_s6_3_r73_m3_t1 {
     fn r88_a_card_whose_destination_is_reserved_still_bounces_to_its_controllers_hand() {
         // R88: a zone held for a Reborn return (R64) takes nothing; the card goes home.
         let mut state = game();
-        let blocked = place(
+        let blocked = put_at(
             &mut state,
             &combat_fx::plain.id,
             slot(PlayerId::P1, Row::Units, 3),
@@ -393,7 +393,7 @@ mod swap_s6_3_r73_m3_t1 {
             card.damage = 2;
             card.buffs = AttackHealth { attack: 1, health: 1 };
         }
-        let other = place(
+        let other = put_at(
             &mut state,
             &combat_fx::plain.id,
             slot(PlayerId::P1, Row::Units, 2),
@@ -427,7 +427,7 @@ mod swap_s6_3_r73_m3_t1 {
     #[test]
     fn r33_a_swapped_face_down_trap_stays_face_down_and_is_readable_by_its_new_controller_only() {
         let mut state = game();
-        let hidden = place(&mut state, &trap().id, slot(PlayerId::P1, Row::Backrow, 2));
+        let hidden = put_at(&mut state, &trap().id, slot(PlayerId::P1, Row::Backrow, 2));
         assert_eq!(live(&state, &hidden.id).face_up, None);
         // Before the swap p2 sees a face-down marker (§3, R33).
         assert!(matches_object(
@@ -477,7 +477,7 @@ mod swap_s6_3_r73_m3_t1 {
     #[test]
     fn s3_2_a_stack_pile_swaps_whole_and_keeps_the_same_card_on_top() {
         let mut state = game();
-        let under = place(
+        let under = put_at(
             &mut state,
             &combat_fx::plain.id,
             slot(PlayerId::P1, Row::Units, 5),
@@ -524,7 +524,7 @@ mod swap_s6_3_r73_m3_t1 {
     #[test]
     fn r11_a_unit_token_that_cannot_land_ceases_to_exist_instead_of_reaching_a_hand() {
         let mut state = game();
-        let token = place(&mut state, TOKEN_ID, slot(PlayerId::P1, Row::Units, 4));
+        let token = put_at(&mut state, TOKEN_ID, slot(PlayerId::P1, Row::Units, 4));
         // R88: a reserved destination bounces it (a Locked one takes it, R5380000).
         reserve_zone(&mut state, slot(PlayerId::P2, Row::Units, 4));
 

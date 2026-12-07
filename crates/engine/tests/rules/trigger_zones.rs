@@ -11,7 +11,7 @@
 
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{act, both, hand_ids, in_hand, live_mut, new_game, place, slot};
+use crate::rules::fixtures::harness::{act, both, hand_ids, in_hand, live_mut, new_game, put_at, slot};
 
 // Fixtures.
 
@@ -258,7 +258,7 @@ fn playing(seed: &str) -> GameState {
         &state,
         json!({ "type": "mulligan", "keep": hand_ids(&state, PlayerId::P2), "playerId": "p2" }),
     );
-    place(
+    put_at(
         &mut state,
         &log_card().id,
         slot(PlayerId::P1, Row::Backrow, NOTE_LANE as i32),
@@ -341,7 +341,7 @@ mod r153_a_card_registers_only_the_triggers_its_zone_allows_s10_3_s6_2_r13_r68 {
 
         // The backrow half, so the asserts above cannot pass on a card that never fires.
         let mut placed = playing("tz-start-field");
-        place(&mut placed, &farm().id, slot(PlayerId::P1, Row::Backrow, 1));
+        put_at(&mut placed, &farm().id, slot(PlayerId::P1, Row::Backrow, 1));
         assert_eq!(
             holder_def_ids(&trigger_holders_with_hook(
                 &placed,
@@ -376,7 +376,7 @@ mod r153_a_card_registers_only_the_triggers_its_zone_allows_s10_3_s6_2_r13_r68 {
         assert!(notes(&after_hand).is_empty());
 
         let mut placed = playing("tz-onplay-field");
-        place(&mut placed, &gifter().id, slot(PlayerId::P1, Row::Backrow, 1));
+        put_at(&mut placed, &gifter().id, slot(PlayerId::P1, Row::Backrow, 1));
         assert_eq!(
             holder_def_ids(&trigger_holders_with_hook(&placed, HookName::OnPlayHook, None)),
             vec![gifter().id]
@@ -467,7 +467,7 @@ mod r153_a_card_registers_only_the_triggers_its_zone_allows_s10_3_s6_2_r13_r68 {
 
         // On the field it fires: the assert above is about the zone, not the card.
         let mut alive = playing("tz-field-unit");
-        place(&mut alive, &shredder().id, slot(PlayerId::P1, Row::Units, 1));
+        put_at(&mut alive, &shredder().id, slot(PlayerId::P1, Row::Units, 1));
         assert_eq!(
             notes(&act(&alive, json!({ "type": "endTurn", "playerId": "p1" }))),
             strings(&["shredder:end"])
@@ -477,7 +477,7 @@ mod r153_a_card_registers_only_the_triggers_its_zone_allows_s10_3_s6_2_r13_r68 {
     #[test]
     fn r153_r13_a_card_dormant_under_a_stack_answers_nothing_while_the_top_of_the_pile_fires() {
         let mut state = playing("tz-stack");
-        let dormant = place(&mut state, &sleeper().id, slot(PlayerId::P1, Row::Units, 1));
+        let dormant = put_at(&mut state, &sleeper().id, slot(PlayerId::P1, Row::Units, 1));
         let top = stack_onto(&mut state, &sleeper().id, PlayerId::P1, 1);
         assert_eq!(
             state.players.p1.units[0]
@@ -509,7 +509,7 @@ mod r153_a_card_registers_only_the_triggers_its_zone_allows_s10_3_s6_2_r13_r68 {
         );
 
         let mut hidden = playing("tz-hidden-hook");
-        place(
+        put_at(
             &mut hidden,
             &hidden_hook().id,
             slot(PlayerId::P1, Row::Backrow, 1),
@@ -520,7 +520,7 @@ mod r153_a_card_registers_only_the_triggers_its_zone_allows_s10_3_s6_2_r13_r68 {
 
         // The public half, so the count above measures something: a Field Spell's hook is numbered.
         let mut shown = playing("tz-hidden-hook");
-        place(&mut shown, &shown_hook().id, slot(PlayerId::P1, Row::Backrow, 1));
+        put_at(&mut shown, &shown_hook().id, slot(PlayerId::P1, Row::Backrow, 1));
         let after_shown = act(&shown, json!({ "type": "endTurn", "playerId": "p1" }));
         assert_eq!(notes(&after_shown), strings(&["shown:end"]));
         assert_eq!(after_shown.next_seq, bare.next_seq + 1);

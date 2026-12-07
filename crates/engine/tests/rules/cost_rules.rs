@@ -8,7 +8,7 @@ use jackioh_engine::modifiers::add_modifier;
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{
-    Bench, act, act_result, events_of_type, ids, in_hand, place, put, slot,
+    Bench, act, act_result, events_of_type, ids, in_hand, put, put_at, slot,
 };
 use crate::rules::fixtures::play_pipeline_b::{
     cast_trap, embiggen_field, five_unit, forever, grave_spell, in_graveyard, lobbyist, monkey, only,
@@ -114,7 +114,7 @@ mod r455_e15_price_rules_from_auras {
     #[test]
     fn r455_classic_6s_aura_its_controllers_traps_and_field_traps_cost_0_no_other_card_and_nobody_elses() {
         let mut state = pb_playing("r455-traps");
-        place(&mut state, &toe_cracker().id, slot(PlayerId::P1, Row::Units, 1));
+        put_at(&mut state, &toe_cracker().id, slot(PlayerId::P1, Row::Units, 1));
         let trap = hand_card(&mut state, &cast_trap().id, PlayerId::P1);
         let spell = hand_card(&mut state, &grave_spell().id, PlayerId::P1);
         let theirs = hand_card(&mut state, &cast_trap().id, PlayerId::P2);
@@ -142,7 +142,7 @@ mod r455_e15_price_rules_from_auras {
     fn r455_r65_classic_77s_aura_both_players_spells_cost_1_more_2_on_its_radiant_face_an_x_card_is_untouched()
      {
         let mut state = pb_playing("r455-spells");
-        let monkey_card = place(&mut state, &monkey().id, slot(PlayerId::P2, Row::Units, 1));
+        let monkey_card = put_at(&mut state, &monkey().id, slot(PlayerId::P2, Row::Units, 1));
         let mine = hand_card(&mut state, &grave_spell().id, PlayerId::P1);
         let theirs = hand_card(&mut state, &grave_spell().id, PlayerId::P2);
         let unit = hand_card(&mut state, &five_unit().id, PlayerId::P1);
@@ -167,7 +167,7 @@ mod r455_e15_price_rules_from_auras {
     #[test]
     fn r455_r363_classic_68s_3_plus_surcharge_reads_the_price_the_flat_rules_left_as_it_reads_curvature() {
         let mut state = pb_playing("r455-threshold");
-        place(&mut state, &lobbyist().id, slot(PlayerId::P1, Row::Units, 1));
+        put_at(&mut state, &lobbyist().id, slot(PlayerId::P1, Row::Units, 1));
         let two = hand_card(&mut state, &two_field().id, PlayerId::P1);
         let three = hand_card(&mut state, &three_spell().id, PlayerId::P1);
         let five = hand_card(&mut state, &five_unit().id, PlayerId::P2);
@@ -176,7 +176,7 @@ mod r455_e15_price_rules_from_auras {
         assert_eq!(cost(&state, &five), 6);
 
         // Flat surcharge first: #77's Radiant takes a (1) Spell to 3, meeting (3)+.
-        let monkey_card = place(&mut state, &monkey().id, slot(PlayerId::P2, Row::Units, 2));
+        let monkey_card = put_at(&mut state, &monkey().id, slot(PlayerId::P2, Row::Units, 2));
         find_instance_mut(&mut state, &monkey_card.id)
             .expect("the monkey stands")
             .radiant = true; // Spells +2
@@ -194,7 +194,7 @@ mod r455_e15_price_rules_from_auras {
         // Curvature and #68 read what flat rules left (R363): a (3) card meets #68's (3)+, not Curvature's
         // (4)+, though #68 makes it 4.
         let mut fresh = pb_playing("r455-threshold-curvature");
-        place(&mut fresh, &lobbyist().id, slot(PlayerId::P1, Row::Units, 1));
+        put_at(&mut fresh, &lobbyist().id, slot(PlayerId::P1, Row::Units, 1));
         let turn = fresh.turn;
         add_modifier_to(
             &mut fresh,
@@ -333,7 +333,7 @@ mod r455_e15_price_rules_on_a_player {
     #[test]
     fn r455_classic_2s_radiant_face_the_next_trap_or_field_spell_costs_0_which_wins_over_every_add() {
         let mut state = pb_playing("r455-next-zero");
-        place(&mut state, &lobbyist().id, slot(PlayerId::P2, Row::Units, 1));
+        put_at(&mut state, &lobbyist().id, slot(PlayerId::P2, Row::Units, 1));
         let card = hand_card(&mut state, &trickster().id, PlayerId::P1);
         find_instance_mut(&mut state, &card.id)
             .expect("the hand card")
@@ -568,10 +568,10 @@ mod r396_an_x_card_on_the_field_costs_its_x {
         assert_eq!(on_field.x, Some(3));
         assert_eq!(cost_now(&after, &on_field), 3);
         // A summon with no chosen X: 0 (R65).
-        let summoned = place(&mut after, &x_unit().id, slot(PlayerId::P1, Row::Units, 2));
+        let summoned = put_at(&mut after, &x_unit().id, slot(PlayerId::P1, Row::Units, 2));
         assert_eq!(cost_now(&after, &summoned), 0);
         // An embiggen card on the field paid more but costs its base (R65).
-        let big = place(
+        let big = put_at(
             &mut after,
             &embiggen_field().id,
             slot(PlayerId::P1, Row::Backrow, 1),
@@ -585,7 +585,7 @@ mod r396_an_x_card_on_the_field_costs_its_x {
         assert_eq!(cost_now(&after, &big), 2);
         // Any other card: R65's current cost; a hand card at its hand cost.
         let spell = hand_card(&mut after, &grave_spell().id, PlayerId::P1);
-        place(&mut after, &monkey().id, slot(PlayerId::P2, Row::Units, 1));
+        put_at(&mut after, &monkey().id, slot(PlayerId::P2, Row::Units, 1));
         assert_eq!(cost_now(&after, &spell), 2);
         let grave = in_graveyard(&mut after, &x_unit().id, PlayerId::P1);
         assert_eq!(cost_now(&after, &grave), 0);

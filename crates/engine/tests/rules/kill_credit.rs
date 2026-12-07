@@ -10,7 +10,7 @@
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::damage_combat::{death_asker, grunt, playing, recorder, replays_to};
-use crate::rules::fixtures::harness::{in_hand, place, set_library, slot};
+use crate::rules::fixtures::harness::{in_hand, put_at, set_library, slot};
 use crate::rules::fixtures::kill_credit::{bot, jungle, register_kill_credit, tempo};
 
 fn game(seed: &str) -> GameState {
@@ -56,8 +56,8 @@ mod r42_r412_with_kill_credit {
     {
         let mut state = game("kc-transfer");
         let striker = put_radiant(&mut state, &jungle.id, slot(PlayerId::P1, Row::Units, 2));
-        let credited = place(&mut state, &bot.id, slot(PlayerId::P1, Row::Units, 4));
-        let victim = place(&mut state, &grunt.id, slot(PlayerId::P2, Row::Units, 4));
+        let credited = put_at(&mut state, &bot.id, slot(PlayerId::P1, Row::Units, 4));
+        let victim = put_at(&mut state, &grunt.id, slot(PlayerId::P2, Row::Units, 4));
         let mut play = recorder(&state);
         let ended = play.play(player_input(PlayerId::P1, ActionBody::EndTurn));
         assert_eq!(
@@ -84,8 +84,8 @@ mod r42_r412_with_kill_credit {
     fn a_kill_of_a_victim_with_no_pair_stays_the_strikers() {
         let mut state = game("kc-unpaired");
         let striker = put_radiant(&mut state, &jungle.id, slot(PlayerId::P1, Row::Units, 2));
-        let credited = place(&mut state, &bot.id, slot(PlayerId::P1, Row::Units, 4));
-        let victim = place(&mut state, &grunt.id, slot(PlayerId::P2, Row::Units, 1));
+        let credited = put_at(&mut state, &bot.id, slot(PlayerId::P1, Row::Units, 4));
+        let victim = put_at(&mut state, &grunt.id, slot(PlayerId::P2, Row::Units, 1));
         let result = recorder(&state).play(player_input(PlayerId::P1, ActionBody::EndTurn));
         assert_eq!(
             destroyed(&result.events),
@@ -97,9 +97,9 @@ mod r42_r412_with_kill_credit {
     #[test]
     fn without_a_transfer_the_striker_keeps_the_kill_and_the_follow_up_runs_for_the_pair_whose_victim_died() {
         let mut state = game("kc-follow");
-        let striker = place(&mut state, &jungle.id, slot(PlayerId::P1, Row::Units, 2));
-        let credited = place(&mut state, &bot.id, slot(PlayerId::P1, Row::Units, 4));
-        let victim = place(&mut state, &grunt.id, slot(PlayerId::P2, Row::Units, 4));
+        let striker = put_at(&mut state, &jungle.id, slot(PlayerId::P1, Row::Units, 2));
+        let credited = put_at(&mut state, &bot.id, slot(PlayerId::P1, Row::Units, 4));
+        let victim = put_at(&mut state, &grunt.id, slot(PlayerId::P2, Row::Units, 4));
         let result = recorder(&state).play(player_input(PlayerId::P1, ActionBody::EndTurn));
         assert_eq!(
             destroyed(&result.events),
@@ -115,8 +115,8 @@ mod r42_r412_with_kill_credit {
      {
         let mut state = game("kc-pause");
         put_radiant(&mut state, &jungle.id, slot(PlayerId::P1, Row::Units, 2));
-        let credited = place(&mut state, &bot.id, slot(PlayerId::P1, Row::Units, 4));
-        let victim = place(&mut state, &death_asker.id, slot(PlayerId::P2, Row::Units, 4));
+        let credited = put_at(&mut state, &bot.id, slot(PlayerId::P1, Row::Units, 4));
+        let victim = put_at(&mut state, &death_asker.id, slot(PlayerId::P2, Row::Units, 4));
         let mut play = recorder(&state);
         let ended = play.play(player_input(PlayerId::P1, ActionBody::EndTurn));
         assert_eq!(
@@ -138,8 +138,8 @@ mod r42_r412_with_kill_credit {
     #[test]
     fn credited_killer_id_reads_the_record_and_falls_back_to_the_striker() {
         let mut state = game("kc-read");
-        let striker = place(&mut state, &jungle.id, slot(PlayerId::P1, Row::Units, 2));
-        let victim = place(&mut state, &grunt.id, slot(PlayerId::P2, Row::Units, 1));
+        let striker = put_at(&mut state, &jungle.id, slot(PlayerId::P1, Row::Units, 2));
+        let victim = put_at(&mut state, &grunt.id, slot(PlayerId::P2, Row::Units, 1));
         assert_eq!(kill_credit::credited_killer_id(&striker, &victim), striker.id);
         find_instance_mut(&mut state, &striker.id)
             .expect("the striker is on the field")

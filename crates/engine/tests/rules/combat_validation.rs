@@ -7,7 +7,7 @@ use crate::rules::fixtures::combat::{
     big_dfender, charger, deft_duelist, pacifist, plain, rusher, stacker, taunter, zero_attack,
 };
 use crate::rules::fixtures::harness::{
-    events_of_type, live, live_mut, new_game, next_nonce, past_the_mulligans as playing, place, put, slot,
+    events_of_type, live, live_mut, new_game, next_nonce, past_the_mulligans as playing, put, put_at, slot,
 };
 
 /// An attack action from p1.
@@ -75,8 +75,8 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
     #[test]
     fn lets_a_unit_that_has_been_on_the_field_since_last_turn_attack_a_unit_or_the_hero() {
         let mut state = new_game("legal-attack", None);
-        let attacker = place(&mut state, &plain.id, slot(P1, Row::Units, 1));
-        let defender = place(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         assert_eq!(why(&state, &attacker.id, &unit(&state, &defender.id)), None);
         assert_eq!(why(&state, &attacker.id, &on_hero(P2)), None);
@@ -91,10 +91,10 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
     #[test]
     fn r6_refuses_a_unit_that_has_already_acted_this_turn_while_deft_duelist_may_still_attack() {
         let mut state = new_game("exertion-spent", None);
-        let attacked = place(&mut state, &plain.id, slot(P1, Row::Units, 1));
-        let switched = place(&mut state, &plain.id, slot(P1, Row::Units, 2));
-        let duelist = place(&mut state, &deft_duelist.id, slot(P1, Row::Units, 3));
-        let defender = place(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let attacked = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let switched = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let duelist = put_at(&mut state, &deft_duelist.id, slot(P1, Row::Units, 3));
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         live_mut(&mut state, &attacked.id).exertion.attacked = true;
         assert_eq!(
@@ -127,8 +127,8 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
     #[test]
     fn r6_refuses_a_unit_in_defense_position() {
         let mut state = new_game("defense-position", None);
-        let attacker = place(&mut state, &plain.id, slot(P1, Row::Units, 1));
-        let defender = place(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         live_mut(&mut state, &attacker.id).position = Some(Position::Def);
         assert_eq!(
@@ -148,15 +148,15 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
     #[test]
     fn refuses_a_summoning_sick_unit_without_rush_or_charge_4_1() {
         let mut state = new_game("summoning-sick", None);
-        let placed = place(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let placed = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let sick = make_sick(&mut state, placed);
-        let placed = place(&mut state, &rusher.id, slot(P1, Row::Units, 2));
+        let placed = put_at(&mut state, &rusher.id, slot(P1, Row::Units, 2));
         let sick_rusher = make_sick(&mut state, placed);
-        let placed = place(&mut state, &charger.id, slot(P1, Row::Units, 3));
+        let placed = put_at(&mut state, &charger.id, slot(P1, Row::Units, 3));
         let sick_charger = make_sick(&mut state, placed);
-        let placed = place(&mut state, &plain.id, slot(P1, Row::Units, 4));
+        let placed = put_at(&mut state, &plain.id, slot(P1, Row::Units, 4));
         let granted = make_sick(&mut state, placed);
-        let defender = place(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         assert_eq!(
             why(&state, &sick.id, &unit(&state, &defender.id)),
@@ -182,9 +182,9 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
     #[test]
     fn r7_refuses_a_unit_with_0_attack() {
         let mut state = new_game("zero-attack", None);
-        let zero = place(&mut state, &zero_attack.id, slot(P1, Row::Units, 1));
-        let drained = place(&mut state, &plain.id, slot(P1, Row::Units, 2));
-        let defender = place(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let zero = put_at(&mut state, &zero_attack.id, slot(P1, Row::Units, 1));
+        let drained = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         assert_eq!(
             why(&state, &zero.id, &unit(&state, &defender.id)),
@@ -209,14 +209,14 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
     #[test]
     fn r7_never_lets_big_d_fender_0_attack_be_an_attacker() {
         let mut state = new_game("big-dfender", None);
-        let big_d = place(&mut state, &big_dfender.id, slot(P1, Row::Units, 1));
+        let big_d = put_at(&mut state, &big_dfender.id, slot(P1, Row::Units, 1));
         let radiant_big_d = put(
             &mut state,
             &big_dfender.id,
             slot(P1, Row::Units, 2),
             json_as(json!({ "radiant": true })),
         );
-        let defender = place(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         for unit_id in [&big_d.id, &radiant_big_d.id] {
             assert_eq!(
@@ -242,8 +242,8 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
         }
 
         let mut game = playing("big-dfender-actions");
-        let on_board = place(&mut game, &big_dfender.id, slot(P1, Row::Units, 1));
-        place(&mut game, &plain.id, slot(P2, Row::Units, 1));
+        let on_board = put_at(&mut game, &big_dfender.id, slot(P1, Row::Units, 1));
+        put_at(&mut game, &plain.id, slot(P2, Row::Units, 1));
         assert!(!legal_actions(&game, P1).iter().any(|action| matches!(
             action,
             ActionBody::Attack { attacker_id, .. } if *attacker_id == on_board.id
@@ -253,8 +253,8 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
     #[test]
     fn refuses_a_unit_with_cant_attack_6_1() {
         let mut state = new_game("cant-attack", None);
-        let stuck = place(&mut state, &pacifist.id, slot(P1, Row::Units, 1));
-        let defender = place(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let stuck = put_at(&mut state, &pacifist.id, slot(P1, Row::Units, 1));
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         assert_eq!(
             why(&state, &stuck.id, &unit(&state, &defender.id)),
@@ -266,7 +266,7 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
         );
         assert!(targets_of(&state, &stuck.id).is_empty());
 
-        let granted = place(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let granted = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         assert_eq!(why(&state, &granted.id, &unit(&state, &defender.id)), None);
         live_mut(&mut state, &granted.id)
             .granted_keywords
@@ -280,8 +280,8 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
     #[test]
     fn r13_refuses_an_attack_by_a_card_dormant_under_a_stack_3_2() {
         let mut state = new_game("stack-dormant", None);
-        let under = place(&mut state, &plain.id, slot(P1, Row::Units, 1));
-        let defender = place(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let under = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         assert_eq!(why(&state, &under.id, &unit(&state, &defender.id)), None);
 
         let mut top = new_instance(&mut state, &stacker.id, P1, Zone::Hand { player: P1 });
@@ -313,9 +313,9 @@ mod attack_validation_the_target_4_2_steps_2_and_3_m2_t2 {
     #[test]
     fn refuses_a_target_that_is_not_an_enemy() {
         let mut state = new_game("not-an-enemy", None);
-        let attacker = place(&mut state, &plain.id, slot(P1, Row::Units, 1));
-        let friend = place(&mut state, &plain.id, slot(P1, Row::Units, 2));
-        let defender = place(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let friend = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         assert_eq!(
             why(&state, &attacker.id, &unit(&state, &friend.id)),
@@ -339,11 +339,11 @@ mod attack_validation_the_target_4_2_steps_2_and_3_m2_t2 {
     #[test]
     fn refuses_rush_against_the_hero_on_its_summon_turn_while_charge_may_hit_it_6_1() {
         let mut state = new_game("rush-vs-charge", None);
-        let placed = place(&mut state, &rusher.id, slot(P1, Row::Units, 1));
+        let placed = put_at(&mut state, &rusher.id, slot(P1, Row::Units, 1));
         let sick_rusher = make_sick(&mut state, placed);
-        let placed = place(&mut state, &charger.id, slot(P1, Row::Units, 2));
+        let placed = put_at(&mut state, &charger.id, slot(P1, Row::Units, 2));
         let sick_charger = make_sick(&mut state, placed);
-        let defender = place(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         assert_eq!(
             why(&state, &sick_rusher.id, &on_hero(P2)),
@@ -366,9 +366,9 @@ mod attack_validation_the_target_4_2_steps_2_and_3_m2_t2 {
     #[test]
     fn requires_a_taunt_unit_to_be_attacked_first_printed_or_granted_4_2_step_3() {
         let mut state = new_game("taunt-filter", None);
-        let attacker = place(&mut state, &plain.id, slot(P1, Row::Units, 1));
-        let bystander = place(&mut state, &plain.id, slot(P2, Row::Units, 1));
-        let wall = place(&mut state, &taunter.id, slot(P2, Row::Units, 2));
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let bystander = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let wall = put_at(&mut state, &taunter.id, slot(P2, Row::Units, 2));
 
         assert_eq!(
             why(&state, &attacker.id, &unit(&state, &bystander.id)),
@@ -382,7 +382,7 @@ mod attack_validation_the_target_4_2_steps_2_and_3_m2_t2 {
         assert_eq!(names(&state, &attacker.id), vec![wall.id.clone()]);
 
         // A granted Taunt filters alike; your own side's does not.
-        let own = place(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let own = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         live_mut(&mut state, &own.id)
             .granted_keywords
             .push(Keyword::Taunt);
@@ -401,9 +401,9 @@ mod attack_validation_the_target_4_2_steps_2_and_3_m2_t2 {
         let mut state = new_game("defense-taunt", None);
         assert!(plain.base.keywords.is_empty());
 
-        let attacker = place(&mut state, &plain.id, slot(P1, Row::Units, 1));
-        let bystander = place(&mut state, &plain.id, slot(P2, Row::Units, 1));
-        let defending = place(&mut state, &plain.id, slot(P2, Row::Units, 2));
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let bystander = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let defending = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
         live_mut(&mut state, &defending.id).position = Some(Position::Def);
 
         assert_eq!(
@@ -429,8 +429,8 @@ mod attack_validation_the_target_4_2_steps_2_and_3_m2_t2 {
         const { assert!(!LANE_RESTRICTED_ATTACKS) };
 
         let mut state = new_game("no-lane-restriction", None);
-        let attacker = place(&mut state, &plain.id, slot(P1, Row::Units, 1));
-        let far = place(&mut state, &plain.id, slot(P2, Row::Units, 5));
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let far = put_at(&mut state, &plain.id, slot(P2, Row::Units, 5));
 
         assert_eq!(why(&state, &attacker.id, &unit(&state, &far.id)), None);
         assert_eq!(
@@ -442,9 +442,9 @@ mod attack_validation_the_target_4_2_steps_2_and_3_m2_t2 {
     #[test]
     fn attack_targets_lists_exactly_the_legal_targets_4_2() {
         let mut state = new_game("attack-targets", None);
-        let attacker = place(&mut state, &plain.id, slot(P1, Row::Units, 1));
-        let first = place(&mut state, &plain.id, slot(P2, Row::Units, 1));
-        let third = place(&mut state, &plain.id, slot(P2, Row::Units, 3));
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let first = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let third = put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
 
         assert_eq!(
             names(&state, &attacker.id),
@@ -464,8 +464,8 @@ mod attack_validation_the_target_4_2_steps_2_and_3_m2_t2 {
 #[test]
 fn r13_refuses_a_dormant_card_under_a_stack_as_a_target_too_3_2() {
     let mut state = playing("dormant-target");
-    let attacker = place(&mut state, &plain.id, slot(P1, Row::Units, 1));
-    let buried = place(&mut state, &plain.id, slot(P2, Row::Units, 1));
+    let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+    let buried = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
     let mut top = new_instance(&mut state, &stacker.id, P2, Zone::Hand { player: P2 });
     assert!(place_on_field(
         &mut state,
@@ -492,13 +492,13 @@ mod attack_validation_through_the_action_layer_9_3_m2_t2 {
     #[test]
     fn surfaces_each_refusal_as_the_error_of_an_attack_action() {
         let mut state = playing("attack-action-errors");
-        let spent = place(&mut state, &plain.id, slot(P1, Row::Units, 1));
-        let defending = place(&mut state, &plain.id, slot(P1, Row::Units, 2));
-        let stuck = place(&mut state, &pacifist.id, slot(P1, Row::Units, 3));
-        let zero = place(&mut state, &zero_attack.id, slot(P1, Row::Units, 4));
-        let placed = place(&mut state, &plain.id, slot(P1, Row::Units, 5));
+        let spent = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let defending = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let stuck = put_at(&mut state, &pacifist.id, slot(P1, Row::Units, 3));
+        let zero = put_at(&mut state, &zero_attack.id, slot(P1, Row::Units, 4));
+        let placed = put_at(&mut state, &plain.id, slot(P1, Row::Units, 5));
         let sick = make_sick(&mut state, placed);
-        let enemy = place(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let enemy = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         live_mut(&mut state, &spent.id).exertion.attacked = true;
         live_mut(&mut state, &defending.id).position = Some(Position::Def);
@@ -523,9 +523,9 @@ mod attack_validation_through_the_action_layer_9_3_m2_t2 {
         }
 
         let mut other = playing("attack-action-taunt");
-        let free = place(&mut other, &plain.id, slot(P1, Row::Units, 1));
-        let bystander = place(&mut other, &plain.id, slot(P2, Row::Units, 1));
-        place(&mut other, &taunter.id, slot(P2, Row::Units, 2));
+        let free = put_at(&mut other, &plain.id, slot(P1, Row::Units, 1));
+        let bystander = put_at(&mut other, &plain.id, slot(P2, Row::Units, 1));
+        put_at(&mut other, &taunter.id, slot(P2, Row::Units, 2));
         assert_eq!(
             why(&other, &free.id, &unit(&other, &bystander.id)),
             refused("a Taunt unit must be attacked first")
@@ -549,8 +549,8 @@ mod attack_validation_through_the_action_layer_9_3_m2_t2 {
     #[test]
     fn resolves_a_legal_attack_and_refuses_the_same_attacker_twice_4_2_4_1() {
         let mut state = playing("attack-action-legal");
-        let attacker = place(&mut state, &plain.id, slot(P1, Row::Units, 1));
-        let enemy = place(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let enemy = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         // The hero never strikes back (§4.3), so the attacker survives to try again.
         let first = attack_via(&state, &attacker.id, "hero-p2");
@@ -572,17 +572,17 @@ mod attack_validation_through_the_action_layer_9_3_m2_t2 {
     #[test]
     fn never_lists_an_attack_that_why_cannot_attack_refuses_and_lists_every_one_it_allows() {
         let mut state = playing("legal-actions-agree");
-        let fresh = place(&mut state, &plain.id, slot(P1, Row::Units, 1));
-        let placed = place(&mut state, &rusher.id, slot(P1, Row::Units, 2));
+        let fresh = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let placed = put_at(&mut state, &rusher.id, slot(P1, Row::Units, 2));
         make_sick(&mut state, placed);
-        place(&mut state, &pacifist.id, slot(P1, Row::Units, 3));
-        place(&mut state, &zero_attack.id, slot(P1, Row::Units, 4));
-        let defending = place(&mut state, &plain.id, slot(P1, Row::Units, 5));
+        put_at(&mut state, &pacifist.id, slot(P1, Row::Units, 3));
+        put_at(&mut state, &zero_attack.id, slot(P1, Row::Units, 4));
+        let defending = put_at(&mut state, &plain.id, slot(P1, Row::Units, 5));
         live_mut(&mut state, &defending.id).position = Some(Position::Def);
 
-        place(&mut state, &plain.id, slot(P2, Row::Units, 1));
-        place(&mut state, &taunter.id, slot(P2, Row::Units, 2));
-        let enemy_defending = place(&mut state, &plain.id, slot(P2, Row::Units, 3));
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        put_at(&mut state, &taunter.id, slot(P2, Row::Units, 2));
+        let enemy_defending = put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
         live_mut(&mut state, &enemy_defending.id).position = Some(Position::Def);
 
         let listed: Vec<(String, String)> = legal_actions(&state, P1)
