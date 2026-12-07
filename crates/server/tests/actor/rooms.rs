@@ -21,7 +21,7 @@ use jackioh_server::economy::store::{CosmeticGrant, EconomyReason};
 use crate::support::deps::{TestAppOptions, add_user, call, record_logs, test_app, test_app_with};
 use crate::support::engine::playable;
 use crate::support::store::{
-    LoadSample, fake, from, sample_at_first_load, stop_sampling, store, table, to_json, uuid,
+    LoadSample, fake, from, record_calls, sample_at_first_load, stop_sampling, store, table, to_json, uuid,
 };
 
 const HOST: &str = "host";
@@ -1404,6 +1404,37 @@ mod r1075000_a_host_cancels_and_finds_their_room {
         assert_eq!((status, again), (200, json!({ "cancelled": false })));
         let (status, unknown) = cancel(&h.app, &h.host, "ZZZ999").await;
         assert_eq!((status, unknown), (200, json!({ "cancelled": false })));
+    }
+
+    /// R5160000: a code spelled with a NUL names no route: the router's 404, and no room is read.
+    #[tokio::test]
+    async fn r5160000_a_cancel_of_a_code_holding_a_nul_is_a_404_that_reads_no_room() {
+        let _turn = ROOMS.lock().await;
+        let h = harness(false).await;
+        let calls = record_calls(&h.app).await;
+
+        let (status, refused) = cancel(&h.app, &h.host, "%00").await;
+        assert_eq!(status, 404, "{refused}");
+        assert_eq!(refused["error"]["code"], "not_found");
+        assert!(
+            !calls
+                .lock()
+                .expect("call log")
+                .iter()
+                .any(|call| call == "rooms.get"),
+            "the room was read"
+        );
+        assert_eq!(h.app.route_health.failing_routes(), 0);
+
+        let (status, unknown) = cancel(&h.app, &h.host, "ZZZ%39%39%39").await;
+        assert_eq!((status, unknown), (200, json!({ "cancelled": false })));
+        assert!(
+            calls
+                .lock()
+                .expect("call log")
+                .iter()
+                .any(|call| call == "rooms.get")
+        );
     }
 
     #[tokio::test]
