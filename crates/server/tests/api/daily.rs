@@ -1676,21 +1676,14 @@ async fn r5725000_a_push_carries_only_its_title_body_and_url() {
     }
     assert!(!secrets.is_empty(), "the hands hold cards");
     let mut tx = app.db.begin(None).await.expect("a transaction");
-    let row = tx
-        .matches_get(&match_id)
-        .await
-        .expect("a read")
-        .expect("the match");
+    let row = tx.matches_get(&match_id).await.expect("a read").expect("the match");
     tx.commit().await.expect("commit");
     assert!(!row.seed.is_empty() && row.seed != match_id);
     secrets.push(row.seed);
 
     let now = now_ms();
-    let waiting = |id: &str| WaitingGame {
-        match_id: id.to_string(),
-        since: now,
-        deadline: now + 3 * MS_PER_DAY,
-    };
+    let waiting =
+        |id: &str| WaitingGame { match_id: id.to_string(), since: now, deadline: now + 3 * MS_PER_DAY };
     let input = |waiting: Vec<WaitingGame>| NotifyInput {
         email_on: false,
         has_email: false,
@@ -1703,11 +1696,7 @@ async fn r5725000_a_push_carries_only_its_title_body_and_url() {
     let two = decide_notify(&input(vec![waiting(&match_id), waiting(&other_id)]), now);
     assert!(one.push && two.push);
     for (plan, title, url) in [
-        (
-            one,
-            "Your move in a JackiOh daily game",
-            format!("/daily/{match_id}"),
-        ),
+        (one, "Your move in a JackiOh daily game", format!("/daily/{match_id}")),
         (two, "Your move in 2 JackiOh daily games", "/daily".to_string()),
     ] {
         let payload = push_payload(&plan);
