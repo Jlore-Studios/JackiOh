@@ -1,5 +1,5 @@
-//! Store contract tests: runs against both in-memory `Db::Fake` and real Postgres `db::pg::PgDb`.
-//! Asserts SPEC §9.4 and §9.5 invariants; wire shapes per SURFACE §5.1.
+//! Store contract tests on both `Db::Fake` and Postgres `db::pg::PgDb`: SPEC §9.4 and §9.5
+//! invariants, wire shapes per SURFACE §5.1.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -67,8 +67,7 @@ macro_rules! q {
     };
 }
 
-/// The cases listed, once against each store: `memory::<case>` always, `postgres::<case>` when
-/// `DATABASE_URL` is set (`tests/db/run.sh`). Each starts with the harness's `reset`.
+/// Each case runs as `memory::<case>`, and as `postgres::<case>` when `DATABASE_URL` is set.
 macro_rules! both_stores {
     ($($case:ident),+ $(,)?) => {
         mod memory {
@@ -83,8 +82,7 @@ macro_rules! both_stores {
             )+
         }
 
-        /// Against a real Postgres (`db/pg.rs`), one test at a time on shared tables. Skipped when
-        /// `DATABASE_URL` is unset, so `cargo test` never needs Docker.
+        /// Real Postgres, one test at a time on shared tables; skipped without `DATABASE_URL`.
         mod postgres {
             $(
                 #[tokio::test]
@@ -102,10 +100,9 @@ macro_rules! both_stores {
     };
 }
 
-/// SPEC §9.4 L2: `DECK_SIZE` is 25, and L1 says three decks, so 75 ids is the floor.
+/// SPEC §9.4 L2 and L1: three decks of 25, so 75 ids is the floor.
 pub const CATALOG_VERSION: &str = "core-1";
 
-/// `core-001` … `core-080`, the database suite's fixture catalog.
 pub fn playable_ids() -> Vec<String> {
     (1..=80).map(|i| format!("core-{i:03}")).collect()
 }
@@ -115,7 +112,7 @@ pub fn token_ids() -> Vec<String> {
     vec!["core-001.1".to_string(), "core-002.1".to_string()]
 }
 
-/// No card defs: only what the three R111 reads consult, which is all `FakeCatalog` holds.
+/// Only what the three R111 reads consult.
 pub fn fixture_catalog() -> FakeCatalog {
     let all: Vec<String> = playable_ids().into_iter().chain(token_ids()).collect();
     let tokens: IndexSet<String> = token_ids().into_iter().collect();
@@ -126,7 +123,7 @@ pub fn fixture_catalog() -> FakeCatalog {
     }
 }
 
-/// The Postgres runs of every suite in this binary share one database; they take this first.
+/// The Postgres runs of every suite in this binary share one database.
 pub static PG_SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 pub struct StoreHarness {
@@ -151,7 +148,7 @@ enum Ends {
 }
 
 impl StoreHarness {
-    /// R1310000: the fixture catalog's starter cards, which R111's launch grant gives.
+    /// R1310000: the starter cards R111's launch grant gives.
     pub fn starter_ids(&self) -> Vec<String> {
         self.playable_ids.iter().filter(|id| STARTER_CARDS.contains(&id.as_str())).cloned().collect()
     }
@@ -214,8 +211,7 @@ impl StoreHarness {
             }
             Ends::Postgres { admin } => {
                 sqlx::raw_sql(TRUNCATE).execute(admin).await.expect("truncate every table");
-                // `app.settings` is not truncated (migration 0001 seeds it once), so the redemption
-                // switch is put back by hand.
+                // `app.settings` is not truncated, so the redemption switch is put back by hand.
                 sqlx::query(REDEMPTION_ENABLED_SQL)
                     .bind(true)
                     .execute(admin)
@@ -225,8 +221,7 @@ impl StoreHarness {
         }
     }
 
-    /// Provisions the managed-auth identity a profile needs (§9.4: "managed auth provider"): in
-    /// Postgres an `auth.users` row, which `profiles.id` references.
+    /// The managed-auth identity a profile needs (§9.4): in Postgres an `auth.users` row.
     pub async fn new_user_id(&self, email: &str) -> String {
         match &self.ends {
             Ends::Memory { next_user, .. } => {
@@ -241,8 +236,7 @@ impl StoreHarness {
                 .fetch_one(admin)
                 .await
                 .expect("auth.users insert returned no id");
-                // 0001's `on_auth_user_created` trigger made the pending profile row; the contract
-                // exercises `profiles.create` itself, so it is removed (asserted in `postgres.rs`).
+                // 0001's `on_auth_user_created` trigger made the profile row; the contract creates it itself.
                 sqlx::query("delete from public.profiles where id = $1::uuid")
                     .bind(&id)
                     .execute(admin)
@@ -253,8 +247,7 @@ impl StoreHarness {
         }
     }
 
-    /// §9.4 step 1's "verified email", which no port method exposes: Postgres
-    /// `auth.users.email_confirmed_at`, memory `RedemptionSettings.email_verified`.
+    /// §9.4 step 1's "verified email", which no port method exposes.
     pub async fn set_email_verified(&self, profile_id: &str, verified: bool) {
         match &self.ends {
             Ends::Memory { unverified, .. } => {
@@ -279,8 +272,7 @@ impl StoreHarness {
         }
     }
 
-    /// §9.4's database-side redemption switch (`app.settings.redemption_enabled`, or the fake's
-    /// `RedemptionSettings.enabled`). `reset()` puts it back to true.
+    /// §9.4's database-side redemption switch. `reset()` puts it back to true.
     pub async fn set_redemption_enabled(&self, enabled: bool) {
         match &self.ends {
             Ends::Memory { .. } => {
@@ -296,9 +288,8 @@ impl StoreHarness {
         }
     }
 
-    /// R1044000: every game record as one written before the totals (migration 0041): not folded,
-    /// totals empty (Postgres: the `folded` flag and the seven totals tables, among them R1994000's
-    /// game_totals, R5366000's card_tallies, R5368000's card_rollups and card_thin_tallies).
+    /// R1044000: every game record as one written before the totals: not folded, totals empty
+    /// (R1994000's game_totals, R5366000's card_tallies, R5368000's rollups and thin tallies too).
     pub async fn forget_game_record_folds(&self) {
         match &self.ends {
             Ends::Memory { data, .. } => {
@@ -402,14 +393,12 @@ impl StoreHarness {
     }
 }
 
-/// R1715000: a game record's detail that no `GameRecord` reads: only the copies
-/// `game_records_copies_check` asks for.
+/// R1715000: a detail no `GameRecord` reads, only what `game_records_copies_check` asks for.
 fn unreadable_game_record_detail(id: &str) -> Value {
     json!({ "id": id, "source": "live", "mode": "bo1", "patch": "v0.1.1" })
 }
 
-/// Every table the migrations create, children first; `cards` is seeded once and kept. The loadout
-/// tables (R254) are emptied too, in case a test wrote one by hand.
+/// Every table the migrations create, children first; `cards` is kept. Loadouts (R254) too.
 pub const TRUNCATE: &str = "truncate
   public.game_records, public.game_record_batches, public.record_totals, public.card_tallies,
   public.card_totals, public.card_rollups, public.card_thin_tallies, public.decklist_totals,
@@ -426,12 +415,10 @@ pub const TRUNCATE: &str = "truncate
   public.code_attempts, public.invite_codes, public.bots, public.profiles, auth.users
   restart identity cascade";
 
-/// `app.settings.redemption_enabled`: migration 0001 seeds it `true`; `app.redeem_invite_code`
-/// answers `circuit_open` when it is false.
+/// Migration 0001 seeds it `true`; `app.redeem_invite_code` answers `circuit_open` when false.
 pub const REDEMPTION_ENABLED_SQL: &str =
     "update app.settings set value = to_jsonb($1::boolean) where key = 'redemption_enabled'";
 
-/// A real Postgres, which `test:db` (`crates/server/tests/db/run.sh`) stands up in Docker.
 pub fn database_url() -> Option<String> {
     std::env::var("DATABASE_URL").ok().filter(|url| !url.is_empty())
 }
@@ -464,8 +451,7 @@ pub async fn seed_cards(admin: &PgPool) {
     .expect("seed the fixture cards");
 }
 
-/// The cosmetics the economy cases own (migration 0045's `public.cosmetics`, which `seed-catalog`
-/// fills and the truncate keeps): a per-card one and an account one. The fake keeps none.
+/// The economy cases' cosmetics (migration 0045, kept by the truncate). The fake keeps none.
 pub const FOIL_COSMETIC: &str = "fixture-foil-rare";
 pub const BOARD_COSMETIC: &str = "fixture-board-epic";
 
@@ -603,7 +589,7 @@ fn action_row(match_id: &str, seq: i64, player_id: &str, nonce: &str, at: i64) -
     from(json!({ "matchId": match_id, "seq": seq, "action": j(&action(player_id, nonce)), "at": at }))
 }
 
-/// uuids, which the Postgres store types every id column as.
+/// Postgres types every id column as a uuid.
 fn id() -> String {
     uuid::Uuid::new_v4().to_string()
 }
@@ -689,8 +675,7 @@ mod profiles {
         assert_eq!(sorted(&ids_of(&many)), sorted(&[a.id.clone(), b.id.clone()]));
     }
 
-    /// A deleted seat reads back as the empty id on Postgres (KNOWN DIVERGENCES, deleted accounts):
-    /// an id that is not a uuid names no profile.
+    /// A deleted seat reads back as the empty id on Postgres (KNOWN DIVERGENCES): not a uuid.
     async fn reads_many_profiles_past_an_id_that_is_not_a_uuid(harness: &StoreHarness) {
         let a = pending_profile(harness, None).await;
         let ids = [String::new(), a.id.clone(), "not-a-uuid".to_string()];
@@ -705,8 +690,7 @@ mod profiles {
         let other = active_profile(harness, None).await;
         q!(harness, t => t.matches_create(&match_row(&match_id, &profile.id, &other.id, harness, harness.now())));
 
-        // No rating-only write exists (SURFACE §11.2): the rating moves through `profiles_set_glicko`
-        // (R603).
+        // No rating-only write exists (SURFACE §11.2); see `profiles_set_glicko` (R603).
         let rating: Glicko = from(json!({ "rating": 1032, "deviation": 350, "volatility": 0.06 }));
         q!(harness, t => t.profiles_set_glicko(&profile.id, Ladder::Constructed, &rating));
         q!(harness, t => t.profiles_set_in_match(&profile.id, Some(match_id.as_str())));
@@ -772,8 +756,7 @@ mod profiles {
         assert!(call!(harness, t => t.profiles_set_glicko(&id(), Ladder::Constructed, &after)).is_err());
     }
 
-    /// R111: becoming `active` grants one copy of each starter card (R1310000), idempotently. This is
-    /// why `db/fake.rs` carries a trigger at all.
+    /// R111, R1310000: why `db/fake.rs` carries a trigger at all.
     async fn r111_r1310000_grants_one_copy_of_each_starter_card_on_pending_active_idempotently(
         harness: &StoreHarness,
     ) {
@@ -794,8 +777,7 @@ mod profiles {
         assert_eq!(q!(harness, t => t.collection_get(&profile.id)), granted);
     }
 
-    /// R1705002: the eleven Core cards the practice presets gained at 25 cards are starter cards. The
-    /// fixture catalog holds nine of them (core-089 and core-091 lie past core-080).
+    /// R1705002: the fixture catalog holds nine of the eleven (core-089 and core-091 lie past it).
     async fn r1705002_an_account_becoming_active_owns_the_added_starter_cards(harness: &StoreHarness) {
         const ADDED: [&str; 11] = [
             "core-002", "core-003", "core-010", "core-031", "core-034", "core-043", "core-047", "core-072",
@@ -850,7 +832,7 @@ mod r1434_usernames {
         must(q!(harness, t => t.profiles_get_by_id(profile_id)), "the profile").username()
     }
 
-    /// Claims `base` at the tag the store says it would carry now, as a save of a fresh preview does.
+    /// Claims `base` at the tag the store would give it now, as a fresh preview's save does.
     async fn claim(harness: &StoreHarness, profile_id: &str, base: &str, at: i64) -> Option<i64> {
         let key = username_key(base);
         let tag = q!(harness, t => t.profiles_username_tag_for(profile_id, &key));
@@ -953,7 +935,7 @@ mod r1434_usernames {
         assert_eq!(username_now(harness, &a.id).await, "MAX");
     }
 
-    /// R1435: a claim whose tag no longer matches writes nothing.
+    /// R1435.
     async fn r1435_a_claim_whose_outcome_changed_writes_nothing(harness: &StoreHarness) {
         let at = harness.now();
         let a = active_profile(harness, None).await;
@@ -998,7 +980,7 @@ mod r1434_usernames {
         assert_eq!(names, ["Player#1", "Player#2"]);
     }
 
-    /// R1435: a change starts the cooldown.
+    /// R1435.
     async fn r1435_a_second_change_inside_the_cooldown_is_refused(harness: &StoreHarness) {
         let at = harness.now();
         let a = active_profile(harness, None).await;
@@ -1017,7 +999,7 @@ mod r1434_usernames {
         assert_eq!(username_now(harness, &a.id).await, "Ann");
     }
 
-    /// R1435: "Skip for now" keeps the default, with no cooldown.
+    /// R1435: "Skip for now" keeps the default.
     async fn r1435_skipping_answers_the_prompt_and_keeps_the_name(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         assert!(!a.username_prompted);
@@ -1029,7 +1011,7 @@ mod r1434_usernames {
         assert!(call!(harness, t => t.profiles_answer_username_prompt(&id())).is_err());
     }
 
-    /// R1443: a sign-in by username reads the one profile holding the key and tag.
+    /// R1443.
     async fn r1443_reads_a_profile_back_by_its_username(harness: &StoreHarness) {
         let a_email = format!("{}@example.test", id());
         let a = active_profile(harness, Some(&a_email)).await;
@@ -1089,7 +1071,7 @@ mod codes {
         assert!(q!(harness, t => t.codes_find_by_hash("no-such-hash")).is_none());
     }
 
-    /// §9.4 step 6: "Two concurrent callers cannot both win the last use."
+    /// §9.4 step 6.
     async fn claims_a_single_use_code_exactly_once(harness: &StoreHarness) {
         let row = code(harness, json!({}));
         q!(harness, t => t.codes_insert(&row));
@@ -1107,8 +1089,7 @@ mod codes {
         assert!(!q!(harness, t => t.codes_claim(&expired.id, harness.now())));
     }
 
-    /// The operator's lever onto step 5 (`Tx::codes_revoke_by_hash`, issue #887): a revoked code
-    /// redeems as an exhausted one; revoking again, or an unknown hash, answers false.
+    /// Step 5's operator lever (#887): a revoked code redeems as an exhausted one.
     async fn revokes_a_code_by_hash_idempotently(harness: &StoreHarness) {
         let row = code(harness, json!({}));
         q!(harness, t => t.codes_insert(&row));
@@ -1136,7 +1117,7 @@ mod codes {
         assert!(!q!(harness, t => t.codes_revoke_by_hash("no-such-hash")));
     }
 
-    /// §9.4 steps 2-4 read exactly these counters (R4131000: no failure count is read).
+    /// §9.4 steps 2-4 (R4131000: no failure count is read).
     async fn counts_attempts_by_profile_and_by_ip_hash(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let now = harness.now();
@@ -1158,7 +1139,7 @@ mod codes {
 
         assert_eq!(q!(harness, t => t.codes_count_attempts_by_profile(&profile.id, now - 60_000)), 2);
         assert_eq!(q!(harness, t => t.codes_count_attempts_by_profile(&profile.id, now + 1)), 0);
-        // R192: when the oldest counted attempt was made, so the status can say when it lapses.
+        // R192: the oldest counted attempt's time, so the status can say when it lapses.
         assert_eq!(
             q!(harness, t => t.codes_oldest_attempt_at_by_profile(&profile.id, now - 60_000)),
             Some(now - 10)
@@ -1168,8 +1149,7 @@ mod codes {
         assert_eq!(q!(harness, t => t.codes_count_attempts_by_ip(&ip_hash, now - 60_000)), 2);
     }
 
-    /// §9.8's watch: one IP hash behind six accounts is a cluster, six hashes with one account each
-    /// are not. `accounts` counts distinct profiles; rows come back ordered by hash.
+    /// §9.8's watch: `accounts` counts distinct profiles; rows come back ordered by hash.
     async fn lists_one_ip_hash_behind_six_accounts_and_not_six_hashes_behind_one_account_each(
         harness: &StoreHarness,
     ) {
@@ -1237,13 +1217,11 @@ mod codes {
     );
 }
 
-/// `Store.redeem` is §9.4's six steps whole: one `select app.redeem_invite_code(...)` against
-/// migration 0001's plpgsql, and the fake's `redeem` walking the same steps. Nothing else would
-/// notice a disagreement (`api/codes.rs` runs on the fake), so every result code is exercised.
+/// `Store.redeem` is §9.4's six steps whole, in plpgsql and in the fake. `api/codes.rs` runs on
+/// the fake, so only this notices a disagreement: every result code is exercised.
 mod redeem {
     use super::*;
 
-    /// Opaque to the store; it only has to be the same one both times.
     fn code_hash() -> String {
         format!("hash-{}", id())
     }
@@ -1267,7 +1245,7 @@ mod redeem {
         Minted { id: row.id.clone(), code_hash: row.code_hash.clone() }
     }
 
-    /// Attempts logged for this profile inside §9.4's window (step 4's evidence).
+    /// §9.4 step 4's attempts for this profile.
     async fn attempts(harness: &StoreHarness, profile_id: &str) -> i64 {
         let count = q!(harness, t => t.codes_count_attempts_by_profile(profile_id, harness.now() - 60_000));
         must(j(&count).as_i64(), "a count")
@@ -1293,7 +1271,7 @@ mod redeem {
         lit(&q!(harness, t => t.redeem(&input)))
     }
 
-    /// §9.4 step 6: "increment uses and set the account active, atomically."
+    /// §9.4 step 6.
     async fn activates_a_pending_account_consumes_one_use_and_logs_the_attempt(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let code = mint(harness, json!({})).await;
@@ -1303,12 +1281,11 @@ mod redeem {
         assert_eq!(status_of(harness, &profile.id).await, "active");
         assert_eq!(uses_of(harness, &code.code_hash).await, 1);
         assert_eq!(attempts(harness, &profile.id).await, 1);
-        // R111's launch grant rides the pending → active transition: the starter cards (R1310000).
+        // R111's launch grant (R1310000).
         assert_eq!(q!(harness, t => t.collection_get(&profile.id)).len(), harness.starter_ids().len());
     }
 
-    /// §9.4: "Missing, expired and exhausted codes return an identical error." Revoked and a
-    /// `codeHash: null` join them, so no caller can tell the five apart.
+    /// §9.4: one identical error, revoked and a null `codeHash` included.
     async fn answers_missing_revoked_expired_exhausted_and_malformed_identically(harness: &StoreHarness) {
         let revoked = mint(harness, json!({ "revoked": true })).await;
         let expired = mint(harness, json!({ "expiresAt": harness.now() - 60_000 })).await;
@@ -1330,7 +1307,7 @@ mod redeem {
                 "invalid_code",
                 "{name}"
             );
-            // Refused, but §9.4 logs the attempt (step 4) before it looks anything up.
+            // §9.4 step 4 logs the attempt before any lookup.
             assert_eq!(status_of(harness, &profile.id).await, "pending", "{name}");
             assert_eq!(attempts(harness, &profile.id).await, 1, "{name}");
         }
@@ -1340,8 +1317,7 @@ mod redeem {
         assert_eq!(uses_of(harness, &exhausted.code_hash).await, 1);
     }
 
-    /// §9.4 step 1, "reject unless the account is pending". R145 has `api/codes.rs` tell banned from
-    /// active from unknown from the caller's own profile; the store cannot.
+    /// §9.4 step 1. R145 has `api/codes.rs` tell the statuses apart; the store cannot.
     async fn refuses_an_account_that_is_not_pending_without_logging_an_attempt(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let code = mint(harness, json!({ "maxUses": 5 })).await;
@@ -1371,8 +1347,7 @@ mod redeem {
         assert_eq!(redeem_with(harness, &profile.id, Some(code.code_hash.as_str()), "ip").await, "ok");
     }
 
-    /// §9.4 step 2: "reject if this profile made more than 5 attempts in the last hour". It runs
-    /// before step 4, so a caller over the limit cannot pin their own counter by retrying.
+    /// §9.4 step 2 runs before step 4, so retrying over the limit cannot pin the counter.
     async fn rate_limits_a_profile_past_its_hourly_attempts_and_logs_nothing_more(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let code = mint(harness, json!({ "maxUses": 9 })).await;
@@ -1397,13 +1372,13 @@ mod redeem {
         assert_eq!(uses_of(harness, &code.code_hash).await, 0);
     }
 
-    /// §9.4 step 3: "reject if this IP hash made more than 20", a window per address.
+    /// §9.4 step 3: a window per address.
     async fn rate_limits_an_ip_hash_past_its_hourly_attempts(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let code = mint(harness, json!({ "maxUses": 9 })).await;
         let ip_hash = format!("ip-{}", id());
         let at = harness.now();
-        // No profile: neighbours behind one NAT, so step 2 stays at zero.
+        // No profile: neighbours behind one NAT.
         for _ in 0..21 {
             let attempt: CodeAttempt = from(json!({
                 "profileId": null,
@@ -1423,8 +1398,7 @@ mod redeem {
         assert_eq!(status_of(harness, &profile.id).await, "pending");
     }
 
-    /// R4131000: the operator's pause, which the store answers `circuit_open` from; the server's
-    /// mirror (`api/codes.rs`) never lets a request reach here while it holds.
+    /// R4131000: the operator's pause; `api/codes.rs` mirrors it so no request reaches here.
     async fn refuses_every_redemption_while_the_database_s_redemption_switch_is_off(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let code = mint(harness, json!({})).await;
@@ -1442,8 +1416,7 @@ mod redeem {
         assert_eq!(redeem_with(harness, &profile.id, Some(code.code_hash.as_str()), "ip").await, "ok");
     }
 
-    /// The operator's lever onto step 1 (issue #887): a banned profile redeems `not_pending` with no
-    /// attempt logged.
+    /// Step 1's operator lever (#887).
     async fn bans_and_unbans_a_profile(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         q!(harness, t => t.profiles_set_status(&profile.id, status("banned")));
@@ -1454,7 +1427,7 @@ mod redeem {
         assert_eq!(status_of(harness, &profile.id).await, "active");
     }
 
-    /// The operator's lever onto the database-side switch (`Tx::redemption_set_enabled`, issue #887).
+    /// The database-side switch's operator lever (#887).
     async fn answers_circuit_open_from_the_store_method_and_restores(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let code = mint(harness, json!({})).await;
@@ -1468,7 +1441,7 @@ mod redeem {
         assert_eq!(redeem_with(harness, &profile.id, Some(code.code_hash.as_str()), "ip").await, "ok");
     }
 
-    /// §9.4 step 6 from the other side: "Two concurrent callers cannot both win the last use".
+    /// §9.4 step 6 from the other side.
     async fn lets_a_single_use_code_activate_exactly_one_account(harness: &StoreHarness) {
         let first = pending_profile(harness, None).await;
         let second = pending_profile(harness, None).await;
@@ -1485,7 +1458,7 @@ mod redeem {
         assert_eq!(uses_of(harness, &code.code_hash).await, 1);
     }
 
-    /// R161: a larger maximum stays available to whoever mints deliberately.
+    /// R161: a larger maximum for whoever mints deliberately.
     async fn spends_a_multi_use_code_once_per_account_until_it_is_exhausted(harness: &StoreHarness) {
         let code = mint(harness, json!({ "maxUses": 2 })).await;
         let profiles = [
@@ -1590,8 +1563,7 @@ mod collection {
         assert_eq!(harness.collection_dev_marks(&profile.id).await, vec![false, true]);
     }
 
-    /// R1300000: the reason `dev` (migration 0046) is written only marked `dev`
-    /// (`collection_grants_dev_check`); both stores refuse it unmarked.
+    /// R1300000: `collection_grants_dev_check`.
     async fn r1300000_a_dev_reason_is_written_only_with_the_dev_mark(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let card_id = must(harness.playable_ids.first().cloned(), "a card");
@@ -1641,8 +1613,7 @@ mod decks {
     ) {
         let profile = active_profile(harness, None).await;
         let portraitless = saved_deck(harness, &profile.id, json!({}));
-        // One tick later, so "oldest first" asks a real ordering question; one clock reading for both
-        // (a new deck's row takes `updatedAt` for its `created_at`, `app.upsert_deck`).
+        // One tick later, so "oldest first" asks a real ordering question.
         let later = harness.now() + 1_000;
         let pictured = saved_deck(
             harness,
@@ -1677,7 +1648,7 @@ mod decks {
     async fn r1297000_round_trips_a_deck_s_cosmetics_and_clears_them_in_place(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let plain = saved_deck(harness, &profile.id, json!({}));
-        // R641: one tick later, so "oldest first" is not a tie.
+        // R641: one tick later, so not a tie.
         let later = harness.now() + 1_000;
         let dressed = saved_deck(
             harness,
@@ -1918,7 +1889,7 @@ mod deck_versions {
     const WINDOW: Option<i64> = Some(DECK_VERSION_DEBOUNCE_MS);
     const KEPT: i64 = DECK_VERSIONS_KEPT as i64;
 
-    /// The version a save of `deck` keeps, as the handler builds it; `over` replaces any field.
+    /// As the handler builds it; `over` replaces any field.
     fn deck_version(deck: &SavedDeck, over: Value) -> DeckVersion {
         from(spread(
             json!({
@@ -2519,8 +2490,7 @@ mod last_boards {
         q!(harness, t => t.last_boards_put(&f.id, board_kind("server"), &board_f, harness.now()));
 
         let excluded = [a.id.clone(), b.id.clone()];
-        // #4712: Postgres takes boards from a random key on and tops up from the lowest id, so a draw of
-        // every board holds each once wherever the key fell.
+        // #4712: Postgres draws from a random key and tops up from the lowest id; each board once.
         const DRAWS: usize = 16;
         for _ in 0..DRAWS {
             let two = q!(harness, t => t.last_boards_sample_others(&excluded, 2));
@@ -2647,7 +2617,7 @@ mod player_stats {
         let p2 = active_profile(harness, None).await;
         let p3 = active_profile(harness, None).await;
 
-        // R1436: each row shows its player's username, joined from `profiles`.
+        // R1436: joined from `profiles`.
         let now = harness.now();
         for (profile, name) in [(&p1, "Alice_Wonderland"), (&p2, "Bob_Builder"), (&p3, "Alice_Secret")] {
             let claim = UsernameClaim {
@@ -2706,7 +2676,7 @@ mod player_stats {
                 .map(j)
                 .collect();
         assert_eq!(profile_ids(&search_alice), vec![json!(p1.id)]);
-        // R1436: the search matches by the NFKC case fold (R1434), tag included.
+        // R1436: NFKC case fold (R1434), tag included.
         for term in ["alice_WONDERLAND", "ＢＯＢ", "bob_builder"] {
             let found: Vec<Value> =
                 q!(harness, t => t.player_stats_list_public(&list_options(json!({ "search": term, "limit": 10, "offset": 0 }))))
@@ -2804,7 +2774,7 @@ mod player_stats {
     );
 }
 
-/// R757000, R757001: the age check and the terms each account agreed to (migration 0034).
+/// R757000, R757001 (migration 0034).
 mod consent {
     use super::*;
 
@@ -2921,7 +2891,7 @@ mod series {
         assert_eq!(q!(harness, t => t.series_get(&row.id)), Some(picked));
     }
 
-    /// R604: the ranked flag rides the version-checked update.
+    /// R604.
     async fn r604_round_trips_the_ranked_flag(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -3034,14 +3004,13 @@ mod matches {
         assert!(q!(harness, t => t.matches_get(&id())).is_none());
     }
 
-    /// SPEC §9.1: an id that is not a uuid names no match, as a missing one, not a database error.
+    /// SPEC §9.1: as a missing match, not a database error.
     async fn a_malformed_match_id_is_no_match(harness: &StoreHarness) {
         live_match(harness).await;
         assert!(q!(harness, t => t.matches_get("not-a-uuid")).is_none());
     }
 
-    /// #4510: portraits of the asked `live` and `over` matches in one read; unknown ids, non-uuids
-    /// and an open room's reserved id are left out, and a match with none answers `null`.
+    /// #4510: unknown ids, non-uuids and an open room's reserved id are left out; none answers `null`.
     async fn s913_matches_portraits_answers_the_asked_live_and_over_matches_only(harness: &StoreHarness) {
         let p1 = active_profile(harness, None).await;
         let p2 = active_profile(harness, None).await;
@@ -3098,13 +3067,11 @@ mod matches {
         assert_eq!(seqs, vec![json!(1), json!(2), json!(3)]);
         let actions: Vec<Value> = log.iter().map(|entry| entry["action"].clone()).collect();
         assert_eq!(actions, vec![j(&action("p1", "n1")), j(&action("p2", "n2")), j(&action("p1", "n3"))]);
-        // `at` is the database's clock in Postgres (the log is append-only): KNOWN DIVERGENCES
-        // (action timestamps).
+        // Postgres stamps `at` with the database's clock: KNOWN DIVERGENCES (action timestamps).
         assert!(log.iter().all(|entry| entry["at"].is_number()));
     }
 
-    /// §9.3, §9.5: a log reads back in seq's numeric order, past nine actions too (Postgres once
-    /// sorted `seq::text`: 1, 10, 11, …, 2).
+    /// §9.3, §9.5: numeric order (Postgres once sorted `seq::text`: 1, 10, 11, …, 2).
     async fn reads_a_log_of_ten_or_more_actions_back_in_seq_order(harness: &StoreHarness) {
         let row = live_match(harness).await;
         for seq in 1..=12 {
@@ -3116,7 +3083,7 @@ mod matches {
         assert_eq!(seqs, (1..=12).collect::<Vec<i64>>(), "{}", harness.name);
     }
 
-    /// #1825: the share route's question, answered without reading the log.
+    /// #1825: the share route's question.
     async fn tells_whether_a_log_holds_an_action_without_reading_it(harness: &StoreHarness) {
         let row = live_match(harness).await;
         assert!(!q!(harness, t => t.matches_has_actions(&row.id)), "{}", harness.name);
@@ -3136,9 +3103,8 @@ mod matches {
         assert_eq!(q!(harness, t => t.matches_actions(&row.id)).len(), 1);
     }
 
-    /// R776000: a nonce the log holds at the row's own seq answers that row and writes nothing (a
-    /// resend after a lost answer); a new nonce at a taken seq, or a held nonce at another seq, raises
-    /// `StoreError::SeqClash`.
+    /// R776000: a held nonce at its own seq is a resend after a lost answer; any other clash at a seq
+    /// raises `StoreError::SeqClash`.
     async fn r776000_answers_a_repeated_nonce_at_its_seq_and_raises_a_seq_clash_otherwise(
         harness: &StoreHarness,
     ) {
@@ -3172,7 +3138,7 @@ mod matches {
         assert_eq!(j(&must(q!(harness, t => t.matches_get(&row.id)), "the match"))["clocks"], j(&next));
     }
 
-    /// R604: the queue's ranked flag survives; a room's absence reads unranked.
+    /// R604: a room's absence reads unranked.
     async fn r604_round_trips_the_ranked_flag(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -3190,7 +3156,7 @@ mod matches {
         ));
     }
 
-    /// §9.5: a rematch's mode and stakes survive; their absence reads as "derive it" and 1.
+    /// §9.5: their absence reads as "derive it" and 1.
     async fn round_trips_the_rematch_mode_and_stake(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -3286,7 +3252,7 @@ mod matches {
         assert!(!live_ids(&q!(harness, t => t.matches_live())).contains(&row.id));
     }
 
-    /// R768 (migration 0035): `matches_create` never writes a final hash; only the first written is kept.
+    /// R768 (migration 0035): `matches_create` never writes one; the first written is kept.
     async fn r768_records_a_final_hash_once(harness: &StoreHarness) {
         let row = live_match(harness).await;
         let hash_of = |row: Option<MatchRow>| j(&must(row, "the match"))["finalHash"].clone();
@@ -3323,7 +3289,7 @@ mod matches {
         assert_eq!(finished["status"], "finished");
     }
 
-    /// #1169: a checkpoint row as the actor writes one (body opaque to the store).
+    /// #1169: body opaque to the store.
     fn checkpoint(match_id: &str, seq: i64, nonce: &str, body: &str, at: i64) -> MatchCheckpointRow {
         from(json!({
             "matchId": match_id,
@@ -3338,7 +3304,7 @@ mod matches {
         }))
     }
 
-    /// A stored checkpoint without its `at`, which Postgres keeps as a `timestamptz`.
+    /// Without its `at`, which Postgres keeps as a `timestamptz`.
     fn stored(row: Option<MatchCheckpointRow>) -> Option<Value> {
         row.map(|row| {
             let mut value = j(&row);
@@ -3377,7 +3343,7 @@ mod matches {
         assert_eq!(stored(q!(harness, t => t.matches_checkpoint(&row.id))), written(&third));
     }
 
-    /// #1169: never for a row the log does not hold under that nonce, nor for a match not live.
+    /// #1169.
     async fn checkpoint_is_stored_only_for_a_logged_row_of_a_live_match(harness: &StoreHarness) {
         let row = live_match(harness).await;
         let now = harness.now();
@@ -3396,8 +3362,8 @@ mod matches {
         assert!(q!(harness, t => t.matches_checkpoint(&row.id)).is_none());
     }
 
-    /// #4291 (C13): a put that runs while the match's ending is uncommitted waits for it and stores
-    /// nothing (§9.3: "a match that ends drops its checkpoint"). Each runs in its own transaction.
+    /// #4291 (C13): a put during the uncommitted ending waits and stores nothing (§9.3: "a match
+    /// that ends drops its checkpoint"). Each runs in its own transaction.
     async fn a_checkpoint_written_as_its_match_finishes_never_outlives_the_ending(harness: &StoreHarness) {
         let row = live_match(harness).await;
         let now = harness.now();
@@ -3452,8 +3418,7 @@ mod matches {
         assert!(q!(harness, t => t.matches_checkpoint(&id())).is_none());
     }
 
-    /// R112, #4712: `matches_past_ceiling` answers live matches whose ceiling is at or before its
-    /// clock, each whole as `matches_get` reads it; none in play, finished, or before it (nor a daily game's).
+    /// R112, #4712: whole as `matches_get` reads them; none in play, finished, early, or daily.
     async fn r112_the_reaper_reads_the_live_matches_past_their_ceiling_whole_and_no_other(
         harness: &StoreHarness,
     ) {
@@ -3597,8 +3562,7 @@ mod rooms {
         assert!(claimed["hostTrio"].is_null());
     }
 
-    /// R1372, R924000: an All Random host's "More cards from" pick waits with the room until the join
-    /// (`matches.room_lean_set`, migration 0036); a room that asked nothing reads none.
+    /// R1372, R924000: the "More cards from" pick (`matches.room_lean_set`, migration 0036).
     async fn r1372_r924000_keeps_an_all_random_host_s_lean_until_the_room_is_claimed(harness: &StoreHarness) {
         let host = active_profile(harness, None).await;
         let guest = active_profile(harness, None).await;
@@ -3638,7 +3602,7 @@ mod rooms {
         assert!(!q!(harness, t => t.rooms_create(&room(harness, "ABC234", &other.id, json!({})))));
     }
 
-    /// §9.5: the atomic single-claim: the loser of a join race never gets a second match.
+    /// §9.5: the loser of a join race never gets a second match.
     async fn lets_exactly_one_guest_claim_a_room(harness: &StoreHarness) {
         let host = active_profile(harness, None).await;
         let guest = active_profile(harness, None).await;
@@ -3683,8 +3647,7 @@ mod rooms {
         assert!(q!(harness, t => t.matches_live()).iter().any(|live| live.id == match_id));
     }
 
-    /// R768: a match's phase and seats, whatever its status (a claimed room is `open`, then `live`,
-    /// then `over`); an unknown id is none.
+    /// R768: a claimed room is `open`, then `live`, then `over`; an unknown id is none.
     async fn r768_reads_a_match_s_seats_in_every_status_an_open_one_included(harness: &StoreHarness) {
         let host = active_profile(harness, None).await;
         let guest = active_profile(harness, None).await;
@@ -3751,8 +3714,7 @@ mod rooms {
         assert_eq!(q!(harness, t => t.matches_get(&started)), Some(started_row));
     }
 
-    /// R1075000: a host's open rooms are unclaimed and unexpired, newest first; another host's, a
-    /// claimed one and an expired one are not listed.
+    /// R1075000: another host's, a claimed and an expired room are not listed.
     async fn r1075000_lists_a_host_s_open_rooms_newest_first(harness: &StoreHarness) {
         let host = active_profile(harness, None).await;
         let guest = active_profile(harness, None).await;
@@ -3779,8 +3741,7 @@ mod rooms {
         assert!(codes(q!(harness, t => t.rooms_open_by_host("not-a-uuid", now + 60_000))).is_empty());
     }
 
-    /// R890000: the advisory half of `MAX_OPEN_ROOMS_PER_HOST` counts the host's unclaimed, unexpired
-    /// rooms; a malformed id holds none.
+    /// R890000: the advisory half of `MAX_OPEN_ROOMS_PER_HOST`: unclaimed, unexpired rooms.
     async fn r890000_counts_a_host_s_open_rooms_and_none_for_a_malformed_id(harness: &StoreHarness) {
         let host = active_profile(harness, None).await;
         let guest = active_profile(harness, None).await;
@@ -3832,7 +3793,7 @@ mod tickets {
                 "rating": 1000,
                 "mode": "bo1",
                 "deck": deck_of(harness, 0),
-                // R642: the Bo1 deck's frozen portrait; `null` reads as `vanilla`.
+                // R642: `null` reads as `vanilla`.
                 "portrait": null,
                 "trio": null,
                 "catalogVersion": harness.catalog_version,
@@ -3920,7 +3881,7 @@ mod tickets {
         assert_eq!(q!(harness, t => t.tickets_count_open()), 0);
     }
 
-    /// §9.5: "both tickets are claimed in one atomic statement".
+    /// §9.5.
     async fn claims_a_pair_exactly_once(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -3946,8 +3907,7 @@ mod tickets {
         assert!(!q!(harness, t => t.tickets_claim_pair(&row.id, &row.id, &id(), harness.now())));
     }
 
-    /// R1372, R924000: an All Random ticket's "More cards from" pick waits in the ticket until it is
-    /// paired (`tickets.lean_set`, migration 0036).
+    /// R1372, R924000: the pick waits in the ticket (`tickets.lean_set`, migration 0036).
     async fn r1372_r924000_keeps_an_all_random_ticket_s_lean_until_it_is_paired(harness: &StoreHarness) {
         use jackioh_engine::{LeanPick, SetName};
         let a = active_profile(harness, None).await;
@@ -4021,8 +3981,8 @@ mod tickets {
         assert!(ticket_a["matchId"].is_null());
     }
 
-    /// R890000: a pair's start undone discards the `open` row its claim reserved and what pointed at
-    /// it (Postgres's `on delete set null`, 0004): both tickets stay matched, no match, seats free.
+    /// R890000: undoing a pair's start (Postgres's `on delete set null`, 0004): both tickets stay
+    /// matched, no match, seats free.
     async fn r890000_discarding_a_claimed_pairs_open_row_unlinks_both_tickets(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -4049,8 +4009,7 @@ mod tickets {
         }
     }
 
-    /// R640002: the waits the queue readout reads, enqueue to claim, of tickets claimed at or after
-    /// the cut, oldest claim first and a pair's two by id; an open or canceled ticket has none.
+    /// R640002: enqueue to claim, oldest claim first and a pair's two by id.
     async fn r640002_lists_the_waits_of_tickets_claimed_since_and_no_others(harness: &StoreHarness) {
         let now = harness.now();
         let mut owners = Vec::new();
@@ -4093,8 +4052,7 @@ mod tickets {
         assert!(q!(harness, t => t.tickets_recent_waits(now + 1)).is_empty());
     }
 
-    /// R4446000: the purge deletes a cancelled ticket enqueued before its cutoff and nothing else
-    /// (not a queued one, nor a claimed one, whose match reads its mode from it).
+    /// R4446000: a claimed ticket stays, since its match reads its mode from it.
     async fn r4446000_purges_only_the_cancelled_tickets_enqueued_before_the_cutoff(harness: &StoreHarness) {
         let cutoff = harness.now();
         let queuer = active_profile(harness, None).await;
@@ -4207,10 +4165,10 @@ mod game_records {
         from(value)
     }
 
-    /// R1715000: a live id sorting before every id of `mixed_records`, so it heads the fold's queue.
+    /// R1715000: sorts before every id of `mixed_records`, so it heads the fold's queue.
     const UNREADABLE_ID: &str = "a-unreadable";
 
-    /// R376: a record's mode is read off what made the match.
+    /// R376.
     async fn r376_reads_a_match_s_mode_off_its_room_its_queue_tickets_or_its_series(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -4302,8 +4260,7 @@ mod game_records {
         );
     }
 
-    /// R1367000: a record keeps the build that played it; one written without reads back without; a
-    /// build naming no commit is refused (`game_records_build_check`, 0047).
+    /// R1367000: a build naming no commit is refused (`game_records_build_check`, 0047).
     async fn r1367000_keeps_a_records_build_and_reads_one_written_without_it(harness: &StoreHarness) {
         let built = game_record(&id(), json!({ "build": { "commit": "0123abc", "aiGeneration": 12 } }));
         let plain = game_record(&id(), json!({}));
@@ -4375,7 +4332,7 @@ mod game_records {
         );
     }
 
-    /// R378: neither kind of record can take the other's id.
+    /// R378.
     async fn r378_refuses_a_development_record_under_a_match_id_and_a_live_one_under_a_development_id(
         harness: &StoreHarness,
     ) {
@@ -4387,8 +4344,8 @@ mod game_records {
         );
     }
 
-    /// Records of both sources, every mode, two patches, human and AI seats, wins, a loss and a draw,
-    /// and one decklist taken twice in two orders.
+    /// Both sources, every mode, two patches, human and AI seats, every result, and one decklist
+    /// taken twice in two orders.
     fn mixed_records() -> Vec<GameRecord> {
         let seats = |p1: Value, p2: Value| json!({ "p1": p1, "p2": p2 });
         let seat = |deck: Value, opening: Value, drawn: Value, played: Value, turns: Value| json!({ "deck": deck, "opening": opening, "drawn": drawn, "played": played, "playedTurns": turns });
@@ -4444,7 +4401,6 @@ mod game_records {
         ]
     }
 
-    /// The totals the records make, folded in memory.
     fn folded(records: &[GameRecord]) -> StatsTotals {
         let mut totals = StatsTotals::default();
         for record in records {
@@ -4453,8 +4409,7 @@ mod game_records {
         totals
     }
 
-    /// What `stats_totals_load(&every_total())` must answer once the records are folded: every count,
-    /// no decklists (`stats_decklists` reads those).
+    /// What `stats_totals_load(&every_total())` answers once folded: no decklists.
     fn loaded(records: &[GameRecord]) -> StatsTotals {
         folded(records).select(GAME_SOURCES, None, None, true)
     }
@@ -4469,8 +4424,7 @@ mod game_records {
         }
     }
 
-    /// A match between `p1` and `p2` finished at `ended_at`, with a result, a final hash and one
-    /// logged action unless the flag says otherwise.
+    /// Finished, with a result, a final hash and one logged action unless the flag says otherwise.
     async fn ended_match(
         harness: &StoreHarness,
         (p1, p2): (&str, &str),
@@ -4505,8 +4459,7 @@ mod game_records {
         match_id
     }
 
-    /// R1596000: finished matches with a result, a final hash and a kept log that hold no record (even
-    /// an emptied one), in `[ended_after, ended_before)`, earliest ended first.
+    /// R1596000: no record even an emptied one, in `[ended_after, ended_before)`, earliest first.
     async fn r1596000_lists_the_finished_matches_whose_record_was_never_filed(harness: &StoreHarness) {
         const DAY: i64 = 86_400_000;
         let a = active_profile(harness, None).await;
@@ -4544,8 +4497,7 @@ mod game_records {
         assert_eq!(q!(harness, t => t.game_records_unfiled(0, before)), vec![too_old, first, second]);
     }
 
-    /// R1044000: a record is folded into the totals once, in the transaction that writes it, and the
-    /// totals give every report the records gave.
+    /// R1044000: in the transaction that writes it.
     async fn r1044000_folds_each_record_written_once_and_reads_every_report_the_records_give(
         harness: &StoreHarness,
     ) {
@@ -4595,8 +4547,7 @@ mod game_records {
         assert!(q!(harness, t => t.stats_decklists("v9")).is_empty());
     }
 
-    /// R2089000: a record's Created cards fold with its deck cards into the same rows by card, and the
-    /// store loads them as given: apart from the deck table, tokens among them; none without them.
+    /// R2089000: Created cards share the deck cards' rows, tokens among them; none without them.
     async fn r2089000_folds_the_created_figures_and_loads_them_as_the_records_give(harness: &StoreHarness) {
         let mut records = mixed_records();
         let deck = json!(["core-001", "core-002"]);
@@ -4632,8 +4583,7 @@ mod game_records {
         assert!(card_stats(&before, &filter).created.is_empty());
     }
 
-    /// R4672003: a record's variants, its Created cards' makers and its picks fold into the same rows
-    /// by card, inside each card's stats, and load as given, a second record adding to the first.
+    /// R4672003: inside each card's stats, a second record adding to the first.
     async fn r4672003_folds_the_choices_and_loads_them_as_the_records_give(harness: &StoreHarness) {
         let mut records = mixed_records();
         let deck = json!(["core-001", "core-002"]);
@@ -4681,8 +4631,7 @@ mod game_records {
         assert!(card_stats(&mixed_records(), &filter).choices.is_empty());
     }
 
-    /// R4673001: a record whose plays carry their face folds into each face's drills too (`turns` and
-    /// `co`, beside the card's own), a later fold adding to an earlier one; without face flags, to neither.
+    /// R4673001: `turns` and `co` per face, beside the card's own; without face flags, neither.
     async fn r4673001_keeps_each_faces_drills_and_loads_them_as_the_records_give(harness: &StoreHarness) {
         let deck = json!(["core-001", "core-002", "core-003"]);
         let faced = |id: &str, winner: &str, radiant: Value, turns: Value| {
@@ -4731,8 +4680,7 @@ mod game_records {
         );
     }
 
-    /// R1044000: a record written before the totals (migration 0041) is folded by
-    /// `game_records_fold_pending`, a batch at a time in id order, never twice.
+    /// R1044000: by `game_records_fold_pending`, in id order.
     async fn r1044000_folds_the_records_written_before_the_totals_once_a_batch_at_a_time(
         harness: &StoreHarness,
     ) {
@@ -4751,8 +4699,8 @@ mod game_records {
         assert_eq!(q!(harness, t => t.stats_decklists("v0.1.1")), folded(&records).decklists("v0.1.1"));
     }
 
-    /// R1044001: the purge empties a folded record's detail once older than its cutoff and keeps its
-    /// id, so the game is never written or folded again; an unfolded record keeps its detail.
+    /// R1044001: the kept id means the game is never written or folded again; an unfolded record
+    /// keeps its detail.
     async fn r1044001_the_purge_empties_a_folded_records_detail_past_its_cutoff_and_keeps_its_id(
         harness: &StoreHarness,
     ) {
@@ -4787,19 +4735,18 @@ mod game_records {
         assert_eq!(q!(harness, t => t.stats_totals_load(&every_total())), loaded(&records[..1]));
     }
 
-    /// A game report's groups by patch, mode and source; the store reads its totals in no order.
+    /// The store reads its totals in no order.
     fn sorted(mut report: GameReport) -> GameReport {
         report.groups.sort_by(|a, b| (&a.patch, a.mode, a.source).cmp(&(&b.patch, b.mode, b.source)));
         report
     }
 
-    /// R1994000: a record's whole game folds with it, so its game figures read the same off the
-    /// totals once R1044001's purge has emptied its detail.
+    /// R1994000: once R1044001's purge has emptied its detail.
     async fn r1994000_a_records_game_figures_read_the_same_once_the_purge_empties_its_detail(
         harness: &StoreHarness,
     ) {
         let mut records = mixed_records();
-        // p2 went first and won at the turn cap; both seats carry R1256000's six counts.
+        // p2 went first and won at the turn cap; R1256000's six counts per seat.
         let seat = |deck: &str, counts: [i32; 6]| {
             let [fatigue_draws, fatigue_damage, traps_set, traps_fired, switches, upgrades] = counts;
             json!({ "deck": [deck], "opening": [], "drawn": [], "played": [],
@@ -4844,8 +4791,7 @@ mod game_records {
         assert_eq!(figures(&q!(harness, t => t.stats_totals_load(&every_total()))), expected);
     }
 
-    /// R1715000: a record whose detail does not read is set aside (marked folded, detail emptied,
-    /// counted nowhere, answered) and the records behind it are folded.
+    /// R1715000: marked folded, detail emptied, counted nowhere, answered.
     async fn r1715000_sets_an_unreadable_record_aside_and_folds_every_record_behind_it(
         harness: &StoreHarness,
     ) {
@@ -4882,8 +4828,7 @@ mod game_records {
         assert_eq!(q!(harness, t => t.stats_totals_load(&every_total())), loaded(&records));
     }
 
-    /// R1976000: a batch folds into the totals once with no row per record, leaving out each record
-    /// whose id the table holds and each repeat in the batch; the claim and the counts land together.
+    /// R1976000: the claim and the counts land together; repeats in the batch are left out.
     async fn r1976000_folds_a_batch_once_with_no_record_and_leaves_out_the_ids_the_table_holds(
         harness: &StoreHarness,
     ) {
@@ -4907,8 +4852,7 @@ mod game_records {
         assert_eq!(q!(harness, t => t.stats_totals_load(&every_total())), loaded(&records));
     }
 
-    /// R4965000: a read that files the card totals keeps what filing the whole read keeps. Postgres
-    /// files each row as it arrives; the fake files the whole read.
+    /// R4965000: Postgres files each row as it arrives; the fake files the whole read.
     async fn r4965000_a_filed_read_keeps_what_filing_the_whole_read_keeps(harness: &StoreHarness) {
         let records = mixed_records();
         assert_eq!(q!(harness, t => t.game_records_insert_batch(&records)), vec![true; records.len()]);
@@ -4935,12 +4879,10 @@ mod game_records {
         }
     }
 
-    /// #5129: the patches `r5366000_the_every_patch_read_goes_over_the_tallies_once_and_never_the_card_totals`
-    /// folds a record on.
+    /// #5129: the patches the every-patch read test folds a record on.
     const SCAN_PATCHES: [&str; 5] = ["v0.1.1", "v0.2.0", "v0.2.3", "v0.3.0", "v0.3.1"];
 
-    /// R5174000: a filing that folds no play version keeps its run of patches' totals and the
-    /// versions beside it; a read of those rows alone keeps what filing the whole read keeps.
+    /// R5174000: a filing that folds no play version keeps its kept run and the versions beside it.
     async fn r5174000_a_read_of_the_kept_run_keeps_what_filing_the_whole_read_keeps(harness: &StoreHarness) {
         let records: Vec<GameRecord> = SCAN_PATCHES
             .iter()
@@ -4964,11 +4906,10 @@ mod game_records {
         assert_eq!(read, file_card_totals(whole, &cards), "{}", harness.name);
     }
 
-    /// #5129: the read of every patch's totals (`kept_snapshot`'s, R3067000) goes over the card totals
-    /// once, however many patches. #4964 read a patch at a time: staging upserts scatter each patch's
-    /// rows, so each read went through most pages and /stats timed out at 75 s until #4989. R5366000:
-    /// the snapshot's read goes over `card_tallies`, never `card_totals` (drills alone). Postgres
-    /// counts a transaction's scans (`pg_stat_xact_user_tables`); the fake has no table.
+    /// #5129: `kept_snapshot`'s read (R3067000) scans the totals once, however many patches:
+    /// staging upserts scatter each patch's rows, so a read a patch at a time timed /stats out.
+    /// R5366000: it reads `card_tallies`, never `card_totals` (drills alone). Postgres counts a
+    /// transaction's scans (`pg_stat_xact_user_tables`); the fake has no table.
     async fn r5366000_the_every_patch_read_goes_over_the_tallies_once_and_never_the_card_totals(
         harness: &StoreHarness,
     ) {
@@ -5008,9 +4949,9 @@ mod game_records {
         tx.commit().await.unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
     }
 
-    /// R5366000: records over three patches, both modes, every result, an AI seat, and every tally a
-    /// card's totals keep: Radiant plays and holds (R1147000, R5054000), Created cards and makers
-    /// (R2089000, R4672003), a variant, a roll, a pick (R4707001), and turn rows (R4552001, R4552002).
+    /// R5366000: three patches, both modes, every result, an AI seat, and every tally: Radiant
+    /// (R1147000, R5054000), Created and makers (R2089000, R4672003), a variant, a roll, a pick
+    /// (R4707001), and turn rows (R4552001, R4552002).
     fn tallies_records() -> Vec<GameRecord> {
         let made_by = json!({ "card": "core-001", "radiant": true });
         let rush = json!({ "card": "core-t-rush", "maker": "core-001" });
@@ -5076,8 +5017,7 @@ mod game_records {
         records
     }
 
-    /// R5366000: tallies are added into `card_tallies` a fold at a time and every read gives back the
-    /// engine's fold of the records, merged across patches too (R1583000's play rates).
+    /// R5366000: merged across patches too (R1583000's play rates).
     async fn r5366000_folds_into_the_tallies_and_reads_back_every_total_the_records_give(
         harness: &StoreHarness,
     ) {
@@ -5123,8 +5063,7 @@ mod game_records {
         assert_eq!(labels, ["Gain 2"]);
     }
 
-    /// R5366000: a fold adds its tallies to `card_tallies` without reading a row back: no scan, and
-    /// one key probe per row inserted or updated (`pg_stat_xact_user_tables`). The fake has no table.
+    /// R5366000: no scan, one key probe per row written (`pg_stat_xact_user_tables`). No fake table.
     async fn r5366000_a_fold_reads_no_row_of_the_tallies_back(harness: &StoreHarness) {
         let records = tallies_records();
         let (first, rest) = records.split_at(records.len() / 2);
@@ -5167,10 +5106,8 @@ mod game_records {
         assert_eq!(q!(harness, t => t.stats_totals_load(&every_total())), loaded(&records));
     }
 
-    /// R5366000: migration 0106's back-fill moves every total a fold wrote before it: tallies are
-    /// written back into `card_totals.stats` as before 0106, `card_tallies` emptied, 0106 run again;
-    /// every read gives the engine's fold and `stats` is gone. One transaction, rolled back; the fake
-    /// has no migration.
+    /// R5366000: migration 0106's back-fill: tallies written back into `card_totals.stats`,
+    /// `card_tallies` emptied, 0106 run again. One transaction, rolled back; not on the fake.
     async fn r5366000_the_back_fill_moves_every_total_the_records_folded_before_it(harness: &StoreHarness) {
         let Db::Pg(_) = &harness.db else {
             return;
@@ -5248,9 +5185,8 @@ mod game_records {
         drop(tx);
     }
 
-    /// R5364000 (migration 0105): a kept answer reads back under its catalog version alone; a second
-    /// write replaces it; the clear drops every one. A call that folds a record moves the totals'
-    /// generation by one; one that folds none leaves it.
+    /// R5364000 (migration 0105): keyed by catalog version alone; a second write replaces it; the
+    /// clear drops all. A fold of a record moves the generation by one; a fold of none does not.
     async fn r5364000_stored_answers_round_trip_and_every_fold_moves_the_generation(harness: &StoreHarness) {
         let answer = |key: &str, generation: i64, build: Option<&str>, body: &[u8]| StatsAnswerRow {
             key: key.to_string(),
@@ -5306,8 +5242,7 @@ mod game_records {
         assert_eq!(q!(harness, t => t.stats_answers_get(&games.key, "v0.7.0")), None);
     }
 
-    /// R5368000: the shipped history of `r5368000_a_roll_up_answers_every_read_as_before_and_folds_nothing_twice`:
-    /// every version with games, so its windows open at every major and patch.
+    /// R5368000: every version with games, so the roll-up's windows open at every major and patch.
     fn roll_up_history() -> Vec<PatchStep> {
         [
             ("v0.1.0", PatchTier::Major),
@@ -5328,8 +5263,8 @@ mod game_records {
         .collect()
     }
 
-    /// R5368000: the play versions of the history's three deck cards, spanning patches and micros:
-    /// core-001's first ends at a patch and its second opens at a micro, core-003's opens at a major.
+    /// R5368000: core-001's first ends at a patch and its second opens at a micro; core-003's opens
+    /// at a major.
     fn roll_up_plays(history: &[PatchStep]) -> Vec<PlayVersion> {
         let span = |card: &str, from: usize, to: usize| PlayVersion {
             id: format!("{card}@{}", history[from].version),
@@ -5349,10 +5284,9 @@ mod game_records {
         ]
     }
 
-    /// R5368000: three records a version: a live Best-of-1, a live Best-of-3 against an AI seat and a
-    /// development run, with co-played cards, a swing tally, a variant, a roll (same words at every
-    /// version) and the token coin. The first version's development run holds core-009, a card with
-    /// no play version.
+    /// R5368000: a live Best-of-1, a live Best-of-3 against an AI and a dev run a version, with
+    /// co-plays, a swing tally, a variant, a roll and the token coin. The first dev run holds core-009,
+    /// which has no play version.
     fn roll_up_records(history: &[PatchStep]) -> Vec<GameRecord> {
         let rolled =
             json!([{ "kind": "effect", "card": "core-002", "picked": [1], "labels": ["Gain 1"], "of": 10 }]);
@@ -5429,7 +5363,7 @@ mod game_records {
         totals
     }
 
-    /// R5368000: `totals` as `card_thin_tallies` keeps them: each card's breakdowns alone (`thin_stats`).
+    /// R5368000: each card's breakdowns alone (`thin_stats`).
     fn thinned(mut totals: StatsTotals) -> StatsTotals {
         for cards in totals.cards.values_mut() {
             for total in cards.values_mut() {
@@ -5439,8 +5373,7 @@ mod game_records {
         totals
     }
 
-    /// R5368000: `totals` at `rolled`'s versions as `card_thin_tallies` keeps them: breakdowns alone
-    /// (`thin_stats`), no drills.
+    /// R5368000: at `rolled`'s versions, breakdowns alone (`thin_stats`).
     fn thinned_at(mut totals: StatsTotals, rolled: &[String]) -> StatsTotals {
         for (key, cards) in &mut totals.cards {
             if !rolled.contains(&key.patch) {
@@ -5453,14 +5386,10 @@ mod game_records {
         totals
     }
 
-    /// SPEC §11 R5368000: a roll-up of every version before the snapshot's kept run leaves every read
-    /// as it was: the kept run's, every play version folded, with and without drills, the current
-    /// patch's drills, the play rates' merged read (but a token's rows, which no play version
-    /// files), and the records and game totals. A dev account's older patch reads each rolled
-    /// version's breakdowns without swing tallies and choices, as does a read of every total under
-    /// its own patch (the admin scripts'). Rolling a version again moves nothing, a version in the
-    /// kept run is refused, and a record folded under a rolled version later is rolled up by the
-    /// next pass, once.
+    /// SPEC §11 R5368000: every read stays as it was (but a token's play rates, which no play version
+    /// files). A dev account's older patch, and a read of every total under its own patch, read
+    /// each rolled version without swing tallies and choices. A second roll moves nothing, a kept
+    /// version is refused, and a record folded later under a rolled version is rolled up once.
     async fn r5368000_a_roll_up_answers_every_read_as_before_and_folds_nothing_twice(harness: &StoreHarness) {
         let history = roll_up_history();
         let plays = roll_up_plays(&history);
@@ -5707,7 +5636,7 @@ mod results {
         }));
         q!(harness, t => t.results_insert(&row));
         assert_eq!(q!(harness, t => t.results_get_by_match(&match_id)), Some(row.clone()));
-        // The port's own refusal: `api/results.rs` retries on it, so it must arrive typed.
+        // `api/results.rs` retries on it, so it must arrive typed.
         let refused = must(call!(harness, t => t.results_insert(&row)).err(), "the second result's refusal");
         assert!(matches!(refused, StoreError::Duplicate { .. }), "{refused}");
     }
@@ -5738,9 +5667,8 @@ mod results {
         assert!(q!(harness, t => t.results_get_by_match(&id())).is_none());
     }
 
-    /// R1843005, R1843004: issue #1843's four endings are results (migration 0059), each counting for
-    /// each side as it ended: `voted-out` win and loss, `both-voted-out` a draw each, `fled` the
-    /// fleer's win and a draw, `fled-decisive` the fleer's win and the other's loss.
+    /// R1843005, R1843004: `voted-out` win and loss, `both-voted-out` a draw each, `fled` the fleer's
+    /// win and a draw, `fled-decisive` the fleer's win and the other's loss.
     async fn r1843004_the_new_endings_are_results_and_count_for_each_side(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -5776,8 +5704,7 @@ mod results {
         );
     }
 
-    /// #4712: the record counts a profile's results from either seat, each once (Postgres sums one
-    /// count per seat).
+    /// #4712: Postgres sums one count per seat.
     async fn the_record_counts_each_result_once_from_either_seat(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -5896,7 +5823,7 @@ mod ranked {
         let now = harness.now();
         let older = season("v0.1", now);
         let newer = season("v0.2", now + 1_000);
-        // The open serializer: a no-op where one process owns the store, an advisory lock in Postgres.
+        // A no-op with one process owning the store, an advisory lock in Postgres.
         q!(harness, t => t.ranked_lock_seasons());
         assert!(q!(harness, t => t.ranked_create_season(&newer)));
         assert!(q!(harness, t => t.ranked_create_season(&older)));
@@ -5990,9 +5917,8 @@ mod ranked {
         q!(harness, t => t.ranked_note_peak_jlorious("v0.1", Ladder::Constructed, &id(), 1));
         q!(harness, t => t.ranked_note_peak_jlorious("v0.2", Ladder::Constructed, &a.id, 1));
 
-        // `ranked_put_rank` merges the peak rather than replacing it: a row from the player's own game
-        // cannot undo a better position a bystander's game recorded, a null never erases, and a
-        // better position the writer computed still lands.
+        // `ranked_put_rank` merges the peak: a bystander's better position survives, a null never
+        // erases, and the writer's better position still lands.
         let row = j(&must(q!(harness, t => t.ranked_rank("v0.1", &a.id, Ladder::Constructed)), "the rank"));
         let worse: SeasonRank = from(spread(row.clone(), json!({ "peakJlorious": 90 })));
         q!(harness, t => t.ranked_put_rank(&worse));
@@ -6078,8 +6004,7 @@ mod ranked {
         );
     }
 
-    /// R1843005: a ranked game issue #1843's endings ended is a rated game too (migration 0059's
-    /// `rated_games_reason_check`), as R1843004 counts it.
+    /// R1843005: `rated_games_reason_check`, as R1843004 counts it.
     async fn r1843005_records_a_rated_game_each_new_ending_ended(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -6245,8 +6170,7 @@ mod ranked {
         q!(harness, t => t.ranked_reset_ratings(Ladder::Constructed, &[]));
     }
 
-    /// R2778000: each ladder's season rows, ratings, bot ratings and rated games apart, as migration
-    /// 0076's keys hold them.
+    /// R2778000: apart, as migration 0076's keys hold them.
     async fn r2778000_keeps_each_ladder_s_rows_ratings_and_records_apart(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -6462,15 +6386,14 @@ mod profiles_remove {
         );
         assert!(q!(harness, t => t.profiles_get_by_id(&other.id)).is_some());
 
-        // The rated-game record stays whole (R611): Postgres empties the deleted side's seat (`on
-        // delete set null`), the memory store keeps the id (KNOWN DIVERGENCES).
+        // R611: Postgres empties the deleted seat (`on delete set null`), the memory store keeps the id
+        // (KNOWN DIVERGENCES).
         let kept = j(&must(q!(harness, t => t.ranked_game(&match_id)), "the rated-game record"));
         assert_eq!(kept["sides"][1]["profileId"], other.id.as_str());
     }
 
-    /// R1412: an effect that won the game (Meditative #8) always had a winner, so once that winner
-    /// deletes their account the game is still the other's loss, not a draw: Postgres empties the
-    /// seat (`on delete set null`), so `DECISIVE_REASONS` keeps it a loss.
+    /// R1412: an effect win (Meditative #8) always had a winner; Postgres empties that seat once they
+    /// delete their account, so `DECISIVE_REASONS` keeps it the other's loss, not a draw.
     async fn r1412_a_won_by_effect_loss_to_a_deleted_winner_stays_a_loss(harness: &StoreHarness) {
         let gone = active_profile(harness, None).await;
         let other = active_profile(harness, None).await;
@@ -6497,8 +6420,7 @@ mod profiles_remove {
         );
     }
 
-    /// R1843004: once the winner deletes their account, a `voted-out` or `fled-decisive` game is still
-    /// the other's loss (`DECISIVE_REASONS`), and a `fled` game still their draw.
+    /// R1843004: `DECISIVE_REASONS` keeps `voted-out` and `fled-decisive` a loss, `fled` a draw.
     async fn r1843004_a_deleted_winner_leaves_each_new_ending_as_it_was(harness: &StoreHarness) {
         for (reason, record) in [
             ("voted-out", json!({ "wins": 0, "losses": 1, "draws": 0 })),
@@ -6537,10 +6459,9 @@ mod profiles_remove {
         }
     }
 
-    /// A finished match stays readable once its second player deletes their account: Postgres
-    /// empties the seat (migration 0012) and reads the empty id, the memory store keeps the id (KNOWN
-    /// DIVERGENCES, deleted accounts); neither reaches a query as a uuid in the reads the rematch and
-    /// ranks routes, the socket's reopen and the refile make.
+    /// Postgres reads a deleted seat as the empty id (migration 0012), the memory store keeps the id
+    /// (KNOWN DIVERGENCES, deleted accounts); neither reaches a query as a uuid in the rematch and
+    /// ranks routes, the socket's reopen or the refile.
     async fn a_finished_match_reads_back_once_its_second_player_is_deleted(harness: &StoreHarness) {
         let other = active_profile(harness, None).await;
         let gone = active_profile(harness, None).await;
@@ -6574,7 +6495,7 @@ mod profiles_remove {
         let seats = [row.players.0.clone(), row.players.1.clone()];
         let profiles = q!(harness, t => t.profiles_get_many(&seats));
         assert_eq!(ids_of(&profiles), vec![other.id.clone()], "{}", harness.name);
-        // What `game_jlore_caps` asks of each seat when an actor is rebuilt on the finished match.
+        // What `game_jlore_caps` asks of each seat when an actor is rebuilt.
         for seat in &seats {
             assert_eq!(
                 q!(harness, t => t.economy_game_jlore_totals(seat, 0, now + 1, &match_id)),
@@ -6596,8 +6517,8 @@ mod profiles_remove {
 mod replays {
     use super::*;
 
-    /// A match between `p1` and `p2`, `actions` long, finished at `ended_at` with a result unless
-    /// `result` is false (`ended_at` none leaves it live).
+    /// `actions` long, finished at `ended_at` with a result unless `result` is false (no `ended_at`:
+    /// live).
     async fn a_match(
         harness: &StoreHarness,
         (p1, p2): (&str, &str),
@@ -6632,8 +6553,8 @@ mod replays {
         match_id
     }
 
-    /// R768: finished matches a profile held a seat in with a result and a kept log, newest ended
-    /// first and paged, each with row, result and log length; and one finished match read by id.
+    /// R768: with a result and a kept log, paged, each with row, result and log length; and one read
+    /// by id.
     async fn r768_lists_finished_matches_with_a_kept_log_newest_first(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -6689,7 +6610,7 @@ mod replays {
         }
     }
 
-    /// One finished match's tail, as `a_match` leaves it.
+    /// The tail `a_match` leaves.
     async fn finish_match(harness: &StoreHarness, match_id: &str, (p1, p2): (&str, &str), ended_at: i64) {
         q!(harness, t => t.matches_append_actions(&[action_row(match_id, 1, "p1", "n1", harness.now())]));
         let row: ResultRow = from(json!({
@@ -6706,10 +6627,9 @@ mod replays {
         q!(harness, t => t.matches_finish(match_id, ended_at));
     }
 
-    /// The batched read answers what the per-row reads answer, for every limit and offset, each with
-    /// its mode (series game, rematch's own, room, queue tickets, none); resultless, logless, live
-    /// and foreign rows are left out. #4712: Postgres reads each seat's matches apart and merges them,
-    /// the id breaking a tie across seats.
+    /// For every limit and offset, each mode (series game, rematch's own, room, tickets, none);
+    /// resultless, logless, live and foreign rows are left out. #4712: Postgres reads each seat apart
+    /// and merges, the id breaking a tie.
     async fn replays_list_with_modes_matches_the_per_row_reads(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -6720,7 +6640,7 @@ mod replays {
         let plain = a_match(harness, (&a.id, &b.id), 2, Some(now - 9_000), true).await;
         let tied = a_match(harness, (&c.id, &a.id), 1, Some(now - 9_000), true).await;
 
-        // A rematch states its own mode (R672).
+        // R672.
         let rematch_id = id();
         let rematch: MatchRow =
             from(spread(j(&match_row(&rematch_id, &a.id, &b.id, harness, now)), json!({ "mode": "random" })));
@@ -6918,14 +6838,13 @@ mod purge_expired {
     both_stores!(deletes_attempts_and_finished_logs_older_than_the_cutoffs_and_nothing_newer);
 }
 
-/// R1442: the play telemetry (migration 0029), keyed by match and seat, naming no profile.
+/// R1442 (migration 0029): keyed by match and seat, naming no profile.
 mod r1442_play_telemetry {
     use super::*;
 
     const DAY: i64 = 86_400_000;
 
-    /// One match's telemetry: a timing per seat, an emote, both seats' signals. `think_ms` is the first
-    /// timing's, so a second write can differ in its values alone.
+    /// A timing per seat, an emote, both seats' signals; `think_ms` lets a second write differ.
     fn telemetry(match_id: &str, think_ms: i64) -> PlayTelemetry {
         from(json!({
             "actionTimings": [
@@ -7150,9 +7069,8 @@ mod r1442_play_telemetry {
         assert_eq!(q!(harness, t => t.play_telemetry_unfolded()), vec![earlier, later]);
     }
 
-    /// A finished match between `p1` and `p2`, ranked or not, with result and telemetry. A `swapped`
-    /// one ended after a Glitch's swap (R677): its result credits each seat to the account that began
-    /// in the other.
+    /// Ranked or not, with result and telemetry. A `swapped` one ended after a Glitch's swap (R677),
+    /// crediting each seat to the account that began in the other.
     async fn finished_with(
         harness: &StoreHarness,
         players: (&str, &str),
@@ -7437,7 +7355,7 @@ mod bots {
         q!(harness, t => t.tickets_insert(&ta));
         q!(harness, t => t.tickets_insert(&tb));
 
-        // A sweep claimed `a` for the bot while another listed `a` and `b` as a pair.
+        // A sweep claimed `a` while another listed `a` and `b` as a pair.
         assert!(q!(harness, t => t.tickets_claim_for_bot(&ta.id, &bot.profile_id, &id(), now)));
         assert!(!q!(harness, t => t.tickets_claim_pair(&ta.id, &tb.id, &id(), now)));
         let left = j(&must(q!(harness, t => t.tickets_get(&tb.id)), "ticket b"));
@@ -7546,8 +7464,7 @@ mod bots {
         assert!(q!(harness, t => t.bots_release_stale_starts(now + 1)).is_empty());
     }
 
-    /// R639000: a rematch's claim on a bot, with no ticket: single-shot, a free unretired bot only,
-    /// completed by the match's start and let go like a fallback's when the start never comes.
+    /// R639000: no ticket; completed by the match's start, let go when the start never comes.
     async fn r639000_a_rematch_claims_a_free_unretired_bot_once(harness: &StoreHarness) {
         const MINUTE: i64 = 60_000;
         let now = harness.now();
@@ -7597,8 +7514,7 @@ mod bots {
         );
     }
 
-    /// R640002: the queue readout counts every result ended at or after the cut, a game against a
-    /// ladder bot included.
+    /// R640002: at or after the cut.
     async fn r640002_counts_the_results_that_ended_since_a_bot_s_game_included(harness: &StoreHarness) {
         let now = harness.now();
         let a = active_profile(harness, None).await;
@@ -7615,7 +7531,7 @@ mod bots {
         assert_eq!(q!(harness, t => t.results_count_since(now + 1)), 0);
     }
 
-    /// R640002: a ticket a bot claimed waited from its enqueue to that claim, as a pair's does.
+    /// R640002: enqueue to claim, as a pair's.
     async fn r640002_a_ticket_claimed_for_a_bot_lists_its_wait(harness: &StoreHarness) {
         let now = harness.now();
         let person = active_profile(harness, None).await;
@@ -7631,8 +7547,7 @@ mod bots {
         assert!(q!(harness, t => t.tickets_recent_waits(now - 4_999)).is_empty());
     }
 
-    /// R640000: a ladder bot's season row is marked as one and reads the bot's own R610 rating, not
-    /// its profile's; a person's carries no mark.
+    /// R640000: the bot's own R610 rating, not its profile's; a person's row carries no mark.
     async fn r640000_standings_mark_a_bot_s_row_and_read_its_own_rating(harness: &StoreHarness) {
         let now = harness.now();
         let person = active_profile(harness, None).await;
@@ -7662,9 +7577,9 @@ mod bots {
         assert_eq!(person_row["rating"].as_f64(), Some(person.rating));
     }
 
-    /// #2022: the rank reads' cut of a season (asked rows and every row from the Jlorious floor up)
-    /// answers Jlorious (R608) and each asked rank as the whole season does: over ladder bots
-    /// (R640000), rating ties at the cut, rows below, unplaced rows, an unknown id, a deleted seat.
+    /// #2022: the cut (asked rows, and every row from the Jlorious floor up) answers as the whole
+    /// season does (R608): over ladder bots (R640000), ties at the cut, rows below, unplaced rows,
+    /// an unknown id, a deleted seat.
     async fn ranked_standings_subset_answers_jlorious_and_every_asked_rank_as_the_whole_season_does(
         harness: &StoreHarness,
     ) {
@@ -7764,8 +7679,7 @@ mod bots {
         }
     }
 
-    /// R641000: a bot's Conquest trio is kept beside the catalog version it was dealt for; its
-    /// Best-of-1 decks are left as they were.
+    /// R641000: its Best-of-1 decks are left as they were.
     async fn r641000_a_bot_s_trio_is_kept_for_its_catalog(harness: &StoreHarness) {
         let now = harness.now();
         let bot = new_bot(2, now - DAY, 1000.0);
@@ -7793,8 +7707,7 @@ mod bots {
         assert!(call!(harness, t => t.bots_set_trio(&unknown, &trio, "core-9")).is_err());
     }
 
-    /// R641000: a Conquest ticket's claim for a bot takes the ticket, single-shot, and puts the bot
-    /// in no match (the series holds it). A ticket of another mode is not a series' to claim.
+    /// R641000: single-shot, the series holds the bot. Another mode's ticket is not a series' to claim.
     async fn r641000_a_series_claim_takes_the_ticket_and_puts_the_bot_in_no_match(harness: &StoreHarness) {
         let now = harness.now();
         let a = active_profile(harness, None).await;
@@ -7829,7 +7742,7 @@ mod bots {
         );
     }
 
-    /// R641000: a bot in a series not over is free to no claim until the series ends.
+    /// R641000.
     async fn r641000_a_bot_in_a_series_not_over_is_claimed_by_nothing_else(harness: &StoreHarness) {
         let now = harness.now();
         let a = active_profile(harness, None).await;
@@ -7856,9 +7769,8 @@ mod bots {
         assert!(q!(harness, t => t.tickets_claim_for_bot(&best_of_one.id, &bot.profile_id, &id(), now)));
     }
 
-    /// R1555000: a grind counts a grinding bot's rated wins and steps its strength up at the count,
-    /// to the strongest at most, the count back to 0; its rating is untouched. A non-grinding bot, or
-    /// no bot, counts nothing.
+    /// R1555000: steps the strength up at the count, to the strongest at most, the count back to 0;
+    /// the rating is untouched. A non-grinding bot, or none, counts nothing.
     async fn r1555000_a_grind_counts_its_wins_and_steps_the_strength(harness: &StoreHarness) {
         let now = harness.now();
         let bot = new_bot(3, now - DAY, 1000.0);
@@ -7891,8 +7803,7 @@ mod bots {
         assert!(call!(harness, t => t.bots_note_grind_win("a-bare-rating", 2, 4)).is_ok());
     }
 
-    /// R1555000: a match between two bots claims both in one statement, once, completed by the match's
-    /// start and let go, both, when the start never comes.
+    /// R1555000: one statement, once; completed by the start, both let go when it never comes.
     async fn r1555000_a_pair_claim_takes_two_free_bots_once(harness: &StoreHarness) {
         const MINUTE: i64 = 60_000;
         let now = harness.now();
@@ -7946,8 +7857,7 @@ mod bots {
         assert_eq!((in_match(&bots, &c), in_match(&bots, &d)), (None, None));
     }
 
-    /// R1555000: the kickoff's narrow read answers each bot's match, grinding and retirement, retired
-    /// ones included, in `bots_list`'s order.
+    /// R1555000: match, grinding and retirement, retired bots included.
     async fn r1555000_bots_states_answers_the_kickoffs_reads_in_the_lists_order(harness: &StoreHarness) {
         let now = harness.now();
         let version = harness.catalog_version.clone();
@@ -8017,8 +7927,7 @@ mod bots {
     );
 }
 
-/// SPEC S7 (migration 0038): friend requests, friendships, blocks, presence, challenges, rooms freed
-/// by a challenge, chat and replay shares, as `social/*` reads and writes them.
+/// SPEC S7 (migration 0038): the social tables as `social/*` reads and writes them.
 mod social {
     use super::*;
     use jackioh_engine::config::DUOS_HUMAN_TEAM;
@@ -8060,8 +7969,7 @@ mod social {
         must(row, "the challenge").state
     }
 
-    /// B43–B45: one request per direction and pair, never to oneself, listed oldest first, deleted one
-    /// at a time or every one between a pair.
+    /// B43–B45: never to oneself, oldest first, deleted one at a time or every one between a pair.
     async fn s7_friend_requests_are_one_per_direction_and_go_between_a_pair(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -8096,8 +8004,7 @@ mod social {
         assert!(q!(harness, t => t.friends_requests_of(&a.id)).is_empty());
     }
 
-    /// B44, B45: a friendship is one row per pair in the store's order, keeps its first date, takes
-    /// every request between the two with it, counts for MAX_FRIENDS and ends once.
+    /// B44, B45: in the store's order, keeps its first date, counts for MAX_FRIENDS, ends once.
     async fn s7_friendships_are_one_per_pair_and_take_the_requests_with_them(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -8132,8 +8039,7 @@ mod social {
         assert_eq!(q!(harness, t => t.friends_count(&a.id)), 1);
     }
 
-    /// B46: a block has a direction, is judged either way, keeps its first date, is never of oneself,
-    /// and is lifted once.
+    /// B46: keeps its first date, never of oneself, lifted once.
     async fn s7_blocks_are_directed_and_judged_either_way(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -8193,8 +8099,8 @@ mod social {
         assert!(q!(harness, t => t.profiles_find(&id())).is_none());
     }
 
-    /// B48, B49: one open, unlapsed challenge per challenger and friend; a lapsed one is expired by
-    /// the next; accepting is by the room's code and the challenged guest; a block closes every one.
+    /// B48, B49: one open per challenger and friend; a lapsed one is expired by the next; accepted by
+    /// the room's code and the challenged guest; a block closes every one.
     async fn s7_challenges_open_close_accept_and_lapse(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -8239,8 +8145,7 @@ mod social {
         assert_eq!(state_of(q!(harness, t => t.challenges_get(&next.id))), ChallengeState::Canceled);
     }
 
-    /// B49: a declined, canceled or blocked challenge frees its room: an unjoined room goes, a joined
-    /// one never.
+    /// B49: declined, canceled or blocked, an unjoined room goes, a joined one never.
     async fn s7_a_freed_room_goes_only_while_unjoined(harness: &StoreHarness) {
         let host = active_profile(harness, None).await;
         let guest = active_profile(harness, None).await;
@@ -8255,8 +8160,8 @@ mod social {
         assert!(q!(harness, t => t.rooms_get("HJK345")).is_some());
     }
 
-    /// B53: a message of 1 to CHAT_MAX_CHARS characters; pages newest last; reading marks only the
-    /// reader's own; one report per reporter; the purge takes old messages with their reports.
+    /// B53: 1 to CHAT_MAX_CHARS characters; newest last; reading marks the reader's own; one report
+    /// per reporter; the purge takes old messages with their reports.
     async fn s7_chat_pages_reads_reports_and_purges(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -8348,8 +8253,8 @@ mod social {
         assert!(q!(harness, t => t.chat_report(&report(&b.id, &m3.id))));
     }
 
-    /// B52: a share is held once with its first date and read only while the sharer held a seat in
-    /// the finished match and the two are friends with neither blocking.
+    /// B52: held once with its first date; read only while the sharer held a seat and the two are
+    /// friends with neither blocking.
     async fn s7_replay_shares_are_read_while_friends_and_unblocked(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -8409,8 +8314,7 @@ mod social {
         assert!(q!(harness, t => t.shares_sharers("not-a-uuid", &b.id)).is_empty());
     }
 
-    /// §9.5's "or the retention purge takes the log": a share is listed and read while its log is
-    /// kept, and neither once the purge has taken it.
+    /// §9.5's "or the retention purge takes the log".
     async fn s7_replay_shares_hide_a_match_whose_log_the_purge_took(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -8442,8 +8346,7 @@ mod social {
         assert!(q!(harness, t => t.shares_for(&b.id, 10)).is_empty());
     }
 
-    /// R4390001: a share whose match holds no action-log row (the purge took it, or the match never
-    /// existed) is deleted; a share of a match with a log stays, and so does what reads it.
+    /// R4390001: no log row (purged, or never existed) deletes the share; one with a log stays.
     async fn r4390001_shares_of_a_match_with_no_log_left_are_purged(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -8519,8 +8422,7 @@ mod social {
         assert_eq!(q!(harness, t => t.shares_for(&b.id, 10)).len(), 3, "{}", harness.name);
     }
 
-    /// R4391000 (#4391): `shares_put` answers whether it wrote a row: true for new, false for one held
-    /// (which keeps its first `created_at`).
+    /// R4391000 (#4391): a held one keeps its first `created_at`.
     async fn r4391000_shares_put_reports_whether_it_wrote_a_row(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -8553,10 +8455,9 @@ mod social {
         assert!(q!(harness, t => t.shares_put(&shares[0])), "{}", harness.name);
     }
 
-    /// B47, B50 (#936 review): the friends list's set-based reads, one statement each however many
-    /// profiles: whom a series not over holds, each one's newest live co-op match, whose live 1v1 the
-    /// viewer may watch (friends, unblocked, seating the friend and not the viewer; no setting of the
-    /// friend's refuses it, R2615000), and co-op matches seating someone blocked (R2881000).
+    /// B47, B50 (#936 review): one statement each however many profiles: series holds, newest live
+    /// co-op, watchable live 1v1s (friends, unblocked, the friend seated; no setting refuses it,
+    /// R2615000), and co-op matches seating someone blocked (R2881000).
     async fn s7_presence_reads_many_profiles_at_once(harness: &StoreHarness) {
         let viewer = active_profile(harness, None).await;
         let rival = active_profile(harness, None).await;
@@ -8638,8 +8539,7 @@ mod social {
         );
         assert!(q!(harness, t => t.presence_in_duos(&[])).is_empty());
 
-        // R2881000: co-op matches seating someone the viewer is blocked with, either way: `blocked`
-        // blocked the viewer, and the viewer now blocks `stranger`.
+        // R2881000: either way: `blocked` blocked the viewer, the viewer blocks `stranger`.
         let teamed = coop_match(&watched.id, &blocked.id, now - 250);
         q!(harness, t => t.duos_matches_create(&teamed));
         q!(harness, t => t.blocks_add(&viewer.id, &stranger.id, now));
@@ -8655,8 +8555,7 @@ mod social {
         assert!(q!(harness, t => t.presence_duos_blocked("not-a-uuid", &games)).is_empty());
     }
 
-    /// R1435000: the friends a sharer shared a finished match with, read as the friend's own read
-    /// judges each share (seat, friends, no block), first shared first, only that sharer's.
+    /// R1435000: judged as the friend's own read (seat, friends, no block), first shared first.
     async fn r1435000_a_sharers_shares_are_read_while_each_friend_may_read_them(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -8684,7 +8583,7 @@ mod social {
         q!(harness, t => t.shares_put(&share(&over, &a.id, &b.id, now - 3_000)));
         q!(harness, t => t.shares_put(&share(&over, &c.id, &b.id, now - 1_000)));
         q!(harness, t => t.shares_put(&share(&live, &a.id, &b.id, now - 1_000)));
-        // a held no seat in `elsewhere`: the row is kept, never read.
+        // a held no seat in `elsewhere`: kept, never read.
         q!(harness, t => t.shares_put(&share(&elsewhere, &a.id, &b.id, now - 1_000)));
 
         assert_eq!(q!(harness, t => t.shares_by(&over, &a.id)), vec![b.id.clone(), d.id.clone()]);
@@ -8705,7 +8604,7 @@ mod social {
         assert!(q!(harness, t => t.shares_by("not-a-uuid", &a.id)).is_empty());
     }
 
-    /// B46, B52 (#936 review): an unfriend or a block deletes every share between the two, either way.
+    /// B46, B52 (#936 review): either way.
     async fn s7_shares_between_a_pair_go_together(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -8734,7 +8633,7 @@ mod social {
         assert_eq!(q!(harness, t => t.shares_remove_between("not-a-uuid", &a.id)), 0);
     }
 
-    /// B49 (#936 review): the sweeper's purge deletes every challenge lapsed by now, open or closed.
+    /// B49 (#936 review): open or closed.
     async fn s7_challenges_lapsed_by_now_are_purged_whatever_their_state(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let b = active_profile(harness, None).await;
@@ -8784,8 +8683,7 @@ mod social {
         assert_eq!(q!(harness, t => t.chat_page(&b.id, &c.id, None, 10)).len(), 1);
     }
 
-    /// R1384000: pages run in `(created_at, id)` order, so a burst sharing one instant is read once
-    /// each, in order, whichever edge a page ends on.
+    /// R1384000: `(created_at, id)` order reads a burst in one instant once each, wherever a page ends.
     async fn r1384000_chat_pages_run_in_time_then_id_order_across_a_tie(harness: &StoreHarness) {
         const PAGE: i64 = 2;
         let a = active_profile(harness, None).await;
@@ -8896,7 +8794,7 @@ mod duos {
         }))
     }
 
-    /// #4169: a co-op checkpoint row as the actor writes one.
+    /// #4169.
     fn checkpoint(match_id: &str, seq: i64, nonce: &str, body: &str, at: i64) -> MatchCheckpointRow {
         from(json!({
             "matchId": match_id,
@@ -8911,7 +8809,7 @@ mod duos {
         }))
     }
 
-    /// A stored checkpoint without its `at` (Postgres keeps a `timestamptz`).
+    /// Without its `at` (a `timestamptz` in Postgres).
     fn stored(row: Option<MatchCheckpointRow>) -> Option<Value> {
         row.map(|row| {
             let mut value = j(&row);
@@ -8957,7 +8855,7 @@ mod duos {
         assert_eq!(stored(q!(harness, t => t.duos_matches_checkpoint(&row.id))), stored(Some(third)));
     }
 
-    /// #4169: never for a row the log does not hold under that nonce, nor for a match ended or absent.
+    /// #4169: nor for a match ended or absent.
     async fn s6_a_coop_checkpoint_is_stored_only_for_a_logged_row_of_a_live_match(harness: &StoreHarness) {
         let a1 = active_profile(harness, None).await;
         let a2 = active_profile(harness, None).await;
@@ -8983,8 +8881,7 @@ mod duos {
         assert!(q!(harness, t => t.duos_matches_checkpoint(&row.id)).is_none());
     }
 
-    /// #4169: an ended co-op or 2v2 match is never rebuilt from its checkpoint: its ending drops it,
-    /// no later write puts it back, and every other match keeps its own.
+    /// #4169: no later write puts it back, and every other match keeps its own.
     async fn s6_finishing_a_coop_or_two_v_two_match_drops_its_checkpoint_and_no_other(
         harness: &StoreHarness,
     ) {
@@ -9027,8 +8924,8 @@ mod duos {
         assert_eq!((ended.b1.as_str(), ended.b2.as_str()), (b1.id.as_str(), b2.id.as_str()));
     }
 
-    /// B33, B34: a code is held once; the claim is single-shot, never the host's, never past the
-    /// expiry; only the host deletes an unjoined room; the reaper keeps a joined one longer.
+    /// B33, B34: held once; single-shot, never the host's, never past expiry; only the host deletes an
+    /// unjoined room; the reaper keeps a joined one longer.
     async fn s6_rooms_are_claimed_once_and_reaped(harness: &StoreHarness) {
         let host = active_profile(harness, None).await;
         let guest = active_profile(harness, None).await;
@@ -9078,8 +8975,7 @@ mod duos {
         assert!(q!(harness, t => t.duos_rooms_get("DUOSAB")).is_none());
     }
 
-    /// B40, B42: a match is live until its result is written, once; the live one names either seat;
-    /// the log is gapless by seq and deduped by nonce.
+    /// B40, B42: live until its result is written; gapless by seq, deduped by nonce.
     async fn s6_matches_finish_once_and_the_log_is_append_only(harness: &StoreHarness) {
         let a1 = active_profile(harness, None).await;
         let a2 = active_profile(harness, None).await;
@@ -9122,8 +9018,8 @@ mod duos {
         assert!(q!(harness, t => t.duos_matches_live()).is_empty());
     }
 
-    /// 0039's cascade takes a deleted account's rooms; 0051 empties its seat on a finished co-op
-    /// match (result and log kept), read back as the empty id in both stores (R1497000).
+    /// 0039's cascade takes the rooms; 0051 empties the seat, result and log kept, read as the empty
+    /// id in both stores (R1497000).
     async fn r1497000_a_deleted_profile_takes_its_rooms_and_empties_its_seat_on_a_finished_match(
         harness: &StoreHarness,
     ) {
@@ -9152,8 +9048,7 @@ mod duos {
         assert_eq!((emptied.a1.as_str(), emptied.a2.as_str()), ("", ""));
     }
 
-    /// 0051's check, and the fake's refusal of it: a profile seated in a live co-op match is not
-    /// deleted from either seat; once it has ended the delete goes through (R1497000).
+    /// 0051's check and the fake's refusal; once ended the delete goes through (R1497000).
     async fn r1497000_a_profile_seated_in_a_live_co_op_match_is_not_deleted(harness: &StoreHarness) {
         let a1 = active_profile(harness, None).await;
         let a2 = active_profile(harness, None).await;
@@ -9180,8 +9075,8 @@ mod duos {
         assert_eq!((ended.a1.as_str(), ended.a2.as_str()), (a1.id.as_str(), ""));
     }
 
-    /// R3731003, migration 0091: a 2v2's match keeps team B's people, each found live by their own
-    /// seat; a live one is not deleted, and after it ended the seat empties (R1497000).
+    /// R3731003, migration 0091: each found live by their own seat; the seat empties once ended
+    /// (R1497000).
     async fn r3731003_a_two_v_two_match_keeps_team_bs_people(harness: &StoreHarness) {
         let a1 = active_profile(harness, None).await;
         let a2 = active_profile(harness, None).await;
@@ -9214,8 +9109,7 @@ mod duos {
         assert_eq!(ended.team_b(), jackioh_shared::host::DuosTeamB::People);
     }
 
-    /// §13.9, the retention purge: a co-op match's log goes once the match ended before the cutoff, as
-    /// a 1v1's; a later or live one keeps its log; the row stays.
+    /// §13.9: as a 1v1's; a later or live one keeps its log; the row stays.
     async fn s6_the_purge_takes_the_logs_of_matches_that_ended_before_the_cutoff(harness: &StoreHarness) {
         let a1 = active_profile(harness, None).await;
         let a2 = active_profile(harness, None).await;
@@ -9241,8 +9135,7 @@ mod duos {
         assert_eq!(kept.result, Some(result));
     }
 
-    /// R890000, R1047002: a host's open co-op rooms are the unjoined, unexpired ones; a claimed or
-    /// lapsed room is not, and a malformed id holds none.
+    /// R890000, R1047002: a claimed or lapsed room is not, and a malformed id holds none.
     async fn r1047002_open_co_op_rooms_are_counted_by_host(harness: &StoreHarness) {
         let host = active_profile(harness, None).await;
         let guest = active_profile(harness, None).await;
@@ -9272,8 +9165,7 @@ mod duos {
         assert_eq!(q!(harness, t => t.duos_rooms_count_open_by_host("not-a-uuid", now)), 0);
     }
 
-    /// §13.9: a code is no key past a block. A block either way at the claim makes it write nothing;
-    /// once lifted, the same claim goes through.
+    /// §13.9: a code is no key past a block; once lifted, the same claim goes through.
     async fn s6_a_block_either_way_defeats_the_claim(harness: &StoreHarness) {
         let host = active_profile(harness, None).await;
         let guest = active_profile(harness, None).await;
@@ -9348,8 +9240,7 @@ mod lobbies {
         }))
     }
 
-    /// R3730000: a code is held once; an update writes only over the revision it read, every column
-    /// but the code, host and creation; a delete takes the row.
+    /// R3730000: an update writes only over the revision it read, never the code, host or creation.
     async fn r3730000_creates_reads_updates_by_revision_and_deletes(harness: &StoreHarness) {
         let host = active_profile(harness, None).await;
         let guest = active_profile(harness, None).await;
@@ -9390,8 +9281,7 @@ mod lobbies {
         assert_eq!(q!(harness, t => t.lobbies_get("LOBBAB")), None);
     }
 
-    /// R3730004: a host's open lobbies are counted per format, unstarted and unexpired; a member's
-    /// unexpired lobbies list newest first; the reaper takes the expired.
+    /// R3730004: per format, unstarted and unexpired; a member's list newest first.
     async fn r3730004_counts_lists_and_reaps(harness: &StoreHarness) {
         let host = active_profile(harness, None).await;
         let guest = active_profile(harness, None).await;
@@ -9428,8 +9318,8 @@ mod lobbies {
         assert_eq!(q!(harness, t => t.lobbies_get("LOBBCC")), None);
     }
 
-    /// R3732001: the lobbies of a set of hosts that a friend may still enter, newest first: unstarted,
-    /// unexpired, guest seat empty; others are left out, and an empty set or a non-id name reads nothing.
+    /// R3732001: unstarted, unexpired, guest seat empty, newest first; an empty set or a non-id name
+    /// reads nothing.
     async fn r3732001_lists_open_lobbies_of_hosts(harness: &StoreHarness) {
         let host = active_profile(harness, None).await;
         let other = active_profile(harness, None).await;
@@ -9472,8 +9362,8 @@ mod lobbies {
         assert!(q!(harness, t => t.lobbies_open_of_hosts(&["not-a-uuid".to_string()], now)).is_empty());
     }
 
-    /// R3732001: a 2v2 lobby stays listed until every guest seat is taken. A seated 1v1 or co-op lobby
-    /// (its `others` always empty) stays unlisted, as do a full and a started 2v2.
+    /// R3732001: a seated 1v1 or co-op lobby (its `others` always empty), a full and a started 2v2
+    /// stay unlisted.
     async fn r3732001_lists_two_v_two_lobbies_with_an_empty_seat(harness: &StoreHarness) {
         let host = active_profile(harness, None).await;
         let guest = active_profile(harness, None).await;
@@ -9558,7 +9448,7 @@ mod lobbies {
         );
     }
 
-    /// Migration 0090: a deleted profile takes the lobbies it hosts or sits in.
+    /// Migration 0090.
     async fn r3730000_a_deleted_profile_takes_its_lobbies(harness: &StoreHarness) {
         let host = active_profile(harness, None).await;
         let guest = active_profile(harness, None).await;
@@ -10455,8 +10345,7 @@ mod economy {
         assert_eq!(held("seed-mine").await, None, "a settled claim goes with the prune");
     }
 
-    /// R4317001: the purge deletes every account's seeds issued before the time that are unclaimed or
-    /// settled, answers how many, and keeps a later seed and an unsettled claim.
+    /// R4317001: answers how many; keeps a later seed and an unsettled claim.
     async fn r4317001_the_practice_seeds_purge_deletes_every_accounts_lapsed_unclaimed_and_settled_seeds(
         harness: &StoreHarness,
     ) {
@@ -10531,8 +10420,7 @@ mod economy {
         assert!(held(&other.id, "theirs-fresh").await);
     }
 
-    /// R1301003: a pack opening takes the account's economy lock for its transaction: each gets it in
-    /// turn, a rolled-back one lets it go, and the lock writes no row.
+    /// R1301003: each gets it in turn, a rolled-back one lets it go, and it writes no row.
     async fn r1301003_the_economy_lock_is_taken_per_transaction(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let now = harness.now();
@@ -10542,7 +10430,7 @@ mod economy {
             t.economy_jlore_grant(&jlore(&profile.id, 100, "game", false, now))
                 .await
                 .map_err(|error| error.to_string())?;
-            // `t` is dropped here without a commit: the rollback, which releases the lock.
+            // `t` dropped without a commit: the rollback releases the lock.
             Err::<(), String>("the opening failed".to_string())
         }
         .await;
@@ -10565,8 +10453,8 @@ mod economy {
         assert_eq!(rest, EconomyLedger::default());
     }
 
-    /// R1827000: a portrait is an account cosmetic. An account made after migration 0057's grant owns
-    /// none (vanilla is a starter needing no row) until one is granted on no card, with a ledger row.
+    /// R1827000: after migration 0057's grant none is owned (vanilla needs no row) until granted on no
+    /// card, with a ledger row.
     async fn r1827000_a_new_account_owns_no_portrait_until_one_is_granted_on_no_card(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let now = harness.now();
@@ -10593,9 +10481,8 @@ mod economy {
         assert_eq!(rows, vec![(None, "portrait-gary".to_string(), 1)]);
     }
 
-    /// R2124000: a spend's key keeps one answer per account and key: its owner reads it back with
-    /// route, hash, status and body; another account reads nothing and may reuse the key; the same
-    /// account's second write is refused; the sweep takes older keys; a deleted account takes its keys.
+    /// R2124000: the owner reads back route, hash, status and body; another account reads nothing and
+    /// may reuse the key; a second write is refused; the sweep and a deleted account take keys.
     async fn r2124000_an_idempotency_key_keeps_one_answer_per_account_and_sweeps(harness: &StoreHarness) {
         let owner = pending_profile(harness, None).await;
         let other = pending_profile(harness, None).await;
@@ -10643,9 +10530,8 @@ mod economy {
         assert_eq!(q!(harness, t => t.economy_idempotency_get(&other.id, &key)), None);
     }
 
-    /// R2875000: a news claim is kept once per account and entry: the first answers true, a repeat
-    /// false and writes nothing; a non-slug id is refused; both ledgers a reward lands in take the
-    /// reason `news` (migration 0077); a deleted account takes its claims.
+    /// R2875000: a repeat answers false and writes nothing; a non-slug id is refused; the reward's
+    /// ledgers take the reason `news` (migration 0077); a deleted account takes its claims.
     async fn r2875000_a_news_claim_is_kept_once_per_account_and_entry(harness: &StoreHarness) {
         let owner = pending_profile(harness, None).await;
         let other = pending_profile(harness, None).await;
@@ -10688,10 +10574,9 @@ mod economy {
         assert_eq!(q!(harness, t => t.economy_news_claims_get(&owner.id)).len(), 2);
     }
 
-    /// R3191000: Claim all's batch writes leave what the same writes one at a time would: claims
-    /// answer the ids not held, in order; a duplicate or non-slug id is refused; a payout moves each
-    /// balance by the sum of its grants with one ledger row per grant, in order; a spend, a second
-    /// account or a key not fitting its item is refused, writing nothing; an empty batch writes nothing.
+    /// R3191000: claims answer the ids not held, in order; a duplicate or non-slug id is refused; one
+    /// ledger row per grant, in order; a spend, a second account or a misfit key is refused, writing
+    /// nothing; an empty batch writes nothing.
     async fn r3191000_batch_news_claims_and_payouts_write_what_one_at_a_time_would(harness: &StoreHarness) {
         let owner = pending_profile(harness, None).await;
         let other = pending_profile(harness, None).await;
@@ -10786,11 +10671,9 @@ mod economy {
         assert_eq!(q!(harness, t => t.economy_jlore_get(&other.id)), 0);
     }
 
-    /// R3212000: Open all's batch writes, spends among them, leave what the same writes one at a time
-    /// would: each count moves by the sum of its grants, each grant writes its ledger row; a batch
-    /// taking a count below 0 where its grant falls (a spend before the grant covering it too) or
-    /// owning a cosmetic already owned answers false and writes nothing; a cosmetic listed twice, a
-    /// clear, a grant of 0 and a second account are refused.
+    /// R3212000: each grant writes its ledger row; a count going below 0 where its grant falls, or a
+    /// cosmetic already owned, answers false and writes nothing; a cosmetic listed twice, a clear, a
+    /// grant of 0 and a second account are refused.
     async fn r3212000_batch_writes_with_spends_write_what_one_at_a_time_would(harness: &StoreHarness) {
         let owner = pending_profile(harness, None).await;
         let other = pending_profile(harness, None).await;
@@ -10938,7 +10821,7 @@ mod economy {
         assert_eq!(economy_of(harness, &other.id).await, no_economy());
     }
 
-    /// `profile_id`'s economy and collection, its id written as `ID`, so two accounts compare.
+    /// Its id written as `ID`, so two accounts compare.
     async fn holdings_of(harness: &StoreHarness, profile_id: &str) -> String {
         json!({
             "economy": economy_of(harness, profile_id).await,
@@ -10948,9 +10831,8 @@ mod economy {
         .replace(profile_id, "ID")
     }
 
-    /// R3212000: an Open all of N packs (`open_packs_in`, one batch) leaves every holding and ledger
-    /// row, in order, that N openings (`open_pack_in`) leave from the same seeds and records. More
-    /// seeds than packs held is refused, writing nothing.
+    /// R3212000: `open_packs_in` against `open_pack_in` from the same seeds and records. More seeds
+    /// than packs held is refused, writing nothing.
     async fn r3212000_open_all_of_n_writes_what_n_openings_one_at_a_time_write(harness: &StoreHarness) {
         use jackioh_engine::SetName;
         use jackioh_engine::wire::PrintedRarity;
@@ -11048,9 +10930,8 @@ mod economy {
         assert_eq!(holdings_of(harness, &short.id).await, before, "{}", harness.name);
     }
 
-    /// #2884, migration 0078: a claim's count adds one to its bucket on the UTC day of its time
-    /// (on Postgres every bucket taken, by the outcome check too); a rolled-back count adds nothing;
-    /// the list is oldest day first, outcomes in byte order.
+    /// #2884, migration 0078: on Postgres every bucket taken, by the outcome check too; a rolled-back
+    /// count adds nothing; oldest day first, outcomes in byte order.
     async fn practice_claims_count_once_per_bucket_and_utc_day(harness: &StoreHarness) {
         let day = 86_400_000_i64;
         assert_eq!(q!(harness, t => t.economy_practice_claim_counts()), Vec::new());
@@ -11093,9 +10974,8 @@ mod economy {
         CardProficiency { card_id: card_id.to_string(), plays, level, stamp }
     }
 
-    /// R3013000: a put writes each card's plays and level, inserting or replacing; a read is the
-    /// account's own, by card (`collate "C"`); a row migration 0081's checks refuse (non-slug id, no
-    /// play, level past the curve, repeated card) is refused, writing nothing; a deleted account takes its rows.
+    /// R3013000: by card (`collate "C"`); what migration 0081's checks refuse (non-slug id, no play,
+    /// level past the curve, repeated card) writes nothing; a deleted account takes its rows.
     async fn r3013000_proficiency_rows_are_the_accounts_own_and_go_with_it(harness: &StoreHarness) {
         let owner = pending_profile(harness, None).await;
         let other = pending_profile(harness, None).await;
@@ -11150,10 +11030,9 @@ mod economy {
         }))
     }
 
-    /// R3335001: a Fleet track starts at level 0 with no XP; a grant moves its row and writes its
-    /// ledger row; the day's XP is the account's own `game` rows in the window, not a dev grant's or
-    /// another day's; a grant of nothing or of a reason migration 0086 refuses is refused, and one
-    /// leaving no track (XP below zero, a level below 0 or past `FLEET_TRACK_LEVELS`) answers false.
+    /// R3335001: starts at level 0; the day's XP is the account's own `game` rows in the window; a
+    /// grant of nothing or of a reason migration 0086 refuses is refused, and one leaving no track
+    /// (XP below zero, a level below 0 or past `FLEET_TRACK_LEVELS`) answers false.
     async fn r3335001_a_fleet_grant_moves_the_row_and_sums_by_day(harness: &StoreHarness) {
         let owner = pending_profile(harness, None).await;
         let other = pending_profile(harness, None).await;
@@ -11206,8 +11085,7 @@ mod economy {
         assert_eq!(q!(harness, t => t.economy_ledger_get(&owner.id)).fleet.len(), 4);
     }
 
-    /// R3335003: the Jlorious Starship is a registry row both stores take (migration 0086), owned
-    /// once, a second grant writing nothing, with its ledger row of the reason `jlorious`.
+    /// R3335003: a registry row both stores take (migration 0086), its ledger reason `jlorious`.
     async fn r3335003_the_jlorious_starship_is_owned_once(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let now = harness.now();
@@ -11233,9 +11111,8 @@ mod economy {
         );
     }
 
-    /// R3013001: a stamp is kept on a card's row only at or below the row's level, cleared with
-    /// `None`: one above it, or for a card with no row, answers false and writes nothing; one outside
-    /// `1..=PROFICIENCY_LEVELS` is refused; a put keeps the stamp unless it would leave it above the level.
+    /// R3013001: cleared with `None`; above the level or with no row answers false; outside
+    /// `1..=PROFICIENCY_LEVELS` is refused; a put drops a stamp it would leave above the level.
     async fn r3013001_a_stamp_is_kept_only_at_or_below_its_level(harness: &StoreHarness) {
         let owner = pending_profile(harness, None).await;
         let now = harness.now();
@@ -11365,7 +11242,7 @@ mod cosmetic_loadouts {
         }))
     }
 
-    /// A seat's loadout: `table` on the playmat, every other slot its kind's default, and `cards`.
+    /// `table` on the playmat, every other slot its kind's default, and `cards`.
     fn loadout(table: &str, cards: Value) -> Loadout {
         from(json!({
             "seat": {
@@ -11395,9 +11272,8 @@ mod cosmetic_loadouts {
         ))
     }
 
-    /// R1834000: a put writes one card's picks whole and one with nothing in it deletes the row; the
-    /// device's one-time upload writes only cards with no row and answers how many; an id the registry
-    /// does not know is kept as written; a read is the account's own; deleting the account takes its rows.
+    /// R1834000: an empty put deletes the row; the one-time upload writes only cards with no row and
+    /// answers how many; an unknown id is kept as written; deleting the account takes its rows.
     async fn r1834000_card_picks_put_upload_get_cascade(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let other = active_profile(harness, None).await;
@@ -11447,8 +11323,7 @@ mod cosmetic_loadouts {
         assert_eq!(picks_of(harness, &other.id).await, others);
     }
 
-    /// R2655000: a full-art pick keeps a full art's id as written (migration 0072's `full_art_id`),
-    /// beside `true` and `false`, through a put and an upload; a put of a switch takes the id away.
+    /// R2655000: migration 0072's `full_art_id`; a put of a switch takes the id away.
     async fn r2655000_card_picks_keep_a_full_art_id(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let now = harness.now();
@@ -11477,8 +11352,7 @@ mod cosmetic_loadouts {
         );
     }
 
-    /// R2715000: a full-art pick keeps a card's Animated art id as written (migration 0075 widens
-    /// 0072's check on `full_art_id` to `animated-…`), through a put and an upload; `true` takes it away.
+    /// R2715000: migration 0075 widens 0072's check to `animated-…`; `true` takes it away.
     async fn r2715000_card_picks_keep_an_animated_art_id(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let now = harness.now();
@@ -11499,8 +11373,7 @@ mod cosmetic_loadouts {
         );
     }
 
-    /// R2725000: a pick keeps a version's id and its augments as written (migration 0079's
-    /// `augments`, `full_art_id` widened to `version-…`), through a put and an upload; a put with none
+    /// R2725000: migration 0079's `augments`, `full_art_id` widened to `version-…`; a put with none
     /// takes them away.
     async fn r2725000_card_picks_keep_augments(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
@@ -11539,8 +11412,7 @@ mod cosmetic_loadouts {
         );
     }
 
-    /// R3015005: a pick keeps every level's id as written (within migration 0079's `full_art_id`
-    /// check), through a put and an upload; the route holds ownership and offer, not the store.
+    /// R3015005: within migration 0079's check; the route holds ownership and offer, not the store.
     async fn r3015005_card_picks_keep_every_level_id(harness: &StoreHarness) {
         use jackioh_server::cosmetics::registry;
         let profile = active_profile(harness, None).await;
@@ -11565,9 +11437,7 @@ mod cosmetic_loadouts {
         assert_eq!(picks_of(harness, &profile.id).await, json!([signed, last]));
     }
 
-    /// R1834002: a Best-of-1 ticket and a room freeze their deck's slots beside the deck, a trio's
-    /// decks theirs inside it, a match both seats' loadouts, a bot's decks and trio theirs; each reads
-    /// back as written, or without when written without.
+    /// R1834002: tickets, rooms, trios, matches and bots; each reads back as written, or without.
     async fn r1834002_frozen_slots_and_loadouts_round_trip(harness: &StoreHarness) {
         let now = harness.now();
         let slots = json!({ "table": "table-felt", "cardBack": "card-back-lacquer" });
@@ -11639,8 +11509,7 @@ mod cosmetic_loadouts {
         assert_eq!(row.trio.as_ref(), Some(&bot_trio));
     }
 
-    /// R1834005: a bot's wardrobe and picks are written whole to its own row, nowhere in the ledger;
-    /// a bot that does not exist takes no write.
+    /// R1834005: nowhere in the ledger; a missing bot takes no write.
     async fn r1834005_bots_keep_their_cosmetics(harness: &StoreHarness) {
         let now = harness.now();
         let bot = new_bot(now - DAY);
@@ -11682,8 +11551,7 @@ mod cosmetic_loadouts {
         assert_eq!(picks_of(harness, &bot.profile_id).await, json!([]));
     }
 
-    /// R1834005: how many people own each cosmetic where it is held, and when the first was granted:
-    /// a bot's holdings and grants, and a grant since taken back, count for nothing.
+    /// R1834005: a bot's holdings and a grant since taken back count for nothing.
     async fn r1834005_cosmetic_owners_count_people_and_their_first_grant(harness: &StoreHarness) {
         let now = harness.now();
         let anna = active_profile(harness, None).await;
@@ -11712,9 +11580,8 @@ mod cosmetic_loadouts {
         );
     }
 
-    /// R1834006: the seats `cosmetics-fit` reads are people's, of matches begun at or after the cutoff
-    /// that froze loadouts, oldest first; a bot's seat, an older match and one with no loadouts give
-    /// none. `read_samples` adds what those people own.
+    /// R1834006: at or after the cutoff, oldest first; a bot's seat, an older match and one with no
+    /// loadouts give none. `read_samples` adds what those people own.
     async fn r1834006_samples_are_people_only(harness: &StoreHarness) {
         let now = harness.now();
         let anna = active_profile(harness, None).await;
@@ -11802,8 +11669,8 @@ mod cosmetic_loadouts {
     );
 }
 
-/// R1523000: the seat ledger's epoch (migration 0054's `app.seat_epoch`). A claim fences on the
-/// epoch its server booted on; once a newer server's bump has moved it on, the claim writes nothing.
+/// R1523000: migration 0054's `app.seat_epoch`. Once a newer server's bump moves the epoch on, a
+/// claim fenced on the old one writes nothing.
 mod r1523000_seat_epoch {
     use super::*;
 
@@ -11845,7 +11712,7 @@ mod r1523000_seat_epoch {
             harness.name
         );
 
-        // The control: the epoch the newest server booted on lets the same claim land.
+        // The control: the newest epoch lets the same claim land.
         let landed = claim(harness, current, &profile.id, &match_id).await;
         assert!(matches!(landed, Ok(true)), "{}: {landed:?}", harness.name);
         assert_eq!(flag_of(q!(harness, t => t.profiles_get_by_id(&profile.id))), match_id.as_str());

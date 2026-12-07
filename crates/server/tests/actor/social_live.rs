@@ -1,8 +1,7 @@
-//! R3214000: `/ws/social`, one live socket per signed-in tab, over the whole app served on in-memory
-//! pipes (`super::duos::serve`). It signs in as `/ws/match` does, sends its account's own social read
-//! first, then a `social`, `chat` or `friends` frame to each account a change concerns and no other,
-//! rechecks its session every `SOCIAL_SESSION_CHECK_SECONDS`, and is capped per account and per
-//! address apart from the other sockets.
+//! R3214000: `/ws/social`, one live socket per signed-in tab, over the app on in-memory pipes
+//! (`super::duos::serve`). It signs in as `/ws/match` does, sends the account's social read first, then a
+//! `social`, `chat` or `friends` frame to each account a change concerns, rechecks its session every
+//! `SOCIAL_SESSION_CHECK_SECONDS`, and is capped per account and per address apart from the other sockets.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -105,8 +104,8 @@ async fn set_status(app: &Arc<App>, profile_id: &str, status: ProfileStatus) {
 }
 
 mod r3214000_signing_in {
-    //! The upgrade signs in as `/ws/match`'s does (R1379000, R2478000, §9.4's gate); the socket's
-    //! first frame is its account's social read.
+    //! The upgrade signs in as `/ws/match`'s does (R1379000, R2478000, §9.4's gate); the first frame is the
+    //! social read.
     use super::*;
 
     #[tokio::test(start_paused = true)]
@@ -487,8 +486,8 @@ mod r3214000_the_connection_limits {
 }
 
 mod r3730000_lobbies {
-    //! A private lobby's changes reach its members alone (R3730000), an invite the friend alone
-    //! (R3730005), each a word over `/ws/social` with nothing of the lobby in it.
+    //! A private lobby's changes reach its members alone (R3730000), an invite the friend alone (R3730005),
+    //! as a bare word over `/ws/social`.
     use super::*;
 
     async fn next_of(client: &WsClient, from: usize, kind: &str, who: &str) -> Value {
@@ -528,8 +527,7 @@ mod r3730000_lobbies {
         assert_eq!(next_of(&bob_ws, from_bob, "lobby", "Bob").await, word);
     }
 
-    // #5005 (J19): an account's deletion takes its lobbies with it (0090's cascade), so their other
-    // members are told, as for every lobby change.
+    // #5005 (J19): an account's deletion takes its lobbies (0090's cascade), so their other members are told.
     #[tokio::test(start_paused = true)]
     async fn r3730000_an_account_deletion_closes_its_lobbies_and_tells_their_members() {
         let app = empty_test_app().await;
@@ -651,9 +649,8 @@ mod r3730000_lobbies {
 }
 
 mod r5476000_invite_gone {
-    //! R5476000: closing a lobby or starting its game tells every invited non-member friend the
-    //! invite is gone (`lobbyInviteGone`), then their social frame with the new count. A refused
-    //! Start sends nothing.
+    //! R5476000: closing a lobby or starting its game tells every invited non-member friend
+    //! `lobbyInviteGone`, then their new count. A refused Start sends nothing.
     use super::*;
 
     async fn next_of(client: &WsClient, from: usize, kind: &str, who: &str) -> Value {
@@ -670,8 +667,7 @@ mod r5476000_invite_gone {
         let (ana, bob, _cy) = three_friends(&app).await;
         let served = serve(&app);
         let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
-        // Befriending left Bob an unread row; mark the feed read so the invite is the only unread
-        // row, waiting out the read's own social frame first.
+        // Mark Bob's feed read so the invite is the only unread row, waiting out the read's own social frame.
         let from_bob = bob_ws.received();
         let (status, body) = api(&app, "POST", "/api/notifications/read", &bob.token, Value::Null).await;
         assert_eq!(status, 200, "{body}");
@@ -813,8 +809,7 @@ mod r5476000_invite_gone {
         let (ana, _bob, cy) = three_friends(&app).await;
         let served = serve(&app);
         let (ana_ws, cy_ws) = (connected(&served, &ana).await, connected(&served, &cy).await);
-        // Mark Cy's feed read first, so the invite's frames are the last thing Cy's socket heard
-        // before the refused Start.
+        // Mark Cy's feed read first, so the invite's frames are the last Cy heard before the refused Start.
         let from_cy = cy_ws.received();
         let (status, body) = api(&app, "POST", "/api/notifications/read", &cy.token, Value::Null).await;
         assert_eq!(status, 200, "{body}");
@@ -858,8 +853,8 @@ mod r5476000_invite_gone {
 }
 
 mod r4039000_frames {
-    //! R4039000: a row of an account's notification feed reaches every one of its sockets as a
-    //! `notification` frame, its social read after it, and no other account's.
+    //! R4039000: a feed row reaches each of the account's sockets as a `notification` frame, the social read
+    //! after it, and no other account's.
     use super::*;
 
     #[tokio::test(start_paused = true)]
@@ -939,8 +934,7 @@ mod r4233000_push {
             .unwrap_or_else(|| panic!("Bob: no notification frame: {:?}", bob_ws.frames()));
         assert_eq!(next_social(&bob_ws, from).await["notificationsUnread"], 1);
 
-        // Bob accepts: answering marks the row and pushes his count of none; nothing else in the
-        // accept pushes Bob a social frame (it is told to Ana).
+        // Bob accepts: answering marks the row and pushes his count of none, and nothing else.
         let from = bob_ws.received();
         let (status, body) =
             api(&app, "POST", &format!("/api/friends/requests/{request_id}/accept"), &bob.token, Value::Null)
@@ -980,8 +974,7 @@ mod r4233000_push {
         assert_eq!(status, 201, "{body}");
         let match_id = body["matchId"].as_str().expect("a match id").to_string();
 
-        // One unread `dailyMove` row, as a handed-over move writes it. The store write pushes
-        // nothing; only opening the board does.
+        // One unread `dailyMove` row, as a handed-over move writes it; only opening the board pushes.
         let mut tx = app.db.begin(None).await.expect("a store transaction begins");
         tx.notifications_add(
             &NewNotification {
@@ -1047,8 +1040,8 @@ mod r4233000_push {
         }
     }
 
-    /// #4291 (F2): the ending told to the player whose own concession ended a daily game is written
-    /// read, so their socket gets no `notification` frame for it; the other player's does.
+    /// #4291 (F2): a daily game's ending told to the player who conceded it is written read, so only the
+    /// other player's socket gets a `notification`.
     #[tokio::test(start_paused = true)]
     async fn r4233000_a_conceders_own_ended_row_sends_them_no_notification() {
         let app = empty_test_app().await;
@@ -1105,12 +1098,12 @@ mod r4233000_push {
 }
 
 mod r4348000_block_push {
-    //! R4348000: a block deletes the notifications between the two accounts, either way, and each
-    //! one's open `/ws/social` sockets get the new unread count.
+    //! R4348000: a block deletes the notifications between the two either way, and each one's sockets get the
+    //! new count.
     use super::*;
 
-    /// `from` befriends `to` then unfriends them: `from` keeps `to`'s `friendAccepted` row unread and
-    /// only rows are left between them. (A cancelled request's row counts nowhere, R5535000.)
+    /// `from` befriends then unfriends `to`: `to`'s `friendAccepted` row stays unread for `from`. (A
+    /// cancelled request's row counts nowhere, R5535000.)
     async fn befriend_and_unfriend(app: &Arc<App>, from: &Account, to: &Account) {
         befriend(app, from, to).await;
         let (status, body) =
@@ -1118,8 +1111,8 @@ mod r4348000_block_push {
         assert_eq!(status, 204, "{body}");
     }
 
-    /// R4348000: a block that removes only notifications still pushes both players' new unread count
-    /// and leaves a third party's row counted (#4550, docs/implicit-states.md §11 F30).
+    /// R4348000: a block removing only notifications pushes both counts and leaves a third party's row
+    /// counted (#4550, docs/implicit-states.md §11 F30).
     #[tokio::test(start_paused = true)]
     async fn r4348000_a_block_that_removes_only_notifications_pushes_both_the_new_count() {
         let app = empty_test_app().await;
@@ -1147,13 +1140,11 @@ mod r4348000_block_push {
 }
 
 mod r5535000_gone {
-    //! R5535000: a friend request or daily challenge its sender cancels tells its recipient's open
-    //! `/ws/social` sockets its toast is gone (`notificationGone`), then sends the social frame with
-    //! the new count; the sender is told no such thing.
+    //! R5535000: a cancelled friend request or daily challenge sends its recipient's sockets
+    //! `notificationGone`, then the new count; the sender hears nothing.
     use super::*;
 
-    /// `client` is sent `gone` from `from` on, no `social` frame before it, then a `social` frame
-    /// counting `unread`.
+    /// `client` is sent `gone` from `from` on, then a `social` frame counting `unread`.
     async fn gone_then_count(client: &WsClient, from: usize, gone: Value, unread: i64, who: &str) {
         let (at, _, frame) = client
             .wait_for(from, PROMPTLY, |frame| frame["type"] == "notificationGone")
@@ -1217,8 +1208,7 @@ mod r5535000_gone {
         let served = serve(&app);
         let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
 
-        // Ana challenges Bob: his sockets hear the row and the count of one (befriending marked his
-        // request's row read).
+        // Ana challenges Bob: he hears the row and a count of one.
         let from_bob = bob_ws.received();
         let (status, body) = api(
             &app,
@@ -1259,15 +1249,13 @@ mod r5535000_gone {
 }
 
 mod r5604000_gone {
-    //! R5604000: a replay share its sharer takes back tells its friend's open `/ws/social` sockets
-    //! its toast is gone (`notificationGone`), then sends the social frame with the new count; the
-    //! sharer is told no such thing, nor is anyone when no share was held.
+    //! R5604000: a replay share taken back sends the friend's sockets `notificationGone`, then the new count;
+    //! the sharer hears nothing, nor anyone when no share was held.
     use super::*;
     use crate::support::store::from;
     use jackioh_server::db::store::{MatchActionRow, MatchRow};
 
-    /// `client` is sent `gone` from `from` on, no `social` frame before it, then a `social` frame
-    /// counting `unread`.
+    /// `client` is sent `gone` from `from` on, then a `social` frame counting `unread`.
     async fn gone_then_count(client: &WsClient, from: usize, gone: Value, unread: i64, who: &str) {
         let (at, _, frame) = client
             .wait_for(from, PROMPTLY, |frame| frame["type"] == "notificationGone")

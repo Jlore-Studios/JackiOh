@@ -1,6 +1,6 @@
-//! BUILD M6-T4 acceptance (items 1, 3, 4; item 2 in `recovery.rs`) and SPEC §9 properties: seat
-//! boundaries (§9.1), disconnect grace (§9.5), flood limits (§9.8), on scripted cards and the real §8
-//! catalog (SURFACE §5.1, §8, §11.2, §11.3, R265, R345).
+//! BUILD M6-T4 acceptance (items 1, 3, 4; item 2 in `recovery.rs`) and SPEC §9: seats (§9.1), grace (§9.5),
+//! flood limits (§9.8), on scripted cards and the real §8 catalog (SURFACE §5.1, §8, §11.2, §11.3, R265,
+//! R345).
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -378,11 +378,9 @@ struct Options {
     ratings: [f64; 2],
     /// R1351000: (blocker, blocked) profile pairs standing before the match starts.
     blocks: Vec<(&'static str, &'static str)>,
-    /// R1483000: the economy on (§14.12; the build leaves it off), so an ending pays and the daily
-    /// cap can hold its Jlore back.
+    /// R1483000: the economy on (§14.12), so an ending pays and the daily cap can hold Jlore back.
     economy_live: bool,
-    /// R1834002: each profile's `cosmetics` group and card picks as the match starts, which the
-    /// seat's loadout freezes from.
+    /// R1834002: each profile's `cosmetics` group and card picks, which the seat's loadout freezes from.
     account_picks: Vec<(&'static str, Value)>,
     card_picks: Vec<(&'static str, Value)>,
     /// R3013002: `(profile, card, stamp)`: the card at top proficiency, wearing that stamp.
@@ -467,7 +465,7 @@ async fn submit_ok(actor: &MatchActor, player: PlayerId, nonce: &str, body: Valu
     assert_eq!(reply["type"], json!("ack"), "the walk's {nonce} was refused: {reply}");
 }
 
-/// Advances the game through `submit` before sockets attach; returns the log rows written.
+/// Walks the game before sockets attach; returns the log rows written.
 async fn walk_setup(actor: &MatchActor, walk: Walk) -> usize {
     if walk == Walk::AsDealt {
         return 0;
@@ -667,7 +665,7 @@ fn open_choice(socket: &Client) -> String {
     pending["choiceId"].as_str().expect("a choice id").to_string()
 }
 
-// `of_type` yields whole frames, discriminator included: an `ack` is a `ServerMessage` member too.
+// `of_type` yields whole frames: an `ack` is a `ServerMessage` member too.
 fn errors(socket: &Client) -> Vec<Value> {
     socket.of_type("error")
 }
@@ -696,8 +694,7 @@ fn seq_of(frame: &Value) -> i64 {
     frame["seq"].as_i64().expect("a seq")
 }
 
-/// Keys that only exist on a `GameState`, never on a `PlayerView` (§10.1 vs §10.8): a frame naming
-/// one is a state that escaped.
+/// Keys only a `GameState` has, never a `PlayerView` (§10.1 vs §10.8): a frame naming one leaked state.
 const STATE_ONLY_KEYS: &[&str] = &[
     "library",
     "libraries",
@@ -796,8 +793,7 @@ mod m6_t4_the_match_actor {
         assert_eq!(match_row(&h.app, MATCH_ID).await["status"], json!("finished"));
     }
 
-    /// R768: the actor hands the final state's hash to the result, which writes it on the match; a
-    /// replay's fold ends on exactly that state.
+    /// R768: the result writes the final state's hash on the match; a replay's fold ends on that state.
     #[tokio::test(start_paused = true)]
     async fn r768_records_the_final_states_hash_with_the_result() {
         use jackioh_server::actor::engine::{Pinned, fold, fold_args, hash_state};
@@ -863,8 +859,7 @@ mod m6_t4_the_match_actor {
         assert_eq!(h.rows().await.len(), 1);
         let views_after_first = views(&h.p1).len();
 
-        // The other seat copies the nonce: answered taken, neither dropped for the owner nor applied
-        // as the owner.
+        // The other seat copies the nonce: answered taken, neither dropped nor applied as the owner.
         send(&h, &h.p2, "shared-nonce", json!({ "type": "endTurn" })).await;
         assert_eq!(
             errors(&h.p2).last().cloned().expect("a taken error"),
@@ -897,8 +892,7 @@ mod m6_t4_the_match_actor {
         assert!(!p1_hand.is_empty());
         assert!(!p2_hand.is_empty());
 
-        // Drive without playing anything, so every card stays hidden (a played card is public in the
-        // graveyard, §10.8).
+        // Play nothing, so every card stays hidden (a played card is public, §10.8).
         h.p1.clear();
         h.p2.clear();
         send(&h, &h.p1, "t1", json!({ "type": "endTurn" })).await;
@@ -917,8 +911,7 @@ mod m6_t4_the_match_actor {
 
         assert_eq!(leaked, Vec::<String>::new());
         assert_eq!(state_shaped, Vec::<String>::new());
-        // The opponent gets a count (§10.8): the other hand's size now (the real engine draws at each
-        // turn's start).
+        // The opponent gets a count (§10.8) of the other hand's size now.
         assert_eq!(last_view(&h.p2)["opponent"]["hand"], json!({ "count": hand(&last_view(&h.p1)).len() }));
         assert_eq!(last_view(&h.p1)["opponent"]["hand"], json!({ "count": hand(&last_view(&h.p2)).len() }));
         assert!(last_view(&h.p2)["opponent"]["libraryCount"].as_i64().unwrap_or(0) > 0);
@@ -1063,8 +1056,8 @@ mod m6_t4_the_match_actor {
         h.p1.clear();
         h.p2.clear();
 
-        // p1 holds the turn, so every `endTurn` from p2 is refused: the first budget's worth by the
-        // reducer, the rest by the flood limit; both count toward R835000.
+        // p1 holds the turn, so p2's every `endTurn` is refused, by the reducer then the flood limit; both
+        // count toward R835000.
         let refusals = REJECTION_ALERT_THRESHOLD + 1;
         for i in 0..refusals {
             send(&h, &h.p2, &format!("refuse-{i}"), json!({ "type": "endTurn" })).await;
@@ -1093,8 +1086,7 @@ mod m6_t4_the_match_actor {
         h.idle().await;
         assert_eq!(h.p1.of_type("view").len(), 1);
 
-        // A hello flood stays far below one view push per hello: 200 frames enqueue a handful of
-        // Hellos, never 200 `view_for` + `legal_actions` replies.
+        // 200 hello frames enqueue a handful of Hellos, never 200 view pushes.
         h.p1.clear();
         for _ in 0..200 {
             h.p1.receive_json(json!({ "type": "hello" }));
@@ -1108,8 +1100,7 @@ mod m6_t4_the_match_actor {
         h.actor.attach(P1, older_server.clone());
         h.idle().await;
         older_server.receive(r#"{"type":"hello"}"#.to_string());
-        // After a reattach the newer generation always enqueues: both Hellos run, beside the attach's
-        // own view.
+        // After a reattach the newer generation always enqueues: both Hellos run, beside the attach's view.
         let revived = Client::new();
         h.actor.attach(P1, revived.socket());
         revived.receive_json(json!({ "type": "hello" }));
@@ -1185,8 +1176,7 @@ mod m6_t4_the_match_actor {
         h.idle().await;
         sleep_settled(grace_ms()).await;
         h.idle().await;
-        // R146: p2 is the active player by now, yet the result is stamped with p1's seat, never
-        // whoever was active.
+        // R146: p2 is active by now, yet the result is stamped with p1's seat.
         assert_eq!(h.actor.snapshot().active, P2);
         assert_match(&h.last_row().await["action"], &json!({ "type": "disconnectExpired", "player": "p1" }));
         assert_eq!(h.actor.snapshot().result, result_of(Winner::P2, GameOverReason::Disconnect));
@@ -1240,8 +1230,7 @@ mod m6_t4_the_match_actor {
         sleep_settled(SECOND).await;
         actor.idle().await;
 
-        // R146: the ceiling belongs to neither player, so it is stamped with the active seat; the log
-        // never guesses whose action it was.
+        // R146: the ceiling is no player's, so it is stamped with the active seat; the log never guesses.
         let log = match_actions(&app, MATCH_ID).await;
         assert_match(
             &log.last().cloned().expect("a log row")["action"],
@@ -1286,8 +1275,7 @@ mod r384_activate_over_the_socket {
         SERVER_ONLY_ACTION_TYPES, parse_client_message,
     };
 
-    /// p1's turns the walk waits through at most for the rolled power's price: the dearest costs
-    /// (3), p1's third turn's mana.
+    /// p1's turns to wait for the rolled power's price: the dearest costs 3, p1's third turn's mana.
     const TURNS_TO_AFFORD_ANY_POWER: usize = 3;
 
     #[test]
@@ -1415,8 +1403,7 @@ mod r384_activate_over_the_socket {
 
 // R880 — a craft answer over the socket (Meditative #17)
 
-/// ME-CRAFT's answer (R880): `{ pick: "craft", recipe }` parses to `Selection::Craft`; a malformed
-/// recipe is `malformed` before `reduce`.
+/// ME-CRAFT's answer (R880) parses to `Selection::Craft`; a malformed recipe is `malformed` before `reduce`.
 mod r880_parses_a_craft_answer_and_refuses_a_malformed_recipe {
     use super::*;
     use jackioh_engine::Selection;
@@ -1461,8 +1448,7 @@ mod r880_parses_a_craft_answer_and_refuses_a_malformed_recipe {
                 },
             }))
         );
-        // Wrong-shaped recipes are malformed, never passed on: no `recipe`, or a type that is no card
-        // type.
+        // Wrong-shaped recipes are malformed: no `recipe`, or no card type.
         for wrong in [
             json!([{ "pick": "craft" }]),
             json!([{ "pick": "craft", "recipe": { "cost": 1 } }]),
@@ -1480,7 +1466,7 @@ mod r880_parses_a_craft_answer_and_refuses_a_malformed_recipe {
     }
 }
 
-/// R454: Plague-paid graveyard play over the socket (#74, #620, #491); every listed action round-trips.
+/// R454: Plague-paid graveyard play over the socket (#74, #620, #491).
 mod r454_plague_paid_plays_and_every_listed_action_over_the_socket {
     use super::*;
     use jackioh_ai::{MatchConfig, MatchHooks, MatchSetup, SeatController, play_match};
@@ -1498,8 +1484,7 @@ mod r454_plague_paid_plays_and_every_listed_action_over_the_socket {
     const SAMPLE_SEEDS: [&str; 3] = ["r454-sample-1", "r454-sample-2", "r454-sample-3"];
     const SAMPLE_MAX_ACTIONS: usize = 200;
 
-    /// `body` as a client sends it back: encoded as the `legal` array carries it, with a nonce, in an
-    /// `action` frame (`apps/web/src/game/net.ts`).
+    /// `body` as a client sends it back, in an `action` frame with a nonce (`apps/web/src/game/net.ts`).
     fn round_trip(body: &ActionBody, nonce: &str) -> Result<ClientMessage, MalformedMessage> {
         let mut action = serde_json::to_value(body).expect("an ActionBody serializes");
         action["nonce"] = json!(nonce);
@@ -1700,11 +1685,11 @@ mod r454_plague_paid_plays_and_every_listed_action_over_the_socket {
         send(&h, &h.p1, "p1-end", json!({ "type": "endTurn" })).await;
         send(&h, &h.p2, "p2-vanilla", listed_on(&h.p2, "play", &theirs)).await;
         send(&h, &h.p2, "p2-end", json!({ "type": "endTurn" })).await;
-        // R137: p1's window holds MATCH_ACTIONS_PER_SECOND actions a second; turn 2 sends four more.
+        // R137: p1's window holds MATCH_ACTIONS_PER_SECOND a second; turn 2 sends four more.
         sleep_settled(SECOND).await;
 
-        // p1's turn 2: the two 4/4s trade; the Plantation (2) takes the turn's mana, its Cry places 2
-        // Plague Counters, its Activate arms one play from the graveyard (v0.3.10, R831015).
+        // p1's turn 2: the 4/4s trade; the Plantation (2) places 2 Plague Counters and its Activate arms one
+        // graveyard play (v0.3.10, R831015).
         let trade = legal_of(&h.p1)
             .into_iter()
             .find(|action| {
@@ -1793,8 +1778,8 @@ mod r454_plague_paid_plays_and_every_listed_action_over_the_socket {
 
 // R643 — the emote protocol and its shared rate limit (§9.5, §10.10)
 
-/// §10.10 emotes (R643): relayed to the opponent alone, dropped past the shared limit. Real clock
-/// means turn timeouts (R79, R270).
+/// §10.10 emotes (R643): relayed to the opponent alone, dropped past the shared limit. Real clock means turn
+/// timeouts (R79, R270).
 mod r643_emotes_through_the_actor_9_5_10_10 {
     use super::*;
 
@@ -1906,8 +1891,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
         assert_eq!(relays(&h.p2), Vec::<Value>::new());
         assert_eq!(relays(&h.p1), Vec::<Value>::new());
 
-        // Each bad frame is logged as malformed; an emote is never a rejected *action* (R643's drop
-        // does not count toward the alert, nor does its refusal).
+        // Each bad frame is logged as malformed; an emote is never a rejected action (R643).
         let logged: Vec<String> = h.log.events().into_iter().skip(entries_before).collect();
         assert_eq!(logged.len(), 5);
         assert!(logged.iter().all(|event| event == "match.frame.malformed"));
@@ -1926,8 +1910,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
         h.idle().await;
         assert_eq!(relays(&h.p2), vec![json!({ "type": "emote", "from": "p1", "emote": first })]);
 
-        // Inside EMOTE_COOLDOWN_MS the gate says no: nothing reaches the opponent, no error the
-        // sender, nothing is written (R643).
+        // Inside EMOTE_COOLDOWN_MS the gate says no: nothing relayed, no error, nothing written (R643).
         let entries_before = h.log.entries().len();
         h.p1.receive_json(json!({ "type": "emote", "emote": second }));
         h.idle().await;
@@ -1952,8 +1935,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
         h.p1.clear();
         h.p2.clear();
 
-        // One past the cooldown between sends, so all EMOTE_WINDOW_MAX are admitted: the window is
-        // measured, not the pause.
+        // One past the cooldown between sends, so all EMOTE_WINDOW_MAX are admitted.
         let mut sent_at: Vec<i64> = Vec::new();
         for n in 0..EMOTE_WINDOW_MAX {
             h.p1.receive_json(json!({ "type": "emote", "emote": emote }));
@@ -1973,7 +1955,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
         assert_eq!(h.log.entries().len(), entries_before);
         assert_eq!(client_rows(&h).await, Vec::<Value>::new());
 
-        // After the gate's `retry_after_ms` (the oldest send leaves the window) the next one relays.
+        // After the gate's `retry_after_ms` the next one relays.
         let gate = emote_gate(&sent_at, now());
         assert!(!gate.ok);
         sleep_settled(if gate.ok { 0 } else { gate.retry_after_ms.unwrap_or(0) }).await;
@@ -1989,8 +1971,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
         h.p1.clear();
         h.p2.clear();
 
-        // Put p1 over the per-second action budget, so the next action frame is the flood refusal
-        // (R345).
+        // Put p1 over the action budget, so the next action frame is the flood refusal (R345).
         for n in 0..=MATCH_ACTIONS_PER_SECOND as i64 {
             h.p1.receive_json(json!({
                 "type": "action",
@@ -2000,8 +1981,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
         h.idle().await;
         assert!(errors(&h.p1).iter().any(|error| error["code"] == "rate_limited"));
 
-        // The emote is no ActionBody (R643), so §9.8's limit does not see it and the shared gate
-        // still admits the first send.
+        // An emote is no ActionBody (R643), so §9.8's limit does not see it.
         h.p1.receive_json(json!({ "type": "emote", "emote": emote }));
         h.idle().await;
         assert_eq!(relays(&h.p2), vec![json!({ "type": "emote", "from": "p1", "emote": emote })]);
@@ -2034,8 +2014,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
                 .any(|event| event == "match.action.rejected" || event == "match.frame.malformed")
         );
 
-        // ...and the refusals spent none of the limit: a dealt emote right after is the first of the
-        // window.
+        // ...and the refusals spent none of the limit: a dealt emote is the window's first.
         h.p1.receive_json(json!({ "type": "emote", "emote": inside }));
         h.idle().await;
         assert_eq!(relays(&h.p2), vec![json!({ "type": "emote", "from": "p1", "emote": inside })]);
@@ -2063,7 +2042,7 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
     }
 }
 
-/// R1127: a heard emote becomes an `Emote` action behind queued actions (R270); else R643's relay or refusal.
+/// R1127: a heard emote becomes an `Emote` action behind queued actions (R270); else R643's relay.
 mod r1127_emotes_become_actions_while_heard {
     use super::*;
     use crate::support::engine::TEST_HEARS_EMOTES;
@@ -2102,8 +2081,7 @@ mod r1127_emotes_become_actions_while_heard {
 
         assert_eq!(relays(&h.p1), vec![json!({ "type": "emote", "from": "p2", "emote": "laugh" })]);
         assert_eq!(relays(&h.p2), Vec::<Value>::new());
-        // Then the minted action: one row, the server's nonce, the emote's type, no reply (the sender
-        // showed it locally).
+        // Then the minted action: one row, the server's nonce, no reply (the sender showed it locally).
         let rows = emote_rows(&h).await;
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0]["action"]["type"], json!("emote"));
@@ -2331,8 +2309,7 @@ mod r642_the_portraits_frame_9_5 {
                     "emotes": hand_dealt(&h, seat).await,
                 })]
             );
-            // ...and the view frame carries none of it: `PlayerView` is a rules surface (R641, R642,
-            // R1342).
+            // ...and the view frame carries none of it (R641, R642, R1342).
             let view = socket.of_type("view").last().cloned().expect("a view frame");
             assert!(view["view"].get("portrait").is_none());
             assert!(view["view"].get("portraits").is_none());
@@ -2358,8 +2335,7 @@ mod r642_the_portraits_frame_9_5 {
         let revived = Client::new();
         h.actor.attach(P1, revived.socket());
         h.idle().await;
-        // §9.5's fresh full view rides with the portraits again, and R1341's hand is the first
-        // attach's.
+        // §9.5's full view rides with the portraits again, and R1341's hand is the first attach's.
         assert_eq!(views(&revived).len(), 1);
         assert_eq!(portraits_sent(&revived), vec![frame.clone()]);
 
@@ -2370,8 +2346,7 @@ mod r642_the_portraits_frame_9_5 {
 
     #[tokio::test(start_paused = true)]
     async fn r642_reads_a_match_row_that_predates_portraits_as_vanilla_vanilla() {
-        // A row written before migration 0019 has no `portraits`: both seats read as the default
-        // (R641's `null`-is-`vanilla`).
+        // A row from before migration 0019 has no `portraits`: both seats read as the default (R641).
         let (_log, _guard) = Recorder::install();
         install_test_cards();
         let app = empty_test_app().await;
@@ -2416,8 +2391,8 @@ mod r642_the_portraits_frame_9_5 {
     }
 }
 
-/// Client legality array on the view frame (BUILD M5-T2, §10.2): each seat gets only its own array,
-/// never the opponent's hand instance ids (§9.1 Hidden).
+/// Legality array on the view frame (BUILD M5-T2, §10.2): each seat gets only its own, never the opponent's
+/// hand ids (§9.1).
 mod the_legal_action_array_on_the_view_frame_build_m5_t2_10_2 {
     use super::*;
 
@@ -2514,13 +2489,13 @@ mod the_legal_action_array_on_the_view_frame_build_m5_t2_10_2 {
     }
 }
 
-/// Protocol leak scan against the real §8 catalog (CLAUDE.md rule 7, R97, R265, R81): the opponent
-/// never receives hidden hand defIds in events or open prompts.
+/// Leak scan on the real §8 catalog (CLAUDE.md rule 7, R97, R265, R81): no hidden hand defIds reach the
+/// opponent.
 mod m6_t4_acceptance_4_with_the_real_engine_10_8_claude_md_rule_7 {
     use super::*;
 
-    /// The real §8 catalog and two disjoint decks whose deal opens onto both mulligans (R265): no
-    /// card it casts asks a question first (R224).
+    /// The real §8 catalog and two disjoint decks opening onto both mulligans (R265), no card asking first
+    /// (R224).
     fn real_engine() -> (Vec<String>, (Vec<String>, Vec<String>)) {
         let pool = deckable_pool();
         let decks = decks_that_open_on_the_mulligans(&pool, SEED);
@@ -2538,7 +2513,7 @@ mod m6_t4_acceptance_4_with_the_real_engine_10_8_claude_md_rule_7 {
         let (pool, decks) = real_engine();
         let (p1_deck, p2_deck) = decks.clone();
 
-        // PREMISE: the decks share no id, so a defId on the wrong socket came from the other deck.
+        // PREMISE: the decks share no id.
         assert_eq!(p1_deck[0], pool[0]);
         assert!(p1_deck.iter().all(|card_id| !p2_deck.contains(card_id)));
 
@@ -2551,8 +2526,8 @@ mod m6_t4_acceptance_4_with_the_real_engine_10_8_claude_md_rule_7 {
         assert_eq!(last_view(&h.p2)["pending"], json!({ "forYou": false, "pendingFor": "p1" }));
         send(&h, &h.p1, "mull-1", keep_everything(&h.p1)).await;
 
-        // Out of setup into the first real turn (§2.1, R10), then a full view push, so the scan covers
-        // a view built after play started.
+        // Into the first real turn (§2.1, R10), then a full view push, so the scan covers a view after play
+        // started.
         assert_eq!(h.actor.snapshot().phase, Phase::Main);
         send(&h, &h.p1, "t1", json!({ "type": "endTurn" })).await;
         h.p2.receive_json(json!({ "type": "hello" }));
@@ -2562,8 +2537,7 @@ mod m6_t4_acceptance_4_with_the_real_engine_10_8_claude_md_rule_7 {
         let p2_hand: Vec<String> = hand(&last_view(&h.p2)).into_iter().map(|card| card.def_id).collect();
         assert!(!p1_hand.is_empty());
         assert!(!p2_hand.is_empty());
-        // Every one is a deck card, but for The Coin setup deals p2, who goes second (§2.1, R244): as
-        // much a secret as any deck card.
+        // Every one is a deck card, but for p2's Coin (§2.1, R244): as much a secret.
         for def_id in p1_hand.iter().chain(&p2_hand) {
             assert!(pool.contains(def_id) || def_id == COIN_DEF_ID, "{def_id}");
         }
@@ -2600,8 +2574,7 @@ mod m6_t4_acceptance_4_with_the_real_engine_10_8_claude_md_rule_7 {
         for (holder, opponent) in [(&h.p1, &h.p2), (&h.p2, &h.p1)] {
             let pending = last_view(holder)["pending"].clone();
             assert!(pending["forYou"] == json!(true), "a seat holds no prompt");
-            // PREMISE: the options really do name the cards, so the negative below is about redaction
-            // and not about an empty option list.
+            // PREMISE: the options name the cards, so the negative below is about redaction.
             assert_eq!(pending["kind"], json!("mulligan"));
             let options = pending["options"].as_array().cloned().unwrap_or_default();
             assert!(!options.is_empty());
@@ -2635,11 +2608,11 @@ mod m6_t4_acceptance_4_with_the_real_engine_10_8_claude_md_rule_7 {
 
 // The concurrent mulligan through the actor (R265, R266, R268)
 
-/// Both seats mulligans open at once (R265, R268). Verifies prompt frames and deadline timeouts.
+/// Both seats' mulligans open at once (R265, R268).
 mod the_concurrent_mulligan_through_the_actor_r265_r266_r268 {
     use super::*;
 
-    /// Decks whose deal opens straight onto both mulligans, so each test starts in the window (R224).
+    /// Decks whose deal opens onto both mulligans (R224).
     fn real_decks() -> (Vec<String>, Vec<String>) {
         decks_that_open_on_the_mulligans(&deckable_pool(), SEED)
     }
@@ -2687,8 +2660,8 @@ mod the_concurrent_mulligan_through_the_actor_r265_r266_r268 {
             let h = mulligan_match().await;
             let deadline = h.clocks().await["promptDeadline"].clone();
 
-            // Both prompts are open from the start, each seat with its own answers and concede on its
-            // legal array (R211), and one clock between them (R268).
+            // Both prompts open from the start, each seat with its own answers and concede (R211), one clock
+            // between them (R268).
             for seat in PLAYER_IDS {
                 let socket = h.socket(seat);
                 assert_match(&last_view(socket)["pending"], &json!({ "forYou": true, "kind": "mulligan" }));
@@ -2807,8 +2780,7 @@ mod the_concurrent_mulligan_through_the_actor_r265_r266_r268 {
 
         send(&h, &h.p2, "sealed", json!({ "type": "mulligan", "keep": p2_keep })).await;
 
-        // p1 is shown what it was before, but that p2 is ready (and the public `promptAnswered`); no
-        // part of the view depends on what p2 kept.
+        // p1 sees only that p2 is ready (and the public `promptAnswered`), nothing of what p2 kept.
         let after = last_view(&h.p1);
         let strip = |view: &Value| {
             let mut rest = view.clone();
@@ -2839,7 +2811,7 @@ mod the_concurrent_mulligan_through_the_actor_r265_r266_r268 {
         let armed_at = now();
         let deadline = h.clocks().await["promptDeadline"].as_i64();
 
-        // One deadline, stored on the match so both clients render it (§9.5), no turn clock under it.
+        // One deadline, stored on the match (§9.5), no turn clock under it.
         assert_eq!(deadline, Some(armed_at + mulligan_ms()));
         assert!(h.clocks().await["turnDeadline"].is_null());
         assert_eq!(match_row(&h.app, MATCH_ID).await["clocks"]["promptDeadline"].as_i64(), deadline);
@@ -3089,8 +3061,7 @@ mod draw_offers_and_concede_through_the_actor_r36_r269_9_5 {
             let keep = hand_ids(&last_view(socket));
             send(&h, socket, &format!("mull-{player}"), json!({ "type": "mulligan", "keep": keep })).await;
         }
-        // A turn with nothing to do ends itself (§2.5, R82), so whose turn is at rest depends on the
-        // hands dealt; R36 does not care, so it is read.
+        // An empty turn ends itself (§2.5, R82), so whose turn is at rest is read; R36 does not care.
         let at = h.actor.snapshot();
         assert_eq!((at.phase, at.pending_for, at.result), (Phase::Main, None, None));
         DrawHarness { offerer_seat: at.active, h }
@@ -3140,8 +3111,7 @@ mod draw_offers_and_concede_through_the_actor_r36_r269_9_5 {
         assert_eq!(last_view(d.answerer())["result"], json!({ "winner": "draw", "reason": "draw-accepted" }));
         assert!(last_view(d.offerer()).get("drawOffer").is_none());
 
-        // §9.5: one result, through the writer every ending uses, rated as a draw: 0.5 each, a real
-        // move toward each other from unequal ratings (R603).
+        // §9.5: one result through the shared writer, rated as a draw: 0.5 each (R603).
         let (drawn_a, drawn_b) = rating_move(ratings[0], ratings[1], 0.5);
         assert!(drawn_a < ratings[0]);
         assert!(drawn_b > ratings[1]);
@@ -3178,8 +3148,8 @@ mod draw_offers_and_concede_through_the_actor_r36_r269_9_5 {
         assert!(last_view(d.answerer()).get("drawOffer").is_none());
         assert!(!legal_types(d.answerer()).contains(&"answerDraw".to_string()));
 
-        // The offerer can no longer offer: not on its array, and the reducer refuses it, its
-        // sentence relayed, no row written (§9.3, §9.8).
+        // The offerer can no longer offer: off its array, refused by the reducer, no row written (§9.3,
+        // §9.8).
         assert!(!legal_types(d.offerer()).contains(&"offerDraw".to_string()));
         let rows = h.rows().await.len();
         send(h, d.offerer(), "again", json!({ "type": "offerDraw" })).await;
@@ -3262,8 +3232,8 @@ struct WsClient {
 const WS_WAIT: Duration = Duration::from_secs(10);
 
 impl WsClient {
-    /// Opens `path_and_query` with a browser's upgrade, `token` offered as a subprotocol beside
-    /// `jackioh.v1` (R1379000). `Err` carries a refused handshake's HTTP status.
+    /// Opens `path_and_query` with `token` offered as a subprotocol beside `jackioh.v1` (R1379000). `Err`
+    /// carries a refused handshake's status.
     async fn connect(addr: SocketAddr, path_and_query: &str, token: Option<&str>) -> Result<WsClient, u16> {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
@@ -3554,7 +3524,7 @@ mod the_automatic_turn_end_is_each_players_to_turn_off_r82_r345 {
     }
 }
 
-// The `ws` adapter (smoke only: every protocol guarantee above is proven on the same `Socket`)
+// The `ws` adapter (smoke only: the protocol is proven on the same `Socket` above)
 
 mod the_ws_adapter {
     use super::*;
@@ -3609,8 +3579,7 @@ mod the_ws_adapter {
         let (anonymous_texts, anonymous_code) = anonymous.until_close().await;
         assert_eq!(anonymous_code.map(i64::from), Some(code(WS_CLOSE.unauthorized)));
 
-        // R148: 4401 and 4403 mirror 401 and 403, and only the close code varies; §9.1: a socket
-        // learns it may not have this match, never which check said so.
+        // R148: 4401 and 4403 mirror 401 and 403; §9.1: a socket never learns which check refused it.
         assert_eq!(code(WS_CLOSE.unauthorized), 4401);
         assert_eq!(code(WS_CLOSE.forbidden), 4403);
         for texts in [&refused_texts, &anonymous_texts] {
@@ -3864,7 +3833,7 @@ mod a_fresh_results_caps_come_off_its_payout {
         let calls = calls.lock().expect("the call log").clone();
         let count = |method: &str| calls.iter().filter(|call| *call == method).count();
         assert_eq!(count("results.insert"), 1, "{calls:?}");
-        // Once per person, in the write's own payout (R1483000's cap), with no second transaction.
+        // Once per person, in the write's own payout (R1483000's cap).
         assert_eq!(count("economy.wallets.gameTotals"), 2, "{calls:?}");
         assert_eq!(count("series.withGame"), 0, "{calls:?}");
     }
@@ -3879,7 +3848,7 @@ mod the_result_s_views_carry_what_it_paid_each_seat {
         socket.of_type("view").iter().map(|frame| frame.get("economy").cloned()).collect()
     }
 
-    /// `profile`'s newest set's track as the store holds it: its level, its XP and the levels paid.
+    /// `profile`'s newest set's track: its level, its XP and the levels paid.
     async fn newest_track(app: &App, profile: &str) -> (i64, i64, i64) {
         let mut tx = app.db.begin(None).await.expect("a store transaction");
         let tracks = tx.economy_tracks_get(profile).await.expect("the tracks");
@@ -3984,8 +3953,8 @@ mod the_result_s_views_carry_what_it_paid_each_seat {
     }
 }
 
-/// `reap_finished` drops an actor `REMATCH_OFFER_TTL_MS` after game end when both sockets close (with
-/// them open, see `r3694000_a_finished_match_lets_its_sockets_go_with_its_window`).
+/// `reap_finished` drops an actor `REMATCH_OFFER_TTL_MS` after game end when both sockets close (open ones:
+/// see `r3694000_a_finished_match_lets_its_sockets_go_with_its_window`).
 mod a_finished_actor_leaves_the_registry_after_its_rematch_window {
     use super::*;
 
@@ -4008,8 +3977,7 @@ mod a_finished_actor_leaves_the_registry_after_its_rematch_window {
         settle().await;
         assert!(h.app.matches.reap_finished(window_end).await.is_empty());
 
-        // The test's handle is the last but the registry's: let it go, so the reaper drops the
-        // actor's last holder, and count the tasks first.
+        // Drop the test's handle so the reaper drops the actor's last holder; count the tasks first.
         let weak = h.actor.downgrade();
         drop(h.actor);
         settle().await;
@@ -4032,8 +4000,7 @@ mod a_finished_actor_leaves_the_registry_after_its_rematch_window {
     }
 }
 
-/// Past its rematch window a finished match's open sockets are closed with `MATCH_OVER_CLOSE_CODE`
-/// and its actor leaves memory.
+/// Past its rematch window a finished match's sockets close with `MATCH_OVER_CLOSE_CODE`.
 mod r3694000_a_finished_match_lets_its_sockets_go_with_its_window {
     use super::*;
     use jackioh_server::config::MATCH_OVER_CLOSE_CODE;
@@ -4106,8 +4073,7 @@ mod r1834003_the_loadouts_frames {
 
     #[tokio::test(start_paused = true)]
     async fn r1834002_an_old_row_reads_as_defaults() {
-        // A row written before migration 0061 has no `loadouts`: both seats wear every default and no
-        // card picks are sent.
+        // A row from before migration 0061 has no `loadouts`: every default, no card picks sent.
         let (_log, _guard) = Recorder::install();
         install_test_cards();
         let app = empty_test_app().await;
@@ -4181,8 +4147,8 @@ mod r1834003_the_loadouts_frames {
             let view = last_view(socket);
             assert!(view.get("loadouts").is_none() && view.get("cards").is_none());
         }
-        // p1's hand shows its card, so p1 is sent its pick after the view; p2's view shows only a
-        // count of p1's hand, so p2 gets nothing.
+        // p1's hand shows its card, so p1 gets its pick after the view; p2 sees only a count, so gets
+        // nothing.
         assert_eq!(h.p1.of_type("cardLoadouts"), vec![own_card.clone()]);
         assert!(first_of(&h.p1, "view") < first_of(&h.p1, "cardLoadouts"));
         assert!(h.p2.of_type("cardLoadouts").is_empty());
@@ -4202,8 +4168,7 @@ mod r1834003_the_loadouts_frames {
         assert_eq!(revived.of_type("cardLoadouts"), vec![own_card.clone(), own_card]);
     }
 
-    /// The row keeps the loadouts, so an actor rebuilt from `(seed, log)` after a crash sends the
-    /// frames the first did.
+    /// The row keeps the loadouts, so an actor rebuilt from `(seed, log)` sends the same frames.
     #[tokio::test(start_paused = true)]
     async fn r1834002_a_rebuilt_actor_sends_the_same_loadouts() {
         let h = harness(Options {
@@ -4231,9 +4196,8 @@ mod r1834003_the_loadouts_frames {
         assert_eq!(socket.of_type("cardLoadouts"), cards);
     }
 
-    /// The legal action a seat takes next in the played game: a prompt's answer or mulligan first,
-    /// then a card play or attack, else the turn's end. Never what would end the match early or only
-    /// the server sends.
+    /// A seat's next legal action: a prompt's answer or mulligan, then a play or attack, else end turn. Never
+    /// one that ends the match early or only the server sends.
     fn next_action(legal: &[Value], played_this_turn: usize) -> Option<Value> {
         const NEVER: &[&str] = &[
             "concede",
@@ -4261,7 +4225,7 @@ mod r1834003_the_loadouts_frames {
             .or_else(|| open.first().map(|action| (*action).clone()))
     }
 
-    /// Plays and attacks a seat makes in one turn, so an always-activatable card never holds the turn.
+    /// Plays and attacks per turn, so an always-activatable card never holds the turn.
     const PLAYS_PER_TURN: usize = 6;
     const STEPS: usize = 400;
 
@@ -4358,8 +4322,8 @@ mod r1834003_the_loadouts_frames {
     }
 }
 
-/// A finished match counts each seat's plays from hand (R3013000); its stamps travel by R1834003's
-/// rule (R3013002, §14.14).
+/// A finished match counts each seat's plays from hand (R3013000); stamps travel by R1834003's rule
+/// (R3013002, §14.14).
 mod r3013002_card_proficiency_through_the_actor {
     use super::r1834003_the_loadouts_frames::first_of;
     use super::*;
@@ -4410,8 +4374,7 @@ mod r3013002_card_proficiency_through_the_actor {
             "cards": [],
             "stamps": [{ "cardId": "test-lethal", "stamp": 2 }],
         });
-        // Each seat's hand shows its own cards, so each is sent its own stamps after the view, never
-        // the other's.
+        // Each seat is sent its own stamps after the view, never the other's.
         assert_eq!(h.p1.of_type("cardLoadouts"), vec![p1_stamp.clone()]);
         assert!(first_of(&h.p1, "view") < first_of(&h.p1, "cardLoadouts"));
         assert!(
@@ -4437,8 +4400,7 @@ mod r3013002_card_proficiency_through_the_actor {
     }
 }
 
-// #3490's server cases (#3516): an intent out of order, a nonce the parser refuses, a duplicate
-// request and a reconnect in the middle of a prompt.
+// #3490's server cases (#3516): out-of-order intent, refused nonce, duplicate request, reconnect mid-prompt.
 
 mod the_server_cases_of_the_mutation_audit {
     use super::*;
@@ -4527,8 +4489,8 @@ mod the_server_cases_of_the_mutation_audit {
         let first_ack = acks(&h.p1).last().cloned().expect("an ack");
         let choice = open_choice(&h.p1);
 
-        // §9.3: the nonce is the request's identity, so a resend with another body is the same
-        // request: the first ack comes back, the answer is never applied.
+        // §9.3: the nonce is the request's identity: a resend with another body gets the first ack, never
+        // applied.
         send(&h, &h.p1, "same", answer_of(&h.p1)).await;
         assert_eq!(acks(&h.p1), vec![first_ack.clone(), first_ack]);
         assert_eq!(errors(&h.p1), Vec::<Value>::new());
@@ -4574,8 +4536,7 @@ mod the_server_cases_of_the_mutation_audit {
 
         assert_match(&last_view(&revived)["pending"], &json!({ "forYou": false, "pendingFor": "p1" }));
         assert_eq!(legal_of(&revived), vec![json!({ "type": "concede" })]);
-        // CLAUDE.md rule 7: no frame the revived socket got names the choice. A choice id is a short
-        // `q<n>`, so the scan compares whole strings.
+        // CLAUDE.md rule 7: no frame the revived socket got names the choice; whole-string compare.
         assert_eq!(scan(&revived.sent(), &[choice]).0, Vec::<String>::new());
 
         send(&h, &h.p1, "answer", answer_of(&h.p1)).await;
@@ -4584,15 +4545,14 @@ mod the_server_cases_of_the_mutation_audit {
     }
 }
 
-/// #3678 (`docs/implicit-states.md`, state 1): a home seat's socket, queued Hello (`hello_pending`)
-/// and socket generation, each combination reached through `attach`, a frame, a dropped transport or
-/// `stop`.
+/// #3678 (`docs/implicit-states.md`, state 1): a seat's socket, queued Hello and socket generation, each
+/// combination reached through `attach`, a frame, a dropped transport or `stop`.
 mod seat_states_3678 {
     use super::*;
 
-    /// S9, S10: `stop` (a restart's drain, the reaper, R776000's let-go) closes the seats' sockets
-    /// with 1001 and leaves the registry; a socket handed to the stopped actor after is closed the
-    /// same way, never greeted, so its client reconnects to the rebuilt actor (§9.5).
+    /// S9, S10: `stop` (a restart's drain, the reaper, R776000's let-go) closes the seats' sockets with 1001;
+    /// a socket handed over after is closed the same way, never greeted, so its client reconnects to the
+    /// rebuilt actor (§9.5).
     #[tokio::test(start_paused = true)]
     async fn a_socket_handed_to_a_stopped_actor_is_closed_going_away_and_never_greeted() {
         let h = harness(Options::default()).await;
@@ -4608,14 +4568,13 @@ mod seat_states_3678 {
         assert_eq!(late.close_code(), Some(CLOSE_GOING_AWAY));
         assert!(!late.is_open());
         assert!(views(&late).is_empty());
-        // §9.5: the clocks on the match are the rebuilt actor's to write, never the stopped one's.
+        // §9.5: the match's clocks are the rebuilt actor's to write.
         assert_eq!(match_row(&h.app, MATCH_ID).await["clocks"], stored);
     }
 
-    /// S10, R3694000: the reaper lets a finished match go past its rematch window with
-    /// `MATCH_OVER_CLOSE_CODE`. A socket handed over after, through a handle held across the reap
-    /// (as `Registry::attach` holds one), hears the same close, which no client reconnects on, and is
-    /// never greeted: a 1001 would send it back into R1285000's refusal.
+    /// S10, R3694000: the reaper lets a finished match go with `MATCH_OVER_CLOSE_CODE`. A socket handed over
+    /// after, through a handle held across the reap, hears the same close and is never greeted: a 1001 would
+    /// send it back into R1285000's refusal.
     #[tokio::test(start_paused = true)]
     async fn r3694000_a_socket_handed_to_an_actor_the_reaper_let_go_hears_the_match_is_over() {
         use jackioh_server::config::MATCH_OVER_CLOSE_CODE;
@@ -4635,9 +4594,9 @@ mod seat_states_3678 {
         assert!(views(&late).is_empty());
     }
 
-    /// S12, R3767000: a second socket for one home takes the seat; the first is closed with
-    /// `SEAT_TAKEN_CLOSE_CODE`, which its client does not reconnect on, and as the seat was never
-    /// empty no grace starts (R744, `on_socket_gone`).
+    /// S12, R3767000: a second socket for one home takes the seat; the first closes with
+    /// `SEAT_TAKEN_CLOSE_CODE`, not reconnected on, and the seat never empty starts no grace (R744,
+    /// `on_socket_gone`).
     #[tokio::test(start_paused = true)]
     async fn r3767000_a_second_socket_for_one_seat_replaces_the_first_with_seat_taken_and_starts_no_grace() {
         let h = harness(Options::default()).await;
@@ -4654,9 +4613,8 @@ mod seat_states_3678 {
         assert!(h.p2.is_open());
     }
 
-    /// S7: a Hello queued as its socket drops runs on an empty seat: it greets no one and the grace
-    /// still starts (§9.5). The next socket's Hello is a new generation (R835001), answered beside
-    /// the attach's own view.
+    /// S7: a Hello queued as its socket drops greets no one and the grace still starts (§9.5). The next
+    /// socket's Hello is a new generation (R835001).
     #[tokio::test(start_paused = true)]
     async fn a_hello_queued_as_its_socket_drops_answers_no_one_and_the_next_socket_is_greeted() {
         let h = harness(Options::default()).await;
@@ -4674,9 +4632,8 @@ mod seat_states_3678 {
         assert!(h.p2.is_open());
     }
 
-    /// S8: a socket its own outbox overflow closed (R1441, `Socket::send`) stays in the seat until
-    /// its transport reports the close. Presence reads it gone at once (R672 reads `is_open`); the
-    /// grace starts only on the report (§9.5).
+    /// S8: a socket its outbox overflow closed (R1441) stays seated until its transport reports the close.
+    /// Presence reads it gone at once (R672); the grace starts on the report (§9.5).
     #[tokio::test(start_paused = true)]
     async fn a_socket_its_outbox_closed_holds_the_seat_until_its_transport_reports_the_close() {
         let h = harness(Options::default()).await;
@@ -4696,8 +4653,7 @@ mod seat_states_3678 {
         assert!(!h.clocks().await["graceDeadline"]["p1"].is_null());
     }
 
-    /// A dropped socket for a seat with a running grace takes no seat: the grace keeps running
-    /// (§9.5) and the absent player loses when it runs out.
+    /// A dropped socket for a seat in grace takes no seat: the grace runs on (§9.5).
     #[tokio::test(start_paused = true)]
     async fn a_dropped_socket_for_a_seat_with_a_running_grace_leaves_the_grace_running() {
         let h = harness(Options::default()).await;
@@ -4716,8 +4672,8 @@ mod seat_states_3678 {
         assert!(!h.actor.presence()[P1]);
     }
 
-    /// After a restart, a seat's socket that dropped before `attach` is not present: the other
-    /// seat's attach starts its absent grace (R744), and the match ends as a no-show's does.
+    /// After a restart, a seat's socket that dropped before `attach` is absent: the other's attach starts its
+    /// grace (R744).
     #[tokio::test(start_paused = true)]
     async fn a_dropped_socket_rebuilt_after_a_restart_takes_no_seat_so_the_other_seats_attach_starts_its_absent_grace()
      {
@@ -4752,8 +4708,7 @@ mod seat_states_3678 {
         assert_eq!(actor.snapshot().result, result_of(Winner::P2, GameOverReason::Disconnect));
     }
 
-    /// A dropped second socket for a held seat closes nothing: the open socket hears no
-    /// `SEAT_TAKEN_CLOSE_CODE` and keeps getting views (R3767000).
+    /// A dropped second socket for a held seat closes nothing; the open one keeps getting views (R3767000).
     #[tokio::test(start_paused = true)]
     async fn a_dropped_second_socket_for_a_held_seat_closes_nothing_and_the_open_socket_keeps_its_views() {
         let h = harness(Options::default()).await;

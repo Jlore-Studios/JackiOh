@@ -1,6 +1,5 @@
-//! `cli/timing_fit.rs` (timing-fit) and the argument check `cli/timing_backfill.rs` shares with it,
-//! SPEC §9.11, R1442: human think times per bucket fitted with a log-normal, the AI's moves left out,
-//! a bucket under the minimum dropped, the rows printed to paste into config. The store's read is
+//! `cli/timing_fit.rs` and the argument check `cli/timing_backfill.rs` shares (SPEC §9.11, R1442): human
+//! think times per bucket fitted log-normal, AI moves left out, small buckets dropped. The store's read is
 //! `contract.rs`'s; the backfill's fold is `tests/actor/telemetry.rs`'s.
 
 use serde_json::{Value, json};
@@ -37,9 +36,9 @@ fn timing(seq: i64, kind: &str, first: bool, rank: Value, think_ms: i64, pilot: 
     .expect("an action timing")
 }
 
-/// Three human plays in Golden Grape (100 ms, 1 s, 10 s), two human turn ends with no rank (0 ms,
-/// counted as 1 ms, and 1 ms), and AI moves in the first bucket and in one of their own, which would
-/// move the first fit and add a bucket if counted.
+/// Three human plays in Golden Grape (100 ms, 1 s, 10 s), two unranked turn ends (0 ms as 1 ms, and 1 ms),
+/// and AI moves in the first bucket and one of their own, which would shift the fit and add a bucket if
+/// counted.
 fn rows() -> Vec<ActionTimingRow> {
     vec![
         timing(1, "play", true, json!("golden"), 100, "human"),

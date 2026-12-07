@@ -1,5 +1,5 @@
-//! Room challenge tests (SPEC §9.5, R79, BUILD M6-T4, M8, SURFACE §11.2, §11.3).
-//! Rulings: R143 (seed), R149 (bounded mint), R264 (modes), R1075000 (cancel/list).
+//! Room challenge tests (SPEC §9.5, R79, BUILD M6-T4, M8, SURFACE §11.2, §11.3): R143 (seed), R149 (bounded
+//! mint), R264 (modes), R1075000 (cancel/list).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -1052,8 +1052,8 @@ mod r1834002_the_loadouts_on_a_rooms_match {
     }
 }
 
-/// R890000, the room half: the join seats both compare-and-set before the start; a host holds at
-/// most three open rooms.
+/// R890000, room half: the join seats both compare-and-set before the start; a host holds at most three open
+/// rooms.
 mod r890000_a_match_seat_is_claimed_atomically {
     use super::*;
 
@@ -1461,8 +1461,8 @@ mod r1989000_the_seed_coin_seats_the_room {
 }
 
 mod r5352000_a_join_outlives_its_request {
-    //! R5352000 — a join runs on its own task from its claim on, so a request cut off midway still
-    //! ends with the game started or the join undone (R890000, R5296000).
+    //! R5352000: a join runs on its own task from its claim, so a cut-off request still ends started or
+    //! undone (R890000, R5296000).
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::{Mutex, mpsc};
 
@@ -1478,8 +1478,8 @@ mod r5352000_a_join_outlives_its_request {
     /// The wait on a step that is instant when the code is right.
     const STUCK: Duration = Duration::from_secs(20);
 
-    /// Joins a room made with `body`, cutting the request off while the first store call after the
-    /// claim is held (failing it if `fail`); answers the code once the join ends.
+    /// Joins a room made with `body`, cut off while the claim's next store call is held (failed if `fail`);
+    /// answers the code once the join ends.
     async fn dropped_join(h: &Harness, body: Value, join_body: Value, fail: bool) -> String {
         let code = create_in(h, body).await;
         let (entered_tx, entered) = mpsc::channel::<()>();

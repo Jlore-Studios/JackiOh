@@ -498,8 +498,7 @@ fn keep_whole_hand(frame: &Value) -> Option<Value> {
         .max_by_key(|entry| entry["body"]["keep"].as_array().map_or(0, Vec::len))
 }
 
-/// In the mulligan with `youReady`, or past it. B1: a duel both of whose players answered leaves its
-/// mulligan at once; B2 holds back main-phase actions until all four have.
+/// In the mulligan with `youReady`, or past it (B1, B2).
 fn mulligan_answered(player_view: &Value) -> bool {
     player_view["mulligan"]["youReady"] == json!(true)
         || (player_view["phase"].is_string() && player_view["phase"] != "mulligan")
@@ -538,8 +537,7 @@ async fn duos(difficulty: &str) -> Duos {
     duos_with(difficulty, None, None, None).await
 }
 
-/// Each deck saved, or dealt at random when `None`; dealt from `seed` if given (R143: the test app
-/// is in end-to-end mode, which takes a room's seed).
+/// Each deck saved, or random when `None`; dealt from `seed` if given (R143).
 async fn duos_with(
     difficulty: &str,
     host_deck: Option<Vec<String>>,
@@ -592,7 +590,7 @@ impl Duos {
         client
     }
 
-    /// Both AI seats' mulligans answered before the mulligan clock could; answers when the human saw it.
+    /// Both AI seats' mulligans answered before the mulligan clock.
     async fn ai_mulligans_answered(&self, human: &WsClient) -> Instant {
         let within = ms(DUOS_MULLIGAN_CLOCK_MS) - Duration::from_millis(1);
         let (_, at, _) = human
@@ -980,8 +978,7 @@ mod b36_the_ai_seats {
             });
 
         assert!(r3_at < r2_at + round_clock);
-        // One action per DUOS_AI_STEP_DELAY_MS: never more than one per AI seat at one instant,
-        // the people's own views aside.
+        // At most one action per AI seat per DUOS_AI_STEP_DELAY_MS.
         let mut per_instant: BTreeMap<Instant, usize> = BTreeMap::new();
         for (at, frame) in &a1.timed()[r2_index + 1..r3_index.max(r2_index + 1)] {
             if round_of(frame) == 2 {
@@ -1517,8 +1514,7 @@ mod r1483000_a_capped_coop_seat_is_told_on_its_own_view {
             );
         }
 
-        // So does an actor rebuilt from the store: dropping it folds the log again, and the arm
-        // reads the ledger.
+        // So does an actor rebuilt from the store.
         registry(&h.app).stop(&h.match_id).await;
         assert!(!registry(&h.app).has(&h.match_id));
         let (rebuilt1, rebuilt2) = (h.seat(&h.host).await, h.seat(&h.guest).await);
@@ -1684,7 +1680,7 @@ mod r268_the_mulligan_clock {
 
     #[tokio::test(start_paused = true)]
     async fn r268_the_mulligan_clock_keeps_each_owing_persons_whole_hand_never_the_ais_mulligan() {
-        // Every card costs 4+: the AI's mulligan would send nearly all of the host's hand back.
+        // Every card costs 4+, so the AI would mulligan nearly all of it.
         let costly = deck_where(|def| def["cost"].as_i64().is_some_and(|cost| cost >= 4));
         let h = duos_with("easy", Some(costly), None, Some(R268_SEED)).await;
         let a1 = h.seat(&h.host).await;
@@ -1698,8 +1694,7 @@ mod r268_the_mulligan_clock {
             .await
             .unwrap_or_else(|| panic!("round 1 never opened: {:?}", a1.frames()));
 
-        // Each answer keeps every card dealt. The hand is not read once round 1 opens: turn 1's
-        // draws may have moved a kept card on (#3564: a Cognitive Offloading played A2's turn).
+        // Each answer keeps every card dealt; read before turn 1 can move a kept card on.
         let log = h.logged().await;
         for (seat, dealt) in [("a1", &dealt_a1), ("a2", &dealt_a2)] {
             let answer = log
@@ -1832,8 +1827,7 @@ mod r2686000_player_hello_limit {
         let interval = ms(WATCH_HELLO_INTERVAL_MS);
         let from = a1.received();
 
-        // Each hello waits for the last one's answer, so R835001's coalescing alone would answer
-        // each: one is answered, the socket stays open.
+        // Sequential hellos, so R835001 alone would answer each: one is answered, the socket stays.
         let started = Instant::now();
         for _ in 0..HELLO_BURST {
             a1.send_json(hello(&h.match_id)).await;
@@ -1914,10 +1908,8 @@ mod b40_the_rebuild {
     }
 }
 
-/// With no actor in memory, a seat's hello reopens a finished match only within
-/// `REMATCH_OFFER_TTL_MS` of its `ended_at` (R1285000's window): past it the seat is not found and
-/// nothing folds, so no report is filed for an old log.
-// R1398000: the rematch window
+/// R1398000: with no actor in memory, a hello reopens a finished match only within
+/// `REMATCH_OFFER_TTL_MS` of its end (R1285000's window).
 mod r1398000_the_end_screen_window {
     use super::*;
 
@@ -2220,8 +2212,7 @@ mod r835000_r835002_the_abuse_guards {
     /// §9.8's alert, one name for both modes.
     const UNUSUAL: &str = "match.rejections.unusual";
 
-    /// Sends a duel concede, always refused a co-op seat (B10); answers the code: the reducer's
-    /// `illegal_action`, or `rate_limited` past the flood limit.
+    /// Sends a duel concede (refused a co-op seat, B10): `illegal_action`, or `rate_limited`.
     async fn refuse(client: &WsClient, nonce: &str) -> String {
         let answer = act(client, nonce, duel(json!({ "type": "concede" }))).await;
         assert_eq!(answer["type"], "error", "{nonce}: {answer}");
@@ -2285,8 +2276,7 @@ mod r835000_r835002_the_abuse_guards {
         let logs = record_logs();
         let (h, a1, a2) = seated().await;
 
-        // All at one instant: the first window's worth reaches the reducer, the rest the flood
-        // limit; the alert counts both kinds.
+        // At one instant: a window's worth reaches the reducer, the rest the flood limit; both alert.
         let refusals = REJECTION_ALERT_THRESHOLD + 1;
         let mut codes = Vec::new();
         for i in 0..refusals {
@@ -2413,8 +2403,7 @@ mod r1379000_the_credential_on_the_handshake {
 }
 
 mod r2478000_co_op_and_watch_upgrades_count_against_the_accounts_budget {
-    //! R2478000: a co-op or watch upgrade is one request against its account's R109 budget; one past
-    //! it is answered `forbidden` and closed with 4429, as `/ws/match`'s is.
+    //! R2478000: a co-op or watch upgrade spends the account's R109 budget; past it, 4429.
     use jackioh_server::actor::ws_server::WATCH_PATH;
     use jackioh_server::api::http::account_key;
     use jackioh_server::config::API_REQUESTS_PER_MINUTE;
@@ -2444,8 +2433,7 @@ mod r2478000_co_op_and_watch_upgrades_count_against_the_accounts_budget {
 }
 
 mod an_account_that_is_not_active_is_refused_the_co_op_and_watch_sockets {
-    //! §9.4's gate on `/ws/duos` and `/ws/watch`, as on `/ws/match`: a pending or banned account is
-    //! answered `forbidden` and closed with R148's 4403 before any hello.
+    //! §9.4's gate on `/ws/duos` and `/ws/watch`: pending or banned gets R148's 4403.
     use jackioh_server::actor::ws_server::WATCH_PATH;
 
     use super::*;
@@ -2480,9 +2468,8 @@ mod an_account_that_is_not_active_is_refused_the_co_op_and_watch_sockets {
 }
 
 mod r2881000_watching_a_coop_game {
-    //! `/ws/watch` for a co-op game (R2881000, §9.5): a friend of either person watches that
-    //! person's seat, `SPECTATE_DELAY_MS` behind and offered nothing; a 1v1 watch's refusals and the
-    //! friend's teammate are refused; both seats hear the count; the watch ends after the result.
+    //! `/ws/watch` for a co-op game (R2881000, §9.5): a friend watches that person's seat,
+    //! `SPECTATE_DELAY_MS` behind.
     use jackioh_server::actor::ws_server::WATCH_PATH;
     use jackioh_server::config::{SPECTATE_DELAY_MS, SPECTATOR_EMOTE_HAND_SIZE, SPECTATORS_PER_MATCH};
 
@@ -2706,8 +2693,7 @@ mod r2881000_watching_a_coop_game {
         assert_eq!(counts(&a1), vec![json!(0)], "{:?}", a1.frames());
     }
 
-    /// A watcher sees the teammate's duel (§13.6), so a block between it and the friend's teammate,
-    /// either way, refuses the hello and ends a running watch (§9.4); unfriending does not.
+    /// A watcher sees the teammate's duel (§13.6), so a block with the teammate refuses it (§9.4).
     #[tokio::test(start_paused = true)]
     async fn r2881000_a_block_with_the_friends_teammate_forbids_the_watch_and_ends_one_running() {
         let h = duos("easy").await;
@@ -2873,8 +2859,7 @@ mod r2881000_watching_a_coop_game {
         assert!(watcher.close_code().is_none(), "within its malformed budget");
     }
 
-    /// R2990000: from its own hand (R2990001), live to both people and the other watcher, never
-    /// back to its sender.
+    /// R2990000: from its own hand (R2990001), to everyone but its sender.
     #[tokio::test(start_paused = true)]
     async fn r2990000_a_coop_watchers_emote_reaches_both_people_and_the_other_watcher_and_never_the_game() {
         let h = duos("easy").await;
@@ -2985,8 +2970,7 @@ mod r2881000_watching_a_coop_game {
     }
 }
 
-// #3678 (`docs/implicit-states.md`, state 1): a person's seat, queued Hello and socket generation,
-// each combination reached through `attach`, a frame, a dropped transport or `stop`
+// #3678 (`docs/implicit-states.md`, state 1): seat, queued Hello and socket generation
 
 mod seat_states_3678 {
     use super::*;
@@ -3025,8 +3009,8 @@ mod seat_states_3678 {
         assert_eq!(views(&late), 0);
     }
 
-    /// S10, R3694000: a socket handed through a held handle after the reaper let the game go hears
-    /// `MATCH_OVER_CLOSE_CODE`, no view: a 1001 would send it back into R1285000's refusal.
+    /// S10, R3694000: a socket after the reaper hears `MATCH_OVER_CLOSE_CODE`: a 1001 would loop it
+    /// into R1285000's refusal.
     #[tokio::test(start_paused = true)]
     async fn r3694000_a_socket_handed_to_a_coop_actor_the_reaper_let_go_hears_the_match_is_over() {
         use jackioh_server::config::MATCH_OVER_CLOSE_CODE;
@@ -3147,9 +3131,7 @@ mod two_v_two {
     use jackioh_server::config::JLORE_COOP_WIN;
 
     const SEATS: [&str; 4] = ["a1", "a2", "b1", "b2"];
-    /// R143: the test app is in end-to-end mode, which takes a lobby's seed. A random pick freezes
-    /// only its lean, so a fresh seed dealt fresh decks, and about one in a hundred drew a Cognitive
-    /// Offloading in round 1 or 2 whose autopilot ended the turn first (#3564's flake).
+    /// R143: a fixed lobby seed, since a fresh one drew a turn-ending card about one game in a hundred.
     const VERSUS_SEED: &str = "seed-r3731002";
 
     struct Versus {
@@ -3465,9 +3447,7 @@ mod registry_states_4114 {
     use crate::support::store::fake_ref;
     use jackioh_server::actor::ws_server::CLOSE_GOING_AWAY;
 
-    /// A10: the drain stops every co-op actor in memory. A rebuild reading the store when it runs
-    /// lands after it and is stopped too, never left live to write after the store closes; its
-    /// socket hears 1001, no view.
+    /// A10: a rebuild landing after the drain is stopped too; its socket hears 1001, no view.
     #[tokio::test(start_paused = true)]
     async fn a_coop_rebuild_in_flight_across_the_restart_drain_is_stopped_too() {
         let h = duos("easy").await;
@@ -3507,9 +3487,7 @@ mod registry_states_4114 {
         assert!(!held.has(&h.match_id), "left live after the drain");
     }
 
-    /// A10c: a match a join starts once the drain has begun has its row written and its actor
-    /// stopped at once. Every co-op `start` is a request's, which the drain waits for, so this
-    /// guards the order, not a production path.
+    /// A10c: a match started after the drain began is written and stopped at once (an order guard).
     #[tokio::test(start_paused = true)]
     async fn a_coop_match_started_after_the_restart_drain_is_stopped_too() {
         let h = duos("easy").await;

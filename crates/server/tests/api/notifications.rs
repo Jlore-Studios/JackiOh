@@ -1,7 +1,6 @@
-//! R4039000: the in-game notification feed's routes. `GET /api/notifications` pages the caller's own rows
-//! newest first, `POST /api/notifications/read` marks them read up to an id or all, each account keeps its
-//! newest `NOTIFICATIONS_KEEP` rows, the daily sweep deletes rows past `NOTIFICATIONS_KEEP_DAYS`, and the
-//! social read counts the unread ones. Which event writes which row is each event's own file's.
+//! R4039000: the notification feed's routes: paging the caller's rows newest first, marking read up to an id
+//! or all, `NOTIFICATIONS_KEEP` rows per account, the daily sweep past `NOTIFICATIONS_KEEP_DAYS`, and the
+//! social unread count. Each event's own file tests which row it writes.
 
 use std::sync::Arc;
 

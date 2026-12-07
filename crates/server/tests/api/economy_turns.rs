@@ -1,11 +1,7 @@
-//! Every route that writes under an account's economy lock for a press takes the account's turn
-//! first (SPEC §14.11, R2378000, issue #2610): `PUT /api/card-picks`, `POST /api/card-picks/upload`,
-//! `POST /api/practice/seeds`, `DELETE /api/practice/seeds/:seed`,
-//! `POST /api/quests/:questId/replace`, `POST /api/news/:newsId/claim` (R2875000),
-//! `POST /api/news/claim-all` (R3191000) and `PUT /api/proficiency/stamp` (R3013001). The tests hold the
-//! turns with claims of their own, as
-//! `tests/api/tokens.rs` does. A fake transaction holds the fake store's mutex, so a free mutex while
-//! a request waits shows it holds no transaction.
+//! Every route that writes under the economy lock for a press takes the account's turn first (SPEC §14.11,
+//! R2378000, #2610): card picks and their upload, practice seeds, quest replace, news claim (R2875000) and
+//! claim-all (R3191000), and the proficiency stamp (R3013001). Tests hold turns with their own claims, as
+//! `tests/api/tokens.rs` does; a free fake-store mutex while a request waits shows it holds no transaction.
 
 use std::sync::Arc;
 

@@ -150,8 +150,7 @@ async fn own(app: &App, cards: &[String]) {
     .expect("a grant");
 }
 
-// A fixture registry (per-card cosmetics at every tier, one of each refusal, and a version offered on one
-// card, R2725001)
+// A fixture registry: every tier, one of each refusal, a version on one card (R2725001)
 
 fn foil(id: &str, rarity: CosmeticRarity) -> Cosmetic {
     Cosmetic {
@@ -214,9 +213,7 @@ async fn own_cosmetic(app: &App, card_id: &str, cosmetic_id: &str) {
 async fn r1305000_a_bar_pays_when_full_and_keeps_the_overflow() {
     let (app, token) = setup().await;
     grant_entire_catalog(&app, PROFILE, None).await.expect("R111's grant");
-    // One point short of full; the opening below spends every slot (an empty registry drops no
-    // cosmetic), so it gains its slots' points (R1953000), less than a second size, and pays once with
-    // the overflow kept.
+    // One point short of full: the opening's slot points (R1953000) pay once, overflow kept.
     set_counter(&app, Counter::CardTokenBar, CARD_TOKEN_BAR_SIZE - 1).await;
     buy(&app, &token).await;
     let opened =
@@ -231,7 +228,7 @@ async fn r1305000_a_bar_pays_when_full_and_keeps_the_overflow() {
     );
     assert_eq!(counter_of(&app, Counter::CosmeticTokenBar).await, gained);
 
-    // Still one row per bar per opening: the paying write replaces the accrual row.
+    // One row per bar per opening: the paying write replaces the accrual.
     let ledger = ledger(&app).await;
     let card_rows: Vec<_> = ledger
         .counters
@@ -248,8 +245,7 @@ async fn r1305000_a_bar_pays_when_full_and_keeps_the_overflow() {
         (token_rows[0].item, token_rows[0].key.as_str(), token_rows[0].delta),
         (InventoryItem::CardToken, "", 1)
     );
-    // Every row of the opening carries its log: the pack spent, the counters and the tokens. (The bought
-    // pack's own row carries the pack's name instead.)
+    // Every row of the opening carries its log.
     let log = ledger
         .inventory
         .iter()
@@ -276,9 +272,8 @@ async fn r1305001_r2728000_the_cycle_pays_rare_epic_legendary_rare_epic_pack_twi
     for _ in 0..laps {
         buy(&app, &token).await;
     }
-    // Each opening spends every slot, adding at least a point and less than any step's size (R1953000), so
-    // prefilling to one point short of the step's own size pays exactly that step (R2728000), and the bar
-    // rests on the next step's size.
+    // An opening adds under any step's size (R1953000), so one point short pays exactly that step
+    // (R2728000).
     for at in 0..laps {
         let step = COSMETIC_TOKEN_CYCLE[at % COSMETIC_TOKEN_CYCLE.len()];
         let next = COSMETIC_TOKEN_CYCLE[(at + 1) % COSMETIC_TOKEN_CYCLE.len()];
@@ -389,8 +384,7 @@ async fn r1305003_a_rare_token_buys_common_and_rare_but_refuses_epic() {
     .await
     .expect("a Rare token buys a Rare cosmetic");
 
-    // An Epic cosmetic, a version (Epic whatever its card's rarity, R2725000) among them, and a Legendary
-    // or Mythic one are above a Rare token's tier: refused, and the token kept.
+    // Epic (a version included, R2725000), Legendary and Mythic are above a Rare token: refused.
     grant_item(&app, InventoryItem::CosmeticToken, "Rare", 1).await;
     let before = everything(&app).await;
     for cosmetic_id in
@@ -417,7 +411,7 @@ async fn r1305003_an_epic_token_buys_common_rare_and_epic_but_not_legendary() {
     own(&app, &cards[..2]).await;
     let registry = registry(&cards);
 
-    // Common, Rare and Epic per-card cosmetics, a version on the card it is offered, and an account cosmetic.
+    // Per-card cosmetics, an offered version, and an account cosmetic.
     grant_item(&app, InventoryItem::CosmeticToken, "Epic", 5).await;
     for (cosmetic_id, card_id) in [
         ("foil-fixture-common", Some(cards[0].as_str())),
@@ -446,7 +440,7 @@ async fn r1305003_an_epic_token_buys_common_rare_and_epic_but_not_legendary() {
         .await;
         assert_eq!(refused.unwrap_err().status(), 409, "{cosmetic_id}");
     }
-    // A version on a card it is not offered is a 400 (R2725001), and an account cosmetic takes no card.
+    // An unoffered version is a 400 (R2725001); an account cosmetic takes no card.
     for (cosmetic_id, card_id, status) in [
         ("version-fixture", Some(cards[1].as_str()), 400),
         ("table-fixture-rare", Some(cards[0].as_str()), 409),
@@ -554,8 +548,7 @@ async fn r1833000_a_rare_token_buys_foil_sunburst_not_table_marble_and_no_token_
     assert!(owned(&ledger(&app).await, Some(&cards[0]), "foil-sunburst"));
     assert_eq!(held(&app, InventoryItem::CosmeticToken, "Rare").await, 1);
 
-    // Its Epic playmat is above a Rare token's tier, and its Mythic foil above every token's (R1305003,
-    // R2728000): refused, and every token kept.
+    // An Epic playmat and a Mythic foil are refused (R1305003, R2728000).
     let before = everything(&app).await;
     let (status, answer) = redeem(json!({ "token": "Rare", "cosmeticId": "table-marble" })).await;
     assert_eq!(status, 409, "{answer}");
@@ -564,7 +557,7 @@ async fn r1833000_a_rare_token_buys_foil_sunburst_not_table_marble_and_no_token_
             redeem(json!({ "token": token, "cosmeticId": "foil-void-shimmer", "cardId": cards[0] })).await;
         assert_eq!(status, 409, "{token}: {answer}");
     }
-    // A Legendary token is one the account holds none of here (R2728000); a Mythic token is no token.
+    // No Legendary token held here (R2728000); a Mythic token is no token.
     let (status, answer) =
         redeem(json!({ "token": "Legendary", "cosmeticId": "foil-void-shimmer", "cardId": cards[0] })).await;
     assert_eq!(status, 409, "{answer}");
@@ -640,8 +633,7 @@ async fn r1305004_get_tokens_reads_bars_cycle_and_tokens() {
 async fn r2728000_get_tokens_answers_the_current_step_s_size_and_legendary_tokens() {
     let (app, token) = setup().await;
     set_counter(&app, Counter::CosmeticTokenBar, 40).await;
-    // The cosmetic bar's size is the step it stands at, counted from the stored position, laps included:
-    // Legendary at 2, the pack at 5, Rare at 6, Legendary again at 8.
+    // The cosmetic bar's size is its current step's, laps included.
     for (cycle, next_step, size) in [
         (2, "legendary", COSMETIC_TOKEN_BAR_SIZE_LEGENDARY),
         (5, "cosmeticPack", COSMETIC_TOKEN_BAR_SIZE_PACK),
@@ -698,8 +690,7 @@ async fn r2728000_a_legendary_token_buys_up_to_a_legendary_chase() {
         assert_eq!(held(&app, InventoryItem::CosmeticToken, "Legendary").await, left, "{cosmetic_id}");
     }
 
-    // Through the route over the shipped registry: a Legendary chase playmat on the account, and the
-    // Legendary chase Full art version on an owned card it is offered (R2725000).
+    // A Legendary chase playmat and Full art version, through the route (R2725000).
     grant_item(&app, InventoryItem::CosmeticToken, "Legendary", 2).await;
     for (left, body) in [
         (1, json!({ "token": "Legendary", "cosmeticId": "table-obsidian-slab" })),
@@ -763,8 +754,7 @@ async fn r2728000_a_legendary_token_refuses_a_mythic_an_owned_one_and_an_unowned
     .await
     .expect("the first buy");
 
-    // A Mythic, the Legendary already owned on that card, and a per-card one on a card the account does
-    // not own: each 409, spending nothing.
+    // A Mythic, an owned Legendary, and an unowned card's: each 409.
     let before = everything(&app).await;
     for (cosmetic_id, card_id) in [
         ("foil-fixture-mythic", Some(cards[0].as_str())),
@@ -805,7 +795,7 @@ async fn the_routes_refuse_a_signed_out_caller() {
     }
     assert_eq!(everything(&app).await, before);
 
-    // A pending account is refused too (§9.4): all three are active routes.
+    // A pending account is refused too (§9.4).
     fake(&app).lock().await.seed_profile(json!({ "id": "p2", "userId": "u2", "status": "pending" }));
     let pending = add_user(&app, "u2", "p2@example.test", true);
     for (method, path) in ROUTES {
@@ -844,7 +834,7 @@ async fn r2124000_the_same_key_twice_redeems_one_card_token() {
     assert_eq!(first_status, 200, "{first}");
     assert_eq!(first["tokens"]["card"], json!(1), "the answer is the tokens after the spend");
     let after_first = everything(&app).await;
-    // The card is owned now, so without its key the retry would be 409 "already owned".
+    // Without its key the retry would be 409 "already owned".
     let (again_status, _, again) = redeem().await;
     assert_eq!(again_status, 200, "{again}");
     assert_eq!(again, first);
@@ -911,8 +901,7 @@ async fn until_claims(app: &App, profile_id: &str, claims: usize) {
     panic!("{profile_id} has {} spends, not {claims}", app.spends.claims(profile_id));
 }
 
-/// `count` spends of `profile_id`'s own, running or waiting their turn, each held until the sender this
-/// answers is dropped.
+/// `count` spends of `profile_id`'s, held until the returned sender drops.
 async fn hold_turns(app: &Arc<App>, profile_id: &'static str, count: usize) -> watch::Sender<()> {
     let (release, held) = watch::channel(());
     for _ in 0..count {
@@ -965,8 +954,7 @@ async fn r2378000_a_redemption_sent_past_the_waiting_ones_is_refused_at_once_and
 #[tokio::test]
 async fn r2655000_r2725001_a_token_refuses_an_unoffered_card_and_a_retired_full_art() {
     let (app, token) = setup().await;
-    // League of Losers, a Legendary Spell, is offered the versions and augments; Speciesist, a Common Unit,
-    // is not.
+    // League of Losers is offered the versions and augments; Speciesist is not.
     let card = "classicplus-019".to_string();
     let bare = "core-002".to_string();
     own(&app, &[card.clone(), bare.clone()]).await;
@@ -983,8 +971,7 @@ async fn r2655000_r2725001_a_token_refuses_an_unoffered_card_and_a_retired_full_
     };
     let before = everything(&app).await;
 
-    // R2725000: League of Losers' four full arts are retired, and (R3015000) the two augments: no token of
-    // any tier buys one, a 400.
+    // R2725000: the retired full arts, and (R3015000) augments, are a 400.
     for cosmetic in [
         "full-art-league-of-losers",
         "full-art-league-of-losers-animated",
@@ -1003,7 +990,7 @@ async fn r2655000_r2725001_a_token_refuses_an_unoffered_card_and_a_retired_full_
             );
         }
     }
-    // R2725001: Full art's levels on a card they are not offered: a 400, whatever the token.
+    // R2725001: Full art on an unoffered card: a 400.
     for (cosmetic, token) in [
         (VERSION_FULL_ART_ID, "Legendary"),
         (VERSION_FULL_ART_ANIMATED_ID, "Legendary"),
@@ -1017,8 +1004,7 @@ async fn r2655000_r2725001_a_token_refuses_an_unoffered_card_and_a_retired_full_
             "{cosmetic}: {answer}"
         );
     }
-    // On the card they are offered, the Full art version is a Legendary chase, which no Rare or Epic token
-    // buys (R1305003, R2728000), and the Default variant's animated level an Epic: 409.
+    // Offered, Full art is a Legendary chase above Rare and Epic (R1305003, R2728000): 409.
     for (cosmetic, token) in
         [(VERSION_FULL_ART_ID, "Rare"), (VERSION_FULL_ART_ID, "Epic"), (VERSION_ANIMATED_ID, "Rare")]
     {
@@ -1039,8 +1025,7 @@ async fn r3335002_no_token_buys_a_fleet_reward() {
     grant_item(&app, InventoryItem::CosmeticToken, "Epic", 1).await;
     grant_item(&app, InventoryItem::CosmeticToken, "Legendary", 1).await;
     let before = everything(&app).await;
-    // Fleet rewards an Epic or a Legendary token would reach by tier (a livery, the Stinkyscape card back
-    // and table, a Legendary trail), the capstone and the Jlorious Starship: each a 400 that spends nothing.
+    // Fleet rewards, the capstone and the Jlorious Starship: each a 400.
     for cosmetic in [
         "starship-livery-hazard",
         "card-back-stinkyscape",
@@ -1086,8 +1071,7 @@ async fn r2715000_r2725002_an_epic_token_buys_the_default_animated_level_unless_
         }
     };
 
-    // R3015000: the Animated augment is retired, a 400; the Default variant's animated level in its place
-    // is an Epic, above a Rare token's tier: refused, and every token kept.
+    // R3015000: the retired Animated augment is a 400; its Epic replacement is above a Rare token.
     let before = everything(&app).await;
     let (status, answer) =
         redeem(json!({ "token": "Epic", "cosmeticId": AUGMENT_ANIMATED_ID, "cardId": card })).await;
@@ -1101,8 +1085,7 @@ async fn r2715000_r2725002_an_epic_token_buys_the_default_animated_level_unless_
     assert_eq!(status, 409, "{answer}");
     assert_eq!(everything(&app).await, before);
 
-    // It is no chase and the next level of its ladder, so an Epic token buys it, on an owned card it is
-    // offered.
+    // An Epic token buys it on an owned card.
     let (status, answer) =
         redeem(json!({ "token": "Epic", "cosmeticId": VERSION_ANIMATED_ID, "cardId": card })).await;
     assert_eq!(status, 200, "{answer}");
@@ -1114,7 +1097,7 @@ async fn r2715000_r2725002_an_epic_token_buys_the_default_animated_level_unless_
     assert_eq!(held(&app, InventoryItem::CosmeticToken, "Epic").await, 1);
     assert_eq!(held(&app, InventoryItem::CosmeticToken, "Rare").await, 1);
 
-    // R2725002, R3015006: The Mother Pancake's retired Animated art owns that level there, so it is already owned.
+    // R2725002, R3015006: the retired Animated art already owns that level.
     own_cosmetic(&app, &other, "animated-the-mother-pancake").await;
     let before = everything(&app).await;
     let (status, answer) =
@@ -1126,7 +1109,7 @@ async fn r2715000_r2725002_an_epic_token_buys_the_default_animated_level_unless_
 #[tokio::test]
 async fn r2940000_a_token_refuses_a_version_not_offered() {
     let (app, token) = setup().await;
-    // Transmogulate, a Legendary Spell, is offered all three versions; Speciesist, a Common Unit, none.
+    // Transmogulate is offered all three versions; Speciesist none.
     let card = "core-083".to_string();
     let bare = "core-002".to_string();
     own(&app, &[card.clone(), bare.clone()]).await;
@@ -1151,7 +1134,7 @@ async fn r2940000_a_token_refuses_a_version_not_offered() {
             "{cosmetic}: {answer}"
         );
     }
-    // R3015004: Alt full art is Alt art's second level, so before Alt art it is a 400 too, spending nothing.
+    // R3015004: Alt full art before Alt art is a 400.
     let (status, answer) =
         redeem(json!({ "token": "Legendary", "cosmeticId": VERSION_ALT_FULL_ART_ID, "cardId": card })).await;
     assert_eq!(
@@ -1160,8 +1143,7 @@ async fn r2940000_a_token_refuses_a_version_not_offered() {
         "{answer}"
     );
     assert_eq!(everything(&app).await, before);
-    // On the card it is offered, a Rare token buys the Sketch and Alt art, and a Legendary token then Alt full art, a
-    // Legendary chase (R2728000).
+    // A Rare token buys the Sketch and Alt art; a Legendary token Alt full art (R2728000).
     for (cosmetic, tier) in
         [(VERSION_SKETCH_ID, "Rare"), (VERSION_ALT_ART_ID, "Rare"), (VERSION_ALT_FULL_ART_ID, "Legendary")]
     {
@@ -1183,8 +1165,7 @@ async fn r2940000_a_token_refuses_a_version_not_offered() {
 #[tokio::test]
 async fn r2942000_an_epic_token_refuses_a_version_not_offered() {
     let (app, token) = setup().await;
-    // Scratch Pad, a Mythic Spell, is offered all three versions (R3343000: a Legendary's Default draws
-    // Extended art, offered it nowhere); Speciesist, a Common Unit, none.
+    // Scratch Pad is offered all three versions (R3343000); Speciesist none.
     let card = "meditativeplus-026".to_string();
     let bare = "core-002".to_string();
     own(&app, &[card.clone(), bare.clone()]).await;
@@ -1229,7 +1210,7 @@ async fn r2942000_an_epic_token_refuses_a_version_not_offered() {
 #[tokio::test]
 async fn r2943000_a_legendary_token_refuses_a_version_not_offered() {
     let (app, token) = setup().await;
-    // BOOM! Big Max, a Legendary Unit, is offered both versions; Speciesist, a Common Unit, neither.
+    // BOOM! Big Max is offered both versions; Speciesist neither.
     let card = "classic-080".to_string();
     let bare = "core-002".to_string();
     own(&app, &[card.clone(), bare.clone()]).await;
@@ -1274,7 +1255,7 @@ async fn r2943000_a_legendary_token_refuses_a_version_not_offered() {
 #[tokio::test]
 async fn r2944000_no_token_buys_a_mythic_version_and_none_where_not_offered() {
     let (app, token) = setup().await;
-    // Ceaseless Void, a Mythic Unit, is offered both versions; Speciesist, a Common Unit, neither.
+    // Ceaseless Void is offered both versions; Speciesist neither.
     let card = "core-100".to_string();
     let bare = "core-002".to_string();
     own(&app, &[card.clone(), bare.clone()]).await;
@@ -1316,8 +1297,7 @@ async fn r2944000_no_token_buys_a_mythic_version_and_none_where_not_offered() {
 #[tokio::test]
 async fn r3017000_a_token_buys_a_part_six_level_only_where_offered() {
     let (app, token) = setup().await;
-    // Scratch Pad, a Mythic Spell, is offered Night, Stained-glass window and Tarot card; Speciesist, a Common Unit,
-    // their partners alone (R3017001).
+    // Scratch Pad is offered all three; Speciesist their partners alone (R3017001).
     let card = "meditativeplus-026".to_string();
     let bare = "core-002".to_string();
     own(&app, &[card.clone(), bare.clone()]).await;
@@ -1367,7 +1347,7 @@ async fn r3017000_a_token_buys_a_part_six_level_only_where_offered() {
 #[tokio::test]
 async fn r3015004_a_token_buys_only_the_next_level() {
     let (app, token) = setup().await;
-    // Transmogulate, a Legendary Spell, is offered the Sketch's ladder: Rare, Epic, Legendary, Mythic.
+    // Transmogulate is offered the Sketch's ladder.
     let card = "core-083".to_string();
     own(&app, std::slice::from_ref(&card)).await;
     grant_item(&app, InventoryItem::CosmeticToken, "Rare", 1).await;
@@ -1408,8 +1388,7 @@ async fn r3015004_a_token_buys_only_the_next_level() {
 #[tokio::test]
 async fn r3343000_a_token_refuses_a_default_look_and_buys_the_level_above_it_with_nothing_owned() {
     let (app, token) = setup().await;
-    // R3343000: Silly Silas, a Legendary Unit, is offered Extended art's ladder, but its Default draws the
-    // first level: offered it nowhere, and owned there by every account, so its animated level is the next.
+    // R3343000: Silly Silas's Default draws Extended art's first level, owned by all, so animated is next.
     let card = "core-052".to_string();
     let animated = "version-extended-art-animated";
     own(&app, std::slice::from_ref(&card)).await;
@@ -1433,8 +1412,7 @@ async fn r3343000_a_token_refuses_a_default_look_and_buys_the_level_above_it_wit
     );
     assert_eq!(everything(&app).await, before);
     assert!(ledger(&app).await.cosmetics.is_empty());
-    // With nothing owned on the card, a Legendary token buys the level above it, a Legendary chase (R2728000), and
-    // writes that row alone: no row of the default look.
+    // A Legendary token buys the Legendary chase level (R2728000), writing that row alone.
     let (status, answer) = redeem("Legendary", animated).await;
     assert_eq!(status, 200, "{answer}");
     let rows: Vec<(Option<String>, String)> = ledger(&app)

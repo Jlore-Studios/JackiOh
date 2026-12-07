@@ -130,8 +130,8 @@ impl Logs {
 }
 
 fn seats() -> (MatchSeat, MatchSeat) {
-    // Hand slot 0 is `test-lethal` (one hero dies) and slot 1 `test-mutual-lethal` (both do), so the two
-    // §2.5 endings that differ only in how many heroes the state check finds dead come from one fixture.
+    // Slot 0 is `test-lethal` (one hero dies), slot 1 `test-mutual-lethal` (both), so both §2.5 endings come
+    // from one fixture.
     (
         seat_of(json!(A), "p1", json!(fake_deck(&["test-lethal", "test-mutual-lethal"]))),
         seat_of(json!(B), "p2", json!(fake_deck(&[]))),
@@ -191,8 +191,8 @@ fn rating_move(rating_a: f64, rating_b: f64, score_a: f64) -> (f64, f64) {
     (next.a.rating, next.b.rating)
 }
 
-/// The last two player-turns before the cap end the match in a draw (§2.5). The cap is reached here from
-/// the turn before it (`play_from`), since that many real turns would end in fatigue first.
+/// The last two player-turns before the cap end in a draw (§2.5). Play starts the turn before (`play_from`),
+/// as real turns would hit fatigue first.
 fn to_the_turn_cap() -> Vec<Value> {
     (0..2)
         .map(|i| {

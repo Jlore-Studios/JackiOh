@@ -295,8 +295,7 @@ mod saved_decks_9_4_r250_r256 {
     #[tokio::test(start_paused = true)]
     async fn r250_saves_a_draft_an_incomplete_deck_and_an_unowned_card_are_both_kept() {
         let ctx = setup().await;
-        // Nothing is granted to this profile, and one card is far short of a legal deck: the save
-        // judges neither (L2, L5 are the queue's), only D1–D4.
+        // The save judges only D1–D4 (L2, L5 are the queue's).
         let (status, _) =
             ctx.put_deck(deck_body(json!({ "cards": cards(1, 0) })), &uuid(1), &ctx.token).await;
         assert_eq!(status, 200);
@@ -356,8 +355,7 @@ mod saved_decks_9_4_r250_r256 {
     #[tokio::test(start_paused = true)]
     async fn refuses_a_stale_catalog_version_with_409_update_required_before_judging_the_cards() {
         let ctx = setup().await;
-        // A card the stale client knows and this catalog does not: the useful answer is the update,
-        // not D3's "not a card a deck can hold".
+        // A card only the stale client knows: the answer is the update, not D3's.
         let (status, body) = ctx
             .put_deck(
                 deck_body(json!({ "catalogVersion": "stale-0", "cards": ["core-from-the-future"] })),
@@ -562,8 +560,7 @@ mod the_deck_s_portrait_r641_d5 {
     #[tokio::test(start_paused = true)]
     async fn d5_refuses_an_id_outside_the_roster_with_the_shared_module_s_own_issue_and_writes_nothing() {
         let ctx = setup().await;
-        // PREMISE: the expected issue is the validator's own verdict for the same input — computed
-        // here against the same `is_portrait_id` the route passes, never a sentence typed out.
+        // PREMISE: the expected issue is the validator's own verdict, not a typed sentence.
         let deckable = |card_id: &str| is_deckable(card_id);
         let portrait = |value: &str| is_portrait_id(&Value::from(value));
         let expected = to_json(&check_deck_draft(&DeckDraftInput {
@@ -733,9 +730,7 @@ mod the_deck_s_cosmetics_r1297000 {
         assert!(ctx.decks_table().await.is_empty());
     }
 
-    /// R1834001: a slot's pick is also one the account owns, since a match shows it to the other seat:
-    /// a default or a starter needs no ledger row, a non-starter the account lacks is refused (R1833000's
-    /// module below, through the same `check_pick`).
+    /// R1834001: a slot's pick is one the account owns, as a match shows it (R1833000's `check_pick`).
     #[tokio::test(start_paused = true)]
     async fn r1834001_a_full_art_in_a_deck_slot_is_refused_and_a_starter_needs_no_ledger_row() {
         let ctx = setup().await;
@@ -774,8 +769,7 @@ mod the_deck_s_cosmetics_r1297000 {
     }
 }
 
-/// R1833000: a saved deck's playmat, backdrop and card back are ones its account owns: a default, a
-/// starter, or one it holds a cosmetics ledger row for, on no card. #1833's are none of them starters.
+/// R1833000: a saved deck's playmat, backdrop and card back are a default, a starter, or owned.
 mod r1833000_a_deck_s_slots_are_ones_the_account_owns {
     use super::*;
 
@@ -1669,8 +1663,7 @@ mod r3212001_a_sync_runs_each_item_as_its_own_route_would {
         let (status, _, _) = call(&ctx.app, "POST", "/api/decks/sync", None, json!({})).await;
         assert_eq!(status, 401);
 
-        // A fault of the server's fails the whole request; a deck saved before it stays saved, and
-        // the retry saves it again as the same deck.
+        // A server fault fails the request; earlier saves stay, and the retry saves the same deck.
         fake_lock(&ctx.app).await.on_call = Some(Arc::new(|method: &str| -> Result<(), StoreError> {
             if method == "trios.upsert" {
                 return Err(StoreError::Other("injected fault".to_string()));
@@ -1789,8 +1782,7 @@ mod read_mode_choice_r257 {
 }
 
 mod freeze_choice_r253_what_a_ticket_or_a_room_keeps {
-    //! The freeze calls the shared validator itself (SURFACE §11.3): a legal deck freezes, and an
-    //! illegal one is refused in the validator's own words, naming the deck by its saved name.
+    //! The freeze calls the shared validator (SURFACE §11.3), refusing in its words by deck name.
 
     use super::*;
 
@@ -2103,8 +2095,7 @@ mod freeze_choice_r253_what_a_ticket_or_a_room_keeps {
             json!({ "mode": "bo1", "deck": { "name": "Aggro", "cards": deck, "portrait": null } })
         );
 
-        // One deck, by its own name: a short one is refused by L2 in a sentence naming "Short", and
-        // never by L1, which only a trio answers to.
+        // A short deck is refused by L2 naming "Short", never L1 (trios only).
         let short = cards(3, 0);
         save(&ctx.app, saved_deck(&uuid(2), "Short", &short, PROFILE, 0)).await;
         let refused =
@@ -2262,8 +2253,7 @@ mod freeze_choice_r253_what_a_ticket_or_a_room_keeps {
             "updatedAt": 0,
         }));
         q!(ctx.app, trios_upsert(&trio, MAX_SAVED_TRIOS as i64));
-        // A frozen trio with a hole in it is never the answer: the one filled deck goes to the
-        // validator alone, and L1 refuses a trio of one.
+        // A trio of one filled deck is refused by L1.
         let refused =
             freeze(&ctx.app, PROFILE, json!({ "mode": "bo3", "trioId": uuid(9) })).await.expect_err("gappy");
         assert!(matches!(refused.code, ApiErrorCode::LoadoutInvalid));

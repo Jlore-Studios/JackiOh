@@ -1,12 +1,10 @@
 //! The match actor's speed (#3429): matches played at once through the actor on the in-memory store,
 //! both seats on the random policy (§10.7), on `SERVER_PERF_WORKER_THREADS` workers.
 //!
-//! The latency is `submit`'s round trip: the actor answers an action only after carrying out every
-//! output of the change, both seats' views among them (`jackioh_shared::host::duel`'s
-//! `after_change`), so the answer marks the broadcast. The daily test holds its median to
-//! `SERVER_PERF_BROADCAST_MS_BUDGET` and matches finished per second to
-//! `SERVER_PERF_MATCHES_PER_SECOND_FLOOR`; the smoke test plays `SERVER_PERF_SMOKE_MATCHES` per pull
-//! request with no budget, so the harness keeps working.
+//! Latency is `submit`'s round trip: the actor answers only after every output of the change, both views
+//! included (`jackioh_shared::host::duel`'s `after_change`), so the answer marks the broadcast. The daily
+//! test holds the median to `SERVER_PERF_BROADCAST_MS_BUDGET` and throughput to
+//! `SERVER_PERF_MATCHES_PER_SECOND_FLOOR`; the smoke test plays `SERVER_PERF_SMOKE_MATCHES` with no budget.
 
 use std::fmt::Write as _;
 use std::io::Write as _;

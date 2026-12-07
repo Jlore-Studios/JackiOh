@@ -1,8 +1,6 @@
-//! News (SPEC §14.13): `GET /api/news` lists the live entries newest first, each marked claimed or not,
-//! and `POST /api/news/:newsId/claim` pays one entry's reward once, as `news` ledger rows
-//! (R2875000–R2875003); `POST /api/news/claim-all` claims every unclaimed one in one spend (R3191000).
-//! Each test posts its own entries, timed from the server's clock, so none depends on the date
-//! `news.json` was written.
+//! News (SPEC §14.13): `GET /api/news` lists live entries newest first, marked claimed or not; claiming pays
+//! an entry once as `news` ledger rows (R2875000–R2875003); claim-all claims all in one spend (R3191000).
+//! Each test posts its own entries timed from the server's clock.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;

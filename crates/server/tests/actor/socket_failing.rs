@@ -1,8 +1,7 @@
-//! #3826: the four socket upgrades (`/ws/match`, `/ws/watch`, `/ws/social`, `/ws/duos`) each keep a run
-//! of their own in `api::http::RouteHealth`, under the method `WS`. An upgrade whose profile read keeps
-//! failing is refused with `WS_CLOSE.internal` every time; once one path has failed
-//! `ROUTE_FAILING_ALERT_COUNT` times in a row over `ROUTE_FAILING_ALERT_MS`, it raises
-//! `api.route.failing` for itself, whichever the other three do. A socket let in recovers its path.
+//! #3826: each socket upgrade (`/ws/match`, `/ws/watch`, `/ws/social`, `/ws/duos`) keeps its own run in
+//! `api::http::RouteHealth` under `WS`. A failing profile read is refused with `WS_CLOSE.internal`; after
+//! `ROUTE_FAILING_ALERT_COUNT` failures over `ROUTE_FAILING_ALERT_MS` a path raises `api.route.failing` for
+//! itself alone. A socket let in recovers its path.
 
 use serde_json::json;
 

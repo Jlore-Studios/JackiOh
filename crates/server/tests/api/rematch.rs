@@ -609,9 +609,8 @@ mod rematch_offers {
         paired_tickets(&app, &finished, [&a, &b], "bo1").await;
         let minutes = |count: u64| Duration::from_secs(60 * count);
 
-        // Minute 1: A offers and leaves. Minute 9: B offers other stakes, which a shared clock would count
-        // as a fresh offer. Minute 11: B asks A's stakes, past the ten minutes the match's end gave A's
-        // offer.
+        // Minute 1: A offers and leaves. Minute 9: B offers other stakes (fresh under a shared clock). Minute
+        // 11: B asks A's stakes, past A's ten minutes from the match's end.
         tokio::time::advance(minutes(1)).await;
         assert_eq!(offer(&app, &token_a, &finished, STAKE_NORMAL).await.1["matchId"], Value::Null);
         tokio::time::advance(minutes(8)).await;
@@ -1009,9 +1008,8 @@ mod rematch_presence {
         assert_ne!(created["matchId"], Value::Null);
     }
 
-    /// The offers' sweep follows the actor's: an offer past its window stays while the finished match is
-    /// held, and goes with the actor, which the reaper lets go past its window with both sockets open
-    /// (R3694000).
+    /// An offer past its window stays while the finished match is held, and goes with the actor, which the
+    /// reaper lets go past its window even with both sockets open (R3694000).
     #[tokio::test(start_paused = true)]
     async fn an_offer_outlives_its_window_while_the_finished_match_is_held() {
         let app = test_app().await;
