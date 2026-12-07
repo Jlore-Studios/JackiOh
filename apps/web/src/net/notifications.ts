@@ -1,14 +1,12 @@
-// The notification feed's routes (R4039000): the rows the server kept for the signed-in account, newest first,
-// a page at a time, and the mark that they were read. A row is written by the server when something happened
-// to the player (a daily move, a challenge, a friend request, a lobby invite, a shared replay); the client
-// only lists them (`inbox/feed.ts`) and never decides which exist. CLAUDE.md rule 7.
+// The notification feed's routes (R4039000). The server writes the rows; the client only lists them and
+// never decides which exist (rule 7).
 
 import { apiRequest, type RequestOptions } from "./api.ts";
 import { withSession } from "./gate.ts";
 import type { PlayerRef } from "./social.ts";
 import { isRecord } from "../wire/json.ts";
 
-/** What happened, as the server names it (its `notifications_kind_check`). */
+/** As `notifications_kind_check` names it. */
 export type FeedKind =
   | "dailyMove"
   | "dailyEnded"
@@ -31,9 +29,7 @@ const FEED_KINDS: readonly FeedKind[] = [
 ];
 
 /**
- * One row of the feed. `subject` names what it is about: the daily game (`dailyMove`, `dailyEnded`), the
- * daily challenge (`dailyChallenge`, `dailyAnswered`), the friend request (`friendRequest`, `friendAccepted`),
- * the lobby's code (`lobbyInvite`) or the shared replay's match (`replayShared`). `payload` is the kind's own:
+ * `subject`: the game, challenge, request, lobby code or replay's match the kind is about. `payload`:
  * `dailyEnded` `{outcome, reason}`, `dailyAnswered` `{answer, matchId?}`, `dailyChallenge` `{mode, perMoveDays}`,
  * `lobbyInvite` `{format}`, else `{}`.
  */
@@ -49,7 +45,7 @@ export type FeedNotification = {
   read: boolean;
 };
 
-/** `GET /api/notifications`: a page, newest first; `nextBefore` asks for the page before it, null when none is left. */
+/** `GET /api/notifications`, newest first; `nextBefore` null when none is left. */
 export type NotificationsPage = { notifications: FeedNotification[]; nextBefore: number | null; unread: number };
 
 function isFeedKind(value: unknown): value is FeedKind {
@@ -60,7 +56,6 @@ function isActor(value: unknown): value is PlayerRef | null {
   return value === null || (isRecord(value) && typeof value.profileId === "string" && typeof value.username === "string");
 }
 
-/** A row as the server shapes one, as far as the client reads it. */
 export function isFeedNotification(value: unknown): value is FeedNotification {
   if (!isRecord(value)) return false;
   const { id, kind, actor, subject, payload, createdAt, read } = value;
@@ -80,7 +75,7 @@ function feed<T>(path: string, options: Omit<RequestOptions, "token"> = {}): Pro
   return withSession((token) => apiRequest<T>(path, { ...options, token }));
 }
 
-/** The newest page, or the one before `before` (a `nextBefore` as answered); rows the client cannot read are left out. */
+/** Rows the client cannot read are left out. */
 export async function getNotifications(before?: number): Promise<NotificationsPage> {
   const query = before === undefined ? "" : `?${new URLSearchParams({ before: String(before) }).toString()}`;
   const answer = await feed<Partial<NotificationsPage>>(`/api/notifications${query}`);
@@ -91,7 +86,7 @@ export async function getNotifications(before?: number): Promise<NotificationsPa
   };
 }
 
-/** Marks every unread row up to `upTo` (inclusive) read, or all of them; answers how many stay unread. */
+/** Up to `upTo` inclusive, or all; answers how many stay unread. */
 export function markNotificationsRead(upTo?: number): Promise<{ unread: number }> {
   return feed<{ unread: number }>("/api/notifications/read", { method: "POST", body: upTo === undefined ? {} : { upTo } });
 }

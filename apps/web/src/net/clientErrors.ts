@@ -1,16 +1,8 @@
-// #3619: a crash in this browser, told to the owners. An error `RouteErrorBoundary` caught, an uncaught
-// `error` and an `unhandledrejection` each send one small report to `POST /api/client-errors`
-// (`crates/server/src/api/client_errors.rs`), which raises the `client.error` alert.
-//
-// CLAUDE.md rule 7: the report is built from a whitelist of five fields: the trigger, the message, a
-// trimmed stack, the route as a pattern (`routeOf`: no query, no hash, no id) and the catalog version.
-// It carries no hand, board or state, and no address or email; the bearer token rides in the header
-// only, for the server's per-account limit.
-//
-// Left out as noise: a lazy chunk that failed to load (the boundary's reload panel covers it), anything
-// that is not an `Error`, and an error whose stack holds no file of ours (a browser extension's, or an
-// opaque cross-origin one). A page sends at most `CLIENT_ERROR_REPORTS_PER_PAGE`, a repeat once.
-// A report that fails is dropped without a word: it never reports itself.
+// #3619: boundary errors, uncaught errors and rejections go to `POST /api/client-errors` (`client.error`).
+// Rule 7: five whitelisted fields (trigger, message, trimmed stack, route pattern, catalog version); no
+// hand, board, state or address; the token rides in the header only, for the per-account limit.
+// Skipped as noise: chunk-load failures (the reload panel covers them), non-`Error`s, and stacks with no
+// file of ours. A repeat sends once; a failed report is dropped, never reported.
 
 import { CLIENT_ERROR_MESSAGE_MAX_CHARS, CLIENT_ERROR_STACK_MAX_CHARS } from "@jackioh/server-config";
 
@@ -20,13 +12,13 @@ import { messageOf } from "./errors.ts";
 import { currentPath, paths } from "./navigate.ts";
 import { readSession } from "./session.ts";
 
-/** How many reports one page load sends, so a render loop cannot flood the server. */
+/** So a render loop cannot flood the server. */
 export const CLIENT_ERROR_REPORTS_PER_PAGE = 3;
-/** How many lines of the stack go in a report, before the server's character cap. */
+/** Stack lines, before the server's character cap. */
 export const CLIENT_ERROR_STACK_LINES = 10;
 export const CLIENT_ERROR_PATH = "/api/client-errors";
 
-/** The routes whose second segment is an id or a room code, reported as `/<first>/:id`. */
+/** Second segment an id or code, reported as `/<first>/:id`. */
 const ID_ROUTES = ["match", "series", "watch", "duos", "lobby", "daily"];
 
 /** What a browser says when a lazy chunk or its stylesheet will not load (Chrome, Firefox, Safari, Vite). */
@@ -52,7 +44,7 @@ const staticRoutes: ReadonlySet<string> = new Set(
   Object.values(paths).flatMap((value) => (typeof value === "string" ? [value] : [])),
 );
 
-/** The screen's route as a pattern, so an id or a room code never leaves the browser. */
+/** So an id or room code never leaves the browser. */
 export function routeOf(path: string): string {
   if (staticRoutes.has(path)) return path;
   const parts = path.split("/").filter((part) => part.length > 0);
@@ -73,7 +65,7 @@ function loadedCatalogVersion(): string | null {
   }
 }
 
-/** Sends one report for `cause`, or nothing: see the header. It never throws. */
+/** Never throws. */
 export function reportClientError(trigger: ClientErrorTrigger, cause: unknown): void {
   try {
     if (!(cause instanceof Error) || isChunkLoadFailure(cause)) return;
@@ -105,7 +97,6 @@ export function reportClientError(trigger: ClientErrorTrigger, cause: unknown): 
   }
 }
 
-/** Listens for uncaught errors and unhandled rejections, once. */
 export function installClientErrorReports(): void {
   if (installed) return;
   installed = true;

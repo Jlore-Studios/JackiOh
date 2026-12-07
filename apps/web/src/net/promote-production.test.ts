@@ -1,13 +1,7 @@
-// scripts/promote-production.sh, the logic of .github/workflows/promote-production.yml: production
-// follows the super run on `_staging` (#3275), the branch promote-staging.yml moves to main's newest
-// green commit every two hours. When the daily super run on staging passes, the commit it tested
-// merges into production at once (the daily promotion, the owners' call of 2026-11-03). `/promote` on
-// the one production issue goes sooner: it opens a pull request of staging's commit into production,
-// the super run tests it, and it merges once that run passed; `/skip-super` with a reason merges at once
-// (#2750, the owner's calls of 2026-11-02). Each case runs the real
-// script in a fresh clone of a throwaway "origin", with a stand-in for `gh` (below) that keeps issues,
-// pull requests, comments, reactions and CI and super runs in a JSON file and does the merge for real
-// with git, so what production ends up holding is what GitHub would leave it.
+// scripts/promote-production.sh (promote-production.yml): production follows the super run on
+// `_staging` (#3275); a passing daily run merges its commit at once. `/promote` opens a pull request
+// merged once super passes on it; `/skip-super` merges at once (#2750). Each case runs the real script
+// in a throwaway clone, with a `gh` stand-in that keeps state in JSON and merges for real with git.
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -17,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// A case runs the script a few times, and each run is a clone and a dozen short-lived processes.
+// Each run is a clone and a dozen processes.
 vi.setConfig({ testTimeout: 60_000 });
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -209,10 +203,7 @@ const edit = (w: World, change: (state: Gh) => void): void => {
   writeFileSync(stateFile(w), JSON.stringify(state));
 };
 
-/**
- * A commit on main (pushed, and recorded green); `files` are written whole. A green one also moves
- * `_staging` to it, as promote-staging.yml would at its next move, unless `staged` says otherwise.
- */
+/** A commit on main; a green one also moves `_staging` to it unless `staged` says otherwise. */
 function commit(w: World, name: string, files: Record<string, string>, green = true, subject = `change ${name}`, staged = green): string {
   if (Object.keys(w.sha).length > 0) git(w.work, "checkout", "-q", "main");
   for (const [file, text] of Object.entries(files)) {
@@ -234,7 +225,7 @@ function commit(w: World, name: string, files: Record<string, string>, green = t
   return sha;
 }
 
-/** Moves `_staging` to commit `sha` of main, as promote-staging.yml's fast-forward does. */
+/** As promote-staging.yml's fast-forward does. */
 function stage(w: World, sha: string): void {
   git(w.origin, "update-ref", "refs/heads/_staging", sha);
 }
@@ -243,7 +234,7 @@ function stage(w: World, sha: string): void {
 const PATCHES = "crates/cards/patches/patches.json";
 const patches = (...versions: string[]): string => `${JSON.stringify(versions.map((version) => ({ version })), null, 2)}\n`;
 
-/** origin with main and staging at c3 (all green) and production at c1, as after a few days' work. */
+/** main and staging at c3 (all green), production at c1. */
 function world(): World {
   const root = mkdtempSync(join(tmpdir(), "promote-"));
   roots.push(root);
@@ -347,7 +338,7 @@ const stagingRun = (w: World, sha: string, id: number, conclusion = "success"): 
     s.stagingSuper.push({ databaseId: id, headSha: sha, conclusion, url: `https://github.com/acme/game/actions/runs/${id}` });
   });
 
-/** The first run, which opens the production issue, #1; most cases start from there. */
+/** The first run, which opens the production issue, #1. */
 function started(): World {
   const w = world();
   ok(run(w, "workflow_run"));
@@ -540,8 +531,7 @@ describe("the daily promotion", () => {
     );
     expect(daily(issue(w, 1))).toBe("501");
     expect(issue(w, 1).title).toBe("Production: everything on main is live");
-    // Opened with the Actions token, whose pull request starts no workflow, so super does not run on
-    // it again; moved with the bot's.
+    // The Actions token's pull request starts no workflow.
     const calls = (token: string): string[] =>
       gh(w).tokens.filter((c) => c.startsWith(`${token} `)).map((c) => c.slice(token.length + 1));
     expect(calls("actions")).toContain("pr create");
@@ -577,8 +567,7 @@ describe("the daily promotion", () => {
   it("says nothing of a passing run on a commit production already has, even one whose CI has aged out", () => {
     const w = started();
     const said = issue(w, 1).comments.length;
-    // The newest passing run may be days old: its commit's CI runs gone from the list, as 52bd29e11fb2's
-    // were on 2026-11-03, when the first run after the daily promotion said it was not promoted.
+    // The newest passing run may be days old, its commit's CI runs gone from the list.
     edit(w, (s) => {
       s.green = s.green.filter((sha) => sha !== w.sha.c1);
     });
@@ -802,8 +791,7 @@ describe("/skip-super", () => {
   });
 
   it("posts its note as the bot, so the pull request lock-conversations.yml locked still merges", () => {
-    // The real run of 2026-11-05 21:01 on #3240 died at `gh pr comment`: the bot opened the pull
-    // request for `/promote`, lock-conversations.yml locked it, and the Actions token cannot comment there.
+    // #3240: the Actions token cannot comment on a pull request lock-conversations.yml locked.
     const w = promoted();
     edit(w, (s) => {
       const p = s.prs.find((x) => x.number === 2);
@@ -943,7 +931,7 @@ describe("by hand", () => {
 });
 
 describe("the queue in the issue", () => {
-  /** The body's queue table, a row a commit of main. */
+  /** The body's queue table. */
   const rows = (i: Issue): string[] => {
     const start = i.body.indexOf("| Pull request |");
     if (start === -1) return [];
@@ -1097,10 +1085,8 @@ describe("what stops it", () => {
   });
 
   it("moves production with PROMOTE_TOKEN, which may update workflows and start super, and keeps everything else on GH_TOKEN", () => {
-    // GitHub refuses the Actions token a ref update that carries a change to .github/workflows, and a
-    // pull request it opens starts no workflow, so super would never test it: the push, the pull
-    // request, its merge and the branch's deletion go out as the bot. The issue, and every read, stay
-    // on the Actions token, whose writes start no workflow.
+    // GitHub refuses the Actions token a push changing .github/workflows, and its pull request starts
+    // no workflow, so the branch's writes go as the bot; the issue and reads stay on the Actions token.
     const w = started();
     edit(w, (s) => {
       s.tokens = [];
@@ -1120,8 +1106,7 @@ describe("what stops it", () => {
   });
 
   it("waits, with the Actions token, while main has a workflow change that staging does not", () => {
-    // GitHub refuses the workflow token a push whose .github/workflows differ from main's: the real
-    // run of 2026-10-04 20:08 died pushing promote/<the newest green commit> for exactly that.
+    // GitHub refuses the workflow token a push whose .github/workflows differ from main's.
     const w = started();
     const red = commit(w, "c4", { ".github/workflows/new.yml": "on: push\n" }, false);
     const waited = ok(say(w, "/promote").run);
@@ -1282,10 +1267,8 @@ describe("the super run as production's gate", () => {
   });
 });
 
-// super.yml's `report` step, run for real against a stand-in for `gh` that keeps the issues in a
-// JSON file: one red staging is one issue, so one lane of the night bot fixes it (on 2026-11-23 the
-// daily run and a promotion's run went red on the same commit of staging, and two lanes built the
-// same fix, #4649 and #4629).
+// super.yml's `report` step against a `gh` stand-in: one red staging is one issue, so one bot lane
+// fixes it (two lanes once built the same fix, #4649 and #4629).
 describe("super's report: one red staging, one issue", () => {
   const REPORT_GH = String.raw`#!/usr/bin/env node
 const fs = require("fs");
@@ -1421,9 +1404,7 @@ if (pos[0] === "api") {
     expect(STEP).toContain("set -euo pipefail");
   });
 
-  // #5287: the report-only jobs, which leave the run green when they fail (the header), are the jobs
-  // REPORT_ONLY_JOBS names, so a job never holds production without the report calling it gating, nor
-  // the reverse.
+  // #5287: the jobs that leave the run green on failure are exactly REPORT_ONLY_JOBS.
   it("names in REPORT_ONLY_JOBS exactly the jobs that carry continue-on-error", () => {
     const jobs = SUPER.slice(SUPER.indexOf("\njobs:\n"));
     const blocks = jobs.split(/^ {2}(?=[a-z0-9-]+:$)/mu).slice(1);

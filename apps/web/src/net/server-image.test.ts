@@ -1,8 +1,5 @@
-// scripts/server-image.sh, the server image the two deploy jobs (deploy-staging.yml, promote-production.yml)
-// reuse instead of building: its tag named by its inputs, the three ways it gets an image, the rewrite of
-// wrangler.jsonc, and what `prune` deletes. Each case runs the script in a repository of its own (a small
-// Dockerfile, its inputs and the real wrangler.jsonc), with stand-ins for `pnpm` (wrangler), `docker`, `gh`
-// and `curl` on PATH that record each call and answer from files, so neither Docker nor Cloudflare is needed.
+// scripts/server-image.sh, the image both deploys reuse: its input-named tag, how it gets an image, the
+// wrangler.jsonc rewrite and `prune`. Stand-ins for wrangler, docker, gh and curl record each call.
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -19,8 +16,7 @@ const ROOT = join(HERE, "../../../..");
 const SCRIPT = join(ROOT, "scripts/server-image.sh");
 const TAG = /^[0-9]{14}-[0-9a-f]{12}$/u;
 
-// A Dockerfile shaped as crates/server/Dockerfile: a `COPY` of several sources, one of a directory, and one
-// `--from` a stage, which copies nothing from the context.
+// Shaped as crates/server/Dockerfile; the `--from` copy takes nothing from the context.
 const DOCKERFILE = `FROM rust AS build
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
@@ -89,9 +85,8 @@ beforeAll(() => {
 afterAll(() => rmSync(bin, { recursive: true, force: true }));
 
 interface World {
-  /** The repository the script runs in, its HEAD the inputs it hashes. */
+  /** Its HEAD holds the hashed inputs. */
   repo: string;
-  /** The stand-ins' answers and their record of calls. */
   fake: string;
   images?: { name: string; tags: string[] }[];
   apps?: { image: string }[];
@@ -170,7 +165,7 @@ function containers(w: World): { production: Container; staging: Container } {
   return { production: c.containers[0] as Container, staging: c.env.staging.containers[0] as Container };
 }
 
-/** The hash the tag ends in: each input's object at HEAD, one a line, in the order above. */
+/** Each input's object at HEAD, one a line. */
 function inputsHash(w: World): string {
   const objects = INPUTS.map((p) => `${git(w, "rev-parse", `HEAD:${p}`)}\n`).join("");
   return createHash("sha256").update(objects).digest("hex").slice(0, 12);
@@ -287,8 +282,7 @@ describe("scripts/server-image.sh prune", () => {
       { name: "jackioh-staging-server", tags: ["05a67597", "082c1cff"] },
     ];
     w.digests = Object.fromEntries(mine.map((t, i) => [`jackioh-server:${t}`, `sha256:d${10 + i}`]));
-    // 12 shares the deployed 15's digest. One site runs a0816719 by its digest, as wrangler's own push
-    // left it; the other runs 10 by its tag, as `use` leaves it, older than every tag kept.
+    // 12 shares 15's digest; one site runs by digest, the other runs 10 by tag.
     w.digests["jackioh-server:20261103000012-aaaaaaaaaa12"] = "sha256:d15";
     w.digests["jackioh-server:a0816719"] = "sha256:aaaa1";
     w.digests["jackioh-staging-server:05a67597"] = "sha256:cccc3";
