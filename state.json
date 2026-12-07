@@ -33473,6 +33473,9 @@
       "2026-12-07T05:05:16Z,claude-3,stream,call,47737638324,98,2026-12-07T06:50:00Z,,,allowed_warning,,,",
       "2026-12-07T05:06:16Z,claude-3,stream,call,47737638324,99,2026-12-07T06:50:00Z,,,allowed_warning,,,",
       "2026-12-07T05:10:12Z,claude-3,refusal,call,47737638324,100,2026-12-07T06:50:00Z,,,rejected,,,2026-12-07T06:50:00Z"
+    ],
+    "runs": [
+      "2026-12-07T05:10:13Z,47737638324,claude-3,opus,build,5728,hard,interrupted,refusal,141.3,438,139604,49703284,40.8151,11,100,,,428.9,claude-3,fresh,,1"
     ]
   },
   "version": 1
