@@ -6574,7 +6574,7 @@ stinkyscape-111: # Shockwave447
     death:
       - Any questions?
       - Office hours, cancelled.
-    hurt: Hm, an outlier.
+    hurt: Huh, an outlier.
     hit: Lesson concluded.
   zh:
     name: Shockwave447
@@ -8870,7 +8870,7 @@ stinkyscapeplus-056: # Impact Reactor
       - Brace for impact. Everyone, brace!
       - Ladies and gentlemen, ignition!
       - Power levels rising!
-      - Here it comes, folks!
+      - Core going critical!
   zh:
     name: 冲击反应堆
     base: "巨型\n战吼：过载({mana})。\n休眠{dormant}个回合。\n苏醒时：获得无限法力值。"

@@ -100,7 +100,7 @@ const KOKORO_PACK = /^[ab][fm]_[a-z]+$/;
  * R5526000: the words with no vowel a Kokoro line may say as letters or as misaki reads them; any other
  * needs a spoken form in scripts/kokoro-spoken.json5, or misaki spells it out ("Bzzt" as "B, Z, Z, T").
  */
-const READ_AS_WRITTEN: ReadonlySet<string> = new Set(["cn", "ctrl", "gg", "jc", "mmm", "mr", "t", "x", "z"]);
+const READ_AS_WRITTEN: ReadonlySet<string> = new Set(["c", "cn", "ctrl", "gg", "jc", "mmm", "mr", "s", "t", "v", "x", "z"]);
 const SPOKEN_PATH = resolve(here, "../../scripts/kokoro-spoken.json5");
 
 /** B34's charset, verbatim. */
@@ -707,10 +707,13 @@ describe("every voice line is short, plain flavour (B34)", () => {
     const words = (text: string): string => text.toLowerCase().replace(/[^a-z' ]+/g, " ").trim().split(/\s+/).join(" ");
     expect(words("Oops - Surf's up!")).toBe(words("oops, surf's UP"));
     const lines = allLines().filter((line): line is Line & { text: string } => typeof line.text === "string");
-    const spoken = lines.map(({ key, text }) => ({ key, said: words(text) }));
+    // Each line's words once, as #5192's test reads them (#5728: comparing every added line with every line took
+    // this test to 4.7 s, a busy runner past vitest's five seconds, which fails Stryker's first test run).
+    const keysByWords = new Map<string, string[]>();
+    for (const { key, text } of lines) keysByWords.set(words(text), [...(keysByWords.get(words(text)) ?? []), key]);
     const added = lines.filter(({ defId, line }) => baselineSets.has(setOf(defId)) && !(baseline[defId] ?? []).includes(line));
     const repeats = added.flatMap(({ key, text }) =>
-      spoken.filter((other) => other.key !== key && other.said === words(text)).map((other) => `${key} repeats ${other.key}: ${JSON.stringify(text)}`),
+      (keysByWords.get(words(text)) ?? []).filter((other) => other !== key).map((other) => `${key} repeats ${other}: ${JSON.stringify(text)}`),
     );
     expect(repeats, "lines added since census-baseline.json that repeat another line").toEqual([]);
   });
