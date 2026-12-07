@@ -671,6 +671,43 @@ describe("#1308 the pack-opening scene", () => {
     expect(playSpy, "no cue under reduced motion").not.toHaveBeenCalled();
   });
 
+  it("R5627000 a pack skipped sealed to the haul is never torn: no tear grains, no buzz, no rays", () => {
+    const vibrate = vi.fn(() => true);
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrate });
+    try {
+      // The best pull of the skipped pack is Legendary or Mythic: the rays the tear would have fanned.
+      for (const rarity of ["Legendary", "Mythic"] as const) {
+        // Next pack remounts the scene, so a sealed pack Skip to haul is pressed on starts with `skipped` false.
+        const shown = singleRarity(rarity);
+        const batch = [singleRarity("Common"), shown, singleRarity("Rare")];
+        const given = props({ batch, left: 1 });
+        const { rerender } = render(<PackScene {...given} />);
+        playSpy.mockClear();
+        engine.playSfx.mockClear();
+        vibrate.mockClear();
+
+        fireEvent.click(screen.getByTestId(T.skipHaul));
+        expect(given.onTear, `${rarity} takes the queued opening`).toHaveBeenCalledTimes(1);
+        // The panel's `tear` hands the queued opening over at once.
+        rerender(<PackScene {...given} opened={shown} />);
+        advance(PACK_TEAR_MS * 2);
+
+        expect(screen.getByTestId(T.haul), `${rarity} lands on the haul`).toBeInTheDocument();
+        expect(screen.queryByTestId(T.slots), `${rarity} shows no slots`).toBeNull();
+        expect(
+          engine.playSfx.mock.calls.filter(([id]) => id === "tapParchment"),
+          `${rarity} plays no tear grain`,
+        ).toEqual([]);
+        expect(vibrate, `${rarity} buzzes no tear commit`).not.toHaveBeenCalledWith([...HAPTIC_PATTERNS.packTearCommit]);
+        expect(playedRays(), `${rarity} plays no rays`).toEqual([]);
+        cleanup();
+      }
+    } finally {
+      Reflect.deleteProperty(navigator, "vibrate");
+      resetSharedHapticsForTests();
+    }
+  });
+
   /** A hold's slot turns after its rarity's hold; any other turns on a click. */
   function flipSlot(opened: OpenedPackResponse, index: number): void {
     const back = screen.getByTestId(T.flip(index));

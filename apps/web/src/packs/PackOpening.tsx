@@ -342,8 +342,9 @@ export function PackScene({
 
   // An answer supplied to a fresh scene still gets the accessible canned tear; an in-flight tracked
   // tear keeps its own progress and merely uses the answer once it has completed.
+  // R5627000: a pack Skip to haul was pressed on while sealed is never torn; the haul takes only its opening.
   useEffect(() => {
-    if (opened === null || reduced || skipped || tearPhase !== "sealed") return undefined;
+    if (opened === null || reduced || skipped || sealedHaul || tearPhase !== "sealed") return undefined;
     const timer = window.setTimeout(() => {
       // A press made while motion was reduced committed without a visual timer. If the setting was
       // restored before its answer arrived, that answer starts the canned tear from a fresh guard.
@@ -353,7 +354,7 @@ export function PackScene({
     return () => {
       window.clearTimeout(timer);
     };
-  }, [finishTear, opened, reduced, skipped, tearPhase]);
+  }, [finishTear, opened, reduced, skipped, sealedHaul, tearPhase]);
 
   // Refusal immediately cancels the autonomous finish. The rendered phase/progress below derive
   // the spring-back from `error`, while the next press resets the remaining React state for retry,
