@@ -1848,6 +1848,366 @@
       "base": {
         "en": "Immutable, Can't attack, Taunt.\nWhen this arrives on the field, played or summoned, a countdown of {turns|turn|turns} starts, counted in the turns you start. When it runs out, at the start of your turn, before you draw, if this is still on the field, you win the game. If this leaves the field first, the countdown stops."
       }
+    },
+    "infiniteassault-004": {
+      "base": {
+        "en": "At the end of each of your turns, if you played a Created card that turn (this one counts, if it was Created), summon a Drone."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, if you played a Created card that turn (this one counts, if it was Created), summon two Drones."
+      }
+    },
+    "infiniteassault-011": {
+      "base": {
+        "en": "Ranged.\nAt the start of each of your turns, before you draw, deal {damage} damage to a random enemy, the enemy hero or an enemy Unit, once for each Created card in your hand. The target is picked again for every hit."
+      }
+    },
+    "infiniteassault-015": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, summon a Drone. Then, if you have {drones} or more Drones on your board, give each of your Drones +{buff}/+{buff}."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, summon two Drones. Then, if you have {drones} or more Drones on your board, give each of your Drones +{buff}/+{buff}."
+      }
+    },
+    "infiniteassault-021": {
+      "base": {
+        "en": "At the end of each of your turns, summon a random Infinite Assault Unit that costs (2) or less."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, summon two random Infinite Assault Units that cost (2) or less, each picked on its own."
+      }
+    },
+    "infiniteassault-023": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, add a random Infinite Assault card (not The Generator and not a token) to your hand. It costs ({setCost}). With a full hand, it burns."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, add two random Infinite Assault cards (not The Generator and not tokens) to your hand. They cost ({setCost}). With a full hand, what does not fit burns."
+      }
+    },
+    "infiniteassault-042": {
+      "base": {
+        "en": "Aura: Your opponent's cards can't destroy or reveal your face-down cards.\nAt the end of each of your turns, set a Figment face-down in your leftmost open backrow zone. With no open backrow zone, nothing happens."
+      },
+      "radiant": {
+        "en": "Aura: Your opponent's cards can't destroy or reveal your face-down cards.\nAt the end of each of your turns, set two Radiant Figments face-down in your leftmost open backrow zones. With no open backrow zone, nothing happens."
+      }
+    },
+    "infiniteassault-050": {
+      "base": {
+        "en": "Gain {mana} mana this turn. It can take you past your maximum.\nAt the start of your next turn, you get ({loss}) less mana, never below 0."
+      }
+    },
+    "infiniteassault-051": {
+      "base": {
+        "en": "Charge.\nAt the end of each of your turns, deal {damage} damage to your hero."
+      },
+      "radiant": {
+        "en": "Charge, First Strike.\nAt the end of each of your turns, deal {damage} damage to your hero."
+      }
+    },
+    "infiniteassault-058": {
+      "base": {
+        "en": "Aura: Your Spells cost ({discount}) less.\nAt the end of each of your turns, deal {damage} damage to your hero."
+      },
+      "radiant": {
+        "en": "Aura: Your Spells cost ({discount}) less, and your Units, this one included, have +{attack} Attack.\nAt the end of each of your turns, deal {damage} damage to your hero."
+      }
+    },
+    "infiniteassault-065": {
+      "base": {
+        "en": "Gain {mana} mana this turn. It can take you past your maximum.\nAt the end of the turn you cast this, deal {damage} damage to your hero for each mana you have left unspent, counting all your mana, not only the mana this gave you."
+      }
+    },
+    "infiniteassault-067": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, deal {damage} damage to your hero, then gain {mana} mana. That mana lasts only that turn and can take you past your maximum."
+      }
+    },
+    "infiniteassault-071": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, gain {mana} mana for each full {health} Health your hero is missing from its starting Health. That mana lasts only that turn and can take you past your maximum."
+      }
+    },
+    "infiniteassault-072": {
+      "base": {
+        "en": "Your cards cost (0) for the rest of this turn.\nAt the end of the turn you cast this, deal {damage} damage to your hero."
+      }
+    },
+    "infiniteassault-086": {
+      "base": {
+        "en": "At the end of each of your turns, summon a copy of your Unit with the lowest current Cost (a tie is broken at random) and give the copy Brittle 1. With no Unit, nothing happens."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, summon a copy of your Unit with the lowest current Cost (a tie is broken at random). With no Unit, nothing happens."
+      }
+    },
+    "infiniteassault-089": {
+      "base": {
+        "en": "Aura: Your other Units have +{buff}/+{buff}.\nAt the end of each of your turns, summon a Drone."
+      },
+      "radiant": {
+        "en": "Aura: Your other Units have +{buff}/+{buff}.\nAt the end of each of your turns, summon a Radiant Drone."
+      }
+    },
+    "infiniteassault-094": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, summon a copy of your Unit with the highest Attack, this one included (a tie is broken at random), and give the copy Brittle 1."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, summon a copy of your Unit with the highest Attack, this one included (a tie is broken at random)."
+      }
+    },
+    "infiniteassault-106": {
+      "base": {
+        "en": "At the end of each of your turns, take a snapshot of your hero's Health, replacing the one before.\nDeath: Set your hero's Health to the latest snapshot, even if that lowers it. With no snapshot yet, nothing happens."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, take a snapshot of your hero's Health, replacing the one before.\nDeath: Set your hero's Health to the latest snapshot, even if that lowers it, and your hero gains {armor} Armor. With no snapshot yet, your hero still gains the Armor."
+      }
+    },
+    "infiniteassault-110": {
+      "base": {
+        "en": "At the end of each of your turns, pick a random friendly Unit that died that turn and summon a copy of it, Radiant if it died Radiant. If none died, nothing happens."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, pick a random friendly Unit that died that turn and summon two copies of it, Radiant if it died Radiant. If none died, nothing happens."
+      }
+    },
+    "infiniteassault-119": {
+      "base": {
+        "en": "Cry: Take a snapshot of your other permanents: the cards in your unit and backrow zones.\nAt the start of each of your turns, before you draw, if you have fewer of those permanents than the snapshot holds (not counting this), reset your side of the field to it: cards the snapshot does not hold return to your hand, and the snapshot's cards return to their zones as they were, without their Cry. This stays and the snapshot is kept, so it can reset again."
+      },
+      "radiant": {
+        "en": "Cry: Take a snapshot of your other permanents: the cards in your unit and backrow zones.\nAt the start of each of your turns, before you draw, if you have fewer of those permanents than the snapshot holds (not counting this), reset your side of the field to it: cards the snapshot does not hold return to your hand, and the snapshot's cards return to their zones as they were, without their Cry. Then draw a card. This stays and the snapshot is kept, so it can reset again."
+      }
+    },
+    "infiniteassault-120": {
+      "base": {
+        "en": "Shuffle a fresh copy of every card you've played this game, other than this, into your deck, on the face you played it, up to your deck's size limit. They cost ({discount}) less. Then draw three cards."
+      },
+      "radiant": {
+        "en": "Shuffle a fresh copy of every card you've played this game, other than this, into your deck, on the face you played it, up to your deck's size limit. They cost ({discount}) less. Then draw four cards."
+      }
+    },
+    "infiniteassault-132": {
+      "base": {
+        "en": "Reveals when your opponent plays a Unit: Freeze that Unit. Their next turn starts with ({mana}) less mana."
+      }
+    },
+    "infiniteassault-141": {
+      "base": {
+        "en": "Can't attack.\nWhen this arrives on the field, played or summoned, a countdown of {turns|turn|turns} starts, counted in your own turns. At the start of the last of them, before you draw, destroy every Unit of whoever doesn't control this then: your opponent's, or yours if this was stolen. If this leaves the field first, nothing happens."
+      }
+    },
+    "infiniteassault-155": {
+      "base": {
+        "en": "Divine Shield.\nAt the start of each of your turns, before you draw, if this has no Divine Shield, it gains Divine Shield."
+      },
+      "radiant": {
+        "en": "Taunt, Divine Shield.\nAt the start of each of your turns, before you draw, if this has no Divine Shield, it gains Divine Shield."
+      }
+    },
+    "infiniteassault-163": {
+      "base": {
+        "en": "Can't attack, Taunt.\nAt the start of each of your turns, before you draw, your hero gains {armor} Armor."
+      }
+    },
+    "infiniteassault-170": {
+      "base": {
+        "en": "Discover a card from your opponent's deck: a copy of the card you pick goes to your hand, and the card itself stays in their deck."
+      },
+      "radiant": {
+        "en": "Discover a card from your opponent's deck twice, one after the other: each time a copy of the card you pick goes to your hand, and the card itself stays in their deck."
+      }
+    },
+    "infiniteassault-178": {
+      "base": {
+        "en": "Cry: Take a random card from your opponent's deck and put it in your hand."
+      },
+      "radiant": {
+        "en": "Cry: Take two random cards from your opponent's deck and put them in your hand."
+      }
+    },
+    "infiniteassault-183": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, add a copy of a random face-up card your opponent played on their last turn to your hand."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, add two copies of one random face-up card your opponent played on their last turn to your hand."
+      }
+    },
+    "infiniteassault-185": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, Discover a card from your opponent's deck: a copy of the card you pick goes to your hand, and the card itself stays in their deck."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, Discover a card from your opponent's deck twice, one after the other: each time a copy of the card you pick goes to your hand, and the card itself stays in their deck."
+      }
+    },
+    "infiniteassault-189": {
+      "base": {
+        "en": "At the end of each of your turns, summon for yourself a copy of a random enemy Unit on the field, and give the copy Brittle 2."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, summon for yourself a copy of a random enemy Unit on the field."
+      }
+    },
+    "infiniteassault-193": {
+      "base": {
+        "en": "At the end of each of your turns, this gains +{buff}/+{buff}."
+      }
+    },
+    "infiniteassault-194": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, the most expensive card in your hand costs ({discount}) less from then on. If several tie, one of them at random. With an empty hand, or when that card already costs (0), nothing happens."
+      }
+    },
+    "infiniteassault-199": {
+      "base": {
+        "en": "Dormant for 1 turn: this wakes at the start of your next turn."
+      },
+      "radiant": {
+        "en": "Dormant for 1 turn: this wakes at the start of your next turn.\nWhen this awakens, deal {damage} damage to a random enemy: the enemy hero or an enemy Unit."
+      }
+    },
+    "infiniteassault-202": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, this doubles its Attack, for good."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, this doubles its Attack and Health, for good."
+      }
+    },
+    "infiniteassault-203": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, your Units gain +{buff}/+{buff}."
+      }
+    },
+    "infiniteassault-205": {
+      "base": {
+        "en": "Can't attack.\nWhen this arrives on the field, played or summoned, a countdown of {turns|turn|turns} starts, counted in your own turns, and stays yours even if this is stolen. At the start of the last of them, before you draw, deal {damage} damage to the enemy hero. If this leaves the field first, nothing happens."
+      }
+    },
+    "infiniteassault-211": {
+      "base": {
+        "en": "At the end of each of your turns, transform a random one of your Units in the lanes next to this into a copy of this as it stands."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, transform up to two of your Units in the lanes next to this into copies of this as it stands."
+      }
+    },
+    "infiniteassault-212": {
+      "base": {
+        "en": "At the end of each of your turns, give your Units +{buff}/+{buff} for each of your turns this has ended on the field, this one included."
+      }
+    },
+    "infiniteassault-214": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, this gains +{buff}/+{buff} for each card you played on your previous turn."
+      }
+    },
+    "infiniteassault-215": {
+      "base": {
+        "en": "At the end of each of your turns, transform a random card in your hand into a random Infinite Assault card whose Cost is ({step}) higher than that card's printed Cost. A Radiant card stays Radiant, and with no such card it stays as it is."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, transform two random cards in your hand into random Infinite Assault cards whose Cost is ({step}) higher than each card's printed Cost. A Radiant card stays Radiant, and with no such card it stays as it is."
+      }
+    },
+    "infiniteassault-216-1": {
+      "base": {
+        "en": "Can't attack, Taunt.\nWhen this arrives on the field, a countdown of {turns|turn|turns} starts, counted in your own turns. At the start of the last of them, before you draw, if this is still on the field, you win the game."
+      }
+    },
+    "infiniteassault-217": {
+      "base": {
+        "en": "Cloaked.\nAt the start of each of your turns, before you draw, set a Figment face-down in your leftmost open backrow zone.\nWhenever one of your Figments reveals because an enemy Unit attacks, deal {damage} damage to that attacker, if it is still on the field."
+      },
+      "radiant": {
+        "en": "Cloaked.\nAt the start of each of your turns, before you draw, set two Radiant Figments face-down in your leftmost open backrow zones.\nWhenever one of your Figments reveals because an enemy Unit attacks, deal {damage} damage to that attacker, if it is still on the field."
+      }
+    },
+    "infiniteassault-219": {
+      "base": {
+        "en": "Charge.\nAt the start of each of your turns, before you draw, gain {mana} mana that lasts only that turn, then deal {damage} damage to your hero."
+      },
+      "radiant": {
+        "en": "Charge, Windfury.\nAt the start of each of your turns, before you draw, gain {mana} mana that lasts only that turn, then deal {damage} damage to your hero."
+      }
+    },
+    "infiniteassault-221": {
+      "base": {
+        "en": "Aura: Your Drones have +{buff}/+{buff}.\nAt the start of each of your turns, before you draw, summon a Drone into every empty unit zone on your side."
+      },
+      "radiant": {
+        "en": "Aura: Your Drones have +{buff}/+{buff}.\nAt the start of each of your turns, before you draw, summon a Radiant Drone into every empty unit zone on your side."
+      }
+    },
+    "infiniteassault-225": {
+      "base": {
+        "en": "Cry: Steal a random enemy Unit. If you have no room for it, it is destroyed instead.\nAt the start of each of your turns, before you draw, make your opponent's cards cost (1) more during their next turn."
+      },
+      "radiant": {
+        "en": "Cry: Steal the enemy Unit with the highest Attack, a random one of them if several tie. If you have no room for it, it is destroyed instead.\nAt the start of each of your turns, before you draw, make your opponent's cards cost (1) more during their next turn."
+      }
+    },
+    "infiniteassault-229": {
+      "base": {
+        "en": "Cry: Take three random cards from your opponent's deck and put them in your hand.\nAt the start of each of your turns, before you draw, summon a copy of a random Unit your opponent has played this game."
+      },
+      "radiant": {
+        "en": "Cry: Take three random cards from your opponent's deck and put them in your hand.\nAt the start of each of your turns, before you draw, summon two copies of one random Unit your opponent has played this game."
+      }
+    },
+    "infiniteassault-231": {
+      "base": {
+        "en": "Can't attack, Taunt.\nAt the start of each of your turns, before you draw, exile a random enemy permanent: a card in an enemy unit or backrow zone, face-down cards included and Dormant Units left out. Then this gains +5 Health, even if nothing was exiled."
+      },
+      "radiant": {
+        "en": "Can't attack, Taunt.\nAt the start of each of your turns, before you draw, exile two random enemy permanents: cards in enemy unit or backrow zones, face-down cards included and Dormant Units left out. Then this gains +5 Health, even if nothing was exiled."
+      }
+    },
+    "infiniteassault-233": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, Nerf every enemy Unit and every card in your opponent's hand."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, Nerf every enemy Unit and every card in your opponent's hand twice."
+      }
+    },
+    "infiniteassault-235": {
+      "base": {
+        "en": "Immune to Spells.\nAt the start of each of your turns, before you draw, add a random Radiant Infinite Assault card to your hand. It costs ({setCost}). With a full hand, it burns.\nDeath: Summon The Prime Generator, Iteration Two."
+      },
+      "radiant": {
+        "en": "Immune to Spells.\nAt the start of each of your turns, before you draw, add two random Radiant Infinite Assault cards to your hand. They cost ({setCost}). With a full hand, they burn.\nDeath: Summon The Prime Generator, Iteration Two, on its Radiant face."
+      }
+    },
+    "infiniteassault-235-1": {
+      "base": {
+        "en": "Immune to Spells, Rush.\nAt the start of each of your turns, before you draw, summon a random Radiant Infinite Assault Unit."
+      },
+      "radiant": {
+        "en": "Immune to Spells, Rush.\nAt the start of each of your turns, before you draw, summon two random Radiant Infinite Assault Units."
+      }
+    },
+    "infiniteassault-237": {
+      "base": {
+        "en": "Charge.\nAura: Your cards cost ({discount}) less.\nAt the end of each of your turns, deal {damage} damage to your hero, then to the enemy hero. If both heroes die, the game is a draw."
+      },
+      "radiant": {
+        "en": "Charge.\nAura: Your cards cost ({discount}) less.\nAt the end of each of your turns, deal {damage} damage to the enemy hero."
+      }
+    },
+    "infiniteassault-238": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, deal damage to your hero and to the enemy hero: {damage} at the first of your turns this is on the field, and {growth} more at each later one."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, deal damage to the enemy hero: {damage} at the first of your turns this is on the field, and {growth} more at each later one."
+      }
     }
   }
 }
