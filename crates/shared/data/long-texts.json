@@ -301,6 +301,207 @@
       "radiant": {
         "en": "At the start of each of your turns, this reveals. Its Aura works only once it is revealed or face-up.\nAura: Enemy Units have 0 Attack.\nWhen your opponent controls no Units, Tribute this."
       }
+    },
+    "classicplus-003": {
+      "base": {
+        "en": "Pierce.\nAt the end of each of your turns, place {tokens|Plague Counter|Plague Counters} on this.\nDeath: for each Plague Counter on this, deal {damage} damage to a random enemy, the enemy hero or an enemy Unit still standing, drawn anew for each hit."
+      }
+    },
+    "classicplus-012": {
+      "base": {
+        "en": "Taunt.\nAt the end of each of your turns, add {tokens|random Pancake token|random Pancake tokens} to your hand, from the eight Pancake tokens, each on its base face. With a full hand, what doesn't fit burns."
+      }
+    },
+    "classicplus-014": {
+      "base": {
+        "en": "The next Spell you play, a cast one included, gains: \"After this resolves, return it to your hand. This can't cost less than ({floor}).\" It keeps that in every zone, so each time it resolves it comes back from your graveyard or exile to your hand; with a full hand, it burns. The floor applies after every discount. A discarded or countered copy does not come back."
+      }
+    },
+    "classicplus-018": {
+      "base": {
+        "en": "Tradable.\nAt the start of each of your turns, before you draw, if you control no Field Spell, Trap or Field Trap, face-down ones included, Tribute this."
+      },
+      "radiant": {
+        "en": "Tradable.\nAt the start of each of your turns, before you draw, if neither player controls a Field Spell, Trap or Field Trap, face-down ones included, Tribute this."
+      }
+    },
+    "classicplus-019-2": {
+      "base": {
+        "en": "Can't attack.\nAt the end of each of your turns, this attacks a random enemy Unit it may attack; with none, nothing happens. If it destroys the enemy Unit in the lane of a Bot Loser on top of your Unit zone there, that Bot Loser goes Berserk."
+      },
+      "radiant": {
+        "en": "Can't attack.\nAt the end of each of your turns, this attacks a random enemy Unit it may attack; with none, nothing happens. If it destroys the enemy Unit in the lane of a Bot Loser on top of your Unit zone there, the kill counts as that Bot Loser's instead of this one's."
+      }
+    },
+    "classicplus-019-3": {
+      "base": {
+        "en": "Cry: flip a coin. Heads (Fed): this gains +{heads}/+{heads}. Tails (Int): this gains −{tails}/−{tails}, and your opponent gets {oppMana} extra mana on their next turn."
+      },
+      "radiant": {
+        "en": "Lucky 1: the coin is flipped twice and heads counts if either flip lands heads.\nCry: flip a coin. Heads (Fed): this gains +{heads}/+{heads}. Tails (Int): this gains −{tails}/−{tails}, and your opponent gets {oppMana} extra mana on their next turn."
+      }
+    },
+    "classicplus-019-4": {
+      "base": {
+        "en": "Divine Shield.\nAt the end of each of your turns, heal your hero by {heal} and each of your Units by {heal}, this one included, each heal on its own."
+      },
+      "radiant": {
+        "en": "Divine Shield, Reborn.\nAt the end of each of your turns, heal your hero by {heal} and each of your Units by {heal}, this one included, each heal on its own."
+      }
+    },
+    "classicplus-019-5": {
+      "base": {
+        "en": "Rush, First Strike.\nWhile this is Berserk, at the start of each of your turns, before you draw, and at the end of each of your turns, it attacks your own hero."
+      },
+      "radiant": {
+        "en": "Charge, First Strike.\nThis can never go Berserk, so it never attacks your own hero."
+      }
+    },
+    "classicplus-021": {
+      "base": {
+        "en": "Pierce.\nDeal {damage} damage to every Unit on both sides, ignoring Armor."
+      },
+      "radiant": {
+        "en": "Pierce.\nDeal {damage} damage to every Unit on both sides, ignoring Armor.\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns."
+      }
+    },
+    "classicplus-026": {
+      "base": {
+        "en": "Taunt.\nWhen you draw this, it is played for free into your leftmost open Unit zone; with no open zone, it stays in your hand. Drawn in your own turn, your turn then ends once the effect that drew it has finished. Drawn in your opponent's turn, it is only summoned.\nCry: lose all the mana you have left, and this gains +{per}/+{per} for each mana lost."
+      },
+      "radiant": {
+        "en": "Taunt.\nWhen you draw this, it is played for free into your leftmost open Unit zone; with no open zone, it stays in your hand. Drawn in your own turn, you may then take {actions|more action|more actions} (a play, an attack, a position switch or an activation; ending the turn yourself uses one), and your turn ends once that resolves. Drawn in your opponent's turn, it is only summoned.\nCry: lose all the mana you have left, and this gains +{per}/+{per} for each mana lost."
+      }
+    },
+    "classicplus-027": {
+      "base": {
+        "en": "Every other card in your hand goes to your graveyard and is replaced by the perfect hand: as many different cards, the ones that score best for the board as it stands, picked from every non-token card of every set, Zephrys Zealotism itself excepted. They arrive at their printed cost. With no other card in hand, nothing arrives.\nThen replenish your mana up to your maximum."
+      },
+      "radiant": {
+        "en": "Every other card in your hand goes to your graveyard and is replaced by the perfect Radiant hand: as many different cards, each Radiant, the ones that score best for the board as it stands, picked from every non-token card of every set, Zephrys Zealotism itself excepted. They arrive at their printed cost. With no other card in hand, nothing arrives.\nThen replenish your mana up to your maximum."
+      }
+    },
+    "classicplus-034": {
+      "base": {
+        "en": "Choose one as you play this; it keeps that effect:\nAt the end of each of your turns, Lock a random zone on your opponent's side that is not Locked yet.\nOr: after your opponent plays a Unit or Field Spell, a cast one included, Lock the zone it entered. A Trap never sets it off."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, Lock a random zone on your opponent's side that is not Locked yet.\nAfter your opponent plays a Unit or Field Spell, a cast one included, Lock the zone it entered. A Trap never sets it off."
+      }
+    },
+    "classicplus-037": {
+      "base": {
+        "en": "While this is in your hand or deck: once you have played {threshold} non-Units (Spells, Field Spells or Traps, cast ones included) in a single turn, this is summoned into your leftmost open Unit zone, without its Cry. Only the play that reaches {threshold} does it; with no empty zone, it stays where it is.\nAt the end of each of your turns, cast a copy of a random non-Unit you played this turn."
+      },
+      "radiant": {
+        "en": "While this is in your hand or deck: once you have played {threshold} non-Units (Spells, Field Spells or Traps, cast ones included) in a single turn, this is summoned into your leftmost open Unit zone, without its Cry. Only the play that reaches {threshold} does it; with no empty zone, it stays where it is.\nAt the end of each of your turns, cast a copy of each non-Unit you played this turn, in the order you played them."
+      }
+    },
+    "classicplus-039": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, place a Plague Counter on this.\nDeath: add a random Book to your hand for each Plague Counter on this."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, place a Plague Counter on this.\nDeath: add a random Radiant Book to your hand for each Plague Counter on this."
+      }
+    },
+    "classicplus-040": {
+      "base": {
+        "en": "Choose one, where X is the mana you pay for this, at least 1. Each number is rounded down and is never below 1.\nMilitary: your Units on the field and in your hand get +(X−1) Attack and Rush.\nEducation: shuffle ⌊5X/3⌋−2 random Radiant Books into your deck. Each has Cast on draw and aims at enemies when it harms and at your side when it helps.\nCulture: each card on your side of the field, in your hand and in your deck has an 8X% chance to become Radiant.\nHealthcare: your Units on the field and in your hand get +(2X−2) Health and Armor X."
+      },
+      "radiant": {
+        "en": "Choose one, where X is the mana you pay for this, at least 1. Each number is rounded down and is never below 1.\nMilitary: your Units on the field and in your hand get +(3X−3) Attack and Rush.\nEducation: shuffle ⌊17X/5⌋−2 random Radiant Books into your deck. Each has Cast on draw and aims at enemies when it harms and at your side when it helps.\nCulture: each card on your side of the field, in your hand and in your deck has a 20X% chance to become Radiant.\nHealthcare: your Units on the field and in your hand get +(5X−1) Health and Armor 2X."
+      }
+    },
+    "classicplus-042": {
+      "base": {
+        "en": "Three problems are offered, an easy, a medium and a hard one, each labeled with a reward rolled at random for its difficulty. Choose one, then answer its multiple-choice question by picking one of four options. If you answer right, you get that reward, added to your hand. If you answer wrong, you get nothing."
+      },
+      "radiant": {
+        "en": "Three problems are offered, an easy, a medium and a hard one, each labeled with a Radiant reward rolled at random for its difficulty. Choose one, then answer its multiple-choice question by picking one of four options. If you answer right, you get that reward, added to your hand. If you answer wrong, you get nothing."
+      }
+    },
+    "classicplus-049": {
+      "base": {
+        "en": "Taunt.\nAt the end of each of your turns, a random card in your hand that can get cheaper costs ({discount}) less, down to (0). X-cost cards are never picked.\nThis Evolves once your hand holds at least {zeroes|(0) Cost card|(0) Cost cards}. Evolve: this gains Poisonous."
+      }
+    },
+    "classicplus-052": {
+      "base": {
+        "en": "For the rest of the game, at the start of each of your turns, before you draw, add {cards|random Jlockeed card|random Jlockeed cards} to your hand. Each copy of this you play adds its own."
+      },
+      "radiant": {
+        "en": "For the rest of the game, at the start of each of your turns, before you draw, add {cards|random Radiant Jlockeed card|random Radiant Jlockeed cards} to your hand. Each costs ({discount}) less. Each copy of this you play adds its own."
+      }
+    },
+    "classicplus-059": {
+      "base": {
+        "en": "Summon a Rush Token, heal your hero by {heal}, then deal {damage} damage to any Unit or hero, in that order. With a full board, no token is summoned and the rest still happens."
+      },
+      "radiant": {
+        "en": "Summon a Radiant Rush Token, heal your hero by {heal}, then deal {damage} damage to any Unit or hero, in that order. With a full board, no token is summoned and the rest still happens."
+      }
+    },
+    "classicplus-063": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, add a random Fruit to your hand. It costs ({setCost})."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, add a random Radiant Fruit to your hand. It costs ({setCost})."
+      }
+    },
+    "classicplus-065": {
+      "base": {
+        "en": "Add {grapes|Grape|Grapes} to your hand. Each is rolled on its own from the five Grapes, Rotten Grape, Normal Grape, Large Grape, Golden Grape and Mythic Grape, at odds the card does not print. With a full hand, what doesn't fit burns."
+      },
+      "radiant": {
+        "en": "Lucky 1: each Grape is rolled twice and the better one is kept, in the order Rotten Grape, Normal Grape, Large Grape, Golden Grape, Mythic Grape.\nAdd {grapes|Radiant Grape|Radiant Grapes} to your hand. Each is rolled on its own from those five Grapes, at odds the card does not print. With a full hand, what doesn't fit burns."
+      }
+    },
+    "classicplus-065-5": {
+      "base": {
+        "en": "Every other card in your hand goes to your graveyard and is replaced, one for one, by a random Mythic card. They cost ({setCost}). With no other card in hand, nothing arrives."
+      },
+      "radiant": {
+        "en": "Every other card in your hand goes to your graveyard and is replaced, one for one, by a random Radiant Mythic card. They cost ({setCost}). With no other card in hand, nothing arrives."
+      }
+    },
+    "classicplus-066": {
+      "base": {
+        "en": "Add {grapes|Grape|Grapes} to your hand. Each is rolled on its own from the five Grapes, Rotten Grape, Normal Grape, Large Grape, Golden Grape and Mythic Grape, at odds the card does not print. With a full hand, what doesn't fit burns."
+      },
+      "radiant": {
+        "en": "Lucky 1: each Grape is rolled twice and the better one is kept, in the order Rotten Grape, Normal Grape, Large Grape, Golden Grape, Mythic Grape.\nAdd {grapes|Radiant Grape|Radiant Grapes} to your hand. Each is rolled on its own from those five Grapes, at odds the card does not print. With a full hand, what doesn't fit burns."
+      }
+    },
+    "classicplus-069": {
+      "base": {
+        "en": "X is the mana you pay for this, at least 1. This is a 2X/2X.\nCry: Buff this X times.\nPut on the field without being played, it has no X, so it arrives as a 0/0 and dies."
+      },
+      "radiant": {
+        "en": "X is the mana you pay for this, at least 1. This is a 4X/4X.\nCry: Buff this 2X times.\nPut on the field without being played, it has no X, so it arrives as a 0/0 and dies."
+      }
+    },
+    "classicplus-070": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, and at the end of each of your turns: Buff {cards|random other card|random other cards} in your hand or on your side of the field, then Nerf {cards|random card|random cards} in your opponent's hand or on their side of the field, face-down cards included."
+      }
+    },
+    "classicplus-076-1": {
+      "base": {
+        "en": "Pierce.\nActivate, once in each of your turns: deal {damage} damage to any Unit or hero, ignoring its Armor."
+      },
+      "radiant": {
+        "en": "Pierce.\nActivate, twice in each of your turns: deal {damage} damage to any Unit or hero, ignoring its Armor."
+      }
+    },
+    "classicplus-t-ai-10": {
+      "base": {
+        "en": "At the end of each of your turns, Buff a random card in your hand."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, Buff 2 different random cards in your hand."
+      }
     }
   }
 }
