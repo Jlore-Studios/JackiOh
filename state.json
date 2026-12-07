@@ -8888,7 +8888,16 @@
       "feedback_since": "2026-12-07T07:20:25Z",
       "issue": 5745,
       "kind": "revise",
-      "self_check_findings": []
+      "self_check_findings": [],
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "eb07e17c2a3d69466c87194cf9f1da902ccf99df",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "e752b3263433d01e",
