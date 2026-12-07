@@ -8324,14 +8324,8 @@
     "what": "build #5749 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-07T07:39:12Z",
-    "notes": [
-      "delivered plan #5749 on claude-7 (run 47772577633): planned",
-      "started build #5749 on claude-7 (run 47773940161)",
-      "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days",
-      "#5739: closed, so `bot:merging` is off"
-    ],
+    "at": "2026-12-07T07:49:06Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -9036,7 +9030,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T07:39:12Z",
+  "loop_tick": "2026-12-07T07:49:06Z",
   "machine_disk": {
     "issue": null,
     "reading": {
