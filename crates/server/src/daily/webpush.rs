@@ -7,12 +7,8 @@
 //! The keys are the server's VAPID pair, raw base64url as the browser's `applicationServerKey` wants
 //! them: the private key the P-256 scalar (32 bytes), the public key the uncompressed point (65). With
 //! either unset the server sends no push (`env.rs`).
-//!
-//! The P-256 here (RFC 8291's ECDH, RFC 8292's ES256) is fixed by those standards, so it is never
-//! migrated: the browser makes the subscription's `p256dh` key, the push services (Google's, Mozilla's,
-//! Apple's) accept only ES256, and no Ed25519 or post-quantum Web Push exists. Whoever records the link
-//! to a push service could read every push once P-256 falls, so what a push may carry is held instead:
-//! its `title`, `body` and `url`, nothing secret (R5725000, `notify::push_payload`).
+//! Its P-256 is fixed by RFC 8291 and RFC 8292, so it is never migrated; a push carries nothing secret
+//! instead (R5725000).
 
 use std::time::Duration;
 

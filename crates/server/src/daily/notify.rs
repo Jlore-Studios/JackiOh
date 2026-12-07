@@ -8,7 +8,7 @@
 //!   day across every account (#3843); past it, push only.
 //! - Web Push goes to every device the account turned it on for (`daily::webpush`); a subscription its
 //!   push service answers 404, 410 or 403 (the VAPID keys changed) is deleted. With the VAPID keys unset
-//!   none is sent. What a push carries is `push_payload`'s: `title`, `body` and `url` only (R5725000).
+//!   none is sent.
 //! - After a move the decision runs on one task (`NotifyQueue`), once the move has been answered: a slow
 //!   or failing service delays only the notifications behind it, never a move. The task and the sweep
 //!   decide for one profile at a time under `DailyState::notify_lock`, so a move landing while a sweep
@@ -295,9 +295,7 @@ async fn send_email(
     }
 }
 
-/// R5725000: the Web Push message for `plan`: its `title`, `body` and `url` and nothing else, never a
-/// game's seed, state, hand, deck or checkpoint. Its P-256 (RFC 8291, RFC 8292) cannot be replaced, so
-/// what it carries is what keeps a recorded push harmless. `url` names a game by its match id alone.
+/// The Web Push message for `plan`: `title`, `body` and `url`, nothing secret (R5725000).
 pub fn push_payload(plan: &NotifyPlan) -> Value {
     let first = plan
         .games

@@ -2206,8 +2206,7 @@ async fn a_push_subscription_answered_429_is_kept() {
     );
 }
 
-/// R5725000: a Web Push carries only its `title`, `body` and `url`, never a game's seed or a card of
-/// either hand, since its P-256 cannot be replaced and a recorded push is then readable.
+/// R5725000: a push carries only `title`, `body` and `url`, never a seed or a hand's card.
 #[tokio::test]
 async fn r5725000_a_push_carries_only_its_title_body_and_url() {
     let (app, ada, bo) = two_friends().await;
@@ -2268,7 +2267,7 @@ async fn r5725000_a_push_carries_only_its_title_body_and_url() {
         assert_eq!(object["title"], title);
         assert_eq!(object["url"], url);
         assert_eq!(object["body"], "Open JackiOh to play your move.");
-        // The match id is the url's by design; an instance id (`c12`) could match hex inside it.
+        // An instance id (`c12`) could match hex in the url's match id.
         let text = payload.to_string().replace(&match_id, "");
         for secret in &secrets {
             assert!(!text.contains(secret.as_str()), "{secret} in {text}");
