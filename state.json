@@ -8397,9 +8397,12 @@
     "what": "plan #5697 on gpt"
   },
   "last_sweep": {
-    "at": "2026-12-07T04:31:35Z",
+    "at": "2026-12-07T04:38:10Z",
     "notes": [
-      "runner gate: started 0 of 3 waiting run(s); 3 wait for a slot"
+      "started plan #5697 on gpt (run 47750804594)",
+      "nothing more to start: nothing is queued",
+      "pruned 8 plan file(s) older than 7 days",
+      "runner gate: started 0 of 5 waiting run(s); 5 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -9103,7 +9106,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T04:31:35Z",
+  "loop_tick": "2026-12-07T04:38:10Z",
   "machine_disk": {
     "issue": null,
     "reading": {
