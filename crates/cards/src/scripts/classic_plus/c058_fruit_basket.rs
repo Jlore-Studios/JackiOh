@@ -1,6 +1,6 @@
 //! C+ #58 Fruit Basket (SPEC §8.7 row 58, R382, R387, R60, R97).
 //! A `tags: ["Fruit"]` query is the Fruit pool, Grapes included (R382); the verb excludes this card (R387);
-//! repeats allowed (R60); the hand cap burns extras.
+//! no repeat until the pool runs out (R3563000); the hand cap burns extras.
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;

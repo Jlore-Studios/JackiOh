@@ -41,7 +41,7 @@ pub fn script_v0_5_9f() -> CardScripts {
 }
 
 // R58, R317, §2.4, R386. Pipeline cases set both ends to one count (no roll). Steal case: C #4 Palantir's
-// base face steals a (1) Cost Spell and casts it itself (R831001), so the Book draws for the
+// base face steals a (2) Cost Spell (R3139000) and casts it itself (R831001), so the Book draws for the
 // opponent. The draw-limit half (B5 E3) is proved in C #4's test file.
 #[cfg(test)]
 mod tests {

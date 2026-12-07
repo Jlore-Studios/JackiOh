@@ -1,5 +1,5 @@
 //! C+ #38.1 Solarius Prime (SPEC §8.7 row 38.1).
-//! E12's random casts (R452, R656): non-token Spells of every set (R380), repeats allowed (R60), every choice
+//! E12's random casts (R452, R656): non-token Spells of every set (R380), no repeat until the pool runs out (R3563000), every choice
 //! random, each target pick aimed by its declaration (enemies when it harms, friends when it helps); X is the
 //! current mana, at least 1 (R348). Its own Spell Damage raises their hits: it is on the field during its Cry.
 

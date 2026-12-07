@@ -51,6 +51,8 @@
 //!  - Random fuses (R5560000): every card script whose code calls `fuse_random_into(` or `fuse_generated(`
 //!    names `simplest`, set or set off, so the next random fuse says whether it draws its pool's simplest
 //!    cards (CLAUDE.md rule 15).
+//!  - Unique draws (R3563000, #5879): no Classic or Classic+ script's header says "repeats allowed" while its
+//!    code calls a draw R3563000 makes unique.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -346,6 +348,73 @@ fn v23_the_scan_finds_each_reader() {
     let text = "a\nreadFileSync(join(HERE, \"SPEC.md\"), \"utf8\")\nconst X: &str = include_str!(\"../x.md\");\nfs::read_to_string(\"notes.json\")\n";
     assert_eq!(markdown_reads(text).len(), 2);
     assert!(markdown_reads(&text.replace(".md", ".json")).is_empty());
+}
+
+/// R3563000's verbs: each draws through the run's tally, so its picks repeat only once the pool runs out.
+const UNIQUE_DRAW_VERBS: &[&str] = &[
+    "add_random_from_catalog(",
+    "summon_random(",
+    "fill_board_random(",
+    "cast_random(",
+    "shuffle_random_from_catalog(",
+    "replace_hand_with_random(",
+    "transform_random(",
+    "swap_book(",
+    "fuse_random_into(",
+    "fuse_generated(",
+    "gain_resources(",
+];
+
+/// Whether a script's `//!` header says its random picks repeat while its code calls a unique draw.
+fn says_repeats_but_draws_unique(text: &str) -> bool {
+    let header = text
+        .lines()
+        .take_while(|line| line.starts_with("//!"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    header.contains("repeats allowed") && UNIQUE_DRAW_VERBS.iter().any(|verb| text.contains(verb))
+}
+
+#[test]
+fn r3563000_no_classic_header_says_a_unique_draw_repeats() {
+    let root = repo();
+    let mut stale = Vec::new();
+    for set in ["classic", "classic_plus"] {
+        let dir = root.join("crates/cards/src/scripts").join(set);
+        let mut files: Vec<PathBuf> = fs::read_dir(&dir)
+            .unwrap_or_else(|error| panic!("{}: {error}", dir.display()))
+            .flatten()
+            .map(|entry| entry.path())
+            .collect();
+        files.sort();
+        assert!(files.len() > 80, "only {} scripts in {set}", files.len());
+        for file in files {
+            let text = fs::read_to_string(&file).unwrap_or_default();
+            if says_repeats_but_draws_unique(&text) {
+                stale.push(file.strip_prefix(&root).unwrap_or(&file).display().to_string());
+            }
+        }
+    }
+    assert!(
+        stale.is_empty(),
+        "R3563000 (#5879): these headers say \"repeats allowed\", but their draws are unique until the pool runs out: {stale:?}"
+    );
+}
+
+#[test]
+fn r3563000_the_scan_finds_a_stale_header_and_passes_a_true_one() {
+    let stale =
+        "//! C #70 (R60).\n//! picks, repeats allowed (R60).\n\nfn f() { add_random_from_catalog(args) }\n";
+    assert!(says_repeats_but_draws_unique(stale));
+    assert!(!says_repeats_but_draws_unique(
+        &stale.replace("repeats allowed", "no repeat")
+    ));
+    assert!(!says_repeats_but_draws_unique(
+        "//! three questions, repeats allowed.\nfn f() { choose_mode(x) }\n"
+    ));
+    assert!(!says_repeats_but_draws_unique(
+        "//! C #1.\n// repeats allowed\nfn f() { cast_random(x) }\n"
+    ));
 }
 
 #[test]
