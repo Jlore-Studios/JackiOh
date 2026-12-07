@@ -6639,7 +6639,7 @@
       "provider": "claude-8",
       "queued_at": "2026-12-07T21:18:43Z",
       "requested_by": "jgoetzmann",
-      "run_id": "pending:40f50a6c-1796682469",
+      "run_id": "47934423746",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-07T22:28:22Z",
       "stop_requested": false,
