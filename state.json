@@ -9182,10 +9182,9 @@
     "what": "suggestions (tests) on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-07T11:54:45Z",
+    "at": "2026-12-07T12:02:14Z",
     "notes": [
-      "#5317 is held for `claude-8` until 06:30 (5-hour usage is 86%, too close to its 85% cap to start a long run (it starts under 80%))",
-      "delivered review #5763 on claude-6 (run 47800525358): approved"
+      "#5317 is held for `claude-8` until 06:30 (5-hour usage is 86%, too close to its 85% cap to start a long run (it starts under 80%))"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -9891,7 +9890,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T11:54:45Z",
+  "loop_tick": "2026-12-07T12:02:14Z",
   "machine_disk": {
     "issue": null,
     "reading": {
