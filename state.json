@@ -10027,6 +10027,8 @@
       }
     },
     "5814": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-07T17:30:40Z",
@@ -10040,8 +10042,11 @@
         "trail": "sh: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; python3 - <<'E'\\nimport subprocess,sys\\nsys.path.insert(0,'/tmp/cx'); import lex\\ndef files(ref):\\n out=subprocess.run(['git','ls-tree','-r','-\u2026\n- Bash: {\"command\": \"until ! pgrep -f 'cargo test -p jackioh-tools' >/dev/null; do sleep 10; done; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5317/5d51390f-cb79-40eb-acb5-fca1aab4427a/tasks/b1vgs\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-5317/5d51390f-cb79-40eb-acb5-fca1aab4427a/tasks/b1vgsid4u.output\", \"description\": \"Read the tools test results\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; echo \\\"- run 6: tools tests pass (717+71+...); spec/catalog/patches check ok; clippy tools/wasm/shared ok; ceilings set to final ppm (ai 170198\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts > /tmp/cx/fulltest.log 2>&1; echo \\\"exit $?\\\" >> /tmp/cx/fulltest.lo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; sed -n 1,24p crates/tools/src/fuzz.rs\", \"description\": \"Spot-check the shortened fuzz.rs header\"}\n- Bash: {\"command\": \"until grep -q '^exit ' /tmp/cx/fulltest.log 2>/dev/null; do sleep 15; done; tail -1 /tmp/cx/fulltest.log\", \"description\": \"Wait for the full workspace tests to finish\", \"timeout\": 600000}\n- Bash: {\"command\": \"until grep -q '^exit ' /tmp/cx/fulltest.log 2>/dev/null; do sleep 15; done; tail -1 /tmp/cx/fulltest.log\", \"description\": \"Keep waiting for the full workspace tests\", \"timeout\": 600000}\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/cx/fulltest.log | grep -E '^test result|FAILED|panicked|Running' | tail -15; grep -c 'test result' /tmp/cx/fulltest.log\", \"description\": \"Check the full \u2026\n- Bash: {\"command\": \"until grep -q '^exit ' /tmp/cx/fulltest.log 2>/dev/null; do sleep 20; done; tail -1 /tmp/cx/fulltest.log\", \"description\": \"Wait in the background for the full tests to end\", \"timeout\": 7\u2026\n- Bash: {\"command\": \"/tmp/jackioh-5317 gate --help 2>&1 | head -30; /tmp/jackioh-5317 classify --help 2>&1 | grep -E 'parent-bin|claims|base' | head\", \"description\": \"Read the gate and classify options\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; timeout 600 /tmp/jackioh-5317 classify --base origin/main --claims 2>&1 | tail -15; echo \\\"exit ${PIPESTATUS[0]}\\\"\", \"description\": \"Run classi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; echo \\\"- run 6: classify --base origin/main --claims: Internal, exit 0. Full cargo test running (log /tmp/cx/fulltest.log). Then fuzz 200, gate\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; head -30 scripts/build-wasm.sh | grep -vE '^\\\\s*$'\", \"description\": \"Read the wasm build script's header\"}\n- Bash: {\"command\": \"nproc; free -g | head -2; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/cx/fulltest.log | grep -E 'Running' | tail -2\", \"description\": \"Check machine resources and test progress\"}\n- Bash: {\"command\": \"timeout 590 sh -c 'until grep -q \\\"^exit \\\" /tmp/cx/fulltest.log; do sleep 20; done'; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/cx/fulltest.log | grep -E 'Running|^exit|FAILED' | tail -2\", \"descr\u2026\n- Bash: {\"command\": \"timeout 590 sh -c 'until grep -q \\\"^exit \\\" /tmp/cx/fulltest.log; do sleep 20; done'; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/cx/fulltest.log | grep -E 'Running|^exit|FAILED' | tail -2\", \"descr\u2026\n- Bash: {\"command\": \"timeout 590 sh -c 'until grep -q \\\"^exit \\\" /tmp/cx/fulltest.log; do sleep 20; done'; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/cx/fulltest.log | grep -E 'Running|^exit|FAILED' | tail -2\", \"descr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/cx/fulltest.log | grep -E '^test result' | awk '{p+=$4; f+=$6; i+=$8} END{print NR\\\" binaries, \\\"p\\\" passed, \\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; echo \\\"- run 6: full cargo test: 41 binaries, 26480 passed, 0 failed; wire status unchanged. Next fuzz 200, gate smoke, web.\\\" >> .bot-notes.md\u2026\n- Bash: {\"command\": \"grep -iE 'passed|failed|ok|seeds' /tmp/cx/fuzz.log | head -5\", \"description\": \"Find the fuzz summary line\"}\n- said: Fuzz: 200 passed. Now the AI gate at smoke size.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; timeout 590 /tmp/jackioh-5317 gate > /tmp/cx/gate.log 2>&1; echo \\\"exit $?\\\"; tail -12 /tmp/cx/gate.log | cut -c1-200\", \"description\": \"Run the\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; echo \\\"- run 6: fuzz 200 passed; gate smoke exit 0. Next web tests.\\\" >> .bot-notes.md; (sh scripts/build-wasm.sh && pnpm exec vitest run --pro\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; /tmp/jackioh-5317 comments report > /tmp/cx/comments-after.txt; grep -E 'unit|crates/(ai|run|shared|tools|wasm)' /tmp/cx/comments-after.txt; /t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; python3 - <<'E'\\np='.bot-notes.md'; s=open(p).read()\\na=s.index('## State'); b=s.index('## Log')\\nstate='''## State\\n\\n- ALL CUTS DONE (run 6):\u2026\n- Bash: {\"command\": \"timeout 590 sh -c 'until grep -q \\\"^exit \\\" /tmp/cx/web.log; do sleep 15; done'; tail -15 /tmp/cx/web.log | sed 's/\\\\x1b\\\\[[0-9;]*m//g'\", \"description\": \"Wait for the web tests to finish\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; timeout 580 pnpm --dir apps/web typecheck > /tmp/cx/tc.log 2>&1; echo \\\"exit $?\\\"; tail -3 /tmp/cx/tc.log\", \"description\": \"Run the web typeche\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5317; git status --short | grep -v '^ M' | head; git status --short | wc -l; echo \\\"- run 6: web tests (vitest --changed: no test files, exit 0), web\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch (part 6 of 14): shorter comments in crates/ai, run, shared, tools and wasm\"} --> ## Summary All five crates are cut by more than 35% (ai 35.7%, run 37.6%, shared 36.1%, tools 36.0%, wasm 36.7%). `comments diff` reports every changed source file `comments\u2026"
       },
       "issue": 5317,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-07T19:58:35Z",
         "from_run": "47879651439",
         "gates": [
           {
@@ -10133,7 +10138,11 @@
         "source": "build",
         "until": "2026-12-07T20:26:53Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-07T19:56:53Z",
+      "run_id": "pending:b3382b60-1796673468",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -10152,6 +10161,9 @@
         "provider": "claude-6",
         "run": "47879651439"
       },
+      "started_at": "2026-12-07T19:58:35Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -10165,9 +10177,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T19:45:36Z",
+    "at": "2026-12-07T19:58:35Z",
     "url": "",
-    "what": "plan #5804 on claude-4"
+    "what": "review #5814 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-07T19:39:15Z",
