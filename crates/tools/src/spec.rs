@@ -15,7 +15,7 @@
 //! ---
 //! ```
 //!
-//! `check` holds nine rules:
+//! `check` holds ten rules:
 //!
 //! 1. every ruling note's `id` matches its file name (`R195` is `R0195.md`), and ids are unique;
 //! 2. every note has a `proven_in` path, and each exists and holds a test of the id that runs (#1718,
@@ -36,7 +36,10 @@
 //!    point already ruled (#1243);
 //! 8. every ruling marker in §2 to §10 links a ruling before its sentence ends (REVIEW A2.3, #2048);
 //! 9. no note is over `NOTE_MAX_BYTES`, what one read of a file returns, but the generated index: the
-//!    catalog reached 819 KB and §11's history a megabyte before either was split.
+//!    catalog reached 819 KB and §11's history a megabyte before either was split;
+//! 10. every ruling note's body is on the template (`TEMPLATE_LABELS`) and at most
+//!    `RULING_BODY_MAX_BYTES`, but the notes `UNREWRITTEN_PATH` lists, a list that only shrinks: it
+//!    holds at most `UNREWRITTEN_MAX` notes, and naming one that already passes fails (R5324000).
 //!
 //! It reads ids, file names, headings, test names and `cards`' references, never the wording but rule
 //! 7's and rule 8's markers (#133). `index` rewrites `spec/INDEX.md` from the notes and `spec/CARDS.md`
@@ -162,6 +165,24 @@ const NOTE_MAX_BYTES: usize = 256 * 1024;
 
 /// The notes rule 9 leaves alone: the generated index, a table that is searched and never read whole.
 const UNBOUNDED_NOTES: &[&str] = &["spec/INDEX.md"];
+
+/// The longest a ruling note's body, what follows its front matter, may be, in bytes (R5324000): about
+/// a thousand tokens. The largest notes were four times it before their rewrite.
+const RULING_BODY_MAX_BYTES: usize = 4 * 1024;
+
+/// The labels a ruling note's body is written under, in this order, each at most once and `Decision`
+/// first (R5324000): a line that opens with a bold label ending in a full stop (`**Why.**`) is one of
+/// them. Any but `Decision` is left out when it would be empty.
+const TEMPLATE_LABELS: &[&str] = &["Decision", "Why", "Covers", "Example", "Leaves alone"];
+
+/// The ruling notes not yet rewritten on the template, one file name a line (`R0113.md`), from the
+/// repository root; rule 10 leaves them alone. A batch removes the notes it rewrites, and the file goes
+/// with the last one. With no file, no note is left alone.
+const UNREWRITTEN_PATH: &str = "crates/tools/ruling-notes-unrewritten.txt";
+
+/// The most notes `UNREWRITTEN_PATH` may list, so the list only shrinks (rule 15): a batch lowers it to
+/// what it leaves, and a new note is written on the template from the start.
+const UNREWRITTEN_MAX: usize = 3061;
 
 /* notes */
 
@@ -1718,6 +1739,10 @@ fn problems(root: &Path) -> Result<(Vec<String>, SpecCounts)> {
         }
     }
 
+    // 10. Every ruling note but those not yet rewritten is on the template and under the cap.
+    let unrewritten = fs::read_to_string(root.join(UNREWRITTEN_PATH)).unwrap_or_default();
+    problems.extend(template_problems(&texts, &unrewritten));
+
     Ok((
         problems,
         SpecCounts {
@@ -1850,6 +1875,91 @@ fn oversized_note(path: &str, bytes: usize) -> Option<String> {
             NOTE_MAX_BYTES / 1024
         )
     })
+}
+
+/// A ruling note's body: what follows the `---` line that closes its front matter.
+fn note_body(text: &str) -> &str {
+    text.strip_prefix("---\n")
+        .and_then(|rest| rest.find("\n---\n").map(|end| &rest[end + "\n---\n".len()..]))
+        .unwrap_or(text)
+}
+
+/// Rule 10's findings for one ruling note's `body` (R5324000): over `RULING_BODY_MAX_BYTES`, not
+/// opening with `**Decision.**`, or a label that is not one of `TEMPLATE_LABELS`, repeats one or
+/// comes out of their order.
+fn off_template(path: &str, body: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    if body.len() > RULING_BODY_MAX_BYTES {
+        found.push(format!(
+            "{path}: its body is {} bytes, and a ruling note's is {RULING_BODY_MAX_BYTES} at most (R5324000): say each decision once, on the template",
+            body.len()
+        ));
+    }
+    if !body.trim_start().starts_with("**Decision.**") {
+        found.push(format!(
+            "{path}: its body does not open with `**Decision.**` (R5324000, spec/README.md, Note format)"
+        ));
+    }
+    let mut last: Option<usize> = None;
+    for (number, line) in body.lines().enumerate() {
+        let Some(label) = line
+            .strip_prefix("**")
+            .and_then(|rest| rest.split_once("**"))
+            .and_then(|(label, _)| label.strip_suffix('.'))
+        else {
+            continue;
+        };
+        match TEMPLATE_LABELS.iter().position(|known| *known == label) {
+            Some(at) if last.is_none_or(|last| at > last) => last = Some(at),
+            Some(_) => found.push(format!(
+                "{path}: body line {}: `**{label}.**` repeats a label or comes out of the template's order ({})",
+                number + 1,
+                TEMPLATE_LABELS.join(", ")
+            )),
+            None => found.push(format!(
+                "{path}: body line {}: `**{label}.**` is not a template label ({})",
+                number + 1,
+                TEMPLATE_LABELS.join(", ")
+            )),
+        }
+    }
+    found
+}
+
+/// Rule 10's findings over the spec's `texts` (path, text), `unrewritten` being `UNREWRITTEN_PATH`'s
+/// text: each ruling note it does not list that is off the template, each name it lists that is no
+/// note or is already on the template (stale: take it out), and a list longer than `UNREWRITTEN_MAX`.
+fn template_problems(texts: &[(String, String)], unrewritten: &str) -> Vec<String> {
+    let listed: Vec<&str> = unrewritten.lines().map(str::trim).filter(|line| !line.is_empty()).collect();
+    let mut found = Vec::new();
+    if listed.len() > UNREWRITTEN_MAX {
+        found.push(format!(
+            "{UNREWRITTEN_PATH}: {} notes, and it may list {UNREWRITTEN_MAX} at most: it only shrinks, so write a new note on the template (R5324000)",
+            listed.len()
+        ));
+    }
+    let listed_set: BTreeSet<&str> = listed.iter().copied().collect();
+    let mut notes: BTreeSet<&str> = BTreeSet::new();
+    for (path, text) in texts {
+        let Some(name) = path.strip_prefix("spec/rulings/") else {
+            continue;
+        };
+        notes.insert(name);
+        let off = off_template(path, note_body(text));
+        if !listed_set.contains(name) {
+            found.extend(off);
+        } else if off.is_empty() {
+            found.push(format!(
+                "{UNREWRITTEN_PATH}: {name} is on the template now: take it off the list (R5324000)"
+            ));
+        }
+    }
+    for name in &listed {
+        if !notes.contains(name) {
+            found.push(format!("{UNREWRITTEN_PATH}: {name} is no note in spec/rulings/"));
+        }
+    }
+    found
 }
 
 /// `history` with `paragraphs` after it as their own, a blank line before them, and one newline at
@@ -2440,6 +2550,65 @@ mod tests {
         let _ = fs::remove_dir_all(&root);
     }
 
+    #[test]
+    fn r5324000_a_ruling_note_is_on_the_template_and_its_body_under_the_cap() {
+        let path = "spec/rulings/R0003.md";
+        let good = "**Decision.** Nth empty draw deals N damage.\n**Why.** Hearthstone's Fatigue.\n**Covers.**\n- **C #7 Vanilla** (a list item's bold is no label): the same.\n**Leaves alone.** Overdraw.\n";
+        assert_eq!(off_template(path, good), Vec::<String>::new());
+        assert_eq!(off_template(path, "**Decision.** Only the rule.\n"), Vec::<String>::new());
+
+        // No `Decision` first, a label not on the template, one out of order, one repeated.
+        assert_eq!(off_template(path, "Nth empty draw deals N damage.\n").len(), 1);
+        let unknown = off_template(path, "**Decision.** X.\n**How it plays.** Y.\n");
+        assert_eq!(unknown.len(), 1, "{unknown:?}");
+        assert!(unknown[0].contains("`**How it plays.**` is not a template label"), "{unknown:?}");
+        let order = off_template(path, "**Decision.** X.\n**Covers.** Y.\n**Why.** Z.\n");
+        assert_eq!(order.len(), 1, "{order:?}");
+        assert!(order[0].contains("body line 3: `**Why.**` repeats a label or comes out"), "{order:?}");
+        assert_eq!(off_template(path, "**Decision.** X.\n**Decision.** Y.\n").len(), 1);
+
+        // The cap counts the body's bytes.
+        let at_cap = format!("**Decision.** {}", "x".repeat(RULING_BODY_MAX_BYTES - "**Decision.** ".len()));
+        assert_eq!(off_template(path, &at_cap), Vec::<String>::new());
+        let over = off_template(path, &format!("{at_cap}x"));
+        assert_eq!(over.len(), 1, "{over:?}");
+        assert!(over[0].contains(&format!("{} bytes", RULING_BODY_MAX_BYTES + 1)), "{over:?}");
+
+        // The list leaves an old note alone, and fails a stale name, a missing one and growth.
+        let note = |body: &str| (path.to_string(), format!("---\nid: R3\n---\n{body}"));
+        let old = [note("Nth empty draw deals N damage.\n")];
+        let new = [note("**Decision.** Nth empty draw deals N damage.\n")];
+        assert_eq!(template_problems(&old, "").len(), 1);
+        assert_eq!(template_problems(&old, "R0003.md\n"), Vec::<String>::new());
+        assert_eq!(template_problems(&new, ""), Vec::<String>::new());
+        assert_eq!(
+            template_problems(&new, "R0003.md\n"),
+            vec![format!("{UNREWRITTEN_PATH}: R0003.md is on the template now: take it off the list (R5324000)")]
+        );
+        assert_eq!(
+            template_problems(&new, "R0004.md\n"),
+            vec![format!("{UNREWRITTEN_PATH}: R0004.md is no note in spec/rulings/")]
+        );
+        let grown: String = (0..=UNREWRITTEN_MAX).map(|n| format!("R{n:04}.md\n")).collect();
+        assert!(
+            template_problems(&old, &grown)[0].contains("it only shrinks"),
+            "{:?}",
+            &template_problems(&old, &grown)[0]
+        );
+
+        // `check` reads the list from the repository root.
+        let root = passing_tree(&format!("jackioh-spec-template-{}", std::process::id()));
+        assert_eq!(problems(&root).unwrap().0, Vec::<String>::new());
+        let rulings = root.join("spec").join("rulings").join("R0003.md");
+        let text = fs::read_to_string(&rulings).unwrap().replace("**Decision.** ", "");
+        fs::write(&rulings, text).unwrap();
+        assert_eq!(problems(&root).unwrap().0.len(), 1);
+        fs::create_dir_all(root.join("crates").join("tools")).unwrap();
+        fs::write(root.join(UNREWRITTEN_PATH), "R0003.md\n").unwrap();
+        assert_eq!(problems(&root).unwrap().0, Vec::<String>::new());
+        let _ = fs::remove_dir_all(&root);
+    }
+
     /// A tree `problems` passes: one R3 note proved by one Rust test. Each test passes its
     /// own `name`, since tests run in parallel under one process id.
     fn passing_tree(name: &str) -> PathBuf {
@@ -2457,7 +2626,7 @@ mod tests {
         .unwrap();
         fs::write(
             root.join("spec").join("rulings").join("R0003.md"),
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         root
@@ -2681,7 +2850,7 @@ mod tests {
         let note = root.join("spec").join("rulings").join("R0003.md");
         fs::write(
             &note,
-            "---\nid: R4\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: R4\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         let (found, _) = problems(&root).unwrap();
@@ -2696,7 +2865,7 @@ mod tests {
         );
         fs::write(
             &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         let (restored, _) = problems(&root).unwrap();
@@ -2730,7 +2899,7 @@ mod tests {
         let note = root.join("spec").join("rulings").join("R0003.md");
         fs::write(
             &note,
-            "---\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\nNth empty draw deals N damage to your hero\n",
+            "---\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         let (found, _) = problems(&root).unwrap();
@@ -2744,7 +2913,7 @@ mod tests {
         );
         fs::write(
             &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         let (restored, _) = problems(&root).unwrap();
@@ -2758,7 +2927,7 @@ mod tests {
         let note = root.join("spec").join("rulings").join("R0003.md");
         fs::write(
             &note,
-            "---\nid: X3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: X3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         let (found, _) = problems(&root).unwrap();
@@ -2772,7 +2941,7 @@ mod tests {
         );
         fs::write(
             &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         let (restored, _) = problems(&root).unwrap();
@@ -2786,7 +2955,7 @@ mod tests {
         let note = root.join("spec").join("rulings").join("R0003.md");
         fs::write(
             &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in: []\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in: []\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         let (found, _) = problems(&root).unwrap();
@@ -2796,7 +2965,7 @@ mod tests {
         );
         fs::write(
             &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         let (restored, _) = problems(&root).unwrap();
@@ -2810,7 +2979,7 @@ mod tests {
         let note = root.join("spec").join("rulings").join("R0003.md");
         fs::write(
             &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/missing.rs\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/missing.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         let (found, _) = problems(&root).unwrap();
@@ -2820,7 +2989,7 @@ mod tests {
         );
         fs::write(
             &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         let (restored, _) = problems(&root).unwrap();
@@ -2866,7 +3035,7 @@ mod tests {
         let note = root.join("spec").join("rulings").join("R0003.md");
         fs::write(
             &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/proof.md\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/proof.md\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         fs::write(root.join("crates").join("proof.md"), "# proof\n").unwrap();
@@ -2878,7 +3047,7 @@ mod tests {
         fs::remove_file(root.join("crates").join("proof.md")).unwrap();
         fs::write(
             &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         let (restored, _) = problems(&root).unwrap();
