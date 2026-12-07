@@ -19161,10 +19161,6 @@
       "refused_until": "2026-11-13T11:30:00Z",
       "spent": [
         {
-          "at": "2026-11-24T09:33:50Z",
-          "minutes": 19.0
-        },
-        {
           "at": "2026-11-24T10:03:57Z",
           "minutes": 4.8
         },
@@ -19959,16 +19955,13 @@
         {
           "at": "2026-12-07T20:31:29Z",
           "minutes": 14.8
+        },
+        {
+          "at": "2026-12-07T20:54:25Z",
+          "minutes": 6.0
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-11-22T19:31:11Z",
-          "cache": 8225393,
-          "cost": 11.3102,
-          "input": 110,
-          "output": 39535
-        },
         {
           "at": "2026-11-22T19:47:43Z",
           "cache": 18606189,
@@ -21361,14 +21354,21 @@
           "cost": 0.2779,
           "input": 30,
           "output": 7158
+        },
+        {
+          "at": "2026-12-07T20:54:25Z",
+          "cache": 477261,
+          "cost": 0.5338,
+          "input": 22,
+          "output": 5470
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-08T00:30:00Z",
-          "utilization": 0.02
+          "utilization": 0.09
         },
-        "observed_at": "2026-12-07T20:31:29Z",
+        "observed_at": "2026-12-07T20:54:25Z",
         "status": "allowed"
       }
     },
@@ -35972,7 +35972,9 @@
   },
   "usage_spool": {
     "readings": [
-      "2026-12-07T20:42:21Z,muse-2,usage-command,before,47913391418,0,2026-12-07T22:28:00Z,0,2026-12-14T00:00:00Z,allowed,100,100,"
+      "2026-12-07T20:42:21Z,muse-2,usage-command,before,47913391418,0,2026-12-07T22:28:00Z,0,2026-12-14T00:00:00Z,allowed,100,100,",
+      "2026-12-07T20:39:54Z,claude-4,ping,before,47912970184,8,2026-12-08T00:30:00Z,,,allowed,70,,",
+      "2026-12-07T20:40:16Z,claude-4,stream,call,47912970184,9,2026-12-08T00:30:00Z,,,allowed,70,,"
     ],
     "runs": [
       "2026-12-07T20:51:48Z,47913391418,muse-2,muse-spark-1.3-contributor,build,5817,medium,part,,9,0,0,0,,0,0,0,0,26.2,muse-1,none,other,1"
