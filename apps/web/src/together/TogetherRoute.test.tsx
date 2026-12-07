@@ -25,6 +25,7 @@ import { lobbyTestid } from "../lobby/testids.ts";
 import { challengeKindTestid, togetherTestid } from "./testids.ts";
 import type { FriendsSection } from "./anchors.ts";
 import { TogetherRoute } from "./TogetherRoute.tsx";
+import { press } from "../test/ui.ts";
 
 const { App, resetUsernamePromptForTests } = await import("../main.tsx");
 
@@ -293,11 +294,6 @@ async function clickConfirmed(control: HTMLElement, done: () => boolean): Promis
     .queryAllByRole("button")
     .find((button) => /remove|block|yes|confirm|ok/i.test(button.textContent ?? ""));
   if (confirm !== undefined) fireEvent.click(confirm);
-}
-
-/** A key pressed wherever the focus is: the challenge dialog reads Escape and Tab at the window (ConfirmConcede.test.tsx). */
-function press(key: string, options: { shiftKey?: boolean } = {}): void {
-  fireEvent.keyDown(document.activeElement ?? document.body, { key, ...options });
 }
 
 const IN_MATCH = /in[\s_-]?(a\s)?(match|game)|playing/i;

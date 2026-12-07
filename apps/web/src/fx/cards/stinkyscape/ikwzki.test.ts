@@ -13,15 +13,15 @@ import { beatsOf, cuesOfRun, envOf, expectCuesR200, expectGalleryWithinCeiling, 
 import { frac } from "../../build.ts";
 import { FX_INTENSITY_SCALE, FX_SLAM_AT } from "../../constants.ts";
 import { ENTRANCES } from "../../entrances.ts";
-import type { FxAnchor, FxCue } from "../../types.ts";
+import type { FxCue } from "../../types.ts";
 import { ENTRANCE_TRAUMA } from "../recipe.ts";
 import { FX_CARD_TABLE } from "../tables.ts";
 import { landMsAfter } from "./signature.ts";
+import { tid } from "../../../test/fxPlan.ts";
 
 const IKWZKI = "stinkyscape-110";
 const DS = [120, 200, 400, 732, 1400] as const;
 
-const tid = (value: string, at?: { x: number; y: number }): FxAnchor => (at === undefined ? { kind: "testid", testid: value } : { kind: "testid", testid: value, at });
 const kinds = (cues: readonly FxCue[] | undefined): string[] => (cues ?? []).map((cue) => cue.kind);
 const landing = (player: PlayerId): Extract<GameEvent, { type: "summoned" }> => ({ type: "summoned", player, instanceId: "ik", defId: IKWZKI, row: "units", lane: 3 });
 const turn = (player: PlayerId): GameEvent => ({ type: "hookResolving", sourceId: "ik", defId: IKWZKI, controller: player, hook: "startOfTurn" });
