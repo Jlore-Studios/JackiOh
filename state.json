@@ -33850,7 +33850,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5861": {
+        "at": "2026-12-07T22:10:50Z",
+        "why": "The hand search over 3,065 notes is real, spec.rs:69-77 offers only Check/Index/Fold with duplicate ids caught only by check, and block 5710 holds only R5710000.md, so the helper removes toil without changing any rule."
+      }
+    },
     "auto_approved": [
       "2026-12-07T03:51:58Z",
       "2026-12-07T03:51:58Z",
