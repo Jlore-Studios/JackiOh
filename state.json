@@ -31780,7 +31780,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5759": {
+        "at": "2026-12-07T10:08:43Z",
+        "why": "Confirmed on main: the chat input (together/ChatPanel.tsx:435), the Join by code input (lobby/lobby.css:236-239) and the dungeon seed input (dungeon/dungeon.css:78-82) set no font, so they fall to the browser's roughly 13 px default; the .lobby-select rules only apply under .lobby and .tavern.play-screen (routes/lobby.css:72, :385), which the portaled challenge and daily dialogs are outside; the s"
+      }
+    },
     "auto_approved": [
       "2026-12-07T03:51:58Z",
       "2026-12-07T03:51:58Z",
