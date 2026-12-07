@@ -51,13 +51,12 @@ fn game_xp(actions: i64, won: bool) -> i64 {
     jackioh_server::economy::rewards::game_xp(GameMode::Ladder, actions, won)
 }
 
-/// The test app with the economy on (§14.12), set here so a payout test holds whatever the build's
-/// `ECONOMY_LIVE` says (R1310000).
+/// The economy on (§14.12), whatever the build's `ECONOMY_LIVE` says (R1310000).
 async fn test_app() -> Arc<App> {
     economy_app(true).await
 }
 
-/// `test_app()` holds the E2E fixtures (R144), so they go first and every row a test reads is one it wrote.
+/// `test_app()` holds the E2E fixtures (R144), so they go first and tests read only their own rows.
 async fn fresh_store(app: &App) {
     fake_ref(app).lock().await.reset();
 }
@@ -74,8 +73,8 @@ fn seats() -> (MatchSeat, MatchSeat) {
     (seat_of(json!(A), "p1", json!(fake_deck(&[]))), seat_of(json!(B), "p2", json!(fake_deck(&[]))))
 }
 
-/// A ranked match between A and B, unless `ranked: false` makes it a room's (R604): the row alone, as a
-/// crashed actor leaves it, since `record_result` never needs a live actor.
+/// A ranked match between A and B, or a room's when `ranked: false` (R604): the row alone, as a crashed actor
+/// leaves it.
 async fn scenario_with(match_id: &str, ranked: bool, past_ceiling: bool) -> Arc<App> {
     let app = test_app().await;
     fresh_store(&app).await;
@@ -166,8 +165,7 @@ fn play(inputs: &[Value]) -> TerminalOutcome {
     TerminalOutcome { winner: result.winner, reason: result.reason }
 }
 
-/// The log rows the hook counts: `inputs` as the rows the actor writes, in order, each with the nonce
-/// `log-<seq>`.
+/// The log rows the hook counts: `inputs` as the actor writes them, nonces `log-<seq>`.
 async fn append_log_to(app: &App, match_id: &str, inputs: &[Value]) {
     let rows: Vec<MatchActionRow> = inputs
         .iter()
@@ -207,8 +205,7 @@ async fn inventory_of(app: &App, profile: &str) -> Vec<InventoryEntry> {
     store!(app, |t| t.economy_inventory_get(profile))
 }
 
-/// What the finished games paid this profile for the games themselves (reason `game`), apart from
-/// the track levels those games also reached.
+/// What finished games paid this profile (reason `game`), apart from the track levels they reached.
 async fn game_jlore_paid(app: &App, profile: &str) -> i64 {
     ledger_of(app, profile)
         .await
@@ -232,8 +229,8 @@ fn track_of(tracks: &[SetTrack], set: SetName) -> Option<SetTrack> {
     tracks.iter().find(|track| track.set_id == set.as_str()).cloned()
 }
 
-/// A track row written without the hook (a `dev` setup grant, §14.10): the hook's tests start
-/// the newest track where they need it without paying anything.
+/// A track row written without the hook (a `dev` setup grant, §14.10), placing the newest track without
+/// paying.
 async fn grant_track(app: &App, profile: &str, set: SetName, xp: i64, level: i64, claimed: i64) {
     let grant = TrackGrant {
         profile_id: profile.to_string(),
@@ -249,8 +246,8 @@ async fn grant_track(app: &App, profile: &str, set: SetName, xp: i64, level: i64
     store!(app, |t| t.economy_tracks_grant(&grant));
 }
 
-/// Gives `profile` the pool's easiest quest of `goal`, as a quest that arrived, and keeps the next
-/// one from falling due during the game. Answers the quest's id.
+/// Gives `profile` the pool's easiest `goal` quest and keeps the next from falling due mid-game. Answers its
+/// id.
 async fn hold_quest(app: &App, profile: &str, goal: QuestGoal) -> String {
     store!(app, |t| t.economy_quests_set_next_due(profile, Some(now_ms() + 10 * quest_interval_ms())));
     let quest = pool()
@@ -302,8 +299,7 @@ mod ladder_payout {
         let row = to_json(&record_on(&app, MATCH_ID, outcome).await);
         assert_eq!(row["winnerProfileId"], json!(A));
 
-        // The games pay exactly the configured Jlore; the wallet also holds level 1's track
-        // Jlore, which the level tests pin down.
+        // Exact configured Jlore; the wallet also holds level 1's track Jlore, which the level tests pin.
         assert_eq!(game_jlore_paid(&app, A).await, i64::from(JLORE_LADDER_WIN));
         assert_eq!(game_jlore_paid(&app, B).await, i64::from(JLORE_LADDER_LOSS));
         assert_eq!(
@@ -418,8 +414,8 @@ mod track_unlock {
     }
 }
 
-// R1302000–R1302005: what a draw, a concede, a reaper-resolved game, an unlocking backlog, the
-// server's own rows and a track's last level pay.
+// R1302000–R1302005: what a draw, a concede, a reaper-resolved game, an unlocking backlog, server rows and a
+// track's last level pay.
 
 mod rulings {
     use super::*;
@@ -501,8 +497,8 @@ mod rulings {
     #[tokio::test]
     async fn r1302002_reaper_recovered_real_result_pays_as_that_result() {
         install_test_cards();
-        // What the reaper files after folding a log that already ends (R833000): the actor's own write,
-        // rated, through `record_result`.
+        // What the reaper files after folding a finished log (R833000): the actor's write, rated, via
+        // `record_result`.
         let app = scenario_with(MATCH_ID, true, true).await;
         append_log_to(&app, MATCH_ID, &actions_of("p1", 6)).await;
         let outcome = play(&[json!({ "type": "play", "card": "test-lethal", "playerId": "p1" })]);
@@ -624,8 +620,7 @@ mod rulings {
     }
 }
 
-// A level's rewards are granted once: crossing one level over two games pays it a single time,
-// and a repeated write pays nothing twice.
+// A level pays once: crossing it over two games pays once, and a repeated write pays nothing.
 
 mod level_rewards_once {
     use super::*;
@@ -700,8 +695,8 @@ mod level_rewards_once {
     }
 }
 
-// A game of a Conquest series and a room game pay their own rates (R1502000); nothing is paid for
-// voided matches, bot sides or while the economy is off.
+// Conquest series and room games pay their own rates (R1502000); voided matches, bot sides and economy-off
+// pay nothing.
 
 mod no_payout {
     use super::*;
@@ -856,7 +851,7 @@ mod no_payout {
 
     #[tokio::test]
     async fn r1310000_the_build_turns_the_economy_on() {
-        // §14.12: the switch is on in the build, and the app every route reads takes it at boot.
+        // §14.12: the build switch is on, and the app takes it at boot.
         const { assert!(jackioh_server::config::ECONOMY_LIVE) };
         assert!(built_app().await.economy_live);
     }
@@ -907,8 +902,8 @@ mod no_payout {
     }
 }
 
-// The payout commits in the results-row transaction: one write leaves the row, the Jlore grant
-// and the track grants with the same match id, and a failure leaves none of them.
+// The payout commits with the results row: one write leaves row, Jlore and track grants under one match id, a
+// failure none.
 
 mod joint_commit {
     use super::*;
@@ -974,8 +969,7 @@ mod joint_commit {
     }
 }
 
-// `GET /api/wallet` and `GET /api/tracks` serve the balance, the levels, the XP and the next
-// rewards, for the caller's account alone.
+// `GET /api/wallet` and `GET /api/tracks` serve balance, levels, XP and next rewards, for the caller alone.
 
 mod reads {
     use super::*;
@@ -1193,8 +1187,8 @@ mod daily_cap {
         earlier_game_jlore(&app, A, JLORE_GAMES_DAILY_CAP - left, DAY_ZERO + HOUR).await;
         let one_game = game_xp(1, false);
 
-        // The game that crosses the cap pays exactly what is left of it, and says it was held back; the
-        // winner, far from its own cap, is paid in full.
+        // The capping game pays what is left and says it was held back; the winner, far from its cap, is paid
+        // in full.
         a_concedes(&app, MATCH_ID, DAY_ZERO + 2 * HOUR).await;
         assert_eq!(paid_by_games(&app, A).await, vec![(left, Some(MATCH_ID.to_string()))]);
         assert_eq!(paid_by_games(&app, B).await, vec![(win, Some(MATCH_ID.to_string()))]);
@@ -1339,8 +1333,8 @@ mod coop {
         .expect("a co-op match row")
     }
 
-    /// A live co-op match on `app` whose log holds: A1's two attacks and a pass, the AI's move for A1's
-    /// seat (the server's, so no one's), A2's one move and the AI team's own.
+    /// A live co-op match whose log holds A1's two attacks and a pass, the server's AI move for A1's seat,
+    /// A2's one move and the AI team's.
     async fn coop_game_on(app: Arc<App>) -> Arc<App> {
         fresh_store(&app).await;
         seed_profile(&app, json!({ "id": A, "rating": 1000.0 })).await;
@@ -1376,8 +1370,8 @@ mod coop {
         coop_game_on(test_app().await).await
     }
 
-    /// Ends the match with `result` at `at` in a transaction of its own, as the actor does; whether this
-    /// write was the one that landed it.
+    /// Ends the match with `result` at `at` in its own transaction, as the actor does; whether this write
+    /// landed it.
     async fn finish(app: &App, result: &DuosResult, at: i64) -> bool {
         finish_paying(app, result, at).await.is_some()
     }
@@ -1520,8 +1514,7 @@ mod the_answer_carries_what_it_paid {
         (app, tokens)
     }
 
-    /// The newest set's track as `GET /api/tracks` serves it to `token`'s account, and how many levels
-    /// have paid.
+    /// The newest track as `GET /api/tracks` serves it to `token`, and how many levels have paid.
     async fn newest_point(app: &Arc<App>, token: &str) -> (Value, i64) {
         let (status, _, body) = call(app, "GET", "/api/tracks", Some(token), Value::Null).await;
         assert_eq!(status, 200, "{body}");
@@ -1659,8 +1652,7 @@ mod the_answer_carries_what_it_paid {
             }])
         );
         assert_eq!(named["questId"], json!(quest.id));
-        // The game's XP and the quest's land on the track as one gain, every level both reached
-        // listed once, in order.
+        // The game's and the quest's XP land as one gain, every level reached listed once, in order.
         assert_eq!(paid.xp, game_xp(10, true));
         assert_eq!(now["xp"].as_i64(), Some(game_xp(10, true) + quest_xp(quest)));
         assert_eq!(

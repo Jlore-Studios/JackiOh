@@ -1,6 +1,5 @@
-//! R2739001: the opponent's choice hover through the actor (§9.5), R738's aim relay copied onto the
-//! option of an open card picker the other seat is shown a count for (R2739000).
-//! Surface contract: docs/v0.3.0/SURFACE.md §5.1, §8, §11.2.
+//! R2739001: the opponent's choice hover via the actor (§9.5), R738's aim relay on an open picker's option
+//! the other seat sees a count for (R2739000). Surface contract: docs/v0.3.0/SURFACE.md §5.1, §8, §11.2.
 
 use std::sync::Arc;
 

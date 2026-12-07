@@ -1,8 +1,6 @@
-//! `/ws/match` over a real listener and a real WebSocket client: what one client can cost the
-//! process before its token is checked (§9.8), and how it hands over its token. A frame over
-//! `MAX_FRAME_BYTES` is refused with 1009, never buffered whole. The whole app is served
-//! (`app::router`) with the real registry, so the first `view` frame names the seat (`viewer: "p1"`).
-//! The client is a small hand-rolled RFC 6455 client over a `TcpStream`.
+//! `/ws/match` over a real listener and a hand-rolled RFC 6455 client: what one client can cost before its
+//! token is checked (§9.8), and how it hands over its token. A frame over `MAX_FRAME_BYTES` is refused with
+//! 1009, never buffered whole. The real router and registry serve it, so the first `view` names the seat.
 //! Surface contract: docs/v0.3.0/SURFACE.md §2, §11.2, §11.3.
 //!
 //! `the_graceful_shutdown` serves through `app::serve_until`: SIGTERM (and Ctrl-C) drains instead of
@@ -935,9 +933,8 @@ mod the_graceful_shutdown {
 }
 
 mod r2686000_player_hello_limit {
-    //! R2686000: a player's later hellos on one socket are answered at most once per
-    //! `WATCH_HELLO_INTERVAL_MS`, a new socket's first hello at once, and actions are never held
-    //! back (a watcher's are R2609000's).
+    //! R2686000: later hellos on one socket are answered at most once per `WATCH_HELLO_INTERVAL_MS`, a new
+    //! socket's first at once; actions are never held (a watcher's are R2609000's).
     use super::*;
 
     const HELLO_BURST: usize = 10;

@@ -604,8 +604,8 @@ mod r164_where_l6_s_ban_list_lives_section_9_4_r105 {
         let victim = app.catalog.card_ids[0].clone();
         let banned = with_ban(&app.catalog, &victim);
 
-        // The failure R164 exists to prevent: a flag on the card would mean a new R105 version, and
-        // §9.4's stale-version rejection would invalidate every saved loadout in the game at once.
+        // What R164 prevents: a flag on the card would mean a new R105 version, and §9.4 would reject every
+        // saved loadout at once.
         assert_eq!(banned.version, app.catalog.version);
         assert_eq!(banned.card_ids, app.catalog.card_ids);
         let served = get(&app_holding(banned).await, "/api/catalog", None).await.json();

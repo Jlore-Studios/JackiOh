@@ -307,8 +307,8 @@ async fn seats_of(h: &Harness, match_id: &str) -> (MatchSeat, MatchSeat) {
     (seat(0), seat(1))
 }
 
-/// Ends the game in play the way the actor does: `record_result`, with the match's own seats. `reason`
-/// defaults to `draw-accepted` for a draw, `hero-death` otherwise.
+/// Ends the game as the actor does, via `record_result` with the match seats; `reason` defaults to
+/// `draw-accepted` or `hero-death`.
 async fn finish_game(h: &Harness, winner: &str, reason: Option<GameOverReason>) {
     let reason = reason.unwrap_or(if winner == "draw" {
         GameOverReason::DrawAccepted
@@ -997,8 +997,8 @@ mod r1834002_a_conquest_game_wears_the_picked_deck {
         .await;
         assert_eq!(status, 200, "{body}");
 
-        // Alice plays her second deck, so its slots and none of her first deck's; her account's border
-        // dresses no card, each wearing its own picks or its kinds' defaults (R1953001).
+        // Alice plays her second deck, so its slots alone; her account border dresses no card, each wearing
+        // its picks or kind defaults (R1953001).
         pick_both(&h, [1, 2]).await;
         let row = match_row(&h.app, FIRST_MATCH).await;
         let alice = row["players"]

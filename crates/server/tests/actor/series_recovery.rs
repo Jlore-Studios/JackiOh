@@ -70,8 +70,8 @@ struct Process {
     started_before: usize,
 }
 
-/// Boots a process. With `from`, "restarts" over `from`'s database: `from`'s actors leave memory
-/// first (a crashed process holds none); the new app shares its store and clock.
+/// Boots a process; with `from`, restarts over its database: `from`'s actors leave memory first, the store
+/// and clock are shared.
 async fn boot(from: Option<&Process>) -> Process {
     let app = match from {
         None => {

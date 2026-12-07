@@ -4,8 +4,8 @@
 // Legendary's or Mythic's sting is its own intro (every one in the catalog has one), played whole or cut
 // to its opening, so the board's catalog reaches the director in each card's thud instead.
 
-import type { GameEvent, PlayerView } from "@jackioh/shared";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import type { ActionBody, GameEvent, PlayerView } from "@jackioh/shared";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -22,7 +22,8 @@ import { useEmotes, type EmotesApi } from "../emotes/useEmotes.ts";
 import { durationFor } from "../game/animations.ts";
 import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
 import Game from "../game/Game.tsx";
-import { baseView, withEvents } from "../test/fixtures.ts";
+import { baseView, emptySide, unit, withEvents } from "../test/fixtures.ts";
+import { must } from "../test/stubServer.ts";
 
 // #4158: the sound tables load lazily; this file reads the shipped ones.
 await loadSoundTables();
@@ -275,6 +276,48 @@ describe("R5633000 a board that leaves cuts what it started", () => {
     expect(engine.scope).not.toHaveBeenCalled();
     unmount();
     expect(engine.scope).not.toHaveBeenCalled();
+  });
+
+  it("R5633000 a pick-up plays through the board's scope, and unmounting the board right after it leaves the next board without data-speaking", () => {
+    const scopes: ReturnType<typeof fakeScope>[] = [];
+    engine.scope.mockImplementation(() => {
+      const scope = fakeScope();
+      let spoke = false;
+      scope.playPickup.mockImplementation(() => {
+        spoke = true;
+        engine.say(true);
+        return true;
+      });
+      scope.close.mockImplementation(() => {
+        if (spoke) engine.say(false);
+      });
+      scopes.push(scope);
+      return scope;
+    });
+    // The bug: an unscoped line no close cuts.
+    engine.playPickup.mockImplementation(() => {
+      engine.say(true);
+      return true;
+    });
+    const view = baseView({
+      you: emptySide("p1", { units: [unit("p1", { instanceId: "u1", defId: "core-066" }), null, null, null, null] }),
+      opponent: emptySide("p2", { units: [unit("p2", { instanceId: "e1", defId: "core-055" }), null, null, null, null] }),
+    });
+    const legal: readonly ActionBody[] = [
+      { type: "attack", attackerId: "u1", targetId: "e1" },
+      { type: "attack", attackerId: "u1", targetId: "hero-p2" },
+    ];
+    const { unmount } = render(<Game view={view} legal={legal} onAction={() => undefined} />);
+    fireEvent.click(screen.getByTestId("card-u1"));
+    expect(screen.getByTestId("game")).toHaveAttribute("data-speaking", "true");
+
+    const first = must(scopes[0], "the first board's scope");
+    unmount();
+    expect(first.close).toHaveBeenCalled();
+    render(game(baseView(), true));
+    expect(screen.getByTestId("game")).not.toHaveAttribute("data-speaking");
+    expect(first.playPickup).toHaveBeenCalledWith("core-066");
+    expect(engine.playPickup).not.toHaveBeenCalled();
   });
 });
 

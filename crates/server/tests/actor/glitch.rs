@@ -467,9 +467,8 @@ mod glitchs_void {
         assert!(format!("{refusal:?}").contains("no such match"), "{refusal:?}");
     }
 
-    /// #3678 (`docs/implicit-states.md`, S11): a handle taken before the void (as `Registry::attach`
-    /// holds one between finding the actor and handing it the socket) still reaches the voided
-    /// actor; the socket hears only the void's close, never a view.
+    /// #3678 (`docs/implicit-states.md`, S11): a handle taken before the void (as `Registry::attach` holds
+    /// one) still reaches the voided actor; the socket hears only the void's close.
     #[tokio::test]
     async fn a_socket_handed_to_the_actor_it_held_across_the_void_hears_only_the_void() {
         let w = world(void_decks()).await;
@@ -484,9 +483,8 @@ mod glitchs_void {
         assert_eq!(late.of_type("view"), Vec::<Value>::new());
     }
 
-    /// #4114 (`docs/implicit-states.md`, A12): `on_void`'s promise. A void whose delete the store
-    /// failed leaves the row live, so the next socket rebuilds the actor, which folds to the same
-    /// void, closes the socket and forgets the match again, for good.
+    /// #4114 (`docs/implicit-states.md`, A12): `on_void`'s promise. A void whose delete failed leaves the row
+    /// live; the next socket rebuilds the actor, which voids again and forgets the match for good.
     #[tokio::test]
     async fn r679_a_void_the_store_failed_to_forget_is_voided_again_by_the_next_socket() {
         let w = world(void_decks()).await;

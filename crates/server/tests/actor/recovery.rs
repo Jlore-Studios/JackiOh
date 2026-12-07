@@ -270,8 +270,7 @@ mod m6_t4_crash_recovery {
         assert_eq!(last_view(&back)["viewer"], "p2");
     }
 
-    /// `docs/implicit-states.md` A10: the drain checkpoints and stops every live match with 1001
-    /// (`crates/server/README.md`); a rebuild landing after it is drained too.
+    /// `docs/implicit-states.md` A10: the drain stops every live match with 1001, late rebuilds too.
     #[tokio::test(start_paused = true)]
     async fn a_rebuild_in_flight_across_the_restart_drain_is_stopped_too() {
         let h = start_match(StartOptions::default()).await;
@@ -295,8 +294,7 @@ mod m6_t4_crash_recovery {
         assert!(views(&late).is_empty());
     }
 
-    /// `docs/implicit-states.md` A10c: e.g. a series' next game: its actor drains at once, its first
-    /// socket hearing 1001.
+    /// `docs/implicit-states.md` A10c: a series' next game drains at once (1001).
     #[tokio::test(start_paused = true)]
     async fn a_match_started_after_the_restart_drain_is_stopped_too() {
         const LATE: &str = "match-started-late";
@@ -341,8 +339,7 @@ mod m6_t4_crash_recovery {
         assert_eq!(h.app.matches.live(), Vec::<String>::new());
     }
 
-    /// `docs/implicit-states.md` A10b: a sign-in still being read at the drain reaches `attach` after
-    /// it; the socket hears 1001, never a greeting.
+    /// `docs/implicit-states.md` A10b: a sign-in read across the drain hears 1001, no greeting.
     #[tokio::test(start_paused = true)]
     async fn a_rebuild_begun_after_the_restart_drain_is_stopped_too() {
         let h = start_match(StartOptions::default()).await;
@@ -695,8 +692,7 @@ mod m6_t4_crash_recovery_with_the_real_engine {
         let before_p2 = view_of(&actor, PlayerId::P2).await;
         let before_snapshot = actor.snapshot();
         let before_hash = jackioh_engine::hash_state(&actor.engine_state());
-        // PREMISE: real views, so the deep-equals compare something; p1 holds its keeps plus §2.1's
-        // first-turn draw (R10).
+        // PREMISE: p1 holds its keeps plus §2.1's first-turn draw (R10).
         let p1_cards = before_p1["you"]["hand"]
             .as_array()
             .cloned()
@@ -1027,8 +1023,7 @@ mod r1437_a_result_the_store_fails_to_take {
         (h, actor, p1, p2)
     }
 
-    /// `submit` answers once the action ran to its end, result write and retries included; a socket
-    /// frame would leave `idle` racing the socket's reader.
+    /// `submit` answers once the action fully ran; a socket frame would race `idle`.
     async fn concede(actor: &MatchActor) {
         let reply =
             to_json(&actor.submit(PlayerId::P1, "gg".to_string(), from(json!({ "type": "concede" }))).await);

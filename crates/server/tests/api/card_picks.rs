@@ -1,5 +1,5 @@
-//! Card picks per account (`src/api/card_picks.rs`, SPEC §14.2, R1834000, R1834001).
-//! Verifies account isolation, PUT partial updates, validation, and upload idempotence.
+//! Card picks per account (SPEC §14.2, R1834000, R1834001): isolation, partial PUTs, validation, idempotent
+//! upload.
 
 use std::sync::Arc;
 
@@ -61,8 +61,7 @@ fn refusal((status, body): (u16, Value)) -> String {
     body["error"]["message"].as_str().unwrap_or_default().to_owned()
 }
 
-/// The economy's and the collection's methods among `calls`, in order (resolving the caller reads only
-/// `profiles.`).
+/// The economy and collection methods among `calls`, in order.
 fn economy_calls(calls: &std::sync::Mutex<Vec<String>>) -> Vec<String> {
     calls
         .lock()
@@ -150,8 +149,7 @@ async fn r1834001_refuses_another_kind_and_an_unowned_full_art() {
     assert_eq!(status, 200, "{body}");
     assert_eq!(body["cards"][0], json!({ "cardId": PLAIN_CARD, "fullArt": false }));
 
-    // R1833000's foils are no starters: one owned on another card is not owned on this one, and
-    // owned here it is taken.
+    // R1833000's foils are no starters: owned on another card is not owned on this one.
     own(&app, &profile, PLAIN_CARD, "foil-glitter").await;
     let glitter = json!({ "cardId": CARD, "foil": "foil-glitter" });
     assert_eq!(
@@ -182,8 +180,7 @@ async fn r1834000_upload_keeps_an_unknown_id_and_never_overwrites() {
         json!([
             // Held already: never touched.
             { "cardId": CARD, "foil": "foil-rainbow", "border": "border-bone" },
-            // An id this build does not know is kept, as the device kept it; one of another kind
-            // is left out, since it could never be worn.
+            // An unknown id is kept, as the device kept it; one of another kind is left out.
             { "cardId": PLAIN_CARD, "foil": "foil-from-a-newer-client", "finish": "border-wood" },
             { "cardId": "core-999", "foil": "foil-rainbow" },
             // A full art the account does not own is left out, and with it the whole entry.
@@ -256,8 +253,7 @@ async fn r2655000_r3015005_a_retired_full_art_is_no_pick_and_true_needs_full_art
     let app = test_app().await;
     let profile = profile_id_of(&app, USER).await;
     let signed = "full-art-mr-vanilla-signed";
-    // A retired full art's id, owned or not, its card's or another's, is no level; a text that is no id is no
-    // pick.
+    // A retired full art's id is no level; a text that is no id is no pick.
     for (body, message) in [
         (json!({ "cardId": CARD, "fullArt": signed }), RETIRED),
         (json!({ "cardId": CARD, "fullArt": "full-art-gary-the-gambler-signed" }), RETIRED),
@@ -309,8 +305,8 @@ async fn r2715000_r3015005_an_animated_art_is_no_pick_and_maps_to_the_default_an
     let app = test_app().await;
     let profile = profile_id_of(&app, USER).await;
     let nothing = json!({ "cards": [] });
-    // An Animated art's id, owned or not, is no level: 400, nothing written; nor is the Default variant's
-    // animated level beside the still Epic alone.
+    // An Animated art's id is no level: 400, nothing written; nor is the Default variant's animated level
+    // alone.
     own(&app, &profile, CARD, FULL_ART).await;
     own(&app, &profile, "core-004", "animated-gary-the-gambler").await;
     for (body, message) in [
@@ -330,8 +326,7 @@ async fn r2715000_r3015005_an_animated_art_is_no_pick_and_maps_to_the_default_an
     assert_eq!(status, 200, "{body}");
     assert_eq!(body, json!({ "cards": [{ "cardId": CARD, "fullArt": "version-animated" }] }));
     assert_eq!(get(&app, Some(TOKEN)).await, (200, body));
-    // `true` is Full art's first level, the still Epic's look; an upload keeps an owned Animated art as the
-    // level it maps to.
+    // `true` is Full art's first level; an upload keeps an owned Animated art as its level.
     let (status, body) = put(&app, TOKEN, json!({ "cardId": CARD, "fullArt": true })).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(body, json!({ "cards": [{ "cardId": CARD, "fullArt": true }] }));
@@ -354,8 +349,7 @@ async fn r2715000_r3015005_an_animated_art_is_no_pick_and_maps_to_the_default_an
     );
 }
 
-/// R2725001: a card Full art's ladder is offered on that has no retired full art of its own: Carnivorous
-/// Cube, an Epic Unit.
+/// R2725001: Carnivorous Cube, an Epic Unit, offered Full art's ladder with no retired full art.
 const OFFERED: &str = "core-022";
 const BARE: &str = "core-002";
 
@@ -400,9 +394,7 @@ async fn r2725001_a_pick_not_offered_is_400_and_writes_nothing() {
         "{:?}",
         economy_calls(&calls)
     );
-    // An upload leaves the unoffered and the unowned out, and every augment, and with them every entry that
-    // held
-    // only those.
+    // An upload leaves out the unoffered, the unowned and every augment, and entries holding only those.
     let (status, body) = upload(
         &app,
         TOKEN,
@@ -434,9 +426,7 @@ async fn r2725000_r3015005_an_owned_level_round_trips_and_reaches_the_other_seat
     let (status, body) = put(&app, TOKEN, json!({ "cardId": OFFERED, "fullArt": false })).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(body, json!({ "cards": [{ "cardId": OFFERED, "fullArt": false }] }));
-    // R1834002, R1834004: what the match freezes is what the other seat, a watcher and a replay are shown:
-    // the
-    // level, by its id, with no augment.
+    // R1834002, R1834004: the match freezes what others are shown: the level by id, no augment.
     let freeze = |owned: &jackioh_server::economy::store::OwnedCosmetics, picks: &[CardPicks]| {
         freeze_loadout(registry(), owned, &AccountPicks::default(), None, picks, &[OFFERED.to_string()])
     };
@@ -460,9 +450,8 @@ async fn r2725000_r3015005_an_owned_level_round_trips_and_reaches_the_other_seat
         serde_json::to_value(loadout.card(OFFERED)).expect("a frozen card serializes"),
         json!({ "cardId": OFFERED, "fullArt": "version-full-art-animated" })
     );
-    // A pick written before #3015, the version with both augments, still reads back and freezes as the level
-    // it
-    // drew; clearing its augments with null leaves the version alone.
+    // A pick written before #3015 with both augments still reads and freezes as its level; nulling the
+    // augments leaves the version.
     let before = CardPicks {
         card_id: OFFERED.to_string(),
         full_art: Some(FullArtPick::Id("version-full-art".to_string())),
@@ -516,9 +505,7 @@ async fn r2949000_r3015005_a_pick_listing_an_augment_is_400_and_writes_nothing()
         "{:?}",
         economy_calls(&calls)
     );
-    // An empty list clears, so a level written with it passes, and the signed level is a level of its own,
-    // which
-    // the account does not own.
+    // An empty list clears; the signed level is a level of its own, unowned.
     let (status, body) =
         put(&app, TOKEN, json!({ "cardId": OFFERED, "fullArt": "version-full-art", "augments": [] })).await;
     assert_eq!(status, 200, "{body}");
@@ -529,13 +516,9 @@ async fn r2949000_r3015005_a_pick_listing_an_augment_is_400_and_writes_nothing()
     );
 }
 
-/// The checks every one of #2940's to #3017's parts runs on its versions (R3015005): each not offered on
-/// `bare`
-/// (Speciesist but for part 6's) though owned there; `unowned` offered on `card` and not owned; `owned`
-/// offered and
-/// owned there, and round-tripping, an augment beside it refused; `skipped`, a level of `owned`'s ladder
-/// above it,
-/// not owned; and an upload of `upload` on `bare` left out.
+/// Each of #2940's to #3017's parts' checks on its versions (R3015005): not offered on `bare` though owned;
+/// `unowned` offered, not owned; `owned` offered, owned, round-tripping, an augment refused; `skipped` above
+/// it, not owned; `upload` on `bare` left out.
 async fn a_part_s_versions(
     bare: &str,
     versions: &[&str],
@@ -661,8 +644,7 @@ async fn r2944000_r2944002_a_version_not_offered_or_an_augment_beside_one_is_400
     .await;
 }
 
-/// R3017001: each of #3017's pairs splits every card between its two, so Speciesist and Scratch Pad
-/// together are offered all six.
+/// R3017001: #3017's pairs split every card, so Speciesist and Scratch Pad offer all six.
 const PART_SIX: &str = "meditativeplus-026";
 
 #[tokio::test]
@@ -693,9 +675,8 @@ async fn r3017000_a_part_six_level_not_offered_is_400_and_writes_nothing() {
 async fn r2725002_r3015006_a_signed_full_art_owner_picks_full_art_s_signed_level() {
     let app = test_app().await;
     let profile = profile_id_of(&app, USER).await;
-    // Owning Mr. Vanilla's retired signed full art counts as owning Full art's three levels on it, and the
-    // Default
-    // variant's animated level; its Animated art counts as that level on Gary the Gambler.
+    // Mr. Vanilla's retired signed full art owns Full art's three levels and the animated level on it; its
+    // Animated art owns that level on Gary the Gambler.
     own(&app, &profile, CARD, "full-art-mr-vanilla-signed").await;
     own(&app, &profile, "core-004", "animated-gary-the-gambler").await;
     let (status, body) =
@@ -778,8 +759,7 @@ async fn r3015005_a_pick_names_one_owned_offered_level() {
 
 const MYTHIC: &str = "core-100";
 const LEGENDARY: &str = "core-052";
-/// R3343000: one of the 21 full-art cards that is a Mythic, whose `true` names Full art's first level
-/// (R2655000): Dice of Doom, a Mythic Spell.
+/// R3343000: Dice of Doom, a Mythic full-art Spell, whose `true` is Full art's first level (R2655000).
 const MYTHIC_FULL_ART_CARD: &str = "stinkyscape-154";
 const FULL_ART_OF_DICE_OF_DOOM: &str = "full-art-dice-of-doom";
 
@@ -788,9 +768,8 @@ async fn r3343000_a_default_look_is_no_pick_and_its_owners_keep_their_rows() {
     let app = test_app().await;
     let profile = profile_id_of(&app, USER).await;
     let nothing = json!({ "cards": [] });
-    // Rows of each card's default look, as written before #3343, and Dice of Doom's still Epic full art,
-    // which owns
-    // Full art's first level there (R3015006).
+    // Default-look rows as written before #3343, and Dice of Doom's still Epic full art, which owns Full
+    // art's first level (R3015006).
     own(&app, &profile, MYTHIC, "version-full-art").await;
     own(&app, &profile, LEGENDARY, "version-extended-art").await;
     own(&app, &profile, MYTHIC_FULL_ART_CARD, FULL_ART_OF_DICE_OF_DOOM).await;

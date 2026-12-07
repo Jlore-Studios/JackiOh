@@ -17,7 +17,7 @@ use crate::support::store::from;
 
 const USER_TOKEN: &str = "e2e-token-p1";
 const PENDING_TOKEN: &str = "e2e-token-pending";
-/// R1310004: the end-to-end dev account's bearer token (`e2e-econ`), which reads every patch (R4677000).
+/// R1310004: the dev account `e2e-econ`'s token; it reads every patch (R4677000).
 const DEV_TOKEN: &str = "e2e-token-econ";
 
 fn current_patch() -> String {
@@ -51,8 +51,7 @@ struct RecordOptions {
     /// R2089000: p1's Created cards used (`createdUsed`) and made but never used (`createdUnused`).
     p1_created_used: Option<Value>,
     p1_created_unused: Option<Vec<&'static str>>,
-    /// R2777002: the cards of p1's deck that reached its hand (the first three its opening hand); by default
-    /// the whole deck, so no card goes unseen.
+    /// R2777002: the deck cards that reached p1's hand (first three the opening); default the whole deck.
     p1_hand: Option<Vec<&'static str>>,
     /// R4552000: p1's turn rows (`swingTurns`), absent by default.
     p1_swing_turns: Option<Value>,
@@ -77,8 +76,7 @@ fn seat(
         "playedTurns": played_turns.unwrap_or_else(|| (1..=played.len()).collect()),
     });
     if let Some(flags) = played_radiant {
-        // R5054000: a record written since also lists the cards its seat held Radiant, each once; a play
-        // from the hand on its Radiant face was held so.
+        // R5054000: a newer record lists the cards its seat held Radiant, once each.
         let mut held: Vec<&str> = Vec::new();
         for (card, _) in played.iter().zip(&flags).filter(|(_, radiant)| **radiant) {
             if !held.contains(card) {
@@ -213,20 +211,17 @@ async fn get_public(app: &Arc<App>, path: &str) -> (u16, HeaderMap, Value) {
     request(app, "GET", path, None, None).await
 }
 
-/// R5245000: how many turns `settle` gives the refreshes the reads started: each runs to its end in a turn
-/// or two, as the fake store never waits.
+/// R5245000: turns `settle` gives started refreshes; the fake store never waits, so each ends in one or two.
 const SETTLE_TURNS: usize = 64;
 
-/// R5245000: lets every refresh the reads started finish, without moving a paused clock (a sleep would, and
-/// push a read meant for within the TTL past it).
+/// R5245000: lets started refreshes finish without moving a paused clock (a sleep would pass the TTL).
 async fn settle() {
     for _ in 0..SETTLE_TURNS {
         tokio::task::yield_now().await;
     }
 }
 
-/// R5245000: how many reads figures held past their time take to show their next: the first answers what is
-/// held and loads the next snapshot, the second cuts its figures from that snapshot.
+/// R5245000: reads held figures take to show their next: one loads the snapshot, the next cuts from it.
 const REFRESH_READS: usize = 2;
 
 async fn refreshed(app: &Arc<App>, path: &str) -> Value {
@@ -417,8 +412,7 @@ mod r654_public_card_and_player_stats {
         assert_eq!(c2["hasEnoughGames"], json!(true));
         assert_eq!(c2["winRate"].as_f64(), Some(15.0 / 25.0));
 
-        // The summary's best and worst card only count cards with `hasEnoughGames`: core-001 is 19/19 but
-        // under 20 games.
+        // Best and worst count only `hasEnoughGames` cards: core-001 is 19/19, under 20 games.
         assert_eq!(data["summary"]["bestCard"]["id"], "core-002");
         assert_eq!(data["summary"]["bestCard"]["winRate"].as_f64(), Some(15.0 / 25.0));
         assert_eq!(data["summary"]["worstCard"]["winRate"].as_f64(), Some(10.0 / 44.0));
@@ -467,8 +461,7 @@ mod r654_public_card_and_player_stats {
         let app = test_app().await;
         for set in jackioh_engine::SHIPPED_SETS {
             let name = set.as_str();
-            // `+` is a space in a query unless encoded, and a space is no URI character ("Training
-            // Grounds", #2204).
+            // `+` is a space in a query unless encoded (#2204).
             let param = name.to_lowercase().replace('+', "%2B").replace(' ', "%20");
             let prefix = format!("{}-", name.to_lowercase().replace('+', "plus").replace(' ', ""));
             let (status, _, data) = get_public(&app, &format!("/api/stats/cards?set={param}")).await;
@@ -531,7 +524,7 @@ mod r654_public_card_and_player_stats {
     #[tokio::test]
     async fn r3185000_get_api_stats_cards_sends_only_the_figures_the_client_reads() {
         let app = test_app().await;
-        // 50 games: core-001 played in 30 (21 won) and drawn but not played in 20 (10 won); core-002 never played.
+        // 50 games: core-001 played in 30 (21 won), drawn unplayed in 20 (10 won); core-002 never played.
         let mut records = Vec::new();
         for i in 1..=21 {
             records.push(make_game_record(
@@ -586,8 +579,7 @@ mod r654_public_card_and_player_stats {
         let (status, _, data) = get_public(&app, "/api/stats/cards").await;
         assert_eq!(status, 200);
 
-        // Every row carries these keys and no others: no breakdown, no played or drawn delta, which no client
-        // reads.
+        // Every row carries exactly these keys: no breakdown or deltas, which no client reads.
         for row in data["cards"].as_array().expect("the cards") {
             let mut keys: Vec<&str> = row.as_object().expect("a row").keys().map(String::as_str).collect();
             keys.sort_unstable();
@@ -629,8 +621,8 @@ mod r654_public_card_and_player_stats {
     async fn r3185000_r2427000_the_adjusted_rate_and_tier_still_read_the_drawn_games_against_the_never_drawn_unsent()
      {
         let app = test_app().await;
-        // 40 live games with p1 holding core-001, core-002, core-005, core-006 and core-007 and playing
-        // nothing: 20 won drawing core-006, 19 lost drawing core-007, 1 lost drawing neither.
+        // 40 games, p1 holding core-001, 002, 005, 006, 007, playing none: 20 won drawing 006, 19 lost
+        // drawing 007.
         let deck = vec!["core-001", "core-002", "core-005", "core-006", "core-007"];
         let mut records = Vec::new();
         let groups: [(&str, usize, Vec<&str>, &str); 3] = [
@@ -660,8 +652,7 @@ mod r654_public_card_and_player_stats {
         assert_eq!(status, 200);
 
         let card = |id: &str| find(&data["cards"], "id", &json!(id)).expect("the card is listed");
-        // R2777000 at R3022000's prior field (one card has the floor on both sides, too few to measure): 50%
-        // plus the drawn delta, kept as far as the games on each side back it.
+        // R2777000 at R3022000's prior field (too few games a side): 50% plus the drawn delta, shrunk.
         let adjusted = |seen: f64, never: f64, delta: f64| {
             let prior = 0.05_f64 * 0.05;
             0.5 + prior / (prior + 0.25 * (1.0 / seen + 1.0 / never)) * delta
@@ -731,8 +722,7 @@ mod r654_public_card_and_player_stats {
         assert_eq!(huge_status, 400);
     }
 
-    /// R1142000: PUT /api/stats/player accepts a body under PLAYER_STATS_BYTES_MAX (131072); a body over it
-    /// gets 400.
+    /// R1142000: a PUT body over PLAYER_STATS_BYTES_MAX (131072) gets 400.
     #[tokio::test]
     async fn r1142000_put_player_stats_accepts_body_under_new_cap_and_refuses_past_it() {
         let app = test_app().await;
@@ -844,8 +834,7 @@ mod r654_public_card_and_player_stats {
         assert_eq!(search_none_data["players"], json!([]));
     }
 
-    /// R1436: the stats rows name nobody; each row's `username` is joined in from `profiles`, so a rename
-    /// shows on the next read.
+    /// R1436: rows name nobody; `username` is joined from `profiles`, so a rename shows on the next read.
     #[tokio::test]
     async fn r1436_get_api_stats_players_shows_a_rename_at_once_and_rewrites_no_stats_row() {
         let app = test_app().await;
@@ -872,8 +861,7 @@ mod r654_public_card_and_player_stats {
         assert_eq!(rows(&found), vec![json!([alice_id, "Alicia", 1000])]);
     }
 
-    /// R3911000: a banned account drops off GET /api/stats/players and its search, and is restored when
-    /// unbanned without modifying stored stats.
+    /// R3911000: a banned account leaves the list and search, and returns when unbanned; stats stay stored.
     #[tokio::test]
     async fn r3911000_get_api_stats_players_excludes_banned_profile_and_restores_when_unbanned() {
         let app = test_app().await;
@@ -1010,8 +998,7 @@ mod r5274000_fetch_live {
     use crate::support::deps::{TestAppOptions, add_user, test_app_with};
     use crate::support::store::fake;
 
-    /// An active dev account (`DEV_PROFILE_IDS`), beside the end-to-end fixtures, whose dev account is
-    /// pending and so refused every dev route.
+    /// An active dev account (`DEV_PROFILE_IDS`); the end-to-end fixture's is pending and refused dev routes.
     const DEV_ID: &str = "d0000000-0000-4000-8000-000000005274";
 
     async fn app_with_an_active_dev() -> (Arc<App>, String) {
@@ -1035,8 +1022,7 @@ mod r5274000_fetch_live {
         make_game_record(id, RecordOptions { source: Some("live"), ..RecordOptions::default() })
     }
 
-    /// R5274000: the figures are kept six hours, so a game filed meanwhile waits; a dev account's Fetch live
-    /// lets them go, where anyone else's ask is refused and changes nothing.
+    /// R5274000: figures are kept six hours; a dev account's Fetch live drops them, anyone else is refused.
     #[tokio::test(start_paused = true)]
     async fn r5274000_fetch_live_answers_the_games_filed_since_and_is_a_dev_accounts_alone() {
         let (app, dev) = app_with_an_active_dev().await;
@@ -1061,8 +1047,8 @@ mod r5274000_fetch_live {
         assert_eq!(live["totalGames"], json!(2));
     }
 
-    /// R5481000: the loading route sends how long ago the snapshot finished loading: none before the first
-    /// load, the age after one, about zero after a Fetch live and a read that loads another.
+    /// R5481000: the loading route sends the snapshot's age: none before the first load, about zero after
+    /// Fetch live.
     #[tokio::test(start_paused = true)]
     async fn r5481000_the_loading_route_sends_how_long_ago_the_snapshot_loaded() {
         const AGE_MS: u64 = 5_400_000;
@@ -1249,9 +1235,8 @@ mod r2491000_kept_card_history {
     use jackioh_server::api::catalog::load_patch_versions;
     use jackioh_server::db::store::{Db, StoreError};
 
-    /// What the fake store was asked to read: every `statsTotals.load`, among them the loads of every patch's
-    /// totals (R3067000), charged as `statsTotals.loadAllPatches` too. R5174000: and among those the reads no
-    /// list of patches bounds, `statsTotals.loadWholeTable`.
+    /// What the fake store read: every `statsTotals.load`; all-patch loads (R3067000) also count as
+    /// `statsTotals.loadAllPatches`. R5174000: unbounded ones also as `statsTotals.loadWholeTable`.
     #[derive(Default)]
     struct Loads {
         all: AtomicUsize,
@@ -1279,8 +1264,7 @@ mod r2491000_kept_card_history {
         loads
     }
 
-    /// The loads one request to `path` made, which answers 200, as (every load, those of every patch's
-    /// totals); the counts start again after it.
+    /// The loads one 200 request to `path` made, as (all, all-patch); the counts reset after it.
     async fn reads_of(app: &Arc<App>, loads: &Loads, path: &str) -> (usize, usize) {
         let (status, _, _) = get_public(app, path).await;
         assert_eq!(status, 200, "{path}");
@@ -1312,8 +1296,8 @@ mod r2491000_kept_card_history {
         let loads = count_loads(&app).await;
         assert!(load_patch_versions().await.len() > 2);
 
-        // R3067000: the first view loads the snapshot of every patch's totals, however many patches ship, and
-        // the current patch's drills. Each view after it misses its history alone, so only its drills load.
+        // R3067000: the first view loads every patch's totals and the current drills; later views load only
+        // their drills.
         for (path, made) in [
             ("/api/stats/cards/core-001", 2),
             ("/api/stats/cards/core-001?mode=bo1", 1),
@@ -1350,7 +1334,7 @@ mod r2491000_kept_card_history {
         let (_, _, all) = get_public(&app, "/api/stats/cards/core-001").await;
         assert_eq!(all["patches"], json!([row(&old, gate, json!(1.0)), row(&current, gate, json!(0.0))]));
 
-        // The gate counts every mode, so a patch whose games are all of another mode is listed with no games.
+        // The gate counts every mode, so a patch of other-mode games is listed with no games.
         let (_, _, bo1) = get_public(&app, "/api/stats/cards/core-001?mode=bo1").await;
         assert_eq!(bo1["patches"], json!([row(&old, gate, json!(1.0)), row(&current, 0, Value::Null)]));
 
@@ -1373,8 +1357,7 @@ mod r2491000_kept_card_history {
             .expect("a past patch")
     }
 
-    /// Live games of three modes, a development game and a past patch's games: the records the first
-    /// R3067000 test reads under every key.
+    /// Live games of three modes, a development game and a past patch's games, for the first R3067000 test.
     fn mixed_records(past: &str) -> Vec<Value> {
         let current = current_patch();
         let mut records: Vec<Value> =
@@ -1433,7 +1416,7 @@ mod r2491000_kept_card_history {
             assert_eq!(reads_of(&app, &loads, path).await, (1, 0), "{path}");
         }
 
-        // R654: whatever key it is read under, a body is what a load of its own gives from the same records.
+        // R654: under any key, a body equals what its own load gives from the same records.
         let sampled = [
             "/api/stats/cards?source=all&pilot=merged&mode=all".to_string(),
             "/api/stats/cards?source=live&pilot=human&mode=bo3".to_string(),
@@ -1448,8 +1431,8 @@ mod r2491000_kept_card_history {
             assert_eq!(bodies[index], own, "{path}");
         }
 
-        // Within the TTL a new key is cut from the snapshot already held; at the TTL it is loaded again,
-        // beside the read (R5245000).
+        // Within the TTL a new key is cut from the held snapshot; at the TTL it reloads beside the read
+        // (R5245000).
         tokio::time::advance(Duration::from_millis(ttl_ms() - 1)).await;
         assert_eq!(reads_of(&app, &loads, &late).await, (0, 0), "{late}");
         tokio::time::advance(Duration::from_millis(1)).await;
@@ -1457,10 +1440,9 @@ mod r2491000_kept_card_history {
         assert_eq!(reads_of(&app, &loads, &paths[0]).await, (0, 0), "{}", paths[0]);
     }
 
-    // R5174000: the cards, the game figures, a drill-down and the win-rate snapshot every match starts with
-    // read only the versions the snapshot keeps as filed. The play versions' table reads the older ones
-    // folded, once, beside the cards' snapshot and with its time; the Hall of Fame and the cards then share
-    // it, and every figure is what an app that read the older versions first answers.
+    // R5174000: the public reads see only the versions the snapshot keeps as filed. The play versions' table
+    // folds the older ones once, beside the cards' snapshot, and every figure matches an app that read them
+    // first.
     #[tokio::test(start_paused = true)]
     async fn r5174000_only_the_play_versions_read_every_versions_card_totals() {
         let past = past_patch().await;
@@ -1514,10 +1496,8 @@ mod r2491000_kept_card_history {
         assert_eq!(loads.whole.load(Ordering::SeqCst), 0);
     }
 
-    // R5368000: once the retention loop rolls up the versions before the run the snapshot keeps as filed,
-    // every public route answers what an app that never rolled them up answers: the play versions' table, the
-    // Hall of Fame, the cards, the game figures, a drill-down and the play rates. A second pass rolls up
-    // nothing.
+    // R5368000: after the retention loop rolls up versions before the snapshot's filed run, every public
+    // route answers as an app that never rolled them up. A second pass rolls up nothing.
     #[tokio::test(start_paused = true)]
     async fn r5368000_every_route_answers_the_same_after_the_roll_up() {
         let past = past_patch().await;
@@ -1555,8 +1535,7 @@ mod r2491000_kept_card_history {
         }
     }
 
-    // R4675001: the play versions' table is cut from the snapshot the cards read, once per `?pilot=` and
-    // `?mode=`, so the whole history costs one load however many keys ask.
+    // R4675001: the play versions' table is cut once per `?pilot=` and `?mode=` from one load.
     #[tokio::test(start_paused = true)]
     async fn r4675001_the_route_reads_every_patch_once_and_shares_the_snapshot_with_the_cards() {
         let past = past_patch().await;
@@ -1619,8 +1598,8 @@ mod r2491000_kept_card_history {
         records.extend((0..10).map(|i| game(format!("odd-{i}"), &made_up(i), "bo1", "p1")));
         insert_records(&app, records).await;
 
-        // The first loads what the page's own report is cut from, once, and its patch's totals; the nine after
-        // it load their patch's totals alone.
+        // The first loads the page's report and its patch's totals; the nine after it load their totals
+        // alone.
         for i in 0..10 {
             let patch = made_up(i);
             let path = format!("/api/stats/cards?patch={patch}");
@@ -1660,8 +1639,7 @@ mod r2491000_kept_card_history {
         let alone = test_app().await;
         insert_records(&alone, own).await;
 
-        // The page's figures are the patch's own, whatever else the store holds; only its list of patches
-        // counts every shipped patch's games.
+        // The page's figures are its patch's own; only its patch list counts every shipped patch's games.
         let path = format!("/api/stats/cards?patch={patch}");
         let (_, _, mut with) = get_public(&shipped, &path).await;
         let (_, _, mut without) = get_public(&alone, &path).await;
@@ -1691,8 +1669,7 @@ mod r1044000_condensed_card_stats {
 
     const DAY_MS: i64 = 86_400_000;
 
-    /// Every public card figure the records give: the cards for each source and pilot, and two cards'
-    /// drill-downs.
+    /// Every public card figure: the cards per source and pilot, and two drill-downs.
     async fn figures(app: &Arc<App>) -> Vec<Value> {
         let mut bodies = Vec::new();
         for path in [
@@ -1761,8 +1738,8 @@ mod r1044000_condensed_card_stats {
         tx.commit().await.expect("commit");
         assert!(held.is_empty(), "no record's detail is held");
 
-        // Past the kept reports' TTL, every figure is computed again, off the totals alone (R5245000: beside
-        // the reads that answer what is held meanwhile).
+        // Past the TTL every figure is recomputed from the totals (R5245000: beside reads answering what is
+        // held).
         tokio::time::advance(Duration::from_secs(
             u64::try_from(CARD_STATS_CACHE_TTL_SECONDS).expect("a TTL") + 1,
         ))
@@ -1775,8 +1752,7 @@ mod r1044000_condensed_card_stats {
     }
 }
 
-// R1367000: `GET /api/stats/cards` reads each card over its patch-history window. `?patch=` tests micro
-// version stability across releases (#1832).
+// R1367000: cards are read over their patch-history window. `?patch=` checks micro stability (#1832).
 mod r1367000_card_stats_by_window {
     use super::*;
     use jackioh_engine::wire::stats::{PatchTier, WindowRequest, card_window};
@@ -1854,8 +1830,8 @@ mod r1367000_card_stats_by_window {
         assert_eq!(core["window"]["from"], json!(x));
         assert_eq!(core["window"]["source"], "live");
         assert_eq!(core["games"], json!(PUBLIC_STATS_MIN_LIVE_GAMES));
-        // The micro reopened the card's window: its 700 live games are short, and so is the previous window's
-        // 300, so AI games pad it.
+        // The micro reopened the window: its 700 live games and the previous window's 300 are short, so AI
+        // games pad it.
         let stat = find(&data["cards"], "id", &json!(card)).expect("the card is listed");
         assert_eq!(stat["window"]["from"], json!(micro));
         assert_eq!(stat["window"]["liveGames"], json!(short));
@@ -1902,7 +1878,7 @@ mod r1367000_card_stats_by_window {
         let held = patches.iter().find(|window| versions(window)[0] == x).expect("X opens a window");
         assert_eq!((&held["games"], &held["liveGames"]), (&json!(8), &json!(5)));
         assert!(versions(held).contains(&micro));
-        // R1973001: no other patch had a game, so each folds into the window before it, and only a major, X or
+        // R1973001: no other patch had a game, so each folds into the window before; only a major, X or
         // (R3526000) the newest patch opens one.
         let newest_patch =
             &history.iter().rfind(|step| step.tier != PatchTier::Micro).expect("a major has shipped").version;
@@ -1922,8 +1898,8 @@ mod r1367000_card_stats_by_window {
     #[tokio::test]
     async fn r3526000_a_patch_whose_games_are_its_micros_opens_its_window_as_does_the_newest_patch() {
         let history = jackioh_cards::patch_history();
-        // A patch a later patch replaced, with a micro right after it: as v0.5.11 shipped in one commit with
-        // v0.5.11b, every game was filed under the micro and none under the patch.
+        // A replaced patch with a micro after it: v0.5.11 shipped with v0.5.11b, so every game is under the
+        // micro.
         let at = (0..history.len().saturating_sub(1))
             .rev()
             .find(|&at| {
@@ -1949,8 +1925,8 @@ mod r1367000_card_stats_by_window {
     }
 }
 
-// R4677000: anyone but a dev account reads the newest patches alone: every patch of the newest line and two
-// of the line before, or the five newest, whichever is longer. A dev account reads every patch.
+// R4677000: non-dev readers see the newest line plus two of the line before, or the five newest, whichever is
+// longer. A dev account reads every patch.
 mod r4677000_patches_by_reader {
     use super::*;
     use std::time::Duration;
@@ -1998,8 +1974,8 @@ mod r4677000_patches_by_reader {
         names.iter().map(|name| window(name)).collect()
     }
 
-    /// The shipped versions that open a window once a game is played on each, newest first, of the newest
-    /// line and of the line before it.
+    /// Shipped versions that open a window once played on, newest first, of the newest line and the one
+    /// before.
     fn the_two_newest_lines() -> (Vec<String>, Vec<String>) {
         let history = jackioh_cards::patch_history();
         let opening: Vec<String> = history
@@ -2039,8 +2015,8 @@ mod r4677000_patches_by_reader {
 
     #[tokio::test]
     async fn r4677000_with_a_game_on_every_patch_of_the_two_newest_lines_anyone_reads_the_longer_run() {
-        // Holds for any history `patches ship` ships (#5339): while the newest line is long, all of it and two
-        // of the line before are the longer run; just after a major (v0.7.0) the five newest are.
+        // Holds for any shipped history (#5339): the long newest line plus two before, or after a major the
+        // five newest.
         let (current, before) = the_two_newest_lines();
         let app = test_app().await;
         // A game on each patch of the two lines opens its window (R1973001).
@@ -2072,9 +2048,8 @@ mod r4677000_patches_by_reader {
 
     #[tokio::test]
     async fn r4677000_anyone_reads_the_five_newest_patches_when_that_run_is_longer() {
-        // No game anywhere: the newest line is its major, and its newest patch when that is no major
-        // (R1973001 folds every other patch into it), and each line before is its major alone, so the newest
-        // line and one before are at most three, short of five, whatever history ships (#5339).
+        // No games: each line folds to its major (R1973001), plus the newest patch on the newest line, so two
+        // lines make at most three, short of five (#5339).
         let newest = jackioh_cards::patch_history()
             .into_iter()
             .rfind(|step| step.tier != PatchTier::Micro)
@@ -2099,7 +2074,7 @@ mod r4677000_patches_by_reader {
         let app = test_app().await;
         insert_records(&app, vec![live_on("old-1".to_string(), first)]).await;
 
-        // R1310004's end-to-end dev fixture: every window, the oldest opened by the first version shipped.
+        // R1310004's dev fixture: every window, from the first version shipped.
         let (status, headers, data) = get_as(&app, "/api/stats/cards", Some(DEV_TOKEN)).await;
         assert_eq!(status, 200);
         let listed = names(&data);
@@ -2160,7 +2135,7 @@ mod r4677000_patches_by_reader {
                 }
             }
         }
-        // A token that does not verify is read as no token: the route stays open, and the limit holds.
+        // An unverified token reads as none: the route stays open and the limit holds.
         let (status, _, _) = get_as(&app, "/api/stats/cards", Some("not-a-token")).await;
         assert_eq!(status, 200);
         let (status, _, _) =
@@ -2184,8 +2159,8 @@ mod r4677000_patches_by_reader {
         let first = history[0].version.clone();
         let current = current_patch();
         let gate = count(PUBLIC_STATS_MIN_LIVE_GAMES);
-        // R4965000: the window just past anyone's patches, whose totals the kept snapshot still holds as
-        // filed, where the first version's are folded by play version.
+        // R4965000: the window just past anyone's patches; its first version's totals are folded by play
+        // version.
         let windows_with = |played: &[&str]| {
             jackioh_engine::wire::stats::patch_windows(
                 &history,
@@ -2211,8 +2186,8 @@ mod r4677000_patches_by_reader {
                 .map(|row| row["patch"].clone())
                 .collect()
         };
-        // R4965000: a dev account's list stops at the patches the snapshot holds as filed, so the first
-        // version's patch is a `?patch=` away.
+        // R4965000: a dev account's list stops at the snapshot's filed patches; the first version is a
+        // `?patch=` away.
         let (_, _, dev) = get_as(&app, "/api/stats/cards/core-001", Some(DEV_TOKEN)).await;
         assert_eq!(patches(&dev), vec![json!(beyond), json!(current)]);
         for token in [None, Some(USER_TOKEN)] {
@@ -2231,8 +2206,8 @@ mod r4677000_patches_by_reader {
         let old_cards = format!("/api/stats/cards?patch={first}");
         let old_games = format!("/api/stats/games?patch={first}");
 
-        // A dev account reads first, filling every kept figure; anyone after it, inside the same TTL, is
-        // still refused and listed the newest patches alone.
+        // A dev account reads first; anyone after it, in the same TTL, is still refused and sees the newest
+        // patches.
         let (_, _, dev_page) = get_as(&app, "/api/stats/cards", Some(DEV_TOKEN)).await;
         for path in [&old_cards, &old_games] {
             assert_eq!(get_as(&app, path, Some(DEV_TOKEN)).await.0, 200, "{path}");
@@ -2373,9 +2348,8 @@ mod r4675001_play_versions {
         assert_eq!(row["iterationSort"], live["iterationSort"]);
     }
 
-    // R5040000: `?scope=major` sends the live play versions alone, each cut to the newest major's line, the
-    // last `major` of the shipped history through the newest; no scope, or an unknown one, answers the whole
-    // table.
+    // R5040000: `?scope=major` sends live play versions cut to the newest major's line; no or unknown scope
+    // answers the whole table.
     #[tokio::test]
     async fn r5040000_scope_major_answers_the_live_play_versions_cut_to_the_newest_major_and_no_scope_answers_as_before()
      {
@@ -2612,8 +2586,8 @@ mod r3070000_every_card {
         find(&data["cards"], "id", &json!(id)).expect("the card is listed")
     }
 
-    /// `count` live Best of 1 games p1 wins when `won`: p1 holds core-001 to core-040 and core-041, sees `hand`
-    /// and plays none, p2 holds core-100, and p1 made `made` Dormant Starships, each used at once.
+    /// `count` live Bo1 games p1 wins when `won`: p1 holds core-001..041, sees `hand`, plays none; p2 holds
+    /// core-100; p1 makes and uses `made` Dormant Starships.
     fn games(tag: &str, hand: &[&'static str], won: bool, made: usize, count: usize) -> Vec<Value> {
         let mut deck: Vec<&'static str> = FIELD.to_vec();
         deck.push("core-041");
@@ -2654,8 +2628,8 @@ mod r3070000_every_card {
     {
         let app = test_app().await;
         let (top, bottom) = FIELD.split_at(20);
-        // core-041 is in every hand, as a Quickdraw card is. A Dormant Starship is made in the 48 games the
-        // top half was seen and won, and in none of the rest.
+        // core-041 is in every hand, as Quickdraw is. A Starship is made in the 48 seen-and-won top-half
+        // games only.
         let with = |half: &[&'static str]| {
             let mut hand = half.to_vec();
             hand.push("core-041");
@@ -2699,8 +2673,8 @@ mod r3070000_every_card {
 mod r4082000_created_tiers {
     use super::*;
 
-    /// Thirty-two Core cards, each made as a Created copy in some games: the first sixteen in one group's
-    /// games, the rest in the other's.
+    /// Thirty-two Core cards made as Created copies: the first sixteen in one group's games, the rest in the
+    /// other's.
     const MADE: [&str; 32] = [
         "core-050", "core-051", "core-052", "core-053", "core-054", "core-055", "core-056", "core-057",
         "core-058", "core-059", "core-060", "core-061", "core-062", "core-063", "core-064", "core-065",
@@ -2708,8 +2682,8 @@ mod r4082000_created_tiers {
         "core-074", "core-075", "core-076", "core-077", "core-078", "core-079", "core-080", "core-081",
     ];
 
-    /// `count` live Best of 1 games p1 wins `won` of: p1 holds core-001 and core-002, plays both, uses a
-    /// Created copy of each of `made` and makes The Coin, never used.
+    /// `count` Bo1 games p1 wins `won` of: p1 plays core-001 and core-002, uses a Created copy of each of
+    /// `made` and makes an unused Coin.
     fn games(tag: &str, made: &[&str], won: usize, count: usize) -> Vec<Value> {
         (0..count)
             .map(|i| {
@@ -2745,8 +2719,8 @@ mod r4082000_created_tiers {
         // The average deck: p1's two cards won 60 of 100 decks each, and p2's two 40.
         let deck = page["tiers"]["baseline"].as_f64().expect("the average deck's win rate");
         assert!(close(deck, 0.5), "{}", page["tiers"]);
-        // The Created cards' seats won 70% and 50%, 50 games each: their centre is the mean lift over the
-        // average deck, their spread their lifts' variance less the noise.
+        // Created seats won 70% and 50%, 50 games each: centre is the mean lift, spread the lifts' variance
+        // less noise.
         let field = &page["tiers"]["created"];
         assert_eq!(field["cards"], json!(32), "{field}");
         let noise: f64 = 0.25 / 50.0;
@@ -2758,8 +2732,8 @@ mod r4082000_created_tiers {
         let weight = spread * spread / (spread * spread + noise);
         let row =
             |id: &str| find(&page["created"], "id", &json!(id)).expect("the Created card is listed").clone();
-        // 70% over the 60% an average Created card's seats win: kept as far as the spread lets it, A, as its
-        // range still reaches an even game; 50%, as far below, D.
+        // 70% over the average 60%: shrunk by the spread, A, as its range reaches an even game; 50% likewise
+        // D.
         let high = row("core-050");
         assert_eq!(high["games"], json!(50));
         let rate = high["adjustedWinRate"].as_f64().expect("an adjusted rate");
@@ -2806,8 +2780,7 @@ mod r3022000_tiers {
         "core-033", "core-034", "core-035", "core-036", "core-037", "core-038", "core-039", "core-040",
     ];
 
-    /// `count` live Best of 1 games: p1 holds the forty, sees `hand` of them and plays none, and wins when
-    /// `won`.
+    /// `count` Bo1 games: p1 holds the forty, sees `hand`, plays none, wins when `won`.
     fn games(tag: &str, hand: &[&'static str], won: bool, count: usize) -> Vec<Value> {
         (0..count)
             .map(|i| {
@@ -2838,10 +2811,9 @@ mod r3022000_tiers {
         let app = test_app().await;
         let (top, bottom) = FIELD.split_at(20);
         let mut records = Vec::new();
-        // The first twenty seen in 60 games (48 won), the last twenty in 60 others (24 won), all forty in 60
-        // more (all won): the first twenty's drawn delta is 108/120 − 24/60 = +50 points, the last twenty's
-        // 84/120 − 48/60 = −10. A deck that sees more of its cards wins more here, so the average card's delta
-        // is +20, not 0.
+        // First twenty seen in 60 games (48 won), last twenty in 60 (24 won), all forty in 60 (all won):
+        // drawn deltas +50 and −10 points. Decks seeing more cards win more, so the average delta is +20, not
+        // 0.
         records.extend(games("top-won", top, true, 48));
         records.extend(games("top-lost", top, false, 12));
         records.extend(games("bottom-won", bottom, true, 24));
@@ -2851,8 +2823,8 @@ mod r3022000_tiers {
 
         let (status, _, page) = get_public(&app, "/api/stats/cards?source=live&mode=bo1").await;
         assert_eq!(status, 200);
-        // Equal games, so equal weights: the centre is the mean delta, and τ² the deltas' sample variance
-        // less their sampling variance.
+        // Equal games, equal weights: centre is the mean delta, τ² the sample variance less sampling
+        // variance.
         let close = |a: f64, b: f64| (a - b).abs() < 1e-9;
         let noise: f64 = 0.25 * (1.0 / 120.0 + 1.0 / 60.0);
         let spread_squared = 40.0 * 0.3 * 0.3 / 39.0 - noise;
@@ -2862,16 +2834,16 @@ mod r3022000_tiers {
         assert!(close(tiers["spread"].as_f64().unwrap(), spread_squared.sqrt()), "{tiers}");
         assert_eq!((tiers["bandLow"].as_f64(), tiers["bandHigh"].as_f64()), (Some(0.45), Some(0.55)));
 
-        // Each half keeps its 30 points from the centre as far as its games back it: the top is S, the bottom
-        // F, though a raw −10 points would have read C under R2777000's centre of 0.
+        // Each half keeps its 30 points from the centre as its games back it: top S, bottom F, where a raw
+        // −10 would read C under R2777000's centre of 0.
         let weight = spread_squared / (spread_squared + noise);
         let first = card(&page, "core-001");
         let last = card(&page, "core-040");
         assert!(close(first["adjustedWinRate"].as_f64().unwrap(), 0.5 + weight * 0.3), "{first}");
         assert!(close(last["adjustedWinRate"].as_f64().unwrap(), 0.5 - weight * 0.3), "{last}");
         assert_eq!((first["tier"].clone(), last["tier"].clone()), (json!("S"), json!("F")));
-        // R3070000: p2's card, seen in every game, is read against the average deck: its decks won 48 of 180
-        // against the average card's 40 · 132 + 48 of 41 · 180, so F.
+        // R3070000: p2's always-seen card reads against the average deck: 48 of 180 against 40 · 132 + 48 of
+        // 41 · 180, F.
         assert!((tiers["baseline"].as_f64().unwrap() - 5328.0 / 7380.0).abs() < 1e-9, "{tiers}");
         assert_eq!(card(&page, "core-100")["tier"], json!("F"));
 
@@ -2912,8 +2884,8 @@ mod r3950000_play_rate {
         find(&data["cards"], "id", &json!(id)).expect("the card is listed")
     }
 
-    /// `count` live All Random games p1 wins: p1 holds core-001 to core-004, sees `hand`, plays `played`, and
-    /// makes a Dormant Starship it uses (`Some(true)`), one it never uses (`Some(false)`) or none.
+    /// `count` All Random games p1 wins: holds core-001..004, sees `hand`, plays `played`, and makes a
+    /// Starship it uses (`Some(true)`), never uses (`Some(false)`), or none.
     fn games(
         tag: &str,
         hand: &[&'static str],
@@ -2959,8 +2931,8 @@ mod r3950000_play_rate {
     async fn r3950000_a_cards_play_rate_is_its_played_games_over_its_seen_games_in_every_mode() {
         let app = test_app().await;
         let mut records = Vec::new();
-        // core-001 is held in 80 games, seen in 40 and played in 10 of those. core-002 is seen in all 80 and
-        // never played, core-004 never seen. A Dormant Starship is made in 40 games and used in 30.
+        // core-001 held in 80, seen in 40, played in 10. core-002 seen in all 80, never played; core-004
+        // never seen. Starship made in 40 games, used in 30.
         let seen = ["core-001", "core-002", "core-003"];
         records.extend(games("played", &seen, &["core-001"], Some(true), 10));
         records.extend(games("held-used", &seen, &[], Some(true), 20));
@@ -2974,8 +2946,7 @@ mod r3950000_play_rate {
         let a = card(&random, "core-001");
         assert_eq!(a["games"], json!(40));
         assert_eq!(a["playRate"].as_f64(), Some(0.25));
-        // Every mode counts all 80 decks that held it, and its play rate is still 10 of 40 seen, not 80 held of
-        // the 160 seats counted.
+        // Every mode counts all 80 holding decks, and the play rate is still 10 of 40 seen.
         let (_, _, all) = get_public(&app, "/api/stats/cards?source=live").await;
         let a = card(&all, "core-001");
         assert_eq!(a["games"], json!(80));
@@ -2991,8 +2962,8 @@ mod r3950000_play_rate {
     async fn r5037000_a_play_versions_win_rate_and_play_rate_are_the_cards_tabs_over_the_same_records() {
         let app = test_app().await;
         let mut records = Vec::new();
-        // The Cards test's four groups, but p1 loses the 30 games in which it makes a Starship and plays
-        // nothing: core-001 is seen in 40 games, wins 10 and plays in the same 10.
+        // The Cards test's groups, but p1 loses the 30 Starship games: core-001 seen in 40, wins and plays in
+        // 10.
         let seen = ["core-001", "core-002", "core-003"];
         records.extend(games("played", &seen, &["core-001"], Some(true), 10));
         records.extend(games_won_by("p2", "held-used", &seen, &[], Some(true), 20));
@@ -3041,8 +3012,8 @@ mod r3950000_play_rate {
 mod r2777000_adjusted_and_split_card_stats {
     use super::*;
 
-    /// `count` live games of `mode`: p1 holds `core-001` to `core-004`, sees only `hand` of them and plays
-    /// none, and wins when `won`.
+    /// `count` live games of `mode`: p1 holds `core-001`..`core-004`, sees `hand`, plays none, wins when
+    /// `won`.
     fn games(tag: &str, mode: &'static str, hand: Vec<&'static str>, won: bool, count: usize) -> Vec<Value> {
         (0..count)
             .map(|i| {
@@ -3073,8 +3044,8 @@ mod r2777000_adjusted_and_split_card_stats {
      {
         let app = test_app().await;
         let mut records = Vec::new();
-        // Constructed: core-001 seen in 30 Best of 1 games (24 won) and 30 Conquest games (24 won), never
-        // drawn in 60 more (30 won); core-002 seen in all 120 (78 won).
+        // Constructed: core-001 seen in 30 Bo1 (24 won) and 30 Conquest (24 won), undrawn in 60 (30 won);
+        // core-002 seen in all 120 (78 won).
         let all = vec!["core-001", "core-002", "core-003", "core-004"];
         let without = vec!["core-002", "core-003", "core-004"];
         records.extend(games("bo1-seen-won", "bo1", all.clone(), true, 24));
@@ -3103,8 +3074,8 @@ mod r2777000_adjusted_and_split_card_stats {
         let kept = prior / (prior + 0.25 * (1.0 / 60.0 + 1.0 / 60.0));
         let adjusted = a["adjustedWinRate"].as_f64().expect("both sides have games");
         assert!((adjusted - (0.5 + kept * 0.3)).abs() < 1e-9, "{adjusted}");
-        // R3070000 amends this: core-002 was always seen, so it is read against the average deck. The four
-        // cards p1 held won 78 of their 120 decks each, and p2's core-005 42 of 120: a baseline of 354/600.
+        // R3070000: core-002 was always seen, so it reads against the average deck: p1's four cards won 78 of
+        // 120 each, p2's core-005 42 of 120, a baseline of 354/600.
         let held = prior / (prior + 0.25 / 120.0);
         let always = card(&constructed, "core-002")["adjustedWinRate"]
             .as_f64()
@@ -3164,8 +3135,8 @@ mod r2777000_adjusted_and_split_card_stats {
         let (from, to) = range(a, "adjustedLow", "adjustedHigh");
         assert!((adjusted - from.unwrap() - half).abs() < 1e-9, "{from:?}");
         assert!((to.unwrap() - adjusted - half).abs() < 1e-9, "{to:?}");
-        // R3070000: always seen, it is read against the average deck, its range its seen games' alone; no game
-        // at all, neither range.
+        // R3070000: always seen, so read against the average deck, its range its seen games'; no games, no
+        // range.
         let b = card(&constructed, "core-002");
         assert!(b["winRateLow"].as_f64().is_some());
         let always = b["adjustedWinRate"].as_f64().expect("read against the average deck");
@@ -3197,8 +3168,7 @@ mod r1583000_play_rates {
         u64::try_from(PLAY_RATES_REFRESH_SECONDS).expect("the refresh is not negative") * 1000
     }
 
-    /// A live game on the current patch, p1 holding core-001 and core-002, p2 core-003 and core-004, each seat
-    /// playing the cards given.
+    /// A live current-patch game: p1 holds core-001/002, p2 core-003/004, each playing the cards given.
     fn game(id: &str, p1_played: Vec<&'static str>, p2_played: Vec<&'static str>) -> Value {
         make_game_record(
             id,
@@ -3215,8 +3185,8 @@ mod r1583000_play_rates {
         find(&data["cards"], "id", &json!(card)).and_then(|stat| stat["rate"].as_f64())
     }
 
-    /// `PLAY_RATES_MIN_GAMES` games, so each of the four cards is held by just enough seats: p1 plays core-001
-    /// in every other one, and p2 plays both its cards in each.
+    /// `PLAY_RATES_MIN_GAMES` games, each card held by just enough seats: p1 plays core-001 every other game,
+    /// p2 plays both its cards each game.
     async fn base(app: &App) -> usize {
         let n = count(PLAY_RATES_MIN_GAMES);
         let records = (0..n)
@@ -3292,8 +3262,7 @@ mod r1583000_play_rates {
         insert_records(&app, vec![dev, bot, older]).await;
 
         let (_, _, data) = get_public(&app, PATH).await;
-        // The base's 40 seats, the bot game's human seat and both seats of the older Conquest game; neither
-        // development seat, nor the bot's.
+        // The base's 40 seats, the bot game's human seat and both older Conquest seats; no dev or bot seat.
         assert_eq!(data["decks"], json!(43));
         assert_eq!(rate_of(&data, "core-001"), Some(12.0 / 43.0));
         assert_eq!(rate_of(&data, "core-003"), Some(20.0 / 43.0));
@@ -3336,7 +3305,7 @@ mod r1583000_play_rates {
         let (_, _, within) = get_public(&app, PATH).await;
         assert_eq!(within, first);
 
-        // R5245000: the read at the refresh interval answers what is held, and the rates refresh beside it.
+        // R5245000: a read at the refresh interval answers what is held and refreshes beside it.
         tokio::time::advance(Duration::from_millis(1)).await;
         let (_, _, at_refresh) = get_public(&app, PATH).await;
         assert_eq!(at_refresh, first);
@@ -3452,8 +3421,7 @@ mod r1994000_game_figures {
     }
 }
 
-// R2089000: `GET /api/stats/cards` lists the Created cards, tokens among them, apart from the deck cards
-// and under the same filters.
+// R2089000: `GET /api/stats/cards` lists Created cards (tokens too) apart from deck cards, same filters.
 mod r2089000_created_card_stats {
     use super::*;
 
@@ -3520,8 +3488,8 @@ mod r2089000_created_card_stats {
     #[tokio::test]
     async fn r4083000_a_created_row_answers_only_the_fields_the_client_reads() {
         let app = test_app().await;
-        // R2089000's two games: p1 makes a Rush token in both, using it in the first, and a Created core-001
-        // in the first.
+        // R2089000's two games: p1 makes a Rush token in both (used in the first) and a Created core-001 in
+        // the first.
         let records = vec![
             make_game_record(
                 "live-1",
@@ -3551,8 +3519,7 @@ mod r2089000_created_card_stats {
 
         let (status, _, data) = get_public(&app, "/api/stats/cards?source=live").await;
         assert_eq!(status, 200);
-        // Every Created row carries these keys and no others: no used, unused, Radiant or normal split and no
-        // played delta, which no client reads.
+        // Every Created row carries exactly these keys: no used/unused, Radiant split or played delta.
         let created = data["created"].as_array().expect("a Created table");
         assert_eq!(created.len(), 2);
         for row in created {
@@ -3600,8 +3567,7 @@ mod r3049000_the_win_rate_snapshot {
     use jackioh_engine::WinRateSource;
     use jackioh_server::api::stats::win_rate_snapshot;
 
-    /// `count` records of `source` with core-001 and core-002 in p1's deck, p1 winning every even one, their
-    /// ids `prefix` and a number.
+    /// `count` records of `source`, p1 deck core-001/002, p1 winning even ones; ids `prefix` plus a number.
     fn records(prefix: &str, source: &'static str, count: usize) -> Vec<Value> {
         (1..=count)
             .map(|i| {
@@ -3633,8 +3599,7 @@ mod r3049000_the_win_rate_snapshot {
         let card = find(&data["cards"], "id", &json!("core-001")).expect("core-001 is listed");
         assert_eq!(card["games"], json!(row.games));
         assert_eq!(card["winRate"], json!(0.5));
-        // The kept report: records written since leave it as it was until the cache lets it go
-        // (`CARD_STATS_CACHE_TTL_SECONDS`).
+        // The kept report stays until the cache lets it go (`CARD_STATS_CACHE_TTL_SECONDS`).
         insert_records(&app, records("late", "live", 10)).await;
         assert_eq!(win_rate_snapshot(&app).await, snapshot);
     }
@@ -3656,8 +3621,8 @@ mod r3049000_the_win_rate_snapshot {
     }
 }
 
-/// #4011 (cache poisoning): every route answered through `cached_ok` is `public`, so shared caches key on the
-/// URL alone: the same path and query must answer byte-identical bodies whatever else the request carries.
+/// #4011 (cache poisoning): `cached_ok` routes are `public`, so caches key on the URL: the same path and
+/// query must answer byte-identical bodies whatever else the request carries.
 mod cache_poisoning {
     use super::*;
     use axum::http::{HeaderName, HeaderValue};
@@ -3681,8 +3646,8 @@ mod cache_poisoning {
         send(app, request).await
     }
 
-    /// The same `path` seven ways: bare, signed in, another language, a cookie, forged forward/rewrite
-    /// headers, an unknown query parameter, and all of those at once.
+    /// `path` seven ways: bare, signed in, another language, a cookie, forged forward headers, an unknown
+    /// query parameter, and all at once.
     async fn seven_ways(app: &Arc<App>, path: &str) -> Vec<(u16, HeaderMap, Value)> {
         let poisoned =
             if path.contains('?') { format!("{path}&poison=1") } else { format!("{path}?poison=1") };
@@ -3705,8 +3670,8 @@ mod cache_poisoning {
         ]
     }
 
-    /// Every variant answers 200 with `public, max-age=<ttl>` and the same bytes (`cached_ok` sends
-    /// `body.to_string()`, so equal serializations are byte-identity).
+    /// Every variant answers 200, `public, max-age=<ttl>`, with the same bytes (`cached_ok` sends
+    /// `body.to_string()`).
     fn assert_same_bytes(responses: &[(u16, HeaderMap, Value)], ttl: i64) {
         let expected = format!("public, max-age={ttl}");
         let mut bodies = Vec::with_capacity(responses.len());
@@ -3771,8 +3736,8 @@ mod cache_poisoning {
     }
 }
 
-// R4673000, R4673001: `?face=` on both card routes: each face read against its own field and band, the
-// drill-down's history and drills following it, and its face line.
+// R4673000, R4673001: `?face=` on both card routes: each face against its own field and band, the drill-down
+// following it.
 mod r4673000_card_faces {
     use super::*;
     use jackioh_engine::config::{RADIANT_TIER_BAND_HIGH, RADIANT_TIER_BAND_LOW, STATS_INTERVAL_Z};
@@ -3833,8 +3798,8 @@ mod r4673000_card_faces {
     #[tokio::test]
     async fn r4673000_each_face_reads_its_own_field_and_band() {
         let app = test_app().await;
-        // Every card: played Radiant in 30 games (24 won), normal in 30 (18 won), never drawn in 30 (12 won).
-        // Its Radiant face is 40 points above its never-drawn games, its normal face 20, as every card's is.
+        // Every card: Radiant in 30 games (24 won), normal in 30 (18 won), undrawn in 30 (12 won): +40 and
+        // +20 points.
         let mut records = games("radiant", Met::Radiant, 24, 30);
         records.extend(games("normal", Met::Normal, 18, 30));
         records.extend(games("unseen", Met::Unseen, 12, 30));
@@ -3862,8 +3827,7 @@ mod r4673000_card_faces {
         );
         assert!(close(all["tiers"]["center"].as_f64().unwrap(), 0.3), "{}", all["tiers"]);
 
-        // Each card reads an even game on each face, over that face's 30 games, its win rate and range that
-        // face's; its play rate is All's.
+        // Each card reads even on each face over that face's 30 games; its play rate is All's.
         let noise = 0.25 * (1.0 / 30.0 + 1.0 / 30.0);
         let weight = floor * floor / (floor * floor + noise);
         let half = STATS_INTERVAL_Z * (weight * noise).sqrt();
@@ -3901,7 +3865,7 @@ mod r4673000_card_faces {
         let mut records = games("radiant", Met::Radiant, 24, 30);
         records.extend(games("normal", Met::Normal, 18, 30));
         records.extend(games("unseen", Met::Unseen, 12, 30));
-        // A win-more card: core-001 also sat Radiant in p1's hand through 30 lost games and was never played.
+        // Win-more: core-001 also sat Radiant in hand through 30 lost games, unplayed.
         for i in 0..30 {
             let mut record = make_game_record(
                 &format!("faces-held-{i}"),
@@ -3927,7 +3891,7 @@ mod r4673000_card_faces {
         assert_eq!(status, 200);
         let held = card(&radiant, "core-001");
         let typical = card(&radiant, "core-002");
-        // Its Radiant face is its 60 seen games at 40%, not its 30 plays at 80%, as every other card's plays are.
+        // Its Radiant face is its 60 seen games at 40%, not its 30 plays at 80%.
         assert_eq!((held["games"].clone(), typical["games"].clone()), (json!(60), json!(30)));
         assert!(close(held["winRate"].as_f64().unwrap(), 0.4), "{held}");
         assert!(close(typical["winRate"].as_f64().unwrap(), 0.8), "{typical}");
@@ -3984,8 +3948,8 @@ mod r4673000_card_faces {
                 },
             )
         };
-        // p1 plays core-001 and core-002: Radiant on turn 2 and wins, normal on turn 3 and loses, or with no
-        // face flags on turn 4 and wins. p2's plays of core-003 and core-004 carry no flags.
+        // p1 plays core-001 and core-002 Radiant on turn 2 (wins), normal on turn 3 (loses), unflagged on
+        // turn 4 (wins). p2's plays carry no flags.
         let mut records: Vec<Value> =
             (0..radiant_games).map(|i| played(format!("drill-radiant-{i}"), 2, Some(true), "p1")).collect();
         records.extend((0..normal_games).map(|i| played(format!("drill-normal-{i}"), 3, Some(false), "p2")));
@@ -4049,8 +4013,8 @@ mod r4673000_card_faces {
         records.extend(games("unseen", Met::Unseen, 12, 30));
         insert_records(&app, records).await;
 
-        // Every card is the field's on each face: both rates an even game, their gap about 0, its range the two
-        // ranges' half-widths summed in quadrature.
+        // Every card is the field's on each face: rates even, gap about 0, range the half-widths in
+        // quadrature.
         let (_, _, drill) = get_public(&app, "/api/stats/cards/core-001?mode=bo1").await;
         let (_, _, radiant) = get_public(&app, "/api/stats/cards?source=live&mode=bo1&face=radiant").await;
         let (_, _, normal) = get_public(&app, "/api/stats/cards?source=live&mode=bo1&face=normal").await;
@@ -4072,8 +4036,8 @@ mod r4673000_card_faces {
         assert!(close(gap["low"].as_f64().unwrap(), value - spread), "{gap}");
         assert!(close(gap["high"].as_f64().unwrap(), value + spread), "{gap}");
 
-        // At a patch with none of these games, each face is below the floor. R4677000: the patch before the
-        // current one that anyone may read, asked at its newest version.
+        // A patch without these games: each face below the floor. R4677000: the newest past patch anyone may
+        // read.
         let (_, _, page) = get_public(&app, "/api/stats/cards").await;
         let past = page["patches"][1]["versions"]
             .as_array()
@@ -4092,7 +4056,7 @@ mod r4673000_card_faces {
 
     #[tokio::test]
     async fn r4673001_the_face_lines_patch_past_the_callers_is_403_patch_dev_only() {
-        // R4677000: the oldest patch is a dev account's alone, so the face line cannot read it around the table.
+        // R4677000: the oldest patch is dev-only, so the face line cannot read it.
         let app = test_app().await;
         let first = jackioh_cards::patch_history()[0].version.clone();
         let path = format!("/api/stats/cards/core-001?patch={first}");
@@ -4108,8 +4072,8 @@ mod r4673000_card_faces {
 
     #[tokio::test]
     async fn r4673000_decisiveness_reads_all_s_on_every_face() {
-        // R4552001's turn rows name no face, so a face reads All's Decisiveness, as it does the play rate:
-        // half the games play core-001 and use the Rush Token Radiant, half normal, and each swings far.
+        // R4552001's turn rows name no face, so a face reads All's Decisiveness: half the games use the Rush
+        // Token Radiant, half normal, each swinging far.
         let app = test_app().await;
         let records: Vec<Value> = (0..40)
             .map(|i| {
@@ -4165,8 +4129,8 @@ mod r4673000_card_faces {
     }
 }
 
-// R4552003: `GET /api/stats/cards` sends each card's Decisiveness and each field's typical value, and
-// nothing else of R4552001's: no Swing, no Board swing, no play term, no raw RMS.
+// R4552003: the cards route sends each card's Decisiveness and each field's typical value, and nothing else
+// of R4552001's.
 mod r4552003_decisiveness {
     use super::*;
 
@@ -4183,8 +4147,8 @@ mod r4552003_decisiveness {
         }
     }
 
-    /// 40 games, their ids `<prefix>-<i>`: p1 plays core-001 on its first turn and its chance then swings far
-    /// one way or the other; a Rush Token core-015 made acts on its second turn. core-002 is never played.
+    /// 40 games `<prefix>-<i>`: p1 plays core-001 turn 1 and its chance swings far; a Rush Token from
+    /// core-015 acts turn 2. core-002 is never played.
     fn swing_records(prefix: &str) -> Vec<Value> {
         let mut records = Vec::new();
         for i in 0..40 {
@@ -4234,8 +4198,8 @@ mod r4552003_decisiveness {
         assert!(keys.iter().all(|key| !key.to_lowercase().contains("swing")), "{keys:?}");
     }
 
-    // R5036000: every record is on one patch, so a live play version's span and the Cards tab's window count
-    // the same turns, and its Decisiveness, in both scopes, is its card's there.
+    // R5036000: one patch, so a live play version's span and the Cards window count the same turns and
+    // Decisiveness matches in both scopes.
     #[tokio::test]
     async fn r5036000_the_versions_route_sends_a_rows_decisiveness_as_the_cards_tab_reads_it() {
         let app = test_app().await;
@@ -4297,8 +4261,8 @@ mod r4681001_hall_of_fame {
         u64::try_from(CARD_STATS_CACHE_TTL_SECONDS).expect("the TTL is not negative") * 1000
     }
 
-    /// What the fake store was asked to read: every `statsTotals.load`, among them the loads of every
-    /// patch's totals (R3067000), charged as `statsTotals.loadAllPatches` too.
+    /// What the fake store read: every `statsTotals.load`; all-patch loads (R3067000) also count as
+    /// `statsTotals.loadAllPatches`.
     #[derive(Default)]
     struct Loads {
         all: AtomicUsize,
@@ -4325,8 +4289,7 @@ mod r4681001_hall_of_fame {
         loads
     }
 
-    /// The loads one request to `path` made, which answers 200, as (every load, those of every patch's
-    /// totals); the counts start again after it.
+    /// The loads one 200 request to `path` made, as (all, all-patch); the counts reset after it.
     async fn reads_of(app: &Arc<App>, loads: &Loads, path: &str) -> (usize, usize) {
         let (status, _, _) = get_public(app, path).await;
         assert_eq!(status, 200, "{path}");
@@ -4399,8 +4362,8 @@ mod r4681001_hall_of_fame {
         let past = past_patch().await;
         let current = current_patch();
         let app = test_app().await;
-        // The floor's games on the past patch, all won, and on the current one, all lost: the live versions
-        // read both spans, and versions closed before today read the past one's.
+        // The floor's games: past patch all won, current all lost; live versions read both, closed ones the
+        // past.
         let floor = count(CARD_STATS_MIN_SAMPLE);
         let mut records: Vec<Value> =
             (0..floor).map(|i| game(format!("hall-old-{i}"), &past, "p1")).collect();
@@ -4425,8 +4388,8 @@ mod r4681001_hall_of_fame {
                 assert_entry(entry);
             }
         }
-        // The definition cases live in the engine's tests; here only the shape of what ranks: broken and
-        // changed are never empty on a history that changed cards, and every ranked pair runs the ranked way.
+        // Definitions are tested in the engine; here only the shape: broken and changed are non-empty, pairs
+        // ranked.
         assert!(!data["broken"].as_array().expect("a list").is_empty());
         assert!(!data["changed"].as_array().expect("a list").is_empty());
         let broken = data["broken"].as_array().expect("a list");
@@ -4453,8 +4416,7 @@ mod r4681001_hall_of_fame {
         let (_, _, bo1) = get_public(&app, "/api/stats/hall-of-fame?mode=bo1").await;
         assert_eq!((&bo1["pilot"], &bo1["mode"]), (&json!("merged"), &json!("bo1")));
 
-        // Within the TTL a repeat read folds nothing new, whatever its key: the Hall of Fame's table is the
-        // versions' table.
+        // Within the TTL a repeat read folds nothing new; the Hall of Fame's table is the versions' table.
         assert_eq!(reads_of(&app, &loads, "/api/stats/hall-of-fame").await, (0, 0));
         assert_eq!(reads_of(&app, &loads, "/api/stats/hall-of-fame?mode=bo1").await, (0, 0));
         assert_eq!(reads_of(&app, &loads, "/api/stats/versions").await, (0, 0));
@@ -4463,8 +4425,7 @@ mod r4681001_hall_of_fame {
     }
 }
 
-// R4676000: `GET /api/stats/cards/:id`'s `variants`: each choice of a Choose One, an X and an Embiggen card,
-// at the page's patch and on its face.
+// R4676000: the drill-down's `variants`: each choice of a Choose One, X and Embiggen card, by patch and face.
 mod r4676000_extended_stats {
     use super::*;
 
@@ -4474,8 +4435,8 @@ mod r4676000_extended_stats {
     const PLAIN: &str = "core-001";
     const DECK: [&str; 4] = [FLOOD, DIVIDEND, PREP, PLAIN];
 
-    /// `count` live Best of 1 games, p1 winning the first `won`. With `variants`, p1 plays the four cards with
-    /// them (Flood's, Dividend's, Prep's), Flood on its Radiant face when `radiant`; without, it draws none.
+    /// `count` Bo1 games, p1 winning the first `won`. With `variants`, p1 plays the four cards with them,
+    /// Flood Radiant when `radiant`; without, it draws none.
     fn games(tag: &str, variants: Option<[Value; 3]>, radiant: bool, won: usize, count: usize) -> Vec<Value> {
         (0..count)
             .map(|i| {
@@ -4642,8 +4603,8 @@ mod r4676000_extended_stats {
     }
 }
 
-// R4679000: `GET /api/stats/cards/:id`'s `outputs`: each card a random-output card and a Discover card made,
-// read against the card's other outputs, at the page's patch and on its face.
+// R4679000: the drill-down's `outputs`: each card a random-output or Discover card made, against its other
+// outputs, by patch and face.
 mod r4679000_outputs {
     use super::*;
 
@@ -4655,8 +4616,7 @@ mod r4679000_outputs {
         json!({ "card": card, "turn": 3, "radiant": false, "source": { "card": source, "radiant": radiant } })
     }
 
-    /// `count` live Best of 1 games of p1 playing `source`, p1 winning the first `won`, its seat making `used`
-    /// and asking `picks`.
+    /// `count` Bo1 games of p1 playing `source`, winning the first `won`, making `used` and asking `picks`.
     fn games(
         tag: &str,
         source: &'static str,
@@ -4859,8 +4819,8 @@ mod r4679000_outputs {
     }
 }
 
-// R4707001: `GET /api/stats/cards/:id`'s `rolled`: each outcome a Call to Chaos and a dice card rolled, read
-// against the card's other outcomes, with its expected share beside its share, at the page's patch and face.
+// R4707001: the drill-down's `rolled`: each outcome of a Call to Chaos or dice card against its others, with
+// its expected share, by patch and face.
 mod r4707001_rolled {
     use super::*;
 
@@ -4869,8 +4829,7 @@ mod r4707001_rolled {
     const DOOM: &str = "stinkyscape-154";
     const PLAIN: &str = "core-001";
 
-    /// `count` live Best of 1 games of p1 playing `card` on its normal face once, rolling `rolled`, p1
-    /// winning the first `won`.
+    /// `count` Bo1 games of p1 playing `card` normal once, rolling `rolled`, winning the first `won`.
     fn games(tag: &str, card: &'static str, rolled: Value, won: usize, count: usize) -> Vec<Value> {
         (0..count)
             .map(|i| {
@@ -5075,9 +5034,8 @@ mod r4965000_bounded_snapshot {
         from(record)
     }
 
-    /// Every shipped version's totals: two games on each, of every source, mode and pilot by turns, on decks of
-    /// the deck cards the first version shipped (a card a version did not hold counts too, and is held by no
-    /// play version there), with a card no deck can hold among them.
+    /// Every shipped version's totals: two games each of every source, mode and pilot, on the first version's
+    /// deck cards (one a version lacked counts too), plus a card no deck can hold.
     fn every_version_totals(history: &[PatchStep], plays: &[PlayVersion]) -> StatsTotals {
         let first = history[0].version.as_str();
         let mut cards: Vec<&str> =
@@ -5164,8 +5122,8 @@ mod r4965000_bounded_snapshot {
             }
         }
 
-        // Before it, a deck card's totals are one per play version and key, under the play version's first
-        // version, and no other card's are kept.
+        // Before it, a deck card's totals are one per play version and key, under its first version; no
+        // others kept.
         let firsts: IndexSet<(&str, &str)> =
             plays.iter().map(|play| (play.card.as_str(), play.first())).collect();
         let rows_before = |totals: &StatsTotals| -> usize {
@@ -5261,8 +5219,8 @@ mod r5186000_load_progress {
         assert!(body["expectedMs"].as_i64().is_some_and(|ms| ms >= 0), "{body}");
     }
 
-    /// A read that gives up while the snapshot loads leaves the load running: it reports its first step, and
-    /// once the store answers it finishes on its own, so the next read finds the snapshot.
+    /// A read that gives up mid-load leaves the load running: it finishes once the store answers, for the
+    /// next read.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn r5186000_a_read_that_gives_up_leaves_the_load_to_finish() {
         let app = test_app().await;
@@ -5316,8 +5274,8 @@ mod r5186000_load_progress {
         );
     }
 
-    /// Holds the fake store's first call of each of `methods` until the test lets it go on, sending the
-    /// method's name as it is held; counts every patch's card totals' loads.
+    /// Holds the first call of each of `methods` until released, sending its name; counts all-patch card
+    /// loads.
     async fn hold_once(app: &App, methods: &'static [&'static str]) -> Held {
         let (entered_tx, entered) = mpsc::channel::<String>();
         let (release, release_rx) = mpsc::channel::<()>();
@@ -5351,17 +5309,15 @@ mod r5186000_load_progress {
         Held { entered, release, whole_loads }
     }
 
-    /// What `hold_once` hands the test: the held calls' names, the key that lets each go on, and the count of
-    /// every patch's card totals' loads.
+    /// What `hold_once` returns: held call names, each one's release key, and the all-patch card load count.
     struct Held {
         entered: mpsc::Receiver<String>,
         release: mpsc::Sender<()>,
         whole_loads: Arc<AtomicUsize>,
     }
 
-    /// R3067000: reads that miss the snapshot together join one load of it, whatever each cuts from it: all
-    /// wait on the load held at its first step, and once it goes on every one answers and every patch's card
-    /// totals were read once.
+    /// R3067000: reads missing the snapshot together join one load: all wait on it, then all answer, and
+    /// every patch's card totals were read once.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn r3067000_reads_that_miss_together_join_one_load() {
         const PATHS: [&str; 4] = [
@@ -5398,8 +5354,8 @@ mod r5186000_load_progress {
         );
     }
 
-    /// R5186000: while the snapshot loads, `GET /api/stats/loading` names the step it is on, with no time to
-    /// expect before a load has finished; once it has, no load and the time that one took.
+    /// R5186000: mid-load, `GET /api/stats/loading` names the step, with no expected time before a first
+    /// load; after one, no load and its duration.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn r5186000_the_loading_route_follows_the_loads_steps() {
         let app = test_app().await;
@@ -5430,9 +5386,8 @@ mod r5186000_load_progress {
     }
 }
 
-// R5245000: once figures are held, no read waits on their next. A read past the TTL answers what is held at
-// once and one load of every patch's totals refreshes them beside it, however many reads ask meanwhile; the
-// figures cut from the new snapshot follow on the next reads.
+// R5245000: once figures are held, no read waits on the next. Past the TTL a read answers what is held and
+// one all-patch load refreshes beside it; the next reads see the new figures.
 mod r5245000_kept_while_they_refresh {
     use super::*;
     use jackioh_server::config::CARD_STATS_KEPT_IDLE_SECONDS;
@@ -5508,8 +5463,7 @@ mod r5245000_kept_while_they_refresh {
         assert_eq!(loads.load(Ordering::SeqCst), 1);
     }
 
-    /// A refresh that fails leaves the held figures in place: the read that started it and the next both
-    /// answer them, the next starting another refresh, and once one lands the figures follow.
+    /// A failed refresh keeps the held figures: that read and the next answer them, the next retrying.
     #[tokio::test(start_paused = true)]
     async fn r5245000_a_failed_refresh_keeps_the_held_figures_and_the_next_read_loads_again() {
         let app = test_app().await;
@@ -5558,8 +5512,8 @@ mod r5245000_kept_while_they_refresh {
         assert_eq!(fresh["totalGames"], json!(2));
     }
 
-    /// A figure no read renewed for `CARD_STATS_KEPT_IDLE_SECONDS` past its time is let go: the next read
-    /// waits for its next figures, as the first read after a boot does.
+    /// A figure unread for `CARD_STATS_KEPT_IDLE_SECONDS` past its time is dropped; the next read waits, as
+    /// after boot.
     #[tokio::test(start_paused = true)]
     async fn r5245000_a_figure_no_read_renewed_for_an_idle_hour_past_its_time_waits_for_the_next() {
         let app = test_app().await;
@@ -5579,9 +5533,8 @@ mod r5245000_kept_while_they_refresh {
     }
 }
 
-// R5364000: the card statistics' first public answers are kept in the database with the totals' generation, so
-// a server that boots holding no figures answers them at once, and starts one refresh beside them when the
-// totals moved or the build changed. Every other answer is read as before.
+// R5364000: the first public card answers are kept in the database with the totals' generation, so a booting
+// server answers them at once and refreshes beside them if the totals or build changed.
 mod r5364000_stored_answers {
     use super::*;
     use crate::support::deps::{TestAppOptions, add_user, json_request, test_app_with};
@@ -5636,8 +5589,7 @@ mod r5364000_stored_answers {
         app
     }
 
-    /// A server booted over `app`'s store with `env` beside its dev account, holding no figures, as a deploy
-    /// or a wake from sleep boots one.
+    /// A server booted over `app`'s store with `env`, holding no figures, as a deploy or wake boots one.
     async fn boot(app: &Arc<App>, env: &[(&str, &str)]) -> Arc<App> {
         let mut env: Vec<(String, String)> =
             env.iter().map(|(name, value)| ((*name).to_string(), (*value).to_string())).collect();
@@ -5653,9 +5605,8 @@ mod r5364000_stored_answers {
         fake(app).lock().await.tables.stats_totals_generation
     }
 
-    /// The first two reads `/stats` makes are kept with the generation the store holds, as the bytes they were
-    /// sent as, and a server that boots on them answers each at once, byte for byte with the same headers,
-    /// without loading the totals.
+    /// The first two `/stats` reads are kept with the store's generation as sent bytes; a booted server
+    /// answers each at once, byte for byte with the same headers, without loading totals.
     #[tokio::test(start_paused = true)]
     async fn r5364000_a_server_that_boots_on_an_answer_at_the_current_generation_answers_it_without_loading()
     {
@@ -5692,8 +5643,7 @@ mod r5364000_stored_answers {
         assert_eq!(calls_of(&calls, &["statsTotals.loadAllPatches"]), 0);
     }
 
-    /// An answer kept before the totals moved is answered at once all the same, and one refresh beside it
-    /// keeps the new generation's answer.
+    /// An answer kept before the totals moved is still answered at once, and one refresh keeps the new one.
     #[tokio::test(start_paused = true)]
     async fn r5364000_an_answer_at_an_older_generation_answers_at_once_and_one_refresh_writes_the_new_one() {
         let first = first_server().await;
@@ -5727,8 +5677,8 @@ mod r5364000_stored_answers {
         assert_eq!(kept_games.generation, moved);
     }
 
-    /// A dev account's read, every query but the first read's, and a server of another catalog version read
-    /// the figures as before: each loads the totals, then keeps its answers under its own catalog version.
+    /// A dev read, any non-first query, and another catalog version each load the totals as before, then keep
+    /// answers under their own catalog version.
     #[tokio::test(start_paused = true)]
     async fn r5364000_a_dev_account_the_other_queries_and_another_catalog_version_load_as_before() {
         let first = first_server().await;
@@ -5789,8 +5739,8 @@ mod r5364000_stored_answers {
         assert_eq!(kept.build, Some(commit));
     }
 
-    /// The Versions tab's two tables and the play rates are kept too, and a server that boots answers each
-    /// byte for byte, with the same headers, without reading any card totals or the live totals.
+    /// The Versions tables and play rates are kept too; a booted server answers each byte for byte without
+    /// reading card or live totals.
     #[tokio::test(start_paused = true)]
     async fn r5364000_the_play_versions_tables_and_the_play_rates_are_stored() {
         let first = first_server().await;

@@ -30,8 +30,7 @@ use crate::support::store::fake;
 const DEV: &str = "d0000000-0000-4000-8000-000000001300";
 const OTHER: &str = "d0000000-0000-4000-8000-000000001301";
 
-/// The app with `DEV` listed (in upper case, which the list reads as the same id) and both accounts seeded
-/// active; their tokens, dev's first.
+/// `DEV` listed (upper case reads as the same id), both accounts active; their tokens, dev's first.
 async fn dev_app() -> (Arc<App>, String, String) {
     let app = test_app_with(TestAppOptions {
         skip_fixtures: true,
@@ -62,8 +61,7 @@ async fn ok(app: &Arc<App>, path: &str, token: &str, body: Value) -> Value {
     answer
 }
 
-/// The economy's and the collection's methods among `calls`, in order (resolving the caller reads only
-/// `profiles.`).
+/// The economy and collection methods among `calls`, in order.
 fn economy_calls(calls: &std::sync::Mutex<Vec<String>>) -> Vec<String> {
     calls
         .lock()
@@ -480,8 +478,8 @@ async fn r3335002_fill_grants_every_fleet_reward_but_not_the_jlorious_starship()
     assert_eq!(fleet.len(), FLEET_TRACK_LEVELS as usize);
     ok(&app, "/api/dev/fill", &dev, json!({})).await;
     let held = holdings(&app, DEV).await;
-    // §14.10: a dev account wears every Fleet track reward without playing the track; only reaching Jlorious
-    // grants the Jlorious Starship, as it does the card back.
+    // §14.10: a dev account wears every Fleet track reward; only Jlorious grants the Jlorious Starship, as
+    // the card back.
     for id in &fleet {
         assert!(held.cosmetics.account.contains(id), "{id}");
     }
@@ -596,7 +594,7 @@ async fn r3343000_dev_fill_writes_no_default_look_and_owns_it_by_rule() {
         held.cosmetics.cards.iter().any(|owned| owned.card_id == card && owned.cosmetic_id == id)
     };
     // R3343000: a Mythic's Default draws Full art's first level and a Legendary's Extended art's, so the fill
-    // writes neither there, nor any other card's default look.
+    // writes no default look.
     let defaults: Vec<(&str, &str)> = held
         .cosmetics
         .cards
@@ -614,8 +612,7 @@ async fn r3343000_dev_fill_writes_no_default_look_and_owns_it_by_rule() {
         .map(|owned| (owned.card_id.as_str(), owned.cosmetic_id.as_str()))
         .collect();
     assert_eq!(defaults, Vec::<(&str, &str)>::new());
-    // Where they are no default look, it writes them as ever: Full art on The Mother Pancake, Extended art on
-    // Scratch Pad.
+    // Where no default look, it writes them: Full art on The Mother Pancake, Extended art on Scratch Pad.
     assert!(row("classicplus-012", VERSION_FULL_ART_ID));
     assert!(row("meditativeplus-026", VERSION_EXTENDED_ART_ID));
     // The account owns each default look there by rule, so the level above it, which the fill wrote, has
@@ -891,9 +888,8 @@ async fn r2728000_a_dev_fill_fills_the_cosmetic_bar_to_its_current_step_s_size()
     assert_eq!(counter_of(&app, DEV, Counter::CosmeticTokenBar).await, 0);
     assert_eq!(counter_of(&app, DEV, Counter::CosmeticTokenCycle).await, 4);
 
-    // A bar the 200-point bar left past its step's size (R1953000) pays every step it holds first, as an
-    // opening would, then tops up the step it rests on: at the Epic step, 199 points pay Epic (75) and the
-    // pack (100), keeping 24, and the fill tops up the next Rare (50).
+    // A bar past its step's size (R1953000) pays every step it holds first, then tops up: at the Epic step,
+    // 199 points pay Epic (75) and the pack (100), keeping 24, and the fill tops up the next Rare (50).
     grant_counter_of(&app, Counter::CosmeticTokenBar, 199).await;
     let answer = ok(&app, "/api/dev/bar/cosmetic", &dev, json!({})).await;
     assert_eq!(answer, json!({ "written": 5 }));

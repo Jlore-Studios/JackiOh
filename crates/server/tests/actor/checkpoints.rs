@@ -138,9 +138,8 @@ struct Seen {
     telemetry: Value,
 }
 
-/// The telemetry with the live clock readings stripped: `clockLeftMs` is recorded as each action
-/// lands and a fold has no clock to read, so a checkpoint written while played differs from a
-/// whole-log fold in exactly that field.
+/// Telemetry minus live clock readings: `clockLeftMs` is read as each action lands and a fold has no clock,
+/// so a played checkpoint differs from a whole-log fold in that field alone.
 fn telemetry_without_clocks(actor: &MatchActor) -> Value {
     let mut value = to_json(&actor.telemetry());
     for timing in value.get_mut("actionTimings").and_then(Value::as_array_mut).expect("action timings") {
@@ -478,9 +477,8 @@ async fn yield_a_while() {
     }
 }
 
-/// #4291 (C10): `stop` lands while the row that makes a checkpoint due waits on the store, so the
-/// periodic checkpoint is queued behind it: it finds the host stopped and writes nothing, and the
-/// next rebuild folds the whole log.
+/// #4291 (C10): `stop` lands while the due row waits on the store, so the queued checkpoint finds the host
+/// stopped and writes nothing; the next rebuild folds the whole log.
 #[tokio::test(start_paused = true)]
 async fn a_periodic_checkpoint_queued_when_the_actor_is_stopped_writes_none() {
     install_test_cards();
@@ -518,9 +516,8 @@ async fn a_periodic_checkpoint_queued_when_the_actor_is_stopped_writes_none() {
     assert_eq!(hash_state(&rebuilt.engine_state()), hash_state(&folded(&row, &actions[..every])));
 }
 
-/// #4291 (C10′, unspecified): `stop` lands once the periodic checkpoint has passed its check and its
-/// put waits on the store. The stop does not reach it: it is written at the log's head and the next
-/// rebuild resumes from it.
+/// #4291 (C10′, unspecified): `stop` lands once the checkpoint passed its check and its put waits on the
+/// store. It is still written at the log's head and the next rebuild resumes from it.
 #[tokio::test(start_paused = true)]
 async fn a_periodic_checkpoint_in_flight_when_the_actor_is_stopped_is_written() {
     use jackioh_server::db::fake::{CallOutcome, FakeTables};
@@ -598,9 +595,8 @@ async fn a_periodic_checkpoint_in_flight_when_the_actor_is_stopped_is_written() 
     assert_eq!(hash_state(&rebuilt.engine_state()), hash_state(&folded(&row, &actions[..every])));
 }
 
-/// #4291 (C16, unspecified): a checkpoint the rebuild refuses, at the log's head, is not replaced by
-/// the drain's good one of the same seq (only a later seq replaces), so the next rebuild refuses it
-/// again and folds the whole log.
+/// #4291 (C16, unspecified): a refused checkpoint at the log's head is not replaced by the drain's of the
+/// same seq (only a later seq replaces), so the next rebuild refuses it again and folds the whole log.
 #[tokio::test(start_paused = true)]
 async fn a_refused_checkpoint_at_the_logs_head_outlasts_the_drains_good_one() {
     install_test_cards();
@@ -820,9 +816,8 @@ async fn every_state_of_a_whole_game_checkpoints_and_passes_its_checks() {
     }
 }
 
-/// Every root `build.rs` hashes into `RULES_FINGERPRINT` exists. Cargo takes a missing
-/// `rerun-if-changed` path for changed on every run, so one dead root (`../cards/data`) recompiled
-/// this crate on every `cargo` call and took `db (store contract)` past seven minutes (#3436).
+/// Every root `build.rs` hashes into `RULES_FINGERPRINT` exists. Cargo reads a missing `rerun-if-changed`
+/// path as changed, so one dead root recompiled this crate on every `cargo` call (#3436).
 #[test]
 fn the_rules_fingerprints_roots_all_exist() {
     let build = include_str!("../../build.rs");

@@ -1,12 +1,10 @@
 //! `cli/seed_catalog.rs` (`seed-catalog`), in two halves.
 //!
-//! The first (every `cargo test`): `read_catalog` on the real `crates/cards/catalog.json`, a record keyed
-//! by card id, and its tags held to the engine's `Tag::ALL` through `check_tags`. The second (`test:db`
-//! only, when `DATABASE_URL` is set): `seed_catalog` writes it into `public.cards`. Both count the sets
-//! that ship (`SHIPPED_SETS`), so they hold before and after the patches that ship each set (R1420).
+//! First (every `cargo test`): `read_catalog` on the real `crates/cards/catalog.json`, keyed by card id, its
+//! tags held to `Tag::ALL` by `check_tags`. Second (`test:db` only): `seed_catalog` writes it into
+//! `public.cards`. Both count `SHIPPED_SETS`, so they hold across the patches that ship each set (R1420).
 //!
-//! The table keeps no tag list (R5435000): the seed checks each tag before it connects, so nothing here
-//! reads the migrations.
+//! The table keeps no tag list (R5435000): the seed checks tags before it connects.
 
 use std::path::PathBuf;
 
@@ -118,8 +116,8 @@ mod read_catalog_ {
     }
 }
 
-/// The seed checks each tag against `Tag::ALL` before it writes (R5435000), so a tag the engine does not
-/// name fails `cargo test`, not a deploy. `test:sql` CHECK 18 and `test:db` prove the table takes it.
+/// The seed checks tags against `Tag::ALL` before writing (R5435000), so an unknown tag fails `cargo test`,
+/// not a deploy. `test:sql` CHECK 18 and `test:db` prove the table takes it.
 mod r278_the_catalog_s_tags_and_the_seed_s_tag_check {
     use super::*;
 
@@ -156,8 +154,8 @@ mod r278_the_catalog_s_tags_and_the_seed_s_tag_check {
         check_tags(&entries).expect("every tag the shipped catalog carries is one the engine names");
     }
 
-    /// R1411: every set's entries, shipped or not (R1420), carry only tags the engine names, and a type
-    /// and rarity 0002's checks admit.
+    /// R1411: every set's entries, shipped or not (R1420), carry only engine tags, and a type and rarity 0002
+    /// admits.
     #[test]
     fn r1411_every_entry_of_every_set_the_catalog_holds_seeds_the_day_it_ships() {
         let raw: IndexMap<String, Value> =
@@ -223,7 +221,7 @@ mod r278_the_catalog_s_tags_and_the_seed_s_tag_check {
         check_tags(&[entry_tagged(&tags)]).expect("the seed admits the Infinite Assault tags");
     }
 
-    /// R5235002 (CLAUDE.md rule 3): `seed-catalog` writes the set's cards since its release ships it
+    /// R5235002 (CLAUDE.md rule 3): `seed-catalog` writes the set's cards once its release ships it
     /// (R5222000).
     #[test]
     fn r5235002_the_engine_names_the_felinors_vs_humans_tags_after_commander_and_the_seed_admits_them() {
@@ -280,8 +278,8 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         if set_ships(SetName::Stinkyscape) { n } else { 0 }
     }
 
-    /// R2204000: as `meditative`, for Training Grounds. Its Legacy cards carry their Core card's tags
-    /// (R2195003) beside Legacy (R2511000), so they count too.
+    /// R2204000: as `meditative`, for Training Grounds; its Legacy cards carry their Core card's tags
+    /// (R2195003) and Legacy (R2511000).
     fn training_grounds(n: usize) -> usize {
         if set_ships(SetName::TrainingGrounds) { n } else { 0 }
     }
@@ -296,7 +294,7 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         if set_ships(SetName::FelinorsVsHumans) { n } else { 0 }
     }
 
-    /// The harness's truncate: every table but `public.cards`, including the three that reference it.
+    /// Truncates every table but `public.cards` and the three that reference it.
     const TRUNCATE: &str = "truncate
   public.series, public.results, public.match_actions, public.tickets, public.matches,
   public.trios, public.decks,
@@ -443,8 +441,8 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         // R1178000: a potion #16 crafts is made in play (R882), no catalog entry.
         assert_eq!(rows_tagged("Potion"), tagged("Potion"));
         assert_eq!(tagged("Potion"), meditative_plus(3) + felinors_vs_humans(2));
-        // R1837000: Training Grounds' Jelly Beans are Legacy cards (R2195003); Stinkyscape+ #69.1 lost the
-        // tag (R5691005).
+        // R1837000: Training Grounds' Jelly Beans are Legacy (R2195003); Stinkyscape+ #69.1 lost the tag
+        // (R5691005).
         for (tag, count, stinky, grounds, stinky_plus, fvh) in [
             ("Terminus", 1, 6, 0, 9, 1),
             ("Quest", 1, 2, 0, 0, 0),
@@ -508,8 +506,8 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
             assert_eq!(tagged(tag), felinors_vs_humans(count), "{tag}");
         }
-        // R5382000: Golem on FvH #100.1, #100.2 and the earlier sets' tokens; Losecon on S #4.4, S+
-        // Alnilam and FvH #82.
+        // R5382000: Golem on FvH #100.1, #100.2 and earlier tokens; Losecon on S #4.4, S+ Alnilam and FvH
+        // #82.
         assert_eq!(rows_tagged("Golem"), tagged("Golem"), "Golem");
         assert_eq!(
             tagged("Golem"),
@@ -555,7 +553,7 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
             assert!(tagged(tag) >= stinkyscape_plus(theirs), "{tag}");
         }
-        // Each row's tags are the catalog's, so the check admitted them and nothing rewrote them.
+        // Each row's tags are the catalog's, unrewritten.
         let by_id: IndexMap<&str, &Vec<String>> =
             entries.iter().map(|entry| (entry.id.as_str(), &entry.tags)).collect();
         for (id, tags, _) in &rows {
@@ -580,7 +578,7 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         assert!(refused.contains(&format!("card \"{}\"", first.id)), "{refused}");
         assert!(refused.contains("\"Jlocked\""), "{refused}");
         assert!(!refused.contains("cards_tags_check"), "{refused}");
-        // R5435000: the seed refused before it connected, so the row is as the real catalog wrote it.
+        // R5435000: the seed refused before connecting; the row is as the real catalog wrote it.
         let (tags,): (Vec<String>,) = sqlx::query_as("select tags from public.cards where id = $1")
             .bind(&first.id)
             .fetch_one(admin)
@@ -633,8 +631,7 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         before.iter().zip(after).filter(|(was, now)| was != now).map(|((id, _), _)| id.clone()).collect()
     }
 
-    /// A wake with nothing new writes no card: one statement seeds the catalog, and leaves a row that
-    /// already matches alone.
+    /// A wake with nothing new writes no card: one statement seeds, skipping rows that already match.
     #[tokio::test]
     async fn a_second_seed_rewrites_no_unchanged_card_and_updates_a_changed_one() {
         let Ok(url) = std::env::var("DATABASE_URL") else {
@@ -654,7 +651,7 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         assert!(entries.len() > 3, "the catalog has cards to edit");
         let ids: Vec<String> = entries.iter().map(|entry| entry.id.clone()).collect();
 
-        // The first seed writes each row as its entry has it, a cost of any shape as it came.
+        // The first seed writes each row as its entry has it, any cost shape as it came.
         seed_catalog(&url, CATALOG_VERSION, &entries).await.expect("the catalog is seeded");
         type Row = (String, String, String, String, String, Vec<String>, String, bool, Value, String);
         let rows: Vec<Row> = sqlx::query_as(
@@ -706,7 +703,7 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
             .expect("the name reads back");
         assert_eq!(name, edited[0].name);
 
-        // So is a card another version stamped, and the first card goes back to its own name.
+        // So is a card another version stamped; the first card gets its own name back.
         sqlx::query("update public.cards set catalog_version = 'stale' where id = $1")
             .bind(&ids[1])
             .execute(&admin)
@@ -750,8 +747,8 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
     }
 }
 
-/// R1178000: a tag only a held set carries (Meditative+'s Potion) is the engine's before its set ships,
-/// and the seed admits it (R5435000).
+/// R1178000: a held set's tag (Meditative+'s Potion) is the engine's before shipping; the seed admits it
+/// (R5435000).
 mod r1178000_potion_is_the_engine_s_tag_and_the_seed_admits_it {
     use super::*;
 
@@ -779,8 +776,8 @@ mod r1857000_the_four_stinkyscape_tags_are_the_engine_s_and_the_seed_admits_them
     }
 }
 
-/// R5435000: the cards table keeps no tag list. `seed-catalog` refuses a tag `Tag::ALL` lacks before it
-/// connects, naming the card and the tag (R278's promise), so a new engine tag needs no migration.
+/// R5435000: no tag list in the table. `seed-catalog` refuses a tag `Tag::ALL` lacks before connecting,
+/// naming card and tag (R278's promise), so a new engine tag needs no migration.
 mod r5435000_the_cards_table_keeps_no_tag_list {
     use super::*;
     use jackioh_server::cli::seed_catalog::seed_catalog;
@@ -803,7 +800,7 @@ mod r5435000_the_cards_table_keeps_no_tag_list {
         check_tags(&[entry_tagged(&every)]).expect("every tag the engine names is admitted");
     }
 
-    /// Nothing listens at the address, so a refusal after connecting would be a connection error.
+    /// Nothing listens there, so a post-connect refusal would be a connection error.
     #[tokio::test]
     async fn r5435000_seed_catalog_refuses_an_unknown_tag_before_it_connects() {
         let refused =
@@ -861,7 +858,7 @@ mod r5435000_the_cards_table_keeps_no_tag_list {
 }
 
 /// `test:db` only: SPEC §14.2's cosmetics registry (R1295000) into `public.cosmetics`, in the catalog's
-/// transaction. Seeded with no cards, so the suite's fixture catalog stays as it is.
+/// transaction, with no cards so the fixture catalog stays.
 mod db_seed_catalog_writes_the_cosmetics_registry {
     use super::*;
     use jackioh_server::cli::seed_catalog::seed_catalog;
@@ -905,9 +902,9 @@ mod db_seed_catalog_writes_the_cosmetics_registry {
             .map(|cosmetic| {
                 let mut row = serde_json::to_value(cosmetic).expect("a cosmetic serializes");
                 row["chase"] = json!(false);
-                // Not columns: `starter` (R1301002), `jlorious` (R2755000), the offer (R2725001), a
-                // level's ladder place (R3015000) and its track (R3335002), all read from the registry;
-                // a full art's card is its ownership row's `card_id` (R1313000).
+                // Not columns, read from the registry: `starter` (R1301002), `jlorious` (R2755000), the offer
+                // (R2725001), a level's ladder place (R3015000) and track (R3335002); a full art's card is
+                // its ownership `card_id` (R1313000).
                 if let Some(fields) = row.as_object_mut() {
                     fields.remove("starter");
                     fields.remove("jlorious");
@@ -924,7 +921,7 @@ mod db_seed_catalog_writes_the_cosmetics_registry {
         seed_catalog(&url, CATALOG_VERSION, &[]).await.expect("the registry is seeded");
         assert_eq!(registry_rows(&admin, &ids).await, expected);
 
-        // One transaction: a catalog the rarity check refuses writes no cosmetic either.
+        // One transaction: a catalog the rarity check refuses writes no cosmetic.
         let first = &registry[0].id;
         sqlx::query("update public.cosmetics set name = 'Stale', rarity = 'Mythic' where id = $1")
             .bind(first)
@@ -952,9 +949,9 @@ mod db_seed_catalog_writes_the_cosmetics_registry {
     }
 }
 
-/// `test:db` only: R1310001 ends R1300001's pass over a dev account by ending the grant. A new version of
-/// a starter card grants neither active account it; `seed-catalog` writes the starter cards (R1310000),
-/// and an account activated after the stamp is granted it, so a grant could give the card.
+/// `test:db` only: R1310001 ends R1300001's dev-account pass by ending the grant. A starter card's new
+/// version grants no active account it; `seed-catalog` writes starters (R1310000) and later activations get
+/// it.
 mod r1310001_r1300001_db_a_new_version_grants_nobody {
     use super::*;
     use jackioh_server::cli::seed_catalog::seed_catalog;
@@ -1033,7 +1030,7 @@ mod r1310001_r1300001_db_a_new_version_grants_nobody {
         active_person(&admin, LATER).await;
         let later = grants(&admin, LATER).await;
 
-        // Put back what the case changed before asserting, so a failure leaves the next case its state.
+        // Restore state before asserting, so a failure leaves the next case clean.
         sqlx::raw_sql(crate::store::contract::TRUNCATE)
             .execute(&admin)
             .await

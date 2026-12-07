@@ -1,8 +1,7 @@
-//! #4006 and #4007 (#3897, parts 15 and 18): no crate the workspace locks encrypts with a bare block mode
-//! such as CBC (padding errors let a caller decrypt byte by byte), and none parses XML (external entities
-//! can make a parser read a local file, XXE). The server's one encryption is Web Push's `aes128gcm`, an AEAD
-//! through `ring` (`src/daily/webpush.rs`); TLS is rustls's and Cloudflare's. A change that needs one of
-//! these crates says why here, and follows README.md's Conventions.
+//! #4006 and #4007 (#3897, parts 15 and 18): no locked crate encrypts with a bare block mode such as CBC
+//! (padding oracles), and none parses XML (XXE). The one encryption is Web Push's `aes128gcm`, an AEAD via
+//! `ring` (`src/daily/webpush.rs`); TLS is rustls's and Cloudflare's. A change needing one of these crates
+//! says why here, per README.md's Conventions.
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;

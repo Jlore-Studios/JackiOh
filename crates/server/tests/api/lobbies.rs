@@ -154,8 +154,8 @@ async fn r3730002_two_members_ready_up_and_the_host_starts_a_best_of_1_game() {
     assert!(refused_for(&body, "started"), "{body}");
     let (status, body) = act(&t.app, &t.guest, &code, "ready", json!({ "ready": false })).await;
     assert!(status == 409 && refused_for(&body, "started"), "{status} {body}");
-    // R3730004: nor is it left, by the host or the guest, once its game is recorded: the lobby is
-    // what takes the other member to the board, so it stays until its TTL.
+    // R3730004: nor is it left once its game is recorded: the lobby takes the other member to the board, so
+    // it stays until its TTL.
     for who in [&t.host, &t.guest] {
         let (status, body) = act(&t.app, who, &code, "leave", Value::Null).await;
         assert!(status == 409 && refused_for(&body, "started"), "{status} {body}");
@@ -983,9 +983,8 @@ mod r4072000_catalog_move {
 }
 
 mod r4233000_read_on_open {
-    //! R4233000 (#4233): entering a lobby marks its `lobbyInvite` row read, and a `lobbyInvite`
-    //! whose lobby has started, expired or closed counts as unread nowhere, even before any page
-    //! is read.
+    //! R4233000 (#4233): entering a lobby marks its `lobbyInvite` read, and an invite whose lobby started,
+    //! expired or closed counts as unread nowhere.
     use super::*;
     use crate::support::store::feed;
 
@@ -1065,9 +1064,8 @@ mod r4233000_read_on_open {
         );
     }
 
-    /// #4291 (F17): an invite into a lobby another player filled still counts, though its lobby now
-    /// reads as gone to the invited friend (unspecified: R4233000 leaves out only a lobby gone,
-    /// started or expired).
+    /// #4291 (F17): an invite into a lobby another player filled still counts, though it reads as gone to the
+    /// friend (unspecified: R4233000 leaves out only gone, started or expired).
     #[tokio::test]
     async fn r4233000_an_invite_to_a_full_lobby_still_counts() {
         let t = three().await;
@@ -1081,9 +1079,9 @@ mod r4233000_read_on_open {
         assert_eq!(invites(&t.app, &t.guest).await, (vec![(json!(code), json!(false))], json!(1)));
     }
 
-    /// #4291 (F16): an entered invite stays in Recent, read, while its lobby is open; once the lobby
-    /// closes, the next page deletes it as it deletes every invite of a closed lobby (unspecified:
-    /// R4039001 keeps rows as history, R4039000 lists an invite while its lobby is open).
+    /// #4291 (F16): an entered invite stays in Recent, read, while its lobby is open; once closed, the next
+    /// page deletes it (unspecified: R4039001 keeps rows as history, R4039000 lists an invite while its lobby
+    /// is open).
     #[tokio::test]
     async fn r4233000_an_entered_invite_leaves_recent_once_its_lobby_closes() {
         let t = three().await;
@@ -1100,13 +1098,13 @@ mod r4233000_read_on_open {
 }
 
 mod lobby_states_5005 {
-    //! #5005: a private lobby as an implicit state (`docs/implicit-states.md`, state 17): what the
-    //! code does for the combinations of its seats, picks, Readies and Start that no test reached.
+    //! #5005: a private lobby as an implicit state (`docs/implicit-states.md`, state 17): combinations no
+    //! test reached.
     use super::*;
     use jackioh_server::config::MAX_SAVED_TRIOS;
 
-    /// Every playable card in `who`'s collection, three saved decks of disjoint cards and a trio of
-    /// them (`uuid(base + 3)`), whose id it answers.
+    /// Every playable card in `who`'s collection, three disjoint saved decks and a trio of them (`uuid(base +
+    /// 3)`), whose id it answers.
     async fn with_saved_trio(app: &Arc<App>, who: &Account, base: u32) -> String {
         let cards = playable();
         let rows: Vec<Value> = cards.iter().map(|id| json!({ "cardId": id, "quantity": 1 })).collect();
@@ -1164,9 +1162,9 @@ mod lobby_states_5005 {
         code
     }
 
-    /// #5005 (J8): a seat freed and taken again leaves every other seat's Ready as it was
-    /// (unspecified: R3730003 and R3731000 take the Readies off for a settings or a team change,
-    /// and nothing says a new member does), so the newcomer's own Ready is all the Start waits for.
+    /// #5005 (J8): a seat freed and retaken leaves the other Readies as they were (unspecified: R3730003 and
+    /// R3731000 clear them only for a settings or team change), so the Start waits on the newcomer's Ready
+    /// alone.
     #[tokio::test]
     async fn r3730004_a_seat_freed_and_filled_again_keeps_the_others_ready() {
         let t = three().await;
@@ -1188,8 +1186,8 @@ mod lobby_states_5005 {
         assert_eq!(t.app.seats.of(&t.guest.id), None);
     }
 
-    /// #5005 (J23): a Conquest lobby's Start begins a series, as a Conquest room's join does: the
-    /// lobby names the series and no match, the series' first game having its own id (R3730002).
+    /// #5005 (J23): a Conquest lobby's Start begins a series: the lobby names the series, no match
+    /// (R3730002).
     #[tokio::test]
     async fn r3730002_a_conquest_lobby_starts_a_series_and_names_no_match() {
         let t = three().await;
@@ -1212,9 +1210,8 @@ mod lobby_states_5005 {
         api_expect(200, &t.app, "GET", &format!("/api/series/{series_id}"), &t.host.token, Value::Null).await;
     }
 
-    /// #5005 (J30): a started lobby is left to its TTL, its game over or not (R3730004): it still
-    /// reads as started, naming its game, nobody leaves it or starts it again, no member's list holds
-    /// it, and a read writes nothing, so it closes the TTL after the Start's last write.
+    /// #5005 (J30): a started lobby is left to its TTL, game over or not (R3730004): it reads as started,
+    /// nobody leaves or restarts it, no list holds it, and a read writes nothing.
     #[tokio::test(start_paused = true)]
     async fn r3730004_a_started_lobby_outlives_its_game_until_its_ttl() {
         let t = three().await;
@@ -1247,9 +1244,8 @@ mod lobby_states_5005 {
         }
     }
 
-    /// #5005 (J27): a member holds no seat until a Start (R3730000), so a guest sits in two lobbies;
-    /// once the first starts, the second's Start finds them in its game: `busy`, and taken back with
-    /// every Ready kept (R3730002), the guest still seated there.
+    /// #5005 (J27): a member holds no seat until a Start (R3730000), so a guest sits in two lobbies; once the
+    /// first starts, the second's Start finds them `busy` and is taken back, Readies kept (R3730002).
     #[tokio::test]
     async fn r3730000_a_guest_in_two_lobbies_is_busy_for_the_second_start() {
         let t = three().await;
@@ -1275,10 +1271,9 @@ mod lobby_states_5005 {
         assert_eq!(t.app.seats.of(&t.guest.id), Some(Seat::Match(match_id)));
     }
 
-    /// #5005 (J31): a block between the host and the guest once the Start has landed drops no one
-    /// (unspecified: R3730000 drops a guest a block now separates from the host as the lobby is next
-    /// read, and says nothing of a started one): both still read the lobby, the guest in its seat,
-    /// and it still names their game.
+    /// #5005 (J31): a block between host and guest after the Start drops no one (unspecified: R3730000 drops
+    /// a newly blocked guest on the next read, silent on a started lobby): both still read it, naming their
+    /// game.
     #[tokio::test]
     async fn r3730000_a_block_after_the_start_drops_no_one() {
         let t = three().await;
@@ -1300,8 +1295,8 @@ mod lobby_states_5005 {
 
 // R5296000 — a lobby's Start outlives its request
 
-/// R5296000: from its Start's write on, a lobby's game starts on its own task, so a Start whose request is
-/// cut off still ends with the lobby holding its game or back to not started.
+/// R5296000: from its Start's write a lobby's game starts on its own task, so a cut-off Start still ends with
+/// the game or back to not started.
 mod r5296000_a_start_outlives_its_request {
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Mutex, mpsc};
@@ -1315,9 +1310,8 @@ mod r5296000_a_start_outlives_its_request {
 
     const STUCK: Duration = Duration::from_secs(20);
 
-    /// A ready All Random 1v1 lobby whose host's Start is cut off while its game's start is held at its
-    /// first store call after the Start's write, which fails when `fail`. Answers the code once the start
-    /// has ended on its own.
+    /// A ready All Random 1v1 lobby whose Start is cut off while the game's first store call after the
+    /// Start's write is held, failing when `fail`. Answers the code once the start ends.
     async fn dropped_start(t: &Three, fail: bool) -> String {
         let code = ready_random_duel(t).await;
         let (entered_tx, entered) = mpsc::channel::<()>();
