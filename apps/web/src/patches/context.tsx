@@ -1,7 +1,7 @@
 // The patch source a screen reads (source.ts), and the hook that loads from it. The real source is the
 // default, so screens need no provider; only a test's `PatchSourceProvider` brings another.
 
-import { createContext, useContext, useEffect, useState, type ReactElement, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useEffectEvent, useState, type ReactElement, type ReactNode } from "react";
 
 import { realPatchSource, type PatchSource } from "./source.ts";
 
@@ -29,10 +29,12 @@ type Settled<T> = { key: string; attempt: number } & ({ ok: true; value: T } | {
 export function useLoaded<T>(key: string, load: () => Promise<T>): Loaded<T> {
   const [attempt, setAttempt] = useState(0);
   const [settled, setSettled] = useState<Settled<T> | null>(null);
+  // `load` is the caller's closure over the same `key`; a new closure alone is not a new question.
+  const read = useEffectEvent(load);
 
   useEffect(() => {
     let live = true;
-    load().then(
+    read().then(
       (value) => {
         if (live) setSettled({ key, attempt, ok: true, value });
       },
@@ -45,7 +47,6 @@ export function useLoaded<T>(key: string, load: () => Promise<T>): Loaded<T> {
     return () => {
       live = false;
     };
-    // `load` is the caller's closure over the same `key`; a new closure alone is not a new question.
   }, [key, attempt]);
 
   if (settled === null || settled.key !== key || settled.attempt !== attempt) return { status: "loading" };
