@@ -9253,10 +9253,15 @@
     "what": "plan #5770 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-07T12:42:17Z",
+    "at": "2026-12-07T12:49:20Z",
     "notes": [
-      "#5762 is held for `claude-7` until 07:09 (5-hour usage is 54% of its 70% cap, and a hard plan and build spends about 38% of a 5-hour window over 121 minutes, 24% of it before the reset (its window resets at 2026-12-07T14:00:00Z): it would be cut off at the cap)",
-      "delivered suggest on claude-6 (run 47820088266): suggested"
+      "#5762 is held for `claude-7` until 07:09 (5-hour usage is 54% of its 70% cap, and a hard plan and build spends about 38% of a 5-hour window over 121 minutes, 22% of it before the reset (its window resets at 2026-12-07T14:00:00Z): it would be cut off at the cap)",
+      "delivered suggest on claude-6 (run 47820213513): suggested",
+      "started plan #5769 on claude-4 (run 47824409868)",
+      "started plan #5770 on claude-1 (run 47824528647)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is busy; `agy` is busy; `gpt` is busy; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5762 held for `claude-7` until 07:09 (5-hour usage is 54% of its 70% cap, and a hard plan and build spends about 38% of a 5-hour window over 121 minutes, 21% of it before the reset (its window resets at 2026-12-07T14:00:00Z): it would be cut off at the cap)",
+      "#5770: typed it Task",
+      "#5769: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -9962,7 +9967,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T12:42:17Z",
+  "loop_tick": "2026-12-07T12:49:20Z",
   "machine_disk": {
     "issue": null,
     "reading": {
