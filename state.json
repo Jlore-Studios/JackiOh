@@ -742,15 +742,8 @@
       "waiting_comment": 7327646276
     },
     "5317": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47783834951",
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-12-07T09:23:19Z",
-        "until": "2026-12-07T09:53:19Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -762,10 +755,9 @@
         "reason": "planned on opus",
         "trail": "\"grep -n \\\"features\\\\|\\\\[\\\\[test\\\\]\\\\]\\\\|^ts\\\\|testkit\\\" crates/ai/Cargo.toml crates/wasm/core/Cargo.toml crates/wasm/Cargo.toml crates/wasm/c/Cargo.toml crates/tools/Cargo.toml | head -3\u2026\n- Bash: {\"command\": \"grep -n -i \\\"comment\\\" crates/tools/src/classify.rs | head -20; grep -n -i \\\"comments-only\\\\|comments_only\\\" crates/tools/src/*.rs | grep -v \\\"^crates/tools/src/comments.rs\\\" | head\", \"d\u2026\n- Bash: {\"command\": \"grep -rn '^\\\\s*//[/!] *```' crates/ai crates/run crates/shared crates/tools crates/wasm --include=*.rs | awk -F: '{print $1}' | sort | uniq -c\", \"description\": \"Find fenced code blocks i\u2026\n- Bash: {\"command\": \"sed -n 1,60p crates/wasm/c/src/lib.rs | cut -c1-200; grep -c \\\"no_mangle\\\" crates/wasm/c/src/lib.rs\", \"description\": \"Read top of wasm/c lib.rs\"}\n- Bash: {\"command\": \"grep -n \\\"lib.rs\\\\|linker_messages\\\\|grep\\\\|sed\\\" scripts/build-wasm.sh | head -30; sed -n 255,290p apps/web/src/net/build-wasm-cache.test.ts\", \"description\": \"Check build-wasm script an\u2026\n- Bash: {\"command\": \"grep -n \\\"config.rs\\\\|include_str\\\\|read_to_string\\\" crates/server/tests/store/timing_fit.rs crates/server/tests/store/cosmetics_fit.rs crates/server/src/cli/timing_fit.rs crates/server/\u2026\n- Bash: {\"command\": \"grep -n \\\"1720\\\" crates/tools/tests/acceptance.rs | head -5\", \"description\": \"Locate README clap-surface check\"}\n- Bash: {\"command\": \"sed -n 2420,2470p crates/tools/tests/acceptance.rs | cut -c1-200\", \"description\": \"Read how README check reads the CLI\"}\n- Bash: {\"command\": \"grep \\\"crates/ai/\\\" /tmp/percomment.txt | awk '{printf \\\"%s %s %s%%\\\\n\\\", $1, $4, $3}' | head -70 | column -c 200\", \"description\": \"AI crate per-file comment bytes\"}\n- Bash: {\"command\": \"cd /tmp && awk '\\n{f=$4; b=$1;\\n g=\\\"other\\\";\\n if (f==\\\"crates/ai/src/evaluate.rs\\\") g=\\\"ai-evaluate\\\";\\n else if (f==\\\"crates/ai/src/config.rs\\\") g=\\\"ai-config\\\";\\n else if (f ~ /^crat\u2026\n- Bash: {\"command\": \"sed -n 1,30p crates/wasm/src/lib.rs | cut -c1-200; echo ...; sed -n 60,120p crates/wasm/c/src/lib.rs | cut -c1-180\", \"description\": \"Sample wasm lib.rs and wasm/c exports\"}\n- Bash: {\"command\": \"grep -rn \\\"pub struct AiGate\\\\|pub const AI_GATE\\\\b\\\\|pub const AI_GATE:\\\" crates/ai/src | head; grep -c \\\"pub const\\\\|^const\\\\| const\\\" crates/ai/src/config.rs\", \"description\": \"Locate \u2026\n- Bash: {\"command\": \"sed -n 60,140p crates/ai/src/gate.rs | cut -c1-200\", \"description\": \"Read AI_GATE thresholds in gate.rs\"}\n- Bash: {\"command\": \"for f in crates/shared/src/log/lines.rs crates/shared/src/log/names.rs; do echo \\\"$f: $(grep -c '//' $f) comment-ish lines; trailing-with-quote: $(grep -nE '[^[:space:]/].*//.*\\\"' $f | g\u2026\n- Bash: {\"command\": \"grep \\\" crates/ai/tests/\\\" /tmp/percomment.txt | awk '{print $4, $1}' | sort | awk '{s+=$2; print s, $2, $1}' | awk 'NR%10==0 || $1>165000 && $1<180000'\", \"description\": \"Find a split po\u2026\n- Bash: {\"command\": \"git ls-files 'crates/ai/**.rs' | grep -v \\\"^crates/ai/src/\\\\|^crates/ai/tests/ai/\\\"; echo ---; git ls-files 'crates/shared/src/*' 'crates/shared/src/**' | grep '\\\\.rs$' | grep -v \\\"src/h\u2026\n- Bash: {\"command\": \"cd /tmp && awk '\\nfunction base(p, a,n){n=split(p,a,\\\"/\\\"); return a[n]}\\n{f=$4; b=$1; g=\\\"\\\";\\n if (f==\\\"crates/ai/src/evaluate.rs\\\") g=\\\"B01\\\";\\n else if (f==\\\"crates/ai/src/config.rs\\\u2026\n- Bash: {\"command\": \"for c in e5e690dfe3 820e5e36b7 582d8d46bc; do git show $c -- crates/tools/comment-density.json | grep '^[-+] '; done; git log --format='%h %s' -- crates/tools/comment-density.json | head\u2026\n- Bash: {\"command\": \"grep -rl 'ts(export' crates/run crates/shared --include=*.rs | tr '\\\\n' ' '\", \"description\": \"List files with ts-rs exports\"}\n- Bash: {\"command\": \"git ls-files 'crates/ai/src/**' | tr '\\\\n' ' '; echo; git ls-files 'crates/tools/src/**' | grep -v '\\\\.rs$'; git ls-files 'crates/run/**.rs' 'crates/wasm/**.rs' | tr '\\\\n' ' '\", \"descrip\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re,subprocess\\nfiles=subprocess.check_output(['git','ls-files','crates/tools/src/*.rs']).decode().split()\\ntot=0\\nfor f in files:\\n lines=open(f).read().split('\u2026\n- Bash: {\"command\": \"grep -rlE '(evaluate|config|lib|fuzz|decide)\\\\.rs:[0-9]+' crates/ai/tests crates/shared/tests crates/tools/tests crates/run/src crates/wasm apps/web/src --include=*.json --include=*.rs -\u2026\n- Bash: {\"command\": \"sed -n 3626,3720p crates/tools/tests/acceptance.rs | grep -v '^\\\\s*$' | cut -c1-180 | head -70\", \"description\": \"Read acceptance scans naming forbidden words\"}\n- Bash: {\"command\": \"grep -n \\\"ai_sources_naming(\\\\|sources_naming(\\\\\\\"crates/tools/src\\\\\\\"\\\" -B12 crates/tools/tests/acceptance.rs | grep -E '\\\"[^\\\"]+\\\"' | grep -v \\\"fn \\\\|assert\\\\|crates/\\\" | cut -c1-200 |\u2026\n- Bash: {\"command\": \"grep -n \\\"lib.rs\\\\|doc comment\\\\|wasm/c\\\" docs/roblox-crossplay.md | head -10\", \"description\": \"Roblox doc references to wasm/c sources\"}\n- Bash: {\"command\": \"echo B04 $(git ls-files 'crates/ai/src/*.rs' | grep -vE '/(evaluate|config|gate|candidates|reply|decide|simulate|duos)\\\\.rs$' | wc -l); echo B05 $(git ls-files 'crates/ai/tests/*.rs' | g\u2026\n- Bash: {\"command\": \"sed -n 2985,2995p crates/tools/tests/acceptance.rs | grep -n \\\"fn \\\" ; grep -n \\\"^fn [a-z_0-9]*()\\\" crates/tools/tests/acceptance.rs | awk -F: '$1>2900 && $1<3000'; grep -n \\\"sentences()\u2026\n- Bash: {\"command\": \"sed -n 1740,1752p crates/shared/tests/log.rs | grep -n \\\"fn \\\"; grep -n \\\"^mod\\\\|^pub mod\\\" crates/shared/tests/shared.rs | head -30 | tr '\\\\n' ' '\", \"description\": \"Find log sentences t\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5317/.bot-plan.md\", \"content\": \"## Goal\\n\\nCut the comments of every `.rs` file under `crates/ai`, `crates/run`, `crates/shared`, `crates/tools` and `\u2026\n- Bash: {\"command\": \"wc -w -c .bot-plan.md\", \"description\": \"Count words in the plan draft\"}\n- said: ## Goal Cut the comments of every `.rs` file under `crates/ai`, `crates/run`, `crates/shared`, `crates/tools` and `crates/wasm` by at least 35% per crate (about 0.70 MB of the 2.00 MB measured at base `e5e690dfe3`), changing no code token: `cargo jackioh comments diff --base origin/main` reports ev\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-07T08:48:41Z",
       "owner_why": "it plans it",
@@ -778,9 +770,9 @@
       "provider": "claude-8",
       "queued_at": "2026-11-28T16:33:27Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "47783834951",
+      "run_id": "pending:be882e8a-1796635446",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-07T08:48:41Z",
+      "started_at": "2026-12-07T09:24:49Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -8693,9 +8685,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T09:12:59Z",
+    "at": "2026-12-07T09:24:49Z",
     "url": "",
-    "what": "plan #5754 on claude-4"
+    "what": "build #5317 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-07T09:08:16Z",
