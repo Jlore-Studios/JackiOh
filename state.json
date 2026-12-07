@@ -10391,8 +10391,16 @@
       "stop_requested": false
     },
     "5833": {
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
       "onto": "bot/issue-5825",
-      "part_of": 5825
+      "part_of": 5825,
+      "pending_request": false,
+      "queued_at": "2026-12-07T20:22:58Z",
+      "requested_by": "MaxGoetzmann",
+      "stop_requested": false
     },
     "5834": {
       "onto": "bot/issue-5825",
