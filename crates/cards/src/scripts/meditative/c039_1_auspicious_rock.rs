@@ -1,7 +1,7 @@
 //! Meditative #39.1 Auspicious Rock (SPEC §8.8 row 39.1, §2.4; R18, R960, MD-C1).
 //! `lose_health` on your hero (R18: no pipeline, no Armor), then one weighted roll (ME-WEIGHTED-ROLL: `add_rolled`
 //! over `AUSPICIOUS_ROCK_ODDS`, R960, MD-C1). The token lands in your hand uncast, on its base face; a burned roll
-//! is lost (§2.4). Extra rolls of Lucky or Luck (ME-LUCK, M #40) keep the better.
+//! is lost (§2.4). Extra rolls of Lucky or Luck (ME-LUCK; no shipped card gives Luck since #3140, M #40 did through v0.5.11r) keep the better.
 
 use jackioh_engine::prelude::*;
 

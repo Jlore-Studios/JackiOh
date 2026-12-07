@@ -1,6 +1,6 @@
 //! M+ #14 Potion Pouch (SPEC §8.9 row 14, BUILD M11 row M+ 14, R1178000).
 //! `add_random_from_catalog { query: { tags: [Potion] }, count }`: picks from the non-token Potion cards
-//! of shipped sets (R380, R1179003), repeats allowed (R60); a crafted potion is transient and in no pool.
+//! of shipped sets (R380, R1179003), no repeat until the pool runs out (R3563000); a crafted potion is transient and in no pool.
 //! Radiant adds them Radiant; count read via `param` (R386).
 
 use jackioh_engine::effects::add_random_from_catalog;

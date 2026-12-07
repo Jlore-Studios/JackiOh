@@ -123,6 +123,16 @@ mod tests {
             assert_eq!(plague(&s, &maestro.id), 2);
         }
 
+        /// Issue #5876: row 69 places the counters "for each mana spent", as the trigger does, and
+        /// both printed faces say so.
+        #[test]
+        fn both_faces_print_a_counter_for_each_mana_spent() {
+            let def = crate::card_def(ID);
+            for text in [def.base.text, def.radiant.text] {
+                assert!(text.contains("for each mana spent"), "{text}");
+            }
+        }
+
         #[test]
         fn its_own_play_and_the_opponent_spending_count_nothing() {
             let mut s = casting("maestro-own", false);

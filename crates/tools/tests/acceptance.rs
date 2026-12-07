@@ -51,6 +51,8 @@
 //!  - Random fuses (R5560000): every card script whose code calls `fuse_random_into(` or `fuse_generated(`
 //!    names `simplest`, set or set off, so the next random fuse says whether it draws its pool's simplest
 //!    cards (CLAUDE.md rule 15).
+//!  - Unique draws (#5876): no header of a card script of the audited sets (`UNIQUE_DRAW_AUDITED_SETS`)
+//!    says its random picks repeat, since R3563000 makes one run's picks unique until the pool runs out.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -4402,4 +4404,51 @@ fn r5715000_the_scan_finds_a_logged_password_and_passes_a_clean_tree() {
         password_leak_sites(root),
         [format!("{PASSWORD_SCAN_ROOT}/planted.rs:3")]
     );
+}
+
+/// The card script folders whose headers #5876 held to their §8 rows; another set's joins once its
+/// headers say what R3563000 does.
+const UNIQUE_DRAW_AUDITED_SETS: &[&str] = &["meditative", "meditative_plus", "training_grounds"];
+
+/// The header (its leading `//!` lines) of a card script that says its random picks repeat, which
+/// R3563000 ended: one run's picks are unique until the pool runs out.
+fn header_says_picks_repeat(source: &str) -> bool {
+    source
+        .lines()
+        .take_while(|line| line.starts_with("//!"))
+        .any(|line| line.contains("repeats allowed"))
+}
+
+#[test]
+fn issue_5876_no_audited_card_script_header_says_its_random_picks_repeat() {
+    let root = repo();
+    let mut files = Vec::new();
+    for set in UNIQUE_DRAW_AUDITED_SETS {
+        rust_sources(&root.join(CARD_SCRIPTS).join(set), &mut files);
+    }
+    assert!(
+        files.len() > 200,
+        "only {} files found under {UNIQUE_DRAW_AUDITED_SETS:?}",
+        files.len()
+    );
+    let mut found: Vec<String> = files
+        .iter()
+        .filter(|file| header_says_picks_repeat(&fs::read_to_string(file).unwrap_or_default()))
+        .map(|file| file.strip_prefix(&root).unwrap_or(file).display().to_string())
+        .collect();
+    found.sort();
+    assert!(
+        found.is_empty(),
+        "a card script's header says its random picks repeat, but R3563000 makes one run's picks unique until the pool runs out: say so, as its §8 row does: {found:?}"
+    );
+}
+
+#[test]
+fn issue_5876_the_header_scan_reads_the_header_alone() {
+    assert!(header_says_picks_repeat(
+        "//! M #1 (R60).\n//! two picks, repeats allowed (R60).\n\nuse x;\n"
+    ));
+    assert!(!header_says_picks_repeat(
+        "//! two picks, no repeat until the pool runs out (R3563000).\n\n// repeats allowed\nfn f() {}\n"
+    ));
 }

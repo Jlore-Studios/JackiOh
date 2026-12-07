@@ -1,6 +1,6 @@
 //! SPEC §8.11 TG #38 Tutorial Master (R1420, R2194000; §2.4, R60, R65, R387, R767000, R2194001).
 //! S #45's add, as a Cry and as a Death. The pool names the set (R2194001): its non-token cards but this one
-//! (R387), one match-rng draw per card, repeats allowed (R60), each at its own price; a full hand burns the
+//! (R387), one match-rng draw per card, no repeat until the pool runs out (R3563000), each at its own price; a full hand burns the
 //! rest (§2.4). `cards` is read by both hooks, which stay two, the one label printing both. `script_v0_5_11o`
 //! is kept for replays through v0.5.11r, when each card cost `discount` less, a `costMod` flooring at (0)
 //! (R65, R767000).

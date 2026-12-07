@@ -344,7 +344,7 @@ mod tests {
         }
 
         #[test]
-        fn r2200001_entry_fortify_summons_three_tokens_then_gives_every_unit_card_taunt_and_divine_shield() {
+        fn r2200001_entry_fortify_summons_two_tokens_then_gives_every_unit_card_taunt_and_divine_shield() {
             let mut p1 = side(false, json!([BEAR]));
             p1["field"] = json!([{ "def": VANILLA, "lane": 4 }]);
             p1["library"] = json!([VANILLA, BEAR, VANILLA]);

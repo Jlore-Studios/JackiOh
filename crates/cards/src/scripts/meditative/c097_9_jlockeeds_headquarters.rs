@@ -2,7 +2,7 @@
 //! R387, R1136000, R1261).
 //! C+ #2 Groom Shroom's fill: each empty, unreserved unit zone, a Locked one included, left to right
 //! (R64, R1136000), gets a random `crate::query::jlockeed_units` (R278, R380; this token is out, §5.1,
-//! R387), repeats allowed (R60), summoned, so with no Cry (R1); the Radiant face's second activation
+//! R387), no repeat until the pool runs out (R3563000), summoned, so with no Cry (R1); the Radiant face's second activation
 //! in a turn fills what the first left empty (R1261, R384). Indestructible (R46), never Taunt (R347).
 
 use jackioh_engine::prelude::*;
