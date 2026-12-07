@@ -953,8 +953,6 @@ mod r144_the_reseed_on_demand {
         .await;
     }
 
-    /// R5717000: outside `E2E=1` the server refuses to start without `ENGINE_SECRET_KEY` or with one that is
-    /// not 32 bytes of base64; E2E's in-memory store needs none.
     #[test]
     fn r5717000_a_boot_outside_e2e_refuses_without_engine_secret_key() {
         let mut without_key = production_source();

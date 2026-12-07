@@ -541,8 +541,6 @@ async fn locked(client: &mut PgConnection) -> anyhow::Result<Transaction<'_, Pos
 /// 0108's columns (`seal_plain_rows`); the file then drops the plain columns.
 pub const SEAL_BEFORE: &str = "0109_drop_plain_engine_secrets.sql";
 
-/// A sealed column: its table, the column holding the match id, the column, and the associated data
-/// `seal.rs` seals it for.
 struct Sealed {
     table: &'static str,
     id: &'static str,
@@ -550,7 +548,7 @@ struct Sealed {
     aad: &'static str,
 }
 
-/// Every sealed column, as named once 0109 has run.
+/// As named once 0109 has run.
 const SEALED: [Sealed; 4] = [
     Sealed {
         table: "public.matches",
@@ -590,8 +588,7 @@ async fn sql_rows(
         .map_err(|e| anyhow!(error_message(&e)))
 }
 
-/// R5717002: 0108's empty columns filled with each row's plain value sealed under the current key. Needs the
-/// key only when a row is there to seal, so a new database migrates without it.
+/// R5717002: fills 0108's columns; needs the key only when a row is there to seal.
 pub async fn seal_plain_rows(tx: &mut Transaction<'_, Postgres>, keys: &EngineKeys) -> anyhow::Result<()> {
     for place in &SEALED {
         let (table, id, plain) = (place.table, place.id, place.column);
@@ -640,9 +637,7 @@ fn hex(id: &[u8]) -> String {
     id.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-/// R5717001, on every boot once every file has run: refuses while a stored value names a key this server
-/// does not hold, then re-seals under the current key each value an old key sealed, so the old key can be
-/// dropped from `ENGINE_SECRET_KEYS_OLD` once a boot has done it.
+/// R5717001, every boot: refuses a value under a key not held, then re-seals what an old key sealed.
 pub async fn check_sealing_keys(tx: &mut Transaction<'_, Postgres>, keys: &EngineKeys) -> anyhow::Result<()> {
     let current = keys.current_id();
     for place in &SEALED {
@@ -686,8 +681,7 @@ pub async fn check_sealing_keys(tx: &mut Transaction<'_, Postgres>, keys: &Engin
     Ok(())
 }
 
-/// Applies every pending migration, sealing what 0109 needs sealed (R5717002), then checks and rotates the
-/// sealing keys (`check_sealing_keys`); answers the files applied, in order.
+/// Applies every pending migration, then `check_sealing_keys`; answers the files applied, in order.
 pub async fn migrate(connection_string: &str, keys: &EngineKeys) -> anyhow::Result<Vec<String>> {
     let mut client = PgConnection::connect(connection_string)
         .await

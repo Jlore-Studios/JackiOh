@@ -1,31 +1,25 @@
-//! #5717, R5717000: a game's seed and checkpoints sealed at rest with AES-256-GCM (`ring::aead`), so whoever
-//! reads the database, its link or a backup learns neither (SPEC §9.1, §9.8). A sealed value is
-//! `key id ‖ nonce ‖ ciphertext ‖ tag`: the id names which key opens it (a rotation's old keys stay readable,
-//! R5717001), the nonce is fresh per write, and the associated data is the column and the match id, so a
-//! value moved to another row or column does not open. An empty value (an open room's seed) is stored empty.
+//! #5717, R5717000: a game's seed and checkpoints sealed at rest with AES-256-GCM, as `key id ‖ nonce ‖
+//! ciphertext ‖ tag` for one column of one match (the associated data). Empty stays empty.
 //!
-//! maxi-tail: random 96-bit nonces under one key are safe to about 2^32 writes (NIST SP 800-38D); rotating
-//! the key (`ENGINE_SECRET_KEYS_OLD`) resets the count, long before checkpoints come near it.
+//! maxi-tail: random nonces are safe to about 2^32 writes per key (SP 800-38D); a rotation resets it.
 
 use ring::aead::{AES_256_GCM, Aad, LessSafeKey, NONCE_LEN, Nonce, UnboundKey};
 use ring::rand::{SecureRandom, SystemRandom};
 
 use crate::config::{ENGINE_KEY_BYTES, SEALED_KEY_ID_BYTES};
 
-/// The associated data's first part: which column a sealed value belongs to.
 pub const MATCH_SEED: &str = "matches.seed";
 pub const DUOS_MATCH_SEED: &str = "duos_matches.seed";
 pub const MATCH_CHECKPOINT: &str = "match_checkpoints.body";
 pub const DUOS_MATCH_CHECKPOINT: &str = "duos_match_checkpoints.body";
 
-/// What tells one key's id from another's: SHA-256 of this and the key, cut to `SEALED_KEY_ID_BYTES`.
 const KEY_ID_CONTEXT: &[u8] = b"jackioh engine key id v1\0";
 
 pub type EngineKey = [u8; ENGINE_KEY_BYTES];
 pub type KeyId = [u8; SEALED_KEY_ID_BYTES];
 
-/// `ENGINE_SECRET_KEY` and `ENGINE_SECRET_KEYS_OLD`. Without a current key (E2E's in-memory store, a CLI
-/// run without it) every seal and open fails naming the variable. `Debug` prints only key ids.
+/// `ENGINE_SECRET_KEY` and `ENGINE_SECRET_KEYS_OLD`; without the first, sealing fails naming it. `Debug`
+/// prints only key ids.
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct EngineKeys {
     current: Option<EngineKey>,
@@ -48,7 +42,6 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-/// A key's id, as a sealed value carries it.
 pub fn key_id(key: &EngineKey) -> KeyId {
     let mut context = ring::digest::Context::new(&ring::digest::SHA256);
     context.update(KEY_ID_CONTEXT);
@@ -67,7 +60,6 @@ pub fn sealed_key_id(sealed: &[u8]) -> Option<KeyId> {
 const NOT_SET: &str = "ENGINE_SECRET_KEY is not set, so a game's seed or checkpoint can be neither sealed nor opened (#5717; crates/server/README.md, Settings)";
 
 impl EngineKeys {
-    /// Refuses two keys with one id, which could not be told apart.
     pub fn new(current: Option<EngineKey>, old: Vec<EngineKey>) -> Result<EngineKeys, String> {
         let mut ids: Vec<KeyId> = current.iter().chain(&old).map(key_id).collect();
         ids.sort_unstable();
@@ -81,12 +73,10 @@ impl EngineKeys {
         self.current.is_some()
     }
 
-    /// The current key's id, which every new seal names.
     pub fn current_id(&self) -> Option<KeyId> {
         self.current.as_ref().map(key_id)
     }
 
-    /// Whether a value naming `id` opens: the current key's or an old one's.
     pub fn holds(&self, id: &KeyId) -> bool {
         self.current.iter().chain(&self.old).any(|key| key_id(key) == *id)
     }
@@ -116,8 +106,7 @@ impl EngineKeys {
         Ok([&key_id(key)[..], &nonce, &body].concat())
     }
 
-    /// A value `seal` made for this column and match, opened with the key its id names. Fails on another
-    /// row's or column's value, a changed byte, or a key this server does not hold.
+    /// Fails on another row's or column's value, a changed byte, or a key this server does not hold.
     pub fn open(&self, column: &str, match_id: &str, sealed: &[u8]) -> Result<Vec<u8>, String> {
         if sealed.is_empty() {
             return Ok(Vec::new());
@@ -154,12 +143,10 @@ impl EngineKeys {
         Ok(plain.to_vec())
     }
 
-    /// `seal` of text.
     pub fn seal_text(&self, column: &str, match_id: &str, plain: &str) -> Result<Vec<u8>, String> {
         self.seal(column, match_id, plain.as_bytes())
     }
 
-    /// `open` of what `seal_text` sealed.
     pub fn open_text(&self, column: &str, match_id: &str, sealed: &[u8]) -> Result<String, String> {
         String::from_utf8(self.open(column, match_id, sealed)?)
             .map_err(|_| format!("{column} of match {match_id} opened to bytes that are not text"))
@@ -167,7 +154,6 @@ impl EngineKeys {
 }
 
 fn aead_key(key: &EngineKey) -> LessSafeKey {
-    // Only a key of the wrong length fails, and `EngineKey` is AES-256's.
     LessSafeKey::new(UnboundKey::new(&AES_256_GCM, key).expect("an EngineKey is an AES-256 key"))
 }
 
@@ -208,13 +194,11 @@ mod tests {
             keys.open_text(MATCH_SEED, "m1", &changed).is_err(),
             "a changed byte"
         );
-        // A fresh nonce per write: the same seed seals differently twice.
         assert_ne!(
             sealed,
             keys.seal_text(MATCH_SEED, "m1", "seed-123")
                 .expect("sealed again")
         );
-        // Empty (an open room's seed) holds nothing and stays empty.
         assert!(keys.seal_text(MATCH_SEED, "m1", "").expect("empty").is_empty());
     }
 

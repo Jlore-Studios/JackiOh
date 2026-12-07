@@ -1804,9 +1804,7 @@ mod migrate_on_a_wake {
     }
 }
 
-/// #5717: a game's seed and checkpoint are stored only sealed (R5717000), a rotation's old key still opens
-/// them and the next write or boot re-seals them (R5717001), and the migration seals what was in the clear
-/// (R5717002).
+/// #5717: R5717000, R5717001, R5717002.
 mod r5717000_sealed_at_rest {
     use std::sync::Arc;
 
@@ -1896,7 +1894,6 @@ mod r5717000_sealed_at_rest {
             "the checkpoint is in the clear"
         );
 
-        // The store opens both: the game resumes from the same state, byte for byte.
         let row = must(
             once!(ctx.db, None, |tx| tx.matches_get(&match_id)).expect("matches.get"),
             "the match",
@@ -2017,8 +2014,7 @@ mod r5717000_sealed_at_rest {
         format!("{server}/{database}{query}")
     }
 
-    /// A database migrated as it stood before 0109, with a live match's seed and checkpoint and a co-op
-    /// match's seed in the clear, as production holds them.
+    /// Before 0109: seeds and a checkpoint in the clear.
     const PLAIN_ROWS: &str = "
 insert into auth.users (id, email, email_confirmed_at) values
   ('a5717000-0000-4000-8000-000000000001', 'r5717-1@example.test', now()),
@@ -2080,7 +2076,6 @@ values ('e5717000-0000-4000-8000-000000000002', 'duos-r5717-plain',
             .await
             .expect("the plain rows");
 
-        // Rows to seal and no key: refused, nothing changed.
         let refused = migrate(&probe_url, &EngineKeys::default())
             .await
             .expect_err("no key");
