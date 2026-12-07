@@ -765,7 +765,7 @@
       "queued_at": "2026-11-28T16:33:27Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "strong",
-      "run_id": "47789698600",
+      "run_id": "pending:8aaeb1ac-1796638346",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -784,7 +784,7 @@
         "provider": "claude-8",
         "run": "47789698600"
       },
-      "started_at": "2026-12-07T09:24:49Z",
+      "started_at": "2026-12-07T10:13:04Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0
@@ -8862,9 +8862,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T10:12:09Z",
+    "at": "2026-12-07T10:13:04Z",
     "url": "",
-    "what": "review #5760 on claude-8"
+    "what": "build #5317 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-07T09:59:52Z",
