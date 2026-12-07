@@ -1131,8 +1131,12 @@ fn offer_to_death_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<Q
     let mut answers: Vec<(String, Resume)> = Vec::new();
     for holder in order {
         for modifier in &sink.state.players[holder].mods {
+            // R5700057: a watcher marked `own` answers only its holder's cards.
             if let crate::state::ModifierKind::DeathWatch { tag, resume, .. } = &modifier.kind
                 && tags.contains(tag)
+                && (holder == *controller
+                    || resume.data.get(crate::subsystems::CHAOS_DEATH_WATCH_OWN_KEY)
+                        != Some(&Value::Bool(true)))
             {
                 answers.push((modifier.id.clone(), resume.clone()));
             }
@@ -1477,6 +1481,8 @@ pub struct Frontier {
     pub death_via: Box<IndexMap<String, KeywordKind>>,
     /// R3925000: where the resolving interaction began; later events count against `RESOLUTION_EVENT_CAP`.
     pub interaction_from: usize,
+    /// R5762001: where the resolving interaction's events begin, unmoved by R5189000's uncounted markers.
+    pub interaction_start: usize,
     /// R3925000: the interaction's seat and kind, for `loopCapped`; `None` for the setup and a Glitch's reset
     /// (R676).
     pub interaction: Option<(PlayerId, ActionType)>,

@@ -559,7 +559,7 @@
     "core-095": {
       "cast": [
         "Roll the dice! Pray nice!",
-        "Pull the lever!",
+        "Lever, be kind!",
         "Big money, no whammies!",
         "Look who showed up!"
       ]
@@ -1651,7 +1651,7 @@
     },
     "classicplus-070": {
       "cast": "Insert coin. Embrace chaos.",
-      "startOfTurn": "The machine hums!"
+      "startOfTurn": "Spin the wheel!"
     },
     "classicplus-071": {
       "cast": [
@@ -1668,7 +1668,7 @@
     "classicplus-073": {
       "cast": [
         "Chaos, but make it classic!",
-        "Shake the orchard!",
+        "Pull the lever!",
         "Orchard or library?",
         "Anything can happen!"
       ]
@@ -3704,7 +3704,7 @@
         "Any questions?",
         "Office hours, cancelled."
       ],
-      "hurt": "Huh, an outlier.",
+      "hurt": "Hm, an outlier.",
       "hit": "Lesson concluded."
     },
     "stinkyscape-112": {
@@ -4133,7 +4133,7 @@
       "play": "I am the motherlode. Dig deep.",
       "attack": "Tremble!",
       "death": "Shattered into a fortune.",
-      "hurt": "Only my crust."
+      "hurt": "Rocks don't bruise."
     },
     "stinkyscape-173": {
       "play": "Still standing. Still full of spice.",
@@ -4460,7 +4460,7 @@
     "traininggrounds-039": {
       "cast": [
         "Class is chaos! Roll the dice!",
-        "Pencils down, dice up!",
+        "Pop quiz! Pure chaos!",
         "Chaos, class edition!"
       ]
     },
@@ -4574,7 +4574,7 @@
     "traininggrounds-059": {
       "cast": [
         "A fig a day!",
-        "Fresh off the branch."
+        "Fresh fig, fresh start."
       ]
     },
     "traininggrounds-060": {
@@ -4955,7 +4955,7 @@
         "Brace for impact. Everyone, brace!",
         "Ladies and gentlemen, ignition!",
         "Power levels rising!",
-        "Core going critical!"
+        "Reactor online, folks!"
       ]
     },
     "stinkyscapeplus-057": {
@@ -5614,7 +5614,7 @@
     "stinkyscapeplus-142": {
       "cast": [
         "Roll the dice. Pray to the dice!",
-        "Spin the wheel!",
+        "Gears of chaos, turn!",
         "Chaos, factory edition!",
         "Who knows? Not me!"
       ]

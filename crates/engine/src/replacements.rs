@@ -585,11 +585,11 @@ fn in_unit_zone(state: &GameState, card: &CardInstance) -> bool {
     crate::zones::in_units_row_or_standing(state, card)
 }
 
-/// R1875006 (Stinkyscape #138): `card` was killed (R42's credit) by combat damage, Cleave's included.
+/// R1875006 (Stinkyscape #138): `card` was killed (R42's credit) by combat damage, Cleave's included, in this
+/// interaction (R5762001).
 fn killed_in_combat(sink: &EngineSink<'_>, card: &CardInstance) -> bool {
     card.last_damaged_by.is_some()
-        && sink
-            .events
+        && crate::loop_cap::interaction_events(sink)
             .iter()
             .rev()
             .find_map(|event| match event {

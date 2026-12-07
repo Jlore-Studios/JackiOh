@@ -1,10 +1,10 @@
 //! Sharing a finished match's replay with a friend (SPEC S7, B52; #940).
 //!
 //! The friend reads the replay through `GET /api/replays/:matchId`, from the sharer's seat
-//! (`api/replays.rs`'s `replay_reader`). Every read, there and here, judges the friendship anew
-//! (`shares_sharers`, `shares_for`), so an unshare, an unfriend or a block ends it at once; anyone
-//! else still gets the unknown-id answer (R768). An account may share `REPLAY_SHARES_PER_HOUR` times
-//! an hour, and a share already held tells the friend nothing again (R4391000).
+//! (`api/replays.rs`'s `replay_reader`). Every read judges the friendship anew (`shares_sharers`,
+//! `shares_for`), so an unshare, an unfriend or a block ends it at once; anyone else still gets the
+//! unknown-id answer (R768). An account may share `REPLAY_SHARES_PER_HOUR` times an hour, and a share
+//! already held tells the friend nothing again (R4391000).
 
 use std::sync::Arc;
 
@@ -23,8 +23,6 @@ use crate::social::friends::are_friends;
 use crate::social::live::{push_social, send_notification_gone};
 use crate::social::{PlayerRef, iso, no_content, not_found, param};
 
-/// S7's `SharedReplay`: one replay a friend shared with the caller. The times are ISO 8601 strings,
-/// as S7 types them.
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SharedReplay {
@@ -34,13 +32,11 @@ pub struct SharedReplay {
     pub ended_at: Option<String>,
 }
 
-/// `GET /api/replays/shared`'s answer.
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 pub struct SharedReplays {
     pub shared: Vec<SharedReplay>,
 }
 
-/// R1435000: `GET /api/replays/:matchId/shares`' answer, the friends' profile ids.
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ReplayShares {
@@ -59,7 +55,6 @@ async fn shares_as_seat(tx: &mut Tx<'_>, match_id: &str, profile_id: &str) -> Re
     }))
 }
 
-/// `POST /api/replays/:matchId/shares` `{ friendId }`.
 pub async fn share_replay(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let match_id = param(&req, "matchId");
@@ -80,9 +75,8 @@ pub async fn share_replay(app: &Arc<App>, req: Req) -> ApiResult {
     if !seated || !are_friends(&mut tx, &profile.id, &friend_id).await? {
         return Err(no_such_share());
     }
-    // The retention purge took the log: there is nothing to share, so the match is as
-    // unshareable as one the caller held no seat in, with the same answer. Asked without reading the
-    // log (#1825).
+    // The retention purge took the log: nothing to share, so the unshareable-match answer, without
+    // reading the log (#1825).
     if !tx.matches_has_actions(&match_id).await? {
         return Err(no_such_share());
     }
@@ -96,8 +90,7 @@ pub async fn share_replay(app: &Arc<App>, req: Req) -> ApiResult {
         .await?;
     tx.commit().await?;
     log_info("replay.shared", json!({ "matchId": match_id }));
-    // R4391000: told only when a row was written; a share already held tells nobody again. R4039000:
-    // the friend is told, the shared list's link the subject.
+    // R4391000: told only when a row was written. R4039000: the friend is told, the list's link the subject.
     if wrote {
         notify(
             app,
@@ -113,8 +106,8 @@ pub async fn share_replay(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(no_content())
 }
 
-/// R1435000: `GET /api/replays/:matchId/shares`: the friends the caller shared it with who may still
-/// read it, first shared first.
+/// R1435000: `GET /api/replays/:matchId/shares`: the friends the caller shared it with who may still read
+/// it.
 pub async fn list_shares(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let match_id = param(&req, "matchId");
@@ -127,8 +120,8 @@ pub async fn list_shares(app: &Arc<App>, req: Req) -> ApiResult {
     ok_of(&ReplayShares { friend_ids })
 }
 
-/// `DELETE /api/replays/:matchId/shares/:friendId`: the caller's own share, taken back.
-/// R5604000: when a share went, the friend's tabs drop its toast, then hear the count without it.
+/// `DELETE /api/replays/:matchId/shares/:friendId`: the caller's own share, taken back. R5604000: the
+/// friend's tabs drop its toast, then hear the count without it.
 pub async fn unshare_replay(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let match_id = param(&req, "matchId");
@@ -143,7 +136,6 @@ pub async fn unshare_replay(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(no_content())
 }
 
-/// `GET /api/replays/shared`.
 pub async fn list_shared(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let mut tx = app.db.begin(Some(&profile.id)).await?;

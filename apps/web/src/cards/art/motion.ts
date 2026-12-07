@@ -266,7 +266,7 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["classicplus-042", "spell", "leaf"], // KY's Test
   ["classicplus-043", "spell", "ember"], // AI Slop
   ["classicplus-047", "spell", "ember"], // Jogg's Box
-  ["classicplus-073", "spell", "ember"], // Call to Chaos (Classic+ Edition)
+  ["classicplus-073", "spell", "ember"], // Call to Chaos (Classic Edition)
   ["classicplus-074", "trap", "ember"], // Twice Forward One Step Backwards
   ["classicplus-078", "field", "ember"], // Claude's Datacenter
   ["core-052", "unit", "note"], // Silly Silas
@@ -491,7 +491,7 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["felinorsvshumans-112-12", "unit", "ember"], // Debuff Module
   ["felinorsvshumans-112-13", "unit", "ember"], // Indestructible Module
   ["felinorsvshumans-114", "spell", "bubble"], // Kethspiracy
-  ["felinorsvshumans-115", "field", "ember"], // Call to Chaos Vending Machine
+  ["felinorsvshumans-115", "field", "ember"], // Chaos Vending Machine
   ["felinorsvshumans-147", "unit", "ember"], // Plagiarized: Ground Truth
   ["felinorsvshumans-167", "unit", "ember"], // Plagiarized: Thermal Throttler
   ["felinorsvshumans-173", "spell", "bubble"], // Plagiarized: Ego Death

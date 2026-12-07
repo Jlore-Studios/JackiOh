@@ -1,18 +1,17 @@
-//! Practice earning's check (SPEC §14.8, §9.9, #1303): a practice game runs in the browser, so the
-//! server takes no word of the client's for its result. It folds the claimed log from the setup its
-//! seed was issued for, and only a game that folds to the claimed result pays ([[R1303000]]–[[R1303003]]).
-//! It re-runs no AI move ([[R2560000]]): an AI action is held to its nonce and seat and reduced like any
+//! Practice earning's check (SPEC §14.8, §9.9): a practice game runs in the browser, so the server
+//! takes no word of the client's for its result: it folds the claimed log from the setup its seed was
+//! issued for, and only a game that folds to the claimed result pays ([[R1303000]]–[[R1303003]]). It
+//! re-runs no AI move ([[R2560000]]): an AI action is held to its nonce and seat and reduced like any
 //! other, since practice pay is held to the day's Jlore cap ([[R1483000]]).
 //!
-//! The rules of the check are the practice session's, `jackioh_shared::host::practice` (#3099): the
-//! browser's worker plays the same machine, so [`verify`] steps it natively over the claimed game
-//! (`check_claim`), and the game it folds is exactly the one the worker dealt (the human's deck, a list or
-//! the random deck dealt on `"{seed}:human-deck"` and counted dealt, R433; the AI's on
-//! `"{seed}:ai-deck"`; the tier's handicap on the AI's seat alone, R180; the human's last board,
-//! [[R1303003]]; no sandbox, R923000), under the worker's nonces and seats (R677). What stays here is
-//! this server's: the stored setup's mapping to the machine's config, the refusals as the store counts
-//! them, and what the economy reads off the record (XP actions, the quests' attacks). The catalog is the
-//! game's `Pinned` one (R767000); nothing here reads a clock or the store.
+//! The check's rules are the practice session's (`jackioh_shared::host::practice`), whose machine the
+//! browser's worker plays, so [`verify`] steps it natively (`check_claim`) over the game the worker
+//! dealt (the human's deck, a list or the random deck dealt on `"{seed}:human-deck"` and counted
+//! dealt, R433; the AI's on `"{seed}:ai-deck"`; the tier's handicap on the AI's seat alone, R180; the
+//! human's last board, [[R1303003]]; no sandbox, R923000), under the worker's nonces and seats (R677).
+//! This server keeps the stored setup's mapping to the machine's config, the refusals as the store
+//! counts them, and what the economy reads off the record. The catalog is the game's `Pinned` one
+//! (R767000); nothing here reads a clock or the store.
 
 use serde::{Deserialize, Serialize};
 
@@ -46,11 +45,10 @@ pub enum ClaimRefusal {
     ResultMismatch,
 }
 
-/// How a practice claim ended, as migration 0078's `practice_claim_counts` counts it by UTC day
-/// (#2884): paid, or refused for one reason. A claim whose seed burned counts once, by the settle
-/// that marked it paid or refused ([[R2422000]]); a refusal before the burn counts once per request.
-/// A new refusal joins [`ClaimBucket::name`], [`ClaimBucket::ALL`] and a new migration's
-/// `practice_claim_counts_outcome_check`.
+/// How a practice claim ended, as `practice_claim_counts` counts it by UTC day: paid, or refused for
+/// one reason. A claim whose seed burned counts once, by the settle that marked it ([[R2422000]]); a
+/// refusal before the burn counts once per request. A new refusal joins [`ClaimBucket::name`],
+/// [`ClaimBucket::ALL`] and a new migration's `practice_claim_counts_outcome_check`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ClaimBucket {
     Paid,
@@ -58,7 +56,7 @@ pub enum ClaimBucket {
 }
 
 impl ClaimBucket {
-    /// Every bucket: paid, then each refusal in its declaration order.
+    /// Paid, then each refusal in declaration order.
     pub const ALL: &[ClaimBucket] = &[
         ClaimBucket::Paid,
         ClaimBucket::Refused(ClaimRefusal::EconomyOff),
@@ -118,7 +116,6 @@ pub struct Verified {
     pub won: Option<bool>,
     /// The human's actions that earn XP ([[R1302004]]).
     pub actions: i64,
-    /// How many of the log's actions were the AI's.
     pub ai_moves: i64,
     /// R508: the board the human takes from the game, from the seat they ended in.
     pub last_board: Vec<LastBoardEntry>,
@@ -161,8 +158,8 @@ impl From<session::ClaimRefusal> for ClaimRefusal {
 }
 
 /// The game a practice seed's setup was issued for, as the practice session deals it: the human at its
-/// seat on `setup`'s tier, its deck a list (a preset's or a saved deck's) or the random deck dealt from
-/// the seed, and the last board the server kept for it (R1303003).
+/// seat on `setup`'s tier, its deck a list or the random deck dealt from the seed, and the last board
+/// the server kept (R1303003).
 pub fn config_of(seed: &str, setup: &PracticeSetup) -> PracticeConfig {
     let deck = match &setup.deck {
         PracticeDeck::Cards { cards } => PracticeDeckChoice::Saved {
@@ -181,20 +178,20 @@ pub fn config_of(seed: &str, setup: &PracticeSetup) -> PracticeConfig {
     config
 }
 
-/// R4317000: why the game `setup` asks for on `seed` cannot be dealt, `None` when it can. It is the practice
-/// session's `deal` over [`config_of`]'s config, the call `check_claim` makes first (`PracticeHost::open`), under
-/// `pinned` (R767000), so an issue and its claim cannot disagree on a deck. The last board decides no refusal
-/// (`validate_setup` reads decks, handicaps and marks only). A few milliseconds (it deals the AI's deck too):
-/// the caller runs it off the runtime.
+/// R4317000: why the game `setup` asks for on `seed` cannot be dealt, `None` when it can: the practice
+/// session's `deal` over [`config_of`]'s config, as `check_claim` first calls it (`PracticeHost::open`),
+/// under `pinned` (R767000), so an issue and its claim cannot disagree on a deck. The last board decides
+/// no refusal (`validate_setup` reads decks, handicaps and marks only). A few milliseconds (it deals the
+/// AI's deck too): the caller runs it off the runtime.
 pub fn deal_refusal(pinned: Pinned, seed: &str, setup: &PracticeSetup) -> Option<String> {
     let config = config_of(seed, setup);
     engine::run_pinned(pinned, || session::deal::deal(&config)).err()
 }
 
 /// A practice claim checked: `log` folded from `setup` on `seed`, each action under its player's next
-/// nonce and from the seat that player plays then (R677), to a finished game whose result for the human
-/// is `claimed`. No AI action is re-run ([[R2560000]]). Panics, as the engine does, on a setup it cannot
-/// create; the caller runs it off the runtime, where a panic is a refusal too.
+/// nonce and from the seat that player plays then (R677), to a finished game whose result for the
+/// human is `claimed`. Panics, as the engine does, on a setup it cannot create; the caller runs it off
+/// the runtime, where a panic is a refusal too.
 pub fn verify(
     pinned: Pinned,
     seed: &str,

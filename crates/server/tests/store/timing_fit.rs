@@ -1,7 +1,7 @@
 //! `cli/timing_fit.rs` (timing-fit) and the argument check `cli/timing_backfill.rs` shares with it,
-//! SPEC §9.11, R1442: the human think times of each bucket fitted with a log-normal, the AI's moves
-//! left out, a bucket under the minimum dropped, and the rows printed to paste into config. The
-//! store's read is `tests/store/contract.rs`'s; the backfill's fold is `tests/actor/telemetry.rs`'s.
+//! SPEC §9.11, R1442: human think times per bucket fitted with a log-normal, the AI's moves left out,
+//! a bucket under the minimum dropped, the rows printed to paste into config. The store's read is
+//! `contract.rs`'s; the backfill's fold is `tests/actor/telemetry.rs`'s.
 
 use serde_json::{Value, json};
 
@@ -19,7 +19,6 @@ use jackioh_server::config::{
 use jackioh_server::db::store::{ActionTimingRow, EmoteEventRow, MatchSignalRow, SignalOutcomeRow};
 use jackioh_server::ranked::ladder::RankTier;
 
-/// How close two fitted numbers must be: well under the printed four decimals.
 const EPSILON: f64 = 1e-9;
 
 fn timing(seq: i64, kind: &str, first: bool, rank: Value, think_ms: i64, pilot: &str) -> ActionTimingRow {
@@ -38,9 +37,9 @@ fn timing(seq: i64, kind: &str, first: bool, rank: Value, think_ms: i64, pilot: 
     .expect("an action timing")
 }
 
-/// Three human plays in Golden Grape (100 ms, 1 s, 10 s: a geometric mean of 1 s), two human turn
-/// ends with no rank (0 ms, which counts as 1 ms, and 1 ms), and AI moves in the first bucket and in
-/// a bucket of their own, which would move the first fit and add a bucket if they were counted.
+/// Three human plays in Golden Grape (100 ms, 1 s, 10 s), two human turn ends with no rank (0 ms,
+/// counted as 1 ms, and 1 ms), and AI moves in the first bucket and in one of their own, which would
+/// move the first fit and add a bucket if counted.
 fn rows() -> Vec<ActionTimingRow> {
     vec![
         timing(1, "play", true, json!("golden"), 100, "human"),
@@ -67,7 +66,7 @@ fn r1442_timing_fit_fits_each_bucket_and_leaves_out_ai_rows() {
         .iter()
         .map(|fit| (fit.rank_bucket, fit.action_kind, fit.first_in_turn, fit.samples))
         .collect();
-    // No rank sorts before a tier, and the AI-only Mythic bucket is not there at all.
+    // No rank sorts before a tier; the AI-only Mythic bucket is not there.
     assert_eq!(
         keys,
         vec![
@@ -75,10 +74,8 @@ fn r1442_timing_fit_fits_each_bucket_and_leaves_out_ai_rows() {
             (Some(RankTier::Golden), ActionType::Play, true, 3),
         ]
     );
-    // ln(1) twice.
     close(fits[0].mu, 0.0);
     close(fits[0].sigma, 0.0);
-    // ln(100), ln(1000), ln(10000): the mean is ln(1000), each end ln(10) from it.
     close(fits[1].mu, 1_000f64.ln());
     close(fits[1].sigma, 10f64.ln() * (2.0f64 / 3.0).sqrt());
     // R639000: every move had three legal actions.
@@ -143,7 +140,6 @@ async fn timing_commands_refuse_an_unknown_option() {
 
 // R639000: the rest of a person's habits
 
-/// One seat's signals beside its match's outcome, with nothing signalled.
 fn outcome(
     match_id: &str,
     seat: PlayerId,
@@ -178,8 +174,8 @@ fn with(mut row: SignalOutcomeRow, change: impl FnOnce(&mut MatchSignalRow)) -> 
     row
 }
 
-/// Five matches. m3 is one no rematch could follow, so p1's rematch offer there counts for nothing; m5's
-/// concession is the AI's, and left out.
+/// Five matches. m3 is one no rematch could follow, so p1's offer there counts for nothing; m5's
+/// concession is the AI's, left out.
 fn outcomes() -> Vec<SignalOutcomeRow> {
     use GameOverReason::*;
     use PlayerId::*;
@@ -246,9 +242,8 @@ fn emote(
     }
 }
 
-/// m1's p1 sends no taunt (Polite), m1's p2 mostly taunts (BM), m2's p1 taunts half the time
-/// (Balanced), and every other person's seat sends nothing (Silent). The AI's taunt is left out of
-/// both the personas and the windows.
+/// m1's p1 sends no taunt (Polite), m1's p2 mostly taunts (BM), m2's p1 half the time (Balanced),
+/// every other person's seat none (Silent); the AI's taunt is left out.
 fn emotes() -> Vec<EmoteEventRow> {
     use EmoteId::*;
     use PlayerId::*;
@@ -268,7 +263,6 @@ fn emotes() -> Vec<EmoteEventRow> {
 #[test]
 fn r639000_timing_fit_fits_concede_draw_timeout_rematch_emotes_and_personas() {
     let rows = outcomes();
-    // Two of the three people who lost conceded, on turns 8 and 12, 30 and 50 behind.
     let concede = fit_concede(&rows, 2).expect("two conceders");
     assert_eq!(concede.samples, 2);
     assert_eq!(concede.min_turn, 8);
@@ -277,7 +271,6 @@ fn r639000_timing_fit_fits_concede_draw_timeout_rematch_emotes_and_personas() {
     close(concede.deficit_sigma, 10.0);
     assert_eq!(fit_concede(&rows, 3), None);
 
-    // Offered a draw: m2's p2 (declined) and m3's p2 (accepted).
     assert_eq!(
         fit_draw_answer(&rows, 2),
         Some(DrawAnswerFit {
@@ -287,21 +280,19 @@ fn r639000_timing_fit_fits_concede_draw_timeout_rematch_emotes_and_personas() {
     );
     assert_eq!(fit_draw_answer(&rows, 3), None);
 
-    // Own turns: m1 4 + 4, m2 6 + 6, m3 5 + 5, m4 5 + 4, m5's person 2, with three timeouts.
     let timeout = fit_timeouts(&rows, 41).expect("41 own turns");
     assert_eq!(timeout.samples, 41);
     close(timeout.chance_per_turn, 3.0 / 41.0);
     assert_eq!(fit_timeouts(&rows, 42), None);
 
-    // Seven people's seats a rematch could follow: two offered first (m1's p2, m4's p1), and of the
-    // two offered to first, m1's p1 met it.
+    // Seven people's seats a rematch could follow: two offered first, and of the two offered to,
+    // m1's p1 met it.
     let rematch = fit_rematch(&rows, 7).expect("seven seats");
     assert_eq!(rematch.samples, 7);
     close(rematch.offer_share, 2.0 / 7.0);
     close(rematch.accept_share, 0.5);
     assert_eq!(fit_rematch(&rows, 8), None);
 
-    // Seven people's emotes after a trigger (100 to 700 ms), three replies.
     let after: Vec<i64> = (1..=7).map(|at| at * 100).collect();
     assert_eq!(
         fit_emote_delay(&after, 7),
@@ -323,7 +314,6 @@ fn r639000_timing_fit_fits_concede_draw_timeout_rematch_emotes_and_personas() {
         })
     );
 
-    // Nine people's seats: one Balanced, one Polite, one BM, six Silent, in `PERSONA_NAMES` order.
     let personas = fit_persona_weights(&rows, &emotes(), 9).expect("nine seats");
     assert_eq!(personas.samples, 9);
     for (weight, expected) in personas.weights.iter().zip([1.0, 1.0, 1.0, 6.0]) {
@@ -358,9 +348,8 @@ fn timed(
 
 #[test]
 fn r639000_timing_fit_fits_the_complexity_slope_and_lethal_shift() {
-    // Plays: think time 100 ms per legal action (slope 1 in the logs). Turn ends: the same 500 ms
-    // whatever the board (slope 0). Both spread their ln(legal) by the same 2·ln(2)², so the
-    // pooled slope is the mean, 0.5. The AI's slow plays would steepen it if they counted.
+    // Plays: 100 ms per legal action (slope 1). Turn ends: 500 ms whatever the board (slope 0). The
+    // pooled slope is the mean, 0.5; the AI's slow plays would steepen it if counted.
     let rows = vec![
         timed("c", "p1", 2, "play", 1, 100, "human"),
         timed("c", "p1", 2, "play", 2, 200, "human"),
@@ -372,16 +361,14 @@ fn r639000_timing_fit_fits_the_complexity_slope_and_lethal_shift() {
     let pooled = fit_complexity_slope(&rows, 2).expect("five moves");
     assert_eq!(pooled.samples, 5);
     close(pooled.value, 0.5);
-    // Under three a bucket, the turn ends are no fit, and the plays alone give their own slope.
     let plays = fit_complexity_slope(&rows, 3).expect("three plays");
     assert_eq!(plays.samples, 3);
     close(plays.value, 1.0);
     assert_eq!(fit_complexity_slope(&rows, 4), None);
-    // A board that never varies gives no slope.
     assert_eq!(fit_complexity_slope(&rows[3..4], 1), None);
 
     // The lethal shift: the winner's moves on the last turn of a game two people played to a hero's
-    // death, against its bucket's fit and the slope.
+    // death.
     let fit = BucketFit {
         rank_bucket: None,
         action_kind: ActionType::Play,
@@ -421,12 +408,10 @@ fn r639000_timing_fit_fits_the_complexity_slope_and_lethal_shift() {
     let moves = vec![
         timed("lethal", "p1", 5, "play", 2, 400, "human"),
         timed("lethal", "p1", 5, "play", 8, 1_000, "human"),
-        // Not the last turn, the loser's, a bucket with no fit, the AI's: none counts.
         timed("lethal", "p1", 4, "play", 2, 50_000, "human"),
         timed("lethal", "p2", 5, "play", 2, 50_000, "human"),
         timed("lethal", "p1", 5, "attack", 2, 50_000, "human"),
         timed("lethal", "p1", 5, "play", 2, 50_000, "ai"),
-        // A game won by concession, and one against the AI: neither counts.
         timed("conceded", "p1", 5, "play", 2, 50_000, "human"),
         timed("bot", "p1", 5, "play", 2, 50_000, "human"),
     ];
@@ -486,7 +471,6 @@ fn r639000_timing_fit_prints_the_rows_to_paste_over_the_priors() {
          // BOT_EMOTE_REPLY_DELAY_FIT: under TIMING_FIT_MIN_SAMPLES; keep the prior\n\
          pub const BOT_PERSONA_WEIGHTS: PersonaWeights = PersonaWeights { samples: 50, weights: [0.3000, 0.3000, 0.1000, 0.3000] };\n"
     );
-    // With nothing recorded, every row keeps its prior.
     let empty = render_constants(&fit_signals(&[], &[], &[], 30));
     assert_eq!(
         empty

@@ -154,6 +154,25 @@ mod tests {
             s.expect_health(P2, HERO_HEALTH - (4 + DISRUPTOR_ATTACK));
         }
 
+        /// R5710000: Aerelret asks p2 nothing on p1's turn, either face.
+        #[test]
+        fn r5710000_its_reveal_on_the_enemys_turn_asks_its_controller_nothing() {
+            for radiant in [false, true] {
+                let mut s = trapped("aerelret-asks-nothing", radiant, json!([]));
+                roll_next(&mut s, CHANCE, true);
+                let attacker = s.unit_at(P1, 1);
+                s.attack(&attacker, "hero");
+                assert!(fired(&s));
+                assert!(s.state().pending.is_none(), "radiant {radiant}: nothing open");
+                assert!(
+                    !s.last_events()
+                        .iter()
+                        .any(|event| matches!(event, GameEvent::PromptOpened { player: P2, .. })),
+                    "radiant {radiant}: p2 was asked nothing"
+                );
+            }
+        }
+
         #[test]
         fn r1849009_a_roll_over_30_leaves_it_set_and_nothing_is_seen() {
             let mut s = trapped("aerelret-miss", false, json!([]));

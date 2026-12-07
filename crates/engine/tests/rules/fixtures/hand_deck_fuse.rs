@@ -49,6 +49,9 @@ pub const EXILER: &str = "e8-exiler";
 pub const BOLT: &str = "e8-bolt";
 /// Shadiris: a Unit whose Cry casts BOLT twice.
 pub const TWICE: &str = "e8-twice";
+/// Ground Truth's stand-in: a (1) 1/1 Unit revealing the opponent's hand to its controller while it acts
+/// (R4592003).
+pub const GROUND_TRUTH: &str = "e8-ground-truth";
 
 fn spell(index: u32, id: &str, name: &str, tags: Value, cost: i32) -> CardDef {
     json_as(json!({
@@ -225,6 +228,14 @@ fn twice() -> Script {
     }
 }
 
+/// R4592003: the flag on both of Ground Truth's faces.
+fn ground_truth() -> Script {
+    Script {
+        static_flags: flags(json!({ "revealsOpponentsHand": true })),
+        ..Script::default()
+    }
+}
+
 fn fruit_script() -> Script {
     Script {
         targets: chosen_target(),
@@ -253,6 +264,7 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
     all.insert(ANIMOSITY_FX.to_string(), both(animosity()));
     all.insert(EXILER.to_string(), both(exiler()));
     all.insert(TWICE.to_string(), both(twice()));
+    all.insert(GROUND_TRUTH.to_string(), both(ground_truth()));
     for id in [RED_GRAPE, GREEN_GRAPE, APPLE, ZERO_FRUIT, BOLT] {
         all.insert(id.to_string(), both(fruit_script()));
     }
@@ -294,6 +306,7 @@ pub fn defs() -> Vec<CardDef> {
         spell(35594, EXILER, "Exiler", json!([]), 1),
         spell(35595, BOLT, "Shadiris Visions", json!([]), 1),
         unit(35596, TWICE, "Shadiris", 1, 6, 26),
+        unit(35597, GROUND_TRUTH, "Ground Truth", 1, 1, 1),
     ]
 }
 

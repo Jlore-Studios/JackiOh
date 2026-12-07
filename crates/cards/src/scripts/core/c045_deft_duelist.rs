@@ -1,6 +1,6 @@
 //! #45 Deft Duelist (SPEC §8.2; §8 Conventions: radiant gives the COMPLETE keyword list).
-//! Charge, Armor 1 and Deft are printed keywords read by §10.4 layer 1: Charge attacks the hero on the
-//! summon turn (§6.1, §4.1); Armor 1 is §4.4 step 2 (R346); Deft is 2 exertions (§4.1, R49). Empty script.
+//! Charge, Deft and Radiant Windfury are printed keywords read by §10.4 layer 1: Charge attacks the hero on
+//! the summon turn (§6.1, §4.1); Windfury attacks twice (§6.1); Deft is 2 exertions (§4.1, R49). Empty script.
 
 use jackioh_engine::prelude::*;
 
@@ -62,7 +62,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r49_the_two_exertions_are_the_deft_keyword_on_both_faces_which_combat_reads() {
+        fn r49_r5700001_the_two_exertions_are_the_deft_keyword_on_both_faces_which_combat_reads() {
             let scripts = script();
             assert!(!has_deft_duelist_flag(&scripts.base));
             assert!(!has_deft_duelist_flag(&scripts.radiant));
@@ -73,7 +73,7 @@ mod tests {
             );
             assert_eq!(
                 serde_json::to_value(&def.radiant.keywords).unwrap(),
-                json!([{ "kind": "Charge" }, { "kind": "Armor", "n": 1 }, { "kind": "Deft" }]),
+                json!([{ "kind": "Charge" }, { "kind": "Deft" }, { "kind": "Windfury" }]),
             );
         }
 
@@ -153,27 +153,14 @@ mod tests {
         }
 
         #[test]
-        fn r63_armor_1_reduces_an_incoming_1_damage_hit_to_nothing_so_no_damage_lands() {
-            let mut s = scenario(json!({
-                "seed": "deft-duelist",
-                "p1": {
-                    "hand": ["core-021"],
-                    "field": [{ "def": "core-045", "radiant": true, "lane": 1 }],
-                    "health": 30,
-                },
-                "p2": {
-                    "hand": ["core-021"],
-                    "field": [{ "def": "core-t-felinor", "lane": 1 }],
-                    "health": 30,
-                },
-            }));
-            s.end_turn();
-            s.attack("core-t-felinor", "core-045");
+        fn r5700001_windfury_and_no_armor_it_hits_the_hero_twice_on_its_summon_turn() {
+            let mut s = from_hand(true);
+            s.play("core-045", json!({ "zone": 1 }));
+            s.attack("core-045", "hero");
+            s.attack("core-045", "hero");
 
-            // 1 − Armor 1 = 0, and R63 makes a hit that is 0 after Armor a non-event.
-            s.expect_stats("core-045", json!({ "attack": 8, "health": 6, "maxHealth": 6 }));
-            // The 8 it strikes back with kills the 1/1 token, which ceases to exist (R11).
-            assert!(s.unit(PlayerId::P2, 1).is_none());
+            s.expect_health(PlayerId::P2, 14);
+            assert_eq!(s.stats("core-045").armor, 0);
         }
     }
 }

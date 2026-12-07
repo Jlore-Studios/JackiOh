@@ -1,9 +1,8 @@
-//! The Postgres round trips a request costs (#3208), counted by a proxy between the pool and the database:
-//! every ReadyForQuery the server sends is one round trip a client waited for (a simple query, a Sync, a
-//! ping). The pool is `pg::pool_options`', the one `Db::Pg` runs on, at size 1 so every count is on one
-//! connection, with each statement prepared by a first, uncounted pass. Then the pool's checkout ping and
-//! heartbeat, and that a ban applies to the next request, as no profile is kept between requests. Without
-//! `DATABASE_URL` every case returns at once, so `cargo test` stays hermetic.
+//! The Postgres round trips a request costs (#3208), counted by a proxy between the pool and the
+//! database: every ReadyForQuery the server sends is one round trip a client waited for. The pool is
+//! `pg::pool_options`', at size 1 so every count is on one connection, each statement prepared by a
+//! first, uncounted pass. Then the pool's checkout ping and heartbeat, and that a ban applies to the
+//! next request. Without `DATABASE_URL` every case returns at once, so `cargo test` stays hermetic.
 
 use std::str::FromStr;
 use std::sync::Arc;
@@ -26,28 +25,23 @@ use tower::ServiceExt;
 
 use crate::support::test_app::{TestAppOptions, test_app_with};
 
-/// `GET /api/settings`, an authenticated read of one row: the caller lookup's transaction, then the
-/// handler's. Before #3208, 14: on each, the checkout ping, `BEGIN`, `begin`'s session statement,
-/// `run_as`'s again, the select and `COMMIT` (12 on the request's path), then sqlx's release ping, which
-/// runs on a task of its own after the connection is dropped. After, 8: `BEGIN` with the session statement,
-/// the select and `COMMIT` on each (6 on the path), and the two release pings.
+/// `GET /api/settings`, an authenticated read of one row: two transactions (caller lookup, handler).
+/// Before #3208, 14: per transaction the checkout ping, `BEGIN`, the session statement twice, the
+/// select, `COMMIT` and sqlx's release ping. After, 8: `BEGIN` with the session statement, the select,
+/// `COMMIT`, and the two release pings.
 const ONE_ROW_READ_ROUND_TRIPS: usize = 8;
 
-/// `begin`, `profiles_get_by_id`, `player_settings_get` and `commit` for one profile. Before #3208, 9: the
-/// checkout ping, `BEGIN`, the session statement three times, the two selects, `COMMIT` and the release
-/// ping. After, 5: `BEGIN` with the session statement, the two selects, `COMMIT` and the release ping.
+/// `begin`, `profiles_get_by_id`, `player_settings_get` and `commit` for one profile. Before #3208, 9.
 const TWO_METHOD_ROUND_TRIPS: usize = 5;
 
-/// The checkout ping's threshold in `pings_a_connection_idle_past_the_threshold_and_not_one_checked_out_at_once`,
-/// short so the test waits little; production's is `POOL_PING_AFTER_IDLE_MS`.
+/// The checkout ping's threshold in
+/// `pings_a_connection_idle_past_the_threshold_and_not_one_checked_out_at_once`; production's is
+/// `POOL_PING_AFTER_IDLE_MS`.
 const TEST_PING_AFTER_IDLE_MS: u64 = 200;
 
-/// How often `settle` looks at the pool, and how many looks it takes before it gives up.
 const SETTLE_POLL_MS: u64 = 10;
 const SETTLE_TRIES: usize = 200;
 
-/// The wire's ReadyForQuery message type, and its header: a type byte, then a big-endian length that
-/// counts itself.
 const READY_FOR_QUERY: u8 = b'Z';
 const HEADER_BYTES: usize = 5;
 const LENGTH_BYTES: usize = 4;
@@ -56,8 +50,6 @@ fn database_url() -> Option<String> {
     std::env::var("DATABASE_URL").ok().filter(|url| !url.is_empty())
 }
 
-/// A TCP proxy in front of the database that counts the connections it is asked for and the
-/// ReadyForQuery messages the server sends back.
 struct Proxy {
     port: u16,
     opened: Arc<AtomicUsize>,
@@ -100,8 +92,7 @@ impl Proxy {
         }
     }
 
-    /// The database's options, through the proxy. TLS off, so the server's stream is framed from its
-    /// first byte.
+    /// The database's options through the proxy, TLS off so the stream is framed from its first byte.
     fn options(&self, url: &str) -> PgConnectOptions {
         PgConnectOptions::from_str(url)
             .expect("DATABASE_URL parses")
@@ -125,7 +116,6 @@ impl Drop for Proxy {
     }
 }
 
-/// Server to client, one message at a time, a ReadyForQuery counted before it is passed on.
 async fn forward_counting(
     from: &mut OwnedReadHalf,
     to: &mut OwnedWriteHalf,
@@ -147,8 +137,7 @@ async fn forward_counting(
     }
 }
 
-/// Waits until every connection the pool holds is back in it: a dropped connection is returned by a
-/// task of its own, after sqlx's release ping.
+/// Waits until every connection is back in the pool (a dropped one returns on a task of its own).
 async fn settle(pool: &PgPool) {
     for _ in 0..SETTLE_TRIES {
         if pool.num_idle() == pool.size() as usize {
@@ -163,7 +152,6 @@ async fn settle(pool: &PgPool) {
     );
 }
 
-/// A raw superuser pool over a clean slate, with the fixture catalog the profile triggers read.
 async fn admin(url: &str) -> PgPool {
     let admin = PgPool::connect(url).await.expect("the admin connection");
     sqlx::raw_sql("truncate public.player_settings, public.profiles, auth.users restart identity cascade")
@@ -174,17 +162,14 @@ async fn admin(url: &str) -> PgPool {
     admin
 }
 
-/// Production's checkout-ping threshold.
 fn ping_after_idle() -> Duration {
     Duration::from_millis(u64::try_from(POOL_PING_AFTER_IDLE_MS).expect("a positive threshold"))
 }
 
-/// The store's pool, through the proxy, as `pg::create_postgres_store` builds it, at size 1.
 fn store_pool(proxy: &Proxy, url: &str) -> PgPool {
     pg::pool_options(1, ping_after_idle()).connect_lazy_with(proxy.options(url))
 }
 
-/// The test app over a Postgres pool: the fixture auth, no fixtures written.
 async fn app_over(pool: &PgPool) -> Arc<jackioh_server::app::App> {
     test_app_with(TestAppOptions {
         db: Some(Db::Pg(pool.clone())),
@@ -193,8 +178,7 @@ async fn app_over(pool: &PgPool) -> Arc<jackioh_server::app::App> {
     .await
 }
 
-/// An active account the app's fixture auth signs in: its auth user, the profile 0001's trigger made
-/// for it, and its bearer token.
+/// An active account the fixture auth signs in: its auth user, profile and bearer token.
 async fn active_user(admin: &PgPool, app: &jackioh_server::app::App) -> (String, String) {
     let email = format!("{}@example.test", uuid::Uuid::new_v4());
     let row =
@@ -219,7 +203,6 @@ async fn active_user(admin: &PgPool, app: &jackioh_server::app::App) -> (String,
     (id, token)
 }
 
-/// One `GET` through the real router: its status and its JSON body.
 async fn get(app: &Arc<jackioh_server::app::App>, path: &str, token: &str) -> (u16, Value) {
     let request = axum::http::Request::builder()
         .method("GET")
@@ -253,7 +236,7 @@ async fn pins_a_one_row_authenticated_read() {
     let app = app_over(&pool).await;
     let (_, token) = active_user(&admin, &app).await;
 
-    // The first request opens the connection and prepares the statements; the second is the one counted.
+    // The first request opens the connection and prepares the statements.
     assert_eq!(get(&app, "/api/settings", &token).await.0, 200);
     settle(&pool).await;
     let (ready, opened) = (proxy.ready(), proxy.opened());
@@ -274,7 +257,7 @@ async fn pins_a_two_method_transaction() {
     let app = app_over(&pool).await;
     let (profile_id, _) = active_user(&admin, &app).await;
 
-    // The first pass opens the connection and prepares the statements; the second is the one counted.
+    // The first pass opens the connection and prepares the statements.
     let mut counted = Vec::new();
     for _ in 0..2 {
         settle(&pool).await;
@@ -340,7 +323,6 @@ async fn the_heartbeat_pings_each_warm_connection_and_keeps_it() {
     let (ready, opened) = (proxy.ready(), proxy.opened());
     assert_eq!(pg::heartbeat_tick(&pool).await, 1);
     settle(&pool).await;
-    // Its ping, then sqlx's release ping as the connection goes back.
     assert_eq!(proxy.ready() - ready, 2);
     assert_eq!(proxy.opened() - opened, 0);
     assert_eq!(pool.size(), 1);
@@ -385,8 +367,8 @@ async fn a_ban_applies_to_the_next_request() {
     admin.close().await;
 }
 
-/// A login role that is no member of `service_role`, so `pg::begin`'s session statement fails for it, and
-/// the statement that makes it once per cluster (the shards' databases share their roles).
+/// A login role that is no member of `service_role`, so `pg::begin`'s session statement fails for it,
+/// and the statement that makes it once per cluster (the shards' databases share their roles).
 const OUTSIDER_ROLE: &str = "store_probe_outsider";
 const OUTSIDER_PASSWORD: &str = "outsider";
 const OUTSIDER_SETUP: &str = "do $$ begin
@@ -395,9 +377,9 @@ const OUTSIDER_SETUP: &str = "do $$ begin
   end if;
 end $$";
 
-/// `pg::begin` sends its session statement and `BEGIN` as one message; a failed session statement must
-/// leave the connection outside any transaction, as a failed `BEGIN` would, since sqlx then neither rolls
-/// it back nor closes it, and hands it to the next request.
+/// `pg::begin` sends its session statement and `BEGIN` as one message; a failed session statement
+/// must leave the connection outside any transaction, since sqlx then neither rolls it back nor
+/// closes it, and hands it to the next request.
 #[tokio::test]
 async fn a_begin_whose_session_statement_fails_leaves_its_connection_out_of_any_transaction() {
     let Some(url) = database_url() else { return };
@@ -427,8 +409,8 @@ async fn a_begin_whose_session_statement_fails_leaves_its_connection_out_of_any_
     assert!(error.to_string().contains("permission denied"), "{error}");
     settle(&pool).await;
 
-    // The same connection answers, and outside any transaction: a local setting made by one statement is
-    // gone by the next, which it would not be inside a block left open.
+    // The same connection answers, outside any transaction (a local setting from one statement is
+    // gone by the next).
     sqlx::query("select set_config('jackioh.probe_left_open', 'open', true)")
         .execute(&pool)
         .await

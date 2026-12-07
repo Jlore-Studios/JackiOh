@@ -152,6 +152,8 @@ const RULES_ONLY_ROWS: Readonly<Record<TableSection, readonly string[]>> = {
     "Summon Starships",
     "Launch a random Starship",
     "Exile a whole board",
+    // R5700060: the FvH Call to Chaos edition's lasting GIGA, printed in plain words.
+    "Units and Field Spells are GIGA",
     // R3548003: Refresh gives back Activates, never mana.
     "Refresh",
     // R3548004: infinite mana spends nothing.

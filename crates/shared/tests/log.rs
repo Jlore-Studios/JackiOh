@@ -1322,14 +1322,14 @@ fn a_keyword_granted_or_lost_is_a_glossary_term_in_the_line() {
 fn a_call_to_chaos_names_its_effects_in_the_words_the_reveal_shows_even_when_the_card_is_hidden() {
     let view = bare(json!([
         { "type": "chaosRolled", "player": "p2", "instanceId": "c1", "defId": "core-095",
-          "effects": ["Heal your hero 30", "Summon a Chaos Golem", "Cast a random Call to Chaos"] },
+          "effects": ["Heal your hero 50", "Summon a Chaos Golem", "Cast a random Call to Chaos"] },
         { "type": "chaosRolled", "player": "p2", "instanceId": "hidden", "defId": "hidden", "effects": ["Cast a random Call to Chaos", "Something new"] },
     ]));
     assert_eq!(
         english(&view),
         [
             format!(
-                "{} rolled: Heal the caster's hero 30; Summon a Chaos Golem; Cast a random Call to Chaos",
+                "{} rolled: Heal the caster's hero 50; Summon a Chaos Golem; Cast a random Call to Chaos",
                 name_of("core-095")
             ),
             "Call to Chaos rolled: Cast a random Call to Chaos; Something new".to_string(),

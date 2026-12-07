@@ -732,7 +732,7 @@ The bot spends whichever of your subscriptions is free. They are listed in
 
 | Provider | CLI and model | Login | Hours | Limits |
 |---|---|---|---|---|
-| `claude-1` | Claude Code, `opus` at `xhigh` (fix passes at `high`), and `sonnet` at `high` (medium; [the Sonnet effort test](#the-sonnet-effort-test)) | the secret `CLAUDE_CODE_OAUTH_TOKEN` (the one the bot always had) | 21:00–07:00, and outside it while under 40% of 5 hours (`off_hours`) | all of 5 hours (100%) in its hours, no weekly cap |
+| `claude-1` | Claude Code, Opus 5.5 (`claude-opus-5-5`) at `xhigh` for plans, surveys and the judge, and Sonnet 5.5 (`claude-sonnet-5-5`) at `high` (medium; [the Sonnet effort test](#the-sonnet-effort-test)); every build, revision and self check at `high` (`build_effort`, #5841), fix passes at `high` | the secret `CLAUDE_CODE_OAUTH_TOKEN` (the one the bot always had) | 21:00–07:00, and outside it while under 40% of 5 hours (`off_hours`) | all of 5 hours (100%) in its hours, no weekly cap |
 | `claude-2` | the same as claude-1, with `sonnet` at `xhigh` | the secret `CLAUDE_CODE_OAUTH_TOKEN_2` | any time | 90% of 5 hours, 90% of the week; switched off from 2026-11-17 (`off_from`), the wake's ping aside |
 | `claude-3` | the same as claude-1, with `sonnet` at `xhigh` | the secret `CLAUDE_CODE_OAUTH_TOKEN_3` | any time | 50% of 5 hours until 2026-12-11 14:00 America/Chicago, when [`claude-3-cap.yml`](../.github/workflows/claude-3-cap.yml) reverts the cap; then none: until it refuses |
 | `claude-4` | the same as claude-1, with `sonnet` at `xhigh` | the secret `CLAUDE_CODE_OAUTH_TOKEN_4` | any time: 03:00–15:00 up to its cap, and outside it while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
@@ -740,9 +740,9 @@ The bot spends whichever of your subscriptions is free. They are listed in
 | `claude-6` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_6` | any time: 03:00–15:00 up to its cap, and outside it while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
 | `claude-7` | the same as claude-1, with `sonnet` at `xhigh` | the secret `CLAUDE_CODE_OAUTH_TOKEN_7` | any time: 01:00–10:00 up to its cap, and outside it (10:00–01:00) while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
 | `claude-8` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_8` | any time | 85% of 5 hours, no weekly cap |
-| `gpt` | Codex (`codex exec`), `gpt-5.6-sol` at `xhigh` (`gpt-5.6-terra` until 2026-10-20); medium, and weak only from 2026-10-11 to 2026-10-20, on Terra | on the machine, as `agent-gpt` | any time | all of 5 hours (100%), all of the week (Codex reports both; #798); switched off from 2026-12-07 (`enabled: false`; Muse fills its lane), and back on by setting `enabled` to true |
-| `agy` | Antigravity (`agy`), `gemini-3.8-flash-high` (Gemini 3.8 Flash) at `high`, medium in every role (plans, builds, reviews); Gemini 4 Argon was tried in #2748 and is not on the owner's Google account (checked on the box on 2026-11-02, agy CLI 1.4.12): a newer model is set only once `agy models` lists it and a headless `agy -p` call answers on it | on the machine, as `agent-agy` | any time | all of 5 hours (100%), all of the week (its own `agy -p /usage`, the Gemini pool's row; #798) |
-| `muse` | Muse Code (`muse exec`), `muse-spark-1.3-contributor` at `xhigh`, on four lanes of its own (three on the Muse box, one on the night box), and in gpt's or agy's lane on the night box while that one cannot start work, six at most (`fill_in`; [`machine/README.md`](machine/README.md#the-muse-box)); Meta's $50 plan since 2026-10-11, four times the usage of the one before | on the machine, as `agent-muse` | any time | all of 5 hours (100%), all of the week (its TUI's `/usage` panel; #798) |
+| `gpt` | Codex (`codex exec`), `gpt-5.6-sol` at `xhigh` (`gpt-5.6-terra` until 2026-10-20); medium, and weak only from 2026-10-11 to 2026-10-20, on Terra | on the machine, as `agent-gpt` | any time | all of 5 hours (100%), all of the week (Codex reports both; #798); switched off from 2026-12-07 (`enabled: false`, #5734); the machine it logged in on closed with the AWS boxes (#5779), so it needs one again, or a secret login (`CODEX_AUTH_JSON` on `ubuntu-latest`), before `enabled` goes back to true |
+| `agy` | Antigravity (`agy`), `gemini-3.8-flash-high` (Gemini 3.8 Flash) at `high`, medium in every role (plans, builds, reviews); Gemini 4 Argon was tried in #2748 and is not on the owner's Google account (checked on the box on 2026-11-02, agy CLI 1.4.12): a newer model is set only once `agy models` lists it and a headless `agy -p` call answers on it | on the machine, as `agent-agy` | any time | all of 5 hours (100%), all of the week (its own `agy -p /usage`, the Gemini pool's row; #798); switched off from 2026-12-07 (`enabled: false`, #5777); the machine it logged in on closed with the AWS boxes (#5779), so it needs one again before `enabled` goes back to true |
+| `muse-1` to `muse-4` | Muse Code (`muse exec`), `muse-spark-1.3-contributor` at `xhigh`, one lane each: four subscriptions of the one Meta account (Meta's $50 plan since 2026-10-11), each with a login of its own so two runs never refresh one login at once (#5779; until then `muse`, four lanes under one login on the AWS boxes, [`machine/README.md`](machine/README.md#the-muse-box)) | the secrets `MUSE_1` to `MUSE_4`, on GitHub's runners | any time | all of 5 hours (100%), all of the week (its TUI's `/usage` panel; #798), the four together, since they read the one account |
 
 The Claude accounts' model jobs run on GitHub's runners (`ubuntu-latest`), which install their
 CLI each time; every other subscription's runs on its own runner on the machine, `night-vm-<id>`.
@@ -782,6 +782,10 @@ once its secret is in `providers.SecretNames` and the workflow's `HARNESS_SECRET
   stand-ins, `takes_over`, and `easy_first` built only easy items and went with them in #2748.)
 - `fix_effort`: the effort a fix pass runs at (`high` on the Claude accounts), which answers named
   findings and needs less thought than the build; empty runs it at the seat's own.
+- `build_effort`: the effort the builder's own calls run at (build, revise, the self check) on every
+  seat of the subscription (#5841): `high` on the Claude accounts, so a plan thinks hardest (Opus 5.5
+  at `xhigh`) and the build follows it at `high`, on Opus 5.5 for a hard item and Sonnet 5.5 for a
+  medium one. Empty runs them at the seat's own. Reviews keep `review_effort` (`high`).
 - `self_check: true`: its builds check themselves before any review
   ([the self-check loop](#the-self-check-loop)). No subscription sets it now.
 - `login`: `secret`, a GitHub secret named by `secret` and handed to that run's model job alone,
@@ -888,8 +892,8 @@ once its secret is in `providers.SecretNames` and the workflow's `HARNESS_SECRET
 - `env`: non-secret environment for its CLI.
 - `off_hours` (`{"five_hour": 0.4}`, say): with a `window` schedule, it may also work outside the
   window, but only under these tighter caps; a run there stops once past them.
-- `enabled: false`: turns it off, and `true` turns it back on; nothing else need change. gpt is off
-  this way since 2026-12-07, its login, runner, tier and place in `priority` all kept.
+- `enabled: false`: turns it off, and `true` turns it back on; nothing else need change. gpt and agy
+  are off this way since 2026-12-07, their logins, runners, tiers and places in `priority` all kept.
 - `off_from` (a date) and `off_reason`: from that day, in the bot's time zone, it takes no new
   work, and the planner opens one issue with the reason, asking a person what it should do now.
   The wake still pings it ([The wake](#subscriptions)), since only `enabled: false` and a
@@ -933,9 +937,12 @@ starts another run while a lane and more work are free, and a run that finishes 
 so the lanes fill up. A run that could not work at all (its login refused, its CLI would not
 install or start) leaves its subscription alone for 50 minutes, and the item goes to another one
 meanwhile. Each such failure in a row waits longer (50 minutes, 2 hours, then 8 hours each time),
-and after the third the bot opens an issue labelled `night bot` and `human` asking a person to
-renew the login or switch the subscription off; it closes that issue itself once a run there gets
-a model call through. A failure that was not the subscription's own (an install red on untouched
+and on the first (`providers.InfraAskAfter`; the third until #5779) the bot opens an issue labelled
+`night bot` and `human` asking a person to renew the login or switch the subscription off; it closes
+that issue itself once a run there gets a model call through. Running out of usage is not such a
+failure and opens nothing. A `bot-night` run that ends red, which neither of those does, opens one
+issue too, "Night bot: a bot-night run broke" ([`bot-broke.yml`](../.github/workflows/bot-broke.yml)),
+and each further red run comments on it while it is open. A failure that was not the subscription's own (an install red on untouched
 `main`, a push GitHub refused, the machine's disk too full to start) waits 50 minutes without
 lengthening the streak. On the machine a job reads the disk before it starts, cleans it when short
 and does no work under 3 GB free, and a disk that fills up during the work pauses the item and
@@ -1955,15 +1962,22 @@ None of these is an API key: each is the login of one account.
   `claude-1` is the existing `CLAUDE_CODE_OAUTH_TOKEN`; each further account gets its own secret.
   The token reaches only that account's model job, which runs on GitHub's runners, and is
   written only into a private directory for that job.
-- **ChatGPT, Google and Meta** (`gpt`, `agy`, `muse`), once, on the machine, as each one's own
-  user. Open a shell with `aws ssm start-session --target <instance>` and run:
+- **ChatGPT and Google** (`gpt`, `agy`, both off since the AWS boxes closed, #5779), once, on
+  the machine, as each one's own user. Open a shell with `aws ssm start-session --target <instance>` and run:
   - `sudo -iu agent-gpt codex login --device-auth`, then Sign in with ChatGPT;
   - `sudo -iu agent-agy agy`, then sign in with the Google account and quit;
-  - `sudo -iu agent-muse muse login`;
 
   Each CLI refreshes its own login in that home from then on, so don't copy those files
   anywhere else. [`machine/README.md`](machine/README.md) has the rest: building the machine,
   registering the runners, and the starter that wakes it.
+
+- **Meta** (`muse-1` to `muse-4`), four secrets, `MUSE_1` to `MUSE_4`: each the
+  `~/.config/muse/auth.json` of its own `muse login` **on Linux** (on macOS Muse keeps the tokens in
+  the Keychain, and the file holds none). A throwaway container does it on a Mac: in
+  `ubuntu:24.04`, install Muse with `curl -fsSL https://dev.meta.ai/install.sh | bash` (bash: the
+  installer stops under `sh`), run `muse login` and approve its code, copy the file out and
+  `gh secret set MUSE_<n> < auth.json`; one container per login. Never use a login pasted here
+  anywhere else: the bot's vault keeps it refreshed from then on.
 
 Codex and Muse can also log in from a secret on GitHub's runners: set `"login": "secret"`,
 `"runs_on": "ubuntu-latest"` and a `secret` (`CODEX_AUTH_JSON`: the whole of `~/.codex/auth.json`
@@ -2049,8 +2063,8 @@ pruned after a week ([`go/internal/controller/`](go/internal/controller/)).
    on subscriptions that may start a build or a plan now, which leaves out one inside its
    `start_headroom` of a cap, 5%, with a runner free where it runs and nothing in the queue they can
    start; work held back behind a dependency or waiting for another subscription does not count),
-   it runs a suggestion survey, and more beside it while lanes stay spare, until ten are open
-   (`suggestions.max_open`, #797). Several run at once (#4026), one an area of the repository
+   it runs a suggestion survey, and more beside it while lanes stay spare, until twenty are open
+   (`suggestions.max_open`, #797; ten until #5841). Several run at once (#4026), one an area of the repository
    (`suggestions.areas`: `rules`, `ai`, `server`, `client` and `tests`, so up to five), each on a
    spare lane of its own: the next area in turn that no running survey holds, and a prompt that
    keeps it there, so two surveys don't propose the same thing. Each takes its share of the room
@@ -2061,10 +2075,14 @@ pruned after a week ([`go/internal/controller/`](go/internal/controller/)).
    delivery or housekeeping ends it, which gives the area, the room and the asks back. A survey runs
    on a subscription with a lane spare (`plan.SurveyProvider`, #4026): inside its `start_headroom`,
    and among them the load balancer's order (the most room under its caps, then the fewest runs).
-   It runs on excess compute alone (#5337, `plan.SurveyExcess`, `providers.Excess`): on a
-   strong seat (Opus, which its judge reviews on too; a medium one never surveys), in a 5-hour
-   window that holds the survey (47%) and, after it, the dearest run queued work could still need
-   there before the reset (a hard plan's 22%, less near the reset), and with its week, where a
+   A survey goes first to a subscription `suggestions.survey_on` names (#5841): Muse (`muse-1` to
+   `muse-4`), on its medium seat and with no excess-compute rule, and each suggestion it opens is
+   that subscription's (`plan.Own`: it builds it first, and one it cannot take goes to whoever can).
+   Anywhere else it runs on excess compute alone (#5337, `plan.SurveyExcess`, `providers.Excess`): on a
+   strong seat (Opus, which its judge reviews on too; no other medium one surveys), in a 5-hour
+   window that holds the survey (47%) and, after it, `suggestions.work_reserve` (half, #5841; all
+   of it before) of the dearest run queued work could still need there before the reset (a hard
+   plan's 22%, so 11%, less near the reset), and with its week, where a
    reading has it, at or under its even pace (its weekly cap times the share of the week gone, plus
    `WeekPaceSlack`, 5 points). So a survey takes the end of a window that would go unused, or a
    window on an account nothing needs, and never the room a build could use: in the two weeks to

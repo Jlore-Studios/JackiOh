@@ -147,7 +147,11 @@
 #    every Rust group, and web and e2e as any file outside the lists below does, so a count it
 #    changes is seen running. scripts/fuzz-slice.sh, the logic of the merge queue's fuzz slice
 #    (ci.yml's `rust (fuzz slice k/K)`, which runs on rust_tools_wasm), runs rust_tools_wasm and
-#    nothing else: no web or e2e job reads it.
+#    nothing else: no web or e2e job reads it. scripts/comments-go.go and scripts/comments-ts.mjs, the
+#    Go and TypeScript halves of `cargo jackioh comments diff`, which crates/tools/src/comments.rs runs
+#    through a root passed in (its go_* tests run the Go one, #5723), run tools, wasm: the Go half
+#    nothing else, the TypeScript half web and e2e as well, as any file outside the lists below does
+#    (web's comments-diff.test.ts runs it).
 #  - acceptance.rs (tools) also scans every source under apps/, crates/ and e2e/ for a Markdown read
 #    (V23), every Rust source for a file it includes from outside its crate, every Rust source for
 #    an `#[ignore]` that does not say it runs daily, and every Rust source for a preview of sets that
@@ -168,8 +172,9 @@
 #    engine's, the cards', the AI's, the shared crate's tests (its source and data run it: the shared crate's
 #    quest pool, quests.json, has titles the quests panel's test holds to zh-CN, #3104) and the WASM crate's tests (except the engine's tests/fixtures/,
 #    which two web tests read), the C module's tests (crates/wasm/c/src/tests.rs; its other sources run
-#    `web`, since `web (wasm c module)` builds them, #3097), docs/, training/ (but training/file-day.sh and
-#    training/file-production.sh, which env-production.test.ts holds to R1933001, R5335000 and R5363000), reviews/, analysis/, infra/ but
+#    `web`, since `web (wasm c module)` builds them, #3097), docs/, training/ (but training/file-day.sh,
+#    training/file-production.sh, training/file-staging.sh, training/gather-due.sh and training/gather-alert.sh,
+#    which env-production.test.ts holds to R1933001, R5335000, R5363000 and R5664000), reviews/, analysis/, infra/ but
 #    infra/cloudflare.tf (#4011) and the top-level
 #    Markdown. The Worker in front of the server, apps/edge/, and wrangler.jsonc are among what it
 #    runs for: the job lints, typechecks and tests the Worker, and cloudflare-config.test.ts reads
@@ -405,6 +410,8 @@ for file in $files; do
     spec/15-dungeon-run.md | spec/16-infinite-assault.md | spec/README.md) on rust_tools_wasm ;;
     scripts/ci-shards.toml) on $RUST ;;
     scripts/fuzz-slice.sh) on rust_tools_wasm ;;
+    # crates/tools/src/comments.rs runs both halves of `comments diff`; its go_* tests run the Go one (#5723).
+    scripts/comments-go.go | scripts/comments-ts.mjs) on rust_tools_wasm ;;
     analysis/fixtures/dev-40.jsonl | analysis/fixtures/live-40.jsonl | analysis/fixtures/games.report.json) on rust_tools_wasm ;;
     analysis/fixtures/dev-40.report.json) on rust_tools_wasm ;;
     analysis/fixtures/counts.jsonl | analysis/fixtures/counts.report.json) on rust_tools_wasm ;;
@@ -423,11 +430,11 @@ for file in $files; do
     crates/server/* | crates/tools/* | crates/*/README.md) ;;
     crates/engine/tests/* | crates/cards/tests/* | crates/ai/tests/* | crates/wasm/tests/* | crates/shared/tests/*) ;;
     crates/wasm/c/src/tests.rs) ;;
-    training/file-day.sh | training/file-production.sh) on web ;;
+    training/file-day.sh | training/file-production.sh | training/file-staging.sh | training/gather-due.sh | training/gather-alert.sh) on web ;;
     infra/cloudflare.tf) on web ;;
     docs/* | training/* | reviews/* | analysis/* | infra/*) ;;
     SPEC.md | BUILD.md | REVIEW.md | README.md | ARCHITECTURE-CCG.md | JackiOh_*.md) ;;
-    scripts/fuzz-slice.sh) ;;
+    scripts/fuzz-slice.sh | scripts/comments-go.go) ;;
     *) on web ;;
   esac
 
@@ -449,7 +456,7 @@ for file in $files; do
     SPEC.md | BUILD.md | REVIEW.md | README.md | ARCHITECTURE-CCG.md | JackiOh_*.md) ;;
     crates/server/Dockerfile | wrangler.jsonc | apps/edge/* | apps/admin/* | eslint.config.js | eslint-suppressions.json | vitest.config.ts) ;;
     scripts/browse.sh | scripts/promote-production.sh | scripts/promote-staging.sh | scripts/server-image.sh | scripts/worktree.sh) ;;
-    scripts/fuzz-slice.sh) ;;
+    scripts/fuzz-slice.sh | scripts/comments-go.go) ;;
     crates/tools/src/main.rs | crates/tools/src/replay.rs | crates/tools/src/catalog.rs | crates/tools/src/patches.rs) on e2e ;;
     crates/tools/src/* | crates/tools/fuzz-corpus/* | crates/tools/perf-corpus/*) ;;
     *) on e2e ;;

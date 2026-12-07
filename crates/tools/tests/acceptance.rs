@@ -12,7 +12,8 @@
 //!    file included from outside its crate's directory, and so does a file read at run time from outside
 //!    its crate's directory (`repo_root().join(…)`, `repo().join(…)`,
 //!    `Path::new(env!("CARGO_MANIFEST_DIR")).join(…)` and `PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(…)`,
-//!    each a string literal or a same-file const with chained `.join(…)` literals appended);
+//!    each a string literal or a same-file const with chained `.join(…)` literals appended, and a literal
+//!    joined to any other receiver that holds a directory and names a file in the repository, #5723);
 //!  - CI scope, e2e (#4219): `crates/tools/src/replay.rs`, outside its `#[cfg(test)]` items, names no other
 //!    module of the crate (`crate::` or `super::`): `scripts/ci-scope.sh` leaves e2e off for the tools' other
 //!    sources because e2e runs only `replay` and `catalog-version`;
@@ -771,8 +772,12 @@ fn file_string_consts(text: &str) -> BTreeMap<String, String> {
 /// `Path::new(env!("CARGO_MANIFEST_DIR")).join(…)` or `PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(…)`,
 /// relative to the crate (`true`), each with its line. The argument is a string literal or a
 /// same-file const, each chained `.join("…")` after it a literal appended. A variable argument
-/// (`join(&path)`), a receiver (`repo_root.join(…)`) or an unknown name reads no path of its own.
-fn outside_runtime_reads(text: &str) -> Vec<(usize, String, bool)> {
+/// (`join(&path)`), a const on any other receiver (`repo_root.join(REL)`) or an unknown name reads
+/// no path of its own. A literal joined to any other receiver (a root passed in, as
+/// `root.join("scripts/comments-go.go")`, #5723) reads from the repository root (`false`) when it
+/// holds a directory and names a file under `root`, on a line no marker above reads; a bare name
+/// (`dir.join("README.md")`) or a path the repository lacks (a scratch tree's `src/lib.rs`) does not.
+fn outside_runtime_reads(text: &str, root: &Path) -> Vec<(usize, String, bool)> {
     let consts = file_string_consts(text);
     let markers = [
         ("repo_root().join(", false),
@@ -831,6 +836,29 @@ fn outside_runtime_reads(text: &str) -> Vec<(usize, String, bool)> {
                 after = after_close;
             }
             out.push((text[..marker_at].matches('\n').count() + 1, joined, from_crate));
+        }
+    }
+    let mut from = 0;
+    while let Some(found) = text[from..].find(".join(\"") {
+        let join_at = from + found;
+        let start = join_at + ".join(\"".len();
+        from = start;
+        let Some(end) = text[start..].find('"') else {
+            continue;
+        };
+        let literal = &text[start..start + end];
+        if !literal.contains('/') || !text[start + end + 1..].trim_start().starts_with(')') {
+            continue;
+        }
+        let line = text[..join_at].matches('\n').count() + 1;
+        if out.iter().any(|(read, _, _)| *read == line) {
+            continue;
+        }
+        let Some(path) = fold(Path::new(literal)) else {
+            continue;
+        };
+        if !path.is_empty() && root.join(&path).is_file() {
+            out.push((line, literal.to_string(), false));
         }
     }
     out
@@ -955,10 +983,10 @@ fn ci_scope_runs_a_crates_groups_for_every_file_it_includes_from_outside_it() {
                 };
                 check(line, &literal, &base);
             }
-            // A run-time read names its path from the repository root (`repo_root()`,
-            // `repo()`) or from the crate (`CARGO_MANIFEST_DIR`), never from the file that
-            // reads it, so it resolves on its own base rather than the include's.
-            for (line, literal, from_crate) in outside_runtime_reads(&text) {
+            // A run-time read names its path from the repository root (`repo_root()`, `repo()`,
+            // a root passed in) or from the crate (`CARGO_MANIFEST_DIR`), never from the file
+            // that reads it, so it resolves on its own base rather than the include's.
+            for (line, literal, from_crate) in outside_runtime_reads(&text, &root) {
                 let base = if from_crate {
                     PathBuf::from(&package.dir)
                 } else {
@@ -998,9 +1026,9 @@ fn ci_scope_include_scan_finds_each_literal_path() {
 
 #[test]
 fn ci_scope_runtime_scan_finds_each_repo_read() {
-    let text = "const REL: &str = \"crates/server/migrations\";\nlet a = repo_root().join(REL).join(\"0068_v0_5_retcon.sql\");\nlet b = repo_root().join(\"crates/cards/catalog.json\");\nlet c = Path::new(env!(\"CARGO_MANIFEST_DIR\")).join(\"../../Cargo.lock\");\nlet d = PathBuf::from(env!(\"CARGO_MANIFEST_DIR\")).join(\"migrations\");\nlet e = repo().join(REL);\nlet f = root.join(REL);\nlet g = repo_root.join(REL);\nlet h = repo_root().join(&path);\n";
+    let text = "const REL: &str = \"crates/server/migrations\";\nlet a = repo_root().join(REL).join(\"0068_v0_5_retcon.sql\");\nlet b = repo_root().join(\"crates/cards/catalog.json\");\nlet c = Path::new(env!(\"CARGO_MANIFEST_DIR\")).join(\"../../Cargo.lock\");\nlet d = PathBuf::from(env!(\"CARGO_MANIFEST_DIR\")).join(\"migrations\");\nlet e = repo().join(REL);\nlet f = root.join(REL);\nlet g = repo_root.join(REL);\nlet h = repo_root().join(&path);\nlet i = root.join(\"scripts/comments-go.go\");\nlet j = dir.join(\"README.md\");\nlet k = dir.join(\"src/lib.rs\");\n";
     assert_eq!(
-        outside_runtime_reads(text),
+        outside_runtime_reads(text, &repo()),
         [
             (
                 2,
@@ -1011,6 +1039,7 @@ fn ci_scope_runtime_scan_finds_each_repo_read() {
             (6, "crates/server/migrations".to_string(), false),
             (4, "../../Cargo.lock".to_string(), true),
             (5, "migrations".to_string(), true),
+            (10, "scripts/comments-go.go".to_string(), false),
         ]
     );
 }
@@ -4143,4 +4172,234 @@ fn comments_the_ratchet_fails_when_a_density_rises() {
     assert!(density_excesses(&empty, &ceilings).is_empty());
     let huge = BTreeMap::from([("crates/a".to_string(), (u64::MAX / 10, u64::MAX))]);
     assert!(density_excesses(&huge, &BTreeMap::from([("crates/a".to_string(), 100_000)])).is_empty());
+}
+
+const PASSWORD_SCAN_ROOT: &str = "crates/server/src";
+const PASSWORD_MACROS: &[&str] = &[
+    "info!",
+    "warn!",
+    "error!",
+    "debug!",
+    "trace!",
+    "event!",
+    "format!",
+    "panic!",
+    "println!",
+    "eprintln!",
+    "print!",
+    "eprint!",
+    "write!",
+    "writeln!",
+    "unreachable!",
+    "assert!",
+    "assert_eq!",
+    "anyhow!",
+    "bail!",
+];
+const PASSWORD_CALLS: &[&str] = &[".expect(", ".bind("];
+const PASSWORD: &str = "password";
+
+/// The text inside the bracket at byte `open` up to its match, string and char literals skipped.
+fn call_args(code: &str, open: usize) -> &str {
+    let bytes = code.as_bytes();
+    let (mut depth, mut i, mut in_string) = (0usize, open, false);
+    while i < bytes.len() {
+        match (in_string, bytes[i]) {
+            (true, b'\\') => i += 1,
+            (true, b'"') | (false, b'"') => in_string = !in_string,
+            (false, b'\'') if bytes.get(i + 2) == Some(&b'\'') => i += 2,
+            (false, b'\'') if bytes.get(i + 1) == Some(&b'\\') => i += 3,
+            (false, b'(' | b'[' | b'{') => depth += 1,
+            (false, b')' | b']' | b'}') => {
+                depth -= 1;
+                if depth == 0 {
+                    return &code[open + 1..i];
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    &code[(open + 1).min(code.len())..]
+}
+
+/// Whether `args` names `password` as code or as an inline `{password…}` format argument.
+fn names_password(args: &str) -> bool {
+    let chars: Vec<char> = args.chars().collect();
+    let (mut i, mut in_string) = (0, false);
+    while i < chars.len() {
+        let c = chars[i];
+        if in_string && c == '\\' {
+            i += 2;
+            continue;
+        }
+        if c == '"' {
+            in_string = !in_string;
+        } else if in_string && c == '{' {
+            if chars.get(i + 1) == Some(&'{') {
+                i += 2;
+                continue;
+            }
+            let name: String = chars[i + 1..].iter().take_while(|c| is_identifier(**c)).collect();
+            if name.eq_ignore_ascii_case(PASSWORD) {
+                return true;
+            }
+        } else if !in_string && is_identifier(c) && (i == 0 || !is_identifier(chars[i - 1])) {
+            let name: String = chars[i..].iter().take_while(|c| is_identifier(**c)).collect();
+            if name.eq_ignore_ascii_case(PASSWORD) {
+                return true;
+            }
+            i += name.chars().count();
+            continue;
+        }
+        i += 1;
+    }
+    false
+}
+
+/// The 1-based lines of each braced struct deriving `Debug` with a `password` field.
+fn derive_debug_structs_with_password(code: &str) -> Vec<usize> {
+    let lines: Vec<&str> = code.lines().collect();
+    let mut found = Vec::new();
+    let mut offset = 0;
+    for (index, line) in lines.iter().enumerate() {
+        let start = offset;
+        offset += line.len() + 1;
+        let trimmed = line.trim_start();
+        let item = trimmed
+            .strip_prefix("pub(crate) ")
+            .or_else(|| trimmed.strip_prefix("pub "))
+            .unwrap_or(trimmed);
+        if !item.starts_with("struct ") {
+            continue;
+        }
+        let derives_debug = lines[..index]
+            .iter()
+            .rev()
+            .take_while(|above| above.trim_start().starts_with("#["))
+            .any(|above| above.contains("derive(") && token_count(above, "Debug") > 0);
+        let rest = &code[start..];
+        let Some(open) = rest.find(['{', '(', ';']) else {
+            continue;
+        };
+        if derives_debug && rest[open..].starts_with('{') && names_password(call_args(rest, open)) {
+            found.push(index + 1);
+        }
+    }
+    found
+}
+
+/// The 1-based lines in `code` (comments and tests already cut) where a password may be copied (R5715000).
+fn password_leaks(code: &str) -> Vec<usize> {
+    let line_of = |at: usize| code[..at].matches('\n').count() + 1;
+    let mut found = derive_debug_structs_with_password(code);
+    let names = PASSWORD_MACROS.iter().chain(PASSWORD_CALLS);
+    for name in names {
+        for (at, _) in code.match_indices(name) {
+            if name.starts_with('.') || !code[..at].chars().next_back().is_some_and(is_identifier) {
+                let after = at + name.len() - usize::from(name.ends_with('('));
+                let Some(open) = code[after..]
+                    .find(|c: char| !c.is_whitespace())
+                    .map(|skip| after + skip)
+                else {
+                    continue;
+                };
+                if matches!(code.as_bytes()[open], b'(' | b'[' | b'{')
+                    && names_password(call_args(code, open))
+                {
+                    found.push(line_of(at));
+                }
+            }
+        }
+    }
+    found.sort_unstable();
+    found.dedup();
+    found
+}
+
+/// `path:line` of every possible password copy in the server's source outside its tests.
+fn password_leak_sites(root: &Path) -> Vec<String> {
+    let mut files = Vec::new();
+    rust_sources(&root.join(PASSWORD_SCAN_ROOT), &mut files);
+    let mut sites = Vec::new();
+    for file in files {
+        let text = fs::read_to_string(&file).unwrap_or_else(|error| panic!("{}: {error}", file.display()));
+        let shown = file
+            .strip_prefix(root)
+            .unwrap_or(&file)
+            .to_string_lossy()
+            .replace('\\', "/");
+        for line in password_leaks(&without_test_items(&without_line_comments(&text))) {
+            sites.push(format!("{shown}:{line}"));
+        }
+    }
+    sites.sort();
+    sites
+}
+
+#[test]
+fn r5715000_no_password_reaches_a_log_a_message_a_bind_or_a_debug_print() {
+    let mut files = Vec::new();
+    rust_sources(&repo().join(PASSWORD_SCAN_ROOT), &mut files);
+    assert!(files.len() > 50, "the scan found only {} files", files.len());
+    let sites = password_leak_sites(&repo());
+    assert!(
+        sites.is_empty(),
+        "R5715000 (#5715): name no password in a log or message macro, an `.expect` or a `.bind`, and hand-write \
+         `Debug` (printing `<redacted>`) for a struct that holds one: {sites:#?}"
+    );
+}
+
+#[test]
+fn r5715000_the_scan_finds_a_logged_password_and_passes_a_clean_tree() {
+    for leak in [
+        "tracing::warn!(event = \"x\", password = %password);",
+        "tracing::info!(\"grant for {password}\");",
+        "tracing::error!(\"{password:?}\")",
+        "format!(\"{}\", Password)",
+        "panic!(\"bad {}\", self.password)",
+        "x.expect(&password)",
+        "sqlx::query(\"select ( from\").bind(&password)",
+        "warn!(\"a ) \\\" {}\", password)",
+        "#[derive(Clone, Debug)]\nstruct A {\n    password: String,\n}",
+        "#[derive(Debug)]\n#[serde(x)]\npub struct A {\n    password: String,\n}",
+    ] {
+        assert!(!password_leaks(leak).is_empty(), "missed: {leak}");
+    }
+    for clean in [
+        "tracing::warn!(event = \"auth.username_signin_rejected\");",
+        "format!(\"wrong password\")",
+        "format!(\"{{password}}\")",
+        ".bind(password_hash)",
+        "#[derive(Clone)]\nstruct A {\n    password: String,\n}",
+        "#[derive(Debug)]\nstruct A {\n    hash: String,\n}",
+        "#[derive(Debug)]\nstruct A(String);\nstruct B {\n    password: String,\n}",
+        "const AUTH_PASSWORD_MIN_LENGTH: usize = 12;",
+        "eprintln!(\"{}\", password_grant)",
+    ] {
+        assert!(password_leaks(clean).is_empty(), "flagged: {clean}");
+    }
+    let scratch = Scratch(std::env::temp_dir().join(format!(
+        "jackioh-passwords-{}-{}",
+        std::process::id(),
+        SCRATCH.fetch_add(1, Ordering::Relaxed)
+    )));
+    let root = scratch.0.as_path();
+    let _ = fs::remove_dir_all(root);
+    let server = root.join(PASSWORD_SCAN_ROOT);
+    fs::create_dir_all(&server).expect("the planted directory");
+    fs::write(
+        server.join("planted.rs"),
+        "// info!(password)\nfn grant(password: &str) {\n    tracing::info!(%password, \"grant\");\n}\n#[cfg(test)]\nmod tests {\n    fn t(password: &str) {\n        panic!(\"{password}\");\n    }\n}\n",
+    )
+    .expect("the planted file");
+    fs::write(
+        server.join("clean.rs"),
+        "fn grant(password: &str) -> usize {\n    password.len()\n}\n",
+    )
+    .expect("a clean file");
+    assert_eq!(
+        password_leak_sites(root),
+        [format!("{PASSWORD_SCAN_ROOT}/planted.rs:3")]
+    );
 }

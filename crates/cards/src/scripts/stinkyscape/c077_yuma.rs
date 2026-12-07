@@ -1,7 +1,7 @@
 //! Stinkyscape #77 Yuma (SPEC §8.10 row 77, §6.1, R1, R1845002, R76, R12, R1877001, R1438, R1852000).
 //! Cry: `trade_offer` (R1845002): a delayed effect due at the start of the opponent's next turn, a
 //! countdown badge on its side, that comes whatever becomes of Yuma (R76); with a card in each hand its
-//! controller picks one of theirs, it goes to the opponent's hand as theirs (R12), then the opponent
+//! controller gives one of theirs, drawn (R5710000), to the opponent's hand as theirs (R12), then the opponent
 //! Discovers one of their other hand cards and it comes to its controller's; either hand empty, nothing
 //! is asked. R1877001: the offer carries the Lucky Yuma has as it is made, so Radiant's Lucky 1 draws the
 //! Discover's options twice and keeps the set whose cheapest card costs most. Declares no numbers.
@@ -79,7 +79,7 @@ mod tests {
     }
 
     #[test]
-    fn r1845002_its_cry_makes_a_trade_offer_you_give_then_they_discover_one_back() {
+    fn r1845002_r5710000_its_cry_makes_a_trade_offer_you_give_at_random_then_they_discover_one_back() {
         let mut s = scenario(json!({
             "seed": "yuma-badge",
             "p1": { "hand": [ID, FILLER], "field": [VANILLA], "library": filler(8), "mana": 10 },
@@ -90,15 +90,24 @@ mod tests {
         assert_eq!(s.state().delayed[0].resume.hook, TRADE_OFFER_HOOK);
         assert!(s.state().pending.is_none(), "nothing asked on p1's turn");
 
-        let mut s = offered(false, "yuma", json!([MENACE, FILLER]), json!([VANILLA, HIT_JOB]));
-        let pending = s.state().pending.clone().expect("p1 gives");
-        assert_eq!((pending.player_id, pending.kind), (P1, PromptKind::Hand));
-        let menace = held(&s, P1, MENACE);
-        pick(&mut s, &menace);
-        assert_eq!(s.card(menace.as_str()).zone, Zone::Hand { player: P2 });
+        // R5710000: at p2's turn start p1's give is drawn from its hand; p2 Discovers.
+        let mut s = scenario(json!({
+            "seed": "yuma",
+            "p1": { "hand": [ID, MENACE, FILLER], "field": [VANILLA], "library": filler(8), "mana": 10 },
+            "p2": { "hand": [VANILLA, HIT_JOB], "library": filler(8) },
+        }));
+        s.state_mut().players.p1.auto_end_turn = Some(false);
+        s.play(ID, json!({ "zone": 2 }));
+        let mine = [held(&s, P1, MENACE), held(&s, P1, FILLER)];
+        s.end_turn();
+        let given: Vec<&String> = mine
+            .iter()
+            .filter(|id| s.card(id.as_str()).zone == Zone::Hand { player: P2 })
+            .collect();
+        assert_eq!(given.len(), 1, "p1 gave one of its two cards");
         let pending = s.state().pending.clone().expect("p2 Discovers");
         assert_eq!((pending.player_id, pending.kind), (P2, PromptKind::Discover));
-        assert!(!option_ids(&s).contains(&menace), "never the given card back");
+        assert!(!option_ids(&s).contains(given[0]), "never the given card back");
         let hit_job = held(&s, P2, HIT_JOB);
         pick(&mut s, &hit_job);
         assert_eq!(s.card(hit_job.as_str()).zone, Zone::Hand { player: P1 });
@@ -158,9 +167,7 @@ mod tests {
     fn r1877001_radiant_offers_a_set_no_cheaper_than_the_base_face_on_the_same_seed() {
         let theirs = json!([FREEBIE, FILLER, VANILLA, HIT_JOB, MENACE, FLOOD, FREEBIE]);
         let cheapest = |radiant: bool, seed: &str| {
-            let mut s = offered(radiant, seed, json!([FILLER]), theirs.clone());
-            let filler = held(&s, P1, FILLER);
-            pick(&mut s, &filler);
+            let s = offered(radiant, seed, json!([FILLER]), theirs.clone());
             assert_eq!(option_ids(&s).len(), DISCOVER_OPTIONS as usize);
             option_ids(&s)
                 .iter()

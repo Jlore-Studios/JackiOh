@@ -97,14 +97,14 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4593009_gains_twice_per_play() {
+        fn r4593009_r5700001_gains_3_3_per_play() {
             let mut s = standing(true, "mind-radiant");
             s.play(FILLER, json!({}));
             s.play(FILLER, json!({}));
             s.end_turn();
             s.end_turn();
             s.end_turn();
-            assert_eq!(stats(&s), (12, 12));
+            assert_eq!(stats(&s), (14, 14));
         }
     }
 }

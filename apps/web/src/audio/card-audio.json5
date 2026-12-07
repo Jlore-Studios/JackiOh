@@ -1718,7 +1718,7 @@
     "classicplus-072": { // Book of Nerf
       cast: { voice: "sapi-librarian", effect: ["dreadWind", "debuffRelease", "hushTail"] },
     },
-    "classicplus-073": { // Call to Chaos (Classic+ Edition)
+    "classicplus-073": { // Call to Chaos (Classic Edition)
       cast: { voice: "sapi-announcer", effect: ["twistWind", "callToChaosSound", "ringTail"] },
     },
     "classicplus-073-1": { // Classic Golem
@@ -3307,7 +3307,7 @@
       hurt: { voice: "robot", effect: "metalClank" },
       hit: { effect: "physicalRelease" },
     },
-    "stinkyscape-102": { // Book of Nono-Words
+    "stinkyscape-102": { // Book of No-No Words
       cast: { voice: "sapi-librarian", effect: ["calmWind", "drawRelease", "sparkleTail"] },
     },
     "stinkyscape-103": { // Vxyl
@@ -5955,7 +5955,7 @@
     "felinorsvshumans-114": { // Kethspiracy
       cast: { voice: "sapi-trickster", effect: "buffRelease" },
     },
-    "felinorsvshumans-115": { // Call to Chaos Vending Machine
+    "felinorsvshumans-115": { // Chaos Vending Machine
       cast: { voice: "sapi-announcer", effect: "coinClink" },
     },
     "felinorsvshumans-116": { // Plagiarized: Spark Plug

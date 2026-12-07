@@ -1,12 +1,13 @@
-//! M #49.1 YileGPT Prime (SPEC §8.8 row 49.1, §6.2, §6.3; R767000, R1848004, R1563000, R464, R766, R2657002, R60, R242).
+//! M #49.1 YileGPT Prime (SPEC §8.8 row 49.1, §6.2, §6.3; R767000, R1848004, R1563000, R464, R766, R2657002, R60, R242,
+//! R5700014).
 //! - Overload (R1848004) is paid as the Cry begins: `next_turn_mana` of minus the declared `mana`, so a Cry that
 //!   never runs pays nothing; `script_v0_6_13h` keeps the Cry without it (R767000).
 //! - "Float reduces cost" (R1563000) is the engine's `float_reduces_cost`, a hand trigger (R464) on `turnEnded`:
 //!   `unspentMana` becomes a `costMod` of minus that (MD-C22), kept until a graveyard or exile (R766), price floored
 //!   at 0. `script_v0_5_9f` also had a deck trigger (R2657002).
 //! - The Cry is ME-PICK-N (MD-C23) over the five entries: the base face does `picks` different ones by the match
-//!   rng, named to both players, resolved in list order; the Radiant face does all five, with two Radiant Viruses for
-//!   the opponent in place of the fill (MD-C24).
+//!   rng, named to both players, resolved in list order; the Radiant face does all five (MD-C24); both summon
+//!   Radiant Viruses for the opponent.
 //! - `script_v0_5_9f`: start of turn `set_radiant_random` among your non-Radiant permanents (R60, R242).
 
 use jackioh_engine::effects::{
@@ -23,14 +24,14 @@ const DATACENTERS: &str = "classicplus-078";
 const GLITCH: &str = "classic-018";
 /// M #49.3 AI Girlfriend, summoned straight into a unit zone (R64).
 const GIRLFRIEND: &str = "meditative-049-3";
-/// M #49.2 Yile's Virus, filling the opponent's board (or two Radiant ones, Radiant face).
+/// M #49.2 Yile's Virus, summoned Radiant for the opponent.
 const VIRUS: &str = "meditative-049-2";
 
 fn plural(count: i32, one: &str, many: &str) -> String {
     format!("{count} {}", if count == 1 { one } else { many })
 }
 
-fn entries(ctx: &EffectContext, radiant: bool) -> Vec<RandomEntry> {
+fn entries(ctx: &EffectContext, fill: bool) -> Vec<RandomEntry> {
     let datacenters = param(ctx, "datacenters");
     let glitches = param(ctx, "glitches");
     let set_cost = param(ctx, "setCost");
@@ -69,7 +70,7 @@ fn entries(ctx: &EffectContext, radiant: bool) -> Vec<RandomEntry> {
             label: "Summon an AI Girlfriend".to_string(),
             effects: vec![summon(json_as(json!({ "defId": GIRLFRIEND })))],
         },
-        if radiant {
+        if !fill {
             RandomEntry {
                 label: format!(
                     "Summon {} for your opponent",
@@ -108,7 +109,7 @@ fn entries(ctx: &EffectContext, radiant: bool) -> Vec<RandomEntry> {
 }
 
 /// `v0_5_9f` builds v0.5.9f's face; `overload`: whether the Cry begins with Overload.
-fn unleashed(radiant: bool, v0_5_9f: bool, overload: bool) -> Script {
+fn unleashed(radiant: bool, v0_5_9f: bool, overload: bool, fill: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let mut effects = Vec::new();
@@ -116,10 +117,10 @@ fn unleashed(radiant: bool, v0_5_9f: bool, overload: bool) -> Script {
                 effects.push(next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "mana") }))));
             }
             if radiant {
-                effects.extend(entries(&*ctx, true).into_iter().flat_map(|entry| entry.effects));
+                effects.extend(entries(&*ctx, false).into_iter().flat_map(|entry| entry.effects));
             } else {
                 effects.push(do_random_entries(DoRandomEntriesArgs {
-                    entries: entries(&*ctx, false),
+                    entries: entries(&*ctx, fill),
                     count: param(&*ctx, "picks"),
                 }));
             }
@@ -146,24 +147,31 @@ fn unleashed(radiant: bool, v0_5_9f: bool, overload: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: unleashed(false, false, true),
-        radiant: unleashed(true, false, true),
+        base: unleashed(false, false, true, false),
+        radiant: unleashed(true, false, true, false),
+    }
+}
+
+pub fn script_before_5700() -> CardScripts {
+    CardScripts {
+        base: unleashed(false, false, true, true),
+        radiant: unleashed(true, false, true, true),
     }
 }
 
 /// R767000: replays after v0.5.9f through v0.6.13h, no Overload.
 pub fn script_v0_6_13h() -> CardScripts {
     CardScripts {
-        base: unleashed(false, false, false),
-        radiant: unleashed(true, false, false),
+        base: unleashed(false, false, false, true),
+        radiant: unleashed(true, false, false, true),
     }
 }
 
 /// R767000: replays through v0.5.9f.
 pub fn script_v0_5_9f() -> CardScripts {
     CardScripts {
-        base: unleashed(false, true, false),
-        radiant: unleashed(true, true, false),
+        base: unleashed(false, true, false, true),
+        radiant: unleashed(true, true, false, true),
     }
 }
 
@@ -242,7 +250,7 @@ mod tests {
     }
 
     fn entry_index(label: &str) -> usize {
-        ["Datacenter", "Glitch", "AI Girlfriend", "Fill", "Nerf"]
+        ["Datacenter", "Glitch", "AI Girlfriend", "Yile's Vir", "Nerf"]
             .iter()
             .position(|key| label.contains(key))
             .unwrap_or_else(|| panic!("no entry for {label}"))
@@ -394,14 +402,14 @@ mod tests {
             }
 
             #[test]
-            fn r1023_three_radiant_glitch_in_the_system_cards_at_0() {
+            fn r1023_r5700001_two_radiant_glitch_in_the_system_cards_at_0() {
                 let s = rolling("Glitch", None);
                 let glitches: Vec<CardInstance> = s
                     .hand(P1)
                     .into_iter()
                     .filter(|card| card.def_id == GLITCH)
                     .collect();
-                assert_eq!(glitches.len(), 3);
+                assert_eq!(glitches.len(), 2);
                 for card in &glitches {
                     assert!(card.radiant);
                     assert_eq!(price_of(&s, &card.id), 0);
@@ -446,19 +454,37 @@ mod tests {
             }
 
             #[test]
-            fn r1023_the_opponents_board_filled_with_base_viruses() {
-                let s = rolling("Fill", None);
-                for lane in 1..=5 {
-                    let unit = s.unit(P2, lane).expect("a virus");
-                    assert_eq!(unit.def_id, VIRUS);
-                    assert!(!unit.radiant);
+            fn r5700014_two_radiant_viruses_summoned_for_the_opponent() {
+                let s = rolling("Yile's Vir", None);
+                let viruses: Vec<CardInstance> =
+                    (1..=5).filter_map(|lane| s.unit(P2, lane)).filter(|unit| unit.def_id == VIRUS).collect();
+                assert_eq!(viruses.len(), 2);
+                for unit in &viruses {
+                    assert!(unit.radiant);
                     assert_eq!(unit.controller, P2);
                 }
             }
 
             #[test]
+            fn r1023_r767000_before_5700_the_opponents_board_filled_with_base_viruses() {
+                crate::under_kept(
+                    UNLEASHED,
+                    crate::scripts::meditative::c049_1_yilegpt_unleashed::script_before_5700(),
+                    || {
+                        let s = rolling("Fill", None);
+                        for lane in 1..=5 {
+                            let unit = s.unit(P2, lane).expect("a virus");
+                            assert_eq!(unit.def_id, VIRUS);
+                            assert!(!unit.radiant);
+                            assert_eq!(unit.controller, P2);
+                        }
+                    },
+                );
+            }
+
+            #[test]
             fn r440_two_nerfs_on_every_enemy_card_hidden_in_hand_and_deck() {
-                let s = rolling("Nerf", Some("Fill"));
+                let s = rolling("Nerf", Some("Yile's Vir"));
                 let hidden: Vec<String> = s
                     .hand(P2)
                     .into_iter()
@@ -533,7 +559,7 @@ mod tests {
                         );
                     }
                     if labels.iter().any(|label| label.contains("Glitch")) {
-                        assert_eq!(count_def(&s, P1, "hand", GLITCH), 3, "{n}");
+                        assert_eq!(count_def(&s, P1, "hand", GLITCH), 2, "{n}");
                     }
                 }
                 pairs.sort();
@@ -619,7 +645,7 @@ mod tests {
                         .count(),
                     2
                 );
-                assert_eq!(count_def(&s, P1, "hand", GLITCH), 3);
+                assert_eq!(count_def(&s, P1, "hand", GLITCH), 2);
                 for card in s.hand(P1) {
                     if card.def_id == GLITCH {
                         assert!(card.radiant);

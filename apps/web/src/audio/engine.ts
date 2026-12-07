@@ -5,7 +5,7 @@
 // delayed auto-ended turn; requested lines are never held.
 // CARD EFFECTS (R655) guard by bank name; a hook's list of them plays in order (R5188000). `playPickup`
 // plays the effect, then a priority line after CARD_EFFECT_DELAY_MS; a nearby repeat does nothing and a
-// later one fades the prior effect.
+// later one fades the prior effect. Through a board's scope (R5633000) its effect and line are the board's.
 
 import {
   CARD_EFFECT_DELAY_MS,
@@ -714,7 +714,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     }
   }
 
-  function playPickup(defId: string): boolean {
+  function playPickup(defId: string, scope: ScopeRec | null = null): boolean {
     try {
       if (!accepting() || ctx === null) return false;
       if (defId === HIDDEN_DEF_ID) return false;
@@ -740,9 +740,10 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
         notifySpeaking();
       }
 
-      const effect = hasEffect ? startEffect(defId, "attack", 0) : false;
+      const effect = hasEffect ? startEffect(defId, "attack", 0, scope) : false;
       if (effect !== false && effect !== null) pickupEffect = effect;
-      const voiced = hasLine && playVoice(defId, line, hasEffect ? CARD_EFFECT_DELAY_MS : 0, VOICE_PRIORITY.pickup);
+      const voiced =
+        hasLine && requestVoice(defId, line, hasEffect ? CARD_EFFECT_DELAY_MS : 0, VOICE_PRIORITY.pickup, scope);
       return effect !== false || voiced;
     } catch {
       return false;
@@ -1134,13 +1135,24 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   }
 
   function playVoice(defId: string, lineKind: PlayableLineKind, delayMs?: number, priority?: VoicePriority): boolean {
+    return requestVoice(defId, lineKind, delayMs, priority, null);
+  }
+
+  /** R5284000, R5633000: a line asked for in a board's scope or outside one passes the same guards: accepted, heard and never a hidden card. */
+  function requestVoice(
+    defId: string,
+    lineKind: PlayableLineKind,
+    delayMs: number | undefined,
+    priority: VoicePriority | undefined,
+    scope: ScopeRec | null,
+  ): boolean {
     try {
       if (!accepting() || ctx === null) return false;
       if (!voiceWanted()) return false;
       if (defId === HIDDEN_DEF_ID) return false;
       const delay = delayMs ?? 0;
       const rank = priority ?? VOICE_PRIORITY.play;
-      return queueOrPlayVoice(defId, lineKind, delay, rank, now(), ctx.currentTime);
+      return queueOrPlayVoice(defId, lineKind, delay, rank, now(), ctx.currentTime, scope);
     } catch {
       return false;
     }
@@ -1251,21 +1263,9 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     return {
       playSfx: (id, params, delayMs, options) =>
         guarded(() => playSfx(id, params, delayMs, options, rec), false),
-      playVoice: (defId, line, delayMs, priority) =>
-        guarded(
-          () =>
-            queueOrPlayVoice(
-              defId,
-              line,
-              delayMs ?? 0,
-              priority ?? VOICE_PRIORITY.play,
-              now(),
-              ctx !== null ? ctx.currentTime : 0,
-              rec,
-            ),
-          false,
-        ),
+      playVoice: (defId, line, delayMs, priority) => guarded(() => requestVoice(defId, line, delayMs, priority, rec), false),
       playEffect: (defId, hook, delayMs) => guarded(() => startEffect(defId, hook, delayMs ?? 0, rec) !== false, false),
+      playPickup: (defId) => guarded(() => playPickup(defId, rec), false),
       state: () => state(),
       close: () => {
         try {

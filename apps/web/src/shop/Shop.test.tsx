@@ -1362,9 +1362,17 @@ describe("#1667 shop.css", () => {
         expect(name, `${rule.prelude}: ${name}`).not.toMatch(/^(animation|transition)/);
       }
     }
-    expect(gates.map((gate) => gate.prelude)).toEqual(["@media (prefers-reduced-motion: no-preference)"]);
+    // The touch gate (#5759) sets a field's size and plays nothing.
+    const touch = gates.filter((gate) => gate.prelude.includes("(pointer: coarse)"));
+    for (const gate of touch) {
+      for (const rule of blocks(gate.body)) {
+        expect(properties(rule.body), `${gate.prelude}: ${rule.prelude}`).toEqual(["font-size"]);
+      }
+    }
+    const motion = gates.filter((gate) => !touch.includes(gate));
+    expect(motion.map((gate) => gate.prelude)).toEqual(["@media (prefers-reduced-motion: no-preference)"]);
 
-    const gated = blocks(gates[0]!.body);
+    const gated = blocks(motion[0]!.body);
     expect(gated.map((rule) => rule.prelude)).toEqual([':root:not([data-reduce-motion="true"]) .shop-fly']);
     expect(gated[0]!.body).toMatch(/animation:\s*shop-pack-fly\s+var\(--shop-fly-ms\)/);
   });

@@ -690,12 +690,11 @@ describe("every voice line is short, plain flavour (B34)", () => {
     const lines = allLines().filter((line): line is Line & { text: string } => typeof line.text === "string");
     const added = lines.filter(({ defId, line }) => baselineSets.has(setOf(defId)) && !(baseline[defId] ?? []).includes(line));
     expect(added.length, "lines added since the baseline").toBeGreaterThan(0);
-    // Each line's words once, not once for every added line it is compared with (#5728: thousands of lines each
-    // way kept this test past vitest's five seconds on a busy runner, which failed Stryker's first test run).
-    const keysByWords = new Map<string, string[]>();
-    for (const { key, text } of lines) keysByWords.set(plain(text), [...(keysByWords.get(plain(text)) ?? []), key]);
+    // #5663: each line's words are worked out once, so the check stays well inside the test's timeout.
+    const keysBySaid = new Map<string, string[]>();
+    for (const { key, text } of lines) keysBySaid.set(plain(text), [...(keysBySaid.get(plain(text)) ?? []), key]);
     const repeats = added.flatMap((a) =>
-      (keysByWords.get(plain(a.text)) ?? []).filter((key) => key !== a.key).map((key) => `${a.key} repeats ${key}: ${JSON.stringify(a.text)}`),
+      (keysBySaid.get(plain(a.text)) ?? []).filter((key) => key !== a.key).map((key) => `${a.key} repeats ${key}: ${JSON.stringify(a.text)}`),
     );
     expect(repeats, "added lines that repeat another line word for word").toEqual([]);
   });

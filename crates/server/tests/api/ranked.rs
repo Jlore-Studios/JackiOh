@@ -30,7 +30,6 @@ const B: &str = "profile-b";
 
 // Harness (a private copy per file, SURFACE rule 5)
 
-/// `{ ...base, ...extra }` on JSON objects.
 fn merged(mut base: Value, extra: Value) -> Value {
     if let (Some(into), Value::Object(extra)) = (base.as_object_mut(), extra) {
         for (key, value) in extra {
@@ -40,8 +39,6 @@ fn merged(mut base: Value, extra: Value) -> Value {
     base
 }
 
-/// Jest's `toMatchObject`: every key `expected` names is in `actual` with a matching value, arrays
-/// element by element.
 fn assert_matches(actual: &Value, expected: &Value, at: &str) {
     match (actual, expected) {
         (Value::Object(actual), Value::Object(expected)) => {
@@ -63,7 +60,6 @@ fn assert_matches(actual: &Value, expected: &Value, at: &str) {
     }
 }
 
-/// Jest's `toBeCloseTo(expected, 9)`.
 fn assert_close(actual: f64, expected: f64) {
     assert!(
         (actual - expected).abs() < 0.5e-9,
@@ -71,7 +67,6 @@ fn assert_close(actual: f64, expected: f64) {
     );
 }
 
-/// The patch the test app runs as, and so its season (R609).
 fn patch() -> String {
     jackioh_cards::catalog_version().to_string()
 }
@@ -80,7 +75,6 @@ fn season() -> String {
     season_id_of(&patch())
 }
 
-/// The first patch of the next minor version: `v0.2.11` → `v0.3.0` (TS: `v0.1.1` → `v0.2.0`).
 fn next_minor(patch: &str) -> String {
     let digits = patch.trim_start_matches('v');
     let mut parts = digits.split(['.', '-']);
@@ -95,7 +89,6 @@ fn next_minor(patch: &str) -> String {
     format!("v{major}.{}.0", minor + 1)
 }
 
-/// TS `deps.store.seedProfile(...)`.
 async fn seed_profile(app: &App, row: Value) {
     fake_lock(app).await.seed_profile(row);
 }
@@ -108,7 +101,6 @@ fn rating_of(profile: &Value) -> f64 {
     profile["rating"].as_f64().expect("a rating")
 }
 
-/// A ranked match game between two sides, `winner_side` winning (`None`: a draw).
 fn game(id: &str, sides: [Value; 2], winner_side: Option<usize>, at: i64) -> Value {
     json!({
         "id": id,
@@ -129,7 +121,6 @@ fn bot(bot_id: &str) -> Value {
     json!({ "kind": "bot", "botId": bot_id })
 }
 
-/// TS `deps.store.tx((t) => rateRankedGame(t, deps, input))`.
 async fn rate(app: &App, input: Value) -> Value {
     let input: RankedGameInput = from(input);
     let mut t = app.db.begin(None).await.expect("begin");
@@ -166,13 +157,10 @@ async fn ladder_of(app: &App, profile_id: &str) -> i64 {
     rank["ladder"].as_i64().unwrap_or(-1)
 }
 
-/// The username `seed_placed` gives a profile: its id with `_` for `-` (`m-high` is `m_high`).
 fn username_of(profile_id: &str) -> String {
     profile_id.replace('-', "_")
 }
 
-/// A placed player at `ladder` with `rating`, written straight into the season, named
-/// `username_of` its id.
 async fn seed_placed(app: &App, profile_id: &str, rating: f64, ladder: i32, extra: Value) {
     seed_profile(
         app,
@@ -196,8 +184,7 @@ fn raisin(played: i64) -> Value {
     json!({ "tier": "raisin", "placementsPlayed": played, "placementGames": RANK_PLACEMENT_GAMES })
 }
 
-/// A live match row with the clocks a row carries before its actor has synced (TS
-/// `initialClocks(0, deps.config)`; the ceiling plays no part here).
+/// A live match row with the clocks a row carries before its actor has synced.
 fn live_match(id: &str, seed: &str, ranked: bool) -> MatchRow {
     from(json!({
         "id": id,
@@ -287,7 +274,6 @@ mod r609_seasons_on_the_server {
             after[0]["ratingDeviation"].as_f64() > a["ratingDeviation"].as_f64(),
             "the reset widens the deviation"
         );
-        // A player who never played a rated game, and the bot, are left as they were.
         assert_matches(
             &profile(&app, "never-played").await,
             &json!({ "rating": 1000, "ratingDeviation": RATING_DEVIATION_START }),
@@ -340,7 +326,6 @@ mod r605_placements_through_rated_games {
     #[tokio::test(start_paused = true)]
     async fn r605_rank_placement_games_rated_games_place_a_raisin_where_the_rating_calls_for() {
         let app = test_app().await;
-        // A placed field to be read against, rated 700 to 1300.
         for n in 0..7 {
             seed_placed(
                 &app,
@@ -363,7 +348,6 @@ mod r605_placements_through_rated_games {
         }
         let winner = own(&app, A).await;
         let loser = own(&app, B).await;
-        // Both placed by the same game, each read against the field: the winner well above the loser.
         assert_ne!(winner["rank"]["tier"], json!("raisin"));
         assert_ne!(loser["rank"]["tier"], json!("raisin"));
         assert_eq!(
@@ -418,7 +402,6 @@ mod r610_bots {
         assert!(easy["glicko"]["rating"].as_f64().expect("a rating") < START_GLICKO.rating);
         assert_eq!(easy["glicko"], first["sides"][1]["after"]);
 
-        // The bot's next game starts from the rating its last one left it.
         let second = rate(&app, game("b-2", [bot("ai-easy"), player(A)], Some(0), 1)).await;
         assert_eq!(second["sides"][0]["before"], first["sides"][1]["after"]);
         assert_eq!(
@@ -441,7 +424,6 @@ mod r610_bots {
     #[tokio::test(start_paused = true)]
     async fn r610_a_bot_s_rating_is_not_among_the_players_a_rank_s_percentile_is_read_from() {
         let app = test_app().await;
-        // One placed player, rated far above a fresh one: the fresh player's target reads only them.
         seed_placed(&app, "placed", 2000.0, tier_bottom(2), json!({})).await;
         seed_profile(&app, json!({ "id": A })).await;
         let hard: BotRating = from(json!({
@@ -463,9 +445,7 @@ mod r610_bots {
     }
 }
 
-// ---------------------------------------------------------------------------
-// R2755000 the Jlorious card back
-// ---------------------------------------------------------------------------
+// ---- R2755000 the Jlorious card back ----
 
 mod r2755000_the_jlorious_card_back {
     use super::*;
@@ -474,7 +454,6 @@ mod r2755000_the_jlorious_card_back {
 
     use super::r640000_bots_on_the_ladder::seed_placed_bot;
 
-    /// The Jlorious card back's ledger rows of `profile_id`: each one's reason and reference.
     pub(super) async fn backs(app: &App, profile_id: &str) -> Vec<(EconomyReason, Option<String>)> {
         let mut tx = app.db.begin(Some(profile_id)).await.expect("begin");
         let ledger = tx.economy_ledger_get(profile_id).await.expect("the ledger");
@@ -487,8 +466,6 @@ mod r2755000_the_jlorious_card_back {
             .collect()
     }
 
-    /// R608's season: m-high, A and m-low in Mythic Grape, golden rated above them all but Golden
-    /// Grape, and B below; no peak yet.
     async fn r608_season(app: &App) {
         let mythic = tier_bottom(4);
         seed_placed(app, "m-high", 1900.0, mythic, json!({})).await;
@@ -502,18 +479,16 @@ mod r2755000_the_jlorious_card_back {
     async fn r2755000_the_game_that_leaves_people_jlorious_grants_each_the_card_back_once() {
         let app = test_app().await;
         r608_season(&app).await;
-        // A beats B into Jlorious #2; m-high (#1) and m-low (#3) are Jlorious beside them, bystanders
-        // whose first peak this game writes.
+        // A beats B into Jlorious #2; m-high (#1) and m-low (#3) are Jlorious beside them, bystanders whose
+        // first peak this game writes.
         rate(&app, game("j-1", [player(A), player(B)], Some(0), 1)).await;
         let granted = vec![(EconomyReason::Jlorious, Some("j-1".to_string()))];
         for jlorious in [A, "m-high", "m-low"] {
             assert_eq!(backs(&app, jlorious).await, granted, "{jlorious}");
         }
-        // The loser, and golden, rated highest but not in Mythic Grape: nothing.
         assert!(backs(&app, B).await.is_empty());
         assert!(backs(&app, "golden").await.is_empty());
 
-        // Jlorious again after the next game: owned already, so nothing more is written.
         rate(&app, game("j-2", [player(A), player(B)], Some(0), 2)).await;
         assert_eq!(backs(&app, A).await, granted);
     }
@@ -543,7 +518,7 @@ mod r2755000_the_jlorious_card_back {
         assert!(backs(&off, A).await.is_empty());
     }
 
-    /// R3335003: the Jlorious Starship's ledger rows of `profile_id`, as `backs` reads the card back's.
+    /// R3335003: the Jlorious Starship's ledger rows of `profile_id`.
     async fn starships(app: &App, profile_id: &str) -> Vec<(EconomyReason, Option<String>)> {
         let mut tx = app.db.begin(Some(profile_id)).await.expect("begin");
         let ledger = tx.economy_ledger_get(profile_id).await.expect("the ledger");
@@ -567,7 +542,6 @@ mod r2755000_the_jlorious_card_back {
         let app = test_app().await;
         r608_season(&app).await;
         rate(&app, game("j-1", [player(A), player(B)], Some(0), 1)).await;
-        // Beside the card back, by the same game, with the same reason, to each person it leaves Jlorious.
         let granted = vec![(EconomyReason::Jlorious, Some("j-1".to_string()))];
         for jlorious in [A, "m-high", "m-low"] {
             assert_eq!(starships(&app, jlorious).await, granted, "{jlorious}");
@@ -575,7 +549,6 @@ mod r2755000_the_jlorious_card_back {
         }
         assert!(starships(&app, B).await.is_empty());
         assert!(starships(&app, "golden").await.is_empty());
-        // Once: the next game that leaves A Jlorious writes nothing more.
         rate(&app, game("j-2", [player(A), player(B)], Some(0), 2)).await;
         assert_eq!(starships(&app, A).await, granted);
         // A ladder bot never owns it (R640000).
@@ -585,9 +558,7 @@ mod r2755000_the_jlorious_card_back {
     }
 }
 
-// ---------------------------------------------------------------------------
-// R608 Jlorious through the server
-// ---------------------------------------------------------------------------
+// ---- R608 Jlorious through the server ----
 
 mod r608_jlorious_through_the_server {
     use super::*;
@@ -602,7 +573,6 @@ mod r608_jlorious_through_the_server {
         seed_placed(&app, "golden", 2500.0, tier_bottom(3) + 8, json!({})).await;
         seed_placed(&app, A, 1400.0, mythic + 1, json!({})).await;
         seed_placed(&app, B, 1300.0, tier_bottom(1), json!({})).await;
-        // A beats B and climbs past m-low on rating: Jlorious #2.
         rate(&app, game("j-1", [player(A), player(B)], Some(0), 1)).await;
         let listed = board(&app, A).await;
         let jlorious: Vec<Value> = listed["jlorious"]
@@ -656,17 +626,14 @@ mod r608_jlorious_through_the_server {
         assert_eq!(JLORIOUS_SIZE, 100);
     }
 
-    /// #3105: the integer sort key on a rating record (`ranked::board`) orders the ladder as `GET
-    /// /api/leaderboard` lists it, so a store that sorts integers lists the same players in the same
-    /// order: Jlorious by rating, then each Grape tier from Mythic down by ladder position, a tie by
-    /// profile id. More Mythic Grape players than Jlorious holds, equal ratings and positions, and a
-    /// player still in their placements (counted, not listed).
+    /// The integer sort key on a rating record (`ranked::board`) orders the ladder as `GET /api/leaderboard`
+    /// lists it, so a store that sorts integers lists the same players in the same order: Jlorious by
+    /// rating, then each Grape tier from Mythic down by ladder position, a tie by profile id.
     #[tokio::test(start_paused = true)]
     async fn r612_the_sort_key_orders_the_ladder_as_the_leaderboard_lists_it() {
         let app = test_app().await;
         let mythic = tier_bottom(4);
         for index in 0..JLORIOUS_SIZE + 6 {
-            // Ratings repeat every 40 players and positions every 9: ties on both.
             let rating = 1500.0 + (index % 40) as f64 * 5.0;
             seed_placed(
                 &app,
@@ -726,7 +693,7 @@ mod r608_jlorious_through_the_server {
         assert_eq!(by_key.len(), JLORIOUS_SIZE + 6 + 7);
     }
 
-    /// #2022: GET /api/ranked reads visible rows and Mythic Grape rather than whole season.
+    /// GET /api/ranked reads visible rows and Mythic Grape rather than the whole season.
     #[tokio::test(start_paused = true)]
     async fn r608_the_rank_reads_skip_the_whole_season_and_rank_as_the_leaderboard_does() {
         let app = test_app().await;
@@ -786,8 +753,8 @@ mod r608_jlorious_through_the_server {
 mod r640000_bots_on_the_ladder {
     use super::*;
 
-    /// A ladder bot as the pool writes one (R1454): a bot profile at the starting rating, named
-    /// `username_of` its id, and its own R610 rating at `rating`.
+    /// A ladder bot as the pool writes one (R1454): a bot profile at the starting rating, and its own R610
+    /// rating at `rating`.
     async fn seed_bot(app: &App, bot_id: &str, rating: f64) {
         seed_profile(
             app,
@@ -803,7 +770,6 @@ mod r640000_bots_on_the_ladder {
         q!(app, ranked_put_bot(&own));
     }
 
-    /// `seed_placed` for a ladder bot.
     pub(super) async fn seed_placed_bot(app: &App, bot_id: &str, rating: f64, ladder: i32) {
         seed_bot(app, bot_id, rating).await;
         put_rank(
@@ -843,8 +809,8 @@ mod r640000_bots_on_the_ladder {
             "the bot's row",
         );
         assert!(row["ladder"].is_number(), "placed: {row}");
-        // The record still names the side a bot's; it carries the bot's ranks as a player's would.
-        // Placed with no placed person to be read against, the median: Normal Grape.
+        // The record still names the side a bot's. Placed with no placed person to be read against, the
+        // median: Normal Grape.
         assert_matches(
             &last["sides"][1],
             &json!({
@@ -881,7 +847,6 @@ mod r640000_bots_on_the_ladder {
     #[tokio::test(start_paused = true)]
     async fn r640000_jlorious_skips_a_bot_that_would_qualify_and_it_stays_mythic_grape() {
         let app = test_app().await;
-        // R608's season, and a placed Mythic bot rated above everyone in it.
         let mythic = tier_bottom(4);
         seed_placed(&app, "m-high", 1900.0, mythic, json!({})).await;
         seed_placed(&app, "m-low", 1500.0, mythic + 2, json!({})).await;
@@ -962,7 +927,6 @@ mod r640000_bots_on_the_ladder {
             .find(|tier| tier["tier"] == json!("normal"))
             .cloned()
             .expect("a normal tier");
-        // A tie on the ladder is broken by profile id, as between two people.
         assert_eq!(
             normal["players"],
             json!([
@@ -1299,8 +1263,8 @@ mod r612_what_the_client_reads {
         mentions_none(&got.text, &["rating", "\"tag\""]);
     }
 
-    /// R1436: the ladder names nobody; it joins each username in from `profiles`, so a rename shows
-    /// on the next read with no rank row rewritten.
+    /// R1436: the ladder names nobody; it joins each username in from `profiles`, so a rename shows on the
+    /// next read with no rank row rewritten.
     #[tokio::test(start_paused = true)]
     async fn r1436_a_rename_shows_on_the_leaderboard_at_once_and_rewrites_no_rank_row() {
         let Routed { app, token_a, .. } = routed().await;
@@ -1520,7 +1484,6 @@ mod r604_a_ranked_series_through_the_results_writer {
 mod r1560000_a_bot_after_an_ai_promotion {
     use super::*;
 
-    /// The AI generation the test build plays its bots on.
     fn generation() -> i64 {
         i64::from(jackioh_ai::ai_generation().expect("crates/ai/generation.json names one"))
     }
@@ -1541,7 +1504,6 @@ mod r1560000_a_bot_after_an_ai_promotion {
         q!(app, ranked_put_bot(&row));
     }
 
-    /// The bot's side of a rated game `id` that player A wins, as the record holds it.
     async fn bot_side(app: &App, id: &str, at: i64) -> Value {
         rate(app, game(id, [player(A), bot("ai-hard")], Some(0), at)).await["sides"][1].clone()
     }
@@ -1571,7 +1533,6 @@ mod r1560000_a_bot_after_an_ai_promotion {
         assert_eq!(row.ai_generation, Some(generation()));
         assert_eq!(row.games, 41);
         assert_eq!(to_json(&row.glicko), side["after"]);
-        // Stamped, it widens once: the next game is rated from exactly where this one left it.
         let next = bot_side(&app, "g-2", 2).await;
         assert_eq!(next["before"], side["after"]);
     }
@@ -1614,14 +1575,11 @@ mod r1560000_a_bot_after_an_ai_promotion {
     }
 }
 
-// ---------------------------------------------------------------------------
-// R2778000: Constructed and All Random, two ladders
-// ---------------------------------------------------------------------------
+// ---- R2778000: Constructed and All Random, two ladders ----
 
 mod r2778000_two_ladders {
     use super::*;
 
-    /// A ranked game between A and B on `ladder`, A winning.
     async fn rate_on(app: &App, id: &str, ladder: Ladder, at: i64) -> Value {
         rate(
             app,
@@ -1649,7 +1607,6 @@ mod r2778000_two_ladders {
         let random = q!(app, ranked_rank(&season(), A, Ladder::Random)).expect("A's All Random row");
         assert_eq!((random.games, random.wins, random.format), (1, 1, Ladder::Random));
 
-        // Each read answers its own ladder: the game shows on All Random's and not on Constructed's.
         assert_eq!(own_on(&app, A, Ladder::Random).await["record"]["games"], 1);
         assert_eq!(own_on(&app, A, Ladder::Random).await["ladder"], "random");
         assert_eq!(own(&app, A).await["record"]["games"], 0);
@@ -1763,7 +1720,6 @@ mod r2778000_two_ladders {
         assert!(opened.reset.is_some() && opened.random_reset.is_some());
 
         let after = (profile(&app, A).await, profile(&app, B).await);
-        // Each triple is pulled toward its own ladder's mean, so the spread on each narrows.
         let spread =
             |a: &Value, b: &Value, key: &str| (a[key].as_f64().unwrap() - b[key].as_f64().unwrap()).abs();
         assert!(spread(&after.0, &after.1, "rating") < spread(&before.0, &before.1, "rating"));
@@ -1776,7 +1732,6 @@ mod r2778000_two_ladders {
         seed_profile(&app, json!({ "id": A, "rating": 1000 })).await;
         seed_profile(&app, json!({ "id": B, "rating": 1000 })).await;
         seed_placed(&app, "m-high", 2400.0, tier_bottom(4) + 2, json!({})).await;
-        // A's All Random row only: the match screen of an All Random match shows it.
         rate_on(&app, "game-0", Ladder::Random, 1).await;
         // A rematch row states its mode (R672), as an All Random rematch's would.
         let row: MatchRow = from(merged(
@@ -1797,7 +1752,6 @@ mod r2778000_two_ladders {
             "A's All Random placements",
         );
 
-        // A match nothing names a mode for reads Constructed, where A has played nothing.
         q!(app, matches_create(&live_match("match-2", "s2", true)));
         let body = to_json(
             &match_ranks(&app, "match-2", A)
@@ -1814,9 +1768,7 @@ mod r2778000_two_ladders {
     }
 }
 
-// ---------------------------------------------------------------------------
-// R3290000 a banned account leaves the board
-// ---------------------------------------------------------------------------
+// ---- R3290000 a banned account leaves the board ----
 
 mod r3290000_a_banned_account_leaves_the_board {
     use super::*;
@@ -1825,8 +1777,8 @@ mod r3290000_a_banned_account_leaves_the_board {
 
     use super::r2755000_the_jlorious_card_back::backs;
 
-    /// `JLORIOUS_SIZE + 1` Mythic Grape people, `m-000` rated highest, one rating step apart: the 101st is the
-    /// first one left out of Jlorious.
+    /// `JLORIOUS_SIZE + 1` Mythic Grape people, `m-000` rated highest: the 101st is the first one left out
+    /// of Jlorious.
     async fn mythic_people(app: &App) {
         for index in 0..=JLORIOUS_SIZE {
             seed_placed(
@@ -1848,7 +1800,6 @@ mod r3290000_a_banned_account_leaves_the_board {
             .collect()
     }
 
-    /// The leaderboard's Jlorious ids, then every tier's player ids.
     fn ids(listed: &Value) -> (Vec<String>, Vec<String>) {
         let tiers = listed["tiers"]
             .as_array()
@@ -1883,7 +1834,6 @@ mod r3290000_a_banned_account_leaves_the_board {
         }
         let after = board(&app, "m-001").await;
         let (jlorious, tiers) = ids(&after);
-        // The next account takes the banned one's place, and everyone moves up one.
         assert_eq!(jlorious, hundred(1));
         let positions: Vec<i64> = after["jlorious"]
             .as_array()

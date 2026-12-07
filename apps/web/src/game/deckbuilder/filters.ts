@@ -28,6 +28,7 @@ import type { CatalogSnapshot, Collection } from "@jackioh/validator";
 import { chineseDef, readerName, readerTerms } from "../../cards/chinese.ts";
 import { isGlitch } from "../../cards/glitch.ts";
 import { DEFAULT_LOCALE, getLocale } from "../../i18n/i18n.ts";
+import { foldForSearch } from "../../i18n/searchFold.ts";
 import { PATCH_LOG } from "../../patches/ribbon.ts";
 import { poolFrom } from "./loadout.ts";
 import { ALMANAC_SETS, almanacShelf, almanacShows } from "./shelf.ts";
@@ -263,22 +264,22 @@ function keywordKindsOf(def: CardDef): KeywordKind[] {
   return [...def.base.keywords, ...def.radiant.keywords].map((keyword) => keyword.kind);
 }
 
-/** Everything a search term may match, lower-cased. Fields are newline-separated, and a term never
- *  holds whitespace, so no term can match across two fields. */
+/** Everything a search term may match, folded by `foldForSearch` (issue #5769). Fields are newline-separated,
+ *  and a term never holds whitespace, so no term can match across two fields. */
 function haystackOf(def: CardDef): string {
-  return [
-    def.name,
-    def.type,
-    ...def.tags,
-    def.rarity,
-    // Each face as it prints, its `{key}` numbers filled in (B3.4 rule 5).
-    fillParams(def, "base"),
-    fillParams(def, "radiant"),
-    ...keywordKindsOf(def),
-    ...readerWords(def),
-  ]
-    .join("\n")
-    .toLowerCase();
+  return foldForSearch(
+    [
+      def.name,
+      def.type,
+      ...def.tags,
+      def.rarity,
+      // Each face as it prints, its `{key}` numbers filled in (B3.4 rule 5).
+      fillParams(def, "base"),
+      fillParams(def, "radiant"),
+      ...keywordKindsOf(def),
+      ...readerWords(def),
+    ].join("\n"),
+  );
 }
 
 /** Issue #4203: the stat term's grammar lives in the client's own constants (CLAUDE.md rule 9):
@@ -323,14 +324,14 @@ function statTermMatches(def: CardDef, term: string): boolean | null {
 }
 
 /**
- * Every term has to occur, case-insensitively, in the card's name, type, tags, rarity, either
- * face's text or keywords, or, for a reader of Chinese, in the Chinese card tables (R711000).
+ * Every term has to occur, however its case, accents and apostrophes are typed (`foldForSearch`, issue
+ * #5769), in the card's name, type, tags, rarity, either face's text or keywords, or, for a reader of
+ * Chinese, in the Chinese card tables (R711000).
  * A stat term (issue #4203) matches the base face's stats instead, and never the text.
  */
 export function searchMatches(def: CardDef, query: string): boolean {
-  const terms = query
+  const terms = foldForSearch(query)
     .trim()
-    .toLowerCase()
     .split(/\s+/)
     .filter((term) => term.length > 0);
   if (terms.length === 0) return true;

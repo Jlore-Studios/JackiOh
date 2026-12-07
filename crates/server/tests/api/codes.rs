@@ -23,20 +23,17 @@ use jackioh_server::db::store::{StoreError, TermsSource};
 use crate::support::deps::{self, from_json};
 use crate::support::store::{fake, hmac_sha256_hex};
 
-/// A well-formed code (16 symbols, all inside the alphabet) that was never minted.
 const UNMINTED_CODE: &str = "ABCD-EFGH-JKLM-NPQR";
 
-const DEFAULT_IP: &str = "203.0.113.7"; // `jsonRequest`'s default `x-forwarded-for`.
+const DEFAULT_IP: &str = "203.0.113.7";
 
-/// `CODE_PEPPER` for every server here. The two hashes are keyed `${CODE_PEPPER}:code` and
-/// `${CODE_PEPPER}:ip`, and a test that compares a stored hash computes the same one.
+/// `CODE_PEPPER` for every server here; the hashes are keyed `${CODE_PEPPER}:code` and `${CODE_PEPPER}:ip`.
 const PEPPER: &str = "codes-test-pepper-of-at-least-thirty-two-characters";
 
-/// §9.4's attempt window, in the milliseconds `code_attempts.at` is stamped in.
 const WINDOW_MS: i64 = CODE_ATTEMPT_WINDOW_SECONDS * 1000;
 
-/// The test environment: `E2E=1` (the fake store and fixture auth), the compiled-in catalog
-/// version (SURFACE §11.3) and one trusted proxy hop, whose entry `json_request` writes.
+/// `E2E=1` (the fake store and fixture auth), the compiled-in catalog version (SURFACE §11.3) and one
+/// trusted proxy hop, whose entry `json_request` writes.
 fn test_env() -> IndexMap<String, String> {
     let mut source = IndexMap::new();
     for (name, value) in [
@@ -54,13 +51,11 @@ fn test_env() -> IndexMap<String, String> {
     source
 }
 
-/// One App and its router.
 struct Server {
     app: Arc<App>,
     router: axum::Router,
 }
 
-/// One response, read whole.
 struct Reply {
     status: u16,
     text: String,
@@ -110,9 +105,8 @@ impl Server {
     }
 }
 
-/// §9.4's response padding sleeps on tokio's clock, which `start_paused` jumps forward, so this
-/// suite runs on the production floor and pays nothing for it. R144's fixtures are wiped, so every
-/// row a test reads is one it wrote.
+/// §9.4's response padding sleeps on tokio's clock, which `start_paused` jumps forward, so this suite runs
+/// on the production floor and pays nothing for it. R144's fixtures are wiped.
 async fn code_server() -> Server {
     let env = app::load_server_env(&test_env()).expect("the test environment loads");
     let app = app::build(env).await.expect("the test app builds");
@@ -150,19 +144,17 @@ async fn status_of(server: &Server, id: &str) -> Value {
         .unwrap_or(Value::Null)
 }
 
-/// The server's clock (`app::now_ms`): what it stamps rows with and counts its windows on, not the
-/// wall clock, which tokio's test clock does not move.
+/// The server's clock (`app::now_ms`): what it stamps rows with and counts windows on; tokio's test clock
+/// does not move the wall clock.
 fn now_ms() -> i64 {
     jackioh_server::app::now_ms()
 }
 
-/// The IP hash of `raw`, keyed as the server keys it.
 fn ip_hash(raw: &str) -> String {
     hmac_sha256_hex(&format!("{PEPPER}:ip"), &raw.trim().to_lowercase())
 }
 
-/// The code hash for a code typed in the canonical alphabet: upper case already, so R191's reading
-/// only drops the separators.
+/// The code hash for a code in the canonical alphabet (R191's reading only drops the separators).
 fn code_hash(formatted: &str) -> String {
     hmac_sha256_hex(&format!("{PEPPER}:code"), &formatted.replace('-', ""))
 }
@@ -202,7 +194,6 @@ struct Seeded {
     profile_id: String,
 }
 
-/// An auth user and a profile row for them.
 async fn seed_caller(server: &Server, id: &str, status: &str, email_verified: bool) -> Seeded {
     let user_id = format!("user-{id}");
     let token = deps::add_user(
@@ -259,8 +250,8 @@ async fn redeem(server: &Server, token: &str, code: &str, ip: &str) -> Reply {
     server.send(redeem_request(token, code, ip)).await
 }
 
-/// `count` rejected attempts by other accounts, each from an address of its own, so neither the
-/// per-profile nor the per-IP window of the caller under test moves.
+/// `count` rejected attempts by other accounts, each from its own address, so the caller's per-profile
+/// and per-IP windows do not move.
 async fn neighbours_failed(server: &Server, count: usize) {
     let at = now_ms();
     for i in 0..count {
@@ -295,7 +286,6 @@ mod r145_section_9_4_step_1_pending_account_with_a_verified_email {
 
         assert_eq!(response.status, 409);
         assert_eq!(response.error_code(), "conflict");
-        // Distinct from a code failure: nothing about the code was even looked at.
         assert_ne!(response.error_message(), REDEMPTION_IDENTICAL_ERROR);
         assert_eq!(attempts(&server).await.len(), 0);
         assert_eq!(codes(&server).await[0]["uses"], json!(0));
@@ -324,7 +314,6 @@ mod r145_section_9_4_step_1_pending_account_with_a_verified_email {
 
         assert_eq!(response.status, 403);
         assert_eq!(response.error_code(), "email_unverified");
-        // A good code is not consumed by an account that may not use it yet.
         assert_eq!(codes(&server).await[0]["uses"], json!(0));
         assert_eq!(attempts(&server).await.len(), 0);
     }
@@ -346,7 +335,6 @@ mod r145_section_9_4_step_1_pending_account_with_a_verified_email {
         assert_eq!(codes(&server).await[0]["uses"], json!(0));
         assert_eq!(attempts(&server).await.len(), 0);
 
-        // Agreeing to the terms alone still leaves the age check owed.
         let mut tx = server.app.db.begin(None).await.expect("a transaction opens");
         tx.consent_record_terms("owes", TERMS_VERSION, TermsSource::Signup, now_ms())
             .await
@@ -381,13 +369,11 @@ mod r145_section_9_4_step_1_pending_account_with_a_verified_email {
             &minted.formatted,
             DEFAULT_IP,
         )));
-        // The request runs until it waits for the store: `resolve_caller`'s transaction.
         for _ in 0..8 {
             tokio::task::yield_now().await;
         }
         drop(held);
         {
-            // Granted once `resolve_caller` has committed, and before the redemption begins.
             let mut between = store.lock().await;
             between.tables.profiles.retain(|row| row.id != caller.profile_id);
         }
@@ -399,15 +385,11 @@ mod r145_section_9_4_step_1_pending_account_with_a_verified_email {
         )
         .await;
 
-        // 409: state changed underneath request; authorization succeeded.
         assert_eq!(response.status, 409);
         assert_eq!(response.error_code(), "conflict");
-        // R145: a refusal about the caller's own account never borrows the code's identical error.
         assert_ne!(response.error_message(), REDEMPTION_IDENTICAL_ERROR);
 
-        // Refused at step 1, so step 4 never runs: no attempt row, exactly as for a banned or an
-        // already-active caller above. §9.4 orders steps 1-3 ahead of the log, and a vanished profile
-        // is a step 1 refusal like any other.
+        // Refused at step 1, so step 4 never runs: no attempt row. §9.4 orders steps 1-3 ahead of the log.
         assert_eq!(attempts(&server).await.len(), 0);
         assert_eq!(codes(&server).await[0]["uses"], json!(0));
     }
@@ -455,7 +437,6 @@ mod section_9_4_steps_2_and_3_attempt_limits {
 
         let response = redeem(&server, &caller.token, UNMINTED_CODE, DEFAULT_IP).await;
 
-        // Reached step 5 and failed there, not at step 2.
         assert_eq!(response.status, 400);
         assert_eq!(response.error_code(), "invalid_code");
     }
@@ -466,7 +447,6 @@ mod section_9_4_steps_2_and_3_attempt_limits {
         let caller = pending_caller(&server, "shared-ip").await;
         let at = now_ms();
 
-        // Other accounts behind the same NAT, so step 2's per-profile count stays at zero.
         for i in 0..CODE_ATTEMPTS_PER_IP_PER_HOUR as usize + 1 {
             log_attempt(
                 &server,
@@ -589,12 +569,10 @@ mod section_9_4_step_5_the_lookup {
         let server = code_server().await;
         let caller = pending_caller(&server, "malformed").await;
 
-        // `0`, `O`, `1`, `I` and `l` are exactly what §9.4's alphabet leaves out.
         let response = redeem(&server, &caller.token, "0OI1-llll-0OI1-llll", DEFAULT_IP).await;
 
         assert_eq!(response.status, 400);
         assert_eq!(response.error_message(), REDEMPTION_IDENTICAL_ERROR);
-        // Still logged (it got past steps 2 and 3), under an operator-only reason.
         assert_eq!(attempts(&server).await[0]["reason"], json!("malformed"));
     }
 
@@ -652,7 +630,6 @@ mod section_9_4_step_5_the_lookup {
 
         assert_eq!(response.status, 400);
         assert_eq!(response.error_message(), REDEMPTION_IDENTICAL_ERROR);
-        // The second attempt neither consumed a use nor activated the account.
         assert_eq!(codes(&server).await[0]["uses"], json!(1));
         assert_eq!(status_of(&server, "second").await, json!("pending"));
     }
@@ -671,7 +648,6 @@ mod section_9_4_step_5_the_lookup {
         );
         let response = redeem(&server, &caller.token, &minted.formatted, DEFAULT_IP).await;
 
-        // Step 1 now catches it: the account is already active, which is not a code failure.
         assert_eq!(response.status, 409);
         assert_eq!(codes(&server).await[0]["uses"], json!(1));
     }
@@ -705,7 +681,6 @@ mod section_9_4_step_6_claiming_the_code {
         let caller = pending_caller(&server, "sloppy-typist").await;
         let minted = mint(&server, None, None).await;
 
-        // §9.4 formats codes `XXXX-XXXX-XXXX-XXXX`; R191's reading accepts what a human types.
         let response = redeem(
             &server,
             &caller.token,
@@ -790,15 +765,12 @@ mod r145_the_identical_error_for_every_code_dependent_refusal_section_9_4 {
 // BUILD M6-T1: "timing test shows the three failure responses within 5 ms of each other over 50
 // samples" — §9.4's "identical time", delivered by R107's floor.
 
-/// BUILD M6-T1's acceptance bound, as it writes it.
 const TIMING_SAMPLES: usize = 50;
 const TIMING_SPREAD_MS: u64 = 5;
 
-/// Timing cost model simulating database round trip and row fetch latency (§9.4, M6-T1).
 const STORE_CALL_MS: u64 = 3;
 const ROW_FETCH_MS: u64 = 11;
 
-/// code_server() with counted store calls for paused clock testing.
 struct Timed {
     server: Server,
     calls: Arc<AtomicU64>,
@@ -816,8 +788,8 @@ async fn timing_server() -> Timed {
 }
 
 impl Timed {
-    /// The work charged since the last call: every store call, and the row fetch of a lookup that
-    /// found `code`'s row.
+    /// The work charged since the last call: every store call, and the row fetch of a lookup that found
+    /// `code`'s row.
     async fn work_since_last(&self, looked_up: Option<&str>) -> u64 {
         let calls = self.calls.swap(0, Ordering::SeqCst);
         let found = match looked_up {
@@ -873,7 +845,6 @@ mod r107_the_constant_time_failure_floor_build_m6_t1 {
                 elapsed[*name].push(started_at.elapsed().as_millis() as u64);
                 work[*name].push(timed.work_since_last(Some(code.as_str())).await);
 
-                // All three really are the refusal under test, not some other rejection.
                 assert_eq!(response.status, 400, "{name} sample {sample}");
             }
         }
@@ -883,13 +854,12 @@ mod r107_the_constant_time_failure_floor_build_m6_t1 {
 
         let max = all.iter().copied().max().unwrap_or_default();
         let min = all.iter().copied().min().unwrap_or_default();
-        // BUILD M6-T1: "the three failure responses within 5 ms of each other over 50 samples".
         assert!(max - min <= TIMING_SPREAD_MS, "{min}..{max}");
         // R107: and the floor is a floor — no branch is quicker than the budget it is padded to.
         assert!(min >= REDEMPTION_RESPONSE_FLOOR_MS as u64, "{min}");
 
-        // The assertion above would pass on a code path that happened to be uniform, which would make
-        // it a test of nothing. The work really was lopsided; the padding is what flattened it.
+        // The assertion above would pass on a uniform code path; the work really was lopsided and the
+        // padding flattened it.
         let work_per_kind: Vec<u64> = kinds.iter().map(|(name, _)| work[*name][0]).collect();
         let most = work_per_kind.iter().copied().max().unwrap_or_default();
         let least = work_per_kind.iter().copied().min().unwrap_or_default();
@@ -930,13 +900,11 @@ mod r4131000_one_fingerprint_is_blocked_never_everyone {
         neighbours_failed(&server, SPRAY).await;
         assert_eq!(attempts(&server).await.len(), SPRAY);
 
-        // One more miss is still R145's identical error, not a pause…
         let missed = redeem(&server, &guesser.token, UNMINTED_CODE, "198.51.100.1").await;
         assert_eq!(missed.status, 400);
         assert_eq!(missed.error_message(), REDEMPTION_IDENTICAL_ERROR);
         assert_eq!(redemption_enabled(&server, &holder.token).await, json!(true));
 
-        // …and a good code still activates its holder.
         let redeemed = redeem(&server, &holder.token, &minted.formatted, DEFAULT_IP).await;
         assert_eq!(redeemed.status, 200);
         assert_eq!(status_of(&server, "holder").await, json!("active"));
@@ -964,13 +932,11 @@ mod r4131000_one_fingerprint_is_blocked_never_everyone {
             .await;
         }
 
-        // The flooded address is blocked, a good code included…
         let blocked = redeem(&server, &behind.token, &minted.formatted, DEFAULT_IP).await;
         assert_eq!(blocked.status, 429);
         assert_eq!(blocked.error_code(), "rate_limited");
         assert_eq!(status_of(&server, "behind-the-flood").await, json!("pending"));
 
-        // …another address is not…
         let redeemed = redeem(&server, &elsewhere.token, &other.formatted, "198.51.100.2").await;
         assert_eq!(redeemed.status, 200);
 
@@ -984,7 +950,6 @@ mod r4131000_one_fingerprint_is_blocked_never_everyone {
 
 // R161 — "How many accounts one invite code activates: one, unless its mint says otherwise"
 
-/// R161 default: mint through `mint_invite_code` with no explicit `max_uses`.
 mod r161_how_many_accounts_one_invite_code_activates_section_9_4_section_9_8 {
     use super::*;
 
@@ -996,12 +961,10 @@ mod r161_how_many_accounts_one_invite_code_activates_section_9_4_section_9_8 {
 
         let leaked = mint(&server, None, None).await;
 
-        // PREMISE: the mint really did default, and defaulted to one.
         assert_eq!(DEFAULT_INVITE_CODE_MAX_USES as i64, 1);
         assert_eq!(codes(&server).await[0]["maxUses"], json!(1));
         assert_eq!(codes(&server).await[0]["uses"], json!(0));
 
-        // The one account the code is worth.
         assert_eq!(
             redeem(&server, &first.token, &leaked.formatted, DEFAULT_IP)
                 .await
@@ -1010,16 +973,16 @@ mod r161_how_many_accounts_one_invite_code_activates_section_9_4_section_9_8 {
         );
         assert_eq!(status_of(&server, "first-holder").await, json!("active"));
 
-        // The second caller is refused — through R145's identical error, so the refusal itself says
-        // nothing about *why*. One leaked code is one account, not an open door (§9.8).
+        // Refused through R145's identical error, so it says nothing about *why*. One leaked code is one
+        // account, not an open door (§9.8).
         let refused = redeem(&server, &second.token, &leaked.formatted, DEFAULT_IP).await;
         assert_eq!(refused.status, 400);
         assert_eq!(refused.error_message(), REDEMPTION_IDENTICAL_ERROR);
         assert_eq!(codes(&server).await[0]["uses"], json!(1));
         assert_eq!(status_of(&server, "second-holder").await, json!("pending"));
 
-        // CONTROL: the second caller is not refused for some reason of their own. A code with a use
-        // left activates them on the spot, so what the first redemption consumed was the *code*.
+        // CONTROL: the second caller is not refused for a reason of their own: a code with a use left
+        // activates them, so the first redemption consumed the *code*.
         let another = mint(&server, None, None).await;
         assert_eq!(
             redeem(&server, &second.token, &another.formatted, DEFAULT_IP)
@@ -1051,7 +1014,6 @@ mod r161_how_many_accounts_one_invite_code_activates_section_9_4_section_9_8 {
         }
         assert_eq!(codes(&server).await[0]["uses"], json!(3));
 
-        // "One" is a default, not a law — and the counter still stops where the mint said it would.
         let fourth = redeem(&server, &callers[3].token, &batch.formatted, DEFAULT_IP).await;
         assert_eq!(fourth.status, 400);
         assert_eq!(codes(&server).await[0]["uses"], json!(3));
@@ -1060,8 +1022,7 @@ mod r161_how_many_accounts_one_invite_code_activates_section_9_4_section_9_8 {
 
     #[test]
     fn r161_agrees_with_the_schema_so_minting_through_the_api_and_inserting_by_hand_match() {
-        // The other half of "one unless the mint says otherwise": a row written straight into
-        // `invite_codes` gets the same default the API applies.
+        // A row written straight into `invite_codes` gets the same default the API applies.
         let migration = include_str!("../../migrations/0001_profiles_and_invites.sql");
         let wanted = format!("int not null default {DEFAULT_INVITE_CODE_MAX_USES}");
         let found = migration.match_indices("max_uses").any(|(at, name)| {
@@ -1083,7 +1044,6 @@ mod r161_how_many_accounts_one_invite_code_activates_section_9_4_section_9_8 {
 mod r2124000_idempotency_key {
     use super::*;
 
-    /// `redeem_request` with an `Idempotency-Key`, as `apps/web/src/net/api.ts` sends it.
     fn keyed(token: &str, code: &str, key: &str) -> Request<Body> {
         let mut request = redeem_request(token, code, DEFAULT_IP);
         request.headers_mut().insert(
@@ -1110,7 +1070,6 @@ mod r2124000_idempotency_key {
         let again = server.send(keyed(&caller.token, &minted.formatted, KEY)).await;
         assert_eq!(again.status, 200, "{}", again.text);
         assert_eq!(again.text, first.text);
-        // The replay is padded as every redemption answer is (R107).
         assert!(started_at.elapsed().as_millis() >= REDEMPTION_RESPONSE_FLOOR_MS as u128);
 
         assert_eq!(codes(&server).await[0]["uses"], json!(1));
@@ -1230,7 +1189,6 @@ mod section_9_4_the_gate_around_everything_else {
         assert_eq!(gated.status, 403);
         assert_eq!(gated.error_code(), "account_pending");
 
-        // The code screen itself stays reachable (§9.4).
         let allowed = server
             .send(json_request(
                 "GET",
@@ -1272,7 +1230,6 @@ mod moderate_levers {
                 .expect("the unban lands"),
             format!("unbanned {}", caller.profile_id)
         );
-        // Active again: redemption is now the already-active conflict, proving the status is back.
         let again = redeem(&server, &caller.token, &minted.formatted, DEFAULT_IP).await;
         assert_eq!(again.status, 409);
         assert_eq!(again.error_code(), "conflict");
@@ -1284,12 +1241,10 @@ mod moderate_levers {
         let exhausted = mint(&server, None, None).await;
         let revoked = mint(&server, None, None).await;
 
-        // Exhaust one code by redeeming it.
         let first = pending_caller(&server, "lever-first").await;
         let ok = redeem(&server, &first.token, &exhausted.formatted, DEFAULT_IP).await;
         assert_eq!(ok.status, 200);
 
-        // Revoke the other through the operator's lever.
         revoke_code(&server.app.db, &server.app.env.code_pepper, &revoked.formatted)
             .await
             .expect("the revoke lands");

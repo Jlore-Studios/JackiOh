@@ -93,7 +93,10 @@ mod r1845002_the_ai_answers_a_trade_offer {
             settle(&mut sink, SettleOptions::default());
         }
         s.state_mut().rng_cursor = rng.cursor();
-        s.end_turn();
+        // In play the give, p1's off turn, is drawn at random (R5710000); held here, as the backstop meets it.
+        holding_off_turn(|| {
+            s.end_turn();
+        });
 
         for (seat, seed) in [(AI, "hidden-nerfs-give"), (HUMAN, "hidden-nerfs-take")] {
             let pending = s.state().pending.clone().expect("a trade prompt is open");

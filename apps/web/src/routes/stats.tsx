@@ -49,6 +49,7 @@ import { currentCatalog } from "../game/currentCatalog.ts";
 import { useFaceModel } from "../game/faces.ts";
 import { modeText } from "../game/modeText.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { foldForSearch } from "../i18n/searchFold.ts";
 import { Icon } from "../icons/Icon.tsx";
 import {
   ApiRequestError,
@@ -113,8 +114,10 @@ import { TableScroll } from "../stats/TableScroll.tsx";
 import { statsTestid } from "../stats/testids.ts";
 import { TierChip, adjustedText, decisivenessText, tierRank } from "../stats/TierChip.tsx";
 import { cardTierFit } from "../stats/tierFit.ts";
+import { COST_X, TRAITS, TRAIT_LABELS, costBadge, matchesTraits, traitsOf } from "../stats/traits.ts";
 import { useVersionSnapshots } from "../stats/versionDefs.ts";
 import { VersionDrillDown, type VersionRead } from "../stats/VersionDrillDown.tsx";
+import type { CardTrait } from "../wire/generated/CardTrait.ts";
 import type { StatsFace } from "../wire/generated/StatsFace.ts";
 import { CardTextButton, CardTextFaces, cardTextTestid, useCardText, type CardText } from "./cardText.tsx";
 import { BackLink, followInApp } from "./nav.tsx";
@@ -141,11 +144,11 @@ function shownName(id: string, name: string): string {
 
 /** Whether a card answers the search box: the server's name, the name as the reader reads it, or the id holds the text. */
 function matchesSearch(card: { id: string; name: string }, search: string): boolean {
-  const q = search.trim().toLowerCase();
+  const q = foldForSearch(search).trim();
   return (
-    card.name.toLowerCase().includes(q) ||
-    shownName(card.id, card.name).toLowerCase().includes(q) ||
-    card.id.toLowerCase().includes(q)
+    foldForSearch(card.name).includes(q) ||
+    foldForSearch(shownName(card.id, card.name)).includes(q) ||
+    foldForSearch(card.id).includes(q)
   );
 }
 
@@ -361,7 +364,7 @@ function cardStatsOptionsOf(
     patch: patch ? patch : undefined,
     set: set ? set : undefined,
     rarity: rarity ? rarity : undefined,
-    cost: cost ? Number(cost) : undefined,
+    cost: cost === COST_X ? COST_X : cost ? Number(cost) : undefined,
     mode: mode ? mode : undefined,
     face: askedFace(face),
   };
@@ -888,6 +891,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const [rarityFilter, setRarityFilter] = useState<string>(initialParams.get("rarity") ?? "");
   const [costFilter, setCostFilter] = useState<string>(initialParams.get("cost") ?? "");
   const [keywordFilter, setKeywordFilter] = useState<string>(initialParams.get("keyword") ?? "");
+  const [traitFilter, setTraitFilter] = useState<readonly CardTrait[]>(() => traitsOf(initialParams));
   const [view, setView] = useState<ViewKey>(initialParams.get("view") === "grid" ? "grid" : "table");
   const [cardDrillDownId, setCardDrillDownId] = useState<string | null>(initialParams.get("card"));
   // R4680001: with a card, the play version its drill-down opens on, by the version it began at.
@@ -991,6 +995,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     if (rarityFilter) params.set("rarity", rarityFilter);
     if (costFilter) params.set("cost", costFilter);
     if (keywordFilter) params.set("keyword", keywordFilter);
+    if (traitFilter.length > 0) params.set("traits", traitFilter.join(","));
     if (view !== "table") params.set("view", view);
     if (cardDrillDownId) params.set("card", cardDrillDownId);
     if (cardDrillDownId && drillDownVersion) params.set("version", drillDownVersion);
@@ -1015,6 +1020,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     rarityFilter,
     costFilter,
     keywordFilter,
+    traitFilter,
     view,
     cardDrillDownId,
     drillDownVersion,
@@ -1408,8 +1414,9 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     if (keywordFilter) {
       list = list.filter((c) => keywordKinds(c.id).includes(keywordFilter as KeywordKind));
     }
-    return list;
-  }, [cardStatsData, search, keywordFilter]);
+    // R5694002: the traits that are on, any one of them, ANDed with the filters above.
+    return list.filter((c) => matchesTraits(c, traitFilter));
+  }, [cardStatsData, search, keywordFilter, traitFilter]);
 
   const sortCards = useCallback(
     (cards: readonly (typeof unsortedCards)[number][], cardsCol: Exclude<SortColumn, "date" | "iteration">, sortDir: SortDirection) => {
@@ -1487,7 +1494,9 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   // R3324002: the tokens among them in a section of their own, and every other in its own, so no card is in both.
   const createdCards = (cardStatsData?.created ?? []).filter(
     (card) =>
-      matchesSearch(card, search) && (!keywordFilter || keywordKinds(card.id).includes(keywordFilter as KeywordKind)),
+      matchesSearch(card, search) &&
+      (!keywordFilter || keywordKinds(card.id).includes(keywordFilter as KeywordKind)) &&
+      matchesTraits(card, traitFilter),
   );
   const tokenCards = createdCards.filter((card) => catalog()[card.id]?.token === true);
   const otherCreatedCards = createdCards.filter((card) => catalog()[card.id]?.token !== true);
@@ -1672,6 +1681,8 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
           <option value="4">4</option>
           <option value="5">5</option>
           <option value="6">6+</option>
+          {/* R5694000: the X-cost cards, which 0 no longer lists */}
+          <option value={COST_X}>X</option>
         </select>
 
         <select
@@ -1701,6 +1712,33 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
             </option>
           ))}
         </select>
+      </div>
+
+      {/* R5694002: the Traits filter, each trait on or off on its own (the Columns row's buttons); a card matches any that is on */}
+      <div className="stats-view-toggle" role="group" aria-labelledby="stats-traits-label" data-testid={statsTestid.traitsRow}>
+        <span className="stats-sort-label" id="stats-traits-label">
+          {t("Traits")}
+        </span>
+        <div className="segmented">
+          {TRAITS.map((trait) => {
+            const on = traitFilter.includes(trait);
+            return (
+              <button
+                key={trait}
+                type="button"
+                className={`segmented__item stats-view-btn ${on ? "segmented__item--selected" : ""}`}
+                data-testid={statsTestid.traitToggle}
+                data-trait={trait}
+                aria-pressed={on}
+                onClick={() =>
+                  setTraitFilter((was) => TRAITS.filter((known) => (known === trait ? !was.includes(known) : was.includes(known))))
+                }
+              >
+                {t(TRAIT_LABELS[trait])}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </>
   );
@@ -2225,7 +2263,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                           {visibleCols.thumbnail && (
                             <td className="stats-td stats-td--thumb">
                               <span className="stats-card-thumb-badge" data-rarity={card.rarity}>
-                                {card.cost}
+                                {costBadge(card)}
                               </span>
                             </td>
                           )}

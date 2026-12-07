@@ -35,4 +35,4 @@ fromSpell?: true, } | { "kind": "cardsHaveKeyword", keyword: Keyword,
 /**
  * Set when a Spell made it, so it skips a card Immune to Spells (R4508000).
  */
-fromSpell?: true, } | { "kind": "fatigueImmune" });
+fromSpell?: true, } | { "kind": "fatigueImmune" } | { "kind": "gigaUnitsAndFieldSpells" });
