@@ -1,10 +1,9 @@
-//! The hidden rating (SPEC §9.12, R603): Glicko-2, as Mark Glickman's "Example of the Glicko-2
-//! system" (2013) writes it, step for step. Every number is `src/config.rs`'s.
+//! The hidden rating (SPEC §9.12, R603): Glicko-2, as Mark Glickman's "Example of the Glicko-2 system"
+//! (2013) writes it, step for step. Every number is `src/config.rs`'s.
 //!
-//! One rated game is one rating period: each side is updated against the other's rating from before
-//! the game. A draw scores 0.5 for both, a concede and a disconnect are losses (§2.5's endings decide
-//! who won; this file only reads the score), and a fled game scores 1 for the fleer and 0.5 for the
-//! other side (R1843004, `rate_game_scored`).
+//! One rated game is one rating period: each side is updated against the other's rating from before the
+//! game. A draw scores 0.5 for both, a concede and a disconnect are losses (§2.5's endings decide who won),
+//! and a fled game scores 1 for the fleer and 0.5 for the other side (R1843004, `rate_game_scored`).
 
 use serde::{Deserialize, Serialize};
 
@@ -13,7 +12,6 @@ use crate::config::{
     RATING_DEVIATION_START, RATING_START, RATING_VOLATILITY_START,
 };
 
-/// One side's hidden rating: Glicko-2's r, RD and σ, on the displayed scale.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -27,10 +25,8 @@ pub struct Glicko {
     pub volatility: f64,
 }
 
-/// A game's score for the side it is read from: a win (1), a draw (0.5) or a loss (0).
 pub type Score = f64;
 
-/// One game of a rating period: the opponent's rating before it, and the score against them.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct RatedOpponent {
@@ -38,15 +34,14 @@ pub struct RatedOpponent {
     pub score: Score,
 }
 
-/// The rating a profile starts with (R603).
 pub const START_GLICKO: Glicko = Glicko {
     rating: RATING_START,
     deviation: RATING_DEVIATION_START,
     volatility: RATING_VOLATILITY_START,
 };
 
-/// R1560000: a ladder bot's deviation widened by `BOT_PROMOTION_DEVIATION_BOOST` in quadrature
-/// for each promotion, capped at a new player's.
+/// R1560000: a ladder bot's deviation widened by `BOT_PROMOTION_DEVIATION_BOOST` in quadrature per
+/// promotion, capped at a new player's.
 pub fn widen_for_promotions(glicko: &Glicko, promotions: i64) -> Glicko {
     if promotions <= 0 {
         return *glicko;
@@ -60,18 +55,17 @@ pub fn widen_for_promotions(glicko: &Glicko, promotions: i64) -> Glicko {
     }
 }
 
-/// Step 3's g(φ): how much an opponent's own uncertainty discounts a game against them.
+/// Step 3's g(φ): the discount an opponent's uncertainty puts on a game against them.
 fn g(phi: f64) -> f64 {
     1.0 / (1.0 + (3.0 * phi * phi) / (std::f64::consts::PI * std::f64::consts::PI)).sqrt()
 }
 
-/// Step 3's E(μ, μj, φj): the expected score against an opponent.
 fn expected(mu: f64, mu_j: f64, phi_j: f64) -> f64 {
     1.0 / (1.0 + (-g(phi_j) * (mu - mu_j)).exp())
 }
 
-/// Step 5: the new volatility, by the Illinois algorithm exactly as Glickman's §5 sets it out,
-/// including the bracket's starting points.
+/// Step 5: the new volatility, by the Illinois algorithm as Glickman's §5 sets it out, bracket start
+/// included.
 fn next_volatility(sigma: f64, phi: f64, v: f64, delta: f64, tau: f64) -> f64 {
     let a = (sigma * sigma).ln();
     let phi2 = phi * phi;
@@ -86,7 +80,7 @@ fn next_volatility(sigma: f64, phi: f64, v: f64, delta: f64, tau: f64) -> f64 {
     if delta * delta > phi2 + v {
         big_b = (delta * delta - phi2 - v).ln();
     } else {
-        // The bracket's other end below a: the first a - kτ at which f is not negative.
+        // The bracket's other end: the first a - kτ at which f is not negative.
         let below = |k: u32| a - f64::from(k) * tau;
         let mut k: u32 = 1;
         while f(below(k)) < 0.0 && k < GLICKO_MAX_ITERATIONS {
@@ -114,7 +108,6 @@ fn next_volatility(sigma: f64, phi: f64, v: f64, delta: f64, tau: f64) -> f64 {
     (big_a / 2.0).exp()
 }
 
-/// Glickman's steps 2–8 for one player over one rating period.
 pub fn glicko2_period(player: &Glicko, games: &[RatedOpponent], tau: f64) -> Glicko {
     let mu = (player.rating - RATING_START) / GLICKO_SCALE;
     let phi = player.deviation / GLICKO_SCALE;
@@ -153,17 +146,15 @@ pub fn glicko2_period(player: &Glicko, games: &[RatedOpponent], tau: f64) -> Gli
     }
 }
 
-/// `rate_game_scored`'s answer: both sides' ratings after the game.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 pub struct RatedGame {
     pub a: Glicko,
     pub b: Glicko,
 }
 
-/// R603: one rated game between `a` and `b`, each side rated against the other's rating from before
-/// the game with its own score (`score_b` is `1 - score_a` in a game played out); Glicko-2's period
-/// reads one side at a time. R1843004: the two scores need not add up to 1: a fled game is a win (1)
-/// for the fleer and a draw (0.5) for the other side.
+/// R603: one rated game between `a` and `b`, each rated against the other's rating from before the game with
+/// its own score (`score_b` is `1 - score_a` in a game played out). R1843004: the scores need not add up to
+/// 1: a fled game is 1 for the fleer and 0.5 for the other.
 pub fn rate_game_scored(a: &Glicko, b: &Glicko, score_a: Score, score_b: Score) -> RatedGame {
     RatedGame {
         a: glicko2_period(

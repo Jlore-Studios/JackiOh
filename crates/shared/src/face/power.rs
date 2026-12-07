@@ -1,16 +1,13 @@
-//! What a face in play prints where the card in play and the card as printed part ways (SPEC §10.10).
-//! The collection prints the catalog definition, both faces in full; a game prints the card as the view
-//! says it stands (R243), and three cards differ there:
-//! - #98 Heroic Power prints only the power it rolled as it arrived (R43, R151, R752), read off the
-//!   view's `power` (a hand card's `CardView.power`, a backrow card's `HeroPowerView`), name and X.
-//! - A Call to Chaos card (Core #95, Classic+ #73, Meditative #95) reads "???" in play: what it does is
-//!   rolled when it resolves (§8 #95); the collection prints the real text for deckbuilding. The Classic+
-//!   and Meditative Radiant faces read "!!!" for their three effects (docs/classic-sets.md B7 #73).
-//! - A unit a Vanilla took the text of (§6.3, R115) prints that its text is gone: the definition still
-//!   names the keywords and scripts it lost, and the view says so (`UnitView.vanilla`, R243).
+//! What a face in play prints where the card in play and the card as printed part ways (SPEC §10.10). A game
+//! prints the card as the view says it stands (R243); three cards differ from the collection:
+//! - #98 Heroic Power prints only the power it rolled as it arrived (R43, R151, R752), read off the view's
+//!   `power` (`CardView.power`, `HeroPowerView`), name and X.
+//! - A Call to Chaos card (Core #95, Classic+ #73, Meditative #95) reads "???" in play (§8 #95); the
+//!   Classic+ and Meditative Radiant faces read "!!!" (docs/classic-sets.md B7 #73).
+//! - A unit a Vanilla took the text of (§6.3, R115) prints that its text is gone (`UnitView.vanilla`, R243).
 //!
-//! Presentation only (CLAUDE.md rule 7). The powers' words (`data/power-words.json`) are written from
-//! §8 #98's clauses and keyed by the power's name in the view; a test holds them to the engine's own table.
+//! Presentation only (CLAUDE.md rule 7). The powers' words (`data/power-words.json`) are written from §8
+//! #98's clauses, keyed by the power's name in the view; a test holds them to the engine's own table.
 
 use jackioh_engine::wire::{CardDef, Tag};
 
@@ -20,17 +17,15 @@ use super::words::{Words, fill};
 
 pub const HEROIC_POWER_ID: &str = "core-098";
 
-/// §5: the tag whose cards read [`CONCEALED_TEXT`] in play (#95 Call to Chaos).
+/// §5, R436: the tag whose cards read [`CONCEALED_TEXT`] in play.
 pub const CONCEALED_TAG: Tag = Tag::CallToChaos;
 
 pub const CONCEALED_TEXT: &str = "???";
 
 pub const CONCEALED_TEXT_LOUD: &str = "!!!";
 
-/// The Radiant faces of these read [`CONCEALED_TEXT_LOUD`].
 const LOUD_ON_RADIANT: [&str; 2] = ["classicplus-073", "meditative-095"];
 
-/// What a card that is concealed in play reads (R436 keeps the real text in the collection).
 pub fn concealed_text(def_id: &str, radiant: bool) -> &'static str {
     if radiant && LOUD_ON_RADIANT.contains(&def_id) {
         CONCEALED_TEXT_LOUD
@@ -39,10 +34,8 @@ pub fn concealed_text(def_id: &str, radiant: bool) -> &'static str {
     }
 }
 
-/// What a Vanilla unit's rules box reads (§6.3 Vanilla: "remove a unit's text").
 pub const VANILLA_TEXT: &str = "Vanilla: its text is gone";
 
-/// A card with the Call to Chaos tag keeps its text a mystery in play.
 pub fn concealed_in_play(tags: &[Tag]) -> bool {
     tags.contains(&CONCEALED_TAG)
 }
@@ -51,10 +44,9 @@ fn power_of(power: &RolledPower) -> Option<&'static PowerRow> {
     POWERS.iter().find(|row| row.name == power.name)
 }
 
-/// A Heroic Power's text in play (R752, R366's layout): its keyword line, the rolled power's name, then on
-/// its own line its Activate, X and words, `{…}` numbers filled from `values`. `None` for a name this table
-/// does not know, which leaves the printed text in place. `translate` (R711000): name and words in the
-/// reader's language; the English is what the glossary's terms are found in, so it is never translated.
+/// A Heroic Power's text in play (R752, R366's layout): keyword line, the rolled power's name, then its
+/// Activate, X and words, `{…}` numbers filled from `values`. `None` for an unknown name. `translate`
+/// (R711000): name and words in the reader's language, never the English the glossary terms are found in.
 pub fn power_text(
     power: &RolledPower,
     radiant: bool,
@@ -85,7 +77,6 @@ pub fn power_text(
     })
 }
 
-/// A definition's declared numbers as printed on a face (B3.4 rule 5), by key.
 pub fn printed_values(def: &CardDef, radiant: bool) -> indexmap::IndexMap<String, i32> {
     def.params
         .iter()
@@ -202,7 +193,6 @@ mod tests {
         assert_eq!(concealed_text("meditative-095", true), "!!!");
     }
 
-    /// B3.4 rule 5: a definition's declared numbers as each face prints them, by key.
     #[test]
     fn a_definitions_numbers_are_each_faces_printed_ones() {
         jackioh_cards::register_all();

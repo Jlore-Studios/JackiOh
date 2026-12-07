@@ -1,7 +1,6 @@
-//! The game log's lines (`src/log/`, #3108): the events a view gives as readable sentences, as the web's
-//! `Log.test.tsx` held them before the lines moved here, in both locales, through the one function behind the
-//! `log` body (`apply`), as a host calls it: JSON in, JSON out. A line reads as it always has; these tests
-//! are what says so, and that a line about a card the viewer may not read never names it (CLAUDE.md rule 7).
+//! The game log's lines (`src/log/`, #3108): events as readable sentences in both locales, through `apply`
+//! as a host calls it: JSON in, JSON out. A line about a card the viewer may not read never names it
+//! (CLAUDE.md rule 7).
 
 use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::wire::PlayerView;
@@ -68,7 +67,6 @@ fn unit(owner: &str, instance_id: &str, def_id: &str, over: Value) -> Value {
     unit
 }
 
-/// A view from p1's seat with the given sides and events.
 fn view(you: Value, opponent: Value, events: Value) -> PlayerView {
     ready();
     serde_json::from_value(json!({
@@ -87,7 +85,6 @@ fn bare(events: Value) -> PlayerView {
     )
 }
 
-/// Your Panther `u1` and the opponent's Vanilla `e1`.
 fn board(events: Value) -> PlayerView {
     view(
         side(
@@ -112,7 +109,6 @@ fn call(view: &PlayerView, locale: Locale) -> Vec<Option<LogLine>> {
     }
 }
 
-/// The sentences of the view's events that have a line.
 fn said(view: &PlayerView, locale: Locale) -> Vec<String> {
     call(view, locale)
         .into_iter()
@@ -255,7 +251,6 @@ fn a_card_set_face_down_reads_as_a_trap_with_the_cost_its_back_shows_while_it_st
         english(&with_cost),
         ["The opponent's backrow lane 3: a face-down trap was set, (2) Cost"]
     );
-    // Gone from the zone (it fired), or a back with no cost: the line claims none.
     let gone = english(&bare(json!([set])));
     assert_eq!(gone, ["The opponent's backrow lane 3: a face-down trap was set"]);
     assert!(!gone.join("\n").contains("hidden"));
@@ -277,7 +272,6 @@ fn a_prompt_names_what_it_asks_for_and_a_number_a_cards_text_changed_names_its_k
     assert!(text.contains("now costs (1)"));
     assert!(text.contains("must choose a deal at the night market"));
     assert!(text.contains("Opponent must choose a card to craft"));
-    // The other seat's prompt says whose it is, not what it asks for, since its event names no kind.
     assert!(english(&view).contains(&"Opponent must choose".to_string()));
     assert!(!text.contains("(pick)") && !text.contains("drawLimit") && !text.contains("(market)"));
 }
@@ -294,10 +288,8 @@ fn a_unit_that_has_left_the_board_is_named_from_the_windows_own_public_events_an
     let lines = english(&view);
     assert_eq!(lines[1], format!("{name} attacked your hero"));
     assert_eq!(lines[2], format!("{name} took 12 damage in combat"));
-    // Nothing public ever named c99 or c98: they read as units, not as ids.
     assert_eq!(lines[3], "A unit attacked a unit");
     assert!(!lines.join("\n").contains("c46") && !lines.join("\n").contains("c99"));
-    // The line about a card says which, and a line that names none opens none.
     assert_eq!(
         cards(&view),
         [
@@ -329,7 +321,6 @@ fn mana_and_summons_are_in_words_a_modifier_prints_its_label_and_finished_resolv
     assert_eq!(lines[1], format!("{} entered your lane 1", name_of("core-015")));
     assert_eq!(lines[2], "You gained \"Next Spell gains Echo +1\"");
     assert_eq!(lines[3], "Opponent lost an effect");
-    // The log keeps the event's place: a bookkeeping event has no line, the others are in order.
     let all = call(&view, Locale::En);
     assert_eq!(all.len(), 5);
     assert!(all[2].is_none());
@@ -456,7 +447,6 @@ fn a_line_that_names_no_card_opens_none_the_sentinel_a_hero_a_draw_a_mana_change
         { "type": "cardPlayed", "player": "p2", "instanceId": "hidden", "defId": "hidden", "costPaid": 1 },
         { "type": "summoned", "player": "p2", "instanceId": "hidden", "defId": "hidden", "row": "backrow", "lane": 3 },
         { "type": "damage", "sourceId": null, "targetId": "hero-p1", "amount": 3, "combat": false },
-        // Even the viewer's own draw, whose card it may read: the log never names a draw.
         { "type": "drawn", "player": "p1", "instanceId": "c1", "defId": "core-011" },
         { "type": "manaChanged", "player": "p1", "current": 2, "max": 2 },
         { "type": "trapFired", "instanceId": "hidden", "defId": "hidden", "controller": "p2", "row": "backrow", "lane": 2 },
@@ -522,7 +512,6 @@ fn a_card_the_view_shows_in_chinese_is_named_in_chinese_whichever_field_the_even
             { "type": "buffed", "instanceId": "u5", "attack": 2, "health": 2 },
             { "type": "upgraded", "instanceId": "u5", "defId": "meditative-023", "change": { "kind": "stats", "attack": 1, "health": 1 } },
             { "type": "destroyed", "instanceId": "u5", "defId": "meditative-023", "owner": "p1", "controller": "p1", "attack": 3, "maxHealth": 5, "killerId": null },
-            // A translation gets no line of its own: the card's face says it.
             { "type": "translated", "instanceId": "u5" },
         ]),
     );
@@ -663,8 +652,7 @@ fn turn_lines_name_the_seat_and_an_extra_turn_says_so() {
 
 // ---- R3045000: a fused Dormant Starship is named for its hull
 
-/// A fused definition shaped as the engine's Fuse builds one (R77, R102, R179): the first ingredient's card with
-/// the names joined and the ingredients listed; an ingredient that is itself a fusion goes in parentheses in the id.
+/// A fused definition shaped as the engine's Fuse builds one (R77, R102, R179).
 fn fused_def(ingredients: &[Value], n: u32) -> Value {
     let spelled: Vec<String> = ingredients
         .iter()
@@ -700,7 +688,7 @@ fn catalog_def(def_id: &str) -> Value {
     serde_json::to_value(registered_catalog().get(def_id).expect("a catalog card")).expect("JSON")
 }
 
-/// A view that carries the definitions its cards name (R243).
+/// A view carrying the definitions its cards name (R243).
 fn with_defs(defs: &[&Value], events: Value) -> PlayerView {
     ready();
     let defs: serde_json::Map<String, Value> = defs
@@ -726,12 +714,10 @@ fn r3045000_the_fused_line_names_the_dormant_starship_not_the_pieces_the_engine_
     let once = fused_def(&[catalog_def(HULL), catalog_def("stinkyscape-062")], 1);
     let twice = fused_def(&[once.clone(), catalog_def("stinkyscape-050")], 2);
     assert_eq!(once["name"], "Dormant Starship + Miner mk1");
-    // The view carries the outer fusion alone; the inner one is read from the id it spells (R179).
     let view = with_defs(&[&twice], json!([fused_event(&once), fused_event(&twice)]));
     let view_once = with_defs(&[&once], json!([fused_event(&once)]));
     assert_eq!(english(&view_once), ["2 cards fused into Dormant Starship"]);
     assert_eq!(english(&view)[1], "2 cards fused into Dormant Starship");
-    // The card that line opens is the fusion itself, whose face is the Starship's too.
     let lines: Vec<LogLine> = call(&view, Locale::En).into_iter().flatten().collect();
     assert_eq!(
         lines[1].card.as_ref().map(|card| card.def_id.clone()),
@@ -882,7 +868,6 @@ fn a_face_down_set_a_play_with_no_targets_and_targets_the_view_hid_log_as_they_d
             json!({ "instanceId": "hidden", "defId": "hidden", "cardType": "Trap", "costPaid": 2, "row": "backrow", "lane": 3, "faceDown": true })
         ),
         play(json!({ "instanceId": "hidden", "defId": "hidden", "costPaid": 2 })),
-        // The same id on both on purpose: `faceDown` alone has to stop the pairing.
         announce(
             json!(["e1"]),
             json!({ "player": "p1", "instanceId": "t1", "defId": "core-041", "cardType": "Trap", "row": "backrow", "lane": 1, "faceDown": true })
@@ -947,8 +932,8 @@ fn a_hit_names_its_source_off_combat_only_and_only_where_the_view_names_it() {
     );
 }
 
-/// R5045000: a pool's soak opens with the card whose pool took it, then the amount, the target and,
-/// off combat, the source where the view names it, in both languages.
+/// R5045000: a pool's soak opens with the card whose pool took it, then the amount, target and source, in
+/// both languages.
 #[test]
 fn r5045000_a_pools_soak_names_the_pool_card_the_target_and_the_source() {
     let panther = name_of("core-032");
@@ -1055,7 +1040,6 @@ fn r3925000_a_capped_loop_names_its_side() {
     );
 }
 
-/// The ids of the keywords each line names, in order.
 fn keywords(view: &PlayerView, locale: Locale) -> Vec<Vec<String>> {
     call(view, locale)
         .into_iter()
@@ -1258,7 +1242,6 @@ fn each_play_pairs_with_its_own_announce_by_the_event_itself() {
             format!("Opponent played {spell} for 1, aiming at your hero"),
         ]
     );
-    // A play whose announce is out of reach reads as before.
     assert_eq!(
         english(&board(json!([play(json!({})), hit(json!({}))]))),
         [
@@ -1293,7 +1276,6 @@ fn a_keyword_granted_or_lost_is_a_glossary_term_in_the_line() {
             }]
         ))
     );
-    // The spans say the same words as the line.
     for line in &lines {
         let flat: String = line
             .text
@@ -1313,7 +1295,6 @@ fn a_keyword_granted_or_lost_is_a_glossary_term_in_the_line() {
             .collect();
         assert_eq!(flat, line.text.full);
     }
-    // A reader of Chinese reads the term, and its entry, in Chinese.
     let zh: Vec<LogLine> = call(&view, Locale::ZhCn).into_iter().flatten().collect();
     assert!(zh[0].text.full.ends_with("获得了圣盾"), "{}", zh[0].text.full);
 }
@@ -1442,8 +1423,7 @@ fn glitch_marks_and_the_rest_of_the_late_sets_read_as_one_sentence_each() {
     );
 }
 
-/// R4821002: a ceased card may come from a deck with room (R4821000), so neither locale calls the deck
-/// full for it.
+/// R4821002: a ceased card may come from a deck with room (R4821000), so neither locale calls the deck full.
 #[test]
 fn r4821002_a_ceased_card_is_logged_as_ceased_never_as_a_full_deck() {
     let view = bare(json!([
@@ -1484,8 +1464,7 @@ fn r437_each_mark_is_named_as_its_badge_says() {
     assert_eq!(english(&bare(Value::Array(events))), want);
 }
 
-/// R404: a quest's line says the quest's words while the card's view lists that quest open, and only the
-/// progress for a quest it does not list.
+/// R404: a quest's line says the quest's words while the view lists it open, else only the progress.
 #[test]
 fn r404_a_quests_line_says_its_words_while_the_card_lists_it_open() {
     let quest = json!({
@@ -1513,10 +1492,10 @@ fn r404_a_quests_line_says_its_words_while_the_card_lists_it_open() {
     );
 }
 
-/// R177, R97, R370: a cost redacted to a negative sentinel says only that it changed, and a cost of 0 or more
-/// is said; a card set in the backrow is a face-down trap only when the viewer may not read it, and a hidden
-/// card summoned among the units enters as a hidden card; a card that became another is a hidden card only
-/// where both sides are hidden; a countered card is stolen only when it went to its counterer's hand.
+/// R177, R97, R370: a cost redacted to a negative sentinel says only that it changed; a card set in the
+/// backrow is a face-down trap only when the viewer may not read it; a hidden card summoned among the units
+/// enters as a hidden card; a card that became another is hidden only where both sides are hidden; a
+/// countered card is stolen only when it went to its counterer's hand.
 #[test]
 fn r177_r97_costs_summons_transforms_and_counters_say_what_the_viewer_may_read() {
     let view = board(json!([
@@ -1551,9 +1530,8 @@ fn r177_r97_costs_summons_transforms_and_counters_say_what_the_viewer_may_read()
     );
 }
 
-/// R97: a card in a pile is named by its own instance, in Chinese when the view shows it so, and one that left
-/// the board fused or transformed is named by what it became; an instance whose definition the window hid is
-/// never named by the sentinel.
+/// R97: a card in a pile is named by its own instance, in Chinese when the view shows it so; one that left
+/// the board fused or transformed by what it became; one whose definition was hidden, never by the sentinel.
 #[test]
 fn r97_a_piles_card_and_one_that_became_another_are_named_by_their_instance() {
     let view = view(
@@ -1671,7 +1649,6 @@ fn is_ident(c: char) -> bool {
     c.is_alphanumeric() || c == '_'
 }
 
-/// Whether `before` ends in a call of `call` (`s(`, `say(`) that is not the tail of a longer name.
 fn ends_in_call(before: &str, call: &str) -> bool {
     before
         .trim_end()
@@ -1679,9 +1656,8 @@ fn ends_in_call(before: &str, call: &str) -> bool {
         .is_some_and(|rest| !rest.ends_with(is_ident))
 }
 
-/// The English sentences the log writes: each literal that is the first argument of `s(` or `say(`, an arm's
-/// value (`=> "…"`) or a line of its own in the log's sources, which the dictionary must hold for a reader of
-/// Chinese (the web's `i18n.test.ts` held its `t()` calls to `zh-CN.json` the same way).
+/// The English sentences the log writes: each literal first argument of `s(` or `say(`, an arm's value
+/// (`=> "…"`) or a line of its own in the log's sources, which the dictionary must hold for Chinese.
 fn sentences() -> Vec<String> {
     let mut out = Vec::new();
     for source in [
@@ -1695,7 +1671,6 @@ fn sentences() -> Vec<String> {
             .map(str::trim)
             .filter(|line| !line.starts_with("//"))
         {
-            // A parameter's name that rustfmt put on a line of its own is no sentence.
             let named_param = ends_in_call(previous, "p(");
             previous = line;
             let mut rest = line;
@@ -1730,7 +1705,6 @@ fn sentences() -> Vec<String> {
     out
 }
 
-/// The sentences the sources build or pass by name, so the scan cannot see them.
 const BUILT: &[&str] = &[
     "Both players swapped health",
     "Both players swapped board",
@@ -1741,8 +1715,7 @@ const BUILT: &[&str] = &[
     "DEF",
 ];
 
-/// The sentences that have no entry on purpose: the web's dictionary has none for them either, so they read
-/// as written in every language.
+/// The sentences with no entry on purpose: the web's dictionary has none either, so they read as written.
 const READ_AS_WRITTEN: &[&str] = &["X", "Duo", "Mark", "Unknown effect"];
 
 #[test]
@@ -1750,7 +1723,6 @@ fn every_sentence_the_log_writes_has_a_chinese_entry() {
     let mut found = sentences();
     assert!(found.len() > 150, "the scan found only {} sentences", found.len());
     found.extend(BUILT.iter().map(|sentence| sentence.to_string()));
-    // The words a Call to Chaos effect is shown by.
     for (_, names) in jackioh_shared::face::data::CHAOS_NAMES {
         found.extend(names.iter().map(|(_, name)| name.to_string()));
     }

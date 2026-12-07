@@ -1,17 +1,15 @@
-//! A Quest card's rules box (the Quest tag, R1837000; R2450000): it prints only the stage the card stands
-//! at, as Hearthstone's Questlines print the part they are on.
+//! A Quest card's rules box (the Quest tag, R1837000; R2450000): it prints only the stage the card stands at.
 //!
 //! A staged Quest (Stinkyscape #7 The Greatest Heist, #112 Job Application, R1854000) has a catalog line per
 //! stage, "Quest: Stage 2, Comradery. <goal>. Reward: <reward>." (or a Chinese face's, R1301), and prints one
 //! in their place: on the field, the stage the view's line stands at (`QuestView.stages`) with the goal it
-//! drew (R1854002) or, while it waits to hear back, the turns left (R1854004); off the field, its first. In
-//! Too Deep's tree (Classic #90, R404, R543) has no stage lines: on the field it prints its text, its open
-//! quests with their rewards and its auras; off the field, its text alone.
+//! drew (R1854002) or, while waiting to hear back, the turns left (R1854004); off the field, its first. In
+//! Too Deep's tree (Classic #90, R404, R543) has no stage lines: on the field it prints its text, open quests
+//! with rewards and auras; off the field, its text alone.
 //!
 //! All of it is the catalog face's words and the view's public quest line, the same on both seats (R1854000,
-//! CLAUDE.md rule 7). A Radiant face's marks (R277) and its tuned numbers in play (R386) move with their
-//! words (`assemble`). The whole text stays in the hover preview, the touch sheet and the detail view; the
-//! inspect overlay lists every stage.
+//! CLAUDE.md rule 7). Radiant marks (R277) and tuned numbers (R386) move with their words (`assemble`). The
+//! hover preview, touch sheet and detail view keep the whole text; the inspect overlay lists every stage.
 
 use jackioh_engine::wire::{QuestStageState, QuestView, Tag};
 
@@ -22,7 +20,6 @@ use super::text::Text;
 use super::tuning::TunedRange;
 use super::words::Words;
 
-/// What a Quest card's rules box prints, and whether it is less than the whole text (a staged Quest's one stage).
 pub struct QuestFace {
     pub text: Text,
     pub less: bool,
@@ -30,15 +27,11 @@ pub struct QuestFace {
 
 const QUEST_TAG: Tag = Tag::Quest;
 
-/// A printed stage line's head, and where its reward starts: English, and a Chinese face's (R1301).
+/// A stage line's head, English or a Chinese face's (R1301), and where its reward starts.
 struct StageForm {
-    /// The line's opening words, which the printed stage keeps ("Quest: ").
     lead: &'static str,
-    /// What stands between them and the stage's number.
     before: &'static str,
-    /// What stands between the number and the stage's name.
     middle: &'static str,
-    /// What ends the stage's name.
     stop: &'static str,
     reward: &'static str,
 }
@@ -60,19 +53,14 @@ const STAGE_FORMS: [StageForm; 2] = [
     },
 ];
 
-/// A stage line of the face's text, its offsets in the whole text.
 struct StageLine {
     number: usize,
     name: String,
     start: usize,
-    /// Where its "Quest: " ends.
     quest: usize,
-    /// Where its goal starts, after the stage's name.
     goal: usize,
-    /// Where its reward starts, or its end when it prints none.
     reward: usize,
     end: usize,
-    /// What ends the stage's name, ". " or "。", and so each part the face prints of it.
     stop: String,
 }
 
@@ -82,7 +70,6 @@ struct Line {
     stage: Option<StageLine>,
 }
 
-/// A stretch of the face's text, or words the face prints in its place.
 enum Piece {
     Span { from: usize, to: usize },
     Words(String),
@@ -99,10 +86,8 @@ fn starts_with_at(line: &[char], at: usize, literal: &str) -> Option<usize> {
     Some(i)
 }
 
-/// `form.head` read off the start of `line`, and `form.reward` found after it.
 fn stage_of(line: &[char], start: usize) -> Option<StageLine> {
     for form in &STAGE_FORMS {
-        // The form is "<lead><before><digits><middle><name><stop>".
         let Some(lead_end) = starts_with_at(line, 0, form.lead) else {
             continue;
         };
@@ -119,7 +104,6 @@ fn stage_of(line: &[char], start: usize) -> Option<StageLine> {
         let Some(name_at) = starts_with_at(line, number_at + digits, form.middle) else {
             continue;
         };
-        // The name is as short as it can be and not empty, up to the first stop after it.
         let stop: Vec<char> = form.stop.chars().collect();
         let Some(stop_at) = (name_at + 1..line.len()).find(|at| line[*at..].starts_with(&stop)) else {
             continue;
@@ -161,7 +145,6 @@ fn lines_of(full: &[char]) -> Vec<Line> {
         .collect()
 }
 
-/// The face's text made of `pieces`, its marks and tuned numbers kept where their words now stand.
 fn assemble(text: &Text, pieces: &[Piece]) -> Text {
     let mut full: Vec<char> = Vec::new();
     let mut marks: Vec<TextRange> = Vec::new();
@@ -196,7 +179,6 @@ fn assemble(text: &Text, pieces: &[Piece]) -> Text {
     Text { full, marks, tuned }
 }
 
-/// A stage as its line prints it, under `title`: "Stage 1 of 3, Initiation. Quest: <goal>. Reward: <reward>."
 fn printed_stage(line: &StageLine, title: String) -> Vec<Piece> {
     vec![
         Piece::Words(format!("{title}{}", line.stop)),
@@ -211,7 +193,6 @@ fn printed_stage(line: &StageLine, title: String) -> Vec<Piece> {
     ]
 }
 
-/// What a staged Quest prints in place of its stage lines, or `None` when the view names no stage it prints.
 fn stage_pieces(words: Words, lines: &[&StageLine], quest: Option<&QuestView>) -> Option<Vec<Piece>> {
     let Some(stages) = quest.and_then(|quest| quest.stages.as_deref()) else {
         let first = lines.first()?;
@@ -278,8 +259,7 @@ fn tree_words(words: Words, quest: &QuestView) -> String {
     lines.iter().map(|line| format!("\n{line}")).collect()
 }
 
-/// R2450000: what a Quest card's rules box prints, or `None` for a face that prints its text as it is
-/// (every other face, In Too Deep off the field, a staged face the view names no printed stage of).
+/// R2450000: what a Quest card's rules box prints, or `None` for a face that prints its text as is.
 pub fn quest_face_text(
     words: Words,
     tags: &[Tag],
@@ -385,7 +365,7 @@ mod tests {
         face.text.string()
     }
 
-    /// R2450000: the lines before a staged Quest's stages print whole, and its first stage in their place.
+    /// R2450000: lines before a staged Quest's stages print whole, then its first stage.
     #[test]
     fn r2450000_a_line_before_the_stages_prints_whole() {
         let text = staged(&format!("Gain 1 Armor.\n{TWO_STAGES}"));
@@ -395,8 +375,7 @@ mod tests {
         );
     }
 
-    /// R1854002: on the field the stage the view's line stands at prints its name, the goals it drew and its
-    /// reward, whichever stage of the text it is.
+    /// R1854002: on the field the current stage prints its name, goals drawn and reward.
     #[test]
     fn r1854002_the_current_stage_prints_the_goals_it_drew_and_its_reward() {
         let open = open_quest("Play 3 Spells");
@@ -417,7 +396,7 @@ mod tests {
         );
     }
 
-    /// R1854000: a staged Quest whose every stage is done says so in place of its stages.
+    /// R1854000: a staged Quest with every stage done says so.
     #[test]
     fn r1854000_a_quest_whose_every_stage_is_done_is_complete() {
         let quest = quest_view(
@@ -430,13 +409,11 @@ mod tests {
         assert_eq!(printed(&staged(TWO_STAGES), Some(&quest)), "Quest complete");
     }
 
-    /// R277, R386: a mark and a tuned number move with their words into the printed stage; one on words it leaves out
-    /// prints nowhere, not even as an empty mark.
+    /// R277, R386: a mark and a tuned number move with their words into the printed stage.
     #[test]
     fn r277_r386_marks_and_tuned_numbers_move_with_their_words() {
         let text = Text {
             full: TWO_STAGES.chars().collect(),
-            // The stage's name and its stop, which the title prints in other words, and the 2 of "Play 2 cards".
             marks: vec![TextRange { start: 16, end: 28 }, TextRange { start: 33, end: 34 }],
             tuned: vec![TunedRange {
                 start: 33,
@@ -461,7 +438,6 @@ mod tests {
         assert_eq!(tuned, vec![(38, 39)]);
     }
 
-    /// R1854000: a stage's name is never empty: the first stop after its first character ends it.
     #[test]
     fn r1854000_a_stage_name_is_never_empty() {
         let text = staged("Quest: Stage 1, . Play 2 cards. Reward: Draw.");
@@ -471,7 +447,7 @@ mod tests {
         );
     }
 
-    /// R404: In Too Deep's tree on the field prints its text, then each open quest and each aura on a line of its own.
+    /// R404: In Too Deep's tree on the field prints its text, then each open quest and aura.
     #[test]
     fn r404_a_tree_on_the_field_prints_its_open_quests() {
         let quest = quest_view(serde_json::json!([open_quest("Draw 2 cards")]), None);
