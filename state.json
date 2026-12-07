@@ -9712,6 +9712,13 @@
     "5780": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "47886340082",
+        "model": "sonnet",
+        "provider": "claude-1",
+        "since": "2026-12-07T18:14:04Z",
+        "until": "2026-12-07T18:44:04Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
