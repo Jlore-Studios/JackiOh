@@ -95,10 +95,10 @@
     },
     "core-058": {
       "base": {
-        "en": "At the start of each of your turns, before you draw, summon a Rush Token into your leftmost empty Unit zone. With no empty zone, nothing is summoned."
+        "en": "At the start of each of your turns, before you draw, summon a Rush Token into your leftmost open Unit zone, or an empty Locked one if none is open. With no empty zone, nothing is summoned."
       },
       "radiant": {
-        "en": "At the start of each of your turns, before you draw, summon a Rush Token into your leftmost empty Unit zone. With no empty zone, nothing is summoned.\nAura: every Rush Token you control has +{buff}/+{buff}."
+        "en": "At the start of each of your turns, before you draw, summon a Rush Token into your leftmost open Unit zone, or an empty Locked one if none is open. With no empty zone, nothing is summoned.\nAura: every Rush Token you control has +{buff}/+{buff}."
       }
     },
     "core-065": {
