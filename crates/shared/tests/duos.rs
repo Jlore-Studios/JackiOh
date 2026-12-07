@@ -1689,7 +1689,6 @@ mod scripted {
     use jackioh_engine::prelude::json_as;
     use jackioh_engine::testkit::{register_catalog, register_scripts};
     use jackioh_engine::{CardDef, CardScripts, Script, StaticFlags, hook};
-    use jackioh_shared::config::DUOS_PROMPT_CLOCK_MS;
     use jackioh_shared::host::duos::{acting_round_seat, held_prompt, keep_whole_hand};
     use serde_json::json;
 
@@ -1898,47 +1897,35 @@ mod scripted {
         table.decides.remove(at)
     }
 
-    /// B38, R79: a prompt a person holds outside their own round runs its own clock, and once that runs out, and not
-    /// before, the AI answers it for them, under a server nonce.
+    /// B38, R79, R5710000: a prompt a card opens for a person outside their own round is not put to them: their
+    /// duel's engine draws its answer at random inside the play that opened it, so nothing waits for them and no
+    /// prompt clock is armed for their seat.
     #[test]
-    fn b38_a_prompt_held_outside_the_persons_round_is_answered_by_the_ai_once_its_clock_runs_out() {
+    fn b38_r5710000_a_prompt_opened_outside_the_persons_round_is_drawn_at_once_with_no_clock() {
         let mut table = scripted_table("duos-prompt-enemy", None, Some(PROMPT_ENEMY));
         let play = until_it_can_play(&mut table, B1, PROMPT_ENEMY);
         let request = search_of(&mut table, B1);
+        let rows = table.log.len();
         table.feed(DuosHostEvent::Decided {
             seat: B1,
             body: Some(play),
             cursor: request.cursor + 1,
             failed: false,
         });
-        let choice = held_prompt(table.host.game(), A1).expect("PREMISE: b1's card asks a1");
         assert!(
             !acting_round_seat(table.host.game(), A1),
             "PREMISE: outside a1's round"
         );
-        let lapses = table.now + DUOS_PROMPT_CLOCK_MS;
-        assert_eq!(table.timer(TimerKey::DuosPrompt { seat: A1 }), Some(lapses));
-        // A later sync of the clocks keeps the one already armed for the same prompt.
-        table.sleep(SECOND);
-        table.feed(DuosHostEvent::Arm);
-        assert_eq!(table.timer(TimerKey::DuosPrompt { seat: A1 }), Some(lapses));
-        let rows = table.log.len();
-        table.sleep(lapses - table.now - 1);
-        table.answer_searches();
-        assert!(table.log[rows..].iter().all(|(_, action)| action.seat != A1));
-        table.sleep(1);
-        assert!(table.notes.iter().any(|note| matches!(
-            note,
-            DuosNote::ClockExpired { kind } if kind == "prompt"
-        )));
-        let answered = |table: &Table| held_prompt(table.host.game(), A1).as_deref() != Some(choice.as_str());
-        table.play_on(10 * SECOND, answered);
-        assert!(answered(&table), "{:?}", &table.nonces()[rows..]);
         assert!(
-            table.log[rows..]
-                .iter()
-                .any(|(_, action)| action.seat == A1 && action.nonce.starts_with("srv-ai-")),
-            "{:?}",
+            table.log[rows..].iter().any(|(_, action)| action.seat == B1),
+            "PREMISE: b1 played its card: {:?}",
+            &table.nonces()[rows..]
+        );
+        assert_eq!(held_prompt(table.host.game(), A1), None, "nothing waits for a1");
+        assert_eq!(table.timer(TimerKey::DuosPrompt { seat: A1 }), None);
+        assert!(
+            table.log[rows..].iter().all(|(_, action)| action.seat != A1),
+            "a1 is asked nothing: {:?}",
             &table.nonces()[rows..]
         );
     }
