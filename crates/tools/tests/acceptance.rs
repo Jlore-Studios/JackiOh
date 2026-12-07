@@ -2399,15 +2399,14 @@ fn misplaced_core_sections(file: &str, text: &str, notes: &[(char, u32, u32)]) -
                         .last()
                 })
                 .or(own);
-            if let Some(card) = named {
-                if let Some(holder) = note_of(card) {
-                    if holder != cited {
-                        found.push(format!(
-                            "{file}:{}: §8.{cited} for #{card}, which §8.{holder} holds",
-                            index + 1
-                        ));
-                    }
-                }
+            if let Some(card) = named
+                && let Some(holder) = note_of(card)
+                && holder != cited
+            {
+                found.push(format!(
+                    "{file}:{}: §8.{cited} for #{card}, which §8.{holder} holds",
+                    index + 1
+                ));
             }
         }
     }
