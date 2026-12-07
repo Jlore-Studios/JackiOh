@@ -9788,7 +9788,7 @@
       "question": "",
       "queued_at": "2026-12-07T19:03:47Z",
       "requested_by": "jgoetzmann-bot",
-      "round_tier": "medium",
+      "round_tier": "strong",
       "run_id": "47902801673",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-07T19:44:36Z",
