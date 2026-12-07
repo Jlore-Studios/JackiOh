@@ -18,6 +18,9 @@ import {
   BANNED_RULES_WORDS,
   BANNED_WORDS_MAX_SHARE,
   CARD_HOOK_NAMES,
+  KOKORO_BLEND_TOTAL,
+  KOKORO_EXCLUDED_PACKS,
+  KOKORO_MIN_PACKS,
   VOICE_MAX_WORDS,
   VOICE_NEW_LINE_MAX_WORDS,
 } from "./constants.ts";
@@ -85,9 +88,20 @@ const ASSIGNMENT_FIELDS: readonly string[] = ["voice", "text", "lines", "effect"
 const SAPI_VOICES: readonly string[] = ["Microsoft David Desktop", "Microsoft Zira Desktop"];
 /** gen-voice.mjs's FILTER_CHARSET: filter names, numbers, `=`, `:`, `,`, `.`, `|` and `-`. */
 const FILTER_CHARSET = /^[a-z0-9_=:,.|-]*$/;
-/** R501: the fields only a `say` voice carries, and those only a SAPI one does. */
-const SAY_ONLY_FIELDS = ["say", "pbas", "pmod"] as const;
-const SAPI_ONLY_FIELDS = ["voice", "semitones", "filter"] as const;
+/** R501, R5526000: the fields each backend's voices may carry. */
+const BACKEND_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  say: ["backend", "say", "rate", "pbas", "pmod", "web", "gain"],
+  sapi: ["backend", "voice", "rate", "semitones", "filter", "web", "gain"],
+  kokoro: ["backend", "blend", "accent", "speed", "semitones", "filter", "web", "gain"],
+};
+/** R5526000: one of Kokoro-82M's English voice packs, as gen-voice.mjs's KOKORO_PACK. */
+const KOKORO_PACK = /^[ab][fm]_[a-z]+$/;
+/**
+ * R5526000: the words with no vowel a Kokoro line may say as letters or as misaki reads them; any other
+ * needs a spoken form in scripts/kokoro-spoken.json5, or misaki spells it out ("Bzzt" as "B, Z, Z, T").
+ */
+const READ_AS_WRITTEN: ReadonlySet<string> = new Set(["cn", "ctrl", "gg", "jc", "mmm", "mr", "t", "x", "z"]);
+const SPOKEN_PATH = resolve(here, "../../scripts/kokoro-spoken.json5");
 
 /** B34's charset, verbatim. */
 const LINE_CHARSET = /^[A-Za-z ,.'!?-]+$/;
@@ -126,7 +140,9 @@ const CATALOG_IDS: readonly string[] = Object.keys(CATALOG);
 const SOURCE = readFileSync(AUDIO_PATH, "utf8");
 /** The file as written, its words not joined in. */
 const WRITTEN = JSON5.parse<unknown>(SOURCE);
-const tableRaw = withVoiceText(WRITTEN, JSON.parse(readFileSync(VOICE_TEXT_PATH, "utf8")));
+const voiceTextRaw = JSON.parse(readFileSync(VOICE_TEXT_PATH, "utf8")) as unknown;
+const VOICE_TEXT: Json = isRecord(voiceTextRaw) ? voiceTextRaw : {};
+const tableRaw = withVoiceText(WRITTEN, voiceTextRaw);
 if (!isRecord(tableRaw)) throw new Error(`${AUDIO_PATH}: expected an object`);
 const TABLE: Json = tableRaw;
 const VOICES: Json = isRecord(TABLE.voices) ? TABLE.voices : {};
@@ -211,10 +227,19 @@ function allLines(): Line[] {
     });
 }
 
+/** R501, R5526000: the backend a voice renders with, `say` when it names none. */
+function backendOf(name: string): string {
+  const voice = VOICES[name];
+  return isRecord(voice) && typeof voice.backend === "string" ? voice.backend : "say";
+}
+
 /** R501: a voice rendered by Windows SAPI rather than macOS `say`. */
 function isSapi(name: string): boolean {
-  const voice = VOICES[name];
-  return isRecord(voice) && voice.backend === "sapi";
+  return backendOf(name) === "sapi";
+}
+
+function isSay(name: string): boolean {
+  return backendOf(name) === "say";
 }
 
 function referencedVoices(): string[] {
@@ -403,7 +428,7 @@ describe("card-audio.json5 covers the catalog (B33)", () => {
     const voices = referencedVoices();
     expect(voices.length, "the cards table names at least one voice").toBeGreaterThan(0);
     const wrong = voices
-      .filter((name) => isRecord(VOICES[name]) && !isSapi(name))
+      .filter((name) => isRecord(VOICES[name]) && isSay(name))
       .filter((name) => {
         const say = (VOICES[name] as Json).say;
         return typeof say !== "string" || say.trim() === "";
@@ -412,8 +437,8 @@ describe("card-audio.json5 covers the catalog (B33)", () => {
   });
 
   it("R501 gives every referenced SAPI voice a SAPI voice, a rate in -50-100, semitones in -12-12 and a filter chain", () => {
+    // Since R5526000 the shipped bank names none; a SAPI voice added back is held to these.
     const sapi = referencedVoices().filter(isSapi);
-    expect(sapi.length, "the cards table names at least one SAPI voice").toBeGreaterThan(0);
     const wrong: string[] = [];
     for (const name of sapi) {
       const voice = VOICES[name] as Json;
@@ -429,21 +454,74 @@ describe("card-audio.json5 covers the catalog (B33)", () => {
     expect(wrong).toEqual([]);
   });
 
-  it("R501 keeps each backend's fields to its own voices: no say, pbas or pmod on a SAPI voice, no voice, semitones or filter on a `say` one", () => {
+  it("R501 R5526000 keeps each backend's fields to its own voices: say, pbas and pmod only on a `say` voice, blend, accent and speed only on a Kokoro one", () => {
     const wrong: string[] = [];
     for (const [name, voice] of Object.entries(VOICES)) {
       if (!isRecord(voice)) continue;
-      const foreign = isSapi(name) ? SAY_ONLY_FIELDS : SAPI_ONLY_FIELDS;
-      for (const field of foreign) {
-        if (field in voice) wrong.push(`${name}: a ${isSapi(name) ? "SAPI" : "say"} voice carries ${field}`);
+      const allowed = BACKEND_FIELDS[backendOf(name)];
+      if (allowed === undefined) {
+        wrong.push(`${name}: backend ${JSON.stringify(voice.backend)}`);
+        continue;
+      }
+      for (const field of Object.keys(voice)) {
+        if (!allowed.includes(field)) wrong.push(`${name}: a ${backendOf(name)} voice carries ${field}`);
       }
     }
     expect(wrong).toEqual([]);
   });
 
+  it("R5526000 voices every line with Kokoro: each voice a blend of at least KOKORO_MIN_PACKS packs, none excluded, whole weights summing to KOKORO_BLEND_TOTAL", () => {
+    const wrong: string[] = [];
+    for (const name of Object.keys(VOICES)) {
+      const voice = VOICES[name];
+      if (!isRecord(voice)) continue;
+      if (backendOf(name) !== "kokoro") {
+        wrong.push(`${name}: a ${backendOf(name)} voice`);
+        continue;
+      }
+      const blend = isRecord(voice.blend) ? Object.entries(voice.blend) : [];
+      if (blend.length < KOKORO_MIN_PACKS) wrong.push(`${name}: a blend of ${blend.length} pack(s)`);
+      for (const [pack, weight] of blend) {
+        if (!KOKORO_PACK.test(pack)) wrong.push(`${name}: pack ${pack}`);
+        if (KOKORO_EXCLUDED_PACKS.includes(pack)) wrong.push(`${name}: ${pack} is excluded`);
+        if (!Number.isInteger(weight) || (weight as number) < 1) wrong.push(`${name}: ${pack} weighs ${JSON.stringify(weight)}`);
+      }
+      const total = blend.reduce((sum, [, weight]) => sum + (typeof weight === "number" ? weight : 0), 0);
+      if (total !== KOKORO_BLEND_TOTAL) wrong.push(`${name}: weights sum to ${total}`);
+      if (voice.accent !== "us" && voice.accent !== "uk") wrong.push(`${name}: accent ${JSON.stringify(voice.accent)}`);
+      if (!inRange(voice.speed, 0.5, 2)) wrong.push(`${name}: speed ${JSON.stringify(voice.speed)}`);
+      if (!inRange(voice.semitones, -12, 12)) wrong.push(`${name}: semitones ${JSON.stringify(voice.semitones)}`);
+      if (typeof voice.filter !== "string" || !FILTER_CHARSET.test(voice.filter)) wrong.push(`${name}: filter ${JSON.stringify(voice.filter)}`);
+    }
+    expect(Object.keys(VOICES).length, "the bank has voices").toBeGreaterThan(0);
+    expect(wrong).toEqual([]);
+  });
+
+  it("R5526000 gives every voiced word with no vowel a spoken form, unless it is one Kokoro may read as written", () => {
+    const spoken = JSON5.parse<Record<string, string>>(readFileSync(SPOKEN_PATH, "utf8"));
+    const texts = [
+      ...allLines().map(({ key, text }) => ({ key, text })),
+      ...Object.entries(isRecord(VOICE_TEXT.emotes) ? VOICE_TEXT.emotes : {}).flatMap(([portrait, lines]) =>
+        Object.entries(isRecord(lines) ? lines : {}).map(([line, text]) => ({ key: `emote-${portrait}-${line}`, text })),
+      ),
+    ];
+    const wrong: string[] = [];
+    for (const { key, text } of texts) {
+      if (typeof text !== "string") continue;
+      // A word keeps its apostrophe ("I'm", "Shh's"); its spoken form is looked up by the part before it, as gen-voice.mjs matches it.
+      for (const word of text.match(/[A-Za-z]+(?:'[A-Za-z]+)*/g) ?? []) {
+        const lower = word.toLowerCase();
+        const stem = lower.split("'")[0] ?? lower;
+        if (!/[aeiouy]/.test(lower) && !Object.hasOwn(spoken, stem) && !READ_AS_WRITTEN.has(stem)) wrong.push(`${key}: ${word}`);
+      }
+    }
+    expect(texts.length, "lines to check").toBeGreaterThan(0);
+    expect(wrong, "words misaki would spell out letter by letter").toEqual([]);
+  });
+
   it("B33 keeps every referenced `say` voice's rate within 90-360 and its pbas and pmod within 0-127", () => {
     const wrong: string[] = [];
-    for (const name of referencedVoices().filter((voice) => !isSapi(voice))) {
+    for (const name of referencedVoices().filter(isSay)) {
       const voice = VOICES[name];
       if (!isRecord(voice)) continue;
       if (!inRange(voice.rate, 90, 360)) wrong.push(`${name}: rate ${JSON.stringify(voice.rate)}`);
