@@ -801,6 +801,10 @@ pub fn fuse_generated(args: FuseGeneratedArgs) -> Effect {
                 ..FuseArgs::default()
             },
         );
+        // R5696000: the fused card is the running card's make (R4672001), a granted ability's its granter's.
+        if let Some(made) = made.as_ref() {
+            crate::generators::record_maker(ctx, &made.id);
+        }
         if let (Some(cost), Some(made)) = (args.cost_override, made)
             && let Some(card) = crate::state::find_instance_mut(ctx.sink.state, &made.id)
             && card.zone.z() == ZoneName::Hand
