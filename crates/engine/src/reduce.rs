@@ -401,7 +401,7 @@ fn random_answer(sink: &mut EngineSink<'_>, who: PlayerId) -> Option<ActionBody>
     answers.get(index.max(0) as usize).cloned()
 }
 
-/// R5710000: answers each prompt open off turn at random once an action settles, up to `OFF_TURN_ANSWER_CAP`.
+/// R5710000: draws each off-turn prompt's answer once an action settles.
 fn answer_off_turn(sink: &mut EngineSink<'_>) {
     #[cfg(feature = "testkit")]
     if crate::testkit::seams::off_turn_held() {

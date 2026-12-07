@@ -1,6 +1,5 @@
-//! The announce window and Counter (docs/classic-sets.md B5 E1, E2; R448): between §10.5 steps 3 and 4 the
-//! paid card waits in its resolving zone for Counters, traps first (Classic #4, #10, #17, #72, #87, AI
-//! Refusal).
+//! The announce window and Counter (B5 E1, E2; R448): between §10.5 steps 3 and 4 the paid card waits for
+//! Counters, traps first.
 
 use jackioh_engine::announce::open_announces;
 use jackioh_engine::testkit::*;
@@ -625,10 +624,8 @@ mod e2_a_counter_that_steals_the_card_goes_to_the_thiefs_hand_and_the_thief_owns
 mod r448_a_question_in_the_window_classic_4_palantirs_shape {
     use super::*;
 
-    /// Seeds tried for one that draws a wanted answer.
     const SEEDS_TRIED: u32 = 32;
 
-    /// p2's Palantir and p1's bolt at p2's hero, before p1 plays it.
     fn ready(seed: &str) -> (GameState, CardInstance, CardInstance) {
         let mut state = game(seed);
         let palantir = put(
@@ -660,7 +657,7 @@ mod r448_a_question_in_the_window_classic_4_palantirs_shape {
         ids(&result.state.players.p2.graveyard).contains(&palantir.id)
     }
 
-    /// The first of the seeds `<name>-<n>` whose random answer steals, or passes.
+    /// The first seed `<name>-<n>` whose answer steals, or passes.
     fn drawn(name: &str, steal: bool) -> (ReduceResult, CardInstance, CardInstance) {
         (0..SEEDS_TRIED)
             .map(|n| played(&format!("{name}-{n}")))

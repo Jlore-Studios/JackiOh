@@ -624,8 +624,8 @@ mod events_triggers_and_the_s10_3_resolution_loop_m3_t2 {
         assert_eq!(played.error, None);
 
         // p2's trap pauses §10.5 between step 4's `summoned` and step 5's Cry, answering the play first
-        // (§10.3, R17); p2 is not on turn, so its answer is drawn at random inside p1's play (R5710000).
-        // The trap's continuation runs, then the play: the Cry fires once (§10.5 step 5, R1, R113).
+        // (§10.3, R17); p2's answer is drawn inside p1's play (R5710000).
+        // The trap's continuation, then the play: one Cry (§10.5, R113).
         let order = types_of(&played.events);
         let at = |kind: GameEventType| order.iter().position(|seen| *seen == kind);
         assert!(at(GameEventType::Summoned) < at(GameEventType::PromptAnswered));

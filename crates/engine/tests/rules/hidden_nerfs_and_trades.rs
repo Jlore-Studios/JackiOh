@@ -1,7 +1,5 @@
-// Stinkyscape M11 (#1845): the engine primitives of #123 and #77, each through a fixture script
-// (`fixtures/hidden_trades.rs`): R1845000's hidden Nerfs (`degrade_secretly`), read by no seat; R1845001's
-// landing of them on play, sparing its cost; and R1845002's trade offer (`trade_offer`), whose two prompts
-// every answerer answers as any other.
+// Stinkyscape M11 (#1845) via `fixtures/hidden_trades.rs`: hidden Nerfs (R1845000), their landing on play
+// (R1845001) and the trade offer (R1845002).
 
 use jackioh_engine::effects::{
     TRADE_OFFER_HOOK, TRADE_OFFER_LABEL, TRADE_OFFER_LUCKY_KEY, TuneDirection, TuneRow, applicable_changes,
@@ -16,8 +14,7 @@ use crate::rules::fixtures::hidden_trades::{
     DUD, HEAVY_NERFS, LUCKY_TRADER, SECRET_NERFS, SNEAK, STOIC, TRADER, register_hidden_trade_fixtures,
 };
 
-/// `p1`'s (or `active`'s) turn 9 main phase; each side as given, with plain cards to draw and hold so no turn
-/// ends by itself (§2.5).
+/// `active`'s turn 9 main phase, with plain cards so no turn ends by itself (§2.5).
 fn board_on(seed: &str, active: PlayerId, p1: Value, p2: Value) -> Scenario {
     register_hidden_trade_fixtures();
     let mut p1 = p1;
@@ -106,7 +103,7 @@ fn hidden_nerfs(s: &Scenario, id: &str) -> Option<i32> {
     s.card(id).hidden_nerfs
 }
 
-/// The card of `hand` (p1's ids before the offer) that its give, drawn off turn, moved to p2 (R5710000).
+/// The card of `hand` the drawn give moved to p2 (R5710000).
 fn given(s: &Scenario, hand: &[String]) -> String {
     let moved: Vec<&String> = hand
         .iter()
@@ -116,8 +113,7 @@ fn given(s: &Scenario, hand: &[String]) -> String {
     moved[0].clone()
 }
 
-/// p1 plays the trader into lane 2 (lane 1's plain keeps p1's turn open) and ends the turn: the offer comes
-/// due at p2's turn start.
+/// p1 plays the trader into lane 2 and ends the turn: the offer comes due at p2's turn start.
 fn offer_and_pass(s: &mut Scenario) {
     s.play(TRADER.id.as_str(), json!({ "zone": 2 }));
     s.end_turn();
@@ -335,7 +331,6 @@ mod r1845001_hidden_nerfs_land_as_the_card_is_played {
         );
         let body = held(&s, P2, &big_body.id);
         s.card_mut(body.as_str()).hidden_nerfs = Some(HEAVY_NERFS);
-        // p2 Discovers the nerfed body.
         offer_and_pass(&mut s);
         s.answer(pick::id(&body));
 
@@ -505,7 +500,7 @@ mod r1845002_a_trade_offer {
         let mine = scenario_hand_ids(&s, P1);
         offer_and_pass(&mut s);
         let body = given(&s, &mine);
-        // The give was drawn off turn (R5710000); at the Discover, the given card is not on offer.
+        // The given card is not on offer (R5710000).
         {
             let (holder, not_offered, answer) = (P2, body.clone(), theirs[2].clone());
             let pending = s.state().pending.clone().expect("a prompt is open");
@@ -605,7 +600,7 @@ mod r1877001_a_lucky_trade_offer {
         jackioh_engine::mana::effective_cost(s.state(), s.card(id), Default::default())
     }
 
-    /// `trader`'s offer on `seed`: p1 gives its plain card, drawn off turn; the opponent's Discover opens over six cards
+    /// `trader`'s offer on `seed`: p1's give is drawn; p2 Discovers over six cards
     /// costing 0 to 3. Returns the cheapest option's cost and the rng cursor after.
     fn discover_after(trader: &str, seed: &str) -> (i32, u32, Scenario) {
         let mut s = board(

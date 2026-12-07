@@ -977,7 +977,7 @@ mod r1062_animated_on_your_turn_at_start_of_turn_after_an_earlier_entry {
 mod r113_r383_b3_1_a_pause_inside_an_animated_traps_firing {
     use super::*;
 
-    /// p2's asking trap fires at p1's play and its question is drawn in the play (R5710000): the play and the trap's id.
+    /// p2's asking trap, drawn in p1's play (R5710000): the play and the trap's id.
     fn fired(seed: &str, round_trip: bool) -> (Played, String) {
         let mut start = playing(seed);
         let trap = put(
@@ -1034,7 +1034,7 @@ mod r113_r383_b3_1_a_pause_inside_an_animated_traps_firing {
                 .and_then(|list| list.last())
                 .cloned()
                 .unwrap_or(Value::Null);
-            // The trap is face-up (R33) and public: `trapFired` names it to both (R2734000).
+            // `trapFired` names the trap to both (R2734000).
             expect_match(
                 &last,
                 json!({ "instanceId": trap, "defId": asker.id, "row": "backrow", "lane": 1 }),

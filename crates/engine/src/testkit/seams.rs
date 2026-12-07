@@ -39,7 +39,7 @@ thread_local! {
     static OFF_TURN_HELD: Cell<bool> = const { Cell::new(false) };
 }
 
-/// R5710000: runs `run` with the off-turn random answer held back, as a backstop meets a prompt. Play never sets it.
+/// R5710000: runs `run` with the off-turn answer held back. Play never sets it.
 pub fn holding_off_turn<T>(run: impl FnOnce() -> T) -> T {
     let was = OFF_TURN_HELD.replace(true);
     let out = run();

@@ -1,7 +1,5 @@
-//! The card-on-card verbs (R1850000–R1850005) via `fixtures/card_on_card.rs`: Duo and Squad, exile auras,
-//! holding a permanent beneath a card until it leaves, a beneficial Spell cast for yourself instead, Radiant
-//! on reaching N keywords. Copying a Unit's text (R1850000): `unit_text.rs`; Crater on a Field Spell
-//! (R1850006): `crater.rs`.
+//! The card-on-card verbs (R1850000–R1850005) via `fixtures/card_on_card.rs`. Copied text: `unit_text.rs`;
+//! Crater (R1850006): `crater.rs`.
 
 use jackioh_engine::testkit::*;
 use jackioh_engine::view_for::view_for;
@@ -1049,7 +1047,7 @@ mod r1850004_cast_for_yourself {
         let played = boost_on(&state, &mine.id);
         assert_eq!(events_of_type(&played.events, GameEventType::TrapFired).len(), 1);
         assert_eq!(events_of_type(&played.events, GameEventType::Countered).len(), 1);
-        // The Trap's owner's pick is drawn from its own side (R5710000).
+        // The owner's pick is drawn from its side (R5710000).
         let state = played.state;
         assert_eq!(state.pending, None);
         let boosted: Vec<&String> = [&first.id, &second.id]

@@ -1,8 +1,6 @@
-//! The prompt kinds (docs/classic-sets.md B5 E17, E18): `number`, `answer`, `cell`, `reward`, `pick`, a
-//! `mode` prompt the other player holds, and the other player's hand as options. Each proves
-//! `prompt_answers`, `why_answer_refused`, the chooser's `viewFor`, that the other seat learns only that a
-//! prompt is open and whose (R97, R177), R79's timeout policy, a paused state's JSON round trip, and a replay
-//! from its log (§9.2, §9.3).
+//! The prompt kinds (B5 E17, E18): each proves `prompt_answers`, `why_answer_refused`, the chooser's
+//! `viewFor`, that the other seat learns only whose prompt is open (R97, R177), R79's timeout, a paused
+//! state's JSON round trip and a replay (§9.2, §9.3).
 
 use jackioh_engine::effects::{ANSWER_OPTION_IDS, choose_from_hand};
 use jackioh_engine::testkit::*;
@@ -71,9 +69,7 @@ fn answer_all(state: &mut GameState, keys: &[String]) {
     answer_keys(state, &keys);
 }
 
-/// R81, R97: the other seat sees a prompt open, whose and, for a card picker whose count hides nothing, its
-/// card count (`count`, R2739000), all of `pending` (no option, caption, cost or budget), and `promptOpened`
-/// naming the player only.
+/// R81, R97: the other seat sees only whose prompt is open and, for a card picker, its `count` (R2739000).
 fn expect_only_that_it_is_open(state: &GameState, viewer: PlayerId, holder: PlayerId, count: Option<usize>) {
     let view = view_for(state, viewer);
     let mut expected = json!({ "forYou": false, "pendingFor": holder });
@@ -248,7 +244,7 @@ mod e18_a_mode_prompt_the_other_player_holds_classic_8 {
             &[plain_id.as_str(), plain_id.as_str(), plain_id.as_str()],
         );
         set_library(&mut state, P2, &[plain_id.as_str(), plain_id.as_str()]);
-        // Cast in a sink: Pickle's first choice is left open for p2, as no action has ended yet.
+        // In a sink, Pickle's first choice stays open for p2.
         cast_now(&mut state, &pickle().id, P1, false);
         open_as(&state, PromptKind::Mode, P2);
         let result = act_result(&state, input(json!({ "type": "timeout", "playerId": "p2" })));
@@ -659,7 +655,7 @@ mod e18_the_reward_kind_classic_90 {
         assert!(healed != hit);
     }
 
-    /// R79 (#3514), R5710000: p1's In Too Deep reward, asked by p2's start-of-turn draw, is drawn at random.
+    /// R79, R5710000: p1's In Too Deep reward on p2's turn is drawn.
     #[test]
     fn r79_r5710000_e18_the_turn_clock_stops_once_its_turn_has_passed_and_the_next_turns_reward_is_drawn() {
         let mut state = board("quest-clock");

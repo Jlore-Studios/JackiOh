@@ -2666,12 +2666,11 @@ mod spec_11_r114_r116_the_damage_pipeline_and_the_stat_layers_m3_gate {
 mod spec_11_r117_r118_pausing_the_play_pipeline_m3_gate {
     use super::*;
 
-    /// A `play` result read at its pause.
     struct Paused {
         state: GameState,
     }
 
-    /// p1's play run in a sink and settled, read at the pause the reducer's drawn answer would resume (R5710000).
+    /// p1's play settled in a sink, before the drawn answer (R5710000).
     fn paused_play(state: &GameState, fields: Value) -> Paused {
         let mut paused = state.clone();
         let refused = refusal(with_sink(&mut paused, |sink| {

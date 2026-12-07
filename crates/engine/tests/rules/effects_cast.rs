@@ -1,5 +1,4 @@
-//! Casts from anywhere and random casts (B5 E12, E39; R70, R452, R453): a cast's choices are its caster's, or
-//! the rng's, narrowed to enemies when it targets them.
+//! Casts from anywhere and random casts (B5 E12, E39; R70, R452, R453).
 
 use std::collections::BTreeSet;
 
@@ -44,7 +43,7 @@ const HEAL_FRIEND: &str = "pbc-heal-friend";
 const CRY_ANY: &str = "pbc-cry-any";
 // R452, R656, R4353002: a Spell whose Cry opens a target prompt for a unit.
 const ASK_UNIT_TARGET: &str = "pbc-ask-unit-target";
-// R5710000, R656: Spells asking the other player to pick a hero for 1 damage, aimed.
+// R5710000, R656: Spells asking the other player to aim 1 damage.
 const OFF_TURN_HELP: &str = "pbc-off-turn-help";
 const OFF_TURN_HARM: &str = "pbc-off-turn-harm";
 
@@ -817,7 +816,7 @@ mod e12_random_casts_r452 {
         );
     }
 
-    /// R5710000, R656: p2's pick is drawn in p1's play from the side its aim favors for p2, on every seed.
+    /// R5710000, R656: p2's pick is drawn from the side its aim favors.
     #[test]
     fn r5710000_an_off_turn_pick_aimed_to_help_lands_on_its_holders_side_and_one_aimed_to_harm_on_the_enemys()
     {

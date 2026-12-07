@@ -878,7 +878,7 @@ mod cancel_attack_s6_3_cancel_an_attack_s4_2_step_4_r44_c96 {
         let answer_at = index_of(&order, "promptAnswered");
         assert!(answer_at > index_of(&order, "attackDeclared"));
 
-        // The owed traps ran first, after the answer, so the second trap's cancel lands: no damage.
+        // The second trap's cancel lands: no damage.
         assert!(index_of(&order, "attackCancelled") > answer_at);
         assert_eq!(
             field_of(&answered.events, GameEventType::AttackCancelled, "byInstanceId"),

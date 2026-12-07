@@ -302,7 +302,7 @@ pub fn asked_off_turn(state: &GameState, holder: PlayerId) -> bool {
     holder != state.active && !matches!(state.phase, Phase::Setup | Phase::Mulligan)
 }
 
-/// R5710000, R656: an off-turn aimed pick keeps its holder's side when it helps, the enemy's when it harms.
+/// R5710000, R656: an off-turn aimed pick favors its holder.
 fn off_turn_aimed(state: &GameState, args: &OpenPromptArgs, options: Vec<PromptOption>) -> Vec<PromptOption> {
     if !asked_off_turn(state, args.player) {
         return options;
