@@ -33768,7 +33768,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5858": {
+        "at": "2026-12-07T21:58:00Z",
+        "why": "Hard Radiant Dark Skies went 0 plays on 24 affordable turns with forced plays up to +42.3 and no AI file prices its hand-scaled split."
+      }
+    },
     "auto_approved": [
       "2026-12-07T03:51:58Z",
       "2026-12-07T03:51:58Z",
