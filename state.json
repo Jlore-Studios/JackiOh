@@ -9602,11 +9602,11 @@
     "what": "review #5773 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-07T14:30:25Z",
+    "at": "2026-12-07T14:39:31Z",
     "notes": [
-      "delivered build #5769 on claude-4 (run 47830331543): built",
-      "started review #5773 on claude-4 (run 47843209869)",
-      "nothing more to start: nothing is queued"
+      "delivered build #5769 on claude-4 (run 47828456525): built",
+      "#5774: typed it Task",
+      "#5772: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -10312,7 +10312,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T14:30:25Z",
+  "loop_tick": "2026-12-07T14:39:31Z",
   "machine_disk": {
     "issue": null,
     "reading": {
