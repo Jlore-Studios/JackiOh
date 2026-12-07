@@ -76,8 +76,8 @@ pub enum SpecCommand {
     Fold,
     /// Print the lowest ruling id free in issue N's block, R(N×1000) to R(N×1000+999) (CLAUDE.md rule 3, #5861).
     Next {
-        /// The issue (or pull request) the ruling comes from.
-        issue: u64,
+        /// The issue (or pull request) the ruling comes from, a number.
+        issue: String,
     },
 }
 
@@ -87,7 +87,7 @@ pub fn run(args: Args) -> Result<()> {
         SpecCommand::Check => check(&root),
         SpecCommand::Index => index(&root),
         SpecCommand::Fold => fold(&root),
-        SpecCommand::Next { issue } => next(&root, issue),
+        SpecCommand::Next { issue } => next(&root, &issue),
     }
 }
 
@@ -95,7 +95,12 @@ pub fn run(args: Args) -> Result<()> {
 const RULING_BLOCK: u64 = 1000;
 
 /// `spec next <issue>`: print the lowest id in the issue's block that no note in `spec/rulings/` uses.
-fn next(root: &Path, issue: u64) -> Result<()> {
+fn next(root: &Path, issue: &str) -> Result<()> {
+    let Ok(issue) = issue.trim_start_matches('#').parse::<u64>() else {
+        bail!(
+            "usage: cargo jackioh spec next <issue>, where <issue> is an issue's number (5710 or #5710); got `{issue}`"
+        );
+    };
     let free = lowest_free(issue, &used_ids(root)?).ok_or_else(|| {
         anyhow::anyhow!("issue #{issue}'s block of {RULING_BLOCK} ruling ids is full or out of range")
     })?;
@@ -2204,7 +2209,9 @@ mod tests {
         let root = std::env::temp_dir().join(format!("jackioh-spec-next-{}", std::process::id()));
         let rulings = root.join("spec").join("rulings");
         fs::create_dir_all(&rulings).unwrap();
-        for id in ["R5710000", "R5710001", "R5711000"] {
+        // Built from numbers, so `spec check` reads no ruling cited here.
+        for number in [5_710_000u64, 5_710_001, 5_711_000] {
+            let id = note_stem(number);
             fs::write(
                 rulings.join(format!("{id}.md")),
                 format!("---\nid: {id}\ntitle: t\ncards: c\n---\n"),
@@ -2214,6 +2221,7 @@ mod tests {
         let used = used_ids(&root).unwrap();
         fs::remove_dir_all(&root).unwrap();
         assert_eq!(lowest_free(5710, &used), Some(5_710_002));
+        assert!(next(&root, "abc").unwrap_err().to_string().starts_with("usage: "));
     }
 
     const NOTE: &str = "---\nid: R195\ntitle: When a card glows yellow (`conditionActive`)\ncards: \"§10.8, §10.9, #10\"\nproven_in:\n  - crates/engine/tests/rules/condition_active.rs\n  - crates/cards/tests/cross/condition_active.rs\n---\nThe ruling ([[R113]], [[§10.8]]).\n";
