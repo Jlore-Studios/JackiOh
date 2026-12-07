@@ -8166,15 +8166,8 @@
       }
     },
     "5744": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47763773576",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-07T06:47:07Z",
-        "until": "2026-12-07T07:17:07Z"
-      },
       "difficulty_by": {
         "at": "2026-12-07T06:46:55Z",
         "difficulty": "medium",
@@ -8193,10 +8186,9 @@
         "reason": "planned on sonnet",
         "trail": "kept\\\" docs/ADDING_CARDS.md | head -20; grep -n \\\"fn under_kept\\\" -B4 -A25 crates/cards/src/lib.rs\", \"de\u2026\n- Bash: {\"command\": \"sed -n 240,262p docs/ADDING_CARDS.md\", \"description\": \"Read ADDING_CARDS section on kept scripts and claims\"}\n- Bash: {\"command\": \"sed -n 85,115p crates/engine/src/rng.rs; grep -n \\\"pub fn lucky_on\\\" -A12 crates/engine/src/query.rs; grep -n \\\"pub fn luck_of\\\" -A12 crates/engine/src/*.rs | head -30\", \"description\": \"\u2026\n- Bash: {\"command\": \"grep -n \\\"kept\\\\|script_\\\" crates/cards/src/scripts/core/c023_reoccurring_dream.rs | head -20; grep -rn \\\"pub fn nerf_unlucky\\\\|fn nerf_unlucky\\\" crates/cards/src | head\", \"description\":\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport re\\ntitle=\\\"Patch: a Nerfed Fortify Flesh's Unlucky rolls its Armor twice and keeps the lower, as every other luck roll does\\\"\\nprefix,rest=title.split(':',1\u2026\n- Bash: {\"command\": \"grep -n \\\"Soul Shot\\\\|Reoccurring\\\" crates/cards/patches/patches.json | head -5; grep -rn \\\"5414\\\\|soul-shot-both\\\" crates/cards/patches/*.json | head -5; grep -n \\\"fn \\\\(is_empty_claim\\\u2026\n- Bash: {\"command\": \"grep -n \\\"FRAGMENT_KEY\\\\|kept_fragment\\\\|names_fragment\\\" crates/tools/src/patches.rs | head -20; git log --oneline -8 -- spec/pending | head; git log -3 --format='%h %s' -- crates/cards\u2026\n- Bash: {\"command\": \"sed -n 1,40p apps/web/src/wording.test.ts | head -50; grep -n \\\"pending\\\" apps/web/src/wording.test.ts | head\", \"description\": \"Check wording test's handling of pending fragments\"}\n- Bash: {\"command\": \"sed -n 1545,1600p crates/tools/src/patches.rs\", \"description\": \"Read the kept-key claim check in patches.rs\"}\n- Bash: {\"command\": \"sed -n 1,40p scripts/worktree.sh | head -40; grep -n \\\"Unlucky\\\" spec/rulings/R5236021.md | head -8; sed -n 1,12p spec/rulings/R5236021.md\", \"description\": \"Read worktree helper header a\u2026\n- Bash: {\"command\": \"grep -rn \\\"lucky_on\\\\|luck_of\\\" crates/cards/src --include=*.rs | grep -v \\\"^crates/cards/src/history.rs\\\" | grep -n \\\"> 0\\\\|>= 1\\\\|>0\\\" | head; echo ---; cat spec/rulings/R1867008.md | \u2026\n- Bash: {\"command\": \"ls spec/rulings | grep -E \\\"^R574\\\"; ls spec/pending; git branch -a | head -5; grep -rn \\\"R5744\\\" spec crates apps/web/src --include=* -l 2>/dev/null | head -3; cargo --version; ls targe\u2026\n- Bash: {\"command\": \"grep -rn \\\"SIMPLE_CODE_LINES\\\\|SIMPLE_LEVEL_CODE_LINES\\\\|STANDARD_LEVEL_CODE_LINES\\\\|COMPLICATED_CODE_LINES\\\\|BUSTED_CODE_LINES\\\" crates/engine/src/config.rs crates/cards/build.rs | head\u2026\n- Grep: {\"pattern\": \"pub use|pub mod testkit|Rng\", \"path\": \"/home/runner/work/_temp/work/item-5744/crates/engine/src/testkit.rs\", \"output_mode\": \"content\", \"-n\": true, \"head_limit\": 20}\n- tool error: Path does not exist: /home/runner/work/_temp/work/item-5744/crates/engine/src/testkit.rs. Note: your current working directory is /home/runner/work/_temp/work/item-5744.\n- Bash: {\"command\": \"sed -n 85,110p crates/engine/src/config.rs; ls crates/engine/src/testkit* ; grep -rn \\\"pub use\\\" crates/engine/src/testkit/mod.rs 2>/dev/null | head -20; grep -rn \\\"pub use.*Rng\\\\|pub us\u2026\n- Bash: {\"command\": \"sed -n 1,60p crates/tools/src/card_lists.rs | head -80; grep -n \\\"fn code_lines\\\\|fn count_code\\\\|fn loc\\\" crates/tools/src/*.rs crates/cards/build.rs | head\", \"description\": \"Find how s\u2026\n- Bash: {\"command\": \"sed -n 1,80p crates/cards/src/code_lines.rs\", \"description\": \"Read the code-line counter\"}\n- Bash: {\"command\": \"sed -n 80,200p crates/cards/src/code_lines.rs\", \"description\": \"Read code_lines and script_code\"}\n- Bash: {\"command\": \"grep -n \\\"pub struct PendingFragment\\\" -B3 -A45 crates/tools/src/patches.rs | head -90; git rev-parse origin/main 2>&1 | head -2; sed '/#\\\\[cfg(test)\\\\]/,$d' crates/cards/src/scripts/sti\u2026\n- Bash: {\"command\": \"grep -rn \\\"pub fn hook\\\" -A8 crates/engine/src/*.rs | head -20; grep -n \\\"R987\\\" spec/rulings/R0987.md | head -2; sed -n 1,8p spec/rulings/R0987.md\", \"description\": \"Check hook signature\u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn int\\\\|pub fn new\\\\|pub fn pick\\\" -B1 -A6 crates/engine/src/rng.rs | head -50; grep -n \\\"pub fn param\\\\b\\\" -A6 crates/engine/src/*.rs | head -12; grep -n \\\"pub fn step_pa\u2026\n- Bash: {\"command\": \"sed -n '/\\\\[workspace.lints/,/^$/p' Cargo.toml | head -60; cat crates/cards/Cargo.toml | grep -n \\\"lints\\\" -A3; cat crates/cards/clippy.toml | head -30\", \"description\": \"Check workspace \u2026\n- Bash: {\"command\": \"grep -n \\\"c145_fortify\\\\|stinkyscape::c0[0-9][0-9]_\\\" crates/cards/src/history.rs | head -5; awk 'NR>=1940 && /^\\\\];/ {print NR; exit}' crates/cards/src/history.rs; grep -n \\\"^];\\\" crate\u2026\n- Bash: {\"command\": \"sed -n 1995,2030p crates/cards/src/history.rs; grep -n \\\"pub mod c145_fortify_flesh\\\" crates/cards/src/scripts/stinkyscape/mod.rs; grep -n \\\"c145_fortify\\\" crates/cards/src/*.rs | head\",\u2026\n- Bash: {\"command\": \"sed -n 2686,2780p crates/cards/src/history.rs\", \"description\": \"Read the R767000 kept-script coverage tests\"}\n- Bash: {\"command\": \"cd crates/cards/patches; ls deltas | head -3; grep -l \\\"stinkyscape-145\\\" deltas/* 2>/dev/null | head -20; ls | head; ls records | tail -2\", \"description\": \"Find which shipped versions c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5744 && python3 -I - <<'EOF'\\nimport json\\nfor v in [\\\"v0.5.0\\\",\\\"v0.6.7m\\\",\\\"v0.6.15o\\\"]:\\n d=json.load(open(f\\\"crates/cards/patches/deltas/{v}.json\u2026\n- Bash: {\"command\": \"grep -rn \\\"script_kept\\\\|script_before_\\\" crates/tools/tests crates/tools/src crates/cards/tests 2>/dev/null | grep -v \\\"^crates/cards/src/scripts\\\" | head -10; grep -rn \\\"fn r767000\\\\|K\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5744/.bot-plan.md\", \"content\": \"# Draft plan #5744 (planner's notes; final message is the whole plan)\\n\\nRating: medium (crates/cards only; no engine,\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only crates/cards, the spec and one fragment change: no engine rules (rule 1), no AI, no cross-crate design, no migration, about 10 small files.\"} --> ## Goal A Fortify Flesh whose net luck is below 0 rolls its Armor twice (or more) and keeps the lower rol\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-07T06:26:28Z",
       "owner_why": "it plans it",
@@ -8209,9 +8201,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-07T06:23:36Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "47763773576",
+      "run_id": "pending:cbd1b092-1796626126",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-07T06:26:28Z",
+      "started_at": "2026-12-07T06:49:21Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -8263,9 +8255,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T06:37:28Z",
+    "at": "2026-12-07T06:49:21Z",
     "url": "",
-    "what": "plan #5745 on claude-6"
+    "what": "build #5744 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-07T06:33:27Z",
