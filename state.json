@@ -9566,10 +9566,10 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "at": "2026-12-07T16:18:22Z",
-        "built_by": "claude-7",
+        "at": "2026-12-07T17:46:13Z",
+        "built_by": "claude-4",
         "by": "`claude` (strong)",
-        "sha": "b52b0d9e73201f6aa436e0c2ad524567d13cc56a"
+        "sha": "bb7542bbb91b792a6b6935b761a98f8871ce5164"
       },
       "cross_rounds": 0,
       "died": 0,
