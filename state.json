@@ -9806,6 +9806,13 @@
     "5801": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-07T19:14:42Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "Client-only change to one web component, its tests, one translation and two ruling notes; no engine, AI, cross-crate, migration or 40-file work."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
