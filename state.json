@@ -8849,7 +8849,7 @@
         "tier": "medium",
         "why": "Rule 1: it changes how the engine draws a prompt (`crates/engine/src/prompts.rs`, `cry_trigger.rs`) and adds a ruling, so every seeded off-turn draw can shift."
       },
-      "failures": 0,
+      "failures": 1,
       "forced": false,
       "handoff": {
         "at": "2026-12-07T10:42:52Z",
