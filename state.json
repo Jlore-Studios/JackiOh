@@ -8680,6 +8680,9 @@
           "claude": "strong"
         }
       }
+    },
+    "5759": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -33027,6 +33030,13 @@
         "at": "2026-12-07T08:46:21Z",
         "number": 5754,
         "title": "Patch: a hand the opponent can read, through Ground Truth or once the game ends, shows the gold waiting-pair mark to its owner alone",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-07T10:08:50Z",
+        "number": 5759,
+        "title": "Patch: tapping the chat box, a friend challenge's or a daily challenge's menus, Join by code, the practice sandbox's fields or the dungeon seed on a phone no longer zooms the page in",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
