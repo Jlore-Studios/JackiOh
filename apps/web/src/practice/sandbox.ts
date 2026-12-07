@@ -4,7 +4,7 @@
 
 import { setShips, type ActionBody, type CardDef, type CardDefs, type PlayerView, type SandboxOp } from "@jackioh/shared";
 
-import { foldForSearch } from "../cards/searchFold.ts";
+import { foldForSearch } from "../i18n/searchFold.ts";
 import { SANDBOX_RESULTS_MAX } from "./config.ts";
 
 /** R923001: every card and token a spawn may make: those of a set that ships, in catalog order. */

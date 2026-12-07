@@ -1,4 +1,4 @@
-// Issue #5769: the one fold every card search reads a query and a card's words through (cards/searchFold.ts).
+// Issue #5769: the one fold every card search reads a query and a card's words through (i18n/searchFold.ts).
 
 import { describe, expect, it } from "vitest";
 

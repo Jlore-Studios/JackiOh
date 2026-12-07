@@ -3,8 +3,8 @@
 import { SHIPPED_SETS, type CardDef, type SetName } from "@jackioh/shared";
 
 import { isGlitch } from "../cards/glitch.ts";
-import { foldForSearch } from "../cards/searchFold.ts";
 import { t } from "../i18n/i18n.ts";
+import { foldForSearch } from "../i18n/searchFold.ts";
 import { dataOnly, diffCard, type CardDelta } from "./diff.ts";
 import type { HistoryIndex, Patch, Snapshot } from "./source.ts";
 

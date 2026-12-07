@@ -38,7 +38,6 @@ import { KEYWORD_KINDS, SHIPPED_SETS, fillParams, type CardDef, type CardDefs, t
 import Username from "../auth/Username.tsx";
 import { CardDefsProvider } from "../cards/index.ts";
 import { chineseName, drawnInChinese, readerName, readerTerms } from "../cards/chinese.ts";
-import { foldForSearch } from "../cards/searchFold.ts";
 import { CardFace } from "../cards/CardFace.tsx";
 import { FullArtShown, OwnCopy, fullArtSource } from "../cards/fullArt.ts";
 import { faceModel } from "../cards/model.ts";
@@ -50,6 +49,7 @@ import { currentCatalog } from "../game/currentCatalog.ts";
 import { useFaceModel } from "../game/faces.ts";
 import { modeText } from "../game/modeText.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { foldForSearch } from "../i18n/searchFold.ts";
 import { Icon } from "../icons/Icon.tsx";
 import {
   ApiRequestError,

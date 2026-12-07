@@ -27,8 +27,8 @@ import type { CatalogSnapshot, Collection } from "@jackioh/validator";
 
 import { chineseDef, readerName, readerTerms } from "../../cards/chinese.ts";
 import { isGlitch } from "../../cards/glitch.ts";
-import { foldForSearch } from "../../cards/searchFold.ts";
 import { DEFAULT_LOCALE, getLocale } from "../../i18n/i18n.ts";
+import { foldForSearch } from "../../i18n/searchFold.ts";
 import { PATCH_LOG } from "../../patches/ribbon.ts";
 import { poolFrom } from "./loadout.ts";
 import { ALMANAC_SETS, almanacShelf, almanacShows } from "./shelf.ts";
