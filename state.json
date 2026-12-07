@@ -9533,11 +9533,13 @@
     "what": "suggestions (rules) on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-07T14:39:31Z",
+    "at": "2026-12-07T14:46:57Z",
     "notes": [
-      "delivered build #5769 on claude-4 (run 47828456525): built",
-      "#5774: typed it Task",
-      "#5772: closed, so `bot:merging` is off"
+      "delivered review #5773 on claude-4 (run 47843209869): approved",
+      "delivered build #5317 on claude-6 (run 47841367358): interrupted",
+      "started suggest on claude-4 (run 47846621679)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` 5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%); it resets at 2026-12-07T18:30:00Z; it can start a build or a plan again in 2h 39m; `claude-1` 5-hour usage is 47%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-12-07T16:10:00Z; it can start a build or a plan again in 1h 19m; `claude-4` is busy; `claude-6` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-07T17:30:00Z; it can start a build or a plan again in 1h 39m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is busy; `agy` is busy; `gpt` is busy; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5317 held for `claude-6` until 10:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
+      "pruned 4 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -10243,7 +10245,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T14:39:31Z",
+  "loop_tick": "2026-12-07T14:46:57Z",
   "machine_disk": {
     "issue": null,
     "reading": {
