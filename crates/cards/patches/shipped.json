@@ -1989,5 +1989,11 @@
     "commit": "e50677b7a3db5e14c561860c3ad9ef2da456b616",
     "blob": "6caf2403dc445b859b5dce1fbf94608da4744093",
     "cardMetricsBlob": "1b8b5d64cf023e2308640dc3a8153c22e93a5b15"
+  },
+  {
+    "version": "v0.7.5",
+    "commit": "5ebd6d9533e867e27d1acf63ea2b9bfe1e0dd3ed",
+    "blob": "6caf2403dc445b859b5dce1fbf94608da4744093",
+    "cardMetricsBlob": "1b8b5d64cf023e2308640dc3a8153c22e93a5b15"
   }
 ]
