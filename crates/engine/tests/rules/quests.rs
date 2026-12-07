@@ -713,7 +713,6 @@ mod e33_quests_the_tree_base_face_a_reward_prompt {
         assert_eq!(turn.state.active, P2);
         // p2 destroys its own unit: an enemy permanent of p1's, by anything.
         let killed = play_new(&mut turn.state, &slay().id, P2, &[their_unit.id.as_str()]);
-        // The reward is p1's and p1 is not on turn, so it is drawn at random inside p2's play (R5710000).
         assert!(killed.events.iter().any(|event| matches!(
             event,
             GameEvent::PromptOpened {

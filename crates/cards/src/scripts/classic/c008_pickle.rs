@@ -375,8 +375,7 @@ mod tests {
                 assert_eq!(def_ids(&s.pile(P1, "hand")), vec![FILLER, MY_DECK[0]]);
             }
 
-            /// Discards, exiles and draws the three answers made: one card leaves p2's hand, its deck or p1's
-            /// deck for each.
+            /// The cards the three answers moved.
             fn answers_landed(s: &Scenario) -> [usize; 3] {
                 [
                     s.pile(P2, "graveyard").len(),
@@ -432,7 +431,7 @@ mod tests {
                 crate::register_all();
                 let shipped = crate::shipped_catalog("v0.4.0").expect("v0.4.0 is carried");
                 jackioh_engine::with_shipped(Some(shipped), || {
-                    // The old script asked on your turn, where R800's guard is awake: no draw ever discards.
+                    // The old script asked on your turn, where R800's guard is awake.
                     for offset in 0..CURSORS_TRIED {
                         let mut s = scenario(json!({
                             "p1": { "hand": [PICKLE, FILLER], "library": MY_DECK.to_vec() },

@@ -727,8 +727,7 @@ fn scripts_table() -> IndexMap<String, CardScripts> {
                 "watch",
                 &[GameEventType::CardAnnounced],
                 |ctx, event| {
-                    // It asks the announcing player, who is on turn, so the play waits in its window
-                    // (R448); a question for its own controller would be drawn at once (R5710000).
+                    // It asks the announcing player, on turn, so the play waits (R448).
                     if announced_by_the_opponent(ctx, event) {
                         vec![effects::choose_mode(json_as(
                             json!({ "options": ["noted"], "step": "noted", "by": "enemy" }),

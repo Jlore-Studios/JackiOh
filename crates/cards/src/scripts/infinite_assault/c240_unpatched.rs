@@ -1,9 +1,8 @@
 //! IA #240 Unpatched (SPEC §8.13 row 240, R4577000, R448, R57, R4594015).
 //! Any opponent's announced Spell springs it, its controller's never (R448). The counter takes
 //! the Spell to the thief's hand (as Wormhole's, stinkyscape #139) and the cast aims it freely at
-//! once, with no `friendsOnly` fence; the thief is not on turn, so the aim is drawn at random in
-//! its favor (R5710000). A full hand burns the countered card; the cast still
-//! resolves from the graveyard. Radiant reads a copy off the countered card before the counter
+//! once, with no `friendsOnly` fence, drawn in the thief's favor (R5710000). A full hand burns the
+//! countered card; the cast still resolves from the graveyard. Radiant reads a copy off the countered card before the counter
 //! moves it, keeping its face (R57).
 
 use jackioh_engine::prelude::*;
@@ -100,8 +99,7 @@ mod tests {
         }
 
         #[test]
-        /// R5710000: p1 is not on turn, so the recast's free aim is not put to it: its pick is drawn at random in
-        /// p1's favor, and a buff aimed to help lands on p1's own Unit (R656).
+        /// R5710000, R656: the recast's aim is drawn in p1's favor: a helping buff lands on p1's Unit.
         fn r4594015_r5710000_the_recast_aims_freely_for_p1_drawn_at_random_in_its_favor() {
             let mut s = trapped(false, "unpatched-stats", json!([STOCKPILE]), json!([STATS]));
             let theirs = s.unit_at(P2, 1);

@@ -977,8 +977,7 @@ mod r1062_animated_on_your_turn_at_start_of_turn_after_an_earlier_entry {
 mod r113_r383_b3_1_a_pause_inside_an_animated_traps_firing {
     use super::*;
 
-    /// p2's asking trap (backrow lane 1) fires at p1's play into unit lane 2 and asks p2, who is not on turn,
-    /// so the question is drawn at random inside the play (R5710000): the play and the trap's id.
+    /// p2's asking trap fires at p1's play and its question is drawn in the play (R5710000): the play and the trap's id.
     fn fired(seed: &str, round_trip: bool) -> (Played, String) {
         let mut start = playing(seed);
         let trap = put(

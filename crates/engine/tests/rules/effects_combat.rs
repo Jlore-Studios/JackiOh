@@ -871,7 +871,6 @@ mod cancel_attack_s6_3_cancel_an_attack_s4_2_step_4_r44_c96 {
         let (state, attacker, defender, backrow) = swing("window-pause", &[asker().id, canceller().id]);
         let canceling = backrow[1].clone();
 
-        // p1 is not on turn, so the asker's question is drawn at random inside the attack (R5710000).
         let answered = reduce(&state, &attack_action(&attacker.id, &defender.id, "n1"));
         assert_eq!(answered.error, None);
         assert_eq!(answered.state.pending, None);

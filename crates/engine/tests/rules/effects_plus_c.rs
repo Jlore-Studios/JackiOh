@@ -491,7 +491,6 @@ mod r59_damage_rounds_until_death_each_round_checks_state_and_the_storm_stops_af
             },
             StormOptions::default(),
         );
-        // p2 is not on turn, so its Death's question is drawn at random inside the play (R5710000).
         assert!(played.state.pending.is_none());
         assert!(played.events.iter().any(|event| matches!(
             event,

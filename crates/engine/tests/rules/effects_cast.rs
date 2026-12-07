@@ -44,8 +44,7 @@ const HEAL_FRIEND: &str = "pbc-heal-friend";
 const CRY_ANY: &str = "pbc-cry-any";
 // R452, R656, R4353002: a Spell whose Cry opens a target prompt for a unit.
 const ASK_UNIT_TARGET: &str = "pbc-ask-unit-target";
-// R5710000, R656: Spells whose Cry asks the other player, off turn, to pick a hero for 1 damage, aimed to help
-// or to harm.
+// R5710000, R656: Spells asking the other player to pick a hero for 1 damage, aimed.
 const OFF_TURN_HELP: &str = "pbc-off-turn-help";
 const OFF_TURN_HARM: &str = "pbc-off-turn-harm";
 
@@ -190,7 +189,7 @@ fn inline_scripts() -> IndexMap<String, CardScripts> {
     scripts
 }
 
-/// R5710000: a target prompt for the player who is not the caster, over both heroes, aimed by `aim` (R656).
+/// R5710000: the other player's hero pick, aimed by `aim` (R656).
 fn ask_the_other_player_for_a_hero(aim: TargetAim) -> Effect {
     Effect::new("pbc:askTheOtherPlayerForAHero", move |ctx| {
         let options = [PlayerId::P1, PlayerId::P2]
@@ -809,7 +808,6 @@ mod e12_random_casts_r452 {
         let last = act(&state, body_of(&answer, PlayerId::P2));
         let last_round = act(&round, body_of(&answer, PlayerId::P2));
         assert_eq!(hash_state(&last_round), hash_state(&last));
-        // R5710000: the second cast's question for p2, off turn, is answered at random as that answer settles.
         assert!(last.pending.is_none());
         // Each cast hurt its answerer (1) and its tail the enemy hero (1): p2 twice.
         assert_eq!(last.players[PlayerId::P2].hero.health, before - 4);
@@ -819,9 +817,7 @@ mod e12_random_casts_r452 {
         );
     }
 
-    /// R5710000, R656: p1's Spell asks p2 to pick a hero on p1's turn. p2 is not asked: the pick is drawn at
-    /// random as the play settles, from the side its aim favors for p2, its own hero when it helps and p1's
-    /// when it harms, on every seed.
+    /// R5710000, R656: p2's pick is drawn in p1's play from the side its aim favors for p2, on every seed.
     #[test]
     fn r5710000_an_off_turn_pick_aimed_to_help_lands_on_its_holders_side_and_one_aimed_to_harm_on_the_enemys()
     {

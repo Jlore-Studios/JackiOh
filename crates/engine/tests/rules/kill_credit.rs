@@ -156,7 +156,6 @@ mod r42_r412_with_kill_credit {
             destroyed(&ended.events),
             vec![(victim.id.clone(), Some(credited.id.clone()))]
         );
-        // p2 is not on turn, so its Death's question is drawn at random inside the end of turn (R5710000).
         let answered = play.state().clone();
         assert!(answered.pending.is_none());
         assert!(ended.events.iter().any(|event| matches!(

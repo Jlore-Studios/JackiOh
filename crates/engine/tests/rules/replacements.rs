@@ -380,7 +380,6 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
         game.play(input(
             json!({ "type": "attack", "attackerId": attacker.id, "targetId": "hero-p2", "playerId": "p1" }),
         ));
-        // p2 is not on turn, so the follow-up's question is drawn at random inside the attack (R5710000).
         let resumed = game.state().clone();
         assert_eq!(hero(&resumed, P1), 28);
         assert_eq!(

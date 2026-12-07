@@ -470,7 +470,6 @@ mod r1855001_a_replaced_boards_laid_units_fire_their_cries_at_random {
         let mut s = board("r1855001-parley", json!({ "hand": [parley.id] }), json!({}));
         let health = s.state().players[P2].hero.health;
         s.play(parley.id.as_str(), json!({}));
-        // p2 is not on turn, so its question is drawn at random as the play settles (R5710000).
         assert!(
             s.last_events()
                 .iter()

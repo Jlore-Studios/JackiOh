@@ -623,7 +623,7 @@ mod tests {
         pending.options.iter().map(|option| option.key.clone()).collect()
     }
 
-    /// R5710000: a reward prompt opened for `player` off turn was answered at random inside the action.
+    /// R5710000: `player`'s off-turn reward was drawn.
     fn reward_drawn_at_random(s: &Scenario, player: PlayerId) {
         assert!(s.state().pending.is_none(), "R5710000: nothing is left asking the player not on turn");
         assert!(s.last_events().iter().any(|event| matches!(
@@ -1293,7 +1293,6 @@ mod tests {
                     on_quest(&mut s, "4", 1, json!({}));
                     any_action(&mut s);
                     s.answer(json!("G"));
-                    // The kept script asks p2 at once on p1's turn, so p2's two discards are drawn at random.
                     assert!(s.state().pending.is_none(), "R5710000: p2 is not asked on p1's turn");
                     assert!(s.last_events().iter().any(|event| matches!(
                         event,
@@ -1330,9 +1329,7 @@ mod tests {
                 expect_line_matches(&s, json!({ "active": ["8"], "done": ["5"] }));
             }
 
-            /// R5710000: p1 is not on turn when its quest completes in p2's attack, so its reward is drawn at
-            /// random as the attack settles; on a cursor that draws G, G's discard asks p2, who is on turn, at
-            /// once (R1279000).
+            /// R5710000: p1's reward, completed in p2's attack, is drawn; G's discard then asks p2, on turn (R1279000).
             #[test]
             fn r1279000_r5710000_reward_g_drawn_off_turn_asks_its_discard_at_once_when_the_quest_completes_on_the_opponent_s_turn()
              {

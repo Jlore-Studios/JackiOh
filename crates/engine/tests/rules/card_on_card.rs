@@ -1049,8 +1049,7 @@ mod r1850004_cast_for_yourself {
         let played = boost_on(&state, &mine.id);
         assert_eq!(events_of_type(&played.events, GameEventType::TrapFired).len(), 1);
         assert_eq!(events_of_type(&played.events, GameEventType::Countered).len(), 1);
-        // The caster is the Trap's owner, not on turn: its pick is drawn at random from its own side
-        // (R5710000), inside p1's play.
+        // The Trap's owner's pick is drawn from its own side (R5710000).
         let state = played.state;
         assert_eq!(state.pending, None);
         let boosted: Vec<&String> = [&first.id, &second.id]
@@ -1097,7 +1096,6 @@ mod r1850004_cast_for_yourself {
         let mut state = guarded("radiant", true);
         let mine = put(&mut state, &cheap().id, slot(P1, Row::Units, 1), json!({}));
         let theirs = put(&mut state, &dear().id, slot(P2, Row::Units, 1), json!({}));
-        // p2's one Unit is its only pick, drawn inside p1's play (R5710000).
         let answered = boost_on(&state, &mine.id);
         assert_eq!(answered.state.pending, None);
         assert_eq!(

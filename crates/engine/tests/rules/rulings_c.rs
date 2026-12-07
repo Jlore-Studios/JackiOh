@@ -2671,9 +2671,7 @@ mod spec_11_r117_r118_pausing_the_play_pipeline_m3_gate {
         state: GameState,
     }
 
-    /// p1's play driven through the pipeline in a sink and settled, as the reducer applies it. The reducer's
-    /// action would end by drawing p2's prompt at random, p2 not being on turn (R5710000), so this reads the
-    /// pause that the drawn answer then resumes.
+    /// p1's play run in a sink and settled, read at the pause the reducer's drawn answer would resume (R5710000).
     fn paused_play(state: &GameState, fields: Value) -> Paused {
         let mut paused = state.clone();
         let refused = refusal(with_sink(&mut paused, |sink| {
@@ -2796,7 +2794,6 @@ mod spec_11_r117_r118_pausing_the_play_pipeline_m3_gate {
         );
         assert!(act_result_as(&answered, P1, ActionBody::EndTurn).error.is_none());
 
-        // Through the reducer, p2's answer is drawn at random inside p1's play (R5710000): the same one Cry.
         let reduced = act_result_as(
             &state,
             P1,
@@ -2841,7 +2838,6 @@ mod spec_11_r122_r123_answering_a_prompt_and_a_declared_tribute_m3_gate {
         );
 
         // p2's trap prompts on p1's Spell's `cardPlayed`: the play stops after step 4, its rest owed (R117).
-        // Played in a sink: the reducer's action would draw p2's answer at its end (R5710000).
         let mut held = state.clone();
         let refused = refusal(with_sink(&mut held, |sink| {
             let ran = play_steps::run_play_steps(sink, P1, &play_action(json!({ "instanceId": spell.id })));

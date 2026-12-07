@@ -253,7 +253,6 @@ mod e18_a_mode_prompt_the_other_player_holds_classic_8 {
         open_as(&state, PromptKind::Mode, P2);
         let result = act_result(&state, input(json!({ "type": "timeout", "playerId": "p2" })));
         assert_eq!(result.error, None);
-        // p2 is not on turn: once its timeout answers, the questions after it are drawn at random.
         let answered = events_of_type(&result.events, GameEventType::PromptAnswered).len();
         assert!(answered >= PICKLE_OPTIONS.len(), "{answered} answers");
         assert_eq!(result.state.pending, None);
@@ -273,7 +272,6 @@ mod e18_a_mode_prompt_the_other_player_holds_classic_8 {
             input(json!({ "type": "play", "playerId": "p1", "instanceId": played })),
             &mut log,
         );
-        // p2's questions, asked at once on p1's turn, were drawn at random inside the play.
         assert!(!events_of_type(&result.events, GameEventType::PromptAnswered).is_empty());
         state = result.state;
         assert!(state.pending.is_none());
@@ -661,8 +659,7 @@ mod e18_the_reward_kind_classic_90 {
         assert!(healed != hit);
     }
 
-    /// R79 (#3514): the active clock stops once its turn passes; In Too Deep's reward, asked by p2's
-    /// start-of-turn draw, is p1's and p1 is not on turn, so it is drawn at random (R5710000).
+    /// R79 (#3514), R5710000: p1's In Too Deep reward, asked by p2's start-of-turn draw, is drawn at random.
     #[test]
     fn r79_r5710000_e18_the_turn_clock_stops_once_its_turn_has_passed_and_the_next_turns_reward_is_drawn() {
         let mut state = board("quest-clock");
@@ -707,7 +704,6 @@ mod e18_the_reward_kind_classic_90 {
             )
             .state;
         }
-        // p2's start-of-turn draw completed the quest: p1's reward, on p2's turn, drawn at random.
         assert_eq!(state.active, P2);
         assert!(state.pending.is_none());
         let healed = state.players.p1.hero.health == HERO_HEALTH + 6;

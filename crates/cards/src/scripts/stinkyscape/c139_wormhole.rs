@@ -4,8 +4,8 @@
 //! chosen target is not one). The Spell is countered into Wormhole's controller's hand, its owner becoming
 //! them (`counter_play`, R448), and cast by them (R70) with `friendsOnly`: every target pick, also those
 //! its text asks for, is its caster's own hero or a card they control, a declaration with none passed
-//! (R90); its caster is not on turn, so each pick is drawn at random (R5710000). Radiant: `set_radiant`
-//! before the cast. Fused into a card in a unit zone that is no trap there, its text never fires (R2226000).
+//! (R90), each pick drawn (R5710000). Radiant: `set_radiant` before the cast. Fused into a card in a unit
+//! zone that is no trap there, its text never fires (R2226000).
 
 use jackioh_engine::effects::{cast, counter_play, set_radiant};
 use jackioh_engine::prelude::*;
@@ -86,7 +86,7 @@ mod tests {
         s.last_events().iter().any(|event| event.event_type() == GameEventType::TrapFired)
     }
 
-    /// R5710000: how many of `ids` gained `buff` Attack since `before`: the one the random pick buffed.
+    /// R5710000: how many of `ids` gained `buff` Attack since `before`.
     fn buffed(s: &Scenario, ids: &[String], before: &[i32], buff: i32) -> usize {
         ids.iter()
             .zip(before)
@@ -110,8 +110,7 @@ mod tests {
             let attack_before: Vec<i32> = theirs.iter().map(|id| s.stats(id.as_str()).attack).collect();
             s.play(BOOK, json!({ "targets": pick::instance(&mine) }));
             assert!(fired(&s));
-            // R5710000: p2 is not on turn, so the cast's target pick is not put to it: it is drawn at random,
-            // and `friendsOnly` keeps it on p2's own Units.
+            // R5710000: the pick is drawn, `friendsOnly` keeping it on p2's Units.
             assert!(s.state().pending.is_none(), "p2 is not asked on p1's turn");
             assert_eq!(buffed(&s, &theirs, &attack_before, BUFF), 1);
             s.expect_stats(&mine, json!({ "attack": 4, "health": 4 }));

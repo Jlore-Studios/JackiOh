@@ -153,7 +153,6 @@ mod r1183002_the_autopilot {
     fn r1183002_r5710000_the_other_player_s_question_is_drawn_at_random_and_the_autopilot_ends_the_turn() {
         let mut s = board("od-auto-wait", json!([offload.id, ask_enemy.id]));
         s.play(offload.id.as_str(), json!({}));
-        // The autopilot played the question; p2 is not on turn, so it was drawn at random and the turn ended.
         assert!(
             s.last_events()
                 .iter()

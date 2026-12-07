@@ -19,9 +19,9 @@ use jackioh_server::actor::ws_server::{
 use jackioh_server::app::{App, router};
 use jackioh_server::config::{
     DISCONNECT_GRACE_SECONDS, MALFORMED_FRAMES_PER_WINDOW, MATCH_ACTIONS_PER_SECOND, MATCH_CEILING_MINUTES,
-    MULLIGAN_CLOCK_SECONDS, PLAYER_SETTINGS_BYTES_MAX, PLAYER_SETTINGS_GROUPS_MAX, PROMPT_CLOCK_SECONDS,
-    RATING_DEVIATION_START, RATING_VOLATILITY_START, REJECTION_ALERT_THRESHOLD, REMATCH_OFFER_TTL_MS,
-    SEAT_TAKEN_CLOSE_CODE, SEAT_TAKEN_CLOSE_REASON, TURN_CLOCK_SECONDS,
+    MULLIGAN_CLOCK_SECONDS, PLAYER_SETTINGS_BYTES_MAX, PLAYER_SETTINGS_GROUPS_MAX, RATING_DEVIATION_START,
+    RATING_VOLATILITY_START, REJECTION_ALERT_THRESHOLD, REMATCH_OFFER_TTL_MS, SEAT_TAKEN_CLOSE_CODE,
+    SEAT_TAKEN_CLOSE_REASON, TURN_CLOCK_SECONDS,
 };
 use jackioh_server::db::store::{
     Db, MatchRow, PlayerSettingsLimits, PlayerSettingsMergeInput, StartMatchInput,
@@ -71,10 +71,6 @@ fn float(value: impl Into<f64>) -> f64 {
 
 fn turn_ms() -> i64 {
     int(TURN_CLOCK_SECONDS) * SECOND
-}
-
-fn prompt_ms() -> i64 {
-    int(PROMPT_CLOCK_SECONDS) * SECOND
 }
 
 fn mulligan_ms() -> i64 {
@@ -910,8 +906,8 @@ mod m6_t4_the_match_actor {
         send(&h, &h.p1, "n3", json!({ "type": "endTurn" })).await;
         assert_eq!(last_view(&h.p2)["active"], json!("p2"));
 
-        // p2 plays a card that opens a prompt for p1 (a trap firing on your turn, R79), p1 answers,
-        // and p2 then plays lethal.
+        // p2 plays a card that opens a prompt for p1, who is not on turn: its answer is drawn inside the
+        // play (R5710000), so p1 is asked nothing, and p2 then plays lethal.
         send(
             &h,
             &h.p2,
@@ -919,12 +915,11 @@ mod m6_t4_the_match_actor {
             json!({ "type": "play", "instanceId": in_hand(&h.p2, "test-prompt-enemy") }),
         )
         .await;
-        assert_match(&last_view(&h.p1)["pending"], &json!({ "forYou": true }));
-        send(&h, &h.p1, "n5", answer_of(&h.p1)).await;
+        assert_eq!(h.actor.snapshot().pending_for, None);
         send(
             &h,
             &h.p2,
-            "n6",
+            "n5",
             json!({ "type": "play", "instanceId": in_hand(&h.p2, "test-lethal") }),
         )
         .await;
@@ -943,18 +938,11 @@ mod m6_t4_the_match_actor {
         let base = i64::try_from(h.base).expect("a small base");
         let log = h.rows().await;
         let seqs: Vec<i64> = log.iter().map(seq_of).collect();
-        assert_eq!(seqs, (1..=6).map(|n| base + n).collect::<Vec<i64>>());
+        assert_eq!(seqs, (1..=5).map(|n| base + n).collect::<Vec<i64>>());
         let nonces: Vec<Value> = log.iter().map(|row| row["action"]["nonce"].clone()).collect();
         assert_eq!(
             nonces,
-            vec![
-                json!("n1"),
-                json!("n2"),
-                json!("n3"),
-                json!("n4"),
-                json!("n5"),
-                json!("n6")
-            ]
+            vec![json!("n1"), json!("n2"), json!("n3"), json!("n4"), json!("n5")]
         );
         assert_eq!(
             acks(&h.p1).iter().map(seq_of).collect::<Vec<i64>>(),
@@ -1420,7 +1408,8 @@ mod m6_t4_the_match_actor {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn r79_r146_dispatches_every_clock_expiry_as_a_logged_server_action_each_stamped_per_r146() {
+    async fn r79_r146_r5710000_dispatches_each_clock_expiry_as_a_logged_server_action_each_stamped_per_r146()
+    {
         let h = harness(Options::default()).await;
 
         // Turn expiry ends active player's turn when deadline passes.
@@ -1432,7 +1421,8 @@ mod m6_t4_the_match_actor {
         );
         assert_eq!(h.actor.snapshot().active, P2);
 
-        // A prompt expiry answers only that prompt (the holder is the non-active player here).
+        // R5710000: a prompt for the non-active player is drawn inside the play that opened it, so no prompt
+        // clock runs for them and the active player's turn goes on.
         send(
             &h,
             &h.p2,
@@ -1440,15 +1430,8 @@ mod m6_t4_the_match_actor {
             json!({ "type": "play", "instanceId": in_hand(&h.p2, "test-prompt-enemy") }),
         )
         .await;
-        assert_eq!(h.actor.snapshot().pending_for, Some(P1));
-        sleep_settled(prompt_ms()).await;
-        h.idle().await;
-        assert_match(
-            &h.last_row().await["action"],
-            &json!({ "type": "timeout", "playerId": "p1" }),
-        );
         assert_eq!(h.actor.snapshot().pending_for, None);
-        // R79: the non-active player's prompt clock does not end the active player's turn.
+        assert!(h.clocks().await["promptDeadline"].is_null());
         assert_eq!(h.actor.snapshot().active, P2);
 
         // Grace expiry is a loss for disconnected player (R79).
@@ -1479,7 +1462,7 @@ mod m6_t4_the_match_actor {
         // Seqs stayed gapless across client and server actions alike (§9.3).
         let base = i64::try_from(h.base).expect("a small base");
         let seqs: Vec<i64> = h.rows().await.iter().map(seq_of).collect();
-        assert_eq!(seqs, vec![base + 1, base + 2, base + 3, base + 4]);
+        assert_eq!(seqs, vec![base + 1, base + 2, base + 3]);
     }
 
     #[tokio::test(start_paused = true)]

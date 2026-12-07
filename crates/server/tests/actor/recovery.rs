@@ -15,7 +15,7 @@ use jackioh_server::api::results::reap_stuck_matches;
 use jackioh_server::app::App;
 use jackioh_server::config::{
     DISCONNECT_GRACE_SECONDS, MATCH_CEILING_MINUTES, MATCH_RECORD_RESULT_ATTEMPTS,
-    MATCH_SERVER_ACTION_RETRY_MS, PROMPT_CLOCK_SECONDS, TURN_CLOCK_SECONDS,
+    MATCH_SERVER_ACTION_RETRY_MS, TURN_CLOCK_SECONDS,
 };
 use jackioh_server::db::store::{MatchActionRow, StoreError};
 
@@ -535,30 +535,16 @@ mod m6_t4_crash_recovery {
         actor.idle().await;
 
         // R79, §10.6: rebuild mid-prompt restores open prompt choices.
-        send(
-            &actor,
-            &p1,
-            "n1",
-            json!({ "type": "play", "instanceId": in_hand(&p1, "test-prompt-self") }),
-        )
-        .await;
-        send(&actor, &p1, "n2", answer_of(&p1)).await;
-        send(&actor, &p1, "n3", json!({ "type": "endTurn" })).await;
-        send(
-            &actor,
-            &p2,
-            "n4",
-            json!({ "type": "play", "instanceId": in_hand(&p2, "test-prompt-enemy") }),
-        )
-        .await;
+        let play = json!({ "type": "play", "instanceId": in_hand(&p1, "test-prompt-self") });
+        send(&actor, &p1, "n1", play.clone()).await;
 
         let before_p1 = view_of(&actor, PlayerId::P1).await;
         let before_p2 = view_of(&actor, PlayerId::P2).await;
         assert_eq!(before_p1["pending"]["forYou"], json!(true));
         assert_eq!(before_p2["pending"]["forYou"], json!(false));
         assert_eq!(before_p2["pending"]["pendingFor"], "p1");
-        // R79: the view carries a clock, and the paused turn clock and the prompt clock are both live.
-        assert_eq!(before_p1["clockMs"], json!(PROMPT_CLOCK_SECONDS * 1000));
+        // R79: the view carries a clock: p1's own turn clock runs over its own prompt.
+        assert_eq!(before_p1["clockMs"], json!(TURN_CLOCK_SECONDS * 1000));
         assert_eq!(before_p2["clockMs"], json!(TURN_CLOCK_SECONDS * 1000));
         let before_snapshot = actor.snapshot();
         let before_hash = jackioh_engine::hash_state(&actor.engine_state());
@@ -578,7 +564,7 @@ mod m6_t4_crash_recovery {
             .skip(h.opening)
             .map(|row| row["action"]["nonce"].clone())
             .collect();
-        assert_eq!(nonces, vec![json!("n1"), json!("n2"), json!("n3"), json!("n4")]);
+        assert_eq!(nonces, vec![json!("n1")]);
         assert_eq!(match_row(&h.app).await["status"], "live");
 
         // The rebuild: `(seed, decks, log)` and nothing else. No derived state was persisted.
@@ -606,21 +592,21 @@ mod m6_t4_crash_recovery {
 
         // §9.3: the nonce map is rebuilt from the log, so a client retrying an action it sent before
         // the crash gets its original ack and appends no second row.
-        send(&revived, &back_p1, "n3", json!({ "type": "endTurn" })).await;
+        send(&revived, &back_p1, "n1", play).await;
         assert_eq!(
             acks(&back_p1),
-            vec![json!({ "type": "ack", "nonce": "n3", "seq": 3 + h.opening })]
+            vec![json!({ "type": "ack", "nonce": "n1", "seq": 1 + h.opening })]
         );
         assert_eq!(
             table(&h.app, |data| json!(data.tables.match_actions)).await.len(),
-            4 + h.opening
+            1 + h.opening
         );
 
         // And the rebuilt actor carries the match on at the next gapless seq.
-        send(&revived, &back_p1, "n5", answer_of(&back_p1)).await;
+        send(&revived, &back_p1, "n2", answer_of(&back_p1)).await;
         assert_eq!(
             acks(&back_p1).last(),
-            Some(&json!({ "type": "ack", "nonce": "n5", "seq": 5 + h.opening }))
+            Some(&json!({ "type": "ack", "nonce": "n2", "seq": 2 + h.opening }))
         );
         assert_eq!(revived.snapshot().pending_for, None);
         assert_eq!(results(&h).await, Vec::<Value>::new());

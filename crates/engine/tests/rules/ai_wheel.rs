@@ -124,7 +124,6 @@ mod r1844000_the_autopilot_aura {
             HALF_ACTIONS as usize,
             "the count, and no more"
         );
-        // p2 is not on turn, so each question is drawn at random as its play settles.
         let answered = s
             .events()
             .iter()

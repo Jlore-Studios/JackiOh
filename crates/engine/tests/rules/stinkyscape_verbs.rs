@@ -801,7 +801,6 @@ mod r1849008_ally_attacked {
             let mut s = board(seed, json!({ "field": [GRUNT] }), json!({ "field": [asker_def] }));
             let (grunt, asker) = (id_at(&s, P1, 1), id_at(&s, P2, 1));
             s.attack(grunt.as_str(), asker.as_str());
-            // p2 is not on turn, so the hook's question is drawn at random inside the attack (R5710000).
             let order = types_of(s.last_events());
             let at = |kind: GameEventType| order.iter().position(|seen| *seen == kind);
             let answered = at(GameEventType::PromptAnswered).expect("the hook asked its controller");
@@ -1000,7 +999,6 @@ mod r1884001_a_would_die_replacement_is_not_asked_inside_its_own_follow_up {
         let grunt = id_at(&s, P2, 2);
         let attacker = id_at(&s, P1, 2);
         s.attack(attacker.as_str(), grunt.as_str());
-        // The follow-up's bolt waits on p2's pick, drawn at random inside the attack (R5710000).
         assert!(s.last_events().iter().any(|event| matches!(
             event,
             GameEvent::PromptOpened {

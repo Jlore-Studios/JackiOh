@@ -648,8 +648,7 @@ mod r448_a_question_in_the_window_classic_4_palantirs_shape {
         }))
     }
 
-    /// p1 plays the bolt; p2 is not on turn, so the Palantir's question is drawn at random inside the play
-    /// (R5710000).
+    /// p1 plays the bolt; p2's question is drawn inside the play (R5710000).
     fn played(seed: &str) -> (ReduceResult, CardInstance, CardInstance) {
         let (state, bolt, palantir) = ready(seed);
         let result = reduce(&state, &play_bolt(&bolt));
@@ -821,7 +820,6 @@ mod r448_a_question_in_the_window_classic_4_palantirs_shape {
             PlayerId::P1,
             json!({ "type": "play", "instanceId": bolt_id, "targets": [{ "pick": "hero", "player": "p2" }] }),
         );
-        // R5710000: p2's question was drawn at random inside p1's play, so the log holds no answer of p2's.
         assert_eq!(state.pending, None);
         assert_eq!(log.last().map(|action| action.player_id), Some(PlayerId::P1));
 

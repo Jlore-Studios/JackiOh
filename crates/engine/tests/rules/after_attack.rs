@@ -257,7 +257,6 @@ mod script_after_attack {
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": doomed.id, "playerId": "p1"
         })));
-        // R5710000: p2 is not on turn, so its Death's question is drawn at random inside the attack.
         let resumed = game.state().clone();
         assert_eq!(resumed.pending, None);
         // The Death finishes, then the hook, with the check's kill and its attacker alive.

@@ -106,8 +106,7 @@ fn hidden_nerfs(s: &Scenario, id: &str) -> Option<i32> {
     s.card(id).hidden_nerfs
 }
 
-/// The card of `hand` (p1's ids before the offer) that its give moved to p2: p1 is not on turn at p2's turn
-/// start, so the give is drawn at random (R5710000).
+/// The card of `hand` (p1's ids before the offer) that its give, drawn off turn, moved to p2 (R5710000).
 fn given(s: &Scenario, hand: &[String]) -> String {
     let moved: Vec<&String> = hand
         .iter()
@@ -336,7 +335,7 @@ mod r1845001_hidden_nerfs_land_as_the_card_is_played {
         );
         let body = held(&s, P2, &big_body.id);
         s.card_mut(body.as_str()).hidden_nerfs = Some(HEAVY_NERFS);
-        // p1's one card is the give, drawn off turn (R5710000); p2 Discovers the nerfed body.
+        // p2 Discovers the nerfed body.
         offer_and_pass(&mut s);
         s.answer(pick::id(&body));
 
@@ -474,7 +473,6 @@ mod r1845002_a_trade_offer {
             json!({ "hand": vec![plain.id.clone(); HAND_CAP as usize] }),
         );
         let body = held(&s, P1, &big_body.id);
-        // p1's one card is the give, drawn off turn (R5710000).
         offer_and_pass(&mut s);
         let burned = s.card(body.as_str());
         assert_eq!(
@@ -615,7 +613,6 @@ mod r1877001_a_lucky_trade_offer {
             json!({ "hand": [trader, plain.id], "field": [plain.id] }),
             json!({ "hand": [DUD.id, plain.id, big_body.id, zero_attack.id, taunter.id, DUD.id] }),
         );
-        // p1's one card is the give, drawn off turn (R5710000).
         s.play(trader, json!({ "zone": 2 }));
         s.end_turn();
         let pending = s.state().pending.clone().expect("the opponent Discovers");

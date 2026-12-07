@@ -4,8 +4,8 @@
 //! Luck rolling again (R987); a miss leaves it set (R33). A hit fires it in §4.2 step 4's trap window:
 //! {disruptors} S #23 into open backrow zones, then {phalanxes} S #82 into open unit zones (R64). A summon
 //! that names its card fires its Cry (R411): each Phalanx runs its Cry for Gatinsir's controller in
-//! arrival order (R2176000), their Discovers answered at random inside the attack, since its controller is not
-//! on turn (R5710000). The attack then goes on as declared (ST9's AMBUSH, R1875002).
+//! arrival order (R2176000), their Discovers drawn inside the attack (R5710000). The attack then goes on as
+//! declared (ST9's AMBUSH, R1875002).
 
 use jackioh_engine::effects::summon;
 use jackioh_engine::prelude::*;
@@ -125,8 +125,7 @@ mod tests {
         s.last_events().iter().any(|event| event.event_type() == GameEventType::TrapFired)
     }
 
-    /// What the ambush summoned into `row`, by the summon's own definition, and whether each arrived Radiant: a
-    /// Phalanx has fused its Weapons by the time the attack returns (R1862002, R5710000).
+    /// What the ambush summoned into `row`, by the summon's definition, and whether each is Radiant (R1862002).
     fn defs_in(s: &Scenario, row: Row) -> Vec<(String, bool)> {
         s.last_events()
             .iter()
@@ -163,8 +162,7 @@ mod tests {
             .collect()
     }
 
-    /// R5710000: the Phalanxes' Discovers asked of p2 on p1's turn, each answered at random inside p1's attack,
-    /// none left open.
+    /// R5710000: the Phalanxes' Discovers, drawn inside p1's attack.
     fn discovers_answered(s: &Scenario) -> usize {
         assert!(s.state().pending.is_none(), "R5710000: nothing is left asking p2 on p1's turn");
         let opened = s
@@ -190,7 +188,7 @@ mod tests {
         answered
     }
 
-    /// Each Weapon fused into one of the Phalanxes in the last step (R1862002): the Phalanx, then what fused.
+    /// Each Weapon a Phalanx fused in the last step (R1862002).
     fn phalanx_fusions(s: &Scenario) -> Vec<(String, Vec<String>)> {
         let phalanxes = summoned_phalanxes(s);
         s.last_events()
@@ -255,8 +253,7 @@ mod tests {
             s.expect_health(P2, HERO_HEALTH - (4 + 2 + 2));
         }
 
-        /// R5710000: p2 is never asked on p1's turn. Its four Discovers are drawn from the match rng inside p1's
-        /// attack, so the same board on the same seed arms the Phalanxes with the same Weapons.
+        /// R5710000: the four Discovers are drawn from the match rng: the same seed arms them alike.
         #[test]
         fn r5710000_its_phalanxes_discovers_are_answered_at_random_inside_the_attack_the_same_seed_drawing_the_same()
         {

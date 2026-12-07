@@ -179,7 +179,6 @@ mod script_after_attacked {
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": target.id, "playerId": "p1"
         })));
-        // R5710000: the defender's controller is not on turn, so its question is drawn at random in the attack.
         let resumed = game.state().clone();
         assert_eq!(resumed.pending, None);
         assert_eq!(
@@ -220,7 +219,6 @@ mod script_after_attacked {
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": target.id, "playerId": "p1"
         })));
-        // R5710000: p2's Death question is drawn at random inside the attack, then the owed hooks run.
         let resumed = game.state().clone();
         assert_eq!(resumed.pending, None);
         assert_eq!(
@@ -267,7 +265,6 @@ mod script_after_attacked {
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": target.id, "playerId": "p1"
         })));
-        // R5710000: p2's Death question is drawn at random inside the attack, then the owed hooks run in order.
         let resumed = game.state().clone();
         assert_eq!(resumed.pending, None);
         assert_eq!(

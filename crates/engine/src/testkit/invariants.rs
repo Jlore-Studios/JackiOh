@@ -929,13 +929,12 @@ fn orphaned_work_findings(state: &GameState) -> Vec<String> {
     found
 }
 
-/// I10: no prompt open for a player who is not the active player (§10.6): an opponent-held one waits for its
-/// holder's turn (R1279000), and any other is answered at random as it would open (R5710000).
+/// I10: no prompt open off turn once an action settles (§10.6, R1279000, R5710000).
 fn opponent_prompt_findings(state: &GameState) -> Vec<String> {
     let mut found = Vec::new();
     if state.result.is_none()
         && let Some(pending) = &state.pending
-        && pending.player_id != state.active
+        && crate::prompts::asked_off_turn(state, pending.player_id)
     {
         let asked_by = pending.resume.instance_id.as_deref();
         let asker = match asked_by.and_then(|id| find_instance(state, id)) {

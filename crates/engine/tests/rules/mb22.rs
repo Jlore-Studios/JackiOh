@@ -1418,8 +1418,7 @@ mod r113_a_question_mid_attack_summon_owes_the_rest {
         state
     }
 
-    /// R1202, R113: the substitute's combat kills a Unit whose Death asks; the bounce waits for it, drawn at
-    /// random inside the attack since p2 is not on turn (R5710000).
+    /// R1202, R113, R5710000: the substitute's combat kills a Unit whose Death asks; the bounce waits for its drawn answer.
     #[test]
     fn r1202_r113_r5710000_a_question_in_the_substitutes_combat_owes_its_bounce() {
         let mut state = noting("mb22-bounce-owed");

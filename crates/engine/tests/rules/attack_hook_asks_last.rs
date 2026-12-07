@@ -1,7 +1,6 @@
 //! An attack hook ending on a prompt parks nothing: the sequence owes only the check after it
 //! (`ListStatus::Asked` in `combat.rs`). One card's five hooks each do so and run once; the attack goes on,
-//! through a JSON round trip and a replay. The defender's are p2's, not on turn, so they are drawn at random
-//! inside the attack (R5710000).
+//! through a JSON round trip and a replay.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -84,7 +83,6 @@ fn r5710000_a_defenders_hooks_that_each_end_on_a_question_run_once_and_the_comba
     game.play(input(json!({
         "type": "attack", "attackerId": attacker.id, "targetId": asker.id, "playerId": "p1"
     })));
-    // p2 is not on turn, so both of its questions are drawn at random inside the attack (R5710000).
     let done = game.state().clone();
     assert_eq!(done.pending, None);
     assert_eq!(

@@ -1,8 +1,7 @@
 //! Stinkyscape #77 Yuma (SPEC §8.10 row 77, §6.1, R1, R1845002, R76, R12, R1877001, R1438, R1852000).
 //! Cry: `trade_offer` (R1845002): a delayed effect due at the start of the opponent's next turn, a
 //! countdown badge on its side, that comes whatever becomes of Yuma (R76); with a card in each hand its
-//! controller gives one of theirs, drawn at random since it is not on turn (R5710000), to the opponent's hand
-//! as theirs (R12), then the opponent
+//! controller gives one of theirs, drawn (R5710000), to the opponent's hand as theirs (R12), then the opponent
 //! Discovers one of their other hand cards and it comes to its controller's; either hand empty, nothing
 //! is asked. R1877001: the offer carries the Lucky Yuma has as it is made, so Radiant's Lucky 1 draws the
 //! Discover's options twice and keeps the set whose cheapest card costs most. Declares no numbers.
@@ -91,8 +90,7 @@ mod tests {
         assert_eq!(s.state().delayed[0].resume.hook, TRADE_OFFER_HOOK);
         assert!(s.state().pending.is_none(), "nothing asked on p1's turn");
 
-        // R5710000: the offer comes at p2's turn start, when p1 is not on turn, so p1 is not asked: the card it
-        // gives is drawn at random from its hand. p2, on turn, Discovers as before.
+        // R5710000: at p2's turn start p1's give is drawn from its hand; p2 Discovers.
         let mut s = scenario(json!({
             "seed": "yuma",
             "p1": { "hand": [ID, MENACE, FILLER], "field": [VANILLA], "library": filler(8), "mana": 10 },
@@ -169,7 +167,6 @@ mod tests {
     fn r1877001_radiant_offers_a_set_no_cheaper_than_the_base_face_on_the_same_seed() {
         let theirs = json!([FREEBIE, FILLER, VANILLA, HIT_JOB, MENACE, FLOOD, FREEBIE]);
         let cheapest = |radiant: bool, seed: &str| {
-            // R5710000: p1's one card is given unasked, off turn; p2 Discovers.
             let s = offered(radiant, seed, json!([FILLER]), theirs.clone());
             assert_eq!(option_ids(&s).len(), DISCOVER_OPTIONS as usize);
             option_ids(&s)

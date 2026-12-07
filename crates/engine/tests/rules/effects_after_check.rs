@@ -348,7 +348,6 @@ mod after_state_check_c_43_plague_nuke {
         put(&mut state, ASKER, slot(PlayerId::P2, Row::Units, 1), json!({}));
         put(&mut state, QUIET, slot(PlayerId::P2, Row::Units, 2), json!({}));
 
-        // p2 is not on turn, so its Death's question is drawn at random inside the play (R5710000).
         let answered = play_spell(&mut state, SWEEP);
 
         assert_eq!(answered.error, None);

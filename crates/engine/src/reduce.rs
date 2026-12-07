@@ -385,9 +385,8 @@ fn timeout(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), EngineError
     Ok(())
 }
 
-/// R79, R5710000: an answer to `who`'s open prompt that no one chose. It never concedes (R84), so it draws from
-/// the answers, not R211's concede; it leaves a night market or question sequence, drawing nothing (R1002,
-/// R1184001); otherwise it is one of the prompt's answers drawn uniformly from the match rng.
+/// R79, R5710000: an unchosen answer to `who`'s prompt: no concession (R84); it leaves a market or sequence
+/// (R1002, R1184001), else it is drawn uniformly.
 fn random_answer(sink: &mut EngineSink<'_>, who: PlayerId) -> Option<ActionBody> {
     let quit = crate::subsystems::night_market::leave_answer(sink.state)
         .or_else(|| crate::prompts::stop_answer(sink.state));
@@ -402,10 +401,12 @@ fn random_answer(sink: &mut EngineSink<'_>, who: PlayerId) -> Option<ActionBody>
     answers.get(index.max(0) as usize).cloned()
 }
 
-/// R5710000: the player not on turn is never asked. Each prompt open for them once an action has settled is
-/// answered at random, its options already narrowed in its holder's favor as it opened (`prompts::open_prompt`,
-/// R656), until none is; at most `OFF_TURN_ANSWER_CAP`, so a card that kept asking could not hold the action.
+/// R5710000: answers each prompt open off turn at random once an action settles, up to `OFF_TURN_ANSWER_CAP`.
 fn answer_off_turn(sink: &mut EngineSink<'_>) {
+    #[cfg(feature = "testkit")]
+    if crate::testkit::seams::off_turn_held() {
+        return;
+    }
     for step in 0..OFF_TURN_ANSWER_CAP {
         if sink.state.result.is_some() {
             return;
@@ -413,13 +414,13 @@ fn answer_off_turn(sink: &mut EngineSink<'_>) {
         let Some(holder) = sink.state.pending.as_ref().map(|pending| pending.player_id) else {
             return;
         };
-        if holder == sink.state.active {
+        if !crate::prompts::asked_off_turn(sink.state, holder) {
             return;
         }
         let Some(pick) = random_answer(sink, holder) else {
             return;
         };
-        // R3925000: each answer is an interaction of its own, as a timeout's is.
+        // R3925000: each answer is an interaction of its own.
         loop_cap::begin_interaction(sink, Some((holder, ActionType::Answer)));
         let nonce = format!("off-turn:{holder}:t{}:a{step}", sink.state.turn);
         if apply_action(sink, &Action::new(pick, holder, nonce)).is_err() {
@@ -536,7 +537,6 @@ fn turn_cut_due(state: &GameState) -> Option<TurnEndsRider> {
 /// steps).
 fn end_due_turns(sink: &mut EngineSink<'_>, drive_autopilot: bool) {
     for _guard in 0..=TURN_CAP_PLAYER_TURNS {
-        // R5710000: a turn this loop ended may have left a prompt for the player now off turn.
         answer_off_turn(sink);
         crate::subsystems::autopilot::release_spent_aura(sink.state);
         if drive_autopilot && let Some(player) = crate::subsystems::autopilot::due(sink.state) {

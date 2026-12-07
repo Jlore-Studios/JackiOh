@@ -390,8 +390,7 @@ mod tests {
             crate::register_all();
             let shipped = crate::shipped_catalog("v0.4.0").expect("v0.4.0 is carried");
             jackioh_engine::with_shipped(Some(shipped), || {
-                // p1's Palantir casts p2's Stockpile (R831001); the old script asked p1 at once, off turn, so
-                // its keep is drawn at random (R5710000).
+                // p1's Palantir casts p2's Stockpile (R831001); the old script's keep is drawn (R5710000).
                 let mut s = scenario(json!({
                     "active": "p2",
                     "p1": {

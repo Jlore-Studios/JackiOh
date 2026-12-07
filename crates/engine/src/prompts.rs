@@ -18,7 +18,7 @@ use crate::state::{
     CardInstance, EngineError, GameState, PendingChoice, PromptOption, Resume, find_instance,
 };
 use crate::wire::{
-    ActionBody, GameEvent, HookKind, PlayerId, PromptKind, Row, Selection, TargetAim, ZoneName,
+    ActionBody, GameEvent, HookKind, Phase, PlayerId, PromptKind, Row, Selection, TargetAim, ZoneName,
 };
 use crate::work::{
     PausedStep, RUN_MARKS_KEY, RunMarks, WorkPlan, begin_work_cascade, card_data, drain_work, park_work,
@@ -297,11 +297,14 @@ fn clamp(value: i32, low: i32, high: i32) -> i32 {
     low.max(high.min(value))
 }
 
-/// R5710000, R656: a prompt for the player not on turn is answered at random once its action settles
-/// (`reduce::answer_off_turn`), in its holder's favor: an aimed pick keeps the holder's side when it helps and
-/// the enemy side when it harms, as "target enemies when possible" does, when that side has enough.
+/// R5710000: `holder` is asked off turn: not active, and setup is over (R265, R224).
+pub fn asked_off_turn(state: &GameState, holder: PlayerId) -> bool {
+    holder != state.active && !matches!(state.phase, Phase::Setup | Phase::Mulligan)
+}
+
+/// R5710000, R656: an off-turn aimed pick keeps its holder's side when it helps, the enemy's when it harms.
 fn off_turn_aimed(state: &GameState, args: &OpenPromptArgs, options: Vec<PromptOption>) -> Vec<PromptOption> {
-    if args.player == state.active {
+    if !asked_off_turn(state, args.player) {
         return options;
     }
     let max = clamp(args.max.unwrap_or(1), 0, options.len() as i32);
