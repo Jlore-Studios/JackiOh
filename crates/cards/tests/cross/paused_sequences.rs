@@ -507,7 +507,8 @@ mod r53_r113_a_forced_run_waits_for_a_death_hook_s_question_before_its_next_comb
         assert_eq!(s.card(&moths.id).damage, 1);
         assert_eq!(s.card(&timmy.id).damage, 0);
 
-        s.answer(json!(timmy.id));
+        // R5762000: p1's pick names no aim, so off turn it offers p2's side alone; the resume reads none.
+        s.answer(json!(moths.id));
         assert_eq!(s.card(&moths.id).damage, 4);
         assert_eq!(s.card(&timmy.id).damage, 1);
     }

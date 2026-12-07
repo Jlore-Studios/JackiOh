@@ -36,13 +36,23 @@ pub fn begin_interaction(sink: &mut EngineSink<'_>, by: Option<(PlayerId, Action
     let frontier = sink.frontier.get_mut();
     frontier.capped = false;
     frontier.interaction_from = from;
+    frontier.interaction_start = from;
     frontier.interaction = by;
 }
 
 /// A nested `reduce`'s copied-in events (an AI turn's, `ai_policy.rs`) count there, not here.
 pub fn skip_nested(sink: &mut EngineSink<'_>) {
     let from = sink.events.len();
-    sink.frontier.get_mut().interaction_from = from;
+    let frontier = sink.frontier.get_mut();
+    frontier.interaction_from = from;
+    frontier.interaction_start = from;
+}
+
+/// R5762001: every event the resolving interaction has emitted, uncounted markers too.
+pub fn interaction_events<'e>(sink: &'e EngineSink<'_>) -> &'e [GameEvent] {
+    sink.events
+        .get(sink.frontier.get().interaction_start..)
+        .unwrap_or_default()
 }
 
 /// R5189000: the marker just pushed, of a hook R5189000 added, takes no room in the count, so the cap

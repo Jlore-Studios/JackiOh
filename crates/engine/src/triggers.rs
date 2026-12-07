@@ -1481,6 +1481,8 @@ pub struct Frontier {
     pub death_via: Box<IndexMap<String, KeywordKind>>,
     /// R3925000: where the resolving interaction began; later events count against `RESOLUTION_EVENT_CAP`.
     pub interaction_from: usize,
+    /// R5762001: where the resolving interaction's events begin, unmoved by R5189000's uncounted markers.
+    pub interaction_start: usize,
     /// R3925000: the interaction's seat and kind, for `loopCapped`; `None` for the setup and a Glitch's reset
     /// (R676).
     pub interaction: Option<(PlayerId, ActionType)>,

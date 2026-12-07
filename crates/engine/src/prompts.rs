@@ -302,7 +302,7 @@ pub fn asked_off_turn(state: &GameState, holder: PlayerId) -> bool {
     holder != state.active && !matches!(state.phase, Phase::Setup | Phase::Mulligan)
 }
 
-/// R5710000, R656: an off-turn aimed pick favors its holder.
+/// R5710000, R656: an off-turn aimed pick favors its holder; a target pick with no aim harms (R5762000).
 fn off_turn_aimed(state: &GameState, args: &OpenPromptArgs, options: Vec<PromptOption>) -> Vec<PromptOption> {
     if !asked_off_turn(state, args.player) {
         return options;
@@ -310,7 +310,10 @@ fn off_turn_aimed(state: &GameState, args: &OpenPromptArgs, options: Vec<PromptO
     let max = clamp(args.max.unwrap_or(1), 0, options.len() as i32);
     let required = clamp(args.min.unwrap_or(1), 0, max);
     let selection_of = |option: &PromptOption| option.selection.clone();
-    match args.aim {
+    let aim = args
+        .aim
+        .or((args.kind == PromptKind::Target).then_some(TargetAim::Harm));
+    match aim {
         Some(TargetAim::Help) => {
             crate::random_cast::prefer_friends(state, args.player, &options, selection_of, required)
         }

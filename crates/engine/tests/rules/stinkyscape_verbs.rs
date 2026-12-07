@@ -990,7 +990,7 @@ mod r1884001_a_would_die_replacement_is_not_asked_inside_its_own_follow_up {
     }
 
     #[test]
-    fn r1884001_r5710000_a_follow_up_that_waits_on_a_pick_resumes_and_still_answers_once() {
+    fn r1884001_r5710000_r5762001_a_follow_up_that_waits_on_a_pick_resumes_and_still_answers_once() {
         let mut s = board(
             "r1884001-asking",
             json!({ "field": [{ "def": GRUNT, "lane": 2 }] }),
@@ -1007,12 +1007,17 @@ mod r1884001_a_would_die_replacement_is_not_asked_inside_its_own_follow_up {
                 ..
             }
         )));
-        let bolts = s
+        let bolts: Vec<Vec<String>> = s
             .events()
             .iter()
-            .filter(|event| matches!(event, GameEvent::CardAnnounced { def_id, .. } if def_id == BOLT))
-            .count();
-        assert_eq!(bolts, 1, "the replacement answered once");
+            .filter_map(|event| match event {
+                GameEvent::CardAnnounced { def_id, targets, .. } if def_id == BOLT => Some(targets.clone()),
+                _ => None,
+            })
+            .collect();
+        // R5762000 aims p2's bolt at p1's attacker; R5762001 keeps the grunt's death from reading as in combat
+        // once the answer settles it, so the replacement answered once.
+        assert_eq!(bolts, vec![vec![attacker.clone()]]);
         assert!(s.state().pending.is_none(), "nothing asks again");
         s.expect_in_zone(grunt.as_str(), "graveyard");
     }
