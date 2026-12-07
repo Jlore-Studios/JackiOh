@@ -2472,7 +2472,8 @@ fn the_section_scan_reads_the_card_after_before_and_of_the_file() {
         misplaced_core_sections("c088_twisting_nether.rs", &header.replace("§8.5", "§8.4"), &notes)
             .is_empty()
     );
-    let cross = "// a radiant #19 is Taunt (§8.2), and #34 (§8.2 row 34), issue #4154 (§8.4), §8.10 row 5\n";
+    let cross =
+        "// a radiant #19 is Taunt (§8.2), and #34 (§8.2 row 34), issue #4154 (§8.4 row 88), §8.10 row 5\n";
     assert_eq!(
         misplaced_core_sections("c099_craft_a_card.rs", cross, &notes),
         ["c099_craft_a_card.rs:1: §8.2 for #19, which §8.1 holds"]
