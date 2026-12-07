@@ -35162,7 +35162,9 @@
       "2026-12-07T16:44:50Z,claude-6,stream,call,47867407252,99,2026-12-07T17:30:00Z,,,allowed_warning,100,,",
       "2026-12-07T16:45:05Z,claude-6,stream,call,47867407252,100,2026-12-07T17:30:00Z,,,rejected,100,,"
     ],
-    "runs": []
+    "runs": [
+      "2026-12-07T16:45:06Z,47867407252,claude-6,opus,build,5317,hard,interrupted,5-hour cap,10.8,0,0,0,6.4446,71,100,,,12957.5,claude-6,resumed,,1"
+    ]
   },
   "version": 1
 }
