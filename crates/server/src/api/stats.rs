@@ -789,8 +789,8 @@ fn card_plays(report: &WindowedReport, id: &str, face: StatsFace) -> Option<Tall
 }
 
 /// R4676000: the card's choices on `face`, each against its siblings (R5695000, `variant_sides`) in the
-/// variant field of every catalog card in the report, whatever the filters (`variant_field`). Empty rows and
-/// kinds are left out.
+/// variant field of the report's catalog cards, whatever the filters (`variant_field`). Empty rows and kinds
+/// are left out.
 fn card_variants(app: &App, report: &WindowedReport, id: &str, face: StatsFace) -> Vec<PublicVariantGroup> {
     let Some(choices) = report.choices.get(id) else {
         return Vec::new();

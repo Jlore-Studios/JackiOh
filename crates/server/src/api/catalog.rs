@@ -221,9 +221,9 @@ pub async fn get_catalog(app: &Arc<App>, _req: Req) -> ApiResult {
 }
 
 /// `GET /api/catalog/:version` (SPEC §9.4, R388, B4.2), public: patch `version`'s `{ version, defs }`
-/// from `jackioh_cards::snapshot_defs_at` (without the extra entries a replay's catalog adds, R5575000),
-/// cached `CATALOG_SNAPSHOT_MAX_AGE_SECONDS` (R4691002), or `app.catalog` (`no-store`) when it matches.
-/// Any other version is 404, reading no file it names.
+/// from `jackioh_cards::snapshot_defs_at` (without R5575000's replay-only entries), cached
+/// `CATALOG_SNAPSHOT_MAX_AGE_SECONDS` (R4691002), or `app.catalog` (`no-store`) when it matches. Any
+/// other version is 404, reading no file it names.
 pub async fn get_catalog_version(app: &Arc<App>, req: Req) -> ApiResult {
     let version = req.params.get("version").map(String::as_str).unwrap_or_default();
     if let Some(defs) = jackioh_cards::snapshot_defs_at(version) {
