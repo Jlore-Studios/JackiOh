@@ -3,7 +3,4 @@ import type { RunAction } from "./RunAction";
 import type { RunSetup } from "./RunSetup";
 import type { RunUnlocks } from "./RunUnlocks";
 
-/**
- * A whole run as one file: what it started from and every choice made. `run_fold` replays it.
- */
 export type RunFile = { setup: RunSetup, unlocks: RunUnlocks, log: Array<RunAction>, };

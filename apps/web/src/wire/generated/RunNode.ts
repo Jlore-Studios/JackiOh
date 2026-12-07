@@ -2,15 +2,7 @@
 import type { RunEnemy } from "./RunEnemy";
 import type { RunNodeKind } from "./RunNodeKind";
 
-export type RunNode = { kind: RunNodeKind, enemy: RunEnemy | null, 
-/**
- * An Event node's event.
- */
-event: string | null, 
-/**
- * A boss's preseeded drop, shown on the map (DR6).
- */
-artifact: string | null, 
+export type RunNode = { kind: RunNodeKind, enemy: RunEnemy | null, event: string | null, artifact: string | null, 
 /**
  * R3583000: its column of the map's grid, for drawing; `Go`'s `col` is its index in its row.
  */

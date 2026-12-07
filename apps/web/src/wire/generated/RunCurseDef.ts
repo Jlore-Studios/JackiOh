@@ -2,11 +2,7 @@
 import type { RunFightEffect } from "./RunFightEffect";
 
 /**
- * DR8: a curse tier, taken at the start. Its points raise the score. Its `fight_effect` strengthens
- * every fight's enemy (R2922001).
+ * DR8: a curse tier, taken at the start; its points raise the score, its `fight_effect` strengthens every
+ * enemy (R2922001).
  */
-export type RunCurseDef = { id: string, name: string, text: string, points: number, 
-/**
- * R2922001: what it does to every fight's enemy, once.
- */
-fightEffect?: RunFightEffect, };
+export type RunCurseDef = { id: string, name: string, text: string, points: number, fightEffect?: RunFightEffect, };

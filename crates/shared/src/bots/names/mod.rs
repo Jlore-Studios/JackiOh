@@ -1,16 +1,13 @@
-//! A new ladder bot's username, drawn as people pick theirs (R1454): a register by its
-//! share (`BOT_NAME_SHARE_*`, `BOT_NAME_LUIS_SHARE`), then shapes by the register's weights
-//! (`BOT_NAME_SHAPES_*`), filled from the word lists beside this module. A name the shared
-//! filter or the bots' own `never.txt` refuses is redrawn, up to `BOT_NAME_DRAW_ATTEMPTS` times,
-//! before the bot keeps its `Player#n`.
+//! A new ladder bot's username, drawn as people pick theirs (R1454): a register by its share
+//! (`BOT_NAME_SHARE_*`, `BOT_NAME_LUIS_SHARE`), then shapes by the register's weights (`BOT_NAME_SHAPES_*`),
+//! filled from the word lists beside this module. A name the shared filter or the bots' own `never.txt`
+//! refuses is redrawn, up to `BOT_NAME_DRAW_ATTEMPTS` times, before the bot keeps its `Player#n`.
 //!
-//! A politics word is never drawn beside an edgy or crude one: each register draws only from
-//! its own lists, and the politics register's shapes never meet another register's. No shape
-//! writes a `Real`, `Official` or `The_Real` prefix, so no bot poses as a person (R1454).
+//! A politics word is never drawn beside an edgy or crude one: each register draws only from its own lists.
+//! No shape writes a `Real`, `Official` or `The_Real` prefix, so no bot poses as a person (R1454).
 //!
-//! What a username may be is the accounts' rule (R1432), not this module's: the host judges each name
-//! drawn (`draw_username`'s `accepts`), as it judges a person's, and `never_lists` is the bots' own
-//! list for it to hold the name to.
+//! What a username may be is the accounts' rule (R1432): the host judges each name drawn (`draw_username`'s
+//! `accepts`), and `never_lists` is the bots' own list for it to hold the name to.
 
 use jackioh_engine::Rng;
 
@@ -29,7 +26,6 @@ use crate::config::{
     BotNameShape,
 };
 
-/// R1454: word lists for bot username registers.
 const ADJECTIVES: &str = include_str!("adjectives.txt");
 const NOUNS: &str = include_str!("nouns.txt");
 const NONSENSE: &str = include_str!("nonsense.txt");
@@ -43,18 +39,14 @@ const GIVEN: &str = include_str!("given.txt");
 const CHINESE_HAN: &str = include_str!("chinese_han.txt");
 const CHINESE_SURNAMES: &str = include_str!("chinese_surnames.txt");
 const CHINESE_PINYIN: &str = include_str!("chinese_pinyin.txt");
-/// R1454: bot-specific exclusion list on top of shared filter.
 const NEVER: &str = include_str!("never.txt");
-/// R1454: common given name drawn by `BOT_NAME_LUIS_SHARE`.
 const LUIS: &str = "Luis";
 
-/// R1454: the onsets of a nonsense syllable (no `n`, `j`, `g` or `k`: slur soundalikes).
 const ONSETS: &[&str] = &[
     "b", "bl", "br", "d", "dr", "f", "fl", "gl", "gr", "kr", "l", "m", "p", "pl", "qu", "r", "s", "sk",
     "skr", "sn", "sp", "t", "tr", "v", "w", "z",
 ];
 const VOWELS: &[&str] = &["a", "e", "i", "o", "u", "oo", "ee", "ai", "ou"];
-/// R1454: the codas of a nonsense draw, two of them empty.
 const CODAS: &[&str] = &[
     "", "", "rp", "nk", "x", "ng", "b", "dle", "mp", "zz", "rb", "rf", "m",
 ];
@@ -67,7 +59,6 @@ const SUFFIXES: &[&str] = &["TV", "YT", "Gaming", "Plays", "HD", "Live"];
 const FAN_SUFFIXES: &[&str] = &["Main", "Fan", "Stan", "Kun", "4Life", "Enjoyer"];
 const FAN_PREFIXES: &[&str] = &["Not", "Team"];
 
-/// R1454: which word register a username is drawn from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Register {
     Plain,
@@ -85,8 +76,6 @@ enum Register {
 }
 
 impl Register {
-    /// R1454: the lists a register fills its shapes from: the pair's first word, then every
-    /// other word.
     fn lists(self) -> (&'static str, &'static str) {
         match self {
             Register::Plain => (ADJECTIVES, NOUNS),
@@ -104,7 +93,6 @@ impl Register {
         }
     }
 
-    /// R1454: the shape table a register draws from.
     fn shapes(self) -> &'static [(BotNameShape, f64)] {
         match self {
             Register::Plain => BOT_NAME_SHAPES_PLAIN,
@@ -121,7 +109,6 @@ impl Register {
     }
 }
 
-/// R1454: weighted registers for named bots.
 const REGISTERS: [(Register, f64); 12] = [
     (Register::Plain, BOT_NAME_SHARE_PLAIN),
     (Register::Nonsense, BOT_NAME_SHARE_NONSENSE),
@@ -147,7 +134,6 @@ fn entries(list: &'static str) -> Vec<&'static str> {
         .collect()
 }
 
-/// R1454: weighted random selection from `table`.
 fn weighted<T: Copy>(rng: &mut Rng, table: &[(T, f64)]) -> Option<T> {
     let total: f64 = table.iter().map(|(_, weight)| weight).sum();
     let mut draw = rng.next() * total;
@@ -172,7 +158,6 @@ fn year(rng: &mut Rng) -> i64 {
     int_in(rng, BOT_NAME_BIRTH_YEAR_MIN, BOT_NAME_BIRTH_YEAR_MAX)
 }
 
-/// R1454: drawn number: birth year, filler, or two-digit number.
 fn number(rng: &mut Rng, register: Register) -> String {
     let draw = rng.next();
     if matches!(register, Register::ChineseHan | Register::ChinesePinyin) {
@@ -209,7 +194,6 @@ fn leet(word: &str) -> String {
         .collect()
 }
 
-/// R1454: lowercases word and stretches vowel or last character.
 fn stretched(rng: &mut Rng, word: &str) -> String {
     let lower = word.to_lowercase();
     let extra = int_in(rng, BOT_NAME_STRETCH_MIN, BOT_NAME_STRETCH_MAX);
@@ -231,7 +215,6 @@ fn stretched(rng: &mut Rng, word: &str) -> String {
     out
 }
 
-/// R1454: Spanish diminutive suffix.
 fn diminutive(word: &str) -> String {
     if let Some(stripped) = word.strip_suffix('a').or_else(|| word.strip_suffix('A')) {
         format!("{stripped}ita")
@@ -242,7 +225,6 @@ fn diminutive(word: &str) -> String {
     }
 }
 
-/// R1454: nonsense syllables: onset-vowel pairs and one coda.
 fn syllables(rng: &mut Rng) -> String {
     let count = int_in(rng, BOT_NAME_SYLLABLES_MIN, BOT_NAME_SYLLABLES_MAX);
     let mut out = String::new();
@@ -254,7 +236,6 @@ fn syllables(rng: &mut Rng) -> String {
     out
 }
 
-/// R1454: renders a name in `shape` drawn from `register`'s word lists.
 fn render(rng: &mut Rng, register: Register, shape: BotNameShape) -> Option<String> {
     let (first, second) = register.lists();
     let firsts = entries(first);
@@ -356,10 +337,9 @@ pub fn never_lists() -> (Vec<&'static str>, Vec<&'static str>) {
     (anywhere, token)
 }
 
-/// R1454: draws a username `accepts` takes, or `None` to keep `Player#n`. `accepts` is the host's own
-/// judgement of a drawn name: it answers the name as the account will hold it (normalized as a person's
-/// is, R1432) when it passes that filter and `never_lists`, else `None`, and the draw tries again, up to
-/// `BOT_NAME_DRAW_ATTEMPTS` times.
+/// R1454: draws a username `accepts` takes, or `None` to keep `Player#n`. `accepts` is the host's judgement
+/// of a drawn name: it answers the name as the account will hold it (normalized as a person's is, R1432)
+/// when it passes that filter and `never_lists`, else `None`; the draw tries up to `BOT_NAME_DRAW_ATTEMPTS`.
 pub fn draw_username(rng: &mut Rng, accepts: &mut dyn FnMut(&str) -> Option<String>) -> Option<String> {
     let register = weighted(rng, &REGISTERS)?;
     for _ in 0..BOT_NAME_DRAW_ATTEMPTS {
@@ -378,9 +358,7 @@ pub fn draw_username(rng: &mut Rng, accepts: &mut dyn FnMut(&str) -> Option<Stri
 mod tests {
     use super::*;
 
-    /// Draws enough that each share below is read within a few hundredths.
     const DRAWS: usize = 6_000;
-    /// How far a share read over `DRAWS` draws may sit from the share it should be.
     const SPREAD: f64 = 0.03;
 
     fn share(count: usize) -> f64 {
@@ -395,7 +373,6 @@ mod tests {
         );
     }
 
-    /// R1454: each register fills its shapes from its own lists and draws its own shape table.
     #[test]
     fn r1454_each_register_draws_from_its_own_lists_and_shapes() {
         let registers = [
@@ -427,8 +404,7 @@ mod tests {
         }
     }
 
-    /// R1454: Luis is BOT_NAME_LUIS_SHARE of every bot, those that keep their `Player#n` included, so
-    /// among the named ones it weighs that share over the named ones' share.
+    /// R1454: Luis is BOT_NAME_LUIS_SHARE of every bot, including those that keep their `Player#n`.
     #[test]
     fn r1454_luis_is_its_share_of_every_bot() {
         let luis = REGISTERS
@@ -439,7 +415,6 @@ mod tests {
         assert!((luis * (1.0 - BOT_DEFAULT_USERNAME_SHARE) - BOT_NAME_LUIS_SHARE).abs() < 1e-12);
     }
 
-    /// R1454: a list's entries are its lines, trimmed, without blank lines or `#` comments.
     #[test]
     fn r1454_a_lists_entries_are_its_trimmed_lines_but_blanks_and_comments() {
         assert_eq!(
@@ -448,7 +423,6 @@ mod tests {
         );
     }
 
-    /// R1454: a weighted draw takes each item at its weight's share of the total.
     #[test]
     fn r1454_a_weighted_draw_takes_each_item_at_its_share() {
         let table = [(0usize, 1.0), (1, 1.0), (2, 1.0)];
@@ -462,7 +436,6 @@ mod tests {
         }
     }
 
-    /// R1454: the words a name is built of.
     #[test]
     fn r1454_a_names_words_are_shaped_as_the_shape_says() {
         assert_eq!(capitalized("tempo"), "Tempo");
@@ -473,8 +446,6 @@ mod tests {
         assert_eq!(diminutive("Luis"), "Luisito");
     }
 
-    /// R1454: a stretched word is lowercased with its last vowel, or its last letter when it has none,
-    /// held BOT_NAME_STRETCH_MIN to BOT_NAME_STRETCH_MAX more times, the rest of the word kept.
     #[test]
     fn r1454_a_stretched_word_holds_its_last_vowel_and_keeps_the_rest() {
         let mut rng = Rng::new("r1454-stretch", 0);
@@ -501,7 +472,6 @@ mod tests {
         }
     }
 
-    /// Whether `name` is `pairs` onset-vowel syllables and one coda.
     fn syllable_shaped(name: &str, pairs: i64) -> bool {
         if pairs == 0 {
             return CODAS.contains(&name);
@@ -516,8 +486,6 @@ mod tests {
         })
     }
 
-    /// R1454: a nonsense name is BOT_NAME_SYLLABLES_MIN to BOT_NAME_SYLLABLES_MAX onset-vowel pairs
-    /// and one coda.
     #[test]
     fn r1454_a_nonsense_name_is_its_syllables_and_a_coda() {
         let mut rng = Rng::new("r1454-syllables", 0);
@@ -530,9 +498,6 @@ mod tests {
         }
     }
 
-    /// R1454: a name's number is a birth year at BOT_NAME_YEAR_SHARE, a filler at
-    /// BOT_NAME_FILLER_NUMBER_SHARE and two digits for the rest; a Chinese register's, a year at
-    /// BOT_NAME_CHINESE_YEAR_SHARE and one of its own numbers for the rest.
     #[test]
     fn r1454_a_names_number_is_a_year_a_filler_or_two_digits_at_their_shares() {
         let years = BOT_NAME_BIRTH_YEAR_MIN..=BOT_NAME_BIRTH_YEAR_MAX;
@@ -551,7 +516,6 @@ mod tests {
                 filler_count += 1;
             }
         }
-        // A filler that is itself two digits (69) counts as two digits here.
         let short_fillers = BOT_NAME_FILLER_NUMBERS
             .iter()
             .filter(|n| two_digits.contains(*n))
@@ -581,7 +545,6 @@ mod tests {
         near(share(chinese_years), BOT_NAME_CHINESE_YEAR_SHARE, "Chinese years");
     }
 
-    /// R1454: a bare name is one word of its register's list, and a birth year is one of the years.
     #[test]
     fn r1454_a_bare_name_is_a_word_of_its_list_and_a_year_is_a_birth_year() {
         let nouns = entries(NOUNS);
@@ -593,8 +556,6 @@ mod tests {
         }
     }
 
-    /// R1454: `never.txt`'s words, those refused anywhere in a name and those refused as a whole token
-    /// (written `=word`), each in its own list.
     #[test]
     fn r1454_the_never_list_splits_into_words_refused_anywhere_and_as_a_token() {
         let (anywhere, token) = never_lists();
@@ -609,8 +570,6 @@ mod tests {
         }
     }
 
-    /// R1454: a drawn username is the name the host's `accepts` gives back for it, and when it refuses
-    /// every draw, BOT_NAME_DRAW_ATTEMPTS of them, the bot keeps its `Player#n`.
     #[test]
     fn r1454_a_drawn_username_is_what_the_host_accepts_and_none_after_its_attempts() {
         for n in 0..20 {

@@ -4,8 +4,7 @@ import type { AssaultRecord } from "./AssaultRecord";
 import type { AssaultSetup } from "./AssaultSetup";
 
 /**
- * IA6: an attempt as one file: its setup, the day's record at its start and the action log, with
- * the catalog version the caller folds under ([[R3496000]]); nothing here reads it
- * ([[R4579002]]).
+ * IA6: an attempt as one file: its setup, the day's record at its start and the action log, with the
+ * catalog version the caller folds under ([[R3496000]]), which nothing here reads ([[R4579002]]).
  */
 export type AssaultFile = { version: string, setup: AssaultSetup, record: AssaultRecord, actions: Array<AssaultAction>, };

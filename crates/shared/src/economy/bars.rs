@@ -1,10 +1,10 @@
-//! The token bars (SPEC §14.5; #1305, #1953, #2728): every opened slot adds points to a card token bar
-//! and a cosmetic token bar, and a full bar pays. The card bar pays a card token at one size; the cosmetic
-//! bar walks `COSMETIC_TOKEN_CYCLE`, each step at its own size (R2728000). A bar past its size pays for
-//! every size it holds, so one that kept counting before bars paid (R1301002) settles whole (R1305000).
+//! The token bars (SPEC §14.5; #1305, #1953, #2728): every opened slot adds points to a card token bar and a
+//! cosmetic token bar, and a full bar pays. The card bar pays a card token at one size; the cosmetic bar
+//! walks `COSMETIC_TOKEN_CYCLE`, each step at its own size (R2728000). A bar past its size pays for every
+//! size it holds, so one that kept counting before bars paid (R1301002) settles whole (R1305000).
 //!
-//! [`settle_bars`] is the decision an opening makes over the counters it read: what each bar pays, the
-//! points each keeps and the [`LedgerGrant`]s that write it, in the order the store writes them (R1305000,
+//! [`settle_bars`] is the decision an opening makes over the counters it read: what each bar pays, the points
+//! each keeps and the [`LedgerGrant`]s that write it, in the order the store writes them (R1305000,
 //! R1305001); [`fill_bar`] is a dev account's fill (R1310003), which pays as a pack's duplicates filling the
 //! bar would.
 
@@ -20,7 +20,6 @@ use crate::cosmetics::CosmeticRarity;
 use crate::economy::ledger::{AccountCounters, Cause, Counter, InventoryItem, LedgerGrant};
 use crate::economy::roll::Slot;
 
-/// A bar's points and its size, as the token and cosmetic pack screens read it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -35,19 +34,17 @@ pub struct BarState {
     pub size: i64,
 }
 
-/// A bar's points split into payouts and overflow (R1305000): `pays` fills at `size`, and
-/// `remainder` is what the bar keeps. A bar past its size pays for every size it holds, so a bar
-/// that kept counting before bars paid (R1301002) settles whole.
+/// A bar's points split into payouts and overflow (R1305000): `pays` fills at `size`, and `remainder` is what
+/// the bar keeps.
 pub fn settle_bar(start: i64, gained: i64, size: i64) -> (i64, i64) {
     let total = start + gained;
     (total / size, total % size)
 }
 
-/// R2728000: the cosmetic token bar settled step by step from the cycle's stored `position`: each
-/// step pays when the points reach its own size (`CosmeticTokenStep::bar_size`), taken off before
-/// the next step's size is compared, so one gain can pay several steps of sizes that differ, and
-/// a bar past its step's size settles whole (R1305000). The steps paid, in order, and the points
-/// kept.
+/// R2728000: the cosmetic token bar settled step by step from the cycle's stored `position`: each step pays
+/// when the points reach its own size (`CosmeticTokenStep::bar_size`), taken off before the next step's size
+/// is compared, so one gain can pay several steps, and a bar past its step's size settles whole (R1305000).
+/// The steps paid, in order, and the points kept.
 pub fn settle_cosmetic_bar(start: i64, gained: i64, position: i64) -> (Vec<CosmeticTokenStep>, i64) {
     let mut points = start + gained;
     let mut paid = Vec::new();
@@ -61,15 +58,12 @@ pub fn settle_cosmetic_bar(start: i64, gained: i64, position: i64) -> (Vec<Cosme
     }
 }
 
-/// The step the cosmetic token cycle stands at after `position` steps paid (§14.5).
 pub fn cycle_at(position: i64) -> CosmeticTokenStep {
-    // `rem_euclid` of a length is below the length, so the index is in range.
     COSMETIC_TOKEN_CYCLE[position.rem_euclid(COSMETIC_TOKEN_CYCLE.len() as i64) as usize]
 }
 
 /// What the cosmetic token cycle pays at `position`, its steps paid so far (§14.5; a Legendary token among
-/// them, R2728000): the inventory row it adds to. A pack opening's bar and a dev account's fill
-/// (R1310003) both pay through it.
+/// them, R2728000): the inventory row it adds to. A pack opening's bar and a dev fill (R1310003) both use it.
 pub fn cycle_step(position: i64) -> (InventoryItem, String) {
     match cycle_at(position) {
         CosmeticTokenStep::Rare => (
@@ -88,9 +82,8 @@ pub fn cycle_step(position: i64) -> (InventoryItem, String) {
     }
 }
 
-/// The points each opened slot of a card pack adds to each token bar, whatever it grants: its
-/// slot's card rarity's, pity's force included, in `TOKEN_BAR_POINTS_BY_CARD_RARITY` (R1953000,
-/// R1999000).
+/// The points each opened slot of a card pack adds to each token bar, whatever it grants: its slot's card
+/// rarity's, pity's force included, in `TOKEN_BAR_POINTS_BY_CARD_RARITY` (R1953000, R1999000).
 pub fn card_bar_points(rarity: PrintedRarity) -> i64 {
     let points = TOKEN_BAR_POINTS_BY_CARD_RARITY;
     match rarity {
@@ -102,10 +95,9 @@ pub fn card_bar_points(rarity: PrintedRarity) -> i64 {
     }
 }
 
-/// The points each opened slot of a cosmetic pack adds to each token bar, whatever it grants: its
-/// rolled cosmetic rarity's, not the one it fell to, in `TOKEN_BAR_POINTS_BY_COSMETIC_RARITY`
-/// (R1306001, R1953000, R1999000). A cosmetic rarity is never read as a card's (R1333000), so it
-/// has a table of its own.
+/// The points each opened slot of a cosmetic pack adds to each token bar, whatever it grants: its rolled
+/// cosmetic rarity's, not the one it fell to, in `TOKEN_BAR_POINTS_BY_COSMETIC_RARITY` (R1306001, R1953000,
+/// R1999000). A cosmetic rarity is never read as a card's (R1333000), so it has a table of its own.
 pub fn cosmetic_bar_points(rarity: CosmeticRarity) -> i64 {
     let points = TOKEN_BAR_POINTS_BY_COSMETIC_RARITY;
     match rarity {
@@ -117,16 +109,14 @@ pub fn cosmetic_bar_points(rarity: CosmeticRarity) -> i64 {
     }
 }
 
-/// The points each of a card pack's slots adds to each token bar, in slot order: its slot's card
-/// rarity's ([`card_bar_points`]), whatever it grants (R1953000, R1999000).
+/// The points each of a card pack's slots adds to each token bar, in slot order ([`card_bar_points`]).
 pub fn slot_bar_points(slots: &[Slot]) -> Vec<i64> {
     slots.iter().map(|slot| card_bar_points(slot.rarity)).collect()
 }
 
-/// One token bar across an opening (R1305000): its points `before` the opening and `after` it (the
-/// overflow a pay leaves kept), its `size` and how many times it `pays` in this opening. Every
-/// opening moves both bars, since every slot adds points (R1999000). The cosmetic bar's `size` is
-/// the size of the step it stands at after the opening (R2728000).
+/// One token bar across an opening (R1305000): its points `before` and `after` (the overflow a pay leaves
+/// kept), its `size` and how many times it `pays`. Every opening moves both bars (R1999000). The cosmetic
+/// bar's `size` is that of the step it stands at after the opening (R2728000).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -145,11 +135,10 @@ pub struct BarSettle {
     pub pays: i64,
 }
 
-/// What an opening did to both token bars (R1305000, R1305001), for the client to animate from where each
-/// stood to where the opening left it: the cosmetic bar's `cosmetic_paid` are the cycle's steps it paid, in
-/// order (so its length is `cosmetic.pays`), `cosmetic_sizes` the size of each step its sweep crosses
-/// (R2728000), and `slot_points` are the points each slot added to each bar, in slot order, so the client
-/// sends each slot's points to the bars without counting (R1953000, R1999000).
+/// What an opening did to both token bars (R1305000, R1305001), for the client to animate: `cosmetic_paid`
+/// are the cycle's steps the cosmetic bar paid, in order (so its length is `cosmetic.pays`), `cosmetic_sizes`
+/// the size of each step its sweep crosses (R2728000), and `slot_points` the points each slot added to each
+/// bar, in slot order, so the client needs no counting (R1953000, R1999000).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -161,36 +150,33 @@ pub struct BarsSettled {
     pub card: BarSettle,
     pub cosmetic: BarSettle,
     pub cosmetic_paid: Vec<CosmeticTokenStep>,
-    /// R2728000: the size of each step the cosmetic bar's sweep crosses: each step paid, in order,
-    /// then the step it stands at after (`cosmetic.size`), so `cosmetic.pays + 1` entries.
+    /// R2728000: the size of each step the sweep crosses: each step paid, then the step it stands at after
+    /// (`cosmetic.size`), so `cosmetic.pays + 1` entries.
     #[cfg_attr(feature = "ts", ts(type = "Array<number>"))]
     pub cosmetic_sizes: Vec<i64>,
     #[cfg_attr(feature = "ts", ts(type = "Array<number>"))]
     pub slot_points: Vec<i64>,
 }
 
-/// A length as a ledger delta.
 fn count<T>(items: &[T]) -> i64 {
     i64::try_from(items.len()).unwrap_or(i64::MAX)
 }
 
 /// Both token bars' points for an opening's slots, `slot_points` each slot's to each bar
 /// ([`slot_bar_points`], R1953000), each bar paying when it reaches its size (R1305000, R1305001), the
-/// cosmetic bar step by step at each step's own size ([`settle_cosmetic_bar`], R2728000); `counters` is the
-/// account's before the opening. The grants are the writes, in order: a bar that pays has its points
-/// replaced by what it keeps (`TokenBar`) and its tokens granted, the cosmetic bar's one per step paid, in
-/// order, then the cycle's position advanced; a bar that does not keeps what it gained (`PackOpen`). A card
-/// pack's opening and a cosmetic pack's both settle through it (R1306001).
+/// cosmetic bar step by step ([`settle_cosmetic_bar`], R2728000); `counters` is the account's before the
+/// opening. The grants are the writes, in order: a bar that pays has its points replaced by what it keeps
+/// (`TokenBar`) and its tokens granted, the cosmetic bar's one per step paid, then the cycle's position
+/// advanced; a bar that does not keeps what it gained (`PackOpen`). A card pack's opening and a cosmetic
+/// pack's both settle through it (R1306001).
 pub fn settle_bars(counters: &AccountCounters, slot_points: Vec<i64>) -> (BarsSettled, Vec<LedgerGrant>) {
-    // Every slot's points go to both bars (R1953000, R1999000).
     let gained: i64 = slot_points.iter().sum();
     let card_bar_before = counters.card_bar;
     let cosmetic_bar_before = counters.cosmetic_bar;
     let cycle_before = counters.cosmetic_cycle;
     let mut grants = Vec::new();
 
-    // The card token bar (R1305000): the paying write replaces the accrual row, so still one row
-    // per bar per opening.
+    // The card token bar (R1305000): the paying write replaces the accrual row, so still one row per bar.
     let (card_pays, card_remainder) = settle_bar(card_bar_before, gained, CARD_TOKEN_BAR_SIZE);
     if card_pays > 0 {
         grants.extend(LedgerGrant::counter(
@@ -213,8 +199,8 @@ pub fn settle_bars(counters: &AccountCounters, slot_points: Vec<i64>) -> (BarsSe
         ));
     }
 
-    // The cosmetic token bar (R1305000, R1305001): as above, and each payout is the cycle's next
-    // step, paid at its own size (R2728000), whose stored position then advances by the payouts.
+    // The cosmetic token bar (R1305000, R1305001): each payout is the cycle's next step, at its own size
+    // (R2728000); the stored position then advances by the payouts.
     let (cosmetic_paid, cosmetic_remainder) = settle_cosmetic_bar(cosmetic_bar_before, gained, cycle_before);
     let cosmetic_pays = count(&cosmetic_paid);
     let resting = cycle_at(cycle_before + cosmetic_pays);
@@ -270,7 +256,6 @@ pub fn settle_bars(counters: &AccountCounters, slot_points: Vec<i64>) -> (BarsSe
     (settled, grants)
 }
 
-/// Which token bar a dev account fills (R1310003).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -284,7 +269,6 @@ pub enum BarKind {
 }
 
 impl BarKind {
-    /// The bar a fill's name gives (`card` or `cosmetic`), or `None` for no bar.
     pub fn named(name: &str) -> Option<BarKind> {
         match name {
             "card" => Some(BarKind::Card),
@@ -293,7 +277,6 @@ impl BarKind {
         }
     }
 
-    /// The counter that holds the bar's points.
     pub fn counter(self) -> Counter {
         match self {
             BarKind::Card => Counter::CardTokenBar,
@@ -302,8 +285,8 @@ impl BarKind {
     }
 }
 
-/// What a dev fill does (R1310003): the bar's points `held` and `remainder` after, the tokens it `pays`, and
-/// the writes (all `Cause::Dev`'s), in order.
+/// What a dev fill does (R1310003): the bar's points `held` and `remainder`, the tokens it `pays`, and the
+/// writes (all `Cause::Dev`'s), in order.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -323,7 +306,7 @@ pub struct BarFill {
 
 /// A dev account's fill of `bar` (R1310003): the bar gains what it lacks of its size, the cosmetic bar's its
 /// current step's (R2728000), and pays as a pack's duplicates filling it would. A bar already past its size
-/// pays every size it holds first, as an opening would, and the fill tops up the rest.
+/// pays every size it holds first, as an opening would.
 pub fn fill_bar(bar: BarKind, counters: &AccountCounters) -> BarFill {
     let held = match bar {
         BarKind::Card => counters.card_bar,
@@ -336,8 +319,8 @@ pub fn fill_bar(bar: BarKind, counters: &AccountCounters) -> BarFill {
             settle_bar(held, size - held % size, size)
         }
         BarKind::Cosmetic => {
-            // The step the bar stands at once what it holds is paid, and what it lacks of that step's
-            // size (R2728000).
+            // The step the bar stands at once what it holds is paid, and what it lacks of its size
+            // (R2728000).
             let (owed, kept) = settle_cosmetic_bar(held, 0, cycle);
             let lacks = cycle_at(cycle + count(&owed)).bar_size() - kept;
             let (paid, remainder) = settle_cosmetic_bar(held, lacks, cycle);
@@ -444,7 +427,6 @@ mod tests {
             COSMETIC_TOKEN_CYCLE,
             [Rare, Epic, Legendary, Rare, Epic, CosmeticPack]
         );
-        // One cycle: 450 points, down from #1953's 1,200.
         assert_eq!(
             COSMETIC_TOKEN_CYCLE
                 .iter()
@@ -452,9 +434,6 @@ mod tests {
                 .sum::<i64>(),
             450
         );
-        // At every place of the cycle, a point short pays nothing and the last point pays that
-        // place's step, keeping nothing; the place is counted from the stored position, so a
-        // second lap pays as the first.
         for position in 0..2 * COSMETIC_TOKEN_CYCLE.len() as i64 {
             let step = COSMETIC_TOKEN_CYCLE[position as usize % COSMETIC_TOKEN_CYCLE.len()];
             let short = step.bar_size() - 1;
@@ -473,16 +452,11 @@ mod tests {
 
     #[test]
     fn r2728000_overflow_carries_into_the_next_step_at_its_own_size() {
-        // (start, gained, position) → (steps paid, points kept).
         assert_eq!(settle_cosmetic_bar(45, 10, 0), (vec![Rare], 5));
-        // At the Epic step, 230 points pay Epic (75), Legendary (100) and Rare (50), keeping 5.
         assert_eq!(settle_cosmetic_bar(70, 160, 1), (vec![Epic, Legendary, Rare], 5));
-        // The cycle wraps: the pack, then the next lap's Rare.
         assert_eq!(settle_cosmetic_bar(100, 50, 5), (vec![CosmeticPack, Rare], 0));
-        // A bar the 200-point bar left at 199 (R1953000) settles whole at the Rare step: Rare and
-        // Epic, keeping 74, short of Legendary's 100.
+        // A bar the 200-point bar left at 199 (R1953000) settles whole: Rare and Epic, keeping 74.
         assert_eq!(settle_cosmetic_bar(199, 0, 0), (vec![Rare, Epic], 74));
-        // Two cycles' points pay both laps in order and keep nothing.
         let two_laps: Vec<CosmeticTokenStep> = COSMETIC_TOKEN_CYCLE
             .iter()
             .chain(COSMETIC_TOKEN_CYCLE.iter())
@@ -492,9 +466,9 @@ mod tests {
         assert_eq!(settle_cosmetic_bar(7, 0, 3), (vec![], 7));
     }
 
-    /// R1305000, R1305001: an opening's grants, in the order the store writes them. A bar that pays has its
-    /// points replaced by what it keeps and its tokens granted, the cosmetic bar's per step and then the cycle's
-    /// position advanced; a bar that does not pay keeps what it gained, a zero gain writing nothing.
+    /// R1305000, R1305001: an opening's grants, in the order the store writes them: a paying bar has its
+    /// points replaced by what it keeps and its tokens granted, then the cycle's position advanced; a bar
+    /// that does not pay keeps its gain, a zero gain writing nothing.
     #[test]
     fn r1305000_r1305001_settle_bars_writes_a_paying_bar_and_a_keeping_one() {
         let counters = AccountCounters {
@@ -550,7 +524,6 @@ mod tests {
                 },
             ]
         );
-        // Neither bar pays: each keeps the gain, and a gain of nothing writes nothing.
         let (settled, grants) = settle_bars(&AccountCounters::default(), vec![1, 1]);
         assert_eq!((settled.card.pays, settled.cosmetic.pays), (0, 0));
         assert_eq!(settled.cosmetic_sizes, [50]);
@@ -584,7 +557,6 @@ mod tests {
         );
         assert_eq!((card.held, card.remainder, card.pays), (7, 0, 1));
         assert_eq!(card.grants.len(), 2);
-        // A card bar already past its size pays every size it holds, then tops up the rest.
         let past = fill_bar(
             BarKind::Card,
             &AccountCounters {
@@ -593,7 +565,6 @@ mod tests {
             },
         );
         assert_eq!((past.remainder, past.pays), (0, 2));
-        // The cosmetic bar's current step is its size (R2728000): at the Epic step, 75.
         let cosmetic = fill_bar(
             BarKind::Cosmetic,
             &AccountCounters {
@@ -627,7 +598,6 @@ mod tests {
         );
     }
 
-    /// The cosmetic payouts among `grants`, in order: each item and its key.
     fn cosmetic_payouts(grants: &[LedgerGrant]) -> Vec<(InventoryItem, String)> {
         grants
             .iter()
@@ -642,8 +612,7 @@ mod tests {
             .collect()
     }
 
-    /// R2728000: an opening that fills the cosmetic bar twice pays the cycle's next two steps, the second the
-    /// one after the first, from the stored position.
+    /// R2728000: an opening that fills the cosmetic bar twice pays the cycle's next two steps in order.
     #[test]
     fn r2728000_an_opening_paying_twice_pays_the_cycles_next_two_steps() {
         let points = COSMETIC_TOKEN_BAR_SIZE_RARE + COSMETIC_TOKEN_BAR_SIZE_EPIC;
@@ -651,8 +620,8 @@ mod tests {
         assert_eq!(cosmetic_payouts(&grants), vec![cycle_step(0), cycle_step(1)]);
     }
 
-    /// R1310003, R2728000: a dev fill of a cosmetic bar already past its step's size pays that step, then
-    /// tops up the next step's size and pays it, the cycle's steps in order, keeping nothing.
+    /// R1310003, R2728000: a dev fill of a cosmetic bar past its step's size pays that step, then tops up the
+    /// next step's size and pays it, keeping nothing.
     #[test]
     fn r1310003_a_fill_past_the_steps_size_pays_it_and_tops_up_the_next_step() {
         let held = COSMETIC_TOKEN_BAR_SIZE_RARE + 10;
@@ -665,7 +634,7 @@ mod tests {
         assert_eq!(cosmetic_payouts(&fill.grants), vec![cycle_step(0), cycle_step(1)]);
     }
 
-    /// R1310003: a fill names its bar `card` or `cosmetic`; any other name is no bar.
+    /// R1310003: a fill names its bar `card` or `cosmetic`; any other is no bar.
     #[test]
     fn r1310003_a_fill_names_its_bar_card_or_cosmetic() {
         assert_eq!(BarKind::named("card"), Some(BarKind::Card));
