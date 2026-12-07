@@ -7141,20 +7141,18 @@
     "what": "build #5830 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-07T22:21:48Z",
+    "at": "2026-12-07T22:35:17Z",
     "notes": [
-      "#5814 is held for `claude-6` until 16:30 (5-hour usage is 55%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
-      "delivered plan #5830 on claude-8 (run 47929663076): planned",
-      "delivered plan #5831 on claude-7 (run 47929523986): planned",
-      "delivered plan #5829 on muse-2 (run 47929371290): planned",
-      "delivered plan #5828 on muse-1 (run 47929213768): planned",
-      "started plan #5834 on muse-1 (run 47934029630)",
-      "started plan #5835 on muse-2 (run 47934159701)",
-      "started build #5828 on claude-7 (run 47934291853)",
-      "started build #5829 on claude-8 (run 47934423746)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 55%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-07T22:30:00Z; it can start a build or a plan again in now; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` is busy; `gpt` is busy; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5814 held for `claude-6` until 16:30 (5-hour usage is 55%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
-      "pruned 4 plan file(s) older than 7 days",
-      "runner gate: started 0 of 24 waiting run(s); 24 wait for a slot"
+      "#5814: `claude-6` can start again, so its hold is lifted",
+      "delivered plan #5833 on claude-1 (run 47931999498): planned",
+      "delivered plan #5832 on muse-4 (run 47931858466): planned",
+      "delivered revise #5845 on claude-8 (run 47922503952): built",
+      "started review #5814 on claude-6 (run 47936363792)",
+      "started review #5845 on claude-8 (run 47936479995)",
+      "started build #5831 on muse-4 (run 47936605866)",
+      "started build #5830 on claude-1 (run 47936733261)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` is busy; `gpt` is busy; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "runner gate: started 0 of 26 waiting run(s); 26 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -7860,7 +7858,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T22:21:48Z",
+  "loop_tick": "2026-12-07T22:35:17Z",
   "machine_disk": {
     "issue": null,
     "reading": {
