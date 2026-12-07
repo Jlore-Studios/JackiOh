@@ -33737,7 +33737,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5856": {
+        "at": "2026-12-07T21:56:53Z",
+        "why": "The claim holds on main: #5769 (9329c6ad1a) moved only filters.ts, stats.tsx, history.ts and sandbox.ts onto foldForSearch, while matchesQuery (apps/web/src/routes/commandEntries.ts:95-100), groupFriends (apps/web/src/together/friendGroups.ts:26-28) and browseTiles (apps/web/src/collection/cosmeticsBrowse.ts:42-47) still only lower-case; the catalog spells Jlockeed\u2019s Forever War, Yeah I\u2019m a War He"
+      }
+    },
     "auto_approved": [
       "2026-12-07T03:51:58Z",
       "2026-12-07T03:51:58Z",
