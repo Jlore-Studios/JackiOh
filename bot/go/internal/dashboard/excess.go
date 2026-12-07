@@ -64,8 +64,9 @@ func ExcessSection(ctx *hctx.Context, state *pyjson.Object, explained *waiting.E
 			parts = append(parts, fmt.Sprintf("**%d medium**, for %s (medium models only)", medium,
 				strings.Join(mediumIDs, ", ")))
 		}
-		lines = append(lines, fmt.Sprintf("> 🟢 **%s spare**: free on subscriptions that may start "+
-			"work now, and nothing queued is for them. **Queue %s** to fill them: %s.",
+		lines = append(lines, fmt.Sprintf("> ❌ **%s NOT WORKING: no issue they can pick up.** They are "+
+			"free on subscriptions that may start work now, and nothing queued can start on them. "+
+			"**Queue %s** to fill them: %s.",
 			plural(total, "lane", "lanes"), plural(total, "more issue", "more issues"),
 			strings.Join(parts, ", and ")), "")
 	}
@@ -75,24 +76,22 @@ func ExcessSection(ctx *hctx.Context, state *pyjson.Object, explained *waiting.E
 	}
 	var table []string
 	if len(idle) > 0 {
-		table = append(table, "| Subscription | Runs on | Free | Spare | Takes | Why it isn't working |",
-			"|---|---|---|---|---|---|")
+		table = append(table, "| Subscription | Working? | Diagnosis | Runs on | Free | Spare | "+
+			"Queued, as it falls for it |", "|---|---|---|---|---|---|---|")
 		free := 0
 		for _, row := range idle {
-			takes := "—"
-			if row.Spare > 0 {
-				takes = "🟡 medium"
-				if row.Hard {
-					takes = "🔴 hard or 🟡 medium"
-				}
+			queued := row.Why
+			if queued == "" {
+				queued = "—"
 			}
 			free += row.Free
-			table = append(table, fmt.Sprintf("| `%s` | %s | %d | %d | %s | %s |", row.Provider.ID,
-				lanesWhere(pool, row.Provider), row.Free, row.Spare, takes, row.Why))
+			table = append(table, fmt.Sprintf("| `%s` | %s | %s | %s | %d | %d | %s |", row.Provider.ID,
+				NotWorking, row.Diagnosis, lanesWhere(pool, row.Provider), row.Free, row.Spare, queued))
 		}
 		if total > 0 {
-			table = append(table, fmt.Sprintf("| **All** | | **%d** | **%d** | **%d hard or medium, %d "+
-				"medium** | |", free, total, hard, total-hard))
+			table = append(table, fmt.Sprintf("| **All** | ❌ **%d NOT WORKING** | **Queue %s**: %d hard "+
+				"or medium, %d medium | | **%d** | **%d** | |", free, plural(total, "more issue",
+				"more issues"), hard, total-hard, free, total))
 		}
 		table = append(table, "")
 	}
@@ -197,6 +196,15 @@ func plural(n int, one, many string) string {
 	return fmt.Sprintf("%d %s", n, many)
 }
 
+// NotWorking is every row's Working? cell (#5731): a row is a subscription's lanes left free once
+// the planner has handed out all it can start, so none of them is doing work, whatever is queued.
+var NotWorking = "❌ **NOT WORKING**"
+
+// NoIssue is a spare lane's diagnosis (#5731): whatever the queued items wait on (on hold, held for
+// another subscription, starting on one, too hard, not its kind, waiting on something else), none
+// can start on it, so only a new issue puts it to work.
+var NoIssue = "📭 **No issue it can pick up**"
+
 // Why a lane is free and not working (#3675). A spare lane (`plan.Spare`) is one nothing queued is
 // for; its subscription's cell counts how the queued items fall for it, each in the first state
 // that fits; a free lane that is not spare says why it may not start.
@@ -204,7 +212,7 @@ var (
 	IdleNothingQueued = "📭 nothing queued"
 	IdleOnHold        = "✋ on hold"
 	IdleHeldFor       = "🔒 held for"
-	IdleStarts        = "▶️ starting at the next run"
+	IdleStarts        = "▶️ starting on another subscription"
 	IdleTooHard       = "🔴 too hard for it"
 	IdleNotItsKind    = "🧩 not its kind of work"
 	IdleWaits         = "⏳ waiting on something else"
@@ -226,27 +234,33 @@ var IdleWhy = map[string]string{
 	IdleWaits:         "⏳ what is queued waits on something else",
 }
 
-// IdleLegend says what each state means, under the table.
-var IdleLegend = "Why it isn't working: on a spare lane, how the queued items fall for it: " +
-	IdleNothingQueued + " (the queue is empty); " + IdleOnHold + " (the planner leaves them out: " +
-	"`human`, a blocker, open parts); " + IdleHeldFor + " the subscription that owns them; " +
-	IdleStarts + ", on another subscription; " + IdleTooHard + " (they need a stronger seat: a " +
+// IdleLegend says what each column and state means, under the table.
+var IdleLegend = "Working?: " + NotWorking + " on every row, since a row is the lanes left free " +
+	"once the planner has handed out all it can start (its other lanes may be busy: ⚡ Running " +
+	"now). Diagnosis: on a spare lane, " + NoIssue + ", whatever the queue holds, so queue more " +
+	"issues; on a free lane that is not spare, why it may not start, which more issues would not " +
+	"fix: " + IdleNoRoom + " (no room where it runs); " + IdleCapped + " (inside `start_headroom` " +
+	"of a cap, or it refused a call); " + IdleClosed + "; " + IdleBroken + " (its last run could " +
+	"not work); " + IdleOff + " (switched off, suspended, or no secret set). Queued, as it falls " +
+	"for it: on a spare lane, each queued item in the first state that fits, none of which starts " +
+	"on it: " + IdleNothingQueued + " (the queue is empty); " + IdleOnHold + " (the planner leaves " +
+	"them out: `human`, a blocker, open parts); " + IdleHeldFor + " the subscription that owns " +
+	"them; " + IdleStarts + " at the next run; " + IdleTooHard + " (they need a stronger seat: a " +
 	"hard item, or a revision that answers a strong audit, needs Opus); " + IdleNotItsKind + " (a " +
 	"step it has no role for, a spot-check of its own build, or another lane's own review); " +
-	IdleWaits + " (it could take them; they wait on something else). On a free lane that is not " +
-	"spare: " + IdleNoRoom + " (no room where it runs); " + IdleCapped + " (inside `start_headroom` " +
-	"of a cap, or it refused a call); " + IdleClosed + "; " + IdleBroken + " (its last run could " +
-	"not work); " + IdleOff + " (switched off, suspended, or no secret set)."
+	IdleWaits + " (it could take them; they wait on something else)."
 
 // IdleRow is a subscription with a free lane: how many are free once the planner has handed out
-// all it can, how many are spare, whether those take a hard issue, and why it is not working.
+// all it can, how many are spare, whether those take a hard issue, its diagnosis (#5731: no issue
+// it can pick up, or why it may not start) and, on a spare lane, how the queue falls for it.
 type IdleRow struct {
-	Provider *providers.Provider
-	Free     int
-	Spare    int
-	Hard     bool
-	Why      string
-	Counts   []IdleCount
+	Provider  *providers.Provider
+	Free      int
+	Spare     int
+	Hard      bool
+	Diagnosis string
+	Why       string
+	Counts    []IdleCount
 }
 
 type IdleCount struct {
@@ -279,11 +293,16 @@ func Idle(ctx *hctx.Context, state *pyjson.Object, explained *waiting.Explained,
 			row.Spare, row.Hard = s.Lanes, s.Hard
 			row.Counts = idleCounts(pool, p, explained.Rows)
 			row.Why = idleText(row.Counts)
+			takes := "🟡 medium"
+			if row.Hard {
+				takes = "🔴 hard or 🟡 medium"
+			}
+			row.Diagnosis = fmt.Sprintf("%s: queue %d more, %s", NoIssue, row.Spare, takes)
 			if more := row.Free - row.Spare; more > 0 {
-				row.Why += fmt.Sprintf("; %s for its other %d", IdleNoRoom, more)
+				row.Diagnosis += fmt.Sprintf("; %s for its other %d", IdleNoRoom, more)
 			}
 		} else {
-			row.Why = notSpare(ctx, state, explained, p, after)
+			row.Diagnosis = notSpare(ctx, state, explained, p, after)
 		}
 		found = append(found, row)
 	}
@@ -358,7 +377,7 @@ func notSpare(ctx *hctx.Context, state *pyjson.Object, explained *waiting.Explai
 		why := IdleCapped
 		switch held.Kind {
 		case "off":
-			return IdleOff + ": " + strings.TrimPrefix(detail, "off: ") // "⚫ off: no secret set"
+			return bold(IdleOff) + ": " + strings.TrimPrefix(detail, "off: ") // "⚫ **off**: no secret set"
 		case "closed":
 			why = IdleClosed
 		case "broken":
@@ -367,16 +386,22 @@ func notSpare(ctx *hctx.Context, state *pyjson.Object, explained *waiting.Explai
 		if _, rest, cut := strings.Cut(detail, "<br/>"); cut && why != IdleCapped {
 			detail = rest // "opens 18:00", "tries again 14:20"
 		}
-		return why + ": " + strings.ReplaceAll(detail, "<br/>", ", ")
+		return bold(why) + ": " + strings.ReplaceAll(detail, "<br/>", ", ")
 	}
 	if now, ok := explained.Now.Get(p.ID).(*waiting.Now); ok && now != nil && now.Kind == "full" {
 		_, detail, _ := strings.Cut(now.Text, " ")
-		return IdleNoRoom + ": " + strings.ReplaceAll(detail, "<br/>", " ")
+		return bold(IdleNoRoom) + ": " + strings.ReplaceAll(detail, "<br/>", " ")
 	}
 	if after.Machine[p.ID] {
-		return IdleNoRoom + ": the AWS boxes have no slot free for it"
+		return bold(IdleNoRoom) + ": the AWS boxes have no slot free for it"
 	}
-	return IdleNoRoom + ": GitHub's runners have no room for it"
+	return bold(IdleNoRoom) + ": GitHub's runners have no room for it"
+}
+
+// bold is a state's words in bold after its mark, as a diagnosis leads with them: "⚫ **off**".
+func bold(state string) string {
+	mark, words, _ := strings.Cut(state, " ")
+	return mark + " **" + words + "**"
 }
 
 // MostIdle is the state that holds the most of the spare subscriptions' queued items, for the verdict line.
