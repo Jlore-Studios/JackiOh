@@ -52,9 +52,8 @@ pub struct Env {
     pub database_url: String,
     /// JWKS endpoint that verifies browser Supabase Auth JWTs; defaults from SUPABASE_URL.
     pub supabase_jwks_url: String,
-    /// The HS256 shared secret Supabase signs sign-in tokens with, if configured: the only key that
-    /// holds if every elliptic curve and RSA is broken (#5714, #5724). At least
-    /// `MIN_JWT_SECRET_LENGTH` characters.
+    /// Supabase's HS256 sign-in secret, if set: the one key that holds if every elliptic curve and RSA
+    /// breaks (#5714, #5724). At least `MIN_JWT_SECRET_LENGTH` characters.
     pub supabase_jwt_secret: Option<String>,
     /// Server-side pepper for the invite-code / IP-hash HMAC (§9.4). Server-only, secret.
     pub code_pepper: String,
@@ -239,8 +238,8 @@ pub const SERVER_ONLY_ENV_VARS: &[&str] = &[
 ];
 
 const MIN_CODE_PEPPER_LENGTH: usize = 32;
-/// #5724: the shortest `SUPABASE_JWT_SECRET` the server boots with, Supabase's own minimum. HMAC is only as
-/// strong as its key, and any one token lets an attacker test guesses offline.
+/// #5724: the shortest `SUPABASE_JWT_SECRET` that boots, Supabase's minimum: one token lets an attacker
+/// test guesses at the key offline.
 const MIN_JWT_SECRET_LENGTH: usize = 32;
 const DEFAULT_PORT: u16 = 8787;
 const DEFAULT_NODE_ENV: NodeEnv = NodeEnv::Development;
@@ -590,9 +589,8 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
     }
 
     let jwt_secret_raw = read("SUPABASE_JWT_SECRET");
-    // SUPABASE_JWT_SECRET is optional; set, it verifies HS256 tokens, preferred (#5724) as HMAC holds if
-    // every elliptic curve and RSA is broken (#5714). Whoever holds it can mint any profile id, so it is a
-    // Worker secret only, and a short one is refused.
+    // Optional; set, it verifies HS256 tokens (preferred, #5724: see `Env`). Whoever holds it can mint
+    // any profile id, so it is a Worker secret only, and a short one is refused.
     let supabase_jwt_secret = jwt_secret_raw
         .filter(|raw| is_non_empty(Some(raw)))
         .map(str::to_string);
