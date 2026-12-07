@@ -8222,7 +8222,7 @@
       "queued_at": "2026-12-07T06:35:15Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
-      "run_id": "pending:65747be2-1796625355",
+      "run_id": "47765128674",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
