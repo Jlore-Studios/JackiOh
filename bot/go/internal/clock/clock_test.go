@@ -3,12 +3,39 @@ package clock
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 	_ "time/tzdata"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
+
+// PinnedZones holds the zones testdata.json's answers were taken under (tzdata 2026e). Go reads
+// a zone from ZONEINFO before the host's tzdata, so these tests follow those rules wherever they
+// run: a runner whose tzdata keeps Havana on UTC-4 through the winter (ubuntu-26.04 20261129)
+// otherwise reads every answer recorded under the old rules as a port bug.
+const PinnedZones = "testdata/zoneinfo"
+
+func TestMain(m *testing.M) {
+	if err := os.Setenv("ZONEINFO", PinnedZones); err != nil {
+		panic(err)
+	}
+	os.Exit(m.Run())
+}
+
+// A zone the answers name that the host can load must be pinned, or its answers move with the host.
+func TestEveryAnsweredZoneIsPinned(t *testing.T) {
+	for _, w := range pyjson.Objs(load(t).Get("windows")) {
+		zone := w.Str("zone")
+		if _, err := time.LoadLocation(zone); err != nil || zone == "UTC" {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(PinnedZones, zone)); err != nil {
+			t.Errorf("%s has answers in testdata.json but no file in %s: %v", zone, PinnedZones, err)
+		}
+	}
+}
 
 // testdata.json holds what Python 3.13 answered for each case (bot/harness/clock.py).
 func load(t *testing.T) *pyjson.Object {
