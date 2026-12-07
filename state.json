@@ -8495,15 +8495,8 @@
       "taken_asks": []
     },
     "5754": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47787704843",
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-07T09:33:15Z",
-        "until": "2026-12-07T10:03:15Z"
-      },
       "difficulty_by": {
         "at": "2026-12-07T09:33:03Z",
         "difficulty": "hard",
@@ -8522,10 +8515,9 @@
         "reason": "planned on opus",
         "trail": "mand\": \"sed -n '100,175p' crates/engine/src/marks.rs\", \"description\": \"Read marks_on body\"}\n- Bash: {\"command\": \"grep -n \\\"pub mod hand_order\\\\|pub mod revealed_hand\\\\|mod hand_order\\\\|mod revealed_hand\\\\|pub mod testkit\\\\|mod testkit\\\" crates/engine/src/lib.rs; ls crates/engine/src/testkit* 2>/dev\u2026\n- Bash: {\"command\": \"grep -n \\\"pub use\\\\|pub fn \\\" crates/engine/src/testkit/mod.rs | head -60; grep -n \\\"pub fn \\\\(unit\\\\|view\\\\|play\\\\|card\\\\|state_mut\\\\|state\\\\|events\\\\)\\\\b\\\" crates/engine/src/testkit/sc\u2026\n- Bash: {\"command\": \"grep -n '\\\"field\\\"\\\\|\\\"hand\\\"\\\\|\\\"mana\\\"\\\\|\\\"backrow\\\"' crates/engine/src/testkit/scenario.rs | head; sed -n '1800,1825p' crates/engine/src/testkit/scenario.rs; grep -rn \\\"pub struct Gam\u2026\n- Bash: {\"command\": \"grep -n \\\"pub enum Winner\\\" -B6 -A10 crates/engine/src/wire/events.rs | head -30; grep -n \\\"pub enum GameOverReason\\\" -B6 -A14 crates/engine/src/wire/events.rs | head -30; grep -rn \\\"sta\u2026\n- Bash: {\"command\": \"grep -rn \\\"\\\\.result = Some\\\" crates/engine/tests crates/engine/src/testkit | head -8; grep -rn \\\"Concede\\\" crates/engine/tests/rules/*.rs | head -5\", \"description\": \"Find how tests end \u2026\n- Bash: {\"command\": \"sed -n '1,15p' crates/engine/tests/rules/burn_toxic.rs; sed -n '108,118p' crates/engine/tests/rules/burn_toxic.rs; grep -n \\\"pub fn apply_now\\\\|pub fn hand_ids\\\" -A10 crates/engine/tests\u2026\n- Bash: {\"command\": \"grep -n 'field' crates/engine/src/testkit/scenario.rs | sed -n '1,40p'\", \"description\": \"Check scenario field parsing\"}\n- Bash: {\"command\": \"grep -rln '\\\"mark\\\": *\\\"meet\\\"\\\\|\\\"meet\\\"' crates/engine/tests/golden apps/web/src e2e 2>/dev/null | head; grep -rn \\\"MEET_MARK\\\\|\\\\\\\"meet\\\\\\\"\\\" crates/ --include=*.rs | grep -v \\\"^crate\u2026\n- Bash: {\"command\": \"ls crates/cards/src/scripts/*/ | grep -i \\\"doomed\\\\|ground_truth\\\"; grep -rln \\\"doomed_ship\\\\|ground_truth\\\" crates/cards/src/scripts | head; grep -n \\\"marks\\\\|view(\\\" $(grep -rln \\\"doom\u2026\n- Bash: {\"command\": \"du -sh --exclude=node_modules . 2>/dev/null; du -sh node_modules apps/web/node_modules 2>/dev/null; nproc; free -g | head -2\", \"description\": \"Check repo size and machine resources\"}\n- Bash: {\"command\": \"grep -rn \\\"pub struct CardView\\\" -A12 crates/engine/src/wire/ | head -16; grep -rn \\\"pub enum HandView\\\" -A8 crates/engine/src/wire/ | head -10; grep -rn \\\"pub units:\\\" crates/engine/src\u2026\n- Bash: {\"command\": \"mkdir -p /tmp/plan5754 && rsync -a --exclude node_modules --exclude target --exclude .git ./ /tmp/plan5754/ && ls /tmp/plan5754 | head -3 && du -sh /tmp/plan5754\", \"description\": \"Copy t\u2026\n- tool error: Permission to use Bash with command mkdir -p /tmp/plan5754 && rsync -a --exclude node_modules --exclude target --exclude .git ./ /tmp/plan5754/ && ls /tmp/plan5754 has been denied.\n- Bash: {\"command\": \"grep -n \\\"pub fn register_catalog\\\\|pub fn register_scripts\\\\|thread_local\\\\|fn registered_catalog\\\" -A6 crates/engine/src/testkit/scenario.rs | head -40\", \"description\": \"Check how the \u2026\n- Bash: {\"command\": \"sed -n '721,800p' crates/engine/tests/rules/hand_deck_fuse.rs\", \"description\": \"Read r5560000 module head\"}\n- Bash: {\"command\": \"grep -n '\\\"query\\\"' crates/engine/tests/rules/hand_deck_fuse.rs crates/engine/tests/rules/fixtures/hand_deck_fuse.rs; grep -rn \\\"register_e8_fixtures\\\\|fixtures::hand_deck_fuse\\\" crates/\u2026\n- Bash: {\"command\": \"grep -n \\\"fixture\\\" crates/tools/tests/acceptance.rs | head -20\", \"description\": \"Check acceptance scans on fixtures\"}\n- Bash: {\"command\": \"grep -rn \\\"3559[0-9]\\\" crates/engine/tests | grep -v \\\"fixtures/hand_deck_fuse.rs\\\" | head; grep -rn \\\"\\\\\\\"index\\\\\\\"\\\" crates/engine/src/catalog.rs | head -5\", \"description\": \"Check inde\u2026\n- Bash: {\"command\": \"cat spec/rulings/R3558002.md; sed -n '1,30p' spec/rulings/R4592003.md\", \"description\": \"Read rulings R3558002 and R4592003\"}\n- Bash: {\"command\": \"grep -rln \\\"proven_in\\\" crates/tools/src | head; sed -n '/Adding a ruling/,/^## /p' spec/README.md | head -60\", \"description\": \"Find spec check code and ruling docs\"}\n- Bash: {\"command\": \"cat rustfmt.toml; grep -n \\\"classify\\\" crates/tools/README.md | head -10; sed -n '1,20p' spec/rulings/R1370000.md\", \"description\": \"Check rustfmt config and classify rules\"}\n- Bash: {\"command\": \"grep -rln \\\"view_for\\\\b\\\\|view_for(\\\" crates/ai/src | head; grep -rn \\\"\\\\.marks\\\" crates/ai/src | head\", \"description\": \"Check whether the AI reads view marks\"}\n- Bash: {\"command\": \"grep -rn \\\"\\\\.marks\\\\b\\\" crates/run/src crates/shared/src crates/server/src 2>/dev/null | head\", \"description\": \"Check other crates reading card view marks\"}\n- Bash: {\"command\": \"grep -n \\\"view_for\\\" crates/ai/src/observe.rs crates/ai/src/evaluate.rs | head\", \"description\": \"See AI view_for uses\"}\n- Bash: {\"command\": \"grep -n \\\"pub fn acting_texts_of\\\" -A30 crates/engine/src/damage.rs | head -45\", \"description\": \"Read acting_texts_of\"}\n- Bash: {\"command\": \"grep -rn \\\"fn acting_texts_of\\\" -A25 crates/engine/src | head -40\", \"description\": \"Locate acting_texts_of\"}\n- Bash: {\"command\": \"sed -n '318,350p' crates/engine/tests/rules/fixtures/harness.rs; grep -rn \\\"add_meeting_pair\\\" crates/engine/tests | head\", \"description\": \"Read apply_now and meeting pair uses\"}\n- Bash: {\"command\": \"ls spec/ | head -30; grep -n \\\"meet\\\\b\\\\|\\\\`meet\\\\`\\\" spec/10*.md | head\", \"description\": \"Check \\u00a710.8 text on the meet mark\"}\n- Bash: {\"command\": \"grep -rln \\\"R3558002\\\" spec/10-engine-guide* spec/10-engine-guide/ 2>/dev/null | head; grep -rn \\\"R3558002\\\" spec/10-engine-guide/ 2>/dev/null | head -5\", \"description\": \"Find \\u00a710.8\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5754/.bot-plan.md\", \"content\": \"# Draft plan #5754 (opus planner, run 2)\\n\\nStatus: verified; final plan is the final message (same as below in outlin\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1, engine rules: the fix is in crates/engine/src/view_for.rs, the hidden-information view, and the item was already rated hard\"} --> ## Goal When the opponent can read a hand, through Ground Truth's `revealsOpponentsHand` (R4592003) or because the game \u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-07T08:49:36Z",
       "owner_why": "it plans it",
@@ -8538,9 +8530,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-07T08:46:25Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "47787704843",
+      "run_id": "pending:c0b10686-1796636044",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-07T09:12:59Z",
+      "started_at": "2026-12-07T09:34:44Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -8692,9 +8684,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T09:24:49Z",
+    "at": "2026-12-07T09:34:44Z",
     "url": "",
-    "what": "build #5317 on claude-8"
+    "what": "build #5754 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-07T09:20:10Z",
