@@ -37,7 +37,7 @@ Setting up each subscription). A run's plan picks one by name, so the workflows 
 | `CLAUDE_CODE_OAUTH_TOKEN_2` to `CLAUDE_CODE_OAUTH_TOKEN_8` | `claude-2` to `claude-8`'s tokens, the same way | bot-night, bot-commands, bot-status, claude-wake, squishy-run, squishy-commands |
 | `CLAUDE_CODE_OAUTH_TOKEN_SQUISHY` | Squishy's own Claude subscription | bot-night, bot-commands, bot-status, claude-wake, squishy-run, squishy-commands |
 | `CODEX_AUTH_JSON` | The whole of `~/.codex/auth.json` after `codex login` | bot-night, bot-commands, bot-status, claude-wake, squishy-run, squishy-commands |
-| `MUSE_AUTH` | `~/.config/muse/auth.json` after `muse login`, or a Meta API key | bot-night, bot-commands, bot-status, claude-wake, squishy-run, squishy-commands |
+| `MUSE_AUTH` | `~/.config/muse/auth.json` after `muse login` **on Linux**, or a Meta API key. On macOS Muse keeps its tokens in the Keychain and `auth.json` holds only metadata, so a Mac's file does not log in. Muse's work jobs run on GitHub's runners and log in from it since #5779; the bot keeps each refreshed login in its vault, so pasting a fresh one wins over the kept one | bot-night, bot-commands, bot-status, claude-wake, squishy-run, squishy-commands |
 
 ## Databases
 

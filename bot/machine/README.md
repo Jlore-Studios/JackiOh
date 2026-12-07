@@ -1,5 +1,12 @@
 # The night bot's machine
 
+**The boxes are gone (2026-12-07, #5779).** The AWS account's Free plan credits ran out (#4941), and
+both boxes went with them. Muse runs on GitHub's runners now, logged in from `MUSE_AUTH`
+([`bot/README.md`](../README.md#setting-up-each-subscription)), and gpt and agy, which log in only
+here, are switched off (`enabled: false`). Nothing in `.harness/providers.json` runs on a
+`night-vm-*` runner, so `register-runners.sh` registers nothing for Muse. The rest of this page is
+how the boxes were built and run, for if they come back.
+
 The night bot's model sessions for the subscriptions that log in here run on this machine, the
 night box: one virtual machine on AWS, where each subscription in
 [`.harness/providers.json`](../../.harness/providers.json) whose `runs_on` is `night-vm-<id>`

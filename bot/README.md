@@ -740,12 +740,13 @@ The bot spends whichever of your subscriptions is free. They are listed in
 | `claude-6` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_6` | any time: 03:00–15:00 up to its cap, and outside it while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
 | `claude-7` | the same as claude-1, with `sonnet` at `xhigh` | the secret `CLAUDE_CODE_OAUTH_TOKEN_7` | any time: 01:00–10:00 up to its cap, and outside it (10:00–01:00) while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
 | `claude-8` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_8` | any time | 85% of 5 hours, no weekly cap |
-| `gpt` | Codex (`codex exec`), `gpt-5.6-sol` at `xhigh` (`gpt-5.6-terra` until 2026-10-20); medium, and weak only from 2026-10-11 to 2026-10-20, on Terra | on the machine, as `agent-gpt` | any time | all of 5 hours (100%), all of the week (Codex reports both; #798); switched off from 2026-12-07 (`enabled: false`; Muse fills its lane), and back on by setting `enabled` to true |
-| `agy` | Antigravity (`agy`), `gemini-3.8-flash-high` (Gemini 3.8 Flash) at `high`, medium in every role (plans, builds, reviews); Gemini 4 Argon was tried in #2748 and is not on the owner's Google account (checked on the box on 2026-11-02, agy CLI 1.4.12): a newer model is set only once `agy models` lists it and a headless `agy -p` call answers on it | on the machine, as `agent-agy` | any time | all of 5 hours (100%), all of the week (its own `agy -p /usage`, the Gemini pool's row; #798); switched off from 2026-12-07 (`enabled: false`, #5777; Muse fills its lane), and back on by setting `enabled` to true |
-| `muse` | Muse Code (`muse exec`), `muse-spark-1.3-contributor` at `xhigh`, on four lanes of its own (three on the Muse box, one on the night box), and in gpt's or agy's lane on the night box while that one cannot start work, six at most (`fill_in`; [`machine/README.md`](machine/README.md#the-muse-box)); Meta's $50 plan since 2026-10-11, four times the usage of the one before | on the machine, as `agent-muse` | any time | all of 5 hours (100%), all of the week (its TUI's `/usage` panel; #798) |
+| `gpt` | Codex (`codex exec`), `gpt-5.6-sol` at `xhigh` (`gpt-5.6-terra` until 2026-10-20); medium, and weak only from 2026-10-11 to 2026-10-20, on Terra | on the machine, as `agent-gpt` | any time | all of 5 hours (100%), all of the week (Codex reports both; #798); switched off from 2026-12-07 (`enabled: false`), and back on by setting `enabled` to true once a machine holds its login |
+| `agy` | Antigravity (`agy`), `gemini-3.8-flash-high` (Gemini 3.8 Flash) at `high`, medium in every role (plans, builds, reviews); Gemini 4 Argon was tried in #2748 and is not on the owner's Google account (checked on the box on 2026-11-02, agy CLI 1.4.12): a newer model is set only once `agy models` lists it and a headless `agy -p` call answers on it | on the machine, as `agent-agy` | any time | all of 5 hours (100%), all of the week (its own `agy -p /usage`, the Gemini pool's row; #798); switched off from 2026-12-07 (`enabled: false`, #5777), and back on by setting `enabled` to true once a machine holds its login |
+| `muse` | Muse Code (`muse exec`), `muse-spark-1.3-contributor` at `xhigh`, on four lanes of its own on GitHub's runners since 2026-12-07 (#5779; on the AWS boxes before, with `fill_in` in gpt's and agy's lanes); Meta's $50 plan since 2026-10-11, four times the usage of the one before | the secret `MUSE_AUTH`, refreshed logins kept in the vault ([Setting up each subscription](#setting-up-each-subscription)) | any time | all of 5 hours (100%), all of the week (its TUI's `/usage` panel; #798) |
 
-The Claude accounts' model jobs run on GitHub's runners (`ubuntu-latest`), which install their
-CLI each time; every other subscription's runs on its own runner on the machine, `night-vm-<id>`.
+The Claude accounts' and Muse's model jobs run on GitHub's runners (`ubuntu-latest`), which install their
+CLI each time; gpt's and agy's ran on their own runners on the machine, `night-vm-<id>`, which is gone
+since 2026-12-07 (#5779, [`machine/README.md`](machine/README.md)), so both are off.
 A Claude account
 works only once its secret is set (Settings → Secrets and variables → Actions), so the ones you
 have not set up yet sit out. A login on the machine has no secret to check, so the bot counts it
@@ -933,9 +934,13 @@ starts another run while a lane and more work are free, and a run that finishes 
 so the lanes fill up. A run that could not work at all (its login refused, its CLI would not
 install or start) leaves its subscription alone for 50 minutes, and the item goes to another one
 meanwhile. Each such failure in a row waits longer (50 minutes, 2 hours, then 8 hours each time),
-and after the third the bot opens an issue labelled `night bot` and `human` asking a person to
-renew the login or switch the subscription off; it closes that issue itself once a run there gets
-a model call through. A failure that was not the subscription's own (an install red on untouched
+and after the first (`providers.InfraAskAfter`; the third until #5779, about 11 hours late) the bot
+opens an issue labelled `night bot` and `human` asking a person to renew the login or switch the
+subscription off; it closes that issue itself once a run there gets a model call through. A usage
+refusal or a cap reached is no such failure, and asks nothing. Any `bot-night` run that ends red
+(failure, timed out, startup failure) also opens one issue for a person, `Night bot: a bot-night run
+broke`, or comments on the one already open ([`bot-broken.yml`](../.github/workflows/bot-broken.yml));
+a person closes it once the cause is fixed. A failure that was not the subscription's own (an install red on untouched
 `main`, a push GitHub refused, the machine's disk too full to start) waits 50 minutes without
 lengthening the streak. On the machine a job reads the disk before it starts, cleans it when short
 and does no work under 3 GB free, and a disk that fills up during the work pauses the item and
@@ -1955,8 +1960,13 @@ None of these is an API key: each is the login of one account.
   `claude-1` is the existing `CLAUDE_CODE_OAUTH_TOKEN`; each further account gets its own secret.
   The token reaches only that account's model job, which runs on GitHub's runners, and is
   written only into a private directory for that job.
-- **ChatGPT, Google and Meta** (`gpt`, `agy`, `muse`), once, on the machine, as each one's own
-  user. Open a shell with `aws ssm start-session --target <instance>` and run:
+- **Meta** (`muse`), the secret `MUSE_AUTH` since #5779: run `muse login` **on Linux** and paste the
+  whole of `~/.config/muse/auth.json` (on macOS Muse keeps its tokens in the Keychain, and that file
+  holds only metadata, so a Mac's does not log in). Its four lanes run on GitHub's runners, and the
+  vault (below) keeps each login the CLI refreshes for the next run; `deliver` logs "kept the
+  refreshed login of muse" when it does.
+- **ChatGPT and Google** (`gpt`, `agy`, both off since the machine went), once, on the machine, as
+  each one's own user (Muse's lines are how it was set up there before #5779). Open a shell with `aws ssm start-session --target <instance>` and run:
   - `sudo -iu agent-gpt codex login --device-auth`, then Sign in with ChatGPT;
   - `sudo -iu agent-agy agy`, then sign in with the Google account and quit;
   - `sudo -iu agent-muse muse login`;
@@ -1968,8 +1978,8 @@ None of these is an API key: each is the login of one account.
 Codex and Muse can also log in from a secret on GitHub's runners: set `"login": "secret"`,
 `"runs_on": "ubuntu-latest"` and a `secret` (`CODEX_AUTH_JSON`: the whole of `~/.codex/auth.json`
 after `codex login`; `MUSE_AUTH`: `~/.config/muse/auth.json` after `muse login` on Linux, or a
-Meta API key, which Meta bills per token). Codex replaces its refresh token every time it
-refreshes, so after each such run the bot keeps the refreshed file encrypted on the `_bot-state`
+Meta API key, which Meta bills per token; muse is set up this way). Codex and Muse replace their
+refresh tokens when they refresh, so after each such run the bot keeps the refreshed file encrypted on the `_bot-state`
 branch (**the vault**), under a key derived from that subscription's own secret; pasting a fresh
 login makes the old vault unreadable, so the fresh one wins.
 

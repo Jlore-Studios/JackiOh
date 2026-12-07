@@ -1,0 +1,89 @@
+# A bot-night run that broke asks a person (#5779). When a run of bot-night ends red (failure, timed
+# out, or a startup failure: a workflow file GitHub would not start), this opens one issue for a
+# person, labelled `night bot` and `human`, naming the run and its red jobs and steps, or comments on
+# the one already open, so a run of breaks is one issue, not one per run. A person closes it once the
+# cause is fixed; the next break opens a new one.
+#
+# What is not a break opens nothing here: a run cancelled (a newer one superseded it, a person
+# stopped it), a run its subscription's usage refused or capped (the harness ends those green and
+# waits for the reset), and a run that ended green with nothing to do. A run that could not work at
+# all (a refused login, a CLI that would not install or start) also gets the harness's own "could not
+# work" issue, from `deliver` on the first such run (`providers.InfraAskAfter`), which closes itself
+# once a run on that subscription gets a model call through; this one stays for a person.
+#
+# It never checks out or runs code: `workflow_run` runs this file from the default branch with a
+# write token, so it only reads the run's jobs through the API, and what it quotes of them reaches
+# the shell through env, never through `${{ }}` in a script. A write by this job's token starts no
+# other workflow.
+name: bot-night broken
+
+on:
+  workflow_run:
+    workflows: ["bot-night"]
+    types: [completed]
+
+permissions:
+  actions: read
+  issues: write
+
+jobs:
+  report:
+    name: report a red bot-night run
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' ||
+      github.event.workflow_run.conclusion == 'timed_out' ||
+      github.event.workflow_run.conclusion == 'startup_failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: open or comment on the issue for a person
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          RUN_TITLE: ${{ github.event.workflow_run.display_title }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          EVENT: ${{ github.event.workflow_run.event }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          TITLE: "Night bot: a bot-night run broke"
+        run: |
+          set -euo pipefail
+          # The red jobs of this attempt, each with its first red step. A startup failure has none.
+          # The filter's `$step` is jq's, not the shell's.
+          # shellcheck disable=SC2016
+          jobs=$(gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" --jq '
+            .jobs[]
+            | select(.conclusion == "failure" or .conclusion == "timed_out")
+            | ([.steps[]? | select(.conclusion == "failure" or .conclusion == "timed_out") | .name][0]
+               // "no step reported") as $step
+            | "| [\(.name | gsub("\\|"; "\\|"))](\(.html_url)) | \(.conclusion) | \($step | gsub("\\|"; "\\|")) |"' \
+            || echo "")
+          if [ -z "$jobs" ]; then
+            jobs="| (no red job: GitHub did not start the run, or its jobs could not be read) | $CONCLUSION | |"
+          fi
+
+          body=$(printf '%s\n' \
+            "[$RUN_TITLE run $RUN_ID]($RUN_URL) (attempt $ATTEMPT, \`${SHA:0:7}\`, $EVENT) ended **$CONCLUSION**:" \
+            "" \
+            "| Job | Result | First red step |" \
+            "|---|---|---|" \
+            "$jobs" \
+            "" \
+            "Running out of usage is not a break and opens nothing here; a run that could not work at all (a refused login, a CLI that would not install or start) also has the bot's own \`could not work\` issue, which closes itself once a run there gets a model call through. Read the job's log, fix the cause (the bot cannot change \`.github/\`, \`.harness/\` or \`bot/\`, nor a secret), and close this; the next break opens a new one." \
+            "" \
+            "---" \
+            "_Posted by \`.github/workflows/bot-broken.yml\` (#5779)._")
+
+          # One open issue collects every break, so a broken run does not open one issue per run.
+          open=$(gh issue list --repo "$REPO" --state open --search "in:title \"$TITLE\"" \
+            --json number,title --jq "map(select(.title == env.TITLE)) | .[0].number // empty")
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --repo "$REPO" --body "$body"
+            echo "commented on #$open"
+          else
+            url=$(gh issue create --repo "$REPO" --title "$TITLE" --body "$body" \
+              --label "night bot" --label "human")
+            echo "opened $url"
+          fi

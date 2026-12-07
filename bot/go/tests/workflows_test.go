@@ -993,3 +993,20 @@ func TestWorkflows_TheSpecFoldsTokenStopsOnlyItsPullRequest(t *testing.T) {
 	assertIn(t, `--label "$who"`, report)
 	assertNotIn(t, `--label "bot:build"`, report)
 }
+
+// #5779: a red bot-night run opens one issue for a person, or comments on the open one; a cancelled
+// run opens nothing, and the workflow reads the run through the API without checking out its code.
+func TestWorkflows_ARedBotNightRunAsksAPerson(t *testing.T) {
+	text := workflowsRead(t, "bot-broken.yml")
+	assertTrue(t, workflowsLinted(t, "bot-broken.yml"))
+	assertIn(t, "workflow_run:\n    workflows: [\"bot-night\"]\n    types: [completed]", text)
+	assertIn(t, "name: bot-night\n", workflowsRead(t, "bot-night.yml"))
+	for _, red := range []string{"failure", "timed_out", "startup_failure"} {
+		assertIn(t, "github.event.workflow_run.conclusion == '"+red+"'", text)
+	}
+	assertNotIn(t, "'cancelled'", text)
+	assertNotIn(t, "actions/checkout", text)
+	assertNotIn(t, "secrets.", text)
+	assertIn(t, `--label "night bot" --label "human"`, text)
+	assertIn(t, `gh issue comment "$open"`, text)
+}
