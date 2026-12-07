@@ -10665,6 +10665,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "5863": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -35226,6 +35229,13 @@
         "at": "2026-12-07T22:10:56Z",
         "number": 5861,
         "title": "Patch: a spec next command prints an issue's lowest free ruling number",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-07T22:11:47Z",
+        "number": 5863,
+        "title": "Patch: a pull request that only adds lines to the server's code still runs the scan that keeps passwords out of its logs",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
