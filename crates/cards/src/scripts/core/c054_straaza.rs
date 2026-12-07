@@ -202,7 +202,6 @@ mod tests {
 
         #[test]
         fn r3563000_the_two_picks_are_different_cards() {
-            crate::register_all();
             let mut s = scenario(json!({ "seed": "straaza-repeat", "p1": { "hand": ["core-054"] } }));
 
             s.play("core-054", json!({}));
