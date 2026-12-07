@@ -6243,19 +6243,12 @@
         "reason": "`claude-6` stops mid-call: 5-hour usage is 55%, at or over its 50% cap outside its hours; it resets at 2026-12-07T22:30:00Z",
         "trail": "; python3 - <<'EOF'\\ndef rep(p,a,b):\\n s=open(p).read(); assert s.count(a)==1,(p,a); open(p,'w').write(s.replace(a,b))\\nrep('crates/shared/src/lo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5814; python3 - <<'EOF'\\np='crates/shared/src/ranked/game.rs'\\ns=open(p).read()\\na=\\\"\\\"\\\"\\n#[derive(Serialize, Deserialize, Clone, Copy, Debug, Parti\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5814; echo \\\"- pass 2: finding 5 (clap docs) restored; R-ids lost from files restored (non-history); next fmt, diff, measure\\\" >> .bot-notes.md; carg\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5814; J=/tmp/jackioh-5317; $J comments report 2>&1 | tail -15; git diff origin/main -- crates/tools/comment-density.json\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5814; J=/tmp/jackioh-5317; $J comments report --lower-ceilings >/dev/null 2>&1; echo $?; git diff origin/main -- crates/tools/comment-density.json\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5814; J=/tmp/jackioh-5317; $J comments report --json 2>/dev/null | python3 -c \\\"\\nimport json,sys\\nd=json.load(sys.stdin)\\nprint(type(d), (list(d)[:3\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5814; J=/tmp/jackioh-5317; $J comments report --json 2>/dev/null | python3 -c \\\"\\nimport json,sys\\nd=json.load(sys.stdin)\\nfor u in d['units']: print\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5814; J=/tmp/jackioh-5317; $J comments report --json 2>/dev/null | python3 -c \\\"\\nimport json,sys\\nd=json.load(sys.stdin)['units']\\nfor k in ['crates\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5814; cat > /tmp/blocks.py <<'EOF'\\nimport sys,re\\nfor f in sys.argv[2:]:\\n L=open(f).read().split('\\\\n'); i=0\\n while i<len(L):\\n if L[i].strip().st\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5814; for r in 813,820 2044,2054 2586,2594 2996,3003 3095,3102 3747,3754 1238,1244; do sed -n \\\"${r}p\\\" crates/ai/src/evaluate.rs; echo -----; done\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5814; python3 - <<'EOF'\\nimport json,re\\np='crates/tools/comment-density.json'\\ns=open(p).read()\\nfor k,v in {'crates/ai':170729,'crates/run':120028,\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5814; timeout 590 cargo clippy --workspace --all-targets -- -D warnings 2>&1 | grep -E '^(warning|error)|Finished' | head -20\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5814; echo \\\"- pass 2: clippy workspace clean; running full cargo test (log /tmp/fulltest.log)\\\" >> .bot-notes.md; cargo test --workspace --features \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5814; J=/tmp/jackioh-5317; $J spec check 2>&1 | tail -3; $J patches check 2>&1 | tail -2; $J catalog check 2>&1 | tail -2\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5814; J=/tmp/jackioh-5317; $J comments report --paths crates/shared/tests/host_fuzz.rs --json\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5814; python3 - <<'EOF'\\ns=open('.bot-notes.md').read()\\ni=s.index('## State'); j=s.index('## Log')\\nnew=\\\"\\\"\\\"## State\\n\\n- Pass 2 (review fixes). M\u2026\n- Bash: {\"command\": \"sleep 1500; tail -3 /tmp/fulltest.log\", \"timeout\": 1600000}\n- tool error: <tool_use_error>Blocked: sleep 1500 followed by: tail -3 /tmp/fulltest.log. To wait for a condition, use Monitor with an until-loop (e.g. `until <check>; do sleep 2; done`). To wait for a command you\u2026\n- said: Waiting on the full test run (it regenerates the TS types too); I'll pick up when it finishes.\n- Bash: {\"command\": \"until grep -q '^exit ' /tmp/fulltest.log; do sleep 30; done; tail -2 /tmp/fulltest.log\", \"timeout\": 3600000, \"run_in_background\": true}\n- Bash: {\"command\": \"until grep -q '^exit ' /tmp/fulltest.log; do sleep 20; done; tail -2 /tmp/fulltest.log\", \"timeout\": 3600000}\n- Bash: {\"command\": \"grep -c 'test result' /tmp/fulltest.log; grep -E 'FAILED|panicked|failed' /tmp/fulltest.log | head\"}\n- Bash: {\"command\": \"tail -c 600 /tmp/fulltest.log\"}\n- said: I'll wait for the background watcher's notification.\n- Bash: {\"command\": \"until grep -q '^exit ' /tmp/fulltest.log; do sleep 20; done; tail -2 /tmp/fulltest.log\", \"timeout\": 3600000, \"run_in_background\": true}\n- Bash: {\"command\": \"until grep -q '^exit ' /tmp/fulltest.log || [ $(grep -c 'test result' /tmp/fulltest.log) -ge 20 ]; do sleep 15; done; grep -c 'test result' /tmp/fulltest.log; grep -E 'FAILED|panicked' /\u2026\n- Bash: {\"command\": \"until grep -q '^exit ' /tmp/fulltest.log; do sleep 15; done; tail -2 /tmp/fulltest.log\", \"timeout\": 600000}\n- Bash: {\"command\": \"grep -c 'test result' /tmp/fulltest.log; grep -E 'FAILED|panicked' /tmp/fulltest.log | head -5; tail -c 300 /tmp/fulltest.log\"}\n- Bash: {\"command\": \"until grep -q '^exit ' /tmp/fulltest.log; do sleep 15; done; tail -2 /tmp/fulltest.log\", \"timeout\": 600000}\n- Bash: {\"command\": \"until grep -q '^exit ' /tmp/fulltest.log; do sleep 15; done; tail -2 /tmp/fulltest.log\", \"timeout\": 600000}\n- said: The full workspace test run passed (exit 0). Next: tallying the results, checking the regenerated TS files, and measuring the before table.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5814; grep 'test result' /tmp/fulltest.log | awk '{p+=$4; f+=$6; i+=$8} END {print NR\\\" binaries, \\\"p\\\" passed, \\\"f\\\" failed, \\\"i\\\" ignored\\\"}'; git \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5814; J=/tmp/jackioh-5317; mkdir -p /tmp/swap; for f in crates/ai/tests/ai/discount_lines.rs crates/ai/tests/ai/tutorial_tier.rs crates/shared/tests/\u2026\n- Bash: {\"command\": \"python3 -c \\\"\\nb={'ai':(741180,3078172),'run':(70855,396607),'shared':(625879,2897247),'tools':(507238,2731351),'wasm':(61147,221869)}\\na={'ai':(478810,2804505),'run':(44217,368392),'sha\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5814; echo \\\"- pass 2: full cargo test 41 bins 26485 passed 0 failed; TS regen RateGameInput/RatedReason staged; running web tests + fuzz\\\" >> .bot-n\u2026\n- tool error: Exit code 137"
       },
-      "hold": {
-        "ends": "2026-12-07T23:09:54Z",
-        "lifted": "2026-12-07T22:35:49Z",
-        "owner": "claude-6",
-        "since": "2026-12-07T21:09:54Z",
-        "until": "2026-12-07T22:30:00Z",
-        "why": "5-hour usage is 55%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)"
-      },
       "issue": 5317,
       "kind": "review",
       "live": "reviewing",
       "own_review": {
-        "claimed_at": "2026-12-07T19:58:35Z",
+        "claimed": true,
+        "claimed_at": "2026-12-07T22:39:16Z",
         "from_run": "47879651439",
         "gates": [
           {
@@ -6351,7 +6344,7 @@
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-07T19:56:53Z",
-      "run_id": "47905926273",
+      "run_id": "pending:9cbe9dce-1796683126",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -6371,7 +6364,7 @@
         "provider": "claude-6",
         "run": "47905926273"
       },
-      "started_at": "2026-12-07T19:58:35Z",
+      "started_at": "2026-12-07T22:39:16Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -7141,9 +7134,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T22:28:22Z",
+    "at": "2026-12-07T22:39:16Z",
     "url": "",
-    "what": "build #5829 on claude-8"
+    "what": "review #5814 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-07T22:21:48Z",
