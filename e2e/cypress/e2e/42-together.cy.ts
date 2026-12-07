@@ -36,6 +36,7 @@ import {
   shareTestid,
   togetherTestid,
 } from "../../../apps/web/src/together/testids.ts";
+import { landedOn } from "../../support/play.ts";
 
 /** Mirrors `paths.together` in apps/web/src/net/navigate.ts. */
 const TOGETHER = "/together";
@@ -136,13 +137,6 @@ function friendRow(profileId: string, status?: string): string {
 function openChat(): void {
   cy.get(ts(togetherTestid.menu)).click();
   cy.get(ts(togetherTestid.chatOpen)).click();
-}
-
-function landedOn(pattern: RegExp, timeout: number): Cypress.Chainable<string> {
-  return cy
-    .location("pathname", { timeout })
-    .should("match", pattern)
-    .then((pathname) => pattern.exec(pathname)?.[1] ?? "");
 }
 
 /**

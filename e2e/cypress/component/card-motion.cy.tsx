@@ -15,6 +15,7 @@ import { DEFAULT_FX_SETTINGS, setFxSettings } from "../../../apps/web/src/fx/set
 import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catalog.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { fullBoardView, withEvents } from "../../../apps/web/src/test/fixtures.ts";
+import { realTimePasses } from "../../support/noFixedWait.ts";
 
 type PlayerView = ReturnType<typeof fullBoardView>;
 
@@ -124,7 +125,8 @@ describe("#3347 cards that move like cards, in a real browser", () => {
         const y = (rect?.top ?? 0) + (rect?.height ?? 0) / 2;
         pointer("pointerdown", x, y);
         pointer("pointermove", x, y - 20);
-        cy.wait(30);
+        // The lean is the step over the time between the moves (performance.now): let that clock move first.
+        realTimePasses(1);
         pointer("pointermove", x + 120, y - 60);
       });
       cy.get('[data-testid="drag-ghost"]').should(($ghost) => {

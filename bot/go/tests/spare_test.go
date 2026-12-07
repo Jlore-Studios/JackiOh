@@ -103,13 +103,13 @@ func TestSpare_AFillInsLanesCountOnceAndTheBoxesTakeMediumWork(t *testing.T) {
 }
 
 // A survey starts at `suggestions.spare_lanes` (1) spare lane, whatever the excess compute
-// (#3740; it waited for 3 from #3659), until `suggestions.max_open` (10) are open: with
+// (#3740; it waited for 3 from #3659), until `suggestions.max_open` (20, #5841) are open: with
 // claude-1's two alone it starts once a tick has seen them (`suggestions.idle_minutes` is 0),
 // and with none spare never.
 func TestSpare_ASurveyStartsAtOneSpareLane(t *testing.T) {
 	cfg := testsupport.MakeConfig()
 	assertEqual(t, []int{cfg.SuggestionsSpareLanes, cfg.SuggestionsIdleMinutes, cfg.SuggestionsMaxOpen},
-		[]int{1, 0, 10})
+		[]int{1, 0, 20})
 	one := testsupport.MakeCtx(fakes.NewFakeGitHub(), testsupport.Ctx{At: testsupport.Night})
 	look := plan.Peek_(one, false, nil, "auto")
 	assertEqual(t, []any{look.Work, look.Idle, look.Spare}, []any{false, true, 2})
@@ -118,8 +118,8 @@ func TestSpare_ASurveyStartsAtOneSpareLane(t *testing.T) {
 	assertTrue(t, look.Work)
 	assertIn(t, "a suggestion survey is due", look.Reason)
 	assertEqual(t, plan.SuggestionsDue(one, one.Store.Load(), false, 0), 0)
-	assertEqual(t, plan.SuggestionsDue(one, one.Store.Load(), false, 1), 10)
-	assertEqual(t, plan.SuggestionsDue(one, one.Store.Load(), true, 0), 10)
+	assertEqual(t, plan.SuggestionsDue(one, one.Store.Load(), false, 1), 20)
+	assertEqual(t, plan.SuggestionsDue(one, one.Store.Load(), true, 0), 20)
 	every := spareNight(8, 6)
 	look = plan.Peek_(every, false, nil, "auto")
 	assertEqual(t, []any{look.Work, look.Idle, look.Spare}, []any{false, true, 8})
@@ -183,14 +183,19 @@ func TestSpare_TheStatusIssueOpensWithTheExcessCompute(t *testing.T) {
 		"for it |\n"+
 		"|---|---|---|---|---|---|---|\n"+
 		"| `claude-3` | ❌ **NOT WORKING** | 📭 **No issue it can pick up**: queue 2 more, 🔴 hard or "+
-		"🟡 medium | GitHub's runners | 2 | 2 | 📭 nothing queued |\n"+
+		"🟡 medium; 🔍 a survey may run here | GitHub's runners | 2 | 2 | 📭 nothing queued |\n"+
 		"| `claude-7` | ❌ **NOT WORKING** | 📭 **No issue it can pick up**: queue 2 more, 🔴 hard or "+
-		"🟡 medium | GitHub's runners | 2 | 2 | 📭 nothing queued |\n"+
+		"🟡 medium; 🔍 a survey may run here | GitHub's runners | 2 | 2 | 📭 nothing queued |\n"+
 		"| `claude-1` | ❌ **NOT WORKING** | 📭 **No issue it can pick up**: queue 1 more, 🔴 hard or "+
-		"🟡 medium; 🚫 no runner room for its other 1 | GitHub's runners | 2 | 1 | 📭 nothing queued |\n"+
+		"🟡 medium; 🚫 no runner room for its other 1; 🔍 a survey may run here | GitHub's runners | 2 | 1 "+
+		"| 📭 nothing queued |\n"+
 		"| `claude-4` | ❌ **NOT WORKING** | 🚫 **no runner room**: GitHub's runners have no room for it | "+
 		"GitHub's runners | 2 | 0 | — |\n", section)
-	assertIn(t, "| `muse` | ❌ **NOT WORKING** | 📭 **No issue it can pick up**: queue 5 more, 🟡 medium | "+
+	// Whether a survey can put them to work, on the verdict line and on each spare row (#5841).
+	assertIn(t, "Why: 📭 nothing is queued. 🔍 **A survey may use them** at the next run, on `claude-3`, "+
+		"`claude-7`, `claude-1`, `muse`: its suggestions are new work to fill them.", section)
+	assertIn(t, "| `muse` | ❌ **NOT WORKING** | 📭 **No issue it can pick up**: queue 5 more, 🟡 medium; "+
+		"🔍 a survey may run here | "+
 		"the night box and the Muse box | 5 | 5 | 📭 nothing queued |\n"+
 		"| `agy` | ❌ **NOT WORKING** | ⚫ **off**: switched off | the night box | 1 | 0 | — |\n", section)
 	assertIn(t, "| **All** | ❌ **20 NOT WORKING** | **Queue 10 more issues**: 5 hard or medium, 5 medium | "+
@@ -203,7 +208,7 @@ func TestSpare_TheStatusIssueOpensWithTheExcessCompute(t *testing.T) {
 		"5, once the planner has handed out every queued item it can start)", section)
 	assertIn(t, "(`start_headroom`, 5% under it as `.harness/providers.json` sets it)", section)
 	assertIn(t, "With 1 or more spare, the bot runs a suggestion survey (`suggestions.spare_lanes`) "+
-		"on a spare lane, up to 5 at once, one an area (`suggestions.areas`, #4026), up to 10 open "+
+		"on a spare lane, up to 5 at once, one an area (`suggestions.areas`, #4026), up to 20 open "+
 		"suggestions (`bot:suggestion`: 1 open now).", section)
 
 	day := testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Day,
@@ -236,7 +241,8 @@ func TestSpare_AFreeLaneThatIsNotSpareSaysWhyItMayNotStart(t *testing.T) {
 	assertIn(t, "| `claude-7` | ❌ **NOT WORKING** | ⛔ **backing off**: tries again ", section)
 	assertIn(t, "| `gpt` | ❌ **NOT WORKING** | ⚫ **off**: switched off | the night box | 1 | 0 | — |", section)
 	assertIn(t, "| `claude-8` | ❌ **NOT WORKING** | 📭 **No issue it can pick up**: queue 1 more, 🔴 hard "+
-		"or 🟡 medium; 🚫 no runner room for its other 1 | GitHub's runners | 2 | 1 | 📭 nothing queued |",
+		"or 🟡 medium; 🚫 no runner room for its other 1; 🔍 a survey may run here | GitHub's runners | 2 | 1 "+
+		"| 📭 nothing queued |",
 		section)
 	assertIn(t, "| `claude-4` | ❌ **NOT WORKING** | 🚫 **no runner room**: GitHub's runners have no room "+
 		"for it | GitHub's runners | 2 | 0 | — |", section)

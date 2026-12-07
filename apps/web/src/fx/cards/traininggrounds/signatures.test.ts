@@ -31,6 +31,7 @@ import type { FxCue, FxMemory, FxPlanEnv } from "../../types.ts";
 import type { CardRecipeKey } from "../bespoke.ts";
 import { ENTRANCE_TRAUMA, FOOT } from "../recipe.ts";
 import { FX_CARD_TABLE } from "../tables.ts";
+import { played } from "../../../test/fxPlan.ts";
 
 const SEANCE = "traininggrounds-037";
 const TUTOR = "traininggrounds-038";
@@ -40,7 +41,6 @@ const DESIGN = "traininggrounds-040";
 
 const beats = (cues: readonly FxCue[]): string[] => cues.map((cue) => `${cue.kind}@${String(cue.delayMs)}`);
 const tid = (value: string, at?: { x: number; y: number }) => (at === undefined ? { kind: "testid", testid: value } : { kind: "testid", testid: value, at });
-const played = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "cardPlayed", player, instanceId, defId, costPaid: 1 });
 const added = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "addedToHand", player, instanceId, defId });
 const announced = (player: PlayerId, instanceId: string, defId: string, targets: string[]): GameEvent => ({
   type: "cardAnnounced",
