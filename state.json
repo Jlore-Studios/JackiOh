@@ -9085,6 +9085,7 @@
           }
         ],
         "head": "495ecc383547b8c3af21de41827b74a8767106b3",
+        "interruptions": 0,
         "kind": "build",
         "model": "opus",
         "provider": "claude-3",
