@@ -49,6 +49,7 @@ import { currentCatalog } from "../game/currentCatalog.ts";
 import { useFaceModel } from "../game/faces.ts";
 import { modeText } from "../game/modeText.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { foldForSearch } from "../i18n/searchFold.ts";
 import { Icon } from "../icons/Icon.tsx";
 import {
   ApiRequestError,
@@ -143,11 +144,11 @@ function shownName(id: string, name: string): string {
 
 /** Whether a card answers the search box: the server's name, the name as the reader reads it, or the id holds the text. */
 function matchesSearch(card: { id: string; name: string }, search: string): boolean {
-  const q = search.trim().toLowerCase();
+  const q = foldForSearch(search).trim();
   return (
-    card.name.toLowerCase().includes(q) ||
-    shownName(card.id, card.name).toLowerCase().includes(q) ||
-    card.id.toLowerCase().includes(q)
+    foldForSearch(card.name).includes(q) ||
+    foldForSearch(shownName(card.id, card.name)).includes(q) ||
+    foldForSearch(card.id).includes(q)
   );
 }
 

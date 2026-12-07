@@ -657,8 +657,10 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
             vec!["hero:p1".to_string(), "hero:p2".to_string()]
         );
 
-        // Held by p2 it reads the other way round; the keys name seats and do not move.
+        // Held by p2 it reads the other way round; the keys name seats and do not move. p2 is on turn, so
+        // nothing narrows its pick (R5762000).
         clear_prompt(&mut state);
+        state.active = PlayerId::P2;
         run_with(
             &mut state,
             Some(&theirs),
@@ -679,6 +681,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
             option_keys(&state),
             vec!["hero:p1".to_string(), "hero:p2".to_string()]
         );
+        state.active = PlayerId::P1;
 
         clear_prompt(&mut state);
         run(

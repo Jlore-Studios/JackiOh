@@ -4,6 +4,7 @@
 
 import { setShips, type ActionBody, type CardDef, type CardDefs, type PlayerView, type SandboxOp } from "@jackioh/shared";
 
+import { foldForSearch } from "../i18n/searchFold.ts";
 import { SANDBOX_RESULTS_MAX } from "./config.ts";
 
 /** R923001: every card and token a spawn may make: those of a set that ships, in catalog order. */
@@ -20,20 +21,20 @@ function costOf(def: CardDef): number | null {
 
 /** What a word of a search is matched against. */
 function haystack(def: CardDef): string {
-  return [
-    def.name,
-    def.base.text,
-    def.radiant.text,
-    def.id,
-    def.set,
-    def.type,
-    def.rarity,
-    def.printedRarity ?? "",
-    def.token ? "token" : "",
-    def.cost === "X" ? "x" : "",
-  ]
-    .join(" ")
-    .toLowerCase();
+  return foldForSearch(
+    [
+      def.name,
+      def.base.text,
+      def.radiant.text,
+      def.id,
+      def.set,
+      def.type,
+      def.rarity,
+      def.printedRarity ?? "",
+      def.token ? "token" : "",
+      def.cost === "X" ? "x" : "",
+    ].join(" "),
+  );
 }
 
 /**
@@ -41,7 +42,7 @@ function haystack(def: CardDef): string {
  * other word a part of the `haystack`.
  */
 export function searchCards(defs: readonly CardDef[], query: string, limit: number = SANDBOX_RESULTS_MAX): CardDef[] {
-  const words = query.toLowerCase().split(/\s+/u).filter((word) => word.length > 0);
+  const words = foldForSearch(query).split(/\s+/u).filter((word) => word.length > 0);
   const found: CardDef[] = [];
   for (const def of defs) {
     if (found.length >= limit) break;

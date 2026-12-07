@@ -432,6 +432,45 @@ describe("R654 public statistics route", () => {
     expect(screen.getByText("Lava Hound")).toBeInTheDocument();
   });
 
+  it("#5769 R654 the card search finds a name whichever apostrophe it is typed with", async () => {
+    clearReadCache();
+    const sparkPup = {
+      id: "core-001",
+      name: "Spark Pup",
+      cost: 1,
+      rarity: "Common",
+      set: "core",
+      games: 50,
+      winRate: 0.6,
+      adjustedWinRate: 0.534,
+      playRate: 0.5,
+      hasEnoughGames: true,
+    };
+    const forever = { ...sparkPup, id: "stinkyscapeplus-026", name: "Jlockeed\u2019s Forever War" };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const body = String(input).includes("/api/stats/cards")
+          ? JSON.stringify({ ...MOCK_CARD_STATS_PROVISIONAL, cards: [sparkPup, forever] })
+          : "{}";
+        return Promise.resolve(new Response(body, { status: 200 }));
+      }),
+    );
+    const user = userEvent.setup();
+    render(<StatsRoute />);
+
+    expect(await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW)).toBeInTheDocument();
+    const searchInput = screen.getByTestId(statsTestid.searchInput);
+    await user.type(searchInput, "jlockeed's");
+    expect(screen.getByText("Jlockeed\u2019s Forever War")).toBeInTheDocument();
+    expect(screen.queryByText("Spark Pup")).not.toBeInTheDocument();
+
+    await user.clear(searchInput);
+    await user.type(searchInput, "JLOCKEED\u2019S");
+    expect(screen.getByText("Jlockeed\u2019s Forever War")).toBeInTheDocument();
+    expect(screen.queryByText("Spark Pup")).not.toBeInTheDocument();
+  });
+
   it("R654 opens card drill-down modal on row click and closes on close button", async () => {
     const user = userEvent.setup();
     render(<StatsRoute />);
