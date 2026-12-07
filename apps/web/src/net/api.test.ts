@@ -237,6 +237,24 @@ describe("R2124000 a spend runs once", () => {
   });
 });
 
+describe("R5817000 buying several packs in one spend", () => {
+  it("R5817000 buyPack sends its count in the request body", async () => {
+    const sent = stubFetch([
+      { status: 200, body: BOUGHT.body },
+      { status: 200, body: BOUGHT.body },
+    ]);
+
+    await buyPack(TOKEN, "Core", 3);
+    await buyPack(TOKEN, "Core");
+
+    expect(sent.map((call) => call.path)).toEqual(["/api/packs/buy", "/api/packs/buy"]);
+    expect(sent.map((call) => call.body)).toEqual([
+      { pack: "Core", count: 3 },
+      { pack: "Core", count: 1 },
+    ]);
+  });
+});
+
 describe("R3212001 the deck workshop's sync", () => {
   it("R3212001 syncDecks is one POST that folds every item into the kept decks", async () => {
     const deck = (id: string, name: string): SavedDeck => ({ id, name, cards: [], catalogVersion: "v", portrait: null, createdAt: 1, updatedAt: 1 });

@@ -853,8 +853,8 @@ export function getTracks(token: string): Promise<TracksResponse> {
 
 export type BoughtPackResponse = { pack: string; jlore: number; unopened: number };
 
-export async function buyPack(token: string, pack: string): Promise<BoughtPackResponse> {
-  const answer = await spendRequest<BoughtPackResponse>("/api/packs/buy", token, { pack });
+export async function buyPack(token: string, pack: string, count = 1): Promise<BoughtPackResponse> {
+  const answer = await spendRequest<BoughtPackResponse>("/api/packs/buy", token, { pack, count });
   rememberRead(token, keptPaths.wallet, { jlore: answer.jlore } satisfies WalletResponse);
   updateCachedRead<PacksResponse>(token, keptPaths.packs, (before) => ({
     ...before,
