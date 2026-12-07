@@ -417,3 +417,89 @@ fn r4996000_pip_names_the_plan_in_every_locale() {
     want.sort_unstable();
     assert_eq!(seen, want, "R4996000: locales shown and locales in TERMS differ");
 }
+
+/// R5191001: the card scripts, each card's file holding its `pub const ID`.
+const SCRIPTS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../cards/src/scripts");
+
+/// R5191001: the effect builders whose summons carry their source card as the `summoned` entry's
+/// `sourceId` (`crates/engine/src/effects/summon.rs`, `anomaly.rs`, `starships.rs`). A plain `summon`,
+/// `summon_copy`, `fill_board` or `recruit` carries none, and the client speaks a trigger line only for
+/// a summon that names its source (R1088, `apps/web/src/audio/cues.ts` `summonCues`).
+const SOURCED_SUMMONS: [&str; 4] = [
+    "summon_pile",
+    "summon_random_from_hand",
+    "replace_board",
+    "summon_starships",
+];
+
+/// The `.rs` files under `dir`, recursively, with their text.
+fn script_files(dir: &std::path::Path, out: &mut Vec<String>) {
+    let entries = std::fs::read_dir(dir).unwrap_or_else(|error| panic!("{}: {error}", dir.display()));
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            script_files(&path, out);
+        } else if path.extension().is_some_and(|ext| ext == "rs") {
+            out.push(
+                std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display())),
+            );
+        }
+    }
+}
+
+/// R5191001: each id of `voiced` (the cards with a `trigger` list) whose script, found in `scripts` by
+/// its `pub const ID`, calls none of `SOURCED_SUMMONS` outside a line comment, or that has no script.
+fn unsourced_triggers(voiced: &[&str], scripts: &[String]) -> Vec<String> {
+    voiced
+        .iter()
+        .filter(|id| {
+            let marker = format!("pub const ID: &str = \"{id}\";");
+            let Some(script) = scripts.iter().find(|text| text.contains(&marker)) else {
+                return true;
+            };
+            let code: String = script
+                .lines()
+                .map(|line| line.split("//").next().unwrap_or_default())
+                .collect::<Vec<_>>()
+                .join("\n");
+            !SOURCED_SUMMONS
+                .iter()
+                .any(|name| code.contains(&format!("{name}(")))
+        })
+        .map(|id| (*id).to_string())
+        .collect()
+}
+
+#[test]
+fn r5191001_a_trigger_line_belongs_only_to_a_card_whose_summons_name_their_source() {
+    let (cards, _) = shipped();
+    let voiced: Vec<&str> = cards
+        .iter()
+        .filter(|(_, card)| card.voice.as_ref().is_some_and(|voice| voice.trigger.is_some()))
+        .map(|(id, _)| id.as_str())
+        .collect();
+    assert!(
+        !voiced.is_empty(),
+        "R5191001: some card still speaks a trigger line (meditative-063)"
+    );
+    let mut scripts = Vec::new();
+    script_files(std::path::Path::new(SCRIPTS), &mut scripts);
+    assert_eq!(
+        unsourced_triggers(&voiced, &scripts),
+        Vec::<String>::new(),
+        "R5191001: these cards' trigger lines can never play, since none of their summons names its source ({SOURCED_SUMMONS:?}): give the words to a hook the card has"
+    );
+}
+
+#[test]
+fn r5191001_the_scan_finds_a_trigger_line_on_a_summon_with_no_source() {
+    let scripts = vec![
+        "pub const ID: &str = \"x-001\";\nfn s() { summon_random_from_hand(args) }\n".to_string(),
+        "pub const ID: &str = \"x-002\";\nfn s() { summon(args) }\n// not summon_pile(args)\n".to_string(),
+    ];
+    assert_eq!(
+        unsourced_triggers(&["x-001", "x-002", "x-003"], &scripts),
+        vec!["x-002".to_string(), "x-003".to_string()],
+        "R5191001: a plain summon, a builder named only in a comment and a card with no script are named"
+    );
+}

@@ -3053,7 +3053,7 @@ mod tests {
 
     #[test]
     fn every_catalog_entry_carries_a_loc_and_each_written_one_is_its_scripts_count() {
-        let shipped = jackioh_cards::catalog_defs_at(jackioh_cards::CATALOG_VERSION)
+        let shipped = jackioh_cards::snapshot_defs_at(jackioh_cards::CATALOG_VERSION)
             .expect("the newest shipped catalog is carried");
         let locs = script_locs();
         for id in jackioh_cards::CATALOG.keys() {

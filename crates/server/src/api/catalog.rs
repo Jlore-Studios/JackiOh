@@ -221,14 +221,15 @@ pub async fn get_catalog(app: &Arc<App>, _req: Req) -> ApiResult {
 }
 
 /// `GET /api/catalog/:version` (SPEC §9.4, R388, B4.2), public: patch `version`'s `{ version, defs }`
-/// from `jackioh_cards::catalog_defs_at`, cached `CATALOG_SNAPSHOT_MAX_AGE_SECONDS` (R4691002), or
-/// `app.catalog` (`no-store`) when it matches. Any other version is 404, reading no file it names.
+/// from `jackioh_cards::snapshot_defs_at` (without the extra entries a replay's catalog adds, R5575000),
+/// cached `CATALOG_SNAPSHOT_MAX_AGE_SECONDS` (R4691002), or `app.catalog` (`no-store`) when it matches.
+/// Any other version is 404, reading no file it names.
 pub async fn get_catalog_version(app: &Arc<App>, req: Req) -> ApiResult {
     let version = req.params.get("version").map(String::as_str).unwrap_or_default();
-    if let Some(defs) = jackioh_cards::catalog_defs_at(version) {
+    if let Some(defs) = jackioh_cards::snapshot_defs_at(version) {
         let version_json = serde_json::to_string(version).unwrap_or_else(|_| "\"\"".to_string());
         let defs_json =
-            serde_json::to_string(defs).unwrap_or_else(|error| panic!("CardDefs serialize: {error}"));
+            serde_json::to_string(&defs).unwrap_or_else(|error| panic!("CardDefs serialize: {error}"));
         let body = format!("{{\"version\":{version_json},\"defs\":{defs_json}}}");
         // R4691002: the same bytes for everybody, so browser and edge caches keep it.
         let response = Response::builder()

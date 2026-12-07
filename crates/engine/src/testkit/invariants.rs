@@ -15,7 +15,8 @@
 //!
 //! The checks (a message leads with its id and SPEC reference, so `signatureOf` groups one bug):
 //!   I1 no sick attack is offered or chosen (§4.1, §6.1, R83, R171).
-//!   I2 one declared attack per stint per turn, two with Windfury (R636); forced attacks are skipped (R53).
+//!   I2 one declared attack per stint per turn, two with Windfury (R636), each held to the allowance the
+//!      engine recorded as it judged the declaration (R5646000); forced attacks are skipped (R53).
 //!   I3 every card on the field arrived by an event (§10.3).
 //!   I4 `summonedTurn` and a spent exertion match the shadow's stint (R171, R424, R1839002, R1869002).
 //!   I5 nothing happens after the game is over (§2.5, R216).
@@ -53,14 +54,15 @@
 //!      R5344005). 1v1 only.
 //!   I19 nothing reaches a Dormant card before it wakes (§6.1 Dormant, §3.2, R1839000; R1839001, R1839002),
 //!      each event's card read off `seams`' run record (R5432000, R5500000); lawful: R1852000, R3539004,
-//!      R3539002, R3554002, R3567000, R4454000, R4454002, R5359001, R4454001 (`slumber_reach_findings`).
+//!      R3539002, R3554002, R3567000, R4454000, R4454002, R5359001, R5575003, R5575002, R4454001
+//!      (`slumber_reach_findings`).
 //!      I14's branches and each Duos duel run it.
 //!   I20 stored damage is what its events say (§4.4, §10.3, R78). Played path only; each Duos duel runs it.
 //!   I21 no Spell changes a Unit Immune to Spells on the field (§6.1, R4453000), its pusher read off the run
 //!      record (R5432000); a face-down card runs as a Trap (M #99's row, R3806000, R4599002); lawful:
-//!      R4508001, R5359001, R4508004, R4599010, R4599014, R4508003; released: R4604005, R4599015, R4604012
-//!      (`immune_reach_findings`). Never reads `restrictions::unaffected_by`; I14's branches and each Duos
-//!      duel run it.
+//!      R4508001, R5359001, R4508004, R4599010, R4599014, R4508003; released: R4604005, R4599015, R4604012,
+//!      R5575004 (`immune_reach_findings`). Never reads `restrictions::unaffected_by`; I14's branches and
+//!      each Duos duel run it.
 //!   I22 every `target` pick is one its source may aim at (§10.5 step 1, R450): no Dormant card (R1839000),
 //!      no face-up Evasive one from a Spell or Field Spell (R781001, R4353002), no face-up card Immune to
 //!      Spells from a Spell (R450); never via `restrictions` or `targeting`. Random draws (R452, R1200) are
@@ -79,7 +81,6 @@ use serde_json::{Map, Value};
 use crate::combat::{HERO_TARGET_PREFIX, hero_seat_of};
 use crate::config::{
     BACKROW_ZONES, FATIGUE_DAMAGE, MANA_CEILING, MIN_CHOSEN_X, MIN_PLAGUE_PAYMENT, UNIT_ZONES,
-    WINDFURY_ATTACKS,
 };
 use crate::damage::DamageTarget;
 use crate::duos::{DuosState, duos_view_for};
@@ -711,19 +712,6 @@ fn price_held(card: &CardInstance) -> Vec<&'static str> {
     ])
 }
 
-/// R636, R3556008: whether an aura gives Windfury, for a unit gone by the end (S+ #63), an animated card back
-/// in its backrow (R383, M #66) or, R5297001, one stolen later (`changes_sides_later`).
-fn aura_gives_windfury(state: &GameState) -> bool {
-    crate::layers::aura_entries(state).iter().any(|sourced| {
-        sourced
-            .entry
-            .mod_
-            .keywords
-            .as_deref()
-            .is_some_and(|keywords| has_keyword(keywords, KeywordKind::Windfury))
-    })
-}
-
 /// I16 (§3.2): each card's `zone`, `owner` and `controller` agree with its pile or slot, and off the field it
 /// holds no R78 field-only state nor, in a graveyard or exile, R766's price; `find_instance` ignores `zone`.
 fn card_record_findings(state: &GameState) -> Vec<String> {
@@ -1037,13 +1025,32 @@ fn grows_giga(after: &GameState, event: &GameEvent) -> bool {
     prints || find_instance(after, result_instance_id).is_some_and(crate::giga::is_giga)
 }
 
-/// I19 (R1852000, R5359001): the event after the `fused` at `at`, past a GIGA growth's `bounced`.
+/// I19 (R1852000, R5359001): the event after the `fused` at `at`, past a GIGA growth's bounces (R5575003).
 fn after_fused<'e>(events: &'e [GameEvent], at: usize, after: &GameState) -> Option<&'e GameEvent> {
     let grows = events.get(at).is_some_and(|event| grows_giga(after, event));
-    events
-        .iter()
-        .skip(at + 1)
-        .find(|event| !(grows && matches!(event, GameEvent::Bounced { .. })))
+    let mut bounced: IndexSet<&str> = IndexSet::new();
+    events.iter().skip(at + 1).find(|event| {
+        if !grows {
+            return true;
+        }
+        if let GameEvent::Bounced { instance_id, .. } = event {
+            bounced.insert(instance_id);
+            return false;
+        }
+        !bounce_landing(event).is_some_and(|id| bounced.contains(id))
+    })
+}
+
+/// I19 (R5575003): the card a bounce's landing (`bounce_card`) names.
+fn bounce_landing(event: &GameEvent) -> Option<&str> {
+    match event {
+        GameEvent::AddedToHand { instance_id, .. }
+        | GameEvent::Burned { instance_id, .. }
+        | GameEvent::EnteredGraveyard { instance_id, .. }
+        | GameEvent::Exiled { instance_id, .. }
+        | GameEvent::ShuffledIn { instance_id, .. } => Some(instance_id),
+        _ => None,
+    }
 }
 
 /// I19: the Dormant field cards a step begins with, and the card an answer resumes the Activate of
@@ -1180,7 +1187,7 @@ fn reached_ids(event: &GameEvent) -> Vec<&str> {
 /// - a `controlChanged` or `bounced` after a board `swapped` or `rotated` in the same list (R4454000; R73,
 ///   R14, R88, R3554002);
 /// - a board restore's in the same list (`rolledBack`, R4454002, R4524001);
-/// - a `bounced` after a `fused` making its kept card GIGA (`grows_giga`, R5359001);
+/// - a `bounced` after a `fused` making its kept card GIGA (`grows_giga`, R5359001, R5575003, R5575002);
 /// - a `radiantSet` under Tears of the Kwzki Tree (`radiantWorld`, R3569000, R4454001).
 ///
 /// A board replacement carries nothing (R4599014 is I21's); an event no span covers is no card's (R5432000).
@@ -1206,6 +1213,8 @@ fn slumber_reach_findings(
     let mut carried: IndexSet<&str> = IndexSet::new();
     // R4454000, R4454002, R5359001: the board move each list made so far, by span (R5500000).
     let mut windows: IndexMap<usize, BoardMove> = IndexMap::new();
+    // R5575002: an unspanned growth's window, until a span begins.
+    let mut unspanned_grow = false;
     // R4454001: under Tears of the Kwzki Tree every card is Radiant, the Dormant ones too (R3569000).
     let radiant_world = after.radiant_world == Some(true);
     for (at, event) in events.iter().enumerate() {
@@ -1214,6 +1223,7 @@ fn slumber_reach_findings(
         if let Some(span) = span.filter(|_| grows_giga(after, event)) {
             windows.insert(span, BoardMove::Grow);
         }
+        unspanned_grow = span.is_none() && (unspanned_grow || grows_giga(after, event));
         if let Some(moved) = board_move(event) {
             if let Some(span) = span {
                 windows.insert(span, moved);
@@ -1242,7 +1252,10 @@ fn slumber_reach_findings(
             SpanBy::Card(card) => Some(card),
             SpanBy::Game(_) => None,
         });
-        let window = span.and_then(|span| windows.get(&span)).copied();
+        let window = match span {
+            Some(span) => windows.get(&span).copied(),
+            None => unspanned_grow.then_some(BoardMove::Grow),
+        };
         let carries = matches!(
             window,
             Some(BoardMove::Carry | BoardMove::Restore | BoardMove::Grow)
@@ -1344,8 +1357,49 @@ struct ImmuneMark {
     own: bool,
     /// R4604005: the side it stands on as the step begins, which a `rolledBack` may restore.
     side: PlayerId,
+    /// R5575004: the turn starts ending its immunity (`immunity_lapses`).
+    lapses: Vec<Lapse>,
     /// R5560001: the aura cards giving it the immunity.
     auras: Vec<String>,
+}
+
+/// I21, R5575004: the turn start ending one grant of Immune to Spells.
+#[derive(Clone, Copy, Debug)]
+enum Lapse {
+    /// "This turn" (R4587000).
+    Turn,
+    /// "For N turns" (R5237001): the caster's `starts`-th.
+    Started { player: PlayerId, starts: i32 },
+}
+
+/// I21, R5575004: when `unit`'s Immune to Spells lapses, if only timed grants hold it.
+fn immunity_lapses(state: &GameState, unit: &CardInstance) -> Vec<Lapse> {
+    let mut lapses: Vec<Lapse> = Vec::new();
+    if crate::effects::turn_buff::turn_buff_of(state, unit)
+        .is_some_and(|held| has_keyword(&held.keywords, KeywordKind::ImmuneToSpells))
+    {
+        lapses.push(Lapse::Turn);
+    }
+    lapses.extend(
+        crate::effects::turn_buff::timed_buffs_of(state, unit)
+            .into_iter()
+            .filter(|held| has_keyword(&held.keywords, KeywordKind::ImmuneToSpells))
+            .map(|held| Lapse::Started {
+                player: held.player,
+                starts: held.until_turns_started - state.players[held.player].turns_started,
+            }),
+    );
+    if lapses.is_empty() {
+        return lapses;
+    }
+    let mut without = state.clone();
+    if let Some(card) = crate::state::find_instance_mut(&mut without, &unit.id) {
+        card.turn_buff = None;
+        card.timed_buffs = None;
+    }
+    let immune_without = find_instance(&without, &unit.id)
+        .is_some_and(|card| AuraTable::new(&without).unit_has(card, KeywordKind::ImmuneToSpells));
+    if immune_without { Vec::new() } else { lapses }
 }
 
 /// I21: the step's starting Units Immune to Spells, and the cards then face-down, which run as Traps.
@@ -1399,6 +1453,7 @@ fn immune_step(state: &GameState) -> ImmuneStep {
                     Zone::Field { player, .. } => player,
                     _ => unit.controller,
                 },
+                lapses: immunity_lapses(state, unit),
                 auras,
             };
             (unit.id.clone(), mark)
@@ -1455,7 +1510,8 @@ fn runs_a_spell(state: &GameState, card: &RunCard, set: &IndexSet<String>, fired
 /// - a `radiantSet` under Tears of the Kwzki Tree (R4508003, R4454001).
 ///
 /// A card announced face-down or fired in the step runs as a Trap (R4599002). A Unit is free once moved off
-/// the field (R4599015), Nerfed out of its immunity (R4604012) or every aura card giving it left (R5560001); a
+/// the field (R4599015), Nerfed out of its immunity (R4604012), past its grants' turn start (R5575004) or
+/// every aura card giving it left (R5560001); a
 /// `rolledBack` releases its sides' Units off the field at the end (R4604005, R4524001). Judged only if still
 /// on the field and immune after the step, or gone with its own keywords immune; nothing without a `before`.
 /// Draws nothing.
@@ -1511,8 +1567,29 @@ fn immune_reach_findings(
     // R4508001: the board move each list made so far, by span.
     let mut windows: IndexMap<usize, BoardMove> = IndexMap::new();
     let mut released: IndexSet<&str> = IndexSet::new();
+    let mut started: Vec<(PlayerId, i32)> = PLAYER_IDS.into_iter().map(|player| (player, 0)).collect();
     let mut left: IndexSet<&str> = IndexSet::new();
     for (at, event) in events.iter().enumerate() {
+        // R5575004: a Unit is released once every grant holding it has lapsed.
+        if let GameEvent::TurnStarted { player, .. } = event {
+            for (seat, count) in &mut started {
+                *count += i32::from(seat == player);
+            }
+            released.extend(
+                step.marks
+                    .iter()
+                    .filter(|(_, mark)| {
+                        !mark.lapses.is_empty()
+                            && mark.lapses.iter().all(|lapse| match *lapse {
+                                Lapse::Turn => true,
+                                Lapse::Started { player, starts } => started
+                                    .iter()
+                                    .any(|(seat, count)| *seat == player && *count >= starts),
+                            })
+                    })
+                    .map(|(id, _)| id.as_str()),
+            );
+        }
         let span = log.span_at(at);
         // R5359001: a GIGA growth's bounces are the board's rule; the `fused` is judged as any event.
         if let Some(span) = span.filter(|_| grows_giga(after, event)) {
@@ -3811,10 +3888,10 @@ fn plain_combat(
 }
 
 /// The monitor (`create_invariant_monitor`): the header's shadow and its checks. `before` is I1, I3 and the
-/// snapshots (I12's chosen action, I18's forecast and hook record, I19's, I21's and I22's records); `after`
-/// feeds an action's events to the shadow and runs I2, I4, I5, I7, I9, I10, I11, I12, I16, I17, I18, I19,
-/// I20, I21 and I22's draws; `hidden` is I6, I13, I15 and I22's listed targets and open prompt; `unlisted` is
-/// I8; `listed` is I14 (I19 and I21 on each branch).
+/// snapshots (I12's chosen action, I18's forecast and hook record, I2's, I19's, I21's and I22's records);
+/// `after` feeds an action's events to the shadow and runs I2, I4, I5, I7, I9, I10, I11, I12, I16, I17, I18,
+/// I19, I20, I21 and I22's draws; `hidden` is I6, I13, I15 and I22's listed targets and open prompt;
+/// `unlisted` is I8; `listed` is I14 (I19 and I21 on each branch).
 #[derive(Clone, Debug)]
 pub struct InvariantMonitor {
     turn: i32,
@@ -3825,14 +3902,9 @@ pub struct InvariantMonitor {
     last_attack: IndexMap<String, AttackMark>,
     last_switch: IndexMap<String, SwitchMark>,
     chosen_exertion: Option<ChosenExertion>,
-    /// R636: each instance's last stint with Windfury, read from the states around each action and from
-    /// `keywordGranted` or a Buff's row (`upgraded`, R386) inside it, as R44's AI may grant it mid-action
-    /// (R636).
-    windfury: IndexMap<String, i32>,
-    /// R636: off-field Windfury cards at the action's start; one entering may declare twice (R1183002).
-    carried_windfury: IndexSet<String>,
-    /// R636, R781004: units `note_drawn_windfury` read as maybe Windfury, kept through a control change.
-    drawn_windfury: IndexSet<String>,
+    /// R3543003, R781004: units that may have drawn keywords (M #65), whose Frenzy may answer a kill though
+    /// gone by the end.
+    drawn_keywords: IndexSet<String>,
     /// R3543003: each field unit's Frenzy stint at the action's start, which a kill answers to (R78,
     /// R781004).
     frenzy: IndexMap<String, i32>,
@@ -3881,13 +3953,6 @@ fn summoned_later(id: &str, later: &[GameEvent]) -> bool {
         .any(|event| matches!(event, GameEvent::Summoned { instance_id, .. } if instance_id == id))
 }
 
-/// R5297001: whether `later` events move `id` to another side (R963), beyond its attack's Windfury aura.
-fn changes_sides_later(id: &str, later: &[GameEvent]) -> bool {
-    later
-        .iter()
-        .any(|event| matches!(event, GameEvent::ControlChanged { instance_id, .. } if instance_id == id))
-}
-
 pub fn create_invariant_monitor(start: &GameState) -> InvariantMonitor {
     InvariantMonitor::new(start)
 }
@@ -3903,10 +3968,8 @@ impl InvariantMonitor {
             last_attack: IndexMap::new(),
             last_switch: IndexMap::new(),
             chosen_exertion: None,
-            windfury: IndexMap::new(),
-            carried_windfury: IndexSet::new(),
             frenzy: IndexMap::new(),
-            drawn_windfury: IndexSet::new(),
+            drawn_keywords: IndexSet::new(),
             fired: IndexSet::new(),
             readied: IndexSet::new(),
             kill_credits: IndexMap::new(),
@@ -3952,15 +4015,6 @@ impl InvariantMonitor {
         self.stint.get(id).copied().unwrap_or(0)
     }
 
-    fn note_windfury(&mut self, state: &GameState) {
-        for card in field_cards(state) {
-            if crate::layers::unit_has(state, card, KeywordKind::Windfury) {
-                let stint = self.stint_of(&card.id);
-                self.windfury.insert(card.id.clone(), stint);
-            }
-        }
-    }
-
     /// R3543003: the field units with Frenzy as the action begins, each in its stint (`frenzy`).
     fn note_frenzy(&mut self, state: &GameState) {
         self.frenzy.clear();
@@ -3972,11 +4026,11 @@ impl InvariantMonitor {
         }
     }
 
-    /// R636, R781004: drawn keywords (M #65) last till the unit leaves (R78); gone by the end or back in a
-    /// later stint (`back_later`), its attacks this stint count as Windfury's.
-    fn note_drawn_windfury(&mut self, id: &str, def_id: &str, state: &GameState, back_later: bool) {
+    /// R3543003, R781004: drawn keywords last till the unit leaves (R78); one gone by the end or back in a
+    /// later stint (`back_later`) may have drawn Frenzy (`drawn_keywords`).
+    fn note_drawn_keywords(&mut self, id: &str, def_id: &str, state: &GameState, back_later: bool) {
         let draws = match find_instance(state, id) {
-            // On the field at the end, read there (`note_entry_windfury`), unless a later stint's.
+            // On the field at the end, read there, unless a later stint's.
             Some(card) if card.zone.z() == ZoneName::Field => {
                 back_later
                     && crate::scripts::script_of(state, card)
@@ -3992,51 +4046,7 @@ impl InvariantMonitor {
                 .is_some(),
         };
         if draws {
-            let stint = self.stint_of(id);
-            self.windfury.insert(id.to_string(), stint);
-            self.drawn_windfury.insert(id.to_string());
-        }
-    }
-
-    /// R636, R3778000: a raised number draws the rest of the list unreported
-    /// (`effects::buff::follow_combat_keywords`); read off the list if still there this stint, else as
-    /// `note_drawn_windfury`.
-    fn note_topped_up_windfury(&mut self, id: &str, def_id: &str, state: &GameState, back_later: bool) {
-        match find_instance(state, id) {
-            Some(card) if card.zone.z() == ZoneName::Field && !back_later => {
-                let drawn = crate::effects::drawn_combat_keywords(card, None);
-                if has_keyword(&drawn, KeywordKind::Windfury) {
-                    let stint = self.stint_of(id);
-                    self.windfury.insert(id.to_string(), stint);
-                }
-            }
-            _ => self.note_drawn_windfury(id, def_id, state, back_later),
-        }
-    }
-
-    /// R636: a unit just entered with Windfury, before (`carried_windfury`) or after the action, has it this
-    /// stint; one gone is read in its controller's unit row, under any lasting aura (S+ #62).
-    fn note_entry_windfury(&mut self, id: &str, state: &GameState) {
-        let left_with = find_instance(state, id).is_some_and(|card| {
-            let keywords = if card.zone.z() == ZoneName::Field {
-                crate::layers::keywords_of(state, card)
-            } else {
-                let mut standing = card.clone();
-                standing.zone = Zone::Field {
-                    player: card.controller,
-                    row: Row::Units,
-                    lane: 1,
-                };
-                let mut keywords = crate::layers::card_keywords(state, card);
-                // R89: as a dead card's snapshot is read, no pile's top holds the auras off it.
-                keywords.extend(crate::layers::unit_view_as_it_died(state, &standing).keywords);
-                keywords
-            };
-            has_keyword(&keywords, KeywordKind::Windfury)
-        });
-        if left_with || self.carried_windfury.contains(id) {
-            let stint = self.stint_of(id);
-            self.windfury.insert(id.to_string(), stint);
+            self.drawn_keywords.insert(id.to_string());
         }
     }
 
@@ -4504,7 +4514,7 @@ impl InvariantMonitor {
     /// I1 and I3 on the state the next action is chosen in, noting I12, I18, I19, I21 and I23's start; opens
     /// I22's draw and I18's hook records (`testkit::seams`). Empty when clean.
     pub fn before(&mut self, state: &GameState, player: PlayerId, action: &ActionBody) -> Vec<String> {
-        // I22's draws and the run record from here to `after` are the step's (R5432000, R5500000).
+        // I22's draws and the run record from here to `after` are the step's (R5432000, R5500000, R5646000).
         crate::testkit::seams::start_target_draws();
         crate::testkit::seams::start_run_record();
         // I18: the forecast the seat was shown for the attack it chose, kept for `after` (R3100000).
@@ -4550,21 +4560,7 @@ impl InvariantMonitor {
                 deft: crate::layers::unit_has(state, card, KeywordKind::Deft),
             })
         });
-        self.note_windfury(state);
         self.note_frenzy(state);
-        self.carried_windfury = PLAYER_IDS
-            .into_iter()
-            .flat_map(|player| {
-                let side = &state.players[player];
-                side.hand
-                    .iter()
-                    .chain(side.library.iter())
-                    .chain(side.graveyard.iter())
-                    .chain(side.exile.iter())
-            })
-            .filter(|card| has_keyword(&crate::layers::card_keywords(state, card), KeywordKind::Windfury))
-            .map(|card| card.id.clone())
-            .collect();
 
         // R1202: a barred substitute spends its declarer's exertion with no declaration (fuzz seed 2550):
         // pre-recorded uncounted, for I4 and I2.
@@ -4665,6 +4661,8 @@ impl InvariantMonitor {
             self.behind_joiners.clear();
         }
 
+        // I2, I19 and I21: the step's share of the run record (R5432000, R5500000, R5646000).
+        let log = record.map_or_else(RunLog::default, |record| record.log_for(&state.seed, events));
         let mut anchored: IndexSet<String> = IndexSet::new();
         let mut anchor_all = false;
         for (index, event) in events.iter().enumerate() {
@@ -4744,17 +4742,9 @@ impl InvariantMonitor {
                 | GameEvent::Summoned { instance_id, .. }
                 | GameEvent::ControlChanged { instance_id, .. } => {
                     self.enter(instance_id);
-                    self.note_entry_windfury(instance_id, state);
                     if let GameEvent::Summoned { def_id, .. } = event {
                         let back_later = summoned_later(instance_id, &events[index + 1..]);
-                        self.note_drawn_windfury(instance_id, def_id, state, back_later);
-                    }
-                    // R12, R781004: a steal keeps the card on the field, its drawn keywords with it.
-                    if matches!(event, GameEvent::ControlChanged { .. })
-                        && self.drawn_windfury.contains(instance_id)
-                    {
-                        let stint = self.stint_of(instance_id);
-                        self.windfury.insert(instance_id.clone(), stint);
+                        self.note_drawn_keywords(instance_id, def_id, state, back_later);
                     }
                 }
                 GameEvent::TrapFired { instance_id, .. } => {
@@ -4791,7 +4781,6 @@ impl InvariantMonitor {
                             ))
                     {
                         self.enter(instance_id);
-                        self.note_entry_windfury(instance_id, state);
                     }
                 }
                 GameEvent::Transformed {
@@ -4801,7 +4790,6 @@ impl InvariantMonitor {
                 } => {
                     if new_instance_id != instance_id {
                         self.enter(new_instance_id);
-                        self.note_entry_windfury(new_instance_id, state);
                     }
                     // R2285002: a target transformed on attack is fought and killed as its replacement.
                     if let Some(attack) = self.attack.as_mut()
@@ -4846,7 +4834,7 @@ impl InvariantMonitor {
                                     || crate::layers::unit_has(state, attacker, KeywordKind::Frenzy)
                             })
                             // R3543003, R781004: a gone drawn-keyword unit may have drawn Frenzy.
-                            || (self.drawn_windfury.contains(&attacker_id)
+                            || (self.drawn_keywords.contains(&attacker_id)
                                 && find_instance(state, &attacker_id)
                                     .is_none_or(|card| card.zone.z() != ZoneName::Field));
                         if answers {
@@ -4867,45 +4855,17 @@ impl InvariantMonitor {
                         attack.target_id = to_id.clone();
                     }
                 }
-                // R636, R1086: a Fuse (Equip too) brings ingredients' text and Windfury unreported.
+                // R1086, R3543003: a Fuse (Equip too) brings ingredients' text, drawn keywords among it,
+                // unreported.
                 GameEvent::Fused {
                     result_instance_id,
                     def_id,
                     ..
                 } => {
-                    self.note_entry_windfury(result_instance_id, state);
                     let back_later = summoned_later(result_instance_id, &events[index + 1..]);
-                    self.note_drawn_windfury(result_instance_id, def_id, state, back_later);
+                    self.note_drawn_keywords(result_instance_id, def_id, state, back_later);
                 }
-                GameEvent::KeywordGranted {
-                    instance_id,
-                    keyword,
-                    lost,
-                } => {
-                    // A grant the stream saw is held from this stint on; `lost` (R46) takes a keyword away.
-                    if keyword.kind() == KeywordKind::Windfury && *lost != Some(true) {
-                        let stint = self.stint_of(instance_id);
-                        self.windfury.insert(instance_id.clone(), stint);
-                    }
-                }
-                GameEvent::Upgraded {
-                    instance_id,
-                    change:
-                        TuningChange::Keyword {
-                            keyword,
-                            added: true,
-                            also,
-                        },
-                    ..
-                } => {
-                    // A Buff's keyword row (R386) also grants one, R1160's multiplied row adding `also`.
-                    let mut gained = std::iter::once(keyword).chain(also.iter().flatten());
-                    if gained.any(|keyword| keyword.kind() == KeywordKind::Windfury) {
-                        let stint = self.stint_of(instance_id);
-                        self.windfury.insert(instance_id.clone(), stint);
-                    }
-                }
-                // R3778000: a raised number tops up a drawn-keywords Aura's list with no `keywordGranted`.
+                // R3778000, R3543003: a raised number tops up a drawn-keywords list, Frenzy among it.
                 GameEvent::Upgraded {
                     instance_id,
                     def_id,
@@ -4919,7 +4879,7 @@ impl InvariantMonitor {
                     instance_id, def_id, ..
                 } => {
                     let back_later = summoned_later(instance_id, &events[index + 1..]);
-                    self.note_topped_up_windfury(instance_id, def_id, state, back_later);
+                    self.note_drawn_keywords(instance_id, def_id, state, back_later);
                 }
                 GameEvent::PositionSwitched { instance_id, .. } => {
                     // R20: an effect's switch spends nothing; I12 counts only the chosen `switchPosition`'s.
@@ -5074,26 +5034,13 @@ impl InvariantMonitor {
                             _ => 1,
                         },
                     };
-                    // R3550001: "can attack N times per turn" declares N. R636, R3556008: one gone by the end
-                    // may have had aura Windfury; R383: so may an animated card back in its backrow, and,
-                    // R5297001, one stolen later.
-                    let gone = changes_sides_later(declarer, &events[index + 1..])
-                        || find_instance(state, declarer).is_none_or(|card| {
-                            card.zone.z() != ZoneName::Field
-                                || (!matches!(card.zone, Zone::Field { row: Row::Units, .. })
-                                    && crate::animated::face_type_of(state, card) != CardType::Unit)
-                        });
-                    let per_turn = if self.windfury.get(declarer) == Some(&current)
-                        || (gone && aura_gives_windfury(state))
-                    {
-                        WINDFURY_ATTACKS
-                    } else {
-                        1
-                    };
-                    let per_turn = per_turn.max(
+                    // R3550001: "can attack N times per turn" declares N; R636: Windfury two. R5646000: what
+                    // the engine judged the declaration with, else, in a list no step recorded (a test's,
+                    // setup's), the declarer as the action left it.
+                    let per_turn = log.allowance_for(declarer, index).unwrap_or_else(|| {
                         find_instance(state, declarer)
-                            .map_or(1, |card| crate::combat::attacks_per_turn(state, card)),
-                    );
+                            .map_or(1, |card| crate::combat::attacks_per_turn(state, card))
+                    });
                     // R1869002: a kill credit's fresh exertion counts the attacks of a turn again from there.
                     let allowed = per_turn + self.credited_at(declarer).unwrap_or(0);
                     if mark.count > allowed {
@@ -5120,7 +5067,6 @@ impl InvariantMonitor {
             }
         }
 
-        self.note_windfury(state);
         // R3139004: an attacker answering an attack on a Unit (Core #89) is readied either way, earning a
         // kill's credit, taken back if still spent.
         let unanswered = self.attack.as_mut().filter(|attack| {
@@ -5186,8 +5132,6 @@ impl InvariantMonitor {
         }
 
         found.extend(branch_state_findings(events, state));
-        // I19 and I21: the step's share of the run record (R5432000, R5500000).
-        let log = record.map_or_else(RunLog::default, |record| record.log_for(&state.seed, events));
         // I19: nothing reached a card Dormant as the step began (§6.1 Dormant, R1839000).
         if let Some(step) = &slumber {
             found.extend(slumber_reach_findings(step, events, state, &log));
@@ -5781,6 +5725,56 @@ mod tests {
         }
         let mut unprimed = create_duos_invariant_monitor(&state);
         assert_eq!(i21(unprimed.after(&events, &state)), Vec::<String>::new());
+    }
+
+    /// R5646000: each Duos duel reads the allowances recorded under its own seed; a stream another duel's
+    /// names none of its declarations, which are read off the board the action left.
+    #[test]
+    fn r5646000_each_duos_duel_reads_its_own_recorded_allowances() {
+        let mut state = crate::testkit::duos_scenario::duos_scenario("i2-duos", test_decks(), None);
+        let duel = &mut state.duels[1];
+        let at = Zone::Field {
+            player: PlayerId::P1,
+            row: Row::Units,
+            lane: 1,
+        };
+        let card = crate::state::new_instance(duel, "stand-in (1) 4/4", PlayerId::P1, at);
+        let id = card.id.clone();
+        duel.players[PlayerId::P1].units[0] = Some(vec![card]);
+        let declared = || -> GameEvent {
+            serde_json::from_value(serde_json::json!({
+                "type": "attackDeclared", "attackerId": id, "targetId": "hero-p2", "forced": false,
+            }))
+            .expect("an event")
+        };
+        let duel_events = [declared(), declared()];
+        let events: Vec<DuosEvent> = duel_events
+            .iter()
+            .map(|event| DuosEvent::Duel {
+                duel: 1,
+                event: event.clone(),
+            })
+            .collect();
+        let allowances = [
+            crate::testkit::seams::AttackAllowance::new(&id, 0, 2),
+            crate::testkit::seams::AttackAllowance::new(&id, 1, 2),
+        ];
+        let i2 = |found: Vec<String>| -> Vec<String> {
+            found.into_iter().filter(|f| f.contains(": I2 ")).collect()
+        };
+        let judged_under = |seed: &str| -> Vec<String> {
+            let mut monitor = create_duos_invariant_monitor(&state);
+            crate::testkit::seams::start_run_record();
+            crate::testkit::seams::push_stream(
+                crate::testkit::seams::RunStream::new(seed, &duel_events).with_allowances(&allowances),
+            );
+            i2(monitor.after(&events, &state))
+        };
+        assert_eq!(judged_under(&state.duels[1].seed), Vec::<String>::new());
+        let found = judged_under(&state.duels[0].seed);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].starts_with("duel 1: I2 extra attack"), "{}", found[0]);
+        assert!(found[0].contains(&id), "{}", found[0]);
     }
 
     /// I23 (#4609): each Duos duel judges its own Immutable cards, whichever duel's seat acts.

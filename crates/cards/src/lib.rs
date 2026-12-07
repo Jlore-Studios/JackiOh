@@ -60,7 +60,7 @@ mod snapshot_fold;
 
 pub use history::{
     FRAGMENT_KEY, KEPT_SCRIPTS, KeptScript, card_eras, card_lists_at, carried_versions, catalog_at,
-    catalog_defs_at, has_script_at, resolve_kept_key, shipped_catalog, shipped_versions,
+    catalog_defs_at, has_script_at, resolve_kept_key, shipped_catalog, shipped_versions, snapshot_defs_at,
 };
 
 /// R1367000: the card patch history as a card's stats window reads it, and R4675000: as each card's

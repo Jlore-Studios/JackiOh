@@ -5,11 +5,11 @@
 //!
 //! For the fuzz monitor: `record_target_draw` keeps random `target` picks made with no prompt open (R452,
 //! R1200), for I22; the run record, what pushed each event (a card's effect list or a game step, innermost
-//! winning) and which lists marked a killerless `destroyed`'s card, for I19 and I21 (R5432000, R5500000);
-//! `record_hook_run`, the attack hooks, `wouldDie` and `lethalHit` replacements and Tributes run, which no
-//! event marks, for I18 (R5453000). A record keeps anything only while the monitor's `before` has it open, so
-//! with no monitor (`cargo jackioh gate`, an AI search: `jackioh-tools` links the testkit) a call is one
-//! thread-local read. A dry run, or a sink over a list not its step's own, records no run.
+//! winning) and which lists marked a killerless `destroyed`'s card, for I19 and I21 (R5432000, R5500000), and
+//! each declaration's allowance, for I2 (R5646000); `record_hook_run`, the attack hooks, `wouldDie` and
+//! `lethalHit` replacements and Tributes run, which no event marks, for I18 (R5453000). A record keeps
+//! anything only while the monitor's `before` has it open, so with no monitor (`cargo jackioh gate`, an AI
+//! search: `jackioh-tools` links the testkit) a call is one thread-local read. A dry run, or a sink over a list not its step's own, records no run.
 
 use std::cell::Cell;
 use std::ops::Range;
@@ -319,13 +319,41 @@ impl DestroyMark {
     }
 }
 
-/// One step's record: the events `reduce` or `begin_game` returned for game `seed`, with spans and marks.
+/// The attacks a turn (`combat::attacks_per_turn`) `declarer` held as `combat::declare_attack` judged its
+/// declaration legal, where the declaration's events begin at event `at`, for I2 (R5646000).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AttackAllowance {
+    pub declarer_id: String,
+    pub at: usize,
+    pub allowed: i32,
+}
+
+impl AttackAllowance {
+    pub fn new(declarer_id: &str, at: usize, allowed: i32) -> AttackAllowance {
+        AttackAllowance {
+            declarer_id: declarer_id.to_string(),
+            at,
+            allowed,
+        }
+    }
+
+    fn offset(&self, by: usize) -> AttackAllowance {
+        AttackAllowance {
+            at: self.at + by,
+            ..self.clone()
+        }
+    }
+}
+
+/// One step's record: the events `reduce` or `begin_game` returned for game `seed`, with spans, marks and
+/// allowances.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RunStream {
     pub seed: String,
     pub events: Vec<GameEvent>,
     pub spans: Vec<RunSpan>,
     pub marks: Vec<DestroyMark>,
+    pub allowances: Vec<AttackAllowance>,
 }
 
 impl RunStream {
@@ -335,6 +363,7 @@ impl RunStream {
             events: events.to_vec(),
             spans: Vec::new(),
             marks: Vec::new(),
+            allowances: Vec::new(),
         }
     }
 
@@ -346,6 +375,11 @@ impl RunStream {
 
     pub fn with_marks(mut self, marks: &[DestroyMark]) -> RunStream {
         self.marks.extend(marks.iter().cloned());
+        self
+    }
+
+    pub fn with_allowances(mut self, allowances: &[AttackAllowance]) -> RunStream {
+        self.allowances.extend(allowances.iter().cloned());
         self
     }
 
@@ -409,11 +443,12 @@ impl RunStream {
     }
 }
 
-/// A step's spans and marks over the monitor's list.
+/// A step's spans, marks and allowances over the monitor's list.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RunLog {
     pub spans: Vec<RunSpan>,
     pub marks: Vec<DestroyMark>,
+    pub allowances: Vec<AttackAllowance>,
 }
 
 impl RunLog {
@@ -445,6 +480,16 @@ impl RunLog {
             .iter()
             .filter(move |mark| mark.instance_id == instance_id && mark.at <= at)
     }
+
+    /// R5646000: the allowance `declarer`'s declaration at event `at` was judged with: its latest recorded at
+    /// or before `at`.
+    pub fn allowance_for(&self, declarer: &str, at: usize) -> Option<i32> {
+        self.allowances
+            .iter()
+            .filter(|allowance| allowance.declarer_id == declarer && allowance.at <= at)
+            .max_by_key(|allowance| allowance.at)
+            .map(|allowance| allowance.allowed)
+    }
 }
 
 /// A step under way; `events` (never read through) tells its sink from others.
@@ -454,6 +499,7 @@ struct OpenStream {
     events: *const Vec<GameEvent>,
     spans: Vec<RunSpan>,
     marks: Vec<DestroyMark>,
+    allowances: Vec<AttackAllowance>,
     child: Option<Nested>,
 }
 
@@ -463,6 +509,7 @@ struct Nested {
     len: usize,
     spans: Vec<RunSpan>,
     marks: Vec<DestroyMark>,
+    allowances: Vec<AttackAllowance>,
 }
 
 /// This thread's open run record: kept streams and steps under way, innermost last.
@@ -475,8 +522,8 @@ pub struct RunRecord {
 impl RunRecord {
     /// The record of `events`, game `seed`'s step list as the monitor holds it (a Duos duel's share, the
     /// pass's own events between): each of the game's streams, latest first, is laid at the last place before
-    /// those laid where its events stand whole, spans and marks offset there; a stream found nowhere (a
-    /// probe's, an earlier step's) adds nothing.
+    /// those laid where its events stand whole, spans, marks and allowances offset there; a stream found
+    /// nowhere (a probe's, an earlier step's) adds nothing.
     pub fn log_for(&self, seed: &str, events: &[GameEvent]) -> RunLog {
         let mut log = RunLog::default();
         let mut end = events.len();
@@ -493,6 +540,8 @@ impl RunRecord {
             };
             log.spans.extend(stream.spans.iter().map(|span| span.offset(at)));
             log.marks.extend(stream.marks.iter().map(|mark| mark.offset(at)));
+            log.allowances
+                .extend(stream.allowances.iter().map(|allowance| allowance.offset(at)));
             end = at;
         }
         log
@@ -553,6 +602,7 @@ pub fn open_stream(seed: &str, events: *const Vec<GameEvent>) -> Option<usize> {
             events,
             spans: Vec::new(),
             marks: Vec::new(),
+            allowances: Vec::new(),
             child: None,
         });
         record.stack.len() - 1
@@ -581,13 +631,15 @@ pub fn close_stream(depth: Option<usize>, events: &[GameEvent], accepted: bool) 
                 len: events.len(),
                 spans: closed.spans,
                 marks: closed.marks,
+                allowances: closed.allowances,
             });
-        } else if !closed.spans.is_empty() || !closed.marks.is_empty() {
+        } else if !closed.spans.is_empty() || !closed.marks.is_empty() || !closed.allowances.is_empty() {
             record.streams.push(RunStream {
                 seed: closed.seed,
                 events: events.to_vec(),
                 spans: closed.spans,
                 marks: closed.marks,
+                allowances: closed.allowances,
             });
         }
     });
@@ -603,6 +655,8 @@ pub fn adopt_nested_stream(sink: &EngineSink<'_>) {
         };
         open.spans.extend(child.spans.iter().map(|span| span.offset(at)));
         open.marks.extend(child.marks.iter().map(|mark| mark.offset(at)));
+        open.allowances
+            .extend(child.allowances.iter().map(|allowance| allowance.offset(at)));
         if child.len > 0 {
             open.spans
                 .push(RunSpan::game(at..at + child.len, GameStep::Playout));
@@ -616,6 +670,7 @@ pub fn truncate_run(sink: &EngineSink<'_>, events_at: usize) {
     with_stream(sink, |open| {
         open.spans.retain(|span| span.to <= events_at);
         open.marks.retain(|mark| mark.at < events_at);
+        open.allowances.retain(|allowance| allowance.at < events_at);
         open.child = None;
     });
 }
@@ -702,6 +757,22 @@ pub fn forget_destroy_mark(sink: &EngineSink<'_>, instance_id: &str) {
     }
     with_stream(sink, |open| {
         open.marks.retain(|mark| mark.instance_id != instance_id);
+    });
+}
+
+/// R5646000: `declarer`'s `combat::attacks_per_turn` as `combat::declare_attack` judges its declaration
+/// legal, where the declaration's events begin on `sink`'s step, for I2.
+pub fn record_attack_allowance(sink: &EngineSink<'_>, declarer: &CardInstance) {
+    if !recording() {
+        return;
+    }
+    let at = sink.events.len();
+    with_stream(sink, |open| {
+        open.allowances.push(AttackAllowance::new(
+            &declarer.id,
+            at,
+            crate::combat::attacks_per_turn(sink.state, declarer),
+        ));
     });
 }
 
@@ -927,6 +998,50 @@ mod tests {
         assert_eq!(log.spans, vec![by(3), by(1)]);
         assert_eq!(log.span_at(0), None);
         assert_eq!(log.span_at(2), None);
+    }
+
+    /// R5646000: an attack's declaration keeps the allowance it was judged with, at its event, only while a
+    /// record is open.
+    #[test]
+    fn r5646000_the_run_record_keeps_each_declaration_s_allowance_at_its_event() {
+        for (windfury, allowed) in [(false, 1), (true, crate::config::WINDFURY_ATTACKS)] {
+            let mut s = board();
+            let attacker = crate::zones::active_units_of(s.state(), PlayerId::P1)[0]
+                .id
+                .clone();
+            let prey = crate::zones::active_units_of(s.state(), PlayerId::P2)[0]
+                .id
+                .clone();
+            if windfury {
+                crate::state::find_instance_mut(s.state_mut(), &attacker)
+                    .expect("p1's Unit")
+                    .granted_keywords =
+                    vec![serde_json::from_value(json!({ "kind": "Windfury" })).expect("a keyword")];
+            }
+            start_run_record();
+            s.attack(attacker.as_str(), prey.as_str());
+            let record = take_run_record().expect("the record was open");
+            let events = s.last_events();
+            let at = events
+                .iter()
+                .position(|event| matches!(event, GameEvent::AttackDeclared { .. }))
+                .expect("the attack was declared");
+            let log = record.log_for(&s.state().seed, events);
+            assert_eq!(
+                log.allowances,
+                vec![AttackAllowance::new(&attacker, at, allowed)],
+                "Windfury: {windfury}"
+            );
+        }
+        let mut s = board();
+        let attacker = crate::zones::active_units_of(s.state(), PlayerId::P1)[0]
+            .id
+            .clone();
+        let prey = crate::zones::active_units_of(s.state(), PlayerId::P2)[0]
+            .id
+            .clone();
+        s.attack(attacker.as_str(), prey.as_str());
+        assert!(take_run_record().is_none());
     }
 
     fn run(card_id: &str, kind: HookRunKind) -> HookRun {

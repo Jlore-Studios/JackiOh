@@ -1,7 +1,9 @@
 //! Invariants I2 (R44, R386, R636, #874), I6 hidden information (SPEC §10.8, R177, R227, R312, R466), I8 (#1192,
 //! #1574), I14 (#3062) and I21's Spell sweep (#4508). SURFACE §4.1, §8.
 
-use jackioh_engine::testkit::seams::{GameStep, RunSpan, RunStream, push_stream};
+use jackioh_engine::testkit::seams::{
+    AttackAllowance, GameStep, RunSpan, RunStream, push_stream, start_run_record,
+};
 use jackioh_engine::testkit::*;
 
 const VANILLA: &str = "core-008";
@@ -31,6 +33,36 @@ fn backrow_at(g: &Scenario, player: PlayerId, lane: usize, what: &str) -> CardIn
 
 fn no_violations() -> Vec<String> {
     Vec::new()
+}
+
+/// R5646000: the run record the engine keeps for `events`, its k-th unforced declaration (R53) judged with
+/// `allowed[k]`.
+fn record_allowances(state: &GameState, events: &[GameEvent], allowed: &[i32]) {
+    let declared: Vec<(usize, &str)> = events
+        .iter()
+        .enumerate()
+        .filter_map(|(at, event)| match event {
+            GameEvent::AttackDeclared {
+                attacker_id,
+                forced: false,
+                instead_of,
+                ..
+            } => Some((at, instead_of.as_deref().unwrap_or(attacker_id.as_str()))),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        declared.len(),
+        allowed.len(),
+        "setup: one allowance a declaration"
+    );
+    let allowances: Vec<AttackAllowance> = declared
+        .iter()
+        .zip(allowed)
+        .map(|(&(at, declarer), &n)| AttackAllowance::new(declarer, at, n))
+        .collect();
+    start_run_record();
+    push_stream(RunStream::new(&state.seed, events).with_allowances(&allowances));
 }
 
 mod i2_a_windfury_granted_inside_one_action_s_events {
@@ -168,7 +200,9 @@ mod i2_a_unit_gone_under_a_windfury_aura {
             "type": "destroyed", "instanceId": unit.id, "defId": VANILLA, "owner": "p1", "controller": "p1",
             "attack": 1, "maxHealth": 1,
         }));
-        monitor.after(&[declared(), declared(), destroyed], g.state())
+        let events = [declared(), declared(), destroyed];
+        record_allowances(g.state(), &events, if dome { &[2, 2] } else { &[1, 1] });
+        monitor.after(&events, g.state())
     }
 
     #[test]
@@ -212,7 +246,9 @@ mod i2_r5297001_a_unit_stolen_later_under_a_windfury_aura {
             "type": "controlChanged", "instanceId": unit.id, "controller": "p2", "row": "units", "lane": 1,
             "how": "steal",
         }));
-        monitor.after(&[declared(), declared(), stolen], g.state())
+        let events = [declared(), declared(), stolen];
+        record_allowances(g.state(), &events, if dome { &[2, 2] } else { &[1, 1] });
+        monitor.after(&events, g.state())
     }
 
     #[test]
@@ -228,7 +264,7 @@ mod i2_r5297001_a_unit_stolen_later_under_a_windfury_aura {
     }
 }
 
-/// I2: an animated card back in its backrow that attacked twice under an aura's Windfury reads as a gone unit (R636, R383; fuzz seed 1013, #4079).
+/// I2: an animated card back in its backrow that attacked twice under an aura's Windfury, read off the record (R636, R383, R5646000; fuzz seed 1013, #4079).
 mod i2_an_animated_card_back_in_its_backrow_under_a_windfury_aura {
     use super::*;
 
@@ -263,10 +299,9 @@ mod i2_an_animated_card_back_in_its_backrow_under_a_windfury_aura {
                 json!({ "type": "attackDeclared", "attackerId": waraxe.id, "targetId": prey.id, "forced": false }),
             )
         };
-        monitor.after(
-            &[moved("animated"), declared(), declared(), moved("deanimated")],
-            g.state(),
-        )
+        let events = [moved("animated"), declared(), declared(), moved("deanimated")];
+        record_allowances(g.state(), &events, if dome { &[2, 2] } else { &[1, 1] });
+        monitor.after(&events, g.state())
     }
 
     #[test]
@@ -284,7 +319,7 @@ mod i2_an_animated_card_back_in_its_backrow_under_a_windfury_aura {
     }
 }
 
-/// I2: a Corvette summoned, killing twice and gone inside one action drew its keywords (`note_drawn_windfury`), so each kill may ready it (R3543003, R781004; fuzz seed 1778).
+/// I2: a Corvette summoned, killing twice and gone inside one action drew its keywords (`drawn_keywords`), so each kill may ready it (R3543003, R781004; fuzz seed 1778).
 mod i2_r3543003_a_drone_corvette_gone_by_the_end {
     use super::*;
 
@@ -322,6 +357,7 @@ mod i2_r3543003_a_drone_corvette_gone_by_the_end {
             "type": "destroyed", "instanceId": "corvette", "defId": CORVETTE, "owner": "p1", "controller": "p1",
             "attack": 1, "maxHealth": 1,
         })));
+        record_allowances(g.state(), &events, &[2, 2, 2]);
         monitor.after(&events, g.state())
     }
 
@@ -482,6 +518,7 @@ mod i2_a_windfury_unit_that_enters_inside_one_action {
         );
         g.state_mut().players.p1.hand.clear();
         let events = entered_and_declared_twice(&card);
+        record_allowances(g.state(), &events, &[2, 2]);
         assert_eq!(monitor.after(&events, g.state()), no_violations());
     }
 
@@ -506,7 +543,87 @@ mod i2_a_windfury_unit_that_enters_inside_one_action {
             monitor.before(g.state(), PlayerId::P1, &ActionBody::EndTurn),
             no_violations()
         );
-        let found = monitor.after(&entered_and_declared_twice(&card), g.state());
+        let events = entered_and_declared_twice(&card);
+        record_allowances(g.state(), &events, &[1, 1]);
+        let found = monitor.after(&events, g.state());
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("I2 extra attack"), "{}", found[0]);
+    }
+}
+
+mod r5646000_i2_reads_each_declaration_s_recorded_allowance {
+    use super::*;
+
+    const DOME: &str = "stinkyscapeplus-063";
+
+    fn has_windfury(g: &Scenario, unit: &CardInstance) -> bool {
+        keywords_of(g.state(), unit)
+            .iter()
+            .any(|keyword| keyword.kind() == KeywordKind::Windfury)
+    }
+
+    fn declared(unit: &CardInstance) -> GameEvent {
+        event(
+            json!({ "type": "attackDeclared", "attackerId": unit.id, "targetId": "hero-p2", "forced": false }),
+        )
+    }
+
+    fn destroyed(unit: &CardInstance) -> GameEvent {
+        event(json!({
+            "type": "destroyed", "instanceId": unit.id, "defId": VANILLA, "owner": "p1", "controller": "p1",
+            "attack": 1, "maxHealth": 1,
+        }))
+    }
+
+    /// R5297001's aura guess passed it: a Windfury aura stood, though not its side's (R4665002).
+    #[test]
+    fn r5646000_a_unit_with_no_windfury_gone_by_the_end_under_only_the_other_side_s_windfury_aura_made_an_extra_attack()
+     {
+        let mut g = scenario(json!({
+            "p1": { "field": [{ "def": VANILLA, "lane": 1 }] },
+            "p2": { "field": [{ "def": VANILLA, "lane": 1 }], "backrow": [{ "def": DOME, "lane": 1 }] },
+        }));
+        let mut unit = g.unit_at(PlayerId::P1, 1);
+        let theirs = g.unit_at(PlayerId::P2, 1);
+        assert!(
+            has_windfury(&g, &theirs),
+            "setup: p2's Dome gives p2's Vanilla Windfury"
+        );
+        assert!(
+            !has_windfury(&g, &unit),
+            "setup: p2's Dome gives p1's Vanilla nothing"
+        );
+        let mut monitor = create_invariant_monitor(g.state());
+        jackioh_engine::zones::cease_to_exist(g.state_mut(), &mut unit);
+        let events = [declared(&unit), declared(&unit), destroyed(&unit)];
+        record_allowances(g.state(), &events, &[1, 1]);
+        let found = monitor.after(&events, g.state());
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("I2 extra attack"), "{}", found[0]);
+    }
+
+    /// p1's Vanilla declares, gains `keyword`, declares again and is gone, judged with `allowed`.
+    fn granted_between(keyword: &str, allowed: &[i32]) -> Vec<String> {
+        let mut g = scenario(json!({ "p1": { "field": [{ "def": VANILLA, "lane": 1 }] } }));
+        let mut unit = g.unit_at(PlayerId::P1, 1);
+        let mut monitor = create_invariant_monitor(g.state());
+        jackioh_engine::zones::cease_to_exist(g.state_mut(), &mut unit);
+        let granted =
+            event(json!({ "type": "keywordGranted", "instanceId": unit.id, "keyword": { "kind": keyword } }));
+        let events = [declared(&unit), granted, declared(&unit), destroyed(&unit)];
+        record_allowances(g.state(), &events, allowed);
+        monitor.after(&events, g.state())
+    }
+
+    #[test]
+    fn r5646000_a_unit_granted_windfury_between_its_two_declarations_in_one_action_is_clean_read_off_the_record()
+     {
+        assert_eq!(granted_between("Windfury", &[1, 2]), no_violations());
+    }
+
+    #[test]
+    fn r5646000_a_unit_granted_another_keyword_between_its_two_declarations_made_an_extra_attack() {
+        let found = granted_between("Taunt", &[1, 1]);
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(found[0].contains("I2 extra attack"), "{}", found[0]);
     }
@@ -2480,10 +2597,9 @@ mod r1869002_i2_a_kill_credit {
         let fuse = event(json!({
             "type": "fused", "instanceIds": ["c-gone", fused.id], "resultInstanceId": fused.id, "defId": fused.def_id,
         }));
-        assert_eq!(
-            monitor.after(&[fuse, declared(), declared()], g.state()),
-            no_violations()
-        );
+        let events = [fuse, declared(), declared()];
+        record_allowances(g.state(), &events, &[2, 2]);
+        assert_eq!(monitor.after(&events, g.state()), no_violations());
     }
 
     /// R636: a token drawing its keywords on arrival that ceased to exist later in the action took them with it.
@@ -2501,10 +2617,9 @@ mod r1869002_i2_a_kill_credit {
         let summoned = event(json!({
             "type": "summoned", "player": "p2", "instanceId": gone, "defId": DRONE_CORVETTE, "row": "units", "lane": 4,
         }));
-        assert_eq!(
-            monitor.after(&[summoned, declared(), declared()], g.state()),
-            no_violations()
-        );
+        let events = [summoned, declared(), declared()];
+        record_allowances(g.state(), &events, &[2, 2]);
+        assert_eq!(monitor.after(&events, g.state()), no_violations());
     }
 
     /// R636, R781004, R78: a token drawing its keywords on arrival and summoned again in the action, through Reborn, holds the later draw; two
@@ -2543,19 +2658,15 @@ mod r1869002_i2_a_kill_credit {
             "type": "destroyed", "instanceId": corvette, "defId": DRONE_CORVETTE, "owner": "p1", "controller": "p1",
             "attack": 8, "maxHealth": 8,
         }));
-        assert_eq!(
-            monitor.after(
-                &[
-                    summoned(None),
-                    declared(),
-                    declared(),
-                    destroyed,
-                    summoned(Some("Reborn"))
-                ],
-                g.state()
-            ),
-            no_violations()
-        );
+        let events = [
+            summoned(None),
+            declared(),
+            declared(),
+            destroyed,
+            summoned(Some("Reborn")),
+        ];
+        record_allowances(g.state(), &events, &[2, 2]);
+        assert_eq!(monitor.after(&events, g.state()), no_violations());
         let found = monitor.after(&[declared(), declared()], g.state());
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(
@@ -2565,8 +2676,8 @@ mod r1869002_i2_a_kill_credit {
         );
     }
 
-    /// R636: the Corvette's two attacks, death and Reborn's return in one autopilot action (fuzz seed 7089): `p1` holds `def` in lane 1 as the returned body.
-    fn reborn_after_two_attacks(def: &str) -> Vec<String> {
+    /// R636: the Corvette's two attacks, death and Reborn's return in one autopilot action (fuzz seed 7089): `p1` holds `def` in lane 1 as the returned body, judged with `allowed`.
+    fn reborn_after_two_attacks(def: &str, allowed: i32) -> Vec<String> {
         let mut g = scenario(json!({ "p1": { "field": [{ "def": def, "lane": 1 }] } }));
         let back = g.unit_at(PlayerId::P1, 1).id;
         let turn = g.state().turn;
@@ -2585,22 +2696,21 @@ mod r1869002_i2_a_kill_credit {
                 json!({ "type": "attackDeclared", "attackerId": back, "targetId": "hero-p2", "forced": false }),
             )
         };
-        monitor.after(
-            &[summoned(None), declared(), declared(), summoned(Some("Reborn"))],
-            g.state(),
-        )
+        let events = [summoned(None), declared(), declared(), summoned(Some("Reborn"))];
+        record_allowances(g.state(), &events, &[allowed, allowed]);
+        monitor.after(&events, g.state())
     }
 
     #[test]
     fn r636_a_keyword_drawing_token_back_by_reborn_inside_the_action_may_have_attacked_twice() {
         const DRONE_CORVETTE: &str = "stinkyscape-t-drone-corvette";
-        assert_eq!(reborn_after_two_attacks(DRONE_CORVETTE), no_violations());
+        assert_eq!(reborn_after_two_attacks(DRONE_CORVETTE, 2), no_violations());
     }
 
     /// R636, R171: a unit drawing no keywords gains nothing from coming back: its first stint's second attack is still extra.
     #[test]
     fn r636_a_unit_with_no_drawn_keywords_back_by_reborn_inside_the_action_still_attacked_twice_too_many() {
-        let found = reborn_after_two_attacks(VANILLA);
+        let found = reborn_after_two_attacks(VANILLA, 1);
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(found[0].contains("I2 extra attack"), "{}", found[0]);
     }
@@ -2623,20 +2733,16 @@ mod r1869002_i2_a_kill_credit {
         let stolen = event(json!({
             "type": "controlChanged", "instanceId": gone, "controller": "p2", "row": "units", "lane": 2, "how": "steal",
         }));
-        assert_eq!(
-            monitor.after(
-                &[
-                    summoned,
-                    declared("hero-p2"),
-                    declared("hero-p2"),
-                    stolen,
-                    declared("hero-p1"),
-                    declared("hero-p1")
-                ],
-                g.state()
-            ),
-            no_violations()
-        );
+        let events = [
+            summoned,
+            declared("hero-p2"),
+            declared("hero-p2"),
+            stolen,
+            declared("hero-p1"),
+            declared("hero-p1"),
+        ];
+        record_allowances(g.state(), &events, &[2, 2, 2, 2]);
+        assert_eq!(monitor.after(&events, g.state()), no_violations());
     }
 
     #[test]

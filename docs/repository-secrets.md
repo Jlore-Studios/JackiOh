@@ -22,9 +22,8 @@ row in the same pull request.
 
 | Secret | What it is | Read by |
 | --- | --- | --- |
-| `BOT_GITHUB_TOKEN` | A classic token of `@jgoetzmann-bot` (`public_repo`, `workflow`). A pull request or push made with it starts CI, which one made with `GITHUB_TOKEN` never does. It also moves `_production`. [bot/README.md](../bot/README.md), Setting it up | bot-night, bot-commands, bot-status, patches-ship, spec-fold, winrates-refresh, promote-staging, promote-production, releases |
+| `BOT_GITHUB_TOKEN` | A classic token of `@jgoetzmann-bot` (`public_repo`, `workflow`). A pull request or push made with it starts CI, which one made with `GITHUB_TOKEN` never does. It also moves `_production`, and pushes and opens the shadow-ban sweep's pull request (R1678000), which a pull request opened with a run's own token would leave without CI; without it, the sweep fails at its push and leaves its record as the run's artifact (`record.patch`). [bot/README.md](../bot/README.md), Setting it up | bot-night, bot-commands, bot-status, patches-ship, spec-fold, winrates-refresh, promote-staging, promote-production, releases, sweep |
 | `SQUISHY_GITHUB_TOKEN` | A classic token of `@squishy-squooby`, Squishy's account ([bot/README.md](../bot/README.md), Squishy) | squishy-run, squishy-commands, bot-status |
-| `LEARN_LANE_TOKEN` | A fine-grained token that writes contents and pull requests on this repository alone, for the shadow-ban sweep's pull request (R1678000): one opened with a run's own token would start no CI. Named for the retired learn lane, which used it first. It expires on the date it was given, so renew it before then; without it, or once it has expired, the sweep fails at its push and leaves its record as the run's artifact (`record.patch`) | sweep |
 
 ## Model subscriptions
 

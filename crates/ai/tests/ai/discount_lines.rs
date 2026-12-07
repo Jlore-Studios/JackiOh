@@ -287,3 +287,122 @@ mod each_pick_of_half_true_craft_a_card_is_searched_r5419001 {
         );
     }
 }
+
+/// R5419001, R5419003: the room past the beam's width and the free steps go to the answers of a listed
+/// card's own prompts alone. Core #99 Craft a Card, "Discover 2 Units. Fuse them and add the result to your
+/// hand. It costs (0)", is not listed: cast for (0) after Infinite Assault #72 Overclock to Infinity, its
+/// Discovers' answers are steps of a discount line like any other.
+mod answers_of_a_card_not_listed_r5419001 {
+    use super::*;
+
+    /// Core #99 Craft a Card, which `AI_SEARCH.discount_def_ids` does not list.
+    const CRAFT: &str = "core-099";
+
+    /// The AI's turn at 4 crystals, Overclock to Infinity beside Craft a Card, both boards empty.
+    fn overclock_beside_craft() -> Scenario {
+        register_cards();
+        scenario(json!({
+            "seed": "r5419001", "active": AI, "turn": 9,
+            "p1": { "hand": [{ "def": OVERCLOCK, "radiant": true }, CRAFT], "mana": 4, "library": DECK },
+            "p2": { "hand": ["core-011"], "library": DECK },
+        }))
+    }
+
+    /// Whether `line` opens with the Overclock, then casts Craft a Card.
+    fn crafts_after_overclock(line: &Line, overclock: &str, craft: &str) -> bool {
+        matches!(line.actions.first(), Some(ActionBody::Play { instance_id, .. }) if instance_id == overclock)
+            && matches!(line.actions.get(1), Some(ActionBody::Play { instance_id, .. }) if instance_id == craft)
+    }
+
+    /// Each line's actions, by `action_key`.
+    fn keys(lines: &[Line]) -> Vec<Vec<String>> {
+        lines
+            .iter()
+            .map(|line| line.actions.iter().map(action_key).collect())
+            .collect()
+    }
+
+    #[test]
+    fn r5419001_a_discount_line_keeps_no_room_past_the_width_for_the_answers_of_a_card_not_listed() {
+        let s = overclock_beside_craft();
+        let state = s.state();
+        let overclock = s.card(OVERCLOCK).id.clone();
+        let craft = s.card(CRAFT).id.clone();
+        let discounted = act(
+            state,
+            AI,
+            json_as::<ActionBody>(json!({ "type": "play", "instanceId": overclock })),
+        );
+        let cast = act(
+            &discounted,
+            AI,
+            json_as::<ActionBody>(json!({ "type": "play", "instanceId": craft })),
+        );
+        let offered = legal_actions(&cast, AI)
+            .into_iter()
+            .filter(|action| matches!(action, ActionBody::Answer { .. }))
+            .count();
+        assert_eq!(offered, 3, "its first Discover offers three");
+        let narrow = SearchBudget {
+            beam_width: 1,
+            ..AI_BUDGET
+        };
+        let lines = beam_search(
+            state,
+            AI,
+            &create_node_counter(AI_BUDGET.nodes, None),
+            narrow,
+            Prices::NONE,
+        );
+        // The first answers of the lines that cast it after the Overclock and answer both its Discovers.
+        let tried: IndexSet<String> = lines
+            .iter()
+            .filter(|line| crafts_after_overclock(line, &overclock, &craft))
+            .filter_map(|line| match (line.actions.get(2), line.actions.get(3)) {
+                (Some(first @ ActionBody::Answer { .. }), Some(ActionBody::Answer { .. })) => {
+                    Some(action_key(first))
+                }
+                _ => None,
+            })
+            .collect();
+        // One line in the beam's width and `discount_lines`' one past it, never `discount_answer_lines`'.
+        let kept = narrow.beam_width + AI_SEARCH.discount_lines as usize;
+        assert!(
+            !tried.is_empty() && tried.len() <= kept,
+            "{tried:?} of {offered}: {:?}",
+            keys(&lines)
+        );
+    }
+
+    #[test]
+    fn r5419003_a_discount_lines_answers_of_a_card_not_listed_take_no_free_step() {
+        let s = overclock_beside_craft();
+        let state = s.state();
+        let overclock = s.card(OVERCLOCK).id.clone();
+        let craft = s.card(CRAFT).id.clone();
+        let short = SearchBudget {
+            max_depth: 3,
+            ..AI_BUDGET
+        };
+        let lines = beam_search(
+            state,
+            AI,
+            &create_node_counter(AI_BUDGET.nodes, None),
+            short,
+            Prices::NONE,
+        );
+        assert!(
+            lines
+                .iter()
+                .any(|line| crafts_after_overclock(line, &overclock, &craft)
+                    && matches!(line.actions.get(2), Some(ActionBody::Answer { .. }))),
+            "a line answers Craft a Card's first Discover after the Overclock: {:?}",
+            keys(&lines)
+        );
+        assert!(
+            lines.iter().all(|line| line.actions.len() <= short.max_depth),
+            "every line stops at max_depth: {:?}",
+            keys(&lines)
+        );
+    }
+}

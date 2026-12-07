@@ -31,9 +31,10 @@
 #             `--write` refuses (more than half a set banned, or a ban of a set that may not hold bans yet,
 #             as a set that just shipped until a ruling adds it) opens an issue for a person instead.
 #
-# Pushing sweep/shadow-ban and opening its pull request take LEARN_LANE_TOKEN (docs/repository-secrets.md):
-# a pull request opened with the run's own token would start no CI. Without it, a changed record stops
-# at its artifact (`sweep-<run>/record.patch`) and the run says so in red.
+# Pushing sweep/shadow-ban and opening its pull request take BOT_GITHUB_TOKEN, @jgoetzmann-bot's
+# (docs/repository-secrets.md): a pull request opened with the run's own token would start no CI.
+# Without it, a changed record stops at its artifact (`sweep-<run>/record.patch`) and the run says so
+# in red.
 name: shadow-ban sweep
 
 on:
@@ -549,7 +550,7 @@ jobs:
       - name: deliver (push sweep/shadow-ban, open its pull request, auto-merge)
         if: ${{ steps.record.outputs.changed == 'true' }}
         env:
-          LEARN_LANE_TOKEN: ${{ secrets.LEARN_LANE_TOKEN }}
+          BOT_GITHUB_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           WHY: ${{ needs.due.outputs.why }}
           IDS: ${{ needs.due.outputs.ids }}
@@ -564,19 +565,19 @@ jobs:
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit --quiet -m "Patch: the shadow ban swept again after $WHY" -m "R1678000: $REPORT ($RUN_URL)."
           git format-patch -1 --stdout > "$out/record.patch"
-          if [ -z "$LEARN_LANE_TOKEN" ]; then
-            echo "::error::the tables changed, but LEARN_LANE_TOKEN is not set: the record is the run's artifact (record.patch)"
+          if [ -z "$BOT_GITHUB_TOKEN" ]; then
+            echo "::error::the tables changed, but BOT_GITHUB_TOKEN is not set: the record is the run's artifact (record.patch)"
             exit 1
           fi
           title="Patch: the shadow ban swept again after $WHY"
-          remote="https://x-access-token:${LEARN_LANE_TOKEN}@github.com/${REPO}.git"
+          remote="https://x-access-token:${BOT_GITHUB_TOKEN}@github.com/${REPO}.git"
           # Pushed as a new branch: only the sweep's commit is new.
           git push --quiet "$remote" --delete "$SWEEP_BRANCH" 2> /dev/null || true
           if ! git push "$remote" "HEAD:refs/heads/$SWEEP_BRANCH"; then
-            echo "::error::LEARN_LANE_TOKEN could not push $SWEEP_BRANCH: it may have expired (docs/repository-secrets.md)"
+            echo "::error::BOT_GITHUB_TOKEN could not push $SWEEP_BRANCH: it may have expired (docs/repository-secrets.md)"
             exit 1
           fi
-          export GH_TOKEN="$LEARN_LANE_TOKEN"
+          export GH_TOKEN="$BOT_GITHUB_TOKEN"
           {
             echo "The sweep of record after $WHY (R1678000, [run]($RUN_URL)): $SUMMARY."
             echo

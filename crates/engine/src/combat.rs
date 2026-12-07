@@ -1305,6 +1305,9 @@ pub fn declare_attack(
     let attacker = live_or(sink.state, attacker);
     let chosen = live_target_or_given(sink.state, chosen);
     why_cannot_attack(sink.state, &attacker, &chosen)?;
+    // R5646000: the allowance just judged, for the fuzz monitor's I2.
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::record_attack_allowance(sink, &attacker);
 
     // B5 E5, E9: before the trap window, a defender's hand card answering "a friendly unit is targeted"
     // interposes; with no source card, an attack never meets a `by: "spell"` one (Classic #33, R651).
