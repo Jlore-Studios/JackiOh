@@ -744,6 +744,19 @@ describe("scripts/ci-scope.sh", () => {
     expect(tools({ "docs/x.json": "readFileSync(\n" })).toBe(false);
   });
 
+  it("runs the tools group when a diff adds a line under crates/server/src that R5715000's password scan reads (#5863)", () => {
+    const tools = (contents: Record<string, string>): boolean => {
+      const { base, head } = changeFiles(contents);
+      return lines(base, head).rust_tools_wasm;
+    };
+    expect(tools({ "crates/server/src/x.rs": "tracing::info!(%password);\n" })).toBe(true);
+    expect(tools({ "crates/server/src/x.rs": "let p = req.Password;\n" })).toBe(true);
+    expect(tools({ "crates/server/src/x.rs": "#[derive(Debug)]\n" })).toBe(true);
+    expect(tools({ "apps/web/src/x.ts": "console.log(password);\n" })).toBe(false);
+    expect(tools({ "crates/server/tests/x.rs": "let password = 1;\n" })).toBe(false);
+    expect(tools({ "crates/server/src/x.rs": "pub const X: u32 = 1;\n" })).toBe(false);
+  });
+
   it("runs the tools group when a diff removes code from a source the comment-density ratchet counts (#5312)", () => {
     // A change that only deletes or shortens code raises a unit's density without adding a `//`.
     const SRC = ["apps/web/src/x.ts", "crates/server/src/x.rs", "apps/web/src/x.test.ts"];
