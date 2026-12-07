@@ -126,6 +126,7 @@ export const RELEASES: readonly Release[] = [
       "The Felinors vs Humans set, 197 cards and 35 tokens, shipped in v0.7.0, Felinors against Humans with 82 Plagiarized reprints of Infinite Assault cards among them, three new keywords, Durability, Fragile and Unlucky, and three new tags: Plagiarized, Roblox-Tool and Golem. Eleven earlier cards were patched with it.",
     technical: [
       "Every Plagiarized reprint is drawn as a photocopy of its Infinite Assault original, and every Legendary and Mythic of the set opens its play with a few bars of its own.",
+      "New voices for every card's and every hero's spoken lines: computer-generated text-to-speech from Kokoro, an openly licensed voice model.",
     ],
   },
 ];

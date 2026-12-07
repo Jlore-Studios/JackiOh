@@ -1468,25 +1468,33 @@ lines speak are not in it: they are each card's `voice` and the portraits' `emot
 `crates/cards/card-text.yaml` (#2498), which `cargo test -p jackioh-tools --test export_card_text`
 writes into `src/audio/voice-text.json`. `voiceData.ts` joins the two (`withVoiceText`), checks them
 at load and names the path of any mistake. The voice files are generated from its lines and
-committed, so CI never runs a synthesizer. Each voice names its backend (R501): Core's voices are
-macOS `say` (the default), and the Classic and Classic+ voices are `backend: "sapi"`, Windows SAPI
-(`System.Speech`, the "Microsoft David Desktop" and "Microsoft Zira Desktop" voices) shaped by
-`ffmpeg`: trimmed, pitched by the voice's `semitones`, colored by its `filter` chain, peak-normalized
-and encoded to the same mono AAC at 22050 Hz and about 32 kbps. After editing a line or a voice, run
-`pnpm --filter @jackioh/web gen:voice` on a Mac for `say` voices, or on Windows or WSL (it finds
-`/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe`) with `ffmpeg` and `ffprobe` on the
-`PATH` for SAPI voices; with neither it exits 2. It renders only the keys whose input hash changed
-and whose backend this machine has, reports a stale key of the other backend as needing it, deletes
-orphan files, rewrites `src/audio/voice-manifest.json`, and fails if the set passes
-`VOICE_BUDGET_BYTES` (37 MiB since R5222002, 32 MiB since R5188001, 24 MiB since R3596000, 16 MiB since R1884000, 12 MiB since R1448; 6 MiB from R501) or a line runs past 4 s. `--only <defId>` limits it to one card
-and `--force` renders everything this machine can again (legacy `say` voices such as Fred are not
-byte-deterministic, so expect a large diff). Commit the manifest together with `public/audio/voice/`.
-With neither machine at hand, push a commit whose message holds `[gen:voice]` (or run the `voice`
-workflow by hand): GitHub's macOS runner renders the `say` lines and its Windows runner the SAPI ones,
-each committing what it rendered back to the branch, and a Linux job runs `--check` on the result
-(`.github/workflows/voice.yml`, R1448).
+committed, so CI never runs a synthesizer. Each voice names its backend (R501, R5526000). Every
+voice in the bank is `backend: "kokoro"`: Kokoro-82M (Apache-2.0, `assets/voice/SOURCES.md`), a
+`blend` of at least two of its English voice packs by whole weights summing to 100 (never one pack
+alone, never `af_sky`), an `accent` (`us` or `uk`), a `speed`, a pitch shift in `semitones` and an
+ffmpeg `filter` chain. `scripts/kokoro-speak.py` speaks each line; `gen-voice.mjs` trims, pitches and
+filters it, levels it to -20 LUFS (its peak at most -2 dBFS), speeds a line past 3.85 s up to fit, and
+encodes it to mono AAC at 22050 Hz and about 32 kbps. A sound word the phonemizer would spell out
+("Bzzt") is spoken as `scripts/kokoro-spoken.json5`'s phonemes. The renderer keeps its first two
+backends, macOS `say` (the default when a voice names none) and Windows SAPI (`backend: "sapi"`,
+`System.Speech` shaped by `ffmpeg`), which no shipped voice uses. After editing a line or a voice, run
+`pnpm --filter @jackioh/web gen:voice` on any OS with ffmpeg and a Python 3.10 to 3.12 that has
+`scripts/kokoro-requirements.txt` (`JACKIOH_KOKORO_PYTHON` names one off the `PATH`); with no
+synthesizer at all it exits 2. A whole re-render takes about 45 minutes on a laptop's CPU. It
+renders only the keys whose input hash changed and whose backend this machine has, reports a stale
+key of another backend as needing it, deletes orphan files, rewrites `src/audio/voice-manifest.json`
+(each file's hash, its bytes and its length in `ms`, read from its MP4 header), and fails if the set
+passes `VOICE_BUDGET_BYTES` (37 MiB since R5222002, 32 MiB since R5188001, 24 MiB since R3596000, 16 MiB since R1884000, 12 MiB since R1448; 6 MiB from R501) or a line runs past 4 s. `--only <defId>` limits it to one card,
+`--force` renders everything this machine can again, and `--masters <dir>` also writes each Kokoro line
+it renders as a 16-bit 24 kHz WAV in that directory, which is never committed. Commit the manifest
+together with `public/audio/voice/`. With no synthesizer at hand, push a commit whose message holds
+`[gen:voice]` (or run the `voice` workflow by hand): GitHub's macOS runner renders any `say` lines,
+its Windows runner any SAPI ones and a Linux runner the Kokoro ones, each committing what it rendered
+back to the branch, and a Linux job runs `--check` on the result (`.github/workflows/voice.yml`,
+R1448, R5526000).
 `node apps/web/scripts/gen-voice.mjs --check` needs no synthesizer, runs on any OS and is what the
-asset test calls; `--catalog <file>` checks the lines against another catalog. A line must stay
+asset test calls; it also holds each voice's recipe to the rules above and each entry's `ms` to its
+file's header; `--catalog <file>` checks the lines against another catalog. A line must stay
 flavour text: `voice-lines.test.ts` enforces the word limits (four words for every line added since
 `census-baseline.json`, R5188001) and bans rules words, and no line added since then repeats another
 word for word (#5192). At runtime a file
