@@ -20,7 +20,7 @@ import { placePreview, rectOf, type Rect } from "../cards/inspect/placement.ts";
 import { readCardSettings } from "../cards/settings.ts";
 import { readSettings as readPanelSettings } from "../settings/store.ts";
 import { collectionTestid as T } from "./collection.ts";
-import LookViews, { LooksButton, RadiantToggle } from "./LookViews.tsx";
+import LookViews, { LooksButton, PreviewButton, RadiantToggle } from "./LookViews.tsx";
 
 /** Once the pointer has left the card, how long the panel waits for it to arrive on the panel. */
 export const LOOK_HOVER_CLOSE_MS = 200;
@@ -155,6 +155,7 @@ export function useLookHover(): LookHover {
 /**
  * R3016000: the hover preview of `def`, beside `anchor`: its three views and a Radiant toggle, base first. R3016001:
  * `level` the one level it shows (a hovered rung's), and `onLooks` an "Equip or buy" that opens the card's screen.
+ * R5736000: `onPreview` a Preview that opens the card's fullscreen preview, where its hold opens its full-screen art.
  */
 export function LookHoverPanel({
   def,
@@ -163,6 +164,7 @@ export function LookHoverPanel({
   hover,
   level,
   onLooks,
+  onPreview,
 }: {
   def: CardDef;
   owned: boolean;
@@ -170,6 +172,7 @@ export function LookHoverPanel({
   hover: LookHover;
   level?: string | undefined;
   onLooks?: (() => void) | undefined;
+  onPreview?: (() => void) | undefined;
 }): ReactElement {
   const [radiant, setRadiant] = useState(false);
   const placed = placePreview(anchor, { width: window.innerWidth, height: window.innerHeight }, LOOK_HOVER_ESTIMATE);
@@ -213,6 +216,7 @@ export function LookHoverPanel({
           }}
         />
         {onLooks === undefined ? null : <LooksButton onLooks={onLooks} />}
+        {onPreview === undefined ? null : <PreviewButton onPreview={onPreview} />}
       </div>
     </div>
   );
