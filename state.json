@@ -7181,7 +7181,16 @@
       "feedback_since": "2026-12-07T21:11:20Z",
       "issue": 5804,
       "kind": "revise",
-      "self_check_findings": []
+      "self_check_findings": [],
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "16f1c56f298cb3728b587a43404dc1448d443c12",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "e752b3263433d01e",
