@@ -684,6 +684,7 @@ mod r654_public_card_and_player_stats {
                     "rarity",
                     "set",
                     "tier",
+                    "traits",
                     "winRate",
                     "winRateHigh",
                     "winRateLow",
@@ -4120,6 +4121,7 @@ mod r2089000_created_card_stats {
                     "rarity",
                     "set",
                     "tier",
+                    "traits",
                     "window",
                 ],
                 "{}",
@@ -6768,5 +6770,152 @@ mod r5364000_stored_answers {
         settle().await;
         assert_eq!(calls_of(&calls, &LOADS), 0, "the booted server loaded the totals");
         assert_eq!(calls_of(&calls, &["statsTotals.loadWholeTable"]), 0);
+    }
+}
+
+// R5694000, R5694001: the Cards tab's cost X, and each row's traits, its stats panel's sections read as the
+// drill-down reads them.
+mod r5694000_traits {
+    use super::*;
+
+    const FLOOD: &str = "core-017"; // Flood: Choose one of three, its choices recorded.
+    const CHAOS: &str = "core-095"; // Call to Chaos (Core Edition): one random effect of ten.
+    const BLUEPRINTS: &str = "meditative-097"; // Jlockeed's Evil Blueprints: Discover a building.
+    const STRAY: &str = "core-002"; // a Unit whose only output is a few-game stray.
+    const PLAIN: &str = "core-001";
+    const CARDS: [&str; 5] = [FLOOD, CHAOS, BLUEPRINTS, STRAY, PLAIN];
+
+    fn is_x(def: &Value) -> bool {
+        def["cost"] == json!("X")
+    }
+
+    /// `count` live Best of 1 games of p1 playing `card` on its normal face, with `variant` as its recorded play
+    /// and its seat making `used`, p1 winning the first half.
+    fn games(tag: &str, card: &'static str, variant: Value, used: Value, count: usize) -> Vec<Value> {
+        (0..count)
+            .map(|i| {
+                make_game_record(
+                    &format!("traits-{tag}-{i}"),
+                    RecordOptions {
+                        source: Some("live"),
+                        mode: Some("bo1"),
+                        p1_deck: Some(vec![card, PLAIN]),
+                        p1_hand: Some(vec![card]),
+                        p1_played: Some(vec![card]),
+                        p1_played_radiant: Some(vec![false]),
+                        p1_played_variants: Some(json!([variant])),
+                        p1_created_used: Some(used.clone()),
+                        p2_deck: Some(vec!["core-100"]),
+                        p2_played: Some(Vec::new()),
+                        winner: Some(if i < count / 2 { "p1" } else { "p2" }),
+                        ..RecordOptions::default()
+                    },
+                )
+            })
+            .collect()
+    }
+
+    fn made(card: &str, source: &str) -> Value {
+        json!([{ "card": card, "turn": 3, "radiant": false, "source": { "card": source, "radiant": false } }])
+    }
+
+    fn traits_of(data: &Value, id: &str) -> Vec<String> {
+        let row = data["cards"]
+            .as_array()
+            .expect("cards")
+            .iter()
+            .find(|row| row["id"] == json!(id))
+            .expect("the card's row");
+        row["traits"]
+            .as_array()
+            .expect("traits")
+            .iter()
+            .map(|t| t.as_str().expect("a trait").to_string())
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn r5694000_cost_x_lists_every_x_cost_card_and_cost_0_none() {
+        let app = test_app().await;
+        let x_ids = deckable_ids(is_x);
+        assert!(x_ids.contains(&"classic-087".to_string()));
+
+        let (status, _, x_cards) = get_public(&app, "/api/stats/cards?cost=x").await;
+        assert_eq!(status, 200);
+        assert_eq!(ids_of(&x_cards), x_ids);
+        // Each says so, which the badge reads as X.
+        for id in &x_ids {
+            assert!(traits_of(&x_cards, id).contains(&"xCost".to_string()), "{id}");
+        }
+        let (_, _, upper) = get_public(&app, "/api/stats/cards?cost=X").await;
+        assert_eq!(ids_of(&upper), x_ids);
+
+        let (_, _, zero) = get_public(&app, "/api/stats/cards?cost=0").await;
+        let zero_ids = ids_of(&zero);
+        assert!(!zero_ids.is_empty());
+        assert_eq!(zero_ids, deckable_ids(|def| !is_x(def) && numeric_cost(def) == 0));
+        assert!(!zero_ids.contains(&"classic-087".to_string()));
+    }
+
+    #[tokio::test]
+    async fn r5694001_choices_outputs_and_outcomes_are_the_sections_the_drill_down_shows() {
+        let app = test_app().await;
+        let building = format!("{BLUEPRINTS}-1");
+        let mut records = games(
+            "flood",
+            FLOOD,
+            json!({ "modes": ["bounce all units"] }),
+            json!([]),
+            25,
+        );
+        records.extend(games(
+            "chaos",
+            CHAOS,
+            json!({ "rolled": [{ "kind": "effect", "card": CHAOS, "picked": [2], "labels": ["deal"], "of": 10 }] }),
+            json!([]),
+            25,
+        ));
+        records.extend(games(
+            "blueprints",
+            BLUEPRINTS,
+            Value::Null,
+            made(&building, BLUEPRINTS),
+            25,
+        ));
+        // Made without an offer in 5 games: a stray, like Drone Assembler mk4's Scandalous Top Hat.
+        records.extend(games("stray", STRAY, Value::Null, made(&building, STRAY), 5));
+        records.extend(games("plain", PLAIN, Value::Null, json!([]), 25));
+        insert_records(&app, records).await;
+
+        let section = |traits: &[String], name: &str| traits.iter().any(|t| t == name);
+        for face in ["", "&face=normal", "&face=radiant"] {
+            let (status, _, data) = get_public(&app, &format!("/api/stats/cards?mode=bo1{face}")).await;
+            assert_eq!(status, 200);
+            for id in CARDS {
+                let (status, _, drill) =
+                    get_public(&app, &format!("/api/stats/cards/{id}?mode=bo1{face}")).await;
+                assert_eq!(status, 200);
+                let traits = traits_of(&data, id);
+                let shown = |key: &str| drill[key].as_array().is_some_and(|rows| !rows.is_empty());
+                let relevant_output = drill["outputs"]
+                    .as_array()
+                    .is_some_and(|rows| rows.iter().any(|row| row["relevant"] == json!(true)));
+                assert_eq!(section(&traits, "choices"), shown("variants"), "{id}{face}");
+                assert_eq!(section(&traits, "outcomes"), shown("rolled"), "{id}{face}");
+                assert_eq!(section(&traits, "outputs"), relevant_output, "{id}{face}");
+            }
+        }
+
+        // What each card shows on every face together.
+        let (_, _, data) = get_public(&app, "/api/stats/cards?mode=bo1").await;
+        assert!(section(&traits_of(&data, FLOOD), "choices"));
+        assert!(section(&traits_of(&data, CHAOS), "outcomes"));
+        assert!(section(&traits_of(&data, BLUEPRINTS), "outputs"));
+        // The stray's row is sent, but it is not relevant, so the card has no Outputs.
+        let (_, _, stray) = get_public(&app, &format!("/api/stats/cards/{STRAY}?mode=bo1")).await;
+        assert!(!stray["outputs"].as_array().expect("outputs").is_empty());
+        assert!(!section(&traits_of(&data, STRAY), "outputs"));
+        let plain = traits_of(&data, PLAIN);
+        assert!(!section(&plain, "choices") && !section(&plain, "outputs") && !section(&plain, "outcomes"));
     }
 }
