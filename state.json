@@ -9258,13 +9258,11 @@
     "what": "plan #5762 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-07T10:53:08Z",
+    "at": "2026-12-07T11:03:08Z",
     "notes": [
       "#5317 is held for `claude-8` until 06:30 (5-hour usage is 86%, too close to its 85% cap to start a long run (it starts under 80%))",
-      "delivered plan #5762 on claude-7 (run 47801024787): planned",
-      "started plan #5762 on claude-7 (run 47804987021)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` 5-hour usage is 86%, too close to its 85% cap to start a long run (it starts under 80%); it resets at 2026-12-07T13:30:00Z; it can start a build or a plan again in 1h 33m; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse` is busy; `agy` is busy; `gpt` is busy; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5317 held for `claude-8` until 06:30 (5-hour usage is 86%, too close to its 85% cap to start a long run (it starts under 80%))",
-      "pruned 1 plan file(s) older than 7 days"
+      "delivered review #5765 on claude-4 (run 47803167777): approved",
+      "#5760: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -9970,7 +9968,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T10:53:08Z",
+  "loop_tick": "2026-12-07T11:03:08Z",
   "machine_disk": {
     "issue": null,
     "reading": {
