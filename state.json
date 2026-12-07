@@ -9862,6 +9862,13 @@
     "5804": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-07T20:07:30Z",
+        "difficulty": "hard",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Rule 1: it changes the Duos rules loop in crates/engine/src/duos/reduce.rs (`settle`), the order in which a round's turn ends and the game's judgement happen."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
