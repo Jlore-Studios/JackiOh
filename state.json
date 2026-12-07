@@ -8736,9 +8736,11 @@
         "sha": "2095395bb9614e57f689cc2c2e761128a76d3769"
       },
       "cross_rounds": 0,
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-07T08:47:45Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-07T10:02:48Z",
         "family": "claude",
@@ -8748,6 +8750,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; grep -n \\\"others_word\\\" crates/server/src/lobby/mod.rs; grep -n \\\"is playing another game\\\" apps/web/src/i18n/zh-CN.json\"}\n- Bash: {\"command\": \"sed -n 1030,1060p crates/server/src/lobby/mod.rs; grep -n \\\"enum LobbySettings\\\" -A8 -r crates/server/src | head -15\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/src/lobby/mod.rs'\\ns=open(p).read()\\nold=''' let others_word = if two_v_two(&lobby) {\\n \\\"A player is playing another game right now.\\\"\\n } else {\\n \\\"Y\u2026\n- Bash: {\"command\": \"sed -n 980,990p crates/server/tests/api/lobbies.rs; sed -n 600,670p crates/server/tests/api/lobbies.rs\"}\n- said: Now the tests.\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/tests/api/lobbies.rs'\\ns=open(p).read()\\n# duel\\nold=''' assert!(refused_for(&body, \\\"busy\\\"), \\\"{body}\\\");\\n let seen = view(&t.app, &t.host, &code).aw\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-server --test server busy 2>&1 | grep -E \\\"^test |result\\\"; cp crates/server/src/lobby/mod.rs /tmp/mod.bak; sed -i 's|LobbySettings::Coop { .. } => \\\"Your teammate \u2026\n- Bash: {\"command\": \"cargo fmt --check && cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -3; cargo jackioh spec check 2>&1 | tail -3; pnpm --dir apps/web test src/i18n/i18n.test.ts 2\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web test src/i18n/i18n.test.ts 2>&1 | grep -E \\\"Tests|Test Files|FAIL\\\"; git diff crates/server/src | head -30\", \"timeout\": 300000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a co-op lobby's Start refused for a busy friend calls them your teammate, not your opponent, and the lobby's busy refusals read in Chinese\"} --> A co-op lobby's Start, refused because the guest is in another game, now says \"Your teammate is playing anot\u2026"
       },
+      "interruptions": 0,
       "issue": 5752,
       "kind": "review",
       "live": "reviewing",
