@@ -1,12 +1,11 @@
 //! The HTTP layer: an axum `Request` in and an axum `Response` out.
 //!
-//! Handlers are plain async functions, so every endpoint is unit-testable without a listener, and
-//! `app.rs` mounts `dispatch` as the one fallback of its axum `Router` (SURFACE §11.2). Route
-//! declarations carry their own auth requirement, so SPEC §9.4's "a pending account can see the code
-//! screen and nothing else" is enforced in one place instead of in every handler.
+//! Handlers are plain async functions, unit-testable without a listener; `app.rs` mounts `dispatch` as
+//! its `Router`'s one fallback (SURFACE §11.2). Each route declares its auth requirement, so SPEC §9.4's
+//! "a pending account can see the code screen and nothing else" is enforced in one place.
 //!
-//! Routes are tried in registration order (SURFACE §11.3), and a wrong method on a known path
-//! answers **404** `not_found` "method not allowed for this path".
+//! Routes are tried in registration order (SURFACE §11.3); a wrong method on a known path answers
+//! **404** `not_found` "method not allowed for this path".
 
 use std::collections::VecDeque;
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
@@ -32,7 +31,7 @@ use crate::loops::FailureRun;
 
 // Errors
 
-/// Every error code the API answers with, serialized as snake_case literals.
+/// Every error code the API answers with, as snake_case literals.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[serde(rename_all = "snake_case")]
 pub enum ApiErrorCode {
@@ -71,7 +70,6 @@ pub enum ApiErrorCode {
 }
 
 impl ApiErrorCode {
-    /// The HTTP status each code answers with.
     pub fn status(self) -> u16 {
         match self {
             ApiErrorCode::BadRequest => 400,
@@ -141,9 +139,8 @@ impl std::fmt::Display for ApiErrorCode {
 }
 
 /// The one error shape the client ever sees: `{ "error": { code, message, details? } }`.
-///
-/// `retry_after_ms` is the wait a `rate_limited` refusal carries (R192); `rate_limited` writes it
-/// both here and as `details.retryAfterMs`, which is what the body shows.
+/// `retry_after_ms` is a `rate_limited` refusal's wait (R192), which the body shows as
+/// `details.retryAfterMs`.
 #[derive(Clone, Debug)]
 pub struct ApiError {
     pub code: ApiErrorCode,
@@ -190,7 +187,7 @@ impl ApiError {
         json!({ "error": Value::Object(error) })
     }
 
-    /// The body as the client receives it (`code`, `message`, `details`).
+    /// The body as the client receives it.
     fn body_text(&self) -> String {
         #[derive(Serialize)]
         struct Fields<'a> {
@@ -222,13 +219,12 @@ impl std::fmt::Display for ApiError {
 
 impl std::error::Error for ApiError {}
 
-/// A store failure is a 500. A fenced claim is the one store answer a person can do something
-/// about, a 503 (R1523000).
+/// A store failure is a 500, but a fenced claim, which a person can act on, is a 503 (R1523000).
 impl From<StoreError> for ApiError {
     fn from(error: StoreError) -> ApiError {
         match error {
-            // R1523000: a claim fenced by a newer server's epoch wrote nothing; the caller retries,
-            // and the retry reaches the server that holds the seats now.
+            // R1523000: a claim fenced by a newer server's epoch wrote nothing; the retry reaches the
+            // server that holds the seats now.
             StoreError::Fenced => ApiError::new(
                 ApiErrorCode::Unavailable,
                 "a new server is taking over; try again",
@@ -254,8 +250,8 @@ pub fn bad_request(message: impl Into<String>) -> ApiError {
     ApiError::new(ApiErrorCode::BadRequest, message)
 }
 
-/// SPEC §11 R192: a refusal because the caller is going too fast says so, with how long to wait.
-/// The wait travels as `details.retryAfterMs` and, through `error_response`, as `Retry-After`.
+/// SPEC §11 R192: a refusal for going too fast says how long to wait, as `details.retryAfterMs` and,
+/// through `error_response`, `Retry-After`.
 pub fn rate_limited(message: impl Into<String>, retry_after_ms: i64) -> ApiError {
     ApiError {
         code: ApiErrorCode::RateLimited,
@@ -265,8 +261,8 @@ pub fn rate_limited(message: impl Into<String>, retry_after_ms: i64) -> ApiError
     }
 }
 
-/// The wait of a `rate_limited` error when it is a finite number >= 0, else none: the field, or
-/// failing that `details.retryAfterMs` (an error built by hand with that detail).
+/// A `rate_limited` error's wait when finite and >= 0: the field, else `details.retryAfterMs` (set by
+/// hand).
 fn retry_after_ms_of(error: &ApiError) -> Option<f64> {
     if error.code != ApiErrorCode::RateLimited {
         return None;
@@ -316,19 +312,19 @@ pub fn ok(body: Value) -> Response {
     json(200, body)
 }
 
-/// `ok` for anything serializable: the body as its JSON.
+/// `ok` for anything serializable, the body its JSON.
 pub fn ok_of<T: Serialize>(body: &T) -> ApiResult {
     Ok(ok(to_json(body)?))
 }
 
-/// A value as JSON, a failure being a 500 (a map keyed by something that is not a string).
+/// A value as JSON; a failure (a map keyed by a non-string) is a 500.
 pub fn to_json<T: Serialize>(value: &T) -> Result<Value, ApiError> {
     Ok(serde_json::to_value(value)?)
 }
 
-/// The one error response. A `rate_limited` error whose wait is a finite number >= 0 also carries
-/// `Retry-After` in whole seconds, rounded up (R192). No other error gains a header: R145's
-/// `invalid_code` in particular stays byte for byte and header for header what it was.
+/// The one error response. A `rate_limited` error with a finite wait >= 0 also carries `Retry-After` in
+/// whole seconds, rounded up (R192). No other error gains a header: R145's `invalid_code` stays byte for
+/// byte and header for header what it was.
 pub fn error_response(error: &ApiError) -> Response {
     let text = error.body_text();
     match retry_after_ms_of(error) {
@@ -350,11 +346,10 @@ pub fn error_response(error: &ApiError) -> Response {
 /// What every handler is handed (SURFACE §11.2).
 ///
 /// - `caller`: set when the route declares `AuthLevel::User` or `Active`.
-/// - `params`: the `:name` segments of the route's path.
-/// - `query`: the URL's search parameters, the first value of each name.
-/// - `body`: the parsed JSON body; `{}` for a request without one. Anything but a JSON object is
-///   refused before a handler runs.
-/// - `address`: §9.4, §9.8: the client address is only ever seen hashed.
+/// - `params`: the route path's `:name` segments.
+/// - `query`: the first value of each search parameter.
+/// - `body`: the parsed JSON body, `{}` for none; anything but an object is refused before a handler.
+/// - `address`: only ever seen hashed (§9.4, §9.8).
 pub struct Req {
     pub caller: Option<Caller>,
     pub params: IndexMap<String, String>,
@@ -370,17 +365,16 @@ pub struct Caller {
     pub user: AuthUser,
 }
 
-/// The caller of a route that declared `User` or `Active`. The router resolved it before the
-/// handler ran; the guard is here because `Req` types it optional, and answers 401 "sign in
-/// first", as the router does.
+/// The caller of a `User` or `Active` route, which the router resolved; `Req` types it optional, so
+/// this guard answers 401 "sign in first", as the router does.
 pub fn caller_of(req: &Req) -> Result<&Caller, ApiError> {
     req.caller
         .as_ref()
         .ok_or_else(|| ApiError::new(ApiErrorCode::Unauthorized, "sign in first"))
 }
 
-/// What the host knows about the connection a request arrived on, which the request itself does
-/// not carry. `dispatch` fills it from axum's `ConnectInfo`; a test inserts one by hand.
+/// The connection's facts the request does not carry, filled by `dispatch` from axum's `ConnectInfo`
+/// (by hand in a test).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RequestContext {
     pub peer_address: Option<String>,
@@ -389,8 +383,7 @@ pub struct RequestContext {
 /// The address a request is keyed on when neither the forwarded chain nor the socket names one.
 pub const UNKNOWN_CLIENT_ADDRESS: &str = "unknown";
 
-/// A header's value as text (every value of a repeated header, joined as the Fetch API's
-/// `Headers.get` joins them), or none when the header is absent.
+/// A header's value as text, a repeated one's values joined as the Fetch API's `Headers.get` joins them.
 fn header_text(headers: &HeaderMap, name: &str) -> Option<String> {
     let values: Vec<String> = headers
         .get_all(name)
@@ -404,7 +397,7 @@ fn header_text(headers: &HeaderMap, name: &str) -> Option<String> {
     }
 }
 
-/// Every `X-Forwarded-For` entry, split on commas and trimmed, with empty entries dropped.
+/// Every `X-Forwarded-For` entry, split on commas and trimmed, empty ones dropped.
 fn forwarded_entries(headers: &HeaderMap) -> Vec<String> {
     let Some(raw) = header_text(headers, "x-forwarded-for") else {
         return Vec::new();
@@ -418,9 +411,9 @@ fn forwarded_entries(headers: &HeaderMap) -> Vec<String> {
 /// SPEC §11 R190: the address a per-IP limit counts (§9.4 step 3, R157).
 ///
 /// Behind a proxy it is `X-Forwarded-For`'s `entries[length - hops]`, the entry the deployment's own
-/// proxies wrote: everything left of it the caller wrote, and reading it would let a caller pick a
-/// fresh bucket per request. `CF-Connecting-IP` and `X-Real-IP` are never read: nothing here writes
-/// them, so a caller can. With fewer entries than hops, or hops 0, it is the socket's peer address.
+/// proxies wrote: the caller wrote everything left of it, and reading that would let it pick a fresh
+/// bucket per request. `CF-Connecting-IP` and `X-Real-IP` are never read: nothing here writes them, so
+/// a caller can. With fewer entries than hops, or hops 0, it is the socket's peer address.
 pub fn client_address(headers: &HeaderMap, peer_address: Option<&str>, trusted_proxy_hops: usize) -> String {
     let entries = forwarded_entries(headers);
     if trusted_proxy_hops >= 1
@@ -437,8 +430,8 @@ pub fn client_address(headers: &HeaderMap, peer_address: Option<&str>, trusted_p
     }
 }
 
-/// An IPv6 address as its eight 16-bit groups, or none when it is not one. A trailing dotted IPv4
-/// (`::ffff:192.0.2.1`) is the last two groups.
+/// An IPv6 address as its eight 16-bit groups, or none. A trailing dotted IPv4 (`::ffff:192.0.2.1`) is
+/// the last two groups.
 fn ipv6_groups(address: &str) -> Option<[u16; 8]> {
     address.parse::<Ipv6Addr>().ok().map(|parsed| parsed.segments())
 }
@@ -458,7 +451,6 @@ fn is_dotted_quad_shape(text: &str) -> bool {
     parts.len() == 4 && parts.iter().all(|part| is_digits(part, 3))
 }
 
-/// The bracketed host, when the address is one.
 fn bracketed_host(address: &str) -> Option<&str> {
     let rest = address.strip_prefix('[')?;
     let close = rest.find(']')?;
@@ -496,10 +488,10 @@ pub fn rate_limit_address(raw: &str) -> String {
 
 /// SPEC §11 R190: the key a per-IP limit counts an address under, before it is hashed.
 ///
-/// An IPv6 address is its first `prefix_bits` bits: a host holds at least a /64 and often a /56, so
-/// a finer key would give one host many fresh buckets (§9.4 step 3, R157). An IPv4-mapped IPv6
-/// address is the IPv4 address. Brackets, a zone and an IPv4 port are dropped first; anything else
-/// is keyed as written, lower-cased.
+/// An IPv6 address is its first `prefix_bits` bits: a host holds at least a /64 and often a /56, so a
+/// finer key would give one host many fresh buckets (§9.4 step 3, R157). An IPv4-mapped IPv6 address is
+/// the IPv4 address. Brackets, a zone and an IPv4 port are dropped first; anything else is keyed as
+/// written, lower-cased.
 pub fn rate_limit_address_with_prefix(raw: &str, prefix_bits: i64) -> String {
     let lowered = raw.trim().to_lowercase();
     let mut address: &str = &lowered;
@@ -559,14 +551,13 @@ pub fn bearer_token(headers: &HeaderMap) -> Option<String> {
     Some(token.to_string())
 }
 
-/// The refusal for a body past `API_MAX_BODY_BYTES`, raised before any JSON parsing.
+/// A body past `API_MAX_BODY_BYTES`, refused before any JSON parsing.
 fn body_too_large() -> ApiError {
     bad_request("the request body is too large")
 }
 
-/// The body as text, refused once it passes `API_MAX_BODY_BYTES`. A declared `content-length` over
-/// the cap is refused without reading; otherwise the body is read up to the cap and abandoned the
-/// moment it passes it, so a huge body is never buffered whole.
+/// The body as text, refused past `API_MAX_BODY_BYTES`: a declared `content-length` over the cap
+/// without reading, else the moment the read passes the cap, so a huge body is never buffered whole.
 async fn read_body_text(headers: &HeaderMap, body: Body) -> Result<String, ApiError> {
     let cap = API_MAX_BODY_BYTES;
     if let Some(declared) = header_text(headers, "content-length")
@@ -585,10 +576,10 @@ async fn read_body_text(headers: &HeaderMap, body: Body) -> Result<String, ApiEr
     })
 }
 
-/// RFC 8058's one-click unsubscribe, which a mail client posts to the email's `List-Unsubscribe`
-/// address (`POST /api/daily/unsubscribe`, #3727), form-encoded or, as §3.1 asks, `multipart/form-data`
-/// with one part `List-Unsubscribe` holding `One-Click`: read as an empty body, since its token rides
-/// the query. Any other form body is still refused as not JSON.
+/// RFC 8058's one-click unsubscribe, posted by a mail client to the email's `List-Unsubscribe` address
+/// (`POST /api/daily/unsubscribe`), form-encoded or, as §3.1 asks, `multipart/form-data` with one part
+/// `List-Unsubscribe` holding `One-Click`: read as an empty body, its token riding the query. Any other
+/// form body is still refused as not JSON.
 fn is_one_click_unsubscribe(headers: &HeaderMap, text: &str) -> bool {
     let content_type = headers
         .get(axum::http::header::CONTENT_TYPE)
@@ -632,7 +623,7 @@ async fn read_body(method: &Method, headers: &HeaderMap, body: Body) -> Result<V
 
 // Small typed readers, so no handler repeats a `match` on the value's type.
 
-/// A query parameter, trimmed, when it is present and not empty after trimming.
+/// A query parameter, trimmed, when present and not empty after trimming.
 pub(crate) fn query_trimmed(req: &Req, name: &str) -> Option<String> {
     req.query
         .get(name)
@@ -662,7 +653,7 @@ pub fn bool(body: &Value, key: &str) -> Result<bool, ApiError> {
     }
 }
 
-/// A JSON number that is a whole, non-negative safe integer (at most 2^53 − 1), or `None`.
+/// A JSON number that is a whole, non-negative safe integer (at most 2^53 − 1).
 pub(crate) fn whole_number(value: &Value) -> Option<u64> {
     const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
     let number = value.as_f64()?;
@@ -688,9 +679,9 @@ pub fn string_list(body: &Value, key: &str) -> Result<Vec<String>, ApiError> {
 
 // Routes
 
-/// What a handler returns: its response, or the error `dispatch` answers with. Every handler is
-/// `pub async fn <name>(app: &Arc<App>, req: Req) -> ApiResult`; `app.rs` boxes each with `h!` and
-/// lists them in `ROUTES` as `(method, path, AuthLevel, handler)`.
+/// What a handler returns: its response, or the error `dispatch` answers with. Each handler is
+/// `pub async fn <name>(app: &Arc<App>, req: Req) -> ApiResult`, boxed by `app.rs`'s `h!` into `ROUTES`
+/// as `(method, path, AuthLevel, handler)`.
 pub type ApiResult = Result<Response, ApiError>;
 
 /// What a route requires of its caller.
@@ -706,8 +697,7 @@ pub enum AuthLevel {
     Active,
 }
 
-/// Percent-decodes a URI component, or None for a `%` not followed by two hex digits or for bytes that
-/// are not UTF-8.
+/// Percent-decodes a URI component; None for a `%` without two hex digits after it, or for non-UTF-8.
 fn decode_uri_component(raw: &str) -> Option<String> {
     let bytes = raw.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
@@ -727,8 +717,8 @@ fn decode_uri_component(raw: &str) -> Option<String> {
 }
 
 /// A path segment decoded, or as it came when it is not valid percent-encoding (`%E0`, `%ZZ`, a lone
-/// `%`). Undecodable, the segment names nothing, and each handler already refuses a value that
-/// names nothing in its own words (a deck id that is not a UUID is a 400, an unknown series a 404).
+/// `%`): then it names nothing, and each handler refuses it in its own words (a deck id that is not a
+/// UUID is a 400, an unknown series a 404).
 fn decode_segment(raw: &str) -> String {
     decode_uri_component(raw).unwrap_or_else(|| raw.to_string())
 }
@@ -755,8 +745,8 @@ fn match_path(pattern: &str, path: &str) -> Option<IndexMap<String, String>> {
     Some(params)
 }
 
-/// `application/x-www-form-urlencoded` decoding of one name or value: `+` is a space, `%XX` a byte
-/// (a `%` that is not followed by two hex digits stays as written), then UTF-8 with replacement.
+/// `application/x-www-form-urlencoded` decoding of one name or value: `+` is a space, `%XX` a byte (a
+/// `%` without two hex digits after it stays), then UTF-8 with replacement.
 fn decode_form_component(raw: &str) -> String {
     let bytes = raw.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
@@ -783,8 +773,7 @@ fn decode_form_component(raw: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-/// URL search parameters, taking the first value of each name. Refuses a NUL character (U+0000)
-/// in any name or value as a 400 Bad Request.
+/// URL search parameters, the first value of each name. A NUL (U+0000) in any name or value is a 400.
 fn parse_query(query: &str) -> Result<IndexMap<String, String>, ApiError> {
     let mut out = IndexMap::new();
     for pair in query.split('&') {
@@ -804,10 +793,10 @@ fn parse_query(query: &str) -> Result<IndexMap<String, String>, ApiError> {
     Ok(out)
 }
 
-/// Resolves the caller. A token that does not verify is 401; a verified user with no profile row
-/// gets one created lazily as `pending` (§9.4: the account exists the moment auth says so).
-/// SPEC §11 R2478000: a user `known_profiles` knows whose budget is spent is refused with R192's 429
-/// before the store is read (`path` names it in the log line); every profile resolved is remembered.
+/// Resolves the caller. A token that does not verify is 401; a verified user with no profile row gets
+/// one created lazily as `pending` (§9.4: the account exists the moment auth says so). SPEC §11
+/// R2478000: a user `known_profiles` knows whose budget is spent is refused with R192's 429 before the
+/// store is read (`path` names it in the log line); every profile resolved is remembered.
 pub async fn resolve_caller(app: &App, headers: &HeaderMap, path: &str) -> Result<Caller, ApiError> {
     let Some(token) = bearer_token(headers) else {
         return Err(ApiError::new(ApiErrorCode::Unauthorized, "sign in first"));
@@ -822,7 +811,7 @@ pub async fn resolve_caller(app: &App, headers: &HeaderMap, path: &str) -> Resul
         return Err(refuse_rate_limited(app, path, &key, now, wait));
     }
 
-    // #3208: the user id is the profile id (`pg::profiles_get_by_user_id`), so the lookup is stamped once.
+    // The user id is the profile id (`pg::profiles_get_by_user_id`), so the lookup is stamped once.
     let mut tx = app.db.begin(Some(&user.user_id)).await?;
     if let Some(existing) = tx.profiles_get_by_user_id(&user.user_id).await? {
         tx.commit().await?;
@@ -847,10 +836,9 @@ pub async fn resolve_caller(app: &App, headers: &HeaderMap, path: &str) -> Resul
 }
 
 /// SPEC §11 R4677000: the profile of an open route's signed-in caller, for a route whose answer depends
-/// on who asks (`/stats`' patches, which a dev account reads further back). `None` with no token, a token
-/// that does not verify or a user with no profile yet, each of whom the route serves as it serves anyone:
-/// it stays open, and nothing is created. A profile found counts as presence, as every signed-in request's
-/// does (R897000, R3210000).
+/// on who asks (`/stats`' patches, which a dev account reads further back). `None` with no token, a
+/// token that does not verify or no profile yet: the route serves them as anyone, stays open and creates
+/// nothing. A profile found counts as presence, as every signed-in request's does (R897000, R3210000).
 pub async fn open_route_profile(app: &App, headers: &HeaderMap) -> Result<Option<Profile>, ApiError> {
     let Some(token) = bearer_token(headers) else {
         return Ok(None);
@@ -892,15 +880,15 @@ pub fn account_key(profile_id: &str) -> String {
     format!("account:{profile_id}")
 }
 
-/// The bucket for a request that named no account: an `AuthLevel::None` route, or a token that did
-/// not verify. Prefixed apart from `account_key` so an IP hash can never land in a profile's bucket.
+/// The bucket of a request naming no account (an `AuthLevel::None` route, or a token that did not
+/// verify), prefixed apart from `account_key` so an IP hash can never land in a profile's bucket.
 pub fn address_key(ip_hash: &str) -> String {
     format!("address:{ip_hash}")
 }
 
-/// SPEC §11 R2478000: the profile id each verified auth user was last resolved to, so a request from
-/// an account whose R109 budget is spent is refused before the store is read. It only refuses early:
-/// every request it lets by still reads its profile. One per `App`, for the limiter's reason.
+/// SPEC §11 R2478000: the profile id each verified auth user last resolved to, so a request from an
+/// account whose R109 budget is spent is refused before the store is read. It only refuses early: every
+/// request it lets by still reads its profile. One per `App`, for the limiter's reason.
 pub struct KnownProfiles {
     max: usize,
     ids: Mutex<IndexMap<String, String>>,
@@ -915,13 +903,12 @@ impl KnownProfiles {
         }
     }
 
-    /// The profile id `user_id` was last resolved to, while it is held.
+    /// The profile id `user_id` last resolved to, while held.
     pub fn get(&self, user_id: &str) -> Option<String> {
         lock(&self.ids).get(user_id).cloned()
     }
 
-    /// Remembers that `user_id` resolved to `profile_id`; a new user past the bound drops the one
-    /// remembered longest ago.
+    /// A new user past the bound drops the one remembered longest ago.
     pub fn remember(&self, user_id: &str, profile_id: &str) {
         let mut ids = lock(&self.ids);
         if let Some(held) = ids.get_mut(user_id) {
@@ -936,7 +923,7 @@ impl KnownProfiles {
         ids.insert(user_id.to_string(), profile_id.to_string());
     }
 
-    /// How many users are held, so a test can see the bound.
+    /// How many users are held, for a test of the bound.
     pub fn size(&self) -> usize {
         lock(&self.ids).len()
     }
@@ -951,20 +938,16 @@ impl Default for KnownProfiles {
 /// The method column of a socket upgrade's run in `RouteHealth`: none of the four is an HTTP method.
 pub const SOCKET_METHOD: &str = "WS";
 
-/// #3826: each route's run of internal errors. A route that answers "something went wrong" to every
-/// request (opening packs after a bad migration, say) wrote a `handler.threw` warning per request and
-/// told nobody; once a route has answered at least `ROUTE_FAILING_ALERT_COUNT` internal errors in a
-/// row over at least `ROUTE_FAILING_ALERT_MS`, with no other answer between, this raises one alert,
-/// `api.route.failing`, and its next answer of any other kind logs `api.route.recovered`. A 4xx
-/// refusal is an answer: it ends the run. The four socket upgrades report here too, under
-/// `SOCKET_METHOD`.
+/// Each route's run of internal errors, so a route answering "something went wrong" to every request
+/// (opening packs after a bad migration, say) does more than log `handler.threw`: after at least
+/// `ROUTE_FAILING_ALERT_COUNT` in a row over at least `ROUTE_FAILING_ALERT_MS`, this raises one alert,
+/// `api.route.failing`. Any other answer, a 4xx included, ends the run, logging `api.route.recovered`
+/// after an alert. The four socket upgrades report here too, under `SOCKET_METHOD`.
 ///
-/// The key is `(method, pattern)`, the route's own pattern and never the request's path, so ids and
-/// codes cannot grow the map: `GET` and `PUT` of one pattern are two routes, since a healthy `GET`
-/// would otherwise hide a failing `PUT`. A route's entry is dropped on its first answer that is not
-/// an internal error, so the map holds the routes failing now, at most the `ROUTES` table and the four
-/// sockets. The alert's data holds no id and no address: it reaches only the email, and the issue it
-/// opens is public (`log_alert`). One per `App`, for the limiter's reason.
+/// Keyed on `(method, pattern)`, never the path, so ids cannot grow the map and a healthy `GET` cannot
+/// hide a failing `PUT`; a run's end drops its entry, so the map holds the routes failing now, at most
+/// `ROUTES` and the sockets. The alert's data holds no id and no address: it reaches only the email, and
+/// the issue it opens is public (`log_alert`). One per `App`, for the limiter's reason.
 #[derive(Default)]
 pub struct RouteHealth {
     runs: Mutex<IndexMap<(&'static str, &'static str), FailureRun>>,
@@ -993,8 +976,8 @@ impl RouteHealth {
         }
     }
 
-    /// One answer from `pattern` that is not an internal error: it ends the route's run, and logs the
-    /// recovery if the run had alerted.
+    /// One answer from `pattern` that is not an internal error: it ends the run, and logs the recovery
+    /// if the run had alerted.
     pub fn answered(&self, method: &'static str, pattern: &'static str) {
         let ended = lock(&self.runs).swap_remove(&(method, pattern));
         if let Some((failures, failed_for_ms)) = ended.and_then(|mut run| run.ok(now_ms())) {
@@ -1010,7 +993,7 @@ impl RouteHealth {
         }
     }
 
-    /// How many routes are in a run of internal errors now, so a test can see the bound.
+    /// How many routes are in a run of internal errors now, for a test of the bound.
     pub fn failing_routes(&self) -> usize {
         lock(&self.runs).len()
     }
@@ -1025,16 +1008,16 @@ fn spent_account(app: &App, user_id: &str, now: i64) -> Option<(String, i64)> {
     (wait > 0).then_some((key, wait))
 }
 
-/// SPEC §11 R2478000: the profile behind a socket upgrade whose token verified, the upgrade counted
-/// as one request against its account's R109 budget, as `run_route` counts. A known account whose
-/// budget is spent is refused before the store is read; a socket never creates a profile (`Ok(None)`).
-/// A refusal is R192's `rate_limited`, logged and counted as the router's are (R1717000).
+/// SPEC §11 R2478000: the profile behind a socket upgrade whose token verified, the upgrade counted as
+/// one request against its account's R109 budget, as `run_route` counts. A known account whose budget
+/// is spent is refused before the store is read; a socket never creates a profile (`Ok(None)`). A
+/// refusal is R192's `rate_limited`, logged and counted as the router's are (R1717000).
 pub async fn upgrade_profile(app: &App, user: &AuthUser, path: &str) -> Result<Option<Profile>, ApiError> {
     let now = now_ms();
     if let Some((key, wait)) = spent_account(app, &user.user_id, now) {
         return Err(refuse_rate_limited(app, path, &key, now, wait));
     }
-    // #3208: the user id is the profile id (`pg::profiles_get_by_user_id`), so the lookup is stamped once.
+    // The lookup is stamped once, as in `resolve_caller`.
     let mut tx = app.db.begin(Some(&user.user_id)).await?;
     let profile = tx.profiles_get_by_user_id(&user.user_id).await?;
     tx.commit().await?;
@@ -1068,10 +1051,10 @@ struct RateLimiterState {
 }
 
 /// §9.8: "per-account rate limit at the API", R109: 300 requests per minute per account. One sliding
-/// window per key, the shape of the actor's per-seat `flood_exceeded` (`actor/match_actor.rs`), so
-/// §9.8's two halves are one mechanism. A request over the limit is not recorded, so a caller who
-/// keeps hammering cannot pin their counter open; refusals are counted apart (R1717000). It also
-/// holds the router's R190 signal. One per `App`, so one test's flood cannot leak into the next.
+/// window per key, shaped as the actor's per-seat `flood_exceeded` (`actor/match_actor.rs`), so §9.8's
+/// two halves are one mechanism. A request over the limit is not recorded, so a caller who keeps
+/// hammering cannot pin its counter open; refusals are counted apart (R1717000). It also holds the
+/// router's R190 signal. One per `App`, so one test's flood cannot leak into the next.
 pub struct RateLimiter {
     limit: usize,
     window_ms: i64,
@@ -1093,7 +1076,7 @@ impl RateLimiter {
         }
     }
 
-    /// True while this key is still inside its allowance; false once it is over it.
+    /// True while this key is inside its allowance.
     pub fn allow(&self, key: &str, now: i64) -> bool {
         let window = self.window_ms;
         let mut state = lock(&self.state);
@@ -1115,8 +1098,8 @@ impl RateLimiter {
         true
     }
 
-    /// R192: how long until this key has room again. 0 while it has room; otherwise the time until
-    /// the oldest counted hit leaves the window (`oldest_counted_hit + window_ms - now`).
+    /// R192: how long until this key has room again: 0 while it has room, else until the oldest
+    /// counted hit leaves the window (`oldest_counted_hit + window_ms - now`).
     pub fn retry_after_ms(&self, key: &str, now: i64) -> i64 {
         let window = self.window_ms;
         let state = lock(&self.state);
@@ -1132,15 +1115,15 @@ impl RateLimiter {
         (oldest + window - now).max(0)
     }
 
-    /// How many keys are being tracked, so a test can see idle ones dropped.
+    /// How many keys are tracked, for a test of idle ones dropped.
     pub fn size(&self) -> usize {
         lock(&self.state).hits.len()
     }
 
-    /// R1717000: counts one refused request against `key` and answers the count when it raises
+    /// R1717000: counts one refused request against `key`, answering the count when it raises
     /// `api.rejections.unusual`: once the window holds more than `API_REJECTION_ALERT_THRESHOLD`
-    /// refusals, then not again until a whole `API_REJECTION_ALERT_WINDOW_MS` has passed since its last
-    /// alert. Each key's record is capped and swept once a window, so a flood holds bounded state.
+    /// refusals, then not until a whole `API_REJECTION_ALERT_WINDOW_MS` after its last alert. Each key's
+    /// record is capped and swept once a window, so a flood holds bounded state.
     pub fn note_rejection(&self, key: &str, now: i64) -> Option<usize> {
         let window = API_REJECTION_ALERT_WINDOW_MS;
         let mut state = lock(&self.state);
@@ -1168,13 +1151,13 @@ impl RateLimiter {
         }
     }
 
-    /// How many keys hold refusals, so a test can see quiet ones dropped.
+    /// How many keys hold refusals, for a test of quiet ones dropped.
     pub fn rejected_keys(&self) -> usize {
         lock(&self.state).refusals.len()
     }
 
-    /// R190: records a request's (capped) forwarded-entry count; true when it is fewer than any
-    /// before it, which is when the operator's line is logged.
+    /// R190: records a request's (capped) forwarded-entry count; true when it is fewer than any before,
+    /// which is when the operator's line is logged.
     fn note_forwarded(&self, capped: usize) -> bool {
         let mut fewest = lock(&self.fewest_forwarded);
         match *fewest {
@@ -1198,9 +1181,9 @@ pub fn create_rate_limiter(limit: usize, window_ms: i64) -> RateLimiter {
 /// auth user or token a caller can hold several of, since one shared counter lets one caller spend
 /// everybody's budget (R137); a request naming no account (R109) counts against its IP hash.
 ///
-/// R190's operator signal: a line each time a request carries fewer `X-Forwarded-For` entries than
-/// any before. A caller can add entries but never remove the proxies', so the fewest is the hops they
-/// add, and `TRUSTED_PROXY_HOPS` must not be more (docs/architecture.md §10). No address is logged.
+/// R190's operator signal: a line each time a request carries fewer `X-Forwarded-For` entries than any
+/// before. A caller can add entries but never remove the proxies', so the fewest is the hops they add,
+/// and `TRUSTED_PROXY_HOPS` must not be more (docs/architecture.md §10). No address is logged.
 pub async fn dispatch(app: &Arc<App>, routes: &[Route], request: Request) -> Response {
     let (parts, body) = request.into_parts();
     let path = parts.uri.path().to_string();
@@ -1304,8 +1287,8 @@ async fn run_route(
     )));
 
     // An address whose own budget is spent is refused BEFORE its token is resolved: resolving a bad
-    // token can cost a round trip to the auth provider, and a flood of bad tokens fills exactly this
-    // bucket. Only looked at, not counted: a request naming an account counts against it (R157).
+    // token can cost a round trip to the auth provider, and a flood of bad tokens fills this bucket.
+    // Only looked at, not counted: a request naming an account counts against it (R157).
     if auth != AuthLevel::None {
         let key = address_key(&address);
         let now = now_ms();
@@ -1315,9 +1298,8 @@ async fn run_route(
         }
     }
 
-    // Resolved before the account's rate limit because only auth knows which account a request
-    // belongs to, and the account is R109's key. A refusal is held rather than returned, so a flood
-    // of bad tokens is still counted — against its address, since it named no account.
+    // Resolved before the account's limit because only auth knows a request's account, R109's key. A
+    // refusal is held, not returned, so a flood of bad tokens is still counted, against its address.
     let mut caller: Option<Caller> = None;
     let mut auth_error: Option<ApiError> = None;
     if auth != AuthLevel::None {
@@ -1331,8 +1313,8 @@ async fn run_route(
         }
     }
 
-    // §9.8 (R109): checked before the body is read and before §9.4's gate, so a flood costs the
-    // least work this router can manage.
+    // §9.8 (R109): checked before the body is read and before §9.4's gate, so a flood costs the least
+    // work this router can manage.
     let key = match &caller {
         None => address_key(&address),
         Some(resolved) => account_key(&resolved.profile.id),
@@ -1353,10 +1335,10 @@ async fn run_route(
         assert_active(&resolved.profile)?;
     }
 
-    // SPEC §11 R897000: every signed-in request passing auth and the gate refreshes its caller's
-    // queue presence; a queued client already polls `GET /api/auth/me`. R3210000: and, for an active
-    // account, its friends' presence (B47), at most once a `PRESENCE_TOUCH_EVERY_MS`; never for a
-    // request refused above.
+    // SPEC §11 R897000: every signed-in request passing auth and the gate refreshes its caller's queue
+    // presence (a queued client already polls `GET /api/auth/me`); R3210000: for an active account,
+    // also its friends' presence (B47), at most once a `PRESENCE_TOUCH_EVERY_MS`. Never for a request
+    // refused above.
     if let Some(resolved) = &caller {
         app.queue_presence.touch(&resolved.profile.id, now_ms());
         crate::social::presence::touch_on_request(app, &resolved.profile).await;
@@ -1373,9 +1355,9 @@ async fn run_route(
     handler(app, req).await
 }
 
-/// §9.8's API rate limit refusing one request: "every rejected action is logged with its reason",
-/// and R1717000 counts it, so a key refused past `API_REJECTION_ALERT_THRESHOLD` inside the window
-/// raises `api.rejections.unusual`.
+/// §9.8's API rate limit refusing one request: "every rejected action is logged with its reason", and
+/// R1717000 counts it, so a key refused past `API_REJECTION_ALERT_THRESHOLD` in the window raises
+/// `api.rejections.unusual`.
 fn refuse_rate_limited(app: &App, path: &str, key: &str, now: i64, wait: i64) -> ApiError {
     log_warn("api.rate_limited", json!({ "path": path, "key": key }));
     if let Some(rejected) = app.limiter.note_rejection(key, now) {
@@ -1384,8 +1366,8 @@ fn refuse_rate_limited(app: &App, path: &str, key: &str, now: i64, wait: i64) ->
     rate_limited("too many requests; slow down", wait)
 }
 
-/// R1717000: raises `api.rejections.unusual` (§9.8) for `key`'s `rejected` refused requests in the
-/// last `API_REJECTION_ALERT_WINDOW_MS`, the API's half of `match.rejections.unusual` (R835000,
+/// R1717000: raises `api.rejections.unusual` (§9.8) for `key`'s `rejected` refusals in the last
+/// `API_REJECTION_ALERT_WINDOW_MS`, the API's half of `match.rejections.unusual` (R835000,
 /// `actor/guard.rs`).
 fn alert_unusual_api_rejections(key: &str, rejected: usize) {
     log_alert(
@@ -1397,13 +1379,13 @@ fn alert_unusual_api_rejections(key: &str, rejected: usize) {
 // Timing
 
 /// Epoch milliseconds, the server's one clock: the wall clock anchored once and advanced by tokio's,
-/// so a test's `tokio::time::pause()` and `advance()` move it (SURFACE §11.3). Re-exported so every
-/// API module reads the same clock.
+/// so a test's `tokio::time::pause()` and `advance()` move it (SURFACE §11.3). Every API module reads
+/// it from here.
 pub use crate::app::now_ms;
 
 // Logging (SURFACE §11.3: `tracing` JSON lines with the same event names)
 
-/// One line at `info`: the event's name and its data.
+/// One line at `info`.
 pub fn log_info(event: &str, data: Value) {
     tracing::info!(event = event, data = %data);
 }
@@ -1413,9 +1395,8 @@ pub fn log_warn(event: &str, data: Value) {
     tracing::warn!(event = event, data = %data);
 }
 
-/// §9.8: unusual rejection rates raise an alert. At `error`,
-/// marked `alert`, which `alerts::AlertLayer` hands to people as a GitHub issue and an email
-/// (#3595). `data` reaches only the email: the issue is public.
+/// §9.8: unusual rejection rates raise an alert. At `error`, marked `alert`, which `alerts::AlertLayer`
+/// hands to people as a GitHub issue and an email; `data` reaches only the email, the issue is public.
 pub fn log_alert(event: &str, data: Value) {
     tracing::error!(event = event, alert = true, data = %data);
 }

@@ -1,4 +1,4 @@
-//! Test `App` builder (SURFACE §11.2): fake store, fixture auth provider, and R144 end-to-end fixtures.
+//! Test `App` builder (SURFACE §11.2): fake store, fixture auth provider and R144's end-to-end fixtures.
 
 use std::sync::{Arc, Mutex};
 
@@ -11,21 +11,16 @@ use jackioh_server::env::Env;
 
 // The fixtures (`e2e/support/config.ts`, SURFACE §11.3)
 
-/// The catalog version the test app runs: the compiled-in one, which `env.rs` requires
-/// `CATALOG_VERSION` to equal (TS's was the synthetic `"test-1"`).
 pub const TEST_CATALOG_VERSION: &str = jackioh_cards::CATALOG_VERSION;
 
-/// Unit conversion, not configuration (`app.rs`'s `API_RATE_WINDOW_MS`): R109's allowance is per
-/// minute.
+/// Unit conversion, not configuration (`app.rs`'s `API_RATE_WINDOW_MS`): R109's allowance is per minute.
 pub const API_RATE_WINDOW_MS: i64 = 60_000;
 
 /// R190: the tests' proxy depth (`json_request` writes one entry).
 const TEST_TRUSTED_PROXY_HOPS: &str = "1";
 
-// The environment and the app
-
-/// The environment the test app runs on: end-to-end mode's placeholders (`app::load_server_env`),
-/// `NODE_ENV=test`, one trusted proxy hop, then `overrides` on top.
+/// End-to-end mode's placeholders (`app::load_server_env`), `NODE_ENV=test`, one trusted proxy hop,
+/// then `overrides`.
 pub fn test_env(overrides: &[(&str, &str)]) -> Env {
     let mut source: IndexMap<String, String> = IndexMap::new();
     source.insert("E2E".to_string(), "1".to_string());
@@ -40,25 +35,20 @@ pub fn test_env(overrides: &[(&str, &str)]) -> Env {
     app::load_server_env(&source).unwrap_or_else(|error| panic!("the test environment: {error:#}"))
 }
 
-/// What `test_app_with` builds differently from `test_app`.
 pub struct TestAppOptions {
     /// End-to-end mode (`env.e2e`, R143 seeds, R144 fixtures; SURFACE §11.2). True by default.
     pub e2e: bool,
-    /// Environment variables over `test_env`'s.
     pub env: Vec<(String, String)>,
-    /// A catalog instead of the real one.
     pub catalog: Option<Catalog>,
-    /// Leave store empty with no fixture accounts or codes (R144).
+    /// Leave the store empty: no fixture accounts or codes (R144).
     pub skip_fixtures: bool,
-    /// What the auth provider's `delete_user` does; `E2eDeletion::Deletes` when absent.
     pub deletion: Option<E2eDeletion>,
-    /// A previous app's store, for a restart over it (19.6's series recovery). Used as it stands:
-    /// R144's reseed would wipe it, so no fixtures are written.
+    /// A previous app's store, for a restart over it (19.6's series recovery); R144's reseed would
+    /// wipe it, so no fixtures are written.
     pub db: Option<jackioh_server::db::store::Db>,
-    /// #3727: the daily games' player mail goes to this Resend-shaped endpoint (a test's fake
-    /// mailer) under a test key; no mail is sent when absent.
+    /// #3727: the daily games' player mail goes to this Resend-shaped endpoint under a test key.
     pub mail_api: Option<String>,
-    /// #3727: a VAPID pair (base64url private, public) the daily games push with; no push when absent.
+    /// #3727: a VAPID pair (base64url private, public) for the daily games' push.
     pub push_keys: Option<(String, String)>,
 }
 
@@ -77,12 +67,10 @@ impl Default for TestAppOptions {
     }
 }
 
-/// SURFACE §11.2: the fake store, the fixture auth provider, the E2E fixtures (R144's reseed).
 pub async fn test_app() -> Arc<App> {
     test_app_with(TestAppOptions::default()).await
 }
 
-/// TS `createTestDeps(overrides)`: the test app with the overrides `TestAppOptions` names.
 pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
     let overrides: Vec<(&str, &str)> = options
         .env
@@ -90,8 +78,7 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
         .map(|(key, value)| (key.as_str(), value.as_str()))
         .collect();
     let mut env = test_env(&overrides);
-    // Outside end-to-end mode `load_env` would demand Supabase and Postgres; the test app keeps the
-    // fake store and the fixture auth either way, so the flag is the one thing that changes.
+    // Outside end-to-end mode `load_env` would demand Supabase and Postgres.
     env.e2e = options.e2e;
     let mut catalog = match options.catalog {
         Some(catalog) => catalog,
@@ -110,8 +97,8 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
     auth.set_deletion(options.deletion.unwrap_or(E2eDeletion::Deletes));
 
     let restarted = options.db.is_some();
-    // TS `createMemoryStore({ now: () => timers.now(), … })`: the store stamps rows (and counts §9.4's
-    // attempt windows) on the test's clock, which a paused tokio moves, not on the wall clock.
+    // The store stamps rows (and counts §9.4's attempt windows) on the test's clock, which a paused
+    // tokio moves, not the wall clock.
     let db = options.db.unwrap_or_else(|| {
         use jackioh_server::db::fake::{FakeData, default_redemption_settings};
         let data = FakeData::new(Arc::new(app::now_ms), default_redemption_settings(), None);
@@ -175,7 +162,7 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
     app
 }
 
-/// #1035, R767000: sets calling thread's registered cards on blocking pool thread.
+/// #1035, R767000: sets the calling thread's registered cards on the blocking pool thread.
 fn test_engine_thread() -> Box<dyn FnOnce() + Send> {
     let overrides = jackioh_engine::testkit::thread_overrides();
     Box::new(move || {

@@ -21,7 +21,6 @@ use jackioh_server::cli::import_dev_records::{
 use jackioh_server::db::store::Db;
 use jackioh_server::economy::practice::{ClaimBucket, ClaimRefusal};
 
-/// `{ ...base, ...partial }` on two JSON objects.
 fn spread(mut base: Value, partial: Value) -> Value {
     if let (Value::Object(into), Value::Object(from)) = (&mut base, partial) {
         for (key, value) in from {
@@ -85,7 +84,6 @@ fn args(list: &[&str]) -> Vec<String> {
     list.iter().map(|arg| (*arg).to_owned()).collect()
 }
 
-/// The ids `game_records` table holds, in table order.
 async fn stored_ids(db: &Db) -> Vec<String> {
     let Db::Fake(data) = db else {
         panic!("these tests run on the fake store")
@@ -179,8 +177,8 @@ mod stats_cards_options {
         );
         assert!(refusal(&["--swing", "--json"]).contains("--swing prints a table"));
         assert!(refusal(&["--swing", "--window"]).contains("--swing prints a table"));
-        // A live record whose p1 played core-001 on a turn its chance moved: the text names the card and
-        // the typical card's Decisiveness.
+        // A live record whose p1 played core-001 on a turn its chance moved: the text names the card
+        // and the typical card's Decisiveness.
         let mut record = game_record_json("swing-1", json!({}));
         record["game"]["seats"]["p1"]["swingTurns"] = json!([
             { "turn": 1, "eval": 0 },
@@ -226,7 +224,6 @@ mod stats_cards_report {
         parse_card_stats_args(&args(argv)).expect("the options parse")
     }
 
-    /// The `inDeck` tally of `core-001`'s row, as JSON.
     fn first_in_deck(report: &jackioh_engine::wire::CardStatsReport) -> Value {
         let row = report
             .cards
@@ -290,7 +287,7 @@ mod stats_cards_report {
         let report = card_stats_window(&db, &at, "v0.2.3").await.expect("a report");
         assert_eq!(report.at, "v0.2.3");
         assert_eq!(report.patch.versions, ["v0.2.3"]);
-        // The live game is short of the gate and v0.2.5 opens its window, so the development games pad it.
+        // The live game is short of the gate and v0.2.5 opens its window, so development games pad it.
         assert_eq!(report.patch.live_games, 1);
         assert_eq!(report.cards.len(), 1);
         assert_eq!(report.cards[0].stats.card, "core-001");
@@ -342,12 +339,11 @@ mod stats_cards_report {
                 .map(|row| row.games)
                 .expect("a row")
         };
-        // v0.1.1 and v0.2.3 are one play version, a major apart: its two live games are short of the gate,
-        // so the two development games count beside them.
+        // v0.1.1 and v0.2.3 are one play version, a major apart: their live games are short of the
+        // gate, so the development games count beside them.
         assert_eq!(spanning("v0.1.1"), spanning("v0.2.3"));
         assert_eq!(games(&table, "v0.2.3"), 4);
         assert_eq!(games(&table, jackioh_cards::catalog_version()), 0);
-        // `--mode` names what it counts: the development games are All Random's.
         let bo1 = card_stats_versions(&db, &options(&["--versions", "--card=core-001", "--mode=bo1"]))
             .await
             .expect("a table");
@@ -362,15 +358,14 @@ mod stats_cards_report {
         }
     }
 
-    /// The cards a report has rows for, by id.
     fn cards_of(report: &jackioh_engine::wire::CardStatsReport) -> Vec<&str> {
         report.cards.iter().map(|stats| stats.card.as_str()).collect()
     }
 
     #[tokio::test]
     async fn r807000_reads_a_live_game_merged_and_splits_its_sides_when_asked() {
-        // A live game as `api::game_records` files one against a ladder bot (tests/api/bots.rs):
-        // p1 a person holding core-001, p2 the bot holding core-002.
+        // A live game as `api::game_records` files one against a ladder bot (tests/api/bots.rs): p1 a
+        // person holding core-001, p2 the bot holding core-002.
         let db = Db::fake();
         let record = game_record("live-bot", json!({ "pilots": { "p1": "human", "p2": "ai" } }));
         let mut tx = db.begin(None).await.expect("a transaction");
@@ -392,14 +387,12 @@ mod stats_cards_report {
             .expect("a report");
         assert_eq!((bots.games, bots.decks), (1, 1));
         assert_eq!(cards_of(&bots), ["core-002"]);
-        // A development query reads no live game, whoever piloted it.
         let dev = card_stats_report(&db, &options(&["--source=dev"]))
             .await
             .expect("a report");
         assert_eq!(dev.games, 0);
     }
 
-    /// JS `line.split(/\s{2,}/)`: the line cut at every run of two or more whitespace characters.
     fn split_wide(line: &str) -> Vec<String> {
         let mut parts = Vec::new();
         let mut current = String::new();
@@ -482,8 +475,7 @@ mod stats_cards_report {
         );
     }
 
-    /// R2089000: `stats-cards` prints the Created cards' table after the deck's and `--card` filters
-    /// both alike.
+    /// R2089000: `stats-cards` prints the Created cards' table after the deck's; `--card` filters both.
     #[tokio::test]
     async fn r2089000_stats_cards_prints_and_filters_the_created_table() {
         let db = Db::fake();
@@ -517,7 +509,6 @@ mod stats_cards_report {
             .split('\n')
             .find(|line| line.starts_with("core-t-rush Rush Token"))
             .expect("the Rush Token's row");
-        // Used, not used, used Radiant, used normal, and the Created delta.
         assert_eq!(
             split_wide(row)[1..].to_vec(),
             vec!["100.0% (1)", "0.0% (1)", "— (0)", "100.0% (1)", "+100.0"]
@@ -549,13 +540,13 @@ mod stats_cards_report {
         );
     }
 
-    /// R4672003: `stats-cards --card` prints the card's variants table and its outputs table after its other
-    /// tables, and `--json` writes both.
+    /// R4672003: `stats-cards --card` prints the card's variants and outputs tables after its others;
+    /// `--json` writes both.
     #[tokio::test]
     async fn r4672003_stats_cards_card_prints_the_variants_and_outputs_tables_and_json_writes_them() {
         let db = Db::fake();
-        // p1 wins having played its core-001 Radiant with one choice, used a Rush Token it made, and
-        // picked core-003 of the two cards it offered.
+        // p1 wins having played core-001 Radiant with one choice, used a Rush Token it made, and picked
+        // core-003 of the two cards offered.
         let mut game = game_record_json("x", json!({}))["game"].clone();
         let made_by = json!({ "card": "core-001", "radiant": true });
         game["seats"]["p1"]["playedRadiant"] = json!([true]);
@@ -620,7 +611,6 @@ mod stats_cards_report {
             ]
         );
 
-        // A card nothing chose or made says so.
         let other = options(&["--card=core-002"]);
         let nobody = |_: &str| -> Option<String> { None };
         let text = render_card_stats(
@@ -648,7 +638,6 @@ mod stats_cards_report {
                 },
             }])
         );
-        // No row the public report reads carries them.
         assert!(parsed["cards"][0].get("choices").is_none());
     }
 }
@@ -690,7 +679,7 @@ mod stats_import {
         assert!(stored_ids(&db).await.is_empty());
         let half = format!("{}\n{{\"id\":\"half\"}}", lines(&[dev("dev:run:1", json!({}))]));
         assert!(refusal(&db, &half).await.starts_with("line 2: "));
-        // A development record may not take the place of a live game, whose id is its match id.
+        // A development record may not take a live game's place, whose id is its match id.
         let misnamed = lines(&[
             dev("dev:run:1", json!({})),
             dev("5f0c3c1e-0000-4000-8000-000000000001", json!({})),
@@ -711,14 +700,12 @@ mod stats_import {
         assert!(refused.contains("dev-force-core-090"), "{refused}");
         assert!(refused.contains("R1284000"), "{refused}");
         assert!(stored_ids(&db).await.is_empty());
-        // A mistyped patch cannot hide a forced series: the id alone decides.
         let spoofed = lines(&[dev("dev:v0.2.3:dev-force-core-090:2", json!({"patch": "v9.9.9"}))]);
         let refused = refusal(&db, &spoofed).await;
         assert!(refused.contains("dev-force-core-090"), "{refused}");
         assert!(stored_ids(&db).await.is_empty());
     }
 
-    /// The fake's totals and the batches `--totals-only` claimed.
     async fn totals_and_batches(db: &Db) -> (StatsTotals, IndexMap<String, usize>) {
         let Db::Fake(data) = db else {
             panic!("these tests run on the fake store")
@@ -730,7 +717,6 @@ mod stats_import {
         )
     }
 
-    /// The totals the records make, folded in memory.
     fn folded(records: &[GameRecord]) -> StatsTotals {
         let mut totals = StatsTotals::default();
         for record in records {
@@ -766,7 +752,6 @@ mod stats_import {
         );
         assert_eq!(first.batch, batch_of(&text));
         assert_eq!(first.batch.len(), 64);
-        // No row per record: the file is the run's copy of every game.
         assert!(stored_ids(&db).await.is_empty());
         let (totals, batches) = totals_and_batches(&db).await;
         assert_eq!(totals, folded(&run));
@@ -775,7 +760,6 @@ mod stats_import {
             [(first.batch.clone(), 2)].into_iter().collect::<IndexMap<_, _>>()
         );
 
-        // The same file again is the same batch: it folds nothing.
         let again = import_dev_records_totals_only(&db, &text)
             .await
             .expect("the file is read again");
@@ -785,7 +769,6 @@ mod stats_import {
         );
         assert_eq!(totals_and_batches(&db).await.0, folded(&run));
 
-        // Every figure reads what the records imported a record at a time give.
         let rows = Db::fake();
         import_dev_records(&rows, &text).await.expect("the file imports");
         for argv in [
@@ -844,8 +827,8 @@ mod stats_import {
 
     #[tokio::test]
     async fn r5335000_a_named_batch_folds_once_whatever_its_file_holds() {
-        // gather-production.yml files each gather run into production as one file named for the run. A
-        // part run again after that changes the run's file, and the name keeps it from folding twice.
+        // gather-production.yml files each gather run into production as one file named for the run; a
+        // part run again changes the run's file, and the name keeps it from folding twice.
         let db = Db::fake();
         let one = dev("dev:v0.2.3:gather:1", json!({}));
         let two = dev("dev:v0.2.3:gather:2", json!({}));
@@ -945,7 +928,6 @@ mod stats_export {
             .to_string()
     }
 
-    /// Two live games, one of another patch and mode, and two development games, one with a human seat.
     async fn seeded() -> Db {
         let db = Db::fake();
         let records = [
@@ -1006,9 +988,8 @@ mod stats_export {
             refusal(&["--out=a.jsonl", "--source=practice"])
                 .contains("--source must be one of live, dev, all")
         );
-        // The refusal carries stats-export's own usage, not stats-cards's.
         assert!(refusal(&["--out=a.jsonl", "--mode=bo5"]).contains("Usage: jackioh-server stats-export"));
-        // The pilot is a seat's, and the card a report's: neither narrows which records are written.
+        // The pilot is a seat's and the card a report's: neither narrows which records are written.
         assert!(refusal(&["--out=a.jsonl", "--pilot=ai"]).contains("Unrecognized option --pilot"));
         assert!(refusal(&["--out=a.jsonl", "--card=core-001"]).contains("Unrecognized option --card"));
         assert!(refusal(&["--out=a.jsonl", "--json"]).contains("Unrecognized argument"));
@@ -1039,8 +1020,7 @@ mod stats_export {
             vec!["dev:v0.2.3:dev:1", "dev:v0.2.3:dev:2"]
         );
         assert!(ids_read(&db, &["--mode=bo3"]).await.is_empty());
-        // The records themselves are the store's, whole: a report over the file counts what the
-        // database's report counts.
+        // The records are the store's, whole: a report over the file counts what the database's does.
         for argv in [
             vec![],
             vec!["--source=all"],
@@ -1070,7 +1050,6 @@ mod stats_export {
         let text = std::fs::read_to_string(&out).expect("the file exists");
         assert_eq!(text.matches('\n').count(), 2);
         assert!(text.ends_with('\n'));
-        // Every seat of every game is in the file, whoever piloted it: the pilot is a column.
         let read = parse_game_record_lines(&text).expect("the file reads back");
         assert_eq!(
             read,
@@ -1081,7 +1060,6 @@ mod stats_export {
         assert!(read.iter().all(|record| record.source == GameSource::Dev));
         assert_eq!(read[1].pilots.p1.as_str(), "human");
 
-        // stats-import takes the file back unchanged: the same ids, nothing refused.
         let fresh = Db::fake();
         let imported = import_dev_records(&fresh, &text).await.expect("the file imports");
         assert_eq!((imported.read, imported.written, imported.skipped), (2, 2, 0));
@@ -1091,7 +1069,6 @@ mod stats_export {
         );
         assert_eq!(render_records(&read).expect("records render"), text);
 
-        // A second export replaces the file, and a live export refuses nothing but writes live games.
         export_records(&db, &options(&[&named]))
             .await
             .expect("the live games are exported");
@@ -1127,7 +1104,7 @@ mod stats_export {
     }
 
     /// #2884: `--claims` writes every day's practice claim counts, one `{ day, outcome, count }` per
-    /// line and nothing of an account, and takes none of the records' filters.
+    /// line and nothing of an account, taking none of the records' filters.
     #[tokio::test]
     async fn claims_writes_the_daily_claim_counts_and_nothing_of_an_account() {
         assert!(options(&["--claims", "--out=claims.jsonl"]).claims);

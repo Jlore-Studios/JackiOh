@@ -1,8 +1,8 @@
-//! News (SPEC §14.13, #2875): `GET /api/news` lists the live entries newest first, each marked
-//! claimed or not, and `POST /api/news/:newsId/claim` pays one entry's reward once, as `news` ledger
-//! rows (R2875000–R2875003); `POST /api/news/claim-all` claims every unclaimed one in one spend
-//! (R3191000). Each test posts its own entries, timed from the server's clock, so none depends on
-//! the date `news.json` was written.
+//! News (SPEC §14.13): `GET /api/news` lists the live entries newest first, each marked claimed or not,
+//! and `POST /api/news/:newsId/claim` pays one entry's reward once, as `news` ledger rows
+//! (R2875000–R2875003); `POST /api/news/claim-all` claims every unclaimed one in one spend (R3191000).
+//! Each test posts its own entries, timed from the server's clock, so none depends on the date
+//! `news.json` was written.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -27,7 +27,6 @@ use crate::support::store::{fake, uuid};
 const PROFILE: &str = "p1";
 const USER: &str = "u1";
 
-/// An alert posted at `posted_at`, paying `reward`.
 fn entry(id: &str, posted_at: i64, reward: NewsReward) -> NewsEntry {
     NewsEntry {
         id: id.to_string(),
@@ -40,8 +39,8 @@ fn entry(id: &str, posted_at: i64, reward: NewsReward) -> NewsEntry {
     }
 }
 
-/// The entries most tests post, oldest first as `news.json` is: one expired a day ago, two live
-/// (`first`, then `second`), and one posted tomorrow.
+/// The entries most tests post, oldest first as `news.json` is: one expired a day ago, two live (`first`,
+/// then `second`), and one posted tomorrow.
 fn entries(now: i64) -> Vec<NewsEntry> {
     vec![
         entry("old", now - (NEWS_TTL_DAYS + 1) * MS_PER_DAY, NewsReward::Jlore),
@@ -51,7 +50,6 @@ fn entries(now: i64) -> Vec<NewsEntry> {
     ]
 }
 
-/// An empty app posting `news`, its economy `live`, with the active `p1` and its Bearer token.
 async fn setup_with(news: Vec<NewsEntry>, live: bool) -> (Arc<App>, String) {
     let mut app = empty_test_app().await;
     {
@@ -86,12 +84,10 @@ async fn read(app: &Arc<App>, token: &str, path: &str) -> Value {
     body
 }
 
-/// Every economy row the fake holds, the news claims among them.
 async fn economy(app: &App) -> EconomyTables {
     fake(app).lock().await.tables.economy.clone()
 }
 
-/// The board's entries as `(id, claimed)`, in the order it lists them.
 fn rows(board: &Value) -> Vec<(String, bool)> {
     board["news"]
         .as_array()
@@ -116,7 +112,6 @@ fn owned(rows: &[(&str, bool)]) -> Vec<(String, bool)> {
 async fn r2875001_get_lists_the_live_entries_newest_first_each_marked_claimed() {
     let (app, token) = setup().await;
     let board = read(&app, &token, "/api/news").await;
-    // `old` expired a day ago and `future` is not posted yet: neither is listed.
     assert_eq!(rows(&board), owned(&[("second", false), ("first", false)]));
     assert_eq!(
         board["news"][1],
@@ -145,8 +140,8 @@ async fn r2875001_an_entry_past_news_ttl_days_leaves_the_list_and_pays_nothing()
     let (status, answer) = claim(&app, &token, "first").await;
     assert_eq!(status, 200, "{answer}");
 
-    // `first` was posted two days ago: past its days, claimed or not, it is gone, and `second`,
-    // posted a day ago, with it once its own day passes.
+    // `first` was posted two days ago: past its days, claimed or not, it is gone, and `second` with it once
+    // its own day passes.
     tokio::time::advance(Duration::from_millis(
         u64::try_from((NEWS_TTL_DAYS - 2) * MS_PER_DAY).expect("a wait"),
     ))
@@ -218,7 +213,6 @@ async fn r2875000_the_same_key_replays_and_another_entry_with_it_is_422() {
     let (status, _, first) = send("first").await;
     assert_eq!(status, 200, "{first}");
     let after = economy(&app).await;
-    // Without its key the retry would be 409 "already claimed": with it, it answers as it did.
     let (status, _, again) = send("first").await;
     assert_eq!(status, 200, "{again}");
     assert_eq!(again, first);
@@ -287,12 +281,11 @@ async fn r2875003_each_reward_kind_lands_where_its_section_keeps_it() {
         assert_eq!(status, 200, "{id}: {body}");
     }
 
-    // §14.1: Jlore in the wallet.
+    // §14.1: Jlore in the wallet; §14.3: unopened card packs; §14.5, §14.6: the tokens.
     assert_eq!(
         read(&app, &token, "/api/wallet").await["jlore"],
         json!(wallet + NEWS_REWARD_JLORE)
     );
-    // §14.3: unopened card packs, the global one and a set's.
     let unopened = read(&app, &token, "/api/packs").await["unopened"].clone();
     for pack in ["global", "Stinkyscape"] {
         assert!(
@@ -303,7 +296,6 @@ async fn r2875003_each_reward_kind_lands_where_its_section_keeps_it() {
             "{pack} in {unopened}"
         );
     }
-    // §14.5, §14.6: the tokens, an unopened cosmetic pack among them.
     let tokens = read(&app, &token, "/api/tokens").await["tokens"].clone();
     assert_eq!(tokens["card"], json!(NEWS_REWARD_CARD_TOKENS), "{tokens}");
     assert_eq!(
@@ -369,7 +361,6 @@ async fn r2875002_a_pending_account_is_refused() {
     assert_eq!(economy(&app).await, before);
 }
 
-/// R3191000: Claim all's route.
 const CLAIM_ALL: &str = "/api/news/claim-all";
 
 async fn claim_all(app: &Arc<App>, token: &str) -> (u16, Value) {
@@ -377,7 +368,6 @@ async fn claim_all(app: &Arc<App>, token: &str) -> (u16, Value) {
     (status, body)
 }
 
-/// The economy store's calls `run` makes, in order: one per statement or so in Postgres.
 async fn economy_calls<F: std::future::Future<Output = (u16, Value)>>(
     app: &App,
     run: impl FnOnce() -> F,
@@ -396,7 +386,6 @@ async fn economy_calls<F: std::future::Future<Output = (u16, Value)>>(
     (status, body, calls)
 }
 
-/// `count` live entries posted a day ago, of every reward kind in turn.
 fn many(count: usize) -> Vec<NewsEntry> {
     let at = now_ms() - MS_PER_DAY;
     let kinds = [
@@ -427,7 +416,6 @@ async fn r3191000_claim_all_claims_every_live_unclaimed_entry_once_each_with_its
     let wallet = read(&app, &token, "/api/wallet").await["jlore"]
         .as_i64()
         .expect("jlore");
-    // One claimed already, through its own route: Claim all leaves it as it is.
     let (status, body) = claim(&app, &token, "first").await;
     assert_eq!(status, 200, "{body}");
 
@@ -439,7 +427,6 @@ async fn r3191000_claim_all_claims_every_live_unclaimed_entry_once_each_with_its
         owned(&[("third", true), ("second", true), ("first", true)])
     );
     assert_eq!(rows(&read(&app, &token, "/api/news").await), rows(&answer));
-    // `first`'s Jlore was paid by its own claim and not again.
     assert_eq!(
         read(&app, &token, "/api/wallet").await["jlore"],
         json!(wallet + NEWS_REWARD_JLORE)
@@ -470,7 +457,6 @@ async fn r3191000_claim_all_claims_every_live_unclaimed_entry_once_each_with_its
     ids.sort_unstable();
     assert_eq!(ids, ["first", "second", "third"]);
 
-    // Nothing is left to claim: a second press answers the board and writes nothing.
     let (status, again) = claim_all(&app, &token).await;
     assert_eq!(status, 200, "{again}");
     assert_eq!(rows(&again), rows(&answer));
@@ -486,7 +472,6 @@ async fn r3191000_claim_all_costs_the_same_store_calls_for_two_entries_as_for_tw
         assert_eq!(status, 200, "{answer}");
         assert!(rows(&answer).iter().all(|(_, claimed)| *claimed), "{answer}");
         assert_eq!(economy(&app).await.news_claims.len(), count);
-        // One write of each kind for the lot, and no claim or grant of one entry.
         for batch in [
             "economy.newsClaims.putAll",
             "economy.wallets.grantAll",

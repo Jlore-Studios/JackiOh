@@ -1,7 +1,7 @@
-//! Writing an economy outcome (SPEC §14.11, #3104): the store's half of every decision `jackioh_shared::economy`
-//! makes. A decision answers the changes to make as [`LedgerGrant`]s, in order; this module writes each as the
-//! holding's new value beside its ledger row, in the caller's transaction, and decides nothing. It also reads
-//! the account's counter rows into the plain [`AccountCounters`] a decision takes.
+//! Writing an economy outcome (SPEC §14.11): the store's half of every `jackioh_shared::economy`
+//! decision. Each of its [`LedgerGrant`]s, in order, is written as the holding's new value beside its
+//! ledger row, in the caller's transaction, deciding nothing. It also reads the counter rows into a
+//! decision's [`AccountCounters`].
 
 use indexmap::IndexMap;
 use jackioh_shared::economy::ledger::{AccountCounters, Cause, Counter, LedgerGrant, QuestChange};
@@ -52,7 +52,7 @@ fn reason_of(cause: Cause) -> EconomyReason {
     }
 }
 
-/// The Jlore ledger reason a grant's cause writes: only a game, a quest, a track level and a dev tool pay Jlore.
+/// The Jlore reason of a grant's cause: only a game, a quest, a track level and a dev tool pay Jlore.
 fn jlore_reason_of(cause: Cause) -> Option<JloreReason> {
     match cause {
         Cause::Game => Some(JloreReason::Game),
@@ -63,8 +63,7 @@ fn jlore_reason_of(cause: Cause) -> Option<JloreReason> {
     }
 }
 
-/// What every row of one outcome shares: the account, the `ref` its economy rows carry (the opening's log),
-/// whether a dev tool wrote it (§14.10) and the stamp.
+/// What every row of one outcome shares (`dev`: a dev tool wrote it, §14.10).
 pub struct Writing<'a> {
     pub profile_id: &'a str,
     pub reference: &'a Option<String>,
@@ -72,14 +71,13 @@ pub struct Writing<'a> {
     pub at: i64,
 }
 
-/// The error for a grant the store's holding could not take, when its caller has no words of its own: a
-/// fault of the server, not of the player.
+/// A grant the holding could not take, for a caller with no words of its own: the server's fault, not
+/// the player's.
 pub fn internal_refusal(grant: &LedgerGrant) -> ApiError {
     ApiError::internal(refusal_text(grant))
 }
 
-/// The error for a grant the store refused, as a store error: where a payout runs in a store transaction and
-/// answers a [`StoreError`].
+/// [`internal_refusal`] as a [`StoreError`], for a payout in a store transaction.
 pub fn store_refusal(grant: &LedgerGrant) -> StoreError {
     StoreError::Other(format!("economy: {}", refusal_text(grant)))
 }
@@ -106,14 +104,13 @@ fn refusal_text(grant: &LedgerGrant) -> String {
     }
 }
 
-/// Writes `grants` in order in the caller's transaction: an inventory grant to the inventory, cards to the
-/// collection (absolute quantities, then their ledger's deltas), a cosmetic to the cosmetics, a counter to its
-/// counter, Jlore to the wallet, XP and levels to a set track or the Fleet track and a Fleet level's reward to the
-/// cosmetics (R3335001), a quest's change to the quests and the date of the next one to its schedule. A grant carries its own `ref` or takes the outcome's, and its own date or the
-/// outcome's. A holding that cannot take a grant is `refused`'s error, writing nothing more; a wallet or a track
-/// that takes none, a quest that arrives held already and a Fleet reward the account owns already (a dev account's
-/// fill, R3335002) are no refusals. Answers the count the first inventory grant's item holds after
-/// every grant was written, which an opening reads as the packs still held.
+/// Writes `grants` in order in the caller's transaction, each to its holding (cards as absolute
+/// quantities, then their ledger's deltas; a Fleet level's reward to the cosmetics, R3335001). A grant
+/// carries its own `ref` and date or takes the outcome's. A holding that cannot take a grant is
+/// `refused`'s error, writing nothing more; a wallet or a track that takes none, a quest that arrives
+/// held already and a Fleet reward owned already (a dev account's fill, R3335002) are no refusals.
+/// Answers the count the first inventory grant's item holds after every grant, which an opening reads
+/// as the packs still held.
 pub async fn write_grants<E: From<StoreError>>(
     tx: &mut Tx<'_>,
     writing: &Writing<'_>,
@@ -317,13 +314,13 @@ pub async fn write_grants<E: From<StoreError>>(
     Ok(held)
 }
 
-/// R3212000: [`write_grants`] for several outcomes of one account at once (an Open all's openings, in
-/// order), in a fixed number of statements whatever their number: every inventory grant in one, the
-/// cards' quantities (each card's last) and their ledger rows in two, the cosmetics in one and the
-/// counters in one. Every row is the one `write_grants` writes for its outcome, in the same order in
-/// its ledger. Only a card pack's kinds are batched: any other grant is `refused`'s error, writing
-/// nothing. A holding that cannot take its grants writes none of them, and is `refused`'s error for its
-/// first grant that takes something away (else its first), as one at a time would refuse it first.
+/// R3212000: [`write_grants`] for several outcomes of one account (an Open all's openings, in order), in
+/// a fixed number of statements: the inventory in one, the cards' quantities (each card's last) and
+/// their ledger rows in two, the cosmetics in one, the counters in one, every row as `write_grants`
+/// writes it, in the same ledger order. Only a card pack's kinds are batched: any other grant is
+/// `refused`'s error, writing nothing. A holding that cannot take its grants writes none of them and is
+/// `refused`'s error for its first grant that takes something away (else its first), as one at a time
+/// would refuse it first.
 pub async fn write_grants_all<E: From<StoreError>>(
     tx: &mut Tx<'_>,
     outcomes: &[(Writing<'_>, &[LedgerGrant])],
@@ -418,8 +415,8 @@ pub async fn write_grants_all<E: From<StoreError>>(
             }
         }
     }
-    // The error a refused holding answers: its first grant's that takes something away, else its
-    // first grant's (a holding never refuses an empty batch).
+    // A refused holding's error: its first grant that takes something away, else its first (a holding
+    // never refuses an empty batch).
     let refusal = |grants: &[&LedgerGrant]| -> E {
         grants
             .iter()
@@ -453,8 +450,8 @@ pub async fn write_grants_all<E: From<StoreError>>(
     Ok(())
 }
 
-/// Adds `delta` to one of the account's counters for a spend the server decides (a Chase Shard bar bought
-/// empty, R1306002); a zero delta writes nothing, since a ledger row records a change.
+/// Adds `delta` to one of the account's counters for a spend the server decides (a Chase Shard bar
+/// bought empty, R1306002); a zero delta writes nothing, as a ledger row records a change.
 pub async fn grant_counter(
     tx: &mut Tx<'_>,
     profile_id: &str,

@@ -1,16 +1,15 @@
 //! The picks an account makes for one card of its own (SPEC §14.2, SPEC §11 R1834000, R1834001): a foil, a
-//! finish, a border and which of its full arts prints, if any (R1655000, R2655000), held on the account so
-//! the server, which shows them to an opponent (R1834002), has them. Only the caller's own, keyed on the
-//! verified token's profile and never on a field of the request.
+//! finish, a border and which of its full arts prints (R1655000, R2655000), held on the account so the
+//! server, which shows them to an opponent (R1834002), has them. Only the caller's own, keyed on the
+//! verified token's profile, never on a request field.
 //!
-//! `GET /api/card-picks` answers `{ cards }` by card id, each id as it was written. `PUT` changes one
-//! card's picks (`{ cardId, foil?, finish?, border?, fullArt?, augments? }`): a key left out keeps its pick,
-//! `null` clears it. R1834001: an id must be one the account owns on that card. R3015005: a card wears one level
-//! of one variant, named in `fullArt`: `false` for the normal face, `true` for Full art's first level on a
-//! full-art card (R2655000), or a level's `version-…` id, each offered on the card and owned there (R2725001),
-//! else 400 and nothing is written. A retired full art's id (`full-art-…`, `animated-…`) is a 400, and so is a
-//! non-empty `augments`: the augments are retired, and `null` or `[]` only clears what a pick held from before.
-//! Every write of `fullArt` clears the augments held, so a card's pick never names a level and an augment both.
+//! `GET /api/card-picks` answers `{ cards }` by card id. `PUT` changes one card's picks (`{ cardId, foil?,
+//! finish?, border?, fullArt?, augments? }`): a key left out keeps its pick, `null` clears it. R1834001: an
+//! id must be one the account owns on that card. R3015005: a card wears one level of one variant, named in
+//! `fullArt` (`false`, `true`, or a `version-…` id: [`check_full_art`]), else 400 and nothing is written.
+//! A retired full art's id (`full-art-…`, `animated-…`) is a 400, and so is a non-empty `augments`: they
+//! are retired, and `null` or `[]` only clears what a pick held before. Every write of `fullArt` clears
+//! the augments held, so a pick never names a level and an augment both.
 //!
 //! `POST /api/card-picks/upload` is a device's one-time upload of the picks it held before they moved to
 //! the account. A card the account already holds a row for is never touched, so a newer device's pick
@@ -31,14 +30,13 @@ use crate::cosmetics::{
 use crate::economy::store::{CardPicks, FullArtPick, OwnedCosmetics};
 use crate::loadout::{AUGMENTS_KEY, CARD_SLOT_KINDS, FULL_ART_SETTING, setting_key};
 
-/// A card a deck may hold: in the catalog, and no token.
 pub(crate) fn is_playable(app: &App, card_id: &str) -> bool {
     app.catalog.card_ids.iter().any(|id| id == card_id) && !app.catalog.is_token(card_id)
 }
 
-/// R3015005: what a write of `card_id`'s pick of a level comes to against the account's ledger: `false` always
-/// passes, `true` when the card is a full-art card (R2655000) offered and owning Full art's first level, and an
-/// id when it is a level the card is offered and owns there (R2725001). A retired full art's id is no level.
+/// R3015005: a write of `card_id`'s level pick against the account's ledger: `false` always passes, `true`
+/// when the card is a full-art card (R2655000) offered and owning Full art's first level, an id when it is
+/// a level the card is offered and owns (R2725001). A retired id is no level.
 fn check_full_art(card_id: &str, pick: &FullArtPick, owned: &OwnedCosmetics) -> Result<(), PickRefusal> {
     let registry = cosmetics::registry();
     let level = match pick {
@@ -52,18 +50,14 @@ fn check_full_art(card_id: &str, pick: &FullArtPick, owned: &OwnedCosmetics) -> 
     cosmetics::check_pick(registry, owned, CosmeticKind::Version, level, Some(card_id))
 }
 
-/// R3015005: what a `PUT` naming a retired full art in `fullArt` answers: a card's pick names a level.
 const RETIRED_REFUSAL: &str = "that cosmetic is retired: \"fullArt\" names a level";
 
-/// R3015005: what a `PUT` listing augments answers: they are retired, each level a ladder's rung of its own.
 const AUGMENTS_REFUSAL: &str = "\"augments\" are retired: a card wears one level, named in \"fullArt\"";
 
-/// R2725000: whether `id` is an augment's well-shaped id, as a card pick's `augments` lists one.
 fn is_augment_id(id: &str) -> bool {
     is_id_shape(id) && id.starts_with(AUGMENT_ID_PREFIX)
 }
 
-/// R2725000: an `augments` value as a `PUT` or an upload sends it: a list of distinct well-shaped augment ids.
 fn augments_pick_of(value: &Value) -> Option<Vec<String>> {
     let mut ids: Vec<String> = Vec::new();
     for item in value.as_array()? {
@@ -76,8 +70,8 @@ fn augments_pick_of(value: &Value) -> Option<Vec<String>> {
     Some(ids)
 }
 
-/// A `fullArt` value as a `PUT` or an upload sends it: a boolean, or a well-shaped full art's id,
-/// `full-art-…` (R2655000) or `animated-…` (R2715000), or a version's, `version-…` (R2725000).
+/// A `fullArt` value as a `PUT` or an upload sends it: a boolean, or a well-shaped id, `full-art-…`
+/// (R2655000), `animated-…` (R2715000) or `version-…` (R2725000).
 fn full_art_pick_of(value: &Value) -> Option<FullArtPick> {
     match value {
         Value::Bool(on) => Some(FullArtPick::On(*on)),
@@ -93,12 +87,10 @@ fn full_art_pick_of(value: &Value) -> Option<FullArtPick> {
     }
 }
 
-/// `{ cards }`: the account's card picks, by card id.
 fn cards_answer(cards: &[CardPicks]) -> ApiResult {
     ok_of(&json!({ "cards": cards }))
 }
 
-/// `GET /api/card-picks` (`AuthLevel::Active`).
 pub async fn get_card_picks(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let mut tx = app.db.begin(Some(&profile.id)).await?;
@@ -107,7 +99,6 @@ pub async fn get_card_picks(app: &Arc<App>, req: Req) -> ApiResult {
     cards_answer(&cards)
 }
 
-/// One key of a `PUT`: left out (`None`), cleared (`Some(None)`) or set.
 fn change_of<T>(
     body: &Value,
     key: &str,
@@ -159,12 +150,10 @@ pub async fn put_card_pick(app: &Arc<App>, req: Req) -> ApiResult {
         return Err(bad_request(RETIRED_REFUSAL));
     }
 
-    // R2378000: the account's turn first, so a burst waits here holding no database
-    // connection, not on the economy lock below.
+    // R2378000: the account's turn first, so a burst waits here holding no connection.
     let _turn = app.spends.claim(&profile.id).await?;
     let mut tx = app.db.begin(Some(&profile.id)).await?;
-    // The row is read, changed and written back: two devices' writes take turns, so neither's
-    // change is lost.
+    // Read, changed, written back: two devices' writes take turns, so neither's change is lost.
     tx.economy_lock_account(&profile.id).await?;
     let owned = tx.economy_cosmetics_get(&profile.id).await?;
     for (kind, change) in &changes {
@@ -190,7 +179,7 @@ pub async fn put_card_pick(app: &Arc<App>, req: Req) -> ApiResult {
             picks.set(kind, pick);
         }
     }
-    // R3015005: a level written, or the augments cleared, leaves no augment held from before #3015.
+    // R3015005: a level written, or the augments cleared, leaves no augment held from before.
     if let Some(pick) = full_art {
         picks.full_art = pick;
         picks.augments.clear();
@@ -204,13 +193,11 @@ pub async fn put_card_pick(app: &Arc<App>, req: Req) -> ApiResult {
     cards_answer(&cards)
 }
 
-/// One uploaded id: a lower-case slug no longer than a settings text, as the table's checks hold it.
 fn is_id_shape(id: &str) -> bool {
     is_slug(id) && id.len() <= PLAYER_SETTINGS_TEXT_MAX_LENGTH
 }
 
-/// One entry of an upload, read whole or refused: a card id, and each pick a well-shaped id, the
-/// full art's a boolean or a well-shaped id (R2655000), the augments a list of distinct augment ids (R2725000).
+/// One entry of an upload, read whole or refused: a card id and well-shaped picks (R2655000, R2725000).
 fn upload_entry(entry: &Value) -> Result<CardPicks, ApiError> {
     let refused = || {
         bad_request(
@@ -245,11 +232,10 @@ fn upload_entry(entry: &Value) -> Result<CardPicks, ApiError> {
     Ok(picks)
 }
 
-/// R1834000: what of an uploaded entry can be kept: an id this build does not know stays, as the
-/// device kept it; one it knows is kept only where the account owns it on the card, under its kind.
-/// R3015005: the pick of a look is kept as the level it names ([`level_of_pick`], an older shape mapped), or the
-/// highest below it, that the card is offered and owns ([`worn_level`]); a known id naming no level of the card is
-/// dropped, `false`, `true` on a card with no full art and an unknown id stay as they are, and no augment stays.
+/// R1834000: what of an uploaded entry can be kept: an unknown id stays, as the device kept it; a known
+/// one only where the account owns it on the card, under its kind. R3015005: a look's pick is kept as the
+/// level it names ([`level_of_pick`]) or the highest below it that the card is offered and owns
+/// ([`worn_level`]); a known id naming no level is dropped; no augment stays.
 fn keepable(mut picks: CardPicks, owned: &OwnedCosmetics) -> CardPicks {
     let registry = cosmetics::registry();
     for kind in CARD_SLOT_KINDS {
@@ -276,7 +262,6 @@ fn keepable(mut picks: CardPicks, owned: &OwnedCosmetics) -> CardPicks {
     picks
 }
 
-/// `POST /api/card-picks/upload` (`AuthLevel::Active`), in the account's economy turn (R2378000).
 pub async fn upload_card_picks(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let Some(entries) = req.body.get("cards").and_then(Value::as_array) else {
@@ -293,13 +278,10 @@ pub async fn upload_card_picks(app: &Arc<App>, req: Req) -> ApiResult {
         .map(upload_entry)
         .collect::<Result<Vec<CardPicks>, ApiError>>()?;
 
-    // R2378000: the account's turn first, so a burst waits here holding no database
-    // connection, not on the economy lock below.
+    // R2378000: the account's turn first, so a burst waits here holding no connection.
     let _turn = app.spends.claim(&profile.id).await?;
     let mut tx = app.db.begin(Some(&profile.id)).await?;
-    // What the account owns is read and the rows it lacks are written: under the lock
-    // `put_card_pick` takes, a `PUT` from another device takes its turn instead of writing over
-    // an uploaded row, so neither's change is lost.
+    // Read and written under the lock `put_card_pick` takes, so a `PUT` from another device takes its turn.
     tx.economy_lock_account(&profile.id).await?;
     let owned = tx.economy_cosmetics_get(&profile.id).await?;
     let kept: Vec<CardPicks> = uploaded
@@ -325,7 +307,6 @@ mod tests {
         let picks = CardPicks {
             card_id: "core-001".to_string(),
             foil: Some("foil-from-a-newer-client".to_string()),
-            // A known id of another kind.
             finish: Some("border-standard".to_string()),
             border: Some("border-standard".to_string()),
             full_art: Some(FullArtPick::On(false)),
@@ -336,8 +317,8 @@ mod tests {
         assert_eq!(kept.finish, None);
         assert_eq!(kept.border.as_deref(), Some("border-standard"));
         assert_eq!(kept.full_art, Some(FullArtPick::On(false)));
-        // A full art switched on stays only where the card's full art is owned, or unknown here. R3015005: kept, it
-        // is the level it names, Full art's first.
+        // R3015005: a full art switched on stays only where owned, or unknown here, as Full art's first
+        // level.
         let full_art = cosmetics::registry()
             .iter()
             .find(|cosmetic| cosmetic.kind == CosmeticKind::FullArt)
@@ -388,8 +369,8 @@ mod tests {
         };
         let kept = |id: &str, owned: &OwnedCosmetics| keepable(vanilla(id), owned).full_art;
         let level = |id: &str| Some(FullArtPick::Id(id.to_string()));
-        // R3015005: an owned one is kept as the highest level it maps to, so the signed one is Full art's signed
-        // level, and the Legendary, which the signed one's row owns too (R3015006), Full art's animated level.
+        // R3015005: an owned one is kept as the highest level it maps to: the signed one is Full art's signed
+        // level, the Legendary (its row owns it too, R3015006) Full art's animated level.
         assert_eq!(
             kept("full-art-mr-vanilla-signed", &owned),
             level(crate::cosmetics::VERSION_FULL_ART_SIGNED_ID)
@@ -398,18 +379,15 @@ mod tests {
             kept("full-art-mr-vanilla-animated", &owned),
             level(crate::cosmetics::VERSION_FULL_ART_ANIMATED_ID)
         );
-        // Not owned, another card's or no full art at all: dropped.
         assert_eq!(
             kept("full-art-mr-vanilla-signed", &OwnedCosmetics::default()),
             None
         );
         assert_eq!(kept("full-art-gary-the-gambler-signed", &owned), None);
-        // An id this build does not know is kept, as the device kept it.
         assert_eq!(
             kept("full-art-from-a-newer-client", &OwnedCosmetics::default()),
             Some(FullArtPick::Id("full-art-from-a-newer-client".to_string()))
         );
-        // The wire reads a boolean or a well-shaped id, and nothing else.
         assert_eq!(full_art_pick_of(&json!(true)), Some(FullArtPick::On(true)));
         assert_eq!(
             full_art_pick_of(&json!("full-art-mr-vanilla-signed")),
@@ -422,7 +400,6 @@ mod tests {
 
     #[test]
     fn r2715000_an_animated_art_id_is_a_full_art_pick() {
-        // The wire reads an Animated art's well-shaped id as a full art's.
         let animated = || Some(FullArtPick::Id("animated-mr-vanilla".to_string()));
         assert_eq!(full_art_pick_of(&json!("animated-mr-vanilla")), animated());
         assert_eq!(full_art_pick_of(&json!("animated-Mr")), None);
@@ -434,8 +411,7 @@ mod tests {
             None
         );
         assert_eq!(full_art_pick_of(&json!("animated")), None);
-        // R3015005: a retired id is no level, so no pick of it passes, owned or not; `true` still needs Full art's
-        // first level, which it does not own.
+        // R3015005: a retired id is no level, so no pick of it passes; `true` needs Full art's first level.
         let owned = OwnedCosmetics {
             cards: vec![CardCosmetic {
                 card_id: "core-008".to_string(),
@@ -460,8 +436,7 @@ mod tests {
             check_full_art("core-004", &id, &owned),
             Err(PickRefusal::WrongKind)
         );
-        // An upload keeps it owned, as the Default variant's animated level it maps to (R3015005), and drops it
-        // unowned or on another card.
+        // An upload keeps it owned, as the Default variant's animated level (R3015005), else drops it.
         let upload = |card: &str, owned: &OwnedCosmetics| {
             keepable(
                 CardPicks {
@@ -487,8 +462,8 @@ mod tests {
             AUGMENT_ANIMATED_ID, AUGMENT_SIGNATURE_ID, VERSION_ANIMATED_ID, VERSION_FULL_ART_ANIMATED_ID,
             VERSION_FULL_ART_ID, VERSION_FULL_ART_SIGNED_ID,
         };
-        // Carnivorous Cube, offered Full art's ladder, owning the version and both augments, and the levels
-        // migration 0084 wrote for them (R3015006).
+        // Carnivorous Cube: offered Full art's ladder, owning the version, both augments and the levels
+        // migration 0084 wrote.
         let cube = "core-022";
         let row = |id: &str| CardCosmetic {
             card_id: cube.to_string(),
@@ -522,8 +497,7 @@ mod tests {
         let level = |id: &str| Some(FullArtPick::Id(id.to_string()));
         let version = || FullArtPick::Id(VERSION_FULL_ART_ID.to_string());
         let both = [AUGMENT_ANIMATED_ID, AUGMENT_SIGNATURE_ID];
-        // R2949000's Signature look is Full art's signed level; Signature without Animated steps nowhere, and
-        // Animated on the normal face is the Default variant's animated level.
+        // R2949000's Signature look is Full art's signed level; Signature without Animated steps nowhere.
         assert_eq!(kept(version(), &both, &all), level(VERSION_FULL_ART_SIGNED_ID));
         assert_eq!(
             kept(version(), &[AUGMENT_ANIMATED_ID], &all),
@@ -537,7 +511,6 @@ mod tests {
             kept(FullArtPick::On(false), &both, &all),
             level(VERSION_ANIMATED_ID)
         );
-        // The level named not owned: the highest owned below it, and none when no level of it is.
         let unsigned = rows(&[VERSION_FULL_ART_ID, VERSION_FULL_ART_ANIMATED_ID]);
         assert_eq!(
             kept(version(), &both, &unsigned),
