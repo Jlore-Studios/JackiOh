@@ -40,9 +40,11 @@
   "ci_reruns": 1,
   "suggestions": {
     "enabled": true,
-    "max_open": 10,
+    "max_open": 20,
     "spare_lanes": 1,
     "idle_minutes": 0,
+    "survey_on": ["muse-1", "muse-2", "muse-3", "muse-4"],
+    "work_reserve": 0.5,
     "auto_approve": {
       "enabled": true,
       "wait_hours": 0,
@@ -139,7 +141,7 @@
   "upload_transcripts": false,
   "resume_sessions": true,
   "hold_minutes": 120,
-  "hold_exempt": ["muse"],
+  "hold_exempt": ["muse-1", "muse-2", "muse-3", "muse-4"],
   "spot_check_every": 5,
   "fullsend_adopt": true,
   "fullsend_send_backs": 1,

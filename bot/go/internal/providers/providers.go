@@ -88,6 +88,10 @@ var SecretNames = []string{
 	"CLAUDE_CODE_OAUTH_TOKEN_8",
 	"CODEX_AUTH_JSON",
 	"MUSE_AUTH",
+	"MUSE_1", // muse-1: one login each, so two runs never share one (#5779)
+	"MUSE_2",
+	"MUSE_3",
+	"MUSE_4",
 	// Squishy's own Claude account (#60), in `.squishy/providers.json`.
 	"CLAUDE_CODE_OAUTH_TOKEN_SQUISHY",
 }
@@ -98,8 +102,11 @@ var SecretNames = []string{
 // (`clear_infra`).
 var InfraBackoffs = []time.Duration{50 * time.Minute, 2 * time.Hour, 8 * time.Hour}
 
-// InfraAskAfter: after this many failures in a row, `deliver` opens an issue asking a person.
-var InfraAskAfter int = 3
+// InfraAskAfter: after this many failures in a row, `deliver` opens an issue asking a person. One
+// since #5779: a refused login or a CLI that will not start is broken until a person acts, and the
+// third failure came 11 hours after the first (InfraBackoffs); the issue closes itself once a run
+// there gets a model call through. A usage refusal or a cap is not such a failure.
+var InfraAskAfter int = 1
 
 // Windows are usage windows, and how long each lasts when a reading carries no reset time.
 var Windows = map[string]time.Duration{"five_hour": 5 * time.Hour, "seven_day": 7 * 24 * time.Hour}
@@ -243,6 +250,10 @@ type Provider struct {
 	FixEffort string
 	// ReviewEffort is the effort a review runs at (#695). "" runs it at `high`.
 	ReviewEffort string
+	// BuildEffort is the effort the builder's own calls run at (build, revise and the self check), on
+	// every seat of the subscription (#5841): plans think hardest and builds follow the plan. "" runs
+	// them at the seat's own effort.
+	BuildEffort string
 	// LastHour is its last hour (`last_hour: true`): in the hour before its 5-hour session resets,
 	// while its reading is no further over its 5-hour cap than the bot's own spending takes it, that
 	// cap is lifted; a run that starts there goes on past it until the reset (`last_hour_of`). Its

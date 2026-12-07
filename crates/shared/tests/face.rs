@@ -1958,3 +1958,36 @@ fn r5722000_an_entry_without_tip_on_the_wire_has_one() {
             .expect("an entry");
     assert!(entry.tip);
 }
+
+/// R5049000, R1301: a Chinese face fills its parts' Chinese templates with each part's own numbers, as the
+/// English fills its own (#5556): a Smoothie holding Fluffruit and a Radiant Juicy Kumquat Melon prints
+/// "+1/+1" and "减少(2)点", never `{stats}` or `{discount}`, as its gained text and on the fusion's own face.
+#[test]
+fn r5049000_a_chinese_face_fills_each_parts_chinese_template() {
+    let parts = ["felinorsvshumans-066", "meditative-004"].map(catalog_def);
+    let forced = [false, true];
+    let def = fused_text(5556, &parts, &forced);
+    let want = ["+1/+1", "减少(2)点"];
+    let check = |face: FaceModel| {
+        assert!(!face.text.full.contains('{'), "{}", face.text.full);
+        for wanted in want {
+            assert!(face.text.full.contains(wanted), "{wanted} in {}", face.text.full);
+        }
+    };
+    check(face_of_def(&def, false, Locale::ZhCn, json!({ "inPlay": {} })));
+    let first = json!({ "stats": 1, "discount": 2 });
+    for params in [json!(null), first] {
+        for locale in [Locale::ZhCn, Locale::En] {
+            let smoothie = in_play(
+                "stinkyscapeplus-017",
+                false,
+                locale,
+                json!({
+                    "chinese": true,
+                    "inPlay": { "copies": { "def": def, "radiant": false, "params": params } },
+                }),
+            );
+            check(smoothie);
+        }
+    }
+}
