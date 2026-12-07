@@ -122,7 +122,7 @@ const PINNED: &[(&str, &str)] = &[
     ("0106_card_tallies.sql", "167c2211"),
     ("0107_card_rollups.sql", "9550510d"),
     ("0108_sealed_engine_secrets.sql", "0f56a280"),
-    ("0109_drop_plain_engine_secrets.sql", "909a0de3"),
+    ("0109_drop_plain_engine_secrets.sql", "03683a2f"),
 ];
 
 /// `PINNED[name]`.

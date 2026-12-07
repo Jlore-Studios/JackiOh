@@ -590,6 +590,8 @@ async fn sql_rows(
 
 /// R5717002: fills 0108's columns; needs the key only when a row is there to seal.
 pub async fn seal_plain_rows(tx: &mut Transaction<'_, Postgres>, keys: &EngineKeys) -> anyhow::Result<()> {
+    // A write between the read and the seal would be lost: writers wait the few ms until 0109 commits.
+    lock_sealed(tx, &SEALED.map(|place| place.table).join(", ")).await?;
     for place in &SEALED {
         let (table, id, plain) = (place.table, place.id, place.column);
         let rows: Vec<(String, String)> = sqlx::query_as(AssertSqlSafe(format!(
@@ -633,6 +635,16 @@ async fn write_sealed(
     Ok(())
 }
 
+async fn lock_sealed(tx: &mut Transaction<'_, Postgres>, tables: &str) -> anyhow::Result<()> {
+    sqlx::raw_sql(AssertSqlSafe(format!(
+        "lock table {tables} in share row exclusive mode"
+    )))
+    .execute(&mut **tx)
+    .await
+    .map_err(|e| anyhow!(error_message(&e)))?;
+    Ok(())
+}
+
 fn hex(id: &[u8]) -> String {
     id.iter().map(|byte| format!("{byte:02x}")).collect()
 }
@@ -659,6 +671,7 @@ pub async fn check_sealing_keys(tx: &mut Transaction<'_, Postgres>, keys: &Engin
         if named.iter().all(|named| Some(*named) == current) {
             continue;
         }
+        lock_sealed(tx, table).await?;
         let stale = sql_rows(
             tx,
             format!(

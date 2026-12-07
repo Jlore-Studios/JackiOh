@@ -16,9 +16,17 @@
 -- calls (src/db/pg.rs writes its rows itself), take the seed as the sealed
 -- bytes they store, so nothing here writes a seed in the clear.
 --
+-- `drop column` only marks a column dropped, leaving its bytes in every
+-- tuple, so each table is then rewritten (`cluster`, whose rewrite writes a
+-- dropped column as null): no plain seed or body stays in the data files.
+-- Backups and WAL taken before this ran still hold them until they expire.
+--
 -- Apply order: ... -> 0108 -> 0109 (this file).
 -- Not safe to re-apply: the runner records it once.
 -- ============================================================================
+
+lock table public.matches, public.duos_matches, public.match_checkpoints,
+  public.duos_match_checkpoints in share row exclusive mode;
 
 do $$
 begin
@@ -46,6 +54,15 @@ alter table public.match_checkpoints alter column body set not null;
 alter table public.duos_match_checkpoints drop column body;
 alter table public.duos_match_checkpoints rename column body_sealed to body;
 alter table public.duos_match_checkpoints alter column body set not null;
+
+cluster public.matches using matches_pkey;
+alter table public.matches set without cluster;
+cluster public.duos_matches using duos_matches_pkey;
+alter table public.duos_matches set without cluster;
+cluster public.match_checkpoints using match_checkpoints_pkey;
+alter table public.match_checkpoints set without cluster;
+cluster public.duos_match_checkpoints using duos_match_checkpoints_pkey;
+alter table public.duos_match_checkpoints set without cluster;
 
 comment on column public.matches.seed is
   $$SPEC §9.3: "(seed, log) reconstructs any match". Sealed (R5717000):

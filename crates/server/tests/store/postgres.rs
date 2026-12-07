@@ -2081,10 +2081,43 @@ values ('e5717000-0000-4000-8000-000000000002', 'duos-r5717-plain',
             .expect_err("no key");
         assert!(refused.to_string().contains("ENGINE_SECRET_KEY"), "{refused}");
 
+        let filenodes = "select array_agg(pg_relation_filenode(t)::text order by t) from unnest(array[
+            'public.matches', 'public.duos_matches', 'public.match_checkpoints',
+            'public.duos_match_checkpoints']::regclass[]) t";
+        let before: Vec<String> = sqlx::query_scalar(filenodes)
+            .fetch_one(&mut probe)
+            .await
+            .expect("the files");
+
+        // A server still running writes a checkpoint as the migration starts: it waits, and seals the newer.
+        let mut writer = PgConnection::connect(&probe_url).await.expect("the writer");
+        let mut write = writer.begin().await.expect("the writer's transaction");
+        sqlx::query("update public.match_checkpoints set body = 'r5717-newer-hand', seq = 2")
+            .execute(&mut *write)
+            .await
+            .expect("the newer checkpoint");
         let keys = test_only_engine_keys();
+        let mut migrating = Box::pin(migrate(&probe_url, &keys));
+        assert!(
+            tokio::time::timeout(std::time::Duration::from_millis(500), &mut migrating)
+                .await
+                .is_err(),
+            "the migration waits for the write"
+        );
+        write.commit().await.expect("the write commits");
         assert_eq!(
-            migrate(&probe_url, &keys).await.expect("the migration"),
+            migrating.await.expect("the migration"),
             vec![SEAL_BEFORE.to_string()]
+        );
+        writer.close().await.expect("the writer closes");
+        // Rewritten: the dropped plain columns' bytes are in no data file.
+        let after: Vec<String> = sqlx::query_scalar(filenodes)
+            .fetch_one(&mut probe)
+            .await
+            .expect("the files");
+        assert!(
+            before.iter().zip(&after).all(|(old, new)| old != new),
+            "{before:?} -> {after:?}"
         );
         let types: Vec<(String, String, String)> = sqlx::query_as(
             "select table_name::text, column_name::text, data_type::text from information_schema.columns
@@ -2126,7 +2159,7 @@ values ('e5717000-0000-4000-8000-000000000002', 'duos-r5717-plain',
         assert_eq!(
             keys.open_text(seal::MATCH_CHECKPOINT, live, &body)
                 .expect("the body opens"),
-            "r5717-hidden-hand"
+            "r5717-newer-hand"
         );
         assert_eq!(
             keys.open_text(
