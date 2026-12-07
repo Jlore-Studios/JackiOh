@@ -1,0 +1,16 @@
+{
+  "title": "Patch: a Nerfed Fortify Flesh's Unlucky rolls its Armor twice and keeps the lower, as every other luck roll does",
+  "sources": "issue #5744",
+  "notes": "Issue #5744 (R5744000): Fortify Flesh's roll reads its net luck, the card's Lucky less its Unlucky plus its controller's Luck, and below 0 rolls again and keeps the lower (R5236020, R5236021), where it rolled once at any net of 0 or below. The script it replaces is kept under this fragment's key (R767000, R4779000), which claims the change (R4844000): no game of classify's stage 2 gives a Fortify Flesh Unlucky, so no card's plays are claimed.",
+  "player": {
+    "title": "Unlucky reaches Fortify Flesh",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "Fortify Flesh now rolls its Armor twice and keeps the lower when a Nerf makes it Unlucky, as every other luck roll does."
+    ]
+  },
+  "cards": []
+}

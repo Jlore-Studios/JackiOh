@@ -2148,6 +2148,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:felinors-vs-humans-balance-changes-iv",
         crate::scripts::felinors_vs_humans::c100_call_to_chaos_felinors_vs_humans_edition::script_before_5700,
     ),
+    // #5744 (R5744000): Fortify Flesh's roll took one plain draw at a net below 0.
+    (
+        crate::scripts::stinkyscape::c145_fortify_flesh::ID,
+        "fragment:a-nerfed-fortify-flesh-s-unlucky-rolls-its-armor-twice-and",
+        crate::scripts::stinkyscape::c145_fortify_flesh::script_kept_5744,
+    ),
 ];
 
 pub(crate) fn anti_magic_monkey_before_5700() -> CardScripts {
