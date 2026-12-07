@@ -47,12 +47,31 @@ func RawConfig() *pyjson.Object {
 // RawProviders is the committed providers.json, with claude-3 uncapped: the tests' one Claude
 // account with no caps, which the committed one is not while the owner caps it for a few days
 // (.github/workflows/claude-3-cap.yml reverts that commit, and this with it, at its deadline).
+//
+// Its Muse is the machine subscription it was on the AWS boxes (MachineMuse): the committed one runs
+// on GitHub's runners since #5779, but the harness still runs machine logins and fill-ins, and the
+// tests of those keep their subject; TestProviders_TheCommittedFile holds the committed Muse.
 func RawProviders() *pyjson.Object {
 	raw := loadObject(filepath.Join(Root, providers.ProvidersPath))
-	if claude3, ok := pyjson.Obj(item(raw, "providers")).Get("claude-3").(*pyjson.Object); ok {
+	listed := pyjson.Obj(item(raw, "providers"))
+	if claude3, ok := listed.Get("claude-3").(*pyjson.Object); ok {
 		claude3.Set("limits", pyjson.New("mode", "none"))
 	}
+	if muse, ok := listed.Get("muse").(*pyjson.Object); ok {
+		muse.Delete("secret")
+		for _, kv := range MachineMuse {
+			muse.Set(kv[0].(string), pyjson.DeepCopy(kv[1]))
+		}
+	}
 	return raw
+}
+
+// MachineMuse is what the tests' Muse changes of the committed one: its login and runner on the
+// machine, and gpt's and agy's lanes there to fill in (`fill_in`), as before #5779.
+var MachineMuse = [][2]any{
+	{"login", "machine"},
+	{"runs_on", "night-vm-muse"},
+	{"fill_in", pyjson.New("runs_on", "night-vm-muse-fill", "for", []any{"gpt", "agy"})},
 }
 
 // A weak subscription for the tests alone (#2129): no committed one is weak any more, and a weak

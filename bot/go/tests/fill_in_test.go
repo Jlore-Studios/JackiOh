@@ -187,13 +187,22 @@ func fillInRaw(fill *pyjson.Object) *pyjson.Object {
 	return raw
 }
 
-func TestFillIn_TheCommittedFillIn(t *testing.T) {
+// #5779: the AWS boxes are gone, so the committed Muse runs on GitHub's runners, logged in from
+// MUSE_AUTH, on its four lanes, and fills in no one's lanes (gpt and agy are off); the tests' Muse is
+// still the machine one (testsupport.MachineMuse), which the rest of this file is about.
+func TestFillIn_TheCommittedMuseFillsInNoLanes(t *testing.T) {
 	pool := providers.Load(testsupport.Root)
 	muse := pool.Get("muse")
-	assertEqual(t, []any{muse.RunsOn, muse.Lanes, *muse.FillIn},
-		[]any{"night-vm-muse", 4, providers.FillIn{RunsOn: fillInFill, Of: []string{"gpt", "agy"}}})
-	assertEqual(t, []string{pool.FillerOf("gpt").ID, pool.FillerOf("agy").ID}, []string{"muse", "muse"})
-	assertTrue(t, pool.FillerOf("lite") == nil)
+	assertEqual(t, []any{muse.Login, muse.Secret, muse.RunsOn, muse.Lanes, muse.Model},
+		[]any{"secret", "MUSE_AUTH", "ubuntu-latest", 4, "muse-spark-1.3-contributor"})
+	assertTrue(t, muse.FillIn == nil)
+	for _, p := range pool.Ordered() {
+		assertTrue(t, p.FillIn == nil, p.ID)
+		assertTrue(t, pool.FillerOf(p.ID) == nil, p.ID)
+	}
+	tests := testsupport.TestPool(testsupport.Config{Machine: testsupport.Machine}).Get("muse")
+	assertEqual(t, []any{tests.Login, tests.RunsOn, *tests.FillIn},
+		[]any{"machine", "night-vm-muse", providers.FillIn{RunsOn: fillInFill, Of: []string{"gpt", "agy"}}})
 }
 
 func TestFillIn_ItRefusesABadFillIn(t *testing.T) {

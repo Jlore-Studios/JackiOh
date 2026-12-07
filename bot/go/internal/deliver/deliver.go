@@ -326,8 +326,8 @@ func (x *Deliverer) loginWorks() {
 	}
 }
 
-// After `providers.INFRA_ASK_AFTER` runs in a row that could not work on this subscription, open one issue
-// asking a person to fix it (the bot cannot: a login is a secret, and `.harness/` is not the bot's to change).
+// After `providers.INFRA_ASK_AFTER` runs in a row that could not work on this subscription (the first since #5779),
+// open one issue asking a person to fix it (the bot cannot: a login is a secret, and `.harness/` is not the bot's to change).
 func (x *Deliverer) askAboutInfra(streak int, reason string) {
 	if streak < providers.InfraAskAfter {
 		return
@@ -343,8 +343,12 @@ func (x *Deliverer) askAboutInfra(streak int, reason string) {
 		login = "its login on the machine"
 	}
 	id := x.Provider.ID
-	body := fmt.Sprintf("The last %d runs on `%s` (%s, `%s`) could not work. The last one (%s) said:\n\n",
-		streak, id, x.Provider.CLI, x.Provider.Model, x.link()) +
+	runs, last, times := "The last run", "It", ""
+	if streak > 1 {
+		runs, last, times = fmt.Sprintf("The last %d runs", streak), "The last one", fmt.Sprintf(" %d times in a row", streak)
+	}
+	body := fmt.Sprintf("%s on `%s` (%s, `%s`) could not work. %s (%s) said:\n\n",
+		runs, id, x.Provider.CLI, x.Provider.Model, last, x.link()) +
 		fmt.Sprintf("> %s\n\nUntil a run on it gets a model call through, unforced runs ", py.SliceTo(reason, 500)) +
 		fmt.Sprintf("try it only once every %d hours, and the other subscriptions take its ", hours) +
 		"work.\n\nTo fix it, a person (the bot cannot change secrets or `.harness/`):\n" +
@@ -354,7 +358,7 @@ func (x *Deliverer) askAboutInfra(streak int, reason string) {
 		"again."
 	var issue *pyjson.Object
 	if exc, ok := herr.Catch[*herr.GitHubError](func() {
-		issue = x.GH.CreateIssue(fmt.Sprintf("Night bot: `%s` could not work %d times in a row", id, streak),
+		issue = x.GH.CreateIssue(fmt.Sprintf("Night bot: `%s` could not work%s", id, times),
 			body, []string{"night bot", config.LabelHuman})
 	}); ok {
 		x.log(fmt.Sprintf("could not open an issue about %s: %s", id, exc.Error()))

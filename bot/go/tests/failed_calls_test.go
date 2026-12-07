@@ -52,19 +52,25 @@ func TestFailedCalls_ACallThatFailsInSecondsBacksTheSubscriptionOffAndSparesTheI
 	assertNotEqual(t, planned.Get("provider"), provider)
 }
 
-func TestFailedCalls_ThreeInARowAskAPerson(t *testing.T) {
+// #5779: the first run that could not work asks a person (three in a row did, about 11 hours late
+// given the backoffs), and the run after it, still failing, asks nothing more.
+func TestFailedCalls_TheFirstRunThatCouldNotWorkAsksAPerson(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: map[string]string{"HARNESS_SECRETS_SET": ""}, At: ts.Day, Machine: []string{"muse"}})
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild}})
-	for range 3 {
-		h.night(workFake(map[string]runner.Handler{"plan": failedCallsFailing(3, "Error: model unavailable")}), flowPlanArgs{Force: true})
-	}
-	issues := []*pyjson.Object{}
-	for _, thread := range h.gh.Threads.Values() {
-		if strings.Contains(failedCallsPyStr(thread.Get("title")), "could not work 3 times in a row") {
-			issues = append(issues, thread)
+	asked := func() []*pyjson.Object {
+		issues := []*pyjson.Object{}
+		for _, thread := range h.gh.Threads.Values() {
+			if strings.HasPrefix(failedCallsPyStr(thread.Get("title")), "Night bot: `muse` could not work") {
+				issues = append(issues, thread)
+			}
 		}
+		return issues
 	}
+	h.night(workFake(map[string]runner.Handler{"plan": failedCallsFailing(3, "Error: model unavailable")}), flowPlanArgs{Force: true})
+	issues := asked()
 	assertEqual(t, len(issues), 1)
+	assertEqual(t, issues[0].Get("title"), "Night bot: `muse` could not work")
+	assertIn(t, "The last run on `muse`", issues[0].Get("body"))
 	assertIn(t, "model unavailable", issues[0].Get("body"))
 	names := map[string]bool{}
 	for _, label := range pyjson.List(issues[0].Get("labels")) {
@@ -73,6 +79,10 @@ func TestFailedCalls_ThreeInARowAskAPerson(t *testing.T) {
 	for _, want := range []string{"night bot", "human"} {
 		assertTrue(t, names[want], want, " not in ", names)
 	}
+	for range 2 {
+		h.night(workFake(map[string]runner.Handler{"plan": failedCallsFailing(3, "Error: model unavailable")}), flowPlanArgs{Force: true})
+	}
+	assertEqual(t, len(asked()), 1)
 }
 
 func failedCallsPyStr(v any) string {

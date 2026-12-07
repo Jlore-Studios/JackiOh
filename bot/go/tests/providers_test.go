@@ -301,17 +301,19 @@ func TestProviders_TierMistakesAreErrors(t *testing.T) {
 func TestProviders_LoginsAndRunners(t *testing.T) {
 	pool := providers.Load(ts.Root)
 	for _, provider := range pool.Ordered() {
-		// The Claude accounts run on the hosted runners; every other subscription has a runner of its own
-		// on the machine (bot/machine/README.md).
-		claude := provider.CLI == "claude"
+		// The Claude accounts and Muse (since #5779, when the AWS boxes went) run on the hosted runners;
+		// gpt and agy, both off, keep their runners on the machine (bot/machine/README.md).
+		hosted := provider.CLI == "claude" || provider.ID == "muse"
 		runsOn, login := "night-vm-"+provider.ID, "machine"
-		if claude {
+		if hosted {
 			runsOn, login = "ubuntu-latest", "secret"
 		}
 		assertEqual(t, provider.RunsOn, runsOn)
 		assertEqual(t, provider.Login, login)
-		assertEqual(t, pool.OnMachine(provider.ID), !claude)
+		assertEqual(t, pool.OnMachine(provider.ID), !hosted)
+		assertTrue(t, !provider.Enabled || hosted, provider.ID, " is on and needs a box")
 	}
+	assertEqual(t, pool.Get("muse").Secret, "MUSE_AUTH")
 	assertEqual(t, pool.Get("gpt").Secret, "")
 
 	broken := func(change func(r *pyjson.Object), words string) {
@@ -1295,13 +1297,16 @@ func TestProviders_WhenAQueuedItemRuns(t *testing.T) {
 	text := providers.WhenFree(ts.TestPool(), pyjson.New(), ts.Day, providersZone, onlyClaude)
 	assertIn(t, "when `claude-1` opens (21:00–07:00", text)
 	text = providers.WhenFree(providersMachineOn(), pyjson.New(), ts.Day, providersZone, onlyClaude)
-	assertIn(t, "`muse`, `agy`, `gpt` can take it now)", text)
+	assertIn(t, "`claude-1`, `agy`, `gpt` can take it now)", text)
 	// gpt and agy are switched off in the committed file since 2026-12-07 (#5734, #5777), so neither
-	// is offered.
+	// is offered; Muse, on GitHub's runners since #5779, takes it once its secret is set.
 	text = providers.WhenFree(providers.Load(ts.Root), pyjson.New(), ts.Day, providersZone, onlyClaude)
-	assertIn(t, "`muse` can take it now)", text)
 	assertNotIn(t, "`gpt`", text)
 	assertNotIn(t, "`agy`", text)
+	assertNotIn(t, "`muse`", text)
+	withMuse := providers.SecretsOf(providersSecrets("CLAUDE_CODE_OAUTH_TOKEN", "MUSE_AUTH"))
+	text = providers.WhenFree(providers.Load(ts.Root), pyjson.New(), ts.Day, providersZone, withMuse)
+	assertIn(t, "`muse` can take it now)", text)
 }
 
 // #1455: the bots share one pool of the hosted runners, first come first served; each counts the

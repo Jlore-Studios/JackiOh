@@ -180,7 +180,7 @@
       "quiet_check": false
     },
     "gpt": {
-      "note": "ChatGPT through the Codex CLI, logged in on the machine as agent-gpt (`codex login`). GPT-5.6 Sol, its top tier, since 2026-10-20, and medium again with it: weak from 2026-10-11 to 2026-10-20, on Terra, when it built easy items only (#682). Turned off by the owner on 2026-12-07 (`enabled: false`): it takes no work, and Muse fills its lane on the night box (`fill_in`). Everything else stays in place (its login, runner, tier and place in `priority`), so to turn it back on, set `enabled` to true.",
+      "note": "ChatGPT through the Codex CLI, logged in on the machine as agent-gpt (`codex login`). GPT-5.6 Sol, its top tier, since 2026-10-20, and medium again with it: weak from 2026-10-11 to 2026-10-20, on Terra, when it built easy items only (#682). Turned off by the owner on 2026-12-07 (`enabled: false`): it takes no work. Everything else stays in place (its login, runner, tier and place in `priority`), so to turn it back on, set `enabled` to true.",
       "enabled": false,
       "cli": "codex",
       "family": "gpt",
@@ -194,7 +194,7 @@
       "quiet_check": false
     },
     "agy": {
-      "note": "Google's Antigravity CLI, logged in on the machine as agent-agy. Gemini 3.8 Flash (High): a medium model in every role (plans, builds, reviews). Gemini 4 Argon was tried in #2748 and is not on the owner's Google account (checked on the box on 2026-11-02, agy CLI 1.4.12). To try a newer model later, confirm its name with `agy models` on the box and that it answers a headless `agy -p` call first, then set it here and in `tiers`. `agy models` lists the names, each carrying its effort. Its usage is its own `agy -p /usage` (no model call), the Gemini pool's row (a pool whose name starts with Gemini; with several, the one naming the model's line, else the fullest): read before the run, after every call and every ten minutes during one. Turned off by the owner on 2026-12-07 (`enabled: false`, #5777), like gpt: it takes no work, and Muse fills its lane on the night box (`fill_in`). Everything else stays in place (its login, runner, tier and place in `priority`), so to turn it back on, set `enabled` to true.",
+      "note": "Google's Antigravity CLI, logged in on the machine as agent-agy. Gemini 3.8 Flash (High): a medium model in every role (plans, builds, reviews). Gemini 4 Argon was tried in #2748 and is not on the owner's Google account (checked on the box on 2026-11-02, agy CLI 1.4.12). To try a newer model later, confirm its name with `agy models` on the box and that it answers a headless `agy -p` call first, then set it here and in `tiers`. `agy models` lists the names, each carrying its effort. Its usage is its own `agy -p /usage` (no model call), the Gemini pool's row (a pool whose name starts with Gemini; with several, the one naming the model's line, else the fullest): read before the run, after every call and every ten minutes during one. Turned off by the owner on 2026-12-07 (`enabled: false`, #5777), like gpt: it takes no work. Everything else stays in place (its login, runner, tier and place in `priority`), so to turn it back on, set `enabled` to true.",
       "enabled": false,
       "cli": "agy",
       "family": "gemini",
@@ -208,17 +208,17 @@
       "quiet_check": false
     },
     "muse": {
-      "note": "Meta's Muse Code CLI, logged in on both boxes as agent-muse (`muse login`). Its usage is the TUI's `/usage` panel (`muse exec` runs no slash commands), read before the run, after every call and every ten minutes during one. Four lanes of its own (two since #1273), under the one login: its caps are its whole plan, which read under 10% of the week on one lane, so the one run at a time a capped subscription had then (#695) bought it nothing. Each box runs three jobs at most, set for m7i-flex.xlarge (4 vCPUs, 16 GB), though both are still m7i-flex.large (2 vCPUs, 8 GB), the largest the Free plan allows, and lean on compressed swap in memory (#2272's audit, finding 4): one of Muse's own runners is on the night box (`night-vm-muse`) and three on the Muse box (`night-vm-muse-b2`, `-2-b2`, `-3-b2`). It also fills gpt's and agy's lanes on the night box while one of them cannot start work (`fill_in`: capped, off, outside its hours, backing off), on its two runners there, `night-vm-muse-fill` and `night-vm-muse-fill-2`; the three share those two lanes. So Muse runs six at most, and the boxes six jobs together (`machine_parallel`; bot/machine/README.md, The Muse box). On Meta's $50 plan since 2026-10-11, four times the usage of the one before; its caps are shares of whatever the plan gives, so they stretch with it. Its week has no start headroom (`start_headroom`, #682): a build or a plan may start right up to the 100% cap, since a run the cap cuts off keeps its work and Muse then waits for the reset.",
+      "note": "Meta's Muse Code CLI on GitHub's runners (`ubuntu-latest`) since 2026-12-07 (#5779), when the AWS boxes it ran on were shut down with the project's Free plan credits spent (#4941). It logs in from the secret `MUSE_AUTH`, `~/.config/muse/auth.json` after `muse login` on Linux (on macOS Muse keeps its tokens in the Keychain, and auth.json holds only metadata), and the vault keeps each refreshed login for the next run (bot/README.md, Setting up each subscription). The work job installs its CLI each run. Its usage is the TUI's `/usage` panel (`muse exec` runs no slash commands), read before the run, after every call and every ten minutes during one. Four lanes of its own, as it had on the boxes (two since #1273), under the one login: its caps are its whole plan, which read under 10% of the week on one lane, so the one run at a time a capped subscription had then (#695) bought it nothing. It fills no other subscription's lanes now (`fill_in` came out with the boxes; gpt and agy are off). On Meta's $50 plan since 2026-10-11, four times the usage of the one before; its caps are shares of whatever the plan gives, so they stretch with it. Its week has no start headroom (`start_headroom`, #682): a build or a plan may start right up to the 100% cap, since a run the cap cuts off keeps its work and Muse then waits for the reset.",
       "enabled": true,
       "cli": "muse",
       "family": "muse",
       "model": "muse-spark-1.3-contributor",
       "effort": "xhigh",
       "tier": "medium",
-      "login": "machine",
-      "runs_on": "night-vm-muse",
+      "login": "secret",
+      "secret": "MUSE_AUTH",
+      "runs_on": "ubuntu-latest",
       "lanes": 4,
-      "fill_in": { "runs_on": "night-vm-muse-fill", "for": ["gpt", "agy"] },
       "usage_since": "2026-10-11T00:00:00Z",
       "schedule": { "mode": "always" },
       "limits": { "mode": "caps", "five_hour": 1.0, "seven_day": 1.0 },

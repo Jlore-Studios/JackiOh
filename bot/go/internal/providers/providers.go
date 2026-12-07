@@ -98,8 +98,11 @@ var SecretNames = []string{
 // (`clear_infra`).
 var InfraBackoffs = []time.Duration{50 * time.Minute, 2 * time.Hour, 8 * time.Hour}
 
-// InfraAskAfter: after this many failures in a row, `deliver` opens an issue asking a person.
-var InfraAskAfter int = 3
+// InfraAskAfter: after this many failures in a row, `deliver` opens an issue asking a person. The first
+// one (#5779): with the backoffs above, a third failure came about 11 hours after the first, and a login
+// nobody renews costs that subscription's work all that while. A usage refusal or a cap reached is not
+// such a failure, and asks nothing.
+var InfraAskAfter int = 1
 
 // Windows are usage windows, and how long each lasts when a reading carries no reset time.
 var Windows = map[string]time.Duration{"five_hour": 5 * time.Hour, "seven_day": 7 * 24 * time.Hour}

@@ -3,6 +3,7 @@ credits watch (bot/machine/credits.py): when an issue says the credits run low."
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -123,15 +124,31 @@ SETUP = REPO_ROOT / "bot" / "machine" / "setup.sh"
 REGISTER = REPO_ROOT / "bot" / "machine" / "register-runners.sh"
 
 
+# Muse as it was on the boxes before #5779 (bot/go's testsupport.MachineMuse).
+MACHINE_MUSE = {"login": "machine", "runs_on": "night-vm-muse",
+                "fill_in": {"runs_on": "night-vm-muse-fill", "for": ["gpt", "agy"]}}
+
+
 class RegisterRunnersTests(unittest.TestCase):
     """register-runners.sh with `gh` and `on-machine.sh` stubbed: what it hands each box (#1677:
-    the night box and the Muse box split the subscriptions, one Muse runner on each)."""
+    the night box and the Muse box split the subscriptions, one Muse runner on each).
 
-    def run_script(self, *args: str, box: str = "") -> subprocess.CompletedProcess:
+    The boxes are gone since #5779 and the committed Muse runs on GitHub's runners, so the script
+    reads the committed providers.json with Muse put back on the machine as it was (`MACHINE_MUSE`,
+    as bot/go's testsupport.MachineMuse does), unless a test asks for the committed file."""
+
+    def run_script(self, *args: str, box: str = "", committed: bool = False) -> subprocess.CompletedProcess:
         with tempfile.TemporaryDirectory() as tmp:
             here, bin_dir = Path(tmp, "machine"), Path(tmp, "bin")
             here.mkdir()
             bin_dir.mkdir()
+            raw = json.loads((REPO_ROOT / ".harness" / "providers.json").read_text(encoding="utf-8"))
+            if not committed:
+                muse = raw["providers"]["muse"]
+                muse.pop("secret", None)
+                muse.update(MACHINE_MUSE)
+            Path(tmp, ".harness").mkdir()
+            Path(tmp, ".harness", "providers.json").write_text(json.dumps(raw), encoding="utf-8")
             shutil.copy(REGISTER, here / "register-runners.sh")
             # The box gets the remote script and its arguments: the stub keeps the arguments.
             (here / "on-machine.sh").write_text('#!/bin/bash\nshift\nprintf "%s\\n" "$@" > "$HANDED"\n')
@@ -143,7 +160,7 @@ class RegisterRunnersTests(unittest.TestCase):
             env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "BOX": box,
                    "HANDED": str(Path(tmp, "handed"))}
             done = subprocess.run(["bash", str(here / "register-runners.sh"), "OWNER/REPO", *args],
-                                  cwd=REPO_ROOT, env=env, capture_output=True, text=True)
+                                  cwd=tmp, env=env, capture_output=True, text=True)
             handed = Path(tmp, "handed")
             done.stdout = handed.read_text() if handed.exists() else ""
             return done
@@ -180,6 +197,15 @@ class RegisterRunnersTests(unittest.TestCase):
         text = REGISTER.read_text(encoding="utf-8")
         self.assertIn('base="$first${kind:+-$kind}"', text)
         self.assertIn('for dir in "$base" "$base"-*; do', text)
+
+    def test_the_committed_file_puts_muse_on_no_box(self):
+        """#5779: Muse runs on GitHub's runners now, so no box registers a runner for it."""
+        handed = self.run_script(committed=True)
+        self.assertEqual(handed.returncode, 0, handed.stderr)
+        self.assertFalse([line for line in handed.stdout.splitlines() if line.startswith("muse")])
+        done = self.run_script("muse=1", committed=True)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("muse: no provider", done.stderr)
 
     def test_it_refuses_an_unknown_id_a_bad_count_or_a_bad_suffix(self):
         for args, box, message in ((("nobody",), "", "nobody: no provider"),

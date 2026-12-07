@@ -283,7 +283,7 @@ func TestWaste_AStreakAsksAPersonOnceAndAWorkingRunEndsIt(t *testing.T) {
 	asked := []int{}
 	for n, thread := range h.gh.Threads.All() {
 		title := wasteStr(thread, "title")
-		if strings.Contains(title, provider) && strings.Contains(title, "times in a row") {
+		if strings.Contains(title, provider) && strings.Contains(title, "could not work") {
 			asked = append(asked, n)
 		}
 	}
@@ -295,6 +295,27 @@ func TestWaste_AStreakAsksAPersonOnceAndAWorkingRunEndsIt(t *testing.T) {
 	assertTrue(t, !h.ctx.Store.Load().Obj("providers").Obj(provider).Has("infra"))
 	assertEqual(t, h.gh.Threads.Item(issue).Get("state"), "closed")
 	assertIn(t, "works again", lastOf(t, h.gh.BotComments(issue)))
+}
+
+// #5779: running out of usage is not a break. A run its cap or a usage refusal stopped asks no person,
+// however many in a row.
+func TestWaste_AUsageRefusalAsksNoPerson(t *testing.T) {
+	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Machine: testsupport.Machine, At: wasteAt})
+	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild}})
+	planned := plan.Make(h.ctx, false, nil, "auto", nil)
+	provider := wasteStr(planned, "provider")
+	for range 3 {
+		out := filepath.Join(h.root, fmt.Sprintf("out-%d", flowOuts(h.root)))
+		herr.Must(os.Mkdir(out, 0o777))
+		result := pyjson.New("status", "interrupted", "interrupt", "usage", "reason",
+			"`"+provider+"` stops mid-call: 5-hour usage is 100%, at or over its 100% cap", "model_calls", 1)
+		herr.Must(os.WriteFile(filepath.Join(out, "result.json"), []byte(pyjson.Dumps(result)), 0o666))
+		deliver.NewDeliverer(h.ctx, planned, out, h.deliverRepo, "", nil, "").Run()
+	}
+	for _, thread := range h.gh.Threads.All() {
+		assertNotIn(t, "could not work", wasteStr(thread, "title"))
+	}
+	assertTrue(t, !h.ctx.Store.Load().Obj("providers").Obj(provider).Has("infra"))
 }
 
 // The pull request said "the reviewer still had blocking findings" after one unreadable review
