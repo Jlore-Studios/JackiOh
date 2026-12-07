@@ -171,9 +171,13 @@ describe("#1308 the pack-opening scene", () => {
       />,
     );
     cy.get(ts(packTestid.scene)).should("have.attr", "data-best", "Common");
+    // A browser's computed custom property has its var() substituted, so the seam is held to the token's own color.
     cy.get(ts(packTestid.object)).should(($object) => {
-      const win = $object[0]!.ownerDocument.defaultView!;
-      expect(win.getComputedStyle($object[0]!).getPropertyValue("--tear-glow").trim()).to.equal("var(--rarity-common)");
+      const doc = $object[0]!.ownerDocument;
+      const win = doc.defaultView!;
+      const common = win.getComputedStyle(doc.documentElement).getPropertyValue("--rarity-common").trim();
+      expect(common, "the common color is defined").not.to.equal("");
+      expect(win.getComputedStyle($object[0]!).getPropertyValue("--tear-glow").trim()).to.equal(common);
     });
     // No takeover for a Common best: the tear deals the grid.
     cy.tick(PACK_TEAR_MS);
@@ -216,6 +220,8 @@ describe("#1308 the pack-opening scene", () => {
         onClose={() => undefined}
       />,
     );
+    // The canned tear's timer is set by an effect after the mount renders: tick only once the pack shows, as the first test does.
+    cy.get(ts(packTestid.pack)).should("exist");
     cy.tick(PACK_TEAR_MS);
     // R3349000: the fixture's Mythic pull tears into its takeover first; a tap moves on to the grid.
     cy.get(`${ts(packTestid.takeover)} [data-testid="fullscreen-art"]`).click();
