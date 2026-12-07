@@ -31454,6 +31454,10 @@
       "5736": {
         "at": "2026-12-07T03:51:53Z",
         "why": "Confirmed: on a Mythic or full-art card, a mouse hold opens the full-screen art and a touch hold opens a CardDetail with no actions (apps/web/src/collection/OwnedCards.tsx:77-89, :128-134), while ItemPreview's offer (:394-405) is the client's only card-token spend (CardCosmeticsView.tsx:299 and LooksScreen offer cosmetic tokens only), so a phone player cannot spend a card token on any of the Mythi"
+      },
+      "5737": {
+        "at": "2026-12-07T03:51:56Z",
+        "why": "Confirmed: the meter counts each card only under its own rarity (apps/web/src/dungeon/start/DeckBuilder.tsx:60-64, :84-91), while run_check_setup fills slots cumulatively and puts a boss card in Anything (crates/run/src/lib.rs:788-799, :845-856), so with level 1 at [5,4,0,0,0,1] (crates/run/src/config.rs:48) every 10-card first-run deck reads a row over its limit, and StartScreen.test.tsx:280-283 "
       }
     },
     "auto_approved": [
