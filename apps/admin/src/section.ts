@@ -1,7 +1,7 @@
 // What every dashboard section shares: the API, one request at a time through `run` (whose answer the
 // status line shows), and `revision`, which each successful request moves so every section reads again.
 
-import { useEffect, useState, type DependencyList } from "react";
+import { useEffect, useState } from "react";
 
 import { messageOf, type AdminApi } from "./api.ts";
 
@@ -13,7 +13,8 @@ export type SectionProps = { api: AdminApi; revision: number; working: boolean; 
 /** A read's last answer, kept while the next one is out, and the server's message when one failed. */
 export type Read<T> = { value: T | null; error: string | null };
 
-export function useRead<T>(load: () => Promise<T>, keys: DependencyList): Read<T> {
+/** Reads with `load` (a `useCallback`, so it changes with what it reads) and again whenever `revision` moves. */
+export function useRead<T>(load: () => Promise<T>, revision: number): Read<T> {
   const [state, setState] = useState<Read<T>>({ value: null, error: null });
   useEffect(() => {
     let live = true;
@@ -28,8 +29,7 @@ export function useRead<T>(load: () => Promise<T>, keys: DependencyList): Read<T
     return () => {
       live = false;
     };
-    // `keys` names what the read depends on; `load` is a new closure each render.
-  }, keys);
+  }, [load, revision]);
   return state;
 }
 

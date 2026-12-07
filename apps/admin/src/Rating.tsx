@@ -1,7 +1,7 @@
 // Rating: the account's own rating on each ladder, set by hand or put back to what its games earned.
 // The server holds the range (a refusal says it) and keeps the earned rating while one is hand-set.
 
-import { useId, useState, type ReactElement } from "react";
+import { useCallback, useId, useState, type ReactElement } from "react";
 
 import { shown, useRead, VOLATILITY_DECIMALS, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
@@ -15,7 +15,10 @@ function earnedText(rating: AdminRating): string {
 
 export function Rating({ api, revision, working, run }: SectionProps): ReactElement {
   const ids = useId();
-  const read = useRead(() => api.rating(), [api, revision]);
+  const read = useRead(
+    useCallback(() => api.rating(), [api]),
+    revision,
+  );
   const [typed, setTyped] = useState<Partial<Record<Ladder, string>>>({});
 
   return (
