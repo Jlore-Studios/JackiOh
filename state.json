@@ -10291,6 +10291,7 @@
       "stop_requested": false
     },
     "5825": {
+      "closeout": false,
       "failures": 0,
       "forced": false,
       "interruptions": 0,
@@ -10298,7 +10299,60 @@
       "pending_request": false,
       "queued_at": "2026-12-07T20:21:06Z",
       "requested_by": "MaxGoetzmann",
-      "stop_requested": false
+      "stop_requested": false,
+      "tree": {
+        "adopted": true,
+        "at": "2026-12-07T20:22:32Z",
+        "children": [
+          5827,
+          5828,
+          5829,
+          5830,
+          5831,
+          5832,
+          5833,
+          5834,
+          5835
+        ],
+        "mode": "fullsend",
+        "onto": "bot/issue-5825"
+      }
+    },
+    "5827": {
+      "onto": "bot/issue-5825",
+      "part_of": 5825
+    },
+    "5828": {
+      "onto": "bot/issue-5825",
+      "part_of": 5825
+    },
+    "5829": {
+      "onto": "bot/issue-5825",
+      "part_of": 5825
+    },
+    "5830": {
+      "onto": "bot/issue-5825",
+      "part_of": 5825
+    },
+    "5831": {
+      "onto": "bot/issue-5825",
+      "part_of": 5825
+    },
+    "5832": {
+      "onto": "bot/issue-5825",
+      "part_of": 5825
+    },
+    "5833": {
+      "onto": "bot/issue-5825",
+      "part_of": 5825
+    },
+    "5834": {
+      "onto": "bot/issue-5825",
+      "part_of": 5825
+    },
+    "5835": {
+      "onto": "bot/issue-5825",
+      "part_of": 5825
     }
   },
   "labels_synced": "e752b3263433d01e",
