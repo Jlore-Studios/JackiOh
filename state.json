@@ -7166,9 +7166,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T23:38:56Z",
+    "at": "2026-12-07T23:39:40Z",
     "url": "",
-    "what": "revise #5764 on claude-3"
+    "what": "suggestions (client) on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-07T23:24:01Z",
@@ -32761,9 +32761,9 @@
         "why": "rejected by the judge"
       }
     ],
-    "idle_since": "2026-12-07T23:38:19Z",
-    "last_area": "server",
-    "last_run": "2026-12-07T23:16:27Z",
+    "idle_since": "2026-12-07T23:39:40Z",
+    "last_area": "client",
+    "last_run": "2026-12-07T23:39:40Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -32775,6 +32775,15 @@
         "provider": "muse-4",
         "rejudge": [],
         "run_id": "47942731880",
+        "taken_asks": []
+      },
+      "2": {
+        "area": "client",
+        "count": 4,
+        "last_run": "2026-12-07T23:39:40Z",
+        "provider": "muse-1",
+        "rejudge": [],
+        "run_id": "pending:30360132-1796686750",
         "taken_asks": []
       }
     },
