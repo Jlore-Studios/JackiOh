@@ -8689,11 +8689,10 @@
     "what": "build #5754 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-07T09:32:01Z",
+    "at": "2026-12-07T09:41:56Z",
     "notes": [
-      "delivered plan #5754 on claude-4 (run 47787704843): planned",
-      "started build #5754 on claude-4 (run 47791410269)",
-      "nothing more to start: nothing is queued"
+      "#5755: closed, so `bot:merging` is off",
+      "runner gate: started 1 of 1 waiting run(s) (run 47792527974 on main)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -9399,7 +9398,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T09:32:01Z",
+  "loop_tick": "2026-12-07T09:41:56Z",
   "machine_disk": {
     "issue": null,
     "reading": {
