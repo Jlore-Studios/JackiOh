@@ -5,7 +5,7 @@
 // and holds it to the length limits, so each family part can run it on its own. It imports the
 // scripts the way `e2e-smoke-selection.test.ts` does, through `pathToFileURL`.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -130,20 +130,32 @@ describe("R5827000 the card intros' scores", () => {
   });
 
   it("R5827000 files each card's row under the family it names, a Plagiarized card under plagiarized, and has a module for every family", async () => {
-    const modules = readdirSync(join(INTROS, "families"))
-      .filter((name) => name.endsWith(".mjs"))
-      .map((name) => name.slice(0, -".mjs".length))
-      .sort();
+    // A family's module is `families/<id>.mjs`, or `families/<folder>/<id>.mjs` for a part that keeps its own
+    // folder; a module whose name starts with an underscore is a helper of its folder, no family.
+    const entries = readdirSync(join(INTROS, "families"), { withFileTypes: true });
+    const ownFolder = entries
+      .filter((entry) => entry.isDirectory())
+      .flatMap((entry) => readdirSync(join(INTROS, "families", entry.name)))
+      .filter((name) => name.endsWith(".mjs") && !name.startsWith("_"))
+      .map((name) => name.slice(0, -".mjs".length));
+    const modules = [
+      ...entries.filter((entry) => entry.isFile() && entry.name.endsWith(".mjs")).map((entry) => entry.name.slice(0, -".mjs".length)),
+      ...ownFolder,
+    ].sort();
+    expect(new Set(modules).size).toBe(modules.length);
     expect(modules).toEqual(Object.keys(index.INTRO_FAMILIES).sort());
+    // Each card's row is filed once, in the file named after its family; the files of the four generic families
+    // (spell, field-spell, trap, field-trap) hold the rows of the families that have a folder of their own.
     const filed = new Set<string>();
-    for (const id of Object.keys(index.INTRO_FAMILIES)) {
-      const path = join(INTROS, "cards", `${id}.mjs`);
-      if (!existsSync(path)) continue;
+    for (const name of readdirSync(join(INTROS, "cards")).filter((file) => file.endsWith(".mjs"))) {
       const rows = (
-        (await import(pathToFileURL(path).href)) as unknown as { CARDS: IntroRow[] }
+        (await import(pathToFileURL(join(INTROS, "cards", name)).href)) as unknown as { CARDS: IntroRow[] }
       ).CARDS;
       for (const row of rows) {
-        expect(row.family, row.card).toBe(id);
+        expect(filed.has(row.card), row.card).toBe(false);
+        const generic = ["spell", "field-spell", "trap", "field-trap"].includes(name.slice(0, -".mjs".length));
+        const owner = generic ? ownFolder : [name.slice(0, -".mjs".length)];
+        expect(owner, row.card).toContain(row.family);
         filed.add(row.card);
       }
     }

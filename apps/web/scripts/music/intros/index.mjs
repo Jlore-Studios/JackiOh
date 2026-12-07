@@ -70,6 +70,15 @@ import { FAMILY as fieldSpellFamily } from "./families/field-spell.mjs";
 import { FAMILY as trapFamily } from "./families/trap.mjs";
 import { FAMILY as fieldTrapFamily } from "./families/field-trap.mjs";
 import { FAMILY as plagiarizedFamily } from "./families/plagiarized.mjs";
+// R5835000–R5835007: the eight families of the Spells, Field Spells and Traps no family claimed.
+import { FAMILY as heistFamily } from "./families/spells/heist.mjs";
+import { FAMILY as hymnFamily } from "./families/spells/hymn.mjs";
+import { FAMILY as workshopFamily } from "./families/spells/workshop.mjs";
+import { FAMILY as cosmosFamily } from "./families/spells/cosmos.mjs";
+import { FAMILY as sanctumFamily } from "./families/spells/sanctum.mjs";
+import { FAMILY as racketFamily } from "./families/spells/racket.mjs";
+import { FAMILY as snareFamily } from "./families/spells/snare.mjs";
+import { FAMILY as tripwireFamily } from "./families/spells/tripwire.mjs";
 import { CARDS as humanCards } from "./cards/human.mjs";
 import { CARDS as felinorCards } from "./cards/felinor.mjs";
 import { CARDS as kyCards } from "./cards/ky.mjs";
@@ -199,7 +208,7 @@ const beatsOf = (notes) => notes.reduce((sum, [, beats]) => sum + beats, 0);
 
 /** Every family of card intros, in INTRO_PALETTES order with plagiarized last (R5827000). */
 export const INTRO_FAMILIES = Object.fromEntries(
-  [humanFamily, felinorFamily, kyFamily, cnFamily, bookFamily, chaosFamily, aiFamily, pancakeFamily, fruitFamily, quickdrawFamily, jlockeedFamily, acclaimedFamily, droneFamily, weaponFamily, doctrineFamily, terminusFamily, starshipFamily, mindustrialFamily, tavernFamily, edmFamily, lofiFamily, epicFamily, unitFamily, spellFamily, fieldSpellFamily, trapFamily, fieldTrapFamily, plagiarizedFamily].map((f) => [f.id, f]),
+  [humanFamily, felinorFamily, kyFamily, cnFamily, bookFamily, chaosFamily, aiFamily, pancakeFamily, fruitFamily, quickdrawFamily, jlockeedFamily, acclaimedFamily, droneFamily, weaponFamily, doctrineFamily, terminusFamily, starshipFamily, mindustrialFamily, tavernFamily, edmFamily, lofiFamily, epicFamily, unitFamily, spellFamily, fieldSpellFamily, trapFamily, fieldTrapFamily, ...[heistFamily, hymnFamily, workshopFamily, cosmosFamily, sanctumFamily, racketFamily, snareFamily, tripwireFamily], plagiarizedFamily].map((f) => [f.id, f]),
 );
 
 /** Everything an intro is built from: the derivation, with the card's own `tune` laid over it. */
