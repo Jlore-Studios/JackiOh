@@ -8238,7 +8238,7 @@
       "provider": "claude-6",
       "queued_at": "2026-12-07T06:34:34Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:baf69921-1796626234",
+      "run_id": "47767084857",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-07T06:51:10Z",
       "stop_requested": false,
