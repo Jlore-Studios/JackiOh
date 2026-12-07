@@ -60,6 +60,7 @@ use tokio::sync::OnceCell;
 use jackioh_cards::{
     change_totals_since, deck_play_versions, patch_balance_lines, patch_history, patch_ship_dates,
 };
+use jackioh_engine::catalog::is_x_cost_card;
 use jackioh_engine::subsystems::{ChaosGroup, chaos_table_of};
 use jackioh_engine::wire::stats::PlayVersion;
 use jackioh_engine::wire::stats::{
@@ -76,6 +77,7 @@ use jackioh_engine::wire::stats::{
     variant_sides, wilson_interval, win_rate, windowed_card_stats, windowed_game_figures,
     windowed_swing_rows,
 };
+use jackioh_engine::wire::stats::{CardTrait, card_traits};
 use jackioh_engine::{
     CardCost, CardDef, CardDefs, Pilot, WinRateTable, made_by_a_rule, win_rates_from_report,
 };
@@ -129,6 +131,8 @@ pub struct PublicCardStat {
     pub play_rate: f64,
     pub has_enough_games: bool,
     pub window: PublicCardWindow,
+    /// R5694001: the Traits filter's traits the card holds at the page's patch and face (`card_trait_list`).
+    pub traits: Vec<CardTrait>,
 }
 
 /// R2089000: a Created card's figures apart from the deck table: the seats that made a Created copy, once
@@ -153,6 +157,8 @@ pub struct PublicCreatedStat {
     pub tier: Option<CardTier>,
     pub has_enough_games: bool,
     pub window: PublicCardWindow,
+    /// R5694001: the Traits filter's traits, as a deck card's.
+    pub traits: Vec<CardTrait>,
 }
 
 impl PublicCreatedStat {
@@ -165,6 +171,7 @@ impl PublicCreatedStat {
         created: &StatsField,
         deck: &StatsField,
         swing: &SwingReport,
+        traits: Vec<CardTrait>,
     ) -> PublicCreatedStat {
         let stats = &row.stats;
         let figures = PublicFaceFigures::created(stats, face, created, deck);
@@ -186,7 +193,50 @@ impl PublicCreatedStat {
             tier: figures.tier,
             has_enough_games: figures.has_enough_games,
             window: PublicCardWindow::of(&row.window),
+            traits,
         }
+    }
+}
+
+/// R5694001: the Traits filter's traits: the definition's, then each section its drill-down at `face` shows
+/// (Outputs a relevant row, R5697000), by the floor alone, never an estimate.
+fn card_trait_list(
+    defs: &CardDefs,
+    report: &WindowedReport,
+    id: &str,
+    def: &CardDef,
+    face: StatsFace,
+    floor: &StatsField,
+) -> Vec<CardTrait> {
+    let mut traits = card_traits(def);
+    let Some(choices) = report.choices.get(id) else {
+        return traits;
+    };
+    let counted = report.card(id).is_some() || report.created.iter().any(|row| row.stats.card == id);
+    if counted
+        && variant_rows(choices)
+            .iter()
+            .any(|row| row.games.on(face).games > 0)
+    {
+        traits.push(CardTrait::Choices);
+    }
+    if output_figures(choices, face, floor)
+        .iter()
+        .any(|row| row.relevant && defs.contains_key(&row.card))
+    {
+        traits.push(CardTrait::Outputs);
+    }
+    if !rolled_figures(id, choices, face, floor, |_| None).is_empty() {
+        traits.push(CardTrait::Outcomes);
+    }
+    traits
+}
+
+/// R5694001: the Traits filter's floor, `CARD_STATS_MIN_SAMPLE`'s.
+fn sections_floor() -> StatsField {
+    StatsField {
+        drawn_floor: i32::try_from(CARD_STATS_MIN_SAMPLE).unwrap_or(i32::MAX),
+        ..StatsField::PRIOR
     }
 }
 
@@ -1075,6 +1125,7 @@ fn reader_bytes_ok(body: Bytes, reader: Reader) -> Response {
     response
 }
 
+/// 0 for X, as it sorts; the cost filter and badge read X apart (R5694000, `is_x_cost_card`).
 fn numeric_cost(def: &CardDef) -> i32 {
     match def.cost {
         CardCost::Fixed(cost) => cost,
@@ -2805,9 +2856,20 @@ struct CardsQuery {
     face: StatsFace,
     set: Option<String>,
     rarity: Option<String>,
-    cost: Option<f64>,
+    /// `?cost=`: a number (`7+` is 7) or R5694000's `x`.
+    cost: Option<CostFilter>,
     card: Option<String>,
 }
+
+/// R5694000: what `?cost=` asks: a printed number (a cost at the curve's top and up from there), or an X cost.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum CostFilter {
+    Number(f64),
+    X,
+}
+
+/// R5694000: `?cost=`'s value for an X cost.
+const COST_X: &str = "x";
 
 impl CardsQuery {
     fn of(req: &Req, current: &str, versions: &[String]) -> CardsQuery {
@@ -2822,8 +2884,13 @@ impl CardsQuery {
             .query
             .get("cost")
             .filter(|text| !text.is_empty())
-            .map(|text| js_number(&text.replacen('+', "", 1)))
-            .filter(|number| !number.is_nan());
+            .and_then(|text| {
+                if text.trim().eq_ignore_ascii_case(COST_X) {
+                    return Some(CostFilter::X);
+                }
+                let number = js_number(&text.replacen('+', "", 1));
+                (!number.is_nan()).then_some(CostFilter::Number(number))
+            });
         CardsQuery {
             previous_patch: previous_of(versions, &patch),
             patch,
@@ -2869,13 +2936,19 @@ impl CardsQuery {
             return false;
         }
         let cost = numeric_cost(def);
-        if let Some(parsed_cost) = self.cost {
-            if parsed_cost >= CARD_STATS_CURVE_TOP as f64 {
-                if (cost as f64) < CARD_STATS_CURVE_TOP as f64 {
+        match self.cost {
+            None => {}
+            // R5694000: X is a cost of its own, apart from 0.
+            Some(CostFilter::X) => return is_x_cost_card(def),
+            Some(CostFilter::Number(_)) if is_x_cost_card(def) => return false,
+            Some(CostFilter::Number(parsed_cost)) => {
+                if parsed_cost >= CARD_STATS_CURVE_TOP as f64 {
+                    if (cost as f64) < CARD_STATS_CURVE_TOP as f64 {
+                        return false;
+                    }
+                } else if cost as f64 != parsed_cost {
                     return false;
                 }
-            } else if cost as f64 != parsed_cost {
-                return false;
             }
         }
         true
@@ -2910,6 +2983,8 @@ fn cards_body(
     let cleared = report.patch.cleared();
     let source = PublicStatsSource::of(report.patch.source);
     let shown = |id: &str, def: &CardDef| query.shows(id, def);
+    // R5694001: the floor the Traits filter's sections are read at.
+    let floor = sections_floor();
 
     // R3022000, R4082000: the fields every card's adjusted rate is read against, whatever the filters;
     // R4673000: the face's own.
@@ -2972,6 +3047,7 @@ fn cards_body(
             play_rate,
             has_enough_games: figures.has_enough_games,
             window: PublicCardWindow::of(&window),
+            traits: card_trait_list(defs, report, id, def, face, &floor),
         });
     }
 
@@ -3019,8 +3095,10 @@ fn cards_body(
         .iter()
         .filter_map(|row| {
             let def = defs.get(&row.stats.card)?;
-            shown(&row.stats.card, def)
-                .then(|| PublicCreatedStat::of(def, row, face, &fields.created, &fields.all, &swing))
+            shown(&row.stats.card, def).then(|| {
+                let traits = card_trait_list(defs, report, &row.stats.card, def, face, &floor);
+                PublicCreatedStat::of(def, row, face, &fields.created, &fields.all, &swing, traits)
+            })
         })
         .collect();
     created.sort_by(|a, b| {
