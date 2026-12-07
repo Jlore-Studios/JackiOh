@@ -8243,7 +8243,7 @@
       "provider": "claude-6",
       "queued_at": "2026-12-07T06:34:34Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:45b49710-1796627986",
+      "run_id": "47771018736",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-07T07:20:25Z",
       "stop_requested": false,
