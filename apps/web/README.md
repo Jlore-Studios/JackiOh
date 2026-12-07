@@ -1414,7 +1414,7 @@ src/tutorial/
 
 ## Regenerating the music
 
-The music is composed as code (R631): `scripts/music/tracks.mjs` holds every track's score, built
+The music is composed as code (R631): `scripts/music/tracks.mjs` holds every track's score (card intros live in `scripts/music/intros/`), built
 on the toolkit in `compose.mjs` and `theory.mjs`. That means keys, tempos, progressions,
 arrangements, and melodies on one shared motif. `scripts/gen-music.mjs` turns each score into MIDI,
 renders it with FluidSynth and the FluidR3 GM SoundFont, and encodes it with ffmpeg to stereo AAC at
@@ -1439,7 +1439,7 @@ fluid-soundfont-gm ffmpeg`); with any of them missing it exits 2.
   `src/audio/music-cards.json`, and the music system needs no change for it. No card plays a theme (R822000).
   A Legendary's or Mythic's intro is also its play sting (R3332002): with dynamic music off or the music at zero, its
   first `MUSIC_STING_S` play on the effects bus instead, and the shared `entrance` sting plays only for one with no intro.
-- A card's intro (R1352) is a score in `tracks.mjs`'s `INTRO_CARDS`: the card's facts as the catalog printed them and
+- A card's intro (R1352, R5827000) is a score in `scripts/music/intros/`'s `INTRO_CARDS`: the card's facts as the catalog printed them, its `family` and
   its `tune`, from which `introSpec` derives the rest (key, tempo, meter, motif and answer from the id; instruments,
   accompaniment and modes from the family; the set's glint; a Mythic's shimmer). R2722000 makes it an orchestral
   fanfare: a riser into the first downbeat, a Mythic's own motif (brass and choir, picked by its id), the melody under
@@ -1447,7 +1447,7 @@ fluid-soundfont-gm ffmpeg`); with any of them missing it exits 2.
   SoundFont). A Legendary's file runs at most 9 s and every Mythic's longer, to 12 s at most. It renders as a sting
   with a 1.2 s faded tail (`tail`, `post.fadeOutS`), its loudness measured over the file it keeps
   (`post.loudnessOverFile`); a track without those fields renders exactly as before. A Legendary or Mythic added to a
-  set that ships needs its `INTRO_CARDS` row, its `intro` in `music-cards.json`, a render and a license row:
+  set that ships needs its row in `intros/cards/<family>.mjs`, its `intro` in `music-cards.json`, a render and a license row:
   `music-assets.test.ts` refuses a shipped one without them.
 
 ## Regenerating the voice lines

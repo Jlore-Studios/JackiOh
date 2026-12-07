@@ -11,7 +11,7 @@ that, royalty-free music fetched from a source that permits it. The music here i
 and needs no outside license:
 
 - **Composition.** The implementing agent (Claude, Anthropic's model, working as this repository's
-  builder) composed every track as code, in `apps/web/scripts/music/tracks.mjs`, on the toolkit in
+  builder) composed every track as code, in `apps/web/scripts/music/tracks.mjs` (card intros in `apps/web/scripts/music/intros/`), on the toolkit in
   `compose.mjs` and `theory.mjs`: keys, tempos, chord progressions, arrangements, and melodies built
   on one shared motif. No melody, recording or sample was taken from another work. A melody's
   ornaments and fills come from a seeded generator, so the same score always renders the same
