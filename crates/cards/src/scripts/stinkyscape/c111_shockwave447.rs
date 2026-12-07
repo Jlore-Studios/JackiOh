@@ -3,8 +3,8 @@
 //! has, into a list kept until it leaves the field (R78); the Aura gives the first `keywords` of it, and
 //! a changed number adds or removes (R3778000). Cry (R1): C+ #65.5's `replace_hand_with_random` for each
 //! player, its controller's first: hands go to the graveyard (no discard), refilled from `{ complexity:
-//! ["Complicated", "Busted"] }` (the alias `complicated: true` draws as R1846000 did), repeats allowed
-//! (R60), never this card, an empty hand getting none (R129). The pool is the shipped sets (R1846001).
+//! ["Complicated", "Busted"] }` (the alias `complicated: true` draws as R1846000 did), unique until the pool
+//! runs out (R3563000), never this card, an empty hand getting none (R129). The pool is the shipped sets (R1846001).
 //! Radiant makes its controller's new cards Radiant.
 
 use jackioh_engine::effects::{

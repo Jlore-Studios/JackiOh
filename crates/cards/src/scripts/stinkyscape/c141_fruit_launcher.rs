@@ -138,6 +138,24 @@ mod tests {
         use super::*;
 
         #[test]
+        fn r1086_an_equipped_host_takes_the_activate() {
+            let mut s = weapon_board(
+                "s141-equip",
+                json!({ "hand": [ID], "field": [VANILLA] }),
+                json!({ "field": [VANILLA] }),
+            );
+            let host = s.unit_at(P1, 1).id;
+            let target = s.unit_at(P2, 1).id;
+            crate::give_equip(&mut s, ID);
+            s.play(ID, json!({ "zone": 1, "equip": true }));
+            s.activate(host.as_str(), json!({ "ability": "fruit", "targets": pick::id(&target) }));
+            let cast = s.last_events().iter().any(|event| {
+                matches!(event, GameEvent::CardPlayed { player, cost_paid, .. } if *player == P1 && *cost_paid == 0)
+            });
+            assert!(cast, "the host casts a Fruit free");
+        }
+
+        #[test]
         fn r1862004_casts_one_random_fruit_free_for_its_controller() {
             let (s, _, cast) = fire("s141", false);
             let first = cast.first().cloned().expect("a cast");

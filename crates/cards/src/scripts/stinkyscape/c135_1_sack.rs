@@ -5,7 +5,6 @@
 //! Death off, leaves the Unit exiled at the next state check. Can't Defend (R2657000) is catalog data: a
 //! Sack is never in Defense Position. Radiant's Brittle 1 (R638) is catalog data too. `script_kept_5347`
 //! replays the older release however the Sack left (R1875005, R767000).
-//! and it had no text of its own to run, which `script_kept_5347` keeps for those replays (R767000).
 
 use jackioh_engine::effects::summon_held_beneath;
 use jackioh_engine::prelude::*;

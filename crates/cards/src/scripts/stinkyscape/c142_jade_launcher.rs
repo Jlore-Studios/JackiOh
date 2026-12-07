@@ -94,6 +94,21 @@ mod tests {
         use super::*;
 
         #[test]
+        fn r1086_an_equipped_host_takes_the_activate() {
+            let mut s = weapon_board(
+                "s142-equip",
+                json!({ "hand": [ID], "field": [VANILLA] }),
+                json!({ "field": [VANILLA] }),
+            );
+            let host = s.unit_at(P1, 1).id;
+            let target = s.unit_at(P2, 1).id;
+            crate::give_equip(&mut s, ID);
+            s.play(ID, json!({ "zone": 1, "equip": true }));
+            s.activate(host.as_str(), at(&target));
+            assert_eq!(s.card(target.as_str()).damage, DAMAGE);
+        }
+
+        #[test]
         fn r1862005_deals_2_to_the_chosen_enemy_and_adds_the_rocks_reward() {
             let mut s = launcher_on(false, json!({}));
             let target = s.unit_at(P2, 1).id;

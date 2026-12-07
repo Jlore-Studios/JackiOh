@@ -1,7 +1,7 @@
 //! Stinkyscape #124 Jlockeed's Shipbuilding Grant (SPEC §8.10 row 124; §2.4, R60, R386, R1420, R1857001, R1878000).
 //! The pool is `query::starship_pieces()`: every non-token card printing Starship Piece on its base
 //! face, so never the Dormant Starship, from a set named so it reaches the pieces whether or not it
-//! ships. One match-rng draw per card, repeats allowed; a full hand burns the rest.
+//! ships. One match-rng draw per card, unique until the pool runs out (R3563000); a full hand burns the rest.
 
 use jackioh_engine::prelude::*;
 

@@ -1,6 +1,7 @@
 //! S #136 Magic Module (SPEC §8.10 row 136; R380, R1086, R1748001, R1852000, R1852003, R1859001,
 //! R1859005, R4334000).
-//! Keywords are catalog data: Equip fuses it into a Unit (R1086), its Spell Damage going with it, and its
+//! Keywords are catalog data. It prints no Equip (R4285001): an Equip pick, a lent Equip (S #16) or a granted one
+//! fuses it into a Unit (R1086), its Spell Damage going with it, and its
 //! death fuses a copy into its owner's Dormant Starship (R1852000). `spells` is read through `param` on the
 //! face the piece fused on (R4334000).
 

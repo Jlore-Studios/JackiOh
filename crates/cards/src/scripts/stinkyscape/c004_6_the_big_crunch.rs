@@ -146,7 +146,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r1870006_casts_the_five_editions_once_each_in_order() {
+        fn r1870006_casts_every_edition_once_each_in_order() {
             let s = played(&plain_seed("big-crunch-order", false), false);
             assert_eq!(chaos_plays(&s), pool());
             // Each is its own card, landed in its caster's graveyard after it (R87).

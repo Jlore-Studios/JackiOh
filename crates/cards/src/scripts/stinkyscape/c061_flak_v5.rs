@@ -3,7 +3,8 @@
 //! (`damage_all`, R59); "two times" (three before #5691, R5691006) is that many rounds, each after the last
 //! one's check. Each hit is its own roll, made just before it lands (R2521001). Lucky is the card's Lucky
 //! plus its controller's Luck, as S #145 reads it (R1438, R987). Once a turn
-//! (R384); the Radiant face's Activate 3 is three uses a turn (R1857003). Both ends are declared
+//! (R384); the Radiant face's Activate 3 is three uses a turn (R1857003), and it fires three
+//! rounds again since #5700 (R5700003). Both ends are declared
 //! (R386), read through `param`. Death fuses the base version. `script_v0_6_12c` keeps the older odds
 //! (R4665004, R767000).
 

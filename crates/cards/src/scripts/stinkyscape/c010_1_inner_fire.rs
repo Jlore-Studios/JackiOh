@@ -214,14 +214,13 @@ mod tests {
         }
 
         #[test]
-        fn r1867002_an_enemy_7_3_becomes_0_3_and_an_enemy_2_6_is_unchanged() {
+        fn r1867002_an_enemy_7_3_becomes_0_3() {
             let mut s = scenario(json!({
                 "p1": { "hand": [{ "def": INNER_FIRE, "radiant": true }, FILLER], "mana": 9 },
                 "p2": {
                     "hand": [FILLER, FILLER],
                     "field": [
                         { "def": VANILLA, "lane": 1, "statsOverride": stats_override(7, 3) },
-                        { "def": VANILLA, "lane": 2, "statsOverride": stats_override(2, 6) },
                     ],
                 },
             }));

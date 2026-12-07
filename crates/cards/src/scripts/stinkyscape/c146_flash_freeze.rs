@@ -43,6 +43,7 @@ mod tests {
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // keeps the turn alive
     const FILLER: &str = "core-005";
+    const IMMUNE: &str = "classicplus-019-1"; // Top Loser: Radiant: Immune to Spells.
 
     fn storm(radiant: bool) -> Value {
         json!({ "def": FREEZE, "radiant": radiant })
@@ -64,6 +65,19 @@ mod tests {
 
     mod base {
         use super::*;
+
+        #[test]
+        fn r81_a_unit_immune_to_spells_is_passed_by() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": FREEZE, "radiant": false }, FILLER], "field": [TIMMY] },
+                "p2": { "hand": [FILLER], "field": [{ "def": IMMUNE, "radiant": true }] },
+            }));
+            let mine = s.unit_at(P1, 1);
+            let immune = s.unit_at(P2, 1);
+            s.play(FREEZE, json!({}));
+            assert!(!frozen(&s, &immune), "Immune to Spells passes it by");
+            assert_eq!(frozen(&s, &mine), !false, "the Radiant face spares its caster's side");
+        }
 
         #[test]
         fn r1867009_drawn_it_freezes_every_unit_of_both_sides_and_you_draw_again() {
@@ -146,6 +160,19 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r81_radiant_a_unit_immune_to_spells_is_passed_by() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": FREEZE, "radiant": true }, FILLER], "field": [TIMMY] },
+                "p2": { "hand": [FILLER], "field": [{ "def": IMMUNE, "radiant": true }] },
+            }));
+            let mine = s.unit_at(P1, 1);
+            let immune = s.unit_at(P2, 1);
+            s.play(FREEZE, json!({}));
+            assert!(!frozen(&s, &immune), "Immune to Spells passes it by");
+            assert_eq!(frozen(&s, &mine), !true, "the Radiant face spares its caster's side");
+        }
 
         #[test]
         fn r1867009_drawn_it_freezes_only_the_enemys_units() {

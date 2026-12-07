@@ -262,6 +262,20 @@ mod tests {
         }
 
         #[test]
+        fn r1867006_a_1_card_costs_the_whole_2_more_there() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": SCREAM, "radiant": true }, FILLER] },
+                "p2": { "hand": [FILLER], "field": [VANILLA] },
+            }));
+            let one = s.unit_at(P2, 1).id.clone();
+
+            s.play(SCREAM, json!({}));
+
+            assert_eq!(s.card(&one).cost_mod, 2);
+            assert_eq!(effective_cost(s.state(), s.card(&one), Default::default()), 3);
+        }
+
+        #[test]
         fn r386_an_upgrade_of_the_surcharge_raises_more_still_up_to_4() {
             let mut s = scenario(json!({
                 "p1": { "hand": [{ "def": SCREAM, "radiant": true }, FILLER] },

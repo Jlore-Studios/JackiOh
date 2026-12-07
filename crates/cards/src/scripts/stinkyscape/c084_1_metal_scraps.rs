@@ -77,6 +77,13 @@ mod tests {
     }
 
     #[test]
+    fn r70_the_cast_on_draw_counts_as_played() {
+        let mut s = scraps_on_top(false);
+        s.start_turn();
+        assert_eq!(s.state().players[P1].turn_log.cards_played, 1);
+    }
+
+    #[test]
     fn radiant_a_radiant_resource() {
         let mut s = scraps_on_top(true);
         s.start_turn();
