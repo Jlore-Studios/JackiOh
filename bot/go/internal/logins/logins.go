@@ -4,7 +4,7 @@
 //
 // A **machine** login (`"login": "machine"` in providers.json) was made once, by hand, on the
 // bot's own machine as that provider's Linux user (`agent-<id>`, whose runner alone runs its jobs;
-// `bot/machine/README.md`): the CLI finds it in its usual place in that home, so `prepare` writes
+// `bot/archive/aws-machine/README.md`): the CLI finds it in its usual place in that home, so `prepare` writes
 // nothing and only sets the CLI's environment. agy logs in only this way.
 //
 // A **secret** login: the workflow hands the model job one secret, its provider's, as

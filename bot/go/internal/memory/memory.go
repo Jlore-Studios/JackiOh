@@ -17,7 +17,7 @@
 // status issue shows the last day of them (`line`): with stalls and swapping near zero the box has
 // memory to spare and `machine_parallel` is held by its CPU; with seconds of `full` stall a run, it
 // is short of memory, and fewer machine lanes or a bigger box is the answer
-// (`bot/machine/README.md`, Memory). Each box's runs are its own (#1677): a run on the second box
+// (`bot/archive/aws-machine/README.md`, Memory). Each box's runs are its own (#1677): a run on the second box
 // keeps its runner's suffix as its `box` (`box_of`), and the line gives each box its own verdict.
 package memory
 
@@ -175,7 +175,7 @@ func Summary(record *pyjson.Object) *pyjson.Object {
 
 var boxPrefix = regexp.MustCompile(`^(-\p{Nd}+)?-?`)
 
-// BoxOf is the box a runner is on, from its name (`bot/machine/register-runners.sh`): its label,
+// BoxOf is the box a runner is on, from its name (`bot/archive/aws-machine/register-runners.sh`): its label,
 // then its lane past the first, then the second box's suffix. "" is the night box.
 func BoxOf(runner string, label string) string {
 	rest := ""

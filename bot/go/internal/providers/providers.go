@@ -5,7 +5,7 @@
 // Codex CLI (`codex`), Google through the Antigravity CLI (`agy`), or Meta through Muse Code
 // (`muse`). Each has its own hours (`schedule`), limits (`limits`), the runner its model job runs
 // on (`runs_on`: GitHub's `ubuntu-latest`, or its own runner on the bot's machine,
-// `night-vm-<id>`, a Linux user of its own; `bot/machine/README.md`), and its login (`login`): a
+// `night-vm-<id>`, a Linux user of its own; `bot/archive/aws-machine/README.md`), and its login (`login`): a
 // `secret` the workflows hand to that model job and nothing else, or a login made once on the
 // machine (`machine`), which never leaves it. A run uses exactly one provider from start to
 // finish; `plan` chooses it and records it on the item it claims, so a provider works on one item
