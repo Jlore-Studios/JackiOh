@@ -1226,6 +1226,8 @@ fn combine_objects(records: &[Script]) -> Script {
         // R865: modes stay secret when any ingredient's did.
         secret_modes: records.iter().any(|s| s.secret_modes),
         secret_option_counts: records.iter().any(|s| s.secret_option_counts),
+        // R5698000: a fusion rolls no one edition's table of its own.
+        chaos_table: None,
         condition_met: None,
         preview: eager_condition(records.iter().map(|s| s.preview.clone()).collect()),
         // R2321000: every ingredient's counts, in order.
@@ -2219,43 +2221,51 @@ fn as_it_stands(state: &GameState, card: &CardInstance) -> CardInstance {
     }
 }
 
+/// R5359000, R5359001: where `id` would grow as GIGA (`grow_kept_giga`) and the cards it would then cover,
+/// itself aside, in R3546000's order; `None` when it would not grow: off the field, GIGA already, without
+/// GIGA or without room. R5700061 reads it before a Spell grows one.
+pub(crate) fn kept_giga_growth(
+    state: &GameState,
+    id: &str,
+) -> Option<(crate::zones::ZoneSlot, Vec<CardInstance>)> {
+    let card = find_instance(state, id)?;
+    if card.zone.z() != ZoneName::Field
+        || crate::giga::is_giga(card)
+        || !crate::giga::enters_giga(state, card)
+    {
+        return None;
+    }
+    let anchor = crate::giga::grown_anchor(state, card)?;
+    let mut covers = Vec::new();
+    for slot in crate::giga::spanned_slots(anchor)? {
+        let mut here = crate::zones::zone_contents(state, slot);
+        if here.is_empty()
+            && let Some(cover) = crate::giga::covering(state, slot)
+        {
+            here.push(cover.clone());
+        }
+        covers.extend(here.into_iter().filter(|covered| covered.id != id));
+    }
+    Some((anchor, covers))
+}
+
 /// R5359000, R5359001: a kept field card that leaves with GIGA (R3546002) grows in place, anchored in its
 /// lane or the left one (`giga::grown_anchor`); the other cards in its four zones are Bounced (§6.3) in
 /// R3546000's order, top first (R3546003), then it steps to a left anchor (no arrival, R638), all else as R77
 /// kept it. No change if already GIGA, without room or topping no zone.
-fn grow_kept_giga(sink: &mut EngineSink<'_>, id: &str) {
+pub(crate) fn grow_kept_giga(sink: &mut EngineSink<'_>, id: &str) {
     let Some(card) = find_instance(sink.state, id).cloned() else {
         return;
     };
-    if card.zone.z() != ZoneName::Field
-        || crate::giga::is_giga(&card)
-        || !crate::giga::enters_giga(sink.state, &card)
-    {
-        return;
-    }
-    let Some(anchor) = crate::giga::grown_anchor(sink.state, &card) else {
+    let Some((anchor, covers)) = kept_giga_growth(sink.state, id) else {
         return;
     };
-    let Some(span) = crate::giga::spanned_slots(anchor) else {
-        return;
-    };
-    for slot in span {
-        let mut here = crate::zones::zone_contents(sink.state, slot);
-        if here.is_empty()
-            && let Some(cover) = crate::giga::covering(sink.state, slot)
-        {
-            here.push(cover.clone());
-        }
-        for covered in here {
-            if covered.id == id {
-                continue;
-            }
-            let Some(live) = find_instance(sink.state, &covered.id).cloned() else {
-                continue;
-            };
-            if live.zone.z() == ZoneName::Field {
-                crate::effects::move_::bounce_card(sink, &live);
-            }
+    for covered in covers {
+        let Some(live) = find_instance(sink.state, &covered.id).cloned() else {
+            continue;
+        };
+        if live.zone.z() == ZoneName::Field {
+            crate::effects::move_::bounce_card(sink, &live);
         }
     }
     let mut moving = crate::zones::live_or(sink.state, &card);

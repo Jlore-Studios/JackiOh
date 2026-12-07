@@ -88,7 +88,7 @@ describe("R436 the words for each rolled effect", () => {
     expect(chaosRollOf(rolled([HEAL, UNITS, GOLEM]))).toEqual({ player: "p2", instanceId: "c95", defId: CHAOS_CORE, effects: [HEAL, UNITS, GOLEM] });
     expect(chaosRollOf({ type: "turnStarted", player: "p1", turn: 2 })).toBeNull();
     expect(chaosNames({ player: "p1", instanceId: "c1", defId: CHAOS_CORE, effects: [HEAL, RECAST] })).toEqual([
-      "Heal the caster's hero 30",
+      "Heal the caster's hero 50",
       "Cast a random Call to Chaos",
     ]);
   });
@@ -117,7 +117,7 @@ describe("R436 the reveal the effects layer plans", () => {
   it("R436 one line per effect, in the order they resolve, stacked for three, under the Call to Chaos title", () => {
     const panel = panelOf(planRoll(rolled([UNITS, HEAL, GOLEM]), fullBoardView()));
     expect(panel.title).toBe(FX_TEXT.chaosRolled);
-    expect(panel.lines.map((line) => line.text)).toEqual(["Summon 3 random (3) Cost Units", "Heal the caster's hero 30", "Summon a Chaos Golem"]);
+    expect(panel.lines.map((line) => line.text)).toEqual(["Summon 3 random (3) Cost Units", "Heal the caster's hero 50", "Summon a Chaos Golem"]);
     const lands = panel.lines.map((line) => line.landMs);
     expect([...lands].sort((a, b) => a - b)).toEqual(lands);
     expect(new Set(lands).size).toBe(3);

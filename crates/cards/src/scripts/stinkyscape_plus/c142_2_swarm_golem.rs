@@ -82,10 +82,10 @@ mod tests {
     }
 
     #[test]
-    fn its_faces_are_5_5_and_10_10_with_rush() {
+    fn its_faces_are_4_4_and_8_8_with_rush() {
         for (radiant, stats) in [
-            (false, json!({ "attack": 5, "health": 5 })),
-            (true, json!({ "attack": 10, "health": 10 })),
+            (false, json!({ "attack": 4, "health": 4 })),
+            (true, json!({ "attack": 8, "health": 8 })),
         ] {
             let mut s = board(SEED, radiant, WALL);
             s.expect_stats(ID, stats);

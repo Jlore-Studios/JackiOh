@@ -58,6 +58,24 @@ func providersPoolWith(name string, fields *pyjson.Object) *providers.Pool {
 	return providers.Parse(raw)
 }
 
+// providersGptOn is the committed pool with gpt switched back on, plus `fields`. gpt is off in the
+// committed file since 2026-12-07 (`enabled: false`), and these tests use it as the machine login
+// with caps, so they turn it on first; TestProviders_TheCommittedFile holds it off.
+func providersGptOn(fields ...any) *providers.Pool {
+	return providersPoolWith("gpt", pyjson.New(append([]any{"enabled", true}, fields...)...))
+}
+
+// providersMachineOn is the committed pool with gpt and agy both switched back on: both are off in
+// the committed file since 2026-12-07 (#5734, #5777), and a test of whom the machine logins offer
+// work to turns them on first; TestProviders_TheCommittedFile holds them off.
+func providersMachineOn() *providers.Pool {
+	raw := providersRaw()
+	for _, name := range []string{"gpt", "agy"} {
+		providersOf(raw, name).Set("enabled", true)
+	}
+	return providers.Parse(raw)
+}
+
 func providersSecrets(names ...string) map[string]string {
 	return map[string]string{"HARNESS_SECRETS_SET": strings.Join(names, " ")}
 }
@@ -166,6 +184,13 @@ func TestProviders_TheCommittedFile(t *testing.T) {
 	assertEqual(t, claude, 8)
 	first := pool.Get("claude-1")
 	assertEqual(t, first.Secret, "CLAUDE_CODE_OAUTH_TOKEN")
+	// gpt (ChatGPT through Codex) and agy (Gemini through Antigravity) are switched off since
+	// 2026-12-07 (#5734, #5777) and nothing else of them changed, so setting `enabled` back to true
+	// is all it takes to turn either on again.
+	assertFalse(t, pool.Get("gpt").Enabled)
+	assertFalse(t, pool.Get("agy").Enabled)
+	assertEqual(t, []any{pool.Get("agy").Login, pool.Get("agy").RunsOn, pool.Get("agy").Tier},
+		[]any{"machine", "night-vm-agy", "medium"})
 	for _, p := range pool.Ordered() {
 		assertFalse(t, p.QuietCheck, p.ID)
 	}
@@ -385,17 +410,20 @@ func TestProviders_HoursSecretsAndTheSwitch(t *testing.T) {
 	assertIsNone(t, providersWhy("claude-4", providersWhyArgs{Forced: true, Pool: windowed}))
 	assertIsNone(t, providersWhy("claude-4", providersWhyArgs{At: ts.Day, Pool: windowed}))
 	assertIsNone(t, providersWhy("claude-1", providersWhyArgs{At: ts.Day})) // any hour, under its caps
-	assertIsNone(t, providersWhy("gpt", providersWhyArgs{At: ts.Day}))
+	on := providersGptOn()
+	assertIsNone(t, providersWhy("gpt", providersWhyArgs{At: ts.Day, Pool: on}))
 	assertIn(t, "`CLAUDE_CODE_OAUTH_TOKEN_2` is not set",
 		providersWhy("claude-2", providersWhyArgs{Env: providersSecrets("CLAUDE_CODE_OAUTH_TOKEN")}))
-	assertIsNone(t, providersWhy("gpt", providersWhyArgs{Env: providersSecrets()}))
-	keyed := providersPoolWith("gpt", pyjson.New("login", "secret", "secret", "CODEX_AUTH_JSON",
-		"runs_on", "ubuntu-latest"))
+	assertIsNone(t, providersWhy("gpt", providersWhyArgs{Env: providersSecrets(), Pool: on}))
+	keyed := providersGptOn("login", "secret", "secret", "CODEX_AUTH_JSON", "runs_on", "ubuntu-latest")
 	assertIn(t, "`CODEX_AUTH_JSON` is not set",
 		providersWhy("gpt", providersWhyArgs{Env: providersSecrets("MUSE_AUTH"), Pool: keyed}))
-	off := providersPoolWith("gpt", pyjson.New("enabled", false))
+	off := providersGptOn("enabled", false)
 	assertIn(t, "switched off", providersWhy("gpt", providersWhyArgs{Pool: off}))
-	assertIsNone(t, providers.Availability(providers.Load(ts.Root).Get("gpt"), pyjson.New(), ts.Day,
+	assertIn(t, "switched off", providersWhy("gpt", providersWhyArgs{At: ts.Day})) // the committed file
+	assertIn(t, "switched off", providersWhy("agy", providersWhyArgs{At: ts.Day})) // the same, #5777
+	assertIsNone(t, providersWhy("agy", providersWhyArgs{At: ts.Day, Pool: providersMachineOn()}))
+	assertIsNone(t, providers.Availability(on.Get("gpt"), pyjson.New(), ts.Day,
 		providersZone, providers.SecretsOf(map[string]string{}), false, false))
 }
 
@@ -411,12 +439,14 @@ func TestProviders_CapsRefusalsAndMinutes(t *testing.T) {
 	assertIsNone(t, providersWhy("claude-1", providersWhyArgs{
 		State: providersState("claude-1", pyjson.New("usage", session()))}))
 	assertIsNone(t, providersWhy("claude-2", providersWhyArgs{State: st, At: ts.Night.Add(3 * time.Hour)}))
+	on := providersGptOn()
 	st = providersState("gpt", pyjson.New("usage", pyjson.New("seven_day", providersReading(0.99, later))))
-	assertIsNone(t, providersWhy("gpt", providersWhyArgs{State: st}))
+	assertIsNone(t, providersWhy("gpt", providersWhyArgs{State: st, Pool: on}))
 	s := pyjson.New("providers", pyjson.New())
 	providers.NoteUsage(s, "gpt", nil, "+PT30M", ts.Night, 0, nil, nil)
-	assertIn(t, "refused a call", providersWhy("gpt", providersWhyArgs{State: s}))
-	assertIsNone(t, providersWhy("gpt", providersWhyArgs{State: s, At: ts.Night.Add(31 * time.Minute)}))
+	assertIn(t, "refused a call", providersWhy("gpt", providersWhyArgs{State: s, Pool: on}))
+	assertIsNone(t, providersWhy("gpt", providersWhyArgs{State: s, At: ts.Night.Add(31 * time.Minute),
+		Pool: on}))
 	budget := providersPoolWith("muse", pyjson.New("limits", pyjson.New("mode", "caps", "seven_day_minutes", 60)))
 	s = pyjson.New("providers", pyjson.New())
 	providers.NoteUsage(s, "muse", nil, "", ts.Night.Add(-2*24*time.Hour), 40, nil, nil)
@@ -821,7 +851,7 @@ func TestProviders_Claude2And3WorkAnyHour(t *testing.T) {
 	}
 	assertEqual(t, hours, map[string][]any{
 		"claude-1": {"window", "caps"}, "claude-2": {"always", "caps"},
-		"claude-3": {"always", "none"}, "claude-4": {"window", "caps"},
+		"claude-3": {"always", "caps"}, "claude-4": {"window", "caps"}, // claude-3's 50% until claude-3-cap.yml reverts it
 		"claude-5": {"always", "caps"},
 		"claude-6": {"window", "caps"},
 		"claude-7": {"window", "caps"},
@@ -889,8 +919,9 @@ func TestProviders_Claude2And3WorkAnyHour(t *testing.T) {
 	everyone := providersEveryone()
 	assertIn(t, "usage is 99%", providers.Availability(pool.Get("claude-2"), st, ts.Day, providersZone,
 		everyone, false, false))
-	assertIsNone(t, providers.Availability(pool.Get("claude-3"), st, ts.Day, providersZone, everyone,
-		false, false))
+	// claude-3's 50% cap holds it until claude-3-cap.yml reverts the cap; uncapped, it is free at 99%.
+	assertIn(t, "at or over its 50% cap", providers.Availability(pool.Get("claude-3"), st, ts.Day,
+		providersZone, everyone, false, false))
 }
 
 // `balance` (on in providers.json): among the seats of one model, the subscription with the most
@@ -1263,8 +1294,14 @@ func TestProviders_WhenAQueuedItemRuns(t *testing.T) {
 	onlyClaude := providers.SecretsOf(providersSecrets("CLAUDE_CODE_OAUTH_TOKEN"))
 	text := providers.WhenFree(ts.TestPool(), pyjson.New(), ts.Day, providersZone, onlyClaude)
 	assertIn(t, "when `claude-1` opens (21:00–07:00", text)
-	text = providers.WhenFree(providers.Load(ts.Root), pyjson.New(), ts.Day, providersZone, onlyClaude)
+	text = providers.WhenFree(providersMachineOn(), pyjson.New(), ts.Day, providersZone, onlyClaude)
 	assertIn(t, "`muse`, `agy`, `gpt` can take it now)", text)
+	// gpt and agy are switched off in the committed file since 2026-12-07 (#5734, #5777), so neither
+	// is offered.
+	text = providers.WhenFree(providers.Load(ts.Root), pyjson.New(), ts.Day, providersZone, onlyClaude)
+	assertIn(t, "`muse` can take it now)", text)
+	assertNotIn(t, "`gpt`", text)
+	assertNotIn(t, "`agy`", text)
 }
 
 // #1455: the bots share one pool of the hosted runners, first come first served; each counts the
@@ -1349,7 +1386,8 @@ func TestProviders_EveryCappedClaudeAccountHasOne(t *testing.T) {
 	assertEqual(t, lastHour, setOf("claude-1", "claude-4", "claude-6", "claude-7", "claude-8"))
 	assertEqual(t, takes, setOf("claude-1", "claude-4", "claude-5", "claude-6", "claude-7", "claude-8"))
 	raw := providersRaw()
-	providersOf(raw, "claude-3").Set("last_hour", true) // no caps to lift
+	providersOf(raw, "claude-3").Set("limits", pyjson.New("mode", "none")) // as it is once claude-3-cap.yml reverts its cap
+	providersOf(raw, "claude-3").Set("last_hour", true)                    // no caps to lift
 	assertRaisesRegex[*herr.ConfigError](t, "it lifts a 5-hour cap, and claude-3 has none",
 		func() { providers.Parse(raw) })
 }
@@ -1636,6 +1674,7 @@ func TestProviders_AHardCapHoldsEveryWindowAndNothingLiftsIt(t *testing.T) {
 		{"claude-3", 0.9, "hard_cap: it holds the caps on its usage, and claude-3 has none"},
 	} {
 		raw := providersRaw()
+		providersOf(raw, "claude-3").Set("limits", pyjson.New("mode", "none")) // as it is once claude-3-cap.yml reverts its cap
 		providersOf(raw, c.providerID).Set("hard_cap", c.bad)
 		assertRaisesRegex[*herr.ConfigError](t, c.message, func() { providers.Parse(raw) })
 	}

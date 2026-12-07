@@ -206,9 +206,9 @@ mod r1240_meditative_95s_table {
             labels_of(CHAOS_MED_EFFECTS),
             vec![
                 "Fuse your hand into one card and add 1 copy of it to your hand, both of which cost (1)",
-                "Add 2 random CN cards to your hand, which cost (1)",
-                "Add 2 random Prime cards to your hand, which cost (1)",
-                "Your hero gains 3 Armor and you heal it 3",
+                "Add 2 random CN cards to your hand, which cost (0)",
+                "Add 2 random Prime cards to your hand",
+                "Your hero gains 10 Armor",
                 "Summon a Jade Beauty",
                 "Summon 2 random Acclaimed cards",
                 "Bounce every enemy permanent, then Nerf each card bounced",
@@ -220,15 +220,15 @@ mod r1240_meditative_95s_table {
     }
 
     #[test]
-    fn r3135001_r4285005_the_tuned_numbers_and_the_modes_left_alone() {
+    fn r3135001_r4285005_r5700054_the_tuned_numbers_and_the_modes_left_alone() {
         assert_eq!(
             (
                 CHAOS_MED_FUSE_COPIES,
                 CHAOS_MED_HERO_ARMOR,
-                CHAOS_MED_HEAL,
+                CHAOS_MED_CN_COST,
                 CHAOS_MED_ACCLAIMED
             ),
-            (1, 3, 3, 2)
+            (1, 10, 0, 2)
         );
         assert_eq!(
             (
@@ -691,13 +691,13 @@ mod the_other_entries {
     use super::*;
 
     #[test]
-    fn r4285005_entry_cn_and_prime_add_cards_of_their_tag_at_1() {
+    fn r5700054_entry_cn_adds_cards_of_its_tag_at_0_and_prime_at_their_printed_cost() {
         let mut state = game("cn", None, None);
         run(&mut state, entry("cn"), None);
         let hand = state.players.p1.hand.clone();
         assert_eq!(hand.len() as i32, CHAOS_MED_CN_CARDS);
         assert!(hand.iter().all(|each| each.def_id == CN.id));
-        assert!(hand.iter().all(|each| each.cost_override == Some(1)));
+        assert!(hand.iter().all(|each| each.cost_override == Some(0)));
 
         // R1421: only tokens carry Prime; the Prime pool holds them.
         let mut state = game("prime", None, None);
@@ -705,17 +705,29 @@ mod the_other_entries {
         let hand = state.players.p1.hand.clone();
         assert_eq!(hand.len() as i32, CHAOS_MED_PRIME_CARDS);
         assert!(hand.iter().all(|each| each.def_id == PRIME.id));
-        assert!(hand.iter().all(|each| each.cost_override == Some(1)));
+        assert!(hand.iter().all(|each| each.cost_override.is_none()));
     }
 
     #[test]
-    fn r4285005_entry_armor_gives_3_hero_armor_and_heals_3_past_30() {
+    fn r5700054_entry_armor_gives_10_hero_armor_and_no_heal() {
         let mut state = game("armor", None, None);
-        assert_eq!(state.players.p1.hero.health, HERO_HEALTH);
+        state.players.p1.hero.health = HERO_HEALTH - 5;
         run(&mut state, entry("armor"), None);
+        assert_eq!(state.players.p1.hero.armor, 10);
+        assert_eq!(state.players.p1.hero.health, HERO_HEALTH - 5);
+        assert_eq!(state.players.p2.hero.armor, 0);
+    }
+
+    #[test]
+    fn r4285005_r5700054_the_kept_table_s_entry_armor_gives_3_hero_armor_and_heals_3_past_30() {
+        let mut state = game("armor", None, None);
+        let armor = jackioh_engine::subsystems::CHAOS_MED_EFFECTS_BEFORE_5700
+            .iter()
+            .find(|entry| entry.name == "armor")
+            .expect("the armor entry");
+        run(&mut state, (armor.build)(), None);
         assert_eq!(state.players.p1.hero.armor, 3);
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH + 3);
-        assert_eq!(state.players.p2.hero.armor, 0);
     }
 
     /// R4154305, R767000: v0.6.6h's kept table still gives 5 Armor, heals 5.

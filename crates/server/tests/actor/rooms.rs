@@ -27,14 +27,12 @@ use crate::support::store::{
 const HOST: &str = "host";
 const GUEST: &str = "guest";
 
-/// The epoch-ms stamp the saved decks carry; nothing reads it back.
 const AT: i64 = 1_700_000_000_000;
 
-/// R143's seeds sit in one process-wide map (`e2e_room_seed_count`); these tests take turns so one
-/// test's seed is never another's count.
+/// R143's seeds share one process map (`e2e_room_seed_count`): these tests take turns.
 static ROOMS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-/// Matches registry started, oldest first; index 0 of `players` and `decks` is p1.
+/// Oldest first; `players[0]` and `decks[0]` are p1's.
 async fn started(app: &App) -> Vec<Value> {
     table(app, |data| json!(data.tables.matches))
         .await
@@ -53,7 +51,7 @@ fn deck_size() -> usize {
     usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size")
 }
 
-/// The `n`th run of `DECK_SIZE` playable ids: legal, and disjoint from every other `n`.
+/// Legal, and disjoint from every other `n`'s.
 fn deck_at(n: usize) -> Vec<String> {
     let size = deck_size();
     playable()[n * size..(n + 1) * size].to_vec()
@@ -83,7 +81,7 @@ async fn save_deck(app: &Arc<App>, profile_id: &str, id: &str, cards: &[String],
     assert_eq!(to_json(&outcome), "created");
 }
 
-/// Every playable card in the profile's collection, so the real validator's L5 passes.
+/// So the real validator's L5 passes.
 async fn own_everything(app: &Arc<App>, profile_id: &str) {
     let rows: Vec<Value> = playable()
         .iter()
@@ -93,7 +91,6 @@ async fn own_everything(app: &Arc<App>, profile_id: &str) {
     store!(app, t => t.collection_upsert_quantities(profile_id, &entries).await.expect("collection.upsertQuantities"));
 }
 
-/// Seeds an active profile for a fresh user and answers its token.
 async fn player(app: &Arc<App>, profile_id: &str, user_id: &str, email: &str) -> String {
     let token = add_user(app, user_id, email, true);
     fake(app)
@@ -104,8 +101,7 @@ async fn player(app: &Arc<App>, profile_id: &str, user_id: &str, email: &str) ->
     token
 }
 
-/// Host and guest, active, each with one saved deck — `deck()` — so the default choice the helpers
-/// below send is Best of 1 on it (R257).
+/// Host and guest, each with saved deck `deck()`, the helpers' Best-of-1 default (R257).
 struct Harness {
     app: Arc<App>,
     host: String,
@@ -126,8 +122,7 @@ async fn harness(e2e: bool) -> Harness {
     Harness { app, host, guest }
 }
 
-/// R1827000: `profile_id` owns `portraits` on its account, as a pack's drop leaves them, so a deck's
-/// save may name them.
+/// R1827000: owned, so a deck may name them.
 async fn own_portraits(app: &App, profile_id: &str, portraits: &[PortraitId]) {
     let mut tx = app.db.begin(Some(profile_id)).await.expect("a transaction");
     for portrait in portraits {
@@ -149,7 +144,6 @@ async fn own_portraits(app: &App, profile_id: &str, portraits: &[PortraitId]) {
     tx.commit().await.expect("the commit");
 }
 
-/// The caller's saved deck, Best of 1, under whatever `body` sets.
 fn with_deck(deck_id: &str, body: Value) -> Value {
     let mut merged = json!({ "mode": "bo1", "deckId": deck_id });
     if let Value::Object(fields) = body {
@@ -232,20 +226,20 @@ mod the_room_code_challenge {
 
         assert_eq!(code.chars().count(), ROOM_CODE_LENGTH);
         let row = started(&h.app).await.remove(0);
-        // The frozen decks, seat-ordered; both decks hold the same cards here.
+        // Both decks hold the same cards.
         assert_eq!(row["decks"], json!([deck(), deck()]));
-        // R1989000: the coin on the match seed seats the host and the joiner.
+        // R1989000: the match seed's coin seats host and joiner.
         let seed = row["seed"].as_str().unwrap_or_default().to_string();
         let host_is_p1 = seat_coin_p1_first(&seed);
         let (first, second) = if host_is_p1 { (HOST, GUEST) } else { (GUEST, HOST) };
         assert_eq!(row["players"], json!([first, second]));
-        // R604: a room challenge is never ranked.
+        // R604: never ranked.
         assert_eq!(row["ranked"], json!(false));
-        // R376: the mode its game record is filed under is read off the room.
+        // R376: the record's mode comes off the room.
         let match_id = row["id"].as_str().expect("a match id").to_string();
         let mode = store!(h.app, t => t.matches_mode_of(&match_id).await.expect("matches.modeOf"));
         assert_eq!(to_json(&mode), "bo1");
-        // §9.5: both ends of the lifecycle read the in-match flag.
+        // §9.5: both ends read the in-match flag.
         assert_eq!(in_match_of(&h.app, HOST).await, json!(match_id));
         assert_eq!(in_match_of(&h.app, GUEST).await, json!(match_id));
     }
@@ -271,7 +265,7 @@ mod r143_the_optional_seed_on_the_room_endpoints {
                 .contains("seed"),
             "{body}"
         );
-        // Refused, never ignored: the request bought nothing.
+        // Refused, never ignored.
         assert!(h.rooms().await.is_empty());
     }
 
@@ -303,7 +297,7 @@ mod r143_the_optional_seed_on_the_room_endpoints {
         let (_, seed) = play_through(&h, json!({ "seed": "06-room-code" }), json!({})).await;
 
         assert_eq!(seed, "06-room-code");
-        // Consumed with the room, so nothing accumulates across a long-running server.
+        // Consumed with the room: nothing accumulates.
         assert_eq!(e2e_room_seed_count() as i64, 0);
     }
 
@@ -318,7 +312,7 @@ mod r143_the_optional_seed_on_the_room_endpoints {
             "from-the-joiner"
         );
 
-        // Both: the room was created first, so its seed is the one the match runs on.
+        // Both: the room came first, so its seed wins.
         let both = harness(true).await;
         assert_eq!(
             play_through(
@@ -337,7 +331,6 @@ mod r143_the_optional_seed_on_the_room_endpoints {
     async fn r143_still_mints_a_seed_when_none_is_supplied_s9_3_the_server_owns_it() {
         let _turn = ROOMS.lock().await;
         let h = harness(true).await;
-        // The server's own seed is opaque, and present.
         let (_, seed) = play_through(&h, json!({}), json!({})).await;
         assert!(!seed.is_empty());
     }
@@ -360,7 +353,7 @@ mod r143_the_optional_seed_on_the_room_endpoints {
         assert_eq!(status, 200);
         assert_eq!(e2e_room_seed_count() as i64, 1);
 
-        // Past the room's TTL, a second room is created: the stale entry goes with it.
+        // Past the TTL, the next create drops the stale entry.
         let ttl_ms = ROOM_CODE_TTL_SECONDS as u64 * 1000;
         tokio::time::advance(Duration::from_millis(ttl_ms + 1)).await;
         let (status, live) = h.create(json!({ "seed": "the-live-one" })).await;
@@ -416,7 +409,7 @@ mod r149_the_bounded_room_code_mint {
                 .contains("could not allocate a room code"),
             "{body}"
         );
-        // Bounded, and loud: an exhausted code space is an operator's problem, not a silent retry loop.
+        // Loud: an exhausted code space is an operator's problem, not a retry loop.
         let alerts = log.named("room.code.exhausted");
         assert_eq!(alerts.len(), 1, "{alerts:?}");
         assert_eq!(alerts[0].level, "alert");
@@ -424,13 +417,10 @@ mod r149_the_bounded_room_code_mint {
     }
 }
 
-// §9.4 / §9.5 / §9.8 — the host's deck is frozen into the room
-
-/// Host deck freezing into room at creation (§9.4, §9.5, §9.8).
+/// The host's deck freezes into the room at creation (§9.4, §9.5, §9.8).
 mod the_hosts_deck_is_frozen_into_the_room {
     use super::*;
 
-    /// Three disjoint decks out of the catalog: A, B and C.
     fn decks_of() -> (Vec<String>, Vec<String>, Vec<String>) {
         (deck_at(0), deck_at(1), deck_at(2))
     }
@@ -474,7 +464,6 @@ mod the_hosts_deck_is_frozen_into_the_room {
         .0
     }
 
-    /// The deck the started match gave this profile's seat.
     async fn deck_in_match_for(h: &Freeze, profile_id: &str) -> Option<Value> {
         let row = started(&h.app).await.pop()?;
         let seat = row["players"]
@@ -490,7 +479,6 @@ mod the_hosts_deck_is_frozen_into_the_room {
         let h = freeze_harness().await;
         let (a, b, c) = h.decks.clone();
 
-        // Host frozen and saved decks share no cards.
         assert!(!a.is_empty());
         assert!(a.iter().all(|card| !c.contains(card)));
 
@@ -505,7 +493,7 @@ mod the_hosts_deck_is_frozen_into_the_room {
         assert_eq!(rooms.last().expect("the room")["hostDeck"], json!(a));
 
         assert_eq!(save(&h, &h.host, &host_deck(), &c).await, 200);
-        // PREMISE: the save landed — otherwise there is nothing that could leak into the match.
+        // PREMISE: the save landed.
         let saved =
             store!(h.app, t => t.decks_get(&host_deck()).await.expect("decks.get")).expect("the saved deck");
         assert_eq!(to_json(&saved)["cards"], json!(c));
@@ -530,7 +518,7 @@ mod the_hosts_deck_is_frozen_into_the_room {
 
     #[tokio::test]
     async fn the_control_the_same_swap_made_before_the_create_is_the_deck_the_room_freezes() {
-        // Verifies room does not ignore saved decks entirely.
+        // The control: the room does read saved decks.
         let _turn = ROOMS.lock().await;
         let h = freeze_harness().await;
         let (a, b, c) = h.decks.clone();
@@ -556,14 +544,11 @@ mod the_hosts_deck_is_frozen_into_the_room {
     }
 }
 
-// R264 — rooms carry a mode
-
 mod r264_rooms_carry_a_mode {
     //! R264 — rooms carry a mode (§9.5, R257).
     use super::*;
 
-    /// Saves three decks and a trio for a profile, returning the trio's id. The three decks share no
-    /// card (R253), as the real validator holds a trio to.
+    /// Three decks sharing no card (R253) in a trio; answers its id.
     pub(super) async fn save_trio(app: &Arc<App>, profile_id: &str, base: u32) -> String {
         let ids = [uuid(base), uuid(base + 1), uuid(base + 2)];
         for (index, id) in ids.iter().enumerate() {
@@ -611,7 +596,6 @@ mod r264_rooms_carry_a_mode {
         let h = harness(false).await;
         let (_, body) = create(&h.app, &h.host, json!({ "mode": "bo1", "deckId": uuid(1) })).await;
         let room = h.rooms().await.remove(0);
-        // The room's code, expiry and mode, exactly.
         assert_eq!(
             body,
             json!({ "code": room["code"], "expiresAt": room["expiresAt"], "mode": "bo1" })
@@ -628,7 +612,6 @@ mod r264_rooms_carry_a_mode {
         let host_trio = save_trio(&h.app, HOST, 20).await;
         let code = create_in(&h, json!({ "mode": "bo3", "trioId": host_trio })).await;
 
-        // A Best-of-1 joiner and an All Random one.
         for body in [
             json!({ "mode": "bo1", "deckId": uuid(2) }),
             json!({ "mode": "random" }),
@@ -642,7 +625,7 @@ mod r264_rooms_carry_a_mode {
             );
             assert_eq!(refused["error"]["details"], json!({ "mode": "bo3" }));
         }
-        // Refused before anything was claimed: the room is still open to the right choice.
+        // Refused before any claim: the room stays open.
         assert_eq!(h.rooms().await[0]["guestProfileId"], Value::Null);
 
         let random = create_in(&h, json!({ "mode": "random" })).await;
@@ -678,8 +661,7 @@ mod r264_rooms_carry_a_mode {
         assert_eq!(status, 200, "{answer}");
 
         let series = table(&h.app, |data| json!(data.tables.series)).await.remove(0);
-        // R1989000: the coin on the seed base seats the host and the joiner; the joiner learns
-        // their actual seat.
+        // R1989000: the seed base's coin seats host and joiner.
         let host_is_p1 = seat_coin_p1_first("room-series");
         let joiner_seat = if host_is_p1 { "p2" } else { "p1" };
         assert_eq!(
@@ -702,13 +684,13 @@ mod r264_rooms_carry_a_mode {
             assert_eq!(sides[0]["trio"]["name"], "guest's trio");
             assert_eq!(sides[1]["trio"], room["hostTrio"]);
         }
-        // R604: a room's series is never ranked either.
+        // R604: nor is a room's series.
         assert_eq!(series["ranked"], json!(false));
         // R263: game 1's match id is the one the claim reserved; R143: the host's seed is the base.
         assert_eq!(series["nextMatchId"], h.rooms().await[0]["matchId"]);
         assert_eq!(series["seedBase"], "room-series");
         assert_eq!(e2e_room_seed_count() as i64, 0);
-        // The series opens on its pick phase: no match, nobody in one.
+        // Opens on its pick phase: no match yet.
         assert!(started(&h.app).await.is_empty());
         let profiles = table(&h.app, |data| json!(data.tables.profiles)).await;
         assert!(profiles.iter().all(|row| row["inMatchId"].is_null()));
@@ -718,7 +700,7 @@ mod r264_rooms_carry_a_mode {
     async fn r264_deals_both_decks_when_an_all_random_room_is_joined_and_needs_no_saved_deck() {
         let _turn = ROOMS.lock().await;
         let h = harness(false).await;
-        // Neither player's saved deck is used: All Random asks for none (R258).
+        // All Random needs no saved deck (R258).
         fake(&h.app).lock().await.tables.decks.clear();
         let code = create_in(&h, json!({ "mode": "random" })).await;
         let room = h.rooms().await.remove(0);
@@ -732,8 +714,7 @@ mod r264_rooms_carry_a_mode {
         let row = started(&h.app).await.remove(0);
         let seed = row["seed"].as_str().unwrap_or_default().to_string();
         let match_id = row["id"].as_str().expect("a match id").to_string();
-        // R1989000: the coin on the match seed seats the host and the joiner; the joiner learns
-        // their actual seat. The deals stay seat-keyed below.
+        // R1989000: the match seed's coin seats host and joiner; the deals stay seat-keyed.
         let host_is_p1 = seat_coin_p1_first(&seed);
         let joiner_seat = if host_is_p1 { "p2" } else { "p1" };
         assert_eq!(
@@ -755,8 +736,7 @@ mod r264_rooms_carry_a_mode {
         assert_eq!(in_match_of(&h.app, GUEST).await, json!(match_id));
     }
 
-    /// R1372: the share of a dealt deck from the newest set, which a deck that leans on it holds at
-    /// least `ceil(DECK_SIZE × leanMinShare)` of (R1370).
+    /// R1372: a dealt deck's newest-set cards; a lean holds ≥ `ceil(DECK_SIZE × leanMinShare)` (R1370).
     fn newest_in(deck: &Value) -> usize {
         let newest = newest_shipped_set();
         deck.as_array()
@@ -789,8 +769,7 @@ mod r264_rooms_carry_a_mode {
         let row = started(&h.app).await.remove(0);
         let seed = row["seed"].as_str().unwrap_or_default().to_string();
         let newest = Some(newest_shipped_set());
-        // R1989000: the host's lean rides whichever seat the coin gave the host; the row stays
-        // seat-ordered.
+        // R1989000: the host's lean rides the host's seat.
         let host_is_p1 = seat_coin_p1_first(&seed);
         let (host_stream, guest_stream) = if host_is_p1 {
             ("p1-deck", "p2-deck")
@@ -825,8 +804,7 @@ mod r264_rooms_carry_a_mode {
         let row = started(&h.app).await.remove(0);
         let seed = row["seed"].as_str().unwrap_or_default().to_string();
         let newest = Some(newest_shipped_set());
-        // R1989000: the joiner's lean rides whichever seat the coin gave the joiner; the row stays
-        // seat-ordered.
+        // R1989000: the joiner's lean rides the joiner's seat.
         let guest_is_p1 = !seat_coin_p1_first(&seed);
         let (guest_stream, host_stream) = if guest_is_p1 {
             ("p1-deck", "p2-deck")
@@ -847,7 +825,7 @@ mod r264_rooms_carry_a_mode {
             "{}",
             row["decks"][guest_seat]
         );
-        // The lean is real: the same seed deals the joiner another deck without it.
+        // Without the lean the same seed deals the joiner another deck.
         assert_ne!(
             row["decks"][guest_seat],
             json!(deal_random_deck(&format!("{seed}:{guest_stream}"), None))
@@ -879,8 +857,7 @@ mod r264_rooms_carry_a_mode {
         assert_eq!(status, 200, "{answer}");
         let row = started(&h.app).await.remove(0);
         let seed = row["seed"].as_str().unwrap_or_default().to_string();
-        // R1989000: each seat's deal leans on its own player's set; the host's rides whichever seat
-        // the coin gave the host, the row staying seat-ordered.
+        // R1989000: each seat's deal leans on its own player's set.
         let host_is_p1 = seat_coin_p1_first(&seed);
         let (host_stream, guest_stream) = if host_is_p1 {
             ("p1-deck", "p2-deck")
@@ -942,7 +919,7 @@ mod r264_rooms_carry_a_mode {
             "version": 1,
         }));
         store!(h.app, t => t.series_create(&series).await.expect("series.create"));
-        // R1523000: the seat written straight into the store, read as a restart would read it.
+        // R1523000: reread as a restart does.
         jackioh_server::seats::hydrate(&h.app)
             .await
             .expect("the ledger reads the store");
@@ -967,7 +944,7 @@ mod r264_rooms_carry_a_mode {
         let third = player(&h.app, "third", "user-third", "third@example.test").await;
         save_deck(&h.app, "third", &uuid(90), &deck(), "third's deck").await;
 
-        // The guest waits in the Best-of-1 queue, alone, and meanwhile takes a Best-of-3 challenge.
+        // The guest queues for Best of 1, then takes a Best-of-3 challenge.
         let (status, queued) = post(
             &h.app,
             &h.guest,
@@ -983,7 +960,7 @@ mod r264_rooms_carry_a_mode {
         assert_eq!(status, 200, "{joined}");
         let series_id = joined["seriesId"].as_str().expect("a series id").to_string();
 
-        // The series ends before its first game: the guest forfeits at the pick.
+        // The guest forfeits at the pick, before game 1.
         let (status, forfeited) = post(
             &h.app,
             &h.guest,
@@ -993,7 +970,7 @@ mod r264_rooms_carry_a_mode {
         .await;
         assert_eq!(status, 200, "{forfeited}");
 
-        // Someone queues for Best of 1. The ticket the guest left behind must not become a match.
+        // The guest's old ticket must not pair with a new Best-of-1 queuer.
         let (status, other) = post(
             &h.app,
             &third,
@@ -1018,7 +995,7 @@ mod r264_rooms_carry_a_mode {
         let h = harness(false).await;
         let code = create_in(&h, json!({ "mode": "bo1", "deckId": uuid(1) })).await;
         store!(h.app, t => t.profiles_set_in_match(HOST, Some("elsewhere")).await.expect("profiles.setInMatch"));
-        // R1523000: the seat written straight into the store, read as a restart would read it.
+        // R1523000: reread as a restart does.
         jackioh_server::seats::hydrate(&h.app)
             .await
             .expect("the ledger reads the store");
@@ -1029,7 +1006,7 @@ mod r264_rooms_carry_a_mode {
         assert_eq!(h.rooms().await[0]["guestProfileId"], Value::Null);
         assert!(started(&h.app).await.is_empty());
 
-        // The control: once the host is free the same join goes through.
+        // The control: a free host's join goes through.
         store!(h.app, t => t.profiles_set_in_match(HOST, None).await.expect("profiles.setInMatch"));
         jackioh_server::seats::hydrate(&h.app)
             .await
@@ -1038,9 +1015,7 @@ mod r264_rooms_carry_a_mode {
     }
 }
 
-// R642 — the portraits on a room's match (§9.5)
-
-/// R642: portrait assignment and freezing for rooms (SPEC §9.5, R258).
+/// R642: the portraits on a room's match (SPEC §9.5, R258).
 mod r642_the_portraits_on_a_rooms_match {
     use super::*;
 
@@ -1058,13 +1033,12 @@ mod r642_the_portraits_on_a_rooms_match {
         assert_eq!(status, 200, "{joined}");
 
         let row = started(&h.app).await.remove(0);
-        // PREMISE: the host's seed really is the match's (R143); R1989000's coin on it seats the
-        // host and the joiner.
+        // PREMISE: the host's seed is the match's (R143).
         assert_eq!(row["seed"], "room-portraits");
         let host_is_p1 = seat_coin_p1_first("room-portraits");
         let (first, second) = if host_is_p1 { (HOST, GUEST) } else { (GUEST, HOST) };
         assert_eq!(row["players"], json!([first, second]));
-        // Each seat's pick uses seat-keyed suffix in seat order.
+        // Each seat's pick is keyed by its seat.
         let expected = json!([
             pick_portrait_from_seed("room-portraits:portrait:p1"),
             pick_portrait_from_seed("room-portraits:portrait:p2"),
@@ -1091,21 +1065,19 @@ mod r642_the_portraits_on_a_rooms_match {
             }
         };
 
-        // Host and guest save their decks under portraits they own (R1827000), through the endpoint
-        // a player would use.
+        // Saved under owned portraits (R1827000).
         own_portraits(&h.app, HOST, &[PortraitId::Gary, PortraitId::Timmy]).await;
         own_portraits(&h.app, GUEST, &[PortraitId::Shredder]).await;
         assert_eq!(put_portrait(h.host.clone(), uuid(1), "gary").await, 200);
         assert_eq!(put_portrait(h.guest.clone(), uuid(2), "shredder").await, 200);
 
-        // The host's freezes into the room here — the same moment its deck does (§9.4).
+        // The host's portrait freezes with its deck (§9.4).
         let (status, created) = h.create(json!({ "mode": "bo1", "deckId": uuid(1) })).await;
         assert_eq!(status, 200, "{created}");
         let code = created["code"].as_str().expect("a code").to_string();
         assert_eq!(h.rooms().await[0]["hostPortrait"], "gary");
 
-        // The host re-saves under another portrait while the room waits for its guest: the room's copy
-        // does not move (the §9.8 freeze, one field wider).
+        // A re-save while the room waits leaves its copy (the §9.8 freeze).
         assert_eq!(put_portrait(h.host.clone(), uuid(1), "timmy").await, 200);
         let saved =
             store!(h.app, t => t.decks_get(&uuid(1)).await.expect("decks.get")).expect("the saved deck");
@@ -1115,9 +1087,7 @@ mod r642_the_portraits_on_a_rooms_match {
         let (status, joined) = h.join(&code, json!({ "mode": "bo1", "deckId": uuid(2) })).await;
         assert_eq!(status, 200, "{joined}");
 
-        // The host's seat carries the frozen one, not "timmy"; the guest's carries what the join
-        // froze. Both land on the match row in seat order, R1989000's coin deciding whose seat is
-        // whose.
+        // The host's seat has the frozen one, not "timmy"; the guest's what the join froze.
         let row = started(&h.app).await.remove(0);
         let seed = row["seed"].as_str().unwrap_or_default().to_string();
         let (first_portrait, second_portrait) = if seat_coin_p1_first(&seed) {
@@ -1132,8 +1102,7 @@ mod r642_the_portraits_on_a_rooms_match {
     async fn r642_reads_a_room_made_before_portraits_host_portrait_null_as_vanilla_on_the_row() {
         let _turn = ROOMS.lock().await;
         let h = harness(false).await;
-        // The harness's saved decks carry `portrait: null`: R641's default, and what every deck saved
-        // before portraits existed holds.
+        // `portrait: null`, R641's default.
         play_through(&h, json!({}), json!({})).await;
 
         assert_eq!(h.rooms().await[0]["hostPortrait"], Value::Null);
@@ -1144,9 +1113,7 @@ mod r642_the_portraits_on_a_rooms_match {
     }
 }
 
-// R1834002 — the loadouts on a room's match
-
-/// R1834002: Best-of-1 room freezes loadout slots on host and join (R642); match row stores both.
+/// R1834002: a Best-of-1 room freezes both loadouts (R642) into the match row.
 mod r1834002_the_loadouts_on_a_rooms_match {
     use super::*;
 
@@ -1158,7 +1125,7 @@ mod r1834002_the_loadouts_on_a_rooms_match {
             "foil": "foil-none",
             "finish": "finish-plain",
             "border": "border-standard",
-            // R3335000: the four Starship kinds, each its default.
+            // R3335000: the Starship kinds' defaults.
             "starshipHull": "starship-hull-standard",
             "starshipLivery": "starship-livery-standard",
             "starshipTrail": "starship-trail-standard",
@@ -1219,7 +1186,7 @@ mod r1834002_the_loadouts_on_a_rooms_match {
             h.rooms().await[0]["hostDeckSlots"],
             json!({ "table": "table-felt" })
         );
-        // A re-save while the room waits does not reach it.
+        // A re-save while the room waits misses it.
         assert_eq!(
             put_deck(h.host.clone(), uuid(1), json!({ "tableCosmetic": "table-wood" })).await,
             200
@@ -1232,8 +1199,7 @@ mod r1834002_the_loadouts_on_a_rooms_match {
         let (status, joined) = h.join(&code, json!({ "mode": "bo1", "deckId": uuid(2) })).await;
         assert_eq!(status, 200, "{joined}");
         let row = started(&h.app).await.remove(0);
-        // R1989000: each seat's loadout travels with its profile; the coin decides whose seat is
-        // whose.
+        // R1989000: each loadout rides its profile's seat.
         let seed = row["seed"].as_str().unwrap_or_default().to_string();
         let host_seat = usize::from(!seat_coin_p1_first(&seed));
         let mut host = defaults();
@@ -1264,7 +1230,7 @@ mod r1834002_the_loadouts_on_a_rooms_match {
         let (status, joined) = h.join(&code, json!({ "mode": "random" })).await;
         assert_eq!(status, 200, "{joined}");
         let row = started(&h.app).await.remove(0);
-        // R1989000: the host's loadout rides whichever seat the coin gave the host.
+        // R1989000: the host's loadout rides its seat.
         let seed = row["seed"].as_str().unwrap_or_default().to_string();
         let host_seat = usize::from(!seat_coin_p1_first(&seed));
         let mut host = defaults();
@@ -1274,10 +1240,8 @@ mod r1834002_the_loadouts_on_a_rooms_match {
     }
 }
 
-// R890000 — a match seat is claimed atomically (§9.5)
-
-/// R890000, the room half: the join seats both seats compare-and-set before the start, and a
-/// host holds at most three open rooms.
+/// R890000, the room half: the join seats both compare-and-set before the start; a host holds at
+/// most three open rooms.
 mod r890000_a_match_seat_is_claimed_atomically {
     use super::*;
 
@@ -1289,7 +1253,7 @@ mod r890000_a_match_seat_is_claimed_atomically {
         assert_eq!(status, 200, "{created}");
         let code = created["code"].as_str().expect("a code").to_string();
 
-        // Queue seats host before room claim; rival write committed.
+        // The queue seats the host before the claim; that write commits.
         fake(&h.app).lock().await.before_call = Some(Arc::new(|method: &str, tables: &mut FakeTables| {
             if method == "rooms.claim"
                 && let Some(row) = tables.profiles.iter_mut().find(|row| row.id == HOST)
@@ -1304,13 +1268,12 @@ mod r890000_a_match_seat_is_claimed_atomically {
         fake(&h.app).lock().await.before_call = None;
         assert_eq!(status, 409, "{refused}");
         assert_eq!(refused["error"]["code"], "conflict");
-        // No match started, nobody was seated by the join, and the host keeps the game it found.
+        // No match; the host keeps its other game.
         assert!(started(&h.app).await.is_empty());
         assert_eq!(in_match_of(&h.app, HOST).await, json!("r89-elsewhere"));
         assert_eq!(in_match_of(&h.app, GUEST).await, Value::Null);
 
-        // The claim was undone and the code freed, so nobody is locked: once the host is free
-        // a new room plays through.
+        // Undone, the code freed: once free, the host's new room plays through.
         assert!(h.rooms().await.is_empty());
         store!(h.app, t => t.profiles_set_in_match(HOST, None).await.expect("profiles.setInMatch"));
         let (status, created) = h.create(json!({})).await;
@@ -1356,8 +1319,7 @@ mod r890000_a_match_seat_is_claimed_atomically {
         assert_eq!(status, 200, "{created}");
         let code = created["code"].as_str().expect("a code").to_string();
 
-        // The queue seats the joiner after the host's seat won: only the joiner loses. Hooked
-        // on the claim, which commits, for the same reason as the host race above.
+        // The queue seats the joiner after the host's seat won (hooked as above): only the joiner loses.
         fake(&h.app).lock().await.before_call = Some(Arc::new(|method: &str, tables: &mut FakeTables| {
             if method == "rooms.claim"
                 && let Some(row) = tables.profiles.iter_mut().find(|row| row.id == GUEST)
@@ -1373,7 +1335,7 @@ mod r890000_a_match_seat_is_claimed_atomically {
         assert_eq!(status, 409, "{refused}");
         assert_eq!(refused["error"]["code"], "already_in_match");
         assert!(started(&h.app).await.is_empty());
-        // The host's won seat rolled back with the transaction; the guest keeps its game.
+        // The host's seat rolled back with the transaction.
         assert_eq!(in_match_of(&h.app, HOST).await, Value::Null);
         assert_eq!(in_match_of(&h.app, GUEST).await, json!("r89-elsewhere"));
     }
@@ -1397,7 +1359,6 @@ mod r1075000_a_host_cancels_and_finds_their_room {
     //! R1075000 — `DELETE /api/rooms/:code` and `GET /api/rooms` (§9.5).
     use super::*;
 
-    /// A room the host made, as its code.
     async fn host_room(h: &Harness) -> String {
         let (status, created) = h.create(json!({})).await;
         assert_eq!(status, 200, "{created}");
@@ -1569,14 +1530,11 @@ mod r1075000_a_host_cancels_and_finds_their_room {
     }
 }
 
-// R1989000 — the match seed's coin seats the host and the joiner
-
-/// R1989000: room seed coin seats both orders deterministically; seat pin skips coin.
+/// R1989000: the room seed's coin seats both orders deterministically; a pin skips it.
 mod r1989000_the_seed_coin_seats_the_room {
     use super::*;
 
-    /// A fixed set of seeds. The coin test below asserts it deals both seat orders, so the set is
-    /// pinned without pinning the answer: it fails if the stream ever stops varying.
+    /// Asserted to deal both orders, so the test fails if the stream stops varying.
     const SEEDS: [&str; 8] = [
         "room-coin-alpha",
         "room-coin-bravo",
@@ -1588,8 +1546,7 @@ mod r1989000_the_seed_coin_seats_the_room {
         "room-coin-hotel",
     ];
 
-    /// A room the host makes with `create_body`, joined by the guest with `join_body`: the join's
-    /// answer with the match row it started.
+    /// The join's answer and the match row it started.
     async fn played(h: &Harness, create_body: Value, join_body: Value) -> (Value, Value) {
         let (status, created) = h.create(create_body).await;
         assert_eq!(status, 200, "{created}");
@@ -1606,7 +1563,7 @@ mod r1989000_the_seed_coin_seats_the_room {
         let mut seen_host_first = false;
         let mut seen_guest_first = false;
         for seed in SEEDS {
-            // A fresh harness per seed: a match seats its profiles, and they stay seated.
+            // A fresh harness per seed: a match's profiles stay seated.
             let h = harness(true).await;
             let (joined, row) = played(&h, json!({ "seed": seed }), json!({})).await;
             assert_eq!(row["seed"], seed);
@@ -1617,7 +1574,6 @@ mod r1989000_the_seed_coin_seats_the_room {
             assert_eq!(row["players"], json!([first, second]), "seed {seed}");
             seen_host_first |= host_is_p1;
             seen_guest_first |= !host_is_p1;
-            // The same seed run again seats the same way.
             let h = harness(true).await;
             let (again_joined, again) = played(&h, json!({ "seed": seed }), json!({})).await;
             assert_eq!(again["players"], json!([first, second]), "seed {seed} again");
@@ -1633,7 +1589,7 @@ mod r1989000_the_seed_coin_seats_the_room {
     #[tokio::test]
     async fn r1989000_a_host_pin_skips_the_coin_with_the_host_winning_a_conflict() {
         let _turn = ROOMS.lock().await;
-        // Pin against coin proves pin skipped it; host takes pinned seat.
+        // A pin against the coin proves the coin was skipped.
         for seed in SEEDS {
             let h = harness(true).await;
             let host_pin = if seat_coin_p1_first(seed) { "p2" } else { "p1" };
@@ -1711,8 +1667,8 @@ mod r1989000_the_seed_coin_seats_the_room {
 }
 
 mod r5352000_a_join_outlives_its_request {
-    //! R5352000 — a room's join runs on a task of its own from its claim on, so a request cut off
-    //! midway still ends with the game started or the join undone (R890000, R5296000).
+    //! R5352000 — a join runs on its own task from its claim on, so a request cut off midway still
+    //! ends with the game started or the join undone (R890000, R5296000).
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::{Mutex, mpsc};
 
@@ -1725,13 +1681,11 @@ mod r5352000_a_join_outlives_its_request {
     use super::*;
     use crate::support::store::fake_lock;
 
-    /// How long a test waits on a step that comes at once when the code is right.
+    /// The wait on a step that is instant when the code is right.
     const STUCK: Duration = Duration::from_secs(20);
 
-    /// A room made with `body`, joined with `join_body` by a request that is cut off while the join's
-    /// first store call after its claim is held (the flags' transaction for a match, the series' for a
-    /// Conquest room), which fails when `fail` once the hold lets go. Answers the room's code, once the
-    /// join has ended on its own.
+    /// Joins a room made with `body`, cutting the request off while the first store call after the
+    /// claim is held (failing it if `fail`); answers the code once the join ends.
     async fn dropped_join(h: &Harness, body: Value, join_body: Value, fail: bool) -> String {
         let code = create_in(h, body).await;
         let (entered_tx, entered) = mpsc::channel::<()>();
@@ -1739,7 +1693,7 @@ mod r5352000_a_join_outlives_its_request {
         let release_rx = Mutex::new(release_rx);
         let fences = AtomicUsize::new(0);
         fake_lock(&h.app).await.on_call = Some(Arc::new(move |called: &str| -> Result<(), StoreError> {
-            // The claim's own transaction fences first; the next fence is the one after the claim.
+            // The claim's own transaction fences first.
             if called == "seats.fence" && fences.fetch_add(1, Ordering::SeqCst) == 1 {
                 entered_tx.send(()).ok();
                 release_rx
@@ -1757,7 +1711,7 @@ mod r5352000_a_join_outlives_its_request {
         let (app, token, joined) = (Arc::clone(&h.app), h.guest.clone(), code.clone());
         let request = tokio::spawn(async move { join(&app, &token, &joined, join_body).await });
         entered.recv_timeout(STUCK).expect("the join reached the store");
-        // The request is cut off, as a client's timeout or a proxy closing the connection does.
+        // As a client's timeout or a closing proxy does.
         request.abort();
         assert!(request.await.is_err(), "the request was not cut off");
         release.send(()).expect("the join waits on the test");
@@ -1802,7 +1756,7 @@ mod r5352000_a_join_outlives_its_request {
             assert_eq!(h.app.seats.of(who), None);
         }
         assert!(started(&h.app).await.is_empty());
-        // The room's row went, so its code is free again (R110).
+        // Its code is free again (R110).
         assert!(h.rooms().await.iter().all(|room| room["code"] != json!(code)));
         let (status, refused) = h.join(&code, random()).await;
         assert_eq!(status, 404, "{refused}");

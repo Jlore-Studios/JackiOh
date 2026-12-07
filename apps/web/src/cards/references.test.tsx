@@ -265,7 +265,7 @@ describe("R279 the hover preview lists the named cards beside the face", () => {
       entry.getAttribute("data-ref-face"),
     ]);
     // The card itself ("cast a random Call to Chaos") is left out: the preview already shows it. The
-    // Classic+ Edition, which the same words can cast (R423), is named beside the tokens.
+    // Classic Edition, which the same words can cast (R423), is named beside the tokens.
     expect(named).toEqual([
       ["core-t-rush", "radiant"],
       ["core-095-1", "base"],

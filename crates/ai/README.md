@@ -86,6 +86,14 @@ its hand or on its field shuffles cards into its own deck by its running face's 
 The Trade of a Tradable Last Hurrah stays. It reads only the seat's own hand, field and turn and the public
 board, so every determinization keeps the same plays.
 
+The same pool holds back two more plays (`hold_back` runs the holds in this order, so a play one drops is no
+other play for the next). Classic+ #18 Gullible Treatler (`AI_HELD_WHILE_DOOMED`, R5691020) is played only
+while its field glow, read as if it stood on the seat's field now (`condition_active`), is off: its own
+script's reading of "control a Field Spell or Trap", either player's on its Radiant face. Its Trade stays.
+Felinors vs Humans #37 Old Grum (`AI_HELD_UNSUPPORTED`, R5691021) is played only while a card of the seat's
+hand gives a Unit Taunt or more stats by its running face's text (`SUPPORT_PHRASES`, `supports_in_hand`) or
+no other card can be played, at any point of the turn.
+
 A question of a sequence (Meditative+ #20 KY's Competition, R1184000) is answered at once, before
 any search, with the option its redacted statement works out to (`ky_competition::worked_answer`),
 never Stop: the redacted copy judges no answer right (R465), so a search would rank the answers alike
@@ -146,7 +154,11 @@ side the evaluation reads as swinging this turn (the seat at its turn start afte
 turn in a passed line) counts no attack from a Frozen unit, though `frozen_next_turn` says it thaws at this
 turn's cleanup, none from a unit summoning sick without Rush or Charge, and none on a hero from one with
 Rush alone; `face_threat`'s end-of-turn read, `can_swing` and `unit_worth` are untouched
-(`frozen_sick_before_swing`, R4170000, #4170; off in `GREEDY_EVAL`). A
+(`frozen_sick_before_swing`, R4170000, #4170; off in `GREEDY_EVAL`). A unit its own text keeps summoning
+sick (the engine's `stays_sick`, R5237004: FvH #37 Old Grum until it is Reborn) is read as sick on its
+controller's next turn too: `can_swing` (so `unit_worth`, its attack hooks and `could_attack_next_turn`) lets
+it through only with Rush or Charge, and `face_threat` and `could_attack_next_turn` land none of its attacks
+on a hero without Charge (`kept_sick_bars`, `kept_sick_read`, R5745000, #5745; off in `GREEDY_EVAL`). A
 hit from a source that exiles what it damages (M #72 The Banisher) reads as a Poisonous one in `blow`,
 `kills_and_survives`, the Taunt walk and its Cleave splash, `breaks_alone` and `falls_to_first_strike`
 (`exiles_what_it_damages`), and `trade_value` prices what it exiles at its whole `unit_worth`, with no Death

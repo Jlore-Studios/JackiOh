@@ -1,11 +1,11 @@
-//! The daily super run's last runs (SPEC §9.11, R1935000). R1973000 took `/stats`'s Daily runs tab
-//! off the page; the route stays for whatever calls it (CLAUDE.md rule 13).
+//! The daily super run's last runs (SPEC §9.11, R1935000). R1973000 took `/stats`'s Daily runs tab off the
+//! page; the route stays for whatever calls it (CLAUDE.md rule 13).
 //!
-//! `GET /api/stats/ci` is open: the last `CI_RUNS_LISTED` runs of `CI_RUNS_WORKFLOW` on
-//! `CI_RUNS_BRANCH`, newest first, from GitHub's Actions API, kept `CI_RUNS_CACHE_TTL_SECONDS` as
-//! R1583000 keeps the play rates (a failed read is kept for no one and answers `unavailable`). A
-//! finished attempt's jobs never change, so they are read once and kept while the run is listed. A
-//! deployment reads with `CREATE_ISSUES_TOKEN` when set; the end-to-end server lists no run.
+//! `GET /api/stats/ci` is open: the last `CI_RUNS_LISTED` runs of `CI_RUNS_WORKFLOW` on `CI_RUNS_BRANCH`,
+//! newest first, from GitHub's Actions API, kept `CI_RUNS_CACHE_TTL_SECONDS` as R1583000 keeps the play
+//! rates (a failed read is kept for no one and answers `unavailable`). A finished attempt's jobs never
+//! change, so they are read once and kept while the run is listed. A deployment reads with
+//! `CREATE_ISSUES_TOKEN` when set; the end-to-end server lists no run.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -24,45 +24,34 @@ use crate::config::{
 };
 use crate::env::Env;
 
-/// GitHub's conclusions of a job that did not fail: the workflow's report leaves these out.
 const JOB_PASSED: [&str; 3] = ["success", "skipped", "neutral"];
 
-/// One run as the tab shows it.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct CiRun {
     pub id: u64,
-    /// The run on GitHub.
     pub url: String,
-    /// When it started, as GitHub writes it (ISO 8601, UTC).
     pub started_at: String,
-    /// The commit it ran on.
     pub commit: String,
-    /// `running` until it finishes, then `passed` when GitHub concluded `success` and `failed` for
-    /// any other conclusion, as the workflow's report counts a run red.
+    /// `running` until it finishes, then `passed` on GitHub's `success`, else `failed`, as the workflow's
+    /// report counts a run red.
     pub result: &'static str,
-    /// A failed run's jobs that did not pass, in GitHub's order; none for any other run.
     pub failed_jobs: Vec<CiJob>,
 }
 
-/// A job that did not pass.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct CiJob {
     pub name: String,
-    /// The job's log on GitHub.
     pub url: String,
-    /// GitHub's conclusion: `failure`, `cancelled`, `timed_out` and so on.
     pub conclusion: String,
 }
 
-/// `GET /api/stats/ci`'s body.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 pub struct CiRunsResponse {
     pub runs: Vec<CiRun>,
 }
 
-/// What a test's app answers in GitHub's place, and how often each was read.
 #[derive(Default)]
 struct Canned {
     runs: Option<Value>,
@@ -71,29 +60,21 @@ struct Canned {
     jobs_read: usize,
 }
 
-/// Where the runs are read from.
 enum Source {
-    /// The end-to-end server: nothing is read, and no run is listed.
     Off,
-    /// A deployment: GitHub, in `repo`.
     GitHub {
         http: reqwest::Client,
         token: Option<String>,
         repo: String,
     },
-    /// A test's app: what it was given (`answer_runs`, `answer_jobs`).
     Canned(Mutex<Canned>),
 }
 
-/// The kept answer, filled by the first request that asks for it; the others wait on it.
 type KeptCell = Arc<OnceCell<Arc<CiRunsResponse>>>;
 
-/// The app's daily runs (`App::ci_runs`).
 pub struct CiRuns {
     source: Source,
-    /// The kept answer, with when it was first asked for.
     kept: Mutex<Option<(i64, KeptCell)>>,
-    /// Each listed failed run attempt's failed jobs, by run id and attempt.
     jobs: Mutex<IndexMap<(u64, u64), Vec<CiJob>>>,
 }
 
@@ -106,7 +87,6 @@ impl CiRuns {
         }
     }
 
-    /// A deployment's: GitHub, unless the server is the end-to-end one.
     pub fn from_env(env: &Env) -> CiRuns {
         if env.e2e {
             return CiRuns::with(Source::Off);
@@ -118,19 +98,16 @@ impl CiRuns {
         })
     }
 
-    /// A test's: answers what it is given, and nothing (a failed read) until then.
     pub fn canned() -> CiRuns {
         CiRuns::with(Source::Canned(Mutex::new(Canned::default())))
     }
 
-    /// A canned app's answer to the runs' read: GitHub's body for the workflow's runs.
     pub fn answer_runs(&self, body: Value) {
         if let Source::Canned(canned) = &self.source {
             lock(canned).runs = Some(body);
         }
     }
 
-    /// A canned app's answer to the read of run `id`'s attempt `attempt`'s jobs: GitHub's body.
     pub fn answer_jobs(&self, id: u64, attempt: u64, body: Value) {
         if let Source::Canned(canned) = &self.source {
             lock(canned).jobs.insert((id, attempt), body);
@@ -148,8 +125,6 @@ impl CiRuns {
         }
     }
 
-    /// The kept answer's cell made less than `CI_RUNS_CACHE_TTL_SECONDS` before `now`, or a new
-    /// empty one in its place.
     fn cell(&self, now: i64) -> KeptCell {
         let mut kept = lock(&self.kept);
         if let Some((made_at, cell)) = kept.as_ref()
@@ -162,7 +137,6 @@ impl CiRuns {
         cell
     }
 
-    /// GitHub's body for the workflow's last runs on the branch.
     async fn read_runs(&self) -> Result<Value, String> {
         match &self.source {
             Source::Off => Ok(json!({ "workflow_runs": [] })),
@@ -181,13 +155,12 @@ impl CiRuns {
         }
     }
 
-    /// GitHub's body for run `id`'s attempt `attempt`'s jobs.
     async fn read_jobs(&self, id: u64, attempt: u64) -> Result<Value, String> {
         match &self.source {
             Source::Off => Ok(json!({ "jobs": [] })),
             Source::GitHub { http, token, repo } => {
-                // maxi-tail: one page, GitHub's largest; super.yml runs well under 100 jobs. Past
-                // that, the later pages' failed jobs go unlisted until this follows `Link: next`.
+                // maxi-tail: one page, GitHub's largest; super.yml runs well under 100 jobs. Past that, later
+                // pages' failed jobs go unlisted until this follows `Link: next`.
                 let path = format!(
                     "/repos/{repo}/actions/runs/{id}/attempts/{attempt}/jobs?per_page={CI_RUNS_JOBS_PAGE}"
                 );
@@ -205,8 +178,8 @@ impl CiRuns {
         }
     }
 
-    /// The runs as the tab shows them, read afresh but for the jobs of a failed run attempt kept
-    /// from an earlier read. Only the listed runs' jobs stay kept.
+    /// The runs as the tab shows them, read afresh but for the jobs of a failed run attempt kept from an
+    /// earlier read.
     async fn load(&self) -> Result<CiRunsResponse, String> {
         let body = self.read_runs().await?;
         let listed = body["workflow_runs"]
@@ -249,12 +222,10 @@ impl CiRuns {
     }
 }
 
-/// A field of GitHub's as text, or empty when it is missing.
 fn text(value: &Value, key: &str) -> String {
     value[key].as_str().unwrap_or_default().to_string()
 }
 
-/// The finished jobs in GitHub's body that did not pass, in its order.
 fn failed_jobs_of(body: &Value) -> Vec<CiJob> {
     body["jobs"]
         .as_array()
@@ -272,7 +243,6 @@ fn failed_jobs_of(body: &Value) -> Vec<CiJob> {
         .collect()
 }
 
-/// A read of GitHub's REST API, with the headers it asks for and the token when there is one.
 async fn github_get(http: &reqwest::Client, token: Option<&str>, path: &str) -> Result<Value, String> {
     let mut request = http
         .get(format!("{CI_RUNS_API_URL}{path}"))
@@ -286,8 +256,7 @@ async fn github_get(http: &reqwest::Client, token: Option<&str>, path: &str) -> 
     crate::bug_reports::github_answer(request).await
 }
 
-/// GET /api/stats/ci (R1935000): read from GitHub once per `CI_RUNS_CACHE_TTL_SECONDS` however many
-/// ask (a failed read is kept for no one), cacheable as long.
+/// GET /api/stats/ci (R1935000): read from GitHub once per `CI_RUNS_CACHE_TTL_SECONDS` however many ask.
 pub async fn get_ci_runs(app: &Arc<App>, _req: Req) -> ApiResult {
     let cell = app.ci_runs.cell(now_ms());
     let runs = cell

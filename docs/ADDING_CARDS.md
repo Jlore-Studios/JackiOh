@@ -6,7 +6,7 @@ verbs, keywords and filters the engine already has. Anything else is [§6](#6-a-
 It was first written by reading C+ #5 Guy Att, #6 Wrong-House Attacker, #77 Anti-Softlock and the Rush Token, grepping every file that
 names a card of each kind, and adding a dummy Classic+ unit (a vanilla (1) 1/1 Human) to a scratch worktree and running every gate;
 since v0.3.0 the cards are Rust, and the files and gates below are the Rust ones. The contract a card file is held to is
-[`crates/cards/README.md`](../crates/cards/README.md). One step cannot be done on Linux: [§7](#7-what-cannot-be-done-on-linux).
+[`crates/cards/README.md`](../crates/cards/README.md). Its voice lines are rendered by a synthesizer you install once, or by GitHub's runners: [§7](#7-rendering-the-voice-lines).
 
 ## 1. The files, in the order to touch them
 
@@ -20,7 +20,7 @@ index in three digits after a `c`, then its slug with every `-` and `.` an `_` (
 | 3 | `crates/cards/src/scripts/classic_plus/cNNN_slug.rs` | the script and its tests in one file ([§2](#2-templates)) | the build: `build.rs` refuses a catalog id with no file |
 | 4 | `crates/cards/tests/cross/catalog.rs` and `crates/cards/src/census.rs` | the card's fixture row in `CLASSIC_PLUS`; in `CENSUS` its set's `cards` (a token: its index in `card_defined_tokens` or `shared_tokens`) and its rarity's count, and in `tag_count` each tag it carries but Token. Every total and each set's fixture-row count is the census's sum | `tests/cross/catalog.rs`, `catalog check`, `cargo test -p jackioh-tools` |
 | 5 | `docs/radiant-audit.md` | one row `\| <id> \| <name> \| <verdict> \| <reasoning> \|` in the last section: the verdict against R275 (the Radiant face must be about twice the base face; doubling stats alone is not enough for a unit with text) and its reasoning are yours, and the name is `cargo jackioh names`'s | `tests/cross/radiant_standard.rs` |
-| 6 | `apps/web/src/audio/card-audio.json5` | the card's entry in catalog order, its name comment written by `cargo jackioh names`: the voice of a Unit's play, attack and death lines (R1448), of anything else's cast line, and any effects (R655; the file's header says how). A card may also carry the recurring hooks, `startOfTurn`, `endOfTurn`, `whenever`, `activate`, `hit` and a Unit's `hurt`, each a voice, an effect or both (R5188000), and those of the hooks R5189000 marks, `onPlayHook`, `allyAttacked`, `allyAttack`, `startOfGame`, `entersHand`, `delayed` and a Unit's `whenAttacks`, `afterAttack` and `afterAttacked` (R5189001), and any hook's effect may be a list played in order (a wind-up, the release, a tail). The lines' words are row 7's. A card in a range the census lists (`sound-space.test.ts` `CENSUS_RANGES`) meets its rarity's floor of sounds added (each effect of a list counted, R5192000) and stays under its ceiling of lines (R5188001) | `voice-lines.test.ts`, `voiceData.test.ts`, `sound-space.test.ts` |
+| 6 | `apps/web/src/audio/card-audio.json5` | the card's entry in catalog order, its name comment written by `cargo jackioh names`: the voice of a Unit's play, attack and death lines (R1448), of anything else's cast line, and any effects (R655; the file's header says how). A card may also carry the recurring hooks, `startOfTurn`, `endOfTurn`, `whenever` (only when every trigger of its script declares its condition in `when`, R5194002), `activate`, `hit` and a Unit's `hurt`, each a voice, an effect or both (R5188000), and those of the hooks R5189000 marks, `onPlayHook`, `allyAttacked`, `allyAttack`, `startOfGame`, `entersHand`, `delayed` and a Unit's `whenAttacks`, `afterAttack` and `afterAttacked` (R5189001), and any hook's effect may be a list played in order (a wind-up, the release, a tail). The lines' words are row 7's. A card in a range the census lists (`sound-space.test.ts` `CENSUS_RANGES`) meets its rarity's floor of sounds added (each effect of a list counted, R5192000) and stays under its ceiling of lines (R5188001), each new line in words no other line has (R5194001) | `voice-lines.test.ts`, `voiceData.test.ts`, `sound-space.test.ts`, the tools' `export_card_text.rs` |
 | 7 | `crates/cards/card-text.yaml` | the card's entry in catalog order, its name comment written by `cargo jackioh names` (#2498; the file's header says how): its `flavour`, one short line in the source notes' voice, no rules words, at most 120 characters (R660); its `voice` lines, one for each hook row 6 gives a voice, under the hook's name, any of them a list, a pool the client picks one of each time (R5188000), and every line added since R5188001 four words at most; and its `zh` (row 11). Then run `cargo test -p jackioh-tools --test export_card_text`, which writes `crates/cards/flavour.json`, `crates/cards/chinese.json` and `apps/web/src/audio/voice-text.json` from it, and commit them. It is not card data, so no fragment claims it | `crates/tools/tests/export_card_text.rs`, `tests/cross/flavour.rs`, `apps/web/src/cards/flavour.test.tsx`, `voice-lines.test.ts` |
 | 8 | a pinned pool, when the card joins one | `tests/cross/query.rs` names the pools the spec pins down card by card (the KY pool, the (1) Cost Traps, R35's Legendaries, …). No spec row or keyword list needs the card: `spec/CARDS.md`, the cards by keyword, tag and pool, is written from the catalog (#3804) | `tests/cross/query.rs` |
 | 9 | `crates/cards/patches/pending/<slug>.json` | the fragment, `cargo jackioh patches …` ([§3](#3-the-patch-and-its-order)); the shipped history and the version sites move at promotion, not here | `patches check` |
@@ -52,7 +52,7 @@ A new tag needs no server migration: `seed-catalog` checks each entry's tags aga
 - `cargo jackioh fuzz` previews every set, so the card is fuzzed from the day it lands, while `golden record` deals from the
   shipped sets alone.
 - Its `card-audio.json5` and `card-text.yaml` entries are written as for any card, but no voice file is expected for it until the set ships
-  (`gen-voice.mjs --check` leaves it out), so [§7](#7-what-cannot-be-done-on-linux)'s rendering is owed by the release, not by the card.
+  (`gen-voice.mjs --check` leaves it out), so [§7](#7-rendering-the-voice-lines)'s rendering is owed by the release, not by the card.
   Its intro (row 10) is the release's too: the intros' totality test reads the sets that ship. (The Stinkyscape set's intros
   came early, with its look-and-sound part, issue #1883, R1883000, the Stinkyscape+ set's with its own, issue #3572,
   R3572000, and the single-player Infinite Assault set's with its own, issue #4596, R4596000, so no such release owes any.)
@@ -337,13 +337,15 @@ function in `crates/cards/src/query.rs` and a row of its `POOLS`, which the scri
 list of those effects (CLAUDE.md rules 4 and 5). A rule the spec does not decide is a new ruling note with a proving test (CLAUDE.md rule 3).
 No escalation step.
 
-## 7. What cannot be done on Linux
+## 7. Rendering the voice lines
 
 Every card needs its voice lines **rendered**: `apps/web/src/audio/voice-assets.test.ts` (B35, B36, B37, R501) expects an `.m4a` per line in
-`apps/web/public/audio/voice/` and a manifest entry. `pnpm --filter @jackioh/web gen:voice` renders them with macOS `say` and `afconvert` or
-Windows SAPI and ffmpeg, and has no Linux backend. From Linux, write the `card-audio.json5` entry and the `card-text.yaml` lines
-(the text needs no tool but the export, row 7; a Unit has a play, an attack and a death line, R1448) and push a commit whose message
-holds `[gen:voice]`: the `voice` workflow renders the lines on GitHub's
-macOS and Windows runners, commits them back to the branch, and runs `node apps/web/scripts/gen-voice.mjs --check` (R1448). Its commits start
-no CI, so push once more afterwards. Without it, say in the PR that the audio is owed. A hook that is only an effect renders nothing, so it is never owed. The asset tests run in the daily super run, not
-on a pull request.
+`apps/web/public/audio/voice/` and a manifest entry. Every voice is a Kokoro-82M blend (R5526000), so `pnpm --filter @jackioh/web gen:voice`
+renders them on Linux, macOS or Windows with ffmpeg and a Python 3.10 to 3.12 that has `apps/web/scripts/kokoro-requirements.txt` (its
+header says how to install it; the weights, about 330 MB, download on the first render). A new card's lines take a minute or two. Without
+that, write the `card-audio.json5` entry and the `card-text.yaml` lines (the text needs no tool but the export, row 7; a Unit has a play, an
+attack and a death line, R1448) and push a commit whose message holds `[gen:voice]`: the `voice` workflow renders the lines on GitHub's
+runners, commits them back to the branch, and runs `node apps/web/scripts/gen-voice.mjs --check` (R1448). Its commits start no CI, so push
+once more afterwards. Without either, say in the PR that the audio is owed. A hook that is only an effect renders nothing, so it is never
+owed. A line whose word has no vowel ("Bzzt", "Shh") needs a spoken form in `apps/web/scripts/kokoro-spoken.json5`, or Kokoro spells it
+out; `voice-lines.test.ts` names any that lacks one. The asset tests run in the daily super run, not on a pull request.

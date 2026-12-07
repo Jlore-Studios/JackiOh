@@ -1685,7 +1685,7 @@ const INTRO_CARDS = [
     // A grape gone prismatic: marimba and kalimba in lydian under the Mythic shimmer.
     tune: { tonic: "D", mode: "lydian", bpm: 112 },
   },
-  { card: "classicplus-073", name: "Call to Chaos (Classic+ Edition)", set: "Classic+", type: "Spell", tags: ["Call to Chaos"], rarity: "Legendary",
+  { card: "classicplus-073", name: "Call to Chaos (Classic Edition)", set: "Classic+", type: "Spell", tags: ["Call to Chaos"], rarity: "Legendary",
     // Its own slot machine, on a square wave in harmonic minor.
     tune: {
       palette: { lead: GM.square, extra: GM.bells },
@@ -2011,6 +2011,9 @@ const INTRO_CARDS = [
   { card: "stinkyscapeplus-045", name: "Surge Alloy", set: "Stinkyscape+", type: "Spell", tags: ["Mindustrial", "Mineral"], rarity: "Legendary" },
   { card: "stinkyscapeplus-052", name: "Airblast Drill", set: "Stinkyscape+", type: "Field Spell", tags: ["Mindustrial"], rarity: "Legendary" },
   { card: "stinkyscapeplus-056", name: "Impact Reactor", set: "Stinkyscape+", type: "Field Spell", tags: ["Mindustrial"], rarity: "Legendary" },
+  // Issue #5691: patched Epic to Legendary, its Shawarma Law printed so with it.
+  { card: "stinkyscapeplus-061", name: "Jayaad", set: "Stinkyscape+", type: "Unit", tags: ["Human", "Acclaimed"], rarity: "Legendary" },
+  { card: "stinkyscapeplus-061-1", name: "Shawarma Law", set: "Stinkyscape+", type: "Field Spell", tags: ["Token"], rarity: "Legendary" },
   { card: "stinkyscapeplus-064", name: "Surge Wall", set: "Stinkyscape+", type: "Unit", tags: ["Mindustrial"], rarity: "Legendary" },
   { card: "stinkyscapeplus-072", name: "Foreshadow", set: "Stinkyscape+", type: "Unit", tags: ["Mindustrial"], rarity: "Mythic" },
   { card: "stinkyscapeplus-075", name: "J-lease S-Space EX-plorer", set: "Stinkyscape+", type: "Unit", tags: ["Human", "Swarm"], rarity: "Legendary" },
@@ -2045,6 +2048,8 @@ const INTRO_CARDS = [
   { card: "stinkyscapeplus-145", name: "Fire Beam mk5", set: "Stinkyscape+", type: "Unit", tags: ["Weapon"], rarity: "Legendary" },
   { card: "stinkyscapeplus-148", name: "Scourge Mortar mk5", set: "Stinkyscape+", type: "Unit", tags: ["Weapon"], rarity: "Legendary" },
   { card: "stinkyscapeplus-155", name: "The Far Vagabond", set: "Stinkyscape+", type: "Spell", tags: [], rarity: "Mythic" },
+  // Issue #5691: patched Epic to Mythic.
+  { card: "stinkyscapeplus-156", name: "Horizon Breaker", set: "Stinkyscape+", type: "Unit", tags: [], rarity: "Mythic" },
   { card: "stinkyscapeplus-157", name: "Phantom Shipyard", set: "Stinkyscape+", type: "Unit", tags: [], rarity: "Legendary" },
   { card: "stinkyscapeplus-160", name: "Icarus", set: "Stinkyscape+", type: "Unit", tags: [], rarity: "Legendary" },
   { card: "stinkyscapeplus-t-tears-of-the-kwzki-tree", name: "Tears of the Kwzki Tree", set: "Stinkyscape+", type: "Spell", tags: ["Terminus", "Token"], rarity: "Mythic" },
@@ -2114,7 +2119,7 @@ const INTRO_CARDS = [
   { card: "felinorsvshumans-112-12", name: "Debuff Module", set: "Felinors vs Humans", type: "Unit", tags: ["Token"], rarity: "Mythic" },
   { card: "felinorsvshumans-112-13", name: "Indestructible Module", set: "Felinors vs Humans", type: "Unit", tags: ["Token"], rarity: "Mythic" },
   { card: "felinorsvshumans-114", name: "Kethspiracy", set: "Felinors vs Humans", type: "Spell", tags: [], rarity: "Legendary" },
-  { card: "felinorsvshumans-115", name: "Call to Chaos Vending Machine", set: "Felinors vs Humans", type: "Field Spell", tags: [], rarity: "Legendary" },
+  { card: "felinorsvshumans-115", name: "Chaos Vending Machine", set: "Felinors vs Humans", type: "Field Spell", tags: [], rarity: "Legendary" },
   { card: "felinorsvshumans-147", name: "Plagiarized: Ground Truth", set: "Felinors vs Humans", type: "Unit", tags: ["Plagiarized"], rarity: "Legendary" },
   { card: "felinorsvshumans-167", name: "Plagiarized: Thermal Throttler", set: "Felinors vs Humans", type: "Unit", tags: ["Plagiarized"], rarity: "Legendary" },
   { card: "felinorsvshumans-173", name: "Plagiarized: Ego Death", set: "Felinors vs Humans", type: "Spell", tags: ["Plagiarized"], rarity: "Mythic" },

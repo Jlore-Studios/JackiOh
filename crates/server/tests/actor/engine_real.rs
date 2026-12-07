@@ -9,9 +9,8 @@ use jackioh_server::actor::engine::{
 };
 use serde_json::{Value, json};
 
-/// Actions that would end the game or that only the server may send (R79, R84). The walk below
-/// avoids them for the same reason SPEC §10.7's policy does: it is looking for the first card play,
-/// not for a way out of the match.
+/// Actions that would end the game or that only the server may send (R79, R84). The walk avoids
+/// them as SPEC §10.7's policy does: it looks for the first card play, not a way out of the match.
 const NEVER_CHOOSE: &[&str] = &[
     "concede",
     "offerDraw",
@@ -21,7 +20,6 @@ const NEVER_CHOOSE: &[&str] = &[
     "ceilingReached",
 ];
 
-/// Every deckable id (tokens filtered out), in catalog order. The catalog is registered first.
 fn deckable_pool() -> Vec<String> {
     jackioh_cards::register_all();
     jackioh_cards::CATALOG
@@ -39,7 +37,7 @@ fn args(seed: &str, decks: &(Vec<String>, Vec<String>)) -> CreateGameArgs {
     }
 }
 
-/// What a caught panic said: `create_game` panics with the refusal text (SURFACE §4.4.9).
+/// What a caught panic said (`create_game` panics with the refusal text, SURFACE §4.4.9).
 fn panic_text(payload: &(dyn std::any::Any + Send)) -> String {
     if let Some(text) = payload.downcast_ref::<&str>() {
         return (*text).to_string();
@@ -50,7 +48,7 @@ fn panic_text(payload: &(dyn std::any::Any + Send)) -> String {
     "a panic without a message".to_string()
 }
 
-/// Two legal, disjoint decks for real engine port; slices grow until `createGame` accepts (BUILD §2).
+/// Two legal, disjoint decks; slices grow until `createGame` accepts (BUILD §2).
 fn decks_the_engine_accepts(pool: &[String], seed: &str) -> (GameState, (Vec<String>, Vec<String>)) {
     let mut refusals: Vec<String> = Vec::new();
     let mut size = 1;
@@ -94,7 +92,6 @@ mod the_real_engine_port_src_match_engine_real_ts {
 
     #[test]
     fn builds_without_the_engine_reporting_a_missing_export() {
-        // The catalog is registered, so the port has cards to deal from.
         let _create = create_game;
         let _reduce = reduce;
         let _snapshot = snapshot;
@@ -108,11 +105,9 @@ mod the_real_engine_port_src_match_engine_real_ts {
 
         let (state, decks) = decks_the_engine_accepts(&pool, "engine-real-createGame");
 
-        // The decks really are §8 cards, so an empty registered catalog could not have produced this.
         assert_eq!(decks.0[0], pool[0]);
         assert_eq!(snapshot(&state).phase, Phase::Setup);
         assert_eq!(snapshot(&state).result, None);
-        // Nothing is owed before the deal; `beginGame` opens both mulligans at once (R265).
         assert_eq!(snapshot(&state).mulligan_owed, Vec::<PlayerId>::new());
         let begun = begin_game(Pinned::default(), &state).state;
         let opened = snapshot(&begun);
@@ -129,14 +124,14 @@ mod the_real_engine_port_src_match_engine_real_ts {
         let (created, _decks) = decks_the_engine_accepts(&pool, "engine-real-firstplay");
         let mut state = begin_game(Pinned::default(), &created).state;
 
-        // Walk the real game through the port's own surface — `snapshot` for whose turn it is,
-        // `legalActions` for what may be done, `reduce` to do it — until a card is played.
+        // Walk the real game through the port's surface (`snapshot`, `legalActions`, `reduce`) until
+        // a card is played.
         let mut played: Option<ActionBody> = None;
         let mut steps = 0;
         while played.is_none() && steps < 400 && snapshot(&state).result.is_none() {
             let at = snapshot(&state);
-            // With a prompt open only its holder may act (§9.3); while both mulligans are open (R265),
-            // the first seat still owing one; otherwise it is the active player's.
+            // With a prompt open only its holder may act (§9.3); while both mulligans are open
+            // (R265), the first seat still owing one; otherwise the active player.
             let player = at
                 .pending_for
                 .or_else(|| at.mulligan_owed.first().copied())
@@ -156,7 +151,6 @@ mod the_real_engine_port_src_match_engine_real_ts {
             let action = Action::new(choice.clone(), player, format!("step-{steps}"));
             let result = reduce(Pinned::default(), &state, &action);
 
-            // `legalActions` and `reduce` are the same engine: anything offered must be accepted.
             assert_eq!(
                 result.error,
                 None,
@@ -171,9 +165,7 @@ mod the_real_engine_port_src_match_engine_real_ts {
         }
 
         assert!(played.is_some(), "no card was played in {steps} actions");
-        // A play of a card that came out of the deck, not an engine-invented instance.
         assert!(snapshot(&state).turn > 0);
-        // The port's other two projections work on a state a real card has passed through.
         assert!(!hash_state(&state).is_empty());
         let view = serde_json::to_value(view_for(Pinned::default(), &state, PlayerId::P1))
             .expect("PlayerView serializes");
@@ -182,15 +174,13 @@ mod the_real_engine_port_src_match_engine_real_ts {
 }
 
 /// R258's deal, through the real port: `buildAiDeck` over the registered catalog, nothing banned.
-/// The deck size is whatever the real engine accepts, and the dealt pair must be a game `createGame`
-/// takes as it is.
+/// The deck size is whatever the real engine accepts, and the pair must be a game `createGame` takes.
 mod all_randoms_deal_r258_src_match_engine_real_ts {
     use super::*;
 
     #[test]
     fn r258_deals_twenty_distinct_deckable_cards_the_real_engine_accepts_the_same_for_the_same_seed() {
         let pool = deckable_pool();
-        // The smallest deck the engine accepts is the one size it accepts: L2's `DECK_SIZE`.
         let size = decks_the_engine_accepts(&pool, "r258-size").1.0.len();
 
         let p1 = deal_random_deck("r258-match:p1-deck", None);
@@ -198,7 +188,6 @@ mod all_randoms_deal_r258_src_match_engine_real_ts {
 
         for deck in [&p1, &p2] {
             assert_eq!(deck.len(), size);
-            // Distinct (MAX_COPIES is one) and deckable: every id a catalog card and none a Token.
             let mut distinct = deck.clone();
             distinct.sort();
             distinct.dedup();
@@ -209,20 +198,17 @@ mod all_randoms_deal_r258_src_match_engine_real_ts {
                 assert!(!def.is_some_and(CardDef::is_token), "{card_id}");
             }
         }
-        // The dealt pair is a game the engine starts, exactly as the match row will hand it over.
         let state = create_game(Pinned::default(), &args("r258-match", &(p1.clone(), p2.clone())));
         assert_eq!(snapshot(&state).phase, Phase::Setup);
 
-        // Seeded: the same seed deals the same deck, in the same order, every time and in any process…
         assert_eq!(deal_random_deck("r258-match:p1-deck", None), p1);
         assert_eq!(deal_random_deck("r258-match:p1-deck", None), p1);
-        // …and another seed deals another deck.
         assert_ne!(p2, p1);
     }
 }
 
 /// R376's record, through the real port: a real match played to a concede and summarized off its
-/// log. This proves the adapter hands the engine's answer over.
+/// log, proving the adapter hands over the engine's answer.
 mod a_finished_matchs_record_r376_src_match_engine_real_ts {
     use super::*;
 
@@ -231,7 +217,6 @@ mod a_finished_matchs_record_r376_src_match_engine_real_ts {
             .expect("FoldArgs from TS's literal")
     }
 
-    /// Applies one action as `player`, which must be accepted, and logs it.
     fn act(state: &mut GameState, log: &mut Vec<Action>, player: PlayerId, body: ActionBody) {
         let action = Action::new(body, player, format!("r376-{}", log.len()));
         let result = reduce(Pinned::default(), state, &action);
@@ -252,7 +237,6 @@ mod a_finished_matchs_record_r376_src_match_engine_real_ts {
         let mut state = begin_game(Pinned::default(), &created).state;
 
         let mut log: Vec<Action> = Vec::new();
-        // Both keep their hands (R265), p1 ends its first turn, p2 concedes on its own.
         let keep = hand_ids(&state, PlayerId::P1);
         act(&mut state, &mut log, PlayerId::P1, ActionBody::Mulligan { keep });
         let keep = hand_ids(&state, PlayerId::P2);
@@ -276,7 +260,7 @@ mod a_finished_matchs_record_r376_src_match_engine_real_ts {
             Some(3)
         );
         // §2.1, R244: the seat going second opens with its four cards and The Coin, which is Created,
-        // so it is no card of the opening hand but that seat's Created card, never used (R2089000).
+        // so it is no opening-hand card but that seat's Created card, never used (R2089000).
         assert_eq!(
             summary["seats"]["p2"]["opening"].as_array().map(Vec::len),
             Some(4)

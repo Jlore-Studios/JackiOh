@@ -965,7 +965,7 @@ const CORE: &[SpecRow] = &[
     row(
         "90",
         "Super-Virus Injection",
-        c(1),
+        c(0),
         T::Spell,
         &[G::Cn],
         R::Rare,
@@ -1049,8 +1049,8 @@ const CORE: &[SpecRow] = &[
         T::Unit,
         &[G::Golem, G::Token],
         R::Token,
-        st(10, 10),
-        st(20, 20),
+        st(8, 8),
+        st(16, 16),
     ),
     row("96", "My Pawn", c(1), T::Trap, &[], R::Mythic, NO_STATS, NO_STATS),
     row(
@@ -2943,7 +2943,7 @@ const CLASSIC_PLUS: &[SpecRow] = &[
     ),
     row(
         "73",
-        "Call to Chaos (Classic+ Edition)",
+        "Call to Chaos (Classic Edition)",
         c(4),
         T::Spell,
         &[G::CallToChaos],
@@ -2958,8 +2958,8 @@ const CLASSIC_PLUS: &[SpecRow] = &[
         T::Unit,
         &[G::Golem, G::Token],
         R::Token,
-        st(10, 10),
-        st(20, 20),
+        st(8, 8),
+        st(16, 16),
     ),
     row(
         "74",
@@ -3688,7 +3688,7 @@ const MEDITATIVE: &[SpecRow] = &[
     row(
         "46",
         "Conjure Intellect",
-        emb(2, 4),
+        emb(2, 3),
         T::Spell,
         &[],
         R::Epic,
@@ -4273,8 +4273,8 @@ const MEDITATIVE: &[SpecRow] = &[
         T::Unit,
         &[G::Cn, G::Golem, G::Token],
         R::Token,
-        st(10, 10),
-        st(20, 20),
+        st(8, 8),
+        st(16, 16),
     ),
     row(
         "96",
@@ -4567,7 +4567,7 @@ const MEDITATIVE_PLUS: &[SpecRow] = &[
     row(
         "9",
         "Magic Amplifier",
-        emb(1, 2),
+        emb(0, 2),
         T::FieldSpell,
         &[],
         R::Common,
@@ -4581,8 +4581,8 @@ const MEDITATIVE_PLUS: &[SpecRow] = &[
         T::Unit,
         &[G::Human],
         R::Common,
-        st(3, 1),
-        st(6, 2),
+        st(2, 1),
+        st(4, 2),
     ),
     row(
         "11",
@@ -5650,7 +5650,7 @@ const STINKYSCAPE: &[SpecRow] = &[
     ),
     row("77", "Yuma", c(1), T::Unit, &[], R::Epic, st(1, 3), st(2, 6)),
     row("78", "Ozark", c(3), T::Unit, &[], R::Epic, st(4, 4), st(8, 8)),
-    row("79", "Orca", emb(4, 5), T::Unit, &[], R::Epic, st(3, 1), st(6, 2)),
+    row("79", "Orca", emb(4, 6), T::Unit, &[], R::Epic, st(3, 1), st(6, 2)),
     row(
         "80",
         "Galaxy",
@@ -5856,7 +5856,7 @@ const STINKYSCAPE: &[SpecRow] = &[
     ),
     row(
         "102",
-        "Book of Nono-Words",
+        "Book of No-No Words",
         c(1),
         T::Spell,
         &[G::Book],
@@ -6122,13 +6122,13 @@ const STINKYSCAPE: &[SpecRow] = &[
         T::Unit,
         &[G::Jlockeed],
         R::Rare,
-        st(3, 1),
-        st(6, 2),
+        st(2, 1),
+        st(4, 2),
     ),
     row(
         "129",
         "Jlockeed's Missile Pod",
-        emb(1, 3),
+        emb(1, 2),
         T::Unit,
         &[G::Jlockeed],
         R::Epic,
@@ -6414,8 +6414,8 @@ const STINKYSCAPE: &[SpecRow] = &[
         T::Unit,
         &[G::Golem, G::Token],
         R::Token,
-        st(10, 10),
-        st(20, 20),
+        st(8, 8),
+        st(16, 16),
     ),
     row(
         "151",
@@ -7267,7 +7267,7 @@ const TRAINING_GROUNDS: &[SpecRow] = &[
     row(
         "37",
         "Seance",
-        c(2),
+        c(1),
         T::Spell,
         &[],
         R::Legendary,
@@ -7281,8 +7281,8 @@ const TRAINING_GROUNDS: &[SpecRow] = &[
         T::Unit,
         &[G::Human],
         R::Legendary,
-        st(4, 16),
-        st(8, 32),
+        st(4, 10),
+        st(8, 20),
     ),
     row(
         "39",
@@ -8181,8 +8181,8 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
         T::Unit,
         &[G::Mindustrial],
         R::Legendary,
-        st(0, 6),
-        st(0, 12),
+        st(0, 5),
+        st(0, 10),
     ),
     row(
         "65",
@@ -8211,8 +8211,8 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
         T::Unit,
         &[G::Mindustrial],
         R::Epic,
-        st(0, 6),
-        st(0, 12),
+        st(1, 5),
+        st(2, 10),
     ),
     row(
         "68",
@@ -8509,7 +8509,7 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
     row(
         "96",
         "Open Enrollment",
-        emb(0, 2),
+        emb(0, 3),
         T::Spell,
         &[],
         R::Common,
@@ -9043,8 +9043,8 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
         T::Unit,
         &[G::Mindustrial, G::Golem, G::Token],
         R::Token,
-        st(5, 5),
-        st(10, 10),
+        st(4, 4),
+        st(8, 8),
     ),
     row(
         "142.2",
@@ -9053,8 +9053,8 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
         T::Unit,
         &[G::Swarm, G::Golem, G::Token],
         R::Token,
-        st(5, 5),
-        st(10, 10),
+        st(4, 4),
+        st(8, 8),
     ),
     row(
         "143",
@@ -12224,7 +12224,7 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
     row(
         "18",
         "Villa-D Moneybags",
-        c(4),
+        c(3),
         T::Unit,
         &[G::Human],
         R::Epic,
@@ -12565,7 +12565,7 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
     row(
         "50",
         "Field Kit",
-        c(2),
+        c(3),
         T::FieldSpell,
         &[],
         R::Legendary,
@@ -12729,8 +12729,8 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
         T::Unit,
         &[G::Human],
         R::Legendary,
-        st(2, 4),
-        st(4, 8),
+        st(3, 5),
+        st(6, 10),
     ),
     row(
         "60.1",
@@ -13220,8 +13220,8 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
         T::Unit,
         &[G::Felinor, G::Golem, G::Token],
         R::Token,
-        st(5, 5),
-        st(10, 10),
+        st(4, 4),
+        st(8, 8),
     ),
     row(
         "100.2",
@@ -13230,8 +13230,8 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
         T::Unit,
         &[G::Human, G::Golem, G::Token],
         R::Token,
-        st(5, 5),
-        st(10, 10),
+        st(4, 4),
+        st(8, 8),
     ),
     row(
         "101",
@@ -13310,13 +13310,13 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
         T::Unit,
         &[G::Human],
         R::Rare,
-        st(8, 10),
-        st(16, 20),
+        st(6, 8),
+        st(12, 16),
     ),
     row(
         "109",
         "Keymaster Kalabaster",
-        c(3),
+        c(4),
         T::Unit,
         &[G::Human],
         R::Legendary,
@@ -13391,8 +13391,8 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
         T::Unit,
         &[G::Token],
         R::Token,
-        st(0, 1),
-        st(0, 3),
+        st(2, 2),
+        st(6, 6),
     ),
     row(
         "112.5",
@@ -13401,8 +13401,8 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
         T::Unit,
         &[G::Token],
         R::Token,
+        st(1, 1),
         st(2, 2),
-        st(4, 4),
     ),
     row(
         "112.6",
@@ -13421,8 +13421,8 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
         T::Unit,
         &[G::Token],
         R::Token,
-        st(5, 5),
-        st(15, 15),
+        st(4, 4),
+        st(12, 12),
     ),
     row(
         "112.8",
@@ -13441,8 +13441,8 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
         T::Unit,
         &[G::Token],
         R::Token,
-        st(3, 3),
-        st(6, 6),
+        st(1, 1),
+        st(2, 2),
     ),
     row(
         "112.10",
@@ -13451,8 +13451,8 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
         T::Unit,
         &[G::Token],
         R::Token,
-        st(2, 5),
-        st(4, 10),
+        st(1, 3),
+        st(2, 6),
     ),
     row(
         "112.11",
@@ -13506,7 +13506,7 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
     ),
     row(
         "115",
-        "Call to Chaos Vending Machine",
+        "Chaos Vending Machine",
         c(3),
         T::FieldSpell,
         &[],
@@ -14057,7 +14057,7 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
     row(
         "170",
         "Plagiarized: Checkpoint Daemon",
-        c(3),
+        c(2),
         T::Unit,
         &[G::Plagiarized],
         R::Rare,
@@ -14247,7 +14247,7 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
     row(
         "189",
         "Plagiarized: Emergent Mind",
-        c(4),
+        c(3),
         T::Unit,
         &[G::Plagiarized],
         R::Legendary,
@@ -16232,21 +16232,18 @@ mod the_tags_issue_1837_moves_r1837000 {
             tagged(Tag::JellyBean),
             [
                 strings(&["core-026", "core-027", "core-028", "core-029"]),
-                // S+'s #69, #69.1.
-                landed(&["stinkyscapeplus-069", "stinkyscapeplus-069-1"]),
+                // S+'s #69 (#69.1 Sweet Essence lost the tag in issue #5691, R5691005).
+                landed(&["stinkyscapeplus-069"]),
                 landed(&["traininggrounds-027", "traininggrounds-050"]),
             ]
             .concat()
         );
         // A Jelly Bean is a card named one; each Other-Origins card is a token an Otherworldly card adds, its
         // maker named: Otherworldly Removal's three and each of S #10 to #12's three (maker: the card whose
-        // number the token's carries). R3535000: S+'s #69 and #69.1 carry the tag under other names.
+        // number the token's carries).
         let mut beans: Vec<String> = entries()
             .into_iter()
-            .filter(|entry| {
-                entry.name.ends_with("Jelly Bean")
-                    || ["stinkyscapeplus-069", "stinkyscapeplus-069-1"].contains(&entry.id.as_str())
-            })
+            .filter(|entry| entry.name.ends_with("Jelly Bean"))
             .map(|entry| entry.id.clone())
             .collect();
         beans.sort();

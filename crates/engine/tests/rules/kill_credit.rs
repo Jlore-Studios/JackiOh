@@ -9,9 +9,7 @@
 
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::damage_combat::{
-    answer, death_asker, grunt, playing, recorder, replays_to, round_trip,
-};
+use crate::rules::fixtures::damage_combat::{death_asker, grunt, playing, recorder, replays_to};
 use crate::rules::fixtures::harness::{in_hand, put, set_library, slot};
 use crate::rules::fixtures::kill_credit::{bot, jungle, register_kill_credit, tempo};
 
@@ -141,7 +139,7 @@ mod r42_r412_with_kill_credit {
     }
 
     #[test]
-    fn r113_a_death_that_asks_during_the_watched_attack_the_credit_already_landed_and_the_pause_survives_json()
+    fn r113_r5710000_a_death_that_asks_during_the_watched_attack_the_credit_already_landed_when_it_is_answered()
      {
         let mut state = game("kc-pause");
         put_radiant(&mut state, &jungle.id, slot(PlayerId::P1, Row::Units, 2));
@@ -158,12 +156,16 @@ mod r42_r412_with_kill_credit {
             destroyed(&ended.events),
             vec![(victim.id.clone(), Some(credited.id.clone()))]
         );
-        let paused = play.state().clone();
-        assert!(paused.pending.is_some());
-        assert_eq!(round_trip(&paused), paused);
-        let answered = answer(&round_trip(&paused));
-        assert_eq!(attack_of(&answered.state, &credited.id), Some(5));
-        assert!(answered.state.pending.is_none());
+        let answered = play.state().clone();
+        assert!(answered.pending.is_none());
+        assert!(ended.events.iter().any(|event| matches!(
+            event,
+            GameEvent::PromptAnswered {
+                player: PlayerId::P2,
+                ..
+            }
+        )));
+        assert_eq!(attack_of(&answered, &credited.id), Some(5));
     }
 
     #[test]

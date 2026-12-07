@@ -358,8 +358,8 @@ mod tests {
             s.answer(json!(UTILITY));
             let fused = s.unit_at(P1, 1);
             assert_eq!(fused.id, jilliax.id, "R77: the same instance");
-            // 0/1 + Heavy 5/5 + Utility 3/1.
-            s.expect_stats(fused.id.as_str(), json!({ "attack": 8, "health": 7 }));
+            // 0/1 + Heavy 4/4 + Utility 3/1.
+            s.expect_stats(fused.id.as_str(), json!({ "attack": 7, "health": 6 }));
         }
 
         /// §10.5's step-4 window runs §4.5's check once a trigger resolves there: an enemy Kwzka's Allure
@@ -449,9 +449,9 @@ mod tests {
             let s = fused_with("jilliax-radiant", true, 3, HEAVY, UTILITY);
             let fused = s.unit_at(P1, 1);
             assert!(fused.radiant);
-            // 0/1 + Radiant Heavy 15/15 + Radiant Utility 6/2, Deft added.
+            // 0/1 + Radiant Heavy 12/12 + Radiant Utility 6/2, Deft added.
             let view = s.stats(fused.id.as_str());
-            assert_eq!((view.attack, view.health), (21, 18));
+            assert_eq!((view.attack, view.health), (18, 15));
             assert!(has_keyword(&view.keywords, KeywordKind::Deft));
         }
 

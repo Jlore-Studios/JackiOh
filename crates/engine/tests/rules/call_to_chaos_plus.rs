@@ -164,7 +164,7 @@ mod r423_c_plus_73s_table {
             labels_of(CHAOS_PLUS_EFFECTS),
             vec![
                 "Add 5 random Fruits to your hand, which cost (0)",
-                "Add 3 random Books to your hand, which cost (0)",
+                "Fill your hand with random Books, which cost (0)",
                 "Destroy all enemy permanents",
                 "Add 3 random Classic cards to your hand, which cost (0)",
                 "Buff every card in your hand and deck twice",
@@ -213,7 +213,7 @@ mod r423_c_plus_73s_table {
     }
 
     #[test]
-    fn r380_entry_2_3_non_token_books_of_any_set_which_cost_0() {
+    fn r380_r5700052_entry_2_fills_the_hand_with_non_token_books_of_any_set_which_cost_0() {
         let mut state = game("books", None, None);
         run(&mut state, entry("books"), None);
         assert_eq!(
@@ -224,7 +224,7 @@ mod r423_c_plus_73s_table {
                 .iter()
                 .map(|card| card.def_id.clone())
                 .collect::<Vec<String>>(),
-            (0..CHAOS_PLUS_BOOKS)
+            (0..jackioh_engine::config::HAND_CAP)
                 .map(|_| book.id.clone())
                 .collect::<Vec<String>>()
         );

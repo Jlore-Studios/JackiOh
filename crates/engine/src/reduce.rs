@@ -17,7 +17,8 @@ use crate::combat::{
     why_cannot_switch_in,
 };
 use crate::config::{
-    AUTOPILOT_MAX_ACTIONS, MAX_MULLIGAN_SUBSETS, NONCE_HISTORY, TIMEOUT_ANSWER_CAP, TURN_CAP_PLAYER_TURNS,
+    AUTOPILOT_MAX_ACTIONS, MAX_MULLIGAN_SUBSETS, NONCE_HISTORY, OFF_TURN_ANSWER_CAP, TIMEOUT_ANSWER_CAP,
+    TURN_CAP_PLAYER_TURNS,
 };
 use crate::game_over::end_game;
 use crate::layers::AuraTable;
@@ -360,22 +361,8 @@ fn timeout(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), EngineError
             if holder != who {
                 return Ok(());
             }
-            // R79: the AI policy never concedes (R84), so it draws from the answers, not R211's concede.
-            // R1002, R1184001: a timeout leaves a night market or question sequence, drawing nothing.
-            let quit = crate::subsystems::night_market::leave_answer(sink.state)
-                .or_else(|| crate::prompts::stop_answer(sink.state));
-            let pick = if let Some(quit) = quit {
-                quit
-            } else {
-                let answers: Vec<ActionBody> = legal_actions(sink.state, who)
-                    .into_iter()
-                    .filter(|body| body.action_type() != ActionType::Concede)
-                    .collect();
-                let index = sink.rng.int(answers.len() as i32);
-                let Some(pick) = answers.get(index.max(0) as usize).cloned() else {
-                    return Ok(());
-                };
-                pick
+            let Some(pick) = random_answer(sink, who) else {
+                return Ok(());
             };
             // R3925000: each answer is an interaction of its own.
             loop_cap::begin_interaction(sink, Some((who, ActionType::Answer)));
@@ -396,6 +383,51 @@ fn timeout(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), EngineError
         settle(sink, SettleOptions::default());
     }
     Ok(())
+}
+
+/// R79, R5710000: an unchosen answer to `who`'s prompt: no concession (R84); it leaves a market or sequence
+/// (R1002, R1184001), else it is drawn uniformly.
+fn random_answer(sink: &mut EngineSink<'_>, who: PlayerId) -> Option<ActionBody> {
+    let quit = crate::subsystems::night_market::leave_answer(sink.state)
+        .or_else(|| crate::prompts::stop_answer(sink.state));
+    if quit.is_some() {
+        return quit;
+    }
+    let answers: Vec<ActionBody> = legal_actions(sink.state, who)
+        .into_iter()
+        .filter(|body| body.action_type() != ActionType::Concede)
+        .collect();
+    let index = sink.rng.int(answers.len() as i32);
+    answers.get(index.max(0) as usize).cloned()
+}
+
+/// R5710000: draws each off-turn prompt's answer once an action settles.
+fn answer_off_turn(sink: &mut EngineSink<'_>) {
+    #[cfg(feature = "testkit")]
+    if crate::testkit::seams::off_turn_held() {
+        return;
+    }
+    for step in 0..OFF_TURN_ANSWER_CAP {
+        if sink.state.result.is_some() {
+            return;
+        }
+        let Some(holder) = sink.state.pending.as_ref().map(|pending| pending.player_id) else {
+            return;
+        };
+        if !crate::prompts::asked_off_turn(sink.state, holder) {
+            return;
+        }
+        let Some(pick) = random_answer(sink, holder) else {
+            return;
+        };
+        // R3925000: each answer is an interaction of its own.
+        loop_cap::begin_interaction(sink, Some((holder, ActionType::Answer)));
+        let nonce = format!("off-turn:{holder}:t{}:a{step}", sink.state.turn);
+        if apply_action(sink, &Action::new(pick, holder, nonce)).is_err() {
+            return;
+        }
+        settle(sink, SettleOptions::default());
+    }
 }
 
 /// R44, §8 #96: an AI plays out the turn, the player locked out while `aiTurn` is set (R152); a question of
@@ -505,6 +537,7 @@ fn turn_cut_due(state: &GameState) -> Option<TurnEndsRider> {
 /// steps).
 fn end_due_turns(sink: &mut EngineSink<'_>, drive_autopilot: bool) {
     for _guard in 0..=TURN_CAP_PLAYER_TURNS {
+        answer_off_turn(sink);
         crate::subsystems::autopilot::release_spent_aura(sink.state);
         if drive_autopilot && let Some(player) = crate::subsystems::autopilot::due(sink.state) {
             run_autopilot(sink, player);
@@ -599,6 +632,7 @@ fn autopilot_step_now(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), 
         count_turn_action(sink.state, action.player_id, &rider_id);
     }
     settle(sink, SettleOptions::default());
+    answer_off_turn(sink);
     answer_for_locked_out(sink);
     end_due_turns(sink, false);
     Ok(())
@@ -717,6 +751,7 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
 
         // §10.3: settle until done or a prompt waits.
         settle(&mut sink, SettleOptions::default());
+        answer_off_turn(&mut sink);
         answer_for_locked_out(&mut sink);
         end_due_turns(&mut sink, drive_autopilot);
         // R676: a Glitch's reset goes once its action has settled.

@@ -2480,4 +2480,24 @@ describe("R5633000 a board's scope cuts what it started", () => {
     expect(must(scoped, "the scope's cue").disconnects).toBeGreaterThan(0);
     expect(audio.violations).toEqual([]);
   });
+
+  it("R5284000 R5633000 a scope's voice line nobody can hear is refused as an unscoped one is: locked, muted, Voice lines off or a hidden card", async () => {
+    const locked = rig();
+    expect(locked.engine.scope().playVoice("core-004", "play", 0), "no gesture yet").toBe(false);
+    expect(locked.engine.log()).toEqual([]);
+
+    const r = rig();
+    unlocked(r);
+    const board = r.engine.scope();
+    writeAudioSettings({ muted: true });
+    expect(board.playVoice("core-004", "play", 0)).toBe(false);
+    writeAudioSettings({ muted: false, voiceOn: false });
+    expect(board.playVoice("core-004", "play", 0)).toBe(false);
+    writeAudioSettings({ voiceOn: true });
+    expect(board.playVoice(HIDDEN_DEF_ID, "play", 0)).toBe(false);
+    await elapse(r, 1_000);
+    expect(voiceEntries(r)).toEqual([]);
+    expect(r.engine.speaking()).toBe(false);
+    expect(board.playVoice("core-004", "play", 0), "heard again, the scope's line plays").toBe(true);
+  });
 });

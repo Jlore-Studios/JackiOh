@@ -131,11 +131,11 @@ mod tests {
             use super::*;
 
             #[test]
-            fn keywords_and_ten_ten() {
+            fn keywords_and_eight_eight() {
                 let def = crate::card_def(ID);
                 assert_eq!(def.cost, CardCost::Fixed(4));
                 assert!(def.token);
-                assert_eq!([def.base.attack, def.base.health], [Some(10), Some(10)]);
+                assert_eq!([def.base.attack, def.base.health], [Some(8), Some(8)]);
                 assert_eq!(
                     def.base.keywords,
                     vec![
@@ -151,7 +151,7 @@ mod tests {
                 let s = game(json!({}), json!([]), 4);
                 let golem = golem_id(&s);
                 let view = s.stats(golem.as_str());
-                assert_eq!((view.attack, view.max_health), (10, 10));
+                assert_eq!((view.attack, view.max_health), (8, 8));
             }
 
             #[test]
@@ -203,8 +203,8 @@ mod tests {
 
             #[test]
             fn r2396000_a_golem_dying_in_the_same_combat_shuffles_its_virus() {
-                // 9 damage on it already: the Vanilla's 4 back kills it as it kills the Vanilla.
-                let mut s = game(json!({ "damage": 9 }), json!([{ "def": VANILLA, "lane": 3 }]), 4);
+                // 7 damage on it already: the Vanilla's 4 back kills it as it kills the Vanilla.
+                let mut s = game(json!({ "damage": 7 }), json!([{ "def": VANILLA, "lane": 3 }]), 4);
                 let golem = golem_id(&s);
                 let target = crate::unit_or_blank(&s, P2, 3);
                 attack_lane(&mut s, &golem, 3);
@@ -223,7 +223,7 @@ mod tests {
             #[test]
             fn r2396000_a_dying_golem_s_two_cleave_kills_shuffle_two() {
                 let mut s = game(
-                    json!({ "damage": 9 }),
+                    json!({ "damage": 7 }),
                     json!([{ "def": VANILLA, "lane": 3 }, { "def": VANILLA, "lane": 4 }]),
                     4,
                 );
@@ -266,9 +266,9 @@ mod tests {
             use super::*;
 
             #[test]
-            fn twenty_twenty_with_windfury_attacks_twice() {
+            fn sixteen_sixteen_with_windfury_attacks_twice() {
                 let def = crate::card_def(ID);
-                assert_eq!([def.radiant.attack, def.radiant.health], [Some(20), Some(20)]);
+                assert_eq!([def.radiant.attack, def.radiant.health], [Some(16), Some(16)]);
                 assert_eq!(
                     def.radiant.keywords,
                     vec![
@@ -289,7 +289,7 @@ mod tests {
                     4,
                 );
                 let golem = golem_id(&s);
-                s.expect_stats(golem.as_str(), json!({ "attack": 20, "maxHealth": 20 }));
+                s.expect_stats(golem.as_str(), json!({ "attack": 16, "maxHealth": 16 }));
                 attack_lane(&mut s, &golem, 1);
                 attack_lane(&mut s, &golem, 5);
                 assert!(s.unit(P2, 1).is_none());
@@ -323,7 +323,7 @@ mod tests {
             #[test]
             fn r767000_a_dying_golem_shuffles_nothing() {
                 crate::under_kept(ID, super::super::super::script_v0_5_11(), || {
-                    let mut s = game(json!({ "damage": 9 }), json!([{ "def": VANILLA, "lane": 3 }]), 4);
+                    let mut s = game(json!({ "damage": 7 }), json!([{ "def": VANILLA, "lane": 3 }]), 4);
                     let golem = golem_id(&s);
                     attack_lane(&mut s, &golem, 3);
                     s.expect_in_zone(golem.as_str(), "gone");

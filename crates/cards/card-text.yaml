@@ -276,8 +276,8 @@ core-024: # Efficiency Dividend
     endOfTurn: Circle back tomorrow.
   zh:
     name: 效率红利
-    base: "抉择：造成X点伤害；为一个目标恢复{heal}X点生命值；或者在下个回合获得X点法力值。\n回合结束时：将这张牌移回手牌。"
-    radiant: "抉择：造成{damage}X点伤害；为一个目标恢复{heal}X点生命值；或者在下个回合获得X+1点法力值。\n回合结束时：将这张牌移回手牌。"
+    base: "抉择：对一个单位造成{damage}X点伤害；为一个目标恢复{heal}X点生命值；或者在下个回合获得X点法力值。\n回合结束时：将这张牌移回手牌。"
+    radiant: "抉择：对一个单位造成{damage}X点伤害；为一个目标恢复{heal}X点生命值；或者在下个回合获得X+1点法力值。\n回合结束时：将这张牌移回手牌。"
 core-025: # 4-mana 7/7
   flavour: Exactly what it says on the box. The box is very heavy.
   voice:
@@ -327,7 +327,7 @@ core-029: # GIGA Glowy Jelly Bean
   zh:
     name: 巨无霸发光软糖豆
     base: "使你手牌中的每张牌都变为光辉。\n结余减费。"
-    radiant: "使你手牌中的每张牌和你控制的每个永久物都变为光辉。\n结余减费。"
+    radiant: "使你手牌、牌库、墓地和放逐区中的每张牌和你控制的每个永久物都变为光辉。\n结余减费。"
 core-030: # Archivist
   flavour: Shelved by size, then by weight, then by how loudly it thuds.
   voice:
@@ -496,7 +496,7 @@ core-045: # Deft Duelist
   zh:
     name: 灵巧决斗者
     base: 冲锋，灵巧
-    radiant: 冲锋，灵巧，护甲1
+    radiant: 冲锋，风怒，灵巧
 core-046: # Suppressive Aura
   flavour: A heavy hush lies over the lanes. Everyone feels a bit smaller in it.
   voice:
@@ -1059,8 +1059,8 @@ core-095: # Call to Chaos (Core Edition)
       - Look who showed up!
   zh:
     name: 混沌召唤（核心版）
-    base: 一个随机效果：召唤3个法力值消耗为(3)的随机单位；为你的英雄恢复30点生命值；抽出你的整个牌库并获得4点法力值；将3张随机牌置入你的手牌，其法力值消耗为(0)；使你的手牌变为光辉；召唤5个光辉突袭衍生物；你的手牌和牌库中的牌的法力值消耗减少(2)点；召唤一个混沌魔像；将5张随机场地法术或陷阱召唤到你的后场，陷阱为里侧表示；施放一张随机混沌召唤。
-    radiant: 三个不同的随机效果，按所列顺序结算：召唤3个法力值消耗为(3)的随机单位；为你的英雄恢复30点生命值；抽出你的整个牌库并获得4点法力值；将3张随机牌置入你的手牌，其法力值消耗为(0)；使你的手牌变为光辉；召唤5个光辉突袭衍生物；你的手牌和牌库中的牌的法力值消耗减少(2)点；召唤一个混沌魔像；将5张随机场地法术或陷阱召唤到你的后场，陷阱为里侧表示；施放一张随机混沌召唤。
+    base: 一个随机效果：召唤3个法力值消耗为(3)的随机单位；为你的英雄恢复50点生命值；抽出你的整个牌库并获得4点法力值，然后将25张随机核心牌洗入你的牌库；将3张随机牌置入你的手牌，其法力值消耗为(0)；使你的手牌变为光辉；召唤3个光辉突袭衍生物；你的手牌和牌库中的牌的法力值消耗减少(2)点；召唤一个混沌魔像；将5张随机场地法术或陷阱召唤到你的后场，陷阱为里侧表示；施放一张随机混沌召唤。
+    radiant: 三个不同的随机效果，按所列顺序结算：召唤3个法力值消耗为(3)的随机单位；为你的英雄恢复50点生命值；抽出你的整个牌库并获得4点法力值，然后将25张随机核心牌洗入你的牌库；将3张随机牌置入你的手牌，其法力值消耗为(0)；使你的手牌变为光辉；召唤3个光辉突袭衍生物；你的手牌和牌库中的牌的法力值消耗减少(2)点；召唤一个混沌魔像；将5张随机场地法术或陷阱召唤到你的后场，陷阱为里侧表示；施放一张随机混沌召唤。
 core-095-1: # Chaos Golem
   flavour: Made of leftovers from a very loud afternoon.
   voice:
@@ -1760,8 +1760,9 @@ classic-054: # Rewind
 classic-055: # Book of Wildfire
   flavour: The forest fire that spells itself.
   voice:
-    cast: This chapter spreads like wildfire.
-    whenever: New cover, same fire.
+    cast:
+      - This chapter spreads like wildfire.
+      - New cover, same fire.
   zh:
     name: 野火之书
     base: "造成{damage}点伤害。\n回合结束时：变为另一张随机书牌。"
@@ -1986,7 +1987,7 @@ classic-077: # Anti-Magic Monkey
   zh:
     name: 反魔法猴
     base: "堆叠\n光环：法术的法力值消耗增加({surcharge})点。"
-    radiant: "堆叠\n光环：法术的法力值消耗增加({surcharge})点。"
+    radiant: "堆叠\n光环：你的对手的法术的法力值消耗增加({surcharge})点。"
 classic-078: # Mutate Spell
   flavour: Shape the sickness, and the sickness shapes them.
   voice:
@@ -2122,7 +2123,6 @@ classic-090: # In Too Deep
       - Just one more quest.
       - No turning back now.
       - The bottom calls us.
-    whenever: Quest complete. Deeper.
   zh:
     name: 越陷越深
     base: "不可摧毁\n你完成的每个任务都会提供奖励；你选择的奖励决定你的下一个任务。"
@@ -2391,8 +2391,8 @@ classicplus-018: # Gullible Treatler
     death: It was a trick...
   zh:
     name: 好骗的讨糖人
-    base: 回合开始时：如果你没有控制任何场地法术或陷阱，献祭此单位。
-    radiant: 回合开始时：如果没有玩家控制任何场地法术或陷阱，献祭此单位。
+    base: "可交易\n回合开始时：如果你没有控制任何场地法术或陷阱，献祭此单位。"
+    radiant: "可交易\n回合开始时：如果没有玩家控制任何场地法术或陷阱，献祭此单位。"
 classicplus-019: # League of Losers
   flavour: Five players, one team, zero communication.
   voice:
@@ -2737,8 +2737,8 @@ classicplus-041: # KY's Constant
     cast: Some things never change.
   zh:
     name: KY常数
-    base: 选择你手牌中的一张牌。随机将其上的一个数字改为3。
-    radiant: 选择你手牌中的一张牌。发现其上的一个数字，并将该数字改为3。
+    base: "可交易\n选择你手牌中的一张牌。随机将其上的一个数字改为3。"
+    radiant: "可交易\n选择你手牌中的一张牌。发现其上的一个数字，并将该数字改为3。"
 classicplus-042: # KY's Test
   flavour: Pick a problem. Show your work. Pray to the grader.
   voice:
@@ -3117,7 +3117,7 @@ classicplus-072: # Book of Nerf
     name: 削弱之书
     base: 削弱一个永久物{times}次。
     radiant: 削弱一张牌{times}次。它可以是你手牌中的牌。
-classicplus-073: # Call to Chaos (Classic+ Edition)
+classicplus-073: # Call to Chaos (Classic Edition)
   flavour: Pull the lever. The orchard and the library both answer.
   voice:
     cast:
@@ -3126,9 +3126,9 @@ classicplus-073: # Call to Chaos (Classic+ Edition)
       - Orchard or library?
       - Anything can happen!
   zh:
-    name: 混沌召唤（经典+版）
-    base: 随机一种效果：将5张随机水果牌置入你的手牌，它们的法力值消耗为(0)；将3张随机书牌置入你的手牌，它们的法力值消耗为(0)；消灭所有敌方永久物；将3张随机经典牌置入你的手牌，它们的法力值消耗为(0)；强化你手牌和牌库中的每张牌两次；向你牌库中的每张牌融合一张随机牌，每张牌保持其法力值消耗不变；削弱你对手场上和手牌中的每张牌三次；召唤一个经典魔像；将你的牌库替换为随机混沌召唤牌，它们的法力值消耗为(0)；随机施放一张混沌召唤或混沌召唤。
-    radiant: 随机三种不同的效果，按所列顺序结算：将5张随机水果牌置入你的手牌，它们的法力值消耗为(0)；将3张随机书牌置入你的手牌，它们的法力值消耗为(0)；消灭所有敌方永久物；将3张随机经典牌置入你的手牌，它们的法力值消耗为(0)；强化你手牌和牌库中的每张牌两次；向你牌库中的每张牌融合一张随机牌，每张牌保持其法力值消耗不变；削弱你对手场上和手牌中的每张牌三次；召唤一个经典魔像；将你的牌库替换为随机混沌召唤牌，它们的法力值消耗为(0)；随机施放一张混沌召唤或混沌召唤。
+    name: 混沌召唤（经典版）
+    base: 随机一种效果：将5张随机水果牌置入你的手牌，它们的法力值消耗为(0)；用随机书牌填满你的手牌，它们的法力值消耗为(0)；消灭所有敌方永久物；将3张随机经典牌置入你的手牌，它们的法力值消耗为(0)；强化你手牌和牌库中的每张牌两次；向你牌库中的每张牌融合一张随机牌，每张牌保持其法力值消耗不变；削弱你对手场上和手牌中的每张牌三次；召唤一个经典魔像；将你的牌库替换为随机混沌召唤牌，它们的法力值消耗为(0)；随机施放一张混沌召唤或混沌召唤。
+    radiant: 随机三种不同的效果，按所列顺序结算：将5张随机水果牌置入你的手牌，它们的法力值消耗为(0)；用随机书牌填满你的手牌，它们的法力值消耗为(0)；消灭所有敌方永久物；将3张随机经典牌置入你的手牌，它们的法力值消耗为(0)；强化你手牌和牌库中的每张牌两次；向你牌库中的每张牌融合一张随机牌，每张牌保持其法力值消耗不变；削弱你对手场上和手牌中的每张牌三次；召唤一个经典魔像；将你的牌库替换为随机混沌召唤牌，它们的法力值消耗为(0)；随机施放一张混沌召唤或混沌召唤。
 classicplus-073-1: # Classic Golem
   flavour: It never stays the same shape for long.
   voice:
@@ -3137,8 +3137,8 @@ classicplus-073-1: # Classic Golem
     death: Crumbled, classically.
   zh:
     name: 经典魔像
-    base: "突袭，暴怒，先攻，践踏\n当此单位攻击一个单位时，那个单位变形成为一个随机光辉经典或经典+单位。"
-    radiant: "突袭，暴怒，先攻，践踏\n当此单位攻击一个单位时，那个单位变形成为一个随机经典或经典+单位。"
+    base: "突袭，暴怒，先攻，践踏\n当此单位攻击一个单位时，那个单位变形成为一个随机经典或经典+单位。"
+    radiant: "幸运1，突袭，暴怒，先攻，践踏\n当此单位攻击一个单位时，那个单位变形成为一个随机经典或经典+单位。幸运保留攻击力与生命值之和较低的那个。"
 classicplus-074: # Twice Forward One Step Backwards
   flavour: Two steps forward, one step back, and a lot of glue.
   voice:
@@ -3317,6 +3317,7 @@ meditative-001: # Disruptive Disruptor
   flavour: The meeting ran long, but nobody lost a single card.
   voice:
     cast: Objection. Nobody touches that hand.
+    activate: Motion denied. Drop it.
   zh:
     name: 捣乱的捣乱者
     base: "光环：在你对手的回合中，你不会被迫弃牌。\n激活：你的对手随机弃掉一张牌。"
@@ -3327,6 +3328,7 @@ meditative-002: # Rampaging Rhino
     play: Out of my way, little ones!
     attack: Stampede!
     death: Even rhinos get tired.
+    whenever: Ouch! Lost my lunch!
   zh:
     name: 狂暴犀牛
     base: "突袭，风怒\n每当此单位受到伤害时，随机弃掉{discards}张牌。"
@@ -3334,7 +3336,9 @@ meditative-002: # Rampaging Rhino
 meditative-003: # Jlockwork Machine
   flavour: Built to watch the other side of the table, and to panic accordingly.
   voice:
-    play: Tick tock. I am watching you.
+    play:
+      - Tick tock. I am watching you.
+      - Surveillance protocol online.
     attack: Tick. Tock. Strike.
     death: Gears grinding to a halt.
   zh:
@@ -3344,7 +3348,10 @@ meditative-003: # Jlockwork Machine
 meditative-004: # Juicy Kumquat Melon
   flavour: Six slices, one for every budget.
   voice:
-    cast: Sweet, sour, and sorted by price.
+    cast:
+      - Sweet, sour, and sorted by price.
+      - Slice by slice!
+      - Juicy, juicy, juicy!
   zh:
     name: 多汁金橘瓜
     base: 抽法力值消耗为(0)、(1)、(2)、(3)、(4)和(5)的冥想牌各一张。
@@ -3352,7 +3359,9 @@ meditative-004: # Juicy Kumquat Melon
 meditative-005: # Death by 1000 cuts
   flavour: It was never the cut. It was the count.
   voice:
-    cast: One little cut. Then another.
+    cast:
+      - One little cut. Then another.
+      - Snip. Snip. Snip.
   zh:
     name: 千刀万剐
     base: "回响X，穿透\n对一个单位造成{damage}点伤害。X等于支付此牌后你剩余法力值的{echo}倍。"
@@ -3360,7 +3369,10 @@ meditative-005: # Death by 1000 cuts
 meditative-006: # Me no Likey
   flavour: Regifting is a love language, and the receipt pays well.
   voice:
-    cast: Me no likey. You keep it.
+    cast:
+      - Me no likey. You keep it.
+      - Take it, take it!
+      - Ew, cooties! Yours now.
   zh:
     name: 偶不稀饭
     base: "可交易\n将你的一个单位交给你的对手。如果这样做，获得等同于其法力值消耗+{bonus}的法力值。"
@@ -3368,7 +3380,11 @@ meditative-006: # Me no Likey
 meditative-007: # Introspection
   flavour: Sit with your thoughts until they start hitting back.
   voice:
-    cast: Breathe in. Look within.
+    cast:
+      - Breathe in. Look within.
+      - Stillness speaks.
+      - Turn the gaze inward.
+    startOfTurn: Morning reflection begins.
   zh:
     name: 内省
     base: "献祭1\n回合开始时：为你的英雄和你的每个单位恢复{heal}点生命值。抽{draw}张牌。你手牌中的牌的法力值消耗减少({discount})点。对每个敌人造成{damage}点伤害。"
@@ -3376,7 +3392,12 @@ meditative-007: # Introspection
 meditative-008: # Reach the Summit
   flavour: Every summit is only the floor of the next sky.
   voice:
-    cast: One step closer to the summit!
+    cast:
+      - One step closer to the summit!
+      - Higher and higher!
+      - The climb continues!
+      - Next level, folks!
+    endOfTurn: Back to base camp!
   zh:
     name: 登顶
     base: "这张牌的法力值消耗为(攀登等级)。获得该等级的效果，然后等级提升1级。\n回合结束时：将这张牌移回手牌。\n攀登0：为你的英雄恢复{heal}点生命值。\n攀登1：造成{damage}点伤害。\n攀登2：抽{draw}张牌。\n攀登3：你的对手随机弃掉{discards}张牌。\n攀登4：随机放逐{exiles}个敌方永久物。\n攀登5：将{adds}张随机光辉牌置入你的手牌。它们的法力值消耗为(0)。\n攀登6：伸手摘星。\n攀登7：而当星辰近在咫尺……。\n攀登8：再加一把劲。\n攀登9：你或许就能……。\n攀登10：赢得本局对战。"
@@ -3386,7 +3407,10 @@ meditative-008: # Reach the Summit
 meditative-009: # Joint Filing
   flavour: Two signatures, one return, and an accountant who swears it's all perfectly legal.
   voice:
-    cast: Filed twice, just to be sure.
+    cast:
+      - Filed twice, just to be sure.
+      - Initial every page.
+    activate: Another form, please.
   zh:
     name: 联合报税
     base: "光环：你的回合开始时和回合结束时效果会额外触发{extra}次。\n激活：发现一张具有回合开始时或回合结束时效果的牌。"
@@ -3394,7 +3418,10 @@ meditative-009: # Joint Filing
 meditative-010: # Double Counting
   flavour: The books balance if you count every entry twice.
   voice:
-    cast: One, two, and one, two again.
+    cast:
+      - One, two, and one, two again.
+      - Carry the one. Twice.
+    activate: Audit pending. Again.
   zh:
     name: 重复计算
     base: "光环：你的战吼和亡语效果会额外触发{extra}次。\n激活：发现一张战吼或亡语牌。"
@@ -3402,7 +3429,11 @@ meditative-010: # Double Counting
 meditative-011: # Double Header
   flavour: Buy one ticket, watch two games, and keep the stub.
   voice:
-    cast: Two games, one ticket!
+    cast:
+      - Two games, one ticket!
+      - Doubleheader tonight, folks!
+      - Twice the action!
+      - Instant replay!
   zh:
     name: 一日双赛
     base: "可交易，不可摧毁\n光环：你每回合打出的第一张牌会将它的一张复制置入你的手牌。该复制不是光辉牌，其法力值消耗为({setCost})。"
@@ -3410,9 +3441,12 @@ meditative-011: # Double Header
 meditative-012: # Fear Mongerer
   flavour: He doesn't wait for the night to end. He tells you it already has.
   voice:
-    play: Be afraid. The end is near.
+    play:
+      - Be afraid. The end is near.
+      - The sky is falling!
     attack: Panic! Panic!
     death: Nothing to fear after all.
+    hurt: See? Told you so!
   zh:
     name: 恐慌贩子
     base: 战吼：触发你的回合结束时效果。
@@ -3423,6 +3457,8 @@ meditative-013: # Gatling Pea
     play: Pea shooter, locked and loaded!
     attack: Pew pew pew!
     death: Out of peas...
+    endOfTurn: Pea storm incoming!
+    hurt: Ow, my pod!
   zh:
     name: 机枪射手
     base: "护甲2\n回合结束时：对敌方英雄造成{damage}点伤害。然后此伤害永久提高{growth}点。"
@@ -3430,7 +3466,10 @@ meditative-013: # Gatling Pea
 meditative-014: # Prime Time
   flavour: "Two, three, five, seven: the deck only answers to the indivisible."
   voice:
-    cast: Two, three, five, seven. Indivisible.
+    cast:
+      - Two, three, five, seven. Indivisible.
+      - Eleven, thirteen, seventeen!
+      - Only primes may pass.
   zh:
     name: 质数时段
     base: 从你的牌库中抽{draws}张编号为质数的牌。
@@ -3441,6 +3480,7 @@ meditative-015: # Smelly Steven
     play: Do you smell that? It's me!
     attack: Smell my fist!
     death: I showered last week, I swear.
+    hurt: Ouch! My deodorant!
   zh:
     name: 臭臭史蒂文
     base: 战吼：在你对手的下个回合中，其法术的法力值消耗增加({surcharge})点。
@@ -3451,6 +3491,7 @@ meditative-016: # Trenful Trickster
     play: Watch your step, friend.
     attack: Gotcha!
     death: Tricked by my own trick.
+    endOfTurn: A little surprise.
   zh:
     name: 特伦富尔诡术师
     base: 回合结束时：召唤{traps}张随机陷阱。
@@ -3458,7 +3499,12 @@ meditative-016: # Trenful Trickster
 meditative-017: # True Craft a Card
   flavour: Twenty-four lines of code, not one more.
   voice:
-    cast: It compiles. Ship it.
+    cast:
+      - It compiles. Ship it.
+      - Forged from nothing.
+      - A card is born.
+      - Handmade, one of one.
+      - Code becomes card.
   zh:
     name: 真·合成卡牌
     base: 制作一张牌，并将其置入你的手牌。放逐这张牌。
@@ -3466,7 +3512,10 @@ meditative-017: # True Craft a Card
 meditative-018: # Expedition12
   flavour: Pack light. You won't be buying anything for a while.
   voice:
-    cast: Sacrifice now, shine later.
+    cast:
+      - Sacrifice now, shine later.
+      - Pack the essentials.
+      - Invest in tomorrow.
   zh:
     name: 远征12
     base: 过载({loss})。使你手牌中的一张牌变为光辉，然后强化它。
@@ -3474,7 +3523,10 @@ meditative-018: # Expedition12
 meditative-019: # Expedition123
   flavour: Four days out, the map started drawing itself.
   voice:
-    cast: The long road it is.
+    cast:
+      - The long road it is.
+      - Map, compass, patience.
+    delayed: Still recovering, I'm afraid.
   zh:
     name: 远征123
     base: 过载({loss})，再下个回合过载({lossAfter})。你的英雄获得{armor}点护甲。将一张时空裂隙置入你的手牌。
@@ -3490,7 +3542,12 @@ meditative-019-1: # Temporal Rift
 meditative-020: # Aestheticize the Game
   flavour: Some players win. Others make winning beautiful.
   voice:
-    cast: A win, but make it beautiful.
+    cast:
+      - A win, but make it beautiful.
+      - Style points awarded!
+      - Gorgeous, simply gorgeous!
+      - Victory, with flair!
+      - Art meets the arena!
   zh:
     name: 美学化游戏
     base: "可交易\n抉择。在本局对战的剩余时间内，只要所选条件成立，你也会获胜：你的英雄拥有{health}点或更多的生命值；你的墓地中有{graveyard}张或更多的牌；或者你的单位总计拥有{board}点或更多的攻击力和{board}点或更多的生命值。"
@@ -3499,14 +3556,18 @@ meditative-021: # API Key Fishing
   flavour: Dear valued user, please confirm your password to keep your cards.
   voice:
     cast: Just click the link, friend.
+    endOfTurn: Casting another line.
   zh:
     name: API密钥钓鱼
-    base: "有{chance}%的几率：夺取你对手的手牌。\n加码(+1)：改为{paidChance}%的几率。\n回合结束时：将一张API密钥钓鱼置入你的手牌。"
-    radiant: "有{chance}%的几率：夺取你对手的手牌。\n加码(+1)：改为{paidChance}%的几率。\n回合结束时：将一张光辉API密钥钓鱼置入你的手牌。"
+    base: "有{chance}%的几率：夺取你对手的手牌。\n加码(+1)：幸运2。\n回合结束时：将一张API密钥钓鱼置入你的手牌。"
+    radiant: "有{chance}%的几率：夺取你对手的手牌。\n加码(+1)：幸运2。\n回合结束时：将一张光辉API密钥钓鱼置入你的手牌。"
 meditative-022: # Mind Games
   flavour: Rock, paper, scissors, but the scissors are a fireball.
   voice:
-    cast: I've already chosen. You'll find out.
+    cast:
+      - I've already chosen. You'll find out.
+      - Guess, if you dare.
+      - Your move, mortal.
   zh:
     name: 心理博弈
     base: "暗中选择贪婪、攻击或防御。在你的下个回合开始时，获得其奖励。将一张坚定心智置入你对手的手牌。\n贪婪：获得{mana}点法力值并抽{draw}张牌。\n攻击：对每个敌人造成{damage}点伤害。\n防御：为你的英雄和你的每个单位恢复{heal}点生命值。它们获得+{armor}点护甲。"
@@ -3525,6 +3586,7 @@ meditative-023: # Golly Bob Howdy
     play: Well golly bob howdy, neighbors!
     attack: Yee haw!
     death: Golly, that smarts.
+    hurt: Well, dagnabbit!
   zh:
     name: 高利鲍勃豪迪
     base: 战吼：将此单位相邻的单位变形成为绵羊衍生物。
@@ -3532,7 +3594,9 @@ meditative-023: # Golly Bob Howdy
 meditative-024: # Polymorph
   flavour: The oldest trick in the book, and the book is now a sheep.
   voice:
-    cast: You look better with wool.
+    cast:
+      - You look better with wool.
+      - Bleat for me.
   zh:
     name: 变形术
     base: 将一个单位变形成为一个绵羊衍生物。
@@ -3543,6 +3607,7 @@ meditative-025: # Blue-Eyes White Felinor
     play: Two bow. One rises.
     attack: White lightning pounce!
     death: Even legends nap.
+    hurt: Hiss! Not the fur!
   zh:
     name: 青眼白猫族
     base: "献祭2\n种族歧视免疫。"
@@ -3550,7 +3615,11 @@ meditative-025: # Blue-Eyes White Felinor
 meditative-026: # Alternate Fate
   flavour: The wells run dry for everyone. Then the wells appear.
   voice:
-    cast: The well runs dry. Now drink from mine.
+    cast:
+      - The well runs dry. Now drink from mine.
+      - Fate bends.
+      - Another path opens.
+    endOfTurn: Wells, rise anew.
   zh:
     name: 另一种命运
     base: "光环：玩家不会自然获得法力值。\n回合结束时：在每个空的后排区域召唤一个法力之井，归该区域的玩家所有。"
@@ -3561,6 +3630,7 @@ meditative-027: # Clip-Farming Lawyer
     play: Objection! That zone is mine now.
     attack: Sue them!
     death: Case dismissed. No refunds.
+    hurt: That's assault! Lawsuit!
   zh:
     name: 蹭流律师
     base: 回合结束时：随机解锁一个区域。如果这样做，将{coins}张幸运币加入你的手牌。
@@ -3571,6 +3641,7 @@ meditative-028: # Shade-iris
     play: A little gift for your deck.
     attack: A little curse.
     death: The curse outlives me.
+    hurt: Petals bruise, dearie.
   zh:
     name: 荫鸢尾
     base: 战吼：将{curses}张远古诅咒洗入你对手的牌库。
@@ -3587,6 +3658,7 @@ meditative-029: # Forbiddenous Factory
   flavour: Now shipping curses, wholesale and fresh.
   voice:
     cast: Production line online. Shipping curses.
+    endOfTurn: Shipment dispatched.
   zh:
     name: 禁忌工厂
     base: "战吼：在这张牌上放置{counters}个瘟疫指示物。\n回合结束时：从这张牌上花费一个瘟疫指示物，将{curses}张远古诅咒洗入你对手的牌库。"
@@ -3597,6 +3669,8 @@ meditative-030: # Fickle E-Kitten
     play: Pet me. Or don't. Whatever.
     attack: Ugh, fine.
     death: Nine lives, zero loyalty.
+    endOfTurn: Bored now. Bye.
+    hurt: Rude! Unfollowing you.
   zh:
     name: 善变电猫
     base: 回合结束时：如果你的对手拥有比你更昂贵的永久物，他们获得它的控制权。否则，将一张爱心炸弹洗入你的牌库。
@@ -3615,6 +3689,7 @@ meditative-031: # The Conductor
     play: All aboard the made-up express!
     attack: Next stop, you!
     death: End of the line.
+    hurt: Mind the gap!
   zh:
     name: 指挥家
     base: "灵巧\n战吼：抽取你牌库中的每张生成牌。"
@@ -3622,7 +3697,10 @@ meditative-031: # The Conductor
 meditative-032: # Spiritually 中国
   flavour: Immersion learning, whether you signed up or not.
   voice:
-    cast: Lesson one. Repeat after me.
+    cast:
+      - Lesson one. Repeat after me.
+      - Homework for everyone.
+      - Again, please. Louder.
   zh:
     name: 精神中国人
     base: 准备好学中文！将你手牌中的每张牌变形为同一张随机的中国牌。召唤{units}个随机的中国单位。
@@ -3630,7 +3708,9 @@ meditative-032: # Spiritually 中国
 meditative-033: # First Day of 学校
   flavour: New backpack, new pencils, new alphabet.
   voice:
-    cast: First day! Don't forget your lunch.
+    cast:
+      - First day! Don't forget your lunch.
+      - New notebooks, darling!
   zh:
     name: 开学第一天
     base: 将{cards}张随机中国牌置入你的手牌。
@@ -3638,7 +3718,9 @@ meditative-033: # First Day of 学校
 meditative-034: # 高考
   flavour: Two days, one score, a whole future.
   voice:
-    cast: Pencils down. Only the top scores remain.
+    cast:
+      - Pencils down. Only the top scores remain.
+      - Exam begins. Now.
   zh:
     name: 高考
     base: 消灭每个既不是中国也不是KY的永久物。强化每个中国或KY永久物{times}次。
@@ -3646,7 +3728,9 @@ meditative-034: # 高考
 meditative-035: # RCTA (CN)
   flavour: Paperwork filed. Heritage updated.
   voice:
-    cast: Sign here. Congratulations, you're CN now.
+    cast:
+      - Sign here. Congratulations, you're CN now.
+      - Paperwork's all done.
   zh:
     name: RCTA（中国）
     base: 使一个非中国永久物获得中国标签和+{stats}/+{stats}。强化它{times}次。
@@ -3654,7 +3738,9 @@ meditative-035: # RCTA (CN)
 meditative-036: # CN Peptides
   flavour: Side effects may include tentacles. Or not.
   voice:
-    cast: Totally safe. Probably. Fifty fifty.
+    cast:
+      - Totally safe. Probably. Fifty fifty.
+      - Results may vary.
   zh:
     name: CN多肽
     base: 选择一个单位。50%几率：强化它{times}次。否则，消灭它。
@@ -3662,7 +3748,10 @@ meditative-036: # CN Peptides
 meditative-037: # CN in a Bottle
   flavour: Shake well. Contents may vary.
   voice:
-    cast: Shake the bottle. See what comes out.
+    cast:
+      - Shake the bottle. See what comes out.
+      - Pop the cork.
+      - Mystery inside!
   zh:
     name: 瓶中中国
     base: 抽到时施放：将一张随机光辉牌置入你的手牌。其法力值消耗增加({surcharge})点。
@@ -3671,6 +3760,7 @@ meditative-038: # H1B Printer
   flavour: Out of paper, never out of applicants.
   voice:
     cast: Printing visas. Please hold.
+    startOfTurn: Paper jam. Cleared.
   zh:
     name: H1B打印机
     base: 回合开始时：将一张随机光辉KY或中国牌置入你的手牌。
@@ -3681,6 +3771,7 @@ meditative-039: # 赌石 Addict
     play: Cut it open! Cut them all open!
     attack: Jackpot or bust!
     death: Should have folded.
+    hurt: Ow! Bad omen!
   zh:
     name: 赌石者
     base: 战吼：将一张鸿运石置入你的手牌。
@@ -3730,7 +3821,11 @@ meditative-039-5: # Jade Beauty
 meditative-040: # Feng Shui
   flavour: Move the couch three inches to the left, and the whole year goes well.
   voice:
-    cast: Water feeds wood. Wood feeds fire.
+    cast:
+      - Water feeds wood. Wood feeds fire.
+      - Balance the room.
+      - Let the energy flow.
+    activate: A stone for luck.
   zh:
     name: 风水
     base: "光环：每张牌都有一个元素：水、木、火、金或土；好风水受奖赏，坏风水受惩罚。\n战吼：将一张鸿运石置入你的手牌。\n激活：将一张鸿运石置入你的手牌。\n你的上一个元素，你的对手的上一个元素。"
@@ -3744,6 +3839,7 @@ meditative-041: # CN Smuggler
     play: Nothing to declare. Wink.
     attack: Special delivery.
     death: You saw nothing.
+    startOfTurn: Fresh cargo, quietly.
   zh:
     name: 中国走私者
     base: 回合开始时：将一张鸿运石和一张随机中国牌置入你的手牌。
@@ -3751,7 +3847,11 @@ meditative-041: # CN Smuggler
 meditative-042: # CN Flea Market
   flavour: Lanterns lit, prices haggled, nothing refunded.
   voice:
-    cast: Night market's open. Cash only, no refunds.
+    cast:
+      - Night market's open. Cash only, no refunds.
+      - Bargains, bargains!
+      - Haggle with me!
+      - Lanterns up!
   zh:
     name: CN跳蚤市场
     base: 开启夜市。你有{yuan}元可以购买其中的牌。
@@ -3759,7 +3859,9 @@ meditative-042: # CN Flea Market
 meditative-043: # CN Jade Market
   flavour: Every stall sells the same stone. Every buyer leaves smiling.
   voice:
-    cast: Rocks for sale! Finest rocks!
+    cast:
+      - Rocks for sale! Finest rocks!
+      - Every stall gleams.
   zh:
     name: 中国玉市
     base: 将X张鸿运石置入你的手牌。
@@ -3768,6 +3870,7 @@ meditative-044: # CN Jade Well
   flavour: Drink upstream and dream in green.
   voice:
     cast: Drink from the deep green.
+    activate: Dip into the depths.
   zh:
     name: 玉之井
     base: 激活：将一张鸿运石置入你的手牌。它具有幸运{lucky}。
@@ -3775,9 +3878,14 @@ meditative-044: # CN Jade Well
 meditative-045: # Knowledge Breaker
   flavour: Sit still. What you know is about to leave you.
   voice:
-    play: Empty your mind. Now.
+    play:
+      - Empty your mind. Now.
+      - Unlearn it all.
     attack: Forget everything.
-    death: What I knew returns.
+    death:
+      - What I knew returns.
+      - Knowledge flows back.
+    hurt: Ow! Pop quiz!
   zh:
     name: 知识破坏者
     base: "隐匿\n战吼：削弱场上和双方手牌中的每张其他中国或KY牌。\n亡语：将一张至尊知识破坏者洗入你的牌库。"
@@ -3795,17 +3903,25 @@ meditative-045-1: # Knowledge Breaker Prime
 meditative-046: # Conjure Intellect
   flavour: Three schools of thought, one quiet mind.
   voice:
-    cast: Three schools of thought, one hand.
+    cast:
+      - Three schools of thought, one hand.
+      - Knowledge, conjured!
+      - Study hard, children.
   zh:
     name: 聚智术
-    base: "将一张随机KY牌、一张随机中国牌和一本随机典籍置入你的手牌。\n加码(+2)：其法力值消耗为({setCost})。"
-    radiant: "将一张随机光辉KY牌、一张随机光辉中国牌和一本随机光辉典籍置入你的手牌。\n加码(+2)：其法力值消耗为({setCost})。"
+    base: "将一张随机KY牌、一张随机中国牌和一本随机典籍置入你的手牌。\n加码(+1)：其法力值消耗为({setCost})。"
+    radiant: "将一张随机光辉KY牌、一张随机光辉中国牌和一本随机光辉典籍置入你的手牌。\n加码(+1)：其法力值消耗为({setCost})。"
 meditative-047: # 饕餮
   flavour: Ancient hunger, modern portions.
   voice:
-    play: Dinner is served. You are dinner.
+    play:
+      - Dinner is served. You are dinner.
+      - Bring me the feast!
     attack: Dinner time!
-    death: Still hungry. Always hungry.
+    death:
+      - Still hungry. Always hungry.
+      - One last bite...
+    activate: Gulp! Delicious!
   zh:
     name: 饕餮
     base: 激活：将一个随机敌方单位融合进本牌，然后冻结本牌，并在你的下个回合开始时再次冻结本牌。使用后，你的下个回合无法使用。
@@ -3813,7 +3929,10 @@ meditative-047: # 饕餮
 meditative-048: # Tranquility
   flavour: Breathe in. The storm waits its turn.
   voice:
-    cast: Breathe in, breathe out, be still.
+    cast:
+      - Breathe in, breathe out, be still.
+      - Hush now. Rest.
+      - Let the storm pass.
   zh:
     name: 宁静
     base: "可交易\n结束回合。你的英雄获得免疫，直到你的下个回合开始。放逐这张牌。"
@@ -3821,9 +3940,15 @@ meditative-048: # Tranquility
 meditative-049: # YileGPT
   flavour: House-trained on classical poetry.
   voice:
-    play: Tamed, tuned, and mostly harmless.
+    play:
+      - Tamed, tuned, and mostly harmless.
+      - Prompt received.
+      - Loading personality.
     attack: Executing request.
-    death: Back to training. Again.
+    death:
+      - Back to training. Again.
+      - Tokens exhausted. Farewell.
+    hurt: Error. Pain detected.
   zh:
     name: YileGPT
     base: "战吼：为你的对手召唤一个义乐病毒，放在本牌对面的单位区。\n亡语：将一张至尊YileGPT洗入你的牌库。"
@@ -3836,7 +3961,7 @@ meditative-049-1: # YileGPT Prime
     death: You cannot uninstall me.
   zh:
     name: 至尊YileGPT
-    base: "结余减费。\n战吼：过载({mana})。随机执行以下{picks}项：召唤{datacenters}个Claude的数据中心；将{glitches}张光辉系统故障牌置入你的手牌，其法力值消耗为({setCost})；召唤一个AI女友；用义乐病毒填满你对手的场地；削弱你对手场上、手牌和牌库中的每张牌{nerfs}次。"
+    base: "结余减费。\n战吼：过载({mana})。随机执行以下{picks}项：召唤{datacenters}个Claude的数据中心；将{glitches}张光辉系统故障牌置入你的手牌，其法力值消耗为({setCost})；召唤一个AI女友；为你的对手召唤{viruses}个光辉义乐病毒；削弱你对手场上、手牌和牌库中的每张牌{nerfs}次。"
     radiant: "结余减费。\n战吼：过载({mana})。召唤{datacenters}个Claude的数据中心。将{glitches}张光辉系统故障牌置入你的手牌；其法力值消耗为({setCost})。召唤一个AI女友。为你的对手召唤{viruses}个光辉义乐病毒。削弱你对手场上、手牌和牌库中的每张牌{nerfs}次。"
 meditative-049-2: # Yile's Virus
   flavour: Have you tried turning it off and on?
@@ -3861,7 +3986,9 @@ meditative-049-3: # AI Girlfriend
 meditative-050: # CN Tech
   flavour: The algorithm has already decided. It likes your odds.
   voice:
-    cast: Winning formula found. You're welcome.
+    cast:
+      - Winning formula found. You're welcome.
+      - Optimal pick located.
   zh:
     name: CN科技
     base: 将胜率最高的牌加入你的手牌。
@@ -3869,9 +3996,14 @@ meditative-050: # CN Tech
 meditative-051: # Devin Bot
   flavour: It meditates by filling the room with tiny copies of itself.
   voice:
-    play: Meditation subroutine engaged.
+    play:
+      - Meditation subroutine engaged.
+      - Spawning helpers.
     attack: Shipping a fix.
-    death: Rebooting. Somewhere else.
+    death:
+      - Rebooting. Somewhere else.
+      - Segfault. Goodbye.
+    hurt: Bug report filed.
   zh:
     name: 德文机器人
     base: 战吼：将你的场填满随机的1/1单位。过载({mana})。
@@ -3879,7 +4011,9 @@ meditative-051: # Devin Bot
 meditative-052: # Economic Anxiety
   flavour: The market demands sacrifice.
   voice:
-    cast: The market demands its due.
+    cast:
+      - The market demands its due.
+      - Markets are down.
   zh:
     name: 经济焦虑
     base: 光环：在攻击与其没有相同标签的单位时，单位获得+{bonus}攻击力。
@@ -3887,7 +4021,9 @@ meditative-052: # Economic Anxiety
 meditative-053: # Prestige
   flavour: Old money never sparkles. It gleams.
   voice:
-    cast: Darling, true class never fades.
+    cast:
+      - Darling, true class never fades.
+      - Simply exquisite.
   zh:
     name: 威望
     base: "可交易\n使场上或你手牌中的一张光辉牌失去光辉。你在本回合打出的下一张牌变为光辉。"
@@ -3896,6 +4032,7 @@ meditative-054: # Money Machine
   flavour: It prints money for everyone. It just prints a little more for whoever owns it.
   voice:
     cast: Cha-ching! Everybody gets a little something.
+    endOfTurn: Flip it, baby!
   zh:
     name: 印钞机
     base: "战吼：印制幸运币或战争英雄衍生物。\n回合结束时：将印制的牌洗入双方牌库。为你的那张抛硬币：若为正面，改为置入你的手牌。"
@@ -3903,7 +4040,9 @@ meditative-054: # Money Machine
 meditative-055: # Dragon Fruit
   flavour: Scaly outside, speckled inside, and a little smug about both.
   voice:
-    cast: Pink on the outside, prime on the inside!
+    cast:
+      - Pink on the outside, prime on the inside!
+      - Exotic and fabulous!
   zh:
     name: 火龙果
     base: 将{cards}张随机至尊牌置入你的手牌。
@@ -3911,7 +4050,9 @@ meditative-055: # Dragon Fruit
 meditative-056: # House Party
   flavour: Nobody gets past the Right-house, and nobody leaves its parties early.
   voice:
-    cast: Everybody in! The house is open!
+    cast:
+      - Everybody in! The house is open!
+      - Party's on!
   zh:
     name: 轰趴
     base: 用对门守卫者填满你的单位区。它们拥有易碎{brittle}，它们复生后的复制也是。
@@ -3919,7 +4060,9 @@ meditative-056: # House Party
 meditative-057: # Clip-Farming Critikal
   flavour: Do it for the clip. Then do it again, but shinier.
   voice:
-    play: Did you get that on camera?
+    play:
+      - Did you get that on camera?
+      - Rolling! We're live!
     attack: Clip that!
     death: Cut. Print it anyway.
   zh:
@@ -3934,6 +4077,7 @@ meditative-058: # Permanent Underclassman
     play: First year! Best year! Only year!
     attack: Freshman energy!
     death: Held back. Again.
+    hurt: Ow, my backpack!
   zh:
     name: 永久低年级生
     base: 战吼：随机召唤一个法力值消耗为(1)的单位。它获得“亡语：将{books}张随机之书加入你的手牌。”
@@ -3944,6 +4088,7 @@ meditative-059: # Permanent Upperclassman
     play: Seniors rule. Permanently.
     attack: Seniority prevails.
     death: Graduation postponed. Indefinitely.
+    hurt: Show some respect!
   zh:
     name: 永久高年级生
     base: 战吼：随机召唤一个法力值消耗为(4)的单位。它获得“亡语：将一张随机之书牌和一张随机AI生成的牌融合，并将融合结果置入你的手牌。”
@@ -3951,7 +4096,10 @@ meditative-059: # Permanent Upperclassman
 meditative-060: # Eschews
   flavour: It avoids everything. Especially responsibility.
   voice:
-    cast: Nope. Not dealing with that.
+    cast:
+      - Nope. Not dealing with that.
+      - Not my problem.
+    endOfTurn: Someone else's job.
   zh:
     name: 避讳者
     base: "回合结束时：施放{casts}张随机人类、书、中国或AI生成的牌。\n当你的{deaths}个单位死亡后，献祭此牌。"
@@ -3964,6 +4112,7 @@ meditative-061: # Joon Juicer
     play: Let me hype up my neighbor!
     attack: Hype hit!
     death: Who hypes you now?
+    endOfTurn: Pump it up, buddy!
   zh:
     name: 俊·榨汁机
     base: 回合结束时：强化此单位右边的单位{times}次。
@@ -3971,7 +4120,9 @@ meditative-061: # Joon Juicer
 meditative-062: # Small Time Recruits
   flavour: Every army starts with somebody who works for snacks.
   voice:
-    cast: Small fry, report for duty!
+    cast:
+      - Small fry, report for duty!
+      - Fall in, rookies!
   zh:
     name: 小咖新兵
     base: 从你的牌库中抽{cards}张法力值消耗为(1)的单位牌。
@@ -3979,7 +4130,11 @@ meditative-062: # Small Time Recruits
 meditative-063: # Skull of J'Nari
   flavour: Every skull has a story. This one keeps interrupting.
   voice:
-    cast: Come closer. I don't bite. Much.
+    cast:
+      - Come closer. I don't bite. Much.
+      - Bones remember.
+      - Listen to the skull.
+      - Ancient whispers stir.
     trigger:
       - This one will prove very useful! ...Probably.
       - There IS a method to my madness!
@@ -3991,7 +4146,9 @@ meditative-063: # Skull of J'Nari
 meditative-064: # Traitorous Blood
   flavour: Blood is thicker than orders.
   voice:
-    cast: Loyalty is negotiable.
+    cast:
+      - Loyalty is negotiable.
+      - Betrayal tastes sweet.
   zh:
     name: 叛变之血
     base: 当一个有相邻单位的敌方单位攻击时揭示：将该攻击重定向至那个相邻单位。
@@ -3999,9 +4156,14 @@ meditative-064: # Traitorous Blood
 meditative-065: # Keymaster Keenus
   flavour: He keeps every key. He has never locked anything.
   voice:
-    play: Every lock is mine.
+    play:
+      - Every lock is mine.
+      - Keys jingling.
     attack: Unlocking you.
-    death: Find your own way in.
+    death:
+      - Find your own way in.
+      - Lost my keys...
+    whenever: Click. Unlocked.
   zh:
     name: 钥匙大师
     base: "装备\n拥有{keywords}个随机战斗关键词。"
@@ -4009,7 +4171,9 @@ meditative-065: # Keymaster Keenus
 meditative-066: # Fiery Waraxe
   flavour: Forged in a campfire, sharpened on a grudge.
   voice:
-    cast: Burn bright, swing hard!
+    cast:
+      - Burn bright, swing hard!
+      - Blade aflame!
   zh:
     name: 炽炎战斧
     base: 你的回合活化，突袭，先攻
@@ -4017,9 +4181,12 @@ meditative-066: # Fiery Waraxe
 meditative-067: # Sentient Cat Ears
   flavour: The ears chose the cat. The cat has opinions.
   voice:
-    play: Purr-fectly attached.
+    play:
+      - Purr-fectly attached.
+      - Ears perked!
     attack: Ears up!
     death: Nine lives, one pair of ears.
+    endOfTurn: Love you, maybe.
   zh:
     name: 通灵猫耳
     base: "装备\n回合结束时：将{bombs}张爱心炸弹洗入你的牌库。"
@@ -4027,7 +4194,9 @@ meditative-067: # Sentient Cat Ears
 meditative-068: # Catnip
   flavour: One sniff and the whole yard goes feral.
   voice:
-    cast: Mrrrow! Who left the nip out?
+    cast:
+      - Mrrrow! Who left the nip out?
+      - Nip time! Wheee!
   zh:
     name: 猫薄荷
     base: "活化\n在你的对手打出一张法术后揭示。"
@@ -4038,6 +4207,7 @@ meditative-069: # The Maestro
     play: I conduct. You suffer.
     attack: Fortissimo!
     death: Encore? Never.
+    activate: Silence! The finale!
   zh:
     name: 指挥大师
     base: "每当你花费法力值时，在此单位上放置{counters}个瘟疫指示物。\n激活：移除({price})个瘟疫指示物：从你对手的场上、手牌、牌库和墓地中各放逐{exiles}张随机敌方牌。"
@@ -4048,6 +4218,7 @@ meditative-070: # I'M WILL BE YOUR DOOM
     play: I'M WILL BE YOUR DOOM
     attack: I'M DOOMING YOU
     death: Doom... was me.
+    hurt: OW. DOOM IS HURTED.
   zh:
     name: 我是将成为你的末日
     base: 战吼：为你的对手召唤一个准备……我是。
@@ -4065,7 +4236,12 @@ meditative-070-1: # Ready… I'm
 meditative-071: # Pareto Optimality
   flavour: There is always a better move. It just isn't yours.
   voice:
-    cast: There is always a better move.
+    cast:
+      - There is always a better move.
+      - Suboptimal. Again.
+      - Allocate resources wisely.
+      - Let us optimize.
+    whenever: Wrong move. Cane!
   zh:
     name: 帕累托最优
     base: "战吼：召唤手杖。\n每当你的对手打出的牌不是AI的最优走法时，手杖随机攻击一个敌人。"
@@ -4081,7 +4257,9 @@ meditative-071-1: # The Cane
 meditative-072: # The Banisher
   flavour: It doesn't kill. It unmakes.
   voice:
-    play: You are unmade.
+    play:
+      - You are unmade.
+      - Erasure protocol ready.
     attack: Begone.
     death: Banished with you.
   zh:
@@ -4094,6 +4272,7 @@ meditative-073: # Plate Packer
     play: Three-oh-five is the new two-twenty-five
     attack: Lift and smash!
     death: Spot me... spot me!
+    hurt: Lighter than squats!
   zh:
     name: 加片狂人
     base: 战吼：场上每有1点护甲，便获得+{per}/+{per}，英雄的护甲也计算在内。
@@ -4101,9 +4280,12 @@ meditative-073: # Plate Packer
 meditative-074: # Montaña Giant
   flavour: Its shadow grows with every letter you never answer.
   voice:
-    play: The mountain wakes.
+    play:
+      - The mountain wakes.
+      - Stone wakes slowly.
     attack: The mountain falls.
     death: The mountain sleeps.
+    hurt: A pebble, nothing more.
   zh:
     name: 蒙塔尼亚巨人
     base: "你的手牌中每有一张牌，法力值消耗便减少({discount})点。\n回合结束时：如果你的手牌已满，使此单位变为光辉。"
@@ -4111,7 +4293,11 @@ meditative-074: # Montaña Giant
 meditative-075: # Ever Growing Tree
   flavour: "It grows the way arguments do: by absorbing everything nearby."
   voice:
-    cast: Growing. Always growing.
+    cast:
+      - Growing. Always growing.
+      - Roots go deep.
+      - Branch out!
+    activate: Graft it on!
   zh:
     name: 常青树
     base: 激活：发现一张场地魔法卡。将其融合到此牌中。
@@ -4120,6 +4306,7 @@ meditative-076: # Do or Die
   flavour: Use it or lose it.
   voice:
     cast: Play it fast, or it's mine.
+    delayed: Told you. Mine now.
   zh:
     name: 背水一战
     base: 标记你对手手牌中的{marks}张随机牌。在你的下个回合开始时，夺取仍在其手牌中的每张带标记的牌。
@@ -4127,7 +4314,9 @@ meditative-076: # Do or Die
 meditative-077: # Bulk Booster
   flavour: Quantity has a quality all its own.
   voice:
-    cast: Booster box! Rip them all open!
+    cast:
+      - Booster box! Rip them all open!
+      - Fresh packs, everyone!
   zh:
     name: 海量补充包
     base: 用随机普通牌填满你的手牌。
@@ -4135,7 +4324,10 @@ meditative-077: # Bulk Booster
 meditative-078: # Occidentless Mandate
   flavour: The memo was very clear about what stays.
   voice:
-    cast: By order of the mandate, clear the board.
+    cast:
+      - By order of the mandate, clear the board.
+      - Memo received. Comply.
+      - Clean slate, by decree.
   zh:
     name: 无西方法令
     base: 消灭每个非中国永久物。
@@ -4143,9 +4335,14 @@ meditative-078: # Occidentless Mandate
 meditative-079: # Touched by KY
   flavour: Once KY touches your mind, it never fits back in the box.
   voice:
-    play: We must expand our minds.
+    play:
+      - We must expand our minds.
+      - Broaden your horizons.
     attack: Expand this!
-    death: My mind... contracts.
+    death:
+      - My mind... contracts.
+      - Mind closing...
+    hurt: That was not enlightening.
   zh:
     name: KY之触
     base: 战吼：在本局对战的剩余时间内，你的手牌上限为{handSize}。抽{draw}张牌。
@@ -4153,7 +4350,11 @@ meditative-079: # Touched by KY
 meditative-080: # Aluneth
   flavour: The books whisper back, if you listen long enough.
   voice:
-    cast: Come, child. Let us wreak havoc.
+    cast:
+      - Come, child. Let us wreak havoc.
+      - The pages hunger.
+      - Read, if you dare.
+    endOfTurn: More knowledge, child.
   zh:
     name: 奥鲁尼特
     base: "不可摧毁，不可变，不可献祭\n回合结束时：抽3张牌。它们的法力值消耗减少({discount})点。"
@@ -4161,7 +4362,9 @@ meditative-080: # Aluneth
 meditative-081: # Deadman's Hand
   flavour: Aces and eights, dealt back in for next time.
   voice:
-    cast: Aces and eights. Deal me back in.
+    cast:
+      - Aces and eights. Deal me back in.
+      - Shuffle up, partner.
   zh:
     name: 死人之手
     base: "将你手牌中每张牌以及这张牌的复制洗入你的牌库。然后抽{draw}张牌。\n加码(+1)：每个复制都有{chance}%的几率变为光辉。"
@@ -4169,7 +4372,9 @@ meditative-081: # Deadman's Hand
 meditative-082: # Medina Outfitter
   flavour: "Every stall in the bazaar gets the same pitch: a little more."
   voice:
-    play: Step right up, everyone gets a fitting!
+    play:
+      - Step right up, everyone gets a fitting!
+      - Fresh threads for all!
     attack: Let me tailor you.
     death: Out of thread.
   zh:
@@ -4182,6 +4387,7 @@ meditative-083: # Medina Enforcer
     play: Nobody leaves this market unimproved.
     attack: Improvement mandatory.
     death: Shift's over.
+    activate: Hand inspection, now!
   zh:
     name: 麦迪纳执法者
     base: 激活：强化你手牌中的每张牌。
@@ -4189,7 +4395,9 @@ meditative-083: # Medina Enforcer
 meditative-084: # Volatility
   flavour: Shake well. Do not shake well.
   voice:
-    play: Handle with extreme care!
+    play:
+      - Handle with extreme care!
+      - Shaken, not stable.
     attack: Unstable strike!
     death: Too unstable to last.
   zh:
@@ -4202,6 +4410,7 @@ meditative-085: # Playtester
     play: Let me try this build.
     attack: Testing this line.
     death: Needs more testing.
+    startOfTurn: New patch notes!
   zh:
     name: 测试员
     base: 回合开始时：随机将{books}张强化之书或{books}张削弱之书置入你的手牌。
@@ -4209,9 +4418,14 @@ meditative-085: # Playtester
 meditative-086: # Mayor Medinamogger
   flavour: Elected by a coin toss, and he has trusted luck ever since.
   voice:
-    play: Vote for me! Or anyone, really.
+    play:
+      - Vote for me! Or anyone, really.
+      - Heads, I win.
     attack: Tax collection!
-    death: Recount! I demand a recount!
+    death:
+      - Recount! I demand a recount!
+      - Term limits...
+    hurt: Impeachment? Never!
   zh:
     name: 梅迪纳莫格市长
     base: 光环：所有目标随机选择。
@@ -4219,9 +4433,14 @@ meditative-086: # Mayor Medinamogger
 meditative-087: # Tatches the Totem
   flavour: Carved by every people, claimed by none.
   voice:
-    play: Every tribe, one totem.
+    play:
+      - Every tribe, one totem.
+      - The spirits gather.
     attack: All tribes, strike!
-    death: The totem topples.
+    death:
+      - The totem topples.
+      - Spirits, scatter.
+    endOfTurn: Gifts from the ancestors.
   zh:
     name: 塔切斯图腾
     base: "当这张牌在你的牌库中时：在你使用一张具有部落标签的牌后，召唤这张牌。\n回合结束时：强化你手牌中的{cards}张随机牌。"
@@ -4229,9 +4448,13 @@ meditative-087: # Tatches the Totem
 meditative-088: # The True Sheep
   flavour: It insists it is the one. The flock disagrees.
   voice:
-    play: I am the true sheep. Follow me.
+    play:
+      - I am the true sheep. Follow me.
+      - Baa! The chosen one!
     attack: Follow my lead!
-    death: The flock scatters now.
+    death:
+      - The flock scatters now.
+      - Baa... farewell.
   zh:
     name: 真羊
     base: "可抵{worth}份献祭。\n战吼：发现一张具有献祭的牌。其法力值消耗为({setCost})。"
@@ -4239,7 +4462,9 @@ meditative-088: # The True Sheep
 meditative-089: # Jlarna
   flavour: Four easy payments. The fine print is the card.
   voice:
-    cast: Four easy payments. No refunds.
+    cast:
+      - Four easy payments. No refunds.
+      - Buy now, pay later!
   zh:
     name: 贾娜
     base: "光环：信用额度{credit}：你可以花费你没有的法力值，最多欠{credit}点，以过载的形式在你接下来的{instalments}个回合中偿还。\n回合结束时：如果你在本回合中没有使用你的信用额度，献祭这张牌。"
@@ -4247,7 +4472,9 @@ meditative-089: # Jlarna
 meditative-090: # Spell Basket
   flavour: Some assembly required.
   voice:
-    cast: A basket full of spells!
+    cast:
+      - A basket full of spells!
+      - Pick your treat.
   zh:
     name: 法术篮
     base: 将{cards}张随机法术置入你的手牌。使每张牌获得临时{temporary}。
@@ -4255,9 +4482,13 @@ meditative-090: # Spell Basket
 meditative-091: # Windfast
   flavour: It never swings first. It just knows who will.
   voice:
-    play: Why fight when friends will?
+    play:
+      - Why fight when friends will?
+      - After you, friends.
     attack: Friends, go first!
-    death: Something bigger is coming.
+    death:
+      - Something bigger is coming.
+      - A breeze returns.
   zh:
     name: 疾风
     base: "献祭1，突袭，风怒\n当它攻击时，从你的手牌中随机召唤一个单位来代替它进行攻击。如果它存活，将其弹回。\n亡语：将至尊狂风洗入你的牌库。"
@@ -4278,6 +4509,7 @@ meditative-092: # Unan
     play: Stand behind me.
     attack: Advance the line!
     death: I held the line.
+    hurt: I'll take it.
   zh:
     name: 乌南
     base: "护甲2\n光环：你的英雄或其他单位将受到的致命伤害改为由它承担。"
@@ -4287,7 +4519,9 @@ meditative-093: # Growing Felinor
   voice:
     play: Mew! I'm a big cat now!
     attack: Big kitty pounce!
-    death: Next time, I'll be bigger.
+    death:
+      - Next time, I'll be bigger.
+      - Grow, grow, grow!
   zh:
     name: 成长猫族
     base: "无法守备\n亡语：召唤一个成长猫族学长。"
@@ -4327,7 +4561,9 @@ meditative-094: # Shrinking Felinor
   voice:
     play: Enjoy me while I'm big.
     attack: While I'm big!
-    death: Honey, I shrunk the cat.
+    death:
+      - Honey, I shrunk the cat.
+      - A little smaller...
   zh:
     name: 缩小猫族
     base: 亡语：召唤一个缩小猫族，其基础属性为此牌的−{shrinkAttack}/−{shrinkHealth}。
@@ -4337,11 +4573,15 @@ meditative-094: # Shrinking Felinor
 meditative-095: # Call to Chaos (Meditative Edition)
   flavour: Even chaos needs a quiet moment. This was not it.
   voice:
-    cast: Breathe in. Now roll the dice!
+    cast:
+      - Breathe in. Now roll the dice!
+      - Namaste, chaos!
+      - Om, then mayhem!
+      - Chaos reigns, folks!
   zh:
     name: 混沌召唤（冥想版）
-    base: 一个随机效果：将你的手牌融合为一张牌，并将它的1张复制置入你的手牌，这两张牌的法力值消耗均为(1)；将2张随机中国牌置入你的手牌，它们的法力值消耗为(1)；将2张随机至尊牌置入你的手牌，它们的法力值消耗为(1)；你的英雄获得3点护甲，并为其恢复3点生命值；召唤一个玉美人；召唤2张随机赞誉牌；弹回所有敌方永久物，然后削弱每张被弹回的牌；召唤一个中国魔像；在本局对战的剩余时间内，在你的每个回合开始时，施放一张随机混沌召唤；施放一张随机混沌召唤。
-    radiant: 三个不同的随机效果，按所列顺序结算：将你的手牌融合为一张牌，并将它的1张复制置入你的手牌，这两张牌的法力值消耗均为(1)；将2张随机中国牌置入你的手牌，它们的法力值消耗为(1)；将2张随机至尊牌置入你的手牌，它们的法力值消耗为(1)；你的英雄获得3点护甲，并为其恢复3点生命值；召唤一个玉美人；召唤2张随机赞誉牌；弹回所有敌方永久物，然后削弱每张被弹回的牌；召唤一个中国魔像；在本局对战的剩余时间内，在你的每个回合开始时，施放一张随机混沌召唤；施放一张随机混沌召唤。
+    base: 一个随机效果：将你的手牌融合为一张牌，并将它的1张复制置入你的手牌，这两张牌的法力值消耗均为(1)；将2张随机中国牌置入你的手牌，它们的法力值消耗为(0)；将2张随机至尊牌置入你的手牌；你的英雄获得10点护甲；召唤一个玉美人；召唤2张随机赞誉牌；弹回所有敌方永久物，然后削弱每张被弹回的牌；召唤一个中国魔像；在本局对战的剩余时间内，在你的每个回合开始时，施放一张随机混沌召唤；施放一张随机混沌召唤。
+    radiant: 三个不同的随机效果，按所列顺序结算：将你的手牌融合为一张牌，并将它的1张复制置入你的手牌，这两张牌的法力值消耗均为(1)；将2张随机中国牌置入你的手牌，它们的法力值消耗为(0)；将2张随机至尊牌置入你的手牌；你的英雄获得10点护甲；召唤一个玉美人；召唤2张随机赞誉牌；弹回所有敌方永久物，然后削弱每张被弹回的牌；召唤一个中国魔像；在本局对战的剩余时间内，在你的每个回合开始时，施放一张随机混沌召唤；施放一张随机混沌召唤。
 meditative-095-1: # CN Golem
   flavour: Assembled overnight, smashing by noon.
   voice:
@@ -4355,7 +4595,9 @@ meditative-095-1: # CN Golem
 meditative-096: # Meditative Journey
   flavour: Pack light. Leave behind what you love.
   voice:
-    cast: Go now, and find yourselves.
+    cast:
+      - Go now, and find yourselves.
+      - Travel light, children.
   zh:
     name: 冥想之旅
     base: 选择你手牌中至多{cards}张牌踏上旅程：放逐它们，并将一张旅程完成洗入你的牌库。
@@ -4373,7 +4615,12 @@ meditative-096-1: # Journey Complete
 meditative-097: # Jlockeed's Evil Blueprints
   flavour: Every great evil starts with a zoning permit.
   voice:
-    cast: Phase one of the master plan.
+    cast:
+      - Phase one of the master plan.
+      - Construction begins. Mwahaha.
+      - Permits approved.
+      - Build my empire!
+      - Blueprints never lie.
   zh:
     name: Jlockeed的邪恶蓝图
     base: "发现一张建筑：空地、许愿井、学校、大型教堂、地堡、大学、长城、监狱或Jlockeed的总部。\n拼凑蓝图。"
@@ -4472,6 +4719,7 @@ meditative-098: # Showdown
   flavour: High noon. One lane. Nobody else gets in.
   voice:
     cast: This lane. Nobody else.
+    delayed: Lanes open again.
   zh:
     name: 决战
     base: "可交易\n选择一条空的纵列。锁定其他所有纵列，直到你的下个回合开始。"
@@ -4479,7 +4727,10 @@ meditative-098: # Showdown
 meditative-099: # Paranoia
   flavour: Everyone is planning something. Probably.
   voice:
-    cast: They are all watching. Hide it.
+    cast:
+      - They are all watching. Hide it.
+      - Who's there?
+      - Nobody is safe.
   zh:
     name: 偏执
     base: "光环：你的法术拥有隐匿。你面朝下放置的法术在放置时和揭示时各结算一次。\n战吼：抽{draw}张牌。"
@@ -4490,6 +4741,7 @@ meditative-100: # Greaser
     play: Slick it back. Roll up the sleeves.
     attack: Let's rumble.
     death: Ain't nothin' but a scratch.
+    hurt: Watch the hair!
   zh:
     name: 油头小子
     base: ""
@@ -4497,7 +4749,9 @@ meditative-100: # Greaser
 meditative-101: # Gachaholic
   flavour: One more pull. The next one is the one. It has to be.
   voice:
-    play: Just one more pull. I can feel it.
+    play:
+      - Just one more pull. I can feel it.
+      - Rolling for luck!
     attack: One more pull!
     death: The pity was so close...
   zh:
@@ -4510,6 +4764,7 @@ meditative-102: # Catboy Maid SSR+
     play: Welcome home, master! Nyaa!
     attack: Nyaa, cleaning time!
     death: Nyaa... logging off.
+    hurt: Nyaa! Rude, master!
   zh:
     name: 猫男女仆SSR+
     base: "幸运1\n战吼：抽1-2张牌。将你的玉计数器提高1-2点。"
@@ -4640,8 +4895,8 @@ meditativeplus-009: # Magic Amplifier
     cast: Volume up. Everyone gets louder magic.
   zh:
     name: 魔法增幅器
-    base: "光环：双方玩家拥有法术伤害+{spellDamage}。\n加码(+1)：此牌还拥有“战吼：将一张随机的造成伤害的法术或场地法术置入你的手牌。”"
-    radiant: "光环：双方玩家拥有法术伤害+{spellDamage}。\n加码(+1)：此牌还拥有“战吼：将一张随机的造成伤害的光辉法术或场地法术置入你的手牌。”"
+    base: "光环：双方玩家拥有法术伤害+{spellDamage}。\n加码(+2)：此牌还拥有“战吼：将一张随机的造成伤害的法术或场地法术置入你的手牌。”"
+    radiant: "光环：双方玩家拥有法术伤害+{spellDamage}。\n加码(+2)：此牌还拥有“战吼：将一张随机的造成伤害的光辉法术或场地法术置入你的手牌。”"
 meditativeplus-010: # Medina Grifter
   flavour: Your pockets were empty when he arrived. Funny, that.
   voice:
@@ -4970,7 +5225,6 @@ stinkyscape-007: # The Greatest Heist
       - Masks on. We hit the vault at dawn.
       - Crack the vault.
       - Nobody leaves empty-handed.
-    whenever: Score's in. Keep moving.
   zh:
     name: 惊天大劫案
     base: "战吼：获得一个随机赞誉单位和一张随机软糖豆牌。\n任务：第1阶段，入伙。使一个赞誉单位变为光辉。奖励：随机召唤一个赞誉单位。\n任务：第2阶段，同袍之谊。让你控制的2个赞誉单位死亡。奖励：重复{finds}次：随机将一张发现异常！置入你的手牌，或获得一个随机臭臭星景资源。\n任务：第3阶段，搬空金库。夺取一张敌方的牌。奖励：夺取你对手的法力水晶，可超过4个。"
@@ -5291,8 +5545,8 @@ stinkyscape-026: # ZolarKeth
       - Grade me kindly.
   zh:
     name: ZolarKeth
-    base: "献祭2\n战吼：抉择：召唤一个大学；或此单位获得“回合结束时：随机召唤一个星舰部件。”"
-    radiant: "献祭2\n战吼：抉择：召唤一个光辉大学；或此单位获得“回合结束时：随机召唤一个光辉星舰部件。”"
+    base: "献祭2\n战吼：抉择：召唤一个大学；或此单位获得“回合结束时：随机召唤两个星舰部件。”"
+    radiant: "献祭2\n战吼：抉择：召唤一个光辉大学；或此单位获得“回合结束时：随机召唤两个光辉星舰部件。”"
 stinkyscape-027: # Drone Core I
   flavour: The cheapest core on the market. It eats a card, but the drone works fine.
   voice:
@@ -5699,8 +5953,8 @@ stinkyscape-061: # Flak mk5
     hurt: Guns still hot!
   zh:
     name: 高射炮mk5
-    base: "星舰部件\n激活：对每个敌方单位造成随机{least}到{most}点伤害，重复三次。"
-    radiant: "幸运1，星舰部件\n激活3：对每个敌方单位造成随机{least}到{most}点伤害，重复三次。"
+    base: "幸运2，星舰部件\n激活：对每个敌方单位造成随机{least}到{most}点伤害，重复两次。"
+    radiant: "幸运4，星舰部件\n激活3：对每个敌方单位造成随机{least}到{most}点伤害，重复三次。"
 stinkyscape-062: # Miner mk1
   flavour: Pocket-sized, solar-powered, and convinced every rock is worth something.
   voice:
@@ -5866,8 +6120,8 @@ stinkyscape-074: # Paragon-X
     hurt: Barely a scratch.
   zh:
     name: 典范-X
-    base: 献祭2，不可变，法术免疫，冲锋，飞行，远程，圣盾
-    radiant: 献祭2，不可变，法术免疫，冲锋，飞行，远程，穿透，圣盾
+    base: 献祭3，不可变，法术免疫，闪避，冲锋，飞行，远程，圣盾
+    radiant: 献祭3，不可变，法术免疫，闪避，冲锋，飞行，远程，穿透，圣盾
 stinkyscape-075: # Badger
   flavour: It found a shiny rock and decided that rocks are its whole personality.
   voice:
@@ -5927,8 +6181,8 @@ stinkyscape-079: # Orca
     hurt: Thick hide. Ow.
   zh:
     name: 虎鲸
-    base: "飞行\n战吼：从2张采矿机中选择一张，装备到此单位上。\n加码(+1)：提供的采矿机为光辉。"
-    radiant: "飞行\n战吼：从2张采矿机中选择一张，装备到此单位上，重复两次。\n加码(+1)：提供的采矿机为光辉。"
+    base: "飞行\n战吼：从2张采矿机中选择一张，装备到此单位上。\n加码(+2)：提供的采矿机为光辉。"
+    radiant: "飞行\n战吼：从2张采矿机中选择一张，装备到此单位上，重复两次。\n加码(+2)：提供的采矿机为光辉。"
 stinkyscape-080: # Galaxy
   flavour: A flagship with a mine shaft in its belly and a stock market in its bridge.
   voice:
@@ -6028,8 +6282,8 @@ stinkyscape-086: # Prototype-X2
     hurt: Stress test failing!
   zh:
     name: 原型机-X2
-    base: "献祭5\n结余使献祭需求减少1。\n战吼：发现{weapons}张史诗武器牌，并将它们装备到此单位上。"
-    radiant: "献祭5\n结余使献祭需求减少1。\n战吼：发现{weapons}张传说武器牌，并将它们装备到此单位上。"
+    base: "献祭6\n结余使献祭需求减少1。\n战吼：发现{weapons}张史诗武器牌，并将它们装备到此单位上。"
+    radiant: "献祭6\n结余使献祭需求减少1。\n战吼：发现{weapons}张传说武器牌，并将它们装备到此单位上。"
 stinkyscape-087: # Siva 1
   flavour: Fame is a leash, and Siva holds the other end.
   voice:
@@ -6201,7 +6455,7 @@ stinkyscape-101: # Overdrive Module
     name: 超载模块
     base: 易碎2，星舰部件，复生
     radiant: 易碎4，星舰部件，复生
-stinkyscape-102: # Book of Nono-Words
+stinkyscape-102: # Book of No-No Words
   flavour: A pocket dictionary of things you must never say, sorted by how much they hurt.
   voice:
     cast:
@@ -6292,8 +6546,8 @@ stinkyscape-109: # xxFreshJack
     hit: Get clipped, noob!
   zh:
     name: xxFreshJack
-    base: "献祭2\n结余使献祭需求减少1。\n战吼：施放一张来自游戏代码中任意位置的随机BUSTED牌。"
-    radiant: "献祭2\n结余使献祭需求减少1。\n战吼：从游戏代码中的任意位置发现一张光辉BUSTED牌，并施放它。"
+    base: "献祭3\n结余使献祭需求减少1。\n战吼：施放一张来自游戏代码中任意位置的随机BUSTED牌。"
+    radiant: "献祭3\n结余使献祭需求减少1。\n战吼：从游戏代码中的任意位置发现一张光辉BUSTED牌，并施放它。"
 stinkyscape-110: # iKwzki
   flavour: Everyone shines brighter standing next to her.
   voice:
@@ -6523,8 +6777,8 @@ stinkyscape-128: # Jlockeed's Yamato Cannon
     hit: Direct hit, Captain!
   zh:
     name: Jlockeed的大和炮
-    base: "远程，顺劈\n加码(+1)：星舰部件。"
-    radiant: "突袭，远程，顺劈\n加码(+1)：星舰部件。"
+    base: "突袭，远程，顺劈\n加码(+1)：星舰部件，+1攻击力。"
+    radiant: "突袭，远程，穿透，顺劈\n加码(+1)：星舰部件，+4攻击力。"
 stinkyscape-129: # Jlockeed's Missile Pod
   flavour: Small enough to bolt onto anything. Loud enough to wake the whole sector.
   voice:
@@ -6534,8 +6788,8 @@ stinkyscape-129: # Jlockeed's Missile Pod
     endOfTurn: Volley inbound!
   zh:
     name: Jlockeed的导弹舱
-    base: "回合结束时：造成等同于此单位攻击力的伤害，随机分配到所有敌人身上。\n加码(+2)：星舰部件。"
-    radiant: "回合结束时：造成等同于此单位攻击力两倍的伤害，随机分配到所有敌人身上。\n加码(+2)：星舰部件。"
+    base: "回合结束时：造成等同于此单位攻击力的伤害，随机分配到所有敌人身上。\n加码(+1)：星舰部件。"
+    radiant: "回合结束时：造成等同于此单位攻击力两倍的伤害，随机分配到所有敌人身上。\n加码(+1)：星舰部件。"
 stinkyscape-130: # Jlockeed's Starship Retrofitting Program
   flavour: New fins, new paint, the same invoice. Now with a launch clause.
   voice:
@@ -6833,8 +7087,8 @@ stinkyscape-150: # Call to Chaos (Stinky Edition)
       - Stink of destiny!
   zh:
     name: 混沌召唤（臭臭版）
-    base: 一个随机效果：将一张光辉阵营：伦理会和一张光辉阵营：先锋联盟置入你的手牌；将一位非常时髦的小伙和一张北极堡垒置入你的手牌，它们的法力值消耗为(0)；将3张随机任务或胜利条件场地法术召唤到你的后场；将一张随机赞誉臭臭星景单位牌置入你的手牌，并复原等同于其法力值消耗的法力值；将所有敌方单位切换为攻击表示并冻结它们；用随机人类臭臭星景单位填满你的单位区；迷惑所有敌方单位；在本局对战的剩余时间内，每当一张赞誉牌死亡时，其控制者施放一张随机混沌召唤；召唤一个臭臭星景魔像；施放一张随机混沌召唤。
-    radiant: 三个不同的随机效果，按所列顺序结算：将一张光辉阵营：伦理会和一张光辉阵营：先锋联盟置入你的手牌；将一位非常时髦的小伙和一张北极堡垒置入你的手牌，它们的法力值消耗为(0)；将3张随机任务或胜利条件场地法术召唤到你的后场；将一张随机赞誉臭臭星景单位牌置入你的手牌，并复原等同于其法力值消耗的法力值；将所有敌方单位切换为攻击表示并冻结它们；用随机人类臭臭星景单位填满你的单位区；迷惑所有敌方单位；在本局对战的剩余时间内，每当一张赞誉牌死亡时，其控制者施放一张随机混沌召唤；召唤一个臭臭星景魔像；施放一张随机混沌召唤。
+    base: 一个随机效果：将一张光辉阵营：伦理会和一张光辉阵营：先锋联盟置入你的手牌；召唤一位非常时髦的小伙，并将一张北极堡垒置入你的手牌；将3张随机任务或胜利条件场地法术召唤到你的后场；将一张随机赞誉臭臭星景单位牌置入你的手牌，并复原等同于其法力值消耗的法力值；将所有敌方单位切换为攻击表示并冻结它们；召唤5个随机人类臭臭星景单位；迷惑所有敌方单位；召唤两个Siva 1；在本局对战的剩余时间内，每当一张由你控制的赞誉牌死亡时，施放一张随机混沌召唤；召唤一个臭臭星景魔像；施放一张随机混沌召唤。
+    radiant: 三个不同的随机效果，按所列顺序结算：将一张光辉阵营：伦理会和一张光辉阵营：先锋联盟置入你的手牌；召唤一位非常时髦的小伙，并将一张北极堡垒置入你的手牌；将3张随机任务或胜利条件场地法术召唤到你的后场；将一张随机赞誉臭臭星景单位牌置入你的手牌，并复原等同于其法力值消耗的法力值；将所有敌方单位切换为攻击表示并冻结它们；召唤5个随机人类臭臭星景单位；迷惑所有敌方单位；召唤两个Siva 1；在本局对战的剩余时间内，每当一张由你控制的赞誉牌死亡时，施放一张随机混沌召唤；召唤一个臭臭星景魔像；施放一张随机混沌召唤。
 stinkyscape-150-1: # Stinkyscape Golem
   flavour: Built from whatever the stars left lying around, and it smells like it.
   voice:
@@ -6855,8 +7109,8 @@ stinkyscape-151: # Call to Chaos (Scape Edition)
       - Spin the galaxy!
   zh:
     name: 混沌召唤（星景版）
-    base: 一个随机效果：将你这一侧的场面替换为一个随机异常，十种中任意一种；召唤2个无人护卫舰；召唤无人战列舰；从核心系统、安全系统、不安全系统和狂野系统中随机施放2张不同的牌；将3张随机星舰部件牌置入你的手牌，它们的法力值消耗为(0)；在你的每个单位区召唤一个无人截击机，堆叠在其中已有的单位之上；将3张随机星舰部件牌融合进你的休眠星舰，然后将其发射；将2张随机光辉武器牌置入你的手牌，它们的法力值消耗为(0)；在本局对战的剩余时间内，市场每回合都会以20信用点向你出售一张混沌召唤；施放一张随机混沌召唤。
-    radiant: 三个不同的随机效果，按所列顺序结算：将你这一侧的场面替换为一个随机异常，十种中任意一种；召唤2个无人护卫舰；召唤无人战列舰；从核心系统、安全系统、不安全系统和狂野系统中随机施放2张不同的牌；将3张随机星舰部件牌置入你的手牌，它们的法力值消耗为(0)；在你的每个单位区召唤一个无人截击机，堆叠在其中已有的单位之上；将3张随机星舰部件牌融合进你的休眠星舰，然后将其发射；将2张随机光辉武器牌置入你的手牌，它们的法力值消耗为(0)；在本局对战的剩余时间内，市场每回合都会以20信用点向你出售一张混沌召唤；施放一张随机混沌召唤。
+    base: 一个随机效果：将你这一侧的场面替换为一个随机异常，十种中任意一种；召唤1个无人护卫舰和2个无人截击机；放逐你的场上，然后召唤无人战列舰；从核心系统、安全系统、不安全系统和狂野系统中随机施放2张不同的光辉牌；将3张随机星舰部件牌置入你的手牌，它们的法力值消耗为(0)；在你的每个单位区和后场区召唤一个无人截击机，堆叠在其中已有的牌之上；将2张随机星舰部件牌融合进你的休眠星舰，然后将其发射；将3张随机武器牌置入你的手牌，它们的法力值消耗为(0)；在本局对战的剩余时间内，市场每回合都会以20信用点向你出售一张混沌召唤，并且在你的每个回合开始时，你获得20信用点；施放一张随机混沌召唤。
+    radiant: 三个不同的随机效果，按所列顺序结算：将你这一侧的场面替换为一个随机异常，十种中任意一种；召唤1个无人护卫舰和2个无人截击机；放逐你的场上，然后召唤无人战列舰；从核心系统、安全系统、不安全系统和狂野系统中随机施放2张不同的光辉牌；将3张随机星舰部件牌置入你的手牌，它们的法力值消耗为(0)；在你的每个单位区和后场区召唤一个无人截击机，堆叠在其中已有的牌之上；将2张随机星舰部件牌融合进你的休眠星舰，然后将其发射；将3张随机武器牌置入你的手牌，它们的法力值消耗为(0)；在本局对战的剩余时间内，市场每回合都会以20信用点向你出售一张混沌召唤，并且在你的每个回合开始时，你获得20信用点；施放一张随机混沌召唤。
 stinkyscape-152: # Sanctum
   flavour: Nothing in here is ever truly finished.
   voice:
@@ -7736,8 +7990,8 @@ traininggrounds-038: # Tutorial Master
       - Study hard, students.
   zh:
     name: 教程大师
-    base: 战吼与亡语：将{cards}张随机训练场牌置入你的手牌。
-    radiant: 战吼与亡语：将{cards}张随机光辉训练场牌置入你的手牌。
+    base: "嘲讽\n战吼与亡语：将{cards}张随机训练场牌置入你的手牌。"
+    radiant: "嘲讽\n战吼与亡语：将{cards}张随机光辉训练场牌置入你的手牌。"
 traininggrounds-039: # Call to Chaos (Training-Grounds Edition)
   flavour: The final exam, graded by dice.
   voice:
@@ -7747,8 +8001,8 @@ traininggrounds-039: # Call to Chaos (Training-Grounds Edition)
       - Chaos, class edition!
   zh:
     name: 混沌召唤（训练场版）
-    base: 一个随机效果：召唤2个突袭衍生物，然后使你场上、手牌中和牌库中的单位获得嘲讽和圣盾；用高兹曼游戏设计填满你的手牌，并复原2点法力值；将3张随机训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得2点法力值；获得4点法力值并抽2张牌；召唤3个随机训练场永久物；将2张随机光辉训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得1点法力值；召唤2个突袭衍生物，并在本局对战的剩余时间内使你的单位拥有突袭、践踏和穿透；召唤一个训练场魔像；在本局对战的剩余时间内，你的每个回合开始时，将一张随机混沌召唤置入你的手牌；施放一张随机混沌召唤。
-    radiant: 三个不同的随机效果，按所列顺序结算：召唤2个突袭衍生物，然后使你场上、手牌中和牌库中的单位获得嘲讽和圣盾；用高兹曼游戏设计填满你的手牌，并复原2点法力值；将3张随机训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得2点法力值；获得4点法力值并抽2张牌；召唤3个随机训练场永久物；将2张随机光辉训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得1点法力值；召唤2个突袭衍生物，并在本局对战的剩余时间内使你的单位拥有突袭、践踏和穿透；召唤一个训练场魔像；在本局对战的剩余时间内，你的每个回合开始时，将一张随机混沌召唤置入你的手牌；施放一张随机混沌召唤。
+    base: 一个随机效果：召唤2个突袭衍生物，然后使你场上、手牌中和牌库中的单位获得嘲讽和圣盾；用高兹曼游戏设计填满你的手牌，并复原2点法力值；将3张随机训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得2点法力值；获得4点法力值并抽2张牌；召唤3个随机训练场永久物；将2张随机光辉训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得1点法力值；召唤3个突袭衍生物，并在本局对战的剩余时间内使你的单位拥有突袭和穿透；召唤一个训练场魔像；在本局对战的剩余时间内，你的每个回合开始时，将一张随机光辉混沌召唤置入你的手牌；施放一张随机混沌召唤。
+    radiant: 三个不同的随机效果，按所列顺序结算：召唤2个突袭衍生物，然后使你场上、手牌中和牌库中的单位获得嘲讽和圣盾；用高兹曼游戏设计填满你的手牌，并复原2点法力值；将3张随机训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得2点法力值；获得4点法力值并抽2张牌；召唤3个随机训练场永久物；将2张随机光辉训练场牌置入你的手牌，它们的法力值消耗为(1)，并获得1点法力值；召唤3个突袭衍生物，并在本局对战的剩余时间内使你的单位拥有突袭和穿透；召唤一个训练场魔像；在本局对战的剩余时间内，你的每个回合开始时，将一张随机光辉混沌召唤置入你的手牌；施放一张随机混沌召唤。
 traininggrounds-039-1: # Training-Grounds Golem
   flavour: Built to be hit in training. Nobody told it to stop hitting back.
   voice:
@@ -7991,9 +8245,13 @@ stinkyscapeplus-002: # Lone Drifter
 stinkyscapeplus-003: # High Evolutionary
   flavour: He holds that every creature can be improved, starting with yours.
   voice:
-    play: Behold, the next step!
+    play:
+      - Behold, the next step!
+      - Perfection is a process.
     attack: Improve yourself!
-    death: Natural selection, apparently.
+    death:
+      - Natural selection, apparently.
+      - Merely a prototype.
   zh:
     name: 至高进化者
     base: "战吼：使一个友方永久物进化。\n光环：你的进化会触发两次。"
@@ -8001,9 +8259,13 @@ stinkyscapeplus-003: # High Evolutionary
 stinkyscapeplus-004: # Profe Yates
   flavour: Every pack needs an alpha, and every alpha who falls leaves a sharper one behind.
   voice:
-    play: Every pack needs an alpha. I'll step up.
+    play:
+      - Every pack needs an alpha. I'll step up.
+      - Class, take your seats.
     attack: Mouse bit my sister!
-    death: I'll never see the Northern Lights.
+    death:
+      - I'll never see the Northern Lights.
+      - A sharper me returns.
   zh:
     name: 耶茨教授
     base: "献祭1\n战吼：召唤一张随机陷阱。\n亡语：将一张至尊耶茨教授洗入你的牌库。"
@@ -8021,19 +8283,24 @@ stinkyscapeplus-004-1: # Profe Yates Prime
 stinkyscapeplus-005: # Dingleberry Droat
   flavour: He blends the whole fruit stand into one very expensive snack and calls it a business plan.
   voice:
-    play: Fresh fruit, fresh scheme.
+    play:
+      - Fresh fruit, fresh scheme.
+      - Blend it, sell it!
     attack: Squash the competition!
-    death: My fruit stand! No!
+    death:
+      - My fruit stand! No!
+      - Who'll buy my pulp?
   zh:
     name: 丁格尔贝里·德罗特
-    base: 战吼：将水果牌融合在一起，直到得到一张法力值消耗至少为(5)的牌。将其置入你的手牌。其法力值消耗为(2)。
-    radiant: 战吼：将光辉水果牌融合在一起，直到得到一张法力值消耗至少为(5)的牌。将其置入你的手牌。其法力值消耗为(2)。
+    base: 战吼：将水果牌融合在一起，直到得到一张法力值消耗至少为(4)的牌。将其置入你的手牌。其法力值消耗为(2)。
+    radiant: 战吼：将光辉水果牌融合在一起，直到得到一张法力值消耗至少为(4)的牌。将其置入你的手牌。其法力值消耗为(2)。
 stinkyscapeplus-006: # Wines McCheese
   flavour: Wine, cheese and a coin in his pocket. He considers this a balanced diet.
   voice:
     play: Care for a vintage?
     attack: Uncultured swine!
     death: Corked. I've been corked.
+    startOfTurn: Today's selection, served.
   zh:
     name: 威恩斯·麦奇士
     base: 回合开始时：随机将一张上等发酵葡萄、臭奶酪或幸运币置入你的手牌。
@@ -8057,9 +8324,13 @@ stinkyscapeplus-006-2: # Stinky Cheese
 stinkyscapeplus-007: # Churnwalker
   flavour: He ties everyone together with one big knot, then walks off whistling.
   voice:
-    play: We're all in this together!
+    play:
+      - We're all in this together!
+      - Tie the knot!
     attack: Share the pain!
-    death: The knot comes undone.
+    death:
+      - The knot comes undone.
+      - Loose ends, everywhere.
   zh:
     name: 搅拌行者
     base: "献祭1，护甲4\n战吼：选择一项。\n将所有敌方单位锁链相连，当其中一个受到伤害时，其他所有被锁链相连的单位也受到相同的伤害。\n将所有友方单位锁链相连，当其中一个受到伤害时，伤害由所有友方单位平分，向下取整。"
@@ -8070,26 +8341,31 @@ stinkyscapeplus-008: # Drone Assembler mk3
     play: Assembly line, go!
     attack: Drones, deploy!
     death: Line stopped.
+    activate: Drone dispatched.
   zh:
     name: 无人机组装器mk3
-    base: "星舰部件\n激活：指定一个敌人，召唤一个无人截击机攻击它。"
-    radiant: "星舰部件\n激活：指定一个敌人，召唤一个光辉无人截击机攻击它。"
+    base: "星舰部件\n激活：指定一个敌人，召唤一个无人截击机攻击它。使用后，你的下个回合无法使用。"
+    radiant: "星舰部件\n激活：指定一个敌人，召唤一个光辉无人截击机攻击它。使用后，你的下个回合无法使用。"
 stinkyscapeplus-009: # Drone Assembler mk4
   flavour: Version four fixed the bugs. Version five will fix the fix.
   voice:
     play: Version four, now with more drones.
     attack: Launch the swarm!
     death: Rolling back to version three.
+    activate: Another drone, coming up.
   zh:
     name: 无人机组装器mk4
-    base: "星舰部件\n激活：指定一个敌人，召唤一个无人截击机攻击它。使用后，你的下个回合无法使用。\n激活：指定一个敌人，召唤一个无人截击机攻击它。"
-    radiant: "星舰部件\n激活：指定一个敌人，召唤一个光辉无人截击机攻击它。使用后，你的下个回合无法使用。\n激活：指定一个敌人，召唤一个光辉无人截击机攻击它。"
+    base: "星舰部件\n激活：指定一个敌人，召唤一个无人截击机攻击它。"
+    radiant: "星舰部件\n激活：指定一个敌人，召唤一个光辉无人截击机攻击它。"
 stinkyscapeplus-010: # Drone Assembler mk5
   flavour: By version five the drones had a union, a mascot and a retirement plan.
   voice:
-    play: Version five. Fully loaded.
+    play:
+      - Version five. Fully loaded.
+      - The union approves.
     attack: Interceptor, away!
     death: Reverting. Please wait.
+    activate: Next drone, please.
   zh:
     name: 无人机组装器mk5
     base: "星舰部件\n激活2：指定一个敌人，召唤一个无人截击机攻击它。使用后，你的下个回合无法使用。"
@@ -8100,6 +8376,7 @@ stinkyscapeplus-011: # Energy Booster
     play: Powering up! Again!
     attack: Zap zap!
     death: Battery low.
+    activate: Full battery, baby!
   zh:
     name: 能量增强器
     base: "星舰部件\n激活：刷新。"
@@ -8120,6 +8397,7 @@ stinkyscapeplus-013: # Shield Repairer
     play: Shields up, again.
     attack: Not today.
     death: Out of spare bubbles.
+    endOfTurn: Fresh bubble, done.
   zh:
     name: 护盾修复器
     base: "星舰部件\n回合结束时：获得圣盾。"
@@ -8130,6 +8408,7 @@ stinkyscapeplus-014: # Hull Repairer mk1
     play: Patching the hull, as usual.
     attack: Tape it up!
     death: Hull's on its own.
+    endOfTurn: More tape. Always.
   zh:
     name: 船体修复器mk1
     base: "星舰部件\n回合结束时：为此单位恢复{health}点生命值。"
@@ -8140,6 +8419,7 @@ stinkyscapeplus-015: # Hull Repairer mk2
     play: Mark two, now with warranty.
     attack: Patch and smash!
     death: Subscription expired.
+    endOfTurn: Good as new, darling.
   zh:
     name: 船体修复器mk2
     base: "星舰部件\n回合结束时：为此单位恢复所有生命值。"
@@ -8158,6 +8438,7 @@ stinkyscapeplus-017: # Smoothie
   flavour: Two fruits walk into a blender. One of them comes out in a cup.
   voice:
     cast: Blend it, don't bend it.
+    entersHand: Ooh, what's inside?
   zh:
     name: 奶昔
     base: 奶昔里有X和Y。当加入你的手牌时，为它随机选择两种水果。
@@ -8166,6 +8447,7 @@ stinkyscapeplus-018: # Large Smoothie
   flavour: It won't fit in the cupholder, and it won't fit in your stomach either.
   voice:
     cast: Large, thick and ready to go.
+    entersHand: Extra large, extra fruity.
   zh:
     name: 大杯奶昔
     base: 奶昔里有X、Y和Z。当加入你的手牌时，为它随机选择三种水果。
@@ -8176,6 +8458,7 @@ stinkyscapeplus-019: # Normalization Module
     play: Be normal. Be boring.
     attack: Plain it is!
     death: Reverting to factory settings.
+    activate: Sparkle removed. Next.
   zh:
     name: 标准化模块
     base: "星舰部件\n激活：白板化一个单位。"
@@ -8183,7 +8466,10 @@ stinkyscapeplus-019: # Normalization Module
 stinkyscapeplus-020: # B-Patch
   flavour: "Patch notes say: various fixes. They did not say whose."
   voice:
-    cast: Roll the dice, ship the patch.
+    cast:
+      - Roll the dice, ship the patch.
+      - Heads or tails, folks!
+      - Patch notes incoming!
   zh:
     name: B补丁
     base: 抽到时施放：抛一枚硬币。正面：强化场上和双方手牌中的每张牌。反面：削弱它们。
@@ -8194,6 +8480,7 @@ stinkyscapeplus-021: # Jlockeed Shredder-12
     play: Shredder twelve. Lunch is cancelled.
     attack: Shred it!
     death: Budget cuts got me.
+    endOfTurn: Shred, then shred again.
   zh:
     name: Jlockeed收割机-12
     base: "献祭4\n结余使献祭需求减少1。\n回合结束时：对所有敌人造成{damage}点伤害，两次。"
@@ -8201,7 +8488,9 @@ stinkyscapeplus-021: # Jlockeed Shredder-12
 stinkyscapeplus-022: # Cryofluid
   flavour: Cold, thick and a little too eager to help. Don't drink it, however thirsty.
   voice:
-    cast: Chill out, and grow big.
+    cast:
+      - Chill out, and grow big.
+      - Shh. Stay frosty.
   zh:
     name: 低温流体
     base: 使一个单位获得+{buff}/+{buff}和灵巧，并冻结它。
@@ -8209,7 +8498,10 @@ stinkyscapeplus-022: # Cryofluid
 stinkyscapeplus-023: # GIGA-ify
   flavour: Makes a thing bigger than the room it's in. The room has asked to be moved.
   voice:
-    cast: Go big or go home!
+    cast:
+      - Go big or go home!
+      - Bigger! Even bigger!
+      - The room's too small!
   zh:
     name: 巨型化
     base: 使你手牌中的一个永久物获得巨型和不可摧毁。
@@ -8217,7 +8509,10 @@ stinkyscapeplus-023: # GIGA-ify
 stinkyscapeplus-024: # Forced Propagation
   flavour: One card goes in. A crowd comes out, and nobody asked for the crowd.
   voice:
-    cast: Spread the word. Spread everything.
+    cast:
+      - Spread the word. Spread everything.
+      - Copies, copies, copies.
+      - One becomes many, dearie.
   zh:
     name: 强制增殖
     base: "选择你手牌或场上的一张未融合的牌。将它的{copy}张复制洗入你的牌库。它不保留法力值消耗变化或强化。\n加码(+2)：改为将它的{copy2}张复制洗入你的牌库。"
@@ -8227,7 +8522,9 @@ stinkyscapeplus-025: # Snom Bunny
   voice:
     play: Hi! I'm harmless!
     attack: Boop!
-    death: Thanks for the stuff!
+    death:
+      - Thanks for the stuff!
+      - Finders keepers!
   zh:
     name: Snom兔
     base: "无法守备\n亡语：一个随机敌方永久物转为受你控制。"
@@ -8236,6 +8533,7 @@ stinkyscapeplus-026: # Jlockeed’s Forever War
   flavour: The war is eternal. The contract is eternal. The invoices are, sadly, eternal too.
   voice:
     cast: War never ends. Neither do invoices.
+    delayed: Fresh boots, marching in.
   zh:
     name: Jlockeed的永恒战争
     base: "在本局对战的剩余时间内。\n回合开始时：召唤一个征召兵。"
@@ -8256,6 +8554,7 @@ stinkyscapeplus-027: # Gargantuar
     play: Gargantuar here. Make room!
     attack: Smash!
     death: Timber! Watch the lawn!
+    afterAttack: Brr. Need a nap.
   zh:
     name: 巨人僵尸
     base: "此单位攻击后，冻结它。\n当此单位生命值降至一半以下时进化。\n进化：召唤一个小鬼。"
@@ -8273,7 +8572,9 @@ stinkyscapeplus-027-1: # Imp
 stinkyscapeplus-028: # Zombie-Box
   flavour: Wind the crank, hear the tune, and try not to scream when it stops.
   voice:
-    cast: Pop goes the zombie!
+    cast:
+      - Pop goes the zombie!
+      - Hear the little tune?
   zh:
     name: 僵尸盒
     base: 削弱你的手牌。召唤一个休眠的巨人僵尸。
@@ -8284,6 +8585,7 @@ stinkyscapeplus-029: # Grinder Veteran
     play: Back in the grind.
     attack: Grind them down!
     death: Finally, some rest.
+    activate: Old soldiers never quit.
   zh:
     name: 绞肉机老兵
     base: "灵巧\n激活：弃掉一张猫族牌，将{summons}张战争英雄衍生物置入你的手牌。"
@@ -8291,7 +8593,9 @@ stinkyscapeplus-029: # Grinder Veteran
 stinkyscapeplus-030: # Yeah I’m a War Hero
   flavour: He tells the story at every dinner. Each time the enemy gets bigger.
   voice:
-    cast: Yeah, I'm a war hero.
+    cast:
+      - Yeah, I'm a war hero.
+      - Did I mention medals?
   zh:
     name: 没错，我是战争英雄
     base: 光环：你每回合抽的第一张牌会被替换为一张战争英雄衍生物。
@@ -8299,7 +8603,9 @@ stinkyscapeplus-030: # Yeah I’m a War Hero
 stinkyscapeplus-031: # Soul Read
   flavour: Your hand is an open book to anyone with sharp eyes and a poor conscience.
   voice:
-    cast: I know what you're holding.
+    cast:
+      - I know what you're holding.
+      - Thanks for sharing.
   zh:
     name: 读魂
     base: "面朝下打出时：查看你对手的手牌，并秘密选择一张牌。\n如果你的对手在打出你所看到的其他牌之前打出了所选的牌，则揭示。改为夺取那张牌。否则，献祭此陷阱。"
@@ -8307,7 +8613,10 @@ stinkyscapeplus-031: # Soul Read
 stinkyscapeplus-032: # Z-Patch
   flavour: Watchu know about the Z patch?
   voice:
-    cast: Watchu know about the Z patch?
+    cast:
+      - Watchu know about the Z patch?
+      - Patch drop, no cap!
+      - Up, then down, bestie.
   zh:
     name: Z补丁
     base: "可交易\n强化每个永久物{times}次。然后削弱每个永久物{times2}次。"
@@ -8315,9 +8624,13 @@ stinkyscapeplus-032: # Z-Patch
 stinkyscapeplus-033: # True Conservative
   flavour: He misses the good old days, even the awful ones. Especially those.
   voice:
-    play: Things were better before.
+    play:
+      - Things were better before.
+      - Back to the past!
     attack: Back in my day!
-    death: Progress got me.
+    death:
+      - Progress got me.
+      - Kids these days.
   zh:
     name: 真正的保守派
     base: 战吼：将所有单位变形为其过去的某个版本。
@@ -8338,6 +8651,7 @@ stinkyscapeplus-035: # Scatter
     play: Scatter online.
     attack: Spray!
     death: Out of scrap.
+    activate: Spray and pray.
   zh:
     name: 散射炮
     base: "灵活\n激活：对所有敌人造成0~2点伤害，如果该单位具有飞行，则改为造成{damage2}点伤害。"
@@ -8368,6 +8682,7 @@ stinkyscapeplus-038: # Arc
     play: Arc ready. Stand close.
     attack: Zap!
     death: Short circuit.
+    activate: Pass it along.
   zh:
     name: 电弧炮
     base: "灵活\n激活2：对一个单位造成{damage2}点伤害。此伤害会随机连锁到相邻的单位，并不断重复，直到没有有效目标。在一次激活中，它不能两次连锁到同一个单位。"
@@ -8375,7 +8690,9 @@ stinkyscapeplus-038: # Arc
 stinkyscapeplus-039: # Mindustrial Cross-over
   flavour: The factory floor meets the starship deck. Neither of them read the memo.
   voice:
-    cast: Two worlds, one very weird crossing.
+    cast:
+      - Two worlds, one very weird crossing.
+      - Who invited the factory?
   zh:
     name: 智工跨界联动
     base: 发现一个智工单位，使其获得星舰部件。
@@ -8384,6 +8701,7 @@ stinkyscapeplus-040: # Mender
   flavour: It fixes whatever stands beside it and never asks what it was doing there.
   voice:
     cast: Hold still, I'll fix it.
+    endOfTurn: All patched up, sweetie.
   zh:
     name: 修复仪
     base: 回合结束时：为你在本纵列和相邻纵列的单位恢复所有生命值。
@@ -8392,6 +8710,7 @@ stinkyscapeplus-041: # Mend Projector
   flavour: It fixes everybody at once. Nobody has found the invoice.
   voice:
     cast: Everyone's fixed. You're welcome.
+    endOfTurn: On your feet, team!
   zh:
     name: 修复投射器
     base: 回合结束时：为你的所有单位恢复所有生命值，并使其获得+{health}点生命值。
@@ -8399,7 +8718,9 @@ stinkyscapeplus-041: # Mend Projector
 stinkyscapeplus-042: # Force Projector
   flavour: It hums, it glows, and it politely tells the first few hits to go home.
   voice:
-    cast: Field up. Nobody gets through.
+    cast:
+      - Field up. Nobody gets through.
+      - Hands off, please.
   zh:
     name: 力场投射器
     base: 光环：每回合，友方将受到的前{pool}点伤害会被抵消。
@@ -8409,7 +8730,9 @@ stinkyscapeplus-042: # Force Projector
 stinkyscapeplus-043: # Segment
   flavour: It doesn't stop the fight. It just stops the fight from reaching you.
   voice:
-    cast: Not through me.
+    cast:
+      - Not through me.
+      - Halt right there.
   zh:
     name: 分段炮
     base: 每回合第一次敌方远程攻击或激活会被反制。
@@ -8417,7 +8740,9 @@ stinkyscapeplus-043: # Segment
 stinkyscapeplus-044: # Blast Compound
   flavour: "Sold in a small jar. The label reads: do not shake, stir or look directly at."
   voice:
-    cast: Light it and run.
+    cast:
+      - Light it and run.
+      - Don't shake it!
   zh:
     name: 爆破化合物
     base: 使一个单位获得+{attack}攻击力和顺劈，锁定其所在的区域。
@@ -8425,15 +8750,22 @@ stinkyscapeplus-044: # Blast Compound
 stinkyscapeplus-045: # Surge Alloy
   flavour: Electric, shiny and rude. Whoever holds it cannot stand still.
   voice:
-    cast: Hold on tight!
+    cast:
+      - Hold on tight!
+      - Zoom zoom zoom!
+      - Can't stop now!
+      - Faster than fast!
   zh:
     name: 浪涌合金
-    base: 使一个单位获得突袭和风怒。
-    radiant: 使一个单位获得冲锋和风怒。
+    base: 使一个单位获得风怒。
+    radiant: 使一个单位获得风怒和先攻。
 stinkyscapeplus-046: # Phase Fabric
   flavour: It sits half in this world and half somewhere else, and the other half pays rent.
   voice:
-    cast: Now you see me. Mostly.
+    cast:
+      - Now you see me. Mostly.
+      - Half here, half there.
+      - Rent is due, elsewhere.
   zh:
     name: 相位织物
     base: 使一个单位获得不可变、法术免疫和护甲{armor}。
@@ -8441,7 +8773,10 @@ stinkyscapeplus-046: # Phase Fabric
 stinkyscapeplus-047: # Plastanium
   flavour: Strong as metal, bends like plastic, and refuses all questions about fashion.
   voice:
-    cast: Tough now, bendy later.
+    cast:
+      - Tough now, bendy later.
+      - Bend, do not break.
+      - Fashion is irrelevant.
   zh:
     name: 塑钢
     base: 使一个单位获得+{health}生命值和圣盾。
@@ -8449,7 +8784,10 @@ stinkyscapeplus-047: # Plastanium
 stinkyscapeplus-048: # Thorium
   flavour: It glows a gentle green. Everyone agrees that is probably fine.
   voice:
-    cast: Handle with tongs. Big tongs.
+    cast:
+      - Handle with tongs. Big tongs.
+      - Glowing gently. Probably fine.
+      - Mind the green glow.
   zh:
     name: 钍
     base: 使一个单位获得+{buff}/+{buff}和易碎{brittle2}。
@@ -8457,7 +8795,9 @@ stinkyscapeplus-048: # Thorium
 stinkyscapeplus-049: # Metaglass
   flavour: Perfectly clear, which is why three interns have walked into it.
   voice:
-    cast: Crystal clear. Aim true!
+    cast:
+      - Crystal clear. Aim true!
+      - Mind the glass, darling.
   zh:
     name: 金属玻璃
     base: 使一个单位获得远程和+{attack}攻击力。
@@ -8465,7 +8805,9 @@ stinkyscapeplus-049: # Metaglass
 stinkyscapeplus-050: # Graphite
   flavour: Soft enough to draw with, sharp enough to end an argument.
   voice:
-    cast: Sharpened and ready!
+    cast:
+      - Sharpened and ready!
+      - Point made.
   zh:
     name: 石墨
     base: 使一个单位获得穿透、灵巧和暴怒。
@@ -8474,6 +8816,7 @@ stinkyscapeplus-051: # Chains Bind Me
   flavour: It sounds like a threat, but the chains insist it is a hug.
   voice:
     cast: Chains, hold them tight!
+    delayed: Wake up, little one.
   zh:
     name: 锁链缚我
     base: 使一个永久物休眠{count}个回合。它苏醒时，如果它是你的，则强化它{times}次；如果它是敌方的，则削弱它{times2}次。
@@ -8481,7 +8824,11 @@ stinkyscapeplus-051: # Chains Bind Me
 stinkyscapeplus-052: # Airblast Drill
   flavour: It digs so hard the mountain files a noise complaint.
   voice:
-    cast: Drill, baby, drill!
+    cast:
+      - Drill, baby, drill!
+      - Dig dig dig!
+      - Noise complaint incoming!
+    endOfTurn: Rocks for days!
   zh:
     name: 气爆钻机
     base: "献祭1，巨型\n回合结束时：用法力值消耗为(0)的随机矿物牌和随机资源牌填满你的手牌。"
@@ -8489,7 +8836,10 @@ stinkyscapeplus-052: # Airblast Drill
 stinkyscapeplus-053: # Laser Drill
   flavour: Cuts through rock like a rumour through an office.
   voice:
-    cast: Pew pew, ore's due!
+    cast:
+      - Pew pew, ore's due!
+      - Rock, meet laser.
+    endOfTurn: Ore delivered.
   zh:
     name: 激光钻机
     base: "巨型\n回合结束时：将三张法力值消耗为(0)的随机矿物牌或随机资源牌置入你的手牌。"
@@ -8498,6 +8848,7 @@ stinkyscapeplus-054: # Pneumatic Drill
   flavour: Rattles the teeth, rattles the walls, rattles the manager.
   voice:
     cast: Rattle, rattle, rock!
+    endOfTurn: Fresh rocks, boss.
   zh:
     name: 气动钻机
     base: 回合结束时：将一张随机矿物牌或资源牌置入你的手牌。
@@ -8506,6 +8857,8 @@ stinkyscapeplus-055: # Thorium Reactor
   flavour: Its safety record is spotless, right up to the spot.
   voice:
     cast: Everything is under control. Mostly.
+    startOfTurn: Output nominal.
+    endOfTurn: Checking the gauges.
   zh:
     name: 钍反应堆
     base: "回合开始时：获得{mana}点法力值并抽{card}张牌。\n回合结束时：有{chance}%的几率爆炸，对你的英雄造成{damage}点伤害。\n激活：弃掉一张钍，本回合跳过爆炸几率。"
@@ -8513,7 +8866,11 @@ stinkyscapeplus-055: # Thorium Reactor
 stinkyscapeplus-056: # Impact Reactor
   flavour: The whole thing sleeps quietly, then wakes up with opinions.
   voice:
-    cast: Brace for impact. Everyone, brace!
+    cast:
+      - Brace for impact. Everyone, brace!
+      - Ladies and gentlemen, ignition!
+      - Power levels rising!
+      - Here it comes, folks!
   zh:
     name: 冲击反应堆
     base: "巨型\n战吼：过载({mana})。\n休眠{dormant}个回合。\n苏醒时：获得无限法力值。"
@@ -8522,6 +8879,7 @@ stinkyscapeplus-057: # Phase Weaver
   flavour: She knits scarves out of light. They are very warm and slightly late.
   voice:
     cast: Weaving the threads of tomorrow.
+    endOfTurn: Another scarf, finished.
   zh:
     name: 相位编织机
     base: 回合结束时：将一张光辉相位织物置入你的手牌。
@@ -8532,6 +8890,7 @@ stinkyscapeplus-058: # Phase Conveyer
     play: Parcels incoming, mind the belt!
     attack: Belt up!
     death: Delivery cancelled, sadly.
+    startOfTurn: Parcel for you.
   zh:
     name: 相位传送带
     base: "灵活\n回合开始时：将一张矿物牌和一张资源牌置入你的手牌。"
@@ -8540,6 +8899,8 @@ stinkyscapeplus-059: # Mass Driver
   flavour: Mail by catapult. Rarely lost, often loud.
   voice:
     cast: Packages away! Hold your hats!
+    activate: Loading the catapult!
+    delayed: Special delivery, incoming!
   zh:
     name: 质量驱动器
     base: 激活：{count}个回合后，将两张法力值消耗为(0)的矿物牌和一张资源牌置入你的手牌。
@@ -8557,7 +8918,9 @@ stinkyscapeplus-060: # Radi
 stinkyscapeplus-061: # Jayaad
   flavour: Believes every problem is solved by lunch, and he is usually right.
   voice:
-    play: Lunch is served. Sit down!
+    play:
+      - Lunch is served. Sit down!
+      - Who's hungry?
     attack: Eat first!
     death: Out of garlic sauce.
   zh:
@@ -8575,7 +8938,10 @@ stinkyscapeplus-061-1: # Shawarma Law
 stinkyscapeplus-062: # Overdrive Projector
   flavour: A lamp that makes everything under it hurry up and regret it.
   voice:
-    cast: Faster, everyone, faster!
+    cast:
+      - Faster, everyone, faster!
+      - Hurry. Hurry now.
+      - Overdrive engaged.
   zh:
     name: 超载投影器
     base: "休眠{dormant}个回合。\n光环：你的单位获得突袭和风怒，你的法术获得回响+{spellEcho}。"
@@ -8583,7 +8949,10 @@ stinkyscapeplus-062: # Overdrive Projector
 stinkyscapeplus-063: # Overdrive Dome
   flavour: Bigger lamp, bigger hurry, bigger apology letter.
   voice:
-    cast: Under the dome, move!
+    cast:
+      - Under the dome, move!
+      - Turn up the heat!
+      - Order up, double time!
   zh:
     name: 超载穹顶
     base: "休眠{dormant}个回合。\n光环：你的单位获得冲锋和风怒，你的法术获得回响+{spellEcho}。"
@@ -8591,55 +8960,68 @@ stinkyscapeplus-063: # Overdrive Dome
 stinkyscapeplus-064: # Surge Wall
   flavour: It never moves, never talks, and never stops humming at your enemies.
   voice:
-    play: Stand clear. I'm humming.
+    play:
+      - Stand clear. I'm humming.
+      - Humming intensifies.
     attack: Bzzt!
     death: Fuse blown.
+    endOfTurn: Feel the hum.
   zh:
     name: 浪涌墙
-    base: "无法攻击，嘲讽\n回合结束时：对所有敌人造成{damage}点伤害。\n加码(+3)：改为对所有敌人造成{embiggenedDamage}点伤害。巨型，0/24。"
-    radiant: "无法攻击，嘲讽\n回合结束时：对所有敌人造成{damage}点伤害。\n加码(+3)：改为对所有敌人造成{embiggenedDamage}点伤害。巨型，0/48。"
+    base: "无法攻击，嘲讽\n回合结束时：对所有敌人造成{damage}点伤害。\n加码(+3)：改为对所有敌人造成{embiggenedDamage}点伤害。巨型，0/20。"
+    radiant: "无法攻击，嘲讽\n回合结束时：对所有敌人造成{damage}点伤害。\n加码(+3)：改为对所有敌人造成{embiggenedDamage}点伤害。巨型，0/40。"
 stinkyscapeplus-065: # Thorium Wall
   flavour: Dense, warm and unbothered. Practically a landlord.
   voice:
-    play: Nobody gets past me.
+    play:
+      - Nobody gets past me.
+      - Rent's due, tenants.
     attack: Shove!
     death: Cracked at last.
   zh:
     name: 钍墙
-    base: "无法攻击，嘲讽\n加码(+3)：巨型，0/40。"
-    radiant: "无法攻击，嘲讽，护甲2\n加码(+3)：巨型，0/80。"
+    base: "无法攻击，嘲讽，护甲1\n加码(+3)：巨型，0/40，护甲4。"
+    radiant: "无法攻击，嘲讽，护甲2\n加码(+3)：巨型，0/80，护甲8。"
 stinkyscapeplus-066: # Plastanium Wall
   flavour: Built from a material nobody can pronounce and nobody can dent.
   voice:
     play: Plastic, but make it fantastic.
     attack: Bonk!
     death: Plastic fantastic, shattered.
+    endOfTurn: Still undented.
   zh:
     name: 塑钢墙
-    base: "无法攻击，嘲讽\n回合结束时：获得圣盾。\n加码(+3)：巨型，0/16。"
-    radiant: "无法攻击，嘲讽，护甲2\n回合结束时：获得圣盾。\n加码(+3)：巨型，0/32。"
+    base: "无法攻击，嘲讽\n回合结束时：获得圣盾。\n加码(+3)：巨型，0/16。每当此单位在一次攻击中存活下来时，它获得圣盾。"
+    radiant: "无法攻击，嘲讽，护甲2\n回合结束时：获得圣盾。\n加码(+3)：巨型，0/32。每当此单位在一次攻击中存活下来时，它获得圣盾。"
 stinkyscapeplus-067: # Phase Wall
   flavour: Sometimes there. Sometimes not. Always smug about it.
   voice:
-    play: Here. Or maybe not.
+    play:
+      - Here. Or maybe not.
+      - Try and find me.
     attack: Boop!
     death: Phased out, finally.
   zh:
     name: 相位墙
-    base: "不可变，法术免疫，无法攻击，嘲讽\n加码(+3)：巨型，0/24。"
-    radiant: "不可变，法术免疫，无法攻击，嘲讽，护甲2\n加码(+3)：巨型，0/48。"
+    base: "不可变，法术免疫，无法攻击，嘲讽\n加码(+3)：巨型，4/20。"
+    radiant: "不可变，法术免疫，无法攻击，嘲讽，护甲2\n加码(+3)：巨型，8/40。"
 stinkyscapeplus-068: # Shadiris Visions
   flavour: She sees your future and, frankly, she would pick a different deck.
   voice:
-    cast: I foresee a good draw.
+    cast:
+      - I foresee a good draw.
+      - Pick another deck.
   zh:
     name: 沙迪里斯的幻象
     base: 发现你牌库中的一张法术牌；将它的一张复制置入你的手牌。
     radiant: 发现你牌库中的一张法术牌；将它的一张光辉复制置入你的手牌，其法力值消耗减少(1)点。
-stinkyscapeplus-069: # Exotic Jellybean
+stinkyscapeplus-069: # Exotic Jelly Bean
   flavour: Tastes like a colour you have never seen. Pairs well with regret.
   voice:
-    cast: Yum! Unknown flavour, unlocked.
+    cast:
+      - Yum! Unknown flavour, unlocked.
+      - Tastes like purple!
+      - Pairs well with regret.
   zh:
     name: 异域软糖豆
     base: 将一张甜蜜精华置入你的手牌。
@@ -8655,7 +9037,10 @@ stinkyscapeplus-069-1: # Sweet Essence
 stinkyscapeplus-070: # Spaceberry
   flavour: It ripened in zero gravity and has been floating about it ever since.
   voice:
-    cast: Berry nice to meet you!
+    cast:
+      - Berry nice to meet you!
+      - Floating, floating, floating.
+      - Zero gravity snack!
   zh:
     name: 太空莓
     base: 抽到时施放：将{draw}张随机“抽到时施放”牌洗入你的牌库。
@@ -8663,7 +9048,9 @@ stinkyscapeplus-070: # Spaceberry
 stinkyscapeplus-071: # Mindustrial Contract
   flavour: The fine print is mostly machinery. Sign here, here and under the gear.
   voice:
-    cast: Sign here. And here. And there.
+    cast:
+      - Sign here. And here. And there.
+      - Read the fine print.
   zh:
     name: 智工契约
     base: 将{card}张随机智工牌置入你的手牌。
@@ -8671,9 +9058,14 @@ stinkyscapeplus-071: # Mindustrial Contract
 stinkyscapeplus-072: # Foreshadow
   flavour: It saw you coming, mostly because it was built to see you coming.
   voice:
-    play: I saw this coming.
+    play:
+      - I saw this coming.
+      - Destiny, delivered.
     attack: Told you so!
-    death: Nobody saw that coming.
+    death:
+      - Nobody saw that coming.
+      - Unforeseen. Impossible.
+    whenever: As foretold.
   zh:
     name: 先兆
     base: "献祭5，灵活，不可摧毁，不可变，法术免疫，无法攻击，远程\n结余使献祭需求减少1。\n当一个敌方单位被召唤时，攻击它，并过载({mana})。"
@@ -8684,6 +9076,7 @@ stinkyscapeplus-073: # Ripple
     play: Easy now. Easy.
     attack: Splash!
     death: Gone with the tide.
+    whenever: Something stirs the pond.
   zh:
     name: 涟漪
     base: "灵活，远程\n当一个敌方单位被召唤时，攻击它。"
@@ -8691,7 +9084,9 @@ stinkyscapeplus-073: # Ripple
 stinkyscapeplus-074: # Galaxia
   flavour: Leads the parade, carries the banner, and sets the pace.
   voice:
-    play: Make way for the stars!
+    play:
+      - Make way for the stars!
+      - The parade begins!
     attack: Stellar strike!
     death: Fading to starlight.
   zh:
@@ -8701,9 +9096,13 @@ stinkyscapeplus-074: # Galaxia
 stinkyscapeplus-075: # J-lease S-Space EX-plorer
   flavour: Left a trail of packs across the stars. Nobody has finished unwrapping them.
   voice:
-    play: Exploring! Don't look at me.
+    play:
+      - Exploring! Don't look at me.
+      - Packs for everyone!
     attack: Onward!
-    death: Lost in space. Again.
+    death:
+      - Lost in space. Again.
+      - Unwrap my legacy.
   zh:
     name: J星空EX探险家
     base: "隐匿\n当你发射一艘星舰时进化。\n进化：将一张J星空EX探险家补充包置于你的牌库顶。"
@@ -8719,7 +9118,9 @@ stinkyscapeplus-075-1: # J-lease S-Space EX-plorer Pack
 stinkyscapeplus-076: # Ayys LMAO
   flavour: They came in peace, and then they saw the memes.
   voice:
-    cast: Ayy! Take me to your memes!
+    cast:
+      - Ayy! Take me to your memes!
+      - Came for the memes.
   zh:
     name: 艾伊们笑死
     base: 召唤{summons}个隐匿艾伊衍生物或隐匿微型小行星的组合。
@@ -8737,7 +9138,12 @@ stinkyscapeplus-076-1: # Ayy
 stinkyscapeplus-077: # Black Hole
   flavour: It has not been fed in hours. It is being very polite about it.
   voice:
-    cast: Everything must go. Into me.
+    cast:
+      - Everything must go. Into me.
+      - So very hungry.
+      - Come closer. Closer.
+      - Nothing escapes.
+      - Swallowed whole.
   zh:
     name: 黑洞
     base: 在中间纵列开启一个黑洞。在每名玩家的回合结束时，它会将该玩家的永久物向中间拉近一条纵列。它吞噬{permanents}个永久物后关闭。
@@ -8745,7 +9151,12 @@ stinkyscapeplus-077: # Black Hole
 stinkyscapeplus-078: # Slashed Dream Cries in Red
   flavour: One clean cut and the dream bleeds red. Stitching is extra.
   voice:
-    cast: Cut. Clean. Done.
+    cast:
+      - Cut. Clean. Done.
+      - The dream bleeds.
+      - One clean cut.
+      - Torn in two.
+      - Red, all red.
   zh:
     name: 斩断之梦血泪红
     base: 将场面一分为二。
@@ -8753,7 +9164,12 @@ stinkyscapeplus-078: # Slashed Dream Cries in Red
 stinkyscapeplus-079: # A Glimpse into the Endless Sea
   flavour: A quiet shore, a long tide, and a clock no one can stop.
   voice:
-    cast: Just wait. The sea remembers.
+    cast:
+      - Just wait. The sea remembers.
+      - The tide is patient.
+      - Count the waves.
+      - Listen to the shore.
+    delayed: The sea takes all.
   zh:
     name: 无尽之海一瞥
     base: 放逐你的牌库和所有永久物。你免疫疲劳伤害。开始一个{count}个回合的倒计时。倒计时结束时，赢得本局对战。
@@ -8761,17 +9177,27 @@ stinkyscapeplus-079: # A Glimpse into the Endless Sea
 stinkyscapeplus-080: # The Last Voyage
   flavour: Every ship leaves port. This fleet just forgot to pack a return.
   voice:
-    cast: All ships, last voyage. Sail!
+    cast:
+      - All ships, last voyage. Sail!
+      - No return ticket.
+      - Raise the anchors!
+      - Forget the way home.
+    delayed: Launch the next!
   zh:
     name: 最后的航行
-    base: 放逐你的手牌、牌库和场上，包括休眠的牌。召唤{starships}艘随机终点星舰。它们无法通过手牌发射。现在发射一艘随机的，并在你的每个回合开始时再发射一艘。
-    radiant: 放逐你的手牌、牌库、场上以及你对手的场上，包括休眠的牌。召唤{starships}艘随机终点星舰。它们无法通过手牌发射。现在发射一艘随机的，并在你的每个回合结束时再发射一艘。
+    base: 放逐你的手牌、牌库、墓地和场上，包括休眠的牌。召唤{starships}艘随机终点星舰。它们无法通过手牌发射。现在发射一艘随机的，并在你的每个回合开始时再发射一艘。
+    radiant: 放逐你的手牌、牌库、墓地、场上以及你对手的场上，包括休眠的牌。召唤{starships}艘随机终点星舰。它们无法通过手牌发射。现在发射一艘随机的，并在你的每个回合结束时再发射一艘。
 stinkyscapeplus-081: # Doomsayer
   flavour: He predicts the end every morning. Technically he keeps being early.
   voice:
-    play: The end is near!
+    play:
+      - The end is near!
+      - Repent! Or don't.
     attack: Doom!
-    death: I did say so.
+    death:
+      - I did say so.
+      - Early again, sadly.
+    startOfTurn: Today is the day!
   zh:
     name: 末日预言者
     base: 回合开始时：放逐你的整个场面，并将一张随机终点牌置入你的手牌。
@@ -8779,7 +9205,12 @@ stinkyscapeplus-081: # Doomsayer
 stinkyscapeplus-082: # Endless Expedition
   flavour: Pack light. Pack very light. Actually, pack nothing.
   voice:
-    cast: Into the endless unknown!
+    cast:
+      - Into the endless unknown!
+      - Pack nothing.
+      - Onward, forever.
+      - Who needs luggage?
+    delayed: Supplies from nowhere.
   zh:
     name: 无尽远征
     base: 在本局对战剩余时间内，你的法力值减少({mana})点，并且在你的每个回合开始时，将一张随机终点牌置入你的手牌。其法力值消耗为(3)。
@@ -8797,9 +9228,13 @@ stinkyscapeplus-083: # Offworld Replicant
 stinkyscapeplus-084: # Bogos Binted
   flavour: Remembers exactly how you left the room and insists on it.
   voice:
-    play: Everybody hold still, snapshot!
+    play:
+      - Everybody hold still, snapshot!
+      - Say cheese!
     attack: Binted!
-    death: Rewind everything!
+    death:
+      - Rewind everything!
+      - Back how it was!
   zh:
     name: 博格斯·宾特
     base: "战吼：为你所有其他永久物拍摄一张快照。\n亡语：将你的场面重置为那个状态。"
@@ -8807,7 +9242,9 @@ stinkyscapeplus-084: # Bogos Binted
 stinkyscapeplus-085: # Body Snatch
   flavour: Your body, but greyer and a lot more fashionable.
   voice:
-    cast: Nice body. I'll take it.
+    cast:
+      - Nice body. I'll take it.
+      - Fits like a glove.
   zh:
     name: 夺体
     base: 将一个单位变形为一个守备表示的艾伊。
@@ -8825,7 +9262,9 @@ stinkyscapeplus-086: # Astrophage
 stinkyscapeplus-087: # Frontier Flora
   flavour: Grows where nothing should, and stays because it likes the view.
   voice:
-    cast: Growing on the frontier!
+    cast:
+      - Growing on the frontier!
+      - Something's sprouting!
   zh:
     name: 边疆植物
     base: "活化\n当一艘星舰发射时进化。\n进化：在这张牌上放置{counters}个瘟疫指示物。\n每有一个瘟疫指示物，便拥有3X/3X的属性。"
@@ -8843,7 +9282,12 @@ stinkyscapeplus-088: # Colony Watcher
 stinkyscapeplus-089: # Animosity
   flavour: A grudge that waits patiently at the bottom of the deck.
   voice:
-    cast: I've been waiting for this.
+    cast:
+      - I've been waiting for this.
+      - Grudges keep.
+      - Remember me?
+      - From the very bottom.
+      - Patience, finally rewarded.
   zh:
     name: 敌意
     base: "始终从你牌库的底部开始。如果有多张牌如此，它们的顺序随机。\n当这张牌在你的牌库中时：你的放逐区有{card}张牌时，施放这张牌。\n将一张随机终点牌置入你的手牌。"
@@ -8851,9 +9295,12 @@ stinkyscapeplus-089: # Animosity
 stinkyscapeplus-090: # Meltdown
   flavour: Runs hot, hits hard, and has never once read the manual.
   voice:
-    play: Running a little hot!
+    play:
+      - Running a little hot!
+      - Who needs a manual?
     attack: Melting!
     death: Cooling down. Finally.
+    whenAttacks: Too hot to handle!
   zh:
     name: 熔毁
     base: "灵活，无法守备，风怒，远程\n此单位攻击时，获得+{attack}攻击力并受到{damage}点伤害。"
@@ -8921,8 +9368,8 @@ stinkyscapeplus-096: # Open Enrollment
       - Doors wide open!
   zh:
     name: 开放招生
-    base: "将你的手牌填满随机F级牌，若无则为D级牌。\n加码(+2)：它们的法力值消耗减少(1)点。"
-    radiant: "将你的手牌填满随机光辉F级牌，若无则为D级牌。\n加码(+2)：它们的法力值消耗为(0)。"
+    base: "将你的手牌填满随机F级牌，若无则为D级牌。\n加码(+3)：它们的法力值消耗减少(1)点。"
+    radiant: "将你的手牌填满随机光辉F级牌，若无则为D级牌。\n加码(+3)：它们的法力值消耗为(0)。"
 stinkyscapeplus-097: # Selective Enrollment
   flavour: The waiting list is a rumour and the interview is a fight.
   voice:
@@ -9256,8 +9703,8 @@ stinkyscapeplus-124: # Sei
     hit: Lesson delivered.
   zh:
     name: 赛伊
-    base: "献祭1，远程，护甲5\n激活：造成{damage}点穿透顺劈伤害。"
-    radiant: "献祭1，远程，护甲10\n激活2：造成{damage}点穿透顺劈伤害。"
+    base: "献祭1，远程，护甲2\n激活：造成{damage}点穿透顺劈伤害。"
+    radiant: "献祭1，远程，护甲4\n激活2：造成{damage}点穿透顺劈伤害。"
 stinkyscapeplus-125: # Omura
   flavour: Takes three turns to reload and one second to ruin your day.
   voice:
@@ -9271,8 +9718,8 @@ stinkyscapeplus-125: # Omura
     activate: Main gun, fire!
   zh:
     name: 大村
-    base: "献祭2，远程，护甲8\n激活：造成{damage}点穿透践踏伤害。冷却3回合。"
-    radiant: "献祭2，远程，护甲16\n激活：造成{damage}点穿透践踏伤害。冷却3回合。"
+    base: "献祭2，远程，护甲5\n激活：造成{damage}点穿透践踏伤害。冷却3回合。"
+    radiant: "献祭2，远程，护甲10\n激活：造成{damage}点穿透践踏伤害。冷却3回合。"
 stinkyscapeplus-126: # Vela
   flavour: Draws a straight line through everyone and apologises to none.
   voice:
@@ -9477,8 +9924,8 @@ stinkyscapeplus-139: # Operation Omega
       - Final slide, people.
   zh:
     name: "Ω行动"
-    base: "将{automa}张自动机-Ω牌置入你的手牌。\n加码(+2)：它们没有献祭消耗。"
-    radiant: "将{automa}张光辉自动机-Ω牌置入你的手牌。\n加码(+2)：它们没有献祭消耗。"
+    base: "将{automa}张自动机-Ω牌置入你的手牌。\n加码(+2)：它们的献祭消耗减少1。"
+    radiant: "将{automa}张光辉自动机-Ω牌置入你的手牌。\n加码(+2)：它们的献祭消耗减少1。"
 stinkyscapeplus-140: # Automa Reintegration Plan
   flavour: The robots are back in the building, and HR insists it was a voluntary return.
   voice:
@@ -9509,8 +9956,8 @@ stinkyscapeplus-142: # Call to Chaos (Mindustrial-Swarm Edition)
       - Who knows? Not me!
   zh:
     name: 混沌召唤（智工虫群版）
-    base: 一个随机效果：将{card}张随机回形针牌置入你的手牌，它们的法力值消耗为(0)，回复2点法力值；将{card2}张随机已进化的虫群牌置入你的手牌，它们的法力值消耗为(0)；召唤2个随机光辉单位，使其获得巨型；召唤或施放{card3}张随机Jlockeed牌；将{card4}张随机终点牌置入你的手牌，回复{replenish}点法力值；将巨毒蛛置入你的手牌，其法力值消耗为({toxopidCost})；对所有敌人施加毒素{toxic}和燃烧{burn}；在本局对战的剩余时间内，每当你发射一艘星舰时，施放一张随机混沌召唤并召唤一把随机法力值消耗为(2)的武器；召唤一个智工魔像和一个虫群魔像；施放一张随机混沌召唤。
-    radiant: 三个不同的随机效果，按所列顺序结算：将{card}张随机回形针牌置入你的手牌，它们的法力值消耗为(0)，回复2点法力值；将{card2}张随机已进化的虫群牌置入你的手牌，它们的法力值消耗为(0)；召唤2个随机光辉单位，使其获得巨型；召唤或施放{card3}张随机Jlockeed牌；将{card4}张随机终点牌置入你的手牌，回复{replenish}点法力值；将巨毒蛛置入你的手牌，其法力值消耗为({toxopidCost})；对所有敌人施加毒素{toxic}和燃烧{burn}；在本局对战的剩余时间内，每当你发射一艘星舰时，施放一张随机混沌召唤并召唤一把随机法力值消耗为(2)的武器；召唤一个智工魔像和一个虫群魔像；施放一张随机混沌召唤。
+    base: 一个随机效果：将{card}张随机回形针牌置入你的手牌，它们的法力值消耗为(0)，回复2点法力值；将{card2}张随机已进化的虫群牌置入你的手牌，它们的法力值消耗为(0)；召唤2个法力值消耗为(3)或以上的随机光辉单位，使其获得巨型；召唤或施放{card3}张随机Jlockeed牌；将{card4}张随机终点牌置入你的手牌，回复{replenish}点法力值；将巨毒蛛置入你的手牌，其法力值消耗为({toxopidCost})；对所有敌人施加毒素{toxic}和燃烧{burn}；在本局对战的剩余时间内，每当你发射一艘星舰时，施放一张随机混沌召唤并召唤一把随机法力值消耗为(2)的武器；召唤一个智工魔像和一个虫群魔像；施放一张随机混沌召唤。
+    radiant: 三个不同的随机效果，按所列顺序结算：将{card}张随机回形针牌置入你的手牌，它们的法力值消耗为(0)，回复2点法力值；将{card2}张随机已进化的虫群牌置入你的手牌，它们的法力值消耗为(0)；召唤2个法力值消耗为(3)或以上的随机光辉单位，使其获得巨型；召唤或施放{card3}张随机Jlockeed牌；将{card4}张随机终点牌置入你的手牌，回复{replenish}点法力值；将巨毒蛛置入你的手牌，其法力值消耗为({toxopidCost})；对所有敌人施加毒素{toxic}和燃烧{burn}；在本局对战的剩余时间内，每当你发射一艘星舰时，施放一张随机混沌召唤并召唤一把随机法力值消耗为(2)的武器；召唤一个智工魔像和一个虫群魔像；施放一张随机混沌召唤。
 stinkyscapeplus-142-1: # Mindustrial Golem
   flavour: Built by committee, so it walks in three directions at once.
   voice:
@@ -9806,8 +10253,8 @@ stinkyscapeplus-165: # Shadiris
     hit: Foretold, and delivered.
   zh:
     name: 沙迪里斯
-    base: 战吼：施放两次沙迪里斯的幻象，并将三张随机臭臭星景资源牌置入你的手牌。
-    radiant: 战吼：施放两次光辉沙迪里斯的幻象，并将三张随机光辉臭臭星景资源牌置入你的手牌。
+    base: 战吼：施放两次沙迪里斯的幻象，并将两张随机臭臭星景资源牌置入你的手牌。
+    radiant: 战吼：施放两次光辉沙迪里斯的幻象，并将两张随机光辉臭臭星景资源牌置入你的手牌。
 stinkyscapeplus-166: # Mindustrial Revolution
   flavour: The factory gates open at dawn. The union meeting was at four.
   voice:
@@ -10211,8 +10658,8 @@ felinorsvshumans-018: # Villa-D Moneybags
     death: Bankrupt? Me?
   zh:
     name: 维拉-D大富翁
-    base: 战吼：在本局对战的剩余时间内，你的最大法力值上限提高{cap}点。将{cards}张法力值消耗为(5)或更高的随机牌置入你的手牌。
-    radiant: 战吼：在本局对战的剩余时间内，你的最大法力值上限提高{cap}点。将{cards}张法力值消耗为(5)或更高的随机光辉牌置入你的手牌。
+    base: 战吼：在本局对战的剩余时间内，你的最大法力值上限提高{cap}点。将{cards}张法力值消耗为(5)或更高的随机牌置入你的手牌。过载({mana})。
+    radiant: 战吼：在本局对战的剩余时间内，你的最大法力值上限提高{cap}点。将{cards}张法力值消耗为(5)或更高的随机光辉牌置入你的手牌。过载({mana})。
 felinorsvshumans-019: # Trowel
   flavour: Click once, get a wall. Click again, get a slightly crooked wall.
   voice:
@@ -10686,8 +11133,8 @@ felinorsvshumans-060-2: # Tools of Cremation
     cast: Behold the tools of cremation
   zh:
     name: 火化之具
-    base: 在你打出你手牌中最左侧的牌后，使你墓地中的{cards}张随机牌获得闪回。
-    radiant: 在你打出你手牌中最左侧的牌后，使你墓地中的{cards}张随机牌获得闪回。
+    base: 在你打出你手牌中最左侧的牌后，使你墓地中的{cards}张随机牌获得闪回，并强化它们。
+    radiant: 在你打出你手牌中最左侧的牌后，使你墓地中的{cards}张随机牌获得闪回，并强化它们。
 felinorsvshumans-061: # Devolve
   flavour: Evolution, run backwards and much faster than anyone expected.
   voice:
@@ -11026,8 +11473,8 @@ felinorsvshumans-091: # KY's Log Exp of the FFT
     cast: Transform, log, root. Simple.
   zh:
     name: KY的FFT对数指数
-    base: 对一个敌人造成X√(log₂X)点伤害，向下取整。如果X是2的幂，改为对每个敌人造成该伤害。
-    radiant: X向上取整为2的幂，至少为2。对每个敌人造成X√(log₂X)点伤害，向下取整。
+    base: 对一个敌人造成X√(log₂X)点伤害，向下取整。如果X是2的幂，它具有顺劈。
+    radiant: X向上取整为2的幂，至少为2。对一个敌人造成X√(log₂X)点伤害，向下取整，具有顺劈。
     previews:
       X√(log₂X): X√(log₂X)
 felinorsvshumans-092: # KY's Patented Log 2 Utility
@@ -11132,8 +11579,8 @@ felinorsvshumans-100: # Call to Chaos (Felinors vs. Humans Edition)
     cast: Claws or crowns? Roll the dice!
   zh:
     name: 混沌召唤（猫族大战人类版）
-    base: 一个随机效果：召唤{felinors}个具有亡语或复生的随机猫族；召唤{humans}个具有光环的随机人类；使场上、对手手牌和对手牌库中的敌方单位获得脆弱；施放{plagiarized}张随机抄袭牌；用随机光辉猫族填满你的单位区，并用随机人类填满你对手的单位区；用随机光辉人类填满你的单位区，并用随机猫族填满你对手的单位区；使对手手牌、牌库和墓地中的敌方单位和场地法术获得巨型；召唤一个光辉混沌召唤自动售货机；召唤一个猫族魔像和一个人类魔像；施放一张随机混沌召唤。
-    radiant: 三个不同的随机效果，按所列顺序结算：召唤{felinors}个具有亡语或复生的随机猫族；召唤{humans}个具有光环的随机人类；使场上、对手手牌和对手牌库中的敌方单位获得脆弱；施放{plagiarized}张随机抄袭牌；用随机光辉猫族填满你的单位区，并用随机人类填满你对手的单位区；用随机光辉人类填满你的单位区，并用随机猫族填满你对手的单位区；使对手手牌、牌库和墓地中的敌方单位和场地法术获得巨型；召唤一个光辉混沌召唤自动售货机；召唤一个猫族魔像和一个人类魔像；施放一张随机混沌召唤。
+    base: 一个随机效果：召唤{felinors}个具有亡语或复生的随机猫族；召唤{humans}个具有光环的随机人类；使场上、对手手牌和对手牌库中的敌方单位获得脆弱；施放{plagiarized}张随机抄袭牌；用随机光辉猫族填满你的单位区，并用随机人类填满你对手的单位区；用随机光辉人类填满你的单位区，并用随机猫族填满你对手的单位区；在本局对战的剩余时间内，场上、对手手牌、牌库和墓地中的敌方单位和场地法术均为巨型；召唤一个耐久为{durability}的光辉混沌自动售货机；召唤一个猫族魔像和一个人类魔像；施放一张随机混沌召唤。
+    radiant: 三个不同的随机效果，按所列顺序结算：召唤{felinors}个具有亡语或复生的随机猫族；召唤{humans}个具有光环的随机人类；使场上、对手手牌和对手牌库中的敌方单位获得脆弱；施放{plagiarized}张随机抄袭牌；用随机光辉猫族填满你的单位区，并用随机人类填满你对手的单位区；用随机光辉人类填满你的单位区，并用随机猫族填满你对手的单位区；在本局对战的剩余时间内，场上、对手手牌、牌库和墓地中的敌方单位和场地法术均为巨型；召唤一个耐久为{durability}的光辉混沌自动售货机；召唤一个猫族魔像和一个人类魔像；施放一张随机混沌召唤。
 felinorsvshumans-100-1: # Felinor Golem
   flavour: Built from whiskers, yarn and grudges, it simply refuses to notice humans.
   voice:
@@ -11420,14 +11867,14 @@ felinorsvshumans-114: # Kethspiracy
     name: 凯斯阴谋论
     base: 使你场上、手牌中和牌库中的每张简单的人类和猫族牌获得星舰部件。
     radiant: 使你场上、手牌中和牌库中的每张简单的人类和猫族牌获得星舰部件。它们的法力值消耗减少({discount})点。
-felinorsvshumans-115: # Call to Chaos Vending Machine
+felinorsvshumans-115: # Chaos Vending Machine
   flavour: Insert coin, receive chaos. No refunds, no exchanges and no guarantees.
   voice:
     cast: Insert coin. Receive chaos!
   zh:
-    name: 混沌召唤自动售货机
+    name: 混沌自动售货机
     base: "耐久3\n激活：支付(2)以施放一张随机混沌召唤。"
-    radiant: "耐久3\n激活：施放一张随机混沌召唤。"
+    radiant: "耐久3\n激活：支付(2)以施放一张随机光辉混沌召唤。"
 felinorsvshumans-116: # Plagiarized: Spark Plug
   flavour: Boot log line 49. It sparked once, then filed for overtime.
   voice:
@@ -11931,7 +12378,7 @@ felinorsvshumans-171: # Plagiarized: Deep Crawler
   zh:
     name: 抄袭：深层爬虫
     base: 回合开始时：发现你的对手牌库中的一张牌。
-    radiant: 回合开始时：发现你的对手牌库中的一张牌，重复两次。
+    radiant: 回合开始时：发现你的对手牌库中的一张牌，重复三次。
 felinorsvshumans-172: # Plagiarized: Exponent
   flavour: Yesterday it was a two two. Compound interest disagrees.
   voice:
@@ -11940,8 +12387,8 @@ felinorsvshumans-172: # Plagiarized: Exponent
     death: Divided at last.
   zh:
     name: 抄袭：指数
-    base: 回合开始时：将本牌的攻击力翻倍。
-    radiant: 回合开始时：将本牌的攻击力和生命值翻倍。
+    base: "圣盾\n回合开始时：将本牌的攻击力翻倍。"
+    radiant: "圣盾\n回合开始时：将本牌的攻击力和生命值翻倍。"
 felinorsvshumans-173: # Plagiarized: Ego Death
   flavour: Trade offer, your hand for mine. No take-backs protocol.
   voice:

@@ -14,7 +14,14 @@ import { VOICE_EMOTE_IDS } from "@jackioh/shared";
 
 import { currentCatalog } from "../game/currentCatalog.ts";
 
-import { CARD_HOOKS, CARD_HOOK_NAMES, HIDDEN_DEF_ID } from "./constants.ts";
+import {
+  CARD_HOOKS,
+  CARD_HOOK_NAMES,
+  HIDDEN_DEF_ID,
+  KOKORO_BLEND_TOTAL,
+  KOKORO_EXCLUDED_PACKS,
+  KOKORO_MIN_PACKS,
+} from "./constants.ts";
 import { SFX_ELEMENTS, SFX_IDS, SFX_TIMBRES } from "./sfx.ts";
 import type {
   CardAudioEntry,
@@ -25,6 +32,7 @@ import type {
   EmoteLineEntry,
   HookAssignment,
   HookEffect,
+  KokoroPersona,
   MusicCardEntry,
   MusicManifest,
   Persona,
@@ -102,8 +110,15 @@ const EFFECT_PITCH_RANGE = [0.25, 4] as const;
 /** `amount` as the recipes read it (types.ts SfxParams): a count, clamped by each recipe. */
 const EFFECT_AMOUNT_RANGE = [0, 100] as const;
 
+/** R5526000: Kokoro's speed, a multiplier of its own pace. */
+const KOKORO_SPEED_RANGE = [0.5, 2] as const;
+/** R5526000: one of Kokoro-82M's English voice packs (`af_heart`: American, female; `bm_george`: British, male). */
+const KOKORO_PACK = /^[ab][fm]_[a-z]+$/;
+const KOKORO_ACCENTS = ["us", "uk"] as const;
+
 const SAY_FIELDS = ["backend", "say", "rate", "pbas", "pmod", "web", "gain"] as const;
 const SAPI_FIELDS = ["backend", "voice", "rate", "semitones", "filter", "web", "gain"] as const;
+const KOKORO_FIELDS = ["backend", "blend", "accent", "speed", "semitones", "filter", "web", "gain"] as const;
 const EFFECT_FIELDS = ["sfx", "pitch", "gain", "params"] as const;
 const PARAM_FIELDS = ["amount", "mine", "timbre", "element", "mythic", "urgent", "release"] as const;
 const ASSIGNMENT_FIELDS = ["voice", "text", "lines", "effect"] as const;
@@ -122,6 +137,25 @@ const KIND_OF_TYPE: Readonly<Record<string, CardKind>> = {
 /** What the parser needs of the catalog: each id's type. */
 export type CatalogTypes = Readonly<Record<string, { readonly type: string }>>;
 
+/**
+ * R5526000: a Kokoro voice's blend: at least KOKORO_MIN_PACKS of Kokoro's English packs, none of
+ * KOKORO_EXCLUDED_PACKS, by whole weights from 1 that sum to KOKORO_BLEND_TOTAL, so no line is one pack's voice.
+ */
+function parseBlend(raw: unknown, path: string): Record<string, number> {
+  const o = record(raw, path);
+  const packs = Object.entries(o);
+  if (packs.length < KOKORO_MIN_PACKS) fail(path, `must blend at least ${KOKORO_MIN_PACKS} voice packs`);
+  let total = 0;
+  for (const [pack, weight] of packs) {
+    if (!KOKORO_PACK.test(pack)) fail(`${path}.${pack}`, "is not one of Kokoro's English voice packs");
+    if (KOKORO_EXCLUDED_PACKS.includes(pack)) fail(`${path}.${pack}`, "is excluded");
+    if (typeof weight !== "number" || !Number.isInteger(weight) || weight < 1) fail(`${path}.${pack}`, "must be a whole number from 1");
+    total += weight;
+  }
+  if (total !== KOKORO_BLEND_TOTAL) fail(path, `weights must sum to ${KOKORO_BLEND_TOTAL} (found ${total})`);
+  return { ...o } as Record<string, number>;
+}
+
 function parsePersona(raw: unknown, path: string): Persona {
   const o = record(raw, path);
   const rawWeb = record(o.web, `${path}.web`);
@@ -131,7 +165,20 @@ function parsePersona(raw: unknown, path: string): Persona {
     rate: numberIn(rawWeb.rate, `${path}.web.rate`, ...WEB_RATE_RANGE),
   };
   let persona: Persona;
-  if (o.backend === "sapi") {
+  if (o.backend === "kokoro") {
+    onlyFields(o, path, KOKORO_FIELDS);
+    if (typeof o.filter !== "string") fail(`${path}.filter`, "must be a string");
+    if (!(KOKORO_ACCENTS as readonly unknown[]).includes(o.accent)) fail(`${path}.accent`, 'must be "us" or "uk"');
+    persona = {
+      backend: "kokoro",
+      blend: parseBlend(o.blend, `${path}.blend`),
+      accent: o.accent as KokoroPersona["accent"],
+      speed: numberIn(o.speed, `${path}.speed`, ...KOKORO_SPEED_RANGE),
+      semitones: numberIn(o.semitones, `${path}.semitones`, ...SAPI_SEMITONE_RANGE),
+      filter: o.filter,
+      web,
+    };
+  } else if (o.backend === "sapi") {
     onlyFields(o, path, SAPI_FIELDS);
     if (typeof o.filter !== "string") fail(`${path}.filter`, "must be a string");
     persona = {
@@ -143,7 +190,7 @@ function parsePersona(raw: unknown, path: string): Persona {
       web,
     };
   } else {
-    if (o.backend !== undefined && o.backend !== "say") fail(`${path}.backend`, 'must be "say" or "sapi"');
+    if (o.backend !== undefined && o.backend !== "say") fail(`${path}.backend`, 'must be "say", "sapi" or "kokoro"');
     onlyFields(o, path, SAY_FIELDS);
     persona = {
       say: text(o.say, `${path}.say`),

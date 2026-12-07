@@ -781,7 +781,7 @@ mod lethal {
                 "seed": "cross-duos-pawn-cap",
                 "p1": {
                     "hand": [FILLER], "library": library, "health": 15,
-                    "field": [CHAOS_GOLEM],
+                    "field": [{ "def": CHAOS_GOLEM, "statsOverride": { "attack": 10, "health": 10 } }],
                     "backrow": [{ "def": PAWN, "faceUp": false }],
                 },
                 "p2": {

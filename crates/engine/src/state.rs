@@ -863,6 +863,10 @@ pub enum ModifierKind {
     /// R4353020 (Stinkyscape+ #79): empty-library draws still happen and announce (`fatigue`) but deal no
     /// damage (`draw::draw_one`). Expiry `never`.
     FatigueImmune,
+    // ---- Felinors vs Humans Balance Changes IV (issue #5700) ----
+    /// R5700060 (FvH #100's entry 7): every Unit and Field Spell this player controls on the field, in hand,
+    /// deck or graveyard, or resolving, has GIGA (`layers::lasting_giga`), arrivals too. Expiry `never`.
+    GigaUnitsAndFieldSpells,
 }
 
 /// `{ id; expiry } & (kind union)`: a player modifier (§10.1 `PlayerState.mods`), its kind's fields

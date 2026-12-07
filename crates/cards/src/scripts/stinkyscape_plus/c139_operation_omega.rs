@@ -1,18 +1,19 @@
 //! SPEC §8.12 S+ #139 Operation Omega (§2.4, §5.1, §6.3; R60, R65, R78, R215, R382, R1181003, R1420, R3535000,
-//! R3563000, R3565000, R3565001, R5382005).
+//! R3563000, R3565000, R3565001, R5382005, R5700010).
 //! Its Cry is one `addRandomFromCatalog` of `automa` cards (R386) from the Stinkyscape+ cards tagged Automa-Ω
 //! (R3565001), tokens out (§5.1, R382), the pool naming its set so it reaches them while the set is held (R1420),
 //! each a draw from the match rng (R60), unique while `UNIQUE_RANDOM_DRAWS` holds (R3563000). They keep their
-//! printed Tribute unless the play was embiggened, when the add's `tribute` rider sets it to none (R3565000,
-//! R5382005; `script_before_5382` sets 2, R767000), kept in the hand and deck until the field's reset (R78) or a
+//! printed Tribute unless the play was embiggened, when the add's `tribute` rider sets it to 1 (R3565000,
+//! R5700010, R767000), kept in the hand and deck until the field's reset (R78) or a
 //! graveyard (R215) takes it. Radiant adds them Radiant. A full hand burns the overflow (§2.4).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-139";
 
-/// R3565000, R5382005: "Embiggened: they have no Tribute cost".
-const EMBIGGENED_TRIBUTE: i32 = 0;
+/// R5700010: "Their Tribute cost is 1 less", of the printed 2.
+const EMBIGGENED_TRIBUTE: i32 = 1;
+const EMBIGGENED_TRIBUTE_BEFORE_5700: i32 = 0;
 /// R3565000: "Embiggened: they have Tribute 2", through v0.7.0.
 const EMBIGGENED_TRIBUTE_BEFORE_5382: i32 = 2;
 
@@ -36,19 +37,24 @@ fn definition(radiant: bool, embiggened_tribute: i32) -> Script {
     }
 }
 
-pub fn script() -> CardScripts {
+fn scripts(embiggened_tribute: i32) -> CardScripts {
     CardScripts {
-        base: definition(false, EMBIGGENED_TRIBUTE),
-        radiant: definition(true, EMBIGGENED_TRIBUTE),
+        base: definition(false, embiggened_tribute),
+        radiant: definition(true, embiggened_tribute),
     }
+}
+
+pub fn script() -> CardScripts {
+    scripts(EMBIGGENED_TRIBUTE)
 }
 
 /// R767000: the scripts through v0.7.0, whose embiggened cards had Tribute 2; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5382() -> CardScripts {
-    CardScripts {
-        base: definition(false, EMBIGGENED_TRIBUTE_BEFORE_5382),
-        radiant: definition(true, EMBIGGENED_TRIBUTE_BEFORE_5382),
-    }
+    scripts(EMBIGGENED_TRIBUTE_BEFORE_5382)
+}
+
+pub fn script_before_5700() -> CardScripts {
+    scripts(EMBIGGENED_TRIBUTE_BEFORE_5700)
 }
 
 #[cfg(test)]
@@ -143,7 +149,8 @@ mod tests {
         }
 
         #[test]
-        fn r3565000_r5382005_embiggened_they_have_no_tribute_cost() {
+        fn r3565000_r5700010_embiggened_their_tribute_cost_is_1_less() {
+            assert_eq!(EMBIGGENED_TRIBUTE, PRINTED_TRIBUTE - 1);
             for i in 0..10 {
                 let mut s = defining(false, &format!("s139-big-{i}"), 0);
                 s.play(ID, json!({ "embiggen": true }));
@@ -184,7 +191,7 @@ mod tests {
         }
 
         #[test]
-        fn r3565000_r5382005_radiant_embiggened_they_have_no_tribute_cost() {
+        fn r3565000_r5700010_radiant_embiggened_their_tribute_cost_is_1_less() {
             for i in 0..10 {
                 let mut s = defining(true, &format!("s139-rbig-{i}"), 0);
                 s.play(ID, json!({ "embiggen": true }));
@@ -194,6 +201,21 @@ mod tests {
                     assert_eq!(tribute_cost_of(s.state(), card), EMBIGGENED_TRIBUTE, "{}", card.def_id);
                 }
             }
+        }
+
+        #[test]
+        fn r5382005_r767000_before_5700_embiggened_they_had_no_tribute_cost() {
+            crate::under_kept(ID, script_before_5700(), || {
+                for radiant in [false, true] {
+                    let mut s = defining(radiant, &format!("s139-kept-{radiant}"), 0);
+                    s.play(ID, json!({ "embiggen": true }));
+                    let cards = added(&s);
+                    check_added(&cards, radiant);
+                    for card in &cards {
+                        assert_eq!(tribute_cost_of(s.state(), card), 0, "{}", card.def_id);
+                    }
+                }
+            });
         }
     }
 }

@@ -154,9 +154,34 @@ pub fn card_keywords(state: &GameState, instance: &CardInstance) -> Vec<Keyword>
         face_of(state, instance).keywords
     };
     all.extend(instance.granted_keywords.iter().cloned());
+    all.extend(lasting_giga(state, instance));
     // R2179001: one Temporary, written as the count it has left.
     let all = crate::temporary::with_temporary_count(&all, instance);
     as_set(&with_brittle_count(&all, instance))
+}
+
+/// R5700060: GIGA, where its controller's `GigaUnitsAndFieldSpells` reaches a Unit or Field Spell card: on
+/// the field, in hand, deck or graveyard, or resolving.
+fn lasting_giga(state: &GameState, instance: &CardInstance) -> Option<Keyword> {
+    let held = state.players[instance.controller]
+        .mods
+        .iter()
+        .any(|modifier| modifier.kind == ModifierKind::GigaUnitsAndFieldSpells);
+    let reached = matches!(
+        instance.zone,
+        Zone::Field { .. }
+            | Zone::Hand { .. }
+            | Zone::Library { .. }
+            | Zone::Graveyard { .. }
+            | Zone::Resolving { .. }
+    );
+    (held
+        && reached
+        && matches!(
+            crate::faces::card_type_of_face(state, &instance.def_id, instance.radiant),
+            CardType::Unit | CardType::FieldSpell
+        ))
+    .then_some(Keyword::Giga)
 }
 
 /// `zones::card_at` for a unit zone: the top of its pile.
@@ -612,6 +637,7 @@ fn compute_layers_on(
     }
     listed.extend(conditional_keywords_of(state, instance));
     listed.extend(instance.granted_keywords.iter().cloned());
+    listed.extend(lasting_giga(state, instance));
     // R4587000: "and <keywords> this turn", while its turn is now.
     if let Some(held) = crate::effects::turn_buff::turn_buff_of(state, instance) {
         listed.extend(held.keywords.iter().cloned());

@@ -89,7 +89,7 @@ mod tests {
                 "hand": [{ "def": ID, "radiant": radiant }, FILLER],
                 "field": [{ "def": "core-008", "lane": 1 }],
                 "library": filler(8),
-                "mana": 2,
+                "mana": 3,
             },
             "p2": {
                 "hand": [FILLER],
@@ -161,9 +161,9 @@ mod tests {
         clear_overrides();
     }
 
-    /// R4353023: Embiggened (2), the base face's cards each cost (1) less, a `costMod`.
+    /// R4353023: Embiggened (3), the base face's cards each cost (1) less, a `costMod`.
     #[test]
-    fn r4353023_embiggened_the_base_face_s_cards_cost_1_less() {
+    fn r4353023_r5700001_embiggened_the_base_face_s_cards_cost_1_less() {
         crate::register_all();
         register_win_rates(table(vec![(FILLER, 200, 1000), ("core-008", 460, 1000)]));
         let mut s = board(false, "open-enrollment-embiggened");
@@ -175,7 +175,7 @@ mod tests {
         clear_overrides();
     }
 
-    /// R4353023: Embiggened (2), the Radiant face's cards each cost (0), a `costOverride`.
+    /// R4353023: Embiggened (3), the Radiant face's cards each cost (0), a `costOverride`.
     #[test]
     fn r4353023_embiggened_the_radiant_face_s_cards_cost_0() {
         crate::register_all();

@@ -154,12 +154,12 @@ mod tests {
         use super::*;
 
         #[test]
-        fn buffs_by_4_and_is_6_16() {
+        fn r5700001_buffs_by_5_and_is_6_16() {
             let mut s = board(true, json!([MENACE]), json!([VANILLA]));
             s.expect_stats(s.unit_at(P1, 1), json!({ "attack": 6, "health": 16 }));
             let menace = s.unit_at(P1, 2);
             s.attack(s.unit_at(P2, 1), &menace);
-            assert_eq!(attack_of(&s, &menace), 13);
+            assert_eq!(attack_of(&s, &menace), 14);
         }
     }
 }

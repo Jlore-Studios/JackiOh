@@ -342,33 +342,13 @@ mod after_state_check_c_43_plague_nuke {
     }
 
     #[test]
-    fn r113_a_death_hook_asking_inside_the_check_parks_the_rest_behind_the_pass_after_the_answer_the_rest_runs_once_and_the_pause_survives_json()
+    fn r113_r5710000_a_death_hook_asking_inside_the_check_parks_the_rest_behind_the_pass_and_the_rest_runs_once_after_the_answer()
      {
         let mut state = playing("after-check-pause");
         put(&mut state, ASKER, slot(PlayerId::P2, Row::Units, 1), json!({}));
         put(&mut state, QUIET, slot(PlayerId::P2, Row::Units, 2), json!({}));
 
-        let paused = play_spell(&mut state, SWEEP).state;
-
-        assert_eq!(notes(&paused), vec!["ask".to_string()]);
-        assert!(paused.pending.is_some());
-        assert_eq!(owed_work(&paused, Some(DEATHS_WORK)).len(), 1);
-        assert!(paused.work.len() >= 2);
-
-        let revived: GameState = serde_json::from_value(serde_json::to_value(&paused).unwrap()).unwrap();
-        assert_eq!(revived, paused);
-        let Some(pending) = revived.pending.clone() else {
-            panic!("a prompt");
-        };
-        let answered = act_result(
-            &revived,
-            json!({
-                "type": "answer",
-                "choiceId": pending.id,
-                "selection": [{ "pick": "none" }],
-                "playerId": pending.player_id,
-            }),
-        );
+        let answered = play_spell(&mut state, SWEEP);
 
         assert_eq!(answered.error, None);
         assert_eq!(
@@ -382,7 +362,12 @@ mod after_state_check_c_43_plague_nuke {
         );
         assert!(answered.state.pending.is_none());
         assert!(answered.state.work.is_empty());
-        let events: &Vec<GameEvent> = &answered.events;
-        assert!(!events_of_type(events, GameEventType::ManaChanged).is_empty());
+        assert!(answered.events.iter().any(|event| matches!(
+            event,
+            GameEvent::PromptAnswered {
+                player: PlayerId::P2,
+                ..
+            }
+        )));
     }
 }

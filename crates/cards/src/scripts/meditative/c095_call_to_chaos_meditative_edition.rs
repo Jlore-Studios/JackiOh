@@ -5,7 +5,7 @@
 //! Radiant's list order (R423) are the one rule the editions share. The face is passed explicitly, as
 //! C+ #73's file does. The fuse, Armor, heal and summon counts are the engine's `config.rs` numbers,
 //! so no old script is kept for them (R3135001, R767000); `script_v0_6_6h` and `script_v0_6_7k` roll
-//! the engine's older tables (`CHAOS_MED_EFFECTS_V0_6_6H`, `_V0_6_7K`, R767000).
+//! the engine's older tables (`CHAOS_MED_EFFECTS_V0_6_6H`, `_V0_6_7K`, R767000), as `script_before_5700`.
 
 use jackioh_engine::prelude::*;
 
@@ -21,6 +21,7 @@ fn rolling(table: &'static [subsystems::ChaosEffectDef]) -> CardScripts {
                 table: Some(table),
             })]
         })),
+        chaos_table: Some(table),
         ..Script::default()
     };
     CardScripts {
@@ -31,6 +32,10 @@ fn rolling(table: &'static [subsystems::ChaosEffectDef]) -> CardScripts {
 
 pub fn script() -> CardScripts {
     rolling(subsystems::CHAOS_MED_EFFECTS)
+}
+
+pub fn script_before_5700() -> CardScripts {
+    rolling(subsystems::CHAOS_MED_EFFECTS_BEFORE_5700)
 }
 
 /// R767000, R4285005: what it rolled after v0.6.6h through v0.6.7k (free cards at (0), Armor and heal 4).
@@ -203,16 +208,16 @@ mod tests {
     }
 
     #[test]
-    fn r3135001_r4285005_the_tuned_modes_name_their_new_numbers_and_the_others_keep_theirs() {
+    fn r3135001_r4285005_r5700054_the_tuned_modes_name_their_new_numbers_and_the_others_keep_theirs() {
         crate::register_all();
         let labels: Vec<&str> = subsystems::CHAOS_MED_EFFECTS.iter().map(|entry| entry.label).collect();
         assert_eq!(
             labels,
             vec![
                 "Fuse your hand into one card and add 1 copy of it to your hand, both of which cost (1)",
-                "Add 2 random CN cards to your hand, which cost (1)",
-                "Add 2 random Prime cards to your hand, which cost (1)",
-                "Your hero gains 3 Armor and you heal it 3",
+                "Add 2 random CN cards to your hand, which cost (0)",
+                "Add 2 random Prime cards to your hand",
+                "Your hero gains 10 Armor",
                 "Summon a Jade Beauty",
                 "Summon 2 random Acclaimed cards",
                 "Bounce every enemy permanent, then Nerf each card bounced",
@@ -221,15 +226,37 @@ mod tests {
                 "Cast a random Call to Chaos",
             ]
         );
-        assert_eq!((CHAOS_MED_FUSE_COPIES, CHAOS_MED_HERO_ARMOR, CHAOS_MED_HEAL, CHAOS_MED_ACCLAIMED), (1, 3, 3, 2));
+        assert_eq!((CHAOS_MED_FUSE_COPIES, CHAOS_MED_HERO_ARMOR, CHAOS_MED_ACCLAIMED), (1, 10, 2));
         assert_eq!((CHAOS_MED_CN_CARDS, CHAOS_MED_PRIME_CARDS, CHAOS_MED_NERFS, CALL_TO_CHAOS_ETERNAL_CAP), (2, 2, 1, 3));
-        assert_eq!(CHAOS_MED_COST, 1);
+        assert_eq!((CHAOS_MED_COST, CHAOS_MED_CN_COST), (1, 0));
         let def = crate::card_def(ID);
         for text in [&def.base.text, &def.radiant.text] {
             assert!(text.contains("add 1 copy of it") && text.contains("both of which cost (1)"), "{text}");
-            assert!(text.contains("gains 3 Armor and you heal it 3") && text.contains("summon 2 random Acclaimed"), "{text}");
-            assert!(!text.contains("(0)"), "{text}");
+            assert!(text.contains("hero gains 10 Armor;") && text.contains("summon 2 random Acclaimed"), "{text}");
+            assert!(text.contains("CN cards to your hand, which cost (0)") && !text.contains("heal"), "{text}");
         }
+    }
+
+    #[test]
+    fn r767000_r5700054_the_script_kept_from_before_issue_5700_rolls_the_old_table() {
+        crate::register_all();
+        let labels: Vec<&str> = subsystems::CHAOS_MED_EFFECTS_BEFORE_5700.iter().map(|entry| entry.label).collect();
+        assert_eq!(labels[1..4], [
+            "Add 2 random CN cards to your hand, which cost (1)",
+            "Add 2 random Prime cards to your hand, which cost (1)",
+            "Your hero gains 3 Armor and you heal it 3",
+        ]);
+        crate::under_kept(ID, script_before_5700(), || {
+            let mut p1 = side(false, json!([]));
+            p1["health"] = json!(20);
+            let mut s = chaos("armor", p1, json!({ "hand": [VANILLA] }));
+            s.expect_health(P1, 20 + 3);
+            assert_eq!(s.state().players.p1.hero.armor, 3);
+            for entry in ["cn", "prime"] {
+                let s = chaos(entry, side(false, json!([])), json!({ "hand": [VANILLA] }));
+                assert!(added_to(&s).iter().all(|card| cost_of(&s, card) == 1), "{entry}");
+            }
+        });
     }
 
     /// R767000, R4285005: the v0.6.7k script rolls its then table (entries 1 to 3 at (0), entry 4 at 4
@@ -241,7 +268,7 @@ mod tests {
             table.iter().map(|entry| entry.name).collect()
         };
         assert_eq!(names(subsystems::CHAOS_MED_EFFECTS_V0_6_7K), names(subsystems::CHAOS_MED_EFFECTS));
-        for (old, new) in subsystems::CHAOS_MED_EFFECTS_V0_6_7K.iter().zip(subsystems::CHAOS_MED_EFFECTS) {
+        for (old, new) in subsystems::CHAOS_MED_EFFECTS_V0_6_7K.iter().zip(subsystems::CHAOS_MED_EFFECTS_BEFORE_5700) {
             match old.name {
                 "fuse" | "cn" | "prime" => assert_eq!(old.label, new.label.replace("(1)", "(0)")),
                 "armor" => assert_eq!(old.label, "Your hero gains 4 Armor and you heal it 4"),
@@ -369,7 +396,7 @@ mod tests {
         }
 
         #[test]
-        fn r4285005_entry_cn_adds_two_cn_cards_at_1() {
+        fn r4285005_r5700054_entry_cn_adds_two_cn_cards_at_0() {
             crate::register_all();
             let s = chaos("cn", side(false, json!([])), json!({ "hand": [VANILLA] }));
             let added = added_to(&s);
@@ -380,12 +407,12 @@ mod tests {
                 assert!(!def.token);
                 // R380, R1420: CN cards of every set that ships, the Meditative set's included.
                 assert!(SHIPPED_SETS.contains(&def.set));
-                assert_eq!(cost_of(&s, card), CHAOS_MED_COST);
+                assert_eq!(cost_of(&s, card), CHAOS_MED_CN_COST);
             }
         }
 
         #[test]
-        fn r1421_r4285005_entry_prime_adds_two_prime_tokens_at_1() {
+        fn r1421_r5700054_entry_prime_adds_two_prime_tokens_at_their_own_cost() {
             crate::register_all();
             let s = chaos("prime", side(false, json!([])), json!({ "hand": [VANILLA] }));
             let added = added_to(&s);
@@ -395,18 +422,20 @@ mod tests {
                 assert!(def.tags.contains(&Tag::Prime));
                 assert!(def.token);
                 assert!(PRIME_TOKENS.contains(&card.def_id.as_str()), "{}", card.def_id);
-                assert_eq!(cost_of(&s, card), CHAOS_MED_COST);
+                assert_eq!(card.cost_override, None);
+                assert_eq!(cost_of(&s, card), jackioh_engine::mana::printed_cost(s.state(), card));
             }
         }
 
         #[test]
-        fn r4285005_entry_armor_gives_3_armor_and_heals_3() {
+        fn r5700054_entry_armor_gives_10_armor_and_heals_nothing() {
             crate::register_all();
             let mut p1 = side(false, json!([]));
             p1["health"] = json!(20);
             let mut s = chaos("armor", p1, json!({ "hand": [VANILLA] }));
-            s.expect_health(P1, 20 + 3);
-            assert_eq!(s.state().players.p1.hero.armor, 3);
+            s.expect_health(P1, 20);
+            assert!(events_of(&s, "healed").is_empty());
+            assert_eq!(s.state().players.p1.hero.armor, 10);
             assert_eq!(s.state().players.p2.hero.armor, 0);
         }
 
@@ -477,7 +506,7 @@ mod tests {
             let mut s = chaos("golem", side(false, json!([])), json!({ "hand": [VANILLA] }));
             let golem = s.unit(P1, 1).expect("a Golem");
             assert_eq!(golem.def_id, GOLEM);
-            s.expect_stats(golem.id.as_str(), json!({ "attack": 10, "health": 10 }));
+            s.expect_stats(golem.id.as_str(), json!({ "attack": 8, "health": 8 }));
         }
 
         #[test]
@@ -583,6 +612,23 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r5700054_its_cn_prime_and_armor_entries_add_cn_cards_at_0_prime_cards_at_their_cost_and_10_armor() {
+            crate::register_all();
+            let cursor = radiant_cursor_where(|names| names == ["cn", "prime", "armor"]);
+            let s = chaos_at(cursor, side(true, json!([])), json!({ "hand": [VANILLA] }));
+            let added = added_to(&s);
+            assert_eq!(added.len() as i32, CHAOS_MED_CN_CARDS + CHAOS_MED_PRIME_CARDS);
+            for card in &added {
+                let def = crate::card_def(&card.def_id);
+                let printed = jackioh_engine::mana::printed_cost(s.state(), card);
+                let want = if def.tags.contains(&Tag::Cn) { CHAOS_MED_CN_COST } else { printed };
+                assert_eq!(cost_of(&s, card), want, "{}", card.def_id);
+            }
+            assert_eq!(s.state().players.p1.hero.armor, 10);
+            assert!(events_of(&s, "healed").is_empty());
+        }
 
         #[test]
         fn r423_three_different_entries_in_list_order() {

@@ -9,7 +9,8 @@ use serde_json::{Value, json};
 use crate::catalog::CatalogQueryArgs;
 use crate::config::{
     CALL_TO_CHAOS_CHAIN_CAP, CALL_TO_CHAOS_RADIANT_EFFECTS, CHAOS_ADDED_CARDS, CHAOS_BACKROW_CARDS,
-    CHAOS_COST_DISCOUNT, CHAOS_HEAL, CHAOS_MANA, CHAOS_RUSH_TOKENS, CHAOS_UNIT_COST, CHAOS_UNIT_COUNT,
+    CHAOS_COST_DISCOUNT, CHAOS_HEAL, CHAOS_HEAL_BEFORE_5700, CHAOS_MANA, CHAOS_RUSH_TOKENS,
+    CHAOS_RUSH_TOKENS_BEFORE_5700, CHAOS_UNIT_COST, CHAOS_UNIT_COUNT, DECK_SIZE,
 };
 use crate::prelude::json_as;
 use crate::rng::Rng;
@@ -115,25 +116,47 @@ pub fn summon_random_three_cost_units() -> Effect {
 }
 
 /// 2. Uncapped (§6.3): it may pass 30 health.
-pub fn heal_hero_thirty() -> Effect {
-    chaos_effect(ChaosEffectName::Heal, |_ctx| {
+fn heal_hero_by(amount: i32) -> Effect {
+    chaos_effect(ChaosEffectName::Heal, move |_ctx| {
         vec![crate::effects::heal(json_as(json!({
             "target": { "of": "selfHero" },
-            "amount": CHAOS_HEAL
+            "amount": amount
         })))]
     })
 }
 
+pub fn heal_hero() -> Effect {
+    heal_hero_by(CHAOS_HEAL)
+}
+
+pub fn heal_hero_thirty() -> Effect {
+    heal_hero_by(CHAOS_HEAL_BEFORE_5700)
+}
+
 /// 3. The count is fixed at the start (R58) against cast-on-draw; an empty library takes no fatigue (§2.4,
-///    R3).
-pub fn draw_library_and_gain_mana() -> Effect {
-    chaos_effect(ChaosEffectName::Draw, |ctx| {
+///    R3). R5700053: then a new deck of `DECK_SIZE` random Core cards, never this one (R387).
+fn draw_library(refill: bool) -> Effect {
+    chaos_effect(ChaosEffectName::Draw, move |ctx| {
         let count = ctx.sink.state.players[ctx.controller].library.len();
-        vec![
+        let mut effects = vec![
             crate::effects::draw(json_as(json!({ "count": count }))),
             crate::effects::gain_mana(json_as(json!({ "amount": CHAOS_MANA }))),
-        ]
+        ];
+        if refill {
+            effects.push(crate::effects::shuffle_random::shuffle_random_from_catalog(
+                json_as(json!({ "query": { "set": SetName::Core }, "count": DECK_SIZE })),
+            ));
+        }
+        effects
     })
+}
+
+pub fn draw_library_gain_mana_and_refill() -> Effect {
+    draw_library(true)
+}
+
+pub fn draw_library_and_gain_mana() -> Effect {
+    draw_library(false)
 }
 
 /// 4. Three catalog picks (R60), no tokens or the generating card (§5.1), a 0 `costOverride` taken in hand
@@ -158,16 +181,24 @@ pub fn make_hand_radiant() -> Effect {
     })
 }
 
-/// 6. The §7 Rush Token's Radiant face, five summons (R64).
-pub fn summon_rush_tokens() -> Effect {
-    chaos_effect(ChaosEffectName::Tokens, |_ctx| {
+/// 6. The §7 Rush Token's Radiant face, one summon each (R64).
+fn rush_tokens(count: i32) -> Effect {
+    chaos_effect(ChaosEffectName::Tokens, move |_ctx| {
         let Some(def_id) = token_def_id(RUSH_TOKEN_INDEX) else {
             return vec![];
         };
-        (0..CHAOS_RUSH_TOKENS)
+        (0..count)
             .map(|_| crate::effects::summon(json_as(json!({ "defId": def_id, "radiant": true }))))
             .collect()
     })
+}
+
+pub fn summon_rush_tokens() -> Effect {
+    rush_tokens(CHAOS_RUSH_TOKENS)
+}
+
+pub fn summon_rush_tokens_before_5700() -> Effect {
+    rush_tokens(CHAOS_RUSH_TOKENS_BEFORE_5700)
 }
 
 /// 7. Cards there as it resolves, each a travelling `costMod` (R78, R766).
@@ -295,11 +326,24 @@ impl ChaosEffectName {
     }
 }
 
+/// R5698000: what an entry is, so every edition's statistics line up row for row: its Golem, its entry that
+/// brings more Calls to Chaos later, its "Cast a random Call to Chaos", or one of its own (numbered in list order).
+#[derive(serde::Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[serde(rename_all = "camelCase")]
+pub enum ChaosGroup {
+    Golem,
+    More,
+    Other,
+    Unique,
+}
+
 /// One list entry, plain data so a list is a `const` slice.
 #[derive(Clone, Copy)]
 pub struct ChaosEffectDef {
     /// Unique within its list: a paused roll's memo key.
     pub name: &'static str,
+    /// R5698000: what the entry is, for the statistics.
+    pub group: ChaosGroup,
     /// The printed clause `chaosRolled` names (R436).
     pub label: &'static str,
     pub build: fn() -> Effect,
@@ -310,8 +354,15 @@ impl std::fmt::Debug for ChaosEffectDef {
         f.debug_struct("ChaosEffectDef")
             .field("name", &self.name)
             .field("label", &self.label)
+            .field("group", &self.group)
             .finish()
     }
+}
+
+/// R5698000: the Call to Chaos table `def_id`'s script rolls (`Script::chaos_table`), for its statistics' groups;
+/// `None` for any other card.
+pub fn chaos_table_of(def_id: &str) -> Option<&'static [ChaosEffectDef]> {
+    crate::scripts::registered_entry(def_id).and_then(|scripts| scripts.base.chaos_table)
 }
 
 /// R28: the recursion (R423: rolled like any other).
@@ -321,51 +372,125 @@ pub const CHAOS_RECURSION: ChaosEffectName = ChaosEffectName::Recast;
 pub const CHAOS_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "units",
+        group: ChaosGroup::Unique,
         label: "Summon 3 random (3) Cost Units",
         build: summon_random_three_cost_units,
     },
     ChaosEffectDef {
         name: "heal",
-        label: "Heal your hero 30",
-        build: heal_hero_thirty,
+        group: ChaosGroup::Unique,
+        label: "Heal your hero 50",
+        build: heal_hero,
     },
     ChaosEffectDef {
         name: "draw",
-        label: "Draw your whole deck and gain 4 mana",
-        build: draw_library_and_gain_mana,
+        group: ChaosGroup::Unique,
+        label: "Draw your whole deck and gain 4 mana, then shuffle 25 random Core cards into your deck",
+        build: draw_library_gain_mana_and_refill,
     },
     ChaosEffectDef {
         name: "add",
+        group: ChaosGroup::Unique,
         label: "Add 3 random cards to your hand, which cost (0)",
         build: add_random_zero_cost_cards,
     },
     ChaosEffectDef {
         name: "radiant",
+        group: ChaosGroup::Unique,
         label: "Make your hand Radiant",
         build: make_hand_radiant,
     },
     ChaosEffectDef {
         name: "tokens",
-        label: "Summon 5 Radiant Rush Tokens",
+        group: ChaosGroup::Unique,
+        label: "Summon 3 Radiant Rush Tokens",
         build: summon_rush_tokens,
     },
     ChaosEffectDef {
         name: "discount",
+        group: ChaosGroup::Unique,
         label: "Cards in your hand and deck cost (2) less",
         build: discount_hand_and_library,
     },
     ChaosEffectDef {
         name: "golem",
+        group: ChaosGroup::Golem,
         label: "Summon a Chaos Golem",
         build: summon_chaos_golem,
     },
     ChaosEffectDef {
         name: "backrow",
+        group: ChaosGroup::Unique,
         label: "Summon 5 random Field Spells or Traps into your backrow, Traps face-down",
         build: summon_random_backrow,
     },
     ChaosEffectDef {
         name: "recast",
+        group: ChaosGroup::Other,
+        label: "Cast a random Call to Chaos",
+        build: cast_random_call_to_chaos,
+    },
+];
+
+/// R767000, R5700053: the entries before issue #5700, for `script_before_5700`'s replays.
+pub const CHAOS_EFFECTS_BEFORE_5700: &[ChaosEffectDef] = &[
+    ChaosEffectDef {
+        name: "units",
+        group: ChaosGroup::Unique,
+        label: "Summon 3 random (3) Cost Units",
+        build: summon_random_three_cost_units,
+    },
+    ChaosEffectDef {
+        name: "heal",
+        group: ChaosGroup::Unique,
+        label: "Heal your hero 30",
+        build: heal_hero_thirty,
+    },
+    ChaosEffectDef {
+        name: "draw",
+        group: ChaosGroup::Unique,
+        label: "Draw your whole deck and gain 4 mana",
+        build: draw_library_and_gain_mana,
+    },
+    ChaosEffectDef {
+        name: "add",
+        group: ChaosGroup::Unique,
+        label: "Add 3 random cards to your hand, which cost (0)",
+        build: add_random_zero_cost_cards,
+    },
+    ChaosEffectDef {
+        name: "radiant",
+        group: ChaosGroup::Unique,
+        label: "Make your hand Radiant",
+        build: make_hand_radiant,
+    },
+    ChaosEffectDef {
+        name: "tokens",
+        group: ChaosGroup::Unique,
+        label: "Summon 5 Radiant Rush Tokens",
+        build: summon_rush_tokens_before_5700,
+    },
+    ChaosEffectDef {
+        name: "discount",
+        group: ChaosGroup::Unique,
+        label: "Cards in your hand and deck cost (2) less",
+        build: discount_hand_and_library,
+    },
+    ChaosEffectDef {
+        name: "golem",
+        group: ChaosGroup::Golem,
+        label: "Summon a Chaos Golem",
+        build: summon_chaos_golem,
+    },
+    ChaosEffectDef {
+        name: "backrow",
+        group: ChaosGroup::Unique,
+        label: "Summon 5 random Field Spells or Traps into your backrow, Traps face-down",
+        build: summon_random_backrow,
+    },
+    ChaosEffectDef {
+        name: "recast",
+        group: ChaosGroup::Other,
         label: "Cast a random Call to Chaos",
         build: cast_random_call_to_chaos,
     },

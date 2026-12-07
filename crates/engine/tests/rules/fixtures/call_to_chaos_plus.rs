@@ -20,7 +20,7 @@ pub static plus: LazyLock<CardDef> = LazyLock::new(|| {
         json!({
             "id": "fx-cp-plus",
             "index": "73",
-            "name": "Fixture Call to Chaos (Classic+ Edition)",
+            "name": "Fixture Call to Chaos (Classic Edition)",
             "set": "Classic+",
             "tags": ["Call to Chaos"],
             "rarity": "Legendary",

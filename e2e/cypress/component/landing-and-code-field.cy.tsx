@@ -24,6 +24,7 @@ import { PLAYER_STATS_KEY, PLAYER_STATS_VERSION } from "../../../apps/web/src/st
 import { dropPlayerStatsCache } from "../../../apps/web/src/stats/store.ts";
 import LoginRoute from "../../../apps/web/src/routes/login.tsx";
 import ResetPasswordRoute from "../../../apps/web/src/routes/reset-password.tsx";
+import { expectNoFocusZoom } from "../../support/focusZoom.ts";
 
 import "../../../apps/web/src/auth/auth.css";
 import "../../../apps/web/src/auth/tavern.css";
@@ -254,35 +255,22 @@ describe("B39 the invite code field fits 360, 390, 768 and 1280 px", () => {
   });
 });
 
-// iOS Safari zooms focused inputs below 16px, so every auth field needs this floor.
-const IOS_NO_ZOOM_FONT_PX = 16;
-
-function expectNoFocusZoom(testid: string): void {
-  cy.get(byTestid(testid)).should(($input) => {
-    const input = $input[0];
-    expect(input, `${testid} is mounted`).to.not.eq(undefined);
-    if (input === undefined) return;
-    const size = Number.parseFloat(window.getComputedStyle(input).fontSize);
-    expect(size, `${testid} font-size`).to.be.at.least(IOS_NO_ZOOM_FONT_PX);
-  });
-}
-
 describe("the auth fields do not make iOS zoom the page", () => {
   const phone = VIEWPORTS[1];
 
   it("sign-in's email and password are 16px or larger on a phone", () => {
     cy.viewport(phone.width, phone.height);
     cy.mount(<LoginRoute />);
-    expectNoFocusZoom(loginTestid.email);
-    expectNoFocusZoom(loginTestid.password);
+    expectNoFocusZoom(byTestid(loginTestid.email));
+    expectNoFocusZoom(byTestid(loginTestid.password));
   });
 
   it("the reset form's password fields are 16px or larger on a phone", () => {
     cy.viewport(phone.width, phone.height);
     holdRecoverySession({ accessToken: "a.b.c", refreshToken: "r", expiresAt: 4_000_000_000_000 }, "p@example.com");
     cy.mount(<ResetPasswordRoute />);
-    expectNoFocusZoom(resetTestid.password);
-    expectNoFocusZoom(resetTestid.confirm);
+    expectNoFocusZoom(byTestid(resetTestid.password));
+    expectNoFocusZoom(byTestid(resetTestid.confirm));
     cy.then(() => {
       releaseRecoverySession();
     });
@@ -291,7 +279,7 @@ describe("the auth fields do not make iOS zoom the page", () => {
   it("the invite code field is 16px or larger on a phone", () => {
     cy.viewport(phone.width, phone.height);
     cy.mount(<CodeFieldHarness />);
-    expectNoFocusZoom(inviteTestid.input);
+    expectNoFocusZoom(byTestid(inviteTestid.input));
   });
 });
 
